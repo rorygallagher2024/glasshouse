@@ -574,9 +574,15 @@
     var ZAP_RELEASE_MS = 180;
     var zapTimer = null, zapKey = null, zapAt = 0;
 
+    // The row of Home a channel is on: the radio stations have one of their own.
+    function rowOf(it) {
+      var order = (h.data() || {}).order || {};
+      return (order.radio || []).indexOf(it.id) !== -1 ? 'radio' : 'iptv';
+    }
+
     function tvItems() {
       var out = [];
-      (h.data().order.iptv || []).forEach(function (id) { var it = byId('iptv', id); if (it) out.push(it); });
+      (h.data().order.iptv || []).concat(h.data().order.radio || []).forEach(function (id) { var it = byId('iptv', id); if (it) out.push(it); });
       return out;
     }
 
@@ -1310,23 +1316,25 @@
       var pv = $('preview');
       // The row takes its new order now, so the tile is found again by id.
       if (it && !elsewhere) {
-        var ri = h.layout().rows.indexOf('iptv');
+        var on = rowOf(it), ri = h.layout().rows.indexOf(on);
         if (ri !== -1) {
           state.row = ri;
-          var c = indexIn(items('iptv'), it.id);
-          if (c !== -1) state.col.iptv = c;
+          var c = indexIn(items(on), it.id);
+          if (c !== -1) state.col[on] = c;
         }
       }
       // A paused picture is not left playing on the row.
       // Nor is a programme from the archive: the row's preview is the channel live.
       // From another row, that row's own tile is previewed again.
-      var keep = !elsewhere && !guide.open && !back && !player.catchup && h.layout().livePreview === true && tvStream.playing && !tvStream.paused && !document.hidden && it;
+      var keep = !elsewhere && !guide.open && !back && !player.catchup && h.layout().livePreview === true && tvStream.playing && !tvStream.paused && !document.hidden && it &&
+        // A station is kept only where it is heard.
+        !(it.radio && previewMuted());
       endCatchup();
       if (keep) {
         tvStream.muted = previewMuted();
         $('pvVideo').muted = tvStream.muted;
         pv.className = 'on';
-        tilePreview.target = { key: 'tv' + it.id, row: 'iptv', col: indexIn(items('iptv'), it.id), item: it, port: 0, tv: true };
+        tilePreview.target = { key: 'tv' + it.id, row: rowOf(it), col: indexIn(items(rowOf(it)), it.id), item: it, port: 0, tv: true };
         tilePreview.playing = true;
         tilePreview.blank = false;
         tvStream.onState = previewState(tilePreview.gen);
@@ -1700,13 +1708,15 @@
 
     /*
      * Channel up and down stay in the group the channel was picked from: a
-     * section or one of the owner's lists (its key), or the favourites ('*').
+     * section or one of the owner's lists (its key), the favourites ('*'), or
+     * those on one of Home's rows ('*iptv', '*radio').
      * A channel reached another way, by its number or the search, is outside
      * it, and they go through the whole lineup again.
      */
     function scopeItems() {
       var key = player.scope, cur = playerChannel(), list = null;
       if (key === '*') list = homeOnes(player.items);
+      else if (key === '*iptv' || key === '*radio') list = homeOnes(player.items).filter(function (it) { return !!it.radio === (key === '*radio'); });
       else if (key === RADIO_TAB) list = player.items.filter(function (it) { return !!it.radio; });
       else if (key) list = ownList(key) ? inList(ownList(key), player.items) : player.items.filter(function (it) { return sectionOf(it) === key; });
       if (!list || !cur || indexIn(list, cur.id) === -1) { player.scope = null; return player.items; }
@@ -1800,7 +1810,7 @@
       player.groups = listGroups();
       scopeItems();
       // The group channel up and down go through, where there is one: else the channel's section.
-      player.group = Math.max(0, player.groups.indexOf(player.scope && player.scope !== '*' ? player.scope : sectionOf(playerChannel())));
+      player.group = Math.max(0, player.groups.indexOf(player.scope && player.scope.charAt(0) !== '*' ? player.scope : sectionOf(playerChannel())));
       player.lcol = Math.max(0, indexIn(groupItems(), playerChannel().id));
       player.list = true;
       player.pickGroup = player.fromGroups = !!groups;
@@ -1841,7 +1851,7 @@
      */
     var PANEL_TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     function panelFrom(at, count) { return Math.max(0, Math.min(at - LIST_MIDDLE, count - LIST_ROWS)); }
-    function drawPanel(items, wrap, rows, attr, at, from, count) {
+    function drawPanel(items, rows, attr, at, from) {
       var logos = false;
       $(items).innerHTML = rows.map(function (r, n) {
         var i = from + n;
@@ -1853,21 +1863,18 @@
           (r.value ? '<div class="v">' + esc(r.value) + '</div>' : '') + (r.on ? '<div class="tk">' + PANEL_TICK + '</div>' : '') +
           (r.more ? '<div class="go">\u203a</div>' : '') + '</div>';
       }).join('');
-      // A shade at an edge with more past it.
-      $(wrap).className = (from > 0 ? 'above ' : '') + (from + rows.length < count ? 'below' : '');
       if (!logos) return;
       wireGlyphs($(items));
       // Black lettering drawn white for a dark page: as it came, on the white row.
       var lit = $(items).querySelector('html:not(.on-black) .cl.focus img.lit');
       if (lit) lit.src = lit.getAttribute('data-was');
     }
-    // menu: on the right, as the menus are; else the channels, on the left.
-    function drawList(menu, title, sub, rows, attr, at, from, count) {
-      $('chlist').className = menu ? 'menu' : '';
+    // The channels, the groups and the menus alike, in the one panel on the left.
+    function drawList(title, sub, rows, attr, at, from) {
       $('clGroup').textContent = title;
       $('clCount').innerHTML = sub;
       $('clClock').textContent = hm(new Date());
-      drawPanel('clItems', 'clWrap', rows, attr, at, from, count);
+      drawPanel('clItems', rows, attr, at, from);
     }
     // Left and right in the channel list, and channel up and down: the next group, round from the last to the first.
     function stepGroup(by) {
@@ -1883,12 +1890,12 @@
      */
     function renderGroupPick() {
       var from = panelFrom(player.gcol, player.groups.length);
-      drawList(false, t('home.tv.groups', 'Groups'), '', player.groups.slice(from, from + LIST_ROWS).map(function (g, n) {
+      drawList(t('home.tv.groups', 'Groups'), '', player.groups.slice(from, from + LIST_ROWS).map(function (g, n) {
         var own = ownList(g);
         var count = own ? inList(own, player.items).length : player.items.filter(function (it) { return sectionOf(it) === g; }).length;
         return { pic: groupPicture(g, false), name: sectionName(g), on: from + n === player.group,
           sub: count === 1 ? t('home.tv.oneChannel', '1 channel') : t('home.tv.channels', '{n} channels', { n: count }) };
-      }), 'data-lg', player.gcol, from, player.groups.length);
+      }), 'data-lg', player.gcol, from);
     }
 
     function renderList() {
@@ -1898,12 +1905,12 @@
       var count = (more ? '<i>\u2039</i>' : '') +
         esc(list.length === 1 ? t('home.tv.oneChannel', '1 channel') : t('home.tv.channels', '{n} channels', { n: list.length })) + (more ? '<i>\u203a</i>' : '');
       var from = panelFrom(player.lcol, list.length);
-      drawList(false, sectionName(player.groups[player.group]), count, list.slice(from, from + LIST_ROWS).map(function (it) {
+      drawList(sectionName(player.groups[player.group]), count, list.slice(from, from + LIST_ROWS).map(function (it) {
         readOwn(it);
         var now = tvNow(it.id);
         return { logo: true, pic: glyphHtml(it), num: it.number || String(indexIn(player.items, it.id) + 1), name: it.name,
           sub: now ? now.title : it.group || '', pct: now ? Math.round(pctOf(now)) : undefined, on: !!on && it.id === on.id };
-      }), 'data-l', player.lcol, from, list.length);
+      }), 'data-l', player.lcol, from);
     }
 
     var digitKeysDown = {}, digitKeyUps = {};
@@ -2278,9 +2285,9 @@
       var under = kind !== 'menu' ? name : player.catchup ? player.catchup.prog.title : now ? now.title : '';
       player.pcol = Math.max(0, Math.min(player.pcol, rows.length - 1));
       var from = panelFrom(player.pcol, rows.length);
-      drawList(true, title, esc(under), rows.slice(from, from + LIST_ROWS).map(function (r) {
+      drawList(title, esc(under), rows.slice(from, from + LIST_ROWS).map(function (r) {
         return { pic: pickIcon(kind, r), logo: r.logo, num: r.num, name: r.label, sub: r.sub, value: r.value || r.codec || '', on: r.on, more: r.more, part: r.part };
-      }), 'data-lp', player.pcol, from, rows.length);
+      }), 'data-lp', player.pcol, from);
     }
 
     // The rows of the sound or subtitle list: subtitles start with Off.
@@ -3002,12 +3009,12 @@
       // A fresh open discards these listings anyway. Drop them now and
       // invalidate replies still in flight. Playback above can reuse them.
       clearGuideCache();
-      var ri = h.layout().rows.indexOf('iptv');
+      var on = it ? rowOf(it) : 'iptv', ri = h.layout().rows.indexOf(on);
       // A TV with only its own channels has no IPTV row: Home stays on the row it was on.
-      if (ri !== -1 && it && items('iptv').length) {
+      if (ri !== -1 && it && items(on).length) {
         state.row = ri;
-        var c = indexIn(items('iptv'), it.id);
-        if (c !== -1) state.col.iptv = c;
+        var c = indexIn(items(on), it.id);
+        if (c !== -1) state.col[on] = c;
       }
       stageClass();
       render();
@@ -3780,11 +3787,11 @@
         : kind === 'same' ? t('home.tv.same', 'Same channel as\u2026') : kind === 'source' ? t('home.tv.source', 'Source') : it.name;
       $('lmSub').textContent = kind === 'rec' || kind === 'groups' || kind === 'sport' ? '' : kind !== 'guide' ? it.name : lmenu.prog ? lmenu.prog.title : '';
       var from = panelFrom(lmenu.row, rows.length);
-      drawPanel('lmItems', 'lmWrap', rows.slice(from, from + LIST_ROWS).map(function (r) {
+      drawPanel('lmItems', rows.slice(from, from + LIST_ROWS).map(function (r) {
         // What is switched on or off says so; a tick is for the one of several in use.
         return { pic: listMenuPicture(r), logo: r.logo, name: r.label, sub: r.sub, more: r.more, part: r.part, on: r.on && !r.set,
           value: r.set ? (r.on ? t('common.on', 'On') : t('common.off', 'Off')) : r.value };
-      }), 'data-lm', lmenu.typing ? -1 : lmenu.row, from, rows.length);
+      }), 'data-lm', lmenu.typing ? -1 : lmenu.row, from);
       if (!$('lmenu').className) $('lmenu').style.marginTop = careShift() + 'px';
       $('lmenu').className = 'on' + (lmenu.typing ? ' typing' : '');
     }

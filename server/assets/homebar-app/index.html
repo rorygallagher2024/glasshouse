@@ -808,6 +808,7 @@ img.ico{object-fit:contain}
       getJson(BASE + '/api/home/bar-open', function (j) {
         if (!j) return;
         if (j.lgHomeUnder === true) $('backdrop').className = 'on';
+        if (typeof j.barHome === 'string') keepBarHome(j.barHome);
         applyHour12(j.clockHour12);
         applyShowClock(j.showClock);
       });
@@ -852,12 +853,26 @@ img.ico{object-fit:contain}
    * TV's app manager (getForegroundAppInfo is denied it on a B8, webOS 4.4.3).
    */
   var HOME_KEPT = 'glasshouse.homebar.home';
+  var BAR_HOME_KEPT = 'glasshouse.homebar.barhome';
+  function keepBarHome(id) {
+    try { window.localStorage.setItem(BAR_HOME_KEPT, typeof id === 'string' ? id : ''); } catch (e) {}
+  }
+  function keptBarHome() {
+    try { return window.localStorage.getItem(BAR_HOME_KEPT) || ''; } catch (e) { return ''; }
+  }
   function keepHome(c) {
     if (!c) return;
     try { window.localStorage.setItem(HOME_KEPT, c.enabled ? '1' : ''); } catch (e) {}
+    if (typeof c.barHome === 'string') keepBarHome(c.barHome);
   }
   function keptHome() {
     try { return window.localStorage.getItem(HOME_KEPT) === '1'; } catch (e) { return false; }
+  }
+  // Glasshouse Home's id when a Home press opens the Bar beside it: from the key filter
+  // (detail.home) on webOS 4 to 10, or kept from the server on webOS 11's native Home launch.
+  function homeTarget(d) {
+    if (d && d.home) return d.home;
+    return d && d.glasshouse === 'bar' && !d.press ? keptBarHome() : '';
   }
   // cb(true) where Glasshouse Home is in front, for its own key (home) only with its rows up, not TV & Radio.
   function overHome(home, cb) {
@@ -866,7 +881,10 @@ img.ico{object-fit:contain}
     var done = function (yes) { if (!answered) { answered = true; cb(yes); } };
     // Never held up for long: a press with no answer opens the Bar.
     setTimeout(function () { done(false); }, 500);
-    getJson(BASE + '/api/home/now', function (j) { done(!!(j && j.homeInFront === true) && !(home && j.homeTv === true)); });
+    getJson(BASE + '/api/home/now', function (j) {
+      if (j && typeof j.barHome === 'string') keepBarHome(j.barHome);
+      done(!!(j && j.homeInFront === true) && !(home && j.homeTv === true));
+    });
   }
   // A press: the Bar opened, unless Glasshouse Home is in front, where it closes unseen.
   // home: Glasshouse Home's id where the press was the Home key's, which does
@@ -1027,7 +1045,7 @@ img.ico{object-fit:contain}
   document.addEventListener('visibilitychange', visibilityChanged);
   document.addEventListener('webkitvisibilitychange', visibilityChanged);
   var SAME_PRESS_MS = 200;
-  var lastRelaunch = 0;
+  var lastRelaunch = idleUntilOpened ? 0 : Date.now();
   document.addEventListener('webOSRelaunch', function (ev) {
     var detail = (ev && ev.detail) || {};
     if (detail.preload) return;
@@ -1038,7 +1056,8 @@ img.ico{object-fit:contain}
       return;
     }
     var at = Date.now();
-    var again = !!detail.home && detail.press !== seenPress;
+    var home = homeTarget(detail);
+    var again = !!home && (detail.press ? detail.press !== seenPress : at - lastRelaunch >= SAME_PRESS_MS);
     if (detail.press) {
       if (detail.press === seenPress) {
         // The same press sent again by the server: taken only where it never
@@ -1052,28 +1071,28 @@ img.ico{object-fit:contain}
     } else {
       if (at - lastRelaunch < SAME_PRESS_MS) return;
       var shownFor = visibleSince ? at - visibleSince : 0;
-      if (!idleUntilOpened && !closing && document.body.className === 'on' && shownFor < SECOND_PRESS_MS) {
+      if (!home && !idleUntilOpened && !closing && document.body.className === 'on' && shownFor < SECOND_PRESS_MS) {
         lastRelaunch = at;
         start();
         return;
       }
     }
     lastRelaunch = at;
-    if (again && opening) return goHome(detail.home);
+    if (again && opening) return goHome(home);
     if (idleUntilOpened || closing || hidden() || document.body.className !== 'on') {
       idleUntilOpened = false;
       visibleSince = visibleSince || at;
       var sys = window.webOSSystem || window.PalmSystem;
       try { if (sys && sys.activate) sys.activate(); } catch (e) {}
-      pressed(detail.home);
-    } else if (detail.home) {
-      goHome(detail.home);
+      pressed(home);
+    } else if (home) {
+      goHome(home);
     } else {
       close();
     }
   });
   if (idleUntilOpened) prewarm();
-  else pressed(initial.home);
+  else pressed(homeTarget(initial));
 })();
 </script>
 </body>

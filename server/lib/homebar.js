@@ -345,7 +345,7 @@ function openLgHome() {
 }
 
 // For a Home press that does not pass the key filter, from a dashboard, a phone or Home Assistant.
-function besideHome() { return allowedFn() ? barHomeFn() : ''; }
+function besideHome() { return (allowedFn() || nativeFn()) ? barHomeFn() : ''; }
 
 function status() {
   var s = { enabled: enabled(), offered: offered(), standing: standingFn() };

@@ -1237,7 +1237,7 @@ function saverRows(d) {
 var homeData = null;
 
 function homeItemTitle(kind, id) {
-  var c = homeData.catalogue, list = kind === 'app' ? c.apps : kind === 'dev' ? c.devices : kind === 'iptv' ? c.iptv : c.channels, i;
+  var c = homeData.catalogue, list = kind === 'app' ? c.apps : kind === 'dev' ? c.devices : kind === 'iptv' || kind === 'radio' ? c.iptv : c.channels, i;
   if (kind === 'app' && id === 'lg-home') {
     var appNames = homeData.layout && homeData.layout.appNames;
     return (appNames && appNames[id]) || t('home.lgHome', 'LG Home');
@@ -1249,7 +1249,7 @@ function homeItemTitle(kind, id) {
     // The server names the All Inputs and Screen Share tiles in English.
     if (kind === 'dev' && list[i].kind === 'allinputs') return t('inputs.kind.allinputs', 'All inputs');
     if (kind === 'dev' && list[i].kind === 'screenshare') return t('inputs.kind.screenshare', 'Screen Share');
-    if (kind === 'dev' || kind === 'iptv') return list[i].name;
+    if (kind === 'dev' || kind === 'iptv' || kind === 'radio') return list[i].name;
     return list[i].number + ' ' + list[i].name;
   }
   return null;
@@ -1463,7 +1463,7 @@ function glasshouseHomeRows(d) {
              press: barOn ? t('tv.home.switch.off', 'Press OK to use LG Home again') : t('tv.home.bar.on', 'Press OK to use Glasshouse Bar'),
              hint: t('home.bar.isOnDesc', 'The Home button opens a row of your apps and inputs over the picture; Back or Home closes it. LG’s Home stays in its place, and its tile is at the end of the apps.'),
              warn: d.bar.relay || (d.bar.report ? tvCompatWarn(d.bar.webos) : undefined) });
-    var opensBar = !!d.enabled && !d.bar.native && !d.bar.relay && !!d.layout;
+    var opensBar = !!d.enabled && !!d.bar.offered && !d.bar.relay && !!d.layout;
     if (opensBar) {
       r.push(homeSwitchRow(d, 'homeOpensBar', t('home.opensBar', 'Home button opens Glasshouse Bar'),
         t('home.opensBarDesc', 'Over an app or input, the Home button opens Glasshouse Bar over the picture. Press it again for Glasshouse Home.'),
@@ -1515,6 +1515,7 @@ function glasshouseHomeRows(d) {
     if (d.catalogue && d.layout && d.catalogue.sources && d.catalogue.sources.iptv) {
       r.push(head(t('tab.iptv', 'TV & Radio')));
       r.push(homeRowEntry('iptv', d));
+      if ((d.catalogue.order.radio || []).length) r.push(homeRowEntry('radio', d));
     }
     return r;
   }
@@ -1750,13 +1751,13 @@ function glasshouseHomeRows(d) {
  * own list: its tiles, and the settings that change only that row. Internet
  * TV's is the lineup. A nested list's Back returns to the entry it came from.
  */
-var HOME_ROW_LISTS = { app: 'homeApps', dev: 'homeInputs', ch: 'homeCh', iptv: 'homeIptv' };
+var HOME_ROW_LISTS = { app: 'homeApps', dev: 'homeInputs', ch: 'homeCh', iptv: 'homeIptv', radio: 'homeRadio' };
 // Names the hint panel lists for a row before "and n more".
 var PEEK_MAX = 6;
 
 function homeRowNames() {
   return { app: t('home.row.apps', 'Apps'), dev: t('home.row.inputs', 'Inputs'), ch: t('home.row.channels', 'Channels'),
-           rec: t('home.row.recommended', 'Recommended'), iptv: t('home.row.iptv', 'IPTV'),
+           rec: t('home.row.recommended', 'Recommended'), iptv: t('home.row.iptv', 'IPTV'), radio: t('home.tvm.bandRadio', 'Radio'),
            sport: t('home.row.sport', 'Sport now'), ha: t('home.row.ha', 'Home Assistant') };
 }
 
@@ -1807,7 +1808,7 @@ function homeRowEntry(kind, d) {
              hint: t('home.haRowDesc', 'Controls {n} entities from the Home Assistant bar.', { n: d.haBarCount || 0 }) };
   }
   // A playlist needs typing, so it is added in a browser.
-  if (kind === 'iptv' && !(c.sources && c.sources.iptv)) {
+  if ((kind === 'iptv' || kind === 'radio') && !(c.sources && c.sources.iptv)) {
     return { label: name, value: t('tv.home.tv.noPlaylist', 'No playlist'), cls: 'off', plain: true, web: '/?tab=iptv',
              hint: t('tv.home.tv.addOnWeb', 'A playlist is added on the browser dashboard’s TV & Radio tab, where its link or login can be typed.'),
              scan: t('tv.settings.address.scan', 'Scan to open it on your phone.') };
@@ -1826,6 +1827,7 @@ function homeRowEntry(kind, d) {
     ch: t('tv.home.chHint', 'The TV’s own channels added to the row, and their order.'),
     iptv: t('tv.home.iptvHint', 'The IPTV channels on this row, their order and their logos.')
   };
+  hints.radio = hints.iptv;
   return { label: name, value: value, cls: 'act opens', act: 'open', key: HOME_ROW_LISTS[kind],
            press: t('tv.home.openList', 'Press OK to open'), hint: hints[kind],
            peek: peek.slice(0, PEEK_MAX), peekMore: Math.max(0, peek.length - PEEK_MAX) };
@@ -2079,11 +2081,14 @@ function tvBackRow(label) {
 }
 
 // IPTV's row on Glasshouse Home: how it is ordered and drawn. Which channels it has is on the IPTV tab.
-function homeIptvRows(d) {
+function homeIptvRows(d) { return homeTvRowRows('iptv', d); }
+// The radio stations' row, with the same choices.
+function homeRadioRows(d) { return homeTvRowRows('radio', d); }
+function homeTvRowRows(kind, d) {
   var r = [homeBackRow()];
   if (!d || !d.layout) return r;
-  r.push(head(t('home.row.iptv', 'IPTV')));
-  r.push(homeSortRow('iptv', d));
+  r.push(head(homeRowNames()[kind]));
+  r.push(homeSortRow(kind, d));
   r.push(homeSwitchRow(d, 'showTvLogos', t('home.showTvLogos', 'Channel logos'),
     t('home.showTvLogosDescName', 'On IPTV: the playlist\u2019s logo for each channel. Off shows the channel\u2019s name in its place.'), 'homeShow', d.layout.showTvLogos !== false));
   r.push({ label: t('tv.home.iptvChannels', 'Channels on this row'), value: t('tv.apps.launch', 'Open'), cls: 'act opens', act: 'iptvRowChannels',
@@ -2541,10 +2546,10 @@ function privacyRows(d) {
  */
 var SUBLISTS = { consents: consentRows, services: serviceRows, catalog: catalogRows, homeChannels: homeChannelRows,
   homeApps: homeAppsRows, homeInputs: homeInputsRows, homeCh: homeChRows, homeMotion: homeMotionListRows, homeOrder: homeOrderRows,
-  homeIptv: homeIptvRows, tvLineup: tvLineupRows, tvSection: tvSectionRows, language: languageRows };
+  homeIptv: homeIptvRows, homeRadio: homeRadioRows, tvLineup: tvLineupRows, tvSection: tvSectionRows, language: languageRows };
 var SUBTAB = { consents: 'privacy', services: 'privacy', catalog: 'apps', homeChannels: 'home',
   homeApps: 'home', homeInputs: 'home', homeCh: 'home', homeMotion: 'home', homeOrder: 'home',
-  homeIptv: 'home', tvLineup: 'iptv', tvSection: 'iptv', language: 'settings' };
+  homeIptv: 'home', homeRadio: 'home', tvLineup: 'iptv', tvSection: 'iptv', language: 'settings' };
 var sub = null, subFrom = 0;
 
 function buildRows(section, d) {
