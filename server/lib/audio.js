@@ -12,6 +12,7 @@ var luna = null;
 var cached = null;
 var clearCache = function () {};
 var receiverMap = null;
+var scheduleMatCheck = setTimeout;
 var changing = false;
 var decoderCache = null;
 var decoderAt = 0;
@@ -415,12 +416,18 @@ function nativeInputSads(reply) {
     ? edidSads(data.data) : null;
 }
 
-function hdmiChannelInfo(port, map) {
+function stableHdmiStatus(port, map) {
   if (!port || !map || typeof map[port] !== 'number') return null;
   var raw = util.readTrimmed('/proc/lg/hdmi20/port' + map[port] + '/status');
   if (!raw || !/^connected:\s*on\s*$/m.test(raw) || !/^timing-invalid:\s*no\b/m.test(raw)) return null;
   var stable = /^stable_cnt:\s*(\d+)/m.exec(raw);
   if (!stable || Number(stable[1]) < 1) return null;
+  return raw;
+}
+
+function hdmiChannelInfo(port, map) {
+  var raw = stableHdmiStatus(port, map);
+  if (!raw) return null;
   function field(name, max) {
     var match = new RegExp('^' + name + ':\\s*0x([0-9a-f]+)\\s', 'mi').exec(raw);
     var value = match ? parseInt(match[1], 16) : null;
@@ -433,6 +440,67 @@ function hdmiChannelInfo(port, map) {
   var rate = field('AIF-SF2-0', 7);
   return { channels: count + 1, channelAllocation: field('AIF-CA7-0', 255),
     sampleRate: [null, 32000, 44100, 48000, 88200, 96000, 176400, 192000][rate || 0] };
+}
+
+// On the C9 the module list names the decoder but supplies no edges.
+// Only consider one HDMI input and one decoder, both running on a stable
+// HBR stream. The module suffix changes when the decoder is recreated.
+function matSample() {
+  var graph = util.readTrimmed('/proc/aaudio/dot_module_connection') || '';
+  var inputs = graph.match(/label="HDMI_IN_[^"]+"/g) || [];
+  var decoders = graph.match(/label="DEC_[^"]+"/g) || [];
+  if (inputs.length !== 1 || decoders.length !== 1 || !/^label="HDMI_IN_0_[\da-f]+"$/i.test(inputs[0])) return null;
+  var slot = /^label="DEC_([0-3])_[\da-f]+"$/i.exec(decoders[0]);
+  if (!slot) return null;
+  function field(text, key) {
+    var m = new RegExp('^=\\s*' + key + '\\s*:\\s*(\\d+)\\s*$', 'm').exec(text);
+    return m ? Number(m[1]) : null;
+  }
+  var h = util.readTrimmed('/proc/aaudio/module/HDMI_IN_0/status') || '';
+  var rx = field(h, 'Hdmi Port No\\.');
+  if (rx === null || rx > 3 || field(h, 'State') !== 2 ||
+      field(h, 'Hdmi mode') !== 4 || field(h, 'ES data type') !== 22) return null;
+  var d = util.readTrimmed('/proc/aaudio/module/DEC_' + slot[1] + '/status') || '';
+  if (!/MATDEC INFO/.test(d) || field(d, 'State') !== 2) return null;
+  var truehd = field(d, 'ES Info : DTHD \\([^)]*\\)');
+  var atmos = field(d, 'ES Info : ATMOS \\([^)]*\\)');
+  var rate = field(d, 'ES Info : Sampling Rate');
+  var outputs = field(d, 'ES Info : Output Channel');
+  var count = field(d, 'DECInfo : Decoding Count');
+  if (truehd === null || truehd > 1 || atmos === null || atmos > 1 || count === null ||
+      !(outputs > 0 && outputs <= 8) || !(rate >= 32000 && rate <= 192000)) return null;
+  return { id: inputs[0] + decoders[0], rx: rx, truehd: truehd, atmos: atmos,
+    rate: rate, outputs: outputs, count: count };
+}
+
+// A decoder can retain the last track after playback stops. Only delay a
+// snapshot that would otherwise be unknown and has a matching candidate.
+function withMatInput(replies, result, cb) {
+  var port = currentInputPort(replies.settings);
+  var live = result.live;
+  if (live.input || !port || !receiverMap || (replies.input && replies.input.audioSignalExist === false)) return cb(result);
+  var first = matSample();
+  if (!first) return cb(result);
+  function check(map) {
+    if (!map || map[port] !== first.rx || !stableHdmiStatus(port, map)) return cb(result);
+    scheduleMatCheck(function () {
+      var last = matSample();
+      if (last && last.id === first.id && last.rx === first.rx && last.count > first.count &&
+          last.truehd === first.truehd && last.atmos === first.atmos && last.rate === first.rate &&
+          last.outputs === first.outputs && stableHdmiStatus(port, map)) {
+        live.input = { codec: last.truehd ? 'Dolby TrueHD' : 'Dolby MAT',
+          immersive: last.atmos ? 'Dolby Atmos' : null, sampleRate: last.rate };
+        live.inputReadable = true;
+        live.inputActive = false;
+        // Neither the HBR carrier count nor MAT's internal inputs or
+        // decoded outputs establish the original track's channel count.
+        live.signal = { decoderOutputChannels: last.outputs };
+      }
+      cb(result);
+    }, 200);
+  }
+  if (replies.receiverMap) check(replies.receiverMap);
+  else receiverMap(check);
 }
 
 function formatId(raw) {
@@ -825,7 +893,7 @@ function now(cb) {
   askLive(function (key, uri, params, ttl) {
     cached(uri, params, ttl, function (r) {
       replies[key] = r;
-      if (!--left) cb(summary(liveAudio(replies, null, false)));
+      if (!--left) withMatInput(replies, liveAudio(replies, null, false), function (r) { cb(summary(r)); });
     });
   });
 }
@@ -847,7 +915,7 @@ function status(cb, force) {
     } else finish();
     function finish() {
       var result = build(replies, decoder);
-      helperStatus(result.identity, function (helper) { result.override = helper; cb(result); });
+      helperStatus(result.identity, function (helper) { result.override = helper; withMatInput(replies, result, cb); });
     }
   }
   function ask(key, uri, params, ttl) {
@@ -1008,6 +1076,7 @@ function init(opts) {
   cached = opts.lunaCached;
   clearCache = opts.clearLunaCache || function () {};
   receiverMap = opts.hdmiReceiverMap || null;
+  scheduleMatCheck = opts.setTimeout || setTimeout;
   lastAaudioBitrate = null;
 }
 

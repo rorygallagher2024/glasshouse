@@ -165,6 +165,8 @@ EDID flag does not promote ARC, stale driver values do not become live audio,
 and corrupt or missing evidence remains unknown. LG capability aliases and
 DTS:X Profile 1 declarations are checked in advanced and basic receiver lists,
 SAD strings and full EDIDs, including DTS-HD without the DTS:X bit.
+C9 MAT fixtures check both audio endpoints with advancing and stalled counters,
+a track change, multiple decoders, a mismatched port and an unstable link.
 Decoder tests distinguish the source count from Dolby processing and DTS
 transport widths while retaining sample rate and estimated bitrate.
 Live channel counts carry no HDMI port name and no downmix flag; speakers come

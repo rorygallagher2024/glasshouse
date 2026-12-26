@@ -20,6 +20,7 @@ var launches = 0;
 var reads = 0;
 var calls = [];
 var mapReads = 0;
+var expectedNowMaps = 0;
 var before;
 var cases = [];
 function refuseLaunch() { launches++; throw new Error('A refused override must not start a process'); }
@@ -31,6 +32,7 @@ function call(uri, params, cb) {
   cb(typeof response === 'function' ? response(params) : response || null);
 }
 audio.init({ luna: call, lunaCached: function (uri, params, ttl, cb) { call(uri, params, cb); },
+  setTimeout: function (fn, ms) { assert.strictEqual(ms, 200); process.nextTick(fn); },
   hdmiReceiverMap: function (cb) { mapReads++; cb({ 1: 3, 2: 2, 3: 1, 4: 0 }); } });
 
 function request(method, body, headers, callback, url) {
@@ -196,6 +198,42 @@ function c9Setup() {
   ['/proc/lgtv-driver/audio/sndout', '/proc/lgtv-driver/audio/hdmi', '/proc/lgtv-driver/audio/adec.p0', '/proc/lgtv-driver/audio/adec.p1'].forEach(function (name) { mock.files[name] = null; });
   mock.files['/proc/lg/hdmi20/port3/status'] = 'connected: on\ntiming-invalid: no (0)\nstable_cnt: 24 (VIDEO Status)\nAIF-CC2-0: 0x00000005 (channel count)\nAIF-CA7-0: 0x0000000b (channel allocation)\nAIF-SF2-0: 0x00000000 (sample frequency)\n';
 }
+function c9Mat(kind) {
+  c9Setup();
+  expectedNowMaps = ['ambiguous', 'no signal', 'native'].indexOf(kind) === -1 ? 1 : 0;
+  var input = 'com.webos.service.audio/tv/getAudioInputProperty';
+  if (kind === 'no signal') responses[input] = { returnValue: true, audioSignalExist: false };
+  if (kind === 'native') responses[input] = { returnValue: true, audioInputProperty: [{ codec: 'pcm' }] };
+  var path = '/proc/lg/hdmi20/port3/status';
+  mock.files[path] = mock.files[path].replace('0x00000005', '0x00000000');
+  mock.files['/proc/aaudio/dot_module_connection'] = 'label="HDMI_IN_0_01"; label="DEC_1_09";' +
+    (kind === 'ambiguous' ? ' label="DEC_2_10";' : '');
+  mock.files['/proc/aaudio/module/HDMI_IN_0/status'] =
+    '= State : 2\n= Hdmi Port No. : 3\n= Hdmi mode : 4\n= ES data type : 22\n= Number of Channels : 2';
+  var reads = 0;
+  Object.defineProperty(mock.files, '/proc/aaudio/module/DEC_1/status', {
+    configurable: true, enumerable: true, get: function () {
+      reads++;
+      return '*** MATDEC INFO ***\n= State : 2\n= ES Info : Sampling Rate : 48000\n' +
+        '= ES Info : Input Channel : 16\n= ES Info : Output Channel : 8\n' +
+        '= ES Info : DTHD (0:PCM, 1:DTHD) : ' + (kind === 'mat' ? 0 : 1) +
+        '\n= ES Info : ATMOS (1:ATMOS) : ' + (kind === 'switch' ? reads % 2 : 1) +
+        '\n= DECInfo : Decoding Count : ' + (kind === 'paused' ? 10 : reads);
+    }
+  });
+  if (kind === 'wrong port') responses['com.webos.service.settings/getSystemSettings'].dimension.input = 'hdmi3';
+  if (kind === 'unstable') mock.files[path] = mock.files[path].replace('stable_cnt: 24', 'stable_cnt: 0');
+}
+['truehd', 'mat', 'paused', 'switch', 'wrong port', 'ambiguous', 'unstable', 'native', 'no signal'].forEach(function (kind) {
+  add('C9 MAT decoder ' + kind, function () { c9Mat(kind); }, function (code, st) {
+    if (kind === 'native') return assert.strictEqual(st.live.input.codec, 'PCM');
+    if (kind !== 'truehd' && kind !== 'mat') return assert.strictEqual(st.live.input, null);
+    assert.strictEqual(st.live.inputReadable, true);
+    assert.deepEqual(st.live.signal, { decoderOutputChannels: 8 });
+    assert.deepEqual(audio.summary(st).source, { codec: kind === 'mat' ? 'Dolby MAT' : 'Dolby TrueHD',
+      immersive: 'Dolby Atmos', sampleRate: 48000, channels: null });
+  });
+});
 add('C9 uses its input dimension and authoritative HAWK2 native EDID', c9Setup, function (code, st) {
   assert.strictEqual(st.tv.input, 1);
   assert.deepEqual(calls.filter(function (entry) { return /getEdidData$/.test(entry.uri); })[0].params, { inputType: 0, portNumber: 1 });
@@ -1005,6 +1043,7 @@ function next() {
   controller = null;
   os.release = function () { return '5.4.268-320'; };
   routes.init({ config: { allowControl: true, token: '', port: 8080 }, audio: audio });
+  expectedNowMaps = 0;
   if (task.setup) task.setup();
   request(task.body === undefined ? 'GET' : 'POST', task.body, task.headers, function (code, st) {
     try { task.check(code, st); console.log('  audio: ' + task.name); }
@@ -1019,7 +1058,7 @@ function next() {
       checkArcRequest('/api/audio/now');
       assert.deepEqual(calls.map(function (c) { return c.uri.split('/').pop(); }).sort(),
         ['getARCState', 'getAudioInputProperty', 'getSystemSettings', 'getSystemSettings']);
-      assert.strictEqual(mapReads, maps);
+      assert.strictEqual(mapReads, maps + expectedNowMaps);
       assert.strictEqual(launches, processes);
       process.nextTick(next);
     }, '/api/audio/now');
