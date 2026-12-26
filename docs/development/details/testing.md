@@ -170,8 +170,9 @@ heading in `/proc/lg/amst0/status`, for those two outputs alone.
 
 For every successful Audio tab reading, the same suite checks that
 `GET /api/audio/now` returns the same public fields using only the two sound
-settings queries, ARC state and audio input. It checks that the add-on path
-skips the HDMI receiver map and starts no helper.
+settings queries, ARC state and audio input. Both the Audio tab and the
+add-on must ask for ARC state once with `subscribe: true` for a CX to reply.
+The add-on path skips the HDMI receiver map and starts no helper.
 
 Additional driver-fallback cases verify both Realtek (`Connect=HDMI0` with kHz `SamplingRate=48`) and
 `HDMI_PORT*` (Hz `SamplingRate=48000`) incoming HDMI audio. A named read of the sound output
