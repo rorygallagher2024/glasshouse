@@ -5811,6 +5811,15 @@ December 2026, reports less:
   later, one report for several keys, and later ones within 0.2 s.
 - Mute is a `TX054443`. Of five presses one was reported, 1.4 s after it, as
   `RX507A98`: muted, level 24.
+- Asked over the network instead (`GetVolume` and `GetMute` in a loop from the
+  TV), every change of level and every mute, on and off, showed within about a
+  second. Over CEC in the same run the Arc sent one report for 19 logged key
+  presses, and none for mute.
+- The CEC log missed presses too: the Arc went from 9 to 19, five steps of 2,
+  with four Volume Up in the log.
+- Asking the Arc over CEC does not help. `eim/cec/sendRequestAudioStatus` was
+  answered in about 0.1 s, often with an old state: never muted after four Mute
+  presses, and still 19 about 4 s after five Volume Down (#2600).
 
 ## ARC volume through /dev/cec0 (OLED65C14LB, webOS 6.5.3-47, Bose Soundbar 700)
 
