@@ -9,6 +9,8 @@
 *{margin:0;padding:0;box-sizing:border-box}
 /* The window is an overlay: the picture shows through around the card. */
 html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font-family:'Manrope',sans-serif;color:#fff;cursor:default}
+/* A TV that is not 4K draws this page at 1280x720 (lib/appsize.js). */
+@media (width:1280px){html{width:1280px;height:720px}body{-webkit-transform:scale(.66667);transform:scale(.66667);-webkit-transform-origin:0 0;transform-origin:0 0}}
 #card{position:absolute;width:720px;padding:20px 20px 46px;border-radius:28px;
   background:#1c1c1e;border:2px solid #333;box-shadow:0 18px 60px rgba(0,0,0,.6);opacity:0;
   -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out;transition:opacity .18s ease-out,transform .18s ease-out}

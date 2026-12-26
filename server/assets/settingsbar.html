@@ -8,6 +8,8 @@
 @font-face{font-family:'Manrope';src:url('/assets/fonts/Manrope-SemiBold.ttf') format('truetype');font-weight:600}
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font-family:'Manrope',sans-serif;color:#fff;cursor:default;-webkit-user-select:none;user-select:none}
+/* A TV that is not 4K draws this page at 1280x720 (lib/appsize.js). */
+@media (width:1280px){html{width:1280px;height:720px}body{-webkit-transform:scale(.66667);transform:scale(.66667);-webkit-transform-origin:0 0;transform-origin:0 0}}
 #shade{position:absolute;left:0;top:0;right:0;bottom:0;opacity:0;
   background:-webkit-linear-gradient(left,rgba(0,0,0,0) 45%,rgba(0,0,0,.62));
   background:linear-gradient(to right,rgba(0,0,0,0) 45%,rgba(0,0,0,.62));

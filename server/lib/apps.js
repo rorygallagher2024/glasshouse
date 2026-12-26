@@ -11,6 +11,7 @@
  */
 
 var samrescan = require('./samrescan');
+var appsize = require('./appsize');
 var msg = require('./say').msg;
 var fs = require('fs');
 var mkdirp = require('./util').mkdirp;
@@ -1640,21 +1641,22 @@ var LAUNCHER_APP_ROOT = '/media/developer/apps/usr/palm/applications';
 var OWN_ICON = path.join(__dirname, '..', 'assets', 'dashboard-app', 'assets', 'icon130.png');
 var LAUNCHER_PORT_LINE = /(var PORT = )\d+(;\s*\/\/ tvweb:port)/;
 
-/** Ensures installed launcher apps declare resolution 1920x1080 so 4K TVs scale the canvas. */
+/** Ensures installed launcher apps ask for the size this TV draws apps at (lib/appsize). */
 function syncLauncherAppinfo(root) {
   var changed = [];
   root = root || LAUNCHER_APP_ROOT;
+  var size = appsize.size();
   for (var i = 0; i < LAUNCHER_APP_IDS.length; i++) {
     var file = path.join(root, LAUNCHER_APP_IDS[i], 'appinfo.json');
     try {
       if (!fs.existsSync(file)) continue;
       var raw = fs.readFileSync(file, 'utf8');
       var parsed = JSON.parse(raw);
-      if (parsed && parsed.resolution !== '1920x1080') {
-        parsed.resolution = '1920x1080';
+      if (parsed && parsed.resolution !== size) {
+        parsed.resolution = size;
         fs.writeFileSync(file, JSON.stringify(parsed, null, 2) + '\n');
         changed.push(LAUNCHER_APP_IDS[i]);
-        console.log('apps: ' + LAUNCHER_APP_IDS[i] + ' appinfo.json updated with resolution 1920x1080');
+        console.log('apps: ' + LAUNCHER_APP_IDS[i] + ' appinfo.json updated with resolution ' + size);
       }
     } catch (e) {
       console.error('apps: could not set resolution in ' + file + ': ' + e.message);

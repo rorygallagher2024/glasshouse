@@ -311,6 +311,10 @@ gzips without `zlib.gzipSync`. The suites that run the repository's own scripts
 through `execSync`, `test-module-calls.js`, `test-tvwebctl.js` and
 `test-remote-worker.js`, skip on node 0.10.
 
+`test-appsize.js` checks that only a TV which says it is not 4K, from webOS 3,
+has its apps drawn at 1280x720, and that every page laid out in fixed pixels
+fits that size. `test-install-app.js` checks that an installed app asks for it.
+
 `test-apps.js` checks that the QML and web screen saver preview helpers stay
 out of the app lists and that Glasshouse refuses to uninstall either one.
 It also checks that another section can retry a missing app list and that a
