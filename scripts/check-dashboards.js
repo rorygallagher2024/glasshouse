@@ -2497,7 +2497,7 @@ async function visitHomeRemoteBatterySetting(browser, base, problems) {
   }
 }
 
-// Home button opens Glasshouse Bar: with Glasshouse Home on, not on webOS 11, and with the Bar's own rows beside it.
+// Home button opens Glasshouse Bar: with Glasshouse Home on, on webOS 11 with a native bar too, not with a webOS 2 relay, and with the Bar's own rows beside it.
 async function visitHomeOpensBarSetting(browser, base, problems) {
   const page = await browser.newPage();
   page.on('pageerror', e => problems.push('Home opens the Bar setting: ' + e.message));
@@ -2534,7 +2534,13 @@ async function visitHomeOpensBarSetting(browser, base, problems) {
     await page.goto(base + '/?tab=home');
     await page.locator('#home-subnav button[data-home-view="behavior"]').click();
     await page.locator('#home-show-pointer').waitFor();
-    if (await pill.isVisible()) fail('offered on webOS 11');
+    if (!await pill.isVisible()) fail('not offered on webOS 11');
+    delete bar.native;
+    bar.relay = 'Magic Remote only';
+    await page.goto(base + '/?tab=home');
+    await page.locator('#home-subnav button[data-home-view="behavior"]').click();
+    await page.locator('#home-show-pointer').waitFor();
+    if (await pill.isVisible()) fail('offered with a relay bar');
   } finally {
     await page.close();
   }
