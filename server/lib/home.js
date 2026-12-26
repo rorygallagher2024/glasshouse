@@ -35,6 +35,7 @@ var clock = require('./clock');
 var names = require('./names');
 var browsers = require('./browsers');
 var writeJsonAtomic = require('./util').writeJsonAtomic;
+var hexColor = require('./util').hexColor;
 var wallpapers = require('./home-wallpapers');
 var takeover = require('./home-takeover');
 var bootHook = require('./boothook');
@@ -1915,8 +1916,15 @@ function readList(key, load, cb) {
 
 var isInputApp = names.isInputAppId;
 
+// entry with the colour its app gives for behind its icon, where it gives one.
+function withColor(entry, info) {
+  var color = hexColor(info.iconColor) || hexColor(info.bgColor);
+  if (color) entry.color = color;
+  return entry;
+}
+
 /*
- * The apps on LG's Home, in its order, as { id, title, icon }, with each saved
+ * The apps on LG's Home, in its order, as { id, title, icon, color }, with each saved
  * web page as an app of its own that has its address as page. Input tiles are
  * bookmarks too, left out: the Inputs row has the inputs. An app the Apps tab
  * hides has visible false in its appinfo and no launch point; one reporting
@@ -1932,12 +1940,12 @@ function launchPoints(cb, allowStale) {
         if (p.lptype === 'bookmark') {
           var target = browsers.isSavedPage(p) && p.params && p.params.target;
           if (typeof target !== 'string' || !target || p.launchPointId == null) return;
-          out.push({ id: PAGE_PREFIX + p.launchPointId, title: String(p.title || target),
-                     icon: p.largeIcon || p.icon || '', page: target, browser: p.id });
+          out.push(withColor({ id: PAGE_PREFIX + p.launchPointId, title: String(p.title || target),
+                               icon: p.largeIcon || p.icon || '', page: target, browser: p.id }, p));
           return;
         }
         if (p.id === HOME_APP || p.id === LG_HOME || p.id === HA_BAR_APP || isInputApp(p.id)) return;
-        out.push({ id: p.id, title: String(p.title || p.id), icon: p.largeIcon || p.icon || '' });
+        out.push(withColor({ id: p.id, title: String(p.title || p.id), icon: p.largeIcon || p.icon || '' }, p));
       });
       sidebarApps(LG_SIDEBAR_APPS.slice(), out, done);
     });
@@ -1954,7 +1962,7 @@ function sidebarApps(todo, out, done) {
     if (info && info.id === app.id && !listed) {
       var file = info.mediumLargeIcon || info.icon;
       var icon = app.icon && file && info.folderPath ? info.folderPath + '/' + file : '';
-      var entry = { id: app.id, title: String(info.title || app.id), icon: icon };
+      var entry = withColor({ id: app.id, title: String(info.title || app.id), icon: icon }, info);
       // Notifications and voice open over Home rather than in its place, so the view stays as it is.
       if (app.overlay) entry.overlay = true;
       out.push(entry);
@@ -2504,12 +2512,14 @@ function build(c, apps, devs, chans, recs, tv) {
     apps: appList.map(function (a) {
       var custom = c.appNames && c.appNames[a.id];
       var app = { id: a.id, title: custom || a.title, icon: a.icon ? '/api/home/icon?id=' + encodeURIComponent(a.id) : null };
+      if (a.icon && a.color) app.color = a.color;
       var card = cardIconFor(a.id, [custom, a.title], c.appIcons && c.appIcons[a.id]);
       if (card) app.card = cardIconUrl(card);
       var tile = 'tile-' + a.id;
       if (!c.appCards && cardIconCache.tiles.indexOf(tile) !== -1) {
         app.icon = cardIconUrl(tile);
         app.customIcon = true;
+        delete app.color;
       }
       if (custom && custom !== a.title) {
         app.defaultTitle = a.title;

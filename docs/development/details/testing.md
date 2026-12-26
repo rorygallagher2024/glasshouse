@@ -604,7 +604,7 @@ node scripts/check-dashboards.js
 
 The Home Assistant row check verifies a rounded focus ring without a square outline, compares name and reading positions across devices and checks that a second line clears the level indicator in standard and Alternative View.
 
-The App Cards checks cover dark transparent icons, custom artwork on black, hidden labels and visible focus inside More apps.
+The App Cards checks cover dark transparent icons, app colours behind logos, custom artwork on black, hidden labels and visible focus inside More apps.
 
 The Home layout checks verify that four HDMI inputs fit between the row margins, their names and status lines align, and the next programme fits inside a channel tile with room below it.
 
