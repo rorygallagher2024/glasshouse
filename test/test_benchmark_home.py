@@ -1,6 +1,9 @@
 """Synthetic webOS log and proc records. No SSH connection."""
 import importlib.util
 from pathlib import Path
+import shutil
+import subprocess
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -44,7 +47,8 @@ class BenchmarkTests(unittest.TestCase):
                 app = calls[-1] if calls else benchmark.HOME
                 return '{"returnValue":true,"appId":"%s"}' % app
             if '/launch ' in cmd:
-                calls.append(benchmark.HOME if benchmark.HOME in cmd else benchmark.DASHBOARD)
+                calls.append(benchmark.HOME if benchmark.HOME in cmd else
+                             benchmark.PACKAGED if benchmark.PACKAGED in cmd else benchmark.DASHBOARD)
                 return '{"returnValue":true}'
             if cmd.startswith('test '):
                 return ''
@@ -52,7 +56,7 @@ class BenchmarkTests(unittest.TestCase):
                 return '12.0 0'
             if cmd == benchmark.SAMPLE:
                 return counters()
-            if cmd.startswith('grep '):
+            if cmd == benchmark.EVENTS:
                 visible = VISIBLE.replace('13.011', '13.200') if len(calls) == 2 else VISIBLE
                 return BEGIN + '\n' + visible
             self.fail('Unexpected command')
@@ -63,6 +67,44 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(calls, [benchmark.DASHBOARD, benchmark.HOME] * 7)
         self.assertEqual(result['first_ms'], 250)
         self.assertEqual(result['repeat_ms']['samples'], [61] * 6)
+        calls.clear()
+        with patch.object(benchmark.subprocess, 'check_output', side_effect=reply), patch.object(benchmark.time, 'sleep'):
+            benchmark.measure('tv', benchmark.HOME, benchmark.PACKAGED)
+        self.assertEqual(calls, [benchmark.PACKAGED, benchmark.HOME] * 7)
+
+    def test_idle_only_does_not_launch_or_report_return_times(self):
+        since = 14
+        def reply(command, **kwargs):
+            cmd = command[-1]
+            if 'getForegroundAppInfo' in cmd:
+                return '{"returnValue":true,"appId":"com.tvweb.home"}'
+            if cmd.startswith('test '):
+                return ''
+            if cmd == 'cat /proc/uptime':
+                return '%s 0' % since
+            if cmd == benchmark.SAMPLE:
+                return counters()
+            if cmd == benchmark.EVENTS:
+                return BEGIN + '\n' + VISIBLE
+            self.fail('Unexpected command ' + cmd)
+
+        with patch.object(benchmark.subprocess, 'check_output', side_effect=reply), patch.object(benchmark.time, 'sleep'):
+            result = benchmark.measure('tv', benchmark.HOME, idle_only=True)
+            since = 12
+            with self.assertRaisesRegex(ValueError, 'Home changed'):
+                benchmark.measure('tv', benchmark.HOME, idle_only=True)
+        self.assertIsNone(result['first_ms'])
+        self.assertIsNone(result['repeat_ms'])
+        self.assertEqual(result['server_rss_mib']['median'], 50)
+
+    @unittest.skipUnless(shutil.which('sh'), 'Needs a POSIX shell')
+    def test_missing_log_fails_but_quiet_log_is_valid(self):
+        with tempfile.TemporaryDirectory() as folder:
+            command = ['sh', '-c', benchmark.EVENTS.replace('/var/log/messages', './messages')]
+            missing = subprocess.run(command, cwd=folder, capture_output=True)
+            self.assertNotEqual(missing.returncode, 0)
+            Path(folder, 'messages').touch()
+            self.assertEqual(subprocess.check_output(command, cwd=folder), b'')
 
     def test_idle_units(self):
         self.assertEqual(benchmark.idle_samples(counters()), [[5, 0.1, 50]] * 3)
