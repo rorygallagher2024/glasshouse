@@ -3193,6 +3193,8 @@
   "server.devtools.short": {"text": "In de ontwikkelaarsmodus kunnen ontwikkeltools op het netwerk de webapps van de tv inspecteren zonder SSH-tunnel. webOS laat dit zonder wachtwoord openstaan. Houd het daarom gesloten tenzij je het nodig hebt.", "from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed."},
   "server.devtools.short.title": {"text": "Webapp-debugger", "from": "Web app debugger"},
   "server.experimental": {"text": "Experimentele functies", "from": "Experimental features"},
+  "server.experimental.fullscreen": {"text": "Sneller wisselen op volledig scherm", "from": "Faster fullscreen switching"},
+  "server.experimental.fullscreen.short": {"text": "De afstandsbediening reageert eerder bij het openen van het startscherm of het wisselen tussen schermvullende apps. Geldt voor alle schermvullende apps.", "from": "Shortens the wait for the remote to respond when opening Home or switching between fullscreen apps. Affects all fullscreen apps."},
   "server.experimental.homeLayout": {"text": "Indeling startscherm (webOS 10 en 11)", "from": "Home screen layout (webOS 10 and 11)"},
   "server.experimental.homeLayout.short": {"text": "Hiermee kun je onderdelen van het LG-startscherm uitschakelen op webOS 10 en 11, via het tabblad Startscherm.", "from": "Allows switching off parts of LG’s Home screen on webOS 10 and 11, on the Home tab."},
   "server.experimental.palmbus": {"text": "Snellere, lichtere communicatie met de tv", "from": "Faster, lighter communication with the TV"},

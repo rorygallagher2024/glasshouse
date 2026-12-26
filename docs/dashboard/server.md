@@ -53,6 +53,7 @@ Forgotten the password? Switch it off on the TV, in the Glasshouse app under **S
     | Screen saver and its power off time | Hue Sync's settings |
     | Glasshouse Home's layout | Which launcher you use, wallpapers, and IPTV playlists |
     | Saved web pages and add-on settings | The add-ons themselves |
+    | | Faster fullscreen switching, which depends on the exact TV software |
     | Logging, time server and daily update check | Password, port, tokens, MQTT and Home Assistant |
 
     Settings the other TV doesn't have are skipped, and the dashboard says how many.
@@ -91,5 +92,7 @@ The read-only token and SSH keys need a [token](../SECURITY.md#the-basics) set i
 > **Delete the key file** stops every SSH key at once. From the next restart, SSH then uses the password `alpine`, which everyone knows.
 
 ### Experimental features
+
+On verified LG CX TVs, **Faster fullscreen switching** lets the remote respond sooner when opening Home or changing apps.
 
 See [Experimental features](../experimental.md) and [120 frames a second](../120hz.md).

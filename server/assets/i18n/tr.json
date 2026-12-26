@@ -2954,6 +2954,8 @@
  "server.devtools.short": {"from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed.", "text": "Geliştirici Modunda, ağdaki geliştirici araçlarının SSH tüneli olmadan TV'nin web uygulamalarını incelemesine izin verir. webOS bunu parolasız açık bırakır, bu yüzden gerekmedikçe kapalı tutun."},
  "server.devtools.short.title": {"from": "Web app debugger", "text": "Web uygulaması hata ayıklayıcısı"},
  "server.experimental": {"from": "Experimental features", "text": "Deneysel özellikler"},
+ "server.experimental.fullscreen": {"text": "Tam ekranda daha hızlı geçiş", "from": "Faster fullscreen switching"},
+ "server.experimental.fullscreen.short": {"text": "Ana ekranı açarken veya tam ekran uygulamaları arasında geçiş yaparken kumandanın yanıt verme süresini kısaltır. Tüm tam ekran uygulamalarını etkiler.", "from": "Shortens the wait for the remote to respond when opening Home or switching between fullscreen apps. Affects all fullscreen apps."},
  "server.experimental.homeLayout": {"from": "Home screen layout (webOS 10 and 11)", "text": "Ana ekran düzeni (webOS 10 ve 11)"},
  "server.experimental.homeLayout.short": {"from": "Allows switching off parts of LG’s Home screen on webOS 10 and 11, on the Home tab.", "text": "webOS 10 ve 11'de LG'nin Ana ekranının bazı bölümlerini Ana ekran sekmesinden kapatmaya izin verir."},
  "server.experimental.palmbus": {"from": "Faster, lighter communication with the TV", "text": "TV ile daha hızlı ve hafif iletişim"},

@@ -115,6 +115,8 @@
  "home.wheelHorizontal": {"from": "Left and right", "text": "Links und rechts"},
  "home.wheelVertical": {"from": "Up and down", "text": "Auf und ab"},
  "home.showPointerDesc": {"from": "With the pointer off, use the arrows or wheel to move and OK to open the highlighted tile.", "text": "Bei ausgeblendetem Zeiger mit den Pfeiltasten oder dem Rad navigieren und die markierte Kachel mit OK öffnen."},
+ "server.experimental.fullscreen": {"text": "Schnellerer Wechsel im Vollbildmodus", "from": "Faster fullscreen switching"},
+ "server.experimental.fullscreen.short": {"text": "Die Fernbedienung reagiert beim Öffnen der Startseite oder beim Wechsel zwischen Vollbild-Apps früher. Gilt für alle Vollbild-Apps.", "from": "Shortens the wait for the remote to respond when opening Home or switching between fullscreen apps. Affects all fullscreen apps."},
  "server.experimental.fast": {"text": "120 Bilder pro Sekunde", "from": "120 frames a second"},
  "server.experimental.fast.warn": {"text": "Experimentell und bisher auf wenigen Fernsehern erprobt. Es ändert den Speicher des laufenden Systems. Ein Neustart des Fernsehers macht die Änderung rückgängig.", "from": "Experimental, and tried on few TVs so far. It changes the memory of the TV's running system. Restarting the TV clears the change."},
  "server.experimental.fast.confirm": {"text": "120 Bilder pro Sekunde einschalten? Bisher wurde es auf wenigen Fernsehern erprobt. Bei Problemen den Fernseher neu starten.", "from": "Switch on 120 frames a second? It has been tried on few TVs so far. If anything goes wrong, restart the TV."},

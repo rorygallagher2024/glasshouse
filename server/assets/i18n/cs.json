@@ -2954,6 +2954,8 @@
  "server.devtools.short": {"from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed.", "text": "Ve Vývojářském režimu umožňuje vývojářským nástrojům v síti kontrolovat webové aplikace televize bez tunelu SSH. webOS ho nechává otevřený bez hesla, proto ho nechte zavřený, pokud ho nepotřebujete."},
  "server.devtools.short.title": {"from": "Web app debugger", "text": "Ladicí nástroj webových aplikací"},
  "server.experimental": {"from": "Experimental features", "text": "Experimentální funkce"},
+ "server.experimental.fullscreen": {"text": "Rychlejší přepínání na celé obrazovce", "from": "Faster fullscreen switching"},
+ "server.experimental.fullscreen.short": {"text": "Zkrátí čekání na odezvu ovladače při otevření domovské obrazovky nebo přepínání aplikací na celé obrazovce. Platí pro všechny aplikace na celé obrazovce.", "from": "Shortens the wait for the remote to respond when opening Home or switching between fullscreen apps. Affects all fullscreen apps."},
  "server.experimental.homeLayout": {"from": "Home screen layout (webOS 10 and 11)", "text": "Rozvržení domovské obrazovky (webOS 10 a 11)"},
  "server.experimental.homeLayout.short": {"from": "Allows switching off parts of LG’s Home screen on webOS 10 and 11, on the Home tab.", "text": "Umožňuje na webOS 10 a 11 vypínat části domovské obrazovky LG, na kartě Domů."},
  "server.experimental.palmbus": {"from": "Faster, lighter communication with the TV", "text": "Rychlejší a úspornější komunikace s televizí"},

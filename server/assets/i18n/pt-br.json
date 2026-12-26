@@ -557,6 +557,8 @@
  "pic.exportDesc": {"text": "Baixa as configurações de imagem atuais em JSON sem alterá-las. Este arquivo não pode ser restaurado.", "from": "Downloads the current picture settings as JSON without changing them. This file cannot be restored."},
  "pic.exportTitle": {"text": "Exportar as configurações atuais", "from": "Export current settings"},
  "pic.group.export": {"text": "Exportar", "from": "Export"},
+ "server.experimental.fullscreen": {"text": "Troca mais rápida em tela cheia", "from": "Faster fullscreen switching"},
+ "server.experimental.fullscreen.short": {"text": "O controle remoto responde mais cedo ao abrir a tela inicial ou alternar entre apps em tela cheia. Afeta todos os apps em tela cheia.", "from": "Shortens the wait for the remote to respond when opening Home or switching between fullscreen apps. Affects all fullscreen apps."},
  "server.experimental.pointer": {"text": "Entrada de ponteiro", "from": "Pointer input"},
  "server.experimental.pointer.short": {"text": "Adiciona um trackpad em Controle para mover o cursor da TV, clicar e rolar.", "from": "Adds a trackpad under Control for moving, clicking and scrolling the TV cursor."},
  "server.experimental.pointer.transport.desc": {"text": "O WebSocket envia sem esperar respostas HTTP e abre somente enquanto Ponteiro está aberto. O HTTP envia solicitações separadas e pode ser menos fluido.", "from": "WebSocket sends without waiting for HTTP answers and opens only while Pointer is open. HTTP sends separate requests and may feel less smooth."},

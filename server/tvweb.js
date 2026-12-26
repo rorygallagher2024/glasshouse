@@ -62,6 +62,7 @@ var pushedApps = require('./lib/pushedapps');
 var btStandby = require('./lib/btstandby');
 var usbPower = require('./lib/usbpower');
 var fastScreen = require('./lib/fastscreen');
+var fullscreen = require('./lib/fullscreen');
 var evenRate = require('./lib/evenrate');
 var inputType = require('./lib/inputtype');
 var signin = require('./lib/signin');
@@ -1141,6 +1142,7 @@ haBar.init({
 });
 // The Now playing card over the screen saver: written into it again when it is switched on or off.
 nowPlaying.init({ ha: haEntity, stateDir: __dirname, onChanged: function () { screensavers.restageScreensaver(); } });
+if (!CLI_MODE) fullscreen.init({ execFile: execFile });
 // Before the screen savers, which it changes as they are written out.
 fastScreen.init({ setting: CONFIG.screen120Hz, stateDir: __dirname, onChanged: function () { screensavers.restageScreensaver(); } });
 evenRate.init({ setting: CONFIG.radio60Hz });
@@ -1517,6 +1519,8 @@ function checkHomebrewChannelApp() {
       // The live owner stops the guard and verifies recovery before any file disappears.
       remoteKeys.restore(function (keys) {
         if (!keys) return console.error('uninstall: remote key restore failed; server kept for retry');
+        fullscreen.uninstall(function (released) {
+        if (!released) return console.error('uninstall: fullscreen restore failed; server kept for retry');
         mqttBridge.forget(function () {
         // Add-ons work only through this server, so they go with it.
         addons.removeAll(function (gone, kept) {
@@ -1533,6 +1537,7 @@ function checkHomebrewChannelApp() {
             'cd /var/lib/webosbrew/init.d && rm -f 50-tvweb 20-services.sh 20-tvweb-services; ' +
             'rm -f /var/lib/webosbrew/tvweb-boot.log /var/lib/webosbrew/tvweb-boot.log.old'
           ], { detached: true, stdio: 'ignore' }).unref();
+        });
         });
         });
       });

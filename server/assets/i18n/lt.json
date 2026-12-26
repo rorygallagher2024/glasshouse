@@ -3157,6 +3157,8 @@
  "server.devtools.short": {"from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed.", "text": "Kūrėjo režime leidžia tinklo kūrėjo įrankiams tikrinti televizoriaus žiniatinklio programas be SSH tunelio. webOS ją palieka atvirą be slaptažodžio, todėl laikykite uždarytą, kol neprireiks."},
  "server.devtools.short.title": {"from": "Web app debugger", "text": "Žiniatinklio programų derintuvė"},
  "server.experimental": {"from": "Experimental features", "text": "Eksperimentinės funkcijos"},
+ "server.experimental.fullscreen": {"text": "Greitesnis perjungimas visame ekrane", "from": "Faster fullscreen switching"},
+ "server.experimental.fullscreen.short": {"text": "Atidarius pradžios ekraną ar perjungus viso ekrano programas, televizorius greičiau reaguoja į pultelį. Taikoma visoms viso ekrano programoms.", "from": "Shortens the wait for the remote to respond when opening Home or switching between fullscreen apps. Affects all fullscreen apps."},
  "server.experimental.homeLayout": {"from": "Home screen layout (webOS 10 and 11)", "text": "Pradžios ekrano išdėstymas (webOS 10 ir 11)"},
  "server.experimental.homeLayout.short": {"from": "Allows switching off parts of LG’s Home screen on webOS 10 and 11, on the Home tab.", "text": "Leidžia skirtuke „Pradžia“ išjungti LG pradžios ekrano dalis webOS 10 ir 11."},
  "server.experimental.palmbus": {"from": "Faster, lighter communication with the TV", "text": "Greitesnis, lengvesnis ryšys su televizoriumi"},

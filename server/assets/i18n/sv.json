@@ -2451,6 +2451,8 @@
  "server.devtools.short": {"from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed.", "text": "I utvecklarläge kan utvecklarverktyg i nätverket inspektera TV:ns webbappar utan en SSH-tunnel. webOS lämnar den öppen utan lösenord, så håll den stängd om den inte behövs."},
  "server.devtools.short.title": {"from": "Web app debugger", "text": "Felsökare för webbappar"},
  "server.experimental": {"from": "Experimental features", "text": "Experimentella funktioner"},
+ "server.experimental.fullscreen": {"text": "Snabbare växling i helskärmsläge", "from": "Faster fullscreen switching"},
+ "server.experimental.fullscreen.short": {"text": "Fjärrkontrollen svarar snabbare när du öppnar hemskärmen eller växlar mellan helskärmsappar. Gäller alla helskärmsappar.", "from": "Shortens the wait for the remote to respond when opening Home or switching between fullscreen apps. Affects all fullscreen apps."},
  "server.experimental.homeLayout": {"from": "Home screen layout (webOS 10 and 11)", "text": "Hemskärmens layout (webOS 10 och 11)"},
  "server.experimental.homeLayout.short": {"from": "Allows switching off parts of LG’s Home screen on webOS 10 and 11, on the Home tab.", "text": "Gör det möjligt att stänga av delar av LG:s hemskärm på webOS 10 och 11, under fliken Hem."},
  "server.experimental.pointer": {"from": "Pointer input", "text": "Pekarinmatning"},

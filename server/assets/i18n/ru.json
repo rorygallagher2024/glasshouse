@@ -1111,6 +1111,8 @@
  "server.devtools.short": {"text": "В режиме разработчика позволяет инструментам разработчика из сети проверять веб-приложения телевизора без SSH-туннеля. webOS оставляет его открытым без пароля, поэтому лучше держать его закрытым, пока он не нужен.", "from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed."},
  "server.devtools.short.title": {"text": "Отладчик веб-приложений", "from": "Web app debugger"},
  "server.experimental": {"text": "Экспериментальные функции", "from": "Experimental features"},
+ "server.experimental.fullscreen": {"text": "Быстрое переключение в полноэкранном режиме", "from": "Faster fullscreen switching"},
+ "server.experimental.fullscreen.short": {"text": "Телевизор быстрее реагирует на пульт при открытии главного экрана и переключении между полноэкранными приложениями. Действует для всех полноэкранных приложений.", "from": "Shortens the wait for the remote to respond when opening Home or switching between fullscreen apps. Affects all fullscreen apps."},
  "server.experimental.homeLayout": {"text": "Раскладка главного экрана (webOS 10 и 11)", "from": "Home screen layout (webOS 10 and 11)"},
  "server.experimental.homeLayout.short": {"text": "Позволяет отключать части главного экрана LG на webOS 10 и 11 на вкладке «Главный экран».", "from": "Allows switching off parts of LG’s Home screen on webOS 10 and 11, on the Home tab."},
  "server.experimental.fast": {"text": "120 кадров в секунду", "from": "120 frames a second"},
