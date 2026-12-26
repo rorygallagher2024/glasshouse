@@ -95,7 +95,7 @@ step('a level launches the app with it, a muted one says so, and it is loaded ag
   overlay.show(24, false, function (r) { assert.strictEqual(r.ok, true); });
   overlay.show(24, true);
   var shown = launches();
-  assert.deepEqual(shown[0], { id: overlay.APP, params: { glasshouse: 'osd', what: 'volume', level: 24, style: 'vertical' } });
+  assert.deepEqual(shown[0], { id: overlay.APP, params: { glasshouse: 'osd', what: 'volume', level: 24, style: 'vertical', seq: 1 } });
   assert.strictEqual(shown[1].params.muted, true);
   tone = 'blue-grey';
   overlay.show(25, false);
@@ -106,7 +106,7 @@ step('a level launches the app with it, a muted one says so, and it is loaded ag
   assert.strictEqual(launches().pop().params.blueGrey, undefined);
   tone = 'graphite';
   timers[timers.length - 1].fn();
-  assert.deepEqual(launches()[4], { id: overlay.APP, preload: 'full' });
+  assert.deepEqual(launches()[4], { id: overlay.APP, params: { glasshouse: 'osd', what: 'volume', ready: true, seq: 4 } }, 'its window open again for the next key');
   overlay.show(-1, false, function (r) { assert.strictEqual(r.ok, false, 'a cleared level draws nothing'); });
   assert.strictEqual(launches().length, 5);
 });
@@ -244,6 +244,139 @@ step('a key the bar took is sent on once its window is gone, and only one that m
   overlay.passKey(415, function (r) { answers.push(r.ok); });
   assert.strictEqual(timers.length, 0, 'a key it has no code for is dropped');
   assert.deepEqual(answers, [true, false]);
+});
+
+// The page's connection: what was written to it, and whether it was ended.
+function fakePage() {
+  var res = new (require('events').EventEmitter)();
+  res.sent = [];
+  res.ended = false;
+  res.write = function (s) { res.sent.push(s); };
+  res.end = function (s) { if (s) res.sent.push(s); res.ended = true; };
+  res.levels = function () {
+    return res.sent.filter(function (s) { return /^data: /.test(s); }).map(function (s) { return JSON.parse(s.slice(6)); });
+  };
+  return res;
+}
+function following() {
+  start();
+  installed = true;
+  overlay.following(true);
+  overlay.show(20, false);
+  timers = [];
+}
+
+step('with the page connected, levels go to it with no launch, starting with the last one', function () {
+  following();
+  var page = fakePage();
+  overlay.attach(page);
+  assert.deepEqual(page.levels(), [launches()[0].params], 'the one launched, by the same number');
+  overlay.show(21, false, function (r) { assert.strictEqual(r.ok, true); });
+  overlay.show(21, true);
+  assert.strictEqual(launches().length, 1);
+  assert.deepEqual(page.levels().map(function (p) { return [p.level, !!p.muted, p.seq]; }), [[20, false, 1], [21, false, 2], [21, true, 3]]);
+});
+
+step('the window closes as the TV goes off, and opens again once it is on, not over a screen saver', function () {
+  following();
+  var page = fakePage();
+  overlay.attach(page);
+  overlay.powerChanged('Screen Saver');
+  assert.ok(!page.ended, 'one already open stays');
+  overlay.powerChanged('Active Standby');
+  assert.ok(page.ended && /^event: close/.test(page.sent[page.sent.length - 1]));
+  function runTimers() { var due = timers; timers = []; due.forEach(function (t) { t.fn(); }); }
+  runTimers();
+  assert.strictEqual(launches().length, 1, 'nothing while it is off');
+  overlay.powerChanged('Screen Saver');
+  overlay.show(20, false);
+  runTimers();
+  assert.deepEqual(launches().pop(), { id: overlay.APP, preload: 'full' }, 'only loaded over a screen saver');
+  overlay.powerChanged('Active');
+  runTimers();
+  assert.strictEqual(launches().pop().params.ready, true);
+});
+
+step('a window whose page never connects is given up, and the app only kept loaded', function () {
+  following();
+  overlay.powerChanged('Screen Saver');
+  overlay.powerChanged('Active');
+  var guard = 0;
+  while (timers.length && guard++ < 20) timers.shift().fn();
+  var made = launches().slice(1);
+  assert.strictEqual(made.filter(function (l) { return l.params; }).length, 4);
+  assert.deepEqual(made[made.length - 1], { id: overlay.APP, preload: 'full' });
+});
+
+step('no window is opened ahead where the TV has logged no volume key', function () {
+  start();
+  installed = true;
+  keySeen = false;
+  overlay.following(true);
+  timers.shift().fn();
+  assert.deepEqual(launches(), [{ id: overlay.APP, preload: 'full' }]);
+});
+
+step('a page that goes away has the next level launched, and an older one going does not end a newer one', function () {
+  following();
+  var first = fakePage(), second = fakePage();
+  overlay.attach(first);
+  overlay.attach(second);
+  assert.ok(first.ended);
+  first.emit('close');
+  overlay.show(21, false);
+  assert.strictEqual(second.levels().pop().level, 21);
+  second.emit('close');
+  overlay.show(22, false);
+  assert.strictEqual(launches().pop().params.level, 22);
+});
+
+step('a window that takes a key all the same is closed and no longer kept up', function () {
+  following();
+  var page = fakePage();
+  overlay.attach(page);
+  overlay.keyTaken();
+  overlay.keyTaken();
+  assert.ok(page.ended);
+  timers.forEach(function (t) { t.fn(); });
+  assert.deepEqual(launches().pop(), { id: overlay.APP, preload: 'full' }, 'only loaded');
+  overlay.show(22, false);
+  assert.strictEqual(launches().pop().params.level, 22, 'each level is a launch');
+  timers = [];
+  var again = fakePage();
+  overlay.attach(again);
+  assert.ok(again.ended && /^event: close/.test(again.sent[0]), 'its page told to close by itself');
+  assert.strictEqual(timers.length, 0);
+});
+
+step('a page connecting once the TV is off is told to close', function () {
+  following();
+  overlay.powerChanged('Active Standby');
+  var page = fakePage();
+  overlay.attach(page);
+  assert.ok(page.ended && /^event: close/.test(page.sent[0]));
+});
+
+step('leaving ARC closes the window', function () {
+  following();
+  var page = fakePage();
+  overlay.attach(page);
+  overlay.following(false);
+  assert.ok(page.ended);
+  var late = fakePage();
+  overlay.attach(late);
+  assert.ok(late.ended, 'nor is one that connects after kept');
+});
+
+step('a level is launched ahead of the calls waiting', function () {
+  start();
+  var urgent = [];
+  overlay.init({ luna: luna, lunaUrgent: function (uri, payload) { urgent.push(payload.params.level); }, stateDir: dir,
+    installApp: function (action, cb) { cb({ ok: true, supported: true, installed: true }); },
+    setTimeout: function (fn, ms) { return { fn: fn, ms: ms }; } });
+  overlay.following(true);
+  overlay.show(20, false);
+  assert.deepEqual(urgent, [20]);
 });
 
 steps.forEach(function (s) { s.fn(); console.log('  ✓ ' + s.name); });

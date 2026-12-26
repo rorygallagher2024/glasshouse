@@ -156,6 +156,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   box-shadow:0 12px 40px rgba(0,0,0,.5)}
 .switching #bar{display:none}
 .switching #shade{opacity:1;height:580px}
+/* Not seen, but the TV holds a new window back 8 s until its page has drawn text or a picture. */
+#dot{position:absolute;left:0;top:0;font-size:10px;line-height:10px;color:rgba(0,0,0,.01)}
 </style>
 <link rel="stylesheet" href="switcher.css">
 </head>
@@ -166,6 +168,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 <div id="bar"><div id="tiles"></div></div>
 <div id="osdv"><div class="vico"><svg viewBox="0 0 36 36" fill="none" stroke="#e6e5e5" stroke-width="4"><circle cx="18" cy="18" r="6.6"/><path d="M18 6.4V0.2M18 29.6v6.2M6.4 18H0.2M29.6 18h6.2M26.2 9.8l4.4-4.4M9.8 9.8L5.4 5.4M26.2 26.2l4.4 4.4M9.8 26.2l-4.4 4.4"/></svg></div><div class="vnum" id="vnum"></div><div class="vcol"><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M12 3.5v17M3.5 12h17"/></svg></div><div class="vtrack"><div class="vfill" id="vfill"></div></div><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M3.5 12h17"/></svg></div></div></div>
 <div id="osd"><div class="oico"><svg class="ovol" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19h7l10-8v26l-10-8H8z" fill="#fff"/><path class="owave" d="M31 18a9 9 0 0 1 0 12M35.5 13a16 16 0 0 1 0 22"/><path class="omute" d="M31 19l10 10M41 19l-10 10"/></svg><svg class="osun" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="8" fill="#fff" stroke="none"/><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M10.6 37.4l4.2-4.2M33.2 14.8l4.2-4.2"/></svg></div><div class="otrack"><div class="ofill" id="ofill"></div></div><div class="onum" id="onum"></div></div>
+<div id="dot">.</div>
 <div id="vshade"></div><div id="voice"><div id="vcap"><span id="vbadge"><svg class="vmic" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><rect x="12" y="3" width="12" height="20" rx="6" fill="#fff" stroke="none"/><path d="M7 17a11 11 0 0 0 22 0M18 28v5"/></svg><svg class="vtick" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19l7 7 13-15"/></svg><svg class="vbang" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M18 7v14"/><circle cx="18" cy="28" r="1.5" fill="#fff"/></svg></span><span id="vbars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="vword"></span></div><div id="vheard"></div><div id="vreply"></div></div>
 <script>
 /*
@@ -223,11 +226,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   }
-  function postKey(code) {
+  // unexpected: taken by a window set to take no keys.
+  function postKey(code, unexpected) {
     var x = new XMLHttpRequest();
     x.open('POST', BASE + '/api/volumeoverlay/key', true);
     x.setRequestHeader('Content-Type', 'application/json');
-    x.send(JSON.stringify({ keyCode: code }));
+    x.send(JSON.stringify({ keyCode: code, unexpected: !!unexpected }));
   }
   function getJson(url, cb) {
     var x = new XMLHttpRequest();
@@ -327,6 +331,58 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     osdPaint();
     return changed;
   }
+  /*
+   * A sound system's volume, on webOS 11: the window takes no keys, which stay
+   * with the app under it, and stays up, drawing nothing between presses, while
+   * the server sends the levels here (lib/volumeoverlay.js). The server says
+   * when to close it. Anything else the page is opened for takes keys again.
+   */
+  var levels = null, lastSeq = 0, keysOff = false, keysOffAt = 0, keysTimer = null;
+  // Floating, as the TV closes an overlay when an app comes to the front, 120 s
+  // after the last key and for a screen saver (webOS 11.2, a C3). It stays so
+  // when it takes keys again: made an overlay once more and then closed, it
+  // crashed surface-manager, and every app with it.
+  function setKeys(on) {
+    var sys = window.webOSSystem || window.PalmSystem;
+    try {
+      if (!on) sys.setWindowProperty('_WEBOS_WINDOW_TYPE', '_WEBOS_WINDOW_TYPE_FLOATING');
+      sys.setWindowProperty('needFocus', on ? 'true' : 'false');
+      if (sys.setInputRegion) sys.setInputRegion([{ x: 0, y: 0, width: on ? 1920 : 0, height: on ? 1080 : 0 }]);
+    } catch (e) {}
+  }
+  function takeKeys(on) {
+    var sys = window.webOSSystem || window.PalmSystem;
+    if (on !== keysOff || !sys || !sys.setWindowProperty) return;
+    keysOff = !on;
+    keysOffAt = Date.now();
+    clearTimeout(keysTimer);
+    setKeys(on);
+    // Again once the window is up: a new one can take the focus back.
+    if (!on) keysTimer = setTimeout(function () { setKeys(false); }, 60);
+  }
+  function stopLevels() {
+    if (levels) levels.close();
+    levels = null;
+    lastSeq = 0;
+  }
+  function endLevels() {
+    if (!levels) return;
+    stopLevels();
+    // With a level showing, osdClose closes the window when its time is up.
+    if (!osdOpen) window.close();
+  }
+  function followLevels() {
+    if (levels || !keysOff || !window.EventSource) return;
+    levels = new EventSource(BASE + '/api/volumeoverlay/levels');
+    levels.onmessage = function (e) {
+      var p = null;
+      try { p = JSON.parse(e.data); } catch (x) {}
+      if (p) osdShow(p);
+    };
+    levels.addEventListener('close', endLevels);
+    levels.onerror = endLevels;
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) endLevels(); });
   function osdStill() {
     clearTimeout(osdTimer);
     osdTimer = setTimeout(osdClose, OSD_IDLE_MS);
@@ -341,6 +397,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     document.body.className = osdStyle + osdTone + (osdVolume ? ' vol' : '') + (osdVolume && osdMuted ? ' muted' : '');
     // Not closed for real if a press shows the bar again while it fades (osdShow).
     clearTimeout(osdCloseTimer);
+    if (levels) return;
     osdCloseTimer = setTimeout(function () { window.close(); }, 170);
   }
   function osdFollow() {
@@ -355,11 +412,32 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       });
     }, OSD_POLL_MS);
   }
+  // Its window up with nothing drawn, waiting for levels. seq: the last level's, which is not drawn again.
+  function osdReady(p) {
+    if (levels) return;
+    clearTimeout(osdCloseTimer);
+    closing = false;
+    osdVolume = true;
+    takeKeys(false);
+    lastSeq = p.seq || 0;
+    followLevels();
+    if (!levels) window.close();
+  }
   function osdShow(p) {
+    if (p.ready) return osdReady(p);
     // A level over the voice card takes its place.
     if (vOpen) { clearInterval(vPoll); vPoll = null; clearTimeout(vTimer); vOpen = false; }
     var level = Math.max(0, Math.min(100, Math.round(Number(p.level))));
     if (isNaN(level)) return osdClose();
+    if (p.what === 'volume') {
+      // Drawn already, or a later one is: it came both ways.
+      if (levels && p.seq <= lastSeq) return;
+      lastSeq = p.seq || 0;
+      takeKeys(false);
+    } else {
+      stopLevels();
+      takeKeys(true);
+    }
     clearTimeout(switchTimer);
     clearTimeout(idle);
     clearTimeout(osdCloseTimer);
@@ -373,7 +451,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     osdBodyClass();
     osdStill();
     // The volume comes with each launch, so there is no level to ask the server for.
-    if (osdVolume) { clearInterval(osdPoll); osdPoll = null; }
+    if (osdVolume) { clearInterval(osdPoll); osdPoll = null; followLevels(); }
     else osdFollow();
   }
   // The Appearance tab's colour, graphite unless it is one of these.
@@ -570,6 +648,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     osdCloseTimer = setTimeout(function () { window.close(); }, 220);
   }
   function voiceShow() {
+    stopLevels();
+    takeKeys(true);
     clearTimeout(switchTimer);
     clearTimeout(idle);
     clearTimeout(osdTimer);
@@ -614,6 +694,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
   function showSwitcher() {
     if (switching) return strip.step(1);
+    stopLevels();
+    takeKeys(true);
     clearTimeout(idle);
     clearTimeout(switchTimer);
     clearTimeout(osdCloseTimer);
@@ -653,9 +735,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
     // The volume's bar is up for whatever is on the screen, which the key was meant
     // for: it goes at once, and the server sends the key on once its window is gone.
-    if (osdOpen && osdVolume) {
+    // Only where the window could not be kept from taking keys.
+    if (osdVolume && (osdOpen || levels)) {
+      stopLevels();
       osdClose();
-      postKey(k);
+      // Not one that came as the setting was still being made.
+      postKey(k, keysOff && Date.now() - keysOffAt > 500);
       e.preventDefault();
       return;
     }
@@ -762,6 +847,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
    * time the kept-alive app is opened after closing.
    */
   function start() {
+    stopLevels();
+    takeKeys(true);
     var sequence = ++openSequence;
     clearTimeout(switchTimer);
     closing = false;
@@ -837,6 +924,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (p.press === seenPress) return;
       seenPress = p.press;
     }
+    // The volume's window opened ahead of the first key: not while the page is showing something else,
+    // or the input bar is still waiting for its row.
+    if (p.ready && (vOpen || switching || osdOpen || (waiting > 0 && !closing) || /\bon\b/.test(document.body.className))) return;
+    if (p.what === 'volume') takeKeys(false);
     var sys = window.webOSSystem || window.PalmSystem;
     try { if (sys && sys.activate) sys.activate(); } catch (err) {}
     if (p.glasshouse === 'switcher') { idleUntilOpened = false; return showSwitcher(); }
@@ -854,7 +945,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       idleUntilOpened = false;
       return start();
     }
-    if (idleUntilOpened || closing || document.hidden) { idleUntilOpened = false; start(); }
+    // levels: the window is up for the volume, with no bar in it.
+    if (levels || idleUntilOpened || closing || document.hidden) { idleUntilOpened = false; start(); }
     else if (!pressCloses) setFocus(focus + 1, true);
     else if (vOpen) return;
     // Nothing drawn and nothing asked for: the level bar is still fading out.
