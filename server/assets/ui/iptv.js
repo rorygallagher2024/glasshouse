@@ -26,7 +26,7 @@ const RADIO_BROWSER_COUNTRIES = [
   ['GB', 'United Kingdom'], ['IE', 'Ireland'], ['US', 'United States'], ['CA', 'Canada'],
   ['AU', 'Australia'], ['DE', 'Germany'], ['FR', 'France'], ['ES', 'Spain'],
   ['IT', 'Italy'], ['NL', 'Netherlands'], ['PL', 'Poland'], ['PT', 'Portugal'],
-  ['BR', 'Brazil'], ['SE', 'Sweden'], ['', 'Worldwide (top 200)']
+  ['BR', 'Brazil'], ['SE', 'Sweden'], ['FI', 'Finland'], ['', 'Worldwide (top 200)']
 ];
 let iptvFreeBusy = false;
 let iptvOrgCountry = 'uk';
