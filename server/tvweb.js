@@ -835,6 +835,7 @@ screenshots.init({
   onChange: remoteKeys.screenshotsChanged
 });
 cecDevice.init({ changed: function () { remoteKeys.soundSystemChanged(); } });
+function onWebos2() { return /^2\./.test(String(telemetry.detectWebosVersion() || '')); }
 remoteKeys.init({ cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, sonosPaired: function () { return !!pairedSonos(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   // Whether the picture is HDR, for Glasshouse's volume looks to be dimmed.
   readPicture: telemetry.getPictureEngineInfo,
@@ -1044,6 +1045,14 @@ recommended.init({
     try { fs.unlinkSync(path.join(__dirname, '.setup-pending')); } catch (e) {}
   }
 });
+// What the TV says for a Home press before the server is up (early-home.sh), in its language.
+var noticeWanted = { home: false, bar: false };
+function earlyNotice(who, on) {
+  if (who) noticeWanted[who] = !!on;
+  homerelay.setNotice(TOAST_SOURCE, !noticeWanted.home && !noticeWanted.bar ? '' :
+    say.textForLocale('srv.homebar.starting', 'Glasshouse is starting. It opens as soon as it is ready.', clockFormat.qtLocale()));
+}
+
 homebar.init({
   luna: luna,
   stateDir: __dirname,
@@ -1053,10 +1062,23 @@ homebar.init({
   native: remoteKeys.nativeHomeBar,
   nativeOn: remoteKeys.nativeHomeBarOn,
   applyKeys: remoteKeys.ensure,
-  standing: function () { return inputBar.standing(); },
-  compat: function () { return compat.info('inputBar', compatTv(), 'Glasshouse Bar'); },
+  // webOS 2 has no key filters: the Magic Remote's Home is taken for it instead.
+  relay: function () { return /^2\./.test(String(telemetry.detectWebosVersion() || '')) && homerelay.installed(); },
+  relayWant: function (on) { homerelay.want(on, 'bar'); earlyNotice('bar', on); },
+  usePress: function () {
+    if (saverUp()) { screensavers.trigger(function () {}); return true; }
+    var p = power.mapState((liveState.state.snapshot().power || {}).state);
+    if (p.systemOn === false || p.screenOn !== false) return false;
+    luna('com.webos.service.tvpower/power/turnOnScreen', {}, function () {});
+    return true;
+  },
+  openLgHome: function () { controls.injectKey(125, function () {}, 100); },
+  lunaUrgent: lunaTransport.callUrgent,
+  standing: function () { return compat.standing('homeBar', telemetry.detectWebosVersion()); },
+  compat: function () { return compat.info('homeBar', compatTv()); },
   on: barsWanted,
   byKey: remoteKeys.opensHomeBar,
+  homeToInput: function () { return !!(glasshouseHome && glasshouseHome.closesToLastInput()); },
   homeInFront: function () { return !!(glasshouseHome && glasshouseHome.viewInFront()); },
   lastCardApp: function () { return glasshouseHome ? glasshouseHome.lastCardApp() : ''; },
   barHome: function () { return glasshouseHome ? glasshouseHome.barHome() : ''; },
@@ -1071,7 +1093,7 @@ homeScreen.init({ luna: luna, config: CONFIG, inputNames: telemetry.inputNameMap
 homeScreen.reapply();
 // The TV's own 12 or 24 hour setting, for every clock Glasshouse draws. A
 // change restages a clock screen saver, which has it written into its file.
-clockFormat.init({ language: CONFIG.tvLanguage, luna: luna, onChange: function () { screensavers.restageScreensaver(); } });
+clockFormat.init({ language: CONFIG.tvLanguage, luna: luna, onChange: function () { screensavers.restageScreensaver(); earlyNotice(); } });
 // The reads a screen saver's own values come from: the token stays here, in
 // config.json, and the saver only ever sees this server's address.
 haEntity.init({ config: CONFIG, stateDir: __dirname,
@@ -1182,6 +1204,7 @@ telemetry.init({
   onSiliconInfo: function () { republishDiscovery(); },
   tvwebVersion: TVWEB_DISPLAY_VERSION
 });
+telemetry.emmcFromCard(function (read) { if (read) republishDiscovery(); });
 resettime.init({ luna: luna, config: CONFIG, alwaysOnSupported: telemetry.alwaysOnSupported });
 
 var liveState = stateModule.init({
@@ -1265,8 +1288,10 @@ var onRemoteButton = function (button, code) { mqttBridge.onRemoteButton(button,
 
 // The Magic Remote's Home on webOS 2 and 3, taken before LG's ribbon (#1522).
 homerelay.init({
+  early: onWebos2,
   onHome: function (down) {
     if (glasshouseHome) glasshouseHome.homeKey(down, 'relay');
+    homebar.homeKey(down);
   }
 });
 
@@ -1517,6 +1542,18 @@ function checkHomebrewChannelApp() {
 }
 
 // appDir: another app the same script installs, Glasshouse Home's.
+/*
+ * Glasshouse's apps on the TV brought up to this release. That matters after an
+ * update, not at each switch-on, when webOS 2 is busy for minutes (a 55EG910V,
+ * 2.2.3): there it waits until the TV has been on for ten.
+ */
+function refreshAtStart(cb, appDir) {
+  var wait = onWebos2() ? 600 - os.uptime() : 0;
+  if (wait <= 0) return tvApp('refresh', cb, appDir);
+  var t = setTimeout(function () { tvApp('refresh', cb, appDir); }, wait * 1000);
+  if (t.unref) t.unref();
+}
+
 function tvApp(action, cb, appDir) {
   if (installer.isWorking()) {
     return cb({ ok: false, error: msg('srv.install.busy.tvApp', 'an install is in progress; try again when it has finished') });
@@ -1700,6 +1737,8 @@ pointer.init({ luna: luna, hasService: lunaTransport.hasService, config: CONFIG,
   authed: function (req) { return routes.authed(url.parse(req.url || '/', true).query, req); } });
 barPress.init({
   luna: luna,
+  // webOS 2 loads the page at the press, in up to 2 s: not sent again before then.
+  retryAtMs: /^2\./.test(String(telemetry.detectWebosVersion() || '')) ? [2500, 5000, 8000] : undefined,
   foreground: function () { return (liveState.state.snapshot().application || {}).app || ''; }
 });
 routes.init({
@@ -1917,14 +1956,14 @@ if (CLI_MODE) {
       // The home-screen app packages its own loading screen, name and icons at
       // install - the dashboard itself is served fresh - so bring those up to
       // date with this release. A removed app is left removed.
-      tvApp('refresh', function (r) {
+      refreshAtStart(function (r) {
         if (r && r.refreshed && r.ok) console.log('tvapp: refreshed to current release');
       });
     }
     // The input bar's app carries its page, so it is brought up to this
     // release however Glasshouse was updated. One that is not installed is
     // left alone: it is installed when a key is set to it.
-    tvApp('refresh', function (r) {
+    refreshAtStart(function (r) {
       if (r && r.refreshed && r.ok) console.log('inputbar: app refreshed to current release');
       inputBar.poke();
       // One at a time: the installer takes one job.
@@ -2153,8 +2192,10 @@ function startGlasshouseHome() {
     onFront: function () { iptvFrontChanged(); },
     radioSaver: function () { return !!(glasshouseHome && glasshouseHome.layout().radioSaver); },
     onReminder: askReminder,
-    // File-only, for the emulator: how long after start overdue jobs wait.
-    catchupMs: CONFIG.iptv && typeof CONFIG.iptv.catchupMs === 'number' ? CONFIG.iptv.catchupMs : undefined,
+    // How long after a start or a wake overdue jobs wait. Longer on webOS 2, where
+    // reading a guide kept a 55EG910V busy for eight minutes. In the file, for the emulator.
+    catchupMs: CONFIG.iptv && typeof CONFIG.iptv.catchupMs === 'number' ? CONFIG.iptv.catchupMs
+      : onWebos2() ? 20 * 60000 : undefined,
     // File-only, for the emulator: where USB sticks are mounted, and the list of mounts.
     usbRoot: CONFIG.iptv && typeof CONFIG.iptv.usbRoot === 'string' ? CONFIG.iptv.usbRoot : undefined,
     mountsFile: CONFIG.iptv && typeof CONFIG.iptv.mountsFile === 'string' ? CONFIG.iptv.mountsFile : undefined
@@ -2214,6 +2255,9 @@ function startGlasshouseHome() {
     homeInputDir: __dirname,
     launcherChosen: function () { return !!(homeLauncher && homeLauncher.chosen()); },
     launcherTitle: function () { return homeLauncher ? homeLauncher.chosenTitle() : null; },
+    // What opens after an app closes: the setting is Glasshouse Bar's too, which keeps LG's value.
+    syncLastApp: homebar.syncLastApp,
+    lastInputSet: homebar.lastInputSet,
     setHomeKey: remoteKeys.setHome,
     homeKeyApp: remoteKeys.homeApp,
     setStarting: remoteKeys.setStarting,
@@ -2223,6 +2267,7 @@ function startGlasshouseHome() {
     homeKeys: function (on) {
       if (remotebuttons.isSupported()) remotebuttons.want('home', on);
       homePicture.want('home', on);
+      earlyNotice('home', on);
       // What is in front, which the MQTT bridge starts only with a broker.
       if (on !== homeWatchesForeground) liveState[on ? 'startGroup' : 'stopGroup']('application');
       homeWatchesForeground = on;
@@ -2283,6 +2328,7 @@ if (!CLI_MODE) {
   power.start();
   liveState.state.onChange(function (ev) {
     if (ev.group === 'power' && ev.key === 'state') {
+      speakerBar.powerChanged(ev.value);
       power.stateChanged(ev.value);
       resettime.apply();
     }
@@ -2397,6 +2443,7 @@ if (!CLI_MODE) {
   // The input bar is preloaded while a remote key opens it and the TV is on.
   inputBar.start();
   homebar.start();
+  if (onWebos2()) require('./lib/playercheck').start({ luna: luna });
   haBar.start();
   settingsBar.start();
   var saverWasUp = saverUp();

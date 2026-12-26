@@ -461,7 +461,7 @@ case "$1" in
   # Before uninstalling: LG's Home screen layout back, and the input tiles added here off it.
   restore-home) "$NODE" "$(dirname "$SELF")/lib/homescreen.js" --restore ;;
   # Before uninstalling: the remote's keys, its Quick Access keys, and what opens
-  # after an app with Glasshouse Bar, as LG has them.
+  # after an app with Glasshouse Bar or Glasshouse Home, as LG has them.
   restore-keys)
     "$NODE" "$(dirname "$SELF")/lib/homebar.js" --restore
     "$NODE" "$(dirname "$SELF")/lib/quickaccess.js" --restore

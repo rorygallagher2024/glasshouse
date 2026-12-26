@@ -151,7 +151,13 @@ img.ico{object-fit:contain}
 
   // What a tile opens, as Glasshouse Home's tile opens it (lib/home.js open).
   function open(e, cb) {
-    if (e.kind === 'lg') return launch(LG_HOME, null, cb);
+    if (e.kind === 'lg') {
+      return launch(LG_HOME, null, function (r) {
+        // webOS 2 has no app of LG's Home: the server opens its ribbon.
+        if (r && r.returnValue === false) return getJson(BASE + '/api/bar/lghome', function () { cb(); });
+        cb(r);
+      });
+    }
     if (e.kind === 'habar') return launch('com.tvweb.habar', { glasshouse: 'habar', t: Date.now() }, cb);
     if (e.kind === 'airplay') {
       return call('luna://airplay.service/showAirplayPage', {}, function (r) {
@@ -162,7 +168,7 @@ img.ico{object-fit:contain}
     if (e.kind === 'tuner') {
       if (!e.opens) return launch(LIVE_TV, null, cb);
       // Live TV where Glasshouse's own app is not on the TV: not for one being updated (-102) or already starting (-203).
-      return launch(e.opens, null, function (r) {
+      return launch(e.opens, { glasshouse: 'tv' }, function (r) {
         if (!r || r.returnValue || r.errorCode === -102 || r.errorCode === -203) return cb(r);
         launch(LIVE_TV, null, cb);
       });
@@ -564,15 +570,31 @@ img.ico{object-fit:contain}
   }
   /*
    * Each kept icon's tone, kept beside the icons: 'lite' for a light symbol
-   * on a clear ground, 'dark' for a dark one, where most of a 24 px copy is
-   * clear and what is not is near white or near black. '' for any other,
-   * such as an icon that fills its square.
+   * on a clear ground, 'dark' for a dark near-neutral one, where most of a
+   * 24 px copy is clear and what is not is near white or near black. Saturated
+   * dark logos (such as Netflix red, Homebrew Channel magenta or Disney+ blue)
+   * stay '' so they are not inverted.
    */
-  var TONE_CACHE = 'glasshouse.homebar.iconTones';
+  var TONE_CACHE = 'glasshouse.homebar.iconTones.v2';
   var iconTone = {};
+  try { window.localStorage.removeItem('glasshouse.homebar.iconTones'); } catch (e) {}
   try { iconTone = JSON.parse(window.localStorage.getItem(TONE_CACHE) || '{}') || {}; } catch (e) { iconTone = {}; }
   function saveTones() {
     try { window.localStorage.setItem(TONE_CACHE, JSON.stringify(iconTone)); } catch (e) {}
+  }
+  function classifyIconPixels(d) {
+    var clear = 0, n = 0, lum = 0, chroma = 0;
+    for (var i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 128) { clear++; continue; }
+      var r = d[i], gr = d[i + 1], b = d[i + 2];
+      n++;
+      lum += 0.2126 * r + 0.7152 * gr + 0.0722 * b;
+      chroma += Math.max(r, gr, b) - Math.min(r, gr, b);
+    }
+    if (clear < (d.length / 4) * 0.3 || !n) return '';
+    var avgLum = lum / n;
+    if (avgLum > 200) return 'lite';
+    return avgLum < 60 && chroma / n < 30 ? 'dark' : '';
   }
   function toneIcon(url, data) {
     var img = new Image();
@@ -583,13 +605,7 @@ img.ico{object-fit:contain}
         c.width = c.height = 24;
         var g = c.getContext('2d');
         g.drawImage(img, 0, 0, 24, 24);
-        var d = g.getImageData(0, 0, 24, 24).data, clear = 0, n = 0, lum = 0;
-        for (var i = 0; i < d.length; i += 4) {
-          if (d[i + 3] < 128) { clear++; continue; }
-          n++;
-          lum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
-        }
-        tone = clear < 24 * 24 * 0.3 || !n ? '' : lum / n > 200 ? 'lite' : lum / n < 60 ? 'dark' : '';
+        tone = classifyIconPixels(g.getImageData(0, 0, 24, 24).data);
       } catch (e) { return; }
       if (iconTone[url] === tone) return;
       iconTone[url] = tone;

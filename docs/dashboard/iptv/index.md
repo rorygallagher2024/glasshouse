@@ -1,0 +1,81 @@
+# TV & Radio
+
+Watch IPTV, listen to internet radio and browse the TV's own channels, all in one guide on the TV.
+
+![The TV & Radio tab on Watch: channels as cards, each with its number and what is on now and next, the satellite ones marked Satellite](../../screenshots/iptv-watch.jpg)
+
+<div class="grid cards" markdown>
+
+-   **[Sources](sources.md)**
+
+    ---
+
+    Playlists, provider logins, tuners on your network, internet radio and the TV's own channels.
+
+-   **[Choosing channels](channels.md)**
+
+    ---
+
+    Pick the channels you want, then name, number and group them.
+
+-   **[The guide](guide.md)**
+
+    ---
+
+    What's on, reminders, search, lists, sport and the PIN lock.
+
+-   **[Watching and recording](watching.md)**
+
+    ---
+
+    The remote's buttons, subtitles, radio screens, pausing and recording.
+
+</div>
+
+## Getting started
+
+1. Open the **TV & Radio** tab and add a source, such as **M3U link** or **Xtream login**. A long playlist takes up to a minute to read.
+2. Press **Pick channels** and add the ones you want.
+3. Press **Open guide on TV**, or click a channel under **Watch** to play it.
+
+**No IPTV provider?** **Add Free-TV** adds about 2,000 channels that broadcasters show free of charge, and **Add internet radio** adds stations from around the world. Channels tuned on the TV itself need no source at all.
+
+![The TV & Radio tab with no source: cards for M3U link, Xtream login and Internet radio, then Satellite tuner, HDHomeRun and Add Free-TV](../../screenshots/iptv-first-run.jpg)
+
+## On the dashboard
+
+| Section | What it does |
+| :-- | :-- |
+| **Watch** | Shows your TV channels and what is on. Click one to play it on the TV. |
+| **Radio** | The same for radio stations. |
+| **Settings** | Sources, opening options, playback, recordings and channel checks. |
+
+Both lists can be searched by channel or programme, or narrowed to **Starred**, a list or a group.
+
+## On the TV
+
+* **On Glasshouse Home**, your chosen channels have a row of their own, with the guide at its end.
+* **With any other launcher**, add the **Glasshouse IPTV app** in **Settings**. It gets a tile like any other app, and closes itself when you leave it.
+* **From the remote**, set **The remote's Guide button** to **Glasshouse IPTV guide**. It then opens from any app or input. On webOS 11 this works only on [some firmware](../../features-by-version.md#why-some-versions-are-not-offered).
+
+### Opening options
+
+These are for the Glasshouse IPTV app, under **Settings → Opening the guide**. All are off to begin with.
+
+| Option | What it does |
+| :-- | :-- |
+| **Open on the last channel** | Starts the channel you last watched instead of the guide. |
+| **Back goes to the previous channel** | **Back** switches between the last two channels. **Home** leaves the app. |
+| **Start on Glasshouse IPTV** (experimental) | The TV starts on Glasshouse IPTV instead of its last input. For webOS 4 to 10. |
+
+??? note "More about starting on Glasshouse IPTV"
+
+    * It opens once each time the TV is switched on. If Glasshouse is not ready within a minute, the last input opens instead.
+    * After a power cut, the TV starts on its last input, or on Glasshouse Home where that is on with **Open Home at power-on**.
+    * A device on an HDMI input is no longer switched on together with the TV.
+    * LG's own input list shows **Glasshouse IPTV** as an input.
+    * It works with Glasshouse Home on too, and turns off [Start on Glasshouse Home](../home/startup.md#when-the-tv-is-switched-on).
+
+## Privacy
+
+Playlist links and logins stay on the TV. The dashboard never shows them again, and they are not sent to Home Assistant or written to logs. See [Security](../../SECURITY.md#iptv).

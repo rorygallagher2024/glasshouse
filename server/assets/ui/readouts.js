@@ -573,6 +573,7 @@ async function tick() {
     // row() writes the sub-line as textContent, so the SSID goes in unescaped.
     if (d.ssid) netParts.push(d.ssid);
     if (d.wifi && d.wifi.level) netParts.push(d.wifi.level + ' dBm');
+    else if (d.wifiPercent) netParts.push(t('metrics.sys.signalPercent', 'Signal {percent}%', { percent: d.wifiPercent }));
     if (tx > 0) netParts.push(t('metrics.net.up', '{rate} kB/s up', { rate: tx.toFixed(0) }));
     if (nt) netParts.push('↓ ' + bytes(nt.rx) + ' ↑ ' + bytes(nt.tx));
     row('net', rx.toFixed(0) + '<small>kB/s</small>', Math.min(100, rx / 20),

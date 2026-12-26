@@ -515,6 +515,8 @@
       digits: '', digitTimer: null, failed: false, askLive: false, askTimer: null, askZap: null,
       // Opened from the guide: where it was, for Back to put it back (guideReturn).
       fromGuide: null,
+      // Opened from a tile of another row than IPTV's: that row, which closing goes back to.
+      fromRow: '',
       // pick: the channel list showing the menu, sound tracks, subtitles, the stream's format or sport
       // ('menu', 'audio', 'text', 'format', 'sport', 'recent') rather than channels; pcol: its focus;
       // pickBack: the lists it was opened over, for Left and Back to go back through ('channels' for the channels).
@@ -543,7 +545,15 @@
       var kept = JSON.parse(window.localStorage.getItem(RECENT_KEY) || '[]');
       if (Object.prototype.toString.call(kept) === '[object Array]') recent = kept.filter(function (id) { return typeof id === 'string'; }).slice(0, RECENT_MAX);
     } catch (e) {}
+    var tvNoted = 0;
     function noteWatched(it) {
+      // The server keeps the last of the TV's own, and answers with what its tile now names and opens.
+      if (fromTv(it) && it.id) {
+        var asked = ++tvNoted;
+        postJson('/api/iptv/watched', { id: it.id }, function (r) {
+          if (r && r.ok && asked === tvNoted) h.tvTileChannel(r.channel);
+        });
+      }
       if (!it || !it.id || recent[0] === it.id) return;
       recent = [it.id].concat(recent.filter(function (id) { return id !== it.id; })).slice(0, RECENT_MAX);
       try { window.localStorage.setItem(RECENT_KEY, JSON.stringify(recent)); } catch (e) {}
@@ -683,20 +693,28 @@
      * The channel last watched, for the Glasshouse IPTV app opened on it
      * (home.html, openAskedGuide). Back from it shows the guide on it, as from
      * a channel picked there: a remote may have no other key for the guide.
-     * false where none has been watched or the lineup no longer has it.
+     * false where none has been watched or the lineup no longer has it. tvId:
+     * for the TV's tile, the channel that opens instead, '' where there is none.
      */
-    function openLast() {
-      var it = lastWatched();
+    function openLast(tvId) {
+      var onTvOnly = typeof tvId === 'string', it = onTvOnly ? channelOf(tvId) : lastWatched();
       if (!it) return false;
       openPlayer(it);
       // The one before it, from before the app was last closed.
-      if (!player.prevId && recent.length > 1) player.prevId = recent[1];
+      if (!onTvOnly && !player.prevId && recent.length > 1) player.prevId = recent[1];
       player.fromGuide = { group: '', fromTop: 0, start: 0, archive: 0 };
       return true;
     }
     function lastWatched() {
       var items = lineupItems(), i = recent.length ? indexIn(items, recent[0]) : -1;
       return i === -1 ? null : items[i];
+    }
+
+    function fromTv(it) { return !!it && (!!it.tuner || (it.sources || []).some(function (s) { return !!s.tuner; })); }
+    // The lineup's channel of that id, else null.
+    function channelOf(id) {
+      var items = lineupItems(), at = id ? indexIn(items, id) : -1;
+      return at === -1 ? null : items[at];
     }
 
     /*
@@ -758,10 +776,12 @@
     }
 
     // prog: a programme from the channel's archive to play, rather than the channel live.
-    function openPlayer(it, prog, scope) {
+    // fromRow: the row to be back on as the player closes, where that is not IPTV's.
+    function openPlayer(it, prog, scope, fromRow) {
       if (!inPlayer(it)) return openTuner(it);
       player.fromGuide = null;
       player.scope = scope || null;
+      player.fromRow = fromRow || '';
       endCatchup();
       if (prog) player.catchup = { prog: prog, target: null, timer: null, tick: null, resume: 0, presses: 0 };
       var adopt = !prog && tilePreview.target && tilePreview.target.tv && tilePreview.target.item.id === it.id && tilePreview.playing && !tilePreview.blank &&
@@ -1268,7 +1288,8 @@
       if (!player.open) return;
       bandLogo = null;
       var it = playerChannel();
-      var back = toGuide ? player.fromGuide : null;
+      var back = toGuide ? player.fromGuide : null, elsewhere = !!player.fromRow;
+      player.fromRow = '';
       if (it) { player.lastId = it.id; try { window.localStorage.setItem(LAST_KEY, it.id); } catch (e) {} }
       player.fromGuide = null;
       player.open = false;
@@ -1284,7 +1305,7 @@
       $('player').className = '';
       var pv = $('preview');
       // The row takes its new order now, so the tile is found again by id.
-      if (it) {
+      if (it && !elsewhere) {
         var ri = h.layout().rows.indexOf('iptv');
         if (ri !== -1) {
           state.row = ri;
@@ -1294,7 +1315,8 @@
       }
       // A paused picture is not left playing on the row.
       // Nor is a programme from the archive: the row's preview is the channel live.
-      var keep = !guide.open && !back && !player.catchup && h.layout().livePreview === true && tvStream.playing && !tvStream.paused && !document.hidden && it;
+      // From another row, that row's own tile is previewed again.
+      var keep = !elsewhere && !guide.open && !back && !player.catchup && h.layout().livePreview === true && tvStream.playing && !tvStream.paused && !document.hidden && it;
       endCatchup();
       if (keep) {
         tvStream.muted = previewMuted();
@@ -1610,6 +1632,17 @@
       if (!player.items.length || !playerChannel()) return;
       var list = scopeItems(), at = indexIn(list, playerChannel().id);
       zapTo(indexIn(player.items, list[(at + dir + list.length) % list.length].id), false, key);
+    }
+
+    /*
+     * The Magic Remote's wheel: Up and Down in the lists, and otherwise a
+     * channel a notch, tuned once it rests. A spin goes on past the notch
+     * that asked about leaving the recording, so only a key answers that.
+     */
+    function playerWheel(d) {
+      if (pinpad.open) return;
+      if (player.list) return playerKey(d > 0 ? KEY.down : KEY.up);
+      if (!player.askLive) zapStep(d > 0 ? -1 : 1, 'wheel');
     }
 
     function tuneSelectedChannel() {
@@ -3274,9 +3307,10 @@
     }
 
     // A programme on now plays its channel, one gone by plays from the archive if it has it; one to come sets a reminder or takes it off.
-    function guideOpen(it) {
+    // live: the channel itself, whatever programme is in focus.
+    function guideOpen(it, live) {
       if (!it) return;
-      var p = guideFocus(it), now = Date.now();
+      var p = live ? null : guideFocus(it), now = Date.now();
       if (p && p.start > now) return toggleReminder(it, p);
       var archived = p && p.end <= now && inArchive(it, p);
       if (p && p.end <= now && !archived) return toast(p.title, t('home.tv.finished', 'That has finished'), 'note');
@@ -3356,14 +3390,23 @@
       }
       if (within(target, 'gTabs')) return;
       guidePointer(target);
-      // A click on the channel's name is its menu, as OK held is (in the
-      // plain list the channel's name fills the whole row, so clicking plays it).
-      if (!guideIsPlainList()) {
-        var cell = target;
-        while (cell && cell !== document.body && !(cell.className && /\bgch\b/.test(cell.className))) cell = cell.parentNode;
-        if (cell && cell !== document.body) return guideKey(KEY.yellow);
-      }
+      // The channel's name is the channel as it is now, not the hour the pointer was last over.
+      var cell = target;
+      while (cell && cell !== document.body && !(cell.className && /\bgch\b/.test(cell.className))) cell = cell.parentNode;
+      if (cell && cell !== document.body && !onRecTab()) return guideOpen(guide.list[guide.row], true);
       guideKey(KEY.ok);
+    }
+
+    // The pointer held on a row is OK held: what opens its menu, or null off the rows.
+    function guideHold(target) {
+      if (guide.info) return null;
+      var row = target;
+      while (row && row !== document.body && !(row.className && /\bgr\b/.test(row.className))) row = row.parentNode;
+      if (!row || row === document.body) return null;
+      return function () {
+        guidePointer(target);
+        guideKey(KEY.yellow);
+      };
     }
 
     /*
@@ -4010,6 +4053,7 @@
       glyphHtml: glyphHtml,
       guide: guide,
       guideClick: guideClick,
+      guideHold: guideHold,
       guideDay: guideDay,
       guideKey: guideKey,
       guidePointer: guidePointer,
@@ -4035,8 +4079,11 @@
       keepBehindGuide: keepBehindGuide,
       togglePlayerGuide: togglePlayerGuide,
       openLast: openLast,
+      channelOf: channelOf,
+      playingTv: function () { return player.open && fromTv(playerChannel()); },
       openPlayer: openPlayer,
       openPlayerMenu: openPlayerMenu,
+      playerWheel: playerWheel,
       pctOf: pctOf,
       pin: pin,
       pinKey: pinKey,

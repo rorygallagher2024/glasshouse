@@ -716,7 +716,7 @@ function renderHome() {
   const opensBar = !!st.enabled && st.layout?.homeOpensBar === true;
   // Beside Glasshouse Home, where the TV's Home key can open the Bar (not webOS 11).
   const opensBarRow = q('home-opens-bar-row');
-  if (opensBarRow) opensBarRow.hidden = !(st.enabled && st.layout && st.bar && st.bar.offered && !st.bar.native);
+  if (opensBarRow) opensBarRow.hidden = !(st.enabled && st.layout && st.bar && st.bar.offered && !st.bar.native && !st.bar.relay);
   const opensBarBtn = q('home-opens-bar');
   if (opensBarBtn) {
     updateToggle(opensBarBtn, { cls: opensBar ? 'good' : 'idle', label: opensBar ? t('common.on', 'On') : t('common.off', 'Off'), on: opensBar });
@@ -769,6 +769,14 @@ function renderHome() {
     const on = st.startOnHome === true;
     updateToggle(startBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
     startBtn.disabled = !homeWritable();
+  }
+  const closeRow = q('home-close-to-input-row');
+  if (closeRow) closeRow.hidden = !takeoverOn || st.closeToLastInputAvailable !== true;
+  const closeBtn = q('home-close-to-input');
+  if (closeBtn) {
+    const on = st.closeToLastInput === true;
+    updateToggle(closeBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+    closeBtn.disabled = !homeWritable();
   }
   const hide = q('home-hide-lg');
   if (hide) {
@@ -1449,6 +1457,9 @@ function renderHomeCompat(st) {
     : bar
     ? homeCompatNote(t('home.compat.untriedBar', 'Glasshouse Bar has not yet been reported working on webOS {version}. If it misbehaves, choose LG Home to put everything back.', { version: (st.bar.webos || v) }), st.bar.report)
     : '';
+  // webOS 2: Glasshouse Home is slow there, and which remote opens the bar.
+  const notes = [st.supported && st.supported.slow, st.bar && st.bar.relay].filter(Boolean);
+  if (notes.length) box.innerHTML += `<div class="pv-note">${esc(notes.join(' '))}</div>`;
   // webOS 11: the Home key is LG's own, and Glasshouse changes its handler for the bar.
   if (st.bar && st.bar.native) box.innerHTML += `<div class="pv-note">${esc(t('home.bar.native', 'On this TV the Home key needs a change to LG’s key handler for Glasshouse Bar. Choosing the bar, or any other launcher after it, restarts the TV’s screen once, and the change is made again each time the TV starts.'))}</div>`;
 }
@@ -1673,6 +1684,18 @@ async function homeStartOnHome() {
   try {
     renderHome();
     await homePost('/api/home/start-on-home', { startOnHome: homeStatus.startOnHome !== true });
+  } catch (e) { showErr(e.message); } finally {
+    homeSaving = false;
+  }
+  loadHome();
+}
+
+async function homeCloseToInput() {
+  if (!homeWritable()) return;
+  homeSaving = true;
+  try {
+    renderHome();
+    await homePost('/api/home/close-to-last-input', { closeToLastInput: homeStatus.closeToLastInput !== true });
   } catch (e) { showErr(e.message); } finally {
     homeSaving = false;
   }

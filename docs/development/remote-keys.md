@@ -10,11 +10,12 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 
 | Remote tab key | webOS 4–10 | webOS 11 | Home Assistant | Remotes |
 | :------------- | :--------- | :------- | :------------- | :------ |
-| Netflix | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR21N, MR20, MR18 |
-| Prime Video | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR21N, MR20, MR18 |
-| Disney+ | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR21N |
-| LG Channels | yes | yes (where listed) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR23 |
-| Rakuten TV | yes | yes (where listed) | yes | MR25GA, MR23, MR22N, MR21N |
+| Netflix | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| Prime Video | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| Disney+ | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N |
+| LG Channels | yes | yes (where listed) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23 |
+| TV (LG Channels) | yes | yes (where listed) | – | – |
+| Rakuten TV | yes | yes (where listed) | yes | MR25GA, MR24N, MR23, MR22N, MR21N |
 | Movies | yes | yes (where listed) | yes | MR20 |
 | Hulu | yes | yes (where listed) | – | – |
 | BBC iPlayer | yes | yes (where listed) | – | – |
@@ -30,45 +31,45 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | YouTube | – | yes (where listed) | – | MR26GABR, MR26GC |
 | VK Video | – | yes (where listed) | – | MR26GA |
 | Premier | – | yes (where listed) | – | MR26GA |
-| Alexa | yes | yes (blocks Alexa) | yes | MR25GA, MR23, MR22N, MR21N |
+| Alexa | yes | yes (blocks Alexa) | yes | MR25GA, MR24N, MR23, MR22N, MR21N |
 | Google Assistant | yes | yes (where listed) | yes | MR22N, MR21N |
 | Yandex Alice | yes | yes (where listed) | – | – |
-| Microphone | yes | yes (where listed) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR21N, MR20, MR18 |
+| Microphone | yes | yes (where listed) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
 | Apps | yes | yes (where listed) | – | – |
 | Home Hub | yes (key table checked) | yes | – | MR26GA, MR26GABR, MR26GC, MR25GA |
-| AI | – | yes (turns off voice) | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR23 |
+| AI | – | yes (turns off voice) | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23 |
 | ? button | yes | yes | – | MR26GA, MR26GABR, MR26GC, MR25GA |
 | ? button, held | – | yes | – | MR26GA, MR26GABR, MR26GC, MR25GA |
-| 123 button | yes (incl. webOS 4) | – | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR21N, MR20, MR18 |
+| 123 button | yes (incl. webOS 4) | – | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
 | Text | yes (incl. webOS 4) | – | – | MR18 |
 | T.Opt | yes (incl. webOS 4) | – | – | MR18 |
 | Live Zoom | yes (incl. webOS 4) | – | – | MR18 |
 | AD | yes (incl. webOS 4) | – | – | – |
 | List / Guide | yes (incl. webOS 4) | – | – | – |
-| 1 | yes | – | – | MR23, MR22N, MR21N, MR20, MR18 |
-| 2 | yes | – | – | MR23, MR22N, MR21N, MR20, MR18 |
-| 3 | yes | – | – | MR23, MR22N, MR21N, MR20, MR18 |
-| 4 | yes | – | – | MR23, MR22N, MR21N, MR20, MR18 |
-| 5 | yes | – | – | MR23, MR22N, MR21N, MR20, MR18 |
-| 6 | yes | – | – | MR23, MR22N, MR21N, MR20, MR18 |
-| 7 | yes | – | – | MR23, MR22N, MR21N, MR20, MR18 |
-| 8 | yes | – | – | MR23, MR22N, MR21N, MR20, MR18 |
-| 9 | yes | – | – | MR23, MR22N, MR21N, MR20, MR18 |
-| 0 | yes | – | – | MR23, MR22N, MR21N, MR20, MR18 |
-| Channel up | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR21N, MR20, MR18 |
-| Channel down | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR21N, MR20, MR18 |
+| 1 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| 2 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| 3 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| 4 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| 5 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| 6 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| 7 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| 8 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| 9 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| 0 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| Channel up | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| Channel down | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
 | Recent | yes | – | – | – |
-| Guide | yes | yes | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR21N, MR20, MR18 |
-| Input | yes | yes (key handler patch) | – | MR23, MR22N, MR21N, MR20, MR18 |
-| Settings | yes | yes (where listed) | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR21N, MR20, MR18 |
+| Guide | yes | yes | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| Input | yes | yes (key handler patch) | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| Settings | yes | yes (where listed) | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
 | TV | yes | yes (where listed) | – | – |
 | Search | yes | yes (where listed) | – | – |
 | Info | yes | yes (where listed) | – | – |
 | Help | yes | yes (where listed) | – | – |
-| Red | yes | yes (observes presses) | yes | MR23, MR22N, MR21N, MR20, MR18 |
-| Green | yes | yes (observes presses) | yes | MR23, MR22N, MR21N, MR20, MR18 |
-| Yellow | yes | yes (observes presses) | yes | MR23, MR22N, MR21N, MR20, MR18 |
-| Blue | yes | yes (observes presses) | yes | MR23, MR22N, MR21N, MR20, MR18 |
+| Red | yes | yes (observes presses) | yes | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| Green | yes | yes (observes presses) | yes | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| Yellow | yes | yes (observes presses) | yes | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| Blue | yes | yes (observes presses) | yes | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
 | F1 | yes | – | – | – |
 | F2 | yes | – | – | – |
 | F3 | yes | – | – | – |
@@ -105,6 +106,7 @@ LG's codes and Qt keys below are as read on an OLED48C56LB (webOS 10.3.0). "–"
 | `amazon` | `IR_KEY_AMAZON` | 1046 (1038) | `Key_webOS_Amazon` | `KEY_AMAZON` | `mapping_info` |
 | `disneyplus` | `IR_KEY_DISNEYPLUS` | 1050 (1042) | `Key_webOS_Disneyplus` | `KEY_DISNEY` | `mapping_info` |
 | `lgchannels` | `IR_KEY_LGCHANNELS` | 1051 (1043) | `Key_webOS_LGChannels` | – | `mapping_info` |
+| `new` | `IR_KEY_NEW` | 1124 (1116) | `Key_webOS_New` | – | `mapping_info` |
 | `rakutentv` | `IR_KEY_RAKUTENTV` | 1052 (1044) | `Key_webOS_RakutenTV` | – | `mapping_info` |
 | `movies` | `IR_KEY_USP` | 1091 (1083) | `Key_webOS_USP` | – | `mapping_info` |
 | `hulu` | `IR_KEY_HULU` | 1103 (1095) | `Key_webOS_Hulu` | – | `mapping_info` |

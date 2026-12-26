@@ -290,6 +290,7 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     return haBarModule.state(function (r) {
       if (r && homeModule && homeModule.surfaceTone) r.surfaceTone = homeModule.surfaceTone();
       if (r && homeModule && homeModule.transparentBars) r.transparentBars = homeModule.transparentBars();
+      if (r && homeModule && homeModule.smoothScroll) r.smoothScroll = homeModule.smoothScroll();
       if (r && barLocale !== null) r.text = haBarModule.barText(barLocale);
       // For the dates under a graph, which the browser words itself.
       if (r && barLocale) r.locale = barLocale.replace(/_/g, '-');
@@ -326,6 +327,11 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     barPressModule.seen(String(u.query.app || ''), Number(u.query.press));
     return send(res, 200, JSON.stringify({ ok: true }));
+  }
+  // Glasshouse Bar's LG Home tile where LG's Home is no app to launch (webOS 2).
+  if (pathname === '/api/bar/lghome' && req.method === 'GET' && homebarModule) {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    return send(res, 200, JSON.stringify({ ok: homebarModule.openLgHome() }));
   }
   if (pathname === '/api/bar/closed' && req.method === 'GET' && barPressModule) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
