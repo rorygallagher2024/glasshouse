@@ -1379,21 +1379,11 @@ function homeTvTunerLogosHtml(u) {
   if (!u.on || !l || !(l.wanted || l.on)) return '';
   const state = !l.on ? '' : l.busy ? t('home.tv.tunerLogosBusy', 'Looking for logos…')
     : l.error && !l.found ? l.error : t('home.tv.tunerLogosFound', 'Found {n} of {total}', { n: l.found.toLocaleString(), total: l.wanted.toLocaleString() });
-  // Looked in before tv-logos.
-  const repoLabel = t('home.tv.tunerRepo', 'Your own repository: {example}', { example: 'user/tv-logos' });
   return `<div class="iptv-source-opt" id="iptv-tuner-logos-row">
     <div class="iptv-source-main"><span class="iptv-source-name">${esc(t('home.tv.tunerLogos', 'Find missing logos'))}</span>
       <div class="iptv-source-meta">${esc(t('home.tv.tunerLogosDesc', 'Gets logos the TV doesn’t have from tv-logos, a public collection on GitHub, by channel name.'))}${state ? ' ' + esc(state) : ''}</div></div>
     <button type="button" class="pill pill-toggle ${l.on ? 'good' : 'idle'}" id="iptv-tuner-logos" aria-label="${esc(t('home.tv.tunerLogos', 'Find missing logos'))}" aria-pressed="${l.on}" ${iptvWritable() && !iptvTunerBusy ? '' : 'disabled'} onclick="homeTvPostTuner({ logos: ${l.on ? 'false' : 'true'} })">${esc(l.on ? t('common.on', 'On') : t('common.off', 'Off'))}</button>
-    ${l.on ? `<div class="home-tv-field iptv-tuner-repo"><input type="text" id="iptv-tuner-repo" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(repoLabel)}" placeholder="${esc(repoLabel)}" value="${esc(l.repo || '')}" ${iptvWritable() && !iptvTunerBusy ? '' : 'disabled'} onchange="homeTvSetTunerRepo(this.value)">
-      ${l.repo && l.repoEmpty && !l.busy ? `<div class="sub">${esc(t('home.tv.tunerRepoNone', 'No logos for this TV’s country were found there.'))}</div>` : ''}</div>` : ''}
   </div>`;
-}
-// "user/repository", or the address of its page on GitHub.
-function homeTvSetTunerRepo(value) {
-  const repo = value.trim().replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '').replace(/(\.git)?\/?$/, '').split('/').slice(0, 2).join('/');
-  if (repo && !/^[a-z0-9][a-z0-9-]*\/[a-z0-9._-]+$/i.test(repo)) return showErr(t('home.tv.tunerRepoBad', 'Write it as user/repository.'));
-  return homeTvPostTuner({ logosRepo: repo });
 }
 // Where OK opens them. Left out on a TV whose channels only LG's Live TV can show (lib/iptv-tuner, lg).
 function homeTvTunerWhereHtml(u) {

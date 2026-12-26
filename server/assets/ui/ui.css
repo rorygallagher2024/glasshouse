@@ -3649,8 +3649,6 @@ button.iptv-add-card:disabled{opacity:.45;cursor:not-allowed}
 .iptv-source-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .iptv-source-opt{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;flex:1 0 100%;
   padding-top:14px;border-top:1px solid var(--w10)}
-.iptv-tuner-repo{flex:1 0 100%;margin:-6px 0 0}
-.iptv-tuner-repo input{max-width:420px}
 .iptv-stick.ok{color:var(--green)}
 .iptv-stick.warn{color:var(--cand)}
 .iptv-more{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:18px}

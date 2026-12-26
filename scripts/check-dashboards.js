@@ -7377,6 +7377,36 @@ async function visitGuideOpeningTab(browser, base, problems) {
   await page.close();
 }
 
+// Home's Channels row: IPTV's files come for its logos only while Find missing logos is on.
+async function visitHomeChannelLogos(browser, base, problems) {
+  const fail = m => problems.push('the Channels row\'s logos: ' + m);
+  const logo = '/api/iptv/logo?pl=p0000000000&id=ft1&look=found';
+  for (const on of [false, true]) {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    const files = [];
+    page.on('pageerror', e => fail(e.message));
+    page.on('request', r => { if (/\/assets\/.*iptv/.test(r.url())) files.push(r.url()); });
+    try {
+      await page.route('**/api/**', r => r.fulfill({ json: { ok: true } }));
+      await page.route('**/api/iptv/logo**', r => r.fulfill({ contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="80"><text y="60" font-size="60" fill="#c00">ONE</text></svg>' }));
+      await page.route('**/api/home/catalogue**', r => r.fulfill({ json: { ok: true, layoutVersion: 1,
+        layout: { rows: ['ch'], order: { app: [], dev: [], ch: ['c1'], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] }, channels: ['c1'], hintSeen: true, searchHintSeen: true, picture: true },
+        apps: [], devices: [], channels: [{ id: 'c1', number: '1', name: 'Harbour One', logo }], iptv: [],
+        iptvStatus: { count: 0, lineup: 1, lineupRevision: 1, tuner: true, tunerLogos: on }, sources: { iptv: false }, order: { ch: ['c1'] } } }));
+      await page.goto(base + '/assets/home.html');
+      await page.waitForSelector('.tile.ch');
+      if (on) {
+        if (!await waitUntil(page, async () => await page.locator('.tile.ch .glyph img').count() > 0)) fail('not shown with the switch on');
+      } else {
+        await page.waitForTimeout(1500);
+        if (files.length) fail('IPTV\'s files were loaded with the switch off: ' + files.join(', '));
+      }
+    } catch (e) { fail(e.message); }
+    await page.close();
+  }
+}
+
 async function visitTvChannels(browser, base, problems) {
   const fail = m => problems.push('the TV\'s own channels: ' + m);
   const posts = [];
@@ -7399,7 +7429,6 @@ async function visitTvChannels(browser, base, problems) {
     if (url.pathname.endsWith('/tuner')) {
       posts.push(post);
       tuner = 'playsHere' in post ? Object.assign({}, tuner, post)
-        : 'logosRepo' in post ? Object.assign({}, tuner, { logos: Object.assign({}, tuner.logos, { repo: post.logosRepo }) })
         : 'logos' in post ? Object.assign({}, tuner, { logos: { on: post.logos, busy: false, error: '', wanted: 2, found: post.logos ? 1 : 0 } })
         : Object.assign({}, tuner, { on: post.on, channels: post.on ? 2 : 0, sources: post.on ? ['satellite'] : [] });
       return reply({ ok: true, tuner });
@@ -7447,10 +7476,6 @@ async function visitTvChannels(browser, base, problems) {
     await page.click('#iptv-tuner-logos');
     if (!await waitUntil(page, async () => /Found 1 of 2/.test(await page.locator('#iptv-tuner-logos-row').textContent()))) fail('Find missing logos does not say what it found');
     if (JSON.stringify(posts[3]) !== '{"logos":true}') fail('Find missing logos sent ' + JSON.stringify(posts[3]));
-    await page.fill('#iptv-tuner-repo', 'https://github.com/someone/tv-logos/');
-    await page.press('#iptv-tuner-repo', 'Enter');
-    if (!await waitUntil(page, async () => await page.locator('#iptv-tuner-repo').inputValue() === 'someone/tv-logos')) fail('The own logo repository did not take a repository');
-    if (JSON.stringify(posts[4]) !== '{"logosRepo":"someone/tv-logos"}') fail('The own logo repository sent ' + JSON.stringify(posts[4]));
     tuner = Object.assign({}, tuner, { here: 0 });
     await page.reload();
     await page.waitForSelector('#iptv-tuner', { state: 'attached' });
@@ -9629,7 +9654,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
-    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitTvGuideTile, visitRadioScreenSetting] },
+    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitHomeChannelLogos, visitTvGuideTile, visitRadioScreenSetting] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs

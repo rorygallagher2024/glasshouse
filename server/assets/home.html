@@ -6916,8 +6916,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         iptv.refreshTvGuide();
         if (finder.open) iptv.loadReminders();
       });
-      // The Channels row's logos are drawn by IPTV's files, once Home is up.
-      else if (iptv === IPTV_OFF && !iptvFailed && layout.showTvLogos !== false && (r.channels || []).some(function (c) { return c.logo; })) {
+      // The Channels row's logos are drawn by IPTV's files, loaded for them once Home is up and only while Find missing logos is on.
+      else if (iptv === IPTV_OFF && !iptvFailed && r.iptvStatus && r.iptvStatus.tunerLogos && layout.showTvLogos !== false && (r.channels || []).some(function (c) { return c.logo; })) {
         loadIptv(function () { if (data === r && !state.arranging) { iptv.loadLineup(); render(); } });
       }
       if (!layout.hintSeen) {

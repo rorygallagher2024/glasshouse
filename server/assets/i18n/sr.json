@@ -22383,18 +22383,6 @@
     "text": "Pronađeno {n} od {total}",
     "from": "Found {n} of {total}"
   },
-  "home.tv.tunerRepo": {
-    "text": "Vaš repozitorijum: {example}",
-    "from": "Your own repository: {example}"
-  },
-  "home.tv.tunerRepoNone": {
-    "text": "Tamo nisu pronađeni logotipi za zemlju ovog televizora.",
-    "from": "No logos for this TV’s country were found there."
-  },
-  "home.tv.tunerRepoBad": {
-    "text": "Upišite ga kao user/repository.",
-    "from": "Write it as user/repository."
-  },
   "home.tv.menuLg": {
     "text": "Otvori u LG TV uživo",
     "from": "Open in LG’s Live TV"
