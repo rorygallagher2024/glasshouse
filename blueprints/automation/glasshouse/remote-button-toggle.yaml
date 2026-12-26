@@ -47,6 +47,8 @@ blueprint:
               value: lgchannels
             - label: Rakuten TV
               value: rakutentv
+            - label: Sling TV
+              value: slingtv
             - label: Movies
               value: movies
             - label: Alexa
@@ -59,6 +61,14 @@ blueprint:
               value: channelup
             - label: Channel down
               value: channeldown
+            - label: Home Hub / Input
+              value: homehub
+            - label: Guide
+              value: guide
+            - label: Help (?)
+              value: multikey
+            - label: 123 (Screen Remote)
+              value: screenremote
     targets:
       name: What it controls
       description: The lights, switches, fans, covers or input booleans the button acts on.
