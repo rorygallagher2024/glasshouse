@@ -205,7 +205,7 @@ var provider = http.createServer(function (req, res) {
     var xml = '<tv><channel id="hs1.uk"><display-name>Harbour Sport 1</display-name></channel>' +
       // A day gone by, which only a channel with an archive keeps.
       '<programme start="' + fmt(t - 26 * 3600000) + '" stop="' + fmt(t - 25 * 3600000) + '" channel="hs1.uk"><title>Yesterday\'s Match</title></programme>' +
-      '<programme start="' + fmt(t) + '" stop="' + fmt(t + 3600000) + '" channel="hs1.uk"><title>Leeds v Fulham</title></programme>' +
+      '<programme start="' + fmt(t) + '" stop="' + fmt(t + 3600000) + '" channel="hs1.uk"><title>Leeds v Fulham</title><desc>Match coverage from Leeds.</desc></programme>' +
       '<programme start="' + fmt(t + 3600000) + '" stop="' + fmt(t + 7200000) + '" channel="hs1.uk"><title>Final Score</title></programme></tv>';
     res.writeHead(200);
     return res.end(zlib.gzipSync ? zlib.gzipSync(xml) : xml);
@@ -453,7 +453,14 @@ step('an added channel gets its logo and play URL, and the guide in the playlist
         assert.equal(nn[0].title, 'Leeds v Fulham');
         assert.equal(nn[1].title, 'Final Score');
         assert.ok(iptv.nowNext().nextChange > Date.now());
-        done();
+        assert.strictEqual(nn[0].desc, undefined, 'the lineup response stays compact');
+        iptv.currentProgramme(m3u, c.key, function (now) {
+          assert.deepEqual(now, { start: nn[0].start, end: nn[0].end, title: nn[0].title, desc: 'Match coverage from Leeds.' });
+          iptv.currentProgramme(m3u, 'absent', function (missing) {
+            assert.strictEqual(missing, null);
+            done();
+          });
+        });
       });
     });
   });

@@ -980,6 +980,12 @@ add('getAudioInputProperty exposes codec and immersive display strings when play
   assert.strictEqual(st.live.inputReadable, true);
 });
 
+function checkArcRequest(route) {
+  var arc = calls.filter(function (c) { return c.uri === 'com.webos.service.arccontroller/getARCState'; });
+  assert.strictEqual(arc.length, 1, route + ' asks for ARC state once');
+  assert.strictEqual(arc[0].params && arc[0].params.subscribe, true, route + ' needs subscribe for a CX to reply');
+}
+
 function restore() {
   os.release = originalRelease; child.execFile = originalExec; crypto.createHash = originalHash; fs.statSync = originalStat; mock.restore();
 }
@@ -1004,11 +1010,13 @@ function next() {
     try { task.check(code, st); console.log('  audio: ' + task.name); }
     catch (e) { clearTimeout(guard); restore(); throw e; }
     if (task.body !== undefined || !st.ok) return next();
+    checkArcRequest('/api/audio');
     var expected = audio.summary(st), maps = mapReads, processes = launches;
     calls = [];
     request('GET', undefined, null, function (status, result) {
       assert.strictEqual(status, 200);
       assert.deepEqual(result, expected, task.name);
+      checkArcRequest('/api/audio/now');
       assert.deepEqual(calls.map(function (c) { return c.uri.split('/').pop(); }).sort(),
         ['getARCState', 'getAudioInputProperty', 'getSystemSettings', 'getSystemSettings']);
       assert.strictEqual(mapReads, maps);

@@ -17,6 +17,8 @@ Glasshouse Home follows the TV's menu language automatically. After a change, al
 
 **Glasshouse Home** displays a clock and date (following the TV's 12-hour or 24-hour time setting), the last active source or app, and its rows (any row with no visible items is automatically hidden). When there are more rows than fit, they scroll to keep the focused row in view:
 
+While another app or the screen saver covers Home, the wallpaper, programmes and app list wait for Home to return. The clock keeps time under the screen saver and is set as Home returns from another app, so it is current as soon as Home appears. An open guide and the IPTV player keep their usual updates.
+
 ### Apps
 
 Installed applications with native icons, saved web pages, and quick tiles for **Notifications**, **Search**, **AirPlay** and **LG Home**. Promotional clutter starts hidden, and apps can be reordered, hidden, or grouped into a **More apps** folder.
@@ -322,7 +324,7 @@ With **Apps as cards** off, open **Home** → **Rows and tiles** → **Apps** in
 
 A square image works best. The dashboard fits the whole image into a 360 × 360 PNG. Home keeps the selected icon shape, so keep important details away from the corners. Each icon stays with its app through name changes. Wide cards keep their own artwork. The two share the storage limit in `home-icons` on the TV. Keep a separate copy of the images when backing up settings.
 
-An app's own icon that is only a logo on a transparent background sits on the colour the app gives in its appinfo (`iconColor`, else `bgColor`), if the logo stands out from it. Otherwise a dark logo sits on warm white, and any other is drawn on the tile as it is.
+An app's own icon that is only a logo on a transparent background sits on the colour the app gives in its appinfo (`iconColor`, else `bgColor`), if the logo stands out from it. Otherwise a dark logo sits on warm white, and any other is drawn on the tile as it is. Glasshouse Bar does the same, except that it inverts a dark logo with no colour to sit on.
 
 #### Card icons
 

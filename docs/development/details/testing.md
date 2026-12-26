@@ -38,9 +38,13 @@ The IPTV browser check opens the playback banner twice and checks that the same 
 
 `test-home-iptv-lineup.js` checks that losing focus or detecting a held number key cancels channel entry. Simulated digit timers cover both a blur event and a focus check at expiry, as well as short presses and repeated digits with or without keyup. It also checks that the Magic Remote's wheel changes channel and starts only the one it stops on, moves the focus in the channel list, and leaves the question about losing the recording open. The dashboard check `visitPlayerWheel` covers the wheel's stream opening and closing with the player while the pointer is on, and a notch from both sources counting once.
 
+The lineup test also drives live descriptions by click, Yellow and the Programme info action. It covers the stream format menu, programme expiry, and replies arriving after a channel change or dismissal. In the guide it checks current and later programme details, selection after dismissal, and closing the guide with the window open. The Home seam test checks duplicate Programme info relaunches. The Remote keys tests check availability, foreground routing and press and hold assignments. The route and tuner tests cover the single-channel guide response, and the pack test reads a programme that started the previous UTC day.
+
 The lineup test also checks the guide's initial tab and channel with several playlists, one playlist, one playlist beside the TV tuner, a hidden or absent section tab, and the TV tuner. It covers the default and reordered tabs, explicit opening choices and their fallbacks, returning to a saved position from the player, and lineup or recordings replies that arrive after the guide opens. `test-home.js` covers saving and clearing the opening choice in the Home layout.
 
 `test-home-iptv-seam.js` checks that moving between visible guide programmes reuses their rows, that a channel with no listings still gets a highlight, and that scrolling in either direction replaces only the row leaving the screen. Closing the guide releases the listings on return to Home and keeps them when returning to playback. Simulated remote presses check the shorter wait after a tap, repeated steps and the fallback for a missing key release. It checks the default and custom selection styles. The browser check measures the 1324 px timeline and checks the selected title and time against the light fill. With Large selected, the preview must fit above the guide, leave the programme visible and return to Large on closing. The browser also checks that the guide can preview with Home previews off and vice versa, that its layout can differ from Home and that widgets stay out of the header. `test-home.js` covers the fallback while another launcher is selected. In the standalone IPTV app, the guide over a playing radio station must fit nine rows in Compact and eight in Detailed. Both show the time beside the timeline even with Home’s clock hidden, then hide it when playback resumes full screen. The seam test also checks that expired listings are released while the guide is closed and refreshed while open. It checks the Standard and Black playback banners, the five-second timeout during playback and the 30-second timeout while paused or after a failure.
+
+`test-home-iptv-seam.js` also runs the refresh timers with Home hidden. It checks that the clock, wallpaper, programmes and catalogue wait while guide expiry, playback and the standalone IPTV app keep working. `visitHomeLoadedAhead` checks the preload reads the catalogue and programmes once. `visitHomeSaverWake` advances five minutes under the screen saver and checks that the clock keeps time, polling pauses and Home catches up once on waking.
 
 `test-screensaver-preview.js` checks that gallery previews leave the selection in place, refuse to start in standby, dismiss an idle saver before launching, and remove the temporary copy when dismissed.
 
@@ -168,8 +172,9 @@ heading in `/proc/lg/amst0/status`, for those two outputs alone.
 
 For every successful Audio tab reading, the same suite checks that
 `GET /api/audio/now` returns the same public fields using only the two sound
-settings queries, ARC state and audio input. It checks that the add-on path
-skips the HDMI receiver map and starts no helper.
+settings queries, ARC state and audio input. Both the Audio tab and the
+add-on must ask for ARC state once with `subscribe: true` for a CX to reply.
+The add-on path skips the HDMI receiver map and starts no helper.
 
 Additional driver-fallback cases verify both Realtek (`Connect=HDMI0` with kHz `SamplingRate=48`) and
 `HDMI_PORT*` (Hz `SamplingRate=48000`) incoming HDMI audio. A named read of the sound output
@@ -578,7 +583,7 @@ A weather check finds the badge hidden until the heartbeat brings a push, then d
 
 Home visibility checks delay the layout reply behind the source reply: last watched stays hidden until its saved switch is known and updates as soon as a changed layout arrives. They also cover app counts, CEC addresses, older layouts with no switches, the clock keeping its place, and with the clock switched off and the rows along the bottom, the clock hidden and the rows lower, and in Alternative View the clock right of Last watched and no row titles. `test-home.js` covers saving each switch, switching them back on and ignoring non-boolean updates.
 
-The bar checks cover hiding and restoring app labels on a warm Glasshouse Bar, hovering over apps, keeping the input name visible and wrapping focus to the end of both bars.
+The bar checks cover the same space on every side of Glasshouse Bar's tiles, app colours behind logos, hiding and restoring app labels on a warm Glasshouse Bar, hovering over apps, keeping the input name visible and wrapping focus to the end of both bars.
 
 The Home Assistant bar page test checks that an unchanged poll skips rendering, translated hints still update and a late response cannot undo a device action. The next fresh poll can still report that the device reverted.
 It also checks that a click above the shade closes the bar, a click on the bar keeps it open, and an open entity card closes first.
@@ -590,6 +595,10 @@ The Home watchdog checks reproduce a C3's LG Guide overlay while Home remains th
 For the TV app dashboard, checks verify the two-column layout geometry (the row list on the left and the hint pane on the right with non-zero dimensions and horizontal adjacency), remote D-pad navigation (`ArrowDown`, `ArrowUp`, `PageDown`), list translateY scrolling with the scroll arrow indicator, tab switching (`ArrowRight`, `ArrowLeft`), and that the OLED Care tab is dropped when running on a non-OLED (LCD) TV profile.
 
 `test-perfhistory.js` checks that the activity timeline labels HDMI input changes, combines native and directly launched screensaver state into one start and end, and leaves those events out of the performance chart.
+
+### Privacy overview
+
+`visitAdblockCards` switches the ad blocker off and back on. The glasshouse should turn amber and then green, even with voice recognition on. The Ad tracking shortcut opens the blocker. A TV without promotion controls has no shortcut to them. When only the blocker is off, the button offers to block ads and tracking.
 
 ## Documentation
 
@@ -888,6 +897,12 @@ a date or a number ("BBC One 18:00", "Sky Sports 24/7") give none.
 `test-iptv.js` checks the Sport row's list from a lineup: an event that is on,
 ended by the guide's programme on its channel, never a link, and the zone
 setting kept and refused when it is no zone.
+
+`test-iptv-dmm.js` uses a local Dreambox stand-in to check the HTTP 404 fallback,
+session POSTs and one retry on 412, TV and radio bouquet order, stable channel
+keys, picons, interleaved guide events and blocked cross-origin redirects.
+It checks that login and session values stay out of curl arguments and worker
+output. `--parser-only` runs the XML checks without loopback sockets.
 
 `test-iptv-enigma2.js` does the same against a stand-in for a satellite
 receiver's OpenWebif behind a Basic login: a wrong login stopping at the
