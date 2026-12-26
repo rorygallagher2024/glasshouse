@@ -10839,6 +10839,7 @@
     "text": "Lokalno zatamnjivanje",
     "from": "Local dimming"
   },
+  "oled.preview": {"text": "Pregled", "from": "Preview"},
   "oled.panelLife": {
     "text": "Radni vek panela",
     "from": "Panel life"

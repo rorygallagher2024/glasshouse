@@ -1691,6 +1691,7 @@
  "oled.logo.high": {"from": "High", "text": "Élevé"},
  "oled.logo.light": {"from": "Light", "text": "Léger"},
  "oled.logo.sub": {"from": "Local dimming", "text": "Assombrissement local"},
+ "oled.preview": {"from": "Preview", "text": "Aperçu"},
  "oled.panelLife": {"from": "Panel life", "text": "Durée de vie de la dalle"},
  "oled.protection.confirm": {"from": "Switching this off removes a protection against burn-in. Continue?", "text": "Désactiver ceci retire une protection contre la rémanence. Continuer ?"},
  "oled.protections": {"from": "Protections", "text": "Protections"},

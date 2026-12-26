@@ -3730,6 +3730,7 @@
  "oled.logo.high": {"text": "Hoch", "from": "High"},
  "oled.logo.light": {"text": "Leicht", "from": "Light"},
  "oled.logo.sub": {"text": "Lokales Dimmen", "from": "Local dimming"},
+ "oled.preview": {"from": "Preview", "text": "Vorschau"},
  "oled.panelLife": {"text": "Lebensdauer des Panels", "from": "Panel life"},
  "oled.protection.confirm": {"text": "Ausschalten entfernt einen Schutz vor Einbrennen. Fortfahren?", "from": "Switching this off removes a protection against burn-in. Continue?"},
  "oled.protections": {"text": "Schutzfunktionen", "from": "Protections"},
