@@ -17,6 +17,8 @@ Glasshouse Home follows the TV's menu language automatically. After a change, al
 
 **Glasshouse Home** displays a clock and date (following the TV's 12-hour or 24-hour time setting), the last active source or app, and its rows (any row with no visible items is automatically hidden). When there are more rows than fit, they scroll to keep the focused row in view:
 
+While another app or the screen saver covers Home, the clock, wallpaper, programmes and app list wait for Home to return. An open guide and the IPTV player keep their usual updates.
+
 ### Apps
 
 Installed applications with native icons, saved web pages, and quick tiles for **Notifications**, **Search**, **AirPlay** and **LG Home**. Promotional clutter starts hidden, and apps can be reordered, hidden, or grouped into a **More apps** folder.

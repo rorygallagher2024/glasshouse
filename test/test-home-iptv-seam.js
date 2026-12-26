@@ -247,28 +247,68 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   guide.list = tvList;
   console.log('  \u2713 a radio tab shows programmes where its stations have them');
 
-  var tick = new Function('iptv', 'Date', 'document', 'renderNow', 'updateWall',
-    block(page, 'renderNow(); updateWall(); if (!document.hidden) refreshPicture();', '}, 15000)'));
   var now = start, clock = { now: function () { return now; } }, renders = 0;
+  var away = { hidden: true }, calls = [], every = {};
+  function record(name) { return function () { calls.push(name); }; }
+  function intervals(app) {
+    return new Function('iptv', 'Date', 'document', 'iptvAppMode', 'setInterval', 'record',
+      'var data = {}, state = {}, layoutBusy = false, rowsToSettle = false;' +
+      'function isUnseen() { return document.hidden; }' +
+      'var renderNow = record("clock"), updateWall = record("wall"), refreshPicture = record("picture");' +
+      'var refreshNow = record("now"), refreshGuide = record("guide"), renderWhenStill = record("rows"), load = record("catalogue");' +
+      block(page, '  var clockDue =', '  setInterval(driftTick') + 'return resumeHomeRefresh;')(
+        api, clock, away, app, function (fn, ms) { every[ms] = fn; }, record);
+  }
+  var resume = intervals(false);
   api.renderGuide = function () { renders++; };
   guide.loadedAt = start;
   guide.open = false;
   now += api.GUIDE_CACHE_MS - 1;
-  tick(api, clock, { hidden: true }, noop, noop);
+  every[15000]();
   assert.ok(guide.byDay['tv:1'], 'Back can still reuse the schedule');
   now++;
-  tick(api, clock, { hidden: true }, noop, noop);
+  every[15000]();
   assert.deepEqual(guide.byDay, {});
   assert.deepEqual(guide.days, {});
   assert.strictEqual(guide.loadedAt, 0);
   assert.strictEqual(renders, 0, 'no redraw while closed');
+  every[60000]();
+  every[300000]();
+  assert.deepEqual(calls, [], 'hidden Home skips the clock, wallpaper, programmes and catalogue');
+  away.hidden = false;
+  resume();
+  resume();
+  assert.deepEqual(calls, ['clock', 'catalogue'], 'one catalogue read catches up on all three intervals');
+  away.hidden = true;
+  calls = [];
+  every[60000]();
+  away.hidden = false;
+  resume();
+  assert.deepEqual(calls, ['now', 'guide', 'rows'], 'a shorter pause only needs the programmes');
+  away.hidden = true;
+  calls = [];
   guide.open = true;
   guide.loadedAt = start;
   guide.days.old = 'done';
-  tick(api, clock, { hidden: true }, noop, noop);
+  every[15000]();
   assert.deepEqual(guide.days, {});
   assert.ok(guide.loadedAt && guide.loadedAt !== start);
   assert.strictEqual(renders, 1, 'the open guide refreshes');
+
+  assert.deepEqual(calls, ['clock', 'wall'], 'the guide clock still advances');
+  guide.open = false;
+  api.player.open = true;
+  calls = [];
+  every[60000]();
+  every[300000]();
+  assert.deepEqual(calls, ['now', 'guide', 'rows', 'catalogue'], 'the player keeps its updates');
+  api.player.open = false;
+  intervals(true);
+  calls = [];
+  every[300000]();
+  assert.deepEqual(calls, ['catalogue'], 'standalone IPTV still refreshes');
+  guide.open = true;
+  console.log('  ✓ hidden Home pauses its refreshes and keeps guide expiry and playback updates');
 
   h.layout = function () { return { rows: [] }; };
   guide.days.sample = 'done';
