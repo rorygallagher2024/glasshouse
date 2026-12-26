@@ -1283,6 +1283,11 @@ step('live TV pause is off by default, kept, and records only an MPEG-TS channel
           assert.strictEqual(iptv.nowPlaying(), null, 'none once Home lets go');
           iptv.lease(true, true, true, false, xc + ':x999');
           iptv.lease(false, false);
+          iptv.lease(true, true, true, false, xc + ':x999', { page: 1, n: 5 });
+          iptv.lease(false, false, false, false, undefined, { page: 1, n: 4 });
+          assert.strictEqual(iptv.watching(), true, 'a lease let go before that one, and arriving after');
+          iptv.lease(false, false, false, false, undefined, { page: 2, n: 1 });
+          assert.ok(iptv.lastOnScreen().id === xc + ':x999' && !iptv.watching(), 'another page counts from the start');
           iptv.playUrl(xc, c.key, true, function () {
             iptv.lease(true, false, false);
             iptv.lease(false, false);

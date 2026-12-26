@@ -3748,7 +3748,14 @@ var radioUntil = 0;
 var radioSaverFn = function () { return false; };
 
 // channel: the 'playlist:key' in the player. One that takes over its preview's stream asks for no link of its own.
-function lease(on, full, open, radio, channel) {
+// turn: { page, n }, the page and how many it had sent. Two sent at once can arrive the other way round, and
+// the older would take the channel away again (2 to 13 ms apart on a C1, webOS 6.5.3).
+var lastTurn = { page: 0, n: 0 };
+function lease(on, full, open, radio, channel, turn) {
+  if (turn && turn.n > 0) {
+    if (turn.page === lastTurn.page && turn.n < lastTurn.n) return { ok: true, until: leaseUntil, lineupRevision: lineupRevision };
+    lastTurn = { page: turn.page, n: turn.n };
+  }
   var shown = on && (full || open === true);
   // A preview with sound asks for its stream as the player does, and was never up as one.
   if (!shown && playing && shownUntil) stopped = { id: playing, since: shownSince, at: Math.min(nowMs(), shownUntil || nowMs()) };

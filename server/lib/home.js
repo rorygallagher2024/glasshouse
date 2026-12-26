@@ -413,6 +413,10 @@ var LAUNCHED_MS = 30000;
  * later. It is opened once more, REOPEN_MS on, when the old page has gone.
  */
 var goingBack = null;
+// The input sam opened as an app left, which the channel is opened over: { id, app, params, at, opened, front }.
+var openedOver = null;
+// sam put it in front 0.5 s after the channel's app, launched after it (once in 16 on a C1, webOS 6.5.3).
+var INPUT_LATE_MS = 3000;
 var lifeClosed = '';       // the app whose close came last, its stop still to come
 var lifeLeft = { id: '', at: 0 };   // the app last sent to the background, and when
 // RetroArch and Prime Video stopped 0.1 to 0.3 s after going to the background (a C1, webOS 6.5.3).
@@ -6577,7 +6581,7 @@ function init(opts) {
   overlays = {};
   startingApps = {};
   appLaunches = {};
-  goingBack = null;
+  goingBack = openedOver = null;
   clearTimeout(reopenTimer);
   reopenMs = typeof opts.iptvReopenMs === 'number' ? opts.iptvReopenMs : REOPEN_MS;
   switchingOffAt = 0;
@@ -6603,6 +6607,7 @@ var OVER_LIVE_TV = { 'com.webos.app.livehbbtv': true };
 
 // An event of the app that is going back to its channel, or another app in front (goingBack).
 function followReturn(id, ev, overlay) {
+  if (!overlay) followInput(id, ev);
   // The app that closed can be named in front once more in between, but is launched only by someone.
   if (ev === 'launch' && id !== IPTV_APP) clearTimeout(reopenTimer);
   var back = goingBack;
@@ -6621,6 +6626,26 @@ function followReturn(id, ev, overlay) {
     });
   }, reopenMs);
   if (reopenTimer.unref) reopenTimer.unref();
+}
+
+// The input the channel was opened over coming in front of it after all: the channel once more. Launched
+// again, it was someone's choice.
+function followInput(id, ev) {
+  var over = openedOver;
+  if (!over || (ev !== 'launch' && ev !== 'foreground')) return;
+  if (nowMs() - over.at > INPUT_LATE_MS || !returnsToChannel()) { openedOver = null; return; }
+  if (id === over.app) {
+    if (ev === 'launch') over.opened = true;
+    else if (over.opened) over.front = true;
+    return;
+  }
+  if (ev === 'foreground' && id === over.id && !over.front) return;
+  openedOver = null;
+  if (ev === 'launch' || id !== over.id) return;
+  console.log('home: ' + id + ' came in front of the channel; opening it again');
+  launch(over.app, over.params, function (res) {
+    if (!res || !res.ok) console.error('home: could not open the channel again');
+  });
 }
 
 // Whether an app that leaves may go back to its channel at all.
@@ -6651,7 +6676,10 @@ function launchedOverApp(id, again) {
     if (lineTimer.unref) lineTimer.unref();
   }
   if (!bySam) return;
-  if (id !== IPTV_APP) return openChannel(iptvReturn.closed(app.from), app.from);
+  if (id !== IPTV_APP) {
+    openedOver = { id: id, app: app.app, params: app.params, at: nowMs(), opened: false, front: false };
+    return openChannel(iptvReturn.closed(app.from), app.from);
+  }
   console.log('home: ' + app.from + ' left; the TV opened Glasshouse IPTV');
   onLastChannelUntil = nowMs() + LAST_CHANNEL_MS;
   goingBack = { app: IPTV_APP, params: app.params, from: app.from, launched: true };

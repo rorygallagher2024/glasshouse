@@ -3897,6 +3897,24 @@ step('on webOS 5 and 6, an app opened over an IPTV channel goes back to it', fun
     life({ appId: 'com.webos.app.hdmi1', event: 'foreground' });
     assert.strictEqual(launches.length, c[1], 'HDMI 1 launched by ' + JSON.stringify(c[0]));
   });
+  // sam can put that input in front after the channel's app all the same.
+  [[['fg', 'ch'], ['fg', 'in'], 2], [['fg', 'in'], ['fg', 'ch'], 1], [['fg', 'ch'], ['launch', 'in'], ['fg', 'in'], 1],
+    [['fg', 'ch'], ['late'], ['fg', 'in'], 1], [['fg', 'ch'], ['fg', 'in'], ['fg', 'ch'], ['fg', 'in'], 2]].forEach(function (path) {
+    life({ appId: 'com.tvweb.iptv', event: 'foreground' });
+    on = { id: 'p1:c7', stoppedAgo: 0 };
+    life({ appId: 'youtube.leanback.v4', event: 'foreground' });
+    fs.writeFileSync(samLog, new Date(clock).toISOString() + ' [1.5] user.info sam [] SAM NL_APP_LAUNCH_BEGIN ' +
+      JSON.stringify({ app_id: 'com.webos.app.hdmi1', caller_app_id: 'last_input_handler' }) + '\n');
+    launches = [];
+    life({ appId: 'com.webos.app.hdmi1', event: 'launch' });
+    life({ appId: 'com.tvweb.iptv', event: 'launch' });
+    path.slice(0, -1).forEach(function (s) {
+      if (s[0] === 'late') { clock += 4000; return; }
+      life({ appId: s[1] === 'ch' ? 'com.tvweb.iptv' : 'com.webos.app.hdmi1', event: s[0] === 'fg' ? 'foreground' : 'launch' });
+    });
+    assert.strictEqual(launches.length, path[path.length - 1], JSON.stringify(path));
+    assert.strictEqual(launches[launches.length - 1].params.key, 'c7');
+  });
   // Glasshouse IPTV is the last input meanwhile, so sam opens it itself, with nothing for the server to open.
   function leftToIptv() {
     life({ appId: 'com.tvweb.iptv', event: 'foreground' });

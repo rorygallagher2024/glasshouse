@@ -1769,6 +1769,10 @@ Reported on PR #910 on 27 October 2026.
   11 ms before it, differs: `"caller_app_id":"last_input_handler",
   "mode":"last_input"`, against `"caller_id":"com.tvweb.inputbar",
   "mode":"normal"` from the input bar.
+- **An input launched first can come in front last.** With Glasshouse Home
+  launched 0.06 s after the HDMI input sam opens as YouTube is left, HDMI came
+  in front first and Home over it 15 of 16 times. Once Home came first and
+  HDMI 0.5 s later, and stayed, with no second `launch`.
 - **An app that is no input can be the last input.** `eim/setLastInput` with
   `{"type":"MVPD_IP","appId":"com.tvweb.iptv"}` and no `addDevice` set it,
   `general.lastInputApp` included, and left the physical one. sam then opened
