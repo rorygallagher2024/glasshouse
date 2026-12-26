@@ -58,6 +58,7 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | 0 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
 | Channel up | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
 | Channel down | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| Previous channel | yes (incl. webOS 4) | – | – | – |
 | Recent | yes | – | – | – |
 | Guide | yes | yes | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
 | Input | yes | yes (key handler patch) | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
@@ -150,6 +151,7 @@ LG's codes and Qt keys below are as read on an OLED48C56LB (webOS 10.3.0). "–"
 | `num0` | – | – | `Key_0` | – | – |
 | `channelup` | `IR_KEY_CH_UP` | 410 (402) | `Key_webOS_ChannelUp` | `KEY_CHANNELUP` | key handler (`lib/guidepatch`), or observed evdev press |
 | `channeldown` | `IR_KEY_CH_DOWN` | 411 (403) | `Key_webOS_ChannelDown` | `KEY_CHANNELDOWN` | key handler (`lib/guidepatch`), or observed evdev press |
+| `previouschannel` | `IR_KEY_FLASHBACK` | 780 (772) | `Key_webOS_ChannelBack` | – | – |
 | `recent` | – | – | `Key_webOS_Recent` | – | – |
 | `guide` | `IR_KEY_GUIDE` | 370 (362) | `Key_webOS_TVGuide` | `KEY_GUIDE` | key action `tvGuide` |
 | `input` | `IR_KEY_TV_VIDEO` | 249 (241) | `Key_webOS_InputSource` | – | key handler (`lib/guidepatch`) |
