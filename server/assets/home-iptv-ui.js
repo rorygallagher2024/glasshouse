@@ -2888,8 +2888,9 @@
      * under the UTC day it starts, so one running at the start of the hours
      * shown can be in the day before's: that is asked for too.
      */
-    // A day, as a radio station's programme can be on for most of one.
-    var GUIDE_LOOKBACK_MS = 24 * 3600000;
+    var GUIDE_LOOKBACK_MS = 6 * 3600000;
+    // A radio station's programme can be on for most of a day.
+    var RADIO_LOOKBACK_MS = 24 * 3600000;
     // The TV's own channels are read from its listings six hours at a time ('YYYYMMDD-0' to '-3'),
     // each with what is still on at its start, so nothing earlier is asked for.
     function tunerBlock(ms) { return utcDay(ms) + '-' + Math.floor(new Date(ms).getUTCHours() / 6); }
@@ -2898,7 +2899,7 @@
       var days = [];
       // On several sources, and the one shown without a guide: another's listings.
       var from = it.epg || it;
-      (from.tuner ? [guide.start, guide.start + GUIDE_SPAN_MS - 1] : [guide.start - GUIDE_LOOKBACK_MS, guide.start, guide.start + GUIDE_SPAN_MS]).forEach(function (ms) {
+      (from.tuner ? [guide.start, guide.start + GUIDE_SPAN_MS - 1] : [guide.start - (it.radio ? RADIO_LOOKBACK_MS : GUIDE_LOOKBACK_MS), guide.start, guide.start + GUIDE_SPAN_MS]).forEach(function (ms) {
         var d = from.tuner ? tunerBlock(ms) : utcDay(ms);
         if (days.indexOf(d) === -1) days.push(d);
       });

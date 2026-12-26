@@ -219,12 +219,18 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   guide.list = guide.list.slice(1);
   api.renderGuide();
   assert.ok(hasClass(h.$('guide'), 'plain'), 'stations without a guide are a plain list');
-  // On for most of a day: its start is in the day file before.
-  asked = [];
-  guide.days = {};
-  guide.list = [{ id: 'tv:1', pl: 'p', key: 'k', name: 'Radio 1', radio: true }];
-  api.renderGuide();
-  assert.ok(asked.some(function (u) { return u.indexOf('day=' + new Date(start - 24 * 3600000).toISOString().slice(0, 10).replace(/-/g, '')) !== -1; }), 'the day before is read too');
+  // On for most of a day: a station's day before is read too, a TV channel's only for the first hours of a day.
+  guide.start = Date.UTC(2026, 0, 2, 12);
+  function daysAsked(radio) {
+    asked = [];
+    guide.days = {};
+    guide.list = [{ id: 'tv:9', pl: 'p', key: 'k', name: 'Nine', radio: radio }];
+    api.renderGuide();
+    return asked.map(function (u) { return /day=(\d+)/.exec(u)[1]; });
+  }
+  assert.deepStrictEqual(daysAsked(true), ['20260101', '20260102'], 'a station: the day before too');
+  assert.deepStrictEqual(daysAsked(false), ['20260102'], 'a TV channel at noon: that day alone');
+  guide.start = start;
   // Hours without a programme: a cell of their own, from which the channel can be played.
   guide.byDay['tv:3'] = { sample: [{ title: 'Later', start: start + 3600000, end: start + 9000000 }] };
   guide.list = [{ id: 'tv:3', name: 'Radio 3', radio: true }];
