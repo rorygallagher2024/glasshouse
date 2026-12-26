@@ -4,7 +4,7 @@ See what the TV collects and sends, and switch it off. LG spreads these settings
 
 ![The Overview on the Privacy tab: screen recognition, ad tracking, usage reports and LG ads on screen, all off](../screenshots/privacy-overview.png)
 
-The summary at the top shows what is still on, with one button to switch it all off. Voice recognition is left as it is.
+The glasshouse has a solid green ring when all four areas are off. A dashed amber ring means something is still on. Check the list below it or choose **Switch it all off**. Voice recognition is left as it is and doesn’t change the colour.
 
 | Section | What it covers |
 | :-- | :-- |

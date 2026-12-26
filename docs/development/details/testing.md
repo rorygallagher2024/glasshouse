@@ -583,6 +583,10 @@ For the TV app dashboard, checks verify the two-column layout geometry (the row 
 
 `test-perfhistory.js` checks that the activity timeline labels HDMI input changes, combines native and directly launched screensaver state into one start and end, and leaves those events out of the performance chart.
 
+### Privacy overview
+
+`visitAdblockCards` switches the ad blocker off and back on. The glasshouse should turn amber and then green, even with voice recognition on. The switch-off button appears only in the amber state.
+
 ## Documentation
 
 [`docs.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/docs.yml) builds this site on each pull request that changes it, with every

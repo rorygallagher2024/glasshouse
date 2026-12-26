@@ -9084,6 +9084,10 @@ async function visitAdblockCards(browser, base, problems) {
       const response = await route.fetch();
       const data = await response.json();
       data.adblock = { enabled: mode !== 'off', mode, custom: null };
+      data.simple = require('../server/lib/privacy').simpleSummary({
+        adblock: data.adblock,
+        consent: { known: [{ key: 'voiceAllowed', group: 'watching', enabled: true, settable: true }] }
+      });
       await route.fulfill({ json: data });
     });
     await page.route('**/api/control', async route => {
@@ -9092,6 +9096,8 @@ async function visitAdblockCards(browser, base, problems) {
       await route.fulfill({ json: { ok: true } });
     });
     await page.goto(base + '/?tab=privacy');
+    await page.waitForSelector('#ps-house[data-state="good"]');
+    if (await page.locator('#ps-go').isVisible()) fail('voice alone offered a switch-off action');
     await page.locator('#pv-adv > summary').click();
     await page.waitForSelector('#ab-cards #ab-ads.ss-card.on');
     if (await page.locator('#ab-cards button.ss-card').count() !== 3) fail('expected 3 tier cards');
@@ -9099,12 +9105,15 @@ async function visitAdblockCards(browser, base, problems) {
     if (await page.locator('#ab-cards .in-use:not([hidden])').count() !== 1) fail('not one card marked in use');
     await page.locator('#ab-off').click();
     await page.waitForFunction(() => document.getElementById('ab-off').classList.contains('on'));
+    await page.waitForSelector('#ps-house[data-state="warn"]');
+    if (!await page.locator('#ps-go').isVisible()) fail('no switch-off action with the blocker off');
     acceptDialog = true;
     await page.locator('#ab-full').click();
     await page.waitForFunction(() => {
       const el = document.getElementById('ab-full');
       return el.classList.contains('on') && el.classList.contains('warn');
     });
+    await page.waitForSelector('#ps-house[data-state="good"]');
     await page.locator('#ab-ads').click();
     await page.waitForFunction(() => !document.getElementById('adblock-reconnect').hidden);
     if (JSON.stringify(writes) !== JSON.stringify(['off', 'full', 'ads'])) fail('unexpected tier writes: ' + JSON.stringify(writes));

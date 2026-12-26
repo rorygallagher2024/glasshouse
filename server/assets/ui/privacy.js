@@ -28,6 +28,44 @@ function pvRow(name, detail, pillHtml) {
          `<div class="d">${detail}</div></div><div>${pillHtml}</div></div>`;
 }
 
+// A break in the ring repeats the warning without relying on colour.
+// The About drawing supplies the clock, including its reduced-motion frame.
+let lastAmberFrame = null;
+function privacyRing(ctx, x, y, size, elapsed, built, ink, still) {
+  const open = ctx.canvas.dataset.state === 'warn';
+  const radius = size * 0.34, height = radius * 0.30;
+  // Once the TV confirms the change, trace the ring without rebuilding the house.
+  if (still) lastAmberFrame = null;
+  else if (open) lastAmberFrame = elapsed;
+  const closing = !open && lastAmberFrame !== null;
+  const since = closing ? elapsed - lastAmberFrame - 0.9 : elapsed;
+  const progress = closing ? Math.min(1, 1 + since / 0.9) : built;
+  const start = -Math.PI / 2, sweep = Math.PI * 2 * progress;
+  ctx.save();
+  ctx.translate(x, y + size * 0.118);
+  ctx.strokeStyle = ink;
+  ctx.fillStyle = ink;
+  ctx.lineWidth = 1.4;
+  ctx.globalAlpha = 0.64;
+  if (open) ctx.setLineDash([6, 7]);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, radius, height, 0, start, start + sweep);
+  ctx.stroke();
+  if (!open) {
+    const angle = start + sweep + Math.max(0, since) * 0.65;
+    ctx.translate(radius * Math.cos(angle), height * Math.sin(angle));
+    for (const r of [10, 6, 2.5]) {
+      ctx.globalAlpha = r === 2.5 ? 1 : 0.12;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+aboutHouse(q('ps-house'), privacyRing);
+
 /*
  * The short view the tab leads with. The server works out what is still on,
  * so this and the TV dashboard count the same things; the rest of the tab
@@ -35,9 +73,14 @@ function pvRow(name, detail, pillHtml) {
  */
 function renderSimple(d) {
   const sm = d.simple;
+  q('ps-error').hidden = true;
   q('ps').hidden = !sm;
   if (!sm) return;
-  q('ps-dot').className = 'ps-dot ' + (sm.total ? 'warn' : 'good');
+  // The server counts tracking and ads separately from features kept on, such as voice.
+  const state = sm.total ? 'warn' : 'good';
+  q('ps-house').dataset.state = state;
+  q('ps-dot').className = 'ps-dot ' + state;
+  q('ps-actions').hidden = !sm.total;
   q('ps-head').textContent = sm.total
     ? (sm.total === 1 ? t('pv.stillOn.one', '1 thing is still on') : t('pv.stillOn', '{n} things are still on', { n: sm.total }))
     : t('pv.allOff', 'Tracking and ads are off');
@@ -552,7 +595,10 @@ async function loadPrivacy() {
     q('adblock-help').hidden = mode === 'off';
     renderCustomHosts(ab.custom, mode);
   } catch (e) {
-    q('pv-live').innerHTML = `<div class="d">${esc(t('pv.failed', 'Could not load privacy information \u2014 {error}', { error: e.message }))}</div>`;
+    q('ps').hidden = true;
+    q('ps-error').textContent = t('pv.failed', 'Could not load privacy information \u2014 {error}', { error: e.message });
+    q('ps-error').hidden = false;
+    q('pv-live').textContent = '';
   }
 }
 
