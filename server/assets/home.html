@@ -334,6 +334,11 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
    row scrolls the rows up by one (keepRowInView). */
 .rows-bottom #rowStack:before{-webkit-flex:0 0 auto;flex:0 0 auto;height:100%}
 .rows-bottom #rowStack:after{-webkit-flex:0 0 0;flex:0 0 0}
+/* Space under the clock (clockGap), as fitClockGap measures it. Rows that just
+   fit: the spacer shrinks to the space there is. More than fit: it keeps its
+   height, and the last rows wait below the screen. */
+#rowStack.gap-fit:before{-webkit-flex:0 1 112px;flex:0 1 112px}
+#rowStack.gap-full:before{-webkit-flex:0 0 112px;flex:0 0 112px}
 
 /* Alternative View (#999): a smaller clock on the right, Last watched to its
    left, and the rows as rounded, translucent tiles, titled only while arranging. */
@@ -1263,6 +1268,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var state = { row: 0, col: {}, arranging: false, held: false, bar: -1, barFrom: '', last: null, rail: false };
   var BAR = ['btnHide', 'btnFolder', 'btnReset', 'btnDone'];
   var build = null;
+  var lastMenuLocale = '';
   var okDownAt = 0, okTimer = null, okLong = false, okInRecents = false, okInFolder = false, okInHaCard = false, backDown = false;
   var beatFails = 0;
   // The TV's own 12 or 24 hour setting, which the server repeats with each heartbeat.
@@ -2330,7 +2336,25 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * own margin below it, so only the rows before it show above and the ones
    * after it are out of sight below the screen.
    */
+  // The space under the clock (CLOCK_GAP, the spacer's height in the CSS): none
+  // where centred rows leave as much anyway, or along the bottom.
+  var CLOCK_GAP = 112;
+  function fitClockGap() {
+    var stack = $('rowStack'), gap = '';
+    if (layout && layout.clockGap === true && !rowsAtBottom()) {
+      var rows = stack.querySelectorAll('.row'), free = $('rows').clientHeight, below = 0;
+      for (var i = 0; i < rows.length; i++) {
+        if (!rows[i].offsetHeight) continue;
+        // The last row's own margin can fall outside: its tiles still fit.
+        free -= below + rows[i].offsetHeight;
+        below = parseInt(getComputedStyle(rows[i]).marginBottom, 10) || 0;
+      }
+      gap = free < 0 ? 'gap-full' : free < 2 * CLOCK_GAP ? 'gap-fit' : '';
+    }
+    setClass(stack, gap);
+  }
   function keepRowInView(instant, destination) {
+    fitClockGap();
     var box = $('rows'), active = destination || box.querySelector('.row.active');
     if (!active) return;
     var view = box.clientHeight, y = rowsScroll.to;
@@ -2340,6 +2364,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     } else {
       if (bottom > y + view) y = bottom - view;
       if (top < y) y = top;
+      // Back at the first row, the space above it (clockGap) comes back too.
+      if (y <= firstRowTop(box)) y = 0;
     }
     y = Math.max(0, Math.min(y, $('rowStack').scrollHeight - view));
     if (!instant && smoothScroll && rowsScroll.pending && y === rowsScroll.to) return;
@@ -7233,6 +7259,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         if (typeof r.clockHour12 === 'boolean' && r.clockHour12 !== hour12) {
           hour12 = r.clockHour12;
           renderNow();
+        }
+        if (r.menuLocale && r.menuLocale !== lastMenuLocale && !document.hidden && !r.covered && !r.screenOff &&
+            !state.arranging && !layoutBusy && !finder.open && !folder.open && !recents.open && !haCard.isOpen() &&
+            !iptv.player.open && !iptv.guide.open && !iptv.adder.open && !iptv.lmenu.open && !iptv.pinpad.open) {
+          lastMenuLocale = r.menuLocale;
+          var languageUrl = I18N.homeLanguageUrl(r.menuLocale);
+          if (languageUrl) return location.replace(languageUrl);
         }
         // A new release of the server: the page is the old one's until reloaded.
         if (build && r.build && r.build !== build) {
