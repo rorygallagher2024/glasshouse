@@ -2497,7 +2497,7 @@
      */
     function guideTabConfigKey(key) { return key === '' ? '~all' : key; }
 
-    function guideGroupsOf(all) {
+    function guideTabsOf(all) {
       var groups = [''];
       if (tvLineup && all.some(function (it) { return it.fav; }) && all.some(function (it) { return !it.fav; })) groups.push('*');
       // The radio stations, where they are among TV channels.
@@ -2514,11 +2514,9 @@
       if (at !== -1 && all.every(function (it) { return sectionOf(it) === only; })) groups.splice(at, 1);
       // Last: what is recorded, or set to be.
       if (recs.length) groups.push(REC_TAB);
-      if (hidden.length) {
-        var shown = groups.filter(function (k) { return hidden.indexOf(guideTabConfigKey(k)) === -1; });
-        if (shown.length) groups = shown;
-      }
+      // Check the order before hiding tabs, since hiding is a separate setting.
       var order = lay.guideTabOrder || [];
+      var reordered = false;
       if (order.length) {
         var ordered = [];
         order.forEach(function (tok) {
@@ -2526,10 +2524,17 @@
           if (groups.indexOf(k) !== -1 && ordered.indexOf(k) === -1) ordered.push(k);
         });
         groups.forEach(function (k) { if (ordered.indexOf(k) === -1) ordered.push(k); });
+        reordered = ordered.some(function (k, i) { return k !== groups[i]; });
         groups = ordered;
       }
-      return groups;
+      if (hidden.length) {
+        var shown = groups.filter(function (k) { return hidden.indexOf(guideTabConfigKey(k)) === -1; });
+        if (shown.length) groups = shown;
+      }
+      return { groups: groups, reordered: reordered };
     }
+
+    function guideGroupsOf(all) { return guideTabsOf(all).groups; }
 
     // The tabs again after the lists changed, staying on the tab and channel in focus where they still are.
     function guideRegroup() {
@@ -2594,7 +2599,7 @@
       var all = guideAll();
       if (!all.length) return;
       var explicitFrom = !!fromId, lastTuner = false, early = !tvLineup && !fromId;
-      var followSource = fromPlayer || !fromId;
+      var freshOpening = fromPlayer || !fromId;
       var playing = !fromId && player.open ? playerChannel() : null;
       // Opened on no channel in particular: on the one being watched.
       if (!fromId) fromId = guideStart(all);
@@ -2607,16 +2612,18 @@
       stopPreview();
       guide.open = true;
       guide.tabs = false;
-      guide.groups = guideGroupsOf(all);
+      var tabs = guideTabsOf(all);
+      guide.groups = tabs.groups;
+      var useFirstTab = freshOpening && tabs.reordered;
       var sourceId = playing ? playing.id : fromId;
-      var sourceGroup = followSource && !lastTuner ? guideSourceGroup(all, sourceId, guide.groups) : -1;
+      var sourceGroup = freshOpening && !useFirstTab && !lastTuner ? guideSourceGroup(all, sourceId, guide.groups) : -1;
       if (sourceGroup !== -1) fromId = sourceId;
       guide.group = Math.max(0, sourceGroup);
       guide.list = guideTabList(guide.groups[guide.group]);
       var row = fromId ? indexIn(guide.list, fromId) : -1;
       // Among every channel it would be far down, past the playlists': its own list shows its neighbours.
-      if (lastTuner && guide.groups[0] === '') row = -1;
-      if (explicitFrom && row === -1) {
+      if (!useFirstTab && lastTuner && guide.groups[0] === '') row = -1;
+      if (!useFirstTab && explicitFrom && row === -1) {
         var fallback = guide.groups.indexOf('');
         if (fallback !== -1 && !lastTuner) {
           var allList = guideTabList('');
@@ -2648,7 +2655,7 @@
       loadRecordings();
       stageClass();
       renderGuide();
-      return sourceGroup !== -1;
+      return useFirstTab || sourceGroup !== -1;
     }
 
     /*
@@ -3351,14 +3358,14 @@
     var GUIDE_KEEP_MS = 10 * 60000;
     function guideReturn(back, it) {
       if (!it) return;
-      var sourceOpened = openGuide(it.id, Date.now() - guide.loadedAt < GUIDE_KEEP_MS, back.fresh);
+      var openingTabChosen = openGuide(it.id, Date.now() - guide.loadedAt < GUIDE_KEEP_MS, back.fresh);
       if (!guide.open) return;
       // From a recording: its tab again.
       if (back.group === REC_TAB && guide.groups.indexOf(REC_TAB) !== -1) {
         guideSetGroup(guide.groups.indexOf(REC_TAB));
         return renderGuide();
       }
-      var g = sourceOpened ? -1 : guide.groups.indexOf(back.group), list = g === -1 ? null : guideTabList(back.group);
+      var g = openingTabChosen ? -1 : guide.groups.indexOf(back.group), list = g === -1 ? null : guideTabList(back.group);
       var row = list ? indexIn(list, it.id) : -1;
       if (row !== -1) {
         guide.group = g;

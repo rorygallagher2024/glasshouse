@@ -852,7 +852,7 @@ function homeGuideTabsHtml() {
     <summary>
       <div class="prot-main">
         <div class="prot-title">${esc(t('home.tv.guideTabs', 'Guide filters'))}</div>
-        <div class="prot-desc">${esc(t('home.tv.guideTabsDesc', 'Starts on {name}, or on the playing channel’s tab with more than one source. Reorder or hide the filter tabs at the top of the TV guide.', { name: firstShown.label }))}</div>
+        <div class="prot-desc">${esc(t('home.tv.guideTabsDesc', 'Starts on {name}. With the default order and more than one source, it can open on the playing channel’s tab. Reorder or hide the filter tabs at the top of the TV guide.', { name: firstShown.label }))}</div>
       </div>
     </summary>
     <div class="iptv-gtab-list" data-drag-list="guide-tabs">${rows}</div>

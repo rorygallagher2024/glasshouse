@@ -3168,7 +3168,7 @@
  "home.tv.guidePh": {"text": "XMLTV-Link, falls die Wiedergabeliste keinen hat", "from": "XMLTV link, if the playlist has none"},
  "home.tv.guidePhX": {"text": "Nicht nötig: Der Programmführer kommt aus dem Zugang", "from": "Not needed: the guide comes from the login"},
  "home.tv.guideTabs": {"text": "Filter des Programmführers", "from": "Guide filters"},
- "home.tv.guideTabsDesc": {"text": "Startet auf {name}, bei mehreren Quellen im Tab des laufenden Senders. Ordne die Filter-Tabs oben im TV-Programmführer um oder blende sie aus.", "from": "Starts on {name}, or on the playing channel’s tab with more than one source. Reorder or hide the filter tabs at the top of the TV guide."},
+ "home.tv.guideTabsDesc": {"text": "Startet auf {name}. Bei Standardreihenfolge und mehreren Quellen kann sich der Programmführer im Tab des laufenden Senders öffnen. Ordne die Filter-Tabs oben im TV-Programmführer um oder blende sie aus.", "from": "Starts on {name}. With the default order and more than one source, it can open on the playing channel’s tab. Reorder or hide the filter tabs at the top of the TV guide."},
  "home.tv.guideTabsReset": {"text": "Auf Standard zurücksetzen", "from": "Reset to default"},
  "home.tv.keepBlank": {"text": "Leer lassen, um die gespeicherte zu behalten", "from": "Leave blank to keep the one saved"},
  "home.tv.keptOld": {"text": "Die bisherige Liste wird weiterhin verwendet.", "from": "The list from before is still in use."},

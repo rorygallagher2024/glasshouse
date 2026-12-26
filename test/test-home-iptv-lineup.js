@@ -156,6 +156,50 @@ function guideSelection(x, section, channel) {
 })();
 
 (function () {
+  [
+    { order: ['s', '~all', 'other'], tab: 's', channel: 'p:a' },
+    { order: ['~all', 'other', 's'], tab: '', channel: 'q:c' },
+    { order: ['s', '~all', 'other'], hidden: ['s'], tab: '', channel: 'q:c' },
+    { order: ['missing', '~all', 's', 'other'], tab: 'other', channel: 'q:c' },
+    { hidden: ['~all'], tab: 'other', channel: 'q:c' }
+  ].forEach(function (setting) {
+    var x = home(['a', 'b', 'c'], null, function (x) {
+      twoSources(x);
+      x.layout.guideTabOrder = setting.order;
+      x.layout.guideTabHidden = setting.hidden;
+    });
+    x.api.openGuide(null);
+    guideSelection(x, setting.tab, setting.channel);
+    x.api.closeGuide();
+
+    x.open('c');
+    x.api.togglePlayerGuide();
+    guideSelection(x, setting.tab, setting.channel);
+    x.api.closeGuide();
+    x.api.closePlayer();
+
+    assert.ok(x.api.openLast());
+    x.key('back');
+    x.key('back');
+    guideSelection(x, setting.tab, setting.channel);
+  });
+  console.log('  ✓ fresh guide entry respects a reordered tab list and follows the source with the default order');
+})();
+
+(function () {
+  var x = home(['a', 'b', 'c'], null, function (x) {
+    twoSources(x);
+    x.layout.guideTabOrder = ['s', '~all', 'other'];
+  });
+  x.api.openGuide('q:c');
+  guideSelection(x, '', 'q:c');
+  x.api.guideKey(13);
+  x.api.togglePlayerGuide();
+  guideSelection(x, '', 'q:c');
+  console.log('  ✓ opening on a specific channel and restoring a saved tab still work after reordering');
+})();
+
+(function () {
   var x = home(['a', 'b', 'c'], null, function (x) { twoSections(x); x.lastId = 'p:c'; });
   x.api.openGuide(null);
   guideSelection(x, '', 'p:c');
@@ -199,21 +243,30 @@ function guideSelection(x, section, channel) {
   });
   tuner.api.openGuide(null);
   guideSelection(tuner, 'cable', 'tv:d');
+  tuner.api.closeGuide();
+  tuner.layout.guideTabOrder = ['s', '~all', 'other', 'cable'];
+  tuner.api.openGuide(null);
+  guideSelection(tuner, 's', 'p:a');
   console.log('  ✓ a single playlist, unavailable section tabs and the TV tuner keep their opening behaviour');
 })();
 
 (function () {
-  [false, true].forEach(function (move) {
+  [
+    { tab: 'other', channel: 'q:c' },
+    { move: true, tab: '', channel: 'q:b' },
+    { order: ['s', '~all', 'other'], tab: 's', channel: 'p:a' }
+  ].forEach(function (setting) {
     var x = home(['a', 'b', 'c'], null, function (x) {
       twoSources(x);
       x.hold = true;
       x.row = x.lineup.channels.slice(0, 2);
+      x.layout.guideTabOrder = setting.order;
     });
     x.api.openGuide(null);
     guideSelection(x, '', 'p:a');
-    if (move) x.api.guideKey(40);
+    if (setting.move) x.api.guideKey(40);
     x.held();
-    guideSelection(x, move ? '' : 'other', move ? 'q:b' : 'q:c');
+    guideSelection(x, setting.tab, setting.channel);
   });
   console.log('  ✓ the first lineup reply picks the source tab only if the early guide has not moved');
 })();

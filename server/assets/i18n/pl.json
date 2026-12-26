@@ -5619,7 +5619,7 @@
  "common.all": {"text": "Wszystkie", "from": "All"},
  "home.launcher.settingsReset": {"text": "Przywróć domyślne", "from": "Reset to defaults"},
  "home.tv.guideTabs": {"text": "Filtry przewodnika", "from": "Guide filters"},
- "home.tv.guideTabsDesc": {"text": "Zaczyna od zakładki „{name}”, a przy kilku źródłach od zakładki oglądanego kanału. Zmień kolejność lub ukryj zakładki filtrów u góry przewodnika TV.", "from": "Starts on {name}, or on the playing channel’s tab with more than one source. Reorder or hide the filter tabs at the top of the TV guide."},
+ "home.tv.guideTabsDesc": {"text": "Zaczyna od zakładki „{name}”. Przy domyślnej kolejności i kilku źródłach przewodnik może otworzyć zakładkę oglądanego kanału. Zmień kolejność lub ukryj zakładki filtrów u góry przewodnika TV.", "from": "Starts on {name}. With the default order and more than one source, it can open on the playing channel’s tab. Reorder or hide the filter tabs at the top of the TV guide."},
  "home.tv.guideTabsReset": {"text": "Przywróć domyślne", "from": "Reset to default"},
  "home.tv.lineupCutNote": {"text": "Układ kanałów jest pełny ({n} kanałów). Dodatkowe grupy nie pojawią się na telewizorze, dopóki nie usuniesz innych w sekcji „Wybierz kanały”.", "from": "The lineup is full ({n} channels). Extra groups are not on the TV until you remove others in Choose channels."},
  "home.tvm.lineupCountMax": {"text": "{n} z {max} w układzie kanałów, w rzędzie Home: {f}", "from": "{n} of {max} in the lineup, {f} on Home’s row"},

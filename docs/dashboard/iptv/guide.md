@@ -47,7 +47,7 @@ A channel can be in several lists. You can have up to 20 lists of 300 channels, 
 
 The tabs along the top show **All**, **On Home**, **Radio**, your lists, your groups and **Recordings**. Press **Up** from the first channel to reach them.
 
-Reorder or hide them under **Settings → Guide and playback → Guide filters**. The first visible tab is the default. With channels from more than one source (playlists and the TV’s own tuner), the guide opens on the playing or last watched IPTV channel in its own tab, if that tab is visible.
+Reorder or hide them under **Settings → Guide and playback → Guide filters**. Reorder the tabs to make the first visible tab the one the guide opens on. With the default order and more than one source (playlists and the TV’s own tuner), the guide opens on the playing or last watched IPTV channel in its own tab, if that tab is visible.
 
 ## PIN lock
 
