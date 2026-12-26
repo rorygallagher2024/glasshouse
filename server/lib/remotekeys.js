@@ -1160,7 +1160,7 @@ function brightnessBarStyle() {
 }
 
 /*
- * The TV's own volume: 'lg' (LG's bar, the default), 'dial' or 'slim'
+ * The TV's own volume: 'lg' (LG's bar, the default), 'dial', 'slim' or 'glass'
  * (lib/levelbar's looks in its place), kept in the file as volumeStyle unless
  * it is 'lg'; and whether they are dimmed in HDR, on unless volumeHdrDim is
  * false in the file.
@@ -1169,7 +1169,7 @@ function readStoredVolume() {
   try {
     var j = JSON.parse(fs.readFileSync(mapFile(), 'utf8'));
     return {
-      style: j && (j.volumeStyle === 'dial' || j.volumeStyle === 'slim') ? j.volumeStyle : '',
+      style: j && (j.volumeStyle === 'dial' || j.volumeStyle === 'slim' || j.volumeStyle === 'glass') ? j.volumeStyle : '',
       hdrDim: !(j && j.volumeHdrDim === false)
     };
   } catch (e) {
@@ -1347,12 +1347,12 @@ function soundSystemChanged() {
 }
 
 /*
- * The TV's own volume look, from the Audio tab: 'lg', 'dial' or 'slim'.
+ * The TV's own volume look, from the Audio tab: 'lg', 'dial', 'slim' or 'glass'.
  * A look of Glasshouse's puts the filter in the chain, even with no key set.
  * cb({ ok, error }).
  */
 function setVolumeStyle(value, cb) {
-  if (!levelBar.isVolumeStyle(value)) return cb({ ok: false, error: msg('srv.remoteKeys.badVolumeStyle', 'The volume display must be lg, dial or slim') });
+  if (!levelBar.isVolumeStyle(value)) return cb({ ok: false, error: msg('srv.remoteKeys.badVolumeStyle', 'The volume display must be one of the looks offered') });
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
   if (value !== 'lg' && !volumeStyleOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noVolumeStyle', 'This TV cannot show it') });
   saveVolume({ style: value === 'lg' ? '' : value, hdrDim: readStoredVolume().hdrDim }, cb);
