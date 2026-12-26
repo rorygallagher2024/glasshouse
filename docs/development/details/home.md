@@ -318,6 +318,8 @@ With **Apps as cards** off, open **Home** → **Rows and tiles** → **Apps** in
 
 A square image works best. The dashboard fits the whole image into a 360 × 360 PNG. Home keeps the selected icon shape, so keep important details away from the corners. Each icon stays with its app through name changes. Wide cards keep their own artwork. The two share the storage limit in `home-icons` on the TV. Keep a separate copy of the images when backing up settings.
 
+An app's own icon that is only a logo on a transparent background sits on the colour the app gives in its appinfo (`iconColor`, else `bgColor`), if the logo stands out from it. Otherwise a dark logo sits on warm white, and any other is drawn on the tile as it is.
+
 #### Card icons
 
 With **Apps as cards** on, each card can show a wide logo of your own. Glasshouse comes with none: you add the ones you want.

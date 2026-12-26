@@ -244,6 +244,10 @@ function luna(uri, p, cb) {
       { id: 'com.webos.app.hdmi1', title: 'HDMI 1', lptype: 'bookmark' }
     ];
     if (tv.newApp) r.launchPoints.push({ id: 'new.app', title: 'New', icon: '/x/new.png' });
+    if (tv.colours) r.launchPoints.push(
+      { id: 'icon.colour', title: 'Icon', icon: '/x/a.png', iconColor: '#E50914', bgColor: '#000000' },
+      { id: 'bg.colour', title: 'Background', icon: '/x/b.png', iconColor: '', bgColor: '#fff' },
+      { id: 'bad.colour', title: 'Bad', icon: '/x/c.png', iconColor: 'red' });
     if (tv.haBarApp) r.launchPoints.push({ id: 'com.tvweb.habar', title: 'Home Assistant Bar', icon: '/x/habar.png' });
     // As a B8 (webOS 4.4.3) lists AirPlay's tile: a bookmark of its app.
     if (tv.airplayBookmark) r.launchPoints.push({ id: 'airplay', launchPointId: '1001', lptype: 'bookmark', title: 'AirPlay', icon: '/x/airplay.png' });
@@ -535,6 +539,19 @@ step('after a start the rows come from the lists last read, and a change read be
         });
       });
     });
+  });
+});
+
+step('an app has the colour it gives for behind its icon', function (done) {
+  start(null);
+  tv.colours = true;
+  home.catalogue(function (c) {
+    var color = function (id) { return c.apps.filter(function (a) { return a.id === id; })[0].color; };
+    assert.strictEqual(color('icon.colour'), '#e50914', 'iconColor before bgColor');
+    assert.strictEqual(color('bg.colour'), '#ffffff', 'bgColor where iconColor is empty');
+    assert.strictEqual(color('bad.colour'), undefined, 'not a colour');
+    assert.strictEqual(color('netflix'), undefined, 'none given');
+    done();
   });
 });
 
