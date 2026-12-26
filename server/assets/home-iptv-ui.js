@@ -139,7 +139,7 @@
     function isFound(src) { return /[?&]look=found$/.test(src || ''); }
     function oneOf(src) {
       if (!isFound(src) || ownColours()) return null;
-      try { return window.localStorage.getItem(LOGO_KEY + 'one.' + src); } catch (e) { return null; }
+      try { return window.localStorage.getItem(LOGO_KEY + 'cut.' + src); } catch (e) { return null; }
     }
     function hasLogo(it) {
       if (!it.logo || !logosShown()) return false;
@@ -243,7 +243,8 @@
     /*
      * A found logo for one colour, which the page's filter gives it: what is
      * white in a coloured or black picture is cut out, and so is what is black
-     * or grey in a mostly white one. Null where that leaves nearly nothing.
+     * in a mostly white one, whose colour stays: STAR's star is one of its
+     * letters. Null where that leaves nearly nothing.
      */
     function oneCopy(img) {
       try {
@@ -261,7 +262,8 @@
         for (p = 0; p < px.length; p += 4) {
           // Shaded between, so that the edges stay smooth.
           var whiteness = Math.max(0, Math.min(1, (Math.min(px[p], px[p + 1], px[p + 2]) - 130) / 100));
-          px[p + 3] = Math.round(px[p + 3] * (pale ? whiteness : 1 - whiteness));
+          var brightness = Math.max(0, Math.min(1, (Math.max(px[p], px[p + 1], px[p + 2]) - 50) / 100));
+          px[p + 3] = Math.round(px[p + 3] * (pale ? brightness : 1 - whiteness));
           left += px[p + 3];
         }
         if (left < all * 0.1) return null;
@@ -309,6 +311,8 @@
         }
         // White lettering with nothing dark in it, and not a whole white picture.
         if ((look === 'mark' || look === 'plate') && light > opaque * 0.6 && dark < opaque * 0.1 && opaque / (w * h) < 0.95) look += ' pale';
+        // A found one's lettering can be white beside a white box with a dark word in it (Yle Teema) or beside colour (Viaplay).
+        else if ((look === 'mark' || look === 'plate') && isFound(img.getAttribute('src')) && light > opaque * 0.4 && opaque / (w * h) < 0.95) look += ' pale';
       } catch (e) {}
       if (look === 'lit') {
         try { window.localStorage.setItem(LOGO_KEY + 'lit.' + img.getAttribute('src'), lit); } catch (e) { look = 'plate'; }
@@ -319,7 +323,7 @@
       // Kept for either choice of colours. With no room for it, the logo is drawn as any other.
       if (isFound(judged) && look !== 'none') {
         var copy = oneCopy(img);
-        if (copy) try { window.localStorage.setItem(LOGO_KEY + 'one.' + judged, copy); } catch (e) {}
+        if (copy) try { window.localStorage.setItem(LOGO_KEY + 'cut.' + judged, copy); } catch (e) {}
       }
       var one = oneOf(judged);
       var same = /** @type {NodeListOf<HTMLImageElement>} */ (document.querySelectorAll('.glyph img[data-judge]'));
