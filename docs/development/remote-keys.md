@@ -20,7 +20,7 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | Hulu | yes | yes (where listed) | – | – |
 | BBC iPlayer | yes | yes (where listed) | – | – |
 | Freeview Play | yes | yes (where listed) | – | – |
-| Sling TV | yes | yes (where listed) | – | – |
+| Sling TV | yes | yes (where listed) | yes | MR25GA |
 | Globoplay | yes | yes (where listed) | – | MR26GABR |
 | Shahid | yes | yes (where listed) | – | – |
 | Ivi | yes | yes (where listed) | – | MR26GA |
@@ -36,11 +36,11 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | Yandex Alice | yes | yes (where listed) | – | – |
 | Microphone | yes | yes (where listed) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
 | Apps | yes | yes (where listed) | – | – |
-| Home Hub | yes (key table checked) | yes | – | MR26GA, MR26GABR, MR26GC, MR25GA |
+| Home Hub | yes (key table checked) | yes | yes | MR26GA, MR26GABR, MR26GC, MR25GA |
 | AI | – | yes (turns off voice) | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23 |
-| ? button | yes | yes | – | MR26GA, MR26GABR, MR26GC, MR25GA |
+| ? button | yes | yes | yes | MR26GA, MR26GABR, MR26GC, MR25GA |
 | ? button, held | – | yes | – | MR26GA, MR26GABR, MR26GC, MR25GA |
-| 123 button | yes (incl. webOS 4) | – | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| 123 button | yes (incl. webOS 4) | – | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
 | Text | yes (incl. webOS 4) | – | – | MR18 |
 | T.Opt | yes (incl. webOS 4) | – | – | MR18 |
 | Live Zoom | yes (incl. webOS 4) | – | – | MR18 |
@@ -59,7 +59,7 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | Channel up | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
 | Channel down | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
 | Recent | yes | – | – | – |
-| Guide | yes | yes | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| Guide | yes | yes | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
 | Input | yes | yes (key handler patch) | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
 | Settings | yes | yes (where listed) | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
 | TV | yes | yes (where listed) | – | – |

@@ -858,8 +858,8 @@ step(function (next) {
     rk.getRemoteKeys(guard(function (on) {
       assert.ok(on.choices.some(function (c) { return c.id === 'action:homeAssistant' && c.kind === 'ha'; }));
       var offered = on.keys.filter(function (k) { return k.homeAssistant; }).map(function (k) { return k.key; });
-      assert.deepEqual(offered, ['netflix', 'amazon', 'movies', 'red', 'green', 'yellow', 'blue'], 'the keys Home Assistant receives, not Guide');
-      rk.setRemoteKey('guide', 'open', 'action:homeAssistant', guard(function (refused) {
+      assert.deepEqual(offered, ['netflix', 'amazon', 'movies', 'guide', 'red', 'green', 'yellow', 'blue'], 'the keys Home Assistant receives, not Recent');
+      rk.setRemoteKey('recent', 'open', 'action:homeAssistant', guard(function (refused) {
         assert.strictEqual(refused.ok, false);
         assert.ok(/does not receive/.test(refused.error));
         rk.setRemoteKey('red', 'open', 'action:homeAssistant', guard(function (s) {
