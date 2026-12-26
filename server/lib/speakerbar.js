@@ -15,6 +15,9 @@
  * Strict ES5: runs on node 0.12.
  */
 
+var names = require('./names');
+var powered = false;
+
 // The settings service's soundOutput values that are ARC; eARC is reported as external_arc.
 var ARC_OUTPUTS = ['external_arc', 'external_arc_sound_mode_sync'];
 
@@ -62,6 +65,8 @@ function startSource() {
 }
 
 function followSource() {
+  // soundOutput can still be ARC in Active Standby, even at server startup.
+  if (source === device && !powered) return;
   var wait = learnedWaitFn();
   source.start(typeof wait === 'number' ? { onLevel: onReport, learnedWaitMs: wait } : { onLevel: onReport });
 }
@@ -101,6 +106,17 @@ function setArc(now) {
   followingFn(now);
 }
 
+function powerChanged(raw) {
+  var state = names.powerState(raw);
+  var on = state.systemOn && state !== names.POWER_STATES.prepared;
+  if (powered === on) return;
+  powered = on;
+  if (!running || !arc || !device || source !== device) return;
+  if (on) return followSource();
+  device.stop();
+  clearLevel();
+}
+
 function outputMessage(r) {
   var out = r && r.returnValue !== false && r.settings ? r.settings.soundOutput : undefined;
   if (out === undefined) return;
@@ -125,6 +141,7 @@ function outputMessage(r) {
 function init(opts) {
   opts = opts || {};
   stop();
+  powered = false;
   cecVolumeLib = opts.cecVolume || null;
   sonosVolumeLib = opts.sonosVolume || null;
   device = opts.device || null;
@@ -204,6 +221,7 @@ function keySeen() {
 
 module.exports = {
   init: init,
+  powerChanged: powerChanged,
   keySeen: keySeen,
   level: level,
   refresh: refresh,

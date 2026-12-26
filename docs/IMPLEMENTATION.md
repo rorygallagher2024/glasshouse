@@ -110,7 +110,8 @@ switch is off (`config.tuner === false`).
 - The first source's section is the group `tuner`, which holds every channel no
   other section has: those of a source in `tunerSplit` are in `tuner-<source>`.
   A section with no channels tuned stays in the selection and out of the lineup.
-- The guide opens on the channel LG's Live TV is on: `onTv` in the catalogue,
+- When the guide follows the playing channel, it uses the channel LG's Live TV
+  is on from `onTv` in the catalogue,
   outside its `rev`. `lib/home` follows `tv/getCurrentChannel` while Live TV is
   in front (a `luna-send`, about 0.25 MB on an OLED65B8SLC), with Glasshouse
   Home off too. It is null once anything else has been in front or a channel
@@ -1496,6 +1497,7 @@ What the [Remote](dashboard/remote.md#webos-11) page sums up, button by button:
 * **Guide:** **Glasshouse IPTV guide** is offered on the Guide key alone, on TVs whose key handler Glasshouse knows how to change (an OLED48C31LA on firmware 44.00.92 and an OLED65C35LA on 43.21.71 so far, and a C2 on 11.2.0-3704). Setting it changes a few bytes of LG's `libappLaunch.so.1` in a copy mounted over it and restarts the TV's screen once, about 35 s, and again each time the TV starts. Where the TV's build is not known, it is not offered. Without it (or on a build that does not skip the input branch), LG hands the Guide key to the input before Glasshouse's setting is read, so on Live TV and the HDMI inputs it opens the input's own guide whatever the key is set to, while the setting applies on Home and in apps ([#1615](https://github.com/rorygallagher2024/glasshouse/issues/1615)). On the OLED65C35LA with Glasshouse Home's guide set, Guide on an HDMI input opens Glasshouse Home's guide too.
 * **Input:** offered on the same TVs, with the same change to LG's library and the same restart of the screen. It can open an app, an HDMI input, Live TV or the input bar, or stay as LG has it; it cannot do nothing, take a media key or an action, or open an app whose id is longer than 30 characters.
 * **Screen off:** on Home Hub, AI, Alexa and the streaming buttons whose press the TV's log has been seen to name: Netflix, Prime Video, Disney+, LG Channels, YouTube, Rakuten TV, Globoplay, Stan, Ivi, Okko, LG Shop, Premier and VK Video. A streaming button shows LG's "This function is not supported" notice, and Glasshouse turns the screen off about 0.5 s after the press. LG restores its streaming button assignments when the screen goes off, and Glasshouse applies them again moments later.
+* **Screenshot:** on the same buttons as Screen off, the channel keys and the color keys, once screenshots are switched on. The capture starts up to about 0.2 s after the press, as the log is read. A streaming button's "This function is not supported" notice can be in a full screen or graphics capture. On Alexa, notices are off for 4 s after the press, so the one for the screenshot does not show.
 * **Brightness up and down, Ambient light:** on the same buttons as Screen off, and the patched channel keys, answered from the system log in the same way. A press is one step; holding the button does not repeat, and two presses less than half a second apart count as one.
 * **Channel up and down:** where the key handler can be changed (an OLED48C54LA on firmware 43.21.77 so far), each can do Nothing, Screen off, Brightness up or down, or open an app or an input, and no longer changes the channel anywhere; setting one, or setting it back, restarts the screen once, about 35 s, and the change is made again at each start. A Brightness key then steps while held, about five a second after the first half second. Without a known key handler, on a TV with a readable remote input device, each can only open an app or an input: the press is read from the remote's own input events rather than taken from LG, so Glasshouse must be running, the key may still change the channel too, and nothing on the TV is changed to offer it. On webOS 4 to 10 they were tried on a B8 (webOS 4.4) and an OLED48C56LB (webOS 10.3.0).
 * **Color keys:** where Glasshouse can read the remote's input devices, Red, Green, Yellow and Blue can open an app, an HDMI input, Live TV or the input switcher. They need the Glasshouse server running, without MQTT or Home Assistant, and are kept with the other keys and in settings backups. The key still reaches the app on screen, so its own action may run too, and Nothing is not offered.
@@ -2411,14 +2413,31 @@ kept in `/var/lib/tvweb`, with the owner's banner picture
 overlay and the layout is one recognised from #612's dumps, and only once
 `allowHomeLayout` is set.
 
+**webOS 11** (`lib/homescreen-webos11.js`, experimental). Shares the Flutter
+overlay, language-file, banner-upload, reapply and restart machinery in
+`lib/homescreen-flutter.js` with `lib/homescreen-webos10.js`, matching webOS
+11's two-page `home.xml` (no `globalline` side buttons; page 0 is `mypage` and
+page 1 places `herobanner`, `qcardList`, `appList` and `recommendedShelf`
+directly). The parts are **My Page** (`mypage`, dropping page 0 and setting
+`pageCount="1" defaultPage="0"`), **Quick Cards** (`qcardList`), **Recommended
+shelf** (`recommendedShelf`, moving `autoFocus="true"` onto `appList`), and
+**Banner text** (same `i18n` overlay). The banner's picture is stored as ASTC
+(`images/<size>/bg_banner_img*.astc`); **Black** lays a 32-byte 5×4 solid-black
+ASTC block over each variant, and **Your own** lays the cropped JPEG directly
+under the `.astc` names (Flutter's image decoder sniffs JPEG magic bytes). State
+and LG's copy live in `home-webos11.json`, `home-webos11-lg.xml` and
+`home-webos11-banner-<width>x<height>.jpg`. Offered on 11.x where
+`/proc/filesystems` lists `overlay`, the two-page layout is recognised, and
+`allowHomeLayout` is set.
+
 **Putting it back.** **Put back LG's Home screen**, switching the experimental
 feature off, or `tvwebctl restore-home` before uninstalling, deletes the webOS
-9 file or takes the webOS 10 overlay away, and restarts the home app.
+9 file or takes the webOS 10/11 overlay away, and restarts the home app.
 
 ## Glasshouse Home
 
 `lib/home.js` runs a home screen of Glasshouse's own in place of LG's, opt-in
-from the dashboard's Home tab on every webOS version, standalone on webOS 2 to 6, on webOS 7 and 10 "webOS TV Lite" builds (on webOS 7 the compositor closes a web app launched under `com.webos.app.home` before it loads; on webOS 10.3.0 the view did not open, for a reason not found), and on webOS 7 where `sam` can be made to read its apps again only by restarting it (an OLED55A26LA on 7.3.0: no `profile.blockedAppList` in its binary and no `blockSystemApp`), since after that restart LG's video output service stops applying each input's picture settings until a reboot (#1698). Elsewhere from webOS 7 it is laid over LG's Home. `lib/compat.js` says where it has been reported working; elsewhere the dashboard warns and links to a report. The view is `assets/home.html`,
+from the dashboard's Home tab on every webOS version, standalone on webOS 2 to 6, on webOS 8 from 8.4 (`sam` there has `blockSystemApp` without `releaseBlockSystemApp`, and no `profile.blockedAppList`, on an OLED77G3PUA, #1493), on webOS 7 and 10 "webOS TV Lite" builds (on webOS 7 the compositor closes a web app launched under `com.webos.app.home` before it loads; on webOS 10.3.0 the view did not open, for a reason not found), and on webOS 7 where `sam` can be made to read its apps again only by restarting it (an OLED55A26LA on 7.3.0: no `profile.blockedAppList` in its binary and no `blockSystemApp`), since after that restart LG's video output service stops applying each input's picture settings until a reboot (#1698). Elsewhere from webOS 7 it is laid over LG's Home. `lib/compat.js` says where it has been reported working; elsewhere the dashboard warns and links to a report. The view is `assets/home.html`,
 opened by a small web app whose files are `assets/home-app/index.html` and its
 icons.
 
@@ -2503,7 +2522,8 @@ screen saver age is measured at wake, including time spent in standby.
 The auto launch setting and power-on reason are null until checked.
 With Quick Start+ on, a power-on resumes the TV with the mount in place, and bootd opens
 Glasshouse Home only while auto launch is on, so there the owner's value is
-put back; Quick Start+ is read at server start and at each switch on or off,
+put back, unless the TV starts on Glasshouse IPTV (`startOnIptv`), for which it is
+held off all the same; Quick Start+ is read at server start and at each switch on or off,
 and an unreadable value, as just after a wake, changes nothing. A C4 (webOS
 10.3.1) started on its last input with auto launch on, so where nothing is
 held the hook and the wake path read LG's value instead, with the same checks. Where the owner chooses **Hide LG's Home while the TV
@@ -2907,8 +2927,10 @@ in progress and gives unconfirmed files 15 seconds from their last change.
 The newest completed capture is kept even if it alone exceeds the budget.
 Failures are logged and retried on later passes.
 
-Remote capture requires a compositor key filter and a key with a known evdev
-code. Assignments hold `capture:<method>:<resolution>` in the existing
+On webOS 4 to 10, remote capture requires the compositor key filter and a key with a known evdev
+code. On webOS 11 a button whose press the system log names is answered from the
+log, as for Screen off, and the color keys (and the channel keys, where they are
+only observed) from the remote's evdev events, without being taken from LG. Assignments hold `capture:<method>:<resolution>` in the existing
 mapping. The compositor filter consumes the assigned key. The server captures
 once on an evdev key-down from `LGE RCU` or `LGE M-RCU - Builtin [n]`. Paired
 controllers report Blue with the same code on `Smart Remote RCU Input`, so the

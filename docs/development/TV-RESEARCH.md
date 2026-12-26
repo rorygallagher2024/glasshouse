@@ -1331,6 +1331,10 @@ On the OLED65B8SLC, a CSS `outline` draws square corners around a rounded
 Home Assistant tile. Use a zero-blur `box-shadow` with a spread radius for
 the focus ring, as Glasshouse Home does for shaped app icons.
 
+## Home after a menu language change (OLED55C21LA, webOS 11.2)
+
+On the [C2 in #2182](https://github.com/rorygallagher2024/glasshouse/issues/2182), closing and reopening LG's Home left the same Glasshouse Home page running. Home can use the menu locale already read for the clock even when the browser keeps its startup language.
+
 ## Home input titles (G3, webOS 9.2.2)
 
 HDMI launch points added by Glasshouse are bookmarks with `systemApp: false`.
@@ -1409,7 +1413,11 @@ pressed (#1592).
   `/usr/share/X11/xkb/keycodes/lg`, less xkb's 8), as on a B4 with webOS 10.3.
   A web app never sees it; held, it reaches `/dev/input` as down and, later, up.
 - A web app gets OK (13) down and up, and Back (461).
-- A web app's page renders at 3840x2160: `devicePixelRatio` is 2 at 1920x1080.
+- A web app's page has a `devicePixelRatio` of 2 at 1920x1080. That does not
+  make it 4K on screen: on an OLED42C24LA (webOS 9.2.2), which reports the same,
+  the graphics framebuffer is 1920x1080 (`/sys/class/graphics/fb0/modes`), and
+  in a 3840x2160 `GRAPHIC` capture of a page with fine stripes every pixel was
+  doubled. A G4 on webOS 11 is reported to give a ratio of 1 (#2697).
 - `PalmServiceBridge` in the app's own page, `file://` or `http://localhost`,
   can launch `com.webos.app.home`, but called about 23 s after a cold start
   it opened nothing.
@@ -2407,7 +2415,8 @@ until a reboot cleared the block, and `blockedSystemAppList` was not on disk
 `/etc/palm/schemas/sam/applicationManager.blockSystemApp.schema` is there, so
 the schema does not say the release is. A release of an app that is not
 blocked changes nothing (a C5 answers `returnValue: true`), so it is asked
-first, and nothing is blocked where it is unknown.
+first, and nothing is blocked where it is unknown. Glasshouse Home runs as an app
+of its own from 8.4 for that reason; a C3 on 8.3.1 took the takeover (#1368).
 
 webOS 11 changes the block's parameters. On a G3 (OLED65G36LA, webOS 11.2.0,
 firmware 43.21.71) `/etc/palm/schemas/sam/applicationManager.blockSystemApp.schema`
@@ -3462,9 +3471,19 @@ and others' work on webOS 10
   `container` holding `globalline` (the side buttons) and `herobanner`,
   `qcardList`, `appList` and `recommendedShelf`. The files were identical on
   the two webOS 10 TVs, US and EU.
-- **webOS 11 differs**: `home.xml` has two pages, the first a `mypage` item
-  (with a new `home_widget_template.xml`), drops `globalline`, and the folder
-  has `img_background.webp`.
+- **webOS 11 differs**: `home.xml` has two pages (`pageCount="2"
+  defaultPage="1"`), page 0 holding a full-screen `mypage` item (with a new
+  `home_widget_template.xml`) and page 1 holding `herobanner` (`3840x936`),
+  `margin` (`60`), `qcardList` (`180`), `margin` (`72`), `appList` (`252`),
+  `margin` (`72`), and `recommendedShelf` (`531`, `autoFocus="true"`). It drops
+  `globalline` and `container`. The banner images are ASTC textures
+  (`images/{hd,2k,4k}/bg_banner_img*.astc`, 4K header `5x4` block, `3492x900`).
+  Verified on an OLED65C45LA (webOS 11.2.0, `43.21.96`): removing `qcardList`
+  (+ its top margin) and `recommendedShelf` while growing `herobanner` to 1707
+  and moving `autoFocus="true"` onto `appList`, dropping page 0 (`pageCount="1"
+  defaultPage="0"`), blanking the two banner strings in `i18n`, replacing the
+  `.astc` files with a 32-byte 5×4 solid-black ASTC block, and replacing them
+  with a plain JPEG all rendered cleanly without crashes or artefacts.
 - **No writable layout path.** On the 11.2.0 C4, `lib/libapp.so` names
   `home.xml`, `home_layoutShelfView.xml` and `home_wee.xml`, and the only
   `/mnt/lg/` path in it is the Gallery's AI Art folder. So unlike webOS 9 the
@@ -5747,6 +5766,10 @@ On firmware 03.53.45 the C1 has no `/var/log/cecmessages` or EIM `getArcVolume` 
 
 The soundbar sent `50 7A` with the level in the low seven bits and mute in bit 7. A single tap moved one level and the report followed about 920 ms later. Rapid taps could share a release and the soundbar skipped some intermediate levels. Switching from TV speakers to ARC produced no audio status report during a 20-second capture.
 
+On the same C1, restarting Glasshouse in Active Standby with ARC selected started the reader. About 55 seconds after the TV broadcast Standby and the Bose turned off System Audio Mode, the reader sent Give Audio Status. The Bose reported level 20 after 602 ms. No Report Power Status was seen, so the trace does not establish whether the soundbar woke.
+
+On the same C1, two volume-down requests 200 ms apart both succeeded but only one CEC press appeared. Two remote presses 280 ms apart shared a release and changed 25 to 22. Single taps usually released after 275 ms. Asking for audio status 71–354 ms after release gave one report 903–915 ms after the press, close to the 937 ms without a request.
+
 ## A volume key without the CEC log (OLED55G19LA, webOS 6.5.3, Sonos Arc)
 
 Reported in issue #2397, with the Arc on eARC.
@@ -6355,6 +6378,9 @@ once the app in front closes. `/etc/palm/description.json` lists two values:
   command line, `Snapshot=YES` in `bootd.log`) with sam already running in it:
   its first log lines carry the same time at each start. It may have read the
   key before the snapshot was made.
+- On the same TV, a write 0.7 s after the server came up on a cold start got no
+  answer, and sam still opened LG's Home, 3 of 3 times. Written again a minute
+  later, it was followed at once.
 
 ## Refresh rate under QMS (C4, webOS 9, firmware 23.20.35)
 

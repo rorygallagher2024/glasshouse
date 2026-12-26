@@ -28,6 +28,7 @@ That short list lets you open something before Home is ready. It is also there o
 
     * With Quick Start+ off, Glasshouse switches off LG's own version of this setting, as LG's Home would otherwise show for about 25 seconds first. LG's menu then says **Recent Input**. Use the switch here to change it.
     * Your setting is put back in LG's menu when you switch Glasshouse Home off.
+    * With [Start on Glasshouse IPTV](../iptv/index.md) on, the TV starts on Glasshouse IPTV instead, whatever is set here and under **Let LG's Home open at power-on**.
     * On webOS 5 and 6, LG's Home sometimes shows for about two seconds after a wake.
     * Some TVs, such as the C4, start from cold now and then even with Quick Start+ on.
 
@@ -36,6 +37,7 @@ That short list lets you open something before Home is ready. It is also there o
     * Glasshouse Home becomes one of the TV's inputs, so it is in LG's own input list too.
     * A device on an HDMI input is no longer switched on together with the TV.
     * If you use another launcher, the TV starts on that one.
+    * It turns off [Start on Glasshouse IPTV](../iptv/index.md), as that turns this off.
     * If Glasshouse can't start, the TV goes back to starting on its last input.
     * Tried on an OLED65B8SLC (webOS 4.4.3) and an OLED42C24LA (webOS 9.2.2).
 
@@ -44,6 +46,16 @@ That short list lets you open something before Home is ready. It is also there o
     * Glasshouse Home takes over once it is ready, about 25 seconds after power-on.
     * With this off, a device on the last input can switch on with the TV each time.
     * With it on, a TV switched on over the network opens Home, as the remote's power button does.
+
+## When an app closes
+
+On webOS 5 and 6, Glasshouse Home opens when an app closes. Switch on **Return to the last input when an app closes** to go back to Live TV or your HDMI input instead. It is off to begin with, and **Home** still opens Glasshouse Home.
+
+It works with a launcher chosen in Home's place too.
+
+??? note "With Start on Glasshouse Home on"
+
+    Glasshouse Home counts as the last input until you open another one.
 
 ## Magic Remote
 

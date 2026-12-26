@@ -97,9 +97,9 @@ LG allows less on webOS 11 (LG's webOS 26):
 
 | Button | What you can do |
 | :-- | :-- |
-| **Streaming buttons, Apps, Guide, Home Hub, AI, Alexa** | Open an app, input or add-on. Some of them can do more, such as Screen off. |
+| **Streaming buttons, Apps, Guide, Home Hub, AI, Alexa** | Open an app, input or add-on. Some of them can do more, such as Screen off or Screenshot. |
 | **?** | The same, with a press and a hold |
-| **Colour buttons** | Open an app or input. The app on screen still gets the press. |
+| **Colour buttons** | Open an app or input, or take a screenshot. The app on screen still gets the press. |
 | **Input, Channel up and down** | On some TVs only |
 | **Search, Info, Home, 123** | Can't be changed |
 
