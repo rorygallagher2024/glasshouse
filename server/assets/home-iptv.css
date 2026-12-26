@@ -20,6 +20,8 @@
 .ch .top .glyph{-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:12px}
 .ch .top .glyph img{max-width:100px;max-height:36px}
 .glyph img.mark,.glyph img.dark{-webkit-filter:brightness(0) invert(.93) sepia(.08);filter:brightness(0) invert(.93) sepia(.08)}
+/* Over the lists' own rule for their logos. */
+.glyph.glyph img.inked{display:none}
 .glyph img.plate,.glyph img.lit{border-radius:6px;opacity:.85}
 .glyph .mono{font-family:'Outfit',sans-serif;font-size:48px;line-height:.9;font-weight:300;letter-spacing:-.5px}
 .tv .prog.quiet{font-weight:400;color:#6b665e}
@@ -134,6 +136,8 @@
 html:not(.on-black) .cl.focus .glyph img{opacity:1}
 /* A white one in its own colours is turned over, so dark lettering in it still shows. */
 html:not(.on-black) .cl.focus .glyph img.pale{-webkit-filter:invert(1) hue-rotate(180deg);filter:invert(1) hue-rotate(180deg)}
+html:not(.on-black) .cl.focus .glyph img.paired{display:none}
+html:not(.on-black) .cl.focus .glyph img.inked{display:block}
 html:not(.on-black) .cl.focus .glyph img.mark,html:not(.on-black) .cl.focus .glyph img.dark{-webkit-filter:brightness(0);filter:brightness(0);opacity:.85}
 .cl.pk .glyph{width:42px;height:42px;border-radius:21px;margin-right:16px;background:rgba(255,255,255,.08);color:#dae2ee}
 html:not(.on-black) .cl.pk.focus .glyph{background:#243143;color:#fff}

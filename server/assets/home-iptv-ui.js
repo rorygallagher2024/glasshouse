@@ -104,12 +104,12 @@
      * provider, which may allow only one.
      */
     var tvGuide = {}, tvGuideTimer = null, tvGuideRead = false;
-    // logo6: judged again since one found for the TV's own channel has a copy for one colour.
-    var LOGO_KEY = 'glasshouse.iptv.logo6.';
-    // What logo4 and logo5 kept, copies of pictures among it.
+    // logo7: judged again since one found for the TV's own channel has copies for one colour and for a white tile.
+    var LOGO_KEY = 'glasshouse.iptv.logo7.';
+    // What earlier ones kept, copies of pictures among it.
     try {
       Object.keys(window.localStorage).forEach(function (k) {
-        if (/^glasshouse\.iptv\.logo[45]\./.test(k)) window.localStorage.removeItem(k);
+        if (/^glasshouse\.iptv\.logo[4-6]\./.test(k)) window.localStorage.removeItem(k);
       });
     } catch (e) {}
 
@@ -141,6 +141,17 @@
       if (!isFound(src) || ownColours()) return null;
       try { return window.localStorage.getItem(LOGO_KEY + 'one.' + src); } catch (e) { return null; }
     }
+    /*
+     * A found one with white lettering, in its own colours, has a second
+     * picture beside it for the white tile or row in focus, with only the
+     * lettering dark (inkCopy). The stylesheets show one or the other.
+     */
+    function inkHtml(src) {
+      if (!isFound(src) || !ownColours()) return '';
+      var ink = null;
+      try { ink = window.localStorage.getItem(LOGO_KEY + 'ink.' + src); } catch (e) {}
+      return ink ? '<img src="' + esc(ink) + '" alt="" class="inked">' : '';
+    }
     function hasLogo(it) {
       if (!it.logo || !logosShown()) return false;
       var look = null;
@@ -165,9 +176,11 @@
       }
       var one = look ? oneOf(it.logo) : null;
       if (one) { src = one; look = 'mark'; }
+      var ink = look ? inkHtml(it.logo) : '';
+      if (ink) look += ' paired';
       return '<img src="' + esc(src) + '" alt=""' + (named ? ' data-name="' + esc(it.name) + '"' : '') +
         (look === 'lit' ? ' data-was="' + esc(it.logo) + '"' : '') +
-        (look ? ' class="' + lookClass(look) + '"' : ' data-judge="1" style="visibility:hidden"') + '>';
+        (look ? ' class="' + lookClass(look) + '"' : ' data-judge="1" style="visibility:hidden"') + '>' + ink;
     }
 
     // Wired after each draw: judges a new logo, and puts the name, or nothing, in a broken one's place.
@@ -272,6 +285,26 @@
       } catch (e) { return null; }
     }
 
+    // A found logo with what is white or grey in it turned dark and its colours as they are, or null.
+    function inkCopy(img) {
+      try {
+        var w = Math.min(img.naturalWidth, 160), hh = Math.max(1, Math.round(w * img.naturalHeight / img.naturalWidth));
+        var c = document.createElement('canvas');
+        c.width = w; c.height = hh;
+        var g = c.getContext('2d');
+        g.drawImage(img, 0, 0, w, hh);
+        var data = g.getImageData(0, 0, w, hh), px = data.data;
+        for (var p = 0; p < px.length; p += 4) {
+          // Shaded between, so that the edges stay smooth.
+          var hue = Math.max(px[p], px[p + 1], px[p + 2]) - Math.min(px[p], px[p + 1], px[p + 2]);
+          var grey = Math.max(0, Math.min(1, (120 - hue) / 80));
+          for (var i = p; i < p + 3; i++) px[i] = Math.round(px[i] + (255 - 2 * px[i]) * grey);
+        }
+        g.putImageData(data, 0, 0);
+        return c.toDataURL('image/png');
+      } catch (e) { return null; }
+    }
+
     function judgeLogo(img) {
       var look = 'mark', lit = null;
       try {
@@ -324,8 +357,10 @@
       if (isFound(judged) && look !== 'none') {
         var copy = oneCopy(img);
         if (copy) try { window.localStorage.setItem(LOGO_KEY + 'one.' + judged, copy); } catch (e) {}
+        copy = / pale$/.test(look) ? inkCopy(img) : null;
+        if (copy) try { window.localStorage.setItem(LOGO_KEY + 'ink.' + judged, copy); } catch (e) {}
       }
-      var one = oneOf(judged);
+      var one = oneOf(judged), inked = one ? '' : inkHtml(judged);
       var same = /** @type {NodeListOf<HTMLImageElement>} */ (document.querySelectorAll('.glyph img[data-judge]'));
       for (var i = 0; i < same.length; i++) {
         if (same[i].getAttribute('src') !== judged) continue;
@@ -333,7 +368,8 @@
           if (up.tagName === 'SECTION' && up.getAttribute('data-key')) { rowChanged(up.getAttribute('data-key')); break; }
         }
         if (look === 'none') { /** @type {any} */ (same[i]).onerror(); continue; }
-        same[i].className = one ? 'mark' : lookClass(look);
+        same[i].className = one ? 'mark' : lookClass(look) + (inked ? ' paired' : '');
+        if (inked) same[i].insertAdjacentHTML('afterend', inked);
         if (one) same[i].src = one;
         else if (look === 'lit') { same[i].setAttribute('data-was', judged); same[i].src = lit; }
         same[i].removeAttribute('data-judge');
