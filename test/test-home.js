@@ -4009,7 +4009,7 @@ step('on webOS 5 and 6, an app opened over an IPTV channel goes back to it', fun
               launches = [];
               life({ appId: 'com.webos.app.hdmi1', event: 'launch' });
               [['com.tvweb.iptv', 'launch'], ['com.tvweb.iptv', 'foreground'], ['com.webos.app.hdmi1', 'foreground'],
-                ['com.tvweb.iptv', 'launch'], ['com.tvweb.iptv', 'close']].forEach(function (e) { life({ appId: e[0], event: e[1] }); });
+                ['com.webos.app.hdmi1', 'foreground'], ['com.tvweb.iptv', 'launch'], ['com.tvweb.iptv', 'close']].forEach(function (e) { life({ appId: e[0], event: e[1] }); });
               fs.unlinkSync(samLog);
               wait(20, function () {
                 assert.strictEqual(launches.length, 3, 'opened again once its old page has gone');

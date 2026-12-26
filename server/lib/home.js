@@ -6656,6 +6656,8 @@ function followReturn(id, ev, overlay) {
   if (ev === 'launch' && id !== IPTV_APP) clearTimeout(reopenTimer);
   var back = goingBack;
   if (!back) return;
+  // What it is opened over is named in front twice at times (HDMI 1 on a C1, webOS 6.5.3).
+  if (ev === 'foreground' && id === back.from) return;
   if ((ev === 'foreground' && !overlay) || (ev === 'launch' && id !== back.app)) { goingBack = null; return; }
   if (id !== back.app) return;
   if (ev === 'launch') back.launched = true;
