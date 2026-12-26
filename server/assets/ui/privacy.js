@@ -96,7 +96,7 @@ function privacyDestination(area) {
   switch (area.id) {
     case 'watching': return q('pv-live').closest('.pv-grp');
     case 'ads': return item && item.action === 'limitAdTracking'
-      ? q('pv-adid').closest('.pv-adid-sec').querySelector('.pv-h') : q('ab-cards').closest('.pv-ab').querySelector('.pv-h');
+      ? q('pv-adid').closest('.pv-adid-sec').querySelector('summary') : q('ab-cards').closest('.pv-ab').querySelector('.pv-h');
     case 'reports': return !q('pv-uploads-d').hidden && !(item && item.service)
       ? q('pv-uploads-d').querySelector('summary') : q('pv-daemons').closest('.pv-grp');
     case 'onScreen': return q('pv-promo-d').hidden ? null : q('pv-promo-d').querySelector('summary');
@@ -533,6 +533,7 @@ async function loadPrivacy() {
       ad.stopped ? `<span class="pill good">${esc(t('pv.notRunning', 'Not running'))}</span>`
             : !adOk ? `<span class="pill idle">${esc(t('pv.notReadable', 'Not readable'))}</span>`
             : `<span class="pill ${ad.present ? 'warn' : 'good'}">${esc(ad.present ? t('pv.adid.assigned', 'Assigned') : t('pv.adid.noneShort', 'None'))}</span>`);
+    q('pv-adid-cur').textContent = q('pv-adid').querySelector('.pill').textContent;
     q('pv-lmt').innerHTML = pvRow(
       esc(ad.limitTrackingLabel || t('pv.lmt', 'Limit ad tracking')),
       esc(lmtOk ? (ad.limitTrackingDetail || '') : t('pv.lmt.unknown', 'Read from the same call, so it is unknown here.')),
@@ -690,45 +691,26 @@ function renderAdBlockPreview(mode) {
 
 function renderAdBlockCards(mode) {
   const tiers = [
-    {
-      id: 'off',
-      title: t('common.off', 'Off'),
-      sub: t('pv.adblock.off.detail', 'Nothing is blocked. LG\u2019s advertising and telemetry addresses work as normal.'),
-      rows: [
-        [t('pv.adblock.row.ads', 'Home ads & ACR'), t('pv.adblock.state.allowed', 'Allowed'), 'muted'],
-        [t('pv.adblock.row.diag', 'Diagnostics & logs'), t('pv.adblock.state.allowed', 'Allowed'), 'muted'],
-        [t('pv.adblock.row.lg', 'Store, ThinQ & Channels'), t('pv.adblock.state.works', 'Works'), 'good']
-      ]
-    },
-    {
-      id: 'ads',
-      title: t('pv.adblock.ads', 'Ads & telemetry'),
-      sub: t('pv.adblock.ads.detail', 'Blocks advertising, tracking and diagnostics addresses. LG\'s app store and software updates still work.'),
-      rows: [
-        [t('pv.adblock.row.ads', 'Home ads & ACR'), t('pv.adblock.state.blocked', 'Blocked'), 'good'],
-        [t('pv.adblock.row.diag', 'Diagnostics & logs'), t('pv.adblock.state.blocked', 'Blocked'), 'good'],
-        [t('pv.adblock.row.lg', 'Store, ThinQ & Channels'), t('pv.adblock.state.works', 'Works'), 'good']
-      ]
-    },
-    {
-      id: 'full',
-      title: t('pv.adblock.full', 'Everything'),
-      sub: t('pv.adblock.full.detail', 'Also blocks LG\'s platform services and LG force-pushing promoted apps, so the LG ThinQ app can no longer control the TV, and the app store, software updates and LG Channels may stop working.'),
-      rows: [
-        [t('pv.adblock.row.ads', 'Home ads & ACR'), t('pv.adblock.state.blocked', 'Blocked'), 'good'],
-        [t('pv.adblock.row.diag', 'Diagnostics & logs'), t('pv.adblock.state.blocked', 'Blocked'), 'good'],
-        [t('pv.adblock.row.lg', 'Store, ThinQ & Channels'), t('pv.adblock.state.blocked', 'Blocked'), 'warn']
-      ]
-    }
+    ['off', t('common.off', 'Off'), t('pv.adblock.off.short', 'Allows connections to LG’s ad and tracking servers.')],
+    ['ads', t('pv.adblock.ads', 'Ads & telemetry'), t('pv.adblock.ads.short', 'Blocks ads, tracking and diagnostics. The LG Store and ThinQ keep working.')],
+    ['full', t('pv.adblock.full', 'Everything'), t('pv.adblock.full.short', 'Also blocks LG services. ThinQ stops working and software updates may fail.')]
   ];
-  tiers.forEach(tier => {
-    const ledger = tier.rows.map(r => `<span class="ab-lrow"><span>${esc(r[0])}</span><span class="ab-lval ${r[2]}">${esc(r[1])}</span></span>`).join('');
-    const btn = q('ab-' + tier.id);
-    if (!btn) return;
-    const was = btn.disabled;
-    setPickCard(btn, { picture: renderAdBlockPreview(tier.id), on: mode === tier.id, warn: tier.id === 'full', disabled: was,
-      name: tier.title, desc: tier.sub, meta: `<span class="ab-ledger">${ledger}</span>` });
-  });
+  for (const [id, name, desc] of tiers) {
+    const btn = q('ab-' + id);
+    setPickCard(btn, { picture: renderAdBlockPreview(id), on: mode === id, warn: id === 'full', disabled: btn.disabled, name, desc });
+  }
+  const allowed = t('pv.adblock.state.allowed', 'Allowed'), blocked = t('pv.adblock.state.blocked', 'Blocked');
+  const works = t('pv.adblock.state.works', 'Works');
+  const rows = [
+    [t('pv.adblock.row.ads', 'Home ads & ACR'), allowed, blocked, blocked],
+    [t('pv.adblock.row.diag', 'Diagnostics & logs'), allowed, blocked, blocked],
+    [t('pv.adblock.row.lg', 'Store, ThinQ & Channels'), works, works, blocked]
+  ];
+  q('ab-table').innerHTML = '<thead><tr><td></td>' +
+    tiers.map(([id, name]) => `<th scope="col"${mode === id ? ' aria-current="true"' : ''}>${esc(name)}</th>`).join('') +
+    '</tr></thead><tbody>' + rows.map(([label, off, ads, full], i) =>
+      `<tr><th scope="row">${esc(label)}</th><td>${esc(off)}</td><td>${esc(ads)}</td>` +
+      `<td${i === 2 ? ' class="warn"' : ''}>${esc(full)}</td></tr>`).join('') + '</tbody>';
 }
 
 /*
