@@ -836,8 +836,12 @@ mute state, a tuner's channel playing in a page's `<video>`:
   audio: true, video: false }` mutes that stream alone, its picture playing on;
   `stopMute` with the same values undoes it. The TV calls both itself as a
   channel starts, with an owner of its own, and does not undo another's.
-- Sent as soon as the element has a `mediaId`, one call did not hold; repeated
-  until accepted, it took 0.14 s, about a second before the sound starts.
+- The TV answers `returnValue: true` before the sound is joined to the stream,
+  and then loses the mute. Over 8 channel changes, a call 0.05 to 0.10 s after
+  the sound of the old channel closed was lost each time (3 of 3), and one
+  after 0.20 to 0.82 s held (5 of 5). The sound opens after 1.2 to 2.7 s.
+  `playing` fires at about that close. Two `startMute` calls need one
+  `stopMute`.
 - The mute goes with the stream: a new channel has a new `mediaId`, and the
   old one then answers `Invalid Context`.
 - A page's own bridge gets `Denied method call`; `luna-send` as root works.

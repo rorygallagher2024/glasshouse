@@ -53,7 +53,7 @@ function setup(wallLoaded) {
   };
   var run = sandbox(env,
     'function $(id) { return env.els[id]; }' +
-    'function previewMuted() { return true; } function oldBroadcast() { return false; } function muteTuner() {}' +
+    'function previewMuted() { return true; } function oldBroadcast() { return false; }' +
     'function inTile() { return true; } function placePreview() {} function renderNow() {}' +
     'function checkSignal() {} function loadPreviewInfo() {}' +
     'function unloadWallVideo() { unloads++; wallVideoEl.removeAttribute("src"); }' +

@@ -4083,41 +4083,39 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   /*
    * webOS 4 plays a tuner's sound whatever the <video>'s muted says (a C8,
-   * 4.4.3), so there the server has the TV mute the stream. Called once a
-   * channel is opened and whenever muted changes. The TV knows the stream a
-   * moment after the page does, and its sound comes about a second later, so
-   * it is asked until it agrees. Each stream has its own mute, gone with it.
+   * 4.4.3), so there the server has the TV mute the stream. Called as the
+   * <video> plays and whenever muted changes. Sent before the TV has joined
+   * the sound to the stream, under about 0.2 s, it is accepted and then lost;
+   * the sound comes after 1.2 s or more, so it is sent more than once until
+   * then. Each stream has its own mute, gone with it, and one stopMute ends it.
    */
-  var TUNER_MUTE_MS = 50, TUNER_MUTE_TRIES_MS = 6000;
-  var tunerMute = { gen: 0, timer: null, media: '', never: false };
+  var TUNER_MUTE_AT_MS = [300, 700, 1100];
+  var tunerMute = { timers: [], media: '', never: false };
   function muteTuner() {
-    var gen = ++tunerMute.gen, v = $('pvVideo'), s = v.firstChild, until = Date.now() + TUNER_MUTE_TRIES_MS;
-    clearTimeout(tunerMute.timer);
+    var v = $('pvVideo'), s = v.firstChild;
+    tunerMute.timers.forEach(clearTimeout);
+    tunerMute.timers = [];
     if (!v.muted) return unmuteTuner();
     if (tunerMute.never || !oldBroadcast() || !s || s.getAttribute('type') !== 'service/webos-broadcast') return;
-    var later = function () {
-      if (gen === tunerMute.gen && Date.now() < until) tunerMute.timer = setTimeout(ask, TUNER_MUTE_MS);
-    };
-    var ask = function () {
-      if (gen !== tunerMute.gen) return;
-      var media = v.mediaId ? String(v.mediaId) : '';
-      if (!media) return later();
-      if (media === tunerMute.media) return;
-      postJson('/api/iptv/tuner-mute', { media: media, muted: true }, function (r) {
-        if (r && r.never) { tunerMute.never = true; return; }
-        if (!r || !r.ok) return later();
-        tunerMute.media = media;
-        // Its sound was switched on, or it went full screen, while this was asked.
-        if (!v.muted) unmuteTuner();
-      });
-    };
-    ask();
+    tunerMute.timers = TUNER_MUTE_AT_MS.map(function (ms) { return setTimeout(muteTunerNow, ms); });
+  }
+  function muteTunerNow() {
+    var v = $('pvVideo'), media = v.mediaId ? String(v.mediaId) : '';
+    if (!media || !v.muted || tunerMute.never) return;
+    postJson('/api/iptv/tuner-mute', { media: media, muted: true }, function (r) {
+      if (r && r.never) tunerMute.never = true;
+      if (!r || !r.ok || String(v.mediaId || '') !== media) return;
+      tunerMute.media = media;
+      // Its sound was switched on, or it went full screen, while this was asked.
+      if (!v.muted) unmuteTuner();
+    });
   }
   function unmuteTuner() {
     if (!tunerMute.media) return;
     postJson('/api/iptv/tuner-mute', { media: tunerMute.media, muted: false });
     tunerMute.media = '';
   }
+  $('pvVideo').addEventListener('playing', muteTuner);
 
   // A preview already playing takes Preview sound switched on a dashboard.
   function applyPreviewSound() {
@@ -4338,7 +4336,6 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
                      oldBroadcast() ? 'service/webos-broadcast' : 'service/webos-broadcast-preview');
       s.setAttribute('src', target.port ? 'ext://hdmi:' + target.port : 'tv://' + target.item.id);
       v.appendChild(s);
-      muteTuner();
       v.onplaying = function () {
         if (!current() || tilePreview.playing) return;
         tilePreview.playing = true;

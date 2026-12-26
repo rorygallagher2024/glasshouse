@@ -449,7 +449,6 @@
       tsFirst: function () { var d = h.data(); return !!(d && d.iptvStatus && d.iptvStatus.tsFirst); },
       releaseVideo: releaseVideo,
       wallVideoYield: wallVideoYield,
-      muteTuner: muteTuner,
       checkProtected: checkProtected,
       spare: function (it) { return !!spareFor(it); },
       onReconnect: function () { if (tilePreview.target && tilePreview.target.tv) tilePreview.playing = false; },
