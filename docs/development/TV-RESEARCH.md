@@ -5777,6 +5777,15 @@ Measured on 12 December 2026 on an OLED77C64LA with a Sonos Beam on eARC.
   as its parameters, was answered in 40 to 100 ms, thirty in a row while a
   volume key was held, and the bar followed the level.
 
+A Sonos Arc on an OLED65G33LA (webOS 11.2.0, firmware 43.21.71), 25 and 26
+December 2026, reports less:
+
+- The TV asks for the level as it starts (`TX0571`) and the Arc answers within
+  0.3 s, before Glasshouse is up. The first volume keys were answered 7 to 28 s
+  later, one report for several keys, and later ones within 0.2 s.
+- Mute is a `TX054443`. Of five presses one was reported, 1.4 s after it, as
+  `RX507A98`: muted, level 24.
+
 ## ARC volume through /dev/cec0 (OLED65C14LB, webOS 6.5.3-47, Bose Soundbar 700)
 
 On firmware 03.53.45 the C1 has no `/var/log/cecmessages` or EIM `getArcVolume` method. The 32-bit ARM helper could monitor `/dev/cec0` (`lg1k-cec`, AArch64 kernel 4.4.84) in `CEC_MODE_MONITOR` while EIM continued using the adapter.
