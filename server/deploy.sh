@@ -130,6 +130,7 @@ assets/screensavers/veils/main.qml \
 assets/screensavers/veils/saver.json assets/screensavers/vitals/main.qml \
 assets/screensavers/vitals/saver.json assets/screensavers/vitals-tiles/main.qml \
 assets/screensavers/vitals-tiles/saver.json assets/screensavers/vortex/main.qml \
+lib/preview-mute.js \
 assets/screensavers/vortex/saver.json \
 assets/ui/screenshots.js lib/screenshots.js \
 lib/mqtt.js lib/trusted-ca.js lib/tvchannels.js lib/ha.js lib/updater.js lib/updateask.js lib/inputbanner.js lib/switchoff.js lib/fetch.js lib/repo.js lib/catalog.js lib/installer.js lib/privacy.js lib/devtools.js lib/oled.js lib/screensavers.js lib/qmlcheck.js lib/haentity.js lib/havoice.js lib/tvspeaker.js lib/voicecard.js lib/framecounter.js lib/saverpoweroff.js lib/idlepoweroff.js lib/mutedim.js lib/idlesaver.js lib/nosignal.js lib/typing.js lib/pointer.js lib/telemetry.js \

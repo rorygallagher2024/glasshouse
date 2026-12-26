@@ -9,6 +9,7 @@ var fs = require('fs');
 var msg = require('./say').msg;
 var names = require('./names');
 var path = require('path');
+var previewMute = require('./preview-mute');
 var say = require('./say');
 var url = require('url');
 
@@ -452,6 +453,10 @@ function handleHomeRoute(req, res, u, pathname) {
       if (pathname === '/api/home/switcher/close') {
         if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
         return appSwitcher.close(body && (body.ids || body.id), reply);
+      }
+      if (pathname === '/api/home/preview-mute') {
+        if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
+        return previewMute.set(String(body && body.media || ''), !!body && body.muted === true, reply);
       }
       if (pathname === '/api/home/layout') return homeModule.setLayout(body, reply);
       if (pathname === '/api/home/hidden') return homeModule.setHidden(body, reply);

@@ -4104,6 +4104,44 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     return !layout || (iptv.guide.open && layout.guidePreview === 'on') || layout.previewSound !== true;
   }
 
+  /*
+   * Where the browser does not pass a <video>'s muted on to a channel or input
+   * (supported.streamMute: webOS 4), the server has the TV mute the stream.
+   * The <video> says when: as it plays, and as muted changes. Sent in about
+   * the first 0.2 s, before the TV has joined the sound to the stream, a mute
+   * is accepted and then lost, so it is sent more than once. The sound comes
+   * after about 0.5 s from an input and 1.2 s from a channel. A stream's mute
+   * goes with it, and one unmute ends them all.
+   */
+  var STREAM_MUTE_AT_MS = [300, 700, 1100];
+  var streamMute = { timers: [], media: '' };
+  function followMuted() {
+    var v = $('pvVideo'), s = v.firstChild;
+    streamMute.timers.forEach(clearTimeout);
+    streamMute.timers = [];
+    if (!v.muted) return unmuteStream();
+    if (!data || !data.supported || !data.supported.streamMute) return;
+    if (!s || !/^service\/webos-(broadcast|external)$/.test(s.getAttribute('type'))) return;
+    streamMute.timers = STREAM_MUTE_AT_MS.map(function (ms) { return setTimeout(muteStream, ms); });
+  }
+  function muteStream() {
+    var v = $('pvVideo'), media = String(v.mediaId || '');
+    if (!media || !v.muted) return;
+    postJson('/api/home/preview-mute', { media: media, muted: true }, function (r) {
+      if (!r || !r.ok || String(v.mediaId || '') !== media) return;
+      streamMute.media = media;
+      // Its sound was switched on, or it went full screen, while this was asked.
+      if (!v.muted) unmuteStream();
+    });
+  }
+  function unmuteStream() {
+    if (!streamMute.media) return;
+    postJson('/api/home/preview-mute', { media: streamMute.media, muted: false });
+    streamMute.media = '';
+  }
+  $('pvVideo').addEventListener('playing', followMuted);
+  $('pvVideo').addEventListener('volumechange', followMuted);
+
   // A preview already playing takes Preview sound switched on a dashboard.
   function applyPreviewSound() {
     var muted = previewMuted(), v = $('pvVideo');

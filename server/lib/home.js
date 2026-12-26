@@ -4222,8 +4222,11 @@ function supported() {
   // A 55EG910V (webOS 2.2.3) runs it, slowly: the web dashboard says what is quicker there.
   if (/^2\./.test(v)) out.slow = msg('srv.home.slow', 'Glasshouse Home can be slow on webOS 2. Glasshouse Bar and Glasshouse Minimal are quicker.');
   // The live preview options (Preview sound, Keep the preview on, Preview in
-  // the tile) are omitted on webOS 2 to 4.
+  // the tile) are omitted on webOS 2 to 4, but for Preview sound on webOS 4.
   if (/^[234]\./.test(v)) out.previewOptions = false;
+  if (/^4\./.test(v)) out.previewSound = true;
+  // webOS 4's browser leaves a muted preview's sound on: Home mutes it (lib/preview-mute). Tried on no other.
+  if (/^4\./.test(v)) out.streamMute = true;
   // On the C2's webOS 9 it has been in use longest; elsewhere it says it is experimental.
   if (!/^9\./.test(v)) out.experimental = true;
   return out;
