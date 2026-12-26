@@ -28,7 +28,7 @@ repeat is printed as `VOL 1` or `VOL -1`.
 
 Started this way it prints `MODE volume` before `READY`. A relay from before the
 volume keys does not, and takes Home whatever it is asked, so the server stops
-it. Only the package brings a new relay: `server/deploy.sh` does not copy it.
+it.
 
 It lets go of the remote:
 
@@ -44,7 +44,9 @@ It lets go of the remote:
 Before letting go it lifts any key still down in each sibling. Whatever way it
 ends, the kernel drops the grab when the process exits. Before the grab it
 checks that both Magic Remote devices have the same capabilities and pointer
-axes, and waits until no key is down on either.
+axes, and waits until no key is down on either. The IR receiver leaves Power down
+after it wakes the TV (a C3, webOS 11.2.0), so after 5 seconds Power alone on
+`LGE RCU` no longer holds it back.
 
 Where the standard IR remote (`LGE RCU`) and `LGE Simple Premium` are also
 present, `homerelay` holds `LGE RCU` the same way and writes every event except

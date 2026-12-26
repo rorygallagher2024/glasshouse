@@ -171,6 +171,16 @@ static int any_key_down(int fd) {
   return 0;
 }
 
+/*
+ * The IR receiver leaves Power down after it wakes the TV, and lifts it only
+ * just before the next press (a C3, webOS 11.2.0), so waiting for it would
+ * keep the relay off until then.
+ */
+static int power_left_down(int fd) {
+  unsigned char keys[256] = {0};
+  return ioctl(fd, KEYSTATE(sizeof keys), keys) >= 0 && only_key_down(keys, sizeof keys, POWER_KEY);
+}
+
 static int key_supported(const unsigned char *bits, int code) {
   return code >= 0 && code < 2048 && ((bits[code / 8] >> (code % 8)) & 1);
 }
@@ -211,9 +221,10 @@ static int read_commands(uint64_t *last_keepalive) {
 /*
  * Before the grab: wait (up to 5 s, answering keepalives) until no key is
  * down on either device, and drop what is queued on the source, which LG has
- * already had. A key grabbed mid-press would never be lifted for LG.
+ * already had. A key grabbed mid-press would never be lifted for LG. ir: this
+ * is the standard remote's pair, where Power still down by then is left so.
  */
-static int wait_until_idle(int in, int out, uint64_t *last_keepalive) {
+static int wait_until_idle(int in, int out, uint64_t *last_keepalive, int ir) {
   uint64_t deadline = now_ms() + 5000;
   for (;;) {
     struct ev queued[64];
@@ -221,7 +232,7 @@ static int wait_until_idle(int in, int out, uint64_t *last_keepalive) {
     int held_in = any_key_down(in), held_out = any_key_down(out);
     if (held_in < 0 || held_out < 0) return SOURCE_GONE;
     if (!held_in && !held_out) return 0;
-    if (now_ms() >= deadline) return KEYS_HELD;
+    if (now_ms() >= deadline) return ir && !held_out && power_left_down(in) ? 0 : KEYS_HELD;
     if (now_ms() - *last_keepalive > KEEPALIVE_MS) return KEEPALIVE;
     struct pollfd p = {0, POLLIN, 0};
     if (poll(&p, 1, 50) > 0) {
@@ -267,8 +278,8 @@ int main(int argc, char **argv) {
   }
 
   uint64_t last_keepalive = now_ms();
-  int reason = wait_until_idle(in, out, &last_keepalive);
-  if (!reason && !stopping && ir_in >= 0) reason = wait_until_idle(ir_in, ir_out, &last_keepalive);
+  int reason = wait_until_idle(in, out, &last_keepalive, 0);
+  if (!reason && !stopping && ir_in >= 0) reason = wait_until_idle(ir_in, ir_out, &last_keepalive, 1);
   if (reason || stopping) {
     if (reason == KEYS_HELD) report("FAIL keys-held\n");
     report("EXIT %d\n", reason);

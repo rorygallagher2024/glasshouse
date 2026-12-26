@@ -44,3 +44,11 @@ int filter_event(struct filter *f, const struct ev *e, uint64_t now) {
   }
   return HOME_UP;
 }
+
+int only_key_down(const unsigned char *keys, unsigned size, int code) {
+  for (unsigned i = 0; i < size; i++) {
+    unsigned char want = i == (unsigned)code / 8 ? 1 << (code % 8) : 0;
+    if (keys[i] != want) return 0;
+  }
+  return 1;
+}

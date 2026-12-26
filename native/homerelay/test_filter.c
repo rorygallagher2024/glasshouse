@@ -73,6 +73,18 @@ int main(void) {
   expect(filter_event(&f, &e, 40000), RELEASE, "lost events let go");
   e.code = 0; expect(filter_event(&f, &e, 40000), PASS, "SYN_REPORT goes on");
 
+  /* Power left down by a wake, alone or with another key. */
+  unsigned char keys[96] = {0};
+  expect(only_key_down(keys, sizeof keys, POWER_KEY), 0, "no key down");
+  keys[POWER_KEY / 8] = 1 << (POWER_KEY % 8);
+  expect(only_key_down(keys, sizeof keys, POWER_KEY), 1, "Power alone");
+  keys[VOL_UP_KEY / 8] |= 1 << (VOL_UP_KEY % 8);
+  expect(only_key_down(keys, sizeof keys, POWER_KEY), 0, "Power and Volume Up");
+  keys[VOL_UP_KEY / 8] = 0;
+  keys[POWER_KEY / 8] = 1 << (POWER_KEY % 8);
+  keys[HOME_KEY / 8 % 96] |= 1;
+  expect(only_key_down(keys, sizeof keys, POWER_KEY), 0, "Power and a key further on");
+
   if (failures) return 1;
   printf("homerelay filter: all checks pass\n");
   return 0;

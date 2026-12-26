@@ -17,6 +17,7 @@ struct ev { uint32_t sec, usec; uint16_t type, code; int32_t value; };
 #define HOME_KEY 773
 #define VOL_UP_KEY 115
 #define VOL_DOWN_KEY 114
+#define POWER_KEY 116
 /* LG's cursor-show notification, not a button. */
 #define CURSOR_SHOW 1198
 
@@ -39,5 +40,8 @@ enum action {
 };
 
 int filter_event(struct filter *f, const struct ev *e, uint64_t now_ms);
+
+/* Whether code is down in an EVIOCGKEY bitmap and nothing else is. */
+int only_key_down(const unsigned char *keys, unsigned size, int code);
 
 #endif

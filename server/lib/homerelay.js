@@ -20,8 +20,8 @@
  * (early-home.sh), and the server's takes that one over, with "PRESSED" where
  * Home was pressed meanwhile.
  *
- * Only the package brings a new relay: server/deploy.sh and an update of an
- * install made by it leave the one there. One from before the volume keys takes
+ * The package brings the relay, and server/deploy.sh where dist/homerelay is built;
+ * an update of an install made without either leaves the one there. One from before the volume keys takes
  * Home whatever it is asked, and is told by not saying MODE volume before READY.
  *
  * Strict ES5 for Node 0.12.2.

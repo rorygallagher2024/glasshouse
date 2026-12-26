@@ -244,6 +244,24 @@ test('the pointer ends a Glasshouse screen saver tvpower started, and not LG\'s 
   done();
 });
 
+test('a volume key the relay took ends the TV\'s screen saver, LG\'s own too, and does nothing else', function (done) {
+  var MARKER = '/usr/palm/applications/com.webos.app.screensaver/.tvweb-screensaver';
+  env.files[MARKER] = 'stock';
+  var state = tv();
+  assert.strictEqual(screensavers.volumeKeyTaken(), false, 'with none showing it is for the volume');
+  screensavers.onPowerChange('Screen Saver');
+  assert.strictEqual(screensavers.volumeKeyTaken(), true);
+  assert.strictEqual(screensavers.volumeKeyTaken(), true, 'held');
+  assert.strictEqual(state.screenOns, 1, 'asked once');
+  screensavers.onPowerChange('Active');
+  assert.strictEqual(screensavers.volumeKeyTaken(), false);
+  screensavers.onPowerChange('Screen Off');
+  assert.strictEqual(screensavers.volumeKeyTaken(), false, 'the screen off stays off, as with the TV\'s own');
+  screensavers.onPowerChange('Active');
+  delete env.files[MARKER];
+  done();
+});
+
 [false, true].forEach(function (invalidState) {
   [null, { state: 'playing', fullScreen: true }].forEach(function (media) {
     test((invalidState ? 'an immediate refusal' : 'a dropped request') +

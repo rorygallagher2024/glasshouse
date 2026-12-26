@@ -5775,6 +5775,12 @@ Over CEC the Beam moves by two for each key. It reports its level only now and
 then: for five keys 2 s apart it sent one report, as the first or last was
 pressed, and one 5 to 15 s after the last.
 
+Power (116) that wakes the TV stays down on `LGE RCU`, with `homerelay` running
+or not. The driver lifts it only just before the next press, sending 0 and then 1.
+
+A volume key ends LG's screen saver and does not change the volume. With the
+picture turned off (`turnOffScreen`) it leaves the picture off and does change it.
+
 The key filters are no way to take these keys on webOS 9: on a C2 (9.2.2, with a
 simulated Sonos) the TV took Volume Up and Down ahead of them, in an app and on
 an HDMI input.

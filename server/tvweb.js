@@ -1315,7 +1315,7 @@ homerelay.init({
   onVolume: function (dir) {
     // The TV and remotebuttons never see these.
     anyKeyPressed(dir > 0 ? 115 : 114);
-    sonosVolume.step(dir);
+    if (!screensavers.volumeKeyTaken()) sonosVolume.step(dir);
   }
 });
 
