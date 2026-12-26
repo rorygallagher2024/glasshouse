@@ -1002,6 +1002,69 @@ async function visitInputBarPressCloses(browser, base, problems) {
   }
 }
 
+// The volume's window stays up between levels while the server sends them, takes no keys, and closes when told.
+async function visitVolumeLevels(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const fail = m => problems.push('Volume levels: ' + m);
+  page.on('pageerror', e => fail(e.message));
+  await page.addInitScript(() => {
+    window.closed_ = 0;
+    window.close = () => { window.closed_++; };
+    window.set = {};
+    window.PalmSystem = { launchParams: '{"preload":"full"}', setWindowProperty: (k, v) => { window.set[k] = v; } };
+    window.streams = [];
+    window.EventSource = class { constructor(url) { this.url = url; this.on = {}; window.streams.push(this); }
+      addEventListener(n, f) { this.on[n] = f; } close() { this.shut = true; } };
+  });
+  await page.clock.install();
+  await page.route('http://localhost:8080/**', route => route.fulfill({ json: {} }));
+  try {
+    await page.goto(base + '/assets/inputbar-app/index.html');
+    const state = () => page.evaluate(() => ({ number: document.querySelector('#onum').textContent, up: /\bosdon\b/.test(document.body.className),
+      closed: window.closed_, streams: window.streams.length, shut: !!window.streams[window.streams.length - 1]?.shut, focus: window.set.needFocus, type: String(window.set._WEBOS_WINDOW_TYPE).slice(19) }));
+    const params = (level, seq) => ({ glasshouse: 'osd', what: 'volume', style: 'vertical', level, seq });
+    const launch = p => page.evaluate(p => { document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: p })); }, p);
+    const send = p => page.evaluate(p => window.streams[window.streams.length - 1].onmessage({ data: JSON.stringify(p) }), p);
+    const expect = async (what, wanted) => { const seen = await state(); for (const k in wanted) if (seen[k] !== wanted[k]) fail(what + ', ' + k + ' is ' + seen[k] + ', not ' + wanted[k]); };
+    await launch({ glasshouse: 'osd', what: 'volume', ready: true, seq: 7 });
+    await expect('opened ahead', { up: false, closed: 0, streams: 1, focus: 'false', type: 'FLOATING' });
+    await send(params(19, 7));
+    await expect('the last level again', { up: false });
+    await page.evaluate(() => window.streams.pop().on.close());
+    await expect('closed unseen', { closed: 1 });
+    await page.evaluate(() => { window.closed_ = 0; });
+    await launch(params(20, 1));
+    await expect('launched', { number: '20', up: true, streams: 1, focus: 'false' });
+    await send(params(22, 3));
+    await launch(params(21, 2));
+    await expect('an earlier level arriving late', { number: '22', up: true, streams: 1 });
+    await page.clock.runFor(3000);
+    await expect('between presses', { up: false, closed: 0, shut: false });
+    await send(params(23, 4));
+    await expect('the next press', { number: '23', up: true, closed: 0 });
+    await page.clock.runFor(3000);
+    await page.evaluate(() => window.streams[0].on.close());
+    await expect('told to close', { closed: 1, shut: true });
+    await launch(params(24, 5));
+    await launch({ glasshouse: 'voice' });
+    await expect('opened for something else', { up: false, streams: 2, shut: true, focus: 'true', type: 'FLOATING' });
+    await page.evaluate(() => { document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: { glasshouse: 'osd', what: 'volume', style: 'vertical', level: 25, seq: 6 } })); });
+    await page.clock.runFor(1000);
+    const sent = page.waitForRequest(r => /volumeoverlay\/key$/.test(r.url()));
+    await page.keyboard.press('ArrowRight');
+    const key = (await sent).postDataJSON();
+    if (key.keyCode !== 39 || key.unexpected !== true) fail('a key taken was sent as ' + JSON.stringify(key));
+    await expect('a key taken', { up: false, shut: true });
+    await page.clock.runFor(1000);
+    const ready = { glasshouse: 'osd', what: 'volume', ready: true, seq: 6 };
+    await launch(ready);
+    await expect('opened ahead again', { shut: false, focus: 'false' });
+    // Both in one go: the input bar is still waiting for its row when the volume's window is asked for.
+    await page.evaluate(ready => { for (const detail of [{}, ready]) document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail })); }, ready);
+    await expect('the input bar opened over it', { shut: true, focus: 'true', type: 'FLOATING' });
+  } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
+}
+
 async function visitAppSwitcher(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   const writes = [];
@@ -9777,7 +9840,7 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
-    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeLevels, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
