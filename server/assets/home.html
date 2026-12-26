@@ -1033,6 +1033,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     inPlayer: function () { return false; },
     glyphHtml: function () { return ''; },
     guide: { open: false, list: [], loadedAt: 0, okDown: false, row: 0 },
+    guideBack: noop,
     guideClick: noop,
     guideHold: noop,
     guideDay: function () { return ''; },
@@ -1179,6 +1180,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       finder: finder,
       followPreview: function () { return followPreview.apply(null, arguments); },
       getJson: getJson,
+      guideGone: function () { guideOrigin = null; },
       hm: hm,
       items: items,
       load: function () { return load.apply(null, arguments); },
@@ -5473,6 +5475,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * finds the last launch's parameters still there.
    */
   var guideAsked = false, guideTilePending = '', playPending = '', LAST_TV = 'last-tv';
+  var guideOrigin = null, guideReturning = false;
   /*
    * Opened by the Guide key while Glasshouse Home is switched off (webOS 4,
    * lib/remotekeys) or by the standalone Glasshouse IPTV app (?mode=iptv): the
@@ -5505,7 +5508,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     $('iptvEmpty').className = '';
   }
   function guideOnlyLeft() {
-    return guideOnly && !guideAsked && !playAsked && !iptvEmptyOpen && !iptv.guide.open && !iptv.player.open && !iptv.adder.open;
+    return guideOnly && !guideReturning && !guideAsked && !playAsked && !iptvEmptyOpen && !iptv.guide.open && !iptv.player.open && !iptv.adder.open;
   }
   // A channel Home Assistant or the IPTV tab asked to play: { pl, key, at }, opened once the lineup has it.
   var playAsked = null;
@@ -5545,9 +5548,25 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
     location.reload();
   }
-  function guideLaunch(atLoad) {
-    var p = {};
-    try { p = JSON.parse(window.PalmSystem.launchParams || '{}') || {}; } catch (e) {}
+  function launchParams() {
+    try { return JSON.parse(window.PalmSystem.launchParams || '{}') || {}; } catch (e) { return {}; }
+  }
+  // A Guide button's launch: the key filter's carries a press ID, and webOS
+  // 11's native one only the request. A dashboard or Home Assistant opening
+  // the guide is neither, and is not a press.
+  function fromGuideKey(p) { return !!p.press || (!p.launchType && !iptvAppMode); }
+  // Whether this launch is what brings the view to the front, also when the
+  // page was shown just before the relaunch arrived.
+  function comingForward() {
+    return document.hidden || (hiddenGen > 0 && returnedGen !== hiddenGen) ||
+      (returnedBy === 'shown' && Date.now() - returnedAt < 2000 && keyAt < returnedAt);
+  }
+  // The guide stays open behind another app, as after picking a Live TV
+  // channel, so only a press with the guide in front closes it.
+  function pressedOverGuide(p) {
+    return p.glasshouse === 'guide' && iptv.guide.open && fromGuideKey(p) && !p.from && !comingForward();
+  }
+  function guideLaunch(p, atLoad) {
     if (atLoad && !iptvAppMode) {
       var seen = false;
       try { seen = window.sessionStorage.getItem(LOADED_KEY) === '1'; window.sessionStorage.setItem(LOADED_KEY, '1'); } catch (e) {}
@@ -5558,6 +5577,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     playAsked = /^[0-9A-Za-z_-]{1,40}$/.test(pl) && /^[a-z][0-9a-z]{1,24}$/.test(key)
       ? { pl: pl, key: key, at: Date.now() } : null;
     guideAsked = p.glasshouse === 'guide' || (iptvAppMode && !playAsked);
+    guideOrigin = null;
+    if (p.glasshouse === 'guide') {
+      if (typeof p.from === 'string' && p.from) guideOrigin = { id: p.from };
+      // The native launch has no origin. Ask the heartbeat, only when Home
+      // is coming to the front.
+      else if (!p.press && fromGuideKey(p) && (atLoad || comingForward())) guideOrigin = { native: true };
+      if (atLoad) duplicateGuidePress(p);
+    }
     lastAsked = iptvAppMode && !playAsked && p.glasshouse !== 'guide' && !(atLoad && queryParam('guide') === '1') ? Date.now() : 0;
     tvAsked = !!lastAsked && (p.glasshouse === 'tv' || (atLoad && queryParam('tv') === '1'));
     // Opened for the guide: black until it is drawn, rather than the rows a
@@ -5604,10 +5631,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (!iptvAppMode) return;
       if (!(data.sources && data.sources.iptv)) {
         guideAsked = false;
+        guideOrigin = null;
         return showIptvEmpty(t('home.tv.noPlaylists', 'Add a playlist on the dashboard’s TV & Radio tab first.'));
       }
       if (!iptv.lineupReady()) return;
       guideAsked = false;
+      guideOrigin = null;
       hideIptvEmpty();
       iptv.openAdder();
       guideShown();
@@ -5637,8 +5666,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     guideShown();
   }
   function readLaunchParams() {
-    var p = {};
-    try { p = JSON.parse(window.PalmSystem.launchParams || '{}') || {}; } catch (e) {}
+    var p = launchParams();
     preview = { wall: /^[a-z]+$/.test(String(p.wall || '')) ? p.wall : undefined,
                 hour: /^\d{1,2}$/.test(String(p.hour || '')) ? p.hour : undefined };
   }
@@ -7172,8 +7200,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!bootSent && bootMarks.firstFrame) { boot = bootMarks; bootSent = true; }
     // A catalogue asked for after this beat went out carries what it reports.
     var sentBefore = cataloguesSent;
-    postJson('/api/home/beat', { focused: document.hasFocus(), visible: document.visibilityState || '', iptv: !!(iptv.player.open || iptv.guide.open), iptvApp: iptvAppMode || undefined, perf: takeTrace(), boot: boot }, function (r) {
+    var origin = guideOrigin && guideOrigin.native ? guideOrigin : null;
+    if (origin) origin.native = false;
+    postJson('/api/home/beat', { focused: document.hasFocus(), visible: document.visibilityState || '', iptv: !!(iptv.player.open || iptv.guide.open), iptvApp: iptvAppMode || undefined, nativeGuide: origin ? true : undefined, perf: takeTrace(), boot: boot }, function (r) {
       if (r && r.ok) {
+        if (origin && origin === guideOrigin) origin.id = r.guideFrom;
         beatFails = 0;
         if (iptvAppMode) {
           if (r.reload) return reloadPage();
@@ -7277,6 +7308,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       returnedBy = 'both';
       readLaunchParams();
       updateWall();
+      if (guideOrigin && guideOrigin.native) beat(true);
       if (data) { openAskedGuide(); openAskedPlay(); }
       return;
     }
@@ -7447,13 +7479,43 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
   }, true);
   document.addEventListener('click', onClick);
-  var GUIDE_TOGGLE_GAP_MS = 600, guideToggledAt = 0, keysPressed = 0, keysAtToggle = -1;
+  var GUIDE_TOGGLE_GAP_MS = 600, guidePresses = [], guideToggledAt = 0, keysPressed = 0, keysAtToggle = -1;
   var lastInfoPress = null;
   document.addEventListener('keydown', function () { keysPressed++; }, true);
+  function duplicateGuidePress(p) {
+    // On webOS 4 one launch can arrive twice. The native Guide launcher
+    // sends no press ID, so keep the time and intervening-key check for it.
+    if (typeof p.press === 'string' && p.press) {
+      if (guidePresses.indexOf(p.press) !== -1) return true;
+      guidePresses.push(p.press);
+      if (guidePresses.length > 8) guidePresses.shift();
+      return false;
+    }
+    if (Date.now() - guideToggledAt < GUIDE_TOGGLE_GAP_MS && keysPressed === keysAtToggle) return true;
+    guideToggledAt = Date.now();
+    keysAtToggle = keysPressed;
+    return false;
+  }
+  function leaveGuideFromKey() {
+    if (iptv.pinpad.open || iptv.lmenu.open) return;
+    var from = guideOrigin && guideOrigin.id;
+    if (from) {
+      guideReturning = true;
+      iptv.closeGuide();
+      return postJson('/api/home/open', { kind: 'back', id: from }, function () {
+        guideReturning = false;
+        if (guideOnlyLeft()) window.close();
+      });
+    }
+    iptv.guideBack();
+    if (guideOnlyLeft()) window.close();
+  }
   // Home pressed with the view already open reaches it as a relaunch.
   document.addEventListener('webOSRelaunch', function (ev) {
     var detail = (ev && ev.detail) || {};
     if (detail.preload) return;
+    var p = launchParams();
+    if (p.glasshouse === 'guide' && duplicateGuidePress(p)) return;
     wakeFromPreload();
     var info = detail;
     if (!detail.glasshouse) {
@@ -7472,7 +7534,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       var sys = window.webOSSystem || window.PalmSystem;
       try { if (sys && sys.activate) sys.activate(); } catch (e) {}
     }
-    guideLaunch();
+    if (pressedOverGuide(p)) return leaveGuideFromKey();
+    guideLaunch(p);
     // Opened again over the channel playing: it stays, without the guide over it.
     if (openingLast() && iptv.player.open && (!tvAsked || iptv.playingTv())) {
       guideAsked = false;
@@ -7483,17 +7546,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // Home relaunch resets the view and gives up the decoder.
     if (guideAsked && !(tvAsked && openingLast()) && iptv.keepBehindGuide()) {
       guideAsked = false;
-      /*
-       * One launch can reach the page as two relaunches: on an OLED65B8SLC
-       * (webOS 4.4.3) the Glasshouse IPTV app got both 100 ms apart, and the
-       * second closed the guide the first had opened over a radio station.
-       * A second within GUIDE_TOGGLE_GAP_MS, with no key pressed between, is
-       * the same press; Back and Guide in quick succession are two.
-       */
-      var at = Date.now();
-      if (at - guideToggledAt < GUIDE_TOGGLE_GAP_MS && keysPressed === keysAtToggle) return;
-      guideToggledAt = at;
-      keysAtToggle = keysPressed;
+      if (p.glasshouse !== 'guide' && duplicateGuidePress(p)) return;
       if (!iptv.pinpad.open && !iptv.lmenu.open) iptv.togglePlayerGuide();
       return;
     }
@@ -7532,7 +7585,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
   beat();
   // A cold start by the Guide key, or by the standalone IPTV app.
-  guideLaunch(true);
+  guideLaunch(launchParams(), true);
   if (iptvAppMode || guideAsked || playAsked) loadIptv();
   else { try { if (window.localStorage.getItem(IPTV_ON_KEY) === 'tiles') loadIptv(); } catch (e) {} }
   load();

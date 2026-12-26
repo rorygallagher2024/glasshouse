@@ -734,7 +734,7 @@
     }
     function guideBack() {
       if (player.open || !backPrevious() || !lastWatched()) return closeGuide();
-      guide.open = false; stopLongTitles();
+      leaveGuide();
       clearGuideDom();
       stageClass();
       openLast();
@@ -2914,7 +2914,7 @@
       if (!it) return toast(r.title, t('home.tv.recNoChannel', 'Its channel is no longer in the lineup'), 'bad');
       if (player.open) closePlayer();
       var back = { group: REC_TAB, fromTop: 0, start: guide.start, archive: 0 };
-      guide.open = false; stopLongTitles();
+      leaveGuide();
       clearGuideDom();
       stageClass();
       openPlayer(it, { start: r.start, end: r.end, title: r.title, rid: r.rid, part: 1, parts: r.parts || 1,
@@ -2987,10 +2987,16 @@
       guideInfoClose();
     }
 
+    function leaveGuide() {
+      guide.open = false;
+      stopLongTitles();
+      h.guideGone();
+    }
+
     function closeGuide() {
       if (!guide.open) return;
       var it = guide.list[guide.row];
-      guide.open = false; stopLongTitles();
+      leaveGuide();
       clearGuideDom();
       if (player.open) {
         stageClass();
@@ -3459,7 +3465,7 @@
         closePlayer();
       }
       var back = { group: guide.groups[guide.group], fromTop: guide.row - guide.top, start: guide.start, archive: archived ? p.start : 0 };
-      guide.open = false; stopLongTitles();
+      leaveGuide();
       clearGuideDom();
       stageClass();
       openPlayer(it, archived ? p : null, guide.groups[guide.group] || null);
@@ -4090,7 +4096,7 @@
             var to = indexIn(player.items, ev.item.id);
             if (to !== -1 && (player.catchup || to !== player.idx)) zapTo(to, true);
           } else {
-            guide.open = false; stopLongTitles();
+            leaveGuide();
             stageClass();
             openPlayer(ev.item);
           }
@@ -4099,7 +4105,7 @@
         if (row.kind === 'find') {
           finderFrom = lmenu.it.id;
           closeListMenu();
-          guide.open = false; stopLongTitles();
+          leaveGuide();
           clearGuideDom();
           channelFinder.openFind();
           return true;
@@ -4192,6 +4198,7 @@
       formatText: formatText,
       glyphHtml: glyphHtml,
       guide: guide,
+      guideBack: guideBack,
       guideClick: guideClick,
       guideHold: guideHold,
       guideDay: guideDay,

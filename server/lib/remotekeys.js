@@ -85,6 +85,7 @@ var msg = require('./say').msg;
 var allocBuffer = require('./util').allocBuffer;
 var signalInfoSupported = require('./util').signalInfoSupported;
 var guidePatch = require('./guidepatch');
+var guideReturnApps = require('./names').GUIDE_RETURN_APPS;
 var levelBar = require('./levelbar');
 var volumeOverlay = require('./volumeoverlay');
 var voiceCard = require('./voicecard');
@@ -1458,6 +1459,7 @@ function filterSource() {
     'var glasshouseScreenOffArmed = false;',
     'var glasshousePowerOffArmed = {};',
     'var glasshouseBarPress = 0;',
+    'var glasshouseGuidePress = 0;',
     'var glasshouseBrightnessStep = ' + BRIGHTNESS_DEFAULT_STEP + ';',
     'var glasshousePiccapBusy = false;',
     // Glasshouse Home has a Home Assistant tile in focus that steps: Channel
@@ -1592,6 +1594,17 @@ function filterSource() {
     '    } catch (e) {',
     '        return false;',
     '    }',
+    '}',
+    '',
+    // At launch the filter knows which app the key was pressed over.
+    'function glasshouseGuideParams(params) {',
+    '    params.glasshouse = "guide";',
+    '    params.press = Date.now() + ":" + (++glasshouseGuidePress);',
+    '    var apps = ' + JSON.stringify(guideReturnApps) + ';',
+    '    for (var i = 0; i < apps.length; i++) {',
+    '        if (glasshouseHomeInFront(apps[i])) { params.from = apps[i]; break; }',
+    '    }',
+    '    return JSON.stringify(params);',
     '}',
     '',
     // The standalone Home app can still show the guide on webOS 4 with Home off.
@@ -1985,7 +1998,7 @@ function filterSource() {
     // the Home key may open Glasshouse Bar or LG's Home instead.
     // Keep Guide in the standalone IPTV app when it already owns the picture.
     '            var guideTarget = glasshouseHomeInFront("com.tvweb.iptv") ? "com.tvweb.iptv" : glasshouseGuideApp;',
-    '            applicationManager.launch(guideTarget || glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ', JSON.stringify({ "activateType": "home", "launchType": "homeKey", "glasshouse": "guide" }));',
+    '            applicationManager.launch(guideTarget || glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ', glasshouseGuideParams({ "activateType": "home", "launchType": "homeKey" }));',
     '        }',
     '    } else if (id === ' + JSON.stringify(PROGRAMME_INFO) + ') {',
     '        var infoTarget = glasshouseInfoTarget();',
@@ -2172,7 +2185,7 @@ function filterSource() {
     '        var id = glasshouseKeyIds[key];',
     '        if (id === ' + JSON.stringify(IPTV_ONLY) + ') {',
     '            if (key !== glasshouseCodes.guide || !pressed || autoRepeat || !glasshouseHomeInFront("com.tvweb.iptv")) return KeyPolicy.NextPolicy;',
-    '            applicationManager.launch("com.tvweb.iptv", JSON.stringify({ "glasshouse": "guide" }));',
+    '            applicationManager.launch("com.tvweb.iptv", glasshouseGuideParams({}));',
     '            glasshouseIptvPress = true;',
     '            return KeyPolicy.Accepted;',
     '        }',

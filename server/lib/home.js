@@ -553,6 +553,8 @@ var wasEnabled = false;
 // LG's Home is in its place, opened by one of the ways back to it.
 var escaped = false;
 var foreground = '';
+var nativeGuideOrigin = null;
+var NATIVE_GUIDE_ORIGIN_MS = 5000;
 // When something other than the view last came to the front, for the open watch.
 var otherOpenedAt = 0;
 // When the view last opened a tile: the owner's own choice, which a wake's own opening of Home must not undo.
@@ -3605,12 +3607,16 @@ function openInternetTv(cb, opts) {
 
 /*
  * Opens a tile: { kind: 'app'|'dev'|'ch'|'lg', id }. Only what the catalogue
- * lists can be opened, so this is not a way to launch anything at all. A
- * device opens its HDMI input with LG's CEC selection parameters where known.
+ * lists can be opened, so this is not a way to launch anything at all; 'back'
+ * takes only the apps the guide returns to. A device opens its HDMI input with
+ * LG's CEC selection parameters where known.
  */
 function open(body, cb) {
   var kind = body && body.kind;
   var id = body && typeof body.id === 'string' ? body.id : '';
+  if (kind === 'back' && names.GUIDE_RETURN_APPS.indexOf(id) === -1) {
+    return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
+  }
   console.log('home: open ' + kind + ' ' + id);
   // Only the view opens tiles: asked to, it is up, whether or not it beat first.
   beats++;
@@ -3636,6 +3642,7 @@ function open(body, cb) {
     if (body.recovery && (isStandalone() || !viewInFront())) return cb({ ok: true, done: false });
     return toLgHome('tile', cb);
   }
+  if (kind === 'back') return openGuideOrigin(id, cb);
   if (kind === 'app') {
     return fromList(launchPoints, function (apps) { return byId(apps, id); }, function (hit) {
       if (!hit) return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
@@ -3715,7 +3722,18 @@ function open(body, cb) {
       cb({ ok: r.ok, error: r.error });
     });
   }
-  cb({ ok: false, error: 'kind must be app, dev, ch, iptv, rec or lg' });
+  cb({ ok: false, error: 'kind must be app, dev, ch, iptv, rec, lg or back' });
+}
+
+// Returning to HDMI uses the input's app ID without a CEC device selection.
+function openGuideOrigin(id, cb) {
+  var input = /^com\.webos\.app\.hdmi[1-4]$/.test(id) ? { app: id, at: nowMs() } : null;
+  if (input) tileInput = input;
+  launch(id, null, function (r) {
+    if (r.ok) launchedAt = nowMs();
+    else if (input && tileInput === input) tileInput = null;
+    cb(r);
+  });
 }
 
 function byId(list, id) {
@@ -5256,11 +5274,23 @@ function beat(body) {
   beats++;
   if (viewInFront()) { watchBeat(beatGraceMs); refreshEntityInfo(); refreshNews(); }
   var saver = powerState === 'Screen Saver' || !!(screensaversModule && screensaversModule.launchedShowing());
+  var guideFrom;
+  if (body && body.nativeGuide === true && parseInt(webosVersion, 10) >= 11) {
+    // The native key handler passes a fixed launch parameter. Its heartbeat
+    // can arrive before the foreground subscription reports Home.
+    if (names.GUIDE_RETURN_APPS.indexOf(foreground) !== -1) {
+      guideFrom = foreground;
+      nativeGuideOrigin = { id: foreground, at: lastBeatAt, consumed: true };
+    } else {
+      if (nativeGuideOrigin && !nativeGuideOrigin.consumed && lastBeatAt - nativeGuideOrigin.at < NATIVE_GUIDE_ORIGIN_MS) guideFrom = nativeGuideOrigin.id;
+      nativeGuideOrigin = null;
+    }
+  }
   // As last seen: the reply does not wait for videooutput.
   var onScreen = wallVideoOnScreen;
   checkWallVideoOutput();
   checkSaverTimer();
-  return { ok: true, wallVideoOnScreen: onScreen, saverIdleMs: saverIdleMs, enabled: readConfig().enabled, standalone: isStandalone(), covered: viewCovered(saver), saver: saver,
+  return { ok: true, guideFrom: guideFrom, wallVideoOnScreen: onScreen, saverIdleMs: saverIdleMs, enabled: readConfig().enabled, standalone: isStandalone(), covered: viewCovered(saver), saver: saver,
            build: pageBuild(), wheelDirection: config.wheelDirection, wallpapers: wallpapers.status(),
            layoutVersion: layoutVersion(), sleeps: sleeps, screenOff: !powerActive, trace: fs.existsSync(traceFile()), reload: traceReloadAsked() || undefined, probe: traceProbe(),
            // So a push shows within a heartbeat rather than at the next poll.
@@ -5384,6 +5414,12 @@ function wakeSeen(id) {
 function foregroundChanged(id) {
   var was = foreground;
   foreground = id;
+  if (id !== was) {
+    var consumed = nativeGuideOrigin && nativeGuideOrigin.consumed && nativeGuideOrigin.id === was &&
+      nowMs() - nativeGuideOrigin.at < NATIVE_GUIDE_ORIGIN_MS;
+    nativeGuideOrigin = id === LG_HOME && !consumed && names.GUIDE_RETURN_APPS.indexOf(was) !== -1
+      ? { id: was, at: nowMs(), consumed: false } : null;
+  }
   iptvStart.foreground(id);
   if (was === LIVE_TV || id === LIVE_TV) liveTvAt = nowMs();
   if (id && id !== LIVE_TV && id !== IPTV_APP && !SKIP_CARD_APPS[id] && !OVER_LIVE_TV[id]) liveTvAt = 0;
@@ -6405,6 +6441,7 @@ function init(opts) {
   wasEnabled = false;
   escaped = false;
   foreground = '';
+  nativeGuideOrigin = null;
   lastSource = null;
   lastCard = '';
   previousCard = '';

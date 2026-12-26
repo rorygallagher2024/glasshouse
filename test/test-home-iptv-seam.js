@@ -242,6 +242,90 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   assert.deepEqual(guide.days, {});
   assert.strictEqual(guide.loadedAt, 0, 'old replies no longer belong to this guide');
 
+  // Drive the page's relaunch listener with the module's actual guide and Back.
+  var on = {}, posts = [], closeCount = 0;
+  doc.addEventListener = function (name, fn) { on[name] = fn; };
+  doc.documentElement = { classList: { add: noop, remove: noop } };
+  win.PalmSystem = {};
+  win.close = function () { closeCount++; };
+  var guideKeys = new Function('iptv', 'window', 'document', 'Date', 'setTimeout', 'postJson', 'iptvAppMode',
+    'var guideOnly = iptvAppMode, hiddenGen = 0, returnedGen = -1, returnedBy = "", returnedAt = 0, keyAt = 0, iptvEmptyOpen = false, GUIDE_WAIT_MS = 5000, location = { search: "?mode=iptv" };\n' +
+    block(page, '  var guideAsked = ', '  /*\n   * Opened by the Guide key while') +
+    block(page, '  function guideOnlyLeft()', '  function reloadPage()') +
+    block(page, '  function launchParams()', '  function clearForPlayer()') +
+    block(page, '  var GUIDE_TOGGLE_GAP_MS', "  document.addEventListener('visibilitychange'") +
+    'function guideShown() {} function wakeFromPreload() {}\n' +
+    'function relaunched() { if (guideAsked) { iptv.guide.open = true; guideAsked = false; } }\n' +
+    'return { cold: function () { guideLaunch(launchParams(), true); relaunched(); },\n' +
+    '  gone: function () { guideOrigin = null; } };');
+  function guidePage(iptvApp) {
+    var page = guideKeys(api, win, doc, clock, schedule, function (url, body, cb) {
+      posts.push({ url: url, body: body, reply: cb });
+    }, iptvApp);
+    h.guideGone = page.gone;
+    return page;
+  }
+  var keyPage = guidePage(true);
+  function launchGuide(press, from, cold) {
+    win.PalmSystem.launchParams = JSON.stringify({ glasshouse: 'guide', press: press, from: from });
+    if (cold) keyPage.cold();
+    else on.webOSRelaunch({});
+  }
+  launchGuide('1', 'com.webos.app.hdmi2', true);
+  launchGuide('1');
+  assert.ok(guide.open, 'the cold launch and its relaunch count as one press');
+  launchGuide('2');
+  assert.ok(!guide.open, 'a distinct press closes the guide even in the same clock tick');
+  assert.strictEqual(posts.length, 1);
+  assert.strictEqual(posts[0].url, '/api/home/open');
+  assert.deepEqual(posts[0].body, { kind: 'back', id: 'com.webos.app.hdmi2' });
+  assert.strictEqual(closeCount, 0, 'the guide-only app stays until the return is answered');
+  now += 1000;
+  launchGuide('2');
+  assert.ok(!guide.open, 'a duplicate of the closing press does not reopen the guide');
+  assert.strictEqual(posts.length, 1);
+  posts[0].reply({ ok: true });
+  assert.strictEqual(closeCount, 1);
+
+  launchGuide('3', 'netflix');
+  api.guideKey(h.KEY.back);
+  assert.ok(!guide.open, 'Back closes the guide as before');
+  assert.strictEqual(posts.length, 1, 'Back makes no return request');
+  guide.open = true; // Opened again from its tile, without new launch parameters.
+  launchGuide('4');
+  assert.ok(!guide.open);
+  assert.strictEqual(posts.length, 1, 'a later guide cannot reuse the source cleared by Back');
+  launchGuide('3', 'netflix');
+  assert.ok(!guide.open, 'a duplicate can arrive after the next press');
+  // A dashboard or Home Assistant asking for the guide carries no press ID.
+  launchGuide(undefined);
+  now += 600;
+  launchGuide(undefined);
+  assert.ok(guide.open, 'opening the guide from elsewhere is not a press');
+  // The guide stays open behind LG's Live TV after a channel there is picked.
+  doc.hidden = true;
+  launchGuide('5');
+  doc.hidden = false;
+  assert.ok(guide.open, 'a press that brings the view forward keeps the guide');
+  launchGuide('6', 'com.webos.app.livetv');
+  assert.ok(guide.open, 'a press made over another source keeps the guide');
+  assert.strictEqual(posts.length, 1);
+  api.guideKey(h.KEY.back);
+
+  // webOS 11's native launch carries only the request, and only reaches Home.
+  keyPage = guidePage(false);
+  win.close = function () { assert.fail('Home with its rows stays open'); };
+  now += 600;
+  launchGuide(undefined);
+  launchGuide(undefined);
+  assert.ok(guide.open, 'two native launches at once count as one press');
+  now += 600;
+  launchGuide(undefined);
+  assert.ok(!guide.open, 'a subsequent native press closes the guide');
+  launchGuide(undefined);
+  assert.ok(!guide.open);
+  console.log('  ✓ Guide closes once per press, returns to its origin, and Back clears that origin');
+
   // Radio always keeps playing behind the guide; TV follows layout.guideOverlay.
   var lay = { guideOverlay: false };
   h.layout = function () { return lay; };
@@ -368,7 +452,7 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   var document = { addEventListener: function (name, fn) { if (name === 'webOSRelaunch') relaunch = fn; } };
   var window = { PalmSystem: {} };
   var source = block(page, '  var GUIDE_TOGGLE_GAP_MS', "  document.addEventListener('visibilitychange'");
-  new Function('document', 'window', 'iptv', 'function wakeFromPreload() {}' + source)(document, window,
+  new Function('document', 'window', 'iptv', 'function wakeFromPreload() {} function launchParams() { return JSON.parse(window.PalmSystem.launchParams || "{}"); }' + source)(document, window,
     { programmeInfo: function () { infos++; } });
   window.PalmSystem.launchParams = '{"glasshouse":"info","press":1}';
   relaunch();
