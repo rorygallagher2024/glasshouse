@@ -4021,7 +4021,29 @@ step('on webOS 5 and 6, an app opened over an IPTV channel goes back to it', fun
                 life({ appId: 'com.tvweb.iptv', event: 'close' });
                 wait(20, function () {
                   assert.deepEqual(launches, [], 'not over YouTube an hour later');
-                  done();
+                  // Closing itself at the first opening, with the input in front before or after that.
+                  var orders = [['foreground', 'launch', 'close'], ['launch', 'foreground', 'close'], ['launch', 'close', 'foreground'],
+                    // Its old page in front between: the input after it has the channel opened at once, and only then.
+                    ['launch', 'close', 'page', 'foreground']];
+                  (function next() {
+                    var order = orders.shift();
+                    if (!order) return done();
+                    life({ appId: 'com.tvweb.iptv', event: 'foreground' });
+                    on = { id: 'p1:c7', stoppedAgo: 0 };
+                    life({ appId: 'netflix', event: 'foreground' });
+                    fs.writeFileSync(samLog, new Date(clock).toISOString() + ' [1.5] user.info sam [] SAM NL_APP_LAUNCH_BEGIN ' +
+                      JSON.stringify({ app_id: 'com.webos.app.hdmi1', caller_app_id: 'last_input_handler' }) + '\n');
+                    launches = [];
+                    life({ appId: 'com.webos.app.hdmi1', event: 'launch' });
+                    order.forEach(function (ev) {
+                      life({ appId: ev === 'foreground' ? 'com.webos.app.hdmi1' : 'com.tvweb.iptv', event: ev === 'page' ? 'foreground' : ev });
+                    });
+                    fs.unlinkSync(samLog);
+                    wait(20, function () {
+                      assert.strictEqual(launches.length, 2, 'opened again: ' + order);
+                      next();
+                    });
+                  })();
                 });
               });
             });
