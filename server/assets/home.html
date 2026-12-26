@@ -4084,10 +4084,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   /*
    * webOS 4 plays a channel's or input's sound whatever the <video>'s muted
    * says (a C8, 4.4.3), so there the server has the TV mute the stream. Called
-   * as the <video> plays and whenever muted changes. Sent before the TV has joined
-   * the sound to the stream, under about 0.2 s, it is accepted and then lost;
-   * the sound comes after 1.2 s or more, so it is sent more than once until
-   * then. Each stream has its own mute, gone with it, and one stopMute ends it.
+   * as the <video> plays and whenever muted changes. Sent in about the first
+   * 0.2 s, before the TV has joined the sound to the stream, it is accepted and
+   * then lost, so it is sent more than once. The sound comes after about 0.5 s
+   * from an input and 1.2 s from a channel. Each stream has its own mute, gone
+   * with it, and one stopMute ends it.
    */
   var STREAM_MUTE_AT_MS = [300, 700, 1100];
   var streamMute = { timers: [], media: '', never: false };
