@@ -48,8 +48,8 @@ step('a received <Report Audio Status> to the TV gives the level and mute; anyth
   assert.deepEqual(cecVolume.parseLine('[CECMSG] TM1 RX507A00'), { level: 0, muted: false });
   assert.deepEqual(cecVolume.parseLine('2026-12-05T20:30:40.133280Z [CECMSG] TM178906 TX054441'), { step: 1 }, 'the TV sends Volume Up');
   assert.deepEqual(cecVolume.parseLine('[CECMSG] TM1 TX054442'), { step: -1 }, 'and Volume Down');
-  assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 TX054443'), null, 'Mute is not a step');
-  assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 TX0545'), null, 'nor the release');
+  assert.deepEqual(cecVolume.parseLine('[CECMSG] TM1 TX054443'), { mute: true }, 'Mute is not a step');
+  assert.deepEqual(cecVolume.parseLine('[CECMSG] TM1 TX0545'), { release: true }, 'nor the release');
   assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 TX0B4441'), null, 'nor a key sent to another device');
   assert.strictEqual(cecVolume.parseLine('[INFO] [DisplayAudio:852] Flag(0x1 / F:0x2F)'), null);
   done();
@@ -207,6 +207,67 @@ step('a key waiting for a report is dropped at the stop', function (done) {
   });
 });
 
+// As a Sonos Arc on a G3 (webOS 11.2): the level reported as the TV starts, and most presses of Mute never.
+var MUTE = '[CECMSG] TM1 TX0545\n[CECMSG] TM1 TX054443\n[CECMSG] TM1 TX0545\n';
+
+step('the level and the step the log held before the start are known, so the first key is shown with no report', function (done) {
+  fs.writeFileSync(log, span(0, 30) + span(-4, 22));
+  var got = [];
+  cecVolume.start({ path: log, pollMs: 20, stepWaitMs: 60000, learnedWaitMs: 0, onLevel: function (r) { got.push(r); } });
+  assert.strictEqual(cecVolume.stepSize(), 2, 'learned from the keys before the start');
+  assert.strictEqual(cecVolume.keySeen(), false, 'a key from before the start does not count as seen');
+  fs.appendFileSync(log, span(1));
+  until(got, 1, function () {
+    assert.deepEqual(got, [{ level: 24, muted: false }], 'nothing handed on for what was there');
+    done();
+  });
+});
+
+step('Mute is shown at once with no report, turned over by each press, and corrected by a report', function (done) {
+  fs.writeFileSync(log, span(0, 24));
+  var got = [];
+  cecVolume.start({ path: log, pollMs: 20, stepWaitMs: 60000, onLevel: function (r) { got.push([r.level, r.muted, !!r.muteKey]); } });
+  fs.appendFileSync(log, MUTE + MUTE + MUTE + '[CECMSG] TM2 RX507A18\n' + MUTE);
+  until(got, 5, function () {
+    assert.deepEqual(got, [[24, true, true], [24, false, true], [24, true, true], [24, false, false], [24, true, true]]);
+    assert.strictEqual(cecVolume.keySeen(), true);
+    done();
+  });
+});
+
+step('Mute held is one press, and a volume key ends the mute', function (done) {
+  fs.writeFileSync(log, span(0, 24));
+  var got = [];
+  cecVolume.start({ path: log, pollMs: 20, stepWaitMs: 0, onLevel: function (r) { got.push([r.level, r.muted]); } });
+  fs.appendFileSync(log, '[CECMSG] TM1 TX054443\n[CECMSG] TM1 TX054443\n[CECMSG] TM1 TX0545\n' + span(-1) + MUTE);
+  until(got, 3, function () {
+    assert.deepEqual(got, [[24, true], [23, false], [23, true]]);
+    done();
+  });
+});
+
+step('Mute before any level is known shows nothing, and counts once one is', function (done) {
+  fs.writeFileSync(log, '');
+  var got = [];
+  cecVolume.start({ path: log, pollMs: 20, onLevel: function (r) { got.push([r.level, r.muted]); } });
+  fs.appendFileSync(log, MUTE + '[CECMSG] TM2 RX507A98\n' + MUTE);
+  until(got, 2, function () {
+    assert.deepEqual(got, [[24, true], [24, false]]);
+    done();
+  });
+});
+
+step('a mute the log held before the start is known', function (done) {
+  fs.writeFileSync(log, '[CECMSG] TM2 RX507A98\n');
+  var got = [];
+  cecVolume.start({ path: log, pollMs: 20, onLevel: function (r) { got.push([r.level, r.muted]); } });
+  fs.appendFileSync(log, MUTE);
+  until(got, 1, function () {
+    assert.deepEqual(got, [[24, false]]);
+    done();
+  });
+});
+
 step('a rotated log is read from its start, and the old one is let go', function (done) {
   var got = [];
   cecVolume.start({ path: log, pollMs: 20, onLevel: function (r) { got.push(r.level); } });
@@ -278,6 +339,18 @@ step('a volume key the TV logs is noted, before any level too, and forgotten at 
       cecVolume.stop();
       done();
     });
+  });
+});
+
+step('a level and mute given to go on from are kept over older ones in the log', function (done) {
+  var own = path.join(dir, 'from-old'), got = [];
+  fs.writeFileSync(own, '[CECMSG] TM1 RX507A28\n');
+  cecVolume.start({ path: own, pollMs: 20, learnedWaitMs: 0, from: { level: 11, step: 2, muted: true }, onLevel: function (r) { got.push([r.level, r.muted]); } });
+  fs.appendFileSync(own, MUTE + '[CECMSG] TM2 TX054441\n');
+  until(got, 2, function () {
+    assert.deepEqual(got, [[11, false], [13, false]], 'Mute unmutes at the level given, and a key goes on from it');
+    cecVolume.stop();
+    done();
   });
 });
 

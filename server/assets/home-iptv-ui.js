@@ -109,11 +109,12 @@
     // logo5: judged again since a white one is told apart, for the lists' white row in focus.
     var LOGO_KEY = 'glasshouse.iptv.logo5.';
     // What logo4 kept, copies of pictures among it.
-    try {
-      Object.keys(window.localStorage).forEach(function (k) {
-        if (k.indexOf('glasshouse.iptv.logo4.') === 0) window.localStorage.removeItem(k);
-      });
-    } catch (e) {}
+    function dropLogos(prefix) {
+      try {
+        Object.keys(window.localStorage).forEach(function (k) { if (k.indexOf(prefix) === 0) window.localStorage.removeItem(k); });
+      } catch (e) {}
+    }
+    dropLogos('glasshouse.iptv.logo4.');
 
     /*
      * A channel's logo as type. Its look is decided once, from its pixels, and
@@ -131,8 +132,36 @@
      * warm white either way, as it would not show on Home's black. A pale one
      * ("mark pale", "plate pale") is dark on a list's white row in focus.
      */
-    function lookClass(look) {
-      return h.layout() && h.layout().tvLogoColours === true ? look.replace('mark', 'own') : look;
+    function ownColours() { return !!(h.layout() && h.layout().tvLogoColours === true); }
+    function lookClass(look) { return ownColours() ? look.replace('mark', 'own') : look; }
+    /*
+     * One found for the TV's own channel (lib/iptv-logos) is a colour picture,
+     * redrawn (iptv-logo-copies.js) and kept beside its look: 'one.' for one
+     * colour, and 'ink.' for a white tile or row in focus in its own colours,
+     * a second picture that the stylesheets show there.
+     */
+    function isFound(src) { return /[?&]look=found$/.test(src || ''); }
+    function copyOf(kind, src) {
+      if (!isFound(src) || ownColours() !== (kind === 'ink.')) return null;
+      try { return window.localStorage.getItem(LOGO_KEY + kind + src); } catch (e) { return null; }
+    }
+    function inkHtml(src) {
+      var ink = copyOf('ink.', src);
+      return ink ? '<img src="' + esc(ink) + '" alt="" class="inked">' : '';
+    }
+    function keepCopies(img, src, look) {
+      var copies = /** @type {any} */ (window).TVWebLogoCopies;
+      var one = copies.one(img), ink = copies.ink(img, look === 'lit');
+      function keep() {
+        if (one) window.localStorage.setItem(LOGO_KEY + 'one.' + src, one);
+        if (ink) window.localStorage.setItem(LOGO_KEY + 'ink.' + src, ink);
+      }
+      try { keep(); } catch (e) {
+        // Hundreds of channels fill what a page may keep: the logos start over, as the rest of the page keeps things there too.
+        dropLogos(LOGO_KEY);
+        try { keep(); } catch (e2) {}
+      }
+      return !!one;
     }
     function hasLogo(it) {
       if (!it.logo || !logosShown()) return false;
@@ -156,9 +185,12 @@
       if (look === 'lit') {
         try { src = window.localStorage.getItem(LOGO_KEY + 'lit.' + it.logo) || it.logo; } catch (e) {}
       }
+      var one = look ? copyOf('one.', it.logo) : null, ink = look ? inkHtml(it.logo) : '';
+      if (one) { src = one; look = 'mark'; }
+      if (ink) look += ' paired';
       return '<img src="' + esc(src) + '" alt=""' + (named ? ' data-name="' + esc(it.name) + '"' : '') +
         (look === 'lit' ? ' data-was="' + esc(it.logo) + '"' : '') +
-        (look ? ' class="' + lookClass(look) + '"' : ' data-judge="1" style="visibility:hidden"') + '>';
+        (look ? ' class="' + lookClass(look) + '"' : ' data-judge="1" style="visibility:hidden"') + '>' + ink;
     }
 
     // Wired after each draw: judges a new logo, and puts the name, or nothing, in a broken one's place.
@@ -256,7 +288,8 @@
          */
         else if (light > opaque * 0.1 && dark > opaque * 0.1) look = 'plate';
         // Mostly dark: warm white even with logos in their own colours.
-        else if (dark > opaque * 0.6) look = 'dark';
+        // One found (isFound) only where it is black or grey, not a deep red.
+        else if ((isFound(img.getAttribute('src')) ? ink : dark) > opaque * 0.6) look = 'dark';
         // Nothing drawn: a placeholder, shown as the initials.
         else if (opaque / (w * h) < 0.02) look = 'none';
         /*
@@ -274,9 +307,15 @@
       if (look === 'lit') {
         try { window.localStorage.setItem(LOGO_KEY + 'lit.' + img.getAttribute('src'), lit); } catch (e) { look = 'plate'; }
       }
+      if (isFound(img.getAttribute('src')) && look !== 'none') {
+        // Its copies do for a pale one. With none for one colour, it keeps its own.
+        look = look.replace(' pale', '');
+        if (!keepCopies(img, img.getAttribute('src'), look) && look === 'mark') look = 'plate';
+      }
       try { window.localStorage.setItem(LOGO_KEY + img.getAttribute('src'), look); } catch (e) {}
       // Every copy of this logo on the page, at once: by its address as judged, as a lit one's changes.
       var judged = img.getAttribute('src');
+      var one = copyOf('one.', judged), inked = inkHtml(judged);
       var same = /** @type {NodeListOf<HTMLImageElement>} */ (document.querySelectorAll('.glyph img[data-judge]'));
       for (var i = 0; i < same.length; i++) {
         if (same[i].getAttribute('src') !== judged) continue;
@@ -284,8 +323,10 @@
           if (up.tagName === 'SECTION' && up.getAttribute('data-key')) { rowChanged(up.getAttribute('data-key')); break; }
         }
         if (look === 'none') { /** @type {any} */ (same[i]).onerror(); continue; }
-        same[i].className = lookClass(look);
-        if (look === 'lit') { same[i].setAttribute('data-was', judged); same[i].src = lit; }
+        same[i].className = one ? 'mark' : lookClass(look) + (inked ? ' paired' : '');
+        if (inked) same[i].insertAdjacentHTML('afterend', inked);
+        if (one) same[i].src = one;
+        else if (look === 'lit') { same[i].setAttribute('data-was', judged); same[i].src = lit; }
         same[i].removeAttribute('data-judge');
         same[i].style.visibility = '';
       }

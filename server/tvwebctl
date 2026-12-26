@@ -245,10 +245,14 @@ release_home() {
 # which waits on the server. With "front", the input's app in front gives way
 # to that input. The marker says there is one; the server adds it back when
 # it starts.
+# Glasshouse IPTV is the last input while an app is open over a channel
+# (lib/iptvreturn.js), with a marker of its own, and is put back the same way.
 HOME_INPUT_APP=com.tvweb.homeinput
+IPTV_APP=com.tvweb.iptv
 release_home_input() {
   marker="$(dirname "$APP")/home-input-on"
-  [ -f "$marker" ] || return 0
+  iptv_marker="$(dirname "$APP")/iptv-last-input"
+  [ -f "$marker" ] || [ -f "$iptv_marker" ] || return 0
   ls_send=${TVWEB_EIM_SEND:-luna-send}
   last=$($ls_send -n 1 luna://com.webos.service.eim/getLastInput '{}' 2>/dev/null | tr -d '\r')
   phys_id=$(printf '%s' "$last" | sed -n 's/.*"physicalLastSourceId": *"\([^"]*\)".*/\1/p')
@@ -260,12 +264,17 @@ release_home_input() {
     phys_id=${saved%% *}
     phys_app=${saved#* }
     [ "$phys_id" != "$saved" ] || { phys_id=; phys_app=; }
+    [ -n "$phys_id" ] || [ ! -f "$iptv_marker" ] || { phys_id=HDMI_1; phys_app=com.webos.app.hdmi1; }
   fi
   case "$last" in
-    *"\"lastSourceAppId\": \"$HOME_INPUT_APP\""*|*"\"lastSourceAppId\":\"$HOME_INPUT_APP\""*)
+    *"\"lastSourceAppId\": \"$HOME_INPUT_APP\""*|*"\"lastSourceAppId\":\"$HOME_INPUT_APP\""*|\
+    *"\"lastSourceAppId\": \"$IPTV_APP\""*|*"\"lastSourceAppId\":\"$IPTV_APP\""*)
       [ -n "$phys_id" ] && [ -n "$phys_app" ] &&
-        $ls_send -n 1 luna://com.webos.service.eim/setLastInput "{\"type\":\"$phys_id\",\"appId\":\"$phys_app\"}" >/dev/null 2>&1 ;;
+        $ls_send -n 1 luna://com.webos.service.eim/setLastInput "{\"type\":\"$phys_id\",\"appId\":\"$phys_app\"}" >/dev/null 2>&1 &&
+        rm -f "$iptv_marker" ;;
+    *lastSourceAppId*) rm -f "$iptv_marker" ;;
   esac
+  [ -f "$marker" ] || return 0
   $ls_send -n 1 luna://com.webos.service.eim/deleteDevice "{\"appId\":\"$HOME_INPUT_APP\"}" >/dev/null 2>&1 && rm -f "$marker"
   [ "$1" = front ] && [ -n "$phys_app" ] || return 0
   case "$($ls_send -n 1 luna://com.webos.applicationManager/getForegroundAppInfo '{}' 2>/dev/null)" in

@@ -292,7 +292,7 @@ step('the CEC log goes on from the level the soundbar last confirmed, not from a
       sonosVolume.step(1);
       setTimeout(function () {
         assert.strictEqual(cec.following, true);
-        assert.deepEqual(cec.from, { level: 21, step: 2 });
+        assert.deepEqual(cec.from, { level: 21, step: 2, muted: false });
         next();
       }, 3000);
     }, 1000);

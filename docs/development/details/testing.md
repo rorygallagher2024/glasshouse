@@ -28,6 +28,8 @@ a redacted diagnostics download when the memory sample fails.
 
 `test-read-token-manage.js` checks generating and removing the read-only token: only with the main token, not from the TV or a browser signed in with the password, saved beside the other settings, shown once and in use without a restart. The dashboard check `visitServerTab` covers its row.
 
+`test-iptv-logos.js` checks the logos looked up for the TV's own channels: names matched whole, the country's folder first, only the channels given asked for, what was found kept over a restart, and a failure tried again an hour later. `test-iptv-logo-copies.js` checks them redrawn: lettering cut out of its box for one colour, white lettering dark on a white tile, and colours kept where one colour would leave a plain box.
+
 `test-tvchannels.js` checks the TV's own channels for Home Assistant: every option different, the channel on in Live TV or in Glasshouse, one put on by its option, number, name or id, and an empty answer asked again. `test-home.js` checks that Live TV's channel is followed for it with Home off.
 
 `test-ha.js` also checks that Home Assistant receives the TV display state, wake reason, and live IPTV programme metadata. It checks every known power state against the display enum, unknown readings, empty IPTV values and removal of retained sensor discovery when the media player is published.
@@ -211,6 +213,9 @@ apart from a change, and that a subscription that lapsed or failed, or was made
 from an address the TV no longer has, is made again.
 `test-homerelay.js` checks that the relay takes the volume keys without Home, and
 that one from before it could is not run for them.
+`test-cecvolume.js` also checks that the level, mute and step the CEC log held before
+the start are known with nothing handed on for them, and that the TV's Mute key
+turns the mute over once a press, corrected by the next report.
 The TV's Audio page waits for the first Sonos read only; after that it is
 answered from the last read while a held next read is still pending.
 
@@ -405,7 +410,7 @@ The dashboard checks exercise **Colour** and **Transparency** on the Appearance 
 
 `test-home.js` checks that Glasshouse Home pauses periodic LG Home preload requests in standby and reapplies the policy on wake.
 
-`test-home.js` also checks that restarting the compositor opens Home again only when Home or no app is in front, leaving an HDMI input or running app alone, and cancels any pending reopen if the TV enters standby.
+`test-home.js` also checks that restarting the compositor opens Home again only when Home or no app is in front, leaving an HDMI input or running app alone, and cancels any pending reopen if the TV enters standby. An input that was in front as the restart began is opened again where it lost its picture or nothing is in front, once, and not over something opened since.
 
 `test-bootwake.js` checks that LG's bootd config is copied with the Wake-on-LAN reasons opening Home, written again when LG's changes, left alone where it already maps them or someone else's file is in place, and removed again only when written here.
 
@@ -634,7 +639,7 @@ The Home layout checks verify that four HDMI inputs fit between the row margins,
 
 The Home news rest check reads the scrolling news line: it must scroll, wait while the screen saver covers Home, and scroll again after it.
 
-The Home pulse check reads the animation on the app in focus as a square tile, a card, a shaped tile without its name and in the Alternative View. Each must pulse, stop while the screen saver covers Home, and pulse again after it.
+The Home pulse check reads the animation on the app in focus as a square tile, a card, a shaped tile without its name and in the Alternative View, there also with an icon that fills its tile. Each must pulse, stop while the screen saver covers Home, and pulse again after it.
 
 The Home return check simulates the previous app still covering Home on the first heartbeat. The page must leave its resting state promptly whether webOS shows the page or sends the relaunch first.
 
@@ -868,6 +873,10 @@ switch-on, never again as it is left, nothing in standby, and the last physical
 input put back once the TV is on. `test-home-early.js` has the input's page open
 that input itself where the server does not answer, and `test-home.js` the
 switch with Glasshouse Home switched on, the IPTV app removed and an uninstall.
+
+`test-iptvreturn.js` checks which apps go back to the Glasshouse IPTV channel
+they were opened over as they close, and `test-home.js` that it is opened
+before the TV opens its last input.
 
 `test-iptv-headings.js` checks which names in a provider's list are
 headings left out of search and browse (`### UK General ###`), and that one
@@ -1266,3 +1275,5 @@ color spaces match and no `colorSpace` is supplied.
 The audio route tests cover stereo and six-channel RAW, transport-stream
 LPCM, missing and false signal flags, and ambiguous converters. They also
 check that Opus and MPEG audio do not inherit stale HDMI PCM properties.
+
+`test-home-aquarium.js` checks that preloading prepares Aquarium once, starts no frame loop until wake, follows a changed sky colour and releases the canvas when switched off.

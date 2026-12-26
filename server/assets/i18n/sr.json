@@ -5366,8 +5366,8 @@
     "from": "Return to the last input when an app closes"
   },
   "home.closeToInputDesc": {
-    "text": "Kada se aplikacija zatvori, televizor se vraća na poslednji ulaz, na primer TV uživo ili HDMI, umesto da otvori Glasshouse Home. Dugme Home i dalje otvara Glasshouse Home.",
-    "from": "When an app closes, the TV goes back to its last input, such as Live TV or HDMI, instead of opening Glasshouse Home. The Home button still opens Glasshouse Home."
+    "text": "Kada se aplikacija zatvori, televizor se vraća na poslednji ulaz, na primer TV uživo ili HDMI, umesto da otvori Glasshouse Home. Dugme Home i dalje otvara Glasshouse Home. Aplikacija otvorena preko kanala u Glasshouse IPTV vraća se na taj kanal.",
+    "from": "When an app closes, the TV goes back to its last input, such as Live TV or HDMI, instead of opening Glasshouse Home. The Home button still opens Glasshouse Home. An app opened over a Glasshouse IPTV channel goes back to that channel."
   },
   "srv.home.closeToInputFailed": {
     "text": "televizor nije dozvolio promenu onoga što se otvara kada se aplikacija zatvori",
@@ -22391,6 +22391,22 @@
   "home.tv.tunerWhereLg": {
     "text": "LG TV uživo",
     "from": "LG’s Live TV"
+  },
+  "home.tv.tunerLogos": {
+    "text": "Pronađi logotipe koji nedostaju",
+    "from": "Find missing logos"
+  },
+  "home.tv.tunerLogosDesc": {
+    "text": "Preuzima logotipe koje televizor nema iz tv-logos, javne zbirke na GitHubu, prema nazivu kanala.",
+    "from": "Gets logos the TV doesn’t have from tv-logos, a public collection on GitHub, by channel name."
+  },
+  "home.tv.tunerLogosBusy": {
+    "text": "Traženje logotipa…",
+    "from": "Looking for logos…"
+  },
+  "home.tv.tunerLogosFound": {
+    "text": "Pronađeno {n} od {total}",
+    "from": "Found {n} of {total}"
   },
   "home.tv.menuLg": {
     "text": "Otvori u LG TV uživo",

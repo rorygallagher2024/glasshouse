@@ -466,10 +466,11 @@ var steps = [
         console.log = function (line) { logged.push(String(line)); log.apply(console, arguments); };
         // A picture as a C2 reports one: activate and hdmiSignalExist both true.
         foreground = 'com.webos.app.hdmi1'; pidOf = { 'com.webos.app.hdmi1': 2439 }; behind = []; sending = true; signal = true;
-        setTimeout(function () {
+        var waits = function () { return logged.filter(function (l) { return /restart waits/.test(l); }); };
+        waitFor(function () { return waits().length > 0; }, function () { setTimeout(function () {
           console.log = log;
           assert.deepEqual(kills, [], 'not while the input in front has a picture');
-          assert.deepEqual(logged.filter(function (l) { return /restart waits/.test(l); }),
+          assert.deepEqual(waits(),
             ['nosignal: the input app restart waits: com.webos.app.hdmi1, in front, has a picture'], 'why it waits, logged once');
           // The source goes to sleep: the link stays up (activate) but no signal
           // comes in, as a MacBook asleep on a C2's HDMI 2.
@@ -485,7 +486,7 @@ var steps = [
             next();
           });
         }, 'the restart of the restored process', 2000);
-        }, 100);
+        }, 100); }, 'why it waits', 2000);
       }, 100);
     });
   },

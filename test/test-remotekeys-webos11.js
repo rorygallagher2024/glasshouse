@@ -450,6 +450,8 @@ function fakeLibrary(homeOn) {
   opts.onInputBarKey = function () { lab.barKeys++; };
   // Told at each restart of the compositor, so Glasshouse Home's view is opened afresh.
   opts.compositorRestarted = function () { lab.restarts++; };
+  // What had been run by the time the restart was told of.
+  opts.compositorRestarting = function () { lab.toldAt = lab.execs.slice(); };
   opts.guideExec = function (file, args, o, cb) {
     lab.execs.push(file);
     // A file a mount was made from cannot be written over: each mount has a copy of its own.
@@ -499,6 +501,7 @@ step('Guide opens Glasshouse Home\'s guide where LG\'s key handler can be change
         { action: 'launch', id: 'com.webos.app.home', fgAppIdsForByPass: TV_GUIDE.fgAppIdsForByPass });
       assert.deepEqual(lab.execs, ['mount', 'systemctl'], 'the library mounted and the compositor restarted once');
       assert.strictEqual(lab.restarts, 1, 'and Glasshouse Home told');
+      assert.deepEqual(lab.toldAt, ['mount'], 'and before the restart too, while the TV still names what is in front');
       assert.ok(lab.sameBytes(fs.readFileSync(lab.lib), lab.make(true, '')));
       set('guide', 'lg', '', function () {
         assert.deepEqual(tv.configs['com.webos.keyaction.tvGuide'], TV_GUIDE);
