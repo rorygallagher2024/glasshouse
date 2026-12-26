@@ -2361,6 +2361,7 @@
  "metrics.sys.wifiMac": {"from": "Wi-Fi MAC", "text": "MAC adresa Wi-Fi"},
  "metrics.sys.wiredMac": {"from": "Wired MAC", "text": "MAC adresa kabelové sítě"},
  "metrics.sys.wol.desc": {"from": "Turns on from a packet on the network", "text": "Zapne se po přijetí paketu v síti"},
+ "metrics.lastMinute": {"text": "Poslední minuta", "from": "Last minute"},
  "metrics.system": {"from": "System", "text": "Systém"},
  "metrics.systemInfo": {"from": "System info", "text": "Informace o systému"},
  "metrics.tcon": {"from": "TCON Firmware", "text": "Firmware TCON"},

@@ -2350,6 +2350,7 @@
  "metrics.sys.wifiMac": {"from": "Wi-Fi MAC", "text": "Wi-Fi-MAC"},
  "metrics.sys.wiredMac": {"from": "Wired MAC", "text": "Langallinen MAC"},
  "metrics.sys.wol.desc": {"from": "Turns on from a packet on the network", "text": "Käynnistyy verkosta tulevasta paketista"},
+ "metrics.lastMinute": {"text": "Viime minuutti", "from": "Last minute"},
  "metrics.system": {"from": "System", "text": "Järjestelmä"},
  "metrics.systemInfo": {"from": "System info", "text": "Järjestelmätiedot"},
  "metrics.tcon": {"from": "TCON Firmware", "text": "TCON-laiteohjelmisto"},

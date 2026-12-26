@@ -1,20 +1,13 @@
 // The readouts, the app launcher and tick(), the 2s telemetry poll that fills them.
 
-/* Level is carried by fill and opacity, never by hue - so "hi" is a state
-   class that brightens the row rather than turning it red. */
 const ROWS = [
-  { k: 'cpu',   label: t('metrics.processor', 'Processor'), warn: 85 },
-  { k: 'mem',   label: t('metrics.memory', 'Memory'),       warn: 90 },
-  /* No threshold either: these TVs keep a compressed swap mostly full in
-     ordinary use, so a high figure is not a fault. */
-  { k: 'swap',  label: t('metrics.swap', 'Swap'),           warn: 101, flat: true },
-  /* Throughput has no threshold to cross - warn: 101 was the tell. A level
-     hue on it would be a lie, and the fixed blue it used to carry read as
-     level anyway, sitting in a column where every other bar meant exactly
-     that. Its domain shows on the unit instead. */
-  { k: 'net',   label: t('metrics.network', 'Network'),    warn: 101, flat: true }
+  { k: 'cpu', label: t('metrics.processor', 'Processor') },
+  { k: 'mem', label: t('metrics.memory', 'Memory') },
+  // Compressed swap is often full in normal use. Neither it nor network
+  // throughput has a warning threshold.
+  { k: 'swap', label: t('metrics.swap', 'Swap') },
+  { k: 'net', label: t('metrics.network', 'Network') }
 ];
-const FLAT = Object.fromEntries(ROWS.map(r => [r.k, !!r.flat]));
 
 /*
  * The hero stays white through the whole normal operating band, and only takes
@@ -78,9 +71,10 @@ if (typeof document !== 'undefined') {
 
 q('readouts').innerHTML = ROWS.map(r =>
   `<div class="r" id="row-${r.k}">
-     <div><div class="lbl">${r.label}</div><div class="sub" id="sub-${r.k}"></div></div>
-     <div class="track"><b id="bar-${r.k}" style="width:0%"></b></div>
+     <div class="lbl">${r.label}</div>
      <div class="v num" id="val-${r.k}">—</div>
+     <svg id="trend-${r.k}" viewBox="0 0 244 52" preserveAspectRatio="none" aria-hidden="true"></svg>
+     <div class="sub" id="sub-${r.k}"></div>
    </div>`).join('');
 
 // The sound system followed over ARC has not reported its level, so none is shown.
@@ -195,13 +189,60 @@ function trace(vals) {
   q('trace').innerHTML = out;
 }
 
+// Keep the last minute in this browser. A suspended page or a missed poll
+// leaves a gap instead of drawing a trend through a period with no readings.
+const overviewSamples = [];
+function recordOverview(now, cpu, mem, swap, net) {
+  const previous = overviewSamples[overviewSamples.length - 1];
+  if (previous && now < previous.time) overviewSamples.length = 0;
+  while (overviewSamples.length && now - overviewSamples[0].time > 60000) overviewSamples.shift();
+  overviewSamples.push({ time: now, cpu, mem, swap, net });
+  if (overviewSamples.length > 120) overviewSamples.shift();
+}
+
+function overviewTrend(key) {
+  const latest = overviewSamples[overviewSamples.length - 1];
+  if (!latest || !Number.isFinite(latest[key])) return '';
+  // Percentages share the same scale. Network traffic has no known ceiling.
+  const max = key === 'net' ? Math.max(1, ...overviewSamples.map(s => s.net || 0)) : 100;
+  let path = '', area = '', last = null, start, x, y;
+  for (const sample of overviewSamples) {
+    if (!Number.isFinite(sample[key])) {
+      if (last) area += ` L${x} 52H${start}Z`;
+      last = null;
+      continue;
+    }
+    const gap = !last || sample.time - last.time > 6000;
+    if (gap && last) area += ` L${x} 52H${start}Z`;
+    x = Math.round(240 - (latest.time - sample.time) / 250);
+    y = Math.round(49 - 46 * Math.max(0, Math.min(1, sample[key] / max)));
+    if (gap) start = x;
+    const point = (gap ? 'M' : 'L') + x + ' ' + y;
+    path += point;
+    area += point;
+    last = sample;
+  }
+  return `<path d="${area} L240 52H${start}Z" fill="currentColor" opacity=".09"/>
+    <path d="${path}" vector-effect="non-scaling-stroke" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    <circle cx="240" cy="${y}" r="3" fill="currentColor"/>`;
+}
+
+function drawOverview() {
+  if (activeTab !== 'metrics' || metricsSubView !== 'overview') return;
+  for (const { k } of ROWS) {
+    const chart = q('trend-' + k);
+    const html = overviewTrend(k);
+    if (chart.lastDrawing !== html) {
+      chart.innerHTML = html;
+      chart.lastDrawing = html;
+    }
+  }
+}
+
 function row(k, val, pct, sub, warn) {
-  q('val-' + k).innerHTML = val;
-  const bar = q('bar-' + k);
-  bar.style.width = Math.max(0, Math.min(100, pct)) + '%';
-  bar.style.background = FLAT[k] ? 'var(--w60)' : headroom(pct, warn);
+  q('val-' + k).innerHTML = Number.isFinite(pct) ? val : '—';
+  q('trend-' + k).style.color = !warn || !Number.isFinite(pct) ? 'var(--w80)' : headroom(pct, warn);
   q('sub-' + k).textContent = sub || '';
-  q('row-' + k).classList.toggle('hi', pct >= warn);
 }
 
 // For the Game tab, which names inputs as the TV does.
@@ -554,18 +595,20 @@ async function tick() {
     row('cpu', d.load + '<small>%</small>', d.load, cores, 85);
 
     lastMemTotalMb = d.mem.total ? d.mem.total / 1024 : 0;
-    const mu = d.mem.total ? 100 * (d.mem.total - d.mem.avail) / d.mem.total : 0;
+    const mu = d.mem.total ? 100 * (d.mem.total - d.mem.avail) / d.mem.total : NaN;
+    q('row-mem').hidden = !d.mem.total;
     row('mem', mu.toFixed(0) + '<small>%</small>', mu,
         mb(d.mem.total - d.mem.avail) + ' / ' + mb(d.mem.total) + ' MB', 90);
 
-    const su = d.swap.total ? 100 * (d.swap.total - d.swap.free) / d.swap.total : 0;
+    const su = d.swap.total ? 100 * (d.swap.total - d.swap.free) / d.swap.total : NaN;
+    q('row-swap').hidden = !d.swap.total;
     row('swap', su.toFixed(0) + '<small>%</small>', su,
         mb(d.swap.total - d.swap.free) + ' / ' + mb(d.swap.total) + ' MB' +
-        (d.swap.backing ? ' ' + d.swap.backing : ''), 101);
+        (d.swap.backing ? ' ' + d.swap.backing : ''));
 
     // Wired sets report no wlan0; hide rather than showing a blank signal.
     q('row-net').hidden = !(d.wifi || d.net);
-    const rx = d.net ? (d.net.rx / 1024) : 0, tx = d.net ? (d.net.tx / 1024) : 0;
+    const rx = d.net && Number.isFinite(d.net.rx) ? d.net.rx / 1024 : NaN, tx = d.net ? (d.net.tx / 1024) : 0;
     /* Totals are per-interface and come from whichever link the rate was
        measured on, so a Wi-Fi set reads its own counters, not a dormant eth0. */
     const nt = d.netTotal;
@@ -576,8 +619,10 @@ async function tick() {
     else if (d.wifiPercent) netParts.push(t('metrics.sys.signalPercent', 'Signal {percent}%', { percent: d.wifiPercent }));
     if (tx > 0) netParts.push(t('metrics.net.up', '{rate} kB/s up', { rate: tx.toFixed(0) }));
     if (nt) netParts.push('↓ ' + bytes(nt.rx) + ' ↑ ' + bytes(nt.tx));
-    row('net', rx.toFixed(0) + '<small>kB/s</small>', Math.min(100, rx / 20),
-        netParts.join('  ·  ') || t('metrics.net.connected', 'Connected'), 101);
+    row('net', rx.toFixed(0) + '<small>kB/s</small>', rx,
+        netParts.join('  ·  ') || t('metrics.net.connected', 'Connected'));
+    recordOverview(lastOk, d.load, mu, su, rx);
+    drawOverview();
 
     // System info: what the TV is, what it runs and how it is connected.
     if (typeof sysinfoStats === 'function') sysinfoStats(d);
@@ -606,8 +651,10 @@ async function tick() {
     }
     /* Flash wear is independent of panel type, but the counters do not exist
        on webOS 3.x - drop the cells rather than print "unknown" twice. */
-    const wear_ = !(d.capabilities && d.capabilities.emmcWear === false) && !(d.emmc && d.emmc.wear === 'unknown');
+    const wear_ = !(d.capabilities && d.capabilities.emmcWear === false) &&
+      !!(d.emmc && d.emmc.wear && d.emmc.wear !== 'unknown');
     q('flash-row').hidden = !wear_;
+    q('meter-storage').hidden = !st_ && !wear_;
     if (wear_) {
       const wear = (d.emmc && d.emmc.wear) || '';
       q('flash-wear').textContent = wear.replace('-', '–') || '—';

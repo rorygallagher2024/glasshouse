@@ -2,7 +2,7 @@
 
 See how the TV is running: temperature, memory, network, what is plugged in, and how long you watch.
 
-![Metrics tab: processor, memory, swap and network readouts](../screenshots/metrics-system.png)
+![Metrics Overview with example processor, memory, swap and network readings](../screenshots/metrics-system.png)
 
 | View | What it shows |
 | :-- | :-- |
@@ -13,6 +13,8 @@ See how the TV is running: temperature, memory, network, what is plugged in, and
 | **[Watch time](#watch-time)** | How long each app and input is used |
 | **[TV activity](#tv-activity)** | What happened recently |
 | **[System info](#system-info)** | Model, software, hardware and network addresses |
+
+The graphs in **Overview** fill as the dashboard collects readings. They show the last minute of processor, memory and swap usage, plus incoming network traffic. A gap means a reading was unavailable. For longer trends, open **Performance**.
 
 A mostly full swap is normal on these TVs.
 

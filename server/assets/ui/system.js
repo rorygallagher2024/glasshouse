@@ -220,7 +220,7 @@ function setMetricsSubView(view) {
     });
     if (typeof syncSubtabs === 'function') syncSubtabs(nav);
   }
-  if (metricsSubView === 'overview' && typeof relayout === 'function') relayout(false);
+  if (metricsSubView === 'overview') drawOverview();
   if (cpuPanelOpen()) {
     loadProcesses();
     startCpuPolling();

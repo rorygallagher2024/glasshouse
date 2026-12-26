@@ -3632,6 +3632,7 @@
  "metrics.sys.wifiMac": {"text": "WLAN-MAC", "from": "Wi-Fi MAC"},
  "metrics.sys.wiredMac": {"text": "Kabel-MAC", "from": "Wired MAC"},
  "metrics.sys.wol.desc": {"text": "Schaltet sich durch ein Paket aus dem Netzwerk ein", "from": "Turns on from a packet on the network"},
+ "metrics.lastMinute": {"text": "Letzte Minute", "from": "Last minute"},
  "metrics.system": {"text": "System", "from": "System"},
  "metrics.systemInfo": {"text": "Systeminfo", "from": "System info"},
  "metrics.tcon": {"text": "TCON-Firmware", "from": "TCON Firmware"},
