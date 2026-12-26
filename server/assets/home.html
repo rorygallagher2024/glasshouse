@@ -1051,7 +1051,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     keepBehindGuide: function () { return false; },
     togglePlayerGuide: noop,
     openLast: function () { return false; },
-    lastTvChannel: function () { return null; },
+    channelOf: function () { return null; },
     playingTv: function () { return false; },
     openPlayer: noop,
     openPlayerMenu: noop,
@@ -1203,6 +1203,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       stopPreview: stopPreview,
       tilePreview: tilePreview,
       toast: toast,
+      tvTileChannel: tvTileChannel,
       wallVideoYield: wallVideoYield,
       within: within,
       layout: function () { return layout; },
@@ -3464,14 +3465,25 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
 
   function openFromTile(plays) {
-    var all = iptv.lineupItems(), at = plays && plays !== LAST_TV ? iptv.indexIn(all, plays) : -1;
-    var it = at === -1 ? null : all[at];
-    if (plays === LAST_TV) {
-      var tile = items('dev').filter(function (d) { return d.tuner; })[0];
-      it = iptv.lastTvChannel(tile && tile.channel && tile.channel.plays);
-    }
+    var it = iptv.channelOf(plays === LAST_TV ? tvTilePlays() : plays);
     if (!it) return iptv.openGuide(null);
     iptv.openPlayer(it, null, null, rowKey());
+  }
+
+  function tvTile() { return ((data && data.devices) || []).filter(function (d) { return d.tuner; })[0]; }
+  // The guide's id of the channel the TV's tile names, which OK on it plays, or ''. The IPTV app has no tile.
+  function tvTilePlays() {
+    var tile = tvTile();
+    return (tile ? tile.channel && tile.channel.plays : data && data.lastTv) || '';
+  }
+  // The tile's channel after another was watched here, ahead of the next catalogue, which is then read whole.
+  function tvTileChannel(channel) {
+    if (!data) return;
+    var tile = tvTile();
+    if (tile) tile.channel = channel;
+    data.lastTv = (channel && channel.plays) || null;
+    data.rev = null;
+    if (tile && !iptv.player.open && !state.arranging) renderWhenStill();
   }
 
   // Whether the TV's tile opens in Glasshouse: its own channels play there, as chosen on the TV & Radio tab.
@@ -3891,7 +3903,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!it) return null;
     if (row === 'dev' && it.tuner) {
       var ch = it.channel;
-      return ch && ch.id && !hidden('dev', it.id) ? { key: 'ch' + ch.id, row: row, col: col, item: ch, port: 0 } : null;
+      // One that asks for the PIN is not previewed without it.
+      return ch && ch.id && !ch.locked && !hidden('dev', it.id) ? { key: 'ch' + ch.id, row: row, col: col, item: ch, port: 0 } : null;
     }
     if (row === 'dev' && !it.unused && it.port >= 1 && it.port <= 4) return { key: 'hdmi' + it.port, row: row, col: col, item: it, port: it.port };
     if (row === 'iptv' && !it.add && !it.guide && iptv.inPlayer(it) && !iptv.tvUnplayable(it) && !iptv.lockedNow(it)) return { key: 'tv' + it.id, row: row, col: col, item: it, port: 0, tv: true };
@@ -3911,6 +3924,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (lastOn.kind === 'input' && list[i].port === lastOn.port && (target = tileTarget('dev', list[i], i))) return target;
     }
     if (lastOn.kind === 'channel' && lastOn.channel && lastOn.channel.id) {
+      // Where the channels play in Glasshouse, its tile's own channel, which can be another.
+      if (tuner && tvOpensHere()) return tuner;
       if (tuner) return { key: 'ch' + lastOn.channel.id, row: 'dev', col: tuner.col, item: lastOn.channel, port: 0 };
       if (layout.previewInTile !== true) return { key: 'ch' + lastOn.channel.id, row: 'dev', col: -1, item: lastOn.channel, port: 0 };
     }
@@ -5528,7 +5543,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (!iptv.lineupReady() && Date.now() - lastAsked < 20000) return setTimeout(openAskedGuide, 700);
       lastAsked = 0;
       clearForPlayer();
-      if (iptv.openLast(tvAsked)) {
+      if (tvAsked ? iptv.openLast(tvTilePlays()) : iptv.openLast()) {
         guideAsked = false;
         return guideShown();
       }

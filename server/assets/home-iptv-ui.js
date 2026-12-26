@@ -545,14 +545,14 @@
       var kept = JSON.parse(window.localStorage.getItem(RECENT_KEY) || '[]');
       if (Object.prototype.toString.call(kept) === '[object Array]') recent = kept.filter(function (id) { return typeof id === 'string'; }).slice(0, RECENT_MAX);
     } catch (e) {}
-    // The last of the TV's own channels, kept apart: any number of IPTV channels watched since leaves it.
-    var LAST_TV_KEY = 'gh-iptv-last-tv';
-    var lastTv = '';
-    try { lastTv = window.localStorage.getItem(LAST_TV_KEY) || ''; } catch (e) {}
+    var tvNoted = 0;
     function noteWatched(it) {
-      if (fromTv(it) && it.id && lastTv !== it.id) {
-        lastTv = it.id;
-        try { window.localStorage.setItem(LAST_TV_KEY, lastTv); } catch (e) {}
+      // The server keeps the last of the TV's own, and answers with what its tile now names and opens.
+      if (fromTv(it) && it.id) {
+        var asked = ++tvNoted;
+        postJson('/api/iptv/watched', { id: it.id }, function (r) {
+          if (r && r.ok && asked === tvNoted) h.tvTileChannel(r.channel);
+        });
       }
       if (!it || !it.id || recent[0] === it.id) return;
       recent = [it.id].concat(recent.filter(function (id) { return id !== it.id; })).slice(0, RECENT_MAX);
@@ -693,11 +693,11 @@
      * The channel last watched, for the Glasshouse IPTV app opened on it
      * (home.html, openAskedGuide). Back from it shows the guide on it, as from
      * a channel picked there: a remote may have no other key for the guide.
-     * false where none has been watched or the lineup no longer has it. onTvOnly:
-     * the last of the TV's own channels, for the TV's tile (lastTvChannel).
+     * false where none has been watched or the lineup no longer has it. tvId:
+     * for the TV's tile, the channel that opens instead, '' where there is none.
      */
-    function openLast(onTvOnly) {
-      var it = onTvOnly ? lastTvChannel() : lastWatched();
+    function openLast(tvId) {
+      var onTvOnly = typeof tvId === 'string', it = onTvOnly ? channelOf(tvId) : lastWatched();
       if (!it) return false;
       openPlayer(it);
       // The one before it, from before the app was last closed.
@@ -711,18 +711,10 @@
     }
 
     function fromTv(it) { return !!it && (!!it.tuner || (it.sources || []).some(function (s) { return !!s.tuner; })); }
-    /*
-     * The TV's own channel that its tile opens: the one LG's Live TV was on
-     * just before, else the last one watched here, else lgLast, the one LG
-     * says was last on. null where there is none that plays here.
-     */
-    function lastTvChannel(lgLast) {
-      var items = lineupItems(), ids = [onTv(), lastTv].concat(recent, lgLast || '');
-      for (var i = 0; i < ids.length; i++) {
-        var at = ids[i] ? indexIn(items, ids[i]) : -1;
-        if (at !== -1 && fromTv(items[at]) && inPlayer(items[at])) return items[at];
-      }
-      return null;
+    // The lineup's channel of that id, else null.
+    function channelOf(id) {
+      var items = lineupItems(), at = id ? indexIn(items, id) : -1;
+      return at === -1 ? null : items[at];
     }
 
     /*
@@ -4076,7 +4068,7 @@
       keepBehindGuide: keepBehindGuide,
       togglePlayerGuide: togglePlayerGuide,
       openLast: openLast,
-      lastTvChannel: lastTvChannel,
+      channelOf: channelOf,
       playingTv: function () { return player.open && fromTv(playerChannel()); },
       openPlayer: openPlayer,
       openPlayerMenu: openPlayerMenu,

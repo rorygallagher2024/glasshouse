@@ -7127,10 +7127,18 @@ async function visitTvGuideTile(browser, base, problems) {
   const fail = m => problems.push('TV Guide tile: ' + m);
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => fail(e.message));
+  // Chrome has no tuner: a channel it refused would be handed to LG's Live TV. /api/iptv/tune answers as if tuned.
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.load = function () {};
+    HTMLMediaElement.prototype.pause = function () {};
+    HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
+    Object.defineProperty(HTMLMediaElement.prototype, 'onerror', { set: function () {}, get: function () { return null; } });
+  });
   const layout = { rows: ['app', 'dev', 'ch', 'sport', 'iptv'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
     channels: [], hintSeen: true, searchHintSeen: true, picture: true };
   const own = [1, 2].map(n => ({ id: 'p0000000000:t' + n, pl: 'p0000000000', key: 't' + n, sid: 's0000000a', number: '10' + n, name: 'Harbour ' + n, group: 'satellite', tuner: 'satellite' }));
-  let onTv = null, here = false, ch = [], app = false;
+  let onTv = null, here = false, ch = [], app = false, last = null;
+  const lg = n => ({ id: 'lg' + n, number: '10' + n, name: 'Harbour ' + n, plays: 'p0000000000:t' + n });
   const files = [], opens = [], tunes = [];
   page.on('request', r => { if (/\/api\/iptv\/tune/.test(r.url()) && r.method() === 'POST') tunes.push(r.postDataJSON()); });
   page.on('request', r => { if (/\/api\/home\/open/.test(r.url())) opens.push(r.postDataJSON()); });
@@ -7140,12 +7148,28 @@ async function visitTvGuideTile(browser, base, problems) {
       sections: [{ id: 's0000000a', kind: 'group', pl: 'p0000000000', group: 'tuner', name: '', tuner: 'satellite', start: 101, end: 102, count: 2, state: 'ready' },
         { id: 's0000000b', kind: 'group', pl: 'p0000000000', group: 'tuner-aerial', name: '', tuner: 'aerial', start: 11, end: 13, count: 3, state: 'ready' }] }
     : /\/schedule/.test(r.request().url()) ? [] : { ok: true, guide: {}, reminders: [], recordings: [], series: [], events: [] } }));
-  await page.route('**/api/home/**', r => r.fulfill({ json: !/\/catalogue/.test(r.request().url()) ? { ok: true, build: 'tv', layoutVersion: 1, kind: null }
-    : { ok: true, rev: 'a', layoutVersion: 1, onTv, layout, apps: [{ id: 'app0', title: 'App 0' }], channels: ch, iptv: [],
-      devices: [{ id: 'tv', name: 'TV', input: 'tv', tuner: true, port: 0 }, { id: 'hdmi1', name: 'Console', input: 'hdmi1', port: 1 }],
+  await page.route('**/api/iptv/tune', r => r.fulfill({ json: { ok: true, tuned: true } }));
+  // The server's part: the channel being watched is the one the TV's tile has from then on.
+  await page.route('**/api/iptv/watched', r => {
+    const n = own.findIndex(c => c.id === r.request().postDataJSON().id) + 1;
+    last = lg(n);
+    return r.fulfill({ json: { ok: true, channel: last } });
+  });
+  await page.route('**/api/home/**', r => r.fulfill({ json: /\/now/.test(r.request().url()) && here ? { ok: true, kind: 'channel', channel: { id: 'lg1', number: '101', name: 'Harbour 1' } }
+    : !/\/catalogue/.test(r.request().url()) ? { ok: true, build: 'tv', layoutVersion: 1, kind: null }
+    : { ok: true, rev: 'a' + JSON.stringify(last), layoutVersion: 1, onTv, lastTv: last && last.plays, layout, apps: [{ id: 'app0', title: 'App 0' }], channels: ch, iptv: [],
+      devices: [{ id: 'tv', name: 'TV', input: 'tv', tuner: true, port: 0, channel: last }, { id: 'hdmi1', name: 'Console', input: 'hdmi1', port: 1 }],
       guideTile: { id: 'tv-guide', name: 'TV Guide', kind: 'guide' }, iptvStatus: { count: 0, lineup: 2, lineupRevision: 1, tuner: true, tunerHere: here },
       sources: { apps: true, devices: true, channels: 1, iptv: app }, order: { app: ['app0'], dev: ['tv', 'tv-guide', 'hdmi1'], ch: ch.map(c => c.id), iptv: [] } } }));
   const focused = () => page.evaluate(() => { const e = document.querySelector('.tile.focus .nm'); return e ? e.textContent : ''; });
+  // Back takes the banner or a message off first, and then leaves the player.
+  const leave = async () => {
+    await page.waitForSelector('#stage.playing');
+    for (let i = 0; i < 4 && await page.evaluate(() => !!document.querySelector('#stage.playing')); i++) {
+      await page.evaluate(() => { for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { keyCode: 461, bubbles: true })); });
+      await page.waitForTimeout(100);
+    }
+  };
   try {
     await page.goto(base + '/assets/home.html');
     await page.waitForSelector('.row[data-key="dev"] .tile');
@@ -7203,30 +7227,47 @@ async function visitTvGuideTile(browser, base, problems) {
     if (!await waitUntil(page, () => opens.length) || opens[0].id !== 'tv' || opens[0].here) fail('the TV tile asked for ' + JSON.stringify(opens));
     if (await page.locator('#gBody .gr').count()) fail('the TV tile opened the guide with LG\'s Live TV chosen');
     here = true;
-    const watched = ids => page.evaluate(ids => localStorage.setItem('gh-iptv-recent', JSON.stringify(ids)), ids);
+    const tvPath = () => page.evaluate(() => { const e = document.querySelector('.row[data-key="dev"] .tile.tuner'); return e ? e.textContent : ''; });
     onTv = null;
-    await watched([]);
     await pressTv();
     await page.waitForFunction(() => document.querySelectorAll('#gBody .gr').length === 2);
     if (opens.some(o => !o.here)) fail('the TV tile opened LG\'s Live TV too: ' + JSON.stringify(opens));
     await page.keyboard.press('Escape');
     if (!await waitUntil(page, async () => await focused() === 'TV')) fail('leaving the guide from the TV tile went to "' + await focused() + '"');
-    // One watched before: on it, with no guide, and back on the tile.
-    await watched(['p1:gone', own[1].id, own[0].id]);
+    // LG's Live TV was last on 101 and Glasshouse on 102: the tile names, previews and opens 102, with no guide, and is back in focus after.
+    last = lg(2);
+    layout.livePreview = true;
     tunes.length = 0;
-    await pressTv();
+    await page.reload();
+    await page.waitForSelector('.row[data-key="dev"] .tile');
+    if (!/102 Harbour 2/.test(await tvPath())) fail('the TV tile names "' + await tvPath() + '", not the channel it opens');
+    await page.keyboard.press('ArrowDown');
+    const previewed = () => page.evaluate(() => { const s = document.querySelector('#pvVideo source'); return s ? s.getAttribute('src') : ''; });
+    if (!await waitUntil(page, async () => await previewed() === 'tv://lg2')) fail('the TV tile previewed "' + await previewed() + '", not the channel it opens');
+    await page.keyboard.press('Enter');
     if (!await waitUntil(page, () => tunes.length) || tunes[0].key !== own[1].key) fail('the TV tile tuned ' + JSON.stringify(tunes) + ', not the channel last watched');
     if (await page.locator('#gBody .gr').count()) fail('the TV tile opened the guide over the channel');
-    await page.keyboard.press('Escape');
-    if (!await waitUntil(page, async () => await page.evaluate(() => !document.querySelector('#preview.full')) && await focused() === 'TV')) fail('leaving the TV tile\'s channel went to "' + await focused() + '"');
+    await leave();
+    if (!await waitUntil(page, async () => await page.evaluate(() => !document.querySelector('#stage.playing')) && await focused() === 'TV')) fail('leaving the TV tile\'s channel went to "' + await focused() + '"');
+    // Another channel in the player: the tile has that one at once, and opens it.
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#stage.playing', { timeout: 4000 });
+    await page.keyboard.press('PageUp');
+    if (!await waitUntil(page, () => last.id === 'lg1')) fail('channel up in the player was not noted as watched');
+    await leave();
+    if (!await waitUntil(page, async () => /101 Harbour 1/.test(await tvPath()))) fail('after another channel the TV tile names "' + await tvPath() + '"');
+    tunes.length = 0;
+    await page.keyboard.press('Enter');
+    if (!await waitUntil(page, () => tunes.length) || tunes[0].key !== own[0].key) fail('after another channel the TV tile tuned ' + JSON.stringify(tunes));
+    layout.livePreview = false;
+    last = lg(2);
     // The Glasshouse IPTV app opened by a bar's TV tile, with Open on the last channel off.
     tunes.length = 0;
     app = true;
     await page.goto(base + '/assets/home.html?mode=iptv&tv=1');
     if (!await waitUntil(page, () => tunes.length) || tunes[0].key !== own[1].key) fail('the bars\' TV tile tuned ' + JSON.stringify(tunes));
-    // An IPTV channel playing, and enough of them watched to fill the recent list: still the last TV channel.
+    // Over an IPTV channel playing: still the last TV channel.
     own.push({ id: 'p1:x1', pl: 'p1', key: 'x1', sid: 's0000000c', number: '900', name: 'Island News', group: 'News' });
-    await watched([own[2].id].concat([1, 2, 3, 4, 5, 6, 7, 8].map(n => 'p1:y' + n)));
     await page.goto(base + '/assets/home.html?mode=iptv&pl=p1&key=x1');
     await page.waitForSelector('#stage.playing', { timeout: 4000 });
     tunes.length = 0;
@@ -7236,8 +7277,7 @@ async function visitTvGuideTile(browser, base, problems) {
     });
     if (!await waitUntil(page, () => tunes.length) || tunes[0].key !== own[1].key) fail('the TV tile over an IPTV channel tuned ' + JSON.stringify(tunes));
     own.splice(2);
-    await page.evaluate(() => localStorage.removeItem('gh-iptv-last-tv'));
-    await watched([]);
+    last = null;
     await page.goto(base + '/assets/home.html?mode=iptv&tv=1');
     await page.waitForSelector('#stage.guiding:not(.playing) .gr.focus', { timeout: 4000 });
     app = false;
@@ -7257,8 +7297,8 @@ async function visitTvGuideTile(browser, base, problems) {
     await pressCh(false);
     if (!await waitUntil(page, () => tunes.length) || tunes[0].key !== own[0].key) fail('the channel tile tuned ' + JSON.stringify(tunes));
     if (opens.some(o => o.kind === 'ch' && !o.here)) fail('the channel tile opened LG\'s Live TV: ' + JSON.stringify(opens));
-    await page.keyboard.press('Escape');
-    if (!await waitUntil(page, async () => await page.evaluate(() => !document.querySelector('#preview.full')) && await chTile() === '0')) fail('leaving the player went to "' + await chTile() + '", not the channel\'s tile');
+    await leave();
+    if (!await waitUntil(page, async () => await page.evaluate(() => !document.querySelector('#stage.playing')) && await chTile() === '0')) fail('leaving the player went to "' + await chTile() + '", not the channel\'s tile');
     await pressCh(true);
     if (!await waitUntil(page, () => opens.some(o => o.kind === 'ch' && o.id === 'lg2' && !o.here))) fail('a channel only LG\'s can show asked for ' + JSON.stringify(opens));
     if (tunes.length) fail('a channel only LG\'s can show was tuned in the page');

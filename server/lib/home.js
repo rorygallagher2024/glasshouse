@@ -2380,11 +2380,14 @@ function catalogueReply(cb, opts) {
       wallpapers: null,
       text: {}
     };
-    slim.rev = crypto.createHash('sha1').update(JSON.stringify(slim)).digest('hex').slice(0, 16);
-    slim.layoutVersion = version;
-    return channelOnTv(function (id) {
-      slim.onTv = id;
-      cb(slim);
+    return tileChannelItem(function (last) {
+      slim.lastTv = last;
+      slim.rev = crypto.createHash('sha1').update(JSON.stringify(slim)).digest('hex').slice(0, 16);
+      slim.layoutVersion = version;
+      channelOnTv(function (id) {
+        slim.onTv = id;
+        cb(slim);
+      });
     });
   }
   catalogue(function (c) {
@@ -2473,6 +2476,7 @@ function playsIn(ch) {
   var out = /** @type {any} */ ({});
   Object.keys(ch).forEach(function (k) { out[k] = ch[k]; });
   out.plays = id;
+  if (iptvModule.tunerLocked && iptvModule.tunerLocked(id)) out.locked = true;
   return out;
 }
 
@@ -2560,7 +2564,7 @@ function recommendedCards(c, cb) {
  */
 function tunerTile(chans, cb) {
   if (!chans || !chans.length) return cb(null);
-  lastChannelId(function (chId) {
+  tileChannelId(function (chId) {
     /** @type {any} */
     var hit = null;
     chans.forEach(function (ch) { if (ch.id === chId) hit = ch; });
@@ -2570,6 +2574,36 @@ function tunerTile(chans, cb) {
     if (iptvAppFn && iptvModule && iptvModule.tunerHere && iptvModule.tunerHere()) tile.opens = IPTV_APP;
     cb(tile);
   });
+}
+
+/*
+ * The channel the TV's tile names, previews and opens, by the TV's own id.
+ * With LG's Live TV chosen that is the one LG was last on. Where the channels
+ * play in Glasshouse it is one that plays there: LG's if its Live TV was in
+ * front since, else the last one watched in Glasshouse, else LG's. null where
+ * there is none, and the tile opens the guide.
+ */
+function tileChannelId(cb) {
+  var iptv = iptvModule;
+  if (!iptv || !iptv.tunerHere || !iptv.tunerHere()) return lastChannelId(cb);
+  var last = iptv.lastTv(), lgLater = !!liveTvAt && (foreground === LIVE_TV || liveTvAt > last.at);
+  if (last.id && !iptv.tunerHereItem(last.id)) last.id = null;
+  if (last.id && !lgLater) return cb(last.id);
+  lastChannelId(function (id) { cb(id && iptv.tunerHereItem(id) ? id : last.id); });
+}
+
+// The same by the guide's id, for the Glasshouse IPTV app, which has no tile.
+function tileChannelItem(cb) {
+  if (!iptvModule || !iptvModule.tunerHere || !iptvModule.tunerHere()) return cb(null);
+  soon(tileChannelId, function (id) { cb(id && iptvModule ? iptvModule.tunerHereItem(id) : null); });
+}
+
+// A channel started in Glasshouse's player. One of the TV's own is the one its tile opens from now on.
+function watched(id, cb) {
+  if (!iptvModule || !iptvModule.watchedTv(String(id || ''))) return cb({ ok: false });
+  channelList(function (chans) {
+    tunerTile(chans, function (tile) { cb({ ok: true, channel: tile ? tile.channel : null }); });
+  }, true);
 }
 
 /*
@@ -2711,14 +2745,19 @@ var ON_TV_WAIT_MS = 300;
 var liveTvAt = 0;
 function channelOnTv(cb) {
   if (!iptvModule || !iptvModule.tunerItem || !liveTvAt || (foreground !== LIVE_TV && iptvModule.playedAt() >= liveTvAt)) return cb(null);
+  soon(lastChannelId, function (id) { cb(id && iptvModule ? iptvModule.tunerItem(id) : null); });
+}
+
+// What read answers, or null where it takes longer than the view can wait.
+function soon(read, cb) {
   var timer = setTimeout(function () { answer(null); }, ON_TV_WAIT_MS);
   function answer(id) {
     if (!timer) return;
     clearTimeout(timer);
     timer = null;
-    cb(id && iptvModule ? iptvModule.tunerItem(id) : null);
+    cb(id);
   }
-  lastChannelId(answer);
+  read(answer);
 }
 
 /*
@@ -6678,6 +6717,7 @@ module.exports = {
   barOpened: barOpened,
   reopenAfterCompositor: reopenAfterCompositor,
   playChannel: playChannel,
+  watched: watched,
   tvChannels: function (cb) { channelList(cb); },
   liveChannel: liveChannel,
   // For a Live TV already in front as someone begins to want its channel.
