@@ -256,6 +256,7 @@ function loadState() {
   if (c && c.tuner === false) config.tuner = false;
   if (c && c.tunerHere === true) config.tunerHere = true;
   if (c && c.tunerLogos === true) config.tunerLogos = true;
+  if (c && iptvLogos.isRepo(c.tunerLogosRepo)) config.tunerLogosRepo = c.tunerLogosRepo;
   if (c && typeof c.recordLead === 'number' && c.recordLead >= 0 && c.recordLead <= 15) config.recordLead = Math.floor(c.recordLead);
   if (c && typeof c.recordTail === 'number' && c.recordTail >= 0 && c.recordTail <= 60) config.recordTail = Math.floor(c.recordTail);
   if (c && typeof c.eventZone === 'number' && c.eventZone >= -720 && c.eventZone <= 840 && c.eventZone % 15 === 0) config.eventZone = c.eventZone;
@@ -268,7 +269,7 @@ function loadState() {
   current = {};
   cache = { meta: {}, added: {}, nownext: {}, groups: {} };
   lineupCache = null;
-  iptvLogos.load(config.tunerLogos === true);
+  iptvLogos.load(config.tunerLogos === true, config.tunerLogosRepo);
   tuner.load(config.tuner !== false);
   placeTuner();
   config.playlists.forEach(function (p) { loadCurrent(p.id); });
@@ -387,10 +388,20 @@ function setTunerLogos(on, cb) {
     if (was) config.tunerLogos = true; else delete config.tunerLogos;
     return cb({ ok: false, error: 'save' });
   }
-  iptvLogos.load(on);
+  iptvLogos.load(on, config.tunerLogosRepo);
   if (on) iptvLogos.want(tuner.withoutLogo(), true);
   logosChanged();
   cb({ ok: true, tuner: tunerStatus() });
+}
+// The owner's own repository to look in first: { logosRepo }, "user/name" or '' for none.
+function setTunerLogosRepo(repo, cb) {
+  if (repo && !iptvLogos.isRepo(repo)) return cb({ ok: false, error: 'logosRepo' });
+  var was = config.tunerLogosRepo;
+  if (repo) config.tunerLogosRepo = repo; else delete config.tunerLogosRepo;
+  setTunerLogos(config.tunerLogos === true, function (r) {
+    if (!r.ok) { if (was) config.tunerLogosRepo = was; else delete config.tunerLogosRepo; }
+    cb(r);
+  });
 }
 function logosChanged() {
   lineupChanged();
@@ -412,6 +423,7 @@ function setTunerHere(here, cb) {
 // The switch on the IPTV tab: { on }.
 function setTuner(body, cb) {
   if (body && typeof body.playsHere === 'boolean') return setTunerHere(body.playsHere, cb);
+  if (body && typeof body.logosRepo === 'string') return setTunerLogosRepo(body.logosRepo, cb);
   if (body && typeof body.logos === 'boolean') return setTunerLogos(body.logos, cb);
   if (!body || typeof body.on !== 'boolean') return cb({ ok: false, error: 'on' });
   var was = config.tuner;
@@ -1437,7 +1449,11 @@ function onlineSource(c) {
 }
 
 // The TV's own logos are colour pictures, as a receiver's picons are. One found for it is drawn as the owner's choice of logo colours says.
-function tunerLogoUrl(id) { return '/api/iptv/logo?pl=' + tuner.ID + '&id=' + encodeURIComponent(id) + (tuner.isFound(id) ? '&look=found' : '&look=plate'); }
+function tunerLogoUrl(id) {
+  var url = '/api/iptv/logo?pl=' + tuner.ID + '&id=' + encodeURIComponent(id);
+  // The file's name changes with the picture, which the pages keep.
+  return tuner.isFound(id) ? url + '&v=' + path.basename(String(tuner.logoPath(id)), '.png').slice(0, 8) + '&look=found' : url + '&look=plate';
+}
 
 // The logo of a channel as LG calls it, for Home's Channels row, or null.
 function tunerLogo(channelId) {

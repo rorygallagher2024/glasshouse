@@ -302,7 +302,10 @@ function run(url, outFile, mode, opts, cb) {
         var status = httpErrorStatus(err, stderr);
         if (status) {
           fetchClient = bin;
-          return finish(new Error(github ? githubSaid(status, url) : hostSaid(status, url)));
+          /** @type {any} */
+          var said = new Error(github ? githubSaid(status, url) : hostSaid(status, url));
+          said.status = status;
+          return finish(said);
         }
         if (big && (err.killed || (err.code === 28 && !isWget(bin)))) {
           fetchClient = bin;

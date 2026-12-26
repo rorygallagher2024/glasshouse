@@ -117,6 +117,10 @@ Off by default. The TV has logos for some channels, and on some sources, such as
 
 They show in the guide, on the dashboard and in Glasshouse Home's **Channels** row, beside the number, while **Channel logos** is on. They follow **Logos in their own colours**. With it off, lettering in a box is cut out of it, so it can still be read, and the few that would be left as a plain box keep their colours. On a white tile or row in focus, white lettering is drawn dark. Glasshouse comes with none of them: the TV fetches only those of its own channels, up to 1,000, and keeps them in `/var/lib/tvweb/iptv/tv-logos`. A channel not found is looked for again after 30 days, and after a failure it tries again in an hour. The logos are trademarks of their broadcasters, used only to identify the channels.
 
+### Your own logos
+
+A public GitHub repository, as `user/repository`, that is looked in before tv-logos while **Find missing logos** is on. It can be a fork of tv-logos, or hold just the logos you add: what it lacks still comes from tv-logos. Name them as tv-logos does, by country and channel, such as `countries/nordic/finland/tv7-fi.png`: PNG files of at most 256 KB, 512 pixels wide in tv-logos. `HD` is left out of the name. After you add or change some, switch **Find missing logos** off and on.
+
 ### Channels only LG's Live TV can show
 
 One that comes over the internet, one locked in the TV's own settings, and one with no picture after 6 seconds open in LG's Live TV whichever you chose. The choice is not offered on a TV where that is all of them.

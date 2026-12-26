@@ -29,7 +29,7 @@ Glasshouse connects to outside services only for the features you use. As with a
 | Weather from the internet | Open-Meteo, with the place you search for or its coordinates |
 | Picture frame collections and downloadable wallpapers | The museum or archive you pick, or GitHub |
 | TV channels, radio, news and video backgrounds | The addresses you add, and the public list you pick from |
-| Missing logos for the TV's own channels | GitHub, for the logos of the channels on the TV, if you switch it on |
+| Missing logos for the TV's own channels | GitHub, for the logos of the channels on the TV, if you switch it on, and for your own repository there if you add one |
 | Recommended row on Glasshouse Home | The streaming apps' own servers, for the pictures on their cards |
 | Search on Glasshouse Home | LG's search service, with what you type, and your Jellyfin server if you add one |
 | DNS for one app | The DNS service you choose, with that app's lookups |

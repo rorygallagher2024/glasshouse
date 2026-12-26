@@ -22,8 +22,15 @@ var folders = {
   'united-kingdom': ['bbc-one-uk.png']
 };
 function luna(uri, params, cb) { cb({ returnValue: true, settings: { smartServiceCountryCode2: country } }); }
+var mine = {}, version = 'aaaa';
 function getJson(url, cb) {
-  var f = url.split('main:countries/')[1];
+  var f = url.split('HEAD:countries/')[1];
+  if (url.indexOf('/repos/tv-logo/tv-logos/') === -1) {
+    lists.push('mine ' + f);
+    var none = new Error('404');
+    /** @type {any} */ (none).status = 404;
+    return setTimeout(function () { cb(mine[f] ? null : none, mine[f] && { tree: mine[f].map(function (n) { return { path: n, type: 'blob', size: 100, sha: version }; }) }); }, 0);
+  }
   lists.push(f);
   setTimeout(function () {
     if (offline) return cb(new Error('offline'));
@@ -31,8 +38,8 @@ function getJson(url, cb) {
   }, 0);
 }
 function fetchFile(url, file, max, cb) {
-  var f = url.split('/main/countries/')[1];
-  files.push(f);
+  var f = url.split('/HEAD/countries/')[1];
+  files.push((url.indexOf('/tv-logo/tv-logos/') === -1 ? 'mine ' : '') + f);
   if (f === refused) return setTimeout(function () { cb(new Error('refused')); }, 0);
   setTimeout(function () { fs.writeFileSync(file, bad[f] ? '<html>' : PNG); cb(null); }, 0);
 }
@@ -169,6 +176,49 @@ test('a TV moved to another country starts over', function (done) {
   country = 'GB';
   run(['BBC One HD', 'MTV3 HD'], function () {
     assert.deepEqual(files, ['united-kingdom/bbc-one-uk.png', 'international/mtv3-int.png']);
+    done();
+  });
+});
+
+test('the owner\'s own repository is looked in first, and what it lacks comes from the collection', function (done) {
+  start();
+  fs.readdirSync(dir).forEach(function (n) { fs.unlinkSync(path.join(dir, n)); });
+  country = 'FI';
+  mine = { 'nordic/finland': ['tv7-fi.png', 'nelonen-fi.png'] };
+  logos.load(true, 'someone/logos');
+  run(['TV7 HD', 'Nelonen HD', 'MTV3 HD'], function () {
+    assert.deepEqual(files, ['mine nordic/finland/tv7-fi.png', 'mine nordic/finland/nelonen-fi.png', 'nordic/finland/mtv3-fi.png']);
+    assert.deepEqual([logos.status().repo, logos.status().repoEmpty, logos.status().error], ['someone/logos', false, '']);
+    var before = logos.find('TV7 HD'), same = logos.find('MTV3 HD');
+    files = [];
+    version = 'bbbb';
+    mine['nordic/finland'].pop();
+    logos.load(true, 'someone/logos');
+    logos.want(['TV7 HD', 'Nelonen HD', 'MTV3 HD'], true);
+    run([], function () {
+      assert.deepEqual(files, ['mine nordic/finland/tv7-fi.png', 'nordic/finland/nelonen-fi.png'], 'a changed one is fetched again, and one taken away comes from the collection');
+      assert.notEqual(logos.find('TV7 HD'), before);
+      assert.equal(fs.existsSync(before), false, 'the old picture is not kept');
+      assert.equal(logos.find('MTV3 HD'), same);
+      done();
+    });
+  });
+});
+
+test('one with nothing for the country says so, and the collection does', function (done) {
+  start();
+  mine = {};
+  var changes = 0;
+  logos.init({ dir: dir, luna: luna, getJson: getJson, fetchFile: fetchFile, nowMs: function () { return clock; }, gapMs: 0, onChange: function () { changes++; } });
+  logos.load(true, 'someone/logos');
+  logos.want(['Nelonen HD', 'TV7 HD'], true);
+  run([], function () {
+    assert.equal(logos.status().repoEmpty, true);
+    assert.ok(logos.find('Nelonen HD'));
+    assert.equal(logos.find('TV7 HD'), null, 'gone with the repository');
+    assert.equal(changes, 1);
+    ['', 'someone', 'a/b/c', '../x', 'a/..', 'a b/c', null].forEach(function (v) { assert.equal(logos.isRepo(v), false, String(v)); });
+    logos.load(true, '');
     done();
   });
 });

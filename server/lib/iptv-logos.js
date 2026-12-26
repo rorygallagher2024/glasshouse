@@ -7,7 +7,8 @@
  * public collection on GitHub with a folder for each country: the TV's
  * country's, then the folders its channels are shared with. Only names that
  * match whole are taken, so a channel is left with its name rather than
- * given another's logo.
+ * given another's logo. The owner's own repository, with folders named the same,
+ * is looked in before it where one is set.
  *
  * None are packaged: the logos are the broadcasters' trademarks, and each TV
  * fetches the few it shows. What was found is kept, so a folder is listed
@@ -21,8 +22,8 @@ var crypto = require('crypto');
 var parse = require('./iptv-parse');
 var allocBuffer = require('./util').allocBuffer;
 
-var LIST_URL = 'https://api.github.com/repos/tv-logo/tv-logos/git/trees/main:countries/';
-var FILE_URL = 'https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/';
+var COLLECTION = 'tv-logo/tv-logos';
+var REPO_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/;
 var SHARED = 'international';
 var NORDIC = ['nordic/sweden', 'nordic/denmark', 'nordic/norway', 'nordic/finland'];
 // The collection's folder for each country, by the TV's two-letter code.
@@ -41,7 +42,7 @@ var NEIGHBOURS = { ie: ['united-kingdom'], at: ['germany'], ch: ['germany', 'fra
 
 // Logos the collection has under another name or in another country's folder than the channel's, by its plain name.
 var ELSEWHERE = {
-  fi: { eveo: 'nordic/finland/tapahtuma-tv-eveo-fi.png', viaplaytv: 'netherlands/viaplay-tv-hz-nl.png' }
+  fi: { eveo: { logo: 'nordic/finland/tapahtuma-tv-eveo-fi.png' }, viaplaytv: { logo: 'netherlands/viaplay-tv-hz-nl.png' } }
 };
 
 var RETRY_MS = 30 * 24 * 3600000;
@@ -54,6 +55,8 @@ var FILE_RE = /^[a-z0-9][a-z0-9.+-]*\.png$/;
 
 var dir = '';
 var on = false;
+// The owner's own repository, "user/name", and whether nothing was found in it.
+var repo = '', repoEmpty = false;
 var state = { country: '', names: {} };
 /** @type {any} */
 var getJson = null;
@@ -83,11 +86,15 @@ function init(opts) {
   if (typeof opts.gapMs === 'number') gapMs = opts.gapMs;
 }
 
+function isRepo(v) { return typeof v === 'string' && REPO_RE.test(v) && !/\/\.\.?$/.test(v); }
+
 function stateFile() { return path.join(dir, 'names.json'); }
 
-function load(isOn) {
+function load(isOn, ownRepo) {
   turn++;
   on = isOn;
+  repo = isRepo(ownRepo) ? ownRepo : '';
+  repoEmpty = false;
   busy = false;
   again = null;
   failedAt = 0;
@@ -128,12 +135,13 @@ function entry(name) {
   return k && own(state.names, k) ? state.names[k] : null;
 }
 
-function fileOf(logo) { return path.join(dir, crypto.createHash('sha1').update(logo).digest('hex').slice(0, 16) + '.png'); }
+// One of the owner's own is kept by its version too (from), as they may change it.
+function fileOf(e) { return path.join(dir, crypto.createHash('sha1').update((e.from || '') + e.logo).digest('hex').slice(0, 16) + '.png'); }
 
 // The logo fetched for a channel of this name, or null.
 function find(name) {
   var e = on ? entry(name) : null;
-  return e && e.logo ? fileOf(e.logo) : null;
+  return e && e.logo ? fileOf(e) : null;
 }
 
 function foldersFor(country) {
@@ -150,12 +158,12 @@ function readCountry(cb) {
 }
 
 // The folder's logos by plain name. The first of a name stands: "x-fi.png" sorts before "x-hd-fi.png".
-function listed(doc, folder) {
+function listed(doc, folder, from) {
   var out = {};
   (doc && Object.prototype.toString.call(doc.tree) === '[object Array]' ? doc.tree : []).forEach(function (f) {
     if (!f || f.type !== 'blob' || typeof f.path !== 'string' || !FILE_RE.test(f.path) || f.size > MAX_BYTES) return;
     var k = plainFile(f.path);
-    if (k && !own(out, k)) out[k] = folder + '/' + f.path;
+    if (k && !own(out, k)) out[k] = from === COLLECTION ? { logo: folder + '/' + f.path } : { logo: folder + '/' + f.path, from: from + '@' + String(f.sha).slice(0, 12) + ':' };
   });
   return out;
 }
@@ -173,8 +181,9 @@ function isPng(file) {
 
 /*
  * Looks up the names not known yet, one request at a time. Asked at each
- * reading of the TV's channels and when switched on (now), it does nothing
- * where all are known. A folder is listed once a run and not kept in memory.
+ * reading of the TV's channels, it does nothing where all are known. When
+ * switched on, or given another repository (now), it looks up all again. A
+ * folder is listed once a run and not kept in memory.
  */
 function want(names, now) {
   if (!on || !getJson || !fetchFile) return;
@@ -188,14 +197,18 @@ function want(names, now) {
     // Another country's channels: all are looked up again.
     if (country && country !== state.country) state = { country: country, names: {} };
     var left = {}, found = 0;
-    Object.keys(state.names).forEach(function (k) { if (state.names[k].logo) found++; });
     names.forEach(function (n) {
       var k = plain(n), e = k && own(state.names, k) ? state.names[k] : null;
-      if (k && (!e || (e.logo ? !fs.existsSync(fileOf(e.logo)) : now || t - e.at > RETRY_MS || t < e.at))) left[k] = true;
+      if (k && (now || !e || (e.logo ? !fs.existsSync(fileOf(e)) : t - e.at > RETRY_MS || t < e.at))) left[k] = true;
     });
+    Object.keys(state.names).forEach(function (k) { if (state.names[k].logo && !own(left, k)) found++; });
     if (!Object.keys(left).length) return done('');
     try { fs.mkdirSync(dir); } catch (e) {}
-    var folders = foldersFor(state.country), got = 0, missed = {}, missedError = '';
+    var folders = foldersFor(state.country), places = [], got = 0, missed = {}, missedError = '', inRepo = 0;
+    if (repo) folders.forEach(function (f) { places.push({ repo: repo, folder: f }); });
+    places.push({ repo: COLLECTION, known: ELSEWHERE[state.country] || {} });
+    folders.forEach(function (f) { places.push({ repo: COLLECTION, folder: f }); });
+    place();
 
     function done(error) {
       busy = false;
@@ -207,25 +220,55 @@ function want(names, now) {
       again = null;
       if (next && !error) want(next);
     }
-    function folder() {
+    // The picture a name had till now is taken away, unless another name has it too.
+    function drop(k) {
+      var was = own(state.names, k) ? state.names[k] : null;
+      if (!was || !was.logo) return false;
+      var file = fileOf(was);
+      if (!Object.keys(state.names).some(function (n) { return n !== k && state.names[n].logo && fileOf(state.names[n]) === file; })) fs.unlink(file, function () {});
+      return true;
+    }
+    function place() {
       var keys = Object.keys(left);
-      if (!folders.length || !keys.length) {
+      if (!places.length || !keys.length) {
         // One whose picture did not come is not one the collection lacks: asked for again after FAILED_MS.
-        keys.forEach(function (k) { if (!missed[k]) state.names[k] = { at: nowMs() }; });
+        keys.forEach(function (k) {
+          if (missed[k]) return;
+          if (drop(k)) got++;
+          state.names[k] = { at: nowMs() };
+        });
         return done(missedError);
       }
-      var f = folders.shift();
-      getJson(LIST_URL + f, function (err, doc) {
+      var at = places.shift();
+      function pick(list) { logos(keys.filter(function (k) { return own(list, k); }), list, at.repo); }
+      if (at.known) {
+        repoEmpty = !!repo && !inRepo;
+        return pick(at.known);
+      }
+      getJson('https://api.github.com/repos/' + at.repo + '/git/trees/HEAD:countries/' + at.folder, function (err, doc) {
         if (mine !== turn) return;
-        if (err) return done(err.message);
-        var list = listed(doc, f);
-        logos(keys.filter(function (k) { return own(list, k); }), list);
+        // The owner's own need not have every folder.
+        if (err && (at.repo === COLLECTION || err.status !== 404)) return done(err.message);
+        var list = listed(err ? null : doc, at.folder, at.repo);
+        if (at.repo !== COLLECTION) inRepo += Object.keys(list).length;
+        pick(list);
       });
     }
-    function logos(keys, list) {
-      if (!keys.length || found >= MAX_LOGOS) return folder();
-      var k = keys.shift(), logo = list[k], file = fileOf(logo), tmp = file + '.tmp';
-      fetchFile(FILE_URL + logo, tmp, MAX_BYTES, function (err) {
+    function logos(keys, list, from) {
+      if (!keys.length || found >= MAX_LOGOS) return place();
+      var k = keys.shift(), e = list[k], file = fileOf(e), tmp = file + '.tmp';
+      function take() {
+        if (!own(state.names, k) || state.names[k].logo !== e.logo || state.names[k].from !== e.from) drop(k);
+        state.names[k] = e;
+        delete left[k];
+        got++;
+        found++;
+      }
+      if (fs.existsSync(file)) {
+        take();
+        return logos(keys, list, from);
+      }
+      fetchFile('https://raw.githubusercontent.com/' + from + '/HEAD/countries/' + e.logo, tmp, MAX_BYTES, function (err) {
         if (mine !== turn) { fs.unlink(tmp, function () {}); return; }
         if (err && err.offline) return done(err.message);
         if (err && !err.tooBig) {
@@ -233,25 +276,18 @@ function want(names, now) {
           missedError = err.message;
         }
         if (!err && isPng(tmp)) {
-          try {
-            fs.renameSync(tmp, file);
-            state.names[k] = { logo: logo };
-            delete left[k];
-            got++;
-            found++;
-          } catch (e) { return done(e.message); }
+          try { fs.renameSync(tmp, file); } catch (e2) { return done(e2.message); }
+          take();
         } else fs.unlink(tmp, function () {});
-        setTimeout(function () { if (mine === turn) logos(keys, list); }, gapMs);
+        setTimeout(function () { if (mine === turn) logos(keys, list, from); }, gapMs);
       });
     }
-    var known = ELSEWHERE[state.country] || {};
-    logos(Object.keys(left).filter(function (k) { return own(known, k); }), known);
   });
 }
 
 // Whether a run that failed is to be tried again (lib/iptv tick).
 function due() { return on && !busy && failedAt > 0 && Math.abs(nowMs() - failedAt) >= FAILED_MS; }
 
-function status() { return { on: on, busy: busy, error: failed }; }
+function status() { return { on: on, busy: busy, error: failed, repo: repo, repoEmpty: repoEmpty }; }
 
-module.exports = { init: init, load: load, want: want, find: find, status: status, due: due, plain: plain, plainFile: plainFile };
+module.exports = { init: init, load: load, want: want, find: find, isRepo: isRepo, status: status, due: due, plain: plain, plainFile: plainFile };
