@@ -1,6 +1,7 @@
 'use strict';
 // lib/iptvreturn: which apps go back to the IPTV channel they were opened over.
 var assert = require('assert');
+var waitFor = require('./wait-for').waitFor;
 var ret = require('../server/lib/iptvreturn');
 
 console.log('Running test-iptvreturn.js ...');
@@ -201,7 +202,9 @@ function initInput() {
   ret.init({ playing: function () { return null; }, isPlayer: function () { return false; }, isLauncher: function () { return false; },
     isInput: function () { return false; }, luna: tvInput, releaseMs: 5, marker: marker, inputThere: function () { return there; } });
 }
+// A time for what is to stay as it is; what is to change is waited for.
 function soon(fn) { setTimeout(fn, 15); }
+function until(app, fn) { waitFor(function () { return eim.lastSourceAppId === app; }, fn, app + ' as the last input'); }
 initInput();
 ret.holdLastInput(IPTV, true);
 assert.strictEqual(eim.lastSourceAppId, IPTV);
@@ -211,7 +214,7 @@ ret.holdLastInput(IPTV, true);
 soon(function () {
   assert.strictEqual(eim.lastSourceAppId, IPTV, 'kept for the next app');
   ret.holdLastInput(IPTV, false);
-  soon(function () {
+  until('com.webos.app.hdmi2', function () {
     assert.deepEqual([eim.lastSourceId, eim.lastSourceAppId], ['HDMI_2', 'com.webos.app.hdmi2'], 'put back');
     ret.holdLastInput(IPTV, true);
     ret.holdLastInput(IPTV, false);
@@ -224,7 +227,7 @@ soon(function () {
       fs.writeFileSync(marker, '');
       initInput();
       ret.releaseLeftOver(IPTV);
-      soon(function () {
+      until('com.webos.app.hdmi2', function () {
         assert.strictEqual(eim.lastSourceAppId, 'com.webos.app.hdmi2', 'left by a server that stopped');
         assert.ok(!fs.existsSync(marker));
         ret.holdLastInput(IPTV, true);
@@ -234,7 +237,7 @@ soon(function () {
           silent = 2;
           ret.holdLastInput(IPTV, false, true);
           assert.strictEqual(eim.lastSourceAppId, IPTV);
-          soon(function () {
+          until('com.webos.app.hdmi2', function () {
             assert.strictEqual(eim.lastSourceAppId, 'com.webos.app.hdmi2', 'tried again where the TV gave no answer');
             eim.lastSourceId = 'MVPD_IP';
             eim.lastSourceAppId = 'com.tvweb.homeinput';
