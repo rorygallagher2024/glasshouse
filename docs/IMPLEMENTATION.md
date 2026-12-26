@@ -2504,7 +2504,8 @@ screen saver age is measured at wake, including time spent in standby.
 The auto launch setting and power-on reason are null until checked.
 With Quick Start+ on, a power-on resumes the TV with the mount in place, and bootd opens
 Glasshouse Home only while auto launch is on, so there the owner's value is
-put back; Quick Start+ is read at server start and at each switch on or off,
+put back, unless the TV starts on Glasshouse IPTV (`startOnIptv`), for which it is
+held off all the same; Quick Start+ is read at server start and at each switch on or off,
 and an unreadable value, as just after a wake, changes nothing. A C4 (webOS
 10.3.1) started on its last input with auto launch on, so where nothing is
 held the hook and the wake path read LG's value instead, with the same checks. Where the owner chooses **Hide LG's Home while the TV

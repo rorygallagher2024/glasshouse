@@ -943,11 +943,11 @@ function iptvAppSettingRowsHtml() {
   </div>`;
   const row = (id, key, title, desc) =>
     toggleRow(id, !!(homeLayout && homeLayout[key]), iptvWritable() && homeLayout, `iptvToggleLayout('${key}')`, title, desc);
-  // Offered with Glasshouse Home off: with it on, the TV starts on Home (Home tab).
+  // Turned on, it turns off Start on Glasshouse Home (Home tab), and that turns this off.
   const startRow = !iptvApp.startOnIptvAvailable ? '' :
     toggleRow('iptv-start-on', iptvApp.startOnIptv === true, iptvWritable() && !iptvAppBusy, 'iptvToggleStart()',
       t('home.tv.startOnIptv', 'Start on Glasshouse IPTV (experimental)'),
-      t('home.tv.startOnIptvDesc', 'Starts the TV on Glasshouse IPTV instead of the last input. If Glasshouse is not ready in time, the last input opens. A device on an HDMI input is no longer switched on with the TV.'));
+      t('home.tv.startOnIptvDesc', 'Starts the TV on Glasshouse IPTV instead of the last input. If Glasshouse is not ready in time, the last input opens. A device on an HDMI input is no longer switched on with the TV. Turns off Start on Glasshouse Home.'));
   if (!iptvApp.installed) return startRow;
   return startRow + row('iptv-open-last', 'iptvOpenLast', t('home.tv.openLast', 'Open on the last channel'),
     t('home.tv.openLastDesc', 'The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.')) +

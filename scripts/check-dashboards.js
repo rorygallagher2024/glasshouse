@@ -7670,7 +7670,7 @@ async function visitIptvOpenLast(browser, base, problems) {
     await page.waitForSelector('#iptv-app-btn, #iptvpane button:text-is("Settings")', { state: 'attached' });
     if (await page.locator('#iptvpane button:text-is("Settings")').count()) await page.locator('#iptvpane button:text-is("Settings")').first().click();
     await page.waitForSelector('#iptv-open-last');
-    if (await page.locator('#iptv-start-on').count()) fail('Start on Glasshouse IPTV was offered with Glasshouse Home on');
+    if (await page.locator('#iptv-start-on').count()) fail('Start on Glasshouse IPTV was offered where it is not available');
   } catch (e) {
     fail(e.message);
   }
