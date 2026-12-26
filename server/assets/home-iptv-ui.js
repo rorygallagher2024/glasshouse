@@ -104,12 +104,12 @@
      * provider, which may allow only one.
      */
     var tvGuide = {}, tvGuideTimer = null, tvGuideRead = false;
-    // logo5: judged again since a white one is told apart, for the lists' white row in focus.
-    var LOGO_KEY = 'glasshouse.iptv.logo5.';
-    // What logo4 kept, copies of pictures among it.
+    // logo6: judged again since one found for the TV's own channel has a copy for one colour.
+    var LOGO_KEY = 'glasshouse.iptv.logo6.';
+    // What logo4 and logo5 kept, copies of pictures among it.
     try {
       Object.keys(window.localStorage).forEach(function (k) {
-        if (k.indexOf('glasshouse.iptv.logo4.') === 0) window.localStorage.removeItem(k);
+        if (/^glasshouse\.iptv\.logo[45]\./.test(k)) window.localStorage.removeItem(k);
       });
     } catch (e) {}
 
@@ -139,7 +139,7 @@
     function isFound(src) { return /[?&]look=found$/.test(src || ''); }
     function oneOf(src) {
       if (!isFound(src) || ownColours()) return null;
-      try { return window.localStorage.getItem(LOGO_KEY + 'cut.' + src); } catch (e) { return null; }
+      try { return window.localStorage.getItem(LOGO_KEY + 'one.' + src); } catch (e) { return null; }
     }
     function hasLogo(it) {
       if (!it.logo || !logosShown()) return false;
@@ -323,7 +323,7 @@
       // Kept for either choice of colours. With no room for it, the logo is drawn as any other.
       if (isFound(judged) && look !== 'none') {
         var copy = oneCopy(img);
-        if (copy) try { window.localStorage.setItem(LOGO_KEY + 'cut.' + judged, copy); } catch (e) {}
+        if (copy) try { window.localStorage.setItem(LOGO_KEY + 'one.' + judged, copy); } catch (e) {}
       }
       var one = oneOf(judged);
       var same = /** @type {NodeListOf<HTMLImageElement>} */ (document.querySelectorAll('.glyph img[data-judge]'));
