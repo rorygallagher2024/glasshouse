@@ -2567,7 +2567,7 @@ function build(c, apps, devs, chans, recs, tv) {
     }),
     devices: devs || [],
     guideTile: guide,
-    channels: picked.map(playsIn),
+    channels: picked.map(withLogo).map(playsIn),
     recommended: cards,
     iptv: tv || [],
     iptvStatus: iptvModule ? iptvModule.rowStatus() : null, radio60: evenrate.on(),
@@ -2581,6 +2581,15 @@ function build(c, apps, devs, chans, recs, tv) {
       recommended: c.recommended ? (recs ? recs.length : null) : false,
       iptv: iptvModule ? iptvModule.onHome() : false }
   };
+}
+
+// A channel with the logo the TV or lib/iptv-logos has for it. A copy, as the list is kept.
+function withLogo(ch) {
+  var logo = iptvModule && iptvModule.tunerLogo ? iptvModule.tunerLogo(ch.id) : null;
+  if (!logo) return ch;
+  var out = { logo: logo };
+  Object.keys(ch).forEach(function (k) { out[k] = ch[k]; });
+  return out;
 }
 
 // The apps' cards while the row is switched on; null when the TV gave none.

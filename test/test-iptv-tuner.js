@@ -421,6 +421,25 @@ test('logos only from where the TV keeps them', function (done) {
   });
 });
 
+test('a logo found for a channel the TV has none for is told apart from the TV\'s own', function (done) {
+  var list = fresh();
+  list[0].imgUrl = '/mnt/lg/cmn_data/channel_logo/one.png';
+  channelList = { returnValue: true, channelList: list };
+  tuner.init({ file: file, luna: luna, logoFor: function (name) { return name === 'BBC One' || name === 'BBC Two' || name === 'Radio 1' ? '/found/' + name : null; } });
+  tuner.refresh(function () {
+    var ids = tuner.added([]).channels, one = key('BBC One'), two = key('BBC Two');
+    assert.equal(ids[one].logo, one, 'the TV\'s own first');
+    assert.equal(ids[two].logo, 'f' + two);
+    assert.equal(ids[key('Radio 1')].logo, '', 'no radio station\'s');
+    assert.equal(tuner.logoPath('f' + two), '/found/BBC Two');
+    assert.deepEqual([tuner.isFound(one), tuner.isFound('f' + two)], [false, true]);
+    assert.deepEqual(tuner.withoutLogo(), ['BBC Two']);
+    tuner.init({ file: file, luna: luna, logoFor: function () { return null; } });
+    channelList = { returnValue: true, channelList: fresh() };
+    tuner.refresh(function () { done(); });
+  });
+});
+
 test('in the lineup: the TV\'s own numbers, taking none from the playlists', function (done) {
   var sel = lineup.normalise({ version: 2, sections: [] });
   lineup.addSection(sel, tuner.ID, tuner.GROUP);
