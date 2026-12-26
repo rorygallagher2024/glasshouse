@@ -408,13 +408,15 @@ var STARTING_MS = 5000;
 // An app not in front this long after its launch never came; its next launch counts afresh.
 var LAUNCHED_MS = 30000;
 /*
- * The channel an app that closed (from) goes back to, { app, params, from, launched }, until
+ * The channel an app that closed (from) goes back to, { app, params, from, launched, at }, until
  * something is in front. Glasshouse IPTV can still be running behind the app,
  * closing itself as it is launched: on a C1 (webOS 6.5.3) its close came 40 ms
  * after the launch and before it was in front, and the TV opened an input 2 s
  * later. It is opened once more, REOPEN_MS on, when the old page has gone.
  */
 var goingBack = null;
+// A channel's app not in front by then never came.
+var GOING_BACK_MS = 10000;
 // The input sam opened as an app left, which the channel is opened over: { id, app, params, at, opened, front }.
 var openedOver = null;
 // sam put it in front 0.5 s after the channel's app, launched after it (once in 16 on a C1, webOS 6.5.3).
@@ -6656,6 +6658,7 @@ function followReturn(id, ev, overlay) {
   if (ev === 'launch' && id !== IPTV_APP) clearTimeout(reopenTimer);
   var back = goingBack;
   if (!back) return;
+  if (nowMs() - back.at > GOING_BACK_MS) { goingBack = null; return; }
   // What it is opened over is named in front twice at times (HDMI 1 on a C1, webOS 6.5.3).
   if (ev === 'foreground' && id === back.from) return;
   if ((ev === 'foreground' && !overlay) || (ev === 'launch' && id !== back.app)) { goingBack = null; return; }
@@ -6691,7 +6694,7 @@ function followInput(id, ev) {
   openedOver = null;
   if (ev === 'launch' || id !== over.id) return;
   console.log('home: ' + id + ' came in front of the channel; opening it again');
-  goingBack = { app: over.app, params: over.params, from: id, launched: false };
+  goingBack = { app: over.app, params: over.params, from: id, launched: false, at: nowMs() };
   launch(over.app, over.params, function (res) {
     if (!res || !res.ok) console.error('home: could not open the channel again');
   });
@@ -6704,7 +6707,7 @@ function returnsToChannel() {
 
 function openChannel(channel, from) {
   console.log('home: ' + from + ' closed; going back to the channel it was opened over');
-  goingBack = { app: channel.app, params: channel.params, from: from, launched: false };
+  goingBack = { app: channel.app, params: channel.params, from: from, launched: false, at: nowMs() };
   launch(channel.app, goingBack.params, function (res) {
     if (!res || !res.ok) console.error('home: could not go back to the channel after ' + from + ' closed');
   });
@@ -6731,7 +6734,7 @@ function launchedOverApp(id, again) {
   }
   console.log('home: ' + app.from + ' left; the TV opened Glasshouse IPTV');
   onLastChannelUntil = nowMs() + LAST_CHANNEL_MS;
-  goingBack = { app: IPTV_APP, params: app.params, from: app.from, launched: true };
+  goingBack = { app: IPTV_APP, params: app.params, from: app.from, launched: true, at: nowMs() };
 }
 
 // Glasshouse IPTV as the TV's last input while an app opened over its channel is in front.

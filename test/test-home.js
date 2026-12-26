@@ -4013,7 +4013,16 @@ step('on webOS 5 and 6, an app opened over an IPTV channel goes back to it', fun
               fs.unlinkSync(samLog);
               wait(20, function () {
                 assert.strictEqual(launches.length, 3, 'opened again once its old page has gone');
-                done();
+                // Glasshouse IPTV never came, and what is left of it closes long after.
+                leftToIptv();
+                fs.unlinkSync(samLog);
+                life({ appId: 'youtube.leanback.v4', event: 'foreground' });
+                clock += 3600000;
+                life({ appId: 'com.tvweb.iptv', event: 'close' });
+                wait(20, function () {
+                  assert.deepEqual(launches, [], 'not over YouTube an hour later');
+                  done();
+                });
               });
             });
           });
