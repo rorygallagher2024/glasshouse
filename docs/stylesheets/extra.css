@@ -125,7 +125,17 @@
 }
 .md-typeset .hero h1 { margin: 0.8rem 0 0.6rem; font-size: 2.4rem; }
 .md-typeset .hero p { font-size: 0.95rem; }
-.md-typeset .hero .md-button { margin: 0 0.4rem 0.5rem 0; font-size: 0.8rem; }
+.md-typeset .hero p:last-child {
+  display: grid;
+  grid-template-columns: 1fr 1.8fr;
+  gap: .5rem;
+  max-width: 19rem;
+}
+.md-typeset .hero .md-button { padding: .55rem .75rem; text-align: center; font-size: .8rem; }
+.md-typeset .hero .md-button:last-child { grid-column: 1 / -1; }
+@media (max-width: 24em) {
+  .md-typeset .hero p:last-child { grid-template-columns: 1fr; }
+}
 @media (max-width: 59.9375em) {
   .hero { padding: 10.5rem 1.2rem 0.4rem; }
   .hero-art {
@@ -332,3 +342,24 @@
 .md-typeset details.tvs[hidden] { display: none; }
 .md-typeset details.tvs table:not([class]) :is(th, td):first-child { white-space: nowrap; }
 .md-typeset details.tvs table:not([class]) :is(th, td):last-child { min-width: 11rem; }
+
+/* The three TVs share a scale. The numbers stay readable at either end of it. */
+.menu-times {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+@media (max-width: 59.9375em) { .menu-times { grid-template-columns: 1fr; } }
+.menu-time {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: .35rem .55rem;
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+.menu-time strong { grid-column: 1 / -1; }
+.menu-time i { height: .4rem; background: currentColor; opacity: .45; }
+.menu-time i:last-of-type { background: #157f37; opacity: 1; }
+[data-md-color-scheme="slate"] .menu-time i:last-of-type { background: #30de61; }
+.menu-time b { text-align: right; font-weight: 500; }
