@@ -14,6 +14,7 @@ Choose a channel in the guide, on Glasshouse Home or on the dashboard, and it pl
 | **Left** | The channel list |
 | **Number buttons** | Go to a channel by its number |
 | **Info** | What's on now and next |
+| A button set to **Programme info** | What the programme is about. Press it again to close. |
 | **Red** | The channel you watched before |
 | **Green** | Sound tracks |
 | **Blue** | Subtitles |

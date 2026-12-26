@@ -447,4 +447,20 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   console.log('  ✓ the TV\'s own channels play here only where chosen, and hand over without a gap');
 })();
 
+(function () {
+  var relaunch, infos = 0;
+  var document = { addEventListener: function (name, fn) { if (name === 'webOSRelaunch') relaunch = fn; } };
+  var window = { PalmSystem: {} };
+  var source = block(page, '  var GUIDE_TOGGLE_GAP_MS', "  document.addEventListener('visibilitychange'");
+  new Function('document', 'window', 'iptv', 'function wakeFromPreload() {} function launchParams() { return JSON.parse(window.PalmSystem.launchParams || "{}"); }' + source)(document, window,
+    { programmeInfo: function () { infos++; } });
+  window.PalmSystem.launchParams = '{"glasshouse":"info","press":1}';
+  relaunch();
+  relaunch({ detail: { glasshouse: 'info', press: 1 } });
+  assert.strictEqual(infos, 1, 'one press can arrive as two relaunches');
+  relaunch({ detail: { glasshouse: 'info', press: 2 } });
+  assert.strictEqual(infos, 2, 'a second press counts, however soon');
+  console.log('  \u2713 duplicate Programme info relaunches are ignored');
+})();
+
 console.log('ALL test-home-iptv-seam.js assertions passed!\n');

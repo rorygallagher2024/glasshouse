@@ -5467,6 +5467,7 @@
   "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Se en lågupplöst bild av skärmen"},
  "ctl.signalInfo": {"from": "LG signal info", "text": "LG:s signalinfo"},
  "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG:s signalinfo (VRR, HDMI)"},
+ "srv.remoteKeys.programmeInfo": {"from": "Programme info", "text": "Programinfo"},
  "adv.idleOff.noPower": {"from": "Power actions are turned off in the server’s config, so the TV cannot be switched off.", "text": "Strömåtgärder är avstängda i serverns inställningar, så TV:n kan inte stängas av."},
  "adv.idleOff.unsupported": {"from": "This TV’s remote cannot be read, so Glasshouse cannot tell when it is in use.", "text": "Den här TV:ns fjärrkontroll kan inte läsas, så Glasshouse kan inte veta när den används."},
  "apps.pushed.adblockFull": {"from": "Already blocked at the network level while Everything ad blocking is on.", "text": "Blockeras redan på nätverksnivå medan Allt-annonsblockering är på."},

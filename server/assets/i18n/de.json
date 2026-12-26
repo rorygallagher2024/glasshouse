@@ -2170,6 +2170,7 @@
  "srv.soundKey.failed": {"text": "Der TV hat die Tonausgabe nicht gewechselt.", "from": "The TV did not change the sound output."},
  "srv.soundKey.pick": {"text": "Hake zuerst auf der Seite Fernbedienung von Glasshouse mindestens zwei Tonausgaben an.", "from": "Tick at least two sound outputs on Glasshouse’s Remote tab first."},
  "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG-Signalinfo (VRR, HDMI)"},
+ "srv.remoteKeys.programmeInfo": {"from": "Programme info", "text": "Programm-Info"},
  "adv.settingsBar.desc": {"from": "A simple settings panel over the picture, with the controls you choose and a button for LG’s Settings. Hold the Settings key at any time to open LG’s Settings directly.", "text": "Ein einfaches Einstellungsmenü über dem Bild mit den Bedienelementen deiner Wahl und einer Taste für die LG-Einstellungen. Halte die Einstellungen-Taste jederzeit gedrückt, um die LG-Einstellungen direkt zu öffnen."},
  "adv.settingsBar.controls": {"from": "Controls in the panel", "text": "Bedienelemente im Menü"},
  "adv.settingsBar.controls.desc": {"from": "Shown from top to bottom. LG’s Settings always comes last.", "text": "Von oben nach unten angezeigt. Die LG-Einstellungen stehen immer am Ende."},

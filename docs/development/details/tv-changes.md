@@ -349,6 +349,10 @@ the key filter can supply them. On webOS 11 the guide reads the source from the
 foreground transition to Home. A second press closes the guide and launches a
 recognised source by app ID.
 
+The playback banner can read a channel’s current programme description through
+`GET /api/iptv/guide?pl=<playlist>&key=<channel>`. The remote key filter sends
+**Programme info** to the foreground Glasshouse Home or Glasshouse IPTV app.
+
 An M3U channel can include one alternate HTTPS HLS address in `glasshouse-fallback`.
 The worker stores it beside the private stream data. Only the TV's full-screen
 player receives it, and only a reconnect uses it. No extra background check runs.

@@ -602,6 +602,9 @@ function handleIptvRoute(req, res, u, pathname) {
       { page: +qs.page || 0, size: +qs.size || 0, region: String(qs.region || '') });
     if (pathname === '/api/iptv/guide') {
       if (qs.tv) return iptvModule.tunerGuide(String(qs.tv).split(','), reply);
+      if (typeof qs.pl === 'string' && typeof qs.key === 'string') {
+        return iptvModule.currentProgramme(qs.pl, qs.key, function (now) { reply({ ok: true, now: now }); });
+      }
       var nn = iptvModule.nowNext();
       return reply({ ok: true, guide: nn.guide, nextChange: nn.nextChange });
     }

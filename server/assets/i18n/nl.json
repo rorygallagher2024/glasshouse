@@ -4521,6 +4521,7 @@
   "srv.remoteKeys.settingsBar": {"text": "Glasshouse-instellingen", "from": "Glasshouse Settings"},
   "srv.remoteKeys.settingsBarInstall": {"text": "Glasshouse-instellingen konden niet op de tv worden geïnstalleerd. Probeer het straks opnieuw.", "from": "Glasshouse Settings could not be put on the TV. Try again in a moment."},
   "srv.remoteKeys.signalInfoAction": {"text": "LG-signaalinformatie (VRR, HDMI)", "from": "LG signal info (VRR, HDMI)"},
+  "srv.remoteKeys.programmeInfo": {"from": "Programme info", "text": "Programma-info"},
   "srv.remoteKeys.stop": {"text": "Stoppen", "from": "Stop"},
   "srv.remoteKeys.unknownAddon": {"text": "Die uitbreiding staat niet op deze tv", "from": "That add-on is not on this TV"},
   "srv.remoteKeys.unknownAddonAction": {"text": "Die uitbreiding heeft die actie niet", "from": "That add-on does not have that action"},
