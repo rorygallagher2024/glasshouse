@@ -99,6 +99,9 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   };
   var h = {};
   host.forEach(function (n) { h[n] = function () {}; });
+  var asked = [];
+  h.getJson = function (url) { asked.push(url); };
+  h.pad = function (n) { return (n < 10 ? '0' : '') + n; };
   h.$ = function (id) { return byIdMap[id] || (byIdMap[id] = id === 'banner' ? banner : el(id)); };
   h.KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461 };
   h.$('bdBar').parentNode = el();
@@ -205,6 +208,44 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   api.renderGuide();
   assert.ok(hasClass(h.$('guide'), 'custom-fill'), 'a custom tile highlight replaces the light selection');
   console.log('  ✓ guide scrolling only inserts the incoming row in either direction');
+
+  // Radio stations: rows against the hours where any has a guide, a plain list where none has.
+  var tvList = guide.list;
+  guide.top = guide.row = 0;
+  guide.list = [{ id: 'tv:1', name: 'Radio 1', radio: true }, { id: 'tv:2', name: 'Radio 2', radio: true }];
+  api.renderGuide();
+  assert.ok(!hasClass(h.$('guide'), 'plain'), 'a station with programmes keeps the hours');
+  assert.ok(grid.children[0].querySelector('.gc.focus'), 'and its programme is in focus');
+  guide.list = guide.list.slice(1);
+  api.renderGuide();
+  assert.ok(hasClass(h.$('guide'), 'plain'), 'stations without a guide are a plain list');
+  // On for most of a day: a station's day before is read too, a TV channel's only for the first hours of a day.
+  guide.start = Date.UTC(2026, 0, 2, 12);
+  function daysAsked(radio) {
+    asked = [];
+    guide.days = {};
+    guide.list = [{ id: 'tv:1', pl: 'p', key: 'k', name: 'One', radio: radio }];
+    api.renderGuide();
+    return asked.map(function (u) { return /day=(\d+)/.exec(u)[1]; });
+  }
+  assert.deepEqual(daysAsked(true), ['20260101', '20260102'], 'a station: the day before too');
+  assert.deepEqual(daysAsked(false), ['20260102'], 'a TV channel at noon: that day alone');
+  guide.start = start;
+  // Hours without a programme: a cell of their own, from which the channel can be played.
+  guide.byDay['tv:3'] = { sample: [{ title: 'Later', start: start + 3600000, end: start + 9000000 }] };
+  guide.list = [{ id: 'tv:3', name: 'Radio 3', radio: true }];
+  api.renderGuide();
+  var gap = grid.children[0].querySelector('.gc.none');
+  assert.ok(gap && hasClass(gap, 'focus'), 'the empty hours are in focus, not the programme after them');
+  assert.ok(!hasClass(gap, 'past'), 'hours to come are not drawn as gone by');
+  api.guideKey(h.KEY.right);
+  assert.ok(!hasClass(grid.children[0].querySelector('.gc.focus'), 'none'), 'right goes on to the programme');
+  api.guideKey(h.KEY.left);
+  assert.ok(hasClass(grid.children[0].querySelector('.gc.focus'), 'none'), 'and left back');
+  guide.start = start;
+  guide.at = start + 60000;
+  guide.list = tvList;
+  console.log('  \u2713 a radio tab shows programmes where its stations have them');
 
   var tick = new Function('iptv', 'Date', 'document', 'renderNow', 'updateWall',
     block(page, 'renderNow(); updateWall(); if (!document.hidden) refreshPicture();', '}, 15000)'));
