@@ -2866,7 +2866,8 @@
      * under the UTC day it starts, so one running at the start of the hours
      * shown can be in the day before's: that is asked for too.
      */
-    var GUIDE_LOOKBACK_MS = 6 * 3600000;
+    // A day, as a radio station's programme can be on for most of one.
+    var GUIDE_LOOKBACK_MS = 24 * 3600000;
     // The TV's own channels are read from its listings six hours at a time ('YYYYMMDD-0' to '-3'),
     // each with what is still on at its start, so nothing earlier is asked for.
     function tunerBlock(ms) { return utcDay(ms) + '-' + Math.floor(new Date(ms).getUTCHours() / 6); }
@@ -2915,12 +2916,6 @@
           out.push(p);
         });
       }
-      // One on for many hours, as radio's often are, can have started in a day file not asked for: now and next has it.
-      tvShows(it.id).forEach(function (p) {
-        if (!p || p.end <= guide.start || p.start >= end) return;
-        if (out.some(function (o) { return o.start < p.end && p.start < o.end; })) return;
-        out.push({ start: p.start, end: p.end, title: p.title, desc: p.desc || '' });
-      });
       return out.sort(function (a, b) { return a.start - b.start; });
     }
 

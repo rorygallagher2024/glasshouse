@@ -99,8 +99,9 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   };
   var h = {};
   host.forEach(function (n) { h[n] = function () {}; });
-  var answer = function () {};
-  h.getJson = function (url, cb) { answer(url, cb); };
+  var asked = [];
+  h.getJson = function (url) { asked.push(url); };
+  h.pad = function (n) { return (n < 10 ? '0' : '') + n; };
   h.$ = function (id) { return byIdMap[id] || (byIdMap[id] = id === 'banner' ? banner : el(id)); };
   h.KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461 };
   h.$('bdBar').parentNode = el();
@@ -218,16 +219,12 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   guide.list = guide.list.slice(1);
   api.renderGuide();
   assert.ok(hasClass(h.$('guide'), 'plain'), 'stations without a guide are a plain list');
-  // Started in a day file not asked for: shown from now and next.
-  h.data = function () { return { iptv: [{ id: 'tv:2' }] }; };
-  answer = function (url, cb) { cb({ guide: { 'tv:2': [{ start: start - 40000000, end: start + 1800000, title: 'Long' }] } }); };
-  api.refreshTvGuide();
+  // On for most of a day: its start is in the day file before.
+  asked = [];
+  guide.days = {};
+  guide.list = [{ id: 'tv:1', pl: 'p', key: 'k', name: 'Radio 1', radio: true }];
   api.renderGuide();
-  assert.ok(!hasClass(h.$('guide'), 'plain'));
-  assert.strictEqual(grid.children[0].querySelector('.gc.focus').getAttribute('data-s'), String(start - 40000000));
-  answer = function (url, cb) { cb({ guide: {} }); };
-  api.refreshTvGuide();
-  h.data = answer = noop;
+  assert.ok(asked.some(function (u) { return u.indexOf('day=' + new Date(start - 24 * 3600000).toISOString().slice(0, 10).replace(/-/g, '')) !== -1; }), 'the day before is read too');
   guide.list = tvList;
   console.log('  \u2713 a radio tab shows programmes where its stations have them');
 
