@@ -1597,12 +1597,34 @@
 </section>
 
 <section class="priv panel" id="appspane" role="tabpanel" data-apps-view="installed" hidden>
-  <div class="apps-top-head">
-    <div class="lbl" data-t="apps.group.apps">Apps</div>
-    <div class="pv-sub apps-top-sub" data-t="apps.group.apps.desc">The apps and web pages on the TV: adding them and removing them.</div>
-  </div>
-
   <div class="apps-kpi-grid" id="apps-kpi-grid">
+    <svg class="apps-stack" aria-hidden="true" viewBox="0 0 172 116" stroke="currentColor" stroke-width="1.5" fill="var(--bg)" stroke-linejoin="round" stroke-linecap="round">
+      <g transform="matrix(.93 -.33 0 1 6 28)">
+        <g class="app-layer">
+          <rect width="66" height="66" rx="14"/>
+          <path d="M19 43V25l13-7 14 8v17l-14 7zM19 25l13 8 14-7m-14 7v17"/>
+        </g>
+      </g>
+      <g transform="matrix(.93 -.33 0 1 38 33)">
+        <g class="app-layer">
+          <rect width="66" height="66" rx="14"/>
+          <path d="M24 43V24l19-4v20m-19-9 19-4"/>
+          <ellipse cx="19" cy="43" rx="5" ry="4"/><ellipse cx="38" cy="40" rx="5" ry="4"/>
+        </g>
+      </g>
+      <g transform="matrix(.93 -.33 0 1 70 38)">
+        <g class="app-layer">
+          <rect width="66" height="66" rx="14"/>
+          <path d="M16 21h34v23H16zM24 50h18M33 44v6"/>
+        </g>
+      </g>
+      <g transform="matrix(.93 -.33 0 1 102 43)">
+        <g class="app-layer">
+          <rect width="66" height="66" rx="14"/>
+          <path stroke="var(--green)" d="M26 20l21 13-21 13z"/>
+        </g>
+      </g>
+    </svg>
     <div class="apps-kpi" id="apps-kpi-installed" data-apps-kpi="installed">
       <span class="apps-kpi-lbl" data-t="apps.sub.installed">Installed</span>
       <span class="apps-kpi-val num" id="apps-kpi-installed-n">&mdash;</span>
@@ -1674,11 +1696,11 @@
           <span class="apps-sec-count num" id="apps-installed-summary"></span>
         </div>
         <div class="apps-sec-acts" id="apps-installed-search-wrap" hidden>
-          <input type="search" id="apps-installed-search" class="apps-filter-in" placeholder="Filter installed apps" data-t-placeholder="apps.installed.search" maxlength="60"
+          <label id="apps-largest-label" hidden><input type="checkbox" id="apps-largest" onchange="renderInstalledApps()"> <span data-t="apps.largest">Largest first</span></label>
+          <input type="search" id="apps-installed-search" data-t-aria-label="apps.installed.search" aria-label="Filter installed apps" class="apps-filter-in" placeholder="Filter installed apps" data-t-placeholder="apps.installed.search" maxlength="60"
             autocomplete="off" spellcheck="false" oninput="renderInstalledApps()">
         </div>
       </div>
-      <div class="pv-sub apps-sec-desc" data-t="apps.manage.desc">Store downloads and user-installed applications. Launch opens the application on the TV, or click Uninstall to permanently remove it and free up internal eMMC flash storage space.</div>
       <div class="prot-table catalog-grid" id="apps-installed-list">
         <div class="sub" style="padding:16px 0" data-t="apps.loadingInstalled">Loading installed apps&hellip;</div>
       </div>

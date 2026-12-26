@@ -739,10 +739,6 @@
     "text": "Aplikacije",
     "from": "Apps"
   },
-  "apps.group.apps.desc": {
-    "text": "Aplikacije i veb-stranice na TV-u: njihovo dodavanje i uklanjanje.",
-    "from": "The apps and web pages on the TV: adding them and removing them."
-  },
   "apps.group.bg": {
     "text": "Pozadina",
     "from": "Background"
@@ -1055,10 +1051,6 @@
     "text": "Prikaži izvorni kod",
     "from": "View source"
   },
-  "apps.installed.app": {
-    "text": "Instalirana aplikacija",
-    "from": "Installed app"
-  },
   "apps.installed.none": {
     "text": "Na TV-u nisu pronađene aplikacije koje se mogu ukloniti.",
     "from": "No removable apps found on the TV."
@@ -1091,10 +1083,7 @@
     "text": "Upravljanje aplikacijama",
     "from": "Manage applications"
   },
-  "apps.manage.desc": {
-    "text": "Preuzimanja iz prodavnice i aplikacije koje je instalirao korisnik. „Pokreni“ otvara aplikaciju na TV-u, dok klik na „Deinstaliraj“ trajno uklanja aplikaciju i oslobađa prostor u internoj eMMC fleš memoriji.",
-    "from": "Store downloads and user-installed applications. Launch opens the application on the TV, or click Uninstall to permanently remove it and free up internal eMMC flash storage space."
-  },
+  "apps.largest": {"text": "Prvo najveće", "from": "Largest first"},
   "apps.pages": {
     "text": "Sačuvane veb-stranice",
     "from": "Saved web pages"
