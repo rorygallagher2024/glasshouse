@@ -9,6 +9,7 @@ var fs = require('fs');
 var msg = require('./say').msg;
 var names = require('./names');
 var path = require('path');
+var previewMute = require('./preview-mute');
 var say = require('./say');
 var url = require('url');
 
@@ -452,6 +453,10 @@ function handleHomeRoute(req, res, u, pathname) {
         if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
         return appSwitcher.close(body && (body.ids || body.id), reply);
       }
+      if (pathname === '/api/home/preview-mute') {
+        if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
+        return previewMute.set(String(body && body.media || ''), !!body && body.muted === true, reply);
+      }
       if (pathname === '/api/home/layout') return homeModule.setLayout(body, reply);
       if (pathname === '/api/home/hidden') return homeModule.setHidden(body, reply);
       if (pathname === '/api/home/start-layout') return homeModule.setHideLgHomeAtStart(body, reply);
@@ -716,11 +721,6 @@ function handleIptvRoute(req, res, u, pathname) {
         // It moves the TV's tuner to a channel in the page's own <video>: for the TV's own pages only.
         if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
         return iptvModule.tuneHere(body, reply);
-      }
-      // The sound of a channel's or input's preview in the page's own <video>.
-      if (pathname === '/api/iptv/stream-mute') {
-        if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
-        return iptvModule.streamMute(String(body && body.media || ''), !!(body && body.muted === true), reply);
       }
       if (pathname === '/api/iptv/watched') {
         if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));

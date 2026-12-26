@@ -596,19 +596,6 @@ function picture(media, cb) {
   });
 }
 
-/*
- * The sound alone of that stream, or of an HDMI input's, off or on again, its
- * picture playing on: webOS 4's browser does not pass a <video>'s muted on.
- * never: the TV has no such call. The TV forgets it with the stream.
- */
-function mute(media, muted, cb) {
-  if (!lunaFn || !MEDIA_RE.test(media)) return cb({ ok: false, never: true });
-  lunaFn('com.webos.service.tv.avblock/' + (muted ? 'startMute' : 'stopMute'), { context: media, muteOwner: 'glasshouse-preview', audio: true, video: false }, function (r) {
-    if (r && r.returnValue) return cb({ ok: true });
-    cb({ ok: false, never: /not exist|unknown method|denied/i.test(String(r && r.errorText || '')) });
-  });
-}
-
 // Where the TV's channels come from: 'tv' alone where none of them says.
 function sourcesNow() {
   var out = sourcesOf(list.channels);
@@ -622,6 +609,6 @@ function status() {
 module.exports = {
   ID: ID, GROUP: GROUP,
   init: init, load: load, setOn: setOn, active: active, refresh: refresh, freshen: freshen, added: added, place: place, keyFor: keyFor, channel: channel,
-  logoPath: logoPath, schedule: schedule, nowNext: nowNext, nowNextOf: nowNextOf, open: open, tune: tune, picture: picture, mute: mute, status: status,
+  logoPath: logoPath, schedule: schedule, nowNext: nowNext, nowNextOf: nowNextOf, open: open, tune: tune, picture: picture, status: status,
   isBlock: function (v) { return BLOCK_RE.test(v); }
 };

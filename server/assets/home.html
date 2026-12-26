@@ -1196,7 +1196,6 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       parkPreview: parkPreview,
       postJson: postJson,
       previewMuted: previewMuted,
-      muteStream: muteStream,
       previewState: previewState,
       releaseVideo: releaseVideo,
       render: function () { return render.apply(null, arguments); },
@@ -4082,31 +4081,29 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
 
   /*
-   * webOS 4 plays a channel's or input's sound whatever the <video>'s muted
-   * says (a C8, 4.4.3), so there the server has the TV mute the stream. Called
-   * as the <video> plays and whenever muted changes. Sent in about the first
-   * 0.2 s, before the TV has joined the sound to the stream, it is accepted and
-   * then lost, so it is sent more than once. The sound comes after about 0.5 s
-   * from an input and 1.2 s from a channel. Each stream has its own mute, gone
-   * with it, and one stopMute ends it.
+   * Where the browser does not pass a <video>'s muted on to a channel or input
+   * (supported.streamMute: webOS 4), the server has the TV mute the stream.
+   * The <video> says when: as it plays, and as muted changes. Sent in about
+   * the first 0.2 s, before the TV has joined the sound to the stream, a mute
+   * is accepted and then lost, so it is sent more than once. The sound comes
+   * after about 0.5 s from an input and 1.2 s from a channel. A stream's mute
+   * goes with it, and one unmute ends them all.
    */
   var STREAM_MUTE_AT_MS = [300, 700, 1100];
-  var streamMute = { timers: [], media: '', never: false };
-  // Tried on webOS 4 alone.
-  function mutedIgnored() { return !!(data && data.supported && parseInt(data.supported.webos, 10) === 4); }
-  function muteStream() {
+  var streamMute = { timers: [], media: '' };
+  function followMuted() {
     var v = $('pvVideo'), s = v.firstChild;
     streamMute.timers.forEach(clearTimeout);
     streamMute.timers = [];
     if (!v.muted) return unmuteStream();
-    if (streamMute.never || !mutedIgnored() || !s || !/^service\/webos-(broadcast|external)$/.test(s.getAttribute('type'))) return;
-    streamMute.timers = STREAM_MUTE_AT_MS.map(function (ms) { return setTimeout(muteStreamNow, ms); });
+    if (!data || !data.supported || !data.supported.streamMute) return;
+    if (!s || !/^service\/webos-(broadcast|external)$/.test(s.getAttribute('type'))) return;
+    streamMute.timers = STREAM_MUTE_AT_MS.map(function (ms) { return setTimeout(muteStream, ms); });
   }
-  function muteStreamNow() {
-    var v = $('pvVideo'), media = v.mediaId ? String(v.mediaId) : '';
-    if (!media || !v.muted || streamMute.never) return;
-    postJson('/api/iptv/stream-mute', { media: media, muted: true }, function (r) {
-      if (r && r.never) streamMute.never = true;
+  function muteStream() {
+    var v = $('pvVideo'), media = String(v.mediaId || '');
+    if (!media || !v.muted) return;
+    postJson('/api/home/preview-mute', { media: media, muted: true }, function (r) {
       if (!r || !r.ok || String(v.mediaId || '') !== media) return;
       streamMute.media = media;
       // Its sound was switched on, or it went full screen, while this was asked.
@@ -4115,10 +4112,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
   function unmuteStream() {
     if (!streamMute.media) return;
-    postJson('/api/iptv/stream-mute', { media: streamMute.media, muted: false });
+    postJson('/api/home/preview-mute', { media: streamMute.media, muted: false });
     streamMute.media = '';
   }
-  $('pvVideo').addEventListener('playing', muteStream);
+  $('pvVideo').addEventListener('playing', followMuted);
+  $('pvVideo').addEventListener('volumechange', followMuted);
 
   // A preview already playing takes Preview sound switched on a dashboard.
   function applyPreviewSound() {
@@ -4127,7 +4125,6 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (v.muted === muted) return;
     v.muted = muted;
     v.defaultMuted = muted;
-    muteStream();
   }
 
   // Called wherever focus or what covers the rows may have changed.

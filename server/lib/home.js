@@ -4188,6 +4188,8 @@ function supported() {
   // the tile) are omitted on webOS 2 to 4, but for Preview sound on webOS 4.
   if (/^[234]\./.test(v)) out.previewOptions = false;
   if (/^4\./.test(v)) out.previewSound = true;
+  // webOS 4's browser leaves a muted preview's sound on: Home mutes it (lib/preview-mute). Tried on no other.
+  if (/^4\./.test(v)) out.streamMute = true;
   // On the C2's webOS 9 it has been in use longest; elsewhere it says it is experimental.
   if (!/^9\./.test(v)) out.experimental = true;
   return out;

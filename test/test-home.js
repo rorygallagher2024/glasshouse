@@ -3050,6 +3050,7 @@ step('webOS 5 and 6 are offered, experimental, standalone, without restarting sa
             assert.strictEqual(st4.supported.experimental, true);
             assert.strictEqual(st4.supported.standalone, true);
             assert.strictEqual(st4.supported.previewOptions, false, 'webOS 4 omits live preview options');
+            assert.ok(st4.supported.previewSound && st4.supported.streamMute, 'but for Preview sound, muted by the TV');
             assert.strictEqual(st4.supported.restartsApps, undefined);
             assert.strictEqual(st4.supported.lgHomeOnClose, undefined, 'webOS 4 shows the input behind, so Back closes the view');
             assert.strictEqual(home.guideWithoutHome(), true, 'so Guide can open Home\'s guide with Home off');
@@ -3060,6 +3061,7 @@ step('webOS 5 and 6 are offered, experimental, standalone, without restarting sa
               assert.strictEqual(st3on.supported.untried, undefined);
               assert.strictEqual(st3on.supported.standalone, true, 'run as on webOS 4');
               assert.strictEqual(st3on.supported.previewOptions, false, 'webOS 3 omits live preview options');
+              assert.ok(!st3on.supported.previewSound && !st3on.supported.streamMute, 'neither of which webOS 3 has');
               done();
             });
           });

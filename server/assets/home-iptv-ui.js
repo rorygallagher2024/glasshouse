@@ -28,7 +28,6 @@
     var parkPreview = h.parkPreview;
     var postJson = h.postJson;
     var previewMuted = h.previewMuted;
-    var muteStream = h.muteStream;
     var previewState = h.previewState;
     var releaseVideo = h.releaseVideo;
     var render = h.render;
@@ -56,6 +55,7 @@
       '  <div id="gTimes"></div>' +
       '  <div id="gBody"></div>' +
       '  <div id="gNow"></div>' +
+      '  <div id="gInfo" role="dialog" aria-modal="true" aria-labelledby="giTitle" hidden><div id="giMeta"></div><h3 id="giTitle"></h3><p id="giDesc"></p></div>' +
       '</section>' +
       '' +
       '<section id="pinpad">' +
@@ -84,6 +84,7 @@
       '      <div id="bdLine"><span id="bdNow"></span><span id="bdTime"></span></div>' +
       '      <div class="bar"><i id="bdBar"></i></div>' +
       '      <div id="bdNext"></div>' +
+      '      <div id="bdDesc"></div>' +
       '      <div id="bdFmt"></div>' +
       '    </div>' +
       '  </div>' +
@@ -512,7 +513,7 @@
      * so channel up and down and the numbers reach the same channels however
      * the row would reorder itself.
      */
-    var player = { open: false, okDown: false, list: false, items: [], idx: 0, bandTimer: null, listTimer: null, group: 0, groups: [], lcol: 0,
+    var player = { open: false, okDown: false, list: false, items: [], idx: 0, bandTimer: null, bandDetails: null, listTimer: null, group: 0, groups: [], lcol: 0,
       digits: '', digitTimer: null, failed: false, askLive: false, askTimer: null, askZap: null,
       // Where Back opens the guide. A fresh entry has no previous guide position.
       fromGuide: null,
@@ -569,6 +570,7 @@
       return out;
     }
     var BAND_MS = 5000, BAND_IDLE_MS = 30000, LIST_IDLE_MS = 30000, DIGIT_MS = 2000, ZAP_DWELL_MS = 600, EXPAND_MS = 280;
+    var BAND_DETAIL_MS = 45000;
     var ZAP_RELEASE_MS = 180;
     var zapTimer = null, zapKey = null, zapAt = 0;
 
@@ -780,6 +782,7 @@
     // fromRow: the row to be back on as the player closes, where that is not IPTV's.
     function openPlayer(it, prog, scope, fromRow) {
       if (!inPlayer(it)) return openTuner(it);
+      clearBand();
       player.fromGuide = null;
       player.scope = scope || null;
       player.fromRow = fromRow || '';
@@ -821,7 +824,6 @@
         tvStream.onState = playerState;
         iptvPlayer.promote();
         $('pvVideo').muted = false;
-        muteStream();
         pv.className = 'on full';
         expandFrom(pv, from);
         // The same stream, now full screen.
@@ -1297,7 +1299,7 @@
       player.open = false;
       radioArt();
       player.list = false;
-      clearTimeout(player.bandTimer);
+      clearBand();
       clearTimeout(player.listTimer);
       clearTimeout(zapTimer);
       zapKey = null;
@@ -1323,7 +1325,6 @@
       if (keep) {
         tvStream.muted = previewMuted();
         $('pvVideo').muted = tvStream.muted;
-        muteStream();
         pv.className = 'on';
         tilePreview.target = { key: 'tv' + it.id, row: 'iptv', col: indexIn(items('iptv'), it.id), item: it, port: 0, tv: true };
         tilePreview.playing = true;
@@ -1342,22 +1343,93 @@
       if (back) guideReturn(back, it);
     }
 
+    function clearBand() {
+      clearTimeout(player.bandTimer);
+      player.bandTimer = null;
+      if (!player.bandDetails) return;
+      player.bandDetails = null;
+      bandText('bdDesc', '');
+    }
+
+    function armBandTimer(stay) {
+      clearTimeout(player.bandTimer);
+      var details = player.bandDetails, prog = details && details.prog;
+      var idle = stay && (player.failed || tvStream.paused || tvStream.seekTarget !== null);
+      var delay = prog && prog.desc ? BAND_DETAIL_MS : idle ? BAND_IDLE_MS : BAND_MS;
+      var boundary = prog && prog.end - Date.now();
+      player.bandTimer = setTimeout(function () {
+        clearBand();
+        if (!player.open || player.list) return;
+        if (prog && boundary <= delay) showBand(true);
+        else $('player').className = '';
+      }, prog ? Math.max(0, Math.min(delay, boundary)) : delay);
+    }
+
     function showBand(stay) {
       if (player.list) return;
       renderBand();
       $('player').className = 'band';
-      clearTimeout(player.bandTimer);
-      var idle = stay && (player.failed || tvStream.paused || tvStream.seekTarget !== null);
-      player.bandTimer = setTimeout(function () {
-        if (player.open && !player.list) $('player').className = '';
-      }, idle ? BAND_IDLE_MS : BAND_MS);
+      armBandTimer(stay);
     }
 
     function toggleBand() {
       if (/\bband\b/.test($('player').className)) {
-        clearTimeout(player.bandTimer);
+        clearBand();
         $('player').className = '';
       } else showBand(true);
+    }
+
+    function canToggleBandDetails() {
+      return player.open && !player.list && !player.failed && !player.catchup && !player.askLive && /\bband\b/.test($('player').className);
+    }
+
+    // A remote key set to it: the band with the description, and away again.
+    function programmeInfo() {
+      if (pinpad.open || lmenu.open || finder.open) return;
+      if (guide.open) return guideInfo();
+      if (!player.open || player.list) return;
+      if (player.bandDetails && /\bband\b/.test($('player').className)) return toggleBand();
+      showBand(true);
+      if (!player.bandDetails && canToggleBandDetails()) toggleBandDetails();
+    }
+
+    // In the guide it is the programme in focus, in a window over the rows.
+    function guideInfo() {
+      if (guideInfoClose()) return;
+      var it = guide.list[guide.row], p = it && !guide.tabs && !onRecTab() ? guideFocus(it) : null;
+      if (!p) return;
+      var day = guideDay(p.start);
+      $('giMeta').textContent = it.name + ' \u00b7 ' + (day ? day + ' ' : '') + hm(new Date(p.start)) + '\u2013' + hm(new Date(p.end));
+      $('giTitle').textContent = p.title;
+      $('giDesc').textContent = p.desc;
+      $('gInfo').hidden = false;
+      guide.info = true;
+    }
+    function guideInfoClose() {
+      if (!guide.info) return false;
+      guide.info = false;
+      $('gInfo').hidden = true;
+      return true;
+    }
+
+    function toggleBandDetails() {
+      var it = playerChannel();
+      if (!it) return;
+      if (player.bandDetails) {
+        clearBand();
+        return showBand(true);
+      }
+      var details = player.bandDetails = { id: it.id, prog: tvNow(it.id) };
+      armBandTimer(true);
+      var from = it.epg || it;
+      getJson('/api/iptv/guide?pl=' + encodeURIComponent(from.pl) + '&key=' + encodeURIComponent(from.key), function (r) {
+        var now = r && r.now;
+        if (player.bandDetails !== details || !canToggleBandDetails() || playerChannel() !== it) return;
+        if (!now || !now.desc || now.start > Date.now() || now.end <= Date.now() ||
+          (details.prog && now.start !== details.prog.start)) clearBand();
+        else details.prog = now;
+        showBand(true);
+      });
     }
 
     // Picons draw their logo anywhere on a transparent canvas (a 220x132 one at its left, a 400x170 one
@@ -1439,6 +1511,14 @@
       if (player.catchup) return renderCatchupBand(it);
       readOwn(it);
       var now = tvNow(it.id), next = tvNext(it.id);
+      var expanded = player.bandDetails, prog = expanded && expanded.prog;
+      if (expanded && (player.failed || it.id !== expanded.id || (prog && (prog.end <= Date.now() || (now && now.start !== prog.start))))) {
+        clearBand();
+        armBandTimer(true);
+      } else if (prog && prog.desc) {
+        now = prog;
+        bandText('bdDesc', prog.desc);
+      }
       bandChannel(it, !!now);
       bandText('bdNow', now ? now.title : (radioNowLine() || it.group || ''));
       bandText('bdTime', now ? hm(new Date(now.start)) + '\u2013' + hm(new Date(now.end)) : '');
@@ -1585,6 +1665,7 @@
     // as the place in the recording is lost by it. zap: the channel's index
     // asked about, or null for going back to live.
     function askLive(zap) {
+      if (player.bandDetails) toggleBandDetails();
       player.askLive = true;
       player.askZap = typeof zap === 'number' ? zap : null;
       if (player.askZap === null) renderPmsg(t('home.tv.liveAsk', 'Back to live?'), t('home.tv.liveAskDetail', 'OK goes to live. Back stays here.'));
@@ -1676,6 +1757,7 @@
       idx = (idx + player.items.length) % player.items.length;
       // Behind live, the picture the recording holds goes with the channel.
       if (!confirmed && idx !== player.idx && tsBehindLive()) { clearDigits(); return askLive(idx); }
+      clearBand();
       if (idx !== player.idx && playerChannel()) player.prevId = playerChannel().id;
       player.idx = idx;
       // A channel taken out of the lineup goes from the list once it is left.
@@ -1725,7 +1807,7 @@
       player.gcol = player.group;
       renderList();
       // The band and the list are not shown together.
-      clearTimeout(player.bandTimer);
+      clearBand();
       if ($('player').className !== 'list') $('chlist').style.marginTop = careShift() + 'px';
       $('player').className = 'list';
       listIdle();
@@ -1874,6 +1956,7 @@
         return;
       }
       if (k === KEY.back) {
+        if (player.bandDetails) return toggleBandDetails();
         if (player.digits) return clearDigits();
         // Back goes back a list, and closes the first one.
         if (player.list && !player.pick && !player.pickGroup && player.fromGroups) { player.pickGroup = true; player.gcol = player.group; listIdle(); return renderList(); }
@@ -1901,6 +1984,7 @@
       if (k === KEY.pause) return tvStream.paused ? tsPlay() : tsPause();
       if (k === KEY.play) return tsPlay();
       if (k === KEY.stop) return tsBehindLive() ? askLive() : undefined;
+      if (k === KEY.yellow && !tvStream.switchable && canToggleBandDetails()) return toggleBandDetails();
       if (k === KEY.yellow || k === KEY.green || k === KEY.blue) return openPick(k === KEY.yellow ? 'format' : k === KEY.green ? 'audio' : 'text');
       if (k === KEY.red && !player.list) return previousChannel();
       if (player.list && player.pick) {
@@ -2024,7 +2108,7 @@
       pickRows(kind).forEach(function (r, i) { if (r.on) player.pcol = i; });
       player.list = true;
       renderList();
-      clearTimeout(player.bandTimer);
+      clearBand();
       if ($('player').className !== 'list') $('chlist').style.marginTop = careShift() + 'px';
       $('player').className = 'list';
       listIdle();
@@ -2457,6 +2541,11 @@
       // With the list open, a click off its rows is OK on the focused channel: the remote's OK arrives as a click wherever the pointer rests, after the wheel moved the focus.
       if (player.list) return playerKey(KEY.ok);
       if (player.failed) return startPlayerStream();
+      if (canToggleBandDetails()) {
+        var band = $('band');
+        while (target && target !== band) target = target.parentNode;
+        if (target === band) return toggleBandDetails();
+      }
       playerKey(KEY.ok);
     }
 
@@ -2478,7 +2567,7 @@
     // byDay[id][day]: a channel's programmes from one day file. days[id@day]:
     // 'loading', 'done', or the time a request failed, to try again a minute on.
     var GUIDE_CACHE_MS = 10 * 60000;
-    var guide = { open: false, okDown: false, tabs: false, groups: [], group: 0, list: [], row: 0, top: 0, at: 0, start: 0, byDay: {}, days: {},
+    var guide = { open: false, info: false, okDown: false, tabs: false, groups: [], group: 0, list: [], row: 0, top: 0, at: 0, start: 0, byDay: {}, days: {},
       loadedAt: 0 };
 
     function guideAll() { return lineupItems(); }
@@ -2586,7 +2675,7 @@
       if (player.askLive || !guideAll().length) return;
       if (player.list) closeList();
       clearDigits();
-      clearTimeout(player.bandTimer);
+      clearBand();
       $('player').className = '';
       if (player.fromGuide) guideReturn(player.fromGuide, playerChannel());
       else openGuide(playerChannel().id, false, true);
@@ -2895,6 +2984,7 @@
     function clearGuideDom() {
       var body = $('gBody');
       if (body) body.innerHTML = '';
+      guideInfoClose();
     }
 
     function closeGuide() {
@@ -3300,6 +3390,7 @@
     }
 
     function guideKey(k) {
+      if (guideInfoClose()) return;
       if (k === KEY.back) return guideBack();
       var placed = guidePlace(), start = guide.start;
       if (k === KEY.chUp || k === KEY.chDown) {
@@ -3406,6 +3497,7 @@
 
     // The row under the pointer, and the programme in it, are the focus.
     function guidePointer(target) {
+      if (guide.info) return;
       // Over the tabs the focus is the tabs, as Up from the first row leaves it.
       if (within(target, 'gTabs')) {
         if (!guide.tabs) { navTick(); guide.tabs = true; renderGuide(); }
@@ -3428,6 +3520,7 @@
     }
 
     function guideClick(target) {
+      if (guideInfoClose()) return;
       if (!within(target, 'guide')) return closeGuide();
       var tab = guideTabAt(target);
       if (tab !== -1) {
@@ -4129,6 +4222,7 @@
       channelOf: channelOf,
       playingTv: function () { return player.open && fromTv(playerChannel()); },
       openPlayer: openPlayer,
+      programmeInfo: programmeInfo,
       openPlayerMenu: openPlayerMenu,
       playerWheel: playerWheel,
       pctOf: pctOf,

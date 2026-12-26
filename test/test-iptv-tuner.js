@@ -51,7 +51,6 @@ function systemTime() {
   return { returnValue: true, utc: Math.floor(clock / 1000), localtime: { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate(),
     hour: d.getUTCHours(), minute: d.getUTCMinutes(), second: d.getUTCSeconds() } };
 }
-var refuseMute = '';
 function luna(uri, params, cb) {
   calls.push({ uri: uri, params: params });
   setTimeout(function () {
@@ -61,7 +60,6 @@ function luna(uri, params, cb) {
     if (/changeChannel$/.test(uri)) return cb({ returnValue: !refuseTune });
     if (/getVideoInfo$/.test(uri)) return cb(video);
     if (/getCurrentChannel$/.test(uri)) return cb(current);
-    if (/Mute$/.test(uri) && refuseMute) return cb({ returnValue: false, errorText: refuseMute });
     cb({ returnValue: true });
   }, 2);
 }
@@ -334,28 +332,6 @@ test('whether it shows a picture', function (done) {
   });
 });
 
-test('a preview\'s sound is muted by its stream', function (done) {
-  tuner.mute('not an id', true, function (bad) {
-    assert.deepEqual(bad, { ok: false, never: true });
-    var media = 'a4Dc9988e157aFcE0e9BB9f7fBE35e5';
-    tuner.mute(media, true, function (r) {
-      assert.deepEqual(r, { ok: true });
-      assert.deepEqual(asked(/startMute$/).pop().params, { context: media, muteOwner: 'glasshouse-preview', audio: true, video: false });
-      refuseMute = 'Invalid Context';
-      tuner.mute(media, false, function (gone) {
-        assert.equal(asked(/stopMute$/).length, 1);
-        assert.deepEqual(gone, { ok: false, never: false }, 'a stream the TV does not know, or not yet');
-        refuseMute = 'Unknown method "startMute"';
-        tuner.mute(media, true, function (never) {
-          refuseMute = '';
-          assert.equal(never.never, true, 'a TV without the call');
-          done();
-        });
-      });
-    });
-  });
-});
-
 test('one locked on the TV, or sent over the internet, is LG\'s Live TV\'s alone', function (done) {
   var was = channelList;
   channelList = { returnValue: true, channelList: [ch(101, 'Net', { rfIpChannel: true, channelMode: 'Terrestrial' }), ch(102, 'Locked', { locked: true }), ch(103, 'Plain')] };
@@ -379,7 +355,8 @@ test('the choice of player is kept, and a channel with the PIN lock needs the PI
   var iptv = require('../server/lib/iptv'), state = path.join(dir, 'state');
   fs.mkdirSync(state);
   fs.mkdirSync(path.join(state, 'iptv'));
-  iptv.init({ stateDir: state, clients: function () { return []; }, version: 'test', catchupMs: 600000, luna: luna, tunerSupported: function () { return true; } });
+  iptv.init({ stateDir: state, clients: function () { return []; }, version: 'test', catchupMs: 600000, luna: luna,
+    nowMs: function () { return NOW; }, tunerSupported: function () { return true; } });
   iptv.setTuner({ on: true }, function () {
     var plain = iptv.lineup().channels.filter(function (c) { return c.name === 'BBC One'; })[0], k = plain.key;
     assert.equal(iptv.rowStatus().tunerHere, false);
@@ -407,9 +384,13 @@ test('the choice of player is kept, and a channel with the PIN lock needs the PI
             assert.equal(yes.ok, true);
             iptv.setTuner({ playsHere: false }, function () {
               assert.equal(iptv.tunerPlaysHere(k), false);
-              if (iptv.stop) iptv.stop();
-              tuner.init(own);
-              done();
+              iptv.currentProgramme(tuner.ID, k, function (p) {
+                assert.strictEqual(p.title, 'News 101');
+                assert.strictEqual(p.desc, 'All of it', 'the live banner can read the tuner guide description');
+                iptv.stop();
+                tuner.init(own);
+                done();
+              });
             });
           });
         });
