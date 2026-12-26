@@ -396,7 +396,7 @@ The dashboard checks exercise **Colour** and **Transparency** on the Appearance 
 
 `test-home.js` checks that Glasshouse Home pauses periodic LG Home preload requests in standby and reapplies the policy on wake.
 
-`test-home.js` also checks that restarting the compositor opens Home again only when Home or no app is in front, leaving an HDMI input or running app alone, and cancels any pending reopen if the TV enters standby.
+`test-home.js` also checks that restarting the compositor opens Home again only when Home or no app is in front, leaving an HDMI input or running app alone, and cancels any pending reopen if the TV enters standby. An input that was in front as the restart began is opened again where it lost its picture or nothing is in front, once, and not over something opened since.
 
 `test-bootwake.js` checks that LG's bootd config is copied with the Wake-on-LAN reasons opening Home, written again when LG's changes, left alone where it already maps them or someone else's file is in place, and removed again only when written here.
 

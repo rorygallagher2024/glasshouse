@@ -222,6 +222,8 @@ function luna(uri, p, cb) {
     r.status = { apps: tv.updates || [] };
   } else if (uri === 'com.webos.service.apiadapter/tv/openChannel') {
     tv.tuned.push(p.channelId);
+  } else if (uri === 'com.webos.service.videooutput/getStatus') {
+    if (tv.video) r.video = copy(tv.video);
   } else if (uri === 'com.webos.applicationManager/launch') {
     tv.order.push('launch ' + p.id);
     tv.launched.push(p.id);
@@ -7721,6 +7723,57 @@ step('compositor restart reopens Home only when Home or nothing is in front, lea
               });
             });
           });
+          });
+        });
+      });
+    });
+  });
+});
+
+step('an input in front as the compositor restarts is opened again where it lost its picture, rather than LG\'s Home over it', function (done) {
+  var HDMI = 'com.webos.app.hdmi3', APP = 'youtube.leanback.v4';
+  var o = webos11();
+  o.compositorUpMs = 5;
+  start(null, o);
+  // before: in front as the restart begins. front: what sam names after it. video: the main output connected, or null for no answer.
+  function restart(before, front, video, then) {
+    tv.front = before;
+    foreground(before);
+    tv.video = video === null ? null : [{ sink: 'SUB', connected: !video }, { sink: 'MAIN', connected: video }];
+    home.compositorRestarting();
+    tv.front = front;
+    foreground(front);
+    tv.launched = [];
+    home.reopenAfterCompositor();
+    wait(60, function () { then(tv.launched); });
+  }
+  restart(HDMI, HDMI, false, function (l) {
+    assert.deepEqual(l, [HDMI], 'black: opened again');
+    restart(HDMI, '', false, function (l2) {
+      assert.deepEqual(l2, [HDMI], 'nothing named: the input, not LG\'s Home');
+      restart(HDMI, HDMI, true, function (l3) {
+        assert.deepEqual(l3, [], 'with its picture, left alone');
+        restart(HDMI, HDMI, null, function (l4) {
+          assert.deepEqual(l4, [], 'not known, left alone');
+          restart(HDMI, APP, false, function (l5) {
+            assert.deepEqual(l5, [], 'something else opened since is kept');
+            restart('com.webos.app.livetv', '', false, function (l6) {
+              assert.deepEqual(l6, [LG_HOME], 'Live TV is not an input to go back to');
+              tv.refuseApp = HDMI;
+              restart(HDMI, '', false, function (l7) {
+                tv.refuseApp = null;
+                assert.deepEqual(l7, [HDMI, LG_HOME], 'refused: LG\'s Home, as before');
+                tv.front = '';
+                foreground('');
+                tv.launched = [];
+                home.reopenAfterCompositor();
+                wait(60, function () {
+                  assert.deepEqual(tv.launched, [LG_HOME], 'the input is for one restart only');
+                  tv.video = null;
+                  done();
+                });
+              });
+            });
           });
         });
       });
