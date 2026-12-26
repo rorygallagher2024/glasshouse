@@ -10,6 +10,11 @@ int filter_event(struct filter *f, const struct ev *e, uint64_t now) {
   /* The kernel dropped events: a key's release may be among them. */
   if (e->type == EV_SYN_TYPE && e->code == SYN_DROPPED_CODE) return RELEASE;
   if (e->type != EV_KEY_TYPE || e->code == CURSOR_SHOW) return PASS;
+  if (f->volume) {
+    if (e->code != VOL_UP_KEY && e->code != VOL_DOWN_KEY) return PASS;
+    if (e->value == 0) return DROP;
+    return e->code == VOL_UP_KEY ? VOL_UP : VOL_DOWN;
+  }
   if (e->code != HOME_KEY) {
     if (e->value == 1) f->taps = 0;
     return PASS;
@@ -38,4 +43,12 @@ int filter_event(struct filter *f, const struct ev *e, uint64_t now) {
     f->taps = 0;
   }
   return HOME_UP;
+}
+
+int only_key_down(const unsigned char *keys, unsigned size, int code) {
+  for (unsigned i = 0; i < size; i++) {
+    unsigned char want = i == (unsigned)code / 8 ? 1 << (code % 8) : 0;
+    if (keys[i] != want) return 0;
+  }
+  return 1;
 }

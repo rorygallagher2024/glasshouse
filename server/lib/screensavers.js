@@ -1429,11 +1429,26 @@ function pointerUsed() {
   if (previewSession && previewSession.shown) return closePreview(function () {});
   if (launchedDirectly) return keyPressed();
   if (!wasInScreenSaver || stagedScreensaver() === 'stock') return;
+  endFromPowerState('the pointer');
+}
+
+function endFromPowerState(by) {
   var now = Date.now();
   if (now - lastPointerEnd < POINTER_END_GAP_MS) return;
   lastPointerEnd = now;
-  console.log('screensaver: the pointer ends the screen saver');
+  console.log('screensaver: ' + by + ' ends the screen saver');
   lunaFn('com.webos.service.tvpower/power/turnOnScreen', {}, function () {});
+}
+
+/*
+ * A volume key lib/homerelay took, which the TV never sees: its screen saver, LG's own
+ * too, is ended here. Returns whether that was all the key did, as it is for the TV's own
+ * (a C3 on webOS 11.2.0). With the screen off the TV ignores the key, so nothing is done then.
+ */
+function volumeKeyTaken() {
+  if (!lunaFn || !wasInScreenSaver) return false;
+  endFromPowerState('a volume key');
+  return true;
 }
 
 function detectExternal() {
@@ -2879,6 +2894,7 @@ module.exports = {
   onLaunchedChange: onLaunchedChange,
   keyPressed: keyPressed,
   pointerUsed: pointerUsed,
+  volumeKeyTaken: volumeKeyTaken,
   adoptLaunched: adoptLaunched,
   trigger: trigger
 };

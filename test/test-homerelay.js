@@ -1,6 +1,6 @@
 /**
  * test/test-homerelay.js - The controller of the Magic Remote's Home relay on
- * webOS 2 and 3 (lib/homerelay): it runs the relay only while wanted, keeps
+ * webOS 2 and 3, and of the volume keys on webOS 11 (lib/homerelay): it runs the relay only while wanted, keeps
  * it alive, hands Home's presses on, and after three quick Home presses
  * leaves the remote with LG until it is switched on again.
  *
@@ -22,12 +22,14 @@ fs.writeFileSync(bin, '');
 
 var children = [];
 var presses = [];
+var steps = [];
 var names = [relay.SOURCE, relay.SIBLING, 'LGE RCU'];
 
-function fakeSpawn(file) {
+function fakeSpawn(file, args) {
   assert.strictEqual(file, bin);
   var child = new EventEmitter();
   child.written = '';
+  child.args = args;
   child.stdin = new EventEmitter();
   child.stdin.write = function (s) { child.written += s; };
   child.stdout = new EventEmitter();
@@ -41,7 +43,8 @@ relay.init({
   bin: bin,
   spawn: fakeSpawn,
   deviceNames: function () { return names; },
-  onHome: function (down) { presses.push(down); }
+  onHome: function (down) { presses.push(down); },
+  onVolume: function (by) { steps.push(by); }
 });
 
 function last() { return children[children.length - 1]; }
@@ -95,6 +98,44 @@ last().emit('exit', 12, null);
 assert.strictEqual(relay.status().state, 'unavailable');
 assert.strictEqual(relay.status().why, 'mismatch');
 relay.want(false);
+
+// Without the Magic Remote's two devices it is not run for the volume keys, until they are there.
+var both = names.splice(1, 1);
+var without = children.length;
+relay.wantVolume(true);
+assert.strictEqual(children.length, without);
+names.push(both[0]);
+
+// The volume keys alone, with Home left to LG.
+relay.wantVolume(true);
+assert.deepEqual(last().args, ['volume'], 'run for the volume keys');
+last().stdout.emit('data', 'MODE volume\nREADY\nVOL 1\nVOL -1\n');
+assert.deepEqual(steps, [1, -1]);
+assert.strictEqual(relay.status().state, 'running');
+assert.strictEqual(relay.running(), false, 'Home is not going through it');
+assert.strictEqual(relay.holds(), true, 'but the remote is held');
+relay.want(false);
+assert.ok(!/Q$/.test(last().written), 'Glasshouse Home switched off leaves it running');
+relay.wantVolume(false);
+assert.ok(/Q$/.test(last().written), 'not wanted: stopped');
+last().emit('exit', 0, null);
+
+// A relay from before the volume keys takes Home whatever it is asked: stopped, and not started for them again.
+relay.wantVolume(true);
+var startedBefore = children.length;
+last().stdout.emit('data', 'READY\n');
+assert.ok(/Q$/.test(last().written), 'let go at once');
+last().emit('exit', 0, null);
+assert.strictEqual(relay.status().state, 'off');
+relay.wantVolume(true);
+assert.strictEqual(children.length, startedBefore, 'not run again for the volume keys');
+relay.want(true);
+assert.strictEqual(children.length, startedBefore + 1, 'but still for Home');
+assert.deepEqual(last().args, [], 'as before the volume keys');
+last().stdout.emit('data', 'READY\n');
+assert.strictEqual(relay.running(), true);
+relay.want(false);
+last().emit('exit', 0, null);
 
 // Glasshouse Home gives way to Glasshouse Bar: asked for again while it stops, it starts once that has ended.
 relay.want(true);
@@ -160,6 +201,7 @@ assert.strictEqual(relay.available(), false, 'not without the binary');
 fs.rmdirSync(dir);
 
 console.log('  ✓ runs only while wanted, hands Home on, waits for the remote, and stays with LG after three quick presses');
+console.log('  ✓ takes the volume keys without Home, and not with a relay from before them');
 console.log('  ✓ Glasshouse Bar takes it over from Glasshouse Home, and has it again after three quick presses');
 console.log('test-homerelay.js OK');
 process.exit(0);

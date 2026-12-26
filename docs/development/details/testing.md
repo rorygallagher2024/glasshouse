@@ -198,11 +198,22 @@ script directly on Node 8.12 and later.
 identity, TV input formats, optional controls and setting readback. It rejects
 speech changes on Arc Ultra and writes to devices with a different identity.
 Reads check the soundbar's identity once a minute and a change every time.
-`test-sonosvolume.js` runs the volume reads against a simulated soundbar: one
-at the start, then none until a volume key and none off ARC, one at a time until the level settles, the
-level cleared and the soundbar left alone for a while where it does not answer,
-and the CEC log used instead where there is one.
-`test-cecvolume.js` checks that the level, mute and step the CEC log held before
+`test-sonosvolume.js` runs the volume against a simulated soundbar. Presses
+faster than it answers all reach it, one write at a time, and the bar never goes
+back. It is read once at the start, then only after a volume key the TV sent and
+only over ARC, until the level settles. A soundbar that does not answer has its
+level cleared and is left alone for a while, with the CEC log used meanwhile
+where there is one, from the level the soundbar last confirmed, until it answers
+again. `test-cecvolume.js` checks that each key then shows, and that a report
+behind the keys does not take the bar back. The first press after the TV wakes is
+sent once more where it is not answered, and Home Assistant is given the
+soundbar's level only while it is what is set. `test-sonosevents.js` checks that
+only the soundbar's own events are taken, that its state at the start is told
+apart from a change, and that a subscription that lapsed or failed, or was made
+from an address the TV no longer has, is made again.
+`test-homerelay.js` checks that the relay takes the volume keys without Home, and
+that one from before it could is not run for them.
+`test-cecvolume.js` also checks that the level, mute and step the CEC log held before
 the start are known with nothing handed on for them, and that the TV's Mute key
 turns the mute over once a press, corrected by the next report.
 The TV's Audio page waits for the first Sonos read only; after that it is

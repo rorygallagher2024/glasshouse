@@ -27,9 +27,11 @@ function Subscription(uri, payload, app, handlers) {
   closeOutput = handlers.close;
 }
 Subscription.prototype.start = Subscription.prototype.stop = function () {};
+var quiet = false; // the Sonos has stopped answering
 function source() {
   return {
     active: false, target: function () { return paired; }, hasLog: function () { return log; },
+    isQuiet: function () { return quiet; }, check: function (cb) { cb(true); }, targetChanged: function () { return false; },
     start: function (opts) { this.active = true; this.report = opts.onLevel; },
     stop: function () { this.active = false; }
   };
@@ -170,7 +172,10 @@ setTimeout(function () {
   assert(lg.active, 'the power gate only applies to the Linux reader');
   paired = true;
   bar.refresh();
-  assert(lg.active && !sonos.active);
+  assert(sonos.active && !lg.active, 'a Sonos that answers goes before the log');
+  quiet = true;
+  bar.refresh();
+  assert(lg.active && !sonos.active, 'the log while it does not');
   bar.stop();
   backsOff();
 }, 10001);

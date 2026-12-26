@@ -46,6 +46,7 @@ Glasshouse makes these again each time the TV starts, and only for the features 
     | :-- | :-- |
     | **DNS for one app** | Changes the DNS servers that app sees |
     | **Sound system volume** | Asks the sound system for its volume over HDMI-CEC on supported TVs |
+    | **Volume buttons for a Sonos** | On webOS 5 and later, takes the remote's volume buttons before the TV does and changes the soundbar's volume over your network. Every other button still goes to the TV |
     | **USB power** | Switches the sockets you chose off and on |
     | **Bluetooth off in standby** | Stops LG's Bluetooth service while the TV is off |
     | **Network time** | Sets the clock through the TV's own time service |

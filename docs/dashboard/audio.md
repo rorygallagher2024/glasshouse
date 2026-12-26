@@ -49,9 +49,10 @@ It works where your sound system tells the TV its level, or with a [Sonos soundb
 
     * On webOS 11, Glasshouse shows a bar of its own at the right edge, and hides LG's.
     * On webOS 4, the TV's bar can't be changed, but the dashboard shows the right level.
-    * With a Sonos, the level follows a moment after each press. A change made in the Sonos app shows at the next press.
+    * With a [Sonos](#sonos-soundbars), the volume buttons move the soundbar by 1 instead of 2, and changes made in the Sonos app show at once. The remote's buttons need the Homebrew Channel package.
+    * If a Sonos stops answering, presses do nothing for about two seconds, and then work as they did before.
     * The dashboard shows a dash until the first reading, and **−** and **+** in place of the slider.
-    * Home Assistant's volume still shows the TV's own count.
+    * Home Assistant's volume shows the TV's own count, except with a Sonos, where it shows the soundbar's level.
     * If the sound system never reports its level, switch this off to get the slider back.
 
 ## Bluetooth audio
