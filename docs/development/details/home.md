@@ -282,7 +282,7 @@ Every setting remains editable afterwards, and **Undo** puts the previous visual
 
 * **Starting up** (above **Home customisation**, applying to whichever launcher is active): Open Home at power-on (all launchers), plus Let LG's Home open at power-on, Unresponsive remote control after a wake, and Hide LG's Home while the TV starts while any takeover launcher (Glasshouse Home, Minimal, Community, or Custom) is active.
 * While Glasshouse Home is on:
-    * **Layout:** Alternative View, Rows along the bottom, Centre the rows, Clock position, Icon shape.
+    * **Layout:** Alternative View, Rows along the bottom, Centre the rows, Space under the clock, Clock position, Icon shape.
     * **Navigation:** Return to the last input when an app closes, Magic Remote pointer, wheel direction and sounds for pointer and button navigation.
     * **Shown on Home:** Clock and date, Last watched, App count, App labels, Apps as cards, App icons fill the tile, Card transparency, Pulse on the app in focus, Weather, Remote battery, Picture details, CEC addresses.
     * **Live preview:** Live preview, with Preview sound, Keep the preview on, Preview in the tile and Preview size once it is on.
@@ -306,6 +306,8 @@ The **Layout** section configures the on-screen placement of rows and status ele
 
 * **Icon shape:** The outline of the apps' icons: **Default** (Glasshouse Home's own rounded square), **Square**, **Squircle**, **Circle**, **Leaf**, **Arch** or **Drop**. With **App labels** off, a tile holds only its icon and takes the same shape, and its focus frame follows the shape on every webOS. The shapes are those of the [Hearth](https://github.com/rudra-avatar/Hearth) launcher ([MIT](../../licenses/hearth-MIT.txt)). Not used with **Apps as cards**, which keep their own shape.
 
+* **Space under the clock:** Off by default. Switched on, the first row keeps some space below the clock when there are more rows than fit on the screen, rather than starting right under it, and the last rows wait below the screen until moved down to. When the rows only just fit, it uses the free space there is, so they all stay on the screen; with fewer rows they are centred as before. No effect with **Rows along the bottom**.
+
 * **Rows along the bottom:** Places the rows along the bottom of the screen (as on LG's launcher) rather than in the middle. The row in focus sits at the bottom and subsequent rows wait below the screen: moving down scrolls the rows up by one. Off by default.
 
 * **Alternative View:** A compact layout with a smaller clock on the right, status badges to its left, and rounded, translucent tiles. The selected app icon, input or channel has a light background and dark text unless a custom **Tile highlight** is set. Row titles show only while arranging, so **App count** is greyed out. Off by default, and works with **Rows along the bottom** and the other switches:
@@ -317,6 +319,8 @@ The **Layout** section configures the on-screen placement of rows and status ele
 With **Apps as cards** off, open **Home** → **Rows and tiles** → **Apps** in the web dashboard. Click an app’s icon and choose **Upload** or **Replace**. **Remove** brings back the original icon.
 
 A square image works best. The dashboard fits the whole image into a 360 × 360 PNG. Home keeps the selected icon shape, so keep important details away from the corners. Each icon stays with its app through name changes. Wide cards keep their own artwork. The two share the storage limit in `home-icons` on the TV. Keep a separate copy of the images when backing up settings.
+
+An app's own icon that is only a logo on a transparent background sits on the colour the app gives in its appinfo (`iconColor`, else `bgColor`), if the logo stands out from it. Otherwise a dark logo sits on warm white, and any other is drawn on the tile as it is.
 
 #### Card icons
 
@@ -351,7 +355,7 @@ Each kind of motion has its own switch:
 
 Opens the Home screen when the TV is switched on, rather than staying on the last input. LG calls this Home Auto Launch (`general.homeAutoLaunch`). While Glasshouse Home is on, the Home it opens is Glasshouse Home (see [Switching it on and off](../../dashboard/launchers.md#switching-it-on-and-off)).
 
-With Quick Start+ off, every power-on is a full start, and LG's Home would come up first and stay for about 25 seconds before Glasshouse Home could take its place. So while Glasshouse Home is on, Glasshouse switches LG's own setting off and keeps your choice itself: the TV starts on its last input, and Glasshouse Home opens over it once it is ready, 25 to 40 seconds after power-on. LG's Home settings then show Home Auto Launch as **Recent Input**. Use this switch to change it. Once it has been switched off here, it stays off, even on TVs such as the CX that turn LG's own setting back on at every start. Until then, a change made in LG's menu is taken as your choice and set back at the next start. Your setting is put back in LG's menu when Glasshouse Home is switched off.
+With Quick Start+ off, every power-on is a full start, and LG's Home would come up first and stay for about 25 seconds before Glasshouse Home could take its place. So while Glasshouse Home is on, Glasshouse switches LG's own setting off and keeps your choice itself: the TV starts on its last input, and Glasshouse Home opens over it once it is ready, 25 to 40 seconds after power-on. LG's Home settings then show Home Auto Launch as **Recent Input**. Use this switch to change it. Once it has been switched off here, it stays off, even on TVs such as the CX that turn LG's own setting back on at every start. Until then, a change made in LG's menu is taken as your choice and set back at the next start. Your setting is put back in LG's menu when Glasshouse Home is switched off. With **Start on Glasshouse IPTV** on, LG's setting is kept off with Quick Start+ on too, and the TV starts on Glasshouse IPTV whatever is chosen here, under **Let LG's Home open at power-on** or for Wake-on-LAN.
 
 For Glasshouse Home as soon as the TV is switched on, turn on Quick Start+ in LG's settings. Most power-ons are then a wake from standby, with Glasshouse Home already loaded, and it opens straight away. Some TVs still make a full start now and then, such as a C4, which powers off fully 4 hours after its last start.
 
@@ -365,7 +369,7 @@ While Glasshouse Home is on with this set, a TV switched on with Wake-on-LAN, fr
 
 #### Start on Glasshouse Home (experimental)
 
-Off by default, and offered on webOS 4 to 10 while Glasshouse Home is on. On, the TV starts on Glasshouse Home, or on the launcher chosen in its place, rather than on the last input it was on.
+Off by default, and offered on webOS 4 to 10 while Glasshouse Home is on. It and [Start on Glasshouse IPTV](tv-radio.md#start-on-glasshouse-iptv-experimental) turn each other off. On, the TV starts on Glasshouse Home, or on the launcher chosen in its place, rather than on the last input it was on.
 
 Without it, the TV starts on its last input, and **Open Home at power-on** can only switch to Glasshouse Home once Glasshouse has started, 25 to 35 seconds in. Until then the last input, LG's Home, or a black screen is on screen. With it, Glasshouse Home is one of the TV's inputs and the one the TV starts on, so the TV opens it itself, about 20 seconds after a cold start. While Glasshouse starts, the apps and inputs from Glasshouse Home are already there to open with the remote (see [After a cold start](#after-a-cold-start)). Glasshouse Home itself is ready 35 to 45 seconds after power-on. A wake from Quick Start+ opens it straight away.
 

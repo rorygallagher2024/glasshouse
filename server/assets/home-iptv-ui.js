@@ -3307,9 +3307,10 @@
     }
 
     // A programme on now plays its channel, one gone by plays from the archive if it has it; one to come sets a reminder or takes it off.
-    function guideOpen(it) {
+    // live: the channel itself, whatever programme is in focus.
+    function guideOpen(it, live) {
       if (!it) return;
-      var p = guideFocus(it), now = Date.now();
+      var p = live ? null : guideFocus(it), now = Date.now();
       if (p && p.start > now) return toggleReminder(it, p);
       var archived = p && p.end <= now && inArchive(it, p);
       if (p && p.end <= now && !archived) return toast(p.title, t('home.tv.finished', 'That has finished'), 'note');
@@ -3389,14 +3390,23 @@
       }
       if (within(target, 'gTabs')) return;
       guidePointer(target);
-      // A click on the channel's name is its menu, as OK held is (in the
-      // plain list the channel's name fills the whole row, so clicking plays it).
-      if (!guideIsPlainList()) {
-        var cell = target;
-        while (cell && cell !== document.body && !(cell.className && /\bgch\b/.test(cell.className))) cell = cell.parentNode;
-        if (cell && cell !== document.body) return guideKey(KEY.yellow);
-      }
+      // The channel's name is the channel as it is now, not the hour the pointer was last over.
+      var cell = target;
+      while (cell && cell !== document.body && !(cell.className && /\bgch\b/.test(cell.className))) cell = cell.parentNode;
+      if (cell && cell !== document.body && !onRecTab()) return guideOpen(guide.list[guide.row], true);
       guideKey(KEY.ok);
+    }
+
+    // The pointer held on a row is OK held: what opens its menu, or null off the rows.
+    function guideHold(target) {
+      if (guide.info) return null;
+      var row = target;
+      while (row && row !== document.body && !(row.className && /\bgr\b/.test(row.className))) row = row.parentNode;
+      if (!row || row === document.body) return null;
+      return function () {
+        guidePointer(target);
+        guideKey(KEY.yellow);
+      };
     }
 
     /*
@@ -4043,6 +4053,7 @@
       glyphHtml: glyphHtml,
       guide: guide,
       guideClick: guideClick,
+      guideHold: guideHold,
       guideDay: guideDay,
       guideKey: guideKey,
       guidePointer: guidePointer,

@@ -334,6 +334,11 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
    row scrolls the rows up by one (keepRowInView). */
 .rows-bottom #rowStack:before{-webkit-flex:0 0 auto;flex:0 0 auto;height:100%}
 .rows-bottom #rowStack:after{-webkit-flex:0 0 0;flex:0 0 0}
+/* Space under the clock (clockGap), as fitClockGap measures it. Rows that just
+   fit: the spacer shrinks to the space there is. More than fit: it keeps its
+   height, and the last rows wait below the screen. */
+#rowStack.gap-fit:before{-webkit-flex:0 1 112px;flex:0 1 112px}
+#rowStack.gap-full:before{-webkit-flex:0 0 112px;flex:0 0 112px}
 
 /* Alternative View (#999): a smaller clock on the right, Last watched to its
    left, and the rows as rounded, translucent tiles, titled only while arranging. */
@@ -513,7 +518,8 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 .no-app-labels.alternative .app{width:124px}
 .no-app-labels .app .nm{display:none}
 /* Dark monochrome icons on transparent (AirPlay on webOS 4) sit on warm white
-   so a black background never swallows them. */
+   so a black background never swallows them, unless their app gives a colour
+   they stand out from (iconPlate). */
 .app img.dark-ico,.chip img.dark-ico{background:#ece7df}
 
 /* Apps as wide cards (layout appCards): a dark 16:9 card with the app's logo
@@ -1028,6 +1034,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     glyphHtml: function () { return ''; },
     guide: { open: false, list: [], loadedAt: 0, okDown: false, row: 0 },
     guideClick: noop,
+    guideHold: noop,
     guideDay: function () { return ''; },
     guideKey: function () { return false; },
     guidePointer: noop,
@@ -1697,27 +1704,57 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var hiddenLabel = '<span class="hid">' + esc(t('home.hidden', 'Hidden')) + '</span>';
   var folderLabel = '<span class="fld">' + esc(t('home.folder.label', 'In More apps')) + '</span>';
 
-  var darkIconCache = {};
-  function isDarkIcon(img) {
+  // What an app's icon looks like, by its address: { bare, dark, lum }.
+  var iconLooks = {};
+  var LOOK_PX = 24;
+  // Whether an icon is a logo alone, with no background of its own: going in
+  // from its sides, a third of the way at most, too few lines meet it.
+  function isBareLogo(data) {
+    var met = 0;
+    for (var side = 0; side < 4; side++) {
+      for (var line = 0; line < LOOK_PX; line++) {
+        for (var d = 0; d < LOOK_PX / 3; d++) {
+          var along = side % 2 ? LOOK_PX - 1 - d : d;
+          var at = side < 2 ? along * LOOK_PX + line : line * LOOK_PX + along;
+          if (data[at * 4 + 3] > 200) { met++; break; }
+        }
+      }
+    }
+    return met < LOOK_PX * 3;
+  }
+  function lookAtIcon(img) {
+    var look = { bare: false, dark: false, lum: 0 };
     try {
       var canvas = document.createElement('canvas');
-      canvas.width = 24;
-      canvas.height = 24;
+      canvas.width = LOOK_PX;
+      canvas.height = LOOK_PX;
       var ctx = canvas.getContext('2d');
-      if (!ctx) return false;
-      ctx.drawImage(img, 0, 0, 24, 24);
-      var data = ctx.getImageData(0, 0, 24, 24).data;
-      var trans = 0, vis = 0, dark = 0;
+      if (!ctx) return look;
+      ctx.drawImage(img, 0, 0, LOOK_PX, LOOK_PX);
+      var data = ctx.getImageData(0, 0, LOOK_PX, LOOK_PX).data;
+      var trans = 0, vis = 0, dark = 0, lum = 0;
       for (var i = 0; i < data.length; i += 4) {
         var a = data[i + 3];
         if (a < 32) { trans++; continue; }
         if (a >= 64) {
           vis++;
+          lum += luminance(data[i], data[i + 1], data[i + 2]);
           if ((data[i] + data[i + 1] + data[i + 2]) / 3 < 70) dark++;
         }
       }
-      return trans > 60 && vis > 0 && dark === vis;
-    } catch (e) { return false; }
+      if (!vis) return look;
+      look.dark = trans > 60 && dark === vis;
+      look.lum = lum / vis;
+      look.bare = isBareLogo(data);
+    } catch (e) { /* an icon that can't be read is drawn as it is */ }
+    return look;
+  }
+  function luminance(r, g, b) { return (0.299 * r + 0.587 * g + 0.114 * b) / 255; }
+  // The colour an app gives, behind a logo alone that stands out from it.
+  function iconPlate(look, color) {
+    if (!look || !look.bare || !/^#[0-9a-f]{6}$/.test(color || '')) return '';
+    var n = parseInt(color.slice(1), 16);
+    return Math.abs(luminance(n >> 16, (n >> 8) & 255, n & 255) - look.lum) > 0.15 ? color : '';
   }
   function isAppImg(el) {
     if (!el || el.tagName !== 'IMG') return false;
@@ -1732,16 +1769,20 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!isAppImg(img)) return;
     var src = img.getAttribute('src');
     if (!src || img.naturalWidth === 0) return;
-    if (!(src in darkIconCache)) darkIconCache[src] = isDarkIcon(img);
-    if (darkIconCache[src] && img.className.indexOf('dark-ico') === -1) {
+    if (!(src in iconLooks)) iconLooks[src] = lookAtIcon(img);
+    var plate = iconPlate(iconLooks[src], img.getAttribute('data-color'));
+    if (plate) img.style.background = plate;
+    else if (iconLooks[src].dark && img.className.indexOf('dark-ico') === -1) {
       img.className = (img.className ? img.className + ' ' : '') + 'dark-ico';
     }
   }, true);
-  function appImgTag(src) {
-    return '<img' + (darkIconCache[src] ? ' class="dark-ico"' : '') + ' src="' + esc(src) + '" alt="">';
+  function appImgTag(a) {
+    var look = iconLooks[a.icon], plate = iconPlate(look, a.color);
+    return '<img' + (plate ? ' style="background:' + plate + '"' : look && look.dark ? ' class="dark-ico"' : '') +
+      (a.color ? ' data-color="' + esc(a.color) + '"' : '') + ' src="' + esc(a.icon) + '" alt="">';
   }
   function appIcon(a) {
-    return a.icon ? appImgTag(a.icon) :
+    return a.icon ? appImgTag(a) :
       '<span class="mono">' + esc(a.lg ? 'LG' : String(a.title).charAt(0)) + '</span>';
   }
   function cardsOn() { return !!(layout && layout.appCards === true); }
@@ -1755,7 +1796,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function folderIcon(inside) {
     var html = '';
     inside.slice(0, 4).forEach(function (a) {
-      html += '<i>' + (a.icon ? appImgTag(a.icon) : esc(a.lg ? 'LG' : String(a.title).charAt(0))) + '</i>';
+      html += '<i>' + (a.icon ? appImgTag(a) : esc(a.lg ? 'LG' : String(a.title).charAt(0))) + '</i>';
     });
     return '<span class="fold">' + html + '</span>';
   }
@@ -2293,7 +2334,25 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * own margin below it, so only the rows before it show above and the ones
    * after it are out of sight below the screen.
    */
+  // The space under the clock (CLOCK_GAP, the spacer's height in the CSS): none
+  // where centred rows leave as much anyway, or along the bottom.
+  var CLOCK_GAP = 112;
+  function fitClockGap() {
+    var stack = $('rowStack'), gap = '';
+    if (layout && layout.clockGap === true && !rowsAtBottom()) {
+      var rows = stack.querySelectorAll('.row'), free = $('rows').clientHeight, below = 0;
+      for (var i = 0; i < rows.length; i++) {
+        if (!rows[i].offsetHeight) continue;
+        // The last row's own margin can fall outside: its tiles still fit.
+        free -= below + rows[i].offsetHeight;
+        below = parseInt(getComputedStyle(rows[i]).marginBottom, 10) || 0;
+      }
+      gap = free < 0 ? 'gap-full' : free < 2 * CLOCK_GAP ? 'gap-fit' : '';
+    }
+    setClass(stack, gap);
+  }
   function keepRowInView(instant, destination) {
+    fitClockGap();
     var box = $('rows'), active = destination || box.querySelector('.row.active');
     if (!active) return;
     var view = box.clientHeight, y = rowsScroll.to;
@@ -2303,6 +2362,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     } else {
       if (bottom > y + view) y = bottom - view;
       if (top < y) y = top;
+      // Back at the first row, the space above it (clockGap) comes back too.
+      if (y <= firstRowTop(box)) y = 0;
     }
     y = Math.max(0, Math.min(y, $('rowStack').scrollHeight - view));
     if (!instant && smoothScroll && rowsScroll.pending && y === rowsScroll.to) return;
@@ -4721,7 +4782,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       var mono = '<span class="mono">' + esc(String(hit.title).charAt(0)) + '</span>';
       var chips = '';
       hit.apps.forEach(function (a, c) {
-        chips += '<span class="chip" data-c="' + c + '">' + (a.icon ? appImgTag(a.icon) : '<span class="mono">' + esc(String(a.title).charAt(0)) + '</span>') +
+        chips += '<span class="chip" data-c="' + c + '">' + (a.icon ? appImgTag(a) : '<span class="mono">' + esc(String(a.title).charAt(0)) + '</span>') +
           '<span class="nm">' + esc(a.title) + '</span></span>';
       });
       html += '<div class="hit" data-r="' + i + '"><div class="poster">' + (hit.poster ? '<img src="' + esc(hit.poster) + '" alt="">' : mono) + '</div>' +
@@ -6993,7 +7054,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       followPreview = timed('followPreview', followPreview); inView = timed('inView', inView);
       tileSpans = timed('tileSpans', tileSpans); columnUnder = timed('columnUnder', columnUnder);
       renderRec = timed('renderRec', renderRec); placeRows = timed('placeRows', placeRows);
-      isDarkIcon = timed('isDarkIcon', isDarkIcon); iptv.judgeLogo = timed('judgeLogo', iptv.judgeLogo);
+      lookAtIcon = timed('lookAtIcon', lookAtIcon); iptv.judgeLogo = timed('judgeLogo', iptv.judgeLogo);
       updateWall = timed('updateWall', updateWall);
     }
     var raf = window.requestAnimationFrame || window.webkitRequestAnimationFrame;
@@ -7308,7 +7369,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   document.addEventListener('mousedown', function (e) {
     if (e.button !== 0 || pointerOff() || !data || !layout || layoutBusy) return;
     cancelHaPtrHold();
-    if (state.arranging || haCard.isOpen() || folder.open || recents.open || finder.open || iptv.player.open || iptv.guide.open || iptv.adder.open || iptv.lmenu.open || iptv.pinpad.open) return;
+    if (iptv.guide.open) {
+      var menu = !iptv.lmenu.open && !iptv.pinpad.open && !finder.open && iptv.guideHold(e.target);
+      if (menu) holdPointer(e, menu);
+      return;
+    }
+    if (state.arranging || haCard.isOpen() || folder.open || recents.open || finder.open || iptv.player.open || iptv.adder.open || iptv.lmenu.open || iptv.pinpad.open) return;
     var sub = e.target;
     while (sub && sub !== document.body && !(sub.className && /\b(ha-col|ha-step)\b/.test(sub.className))) sub = sub.parentNode;
     if (sub && sub !== document.body) return;
@@ -7321,18 +7387,23 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     e.preventDefault();
     hoverTile(tile);
     haPtrId = id;
+    holdPointer(e, function () {
+      var cur = findHaTile(id);
+      if (cur && haCard.canOpen(cur)) haCard.openFor(cur);
+    });
+  });
+  // The pointer held in place: long() runs, and the click that follows the release is dropped.
+  function holdPointer(e, long) {
     haPtrX = e.clientX;
     haPtrY = e.clientY;
     haPtrLong = false;
     haPtrTimer = setTimeout(function () {
-      var holdId = haPtrId;
       haPtrTimer = null;
       haPtrLong = true;
       haPtrSuppressClick = true;
-      var cur = findHaTile(holdId);
-      if (cur && haCard.canOpen(cur)) haCard.openFor(cur);
+      long();
     }, HA_HOLD_MS);
-  });
+  }
   document.addEventListener('mousemove', function (e) {
     if (haPtrTimer && (Math.abs(e.clientX - haPtrX) > 48 || Math.abs(e.clientY - haPtrY) > 48)) cancelHaPtrHold();
   });
