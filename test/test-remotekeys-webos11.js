@@ -750,6 +750,31 @@ step('Glasshouse Bar as the launcher changes the Home key\'s library, and a rest
   });
 });
 
+step('Home button opens Glasshouse Bar beside Glasshouse Home changes libsystemUI on webOS 11 and restores it when switched off', function (next) {
+  var lab = fakeLibrary();
+  var opensBar = false, homeBarApp = [], keySet = 0;
+  lab.opts.homeOpensBar = function () { return opensBar; };
+  lab.opts.homeBarApp = function (action, cb) { homeBarApp.push(action); cb({ ok: true }); };
+  lab.opts.homeBarAllowed = function () { return false; };
+  lab.opts.onHomeBarKey = function () { keySet++; };
+  rk.init(lab.opts);
+  assert.strictEqual(rk.opensHomeBar(), false);
+  opensBar = true;
+  assert.strictEqual(rk.opensHomeBar(), true, 'wanted even before hasNativeFilters runs');
+  rk.homeOpensBarChanged();
+  until(function () { return require('../server/lib/guidepatch').status().applied.bar === true && keySet === 1; }, 2000, function () {
+    assert.deepEqual(homeBarApp, ['install']);
+    assert.ok(lab.sameBytes(fs.readFileSync(lab.uiLib), lab.makeUi(true)));
+    opensBar = false;
+    rk.homeOpensBarChanged();
+    until(function () { return require('../server/lib/guidepatch').status().applied.bar === false && homeBarApp[homeBarApp.length - 1] === 'remove'; }, 2000, function () {
+      assert.ok(lab.sameBytes(fs.readFileSync(lab.uiLib), lab.makeUi(false)));
+      assert.strictEqual(rk.opensHomeBar(), false);
+      lab.finish(next);
+    });
+  });
+});
+
 step('a copy still mounted is not removed when the other library changes', function (next) {
   var lab = fakeLibrary();
   var info = path.join(dir, 'mountinfo');

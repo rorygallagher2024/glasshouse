@@ -891,6 +891,12 @@ a date or a number ("BBC One 18:00", "Sky Sports 24/7") give none.
 ended by the guide's programme on its channel, never a link, and the zone
 setting kept and refused when it is no zone.
 
+`test-iptv-dmm.js` uses a local Dreambox stand-in to check the HTTP 404 fallback,
+session POSTs and one retry on 412, TV and radio bouquet order, stable channel
+keys, picons, interleaved guide events and blocked cross-origin redirects.
+It checks that login and session values stay out of curl arguments and worker
+output. `--parser-only` runs the XML checks without loopback sockets.
+
 `test-iptv-enigma2.js` does the same against a stand-in for a satellite
 receiver's OpenWebif behind a Basic login: a wrong login stopping at the
 first request, TV and radio bouquets read as groups (each with its band, a radio one named for

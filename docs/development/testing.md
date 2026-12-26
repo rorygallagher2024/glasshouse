@@ -14,6 +14,7 @@ Commit first: one check reads the committed files. `--quick` leaves out the two 
 | :-- | :-- |
 | **All the unit tests** | `node test/run-all.js` |
 | **Some of them**, by words in their file names | `node test/run-all.js home luna` |
+| **Dreambox and OpenWebif reads**, with curl and loopback sockets | `node test/run-all.js iptv-dmm iptv-enigma2` |
 | **The slowest ones, listed** | `node test/run-all.js --times` |
 | **The dashboards in a browser** | `node scripts/check-dashboards.js` |
 | **One group of those** | `CHECK_JOB=home node scripts/check-dashboards.js` (or `tabs`, `motion`) |
