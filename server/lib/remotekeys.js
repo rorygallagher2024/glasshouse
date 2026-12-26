@@ -2618,8 +2618,10 @@ function filterMappingWanted(map, key, lgEntry) {
 function actionWanted(map, key, lgValue) {
   if (!Object.prototype.hasOwnProperty.call(map, key)) return undefined;
   if (map[key] === HOME_GUIDE) {
-    // Home with the guide asked for (lib/guidepatch), the inputs that take Guide for their own kept as LG has them.
-    var open = { action: 'launch', id: HOME_APP };
+    // Home (or the standalone Glasshouse IPTV app while Glasshouse Home is not
+    // in use) with the guide asked for (lib/guidepatch), the inputs that take
+    // Guide for their own kept as LG has them.
+    var open = { action: 'launch', id: homeGuideAppFn() || HOME_APP };
     if (lgValue && lgValue.fgAppIdsForByPass) open.fgAppIdsForByPass = copyValue(lgValue.fgAppIdsForByPass);
     return open;
   }
@@ -4234,7 +4236,7 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
         });
       }
       // The guide's own app is put on the TV first where it never was.
-      if (id === HOME_GUIDE && kind === 'filter' && homeGuideAppFn()) {
+      if (id === HOME_GUIDE && (kind === 'filter' || kind === 'native') && homeGuideAppFn()) {
         return homeGuidePrepareFn(function (ok) {
           if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.homeGuideInstall', 'Glasshouse IPTV guide could not be put on the TV. Try again in a moment.') });
           store();
