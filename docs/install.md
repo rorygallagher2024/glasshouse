@@ -24,7 +24,20 @@ On Windows, install [Git for Windows](https://git-scm.com/download/win) first, a
 
 ## 3. Install it
 
-Find the TV's address in its network settings, then run this with your own:
+Find the TV's address in its network settings.
+
+> [!IMPORTANT]
+> Reserve that address for the TV in your router's settings. Otherwise the TV can get a new one after it has been off, and the dashboard stops opening at the old address.
+
+??? note "How to reserve the address"
+
+    1. Open your router's app or settings page, and find the TV in its list of devices.
+    2. Look for **DHCP reservation**, **address reservation** or **static IP**.
+    3. Reserve the address the TV has now. Nothing needs restarting.
+
+    If your router can't do this, you can set the address in the TV's network settings instead. Choose one the router doesn't hand out to other devices, or two of them can end up with the same address.
+
+Then run this with your TV's address:
 
 ```bash
 ./deploy.sh 192.168.1.50
@@ -34,9 +47,6 @@ It takes about ten seconds. Then:
 
 * **On a phone or computer**, open `http://<tv-ip>:8080/`.
 * **On the TV**, open **Glasshouse** from the home screen.
-
-> [!TIP]
-> Reserve the TV's address in your router's settings, so it doesn't change.
 
 ## 4. Set it up
 
@@ -56,9 +66,11 @@ Glasshouse runs on the TV itself and sends no usage data anywhere.
 
     In **System Settings → Privacy & Security → Local Network**, switch on your terminal app. Then try again.
 
-??? failure "The dashboard doesn't open"
+??? failure "The dashboard doesn't open, or has stopped opening"
 
-    Check whether Glasshouse is running:
+    The TV's address may have changed. In the Glasshouse app on the TV, **System → Settings** shows the current one. [Reserve it](#3-install-it) so it doesn't change again.
+
+    If the address is right, check whether Glasshouse is running:
 
     ```bash
     ssh root@<tv-ip> /var/lib/tvweb/tvwebctl status
