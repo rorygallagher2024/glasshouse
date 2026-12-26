@@ -3015,7 +3015,7 @@
       var list = guideRowCells(it), focus = focusRow ? guideFocusCell(it, list) : null;
       list.forEach(function (p) {
         var left = Math.max(0, (p.start - guide.start) * k), right = Math.min(GUIDE_LANE_PX, (p.end - guide.start) * k);
-        var cls = 'gc' + (p.gap ? ' none' : p.end <= now ? ' past' + (inArchive(it, p) ? ' arch' : '') : p.start <= now ? ' live' : hasReminder(it, p) ? ' rem' : '') +
+        var cls = 'gc' + (p.gap ? ' none' + (p.end <= now ? ' past' : '') : p.end <= now ? ' past' + (inArchive(it, p) ? ' arch' : '') : p.start <= now ? ' live' : hasReminder(it, p) ? ' rem' : '') +
           (!p.gap && recordingOf(it, p) ? ' recm' : '') + (p === focus ? ' focus' : '');
         cells += '<div class="' + cls + '" data-s="' + p.start + '" style="left:' + Math.round(left) + 'px;width:' + Math.max(8, Math.round(right - left) - 4) + 'px">' +
           (p.gap ? '<b>' + esc(dayLoading(it, p.start) ? '\u2026' : t('home.tv.noListings', 'No listings')) + '</b>'

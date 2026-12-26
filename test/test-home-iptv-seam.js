@@ -231,6 +231,7 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   api.renderGuide();
   var gap = grid.children[0].querySelector('.gc.none');
   assert.ok(gap && hasClass(gap, 'focus'), 'the empty hours are in focus, not the programme after them');
+  assert.ok(!hasClass(gap, 'past'), 'hours to come are not drawn as gone by');
   api.guideKey(h.KEY.right);
   assert.ok(!hasClass(grid.children[0].querySelector('.gc.focus'), 'none'), 'right goes on to the programme');
   api.guideKey(h.KEY.left);
