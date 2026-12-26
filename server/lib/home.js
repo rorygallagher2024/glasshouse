@@ -685,6 +685,12 @@ function scheduleHomePreload(ms) {
 function ensureHomePreload() {
   homePreloadTimer = null;
   if (homePreloadFailures >= HOME_PRELOAD_MAX_FAILURES || homeRunning !== false || !shouldPreloadHome()) return;
+  /*
+   * The TV closes Home 0.2 to 0.5 s into switching off and suspends at 1.7 s, its
+   * state Active until then (a C1, webOS 6.5.3): loaded after that close, it would
+   * be starting as the TV suspends. Asked again later, for a TV that stays on.
+   */
+  if (switchingOff()) return scheduleHomePreload(homePreloadAfterSwitchOnMs);
   luna('com.webos.applicationManager/launch', { id: HOME_APP, preload: 'full', params: { preload: true } }, function (r) {
     if (r && r.returnValue) { homePreloadFailures = 0; return; }
     homePreloadFailures++;
