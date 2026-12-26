@@ -653,7 +653,9 @@
       tvStream.leaseTimer = null;
       var send = function () {
         var full = on && deps.isFullOpen() && !tvStream.paused;
-        deps.postJson('/api/iptv/lease', { on: on, full: full, open: on && deps.isFullOpen(), radio: !!(full && tvStream.radio) }, function (r) {
+        var body = { on: on, full: full, open: on && deps.isFullOpen(), radio: !!(full && tvStream.radio) };
+        if (body.open && tvStream.item && !tvStream.catchup) body.channel = tvStream.item.pl + ':' + tvStream.item.key;
+        deps.postJson('/api/iptv/lease', body, function (r) {
           if (r && deps.onLease) deps.onLease(r);
         });
       };

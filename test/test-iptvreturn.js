@@ -95,6 +95,20 @@ ret.forget();
 time += 1000;
 ret.foreground('youtube', 400);
 assert.strictEqual(ret.closed('youtube'), null, 'not after standby');
+// Glasshouse IPTV closed, its word that the channel stopped lost, and one opened in Home just before Home was in front.
+[[10000, null], [2000, null], [100, HOME]].forEach(function (c) {
+  start();
+  watch(IPTV);
+  time += 10000;
+  ret.closed(IPTV, false);
+  time += 1000;
+  ret.foreground(HOME);
+  time += 20000;
+  on = c[1] ? { id: 'p1:c7', shownAgo: 20000 + c[0], stoppedAgo: 5000 } : { id: 'p1:c7', shownAgo: 21000 + c[0], stoppedAgo: 0 };
+  ret.foreground('youtube', 400);
+  var back = ret.closed('youtube');
+  assert.strictEqual(back && back.app, c[1], 'came up ' + c[0] + ' ms before');
+});
 start();
 playedInHome();
 ret.foreground('com.webos.app.home');

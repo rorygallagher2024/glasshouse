@@ -3719,6 +3719,11 @@ function front(on) {
   if (on !== was && frontFn) { try { frontFn(); } catch (e) {} }
 }
 
+function isChannelId(id) {
+  var m = typeof id === 'string' && /^([0-9a-z]+):[a-z][0-9a-z]{1,24}$/.exec(id);
+  return !!m && (m[1] === tuner.ID || !!playlist(m[1]));
+}
+
 // The channel on full screen, or the last one: its 'playlist:key', how long ago the player came up, and how long
 // ago it stopped, 0 while it is on.
 function lastOnScreen() {
@@ -3740,10 +3745,12 @@ var radioUntil = 0;
 /** @type {function(): boolean} */
 var radioSaverFn = function () { return false; };
 
-function lease(on, full, open, radio) {
+// channel: the 'playlist:key' in the player. One that takes over its preview's stream asks for no link of its own.
+function lease(on, full, open, radio, channel) {
   var shown = on && (full || open === true);
   if (!shown && playing) stopped = { id: playing, since: shownSince, at: Math.min(nowMs(), shownUntil || nowMs()) };
   if (!shown) playing = null;
+  else if (!playing && isChannelId(channel)) playing = channel;
   if (shown && nowMs() >= shownUntil) shownSince = nowMs();
   if (on && full) playedAt = nowMs();
   leaseUntil = on ? nowMs() + LEASE_MS : 0;

@@ -47,6 +47,7 @@ var systemLog = '/var/log/messages';
 
 var front = '';
 var frontAt = 0;       // when it came there
+var playerClosedAt = 0;   // when a player's app was last closed by its viewer
 var channel = null;   // { app, id, at }: the channel left, the app that played it, and when
 var over = '';        // the app opened over it
 
@@ -58,13 +59,15 @@ function forget() {
 // The channel on in the app left, up to when id was launched, startedAgo ms before (undefined where unknown).
 function leftPlaying(startedAgo) {
   var p = isPlayerFn(front) ? playingFn() : null;
+  // Closed since it came up: the player's word that it stopped may be late or lost.
+  if (p && p.shownAgo > now() - playerClosedAt) p = null;
   var limit = startedAgo === undefined ? STOPPED_MS : startedAgo;
   // Glasshouse Home plays channels and is the launcher too: going back to its rows stops the channel
   // with no app change, and an app chosen there within a minute still opens over it.
   if (p && isLauncherFn(front) && p.stoppedAgo > limit) {
     // One that came on before Home did was not played here, though Glasshouse IPTV can tell of its stop only
-    // after. A channel already remembered from the app before keeps that app.
-    if (!(p.shownAgo < now() - frontAt) || (channel && channel.id === p.id && now() - channel.at <= LAUNCHER_MS)) return null;
+    // after. Home's player may be up just before sam says Home is in front. A channel already remembered from the app before keeps that app.
+    if (!(p.shownAgo < now() - frontAt + STOPPED_MS) || (channel && channel.id === p.id && now() - channel.at <= LAUNCHER_MS)) return null;
     limit = LAUNCHER_MS;
   }
   if (!p || p.stoppedAgo > limit) return null;
@@ -97,6 +100,7 @@ function playParams(id) {
  */
 function closed(id, starting) {
   if (starting && id === front && isPlayerFn(id)) return null;
+  if (isPlayerFn(id)) playerClosedAt = now();
   var back = channel && over === id ? channel : null;
   if (front === id) front = '';
   forget();
@@ -306,7 +310,7 @@ function init(opts) {
   waiters = [];
   before = null;
   front = '';
-  frontAt = 0;
+  frontAt = playerClosedAt = 0;
   forget();
 }
 

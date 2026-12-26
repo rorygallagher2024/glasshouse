@@ -184,7 +184,7 @@ setTimeout(function () {
 
   fakeVideo.onplaying();
   assert.deepEqual(states, ['playing']);
-  assert.ok(calls.posts.some(function (p) { return p.url === '/api/iptv/lease' && p.body.on === true && p.body.full === true; }));
+  assert.ok(calls.posts.some(function (p) { return p.url === '/api/iptv/lease' && p.body.on === true && p.body.full === true && p.body.channel === 'pl1:x9'; }));
   assert.ok(calls.posts.some(function (p) { return p.url === '/api/iptv/event' && p.body.event === 'started' && p.body.engine === 'native'; }));
 
   var genBeforeStop = player.state.gen;
