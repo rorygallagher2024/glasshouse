@@ -1331,6 +1331,10 @@ On the OLED65B8SLC, a CSS `outline` draws square corners around a rounded
 Home Assistant tile. Use a zero-blur `box-shadow` with a spread radius for
 the focus ring, as Glasshouse Home does for shaped app icons.
 
+## Home after a menu language change (OLED55C21LA, webOS 11.2)
+
+On the [C2 in #2182](https://github.com/rorygallagher2024/glasshouse/issues/2182), closing and reopening LG's Home left the same Glasshouse Home page running. Home can use the menu locale already read for the clock even when the browser keeps its startup language.
+
 ## Home input titles (G3, webOS 9.2.2)
 
 HDMI launch points added by Glasshouse are bookmarks with `systemApp: false`.
