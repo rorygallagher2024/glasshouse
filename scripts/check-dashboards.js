@@ -1603,6 +1603,13 @@ async function visitHomeBarTiles(browser, base, problems) {
     await page.route('http://localhost:8080/**', route => {
       const url = new URL(route.request().url());
       if (url.pathname === '/assets/devicons.js') return route.continue({ url: base + '/assets/devicons.js' });
+      if (url.pathname === '/api/home/icon') {
+        // A logo alone, in the colour its id names, or a square that fills the icon.
+        const [fill, full] = url.searchParams.get('id').split('-');
+        const body = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect ' +
+          (full ? 'width="24" height="24"' : 'x="8" y="8" width="8" height="8"') + ' fill="' + fill + '"/></svg>';
+        return route.fulfill({ contentType: 'image/svg+xml', body, headers: { 'Access-Control-Allow-Origin': '*' } });
+      }
       if (url.pathname === '/api/home/now') return route.fulfill({ json: { kind: 'input', port: 1 } });
       if (url.pathname === '/api/home/catalogue') return route.fulfill({ json: catalogue });
       return route.fulfill({ json: {} });
@@ -1646,6 +1653,25 @@ async function visitHomeBarTiles(browser, base, problems) {
     if (clk.fontFamily.indexOf('Manrope') === -1 || clk.fontWeight !== '400' || clk.fontSize !== '36px') {
       fail('unexpected clock style: ' + JSON.stringify(clk));
     }
+  } finally {
+    await page.close();
+  }
+
+  // The same space on every side of the tiles, and each app's own colour behind a logo alone.
+  const app = (id, color) => ({ id, title: id, icon: '/api/home/icon?id=' + id, color });
+  page = await load({ ok: true, layout: { folder: ['white-', 'blue-full'] }, order: { app: ['white', 'black', 'red-full', 'white-', 'blue-full'], dev: ['hdmi1'] },
+    apps: [app('white', '#e50914'), app('black', '#e50914'), app('red-full', '#0578ff'), app('white-', '#e50914'), app('blue-full', '#e50914')], devices });
+  try {
+    const plated = await page.waitForFunction(() => document.querySelectorAll('#row img[style*="background"]').length >= 3, null, { timeout: 5000 }).then(() => true, () => false);
+    const look = await page.evaluate(() => {
+      const bar = document.getElementById('bar').getBoundingClientRect(), row = document.getElementById('row').getBoundingClientRect();
+      return { space: [row.top - bar.top, bar.bottom - row.bottom, row.left - bar.left, bar.right - row.right].map(Math.round),
+        icons: Array.from(document.querySelectorAll('#row img')).filter(i => /home\/icon|data:image/.test(i.src)).map(i => getComputedStyle(i).backgroundColor),
+        inverted: document.querySelectorAll('#row .dark').length };
+    });
+    if (look.space.some(n => n !== look.space[0])) fail('space above, below, left and right of the tiles: ' + look.space);
+    const red = 'rgb(229, 9, 20)', none = 'rgba(0, 0, 0, 0)', folder = 'rgb(34, 36, 40)';
+    if (!plated || look.inverted || look.icons.join() !== [red, red, none, red, folder].join()) fail('app colours behind icons: ' + JSON.stringify(look));
   } finally {
     await page.close();
   }

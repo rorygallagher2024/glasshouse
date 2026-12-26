@@ -563,7 +563,7 @@ A weather check finds the badge hidden until the heartbeat brings a push, then d
 
 Home visibility checks delay the layout reply behind the source reply: last watched stays hidden until its saved switch is known and updates as soon as a changed layout arrives. They also cover app counts, CEC addresses, older layouts with no switches, the clock keeping its place, and with the clock switched off and the rows along the bottom, the clock hidden and the rows lower, and in Alternative View the clock right of Last watched and no row titles. `test-home.js` covers saving each switch, switching them back on and ignoring non-boolean updates.
 
-The bar checks cover hiding and restoring app labels on a warm Glasshouse Bar, hovering over apps, keeping the input name visible and wrapping focus to the end of both bars.
+The bar checks cover the same space on every side of Glasshouse Bar's tiles, app colours behind logos, hiding and restoring app labels on a warm Glasshouse Bar, hovering over apps, keeping the input name visible and wrapping focus to the end of both bars.
 
 The Home Assistant bar page test checks that an unchanged poll skips rendering, translated hints still update and a late response cannot undo a device action. The next fresh poll can still report that the device reverted.
 It also checks that a click above the shade closes the bar, a click on the bar keeps it open, and an open entity card closes first.
