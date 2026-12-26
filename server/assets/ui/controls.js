@@ -16,7 +16,7 @@ function showErr(m) {
   if (errTimer) clearTimeout(errTimer);
   const off = q('offline'), offMsg = q('offline-msg'), e = q('err');
   if (offMsg) offMsg.style.display = 'none';
-  if (e) { e.textContent = m; e.style.display = 'inline'; }
+  if (e) { e.textContent = sentence(m); e.style.display = 'inline'; }
   if (off) off.hidden = false;
   errTimer = setTimeout(clearErr, 6000);
 }
@@ -35,6 +35,76 @@ function advPill(row, id, on) {
 function flip(id) { const el = q(id); return el && el.dataset.on ? 'off' : 'on'; }
 function toggleLight(which) { sendCommand(which, flip(which === 'standbyLight' ? 'lt_standby' : 'lt_logo')); }
 function toggleQuickBoot() { sendCommand('quickBoot', flip('btn_quickboot')); }
+function toggleBtStandby() { sendCommand('btStandby', flip('btn_btstandby')); }
+function renderUsbPower(mode) {
+  const row = q('row-usbpower'), sel = q('sel_usbpower');
+  if (!row || !sel) return;
+  row.hidden = mode === undefined;
+  // Not under an open list.
+  if (mode !== undefined && document.activeElement !== sel) sel.value = mode;
+}
+
+// A tile for each USB socket, ticked where USB power is for it.
+let usbSockets = null;
+let usbPickLoad = { of: '', at: 0 };
+
+// With each reading of the TV: at once when its USB power has changed, else now and then for what is plugged in.
+function usbPicksTick(d) {
+  if (d.usbPower === undefined || activeTab !== 'advanced') return;
+  const of = d.usbPower + d.usbPowered;
+  if (of === usbPickLoad.of && Date.now() - usbPickLoad.at < 5000) return;
+  usbPickLoad = { of, at: Date.now() };
+  loadUsbPicks();
+}
+
+async function loadUsbPicks() {
+  try {
+    const r = await fetch(api('/api/usb'), { cache: 'no-store' });
+    const d = await r.json();
+    // Not over a choice still on its way to the TV.
+    if (!d.ok || getLease('usbSockets') !== undefined) return;
+    usbSockets = d.sockets;
+    renderUsbPicks();
+  } catch (e) { /* the row above says when the TV can't be reached */ }
+}
+
+function usbPickState(s) {
+  if (!s.chosen) return t('adv.usbPower.always', 'Always on');
+  if (s.inUse) return t('adv.usbPower.inUse', 'In use, stays on');
+  return s.on ? t('metrics.usb.powerOn', 'Power on') : t('metrics.usb.powerOff', 'Power off');
+}
+
+function renderUsbPicks() {
+  const box = q('usb-picks');
+  q('usb-picks-sec').hidden = !usbSockets.length;
+  // Built once for the sockets the TV has, so a tick keeps the keyboard's focus as the rest changes.
+  if (box.children.length !== usbSockets.length) {
+    box.innerHTML = usbSockets.map(s => '<label class="usb-pick"><span class="usb-pick-n" translate="no">USB ' + s.n + '</span>' +
+      '<input type="checkbox" class="tvm-cb" onchange="pickUsbSocket(' + s.n + ', this.checked)">' +
+      '<span class="usb-pick-s">' + USB_JACK + '<span></span></span><span class="usb-pick-d"></span></label>').join('');
+  }
+  usbSockets.forEach((s, i) => {
+    const el = box.children[i], what = s.devices.map(d => d.name || usbKind(d.kind)).join(', ');
+    el.classList.toggle('picked', s.chosen);
+    el.classList.toggle('dark', !s.on);
+    el.querySelector('input').checked = s.chosen;
+    el.querySelector('.usb-pick-s span').textContent = usbPickState(s);
+    el.querySelector('.usb-pick-d').textContent = what;
+    el.title = what;
+  });
+}
+
+async function pickUsbSocket(n, on) {
+  usbSockets.forEach(s => { if (s.n === n) s.chosen = on; });
+  renderUsbPicks();
+  setLease('usbSockets', n + ':' + on, 10000);
+  const mine = leases.usbSockets;
+  await sendCommand('usbSockets', usbSockets.filter(s => s.chosen).map(s => s.n));
+  // A later tick waits for its own answer.
+  if (leases.usbSockets && leases.usbSockets !== mine) return;
+  clearLease('usbSockets');
+  loadUsbPicks();
+}
 function toggleHomeAutoLaunch(id) { sendCommand('homeAutoLaunch', flip(id || 'home-autolaunch')); }
 function toggleClockHour12() { sendCommand('clockHour12', flip('btn_clock12')); }
 function toggleLgLogo() { sendCommand('lgLogo', flip('btn_lglogo')); }
@@ -90,7 +160,7 @@ function applyOptimistic(action, value) {
     muted = m;
     if (q('mute')) q('mute').classList.toggle('on', m);
     if (q('vol-wrap')) q('vol-wrap').classList.toggle('muted', m);
-    const curVol = q('vol-slider') ? q('vol-slider').value : '';
+    const curVol = volumeUnknown ? '—' : q('vol-slider') ? q('vol-slider').value : '';
     if (q('vol')) q('vol').textContent = m ? t('ctl.muted', 'MUTED') : curVol;
     if (q('hdr-vol')) {
       q('hdr-vol').classList.toggle('muted', m);
@@ -171,6 +241,13 @@ function applyOptimistic(action, value) {
     const on = value === 'on' || value === true;
     setLease('quickBoot', on);
     advPill('quickboot', 'btn_quickboot', on);
+  } else if (action === 'usbPower') {
+    setLease('usbPower', value);
+    renderUsbPower(value);
+  } else if (action === 'btStandby') {
+    const on = value === 'on' || value === true;
+    setLease('btStandby', on);
+    advPill('btstandby', 'btn_btstandby', on);
   } else if (action === 'homeAutoLaunch') {
     const on = value === 'on' || value === true;
     setLease('homeAutoLaunch', on);
@@ -200,11 +277,14 @@ function applyOptimistic(action, value) {
   } else if (action === 'clockHour12') {
     const on = value === 'on' || value === true;
     setLease('clockHour12', on);
+    setClock12(on);
     advPill('clock12', 'btn_clock12', on);
     if (typeof homeStatus === 'object' && homeStatus) {
       homeStatus.clockHour12 = on;
       if (typeof renderHomeColours === 'function') renderHomeColours();
     }
+  } else if (action === 'switchOffPicture') {
+    setLease('switchOffPicture', value);
   } else if (action === 'lgLogo') {
     const on = value === 'on' || value === true;
     setLease('lgLogo', on);
@@ -352,9 +432,10 @@ function renderKeyboardHint(d) {
       : t('ctl.keyboard.hint', 'Focus a text field on the TV first, such as a search box or a web address. What you type here goes to it as you type, backspace included, and Enter submits it.');
 }
 
-async function sendCommand(action, value) {
-  let triggerBtn = null;
-  if (typeof window !== 'undefined' && window.event && window.event.target && window.event.target.closest) {
+// btn: the button pressed, where no event says. again: a held button's repeat, whose TV reading waits for the release.
+async function sendCommand(action, value, btn, again) {
+  let triggerBtn = btn || null;
+  if (!triggerBtn && typeof window !== 'undefined' && window.event && window.event.target && window.event.target.closest) {
     triggerBtn = window.event.target.closest('button');
   }
   if (!triggerBtn && typeof document !== 'undefined' && document.activeElement && document.activeElement.tagName === 'BUTTON') {
@@ -362,7 +443,7 @@ async function sendCommand(action, value) {
   }
   if (triggerBtn) triggerBtn.classList.add('busy');
   // The remote on its own: a short buzz on a press, where the phone has one (Android; iOS has none).
-  if (remoteView && triggerBtn && navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
+  if (remoteView && triggerBtn && !again && navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
   setBusy(true, 'tx');
   applyOptimistic(action, value);
   try {
@@ -379,7 +460,12 @@ async function sendCommand(action, value) {
     } else {
       clearErr();
     }
-    setTimeout(tick, 320);
+    // The one signal info button: lit while LG's overlay is up.
+    if (action === 'signalInfo' && typeof j.shown === 'boolean' && q('btn-signalinfo')) {
+      q('btn-signalinfo').classList.toggle('on', j.shown);
+      q('btn-signalinfo').setAttribute('aria-pressed', String(j.shown));
+    }
+    if (!again) setTimeout(tick, 320);
     return j;
   } catch (e) {
     clearLease(action);
@@ -417,7 +503,7 @@ function powerTimerRows(timers) {
     if (!tm) return;
     advPill(which + 'timer', 'btn_' + which + 'timer', tm.enabled);
     const time = q('time_' + which + 'timer');
-    if (time && document.activeElement !== time) time.value = tm.time;
+    if (time && !time.contains(document.activeElement)) time.value = tm.time;
     const days = q('days_' + which + 'timer');
     if (days && !days.children.length) {
       // Monday first, as LG's menu lists them; the value is LG's, Sunday as 0.
@@ -434,10 +520,8 @@ function powerTimerRows(timers) {
     if (days) for (const b of days.children) b.classList.toggle('on', tm.days.indexOf(Number(b.dataset.day)) !== -1);
   });
   if (q('adv-timers')) {
-    q('adv-timers').hidden = !shownPowerTimer('on') && !shownPowerTimer('off');
+    q('adv-timers').hidden = !shownPowerTimer('on') && !shownPowerTimer('off') && !advLgsTimers;
   }
-  const note = q('ontimer-autooff');
-  if (note) note.hidden = !(timers && timers.on && timers.on.autoOff);
 }
 function setPowerTimer(which, patch) {
   if (patch.time === '') return;
@@ -462,14 +546,18 @@ function arOffRow(win) {
   if (!win || document.activeElement === sel) return;
   const pad = h => String(h).padStart(2, '0') + ':00';
   if (!sel.options.length) {
-    for (let h = 0; h < 24; h++) sel.add(new Option(pad(h) + ' – ' + pad((h + 5) % 24), String(h)));
+    for (let h = 0; h < 24; h++) sel.add(new Option('', String(h)));
+  }
+  if (sel.dataset.clock12 !== String(clock12)) {
+    sel.dataset.clock12 = clock12;
+    for (const o of sel.options) if (!o.dataset.custom) o.textContent = clockTime(pad(+o.value)) + ' – ' + clockTime(pad((+o.value + 5) % 24));
   }
   const start = parseInt(win.start, 10);
   // LG's menu can set minutes; show such a window as it is rather than round it.
   let custom = sel.querySelector('option[data-custom]');
   if (win.start.slice(3) !== '00') {
     if (!custom) { custom = new Option('', ''); custom.dataset.custom = '1'; custom.disabled = true; sel.add(custom, 0); }
-    custom.textContent = win.start + ' – ' + win.end;
+    custom.textContent = clockTime(win.start) + ' – ' + clockTime(win.end);
     sel.value = '';
   } else {
     if (custom) custom.remove();
@@ -1022,20 +1110,22 @@ async function powerAction(a) {
   if (confirm(msg)) sendCommand(a);
 }
 
+let ctlAllowControl = true, ctlAllowPower = true;
 // Switched off in config.json, the power buttons are not offered at all.
 fetch(api('/api/caps')).then(r => r.json()).then(cp => {
-  if (!cp.allowPower) q('pwset').hidden = true;
+  ctlAllowControl = cp.allowControl !== false;
+  ctlAllowPower = !!cp.allowPower;
+  if (!ctlAllowPower) { q('prb').hidden = true; q('rp-power').hidden = true; }
   applyPointerSettings({ enabled: cp.pointer, transport: cp.pointerTransport,
     updatesPerSecond: cp.pointerRate, allowControl: cp.allowControl });
+  if (q('tab-control') && q('tab-control').dataset.ctlView === 'channels') renderCtlChannels();
 }).catch(() => {});
 
 /*
  * The remote from a keyboard while the Control tab is open (#831). Left to the
  * page: keys typed into a field, keys with Ctrl, Alt or Cmd, anything while a
- * dialog or the menu is open, and Enter or Space on a focused control other
- * than the D-pad, so the page still works from the keyboard. The open D-pad's
- * header counts as the D-pad: clicking it to open it leaves it focused, and
- * Enter would otherwise close it again.
+ * dialog or the menu is open, and Enter or Space on a focused control, so the
+ * page still works from the keyboard.
  */
 const KEYBOARD_REMOTE = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
@@ -1050,8 +1140,7 @@ document.addEventListener('keydown', e => {
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   const rcu = KEYBOARD_REMOTE[key];
   if (!rcu && key !== ' ' && key !== 'k') return;
-  const inDpad = el && el.closest && el.closest('#disc-dpad') && q('disc-dpad').open;
-  if ((key === 'Enter' || key === ' ') && el && el !== document.body && !el.dataset.rcu && !inDpad &&
+  if ((key === 'Enter' || key === ' ') && el && el !== document.body &&
       el.matches('button, a, summary, [tabindex]')) return;
   e.preventDefault();
   // A held key repeats about 30 times a second; the TV is sent at most one in 150 ms.
@@ -1067,7 +1156,6 @@ document.addEventListener('keydown', e => {
   sendCommand('rcu', rcu);
 });
 
-// D-pad disclosure: uncollapse by default on mobile so the TV remote is immediately accessible.
 /*
  * The header's remote (#1586): the remote view in a frame over the page, the
  * page faded behind it, as a sheet from the foot on a phone. Back, on the
@@ -1083,16 +1171,24 @@ function remoteModal() { return q('remote-modal'); }
 /*
  * The Android app is told while the remote is showing: its volume keys then
  * step the TV's volume, and its pull-to-refresh is off, which otherwise took
- * a drag down the touchpad. The top page only: a frame has the bridge too.
+ * a drag down the touchpad and reloaded the page. So it is told on the Control
+ * tab too, while the touchpad or Motion is up there. The top page only: a frame
+ * has the bridge too.
  */
-function tellAppRemote(open) {
+let appRemoteTold = false;
+function tellAppRemote() {
+  const root = document.documentElement.classList;
+  const open = remoteView || root.contains('remote-open') ||
+    (q('tab-control') && !q('tab-control').hidden && (root.contains('remote-mode-touch') || root.contains('remote-mode-motion')));
+  if (open === appRemoteTold) return;
   try {
     if (window.top === window && window.GlasshouseApp && typeof window.GlasshouseApp.remoteState === 'function') {
-      window.GlasshouseApp.remoteState(!!open);
+      window.GlasshouseApp.remoteState(open);
+      appRemoteTold = open;
     }
   } catch (e) {}
 }
-if (remoteView) tellAppRemote(true);
+if (remoteView) tellAppRemote();
 let remoteHideTimer = null;
 function openRemote() {
   const m = remoteModal(), slot = q('remote-frame-slot');
@@ -1113,7 +1209,7 @@ function openRemote() {
   slot.appendChild(frame);
   m.hidden = false;
   document.documentElement.classList.add('remote-open');
-  tellAppRemote(true);
+  tellAppRemote();
   requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('shown')));
   try { history.pushState({ remote: true }, '', location.href); } catch (e) {}
 }
@@ -1122,7 +1218,7 @@ function hideRemote() {
   if (!m || m.hidden || !document.documentElement.classList.contains('remote-open')) return;
   m.classList.remove('shown');
   document.documentElement.classList.remove('remote-open');
-  tellAppRemote(false);
+  tellAppRemote();
   clearTimeout(remoteHideTimer);
   remoteHideTimer = setTimeout(() => { m.hidden = true; if (slot) slot.textContent = ''; }, 220);
   // Closed by opening the menu, the focus stays in the menu.
@@ -1153,23 +1249,29 @@ document.addEventListener('keydown', e => {
  * Screen button the header's state.
  */
 const REMOTE_MODE_KEY = 'remoteMode';
-const REMOTE_MODES = ['buttons', 'touch', 'motion', 'keys'];
+const REMOTE_MODES = ['buttons', 'touch', 'motion', 'keys', 'more'];
+// The touchpad asked for as the page opened, before the server has said it is on.
+let remoteModeWanted = '';
 // quiet: as the page opens, where the keyboard box is not focused (a phone's keyboard would pop up).
 function remoteMode(mode, quiet) {
-  if (!remoteView) return;
   const touchOk = q('disc-pointer') && !q('disc-pointer').hidden;
   // Motion kept from the app, on a page opened in a browser: the touchpad instead.
   if (mode === 'motion' && !motionApp) mode = 'touch';
-  if ((mode === 'touch' || mode === 'motion') && !touchOk) mode = 'buttons';
+  remoteModeWanted = '';
+  if ((mode === 'touch' || mode === 'motion') && !touchOk) { if (quiet) remoteModeWanted = mode; mode = 'buttons'; }
   if (REMOTE_MODES.indexOf(mode) === -1) mode = 'buttons';
   const root = document.documentElement;
   REMOTE_MODES.forEach(m => root.classList.toggle('remote-mode-' + m, m === mode));
   root.classList.remove('remote-inputs');
   if (q('rp-input')) q('rp-input').setAttribute('aria-expanded', 'false');
   document.querySelectorAll('#remote-modes [data-mode]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === mode)));
-  if ((mode === 'touch' || mode === 'motion') && q('disc-pointer')) q('disc-pointer').open = true;
-  if (mode === 'keys' && q('disc-keyboard')) { q('disc-keyboard').open = true; if (!quiet && q('kb-text')) q('kb-text').focus(); }
-  try { localStorage.setItem(REMOTE_MODE_KEY, mode); } catch (e) {}
+  // The pointer's connection is up only while its pad is shown.
+  if (q('disc-pointer')) q('disc-pointer').open = mode === 'touch' || mode === 'motion';
+  if (q('disc-keyboard')) q('disc-keyboard').open = mode === 'keys';
+  if (mode === 'keys' && !quiet && q('kb-text')) q('kb-text').focus();
+  tellAppRemote();
+  // Kept for the remote on its own. The Control tab always opens on the buttons.
+  if (remoteView && !quiet) { try { localStorage.setItem(REMOTE_MODE_KEY, mode); } catch (e) {} }
 }
 // Input: the Control tab's sources in place of the buttons, until one is picked.
 function remoteInputs() {
@@ -1189,7 +1291,24 @@ function remoteAsleep() {
   return !!st && (st.classList.contains('standby') || st.classList.contains('comp'));
 }
 // Power on where the dashboard offers the power buttons (allowPower).
-function remotePowerOk() { return !(q('pwset') && q('pwset').hidden); }
+/*
+ * The row of modes in words where they fit, else as icons: a small phone in
+ * the Android app has five, and some languages' words are long.
+ */
+function fitRemoteModes() {
+  const row = q('remote-modes');
+  if (!row || typeof ResizeObserver !== 'function') return;
+  const fit = () => {
+    row.classList.remove('tight');
+    row.classList.toggle('tight', row.scrollWidth > row.clientWidth);
+  };
+  // The row for the screen's width, the buttons for a language arriving or Touchpad appearing.
+  const watch = new ResizeObserver(() => requestAnimationFrame(fit));
+  watch.observe(row);
+  row.querySelectorAll('button').forEach(b => watch.observe(b));
+}
+
+function remotePowerOk() { return ctlAllowPower; }
 // Screen: Power on in standby, on while the screen is off, otherwise off.
 function remoteScreen() {
   const st = q('state');
@@ -1197,9 +1316,13 @@ function remoteScreen() {
   sendCommand(st && st.classList.contains('off') ? 'screenOn' : 'screenOff');
 }
 (function initRemotePad() {
-  if (!remoteView || !q('remote-pad')) return;
+  if (!q('remote-pad')) return;
   let mode = 'buttons';
-  try { mode = localStorage.getItem(REMOTE_MODE_KEY) || 'buttons'; } catch (e) {}
+  if (remoteView) {
+    try { mode = localStorage.getItem(REMOTE_MODE_KEY) || 'buttons'; } catch (e) {}
+    // Input shows the sources here, in place of the buttons.
+    q('remote-box').insertBefore(q('control-source'), q('disc-pointer'));
+  }
   const mirror = () => {
     const vol = q('vol'), mute = q('mute'), st = q('state'), touch = q('rp-mode-touch'), pointer = q('disc-pointer');
     if (vol && q('rp-vol') && q('rp-vol').textContent !== vol.textContent) q('rp-vol').textContent = vol.textContent;
@@ -1226,7 +1349,8 @@ function remoteScreen() {
       touch.hidden = pointer.hidden;
       if (q('rp-mode-motion')) q('rp-mode-motion').hidden = pointer.hidden || !motionApp;
       const root = document.documentElement;
-      if (pointer.hidden && (root.classList.contains('remote-mode-touch') || root.classList.contains('remote-mode-motion'))) remoteMode('buttons');
+      if (pointer.hidden && (root.classList.contains('remote-mode-touch') || root.classList.contains('remote-mode-motion'))) remoteMode('buttons', true);
+      else if (!pointer.hidden && remoteModeWanted) remoteMode(remoteModeWanted, true);
     }
   };
   const watch = new MutationObserver(mirror);
@@ -1235,41 +1359,67 @@ function remoteScreen() {
   });
   mirror();
   remoteMode(mode, true);
+  fitRemoteModes();
   // A source picked from Input: back to the buttons.
   if (q('inputs')) q('inputs').addEventListener('click', e => {
     if (e.target.closest('button') && document.documentElement.classList.contains('remote-inputs')) remoteMode('buttons');
   });
+  // A key clicked with the mouse does not keep the focus: Enter is then the remote's OK, not that key again.
+  q('remote-pad').addEventListener('click', e => { const b = e.detail && e.target.closest('button'); if (b) b.blur(); });
 })();
 
-function updateDpadMobileDefault() {
-  const dpad = q('disc-dpad');
-  if (!dpad) return;
-  if (remoteView) { dpad.open = true; return; }
-  let stored = null;
-  try { stored = localStorage.getItem('dpadOpen'); } catch (e) {}
-  if (stored !== null) {
-    dpad.open = stored === '1';
-    return;
-  }
-  const isMobile = (window.matchMedia && (window.matchMedia('(max-width: 820px)').matches || window.matchMedia('(pointer: coarse) and (max-width: 1024px)').matches)) || window.innerWidth < 820;
-  dpad.open = isMobile;
+/*
+ * Holding an arrow, volume or channel key ([data-hold]) repeats it, as the
+ * TV's own remote does. Each repeat waits for the TV's answer to the last, so a
+ * slow TV gets fewer rather than a queue that runs on after the release.
+ *
+ * The first press goes on touching down, not on letting go. On the Control
+ * tab a finger may be about to scroll the page, so there it waits for the tap.
+ */
+const HOLD_AFTER_MS = 400, HOLD_EVERY_MS = 130, HOLD_LIMIT_MS = 15000;
+let heldKey = null;
+function pressHeld(h, again) {
+  const b = h.button;
+  h.sent++;
+  return b.dataset.rcu ? sendCommand('rcu', b.dataset.rcu, b, again) : sendCommand('volumeStep', Number(b.dataset.step), b, again);
 }
-
-(function initDpad() {
-  const dpad = q('disc-dpad');
-  if (!dpad) return;
-  updateDpadMobileDefault();
-  let userToggled = false;
-  const summary = dpad.querySelector('summary');
-  if (summary) {
-    summary.addEventListener('click', () => { userToggled = true; });
+async function repeatHeld(h) {
+  const until = Date.now() + HOLD_LIMIT_MS;
+  while (heldKey === h && !h.button.disabled && Date.now() < until) {
+    const at = Date.now(), answer = await pressHeld(h, true);
+    if (!answer || !answer.ok) break;
+    await new Promise(done => setTimeout(done, Math.max(0, HOLD_EVERY_MS - (Date.now() - at))));
   }
-  dpad.addEventListener('toggle', () => {
-    if (userToggled) {
-      try { localStorage.setItem('dpadOpen', dpad.open ? '1' : '0'); } catch (e) {}
-    }
-  });
-})();
+}
+function releaseHeld() {
+  const h = heldKey;
+  if (!h) return;
+  heldKey = null;
+  clearTimeout(h.timer);
+  if (h.sent > 1) setTimeout(tick, 320);
+}
+document.addEventListener('pointerdown', e => {
+  const button = e.button === 0 && e.target.closest && e.target.closest('[data-hold]');
+  releaseHeld();
+  if (!button || button.disabled) return;
+  const h = heldKey = { button, sent: 0, timer: 0 };
+  button._held = h;
+  h.timer = setTimeout(() => repeatHeld(h), HOLD_AFTER_MS);
+  if (e.pointerType !== 'touch' || remoteView) pressHeld(h);
+});
+['pointerup', 'pointercancel'].forEach(type => document.addEventListener(type, releaseHeld));
+window.addEventListener('blur', releaseHeld);
+document.addEventListener('visibilitychange', releaseHeld);
+// The click that ends a press already sent. One from the keyboard has no press before it.
+document.addEventListener('click', e => {
+  const button = e.target.closest && e.target.closest('[data-hold]');
+  if (!button || !button._held) return;
+  const sent = button._held.sent;
+  button._held = null;
+  if (e.detail && sent) { e.stopPropagation(); e.preventDefault(); button.blur(); }
+}, true);
+// A long press is a held key here, not the phone's menu.
+document.addEventListener('contextmenu', e => { if (heldKey && e.target.closest && e.target.closest('[data-hold]')) e.preventDefault(); });
 
 let huesyncSettingsBusy = false;
 let lastHuesyncSettings = {};
@@ -1333,4 +1483,135 @@ function renderHuesyncSettings(hs) {
     } else if (el.tagName === 'BUTTON') renderHuesyncSettingToggle(el, value);
     else el.value = value === undefined ? '' : value;
   });
+}
+
+// Broadcast / satellite / cable channels sub-tab on Control.
+// Loaded lazily once when the Control tab opens; hidden on TVs with no tuned channels.
+let ctlChannelsState = { loaded: false, loading: false, channels: [], filter: 'all', limit: 120, tuning: '' };
+
+function setCtlSubView(view) {
+  const panel = q('tab-control');
+  const next = view === 'channels' && ctlChannelsState.channels.length ? 'channels' : 'controls';
+  if (panel) panel.dataset.ctlView = next;
+  const nav = q('ctl-subnav');
+  if (nav) {
+    nav.querySelectorAll('.subtab').forEach(b => {
+      const on = b.dataset.ctlView === next;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+  }
+  if (next === 'channels') renderCtlChannels();
+}
+
+async function loadControlChannels() {
+  if (remoteView || ctlChannelsState.loaded || ctlChannelsState.loading) return;
+  ctlChannelsState.loading = true;
+  try {
+    const res = await fetch(api('/api/home/channels'));
+    const r = await res.json();
+    ctlChannelsState.loaded = true;
+    const list = r && r.ok && r.tuner && Array.isArray(r.channels) ? r.channels : [];
+    ctlChannelsState.channels = list;
+    const nav = q('ctl-subnav');
+    if (nav) nav.hidden = !list.length;
+    if (!list.length) setCtlSubView('controls');
+    else if (q('tab-control') && q('tab-control').dataset.ctlView === 'channels') renderCtlChannels();
+  } catch (e) {
+    // Unavailable on this TV or while offline: keep the sub-tab hidden.
+  } finally {
+    ctlChannelsState.loading = false;
+  }
+}
+
+function setCtlChannelFilter(filter) {
+  ctlChannelsState.filter = filter;
+  ctlChannelsState.limit = 120;
+  renderCtlChannels();
+}
+
+function showMoreCtlChannels() {
+  ctlChannelsState.limit += 120;
+  renderCtlChannels();
+}
+
+function clearCtlChannelSearch() {
+  const input = q('ctl-ch-search');
+  if (input) { input.value = ''; input.focus(); }
+  renderCtlChannels();
+}
+
+function ctlFilteredChannels() {
+  const f = ctlChannelsState.filter;
+  const qEl = q('ctl-ch-search');
+  const term = qEl ? qEl.value.trim().toLowerCase() : '';
+  const clr = q('ctl-ch-clear');
+  if (clr) clr.hidden = !term;
+  return ctlChannelsState.channels.filter(c => {
+    if (f === 'tv' && (c.radio || c.ip)) return false;
+    if (f === 'radio' && !c.radio) return false;
+    if (f === 'ip' && !c.ip) return false;
+    if (!term) return true;
+    return String(c.name || '').toLowerCase().includes(term) || String(c.number || '').toLowerCase().includes(term);
+  });
+}
+
+function renderCtlChannelChips() {
+  const box = q('ctl-ch-chips');
+  if (!box) return;
+  const all = ctlChannelsState.channels;
+  const tvCount = all.filter(c => !c.radio && !c.ip).length;
+  const radioCount = all.filter(c => !!c.radio).length;
+  const ipCount = all.filter(c => !!c.ip).length;
+  const chips = [{ id: 'all', label: t('common.all', 'All'), count: all.length }];
+  if (tvCount && (radioCount || ipCount)) chips.push({ id: 'tv', label: t('ctl.channels.tv', 'TV'), count: tvCount });
+  if (radioCount) chips.push({ id: 'radio', label: t('home.tvm.bandRadio', 'Radio'), count: radioCount });
+  if (ipCount) chips.push({ id: 'ip', label: t('ctl.channels.lgChannels', 'LG Channels'), count: ipCount });
+  if (chips.length <= 1) { box.innerHTML = ''; return; }
+  if (!chips.some(c => c.id === ctlChannelsState.filter)) ctlChannelsState.filter = 'all';
+  box.innerHTML = chips.map(c =>
+    `<button type="button" class="chip${c.id === ctlChannelsState.filter ? ' on' : ''}" aria-pressed="${c.id === ctlChannelsState.filter ? 'true' : 'false'}" onclick="setCtlChannelFilter('${jsq(c.id)}')"><span>${esc(c.label)}</span><span class="chip-n num">${esc(c.count.toLocaleString())}</span></button>`
+  ).join('');
+}
+
+function renderCtlChannels() {
+  const grid = q('ctl-ch-grid');
+  const empty = q('ctl-ch-empty');
+  const more = q('ctl-ch-more');
+  const moreInfo = q('ctl-ch-more-info');
+  if (!grid) return;
+  renderCtlChannelChips();
+  const filtered = ctlFilteredChannels();
+  const shown = filtered.slice(0, ctlChannelsState.limit);
+  if (empty) empty.hidden = filtered.length > 0;
+  if (more) more.hidden = filtered.length <= shown.length;
+  if (moreInfo) moreInfo.textContent = t('home.tv.watchShownOf', 'Showing {n} of {total}', { n: shown.length.toLocaleString(), total: filtered.length.toLocaleString() });
+  const disabled = !ctlAllowControl || pwStandby;
+  grid.innerHTML = shown.map(c => {
+    const isOpening = ctlChannelsState.tuning === c.id;
+    const stateHtml = isOpening
+      ? `<span class="iptv-ch-st busy">${esc(t('home.tv.opening', 'Opening…'))}</span>`
+      : `<span class="iptv-ch-play" aria-hidden="true">&#9654;</span>`;
+    return `<button type="button" class="iptv-ch-card bare${isOpening ? ' opening' : ''}${pwStandby ? ' standby' : ''}" ${disabled ? 'disabled' : ''} onclick="tuneCtlChannel('${jsq(c.id)}')">
+      <div class="iptv-ch-head">
+        ${c.number ? `<span class="iptv-ch-num num">${esc(c.number)}</span>` : ''}
+        <span class="iptv-ch-name" translate="no">${esc(c.name || c.number || c.id)}</span>
+        ${stateHtml}
+      </div>
+      <div class="iptv-ch-body"></div>
+    </button>`;
+  }).join('');
+}
+
+async function tuneCtlChannel(id) {
+  if (!id || !ctlAllowControl || pwStandby) return;
+  ctlChannelsState.tuning = id;
+  renderCtlChannels();
+  try {
+    await sendCommand('openChannel', id);
+  } finally {
+    if (ctlChannelsState.tuning === id) ctlChannelsState.tuning = '';
+    renderCtlChannels();
+  }
 }

@@ -92,7 +92,9 @@ function span(n, level) {
 step('one press is not shown before the receiver\'s own report, which comes at once', function (done) {
   fs.writeFileSync(log, '');
   var got = [];
-  cecVolume.start({ path: log, pollMs: 20, stepWaitMs: 100, onLevel: function (r) { got.push(r.level); } });
+  // The wait for the report is long beside the 40 ms it takes to come, so a
+  // slow runner (Node 0.10 in CI) noticing it late does not run it out.
+  cecVolume.start({ path: log, pollMs: 20, stepWaitMs: 600, onLevel: function (r) { got.push(r.level); } });
   fs.appendFileSync(log, span(0, 40));
   until(got, 1, function () {
     fs.appendFileSync(log, span(1));
@@ -101,10 +103,11 @@ step('one press is not shown before the receiver\'s own report, which comes at o
       assert.deepEqual(got, [40], 'not 41 while the report is awaited');
       fs.appendFileSync(log, span(0, 40));
       until(got, 2, function () {
+        // Past the wait, where a 41 would have come.
         setTimeout(function () {
           assert.deepEqual(got, [40, 40], 'a half step reported as 40 shows as 40, with no 41 between');
           done();
-        }, 130);
+        }, 650);
       });
     }, 40);
   });
@@ -258,6 +261,24 @@ step('the TV\'s own log, not there yet at the start, is followed from its start 
       done();
     });
   }, 60);
+});
+
+step('a volume key the TV logs is noted, before any level too, and forgotten at the next start', function (done) {
+  var own = path.join(dir, 'keyseen'), got = [];
+  fs.writeFileSync(own, '');
+  cecVolume.start({ path: own, pollMs: 20, onLevel: function (r) { got.push(cecVolume.keySeen()); } });
+  assert.strictEqual(cecVolume.keySeen(), false);
+  fs.appendFileSync(own, '[CECMSG] TM1 RX507A0A\n');
+  until(got, 1, function () {
+    fs.appendFileSync(own, '[CECMSG] TM2 TX054441\n[CECMSG] TM3 RX507A0B\n');
+    until(got, 2, function () {
+      assert.deepEqual(got, [false, true]);
+      cecVolume.start({ path: own, onLevel: function () {} });
+      assert.strictEqual(cecVolume.keySeen(), false);
+      cecVolume.stop();
+      done();
+    });
+  });
 });
 
 next();

@@ -42,7 +42,7 @@
 var fs = require('fs');
 var path = require('path');
 var crypto = require('crypto');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var util = require('./util');
 
 var COMPOSITOR = 'surface-manager-daemon.service';
@@ -93,6 +93,8 @@ var LIBRARIES = {
       },
       '073cd8ac469145092b5b6513d6077343ea1c5e28d7c1cb0ccb088ab56cdddd67': {
         tv: 'OLED65C35LA, webOS 11.2.0, firmware 43.21.71',
+        // The guide set also keeps the key from an input in front (below).
+        guideOnInputs: true,
         sets: {
           guide: [
             // The same three changes, 0x7c8 on. .rodata has no room at its end here, so the text
@@ -106,6 +108,20 @@ var LIBRARIES = {
           ]
         },
         picker: { at: 0x4fdec, was: '7b226964223a2022636f6d2e7765626f732e6170702e717569636b696e7075747069636b6572227d00' }
+      },
+      'a4ebfa7daa25417562464e2fb108221b11cacdb6a4f30b8a6a448e61577b1016': {
+        tv: 'LG C2, webOS 11.2.0, firmware 11.2.0-3704 (#1615)',
+        guideOnInputs: true,
+        sets: {
+          guide: [
+            // The OLED65C35LA's four changes, 0x13c on, the text again after .eh_frame.
+            { at: 0x5d538, was: new Array(24).join('00'), now: GUIDE_PARAMS },
+            { at: 0x303a0, was: 'c2dc01', now: 'b2d802' },
+            { at: 0x2fbaa, was: '7ff4d1ae', now: 'aff30080' },
+            { at: 0x2fb68, was: '40f06a81', now: 'aff30080' }
+          ]
+        },
+        picker: { at: 0x4ff20, was: '7b226964223a2022636f6d2e7765626f732e6170702e717569636b696e7075747069636b6572227d00' }
       }
     }
   },
@@ -132,6 +148,23 @@ var LIBRARIES = {
             // launched (the id in front equals the home app's: beq to the end). A nop, so LG's Home
             // in front opens the bar as any other app does.
             { at: 0x18ab2, was: '3ff4d8aa', now: 'aff30080' }
+          ]
+        }
+      },
+      '5deaf1026c6a20e8f795ba9a530f26c209bdcb08634e40df61451e130c737bde': {
+        tv: 'OLED65G33LA, webOS 11.2.0, firmware 43.21.71, and OLED65C45LA, webOS 11.2.0, firmware 43.21.96',
+        sets: {
+          bar: [
+            // The OLED48C31LA's changes. The function that launches LG's settings is before
+            // launchHomeApp here (0xcdc0), so the call goes back to it.
+            { at: 0xd76e, was: '3046f8f7d8ebbc49', now: 'fff727fb00f050b8' },
+            { at: 0xcdee, was: '15', now: '11' },
+            { at: 0xcdf9, was: '75', now: '74' },
+            { at: 0xce26, was: '1d2380f81d', now: '142380f814' },
+            { at: 0xcf0c, was: '929401007494', now: '72ff01005cff' },
+            { at: 0x2cd70, was: '0000000000000000000000000000000000', now: '636f6d2e74767765622e686f6d65626172' },
+            { at: 0x2cd90, was: '0000000000000000000000000000000000000000', now: '7b22676c617373686f757365223a22626172227d' },
+            { at: 0x193d2, was: '3ff4d8aa', now: 'aff30080' }
           ]
         }
       }
@@ -318,7 +351,9 @@ function status() {
       bar: !!(ui && ui.found.on.bar),
       blocked: pre && pre.found.on.channel ? readBlocked() : []
     },
-    tv: any ? any.found.build.tv : ''
+    tv: any ? any.found.build.tv : '',
+    // Whether the Guide key set to the IPTV guide also opens it over Live TV and HDMI.
+    guideOnInputs: !!(app && app.found.build.guideOnInputs)
   };
   return cached;
 }
@@ -481,22 +516,16 @@ function unmountEvery(cb) {
   })(0);
 }
 
-/*
- * Mounts the libraries with the changes wanted ({ guide: whether, input: an
- * id or '', bar: whether, blocked: key codes }) over LG's, and restarts the
- * compositor once to read them. Where they are as wanted already nothing is
- * done. cb({ ok, restarted, error }).
- */
-function apply(want, cb) {
+function plan(want) {
   var st = status();
   var input = want.input || '';
-  if (input && !validId(input)) return cb({ ok: false, error: 'id' });
+  if (input && !validId(input)) return { error: 'id' };
   var blocked = normalCodes(want.blocked);
   var wantApp = { guide: !!want.guide, input: input }, wantUi = { bar: !!want.bar }, wantPre = { channel: blocked.length > 0 };
   var needApp = wantApp.guide || !!input || st.applied.guide || !!st.applied.input;
   var needUi = wantUi.bar || st.applied.bar;
   var needPre = wantPre.channel || st.applied.blocked.length > 0;
-  if ((needApp && !st.supported) || (needUi && !st.bar) || (needPre && !st.channel)) return cb({ ok: false, error: 'unsupported' });
+  if ((needApp && !st.supported) || (needUi && !st.bar) || (needPre && !st.channel)) return { error: 'unsupported' };
   var jobs = [];
   if (st.supported && (!!st.applied.guide !== wantApp.guide || st.applied.input !== input)) jobs.push({ name: 'appLaunch', want: wantApp });
   if (st.bar && !!st.applied.bar !== wantUi.bar) jobs.push({ name: 'systemUI', want: wantUi });
@@ -505,18 +534,37 @@ function apply(want, cb) {
   // The filter reads the list as it loads: other keys with it changed still take a restart.
   var listChanged = !sameCodes(readBlocked(), blocked);
   var restartForList = listChanged && wantPre.channel;
-  if (!jobs.length && !restartForList) {
+  return { st: st, wantApp: wantApp, wantUi: wantUi, blocked: blocked, jobs: jobs, listChanged: listChanged,
+    restartForList: restartForList, needed: jobs.length > 0 || restartForList };
+}
+
+// Whether applying want would change mounted libraries or restart the compositor.
+function needsApply(want) {
+  var p = plan(want);
+  return !p.error && p.needed;
+}
+
+/*
+ * Mounts the libraries with the changes wanted ({ guide: whether, input: an
+ * id or '', bar: whether, blocked: key codes }) over LG's, and restarts the
+ * compositor once to read them. Where they are as wanted already nothing is
+ * done. cb({ ok, restarted, error }).
+ */
+function apply(want, cb) {
+  var p = plan(want);
+  if (p.error) return cb({ ok: false, error: p.error });
+  if (!p.needed) {
     // A list nothing reads any more, left by a change that failed half way.
-    if (listChanged) writeBlocked(blocked, function () {});
+    if (p.listChanged) writeBlocked(p.blocked, function () {});
     return cb({ ok: true, restarted: false });
   }
-  if (listChanged) {
-    return writeBlocked(blocked, function (ok) {
+  if (p.listChanged) {
+    return writeBlocked(p.blocked, function (ok) {
       if (!ok) return cb({ ok: false, error: 'profile' });
-      mountJobs(st, jobs, { app: wantApp, ui: wantUi, blocked: blocked }, cb);
+      mountJobs(p.st, p.jobs, { app: p.wantApp, ui: p.wantUi, blocked: p.blocked }, cb);
     });
   }
-  mountJobs(st, jobs, { app: wantApp, ui: wantUi, blocked: blocked }, cb);
+  mountJobs(p.st, p.jobs, { app: p.wantApp, ui: p.wantUi, blocked: p.blocked }, cb);
 }
 
 // apply()'s mounts, then the restart. wanted: { app, ui, blocked } as asked.
@@ -543,7 +591,7 @@ function mountJobs(st, jobs, wanted, cb) {
       if (!right) return cb({ ok: false, error: 'mount' });
       dropOldCopies(kept);
       var changed = after.applied.guide || !!after.applied.input || after.applied.bar || after.applied.blocked.length > 0;
-      console.log('guidepatch: the key handlers are ' + (changed ? 'changed' : 'LG\'s again') + ' on ' + (after.tv || st.tv) + ', restarting the compositor');
+      console.log('guidepatch: the key handlers are ' + (changed ? 'changed' : 'LG\'s again') + ' (matching ' + (after.tv || st.tv) + ' build), restarting the compositor');
       return restartCompositor(function (restartErr) {
         if (!restartErr) return cb({ ok: true, restarted: true });
         fallBack(restartErr, function () { cb({ ok: false, restarted: true, error: 'restart' }); });
@@ -579,6 +627,7 @@ function holdsKeys() { return fs.existsSync(overridePath()); }
 module.exports = {
   init: init,
   status: status,
+  needsApply: needsApply,
   apply: apply,
   holdsKeys: holdsKeys,
   validId: validId,

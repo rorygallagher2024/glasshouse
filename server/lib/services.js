@@ -3,8 +3,9 @@
 var msg = require('./say').msg;
 var fs = require('fs');
 var path = require('path');
-var readJson = require('./util').readJson;
-var execFile = require('child_process').execFile;
+var util = require('./util');
+var readJson = util.readJson;
+var execFile = require('./children').execFile;
 
 var CATALOG = [
   {
@@ -70,6 +71,36 @@ var CATALOG = [
     badge: msg('srv.service.badge.ram', '{mb} MB RAM', { mb: '3.1' }),
     desc: msg('srv.service.nudge.desc', 'Pushes marketing notifications, promotional popups, and feature tips to the TV interface.')
   },
+  /*
+   * Both are started by the service hub at an activity's call (Type=dynamic),
+   * with no unit, so the stub holds them down (see iconnectivity below). Held
+   * down on an OLED42C24LA (webOS 9.2.2), nothing called them again. That call
+   * is not repeated until the TV restarts, so startCall makes it once they are
+   * back. admanager starts the same way, but a call to it waited 20 s while
+   * held down (an OLED65B8SLC, webOS 4.4.3), so it is not offered (#2604).
+   */
+  {
+    id: 'livepick',
+    bin: 'livepick',
+    title: msg('srv.service.livepick', 'Live Pick'),
+    unit: null,
+    upstart: null,
+    stub: '/usr/sbin/livepick',
+    startCall: 'com.webos.service.livepick/wakeup',
+    badge: msg('srv.service.badge.ram', '{mb} MB RAM', { mb: '6.8' }),
+    desc: msg('srv.service.livepick.desc', 'Finds the people, places and products on screen for LG\'s Who.Where.What? Off, that stops working.')
+  },
+  {
+    id: 'sportsalarm',
+    bin: 'sportsalarm',
+    title: msg('srv.service.sportsalarm', 'Sports Alerts'),
+    unit: null,
+    upstart: null,
+    stub: '/usr/sbin/sportsalarm',
+    startCall: 'com.webos.service.sportsalarm/start',
+    badge: msg('srv.service.badge.ram', '{mb} MB RAM', { mb: '2.1' }),
+    desc: msg('srv.service.sportsalarm.desc', 'Shows alerts for the teams chosen in LG\'s Sports app. Off, no alerts are shown.')
+  },
   {
     id: 'remotelogger',
     bin: 'remotelogger',
@@ -111,21 +142,36 @@ var CATALOG = [
     id: 'voice',
     bins: [
       'voiceinput', 'voiceconductor', 'com.webos.service.microphone',
-      'voiceinput_sound', 'voiceinput_preprocessor', 'voiceinput_hidraw', 'voiceinput_network', 'voiceclick'
+      'voiceinput_sound', 'voiceinput_preprocessor', 'voiceinput_hidraw', 'voiceinput_network', 'voiceclick',
+      'trigger_alexa', 'trigger_thinq'
     ],
     title: msg('srv.service.voice', 'Voice Control & Microphone'),
     units: ['voiceinput.service', 'voiceconductor.service', 'com.webos.service.microphone.service'],
+    /*
+     * LG's Alexa and ThinQ wake-word listeners, which the hub starts on demand
+     * and which call voiceinput.sound, so with the units masked voiceinput_sound
+     * came back within seconds of each stop (an OLED77C46LA, webOS 10.3.1).
+     * Where run-service reads LG's block list they are held down on it.
+     */
+    blockedHelpers: ['com.webos.service.trigger.alexa', 'com.webos.service.trigger.thinq'],
     // Home Assistant voice (lib/havoice) needs the remote's microphone alone:
     // voiceinput and the helpers it starts stay while a key is set to it.
-    keepBins: { 'voiceinput.service': ['voiceinput', 'voiceinput_sound', 'voiceinput_preprocessor', 'voiceinput_hidraw', 'voiceinput_network'] },
+    keepBins: { 'voiceinput.service': ['voiceinput', 'voiceinput_sound', 'voiceinput_preprocessor', 'voiceinput_hidraw', 'voiceinput_network', 'trigger_alexa', 'trigger_thinq'] },
     // voiceinput started with voiceconductor masked crashed (SIGSEGV) at each
     // press of the remote's microphone button, and answered no stream; started
     // while voiceconductor ran, it kept working once that was stopped again (a
     // C2, webOS 9.2.2). So a kept voiceinput is started beside it for a moment.
     keepStartWith: { 'voiceinput.service': 'voiceconductor.service' },
+    /*
+     * voiceinput's audio helpers, which the hub starts on demand. Started again
+     * mid-session, voiceinput did not call them, and each press of the
+     * microphone button showed "Audio processing is unstable" until a reboot;
+     * once they were called, voice worked (an OLED77C46LA, webOS 10.3.1).
+     */
+    wakeAfterStart: ['com.webos.service.voiceinput.sound', 'com.webos.service.voiceinput.preprocessor', 'com.webos.service.voiceinput.hidraw'],
     upstart: null,
     badge: msg('srv.service.badge.ram', '{mb} MB RAM', { mb: '5.3' }),
-    desc: msg('srv.service.voice.desc', 'LG\'s voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.')
+    desc: msg('srv.service.voice.desc', 'LG\'s voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working, and holding the Settings button can pause before opening on webOS 10.')
   },
   /*
    * LG's account client. Settings waits for its getLoginUserData before it
@@ -135,7 +181,10 @@ var CATALOG = [
    * list, which run-service reads at each start on webOS 10, so a call to it
    * fails at once. A stub over its program instead left the call waiting
    * past 90 s on a C2 (webOS 9.2.2), which has no such list, so it is not
-   * offered there.
+   * offered there. Held down, signing in to an LG account fails with LG's
+   * L/AM.007/999/AM.007.-1, "Please try again later", which names nothing on
+   * the TV: AM.007 is the sign-in page's getLoginUserData, and -1 the hub's
+   * "not running" (an OLED65C64LA, webOS 11.2.0), so the description says it.
    */
   {
     id: 'accountmanager',
@@ -145,7 +194,7 @@ var CATALOG = [
     upstart: null,
     blocked: 'com.webos.service.accountmanager',
     badge: msg('srv.service.badge.ram', '{mb} MB RAM', { mb: '2.3' }),
-    desc: msg('srv.service.accountmanager.desc', 'Keeps the TV signed in to an LG account. Settings waits for it before it opens, for up to 30 s where LG\'s servers are blocked. Off, anything that needs the LG account, such as signing in, ThinQ and the LG Content Store, stops working.')
+    desc: msg('srv.service.accountmanager.desc', 'Keeps the TV signed in to an LG account. Settings waits for it before it opens, for up to 30 s where LG\'s servers are blocked. Off, anything that needs the LG account, such as signing in, ThinQ and the LG Content Store, stops working, and signing in shows LG\'s error AM.007.')
   },
   /*
    * Started by the service hub whenever something calls it (Type=dynamic in
@@ -201,6 +250,21 @@ var CATALOG = [
     upstart: null,
     badge: '',
     desc: msg('srv.service.voiceconductor.desc', 'LG\'s voice assistant: the AI button, voice search and the microphone.'),
+    hidden: true
+  },
+  /*
+   * LG's software updater, stopped from the Advanced tab under Block TV
+   * software updates (#2506). It runs from before the update hosts are blocked
+   * at a start, and has fixed addresses no hosts table covers. The hub starts
+   * it at any call, so it is held down by the stub; its unit only calls it once
+   * at boot, and is masked so that call is not left waiting for an answer.
+   */
+  {
+    id: 'lgupdater',
+    bins: ['update'],
+    unit: 'update.service',
+    upstart: 'update',
+    stub: '/usr/sbin/update',
     hidden: true
   }
 ];
@@ -287,7 +351,52 @@ function isBlocked(item) { return readBlockList().blockedServices.indexOf(item.b
 // For the uninstall: every name this server may have put on LG's block list taken off it.
 function releaseBlocked() {
   var names = CATALOG.filter(function (item) { return item.blocked; }).map(function (item) { return item.blocked; });
-  if (fs.existsSync(blockFile())) setBlocked(names, false);
+  if (fs.existsSync(blockFile())) setBlocked(names.concat(readOwnHelpers()), false);
+  util.unlinkQuiet(ownHelpersFile());
+}
+
+/*
+ * The helpers this server put on LG's block list, so that only those come off
+ * it: one LG lists itself stays where LG put it.
+ */
+function ownHelpersFile() { return path.join(stateDir, 'blocked-helpers.json'); }
+
+function readOwnHelpers() {
+  var list = readJson(ownHelpersFile(), []);
+  return Array.isArray(list) ? list : [];
+}
+
+// The helpers of an entry to hold on LG's block list: those on this TV, where
+// run-service reads the list, unless a unit the helpers serve is kept running.
+function helpersToBlock(item) {
+  if (!item.blockedHelpers || !fs.existsSync(stubRoot + RUN_SERVICE)) return [];
+  if (item.keepBins && keptUnits().some(function (unit) { return item.keepBins[unit]; })) return [];
+  return item.blockedHelpers.filter(function (name) { return fs.existsSync(stubRoot + SERVICE_FILES + name + '.service'); });
+}
+
+// Puts an entry's helpers on LG's block list while it is off, and otherwise takes off those it put there.
+function syncBlockedHelpers(item, off) {
+  if (!item.blockedHelpers) return true;
+  var hold = off ? helpersToBlock(item) : [];
+  var own = readOwnHelpers(), listed = readBlockList().blockedServices;
+  var add = hold.filter(function (name) { return listed.indexOf(name) === -1; });
+  var release = own.filter(function (name) { return item.blockedHelpers.indexOf(name) !== -1 && hold.indexOf(name) === -1; });
+  if (!add.length && !release.length) return true;
+  var ok = true;
+  if (add.length) {
+    ok = setBlocked(add, true);
+    if (ok) own = own.concat(add.filter(function (name) { return own.indexOf(name) === -1; }));
+  }
+  if (release.length) {
+    if (setBlocked(release, false)) own = own.filter(function (name) { return release.indexOf(name) === -1; });
+    else ok = false;
+  }
+  try {
+    util.writeJsonAtomic(ownHelpersFile(), own);
+  } catch (e) {
+    console.error('services: could not note the helpers put on LG\'s block list: ' + e.message);
+  }
+  return ok;
 }
 
 function stubFile() { return path.join(stateDir, 'service-stub'); }
@@ -340,6 +449,7 @@ function binList(item) {
  * Home Assistant voice. From init's kept option.
  */
 var keptFn = null;
+var lunaFn = null;
 var keepSettleMs = 3000;
 function keptUnits() {
   if (!keptFn) return [];
@@ -381,6 +491,18 @@ function unitHeldByOther(unit, excludeId, disabledList) {
   return false;
 }
 
+// Any call starts a service the hub runs on demand. getDevices, which only
+// reads, is one all three have (a C2, webOS 9.2.2): lib/luna.js answers a
+// method a service lacks from memory for 10 minutes without calling, so a
+// second switch-on in that time would start nothing.
+function wakeServices(names, cb) {
+  if (!lunaFn || !names.length) return cb();
+  var left = names.length;
+  names.forEach(function (name) {
+    lunaFn(name + '/getDevices', {}, function () { if (--left === 0) cb(); });
+  });
+}
+
 // Answers once they have gone, so the list read straight after the switch shows it stopped.
 function stopPrograms(item, cb) {
   var bins = binList(item);
@@ -418,6 +540,29 @@ function unstub(item, cb) {
     if (err) console.error('services: could not put ' + item.id + ' back: ' + err.message);
     cb(!err);
   });
+}
+
+/*
+ * The unit or job of a stubbed program: masked and stopped, or unmasked and
+ * started again, which starts the program as the TV's own boot does.
+ */
+function switchStubUnits(item, disabled, cb) {
+  var systemctl = getSystemctl(), initctl = getInitctl(), units = targetUnits(item).filter(unitExists);
+  if (systemctl && units.length) {
+    try {
+      if (!fs.existsSync(transientDir)) fs.mkdirSync(transientDir, 493);
+      units.forEach(function (u) {
+        var mask = path.join(transientDir, u);
+        if (disabled && !fs.existsSync(mask)) fs.symlinkSync('/dev/null', mask);
+        if (!disabled && fs.existsSync(mask)) fs.unlinkSync(mask);
+      });
+    } catch (e) {}
+    return daemonReload(systemctl, function () {
+      run(systemctl, [disabled ? 'stop' : 'start', '--no-block'].concat(units), function () { cb(); });
+    });
+  }
+  if (initctl && item.upstart) return run(initctl, [disabled ? 'stop' : 'start', item.upstart], function () { cb(); });
+  cb();
 }
 
 // For the uninstall: the paths a stub may be mounted on.
@@ -599,6 +744,8 @@ function syncBootScript(disabledList) {
     if (!item.stub || disabledList.indexOf(item.id) === -1) return;
     var target = stubTarget(item);
     lines.push('[ -e "' + target + '" ] && [ -x "' + stubFile() + '" ] && ! grep -q " ' + target + ' " /proc/mounts && mount --bind "' + stubFile() + '" "' + target + '"');
+    // One already running is ended at once, before the slow reload below.
+    if (Array.isArray(item.bins)) lines.push('killall -q ' + item.bins.map(function (b) { return '"' + b + '"'; }).join(' ') + ' 2>/dev/null');
   });
   lines.push('if which systemctl >/dev/null 2>&1; then');
   lines.push('  mkdir -p /run/systemd/transient');
@@ -702,6 +849,7 @@ function init(options) {
   killFn = options && typeof options.kill === 'function' ? options.kill : null;
   stopWaitMs = options && typeof options.stopWaitMs === 'number' ? options.stopWaitMs : 500;
   keptFn = options && typeof options.kept === 'function' ? options.kept : null;
+  lunaFn = options && options.luna ? options.luna : null;
   keepSettleMs = options && typeof options.keepSettleMs === 'number' ? options.keepSettleMs : 3000;
   if (options && options.lsmUnitPaths) lsmUnitPaths = options.lsmUnitPaths;
   if (options && options.lsmDropInDir) lsmDropInDir = options.lsmDropInDir;
@@ -737,6 +885,7 @@ function init(options) {
     if (item.blocked && disabled.indexOf(item.id) !== -1 && serviceExists(item) && !isBlocked(item)) {
       if (setBlocked([item.blocked], true)) stopPrograms(item, function () {});
     }
+    syncBlockedHelpers(item, disabled.indexOf(item.id) !== -1);
   });
 
   var systemctl = getSystemctl();
@@ -903,11 +1052,16 @@ function switchService(id, disabled, cb, hiddenToo) {
   if (catItem.stub) {
     return (disabled ? stub : unstub)(catItem, function (ok) {
       if (!ok) return cb({ ok: false, error: msg('srv.service.stubFailed', 'The TV did not allow the change') });
-      cb({ ok: true, id: id, disabled: !!disabled, running: false });
+      switchStubUnits(catItem, !!disabled, function () {
+        if (disabled || !catItem.startCall || !lunaFn) return cb({ ok: true, id: id, disabled: !!disabled, running: false });
+        lunaFn(catItem.startCall, {}, function () { cb({ ok: true, id: id, disabled: false, running: false }); });
+      });
     });
   } else if (systemctl && unitList(catItem).length) {
     var units = targetUnits(catItem);
     var bins = binList(catItem);
+    // Before the stop, so a helper ended with the rest is not started again.
+    syncBlockedHelpers(catItem, !!disabled);
     if (disabled) {
       try {
         if (!fs.existsSync(transientDir)) fs.mkdirSync(transientDir, 493);
@@ -943,7 +1097,9 @@ function switchService(id, disabled, cb, hiddenToo) {
       } catch (e) {}
       daemonReload(systemctl, function () {
         run(systemctl, ['start'].concat(toStart), function () {
-          cb({ ok: true, id: id, disabled: false, running: true });
+          wakeServices(catItem.wakeAfterStart || [], function () {
+            cb({ ok: true, id: id, disabled: false, running: true });
+          });
         });
       });
     }
@@ -970,6 +1126,7 @@ function applyKept(cb, restart) {
   var systemctl = getSystemctl();
   var list = readDisabledList();
   syncBootScript(list);
+  CATALOG.forEach(function (item) { syncBlockedHelpers(item, list.indexOf(item.id) !== -1); });
   if (!systemctl) return cb();
   var kept = keptUnits(), start = [], stop = [], stopItems = [];
   CATALOG.forEach(function (item) {

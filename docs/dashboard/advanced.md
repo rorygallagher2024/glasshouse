@@ -1,106 +1,175 @@
 # System
 
-The **System** tab, `/?tab=advanced` (called Advanced before 0.133), surfaces system settings that LG places several menus deep. Settings are grouped by category and appear only on TV models that support them. On the TV itself, they are located under **System**.
+Power, timers, screen time limits, subtitles and TV updates. LG keeps most of these several menus deep. You see only the ones your TV has.
+
+![System tab: its views along the top, with Quick Boot, Stay connected when off, Always Ready, Nightly power-down and Wake-on-LAN in Power & standby](../screenshots/advanced.png)
 
 ## Power and standby
 
-![Power and standby: Quick Boot, Stay connected when off, Always Ready, Nightly power-down and Wake-on-LAN](../screenshots/advanced-power.png)
+| Setting | What it does |
+| :-- | :-- |
+| **Quick Boot** | The TV starts faster, as it only sleeps when switched off. LG calls this Quick Start+. |
+| **[Stay connected when off](#staying-connected-while-the-tv-is-off)** | The dashboard and Home Assistant keep working while the TV is off |
+| **[Always Ready](#always-ready)** | Shows a clock or artwork when switched off, in place of a dark screen |
+| **[Wake-on-LAN](#wake-on-lan)** | Lets other devices on your network switch the TV on |
+| **[USB power](#usb-power)** | Switches off lights and chargers with the TV |
+| **Standby light** | The red light on the front of the TV |
 
 ### Staying connected while the TV is off
 
-Switched off, an LG TV sleeps within a couple of minutes, and the dashboard and Home Assistant bridge sleep with it. On TVs that have LG's Always-on setting, **Stay connected when off** keeps the TV on the network with the screen dark instead: the dashboard keeps answering, Home Assistant keeps its readings and controls, and either can switch the TV back on.
+An LG TV normally goes to sleep a couple of minutes after you switch it off, and the dashboard goes with it. **Stay connected when off** keeps it on your network with the screen dark, so Home Assistant and the dashboard can still reach it and switch it on.
 
-The cost is power. On an OLED42C24LA it draws about 12 W while off (11.9 to 12.5 W measured), against almost nothing in normal standby. Glasshouse running makes effectively no difference: with it stopped, the draw was the same.
+* It is for 2022 TVs and newer (webOS 7).
+* It uses about 12 W while off, measured on an OLED42C24LA. Normal standby uses almost nothing.
+* For five hours a night the TV still sleeps fully, and can't be reached. **Nightly power-down** chooses which five, from 01:00 unless you change it.
 
-LG added this low-power awake state with its 2022 TVs (webOS 7). Older TVs can only stay awake in the state they pass through while switching off, which drew about 37 W on an OLED65B8SLC (webOS 4), so they are not offered the switch.
+??? note "The TV restarts or loses power during the day"
 
-It does not hold all night. For five hours every night, 01:00 to 06:00 unless changed, LG suspends Always-on, and a TV switched off during those hours sleeps fully. It is offline until they end or it is switched on: the dashboard does not answer, and Home Assistant shows it asleep. LG fixes the length at five hours; **Nightly power-down**, next to the switch, moves them to hours the TV is not used.
+    From webOS 7, LG restarts the TV shortly after you switch it off, once it has been running for 24 hours. When that happens during the day, the TV can switch off completely four hours later.
 
-The switch is under **System &rarr; Power** in the web dashboard and **System &rarr; Power** on the TV, and setup offers it as a third step. TVs without the setting, such as webOS 4 models, do not show it; Wake-on-LAN still wakes them from standby.
+    **Nightly refresh reboot** keeps those restarts to your nightly power-down hours. It is off to begin with.
 
-### Nightly refresh reboot
+??? note "The TV restarts by itself on webOS 11"
 
-On webOS 7 and later, LG's power management service (`tvpowerd`) automatically reboots the TV two minutes after switch-off once uptime passes 24 hours (`rebootByOnRegular`). When this reboot occurs outside the nightly power-down window, the TV starts up directly into Active Standby and arms a four-hour forced shutdown timer before the Always-on setting has loaded from disk. Because the setting arriving does not cancel the timer, the TV cuts power completely four hours later (at 14,411 seconds of uptime), dropping into cold standby.
+    On some webOS 11 TVs, Bluetooth stops the TV from sleeping, so it restarts instead. **Bluetooth off while the TV is off** gets round this. It is experimental, and off to begin with.
 
-When **Nightly refresh reboot** is enabled, Glasshouse adjusts the TV's in-memory refresh threshold (`com.webos.service.qbd/setResetTime`) on boot and around power transitions so that the maintenance reboot only fires inside your scheduled Nightly power-down window. When the reboot occurs inside the window, the TV enters deep sleep (Suspend) two minutes later, which properly clears the four-hour countdown timer and avoids daytime cold power-offs. Off by default; offered only on TVs supporting `qbd/getResetTime` with Stay connected on.
-
-### Quick Boot
-
-Switching off puts the TV into a light sleep rather than shutting it down completely, so it starts up faster. LG calls this Quick Start+.
-
-### Wake-on-LAN
-
-Lets Home Assistant, a mobile app, or another network device switch the TV on from deep sleep using a Wake-on-LAN magic packet. LG refers to this as Mobile TV On.
+    The remote still switches the TV on. Bluetooth headphones, soundbars and gamepads disconnect while the TV is off, and can't switch it on.
 
 ### Always Ready
 
-On TVs that support LG's Always Ready feature, the **Always Ready** switch makes the TV show LG's Always Ready screen (such as a clock or artwork) when switched off with the remote, instead of going dark.
+Shows LG's clock or artwork when you switch the TV off with the remote. The first time, the TV asks you to press **OK**.
 
-It is close to being on: an OLED42C24LA draws 31 W showing the clock. The dashboard and Home Assistant report the TV as switched off while it is active. The setting takes effect the next time the TV is switched off. The first time, webOS requests OK on the remote. Home turns the TV back on from the clock; the power button switches it fully off.
+It uses nearly as much power as watching: 31 W for the clock on an OLED42C24LA. Press **Home** to go back to the TV, or the power button to switch it fully off.
 
-### On and Off Timers
+### Wake-on-LAN
 
-![Timers: the On Timer and Off Timer, each with a time, a switch and the days of the week](../screenshots/advanced-timers.png)
+Lets Home Assistant, a phone app or another device switch the TV on from standby. LG calls this Mobile TV On. Keep **Quick Boot** on for it to work.
 
-LG's On Timer and Off Timer switch the TV on or off at a scheduled time, once or on chosen days of the week. Both are configured under **System &rarr; Power** in the web dashboard, with the time and days. The TV dashboard shows them under **System &rarr; Power** and switches them on and off; the specific time and days are configured from a browser.
+### USB power
 
-A TV switched on by the On Timer shuts back off after two hours without a button press, provided LG's automatic shutoff setting is enabled. On webOS 6 and later, an On Timer set to Live TV with no channel tuned turns the TV on to Home instead when triggered here.
+Stops a light strip or charger on the TV's USB from staying on all night. It is experimental.
+
+![USB power set to Off: USB 1 with a phone is not ticked and always on, USB 2 is off, and USB 3 stays on for its drive](../screenshots/advanced-usb-power.png)
+
+| Choice | What it does |
+| :-- | :-- |
+| **On** | Always on while the TV is awake, as LG has it |
+| **Off while the TV is off** | Goes off and on with the TV |
+| **Off** | Stays off |
+
+Under **Sockets to switch**, untick any you want to leave on. To find out which is which, plug a phone in and see where its name appears.
+
+A socket with a drive, keyboard or network adapter always stays on. Choose **On** before plugging in a new drive, as the TV can't see it otherwise. Home Assistant can [switch the sockets too](../HOME-ASSISTANT.md#13-switch-a-light-on-the-tvs-usb).
+
+## Timers
+
+![Timers: the On Timer and Off Timer, each with a time, a switch and the days of the week, Auto power off, the two switches below it, and Power off when the remote isn't used](../screenshots/advanced-timers.png)
+
+| Setting | What it does |
+| :-- | :-- |
+| **On Timer** and **Off Timer** | Switch the TV on or off at a set time, once or on chosen days |
+| **Switch off again after the On Timer** | Switches back off if nobody uses the remote, after two or four hours |
+| **Auto power off** | LG's own limit on hours without the remote: 2, 4, 6, 8 or **Off** |
+| **Switch off with no signal** | Switches off after 15 minutes without a picture |
+| **[Power off when the remote isn't used](#power-off-when-the-remote-isnt-used)** | The same idea as Auto power off, from 30 minutes to 4 hours |
+
+> [!TIP]
+> If the TV switches itself off in the middle of a film, set **Auto power off** to **Off**.
+
+### Power off when the remote isn't used
+
+For a TV left on after you fall asleep, even while music is playing. The TV warns you a minute before, and any button keeps it on. Moving the pointer doesn't count.
+
+* **Volume buttons count as use:** switch this off if you want music to stop overnight even when you change the volume.
+* **Keep on in Game mode:** a controller doesn't press anything on the TV, so games are left alone unless you switch this off.
 
 ## Screen time
 
+Limit how long the TV is used each day.
+
 ![Screen time: the limits switch, daily limit, bedtime, app and input limits, and what happens at each](../screenshots/advanced-screen-time.png)
 
-Limits on how long the screen is on each day, under **System &rarr; Screen time**:
+* **Daily limit:** total time a day, from midnight.
+* **Bedtime:** hours when the TV stays off.
+* **App and input limits:** minutes a day for one app or input.
 
-* **Daily limit:** the screen time allowed in a day, from midnight on the TV's clock.
-* **Bedtime:** two times between which the TV is kept off. A window that ends earlier than it starts runs past midnight.
-* **App and input limits:** minutes a day for one app or input, picked from those watched in the last 30 days.
+For each, choose what happens: switch the TV off, turn the screen off, or only warn. An app's limit can also go to Home. The TV warns you five minutes before, and again when time is up.
 
-The TV shows a toast five minutes before a limit and another when it is reached. A minute later it does what is chosen for that limit: for the daily limit and bedtime, switch the TV off, turn the screen off or only warn; for an app or input, go to Home, switch the TV off, turn the screen off or only warn. webOS 3 to 5 have no Home screen of their own, only LG's ribbon over what is playing, so there an app's limit switches the TV off instead of going to Home. A TV switched back on after its limit, or during bedtime, gets the same toast and minute again, except where the limit switched it off: then the toast is followed by the screen going off, and the TV switches off 5 minutes later, which leaves time to change the limit in Glasshouse. Only warn shows each toast once a day.
+It needs [watch time](metrics.md#watch-time) switched on, on the **Server** tab.
 
-The limits are counted by [watch time](metrics.md#watch-time), so they apply only while it is on in the Server tab, and once the TV's clock is set. Time with the screen off or LG's screen saver showing is not counted, and nothing is done while it is off. Switching the TV off needs `allowPower`, which is on unless `config.json` turns it off. A limit set in `config.json` (`screenTime`) that is not in a list is kept and shown.
+??? note "If the TV is switched back on after a limit"
 
-## System updates
+    It gives the same warning and another minute. If the limit switches the TV off, the screen then goes dark and the TV goes off five minutes later. That leaves time to change the limit in Glasshouse.
 
-![System updates: Block TV software updates, set to Blocked](../screenshots/advanced-updates.png)
+    On webOS 3 to 5, an app's limit switches the TV off instead of going to Home.
 
-* **Block TV software updates:** Stops the TV installing LG's system updates, which can take away the access Glasshouse runs with. Apps and Glasshouse's own updates are unaffected.
-* **Update apps automatically:** Updates apps from LG's store by themselves, LG's `option.appUpdateMode` set to `auto` (`manual` as LG ships it). LG keeps this switch out of its settings menus. Shown only where the TV has the setting.
+## Accessibility
 
-## Display
+![Accessibility: audio guidance with its speed, pitch and volume, audio description with its volume, high contrast and screen zoom](../screenshots/advanced-accessibility.png)
 
-![Display: the LG logo switch](../screenshots/advanced-display.png)
+| Setting | What it does |
+| :-- | :-- |
+| **Audio guidance** | Speaks the names of LG's menus and settings |
+| **Audio description** | Describes what is on screen, on programmes that have it |
+| **High contrast** | Makes text in LG's menus stand out |
+| **Screen zoom** | Enlarges everything. Hold **Home** to move around or stop. |
 
-* **12-hour clock:** Shows the time as `9:40 PM` rather than `21:40` on the TV dashboard, Glasshouse Home and the clock screen savers. Sets the TV's `timeFormat` preference (`HH12` or `HH24`), which webOS seeds as `HH12` by default and gives no menu switch for.
-* **LG logo:** Controls whether the LG logo animation displays during power-on and power-off (LG Logo Display).
+### Subtitles
 
-## HDMI inputs
+Choose whether TV channels show subtitles, and in which languages. Streaming apps and [internet TV](iptv/index.md) have their own.
 
-![HDMI inputs: Deep Colour and audio format for each input, changeable only for the input on screen](../screenshots/advanced-hdmi.png)
+![Subtitles: a switch, hard of hearing, and the first and second language](../screenshots/advanced-subtitles.png)
 
-Per-port settings for HDMI Deep Colour (extended bandwidth for 4K HDR). Each input's audio format is on the [Audio tab](audio.md). In accordance with webOS design, an HDMI input's settings can be adjusted only while that specific input is actively displayed on screen.
+## Display and devices
 
-## Devices and connectivity
+### Display
+
+* **12-hour clock:** shows 9:40 PM in place of 21:40, in Glasshouse and its clocks.
+* **LG logo:** hides the logo when the TV switches on and off.
+* **Switch-off picture:** on some TVs, choose **LG logo**, **Old tube TV** or **Off** instead. Tried on a C2 with webOS 9. A change may not show until the TV restarts.
+
+![Old tube TV: the picture closing to a line, the line to a dot](../screenshots/switch-off-crt.jpg)
+
+### HDMI inputs
+
+![HDMI inputs: the device type of each input, and Deep Colour for the one on screen](../screenshots/advanced-hdmi.png)
+
+* **Device type:** tells the TV what is connected. **PC** gives sharper text. Glasshouse sets it again if the TV forgets.
+* **Deep Colour:** the extra bandwidth 4K HDR needs.
+* **4:4:4 pass through:** keeps coloured text from a PC sharp.
+
+The last two can be changed only for the input on screen.
+
+### Devices and connectivity
 
 ![Devices: SIMPLINK, auto power sync, IP control and auto device detection](../screenshots/advanced-devices.png)
 
-* **SIMPLINK (HDMI-CEC):** Enables CEC control and auto power synchronization with connected devices over HDMI.
-* **IP control:** Enables external IP control protocol support.
-* **Auto device detection:** LG's own setting. Finds devices the TV can show on its Home Dashboard and control, from set-top boxes to smart lights, plugs, and switches. To do it, the TV looks up every address on the home network, which a network-wide ad blocker such as Pi-hole records as hundreds of requests. On some TVs, webOS 11 among them, those lookups carry on with this off.
-* **Network device scans:** Glasshouse's own switch for those lookups. Off, Glasshouse replaces the scanner's program with a script that exits, and the TV cannot use it to find new devices for the Home Hub or LG's device setup. Off also stops the Magic Remote controlling a set-top box through LG's universal control. Leave it on if you use one. The preference stays off across restarts. The switch shows the saved preference, not a live verification that scanning has stopped; a C4 owner reports periodic scans with it off on webOS 10.3.1, which remains unresolved ([research](../development/TV-RESEARCH.md#lgs-device-scans-webos-922-c2-244)).
+* **SIMPLINK (HDMI-CEC):** lets the TV and connected devices control each other.
+* **IP control:** lets other systems on your network control the TV.
+* **Auto device detection:** looks for smart devices on your network.
+* **Network device scans:** stops those searches, which can fill a Pi-hole's log with hundreds of requests. Leave it on if your Magic Remote controls a set-top box.
 
-## Front lights
+## Updates and service
 
-![Front lights: the standby light switch](../screenshots/advanced-lights.png)
+### System updates
 
-* **Standby light:** Toggles the red standby indicator LED located on the front bezel of the TV.
+![System updates: Block TV software updates set to Blocked, Stop LG's updater and Update apps automatically, both off](../screenshots/advanced-updates.png)
 
-## Service menu
+> [!IMPORTANT]
+> Keep **Block TV software updates** on. An LG update could stop Glasshouse working, or remove the root access it needs.
 
-Opens LG's engineering menus (**In Start** and **EZ Adjust**), unlocks the full menu on firmware that restricts it, and sends the default `0413` PIN to the TV without picking up the remote. See [Service menu access](service-menu.md).
+* Your apps and Glasshouse still update.
+* If you do update the TV, check the [Privacy tab](privacy.md#after-an-lg-update) afterwards.
+* **Update apps automatically** updates apps from LG's store by themselves.
 
-![System tab: Quick Boot, Stay connected when off, Always Ready, nightly power-down and Wake-on-LAN, the On and Off Timers, screen-time limits, system updates, LG logo, sound, HDMI inputs, devices and the standby light](../screenshots/advanced.png)
+??? note "The TV still offers an update"
 
-*The TV's own settings, grouped as Power & standby, Timers, Screen time, System updates, Display, Sound, HDMI inputs, Devices, Front lights and Service menu.*
+    Some TVs remember an update they found before it was blocked. **Stop LG's updater** stops it from being installed by accident. It is experimental. While it is on:
 
-PicCap and Hue Sync have their own [Ambient Light](ambient-light.md) page.
+    * LG's own Software Update page stays on checking.
+    * The TV can't be updated from a USB stick.
+    * The message may still appear once as the TV starts.
+
+### Service menu
+
+Opens LG's engineering menus. See [Service menu access](service-menu.md) first.

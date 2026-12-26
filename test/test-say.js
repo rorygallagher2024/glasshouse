@@ -15,6 +15,7 @@ fs.writeFileSync(path.join(dir, 'es.json'), JSON.stringify({
   'srv.update.failed': { text: 'La actualización falló: {error}', from: 'The update failed: {error}' },
   'srv.daemon.uploadd': { text: 'Cargador de diagnósticos', from: 'Diagnostics uploader' },
   'srv.privacy.running': { text: '{name} en marcha', from: '{name} is running' },
+  'srv.blank': { text: ' \t\u00a0', from: 'Not connected' },
   'srv.old': { text: 'Viejo', from: 'Old words' },
   'srv.list': { text: '{items} y {last}', from: '{items} and {last}' },
   'srv.consent.acceptedUnder': { text: 'Aceptado en {agreements}.', from: 'Accepted under {agreements}.' }
@@ -65,8 +66,29 @@ assert.strictEqual(out.modes[1].label, 'Clock radio');
 assert.strictEqual(out.items[0].label, 'Cargador de diagnósticos en marcha', 'a message inside a message is translated too');
 console.log('  ✓ display fields are translated, raw values and other text are not');
 
+// An app or an input keeps its name where it reads the same as a message
+var named = JSON.parse(say.translateBody(JSON.stringify({
+  apps: [
+    { id: 'be.example.clock', title: 'Clock', note: on },
+    { id: 'com.webos.app.hdmi1', name: 'Clock' },
+    { id: 'com.tvweb.addon.clock', name: 'Clock' },
+    { id: 'com.tvweb.clock', title: 'Clock' },
+    { id: 'com.webos.app.livetv', title: 'Clock' },
+    { id: 'media:clock', title: 'Clock' },
+    { key: 'recent', id: 'be.example.clock', title: 'Clock' },
+    { id: 'clock', title: 'Clock' }
+  ]
+}), 'es')).apps;
+assert.deepEqual(named.map(function (a) { return a.title || a.name; }),
+  ['Clock', 'Clock', 'Clock', 'Reloj', 'Reloj', 'Reloj', 'Reloj', 'Reloj']);
+assert.strictEqual(named[0].note, 'Encendida', 'the rest of an app\'s row is translated');
+console.log('  ✓ an app\'s or an input\'s own name is never translated');
+
 // 4. A translation made from different English is not used
 assert.strictEqual(out.note, 'New words');
+var blank = say.msg('srv.blank', 'Not connected');
+assert.strictEqual(say.forLocale(blank, 'es'), 'Not connected');
+assert.strictEqual(say.textForLocale('srv.blank', blank, 'es'), 'Not connected');
 console.log('  ✓ an outdated translation leaves the English');
 
 // 5. English, or a body that is not JSON, goes out as it came

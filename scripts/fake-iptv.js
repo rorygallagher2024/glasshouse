@@ -3,10 +3,11 @@
  * scripts/fake-iptv.js - a fake IPTV provider for driving IPTV hard
  * (dev only, not deployed)
  *
- *   node scripts/fake-iptv.js [--port 8090] [--channels 3000] [--guide-channels 400] [--no-video]
+ *   node scripts/fake-iptv.js [--port 8090] [--channels 3000] [--guide-channels 400] [--copies] [--host 127.0.0.1] [--no-video]
  *
  * --channels 100000 makes a 100k-entry playlist; --guide-channels 16000 a
- * guide of about 200 MB unzipped, for the size drills.
+ * guide of about 200 MB unzipped, for the size drills. --copies lists channels
+ * at several qualities under each country, as large providers do, to search by.
  *
  * Serves, on every address of this computer:
  *   /playlist.m3u            an M3U with the quirks real ones have: a BOM,
@@ -47,12 +48,14 @@ const crypto = require('crypto');
 const { spawn } = require('child_process');
 
 const args = process.argv.slice(2);
-let port = 8090, channels = 3000, video = true, guideChannels = 400, moreGroups = 0;
+let port = 8090, channels = 3000, video = true, guideChannels = 400, moreGroups = 0, copies = false, host = '';
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--port') port = +args[++i];
   else if (args[i] === '--channels') channels = +args[++i];
   else if (args[i] === '--no-video') video = false;
   else if (args[i] === '--guide-channels') guideChannels = +args[++i];
+  else if (args[i] === '--host') host = args[++i];
+  else if (args[i] === '--copies') copies = true;
   else if (args[i] === '--groups') moreGroups = +args[++i];
 }
 
@@ -71,7 +74,7 @@ const NAMES = {
   'UK | Entertainment': ['Channel One HD', 'Channel Two HD', 'Escape, Laugh & Cry', 'Retro Gold'],
   Kids: ['Cartoon Bay', 'Little Learners'],
   Documentaries: ['Deep Planet', 'History Lab', 'Wild Coast'],
-  'Music, Radio & More': ['Hits 24', 'Classic FM Live'],
+  'Music, Radio & More': ['Hits 24', 'Classical Live'],
   'US | Sport': ['Eastern Sports 1', 'Gridiron Live']
 };
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fake-iptv-'));
@@ -84,7 +87,8 @@ function lanAddress() {
   }
   return '127.0.0.1';
 }
-const HOST = lanAddress();
+// The address in every link: --host for the emulator on this computer, where a firewall may close the network's.
+const HOST = host || lanAddress();
 const BASE = `http://${HOST}:${port}`;
 
 // ---------------------------------------------------------------- channels
@@ -94,6 +98,16 @@ function channelList() {
   const out = [];
   let n = 1;
   for (const g of GROUPS) for (const name of NAMES[g]) out.push({ id: n, num: n++, name, group: g, epg: name.toLowerCase().replace(/[^a-z0-9]+/g, '.') + '.uk' });
+  if (copies) {
+    const stations = ['Harbour', 'Northlight', 'Lantern', 'Summit', 'Meridian', 'Riverside'], marks = [' ᵁᴴᴰ', ' FHD', ' ᴴᴰ', ' HEVC', ' SD'];
+    for (const g of ALL_GROUPS.filter(x => /^[A-Z]{2} \|/.test(x))) {
+      const kind = g.split('|').pop().trim();
+      for (const station of stations) for (let i = 1; i < 4; i++) {
+        const name = `${station} ${kind} ${i}`, first = n;
+        for (const mark of marks.slice((n + i) % 3)) out.push({ id: n, first, plain: name, num: n++, name: `${g.slice(0, 2)}: ${name}${mark}`.toUpperCase(), group: g, epg: name.toLowerCase().replace(/ /g, '.') + '.' + g.slice(0, 2).toLowerCase() });
+      }
+    }
+  }
   // Filler, to reach the size asked for.
   while (out.length < channels) {
     const g = ALL_GROUPS[out.length % ALL_GROUPS.length];
@@ -161,7 +175,7 @@ function m3u(token) {
 
 // ---------------------------------------------------------------- guide
 
-const SHOWS = ['Live: Leeds v Fulham', 'World Today', 'The Final Word', 'Darts Live', 'Tour Highlights', 'Morning Briefing',
+const SHOWS = ['Live: Northlight v Harbour', 'World Today', 'The Final Word', 'Darts Live', 'Tour Highlights', 'Morning Briefing',
   'Deep Planet: Oceans', 'Retro Gold Hour', 'Market Close', 'Late Kick-Off', 'Classic Rounds', 'Cartoon Marathon'];
 
 // Every third channel keeps an archive (catch-up) of two days; the panel's clock is an hour ahead of UTC.
@@ -172,7 +186,7 @@ function hasArchive(id) { return id % 3 === 1; }
 // The programmes of a channel from a time on: the same from the guide, the short EPG and the archive's table.
 function programmes(c, from, to) {
   const out = [];
-  let t = Math.floor(from / (36 * 1800000)) * (36 * 1800000), i = c.id;
+  let t = Math.floor(from / (36 * 1800000)) * (36 * 1800000), i = c.first || c.id;
   while (t < to) {
     const len = (1 + (i % 3)) * 1800000;
     if (t + len > from) out.push({ start: t, stop: t + len, title: SHOWS[i % SHOWS.length], n: i });
@@ -192,11 +206,15 @@ function xmltv() {
   };
   const parts = ['<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE tv SYSTEM "xmltv.dtd">\n<tv generator-info-name="fake-iptv">\n'];
   for (const c of LIST) parts.push(`<channel id="${c.epg}"><display-name lang="en">${c.name.replace(/&/g, '&amp;')}</display-name></channel>\n`);
+  // Once for each guide id: a channel's copies share theirs.
+  const told = {};
   for (const c of LIST.slice(0, guideChannels)) {
+    if (c.epg && told[c.epg]) continue;
+    told[c.epg] = true;
     // A channel with an archive lists the days it keeps as well.
     for (const p of programmes(c, hasArchive(c.id) ? now - ARCHIVE_DAYS * 86400000 : start0, now + 50 * 3600000)) {
       const title = p.title.replace(/&/g, '&amp;');
-      parts.push(`<programme start="${fmt(p.start)}" stop="${fmt(p.stop)}" channel="${c.epg}"><title lang="en">${title}</title><desc lang="en">About ${title} on ${c.name.replace(/&/g, '&amp;')} &#8211; part ${p.n}.</desc></programme>\n`);
+      parts.push(`<programme start="${fmt(p.start)}" stop="${fmt(p.stop)}" channel="${c.epg}"><title lang="en">${title}</title><desc lang="en">About ${title} on ${(c.plain || c.name).replace(/&/g, '&amp;')} &#8211; part ${p.n}.</desc></programme>\n`);
     }
   }
   parts.push('</tv>\n');
@@ -252,7 +270,7 @@ function issueToken(id) {
 function epgListing(c, p, now) {
   const local = t => new Date(t + PANEL_OFFSET_MS).toISOString().replace('T', ' ').slice(0, 19);
   return { id: String(p.n), title: Buffer.from(p.title).toString('base64'),
-    description: Buffer.from('Short EPG for ' + c.name).toString('base64'), lang: 'en',
+    description: Buffer.from('Short EPG for ' + (c.plain || c.name)).toString('base64'), lang: 'en',
     start: local(p.start), end: local(p.stop),
     start_timestamp: String(Math.floor(p.start / 1000)), stop_timestamp: String(Math.floor(p.stop / 1000)),
     now_playing: p.start <= now && now < p.stop ? 1 : 0, has_archive: hasArchive(c.id) && p.stop <= now ? 1 : 0 };
@@ -339,7 +357,7 @@ const logoCache = {};
 function logoFile(id) {
   if (logoCache[id] !== undefined) return logoCache[id];
   const c = LIST.find(x => x.id === id) || { name: 'Channel ' + id };
-  const words = c.name.replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
+  const words = (c.plain || c.name).replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
   const short = words.map(w => /^\d+$/.test(w) ? w : w[0]).join('').slice(0, 4).toUpperCase();
   const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const styles = [
@@ -349,9 +367,12 @@ function logoFile(id) {
     `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="120"><text x="0" y="92" font-family="Helvetica" font-size="88" letter-spacing="28" fill="#dc2626">${esc(words[0].toUpperCase().slice(0, 5))}</text></svg>`,
     `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#84cc16"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><circle cx="240" cy="60" r="34" fill="#fde68a"/><text x="20" y="160" font-family="Helvetica" font-weight="bold" font-size="40" fill="#ffffff">${esc(words.slice(0, 2).join(' '))}</text></svg>`
   ];
+  // A station's channels share its colour, its initial and their number.
+  const hue = words[0].charCodeAt(0) * 47 % 360;
+  const badge = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" rx="28" fill="hsl(${hue},45%,34%)"/><text x="150" y="142" text-anchor="middle" font-family="Helvetica" font-weight="bold" font-size="118" fill="#ffffff">${esc(words[0][0] + words[words.length - 1])}</text></svg>`;
   const svg = path.join(work, `logo-${id}.svg`), png = path.join(work, `logo-${id}.png`);
   try {
-    fs.writeFileSync(svg, styles[id % 6 === 5 ? 0 : id % 5]);
+    fs.writeFileSync(svg, c.plain ? badge : styles[id % 6 === 5 ? 0 : id % 5]);
     require('child_process').execFileSync('rsvg-convert', ['-o', png, svg]);
     logoCache[id] = png;
   } catch (e) { logoCache[id] = null; }
@@ -494,7 +515,7 @@ const server = http.createServer((req, res) => {
   if (m) {
     const id = +m[1];
     // One in six is a dead link, as real playlists' are.
-    if (id % 6 === 5) return send(res, 404, 'gone', 'text/plain');
+    if (id % 6 === 5 && !copies) return send(res, 404, 'gone', 'text/plain');
     const f = logoFile(id);
     return send(res, 200, f ? fs.readFileSync(f) : PNG, 'image/png');
   }

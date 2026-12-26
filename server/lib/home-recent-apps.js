@@ -20,7 +20,7 @@ var msg = require('./say').msg;
 
 var SERVICE = 'com.webos.service.recent/';
 // The view and the app it runs as are never offered.
-var LEFT_OUT = ['com.webos.app.home', 'com.tvweb.home', 'com.tvweb.homebar', 'com.tvweb.inputbar', 'com.tvweb.ask', 'com.tvweb.hacamera', 'com.tvweb.habar', 'com.tvweb.iptv', 'com.tvweb.wakefocus'];
+var LEFT_OUT = ['com.webos.app.home', 'com.tvweb.home', 'com.tvweb.homeinput', 'com.tvweb.homebar', 'com.tvweb.inputbar', 'com.tvweb.ask', 'com.tvweb.hacamera', 'com.tvweb.habar', 'com.tvweb.iptv', 'com.tvweb.wakefocus'];
 var IMAGE_RE = /\.(jpe?g|png)$/i;
 
 var lunaFn = null;
@@ -126,7 +126,7 @@ function running(cb) {
   });
 }
 
-function closeListed(ids, cb) {
+function closeListed(ids, cb, stopOnly) {
   if (!ids.length) return list(cb);
   running(function (apps) {
     if (!apps) return closeRefused(cb);
@@ -153,6 +153,7 @@ function closeListed(ids, cb) {
   }
 
   function removeCards() {
+    if (stopOnly) return cb({ ok: true });
     list(function (r) {
       if (!r.ok) return cb(r);
       var left = r.apps.filter(function (a) { return ids.indexOf(a.id) !== -1; });
@@ -175,5 +176,7 @@ module.exports = {
   imagePath: imagePath,
   open: open,
   close: close,
+  running: running,
+  closeListed: closeListed,
   closeAll: closeAll
 };

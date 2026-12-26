@@ -3,7 +3,7 @@
 var fs = require('fs');
 var path = require('path');
 var os = require('os');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var allocBuffer = require('./util').allocBuffer;
 
 var MESSAGES_LOG = '/var/log/messages';
@@ -16,6 +16,38 @@ var MAX_FILE_READ = 512 * 1024; // 512 KB tail read
 // which wipes /var/log/messages. A TV that has never timed out has no file.
 var POWER_TIMEOUT_LOG = '/mnt/lg/cmn_data/tvpower/timeout.log';
 var POWER_TIMEOUT_READ = 32 * 1024;
+
+// A suspended TV can resume after the deadline without running any timers.
+var debugUntil = 0;
+var debugWindow = 0;
+var debugCount = 0;
+
+function setDebugMinutes(minutes, now) {
+  if (minutes !== 0 && minutes !== 30 && minutes !== 120) return false;
+  debugUntil = minutes ? now + minutes * 60000 : 0;
+  debugWindow = now;
+  debugCount = 0;
+  return true;
+}
+
+function debugRemaining(now) {
+  return Math.max(0, debugUntil - now);
+}
+
+// Bound service chatter without dropping normal log entries or key timings.
+function sampleDebugCall(at) {
+  if (!debugUntil) return false;
+  var now = typeof at === 'number' ? at : Date.now();
+  if (!debugRemaining(now)) {
+    debugUntil = 0;
+    return false;
+  }
+  if (now - debugWindow >= 1000 || now < debugWindow) {
+    debugWindow = now;
+    debugCount = 0;
+  }
+  return ++debugCount <= 2;
+}
 
 function getTvwebLogPath() {
   return process.env.TVWEB_LOG || '/var/lib/tvweb/tvweb.log';
@@ -524,7 +556,7 @@ function redact(str) {
     .replace(/(["']?(?:password|passwd|secret|client_secret|access_token|refresh_token)["']?\s*[:=]\s*["']?)[^"',\s}]+(["']?)/gi, '$1<REDACTED>$2')
     // Serial numbers and device IDs (e.g. serialNumber: "301NDXK0C912")
     .replace(/(["']?(?:serial(?:_?number)?|device_?id|esn)["']?\s*[:=]\s*["']?)[A-Za-z0-9_-]{6,}(["']?)/gi, '$1<SERIAL>$2')
-    // Postcodes and coordinates (pqcontroller reports "zip_code":"bt155at" on a C2)
+    // Postcodes and coordinates (pqcontroller reports "zip_code":"sw1a1aa" on a C2)
     .replace(/(["']?(?:zip_?code|post_?code|postal_?code|latitude|longitude)["']?\s*[:=]\s*["']?)[^"',}\r\n]+(["']?)/gi, '$1<LOCATION>$2')
     // Wi-Fi SSIDs (e.g. SSID "MyNetwork")
     .replace(/(ssid["':=\s]+["'])[^\r\n"']*(["'])/gi, '$1<SSID>$2')
@@ -575,6 +607,9 @@ function shouldLog(levelTag, configuredLevel) {
 
 module.exports = {
   getLogs: getLogs,
+  debugRemaining: debugRemaining,
+  setDebugMinutes: setDebugMinutes,
+  sampleDebugCall: sampleDebugCall,
   getPowerTimeouts: getPowerTimeouts,
   POWER_TIMEOUT_LOG: POWER_TIMEOUT_LOG,
   readLines: readLines,

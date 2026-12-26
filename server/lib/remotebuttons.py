@@ -40,6 +40,9 @@ BUTTON_CODES = {
 # The Home button, reported going down and up: Glasshouse Home opens LG's
 # Home when it is held. remotebuttons.js has the source of the code.
 HOME_CODE = 773
+# The microphone (AI) button, reported going down and up as well, for Home
+# Assistant voice on webOS 11, which holds it while listening.
+MIC_CODE = 428
 EV_REL = 2
 # Pointer movement comes as a stream of relative events; once a second is enough
 # to say the pointer is in use.
@@ -208,6 +211,9 @@ def main():
                     continue
 
                 if type_ == EV_REL:
+                    if code == 8 and val:  # REL_WHEEL, positive upwards
+                        sys.stdout.write('wheel %d\n' % (-1 if val > 0 else 1))
+                        sys.stdout.flush()
                     now = time.time()
                     if now - last_pointer[0] >= POINTER_EVERY_SEC:
                         last_pointer[0] = now
@@ -219,6 +225,12 @@ def main():
                     sys.stdout.write('home %d\n' % val)
                     sys.stdout.flush()
                     continue
+
+                if type_ == 1 and code == MIC_CODE and val in (0, 1):
+                    sys.stdout.write('mic %d\n' % val)
+                    sys.stdout.flush()
+                    if val == 0:
+                        continue
 
                 if type_ == 1 and val == 1:
                     name = devs[fd][1]

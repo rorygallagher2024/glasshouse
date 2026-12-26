@@ -44,6 +44,26 @@ function createMockRes(cb) {
   return res;
 }
 
+(function testDebugAccess() {
+  var logs = require('../server/lib/logs');
+  function check(enabled, fixed, minutes, expected) {
+    routes.init({ config: { allowControl: enabled, web: { enabled: false } }, logs: logs, debugConfigured: fixed });
+    var req = createMockReq({ method: 'POST', url: '/api/logs/debug', headers: { 'content-type': 'application/json' } });
+    var res = createMockRes();
+    routes.handleRequest(req, res);
+    req.emit('data', JSON.stringify({ minutes: minutes }));
+    req.emit('end');
+    assert.strictEqual(res.statusCode, expected);
+  }
+  check(false, false, 30, 403);
+  check(true, true, 30, 403);
+  check(true, false, 999, 400);
+  check(true, false, 30, 200);
+  assert.ok(logs.debugRemaining(Date.now()) > 0);
+  check(true, false, 0, 200);
+  assert.strictEqual(logs.debugRemaining(Date.now()), 0);
+})();
+
 // 1. Constants and exports integrity
 (function testExports() {
   assert.strictEqual(typeof routes.init, 'function');
@@ -120,9 +140,13 @@ function createMockRes(cb) {
 (function testRemoteKeysWritable() {
   var cfg = { allowControl: false, web: { enabled: false }, port: 8080 };
   var asked = 0;
+  var writes = [];
   routes.init({ config: cfg, remoteKeys: { getRemoteKeys: function (cb) {
     asked++;
     cb({ ok: true, supported: true, keys: [{ key: 'kbdF1', title: 'F1', action: 'lg', id: '' }], choices: [] });
+  }, setNumberPad: function (on, confirmed, cb) {
+    writes.push(on);
+    cb({ ok: typeof on === 'boolean' });
   } } });
   [false, true].forEach(function (writable) {
     cfg.allowControl = writable;
@@ -130,8 +154,17 @@ function createMockRes(cb) {
       assert.strictEqual(res.statusCode, 200);
       assert.strictEqual(JSON.parse(res.body).writable, writable);
     }));
+    [true, false, 'false'].forEach(function (value) {
+      var req = createMockReq({ url: '/api/remotekeys', method: 'POST', headers: { 'content-type': 'application/json' } });
+      var res = createMockRes();
+      routes.handleRequest(req, res);
+      req.emit('data', JSON.stringify({ numberPad: value }));
+      req.emit('end');
+      assert.strictEqual(res.statusCode, !writable ? 403 : typeof value === 'boolean' ? 200 : 400);
+    });
   });
   assert.strictEqual(asked, 2);
+  assert.deepEqual(writes, [true, false, 'false']);
   routes.init({ config: cfg });
   console.log('  \u2713 the keys endpoint reports whether keys can be set');
 })();
@@ -1775,6 +1808,26 @@ function createMockRes(cb) {
       });
     });
   });
+})();
+
+(function testHomeWheelReachesItsStream() {
+  // The stream is opened in lib/routes-home and the wheel's steps come through lib/routes.
+  var active = true;
+  routes.init({ config: { allowControl: false, token: '', web: { enabled: true } },
+    home: { wheelActive: function () { return active; } } });
+  var res = createMockRes();
+  res.written = [];
+  res.write = function (chunk) { res.written.push(String(chunk)); return true; };
+  res.on = function () {};
+  routes.handleRequest(createMockReq({ url: '/api/home/wheel' }), res);
+  assert.strictEqual(res.statusCode, 200);
+  routes.homeWheel(1);
+  routes.homeWheel(-1);
+  assert.deepEqual(res.written.slice(1), ['data: 1\n\n', 'data: -1\n\n'], 'each notch reaches the page');
+  active = false;
+  routes.homeWheel(1);
+  assert.strictEqual(res.written.length, 3, 'nothing while Home is not taking the wheel');
+  console.log('  ✓ the wheel\'s steps reach the stream Home opened');
 })();
 
 console.log('ALL test-routes.js assertions passed!');

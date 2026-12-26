@@ -25,7 +25,7 @@ Fails on:
   * visible text, or a title/aria-label/placeholder, without a key inside a part
     of a page already converted (CONVERTED below)
   * a local variable named t in a page that uses t(), which would hide it
-  * a translation with a key no longer used, or with placeholders that differ
+  * a blank translation, a key no longer used, or with placeholders that differ
     from the English
   * a language listed in i18n.js without a file, or a file not listed
 
@@ -43,7 +43,7 @@ import html, html.parser, json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASSETS = ROOT / 'server' / 'assets'
-PAGES = ['ui.html', 'dashboard.html', 'setup.html', 'setup-phone.html', 'home.html', 'home-minimal.html', 'habar.html']
+PAGES = ['ui.html', 'dashboard.html', 'setup.html', 'setup-phone.html', 'sign-in.html', 'home.html', 'home-minimal.html', 'habar.html']
 I18N_JS = ASSETS / 'i18n.js'
 LANG_DIR = ASSETS / 'i18n'
 
@@ -56,6 +56,7 @@ CONVERTED = {
     'dashboard.html': ['<body>'],
     'setup.html': ['<body>'],
     'setup-phone.html': ['<body>'],
+    'sign-in.html': ['<body>'],
     'home.html': ['<body>'],
     'home-minimal.html': ['<body>'],
     'habar.html': ['<body>'],
@@ -63,7 +64,7 @@ CONVERTED = {
 
 # Scripts a page adds itself once it needs them, or shares with another page,
 # which call its t() too.
-LOADED = {'home.html': ['home-iptv-ui.js', 'ha-card.js'], 'habar.html': ['ha-card.js']}
+LOADED = {'dashboard.html': ['dashboard-iptv.js', 'iptv-finder.js'], 'home.html': ['home-iptv-ui.js', 'iptv-finder.js', 'ha-card.js'], 'habar.html': ['ha-card.js']}
 
 KEY_RE = re.compile(r'^[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9]+)*$')
 TEXT_ATTRS = ('title', 'aria-label', 'placeholder')
@@ -79,6 +80,36 @@ def squash(s):
 
 def placeholders(s):
     return sorted(set(re.findall(r'\{(\w+)\}', s)))
+
+
+# The forms a translation can have beside "text" for a count, {n}, by language:
+# pluralForm in server/assets/i18n.js. Those in ONE_NUMBER stand for a single
+# number, so they can say it in words and leave {n} out.
+PLURAL_FORMS = {"pl": ["one", "few"], "cs": ["one", "few"], "ru": ["one", "few"], "sr": ["one", "few"], "lt": ["one", "few"], "ar": ["zero", "one", "two", "few", "many"]}
+ONE_NUMBER = {"pl": ["one"], "cs": ["one"], "ar": ["zero", "one", "two"]}
+
+
+def check_forms(lang, key, entry, english_text):
+    """What is wrong with the forms of a translation for a count."""
+    where = 'i18n/%s.json: "%s"' % (lang, key)
+    found = []
+    for form in sorted(set(entry) - {'text', 'from'}):
+        text = entry[form]
+        if form not in PLURAL_FORMS.get(lang, []):
+            found.append('%s has "%s", which is not a form for a count in this language (docs/STRINGS.md)' % (where, form))
+            continue
+        if 'n' not in placeholders(english_text):
+            found.append('%s has "%s", but its English has no {n} to choose it by' % (where, form))
+            continue
+        if not isinstance(text, str) or not text.strip():
+            found.append('%s has a blank "%s"' % (where, form))
+            continue
+        if re.search(r'[<&]', text):
+            found.append('%s "%s" contains < or &; translations are plain text' % (where, form))
+        want, have = placeholders(english_text), placeholders(text)
+        if have != want and not (form in ONE_NUMBER.get(lang, []) and have == [p for p in want if p != 'n']):
+            found.append('%s "%s" has placeholders %s, the English has %s' % (where, form, have, want))
+    return found
 
 
 def note(key, english, where):
@@ -367,6 +398,7 @@ for lang, path in files.items():
         problems.append('i18n/%s.json does not parse: %s' % (lang, e))
         continue
     outdated, done = [], 0
+    missing = set(english) - set(tr)
     for key, entry in sorted(tr.items()):
         if key not in english:
             problems.append('i18n/%s.json: "%s" is not used anywhere' % (lang, key))
@@ -374,21 +406,25 @@ for lang, path in files.items():
         if not isinstance(entry, dict) or not isinstance(entry.get('text'), str) or not isinstance(entry.get('from'), str):
             problems.append('i18n/%s.json: "%s" needs "text" and "from"' % (lang, key))
             continue
+        if not entry['text'].strip():
+            problems.append('i18n/%s.json: "%s" has blank text' % (lang, key))
+            missing.add(key)
+            continue
         if re.search(r'[<&]', entry['text']):
             problems.append('i18n/%s.json: "%s" contains < or &; translations are plain text' % (lang, key))
         if placeholders(entry['text']) != placeholders(english[key]):
             problems.append('i18n/%s.json: "%s" has placeholders %s, the English has %s'
                             % (lang, key, placeholders(entry['text']), placeholders(english[key])))
+        problems.extend(check_forms(lang, key, entry, english[key]))
         if entry['from'] != english[key]:
             outdated.append(key)
         else:
             done += 1
-    missing = sorted(set(english) - set(tr))
     report.append('%s: %d translated, %d outdated, %d missing' % (lang, done, len(outdated), len(missing)))
     for key in outdated:
         report.append('  outdated %s: now "%s"' % (key, english[key]))
     if '--missing' in sys.argv:
-        for key in missing:
+        for key in sorted(missing):
             report.append('  missing  %s: "%s"' % (key, english[key]))
 
 for p in problems:

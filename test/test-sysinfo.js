@@ -121,6 +121,25 @@ assert.strictEqual(po.total, 3, 'kept across a restart');
 assert.deepEqual(po.reasons, [{ reason: 'remoteKey', count: 2 }, { reason: 'hdmiCec', count: 1 }]);
 assert.strictEqual(po.since, Date.UTC(2026, 10, 19, 12, 0, 0) - 400000, 'from the first power-on counted');
 
+// A TV that resumes from a saved image has the same boot id at every start,
+// and comes on at the same second of it (#2438).
+fs.unlinkSync(countsFile);
+boot = 'image';
+restart();
+tv('remoteKey', 30, 25);
+power.refresh();
+boot = 'image aaaa';
+restart();
+tv('remoteKey', 40, 35);
+power.refresh();
+assert.strictEqual(power.powerOns().total, 1, 'updated from a version that kept the boot id alone');
+boot = 'image bbbb';
+restart();
+tv('remoteKey', 30, 25);
+power.refresh();
+assert.strictEqual(power.powerOns().total, 2, 'unplugged and on again, the boot id the same');
+boot = 'boot-2';
+
 // Before the clock syncs, no since: it would be years out.
 fs.unlinkSync(countsFile);
 power.init({

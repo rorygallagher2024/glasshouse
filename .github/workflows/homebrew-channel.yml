@@ -52,9 +52,14 @@ jobs:
         run: pip install ziglang==0.14.1
 
       - name: build
-        run: python3 scripts/build-ipk.py
+        run: npm ci && python3 scripts/build-ipk.py
+
+      # The package's lib files are compacted, so a stack trace from a TV gives
+      # places in those. The maps turn them back into lines of the source.
+      - name: pack the source maps
+        run: tar -czf "dist/server-maps-$GITHUB_REF_NAME.tar.gz" -C dist server-maps
 
       - name: attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" dist/*.ipk dist/*.manifest.json --clobber
+        run: gh release upload "$GITHUB_REF_NAME" dist/*.ipk dist/*.manifest.json dist/server-maps-*.tar.gz --clobber

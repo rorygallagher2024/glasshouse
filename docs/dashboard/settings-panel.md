@@ -1,0 +1,30 @@
+# Settings panel
+
+Replace LG's quick settings with **Glasshouse Settings**, a panel beside the picture with the controls you choose. For webOS 4 to 10.
+
+![Glasshouse Settings panel over HDMI 4 on an LG C2 (webOS 9.2.2) with Panel brightness selected](../screenshots/settings-bar.jpg)
+
+On the **Settings panel** tab, choose what the remote's **Settings** button opens. Holding the button always opens LG's Settings. You can also open the panel with [another button](remote.md).
+
+## Choose the controls
+
+![The Settings panel tab: what the Settings key opens, and the controls in the panel each with a grip to drag it by and buttons to move and remove it](../screenshots/settings-panel.png)
+
+Drag a control to move it. **Add a control** has more:
+
+| Group | Controls you can add |
+| :-- | :-- |
+| **Picture** | Contrast, black level, peak brightness, local dimming, tone mapping, gamma, colour, sharpness, TruMotion, OLED Motion and aspect ratio |
+| **Audio** | Sound mode, Dolby Atmos, digital sound output, automatic volume and AV sync |
+| **TV** | LG's signal information |
+
+The list, and the panel, leave out anything that doesn't apply to what is on screen. **Reset** goes back to the original controls.
+
+## More pages
+
+* **More picture settings** opens the rest of LG's picture settings, to change while you watch. White balance and colour management are on the [Picture tab](picture.md).
+* In a game picture mode, the panel opens on its [Game page](game.md#on-the-tv).
+
+![The Game and Picture pages of Glasshouse Settings on an LG C2 (webOS 9.2.2)](../screenshots/settings-bar-pages.jpg)
+
+The panel's colour and transparency are on the [Appearance tab](appearance.md).

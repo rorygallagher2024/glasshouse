@@ -1,0 +1,19 @@
+# Appearance
+
+Choose the colour and transparency of everything Glasshouse shows over the picture: its bars, menus, TV guide and settings panel.
+
+![The Appearance tab with pictures of a bar and Glasshouse Settings above the Colour and Transparency settings](../screenshots/appearance.png)
+
+| Setting | What it does |
+| :-- | :-- |
+| **Colour** | **Graphite**, **Blue-grey** or **Black** |
+| **Transparency** | Lets the picture show through. Works with Graphite and Blue-grey. |
+| **Screen glow** | Lights this dashboard with the [colours on the TV](index.md#screen-glow) |
+
+**Black** is pure black, with an outline around what is selected in place of a white fill. That means less wear on an OLED panel. Some parts of Glasshouse Home use it too.
+
+| Default | Transparency on | Black |
+| --- | --- | --- |
+| ![Floating Glasshouse Bar with YouTube selected and a green dot under the current input](../screenshots/home-bar-floating.jpg) | ![Glasshouse Bar with the picture visible through the background](../screenshots/home-bar-transparent.jpg) | ![Glasshouse Bar in pure black](../screenshots/home-bar-black.jpg) |
+
+Text colours, accents and wallpapers for Glasshouse Home are on the [Home tab](home/look.md).

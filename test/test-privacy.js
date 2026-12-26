@@ -631,7 +631,10 @@ test('additional advertising, ACR and APM hosts are blocked on both tiers, inclu
       'eic.cdpbeacon2.lgtvcommon.com', 'ruc.cdpbeacon.lgtvcommon.com',
       'lgad.cjpowercast.com', 'lgads.tv', 'ad-inserter.alphonso.tv',
       'config-overlay-ads.alphonso.tv', 'eic-rum.elsa.lgecloudapm.com',
-      'lgecloudapm.com', 'tracking.lgtvsdp.com'];
+      'lgecloudapm.com', 'tracking.lgtvsdp.com',
+      'eu-acr21.alphonso.tv', 'eu-acr111.alphonso.tv', 'eu-bl-server.alphonso.tv',
+      'eu-clockskew.alphonso.tv', 'cdn-aas-campaigns.alphonso.tv',
+      'eu-ssp-pix.adstk.io', 'media.bidr.io'];
     ['ads', 'full'].forEach(function (mode) {
       var table = privacy.adBlockHostsTable(mode);
       names.forEach(function (name) { assert.ok(sinkholed(table, name), mode + ': ' + name); });
@@ -1413,6 +1416,17 @@ test("blocking TV updates switches LG's update check off, unblocking switches it
     calls = []; current = false;
     privacy.checkUpdateSetting();
     assert.deepEqual(calls, [], 'already off: nothing written');
+    // Details cached before the block are discarded at a start, with the check already off.
+    mockEnv.files[CACHE] = '<xml/>';
+    privacy.checkUpdateSetting();
+    assert.strictEqual(mockEnv.files[CACHE], undefined, "a start discards LG's cached update details");
+    // Not blocked: left alone.
+    delete mockEnv.files[HBC_FLAG];
+    privacy.clearCache();
+    mockEnv.files[CACHE] = '<xml/>';
+    privacy.checkUpdateSetting();
+    assert.strictEqual(mockEnv.files[CACHE], '<xml/>', 'not blocked: the details are kept');
+    delete mockEnv.files[CACHE];
   } finally {
     if (savedFlag === undefined) delete mockEnv.files[HBC_FLAG]; else mockEnv.files[HBC_FLAG] = savedFlag;
     privacy.clearCache();

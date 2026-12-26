@@ -23,9 +23,11 @@
       case 'control': return t('tab.control', 'Control');
       case 'metrics': return t('tab.metrics', 'Metrics');
       case 'apps': return t('tab.apps', 'Apps');
+      case 'appearance': return t('tab.appearance', 'Appearance');
       case 'home': return t('tab.home', 'Home');
-      case 'iptv': return t('tab.iptv', 'IPTV');
+      case 'iptv': return t('tab.iptv', 'TV & Radio');
       case 'inputs': return t('tab.inputs', 'Inputs');
+      case 'settingspanel': return t('tab.settingsPanel', 'Settings panel');
       case 'remote': return t('tab.remote', 'Remote');
       case 'ambient': return t('adv.ambient', 'Ambient Light');
       case 'oledcare': return t('tab.oledCare', 'OLED Care');
@@ -61,7 +63,8 @@
       aliases: ['gsr', 'burn-in', 'burn in', 'image retention', 'dimming', 'static image', 'stationary', 'hud', 'heads up display', 'global stress reduction', 'panel protection'],
       searchText: 'Global Stress Reduction GSR Dims the whole screen when it detects a stationary element',
       selector: '[data-oled="gsr"]',
-      fallbackId: 'oled-rows'
+      fallbackId: 'oled-rows',
+      when: () => !(typeof oledSettable === 'object' && oledSettable && !oledSettable.includes('gsr'))
     },
     {
       key: 'oled:tpc',
@@ -71,7 +74,8 @@
       aliases: ['tpc', 'asbl', 'abl', 'burn-in', 'burn in', 'dimming', 'brightness', 'peak brightness', 'automatic brightness', 'temporal peak control', 'auto static brightness limiter'],
       searchText: 'Temporal Peak Control TPC ASBL Lowers overall brightness when a bright image is held',
       selector: '[data-oled="tpc"]',
-      fallbackId: 'oled-rows'
+      fallbackId: 'oled-rows',
+      when: () => !(typeof oledSettable === 'object' && oledSettable && !oledSettable.includes('tpc'))
     },
     {
       key: 'oled:screenShift',
@@ -145,7 +149,7 @@
     if (!panel) return null;
     const tabMap = {
       'tab-control': 'control', 'tab-metrics': 'metrics', 'appspane': 'apps',
-      'homepane': 'home', 'iptvpane': 'iptv', 'inputspane': 'inputs', 'remotepane': 'remote', 'ambientpane': 'ambient', 'oledpane': 'oledcare', 'gamepane': 'game', 'audiopane': 'audio', 'picpane': 'picture',
+      'appearancepane': 'appearance', 'homepane': 'home', 'iptvpane': 'iptv', 'inputspane': 'inputs', 'settingspane': 'settingspanel', 'remotepane': 'remote', 'ambientpane': 'ambient', 'oledpane': 'oledcare', 'gamepane': 'game', 'audiopane': 'audio', 'picpane': 'picture',
       'sspane': 'screensaver', 'privpane': 'privacy',
       'advpane': 'advanced', 'mqttpane': 'mqtt', 'serverpane': 'server', 'toolspane': 'tools'
     };
@@ -559,6 +563,8 @@
     if (metricsSub && typeof setMetricsSubView === 'function') setMetricsSubView(metricsSub.getAttribute('data-metrics-sub'));
     const serverSub = item.target && item.target.closest ? item.target.closest('[data-server-sub]') : null;
     if (serverSub && typeof setServerSubView === 'function') setServerSubView(serverSub.getAttribute('data-server-sub'));
+    const advSub = item.target && item.target.closest ? item.target.closest('[data-adv-sub]') : null;
+    if (advSub && typeof setAdvSubView === 'function') setAdvSubView(advSub.getAttribute('data-adv-sub'));
     const toolsSub = item.target && item.target.closest ? item.target.closest('[data-tools-sub]') : null;
     if (toolsSub && typeof setToolsSubView === 'function') setToolsSubView(toolsSub.getAttribute('data-tools-sub'));
     if (item.target && item.target !== document.body) {

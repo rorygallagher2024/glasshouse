@@ -6,8 +6,9 @@ let toolsLevel = 'all';
 let toolsQuery = '';
 let toolsLive = true;
 let toolsAutoScroll = true;
-// Whether Copy, Export and Copy raw take private details out. On unless
-// unticked: a log is most often copied to be posted somewhere public.
+// Whether the log, on the page and in what Copy and Export give, has its
+// private details taken out. On unless unticked: a log is most often copied,
+// or photographed, to be posted somewhere public.
 let toolsRedact = true;
 let toolsEntries = [];
 // The open row, by what it is rather than where: new lines on a live tab move
@@ -53,8 +54,22 @@ function redactToolsText(str) {
     .replace(/\b(?!(?:127\.0\.0\.1|0\.0\.0\.0)\b)(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\b/g, '<IP>');
 }
 
+// An entry's texts as they are shown. The page is drawn again on every poll, so
+// each entry is worked out once.
+const toolsHidden = new WeakMap();
+function shownEntry(e) {
+  if (!toolsRedact) return e;
+  let hidden = toolsHidden.get(e);
+  if (!hidden) {
+    hidden = { msg: redactToolsText(e.msg), proc: redactToolsText(e.proc), raw: redactToolsText(e.raw) };
+    toolsHidden.set(e, hidden);
+  }
+  return hidden;
+}
+
 function setToolsRedact(on) {
   toolsRedact = !!on;
+  renderToolsLogs();
 }
 
 function setToolsSwitch(id, on) {
@@ -120,9 +135,61 @@ function colorizeJson(obj) {
   });
 }
 
+let debugExpiry = 0;
+let debugRefresh = null;
+let debugChanging = false;
+let debugRevision = 0;
+
+function renderToolsDebug() {
+  clearTimeout(debugRefresh);
+  const fixed = toolsMeta.debugConfigured;
+  const left = Math.max(0, debugExpiry - Date.now());
+  const on = fixed || left > 0;
+  const btn = q('tools-debug-switch');
+  q('tools-debug').hidden = !toolsMeta.debugAllowed && !on;
+  btn.disabled = debugChanging || fixed || !toolsMeta.debugAllowed;
+  btn.classList.toggle('idle', !on);
+  btn.classList.toggle('good', !!on);
+  btn.setAttribute('aria-pressed', String(!!on));
+  q('tools-debug-description').hidden = !!fixed;
+  btn.textContent = on ? t('common.on', 'On') : t('common.off', 'Off');
+  const duration = q('tools-debug-duration');
+  duration.hidden = on;
+  duration.disabled = debugChanging;
+  const status = q('tools-debug-left');
+  status.hidden = !on;
+  if (fixed) status.textContent = t('tools.debug.fixed', 'Enabled in server settings');
+  else if (left) {
+    status.textContent = t('ctl.sleep.minutes', '{n} min', { n: Math.ceil(left / 60000) });
+    debugRefresh = setTimeout(renderToolsDebug, Math.min(60000, left));
+  }
+}
+
+async function toggleToolsDebug() {
+  if (debugChanging || !toolsMeta || toolsMeta.debugConfigured) return;
+  const minutes = debugExpiry > Date.now() ? 0 : Number(q('tools-debug-duration').value);
+  debugChanging = true;
+  renderToolsDebug();
+  try {
+    const res = await (await fetch(api('/api/logs/debug'), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ minutes })
+    })).json();
+    if (!res.ok) throw new Error();
+    debugExpiry = Date.now() + res.debugMs;
+  } catch (err) {
+    showErr(t('common.actionFailed', 'Action failed'));
+  } finally {
+    debugRevision++;
+    debugChanging = false;
+    renderToolsDebug();
+  }
+}
+
 async function loadLogs(silent = false) {
   if (toolsInFlight) return;
   toolsInFlight = true;
+  const revision = debugRevision;
   if (!silent) {
     const list = q('tools-log-entries');
     if (list && !toolsEntries.length) {
@@ -143,6 +210,10 @@ async function loadLogs(silent = false) {
       throw new Error((res && res.error) || 'Failed to fetch logs');
     }
     toolsMeta = res;
+    if (!debugChanging && revision === debugRevision) {
+      debugExpiry = Date.now() + (res.debugMs || 0);
+      renderToolsDebug();
+    }
     toolsCursor = res.cursor || '';
     toolsCursorKey = key;
     const fresh = res.entries || [];
@@ -235,13 +306,14 @@ function renderToolsLogs() {
     const uptime = e.mono != null ? t('tools.uptimeOffset', '+{sec}s uptime', { sec: e.mono.toFixed(1) }) : '';
     const fullTimeTip = esc(e.ts + (uptime ? ' (' + uptime + ')' : ''));
     const lvl = levelShort(e.level);
-    const displayMsg = e.msg;
+    const shown = shownEntry(e);
+    const displayMsg = shown.msg;
     // Glasshouse lines start with their process ("mqtt: ..."), which the
     // Process column already shows.
-    const rowMsg = e.proc && displayMsg && displayMsg.indexOf(e.proc + ': ') === 0
-      ? displayMsg.slice(e.proc.length + 2) : displayMsg;
-    const displayRaw = e.raw;
-    const displayProc = e.proc;
+    const displayRaw = shown.raw;
+    const displayProc = shown.proc;
+    const rowMsg = displayProc && displayMsg && displayMsg.indexOf(displayProc + ': ') === 0
+      ? displayMsg.slice(displayProc.length + 2) : displayMsg;
 
     let detailHtml = '';
     if (isExpanded) {
@@ -404,8 +476,7 @@ function toggleToolsLogDetail(idx) {
 // One line per entry, as Copy and Export both give it, with private details
 // taken out while Redact is on.
 function logLine(e) {
-  const msg = toolsRedact ? redactToolsText(e.msg) : e.msg;
-  const proc = toolsRedact ? redactToolsText(e.proc) : e.proc;
+  const { msg, proc } = shownEntry(e);
   return `[${e.ts}] [${e.source.toUpperCase()}] [${levelShort(e.level)}] [${proc}] ${msg}`;
 }
 
@@ -460,7 +531,7 @@ async function copyToolsRaw(idx, btn) {
   const filtered = getFilteredEntries();
   const e = filtered[idx];
   if (!e) return;
-  const raw = toolsRedact ? redactToolsText(e.raw) : e.raw;
+  const { raw } = shownEntry(e);
   try {
     await copyToClipboard(raw);
     if (btn) {
@@ -502,11 +573,54 @@ async function downloadToolsLogs() {
   const header = `# Glasshouse & webOS System Logs\n# Exported: ${new Date().toISOString()}\n# Entries: ${filtered.length}\n# Private details hidden: ${toolsRedact ? 'yes' : 'no'}\n\n`;
   const lines = filtered.map(logLine);
   const content = header + lines.join('\n') + await powerTimeoutsSection();
+  saveToolsLog(content, 'glasshouse-logs');
+}
+
+// Sample on download, even when Performance has never been opened. A
+// failed or slow sample must not prevent the log from being saved.
+async function diagnosticProcesses(path, unit) {
+  if (typeof AbortController !== 'function') return '';
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const res = await (await fetch(api(path), { cache: 'no-store', signal: ctl.signal })).json();
+    if (!res.ok || !res.top.length) return '';
+    return '\n\n# ' + unit + ' ' + new Date().toISOString() + '\n' + res.top.map(p => {
+      const value = unit === 'CPU' ? p.pct + '%' : p.mb + ' MB';
+      const label = [processOwner(p), p.name].filter(Boolean).join(' · ').replace(/[\r\n\t]/g, ' ');
+      return redactToolsText(`${p.pid}\t${value}\t${label}`);
+    }).join('\n');
+  } catch (err) {
+    return '';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// A report can be posted publicly. Always redact it, even when the viewer
+// is showing private details or filtering out Glasshouse entries.
+async function downloadDiagnostics() {
+  const button = q('tools-debug-download');
+  button.disabled = true;
+  try {
+    const res = await (await fetch(api('/api/logs?sources=glasshouse&limit=1000&redact=1'), { cache: 'no-store' })).json();
+    if (!res.ok || !res.entries.length) throw new Error();
+    const samples = await Promise.all([diagnosticProcesses('/api/cpu', 'CPU'), diagnosticProcesses('/api/processes', 'RAM')]);
+    const log = res.entries.map(e => redactToolsText(logLine(e))).join('\n');
+    saveToolsLog(log + samples.join(''), 'glasshouse-diagnostics');
+  } catch (err) {
+    showErr(t('common.actionFailed', 'Action failed'));
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function saveToolsLog(content, prefix) {
   const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
   const a = document.createElement('a');
   const nowStr = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   a.href = URL.createObjectURL(blob);
-  a.download = `glasshouse-logs-${nowStr}.txt`;
+  a.download = `${prefix}-${nowStr}.txt`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

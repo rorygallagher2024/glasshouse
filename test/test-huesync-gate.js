@@ -61,7 +61,7 @@ huesync.status(checked(function (s) {
   huesync.refreshAndPublishState(true);
   assert.deepEqual(calls, [], 'no Home Assistant check while its entity is off');
   huesync.status(checked(function (s2) {
-    assert.deepEqual(s2, { streaming: false }, 'the dashboard sees whether it is streaming');
+    assert.deepEqual(s2, { streaming: false, fresh: true }, 'the dashboard sees whether it is streaming');
     assert.strictEqual(calls.length, 1);
     console.log('  \u2713 with its entity off, Home Assistant is not polled but the dashboard still sees it');
 

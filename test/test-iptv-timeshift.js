@@ -202,11 +202,15 @@ step('a paused player\'s place is held while the recording goes on', function (d
 });
 
 step('the buffer keeps its size on the stick', function (done) {
-  push(200);
-  waitFor(function () { return first.seqs().length >= 280; }, function () {
-    assert.ok(files().length <= MAX / CHUNK + 1, files().length + ' chunks kept');
-    done();
-  }, 'the stream to go on');
+  // Twice what the buffer holds, a chunk at a time: sent at once, a slow runner's player lost what the buffer had dropped.
+  (function more(lots) {
+    push(20);
+    waitFor(function () { return first.seqs().length >= 80 + lots * 20; }, function () {
+      if (lots < 10) return more(lots + 1);
+      assert.ok(files().length <= MAX / CHUNK + 1, files().length + ' chunks kept');
+      done();
+    }, 'the stream to go on');
+  })(1);
 });
 
 step('back to live starts at the live point, a little before it for a keyframe', function (done) {
@@ -223,6 +227,8 @@ step('back to live starts at the live point, a little before it for a keyframe',
 step('a rewind further than the stick holds starts at its oldest packet', function (done) {
   var st = timeshift.stats('p1:a1');
   assert.ok(typeof st.kept === 'number', 'how much the stick holds is known');
+  // The oldest packet moves until the last ones sent are written, so wait for them.
+  waitFor(function () { return report() && report()[0] >= sent * PACKET; }, function () {
   var p = play(url + '?behind=99999&gh=3');
   waitFor(function () { return p.seqs().length; }, function () {
     var r = report(), oldest = (r[0] - r[1]) / PACKET;
@@ -232,16 +238,21 @@ step('a rewind further than the stick holds starts at its oldest packet', functi
     first = p;
     done();
   }, 'rewound packets');
+  }, 'the recording to have it all');
 });
 
 step('forward to no seconds behind is the live point again', function (done) {
-  var p = play(url + '?behind=0');
-  waitFor(function () { return p.seqs().length; }, function () {
-    assert.ok(p.seqs()[0] >= sent - 4, 'near live: ' + p.seqs()[0]);
-    first.req.abort();
-    p.req.abort();
-    done();
-  }, 'live packets');
+  // The live point is what the recording has written. Asked before it had the
+  // last packets sent, a slow runner started at 316 of 325.
+  waitFor(function () { return report() && report()[0] >= sent * PACKET; }, function () {
+    var p = play(url + '?behind=0');
+    waitFor(function () { return p.seqs().length; }, function () {
+      assert.ok(p.seqs()[0] >= sent - 4, 'near live: ' + p.seqs()[0]);
+      first.req.abort();
+      p.req.abort();
+      done();
+    }, 'live packets');
+  }, 'the recording to catch up');
 });
 
 step('another channel\'s play ends the recording and empties the folder', function (done) {

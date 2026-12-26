@@ -13,13 +13,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #shade{position:absolute;left:0;right:0;bottom:0;height:460px;opacity:0;
   background:-webkit-linear-gradient(top,rgba(0,0,0,0),rgba(0,0,0,.78));background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.78));
   -webkit-transition:opacity .18s ease-out;transition:opacity .18s ease-out}
-#bar{position:absolute;left:0;right:0;bottom:64px;height:236px;opacity:0;-webkit-transform:translateY(24px);transform:translateY(24px);
+#bar{position:absolute;left:0;right:0;bottom:64px;height:194px;opacity:0;-webkit-transform:translateY(24px);transform:translateY(24px);
   -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out;transition:opacity .18s ease-out,transform .18s ease-out}
 .on #shade,.on #bar{opacity:1}
 .on #bar{-webkit-transform:none;transform:none}
 /* Opening is at once: only closing fades. */
 .on #shade,.on #bar{-webkit-transition:none;transition:none}
-#clock{position:absolute;right:96px;bottom:312px;font-family:'Manrope',sans-serif;font-size:40px;font-weight:400;color:#fff;opacity:0;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+#clock{position:absolute;right:96px;bottom:278px;font-family:'Manrope',sans-serif;font-size:36px;font-weight:400;color:#fff;opacity:0;text-shadow:0 2px 5px #000}
 #clock.off{display:none}
 .on #clock{opacity:1}
 /*
@@ -35,52 +35,63 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
  * scrolling on looked no different from off (#1558). A key pressed again
  * mid-glide starts the next from where the row is.
  */
-#row{position:absolute;left:96px;top:18px;white-space:nowrap;font-size:0;will-change:transform;
+#row{position:absolute;left:32px;top:26px;white-space:nowrap;font-size:0;will-change:transform;
   -webkit-transition:-webkit-transform .36s cubic-bezier(.25,.25,.15,1);transition:transform .36s cubic-bezier(.25,.25,.15,1)}
-/* Opaque, so a bright picture behind never shows through or hides a name. */
-.tile{display:inline-block;vertical-align:top;position:relative;width:180px;height:200px;margin-right:24px;padding-top:22px;border-radius:24px;
-  text-align:center;background:#1e1e1e;color:#c8c8c8;border:2px solid #2e2e2e;
+.tile{display:inline-block;vertical-align:top;position:relative;width:142px;height:142px;margin-right:24px;border-radius:32px;
+  text-align:center;background:#303236;color:#fff;
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
+#row.fast .tile{-webkit-transition:none;transition:none}
+.blue-grey .tile{background:#303944}
 .tile:last-child{margin-right:0}
-.tile.input{width:300px;padding:0 22px;text-align:left}
-.tile.focus{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.07);transform:scale(1.07)}
-/*
- * An icon that is a symbol on a clear ground takes the tile's colour as its
- * name does, so it never vanishes into the tile: a light one, as several of
- * LG's own are (Apps, Notifications, Sports on a C2), turns dark on the white
- * tile in focus, and a dark one (AirPlay on a B8) light on the dark tiles.
- * Which icons are which is worked out once, as each is kept (toneIcon), never
- * as the focus moves.
- */
-.tile.focus.lite .ico{-webkit-filter:brightness(.07);filter:brightness(.07)}
-.tile.dark:not(.focus) .ico{-webkit-filter:invert(1) brightness(.78);filter:invert(1) brightness(.78)}
-.ico{display:block;width:112px;height:112px;margin:0 auto 14px;border-radius:20px;background:#333 center/contain no-repeat}
-img.ico{background:none;object-fit:contain}
-.ico.letter{line-height:112px;font-size:52px;font-weight:600;color:#fff;background:#3a3a3a}
+.ico{display:block;width:100%;height:100%;border-radius:32px}
+img.ico{object-fit:contain}
+.ico.letter{line-height:142px;font-size:66px;font-weight:600;color:#fff;background:#3a3a3a}
 .ico.habar{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;background:none}
 .ico.habar svg{width:104px;height:104px;display:block}
-.nm{font-size:24px;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.no-app-labels .tile{height:156px;margin-top:22px}
-.no-app-labels .tile:not(.input){width:156px;padding-top:20px}
-.no-app-labels .tile:not(.input) .ico{margin-bottom:0}
-.no-app-labels .tile:not(.input) .nm{display:none}
+/* More apps folder tile: 2x2 grid of the folder's first four icons. */
+.fgrid{width:100%;height:100%;padding:18px;font-size:0;line-height:0;white-space:normal;overflow:hidden;text-align:left}
+.fico{display:inline-block;vertical-align:top;width:48px;height:48px;margin:0 10px 10px 0;border-radius:12px;object-fit:contain;background:#222428}
+.fico:nth-child(2n){margin-right:0}
+.fico:nth-child(n+3){margin-bottom:0}
+.fico.letter{line-height:48px;font-size:24px;font-weight:600;text-align:center;color:#fff;background:#3a3a3a}
+.fico.dark{-webkit-filter:invert(1) brightness(.88);filter:invert(1) brightness(.88)}
+.cap-dir{color:rgba(255,255,255,.58)}
 .input .head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:100%}
-.dico{-webkit-flex:0 0 auto;flex:0 0 auto;width:60px;height:60px;margin-right:18px}
-.dico svg{display:block;width:100%;height:100%}
-.txt{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
-.input .nm{padding:0;font-size:27px}
-.path{font-size:19px;color:#8a8a8a;margin-top:6px;white-space:nowrap}
-.focus .path{color:#555}
-/* Between the apps and the inputs. */
-.gap{display:inline-block;width:24px}
+.dico svg,.dico img{display:block;width:100%;height:100%}
+.dico img{border-radius:22%}
 /* The input on screen now. */
-.tile.now:after{content:"";position:absolute;left:50%;bottom:-22px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#30de61}
+.tile.now:after{content:"";position:absolute;left:50%;bottom:12px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#5af4ac}
+
+/* The dock stays still while the same composited row moves inside it. */
+#bar{overflow:hidden;border-radius:52px;background:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
+.blue-grey #bar{background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97))}
+.transparent #bar{background:rgba(17,18,20,.38)}
+.blue-grey.transparent #bar{background:rgba(12,18,27,.38)}
+.transparent .tile:not(.focus){background:rgba(35,37,40,.72)}
+.blue-grey.transparent .tile:not(.focus){background:rgba(37,46,57,.72)}
+
+#caption{display:none;bottom:278px;position:absolute;padding:6px 18px;background:rgba(17,18,20,.86);font:32px 'Manrope',sans-serif;
+  border-radius:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.on #caption:not(:empty){display:block}
+.tile.focus{-webkit-transform:scale(1.045);transform:scale(1.045);
+  box-shadow:0 0 0 4px #18191b,0 0 0 9px white}
+.blue-grey #caption{background:rgba(8,14,23,.86)}
+.blue-grey .tile.focus{box-shadow:0 0 0 4px #151e29,0 0 0 9px white}
+/* The Appearance tab's Black. */
+.tone-black #bar,.tone-black #caption,.tone-black .tile{background:#000}
+.tone-black .fico{background:#1a1a1a}
+.tone-black .tile.focus{box-shadow:0 0 0 4px #000,0 0 0 9px white}
+.tile.dark .ico{-webkit-filter:invert(1) brightness(.88);filter:invert(1) brightness(.88)}
+.input .head{-webkit-justify-content:center;justify-content:center}
+.dico{margin:0;width:66px;height:66px;-webkit-flex-basis:66px;flex-basis:66px}
+.gap{display:inline-block;width:12px;height:88px;margin:27px 22px 0 -10px;border-right:2px solid rgba(255,255,255,.24);vertical-align:top}
 </style>
 </head>
 <body>
 <div id="backdrop"></div>
 <div id="shade"></div>
-<div id="clock"></div>
+<div id="caption"></div><div id="clock"></div>
 <div id="bar"><div id="row"></div></div>
 <script>
 /*
@@ -106,8 +117,10 @@ img.ico{background:none;object-fit:contain}
   })();
   var KEY = { left: 37, right: 39, ok: 13, back: 461, backspace: 8 };
   var LG_HOME = 'com.webos.app.home';
+  var LIVE_TV = 'com.webos.app.livetv';
   var LG_HOME_TILE = 'lg-home';
-  var list = [], focus = 0, onPort = null, closing = false, clockTimer = null, closeTimer = null, useHour12 = false, showClock = true;
+  var list = [], mainList = [], folderOpen = false, folderReturnFocus = 0, folderName = 'More apps';
+  var focus = 0, onPort = null, closing = false, clockTimer = null, closeTimer = null, useHour12 = false, showClock = true;
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -138,7 +151,13 @@ img.ico{background:none;object-fit:contain}
 
   // What a tile opens, as Glasshouse Home's tile opens it (lib/home.js open).
   function open(e, cb) {
-    if (e.kind === 'lg') return launch(LG_HOME, null, cb);
+    if (e.kind === 'lg') {
+      return launch(LG_HOME, null, function (r) {
+        // webOS 2 has no app of LG's Home: the server opens its ribbon.
+        if (r && r.returnValue === false) return getJson(BASE + '/api/bar/lghome', function () { cb(); });
+        cb(r);
+      });
+    }
     if (e.kind === 'habar') return launch('com.tvweb.habar', { glasshouse: 'habar', t: Date.now() }, cb);
     if (e.kind === 'airplay') {
       return call('luna://airplay.service/showAirplayPage', {}, function (r) {
@@ -146,7 +165,14 @@ img.ico{background:none;object-fit:contain}
         launch('airplay', null, cb);
       });
     }
-    if (e.kind === 'tuner') return launch('com.webos.app.livetv', null, cb);
+    if (e.kind === 'tuner') {
+      if (!e.opens) return launch(LIVE_TV, null, cb);
+      // Live TV where Glasshouse's own app is not on the TV: not for one being updated (-102) or already starting (-203).
+      return launch(e.opens, { glasshouse: 'tv' }, function (r) {
+        if (!r || r.returnValue || r.errorCode === -102 || r.errorCode === -203) return cb(r);
+        launch(LIVE_TV, null, cb);
+      });
+    }
     if (e.appId) return launch(e.appId, e.params || (e.deviceId ? { requestDevice: e.deviceId } : null), cb);
     if (e.kind === 'input') {
       var params = typeof e.uniqueId === 'number' && e.uniqueId > 0 && e.uniqueId < 15 ?
@@ -156,10 +182,23 @@ img.ico{background:none;object-fit:contain}
     launch(e.id, null, cb);
   }
 
+  // Glasshouse Home, as the Home key opens it.
+  function openHome(id, cb) { launch(id, { activateType: 'home', launchType: 'homeKey' }, cb); }
+  // The Home key pressed again with the Bar up, where it opens the Bar beside Glasshouse Home.
+  function goHome(id) {
+    if (closing) return;
+    opening = false;
+    seq++;
+    tellClosed();
+    openHome(id, close);
+    setTimeout(close, 1200);
+  }
+
   function close() {
     stopEdge();
     if (closing) return;
     closing = true;
+    opening = false;
     // Closed here, not by the TV, which the server opens again (lib/barpress.js).
     tellClosed();
     visibleSince = 0;
@@ -173,9 +212,10 @@ img.ico{background:none;object-fit:contain}
     var d = new Date();
     var h = d.getHours();
     var m = pad(d.getMinutes());
-    $('clock').textContent = useHour12
+    var time = useHour12
       ? ((h % 12 || 12) + ':' + m + ' ' + (h >= 12 ? 'PM' : 'AM'))
       : (pad(h) + ':' + m);
+    if ($('clock').textContent !== time) $('clock').textContent = time;
   }
   function applyHour12(val) {
     if (typeof val !== 'boolean' || val === useHour12) return;
@@ -208,14 +248,33 @@ img.ico{background:none;object-fit:contain}
       '<circle cx="75.1" cy="59.6" r="8.3" fill="#f6f8fa"/>' +
     '</g></svg>';
 
+  function appTile(id, byId, layout, words, catEnabled) {
+    if (id === LG_HOME_TILE) {
+      // Beside Glasshouse Home (opened by a remote key, #1499), Home opens it
+      // and a held Home LG's, and launching LG's Home would open Glasshouse Home.
+      if (catEnabled) return null;
+      var lgName = (layout.appNames && layout.appNames[id]) || words.lgHome || 'LG Home';
+      return { kind: 'lg', id: id, name: lgName, letter: lgName.slice(0, 2).toUpperCase() || 'LG' };
+    }
+    var a = byId[id];
+    // Saved web pages are left out: their addresses are not sent out by the
+    // server (#1268), and its POSTs, which open one, refuse this page.
+    if (!a || id.indexOf('page:') === 0) return null;
+    var kind = id === 'airplay' ? 'airplay' : 'app';
+    return { kind: kind, id: id, name: a.title, icon: a.icon ? BASE + a.icon : '',
+             letter: String(a.title || id).charAt(0).toUpperCase() };
+  }
+
   /*
    * The row: the apps of Glasshouse Home's Apps row, less those hidden or in
-   * its More apps folder, with LG's Home where that row has its tile, then
-   * the inputs as its Inputs row has them, Live TV among them, and optionally
-   * the Home Assistant bar shortcut at the end.
+   * its More apps folder (with a More apps folder tile after the apps when
+   * the folder is non-empty), LG's Home where that row has its tile, then
+   * the inputs as its Inputs row has them, Live TV among them, unless Inputs
+   * is off for the bar, and optionally the Home Assistant bar shortcut at the
+   * end.
    */
   function tilesFrom(cat) {
-    var out = [], byId = {}, layout = cat.layout || {};
+    var out = [], folderApps = [], byId = {}, layout = cat.layout || {};
     // The catalogue's text, in the TV's language (lib/home.js catalogueText).
     var words = cat.text || {};
     var hidden = layout.hidden || {}, folder = layout.folder || [];
@@ -223,22 +282,15 @@ img.ico{background:none;object-fit:contain}
     (cat.apps || []).forEach(function (a) { byId[a.id] = a; });
     var order = (cat.order && cat.order.app) || (cat.apps || []).map(function (a) { return a.id; });
     order.forEach(function (id) {
-      if (hiddenApps.indexOf(id) !== -1 || folder.indexOf(id) !== -1) return;
-      if (id === LG_HOME_TILE) {
-        // Beside Glasshouse Home (opened by a remote key, #1499), Home opens it
-        // and a held Home LG's, and launching LG's Home would open Glasshouse Home.
-        if (cat.enabled) return;
-        var lgName = (layout.appNames && layout.appNames[id]) || words.lgHome || 'LG Home';
-        return out.push({ kind: 'lg', id: id, name: lgName, letter: lgName.slice(0, 2).toUpperCase() || 'LG' });
-      }
-      var a = byId[id];
-      // Saved web pages are left out: their addresses are not sent out by the
-      // server (#1268), and its POSTs, which open one, refuse this page.
-      if (!a || id.indexOf('page:') === 0) return;
-      var kind = id === 'airplay' ? 'airplay' : 'app';
-      out.push({ kind: kind, id: id, name: a.title, icon: a.icon ? BASE + a.icon : '',
-                 letter: String(a.title || id).charAt(0).toUpperCase() });
+      if (hiddenApps.indexOf(id) !== -1) return;
+      var tile = appTile(id, byId, layout, words, cat.enabled);
+      if (!tile) return;
+      if (folder.indexOf(id) !== -1) folderApps.push(tile);
+      else out.push(tile);
     });
+    if (folderApps.length) {
+      out.push({ kind: 'folder', id: 'more-apps', name: words.moreApps || 'More apps', apps: folderApps });
+    }
     var devById = {};
     (cat.devices || []).forEach(function (d) { devById[d.id] = d; });
     var devOrder = (cat.order && cat.order.dev) || (cat.devices || []).map(function (d) { return d.id; });
@@ -248,13 +300,11 @@ img.ico{background:none;object-fit:contain}
       // it, its app tile is the one shown or hidden; the input is not shown
       // as well, whichever way it was set (#1500, #1502).
       if (!d || hiddenDevs.indexOf(id) !== -1 || byId[id]) return;
-      if (d.unused && layout.hideUnused === true) return;
-      var kindText = d.kind === 'dms' ? words.mediaServer || 'Media server'
-        : d.kind === 'component' ? words.component || 'Component' : '';
+      if (layout.homeBarInputs === false || d.unused && layout.hideUnused === true) return;
       var name = !d.defaultName && (d.kind === 'allinputs' && words.allInputs || d.kind === 'screenshare' && words.screenShare) || d.name;
-      out.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: name, kindText: kindText, port: d.port, input: d.input,
-                 uniqueId: d.uniqueId, appId: d.appId || null, params: d.params || null, deviceId: d.deviceId || null,
-                 dicon: window.glasshouseDevIcon ? window.glasshouseDevIcon(d) : '' });
+      out.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: name, port: d.port, input: d.input,
+                 uniqueId: d.uniqueId, appId: d.appId || null, opens: d.opens || null, params: d.params || null, deviceId: d.deviceId || null,
+                 dicon: window.glasshouseDevIcon ? window.glasshouseDevIcon(d, BASE) : '' });
     });
     if (cat.haBar) {
       out.push({ kind: 'habar', id: 'com.tvweb.habar', name: 'Home Assistant', habar: true });
@@ -267,23 +317,31 @@ img.ico{background:none;object-fit:contain}
     var isDev = !!e.dev;
     var cls = 'tile' + (isDev ? ' input' : '') + (e.habar ? ' habar' : '') + (!isDev && e.icon && iconTone[e.icon] ? ' ' + iconTone[e.icon] : '') + (i === focus ? ' focus' : '') +
       (e.kind === 'input' && e.port && e.port === onPort ? ' now' : '');
-    if (e.habar) {
-      return '<div class="' + cls + '" data-i="' + i + '"><span class="ico habar">' + HA_SVG + '</span><div class="nm">' + esc(e.name) + '</div></div>';
+    var start = '<div class="' + cls + '" data-i="' + i + '" aria-label="' + esc(e.name) + '">';
+    if (e.habar) return start + '<span class="ico habar">' + HA_SVG + '</span></div>';
+    if (e.kind === 'folder') {
+      var grid = '', apps = e.apps || [];
+      for (var k = 0; k < 4 && k < apps.length; k++) {
+        var a = apps[k];
+        if (a.icon) {
+          var tcls = iconTone[a.icon] === 'dark' ? ' dark' : '';
+          grid += '<img class="fico' + tcls + '" src="' + esc(iconSrc(a.icon)) + '" decoding="sync" alt="">';
+        } else {
+          grid += '<span class="fico letter">' + esc(a.letter || '?') + '</span>';
+        }
+      }
+      return start + '<div class="fgrid">' + grid + '</div></div>';
     }
     if (isDev) {
-      var sub = e.kind === 'input' ? 'HDMI ' + e.port
-        : e.kind === 'av' ? 'AV' : e.kind === 'component' || e.kind === 'dms' ? e.kindText
-        : e.kind === 'usb' ? 'USB' : '';
-      return '<div class="' + cls + '" data-i="' + i + '"><div class="head">' + (e.dicon || '') +
-        '<div class="txt"><div class="nm">' + esc(e.name) + '</div>' +
-        (sub ? '<div class="path">' + esc(sub) + '</div>' : '') + '</div></div></div>';
+      var icon = e.dicon || '<span class="ico letter">' + esc(e.name.slice(0, 1)) + '</span>';
+      return start + '<div class="head">' + icon + '</div></div>';
     }
     // An image, decoded in the frame that draws it: a CSS background is decoded
     // after, so a C2 (webOS 9.2.2) showed the tiles first and the icons a
     // moment later.
     var ico = e.icon ? '<img class="ico" src="' + esc(iconSrc(e.icon)) + '" decoding="sync" alt="">'
       : '<span class="ico letter">' + esc(e.letter) + '</span>';
-    return '<div class="' + cls + '" data-i="' + i + '">' + ico + '<div class="nm">' + esc(e.name) + '</div></div>';
+    return start + ico + '</div>';
   }
   function render() {
     var html = '', prevGroup = '';
@@ -294,7 +352,8 @@ img.ico{background:none;object-fit:contain}
       html += tileHtml(e, i);
     });
     $('row').innerHTML = html;
-    scrollTo();
+    tiles = $('row').querySelectorAll('.tile');
+    measureRow();
   }
   // The row slides so the tile in focus stays on screen.
   var ROOM = 1920 - 96 * 2;
@@ -303,7 +362,12 @@ img.ico{background:none;object-fit:contain}
    * Glasshouse Home's Smooth scrolling (Home tab, Motion): off, the row jumps
    * to where a key, the wheel or the pointer sends it rather than gliding.
    */
-  function applySmooth(layout) {
+  function applyBarLook(layout) {
+    var tone = layout && layout.surfaceTone;
+    document.documentElement.classList.toggle('blue-grey', tone === 'blue-grey');
+    document.documentElement.classList.toggle('tone-black', tone === 'black');
+    // Black is always solid.
+    document.documentElement.classList.toggle('transparent', !!layout && layout.inputBarTransparent === true && tone !== 'black');
     var t = layout && layout.smoothScroll === false ? 'none' : '';
     var row = $('row');
     if (row.style.transition !== t) row.style.webkitTransition = row.style.transition = t;
@@ -311,21 +375,44 @@ img.ico{background:none;object-fit:contain}
   function applyShift() {
     $('row').style.webkitTransform = $('row').style.transform = 'translateX(' + (-shift) + 'px)';
   }
-  function alignRow() {
-    var row = $('row');
-    var tiles = row.querySelectorAll('.tile');
-    if (!tiles.length) { row.style.left = '96px'; return 0; }
-    var last = tiles[tiles.length - 1];
-    var total = last.offsetLeft + last.offsetWidth;
-    row.style.left = (total <= ROOM ? Math.round((1920 - total) / 2) : 96) + 'px';
-    return total;
+  // Group dividers affect tile positions. Read the positions
+  // together before changing focus can force layout on every key repeat.
+  var tiles = [], rightEdges = [], tileStep = 0, maxShift = 0;
+  var captionTimer = null;
+  function caption() {
+    var item = list[focus];
+    if (!item) return;
+    var label = item.dev || item.kind === 'folder' || !labelsOff ? item.name : '';
+    if (item.kind === 'input' && item.port && label !== 'HDMI ' + item.port) label += '  ·  HDMI ' + item.port;
+    if (folderOpen) {
+      $('caption').innerHTML = label
+        ? '<span class="cap-dir">' + esc(folderName) + '  ·  </span>' + esc(label)
+        : esc(folderName);
+    } else {
+      $('caption').textContent = label;
+    }
+  }
+  function measureRow() {
+    rightEdges = [];
+    for (var i = 0; i < tiles.length; i++) {
+      rightEdges.push(tiles[i].offsetLeft + tiles[i].offsetWidth);
+    }
+    var total = rightEdges[tiles.length - 1] || 0;
+    tileStep = tiles.length > 1 ? tiles[1].offsetLeft - tiles[0].offsetLeft : total;
+    maxShift = Math.max(0, total - ROOM);
+    var left = total <= ROOM ? Math.round((1920 - total) / 2) : 96;
+    $('bar').style.left = $('bar').style.right = (left - 32) + 'px';
+    // Leave room for both a long input name and a 12-hour clock on short rows.
+    var inset = Math.min(560, Math.max(96, left - 20));
+    $('caption').style.left = $('clock').style.right = inset + 'px';
+    $('caption').style.maxWidth = (1920 - 2 * inset - 230) + 'px';
+    caption();
+    scrollTo();
   }
   function scrollTo() {
-    alignRow();
-    var el = $('row').querySelector('[data-i="' + focus + '"]');
-    if (!el) return;
-    var right = el.offsetLeft + el.offsetWidth;
-    shift = right > ROOM ? right - ROOM : 0;
+    var next = Math.max(0, (rightEdges[focus] || 0) - ROOM);
+    if (next === shift) return;
+    shift = next;
     applyShift();
   }
 
@@ -337,13 +424,13 @@ img.ico{background:none;object-fit:contain}
    */
   var EDGE = 150, EDGE_STEP_MS = 220;
   var edgeDir = 0, edgeTimer = null;
-  function slide(dir) {
-    var tiles = $('row').querySelectorAll('.tile');
+  function slide(dir, wheel) {
     if (!tiles.length) return false;
-    var step = tiles[1] ? tiles[1].offsetLeft - tiles[0].offsetLeft : tiles[0].offsetWidth;
-    var last = tiles[tiles.length - 1];
-    var most = Math.max(0, last.offsetLeft + last.offsetWidth - ROOM);
-    var next = Math.max(0, Math.min(most, shift + dir * step));
+    if (!maxShift && wheel) {
+      if (focus + dir >= 0 && focus + dir < list.length) setFocus(focus + dir, true);
+      return false;
+    }
+    var next = Math.max(0, Math.min(maxShift, shift + dir * tileStep));
     if (next === shift) return false;
     shift = next;
     applyShift();
@@ -359,10 +446,11 @@ img.ico{background:none;object-fit:contain}
     if (ev.deltaX && Math.abs(ev.deltaX) > Math.abs(d || 0)) d = ev.deltaX;
     if (!d) return;
     ev.preventDefault();
-    slide(d > 0 ? 1 : -1);
+    slide(d > 0 ? 1 : -1, true);
   });
   document.addEventListener('mousemove', function (ev) {
     if (document.body.className.indexOf('on') === -1) return stopEdge();
+    if (ev.clientX >= EDGE && ev.clientX <= 1920 - EDGE) return stopEdge();
     var r = $('bar').getBoundingClientRect();
     var over = ev.clientY >= r.top && ev.clientY <= r.bottom;
     var dir = !over ? 0 : ev.clientX < EDGE ? -1 : ev.clientX > 1920 - EDGE ? 1 : 0;
@@ -375,22 +463,56 @@ img.ico{background:none;object-fit:contain}
   // Only the tile left and the tile reached change, so the rest are not styled again.
   // byPointer: the row is not slid under the pointer, which would put another
   // tile beneath it and move the focus on again.
+  // If focus moves again inside the 100 ms scale transition, stop animating
+  // individual tiles. The row still glides and the selected tile stays enlarged.
+  var lastMove = 0;
   function setFocus(i, byPointer) {
     if (!list.length) return;
     var next = ((i % list.length) + list.length) % list.length;
     if (next === focus && moved) return;
-    var row = $('row');
-    var was = row.querySelector('[data-i="' + focus + '"]');
+    var at = Date.now();
+    var motion = lastMove && at - lastMove < 100 ? 'fast' : '';
+    lastMove = at;
+    if ($('row').className !== motion) $('row').className = motion;
+    var was = tiles[focus];
     if (was) was.className = was.className.replace(/ focus/g, '');
     focus = next;
-    var now = row.querySelector('[data-i="' + focus + '"]');
+    var now = tiles[focus];
     if (now && now.className.indexOf(' focus') === -1) now.className += ' focus';
     moved = true;
+    clearTimeout(captionTimer);
+    if (motion) captionTimer = setTimeout(caption, 100);
+    else caption();
     if (!byPointer) scrollTo();
+  }
+  function enterFolder(e) {
+    if (!e || !e.apps || !e.apps.length) return;
+    stopEdge();
+    folderOpen = true;
+    folderReturnFocus = focus;
+    folderName = e.name || 'More apps';
+    list = e.apps;
+    focus = 0;
+    shift = 0;
+    moved = false;
+    applyShift();
+    render();
+  }
+  function exitFolder() {
+    if (!folderOpen) return;
+    stopEdge();
+    folderOpen = false;
+    list = mainList;
+    focus = Math.max(0, Math.min(folderReturnFocus, list.length - 1));
+    shift = 0;
+    moved = false;
+    applyShift();
+    render();
   }
   function choose() {
     var e = list[focus];
     if (!e) return close();
+    if (e.kind === 'folder') return enterFolder(e);
     /*
      * Said before the app opens, not after: on a B8 (webOS 4.4.3) the TV
      * closed the Bar first, and a Glasshouse app takes longer than the
@@ -408,7 +530,10 @@ img.ico{background:none;object-fit:contain}
     if (k === KEY.right) setFocus(focus + 1);
     else if (k === KEY.left) setFocus(focus - 1);
     else if (k === KEY.ok) choose();
-    else if (k === KEY.back || k === KEY.backspace) close();
+    else if (k === KEY.back || k === KEY.backspace) {
+      if (folderOpen) exitFolder();
+      else close();
+    }
     else return;
     ev.preventDefault();
   }, true);
@@ -421,6 +546,8 @@ img.ico{background:none;object-fit:contain}
   $('row').addEventListener('click', function () { choose(); });
 
   var CACHE = 'glasshouse.homebar';
+  // From a press until the Bar is drawn: Home pressed again by then goes on to Home as well.
+  var opening = false;
   var moved = false, waiting = 0, now = null, cat = null, labelsOff = false;
   var renderedJson = '', warmed = {}, iconScript = null, iconCallbacks = [], seq = 0;
 
@@ -443,15 +570,31 @@ img.ico{background:none;object-fit:contain}
   }
   /*
    * Each kept icon's tone, kept beside the icons: 'lite' for a light symbol
-   * on a clear ground, 'dark' for a dark one, where most of a 24 px copy is
-   * clear and what is not is near white or near black. '' for any other,
-   * such as an icon that fills its square.
+   * on a clear ground, 'dark' for a dark near-neutral one, where most of a
+   * 24 px copy is clear and what is not is near white or near black. Saturated
+   * dark logos (such as Netflix red, Homebrew Channel magenta or Disney+ blue)
+   * stay '' so they are not inverted.
    */
-  var TONE_CACHE = 'glasshouse.homebar.iconTones';
+  var TONE_CACHE = 'glasshouse.homebar.iconTones.v2';
   var iconTone = {};
+  try { window.localStorage.removeItem('glasshouse.homebar.iconTones'); } catch (e) {}
   try { iconTone = JSON.parse(window.localStorage.getItem(TONE_CACHE) || '{}') || {}; } catch (e) { iconTone = {}; }
   function saveTones() {
     try { window.localStorage.setItem(TONE_CACHE, JSON.stringify(iconTone)); } catch (e) {}
+  }
+  function classifyIconPixels(d) {
+    var clear = 0, n = 0, lum = 0, chroma = 0;
+    for (var i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 128) { clear++; continue; }
+      var r = d[i], gr = d[i + 1], b = d[i + 2];
+      n++;
+      lum += 0.2126 * r + 0.7152 * gr + 0.0722 * b;
+      chroma += Math.max(r, gr, b) - Math.min(r, gr, b);
+    }
+    if (clear < (d.length / 4) * 0.3 || !n) return '';
+    var avgLum = lum / n;
+    if (avgLum > 200) return 'lite';
+    return avgLum < 60 && chroma / n < 30 ? 'dark' : '';
   }
   function toneIcon(url, data) {
     var img = new Image();
@@ -462,13 +605,7 @@ img.ico{background:none;object-fit:contain}
         c.width = c.height = 24;
         var g = c.getContext('2d');
         g.drawImage(img, 0, 0, 24, 24);
-        var d = g.getImageData(0, 0, 24, 24).data, clear = 0, n = 0, lum = 0;
-        for (var i = 0; i < d.length; i += 4) {
-          if (d[i + 3] < 128) { clear++; continue; }
-          n++;
-          lum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
-        }
-        tone = clear < 24 * 24 * 0.3 || !n ? '' : lum / n > 200 ? 'lite' : lum / n < 60 ? 'dark' : '';
+        tone = classifyIconPixels(g.getImageData(0, 0, 24, 24).data);
       } catch (e) { return; }
       if (iconTone[url] === tone) return;
       iconTone[url] = tone;
@@ -479,7 +616,6 @@ img.ico{background:none;object-fit:contain}
   }
   // The tiles showing an icon, once its tone is known.
   function markTone(url, tone) {
-    var tiles = $('row').querySelectorAll('.tile');
     for (var k = 0; k < tiles.length; k++) {
       var e = list[+tiles[k].getAttribute('data-i')];
       if (!e || e.dev || e.icon !== url) continue;
@@ -512,9 +648,18 @@ img.ico{background:none;object-fit:contain}
   }
 
   // Keep decoded app icons in memory while hidden so opening does not paint blank boxes first.
+  function allIconUrls(items) {
+    var urls = [];
+    items.forEach(function (e) {
+      if (e.icon) urls.push(e.icon);
+      if (e.apps) e.apps.forEach(function (a) { if (a.icon) urls.push(a.icon); });
+    });
+    return urls;
+  }
   function warmIcons(items) {
+    var urls = allIconUrls(items);
     var used = {};
-    items.forEach(function (e) { if (e.icon) used[e.icon] = true; });
+    urls.forEach(function (u) { used[u] = true; });
     var dropped = false;
     for (var url in iconData) {
       if (iconData.hasOwnProperty(url) && !used[url]) { delete iconData[url]; dropped = true; }
@@ -525,14 +670,14 @@ img.ico{background:none;object-fit:contain}
       if (iconTone.hasOwnProperty(t) && !used[t]) { delete iconTone[t]; toneDropped = true; }
     }
     if (toneDropped) saveTones();
-    items.forEach(function (e) {
-      if (e.icon && !warmed[e.icon + '#kept']) { warmed[e.icon + '#kept'] = true; keepIcon(e.icon); }
+    urls.forEach(function (u) {
+      if (!warmed[u + '#kept']) { warmed[u + '#kept'] = true; keepIcon(u); }
     });
-    items.forEach(function (e) {
-      if (!e.icon || warmed[e.icon]) return;
+    urls.forEach(function (u) {
+      if (warmed[u]) return;
       var img = new Image();
-      warmed[e.icon] = img;
-      img.src = e.icon;
+      warmed[u] = img;
+      img.src = u;
       if (typeof img.decode === 'function') img.decode().then(null, function () {});
     });
   }
@@ -549,50 +694,60 @@ img.ico{background:none;object-fit:contain}
     iconScript.src = BASE + '/assets/devicons.js';
     document.head.appendChild(iconScript);
   }
-  function syncFocus() {
-    var tiles = $('row').querySelectorAll('.tile');
-    for (var k = 0; k < tiles.length; k++) {
-      var cls = tiles[k].className.replace(/ focus/g, '') + (k === focus ? ' focus' : '');
-      if (tiles[k].className !== cls) tiles[k].className = cls;
-    }
-    scrollTo();
-  }
   function updateNow() {
-    var tiles = $('row').querySelectorAll('.tile.input');
-    for (var k = 0; k < tiles.length; k++) {
-      var idx = +tiles[k].getAttribute('data-i');
+    var inputs = $('row').querySelectorAll('.tile.input');
+    for (var k = 0; k < inputs.length; k++) {
+      var idx = +inputs[k].getAttribute('data-i');
       var e = list[idx];
       var on = !!(e && e.kind === 'input' && e.port && e.port === onPort);
-      var cls = tiles[k].className.replace(/ now/g, '') + (on ? ' now' : '');
-      if (tiles[k].className !== cls) tiles[k].className = cls;
+      var cls = inputs[k].className.replace(/ now/g, '') + (on ? ' now' : '');
+      if (inputs[k].className !== cls) inputs[k].className = cls;
     }
   }
   function applyRow(nextList, port, nextLabelsOff) {
     var nextJson = JSON.stringify(nextList);
-    var barCls = nextLabelsOff ? 'no-app-labels' : '';
-    var labelsChanged = nextLabelsOff !== labelsOff || $('bar').className !== barCls;
+    var labelsChanged = nextLabelsOff !== labelsOff;
     labelsOff = nextLabelsOff;
-    if (labelsChanged) $('bar').className = barCls;
     if (nextJson !== renderedJson) {
       var keepId = moved && list[focus] ? list[focus].id : null;
-      list = nextList;
+      mainList = nextList;
+      if (folderOpen) {
+        var folderTile = null;
+        for (var f = 0; f < mainList.length; f++) if (mainList[f].kind === 'folder') { folderTile = mainList[f]; break; }
+        if (folderTile && folderTile.apps && folderTile.apps.length) {
+          folderName = folderTile.name || folderName;
+          list = folderTile.apps;
+        } else {
+          folderOpen = false;
+          list = mainList;
+        }
+      } else {
+        list = mainList;
+      }
       onPort = port;
       focus = 0;
       if (keepId) for (var i = 0; i < list.length; i++) if (list[i].id === keepId) focus = i;
       renderedJson = nextJson;
       render();
-      warmIcons(list);
+      warmIcons(mainList);
       return;
     }
     if (port !== onPort) {
       onPort = port;
       updateNow();
     }
-    if (labelsChanged) scrollTo();
+    if (labelsChanged) caption();
   }
+  // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
+  // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
+  function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
   function openWindow() {
     // Where LG's Home stays drawn under the bar (webOS 11), the server says so and the bar covers it.
     if (document.body.className !== 'on') {
+      var shift = careShift();
+      $('bar').style.marginLeft = shift + 'px';
+      $('bar').style.marginRight = -shift + 'px';
+      $('clock').style.marginRight = -shift + 'px';
       getJson(BASE + '/api/home/bar-open', function (j) {
         if (!j) return;
         if (j.lgHomeUnder === true) $('backdrop').className = 'on';
@@ -608,11 +763,15 @@ img.ico{background:none;object-fit:contain}
       clockTimer = setInterval(tick, 10000);
     }
     document.body.className = 'on';
+    opening = false;
   }
   function hydrateFromCache() {
     try {
       var kept = JSON.parse(window.localStorage.getItem(CACHE) || 'null');
       if (kept && kept.list && kept.list.length) {
+        document.documentElement.classList.toggle('blue-grey', kept.blueGrey === true);
+        document.documentElement.classList.toggle('tone-black', kept.black === true);
+        document.documentElement.classList.toggle('transparent', kept.transparent === true);
         applyHour12(kept.hour12);
         applyShowClock(kept.showClock !== false);
         applyRow(kept.list, kept.onPort, !!kept.labelsOff);
@@ -625,7 +784,8 @@ img.ico{background:none;object-fit:contain}
     return j && j.kind === 'input' && j.behindHome !== true ? j.port : null;
   }
   function saveCache(fresh, port, nextLabelsOff, nextHour12, nextShowClock) {
-    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, labelsOff: nextLabelsOff, hour12: !!nextHour12, showClock: nextShowClock !== false })); } catch (e) {}
+    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, blueGrey: document.documentElement.classList.contains('blue-grey'), black: document.documentElement.classList.contains('tone-black'),
+      transparent: document.documentElement.classList.contains('transparent'), labelsOff: nextLabelsOff, hour12: !!nextHour12, showClock: nextShowClock !== false })); } catch (e) {}
   }
 
   /*
@@ -642,20 +802,28 @@ img.ico{background:none;object-fit:contain}
   function keptHome() {
     try { return window.localStorage.getItem(HOME_KEPT) === '1'; } catch (e) { return false; }
   }
-  // cb(true) where Glasshouse Home is in front.
-  function overHome(cb) {
+  // cb(true) where Glasshouse Home is in front, for its own key (home) only with its rows up, not TV & Radio.
+  function overHome(home, cb) {
     if (!keptHome()) return cb(false);
     var answered = false;
     var done = function (yes) { if (!answered) { answered = true; cb(yes); } };
     // Never held up for long: a press with no answer opens the Bar.
     setTimeout(function () { done(false); }, 500);
-    getJson(BASE + '/api/home/now', function (j) { done(!!(j && j.homeInFront === true)); });
+    getJson(BASE + '/api/home/now', function (j) { done(!!(j && j.homeInFront === true) && !(home && j.homeTv === true)); });
   }
   // A press: the Bar opened, unless Glasshouse Home is in front, where it closes unseen.
-  function pressed() {
-    overHome(function (yes) {
+  // home: Glasshouse Home's id where the press was the Home key's, which does
+  // over Home what it does without the Bar: opens it again, out of a folder or the guide.
+  function pressed(home) {
+    var mine = ++seq;
+    opening = true;
+    overHome(home, function (yes) {
+      // Pressed again meanwhile, and gone to Home.
+      if (mine !== seq) return;
       if (!yes) return start();
+      opening = false;
       idleUntilOpened = false;
+      if (home) openHome(home, function () {});
       // Closed unseen, as it should be: nothing to send again or open again.
       if (tellPress) { tell(tellPress); tellPress = 0; }
       tellClosed();
@@ -677,7 +845,7 @@ img.ico{background:none;object-fit:contain}
       if (!preCat) return;
       var fresh = tilesFrom(preCat);
       if (!fresh.length) return;
-      applySmooth(preCat.layout);
+      applyBarLook(preCat.layout);
       var nextLabelsOff = !!(preCat.layout && preCat.layout.showAppLabels === false);
       var nextShowClock = !(preCat.layout && preCat.layout.homeBarClock === false);
       var nextHour12 = typeof preCat.clockHour12 === 'boolean' ? preCat.clockHour12 : useHour12;
@@ -700,11 +868,19 @@ img.ico{background:none;object-fit:contain}
     clearTimeout(closeTimer);
     closeTimer = null;
     closing = false;
-    moved = false;
-    focus = 0;
     var mySeq = ++seq;
+    if (folderOpen) {
+      folderOpen = false;
+      list = mainList;
+      focus = 0;
+      shift = 0;
+      applyShift();
+      if (list.length) render();
+    }
     if (!renderedJson) hydrateFromCache();
-    else syncFocus();
+    else if (focus) setFocus(0);
+    else scrollTo();
+    moved = false;
     if (list.length) openWindow();
     now = null;
     cat = null;
@@ -714,7 +890,7 @@ img.ico{background:none;object-fit:contain}
       if (!cat) { if (!list.length) close(); return; }
       var fresh = tilesFrom(cat);
       if (!fresh.length) return close();
-      applySmooth(cat.layout);
+      applyBarLook(cat.layout);
       var nextLabelsOff = !!(cat.layout && cat.layout.showAppLabels === false);
       var nextShowClock = !(cat.layout && cat.layout.homeBarClock === false);
       var nextHour12 = typeof cat.clockHour12 === 'boolean' ? cat.clockHour12 : useHour12;
@@ -798,7 +974,14 @@ img.ico{background:none;object-fit:contain}
   document.addEventListener('webOSRelaunch', function (ev) {
     var detail = (ev && ev.detail) || {};
     if (detail.preload) return;
+    if (detail.close) {
+      // The Home key held, on its way to LG's Home (lib/barpress.js dismiss).
+      seq++;
+      if (opening || document.body.className === 'on') close();
+      return;
+    }
     var at = Date.now();
+    var again = !!detail.home && detail.press !== seenPress;
     if (detail.press) {
       if (detail.press === seenPress) {
         // The same press sent again by the server: taken only where it never
@@ -819,16 +1002,21 @@ img.ico{background:none;object-fit:contain}
       }
     }
     lastRelaunch = at;
-    if (idleUntilOpened || closing || document.body.className !== 'on') {
+    if (again && opening) return goHome(detail.home);
+    if (idleUntilOpened || closing || hidden() || document.body.className !== 'on') {
       idleUntilOpened = false;
       visibleSince = visibleSince || at;
-      pressed();
+      var sys = window.webOSSystem || window.PalmSystem;
+      try { if (sys && sys.activate) sys.activate(); } catch (e) {}
+      pressed(detail.home);
+    } else if (detail.home) {
+      goHome(detail.home);
     } else {
       close();
     }
   });
   if (idleUntilOpened) prewarm();
-  else pressed();
+  else pressed(initial.home);
 })();
 </script>
 </body>

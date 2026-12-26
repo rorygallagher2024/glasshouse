@@ -346,6 +346,8 @@ var SOUND_OUTPUTS = {
   ext_speaker_arc: 'HDMI ARC',
   headphone: 'Headphone / AUX',
   bt_soundbar: 'Bluetooth',
+  // The C9's volume service names the same output this way.
+  ext_speaker_bt: 'Bluetooth',
   tv_external_speaker: 'TV Speaker + Optical',
   tv_speaker_bluetooth: 'TV Speaker + Bluetooth',
   // tv_speaker_bluetooth with the Bluetooth mode on surround, as the volume
@@ -353,7 +355,8 @@ var SOUND_OUTPUTS = {
   // offering the name sets the key.
   tv_speaker_bt_surround: 'TV Speaker + Bluetooth',
   tv_speaker_external_arc: 'TV Speaker + HDMI ARC',
-  wow_cast: 'LG WOWCAST',
+  wow_cast: msg('srv.lgs.soundOutput.wowCast', 'LG WOWCAST'),
+  tv_speaker_wow_cast: msg('srv.lgs.soundOutput.tvSpeakerWowCast', 'TV Speaker + WOWCAST'),
   mobile_phone: 'Mobile Phone',
   wisa_speaker: 'WiSA Speakers',
   external_speaker: 'External Speaker',
@@ -372,6 +375,10 @@ function soundOutput(raw) {
       output.replace(/_/g, ' ').replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }),
     label: snakeCase(output)
   };
+}
+
+function wowcastOutput(value) {
+  return value === 'wow_cast' || value === 'tv_speaker_wow_cast';
 }
 
 // The live state has display names, the audio service has route ids. The TV
@@ -529,6 +536,7 @@ module.exports = {
   pictureMode: pictureMode,
   SOUND_OUTPUTS: SOUND_OUTPUTS,
   soundOutput: soundOutput,
+  wowcastOutput: wowcastOutput,
   headphoneOutput: headphoneOutput,
   audioCodec: audioCodec,
   audioImmersive: audioImmersive,
