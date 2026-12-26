@@ -1168,15 +1168,19 @@ function brightnessBarStyle() {
  * it is 'lg'; and whether they are dimmed in HDR, on unless volumeHdrDim is
  * false in the file.
  */
+// The looks of the sound system's volume in the overlay (lib/volumeoverlay.js): the upright pill, or the dial in one of two places.
+var OVERLAY_STYLES = ['vertical', 'dial', 'dial-corner'];
+
 function readStoredVolume() {
   try {
     var j = JSON.parse(fs.readFileSync(mapFile(), 'utf8'));
     return {
       style: j && (j.volumeStyle === 'dial' || j.volumeStyle === 'slim') ? j.volumeStyle : '',
+      overlayStyle: j && OVERLAY_STYLES.indexOf(j.overlayStyle) !== -1 ? j.overlayStyle : '',
       hdrDim: !(j && j.volumeHdrDim === false)
     };
   } catch (e) {
-    return { style: '', hdrDim: true };
+    return { style: '', overlayStyle: '', hdrDim: true };
   }
 }
 
@@ -1349,6 +1353,26 @@ function soundSystemChanged() {
   });
 }
 
+function speakerOverlayStyle() {
+  return readStoredVolume().overlayStyle || 'vertical';
+}
+
+function setOverlayStyle(value, cb) {
+  if (OVERLAY_STYLES.indexOf(value) === -1) {
+    return cb({ ok: false, error: msg('srv.remoteKeys.badOverlayStyle', 'The volume display must be vertical, dial or dial-corner') });
+  }
+  if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
+  if (!speakerOverlayOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noVolumeStyle', 'This TV cannot show it') });
+  var cur = readStoredVolume();
+  try {
+    writeMap(readMap(), readHome(), readStarting(), undefined, undefined, undefined, undefined,
+      { style: cur.style, overlayStyle: value === 'vertical' ? '' : value, hdrDim: cur.hdrDim });
+    cb({ ok: true });
+  } catch (e) {
+    cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
+  }
+}
+
 /*
  * The TV's own volume look, from the Audio tab: 'lg', 'dial' or 'slim'.
  * A look of Glasshouse's puts the filter in the chain, even with no key set.
@@ -1358,14 +1382,16 @@ function setVolumeStyle(value, cb) {
   if (!levelBar.isVolumeStyle(value)) return cb({ ok: false, error: msg('srv.remoteKeys.badVolumeStyle', 'The volume display must be lg, dial or slim') });
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
   if (value !== 'lg' && !volumeStyleOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noVolumeStyle', 'This TV cannot show it') });
-  saveVolume({ style: value === 'lg' ? '' : value, hdrDim: readStoredVolume().hdrDim }, cb);
+  var cur = readStoredVolume();
+  saveVolume({ style: value === 'lg' ? '' : value, overlayStyle: cur.overlayStyle, hdrDim: cur.hdrDim }, cb);
 }
 
 // Whether Glasshouse's volume looks are dimmed in HDR. cb({ ok, error }).
 function setVolumeHdrDim(on, cb) {
   if (typeof on !== 'boolean') return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBar', 'On or off expected') });
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
-  saveVolume({ style: readStoredVolume().style, hdrDim: on }, cb);
+  var cur = readStoredVolume();
+  saveVolume({ style: cur.style, overlayStyle: cur.overlayStyle, hdrDim: on }, cb);
 }
 
 function saveVolume(volume, cb) {
@@ -1407,7 +1433,7 @@ function writeMap(map, home, starting, step, style, selection, speakerBar, volum
   if (volume === undefined) volume = readStoredVolume();
   if (counter === undefined) counter = readStoredCounter();
   if (!numberPad && !Object.keys(map).length && !Object.keys(holds).length && !home && !starting && !step && !style && selection.mode === 'auto' && !speakerBar &&
-      !volume.style && volume.hdrDim && !counter) {
+      !volume.style && !volume.overlayStyle && volume.hdrDim && !counter) {
     try { fs.unlinkSync(mapFile()); } catch (e) { if (e.code !== 'ENOENT') throw e; }
     appSwitcher.configure([]);
     return;
@@ -1422,6 +1448,7 @@ function writeMap(map, home, starting, step, style, selection, speakerBar, volum
   if (selection.mode !== 'auto') j.remotes = selection;
   if (speakerBar) j.speakerVolumeBar = true;
   if (volume.style) j.volumeStyle = volume.style;
+  if (volume.overlayStyle) j.overlayStyle = volume.overlayStyle;
   if (!volume.hdrDim) j.volumeHdrDim = false;
   if (counter) j.frameCounter = counter;
   writeJsonAtomic(mapFile(), j);
@@ -3893,6 +3920,8 @@ function getVolumeSettings(cb) {
       speakerBarOffered: !!keys && (native ? speakerOverlayOffered() : speakerBarOffered()),
       // Drawn in an overlay of its own (webOS 11) rather than in the TV's volume bar.
       speakerBarOverlay: native && speakerOverlayOffered(),
+      overlayStyle: speakerOverlayStyle(),
+      overlayStyleOffered: !!keys && native && speakerOverlayOffered(),
       // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for.
       volumeStyle: volumeStyle(),
       volumeHdrDim: readStoredVolume().hdrDim,
@@ -4755,6 +4784,8 @@ module.exports = {
   setSpeakerVolumeBar: setSpeakerVolumeBar,
   soundSystemChanged: soundSystemChanged,
   setVolumeStyle: setVolumeStyle,
+  speakerOverlayStyle: speakerOverlayStyle,
+  setOverlayStyle: setOverlayStyle,
   haVoiceOn: haVoiceOn,
   haVoiceKeys: haVoiceKeys,
   haVoiceKeyable: haVoiceKeyable,

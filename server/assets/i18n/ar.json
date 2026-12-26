@@ -5482,5 +5482,9 @@
 "srv.ha.cat.otherSettings": {"text":"إعدادات أخرى","from":"Other settings"},
 "srv.ha.cat.otherSettings.desc": {"text":"سرعة وحجم مؤشر Magic Remote، ورفع سجلات التصحيح والأعطال من التلفاز. معطّلة افتراضياً.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
  "srv.home.myPage": {"text": "صفحتي", "from": "My Page"},
- "srv.home.myPage.desc": {"text": "الصفحة بملء الشاشة على يسار الشاشة الرئيسية.", "from": "The full-screen page to the left of the main Home screen."}
+ "srv.home.myPage.desc": {"text": "الصفحة بملء الشاشة على يسار الشاشة الرئيسية.", "from": "The full-screen page to the left of the main Home screen."},
+ "apps.remoteKeys.overlayStyleDesc": {"text": "كيفية ظهور مستوى صوت نظام الصوت على الشاشة: شريط رأسي أو قرص عند الحافة اليمنى، أو قرص في أسفل اليمين.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
+ "apps.remoteKeys.overlayStylePill": {"text": "شريط", "from": "Pill"},
+ "apps.remoteKeys.overlayStyleDialCorner": {"text": "قرص، أسفل اليمين", "from": "Dial, bottom right"},
+ "srv.remoteKeys.badOverlayStyle": {"text": "يجب أن يكون نمط العرض vertical, dial أو dial-corner", "from": "The volume display must be vertical, dial or dial-corner"}
 }

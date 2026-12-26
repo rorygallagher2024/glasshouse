@@ -5591,5 +5591,9 @@
 "srv.ha.cat.otherSettings": {"text":"Další nastavení","from":"Other settings"},
 "srv.ha.cat.otherSettings.desc": {"text":"Rychlost a velikost ukazatele Magic Remote a nahrávání protokolů ladění a chyb z TV. Ve výchozím nastavení vypnuto.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
  "srv.home.myPage": {"text": "Moje stránka", "from": "My Page"},
- "srv.home.myPage.desc": {"text": "Celoobrazovková stránka vlevo od hlavní domovské obrazovky.", "from": "The full-screen page to the left of the main Home screen."}
+ "srv.home.myPage.desc": {"text": "Celoobrazovková stránka vlevo od hlavní domovské obrazovky.", "from": "The full-screen page to the left of the main Home screen."},
+ "apps.remoteKeys.overlayStyleDesc": {"text": "Jak se hlasitost audiosystému zobrazuje na obrazovce: svislá pilulka nebo kruh u pravého okraje, nebo kruh vpravo dole.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
+ "apps.remoteKeys.overlayStylePill": {"text": "Pilulka", "from": "Pill"},
+ "apps.remoteKeys.overlayStyleDialCorner": {"text": "Kruh, vpravo dole", "from": "Dial, bottom right"},
+ "srv.remoteKeys.badOverlayStyle": {"text": "Zobrazení hlasitosti musí být vertical, dial nebo dial-corner", "from": "The volume display must be vertical, dial or dial-corner"}
 }

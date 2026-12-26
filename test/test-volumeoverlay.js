@@ -246,5 +246,26 @@ step('a key the bar took is sent on once its window is gone, and only one that m
   assert.deepEqual(answers, [true, false]);
 });
 
+step('passes the chosen overlay style (vertical pill or dial) when launching', function () {
+  var style = 'dial';
+  overlay.init({
+    luna: luna, stateDir: dir, keySeen: function () { return keySeen; },
+    style: function () { return style; },
+    installApp: function (action, cb) { calls.push({ install: action }); installCb = cb; },
+    setTimeout: function (fn, ms) { var t = { fn: fn, ms: ms }; timers.push(t); return t; }
+  });
+  calls = [];
+  timers = [];
+  overlay.following(true);
+  installCb({ installed: true });
+  overlay.show(24, false);
+  var launch = calls.filter(function (c) { return c.uri === 'com.webos.applicationManager/launch'; }).pop();
+  assert.strictEqual(launch.payload.params.style, 'dial');
+  style = 'vertical';
+  overlay.show(25, false);
+  launch = calls.filter(function (c) { return c.uri === 'com.webos.applicationManager/launch'; }).pop();
+  assert.strictEqual(launch.payload.params.style, 'vertical');
+});
+
 steps.forEach(function (s) { s.fn(); console.log('  ✓ ' + s.name); });
 console.log('test-volumeoverlay.js passed');

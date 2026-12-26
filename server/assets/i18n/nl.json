@@ -5645,5 +5645,9 @@
 "srv.ha.cat.otherSettings": {"text":"Overige instellingen","from":"Other settings"},
 "srv.ha.cat.otherSettings.desc": {"text":"Snelheid en grootte van de Magic Remote-aanwijzer en het uploaden van foutopsporings- en foutenlogboeken van de tv. Standaard uit.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
  "srv.home.myPage": {"text": "Mijn pagina", "from": "My Page"},
- "srv.home.myPage.desc": {"text": "De schermvullende pagina links van het hoofdstartscherm.", "from": "The full-screen page to the left of the main Home screen."}
+ "srv.home.myPage.desc": {"text": "De schermvullende pagina links van het hoofdstartscherm.", "from": "The full-screen page to the left of the main Home screen."},
+ "apps.remoteKeys.overlayStyleDesc": {"text": "Hoe het volume van het geluidssysteem op het scherm wordt getoond: een verticale pil of een draaiknop aan de rechterrand, of een draaiknop rechtsonder.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
+ "apps.remoteKeys.overlayStylePill": {"text": "Pil", "from": "Pill"},
+ "apps.remoteKeys.overlayStyleDialCorner": {"text": "Draaiknop, rechtsonder", "from": "Dial, bottom right"},
+ "srv.remoteKeys.badOverlayStyle": {"text": "De volumeweergave moet vertical, dial of dial-corner zijn", "from": "The volume display must be vertical, dial or dial-corner"}
 }

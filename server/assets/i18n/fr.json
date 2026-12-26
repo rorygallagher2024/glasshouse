@@ -5482,5 +5482,9 @@
 "srv.ha.cat.otherSettings": {"text":"Autres paramètres","from":"Other settings"},
 "srv.ha.cat.otherSettings.desc": {"text":"Vitesse et taille du pointeur de la Magic Remote, et envoi des journaux de débogage et d’erreurs du téléviseur. Désactivée par défaut.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
  "srv.home.myPage": {"text": "Ma page", "from": "My Page"},
- "srv.home.myPage.desc": {"text": "La page plein écran à gauche de l’écran d’accueil principal.", "from": "The full-screen page to the left of the main Home screen."}
+ "srv.home.myPage.desc": {"text": "La page plein écran à gauche de l’écran d’accueil principal.", "from": "The full-screen page to the left of the main Home screen."},
+ "apps.remoteKeys.overlayStyleDesc": {"text": "Comment le volume du système audio s’affiche à l’écran : une pilule verticale ou un cadran au bord droit, ou un cadran en bas à droite.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
+ "apps.remoteKeys.overlayStylePill": {"text": "Pilule", "from": "Pill"},
+ "apps.remoteKeys.overlayStyleDialCorner": {"text": "Cadran, en bas à droite", "from": "Dial, bottom right"},
+ "srv.remoteKeys.badOverlayStyle": {"text": "L’affichage du volume doit être vertical, dial ou dial-corner", "from": "The volume display must be vertical, dial or dial-corner"}
 }

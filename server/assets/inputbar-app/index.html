@@ -61,7 +61,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
  * dark pill with an icon, a track and the number (#osd), low on the screen
  * (osdh) or upright at the right edge (osdvp).
  */
-.osdlg #osd,.osdh #osdv,.osdvp #osdv{display:none}
+.osdlg #osd,.osdlg #osddial,.osdh #osdv,.osdh #osddial,.osdvp #osdv,.osdvp #osddial,.osddial #osdv,.osddial #osd{display:none}
 /*
  * LG's volume bar (StarfishVolume.qml), as measured on a capture of it at
  * 1920 x 1080: a tube 18 wide and 552 high from y 263, its right edge 60 from
@@ -117,6 +117,26 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .osdvp #osd .ofill{position:absolute;left:0;bottom:0;width:100%;height:0}
 .osdvp #osd .onum{width:3ch;margin:24px 0 0;text-align:center}
 /*
+ * The dial, where lib/levelbar.js draws its own on other TVs: a ring round the
+ * number, with the speaker in the gap at its foot. Or at the bottom right (osdcorner).
+ */
+#osddial{position:absolute;right:60px;top:50%;margin-top:-74px;width:148px;height:148px;border-radius:74px;
+  background:linear-gradient(160deg,rgba(48,50,54,.92),rgba(17,18,20,.92) 58%,rgba(24,25,27,.92));
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.18),0 12px 32px rgba(0,0,0,.45);
+  opacity:0;-webkit-transition:opacity .16s ease-out;transition:opacity .16s ease-out}
+.osdblue #osddial{background:linear-gradient(160deg,rgba(42,53,64,.92),rgba(12,18,27,.92) 58%,rgba(24,31,41,.92))}
+.osdcorner #osddial{top:auto;bottom:60px;margin-top:0}
+.osdblack #osddial{background:#000}
+.osdon #osddial{opacity:1;-webkit-transition:none;transition:none}
+#osddial svg{display:block;width:148px;height:148px}
+#osddial .rnum{position:absolute;left:0;right:0;top:50%;-webkit-transform:translateY(-54%);transform:translateY(-54%);
+  text-align:center;font-size:42px;font-weight:500;font-variant-numeric:tabular-nums;color:#fff}
+.muted #osddial .rnum,.muted #osddial #rfill{opacity:.4}
+#osddial .rmute,#osddial .rw1,#osddial .rw2,#osddial .rw3{display:none}
+#osddial.rw1 .rw1,#osddial.rw2 .rw2,#osddial.rw3 .rw3{display:inline}
+.muted #osddial .rw1,.muted #osddial .rw2,.muted #osddial .rw3{display:none}
+.muted #osddial .rmute{display:inline}
+/*
  * The Home Assistant voice card (lib/voicecard's look), where the key filter
  * cannot draw it in the compositor (webOS 4): a grey capsule at the top with a
  * round badge in Home Assistant's blue, seven bars that follow the
@@ -166,6 +186,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 <div id="bar"><div id="tiles"></div></div>
 <div id="osdv"><div class="vico"><svg viewBox="0 0 36 36" fill="none" stroke="#e6e5e5" stroke-width="4"><circle cx="18" cy="18" r="6.6"/><path d="M18 6.4V0.2M18 29.6v6.2M6.4 18H0.2M29.6 18h6.2M26.2 9.8l4.4-4.4M9.8 9.8L5.4 5.4M26.2 26.2l4.4 4.4M9.8 26.2l-4.4 4.4"/></svg></div><div class="vnum" id="vnum"></div><div class="vcol"><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M12 3.5v17M3.5 12h17"/></svg></div><div class="vtrack"><div class="vfill" id="vfill"></div></div><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M3.5 12h17"/></svg></div></div></div>
 <div id="osd"><div class="oico"><svg class="ovol" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19h7l10-8v26l-10-8H8z" fill="#fff"/><path class="owave" d="M31 18a9 9 0 0 1 0 12M35.5 13a16 16 0 0 1 0 22"/><path class="omute" d="M31 19l10 10M41 19l-10 10"/></svg><svg class="osun" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="8" fill="#fff" stroke="none"/><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M10.6 37.4l4.2-4.2M33.2 14.8l4.2-4.2"/></svg></div><div class="otrack"><div class="ofill" id="ofill"></div></div><div class="onum" id="onum"></div></div>
+<div id="osddial"><svg viewBox="0 0 148 148" fill="none"><circle cx="74" cy="74" r="58" stroke="rgba(255,255,255,0.19)" stroke-width="6" stroke-linecap="round" stroke-dasharray="273.32 364.42" transform="rotate(135 74 74)"/><circle id="rfill" cx="74" cy="74" r="58" stroke="#f6f8fc" stroke-width="6" stroke-linecap="round" stroke-dasharray="273.32 364.42" stroke-dashoffset="273.32" transform="rotate(135 74 74)"/><g stroke="#eef2f8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M62 118.5h4.5l6-5v17l-6-5H62z" fill="#eef2f8"/><path class="rw1" d="M77.5 119a4.5 4.5 0 0 1 0 6"/><path class="rw2" d="M81 116a9 9 0 0 1 0 12"/><path class="rw3" d="M84.5 113a13.5 13.5 0 0 1 0 18"/><path class="rmute" d="M78 118l8 8M86 118l-8 8"/></g></svg><div class="rnum" id="rnum"></div></div>
 <div id="vshade"></div><div id="voice"><div id="vcap"><span id="vbadge"><svg class="vmic" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><rect x="12" y="3" width="12" height="20" rx="6" fill="#fff" stroke="none"/><path d="M7 17a11 11 0 0 0 22 0M18 28v5"/></svg><svg class="vtick" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19l7 7 13-15"/></svg><svg class="vbang" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M18 7v14"/><circle cx="18" cy="28" r="1.5" fill="#fff"/></svg></span><span id="vbars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="vword"></span></div><div id="vheard"></div><div id="vreply"></div></div>
 <script>
 /*
@@ -299,14 +320,21 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var osdTone = '';
   // The class the body carries while the bar is up: the LG-style bar, unless the launch or the server names another.
   function osdClass(style) {
-    osdStyle = style === 'horizontal' ? 'osdh' : style === 'vertical' ? 'osdvp' : 'osdlg';
+    osdStyle = style === 'horizontal' ? 'osdh' : style === 'vertical' ? 'osdvp' : style === 'dial' ? 'osddial' : style === 'dial-corner' ? 'osddial osdcorner' : 'osdlg';
   }
   function osdBodyClass() {
     document.body.className = 'osdon ' + osdStyle + osdTone + (osdVolume ? ' vol' : '') + (osdVolume && osdMuted ? ' muted' : '');
   }
   // Writes the level to the style on screen only; a change of style paints the other again.
   function osdPaint() {
-    if (osdStyle === 'osdh' || osdStyle === 'osdvp') {
+    if (osdStyle.indexOf('osddial') === 0) {
+      var arcLen = 273.32;
+      $('rfill').style.strokeDashoffset = (arcLen * (1 - osdLevel / 100)).toFixed(2);
+      // At 0 the round end of the line would still show as a dot.
+      $('rfill').style.display = osdLevel > 0 ? '' : 'none';
+      $('rnum').textContent = String(osdLevel);
+      $('osddial').className = osdLevel > 66 ? 'rw1 rw2 rw3' : osdLevel > 33 ? 'rw1 rw2' : osdLevel > 0 ? 'rw1' : '';
+    } else if (osdStyle === 'osdh' || osdStyle === 'osdvp') {
       // The fill runs along the track: its width in the horizontal pill, its height in the upright one.
       var fill = $('ofill').style;
       fill.width = osdStyle === 'osdh' ? osdLevel + '%' : '';

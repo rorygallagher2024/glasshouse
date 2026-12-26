@@ -34,7 +34,7 @@ Five bands from bass to treble. It works only in the **Standard** sound mode, on
 
 | Setting | What it does |
 | :-- | :-- |
-| **Look** | LG's own volume bar, a **Dial** or a **Slim bar**. Not on webOS 4 or 11. |
+| **Look** | LG's own volume bar, a **Dial** or a **Slim bar**. Not on webOS 4. On webOS 11 it is for a sound system's volume only, with [looks of its own](#show-the-sound-systems-volume). |
 | **Dimmer in HDR** | Makes the dial or slim bar darker while HDR plays |
 | **Show the sound system's volume** | Shows your soundbar's or receiver's real level |
 | **Dim the picture while muted** | Darkens the screen while the sound is muted, such as during adverts |
@@ -47,7 +47,7 @@ It works where your sound system tells the TV its level, or with a [Sonos soundb
 
 ??? note "Good to know"
 
-    * On webOS 11, Glasshouse shows a bar of its own at the right edge, and hides LG's.
+    * On webOS 11, Glasshouse shows a display of its own, and hides LG's. **Look** makes it an upright **Pill** or a **Dial** at the right edge, or a **Dial, bottom right**.
     * On webOS 4, the TV's bar can't be changed, but the dashboard shows the right level.
     * With a Sonos, the level follows a moment after each press. A change made in the Sonos app shows at the next press.
     * The dashboard shows a dash until the first reading, and **−** and **+** in place of the slider.
