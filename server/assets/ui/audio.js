@@ -332,6 +332,47 @@ function audioPathUnknown(st) {
     !o.offered && !o.available && !o.installed;
 }
 
+// Illustrations describe the route, not measured sound levels. A pulse
+// requires live input, and reaching the receiver also requires a reported output.
+function audioWireframe(kind) {
+  let drawing;
+  if (kind === 'signal') {
+    drawing = '<path opacity=".3" d="M6 50H174"/>';
+    const bands = ['', '', ''];
+    for (let i = -20; i <= 20; i++) {
+      const h = 2 + Math.round(36 * Math.exp(-i * i / 140) * Math.abs(Math.cos(i * .47)));
+      bands[Math.abs(i) % 3] += `<path opacity="${Math.abs(i) > 13 ? '.5' : '1'}" d="M${90 + i * 4} ${50 - h}v${2 * h}"/>`;
+    }
+    drawing += bands.map(paths => `<g class="audio-band">${paths}</g>`).join('');
+  } else if (kind === 'plug') {
+    drawing = '<path d="M48 27h84v25l-12 14H60L48 52zM54 33h72v17l-9 10H63l-9-10zM63 44h54v5H63z"/>';
+  } else if (kind === 'receiver') {
+    drawing = `<path d="M10 42l12-9h146l6 9v22l-7 4H14l-4-4zM10 42h164M14 68V46h156v21"/>
+      <path opacity=".4" d="M17 50h150M17 54h150M17 58h150M17 62h150M21 38h145"/>
+      <g fill="var(--bg)">
+        <circle cx="29" cy="57" r="9"/><circle cx="29" cy="57" r="5"/>
+        <circle cx="52" cy="57" r="6"/><circle cx="132" cy="57" r="6"/>
+        <circle cx="155" cy="57" r="9"/><circle cx="155" cy="57" r="5"/>
+      </g><path class="audio-accent" d="M86 56h12"/>`;
+  } else if (kind === 'headphones') {
+    drawing = `<path d="M52 60a38 38 0 0 1 76 0M47 67v-9a43 43 0 0 1 86 0v9M53 55h-5q-11 14 2 25h7m70-25h5q11 14-2 25h-7"/>
+      <rect x="51" y="47" width="16" height="40" rx="7" transform="rotate(-10 59 67)"/>
+      <rect x="113" y="47" width="16" height="40" rx="7" transform="rotate(10 121 67)"/>`;
+  } else {
+    drawing = `<path d="M71 76v9l-21 5v3h80v-3l-21-5v-9M50 90h80M71 85h38"/>
+      <rect x="26" y="6" width="128" height="71" rx="3"/>
+      <rect x="29" y="9" width="122" height="65" rx="1" opacity=".48"/>`;
+    drawing += '<g class="audio-ribbon">';
+    for (let i = 0; i < 9; i++) {
+      drawing += `<path opacity="${1 - i * .09}" d="M34 42C53 ${-16 + 8*i} 76 ${98 - 9*i} 94 42S132 ${74 - 6*i} 146 42"/>`;
+    }
+    drawing += '</g>';
+    if (kind === 'bluetooth') drawing += '<path d="M161 31l15 14-9 8V22l9 8-15 14"/>';
+    if (kind === 'speaker') drawing += '<path d="M16 35q-6 7 0 14M10 30q-11 12 0 24m154-19q6 7 0 14m6-19q11 12 0 24"/>';
+  }
+  return `<svg class="audio-wire" viewBox="0 0 180 100" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${drawing}</svg>`;
+}
+
 function renderAudio() {
   const st = audioState;
   if (!st) return;
@@ -356,12 +397,12 @@ function renderAudio() {
   const sourceRate = (source && source.sampleRate) || (signal && signal.sampleRate) || 0;
   const sourceChannels = (signal && signal.channels) || 0;
   const sourceBitrate = (signal && signal.bitrateKbps) || 0;
-  const sourceText = source ? [
-    source.codec,
+  const sourceDetail = source ? [
+    source.immersive,
     sourceChannels ? t('audio.channels', '{count} channels', { count: sourceChannels }) : null,
     sourceRate ? (sourceRate / 1000) + ' kHz' : null,
     sourceBitrate ? formatAudioBitrate(sourceBitrate) : null
-  ].filter(Boolean).join(' · ') : noInput;
+  ].filter(Boolean).join(' · ') : '';
   const mapHtml = source && signal ? renderAudioChannelMap(signal.speakers) : '';
   /*
    * Where the sound goes somewhere other than HDMI ARC, the return channel is
@@ -377,20 +418,40 @@ function renderAudio() {
       : t('audio.linkNotReported', 'Not reported by this TV') : receiver.link;
   const linkDetail = notArc && receiver.link !== 'eARC' && receiver.link !== 'ARC'
     ? t('audio.soundGoesTo', 'Sound goes to {output}', { output: st.outputName || soundKey }) : '';
-  const item = (label, value, detail, extra) => '<li><div class="audio-label">' + esc(label) + '</div><div class="audio-value">' + esc(value) + '</div>' +
-    (detail ? '<div class="prot-desc">' + esc(detail) + '</div>' : '') + (extra || '') + '</li>';
+  const item = (kind, label, value, detail, extra, connector) =>
+    `<li class="audio-step ${connector || ''}">${audioWireframe(kind)}
+      <div class="audio-copy"><div class="audio-label">${esc(label)}</div>
+        <div class="audio-value">${esc(value)}</div>
+        ${detail ? '<div class="prot-desc">' + esc(detail) + '</div>' : ''}${extra || ''}
+      </div></li>`;
   const metadata = st.live.hdmi;
   const metadataText = metadata ? [t('audio.channels', '{count} channels', { count: metadata.channels }),
     metadata.sampleRate ? (metadata.sampleRate / 1000) + ' kHz' : null].filter(Boolean).join(' · ') : '';
   const outDetailText = [st.outputMode, st.live.output,
     st.live.tvDelayMs ? t('audio.tvDelay', 'TV audio delay: {ms} ms', { ms: st.live.tvDelayMs }) : null].filter(Boolean).join(' · ');
-  audioSetHtml(q('audio-path'),
-    (pathUnknown ? '' : item(t('audio.inputNow', 'Incoming audio'), sourceText, source && source.immersive || '', mapHtml)) +
-    (metadata ? item(t('audio.hdmiChannels', 'HDMI channel information'), metadataText,
-      t('audio.hdmiMetadataHint', 'Channel metadata reported by the HDMI source. It can remain during a pause and does not confirm playback at the receiver.')) : '') +
-    item(t('audio.outputNow', 'Sound output'), st.outputName || t('audio.unknown', 'Unknown'), outDetailText) +
-    (pathUnknown ? '' : item(t('audio.receiverNow', 'Return channel'), linkText, [linkDetail, receiver.name, receiver.port
-      ? t('audio.receiverPort', 'HDMI {port}', { port: receiver.port }) : null].filter(Boolean).join(' · '))));
+  const receiverLabel = t('audio.receiverNow', 'Return channel');
+  const receiverDetail = [linkDetail, receiver.name, receiver.port
+    ? t('audio.receiverPort', 'HDMI {port}', { port: receiver.port }) : null].filter(Boolean).join(' · ');
+  const playing = !!(source || st.live.inputActive);
+  const linked = receiver.link === 'ARC' || receiver.link === 'eARC';
+  const outputIcon = soundKey === 'headphone' ? 'headphones' : soundKey === 'tv_speaker' ? 'speaker'
+    : /bluetooth|(^|_)bt(_|$)/.test(soundKey || '') ? 'bluetooth' : 'tv';
+  const output = item(outputIcon, t('audio.outputNow', 'Sound output'), st.outputName || t('audio.unknown', 'Unknown'),
+    outDetailText, '', pathUnknown ? 'audio-compact' : playing ? 'audio-flow' : 'audio-idle');
+  // HDMI metadata can survive a pause. Keep it outside the live route, as
+  // well as any receiver that is not the selected sound output.
+  let route = output;
+  if (!pathUnknown) {
+    route = item('signal', t('audio.inputNow', 'Incoming audio'), source ? source.codec : noInput, sourceDetail, mapHtml, playing ? 'audio-playing' : '') + output;
+    if (!notArc) {
+      route += item(linked || receiver.detected ? 'receiver' : 'plug', receiverLabel, linkText, receiverDetail, '',
+        soundKey && linked && playing && st.live.output ? 'audio-flow' : 'audio-idle');
+    }
+    if (metadata) route += `<li class="audio-fact"><b>${esc(t('audio.hdmiChannels', 'HDMI channel information'))}</b> · ${esc(metadataText)}
+      <div>${esc(t('audio.hdmiMetadataHint', 'Channel metadata reported by the HDMI source. It can remain during a pause and does not confirm playback at the receiver.'))}</div></li>`;
+    if (notArc) route += `<li class="audio-fact"><b>${esc(receiverLabel)}</b> · ${esc(linkText)}${receiverDetail ? ' · ' + esc(receiverDetail) : ''}</li>`;
+  }
+  audioSetHtml(q('audio-path'), route);
   audioSetHtml(q('audio-formats'), tv.formats.map(f => '<tr><th scope="row">' + esc(f.name) + '</th>' +
     '<td class="' + (f.advertised === true ? 'audio-yes' : '') + '">' + esc(audioDeclaration(f.advertised)) + '</td>' +
     '<td class="' + (f.receiver === true ? 'audio-yes' : '') + '">' + esc(audioDeclaration(f.receiver)) + '</td></tr>').join(''));
