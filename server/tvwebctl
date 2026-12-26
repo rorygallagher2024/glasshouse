@@ -287,6 +287,12 @@ release_volume_bar() {
   fi && rm -f "$marker"
 }
 
+# This runs after Node stops, including when uninstalling a manual install.
+release_fullscreen() {
+  [ -d /run/tvweb-fullscreen ] || return 0
+  /bin/sh "$(dirname "$SELF")/lib/fullscreen.sh" stop
+}
+
 # Power back to the USB sockets the server turned off (lib/usbpower), which
 # would otherwise stay off until the TV restarts. The file says there are some.
 release_usb() {
@@ -453,7 +459,7 @@ case "$1" in
   start)   start_app; start_watch ;;
   # Glasshouse Home's page is only a wait for the server, so a server stopped
   # on purpose gives LG's Home its place back; its next start takes it again.
-  stop)    stop_watch; stop_app; release_home; release_home_input; release_volume_bar; release_usb ;;
+  stop)    stop_watch; stop_app; release_home; release_home_input; release_volume_bar; release_usb; release_fullscreen ;;
   restart) stop_watch; stop_app; sleep 1; start_app; start_watch ;;
   watch)   watch_loop ;;
   update)  update_app "$2" ;;

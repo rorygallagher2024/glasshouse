@@ -388,6 +388,12 @@ Panel vitals (tiles) never shows one reading on two tiles, whichever sensors the
 
 The dashboard checks measure the sliders, links and buttons on six tabs at phone width: each is at least 24px to press, or has that much room to itself, as WCAG 2.2 (2.5.8) asks.
 
+`test-fullscreen.js` runs the transition control with a fake command runner and
+the helper with simulated mounts, signals and health checks. It covers missing
+support, a conflicting override, failed activation, stop, restart and removal.
+The Server tab check hides the switch on an unknown build and exercises both
+directions on a simulated supported build.
+
 The dashboard checks open the Server tab: **Ask on the TV** follows the daily check, Advanced keeps its groups, an SSH key with no comment is numbered, and About's links are there once.
 
 The dashboard checks exercise **Colour** and **Transparency** on the Appearance tab and in the TV app: each saved with its key alone, drawn in the preview, drawn back when the TV refuses it, and the tab left out where Glasshouse Home cannot run. They also cover cached Glasshouse Bar tiles and active Home Assistant devices. `test-home.js` checks that the previous Input bar preference survives colour changes. `test-settingsbar.js` checks that the drawer receives it.

@@ -231,6 +231,17 @@ function renderUpdate(d) {
 
   renderExpFast(d.screen120, d.writable);
 
+  const fullRow = q('exp-fullscreen-row');
+  if (fullRow) {
+    fullRow.hidden = typeof d.fastFullscreen !== 'boolean';
+    if (!fullRow.hidden) updateToggle('exp-fullscreen', {
+      cls: d.fastFullscreen ? 'good' : 'idle',
+      label: d.fastFullscreen ? t('common.on', 'On') : t('common.off', 'Off'),
+      on: d.fastFullscreen,
+      disabled: !d.writable || changingFullscreen
+    });
+  }
+
   const pbRow = q('exp-palmbus-row');
   if (pbRow) {
     const pb = d.palmbus;
@@ -1082,6 +1093,17 @@ async function toggleExpFast() {
   if (on && !confirm(t('server.experimental.fast.confirm', 'Switch on 120 frames a second? It has been tried on few TVs so far. If anything goes wrong, restart the TV.'))) return;
   b.disabled = true;
   const r = await sendCommand('setScreen120Hz', on);
+  if (r && r.ok) renderUpdate(r); else loadUpdate();
+}
+
+let changingFullscreen = false;
+async function toggleFastFullscreen() {
+  const b = q('exp-fullscreen');
+  if (changingFullscreen) return;
+  changingFullscreen = true;
+  b.disabled = true;
+  const r = await sendCommand('setFastFullscreen', !b.dataset.on, b);
+  changingFullscreen = false;
   if (r && r.ok) renderUpdate(r); else loadUpdate();
 }
 

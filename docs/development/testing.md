@@ -52,6 +52,8 @@ The unit tests run on Node 0.10, 0.12, 8, 16, 20 and 24, as TVs come with very d
 
 The browser checks include the [Privacy overview](details/testing.md#privacy-overview) and its shortcuts with voice recognition left on.
 
+The Server tab browser check also exercises both states of the optional fullscreen transition on a simulated TV.
+
 ## Writing a test
 
 * [Contributing](../CONTRIBUTING.md#tests) has the rules, such as waiting for a thing and not a time.

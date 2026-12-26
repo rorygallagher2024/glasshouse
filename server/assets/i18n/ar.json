@@ -1231,6 +1231,8 @@
  "server.devtools.short": {"text": "في وضع المطورين، يتيح لأدوات المطورين على الشبكة فحص تطبيقات الويب في التلفاز بدون نفق SSH. يتركه نظام webOS مفتوحاً بلا كلمة مرور، لذا أبقه مغلقاً ما لم تكن بحاجة إليه.", "from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed."},
  "server.devtools.short.title": {"text": "مصحح أخطاء تطبيقات الويب (Debugger)", "from": "Web app debugger"},
  "server.experimental": {"text": "ميزات تجريبية", "from": "Experimental features"},
+ "server.experimental.fullscreen": {"text": "تبديل أسرع في وضع ملء الشاشة", "from": "Faster fullscreen switching"},
+ "server.experimental.fullscreen.short": {"text": "يقلل وقت انتظار استجابة جهاز التحكم عن بُعد عند فتح الشاشة الرئيسية أو التبديل بين التطبيقات بملء الشاشة. يسري على كل تطبيقات ملء الشاشة.", "from": "Shortens the wait for the remote to respond when opening Home or switching between fullscreen apps. Affects all fullscreen apps."},
  "server.experimental.homeLayout": {"text": "تخطيط الشاشة الرئيسية (webOS 10 و11)", "from": "Home screen layout (webOS 10 and 11)"},
  "server.experimental.homeLayout.short": {"text": "يتيح إيقاف أجزاء من شاشة LG الرئيسية على نظام webOS 10 و11 في تبويب «الرئيسية».", "from": "Allows switching off parts of LG’s Home screen on webOS 10 and 11, on the Home tab."},
  "server.experimental.fast": {"text": "120 إطارًا في الثانية", "from": "120 frames a second"},

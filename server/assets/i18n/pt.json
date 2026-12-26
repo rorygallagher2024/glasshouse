@@ -1230,6 +1230,8 @@
  "server.devtools.short": {"text": "No Modo de programador, permite que ferramentas de programação na rede inspecionem as aplicações web da TV sem um túnel SSH. O webOS deixa-o aberto sem palavra-passe, por isso mantenha-o fechado exceto quando for necessário.", "from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed."},
  "server.devtools.short.title": {"text": "Depurador de aplicações web", "from": "Web app debugger"},
  "server.experimental": {"text": "Funcionalidades experimentais", "from": "Experimental features"},
+ "server.experimental.fullscreen": {"text": "Mudança mais rápida em ecrã inteiro", "from": "Faster fullscreen switching"},
+ "server.experimental.fullscreen.short": {"text": "O comando responde mais cedo ao abrir o ecrã inicial ou ao mudar entre aplicações em ecrã inteiro. Aplica-se a todas as aplicações em ecrã inteiro.", "from": "Shortens the wait for the remote to respond when opening Home or switching between fullscreen apps. Affects all fullscreen apps."},
  "server.experimental.homeLayout": {"text": "Disposição do ecrã inicial (webOS 10 e 11)", "from": "Home screen layout (webOS 10 and 11)"},
  "server.experimental.homeLayout.short": {"text": "Permite desligar partes do ecrã inicial da LG no webOS 10 e 11, no separador Início.", "from": "Allows switching off parts of LG’s Home screen on webOS 10 and 11, on the Home tab."},
  "server.experimental.fast": {"text": "120 fotogramas por segundo", "from": "120 frames a second"},

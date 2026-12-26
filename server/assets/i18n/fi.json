@@ -2837,6 +2837,8 @@
  "server.devtools.short": {"from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed.", "text": "Kehittäjätilassa antaa verkossa olevien kehittäjätyökalujen tutkia TV:n verkkosovelluksia ilman SSH-tunnelia. webOS jättää sen avoimeksi ilman salasanaa, joten pidä se suljettuna, ellei sitä tarvita."},
  "server.devtools.short.title": {"from": "Web app debugger", "text": "Verkkosovellusten virheenjäljitin"},
  "server.experimental": {"from": "Experimental features", "text": "Kokeelliset ominaisuudet"},
+ "server.experimental.fullscreen": {"text": "Nopeampi vaihto koko näytön tilassa", "from": "Faster fullscreen switching"},
+ "server.experimental.fullscreen.short": {"text": "Kaukosäädin reagoi nopeammin, kun avaat aloitusnäytön tai vaihdat koko näytön sovellusta. Koskee kaikkia koko näytön sovelluksia.", "from": "Shortens the wait for the remote to respond when opening Home or switching between fullscreen apps. Affects all fullscreen apps."},
  "server.experimental.homeLayout": {"from": "Home screen layout (webOS 10 and 11)", "text": "Aloitusnäytön asettelu (webOS 10 ja 11)"},
  "server.experimental.homeLayout.short": {"from": "Allows switching off parts of LG’s Home screen on webOS 10 and 11, on the Home tab.", "text": "Sallii LG:n aloitusnäytön osien poistamisen käytöstä webOS 10:ssä ja 11:ssä Koti-välilehdellä."},
  "server.experimental.pointer": {"from": "Pointer input", "text": "Osoitinohjaus"},

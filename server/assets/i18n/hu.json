@@ -1111,6 +1111,8 @@
  "server.devtools.short": {"text": "Developer Mode-ban lehetővé teszi, hogy a hálózaton lévő fejlesztői eszközök SSH-alagút nélkül vizsgálják a TV webalkalmazásait. A webOS jelszó nélkül nyitva hagyja, ezért tartsa lezárva, ha nincs rá szükség.", "from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed."},
  "server.devtools.short.title": {"text": "Webalkalmazás-hibakereső", "from": "Web app debugger"},
  "server.experimental": {"text": "Kísérleti funkciók", "from": "Experimental features"},
+ "server.experimental.fullscreen": {"text": "Gyorsabb váltás teljes képernyőn", "from": "Faster fullscreen switching"},
+ "server.experimental.fullscreen.short": {"text": "A kezdőképernyő megnyitásakor és a teljes képernyős alkalmazások közötti váltáskor hamarabb reagál a tévé a távirányítóra. Minden teljes képernyős alkalmazásra érvényes.", "from": "Shortens the wait for the remote to respond when opening Home or switching between fullscreen apps. Affects all fullscreen apps."},
  "server.experimental.homeLayout": {"text": "Kezdőképernyő elrendezése (webOS 10 és 11)", "from": "Home screen layout (webOS 10 and 11)"},
  "server.experimental.homeLayout.short": {"text": "Lehetővé teszi az LG Kezdőképernyő egyes részeinek kikapcsolását webOS 10 és 11 rendszeren, a Kezdőképernyő lapon.", "from": "Allows switching off parts of LG’s Home screen on webOS 10 and 11, on the Home tab."},
  "server.experimental.fast": {"text": "120 képkocka másodpercenként", "from": "120 frames a second"},
