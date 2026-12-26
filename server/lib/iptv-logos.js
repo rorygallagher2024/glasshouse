@@ -191,11 +191,11 @@ function want(names, now) {
     Object.keys(state.names).forEach(function (k) { if (state.names[k].logo) found++; });
     names.forEach(function (n) {
       var k = plain(n), e = k && own(state.names, k) ? state.names[k] : null;
-      if (k && (!e || (e.logo ? !fs.existsSync(fileOf(e.logo)) : t - e.at > RETRY_MS || t < e.at))) left[k] = true;
+      if (k && (!e || (e.logo ? !fs.existsSync(fileOf(e.logo)) : now || t - e.at > RETRY_MS || t < e.at))) left[k] = true;
     });
     if (!Object.keys(left).length) return done('');
     try { fs.mkdirSync(dir); } catch (e) {}
-    var folders = foldersFor(state.country), got = 0;
+    var folders = foldersFor(state.country), got = 0, missed = {}, missedError = '';
 
     function done(error) {
       busy = false;
@@ -210,8 +210,9 @@ function want(names, now) {
     function folder() {
       var keys = Object.keys(left);
       if (!folders.length || !keys.length) {
-        keys.forEach(function (k) { state.names[k] = { at: nowMs() }; });
-        return done('');
+        // One whose picture did not come is not one the collection lacks: asked for again after FAILED_MS.
+        keys.forEach(function (k) { if (!missed[k]) state.names[k] = { at: nowMs() }; });
+        return done(missedError);
       }
       var f = folders.shift();
       getJson(LIST_URL + f, function (err, doc) {
@@ -227,6 +228,10 @@ function want(names, now) {
       fetchFile(FILE_URL + logo, tmp, MAX_BYTES, function (err) {
         if (mine !== turn) { fs.unlink(tmp, function () {}); return; }
         if (err && err.offline) return done(err.message);
+        if (err && !err.tooBig) {
+          missed[k] = true;
+          missedError = err.message;
+        }
         if (!err && isPng(tmp)) {
           try {
             fs.renameSync(tmp, file);

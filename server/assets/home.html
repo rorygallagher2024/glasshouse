@@ -374,7 +374,6 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 .alt-tiles .dev.last.focus:not(.live) .st em,.alt-tiles .sp.onnow.focus .when{color:#805009}
 .alt-tiles .ch.focus:not(.live) .bar{background:#c5cfda}
 .alt-tiles .ch.focus:not(.live) .bar i{background:#334455}
-.alt-tiles .ch.focus:not(.live) .glyph img.pale{-webkit-filter:invert(1) hue-rotate(180deg);filter:invert(1) hue-rotate(180deg)}
 .alt-tiles .ch.focus:not(.live) .glyph img.paired{display:none}
 .alt-tiles .ch.focus:not(.live) .glyph img.inked{display:block}
 .alt-tiles .ch.focus:not(.live) .glyph img.mark,.alt-tiles .ch.focus:not(.live) .glyph img.dark{-webkit-filter:brightness(0);filter:brightness(0)}
@@ -1105,7 +1104,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptv !== IPTV_OFF || iptvFailed) { if (cb) cb(); return; }
     if (iptvWaiting) { if (cb) iptvWaiting.push(cb); return; }
     var waiting = iptvWaiting = cb ? [cb] : [];
-    var left = 6, ok = true;
+    var left = 7, ok = true;
     // Home is not held blank on a file that never comes: it goes on without IPTV.
     var stuck = setTimeout(function () { left = 1; one(false); }, IPTV_LOAD_MS);
     function one(good) {
@@ -1151,7 +1150,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     finderCss.href = '/assets/iptv-finder.css';
     document.head.appendChild(finderCss);
     // In this order: home-iptv-ui.js uses the others as it is installed.
-    ['/assets/iptv-names.js', '/assets/iptv-finder.js', '/assets/home-iptv.js', '/assets/home-iptv-ui.js'].forEach(function (src) {
+    ['/assets/iptv-names.js', '/assets/iptv-logo-copies.js', '/assets/iptv-finder.js', '/assets/home-iptv.js', '/assets/home-iptv-ui.js'].forEach(function (src) {
       var s = document.createElement('script');
       s.async = false;
       s.onload = function () { one(true); };

@@ -104,14 +104,15 @@
      * provider, which may allow only one.
      */
     var tvGuide = {}, tvGuideTimer = null, tvGuideRead = false;
-    // logo7: judged again since one found for the TV's own channel has copies for one colour and for a white tile.
-    var LOGO_KEY = 'glasshouse.iptv.logo7.';
-    // What earlier ones kept, copies of pictures among it.
-    try {
-      Object.keys(window.localStorage).forEach(function (k) {
-        if (/^glasshouse\.iptv\.logo[4-6]\./.test(k)) window.localStorage.removeItem(k);
-      });
-    } catch (e) {}
+    // logo5: judged again since a white one is told apart, for the lists' white row in focus.
+    var LOGO_KEY = 'glasshouse.iptv.logo5.';
+    // What logo4 kept, copies of pictures among it.
+    function dropLogos(prefix) {
+      try {
+        Object.keys(window.localStorage).forEach(function (k) { if (k.indexOf(prefix) === 0) window.localStorage.removeItem(k); });
+      } catch (e) {}
+    }
+    dropLogos('glasshouse.iptv.logo4.');
 
     /*
      * A channel's logo as type. Its look is decided once, from its pixels, and
@@ -133,24 +134,32 @@
     function lookClass(look) { return ownColours() ? look.replace('mark', 'own') : look; }
     /*
      * One found for the TV's own channel (lib/iptv-logos) is a colour picture,
-     * often a white word in a coloured box, which one colour would fill in. So
-     * for one colour it has a copy with the word cut out of the box (oneCopy).
+     * redrawn (iptv-logo-copies.js) and kept beside its look: 'one.' for one
+     * colour, and 'ink.' for a white tile or row in focus in its own colours,
+     * a second picture that the stylesheets show there.
      */
     function isFound(src) { return /[?&]look=found$/.test(src || ''); }
-    function oneOf(src) {
-      if (!isFound(src) || ownColours()) return null;
-      try { return window.localStorage.getItem(LOGO_KEY + 'one.' + src); } catch (e) { return null; }
+    function copyOf(kind, src) {
+      if (!isFound(src) || ownColours() !== (kind === 'ink.')) return null;
+      try { return window.localStorage.getItem(LOGO_KEY + kind + src); } catch (e) { return null; }
     }
-    /*
-     * A found one with white lettering, in its own colours, has a second
-     * picture beside it for the white tile or row in focus, with only the
-     * lettering dark (inkCopy). The stylesheets show one or the other.
-     */
     function inkHtml(src) {
-      if (!isFound(src) || !ownColours()) return '';
-      var ink = null;
-      try { ink = window.localStorage.getItem(LOGO_KEY + 'ink.' + src); } catch (e) {}
+      var ink = copyOf('ink.', src);
       return ink ? '<img src="' + esc(ink) + '" alt="" class="inked">' : '';
+    }
+    function keepCopies(img, src, look) {
+      var copies = /** @type {any} */ (window).TVWebLogoCopies;
+      var one = copies.one(img), ink = copies.ink(img, look === 'lit');
+      function keep() {
+        if (one) window.localStorage.setItem(LOGO_KEY + 'one.' + src, one);
+        if (ink) window.localStorage.setItem(LOGO_KEY + 'ink.' + src, ink);
+      }
+      try { keep(); } catch (e) {
+        // Hundreds of channels fill what a page may keep: the logos start over, as the rest of the page keeps things there too.
+        dropLogos(LOGO_KEY);
+        try { keep(); } catch (e2) {}
+      }
+      return !!one;
     }
     function hasLogo(it) {
       if (!it.logo || !logosShown()) return false;
@@ -174,9 +183,8 @@
       if (look === 'lit') {
         try { src = window.localStorage.getItem(LOGO_KEY + 'lit.' + it.logo) || it.logo; } catch (e) {}
       }
-      var one = look ? oneOf(it.logo) : null;
+      var one = look ? copyOf('one.', it.logo) : null, ink = look ? inkHtml(it.logo) : '';
       if (one) { src = one; look = 'mark'; }
-      var ink = look ? inkHtml(it.logo) : '';
       if (ink) look += ' paired';
       return '<img src="' + esc(src) + '" alt=""' + (named ? ' data-name="' + esc(it.name) + '"' : '') +
         (look === 'lit' ? ' data-was="' + esc(it.logo) + '"' : '') +
@@ -253,58 +261,6 @@
       } catch (e) { return null; }
     }
 
-    /*
-     * A found logo for one colour, which the page's filter gives it: what is
-     * white in a coloured or black picture is cut out, and so is what is black
-     * in a mostly white one, whose colour stays: STAR's star is one of its
-     * letters. Null where that leaves nearly nothing.
-     */
-    function oneCopy(img) {
-      try {
-        var w = Math.min(img.naturalWidth, 160), hh = Math.max(1, Math.round(w * img.naturalHeight / img.naturalWidth));
-        var c = document.createElement('canvas');
-        c.width = w; c.height = hh;
-        var g = c.getContext('2d');
-        g.drawImage(img, 0, 0, w, hh);
-        var data = g.getImageData(0, 0, w, hh), px = data.data, p, all = 0, white = 0, left = 0;
-        for (p = 0; p < px.length; p += 4) {
-          all += px[p + 3];
-          if (Math.min(px[p], px[p + 1], px[p + 2]) > 200) white += px[p + 3];
-        }
-        var pale = white > all * 0.5;
-        for (p = 0; p < px.length; p += 4) {
-          // Shaded between, so that the edges stay smooth.
-          var whiteness = Math.max(0, Math.min(1, (Math.min(px[p], px[p + 1], px[p + 2]) - 130) / 100));
-          var brightness = Math.max(0, Math.min(1, (Math.max(px[p], px[p + 1], px[p + 2]) - 50) / 100));
-          px[p + 3] = Math.round(px[p + 3] * (pale ? brightness : 1 - whiteness));
-          left += px[p + 3];
-        }
-        if (left < all * 0.1) return null;
-        g.putImageData(data, 0, 0);
-        return c.toDataURL('image/png');
-      } catch (e) { return null; }
-    }
-
-    // A found logo with what is white or grey in it turned dark and its colours as they are, or null.
-    function inkCopy(img) {
-      try {
-        var w = Math.min(img.naturalWidth, 160), hh = Math.max(1, Math.round(w * img.naturalHeight / img.naturalWidth));
-        var c = document.createElement('canvas');
-        c.width = w; c.height = hh;
-        var g = c.getContext('2d');
-        g.drawImage(img, 0, 0, w, hh);
-        var data = g.getImageData(0, 0, w, hh), px = data.data;
-        for (var p = 0; p < px.length; p += 4) {
-          // Shaded between, so that the edges stay smooth.
-          var hue = Math.max(px[p], px[p + 1], px[p + 2]) - Math.min(px[p], px[p + 1], px[p + 2]);
-          var grey = Math.max(0, Math.min(1, (120 - hue) / 80));
-          for (var i = p; i < p + 3; i++) px[i] = Math.round(px[i] + (255 - 2 * px[i]) * grey);
-        }
-        g.putImageData(data, 0, 0);
-        return c.toDataURL('image/png');
-      } catch (e) { return null; }
-    }
-
     function judgeLogo(img) {
       var look = 'mark', lit = null;
       try {
@@ -329,7 +285,8 @@
          * so it keeps its own colours.
          */
         else if (light > opaque * 0.1 && dark > opaque * 0.1) look = 'plate';
-        // Mostly dark: warm white even with logos in their own colours. One found (isFound) only where it is black or grey, not a deep red.
+        // Mostly dark: warm white even with logos in their own colours.
+        // One found (isFound) only where it is black or grey, not a deep red.
         else if ((isFound(img.getAttribute('src')) ? ink : dark) > opaque * 0.6) look = 'dark';
         // Nothing drawn: a placeholder, shown as the initials.
         else if (opaque / (w * h) < 0.02) look = 'none';
@@ -344,23 +301,19 @@
         }
         // White lettering with nothing dark in it, and not a whole white picture.
         if ((look === 'mark' || look === 'plate') && light > opaque * 0.6 && dark < opaque * 0.1 && opaque / (w * h) < 0.95) look += ' pale';
-        // A found one's lettering can be white beside a white box with a dark word in it (Yle Teema) or beside colour (Viaplay).
-        else if ((look === 'mark' || look === 'plate') && isFound(img.getAttribute('src')) && light > opaque * 0.4 && opaque / (w * h) < 0.95) look += ' pale';
       } catch (e) {}
       if (look === 'lit') {
         try { window.localStorage.setItem(LOGO_KEY + 'lit.' + img.getAttribute('src'), lit); } catch (e) { look = 'plate'; }
       }
+      if (isFound(img.getAttribute('src')) && look !== 'none') {
+        // Its copies do for a pale one. With none for one colour, it keeps its own.
+        look = look.replace(' pale', '');
+        if (!keepCopies(img, img.getAttribute('src'), look) && look === 'mark') look = 'plate';
+      }
       try { window.localStorage.setItem(LOGO_KEY + img.getAttribute('src'), look); } catch (e) {}
       // Every copy of this logo on the page, at once: by its address as judged, as a lit one's changes.
       var judged = img.getAttribute('src');
-      // Kept for either choice of colours. With no room for it, the logo is drawn as any other.
-      if (isFound(judged) && look !== 'none') {
-        var copy = oneCopy(img);
-        if (copy) try { window.localStorage.setItem(LOGO_KEY + 'one.' + judged, copy); } catch (e) {}
-        copy = / pale$/.test(look) ? inkCopy(img) : null;
-        if (copy) try { window.localStorage.setItem(LOGO_KEY + 'ink.' + judged, copy); } catch (e) {}
-      }
-      var one = oneOf(judged), inked = one ? '' : inkHtml(judged);
+      var one = copyOf('one.', judged), inked = inkHtml(judged);
       var same = /** @type {NodeListOf<HTMLImageElement>} */ (document.querySelectorAll('.glyph img[data-judge]'));
       for (var i = 0; i < same.length; i++) {
         if (same[i].getAttribute('src') !== judged) continue;

@@ -14,7 +14,7 @@ var root = path.join(os.tmpdir(), 'gh-logos-' + process.pid + '-' + Date.now()),
 fs.mkdirSync(root);
 fs.mkdirSync(path.join(root, 'iptv'));
 var PNG = new Buffer('89504e470d0a1a0a00', 'hex');
-var clock = Date.UTC(2026, 11, 26), country = 'FI', lists = [], files = [], offline = false, bad = {};
+var clock = Date.UTC(2026, 11, 26), country = 'FI', lists = [], files = [], offline = false, bad = {}, refused = '';
 var folders = {
   'nordic/finland': ['0_all_logos_mosaic.md', 'mtv3-fi.png', 'yle-teema-fem-fi.png', 'nelonen-fi.png', 'tv5-fi.png'],
   'nordic/sweden': ['tv4-se.png'], 'nordic/denmark': ['tlc-dk.png'], 'nordic/norway': ['tlc-no.png'],
@@ -33,6 +33,7 @@ function getJson(url, cb) {
 function fetchFile(url, file, max, cb) {
   var f = url.split('/main/countries/')[1];
   files.push(f);
+  if (f === refused) return setTimeout(function () { cb(new Error('refused')); }, 0);
   setTimeout(function () { fs.writeFileSync(file, bad[f] ? '<html>' : PNG); cb(null); }, 0);
 }
 function start() {
@@ -42,7 +43,7 @@ function start() {
 }
 // cb once the run is over.
 function run(names, cb) {
-  logos.want(names, true);
+  logos.want(names);
   (function wait() { if (logos.status().busy) return setTimeout(wait, 1); cb(); })();
 }
 
@@ -116,6 +117,31 @@ test('a file that is no PNG is not kept', function (done) {
     assert.equal(logos.find('TV5 HD'), null);
     assert.deepEqual(fs.readdirSync(dir).filter(function (n) { return /tmp$/.test(n); }), []);
     done();
+  });
+});
+
+test('a picture that does not come is asked for again an hour later, the others kept', function (done) {
+  start();
+  fs.unlinkSync(path.join(dir, 'names.json'));
+  logos.load(true);
+  bad = {};
+  refused = 'nordic/finland/tv5-fi.png';
+  run(['TV5 HD', 'France 24', 'TV7 HD'], function () {
+    assert.equal(logos.status().error, 'refused');
+    assert.ok(logos.find('France 24'));
+    refused = '';
+    clock += 3600000;
+    files = [];
+    run(['TV5 HD', 'France 24', 'TV7 HD'], function () {
+      assert.deepEqual(files, ['nordic/finland/tv5-fi.png']);
+      assert.ok(logos.find('TV5 HD'));
+      lists = [];
+      logos.want(['TV7 HD'], true);
+      setTimeout(function () {
+        assert.ok(lists.length > 0, 'switched on again, those not found are looked for at once');
+        done();
+      }, 50);
+    });
   });
 });
 
