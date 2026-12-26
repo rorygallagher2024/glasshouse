@@ -102,12 +102,12 @@ Its colour and transparency are on the [Appearance tab](appearance.md).
 
 ### Use the Bar with Glasshouse Home
 
-* **On the Home button:** switch on **Home button opens Glasshouse Bar**. The first press opens the Bar over the picture, and the second opens Glasshouse Home. For webOS 4 to 11.
+* **On the Home button:** switch on **Home button opens Glasshouse Bar**. The first press opens the Bar over the picture, and the second opens Glasshouse Home. For webOS 4 to 10, and the webOS 11 TVs listed below.
 * **On another button:** choose **Glasshouse Bar** for it on the [Remote tab](remote.md#available-actions).
 
 ??? note "Glasshouse Bar on webOS 11"
 
-    It is offered only on TVs whose key handling Glasshouse knows. So far that is the OLED48C31LA on firmware 44.00.92, the OLED65G33LA on 43.21.71 and the OLED65C45LA on 43.21.96. Choosing it restarts the TV's screen, which takes about 35 seconds, and this happens again each time the TV starts.
+    It is offered only on TVs whose key handling Glasshouse knows. So far that is the OLED48C31LA on firmware 44.00.92, the OLED65G33LA on 43.21.71 and the OLED65C45LA on 43.21.96. Choosing the Bar, or switching **Home button opens Glasshouse Bar** on or off, restarts the TV's screen. That takes about 35 seconds, and it happens again each time the TV starts.
 
 ## Custom launcher
 
