@@ -19,6 +19,7 @@ var names = require('./names');
 var browsers = require('./browsers');
 var typing = require('./typing');
 var barPress = require('./barpress');
+var paceVolumeStep;
 
 /*
  * Measured on a B8 against the built-in player, watching playStateNow move:
@@ -580,13 +581,17 @@ function doControl(action, value, cb, verifyRouting) {
        * The audio service is the fallback where the key is refused.
        */
       if (step === 1 || step === -1) {
-        return luna('com.webos.service.networkinput/test/sendKeyCode',
-                    { keyCode: step === 1 ? KEY_VOLUMEUP : KEY_VOLUMEDOWN }, function (k) {
-          if (k && k.returnValue) return cb({ ok: true });
-          luna(step === 1 ? 'com.webos.audio/volumeUp' : 'com.webos.audio/volumeDown', {}, function (r) {
-            cb({ ok: !!(r && r.returnValue) });
+        var sendStep = function () {
+          if (!config.allowControl) return cb({ ok: false });
+          luna('com.webos.service.networkinput/test/sendKeyCode',
+               { keyCode: step === 1 ? KEY_VOLUMEUP : KEY_VOLUMEDOWN }, function (k) {
+            if (k && k.returnValue) return cb({ ok: true });
+            luna(step === 1 ? 'com.webos.audio/volumeUp' : 'com.webos.audio/volumeDown', {}, function (r) {
+              cb({ ok: !!(r && r.returnValue) });
+            });
           });
-        });
+        };
+        return paceVolumeStep ? paceVolumeStep(sendStep, cb) : sendStep();
       }
       var stepFrom = function (curVol) {
         var target = Math.max(0, Math.min(100, curVol + step));
@@ -1984,6 +1989,7 @@ function init(opts) {
   if (opts.lunaUrgent) lunaUrgent = opts.lunaUrgent;
   if (opts.clearLunaCache) clearLunaCache = opts.clearLunaCache;
   if (opts.config) config = opts.config;
+  paceVolumeStep = opts.paceVolumeStep;
   if (opts.guideSwapped) guideSwappedFn = opts.guideSwapped;
   if (opts.writeSettings) writeSettingsFn = opts.writeSettings;
   if (opts.pointerChanged) pointerChangedFn = opts.pointerChanged;
