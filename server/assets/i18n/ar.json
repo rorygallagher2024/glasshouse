@@ -186,8 +186,8 @@
  "apps.home": {"text": "تخطيط الشاشة الرئيسية", "from": "Home screen layout"},
  "apps.home.asLg": {"text": "على وضع LG الافتراضي", "from": "As LG has it"},
  "apps.home.desc": {"text": "تحديد الأجزاء التي تظهر في شاشة LG الرئيسية، وأي المداخل يظهر كأيقونة بين التطبيقات. يستغرق التغيير بضع ثوانٍ ريثما تعيد الشاشة الرئيسية التشغيل.", "from": "Which parts of LG’s Home screen show, and which inputs have a tile among the apps. A change takes a few seconds, while the Home screen starts again."},
- "apps.home.exp.confirm": {"text": "هل تريد تفعيل تخطيط الشاشة الرئيسية؟\n\nعلى نظام webOS 10، يطبق Glasshouse تخطيطه فوق شاشة LG الرئيسية في كل مرة يشتغل فيها التلفاز، لذا قد تظهر شاشة LG للحظة أولاً، وقد جُرّبت هذه الميزة على عدد محدود من الشاشات. يمكنك استعادة شاشة LG الأصلية أو إيقاف هذا الخيار لإلغاء التغيير.", "from": "Switch on Home screen layout?\n\nOn webOS 10 Glasshouse lays its own Home screen layout over LG’s each time the TV starts, so LG’s can show for a moment first, and it has been tried on only a few TVs. Put back LG’s Home screen, or switching this off, undoes it."},
- "apps.home.exp.desc": {"text": "على نظام webOS 10، يطبق Glasshouse تخطيطه فوق شاشة LG الرئيسية عند كل تشغيل، لذا قد تظهر شاشة LG للحظة أولاً. استعادة شاشة LG أو إيقاف الخيار يلغي التعديل.", "from": "On webOS 10 Glasshouse lays its own Home screen layout over LG’s each time the TV starts, so LG’s can show for a moment first, and it has been tried on only a few TVs. Put back LG’s Home screen, or switching this off, undoes it."},
+ "apps.home.exp.confirm": {"text": "هل تريد تفعيل تخطيط الشاشة الرئيسية؟\n\nعلى نظام webOS 10 و11، يطبق Glasshouse تخطيطه فوق شاشة LG الرئيسية في كل مرة يشتغل فيها التلفاز، لذا قد تظهر شاشة LG للحظة أولاً، وقد جُرّبت هذه الميزة على عدد محدود من الشاشات. يمكنك استعادة شاشة LG الأصلية أو إيقاف هذا الخيار لإلغاء التغيير.", "from": "Switch on Home screen layout?\n\nOn webOS 10 and 11 Glasshouse lays its own Home screen layout over LG’s each time the TV starts, so LG’s can show for a moment first, and it has been tried on only a few TVs. Put back LG’s Home screen, or switching this off, undoes it."},
+ "apps.home.exp.desc": {"text": "على نظام webOS 10 و11، يطبق Glasshouse تخطيطه فوق شاشة LG الرئيسية عند كل تشغيل، لذا قد تظهر شاشة LG للحظة أولاً. استعادة شاشة LG أو إيقاف الخيار يلغي التعديل.", "from": "On webOS 10 and 11 Glasshouse lays its own Home screen layout over LG’s each time the TV starts, so LG’s can show for a moment first, and it has been tried on only a few TVs. Put back LG’s Home screen, or switching this off, undoes it."},
  "apps.home.exp.title": {"text": "ميزة تجريبية على هذا التلفاز", "from": "Experimental on this TV"},
  "apps.home.failed": {"text": "تعذر تعديل الشاشة الرئيسية: {error}", "from": "Could not change the Home screen: {error}"},
  "apps.home.hidden": {"text": "مخفي", "from": "Hidden"},
@@ -1225,8 +1225,8 @@
  "server.devtools.short": {"text": "في وضع المطورين، يتيح لأدوات المطورين على الشبكة فحص تطبيقات الويب في التلفاز بدون نفق SSH. يتركه نظام webOS مفتوحاً بلا كلمة مرور، لذا أبقه مغلقاً ما لم تكن بحاجة إليه.", "from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed."},
  "server.devtools.short.title": {"text": "مصحح أخطاء تطبيقات الويب (Debugger)", "from": "Web app debugger"},
  "server.experimental": {"text": "ميزات تجريبية", "from": "Experimental features"},
- "server.experimental.homeLayout": {"text": "تخطيط الشاشة الرئيسية (webOS 10)", "from": "Home screen layout (webOS 10)"},
- "server.experimental.homeLayout.short": {"text": "يتيح إيقاف أجزاء من شاشة LG الرئيسية على نظام webOS 10 في تبويب «الرئيسية».", "from": "Allows switching off parts of LG’s Home screen on webOS 10, on the Home tab."},
+ "server.experimental.homeLayout": {"text": "تخطيط الشاشة الرئيسية (webOS 10 و11)", "from": "Home screen layout (webOS 10 and 11)"},
+ "server.experimental.homeLayout.short": {"text": "يتيح إيقاف أجزاء من شاشة LG الرئيسية على نظام webOS 10 و11 في تبويب «الرئيسية».", "from": "Allows switching off parts of LG’s Home screen on webOS 10 and 11, on the Home tab."},
  "server.experimental.fast": {"text": "120 إطارًا في الثانية", "from": "120 frames a second"},
  "server.experimental.fast.warn": {"text": "ميزة تجريبية، وجُرّبت على عدد قليل من أجهزة التلفاز حتى الآن. تغيّر ذاكرة نظام التلفاز أثناء عمله. إعادة تشغيل التلفاز تلغي التغيير.", "from": "Experimental, and tried on few TVs so far. It changes the memory of the TV's running system. Restarting the TV clears the change."},
  "server.experimental.fast.confirm": {"text": "هل تريد تشغيل 120 إطارًا في الثانية؟ جُرّبت الميزة على عدد قليل من أجهزة التلفاز حتى الآن. إذا حدث خطأ ما، فأعد تشغيل التلفاز.", "from": "Switch on 120 frames a second? It has been tried on few TVs so far. If anything goes wrong, restart the TV."},
@@ -5461,5 +5461,7 @@
 "srv.ha.cat.inputSettings": {"text":"إعدادات المدخلات","from":"Input settings"},
 "srv.ha.cat.inputSettings.desc": {"text":"تنسيق الصوت لكل مدخل HDMI وHDMI Deep Colour للمدخل المعروض على الشاشة. معطّلة افتراضياً.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
 "srv.ha.cat.otherSettings": {"text":"إعدادات أخرى","from":"Other settings"},
-"srv.ha.cat.otherSettings.desc": {"text":"سرعة وحجم مؤشر Magic Remote، ورفع سجلات التصحيح والأعطال من التلفاز. معطّلة افتراضياً.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
+"srv.ha.cat.otherSettings.desc": {"text":"سرعة وحجم مؤشر Magic Remote، ورفع سجلات التصحيح والأعطال من التلفاز. معطّلة افتراضياً.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
+ "srv.home.myPage": {"text": "صفحتي", "from": "My Page"},
+ "srv.home.myPage.desc": {"text": "الصفحة بملء الشاشة على يسار الشاشة الرئيسية.", "from": "The full-screen page to the left of the main Home screen."}
 }

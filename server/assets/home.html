@@ -1051,6 +1051,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     keepBehindGuide: function () { return false; },
     togglePlayerGuide: noop,
     openLast: function () { return false; },
+    channelOf: function () { return null; },
+    playingTv: function () { return false; },
     openPlayer: noop,
     openPlayerMenu: noop,
     playerWheel: noop,
@@ -1201,6 +1203,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       stopPreview: stopPreview,
       tilePreview: tilePreview,
       toast: toast,
+      tvTileChannel: tvTileChannel,
       wallVideoYield: wallVideoYield,
       within: within,
       layout: function () { return layout; },
@@ -3444,11 +3447,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     setTimeout(function () { open(after); }, FADE_MS);
   }
 
-  // The guide from its tile, in IPTV's row or the Inputs row. With no IPTV row its files come only now.
-  function openGuideTile(kind) {
-    if (iptv.lineupReady() || iptv.lineupItems().length) return iptv.openGuide(null);
+  // The guide from its tile, in IPTV's row or the Inputs row, or a channel of the TV's
+  // (plays: its id in the guide, or LAST_TV for the one last watched, with the guide where there is none).
+  // With no IPTV row its files come only now.
+  function openGuideTile(kind, plays) {
+    if (iptv.lineupReady() || iptv.lineupItems().length) return openFromTile(plays);
     // The lineup callback retries this press unless the user moves on.
     guideTilePending = kind;
+    playPending = plays || '';
     loadIptv(function () {
       if (iptvFailed) {
         guideTilePending = '';
@@ -3456,6 +3462,34 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       }
       iptv.loadLineup();
     });
+  }
+
+  function openFromTile(plays) {
+    var it = iptv.channelOf(plays === LAST_TV ? tvTilePlays() : plays);
+    if (!it) return iptv.openGuide(null);
+    iptv.openPlayer(it, null, null, rowKey());
+  }
+
+  function tvTile() { return ((data && data.devices) || []).filter(function (d) { return d.tuner; })[0]; }
+  // The guide's id of the channel the TV's tile names, which OK on it plays, or ''. The IPTV app has no tile.
+  function tvTilePlays() {
+    var tile = tvTile();
+    return (tile ? tile.channel && tile.channel.plays : data && data.lastTv) || '';
+  }
+  // The tile's channel after another was watched here, ahead of the next catalogue, which is then read whole.
+  function tvTileChannel(channel) {
+    if (!data) return;
+    var tile = tvTile();
+    if (tile) tile.channel = channel;
+    data.lastTv = (channel && channel.plays) || null;
+    data.rev = null;
+    if (tile && !iptv.player.open && !state.arranging) renderWhenStill();
+  }
+
+  // Whether the TV's tile opens in Glasshouse: its own channels play there, as chosen on the TV & Radio tab.
+  function tvOpensHere() {
+    var st = data.iptvStatus;
+    return !!(st && st.tuner && st.tunerHere);
   }
 
   function activate() {
@@ -3489,6 +3523,15 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (kind === 'dev' && it.kind === 'guide') {
       if (byRecent(kind)) postJson('/api/home/open', { kind: kind, id: it.id });
       return openGuideTile(kind);
+    }
+    if (kind === 'dev' && it.tuner && tvOpensHere()) {
+      if (byRecent(kind)) postJson('/api/home/open', { kind: kind, id: it.id, here: true });
+      return openGuideTile(kind, LAST_TV);
+    }
+    // One of the TV's own channels, where it plays in Glasshouse.
+    if (kind === 'ch' && it.plays) {
+      if (byRecent(kind)) postJson('/api/home/open', { kind: kind, id: it.id, here: true });
+      return openGuideTile(kind, it.plays);
     }
     // The input goes back to its own app, which opens it full screen.
     var preview = tilePreview.target;
@@ -3860,7 +3903,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!it) return null;
     if (row === 'dev' && it.tuner) {
       var ch = it.channel;
-      return ch && ch.id && !hidden('dev', it.id) ? { key: 'ch' + ch.id, row: row, col: col, item: ch, port: 0 } : null;
+      // One that asks for the PIN is not previewed without it.
+      return ch && ch.id && !ch.locked && !hidden('dev', it.id) ? { key: 'ch' + ch.id, row: row, col: col, item: ch, port: 0 } : null;
     }
     if (row === 'dev' && !it.unused && it.port >= 1 && it.port <= 4) return { key: 'hdmi' + it.port, row: row, col: col, item: it, port: it.port };
     if (row === 'iptv' && !it.add && !it.guide && iptv.inPlayer(it) && !iptv.tvUnplayable(it) && !iptv.lockedNow(it)) return { key: 'tv' + it.id, row: row, col: col, item: it, port: 0, tv: true };
@@ -3880,6 +3924,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (lastOn.kind === 'input' && list[i].port === lastOn.port && (target = tileTarget('dev', list[i], i))) return target;
     }
     if (lastOn.kind === 'channel' && lastOn.channel && lastOn.channel.id) {
+      // Where the channels play in Glasshouse, its tile's own channel, which can be another.
+      if (tuner && tvOpensHere()) return tuner;
       if (tuner) return { key: 'ch' + lastOn.channel.id, row: 'dev', col: tuner.col, item: lastOn.channel, port: 0 };
       if (layout.previewInTile !== true) return { key: 'ch' + lastOn.channel.id, row: 'dev', col: -1, item: lastOn.channel, port: 0 };
     }
@@ -5354,7 +5400,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * guide (lib/remotekeys): only a launch says so, as a return to the view
    * finds the last launch's parameters still there.
    */
-  var guideAsked = false, guideTilePending = '';
+  var guideAsked = false, guideTilePending = '', playPending = '', LAST_TV = 'last-tv';
   /*
    * Opened by the Guide key while Glasshouse Home is switched off (webOS 4,
    * lib/remotekeys) or by the standalone Glasshouse IPTV app (?mode=iptv): the
@@ -5394,7 +5440,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // When the Glasshouse IPTV app was opened with nothing asked for, 0 otherwise:
   // on the channel last watched, where that is switched on (layout.iptvOpenLast).
   var lastAsked = 0;
-  function openingLast() { return !!lastAsked && !!(layout && layout.iptvOpenLast); }
+  // Opened from the TV's tile in a bar: on the last of the TV's own channels, whatever the setting.
+  var tvAsked = false;
+  function openingLast() { return !!lastAsked && (tvAsked || !!(layout && layout.iptvOpenLast)); }
   var LOADED_KEY = 'glasshouse.home.loaded';
   /*
    * Each launch replaces the last one's request, so a Home press after Guide
@@ -5439,6 +5487,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       ? { pl: pl, key: key, at: Date.now() } : null;
     guideAsked = p.glasshouse === 'guide' || (iptvAppMode && !playAsked);
     lastAsked = iptvAppMode && !playAsked && p.glasshouse !== 'guide' && !(atLoad && queryParam('guide') === '1') ? Date.now() : 0;
+    tvAsked = !!lastAsked && (p.glasshouse === 'tv' || (atLoad && queryParam('tv') === '1'));
     // Opened for the guide: black until it is drawn, rather than the rows a
     // moment before it, and the rows after all should it not come.
     if (atLoad && (guideAsked || playAsked)) {
@@ -5475,7 +5524,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       var from = guideTilePending;
       guideTilePending = '';
       if (!guideAsked && !playAsked && !document.hidden && rowKey() === from && !state.arranging &&
-          !finder.open && !recents.open && !iptv.player.open && !iptv.guide.open) return iptv.openGuide(null);
+          !finder.open && !recents.open && !iptv.player.open && !iptv.guide.open) return openFromTile(playPending);
     }
     // The guide is the whole lineup, as from its tile: with nothing starred the row is empty, and the lineup may still be on its way (loadLineup asks again).
     if (!guideAsked || !data || !layout) return;
@@ -5497,7 +5546,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (!iptv.lineupReady() && Date.now() - lastAsked < 20000) return setTimeout(openAskedGuide, 700);
       lastAsked = 0;
       clearForPlayer();
-      if (iptv.openLast()) {
+      if (tvAsked ? iptv.openLast(tvTilePlays()) : iptv.openLast()) {
         guideAsked = false;
         return guideShown();
       }
@@ -7325,14 +7374,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
     guideLaunch();
     // Opened again over the channel playing: it stays, without the guide over it.
-    if (openingLast() && iptv.player.open) {
+    if (openingLast() && iptv.player.open && (!tvAsked || iptv.playingTv())) {
       guideAsked = false;
       lastAsked = 0;
       if (iptv.guide.open) iptv.closeGuide();
     }
     // A Guide press over the player belongs to this session. The normal
     // Home relaunch resets the view and gives up the decoder.
-    if (guideAsked && iptv.keepBehindGuide()) {
+    if (guideAsked && !(tvAsked && openingLast()) && iptv.keepBehindGuide()) {
       guideAsked = false;
       /*
        * One launch can reach the page as two relaunches: on an OLED65B8SLC
