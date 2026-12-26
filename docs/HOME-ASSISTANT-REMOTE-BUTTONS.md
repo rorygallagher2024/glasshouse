@@ -12,8 +12,9 @@ These buttons work, if your remote has them:
 | :-- | :-- |
 | **Colours** | `red`, `green`, `yellow`, `blue` |
 | **Channels** | `channelup`, `channeldown` |
-| **Streaming** | `netflix`, `amazon` (Prime Video), `disneyplus`, `lgchannels`, `rakutentv`, `movies`, `alexa` |
+| **Streaming** | `netflix`, `amazon` (Prime Video), `disneyplus`, `lgchannels`, `rakutentv`, `slingtv`, `movies`, `alexa` |
 | **Voice** | `voice` (the microphone), `googleassistant` |
+| **Menu / utility** | `homehub` (Home Hub / Input), `guide`, `multikey` (`?`), `screenremote` (`123`) |
 
 > [!TIP]
 > The button still does its usual job on the TV. To stop that, set it to **Home Assistant** on the [Remote tab](dashboard/remote.md#remote-keys).

@@ -39,6 +39,12 @@ var BUTTON_CODES = {
   428: 'voice',
   1083: 'movies',
   1117: 'googleassistant',
+  // Additional MR25GA / Remote tab keys, IR_KEY_* in /usr/share/X11/xkb/keycodes/lg less 8.
+  362: 'guide',
+  994: 'screenremote',
+  1023: 'homehub',
+  1107: 'slingtv',
+  1124: 'multikey',
   18874385: 'red',
   18874386: 'green',
   18874387: 'yellow',

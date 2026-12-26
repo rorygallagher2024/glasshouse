@@ -35,7 +35,7 @@ Presses always reach Home Assistant, whatever the button is set to under [Remote
 
 | Entity | Type | Event Types | Topic |
 |---|---|---|---|
-| `event.lg_tv_remote_button` | `event` | `red`, `green`, `yellow`, `blue`, `channelup`, `channeldown`, `netflix`, `amazon` (Prime Video), `disneyplus`, `lgchannels`, `rakutentv`, `movies`, `alexa`, `googleassistant`, `voice` (the microphone) | `lgtv/events/button` |
+| `event.lg_tv_remote_button` | `event` | `red`, `green`, `yellow`, `blue`, `channelup`, `channeldown`, `netflix`, `amazon` (Prime Video), `disneyplus`, `lgchannels`, `rakutentv`, `slingtv`, `movies`, `alexa`, `googleassistant`, `voice` (the microphone), `homehub` (Home Hub / Input), `guide`, `multikey` (`?`), `screenremote` (`123`) | `lgtv/events/button` |
 
 When a button is pressed, the server publishes a JSON payload to the event topic:
 
@@ -60,7 +60,7 @@ Its form asks for the TV's Remote Button entity, the button, what it controls an
 
 1. Go to **Settings** → **Automations & Scenes** → **Create Automation**.
 2. Under **When** (Triggers), choose **Entity** → **State**, select entity **Remote Button** (`event.lg_tv_remote_button`), and leave the attribute and the from and to states empty, so every press triggers it.
-3. Under **And if** (Conditions), add **Template** with `{{ trigger.to_state.attributes.event_type == 'red' }}`, using the button wanted: a color (`red`, `green`, `yellow`, `blue`), a channel key (`channelup`, `channeldown`), a streaming button (`netflix`, `amazon`, `disneyplus`, `lgchannels`, `rakutentv`, `movies`, `alexa`), `googleassistant` or the microphone, `voice`.
+3. Under **And if** (Conditions), add **Template** with `{{ trigger.to_state.attributes.event_type == 'red' }}`, using the button wanted: a color (`red`, `green`, `yellow`, `blue`), a channel key (`channelup`, `channeldown`), a streaming button (`netflix`, `amazon`, `disneyplus`, `lgchannels`, `rakutentv`, `slingtv`, `movies`, `alexa`), a menu/utility key (`homehub`, `guide`, `multikey`, `screenremote`), `googleassistant` or the microphone, `voice`.
 4. Under **Then do** (Actions), add any action you want (e.g. toggle lights, run a script, set a scene).
 
 The button is checked in a condition rather than in the trigger's **Attribute** and **To** fields: a trigger on the attribute fires only when it changes, so pressing the same button twice in a row would run the automation once.
