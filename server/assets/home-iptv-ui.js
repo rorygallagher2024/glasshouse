@@ -129,8 +129,10 @@
      * warm white either way, as it would not show on Home's black. A pale one
      * ("mark pale", "plate pale") is dark on a list's white row in focus.
      */
-    function lookClass(look) {
-      return h.layout() && h.layout().tvLogoColours === true ? look.replace('mark', 'own') : look;
+    // One found for the TV's own channel (lib/iptv-logos) is a colour picture, often a white word in a coloured box, which one colour would fill in.
+    function keepsColour(src) { return /[?&]look=own$/.test(src || ''); }
+    function lookClass(look, src) {
+      return keepsColour(src) || (h.layout() && h.layout().tvLogoColours === true) ? look.replace('mark', 'own') : look;
     }
     function hasLogo(it) {
       if (!it.logo || !logosShown()) return false;
@@ -156,7 +158,7 @@
       }
       return '<img src="' + esc(src) + '" alt=""' + (named ? ' data-name="' + esc(it.name) + '"' : '') +
         (look === 'lit' ? ' data-was="' + esc(it.logo) + '"' : '') +
-        (look ? ' class="' + lookClass(look) + '"' : ' data-judge="1" style="visibility:hidden"') + '>';
+        (look ? ' class="' + lookClass(look, it.logo) + '"' : ' data-judge="1" style="visibility:hidden"') + '>';
     }
 
     // Wired after each draw: judges a new logo, and puts the name, or nothing, in a broken one's place.
@@ -253,8 +255,8 @@
          * so it keeps its own colours.
          */
         else if (light > opaque * 0.1 && dark > opaque * 0.1) look = 'plate';
-        // Mostly dark: warm white even with logos in their own colours.
-        else if (dark > opaque * 0.6) look = 'dark';
+        // Mostly dark: warm white even with logos in their own colours. One that keeps them only where it is black or grey, not a deep red.
+        else if ((keepsColour(img.getAttribute('src')) ? ink : dark) > opaque * 0.6) look = 'dark';
         // Nothing drawn: a placeholder, shown as the initials.
         else if (opaque / (w * h) < 0.02) look = 'none';
         /*
@@ -282,7 +284,7 @@
           if (up.tagName === 'SECTION' && up.getAttribute('data-key')) { rowChanged(up.getAttribute('data-key')); break; }
         }
         if (look === 'none') { /** @type {any} */ (same[i]).onerror(); continue; }
-        same[i].className = lookClass(look);
+        same[i].className = lookClass(look, judged);
         if (look === 'lit') { same[i].setAttribute('data-was', judged); same[i].src = lit; }
         same[i].removeAttribute('data-judge');
         same[i].style.visibility = '';

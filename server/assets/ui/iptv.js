@@ -675,7 +675,7 @@ async function homeTvLoad() {
   } catch (e) { homeGuideKey = null; }
   // While a playlist is being read, the section follows it.
   clearTimeout(homeTvPoll);
-  if (homeTv && homeTv.playlists.some(p => p.refreshing || p.queued)) {
+  if (homeTv && (homeTv.playlists.some(p => p.refreshing || p.queued) || (homeTv.tuner && homeTv.tuner.logos && homeTv.tuner.logos.busy))) {
     homeTvPoll = setTimeout(async () => { if (activeTab !== 'iptv') return; await homeTvLoad(); renderHomeTv(); }, 3000);
   }
 }
@@ -1357,6 +1357,19 @@ function homeTvTunerHtml() {
     </div>
     <div class="iptv-source-acts"><button type="button" class="pill pill-toggle ${u.on ? 'good' : 'idle'}" id="iptv-tuner" aria-label="${esc(t('home.tv.tunerTitle', 'This TV’s own channels'))}" aria-pressed="${u.on}" ${iptvWritable() && !iptvTunerBusy ? '' : 'disabled'} onclick="homeTvSetTuner(${u.on ? 'false' : 'true'})">${esc(u.on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
     ${homeTvTunerWhereHtml(u)}
+    ${homeTvTunerLogosHtml(u)}
+  </div>`;
+}
+// Logos the TV has none for, looked up on GitHub (lib/iptv-logos). Left out where the TV has them all.
+function homeTvTunerLogosHtml(u) {
+  const l = u.logos;
+  if (!u.on || !l || !(l.wanted || l.on)) return '';
+  const state = !l.on ? '' : l.busy ? t('home.tv.tunerLogosBusy', 'Looking for logos…')
+    : l.error && !l.found ? l.error : t('home.tv.tunerLogosFound', 'Found {n} of {total}', { n: l.found.toLocaleString(), total: l.wanted.toLocaleString() });
+  return `<div class="iptv-source-opt" id="iptv-tuner-logos-row">
+    <div class="iptv-source-main"><span class="iptv-source-name">${esc(t('home.tv.tunerLogos', 'Find missing logos'))}</span>
+      <div class="iptv-source-meta">${esc(t('home.tv.tunerLogosDesc', 'Gets logos the TV doesn’t have from tv-logos, a public collection on GitHub, by channel name.'))}${state ? ' ' + esc(state) : ''}</div></div>
+    <button type="button" class="pill pill-toggle ${l.on ? 'good' : 'idle'}" id="iptv-tuner-logos" aria-label="${esc(t('home.tv.tunerLogos', 'Find missing logos'))}" aria-pressed="${l.on}" ${iptvWritable() && !iptvTunerBusy ? '' : 'disabled'} onclick="homeTvPostTuner({ logos: ${l.on ? 'false' : 'true'} })">${esc(l.on ? t('common.on', 'On') : t('common.off', 'Off'))}</button>
   </div>`;
 }
 // Where OK opens them. Left out on a TV whose channels only LG's Live TV can show (lib/iptv-tuner, lg).

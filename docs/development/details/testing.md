@@ -28,6 +28,8 @@ a redacted diagnostics download when the memory sample fails.
 
 `test-read-token-manage.js` checks generating and removing the read-only token: only with the main token, not from the TV or a browser signed in with the password, saved beside the other settings, shown once and in use without a restart. The dashboard check `visitServerTab` covers its row.
 
+`test-iptv-logos.js` checks the logos looked up for the TV's own channels: names matched whole, the country's folder first, only the channels given asked for, what was found kept over a restart, and a failure tried again an hour later.
+
 `test-tvchannels.js` checks the TV's own channels for Home Assistant: every option different, the channel on in Live TV or in Glasshouse, one put on by its option, number, name or id, and an empty answer asked again. `test-home.js` checks that Live TV's channel is followed for it with Home off.
 
 `test-ha.js` also checks that Home Assistant receives the TV display state, wake reason, and live IPTV programme metadata. It checks every known power state against the display enum, unknown readings, empty IPTV values and removal of retained sensor discovery when the media player is published.

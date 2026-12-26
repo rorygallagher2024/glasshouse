@@ -15,6 +15,10 @@
 .tv .glyph img{max-width:160px;max-height:32px}
 .tv .gname{display:block;max-width:100%;font-family:'Outfit',sans-serif;font-size:32px;line-height:32px;font-weight:400;overflow:hidden;text-overflow:ellipsis}
 .tv.nologo .nm{display:none}
+/* One of the TV's own channels in the Channels row: its logo across from its number. */
+.ch .top{display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;-webkit-align-items:center;align-items:center;height:40px}
+.ch .top .glyph{-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:12px}
+.ch .top .glyph img{max-width:100px;max-height:36px}
 .glyph img.mark,.glyph img.dark{-webkit-filter:brightness(0) invert(.93) sepia(.08);filter:brightness(0) invert(.93) sepia(.08)}
 .glyph img.plate,.glyph img.lit{border-radius:6px;opacity:.85}
 .glyph .mono{font-family:'Outfit',sans-serif;font-size:48px;line-height:.9;font-weight:300;letter-spacing:-.5px}

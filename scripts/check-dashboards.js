@@ -7255,7 +7255,8 @@ async function visitGuideOpeningTab(browser, base, problems) {
 async function visitTvChannels(browser, base, problems) {
   const fail = m => problems.push('the TV\'s own channels: ' + m);
   const posts = [];
-  let tuner = { supported: true, on: true, channels: 2, here: 2, playsHere: false, reading: false, sources: ['satellite'] };
+  let tuner = { supported: true, on: true, channels: 2, here: 2, playsHere: false, reading: false, sources: ['satellite'],
+    logos: { on: false, busy: false, error: '', wanted: 2, found: 0 } };
   const now = Date.now(), half = 30 * 60000, at = Math.floor(now / half) * half;
   const own = [
     { id: 'p0000000000:t1', pl: 'p0000000000', key: 't1', sid: 's0000000a', number: '101', name: 'Harbour One', group: 'satellite', tuner: 'satellite' },
@@ -7273,6 +7274,7 @@ async function visitTvChannels(browser, base, problems) {
     if (url.pathname.endsWith('/tuner')) {
       posts.push(post);
       tuner = 'playsHere' in post ? Object.assign({}, tuner, post)
+        : 'logos' in post ? Object.assign({}, tuner, { logos: { on: post.logos, busy: false, error: '', wanted: 2, found: post.logos ? 1 : 0 } })
         : Object.assign({}, tuner, { on: post.on, channels: post.on ? 2 : 0, sources: post.on ? ['satellite'] : [] });
       return reply({ ok: true, tuner });
     }
@@ -7316,6 +7318,9 @@ async function visitTvChannels(browser, base, problems) {
     await where.selectOption('here');
     if (!await waitUntil(page, async () => await where.isEnabled() && await where.inputValue() === 'here')) fail('Open TV channels in did not take Glasshouse');
     if (JSON.stringify(posts[2]) !== '{"playsHere":true}') fail('Open TV channels in sent ' + JSON.stringify(posts[2]));
+    await page.click('#iptv-tuner-logos');
+    if (!await waitUntil(page, async () => /Found 1 of 2/.test(await page.locator('#iptv-tuner-logos-row').textContent()))) fail('Find missing logos does not say what it found');
+    if (JSON.stringify(posts[3]) !== '{"logos":true}') fail('Find missing logos sent ' + JSON.stringify(posts[3]));
     tuner = Object.assign({}, tuner, { here: 0 });
     await page.reload();
     await page.waitForSelector('#iptv-tuner', { state: 'attached' });

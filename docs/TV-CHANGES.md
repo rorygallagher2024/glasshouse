@@ -80,6 +80,7 @@ Glasshouse answers on your own network, on port 8080. It connects out only for t
 | **Apps, add-ons and launchers** | The Homebrew Channel, GitHub and any catalogues you add | When you open or use them |
 | **Home Assistant** | Your broker and your Home Assistant | All the time |
 | **IPTV** | Your provider | Every night, and every six hours for the guide |
+| **Missing logos for the TV's own channels** | GitHub | When you switch it on, and for new channels |
 | **Weather from the internet** | Open-Meteo, with your place's coordinates | Every 30 minutes, while the screen is on |
 | **News** | The feeds you add | Every 10 minutes, while they show |
 | **Picture frame** | The museum or archive you pick | While it shows |

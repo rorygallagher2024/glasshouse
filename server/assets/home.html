@@ -374,7 +374,7 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 .alt-tiles .dev.last.focus:not(.live) .st em,.alt-tiles .sp.onnow.focus .when{color:#805009}
 .alt-tiles .ch.focus:not(.live) .bar{background:#c5cfda}
 .alt-tiles .ch.focus:not(.live) .bar i{background:#334455}
-.alt-tiles .tv.focus:not(.live) .glyph img.mark{-webkit-filter:brightness(0);filter:brightness(0)}
+.alt-tiles .ch.focus:not(.live) .glyph img.mark{-webkit-filter:brightness(0);filter:brightness(0)}
 .alt-tiles .tv.focus:not(.live) .glyph svg,.alt-tiles .tv.focus:not(.live) .glyph .mono,
 .alt-tiles .sp.focus .when{color:#334455}
 /* The Appearance tab's Black: an outline in focus, drawn as a shadow as above. */
@@ -1816,7 +1816,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     ch: function (c, i) {
       var cls = 'tile ch' + (hidden('ch', c.id) ? ' hidden' : '');
       var shows = guideData[c.id] || [];
-      var body = '<div class="num">' + esc(c.number) + '</div><div class="nm">' + esc(c.name) + '</div>';
+      var num = '<div class="num">' + esc(c.number) + '</div>';
+      if (iptv.hasLogo(c)) num = '<div class="top">' + num + '<div class="glyph">' + iptv.glyphHtml(c) + '</div></div>';
+      var body = num + '<div class="nm">' + esc(c.name) + '</div>';
       if (shows.length) {
         var on = shows[0], pct = Math.max(0, Math.min(100, (Date.now() - on.start) / (on.end - on.start) * 100));
         body += '<div class="prog">' + esc(on.title) + '</div><div class="bar"><i></i></div>';
@@ -6801,6 +6803,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         iptv.refreshTvGuide();
         if (finder.open) iptv.loadReminders();
       });
+      // The Channels row's logos are drawn by IPTV's files, once Home is up.
+      else if (iptv === IPTV_OFF && !iptvFailed && layout.showTvLogos !== false && (r.channels || []).some(function (c) { return c.logo; })) {
+        loadIptv(function () { if (data === r && !state.arranging) { iptv.loadLineup(); render(); } });
+      }
       if (!layout.hintSeen) {
         toast(t('home.hint.title', 'Hold OK to arrange'), t('home.hint.desc', 'Move or hide tiles and rows. LG\'s Home is the last tile in Apps.'), 'note');
         postJson('/api/home/layout', { hintSeen: true });

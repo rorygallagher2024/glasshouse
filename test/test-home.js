@@ -1457,6 +1457,20 @@ step('the TV\'s tile names Glasshouse for the bars to open where the TV\'s own c
   });
 });
 
+step('the Channels row has the logos the TV or the collection has for its channels', function (done) {
+  start({}, { iptv: {
+    rowItems: function () { return []; }, rowStatus: function () { return {}; }, hasPlaylists: function () { return true; }, onHome: function () { return false; },
+    revision: function () { return 1; }, tunerLogo: function (id) { return id === 'c1' ? '/api/iptv/logo?id=1' : null; }
+  } });
+  tv.channels = ['c1', 'c2'];
+  home.setLayout({ channels: ['c1', 'c2'] }, function () {
+    home.catalogue(function (c) {
+      assert.deepEqual(c.channels.map(function (ch) { return [ch.id, ch.logo]; }), [['c1', '/api/iptv/logo?id=1'], ['c2', undefined]]);
+      done();
+    });
+  });
+});
+
 step('the TV\'s own channels alone put a TV Guide tile beside the TV\'s, sent apart from the inputs', function (done) {
   var onHome = false, own = true;
   start({ order: { app: [], dev: ['hdmi1'], ch: [] } }, { iptv: {

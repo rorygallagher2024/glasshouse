@@ -22143,6 +22143,10 @@
  "home.tv.tunerWhere": {"text": "Otvaraj TV kanale u", "from": "Open TV channels in"},
  "home.tv.tunerWhereDesc": {"text": "Glasshouse ih pušta u istom plejeru kao i ostale kanale, sa pregledom u vodiču. LG TV uživo ima titlove, crveno dugme i vaša podešavanja slike za TV kanale.", "from": "Glasshouse plays them in the same player as your other channels, with a preview in the guide. LG’s Live TV has subtitles, the red button and your picture settings for TV channels."},
  "home.tv.tunerWhereLg": {"text": "LG TV uživo", "from": "LG’s Live TV"},
+ "home.tv.tunerLogos": {"text": "Pronađi logotipe koji nedostaju", "from": "Find missing logos"},
+ "home.tv.tunerLogosDesc": {"text": "Preuzima logotipe koje televizor nema iz tv-logos, javne zbirke na GitHubu, prema nazivu kanala.", "from": "Gets logos the TV doesn’t have from tv-logos, a public collection on GitHub, by channel name."},
+ "home.tv.tunerLogosBusy": {"text": "Traženje logotipa…", "from": "Looking for logos…"},
+ "home.tv.tunerLogosFound": {"text": "Pronađeno {n} od {total}", "from": "Found {n} of {total}"},
  "home.tv.menuLg": {"text": "Otvori u LG TV uživo", "from": "Open in LG’s Live TV"},
  "home.tv.menuLgDesc": {"text": "Za titlove, crveno dugme i LG menije", "from": "For subtitles, the red button and LG’s own menus"},
   "home.tv.sourceNet": {

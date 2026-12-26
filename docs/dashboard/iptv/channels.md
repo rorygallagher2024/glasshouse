@@ -70,3 +70,5 @@ Under **Settings → Guide and playback**:
 
 * **Channel logos** shows logos instead of names.
 * **Logos in their own colours** is off to begin with, so most logos are drawn in the same warm white and match.
+
+If the TV's own channels have no logos, switch on **Find missing logos** under **Settings → Sources**.
