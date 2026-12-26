@@ -5322,8 +5322,8 @@
     "from": "Return to the last input when an app closes"
   },
   "home.closeToInputDesc": {
-    "text": "Kada se aplikacija zatvori, televizor se vraća na poslednji ulaz, na primer TV uživo ili HDMI, umesto da otvori Glasshouse Home. Dugme Home i dalje otvara Glasshouse Home.",
-    "from": "When an app closes, the TV goes back to its last input, such as Live TV or HDMI, instead of opening Glasshouse Home. The Home button still opens Glasshouse Home."
+    "text": "Kada se aplikacija zatvori, televizor se vraća na poslednji ulaz, na primer TV uživo ili HDMI, umesto da otvori Glasshouse Home. Dugme Home i dalje otvara Glasshouse Home. Aplikacija otvorena preko kanala u Glasshouse IPTV vraća se na taj kanal.",
+    "from": "When an app closes, the TV goes back to its last input, such as Live TV or HDMI, instead of opening Glasshouse Home. The Home button still opens Glasshouse Home. An app opened over a Glasshouse IPTV channel goes back to that channel."
   },
   "srv.home.closeToInputFailed": {
     "text": "televizor nije dozvolio promenu onoga što se otvara kada se aplikacija zatvori",

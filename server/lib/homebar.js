@@ -499,7 +499,7 @@ function keySet() {
   poke();
 }
 
-module.exports = { init: init, syncLastApp: syncLastApp, lastInputSet: function () { return lastAppSet; }, restoreLastApp: restoreForGood, start: start, poke: poke, keySet: keySet, enable: enable, disable: disable, homeKey: homeKey, openLgHome: openLgHome,
+module.exports = { init: init, syncLastApp: syncLastApp, lastInputWanted: lastInputWanted, lastInputSet: function () { return lastAppSet; }, restoreLastApp: restoreForGood, start: start, poke: poke, keySet: keySet, enable: enable, disable: disable, homeKey: homeKey, openLgHome: openLgHome,
   enabled: enabled, besideHome: besideHome, keepsApp: function () { return taking || enabled(); }, status: status, runningChanged: runningChanged, APP: APP };
 
 // tvwebctl restore-keys, before uninstalling: what opens after an app as LG had it.

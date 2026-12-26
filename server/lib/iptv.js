@@ -169,6 +169,7 @@ var FRONT_MS = 15000;
 var frontUntil = 0;
 var playedAt = 0;     // when a channel last played full screen
 var playing = null;   // 'playlist:key' of the channel Home plays full screen
+var stopped = null;   // { id, at } of the last one, once it stopped
 // Background jobs waiting, and the one running, and the interactive one.
 var queue = [];
 var running = { background: null, interactive: null };
@@ -3664,6 +3665,13 @@ function front(on) {
   if (on !== was && frontFn) { try { frontFn(); } catch (e) {} }
 }
 
+// The channel on full screen, or the last one: its 'playlist:key' and how long ago it stopped, 0 while it is on.
+function lastOnScreen() {
+  var t = nowMs();
+  if (playing && shownUntil) return { id: playing, stoppedAgo: Math.max(0, t - shownUntil) };
+  return stopped ? { id: stopped.id, stoppedAgo: t - stopped.at } : null;
+}
+
 /*
  * Audio-only IPTV radio streams have no video plane, so webOS tvpower treats
  * the TV as idle and fires the screen saver. It is held back while radio is
@@ -3679,6 +3687,7 @@ var radioSaverFn = function () { return false; };
 
 function lease(on, full, open, radio) {
   var shown = on && (full || open === true);
+  if (!shown && playing) stopped = { id: playing, at: Math.min(nowMs(), shownUntil || nowMs()) };
   if (!shown) playing = null;
   if (on && full) playedAt = nowMs();
   leaseUntil = on ? nowMs() + LEASE_MS : 0;
@@ -4128,6 +4137,7 @@ module.exports = {
   // Radio plays full screen and the screen saver may come over it.
   radioUnderSaver: function () { return nowMs() < radioUntil && radioSaverFn(); },
   nowPlaying: nowPlaying,
+  lastOnScreen: lastOnScreen,
   haChannels: haChannels,
   revision: function () { return revision; },
   // Whether the guide has anything to show: a playlist, or the TV's own channels.

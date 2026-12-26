@@ -843,6 +843,10 @@ input put back once the TV is on. `test-home-early.js` has the input's page open
 that input itself where the server does not answer, and `test-home.js` the
 switch with Glasshouse Home switched on, the IPTV app removed and an uninstall.
 
+`test-iptvreturn.js` checks which apps go back to the Glasshouse IPTV channel
+they were opened over as they close, and `test-home.js` that it is opened
+before the TV opens its last input.
+
 `test-iptv-headings.js` checks which names in a provider's list are
 headings left out of search and browse (`### UK General ###`), and that one
 written the same way that names a guide (`*** DYN Programm Guide ***`) is not.

@@ -1252,11 +1252,17 @@ step('live TV pause is off by default, kept, and records only an MPEG-TS channel
           iptv.lease(true, true);
           assert.strictEqual(iptv.nowPlaying().name, c.name, 'the channel playing full screen, by name');
           assert.strictEqual(iptv.nowPlaying().pl, xc);
+          var onScreen = iptv.lastOnScreen();
+          assert.strictEqual(onScreen.id.indexOf(xc + ':'), 0);
+          assert.strictEqual(onScreen.stoppedAgo, 0);
           iptv.lease(true, false, true);
           assert.strictEqual(iptv.nowPlaying().name, c.name, 'the channel stays while its player is up paused');
           assert.strictEqual(iptv.watching(), false, 'a paused picture does not hold the screen saver off');
           iptv.lease(true, false, false);
           assert.strictEqual(iptv.nowPlaying(), null, 'a preview is not the channel playing');
+          var last = iptv.lastOnScreen();
+          assert.strictEqual(last.id, onScreen.id, 'but it is the last one that did');
+          assert.ok(last.stoppedAgo >= 0 && last.stoppedAgo < 5000, 'stopped ' + last.stoppedAgo + ' ms ago');
           iptv.lease(true, true);
           iptv.lease(false, false);
           assert.strictEqual(iptv.nowPlaying(), null, 'none once Home lets go');
