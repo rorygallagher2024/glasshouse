@@ -33,10 +33,11 @@ var screensaversMock = {
 
 // The frame rate game.js reads for the app on screen.
 var gameAsked = [];
+var gameReading = { frameRate: 119, vrrType: 'gsync', port: 'HDMI2' };
 var gameMock = {
   read: function (appId, cb) {
     gameAsked.push(appId);
-    cb(appId ? { frameRate: 119, vrrType: 'gsync', port: 'HDMI2' } : null);
+    cb(appId ? gameReading : null);
   }
 };
 
@@ -102,6 +103,21 @@ console.log('Running test-telemetry.js ...');
   assert.strictEqual(info.life_est_a, 1, 'the type A estimate as the card gives it');
   assert.strictEqual(info.life_est_b, 1);
   console.log('  ✓ emmcInfo parses healthy multi-region eMMC');
+  // webOS 2 (a 55EG910V, 2.2.3): the card's registers, 512 bytes in hexadecimal.
+  function registers(rev, eol, a, b) {
+    var out = [];
+    for (var i = 0; i < 512; i++) out.push(i === 192 ? rev : i === 267 ? eol : i === 268 ? a : i === 269 ? b : '00');
+    return out.join('') + '\n';
+  }
+  var card = telemetry.emmcFromRegisters(registers('07', '01', '01', '00'));
+  assert.strictEqual(card.wear, '0-10%');
+  assert.strictEqual(card.eol, 'Normal');
+  assert.strictEqual(card.life_est_a, 1);
+  assert.strictEqual(card.life_est_b, null, 'an estimate the card does not define');
+  assert.strictEqual(telemetry.emmcFromRegisters(registers('07', '02', '09', '00')).wear, '80-90%');
+  assert.strictEqual(telemetry.emmcFromRegisters(registers('06', '00', '00', '00')), null, 'a card older than eMMC 5.0');
+  assert.strictEqual(telemetry.emmcFromRegisters('mount: failed'), null);
+  console.log('  ✓ the wear is read from the card\'s own registers where the kernel does not name it');
 })();
 
 // 1b. The Magic Remote's pairing file
@@ -354,6 +370,29 @@ console.log('Running test-telemetry.js ...');
   assert.deepEqual(telemetry.hdmiSources(['connected: on\n', null, null, null], { 1: 0 }), [],
     'the HDMI 2.0 driver\'s files have no 5V field');
   console.log('  ✓ a powered source is told from a link, by the input map');
+})();
+
+// 6a1e. The rate the receiver measures, which QMS changes while the mode stays (#565)
+(function testMeasuredRate() {
+  [[5999, 60], [5994, 59.94], [4999, 50], [2399, 24], [2397, 23.98], [2398, 23.98], [2997, 29.97], [11999, 120], [11988, 119.88],
+    [8731, 87.31], [0, null]].forEach(function (c) {
+    assert.strictEqual(telemetry.measuredRate('[12] cvi_vfreq[' + c[0] + ']'), c[1], c[0] + ' hundredths');
+  });
+  assert.strictEqual(telemetry.measuredRate('link_frame_rate_x100_hz:5994\ntiming_v_freq:600\n'), 59.94, 'Realtek\'s in hundredths');
+  assert.strictEqual(telemetry.measuredRate('timing_v_freq:500\n'), 50, 'and in tenths');
+  assert.strictEqual(telemetry.measuredRate('connected: on\n'), null, 'a driver without one');
+
+  // The C4 of #565 with its streamer at 24 Hz: the mode still 60 Hz.
+  var status = fs.readFileSync(path.join(__dirname, 'fixtures', 'hdmi20-c4', 'port3-2160p.status'), 'utf8');
+  var qms = status.replace('cvi_vfreq[5999]', 'cvi_vfreq[2399]').replace('QMSMode[0]', 'QMSMode[1]')
+    .replace(/\(2250\)@\[60\]/g, '(2252)@[59]');
+  assert.strictEqual(telemetry.parseTiming(status).refreshHz, 60);
+  assert.strictEqual(telemetry.parseTiming(qms).refreshHz, 24);
+  assert.strictEqual(telemetry.parseTiming(qms).pixelClockKhz, telemetry.parseTiming(status).pixelClockKhz, 'the clock is the mode\'s');
+  assert.strictEqual(telemetry.parseTiming(qms.replace('isFreeSync[0]', 'isFreeSync[2]')).refreshHz, 59, 'with VRR the mode\'s own rate');
+  var asleep = fs.readFileSync(path.join(__dirname, 'fixtures', 'hdmi20-c4', 'port3-asleep.status'), 'utf8');
+  assert.strictEqual(telemetry.parseTiming(asleep).refreshHz, null, 'the rate left behind by a sleeping source is not a signal\'s');
+  console.log('  ✓ the refresh rate is the measured one, under QMS too');
 })();
 
 // 6a2. isFreeSync is a mode: G-SYNC over HDMI reads 2, and is VRR
@@ -899,6 +938,19 @@ telemetry.refreshInstalledApps(function (apps) {
             assert.strictEqual(hdmi1Stats.signal, '3840x2160 @ 60Hz', 'HDMI 1 yields receiver 3\'s signal');
             assert.ok(hdmi1Stats.hdmi_diag && hdmi1Stats.hdmi_diag.port === 3, 'HDMI 1 yields receiver 3\'s diagnostics');
 
+            // A source at 24 Hz under QMS, LG giving the mode's 60 (#565).
+            hdmiFiles['/proc/lg/hdmi20/port3/status'] = fs.readFileSync(path.join(__dirname, 'fixtures', 'hdmi20-c4', 'port3-2160p.status'), 'utf8')
+              .replace('cvi_vfreq[5999]', 'cvi_vfreq[2399]').replace('QMSMode[0]', 'QMSMode[1]');
+            gameReading = { frameRate: 60, vrrType: 'off', port: 'HDMI1' };
+            telemetry.clearCache();
+            telemetry.collectStats(function (qmsStats) {
+            assert.strictEqual(qmsStats.signal, '3840x2160 @ 24Hz');
+            assert.deepEqual(qmsStats.source_frame_rate, { hz: 24, vrr_type: 'off', port: 'HDMI1' }, 'the rate sent, not the mode\'s');
+            assert.strictEqual(qmsStats.hdmi_diag.qms, true);
+            assert.strictEqual(qmsStats.hdmi_diag.vrr, false, 'QMS is not VRR');
+            gameReading = { frameRate: 119, vrrType: 'gsync', port: 'HDMI2' };
+            console.log('  ✓ under QMS the frame rate follows the source');
+
             // HDMI 2 with receiver 2 idle takes nothing from receiver 1.
             delete hdmiFiles['/proc/lg/hdmi20/port2/status'];
             delete hdmiFiles['/proc/lg/hdmi20/port3/status'];
@@ -962,6 +1014,7 @@ telemetry.refreshInstalledApps(function (apps) {
                 });
               });
             });
+            });
           });
         });
       });
@@ -1005,10 +1058,10 @@ function audioOutputs() {
           assert.strictEqual(seen[j], cases[j][3], cases[j][0]);
         }
         console.log('  ✓ the audio output is named from the volume service, and from the scenario without it');
-        testHdmiDeviceSeen(function () {
+        testHdmiDeviceSeen(function () { testNetworkNameWebos2(function () {
           console.log('ALL test-telemetry.js assertions passed!\n');
           mockEnv.restore();
-        });
+        }); });
       });
     }
     mockEnv.luna['com.webos.audio/getSoundOut'] = cases[i][1];
@@ -1019,4 +1072,26 @@ function audioOutputs() {
       next(i + 1);
     });
   })(0);
+}
+
+// webOS 2 answers connectionmanager/getStatus with "Unknown method" and names it getstatus.
+function testNetworkNameWebos2(done) {
+  var S = 'com.palm.connectionmanager/';
+  mockEnv.luna[S + 'getStatus'] = { returnValue: false, errorCode: -1, errorText: 'Unknown method "getStatus" for category "/"' };
+  mockEnv.luna[S + 'getstatus'] = { returnValue: true, wifi: { state: 'connected', ssid: 'Example' } };
+  mockEnv.luna['com.palm.wifi/getstatus'] = { returnValue: true, networkInfo: { signalBars: 3, signalLevel: 72 } };
+  telemetry.clearCache();
+  telemetry.collectStats(function (stats) {
+    assert.strictEqual(stats.ssid, 'Example', 'the network name is read through the older method name');
+    telemetry.clearCache();
+    delete mockEnv.luna[S + 'getStatus'];
+    telemetry.collectStats(function (again) {
+      assert.strictEqual(again.ssid, 'Example', 'and the older name is kept from then on');
+      assert.strictEqual(again.wifiPercent, again.wifi ? undefined : 72, 'the signal is a percentage where the driver gives none');
+      delete mockEnv.luna[S + 'getstatus'];
+      delete mockEnv.luna['com.palm.wifi/getstatus'];
+      console.log('  ✓ The network name is read on webOS 2, whose method is getstatus');
+      done();
+    });
+  });
 }

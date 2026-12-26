@@ -114,9 +114,11 @@ function hdmiLinkCard(i, now) {
   // Zero is good news; any other count means little without the rate, as a
   // fast link carries hundreds of billions of bits a second.
   const errTone = l.errors === 0 ? ' good' : '';
-  const errText = l.errors == null ? '\u2014' : l.errors === 0 ? t('metrics.hdmiv.noErrors', 'None') : String(l.errors);
+  const errText = l.errors == null ? '\u2014' : l.errors === 0 ? t('metrics.hdmiv.noErrors', 'None')
+    : l.errorsAtLeast ? t('metrics.hdmiv.atLeast', '{n} or more', { n: l.errors }) : String(l.errors);
   let errNote = l.errorsSince ? t('metrics.hdmiv.inLast', 'in {time}', { time: hdmiAgo(l.errorsSince, now) }) : '';
-  if (l.errors > 0 && l.errorsSince && l.link) {
+  // No rate from a full counter: when it filled up is not known.
+  if (l.errors > 0 && !l.errorsAtLeast && l.errorsSince && l.link) {
     const bits = l.link.rawGbps * 1e9 * Math.max(1, (now - l.errorsSince) / 1000);
     const per = bits / l.errors;
     const rate = per >= 1e12 ? t('metrics.hdmiv.perTrillion', '1 bit in {n} trillion', { n: Math.round(per / 1e12) })
@@ -185,13 +187,14 @@ function usbDevice(d) {
     '<div class="pbadges">' + badges.map(b => '<span class="hdmi-badge">' + esc(b) + '</span>').join('') + '</div>';
 }
 
+const USB_JACK = '<svg class="port-jack" viewBox="0 0 26 13" width="22" height="11" aria-hidden="true">' +
+  '<rect x="2" y="1" width="22" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="5" y="3.5" width="16" height="3" fill="currentColor"/></svg>';
+
 function usbCard(n, on, devices) {
-  const jack = '<svg class="port-jack" viewBox="0 0 26 13" width="22" height="11" aria-hidden="true">' +
-    '<rect x="2" y="1" width="22" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="5" y="3.5" width="16" height="3" fill="currentColor"/></svg>';
   const state = on === null ? '' : on ? t('metrics.usb.powerOn', 'Power on') : t('metrics.usb.powerOff', 'Power off');
   // A light in a socket is not seen, so one with power is never faded as if unused.
   return '<div class="port ' + (on || devices.length ? 'seen' : 'empty') + '">' +
-    '<div class="ptop"><span class="pn num">' + (n || '') + '</span><div class="pstatus-wrap">' + jack + '<span class="pst">' + esc(state) + '</span></div></div>' +
+    '<div class="ptop"><span class="pn num">' + (n || '') + '</span><div class="pstatus-wrap">' + USB_JACK + '<span class="pst">' + esc(state) + '</span></div></div>' +
     (devices.length ? devices.map(usbDevice).join('') : '<div class="pl empty">' + esc(t('metrics.usb.none', 'No device seen')) + '</div>') +
     '</div>';
 }

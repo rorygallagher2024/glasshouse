@@ -31,7 +31,10 @@
  * eim's setLastInput, which sets it without switching to it. Taken away, the
  * last input is put back to the last physical one eim kept beside it.
  *
- * Taken away whenever Glasshouse Home is switched off: on a B8 the view closes
+ * It opens Glasshouse IPTV instead with Start on Glasshouse IPTV on
+ * (lib/iptvstart), whether Glasshouse Home is on or off.
+ *
+ * Taken away whenever Glasshouse Home is switched off otherwise: on a B8 the view closes
  * itself while switched off, and the TV opened the input again 2.5 s later,
  * over and over. The watchdog takes it away too (tvwebctl, release_home), so a
  * server that does not come back leaves the TV starting on its last input as
@@ -51,6 +54,8 @@ var EIM = 'com.webos.service.eim/';
 var lunaFn = null;
 var appFn = null;          // tvApp(action, cb) for assets/home-input-app
 var labelFn = function () { return 'Glasshouse Home'; };
+var keepFn = function () { return true; };
+var removeAppFn = function () { return false; };
 var markerFile = null;
 var busy = false;
 var queued = null;
@@ -114,10 +119,13 @@ function label() {
  * given; setDeviceInfo, which LG's own Edit inputs uses, names it. Named
  * after the launcher it opens, and renamed when that changes.
  */
-function rename(cb) {
+function rename(cb, tries) {
   var name = label();
+  tries = tries === undefined ? LIST_TRIES : tries;
   luna(EIM + 'setDeviceInfo', { id: DEVICE, label: name }, function (r) {
     if (r && r.returnValue) console.log('homeinput: the input is named ' + name);
+    // Refused for a moment after the input is added (EIM.102, a C1 on webOS 6.5.3).
+    else if (tries > 1) return setTimeout(function () { rename(cb, tries - 1); }, listWaitMs);
     else console.error('homeinput: the TV would not name the input ' + name);
     cb();
   });
@@ -174,10 +182,12 @@ function app(action, cb) {
 }
 
 // The app on the TV, installed where missing and its files refreshed where not.
+// cb(on the TV, whether it was installed just now).
 function ensureApp(cb) {
   app('status', function (st) {
-    app(st && st.installed ? 'refresh' : 'install', function (r) {
-      if (r.ok) return cb(true);
+    var there = !!(st && st.installed);
+    app(there ? 'refresh' : 'install', function (r) {
+      if (r.ok) return cb(true, !there || r.refreshed === true);
       app('status', function (now) { cb(!!(now && now.installed)); });
     });
   });
@@ -202,20 +212,63 @@ function listedSoon(cb, tries) {
   });
 }
 
+/*
+ * An app just installed can take its input with it: on an OLED65C17LB (webOS
+ * 6.5.3) eim listed the input and dropped it about 1 s later, 1 time in 3. So
+ * there it is looked for again after a while, and added again where it went.
+ * cb(ok).
+ */
+var FRESH_WAIT_MS = 3000;
+var freshWaitMs = FRESH_WAIT_MS;
+function stillListed(fresh, cb) {
+  if (!fresh) return cb(true);
+  setTimeout(function () {
+    registered(function (listed) {
+      if (listed !== false) return cb(true);
+      console.log('homeinput: the TV dropped the input as its app was installed; adding it again');
+      register(function (ok) {
+        if (!ok) return cb(false);
+        listedSoon(function (now) { cb(now === true); });
+      });
+    });
+  }, freshWaitMs);
+}
+
+// An input just added can lose its name again without a word (the same C1), so it is looked at once more.
+function checkName() {
+  var t = setTimeout(function () {
+    if (!added()) return;
+    registered(function (listed, listedAs) {
+      if (listed && listedAs !== label() && added()) rename(function () {});
+    });
+  }, freshWaitMs);
+  if (t.unref) t.unref();
+}
+
 function addInput(cb) {
-  ensureApp(function (installed) {
+  ensureApp(function (installed, fresh) {
     if (!installed) return cb({ ok: false, error: 'the input\'s app could not be put on the TV' });
     registered(function (already, listedAs) {
       var then = function (ok) {
         if (!ok) return cb({ ok: false, error: 'the TV would not take the input' });
         writeMarker(true);
+        if (!keepFn()) return cb({ ok: true });
         keepLast(function (kept) {
-          if (!kept) console.error('homeinput: the TV would not make Glasshouse Home its last input');
+          if (!kept) console.error('homeinput: the TV would not make ' + label() + ' its last input');
           cb({ ok: true });
         });
       };
-      if (already && listedAs === label()) return then(true);
-      if (already) return rename(function () { then(true); });
+      var named = function () {
+        stillListed(fresh, function (ok) {
+          if (!ok) return then(false);
+          rename(function () {
+            then(true);
+            if (fresh) checkName();
+          });
+        });
+      };
+      if (already && !fresh && listedAs === label()) return then(true);
+      if (already) return named();
       register(function (ok) {
         if (!ok) return then(false);
         listedSoon(function (now) {
@@ -226,8 +279,8 @@ function addInput(cb) {
             console.error('homeinput: eim took the input but does not list it' + (now === null ? ' (no answer)' : ''));
             return luna(EIM + 'deleteDevice', { appId: APP }, function () { then(false); });
           }
-          console.log('homeinput: Glasshouse Home added as an input');
-          rename(function () { then(true); });
+          console.log('homeinput: ' + label() + ' added as an input');
+          named();
         });
       });
     });
@@ -235,14 +288,18 @@ function addInput(cb) {
 }
 
 function removeInput(cb) {
-  var hadMarker = added();
   restoreLast(function (restored) {
     if (!restored) console.error('homeinput: the last input could not be put back');
     registered(function (listed) {
       var then = function () {
         writeMarker(false);
-        // Never added: nothing of it to look for, at every start with it off.
-        if (!hadMarker && listed === false) return cb({ ok: true });
+        /*
+         * The app stays, without a tile, until Glasshouse is uninstalled: on
+         * an OLED65C17LB (webOS 6.5.3) removing it emptied the storage of the
+         * pages the server serves too, and Glasshouse IPTV forgot the channel
+         * last watched.
+         */
+        if (!removeAppFn()) return cb({ ok: true });
         app('status', function (st) {
           if (!st || !st.installed) return cb({ ok: true });
           app('remove', function () { cb({ ok: true }); });
@@ -250,7 +307,7 @@ function removeInput(cb) {
       };
       if (listed === false) return then();
       luna(EIM + 'deleteDevice', { appId: APP }, function () {
-        console.log('homeinput: Glasshouse Home taken away as an input');
+        console.log('homeinput: the input taken away');
         then();
       });
     });
@@ -278,6 +335,9 @@ function sync(on, cb) {
   });
 }
 
+// The app of the last physical input seen, or ''.
+function physicalApp() { return physical ? physical.app : ''; }
+
 // Whether the input was added (the marker), for the watchdog and the status.
 function added() {
   try { return !!markerFile && fs.existsSync(markerFile); } catch (e) { return false; }
@@ -286,14 +346,19 @@ function added() {
 /*
  * opts.luna: luna(uri, params, cb); opts.app: tvApp(action, cb) for
  * assets/home-input-app; opts.stateDir: where the marker is written, beside
- * the server, where tvwebctl looks for it.
+ * the server, where tvwebctl looks for it; opts.keepOnAdd(): whether adding the
+ * input makes it the last one at once; opts.removeApp(): whether taking it away
+ * removes its app too.
  */
 function init(opts) {
   opts = opts || {};
   lunaFn = opts.luna || null;
   appFn = typeof opts.app === 'function' ? opts.app : null;
   listWaitMs = typeof opts.listWaitMs === 'number' ? opts.listWaitMs : LIST_WAIT_MS;
+  freshWaitMs = typeof opts.freshWaitMs === 'number' ? opts.freshWaitMs : FRESH_WAIT_MS;
   labelFn = typeof opts.label === 'function' ? opts.label : function () { return 'Glasshouse Home'; };
+  keepFn = typeof opts.keepOnAdd === 'function' ? opts.keepOnAdd : function () { return true; };
+  removeAppFn = typeof opts.removeApp === 'function' ? opts.removeApp : function () { return false; };
   markerFile = opts.stateDir ? path.join(opts.stateDir, 'home-input-on') : null;
   physical = markerFile ? readPhysical() : null;
   busy = false;
@@ -304,6 +369,8 @@ module.exports = {
   init: init,
   sync: sync,
   keepLast: keepLast,
+  restoreLast: restoreLast,
+  physicalApp: physicalApp,
   isLast: isLast,
   added: added,
   APP: APP,

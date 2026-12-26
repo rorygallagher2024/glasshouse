@@ -287,6 +287,13 @@ release_volume_bar() {
   fi && rm -f "$marker"
 }
 
+# Power back to the USB sockets the server turned off (lib/usbpower), which
+# would otherwise stay off until the TV restarts. The file says there are some.
+release_usb() {
+  [ -f /tmp/tvweb-usb-off ] && [ -x "$NODE" ] || return 0
+  "$NODE" "$(dirname "$SELF")/lib/usbpower.js" --restore >/dev/null 2>&1
+}
+
 # A server restarted this many times in RESTART_WINDOW seconds is not coming
 # back soon: Glasshouse Home's page would wait on black, so LG's Home gets its
 # place back until a server stays up.
@@ -446,15 +453,17 @@ case "$1" in
   start)   start_app; start_watch ;;
   # Glasshouse Home's page is only a wait for the server, so a server stopped
   # on purpose gives LG's Home its place back; its next start takes it again.
-  stop)    stop_watch; stop_app; release_home; release_home_input; release_volume_bar ;;
+  stop)    stop_watch; stop_app; release_home; release_home_input; release_volume_bar; release_usb ;;
   restart) stop_watch; stop_app; sleep 1; start_app; start_watch ;;
   watch)   watch_loop ;;
   update)  update_app "$2" ;;
   rollback) rollback_app "$2" ;;
   # Before uninstalling: LG's Home screen layout back, and the input tiles added here off it.
   restore-home) "$NODE" "$(dirname "$SELF")/lib/homescreen.js" --restore ;;
-  # Before uninstalling: the remote's keys, and its Quick Access keys, as LG has them.
+  # Before uninstalling: the remote's keys, its Quick Access keys, and what opens
+  # after an app with Glasshouse Bar or Glasshouse Home, as LG has them.
   restore-keys)
+    "$NODE" "$(dirname "$SELF")/lib/homebar.js" --restore
     "$NODE" "$(dirname "$SELF")/lib/quickaccess.js" --restore
     "$NODE" "$(dirname "$SELF")/lib/remotekeys.js" --restore ;;
   # LG's Home as the TV's Home again, and Glasshouse Home switched off.

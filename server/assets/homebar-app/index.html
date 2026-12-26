@@ -57,7 +57,8 @@ img.ico{object-fit:contain}
 .fico.dark{-webkit-filter:invert(1) brightness(.88);filter:invert(1) brightness(.88)}
 .cap-dir{color:rgba(255,255,255,.58)}
 .input .head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:100%}
-.dico svg{display:block;width:100%;height:100%}
+.dico svg,.dico img{display:block;width:100%;height:100%}
+.dico img{border-radius:22%}
 /* The input on screen now. */
 .tile.now:after{content:"";position:absolute;left:50%;bottom:12px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#5af4ac}
 
@@ -77,6 +78,10 @@ img.ico{object-fit:contain}
   box-shadow:0 0 0 4px #18191b,0 0 0 9px white}
 .blue-grey #caption{background:rgba(8,14,23,.86)}
 .blue-grey .tile.focus{box-shadow:0 0 0 4px #151e29,0 0 0 9px white}
+/* The Appearance tab's Black. */
+.tone-black #bar,.tone-black #caption,.tone-black .tile{background:#000}
+.tone-black .fico{background:#1a1a1a}
+.tone-black .tile.focus{box-shadow:0 0 0 4px #000,0 0 0 9px white}
 .tile.dark .ico{-webkit-filter:invert(1) brightness(.88);filter:invert(1) brightness(.88)}
 .input .head{-webkit-justify-content:center;justify-content:center}
 .dico{margin:0;width:66px;height:66px;-webkit-flex-basis:66px;flex-basis:66px}
@@ -112,6 +117,7 @@ img.ico{object-fit:contain}
   })();
   var KEY = { left: 37, right: 39, ok: 13, back: 461, backspace: 8 };
   var LG_HOME = 'com.webos.app.home';
+  var LIVE_TV = 'com.webos.app.livetv';
   var LG_HOME_TILE = 'lg-home';
   var list = [], mainList = [], folderOpen = false, folderReturnFocus = 0, folderName = 'More apps';
   var focus = 0, onPort = null, closing = false, clockTimer = null, closeTimer = null, useHour12 = false, showClock = true;
@@ -145,7 +151,13 @@ img.ico{object-fit:contain}
 
   // What a tile opens, as Glasshouse Home's tile opens it (lib/home.js open).
   function open(e, cb) {
-    if (e.kind === 'lg') return launch(LG_HOME, null, cb);
+    if (e.kind === 'lg') {
+      return launch(LG_HOME, null, function (r) {
+        // webOS 2 has no app of LG's Home: the server opens its ribbon.
+        if (r && r.returnValue === false) return getJson(BASE + '/api/bar/lghome', function () { cb(); });
+        cb(r);
+      });
+    }
     if (e.kind === 'habar') return launch('com.tvweb.habar', { glasshouse: 'habar', t: Date.now() }, cb);
     if (e.kind === 'airplay') {
       return call('luna://airplay.service/showAirplayPage', {}, function (r) {
@@ -153,7 +165,14 @@ img.ico{object-fit:contain}
         launch('airplay', null, cb);
       });
     }
-    if (e.kind === 'tuner') return launch('com.webos.app.livetv', null, cb);
+    if (e.kind === 'tuner') {
+      if (!e.opens) return launch(LIVE_TV, null, cb);
+      // Live TV where Glasshouse's own app is not on the TV: not for one being updated (-102) or already starting (-203).
+      return launch(e.opens, { glasshouse: 'tv' }, function (r) {
+        if (!r || r.returnValue || r.errorCode === -102 || r.errorCode === -203) return cb(r);
+        launch(LIVE_TV, null, cb);
+      });
+    }
     if (e.appId) return launch(e.appId, e.params || (e.deviceId ? { requestDevice: e.deviceId } : null), cb);
     if (e.kind === 'input') {
       var params = typeof e.uniqueId === 'number' && e.uniqueId > 0 && e.uniqueId < 15 ?
@@ -163,10 +182,23 @@ img.ico{object-fit:contain}
     launch(e.id, null, cb);
   }
 
+  // Glasshouse Home, as the Home key opens it.
+  function openHome(id, cb) { launch(id, { activateType: 'home', launchType: 'homeKey' }, cb); }
+  // The Home key pressed again with the Bar up, where it opens the Bar beside Glasshouse Home.
+  function goHome(id) {
+    if (closing) return;
+    opening = false;
+    seq++;
+    tellClosed();
+    openHome(id, close);
+    setTimeout(close, 1200);
+  }
+
   function close() {
     stopEdge();
     if (closing) return;
     closing = true;
+    opening = false;
     // Closed here, not by the TV, which the server opens again (lib/barpress.js).
     tellClosed();
     visibleSince = 0;
@@ -271,8 +303,8 @@ img.ico{object-fit:contain}
       if (layout.homeBarInputs === false || d.unused && layout.hideUnused === true) return;
       var name = !d.defaultName && (d.kind === 'allinputs' && words.allInputs || d.kind === 'screenshare' && words.screenShare) || d.name;
       out.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: name, port: d.port, input: d.input,
-                 uniqueId: d.uniqueId, appId: d.appId || null, params: d.params || null, deviceId: d.deviceId || null,
-                 dicon: window.glasshouseDevIcon ? window.glasshouseDevIcon(d) : '' });
+                 uniqueId: d.uniqueId, appId: d.appId || null, opens: d.opens || null, params: d.params || null, deviceId: d.deviceId || null,
+                 dicon: window.glasshouseDevIcon ? window.glasshouseDevIcon(d, BASE) : '' });
     });
     if (cat.haBar) {
       out.push({ kind: 'habar', id: 'com.tvweb.habar', name: 'Home Assistant', habar: true });
@@ -331,8 +363,11 @@ img.ico{object-fit:contain}
    * to where a key, the wheel or the pointer sends it rather than gliding.
    */
   function applyBarLook(layout) {
-    document.documentElement.classList.toggle('blue-grey', !!layout && layout.surfaceTone === 'blue-grey');
-    document.documentElement.classList.toggle('transparent', !!layout && layout.inputBarTransparent === true);
+    var tone = layout && layout.surfaceTone;
+    document.documentElement.classList.toggle('blue-grey', tone === 'blue-grey');
+    document.documentElement.classList.toggle('tone-black', tone === 'black');
+    // Black is always solid.
+    document.documentElement.classList.toggle('transparent', !!layout && layout.inputBarTransparent === true && tone !== 'black');
     var t = layout && layout.smoothScroll === false ? 'none' : '';
     var row = $('row');
     if (row.style.transition !== t) row.style.webkitTransition = row.style.transition = t;
@@ -511,6 +546,8 @@ img.ico{object-fit:contain}
   $('row').addEventListener('click', function () { choose(); });
 
   var CACHE = 'glasshouse.homebar';
+  // From a press until the Bar is drawn: Home pressed again by then goes on to Home as well.
+  var opening = false;
   var moved = false, waiting = 0, now = null, cat = null, labelsOff = false;
   var renderedJson = '', warmed = {}, iconScript = null, iconCallbacks = [], seq = 0;
 
@@ -533,15 +570,31 @@ img.ico{object-fit:contain}
   }
   /*
    * Each kept icon's tone, kept beside the icons: 'lite' for a light symbol
-   * on a clear ground, 'dark' for a dark one, where most of a 24 px copy is
-   * clear and what is not is near white or near black. '' for any other,
-   * such as an icon that fills its square.
+   * on a clear ground, 'dark' for a dark near-neutral one, where most of a
+   * 24 px copy is clear and what is not is near white or near black. Saturated
+   * dark logos (such as Netflix red, Homebrew Channel magenta or Disney+ blue)
+   * stay '' so they are not inverted.
    */
-  var TONE_CACHE = 'glasshouse.homebar.iconTones';
+  var TONE_CACHE = 'glasshouse.homebar.iconTones.v2';
   var iconTone = {};
+  try { window.localStorage.removeItem('glasshouse.homebar.iconTones'); } catch (e) {}
   try { iconTone = JSON.parse(window.localStorage.getItem(TONE_CACHE) || '{}') || {}; } catch (e) { iconTone = {}; }
   function saveTones() {
     try { window.localStorage.setItem(TONE_CACHE, JSON.stringify(iconTone)); } catch (e) {}
+  }
+  function classifyIconPixels(d) {
+    var clear = 0, n = 0, lum = 0, chroma = 0;
+    for (var i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 128) { clear++; continue; }
+      var r = d[i], gr = d[i + 1], b = d[i + 2];
+      n++;
+      lum += 0.2126 * r + 0.7152 * gr + 0.0722 * b;
+      chroma += Math.max(r, gr, b) - Math.min(r, gr, b);
+    }
+    if (clear < (d.length / 4) * 0.3 || !n) return '';
+    var avgLum = lum / n;
+    if (avgLum > 200) return 'lite';
+    return avgLum < 60 && chroma / n < 30 ? 'dark' : '';
   }
   function toneIcon(url, data) {
     var img = new Image();
@@ -552,13 +605,7 @@ img.ico{object-fit:contain}
         c.width = c.height = 24;
         var g = c.getContext('2d');
         g.drawImage(img, 0, 0, 24, 24);
-        var d = g.getImageData(0, 0, 24, 24).data, clear = 0, n = 0, lum = 0;
-        for (var i = 0; i < d.length; i += 4) {
-          if (d[i + 3] < 128) { clear++; continue; }
-          n++;
-          lum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
-        }
-        tone = clear < 24 * 24 * 0.3 || !n ? '' : lum / n > 200 ? 'lite' : lum / n < 60 ? 'dark' : '';
+        tone = classifyIconPixels(g.getImageData(0, 0, 24, 24).data);
       } catch (e) { return; }
       if (iconTone[url] === tone) return;
       iconTone[url] = tone;
@@ -691,9 +738,16 @@ img.ico{object-fit:contain}
     }
     if (labelsChanged) caption();
   }
+  // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
+  // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
+  function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
   function openWindow() {
     // Where LG's Home stays drawn under the bar (webOS 11), the server says so and the bar covers it.
     if (document.body.className !== 'on') {
+      var shift = careShift();
+      $('bar').style.marginLeft = shift + 'px';
+      $('bar').style.marginRight = -shift + 'px';
+      $('clock').style.marginRight = -shift + 'px';
       getJson(BASE + '/api/home/bar-open', function (j) {
         if (!j) return;
         if (j.lgHomeUnder === true) $('backdrop').className = 'on';
@@ -709,12 +763,14 @@ img.ico{object-fit:contain}
       clockTimer = setInterval(tick, 10000);
     }
     document.body.className = 'on';
+    opening = false;
   }
   function hydrateFromCache() {
     try {
       var kept = JSON.parse(window.localStorage.getItem(CACHE) || 'null');
       if (kept && kept.list && kept.list.length) {
         document.documentElement.classList.toggle('blue-grey', kept.blueGrey === true);
+        document.documentElement.classList.toggle('tone-black', kept.black === true);
         document.documentElement.classList.toggle('transparent', kept.transparent === true);
         applyHour12(kept.hour12);
         applyShowClock(kept.showClock !== false);
@@ -728,7 +784,7 @@ img.ico{object-fit:contain}
     return j && j.kind === 'input' && j.behindHome !== true ? j.port : null;
   }
   function saveCache(fresh, port, nextLabelsOff, nextHour12, nextShowClock) {
-    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, blueGrey: document.documentElement.classList.contains('blue-grey'),
+    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, blueGrey: document.documentElement.classList.contains('blue-grey'), black: document.documentElement.classList.contains('tone-black'),
       transparent: document.documentElement.classList.contains('transparent'), labelsOff: nextLabelsOff, hour12: !!nextHour12, showClock: nextShowClock !== false })); } catch (e) {}
   }
 
@@ -746,20 +802,28 @@ img.ico{object-fit:contain}
   function keptHome() {
     try { return window.localStorage.getItem(HOME_KEPT) === '1'; } catch (e) { return false; }
   }
-  // cb(true) where Glasshouse Home is in front.
-  function overHome(cb) {
+  // cb(true) where Glasshouse Home is in front, for its own key (home) only with its rows up, not TV & Radio.
+  function overHome(home, cb) {
     if (!keptHome()) return cb(false);
     var answered = false;
     var done = function (yes) { if (!answered) { answered = true; cb(yes); } };
     // Never held up for long: a press with no answer opens the Bar.
     setTimeout(function () { done(false); }, 500);
-    getJson(BASE + '/api/home/now', function (j) { done(!!(j && j.homeInFront === true)); });
+    getJson(BASE + '/api/home/now', function (j) { done(!!(j && j.homeInFront === true) && !(home && j.homeTv === true)); });
   }
   // A press: the Bar opened, unless Glasshouse Home is in front, where it closes unseen.
-  function pressed() {
-    overHome(function (yes) {
+  // home: Glasshouse Home's id where the press was the Home key's, which does
+  // over Home what it does without the Bar: opens it again, out of a folder or the guide.
+  function pressed(home) {
+    var mine = ++seq;
+    opening = true;
+    overHome(home, function (yes) {
+      // Pressed again meanwhile, and gone to Home.
+      if (mine !== seq) return;
       if (!yes) return start();
+      opening = false;
       idleUntilOpened = false;
+      if (home) openHome(home, function () {});
       // Closed unseen, as it should be: nothing to send again or open again.
       if (tellPress) { tell(tellPress); tellPress = 0; }
       tellClosed();
@@ -910,7 +974,14 @@ img.ico{object-fit:contain}
   document.addEventListener('webOSRelaunch', function (ev) {
     var detail = (ev && ev.detail) || {};
     if (detail.preload) return;
+    if (detail.close) {
+      // The Home key held, on its way to LG's Home (lib/barpress.js dismiss).
+      seq++;
+      if (opening || document.body.className === 'on') close();
+      return;
+    }
     var at = Date.now();
+    var again = !!detail.home && detail.press !== seenPress;
     if (detail.press) {
       if (detail.press === seenPress) {
         // The same press sent again by the server: taken only where it never
@@ -931,18 +1002,21 @@ img.ico{object-fit:contain}
       }
     }
     lastRelaunch = at;
+    if (again && opening) return goHome(detail.home);
     if (idleUntilOpened || closing || hidden() || document.body.className !== 'on') {
       idleUntilOpened = false;
       visibleSince = visibleSince || at;
       var sys = window.webOSSystem || window.PalmSystem;
       try { if (sys && sys.activate) sys.activate(); } catch (e) {}
-      pressed();
+      pressed(detail.home);
+    } else if (detail.home) {
+      goHome(detail.home);
     } else {
       close();
     }
   });
   if (idleUntilOpened) prewarm();
-  else pressed();
+  else pressed(initial.home);
 })();
 </script>
 </body>

@@ -1,27 +1,30 @@
 # Settings panel
 
-The **Settings panel** tab, `/?tab=settingspanel`, chooses what the remote's Settings key opens: LG's quick settings, or **Glasshouse Settings**, a panel over the picture with the controls you choose.
+Replace LG's quick settings with **Glasshouse Settings**, a panel beside the picture with the controls you choose. For webOS 4 to 10.
 
-![The Settings panel tab: what the Settings key opens, and the controls in the panel with buttons to move and remove each](../screenshots/settings-panel.png)
+![Glasshouse Settings panel over HDMI 4 on an LG C2 (webOS 9.2.2) with Panel brightness selected](../screenshots/settings-bar.jpg)
 
-On webOS 4 to 10 (where Glasshouse's remote key filter can intercept the Settings button), **Glasshouse Settings** can replace LG's quick settings strip with a simple panel at the side of the picture. It comes with picture mode, panel brightness, energy saving, reduce blue light (eye comfort), more picture settings, sound out, sleep timer and screen off, plus a button at the bottom to open LG's full Settings app. Hold the remote's Settings button at any time to open LG's Settings directly. Glasshouse Settings can also be assigned to any other button on the [Remote](remote.md) tab.
+On the **Settings panel** tab, choose what the remote's **Settings** button opens. Holding the button always opens LG's Settings. You can also open the panel with [another button](remote.md).
 
-**Controls in the panel** sets which controls it shows and in what order. **Add a control** lists the others this TV offers for what is on screen now:
+## Choose the controls
 
-- **Picture:** contrast, black level, peak brightness, local dimming, HDR tone mapping, gamma, colour depth, colour temperature, sharpness, TruMotion, OLED Motion and aspect ratio.
-- **Audio:** sound mode, Dolby Atmos, digital sound output, automatic volume and AV sync.
-- **TV:** LG's signal information, where the TV has it.
+![The Settings panel tab: what the Settings key opens, and the controls in the panel each with a grip to drag it by and buttons to move and remove it](../screenshots/settings-panel.png)
 
-A control that does not apply to what is on screen is left out of the panel until it does. **Reset** goes back to the original controls. The choice is part of a [backup](server.md).
+Drag a control to move it. **Add a control** has more:
 
-Left and Right cycle through available choices for **Sound output**.
+| Group | Controls you can add |
+| :-- | :-- |
+| **Picture** | Contrast, black level, peak brightness, local dimming, tone mapping, gamma, colour, sharpness, TruMotion, OLED Motion and aspect ratio |
+| **Audio** | Sound mode, Dolby Atmos, digital sound output, automatic volume and AV sync |
+| **TV** | LG's signal information |
 
-**More picture settings** opens a **Picture** page in the same panel: the rest of LG's picture settings for what is on screen, by group, changed while you watch. Its sliders move one step at a time, and faster while Left or Right is held. A setting LG does not allow in the current picture mode is dimmed. Back returns to the page before, and **LG Settings** at the end opens LG's own. White balance and colour management are on the dashboard's [Picture tab](picture.md).
+The list, and the panel, leave out anything that doesn't apply to what is on screen. **Reset** goes back to the original controls.
 
-In a game picture mode the panel opens on a [Game page](game.md#on-the-tv) with the frame rate, on TVs with LG's Game Optimizer.
+## More pages
 
-The panel's colour and transparency are on the [Appearance tab](appearance.md).
+* **More picture settings** opens the rest of LG's picture settings, to change while you watch. White balance and colour management are on the [Picture tab](picture.md).
+* In a game picture mode, the panel opens on its [Game page](game.md#on-the-tv).
 
 ![The Game and Picture pages of Glasshouse Settings on an LG C2 (webOS 9.2.2)](../screenshots/settings-bar-pages.jpg)
 
-![Glasshouse Settings panel over HDMI 4 on an LG C2 (webOS 9.2.2) with Panel brightness selected](../screenshots/settings-bar.jpg)
+The panel's colour and transparency are on the [Appearance tab](appearance.md).

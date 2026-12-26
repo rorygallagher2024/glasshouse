@@ -9,8 +9,13 @@
  * 2 seconds, so this sends a keepalive every half second; if the server stops,
  * the remote goes back to LG. Three quick Home presses also give it back, and
  * it stays with LG until Glasshouse Home is switched on again or the server
- * restarts. It runs wherever it can, with nothing to switch on: webOS 2 and 3,
- * Glasshouse Home on, and the remote's two devices there.
+ * restarts, or for 30 seconds where it is Glasshouse Bar's. It runs wherever it can, with nothing to switch on: webOS 2 and 3,
+ * Glasshouse Home on, or Glasshouse Bar chosen on webOS 2, and the remote's two
+ * devices there.
+ *
+ * On webOS 2 the boot hook has it running before the server is up
+ * (early-home.sh), and the server's takes that one over, with "PRESSED" where
+ * Home was pressed meanwhile.
  *
  * Strict ES5 for Node 0.12.2.
  */
@@ -18,8 +23,12 @@
 var fs = require('fs');
 var path = require('path');
 var child_process = require('child_process');
+var util = require('./util');
 
 var BIN = path.join(__dirname, '..', 'bin', 'homerelay');
+var EARLY = path.join(__dirname, '..', 'early-home.sh');
+// What early-home.sh says on the TV for a press before the server is up.
+var NOTICE = path.join(__dirname, '..', 'early-home.json');
 var KEEPALIVE_MS = 500;
 var SOURCE = 'LGE M-RCU - Builtin [0]';
 var SIBLING = 'LGE M-RCU - Builtin [1]';
@@ -37,13 +46,23 @@ var EXIT = {
 };
 var RETRY_MS = 2000;
 var MAX_QUICK_FAILURES = 5;
+// How long three quick presses leave Home with LG while it is Glasshouse Bar's.
+var RELEASED_MS = 30000;
+var releasedMs = RELEASED_MS;
 
 /** @type {function(boolean): void} */
 var onHomeFn = function () {};
 var spawnFn = child_process.spawn;
 var binPath = BIN;
+var noticePath = NOTICE;
+// Whether the boot hook starts it on this TV: webOS 2.
+var earlyFn = function () { return false; };
 var namesFn = deviceNames;
 var wanted = false;
+// Who wants it: Glasshouse Home ('home') or Glasshouse Bar ('bar').
+var wanters = {};
+// Told to stop, with its end still to come.
+var stopping = false;
 var proc = null;
 var keepalive = null;
 var retryTimer = null;
@@ -96,21 +115,31 @@ function start() {
   try { fs.chmodSync(binPath, parseInt('755', 8)); } catch (e) {}
   var child;
   try {
-    child = spawnFn(binPath, [], { stdio: ['pipe', 'pipe', 'pipe'] });
+    child = earlyFn() ? spawnFn('sh', [EARLY, 'join'], { stdio: ['pipe', 'pipe', 'pipe'] })
+      : spawnFn(binPath, [], { stdio: ['pipe', 'pipe', 'pipe'] });
   } catch (e) {
     setState('failed', e.message);
     return retry(30000);
   }
   proc = child;
+  stopping = false;
   setState('starting');
   var buf = '';
   var gotRelease = false;
+  // The relay's own exit code, which early-home.sh does not pass on for one it took over.
+  var ended = null;
   child.stdout.on('data', function (d) {
     buf += d.toString();
     var lines = buf.split('\n');
     buf = lines.pop();
     lines.forEach(function (line) {
       if (line === 'HOME 1' || line === 'HOME 0') return onHomeFn(line === 'HOME 1');
+      if (line === 'PRESSED') {
+        console.log('homerelay: Home was pressed while Glasshouse was starting');
+        onHomeFn(true);
+        return onHomeFn(false);
+      }
+      if (/^EXIT \d+$/.test(line)) ended = +line.slice(5);
       if (line === 'READY') { failures = []; return setState('running'); }
       if (line === 'RELEASED') { gotRelease = true; return; }
       if (/^(DEVICE|FAIL|EXIT) /.test(line)) console.log('homerelay: ' + line);
@@ -128,10 +157,16 @@ function start() {
     keepalive = null;
     proc = null;
     if (!wanted) return setState('off');
+    if (ended !== null) code = ended;
+    // Asked for again while it was stopping, as from Glasshouse Home to the Bar.
+    if (stopping) return start();
     var known = EXIT[code];
     if (gotRelease || code === 27) {
+      setState('released', 'three quick Home presses gave the remote back to LG');
+      // Opening and closing the Bar is quick presses too, so it has the button again in a moment.
+      if (wanters.bar) return retry(releasedMs);
       released = true;
-      return setState('released', 'three quick Home presses gave the remote back to LG');
+      return;
     }
     if (known && known.retryMs === 0) return setState('unavailable', known.why);
     if (known) {
@@ -154,6 +189,7 @@ function start() {
 function stop() {
   clearRetry();
   if (!proc) return setState('off');
+  stopping = true;
   try { proc.stdin.write('Q'); } catch (e) {}
   var child = proc;
   setTimeout(function () {
@@ -161,12 +197,16 @@ function stop() {
   }, 1000);
 }
 
+// Whether its program came with this install, a Magic Remote paired or not.
+function installed() { return fs.existsSync(binPath); }
+
 /*
- * Run it or not. Wanted again after it was not (Glasshouse Home switched off
+ * Run it or not, for Glasshouse Home unless who says the Bar. Wanted again after it was not (Glasshouse Home switched off
  * and on), it also undoes three quick Home presses.
  */
-function want(on) {
-  on = !!on;
+function want(on, who) {
+  wanters[who || 'home'] = !!on;
+  on = !!(wanters.home || wanters.bar);
   if (on === wanted) return;
   wanted = on;
   if (!on) return stop();
@@ -184,11 +224,31 @@ function status() {
   return { state: state, why: lastWhy, available: available() };
 }
 
+/*
+ * What the TV says for a Home press before the server is up, as createToast
+ * takes it; '' for nothing. Kept for the next start, as only the server knows
+ * the TV's language.
+ */
+function setNotice(sourceId, message) {
+  try {
+    if (!earlyFn() || !message) {
+      if (fs.existsSync(noticePath)) fs.unlinkSync(noticePath);
+      return;
+    }
+    var was = util.readJson(noticePath, null);
+    if (was && was.message === message && was.sourceId === sourceId) return;
+    util.writeJsonAtomic(noticePath, { sourceId: sourceId, message: message });
+  } catch (e) { console.error('homerelay: ' + e.message); }
+}
+
 function init(opts) {
   opts = opts || {};
+  if (typeof opts.early === 'function') earlyFn = opts.early;
+  if (opts.notice) noticePath = opts.notice;
   if (typeof opts.onHome === 'function') onHomeFn = opts.onHome;
   if (opts.spawn) spawnFn = opts.spawn;
   if (opts.bin) binPath = opts.bin;
+  if (typeof opts.releasedMs === 'number') releasedMs = opts.releasedMs;
   if (opts.deviceNames) namesFn = opts.deviceNames;
 }
 
@@ -197,6 +257,8 @@ module.exports = {
   want: want,
   running: running,
   available: available,
+  installed: installed,
+  setNotice: setNotice,
   status: status,
   SOURCE: SOURCE,
   SIBLING: SIBLING

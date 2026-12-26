@@ -198,20 +198,11 @@ function renderHomePresets(st, glasshouseOn) {
   if (box.hidden) return;
   const meta = homePresetMeta();
   const can = homeWritable() && !homeSaving;
-  const activeLabel = t('home.presets.active', 'Active');
   grid.innerHTML = presets.map(p => {
     const m = meta[p.id] || { name: p.id, desc: '' };
     const on = homePresetMatches(p, homeLayout);
-    return `<button type="button" class="hm-card${on ? ' on' : ''}" onclick="homeApplyPreset('${esc(p.id)}')" ${can ? '' : 'disabled'} aria-pressed="${on}">
-      <span class="hm-screen">
-        ${renderHomePresetPreview(p, st)}
-        <span class="hm-badge"${on ? '' : ' hidden'}>${on ? esc(activeLabel) : ''}</span>
-      </span>
-      <span class="hm-meta">
-        <span class="hm-name">${esc(m.name)}</span>
-        <span class="hm-sub">${esc(m.desc)}</span>
-      </span>
-    </button>`;
+    return `<button type="button" class="${pickCardClass({ on })}" onclick="homeApplyPreset('${esc(p.id)}')" ${can ? '' : 'disabled'} aria-pressed="${on}">${
+      pickCardInner({ picture: renderHomePresetPreview(p, st), on, name: m.name, desc: m.desc })}</button>`;
   }).join('');
   if (undo) {
     undo.hidden = !homePresetUndo;
@@ -675,9 +666,9 @@ function renderHome() {
     wakeSel.disabled = !homeWritable();
   }
   // Fading, as Picture details.
-  [['home-fade', 'fade'], ['home-rows-bottom', 'rowsBottom'], ['home-center-rows', 'centerRows']].forEach(([id, field]) => {
+  [['home-fade', 'fade'], ['home-rows-bottom', 'rowsBottom'], ['home-center-rows', 'centerRows'], ['home-clock-gap', 'clockGap'], ['home-search-top', 'searchTop']].forEach(([id, field]) => {
     const row = q(id + '-row');
-    if (row) row.hidden = !st.supported.ok;
+    if (row) row.hidden = !st.supported.ok || (field === 'searchTop' && !(st.layout && st.layout.search === true));
     const btn = q(id);
     if (!btn) return;
     const on = !!st.layout && st.layout[field] === true;
@@ -715,7 +706,16 @@ function renderHome() {
     updateToggle(alt, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off') });
     alt.disabled = !homeWritable();
   }
-  const barUsed = homeBarOn() || !!(st.enabled && st.bar && st.bar.byKey);
+  const opensBar = !!st.enabled && st.layout?.homeOpensBar === true;
+  // Beside Glasshouse Home, where the TV's Home key can open the Bar (not webOS 11).
+  const opensBarRow = q('home-opens-bar-row');
+  if (opensBarRow) opensBarRow.hidden = !(st.enabled && st.layout && st.bar && st.bar.offered && !st.bar.native && !st.bar.relay);
+  const opensBarBtn = q('home-opens-bar');
+  if (opensBarBtn) {
+    updateToggle(opensBarBtn, { cls: opensBar ? 'good' : 'idle', label: opensBar ? t('common.on', 'On') : t('common.off', 'Off'), on: opensBar });
+    opensBarBtn.disabled = !homeWritable();
+  }
+  const barUsed = homeBarOn() || opensBar || !!(st.enabled && st.bar && st.bar.byKey);
   const barLabels = q('home-bar-app-labels');
   if (barLabels) {
     q('home-bar-app-labels-row').hidden = !st.layout || !homeBarOn();
@@ -763,6 +763,14 @@ function renderHome() {
     updateToggle(startBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
     startBtn.disabled = !homeWritable();
   }
+  const closeRow = q('home-close-to-input-row');
+  if (closeRow) closeRow.hidden = !takeoverOn || st.closeToLastInputAvailable !== true;
+  const closeBtn = q('home-close-to-input');
+  if (closeBtn) {
+    const on = st.closeToLastInput === true;
+    updateToggle(closeBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+    closeBtn.disabled = !homeWritable();
+  }
   const hide = q('home-hide-lg');
   if (hide) {
     const armed = homeArmed === 'hide';
@@ -795,7 +803,6 @@ function renderHome() {
   syncHomeTopView();
   const lgBtn = q('home-mode-lg');
   const chosenId = homeLauncherOn() ? st.launchers.chosen : null;
-  const inUse = t('ss.inUse', 'In use');
   const ownKept = homeLaunchersKept().find(l => l.id === 'own');
   let customMeta = '';
   if (ownKept) {
@@ -808,17 +815,8 @@ function renderHome() {
   const choice = (el, kind, name, desc, on, hidden, disabled, metaText) => {
     if (!el) return;
     el.hidden = hidden;
-    el.disabled = disabled;
-    el.className = 'ss-card' + (on ? ' on' : '');
-    el.innerHTML = `<div class="ss-thumb">
-        ${renderLauncherPreview(kind, st)}
-        <span class="ss-card-badge"${on ? '' : ' hidden'}>${on ? `<span class="ss-live-dot" aria-hidden="true"></span>${esc(inUse)}` : ''}</span>
-      </div>
-      <div class="ss-card-body">
-        <div class="ss-name">${esc(name)}</div>
-        <div class="ss-desc">${esc(desc)}</div>
-        ${metaText ? `<div class="ss-meta">${esc(metaText)}</div>` : ''}
-      </div>`;
+    setPickCard(el, { picture: renderLauncherPreview(kind, st), name, desc, on, disabled,
+      meta: metaText ? `<span class="ss-meta">${esc(metaText)}</span>` : '' });
   };
   const cardBusy = !homeWritable() || homeLauncherBusy;
   if (btn) {
@@ -875,8 +873,6 @@ function renderHome() {
       const on = chosenId === l.id;
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = 'ss-card home-comm-card' + (on ? ' on' : '');
-      card.disabled = cardBusy;
       if (download) {
         card.dataset.homeDownload = slug;
         card.onclick = () => communityInstall('launcher', slug, true);
@@ -886,19 +882,10 @@ function renderHome() {
       }
       const action = download ? (commState.launcher.installing === slug
         ? t('community.installing', 'Installing…') : t('home.download', 'Download')) : '';
-      const fallbackSvg = typeof galleryFallbackSvg === 'function' ? galleryFallbackSvg() : '';
-      card.innerHTML = `<div class="ss-thumb">
-          ${prev ? `<img class="ss-preview" src="${esc(prev)}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">` : ''}
-          <div class="ss-thumb-empty"${prev ? ' hidden' : ''}>${fallbackSvg}</div>
-          <span class="ss-card-badge"${on ? '' : ' hidden'}>${on ? `<span class="ss-live-dot" aria-hidden="true"></span>${esc(inUse)}` : ''}</span>
-          ${upd ? `<span class="ss-card-upd">${esc(t('community.updateBadge', 'Update v{version}', { version: upd }))}</span>` : ''}
-        </div>
-        <div class="ss-card-body">
-          <div class="ss-name">${esc(l.title)}</div>
-          <div class="ss-desc">${esc(desc)}</div>
-          ${metaParts.length ? `<div class="ss-meta">${esc(metaParts.join(' · '))}
-            ${action ? `<strong><span aria-hidden="true">↓</span> ${esc(action)}</strong>` : ''}</div>` : ''}
-        </div>`;
+      setPickCard(card, { preview: prev, name: l.title, desc, on, disabled: cardBusy, updateVersion: upd,
+        meta: metaParts.length ? `<span class="ss-meta">${esc(metaParts.join(' · '))}
+            ${action ? `<strong><span aria-hidden="true">↓</span> ${esc(action)}</strong>` : ''}</span>` : '' });
+      card.classList.add('home-comm-card');
       modeGrid.insertBefore(card, customBtn);
     }
     if (!homeCommAutoChecked && commLaunchers.length > 0 && typeof commState === 'object' && commState.launcher && !commState.launcher.loaded && !commState.launcher.busy && typeof loadCommunity === 'function') {
@@ -1129,11 +1116,11 @@ function renderHomeRows() {
         }
         const prevId = idx > 0 ? groupIds[idx - 1] : null;
         const nextId = idx < groupIds.length - 1 ? groupIds[idx + 1] : null;
-        return `<div class="prot-row home-tile" data-home-app="${esc(id)}" data-home-group="${groupName}">
+        return `<div class="prot-row home-tile" data-home-app="${esc(id)}" data-drag-id="${esc(id)}" data-drag-group="${groupName}">
           <div class="prot-main"><div class="prot-title">${icon}${titleHtml}</div>
             ${it.sub ? `<div class="prot-desc">${esc(it.sub)}</div>` : ''}</div>
           <div class="prot-status">
-            ${homeAppGrip(movable)}
+            ${dragGrip(movable)}
             <button type="button" class="pill idle home-move" ${movable && prevId ? '' : 'disabled'} onclick="homeSwapApps('${jsq(id)}', '${prevId ? jsq(prevId) : ''}')" aria-label="${esc(t('home.earlier', 'Earlier'))}">↑</button>
             <button type="button" class="pill idle home-move" ${movable && nextId ? '' : 'disabled'} onclick="homeSwapApps('${jsq(id)}', '${nextId ? jsq(nextId) : ''}')" aria-label="${esc(t('home.later', 'Later'))}">↓</button>
             ${homePlaceSelect(id, hidden, folded, usable)}
@@ -1162,10 +1149,11 @@ function renderHomeRows() {
         const hidden = kind !== 'ch' && homeLayout.hidden[kind].includes(id);
         const icon = it.icon ? `<img class="rk-ico" src="${esc(api(it.icon))}" alt="">` : '';
         const titleHtml = `<span translate="no">${esc(it.title)}</span>`;
-        return `<div class="prot-row home-tile${hidden ? ' home-hidden' : ''}">
+        return `<div class="prot-row home-tile${hidden ? ' home-hidden' : ''}" data-drag-id="${esc(id)}">
           <div class="prot-main"><div class="prot-title">${icon}${titleHtml}</div>
             ${it.sub ? `<div class="prot-desc">${esc(it.sub)}</div>` : ''}</div>
           <div class="prot-status">
+            ${dragGrip(movable)}
             <button type="button" class="pill idle home-move" ${movable && i > 0 ? '' : 'disabled'} onclick="homeMoveTile('${kind}', ${i}, -1)" aria-label="${esc(t('home.earlier', 'Earlier'))}">↑</button>
             <button type="button" class="pill idle home-move" ${movable && i < order.length - 1 ? '' : 'disabled'} onclick="homeMoveTile('${kind}', ${i}, 1)" aria-label="${esc(t('home.later', 'Later'))}">↓</button>
             ${kind === 'iptv' ? `<button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvRemoveFromRow('${jsq(id)}')">${esc(t('home.ch.remove', 'Remove'))}</button>` :
@@ -1178,7 +1166,7 @@ function renderHomeRows() {
     return `<details class="home-row" data-kind="${kind}"${open.includes(kind) ? ' open' : ''}>
       <summary><span class="prot-title">${esc(HOME_ROWS[kind]())}</span>
         ${rowMove}</summary>
-      <div class="prot-table">${homeSortRow(kind, usable)}${tiles || `<div class="sub">${esc(kind === 'ch' ? t('home.ch.empty', 'No channels yet. Add them below.') : kind === 'iptv' ? t('home.tv.rowEmpty', 'No channels yet. Add them on the TV & Radio tab, or from the row on the TV.') : t('home.rowEmpty', 'Nothing to show in this row yet.'))}</div>`}</div>
+      <div class="prot-table" data-drag-list="home-${kind}">${homeSortRow(kind, usable)}${tiles || `<div class="sub">${esc(kind === 'ch' ? t('home.ch.empty', 'No channels yet. Add them below.') : kind === 'iptv' ? t('home.tv.rowEmpty', 'No channels yet. Add them on the TV & Radio tab, or from the row on the TV.') : t('home.rowEmpty', 'Nothing to show in this row yet.'))}</div>`}</div>
       ${kind === 'ch' ? homeChannelPicker() : ''}
     </details>`;
   }).join('');
@@ -1213,6 +1201,10 @@ function homeToggleHaRow() {
 
 function homeToggleBarClock() {
   homeSaveLayout({ homeBarClock: homeLayout.homeBarClock === false });
+}
+
+function homeToggleOpensBar() {
+  homeSaveLayout({ homeOpensBar: homeLayout.homeOpensBar !== true });
 }
 
 function homeToggleBarInputs() {
@@ -1295,113 +1287,19 @@ function homeSwapApps(id, targetId) {
   homeSaveLayout({ order: { app: order } });
 }
 
-// The grip at an app card's bottom left: a pointer drag works with a mouse and
-// a finger alike, where the native drag events would leave a phone behind.
-const HOME_APP_GRIP = '<svg viewBox="0 0 16 16" width="12" height="16" aria-hidden="true"><circle cx="5" cy="4" r="1.1" fill="currentColor"/><circle cx="11" cy="4" r="1.1" fill="currentColor"/><circle cx="5" cy="8" r="1.1" fill="currentColor"/><circle cx="11" cy="8" r="1.1" fill="currentColor"/><circle cx="5" cy="12" r="1.1" fill="currentColor"/><circle cx="11" cy="12" r="1.1" fill="currentColor"/></svg>';
+// The rows of tiles that can be put in order by dragging.
+const HOME_DRAG_KINDS = ['app', 'dev', 'ch', 'iptv'];
 
-function homeAppGrip(movable) {
-  return `<span class="home-grip${movable ? '' : ' off'}"${movable ? ' onpointerdown="homeAppDragStart(event)"' : ''}>${HOME_APP_GRIP}</span>`;
-}
-
-let homeAppDrag = null;
-
-function homeAppDragStart(e) {
-  if (!homeWritable() || homeSort('app') !== 'custom' || e.button !== 0) return;
-  const card = e.currentTarget.closest('.home-tile[data-home-app]');
-  if (!card) return;
-  e.preventDefault();
-  homeAppDrag = {
-    id: card.dataset.homeApp, pointerId: e.pointerId, card,
-    x: e.clientX, y: e.clientY, target: null, after: false, frame: 0
-  };
-  card.classList.add('home-dragging');
-  document.body.classList.add('home-app-dragging');
-  try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* not every engine */ }
-  document.addEventListener('pointermove', homeAppDragMove);
-  document.addEventListener('pointerup', homeAppDragDrop);
-  document.addEventListener('pointercancel', homeAppDragCancel);
-  homeAppDrag.frame = requestAnimationFrame(homeAppDragScroll);
-}
-
-function homeAppDragMove(e) {
-  if (!homeAppDrag || e.pointerId !== homeAppDrag.pointerId) return;
-  homeAppDrag.x = e.clientX;
-  homeAppDrag.y = e.clientY;
-  homeAppDragHover();
-}
-
-// The card under the pointer marks one side of itself as where the app would
-// land: the half it is over decides which. Right to left, as in Arabic, the
-// right half is the earlier one.
-function homeAppDragHover() {
-  const drag = homeAppDrag;
-  if (!drag) return;
-  document.querySelectorAll('#home-rows .home-drop-before, #home-rows .home-drop-after')
-    .forEach(c => c.classList.remove('home-drop-before', 'home-drop-after'));
-  drag.target = null;
-  const el = document.elementFromPoint(drag.x, drag.y);
-  const card = el && el.closest ? el.closest('.home-tile[data-home-app]') : null;
-  if (!card || card === drag.card || card.dataset.homeGroup !== drag.card.dataset.homeGroup) return;
-  const rect = card.getBoundingClientRect();
-  drag.after = (drag.x > rect.left + rect.width / 2) !== (getComputedStyle(card).direction === 'rtl');
-  drag.target = card.dataset.homeApp;
-  card.classList.add(drag.after ? 'home-drop-after' : 'home-drop-before');
-}
-
-// A long row scrolls while the pointer rests near the window's edge.
-function homeAppDragScroll() {
-  const drag = homeAppDrag;
-  if (!drag) return;
-  const edge = 64;
-  let by = 0;
-  if (drag.y < edge) by = -Math.max(4, Math.round((edge - drag.y) / 4));
-  else if (drag.y > window.innerHeight - edge) by = Math.max(4, Math.round((drag.y - (window.innerHeight - edge)) / 4));
-  if (by) {
-    window.scrollBy(0, by);
-    homeAppDragHover();
-  }
-  drag.frame = requestAnimationFrame(homeAppDragScroll);
-}
-
-function homeAppDragDrop(e) {
-  if (!homeAppDrag || e.pointerId !== homeAppDrag.pointerId) return;
-  const drag = homeAppDrag;
-  homeAppDragEnd();
-  if (drag.target) homeDropTile('app', drag.id, drag.target, drag.after);
-}
-
-function homeAppDragCancel(e) {
-  if (!homeAppDrag || e.pointerId !== homeAppDrag.pointerId) return;
-  homeAppDragEnd();
-}
-
-function homeAppDragEnd() {
-  const drag = homeAppDrag;
-  if (!drag) return;
-  homeAppDrag = null;
-  cancelAnimationFrame(drag.frame);
-  document.removeEventListener('pointermove', homeAppDragMove);
-  document.removeEventListener('pointerup', homeAppDragDrop);
-  document.removeEventListener('pointercancel', homeAppDragCancel);
-  drag.card.classList.remove('home-dragging');
-  document.body.classList.remove('home-app-dragging');
-  document.querySelectorAll('#home-rows .home-drop-before, #home-rows .home-drop-after')
-    .forEach(c => c.classList.remove('home-drop-before', 'home-drop-after'));
-}
-
-// The dragged app goes before or after the card it was dropped on, in the
+// The dragged tile goes before or after the card it was dropped on, in the
 // whole row's order, hidden and folded tiles included.
 function homeDropTile(kind, id, targetId, after) {
   if (!homeWritable() || id === targetId) return;
-  const order = homeCat.order[kind].slice();
-  const from = order.indexOf(id);
-  if (from < 0) return;
-  order.splice(from, 1);
-  const at = order.indexOf(targetId);
-  order.splice(at < 0 ? order.length : at + (after ? 1 : 0), 0, id);
-  if (order.every((v, i) => v === homeCat.order[kind][i])) return;
+  const order = orderAfterDrop(homeCat.order[kind], id, targetId, after);
+  if (!order) return;
   homeSaveLayout({ order: { [kind]: order } });
 }
+
+HOME_DRAG_KINDS.forEach(kind => dragList('home-' + kind, (id, targetId, after) => homeDropTile(kind, id, targetId, after)));
 
 function homeMoveRow(i, d) {
   const rows = homeLayout.rows.slice();
@@ -1552,6 +1450,9 @@ function renderHomeCompat(st) {
     : bar
     ? homeCompatNote(t('home.compat.untriedBar', 'Glasshouse Bar has not yet been reported working on webOS {version}. If it misbehaves, choose LG Home to put everything back.', { version: (st.bar.webos || v) }), st.bar.report)
     : '';
+  // webOS 2: Glasshouse Home is slow there, and which remote opens the bar.
+  const notes = [st.supported && st.supported.slow, st.bar && st.bar.relay].filter(Boolean);
+  if (notes.length) box.innerHTML += `<div class="pv-note">${esc(notes.join(' '))}</div>`;
   // webOS 11: the Home key is LG's own, and Glasshouse changes its handler for the bar.
   if (st.bar && st.bar.native) box.innerHTML += `<div class="pv-note">${esc(t('home.bar.native', 'On this TV the Home key needs a change to LG’s key handler for Glasshouse Bar. Choosing the bar, or any other launcher after it, restarts the TV’s screen once, and the change is made again each time the TV starts.'))}</div>`;
 }
@@ -1559,8 +1460,9 @@ function renderHomeCompat(st) {
 function homeBarOn() { return !!(homeStatus && homeStatus.bar && homeStatus.bar.enabled); }
 
 function homeShowUpdating(el) {
-  const badge = el && el.querySelector('.ss-card-badge, .hm-badge');
+  const badge = el && el.querySelector('.in-use');
   if (badge) {
+    el.pickHtml = '';
     badge.textContent = t('apps.service.updating', 'Updating…');
     badge.hidden = false;
   } else if (el) {
@@ -1688,7 +1590,7 @@ function renderHomeLauncher() {
       <div class="prot-main"><div class="prot-title">${esc(l.title)}</div><div class="prot-desc">${esc(homeLauncherDesc(l))}</div></div>
       <div class="prot-status">
         ${l.id === chosen
-          ? `<span class="ss-tag">${esc(t('ss.inUse', 'In use'))}</span>`
+          ? inUseBadge()
           : `<button type="button" class="pill idle" ${busy ? 'disabled' : ''} onclick="homeLauncherUse('${esc(l.id)}')">${esc(t('community.use', 'Use'))}</button>`}
         <button type="button" class="pill idle" ${busy ? 'disabled' : ''} onclick="homeLauncherRemove('${esc(l.id)}')">${esc(t('home.launcher.remove', 'Remove'))}</button>
       </div>
@@ -1775,6 +1677,18 @@ async function homeStartOnHome() {
   try {
     renderHome();
     await homePost('/api/home/start-on-home', { startOnHome: homeStatus.startOnHome !== true });
+  } catch (e) { showErr(e.message); } finally {
+    homeSaving = false;
+  }
+  loadHome();
+}
+
+async function homeCloseToInput() {
+  if (!homeWritable()) return;
+  homeSaving = true;
+  try {
+    renderHome();
+    await homePost('/api/home/close-to-last-input', { closeToLastInput: homeStatus.closeToLastInput !== true });
   } catch (e) { showErr(e.message); } finally {
     homeSaving = false;
   }
@@ -1900,6 +1814,9 @@ function renderHomeWeather(st) {
     ? t('home.weather.showing', 'Showing the weather for {place}.', { place: placeLabel(place) })
     : t('home.weather.choose', 'Search for your town, then choose it from the list.');
   q('home-weather-go').disabled = !homeWritable();
+  q('home-weather-unit-row').hidden = !st.supported.ok || source === 'off';
+  q('home-weather-unit').value = (st.layout && st.layout.weatherUnit) || 'auto';
+  q('home-weather-unit').disabled = !homeWritable();
 }
 
 function homePreviewSize(value) {
@@ -2444,7 +2361,7 @@ function homeShow(key) {
   homeSaveLayout({ [key]: homeLayout[key] === false });
 }
 
-const HOME_OPT_IN = [['appCards', 'home-app-cards'], ['focusPulse', 'home-focus-pulse']];
+const HOME_OPT_IN = [['appCards', 'home-app-cards'], ['appIconFill', 'home-app-icon-fill'], ['focusPulse', 'home-focus-pulse']];
 function homeOptIn(key) {
   homeSaveLayout({ [key]: homeLayout[key] !== true });
 }
@@ -2468,6 +2385,8 @@ function homePointerSound(v) {
 let homeCardIcons = null;
 let homeCardIconTarget = null;
 let homeCardIconNote = null;
+// The dialog is open for an input of the Inputs tab, not for an app.
+let homeCardIconInput = false;
 async function loadHomeCardIcons() {
   if (homeCardIcons) return;
   try {
@@ -2509,10 +2428,19 @@ function homeCardIconButton(id, it, editable) {
 }
 
 function homeCardIconApp(id) {
+  if (homeCardIconInput) {
+    const d = inputTiles(inputsCat)[id] || { id, name: '' };
+    return { id, title: d.name, input: d, picture: (/[?&]name=([a-zA-Z0-9._-]+)/.exec(d.picture) || [])[1] || '' };
+  }
   return ((homeCat && homeCat.apps) || []).find(a => a.id === id) || { id, title: '' };
 }
 
-function homeCardIconOpen(id) {
+function homeCardIconCanSave() {
+  return homeCardIconInput ? !!(inputsData && inputsData.writable) : homeWritable();
+}
+
+function homeCardIconOpen(id, isInput) {
+  homeCardIconInput = isInput === true;
   homeCardIconTarget = id;
   homeCardIconNote = null;
   renderHomeCardIconModal();
@@ -2524,6 +2452,7 @@ function homeCardIconOpen(id) {
 function homeCardIconClose() {
   q('home-card-modal').hidden = true;
   homeCardIconTarget = null;
+  homeCardIconInput = false;
 }
 
 // The dialog for the app it is open for, drawn again after each change.
@@ -2532,12 +2461,12 @@ function renderHomeCardIconModal() {
   if (!id || !q('home-card-modal')) return;
   const app = homeCardIconApp(id);
   const chosen = (homeLayout && homeLayout.appIcons && homeLayout.appIcons[id]) || '';
-  const shown = homeIconName(app);
-  const cards = homeLayout.appCards;
-  q('home-card-modal-title').textContent = homeIconLabel(app.title);
+  const shown = app.input ? app.picture : homeIconName(app);
+  const cards = !app.input && homeLayout.appCards;
+  q('home-card-modal-title').textContent = app.input ? t('inputs.pictureFor', 'Picture for {input}', { input: app.title }) : homeIconLabel(app.title);
   const preview = q('home-card-modal-preview');
-  preview.className = 'home-card-modal-preview ' + homeIconPreviewClass();
-  preview.innerHTML = cards && app.card ? `<img src="${esc(api(app.card))}" alt="">`
+  preview.className = 'home-card-modal-preview ' + (app.input ? 'home-icon-square' : homeIconPreviewClass());
+  preview.innerHTML = app.input ? inputIconHtml(app.input) : cards && app.card ? `<img src="${esc(api(app.card))}" alt="">`
     : app.icon ? `<img class="${cards ? 'home-card-own' : ''}" src="${esc(api(app.icon))}" alt="">` : '';
   q('home-card-modal-specs').hidden = !cards;
   q('home-card-modal-state').textContent = !cards ? '360 × 360 · PNG, JPEG, WebP, SVG · ≤ 10 MB'
@@ -2559,7 +2488,7 @@ function renderHomeCardIconModal() {
   const note = q('home-card-modal-note');
   note.textContent = homeCardIconNote ? homeCardIconNote.text : '';
   const busy = !!(homeCardIconNote && homeCardIconNote.busy);
-  ['home-card-modal-upload', 'home-card-modal-remove', 'home-card-modal-pick', 'home-card-modal-auto'].forEach(k => { q(k).disabled = busy || !homeWritable(); });
+  ['home-card-modal-upload', 'home-card-modal-remove', 'home-card-modal-pick', 'home-card-modal-auto'].forEach(k => { q(k).disabled = busy || !homeCardIconCanSave(); });
 }
 
 // One of the icons on the TV by name, or with none (Match by name), the one its title matches.
@@ -2623,14 +2552,15 @@ function homeCardIconPicked(input) {
 
 async function homeCardIconSend(file) {
   const id = homeCardIconTarget;
-  if (!file || !id || !homeWritable()) return;
+  if (!file || !id || !homeCardIconCanSave()) return;
   const app = homeCardIconApp(id);
-  const chosen = (homeLayout.appIcons || {})[id];
+  const chosen = !app.input && (homeLayout.appIcons || {})[id];
   // Its chosen icon is replaced; otherwise it is named for its title, which it
   // then takes by name, or for its app id where the title has no letters for one.
   const byTitle = homeCardIconKey(app.title);
-  const square = !homeLayout.appCards;
-  const name = square ? 'tile-' + id : chosen || byTitle || ('app_' + homeCardIconKey(id)).slice(0, 80);
+  const square = !!app.input || !homeLayout.appCards;
+  // An input's as lib/home inputPictureName, or the one it has, which can be under its port's other ID.
+  const name = app.input ? app.picture || ('tile-input.' + id.replace(/[^a-zA-Z0-9._-]/g, '.')).slice(0, 128) : square ? 'tile-' + id : chosen || byTitle || ('app_' + homeCardIconKey(id)).slice(0, 80);
   homeCardIconNote = { id, text: t('home.cardIconUploading', 'Uploading…'), busy: true };
   renderHomeCardIconModal();
   try {
@@ -2642,23 +2572,23 @@ async function homeCardIconSend(file) {
     if (!res.ok || !r.ok) throw new Error(r.error || t('home.wall.uploadFailed', 'The image could not be uploaded.'));
     homeCardIcons = r.names || homeCardIcons;
     if (!square && !chosen && !byTitle) await homeSaveLayout({ appIcons: { [id]: name } });
-    homeCardIconNote = { id, text: t('home.cardIconDone', 'Uploaded. Home shows it within a few seconds.') };
+    homeCardIconNote = app.input ? null : { id, text: t('home.cardIconDone', 'Uploaded. Home shows it within a few seconds.') };
   } catch (e) { homeCardIconNote = { id, text: e.message }; }
-  await loadHome();
+  await (app.input ? loadInputs() : loadHome());
   renderHomeCardIconModal();
 }
 
 async function homeCardIconRemove() {
   const id = homeCardIconTarget;
   const app = homeCardIconApp(id);
-  const name = homeIconName(app);
-  if (!id || !name || !homeWritable()) return;
+  const name = app.input ? app.picture : homeIconName(app);
+  if (!id || !name || !homeCardIconCanSave()) return;
   homeCardIconNote = null;
   try {
     const r = await homePost('/api/home/card-icons/remove', { name });
     homeCardIcons = r.names || [];
   } catch (e) { homeCardIconNote = { id, text: e.message }; }
-  await loadHome();
+  await (app.input ? loadInputs() : loadHome());
   renderHomeCardIconModal();
 }
 
@@ -2719,6 +2649,10 @@ async function homeNavSoundRemove() {
 
 function homeSearch() {
   homeSaveLayout({ search: homeLayout.search !== true });
+}
+
+function homeSearchTop() {
+  homeSaveLayout({ searchTop: homeLayout.searchTop !== true });
 }
 
 let homeJellyfinBusy = false;
@@ -2957,6 +2891,10 @@ function homeRowsBottom() {
 
 function homeCenterRows() {
   homeSaveLayout({ centerRows: homeLayout.centerRows !== true });
+}
+
+function homeClockGap() {
+  homeSaveLayout({ clockGap: homeLayout.clockGap !== true });
 }
 
 function homeSnow(value) {

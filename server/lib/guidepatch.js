@@ -42,7 +42,7 @@
 var fs = require('fs');
 var path = require('path');
 var crypto = require('crypto');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var util = require('./util');
 
 var COMPOSITOR = 'surface-manager-daemon.service';
@@ -148,6 +148,23 @@ var LIBRARIES = {
             // launched (the id in front equals the home app's: beq to the end). A nop, so LG's Home
             // in front opens the bar as any other app does.
             { at: 0x18ab2, was: '3ff4d8aa', now: 'aff30080' }
+          ]
+        }
+      },
+      '5deaf1026c6a20e8f795ba9a530f26c209bdcb08634e40df61451e130c737bde': {
+        tv: 'OLED65G33LA, webOS 11.2.0, firmware 43.21.71, and OLED65C45LA, webOS 11.2.0, firmware 43.21.96',
+        sets: {
+          bar: [
+            // The OLED48C31LA's changes. The function that launches LG's settings is before
+            // launchHomeApp here (0xcdc0), so the call goes back to it.
+            { at: 0xd76e, was: '3046f8f7d8ebbc49', now: 'fff727fb00f050b8' },
+            { at: 0xcdee, was: '15', now: '11' },
+            { at: 0xcdf9, was: '75', now: '74' },
+            { at: 0xce26, was: '1d2380f81d', now: '142380f814' },
+            { at: 0xcf0c, was: '929401007494', now: '72ff01005cff' },
+            { at: 0x2cd70, was: '0000000000000000000000000000000000', now: '636f6d2e74767765622e686f6d65626172' },
+            { at: 0x2cd90, was: '0000000000000000000000000000000000000000', now: '7b22676c617373686f757365223a22626172227d' },
+            { at: 0x193d2, was: '3ff4d8aa', now: 'aff30080' }
           ]
         }
       }

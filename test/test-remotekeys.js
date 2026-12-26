@@ -89,6 +89,8 @@ function loadFilter(broken, extra) {
   var sent = [];
   var subscribed = null;
   var powerCb = null;
+  var mediaCb = null;
+  var acbCb = null;
   var timers = [];
   var ctx = {
     genericTimer: { set: function (ms, fn) { timers.push({ ms: ms, fn: fn }); return timers.length; } },
@@ -101,6 +103,13 @@ function loadFilter(broken, extra) {
       // configd's keys, and tvpower's state, which the test sets with power().
       subscribe: function (service, method, payload, cb) {
         if (method === '/power/getPowerState') { powerCb = cb; return; }
+        // The player's state, for a Play / Pause key; opened only once one is set. acb is webOS 4's (tv.acb).
+        if (method === '/getForegroundAppInfo') {
+          if (service === 'com.webos.media') mediaCb = cb;
+          else if (tv.acb) acbCb = cb;
+          else cb(JSON.stringify({ returnValue: false, errorText: 'Service does not exist: ' + service + '.' }));
+          return;
+        }
         // The speaker level's own subscription (lib/levelbar.js) is test-levelbar.js's.
         if (JSON.parse(payload).configNames[0] !== rk.MAP_KEY) return;
         subscribed = { service: service, method: method, payload: JSON.parse(payload), cb: cb };
@@ -148,8 +157,17 @@ function loadFilter(broken, extra) {
   tell(tv.keys);
   function expire() { timers.forEach(function (t) { t.fn(); }); }
   function power(state) { powerCb(JSON.stringify({ returnValue: true, state: state })); }
+  // The foreground player's playState; a false state is off a player (none playing).
+  function playState(state) {
+    mediaCb(JSON.stringify({ returnValue: true, foregroundAppInfo: state ? [{ playState: state }] : [] }));
+  }
+  // The subscription dropping, as when com.webos.media restarts.
+  function playStateDrop() { mediaCb(JSON.stringify({ returnValue: false })); }
   return { handle: ctx.handler, launched: launched, sent: sent, subscribed: subscribed, tell: tell,
-           timers: timers, expire: expire, power: power };
+           timers: timers, expire: expire, power: power,
+           playState: playState, playStateDrop: playStateDrop,
+           acbs: function (list) { acbCb(JSON.stringify({ returnValue: true, acbs: list })); },
+           watchingMedia: function () { return mediaCb !== null; } };
 }
 
 // Each step takes next(); a failure ends the run.
@@ -178,7 +196,7 @@ step(function (next) {
     assert.ok(r.keys.every(function (k) { return k.action === 'lg' && k.id === ''; }));
     assert.strictEqual(r.inChain, false);
     assert.deepEqual(r.choices.map(function (c) { return c.id; }),
-      ['action:screenOff', 'action:powerOff', 'action:brightnessUp', 'action:brightnessDown', 'media:ok', 'media:play', 'media:pause', 'media:stop', 'media:rewind', 'media:fastForward',
+      ['action:screenOff', 'action:powerOff', 'action:brightnessUp', 'action:brightnessDown', 'media:up', 'media:down', 'media:left', 'media:right', 'media:ok', 'media:play', 'media:pause', 'media:playpause', 'media:stop', 'media:rewind', 'media:fastForward',
        'media:volumeUp', 'media:volumeDown', 'media:mute', 'media:red', 'media:green', 'media:yellow', 'media:blue',
        'com.webos.app.hdmi1', 'com.webos.app.hdmi2', 'com.webos.app.livetv',
        'com.webos.app.home', 'netflix', 'youtube.leanback.v4']);
@@ -328,6 +346,89 @@ step(function (next) {
           }));
         }));
       }));
+    }));
+  }));
+});
+
+// Play / Pause pauses only while the foreground player is playing, plays for any
+// other player state, and off a player sends OK on an HDMI input (where it
+// reaches the device over CEC) and play elsewhere. It reads com.webos.media
+// through a subscription the filter opens only once a key is set, and re-opens
+// after a drop so a stale state cannot send pause for ever.
+step(function (next) {
+  var keyCodes = function (f) {
+    return f.sent.filter(function (m) { return m.uri === 'com.webos.service.networkinput/test/sendKeyCode'; })
+      .map(function (m) { return m.payload.keyCode; });
+  };
+  var f = loadFilter();
+  assert.strictEqual(f.watchingMedia(), false, 'com.webos.media is left alone until a Play / Pause key is set');
+  rk.setRemoteKey('red', 'open', 'media:playpause', guard(function (s) {
+    assert.strictEqual(s.ok, true);
+    f = loadFilter();
+    assert.strictEqual(f.watchingMedia(), true, 'the subscription opens once a Play / Pause key is set');
+    // Playing: pause (119). Held keys do not toggle again.
+    f.playState('playing');
+    f.handle(1004, true, false);
+    f.handle(1004, true, true);
+    assert.deepEqual(keyCodes(f), [119]);
+    // Paused, and any in-between state (buffering), send play (207), not pause.
+    f.playState('paused');
+    f.handle(1004, true, false);
+    f.playState('buffering');
+    f.handle(1004, true, false);
+    assert.deepEqual(keyCodes(f), [119, 207, 207]);
+    // Off a player with no HDMI input in front: play, never OK (no menu select).
+    f.playState(false);
+    f.handle(1004, true, false);
+    assert.deepEqual(keyCodes(f), [119, 207, 207, 207]);
+    // A dropped subscription forgets the state: a player last seen playing does
+    // not send pause for ever, and the next press re-subscribes.
+    f.playState('playing');
+    f.playStateDrop();
+    f.handle(1004, true, false);
+    assert.deepEqual(keyCodes(f), [119, 207, 207, 207, 207], 'play, not a stale pause');
+    f.playState('playing');
+    f.handle(1004, true, false);
+    assert.deepEqual(keyCodes(f).slice(5), [119], 're-subscribed after the drop');
+    // Off a player on an HDMI input: OK (28 = KEY_ENTER), which CEC carries on.
+    var hdmi = loadFilter(null, { global: { isForegroundApp: function (id) { return id === 'com.webos.app.hdmi2'; } } });
+    hdmi.playState(false);
+    hdmi.handle(1004, true, false);
+    assert.deepEqual(keyCodes(hdmi), [28]);
+    // A player in front still pauses there, whatever the input: HDMI only decides
+    // the off-a-player case.
+    hdmi.playState('playing');
+    hdmi.handle(1004, true, false);
+    assert.deepEqual(keyCodes(hdmi), [28, 119]);
+    // webOS 4 has no such call in com.webos.media, and acb says it. Live TV and an
+    // HDMI input are always playing there, and are no player to pause.
+    // Its filter hears nothing from com.webos.media, not even an error.
+    tv.acb = true;
+    var old = loadFilter();
+    tv.acb = false;
+    old.acbs([{ playerType: 'video', playStateNow: 'playing' }]);
+    old.handle(1004, true, false);
+    old.acbs([{ playerType: 'video', playStateNow: 'paused' }]);
+    old.handle(1004, true, false);
+    old.acbs([{ playerType: 'external input', playStateNow: 'playing' }]);
+    old.handle(1004, true, false);
+    old.acbs([{ playerType: 'tv', playStateNow: 'playing' }]);
+    old.handle(1004, true, false);
+    old.acbs([]);
+    old.handle(1004, true, false);
+    assert.deepEqual(keyCodes(old), [119, 207, 28, 207, 207]);
+    // With acb answering, com.webos.media is not listened to.
+    old.playState('playing');
+    old.handle(1004, true, false);
+    assert.strictEqual(keyCodes(old)[5], 207);
+    // Set to a hold alone, the player is followed before the first one.
+    var held = loadFilter();
+    held.tell({ keys: { red: 'netflix' } });
+    held.tell({ keys: {}, holds: { red: 'media:playpause' } });
+    assert.strictEqual(held.watchingMedia(), true, 'a hold follows the player too');
+    rk.setRemoteKey('red', 'lg', '', guard(function () {
+      console.log('  ✓ Play / Pause pauses only while playing, plays for any other state, sends OK off a player on HDMI and play elsewhere, re-subscribing after a drop, on webOS 4 and for a hold too');
+      next();
     }));
   }));
 });
@@ -1584,6 +1685,77 @@ step(function (next) {
   }));
 });
 
+// Glasshouse Home's choice: the Home key opens the Bar over an app or an input, and Home at a further press (#1699).
+step(function (next) {
+  var on = false, tvUp = false;
+  hb.calls = [];
+  hb.pokes = 0;
+  tv.keys = undefined;
+  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
+    homeBarAllowed: function () { return hb.allowed; },
+    homeBarApp: function (action, cb) { hb.calls.push(action); process.nextTick(function () { cb({ ok: true }); }); },
+    homeBarLauncher: function () { return false; },
+    homeOpensBar: function () { return on; },
+    homeTv: function () { return tvUp; },
+    onHomeBarKey: function () {
+      hb.pokes++;
+      if (hb.pokes === 1) setImmediate(guard(chosen));
+    } });
+  assert.strictEqual(rk.opensHomeBar(), false);
+  on = true;
+  rk.homeOpensBarChanged();
+  function chosen() {
+    assert.deepEqual(hb.calls, ['install'], 'its app is put on the TV first');
+    assert.strictEqual(tv.keys.homeBar, true);
+    assert.strictEqual(rk.opensHomeBar(), true, 'so lib/homebar keeps it loaded');
+    var front = '', f = loadFilter(null, { global: { isForegroundApp: function (id) { return id === front; } } });
+    f.power('Active');
+    assert.strictEqual(f.handle(2001, true, false), 'accepted', 'over an app');
+    assert.strictEqual(f.handle(2001, true, true), 'accepted', 'its repeats');
+    front = 'com.webos.app.home';
+    assert.strictEqual(f.handle(2001, false, false), 'accepted', 'and its release, whatever is in front by then');
+    assert.strictEqual(f.launched.length, 1, 'opened once, on the press');
+    assert.strictEqual(f.launched[0].id, 'com.tvweb.homebar');
+    var p = JSON.parse(f.launched[0].params);
+    assert.strictEqual(p.glasshouse, 'bar');
+    assert.strictEqual(p.home, 'com.webos.app.home', 'the app a further press opens');
+    assert.strictEqual(f.handle(2001, true, false), 'next', 'with Home in front the key is the TV\'s');
+    assert.strictEqual(f.handle(2001, false, false), 'next');
+    f.tell({ keys: {}, homeBar: true, homeTv: true });
+    assert.strictEqual(f.handle(2001, true, false), 'accepted', 'but over TV & Radio, which Home draws, it opens the Bar');
+    assert.strictEqual(f.handle(2001, false, false), 'accepted');
+    assert.strictEqual(f.launched.pop().id, 'com.tvweb.homebar');
+    f.tell({ keys: {}, homeBar: true });
+    front = '';
+    f.power('Screen Saver');
+    assert.strictEqual(f.handle(2001, true, false), 'next', 'a press that ends a screen saver opens nothing');
+    f.power('Active');
+    assert.strictEqual(f.handle(2001, false, false), 'next');
+    // On webOS 4 Glasshouse Home is an app of its own, which the Home key is set to.
+    f.tell({ keys: {}, homeBar: true, home: 'com.tvweb.home' });
+    f.handle(2001, true, false);
+    assert.strictEqual(JSON.parse(f.launched[1].params).home, 'com.tvweb.home');
+    f.handle(2001, false, false);
+    f.tell({ keys: {} });
+    assert.strictEqual(f.handle(2001, true, false), 'next', 'not chosen, the Home key is as it was');
+    assert.strictEqual(f.launched.length, 2);
+    assert.ok(!tv.keys.homeTv);
+    tvUp = true;
+    rk.homeTvChanged();
+    assert.strictEqual(tv.keys.homeTv, true, 'the filter is told while TV & Radio is up');
+    on = false;
+    hb.calls = [];
+    rk.homeOpensBarChanged();
+    setTimeout(guard(function () {
+      assert.ok(!tv.keys.homeTv && !tv.keys.homeBar, 'switched off, the Home key is told');
+      assert.deepEqual(hb.calls, ['remove'], 'and the app removed');
+      assert.strictEqual(rk.opensHomeBar(), false);
+      console.log('  ✓ with Glasshouse Home\'s choice on, Home opens Glasshouse Bar over an app, and is the TV\'s with Home in front, in a screen saver or with the choice off');
+      rk.restore(guard(function () { next(); }));
+    }), 100);
+  }
+});
+
 // A Brightness key shows its level in the bar's app, so that is put on the TV for it.
 step(function (next) {
   rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
@@ -1820,27 +1992,53 @@ step(function (next) {
         assert.ok(on.ok, on.error);
         assert.strictEqual(tv.keys.speakerBar, true);
         paired = false;
-        rk.sonosChanged();
+        rk.soundSystemChanged();
       }));
     }));
   }));
   function removed() {
     assert.strictEqual(tv.keys.speakerBar, undefined, 'the filter gives LG\'s bar back');
     paired = true;
-    rk.sonosChanged();
+    rk.soundSystemChanged();
   }
   function pairedAgain() {
     assert.strictEqual(tv.keys.speakerBar, true);
     assert.deepEqual(told, [true, false, true]);
     rk.setSpeakerVolumeBar(false, guard(function (off) {
       assert.ok(off.ok, off.error);
-      rk.sonosChanged();
+      rk.soundSystemChanged();
       fs.unlinkSync(view);
       assert.strictEqual(told.length, 4, 'nothing to do while switched off');
       console.log('  ✓ without the log a paired Sonos has the sound system\'s volume offered, where the bar can be drawn, and pairing or removing one takes effect at once');
       next();
     }));
   }
+});
+
+// The Linux CEC monitor is a source like a Sonos: offered only where the bar can be drawn (not webOS 4).
+step(function (next) {
+  freshTv();
+  bar.allowed = true;
+  var view = path.join(dir, 'MonitorStarfishVolume.qml');
+  fs.writeFileSync(view, 'text: LS.audioService.volume');
+  function init(file) {
+    rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
+      cecLog: function () { return false; }, cecMonitor: function () { return true; }, starfishVolume: file,
+      inputBarAllowed: function () { return bar.allowed; },
+      inputBarApp: function (action, cb) { process.nextTick(function () { cb({ ok: true }); }); },
+      onInputBarKey: function () {} });
+  }
+  init(path.join(dir, 'missing.qml'));
+  rk.setSpeakerVolumeBar(true, guard(function (refused) {
+    assert.strictEqual(refused.ok, false, 'not where the bar cannot be drawn');
+    init(view);
+    rk.getVolumeSettings(guard(function (r) {
+      assert.strictEqual(r.speakerBarOffered, true);
+      fs.unlinkSync(view);
+      console.log('  ✓ without the log the CEC monitor has the sound system\'s volume offered, only where the bar can be drawn');
+      next();
+    }));
+  }));
 });
 
 // The TV's own volume in a look of Glasshouse's: offered only where LG's volume view is a file
@@ -1888,7 +2086,7 @@ step(function (next) {
             assert.strictEqual(tv.hdr, true, 'and writes it as HDR starts');
             assert.strictEqual(tv.keys.blueGrey, true, 'a colour chosen on the Appearance tab reaches the filter');
             assert.strictEqual(tv.keys.volumeStyle, 'dial', 'with the rest as it was');
-            tone = 'graphite';
+            tone = 'black';
             rk.getVolumeSettings(guard(function (r) {
               assert.strictEqual(r.volumeStyleOffered, true);
               assert.strictEqual(r.volumeStyle, 'dial');
@@ -1896,11 +2094,14 @@ step(function (next) {
               rk.setVolumeHdrDim(false, guard(function (dimOff) {
                 assert.ok(dimOff.ok, dimOff.error);
                 assert.strictEqual(tv.keys.volumeHdrDim, false, 'dimming off reaches the filter');
-                assert.strictEqual(tv.keys.blueGrey, undefined, 'and graphite again');
+                assert.strictEqual(tv.keys.blueGrey, undefined, 'and black in its place');
+                assert.strictEqual(tv.keys.black, true);
+                tone = 'graphite';
                 assert.strictEqual(tv.hdr, false, 'and HDR is no longer followed, left as not HDR');
                 rk.setVolumeStyle('slim', guard(function (slim) {
                   assert.ok(slim.ok, slim.error);
                   assert.strictEqual(tv.keys.volumeStyle, 'slim');
+                  assert.strictEqual(tv.keys.black, undefined, 'and graphite again');
                   rk.setVolumeHdrDim(true, guard(function () {
                     rk.setVolumeStyle('lg', guard(function (back) {
                       assert.ok(back.ok, back.error);
@@ -2281,6 +2482,40 @@ step(function (next) {
           }));
         }));
       }), 20);
+    }));
+  }));
+});
+
+// Sound output (#1136): the filter only tells the server, once for each press, and the outputs to tick come with the keys.
+step(function (next) {
+  var presses = 0, posted = [];
+  rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, soundKey: {
+    press: function () { presses++; }, choices: function (cb) { cb([{ id: 'headphone', title: 'Headphone / AUX', on: true }]); }
+  } });
+  rk.getRemoteKeys(guard(function (before) {
+    assert.ok(before.choices.some(function (c) { return c.id === 'action:soundOutput' && !c.pressOnly; }));
+    assert.strictEqual(before.soundOutputs, undefined, 'nothing to tick until a key is set to it');
+    rk.setRemoteKey('red', 'open', 'action:soundOutput', guard(function (r) {
+      assert.ok(r.ok, r.error);
+      function FakeXhr() {}
+      FakeXhr.prototype.open = function (method, url) { this.url = method + ' ' + url; };
+      FakeXhr.prototype.setRequestHeader = function () {};
+      FakeXhr.prototype.send = function (body) { posted.push(this.url + ' ' + body); };
+      var f = loadFilter(null, { XMLHttpRequest: FakeXhr });
+      assert.strictEqual(f.handle(1004, true, false), 'accepted');
+      assert.strictEqual(f.handle(1004, true, true), 'accepted');
+      assert.strictEqual(f.handle(1004, false, false), 'accepted');
+      assert.deepEqual(posted, ['POST http://127.0.0.1:8080/api/remotekeys/sound-output {}']);
+      rk.soundOutputFromPress();
+      assert.strictEqual(presses, 1);
+      rk.getRemoteKeys(guard(function (after) {
+        assert.deepEqual(after.soundOutputs, [{ id: 'headphone', title: 'Headphone / AUX', on: true }]);
+        rk.setRemoteKey('red', 'lg', '', guard(function () {
+          rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir });
+          console.log('  \u2713 a key set to Sound output tells the server of each press');
+          next();
+        }));
+      }));
     }));
   }));
 });

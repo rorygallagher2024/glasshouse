@@ -1,0 +1,90 @@
+---
+search:
+  exclude: true
+---
+
+# Server in detail
+
+How this part of Glasshouse behaves, in full: limits, defaults, fallbacks and special cases. It is for people and agents who work on the code, and where the two disagree, the code is right. To use the feature, read [Server](../../dashboard/server.md).
+
+## Overview
+
+The **Server** tab, `/?tab=server`, holds Glasshouse's own settings in two sub-tabs: **General** and **Advanced**, for developers and home-lab setups (`/?tab=server&open=advanced`). The sub-tab last chosen opens again in that browser. Preferences for this browser (theme, sidebar, screen glow and language) are in the sidebar, and search finds each of them.
+
+## General
+
+*The version and updates beside the release notes, then the TV's name and app, the password, watch time and screen glow, backups, and About Glasshouse.*
+
+### Glasshouse
+
+Shows the installed version, the server's memory and how long it has been running, and whether a newer release is out. **Check now** looks straight away, and **Install** appears when there is something to install. **Release notes** beside it give a short summary of each release, with a link to its full notes: while an update is out, each release since the installed one, marked **New**, then the installed release, marked **Installed**, and the two before it. They come with each update check, so they stay whether or not there is an update. Package installs close the Glasshouse app and keep no rollback copy. For installs made with `deploy.sh`, **Roll back**, under the version, puts back the version installed before, after asking first. [Updating](../../managing.md#updating) covers installs from before the tab existed.
+
+Under **Updates**, **Check for updates daily** looks once a day on its own, and lets Home Assistant offer the update.
+
+**Ask on the TV**, shown with the daily check on, puts a release it finds to whoever switches the TV on, with the [question dialog](../../HOME-ASSISTANT.md#8-ask-a-question-on-the-tv) drawn as a card with Glasshouse's mark in the bottom right corner, which fades in and out: the release's summary, **Update now**, which installs it as **Install** does, and **Later**, which has the focus, so an OK pressed for something else installs nothing. It asks about 20 seconds after the TV wakes from standby, never while something is being watched, over a screen saver or over a question from Home Assistant, which it waits for. Unanswered, the question goes after a minute and comes back after the next wake; answered, that release is not asked about again, and the next release is asked about anew. After **Update now** the card stays up and follows the update a step at a time, with a bar: checking the release, downloading it, installing the files and restarting Glasshouse, then says the new version is installed and closes. A failed update says why on the card and in a notice; **Back** closes the card and leaves the update to finish. It needs controls on, and is off by default.
+
+**Update pop-up** shows a pop-up in the browser it is switched on in when a newer release is out, over whichever tab is open, with the release's one-line summary. **Update** installs it the way **Install** does, with its progress in the pop-up, and **Dismiss** leaves it until the next release. It is off by default and kept per browser. Where controls are off, the pop-up only says it is out.
+
+### This TV
+
+**TV name** is the name under Glasshouse in the sidebar, and the TV's name in Home Assistant. Left empty, it is LG and the model, such as LG OLED42C24LA. A new name shows at once, with no restart.
+
+**App on the TV's home screen** adds or removes [the dashboard's own app](../../apps/tv-app.md), which opens it on the TV and is driven by the remote.
+
+### Viewing and privacy
+
+**Password** asks for a password when the dashboard is opened on another device. It is off until one is set here. Each browser then signs in once and stays signed in for 90 days. The TV's own apps, Home Assistant (over MQTT) and anything using a [token](../../SECURITY.md#the-basics) carry on without it. **Change password** signs out every other browser, **Sign out** this one, and **Sign out everywhere** all of them. If it is forgotten, switch it off on the TV: in the Glasshouse app, under **System**, then **Settings**. While telnet is open the row says so, since telnet gives anyone on the network full control without a password. [Security](../../SECURITY.md#a-password) says what the password does and does not protect.
+
+**Watch time** counts how long the screen is on, per app and input, for [the Metrics tab](../../dashboard/metrics.md#watch-time) and Home Assistant. It is off by default, as it records what the household watches. **Clear history** deletes what has been kept, whether counting is on or off.
+
+**Screen glow** lets a dashboard light the top of its page with the colours on the TV's screen, the left and right halves each lighting their side, as a room takes its light from the TV. Each browser switches it on under **Preferences** in the sidebar, on the [Appearance](../../dashboard/appearance.md) tab, or with the glow button beside the light and dark switch at the foot of the page, and it is off until then. Searching for "glow" finds them. While it is on and the page shows, the dashboard reads the colours every 3 seconds: the TV captures its screen at 64 by 36 pixels, works out the colours and deletes the capture, so only the colours leave the TV. It pauses while the source says a game is playing, or while PicCap or Hue Sync is capturing the screen, and gives nothing over protected video, such as Netflix's, which the TV captures as black. Switched off here, no dashboard can turn the glow on. On a TV with no screen capture service, the row says so in place of the switch, and the glow is not offered. See [Screen glow](../../dashboard/index.md#screen-glow).
+
+### Backup
+
+**Settings backup** saves the TV's settings to a file, and restores one, on the same TV or another. A restore sets only the settings the TV has and offers, each the way its switch on the dashboard would, skips those LG greys out at the moment, such as an HDMI input's settings while another input is on screen, and says how many it changed and skipped. Glasshouse restarts if its own settings changed. A backup also lists the apps installed from the Homebrew Channel or by hand. A restore installs none of them itself: those the TV lacks and the Homebrew Channel catalog has are offered on the [Apps tab](../../dashboard/apps.md) with **Install all**, each through its usual preview, which stops for a choice such as root, and those not in the catalog are named to install by hand.
+
+| In a backup | Left out, and why |
+| :--- | :--- |
+| LG's sound, device, HDMI, pointer and promotion settings, its diagnostics and fault log uploads, and Glasshouse's preferred sound output and headphone pause setting | Picture and game settings: LG keeps them per input, picture mode and game genre, tuned to the panel |
+| LG Logo Display, Quick Start+, Always-on and its nightly hours, Always Ready, Wake on LAN, Auto device detection, opening Home at power on, the standby light, the 12-hour clock | OLED care, the service menu lock and the logo light, which suit one panel or model |
+| Ad blocking and your own hosts list, Limit ad tracking, and live content recognition when it is off | Live content recognition when it is on, and LG's other agreements: switching them on agrees to LG's terms, so that is done on the TV |
+| Background services switched off, Network device scans (which a set-top box controlled by the Magic Remote needs on), saved web pages (a restore adds those missing), remote keys (with which remotes the Remote tab is for) with their Brightness step, Level bar style and Show the sound system's volume, and Quick Access | Hidden system apps, which restart LG's app manager to apply, and blocking LG's TV updates, to choose on each TV |
+| The screen saver and how long before the TV switches off, and Dim the picture while muted | LG's On and Off Timers |
+| [Add-on](../../dashboard/addons.md) settings, for the add-ons the TV has | Add-ons themselves, which are installed from the catalog |
+|, | Hue Sync app settings, which belong to Hue Sync, and Hue Sync/PicCap streaming actions |
+| Glasshouse Home's layout | Whether Glasshouse Home is on, whether the TV starts on it or on Glasshouse IPTV, whether an app that closes returns to the last input, a custom launcher, wallpaper pictures and IPTV playlists, which can hold logins |
+| Logging, the log server, the time server, watch time and daily backups being on, screen glow being allowed, the browser saved web pages open in, Prometheus, the daily update check, Ask on the TV and the screenshot storage target, and the controls chosen for Glasshouse Settings | Who can reach the dashboard (password, port, host, token, controls), MQTT, Home Assistant API, per-screen-saver entity, colour and random pool choices, the TV's name, the experimental switches, the screenshot opt-in, and watch time itself |
+
+Backups save the presses and holds underneath **Use number keys for navigation**. Restoring a backup updates those choices and leaves the switch as it is. If navigation is on, the restored choices take effect when you turn it off.
+
+A remote key or Quick Access key set to an app the TV doesn't have is named as not set. A key, input or service only one TV has is left as it is.
+
+**Daily backup** saves the same backup on the TV once a day, in `/var/lib/tvweb/backups`, and keeps the last 7. It is off by default. Switched on, it saves that day's at once, then one each day the TV is on, as the server checks hourly. Each one kept is listed by its date with **Download** and **Restore**. Switching it off keeps those saved.
+
+### About Glasshouse {#about}
+
+What Glasshouse stands for, and links to this documentation, the list of issues for reporting a problem, the source code, the [privacy policy](../../privacy-policy.md), the [licences and trademarks](../../licences.md), and [Buy me a coffee](https://buymeacoffee.com/rorygallagher2024), for anyone who would like to support the project. **About** at the foot of every tab opens the same.
+
+## Advanced
+
+Nothing here needs changing for everyday use.
+
+### Network
+
+* **Dashboard port** is the port the dashboard answers on, 8080 unless changed. Change it when another app on the TV needs 8080 (Stremio's background service binds it, and fails to start while the dashboard holds it). Saving checks the port is free, writes `port` to `config.json` and restarts the server; the page then opens on the new address. The TV apps that open the dashboard follow the new port at the server's next start.
+* **Set the clock from a time server** switches the TV over to [a time server on the local network](../../ntp.md), for networks that run one. Switched on, it asks for the server's address. Switched off, the address is kept for next time.
+
+### Touchpad
+
+* **Pointer input** adds a trackpad under Control for moving, clicking and scrolling the TV cursor, with WebSocket or HTTP and 60, 120 or 240 updates per second; 120 is the default and recommended rate. Its descriptions explain the connection lifecycle and the dashboard batching rate's effect on smoothness and TV work; it does not limit other API clients.
+
+### Developer
+
+* **Prometheus metrics** turns on the [Prometheus endpoint](../../PROMETHEUS.md).
+* **Read-only token** lets monitoring, such as Prometheus, Uptime Kuma or Home Assistant, read the TV's state without being able to change anything. **Generate** makes one and shows it once, to copy, and **Remove** stops it working at once. Both need a [token](../../SECURITY.md#the-basics) in `config.json`, and the dashboard opened with it.
+* **Web app debugger** opens or closes Developer Mode's debugger to the network. It is closed unless it is needed, since webOS leaves it open with no password. On a TV whose kernel has no firewall there is no switch, since the port cannot be closed, and the row says the debugger stays open to the network.
+* **SSH keys** lists the public keys that can log in as root over SSH, in `/home/root/.ssh/authorized_keys`, by comment, type and SHA256 fingerprint, as `ssh-keygen -l` prints it. A key with no comment is numbered, as **Unnamed key 1**. A public key pasted in is added, and **Remove** takes one out. While the file is there, the Homebrew Channel leaves root without a password, so only those keys get in. **Delete the key file** stops every key at once, and from the next reboot the Homebrew Channel gives root the password `alpine`, which everyone knows; until that reboot nothing can log in over SSH. The row says which applies now and after the next reboot, and offers **Reboot now** when they differ. None of it applies while SSH is off in the Homebrew Channel. Changing the keys needs a [token](../../SECURITY.md); without one the row only lists them, by type and fingerprint.
+
+### Experimental features
+
+Hiding built-in apps from the Home screen, custom screen savers on webOS 11 and later, the Home screen layout on webOS 10 and 11, and [120 frames a second](../../120hz.md) on a TV that allows it. See [Experimental features](../../experimental.md) for why they are experimental.

@@ -71,7 +71,7 @@ var GUIDE_AHEAD_MS = 48 * 3600000;
 var PAGE = 50;
 var PAGE_MAX = 200;
 var SEARCH_MAX = 100;
-// Provider requests a second, at most (short EPG, logos).
+// Between two requests to a provider: at most two a second (short EPG, logos).
 var REQUEST_GAP_MS = 500;
 
 var job = null;
@@ -93,6 +93,8 @@ function say(obj) {
   if (line.length > 4000) line = JSON.stringify({ progress: { truncated: true } });
   try { process.stdout.write(line + '\n'); } catch (e) {}
 }
+
+function afterGap(fn) { setTimeout(fn, typeof job.requestGapMs === 'number' ? job.requestGapMs : REQUEST_GAP_MS); }
 
 function killChildren() {
   children.forEach(function (c) { try { c.kill('SIGKILL'); } catch (e) {} });
@@ -604,7 +606,7 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       sawHeader = sawHeader || !!reader.seenHeader;
       if (err) { try { w.close(); } catch (e) {} return cb(err); }
       // Several downloads from one host: a request at a time, a pause between.
-      if (nextFeed < feeds.length) return setTimeout(readFeed, REQUEST_GAP_MS);
+      if (nextFeed < feeds.length) return afterGap(readFeed);
       readFeed();
     });
   }
@@ -1152,7 +1154,7 @@ function fetchLogos(list, dir, prevDir, failedBefore, cb) {
         seen[l.id] = false;
         failures[l.id] = now;
       }
-      setTimeout(next, REQUEST_GAP_MS);
+      afterGap(next);
     });
   }
   next();
@@ -1568,7 +1570,7 @@ function epgJob(cb) {
           progs[c.key].push({ start: s, stop: e, title: parse.maybeBase64(p.title), desc: parse.maybeBase64(p.description) });
         });
       }
-      setTimeout(next, REQUEST_GAP_MS);
+      afterGap(next);
     });
   })();
 }
@@ -1926,7 +1928,7 @@ function enigma2EpgJob(cb) {
           failures++;
           lastErr = err2;
         }
-        if (i < todo.length) setTimeout(next, REQUEST_GAP_MS);
+        if (i < todo.length) afterGap(next);
         else next();
       });
     })();

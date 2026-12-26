@@ -1574,7 +1574,16 @@ step('full-screen radio lease vetoes tvpower screen saver requests until release
   assert.strictEqual(busSubs.length, 2, 're-subscribes if palmbus handle retires while radio is leased');
   iptv.lease(false, false, false, false);
   assert.strictEqual(busSubs[1].stopped, true);
-  iptv.init({ luna: null, Subscription: null, busSubscribe: null });
+  // Let over radio, the screen saver is not held back, and the panel care wait knows of it.
+  assert.strictEqual(iptv.radioUnderSaver(), false);
+  iptv.init({ radioSaver: function () { return true; } });
+  iptv.lease(true, true, true, true);
+  assert.strictEqual(busSubs.length, 2, 'the screen saver may come over radio');
+  assert.strictEqual(iptv.radioUnderSaver(), true);
+  iptv.lease(true, true, true, false);
+  assert.strictEqual(iptv.radioUnderSaver(), false, 'over radio only');
+  iptv.lease(false, false, false, false);
+  iptv.init({ luna: null, Subscription: null, busSubscribe: null, radioSaver: function () { return false; } });
   done();
 });
 

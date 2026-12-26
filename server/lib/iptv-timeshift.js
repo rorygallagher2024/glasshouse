@@ -17,7 +17,7 @@ var fs = require('fs');
 var path = require('path');
 var crypto = require('crypto');
 var spawn = require('child_process').spawn;
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 
 var MB = 1024 * 1024;
 var FOLDER = 'glasshouse-timeshift';
@@ -59,6 +59,7 @@ var session = null;
 var refused = {};
 var leaseTimer = null;
 var stickSeen = { at: 0, value: null, known: false };
+var subsSink = null;
 
 function noop() {}
 
@@ -153,6 +154,7 @@ function end(s, why) {
   clearTimeout(s.timer);
   if (session === s) session = null;
   killSession(s);
+  if (subsSink) subsSink(s.id, null);
   var waiters = s.waiters;
   s.waiters = [];
   waiters.forEach(function (cb) { cb(null); });
@@ -164,6 +166,7 @@ function onLine(s, line) {
   var msg;
   try { msg = JSON.parse(line); } catch (e) { return; }
   if (!msg || typeof msg !== 'object') return;
+  if (msg.sub && subsSink) return subsSink(s.id, msg.sub);
   if (typeof msg.port === 'number' && !s.url) {
     clearTimeout(s.timer);
     s.url = 'http://127.0.0.1:' + msg.port + '/' + s.token + '/live.ts';
@@ -191,8 +194,14 @@ function launch(s, url, client) {
     s.proc = child;
     var rest = '';
     child.stdout.on('data', function (d) {
+      // The subtitle batches are capped well under this (lib/iptv-timeshift-
+      // worker's FLUSH_BYTES); only a broken stream should reach it, and then
+      // only the broken tail goes, not the lines that follow it.
       rest += d;
-      if (rest.length > 16384) rest = '';
+      if (rest.length > 64 * 1024) {
+        var nl = rest.lastIndexOf('\n');
+        rest = nl > 0 ? rest.slice(nl + 1) : '';
+      }
       var i;
       while ((i = rest.indexOf('\n')) !== -1) {
         var line = rest.slice(0, i);
@@ -255,6 +264,18 @@ function release(id) {
 // The channel being recorded ('playlist:key'), or null: its connection counts against the account's limit.
 function recording() { return session && !session.ended ? session.id : null; }
 
+/*
+ * The subtitle tap of the recording of id: on asks the worker to read the
+ * tables of what it pumps, with fwd also to send the subtitle packets; off
+ * stops it. What the worker answers comes to subsSink (set by init).
+ */
+function subs(id, on, fwd) {
+  var s = session;
+  if (!s || s.ended || s.id !== id || !s.proc) return false;
+  try { s.proc.stdin.write(JSON.stringify({ k: 'subs', on: !!on, fwd: !!fwd }) + '\n'); } catch (e) { return false; }
+  return true;
+}
+
 // The URL of the recording of id, if there is one now.
 function current(id) { return session && session.id === id && session.url ? session.url : null; }
 
@@ -308,7 +329,8 @@ function stop() {
  * @param {{ launch?: function(function(): void): void, clients?: function(): string[], nodePath?: string,
  *   nowMs?: function(): number, usbRoot?: string, mountsFile?: string, chunkBytes?: number, maxBytes?: number,
  *   spareBytes?: number, minBytes?: number, statusMs?: number, prerollBytes?: number,
- *   free?: function(string, function((number|null)): void): void }} opts
+ *   free?: function(string, function((number|null)): void): void,
+ *   onSubs?: function(string, ?Object): void }} opts
  */
 function init(opts) {
   opts = opts || {};
@@ -325,6 +347,7 @@ function init(opts) {
   if (opts.free) freeFn = opts.free;
   if (opts.statusMs) statusMs = opts.statusMs;
   if (opts.prerollBytes) prerollBytes = opts.prerollBytes;
+  if (opts.onSubs) subsSink = opts.onSubs;
   stickSeen = { at: 0, value: null, known: false };
   refused = {};
 }
@@ -335,6 +358,7 @@ module.exports = {
   release: release,
   current: current,
   recording: recording,
+  subs: subs,
   stats: stats,
   leased: leased,
   stick: stick,
@@ -345,5 +369,7 @@ module.exports = {
   stop: stop,
   _session: function () { return session; },
   FOLDER: FOLDER,
-  UA: UA
+  UA: UA,
+  // For the parent's mirror test only: give the sink a worker's message.
+  _sinkForTest: function (id, m) { if (subsSink) subsSink(id, m); }
 };

@@ -1,27 +1,33 @@
-<p align="center"><img src="logo/glasshouse-512.png" width="112" alt="Glasshouse logo: a G whose top is a roof"></p>
+<div class="hero" markdown>
+
+<canvas class="hero-art" aria-hidden="true"></canvas>
+
+<img class="hero-logo" src="logo/glasshouse-512.png" width="72" alt="Glasshouse logo: a G whose top is a roof">
 
 # Glasshouse
 
 **Own the glass.** Local control, customisation, privacy and smart home integration for rooted LG webOS TVs.
 
-> [!NOTE]
->
-> ## You bought the TV.
->
-> **It's your TV and you should control it. You own the glass.**
->
-> Designed for those who reject their network-connected home appliances being
-> used as a platform for advertising, telemetry and vendor-controlled
-> experiences, this project brings control, visibility and automation back to
-> the device.
->
-> It offers multiple ways to remove ads, withdraw from agreements and services
-> designed to monetize your data, and make the TV a simpler, more streamlined
-> experience — alongside a wide range of useful features, customisation and
-> local smart-home integration.
->
-> Glasshouse itself is local, transparent, and requires no cloud service.
-> No nonsense, no data collection, no ads, no dark patterns. I don't want your data.
+[Install](install.md){ .md-button .md-button--primary } [See the dashboard](dashboard/index.md){ .md-button }
+
+</div>
+
+## You bought the TV.
+
+**It's your TV and you should control it. You own the glass.**
+
+Designed for those who reject their network-connected home appliances being
+used as a platform for advertising, telemetry and vendor-controlled
+experiences, this project brings control, visibility and automation back to
+the device.
+
+It offers multiple ways to remove ads, withdraw from agreements and services
+designed to monetize your data, and make the TV a simpler, more streamlined
+experience — alongside a wide range of useful features, customisation and
+local smart-home integration.
+
+Glasshouse itself is local, transparent, and requires no cloud service.
+No nonsense, no data collection, no ads, no dark patterns. I don't want your data.
 
 **Glasshouse** is a server that runs directly on a rooted LG webOS TV, providing both a live browser dashboard and a dashboard app.
 
@@ -32,9 +38,7 @@ Use it for remote control, app installation and removal, OLED panel care, privac
 * **webOS**: 2.2 through 11 (LG's webOS 26) confirmed; tested across 2015–2026 models. Other versions likely work as well. LG names its versions two ways: [webOS version numbers](tested-tvs.md#webos-version-numbers) gives both
 * **Panels**: OLED (full panel wear telemetry and burn-in controls) and LCD (core dashboard, controls, and telemetry; OLED Care tab hides automatically)
 * **Access**: Rooted via [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel). Telnet or SSH. No external dependencies or internet access needed on the TV
-* **Tested hardware**: 95 TVs across 61 series verified so far (LF632V, UF850T, EG910V, UH600V, UH6030, UH610V, UH635V, B6, B7, SJ80, UJ63, UJ65, UJ75, B8, C8, LK61, UK63, LM57, UM71, UM73, C9, CX, GX, UN70, UN73, A1, C1, G1, NANO75, NANO85, UP80, UP81, A2, B2, C2, G2, QNED82, UQ80, LX3, SQ700S, CS, B3, C3, G3, UR80, QNED80, B4, C4, G4, QNED86, UT73, UT81, C5, G5, UA73, UA75, C6, G6, MRGB87, NU80, QNED84). Other rooted models should work; [see full table](tested-tvs.md)
-
-[Install](install.md){ .md-button .md-button--primary } [See the dashboard](dashboard/index.md){ .md-button }
+* **Tested hardware**: more than 110 TVs, from 2015 to 2026. [Find yours](tested-tvs.md)
 
 <div id="screenshots"></div>
 
@@ -124,7 +128,7 @@ Use as much or as little of Glasshouse as you like. It runs directly on your TV,
 
     ---
 
-    Tidy up LG's Home or replace it with an ad-free launcher. Choose Glasshouse Bar to open apps from a strip over live TV, [Glasshouse Home](dashboard/home.md) for a customisable layout with live previews, or Glasshouse Minimal for a simple list of apps and inputs. You can even use your Home Assistant dashboard as your Home screen.
+    Tidy up LG's Home or replace it with an ad-free launcher. Choose Glasshouse Bar to open apps from a strip over live TV, [Glasshouse Home](dashboard/home/index.md) for a customisable layout with live previews, or Glasshouse Minimal for a simple list of apps and inputs. You can even use your Home Assistant dashboard as your Home screen.
 
 -   **[Take back your privacy](dashboard/privacy.md)**
 
@@ -148,9 +152,9 @@ Use as much or as little of Glasshouse as you like. It runs directly on your TV,
 
     ---
 
-    Automate the TV with Home Assistant or MQTT. [Adjust the lights and blinds without leaving a film](HOME-ASSISTANT.md#home-assistant-control-bar), see who's at the door when the doorbell rings, [answer a question your automations put on screen](HOME-ASSISTANT.md#8-ask-a-question-on-the-tv), or [ask Home Assistant a question](https://www.youtube.com/watch?v=yYcizm98UXQ) using the Magic Remote.
+    Automate the TV with Home Assistant or MQTT. [Adjust the lights and blinds without leaving a film](ha/control-bar.md), see who's at the door when the doorbell rings, [answer a question your automations put on screen](ha/messages.md#ask-a-question), or [ask Home Assistant a question](https://www.youtube.com/watch?v=yYcizm98UXQ) using the Magic Remote.
 
--   **[Watch IPTV and listen to internet radio](dashboard/iptv.md)**
+-   **[Watch IPTV and listen to internet radio](dashboard/iptv/index.md)**
 
     ---
 
@@ -160,7 +164,7 @@ Use as much or as little of Glasshouse as you like. It runs directly on your TV,
 
     ---
 
-    [Open Home at power-on](dashboard/home.md#open-home-at-power-on) or stay on the last input. Rename, reorder or hide inputs, replace the No Signal screen and set [screen time limits](dashboard/advanced.md#screen-time) for individual apps or inputs.
+    [Open Home at power-on](dashboard/home/startup.md#when-the-tv-is-switched-on) or stay on the last input. Rename, reorder or hide inputs, replace the No Signal screen and set [screen time limits](dashboard/advanced.md#screen-time) for individual apps or inputs.
 
 -   **[Turn an idle TV into a picture frame](dashboard/screen-savers.md)**
 
@@ -206,8 +210,8 @@ See [Performance](performance.md) for how it compares with LG's own software.
 
 * **Root access and hardware.** This runs custom software with `root` privileges on an embedded TV OS. It is designed to be lightweight and to leave the read-only rootfs untouched, but the author accepts **no responsibility** for damage, bootloops, bricked devices, voided warranties, data loss or panel issues.
 * **Power and control commands.** Reboot, power off, screen blanking and Pixel Refresher scheduling issue low-level `luna-send` calls. Understand what each does before using it.
-* **Trademarks.** An independent, unofficial community project, not affiliated with or endorsed by LG Electronics. webOS is a trademark of LG Electronics.
-* **Fonts.** Bundles [Outfit](https://github.com/Outfitio/Outfit-Fonts) and [Manrope](https://github.com/sharanda/manrope) under the [SIL Open Font License 1.1](https://openfontlicense.org/); licence texts ship in `server/assets/fonts/`.
+* **Trademarks.** An independent, unofficial community project, not affiliated with or endorsed by LG Electronics. LG and webOS are trademarks of LG Electronics.
+* **Privacy and licences.** The [privacy policy](privacy-policy.md), and the [licences and trademarks](licences.md) of what Glasshouse includes.
 
 ## License
 

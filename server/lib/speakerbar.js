@@ -1,9 +1,9 @@
 /*
  * lib/speakerbar.js - an ARC receiver's volume drawn as the TV's volume bar
  *
- * While the setting is on (the Remote tab, kept by lib/remotekeys.js), the
- * receiver's levels are read from LG's CEC log (lib/cecvolume.js), or, on a TV
- * that keeps none, from a paired Sonos (lib/sonosvolume.js), and handed
+ * While the setting is on (the Audio tab, kept by lib/remotekeys.js), the
+ * receiver's levels come from LG's CEC log, a paired Sonos or the Linux
+ * monitor, in that order. The levels are handed
  * to the remote key filter's bar (lib/levelbar.js), only while the TV's sound
  * goes out over ARC or eARC: optical, Bluetooth and the like are exterior to
  * LG's volume bar too, but no CEC report is theirs. The sound output is
@@ -15,11 +15,16 @@
  * Strict ES5: runs on node 0.12.
  */
 
+var names = require('./names');
+var powered = false;
+
 // The settings service's soundOutput values that are ARC; eARC is reported as external_arc.
 var ARC_OUTPUTS = ['external_arc', 'external_arc_sound_mode_sync'];
 
 var cecVolumeLib = null;  // lib/cecvolume.js
 var sonosVolumeLib = null; // lib/sonosvolume.js
+/** @type {typeof import('./cecdevice')} */
+var device = null;
 var source = null;        // the one of them the levels come from while running
 var SubscriptionCtor = null; // luna.Subscription
 /** @type {function(number, boolean=, boolean=): void} */
@@ -47,20 +52,21 @@ function clearLevel() {
   setLevelFn(-1);
 }
 
-/*
- * The CEC log wherever the TV keeps one, as it has every change. It may be
- * written only after the server starts, so a Sonos is asked only until then.
- */
 function pickSource() {
-  return sonosVolumeLib && sonosVolumeLib.target() && !cecVolumeLib.hasLog() ? sonosVolumeLib : cecVolumeLib;
+  if (cecVolumeLib.hasLog && cecVolumeLib.hasLog()) return cecVolumeLib;
+  if (sonosVolumeLib && sonosVolumeLib.target()) return sonosVolumeLib;
+  // With neither source available, the log reader waits for the file.
+  return device && device.available() ? device : cecVolumeLib;
 }
 
 function startSource() {
   source = pickSource();
-  if (source === sonosVolumeLib) {
-    if (arc) source.start({ onLevel: onReport });
-    return;
-  }
+  if (arc || source === cecVolumeLib) followSource();
+}
+
+function followSource() {
+  // soundOutput can still be ARC in Active Standby, even at server startup.
+  if (source === device && !powered) return;
   var wait = learnedWaitFn();
   source.start(typeof wait === 'number' ? { onLevel: onReport, learnedWaitMs: wait } : { onLevel: onReport });
 }
@@ -92,12 +98,23 @@ function setArc(now) {
   arc = now;
   if (!now) lastLevel = -1;
   if (was === now) return;
-  // The Sonos source runs only over ARC: the TV's keys are not the soundbar's otherwise.
-  if (running && source === sonosVolumeLib) {
-    if (now) source.start({ onLevel: onReport });
+  // A monitor session only follows the current ARC output.
+  if (running && source && (source === sonosVolumeLib || source === device)) {
+    if (now) followSource();
     else source.stop();
   }
   followingFn(now);
+}
+
+function powerChanged(raw) {
+  var state = names.powerState(raw);
+  var on = state.systemOn && state !== names.POWER_STATES.prepared;
+  if (powered === on) return;
+  powered = on;
+  if (!running || !arc || !device || source !== device) return;
+  if (on) return followSource();
+  device.stop();
+  clearLevel();
 }
 
 function outputMessage(r) {
@@ -124,8 +141,10 @@ function outputMessage(r) {
 function init(opts) {
   opts = opts || {};
   stop();
+  powered = false;
   cecVolumeLib = opts.cecVolume || null;
   sonosVolumeLib = opts.sonosVolume || null;
+  device = opts.device || null;
   SubscriptionCtor = opts.subscription || null;
   setLevelFn = typeof opts.setLevel === 'function' ? opts.setLevel : function () {};
   enabledFn = typeof opts.enabled === 'function' ? opts.enabled : function () { return false; };
@@ -139,7 +158,6 @@ function init(opts) {
 function refresh() {
   if (enabledFn()) {
     if (running && pickSource() !== source) {
-      // A Sonos was paired or removed.
       stopSource();
       clearLevel();
       startSource();
@@ -186,18 +204,24 @@ function shutdown() {
   clearLevel();
 }
 
-// The receiver's level while it is followed over ARC, for the dashboards; -1 otherwise.
+/*
+ * The receiver's level for the dashboards: -1 where none is followed over ARC,
+ * null while one is but its level is not known, as after ARC comes back, until
+ * it reports. The TV's own volume is not the receiver's, so none is shown then.
+ */
 function level() {
-  return running && arc ? lastLevel : -1;
+  if (!running || !arc) return -1;
+  return lastLevel >= 0 ? lastLevel : null;
 }
 
 // Whether volume keys are known to reach the source: a Sonos is read only after one.
 function keySeen() {
-  return !!source && (source === sonosVolumeLib || cecVolumeLib.keySeen());
+  return !!source && (source === sonosVolumeLib || source.keySeen());
 }
 
 module.exports = {
   init: init,
+  powerChanged: powerChanged,
   keySeen: keySeen,
   level: level,
   refresh: refresh,

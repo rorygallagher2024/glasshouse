@@ -67,6 +67,41 @@ held.hold = { id: 'youtube', opens: 'YouTube' };
 html = pad([press(1), held], holds);
 assert.ok(/data-key="held:num2"[^>]*aria-label="2 key, Hold: Opens YouTube"/.test(html.replace(/\s+/g, ' ')), html);
 assert.strictEqual(node('apps-rk-summary').textContent, '3 changed');
+// The navigation preset lists matching choices too, and a hold for an app or LG's Quick Access.
+var previous = { num4: { press: '', hold: '' }, num5: { press: 'media:ok', hold: '' }, num6: { press: 'netflix', hold: 'media:pause' } };
+var navigation = { numberPad: { on: false, assigned: previous },
+  keys: [press(1), press(2), press(4, true), press(5, true), press(6, true), press(8)],
+  choices: [{ id: 'media:ok', title: 'OK' }, { id: 'netflix', title: 'Netflix' }, { id: 'media:pause', title: 'Pause' }]
+};
+var quick = { choices: [], keys: [{ key: 2, id: 'youtube', title: 'YouTube' }] };
+context.renderRemoteKeys({ writable: true, quickAccess: quick, remoteKeys: navigation });
+html = node('apps-rk-list').innerHTML;
+assert.ok(/Number keys[\s\S]*Use number keys for navigation[\s\S]*rk-grid rk-pad/.test(html));
+var prompt = '', changed;
+context.confirm = function (message) { prompt = message; return false; };
+context.closeRemoteKeyPicker = function () {};
+context.rkSetOption = function (body) { changed = body; };
+var toggle = { classList: { add: function () {}, remove: function () {} } };
+context.rkToggleNavigation(toggle);
+assert.strictEqual(changed, undefined, 'cancel changes nothing');
+assert.deepEqual(prompt.split('\n').slice(2), ['2 key, Hold: YouTube', '4 key, Press: Does nothing', '5 key, Press: OK',
+  '6 key, Press: Netflix', '6 key, Hold: Pause']);
+context.confirm = function () { return true; };
+context.rkToggleNavigation(toggle);
+assert.deepEqual(changed, { numberPad: true, confirmed: {
+  num2: { quickAccess: 'youtube', channel: '' }, num4: previous.num4, num5: previous.num5, num6: previous.num6
+} });
+navigation.numberPad = { on: true, assigned: {} };
+context.renderRemoteKeys({ writable: true, remoteKeys: navigation });
+html = node('apps-rk-list').innerHTML;
+assert.ok(/data-key="num5"[^>]*disabled/.test(html) && !/data-key="num1"[^>]*disabled/.test(html));
+assert.ok(/rk-pad"[\s\S]*data-num="2"[\s\S]*data-num="5"/.test(html), 'the keys it took stay on the pad, though changed');
+context.confirm = function () { throw new Error('disabling does not replace any choices'); };
+context.rkToggleNavigation(toggle);
+assert.deepEqual(changed, { numberPad: false });
+context.renderRemoteKeys({ writable: false, remoteKeys: navigation });
+assert.ok(/disabled onclick="rkToggleNavigation/.test(node('apps-rk-list').innerHTML));
+
 // Any button: a row for its press and one for its hold, LG's own while the press is, none once it is changed.
 function button(action, holdId) {
   return { key: 'netflix', title: 'Netflix', action: action, id: '', opens: '', hold: { id: holdId || '', opens: holdId || '' } };

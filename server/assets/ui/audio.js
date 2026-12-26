@@ -106,7 +106,8 @@ function renderAudioOutputPreference(st) {
       <div class="prot-desc">${esc(t('audio.outputPreference.desc', 'Restore this output if the TV switches to another one for more than two seconds.'))}</div></div>
       <div class="prot-status"><select class="pill-sel" aria-label="${esc(title)}"
         ${st.writable ? '' : 'disabled'} onchange="saveAudioOutputPreference(this)">
-        ${options.map(o => `<option value="${esc(o.id)}"${o.id === current ? ' selected' : ''}>${esc(o.title)}</option>`).join('')}
+        ${options.map(o => `<option value="${esc(o.id)}"${o.id === current ? ' selected' : ''}${o.active === false ? ' disabled' : ''}
+          ${o.reason ? ' title="' + esc(o.reason) + '"' : ''}>${esc(o.title)}</option>`).join('')}
       </select></div></div>
     <div class="prot-row">
       <div class="prot-main"><div class="prot-title">${esc(label)}</div>
@@ -330,9 +331,21 @@ function formatAudioBitrate(kbps) {
   return kbps >= 1000 ? '~' + (kbps / 1000).toFixed(1) + ' Mbps' : '~' + kbps + ' kbps';
 }
 
+// Whether the TV reports nothing of what comes in, its formats or a receiver, as on webOS 2 (a 55EG910V, 2.2.3).
+function audioPathUnknown(st) {
+  const none = v => v === null || v === undefined;
+  const r = st.receiver, o = st.override || {};
+  return st.live.inputReadable === false && !st.live.input && !st.live.hdmi && none(st.tv.dtsDecoder) &&
+    none(st.tv.playbackDeclarations) && st.tv.formats.every(f => none(f.advertised) && none(f.receiver)) &&
+    r.link === 'unknown' && !r.detected && !r.connected && !r.name && !r.formatsKnown &&
+    !o.offered && !o.available && !o.installed;
+}
+
 function renderAudio() {
   const st = audioState;
   if (!st) return;
+  const pathUnknown = audioPathUnknown(st);
+  q('audio-more').hidden = pathUnknown;
   const tv = st.tv;
   const receiver = st.receiver;
   const dts = tv.formats.find(f => f.id === 'dts');
@@ -381,12 +394,12 @@ function renderAudio() {
   const outDetailText = [st.outputMode, st.live.output,
     st.live.tvDelayMs ? t('audio.tvDelay', 'TV audio delay: {ms} ms', { ms: st.live.tvDelayMs }) : null].filter(Boolean).join(' · ');
   audioSetHtml(q('audio-path'),
-    item(t('audio.inputNow', 'Incoming audio'), sourceText, source && source.immersive || '', mapHtml) +
+    (pathUnknown ? '' : item(t('audio.inputNow', 'Incoming audio'), sourceText, source && source.immersive || '', mapHtml)) +
     (metadata ? item(t('audio.hdmiChannels', 'HDMI channel information'), metadataText,
       t('audio.hdmiMetadataHint', 'Channel metadata reported by the HDMI source. It can remain during a pause and does not confirm playback at the receiver.')) : '') +
     item(t('audio.outputNow', 'Sound output'), st.outputName || t('audio.unknown', 'Unknown'), outDetailText) +
-    item(t('audio.receiverNow', 'Return channel'), linkText, [linkDetail, receiver.name, receiver.port
-      ? t('audio.receiverPort', 'HDMI {port}', { port: receiver.port }) : null].filter(Boolean).join(' · ')));
+    (pathUnknown ? '' : item(t('audio.receiverNow', 'Return channel'), linkText, [linkDetail, receiver.name, receiver.port
+      ? t('audio.receiverPort', 'HDMI {port}', { port: receiver.port }) : null].filter(Boolean).join(' · '))));
   audioSetHtml(q('audio-formats'), tv.formats.map(f => '<tr><th scope="row">' + esc(f.name) + '</th>' +
     '<td class="' + (f.advertised === true ? 'audio-yes' : '') + '">' + esc(audioDeclaration(f.advertised)) + '</td>' +
     '<td class="' + (f.receiver === true ? 'audio-yes' : '') + '">' + esc(audioDeclaration(f.receiver)) + '</td></tr>').join(''));
@@ -408,7 +421,8 @@ function renderAudio() {
 
 function renderAudioSettingRow(r) {
   const unavailable = r.id === 'soundOutput' && r.choices.find(c => c.value === 'wow_cast' && c.active === false);
-  const note = unavailable && { label: t('audio.wowCastUnavailable', 'LG WOWCAST unavailable:'), detail: unavailable.reason };
+  const note = r.wowcastConnection ? { label: r.wowcastConnection.detail } :
+    unavailable && { label: t('audio.wowCastUnavailable', 'LG WOWCAST unavailable:'), detail: unavailable.reason };
   const description = note ? ' aria-describedby="lgs-soundOutput-note"' : '';
   return lgsRow(r, note).replace(/<(select|button|input)\b/, '<$1 aria-label="' + esc(r.title) + '"' + description);
 }
