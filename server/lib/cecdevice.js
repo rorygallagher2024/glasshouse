@@ -31,8 +31,8 @@ function init(opts) {
   retryAt = 0;
   failures = 0;
   changed = opts.changed || function () {};
-  launch = opts.launch || function () {
-    return childProcess.spawn(executable, [], {stdio: ['pipe', 'pipe', 'ignore']});
+  launch = opts.launch || function (args) {
+    return childProcess.spawn(executable, args, {stdio: ['pipe', 'pipe', 'ignore']});
   };
   probe = opts.probe || function (done) {
     prepare();
@@ -67,7 +67,7 @@ function detect() {
   function result(value) {
     if (current !== generation || !checking) return;
     checking = false;
-    if (value === 'R' && pathsReady()) setMode(value);
+    if ((value === 'R' || value === 'Q') && pathsReady()) setMode(value);
     else retryAt = now() + RETRY_MS;
   }
   try { probe(result); } catch (e) { result(''); }
@@ -103,11 +103,12 @@ function unavailable(ranMs) {
   setMode('');
 }
 
-function start(opts) {
+function start(opts, initial) {
   stop();
   if (!available()) return;
   var child;
-  try { child = launch(); } catch (e) { return unavailable(0); }
+  var asking = initial && mode === 'Q';
+  try { child = launch(asking ? ['--initial'] : []); } catch (e) { return unavailable(0); }
   var started = now();
   var s = session = {child: child, tracker: levels.create(opts)};
   function failed() {
@@ -124,6 +125,12 @@ function start(opts) {
       if (!kind) kind = String.fromCharCode(chunk[i]);
       else {
         var r = kind === 'K' ? levels.key(chunk[i]) : kind === 'L' ? levels.status(chunk[i]) : null;
+        // An initial reading seeds the bar without opening it. A key, or a
+        // report long after an unanswered request, is normal volume activity.
+        if (r && asking) {
+          if (kind === 'L' && now() - started <= 1500) r.quiet = true;
+          asking = false;
+        }
         kind = '';
         if (r) s.tracker.receive(r);
       }

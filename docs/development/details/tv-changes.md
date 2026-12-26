@@ -479,7 +479,7 @@ Color assignments are kept with the other keys in `/var/lib/tvweb/remotekeys.jso
 
 ### Native CEC volume
 
-The Homebrew Channel package installs `/var/lib/tvweb/bin/cecvolume`. On TVs without LG's CEC log, Glasshouse checks whether it can monitor `/dev/cec0`. The reader listens over ARC while **Show the sound system's volume** is on and no Sonos is paired. It opens the device read-only and sends no CEC messages.
+The Homebrew Channel package installs `/var/lib/tvweb/bin/cecvolume`. On TVs without LG's CEC log, Glasshouse checks whether it can monitor `/dev/cec0`. The reader listens over ARC while **Show the sound system's volume** is on and no Sonos is paired. On adapters that can transmit, it asks the audio system for its level once when sound goes to ARC. This is the only CEC message it sends. It never sets the volume or mute state.
 
 ### Sonos soundbars
 

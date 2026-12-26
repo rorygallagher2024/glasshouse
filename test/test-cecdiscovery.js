@@ -10,12 +10,14 @@ clock.install();
 
 var present = false, log = false, paired = false, mode = '', probes = 0;
 var output, child, launches = 0, ended = 0, muted = [];
-function launch() {
+var argsSeen = [], readings = [];
+function launch(args) {
+  argsSeen.push(args);
   launches++;
   child = new EventEmitter();
   child.stdout = new EventEmitter();
   child.stdin = new EventEmitter();
-  child.stdin.write = function () { assert.fail('passive reader sent a command'); };
+  child.stdin.write = function () { assert.fail('unexpected command on stdin'); };
   child.stdin.end = function () { ended++; };
   return child;
 }
@@ -35,6 +37,7 @@ device.init({
   changed: bar.refresh, launch: launch
 });
 bar.init({cecVolume: lg, sonosVolume: sonos, device: device, subscription: Subscription,
+  setLevel: function (level, mute, quiet) { if (level >= 0) readings.push([level, !!mute, !!quiet]); },
   muted: function (level) { muted.push(level); },
   enabled: function () { return log || paired || device.available(); }});
 device.watch(lg.hasLog);
@@ -45,7 +48,7 @@ device.detect();
 assert.strictEqual(probes, 1, 'a failed probe backs off');
 present = false;
 device.detect();
-mode = 'R';
+mode = 'Q';
 present = true;
 device.detect();
 device.detect();
@@ -53,19 +56,29 @@ assert.strictEqual(probes, 2, 'successful probe is cached');
 output({settings: {soundOutput: 'tv_speaker'}});
 assert.strictEqual(launches, 0);
 output({settings: {soundOutput: 'external_arc'}});
+output({settings: {soundOutput: 'external_arc'}});
+bar.refresh();
 assert.strictEqual(launches, 1);
+assert.deepEqual(argsSeen[0], ['--initial']);
 child.stdout.emit('data', util.toBuffer([75, 65, 76, 127, 76]));
 assert.strictEqual(bar.keySeen(), true);
 assert.strictEqual(bar.level(), null, 'no estimate before a valid report');
 child.stdout.emit('data', util.toBuffer([28, 76, 156]));
 assert.strictEqual(bar.level(), 28);
 assert.deepEqual(muted, [28]);
+assert.deepEqual(readings, [[28, false, false]], 'a key before the answer still draws the bar');
 var old = child;
 output({settings: {soundOutput: 'tv_speaker'}});
 assert.strictEqual(ended, 1);
 output({settings: {soundOutput: 'external_arc'}});
 old.stdout.emit('data', util.toBuffer([76, 29]));
 assert.strictEqual(bar.level(), null, 'the previous session cannot seed the next');
+assert.deepEqual(argsSeen[1], ['--initial'], 'ask again on return to ARC');
+child.stdout.emit('data', util.toBuffer([76, 127, 76, 128]));
+assert.strictEqual(bar.level(), 0);
+assert.deepEqual(readings[1], [0, true, true], 'seed mute and zero without drawing');
+child.stdout.emit('data', util.toBuffer([76, 12]));
+assert.deepEqual(readings[2], [12, false, false], 'later reports draw normally');
 child.emit('exit', 1);
 assert.strictEqual(device.available(), false);
 present = false;
@@ -75,6 +88,7 @@ device.detect();
 assert.strictEqual(launches, 2);
 output({settings: {soundOutput: 'external_arc'}});
 assert.strictEqual(launches, 3);
+assert.deepEqual(argsSeen[2], [], 'a failed reader restarting on ARC does not ask again');
 paired = true;
 bar.refresh();
 assert(sonos.active);
@@ -82,6 +96,7 @@ assert.strictEqual(ended, 3);
 paired = false;
 bar.refresh();
 assert.strictEqual(launches, 4);
+assert.deepEqual(argsSeen[3], [], 'a source change on ARC does not ask again');
 log = true;
 setTimeout(function () {
   assert(lg.active, 'a late LG log replaces the monitor');
@@ -102,7 +117,8 @@ function backsOff() {
     changed: function () {
       if (!device.available()) return;
       starts.push(Math.round((Date.now() - t0) / 60000));
-      device.start({onLevel: function () {}});
+      device.start({onLevel: function () {}}, true);
+      assert.deepEqual(argsSeen[argsSeen.length - 1], [], 'a monitor-only helper takes no arguments');
       var c = child;
       if (quits) setTimeout(function () { c.emit('exit', 1); }, 100);
     },
