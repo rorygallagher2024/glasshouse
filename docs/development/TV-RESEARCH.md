@@ -890,6 +890,11 @@ Cloudflare) and a fake provider on the same network (`scripts/fake-iptv.js`):
   Home and from HDMI 4 alike. Info
   (evdev 358, `IR_KEY_INFO` 366) reaches the page as keyCode 457, and CH+
   (evdev 402) as 33.
+- The previous-channel button universal remotes send (infrared code 26, Linux
+  772, `IR_KEY_FLASHBACK` 780, `Key_webOS_ChannelBack`) becomes keyCode 1007 in
+  a page. Read from the lookup in the browser of a 55EG910V-ZB (webOS 2.2.3),
+  which also gives 457 for Info, 33 and 34 for CH+ and CH−, 458 for Guide and
+  1006 for the dash. Not yet pressed on a TV.
 - Left full screen from 19:51, a stream played on with no screen saver at
   20:26, 35 minutes after the last key, the media state reading `playing`
   throughout.

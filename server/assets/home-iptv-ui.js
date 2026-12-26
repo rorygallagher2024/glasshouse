@@ -781,10 +781,19 @@
     }
     function guideBack() {
       if (player.open || !backPrevious() || !lastWatched()) return closeGuide();
+      guideToLast();
+    }
+    function guideToLast() {
       guide.open = false; stopLongTitles();
       clearGuideDom();
       stageClass();
       openLast();
+    }
+    // The previous-channel button in the guide: the channel before the one it is over, or with none open the last watched.
+    function guidePrevious() {
+      if (player.open) closeGuide();
+      else if (lastWatched()) return guideToLast();
+      previousChannel();
     }
     // The guide from the player's menu, for a remote with no Guide key once Back no longer shows it.
     function playerToGuide() {
@@ -2034,6 +2043,12 @@
       if (k === KEY.stop) return tsBehindLive() ? askLive() : undefined;
       if (k === KEY.yellow && !tvStream.switchable && canToggleBandDetails()) return toggleBandDetails();
       if (k === KEY.yellow || k === KEY.green || k === KEY.blue) return openPick(k === KEY.yellow ? 'format' : k === KEY.green ? 'audio' : 'text');
+      // A remote's own previous-channel button goes back from a list too, once for a press held.
+      if (k === KEY.prevChannel) {
+        if (repeat) return;
+        if (player.list) closeList();
+        return previousChannel();
+      }
       if (k === KEY.red && !player.list) return previousChannel();
       if (player.list && player.pick) {
         listIdle();
@@ -3472,6 +3487,7 @@
     function guideKey(k) {
       if (guideInfoClose()) return;
       if (k === KEY.back) return guideBack();
+      if (k === KEY.prevChannel) return guidePrevious();
       var placed = guidePlace(), start = guide.start;
       if (k === KEY.chUp || k === KEY.chDown) {
         if (!guide.list.length || onRecTab()) return;
