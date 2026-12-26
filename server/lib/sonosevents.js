@@ -10,7 +10,9 @@
  * A subscription lapses unless renewed, and is lost as the soundbar restarts or
  * the TV sleeps through a renewal, so its age is checked by the wall clock,
  * which goes on while the TV is suspended and timers do not. One refused is
- * made again at once, and one that fails is tried again every RETRY_MS.
+ * made again at once, and one that fails is tried again every RETRY_MS. The
+ * soundbar answers one even where it cannot reach the TV, as past a firewall,
+ * so a first event that never comes is logged.
  *
  * Strict ES5: runs on node 0.10 and 0.12.
  */
@@ -26,6 +28,7 @@ var RENEW_MS = 900000;
 var CHECK_MS = 30000;
 var RETRY_MS = 30000;
 var ANSWER_MS = 1800;
+var FIRST_EVENT_MS = 10000;
 var MAX_BODY = 65536;
 
 // Whether the TV no longer has this address. Not said where its addresses cannot be read.
@@ -119,8 +122,12 @@ function subscribe(target, onEvent) {
   var sid = null;
   var renewedAt = 0;
   var retryTimer = null;
+  var heard = false;         // an event has come for this subscription
+  var silent = false;        // none coming is logged once, until one does
+  var heardTimer = null;
 
   function closeServer() {
+    clearTimeout(heardTimer);
     if (server) { try { server.close(); } catch (e) {} }
     server = null;
     sid = null;
@@ -150,6 +157,8 @@ function subscribe(target, onEvent) {
       res.end();
       var event = ours && !stopped ? parseEvent(body) : null;
       if (!event) return;
+      heard = true;
+      silent = false;
       event.initial = req.headers.seq === '0';
       onEvent(event);
     });
@@ -161,6 +170,16 @@ function subscribe(target, onEvent) {
     sid = newSid;
     renewedAt = Date.now();
     failing = false;
+    clearTimeout(heardTimer);
+    heardTimer = setTimeout(noteSilence, FIRST_EVENT_MS);
+    if (heardTimer.unref) heardTimer.unref();
+  }
+
+  function noteSilence() {
+    if (heard || silent) return;
+    silent = true;
+    console.log('sonosevents: subscribed, but no event has come from the soundbar at ' + host + '; ' +
+      'a firewall may keep it from reaching the TV, and changes made in the Sonos app will not show');
   }
 
   function unsubscribe(which) {
@@ -169,6 +188,7 @@ function subscribe(target, onEvent) {
 
   function listen(address) {
     listenAddress = address;
+    heard = false;
     server = http.createServer(receive);
     server.on('error', failed);
     server.listen(0, address, function () {
@@ -235,6 +255,7 @@ function subscribe(target, onEvent) {
 module.exports = {
   subscribe: subscribe,
   parseEvent: parseEvent,
+  FIRST_EVENT_MS: FIRST_EVENT_MS,
   RENEW_MS: RENEW_MS,
   RETRY_MS: RETRY_MS
 };

@@ -162,6 +162,31 @@ step('asked to, or once the TV has another address, it subscribes afresh', funct
   }, 100);
 });
 
+step('a first event that never comes is logged once, until one does', function (next) {
+  var log = console.log, said = [];
+  console.log = function (line) { said.push(line); };
+  setTimeout(function () {
+    assert.strictEqual(said.length, 1);
+    assert(/no event has come from the soundbar at 192\.168\.1\.6/.test(said[0]));
+    sub.reconnect();
+    setTimeout(function () {
+      assert.strictEqual(said.length, 1, 'not again for the next one');
+      post(changed(20, 0), { seq: '0' });
+      sub.reconnect();
+      setTimeout(function () { post(changed(20, 0), { seq: '0' }); }, 100);
+      setTimeout(function () {
+        assert.strictEqual(said.length, 1, 'nor where one came');
+        sub.reconnect();
+        setTimeout(function () {
+          console.log = log;
+          assert.strictEqual(said.length, 2, 'lost again');
+          next();
+        }, sonosEvents.FIRST_EVENT_MS + 100);
+      }, sonosEvents.FIRST_EVENT_MS + 100);
+    }, sonosEvents.FIRST_EVENT_MS + 100);
+  }, sonosEvents.FIRST_EVENT_MS + 100);
+});
+
 step('stopped, it unsubscribes, closes the listener and asks nothing more', function (next) {
   setTimeout(function () {
     sub.stop();
