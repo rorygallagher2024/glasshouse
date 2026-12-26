@@ -19,14 +19,14 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 | [Glasshouse Minimal and other launchers](dashboard/launchers.md) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ | ✅ | ✅ |
 | [Glasshouse Bar](dashboard/launchers.md#glasshouse-bar) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ |
 | [Input bar](dashboard/inputs.md#glasshouse-input-bar) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ⚠️ |
-| [Glasshouse Settings](dashboard/settings-panel.md) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ⚠️ |
+| [Glasshouse Settings](dashboard/settings-panel.md) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ➖ |
 | [Hide apps from LG's Home](dashboard/home/lg-home.md#hide-home-screen-system-apps) | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
 | [Switch off parts of LG's Home](dashboard/home/lg-home.md#home-screen-layout) | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ⚠️ | ⚠️ |
 
 * **Glasshouse Home on webOS 2** can be slow. Glasshouse Bar and Glasshouse Minimal are quicker.
-* **Glasshouse Home and other launchers on webOS 8.4 and later** now open as an app of their own, which has not been tried on a TV yet. Glasshouse Bar works there.
+* **On webOS 8**, Glasshouse Home and other full-screen launchers open as a separate app from version 8.4. This behaviour is still unconfirmed on a TV running 8.4.
 * **Glasshouse Bar on webOS 2** opens from the Magic Remote's Home button. A standard remote's Home button still opens LG's Home.
-* **The bars on webOS 11** need one of the [firmware versions Glasshouse knows](#why-some-versions-are-not-offered).
+* **On webOS 11**, replacing the Home or Input button depends on the [TV and firmware](#why-some-versions-are-not-offered). The Settings button still opens LG’s settings.
 * **Hiding apps from LG's Home** is [experimental](experimental.md#hiding-home-screen-system-apps) from webOS 3. On webOS 2 it needs no switch, but only store apps such as Netflix can be hidden.
 * **Switching off parts of LG's Home** is [experimental](experimental.md#home-screen-layout-on-webos-10) on webOS 10 and 11.
 
@@ -88,7 +88,7 @@ The bars open from the remote's Home, Input or Settings button, and LG handles t
 
 * **webOS 2 and 3** have no setting for which app a button opens. Glasshouse reads the Home button itself there, which is enough for Glasshouse Home, and for Glasshouse Bar on webOS 2. The Bar may work on webOS 3 too, but nobody has tried it.
 * **webOS 4 to 10** have that setting, so all the bars are offered.
-* **webOS 11** has the buttons built into LG's own programs. Glasshouse can only change them on firmware it knows:
+* **webOS 11** handles these buttons in LG’s own programs. The table shows which buttons Glasshouse can replace on each known build. Even where **Input** opens LG’s list, [other buttons can open the Input bar](dashboard/inputs.md#glasshouse-input-bar).
 
 | TV | Firmware | Glasshouse Bar | Input bar | IPTV guide on the Guide button |
 | :-- | :-- | :-: | :-: | :-: |
@@ -100,15 +100,17 @@ The bars open from the remote's Home, Input or Settings button, and LG handles t
 
 Want to try one of these on your TV? [Open an issue](https://github.com/rorygallagher2024/glasshouse/issues/new), or see [how to test on a real TV](CONTRIBUTING.md#testing-on-a-real-tv).
 
-??? note "Versions nobody has reported on yet"
+??? note "Default support by webOS version"
 
-    Where nobody has reported a feature working, the dashboard still offers it with a warning, and links to say how it went.
+    These are the defaults before Glasshouse checks the firmware. On webOS 11, the table above lists exceptions for the **Home** and **Input** buttons. Those exceptions do not apply to **Glasshouse Settings**.
+
+    Where nobody has reported a feature working, the dashboard still offers it with a warning and a link to report how it went.
 
     | Feature | Reported working | Offered, with a warning | Not offered |
     | :------ | :--------------- | :---------------------- | :---------- |
     | Glasshouse Home, Minimal and custom launchers | 2, 3, 4, 5, 6, 7, 9, 10, 11 | 1 and earlier, 8, 12 and later | None |
-    | Glasshouse Bar | 2, 4, 5, 6, 7, 9, 10 | 8 | 1, 3, 11 and later |
-    | The input bar and Glasshouse Settings | 4, 5, 6, 7, 9, 10 | 8 | 3 and earlier, 11 and later |
+    | Glasshouse Bar | 2, 4, 5, 6, 7, 9, 10 | 8 | 1, 3, 11 and later (except listed Home buttons) |
+    | The input bar and Glasshouse Settings | 4, 5, 6, 7, 9, 10 | 8 | 3 and earlier, 11 and later (except listed Input buttons) |
     | Faster communication with the TV (palmbus) | 2, 4, 5, 6, 7, 9, 10 | 1 and earlier, 3, 8, 11 and later | None |
     | Closing LG's input apps when not in use | 4 | 3 and earlier, 5 and later | None |
 

@@ -14,9 +14,9 @@ Most figures come from three TVs: an **LG B8** from 2018 (OLED65B8SLC, webOS 4.4
 | | C2 | 3.2 s | 3.3 s | <span class="perf-even">About the same</span> |
 | **TV guide: time until programmes show** | C2 | 0.4 to 0.5 s | 1.1 to 1.2 s | <span class="perf-loss">2.6x slower</span> |
 | **Satellite: time to change channel** | B8 | 2.3 s | 2.4 s | <span class="perf-even">About the same</span> |
-| **Home: time to appear** | C1 | 93 ms | 291 ms | <span class="perf-loss">3.1x slower</span> |
+| **Home bar: time to appear** | C1 | 93 ms | 291 ms | <span class="perf-loss">3.1x slower</span> |
 | | C2 | 98 ms | 27 ms | <span class="perf-win">3.6x faster</span> |
-| **Home: memory** | C1 | 88.9 MB | 26.5 MB | <span class="perf-win">70% less memory</span> |
+| **Home bar: memory** | C1 | 88.9 MB | 26.5 MB | <span class="perf-win">70% less memory</span> |
 | | C2 | 54.8 MB | 32.4 MB | <span class="perf-win">41% less memory</span> |
 | **Inputs: time to appear** | B8 | 3.11 s | 57 ms | <span class="perf-win">54x faster</span> |
 | | C1 | 312 ms | 294 ms | <span class="perf-even">About the same</span> |
@@ -91,7 +91,7 @@ Satellite channels on the B8, in LG's Live TV and in Glasshouse with [Open TV ch
 
 ## Home, Inputs and Settings
 
-* **On the B8 and C2**, all three Glasshouse bars appear in under 60 milliseconds. LG's Inputs and Settings take 1 to 3 seconds.
+* **On the B8 and C2**, the median time to show each Glasshouse bar was under 60 milliseconds. LG's Inputs and Settings take 1 to 3 seconds.
 * **On the C1**, web pages take longer to appear. LG's Home is quicker there, Inputs is level, and Glasshouse Settings is still 3.7 times faster than LG's.
 * **LG's Home on the B8** is part of the TV's own system software, so it can't be timed or measured by itself.
 
@@ -130,10 +130,9 @@ These have no figure for LG's software yet, so they are not a comparison.
 | | B8 | C2 |
 | --- | ---: | ---: |
 | Going back to Glasshouse Home, while it is still loaded | 35 ms | 60 ms |
-| Opening the settings panel | 49 ms | 23 ms |
 | Work in the background while you watch, share of one processor core | 2.0% | 0.8% |
 
-The first two are the time until the TV reports the window on screen, without the remote's own delay.
+The Home figure measures a return to the full [Glasshouse Home](dashboard/home/index.md) launcher until the TV reports its window on screen. It excludes the remote’s delay. The Home comparison above measures [Glasshouse Bar](dashboard/launchers.md#glasshouse-bar).
 
 ## How it was measured
 
@@ -151,6 +150,8 @@ The first two are the time until the TV reports the window on screen, without th
     Changing channel was measured on the same day, over 18 changes in Glasshouse's way of playing them and 12 in LG's Live TV, through the same channels. The figures are the middle result of each round of six, from the moment the TV is told to change, without the remote's own delay.
 
 ??? note "Home, Inputs and Settings"
+
+    Home compares LG’s Home with Glasshouse Bar. Inputs measures the time to see the picker, excluding the wait for the new picture.
 
     Measured on 22 December 2026, from the TV's launch request (or the button press, for LG's input picker on the C1) until the TV reported the window on screen. Glasshouse's bars were preloaded, as they normally are. Memory is each app's own process (VmRSS).
 
