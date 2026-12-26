@@ -63,12 +63,14 @@ function home(keys, numbers) {
   var from = page.indexOf('  function iptvHost() {'), h = {};
   page.slice(from, page.indexOf('\n  }\n', from)).replace(/^ {4,6}([A-Za-z_$][\w$]*):/gm, function (m, n) { h[n] = noop; return m; });
   h.$ = function (id) { if (!els[id]) { els[id] = el(); els[id].parentNode = el(); } return els[id]; };
+  x.el = h.$;
   h.KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, chUp: 33, chDown: 34 };
   h.state = { col: {}, row: 0 };
   h.tilePreview = { gen: 0 };
   h.previewState = {};
   h.t = function (k, en) { return en; };
   h.esc = String;
+  h.within = function (node, id) { while (node && node.id !== id) node = node.parentNode; return !!node; };
   h.items = function () { return []; };
   h.toast = function (s) { x.toasts.push(s); };
   h.layout = function () { return { rows: [], off: [] }; };
@@ -86,6 +88,7 @@ function home(keys, numbers) {
   x.api = run(win, doc, h.t, function (fn, ms) { timers.push({ fn: fn, ms: ms }); return timers.length; },
     function (id) { if (id) timers[id - 1].fn = null; }, noop, noop, function () {}, console).install(h);
   x.run = function (max) { timers.forEach(function (tm) { var fn = tm.fn; if (fn && tm.ms <= max) { tm.fn = null; fn(); } }); };
+  h.$('gTabs').children = h.$('gBody').children = [];
   x.api.loadLineup();
   x.open = function (key) { x.api.openPlayer(x.api.lineupItems().filter(function (c) { return c.key === key; })[0]); };
   x.key = function (name) { x.api.playerKey(h.KEY[name]); };
@@ -100,6 +103,34 @@ function home(keys, numbers) {
   x.panel = function () { return els.clItems.innerHTML; };
   return x;
 }
+
+(function () {
+  var x = home(['a', 'b', 'c']), now = Date.now();
+  function node(cls, attrs, parent) {
+    return { className: cls, id: attrs.id, parentNode: parent || null, getAttribute: function (n) { return attrs[n] || null; } };
+  }
+  var guide = node('', { id: 'guide' }), name = node('gch', {}, node('gr', { 'data-g': '1' }, guide));
+  x.api.openGuide('p:a');
+  assert.strictEqual(x.api.guideHold(guide), null, 'nothing to hold off the rows');
+  x.api.guideHold(name)();
+  assert.ok(x.api.lmenu.open, 'held on a channel’s name: its menu');
+  assert.strictEqual(x.api.lmenu.it.id, 'p:b');
+  x.el('lmName').blur = function () {};
+  x.api.listMenuKey(461);
+  assert.ok(!x.api.lmenu.open);
+  x.api.guideClick(name);
+  assert.ok(!x.api.lmenu.open && x.api.player.open && !x.api.guide.open, 'a click on the name plays the channel');
+  x.api.closePlayer();
+  x.api.openGuide('p:a');
+  // The pointer was last over an hour gone by, on a channel with a programme that has finished.
+  x.api.guide.start = now - 3600000 * 4;
+  x.api.guide.byDay['p:c'] = { d: [{ start: now - 3600000 * 3, end: now - 3600000 * 2, title: 'Over' }] };
+  x.api.guide.at = now - 3600000 * 3;
+  x.toasts.length = 0;
+  x.api.guideClick(node('gch', {}, node('gr', { 'data-g': '2' }, guide)));
+  assert.ok(x.api.player.open && !x.api.guide.open && !x.toasts.length, 'and as it is now, after the pointer was over the past');
+  console.log('  ✓ the pointer plays a channel by a click on its name, and holding opens its menu');
+})();
 
 (function () {
   var x = home(['a', 'b', 'c', 'd'], [1, 8, 88, 18]);
