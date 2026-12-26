@@ -709,7 +709,7 @@ function renderHome() {
   const opensBar = !!st.enabled && st.layout?.homeOpensBar === true;
   // Beside Glasshouse Home, where the TV's Home key can open the Bar (not webOS 11).
   const opensBarRow = q('home-opens-bar-row');
-  if (opensBarRow) opensBarRow.hidden = !(st.enabled && st.layout && st.bar && st.bar.offered && !st.bar.native && !st.bar.relay);
+  if (opensBarRow) opensBarRow.hidden = !(st.enabled && st.layout && st.bar && st.bar.offered && !st.bar.relay);
   const opensBarBtn = q('home-opens-bar');
   if (opensBarBtn) {
     updateToggle(opensBarBtn, { cls: opensBar ? 'good' : 'idle', label: opensBar ? t('common.on', 'On') : t('common.off', 'Off'), on: opensBar });

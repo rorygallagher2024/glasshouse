@@ -61,7 +61,7 @@ It works with a launcher chosen in Home's place too.
 
 | Setting | What it does |
 | :-- | :-- |
-| **Home button opens Glasshouse Bar** | The first press of **Home** opens the [Bar](../launchers.md#glasshouse-bar) over what you are watching, and the second opens Home. For webOS 4 to 10. |
+| **Home button opens Glasshouse Bar** | The first press of **Home** opens the [Bar](../launchers.md#glasshouse-bar) over what you are watching, and the second opens Home. For webOS 4 to 11. |
 | **Magic Remote pointer** | Switch it off to use only the arrows and wheel on Home |
 | **Magic Remote wheel** | **Left and right** moves along a row. **Up and down** moves between rows. |
 
