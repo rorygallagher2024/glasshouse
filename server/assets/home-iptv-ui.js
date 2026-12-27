@@ -106,15 +106,15 @@
      * provider, which may allow only one.
      */
     var tvGuide = {}, tvGuideTimer = null, tvGuideRead = false;
-    // logo5: judged again since a white one is told apart, for the lists' white row in focus.
-    var LOGO_KEY = 'glasshouse.iptv.logo5.';
-    // What logo4 kept, copies of pictures among it.
+    // logo6: judged again since a colour that shows on black is told from dark lettering.
+    var LOGO_KEY = 'glasshouse.iptv.logo6.';
+    // What logo5 kept, copies of pictures among it.
     function dropLogos(prefix) {
       try {
         Object.keys(window.localStorage).forEach(function (k) { if (k.indexOf(prefix) === 0) window.localStorage.removeItem(k); });
       } catch (e) {}
     }
-    dropLogos('glasshouse.iptv.logo4.');
+    dropLogos('glasshouse.iptv.logo5.');
 
     /*
      * A channel's logo as type. Its look is decided once, from its pixels, and
@@ -223,13 +223,15 @@
       var r = px[i], g = px[i + 1], b = px[i + 2];
       return 0.299 * r + 0.587 * g + 0.114 * b < 100 && Math.max(r, g, b) - Math.min(r, g, b) < 40;
     }
-    /*
-     * Whether its black or grey parts are lettering on nothing, not a box
-     * behind white lettering, as BBC News's: their edges meet the
-     * see-through background far more than they meet white.
-     */
-    function inkOnNothing(px, w, h) {
-      var clear = 0, white = 0;
+    // A colour, not black or grey, that shows on black: at least 3:1 against it.
+    function isSeenColour(px, i) {
+      function part(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+      var r = px[i], g = px[i + 1], b = px[i + 2];
+      return Math.max(r, g, b) - Math.min(r, g, b) >= 60 && 0.2126 * part(r) + 0.7152 * part(g) + 0.0722 * part(b) >= 0.1;
+    }
+    // How much the edges of its black or grey parts meet the see-through background, white and colour.
+    function inkEdges(px, w, h) {
+      var clear = 0, white = 0, colour = 0;
       for (var y = 0; y < h; y++) {
         for (var x = 0; x < w; x++) {
           var i = (y * w + x) * 4;
@@ -240,10 +242,25 @@
             var j = (ny * w + nx) * 4;
             if (px[j + 3] <= 32) clear++;
             else if (0.299 * px[j] + 0.587 * px[j + 1] + 0.114 * px[j + 2] > 200) white++;
+            else if (isSeenColour(px, j)) colour++;
           });
         }
       }
-      return clear > 0 && white < clear * 0.2;
+      return { clear: clear, white: white, colour: colour };
+    }
+    /*
+     * Whether its black or grey parts are lettering on nothing, not a box
+     * behind white lettering, as BBC News's: their edges meet the
+     * see-through background far more than they meet white.
+     */
+    function inkOnNothing(px, w, h) {
+      var edges = inkEdges(px, w, h);
+      return edges.clear > 0 && edges.white < edges.clear * 0.2;
+    }
+    // Coloured lettering on a black backing cut to its shape, as UK Bass Radio's green.
+    function colourOnInk(px, w, h) {
+      var edges = inkEdges(px, w, h);
+      return edges.colour > edges.clear * 0.2;
     }
     // The logo with its black or grey parts in warm white, as a PNG address, or null.
     function litCopy(img) {
@@ -271,7 +288,7 @@
         c.width = w; c.height = h;
         var g = c.getContext('2d');
         g.drawImage(img, 0, 0, w, h);
-        var px = g.getImageData(0, 0, w, h).data, opaque = 0, light = 0, dark = 0, ink = 0;
+        var px = g.getImageData(0, 0, w, h).data, opaque = 0, light = 0, dark = 0, ink = 0, colour = 0, backed = false;
         for (var p = 3; p < px.length; p += 4) {
           if (px[p] <= 32) continue;
           opaque++;
@@ -279,6 +296,7 @@
           if (lum > 200) light++;
           else if (lum < 140) dark++;
           if (isInk(px, p - 3)) ink++;
+          else if (isSeenColour(px, p - 3)) colour++;
         }
         if (opaque / (w * h) > 0.6) look = 'plate';
         /*
@@ -289,7 +307,13 @@
         else if (light > opaque * 0.1 && dark > opaque * 0.1) look = 'plate';
         // Mostly dark: warm white even with logos in their own colours.
         // One found (isFound) only where it is black or grey, not a deep red.
-        else if ((isFound(img.getAttribute('src')) ? ink : dark) > opaque * 0.6) look = 'dark';
+        else if ((isFound(img.getAttribute('src')) ? ink : dark) > opaque * 0.6) {
+          backed = colour > opaque * 0.1 && ink > opaque * 0.1 && colourOnInk(px, w, h);
+          // As one flat colour, the lettering and its backing were one shape: it keeps its own.
+          if (backed) look = 'plate';
+          // Nearly all of it a colour that shows on black, as BBC One's red, is no dark lettering.
+          else if (dark - colour > opaque * 0.25 || ink > opaque * 0.05) look = 'dark';
+        }
         // Nothing drawn: a placeholder, shown as the initials.
         else if (opaque / (w * h) < 0.02) look = 'none';
         /*
@@ -297,7 +321,7 @@
          * "sky" beside its red box: kept as it is, it went into Home's black,
          * so that lettering is drawn warm white and the colour kept.
          */
-        if (look === 'plate' && opaque / (w * h) < 0.95 && ink > opaque * 0.08 && inkOnNothing(px, w, h)) {
+        if (look === 'plate' && !backed && opaque / (w * h) < 0.95 && ink > opaque * 0.08 && inkOnNothing(px, w, h)) {
           lit = litCopy(img);
           if (lit) look = 'lit';
         }
