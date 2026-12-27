@@ -238,9 +238,11 @@ function renderSettingsBar() {
   showSettingsPanelTab(offered);
   if (!offered) return;
   const writable = !!(appsData.writable && settingsBarInfo.writable);
-  q('settings-bar-compat').innerHTML = bar.standing === 'untried' && bar.report
+  q('settings-bar-compat').innerHTML = (bar.standing === 'untried' && bar.report
     ? homeCompatNote(t('adv.settingsBar.untried', 'Glasshouse Settings has not yet been reported working on webOS {version}. If it misbehaves, set the Settings key back to LG\u2019s Settings.', { version: bar.webos || '?' }), bar.report)
-    : '';
+    : '') + (key.nativeSettings
+    ? `<div class="pv-note">${esc(t('apps.remoteKeys.settingsNative', 'On this TV the Settings key needs a change to LG’s key handler. Setting it, or setting it back to LG’s Settings, restarts the TV’s screen once, and the change is made again each time the TV starts.'))}</div>`
+    : '');
   const ours = opens(key), lg = key.action === 'lg';
   setSettingsBarCard(q('settings-bar-lg'), 'setlg', t('adv.settingsBar.lg', 'LG\u2019s Settings'),
     t('adv.settingsBar.isLg', 'LG\u2019s own quick settings menu, as the TV came.'), lg, !writable);

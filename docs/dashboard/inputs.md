@@ -83,7 +83,7 @@ The first change after a restart may wait until no HDMI input is in use. The tab
 
 When you switch to an HDMI input, LG shows a banner for five seconds. Until it goes, your remote may not control the device.
 
-* **Hide the input launch banner** stops it from showing. For TVs such as those on webOS 9.
+* **Hide the input launch banner** stops it from showing. For TVs such as those on webOS 9 and 11.
 * **Close the input banner at once** closes it after two seconds. Tried on a C6 with webOS 11.1.
 
 You see this section only where one of them works.

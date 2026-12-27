@@ -18,6 +18,11 @@
 .sc-symbol{text-align:center;font-size:74px;line-height:210px;color:white}
 .sc-symbol .dico,.sc-symbol img{position:absolute;left:50%;top:50%;width:92px;height:92px;margin:-46px;border-radius:16px}
 .sc-symbol .dico img{position:static;width:100%;height:100%;margin:0}
+.sc-symbol img{object-fit:contain}
+.sc-channel .sc-symbol{font-size:44px;font-weight:600;white-space:nowrap;text-overflow:ellipsis}
+.sc-channel .sc-symbol img{width:260px;height:130px;margin:-55px -130px;border-radius:0}
+.sc-last{position:absolute;top:12px;left:12px;max-width:250px;padding:0 18px;line-height:48px;font-size:23px;font-weight:600;
+color:white;background:rgba(0,0,0,.72);border-radius:24px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .sc-name{font-size:25px;font-weight:600;line-height:60px;padding:0 18px;text-overflow:ellipsis;overflow:hidden}
 .sc-close{position:absolute;top:12px;right:12px;width:48px;height:48px;line-height:45px;text-align:center;
   font-size:36px;color:white;background:rgba(0,0,0,.82);border-radius:24px}

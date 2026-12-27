@@ -133,7 +133,18 @@ For **On demand**, verify that the provider sees one connection, a jump to
 live keeps the buffer, and ending the recording, confirming a channel change
 or closing the player clears it. For **Always**, start another channel from
 the dashboard while the first is recording and check that the new recording
-survives the old player's exit.
+survives the old player's exit. With two sound tracks, use **Green** while
+paused, rewound and at live inside the recording. Check that the selected
+sound plays from the same picture and that a paused switch stays paused.
+Verify that both tracks remain in the list and the retained buffer survives
+each switch. For **On demand**, check that **Stop** returns to the live relay
+with the selected track. For Tvheadend pass, check that Pause starts with the
+first track and **Green** offers the choice in the recording.
+
+With teletext and DVB pages, check **Blue** after Pause, rewind, a sound switch
+and return to live. On Linux, `node scripts/benchmark-timeshift-subs.js` uses
+loopback and curl to report RSS and CPU ticks with the tap off, listing tracks
+and forwarding subtitles.
 
 ## Releases
 

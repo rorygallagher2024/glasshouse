@@ -2876,19 +2876,23 @@ async function visitRadioScreenSetting(browser, base, problems) {
     // A copy of the row: the tab shows its own once a playlist is ready.
     const offered = await page.evaluate(() => {
       document.body.insertAdjacentHTML('beforeend', '<div id="radio-row-copy">' + homeTvRadioScreenHtml() + '</div>');
-      return [...document.querySelectorAll('#radio-row-copy option')].map(o => o.value);
+      return [...document.querySelectorAll('#radio-row-copy [data-look]')].map(o => o.dataset.look);
     });
     if (offered.indexOf('wireframe') === -1 || offered.indexOf('waveform') === -1) fail('the wireframe or the waveform is not offered');
     for (const v of offered.slice(1).concat(offered[0])) {
       const before = saves.length;
-      await page.evaluate(value => {
-        const el = document.querySelector('#radio-row-copy select');
-        el.disabled = false;
-        el.value = value;
-        el.dispatchEvent(new Event('change'));
-      }, v);
+      await page.evaluate(value => document.querySelector('#radio-row-copy [data-look="' + value + '"]').click(), v);
       for (let i = 0; i < 40 && saves.length === before; i++) await page.waitForTimeout(50);
       if (saves[before] !== v) fail(v + ' was saved as ' + saves[before]);
+      const picked = () => page.evaluate(() => [...document.querySelectorAll('#radio-row-copy .picked, #radio-row-copy [aria-pressed="true"]')].map(o => o.dataset.look).join());
+      if (!await waitUntil(page, async () => await picked() === v)) fail(await picked() + ' is marked with ' + v + ' chosen');
+    }
+    // A wide control beside a long explanation goes below it, at every width, rather than squeeze it to a few letters.
+    await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<div id="wide-row"><div class="prot-row"><div class="prot-main"><div class="prot-title">A row</div><div class="prot-desc">What this setting does, in a sentence of the usual length.</div></div>' +
+      '<div class="prot-status"><select class="pill-sel"><option>A choice with a rather long name to it</option></select></div></div></div>'));
+    for (const width of [280, 340, 420, 700]) {
+      const text = await page.evaluate(width => { document.getElementById('wide-row').style.width = width + 'px'; return document.querySelector('#wide-row .prot-main').offsetWidth; }, width);
+      if (text < 200) fail('the text beside a wide list is ' + text + 'px in ' + width);
     }
   } catch (e) {
     fail(e.message.split('\n')[0]);
@@ -4599,14 +4603,64 @@ async function visitHomeRecentsHidden(browser, base, problems) {
   });
   try {
     await page.goto(base + '/?tab=home');
-    await page.waitForFunction(() => document.querySelectorAll('#home-recents .prot-row').length === 2);
+    await page.waitForFunction(() => document.querySelectorAll('#home-recents details .prot-row').length === 2);
+    await page.locator('#home-subnav button[data-home-view="behavior"]').click();
     await page.evaluate(() => { document.querySelector('#home-recents details').open = true; });
-    await page.locator('#home-recents .prot-row').first().locator('button').click();
+    await page.locator('#home-recents details .prot-row').first().locator('button').click();
     await page.waitForFunction(() => /1/.test((document.querySelector('#home-recents .home-row-move') || {}).textContent || ''));
     if (JSON.stringify(saves) !== JSON.stringify([{ excludedRecents: ['one'] }])) problems.push('Home Recents: hiding One saved ' + JSON.stringify(saves));
     if (layout.hidden.app.length) problems.push('Home Recents: hiding from Recents hid the tile too');
   } catch (e) {
     problems.push('Home Recents: ' + e.message);
+  } finally { await page.close(); }
+}
+
+async function visitHomeSwitcherSettings(browser, base, problems) {
+  const page = await browser.newPage();
+  const fail = what => problems.push('Home switcher settings: ' + what);
+  page.on('pageerror', e => fail(e.message));
+  const layout = { rows: ['app'], order: { app: [] }, sort: { app: 'custom' }, hidden: { app: [] }, channels: [],
+    hintSeen: true, searchHintSeen: true, backAction: 'switcher', backAsk: false, switcherInputs: true, switcherChannel: false };
+  await page.route('**/api/home**', route => {
+    const url = new URL(route.request().url());
+    const catalogue = { ok: true, apps: [], devices: [], channels: [], layout, order: { app: ['lg-home'] } };
+    let body = { ok: true };
+    if (url.pathname === '/api/home') body = { ok: true, available: true, supported: { ok: true }, installed: true,
+      enabled: true, active: true, writable: true, layout, history: true, catalogue };
+    else if (url.pathname === '/api/home/catalogue') body = catalogue;
+    else if (url.pathname === '/api/home/layout') {
+      Object.assign(layout, route.request().postDataJSON());
+      body = { ok: true, layout };
+    }
+    return route.fulfill({ json: body });
+  });
+  try {
+    await page.goto(base + '/?tab=home');
+    await page.locator('#home-subnav button[data-home-view="behavior"]').click();
+    const group = page.locator('#home-g-switcher');
+    const action = group.locator('#home-back-action');
+    const enabledAction = group.locator('#home-back-action:enabled');
+    const askRow = group.locator('#home-back-ask-row');
+    await enabledAction.waitFor();
+    if (await askRow.isVisible()) fail('Ask first is shown for switcher');
+    const save = async (change, expected) => {
+      const saved = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/layout');
+      await change();
+      const patch = (await saved).request().postDataJSON();
+      if (JSON.stringify(patch) !== JSON.stringify(expected)) fail('saved ' + JSON.stringify(patch) + ' for ' + JSON.stringify(expected));
+      await enabledAction.waitFor();
+    };
+    await save(() => action.selectOption('last'), { backAction: 'last' });
+    await askRow.waitFor();
+    await save(() => askRow.locator('button').click(), { backAsk: true });
+    await save(() => group.locator('#home-switcher-inputs').click(), { switcherInputs: false });
+    await save(() => group.locator('#home-switcher-channel').click(), { switcherChannel: true });
+    for (const value of ['none', 'switcher']) {
+      await save(() => action.selectOption(value), { backAction: value });
+      if (await askRow.isVisible()) fail('Ask first is shown for ' + value);
+    }
+  } catch (e) {
+    fail(e.message);
   } finally { await page.close(); }
 }
 
@@ -6045,6 +6099,125 @@ async function visitHomeNewsRests(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+// Back on Home offers the channel just left as the first card; OK plays it in Home, not as an app.
+async function visitHomeRecentsChannel(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => problems.push('Home last channel: ' + e.message));
+  const cards = [{ id: 'channel', channel: 'pl:c1', name: 'News HD', icon: '', last: 'Last watched', canClose: false },
+    { id: 'first', name: 'First', canClose: true }];
+  const asked = [];
+  await page.route('**/api/home/**', route => {
+    const url = new URL(route.request().url());
+    const body = url.pathname === '/api/home/catalogue' ? { ok: true, apps: [], devices: [], channels: [], sources: {},
+      order: { app: ['lg-home'], dev: [], ch: [] },
+      layout: { rows: ['app', 'dev', 'ch'], hidden: { app: [], dev: [], ch: [] }, channels: [], hintSeen: true, searchHintSeen: true } } :
+      { ok: true, cards, closeAll: 'Close all', close: 'Close' };
+    if (url.pathname === '/api/home/switcher') asked.push(url.search);
+    if (url.pathname === '/api/home/open') asked.push('open ' + route.request().postData());
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+  });
+  try {
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('#rows .tile');
+    await page.evaluate(() => {
+      for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { keyCode: 461 }));
+    });
+    await page.waitForSelector('#stage.recents');
+    await page.locator('.sc.picked .sc-last').waitFor();
+    if (await page.locator('.sc.picked .sc-name').textContent() !== 'News HD') problems.push('Home last channel: not picked first');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => !document.querySelector('.sc'));
+    if (!/home=1/.test(asked[0] || '')) problems.push('Home last channel: Home asked without saying so: ' + asked[0]);
+    if (asked.some(a => /^open .*"(app|dev)"/.test(a))) problems.push('Home last channel: opened as an app: ' + asked);
+  } catch (e) {
+    problems.push('Home last channel: ' + e.message);
+  } finally { await page.close(); }
+}
+
+// Switched off, Back on Home opens nothing and asks for nothing.
+async function visitHomeRecentsOff(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => problems.push('Home switcher off: ' + e.message));
+  let asked = 0;
+  await page.route('**/api/home/**', route => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname === '/api/home/switcher' || pathname === '/api/home/open') asked++;
+    const body = pathname === '/api/home/catalogue' ? { ok: true, apps: [{ id: 'one', title: 'One' }], devices: [], channels: [], sources: {},
+      order: { app: ['one', 'lg-home'], dev: [], ch: [] },
+      layout: { rows: ['app', 'dev', 'ch'], hidden: { app: [], dev: [], ch: [] }, channels: [], hintSeen: true, searchHintSeen: true,
+        backAction: 'none' } } : { ok: true, cards: [{ id: 'one', name: 'One' }] };
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+  });
+  try {
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('#rows .tile');
+    await page.evaluate(() => {
+      for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { keyCode: 461 }));
+    });
+    await page.waitForTimeout(500);
+    if (asked || await page.locator('#stage.recents').count()) problems.push('Home switcher off: Back still opened it');
+  } catch (e) {
+    problems.push('Home switcher off: ' + e.message);
+  } finally { await page.close(); }
+}
+
+async function visitHomeBackToLast(browser, base, problems) {
+  for (const backAsk of [false, true]) {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    const fail = what => problems.push('Home Back ' + (backAsk ? 'with Ask first' : 'straight to last') + ': ' + what);
+    page.on('pageerror', e => fail(e.message));
+    const target = { id: 'com.webos.app.hdmi1', name: 'Console', deviceId: 'hdmi1', input: true, port: 1 };
+    const backTo = 'Back to Console';
+    const opened = [];
+    const isOpen = r => new URL(r.url()).pathname === '/api/home/open';
+    await page.route('**/api/home/**', route => {
+      const pathname = new URL(route.request().url()).pathname;
+      if (pathname === '/api/home/catalogue') return route.fulfill({ json: {
+        ok: true, apps: [], devices: [], channels: [], sources: {}, order: { app: ['lg-home'], dev: [], ch: [] },
+        layout: { rows: ['app', 'dev', 'ch'], hidden: { app: [], dev: [], ch: [] }, channels: [],
+          hintSeen: true, searchHintSeen: true, backAction: 'last', backAsk, switcherInputs: false }
+      } });
+      if (pathname === '/api/home/switcher') return route.fulfill({ json: {
+        ok: true, cards: [{ id: 'one', name: 'One' }, { id: 'two', name: 'Two' }], target, backTo, title: 'App switcher'
+      } });
+      if (pathname === '/api/home/open') opened.push(route.request().postDataJSON());
+      return route.fulfill({ json: { ok: true, kind: null, build: 'one' } });
+    });
+    const back = () => page.evaluate(() => {
+      for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { keyCode: 461 }));
+    });
+    try {
+      await page.goto(base + '/assets/home.html');
+      await page.waitForSelector('#rows .tile');
+      const ask = async () => {
+        await back();
+        await page.waitForSelector('#stage.recents #switcher.visible');
+        const cards = page.locator('#switchRow .sc');
+        if (await cards.count() !== 1 || await cards.first().locator('.sc-name').textContent() !== target.name) fail('wrong confirmation card');
+        if (await page.locator('#switchLabel').textContent() !== backTo) fail('wrong confirmation title');
+        if (opened.length) fail('opened before confirmation');
+      };
+      if (backAsk) {
+        for (const cancel of [() => page.keyboard.press('Escape'), back]) {
+          await ask();
+          await cancel();
+          await page.waitForSelector('#stage.recents', { state: 'hidden' });
+          if (opened.length) fail('opened on cancellation');
+        }
+        await ask();
+      }
+      const launched = page.waitForResponse(isOpen);
+      if (backAsk) await page.keyboard.press('Enter');
+      else await back();
+      await launched;
+      if (!backAsk && await page.locator('#switcher').count()) fail('showed the switcher');
+      if (JSON.stringify(opened) !== '[{"kind":"dev","id":"hdmi1"}]') fail('opened ' + JSON.stringify(opened));
+    } catch (e) {
+      fail(e.message);
+    } finally { await page.close(); }
+  }
+}
+
 async function visitHomeRecents(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => problems.push('Home recents: ' + e.message));
@@ -7471,9 +7644,12 @@ async function visitHomeInternetTv(browser, base, problems) {
       await page.waitForSelector('#stage.playing.guiding .gr.focus', { timeout: 4000 });
       if (await page.locator('.rscene').count() !== 1 || !await page.locator('.rscene').isVisible() || await page.locator('#preview').isVisible()) fail('the drawing did not stay behind the guide');
       if (await page.locator('#radioArt .rnp').isVisible()) fail('the radio screen\'s words stayed behind the guide');
-      const wires = await page.evaluate(() => window.wires);
-      await page.waitForTimeout(250);
-      if (await page.evaluate(() => window.wires) !== wires) fail('the drawing moved behind the guide');
+      // Behind the guide, a list, Glasshouse Bar or another window it goes on at half size, and at full size after.
+      const sized = (width, when) => page.waitForFunction(width => document.querySelector('#radioArt .rscene').width === width, width, { timeout: 4000 })
+        .catch(() => fail('the drawing was not ' + width + ' wide ' + when));
+      const goesOn = async () => wiresSince(await page.evaluate(() => window.wires));
+      await sized(960, 'behind the guide');
+      await goesOn();
       if (!await page.evaluate(() => document.documentElement.classList.contains('see-through'))) fail('the banner and menus\' own transparency was not on');
       const header = await page.evaluate(() => {
         const clock = document.getElementById('gClock'), body = document.getElementById('gBody');
@@ -7484,7 +7660,18 @@ async function visitHomeInternetTv(browser, base, problems) {
       if (!header.visible || header.rows !== (view === 'compact' ? 9 : 8)) fail('wrong guide header over radio in ' + view);
       await key(461);
       if (await page.locator('#gClock').isVisible()) fail('the guide clock remained over playback');
-      await wiresSince(wires);
+      await sized(1920, 'after the guide');
+      await key(37);
+      await page.waitForSelector('#player.list', { timeout: 4000 });
+      await sized(960, 'behind the channel list');
+      await goesOn();
+      await key(461);
+      await sized(1920, 'after the channel list');
+      await page.evaluate(() => { document.hasFocus = () => false; });
+      await sized(960, 'behind another window');
+      await goesOn();
+      await page.evaluate(() => { delete document.hasFocus; });
+      await sized(1920, 'with nothing over it');
       // Right goes through the radio screens and saves each; Left still opens the channel list.
       const all = ['nowPlaying', 'wireframe', 'waveform', 'logo', 'text', 'black'], from = all.indexOf(view === 'detailed' ? 'waveform' : 'wireframe');
       const logo = await page.locator('#radioArt .rnp-logo').count() === 1;
@@ -7601,7 +7788,12 @@ async function visitHomeInternetTv(browser, base, problems) {
     await key(37);
     await page.waitForSelector('#player.list', { timeout: 4000 });
     const beforeClicks = streams.length;
+    // A step keeps the rows it does not change, in order, so the picture behind the list is not held up.
+    await page.evaluate(() => [...document.querySelectorAll('#clItems .cl')].forEach(e => { e.kept = true; }));
     await key(40);
+    const step = await page.evaluate(() => [...document.querySelectorAll('#clItems .cl')].map(e => ({ kept: !!e.kept, at: +e.getAttribute('data-l'), focus: /focus/.test(e.className) })));
+    if (step.filter(r => !r.kept).length > 3) fail('a step in the channel list drew every row again');
+    if (step.filter(r => r.focus).length !== 1 || step.some((r, n) => r.at !== step[0].at + n)) fail('the channel list is out of order after a step: ' + JSON.stringify(step));
     await page.mouse.click(1400, 500);
     await page.waitForSelector('#player:not(.list)', { timeout: 4000 }).catch(() => fail('a click off the channel list left it open'));
     if (streams.length !== beforeClicks) fail('a click off the channel list changed channel');
@@ -7905,6 +8097,37 @@ async function visitHomeChannelLogos(browser, base, problems) {
     } catch (e) { fail(e.message); }
     await page.close();
   }
+}
+
+// Logos in their own colours: which keep them, and which are lettering for a white page and turn warm white.
+async function visitChannelLogoColours(browser, base, problems) {
+  const fail = m => problems.push('channel logo colours: ' + m);
+  const words = (y, how) => `<text x="100" y="${y}" font-size="60" font-weight="700" text-anchor="middle" ${how}>ONE</text>`;
+  const samples = [
+    { id: 'l1', name: 'Coloured lettering on a black backing', look: 'plate', art: words(75, 'fill="#000" stroke="#000" stroke-width="26"') + words(75, 'fill="#22aa00"') },
+    { id: 'l2', name: 'One colour', look: 'own', art: words(75, 'fill="#dd1111"') },
+    { id: 'l3', name: 'Black lettering', look: 'dark', art: words(75, 'fill="#000"') },
+    { id: 'l4', name: 'Black boxes over coloured lettering', look: 'dark', art: '<path d="M30 0h40v40h-40zM80 0h40v40h-40zM130 0h40v40h-40z"/>' + words(98, 'fill="#bb0000"') }
+  ];
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => fail(e.message));
+  try {
+    const ids = samples.map(s => s.id);
+    await page.route('**/api/**', r => r.fulfill({ json: { ok: true } }));
+    await page.route('**/api/iptv/logo**', r => r.fulfill({ contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="104">' + samples.find(s => s.id === new URL(r.request().url()).searchParams.get('id')).art + '</svg>' }));
+    await page.route('**/api/home/catalogue**', r => r.fulfill({ json: { ok: true, layoutVersion: 1,
+      layout: { rows: ['ch'], order: { app: [], dev: [], ch: ids, iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] }, channels: ids, hintSeen: true, searchHintSeen: true, picture: true, tvLogoColours: true },
+      apps: [], devices: [], channels: samples.map((s, i) => ({ id: s.id, number: String(i + 1), name: s.name, logo: '/api/iptv/logo?pl=p1&id=' + s.id })), iptv: [],
+      iptvStatus: { count: 0, lineup: 4, lineupRevision: 1, tuner: true, tunerLogos: true }, sources: { iptv: false }, order: { ch: ids } } }));
+    await page.goto(base + '/assets/home.html');
+    for (const s of samples) {
+      const img = page.locator(`.tile.ch .glyph img[src*="id=${s.id}"]`);
+      let seen = '';
+      if (!await waitUntil(page, async () => { seen = await img.count() ? await img.first().getAttribute('class') || '' : 'none'; return seen.split(' ')[0] === s.look; })) fail(s.name + ' is drawn as ' + seen + ', not ' + s.look);
+    }
+  } catch (e) { fail(e.message); }
+  await page.close();
 }
 
 async function visitTvChannels(browser, base, problems) {
@@ -10504,9 +10727,9 @@ function groups(web, tv) {
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
-      visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
+      visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
-    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitRadioCountry, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitHomeChannelLogos, visitTvGuideTile, visitRadioScreenSetting] },
+    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitRadioCountry, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitHomeChannelLogos, visitChannelLogoColours, visitTvGuideTile, visitRadioScreenSetting] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs

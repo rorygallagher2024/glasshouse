@@ -332,11 +332,13 @@ function handleHomeRoute(req, res, u, pathname) {
     if (pathname === '/api/home/switcher' || pathname === '/api/home/switcher/image') {
       if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
       if (pathname === '/api/home/switcher') {
-        if (!(u.query && u.query.back)) return homeModule.switcher(reply);
+        // Home asks for its own view, which also offers the channel just left.
+        var fromHome = !!(u.query && (u.query.home || u.query.back));
+        if (!(u.query && u.query.back)) return homeModule.switcher(reply, fromHome);
         // Back on Home: the switcher, or word to close for the input behind.
         return homeModule.backLeaves(function (leave) {
           if (leave) return reply({ ok: true, leave: true });
-          homeModule.switcher(reply);
+          homeModule.switcher(reply, fromHome);
         });
       }
       var picture = appSwitcher.image(u.query && u.query.id);

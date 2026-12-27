@@ -25,9 +25,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #clock.off{display:none}
 .on #clock{opacity:1}
 /*
- * Moving is drawn by the compositor alone: the row slides, on a layer of its
- * own, and the tile in focus scales. A layer for each tile cost a B8 (webOS
- * 4.4.3) more than it saved. Nothing that has to be painted
+ * Moving is drawn by the compositor alone: the row slides and the tile in
+ * focus scales, each tile on a layer of its own so that the focus moving on
+ * paints none of them again. Over a moving radio screen that left a B8 (webOS
+ * 4.4.3) half the late frames. Nothing that has to be painted
  * again (a shadow, a blur, opacity over the picture) changes as it moves,
  * which on a C2 (webOS 9.2.2) made each step visibly slower.
  */
@@ -40,7 +41,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #row{position:absolute;left:26px;top:26px;white-space:nowrap;font-size:0;will-change:transform;
   -webkit-transition:-webkit-transform .36s cubic-bezier(.25,.25,.15,1);transition:transform .36s cubic-bezier(.25,.25,.15,1)}
 .tile{display:inline-block;vertical-align:top;position:relative;width:142px;height:142px;margin-right:24px;border-radius:32px;
-  text-align:center;background:#303236;color:#fff;
+  text-align:center;background:#303236;color:#fff;will-change:transform;
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
 #row.fast .tile{-webkit-transition:none;transition:none}
 .blue-grey .tile{background:#303944}
@@ -469,15 +470,17 @@ img.ico{object-fit:contain}
   // Only the tile left and the tile reached change, so the rest are not styled again.
   // byPointer: the row is not slid under the pointer, which would put another
   // tile beneath it and move the focus on again.
-  // If focus moves again inside the 100 ms scale transition, stop animating
-  // individual tiles. The row still glides and the selected tile stays enlarged.
+  // While focus moves on step after step, as the wheel turned does, tiles are
+  // enlarged at once: growing over 100 ms cost a B8 (webOS 4.4.3) late frames.
+  // The row still glides.
   var lastMove = 0;
   function setFocus(i, byPointer) {
     if (!list.length) return;
     var next = ((i % list.length) + list.length) % list.length;
     if (next === focus && moved) return;
     var at = Date.now();
-    var motion = lastMove && at - lastMove < 100 ? 'fast' : '';
+    var gap = lastMove ? at - lastMove : 1000;
+    var motion = gap < 250 ? 'fast' : '';
     lastMove = at;
     if ($('row').className !== motion) $('row').className = motion;
     var was = tiles[focus];
@@ -487,7 +490,7 @@ img.ico{object-fit:contain}
     if (now && now.className.indexOf(' focus') === -1) now.className += ' focus';
     moved = true;
     clearTimeout(captionTimer);
-    if (motion) captionTimer = setTimeout(caption, 100);
+    if (gap < 100) captionTimer = setTimeout(caption, 100);
     else caption();
     if (!byPointer) scrollTo();
   }

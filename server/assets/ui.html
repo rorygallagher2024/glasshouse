@@ -2638,6 +2638,44 @@
     </div>
   </div>
   </div>
+  <div class="home-group" id="home-g-switcher" data-home-sub="behavior">
+  <div class="pv-g" data-t="home.group.switcher">App switcher</div>
+  <div class="prot-table home-custom-table">
+    <div class="prot-row" id="home-back-action-row" hidden>
+      <div class="prot-main">
+        <label class="prot-title" for="home-back-action" data-t="home.recents.backAction">Back on Glasshouse Home</label>
+        <div class="prot-desc" data-t="home.recents.backActionDesc">What the Back button does there. A remote button set to App switcher works either way.</div>
+      </div>
+      <div class="prot-status"><select class="pill-sel" id="home-back-action" onchange="homeSaveLayout({backAction:this.value})">
+        <option value="switcher" data-t="home.recents.actSwitcher">App switcher</option>
+        <option value="last" data-t="home.recents.actLast">Straight to the last one</option>
+        <option value="none" data-t="home.recents.actNone">Nothing</option>
+      </select></div>
+    </div>
+    <div class="prot-row" id="home-back-ask-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.recents.ask">Ask first</div>
+        <div class="prot-desc" data-t="home.recents.askDesc">Shows where it would go. OK switches, Back stays on Home.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-back-ask" onclick="homeToggleSwitcher('back-ask')">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="home-switcher-inputs-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.recents.inputs">Inputs in the app switcher</div>
+        <div class="prot-desc" data-t="home.recents.inputsDesc">HDMI inputs and Live TV as cards.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-switcher-inputs" onclick="homeToggleSwitcher('switcher-inputs')">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="home-switcher-channel-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.recents.channel">Last channel in the app switcher</div>
+        <div class="prot-desc" data-t="home.recents.channelDesc">The IPTV channel watched last gets a card of its own.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-switcher-channel" onclick="homeToggleSwitcher('switcher-channel')">&mdash;</button></div>
+    </div>
+  </div>
+  <div id="home-recents"></div>
+  </div>
   <div class="home-group" id="home-g-shown" data-home-sub="behavior">
   <div class="pv-g" data-t="home.group.shown">Shown on Home</div>
   <div class="prot-table home-custom-table">
@@ -3054,7 +3092,6 @@
   <div class="sub home-arrange home-launcher-only" data-home-sub="rows" data-t="home.layoutDescLaunchers">Which of the TV&rsquo;s apps and inputs Minimal shows, and in what order. A launcher of your own follows this where it was written to.</div>
   <div class="pv-note home-arrange" id="home-history-note" data-home-sub="rows" hidden data-t="home.historyNote">Apps are in LG's order. With History switched on in Advanced, new apps are placed by how much each is used.</div>
   <div class="home-arrange" id="home-rows" data-home-sub="rows"></div>
-  <div id="home-recents" data-home-sub="rows"></div>
   <div class="btns home-arrange" data-home-sub="rows" style="max-width:240px"><button type="button" class="pill idle" id="home-reset" onclick="homeResetLayout()" data-t="home.reset">Reset the layout</button></div>
   <div class="sub home-arrange" data-home-sub="rows" data-t="home.resetDesc">The rows, apps and inputs go back to their first order, with LG’s promotions hidden again. Channels stay as they are.</div>
 

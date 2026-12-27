@@ -279,14 +279,14 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   `/api/iptv/stream` with `full=1` and receives the worker's tokenized loopback
   URL. The worker runs in a separate process group with a 16 MiB heap
   limit and reads the provider through curl or wget with a VLC User-Agent.
-  See [source limits](development/details/tv-radio.md#pause-live-iptv).
+  See [source limits](development/details/tv-radio.md#timeshift).
 - **On demand** starts the worker through the TV-only
   `POST /api/iptv/pause`. The server subscribes to the active relay before
   probing USB. The relay selects a prefix from the memory tail using the
   player's buffered lead. It starts with programme tables before a marked
   video access point where available, or allows up to one extra second to
-  find a start. The prefix and subsequent bytes pass through the same TS
-  parser into the worker on fd 3. The worker publishes its URL after the
+  find a start. The prefix and subsequent bytes go to the worker on fd 3.
+  Both modes store the raw MPEG-TS, including all sound tracks the source sends. The worker publishes its URL after the
   first write, and the first native open starts at byte zero. When ending
   the recording, Home resumes the original live player before dropping
   the worker's subscription.
@@ -302,11 +302,27 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   screen saver can appear over the still. Stream and lease requests carry
   the page ID and sequence to keep delayed requests from superseding a
   newer player.
+- **Recorded sound** is handled by `lib/iptv-timeshift-sound.js`.
+  Each connection filters sound by `audio=<pid>` or `lang=<code>` and adds
+  the black picture for tuner radio. The subtitle tap still reads the raw
+  bytes. On a sound switch, `resume=<ms>.<id>` maps elapsed playback time
+  to a stored offset using the previous connection's PTS samples. Retries
+  with the same ID use the same offset, bounded by the retained data.
+  The worker sends `{ sound: { audio, chosen } }` separately from subtitle
+  messages. The session's sound list takes precedence in `/api/iptv/tracks`.
+- **Recorded subtitles** in **On demand** and **Always** use the recorded
+  service's program number to select its PMT when the PAT lists several
+  services. The worker decodes teletext into timed text cues and forwards DVB
+  packets for the server to draw with the selected page. Each player connection
+  starts a new cue run and takes its clock from the first video PTS, even if
+  the first chunk is later evicted. The **On demand** relay that feeds the
+  recorder has no subtitle reader because it follows the source ahead of the
+  picture.
 - **Pause mode compatibility:** `GET /api/iptv/timeshift` also returns
   the configured `mode` and legacy `on` flag. The saved `timeshiftMode`
   and a mode update use `off`, `demand` or `always`. A legacy boolean in
-  the config, settings backup or POST maps true to Always and false to Off.
-- **Not covered by On demand**, with possible ways:
+  the config, settings backup or POST maps true to **Always** and false to **Off**.
+- **On demand** source limits and possible ways around them:
   - *https below Node 12.* The limit is Node 0.12's certificate store. The
     official 0.12.2 build (x64) rejects github.com; 8.12.0 verifies it, and
     reaches TLS 1.2 servers but not TLS 1.3-only ones. So the relay could
@@ -2708,6 +2724,9 @@ guide.
 
 Where Back stays on Home, it opens the same app switcher as the remote
 shortcut. Home and the Input bar share the view in `assets/inputbar-app/switcher.js`.
+Home asks with `home=1`, and `channelLast` in `lib/home.js` then adds the IPTV channel
+watched last, behind the cards that came to the front since (`cardTimes`). One
+watched in Glasshouse IPTV with no other app since is first.
 `lib/app-switcher.js` combines recent destinations and running apps with
 `com.webos.service.recent/listRecents` or the webOS 4 snapshot directory. Removing a card stops its app on
 webOS 9.2 but not on webOS 10.3, so Glasshouse first stops the selected apps:

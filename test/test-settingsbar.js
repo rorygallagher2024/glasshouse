@@ -94,7 +94,14 @@ assert.strictEqual(settingsBar.summary().allowed, true);
 settingsBar.init({ webosVersion: '3.9.0' });
 assert.strictEqual(settingsBar.allowed(), false, 'not offered on webOS 3');
 settingsBar.init({ webosVersion: '11.2.0' });
-assert.strictEqual(settingsBar.allowed(), false, 'not offered on webOS 11');
+assert.strictEqual(settingsBar.allowed(), false, 'not offered on webOS 11 without native support');
+assert.strictEqual(settingsBar.offered(), false);
+assert.strictEqual(settingsBar.summary().allowed, false);
+settingsBar.init({ webosVersion: '11.2.0', native: function () { return true; } });
+assert.strictEqual(settingsBar.allowed(), false, 'still not filter-allowed on webOS 11');
+assert.strictEqual(settingsBar.offered(), true, 'offered on webOS 11 when guidepatch supports Settings');
+assert.strictEqual(settingsBar.summary().allowed, true);
+settingsBar.init({ webosVersion: '11.2.0', native: function () { return false; } });
 console.log('  ✓ webOS compatibility gating');
 
 // Restore valid webOS 9 init for state and act tests.

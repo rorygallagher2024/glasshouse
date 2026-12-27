@@ -61,6 +61,18 @@ Control your home from Home: a row of your Home Assistant lights, switches, ther
 
 Press **Back** on Glasshouse Home for the [app switcher](../../dashboard/remote.md#app-switcher). It shows recent apps and inputs with the last preview webOS saved. Press **OK** to switch, **Down** then **OK** to close one app, or **Up** then **OK** to close all eligible apps in the strip. On webOS 2 to 4, **Back** closes Home and returns to the input behind it, and opens the switcher only where there is none, such as after switching the TV on with **Start on Glasshouse Home**. A remote button can open the switcher at any time. The key that ends the screen saver over Home only wakes the screen, so **Back** there leaves the strip closed and **OK** opens nothing.
 
+**Home → Behavior & startup → App switcher** holds its settings:
+
+* **Back on Glasshouse Home** (`backAction` in the layout): **App switcher** opens it, **Straight to the last one** goes to what was on last, and **Nothing** leaves Home as it is. A remote button set to the switcher opens it in all three, and on webOS 2 to 4 **Back** still closes Home for the input behind it. With nothing to go back to, **Straight to the last one** opens the switcher.
+* **Ask first** (`backAsk`, off), for **Straight to the last one**: the strip opens with that one card, **OK** goes there and **Back** stays on Home.
+* **Inputs in the app switcher** (`switcherInputs`, on): HDMI inputs and Live TV as cards.
+* **Last channel in the app switcher** (`switcherChannel`, off): the channel's card, below, and **Last watched** or **Last opened** on the first card.
+* **Recent apps**: apps kept out of the switcher.
+
+The two card settings change what the switcher lists, not where **Straight to the last one** goes.
+
+Switched on, the IPTV channel watched last has a card of its own, sorted in by time: behind the apps and inputs that were in front since, and first where none was. **OK** plays it in Home, asking for its PIN as a channel tile does. The card shows the channel's logo, or that of the same station on another source, and otherwise its name. The channel is forgotten when the Glasshouse server restarts, and the **App switcher** button on the remote offers no channels.
+
 ### Picture details plate
 
 When **Picture details** is switched on, a top-right badge shows the active picture preset, OLED light / backlight level, and signal format, live HDMI resolution, refresh rate, chroma, bit depth, HDR format, and VRR, or the last video format played in an app.

@@ -2689,6 +2689,7 @@ function nativeKeys(tv, lg) {
   var colorsAvailable = colorButtonsSupported();
   return KEYS.filter(function (k) {
     if (k.key === 'input') return guidePatch.status().supported;
+    if (k.key === 'settings') return guidePatch.status().settings;
     if (k.blockCode) return guidePatch.status().channel || (!!CHANNEL_EVDEV_CODES[k.key] && channelButtonsSupported());
     if (NATIVE_ACTIONS[k.key]) return !!(tv.actions && tv.actions[NATIVE_ACTIONS[k.key]]);
     if (NATIVE_SETTINGS[k.key]) return !!(tv.settings && tv.settings[NATIVE_SETTINGS[k.key]]);
@@ -2900,8 +2901,9 @@ function applyNativeNow(cb, mapOverride, refresh) {
   var rest = {};
   Object.keys(map).forEach(function (k) { if (map[k] !== HOME_GUIDE) rest[k] = map[k]; });
   var st = guidePatch.status();
-  if (!st.supported && !st.bar && !st.channel) return applyNativeMap(cb, rest, refresh);
+  if (!st.supported && !st.settings && !st.bar && !st.channel) return applyNativeMap(cb, rest, refresh);
   var want = { guide: st.supported && wantGuide, input: st.supported && guidePatch.validId(inputApp) ? inputApp : '',
+    settings: st.settings && map.settings === SETTINGS_BAR,
     bar: st.bar && !mapOverride && (homeBarLauncherFn() || homeToBar()), blocked: st.channel ? blockedCodes(map) : [] };
   function runGuidePatch() {
     guidePatch.apply(want, function (r) {
@@ -4279,13 +4281,16 @@ function handleChannelButton(key, code) {
   });
 }
 
-// webOS 11's Guide key opens Glasshouse Home's guide, and its Input key the input bar, where lib/guidepatch knows the key handler.
+// webOS 11's Guide key opens Glasshouse Home's guide, its Input key the input bar, and its Settings key Glasshouse Settings, where lib/guidepatch knows the key handler.
 function nativeChoices(def, native) {
   if (!native || !guidePatch.status().supported) return [];
   if (def.key === 'guide' && homeGuideOn()) {
     return [{ id: HOME_GUIDE, title: msg('srv.remoteKeys.homeGuide', 'Glasshouse IPTV guide'), kind: 'guide' }];
   }
   if (def.key === 'input') return [{ id: INPUT_BAR, title: msg('srv.remoteKeys.inputBar', 'Input bar'), kind: 'inputbar' }];
+  if (def.key === 'settings' && guidePatch.status().settings && settingsBarAppFn) {
+    return [{ id: SETTINGS_BAR, title: msg('srv.remoteKeys.settingsBar', 'Glasshouse Settings'), kind: 'settingsbar' }];
+  }
   return [];
 }
 
@@ -4326,7 +4331,7 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup) {
       var on = pad && numberPadOn();
       var map = on ? activeMap() : readMap();
       var holds = native ? {} : fittingHolds(on ? activeHolds() : readHolds(), map);
-      var guide = nativeChoices({ key: 'guide' }, native).concat(nativeChoices({ key: 'input' }, native));
+      var guide = nativeChoices({ key: 'guide' }, native).concat(nativeChoices({ key: 'input' }, native), nativeChoices({ key: 'settings' }, native));
       var loggedBar = loggedBarChoices({ key: 'ai' }, native);
       if (loggedBar.length && !guide.some(function (c) { return c.id === INPUT_BAR; })) guide = guide.concat(loggedBar);
       var titles = {};
@@ -4341,6 +4346,7 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup) {
       titles[PROGRAMME_INFO] = msg('srv.remoteKeys.programmeInfo', 'Programme info');
       titles[HA_VOICE] = msg('srv.remoteKeys.haVoice', 'Home Assistant voice');
       titles[INPUT_BAR] = msg('srv.remoteKeys.inputBar', 'Input bar');
+      titles[SETTINGS_BAR] = msg('srv.remoteKeys.settingsBar', 'Glasshouse Settings');
       titles[PICCAP_TOGGLE] = msg('srv.remoteKeys.piccap', 'Ambient light');
       var addons = addonChoices();
       switchers.concat(inputs, actionChoices(), loggedActionChoices(), mediaChoices(), captureChoices(), homeChoices(false), barChoices(false), addons).forEach(function (c) { titles[c.id] = c.title; });
@@ -4379,7 +4385,7 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup) {
           if (channelNative) key.channelNative = true;
           else if (CHANNEL_EVDEV_CODES[k.key]) { key.observedChannel = true; key.noNothing = true; }
         }
-        if (nativeChoices(k, native).length) key[k.key === 'guide' ? 'homeGuide' : 'nativeInput'] = true;
+        if (nativeChoices(k, native).length) key[k.key === 'guide' ? 'homeGuide' : k.key === 'settings' ? 'nativeSettings' : 'nativeInput'] = true;
         /*
          * webOS 11: with Live TV or an HDMI input in front, LG's filter hands
          * the Guide key to the input, which opens LG's guide, before the key's
@@ -4389,6 +4395,7 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup) {
         if (native && !relayed && k.key === 'guide') key.guideInputs = key.homeGuide && guidePatch.status().guideOnInputs ? 'iptv' : 'lg';
         // The Input key's launch holds an id of so many characters, and cannot do nothing or send a media key.
         if (key.nativeInput) { key.noNothing = true; key.maxIdLength = guidePatch.MAX_ID; }
+        if (key.nativeSettings) key.noNothing = true;
         if (!native && homeAssistantOn()) key.homeAssistant = true;
         if (screenshotsOn() && !(native ? canCaptureNative(k) : canCaptureKey(k.key))) key.noCapture = true;
         return key;
@@ -4501,17 +4508,21 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
     return cb({ ok: false, error: msg('srv.remoteKeys.notOnHold', 'Holding a button cannot do that') });
   }
   var nativeInput = kind === 'native' && def.key === 'input';
+  var nativeSettings = kind === 'native' && def.key === 'settings';
   // Observed rather than native-blocked (CHANNEL_EVDEV_CODES, kind 'native'): only open an app or input,
   // the same way as the color keys (#1718).
   var channelObservedOnly = kind === 'native' && def.blockCode && !!CHANNEL_EVDEV_CODES[def.key] && !guidePatch.status().channel;
   if (action === 'nothing') {
-    if ((def.noNothing && kind !== 'filter') || nativeInput || (kind === 'native' && COLOR_CODES[def.key]) || channelObservedOnly) {
+    if ((def.noNothing && kind !== 'filter') || nativeInput || nativeSettings || (kind === 'native' && COLOR_CODES[def.key]) || channelObservedOnly) {
       return cb({ ok: false, error: msg('srv.remoteKeys.noNothing', 'This key cannot be set to do nothing') });
     }
     map[def.key] = '';
     return save(map, saved);
   }
   if (action !== 'open' || !id) return cb({ ok: false, error: 'lg, nothing or open expected' });
+  if (nativeSettings && id !== SETTINGS_BAR) {
+    return cb({ ok: false, error: msg('srv.remoteKeys.settingsOnlyBar', 'On this TV the Settings key can only open Glasshouse Settings or LG\'s Settings') });
+  }
   switcherChoices(function (switchers) {
     listApps(lunaFn, null, function (apps) {
       if (!apps) return cb({ ok: false, error: msg('srv.remoteKeys.noApps', 'Could not read the TV\'s apps. Try again in a moment.') });
@@ -5040,6 +5051,7 @@ module.exports = {
   screenshotsChanged: screenshotsChanged,
   opensInputBar: opensInputBar,
   nativeInputBar: function () { return guidePatch.status().supported; },
+  nativeSettingsBar: function () { return guidePatch.status().settings; },
   // Glasshouse Bar through the Home key of webOS 11, where the library is one lib/guidepatch lists.
   nativeHomeBar: function () { return guidePatch.status().bar; },
   nativeHomeBarOn: function () { return guidePatch.status().applied.bar; },

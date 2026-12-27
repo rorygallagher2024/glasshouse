@@ -53,7 +53,7 @@
       var mode = timeshift.mode;
       var value = mode === 'demand' ? t('home.tv.pauseOnDemand', 'On demand')
         : mode === 'always' ? t('home.tv.pauseAlways', 'Always') : t('common.off', 'Off');
-      return { label: t('tv.iptv.pause', 'Pause live channels'), value: value, cls: mode === 'off' ? 'off' : 'on',
+      return { label: t('tv.iptv.pause', 'Timeshift'), value: value, cls: mode === 'off' ? 'off' : 'on',
         act: 'iptvPause', next: mode === 'off' ? 'demand' : mode === 'demand' ? 'always' : 'off',
         press: t('tv.press.change', 'Press OK to change'),
         hint: t('home.tv.pauseModeDesc', 'On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only.') };

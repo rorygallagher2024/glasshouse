@@ -29,8 +29,8 @@ console.log('Running test-services.js ...');
     ids[item.id] = true;
 
     // A systemd unit (or list of units), an upstart job, the program a stub is mounted over, or a name for LG's block list
-    var hasTarget = !!(item.unit || (Array.isArray(item.units) && item.units.length) || item.upstart || item.stub || item.blocked);
-    assert.strictEqual(hasTarget, true, 'service ' + item.id + ' must declare unit, units, upstart, stub or blocked');
+    var hasTarget = !!(item.unit || (Array.isArray(item.units) && item.units.length) || item.upstart || item.stub || (Array.isArray(item.stubs) && item.stubs.length) || item.blocked);
+    assert.strictEqual(hasTarget, true, 'service ' + item.id + ' must declare unit, units, upstart, stub, stubs or blocked');
   }
 
   assert.strictEqual('mycar' in ids, true);
@@ -529,8 +529,91 @@ function testLsmReadyHeldOverReload() {
       setTimeout(function () {
         assert.strictEqual(fs.existsSync(flag), false, 'down once the hold is over');
         console.log('  ✓ LG\'s lsm-ready is held off while a reload of ours settles (#2080)');
-        done();
+        testUploaddBlockedHelper(done);
       }, 80);
+    });
+  });
+}
+
+// webOS 10 and 11: com.palm.uploadd.service is Type=dynamic, so uploadd is also
+// held on LG's blocked-services.json when run-service is present.
+function testUploaddBlockedHelper(finish) {
+  var dir = path.join(os.tmpdir(), 'tvweb-services-uploadd-' + process.pid);
+  var root = path.join(dir, 'root'), tDir = path.join(dir, 'transient'), initDir = path.join(dir, 'init.d');
+  var dirs = [dir, tDir, initDir, root, root + '/usr', root + '/usr/bin', root + '/usr/share',
+    root + '/usr/share/luna-service2', root + '/usr/share/luna-service2/services.d',
+    root + '/etc', root + '/etc/systemd', root + '/etc/systemd/system',
+    root + '/var', root + '/var/preferences', root + '/var/preferences/servicemanager'];
+  dirs.forEach(function (d) { fs.mkdirSync(d); });
+  fs.writeFileSync(root + '/etc/systemd/system/uploadd.service', '[Unit]\n');
+  fs.writeFileSync(root + '/usr/bin/run-service', '#!/bin/sh\n');
+  fs.writeFileSync(root + '/usr/share/luna-service2/services.d/com.palm.uploadd.service', '[D-BUS Service]\n');
+  var blockFile = root + '/var/preferences/servicemanager/blocked-services.json';
+  fs.writeFileSync(blockFile, JSON.stringify({ blockedServices: ['com.webos.service.signlanguageavatar'] }));
+  function blocked() { return JSON.parse(fs.readFileSync(blockFile, 'utf8')).blockedServices; }
+
+  services.init({
+    stateDir: dir, initDir: initDir, stubRoot: root, transientDir: tDir,
+    lsmUnitPaths: [], systemctl: '/fake/systemctl', stopWaitMs: 5,
+    run: function (cmd, args, cb) { setImmediate(function () { cb(null, '', ''); }); },
+    running: function () { return {}; },
+    kill: function () {}
+  });
+  services.toggleService('uploadd', true, function (off) {
+    assert.strictEqual(off.ok, true);
+    assert.deepEqual(blocked(), ['com.webos.service.signlanguageavatar', 'com.palm.uploadd'], 'com.palm.uploadd added to LG block list');
+    services.toggleService('uploadd', false, function (on) {
+      assert.strictEqual(on.ok, true);
+      assert.deepEqual(blocked(), ['com.webos.service.signlanguageavatar'], 'com.palm.uploadd removed while keeping LG entry');
+      services.toggleService('uploadd', true, function () {
+        services.releaseBlocked();
+        assert.deepEqual(blocked(), ['com.webos.service.signlanguageavatar'], 'releaseBlocked clears uploadd helper');
+        console.log('  ✓ uploadd holds com.palm.uploadd on LG\'s service block list on webOS 10/11');
+        testLivepickPlusStub(finish);
+      });
+    });
+  });
+}
+
+// webOS 11 ships /usr/sbin/livepick-plus in place of /usr/sbin/livepick.
+function testLivepickPlusStub(finish) {
+  var dir = path.join(os.tmpdir(), 'tvweb-services-livepickplus-' + process.pid);
+  var root = path.join(dir, 'root'), initDir = path.join(dir, 'init.d'), mounts = path.join(dir, 'mounts');
+  [dir, initDir, root, root + '/usr', root + '/usr/sbin'].forEach(function (d) { fs.mkdirSync(d); });
+  var target = root + '/usr/sbin/livepick-plus';
+  fs.writeFileSync(target, 'lg');
+  fs.writeFileSync(mounts, '');
+  var did = [], pids = [91];
+  services.init({
+    stateDir: dir, initDir: initDir, stubRoot: root, mounts: mounts, stopWaitMs: 5, systemctl: null,
+    luna: function (uri, params, cb) { did.push(uri); setImmediate(function () { cb({ returnValue: true }); }); },
+    run: function (cmd, args, cb) {
+      did.push([cmd].concat(args).join(' '));
+      fs.writeFileSync(mounts, cmd === 'mount' ? 'tmpfs ' + args[2] + ' tmpfs rw 0 0\n' : '');
+      setImmediate(function () { cb(null, '', ''); });
+    },
+    running: function () { return pids.length ? { 'livepick-plus': pids.slice() } : {}; },
+    kill: function () { pids = []; }
+  });
+  var targets = services.stubTargets();
+  assert.ok(targets.indexOf(root + '/usr/sbin/livepick') !== -1 && targets.indexOf(target) !== -1, 'stubTargets lists both livepick paths');
+  services.getServices(function (r) {
+    var lp = r.services.filter(function (x) { return x.id === 'livepick'; })[0];
+    assert.ok(lp, 'livepick offered when livepick-plus exists');
+    assert.strictEqual(lp.unit, 'livepick-plus');
+    services.toggleService('livepick', true, function (off) {
+      assert.strictEqual(off.ok, true);
+      assert.deepEqual(pids, [], 'livepick-plus process stopped');
+      assert.strictEqual(did.length, 1);
+      assert.ok(did[0].indexOf('mount --bind ') === 0 && did[0].indexOf(target) !== -1, did[0]);
+      var hook = fs.readFileSync(path.join(initDir, '20-tvweb-services'), 'utf8');
+      assert.ok(hook.indexOf(target) !== -1, 'boot hook stubs livepick-plus');
+      services.toggleService('livepick', false, function (on) {
+        assert.strictEqual(on.ok, true);
+        assert.deepEqual(did.slice(1), ['umount ' + target], 'unmounted without calling old livepick/wakeup');
+        console.log('  ✓ Live Pick detects and stubs /usr/sbin/livepick-plus on webOS 11');
+        finish();
+      });
     });
   });
 }
