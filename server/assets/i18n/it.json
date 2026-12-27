@@ -5496,5 +5496,9 @@
 "srv.ha.cat.otherSettings": {"text":"Altre impostazioni","from":"Other settings"},
 "srv.ha.cat.otherSettings.desc": {"text":"Velocità e dimensione del puntatore del Magic Remote e caricamento dei log di debug e guasti. Disattivata di default.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
  "srv.home.myPage": {"text": "La mia pagina", "from": "My Page"},
- "srv.home.myPage.desc": {"text": "La pagina a schermo intero a sinistra della schermata Home principale.", "from": "The full-screen page to the left of the main Home screen."}
+ "srv.home.myPage.desc": {"text": "La pagina a schermo intero a sinistra della schermata Home principale.", "from": "The full-screen page to the left of the main Home screen."},
+ "apps.remoteKeys.overlayStyleDesc": {"text": "Come viene mostrato sullo schermo il volume del sistema audio: una pillola verticale o una ghiera sul bordo destro, oppure una ghiera in basso a destra.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
+ "apps.remoteKeys.overlayStylePill": {"text": "Pillola", "from": "Pill"},
+ "apps.remoteKeys.overlayStyleDialCorner": {"text": "Ghiera, in basso a destra", "from": "Dial, bottom right"},
+ "srv.remoteKeys.badOverlayStyle": {"text": "La visualizzazione del volume deve essere vertical, dial o dial-corner", "from": "The volume display must be vertical, dial or dial-corner"}
 }

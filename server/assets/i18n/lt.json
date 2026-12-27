@@ -5636,5 +5636,9 @@
 "srv.ha.cat.otherSettings": {"text":"Kiti nustatymai","from":"Other settings"},
 "srv.ha.cat.otherSettings.desc": {"text":"„Magic Remote“ žymeklio greitis ir dydis bei televizoriaus derinimo ir klaidų žurnalų įkėlimas. Išjungta pagal numatytuosius nustatymus.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
  "srv.home.myPage": {"text": "Mano puslapis", "from": "My Page"},
- "srv.home.myPage.desc": {"text": "Viso ekrano puslapis kairėje nuo pagrindinio pradžios ekrano.", "from": "The full-screen page to the left of the main Home screen."}
+ "srv.home.myPage.desc": {"text": "Viso ekrano puslapis kairėje nuo pagrindinio pradžios ekrano.", "from": "The full-screen page to the left of the main Home screen."},
+ "apps.remoteKeys.overlayStyleDesc": {"text": "Kaip ekrane rodomas garso sistemos garsumas: vertikali kapsulė arba rankenėlė dešiniajame krašte, arba rankenėlė apačioje dešinėje.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
+ "apps.remoteKeys.overlayStylePill": {"text": "Kapsulė", "from": "Pill"},
+ "apps.remoteKeys.overlayStyleDialCorner": {"text": "Rankenėlė, apačioje dešinėje", "from": "Dial, bottom right"},
+ "srv.remoteKeys.badOverlayStyle": {"text": "Garsumo rodinys turi būti vertical, dial arba dial-corner", "from": "The volume display must be vertical, dial or dial-corner"}
 }
