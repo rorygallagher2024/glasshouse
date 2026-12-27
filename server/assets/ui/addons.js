@@ -22,33 +22,6 @@ function addonsWritable() {
   return !!(addonsData && addonsData.writable);
 }
 
-function addonField(a, i, f) {
-  const id = 'addon-' + a.id + '-' + i;
-  const help = launcherText(f.help);
-  const title = `<label class="prot-title" for="${id}">${esc(launcherText(f.label))}</label>` +
-    (help ? `<div class="prot-desc">${esc(help)}</div>` : '');
-  const save = value => `addonSaveSetting('${esc(a.id)}', ${i}, ${value})`;
-  let control;
-  if (f.type === 'toggle') {
-    control = `<button type="button" class="pill pill-toggle ${f.value ? 'good' : 'idle'}" id="${id}" aria-pressed="${f.value}"
-      onclick="${save(String(!f.value))}">${esc(f.value ? t('common.on', 'On') : t('common.off', 'Off'))}</button>`;
-  } else if (f.type === 'select') {
-    control = `<select class="pill-sel" id="${id}" onchange="${save('this.value')}">` +
-      f.options.map(o => `<option value="${esc(o.value)}"${o.value === f.value ? ' selected' : ''}>${esc(launcherText(o.label))}</option>`).join('') +
-      '</select>';
-  } else if (f.type === 'number') {
-    const attr = k => f[k] !== undefined ? ` ${k}="${f[k]}"` : '';
-    control = `<input class="pill-sel home-ls-num" type="number" id="${id}" value="${f.value}"${attr('min')}${attr('max')}${attr('step')}
-      onchange="${save("this.value === '' ? null : Number(this.value)")}">`;
-  } else {
-    const ph = launcherText(f.placeholder);
-    return `<div class="prot-row"><div class="prot-main">${title}
-      <input class="home-ls-text" type="text" id="${id}" value="${esc(f.value)}" maxlength="${f.maxLength}" autocomplete="off" spellcheck="false"
-        ${ph ? `placeholder="${esc(ph)}"` : ''} onchange="${save('this.value')}"></div></div>`;
-  }
-  return `<div class="prot-row"><div class="prot-main">${title}</div><div class="prot-status">${control}</div></div>`;
-}
-
 function renderAddons() {
   const box = q('addons-installed');
   const sec = q('addons-installed-sec');
@@ -79,7 +52,7 @@ function renderAddons() {
     }
     const changed = a.settings.some(f => f.value !== f.default);
     const settings = a.settings.length
-      ? `<div class="prot-table">${a.settings.map((f, i) => addonField(a, i, f)).join('')}</div>
+      ? `<div class="prot-table">${settingRows(a.settings, 'addon-' + a.id + '-', (i, value) => `addonSaveSetting('${esc(a.id)}', ${i}, ${value})`)}</div>
          <div class="comm-actions"><button type="button" class="pill idle" ${can && changed ? '' : 'disabled'}
            onclick="addonResetSettings('${esc(a.id)}')">${esc(t('home.launcher.settingsReset', 'Reset to defaults'))}</button></div>`
       : '';

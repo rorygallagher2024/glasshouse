@@ -1869,7 +1869,6 @@
  "srv.saveSettingsFailed": {"text": "تعذر حفظ الإعدادات", "from": "could not save the settings"},
  "srv.saver.badFolder": {"text": "اسم المجلد \"{name}\" يمكن أن يحتوي فقط على أحرف إنجليزية صغيرة وأرقام وشرطة (-)، وبحد أقصى 32 حرفاً.", "from": "Its folder name, \"{name}\", can only have lowercase letters, digits and -, starting with a letter or digit, up to 32 characters."},
  "srv.saver.badRuntime": {"text": "{file}: يجب أن تكون قيمة runtime ‏\"qml\" أو \"web\".", "from": "{file}: runtime must be \"qml\" or \"web\"."},
- "srv.saver.badSettings": {"from": "{file}: settings needs up to 24 of them, each with an id, a name, a type of list, switch, range or color and a default it allows, and options can only give them values they allow.", "text": "{file}: يحتاج settings إلى ما لا يزيد على 24 إعدادًا، لكل منها id واسم ونوع من list أو switch أو range أو color وقيمة افتراضية يسمح بها، ولا يمكن للخيارات أن تعطيها إلا قيمًا تسمح بها."},
  "srv.saver.badMain": {"text": "{file}: يجب أن يشير main إلى ملف ‎.qml، أو web/index.html لشاشة توقف ويب.", "from": "{file}: main must name a .qml file, or web/index.html for a web saver."},
  "srv.saver.videoSources": {"text": "أضف روابط فيديو في إعدادات خلفية Home قبل اختيار شاشة التوقف هذه.", "from": "Add video URLs in Home background settings before choosing this screen saver."},
  "srv.saver.badManifest": {"text": "تعذرت قراءة {file}: {error}", "from": "{file} could not be read: {error}"},

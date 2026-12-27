@@ -2480,7 +2480,6 @@
  "srv.huesync.unavailable": {"text": "Hue Sync недоступен", "from": "Hue Sync is not available"},
  "srv.saver.badFolder": {"text": "Имя папки «{name}» может содержать только строчные латинские буквы, цифры и -, начинаться с буквы или цифры и быть не длиннее 32 символов.", "from": "Its folder name, \"{name}\", can only have lowercase letters, digits and -, starting with a letter or digit, up to 32 characters."},
  "srv.saver.badRuntime": {"text": "{file}: runtime должен быть \"qml\" или \"web\".", "from": "{file}: runtime must be \"qml\" or \"web\"."},
- "srv.saver.badSettings": {"from": "{file}: settings needs up to 24 of them, each with an id, a name, a type of list, switch, range or color and a default it allows, and options can only give them values they allow.", "text": "{file}: в settings может быть до 24 настроек, у каждой id, название, тип list, switch, range или color и допустимое значение по умолчанию, а варианты могут задавать им только допустимые значения."},
  "srv.saver.badMain": {"text": "{file}: main должен указывать файл .qml или web/index.html для веб-заставки.", "from": "{file}: main must name a .qml file, or web/index.html for a web saver."},
  "srv.saver.videoSources": {"text": "Добавьте ссылки на видео в настройках фона Home, прежде чем выбирать эту заставку.", "from": "Add video URLs in Home background settings before choosing this screen saver."},
  "srv.saver.badManifest": {"text": "Не удалось прочитать {file}: {error}", "from": "{file} could not be read: {error}"},

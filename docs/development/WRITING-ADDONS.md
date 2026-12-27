@@ -57,7 +57,7 @@ that it runs on webOS 4.
   Glasshouse too old for it.
 - `settings`: options the owner sets on the dashboard. They are written as a
   [launcher's settings](WRITING-LAUNCHERS.md#settings) are: `toggle`, `select`,
-  `number` or `text`, each with a `key`, a `label` (text, or translations by
+  `number`, `color` or `text`, each with a `key`, a `label` (text, or translations by
   language code with English required) and an optional `help` and `default`.
   Up to 30 are shown. Anything on the TV can read them, so do not ask for
   passwords or other secrets this way.

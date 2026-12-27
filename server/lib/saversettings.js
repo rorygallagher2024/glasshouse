@@ -2,131 +2,59 @@
  * lib/saversettings.js - the settings a screen saver declares in its
  * saver.json, which the Screensaver tab shows under it
  *
- * Each option of the saver's choices gives the settings their starting values.
- * What the owner changes is kept per saver and option, and follows the
- * option's own value in __TVWEB_CHOICE__ as &id=value. So a Glasshouse without
- * this module, which ignores the list, still runs the saver with its options.
+ * They are declared as a launcher's and an add-on's are (lib/settingfields).
+ * Each option of the saver's choices can start them at values of its own. What
+ * the owner changes is kept per saver and option, and follows the option's own
+ * value in __TVWEB_CHOICE__ as &key=value. So a Glasshouse without this
+ * module, which ignores the list, still runs the saver with its options.
  *
  * The values end up inside QML, so everything read here, from saver.json, a
- * request or the file on the TV, is held to the setting's own list or limits.
+ * request or the file on the TV, is held to what the setting takes.
  *
  * Strict ES5 for node 0.12 on webOS 4.
  */
 var fs = require('fs');
-var say = require('./say');
+var settingfields = require('./settingfields');
 var writeJsonAtomic = require('./util').writeJsonAtomic;
 
 var STORE_FILE = '/var/lib/tvweb/screensaver-settings.json';
-var SETTING_ID = /^[a-z][a-z0-9]{0,15}$/;
-var LIST_VALUE = /^[\w.-]{1,32}$/;
-var COLOR = /^[0-9a-f]{6}$/;
-var MAX_SETTINGS = 24;
-var MAX_LIST = 64;
-var MAX_UNIT = 8;
-// A slider's numbers, kept to what String() writes without an exponent.
-var MAX_NUMBER = 100000;
-var MIN_STEP = 0.01;
+// What can stand in the QML and between two &s as it is.
+var SELECT_VALUE = /^[\w.-]+$/;
 
 function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 function isObject(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
 
-// A slider's value on one of its steps, without 0.30000000000000004.
-function onStep(s, v) {
-  return Number((s.min + Math.round((v - s.min) / s.step) * s.step).toFixed(2));
+// saver.json's settings, or null for none that can be shown. Free text is not
+// among them, as it would be written into the QML.
+function read(list) {
+  var out = settingfields.fields(list).filter(function (f) {
+    if (f.type === 'select') return f.options.every(function (o) { return SELECT_VALUE.test(o.value); });
+    return f.type !== 'text';
+  });
+  return out.length ? out : null;
 }
 
-// The value as this setting keeps it, or null where it cannot have it.
-function cleanValue(s, v) {
-  if (s.type === 'switch') return typeof v === 'boolean' ? v : null;
-  if (s.type === 'color') return typeof v === 'string' && COLOR.test(v) ? v : null;
-  if (s.type === 'list') {
-    return s.options.some(function (o) { return o.value === v; }) ? v : null;
-  }
-  if (typeof v !== 'number' || !isFinite(v) || v < s.min || v > s.max) return null;
-  return Math.min(s.max, onStep(s, v));
-}
-
-function readRange(m, s) {
-  var step = m.step === undefined ? 1 : m.step;
-  function number(v) { return typeof v === 'number' && Math.abs(v) <= MAX_NUMBER; }
-  if (!number(m.min) || !number(m.max) || !number(step) || step < MIN_STEP || m.max - m.min < step) return false;
-  if (m.unit !== undefined && (typeof m.unit !== 'string' || m.unit.length > MAX_UNIT)) return false;
-  s.min = m.min;
-  s.max = m.max;
-  s.step = step;
-  s.unit = m.unit || '';
-  return true;
-}
-
-function readList(m, s, key, text) {
-  if (!Array.isArray(m.options) || !m.options.length || m.options.length > MAX_LIST) return false;
-  var seen = {};
-  s.options = [];
-  for (var i = 0; i < m.options.length; i++) {
-    var o = m.options[i], name = isObject(o) && text(o.name);
-    if (!name || typeof o.value !== 'string' || !LIST_VALUE.test(o.value) || has(seen, o.value)) return false;
-    seen[o.value] = true;
-    s.options.push({ value: o.value, label: say.define(key + '.' + o.value, name.en, name) });
-  }
-  return true;
-}
-
-/*
- * saver.json's settings as a list, or null where one of them is wrong.
- * text: screensavers.js's reader of a name, a string or a map by language.
- */
-function read(list, saverId, text) {
-  if (!Array.isArray(list) || !list.length || list.length > MAX_SETTINGS) return null;
-  var out = [], seen = {};
-  for (var i = 0; i < list.length; i++) {
-    var m = list[i], name = isObject(m) && text(m.name);
-    if (!name || typeof m.id !== 'string' || !SETTING_ID.test(m.id) || has(seen, m.id)) return null;
-    seen[m.id] = true;
-    var key = 'saver.' + saverId + '.setting.' + m.id;
-    var s = { id: m.id, type: m.type, label: say.define(key, name.en, name) };
-    if (m.group !== undefined) {
-      var group = text(m.group);
-      if (!group) return null;
-      s.group = say.define('saver.' + saverId + '.settings.' + group.en.toLowerCase().replace(/[^a-z0-9]+/g, '-'), group.en, group);
-    }
-    if (m.type === 'range') { if (!readRange(m, s)) return null; }
-    else if (m.type === 'list') { if (!readList(m, s, key, text)) return null; }
-    else if (m.type !== 'switch' && m.type !== 'color') return null;
-    s.def = cleanValue(s, m['default']);
-    if (s.def === null) return null;
-    out.push(s);
-  }
-  return out;
-}
-
-// An option's starting values, checked: { id: value }, or null.
-function readStart(settings, start) {
+// The values of { key: value } that the settings take.
+function allowed(fields, values) {
   var out = {};
-  if (start === undefined) return out;
-  if (!isObject(start)) return null;
-  for (var id in start) {
-    if (!has(start, id)) continue;
-    var s = settings.filter(function (x) { return x.id === id; })[0];
-    var v = s ? cleanValue(s, start[id]) : null;
-    if (v === null) return null;
-    out[id] = v;
-  }
+  if (!isObject(values)) return out;
+  fields.forEach(function (f) {
+    if (has(values, f.key) && settingfields.value(f, values[f.key])) out[f.key] = values[f.key];
+  });
   return out;
 }
 
-function optionStart(e, choice) {
-  var o = e.choices.options.filter(function (x) { return x.id === choice; })[0];
-  return (o && o.start) || {};
+function optionOf(e, choice) {
+  return e.choices.options.filter(function (o) { return o.id === choice; })[0] || { value: '', start: {} };
 }
 
-function optionValue(e, choice) {
-  var o = e.choices.options.filter(function (x) { return x.id === choice; })[0];
-  return o ? o.value : '';
-}
-
-function startValue(e, choice, s) {
-  var start = optionStart(e, choice);
-  return has(start, s.id) ? start[s.id] : s.def;
+// The settings with the option's own values as their defaults.
+function fieldsFor(e, choice) {
+  return settingfields.merged(e.settings, optionOf(e, choice).start).map(function (f) {
+    f.default = f.value;
+    delete f.value;
+    return f;
+  });
 }
 
 function readStore() {
@@ -138,62 +66,49 @@ function readStore() {
 
 // What the owner changed for one option, leaving out what an updated saver no
 // longer has or allows, and what is now the option's own.
-function changed(e, choice) {
+function changed(e, choice, fields) {
   var saver = readStore()[e.id];
-  var kept = isObject(saver) && has(saver, choice) && isObject(saver[choice]) ? saver[choice] : {};
-  var out = {};
-  e.settings.forEach(function (s) {
-    if (!has(kept, s.id)) return;
-    var v = cleanValue(s, kept[s.id]);
-    if (v !== null && v !== startValue(e, choice, s)) out[s.id] = v;
-  });
-  return out;
+  var kept = isObject(saver) && has(saver, choice) ? allowed(fields, saver[choice]) : {};
+  fields.forEach(function (f) { if (kept[f.key] === f.default) delete kept[f.key]; });
+  return kept;
+}
+
+// As the QML is given it: a toggle as 1 or 0, and a color without its #, which
+// an option's own value cannot have either.
+function written(v) {
+  return typeof v === 'boolean' ? (v ? '1' : '0') : String(v).replace('#', '');
 }
 
 // The option's value for the QML, with the owner's changes after it.
-function choiceValue(e, choice, value) {
+function choiceValue(e, choice) {
+  var value = optionOf(e, choice).value;
   if (!e.settings) return value;
-  var own = changed(e, choice);
-  return [value].concat(Object.keys(own).map(function (id) {
-    var v = own[id];
-    return id + '=' + (typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
-  })).filter(Boolean).join('&');
+  var own = changed(e, choice, fieldsFor(e, choice));
+  return [value].concat(Object.keys(own).map(function (key) { return key + '=' + written(own[key]); }))
+    .filter(Boolean).join('&');
 }
 
-// For the dashboard: the settings with their values, under their headings, and
-// what the QML is given, for the saver's own preview page.
+// For the dashboard: the settings with their values, and what the QML is
+// given, for the saver's own preview page.
 function describe(e, choice) {
-  var own = changed(e, choice), groups = [];
-  e.settings.forEach(function (s) {
-    var group = groups.filter(function (g) { return g.label === s.group; })[0];
-    if (!group) groups.push(group = { label: s.group, items: [] });
-    group.items.push({
-      id: s.id, type: s.type, label: s.label, options: s.options,
-      min: s.min, max: s.max, step: s.step, unit: s.unit,
-      value: has(own, s.id) ? own[s.id] : startValue(e, choice, s)
-    });
-  });
-  return { groups: groups, changed: Object.keys(own).length > 0, value: choiceValue(e, choice, optionValue(e, choice)) };
+  var fields = fieldsFor(e, choice);
+  return { fields: settingfields.merged(fields, changed(e, choice, fields)), value: choiceValue(e, choice) };
 }
 
 /*
- * Keeps the values given, { id: value }, for one option of a saver; null in
- * their place puts the option's own back. Returns what was wrong, or ''.
+ * Keeps { key: value } for one option of a saver, null putting a setting back
+ * to the option's own. Returns what was wrong, or ''.
  */
 function save(e, choice, values) {
-  var next = {};
-  if (values !== null) {
-    if (!isObject(values)) return 'values must be an object, or null';
-    next = changed(e, choice);
-    for (var id in values) {
-      if (!has(values, id)) continue;
-      var s = e.settings.filter(function (x) { return x.id === id; })[0];
-      if (!s) return e.id + ' has no setting named ' + id;
-      var v = cleanValue(s, values[id]);
-      if (v === null) return 'not a value ' + id + ' can have';
-      if (v === startValue(e, choice, s)) delete next[id];
-      else next[id] = v;
-    }
+  if (!isObject(values)) return 'values must be an object';
+  var fields = fieldsFor(e, choice), next = changed(e, choice, fields);
+  for (var key in values) {
+    if (!has(values, key)) continue;
+    var f = fields.filter(function (x) { return x.key === key; })[0];
+    if (!f) return e.id + ' has no setting named ' + key;
+    if (values[key] === null || values[key] === f.default) { delete next[key]; continue; }
+    if (!settingfields.value(f, values[key])) return 'not a value ' + key + ' can have';
+    next[key] = values[key];
   }
   var all = readStore();
   var saver = isObject(all[e.id]) ? all[e.id] : {};
@@ -208,7 +123,7 @@ function save(e, choice, values) {
 
 module.exports = {
   read: read,
-  readStart: readStart,
+  allowed: allowed,
   choiceValue: choiceValue,
   describe: describe,
   save: save

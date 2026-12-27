@@ -1899,7 +1899,6 @@
  "srv.saveSettingsFailed": {"text": "nie udało się zapisać ustawień", "from": "could not save the settings"},
  "srv.saver.badFolder": {"text": "Nazwa folderu („{name}”) może zawierać tylko małe litery, cyfry i znak „-”, musi zaczynać się od litery lub cyfry i mieć maksymalnie 32 znaki.", "from": "Its folder name, \"{name}\", can only have lowercase letters, digits and -, starting with a letter or digit, up to 32 characters."},
  "srv.saver.badRuntime": {"text": "{file}: runtime musi mieć wartość „qml” lub „web”.", "from": "{file}: runtime must be \"qml\" or \"web\"."},
- "srv.saver.badSettings": {"from": "{file}: settings needs up to 24 of them, each with an id, a name, a type of list, switch, range or color and a default it allows, and options can only give them values they allow.", "text": "{file}: settings może mieć do 24 ustawień, każde z id, nazwą, typem list, switch, range lub color i dozwoloną wartością domyślną, a opcje mogą nadawać im tylko dozwolone wartości."},
  "srv.saver.badMain": {"text": "{file}: main musi wskazywać plik .qml albo web/index.html dla wygaszacza webowego.", "from": "{file}: main must name a .qml file, or web/index.html for a web saver."},
  "srv.saver.videoSources": {"text": "Dodaj adresy URL filmów w ustawieniach tła Home, zanim wybierzesz ten wygaszacz.", "from": "Add video URLs in Home background settings before choosing this screen saver."},
  "srv.saver.badManifest": {"text": "Nie udało się odczytać {file}: {error}", "from": "{file} could not be read: {error}"},

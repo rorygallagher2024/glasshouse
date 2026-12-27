@@ -253,7 +253,8 @@ A screen saver listed but greyed out shows the reason under it:
 | saver.json needs a name, a description and a version | Add the missing field. |
 | main must name a .qml file in the folder | `main` is a file name such as `main.qml`, in the folder itself. |
 | choices needs options ... / choices and "choice" in uses go together | Give `choices` a `default` and `options`, each with `id`, `name` and `value`, and add `"choice"` to `uses`. |
-| settings needs ... | Check each against [Settings of its own](SCREENSAVER-DESIGN.md#settings-of-its-own); `check-screensavers.py` names the one that is wrong. |
+| settings needs choices | Add `choices`, even with one option: see [Settings of its own](SCREENSAVER-DESIGN.md#settings-of-its-own). |
+| A setting is not on the tab | It was left out. Run `check-screensavers.py`, which says what is wrong with it. |
 | uses has "..." / uses must be a list | `uses` is a list of `level`. |
 | It asks for the TV's readings | Take `stats` out of `uses`. |
 | It needs webOS ... or later | The TV is older than `requires.webos` allows. |

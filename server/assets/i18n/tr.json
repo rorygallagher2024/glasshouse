@@ -4139,7 +4139,6 @@
  "srv.saver.badMain": {"from": "{file}: main must name a .qml file, or web/index.html for a web saver.", "text": "{file}: main bir .qml dosyasını ya da web ekran koruyucu için web/index.html dosyasını belirtmelidir."},
  "srv.saver.badManifest": {"from": "{file} could not be read: {error}", "text": "{file} okunamadı: {error}"},
  "srv.saver.badRuntime": {"from": "{file}: runtime must be \"qml\" or \"web\".", "text": "{file}: runtime \"qml\" veya \"web\" olmalıdır."},
- "srv.saver.badSettings": {"from": "{file}: settings needs up to 24 of them, each with an id, a name, a type of list, switch, range or color and a default it allows, and options can only give them values they allow.", "text": "{file}: settings en fazla 24 ayar içerebilir; her birinin bir id'si, adı, list, switch, range veya color türü ve izin verilen bir varsayılan değeri olmalıdır ve seçenekler onlara yalnızca izin verilen değerleri verebilir."},
  "srv.saver.badUses": {"from": "{file}: uses must be a list.", "text": "{file}: uses bir liste olmalıdır."},
  "srv.saver.choiceUses": {"from": "{file}: choices and \"choice\" in uses go together.", "text": "{file}: choices ile uses içindeki \"choice\" birlikte kullanılır."},
  "srv.saver.color.amber": {"from": "Amber", "text": "Kehribar"},

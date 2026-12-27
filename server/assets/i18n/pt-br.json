@@ -2300,7 +2300,6 @@
  "srv.saver.appTooBig": {"text": "O arquivo do protetor de tela tem mais de {kb} KB.", "from": "Its screen saver file is over {kb} KB."},
  "srv.saver.badFolder": {"text": "O nome da pasta, \"{name}\", só pode ter letras minúsculas, dígitos e -, começando com uma letra ou dígito, até 32 caracteres.", "from": "Its folder name, \"{name}\", can only have lowercase letters, digits and -, starting with a letter or digit, up to 32 characters."},
  "srv.saver.badRuntime": {"text": "{file}: runtime deve ser \"qml\" ou \"web\".", "from": "{file}: runtime must be \"qml\" or \"web\"."},
- "srv.saver.badSettings": {"from": "{file}: settings needs up to 24 of them, each with an id, a name, a type of list, switch, range or color and a default it allows, and options can only give them values they allow.", "text": "{file}: settings aceita até 24 configurações, cada uma com um id, um nome, um tipo list, switch, range ou color e um valor padrão permitido, e as opções só podem dar a elas valores permitidos."},
  "srv.saver.badMain": {"text": "{file}: main deve indicar um arquivo .qml, ou web/index.html para um protetor de tela web.", "from": "{file}: main must name a .qml file, or web/index.html for a web saver."},
  "srv.saver.videoSources": {"text": "Adicione URLs de vídeo nas configurações de fundo do Home antes de escolher este protetor de tela.", "from": "Add video URLs in Home background settings before choosing this screen saver."},
  "srv.saver.badManifest": {"text": "Não foi possível ler {file}: {error}", "from": "{file} could not be read: {error}"},

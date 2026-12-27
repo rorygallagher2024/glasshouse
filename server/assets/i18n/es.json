@@ -2951,7 +2951,6 @@
  "srv.remoteKeys.powerOff": {"text": "Apagar", "from": "Power off"},
  "srv.saver.badFolder": {"text": "El nombre de su carpeta, \"{name}\", solo puede tener letras minúsculas, dígitos y -, empezar por una letra o un dígito y tener hasta 32 caracteres.", "from": "Its folder name, \"{name}\", can only have lowercase letters, digits and -, starting with a letter or digit, up to 32 characters."},
  "srv.saver.badRuntime": {"text": "{file}: runtime debe ser \"qml\" o \"web\".", "from": "{file}: runtime must be \"qml\" or \"web\"."},
- "srv.saver.badSettings": {"from": "{file}: settings needs up to 24 of them, each with an id, a name, a type of list, switch, range or color and a default it allows, and options can only give them values they allow.", "text": "{file}: settings admite hasta 24 ajustes, cada uno con un id, un nombre, un tipo list, switch, range o color y un valor predeterminado que permita, y las opciones solo pueden darles valores permitidos."},
  "srv.saver.badMain": {"text": "{file}: main debe indicar un archivo .qml, o web/index.html para un salvapantallas web.", "from": "{file}: main must name a .qml file, or web/index.html for a web saver."},
  "srv.saver.videoSources": {"text": "Añade URL de vídeo en los ajustes de fondo de Home antes de elegir este salvapantallas.", "from": "Add video URLs in Home background settings before choosing this screen saver."},
  "srv.saver.badManifest": {"text": "No se pudo leer {file}: {error}", "from": "{file} could not be read: {error}"},

@@ -3352,7 +3352,6 @@
  "srv.saver.badMain": {"text": "{file}: main phải chỉ định một tệp .qml hoặc web/index.html cho trình bảo vệ màn hình web.", "from": "{file}: main must name a .qml file, or web/index.html for a web saver."},
  "srv.saver.badManifest": {"text": "Không thể đọc {file}: {error}", "from": "{file} could not be read: {error}"},
  "srv.saver.badRuntime": {"text": "{file}: runtime phải là \"qml\" hoặc \"web\".", "from": "{file}: runtime must be \"qml\" or \"web\"."},
- "srv.saver.badSettings": {"from": "{file}: settings needs up to 24 of them, each with an id, a name, a type of list, switch, range or color and a default it allows, and options can only give them values they allow.", "text": "{file}: settings có tối đa 24 cài đặt, mỗi cài đặt có id, tên, kiểu list, switch, range hoặc color và một giá trị mặc định được phép, và các tùy chọn chỉ có thể đặt cho chúng những giá trị được phép."},
  "srv.saver.badUses": {"text": "{file}: uses phải là một danh sách.", "from": "{file}: uses must be a list."},
  "srv.saver.choiceUses": {"text": "{file}: choices và \"choice\" trong uses phải đi cùng nhau.", "from": "{file}: choices and \"choice\" in uses go together."},
  "srv.saver.color.amber": {"text": "Hổ phách", "from": "Amber"},

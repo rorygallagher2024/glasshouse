@@ -3835,7 +3835,6 @@
  "srv.saver.badMain": {"from": "{file}: main must name a .qml file, or web/index.html for a web saver.", "text": "{file}: main-kentän on osoitettava .qml-tiedostoon tai verkkonäytönsäästäjälle tiedostoon web/index.html."},
  "srv.saver.badManifest": {"from": "{file} could not be read: {error}", "text": "Tiedostoa {file} ei voitu lukea: {error}"},
  "srv.saver.badRuntime": {"from": "{file}: runtime must be \"qml\" or \"web\".", "text": "{file}: runtime-arvon on oltava \"qml\" tai \"web\"."},
- "srv.saver.badSettings": {"from": "{file}: settings needs up to 24 of them, each with an id, a name, a type of list, switch, range or color and a default it allows, and options can only give them values they allow.", "text": "{file}: settings voi sisältää enintään 24 asetusta, joilla kullakin on id, nimi, tyyppi list, switch, range tai color ja sallittu oletusarvo, ja vaihtoehdot voivat antaa niille vain sallittuja arvoja."},
  "srv.saver.badUses": {"from": "{file}: uses must be a list.", "text": "{file}: uses-arvon on oltava luettelo."},
  "srv.saver.choiceUses": {"from": "{file}: choices and \"choice\" in uses go together.", "text": "{file}: choices ja uses-luettelon \"choice\" kuuluvat yhteen."},
  "srv.saver.color.amber": {"from": "Amber", "text": "Meripihka"},

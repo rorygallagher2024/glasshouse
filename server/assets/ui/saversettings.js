@@ -6,6 +6,7 @@
 const SS_SET_WAIT_MS = 600;
 let ssSetKey_ = '';
 let ssSetSaver = '';
+let ssSetFields = [];
 let ssSetValues = {};
 let ssSetTimer = 0;
 let ssSetBusy = false;
@@ -19,19 +20,22 @@ function renderSsSettings(active, locked) {
   // A change on its way would be drawn over with the value before it.
   if (ssSetTimer || ssSetBusy) return;
   ssSetSaver = active.id;
+  ssSetFields = settings.fields;
   ssSetPage = active.previewPage ? { ...active.previewPage, value: settings.value } : null;
   ssSettingsPreviewSend({});
-  q('ss-set-reset').hidden = !settings.changed;
+  q('ss-set-reset').hidden = settings.fields.every(f => f.value === f.default);
   q('ss-set-reset').disabled = locked;
-  const key = JSON.stringify([active.id, locked, settings.groups]);
+  const key = JSON.stringify([active.id, locked, settings.fields, I18N.lang()]);
   if (key === ssSetKey_) return;
   ssSetKey_ = key;
   const box = q('ss-set-groups');
   const focused = box.contains(document.activeElement) ? document.activeElement.id : '';
-  box.innerHTML = settings.groups.map(g => `<div class="ss-video-col">
-      ${g.label ? `<div class="ss-set-head">${esc(g.label)}</div>` : ''}
-      ${g.items.map(s => ssSettingHtml(s, locked)).join('')}
+  box.innerHTML = settingGroups(settings.fields).map(g => `<div class="ss-video-col">
+      ${g.label ? `<div class="set-head">${esc(g.label)}</div>` : ''}
+      ${g.items.map(({ f }) => ssSettingHtml(f)).join('')}
     </div>`).join('');
+  box.querySelectorAll('button,input,select').forEach(el => { el.disabled = locked; });
+  box.querySelectorAll('select').forEach(el => el.classList.add('ss-sel'));
   if (focused && q(focused)) q(focused).focus();
 }
 
@@ -53,8 +57,8 @@ function renderSsSettingsPreview(active) {
 
 // Changes follow the value as lib/saversettings.js puts them: the last counts.
 function ssSettingsAppend(value, changes) {
-  return [value].concat(Object.entries(changes).map(([id, v]) =>
-    id + '=' + (typeof v === 'boolean' ? (v ? '1' : '0') : v))).filter(Boolean).join('&');
+  return [value].concat(Object.entries(changes).filter(([, v]) => v !== null).map(([key, v]) =>
+    key + '=' + (typeof v === 'boolean' ? (v ? '1' : '0') : String(v).replace('#', '')))).filter(Boolean).join('&');
 }
 
 function ssSettingsPreviewSend(extra) {
@@ -71,31 +75,21 @@ window.addEventListener('message', e => {
 });
 
 function ssSettingValue(el) {
-  return el.type === 'range' ? Number(el.value) : el.type === 'color' ? el.value.slice(1).toLowerCase() : el.value;
+  if (el.type === 'range') return Number(el.value);
+  // An emptied box goes back to what the option has.
+  if (el.type === 'number') return el.value === '' ? null : Number(el.value);
+  return el.value;
 }
 
-function ssSettingHtml(s, locked) {
-  const id = 'ss-set-' + s.id;
-  const attrs = `id="${id}" data-ss-set="${esc(s.id)}" aria-labelledby="${id}-lbl"${locked ? ' disabled' : ''}`;
-  let control;
-  if (s.type === 'list') {
-    control = `<select class="pill-sel ss-sel" ${attrs}>${s.options.map(o =>
-      `<option value="${esc(o.value)}"${o.value === s.value ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`;
-  } else if (s.type === 'range') {
-    control = `<div class="lgs-range"><input type="range" ${attrs} min="${s.min}" max="${s.max}" step="${s.step}"
-      value="${s.value}" data-unit="${esc(s.unit)}"><span class="num" id="${id}-num">${esc(s.value + s.unit)}</span></div>`;
-  } else if (s.type === 'color') {
-    control = `<input type="color" ${attrs} value="#${esc(s.value)}">`;
-  } else {
-    control = renderToggle({ cls: s.value ? 'good' : 'idle', on: s.value, attrs,
-      label: s.value ? t('common.on', 'On') : t('common.off', 'Off') });
-  }
-  return `<div class="ss-set ss-set-${esc(s.type)}"><div class="ss-level-lbl" id="${id}-lbl">${esc(s.label)}</div>${control}</div>`;
+function ssSettingHtml(f) {
+  const id = 'ss-set-' + f.key, help = launcherText(f.help);
+  return `<div class="ss-set ss-set-${esc(f.type)}"><div><label class="ss-level-lbl" for="${id}">${esc(launcherText(f.label))}</label>${
+    help ? `<div class="prot-desc">${esc(help)}</div>` : ''}</div><div>${settingControl(f, id)}</div></div>`;
 }
 
 // Sent once the changes stop, so a slider moved by its keys is saved once.
-function ssSettingChanged(id, value) {
-  ssSetValues[id] = value;
+function ssSettingChanged(key, value) {
+  ssSetValues[key] = value;
   ssSettingsPreviewSend({});
   clearTimeout(ssSetTimer);
   ssSetTimer = setTimeout(ssSettingsSend, SS_SET_WAIT_MS);
@@ -130,7 +124,8 @@ async function ssSettingsReset() {
   ssSetTimer = 0;
   ssSetValues = {};
   q('ss-set-reset').disabled = true;
-  await sendCommand('screensaverSettings', { saver: ssSetSaver, values: null });
+  const values = Object.fromEntries(ssSetFields.map(f => [f.key, null]));
+  await sendCommand('screensaverSettings', { saver: ssSetSaver, values });
   ssSetKey_ = '';
   loadScreensavers();
 }
@@ -138,21 +133,20 @@ async function ssSettingsReset() {
 function initSsSettings() {
   const box = q('ss-set-groups');
   box.addEventListener('input', e => {
-    const el = e.target;
-    if (el.type === 'range') q(el.id + '-num').textContent = el.value + el.dataset.unit;
-    if (el.dataset.ssSet) ssSettingsPreviewSend({ [el.dataset.ssSet]: ssSettingValue(el) });
+    const el = e.target, value = ssSettingValue(el);
+    if (el.dataset.key && value !== null) ssSettingsPreviewSend({ [el.dataset.key]: value });
   });
   box.addEventListener('change', e => {
-    const el = e.target, id = el.dataset.ssSet;
-    if (!id) return;
-    ssSettingChanged(id, ssSettingValue(el));
+    const el = e.target;
+    if (el.dataset.key) ssSettingChanged(el.dataset.key, ssSettingValue(el));
   });
   box.addEventListener('click', e => {
-    const btn = e.target.closest('button[data-ss-set]');
+    const btn = e.target.closest('button[data-key]');
     if (!btn) return;
     const on = !btn.dataset.on;
     updateToggle(btn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
-    ssSettingChanged(btn.dataset.ssSet, on);
+    btn.setAttribute('aria-pressed', on);
+    ssSettingChanged(btn.dataset.key, on);
   });
 }
 

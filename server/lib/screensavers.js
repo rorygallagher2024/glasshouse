@@ -417,18 +417,17 @@ function readChoices(c, saverId) {
 /*
  * saver.json's settings, and the values each option starts them at, put on the
  * entry. They reach the QML with the option's value, so they need choices.
- * What is wrong with them, or ''.
+ * What is wrong with them, or ''. One that cannot be shown is left out, as a
+ * launcher's is.
  */
 function readSettings(m, e) {
   if (!e.choices) return msg('srv.saver.settingsChoices', '{file}: settings needs choices, as their values follow the picked option\'s.', { file: MANIFEST });
-  var bad = msg('srv.saver.badSettings', '{file}: settings needs up to 24 of them, each with an id, a name, a type of list, switch, range or color and a default it allows, and options can only give them values they allow.', { file: MANIFEST });
-  e.settings = saversettings.read(m.settings, e.id, manifestText);
-  if (!e.settings) return bad;
-  for (var i = 0; i < e.choices.options.length; i++) {
-    var start = saversettings.readStart(e.settings, m.choices.options[i].settings);
-    if (!start) return bad;
-    e.choices.options[i].start = start;
-  }
+  var fields = saversettings.read(m.settings);
+  if (!fields) return '';
+  e.settings = fields;
+  e.choices.options.forEach(function (o, i) {
+    o.start = saversettings.allowed(fields, m.choices.options[i].settings);
+  });
   return '';
 }
 
@@ -1599,7 +1598,7 @@ function setSaverColor(saverId, colorId, cb) {
   cb({ ok: true, color: preset.id });
 }
 
-// values: { id: value } for the option in use, or null for the option's own.
+// values: { key: value } for the option in use, null for the option's own value.
 function setSaverSettings(saverId, values, cb) {
   var saver = saverById(saverId);
   if (!saver) return cb({ ok: false, error: 'unknown screen saver: ' + saverId });
@@ -1651,12 +1650,7 @@ function stagedFilesCurrent(saver) {
 function currentChoiceValue(id) {
   var e = saverById(id);
   if (!e || e.problem || !e.settings) return null;
-  return filledChoice(e, stagedScreensaver() === e.id ? screensaverChoice(e) : e.choices.def);
-}
-
-function filledChoice(e, choice) {
-  var value = e.choices.options.filter(function (o) { return o.id === choice; })[0].value;
-  return saversettings.choiceValue(e, choice, value);
+  return saversettings.choiceValue(e, stagedScreensaver() === e.id ? screensaverChoice(e) : e.choices.def);
 }
 
 function screensaverList() {
@@ -2089,7 +2083,7 @@ function fillSaverQml(e, qml, level, choice, effEnts, entityList) {
     qml = qml.replace(/__TVWEB_COLOR__/g, function () { return hex; });
   }
   if (e.choices) {
-    var filled = filledChoice(e, choice);
+    var filled = saversettings.choiceValue(e, choice);
     qml = qml.replace(/__TVWEB_CHOICE__/g, function () { return filled; });
   }
   // Without the token, which an added saver is not given: loopback is enough.

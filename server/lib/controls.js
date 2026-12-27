@@ -1493,7 +1493,7 @@ function doControl(action, value, cb, verifyRouting) {
 
     case 'screensaverSettings':
       if (!screensavers) return cb({ ok: false, error: 'screensavers module not available' });
-      if (!value || typeof value !== 'object' || !value.saver || value.values === undefined) {
+      if (!value || typeof value !== 'object' || !value.saver || !value.values) {
         return cb({ ok: false, error: 'screensaverSettings requires saver and values' });
       }
       return screensavers.setSaverSettings(value.saver, value.values, cb);

@@ -4139,7 +4139,6 @@
  "srv.saver.badMain": {"from": "{file}: main must name a .qml file, or web/index.html for a web saver.", "text": "{file}: položka main musí uvádět soubor .qml, u webového spořiče soubor web/index.html."},
  "srv.saver.badManifest": {"from": "{file} could not be read: {error}", "text": "Soubor {file} se nepodařilo přečíst: {error}"},
  "srv.saver.badRuntime": {"from": "{file}: runtime must be \"qml\" or \"web\".", "text": "{file}: položka runtime musí mít hodnotu „qml“ nebo „web“."},
- "srv.saver.badSettings": {"from": "{file}: settings needs up to 24 of them, each with an id, a name, a type of list, switch, range or color and a default it allows, and options can only give them values they allow.", "text": "{file}: settings jich může mít nejvýše 24, každé s id, názvem, typem list, switch, range nebo color a výchozí hodnotou, kterou povoluje, a možnosti jim mohou dát jen povolené hodnoty."},
  "srv.saver.badUses": {"from": "{file}: uses must be a list.", "text": "{file}: položka uses musí být seznam."},
  "srv.saver.choiceUses": {"from": "{file}: choices and \"choice\" in uses go together.", "text": "{file}: položka choices a hodnota „choice“ v uses patří k sobě."},
  "srv.saver.color.amber": {"from": "Amber", "text": "Jantarová"},

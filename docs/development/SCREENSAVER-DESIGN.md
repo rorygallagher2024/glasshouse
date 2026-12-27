@@ -241,28 +241,22 @@ the one picked:
     ]
   },
   "settings": [
-    { "id": "metal", "name": "Metal", "group": "Colors", "type": "list", "default": "gold",
-      "options": [{ "value": "gold", "name": "Gold" }, { "value": "steel", "name": "Steel" }] },
-    { "id": "accent", "name": "Accent", "group": "Colors", "type": "color", "default": "c9a227" },
-    { "id": "size", "name": "Size", "type": "range", "min": 60, "max": 100, "step": 5, "unit": "%", "default": 85 },
-    { "id": "seconds", "name": "Seconds", "type": "switch", "default": true }
+    { "key": "metal", "type": "select", "label": "Metal", "group": "Colors", "default": "gold",
+      "options": [{ "value": "gold", "label": "Gold" }, { "value": "steel", "label": "Steel" }] },
+    { "key": "accent", "type": "color", "label": "Accent", "group": "Colors", "default": "#c9a227" },
+    { "key": "size", "type": "number", "slider": true, "label": "Size", "min": 60, "max": 100, "step": 5, "unit": "%", "default": 85 },
+    { "key": "seconds", "type": "toggle", "label": "Seconds", "default": true }
   ]
 }
 ```
 
-Each has an `id` (a lowercase letter, then up to 15 letters and digits), a
-`name`, a `type`, a `default` and, to put it under a heading, a `group`. Names
-and groups take a map by language, as elsewhere. Up to 24.
-
-| `type` | Shown as | Its values |
-| :--- | :--- | :--- |
-| `list` | a dropdown | the `value` of one of its `options`, up to 64: letters, digits and `. _ -`, up to 32 characters |
-| `switch` | On or Off | `true` or `false`, put in as `1` or `0` |
-| `range` | a slider | a number from `min` to `max`, in steps of `step` (1), shown with `unit` after it |
-| `color` | a color picker | six lowercase hex digits, without `#` |
+They are written as a [launcher's settings](WRITING-LAUNCHERS.md#settings)
+are, with two differences: there is no `text`, and a `select`'s values are
+letters, digits and `. _ -` only.
 
 What the owner changed follows the option's `value` in `__TVWEB_CHOICE__`, as
-`&id=value`: with Steel picked and the seconds switched off, `dial=steel&seconds=0`.
+`&key=value`: with Steel picked and the seconds switched off, `dial=steel&seconds=0`.
+A toggle is put in as `1` or `0`, and a color without its `#`.
 With nothing changed, it is the option's `value` alone. An option's own
 `settings` are where the tab shows its settings start, for those that differ
 from their `default`; the QML has to know them from the option's `value`.

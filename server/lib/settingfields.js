@@ -1,7 +1,7 @@
 /**
- * lib/settingfields.js - settings a launcher or an add-on declares, which the
- * dashboard draws as a form: toggles, choices, numbers and short text, each
- * with a label in English and any other languages.
+ * lib/settingfields.js - settings a launcher, an add-on or a screen saver
+ * declares, which the dashboard draws as a form: toggles, choices, numbers,
+ * colors and short text, each with a label in English and any other languages.
  *
  * fields(list) checks what was declared and keeps what can be drawn; value(f,
  * v) says whether v is a value field f takes.
@@ -10,10 +10,12 @@
  */
 
 var MAX_SETTINGS = 30;
-var MAX_OPTIONS = 50;
+var MAX_OPTIONS = 64;
+var MAX_UNIT = 8;
 var MAX_SETTING_TEXT = 500;
 var SETTING_KEY = /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/;
-var SETTING_TYPES = { toggle: true, select: true, number: true, text: true };
+var SETTING_TYPES = { toggle: true, select: true, number: true, color: true, text: true };
+var COLOR = /^#[0-9a-f]{6}$/;
 var LANG_CODE = /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/;
 
 // "Text" or { en: "Text", fr: "Texte" }: English needed, each language cut to max.
@@ -38,6 +40,8 @@ function field(raw, seen) {
   var f = { key: raw.key, type: raw.type, label: label };
   var help = text(raw.help, 300, false);
   if (help) f.help = help;
+  var group = text(raw.group, 80, false);
+  if (group) f.group = group;
   if (raw.type === 'toggle') {
     f.default = raw.default === true;
   } else if (raw.type === 'select') {
@@ -61,11 +65,20 @@ function field(raw, seen) {
     if (min !== null) f.min = min;
     if (max !== null) f.max = max;
     if (step !== null && step > 0) f.step = step;
+    // Without both ends it stays a box to type in.
+    if (raw.slider === true && min !== null && max !== null) {
+      if (!f.step) f.step = 1;
+      if (max - min >= f.step) f.slider = true;
+    }
+    if (typeof raw.unit === 'string' && raw.unit && raw.unit.length <= MAX_UNIT) f.unit = raw.unit;
     var d = num(raw.default);
     if (d === null) d = min !== null ? min : 0;
     if (min !== null && d < min) d = min;
     if (max !== null && d > max) d = max;
     f.default = d;
+  } else if (raw.type === 'color') {
+    var color = typeof raw.default === 'string' ? raw.default.toLowerCase() : '';
+    f.default = COLOR.test(color) ? color : '#ffffff';
   } else {
     var maxLength = typeof raw.maxLength === 'number' && raw.maxLength >= 1 ? Math.min(Math.floor(raw.maxLength), MAX_SETTING_TEXT) : 200;
     f.maxLength = maxLength;
@@ -93,6 +106,7 @@ function fields(list) {
 function value(f, v) {
   if (f.type === 'toggle') return typeof v === 'boolean';
   if (f.type === 'select') return f.options.some(function (o) { return o.value === v; });
+  if (f.type === 'color') return typeof v === 'string' && COLOR.test(v);
   if (f.type === 'number') {
     if (typeof v !== 'number' || !isFinite(v)) return false;
     if ((f.min !== undefined && v < f.min) || (f.max !== undefined && v > f.max)) return false;

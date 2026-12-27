@@ -9625,7 +9625,7 @@ async function visitSaverSettings(browser, base, problems) {
   const page = await browser.newPage();
   const fail = message => problems.push('Saver settings: ' + message);
   page.on('pageerror', error => fail(error.message));
-  const own = { metal: 'gold', accent: 'c9a227', size: 85, seconds: true };
+  const own = { metal: 'gold', accent: '#c9a227', size: 85, seconds: true };
   let now = { ...own };
   const writes = [];
   try {
@@ -9635,23 +9635,21 @@ async function visitSaverSettings(browser, base, problems) {
       data.modes.forEach(m => { m.active = m.id === 'clock'; });
       const clock = data.modes.find(m => m.id === 'clock');
       clock.previewPage = { url: '/saver-preview/clock/preview.html', locale: 'fi_FI', clock12: false };
-      clock.settings = {
-        value: 'dial=gold',
-        changed: JSON.stringify(now) !== JSON.stringify(own),
-        groups: [{ label: 'Colors', items: [
-          { id: 'metal', type: 'list', label: 'Metal', value: now.metal, options: [{ value: 'gold', label: 'Gold' }, { value: 'steel', label: 'Steel' }] },
-          { id: 'accent', type: 'color', label: 'Accent', value: now.accent }] },
-        { items: [{ id: 'size', type: 'range', label: 'Size', min: 60, max: 100, step: 5, unit: '%', value: now.size },
-          { id: 'seconds', type: 'switch', label: 'Seconds', value: now.seconds }] }]
-      };
+      const group = { en: 'Colors' };
+      clock.settings = { value: 'dial=gold', fields: [
+        { key: 'size', type: 'number', slider: true, label: { en: 'Size' }, min: 60, max: 100, step: 5, unit: '%' },
+        { key: 'metal', type: 'select', label: { en: 'Metal' }, group, options: [{ value: 'gold', label: { en: 'Gold' } }, { value: 'steel', label: { en: 'Steel' } }] },
+        { key: 'accent', type: 'color', label: { en: 'Accent' }, group },
+        { key: 'seconds', type: 'toggle', label: { en: 'Seconds' } }
+      ].map(f => ({ ...f, value: now[f.key], default: own[f.key] })) };
       await route.fulfill({ json: data });
     });
     await page.route('**/api/control', async route => {
       const { action, value } = route.request().postDataJSON();
       if (action !== 'screensaverSettings') return route.fulfill({ json: { ok: true } });
       writes.push(value.values);
-      const refused = !!value.values && value.values.accent === 'ff0000';
-      if (!refused) now = value.values ? { ...now, ...value.values } : { ...own };
+      const refused = value.values.accent === '#ff0000';
+      if (!refused) Object.entries(value.values).forEach(([k, v]) => { now[k] = v === null ? own[k] : v; });
       await route.fulfill({ json: refused ? { ok: false, error: 'refused' } : { ok: true } });
     });
     await page.route('**/saver-preview/clock/preview.html', route => route.fulfill({ contentType: 'text/html',
@@ -9673,7 +9671,7 @@ async function visitSaverSettings(browser, base, problems) {
     await page.locator('#ss-set-seconds').click();
     await page.locator('#ss-set-size').press('ArrowRight');
     await page.locator('#ss-set-size').press('ArrowRight');
-    if (await page.locator('#ss-set-size-num').textContent() !== '95%') fail('the slider does not say where it is');
+    if (await page.locator('#ss-set-size + .num').textContent() !== '95%') fail('the slider does not say where it is');
     await page.locator('#ss-set-reset').waitFor();
     if (JSON.stringify(writes) !== JSON.stringify([{ metal: 'steel', seconds: false, size: 95 }])) fail('unexpected writes: ' + JSON.stringify(writes));
     if (await page.evaluate(() => document.activeElement.id) !== 'ss-set-size') fail('the slider lost focus when saved');
@@ -9681,8 +9679,82 @@ async function visitSaverSettings(browser, base, problems) {
     if (!await waitUntil(page, async () => writes.length === 2 && await page.locator('#ss-set-accent').inputValue() === '#c9a227')) fail('a refused color stays shown');
     await page.locator('#ss-set-reset').click();
     await page.locator('#ss-set-reset').waitFor({ state: 'hidden' });
-    if (writes[2] !== null || await page.locator('#ss-set-metal').inputValue() !== 'gold') fail('undo did not put the values back');
+    if (Object.values(writes[2]).some(v => v !== null) || await page.locator('#ss-set-metal').inputValue() !== 'gold') fail('undo did not put the values back');
   } finally { await page.unrouteAll({ behavior: 'wait' }); await page.close(); }
+}
+
+/*
+ * The settings a launcher and an add-on declare: every kind of control saves
+ * its value, a slider moved with its keys saves once and keeps the focus, and
+ * settings with a heading come after those without.
+ */
+async function visitDeclaredSettings(browser, base, problems) {
+  const group = { en: 'Tiles' };
+  const own = { size: 100, edge: '#c9a227', clock: true, units: 'c', rows: 2, helper: '' };
+  const declared = [
+    { key: 'size', type: 'number', slider: true, label: { en: 'Tile size' }, group, min: 80, max: 120, step: 5, unit: '%' },
+    { key: 'edge', type: 'color', label: { en: 'Outline' }, group },
+    { key: 'clock', type: 'toggle', label: { en: '24-hour clock' } },
+    { key: 'units', type: 'select', label: { en: 'Units' }, options: [{ value: 'c', label: { en: 'Celsius' } }, { value: 'f', label: { en: 'Fahrenheit' } }] },
+    { key: 'rows', type: 'number', label: { en: 'Rows' }, min: 1, max: 4, step: 1 },
+    { key: 'helper', type: 'text', label: { en: 'Helper address' }, maxLength: 40 }
+  ];
+  for (const kind of ['launcher', 'addon']) {
+    const page = await browser.newPage();
+    const fail = message => problems.push('Declared settings (' + kind + '): ' + message);
+    page.on('pageerror', error => fail(error.message));
+    let now = { ...own };
+    const writes = [];
+    const fields = () => declared.map(f => ({ ...f, value: now[f.key], default: own[f.key] }));
+    const keep = values => {
+      writes.push(values);
+      Object.entries(values).forEach(([k, v]) => { now[k] = v === null ? own[k] : v; });
+    };
+    try {
+      await page.route('**/api/home**', async route => {
+        const data = route.request().postDataJSON();
+        if (kind === 'launcher' && data && data.settings) keep(data.settings);
+        await route.fulfill({ json: { ok: true, available: true, enabled: true, supported: { ok: true }, installed: true, writable: true,
+          layout: { rows: ['app', 'dev', 'ch'], order: { app: [], dev: [], ch: [] }, hidden: { app: [], dev: [], ch: [] }, channels: [], hintSeen: true, searchHintSeen: true },
+          apps: [], devices: [], channels: [], order: { app: [], dev: [], ch: [] }, sources: { channels: 0 }, wallpapers: { slots: {} },
+          launchers: { chosen: 'mine', launchers: [{ id: 'mine', title: 'Mine', kind: 'app', source: 'own', chosen: true, settings: { revision: 'r', fields: fields() } }] } } });
+      });
+      await page.route('**/api/addons**', async route => {
+        const data = route.request().postDataJSON();
+        if (data) keep(data.settings || data.changes || data.values);
+        const addon = { id: 'mine', title: 'Mine', version: '1.0.0', author: 'Me', actions: [], permissions: [], settings: fields() };
+        await route.fulfill({ json: data ? { ok: true, addon } : { ok: true, writable: true, addons: [addon] } });
+      });
+      await page.goto(base + (kind === 'launcher' ? '/?tab=home' : '/?tab=apps'));
+      await page.evaluate(k => k === 'launcher' ? loadHome() : loadAddons(), kind);
+      const box = page.locator(kind === 'launcher' ? '#home-launcher-settings' : '#addons-installed');
+      const field = key => box.locator('[data-key="' + key + '"]');
+      await field('size').waitFor({ state: 'attached' });
+      const order = await box.locator('[data-key]').evaluateAll(els => els.map(el => el.dataset.key).join());
+      if (order !== 'clock,units,rows,helper,size,edge') fail('drawn in the order ' + order);
+      if (await box.locator('.set-head').allTextContents().then(x => x.join()) !== 'Tiles') fail('the heading is missing');
+      // Set as a press or a pick would, as the box may be in a closed section.
+      const set = (key, value) => field(key).evaluate((el, v) => {
+        if (el.tagName === 'BUTTON') return el.click();
+        el.value = v;
+        ['input', 'change'].forEach(name => el.dispatchEvent(new Event(name, { bubbles: true })));
+      }, value);
+      const saved = async (expected, what) => {
+        if (!await waitUntil(page, () => JSON.stringify(writes[writes.length - 1]) === JSON.stringify(expected))) fail(what + ' saved ' + JSON.stringify(writes[writes.length - 1]));
+        await page.waitForTimeout(150);
+      };
+      await set('clock'); await saved({ clock: false }, 'the toggle');
+      await set('units', 'f'); await saved({ units: 'f' }, 'the select');
+      await set('rows', '3'); await saved({ rows: 3 }, 'the number');
+      await set('helper', 'http://a'); await saved({ helper: 'http://a' }, 'the text');
+      await set('edge', '#00ff00'); await saved({ edge: '#00ff00' }, 'the color');
+      const before = writes.length;
+      await set('size', '105'); await set('size', '110');
+      if (await field('size').evaluate(el => el.nextElementSibling.textContent) !== '110%') fail('the slider does not say where it is');
+      await saved({ size: 110 }, 'the slider');
+      if (writes.length !== before + 1) fail('a slider moved twice saved ' + (writes.length - before) + ' times');
+    } finally { await page.unrouteAll({ behavior: 'wait' }); await page.close(); }
+  }
 }
 
 // The warning about LG's updates: only while they are allowed and a saver of Glasshouse's is on, and one press blocks them.
@@ -10289,7 +10361,7 @@ function groups(web, tv) {
     return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
   }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },

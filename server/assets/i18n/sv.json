@@ -3409,7 +3409,6 @@
  "srv.saver.badMain": {"from": "{file}: main must name a .qml file, or web/index.html for a web saver.", "text": "{file}: main måste ange en .qml-fil, eller web/index.html för en webbskärmsläckare."},
  "srv.saver.badManifest": {"from": "{file} could not be read: {error}", "text": "{file} kunde inte läsas: {error}"},
  "srv.saver.badRuntime": {"from": "{file}: runtime must be \"qml\" or \"web\".", "text": "{file}: runtime måste vara \"qml\" eller \"web\"."},
- "srv.saver.badSettings": {"from": "{file}: settings needs up to 24 of them, each with an id, a name, a type of list, switch, range or color and a default it allows, and options can only give them values they allow.", "text": "{file}: settings kan ha upp till 24 inställningar, var och en med ett id, ett namn, typen list, switch, range eller color och ett tillåtet standardvärde, och alternativ kan bara ge dem tillåtna värden."},
  "srv.saver.badUses": {"from": "{file}: uses must be a list.", "text": "{file}: uses måste vara en lista."},
  "srv.saver.choiceUses": {"from": "{file}: choices and \"choice\" in uses go together.", "text": "{file}: choices och \"choice\" i uses hör ihop."},
  "srv.saver.color.amber": {"from": "Amber", "text": "Bärnsten"},

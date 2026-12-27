@@ -1868,7 +1868,6 @@
  "srv.saveSettingsFailed": {"text": "não foi possível guardar as definições", "from": "could not save the settings"},
  "srv.saver.badFolder": {"text": "O nome da pasta, \"{name}\", só pode ter letras minúsculas, dígitos e -, começar por uma letra ou dígito e ter até 32 caracteres.", "from": "Its folder name, \"{name}\", can only have lowercase letters, digits and -, starting with a letter or digit, up to 32 characters."},
  "srv.saver.badRuntime": {"text": "{file}: runtime tem de ser \"qml\" ou \"web\".", "from": "{file}: runtime must be \"qml\" or \"web\"."},
- "srv.saver.badSettings": {"from": "{file}: settings needs up to 24 of them, each with an id, a name, a type of list, switch, range or color and a default it allows, and options can only give them values they allow.", "text": "{file}: settings aceita até 24 definições, cada uma com um id, um nome, um tipo list, switch, range ou color e um valor predefinido permitido, e as opções só lhes podem dar valores permitidos."},
  "srv.saver.badMain": {"text": "{file}: main tem de indicar um ficheiro .qml, ou web/index.html para uma proteção de ecrã web.", "from": "{file}: main must name a .qml file, or web/index.html for a web saver."},
  "srv.saver.videoSources": {"text": "Adicione URLs de vídeo nas definições de fundo do Home antes de escolher esta proteção de ecrã.", "from": "Add video URLs in Home background settings before choosing this screen saver."},
  "srv.saver.badManifest": {"text": "Não foi possível ler {file}: {error}", "from": "{file} could not be read: {error}"},
