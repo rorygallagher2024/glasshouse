@@ -112,9 +112,10 @@ var LATE_WAITS = 3;
  * those filenames. The resulting bus connection is an ordinary anonymous
  * client (ls-monitor shows it as a nameless client on this process's own PID,
  * not com.webos.service.jsserver, so it does not clash with LG's jsserver or
- * sam): reads answer in a few ms, settings/getSystemSettings is still
- * Access-denied and com.webos.service.audio/master/* still segfaults audiod,
- * so both stay on luna-send (lib/luna.js), as on webOS 4 to 10. Verified on an
+ * sam): reads answer in a few ms, and settings/getSystemSettings is refused
+ * (Access denied) and moves to luna-send, as on webOS 4 to 10.
+ * com.webos.service.audio/master/* was not tried here: lib/luna.js never sends
+ * it over palmbus, as it crashes audiod on webOS 7 and 10. Verified on an
  * OLED65G33LA (webOS 11.2.0, firmware 43.21.71, node 20.12.2).
  *
  * Only reached when the legacy constructor throws, so webOS 2 to 10 (node 0.12
