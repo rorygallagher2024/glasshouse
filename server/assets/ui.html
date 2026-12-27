@@ -690,33 +690,34 @@
 </section>
 
 <section class="priv panel" id="oledpane" role="tabpanel" hidden>
-  <div class="oled-split">
-    <div class="oled-wear">
-      <div class="grp" data-t="oled.panelLife">Panel life</div>
+  <div class="grp" data-t="oled.panelLife">Panel life</div>
+  <div class="oc-summary">
+    <div>
       <div class="lbl" data-t="oled.hours">Total power on hours</div>
-      <div class="n num" style="margin-top:10px"><span id="oc-hours">&mdash;</span><em data-t="oled.hoursUnit">hours</em></div>
-      <div class="cols" style="margin-top:22px">
-        <div>
-          <div class="lbl" data-t="oled.compIn">Maintenance in</div>
-          <div class="v num" id="oc-comp">&mdash;</div>
-          <div class="track oc-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><b id="oc-comp-bar" style="width:0%"></b></div>
-          <div class="sub" id="oc-comp-sub">&mdash;</div>
-        </div>
-        <div>
-          <div class="lbl" data-t="oled.refresherIn">Pixel refresher in</div>
-          <div class="v num" id="oc-refr">&mdash;</div>
-          <div class="track oc-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><b id="oc-refr-bar" style="width:0%"></b></div>
-          <div class="sub" id="oc-refr-sub">&mdash;</div>
-        </div>
-      </div>
-      <div class="oc-counts" id="oc-counts" hidden>
-        <div class="grp" data-t="oled.counts">Lifetime counts</div>
-        <div id="oc-cycles"></div>
-      </div>
+      <div class="n num"><span id="oc-hours">&mdash;</span><em data-t="oled.hoursUnit">hours</em></div>
     </div>
+    <div>
+      <div class="lbl" id="oc-comp-label" data-t="oled.compIn">Maintenance in</div>
+      <div class="v num" id="oc-comp">&mdash;</div>
+      <div class="track oc-track" aria-labelledby="oc-comp-label" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><b id="oc-comp-bar" style="width:0%"></b></div>
+      <div class="sub" id="oc-comp-sub">&mdash;</div>
+    </div>
+    <div>
+      <div class="lbl" id="oc-refr-label" data-t="oled.refresherIn">Pixel refresher in</div>
+      <div class="v num" id="oc-refr">&mdash;</div>
+      <div class="track oc-track" aria-labelledby="oc-refr-label" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><b id="oc-refr-bar" style="width:0%"></b></div>
+      <div class="sub" id="oc-refr-sub">&mdash;</div>
+    </div>
+  </div>
 
-    <div class="oled-controls">
-      <div class="grp" data-t="oled.protections">Protections</div>
+  <div class="grp" data-t="oled.protections">Protections</div>
+  <div class="oc-protections">
+    <div class="oc-demo">
+      <div id="oc-tv" aria-hidden="true"></div>
+      <div class="lbl" id="oc-preview-label" data-t="oled.preview">Preview</div>
+      <div id="oc-previews" role="group" aria-labelledby="oc-preview-label"></div>
+    </div>
+    <div>
       <div id="oled-rows"></div>
 
       <div class="oled-warn" id="oled-warn" hidden data-t="oled.warn">
@@ -724,13 +725,16 @@
         They exist to protect the panel from burn-in, and switching them off makes
         permanent image retention more likely. Doing so may affect your warranty.
       </div>
-
-      <div id="oled-slots" hidden>
-        <div class="grp" data-t="oled.slots">Stored calibration files</div>
-        <div class="sub" data-t="oled.slots.note">Stored state, read from the files on the TV. A calibration write that is not saved stays in memory and does not show here, and each file belongs to the picture mode a calibration was started in, not the mode on screen.</div>
-        <div id="oled-slot-rows"></div>
-      </div>
     </div>
+  </div>
+  <div class="oc-counts" id="oc-counts" hidden>
+    <div class="grp" data-t="oled.counts">Lifetime counts</div>
+    <div id="oc-cycles"></div>
+  </div>
+  <div id="oled-slots" hidden>
+    <div class="grp" data-t="oled.slots">Stored calibration files</div>
+    <div class="sub" data-t="oled.slots.note">Stored state, read from the files on the TV. A calibration write that is not saved stays in memory and does not show here, and each file belongs to the picture mode a calibration was started in, not the mode on screen.</div>
+    <div id="oled-slot-rows"></div>
   </div>
 </section>
 

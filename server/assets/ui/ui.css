@@ -829,6 +829,53 @@ button.key-hit{background:var(--w10)}
 @media(min-width:1020px){.oled-split{grid-template-columns:minmax(280px,0.8fr) 1.6fr;gap:52px}}
 .oled-split .grp{margin-bottom:18px}
 .oled-split .oled-row:first-child{padding-top:0}
+#oledpane .grp{margin-bottom:20px}
+.oc-summary,.oc-protections,#oc-cycles{display:grid;gap:clamp(24px,4vw,64px)}
+.oc-summary{grid-template-columns:1.2fr 1fr 1fr;margin-bottom:38px}
+.oc-summary>div,#oled-rows .oled-main{min-width:0;overflow-wrap:anywhere}
+.oc-summary .n{font-size:clamp(46px,5vw,76px);margin-top:12px}
+.oc-summary .n em{font-size:max(14px,.26em)}
+.oc-summary .v{font:300 32px/1.15 'Outfit',sans-serif;margin-top:10px}
+#oledpane :is(.sub,.oled-desc,.oc-count-desc,.lbl,.oled-sub,.n em){color:var(--w80)}
+#oledpane .oled-sub{font-size:12.5px}
+.oc-protections{grid-template-columns:minmax(300px, .88fr) 1.25fr}
+#oled-rows .oled-row:first-child{padding-top:0}
+#oled-rows .oled-main{max-width:none}
+.oc-demo{align-self:start;max-width:500px;width:100%;margin:0 auto}
+#oc-tv svg{display:block;width:100%;color:var(--w100)}
+#oc-preview-label{text-align:center;margin:6px 0 12px}
+#oc-previews{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+#oc-previews button{text-transform:none;letter-spacing:normal;background:none;border:1px solid var(--w25);border-radius:12px;color:var(--w80);
+  font:500 14px/1.35 'Manrope',sans-serif;cursor:pointer;min-height:44px;padding:8px;overflow-wrap:anywhere}
+#oc-previews button::before{content:'';display:inline-block;border:5px solid transparent;border-left:7px solid currentColor;margin-right:4px}
+#oc-previews button:hover{border-color:var(--w80)}
+#oc-previews button[aria-pressed=true]{border-color:var(--green);color:var(--w100)}
+#oc-previews button[aria-pressed=true]::before{border-left-color:var(--green)}
+.oc-hud,#oc-tv[data-mode=gsr] .oc-logo{display:none}
+#oc-tv[data-mode=gsr] .oc-hud{display:block}
+#oc-tv[data-mode=logoDimming] .oc-logo,#oc-tv:is([data-mode=tpc],[data-mode=gsr]) .oc-picture{opacity:.32}
+#oc-tv[data-mode=screenShift] .oc-picture{transform:translate(6px,-5px)}
+@media(prefers-reduced-motion:no-preference){
+  #oc-tv[data-mode=logoDimming] .oc-logo,#oc-tv:is([data-mode=tpc],[data-mode=gsr]) .oc-picture{animation:oc-dim 4s ease both}
+  #oc-tv[data-mode=screenShift] .oc-picture{animation:oc-orbit 4s ease both}
+  #oc-tv[data-mode=gsr] .oc-scene{animation:oc-pan 4s linear both}
+}
+@keyframes oc-dim{0%,28%{opacity:1}85%,100%{opacity:.32}}
+@keyframes oc-orbit{0%,15%{transform:none}35%,48%{transform:translate(6px,0)}70%,80%{transform:translate(6px,-5px)}100%{transform:translate(0,-5px)}}
+@keyframes oc-pan{from{transform:translateX(-16px)}to{transform:translateX(16px)}}
+#oc-cycles{grid-template-columns:repeat(2,1fr);gap:0 clamp(24px,4vw,64px)}
+#oc-cycles .oc-count{border-top:1px solid var(--w12);border-bottom:none}
+#oled-slots{margin-top:36px}
+@media(max-width:1050px){
+  .oc-protections{grid-template-columns:1fr}
+  .oc-summary{grid-template-columns:1fr 1fr}
+  .oc-summary>div:first-child{grid-column:1/-1}
+}
+@media(max-width:650px){
+  #oc-cycles{grid-template-columns:1fr}
+  .oc-summary{gap:22px 16px}
+  #oled-rows .oled-sub{display:block;margin:4px 0 0}
+}
 .oc-track{height:3px;margin:10px 0 6px;border-radius:2px}
 .oc-track b{border-radius:2px}
 .oc-track b.ready{background:var(--green)}
