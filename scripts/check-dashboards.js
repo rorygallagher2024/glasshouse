@@ -1258,6 +1258,72 @@ async function visitAppSwitcher(browser, base, problems) {
   }
 }
 
+// The Input bar and the app switcher: a click off them closes them, one on them between the tiles does nothing, and
+// one after the wheel or the button has moved the highlight is OK on it, wherever the pointer rests.
+async function visitOverlayClicks(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => problems.push('Clicks off the bars: ' + e.message));
+  await page.addInitScript(() => {
+    window.launches = [];
+    window.PalmServiceBridge = function () {};
+    window.PalmServiceBridge.prototype.call = (uri, body) => window.launches.push(JSON.parse(body).id);
+    window.close = () => { window.isClosed = true; };
+  });
+  await page.route('http://localhost:8080/**', route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/assets/devicons.js') return route.continue({ url: base + url.pathname });
+    if (url.pathname === '/api/home/switcher') return route.fulfill({ json: { ok: true, title: 'App switcher', close: 'Close', empty: 'Nothing is open',
+      cards: [{ id: 'music', name: 'Music', canClose: true }, { id: 'video', name: 'Films' }, { id: 'photos', name: 'Photos' }] } });
+    if (url.pathname === '/api/home/now') return route.fulfill({ json: { kind: 'input', port: 1, devices: ['hdmi1'] } });
+    return route.fulfill({ json: { ok: true, layout: { inputBarSwitchOnOk: true }, devices: [
+      { id: 'hdmi1', input: 'hdmi1', port: 1, name: 'Console' }, { id: 'hdmi2', input: 'hdmi2', port: 2, name: 'Mac' }] } });
+  });
+  const state = () => page.evaluate(() => ({ closed: !!window.isClosed, launches: window.launches }));
+  const press = detail => page.evaluate(d => { document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: d })); }, detail);
+  try {
+    for (const [name, detail, panel, tile] of [['Input bar', {}, '#tiles', '.tile.focus'], ['App switcher', { glasshouse: 'switcher' }, '#switcher', '.sc.picked']]) {
+      const open = async () => {
+        await page.goto(base + '/assets/inputbar-app/index.html');
+        if (detail.glasshouse) await press(detail);
+        await page.waitForSelector(tile);
+        await page.waitForTimeout(100);
+      };
+      await open();
+      const box = await page.locator(panel).boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + 5);
+      await page.waitForTimeout(250);
+      let now = await state();
+      if (now.closed || now.launches.length) problems.push(name + ': a click between the tiles did something (' + JSON.stringify(now) + ')');
+      await page.mouse.click(300, 200);
+      await page.waitForTimeout(300);
+      now = await state();
+      if (!now.closed || now.launches.length) problems.push(name + ': a click off it did not just close it (' + JSON.stringify(now) + ')');
+      await open();
+      await page.mouse.move(300, 200);
+      // A second press this soon would be taken for the first again.
+      await page.waitForTimeout(900);
+      await press(detail);
+      await page.mouse.move(306, 203);
+      await page.mouse.click(306, 203);
+      await page.waitForTimeout(100);
+      now = await state();
+      if (now.launches.length !== 1 || !/video|hdmi2/.test(now.launches[0])) problems.push(name + ': after a step, a click did not open the highlighted one (' + JSON.stringify(now) + ')');
+    }
+    await page.goto(base + '/assets/inputbar-app/index.html');
+    await press({ glasshouse: 'switcher' });
+    await page.waitForSelector('.sc.picked');
+    await page.mouse.move(300, 200);
+    await page.mouse.wheel(0, 120);
+    await page.waitForSelector('.sc.picked[data-i="1"]');
+    await page.mouse.click(500, 200);
+    await page.waitForTimeout(300);
+    const after = await state();
+    if (!after.closed || after.launches.length) problems.push('App switcher: with the pointer moved away after the wheel, a click off it did not close it (' + JSON.stringify(after) + ')');
+  } finally {
+    await page.close();
+  }
+}
+
 async function visitPreviousInput(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => problems.push('Previous input: ' + e.message));
@@ -7522,6 +7588,24 @@ async function visitHomeInternetTv(browser, base, problems) {
     await page.waitForSelector('.row[data-key="iptv"] .tile.focus');
     await key(13);
     await playing();
+    // A click off the channel list closes it, and after the wheel is OK on the channel in focus.
+    if (/band/.test(await page.locator('#player').getAttribute('class'))) await key(461);
+    await key(37);
+    await page.waitForSelector('#player.list', { timeout: 4000 });
+    const beforeClicks = streams.length;
+    await key(40);
+    await page.mouse.click(1400, 500);
+    await page.waitForSelector('#player:not(.list)', { timeout: 4000 }).catch(() => fail('a click off the channel list left it open'));
+    if (streams.length !== beforeClicks) fail('a click off the channel list changed channel');
+    await key(37);
+    await page.waitForSelector('#player.list', { timeout: 4000 });
+    const wasOn = await page.locator('#clItems .cl.focus').getAttribute('data-l');
+    await page.mouse.wheel(0, 120);
+    await page.waitForFunction(was => document.querySelector('#clItems .cl.focus').getAttribute('data-l') !== was, wasOn, { timeout: 4000 });
+    await page.mouse.click(1410, 505);
+    await page.waitForSelector('#player:not(.list)', { timeout: 4000 });
+    if (streams.length !== beforeClicks + 1) fail('a click after the wheel did not play the channel in focus');
+    await playing();
     await leavePlayer();
     await page.waitForSelector('#stage:not(.playing):not(.guiding)', { timeout: 4000 });
     iptvBackPrevious = false;
@@ -10410,7 +10494,7 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
-    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },

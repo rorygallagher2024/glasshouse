@@ -52,7 +52,7 @@ You see only the choices your TV and that button can use. webOS 11 has [fewer](#
 
 ### App switcher
 
-Shows your recent apps and inputs over the picture, whichever launcher you use. Press the button again to step along, and **OK** to open.
+Shows your recent apps and inputs over the picture, whichever launcher you use. Press the button again to step along, and **OK** to open. **Back**, or a click outside it, closes it.
 
 ![App switcher with sample previews and an Apple TV input](../screenshots/app-switcher.png)
 
