@@ -1,7 +1,6 @@
 // Watch time: hours per app and input, from the server's history.
 
 // The server keeps UTC hours; they are grouped into this browser's days.
-const WATCH_DAYS_SHOWN = 14;
 const WATCH_TOP = 5;
 const SCREEN_OFF_KEY = 'screen_off';
 const SCREEN_SAVER_KEY = 'screen_saver';
@@ -13,39 +12,9 @@ function watchDuration(sec) {
   return h ? t('metrics.uptime.hours', '{h}h {m}m', { h, m: m % 60 }) : t('metrics.uptime.mins', '{m}m', { m });
 }
 
-// The headline totals, which share a narrow column: hours to one decimal.
-function watchTotal(sec) {
-  return sec < 3600 ? watchDuration(sec) : t('metrics.watch.hours', '{h}h', { h: hrs(sec / 3600) });
-}
-
 function localDayKey(d) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
-
-// Seconds per app for each local day, from { '2026-10-14T19': { app: s } }.
-function watchByDay(hours) {
-  const days = {};
-  for (const h in hours) {
-    const day = localDayKey(new Date(h + ':00:00Z'));
-    const into = days[day] || (days[day] = {});
-    for (const k in hours[h]) into[k] = (into[k] || 0) + hours[h][k];
-  }
-  return days;
-}
-
-function watchSum(days, fromDay, withIdle) {
-  const out = {};
-  for (const day in days) {
-    if (day < fromDay) continue;
-    for (const k in days[day]) {
-      if (isIdleKey(k) && !withIdle) continue;
-      out[k] = (out[k] || 0) + days[day][k];
-    }
-  }
-  return out;
-}
-
-const total = byKey => Object.values(byKey).reduce((a, b) => a + b, 0);
 
 function daysAgo(n) {
   const d = new Date();
@@ -59,54 +28,139 @@ function watchName(key, titles) {
   return titles[key] || key;
 }
 
-// Shown only while counting is on; the switch is on the Server tab.
-function renderWatchTime(d) {
-  const block = q('watchblock');
-  if (q('metrics-sub-watch')) q('metrics-sub-watch').hidden = !d.enabled;
-  if (typeof syncSubtabs === 'function') syncSubtabs(q('metrics-subnav'));
-  if (!d.enabled && typeof metricsSubView !== 'undefined' && metricsSubView === 'watch' && typeof setMetricsSubView === 'function') {
-    setMetricsSubView('overview');
+let watchPeriod = 7;
+let watchSelection = null;
+let watchData = null;
+
+function watchDate(d) {
+  return d.toLocaleDateString(undefined, {day:'numeric', month:'short'});
+}
+
+function watchBuckets(hours) {
+  const days = {};
+  const today = localDayKey(new Date());
+  const hourly = Array.from({length:24}, () => ({}));
+  function add(bucket, values) {
+    for (const key in values) bucket[key] = (bucket[key] || 0) + values[key];
   }
-  block.hidden = !d.enabled;
-  if (!d.enabled) return;
+  for (const [stamp, values] of Object.entries(hours)) {
+    const date = new Date(stamp + ':00:00Z');
+    const key = localDayKey(date);
+    add(days[key] || (days[key] = {}), values);
+    if (key === today) add(hourly[date.getHours()], values);
+  }
+  function sum(count, offset = 0) {
+    const values = {};
+    for (let day = offset; day < offset + count; day++) add(values, days[localDayKey(daysAgo(day))] || {});
+    return values;
+  }
+  return {days, hourly, sum, today};
+}
 
-  const days = watchByDay(d.hours || {});
-  const titles = d.titles || {};
-  q('watch-today').textContent = watchTotal(total(watchSum(days, localDayKey(new Date()))));
-  q('watch-week').textContent = watchTotal(total(watchSum(days, localDayKey(daysAgo(6)))));
-  const month = watchSum(days, localDayKey(daysAgo(29)), true);
-  q('watch-month').textContent = watchTotal(total(watchSum(days, localDayKey(daysAgo(29)))));
+function watchedSeconds(values) {
+  return Object.keys(values).reduce((sum, k) => sum + (isIdleKey(k) ? 0 : values[k]), 0);
+}
 
-  // The most watched over 30 days get a shade each; the rest are Other.
-  const ranked = Object.keys(month).filter(k => !isIdleKey(k)).sort((a, b) => month[b] - month[a]);
-  const top = ranked.slice(0, WATCH_TOP);
-  const shade = k => { const i = top.indexOf(k); return i === -1 ? WATCH_TOP : i; };
+function setWatchPeriod(days) {
+  watchPeriod = days;
+  watchSelection = null;
+  if (watchData) drawWatchTime();
+}
 
-  const shown = [];
-  for (let i = WATCH_DAYS_SHOWN - 1; i >= 0; i--) shown.push(daysAgo(i));
-  const watchedOn = day => total(watchSum({ [day]: days[day] || {} }, day));
-  const peak = Math.max(3600, ...shown.map(day => watchedOn(localDayKey(day))));
-  q('watch-bars').innerHTML = shown.map(day => {
-    const key = localDayKey(day), byKey = days[key] || {};
-    const parts = Array(WATCH_TOP + 1).fill(0);
-    for (const k in byKey) if (!isIdleKey(k)) parts[shade(k)] += byKey[k];
-    const label = day.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' });
-    const tip = t('metrics.watch.dayTip', '{day}: {time}', { day: label, time: watchDuration(watchedOn(key)) });
-    return `<div class="wb" title="${esc(tip)}"><div class="wb-stack">` +
-      parts.map((s, i) => s ? `<b class="ws${i}" style="height:${(s / peak * 100).toFixed(2)}%"></b>` : '').join('') +
-      `</div><span class="wb-day">${esc(day.toLocaleDateString(undefined, { weekday: 'narrow' }))}</span></div>`;
+function selectWatchBar(key) {
+  watchSelection = watchSelection === key ? null : key;
+  drawWatchTime();
+}
+
+function watchSourceIcon(key, name) {
+  if (/^hdmi\d+$|^livetv$/.test(key)) return inputIconHtml({name, input:key, tuner:key === 'livetv'});
+  const app = installedApps.find(a => a.id === key || a.title === name);
+  const image = app ? `<img alt="" loading="lazy" src="${esc(api('/api/apps/icon?id=' + encodeURIComponent(app.id)))}" onerror="this.remove()">` : '';
+  return `<span aria-hidden="true">${esc(name.charAt(0))}</span>${image}`;
+}
+
+function drawWatchTime() {
+  const {days, hourly, sum, titles} = watchData;
+  const count = watchPeriod;
+  const values = sum(count);
+  const top = Object.keys(values).filter(k => !isIdleKey(k)).sort((a,b) => values[b] - values[a]).slice(0, WATCH_TOP);
+  const bars = count === 1 ? hourly.map((v, hour) => {
+    const label = String(hour).padStart(2, '0') + ':00';
+    return {key:label, label, values:v, tick:hour % 4 === 0 ? label.slice(0,2) : ''};
+  }) : Array.from({length:count}, (_, i) => {
+    const date = daysAgo(count - i - 1);
+    const key = localDayKey(date);
+    const tick = count === 7 ? date.toLocaleDateString(undefined, {weekday:'short'}) : i % 5 === 0 ? date.getDate() : '';
+    return {key, values:days[key] || {}, label:watchDate(date), tick};
+  });
+  const peak = Math.max(1, ...bars.map(b => watchedSeconds(b.values)));
+  const selected = bars.find(b => b.key === watchSelection);
+  const range = offset => count === 1 ? watchDate(daysAgo(offset))
+    : watchDate(daysAgo(offset + count - 1)) + ' – ' + watchDate(daysAgo(offset));
+  q('watch-range').textContent = range(0);
+  q('watch-peak').textContent = peak > 1 ? watchDuration(peak) : '';
+  q('watchblock').querySelectorAll('[data-days]').forEach(btn => {
+    const period = Number(btn.dataset.days);
+    btn.setAttribute('aria-pressed', period === count);
+    btn.querySelector('strong').textContent = watchDuration(watchedSeconds(sum(period)));
+  });
+  const chart = q('watch-bars');
+  const focus = chart.contains(document.activeElement) && document.activeElement.dataset.key;
+  chart.dataset.count = count;
+  chart.innerHTML = bars.map(b => {
+    const parts = top.map(k => b.values[k] || 0);
+    const seconds = watchedSeconds(b.values);
+    parts.push(seconds - parts.reduce((a,b) => a + b, 0));
+    const tip = esc(t('metrics.watch.dayTip', '{day}: {time}', {day:b.label, time:watchDuration(seconds)}));
+    return `<button type="button" class="wb" data-key="${b.key}" aria-label="${tip}" title="${tip}" aria-pressed="${b === selected}" onclick="selectWatchBar(this.dataset.key)">
+      <span class="wb-stack">${parts.map((s,i) => s ? `<b class="ws${i < top.length ? i : WATCH_TOP}" style="height:${s/peak*100}%"></b>` : '').join('')}</span>
+      <span class="wb-day">${esc(String(b.tick))}</span></button>`;
   }).join('');
+  if (focus) chart.querySelector('[data-key="' + focus + '"]')?.focus({preventScroll:true});
 
-  const rows = top.map((k, i) => ({ name: watchName(k, titles), sec: month[k], cls: 'ws' + i }));
-  const rest = ranked.slice(WATCH_TOP).reduce((a, k) => a + month[k], 0);
-  if (rest) rows.push({ name: t('metrics.watch.other', 'Other'), sec: rest, cls: 'ws' + WATCH_TOP });
-  if (month[SCREEN_OFF_KEY]) rows.push({ name: watchName(SCREEN_OFF_KEY, titles), sec: month[SCREEN_OFF_KEY], cls: 'ws-off' });
-  if (month[SCREEN_SAVER_KEY]) rows.push({ name: watchName(SCREEN_SAVER_KEY, titles), sec: month[SCREEN_SAVER_KEY], cls: 'ws-saver' });
-  q('watch-list').innerHTML = rows.length
-    ? rows.map(r => `<div class="proc"><div class="p-name"><i class="w-sw ${r.cls}"></i>${esc(r.name)}</div>` +
-        `<div class="p-mb">${esc(watchDuration(r.sec))}</div></div>`).join('')
-    : `<div class="sub">${esc(t('metrics.watch.empty', 'Nothing counted yet. Time is counted while the screen is on.'))}</div>`;
+  // The TV has no record of days before counting began. Avoid a misleading comparison.
+  q('watch-previous').hidden = !Object.keys(days).some(day => day <= localDayKey(daysAgo(count * 2 - 1)));
+  q('watch-before').textContent = range(count) + ' · ' + watchDuration(watchedSeconds(sum(count, count)));
+  const shown = selected ? selected.values : values;
+  const seconds = watchedSeconds(shown);
+  q('watch-caption').textContent = (selected ? selected.label : t('metrics.watch', 'Watch time')) + ' · ' + watchDuration(seconds);
+  q('watch-all').hidden = !selected;
+  const rows = Object.keys(shown).filter(k => !isIdleKey(k) && shown[k]).sort((a,b) => shown[b] - shown[a]);
+  const list = rows.map(key => {
+    const name = watchName(key, titles);
+    const i = top.indexOf(key);
+    return `<div class="watch-source">
+      <span class="watch-icon">${watchSourceIcon(key, name)}</span>
+      <span class="watch-name" translate="no">${esc(name)}</span><span>${esc(watchDuration(shown[key]))}</span>
+      <span class="watch-track"><b class="ws${i < 0 ? WATCH_TOP : i}" style="width:${shown[key]/seconds*100}%"></b></span>
+    </div>`;
+  });
+  const previousDetails = q('watch-list').querySelector('details');
+  const focused = previousDetails && previousDetails.contains(document.activeElement);
+  if (rows.length > WATCH_TOP) {
+    const rest = list.splice(WATCH_TOP);
+    list.push(`<details${previousDetails && previousDetails.open ? ' open' : ''}><summary>${esc(t('metrics.watch.other', 'Other'))} · ${esc(watchDuration(rows.slice(WATCH_TOP).reduce((n,k) => n + shown[k],0)))}</summary>${rest.join('')}</details>`);
+  }
+  if (!list.length && !seconds) list.push(`<div class="sub">${esc(t('metrics.watch.empty', 'Nothing counted yet. Time is counted while the screen is on.'))}</div>`);
+  for (const key of [SCREEN_OFF_KEY, SCREEN_SAVER_KEY]) {
+    if (shown[key]) list.push(`<div class="watch-idle"><span>${esc(watchName(key,titles))}</span><span>${esc(watchDuration(shown[key]))}</span></div>`);
+  }
+  q('watch-list').innerHTML = list.join('');
+  if (focused) q('watch-list').querySelector('summary')?.focus({preventScroll:true});
+}
 
+function renderWatchTime(d) {
+  q('metrics-sub-watch').hidden = q('watchblock').hidden = !d.enabled;
+  syncSubtabs(q('metrics-subnav'));
+  if (!d.enabled) {
+    watchData = watchSelection = null;
+    if (metricsSubView === 'watch') setMetricsSubView('overview');
+    return;
+  }
+  const data = watchBuckets(d.hours || {});
+  if (!watchData || watchData.today !== data.today) watchSelection = null;
+  watchData = {...data, titles:d.titles || {}};
+  drawWatchTime();
   const note = q('watch-note');
   note.hidden = d.clockSet !== false;
   note.textContent = t('metrics.watch.clockUnset', 'The TV’s clock is not set yet, so the time since it started is added once it is.');
@@ -114,10 +168,16 @@ function renderWatchTime(d) {
 
 async function loadWatchTime() {
   try {
-    const r = await fetch(api('/api/history?days=35'), { cache: 'no-store' });
+    const full = metricsSubView === 'watch';
+    const r = await fetch(api('/api/history?days=' + (full ? 61 : 1)), { cache: 'no-store' });
     const d = await r.json();
     if (!d.ok) throw new Error(d.error || 'failed');
-    renderWatchTime(d);
+    if (activeTab !== 'metrics' || full !== (metricsSubView === 'watch')) return;
+    if (full || !d.enabled) renderWatchTime(d);
+    else {
+      q('metrics-sub-watch').hidden = false;
+      syncSubtabs(q('metrics-subnav'));
+    }
   } catch (e) {
     q('watch-list').innerHTML =
       `<div class="sub">${esc(t('metrics.watch.failed', 'Could not read watch time — {error}', { error: e.message }))}</div>`;

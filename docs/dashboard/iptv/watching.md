@@ -12,10 +12,11 @@ Choose a channel in the guide, on Glasshouse Home or on the dashboard, and it pl
 | Hold **OK** | The player's menu |
 | **Up / Down**, **CH+ / CH−** | Change channel. Hold to skip through them quickly. The Magic Remote's wheel changes channel too. |
 | **Left** | The channel list |
+| **Right** | On a radio station, the next [radio screen](#radio) |
 | **Number buttons** | Go to a channel by its number |
 | **Info** | What's on now and next |
 | A button set to **Programme info** | What the programme is about. Press it again to close. |
-| **Red** | The channel you watched before |
+| **Red**, or a **previous channel** button | The channel you watched before |
 | **Green** | Sound tracks |
 | **Blue** | Subtitles |
 | **Yellow** | Stream format, where there is a choice |
@@ -35,7 +36,7 @@ The sound track you pick is kept for that channel. Subtitles stay on, in the lan
 
 ## Radio
 
-Stations play behind a radio screen, chosen under **Settings → Guide and playback → Radio screen**. They are dark and keep moving, to look after an OLED panel.
+Stations play behind a radio screen, chosen under **Settings → Guide and playback → Radio screen**. On the TV, press **Right** to go through them. Your choice is kept. They are dark and keep moving, to look after an OLED panel.
 
 === "Now playing"
 

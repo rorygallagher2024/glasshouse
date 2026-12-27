@@ -501,6 +501,8 @@
       return true;
     }
 
+    // Which page a lease is from, and how many it has sent: the server tells the later by it.
+    var pageId = Date.now(), leases = 0;
     /*
      * One stream at a time, through the preview's <video>. Each start bumps the
      * generation, which strands any reply, timer or retry from the last; the
@@ -653,7 +655,9 @@
       tvStream.leaseTimer = null;
       var send = function () {
         var full = on && deps.isFullOpen() && !tvStream.paused;
-        deps.postJson('/api/iptv/lease', { on: on, full: full, open: on && deps.isFullOpen(), radio: !!(full && tvStream.radio) }, function (r) {
+        var body = { on: on, full: full, open: on && deps.isFullOpen(), radio: !!(full && tvStream.radio), page: pageId, n: ++leases };
+        if (body.open && tvStream.item && !tvStream.catchup) body.channel = tvStream.item.pl + ':' + tvStream.item.key;
+        deps.postJson('/api/iptv/lease', body, function (r) {
           if (r && deps.onLease) deps.onLease(r);
         });
       };
@@ -876,7 +880,7 @@
         // As shown now: the preview may have become the player while this was asked for.
         v.muted = tvStream.muted;
         v.defaultMuted = tvStream.muted;
-        var startedAt = Date.now(), lastTime = -1, lastMove = 0, steadyFrom = 0, nudged = false, kickedAt = 0, skippedTo = -1;
+        var startedAt = Date.now(), lastTime = -1, lastMove = 0, steadyFrom = 0, nudged = false, kickedAt = 0, skippedTo = -1, begun = false;
         var aheadHeld = false, refillSince = 0, startAsked = false, startAhead = 0, startNeed = 0, grewEnd = 0, grewAt = startedAt, cleanFrom = 0, watchAt = 0, arrivals = [], unpausedAt = 0;
         var chId = it.pl + ':' + it.key;
         // The provider's numbers (cushionMemo): seconds buffered before the start, the refill's base and its most.
@@ -1212,6 +1216,7 @@
             }
           }
           if (ct !== lastTime) {
+            if (lastTime !== -1) begun = true;
             lastTime = ct;
             lastMove = now;
             nudged = false;
@@ -1258,7 +1263,12 @@
             }
             if (tvStream.engine === 'mse' && still > FROZEN_MS) return lost(gen, 'frozen', { still: still, ahead: Math.round(buf.ahead * 10) / 10, state: v.readyState });
           }
-          if (still > STALL_MS || (still > STALL_EMPTY_MS && buf.ahead < 0.5)) lost(gen, 'stall', { still: still, ahead: Math.round(buf.ahead * 10) / 10, state: v.readyState, net: v.networkState });
+          /*
+           * webOS 4's player says a radio station is playing, with nothing buffered, 3 to 5 s
+           * before its clock starts: reopened in that time, a slow station never played.
+           */
+          var starting = tvStream.radio && !begun && v.readyState > 2;
+          if (still > STALL_MS || (still > STALL_EMPTY_MS && buf.ahead < 0.5 && !starting)) lost(gen, 'stall', { still: still, ahead: Math.round(buf.ahead * 10) / 10, state: v.readyState, net: v.networkState });
         }, WATCH_MS);
       });
     }

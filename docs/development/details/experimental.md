@@ -85,7 +85,8 @@ To hide an app, the TV's app manager has to read its apps again. At first that a
 
 It didn't happen on every start-up, or on every TV. What Glasshouse does now depends on the webOS version:
 
-* **webOS 7 and later:** the app manager rereads the apps without being restarted. If it doesn't take a change, the change is undone. A few webOS 7 TVs, such as an A2 on webOS 7.3.0, have no way to do this: hiding or showing an app there still restarts it, and hidden apps come back at the next full start.
+* **webOS 10 and later:** it isn't offered. The app manager there won't take the change for any app with a tile.
+* **webOS 7 to 9:** the app manager rereads the apps without being restarted. If it doesn't take a change, the change is undone. A few webOS 7 TVs, such as an A2 on webOS 7.3.0, have no way to do this: hiding or showing an app there still restarts it, and hidden apps come back at the next full start.
 * **webOS 3 to 6:** there is no other way to have it reread them, so it is still restarted when an app is hidden or shown, and once at each full start.
 
 Where it is still restarted, the fault can still happen.

@@ -47,6 +47,7 @@ nav:
   - Home: index.md
   - Getting started:
       - Installing: install.md
+      - Getting the most out of Glasshouse: getting-started.md
       - Tested TVs: tested-tvs.md
       - Features by webOS version: features-by-version.md
       - Performance: performance.md
