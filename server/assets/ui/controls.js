@@ -40,6 +40,7 @@ function renderUsbPower(mode) {
   const row = q('row-usbpower'), sel = q('sel_usbpower');
   if (!row || !sel) return;
   row.hidden = mode === undefined;
+  q('usb-power-link').hidden = row.hidden;
   // Not under an open list.
   if (mode !== undefined && document.activeElement !== sel) sel.value = mode;
 }
@@ -218,6 +219,7 @@ function applyOptimistic(action, value) {
     const inBtns = q('inputs') ? q('inputs').querySelectorAll('button') : [];
     for (let b of inBtns) {
       const matches = b.id === 'in_' + inp;
+      b.setAttribute('aria-pressed', String(matches));
       b.classList.toggle('on', matches);
       if (matches && q('currapp-lbl')) q('currapp-lbl').textContent = b.textContent;
     }
@@ -230,7 +232,10 @@ function applyOptimistic(action, value) {
     const appId = String(value);
     setLease('input', appId);
     const inBtns = q('inputs') ? q('inputs').querySelectorAll('button') : [];
-    for (let b of inBtns) b.classList.toggle('on', false);
+    for (let b of inBtns) {
+      b.classList.toggle('on', false);
+      b.setAttribute('aria-pressed', 'false');
+    }
     const appBtns = q('apps') ? q('apps').querySelectorAll('button') : [];
     for (let b of appBtns) {
       const matches = b.id === 'app_' + appId.replace(/[^a-zA-Z0-9_-]/g, '_') || b.id === 'app_com_webos_app_' + appId;
@@ -260,6 +265,9 @@ function applyOptimistic(action, value) {
     setLease('alwaysReady', on);
     advPill('ar', 'btn_ar', on);
     arOffRow(on ? lastArOff : undefined);
+  } else if (action === 'alwaysReadyOffStart') {
+    lastArOff = standbyWindow(value);
+    setLease(action, lastArOff.start);
   } else if (action === 'alwaysReadyScreen') {
     const on = value === 'on' || value === true;
     setLease('alwaysReadyScreen', on);
@@ -314,6 +322,7 @@ function applyOptimistic(action, value) {
     setLease('deviceScans', on);
     advPill('devscans', 'btn_devscans', on);
   }
+  if (['alwaysReady', 'alwaysReadyScreen', 'alwaysReadyOffStart', 'quickBoot', 'wakeOnLan'].includes(action)) renderStandbyPreview();
 }
 
 // Tracks what the TV's field has actually received so far, so each keystroke

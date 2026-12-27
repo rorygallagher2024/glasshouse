@@ -9,7 +9,7 @@ How this part of Glasshouse behaves, in full: limits, defaults, fallbacks and sp
 
 ## Overview
 
-The **Metrics** tab (`/?tab=metrics`) exposes live hardware and software telemetry from the TV, most of which is absent from LG's own settings menus. Its views are split into **Overview** (live telemetry), **[Performance](#performance)** (the processor, memory, network and temperature over time, with the process lists), **[Storage](#storage)** (what fills the TV's storage, and which apps take the most), **[Connections](#connections)** (what is on the HDMI ports and USB sockets), **[Watch time](#watch-time)** (when enabled), and **[System info](#system-info)** (what the TV is, what it runs, how it has been switched on, and its network addresses).
+The **Metrics** tab (`/?tab=metrics`) exposes live hardware and software telemetry from the TV, most of which is absent from LG's own settings menus. Its views are split into **Overview** (live telemetry), **[Performance](#performance)** (the processor, memory, network and temperature over time, with the process lists), **[Storage](#storage)** (what fills the TV's storage, and which apps take the most), **[Watch time](#watch-time)** (when enabled), and **[System info](#system-info)** (what the TV is, what it runs, how it has been switched on, and its network addresses).
 
 *System, processor, memory, swap and network readouts on the Metrics tab.*
 
@@ -24,12 +24,6 @@ The **Metrics** tab (`/?tab=metrics`) exposes live hardware and software telemet
     ---
 
     Wi-Fi signal strength (RSSI), live network throughput, eMMC flash wear (JEDEC health), and free app-partition storage.
-
--   **HDMI port bay**
-
-    ---
-
-    On the [Connections](#connections) view: visual port status showing whether a device is on each port (or, where the TV can tell, only a cable with nothing on its other end), eARC port, connected device name, resolution and refresh rate, link speed (FRL 48 Gbps or TMDS), chroma, color depth, HDCP version, and gaming flags (VRR, ALLM, QMS).
 
 -   **Active picture & sound**
 
@@ -65,7 +59,7 @@ Home Assistant gets the same figure as [Ambient Light](../../HOME-ASSISTANT-ENTI
 
 How often the screen is being refreshed now, whatever is on it: a channel, an app, an HDMI input, or Glasshouse's own pages. It follows what plays. An OLED42C24LA and an OLED65B8SLC, both 120 Hz TVs, show 100 on a 50 Hz channel and 120 on most other things, and the TV stays at the last rate until something else plays.
 
-It is not the frame rate of a game or the rate an HDMI device sends, which are on [Game](../../dashboard/game.md) and [Connections](#connections). It is hidden while the screen is off, and on a TV that does not count its refreshes.
+It is not the frame rate of a game or the rate an HDMI device sends, which are on [Game](../../dashboard/game.md) and [Inputs → Connections](inputs.md#connections). It is hidden while the screen is off, and on a TV that does not count its refreshes.
 
 ## Performance
 
@@ -100,28 +94,6 @@ The **Storage** view (`/?tab=metrics&open=storage`) shows what is using the TV's
 
 Glasshouse looks through the storage when you open the view, at most every ten minutes, or when you select **Look again**. On a C2 this takes under a second. The view only shows: apps you installed can be removed from the [Apps](../../dashboard/apps.md) tab.
 
-## Connections
-
-The **Connections** view (`/?tab=metrics&open=connections`) shows what is plugged into the TV.
-
-### HDMI
-
-The four ports come first, then each input with a device switched on in detail, the one on screen first:
-
-* **The mode:** resolution, refresh rate, chroma, bit depth, and for the input on screen its dynamic range and colour space.
-* **Bandwidth:** how much of the link the picture takes, against the link's rated speed (FRL 48 Gbps, or TMDS up to 18 Gbps), with marks for what the same mode would take at 10-bit and 12-bit colour, and whether they would fit. The figures include the link's coding, as HDMI's own tables give them: 4K 120 Hz RGB is 32.1 Gbps at 8-bit, 40.1 at 10-bit and 48.1 at 12-bit.
-* **What the two ends agreed:** HDCP version, VRR (with its range), ALLM, QMS, DSC and Dolby Vision, each shown on or off.
-* **Link health:** errors the TV counted on the link since Glasshouse first saw it connected (on some TVs, such as a C1, since the source last changed mode), with the rate (such as "about 1 bit in 400 billion"), or "or more" and no rate where the TV's own counter is full; how long the cable has been connected; how long the picture has been steady; and how many times the mode has changed.
-* **Technical details:** the video code (VIC), total timing, pixel clock and link mode.
-
-A device on a cable that is not sending a picture is listed as **Device seen, no signal**, as its port is: the TV sees only the power on the cable, which a device gives when it is switched on, asleep or in standby. The detail comes from the status files of LG's HDMI driver. Older TVs, such as a C9 on webOS 4, report only the mode each input sends, which shows on its port.
-
-### USB
-
-Each USB socket shows whether it has power and what is in it: the device's name, what kind it is, its speed and the most current it asks for. The TV sees drives, keyboards, phones and the like. A light or a charger only takes power, so it does not show.
-
-The sockets are listed where Glasshouse can tell them apart, which is on the TVs that have [USB power](../../dashboard/advanced.md#usb-power). On others only the devices are listed.
-
 ## System info
 
 The **System info** view (`/?tab=metrics&open=info`) shows the TV's details in six groups. A row appears only when the TV reports its value, so an older TV shows fewer rows, and a group with none is left out.
@@ -147,6 +119,6 @@ The **Watch time** view (`/?tab=metrics&open=watch`) shows how long the TV is wa
 When enabled, the server tracks how long the screen is on with each app or input in the foreground:
 
 * **What is counted:** Active viewing time per app and input. Time spent with the TV on but the panel blanked (such as listening to music) is recorded separately as **Screen off**, and time spent on LG's screen saver is recorded as **Screen saver**, neither is added to the viewing totals or daily bars.
-* **What the view shows:** totals for today, the last 7 days and the last 30 days; a bar for each of the last 14 days, coloured by app and input; and the time on each app and input over the last 30 days, the smallest together as **Other**. An input goes by its name on the [Inputs tab](../../dashboard/inputs.md), with its port, such as **PC (HDMI2)**; renamed, time already counted takes the new name. **Screen off** and **Screen saver** come below. Totals use the viewing browser's local timezone and refresh every 30 seconds while the tab is open.
+* **What the view shows:** selecting today, 7 days or 30 days updates the chart and app totals together. Each bar covers one hour today or one day in the longer views. Select a bar to see its breakdown. The chart groups sources outside the top five as **Other**. The previous period appears when the history reaches its first day. An input goes by its name on the [Inputs tab](../../dashboard/inputs.md), with its port, such as **PC (HDMI2)**; renamed, time already counted takes the new name. **Screen off** and **Screen saver** come below. Totals use the viewing browser's local timezone and refresh every 30 seconds while the tab is open.
 * **Storage & retention:** History is stored locally on the TV in `/var/lib/tvweb/history` for 13 months. Turning Watch time off keeps existing history without recording new activity; **Clear history** in the Server tab deletes it. Because time is counted while the server runs, an unpowered TV is not counted and a sudden power cut can lose up to the last 10 minutes.
 * **Smart home & metrics:** While enabled, Home Assistant receives [three watch-time sensors](../../HOME-ASSISTANT-ENTITIES.md#hardware-remote-system-diagnostics) and Prometheus exposes `glasshouse_watch_seconds_total`.

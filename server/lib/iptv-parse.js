@@ -161,6 +161,7 @@ M3uReader.prototype.line = function (line) {
   if (/^#EXTM3U/i.test(t)) {
     this.seenHeader = true;
     var a = parseAttrs(t.slice(7));
+    this.catchup = a.catchup || a['catchup-type'] || '';
     var guides = [a['url-tvg'], a['x-tvg-url'], a['tvg-url']].filter(Boolean).join(',');
     if (guides) {
       var self = this;
@@ -182,6 +183,7 @@ M3uReader.prototype.line = function (line) {
       logo: p.attrs['tvg-logo'] || p.attrs.logo || '',
       number: p.attrs['tvg-chno'] || p.attrs['channel-number'] || p.attrs['tvg-num'] || '',
       shift: parseFloat(p.attrs['tvg-shift']) || 0,
+      archive: archiveDays(p.attrs, this.catchup),
       headers: false,
       drm: false,
       radio: isRadio(p.attrs),
@@ -205,7 +207,7 @@ M3uReader.prototype.line = function (line) {
   if (t.charAt(0) === '#') return;
   // A URL line: the entry it ends, or a bare URL with no #EXTINF.
   /** @type {any} */
-  var e = this.pending || { name: '', group: '', tvgId: '', tvgName: '', logo: '', number: '', shift: 0, headers: false, drm: false, radio: false, notRadio: false };
+  var e = this.pending || { name: '', group: '', tvgId: '', tvgName: '', logo: '', number: '', shift: 0, archive: 0, headers: false, drm: false, radio: false, notRadio: false };
   this.pending = null;
   var url = t;
   var bar = url.indexOf('|');
@@ -224,6 +226,7 @@ M3uReader.prototype.line = function (line) {
   if (++this.count > LIMITS.entries) throw LimitError('limit-entries');
   if (!e.name) e.name = e.tvgName || 'Channel ' + (e.number || this.count);
   if (detectRadio(e)) e.radio = true;
+  if (e.radio || !FLUSSONIC_LIVE.test(url)) e.archive = 0;
   // Only explicit, independent HTTPS HLS links. Never copy login or headers from the primary.
   if (!e.fallback || e.radio || e.headers || e.drm || e.unsupported || e.fallback === url ||
       !/\.m3u8(?:\?|$)/i.test(url) || !safeDerivedUrl(e.fallback) ||
@@ -371,6 +374,32 @@ function xtreamArchiveUrl(server, user, pass, streamId, startMs, minutes, utcOff
   var at = d.getUTCFullYear() + '-' + two(d.getUTCMonth() + 1) + '-' + two(d.getUTCDate()) + ':' + two(d.getUTCHours()) + '-' + two(d.getUTCMinutes());
   return String(server).replace(/\/+$/, '') + '/timeshift/' + encodeURIComponent(user) + '/' + encodeURIComponent(pass) + '/' +
     Math.max(1, Math.ceil(minutes)) + '/' + at + '/' + streamId + '.' + (ext === 'ts' ? 'ts' : 'm3u8');
+}
+
+/*
+ * Days of archive an M3U entry names: catchup-days, tvg-rec or timeshift. A
+ * playlist naming another kind of catch-up than Flussonic's (its header's
+ * kind, unless the entry has its own) counts as none, as its addresses differ.
+ */
+function archiveDays(attrs, headerKind) {
+  var kind = attrs.catchup || attrs['catchup-type'] || headerKind || '';
+  if (kind && !/^(flussonic|flussonic-hls|fs)$/i.test(kind)) return 0;
+  return Math.max(0, parseInt(attrs['catchup-days'] || attrs['tvg-rec'] || attrs.timeshift, 10) || 0);
+}
+
+// A Flussonic server's live HLS address: /channel/index.m3u8, or its video and mono variants.
+var FLUSSONIC_LIVE = /^(https?:\/\/[^\/?#]+\/[^?#]+\/(?:index|video|mono))\.m3u8(\?[^#]*)?$/i;
+
+/*
+ * A programme from a Flussonic channel's archive, from its live address:
+ * index.m3u8 becomes index-START-LENGTH.m3u8, both in seconds, the start in
+ * UTC. The host and the query (its token) stay as they are. null for another
+ * kind of address.
+ */
+function flussonicArchiveUrl(url, startMs, minutes) {
+  var m = FLUSSONIC_LIVE.exec(String(url || ''));
+  if (!m) return null;
+  return m[1] + '-' + Math.floor(startMs / 1000) + '-' + Math.max(1, Math.ceil(minutes)) * 60 + '.m3u8' + (m[2] || '');
 }
 
 // The output a <video> can take: HLS where the panel allows it.
@@ -779,23 +808,52 @@ var WORD_MARKS = { '4k': 'uhd', '8k': 'uhd', uhd: 'uhd', '2160p': 'uhd', fhd: 'f
 function wordMark(word) { return WORD_MARKS.hasOwnProperty(word) ? WORD_MARKS[word] : ''; }
 
 /*
- * Which guide channel each wanted channel takes: its epgId exactly, then a
+ * A name without the notes iptv-org's lists end it with: the height of the
+ * picture, and that a stream is blocked abroad or off at times ("DW English
+ * (1080p) [Not 24/7;Geo-blocked]"). Any other ending can name another
+ * channel, as "[+1]" does, and stays.
+ */
+var LIST_NOTES = /(?:\s*(?:\(\d{3,4}[pi]\)|\[(?:geo-blocked|not 24\/7)(?:;(?:geo-blocked|not 24\/7))*\]))+\s*$/i;
+function withoutListNotes(name) { return String(name || '').replace(LIST_NOTES, ''); }
+
+// The one ID of a list, or '' where there are more or none.
+function only(ids) { return ids && ids.length === 1 ? ids[0] : ''; }
+function byName(name, guide) { return only(guide.names && guide.names[guideName(name)]) || only(guide.aliases && guide.aliases[guideAlias(name)]); }
+
+// The entry chosen by hand. By its name where its guide gives it another ID, or has another link: the ID can be another channel's there.
+function chosenEntry(choice, guide) {
+  var own = choice.feed === guide.feed;
+  if (own && guide.ids[choice.id]) return choice.id;
+  return own || guide.feeds.indexOf(choice.feed) === -1 ? only(guide.names[guideName(choice.name)]) : '';
+}
+
+/*
+ * Which guide channel each wanted channel takes: the one chosen for it
+ * (choice, lib/iptv-guides) and no other; else its epgId exactly, then a
  * normalised id or display name only where exactly one guide channel has it.
- * wanted: [{ key, epgId, name }]; guide: { ids: {id: true}, byNorm: {norm: [ids]} }.
+ * wanted: [{ key, epgId, name, choice }]; guide: { feed, feeds: those of all
+ * the source's guides, ids: {id: true}, names, aliases, byNorm: {norm: [ids]} }.
  */
 function matchGuide(wanted, guide) {
   var out = {};
+  function loose(name) { return only(guide.byNorm[normalise(name)]); }
+  function matched(w) {
+    if (w.epgId && guide.ids[w.epgId]) return w.epgId;
+    return byName(w.name, guide) || loose(w.epgId) || loose(w.name) || loose(guideAlias(w.name));
+  }
   wanted.forEach(function (w) {
-    if (w.epgId && guide.ids[w.epgId]) { out[w.key] = w.epgId; return; }
-    var exact = guide.names && guide.names[guideName(w.name)];
-    if (exact && exact.length === 1) { out[w.key] = exact[0]; return; }
-    var alias = guide.aliases && guide.aliases[guideAlias(w.name)];
-    if (alias && alias.length === 1) { out[w.key] = alias[0]; return; }
-    var tries = [normalise(w.epgId), normalise(w.name), normalise(guideAlias(w.name))];
-    for (var i = 0; i < tries.length; i++) {
-      var hit = tries[i] && guide.byNorm[tries[i]];
-      if (hit && hit.length === 1) { out[w.key] = hit[0]; return; }
-    }
+    var id = w.choice ? chosenEntry(w.choice, guide) : matched(w);
+    if (id) out[w.key] = id;
+  });
+  return out;
+}
+
+// For those map leaves out, by the whole name without a list's notes: the loose form of "ITV1 (720p)" would be that of "ITV +1".
+function matchWithoutNotes(wanted, guide, map) {
+  var out = {};
+  wanted.forEach(function (w) {
+    var id = !w.choice && !map[w.key] && byName(withoutListNotes(w.name), guide);
+    if (id) out[w.key] = id;
   });
   return out;
 }
@@ -809,6 +867,8 @@ function matchGuide(wanted, guide) {
 function guideVariants(wanted, guide, map) {
   var out = {};
   wanted.forEach(function (w) {
+    // An entry chosen by hand is that one alone.
+    if (w.choice) return;
     var first = map[w.key], list = [];
     [normalise(w.epgId), normalise(w.name), normalise(guideAlias(w.name))].forEach(function (n) {
       (n && guide.byNorm[n] || []).forEach(function (id) {
@@ -920,6 +980,7 @@ module.exports = {
   xtreamExtension: xtreamExtension,
   xtreamUtcOffset: xtreamUtcOffset,
   xtreamArchiveUrl: xtreamArchiveUrl,
+  flussonicArchiveUrl: flussonicArchiveUrl,
   maybeBase64: maybeBase64,
   unescapeXml: unescapeXml,
   xmltvTime: xmltvTime,
@@ -936,7 +997,9 @@ module.exports = {
   eventOf: eventOf,
   guideName: guideName,
   guideAlias: guideAlias,
+  withoutListNotes: withoutListNotes,
   matchGuide: matchGuide,
+  matchWithoutNotes: matchWithoutNotes,
   guideVariants: guideVariants,
   urlDigest: urlDigest,
   entryHint: entryHint,

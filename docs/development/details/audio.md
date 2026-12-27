@@ -66,9 +66,9 @@ LG's five-band equaliser, from deep bass at 100 Hz to treble at 10 kHz, each fro
 
 ## Volume display
 
-**Look** changes how the TV's volume looks when you turn it up or down: **LG's own** bar, a **Dial** at the right edge, or a **Slim bar** low on the screen, in the **Colour** set on the [Appearance tab](../../dashboard/appearance.md), as Glasshouse's brightness bar is. LG's mute icon stays as it is. With a sound system's volume shown, it uses the same look. **Dimmer in HDR** draws the dial or slim bar darker while HDR video plays, where white is much brighter; it is on unless you switch it off. Shown only on TVs where it can take the place of LG's volume bar, which the TV is checked for; not on webOS 4 or 11.
+**Look** changes how the TV's volume looks when you turn it up or down: **LG's own** bar, a **Dial** at the right edge, a **Slim bar** low on the screen, or a **Glass pill** at the top, in the **Colour** set on the [Appearance tab](../../dashboard/appearance.md), as Glasshouse's brightness bar is. LG's mute icon stays as it is. With a sound system's volume shown, it uses the same look. **Dimmer in HDR** draws the dial or slim bar darker while HDR video plays, where white is much brighter; it is on unless you switch it off. Shown only on TVs where it can take the place of LG's volume bar, which the TV is checked for; not on webOS 4 or 11.
 
-On supported TVs, the Dial and Slim bar show the **WOW Orchestra** badge when LG's own bar would show it. WOW Orchestra uses the volume level LG reports. **Show the sound system's volume** follows the receiver or soundbar when it is selected as the sole output over HDMI ARC.
+On supported TVs, Glasshouse's looks show the **WOW Orchestra** badge when LG's own bar would show it. WOW Orchestra uses the volume level LG reports. **Show the sound system's volume** follows the receiver or soundbar when it is selected as the sole output over HDMI ARC.
 
 ### Show the sound system's volume
 
@@ -84,11 +84,13 @@ When the Linux reader can see key releases, rapid taps on **+** or **−** wait 
 
 #### With a Sonos soundbar
 
-On a TV that keeps no record of the sound system's reports, connect the soundbar under [**Sonos**](#sonos-soundbars) and the setting appears here. Glasshouse then asks the soundbar for its level after each press of a volume or mute button on the TV's remote, so the bar follows a moment behind the press. Muted, the speaker is crossed and the level is fainter. A change made in the Sonos app or on the soundbar shows at the next press. If the soundbar does not answer, the TV's own bar is left as it is. It is not offered on webOS 4, where the bar cannot be drawn. A TV that does keep the record goes on using it, with or without a Sonos connected.
+Connect the soundbar under [**Sonos**](#sonos-soundbars) and switch on **Show the sound system's volume**. The volume buttons on the TV's remote and on the dashboards then move the soundbar by 1 instead of 2, and the bar follows each press at once. A change made in the Sonos app or on the soundbar shows too, as soon as the soundbar tells the TV of it: a Sonos Arc took up to 30 seconds. With a firewall between them, it has to let the soundbar reach TCP port 8083 on the TV (the dashboard's port plus three). Opening that port is not enough where the firewall drops the rest: LG's own `upnpd` can subscribe to the soundbar too, on other ports that change. The soundbar tells its subscribers in turn, and waits about 15 seconds for one whose connection is dropped before it goes on to the next. The firewall therefore has to reject the soundbar's other connections to the TV, so that they are refused at once. They do not need to be let through. Where port 8083 is taken the system picks another, and the server's log says so. Where no event has come within a minute, the log says that a firewall may be in the way, and the TV asks again only when it next wakes: a soundbar waits for one it cannot reach before it tells the others, such as Home Assistant. For the same reason the TV stops following the changes in standby. If changes show late, another device or app the soundbar cannot reach may be the cause. Muted, the speaker is crossed and the level is fainter, and turning the volume up or down unmutes it.
+
+If the soundbar stops answering, presses do nothing for about two seconds, and the TV's remote then controls it as it did before, until it answers again. It is not offered on webOS 4, where the bar cannot be drawn. The remote's buttons need the relay in Glasshouse's Homebrew Channel package and a TV with the Magic Remote's two input devices; elsewhere they move the soundbar as before. A standard remote's do too where the TV has no `LGE Simple Premium` device.
 
 #### On the dashboards
 
-While the setting follows a sound system over ARC, on any webOS, the volume on the dashboards is the sound system's own level rather than the TV's count of its keys, which moves one for each press whatever the sound system moves (a Sonos Beam moves two). Until the sound system has reported its level, a dash shows instead: after the TV switches on, or its sound comes back to ARC, some report it by themselves and others at the next press of a volume button. The level comes with **−** and **+** to step it in place of the slider, which would set the TV's count instead. With a sound system that never reports its level, switch the setting off to see the TV's count and its slider. Home Assistant's volume keeps the TV's count.
+While the setting follows a sound system over ARC, on any webOS, the volume on the dashboards is the sound system's own level rather than the TV's count of its keys, which moves one for each press whatever the sound system moves (a Sonos Beam moves two). Until the sound system has reported its level, a dash shows instead: after the TV switches on, or its sound comes back to ARC, some report it by themselves and others at the next press of a volume button. The level comes with **−** and **+** to step it in place of the slider, which would set the TV's count instead. With a sound system that never reports its level, switch the setting off to see the TV's count and its slider. Home Assistant's volume shows the TV's count, except with a Sonos connected this way: there it shows and sets the soundbar's level, and mute the soundbar's.
 
 ### Dim the picture while muted
 
@@ -168,6 +170,12 @@ audio** can show the source count and rate, such as **PCM · 6 channels ·
 48 kHz**. The TV can convert the signal before sending it to the receiver.
 If the TV doesn't identify a unique app input, its original format label
 may remain visible.
+
+An app can hand the TV TrueHD in a MAT stream after declaring another format,
+as Plyn does on webOS 11. Where the TV's audio driver shows that stream,
+**Incoming audio** says **Dolby TrueHD / MAT** in place of the declared
+Dolby Digital Plus or PCM, and so do Home Assistant and Prometheus. It gives no
+Atmos, channel count or rate then: the driver has only the stream's own.
 
 On the B8 (webOS 4.4), with the sound on the TV speakers or headphones,
 **Sound output** also shows **TV audio delay**: how long the TV holds back its

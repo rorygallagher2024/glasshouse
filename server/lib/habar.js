@@ -207,7 +207,7 @@ function schedule(ms) {
 
 function ensure() {
   timer = null;
-  if (failures >= MAX_FAILURES || running !== false) return;
+  if (failures >= MAX_FAILURES || running !== false || !loadsAheadFn()) return;
   if (!wanted() || !lunaFn || !onFn()) return;
   lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full' }, function (r) {
     if (r && r.returnValue) { failures = 0; return; }
@@ -234,6 +234,9 @@ function runningChanged(r) {
   }
 }
 
+// Whether this TV can load it before it is opened (lib/compat).
+var loadsAheadFn = function () { return true; };
+
 function init(opts) {
   opts = opts || {};
   if (opts.luna) lunaFn = opts.luna;
@@ -243,6 +246,7 @@ function init(opts) {
   if (opts.camera) cameraFn = opts.camera;
   if (typeof opts.on === 'function') onFn = opts.on;
   if (typeof opts.byKey === 'function') byKeyFn = opts.byKey;
+  loadsAheadFn = typeof opts.loadsAhead === 'function' ? opts.loadsAhead : function () { return true; };
   if (typeof opts.hour12 === 'function') hour12Fn = opts.hour12;
   if (typeof opts.showClock === 'function') showClockFn = opts.showClock;
   if (opts.Subscription) Subscription = opts.Subscription;

@@ -186,99 +186,119 @@
     <button type="button" class="subtab on" role="tab" data-metrics-view="overview" aria-selected="true" onclick="setMetricsSubView('overview')" data-t="pv.overview">Overview</button>
     <button type="button" class="subtab" role="tab" data-metrics-view="performance" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('performance')" data-t="metrics.performance">Performance</button>
     <button type="button" class="subtab" role="tab" data-metrics-view="storage" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('storage')" data-t="metrics.storage">Storage</button>
-    <button type="button" class="subtab" role="tab" data-metrics-view="hdmi" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('hdmi')" data-t="metrics.connections">Connections</button>
     <button type="button" class="subtab" role="tab" id="metrics-sub-watch" data-metrics-view="watch" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('watch')" hidden data-t="metrics.watch">Watch time</button>
     <button type="button" class="subtab" role="tab" data-metrics-view="activity" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('activity')" data-t="metrics.activity.title">TV activity</button>
     <button type="button" class="subtab" role="tab" data-metrics-view="advanced" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('advanced')" data-t="metrics.systemInfo">System info</button>
   </div>
-  <div class="col-telemetry" id="metrics-overview" data-metrics-sub="overview">
-    <div class="col-sec" data-t="metrics.system">System</div>
+  <div id="metrics-overview" data-metrics-sub="overview">
+    <div class="meter-head">
+      <span class="grp" data-t="metrics.system">System</span>
+      <span class="meter-range" data-t="metrics.lastMinute">Last minute</span>
+    </div>
+    <section class="readouts" id="readouts"></section>
 
-    <div class="grp-sec first" id="tempblock" data-col="0">
-      <div class="grp" data-t="metrics.temperature">Temperature</div>
-      <section class="hero" style="margin-top:0">
-        <div>
-          <div class="lbl" style="margin-bottom:14px" translate="no">SoC</div>
-          <div class="big num none" id="tempbig"><span id="temp">&mdash;</span><span class="deg" id="degsym">&deg;</span></div>
+    <div class="meter-hardware">
+      <div class="grp-sec" id="tempblock">
+        <div class="grp" data-t="metrics.temperature">Temperature</div>
+        <div class="hero meter-unit">
+          <div>
+            <div class="lbl" translate="no">SoC</div>
+            <div class="big num none" id="tempbig"><span id="temp">&mdash;</span><span class="deg" id="degsym">&deg;</span></div>
+          </div>
+          <svg class="meter-device" viewBox="0 0 160 110" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
+            <g transform="matrix(.75 .4 -.75 .4 80 9)">
+              <rect width="94" height="94" rx="5"/>
+              <rect x="9" y="9" width="76" height="76" rx="4" opacity=".4"/>
+              <rect x="16" y="16" width="62" height="62" rx="4"/>
+              <path id="meter-pins" d="M14 94v8m6-8v8m6-8v8m6-8v8m6-8v8m6-8v8m6-8v8m6-8v8m6-8v8m6-8v8m6-8v8m6-8v8"/>
+              <use href="#meter-pins" transform="rotate(-90 47 47)"/>
+            </g>
+            <path d="M10 54l70 37 70-37M80 84v7" opacity=".65"/>
+          </svg>
         </div>
-        <div class="side">
-          <div class="trace" id="trace"></div>
-          <div class="meta num">
-            <span id="trange">&mdash;</span>
-            <span id="mhz">&mdash;</span>
+        <div class="trace" id="trace" aria-hidden="true"></div>
+        <div class="meta num">
+          <span id="trange">&mdash;</span>
+          <span id="mhz">&mdash;</span>
+        </div>
+      </div>
+
+      <div class="grp-sec" id="meter-storage">
+        <div class="grp" data-t="metrics.storage">Storage</div>
+        <div class="meter-unit">
+          <div id="appstore-cell" hidden>
+            <div class="lbl" data-t="metrics.appSpace">App space</div>
+            <div class="n num" style="margin-top:10px"><span id="appstore">&mdash;</span><em data-t="metrics.gbFree">GB free</em></div>
+            <div class="sub" id="appstore-sub"></div>
+          </div>
+          <svg class="meter-device" viewBox="0 -19 160 110" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
+            <g id="meter-disk" fill="var(--bg)">
+              <path d="M9 44l71-35 71 35v8L80 87 9 52z"/>
+              <path d="M9 44l71 35 71-35M80 79v8M91 78l14-7"/>
+            </g>
+            <use href="#meter-disk" y="-12"/>
+            <use href="#meter-disk" y="-24"/>
+            <path d="M25 20l55-27 55 27-55 27z" opacity=".4"/>
+          </svg>
+        </div>
+        <div class="flash-row" id="flash-row" hidden
+          title="How much of its life the TV's flash storage estimates it has used, and its own end-of-life warning, which only changes as it nears the end."
+          data-t-title="metrics.flashWear.title">
+          <div>
+            <div class="lbl" data-t="metrics.flashWear">Flash wear</div>
+            <div class="flash-v"><span class="num" id="flash-wear">&mdash;</span><span class="flash-meter" id="flash-meter" aria-hidden="true"></span></div>
+          </div>
+          <div>
+            <div class="lbl" data-t="metrics.flashHealth">Health</div>
+            <div class="flash-v"><span class="pill idle" id="flash-health">&mdash;</span></div>
           </div>
         </div>
-      </section>
-    </div>
-
-    <div class="grp-sec" data-col="0">
-      <div class="grp" data-t="metrics.system">System</div>
-      <section class="readouts" id="readouts"></section>
-    </div>
-
-    <div class="grp-sec" id="luxblock" data-col="1" hidden>
-      <div class="grp" data-t="metrics.roomLight">Room light</div>
-      <div class="n num"><span id="lux">&mdash;</span><em translate="no">lux</em></div>
-      <div class="track" style="margin-top:16px;margin-bottom:14px;max-width:220px" aria-hidden="true"><b id="lux-fill" style="width:0%"></b></div>
-      <div class="sub" id="lux-sub"></div>
-    </div>
-
-    <div class="grp-sec" id="refreshblock" data-col="1" hidden>
-      <div class="grp" data-t="game.refreshRate">Refresh rate</div>
-      <div class="n num"><span id="refresh-hz">&mdash;</span><em translate="no">Hz</em></div>
-      <div class="sub" style="margin-top:14px" data-t="metrics.refresh.sub">How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100.</div>
-    </div>
-
-    <div class="grp-sec" data-col="1">
-      <div class="grp" data-t="metrics.storage">Storage</div>
-      <div id="appstore-cell" hidden>
-        <div class="lbl" data-t="metrics.appSpace">App space</div>
-        <div class="n num" style="margin-top:10px"><span id="appstore">&mdash;</span><em data-t="metrics.gbFree">GB free</em></div>
-        <div class="sub" id="appstore-sub"></div>
       </div>
-      <div class="flash-row" id="flash-row" hidden
-        title="How much of its life the TV's flash storage estimates it has used, and its own end-of-life warning, which only changes as it nears the end."
-        data-t-title="metrics.flashWear.title">
+
+      <div class="grp-sec" id="luxblock" hidden>
+        <div class="grp" data-t="metrics.roomLight">Room light</div>
+        <div class="n num"><span id="lux">&mdash;</span><em translate="no">lux</em></div>
+        <div class="track" style="margin-top:16px;margin-bottom:14px;max-width:220px" aria-hidden="true"><b id="lux-fill" style="width:0%"></b></div>
+        <div class="sub" id="lux-sub"></div>
+      </div>
+
+      <div class="grp-sec" id="refreshblock" hidden>
+        <div class="grp" data-t="game.refreshRate">Refresh rate</div>
+        <div class="n num"><span id="refresh-hz">&mdash;</span><em translate="no">Hz</em></div>
+        <div class="sub" style="margin-top:14px" data-t="metrics.refresh.sub">How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100.</div>
+      </div>
+
+      <div class="grp-sec" id="remoteblock" hidden>
+        <div class="grp"><span data-t="metrics.remote">Magic remote</span><span class="pill idle" id="remote-pill" data-t="metrics.remote.standby">Standby</span></div>
         <div>
-          <div class="lbl" data-t="metrics.flashWear">Flash wear</div>
-          <div class="flash-v"><span class="num" id="flash-wear">&mdash;</span><span class="flash-meter" id="flash-meter" aria-hidden="true"></span></div>
+          <div class="lbl" data-t="metrics.battery">Battery</div>
+          <div class="n num" style="margin-top:10px"><span id="remote-pct">&mdash;</span><em>%</em></div>
+          <div class="track" style="margin-top:16px;margin-bottom:14px;max-width:220px"><b id="remote-gauge-fill" style="width:0%"></b></div>
         </div>
-        <div>
-          <div class="lbl" data-t="metrics.flashHealth">Health</div>
-          <div class="flash-v"><span class="pill idle" id="flash-health">&mdash;</span></div>
+        <div class="remote-meta" id="remote-meta">
+          <div class="remote-meta-row" id="remote-model-row"><span class="remote-meta-lbl" data-t="metrics.remote.modelLabel">Model:</span> <span class="remote-meta-val" id="remote-model-val"></span></div>
+          <div class="remote-meta-row" id="remote-fw-row"><span class="remote-meta-lbl" data-t="metrics.remote.firmwareLabel">Firmware:</span> <span class="remote-meta-val" id="remote-fw-val"></span></div>
+          <div class="remote-meta-row" id="remote-signal-row"><span class="remote-meta-lbl" data-t="metrics.remote.signalLabel">Signal Strength:</span> <span class="remote-meta-val" id="remote-signal-val"></span></div>
+          <div class="remote-meta-row" id="remote-read-row" hidden><span class="remote-meta-lbl" data-t="metrics.remote.batteryReadLabel">Last read:</span> <span class="remote-meta-val" id="remote-read-val"></span></div>
         </div>
       </div>
     </div>
-
-    <div class="grp-sec" id="remoteblock" data-col="1" hidden>
-      <div class="grp"><span data-t="metrics.remote">Magic remote</span><span class="pill idle" id="remote-pill" data-t="metrics.remote.standby">Standby</span></div>
-      <div>
-        <div class="lbl" data-t="metrics.battery">Battery</div>
-        <div class="n num" style="margin-top:10px"><span id="remote-pct">&mdash;</span><em>%</em></div>
-        <div class="track" style="margin-top:16px;margin-bottom:14px;max-width:220px"><b id="remote-gauge-fill" style="width:0%"></b></div>
-      </div>
-      <div class="remote-meta" id="remote-meta">
-        <div class="remote-meta-row" id="remote-model-row"><span class="remote-meta-lbl" data-t="metrics.remote.modelLabel">Model:</span> <span class="remote-meta-val" id="remote-model-val"></span></div>
-        <div class="remote-meta-row" id="remote-fw-row"><span class="remote-meta-lbl" data-t="metrics.remote.firmwareLabel">Firmware:</span> <span class="remote-meta-val" id="remote-fw-val"></span></div>
-        <div class="remote-meta-row" id="remote-signal-row"><span class="remote-meta-lbl" data-t="metrics.remote.signalLabel">Signal Strength:</span> <span class="remote-meta-val" id="remote-signal-val"></span></div>
-        <div class="remote-meta-row" id="remote-read-row" hidden><span class="remote-meta-lbl" data-t="metrics.remote.batteryReadLabel">Last read:</span> <span class="remote-meta-val" id="remote-read-val"></span></div>
-      </div>
-    </div>
-
   </div>
 
   <div class="metrics-watch-view" id="watchblock" data-metrics-sub="watch" hidden>
-    <div class="grp" data-t="metrics.watch">Watch time</div>
-    <div class="watch-totals">
-      <div><div class="lbl" data-t="metrics.watch.today">Today</div><div class="uptime-val num" id="watch-today">&mdash;</div></div>
-      <div><div class="lbl" data-t="metrics.watch.week">7 days</div><div class="uptime-val num" id="watch-week">&mdash;</div></div>
-      <div><div class="lbl" data-t="metrics.watch.month">30 days</div><div class="uptime-val num" id="watch-month">&mdash;</div></div>
+    <div class="watch-totals" role="group" data-t-aria-label="metrics.watch" aria-label="Watch time">
+      <button type="button" data-days="1" onclick="setWatchPeriod(1)"><span data-t="metrics.watch.today">Today</span><strong id="watch-today"></strong></button>
+      <button type="button" data-days="7" onclick="setWatchPeriod(7)"><span data-t="metrics.watch.week">7 days</span><strong id="watch-week"></strong></button>
+      <button type="button" data-days="30" onclick="setWatchPeriod(30)"><span data-t="metrics.watch.month">30 days</span><strong id="watch-month"></strong></button>
     </div>
     <div class="watch-split">
       <div class="watch-chart-col">
-        <div class="watch-bars" id="watch-bars" role="img" aria-label="Hours watched each day for the last 14 days" data-t-aria-label="metrics.watch.bars"></div>
+        <div class="watch-heading"><span id="watch-range"></span><span id="watch-peak"></span></div>
+        <div class="watch-bars" id="watch-bars" role="group" aria-labelledby="watch-range"></div>
+        <div id="watch-previous" hidden><span data-t="metrics.watch.previous">Previous period</span> <span id="watch-before"></span></div>
       </div>
       <div class="watch-list-col">
+        <div class="watch-heading"><span id="watch-caption"></span><button id="watch-all" type="button" onclick="selectWatchBar(null)" data-t="common.all" hidden>All</button></div>
         <div id="watch-list"></div>
         <div class="sub" id="watch-note" hidden></div>
       </div>
@@ -383,19 +403,6 @@
         <ol class="stor-apps" id="stor-apps"></ol>
         <button type="button" class="pill idle stor-apps-more" id="stor-apps-more" hidden></button>
       </div>
-    </div>
-  </div>
-  <div class="metrics-hdmi-view" id="hdmiview" data-metrics-sub="hdmi">
-    <div class="grp-sec hdmi-ports-sec" id="hdmiblock">
-      <div class="grp"><span translate="no">HDMI</span><span class="cur" id="hdmi-cur"></span></div>
-      <div class="ports" id="hdmi-grid"></div>
-      <div class="sub" id="hdmi-diag-row" hidden style="margin-top:12px;line-height:1.5"></div>
-    </div>
-    <div class="perf-grid hdmi-links" id="hdmi-links"></div>
-    <div class="grp-sec usb-ports-sec" id="usbblock" hidden>
-      <div class="grp"><span translate="no">USB</span></div>
-      <div class="ports" id="usb-grid"></div>
-      <div class="hdmi-sub usb-note" data-t="metrics.usb.note">The TV sees drives, keyboards, phones and the like. A light or a charger takes power without showing here.</div>
     </div>
   </div>
   <div class="metrics-adv-view" id="advblock" data-metrics-sub="advanced">
@@ -556,7 +563,7 @@
     </div>
 
     <details class="disc" id="disc-timers" data-col="1">
-      <summary><span data-t="ctl.sleep">Sleep timer</span> <span class="cur" id="tl-cur"></span></summary>
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-t="ctl.sleep">Sleep timer</span> <span class="cur" id="tl-cur"></span></summary>
 
       <div class="set">
         <div class="btns" id="sleepbtns">
@@ -571,7 +578,7 @@
     </details>
 
     <details class="disc" id="disc-display" data-col="1">
-      <summary><span data-t="ctl.picture">Picture</span> <span class="cur" id="ds-cur"></span></summary>
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg><span data-t="ctl.picture">Picture</span> <span class="cur" id="ds-cur"></span></summary>
 
       <div class="set"><div class="lbl"><span data-t="ctl.pictureMode">Mode</span> &middot; <span id="picmode-lbl" class="num">&mdash;</span></div>
         <!-- Built from what the TV says it will accept: the settable modes
@@ -608,7 +615,7 @@
     </details>
 
     <details class="disc" id="disc-sound" data-col="1">
-      <summary><span data-t="ctl.sound">Sound</span> <span class="cur" id="snd-cur"></span></summary>
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6m3-9q6 6 0 12"/></svg><span data-t="ctl.sound">Sound</span> <span class="cur" id="snd-cur"></span></summary>
 
       <div class="set"><div class="lbl"><span data-t="ctl.soundOutput">Output</span> &middot; <span id="soundout-lbl" class="num">&mdash;</span></div>
         <div class="btns" id="soundouts">
@@ -640,14 +647,14 @@
     </details>
 
     <details class="disc" id="disc-apps" data-col="1">
-      <summary><span data-t="tab.apps">Apps</span> <span class="cur" id="currapp-lbl"></span></summary>
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span data-t="tab.apps">Apps</span> <span class="cur" id="currapp-lbl"></span></summary>
       <div class="set">
         <div class="app-grid" id="apps"></div>
       </div>
     </details>
 
     <details class="disc" id="disc-remote-tools" data-col="1">
-      <summary><span data-t="ctl.remoteTools">Remote tools &amp; utilities</span> <span class="cur" data-t="ctl.remoteTools.sub">Notification and web page</span></summary>
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h10m5 0h3M3 17h4m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg><span data-t="ctl.remoteTools">Remote tools &amp; utilities</span> <span class="cur" data-t="ctl.remoteTools.sub">Notification and web page</span></summary>
 
       <div class="set"><div class="lbl"><span data-t="ctl.toast">Screen notification</span> <span class="sub" id="toast-count" translate="no" style="float:right;margin:0">0/120</span></div>
         <form class="toast-form" onsubmit="event.preventDefault();sendToast();">
@@ -690,33 +697,34 @@
 </section>
 
 <section class="priv panel" id="oledpane" role="tabpanel" hidden>
-  <div class="oled-split">
-    <div class="oled-wear">
-      <div class="grp" data-t="oled.panelLife">Panel life</div>
+  <div class="grp" data-t="oled.panelLife">Panel life</div>
+  <div class="oc-summary">
+    <div>
       <div class="lbl" data-t="oled.hours">Total power on hours</div>
-      <div class="n num" style="margin-top:10px"><span id="oc-hours">&mdash;</span><em data-t="oled.hoursUnit">hours</em></div>
-      <div class="cols" style="margin-top:22px">
-        <div>
-          <div class="lbl" data-t="oled.compIn">Maintenance in</div>
-          <div class="v num" id="oc-comp">&mdash;</div>
-          <div class="track oc-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><b id="oc-comp-bar" style="width:0%"></b></div>
-          <div class="sub" id="oc-comp-sub">&mdash;</div>
-        </div>
-        <div>
-          <div class="lbl" data-t="oled.refresherIn">Pixel refresher in</div>
-          <div class="v num" id="oc-refr">&mdash;</div>
-          <div class="track oc-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><b id="oc-refr-bar" style="width:0%"></b></div>
-          <div class="sub" id="oc-refr-sub">&mdash;</div>
-        </div>
-      </div>
-      <div class="oc-counts" id="oc-counts" hidden>
-        <div class="grp" data-t="oled.counts">Lifetime counts</div>
-        <div id="oc-cycles"></div>
-      </div>
+      <div class="n num"><span id="oc-hours">&mdash;</span><em data-t="oled.hoursUnit">hours</em></div>
     </div>
+    <div>
+      <div class="lbl" id="oc-comp-label" data-t="oled.compIn">Maintenance in</div>
+      <div class="v num" id="oc-comp">&mdash;</div>
+      <div class="track oc-track" aria-labelledby="oc-comp-label" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><b id="oc-comp-bar" style="width:0%"></b></div>
+      <div class="sub" id="oc-comp-sub">&mdash;</div>
+    </div>
+    <div>
+      <div class="lbl" id="oc-refr-label" data-t="oled.refresherIn">Pixel refresher in</div>
+      <div class="v num" id="oc-refr">&mdash;</div>
+      <div class="track oc-track" aria-labelledby="oc-refr-label" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><b id="oc-refr-bar" style="width:0%"></b></div>
+      <div class="sub" id="oc-refr-sub">&mdash;</div>
+    </div>
+  </div>
 
-    <div class="oled-controls">
-      <div class="grp" data-t="oled.protections">Protections</div>
+  <div class="grp" data-t="oled.protections">Protections</div>
+  <div class="oc-protections">
+    <div class="oc-demo">
+      <div id="oc-tv" aria-hidden="true"></div>
+      <div class="lbl" id="oc-preview-label" data-t="oled.preview">Preview</div>
+      <div id="oc-previews" role="group" aria-labelledby="oc-preview-label"></div>
+    </div>
+    <div>
       <div id="oled-rows"></div>
 
       <div class="oled-warn" id="oled-warn" hidden data-t="oled.warn">
@@ -724,39 +732,42 @@
         They exist to protect the panel from burn-in, and switching them off makes
         permanent image retention more likely. Doing so may affect your warranty.
       </div>
-
-      <div id="oled-slots" hidden>
-        <div class="grp" data-t="oled.slots">Stored calibration files</div>
-        <div class="sub" data-t="oled.slots.note">Stored state, read from the files on the TV. A calibration write that is not saved stays in memory and does not show here, and each file belongs to the picture mode a calibration was started in, not the mode on screen.</div>
-        <div id="oled-slot-rows"></div>
-      </div>
     </div>
+  </div>
+  <div class="oc-counts" id="oc-counts" hidden>
+    <div class="grp" data-t="oled.counts">Lifetime counts</div>
+    <div id="oc-cycles"></div>
+  </div>
+  <div id="oled-slots" hidden>
+    <div class="grp" data-t="oled.slots">Stored calibration files</div>
+    <div class="sub" data-t="oled.slots.note">Stored state, read from the files on the TV. A calibration write that is not saved stays in memory and does not show here, and each file belongs to the picture mode a calibration was started in, not the mode on screen.</div>
+    <div id="oled-slot-rows"></div>
   </div>
 </section>
 
 <section class="priv panel" id="gamepane" role="tabpanel" hidden>
-  <div class="oled-split">
-    <div class="oled-wear">
+  <div class="gm-layout">
+    <div class="gm-live">
       <div class="grp" data-t="game.now">Playing now</div>
       <div class="lbl" id="gm-lbl">&mdash;</div>
       <div class="n num game-fps" style="margin-top:10px"><span id="gm-fps">&mdash;</span><em id="gm-unit"></em></div>
-      <div class="cols" style="margin-top:22px">
+      <div class="gm-details">
         <div><div class="lbl" data-t="game.vrr">VRR</div><div class="v" id="gm-vrr">&mdash;</div></div>
         <div><div class="lbl" data-t="game.input">Input</div><div class="v" id="gm-input">&mdash;</div></div>
       </div>
       <div class="sub" id="gm-note" style="margin-top:14px"></div>
     </div>
-    <div class="oled-controls">
+    <div id="gm-history" hidden>
+      <div class="grp" data-t="game.history">Frame rate history</div>
+      <div class="gm-stats" id="gm-stats"></div>
+      <div class="gm-chart"><canvas id="gm-graph" role="img"></canvas><div class="gm-tip num" id="gm-tip" hidden></div></div>
+      <div class="sub" data-t="game.history.note">Recorded while the frame rate is shown here, in Glasshouse Settings or on screen. The last hour is kept, in the TV's memory only.</div>
+    </div>
+    <div class="gm-settings">
       <div class="grp" data-t="game.optimizer">Game Optimizer</div>
       <div class="sub" id="gm-scope" style="margin-bottom:14px"></div>
       <div id="game-rows" data-reload="loadGame"></div>
     </div>
-  </div>
-  <div id="gm-history" hidden>
-    <div class="grp" data-t="game.history">Frame rate history</div>
-    <div class="gm-stats" id="gm-stats"></div>
-    <div class="gm-chart"><canvas id="gm-graph" role="img"></canvas><div class="gm-tip num" id="gm-tip" hidden></div></div>
-    <div class="sub" data-t="game.history.note">Recorded while the frame rate is shown here, in Glasshouse Settings or on screen. The last hour is kept, in the TV's memory only.</div>
   </div>
 </section>
 
@@ -764,13 +775,42 @@
   <div class="lbl" data-t="tab.picture">Picture</div>
   <div class="err-note" id="pic-error" role="alert" hidden></div>
   <div class="pic-now" id="pic-now" hidden>
+    <svg class="pic-pattern" viewBox="0 0 320 184" fill="none" stroke="currentColor" aria-hidden="true">
+      <defs>
+        <linearGradient id="pic-grey"><stop stop-color="#121212"/><stop offset="1" stop-color="#fff"/></linearGradient>
+        <pattern id="pic-grid" width="18" height="18" patternUnits="userSpaceOnUse" x="7" y="2"><path d="M18 0H0V18" opacity=".35"/></pattern>
+        <clipPath id="pic-dial"><circle cx="160" cy="92" r="79"/></clipPath>
+      </defs>
+      <rect x="1" y="2" width="318" height="180" rx="6" fill="url(#pic-grid)" stroke-opacity=".7"/>
+      <g clip-path="url(#pic-dial)">
+        <rect x="80" y="12" width="160" height="160" fill="var(--bg)" stroke="none"/>
+        <path d="M80 45h160M80 138h160M160 10v52m0 60v52M80 36h160M80 148h160" opacity=".5"/>
+        <g stroke="none">
+          <path fill="#dedede" d="M80 56h20v34H80z"/><path fill="#e2cc5c" d="M100 56h20v34h-20z"/>
+          <path fill="#65cec7" d="M120 56h20v34h-20z"/><path fill="#63be71" d="M140 56h20v34h-20z"/>
+          <path fill="#ca6fba" d="M160 56h20v34h-20z"/><path fill="#ec685a" d="M180 56h20v34h-20z"/>
+          <path fill="#5772db" d="M200 56h20v34h-20z"/><path fill="#282936" d="M220 56h20v34h-20z"/>
+          <path fill="url(#pic-grey)" d="M80 96h160v25H80z"/>
+        </g>
+        <path d="M90 125h140" stroke-dasharray="1 4" stroke-width="6"/>
+        <path class="pic-scan" d="M80 53h160" stroke="#fff" stroke-width="1.5"/>
+      </g>
+      <circle cx="160" cy="92" r="79"/>
+      <path d="M12 92h62m172 0h62M26 86v12m268-12v12M59 89v6m202-6v6"/>
+      <g opacity=".7"><circle cx="35" cy="29" r="12"/><circle cx="285" cy="29" r="12"/><circle cx="35" cy="155" r="12"/><circle cx="285" cy="155" r="12"/></g>
+    </svg>
     <div class="pic-now-main">
       <div class="lbl pic-kicker" data-t="srv.lgs.pictureMode">Picture mode</div>
       <div class="pic-mode" id="pic-mode" role="status">&mdash;</div>
-      <div class="pic-scope" id="pic-scope"></div>
+      <div id="pic-source"></div>
+      <div class="sr-only" id="pic-scope"></div>
     </div>
     <div class="pic-mode-ctl" id="pic-mode-ctl" data-reload="loadPicture"></div>
   </div>
+  <details id="pic-diffs" hidden>
+    <summary><b data-t="pic.differences">Differences from LG’s defaults</b> <span></span></summary>
+    <div class="pic-diff-list"></div>
+  </details>
   <div id="pic-saved"></div>
   <div id="pic-groups" data-reload="loadPicture"></div>
   <div id="pic-export-table" hidden>
@@ -1019,6 +1059,14 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="appearance-transparent" disabled aria-labelledby="appearance-transparent-title appearance-transparent" onclick="toggleAppearanceTransparent()">&mdash;</button></div>
     </div>
+    <div class="prot-row">
+      <div class="prot-main">
+        <div class="prot-title" id="appearance-pointer-title" data-t="home.showPointer">Magic Remote pointer</div>
+        <div class="prot-desc" data-t="home.showPointerDesc">With the pointer off, use the arrows or wheel to move and OK to open the highlighted tile.</div>
+        <div class="prot-desc" data-t="appearance.pointerWhere">For Glasshouse Home and TV &amp; Radio. The bars always show it.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="appearance-pointer" disabled aria-labelledby="appearance-pointer-title appearance-pointer" onclick="toggleAppearancePointer()">&mdash;</button></div>
+    </div>
   </div>
   <!-- glow.js: the same choice as Preferences and the footer's button. -->
   <div id="appearance-glow-sec" hidden>
@@ -1042,7 +1090,7 @@
     <div class="pv-sub apps-grp-d" data-t="adv.settingsBar.desc">A simple settings panel over the picture, with the controls you choose and a button for LG&rsquo;s Settings. Hold the Settings key at any time to open LG&rsquo;s Settings directly.</div>
     <div id="settings-bar-compat"></div>
     <div class="sb-cols">
-      <div>
+      <div class="sb-picker">
         <div class="pv-g" data-t="adv.settingsBar.key">The Settings key opens</div>
         <div class="hm-grid hm-grid-2" id="settings-bar-choice">
           <button type="button" class="ss-card" id="settings-bar-lg" onclick="setSettingsKey(false)">&mdash;</button>
@@ -1050,10 +1098,48 @@
         </div>
         <div class="pv-sub" id="settings-bar-choice-note" hidden></div>
       </div>
+      <div id="sb-preview" hidden>
+        <div class="sb-preview-top">
+          <div class="pv-g" data-t="ha.bar.preview">Preview</div>
+          <a href="?tab=appearance" onclick="event.preventDefault();showTab('appearance')" data-t="tab.appearance">Appearance</a>
+        </div>
+        <div class="sb-scene">
+          <svg class="sb-peaks" viewBox="0 0 500 600" preserveAspectRatio="xMinYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="sb-sky" x2="0" y2="1">
+                <stop stop-color="#182536"/><stop offset=".32" stop-color="#747d98"/>
+                <stop offset=".5" stop-color="#e3a28a"/><stop offset=".62" stop-color="#ffd399"/>
+                <stop offset=".64" stop-color="#9b797b"/><stop offset="1" stop-color="#101828"/>
+              </linearGradient>
+              <radialGradient id="sb-haze"><stop stop-color="#ffdb96" stop-opacity=".9"/><stop offset="1" stop-color="#f69c79" stop-opacity="0"/></radialGradient>
+              <linearGradient id="sb-lake" x2="0" y2="1">
+                <stop stop-color="#ffdcad"/><stop offset="1" stop-color="#f4a792" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <path fill="url(#sb-sky)" d="M0 0h500v600H0z"/>
+            <circle cx="104" cy="307" r="195" fill="url(#sb-haze)"/>
+            <circle cx="104" cy="307" r="22" fill="#fff6d7"/>
+            <path fill="#aa7680" d="M0 316l67 16 27-11 24 5 33-15 9 2 55-31 87 35 69-45 129 45v63H0z"/>
+            <path fill="#705c70" d="M0 288l36 28 17 2 40 22 29-1 43 14 67-34 98-5 170-38v107H0z"/>
+            <path fill="#47455c" d="M0 362l56-8 33 5 50-8 25-17 23-3 95-47 25 9 79-52 114 33v110H0z"/>
+            <path fill="#242b41" d="M0 307l33 23 16-2 37 29 39 12 51 11H0z"/>
+            <path fill="url(#sb-lake)" d="M87 381h32l-15 4 38 1-51 4 29 4-17 2 25 4-66 4 50 3-33 3 71 6-87 1 48-6-54-3 35-9-14-7 21-3z"/>
+            <path fill="#171e2f" d="M0 469l39-26 72-15 43-28 85-21 62-37 100-16 99-48v322H0z"/>
+            <path fill="#0e1521" d="M0 389l26 20 31 21 12 19 52 34 96 38 283-86v165H0z"/>
+          </svg>
+          <div class="sb-drawer">
+            <div class="sb-preview-head">
+              <div><strong data-t="settingsbar.title">Settings</strong><div id="sb-context"></div></div>
+              <span id="sb-clock" dir="ltr"></span>
+            </div>
+            <div id="sb-sample" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
       <div id="settings-bar-controls" hidden>
         <div class="pv-g" data-t="adv.settingsBar.controls">Controls in the panel</div>
         <div class="pv-sub sb-ctl-sub" data-t="adv.settingsBar.controls.desc">Shown from top to bottom. LG&rsquo;s Settings always comes last.</div>
-        <div class="sb-ctl-list" id="settings-bar-list" data-drag-list="settings-bar" data-drag-axis="y"></div>
+        <div class="sb-ctl-list" id="settings-bar-list" onpointerover="settingsPreviewTarget(event)" onfocusin="settingsPreviewTarget(event)" data-drag-list="settings-bar" data-drag-axis="y"></div>
         <div class="sb-ctl-add">
           <select class="pill-sel" id="settings-bar-add" aria-label="Add a control" data-t-aria-label="adv.settingsBar.add" onchange="settingsBarAdd(this.value)"></select>
           <button type="button" class="pill idle" id="settings-bar-reset" onclick="saveSettingsBarControls(null)" data-t="home.arrange.reset">Reset</button>
@@ -1075,22 +1161,52 @@
   </div>
   <div data-adv-sub="power">
   <div class="pv-sec" data-t="adv.powerStandby">Power &amp; standby</div>
+  <div id="standby-preview" hidden>
+    <svg class="standby-tv" viewBox="0 0 300 175" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <linearGradient id="standby-glass" x2=".9" y2="1">
+          <stop stop-color="currentColor" stop-opacity=".13"/><stop offset="1" stop-color="currentColor" stop-opacity=".015"/>
+        </linearGradient>
+      </defs>
+      <g transform="translate(22 0) scale(.85 1)">
+        <g opacity=".3" stroke-width=".8">
+          <path d="M12 142l214 25m-175-36 235 24M35 148l66-23m101 44 60-24"/>
+        </g>
+        <path d="M120 114v20l-31 8 102 11 25-9-42-6v-18M89 142v3l102 11 25-9v-3m-25 9v3m-71-22 54 5" stroke-opacity=".72" fill="url(#standby-glass)"/>
+        <path d="M33 19l6-3 224-11 5 2v127l-6 4M263 10l5-3" stroke-opacity=".55"/>
+        <path d="M34 19l227-11q2 0 2 2v126q0 2-2 2L34 119q-2 0-2-2V21q0-2 2-2Z" fill="var(--bg)" stroke-width="1.5"/>
+        <path d="M36 23l223-11v121L36 115Z" stroke-opacity=".32" fill="url(#standby-glass)"/>
+        <path d="M139 129l14 1" stroke-width="2" class="standby-led"/>
+      </g>
+      <g transform="translate(146 69) skewY(1) scale(.94 1)" stroke-width="2.1">
+        <g class="standby-signal">
+          <circle cy="13" r="2.6" fill="currentColor" stroke="none"/>
+          <path d="M-8 6Q0-2 8 6"/><path d="M-15-1Q0-15 15-1"/><path d="M-22-8Q0-28 22-8"/>
+        </g>
+        <g class="standby-dial">
+          <circle r="24" stroke-width="1.2"/><circle r="20" stroke-dasharray="1 9.47" stroke-width="1"/>
+          <path d="M-10-6 0 0 12-9"/>
+          <path class="standby-hand" d="M0 4V-17" stroke-width="1"/>
+        </g>
+        <path class="standby-moon" stroke-width="1.5" d="M-3-19A19 19 0 1 0 18 6 17 17 0 0 1-3-19Z"/>
+      </g>
+    </svg>
+    <div class="standby-info">
+      <div class="standby-title" data-t="adv.whenOff">When the TV is off</div>
+      <div id="standby-summary"></div>
+      <div id="standby-schedule" hidden>
+        <div class="standby-legend">
+          <div><i></i><span data-t="adv.reachable">Dashboard and Home Assistant</span><b id="standby-online"></b></div>
+          <div><i class="standby-sleep"></i><span data-t="adv.nightlyOff">Nightly power-down</span><b id="standby-offline"></b></div>
+        </div>
+        <div class="standby-day" dir="ltr" aria-hidden="true">
+          <div class="standby-band"><i class="standby-sleep"></i><i class="standby-sleep"></i></div>
+          <div class="standby-scale"></div>
+        </div>
+      </div>
+    </div>
+  </div>
   <div class="prot-table">
-    <div class="prot-row" id="row-quickboot" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="adv.quickBoot">Quick Boot</div>
-        <div class="prot-desc" data-t="adv.quickBoot.desc">Switching off puts the TV into a light sleep rather than shutting it down, so it
-          comes back on faster. LG calls this Quick Start+.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="btn_quickboot" onclick="toggleQuickBoot()">&mdash;</button></div>
-    </div>
-    <div class="prot-row" id="row-btstandby" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="adv.btStandby">Bluetooth off while the TV is off (experimental)</div>
-        <div class="prot-desc" data-t="adv.btStandby.desc">For TVs that restart instead of sleeping with Quick Boot on. Stops LG's Bluetooth while the TV is off, and starts it again when the TV comes on. Bluetooth headphones, soundbars and gamepads disconnect while the TV is off, and can't switch it on.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="btn_btstandby" onclick="toggleBtStandby()">&mdash;</button></div>
-    </div>
     <div class="prot-row" id="row-ar" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="adv.stayConnected">Stay connected when off</div>
@@ -1099,16 +1215,6 @@
           C2, against almost nothing in normal standby.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="btn_ar" onclick="toggleAlwaysReady()">&mdash;</button></div>
-    </div>
-    <div class="prot-row" id="row-ars" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="adv.alwaysReady">Always Ready</div>
-        <div class="prot-desc" data-t="adv.alwaysReady.desc">Switched off with the remote, the TV shows LG's Always Ready screen, such as a
-          clock or artwork, instead of going dark, from the next time it is switched off. Uses about 30 W on an LG C2, close
-          to what it uses when on. The first time, the TV asks for OK on the remote. Home turns the TV back on from the
-          clock; the power button switches it fully off.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="btn_ars" onclick="toggleAlwaysReadyScreen()">&mdash;</button></div>
     </div>
     <div class="prot-row" id="row-aroff" hidden>
       <div class="prot-main">
@@ -1120,12 +1226,30 @@
       <div class="prot-status"><select class="pill-sel" id="sel_aroff" aria-label="Nightly power-down hours" data-t-aria-label="adv.nightlyOff.hours"
         onchange="sendCommand('alwaysReadyOffStart', this.value)"></select></div>
     </div>
+    <div class="prot-row" id="row-ars" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.alwaysReady">Always Ready</div>
+        <div class="prot-desc" data-t="adv.alwaysReady.desc">Switched off with the remote, the TV shows LG's Always Ready screen, such as a
+          clock or artwork, instead of going dark, from the next time it is switched off. Uses about 30 W on an LG C2, close
+          to what it uses when on. The first time, the TV asks for OK on the remote. Home turns the TV back on from the
+          clock; the power button switches it fully off.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="btn_ars" onclick="toggleAlwaysReadyScreen()">&mdash;</button></div>
+    </div>
     <div class="prot-row" id="row-nightlyrefresh" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="adv.nightlyRefresh">Nightly refresh reboot</div>
         <div class="prot-desc" data-t="adv.nightlyRefresh.desc">Aligns the TV's 24-hour maintenance reboot with your nightly power-down window. Prevents a bug in LG's software where rebooting during the day causes the TV to power off completely four hours later.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="btn_nightlyrefresh" onclick="toggleNightlyRefresh()">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="row-quickboot" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.quickBoot">Quick Boot</div>
+        <div class="prot-desc" data-t="adv.quickBoot.desc">Switching off puts the TV into a light sleep rather than shutting it down, so it
+          comes back on faster. LG calls this Quick Start+.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="btn_quickboot" onclick="toggleQuickBoot()">&mdash;</button></div>
     </div>
     <div class="prot-row" id="row-wol" hidden>
       <div class="prot-main">
@@ -1134,6 +1258,13 @@
           from standby. Requires Quick Boot (Quick Start+) to keep the network connection responsive while off. The Home Assistant guide shows how to set it up. LG calls this Mobile TV On.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="btn_wol" onclick="toggleWol()">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="row-btstandby" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.btStandby">Bluetooth off while the TV is off (experimental)</div>
+        <div class="prot-desc" data-t="adv.btStandby.desc">For TVs that restart instead of sleeping with Quick Boot on. Stops LG's Bluetooth while the TV is off, and starts it again when the TV comes on. Bluetooth headphones, soundbars and gamepads disconnect while the TV is off, and can't switch it on.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="btn_btstandby" onclick="toggleBtStandby()">&mdash;</button></div>
     </div>
     <div class="prot-row usb-row" id="row-usbpower" hidden>
       <div class="prot-main">
@@ -1597,12 +1728,34 @@
 </section>
 
 <section class="priv panel" id="appspane" role="tabpanel" data-apps-view="installed" hidden>
-  <div class="apps-top-head">
-    <div class="lbl" data-t="apps.group.apps">Apps</div>
-    <div class="pv-sub apps-top-sub" data-t="apps.group.apps.desc">The apps and web pages on the TV: adding them and removing them.</div>
-  </div>
-
   <div class="apps-kpi-grid" id="apps-kpi-grid">
+    <svg class="apps-stack" aria-hidden="true" viewBox="0 0 172 116" stroke="currentColor" stroke-width="1.5" fill="var(--bg)" stroke-linejoin="round" stroke-linecap="round">
+      <g transform="matrix(.93 -.33 0 1 6 28)">
+        <g class="app-layer">
+          <rect width="66" height="66" rx="14"/>
+          <path d="M19 43V25l13-7 14 8v17l-14 7zM19 25l13 8 14-7m-14 7v17"/>
+        </g>
+      </g>
+      <g transform="matrix(.93 -.33 0 1 38 33)">
+        <g class="app-layer">
+          <rect width="66" height="66" rx="14"/>
+          <path d="M24 43V24l19-4v20m-19-9 19-4"/>
+          <ellipse cx="19" cy="43" rx="5" ry="4"/><ellipse cx="38" cy="40" rx="5" ry="4"/>
+        </g>
+      </g>
+      <g transform="matrix(.93 -.33 0 1 70 38)">
+        <g class="app-layer">
+          <rect width="66" height="66" rx="14"/>
+          <path d="M16 21h34v23H16zM24 50h18M33 44v6"/>
+        </g>
+      </g>
+      <g transform="matrix(.93 -.33 0 1 102 43)">
+        <g class="app-layer">
+          <rect width="66" height="66" rx="14"/>
+          <path stroke="var(--green)" d="M26 20l21 13-21 13z"/>
+        </g>
+      </g>
+    </svg>
     <div class="apps-kpi" id="apps-kpi-installed" data-apps-kpi="installed">
       <span class="apps-kpi-lbl" data-t="apps.sub.installed">Installed</span>
       <span class="apps-kpi-val num" id="apps-kpi-installed-n">&mdash;</span>
@@ -1674,11 +1827,11 @@
           <span class="apps-sec-count num" id="apps-installed-summary"></span>
         </div>
         <div class="apps-sec-acts" id="apps-installed-search-wrap" hidden>
-          <input type="search" id="apps-installed-search" class="apps-filter-in" placeholder="Filter installed apps" data-t-placeholder="apps.installed.search" maxlength="60"
+          <label id="apps-largest-label" hidden><input type="checkbox" id="apps-largest" onchange="renderInstalledApps()"> <span data-t="apps.largest">Largest first</span></label>
+          <input type="search" id="apps-installed-search" data-t-aria-label="apps.installed.search" aria-label="Filter installed apps" class="apps-filter-in" placeholder="Filter installed apps" data-t-placeholder="apps.installed.search" maxlength="60"
             autocomplete="off" spellcheck="false" oninput="renderInstalledApps()">
         </div>
       </div>
-      <div class="pv-sub apps-sec-desc" data-t="apps.manage.desc">Store downloads and user-installed applications. Launch opens the application on the TV, or click Uninstall to permanently remove it and free up internal eMMC flash storage space.</div>
       <div class="prot-table catalog-grid" id="apps-installed-list">
         <div class="sub" style="padding:16px 0" data-t="apps.loadingInstalled">Loading installed apps&hellip;</div>
       </div>
@@ -1939,24 +2092,37 @@
 </section>
 
 <section class="priv panel" id="inputspane" role="tabpanel" data-inputs-top="inputs" hidden>
-  <div class="subtabs home-top-subnav" id="inputs-top-subnav" role="tablist" aria-label="Inputs" data-t-aria-label="tab.inputs" hidden>
+  <div class="subtabs home-top-subnav" id="inputs-top-subnav" role="tablist" aria-label="Inputs" data-t-aria-label="tab.inputs">
     <button type="button" class="subtab on" role="tab" data-inputs-top="inputs" aria-selected="true" onclick="setInputsTopView('inputs')" data-t="tab.inputs">Inputs</button>
-    <button type="button" class="subtab" role="tab" id="inputs-top-community" data-inputs-top="community" aria-selected="false" tabindex="-1" onclick="setInputsTopView('community')"><span data-t="home.top.community">Community</span><span class="comm-upd-badge" id="ns-comm-updates" hidden></span></button>
+    <button type="button" class="subtab" role="tab" data-inputs-top="connections" aria-selected="false" tabindex="-1" onclick="setInputsTopView('connections')" data-t="metrics.connections">Connections</button>
+    <button type="button" class="subtab" role="tab" id="inputs-top-nosignal" data-inputs-top="nosignal" aria-selected="false" tabindex="-1" onclick="setInputsTopView('nosignal')" data-t="ss.noSignal" hidden>No Signal screen</button>
+    <button type="button" class="subtab" role="tab" hidden id="inputs-top-community" data-inputs-top="community" aria-selected="false" tabindex="-1" onclick="setInputsTopView('community')"><span data-t="home.top.community">Community</span><span class="comm-upd-badge" id="ns-comm-updates" hidden></span></button>
   </div>
 
   <div id="inputs-main-panel" data-inputs-top-panel="inputs">
+
+  <div id="inputs-ports" hidden>
+    <div class="inp-port-title"><span translate="no">HDMI</span>
+      <button type="button" onclick="setInputsTopView('connections')"><span data-t="metrics.connections">Connections</span> <span aria-hidden="true">→</span></button>
+    </div>
+    <div id="inputs-port-list"></div>
+  </div>
 
   <div class="tab-grp" id="inputs-grp-bar" hidden>
     <div class="pv-sec" data-t="apps.inputBar">Glasshouse Input bar</div>
     <div class="pv-sub apps-grp-d" data-t="inputs.bar.desc">A strip of your inputs over the picture, in place of LG&rsquo;s list. A key on the remote opens it and steps through them.</div>
     <div id="inputs-bar-compat"></div>
-    <div class="pv-g" data-t="inputs.bar.inputKey">The Input key opens</div>
-    <div class="hm-grid hm-grid-2" id="inputs-bar-choice">
-      <button type="button" class="ss-card" id="inputs-bar-lg" onclick="setInputKey(false)">&mdash;</button>
-      <button type="button" class="ss-card" id="inputs-bar-ours" onclick="setInputKey(true)">&mdash;</button>
+    <div class="inp-bar-layout">
+      <div>
+        <div class="pv-g" data-t="inputs.bar.inputKey">The Input key opens</div>
+        <div class="hm-grid hm-grid-2" id="inputs-bar-choice">
+          <button type="button" class="ss-card" id="inputs-bar-lg" onclick="setInputKey(false)">&mdash;</button>
+          <button type="button" class="ss-card" id="inputs-bar-ours" onclick="setInputKey(true)">&mdash;</button>
+        </div>
+        <div class="pv-sub" id="inputs-bar-choice-note" hidden></div>
+      </div>
+      <div class="prot-table" id="inputs-bar-opts"></div>
     </div>
-    <div class="pv-sub" id="inputs-bar-choice-note" hidden></div>
-    <div class="prot-table" id="inputs-bar-opts" style="margin-top:12px"></div>
   </div>
 
   <div class="tab-grp" id="inputs-grp-list" hidden>
@@ -1965,7 +2131,46 @@
     <div id="inputs-list"></div>
   </div>
 
-  <div class="tab-grp" id="inputs-grp-nosignal" hidden>
+  <div class="tab-grp" id="inputs-grp-banner" hidden>
+    <div class="pv-sec" data-t="inputs.banner">Input banner</div>
+    <div class="prot-table">
+      <div class="prot-row" id="inputs-row-hide-banner" hidden>
+        <div class="prot-main">
+          <div class="prot-title" data-t="inputs.banner.hide">Hide the input launch banner</div>
+          <div class="prot-desc" data-t="inputs.banner.hideDesc">Stops LG&rsquo;s banner from appearing when switching to an HDMI input. Pressing OK or Info still shows it manually.</div>
+        </div>
+        <div class="prot-status"><button type="button" class="pill idle" id="btn_hide_banner" onclick="toggleHideBanner()">&mdash;</button></div>
+      </div>
+      <div class="prot-row" id="inputs-row-close-banner">
+        <div class="prot-main">
+          <div class="prot-title" data-t="inputs.banner.close">Close the input banner at once</div>
+          <div class="prot-desc" data-t="inputs.banner.closeDesc">Switching to an HDMI input shows LG&rsquo;s banner with its name for 5 seconds, and until it goes the remote does not reach the device. With this on, Glasshouse closes it 2 seconds in, so the remote works on the device straight away. Only for inputs with a device that the TV controls over HDMI-CEC (SIMPLINK).</div>
+        </div>
+        <div class="prot-status"><button type="button" class="pill idle" id="btn_close_banner" onclick="toggleCloseBanner()">&mdash;</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pv-note" id="inputs-none" hidden data-t="inputs.none">Nothing about this TV&rsquo;s inputs can be changed from here.</div>
+  </div>
+
+  <div id="hdmiview" data-inputs-top-panel="connections">
+    <div class="grp-sec first hdmi-ports-sec" id="hdmiblock">
+      <div class="inp-port-title"><span translate="no">HDMI</span><span class="cur" id="hdmi-cur"></span></div>
+      <div class="ports" id="hdmi-grid"></div>
+      <div class="sub" id="hdmi-diag-row" hidden style="margin-top:12px;line-height:1.5"></div>
+    </div>
+    <div class="perf-grid hdmi-links" id="hdmi-links"></div>
+    <div class="grp-sec usb-ports-sec" id="usbblock" hidden>
+      <div class="inp-port-title"><span translate="no">USB</span>
+        <button id="usb-power-link" type="button" hidden onclick="showTab('advanced');setAdvSubView('power');q('sel_usbpower').focus();q('row-usbpower').scrollIntoView({block:'center'})"><span data-t="adv.usbPower.label">USB power</span> <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="ports" id="usb-grid"></div>
+      <div class="hdmi-sub usb-note" data-t="metrics.usb.note">The TV sees drives, keyboards, phones and the like. A light or a charger takes power without showing here.</div>
+    </div>
+  </div>
+
+  <div class="tab-grp" id="inputs-grp-nosignal" data-inputs-top-panel="nosignal" hidden>
     <div class="pv-sec" data-t="ss.noSignal">No Signal screen</div>
     <div class="pv-sub apps-grp-d" data-t="inputs.noSignal.desc">What an input with nothing coming in shows.</div>
     <div class="ss-hero ns-hero" id="ns-hero">
@@ -2005,29 +2210,6 @@
       <div class="comm-upd-bar" id="ns-comm-update-bar" hidden></div>
       <div id="ns-list" class="ss-grid"></div>
     </div>
-  </div>
-
-  <div class="tab-grp" id="inputs-grp-banner" hidden>
-    <div class="pv-sec" data-t="inputs.banner">Input banner</div>
-    <div class="prot-table">
-      <div class="prot-row" id="inputs-row-hide-banner" hidden>
-        <div class="prot-main">
-          <div class="prot-title" data-t="inputs.banner.hide">Hide the input launch banner</div>
-          <div class="prot-desc" data-t="inputs.banner.hideDesc">Stops LG&rsquo;s banner from appearing when switching to an HDMI input. Pressing OK or Info still shows it manually.</div>
-        </div>
-        <div class="prot-status"><button type="button" class="pill idle" id="btn_hide_banner" onclick="toggleHideBanner()">&mdash;</button></div>
-      </div>
-      <div class="prot-row" id="inputs-row-close-banner">
-        <div class="prot-main">
-          <div class="prot-title" data-t="inputs.banner.close">Close the input banner at once</div>
-          <div class="prot-desc" data-t="inputs.banner.closeDesc">Switching to an HDMI input shows LG&rsquo;s banner with its name for 5 seconds, and until it goes the remote does not reach the device. With this on, Glasshouse closes it 2 seconds in, so the remote works on the device straight away. Only for inputs with a device that the TV controls over HDMI-CEC (SIMPLINK).</div>
-        </div>
-        <div class="prot-status"><button type="button" class="pill idle" id="btn_close_banner" onclick="toggleCloseBanner()">&mdash;</button></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="pv-note" id="inputs-none" hidden data-t="inputs.none">Nothing about this TV&rsquo;s inputs can be changed from here.</div>
   </div>
 
   <div id="inputs-community-panel" data-inputs-top-panel="community">
@@ -2221,6 +2403,15 @@
 
   <!-- Home customisation, for the active launcher: Glasshouse Home's own options
        while it is on, Bar/Minimal/custom rows, or LG's Home's layout and system apps -->
+  <div id="home-studio">
+  <details id="home-model" open hidden ontoggle="if (!this.hidden) renderHomeModel()">
+    <summary data-t="ha.bar.preview">Preview</summary>
+    <button type="button" onclick="expandHomeModel()" aria-label="Preview" data-t-aria-label="ha.bar.preview">
+      <span id="home-model-screen" class="hmv-tv" aria-hidden="true"></span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+    </button>
+  </details>
+  <div class="hmv-editor">
   <div id="home-custom" hidden>
   <div class="pv-sec" data-t="home.customisation">Home customisation</div>
   <div class="home-presets home-gh-row" id="home-presets" hidden>
@@ -2388,13 +2579,6 @@
         <div class="prot-desc" data-t="home.closeToInputDesc">When an app closes, the TV goes back to its last input, such as Live TV or HDMI, instead of opening Glasshouse Home. The Home button still opens Glasshouse Home. An app opened over a Glasshouse IPTV channel goes back to that channel.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-close-to-input" onclick="homeCloseToInput()">&mdash;</button></div>
-    </div>
-    <div class="prot-row home-gh-row home-show-row" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="home.showPointer">Magic Remote pointer</div>
-        <div class="prot-desc" data-t="home.showPointerDesc">With the pointer off, use the arrows or wheel to move and OK to open the highlighted tile.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="home-show-pointer" onclick="homeShow('showPointer')">&mdash;</button></div>
     </div>
     <div id="home-wheel-row" class="prot-row" hidden>
       <label class="prot-title" for="home-wheel-direction" data-t="home.wheelDirection">Magic Remote wheel</label>
@@ -2866,9 +3050,9 @@
   <div class="sub" data-home-sub="appearance" data-t="home.colours.desc">The text on Glasshouse Home, the highlight behind the chosen tile, and the accent that frames it and marks what was last on. The quieter text is a shade of the text colour.</div>
   <div class="home-looks" id="home-looks" data-home-sub="appearance"></div>
   <div class="home-custom" data-home-sub="appearance">
-    <label><input type="color" id="home-col-text" onchange="homeCustomColours()"> <span data-t="home.colours.text">Text</span></label>
-    <label><input type="color" id="home-col-accent" onchange="homeCustomColours()"> <span data-t="home.colours.accent">Accent</span></label>
-    <label><input type="color" id="home-col-highlight" onchange="homeCustomHighlight()"> <span data-t="home.colours.highlight">Tile highlight</span></label>
+    <label><input type="color" id="home-col-text" oninput="q('home-model-screen').style.setProperty('--hmv-text',this.value)" onchange="homeCustomColours()"> <span data-t="home.colours.text">Text</span></label>
+    <label><input type="color" id="home-col-accent" oninput="q('home-model-screen').style.setProperty('--hmv-accent',this.value)" onchange="homeCustomColours()"> <span data-t="home.colours.accent">Accent</span></label>
+    <label><input type="color" id="home-col-highlight" oninput="q('home-model-screen').style.setProperty('--hmv-highlight',this.value)" onchange="homeCustomHighlight()"> <span data-t="home.colours.highlight">Tile highlight</span></label>
     <button type="button" class="pill idle" id="home-col-reset" onclick="homeSaveLayout({ colours: homeDefaultLook(), tileHighlight: null })" data-t="home.colours.reset">Use the default colours</button>
   </div>
 
@@ -2952,6 +3136,13 @@
   </div>
   </div>
 
+  </div>
+  </div>
+  <dialog id="home-model-dialog" aria-label="Preview" data-t-aria-label="ha.bar.preview" onclick="this.close()" onclose="this.querySelector('div').replaceChildren()">
+    <button type="button" aria-label="Close" data-t-aria-label="remote.close">&times;</button>
+    <div></div>
+  </dialog>
+
   <div id="home-community-panel" data-home-top-panel="community">
     <div class="ss-gallery-head home-comm-head">
       <div>
@@ -3014,11 +3205,10 @@
   </div>
 
   <details class="pv-d" id="pv-adv" ontoggle="if(this.open) loadLocalCheck()">
-  <summary><span data-t="tab.advanced">Advanced</span> <span class="cur" data-t="pv.advanced.sub">Every setting, one by one</span></summary>
+  <summary><span data-t="tab.advanced">Advanced</span></summary>
 
   <div class="pv-ab">
     <div class="pv-h" data-t="pv.adblock">Ad &amp; telemetry blocker</div>
-    <div class="pv-sub" data-t="pv.adblock.desc">Stops the TV reaching LG's ad, tracking and diagnostics servers.</div>
     <div class="hm-grid hm-grid-3" id="ab-cards">
       <button type="button" class="ss-card" id="ab-off" onclick="setAdBlockMode('off')">&mdash;</button>
       <button type="button" class="ss-card" id="ab-ads" onclick="setAdBlockMode('ads')">&mdash;</button>
@@ -3026,99 +3216,19 @@
     </div>
     <div class="sub" id="adblock-detail" style="margin-top:14px" hidden>&mdash;</div>
     <div class="pv-note" id="adblock-reconnect" hidden data-t="pv.adblock.reconnect">LG's apps, such as the Content Store and LG Channels, can take about a minute to connect again. If one shows an error, exit it and open it again after a minute.</div>
-    <div class="pv-note warn" id="adblock-help" hidden data-t="pv.adblock.troubleshoot">If an app or one of LG's
-      services stops working while the blocker is on, switch it off to check whether it is the cause.</div>
-    <div class="pv-note warn"><b data-t="pv.adblock.full.warn">Everything also blocks LG's platform services, so
-      the LG ThinQ app can no longer control the TV, and the app store, software updates and LG
-      Channels may stop working.</b> <span data-t="pv.adblock.full.search">Where it blocks LG's search, Glasshouse Home's
-      search is hidden until the blocker is back on Ads &amp; telemetry or off.</span> <span data-t="pv.adblock.full.updates">To stop only system updates, use Block TV software
-      updates in the Advanced tab.</span> <span data-t="pv.adblock.full.pushed">It also stops LG force-pushing promoted apps to the TV; to remove those while keeping the LG Content Store working, use Remove LG-pushed apps in the Apps tab.</span></div>
-  </div>
-
-  <section class="pv-ab" id="local-check-box" aria-labelledby="local-check-title">
-    <div class="pv-h" id="local-check-title" data-t="pv.connectivity.title">Internet connection</div>
-    <div class="pv-sub" data-t="pv.connectivity.intro">AirPlay may refuse to connect if your router blocks internet access for the TV. Glasshouse can make webOS think the TV is online. Your router settings stay the same.</div>
-    <div class="pv-note" id="local-check-dns-only" hidden data-t="pv.connectivity.dnsOnly">This TV’s config lists DNS-only checks, though some firmware still sends an HTTP check. If AirPlay won’t connect, make sure your router answers DNS lookups or use Simulate internet access.</div>
-    <div class="hm-grid hm-grid-3" id="local-check-modes" role="group" aria-label="Internet check mode" data-t-aria-label="pv.connectivity.mode">
-      <button type="button" class="ss-card" id="local-check-lg" disabled onclick="loadLocalCheck(false)"></button>
-      <button type="button" class="ss-card" id="local-check-custom" disabled onclick="editCustom()" aria-controls="custom-box"></button>
-      <button type="button" class="ss-card" id="local-check-sim" disabled onclick="loadLocalCheck(true)"></button>
-    </div>
-    <div id="custom-box" hidden>
-      <label class="pv-h" for="custom-url" data-t="pv.customCheck.label">Connectivity check URL</label>
-      <div class="pv-sub" id="custom-help" data-t="pv.customCheck.help">Enter a public HTTPS URL without credentials or query parameters. The TV sends a HEAD request and accepts 2xx responses. Redirects are not followed.</div>
-      <form class="toast-form" style="flex-wrap:wrap" onsubmit="event.preventDefault();submitCustom(false)">
-        <input id="custom-url" type="text" inputmode="url" required maxlength="1024" translate="no" placeholder="https://…" aria-describedby="custom-help" autocomplete="off" spellcheck="false" style="flex:1 1 240px;min-width:0" oninput="q('custom-box').dataset.edit='yes';q('custom-cancel').hidden=false;customResult(null)">
-        <button id="custom-test" type="submit" data-t="pv.customCheck.test">Test URL</button>
-        <button id="custom-apply" type="button" onclick="submitCustom(true)" data-t="pv.customCheck.apply">Enable</button>
-        <button id="custom-cancel" type="button" onclick="cancelCustom()" data-t="pv.customCheck.cancel">Cancel</button>
-      </form>
-      <div id="custom-current" class="pv-sub" style="overflow-wrap:anywhere" hidden></div>
-      <div id="custom-result" class="pv-sub" role="status"></div>
-    </div>
-    <div class="pv-note" id="custom-dns-warning" hidden data-t="pv.customCheck.note">The TV still needs a DNS response for the LG test domain. A DNS blocker may be preventing the check.</div>
-    <div class="pv-note" id="local-check-dns-warning" hidden data-t="pv.connectivity.dnsWarning">If Pi-hole or another DNS filter blocks lgtvonline.lge.com, allow DNS lookups for this domain so simulation can work. You can keep internet access blocked on your router.</div>
-    <div id="local-check-row" aria-live="polite"></div>
-    <details class="pv-d" id="local-check-details" ontoggle="refreshConnectionDetails()">
-      <summary><span data-t="pv.connectivity.details">Test details</span><span class="cur" translate="no">ConnMan</span></summary>
-      <div id="local-check-info"></div>
-      <div id="local-check-service"></div>
+    <details class="pv-d" id="ab-compare">
+      <summary id="ab-compare-title" data-t="pv.adblock.compare">Compare what each mode blocks</summary>
+      <table id="ab-table" aria-labelledby="ab-compare-title"></table>
+      <div class="pv-note warn" id="adblock-help" hidden data-t="pv.adblock.troubleshoot">If an app or one of LG's
+        services stops working while the blocker is on, switch it off to check whether it is the cause.</div>
+      <div class="pv-note warn"><b data-t="pv.adblock.full.warn">Everything also blocks LG's platform services, so
+        the LG ThinQ app can no longer control the TV, and the app store, software updates and LG
+        Channels may stop working.</b> <span data-t="pv.adblock.full.search">Where it blocks LG's search, Glasshouse Home's
+        search is hidden until the blocker is back on Ads &amp; telemetry or off.</span> <span data-t="pv.adblock.full.updates">To stop only system updates, use Block TV software
+        updates in the Advanced tab.</span> <span data-t="pv.adblock.full.pushed">It also stops LG force-pushing promoted apps to the TV; to remove those while keeping the LG Content Store working, use Remove LG-pushed apps in the Apps tab.</span></div>
     </details>
-  </section>
-
-  <div class="pv-adid-sec">
-    <div class="pv-h" data-t="pv.adid">Advertising identifier</div>
-    <div class="pv-sub" data-t="pv.adid.desc">A unique ID your TV hands to advertisers so they can recognise it and
-      target ads at you. Resetting it breaks the link to any profile built from past activity.</div>
-    <div class="pv-adid-rows">
-      <div id="pv-adid"></div>
-      <div id="pv-lmt"></div>
-    </div>
-    <div class="sub" id="pv-adnote" style="margin-top:8px"></div>
-    <div class="btns" style="margin-top:14px;max-width:520px">
-      <button id="adid-reset" onclick="privAction('resetAdId')" data-t="pv.adid.reset">Reset advertising ID</button>
-      <button id="adcookies-clear" onclick="privAction('clearAdCookies')" data-t="pv.cookies.clear">Clear ad cookies</button>
-    </div>
   </div>
 
-  <details class="pv-d" id="pv-promo-d" hidden>
-  <summary><span data-t="pv.promotions">LG ads and promotions</span> <span class="cur" id="pv-promo-cur"></span></summary>
-  <div class="prot-table" id="pv-promo"></div>
-  </details>
-
-  <details class="pv-d" id="pv-uploads-d" hidden>
-  <summary><span data-t="pv.uploads">Log uploads to LG</span> <span class="cur" id="pv-uploads-cur"></span></summary>
-  <div class="pv-sub" data-t="pv.uploads.desc">Whether the TV may send its logs and fault reports to LG. LG&rsquo;s own menus have no switch for these; off keeps them on the TV.</div>
-  <div class="prot-table" id="pv-uploads"></div>
-  </details>
-
-  <details class="pv-d" id="pv-hbbtv-d" hidden>
-  <summary><span data-t="pv.hbbtv">TV channels online</span></summary>
-  <div class="prot-table" id="pv-hbbtv" data-reload="loadPrivacy"></div>
-  </details>
-
-  <details class="pv-d">
-  <summary><span data-t="pv.consent">What LG is allowed to collect</span> <span class="cur" id="pv-consent-cur"></span></summary>
-  <div class="pv-sub"><span data-t="pv.consent.desc">These are the agreements recorded on the TV.</span>
-    <b data-t="pv.consent.private">Off is the private setting.</b></div>
-  <div id="pv-consent" class="pv-list"></div>
-  <div class="pv-note" id="pv-consent-note"></div>
-  </details>
-
-  <details class="pv-d">
-  <summary><span data-t="pv.runningNow">What&rsquo;s running now</span> <span class="cur" id="pv-running-cur"></span></summary>
-  <div class="pv-sub" data-t="pv.runningNow.desc">What LG's collection machinery is doing at this moment, which is a
-    separate question from what it is permitted to collect.</div>
-  <!-- The feature and the process behind it are different questions: ACR can
-       report "not running" while acr2 is alive, which read as a contradiction
-       when the two sat in one list. -->
-  <div class="pv-list">
-    <div class="pv-grp"><div class="pv-g"><span data-t="pv.recognition">Recognition</span></div><div id="pv-live"></div></div>
-    <div class="pv-grp"><div class="pv-g"><span data-t="pv.diagnostics">Diagnostics services</span></div><div id="pv-daemons"></div></div>
-    <div class="pv-grp" id="pv-mic-grp" hidden><div class="pv-g"><span data-t="pv.microphone">Microphone</span></div><div id="pv-mic"></div></div>
-  </div>
-  <div class="pv-note" id="pv-running-note"></div>
-  </details>
   <details class="pv-d" id="disc-adblock-custom">
   <summary><span data-t="pv.adblock.custom">Custom ad blocking</span> <span class="cur" id="abc-summary"></span></summary>
   <div class="pv-sub" data-t="pv.adblock.custom.desc">Use your own hosts file to customise what the ad blocker blocks.
@@ -3158,16 +3268,133 @@
   <input type="file" id="abc-file" accept=".txt,.hosts,text/plain" hidden onchange="uploadCustomHosts(this)">
   <div class="sub" id="abc-detail" role="status" aria-live="polite"></div>
   </details>
+
+  <section class="pv-ab" id="local-check-box" aria-labelledby="local-check-title">
+    <div class="pv-h" id="local-check-title" data-t="pv.connectivity.title">Internet connection</div>
+    <div class="pv-sub" data-t="pv.connectivity.intro">AirPlay may refuse to connect if your router blocks internet access for the TV. Glasshouse can make webOS think the TV is online. Your router settings stay the same.</div>
+    <div class="pv-note" id="local-check-dns-only" hidden data-t="pv.connectivity.dnsOnly">This TV’s config lists DNS-only checks, though some firmware still sends an HTTP check. If AirPlay won’t connect, make sure your router answers DNS lookups or use Simulate internet access.</div>
+    <div class="hm-grid hm-grid-3" id="local-check-modes" role="group" aria-label="Internet check mode" data-t-aria-label="pv.connectivity.mode">
+      <button type="button" class="ss-card" id="local-check-lg" disabled onclick="loadLocalCheck(false)"></button>
+      <button type="button" class="ss-card" id="local-check-custom" disabled onclick="editCustom()" aria-controls="custom-box"></button>
+      <button type="button" class="ss-card" id="local-check-sim" disabled onclick="loadLocalCheck(true)"></button>
+    </div>
+    <div id="custom-box" hidden>
+      <label class="pv-h" for="custom-url" data-t="pv.customCheck.label">Connectivity check URL</label>
+      <div class="pv-sub" id="custom-help" data-t="pv.customCheck.help">Enter a public HTTPS URL without credentials or query parameters. The TV sends a HEAD request and accepts 2xx responses. Redirects are not followed.</div>
+      <form class="toast-form" style="flex-wrap:wrap" onsubmit="event.preventDefault();submitCustom(false)">
+        <input id="custom-url" type="text" inputmode="url" required maxlength="1024" translate="no" placeholder="https://…" aria-describedby="custom-help" autocomplete="off" spellcheck="false" style="flex:1 1 240px;min-width:0" oninput="q('custom-box').dataset.edit='yes';q('custom-cancel').hidden=false;customResult(null)">
+        <button id="custom-test" type="submit" data-t="pv.customCheck.test">Test URL</button>
+        <button id="custom-apply" type="button" onclick="submitCustom(true)" data-t="pv.customCheck.apply">Enable</button>
+        <button id="custom-cancel" type="button" onclick="cancelCustom()" data-t="pv.customCheck.cancel">Cancel</button>
+      </form>
+      <div id="custom-current" class="pv-sub" style="overflow-wrap:anywhere" hidden></div>
+      <div id="custom-result" class="pv-sub" role="status"></div>
+    </div>
+    <div class="pv-note" id="custom-dns-warning" hidden data-t="pv.customCheck.note">The TV still needs a DNS response for the LG test domain. A DNS blocker may be preventing the check.</div>
+    <div class="pv-note" id="local-check-dns-warning" hidden data-t="pv.connectivity.dnsWarning">If Pi-hole or another DNS filter blocks lgtvonline.lge.com, allow DNS lookups for this domain so simulation can work. You can keep internet access blocked on your router.</div>
+    <div id="local-check-row" aria-live="polite"></div>
+    <details class="pv-d" id="local-check-details" ontoggle="refreshConnectionDetails()">
+      <summary><span data-t="pv.connectivity.details">Test details</span><span class="cur" translate="no">ConnMan</span></summary>
+      <div id="local-check-info"></div>
+      <div id="local-check-service"></div>
+    </details>
+  </section>
+
+  <details class="pv-d pv-adid-sec">
+    <summary><span data-t="pv.adid">Advertising identifier</span> <span class="cur" id="pv-adid-cur"></span></summary>
+    <div class="pv-sub" data-t="pv.adid.desc">A unique ID your TV hands to advertisers so they can recognise it and
+      target ads at you. Resetting it breaks the link to any profile built from past activity.</div>
+    <div class="pv-adid-rows">
+      <div id="pv-adid"></div>
+      <div id="pv-lmt"></div>
+    </div>
+    <div class="sub" id="pv-adnote" style="margin-top:8px"></div>
+    <div class="btns" style="margin-top:14px;max-width:520px">
+      <button id="adid-reset" onclick="privAction('resetAdId')" data-t="pv.adid.reset">Reset advertising ID</button>
+      <button id="adcookies-clear" onclick="privAction('clearAdCookies')" data-t="pv.cookies.clear">Clear ad cookies</button>
+    </div>
+  </details>
+
+  <details class="pv-d" id="pv-promo-d" hidden>
+  <summary><span data-t="pv.promotions">LG ads and promotions</span> <span class="cur" id="pv-promo-cur"></span></summary>
+  <div class="prot-table" id="pv-promo"></div>
+  </details>
+
+  <details class="pv-d" id="pv-uploads-d" hidden>
+  <summary><span data-t="pv.uploads">Log uploads to LG</span> <span class="cur" id="pv-uploads-cur"></span></summary>
+  <div class="pv-sub" data-t="pv.uploads.desc">Whether the TV may send its logs and fault reports to LG. LG&rsquo;s own menus have no switch for these; off keeps them on the TV.</div>
+  <div class="prot-table" id="pv-uploads"></div>
+  </details>
+
+  <details class="pv-d" id="pv-hbbtv-d" hidden>
+  <summary><span data-t="pv.hbbtv">TV channels online</span></summary>
+  <div class="prot-table" id="pv-hbbtv" data-reload="loadPrivacy"></div>
+  </details>
+
+  <details class="pv-d">
+  <summary><span data-t="pv.consent">What LG is allowed to collect</span> <span class="cur" id="pv-consent-cur"></span></summary>
+  <div class="pv-sub"><span data-t="pv.consent.desc">These are the agreements recorded on the TV.</span>
+    <b data-t="pv.consent.private">Off is the private setting.</b></div>
+  <div id="pv-consent" class="pv-list"></div>
+  <div class="pv-note" id="pv-consent-note"></div>
+  </details>
+
+  <details class="pv-d">
+  <summary><span data-t="pv.runningNow">What&rsquo;s running now</span> <span class="cur" id="pv-running-cur"></span></summary>
+  <div class="pv-sub" data-t="pv.runningNow.desc">What LG's collection machinery is doing at this moment, which is a
+    separate question from what it is permitted to collect.</div>
+  <!-- The feature and the process behind it are different questions: ACR can
+       report "not running" while acr2 is alive, which read as a contradiction
+       when the two sat in one list. -->
+  <div class="pv-list">
+    <div class="pv-grp"><div class="pv-g"><span data-t="pv.recognition">Recognition</span></div><div id="pv-live"></div></div>
+    <div class="pv-grp"><div class="pv-g"><span data-t="pv.diagnostics">Diagnostics services</span></div><div id="pv-daemons"></div></div>
+    <div class="pv-grp" id="pv-mic-grp" hidden><div class="pv-g"><span data-t="pv.microphone">Microphone</span></div><div id="pv-mic"></div></div>
+  </div>
+  <div class="pv-note" id="pv-running-note"></div>
+  </details>
   </details>
 </section>
 
 <section class="priv panel" id="mqttpane" role="tabpanel" hidden>
   <div class="lbl" translate="no">Home Assistant</div>
-  <div class="pv-sub ha-intro" data-t="ha.tab.intro">Glasshouse and Home Assistant work together in two ways. Set up either or both: each says what it gives you.</div>
-
+  <div class="ha-bridge" dir="ltr">
+    <div class="ha-end">
+      <svg viewBox="0 0 200 130" aria-hidden="true">
+        <rect x="8" y="7" width="184" height="104" rx="4"/>
+        <rect x="12" y="11" width="176" height="96" rx="1.5" opacity=".32"/>
+        <path d="M81 111l-5 9h48l-5-9M63 121h74"/>
+      </svg>
+      <span translate="no">Glasshouse</span>
+    </div>
+    <div class="ha-paths">
+      <button type="button" id="ha-path" aria-labelledby="ha-path-name ha-title ha-goal-txt" onclick="haGoTo('ha-api-section')">
+        <i></i><span translate="no" id="ha-path-name">API</span><i></i>
+      </button>
+      <button type="button" id="mqtt-path" aria-labelledby="mqtt-path-name mqtt-title mqtt-goal-txt" onclick="haGoTo('mqtt-section')">
+        <i></i><span translate="no" id="mqtt-path-name">MQTT</span><i></i>
+      </button>
+    </div>
+    <div class="ha-end">
+      <svg viewBox="0 0 200 130" aria-hidden="true">
+        <path d="M18 29 62 9l120 10v82l-44 20-120-10Z" stroke-linejoin="round"/>
+        <path d="M18 29l120 10 44-20M138 39v82"/>
+        <path opacity=".45" d="M18 56l120 10 44-20M18 84l120 10 44-20"/>
+        <g transform="matrix(1 .08333 0 1 18 29)">
+          <path opacity=".65" d="M14 14h51M14 41h51M14 68h51"/>
+          <g fill="currentColor" stroke="none" class="ha-lights">
+            <circle cx="105" cy="14" r="2.5"/>
+            <circle cx="105" cy="41" r="2.5"/>
+            <circle cx="105" cy="68" r="2.5"/>
+          </g>
+        </g>
+      </svg>
+      <span translate="no">Home Assistant</span>
+    </div>
+  </div>
   <div class="ha-goals">
     <div class="ha-goal">
-      <div class="ha-goal-h" data-t="ha.goal.show">Show Home Assistant on the TV</div>
+      <div class="ha-goal-h" id="ha-title" data-t="ha.goal.show">Show Home Assistant on the TV</div>
       <ul class="ha-goal-what">
         <li data-t="ha.goal.show.bar">A control bar for lights, heating and blinds over whatever is playing</li>
         <li data-t="ha.goal.show.home">A Home Assistant row and values beside the clock on Glasshouse Home</li>
@@ -3176,13 +3403,13 @@
       </ul>
       <div class="ha-goal-needs" data-t="ha.goal.show.needs">Needs your Home Assistant's address and a token.</div>
       <div class="ha-goal-st">
-        <span class="mqtt-dot idle" id="ha-goal-dot"></span>
+        <span class="mqtt-dot idle" id="ha-goal-dot"></span><b translate="no">API</b>
         <span class="ha-goal-txt" id="ha-goal-txt">&mdash;</span>
         <button type="button" class="pill idle" id="ha-goal-btn" onclick="haGoTo('ha-api-section')">&mdash;</button>
       </div>
     </div>
     <div class="ha-goal">
-      <div class="ha-goal-h" data-t="ha.goal.mqtt">Let Home Assistant see and control this TV</div>
+      <div class="ha-goal-h" id="mqtt-title" data-t="ha.goal.mqtt">Let Home Assistant see and control this TV</div>
       <ul class="ha-goal-what">
         <li data-t="ha.goal.mqtt.device">The TV as a device: power, volume, inputs, apps and its readings</li>
         <li data-t="ha.goal.mqtt.send">Notifications, questions and a doorbell camera on the TV from automations</li>
@@ -3190,7 +3417,7 @@
       </ul>
       <div class="ha-goal-needs" data-t="ha.goal.mqtt.needs">Needs an MQTT broker, such as Home Assistant's Mosquitto add-on.</div>
       <div class="ha-goal-st">
-        <span class="mqtt-dot idle" id="mqtt-goal-dot"></span>
+        <span class="mqtt-dot idle" id="mqtt-goal-dot"></span><b translate="no">MQTT</b>
         <span class="ha-goal-txt" id="mqtt-goal-txt">&mdash;</span>
         <button type="button" class="pill idle" id="mqtt-goal-btn" onclick="haGoTo('mqtt-section')">&mdash;</button>
       </div>
@@ -3630,33 +3857,55 @@
   </div>
 
   <div class="upd" data-server-sub="general">
-    <!-- The version and how Glasshouse updates, beside the release notes. -->
+    <div class="upd-overview">
+      <div class="upd-summary">
+        <div class="upd-identity">
+          <svg class="upd-stack" viewBox="0 0 104 106" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+            <defs><g id="upd-unit">
+              <path d="M5 27 52 4l47 23v13L52 63 5 40Z" fill="var(--bg)"/>
+              <path d="m5 27 47 23 47-23M52 50v13"/>
+              <path d="m14 31.5 38-18.6 38 18.6M23 36l29-14 29 14M32 40l20-9.5L72 40" opacity=".2"/>
+              <path d="m12 37 15 7.4M73 46l18-9" stroke-linecap="round" opacity=".7"/>
+              <circle cx="42" cy="51.5" r="1.6" fill="currentColor" stroke="none"/>
+            </g></defs>
+            <use href="#upd-unit" y="38"/>
+            <use href="#upd-unit" y="19"/>
+            <use href="#upd-unit"/>
+          </svg>
+          <div>
+            <div class="upd-ver-top">
+              <span class="lbl" data-t="server.versionLabel">Version</span>
+              <span class="pill idle" id="upd-pill">&mdash;</span>
+            </div>
+            <div class="upd-ver"><span id="upd-title" translate="no">&mdash;</span><span class="upd-build" id="upd-build" translate="no" hidden></span></div>
+          </div>
+        </div>
+        <div class="upd-health" id="server-health-row" hidden>
+          <div id="server-badge-mem" hidden>
+            <span class="lbl" data-t="metrics.memory">Memory</span>
+            <div class="upd-reading" id="server-rss"></div>
+          </div>
+          <div id="server-badge-uptime" hidden>
+            <span class="lbl" data-t="tools.uptime">Uptime</span>
+            <div class="upd-reading" id="server-uptime"></div>
+          </div>
+        </div>
+        <div class="upd-btns" id="upd-btns">
+          <button type="button" class="pill idle" id="upd-check" onclick="checkNow()" data-t="server.checkNow">Check now</button>
+          <button type="button" class="pill warn" id="upd-install" hidden onclick="installUpdate()"></button>
+        </div>
+      </div>
+      <div class="prot-desc" id="upd-desc" hidden></div>
+      <div class="upd-prog" id="upd-prog" hidden>
+        <div class="upd-step" id="upd-step"></div>
+        <div class="track"><b id="upd-bar"></b></div>
+      </div>
+      <div class="sub" id="upd-msg" role="status"></div>
+      <button type="button" class="link-btn" id="upd-rollback" hidden onclick="rollbackUpdate()"></button>
+    </div>
+
     <div class="upd-top">
       <div class="upd-left">
-        <div class="upd-ver-block">
-          <div class="upd-ver-top"><span class="lbl" data-t="server.versionLabel">Version</span></div>
-          <!-- The version, and beside it whether a newer one is out. -->
-          <div class="upd-ver-line">
-            <div class="upd-ver"><span id="upd-title" translate="no">&mdash;</span><span class="upd-build" id="upd-build" translate="no" hidden></span></div>
-            <span class="pill idle" id="upd-pill">&mdash;</span>
-          </div>
-          <!-- How the server itself is doing: shown once the server reports it. -->
-          <div class="upd-health" id="server-health-row" hidden>
-            <span id="server-badge-mem" hidden></span>
-            <span id="server-badge-uptime" hidden></span>
-          </div>
-          <div class="prot-desc" id="upd-desc" hidden></div>
-          <div class="upd-btns" id="upd-btns">
-            <button type="button" class="pill idle" id="upd-check" onclick="checkNow()" data-t="server.checkNow">Check now</button>
-            <button type="button" class="pill warn" id="upd-install" hidden onclick="installUpdate()"></button>
-          </div>
-          <div class="upd-prog" id="upd-prog" hidden>
-            <div class="upd-step" id="upd-step"></div>
-            <div class="track"><b id="upd-bar"></b></div>
-          </div>
-          <div class="sub" id="upd-msg"></div>
-          <button type="button" class="link-btn" id="upd-rollback" hidden onclick="rollbackUpdate()"></button>
-        </div>
         <div class="pv-g upd-opts-h" data-t="server.updates">Updates</div>
         <div class="prot-table upd-opts">
           <div class="prot-row">
@@ -3686,28 +3935,29 @@
       <div class="upd-notes" id="upd-notes-row" hidden>
         <div class="upd-new" id="upd-new"></div>
       </div>
-    </div>
-
-    <div class="pv-g" data-t="server.thisTv">This TV</div>
-    <div class="prot-table">
-      <div class="prot-row">
-        <div class="prot-main">
-          <div class="prot-title" data-t="server.tvName.title">TV name</div>
-          <div class="prot-desc" data-t="server.tvName.desc">Shown under Glasshouse in the sidebar and as the TV's name in Home Assistant. Left empty, it is LG and the model.</div>
-          <form class="toast-form" id="tvname-form" onsubmit="event.preventDefault();saveTvName();">
-            <input type="text" id="tvname-input" maxlength="64" autocomplete="off" spellcheck="false"
-              aria-label="TV name" data-t-aria-label="server.tvName.title" oninput="this.dataset.dirty='1'">
-            <button type="submit" id="tvname-save" data-t="server.tvName.save">Save</button>
-          </form>
+      <div class="upd-tv">
+        <div class="pv-g" data-t="server.thisTv">This TV</div>
+        <div class="prot-table">
+          <div class="prot-row">
+            <div class="prot-main">
+              <div class="prot-title" data-t="server.tvName.title">TV name</div>
+              <div class="prot-desc" data-t="server.tvName.desc">Shown under Glasshouse in the sidebar and as the TV's name in Home Assistant. Left empty, it is LG and the model.</div>
+              <form class="toast-form" id="tvname-form" onsubmit="event.preventDefault();saveTvName();">
+                <input type="text" id="tvname-input" maxlength="64" autocomplete="off" spellcheck="false"
+                  aria-label="TV name" data-t-aria-label="server.tvName.title" oninput="this.dataset.dirty='1'">
+                <button type="submit" id="tvname-save" data-t="server.tvName.save">Save</button>
+              </form>
+            </div>
+          </div>
+          <!-- Hidden where the TV will not take the app; renderTvApp shows it. -->
+          <div class="prot-row" id="tvapp-row" hidden>
+            <div class="prot-main">
+              <div class="prot-title" data-t="server.tvApp.title">App on the TV's home screen</div>
+              <div class="prot-desc" id="tvapp-desc"></div>
+            </div>
+            <div class="prot-status"><button type="button" class="pill idle" id="tvapp-btn" onclick="toggleTvApp()">&mdash;</button></div>
+          </div>
         </div>
-      </div>
-      <!-- Hidden where the TV will not take the app; renderTvApp shows it. -->
-      <div class="prot-row" id="tvapp-row" hidden>
-        <div class="prot-main">
-          <div class="prot-title" data-t="server.tvApp.title">App on the TV's home screen</div>
-          <div class="prot-desc" id="tvapp-desc"></div>
-        </div>
-        <div class="prot-status"><button type="button" class="pill idle" id="tvapp-btn" onclick="toggleTvApp()">&mdash;</button></div>
       </div>
     </div>
 
@@ -3929,11 +4179,11 @@
 
     <div class="pv-g" data-t="server.experimental">Experimental features</div>
     <div class="prot-table">
-      <div class="prot-row">
+      <div class="prot-row" id="exp-tilehiding-row">
         <div class="prot-main">
           <div class="prot-title" data-t="server.experimental.tileHiding">Home screen tile hiding</div>
           <div class="prot-desc" data-t="server.experimental.tileHiding.short">Allows hiding built-in apps from the Home screen, on the Home tab.</div>
-          <div class="prot-desc" data-t="server.experimental.tileHiding.warn">On some TVs this has left the picture or sound off until the TV was unplugged. On webOS 10 and later, multiple issues have been reported including black screen and stuck picture settings.</div>
+          <div class="prot-desc" data-t="server.experimental.tileHiding.warn">On some TVs this has left the picture or sound off until the TV was unplugged.</div>
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="exp-tilehiding" onclick="toggleExpTileHiding()">&mdash;</button></div>
       </div>
@@ -3943,6 +4193,14 @@
           <div class="prot-desc" data-t="server.experimental.homeLayout.short">Allows switching off parts of LG&rsquo;s Home screen on webOS 10 and 11, on the Home tab.</div>
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="exp-homelayout" onclick="toggleHomeLayoutAllowed('exp-homelayout')">&mdash;</button></div>
+      </div>
+      <div class="prot-row" id="exp-fullscreen-row" hidden>
+        <div class="prot-main">
+          <div class="prot-title" data-t="server.experimental.fullscreen">Faster fullscreen switching</div>
+          <div class="prot-desc" data-t="server.experimental.fullscreen.short">Shortens the wait for the remote to respond when opening Home or switching between fullscreen apps. Affects all fullscreen apps.</div>
+          <div class="prot-desc" data-t="server.experimental.fullscreen.warning">Tested on one TV. If anything goes wrong, switch this off and restart the TV.</div>
+        </div>
+        <div class="prot-status"><button type="button" class="pill idle" id="exp-fullscreen" onclick="toggleFastFullscreen()">&mdash;</button></div>
       </div>
       <div class="prot-row" id="exp-palmbus-row" hidden>
         <div class="prot-main">
@@ -4229,6 +4487,11 @@
         <div class="prot-table" id="ss-art-folders"></div>
         <div class="set-browse" id="ss-art-browse" hidden></div>
       </section>
+      <section class="set-sec" aria-labelledby="frame-sec-immich">
+        <h3 class="pv-g" id="frame-sec-immich" translate="no">Immich</h3>
+        <div class="prot-table" id="ss-art-immich"></div>
+        <div class="set-browse" id="ss-art-immich-box" hidden></div>
+      </section>
       <section class="set-sec" aria-labelledby="frame-sec-show">
         <h3 class="pv-g" id="frame-sec-show" data-t="ss.art.show">Showing them</h3>
         <div class="prot-table">
@@ -4321,6 +4584,21 @@
       </div>
     </form>
   </div>
+  <div id="tvm-guide" class="modal-backdrop tvm-bulk" hidden onclick="if(event.target===this)tvgClose()">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="tvm-guide-h">
+      <h3 id="tvm-guide-h">&mdash;</h3>
+      <p class="tvm-same-desc" id="tvm-guide-state" role="status" aria-live="polite">&mdash;</p>
+      <div class="chips" id="tvm-guide-modes"></div>
+      <input type="search" id="tvm-guide-find" class="tvm-input" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Find a channel in the guides" data-t-placeholder="home.tvm.guide.find" aria-label="Find a channel in the guides" data-t-aria-label="home.tvm.guide.find" oninput="tvgFind()" hidden>
+      <div class="tvm-sub" id="tvm-guide-count" role="status" aria-live="polite"></div>
+      <ul class="tvm-bulk-list tvm-same-list" id="tvm-guide-list"></ul>
+      <div class="tvm-sub" id="tvm-guide-note"></div>
+      <div class="btns">
+        <button type="button" class="on" id="tvm-guide-done" onclick="tvgClose()" data-t="ha.picker.done">Done</button>
+        <button type="button" id="tvm-guide-back" onclick="tvgOpen(null)" data-t="home.tvm.back" hidden>Back</button>
+      </div>
+    </div>
+  </div>
   <div id="tvm-bulk" class="modal-backdrop tvm-bulk" hidden onclick="if(event.target===this)tvmBulkClose()">
     <form class="modal-card" role="dialog" aria-modal="true" aria-labelledby="tvm-bulk-h" onsubmit="event.preventDefault();tvmBulkSave();">
       <h3 id="tvm-bulk-h"></h3>
@@ -4377,6 +4655,7 @@
 <script src="/assets/ui/appearance.js"></script>
 <script src="/assets/ui/iptv.js"></script>
 <script src="/assets/ui/tvchannels.js"></script>
+<script src="/assets/ui/tvguide.js"></script>
 <script src="/assets/ui/audio.js"></script>
 <script src="/assets/ui/soundbar.js"></script>
 <script src="/assets/ui/sonos.js"></script>

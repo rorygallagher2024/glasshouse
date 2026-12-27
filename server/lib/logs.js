@@ -553,7 +553,7 @@ function redact(str) {
     // Bearer authorization tokens
     .replace(/(Bearer\s+)[A-Za-z0-9_\-\.]+/gi, '$1<REDACTED>')
     // Key-value credentials (e.g. password: "foo", secret = "bar")
-    .replace(/(["']?(?:password|passwd|secret|client_secret|access_token|refresh_token)["']?\s*[:=]\s*["']?)[^"',\s}]+(["']?)/gi, '$1<REDACTED>$2')
+    .replace(/(["']?(?:password|passwd|x-api-key|api[_-]?key|secret|client_secret|access_token|refresh_token)["']?\s*[:=]\s*["']?)[^"',\s}]+(["']?)/gi, '$1<REDACTED>$2')
     // Serial numbers and device IDs (e.g. serialNumber: "301NDXK0C912")
     .replace(/(["']?(?:serial(?:_?number)?|device_?id|esn)["']?\s*[:=]\s*["']?)[A-Za-z0-9_-]{6,}(["']?)/gi, '$1<SERIAL>$2')
     // Postcodes and coordinates (pqcontroller reports "zip_code":"sw1a1aa" on a C2)

@@ -9,7 +9,7 @@ var source = fs.readFileSync(path.join(__dirname, '../server/assets/ui/apps.js')
 source = source.slice(source.indexOf('const RK_GROUPS'), source.indexOf('// Opens a key\'s picker'));
 var nodes = {}, document = { activeElement: {} };
 function node(id) {
-  return nodes[id] || (nodes[id] = { contains: function () { return false; } });
+  return nodes[id] || (nodes[id] = { contains: function () { return false; }, querySelector: function () { return null; } });
 }
 var context = vm.createContext({
   q: node, document: document, renderInputs: function () {},

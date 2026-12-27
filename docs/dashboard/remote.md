@@ -4,6 +4,8 @@ Choose what the remote's buttons do, and how the Magic Remote's pointer behaves.
 
 ## Remote keys
 
+Select a button on the diagram to see its actions. A green dot marks a changed button. The groups below list all available buttons, including those outside the diagram.
+
 Click a button's **Press** or **Hold** row and pick what it should do. The change works straight away and stays after a restart.
 
 ![Remote keys: the changed buttons first, each showing what a press and a hold do, then the other groups folded](../screenshots/apps-remote-keys.png)
@@ -11,6 +13,10 @@ Click a button's **Press** or **Hold** row and pick what it should do. The chang
 * **Default** gives a button back to LG.
 * **Reset all buttons** does that for every button.
 * Home, Back, volume, mute and power can't be changed.
+
+When Glasshouse recognises a single [remote model](../development/remotes.md), the diagram follows its shape. Shortcut labels and positions can vary by country. If the model is unknown or several remotes are in use, a generic diagram appears.
+
+![Magic Remote layouts for MR18, MR20, MR22N, MR24N, MR25GA and the Russian MR26GA](../screenshots/remote-models.png)
 
 ### Press and hold {#hold}
 
@@ -92,6 +98,19 @@ With a USB keyboard plugged into the TV, its F1 to F12 keys can be changed too, 
 
 Set the Magic Remote's **Pointer speed** and **Pointer size**, where your TV has them.
 
+## webOS 2
+
+On webOS 2, the Magic Remote's buttons can be changed where Glasshouse was installed from the Homebrew Channel. A standard remote's buttons stay as LG has them.
+
+| | |
+| :-- | :-- |
+| **Buttons** | Guide, List, Input, Settings, Info, Help, 123, the microphone, the channel keys, the colour buttons, Text, T.Opt and AD |
+| **What they can do** | Open an app, an input, an add-on or one of the bars, turn the screen off, change the brightness, or do nothing |
+
+* There is no **Hold** row.
+* The buttons work while Glasshouse is running. Three quick presses of Home give them all back to LG for 30 seconds.
+* The bars open within a second or two, one at a time.
+
 ## webOS 11
 
 LG allows less on webOS 11 (LG's webOS 26):
@@ -106,6 +125,6 @@ LG allows less on webOS 11 (LG's webOS 26):
 
 * Changing **AI** turns off LG's voice assistant, and changing **Alexa** turns off Alexa, until you set them back.
 * While Live TV or an HDMI input is on, **Guide** usually opens the TV's own guide.
-* Setting **Guide**, **Input** or a channel button restarts the TV's screen, which takes about 35 seconds. This happens again each time the TV starts.
+* Setting **Guide**, **Input** or a channel button restarts the TV's screen, which takes about 35 seconds. This happens again each time the TV starts. If a video is playing, it waits until you leave the app.
 
 [webOS 11 remote keys in detail](../IMPLEMENTATION.md#webos-11-remote-keys-in-detail) covers each button and TV.

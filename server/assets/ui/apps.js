@@ -36,12 +36,13 @@ function updateAppsOverview() {
   if (d) {
     const inst = d.installed || [];
     const pages = d.savedPages || [];
-    const totalBytes = inst.reduce((s, a) => s + (a.size || 0), 0);
+    // A partial sum would understate storage when a TV omits some sizes.
+    const totalBytes = inst.every(a => a.size > 0) ? inst.reduce((s, a) => s + a.size, 0) : 0;
     q('apps-kpi-installed-n').textContent = String(inst.length);
     q('apps-kpi-installed-sub').textContent = [
       totalBytes && typeof fmtSize === 'function' ? fmtSize(totalBytes) : '',
       pages.length ? (pages.length === 1 ? t('apps.pages.one', '1 page') : t('apps.pages.count', '{n} pages', { n: pages.length })) : ''
-    ].filter(Boolean).join(' · ') || t('apps.pages.none', 'None yet');
+    ].filter(Boolean).join(' · ');
 
     const running = d.running || [];
     const totalMb = running.reduce((s, a) => s + (a.mb || 0), 0);
@@ -308,14 +309,19 @@ function renderInstalledApps() {
   const installed = (d && d.installed) || [];
   const searchWrap = q('apps-installed-search-wrap');
   const searchEl = q('apps-installed-search');
-  if (searchWrap) searchWrap.hidden = installed.length <= 4 && !(searchEl && searchEl.value);
+  const canSort = installed.length > 1 && installed.some(app => app.size > 0);
+  q('apps-largest-label').hidden = !canSort;
+  if (searchWrap) searchWrap.hidden = installed.length <= 4 && !canSort && !(searchEl && searchEl.value);
   const term = searchEl ? String(searchEl.value || '').trim().toLowerCase() : '';
   const shown = term
     ? installed.filter(a => (a.title || '').toLowerCase().includes(term) || (a.id || '').toLowerCase().includes(term) || (a.vendor || '').toLowerCase().includes(term))
-    : installed;
+    : installed.slice();
+  if (canSort && q('apps-largest').checked) {
+    shown.sort((a, b) => (b.size || 0) - (a.size || 0));
+  }
 
   const appCount = n => n === 1 ? t('apps.count.one', '1 app') : t('apps.count', '{n} apps', { n });
-  if (instSummary) instSummary.textContent = appCount(installed.length);
+  if (instSummary) instSummary.textContent = term ? shown.length + ' / ' + installed.length : appCount(installed.length);
   if (!instList) return;
 
   if (installed.length === 0) {
@@ -329,26 +335,32 @@ function renderInstalledApps() {
     return;
   }
   if (instList.classList) instList.classList.add('catalog-grid');
+  const running = new Map((d.running || []).map(app => [app.id, app]));
   instList.innerHTML = shown.map(app => {
     const title = app.title || app.id;
     const monogram = esc(String(title).trim().charAt(0).toUpperCase() || '?');
     const iconUrl = api('/api/apps/icon?id=' + encodeURIComponent(app.id));
-    const meta = [app.version ? 'v' + app.version : '', app.vendor || ''].filter(Boolean).join(' · ') || t('apps.installed.app', 'Installed app');
-    const sizeBadge = (app.size && typeof fmtSize === 'function') ? fmtSize(app.size) : '';
-    return `<div class="catalog-card">
-      <div class="catalog-card-head">
-        <span class="catalog-card-ico-wrap"><span class="catalog-card-monogram" aria-hidden="true">${monogram}</span><img class="catalog-card-ico" src="${iconUrl}" width="46" height="46" loading="lazy" alt="" onerror="this.style.display='none'"></span>
-        <div class="catalog-card-main">
-          <div class="catalog-card-title">${esc(title)}</div>
-          <div class="catalog-card-meta">${esc(meta)}</div>
-        </div>
-        ${sizeBadge ? `<span class="app-badge apps-size-pill" title="${esc(t('apps.installed.storageTooltip', 'Storage footprint'))}">${esc(sizeBadge)}</span>` : ''}
+    const size = app.size && typeof fmtSize === 'function' ? fmtSize(app.size) : '';
+    const meta = [size, app.version ? 'v' + app.version : '', app.vendor].filter(Boolean).join(' · ');
+    const live = running.get(app.id);
+    const status = live && (live.foreground ? t('apps.running.inFront', 'In front') : t('pv.running', 'Running'));
+    const disabled = !d.writable || uninstalling[app.id] ? 'disabled' : '';
+    const launch = t('apps.launch.button', 'Launch');
+    const remove = uninstalling[app.id] ? t('apps.uninstall.working', 'Uninstalling\u2026') : t('apps.uninstall.button', 'Uninstall');
+    return `<div class="app-entry">
+      <span class="catalog-card-ico-wrap"><span class="catalog-card-monogram" aria-hidden="true">${monogram}</span><img class="catalog-card-ico" src="${iconUrl}" width="46" height="46" loading="lazy" alt="" onerror="this.style.display='none'"></span>
+      <div class="app-info">
+        <div class="catalog-card-title">${esc(title)}</div>
+        <div class="app-details">${status ? `<span class="app-running">${esc(status)}</span>` : ''}${esc(meta)}</div>
       </div>
+      <button type="button" class="app-open" title="${esc(launch)}" aria-label="${esc(launch + ' ' + title)}" onclick="sendCommand('launchApp','${jsq(app.id)}')" ${disabled}>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2l10 6-10 6z" fill="currentColor"/></svg>
+        <span>${esc(launch)}</span>
+      </button>
+      <button type="button" class="app-remove" title="${esc(remove)}" aria-label="${esc(remove + ' ' + title)}" onclick="confirmUninstall('${jsq(app.id)}', '${jsq(title)}')" ${disabled}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>
+      </button>
       ${rowErrorNote(app.id)}
-      <div class="prot-status">
-        <button type="button" class="pill good" onclick="sendCommand('launchApp','${jsq(app.id)}')" ${!d.writable || uninstalling[app.id] ? 'disabled' : ''}>${esc(t('apps.launch.button', 'Launch'))}</button>
-        <button type="button" class="pill ${uninstalling[app.id] ? 'busy' : 'bad'}" onclick="confirmUninstall('${jsq(app.id)}', '${jsq(title)}')" ${!d.writable || uninstalling[app.id] ? 'disabled' : ''}>${esc(uninstalling[app.id] ? t('apps.uninstall.working', 'Uninstalling\u2026') : t('apps.uninstall.button', 'Uninstall'))}</button>
-      </div>
     </div>`;
   }).join('');
 }
@@ -600,6 +612,8 @@ const rkSet = k => k.action !== 'lg' || !!(k.hold && k.hold.id);
 
 // Works out afresh which keys are listed first.
 function rkStartOver() {
+  rkSelected = '';
+  rkFromMap = false;
   rkFirst = null;
   rkGroupOpen = {};
 }
@@ -723,6 +737,150 @@ function rkHoldLabel(name) {
 }
 function rkPressLabel(name) {
   return t('apps.remoteKeys.keyLabel', '{key} key', { key: name }) + ', ' + t('apps.remoteKeys.press', 'Press');
+}
+
+// The list already accounts for the TV's key filter, Quick Access and locked number pad.
+// Use its rows as the source of truth for both the diagram and the action picker.
+let rkSelected = '';
+let rkFromMap = false;
+
+function rkMapBox(key) {
+  const list = q('apps-rk-list');
+  if (key.startsWith('num')) return list.querySelector(`.rk-box[data-num="${key.slice(3)}"]`);
+  const row = list.querySelector(`.rk-key[data-key="${CSS.escape(key)}"]`);
+  return row && row.closest('.rk-box');
+}
+
+function rkMapSelect(key) {
+  const box = rkMapBox(key);
+  if (!box) return;
+  rkSelected = key;
+  const panel = q('rk-inspector');
+  panel.replaceChildren(box.querySelector('.rk-name').cloneNode(true));
+  const actions = document.createElement('div');
+  actions.className = 'rk-map-actions';
+  for (const row of box.querySelectorAll('.rk-row')) {
+    const proxy = row.cloneNode(true);
+    proxy.classList.remove('rk-key', 'rk-open');
+    if (row.dataset.key) {
+      proxy.dataset.mapKey = row.dataset.key;
+      delete proxy.dataset.key;
+      proxy.setAttribute('aria-expanded', 'false');
+    }
+    actions.append(proxy);
+  }
+  panel.append(actions);
+  for (const cap of q('rk-handset').querySelectorAll('button')) {
+    cap.setAttribute('aria-pressed', cap.dataset.remoteKey === key);
+  }
+}
+
+function rkMapClick(key) {
+  closeRemoteKeyPicker();
+  rkMapSelect(key);
+  q('rk-inspector').scrollIntoView({block:'nearest'});
+}
+
+function renderRemoteMap() {
+  const stack = q('apps-rk-list').querySelector('.rk-stack');
+  if (!stack || !stack.querySelector('.rk-box')) return;
+  const glyph = path => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+  const drawn = [];
+  const cap = (key, face, cls = '') => {
+    const box = key && rkMapBox(key);
+    if (!box || !box.querySelector('button.rk-row')) return `<span class="rk-cap ghost ${cls}" aria-hidden="true">${face || ''}</span>`;
+    const name = esc(box.querySelector('.rk-name').textContent.trim());
+    const changed = !!box.querySelector('.rk-changed');
+    drawn.push({key, changed});
+    return `<button type="button" class="rk-cap ${cls}${changed ? ' assigned' : ''}" data-remote-key="${key}"
+      title="${name}" aria-label="${name}" aria-controls="rk-inspector" onclick="rkMapClick(this.dataset.remoteKey)">${face || name}</button>`;
+  };
+  // A Bluetooth name identifies a family, not the printed shortcut order.
+  // Keep ambiguous sets on the generic map and never invent an action.
+  const remotes = rkData && rkData.remotes;
+  const paired = remotes && (remotes.selected && remotes.selected.length ? remotes.selected : remotes.detected);
+  const model = paired && paired.length === 1 && !remotes.unknown && paired[0];
+  const family = model && ({
+    MR18: 'classic', MR20: 'classic', MR21N: 'pad', MR22N: 'pad', MR23: 'pad', MR24N: 'pad',
+    MR25GA: 'compact', MR26GA: 'compact', MR26GABR: 'compact', MR26GC: 'compact'
+  })[model.id];
+  const compact = family === 'compact', classic = family === 'classic';
+  const row = (...items) => '<div class="rk-hand-row">' + items.join('') + '</div>';
+  const pair = (left, right) => row(left, '<i></i>', right);
+  const band = (name, ...items) => `<div class="rk-hand-row rk-${name}">${items.join('')}</div>`;
+  const power = cap('',glyph('M12 2v9M7 5a9 9 0 1 0 10 0'));
+  const input = () => cap('input',glyph('M4 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4M2 12h12m-4-4 4 4-4 4'));
+  const home = cap('',glyph('M3 11l9-8 9 8v10h-7v-6h-4v6H3Z'));
+  const back = cap('',glyph('M9 4 3 10l6 6M3 10h11q7 0 7 9'));
+  const guide = () => cap('guide',glyph('M3 4h18v16H3ZM3 9h18M3 14h18M9 9v5m6 0v6'));
+  const settings = () => cap('settings',glyph('M10 2h4l1 3 3 1 3 4-2 2 2 2-3 4-3 1-1 3h-4l-1-3-3-1-3-4 2-2-2-2 3-4 3-1ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0'));
+  const mic = () => cap(rkMapBox('voice') ? 'voice' : 'ai',compact ? 'AI' : glyph('M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10a7 7 0 0 0 14 0M12 17v4M9 21h6'));
+  const mute = cap('',glyph('M3 9h4l5-5v16l-5-5H3ZM16 10l5 5m0-5-5 5'));
+  const multi = () => cap('multikey',model && model.id === 'MR26GA' ? '♡' : '?');
+  const wheel = '<div class="rk-wheel" aria-hidden="true"><i></i></div>';
+  const rockers = middle => band('levels',
+    '<div class="rk-rocker">' + cap('',glyph('M5 12h14M12 5v14')) + cap('',glyph('M5 12h14')) + '</div>',
+    '<div class="rk-pair">' + middle + '</div>',
+    '<div class="rk-rocker">' + cap('channelup',glyph('M6 15l6-6 6 6')) + cap('channeldown',glyph('M6 9l6 6 6-6')) + '</div>');
+  const digits = () => {
+    if (compact || (!family && !stack.querySelector('.rk-box[data-num] button'))) return '';
+    const pad = [1,2,3,4,5,6,7,8,9].map(n => cap('num' + n, String(n)));
+    if (family) pad.push(classic ? cap('',glyph('M5 6h14M5 12h14M5 18h14')) : guide());
+    pad.push(cap('num0','0'));
+    if (family) pad.push(cap('screenremote','•••'));
+    return '<div class="rk-hand-row rk-digits">' + pad.join('') + '</div>';
+  };
+  const colours = () => '<div class="rk-hand-row rk-colours">' + Object.keys(RK_COLOURS).map(k =>
+    cap(k,`<i style="background:${RK_COLOURS[k]}"></i>`)).join('') + '</div>';
+  const streaming = RK_GROUPS.find(g => g.id === 'streaming').keys;
+  const services = () => {
+    const order = !compact ? [] : model.id === 'MR26GA' ? ['ivi','okko','shop','lgchannels','premier','vkvideo'] :
+      ['netflix','amazon','disneyplus','stan','globoplay','lgchannels','slingtv','rakutentv','youtube'];
+    const keys = [...new Set(order.concat(streaming))].concat(['googleassistant','alexa']).filter(k =>
+      rkMapBox(k) && (!family || rkData.keys.some(b => b.key === k && !b.offRemote && !b.elsewhere)));
+    // The MR25 catalogue includes both regional alternatives for the same slot.
+    if (compact && keys.includes('slingtv') && keys.includes('rakutentv')) keys.splice(keys.indexOf('rakutentv'),1);
+    const short = {lgchannels:'LG<br>Channels',amazon:'Prime',googleassistant:'Google',rakutentv:'Rakuten',slingtv:'Sling'};
+    return keys.length ? '<div class="rk-hand-row rk-services">' +
+      keys.slice(0,6).map(k => cap(k,short[k])).join('') + '</div>' : '';
+  };
+  let layout;
+  if (compact) {
+    const hub = cap('homehub',glyph('M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M7 12l5-5 5 5v4H7Z'));
+    layout = band('top',power,multi()) + band('upper',hub,guide()) + band('centre',mic()) +
+      band('lower',home,cap('screenremote','123')) + wheel + band('back',back,settings()) +
+      band('bar',cap('channelup',glyph('M6 15l6-6 6 6')),'<i aria-hidden="true"></i>',cap('channeldown',glyph('M6 9l6 6 6-6'))) + services();
+  } else if (classic) {
+    const outline = 'M84 1C50 1 27 21 22 49C-7 245 -6 457 26 631Q27 637 32 637H136Q141 637 142 631C174 457 175 245 146 49C141 21 118 1 84 1Z';
+    const shell = `<svg class="rk-shell" aria-hidden="true" viewBox="0 0 168 638"><path d="${outline}"/><path d="M6 397C12 521 49 603 84 603S156 521 162 397"/></svg>`;
+    const zoom = glyph('M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M15 15l6 6M7 10h6M10 7v6');
+    layout = shell + band('top',power,cap('','STB')) + digits() + rockers(mute + mic()) +
+      band('lower',home,settings()) + wheel + band('back',back,guide()) +
+      band('shortcuts',cap('netflix','Netflix'),input(),cap('amazon','Prime')) + colours() +
+      band('media',cap('', '▷'),cap('', 'Ⅱ'),model.id === 'MR18' ? cap('livezoom',zoom) :
+        cap('movies',glyph('M3 5h18v14H3ZM3 10h18M6 5l3 5m3-5 3 5')));
+  } else if (family) {
+    const grid = glyph('M4 4h3v3H4ZM11 4h3v3h-3ZM18 4h3v3h-3ZM4 11h3v3H4ZM11 11h3v3h-3ZM18 11h3v3h-3ZM4 18h3v3H4ZM11 18h3v3h-3ZM18 18h3v3h-3Z');
+    layout = band('top',power) + digits() + rockers(mute) +
+      band('centre',rkMapBox('apps') && !rkMapBox('voice') ? cap('apps',grid) : mic()) +
+      band('lower',home,input()) + wheel + band('back',back,settings()) + colours() + services();
+  } else {
+    layout = pair(power,input()) + digits() + rockers(mic() + mute) + row(home,guide(),settings()) + wheel +
+      row(back,cap('apps',glyph('M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z')),
+        rkMapBox('multikey') ? multi() : cap('info',glyph('M12 11v6M12 7v.5M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0'))) +
+      colours() + services();
+  }
+  const body = (family ? '<div class="rk-model">' + esc(model.title) + '</div>' : '') +
+    `<div class="rk-handset rk-${family || 'generic'}" id="rk-handset" dir="ltr">${layout}</div>`;
+  if (!drawn.length) return;
+  stack.insertAdjacentHTML('beforebegin', `<div class="rk-diagram">${body}</div>`);
+  stack.insertAdjacentHTML('afterbegin','<div id="rk-inspector" aria-live="polite"></div>');
+  const selected = drawn.find(d => d.key === rkSelected) || drawn.find(d => d.changed) || drawn[0];
+  rkMapSelect(selected.key);
+}
+
+function rkPickerTile(list, key) {
+  return list.querySelector(rkFromMap ? `[data-map-key="${CSS.escape(key)}"]` : `.rk-key[data-key="${CSS.escape(key)}"]`);
 }
 
 function renderRemoteKeys(d) {
@@ -896,10 +1054,15 @@ function renderRemoteKeys(d) {
   // webOS 11 tells a hold apart on these alone.
   const holdNote = rk && rk.native && qa && questionHeld
     ? `<p class="sub rk-pad-desc">${esc(t('apps.remoteKeys.holdSome', 'On this TV, only the number keys and the ? button can be set to do something when held.'))}</p>` : '';
-  list.innerHTML = holdNote + changedKeys + groups + more + other + keyboard + brightness + sound;
+  // webOS 2 passes the Magic Remote's buttons through Glasshouse, and no other remote's.
+  const magicNote = rk && rk.magicOnly
+    ? `<p class="sub rk-pad-desc">${esc(t('apps.remoteKeys.magicOnly', 'Only the Magic Remote\u2019s buttons can be changed on this TV. Glasshouse must be running for them to work. Three quick Home presses give every button back to LG for 30 seconds.'))}</p>` : '';
+  list.innerHTML = '<div class="rk-layout"><div class="rk-stack">' +
+    magicNote + holdNote + changedKeys + groups + more + other + keyboard + '</div></div>' + brightness + sound;
+  renderRemoteMap();
   rkDirty = false;
   if (rkOpen) {
-    const tile = list.querySelector(`.rk-key[data-key="${CSS.escape(rkOpen)}"]`);
+    const tile = rkPickerTile(list, rkOpen);
     rkOpen = null;
     if (tile) toggleRemoteKey(tile);
   }
@@ -910,10 +1073,12 @@ function renderRemoteKeys(d) {
 function toggleRemoteKey(tile) {
   const list = q('apps-rk-list');
   const was = rkOpen;
-  const tileKey = tile && tile.dataset.key;
+  const fromMap = !!(tile && tile.dataset.mapKey);
+  const tileKey = tile && (tile.dataset.mapKey || tile.dataset.key);
   closeRemoteKeyPicker();
-  if (!list || !tileKey || was === tileKey) return;
-  tile = list.querySelector(`.rk-key[data-key="${CSS.escape(tileKey)}"]`);
+  if (!list || !tileKey || (was === tileKey && fromMap === rkFromMap)) return;
+  rkFromMap = fromMap;
+  tile = rkPickerTile(list, tileKey);
   if (!tile) return;
   const held = /^hold:(\d)$/.exec(tileKey);
   const own = /^held:(\w+)$/.exec(tileKey);
@@ -946,7 +1111,18 @@ function toggleRemoteKey(tile) {
     pick.querySelector('.rk-pick-head').insertAdjacentHTML('afterend', `<input type="search" class="apps-filter-in rk-find" placeholder="${esc(find)}" aria-label="${esc(find)}"
       maxlength="60" autocomplete="off" oninput="rkFilterChoices(this)">`);
   }
-  after.after(pick);
+  if (fromMap) {
+    grid.after(pick);
+    const cap = q('rk-handset').querySelector('[aria-pressed=true]');
+    if (cap && cap.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      cap.animate([{transform:'scale(1)'},{transform:'scale(.91)'},{transform:'scale(1)'}], {
+        duration:held || own || tileKey === 'multikeyhold' ? 620 : 200
+      });
+    }
+    if (pick.getBoundingClientRect().top > window.innerHeight - 200) {
+      grid.scrollIntoView({block:'start'});
+    }
+  } else after.after(pick);
   rkAimArrow(tile, pick);
   const on = pick.querySelector('.rk-opt.on') || pick.querySelector('.rk-opt');
   if (on) on.focus({ preventScroll: true });
@@ -1080,7 +1256,7 @@ function closeRemoteKeyPicker(refocus, flush) {
   const closedKey = rkOpen;
   const pick = list && list.querySelector('.rk-pick');
   if (pick) pick.remove();
-  const tile = list && closedKey ? list.querySelector(`.rk-key[data-key="${CSS.escape(closedKey)}"]`) : null;
+  const tile = list && closedKey ? rkPickerTile(list, closedKey) : null;
   const shouldFlush = flush !== false && rkDirty && appsData;
   if (tile) {
     tile.classList.remove('rk-open');
@@ -1092,7 +1268,7 @@ function closeRemoteKeyPicker(refocus, flush) {
     rkDirty = false;
     renderRemoteKeys(appsData);
     if (refocus && closedKey && list) {
-      const fresh = list.querySelector(`.rk-key[data-key="${CSS.escape(closedKey)}"]`);
+      const fresh = rkPickerTile(list, closedKey);
       if (fresh) fresh.focus();
     }
   }
@@ -1156,7 +1332,7 @@ async function chooseRemoteKey(btn) {
     showRemoteTab();
     if (!rkOpen) {
       const list = q('apps-rk-list');
-      const fresh = list && list.querySelector(`.rk-key[data-key="${CSS.escape(key)}"]`);
+      const fresh = list && rkPickerTile(list, key);
       if (fresh) fresh.focus();
     }
   } else {
@@ -1272,13 +1448,13 @@ document.addEventListener('keydown', e => {
 window.addEventListener('resize', () => {
   if (!rkOpen) return;
   const list = q('apps-rk-list');
-  const tile = list && list.querySelector(`.rk-key[data-key="${CSS.escape(rkOpen)}"]`);
+  const tile = list && rkPickerTile(list, rkOpen);
   const pick = list && list.querySelector('.rk-pick');
   if (!tile || !pick) return;
   if (rkColumns((tile.closest('.rk-box') || tile).parentElement) === rkCols) return rkAimArrow(tile, pick);
   const key = rkOpen;
   closeRemoteKeyPicker(false);
-  toggleRemoteKey(list.querySelector(`.rk-key[data-key="${CSS.escape(key)}"]`));
+  toggleRemoteKey(rkPickerTile(list, key));
 });
 
 // System apps hidden from LG's Home screen, and from Glasshouse Home, on the

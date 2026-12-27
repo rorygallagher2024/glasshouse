@@ -50,7 +50,7 @@ Click a channel under **Watch** to play it on the TV, or open [the guide](guide.
 | :-- | :-- |
 | **Watch** | Shows your TV channels and what is on. Click one to play it on the TV. |
 | **Radio** | The same for radio stations. |
-| **Settings** | Sources, opening options, playback, recordings and channel checks. |
+| **Settings** | Sources, opening options, playback, recordings and channel checks. **Guide and playback** includes [Pause live IPTV](watching.md#pause-live-tv). |
 
 Both lists can be searched by channel or programme, or narrowed to **Starred**, a list or a group.
 
@@ -67,7 +67,7 @@ These are for the Glasshouse IPTV app, under **Settings → Opening the guide**.
 | Option | What it does |
 | :-- | :-- |
 | **Open on the last channel** | Starts the channel you last watched instead of the guide. |
-| **Back goes to the previous channel** | **Back** switches between the last two channels. **Home** leaves the app. |
+| **Back goes to the previous channel** | **Back** switches between the last two channels once any open menu or [live pause prompt](watching.md#pause-live-tv) is handled. **Home** leaves the app. |
 | **Start on Glasshouse IPTV** (experimental) | The TV starts on Glasshouse IPTV instead of its last input. For webOS 4 to 11. |
 
 ??? note "More about starting on Glasshouse IPTV"

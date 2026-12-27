@@ -58,6 +58,21 @@ context.loadPicture = function () { loads++; };
 
 function row(r) { return context.pictureRow(r); }
 
+var counter = {}, changes = {};
+els['pic-diffs'] = { querySelector: function (key) { return key === 'summary span' ? counter : changes; } };
+context.pictureDifferences([
+  { type: 'number', title: 'Contrast', def: 85, value: '85' },
+  { type: 'number', title: 'Black level', value: 51 },
+  { type: 'switch', title: 'Cinema', on: false, def: true },
+  { type: 'choice', title: 'Gamma', def: 'medium', value: 'high1',
+    choices: [{ value: 'medium', label: '2.2' }, { value: 'high1', label: '2.4' }] }
+]);
+assert.strictEqual(counter.textContent, '2');
+assert.ok(changes.innerHTML.indexOf('On → <b>Off</b>') !== -1);
+assert.ok(changes.innerHTML.indexOf('2.2 → <b>2.4</b>') !== -1);
+context.pictureDifferences([]);
+assert.strictEqual(els['pic-diffs'].hidden, true);
+
 // A slider gets a mark at LG's value under its track, which puts it back.
 vm.runInContext('pictureWritable = true', context);
 var off = row({ id: 'backlight', title: 'OLED light', type: 'number', min: 0, max: 100, value: 40, def: 80, section: 'picture' });

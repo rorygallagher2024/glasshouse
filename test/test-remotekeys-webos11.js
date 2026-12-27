@@ -230,7 +230,7 @@ Subscription.prototype.stop = function () { this.running = false; };
 function liveSubs() { return subs.filter(function (x) { return x.running; }); }
 
 // No KeyFilters directory, as on the TV.
-var initOpts = { muteDim: function () { return true; }, luna: luna, subscription: Subscription, services: servicesMock, messagesPath: LOG, reapplyDelayMs: 5, muteToastsMs: 100, powerRechecksMs: [30, 120], inputNames: { hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: path.join(dir, 'KeyFilters') };
+var initOpts = { muteDim: function () { return true; }, luna: luna, subscription: Subscription, services: servicesMock, messagesPath: LOG, reapplyDelayMs: 5, muteToastsMs: 100, powerRechecksMs: [30, 120], guidePatchRetriesMs: [100, 150, 200], inputNames: { hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: path.join(dir, 'KeyFilters') };
 rk.init(initOpts);
 
 function exists(p) { try { fs.statSync(p); return true; } catch (e) { return false; } }
@@ -1498,6 +1498,39 @@ step('guidepatch defers mounting and restarting the compositor while an app hold
         });
       });
     }, 30);
+  });
+});
+
+step('an app that keeps the decoder for a moment after it is left is asked about again, but not once it is back (#2422)', function (next) {
+  freshTv();
+  var lab = fakeLibrary();
+  var playing = [{ connected: true, connectedSource: 'VDEC', appId: 'ipla', sink: 'MAIN' }];
+  function front(id) {
+    tv.foreground = id;
+    rk.foregroundChanged(id);
+  }
+  tv.foreground = 'ipla';
+  tv.video = playing;
+  set('input', 'open', 'youtube.leanback.v4', function () {
+    front('com.webos.app.hdmi2');
+    // Back in the app before the next try, with its video not yet playing again.
+    front('ipla');
+    setTimeout(function () {
+      tv.video = [];
+      setTimeout(function () {
+        assert.deepEqual(lab.execs, [], 'no restart in the app');
+        tv.video = playing;
+        front('com.webos.app.hdmi2');
+        setTimeout(function () {
+          assert.deepEqual(lab.execs, [], 'not while the decoder is held');
+          tv.video = [];
+          until(function () { return lab.execs.length === 2; }, 2000, function () {
+            assert.deepEqual(lab.execs, ['mount', 'systemctl'], 'with no other app opened');
+            lab.finish(next);
+          });
+        }, 60);
+      }, 400);
+    }, 150);
   });
 });
 

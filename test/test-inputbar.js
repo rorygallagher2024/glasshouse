@@ -154,4 +154,21 @@ step(function (next) {
   }, 5);
 });
 
+// webOS 2 shows an app that is only being loaded, so there it waits for its press.
+step(function (next) {
+  wanted = true;
+  bar.init({ luna: luna, webosVersion: '2.2.3', voice: function () { return false; }, native: function () { return true; },
+    wanted: function () { return wanted; }, on: function () { return on; } });
+  assert.strictEqual(bar.summary().allowed, true, 'offered where the Magic Remote can open it');
+  bar.runningChanged({ running: [{ id: bar.APP }] });
+  launches = [];
+  bar.runningChanged({ running: [] });
+  bar.appInstalled();
+  realSetTimeout(function () {
+    assert.deepEqual(launches, [], 'never loaded ahead');
+    console.log('  ✓ not loaded ahead on webOS 2');
+    next();
+  }, 20);
+});
+
 run(0);
