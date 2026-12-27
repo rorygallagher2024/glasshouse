@@ -61,6 +61,7 @@ async function loadHomeAvailable() {
   try { setHomeAvailable(await homeGet('/api/home')); } catch (e) {}
 }
 
+let homePreviewLinked = location.hash === '#home-studio';
 async function loadHome(afterSave) {
   if (homeSaving && afterSave !== true) return;
   const revision = ++homeLoadRevision;
@@ -75,6 +76,10 @@ async function loadHome(afterSave) {
   if (!homeAvailable && activeTab === 'home') return showTab('control');
   if (!iptvAvailable && activeTab === 'iptv') return showTab('control');
   renderHome();
+  if (homePreviewLinked && activeTab === 'home' && !q('home-model').hidden) {
+    homePreviewLinked = false;
+    requestAnimationFrame(() => q('home-studio').scrollIntoView());
+  }
   if (typeof renderInputs === 'function') renderInputs();
 }
 
@@ -205,6 +210,19 @@ function renderHomePresets(st, glasshouseOn) {
     return `<button type="button" class="${pickCardClass({ on })}" onclick="homeApplyPreset('${esc(p.id)}')" ${can ? '' : 'disabled'} aria-pressed="${on}">${
       pickCardInner({ picture: renderHomePresetPreview(p, st), on, name: m.name, desc: m.desc })}</button>`;
   }).join('');
+  for (const [index, button] of Array.from(grid.children).entries()) {
+    // A save rebuilds the buttons under a stationary pointer.
+    let previewing = false;
+    button.onpointermove = e => {
+      if (previewing || e.pointerType !== 'mouse') return;
+      previewing = true;
+      renderHomeModel(presets[index].settings);
+    };
+    button.onpointerleave = () => {
+      if (previewing) renderHomeModel();
+      previewing = false;
+    };
+  }
   if (undo) {
     undo.hidden = !homePresetUndo;
     undo.disabled = !can;
@@ -340,8 +358,111 @@ function renderHomeCustom(autoVal) {
   if (layout && (!lg || inPlace)) layout.hidden = true;
   const more = q('home-more');
   if (box) box.hidden = !(glasshouseOn || (more && !more.hidden) || (layout && !layout.hidden) || (tiles && !tiles.hidden));
+  q('home-model').hidden = !glasshouseOn;
   renderHomePresets(st, glasshouseOn);
   syncHomeSubView();
+}
+
+// A read-only first screen. Never run the launcher or open a live input on the dashboard.
+function homeModelRows(lay) {
+  const devices = inputTiles(homeCat);
+  const apps = new Map((homeCat.apps || []).map(a => [a.id, a]));
+  const folder = new Set(lay.folder);
+  const artwork = path => typeof path === 'string' && /^\/[^/\\]/.test(path) && new URL(path, location.href).origin === location.origin
+    ? `<img src="${esc(api(path))}" alt="" onerror="this.remove()">` : '';
+  const rows = [];
+  for (const kind of lay.rows) {
+    if (rows.length === 4) break;
+    if (lay.hiddenRows.includes(kind) || !HOME_ROWS[kind]) continue;
+    const hidden = new Set(lay.hidden[kind]);
+    const order = homeCat.order?.[kind] || [];
+    let tiles = [], note = '';
+    if (kind === 'app') {
+      const ids = order.filter(id => !hidden.has(id) && !folder.has(id) && (apps.has(id) || id === 'lg-home'));
+      if (lay.showAppCount) note = t('home.row.appsNote', '{n} of {total} shown', {n:ids.length,total:order.length});
+      if (folder.size) ids.push(null);
+      tiles = ids.slice(0, 12).map(id => {
+        const app = apps.get(id);
+        const title = id ? homeItem('app', id).title : t('home.folder.title', 'More apps');
+        const card = lay.appCards && artwork(app?.card);
+        return `<span class="hmv-app"><span class="hmv-icon">${esc(id ? title.charAt(0) : '•••')}${card || artwork(app?.icon)}</span>${lay.showAppLabels && !lay.appCards ? `<span>${esc(title)}</span>` : ''}</span>`;
+      });
+    } else if (kind === 'dev') {
+      for (const id of order) {
+        const d = devices[id];
+        if (!d || hidden.has(id) || (lay.hideUnused && d.unused) || (d === devices['tv-guide'] && !lay.guideHome)) continue;
+        tiles.push(`<span class="hmv-input${d.unused ? ' dim' : ''}">${inputIconHtml({...d, picture:null})}<span>${esc(lay.deviceNames[id] || d.name)}<small>${d.port ? 'HDMI ' + esc(String(d.port)) : ''}</small></span></span>`);
+        if (tiles.length === 6) break;
+      }
+    } else if (kind === 'ha' && lay.haRow) {
+      tiles = Array(Math.min(6, homeStatus.haBarCount || 0)).fill('<span>◉</span>');
+    } else if (kind === 'rec' && lay.recommended) {
+      tiles = (homeCat.recommended || []).slice(0, 6).map(item => `<span>${esc(item.title)}</span>`);
+    } else if (['ch','iptv','radio'].includes(kind)) {
+      for (const id of order) {
+        if (hidden.has(id)) continue;
+        const item = homeItem(kind,id);
+        if (item) tiles.push(`<span>${esc(item.title)}<small>${esc(item.sub || '')}</small></span>`);
+        if (tiles.length === 8) break;
+      }
+    }
+    if (tiles.length) rows.push(`<span class="hmv-row"><span class="hmv-title">${esc(HOME_ROWS[kind]())} <small>${esc(note)}</small></span><span class="hmv-strip">${tiles.join('')}</span></span>`);
+  }
+  return rows.join('');
+}
+
+function renderHomeModel(preset) {
+  const panel = q('home-model');
+  if (!panel || panel.hidden || !panel.open || !homeCat || !homeLayout) return;
+  const lay = {
+    rows: [], hiddenRows: [], hidden: {}, deviceNames: {}, colours: {}, darkening: 100,
+    showClock: true, showAppLabels: true, clockPosition: 'auto', previewSize: 'small',
+    ...homeLayout, ...preset
+  };
+  const screen = q('home-model-screen');
+  const alt = lay.view === 'alternative';
+  const now = new Date();
+  const clock = homeWallTime(now.getHours(), now.getMinutes());
+  const date = now.toLocaleDateString(undefined, {weekday:'long', day:'numeric', month:'long'});
+  const walls = homeStatus.wallpapers || {};
+  const animated = lay.wallAnim && lay.wallAnim !== 'off';
+  const theme = lay.animThemes?.find(th => th.id === lay.animTheme);
+  const slot = walls.slots?.[homeWallNow()] ? homeWallNow() : Object.keys(walls.slots || {}).find(key => walls.slots[key]);
+  let wallpaper = '';
+  if (walls.choice === 'shuffle' && walls.pictures?.length) {
+    wallpaper = api('/api/home/wallpaper?slot=shuffle&id=' + encodeURIComponent(walls.pictures[0].id));
+  } else if (slot && !['black','video'].includes(walls.choice)) wallpaper = homeWallUrl(slot, walls);
+  const shape = {square:'4%', squircle:'34%', circle:'50%', leaf:'50% 8%', arch:'50% 50% 12% 12%', drop:'50% 50% 50% 6%'};
+  const style = (key, value) => screen.style.setProperty('--hmv-' + key, value);
+  style('shape', shape[lay.iconShape] || (alt ? '20%' : '12%'));
+  style('text', lay.colours?.text || '#fff');
+  style('accent', lay.colours?.accent || '#fff');
+  style('highlight', lay.tileHighlight || (alt ? '#ffffff20' : 'transparent'));
+  style('dark', lay.darkening / 100);
+  style('sky', theme?.sky || lay.animSky);
+  style('light', theme?.light || lay.animLight);
+  screen.dataset.tone = lay.surfaceTone;
+  screen.dataset.clock = lay.clockPosition === 'auto' ? (alt ? 'right' : 'left') : lay.clockPosition;
+  screen.className = ['hmv-tv', alt && 'hmv-alt', lay.appCards && 'hmv-cards', lay.appIconFill && 'hmv-fill',
+    lay.rowsBottom && 'hmv-bottom', lay.centerRows && 'hmv-center', animated && 'hmv-animated',
+    lay.clockGap && 'hmv-gap', (lay.showClock || lay.livePreview) && 'hmv-header'].filter(Boolean).join(' ');
+  const html = `${!animated && wallpaper ? `<img class="hmv-wall" alt="" src="${esc(wallpaper)}">` : ''}
+    <span class="hmv-shade"></span>
+    ${lay.showClock ? `<span class="hmv-clock">${esc(clock)}<small>${esc(date)}</small></span>` : ''}
+    ${lay.livePreview && !lay.previewInTile ? `<span class="hmv-source" data-size="${esc(lay.previewSize)}">HDMI</span>` : ''}
+    <span class="hmv-rows">${homeModelRows(lay)}</span>`;
+  if (html !== screen.modelHtml) {
+    screen.innerHTML = html;
+    screen.modelHtml = html;
+  }
+}
+
+function expandHomeModel() {
+  const dialog = q('home-model-dialog');
+  const copy = q('home-model-screen').cloneNode(true);
+  copy.removeAttribute('id');
+  dialog.querySelector('div').replaceChildren(copy);
+  dialog.showModal();
 }
 
 function homePreviewTiles(count) {
@@ -907,6 +1028,7 @@ function renderHome() {
   if (darkWrap) darkWrap.classList.toggle('disabled', !homeWritable());
   q('home-reset').disabled = !homeWritable();
   homeGroupsShown();
+  renderHomeModel();
 }
 
 const HOME_LOOK_NAMES = () => ({
@@ -1790,7 +1912,7 @@ function homePreviewOption(field) {
 }
 
 // The details Glasshouse Home shows unless switched off, and their toggles.
-const HOME_SHOW = [['showClock', 'home-show-clock'], ['showLastOn', 'home-show-last'], ['showAppCount', 'home-show-count'], ['showAppLabels', 'home-show-app-labels'], ['showCec', 'home-show-cec'], ['showPointer', 'home-show-pointer']];
+const HOME_SHOW = [['showClock', 'home-show-clock'], ['showLastOn', 'home-show-last'], ['showAppCount', 'home-show-count'], ['showAppLabels', 'home-show-app-labels'], ['showCec', 'home-show-cec']];
 
 /*
  * The weather: off, from Home Assistant, or from Open-Meteo for a place found
@@ -3531,6 +3653,7 @@ async function homeClearUploads() {
 let homeDarkDragging = false;
 
 function showHomeDarkening(v) {
+  q('home-model-screen').style.setProperty('--hmv-dark', v / 100);
   if (q('home-dark-slider')) q('home-dark-slider').value = v;
   if (q('home-dark-fill')) q('home-dark-fill').style.width = v + '%';
   if (q('home-dark-lbl')) q('home-dark-lbl').textContent = v === 0 ? t('common.off', 'Off') : v + '%';

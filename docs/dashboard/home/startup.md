@@ -51,7 +51,7 @@ That short list lets you open something before Home is ready. It is also there o
 
 On webOS 5 and 6, Glasshouse Home opens when an app closes. Switch on **Return to the last input when an app closes** to go back to Live TV or your HDMI input instead. It is off to begin with, and **Home** still opens Glasshouse Home.
 
-It works with a launcher chosen in Home's place too.
+It works with a launcher chosen in Home's place too. An app opened over a channel in Glasshouse IPTV, or soon after one played in Glasshouse Home, goes back to that channel.
 
 ??? note "With Start on Glasshouse Home on"
 
@@ -59,13 +59,14 @@ It works with a launcher chosen in Home's place too.
 
 ## Magic Remote
 
-![Home button, Magic Remote pointer, wheel direction and sound settings](../../screenshots/home-wheel-direction.png)
+![Home button, wheel direction and sound settings](../../screenshots/home-wheel-direction.png)
 
 | Setting | What it does |
 | :-- | :-- |
 | **Home button opens Glasshouse Bar** | The first press of **Home** opens the [Bar](../launchers.md#glasshouse-bar) over what you are watching, and the second opens Home. For webOS 4 to 10, and [some webOS 11 TVs](../launchers.md#use-the-bar-with-glasshouse-home). |
-| **Magic Remote pointer** | Switch it off to use only the arrows and wheel on Home |
 | **Magic Remote wheel** | **Left and right** moves along a row. **Up and down** moves between rows. |
+
+To use only the arrows and wheel, switch off **Magic Remote pointer** on the [Appearance tab](../appearance.md).
 
 ## Sounds
 

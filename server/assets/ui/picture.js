@@ -112,7 +112,7 @@ function renderPicture(d, fromPoll) {
   if (d.available === false) return;
   // A poll that finds nothing new leaves the page alone, and one that does
   // waits while a control is in use, so a slider is not redrawn under a drag.
-  const shown = JSON.stringify([d.rows, d.dimension, d.writable, d.saved]);
+  const shown = JSON.stringify([d.rows, d.dimension, d.inputs, d.writable, d.saved]);
   if (fromPoll && shown === pictureShown) return;
   if (fromPoll && document.activeElement && document.activeElement.closest('#picpane select, #picpane input')) return;
   pictureShown = shown;
@@ -133,12 +133,18 @@ function renderPicture(d, fromPoll) {
     const name = (mode.choices.find(c => c.value === mode.value) || {}).label || mode.value;
     q('pic-mode').textContent = name;
     const range = pictureRange(dim.dynamicRange);
+    const input = pictureInput(dim, d.inputs);
+    const port = /^hdmi(\d+)$/i.exec(dim.input || '');
+    const hdmi = port ? 'HDMI ' + port[1] : '';
+    q('pic-source').innerHTML = [input, hdmi !== input && hdmi, range].filter(Boolean)
+      .map(part => '<span>' + esc(part) + '</span>').join('');
     q('pic-scope').textContent = range
       ? t('pic.scope', 'For {input}, in {range}. The TV keeps these settings for each input and picture mode, so they change with what is on screen.', { input: pictureInput(dim, d.inputs), range })
       : t('pic.scopeNoRange', 'For {input}. The TV keeps these settings for each input and picture mode, so they change with what is on screen.', { input: pictureInput(dim, d.inputs) });
     q('pic-mode-ctl').innerHTML = lgsControl(mode).replace(/<select\b/, '<select aria-label="' + esc(mode.title) + '"');
   }
 
+  pictureDifferences(rows);
   q('pic-saved').innerHTML = rows.length ? savedPictures(d) : '';
 
   // Options of the mode itself, such as Filmmaker Mode's auto start, under it.
@@ -177,6 +183,35 @@ function renderPicture(d, fromPoll) {
  * Picture profiles (lib/saved-pictures.js): the settings on screen kept under a
  * name, and switched to with one press.
  */
+// Compare only scalar settings whose default LG supplies for this mode.
+function pictureDifferences(rows) {
+  const changes = [];
+  for (const r of rows) {
+    if (r.def == null || !['number', 'choice', 'switch'].includes(r.type)) continue;
+    const value = r.type === 'switch' ? r.on : r.value;
+    if (value == null || String(value) === String(r.def)) continue;
+    const current = pictureDefaultShown(Object.assign({}, r, {def: value}));
+    changes.push(`<div><span>${esc(r.title)}</span><span>${esc(pictureDefaultShown(r))} → <b>${esc(current)}</b></span></div>`);
+  }
+  const box = q('pic-diffs');
+  box.hidden = !changes.length;
+  box.querySelector('summary span').textContent = String(changes.length);
+  box.querySelector('.pic-diff-list').innerHTML = changes.join('');
+}
+
+const pictureLevels = ['backlight', 'contrast', 'color', 'sharpness'];
+function profileLevels(d, profile) {
+  if (!profile.levels) return '';
+  const values = [];
+  for (const id of pictureLevels) {
+    const row = (d.rows || []).find(r => r.id === id);
+    const value = profile.levels[id];
+    if (!row || value == null) continue;
+    values.push(`<div><dt>${esc(row.title)}</dt><dd>${esc(String(value))}</dd></div>`);
+  }
+  return values.length ? '<dl class="pic-levels">' + values.join('') + '</dl>' : '';
+}
+
 function savedPictures(d) {
   const saved = d.saved || { pictures: [], undo: null };
   if (!d.writable && !saved.pictures.length) return '';
@@ -185,8 +220,13 @@ function savedPictures(d) {
     const use = p.on ? '<span class="pic-prof-on">' + inUseBadge() + '</span>'
       : p.fits ? '<button type="button" class="pill" data-pic-apply="' + esc(p.id) + '" aria-label="' + esc(t('pic.prof.use', 'Use') + ': ' + p.called) + '">' + esc(t('pic.prof.use', 'Use')) + '</button>'
       : '<span class="pic-prof-off">' + esc(t('pic.prof.fits', 'Only for {range}', { range })) + '</span>';
-    return '<div class="prot-row"><div class="prot-main"><div class="prot-title" translate="no">' + esc(p.called) + '</div><div class="prot-desc">' + esc(p.detail + ', ' + range) + '</div>' + pictureTime(d, p) + '</div>' +
-      '<div class="prot-status">' + (d.writable ? use + '<button type="button" class="pill idle" data-pic-forget="' + esc(p.id) + '" data-called="' + esc(p.called) + '" aria-label="' + esc(t('pic.prof.delete', 'Delete') + ': ' + p.called) + '">' + esc(t('pic.prof.delete', 'Delete')) + '</button>' : '') + '</div></div>';
+    const forget = '<button type="button" class="pill idle" data-pic-forget="' + esc(p.id) + '" data-called="' + esc(p.called) + '" aria-label="' + esc(t('pic.prof.delete', 'Delete') + ': ' + p.called) + '">' + esc(t('pic.prof.delete', 'Delete')) + '</button>';
+    return `<div class="pic-profile">
+      <div class="pic-profile-head"><div><div class="prot-title" translate="no">${esc(p.called)}</div>
+      <div class="prot-desc">${esc(p.detail)} · ${esc(range)}</div></div>${p.on || !p.fits || d.writable ? use : ''}</div>
+      ${profileLevels(d, p)}
+      <div class="pic-profile-foot">${pictureTime(d, p)}${d.writable ? forget : ''}</div>
+    </div>`;
   });
   return '<div class="pv-sec pic-sec">' + esc(t('pic.prof', 'Picture profiles')) + '</div>' +
     '<div class="sub pic-saved-note">' + esc(t('pic.prof.desc', 'Save your picture settings as a profile, such as Day or Night, and switch between them.')) + '</div>' +

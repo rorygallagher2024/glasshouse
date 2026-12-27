@@ -200,7 +200,7 @@ const haEditing = { ha: false, mqtt: false };
 
 function haGoTo(id) {
   const el = q(id);
-  if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (el && el.scrollIntoView) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
 }
 
 function haShowForm(which) {
@@ -212,6 +212,8 @@ function haShowForm(which) {
 }
 
 function setGoal(prefix, dot, text, configured) {
+  const path = q(prefix + '-path');
+  if (path && path.className !== dot) path.className = dot;
   const d = q(prefix + '-goal-dot');
   if (d) d.className = 'mqtt-dot ' + dot;
   const tx = q(prefix + '-goal-txt');

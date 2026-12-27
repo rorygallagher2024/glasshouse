@@ -47,7 +47,7 @@ JavaScript.
   subscriptions), `children` (the turn each child process waits for),
   `notifications`, `privacy` (consent, ad blocking), `devtools` (the web app
   debugger), `oled` (panel care, service menu), `homescreen` and `homescreen-webos9` (LG's Home layout),
-  `home` (Glasshouse Home), `homeinput` and `iptvstart` (the TV starting on it or on Glasshouse IPTV), `home-launcher` (an owner's own launcher),
+  `home` (Glasshouse Home), `homeinput` and `iptvstart` (the TV starting on it or on Glasshouse IPTV), `iptvreturn` (an app that closes going back to an IPTV channel), `home-launcher` (an owner's own launcher),
   `lgsettings` (LG's settings as rows), `mutedim` (panel brightness lowered while muted), `game`, `apps` (tiles, uninstall, saved pages), `browsers`,
   `installer` and `repo` (.ipk installs, the Homebrew Channel catalog),
   `services`, `appdns` (an app's own DNS servers) and `doh` (DNS over HTTPS for
