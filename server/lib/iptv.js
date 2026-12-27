@@ -3141,10 +3141,12 @@ var sharedFeeds = {};
 // Only the full-screen On demand feed keeps recent provider bytes.
 var PAUSE_TAIL_BYTES = 4 * MB, PAUSE_TAIL_MS = 8000, PAUSE_TAIL_CHUNKS = 1024;
 var pauseTail = null;
+// The channels, as delivered to a player, that record from Pause rather than all the time.
+var onDemand = {};
 
 function rememberPauseBytes(feed, channel, bytes) {
   var now = nowMs();
-  if (timeshiftMode() !== 'demand' || playing !== channel || now >= shownUntil) return;
+  if (!onDemand[channel] || playing !== channel || now >= shownUntil) return;
   if (!pauseTail || pauseTail.feed !== feed) {
     if (now >= fullUntil || timeshift.recording()) return;
     pauseTail = { feed: feed, channel: channel, chunks: [], bytes: 0 };
@@ -3304,7 +3306,7 @@ function makeRoomFor(id, chan, limit) {
 
 function relayFeedKey(p, key, s) {
   if (s.output === 'transcode') return s.url;
-  if (timeshiftMode() !== 'demand' && (p.kind === 'enigma2' || p.kind === 'hdhomerun')) return null;
+  if (!onDemand[p.id + ':' + key] && (p.kind === 'enigma2' || p.kind === 'hdhomerun')) return null;
   return p.id + ':' + key;
 }
 
@@ -3656,7 +3658,11 @@ function deliverStream(id, key, full, s, cb) {
   var owner = playlist(id);
   var local = s.format === 'ts' && timeshift.current(at);
   if (local) { s.url = local; s.timeshift = true; s.tracks = 'relay'; return cb(s); }
-  s.pauseOnDemand = timeshiftMode() === 'demand' && s.format === 'ts' && (RELAY_HTTPS || !/^https:/i.test(s.url));
+  // Always does not record a tuner or a Tvheadend pass stream as it plays, so those record from Pause.
+  var relayedOnly = !!((owner && owner.kind === 'enigma2') || tvheadendLogin(owner, s.url));
+  s.pauseOnDemand = s.format === 'ts' && (RELAY_HTTPS || !/^https:/i.test(s.url)) &&
+    (timeshiftMode() === 'demand' || (timeshiftMode() === 'always' && relayedOnly));
+  onDemand[at] = s.pauseOnDemand;
   if (owner && owner.kind === 'enigma2' && s.format !== 'hls') {
     s.url = '/api/iptv/relay?pl=' + encodeURIComponent(id) + '&key=' + encodeURIComponent(key) + (s.output === 'transcode' ? '&as=transcode' : '') + soundQuery(s.pick);
     s.format = 'ts';
@@ -3777,6 +3783,7 @@ function setTimeshift(body) {
   config.timeshiftMode = mode;
   try { saveConfig(); } catch (e) { config.timeshiftMode = before; return { ok: false, error: 'save' }; }
   if (before !== mode) {
+    onDemand = {};
     pauseTail = null;
     timeshift.stop();
   }
@@ -3796,7 +3803,7 @@ function pauseLive(body, cb) {
   if (typeof id !== 'string' || typeof key !== 'string') return cb({ ok: false, error: 'no-live-relay' });
   var at = id + ':' + key, as = body.as === 'transcode' ? 'transcode' : 'ts';
   var owner = playlist(id), s = body.action === 'start' && streamUrl(id, key, as);
-  if (timeshiftMode() !== 'demand' || playing !== at || nowMs() >= shownUntil ||
+  if (!onDemand[at] || playing !== at || nowMs() >= shownUntil ||
       !owner || !s || s.format !== 'ts') return cb({ ok: false, error: 'no-live-relay' });
   var feed = sharedFeeds[relayFeedKey(owner, key, s)];
   if (!feed || !feed.flowing) return cb({ ok: false, error: 'no-live-relay' });
