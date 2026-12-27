@@ -4437,16 +4437,23 @@ html.tvm-on, html.tvm-on body{overflow:hidden}
 .tvm{position:fixed;inset:0;z-index:900;background:var(--bg);color:var(--w80);display:grid;grid-template-rows:auto auto minmax(0,1fr)}
 .tvm[hidden]{display:none}
 .tvm button{text-transform:none;letter-spacing:.01em;min-height:0}
-.tvm-top{display:flex;align-items:center;gap:20px;padding:18px var(--gut) 16px;border-bottom:1px solid var(--w10)}
+.tvm-top{display:flex;align-items:center;gap:20px;padding:18px clamp(20px,2.5vw,40px);border-bottom:1px solid var(--w10)}
 .tvm-back{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;padding-inline-start:10px;font-size:14px;text-transform:uppercase !important;letter-spacing:.08em !important}
+.tvm-totals{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 0}
+.tvm-totals span{display:inline-flex;align-items:baseline;gap:5px;overflow-wrap:anywhere}
+.tvm-totals span+span::before{content:"";width:1px;height:12px;background:var(--w25);margin:0 9px 0 14px;align-self:center}
+@media(max-width:1170px){
+  .tvm-totals span+span::before{margin:0 3px 0 8px}
+}
+.tvm-totals b{color:var(--w100);font-weight:600}
 .tvm-titles{flex:1;min-width:0}
 .tvm-titles h2{font:300 clamp(22px,2.4vw,30px)/1.1 'Outfit','Onest',sans-serif;color:var(--w100);letter-spacing:-.005em}
-.tvm-sub{font-size:13.5px;color:var(--w60);margin-top:4px;line-height:1.45}
+.tvm-sub{font-size:14px;color:var(--w80);margin-top:4px;line-height:1.45}
 .tvm-input{font:400 15px 'Manrope';color:var(--w100);background:transparent;border:1px solid var(--edge);height:40px;padding:0 12px;border-radius:var(--r-sm);min-width:0}
 .tvm-input:focus{outline:none;border-color:var(--w100)}
-.tvm-input::placeholder{color:var(--w60)}
+.tvm-input::placeholder{color:var(--w80)}
 .tvm-search{width:clamp(220px,28vw,380px)}
-.tvm-undo{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;padding-inline-start:11px;font-size:13.5px;border-color:var(--w25)}
+.tvm-undo{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;padding-inline-start:11px;font-size:14px;border-color:var(--w25)}
 .tvm-undo[disabled]{opacity:.35}
 .tvm-tabs{display:none}
 .tvm-body{display:grid;grid-template-columns:minmax(240px,290px) minmax(0,1fr) minmax(420px,1.15fr);min-height:0}
@@ -4457,17 +4464,21 @@ html.tvm-on, html.tvm-on body{overflow:hidden}
 .tvm-scroll{flex:1;overflow:auto;padding:0 20px 120px;scrollbar-width:thin;scrollbar-color:var(--w25) transparent;overscroll-behavior:contain}
 .tvm-list{list-style:none}
 .tvm-empty{color:var(--w60);font-size:14px;padding:14px 0}
-.tvm-start{max-width:46ch;padding-top:28px}
+.tvm-start{max-width:48ch;margin-inline:auto;padding:clamp(24px,6vh,72px) 0;color:var(--w80)}
+.tvm-flow{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;color:var(--w80);margin-bottom:32px;font-weight:500;overflow-wrap:anywhere}
+.tvm-flow svg{grid-column:1/-1;width:100%;margin-bottom:6px}
+.tvm-start .tvm-keys{padding-top:22px;border-top:1px solid var(--w12)}
+@media(pointer:coarse){.tvm-start .tvm-keys{display:none}}
 .tvm-start p{margin-bottom:12px;line-height:1.6}
-.tvm-start p:first-child{font:300 22px/1.3 'Outfit','Onest',sans-serif;color:var(--w90)}
-.tvm-note{font-size:13px;color:var(--w60);margin-top:14px;line-height:1.5}
+.tvm-start p:first-of-type{font:300 22px/1.3 'Outfit','Onest',sans-serif;color:var(--w90)}
+.tvm-note{font-size:14px;color:var(--w60);margin-top:14px;line-height:1.5}
 .tvm-note.warn{margin:0 0 14px 20px;font-size:14px;padding:10px 14px;border-left:2px solid var(--cand);background:var(--w06);color:var(--w90)}
-.tvm-link{border:0;padding:10px 0;color:var(--w80);font-size:13.5px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--w35);background:none}
+.tvm-link{border:0;padding:10px 0;color:var(--w80);font-size:14px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--w35);background:none}
 .tvm-link:hover{text-decoration-color:var(--w100)}
 /* Small square buttons for a row's actions. */
 .tvm-ib{width:32px;height:32px;padding:0;display:inline-grid;place-items:center;border-color:transparent;color:var(--w60);flex:none}
 .tvm-ib:where(:not(:disabled)):hover{border-color:var(--edge);color:var(--w100)}
-.tvm-textbtn{border:0;padding:6px 0;font-size:13px;color:var(--w60);background:none;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--w25)}
+.tvm-textbtn{border:0;padding:6px 0;font-size:14px;color:var(--w80);background:none;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--w25)}
 .tvm-textbtn:where(:not(:disabled)):hover{color:var(--w100);text-decoration-color:var(--w60)}
 .tvm-textbtn.warn{color:var(--red);text-decoration-color:var(--red)}
 
@@ -4482,15 +4493,16 @@ html.tvm-on, html.tvm-on body{overflow:hidden}
 .tvm-cb:focus-visible{outline:2px solid var(--w80);outline-offset:2px}
 [data-sel].sel{background:var(--w10)}
 [data-sel].sel:hover{background:var(--w12)}
-.tvm-all{display:flex;align-items:center;gap:12px;padding:12px 6px 4px;font-size:13.5px;color:var(--w70);cursor:pointer;user-select:none}
+.tvm-all{display:flex;align-items:center;gap:12px;padding:12px 6px 4px;font-size:14px;color:var(--w70);cursor:pointer;user-select:none}
 .tvm-all:hover{color:var(--w100)}
 .tvm-scroll > .tvm-all{padding-top:4px}
 .tvm-ib.starred{color:var(--green)}
 
 /* the provider's groups */
 .tvm-g{display:flex;align-items:center;gap:0;border-inline-start:2px solid transparent;padding-inline-start:6px}
-.tvm-g.on{border-inline-start-color:var(--w100);background:var(--w06)}
-.tvm-g-open{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px;border:0;padding:8px;padding-inline-start:8px;text-align:start;font-size:14px;color:var(--w80)}
+.tvm-g.on{border-inline-start-color:var(--w100);background:var(--w10);border-start-end-radius:var(--r-sm);border-end-end-radius:var(--r-sm)}
+.tvm-g.on .tvm-g-open{color:var(--w100);font-weight:600}
+.tvm-g-open{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px;border:0;padding:10px 8px;text-align:start;font-size:14px;color:var(--w80)}
 .tvm-g .tvm-cb{opacity:0}
 .tvm-g:hover .tvm-cb,.tvm-g .tvm-cb:focus-visible,.tvm-g.sel .tvm-cb,.tvm[data-selecting="groups"] .tvm-g .tvm-cb{opacity:1}
 @media (pointer:coarse){.tvm-g .tvm-cb{opacity:1}}
@@ -4500,7 +4512,7 @@ html.tvm-on, html.tvm-on body{overflow:hidden}
 .tvm-g-open .tvm-nm .tvm-c-name{flex:0 1 auto;min-width:4em}
 .tvm-g-open .tvm-tags{flex:0 100 auto;min-width:0;overflow:hidden}
 /* A country or tier the provider puts before its groups, over the groups that have it. */
-.tvm-g-pre{font:500 11.5px 'Manrope';letter-spacing:.08em;color:var(--w50);padding:16px 8px 4px;padding-inline-start:28px;border-bottom:1px solid var(--w06)}
+.tvm-g-pre{font:600 12.5px 'Manrope';letter-spacing:.08em;color:var(--w80);padding:16px 8px 4px;padding-inline-start:28px;border-bottom:1px solid var(--w06)}
 .tvm-g-pre:first-child{padding-top:6px}
 /* Providers' names: a quiet prefix, the name, and quality tags (lib: tvmTidy). */
 /* Tags go under the name when there is no room beside it, rather than cutting the name short. */
@@ -4510,7 +4522,7 @@ html.tvm-on, html.tvm-on body{overflow:hidden}
 .tvm-tags{flex:none;display:inline-flex;gap:4px;align-self:center}
 .tvm-tags i{font:500 14px/1 'Manrope';font-style:normal;letter-spacing:.03em;color:var(--w70);border:1px solid var(--w25);border-radius:var(--r-sm);padding:3px 6px}
 h3 .tvm-nm .tvm-c-name{white-space:normal}
-.tvm-g-count{color:var(--w50);font-size:12.5px}
+.tvm-g-count{color:var(--w80);font-size:14px;white-space:nowrap}
 .tvm-g-count.all{color:var(--green);display:inline-flex;align-self:center}
 .tvm-g-count.some{color:var(--w90)}
 .tvm-g.hid .tvm-g-name{color:var(--w50)}
@@ -4519,16 +4531,16 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 .tvm-ch-head{padding:20px 0 14px;position:sticky;top:0;background:var(--bg);z-index:1;border-bottom:1px solid var(--w10);margin-bottom:4px}
 .tvm-ch-head h3{font:400 22px/1.2 'Outfit','Onest',sans-serif;color:var(--w100);overflow-wrap:anywhere}
 .tvm-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
-.tvm-actions .pill{padding:7px 12px;font-size:12px}
+.tvm-actions .pill{padding:7px 12px;font-size:12.5px;max-width:100%;white-space:normal;height:auto}
 .tvm-actions:empty{display:none}
-.tvm-quality{margin:12px 0 0}
+.tvm-quality{margin:12px 0 0;flex-wrap:wrap}
 /* A little closer than elsewhere, so a group's formats fit the middle on one line. */
 .tvm-quality button.chip{padding:0 10px;gap:5px}
-.tvm-state{font-size:13.5px;color:var(--w80)}
+.tvm-state{font-size:14px;color:var(--w80)}
 .tvm-state.all::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-inline-end:8px;vertical-align:1px}
-.tvm-check{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--w80);cursor:pointer}
+.tvm-check{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--w80);cursor:pointer}
 .tvm-ch-head .tvm-all{padding:14px 6px 0}
-.tvm-c{display:grid;grid-template-columns:18px minmax(0,1fr) auto auto;align-items:center;gap:14px;border-bottom:1px solid var(--w06);
+.tvm-c{display:grid;grid-template-columns:18px minmax(0,1fr) auto auto;align-items:center;gap:10px;border-bottom:1px solid var(--w06);
   padding:9px 6px;font-size:15px;color:var(--w70);cursor:pointer;user-select:none;min-height:48px}
 .tvm-c:hover{color:var(--w100);background:var(--w06)}
 .tvm-c.in .tvm-c-name{color:var(--w100)}
@@ -4536,28 +4548,27 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 .tvm-c-in{font:300 17px 'Outfit','Onest',sans-serif;color:var(--w80);display:inline-flex;align-items:center;gap:8px}
 .tvm-c-in::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green)}
 .tvm-c-in.fav{color:var(--green)}
-.tvm-quick{border:1px solid var(--w25);padding:5px 10px;font-size:12.5px;color:var(--w80);opacity:0;min-width:72px}
-.tvm-c:hover .tvm-quick,.tvm-quick:focus-visible{opacity:1}
+.tvm-quick{border:1px solid var(--w25);padding:5px 10px;font-size:14px;color:var(--w90);min-width:80px;max-width:10em;white-space:normal;overflow-wrap:anywhere}
+.tvm-quick.out{border-color:transparent;color:var(--w80)}
 .tvm-quick.out:where(:not(:disabled)):hover{color:var(--red);border-color:var(--red)}
-@media (pointer:fine){
-  /* Add or Take out lies over the row's end while it is pointed at, so the lineup
-     number, at the end, is not pushed in by a button that is not there. */
-  .tvm-c{position:relative;grid-template-columns:18px minmax(0,1fr) auto}
-  /* A channel not in the lineup has no number there: no gap kept for one either. */
-  .tvm-c > span:empty{display:none}
-  .tvm-quick{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);background:linear-gradient(var(--w06),var(--w06)) var(--bg)}
-  .tvm-c:not(:hover) .tvm-quick:not(:focus-visible){pointer-events:none}
+.tvm-c .tvm-tags{flex-wrap:wrap;min-width:0}
+.tvm-c .tvm-tags i{color:var(--w80);background:var(--w06);border-color:transparent}
+.tvm-c .tvm-pre{color:var(--w80);font-size:14px}
+@media(max-width:400px),(min-width:981px) and (max-width:1100px){
+  .tvm-c{gap:6px;padding-inline:0}
+  .tvm-quick{min-width:0;padding-inline:6px;max-width:7em}
+  .tvm-c .tvm-nm .tvm-c-name{white-space:normal;overflow-wrap:anywhere}
 }
-@media (pointer:coarse){.tvm-quick{opacity:1}}
 .tvm-c-main{min-width:0;display:flex;flex-direction:column}
 .tvm-c-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tvm-c-meta{font-size:12.5px;color:var(--w60);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tvm-c-meta{font-size:14px;color:var(--w80);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tvm-c-num{font:300 17px 'Outfit','Onest',sans-serif;color:var(--w60)}
 .tvm-c.off .tvm-c-name{color:var(--w50)}
 
 /* the lineup: numbers on a ruler */
 .tvm-pane-lineup .tvm-scroll{padding-inline-start:0}
-.tvm-sec,.tvm-row-fav{--spine:72px;position:relative;margin-bottom:6px}
+.tvm-sec+.tvm-sec{border-top:1px solid var(--w12)}
+.tvm-sec,.tvm-row-fav{--spine:64px;position:relative;margin-bottom:6px}
 .tvm-sec-head{display:grid;grid-template-columns:var(--spine) minmax(0,1fr);align-items:start;gap:0 16px;padding:22px 0 6px;
   background:linear-gradient(var(--w25),var(--w25)) calc(var(--spine) + 8px) 0/1px 100% no-repeat}
 .tvm-spine{text-align:end;grid-row:span 2}
@@ -4572,14 +4583,14 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 .tvm-sec-main{min-width:0}
 .tvm-row-none{display:flex;align-items:center;gap:10px;margin:18px 0 8px;padding-inline-start:calc(var(--spine) + 20px);font-size:14px;color:var(--w60);--spine:72px}
 .tvm-row-none svg{color:var(--w60)}
-.tvm-sec-main h3{font:400 18px/1.25 'Manrope';color:var(--w100)}
+.tvm-sec-main h3{font:400 20px/1.25 'Outfit','Onest',sans-serif;color:var(--w100)}
 .tvm-h-btn{border:0;padding:0;font:inherit;color:inherit;text-align:start;background:none;overflow-wrap:break-word}
 .tvm-h-btn:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--w35)}
 .tvm-sec-acts{grid-column:2;display:flex;align-items:center;gap:2px;padding:4px 0 0;padding-inline-end:12px}
 .tvm-sec-acts > .tvm-cb{margin-inline-end:12px}
 .tvm-sec-acts .tvm-textbtn{margin-inline-start:14px}
 .tvm-sec-acts .tvm-ib{color:var(--w50)}
-.tvm-count{display:inline-flex;align-items:center;gap:6px;border:0;padding:6px 0;font-size:12.5px;color:var(--w60);margin-inline-end:auto;background:none}
+.tvm-count{display:inline-flex;align-items:center;gap:6px;border:0;padding:6px 0;font-size:14px;color:var(--w80);margin-inline-end:auto;background:none}
 .tvm-count:where(:not(:disabled)):hover{color:var(--w100)}
 .tvm-sec.wait .tvm-range{color:var(--w50)}
 .tvm-sec.flash{animation:tvmFlash 1.4s ease-out}
@@ -4602,7 +4613,7 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 .tvm-lc:hover > .tvm-cb,.tvm-lc.sel > .tvm-cb,.tvm-lc > .tvm-cb:focus-visible,.tvm[data-selecting="lineup"] .tvm-lc > .tvm-cb{opacity:1}
 @media (pointer:coarse){.tvm-lc > .tvm-cb{opacity:1}}
 .tvm-fav > .tvm-logo{margin-inline-start:4px}
-.tvm-num{text-align:end;font:300 17px 'Outfit','Onest',sans-serif;color:var(--w60);padding-inline-end:4px}
+.tvm-num{text-align:end;font:300 17px 'Outfit','Onest',sans-serif;color:var(--w80);padding-inline-end:4px}
 .tvm-lc.fav .tvm-num,.tvm-fav .tvm-num{color:var(--green)}
 .tvm-lc:hover,.tvm-fav:hover{background-color:var(--w06)}
 .tvm-lc-main{min-width:0;display:flex;flex-direction:column;padding:6px 0}
@@ -4631,23 +4642,23 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 .tvm-row-fav{padding-bottom:10px;border-bottom:1px solid var(--w10);margin-bottom:0}
 /* Home's row folded: the starred channels in order, as a line of names. */
 /* Home's row folded: its tiles in order, as the TV shows them, scrolled sideways. */
-.tvm-tiles{list-style:none;display:flex;gap:10px;overflow-x:auto;padding:8px 12px 12px;padding-inline-start:calc(var(--spine) + 25px);scrollbar-width:thin;scrollbar-color:var(--w25) transparent;
+.tvm-tiles{list-style:none;display:flex;gap:10px;overflow-x:auto;padding:8px 12px 12px;padding-inline-start:calc(var(--spine) + 16px);scrollbar-width:thin;scrollbar-color:var(--w25) transparent;
   overscroll-behavior-x:contain}
-.tvm-tile{width:92px;border:0;padding:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:start;background:none;color:var(--w80)}
+.tvm-tile{width:104px;border:0;padding:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:start;background:none;color:var(--w80)}
 .tvm-tile:hover{color:var(--w100)}
-.tvm-tile-logo{width:92px;height:54px;border-radius:var(--r-sm);background:var(--w06);display:grid;place-items:center;position:relative;overflow:hidden}
-.tvm-tile-logo img{max-width:78%;max-height:72%;object-fit:contain;position:relative}
+.tvm-tile-logo{width:100%;height:58px;border-radius:var(--r-md);border:1px solid var(--w12);background:var(--w06);display:grid;place-items:center;position:relative;overflow:hidden}
+.tvm-tile-logo img{width:78%;height:72%;object-fit:contain;position:absolute}
 .tvm-tile-logo::before{content:attr(data-mono);position:absolute;inset:0;display:grid;place-items:center;font:300 20px 'Outfit','Onest',sans-serif;color:var(--w50)}
 .tvm-tile-logo:has(img)::before{display:none}
 .tvm-tile:hover .tvm-tile-logo{box-shadow:inset 0 0 0 1px var(--w35)}
 .tvm-tile-num{font:400 14px/1 'Outfit','Onest',sans-serif;color:var(--green)}
-.tvm-tile-name{font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tvm-tile-name{font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tvm-lc.flash{animation:tvmFlash 1.4s ease-out}
 @media (prefers-reduced-motion:reduce){.tvm-lc.flash{animation:none}}
 /* The keys, on the middle pane before anything is open. */
-.tvm-keys{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;margin-top:22px;font-size:13.5px;color:var(--w60);align-items:baseline}
+.tvm-keys{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;margin-top:22px;font-size:14px;color:var(--w80);align-items:baseline}
 .tvm-keys dt{white-space:nowrap;text-align:end}
-.tvm-keys kbd{font:500 12px 'Manrope';color:var(--w90);border:1px solid var(--w25);border-bottom-width:2px;border-radius:var(--r-sm);padding:2px 7px}
+.tvm-keys kbd{font:500 14px 'Manrope';color:var(--w90);border:1px solid var(--w25);border-bottom-width:2px;border-radius:var(--r-sm);padding:2px 7px}
 .tvm-pane-head-row{flex-direction:row;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 18px}
 .tvm-tools{display:flex;gap:18px}
 
@@ -4674,7 +4685,7 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 @media (prefers-reduced-motion:reduce){.tvm-dock{animation:none}}
 .tvm-dock-n{font:400 15px 'Outfit','Onest',sans-serif;margin-inline-end:10px;white-space:nowrap}
 .tvm-dock-acts{display:flex;flex-wrap:wrap;gap:6px}
-.tvm .tvm-dock-btn{border:1px solid rgba(128,128,128,.45);color:var(--btn-on-fg);background:transparent;padding:9px 14px;font-size:13.5px;font-weight:500;white-space:nowrap}
+.tvm .tvm-dock-btn{border:1px solid rgba(128,128,128,.45);color:var(--btn-on-fg);background:transparent;padding:9px 14px;font-size:14px;font-weight:500;white-space:nowrap}
 .tvm .tvm-dock-btn:where(:not(:disabled)):hover{border-color:var(--btn-on-fg);color:var(--btn-on-fg)}
 .tvm .tvm-dock-btn.primary{background:var(--btn-on-fg);color:var(--w100);border-color:var(--btn-on-fg)}
 .tvm .tvm-dock-btn[aria-expanded="true"]{background:rgba(128,128,128,.2)}
@@ -4726,12 +4737,12 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 
 /* One pane at a time below 980px, chosen by the tabs. */
 @media (max-width:980px){
-  .tvm-top{flex-wrap:wrap;gap:12px 16px;padding:14px 16px}
+  .tvm-top{flex-wrap:wrap;gap:12px 10px;padding:14px 16px}
   .tvm-search{order:3;width:100%}
   .tvm-tabs{display:flex;border-bottom:1px solid var(--w10);padding:0 8px}
   .tvm-tabs button{flex:1;border:0;padding:12px 6px;font-size:14px;color:var(--w60);border-bottom:2px solid transparent}
   .tvm-tabs button[aria-selected="true"]{color:var(--w100);border-bottom-color:var(--w100)}
-  .tvm-tabs .num{color:var(--w50);font-size:12.5px}
+  .tvm-tabs .num{color:var(--w80);font-size:14px}
   .tvm-body{grid-template-columns:minmax(0,1fr)}
   .tvm-pane{display:none;border-inline-end:0}
   .tvm[data-pane="groups"] .tvm-pane[data-pane="groups"],
@@ -4746,12 +4757,25 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
   .tvm-lc{grid-template-columns:var(--spine) 18px 28px minmax(0,1fr) 32px}
   .tvm-lc:not(:has(.tvm-logo)){grid-template-columns:var(--spine) 18px minmax(0,1fr) 32px}
   #tvm-summary{display:none}
-  .tvm-titles h2{font-size:22px}
+  .tvm-titles h2{font-size:clamp(17px,5vw,22px)}
+  .tvm-top .tvm-back,.tvm-top .tvm-undo{padding:8px;font-size:12.5px}
+  .tvm-top .pill-sel{max-width:100%}
+  .tvm-top .tvm-titles{flex-basis:130px;overflow-wrap:anywhere}
+  .tvm-sec-acts{flex-wrap:wrap}
+  .tvm .tvm-quick{min-height:36px}
   .tvm-foot{bottom:12px}
   .tvm-dock{width:100%;flex-wrap:wrap;padding:8px 6px;padding-inline-start:14px}
   .tvm-dock-acts{order:3;width:100%;padding:4px 0 2px}
   .tvm-dock-x{margin-inline-start:auto}
 }
+@media(max-height:680px) and (max-width:1100px){
+  .tvm-ch-head{position:static}
+}
+@media(max-width:370px){
+  .tvm-top .tvm-undo span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .tvm-top .tvm-undo{min-width:36px;justify-content:center}
+}
+[dir=rtl] .tvm-flow svg{transform:scaleX(-1)}
 /* Brightness is numeric, rather than a list of choices. */
 #huesync-brightness{background-image:none;padding-right:10px;width:116px}
 
@@ -5080,7 +5104,7 @@ html[lang="vi"] .stor-vol-big,
 html[lang="vi"] .audio-value,
 html[lang="vi"] .pic-mode,
 html[lang="vi"] .tvm-titles h2,
-html[lang="vi"] .tvm-start p:first-child,
+html[lang="vi"] .tvm-start p:first-of-type,
 html[lang="vi"] .tvm-ch-head h3,
 html[lang="vi"] .tvm-c-in,
 html[lang="vi"] .tvm-tile-logo::before {

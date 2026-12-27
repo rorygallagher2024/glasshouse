@@ -8478,6 +8478,42 @@ async function visitIptvChannels(browser, base, problems) {
     if (shown !== 1) fail(shown + ' panes shown at once on a phone');
     await page.click('#tvm-tabs button[data-pane="lineup"]');
     if (!(await page.locator('.tvm-pane[data-pane="lineup"]').isVisible())) fail('the Lineup tab did not show the lineup');
+    await page.clock.install();
+    const browsed = [];
+    await page.route('**/api/iptv/groups?*', r => r.fulfill({ json: { ok: true, total: 3, channels: 3,
+      groups: [{ name: 'Sports', count: 1, band: 'tv' }, { name: 'News', count: 1, band: 'tv' }, { name: 'Jazz', count: 1, band: 'radio' }] } }));
+    await page.route('**/api/iptv/browse?*', r => {
+      const params = new URL(r.request().url()).searchParams;
+      const group = params.get('group'), radio = group === 'Jazz';
+      browsed.push([group, params.get('quality')]);
+      return r.fulfill({ json: { ok: true, total: 1, qualities: radio ? { aac: 1 } : { hd: 1 },
+        channels: [{ key: 'x7', name: group, group, pl: 'p1', radio }] } });
+    });
+    await page.reload();
+    const open = async name => {
+      await page.click('#tvm-tabs [data-pane="groups"]');
+      await page.click('.tvm-g[data-sel="' + name + '"] .tvm-g-open');
+      await page.waitForSelector('.tvm-c');
+    };
+    await open('Sports');
+    await page.click('.tvm-quality button:has-text("HD")');
+    await page.waitForSelector('.tvm-c');
+    await open('News');
+    await open('Jazz');
+    await page.click('.tvm-quality button:has-text("AAC")');
+    await page.waitForSelector('.tvm-c');
+    await open('Sports');
+    if (JSON.stringify(browsed) !== '[["Sports",null],["Sports","hd"],["News","hd"],["Jazz",null],["Jazz","aac"],["Sports",null]]')
+      fail('quality filters did not follow the group type: ' + JSON.stringify(browsed));
+    await page.evaluate(() => {
+      const search = document.getElementById('tvm-find');
+      search.value = 'Sports';
+      search.dispatchEvent(new Event('input'));
+      document.querySelector('.tvm-g[data-sel="News"] .tvm-g-open').click();
+    });
+    await page.clock.fastForward(500);
+    if (await page.inputValue('#tvm-find') || !await page.locator('.tvm-g.on[data-sel="News"]').count() ||
+        !/News/.test(await page.locator('.tvm-ch-head h3').textContent())) fail('a delayed search replaced the group');
   } finally { await page.close(); }
   page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => fail('TV app: ' + e.message));

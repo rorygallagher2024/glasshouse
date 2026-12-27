@@ -57,6 +57,7 @@ async function tvmOpen(pane) {
 }
 
 function tvmClose() {
+  clearTimeout(tvmFindTimer);
   tvm.open = false;
   tvmBulkClose();
   tvmSameClose();
@@ -859,7 +860,15 @@ function tvmFilter(v) {
 
 // ---- the middle: a group's channels, or a search
 
+const TVM_SOUND_FILTERS = ['mp3', 'aac', 'ogg', 'flac', 'hq'];
+
 async function tvmOpenGroup(name) {
+  clearTimeout(tvmFindTimer);
+  // Only a known TV or radio group rules out the other kind of filter.
+  const group = tvm.quality && tvm.groups && tvm.groups.list.find(g => g.name === name);
+  if (group && group.band && (group.band === 'radio') !== TVM_SOUND_FILTERS.includes(tvm.quality)) {
+    tvm.quality = '';
+  }
   tvm.view = { kind: 'group', group: name, q: '', list: [], total: 0, page: 0, busy: false, gen: 0 };
   const f = q('tvm-find');
   if (f) f.value = '';
@@ -945,10 +954,9 @@ function tvmQualityHtml(v) {
   const names = { uhd: '4K', fhd: 'Full HD', hd: 'HD', sd: 'SD', raw: 'RAW', hevc: 'HEVC', hdr: 'HDR', mp3: 'MP3', aac: 'AAC', ogg: 'OGG', flac: 'FLAC', hq: '192+ kbps' };
   // A group of radio stations: "HD" in a station's name says nothing of a picture.
   const radio = v.kind === 'group' && !!tvm.groups && tvm.groups.list.some(g => g.name === v.group && g.band === 'radio');
-  const picture = ['uhd', 'fhd', 'hd', 'sd', 'raw', 'hevc', 'hdr'];
-  const shown = Object.keys(names).filter(k => (n[k] || k === tvm.quality) && !(radio && picture.includes(k) && k !== tvm.quality));
+  const shown = Object.keys(names).filter(k => (n[k] || k === tvm.quality) && (!radio || TVM_SOUND_FILTERS.includes(k)));
   if (!shown.length) return '';
-  const sound = shown.every(k => ['mp3', 'aac', 'ogg', 'flac', 'hq'].includes(k));
+  const sound = shown.every(k => TVM_SOUND_FILTERS.includes(k));
   const chip = (id, label, raw, count) => `<button type="button" class="chip${tvm.quality === id ? ' on' : ''}" aria-pressed="${tvm.quality === id}" onclick="tvmQuality('${id}')">
     <span${raw ? ' translate="no"' : ''}>${esc(label)}</span>${count === null ? '' : `<span class="chip-n num">${esc(count.toLocaleString())}</span>`}</button>`;
   return `<div class="chips tvm-quality" role="group" aria-label="${esc(sound ? t('home.tvm.soundQuality', 'Sound quality') : t('home.tvm.quality', 'Picture quality'))}">${
@@ -992,6 +1000,17 @@ function renderTvmChannels() {
   if (!v) {
     const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
     box.innerHTML = `<div class="tvm-empty tvm-start">
+      <div class="tvm-flow" aria-hidden="true">
+        <svg viewBox="0 0 360 86" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M29 31 60 16 91 31 60 46Z M29 42 60 57 91 42 M29 53 60 68 91 53"/>
+          <rect x="143" y="20" width="74" height="42" rx="3"/>
+          <path d="M180 62v6m-14 0h28 M154 31h3m7 0h40m-50 10h3m7 0h30m-40 10h3m7 0h36"/>
+          <path d="M273 38 300 15 327 38v28h-54Z"/>
+          <path stroke="var(--green)" d="m300 32 4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1Z"/>
+          <path stroke="var(--w35)" d="M100 42h33l-4-4m4 4-4 4m98-4h36l-4-4m4 4-4 4"/>
+        </svg>
+        <span>${esc(t('home.tvm.groups', 'Groups'))}</span><span>${esc(t('home.tvm.lineup', 'Lineup'))}</span><span>${esc(t('home.tv.statStarred', 'On Home'))}</span>
+      </div>
       <p>${esc(t('home.tvm.startTitle2', 'Open a group, or search every channel from the box at the top.'))}</p>
       <p>${esc(t('home.tvm.startDesc', 'A whole group added to the lineup follows the provider: channels it adds later join, and ones it drops go. Channels picked one by one stay as you order them.'))}</p>
       <dl class="tvm-keys">
@@ -1131,8 +1150,12 @@ function renderTvmLineup() {
   if (!lu) { box.innerHTML = ''; return; }
   const top = box.scrollTop;
   const bySection = {};
-  lu.channels.forEach(c => { (bySection[c.sid] = bySection[c.sid] || []).push(c); });
-  const favs = lu.favourites.map(id => lu.channels.find(c => c.id === id)).filter(Boolean);
+  const favouritesById = new Map(lu.favourites.map(id => [id, null]));
+  lu.channels.forEach(c => {
+    (bySection[c.sid] = bySection[c.sid] || []).push(c);
+    if (favouritesById.has(c.id)) favouritesById.set(c.id, c);
+  });
+  const favs = lu.favourites.map(id => favouritesById.get(id)).filter(Boolean);
   const ed = tvm.editing;
   const favsOpen = !!tvm.favsOpen;
 
@@ -1429,9 +1452,15 @@ function renderTvmHead() {
   const lu = tvm.lineup;
   const p = tvm.playlists.find(x => x.id === tvm.pl);
   const parts = [];
-  if (p && p.channels !== null) parts.push(t('home.tvm.subCount', '{name} lists {n} channels in {g} groups', { name: p.label, n: p.channels.toLocaleString(), g: (p.groups || 0).toLocaleString() }));
+  if (p && p.channels != null) parts.push(t('home.tvm.subCount', '{name} lists {n} channels in {g} groups', { name: p.label, n: p.channels.toLocaleString(), g: (p.groups || 0).toLocaleString() }));
   if (lu) parts.push(t('home.tvm.lineupCountMax', '{n} of {max} in the lineup, {f} on Home’s row', { n: lu.channels.length.toLocaleString(), max: (lu.max || 4000).toLocaleString(), f: lu.favourites.length }));
-  box.textContent = parts.join('. ') + (parts.length ? '.' : '');
+  const count = (label, n) => `<span><b class="num">${esc(n.toLocaleString())}</b> ${esc(label)}</span>`;
+  const stats = [];
+  if (p && tvm.playlists.length === 1) stats.push(`<span translate="no">${esc(p.label)}</span>`);
+  if (p && p.channels != null) stats.push(count(t('home.tvm.channels', 'Channels'), p.channels), count(t('home.tvm.groups', 'Groups'), p.groups || 0));
+  if (lu) stats.push(count(t('home.tv.statLineup', 'In lineup'), lu.channels.length), count(t('home.tv.statStarred', 'On Home'), lu.favourites.length));
+  box.title = parts.join('. ');
+  box.innerHTML = `<span class="sr-only">${esc(box.title)}</span><span class="tvm-totals" aria-hidden="true">${stats.join('')}</span>`;
   const undo = q('tvm-undo');
   if (undo) undo.disabled = !tvmWritable();
   const sel = q('tvm-pl');
@@ -1456,6 +1485,9 @@ function renderTvmPanes() {
 function tvmPane(p) { tvm.pane = p; renderTvmPanes(); }
 
 async function tvmPickPlaylist(id) {
+  clearTimeout(tvmFindTimer);
+  q('tvm-find').value = '';
+  tvm.quality = '';
   tvm.pl = id;
   tvm.groups = null;
   tvm.view = null;
