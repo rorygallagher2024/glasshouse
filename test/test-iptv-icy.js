@@ -23,6 +23,11 @@ assert.deepEqual(p3, { raw: 'BBC Radio 6 Music', artist: '', title: 'BBC Radio 6
 var p4 = icy.parseIcyMeta(util.toBuffer("StreamTitle=' - ';", 'utf8'));
 assert.deepEqual(p4, { raw: '', artist: '', title: '' });
 
+var p6 = icy.parseIcyMeta(util.toBuffer("StreamTitle='DCR621 &#8211; Drumcode Radio Live &#x2013; DJ Rush';", 'utf8'));
+assert.strictEqual(p6.title, 'DCR621 \u2013 Drumcode Radio Live \u2013 DJ Rush');
+var p7 = icy.parseIcyMeta(util.toBuffer("StreamTitle='Guns N&#039; Roses - Don&amp;#8217;t &#0;Cry';", 'utf8'));
+assert.deepEqual(p7, { raw: "Guns N' Roses - Don\u2019t Cry", artist: "Guns N' Roses", title: 'Don\u2019t Cry' });
+
 var p5 = icy.parseIcyMeta(util.toBuffer('', 'utf8'));
 assert.deepEqual(p5, { raw: '', artist: '', title: '' });
 console.log('  ✓ parseIcyMeta handles Artist - Track, apostrophes, entities, and blanks');

@@ -18,7 +18,14 @@ function el() {
   e.getAttribute = e.querySelector = function () { return null; };
   e.querySelectorAll = function () { return []; };
   e.appendChild = function (c) { return c; };
-  e.insertBefore = function () {};
+  // As much of a parent as a list's rows need: each made from its HTML, then kept, moved or taken out.
+  e.children = [];
+  Object.defineProperty(e, 'firstChild', { get: function () { return /^<div class="cl/.test(e.innerHTML) ? el() : null; } });
+  e.insertBefore = function (c, before) {
+    e.children = e.children.filter(function (o) { return o !== c; });
+    e.children.splice(before ? e.children.indexOf(before) : e.children.length, 0, c);
+  };
+  e.removeChild = function (c) { e.children = e.children.filter(function (o) { return o !== c; }); return c; };
   e.getBoundingClientRect = function () { return { left: 0, top: 0, width: 1, height: 1 }; };
   return e;
 }
@@ -154,7 +161,7 @@ function home(keys, numbers, configure) {
   x.digitClass = function () { return els.digits.className; };
   x.said = function () { return els.pmsg && els.pmsg.className === 'show' ? els.pmsg.innerHTML : ''; };
   x.stream = stream;
-  x.panel = function () { return els.clItems.innerHTML; };
+  x.panel = function () { return els.clItems.rows.map(function (r) { return r.html; }).join(''); };
   return x;
 }
 

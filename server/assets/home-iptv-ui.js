@@ -1022,7 +1022,7 @@
      * The wireframe's and the waveform's drawing stays behind the band, the list and the
      * guide, and from one station to the next: only its words come and go.
      */
-    var RADIO_ROAM_MS = 75000;
+    var RADIO_ROAM_MS = 300000;
     var RADIO_META_MS = 15000;
     var radioRoamTimer = null, radioRoamPos = null;
     var radioClockTimer = null;
@@ -1063,8 +1063,8 @@
       radioScene = drawing.start(canvas, {
         look: canvas.getAttribute('data-look'),
         hidden: function () { return document.hidden; },
-        // Drawn behind the guide, it was choppy itself and slowed scrolling (an OLED65B8SLC).
-        still: function () { return guide.open; }
+        // Drawn behind the guide or a list, it was choppy itself and slowed scrolling (an OLED65B8SLC).
+        still: function () { return guide.open || player.list; }
       });
     }
     function stopRadioMeta() {
@@ -2031,18 +2031,39 @@
      */
     var PANEL_TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     function panelFrom(at, count) { return Math.max(0, Math.min(at - LIST_MIDDLE, count - LIST_ROWS)); }
+    /*
+     * Puts the rows' HTML in a panel, keeping the rows already there: drawing
+     * all eight again at each step held up the picture behind them for two or
+     * three frames (an OLED65B8SLC).
+     */
+    function setRows(/** @type {any} */ box, htmls) {
+      var had = box.rows && box.rows.length === box.children.length ? box.rows : null, maker = document.createElement('div');
+      if (!had) { box.innerHTML = ''; had = []; }
+      box.rows = htmls.map(function (html) {
+        for (var i = 0; i < had.length; i++) if (had[i].html === html) return had.splice(i, 1)[0];
+        maker.innerHTML = html;
+        return { html: html, el: maker.removeChild(maker.firstChild) };
+      });
+      had.forEach(function (r) { box.removeChild(r.el); });
+      box.rows.forEach(function (r, n) { if (box.children[n] !== r.el) box.insertBefore(r.el, box.children[n] || null); });
+    }
     function drawPanel(items, rows, attr, at, from) {
       var logos = false;
-      $(items).innerHTML = rows.map(function (r, n) {
-        var i = from + n;
+      setRows($(items), rows.map(function (r, n) {
         logos = logos || !!r.logo;
-        return '<div class="cl' + (r.logo ? '' : ' pk') + (r.part ? ' part' : '') + (i === at ? ' focus' : '') + (r.on ? ' on' : '') + '" ' + attr + '="' + i + '">' +
+        return '<div class="cl' + (r.logo ? '' : ' pk') + (r.part ? ' part' : '') + (from + n === at ? ' focus' : '') + (r.on ? ' on' : '') + '">' +
           '<div class="glyph">' + r.pic + '</div>' + (r.num ? '<div class="n">' + esc(r.num) + '</div>' : '') +
           '<div class="c"><div class="nm">' + esc(r.name) + '</div>' + (r.sub ? '<div class="pg">' + esc(r.sub) + '</div>' : '') +
           (r.pct === undefined ? '' : '<div class="bar"><i style="width:' + r.pct + '%"></i></div>') + '</div>' +
           (r.value ? '<div class="v">' + esc(r.value) + '</div>' : '') + (r.on ? '<div class="tk">' + PANEL_TICK + '</div>' : '') +
           (r.more ? '<div class="go">\u203a</div>' : '') + '</div>';
-      }).join('');
+      }));
+      $(items).rows.forEach(function (r, n) {
+        // The channels, the groups and the menus share a panel, each with its own attribute.
+        if (r.attr && r.attr !== attr) r.el.removeAttribute(r.attr);
+        r.attr = attr;
+        r.el.setAttribute(attr, from + n);
+      });
       if (!logos) return;
       wireGlyphs($(items));
       // Black lettering drawn white for a dark page: as it came, on the white row.
