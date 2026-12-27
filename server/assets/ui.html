@@ -735,28 +735,28 @@
 </section>
 
 <section class="priv panel" id="gamepane" role="tabpanel" hidden>
-  <div class="oled-split">
-    <div class="oled-wear">
+  <div class="gm-layout">
+    <div class="gm-live">
       <div class="grp" data-t="game.now">Playing now</div>
       <div class="lbl" id="gm-lbl">&mdash;</div>
       <div class="n num game-fps" style="margin-top:10px"><span id="gm-fps">&mdash;</span><em id="gm-unit"></em></div>
-      <div class="cols" style="margin-top:22px">
+      <div class="gm-details">
         <div><div class="lbl" data-t="game.vrr">VRR</div><div class="v" id="gm-vrr">&mdash;</div></div>
         <div><div class="lbl" data-t="game.input">Input</div><div class="v" id="gm-input">&mdash;</div></div>
       </div>
       <div class="sub" id="gm-note" style="margin-top:14px"></div>
     </div>
-    <div class="oled-controls">
+    <div id="gm-history" hidden>
+      <div class="grp" data-t="game.history">Frame rate history</div>
+      <div class="gm-stats" id="gm-stats"></div>
+      <div class="gm-chart"><canvas id="gm-graph" role="img"></canvas><div class="gm-tip num" id="gm-tip" hidden></div></div>
+      <div class="sub" data-t="game.history.note">Recorded while the frame rate is shown here, in Glasshouse Settings or on screen. The last hour is kept, in the TV's memory only.</div>
+    </div>
+    <div class="gm-settings">
       <div class="grp" data-t="game.optimizer">Game Optimizer</div>
       <div class="sub" id="gm-scope" style="margin-bottom:14px"></div>
       <div id="game-rows" data-reload="loadGame"></div>
     </div>
-  </div>
-  <div id="gm-history" hidden>
-    <div class="grp" data-t="game.history">Frame rate history</div>
-    <div class="gm-stats" id="gm-stats"></div>
-    <div class="gm-chart"><canvas id="gm-graph" role="img"></canvas><div class="gm-tip num" id="gm-tip" hidden></div></div>
-    <div class="sub" data-t="game.history.note">Recorded while the frame rate is shown here, in Glasshouse Settings or on screen. The last hour is kept, in the TV's memory only.</div>
   </div>
 </section>
 
