@@ -2199,22 +2199,25 @@ step('status reports the TV\'s two-letter country code for default country lists
   assert.strictEqual(iptv.status().country, '', 'ignores non-two-letter values');
   fs.unlinkSync(countryFile);
   // Check the dashboard's default country selection helpers (uk/gb mapping and fallback).
-  var vm = require('vm');
-  var uiSrc = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'ui', 'iptv.js'), 'utf8');
-  var start = uiSrc.indexOf('const IPTV_ORG_COUNTRIES');
-  var end = uiSrc.indexOf('let homeGuideKey');
-  var ctx = {};
-  vm.runInNewContext(uiSrc.slice(start, end) + '\nthis.org = defaultIptvOrgCountry; this.radio = defaultRadioBrowserCountry;', ctx);
-  assert.strictEqual(ctx.org('pl'), 'pl');
-  assert.strictEqual(ctx.org('gb'), 'uk');
-  assert.strictEqual(ctx.org('uk'), 'uk');
-  assert.strictEqual(ctx.org('jp'), 'uk', 'unlisted falls back to UK');
-  assert.strictEqual(ctx.org(''), 'uk');
-  assert.strictEqual(ctx.radio('pl'), 'PL');
-  assert.strictEqual(ctx.radio('fi'), 'FI');
-  assert.strictEqual(ctx.radio('uk'), 'GB');
-  assert.strictEqual(ctx.radio('gb'), 'GB');
-  assert.strictEqual(ctx.radio('jp'), 'GB', 'unlisted falls back to GB');
+  // server/assets/ui/iptv.js uses modern browser JS (ES6+), which Node 0.10/0.12 cannot parse.
+  if (parseInt(process.versions.node.split('.')[0], 10) >= 8) {
+    var vm = require('vm');
+    var uiSrc = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'ui', 'iptv.js'), 'utf8');
+    var start = uiSrc.indexOf('const IPTV_ORG_COUNTRIES');
+    var end = uiSrc.indexOf('let homeGuideKey');
+    var ctx = {};
+    vm.runInNewContext(uiSrc.slice(start, end) + '\nthis.org = defaultIptvOrgCountry; this.radio = defaultRadioBrowserCountry;', ctx);
+    assert.strictEqual(ctx.org('pl'), 'pl');
+    assert.strictEqual(ctx.org('gb'), 'uk');
+    assert.strictEqual(ctx.org('uk'), 'uk');
+    assert.strictEqual(ctx.org('jp'), 'uk', 'unlisted falls back to UK');
+    assert.strictEqual(ctx.org(''), 'uk');
+    assert.strictEqual(ctx.radio('pl'), 'PL');
+    assert.strictEqual(ctx.radio('fi'), 'FI');
+    assert.strictEqual(ctx.radio('uk'), 'GB');
+    assert.strictEqual(ctx.radio('gb'), 'GB');
+    assert.strictEqual(ctx.radio('jp'), 'GB', 'unlisted falls back to GB');
+  }
   done();
 });
 
