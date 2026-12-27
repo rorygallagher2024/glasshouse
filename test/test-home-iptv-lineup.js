@@ -41,11 +41,22 @@ function home(keys, numbers, configure) {
   x.layout = { rows: [], off: [] };
   x.row = [];
   if (configure) configure(x);
-  var stream = { item: null, gen: 0, playing: false, seekTarget: null, tsTimer: null, kept: null, outputs: [] };
+  var stream = { item: null, gen: 0, playing: false, paused: false, seekTarget: null, tsTimer: null, kept: null, outputs: [] };
   var win = {
     TVWebHomeIptv: { create: function (deps) {
       x.deps = deps;
-      return { state: stream, lease: noop, open: function () { x.seeks.push(stream.seekTo); }, releaseMse: noop, streamEvent: noop, release: noop, tracks: function () { return x.tracks || { audio: [], text: [] }; },
+      return { state: stream, lease: noop, releaseMse: noop, streamEvent: noop, release: noop, tracks: function () { return x.tracks || { audio: [], text: [] }; },
+        seekRecording: function (behind, paused) {
+          x.seeks.push(behind);
+          stream.paused = paused;
+          stream.pausedAt = paused ? x.now : 0;
+          stream.behindMs = behind * 1000;
+          stream.capacity = null;
+          stream.playing = false;
+          if (stream.tsTimer !== null) timers[stream.tsTimer - 1].fn = null;
+          stream.tsTimer = null;
+          stream.gen++;
+        },
         play: function (it, muted, onState) { stream.item = it; stream.onState = onState; x.played.push(it.key); },
         playCatchup: noop,
         resumePause: function () { return false; },
@@ -69,7 +80,7 @@ function home(keys, numbers, configure) {
   page.slice(from, page.indexOf('\n  }\n', from)).replace(/^ {4,6}([A-Za-z_$][\w$]*):/gm, function (m, n) { h[n] = noop; return m; });
   h.$ = function (id) { if (!els[id]) { els[id] = el(); els[id].parentNode = el(); } return els[id]; };
   x.el = h.$;
-  h.KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, chUp: 33, chDown: 34, info: 457, yellow: 405, red: 403, stop: 413, prevChannel: 1007 };
+  h.KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, chUp: 33, chDown: 34, info: 457, yellow: 405, red: 403, stop: 413, pause: 19, play: 415, prevChannel: 1007 };
   h.$('bdName').parentNode = h.$('band');
   h.state = { col: {}, row: 0 };
   h.tilePreview = { gen: 0 };
@@ -90,7 +101,7 @@ function home(keys, numbers, configure) {
     if (url === '/api/iptv/guide') return cb({ guide: x.guide });
     if (url.indexOf('/api/iptv/timeshift?') === 0) {
       x.tsReads = (x.tsReads || 0) + 1;
-      return cb({ ok: true, kept: x.kept });
+      return cb({ ok: true, kept: x.kept, capacity: x.capacity });
     }
     if (url.indexOf('/api/iptv/guide?') === 0) { x.details.push({ url: url, reply: cb }); return; }
     if (url === '/api/iptv/recordings') {
@@ -535,10 +546,13 @@ function guideSelection(x, section, channel) {
 
   x.stream.timeshift = true;
   x.stream.behindMs = 30000;
+  x.stream.paused = true;
+  x.stream.pausedAt = x.now;
   x.key('stop');
   assert.ok(/Back to live/.test(x.said()), 'Stop still asks in Always mode');
   x.key('ok');
   assert.deepEqual(x.seeks, [0, 10, 0, 0]);
+  assert.strictEqual(x.stream.paused, false, 'confirming Stop plays live in Always mode');
   assert.strictEqual(x.returnedLive, 1);
   x.layout.livePreview = true;
   x.stream.pauseJob = {};
@@ -546,6 +560,59 @@ function guideSelection(x, section, channel) {
   x.api.closePlayer();
   assert.strictEqual(x.stream.pauseJob, null, 'leaving the player ends recording even with live preview enabled');
   console.log('  ✓ On demand keeps its buffer at live, asks before changing channel, and ends on Stop');
+})();
+
+(function () {
+  var x = home(['a']), video = x.el('pvVideo'), plays = 0;
+  video.pause = function () {};
+  video.play = function () { plays++; };
+  x.open('a');
+  x.kept = x.capacity = 60;
+  x.stream.timeshift = x.stream.everPlayed = x.stream.playing = true;
+  x.stream.behindMs = 20000;
+  x.key('pause');
+  x.advance(3000);
+  x.key('left');
+  x.api.playerKeyUp(37);
+  x.advance(600);
+  assert.deepEqual(x.seeks, [33]);
+  assert.strictEqual(x.stream.paused, true);
+  assert.ok(/Paused, 0:27 min left/.test(x.el('bdFmt').innerHTML));
+
+  x.key('right');
+  x.advance(3000);
+  x.api.playerKeyUp(39);
+  assert.deepEqual(x.seeks, [33, 0], 'a further scrub while opening can reach live');
+  assert.strictEqual(x.stream.paused, true, 'scrubbing to live stays paused');
+  assert.ok(/Paused, 1:00 min left/.test(x.el('bdFmt').innerHTML));
+  x.advance(2000);
+  x.key('play');
+  assert.strictEqual(x.stream.paused, false);
+  assert.strictEqual(x.stream.behindMs, 2000, 'only the pause at the new place counts');
+  assert.strictEqual(plays, 0, 'Play leaves a pending decoder start to the new stream');
+
+  x.stream.playing = true;
+  x.key('pause');
+  x.key('left');
+  x.api.playerKeyUp(37);
+  x.advance(600);
+  assert.deepEqual(x.seeks, [33, 0, 12]);
+  x.stream.playing = true;
+  x.advance(1000);
+  x.capacity = 27;
+  x.advance(1000);
+  assert.strictEqual(x.stream.paused, false, 'the recording plays on as it approaches the new pause');
+  assert.strictEqual(plays, 1);
+  assert.ok(x.stream.behindMs >= 13000 && x.stream.behindMs <= 14000);
+
+  x.key('pause');
+  x.key('back');
+  x.key('back');
+  assert.ok(/Back to live/.test(x.said()));
+  x.key('ok');
+  assert.deepEqual(x.seeks, [33, 0, 12, 0]);
+  assert.strictEqual(x.stream.paused, false, 'confirmed Back goes to live playing');
+  console.log('  ✓ paused taps and scrubs keep their state, and the pause expires at the new place');
 })();
 
 (function () {
@@ -622,6 +689,7 @@ function guideSelection(x, section, channel) {
     x.api.playerKeyUp(37);
     x.advance(9000);
     assert.deepEqual(x.seeks, [408], 'one reopen after release at every repeat rate');
+    assert.strictEqual(x.stream.paused, false, 'a scrub while playing keeps playing');
   });
 
   var x = recording();

@@ -526,7 +526,6 @@
     }
     var tvStream = iptvPlayer.state;
     var playTvStream = iptvPlayer.play;
-    var openTvStream = iptvPlayer.open;
     var stopTvStream = iptvPlayer.stop;
     var releaseMse = iptvPlayer.releaseMse;
     var lease = iptvPlayer.lease;
@@ -1694,35 +1693,23 @@
       tvStream.capacity = null;
       clearTimeout(tvStream.tsTimer);
       tvStream.tsTimer = null;
-      var played = $('pvVideo').play();
-      if (played && played.then) played.then(null, function () {});
+      // A seek still opening will start the decoder itself.
+      if (tvStream.playing) {
+        var played = $('pvVideo').play();
+        if (played && played.then) played.then(null, function () {});
+      }
       lease(true);
       showBand();
     }
 
     // The recording opened again that many seconds behind live, 0 the live point.
-    function tsReopen(behind) {
+    function tsReopen(behind, paused) {
       tsCancelSeek();
-      if (!behind && iptvPlayer.resumePause(0)) return showBand();
-      if (!tvStream.timeshift) return;
-      var it = tvStream.item, cb = tvStream.onState, gen = ++tvStream.gen;
-      clearInterval(tvStream.watch);
-      tvStream.watch = null;
-      clearTimeout(tvStream.tsTimer);
-      clearTimeout(tvStream.retryTimer);
-      tvStream.tsTimer = tvStream.retryTimer = null;
-      tvStream.paused = false;
-      tvStream.capacity = null;
-      tvStream.playing = false;
-      releaseVideo();
-      tvStream.item = it;
-      tvStream.onState = cb;
-      tvStream.behindMs = behind * 1000;
-      tvStream.seekTo = behind;
-      streamEvent(behind ? 'seek' : 'live', {});
-      lease(true);
-      openTvStream(gen);
-      showBand();
+      if (!paused && !behind && iptvPlayer.resumePause(0)) return showBand();
+      if (tvStream.timeshift) {
+        iptvPlayer.seekRecording(behind, paused);
+        showBand(paused);
+      }
     }
 
     function tsCanSeek() {
@@ -1745,7 +1732,7 @@
       tsCancelSeek();
       if (gen !== tvStream.gen || to === null || !player.open || !tsCanSeek()) return;
       if (to === 0 && tsBehind() === 0 && !tvStream.paused) return showBand();
-      tsReopen(to);
+      tsReopen(to, tvStream.paused);
     }
 
     function tsScrubTarget(press, heldMs) {
@@ -2119,7 +2106,7 @@
         if (player.list) return leavePick();
         // Back closes the band as it closes the list, and leaves for Home only with neither open.
         if (/\bband\b/.test($('player').className)) return toggleBand();
-        if (tsBehindLive()) return askLive(function () { tsReopen(0); });
+        if (tsBehindLive()) return askLive(function () { tsReopen(0, false); });
         if (player.catchup && player.catchup.prog.over) return backToLive();
         if (!player.catchup && backPrevious() && hasPrevious()) return previousChannel();
         if (player.fromGuide && keepBehindGuide() && guideAll().length) return togglePlayerGuide();
@@ -2139,7 +2126,7 @@
       // Pause on the remote is play too, on a remote with one button for both.
       if (k === KEY.pause) return tvStream.paused ? tsPlay() : tsPause();
       if (k === KEY.play) return tsPlay();
-      if (k === KEY.stop) return tsBehindLive() ? askLive(function () { tsReopen(0); }) : undefined;
+      if (k === KEY.stop) return tsBehindLive() ? askLive(function () { tsReopen(0, false); }) : undefined;
       if (k === KEY.yellow && !tvStream.switchable && canToggleBandDetails()) return toggleBandDetails();
       if (k === KEY.yellow || k === KEY.green || k === KEY.blue) return openPick(k === KEY.yellow ? 'format' : k === KEY.green ? 'audio' : 'text');
       // A remote's own previous-channel button goes back from a list too, once for a press held.

@@ -494,7 +494,7 @@
       tvStream.playing = false;
       var gen = ++tvStream.gen;
       if (tvStream.everPlayed) holdFrame();
-      deps.releaseVideo(true);
+      releaseVideo(true);
       tvStream.item = it;
       tvStream.onState = cb;
       openTvStream(gen);
@@ -611,6 +611,18 @@
       if (c) c.className = '';
     }
 
+    var openingMute = null;
+    function restoreOpeningMute() {
+      if (openingMute === null) return;
+      deps.videoEl().muted = openingMute;
+      openingMute = null;
+    }
+
+    function releaseVideo(keepWall) {
+      try { deps.releaseVideo(keepWall); }
+      finally { restoreOpeningMute(); }
+    }
+
     function stopTvStream() {
       stopPauseJob();
       stopSubs();
@@ -627,7 +639,7 @@
       tvStream.onState = null;
       tvStream.lostAt = 0;
       tsReset();
-      deps.releaseVideo();
+      releaseVideo();
       lease(false);
     }
 
@@ -812,7 +824,7 @@
           if (tries++) return none();
           tvStream.playing = false;
           clearTimeout(tvStream.retryTimer);
-          deps.releaseVideo(true);
+          releaseVideo(true);
           tvStream.retryTimer = setTimeout(function () { open(url); }, TUNER_HANDOFF_MS);
         };
         var s = document.createElement('source'), looking = false;
@@ -836,7 +848,7 @@
         if (!r || !r.ok) return none();
         startedAt = Date.now();
         if (r.tuned) return look();
-        if (media) deps.releaseVideo(true);
+        if (media) releaseVideo(true);
         // The background video may hold the TV's decoder: a moment for it to let go.
         var yielded = deps.wallVideoYield();
         tvStream.claim = gen;
@@ -928,8 +940,21 @@
 
     function reopenPause() {
       var job = tvStream.pauseJob;
-      var gen = ++tvStream.gen;
       if (!job.held) job.held = holdFrame();
+      reopenRecording();
+    }
+
+    function seekRecording(behind, paused) {
+      tvStream.paused = paused;
+      tvStream.pausedAt = paused ? Date.now() : 0;
+      tvStream.behindMs = behind * 1000;
+      tvStream.seekTo = behind;
+      streamEvent(behind ? 'seek' : 'live', {});
+      reopenRecording();
+    }
+
+    function reopenRecording() {
+      var gen = ++tvStream.gen;
       clearTimeout(tvStream.tsTimer);
       clearTimeout(tvStream.seekTimer);
       clearTimeout(tvStream.retryTimer);
@@ -937,7 +962,7 @@
       tvStream.tsTimer = tvStream.seekTimer = tvStream.retryTimer = tvStream.watch = null;
       tvStream.seekTarget = tvStream.capacity = null;
       tvStream.playing = false;
-      deps.releaseVideo(true);
+      releaseVideo(true);
       lease(true);
       openTvStream(gen);
     }
@@ -950,7 +975,7 @@
         if (seekTo === null) tvStream.behindMs += Date.now() - tvStream.pausedAt;
         tvStream.paused = false;
       }
-      v.muted = tvStream.muted;
+      restoreOpeningMute();
       lease(true);
       if (deps.onPauseChange) deps.onPauseChange();
     }
@@ -1002,14 +1027,21 @@
           r.lang = wantLang;
           tvStream.liveStream = r;
           if (pauseJob && !pauseJob.returning) stopPauseJob();
+          if (tvStream.seekTo !== null) tvStream.paused = false;
         }
         // A new recording starts at the live point.
-        if (!tvStream.timeshift || (!pauseJob && r.url !== tvStream.tsUrl)) tvStream.behindMs = 0;
+        if (!tvStream.timeshift || (tvStream.seekTo === null && !pauseJob && r.url !== tvStream.tsUrl)) tvStream.behindMs = 0;
         tvStream.tsUrl = tvStream.timeshift ? r.url : '';
         var v = deps.videoEl();
+        var seekTo = tvStream.seekTo;
+        var openingPause = pauseJob && pauseJob.opening && !pauseJob.returning;
+        var pausedSeek = tvStream.timeshift && seekTo !== null && tvStream.paused && !openingPause;
         tvStream.format = r.format === 'hls' ? 'HLS' : r.format === 'ts' ? 'MPEG-TS' : '';
         // As shown now: the preview may have become the player while this was asked for.
-        v.muted = tvStream.muted || !!(pauseJob && pauseJob.opening && !pauseJob.returning);
+        if (openingPause || pausedSeek) {
+          openingMute = v.muted;
+          v.muted = true;
+        } else v.muted = tvStream.muted;
         v.defaultMuted = tvStream.muted;
         var startedAt = Date.now(), lastTime = -1, lastMove = 0, steadyFrom = 0, nudged = false, kickedAt = 0, skippedTo = -1;
         var aheadHeld = false, refillSince = 0, startAsked = false, startAhead = 0, startNeed = 0, grewEnd = 0, grewAt = startedAt, cleanFrom = 0, watchAt = 0, arrivals = [], unpausedAt = 0;
@@ -1059,19 +1091,26 @@
             if (ink) { ink.fillRect(0, 0, 1, 1); cover.className = 'on'; }
           }
         }
-        var seekTo = tvStream.seekTo;
         v.onplaying = function () {
           if (gen !== tvStream.gen || tvStream.playing) return;
-          if (waitForMotion && !(v.currentTime > 0 && v.readyState >= 2)) {
+          // A native MPEG-TS decoder can still be black at playing.
+          var needPicture = waitForMotion || (pausedSeek && tvStream.paused && !tvStream.radio);
+          if (needPicture && !(v.currentTime > 0 && v.readyState >= 2)) {
             v.ontimeupdate = v.onplaying;
             return;
           }
-          if (waitForMotion) v.ontimeupdate = null;
+          if (waitForMotion || pausedSeek) v.ontimeupdate = null;
           tvStream.playing = true;
           if (pauseJob && pauseJob === tvStream.pauseJob) {
             // The replacement live player is reading before the worker drops its subscription.
             if (pauseJob.returning) stopPauseJob();
             else if (pauseJob.opening) finishPauseOpening(pauseJob, v, seekTo);
+          }
+          if (pausedSeek) {
+            try { if (tvStream.paused) v.pause(); }
+            catch (e) { return lost(gen, 'error', {}); }
+            restoreOpeningMute();
+            if (pauseJob) pauseJob.held = false;
           }
           steadyFrom = lastMove = cleanFrom = Date.now();
           if (tvStream.engine === 'mse' && deps.isFullOpen()) cushionMemo.started(it.pl);
@@ -1142,13 +1181,20 @@
         var src = extra.length ? r.url + (r.url.indexOf('?') === -1 ? '?' : '&') + extra.join('&') : r.url;
         var playNow = function () {
           var played = v.play();
-          if (played && played.then) played.then(null, function () {});
+          if (played && played.then) played.then(null, function () {
+            if (pausedSeek && gen === tvStream.gen && !tvStream.playing) lost(gen, 'error', {});
+          });
         };
         var openNative = function () {
           tvStream.engine = 'native';
-          v.src = src;
-          v.load();
-          playNow();
+          try {
+            v.src = src;
+            v.load();
+            playNow();
+          } catch (e) {
+            if (!pausedSeek) throw e;
+            lost(gen, 'error', {});
+          }
         };
         var openMse = function () {
           tvStream.engine = 'mse';
@@ -1223,6 +1269,7 @@
             else openNative();
           });
         } else openNative();
+        if (gen !== tvStream.gen) return;
         clearInterval(tvStream.watch);
         tvStream.watch = setInterval(function () {
           if (gen !== tvStream.gen || (tvStream.pauseJob && tvStream.paused &&
@@ -1488,7 +1535,7 @@
       if (why === 'nopicture' && !tvStream.everPlayed && tvStream.engine === 'mse' && it && !nativeOnly[it.pl + ':' + it.key]) {
         nativeOnly[it.pl + ':' + it.key] = true;
         streamEvent('native', { detail: 'nopicture' });
-        deps.releaseVideo(true);
+        releaseVideo(true);
         var nativeGen = ++tvStream.gen;
         tvStream.item = it;
         tvStream.onState = cb;
@@ -1518,7 +1565,7 @@
         releaseHold();
         tvStream.gen++;
         tvStream.lostAt = 0;
-        deps.releaseVideo();
+        releaseVideo();
         tvStream.item = it;
         if (cb) cb(why === 'nopicture' && !tvStream.everPlayed ? 'nopicture' : 'stopped');
         deps.checkProtected(it);
@@ -1553,7 +1600,7 @@
        * leaving a preview over a video background at "No picture".
        */
       if (tvStream.everPlayed && !tvStream.timeshift) holdFrame();
-      deps.releaseVideo(true);
+      releaseVideo(true);
       tvStream.item = it;
       tvStream.onState = cb;
       if (cb) cb('reconnecting');
@@ -1700,7 +1747,7 @@
       },
       selectAudio: function (i) { return tvStream.serverTracks ? selectServerAudio(i) : tracks.selectAudio(deps.videoEl(), i, tvStream.item ? tvStream.item.pl + ':' + tvStream.item.key : ''); },
       selectText: function (i) { return tvStream.serverTracks ? selectServerText(i) : tracks.selectText(deps.videoEl(), i); },
-      open: openTvStream,
+      seekRecording: seekRecording,
       stop: stopTvStream,
       startPause: startPause,
       resumePause: resumePause,
