@@ -2264,6 +2264,15 @@
 
   <!-- Home customisation, for the active launcher: Glasshouse Home's own options
        while it is on, Bar/Minimal/custom rows, or LG's Home's layout and system apps -->
+  <div id="home-studio">
+  <details id="home-model" open hidden ontoggle="if (!this.hidden) renderHomeModel()">
+    <summary data-t="ha.bar.preview">Preview</summary>
+    <button type="button" onclick="expandHomeModel()" aria-label="Preview" data-t-aria-label="ha.bar.preview">
+      <span id="home-model-screen" class="hmv-tv" aria-hidden="true"></span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+    </button>
+  </details>
+  <div class="hmv-editor">
   <div id="home-custom" hidden>
   <div class="pv-sec" data-t="home.customisation">Home customisation</div>
   <div class="home-presets home-gh-row" id="home-presets" hidden>
@@ -2909,9 +2918,9 @@
   <div class="sub" data-home-sub="appearance" data-t="home.colours.desc">The text on Glasshouse Home, the highlight behind the chosen tile, and the accent that frames it and marks what was last on. The quieter text is a shade of the text colour.</div>
   <div class="home-looks" id="home-looks" data-home-sub="appearance"></div>
   <div class="home-custom" data-home-sub="appearance">
-    <label><input type="color" id="home-col-text" onchange="homeCustomColours()"> <span data-t="home.colours.text">Text</span></label>
-    <label><input type="color" id="home-col-accent" onchange="homeCustomColours()"> <span data-t="home.colours.accent">Accent</span></label>
-    <label><input type="color" id="home-col-highlight" onchange="homeCustomHighlight()"> <span data-t="home.colours.highlight">Tile highlight</span></label>
+    <label><input type="color" id="home-col-text" oninput="q('home-model-screen').style.setProperty('--hmv-text',this.value)" onchange="homeCustomColours()"> <span data-t="home.colours.text">Text</span></label>
+    <label><input type="color" id="home-col-accent" oninput="q('home-model-screen').style.setProperty('--hmv-accent',this.value)" onchange="homeCustomColours()"> <span data-t="home.colours.accent">Accent</span></label>
+    <label><input type="color" id="home-col-highlight" oninput="q('home-model-screen').style.setProperty('--hmv-highlight',this.value)" onchange="homeCustomHighlight()"> <span data-t="home.colours.highlight">Tile highlight</span></label>
     <button type="button" class="pill idle" id="home-col-reset" onclick="homeSaveLayout({ colours: homeDefaultLook(), tileHighlight: null })" data-t="home.colours.reset">Use the default colours</button>
   </div>
 
@@ -2994,6 +3003,13 @@
   </div>
   </div>
   </div>
+
+  </div>
+  </div>
+  <dialog id="home-model-dialog" aria-label="Preview" data-t-aria-label="ha.bar.preview" onclick="this.close()" onclose="this.querySelector('div').replaceChildren()">
+    <button type="button" aria-label="Close" data-t-aria-label="remote.close">&times;</button>
+    <div></div>
+  </dialog>
 
   <div id="home-community-panel" data-home-top-panel="community">
     <div class="ss-gallery-head home-comm-head">
