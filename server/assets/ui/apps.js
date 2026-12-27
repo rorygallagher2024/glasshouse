@@ -36,12 +36,13 @@ function updateAppsOverview() {
   if (d) {
     const inst = d.installed || [];
     const pages = d.savedPages || [];
-    const totalBytes = inst.reduce((s, a) => s + (a.size || 0), 0);
+    // A partial sum would understate storage when a TV omits some sizes.
+    const totalBytes = inst.every(a => a.size > 0) ? inst.reduce((s, a) => s + a.size, 0) : 0;
     q('apps-kpi-installed-n').textContent = String(inst.length);
     q('apps-kpi-installed-sub').textContent = [
       totalBytes && typeof fmtSize === 'function' ? fmtSize(totalBytes) : '',
       pages.length ? (pages.length === 1 ? t('apps.pages.one', '1 page') : t('apps.pages.count', '{n} pages', { n: pages.length })) : ''
-    ].filter(Boolean).join(' · ') || t('apps.pages.none', 'None yet');
+    ].filter(Boolean).join(' · ');
 
     const running = d.running || [];
     const totalMb = running.reduce((s, a) => s + (a.mb || 0), 0);
@@ -308,14 +309,19 @@ function renderInstalledApps() {
   const installed = (d && d.installed) || [];
   const searchWrap = q('apps-installed-search-wrap');
   const searchEl = q('apps-installed-search');
-  if (searchWrap) searchWrap.hidden = installed.length <= 4 && !(searchEl && searchEl.value);
+  const canSort = installed.length > 1 && installed.some(app => app.size > 0);
+  q('apps-largest-label').hidden = !canSort;
+  if (searchWrap) searchWrap.hidden = installed.length <= 4 && !canSort && !(searchEl && searchEl.value);
   const term = searchEl ? String(searchEl.value || '').trim().toLowerCase() : '';
   const shown = term
     ? installed.filter(a => (a.title || '').toLowerCase().includes(term) || (a.id || '').toLowerCase().includes(term) || (a.vendor || '').toLowerCase().includes(term))
-    : installed;
+    : installed.slice();
+  if (canSort && q('apps-largest').checked) {
+    shown.sort((a, b) => (b.size || 0) - (a.size || 0));
+  }
 
   const appCount = n => n === 1 ? t('apps.count.one', '1 app') : t('apps.count', '{n} apps', { n });
-  if (instSummary) instSummary.textContent = appCount(installed.length);
+  if (instSummary) instSummary.textContent = term ? shown.length + ' / ' + installed.length : appCount(installed.length);
   if (!instList) return;
 
   if (installed.length === 0) {
@@ -329,26 +335,32 @@ function renderInstalledApps() {
     return;
   }
   if (instList.classList) instList.classList.add('catalog-grid');
+  const running = new Map((d.running || []).map(app => [app.id, app]));
   instList.innerHTML = shown.map(app => {
     const title = app.title || app.id;
     const monogram = esc(String(title).trim().charAt(0).toUpperCase() || '?');
     const iconUrl = api('/api/apps/icon?id=' + encodeURIComponent(app.id));
-    const meta = [app.version ? 'v' + app.version : '', app.vendor || ''].filter(Boolean).join(' · ') || t('apps.installed.app', 'Installed app');
-    const sizeBadge = (app.size && typeof fmtSize === 'function') ? fmtSize(app.size) : '';
-    return `<div class="catalog-card">
-      <div class="catalog-card-head">
-        <span class="catalog-card-ico-wrap"><span class="catalog-card-monogram" aria-hidden="true">${monogram}</span><img class="catalog-card-ico" src="${iconUrl}" width="46" height="46" loading="lazy" alt="" onerror="this.style.display='none'"></span>
-        <div class="catalog-card-main">
-          <div class="catalog-card-title">${esc(title)}</div>
-          <div class="catalog-card-meta">${esc(meta)}</div>
-        </div>
-        ${sizeBadge ? `<span class="app-badge apps-size-pill" title="${esc(t('apps.installed.storageTooltip', 'Storage footprint'))}">${esc(sizeBadge)}</span>` : ''}
+    const size = app.size && typeof fmtSize === 'function' ? fmtSize(app.size) : '';
+    const meta = [size, app.version ? 'v' + app.version : '', app.vendor].filter(Boolean).join(' · ');
+    const live = running.get(app.id);
+    const status = live && (live.foreground ? t('apps.running.inFront', 'In front') : t('pv.running', 'Running'));
+    const disabled = !d.writable || uninstalling[app.id] ? 'disabled' : '';
+    const launch = t('apps.launch.button', 'Launch');
+    const remove = uninstalling[app.id] ? t('apps.uninstall.working', 'Uninstalling\u2026') : t('apps.uninstall.button', 'Uninstall');
+    return `<div class="app-entry">
+      <span class="catalog-card-ico-wrap"><span class="catalog-card-monogram" aria-hidden="true">${monogram}</span><img class="catalog-card-ico" src="${iconUrl}" width="46" height="46" loading="lazy" alt="" onerror="this.style.display='none'"></span>
+      <div class="app-info">
+        <div class="catalog-card-title">${esc(title)}</div>
+        <div class="app-details">${status ? `<span class="app-running">${esc(status)}</span>` : ''}${esc(meta)}</div>
       </div>
+      <button type="button" class="app-open" title="${esc(launch)}" aria-label="${esc(launch + ' ' + title)}" onclick="sendCommand('launchApp','${jsq(app.id)}')" ${disabled}>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2l10 6-10 6z" fill="currentColor"/></svg>
+        <span>${esc(launch)}</span>
+      </button>
+      <button type="button" class="app-remove" title="${esc(remove)}" aria-label="${esc(remove + ' ' + title)}" onclick="confirmUninstall('${jsq(app.id)}', '${jsq(title)}')" ${disabled}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>
+      </button>
       ${rowErrorNote(app.id)}
-      <div class="prot-status">
-        <button type="button" class="pill good" onclick="sendCommand('launchApp','${jsq(app.id)}')" ${!d.writable || uninstalling[app.id] ? 'disabled' : ''}>${esc(t('apps.launch.button', 'Launch'))}</button>
-        <button type="button" class="pill ${uninstalling[app.id] ? 'busy' : 'bad'}" onclick="confirmUninstall('${jsq(app.id)}', '${jsq(title)}')" ${!d.writable || uninstalling[app.id] ? 'disabled' : ''}>${esc(uninstalling[app.id] ? t('apps.uninstall.working', 'Uninstalling\u2026') : t('apps.uninstall.button', 'Uninstall'))}</button>
-      </div>
     </div>`;
   }).join('');
 }
@@ -500,7 +512,7 @@ const QA_LG = 'lg:';
 // on the remote, and held for LG's Quick Access until their press is changed.
 const RK_GROUPS = [
   { id: 'number', title: () => t('apps.remoteKeys.numbers', 'Number keys'), keys: ['num1', 'num2', 'num3', 'num4', 'num5', 'num6', 'num7', 'num8', 'num9', 'num0'] },
-  { id: 'channel', title: () => t('apps.remoteKeys.channel', 'Channel keys'), keys: ['channelup', 'channeldown'] },
+  { id: 'channel', title: () => t('apps.remoteKeys.channel', 'Channel keys'), keys: ['channelup', 'channeldown', 'previouschannel'] },
   { id: 'assistant', title: () => t('apps.remoteKeys.assistant', 'Voice assistant buttons'), keys: ['voice', 'ai', 'alexa', 'googleassistant', 'yandex'] },
   { id: 'menu', title: () => t('apps.remoteKeys.menu', 'Menu keys'), keys: ['homehub', 'apps', 'input', 'guide', 'settings', 'screenremote', 'multikey', 'multikeyhold', 'recent', 'livetv'] },
   { id: 'streaming', title: () => t('apps.remoteKeys.streaming', 'Streaming buttons'),
