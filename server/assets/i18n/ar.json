@@ -855,7 +855,7 @@
  "metrics.uptime.hours": {"text": "{h} س و{m} د", "from": "{h}h {m}m"},
  "metrics.uptime.mins": {"text": "{m} د", "from": "{m}m"},
  "metrics.watch": {"text": "وقت المشاهدة", "from": "Watch time"},
- "metrics.watch.bars": {"text": "ساعات المشاهدة اليومية خلال آخر 14 يوماً", "from": "Hours watched each day for the last 14 days"},
+ "metrics.watch.previous": {"text": "الفترة السابقة", "from": "Previous period"},
  "metrics.watch.clockUnset": {"text": "ساعة التلفاز غير مضبوطة بعد، وسيُضاف الوقت المنقضي منذ تشغيله بمجرد ضبطها.", "from": "The TV’s clock is not set yet, so the time since it started is added once it is."},
  "metrics.watch.dayTip": {"text": "{day}: {time}", "from": "{day}: {time}"},
  "metrics.watch.empty": {"text": "لم يُسجل شيء بعد. يُحتسب الوقت طالما أن الشاشة قيد التشغيل.", "from": "Nothing counted yet. Time is counted while the screen is on."},

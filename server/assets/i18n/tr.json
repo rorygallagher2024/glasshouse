@@ -2373,7 +2373,7 @@
  "metrics.uptime.hours": {"from": "{h}h {m}m", "text": "{h}sa {m}dk"},
  "metrics.uptime.mins": {"from": "{m}m", "text": "{m}dk"},
  "metrics.watch": {"from": "Watch time", "text": "İzleme süresi"},
- "metrics.watch.bars": {"from": "Hours watched each day for the last 14 days", "text": "Son 14 günde her gün izlenen saat"},
+ "metrics.watch.previous": {"text": "Önceki dönem", "from": "Previous period"},
  "metrics.watch.clockUnset": {"from": "The TV’s clock is not set yet, so the time since it started is added once it is.", "text": "TV'nin saati henüz ayarlanmadı; başlangıçtan bu yana geçen süre saat ayarlanınca eklenir."},
  "metrics.watch.dayTip": {"from": "{day}: {time}", "text": "{day}: {time}"},
  "metrics.watch.empty": {"from": "Nothing counted yet. Time is counted while the screen is on.", "text": "Henüz bir şey sayılmadı. Süre, ekran açıkken sayılır."},

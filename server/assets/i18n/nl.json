@@ -2620,7 +2620,7 @@
   "metrics.uptime.hours": {"text": "{h}u {m}m", "from": "{h}h {m}m"},
   "metrics.uptime.mins": {"text": "{m}m", "from": "{m}m"},
   "metrics.watch": {"text": "Kijktijd", "from": "Watch time"},
-  "metrics.watch.bars": {"text": "Aantal kijkuren per dag gedurende de afgelopen 14 dagen", "from": "Hours watched each day for the last 14 days"},
+  "metrics.watch.previous": {"text": "Vorige periode", "from": "Previous period"},
   "metrics.watch.clockUnset": {"text": "De klok van de tv is nog niet ingesteld. De tijd sinds het opstarten wordt toegevoegd zodra de klok is ingesteld.", "from": "The TV’s clock is not set yet, so the time since it started is added once it is."},
   "metrics.watch.dayTip": {"text": "{day}: {time}", "from": "{day}: {time}"},
   "metrics.watch.empty": {"text": "Nog geen kijktijd geregistreerd. De tijd telt mee zolang het scherm aanstaat.", "from": "Nothing counted yet. Time is counted while the screen is on."},

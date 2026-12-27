@@ -2584,7 +2584,7 @@
  "metrics.uptime.hours": {"from": "{h}h {m}m", "text": "{h} val. {m} min."},
  "metrics.uptime.mins": {"from": "{m}m", "text": "{m} min."},
  "metrics.watch": {"from": "Watch time", "text": "Žiūrėjimo laikas"},
- "metrics.watch.bars": {"from": "Hours watched each day for the last 14 days", "text": "Kiekvieną dieną žiūrėtos valandos per pastarąsias 14 dienų"},
+ "metrics.watch.previous": {"text": "Ankstesnis laikotarpis", "from": "Previous period"},
  "metrics.watch.clockUnset": {"from": "The TV’s clock is not set yet, so the time since it started is added once it is.", "text": "Televizoriaus laikrodis dar nenustatytas, todėl laikas nuo įsijungimo bus pridėtas, kai jis bus nustatytas."},
  "metrics.watch.dayTip": {"from": "{day}: {time}", "text": "{day}: {time}"},
  "metrics.watch.empty": {"from": "Nothing counted yet. Time is counted while the screen is on.", "text": "Dar nieko nesuskaičiuota. Laikas skaičiuojamas, kol ekranas įjungtas."},

@@ -2023,7 +2023,7 @@
  "metrics.uptime.hours": {"from": "{h}h {m}m", "text": "{h} h {m} m"},
  "metrics.uptime.mins": {"from": "{m}m", "text": "{m} m"},
  "metrics.watch": {"from": "Watch time", "text": "Tittartid"},
- "metrics.watch.bars": {"from": "Hours watched each day for the last 14 days", "text": "Timmar tittat per dag de senaste 14 dagarna"},
+ "metrics.watch.previous": {"text": "Föregående period", "from": "Previous period"},
  "metrics.watch.clockUnset": {"from": "The TV’s clock is not set yet, so the time since it started is added once it is.", "text": "TV:ns klocka är inte inställd än, så tiden sedan den startade läggs till när den är det."},
  "metrics.watch.dayTip": {"from": "{day}: {time}", "text": "{day}: {time}"},
  "metrics.watch.empty": {"from": "Nothing counted yet. Time is counted while the screen is on.", "text": "Inget räknat än. Tiden räknas medan skärmen är på."},

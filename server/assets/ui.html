@@ -268,17 +268,19 @@
   </div>
 
   <div class="metrics-watch-view" id="watchblock" data-metrics-sub="watch" hidden>
-    <div class="grp" data-t="metrics.watch">Watch time</div>
-    <div class="watch-totals">
-      <div><div class="lbl" data-t="metrics.watch.today">Today</div><div class="uptime-val num" id="watch-today">&mdash;</div></div>
-      <div><div class="lbl" data-t="metrics.watch.week">7 days</div><div class="uptime-val num" id="watch-week">&mdash;</div></div>
-      <div><div class="lbl" data-t="metrics.watch.month">30 days</div><div class="uptime-val num" id="watch-month">&mdash;</div></div>
+    <div class="watch-totals" role="group" data-t-aria-label="metrics.watch" aria-label="Watch time">
+      <button type="button" data-days="1" onclick="setWatchPeriod(1)"><span data-t="metrics.watch.today">Today</span><strong id="watch-today"></strong></button>
+      <button type="button" data-days="7" onclick="setWatchPeriod(7)"><span data-t="metrics.watch.week">7 days</span><strong id="watch-week"></strong></button>
+      <button type="button" data-days="30" onclick="setWatchPeriod(30)"><span data-t="metrics.watch.month">30 days</span><strong id="watch-month"></strong></button>
     </div>
     <div class="watch-split">
       <div class="watch-chart-col">
-        <div class="watch-bars" id="watch-bars" role="img" aria-label="Hours watched each day for the last 14 days" data-t-aria-label="metrics.watch.bars"></div>
+        <div class="watch-heading"><span id="watch-range"></span><span id="watch-peak"></span></div>
+        <div class="watch-bars" id="watch-bars" role="group" aria-labelledby="watch-range"></div>
+        <div id="watch-previous" hidden><span data-t="metrics.watch.previous">Previous period</span> <span id="watch-before"></span></div>
       </div>
       <div class="watch-list-col">
+        <div class="watch-heading"><span id="watch-caption"></span><button id="watch-all" type="button" onclick="selectWatchBar(null)" data-t="common.all" hidden>All</button></div>
         <div id="watch-list"></div>
         <div class="sub" id="watch-note" hidden></div>
       </div>

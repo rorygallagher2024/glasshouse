@@ -10311,10 +10311,7 @@
     "text": "Vreme gledanja",
     "from": "Watch time"
   },
-  "metrics.watch.bars": {
-    "text": "Sati gledanja po danu u poslednjih 14 dana",
-    "from": "Hours watched each day for the last 14 days"
-  },
+  "metrics.watch.previous": {"text": "Prethodni period", "from": "Previous period"},
   "metrics.watch.clockUnset": {
     "text": "Sat TV-a još nije podešen, pa će vreme od njegovog pokretanja biti dodato čim se podesi.",
     "from": "The TV’s clock is not set yet, so the time since it started is added once it is."

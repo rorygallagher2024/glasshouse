@@ -2373,7 +2373,7 @@
  "metrics.uptime.hours": {"from": "{h}h {m}m", "text": "{h} h {m} min"},
  "metrics.uptime.mins": {"from": "{m}m", "text": "{m} min"},
  "metrics.watch": {"from": "Watch time", "text": "Doba sledování"},
- "metrics.watch.bars": {"from": "Hours watched each day for the last 14 days", "text": "Hodiny sledování za každý z posledních 14 dnů"},
+ "metrics.watch.previous": {"text": "Předchozí období", "from": "Previous period"},
  "metrics.watch.clockUnset": {"from": "The TV’s clock is not set yet, so the time since it started is added once it is.", "text": "Hodiny televize zatím nejsou nastavené. Doba od spuštění televize se přičte, jakmile se nastaví."},
  "metrics.watch.dayTip": {"from": "{day}: {time}", "text": "{day}: {time}"},
  "metrics.watch.empty": {"from": "Nothing counted yet. Time is counted while the screen is on.", "text": "Zatím nic nebylo započítáno. Čas se počítá, když je obrazovka zapnutá."},

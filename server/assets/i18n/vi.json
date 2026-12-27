@@ -2020,7 +2020,7 @@
  "metrics.uptime.hours": {"text": "{h} giờ {m} phút", "from": "{h}h {m}m"},
  "metrics.uptime.mins": {"text": "{m} phút", "from": "{m}m"},
  "metrics.watch": {"text": "Thời gian xem", "from": "Watch time"},
- "metrics.watch.bars": {"text": "Số giờ xem mỗi ngày trong 14 ngày qua", "from": "Hours watched each day for the last 14 days"},
+ "metrics.watch.previous": {"text": "Kỳ trước", "from": "Previous period"},
  "metrics.watch.clockUnset": {"text": "Đồng hồ của TV chưa được cài đặt, nên thời gian kể từ khi TV khởi động sẽ được cộng vào sau khi đồng hồ được cài đặt.", "from": "The TV’s clock is not set yet, so the time since it started is added once it is."},
  "metrics.watch.dayTip": {"text": "{day}: {time}", "from": "{day}: {time}"},
  "metrics.watch.empty": {"text": "Chưa ghi nhận dữ liệu nào. Thời gian được tính khi màn hình đang bật.", "from": "Nothing counted yet. Time is counted while the screen is on."},
