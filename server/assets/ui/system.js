@@ -228,6 +228,7 @@ function setMetricsSubView(view) {
     });
     if (typeof syncSubtabs === 'function') syncSubtabs(nav);
   }
+  if (metricsSubView === 'overview') drawOverview();
   if (activeTab === 'metrics' && metricsSubView === 'watch') watchPolling(true);
   if (metricsSubView === 'overview' && typeof relayout === 'function') relayout(false);
   if (cpuPanelOpen()) {
