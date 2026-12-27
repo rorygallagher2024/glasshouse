@@ -79,6 +79,12 @@ function post(body, cb) {
   });
 }
 function soon(fn) { setTimeout(fn, 150); }
+// Once ok() holds and nothing is being fetched, however long a busy computer takes; the assertions after it say what is missing.
+function until(ok, fn) {
+  var stop = Date.now() + 15000;
+  (function look() { return (ok() && !art.status().fetching) || Date.now() > stop ? fn() : setTimeout(look, 20); })();
+}
+function photos(n) { return function () { return cached().length === n; }; }
 function cached() { try { return fs.readdirSync(path.join(dir, 'art-cache')).filter(function (n) { return /\.jpg$/.test(n); }); } catch (e) { return []; } }
 
 var base, other;
@@ -181,7 +187,7 @@ var steps = [
     post({ albums: [A1, '33333333-3333-4333-a333-333333333333'] }, function (r) {
       assert(r.ok, r.error);
       assert.deepEqual(r.immich.albums, [{ id: A1, name: 'Family' }], 'only albums the server has');
-      soon(function () {
+      until(photos(2), function () {
         assert.strictEqual(cached().length, 2);
         assert.strictEqual(fs.statSync(path.join(dir, 'art-cache', cached()[0])).mode & 511, 384, 'the photos too');
         art.next(function (n) {
@@ -198,7 +204,7 @@ var steps = [
     post({ albums: [] }, function () {
       tv.picture = HDR;
       post({ albums: [A1] }, function () {
-        soon(function () {
+        until(photos(2), function () {
           assert.strictEqual(cached().length, 2, 'an HDR preview is shown');
           cached().forEach(function (n) {
             var f = path.join(dir, 'art-cache', n);
@@ -215,19 +221,19 @@ var steps = [
     post({ albums: [] }, function () {
       tv.refuse = 3;
       post({ albums: [A1] }, function () {
-        soon(function () {
+        until(photos(2), function () {
           assert.strictEqual(cached().length, 2, 'others are fetched without being asked again');
           assert(!art.status().error, String(art.status().error));
           post({ albums: [] }, function () {
             tv.refuse = 100;
             seen = [];
             post({ albums: [A1] }, function () {
-              soon(function () {
+              until(function () { return !!art.status().error; }, function () {
                 assert.strictEqual(seen.filter(function (s) { return /thumbnail/.test(s.url); }).length, 5, 'but not without end');
                 assert(/WebP/.test(art.status().error), String(art.status().error));
                 fresh();
                 art.fill();
-                soon(next);
+                until(photos(2), next);
               });
             });
           });
@@ -277,7 +283,7 @@ var steps = [
     art.next(function () {
       art.next(function () {
         art.next(function () {
-          soon(function () {
+          until(function () { return !!art.status().error; }, function () {
             assert(!seen.some(function (s) { return /thumbnail/.test(s.url); }), 'no picture is fetched');
             assert(/1\.135/.test(art.status().error), String(art.status().error));
             fresh();
@@ -290,10 +296,10 @@ var steps = [
   function forgotten(next) {
     begin();
     art.fill();
-    soon(function () {
+    until(photos(2), function () {
       art.next(function (n) {
         assert(n.ok);
-        soon(function () {
+        until(function () { return cached().length > 0; }, function () {
           assert(cached().length > 0);
           post({ forget: true }, function (r) {
             assert(r.ok);
