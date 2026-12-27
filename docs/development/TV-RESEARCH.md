@@ -5868,6 +5868,15 @@ December 2026, reports less:
   answered in about 0.1 s, often with an old state: never muted after four Mute
   presses, and still 19 about 4 s after five Volume Down (#2600).
 
+LG's `/usr/sbin/upnpd` had subscribed to the same Arc's events too. In a capture
+on 27 December 2026, with a firewall between them, the Arc kept trying ports 1352
+and 1920 on the TV, both `upnpd`'s. With those connections dropped, the Arc waited
+for an answer that never came, and each round of tries held up the events of
+every other subscriber for about 15 s. With the firewall set to reject them
+instead, the Arc was refused at once and events came straight away, with only
+port 8083 open. `upnpd` listened on seven ports on an OLED42C34LA
+(webOS 11.2.0).
+
 ## Taking the volume keys on webOS 11 (OLED42C34LA, webOS 11.2.0, Sonos Beam Gen 2)
 
 Tried on 23 December 2026 with the Beam on eARC. `LGE M-RCU - Builtin [0]` and
