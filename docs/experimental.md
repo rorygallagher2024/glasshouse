@@ -67,7 +67,7 @@ Add this to `/var/lib/tvweb/config.json` and restart Glasshouse:
 
 ## Faster communication with the TV {#faster-communication-with-the-tv-palmbus}
 
-A quicker way for Glasshouse to talk to the TV, called palmbus. It is **on already** on webOS 2, 4, 5, 6, 7, 9 and 10, and not available on webOS 11.
+A quicker way for Glasshouse to talk to the TV, called palmbus. It is **on already** on webOS 2, 4, 5, 6, 7, 9, 10 and 11.
 
 On a B8, Glasshouse's own processor use fell by a third, and Home Assistant got its readings 6 seconds after a start in place of 15.
 

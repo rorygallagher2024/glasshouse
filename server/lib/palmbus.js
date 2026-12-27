@@ -21,6 +21,7 @@
  * Strict ES5: runs on node 0.12.
  */
 var fs = require('fs');
+var vm = require('vm');
 var monotonicMs = require('./util').monotonicMs;
 
 // Where the images keep it: /usr/lib/nodejs on webOS 9, /usr/palm/nodejs on webOS 4.
@@ -100,6 +101,50 @@ function unregisterHeld(h) {
 var LATE_MS = 50;
 var LATE_WAITS = 3;
 
+/*
+ * webOS 11 removed the two-argument legacy Handle(name, public) constructor:
+ * it logs "legacy type was called" and throws an empty LSErrorWrapper, which
+ * surfaces as "basic_string::_S_construct null not valid" (#2250). The
+ * one-argument Handle("") opens only when the V8 stack frame at construction
+ * names one of LG's two allowlisted scripts (checkCallerScriptPermissions);
+ * built elsewhere it throws "SetAppId: Incorrect execution context". So on
+ * webOS 11 the handle is constructed inside vm.runInThisContext with one of
+ * those filenames. The resulting bus connection is an ordinary anonymous
+ * client (ls-monitor shows it as a nameless client on this process's own PID,
+ * not com.webos.service.jsserver, so it does not clash with LG's jsserver or
+ * sam): reads answer in a few ms, settings/getSystemSettings is still
+ * Access-denied and com.webos.service.audio/master/* still segfaults audiod,
+ * so both stay on luna-send (lib/luna.js), as on webOS 4 to 10. Verified on an
+ * OLED65G33LA (webOS 11.2.0, firmware 43.21.71, node 20.12.2).
+ *
+ * Only reached when the legacy constructor throws, so webOS 2 to 10 (node 0.12
+ * to 16) never run this path and keep the handle they open directly.
+ */
+var LG_SCRIPTS = (process.env.TVWEB_PALMBUS_SCRIPTS ||
+  '/usr/palm/services/jsservicelauncher/bootstrap-node.js:/usr/palm/nodejs/unified_service_server.js').split(':');
+
+function openUnderLgScript() {
+  for (var i = 0; i < LG_SCRIPTS.length; i++) {
+    if (!LG_SCRIPTS[i] || !fs.existsSync(LG_SCRIPTS[i])) continue;
+    // runInThisContext runs in the global scope, not this one, so the binding
+    // and the opened handle are passed through global and then removed.
+    global.tvwebPalmbusLib = lib;
+    global.tvwebPalmbusHandle = null;
+    try {
+      vm.runInThisContext(
+        '(function () { global.tvwebPalmbusHandle = new global.tvwebPalmbusLib.Handle(""); })();',
+        { filename: LG_SCRIPTS[i] }
+      );
+    } catch (e) {
+      why = LG_SCRIPTS[i] + ': ' + e.message;
+    }
+    var h = global.tvwebPalmbusHandle;
+    try { delete global.tvwebPalmbusLib; delete global.tvwebPalmbusHandle; } catch (e) {}
+    if (h) return h;
+  }
+  return null;
+}
+
 function load() {
   if (handle) return handle;
   if (tried && !lib) return null;
@@ -113,9 +158,13 @@ function load() {
   }
   try {
     handle = new lib.Handle('', false);
-  } catch (e) {
-    why = e.message;
-    lib = null;
+  } catch (legacyErr) {
+    // webOS 11: the legacy two-argument constructor is gone (openUnderLgScript).
+    handle = openUnderLgScript();
+    if (!handle) {
+      if (!why) why = legacyErr.message;
+      lib = null;
+    }
   }
   return handle;
 }
