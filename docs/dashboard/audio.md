@@ -44,8 +44,8 @@ Five bands from bass to treble. It works only in the **Standard** sound mode, on
 
 | Setting | What it does |
 | :-- | :-- |
-| **Look** | LG's own volume bar, a **Dial** or a **Slim bar**. Not on webOS 4. On webOS 11 it is for a sound system's volume only, with [looks of its own](#show-the-sound-systems-volume). |
-| **Dimmer in HDR** | Makes the dial or slim bar darker while HDR plays |
+| **Look** | LG's own volume bar, a **Dial**, a **Slim bar** or a **Glass pill**. Not on webOS 4. On webOS 11 it is for a sound system's volume only, with [looks of its own](#show-the-sound-systems-volume). |
+| **Dimmer in HDR** | Makes Glasshouse's looks darker while HDR plays |
 | **Show the sound system's volume** | Shows your soundbar's or receiver's real level |
 | **Dim the picture while muted** | Darkens the screen while the sound is muted, such as during adverts |
 
