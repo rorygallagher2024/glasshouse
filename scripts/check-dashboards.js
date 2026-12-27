@@ -7453,9 +7453,12 @@ async function visitHomeInternetTv(browser, base, problems) {
       await page.waitForFunction(() => window.RadioScene, null, { timeout: 4000 });
       if (await page.locator('#radioArt .rscene[data-look="' + (view === 'detailed' ? 'waveform' : 'wireframe') + '"] + .rnp.low .rnp-clock').count() !== 1) fail('no drawing behind the radio screen\'s words');
       await page.evaluate(() => {
-        const gl = WebGLRenderingContext.prototype, draw = gl.drawArrays;
+        const gl = WebGLRenderingContext.prototype;
         window.wires = 0;
-        gl.drawArrays = function (...of) { window.wires++; return draw.apply(this, of); };
+        for (const how of ['drawArrays', 'drawElements']) {
+          const draw = gl[how];
+          gl[how] = function (...of) { window.wires++; return draw.apply(this, of); };
+        }
       });
       const wiresSince = seen => page.waitForFunction(seen => window.wires > seen, seen, { timeout: 4000 }).catch(() => fail('the drawing did not move'));
       await wiresSince(0);

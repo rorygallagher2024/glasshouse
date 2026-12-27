@@ -53,9 +53,9 @@ Stations play behind a radio screen, chosen under **Settings → Radio → Radio
 
 === "Scrolling waveform"
 
-    ![The radio screen with a scrolling waveform in shades of violet, over the clock, date and station](../../screenshots/radio-waveform.jpg)
+    ![The radio screen with a scrolling waveform drawn as one thin line, over the clock, date and station](../../screenshots/radio-waveform.jpg)
 
-    The last ten seconds of the music, with bass, middle and treble in different shades.
+    The last ten seconds of the music, as one thin line that rises with each beat.
 
 There is also **Logo only**, **Station name** and **Black screen**. To have your screen saver start instead, switch on **Screen saver during radio**. The station keeps playing.
 
