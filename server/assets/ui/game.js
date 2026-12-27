@@ -62,15 +62,15 @@ async function pollFps() {
   const f = (d && d.fps) || {};
   const vrr = f.vrrType && f.vrrType !== 'off';
   // Without VRR the TV's reading is the signal's fixed rate, not the game's.
-  const hz = !vrr && f.frameRate > 0 ? [null, Math.round(f.frameRate)] : null;
-  if (vrr && f.frameRate > 0) {
+  const hasRate = f.frameRate > 0;
+  if (vrr && hasRate) {
     q('gm-lbl').textContent = t('game.frameRate', 'Frame rate');
     q('gm-fps').textContent = Math.round(f.frameRate);
     q('gm-unit').textContent = 'fps';
     q('gm-note').textContent = '';
-  } else if (hz) {
+  } else if (hasRate) {
     q('gm-lbl').textContent = t('game.refreshRate', 'Refresh rate');
-    q('gm-fps').textContent = hz[1];
+    q('gm-fps').textContent = Math.round(f.frameRate);
     q('gm-unit').textContent = 'Hz';
     q('gm-note').textContent = t('game.noVrr', 'The frame rate shows here while a game uses VRR.');
   } else {
@@ -79,7 +79,8 @@ async function pollFps() {
     q('gm-unit').textContent = '';
     q('gm-note').textContent = t('game.nothing', 'Nothing is playing on an HDMI input.');
   }
-  q('gm-fps').parentElement.classList.toggle('empty', !(vrr && f.frameRate > 0) && !hz);
+  q('gm-fps').parentElement.classList.toggle('empty', !hasRate);
+  q('gm-vrr').classList.toggle('gm-active', !!vrr && hasRate);
   q('gm-vrr').textContent = vrr ? VRR_NAMES[f.vrrType] || f.vrrType.toUpperCase() : t('common.off', 'Off');
   q('gm-input').textContent = f.port ? inputName(f.port.toLowerCase()) : '\u2014';
   addHistory(d);
@@ -111,7 +112,7 @@ function drawHistory() {
   const dpr = window.devicePixelRatio || 1, w = box.width - 38, h = box.height - 24;
   c.width = Math.round(box.width * dpr);
   c.height = Math.round(box.height * dpr);
-  const g = c.getContext('2d'), css = getComputedStyle(c), ink = css.getPropertyValue('--w100').trim(), soft = css.getPropertyValue('--w60').trim();
+  const g = c.getContext('2d'), css = getComputedStyle(c), ink = css.getPropertyValue('--w100').trim(), soft = css.getPropertyValue('--w80').trim();
   g.scale(dpr, dpr);
   // At least two minutes across, so the first readings do not fill the width.
   const from = Math.min(gameHistory[0][0], gameHistoryAt - 120), span = gameHistoryAt - from;
@@ -133,8 +134,8 @@ function drawHistory() {
   g.textBaseline = 'bottom';
   g.textAlign = 'left'; g.fillText(clock(from), 0, box.height);
   g.textAlign = 'right'; g.fillText(clock(gameHistoryAt), w, box.height);
-  g.strokeStyle = ink;
-  g.lineWidth = 2;
+  g.strokeStyle = soft;
+  g.lineWidth = 1.6;
   g.lineJoin = 'round';
   g.beginPath();
   gameHistory.forEach((p, i) => {
@@ -143,6 +144,9 @@ function drawHistory() {
     else { g.moveTo(x(p[0]), y(p[1])); g.lineTo(x(p[0]) + 1, y(p[1])); }
   });
   g.stroke();
+  const last = gameHistory[gameHistory.length - 1];
+  g.fillStyle = ink;
+  g.beginPath(); g.arc(x(last[0]), y(last[1]), 3, 0, 7); g.fill();
 
   // The reading under the pointer.
   const tip = q('gm-tip');

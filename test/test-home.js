@@ -215,6 +215,7 @@ function luna(uri, p, cb) {
     r.reason = tv.powerOnReason || 'remoteKey';
   } else if (uri === 'com.webos.applicationManager/closeByAppId') {
     tv.events.push('close ' + p.id);
+    if (tv.closeRefused) r = { returnValue: false, errorText: 'app is not running' };
   } else if (uri === 'airplay.service/showAirplayPage') {
     tv.order.push('airplay page');
     if (tv.airplayPageRefused) r = { returnValue: false, errorText: 'Denied method call' };
@@ -3137,6 +3138,42 @@ step('webOS 5 and 6 are offered, experimental, standalone, without restarting sa
       });
     });
   });
+});
+
+step('a second Guide press returns by app ID only to a known app', function (done) {
+  start();
+  var ids = ['com.webos.app.hdmi1', 'com.webos.app.hdmi2', 'com.webos.app.hdmi3', 'com.webos.app.hdmi4',
+    'com.webos.app.livetv', 'netflix', 'youtube.leanback.v4', 'amazon', 'com.disney.disneyplus-prod'];
+  function check(index) {
+    if (index === ids.length) {
+      ['com.webos.app.settings', 'com.webos.app.hdmi5', 'cdp-30', 'netflix\n', ''].forEach(function (id) {
+        home.open({ kind: 'back', id: id }, function (refused) { assert.strictEqual(refused.ok, false); });
+      });
+      assert.deepEqual(tv.launches, ids.map(function (id) { return { id: id }; }), 'only known app IDs, without launch parameters');
+      return done();
+    }
+    home.open({ kind: 'back', id: ids[index] }, function (r) {
+      assert.ok(r.ok, r.error);
+      check(index + 1);
+    });
+  }
+  check(0);
+});
+
+step('the native Guide launch can read the foreground on either side of the change to Home', function (done) {
+  start(null, { webosVersion: '11.2.0' });
+  foreground('netflix');
+  assert.strictEqual(home.beat({ nativeGuide: true }).guideFrom, 'netflix');
+  foreground(LG_HOME);
+  assert.strictEqual(home.beat({ nativeGuide: true }).guideFrom, undefined, 'an early read also consumes the transition');
+  foreground('com.webos.app.hdmi4');
+  foreground(LG_HOME);
+  assert.strictEqual(home.beat({ nativeGuide: true }).guideFrom, 'com.webos.app.hdmi4');
+  assert.strictEqual(home.beat({ nativeGuide: true }).guideFrom, undefined, 'the transition is consumed once');
+  foreground('com.webos.app.settings');
+  foreground(LG_HOME);
+  assert.strictEqual(home.beat({ nativeGuide: true }).guideFrom, undefined);
+  done();
 });
 
 step('openInternetTv and playChannel launch com.tvweb.iptv when Glasshouse Home is off', function (done) {
@@ -6344,17 +6381,21 @@ step('IPTV guide choices are independent of Home and survive a launcher change',
   assert.strictEqual(home.layout().guideView, 'compact');
   assert.strictEqual(home.layout().guidePreview, 'off');
   assert.strictEqual(home.normalise({ guideView: 'home' }).guideView, 'compact');
+  assert.strictEqual(home.layout().guideProgress, 'line');
+  assert.strictEqual(home.normalise({ guideProgress: 'other' }).guideProgress, 'line');
   assert.strictEqual(home.layout().playbackBanner, 'standard');
   assert.strictEqual(home.normalise({ playbackBanner: 'other' }).playbackBanner, 'standard');
-  home.setLayout({ guideView: 'detailed', guidePreview: 'on', playbackBanner: 'black' }, function (r) {
+  home.setLayout({ guideView: 'detailed', guideProgress: 'fill', guidePreview: 'on', playbackBanner: 'black' }, function (r) {
     assert.strictEqual(r.layout.playbackBanner, 'black');
     assert.strictEqual(r.layout.guidePreview, 'on');
     home.setLayout({ view: 'standard', livePreview: false }, function (updated) {
       assert.strictEqual(updated.layout.guideView, 'detailed');
+      assert.strictEqual(updated.layout.guideProgress, 'fill');
       assert.strictEqual(updated.layout.guidePreview, 'on');
       var saved = home.normalise(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')));
       assert.strictEqual(saved.playbackBanner, 'black');
       assert.strictEqual(saved.guideView, 'detailed');
+      assert.strictEqual(saved.guideProgress, 'fill');
       assert.strictEqual(saved.guidePreview, 'on');
       // The black banner of 0.191.0 and 0.192.0 stays until a colour is chosen on the Appearance tab.
       home.setLayout({ surfaceTone: 'graphite' }, function (chosen) {
@@ -8228,6 +8269,30 @@ step('with nothing on screen and the TV on, Glasshouse Home is opened again, onl
             });
           });
         });
+      });
+    });
+  });
+});
+
+step('with nothing on screen and sam counting Home as closed, its page is ended before it is opened again (#2310)', function (done) {
+  var o = webos11();
+  o.nothingFrontMs = 300;
+  start(null, o);
+  home.enable(function () {
+    foreground(LG_HOME);
+    tv.windows = [];
+    tv.closeRefused = true;
+    tv.order = [];
+    tv.launched = [];
+    foreground('');
+    wait(1000, function () {
+      assert.notStrictEqual(tv.order.indexOf('kill ' + LG_HOME), -1, 'the page sam lost is ended');
+      assert.deepEqual(tv.launched, [], 'and given time to go');
+      wait(1800, function () {
+        assert.deepEqual(tv.launched, [LG_HOME], 'then opened');
+        tv.closeRefused = false;
+        foreground(LG_HOME);
+        done();
       });
     });
   });

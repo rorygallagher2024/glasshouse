@@ -42,12 +42,12 @@ function luna(uri, params, cb) {
     else r.missingConfigs = [samrescan.KEY];
   } else if (uri === 'com.webos.service.config/setConfigs') {
     tv.list = params.configs[samrescan.KEY].slice();
+    if (tv.rereadApply) Object.keys(tv.rereadApply).forEach(function (id) { tv.visible[id] = tv.rereadApply[id]; });
   } else if (uri === 'com.webos.applicationManager/blockSystemApp') {
     tv.blocked[params.id] = true;
     tv.samCalls.push('block:' + params.id);
   } else if (uri === 'com.webos.applicationManager/releaseBlockSystemApp') {
     tv.blocked[params.id] = false;
-    if (tv.rereadApply) tv.visible[params.id] = tv.rereadApply[params.id];
     tv.samCalls.push('release:' + params.id);
   } else if (uri === 'com.webos.applicationManager/getAppInfo') {
     r.appInfo = { id: params.id, visible: tv.visible[params.id] !== false };
@@ -111,7 +111,7 @@ apps.refreshLauncher(checked(function (refreshed) {
         assert.strictEqual(restarts, 1, 'restarted once: webOS 4 has no other way');
         console.log('  \u2713 without the list or blockSystemApp (webOS 4 to 6), sam is restarted as before');
 
-        // 5. webOS 10-11 (blockSystemApp schema present): hides & unhides per app without restart or cold-boot warning.
+        // 5. webOS 9 (blockSystemApp schema present, and the list): hides and unhides with the nudge, blocking nothing.
         mockEnv.files[BLOCK_SCHEMA] = '{"properties":{"id":{},"forceBlockSystemApp":{}}}';
         mockEnv.files[APP_DIR + '/com.webos.app.music/appinfo.json'] = '{"id":"com.webos.app.music","title":"Music","visible":true}';
         mockEnv.files[FLAG] = '1';
@@ -119,18 +119,20 @@ apps.refreshLauncher(checked(function (refreshed) {
         tv.visible['com.webos.app.music'] = true;
         tv.rereadApply = { 'com.webos.app.music': false };
         tv.samCalls = [];
+        tv.list = [];
         samrescan.init({ luna: luna, nudgeMs: 5, pollMs: 5, blockSchema: BLOCK_SCHEMA });
         apps.hideTile('com.webos.app.music', checked(function (h) {
           assert.strictEqual(h.ok, true, h.error);
           assert.strictEqual(h.hidden, true);
-          assert.strictEqual(restarts, 1, 'never restarts sam on webOS 10-11 hide');
-          assert.deepEqual(tv.samCalls, ['release:com.webos.app.music', 'block:com.webos.app.music', 'release:com.webos.app.music']);
+          assert.strictEqual(restarts, 1, 'never restarts sam on webOS 9 hide');
+          assert.deepEqual(tv.samCalls, [], 'blocks nothing');
+          assert.deepEqual(tv.list, [], 'the list is back as it was');
           apps.getApps(checked(function (g) {
-            assert.strictEqual(g.tileHidingNudge, true, 'webOS 10-11 suppresses cold-boot sam-restart warning');
+            assert.strictEqual(g.tileHidingNudge, true, 'webOS 9 suppresses cold-boot sam-restart warning');
             tv.rereadApply['com.webos.app.music'] = true;
             apps.unhideTile('com.webos.app.music', checked(function (u) {
               assert.strictEqual(u.ok, true, u.error);
-              assert.strictEqual(restarts, 1, 'never restarts sam on webOS 10-11 unhide');
+              assert.strictEqual(restarts, 1, 'never restarts sam on webOS 9 unhide');
               delete mockEnv.files[BLOCK_SCHEMA];
               delete mockEnv.files[APP_DIR + '/com.webos.app.music/appinfo.json'];
               console.log('  \u2713 on webOS 10-11, tile hiding uses blockSystemApp and suppresses the cold-boot warning');

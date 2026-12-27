@@ -47,6 +47,8 @@ Each configured playlist displays its live channel count, last sync timestamp, s
 
 In **TV & Radio → Settings → Sources**, add or edit an HDHomeRun, M3U or Xtream source. Under **Guide link (optional)**, expand **More guides for missing channels** and enter XMLTV links in priority order from **Extra guide 1** to **Extra guide 3**. Leave a saved field blank to keep it or tick **Remove** to clear it. Save to refresh. Glasshouse reads up to four feeds in total. Later guides fill missing channels and gaps in the schedule. A programme is added only if it fits without overlapping an earlier guide’s listings.
 
+The XMLTV guide keeps the title and subtitle together for recordings and reminders. New schedules also store the title length when a subtitle follows it, so the grid can show just the title. Older schedules keep their combined titles until refreshed. The guide can also separate a short episode name followed by a colon and a synopsis within the subtitle. Colons in programme names are preserved.
+
 ### Channel matching
 
 A matching XMLTV ID takes priority. Glasshouse then looks for a unique display name, ignoring case and spaces but keeping HD and SD distinct. UK names such as **5 HD** and **Channel 5 HD**, or **U&Dave** and **U and Dave**, can match too. A looser match is used only when unambiguous. Where the playlist has no logo, Glasshouse can cache the matched XMLTV channel’s icon. TVHeadend image cache links on the same server can use the guide login with curl.
@@ -341,9 +343,13 @@ The row can be moved above or below IPTV's, or hidden, with the others under [Ro
 
 Under **TV & Radio → Settings → Guide and playback**, choose **Guide layout**. **Compact** shows nine channels with the description beside the programme title. **Detailed** shows eight channels with more room for the title, description and live preview. Both show the current time and date beside the timeline, whichever launcher is active.
 
+**Programme progress** defaults to **Time line**. **Two-tone shading** fills the elapsed part of each live programme up to the same time across the grid, even if the start is off screen.
+
 **Guide live preview** can preview the highlighted channel silently (**On**) or wait until you select it (**Off**). **Follow Glasshouse Home** is available when Glasshouse Home is the active launcher. If you switch launchers, linked previews stay off until you switch back.
 
 To keep watching while browsing, set **TV & Radio → Settings → Guide and playback → Keep the channel playing behind the guide** to **On**, or to **Follow Appearance** to have it on while **Transparency** is on in the [Appearance](../../dashboard/appearance.md) tab. New installs follow Appearance, where Transparency starts off. The guide’s live preview of each highlighted channel is not shown over a playing channel. A radio station has no picture, so the guide previews it only as sound, with **Preview sound** on. Radio stations always keep playing while the guide is open, even with it off. With the remote's **Guide** button mapped to Glasshouse, press it during playback to browse over the full-screen picture. Moving the highlight leaves the current channel and sound alone. **Back**, **Guide** or **OK** on the current live channel returns to the picture. **OK** on another live channel tunes to it. After choosing a channel from the guide, **Back** with the playback controls closed brings the guide back over the channel.
+
+Press the assigned guide button again to close the guide even when no IPTV channel is playing. If opening it is assigned to a hold, hold the button again. When Glasshouse identifies HDMI 1–4, LG Live TV, Netflix, YouTube, Prime Video or Disney+ as the source the guide opened over, the same button returns to that source. In the Glasshouse IPTV app with **Back** set to return to the previous channel, a press that has no source to return to does what **Back** does and plays the channel last watched.
 
 The filter tabs at the top of the guide (**All**, **On Home**, **Radio**, custom lists, sections, and **Recordings**) can be reordered, by dragging their grips or with the arrow buttons, or hidden under **TV & Radio → Settings → Guide and playback → Guide filters**.
 

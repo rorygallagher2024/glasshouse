@@ -15,6 +15,7 @@ Commit first: one check reads the committed files. `--quick` leaves out the two 
 | **All the unit tests** | `node test/run-all.js` |
 | **Some of them**, by words in their file names | `node test/run-all.js home luna` |
 | **Dreambox and OpenWebif reads**, with curl and loopback sockets | `node test/run-all.js iptv-dmm iptv-enigma2` |
+| **Audio path**, including TVs that report only the selected output | `node test/test-audio-detection-ui.js` |
 | **The slowest ones, listed** | `node test/run-all.js --times` |
 | **The dashboards in a browser** | `node scripts/check-dashboards.js` |
 | **One group of those** | `CHECK_JOB=home node scripts/check-dashboards.js` (or `tabs`, `motion`) |
@@ -22,9 +23,11 @@ Commit first: one check reads the committed files. `--quick` leaves out the two 
 
 The `home` group includes preloading Home and waking it after the screen saver. These checks advance the browser clock to cover several minutes of inactivity.
 
+The dashboard checks cover the Settings panel preview, including the order of visible controls and the highlight when a control has keyboard focus.
+
 ??? note "What some of them need installed"
 
-    The browser checks:
+    The browser checks cover opening Connections and choosing a No Signal screen under Inputs. To install the browser:
 
     ```bash
     npm install --no-save playwright && npx playwright install chromium
@@ -50,7 +53,7 @@ The `home` group includes preloading Home and waking it after the screen saver. 
 
 The unit tests run on Node 0.10, 0.12, 8, 16, 20 and 24, as TVs come with very different versions.
 
-The browser checks include the [Privacy overview](details/testing.md#privacy-overview) and its shortcuts with voice recognition left on.
+The browser checks include the [Privacy overview](details/testing.md#privacy-overview) and its shortcuts with voice recognition left on, plus the ad blocker comparison under Advanced.
 
 The Server tab browser check also exercises both states of the optional fullscreen transition on a simulated TV.
 

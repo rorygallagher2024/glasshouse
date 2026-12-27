@@ -4,11 +4,13 @@ Glasshouse's own settings: updates, a password, backups, and options for develop
 
 ## General
 
-![General: the version, memory and uptime, Check now and the update switches beside the release notes, then This TV, Viewing and privacy, Backup, and About Glasshouse beside a wireframe glasshouse](../screenshots/server.png)
+![Server overview with the installed version, memory use and uptime above update settings and release notes](../screenshots/server.png)
 
 ### Glasshouse
 
-See which version you have, and what is new. **Check now** looks for an update, and **Install** appears when there is one.
+The overview shows the installed version, how much memory the Glasshouse server uses and how long it has been running. Uptime starts over when the server restarts, even if the TV stays on.
+
+**Check now** looks for an update. **Install** appears when one is available. The newest release summary opens first. Select another version to read its notes.
 
 | Setting | What it does |
 | :-- | :-- |
