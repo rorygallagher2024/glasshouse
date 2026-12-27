@@ -178,7 +178,9 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   a list or the lineup, else 60 MB. An edit the owner is waiting on asks at most
   20 MB over the floor. The heap is 60% of the cost, from 24 MB to 64 MB, and a
   worker that dies on it has the full one next time; a batch of logos is 40, not
-  300. In either mode a job also needs 70 MB free where the snapshots live (`df`). Its output is not known before it runs, so the
+  300. A gzip body is held back while it is unzipped, so a TV slower than its
+  connection does not collect the download in memory: on a 55EG910V (webOS
+  2.2.3) a guide that was stopped at 165 MB now peaks at 51 MB. In either mode a job also needs 70 MB free where the snapshots live (`df`). Its output is not known before it runs, so the
   worker counts every byte it writes and stops with `disk` once only 50 MB
   would be left.
 - **Home can draw the IPTV Guide tile from the catalogue alone.** With
@@ -193,8 +195,10 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   channel at the live point. A stall is the picture's `currentTime` not
   moving for 8 s, whatever events the `<video>` sent, or for 3 s with under
   half a second buffered past it, as every stall logged on a provider's
-  stream had under a second; a stream that ends reconnects at once. Stuck at a hole with
-  more buffered after it, Home steps over it after 2.5 s instead. Reconnects
+  stream had under a second. A radio station whose clock has yet to start gets
+  the 8 s, as webOS 4's player calls it playing 3 to 5 s before that. A stream
+  that ends reconnects at once. Stuck at a hole with more buffered after it,
+  Home steps over it after 2.5 s instead. Reconnects
   wait 0.4, 1.5, 3, 5, 8 then 10 s; a channel that has played gets eight in
   a row, about a minute, as a provider's CDN was seen sending nothing for 30
   to 50 s at a time, and has them all back after 30 s of playing. One that
@@ -2033,7 +2037,7 @@ background when it is over ten minutes old; the first waits for it.
 ## HDMI link detail
 
 `server/lib/hdmilink.js` reads one receiver's status file from LG's HDMI
-driver (`/proc/lg/hdmi20/port<n>/status`) for the Metrics tab's Connections view, and
+driver (`/proc/lg/hdmi20/port<n>/status`) for the Inputs tab's Connections view, and
 `GET /api/hdmi` adds it to each input as `link`. Size, refresh and pixel clock
 come from telemetry's `parseTiming` of the same file, which corrects the
 driver's off-by-one heights and, on TMDS, deep colour's inflated totals. The
@@ -2368,14 +2372,14 @@ Home screen bloatware tile hiding allows built-in or preloaded system apps (whic
 1. **Manifest Overrides**: For each hidden app ID, `server/lib/apps.js` stages a modified `appinfo.json` in `/var/lib/tvweb/appinfo-overrides/<id>.json` with `"visible": false`.
 2. **Multi-Base Probing**: Overrides are bind-mounted over every discovered location for the target app manifest (prioritizing `/media/system/apps/usr/palm/applications` for OTA-updated system apps, followed by `/usr/palm/applications` and flash mounts `/mnt/otncabi` / `/mnt/otycabi`).
 3. **SAM Refresh**: SAM (Surface Application Manager) reads `appinfo.json` only when it scans. Glasshouse makes SAM reread manifests in place where the TV has a way, and never restarts it there (#366, #1315):
-   - **Per-app block and release (webOS 10–11)**: where `/etc/palm/schemas/sam/applicationManager.blockSystemApp.schema` exists, `samrescan.rereadApps` (and `sam_reread_app` in `50-tvweb.sh`) calls `applicationManager/blockSystemApp` followed by `releaseBlockSystemApp` for each affected app (`"forceBlockSystemApp": false` where the schema asks for it).
    - **Configd nudge (webOS 7–9)**: where configd holds LG's `profile.blockedAppList` region list, `samrescan.refresh` (and `sam_nudge` in `50-tvweb.sh`) briefly adds an unused id and puts LG's list back, causing SAM to reread every `appinfo.json` in ~2 s with its PID unchanged. configd keeps that value across reboots, so it stays at LG's value as of the nudge.
+   - **webOS 10 and later**: not offered (`tileHidingPossible` in `lib/apps.js`). sam ignores the list there, and refuses `blockSystemApp`, the first half of its other reread, for any app with a launch point ("exist in listLaunchPoint", #366, #1498), as every app offered has.
    Each caller checks `getAppInfo` visibility afterwards. If SAM declines or times out on webOS 7 and later, the change is undone (`hideTile` unmounts and removes the override) rather than restarting SAM. Where neither mechanism exists (webOS 3–6), tile hiding restarts SAM as before (`killall -9 LunaExecutable`, `systemctl kill -s 9 sam.service` with the start limits of SAM and the units that require it cleared, `initctl restart sam` on Upstart TVs such as the B8), since it is the only way SAM reads a mounted manifest there. Apart from it, only Glasshouse Home's switch on webOS 7 restarts SAM, where neither mechanism took (#1412).
 
 ### Cold Boot vs. Quick Start+ (Standby)
 - **Normal Usage (Quick Start+)**: LG webOS defaults to Quick Start+ (Active Standby / Suspend-to-RAM). When the TV is powered off and on with the remote, the Linux kernel, active bind-mounts, and SAM remain running in memory. The overrides remain intact, and hidden tiles never appear.
 - **Cold Boot (Full Reboot / Power Loss)**: On a true cold boot, webOS boots from an early checkpoint/snapshot (CRIU), displaying the Home screen (`com.webos.app.home`) before late userland root hooks run. The Home screen briefly shows the stock tiles for a few seconds until `devmode.service` invokes `/var/lib/webosbrew/startup.sh` &rarr; `run-parts /var/lib/webosbrew/init.d/50-tvweb`.
-- `50-tvweb` reapplies the bind-mounts from `/var/lib/tvweb/hidden_apps` and asks SAM to reread in place (`sam_reread_app` per app on webOS 10–11, or `sam_nudge` on webOS 7–9) without restarting SAM. If neither succeeds at boot on webOS 7 and later, the hook unmounts the overrides (`umount -l`) rather than restarting SAM. On webOS 3–6 it restarts SAM once, as before, since a cold boot restores SAM from a snapshot that has already read the stock manifests.
+- `50-tvweb` reapplies the bind-mounts from `/var/lib/tvweb/hidden_apps` and asks SAM to reread in place (`sam_nudge` on webOS 7–9) without restarting SAM. If neither succeeds at boot on webOS 7 and later, the hook unmounts the overrides (`umount -l`) rather than restarting SAM. On webOS 3–6 it restarts SAM once, as before, since a cold boot restores SAM from a snapshot that has already read the stock manifests.
 
 ---
 
@@ -2513,7 +2517,9 @@ second later, as the new app.
 
 The boot hook (`50-tvweb.sh`) mounts it again about 25 s into a cold start
 (31 to 36 s on a G5), before its other mounts, and stops LG's Home where it has
-started by then; the server does the same at its start, for a hook that did
+started by then, waiting up to 4 s for it to close, then ending it: sam marks the
+app id closed as LG's process goes, and a page opened under it before then is
+lost to sam, with the screen black (#2310). The server does the same at its start, for a hook that did
 not run. Until then anything that opens Home opens LG's. With LG's
 `homeAutoLaunch` on, bootd opens LG's Home about 14 s into every power-on, so
 while Glasshouse Home is on the server switches it off, keeping the owner's

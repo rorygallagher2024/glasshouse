@@ -59,13 +59,14 @@ It works with a launcher chosen in Home's place too. An app opened over a channe
 
 ## Magic Remote
 
-![Home button, Magic Remote pointer, wheel direction and sound settings](../../screenshots/home-wheel-direction.png)
+![Home button, wheel direction and sound settings](../../screenshots/home-wheel-direction.png)
 
 | Setting | What it does |
 | :-- | :-- |
 | **Home button opens Glasshouse Bar** | The first press of **Home** opens the [Bar](../launchers.md#glasshouse-bar) over what you are watching, and the second opens Home. For webOS 4 to 10, and [some webOS 11 TVs](../launchers.md#use-the-bar-with-glasshouse-home). |
-| **Magic Remote pointer** | Switch it off to use only the arrows and wheel on Home |
 | **Magic Remote wheel** | **Left and right** moves along a row. **Up and down** moves between rows. |
+
+To use only the arrows and wheel, switch off **Magic Remote pointer** on the [Appearance tab](../appearance.md).
 
 ## Sounds
 

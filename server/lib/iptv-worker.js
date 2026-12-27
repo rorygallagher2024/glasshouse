@@ -321,10 +321,13 @@ function downloadOnce(url, opts, sink, cb) {
           }
           feed(d);
         });
-        gunzip.on('error', function () { if (!sinkErr) sinkErr = fail('format', { detail: 'gzip' }); });
+        // Nothing more drains, so a body held back is let through to its end.
+        gunzip.on('error', function () { if (!sinkErr) sinkErr = fail('format', { detail: 'gzip' }); child.stdout.resume(); });
+        gunzip.on('drain', function () { child.stdout.resume(); });
       }
     }
-    if (gunzip) gunzip.write(chunk);
+    // Held back while it is unzipped: a slow TV had the whole download waiting in memory.
+    if (gunzip) { if (gunzip.write(chunk) === false && !sinkErr) child.stdout.pause(); }
     else feed(chunk);
   });
   child.stderr.on('data', function (d) { if (stderr.length < 2000) stderr += d; });
@@ -1288,7 +1291,10 @@ function addDays(out, key, list) {
   var days = {};
   list.forEach(function (p) {
     var d = new Date(p.start), day = d.getUTCFullYear() + pad2(d.getUTCMonth() + 1) + pad2(d.getUTCDate());
-    (days[day] = days[day] || []).push([p.start, p.stop, parse.clip(p.title, 120), parse.clip(p.desc, p.descMax || 400)]);
+    var entry = [p.start, p.stop, parse.clip(p.title, 120), parse.clip(p.desc, p.descMax || 400)];
+    // Keep the combined title for recordings. A colon in the title itself is not a separator.
+    if (p.titleLength && p.titleLength + 2 < entry[2].length) entry.push(p.titleLength);
+    (days[day] = days[day] || []).push(entry);
   });
   Object.keys(days).forEach(function (day) { out.add(key, day, JSON.stringify(days[day])); });
 }
@@ -1507,7 +1513,7 @@ function guideJob(cb) {
   function readSpill(from, id) {
     return from.read(id).map(function (l) {
       var c = l.split('\t');
-      return { start: +c[0], stop: c[1] === '' ? null : +c[1], title: c[2], desc: c[3] };
+      return { start: +c[0], stop: c[1] === '' ? null : +c[1], title: c[2], desc: c[3], titleLength: +c[4] };
     });
   }
   // A channel's programmes from every feed, an earlier feed's before a later one's where they overlap.
@@ -1619,8 +1625,13 @@ function guideJob(cb) {
     }, function (p) {
       if (p.start === null) return;
       if (p.start > to || (p.stop !== null && p.stop < from)) return;
-      var title = p.title + (p.sub && p.sub !== p.title ? ': ' + p.sub : '');
-      spill.add(p.channel, p.start + '\t' + (p.stop === null ? '' : p.stop) + '\t' + parse.clip(title, 120) + '\t' + parse.clip(p.desc, descMax[p.channel]));
+      var name = parse.clip(p.title, Infinity), sub = parse.clip(p.sub, Infinity);
+      var title = sub && sub !== name ? name + ': ' + sub : name;
+      // A feed may put the whole synopsis in sub-title. Keep it past the title limit.
+      var desc = parse.clip(p.desc, descMax[p.channel]);
+      if (!desc && title !== name && title.length > 120) desc = parse.clip(sub, descMax[p.channel]);
+      spill.add(p.channel, p.start + '\t' + (p.stop === null ? '' : p.stop) + '\t' + parse.clip(title, 120) + '\t' + desc +
+        (title !== name ? '\t' + name.length : ''));
     }, function (id) {
       if (dirty) resolve();
       return !!(byGuide[id] || byVariant[id]);

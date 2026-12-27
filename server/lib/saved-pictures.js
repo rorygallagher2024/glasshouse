@@ -115,6 +115,12 @@ function list(cb) {
     cb({
       pictures: kept.pictures.map(function (p) {
         var out = shown(p);
+        // Only the four scalar levels compared by the dashboard, never calibration arrays.
+        out.levels = {};
+        ['backlight', 'contrast', 'color', 'sharpness'].forEach(function (key) {
+          var v = p.settings[key];
+          if (typeof v === 'number' || (typeof v === 'string' && /^\d+$/.test(v))) out.levels[key] = Number(v);
+        });
         out.on = matches(p, now);
         out.fits = !!now && now.range === (p.range || null);
         return out;
