@@ -206,8 +206,10 @@ setTimeout(function () {
   console.log('  \u2713 create() wires play, native playback, events, lease, and stop cleanly');
 
   var pauseAnswer, pauseAhead, endedPause = [];
+  var litPixels = [];
+  while (litPixels.length < 256) litPixels.push(255);
   var canvas = { className: '', getContext: function () {
-    return { drawImage: function () {}, getImageData: function () { return { data: new Array(256).fill(255) }; } };
+    return { drawImage: function () {}, getImageData: function () { return { data: litPixels }; } };
   } };
   fakeVideo.pause = function () { this.paused = true; this.mutedAtPause = this.muted; };
   var liveUrl = '/api/iptv/relay?pl=pl1&key=x9&native=1';
