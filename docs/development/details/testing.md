@@ -991,7 +991,8 @@ that pausing live TV is off by default, kept across a restart, and
 never records a preview, an HLS channel or without a USB stick, and that a
 channel with an archive keeps a day-old programme in its guide and plays one
 from the panel's archive address, while a channel without one, a programme
-older than the archive and one still to come do not. Home's search finds a
+older than the archive and one still to come do not; an M3U channel's
+plays from its own Flussonic address. Home's search finds a
 channel by its name and programmes by title, on now and from the archive,
 accents aside, with no link or login in the answer. A channel locks only with
 the PIN, which is set once and kept as a hash, checked with five wrong tries

@@ -63,6 +63,7 @@ var Teletext = require('./iptv-teletext').Teletext;
 var dvbSub = require('./iptv-dvbsub');
 var iptvParse = require('./iptv-parse');
 var xtreamArchiveUrl = iptvParse.xtreamArchiveUrl;
+var flussonicArchiveUrl = iptvParse.flussonicArchiveUrl;
 var http = require('http');
 var EventEmitter = require('events').EventEmitter;
 var https = require('https');
@@ -3523,7 +3524,8 @@ function playUrl(id, key, full, cb, as, pick, retry) {
 
 /*
  * A programme from a channel's archive (catch-up), from start (ms) to end:
- * on Xtream, for a channel the provider keeps an archive of, a programme
+ * on Xtream, or an M3U channel on a Flussonic server, for a channel the
+ * provider keeps an archive of, a programme
  * started within those days. As HLS where the account allows it, which the
  * TV's player can seek in. cb(stream or null), as playUrl's.
  */
@@ -3531,21 +3533,33 @@ var ARCHIVE_MAX_MIN = 6 * 60;
 var ARCHIVE_TAIL_MIN = 5;
 function catchupUrl(id, key, start, end, cb) {
   var p = playlist(id), cur = current[id] || {};
-  if (!p || p.kind !== 'xtream' || !cur.sel || typeof key !== 'string' || !/^x\d{1,12}$/.test(key)) return cb(null);
+  if (!p || !cur.sel || typeof key !== 'string' || (p.kind === 'xtream' && !/^x\d{1,12}$/.test(key))) return cb(null);
   var added = cache.added[id];
   var a = added && added.channels && added.channels[key];
   var t = nowMs();
   if (!a || !(a.archive > 0) || a.drm || a.headers || a.unsupported) return cb(null);
   if (!(start > 0) || !(end > start) || start > t || start < t - a.archive * 24 * HOUR) return cb(null);
-  var account = cache.meta[id] && cache.meta[id].account;
-  var ext = account && account.format === 'ts' ? 'ts' : 'm3u8';
   // A few minutes past the guide's end, as programmes run late; one still on, the panel serves what it has so far.
   var minutes = Math.min(ARCHIVE_MAX_MIN, Math.ceil((end - start) / 60000) + ARCHIVE_TAIL_MIN);
+  var stream = p.kind === 'xtream' ? xtreamArchive(p, key, start, minutes) : m3uArchive(p, key, start, minutes);
+  if (!stream) return cb(null);
   var at = id + ':' + key;
   playing = at;
   timeshift.release(at);
-  cb({ url: xtreamArchiveUrl(p.server, p.user, p.pass, key.slice(1), start, minutes, account ? account.utcOffset : null, ext),
-    format: ext === 'ts' ? 'ts' : 'hls', account: !!account, maxConnections: account ? account.maxConnections : null, switchable: false });
+  cb(stream);
+}
+
+function xtreamArchive(p, key, start, minutes) {
+  var account = cache.meta[p.id] && cache.meta[p.id].account;
+  var ext = account && account.format === 'ts' ? 'ts' : 'm3u8';
+  return { url: xtreamArchiveUrl(p.server, p.user, p.pass, key.slice(1), start, minutes, account ? account.utcOffset : null, ext),
+    format: ext === 'ts' ? 'ts' : 'hls', account: !!account, maxConnections: account ? account.maxConnections : null, switchable: false };
+}
+
+function m3uArchive(p, key, start, minutes) {
+  var live = streamUrl(p.id, key);
+  var url = live && flussonicArchiveUrl(live.url, start, minutes);
+  return url ? { url: url, format: 'hls', account: false, maxConnections: null, switchable: false } : null;
 }
 
 function deliverStream(id, key, full, s, cb) {
