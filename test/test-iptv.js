@@ -1547,6 +1547,25 @@ step('radiobrowser source streams JSON stations, groups by genre and marks every
   });
 });
 
+step('a radiobrowser source tells its country, so the dashboard edits it with that country', function (done) {
+  var seen = [];
+  function add(url, next) {
+    iptv.playlistsAction({ action: 'add', kind: 'radiobrowser', label: 'Radio', url: url }, function (r) {
+      assert.equal(r.ok, true);
+      seen.push(r.playlist.country);
+      iptv.playlistsAction({ action: 'remove', id: r.id }, function () { wait(idle, next); });
+    });
+  }
+  add(base + '/json/stations/bycountrycodeexact/pl?limit=200&hidebroken=true', function () {
+    add(base + '/json/stations/topclick/200?hidebroken=true', function () {
+      add(base + '/radio-browser.json', function () {
+        assert.deepEqual(seen, ['PL', '', null]);
+        done();
+      });
+    });
+  });
+});
+
 step('full-screen radio lease vetoes tvpower screen saver requests until released', function (done) {
   var subs = [];
   var calls = [];
