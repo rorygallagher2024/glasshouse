@@ -132,6 +132,20 @@ function renderApps(currentAppId) {
   renderRemoteApps(sorted, currentAppId);
 }
 
+// Keep the port visible beside a device name. The Apps summary also reads
+// the button's textContent, so the port is a separate visual label.
+function controlSourceButton(id, name, center) {
+  const match = /^hdmi[_-]?(\d+)$/i.exec(id);
+  const port = match && 'HDMI ' + match[1];
+  const named = port && String(name).replace(/\s/g, '').toUpperCase() !== port.replace(' ', '');
+  const label = named ? name + ' · ' + port : name;
+  const icon = match
+    ? '<path d="M2 6.5h20v7l-3 3.5H5l-3-3.5zM6 11h12M8 11v2m4-2v2m4-2v2"/>'
+    : '<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/>';
+  return `<button type="button" id="in_${esc(id)}"${center ? ' class="span-center"' : ''} aria-label="${esc(label)}"
+    onclick="sendCommand('input','${jsq(id)}')"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><span class="lbl" title="${esc(label)}"${named ? ' data-port="' + port + '"' : ''}>${esc(name)}</span></button>`;
+}
+
 // The apps along the foot of the remote. Drawn again only when the list changes, so the icons are not fetched over and over.
 let remoteAppsHtml = '';
 function renderRemoteApps(sorted, currentAppId) {
@@ -740,11 +754,8 @@ async function tick() {
 
     if (d.inputs && !q('inputs').dataset.built) {
       const inKeys = Object.keys(d.inputs);
-      const totalInputs = inKeys.length + 1;
-      const liveTvClass = (totalInputs % 2 !== 0) ? ' class="span-center"' : '';
-      q('inputs').innerHTML = inKeys.map(k =>
-        `<button id="in_${esc(k)}" onclick="sendCommand('input','${jsq(k)}')"><span class="lbl" title="${esc(d.inputs[k])}">${esc(d.inputs[k])}</span></button>`).join('') +
-        `<button id="in_livetv"${liveTvClass} onclick="sendCommand('input','livetv')"><span class="lbl" title="${esc(t('ctl.liveTv', 'Live TV'))}">${esc(t('ctl.liveTv', 'Live TV'))}</span></button>`;
+      q('inputs').innerHTML = inKeys.map(k => controlSourceButton(k, d.inputs[k], false)).join('') +
+        controlSourceButton('livetv', t('ctl.liveTv', 'Live TV'), inKeys.length % 2 === 0);
       q('inputs').dataset.built = '1';
     }
 
@@ -774,6 +785,7 @@ async function tick() {
       for (let b of inBtns) {
         const isCur = b.id === 'in_' + activeApp;
         b.classList.toggle('on', isCur);
+        if (b.getAttribute('aria-pressed') !== String(isCur)) b.setAttribute('aria-pressed', String(isCur));
         if (isCur) {
           if (q('currapp-lbl')) q('currapp-lbl').textContent = b.textContent;
           foundInBtn = true;
@@ -788,6 +800,7 @@ async function tick() {
       const inBtns = q('inputs') ? q('inputs').querySelectorAll('button') : [];
       for (let b of inBtns) {
         b.classList.toggle('on', false);
+        b.setAttribute('aria-pressed', 'false');
       }
     }
 

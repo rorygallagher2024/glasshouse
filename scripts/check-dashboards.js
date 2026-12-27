@@ -9675,6 +9675,13 @@ async function visitRemoteView(browser, base, problems) {
         await page.locator('#remote-modes [data-mode="buttons"]').click();
         if (!(await page.locator('.rp-ring').isVisible())) fail('Buttons left the D-pad hidden');
         if (await page.evaluate(() => localStorage.getItem('remoteMode')) !== 'buttons') fail('the mode is not kept');
+        // Off-axis taps between the arrows used to miss every button.
+        const targets = await page.locator('.rp-ring').evaluate(ring => {
+          const rect = ring.getBoundingClientRect();
+          return [[.7,.2],[.8,.7],[.3,.8],[.2,.3],[.5,.5]].map(([x,y]) =>
+            document.elementFromPoint(rect.left + x * rect.width, rect.top + y * rect.height)?.closest('button')?.dataset.rcu);
+        });
+        if (targets.join(',') !== 'up,right,down,left,ok') fail('directional pad hit areas: ' + targets);
         await checkHeldKeys(page, fail);
         // In standby: Power on, everything else put aside, a line saying why; back on, as it was.
         const asleep = async on => page.evaluate(on => {

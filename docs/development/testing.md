@@ -22,6 +22,8 @@ Commit first: one check reads the committed files. `--quick` leaves out the two 
 | **One group of those** | `CHECK_JOB=home node scripts/check-dashboards.js` (or `tabs`, `motion`) |
 | **As if on a slow computer** | `CPU_SLOWDOWN=4 node scripts/check-dashboards.js` |
 
+The remote view check tests taps between the arrows, the centre OK button and holding a button to repeat it.
+
 The `home` group includes preloading Home and waking it after the screen saver. These checks advance the browser clock to cover several minutes of inactivity.
 
 The dashboard checks cover the Settings panel preview, including the order of visible controls and the highlight when a control has keyboard focus.

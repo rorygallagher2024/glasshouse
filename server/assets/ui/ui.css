@@ -636,31 +636,28 @@ html.nav-hidden body.nav-open{overflow:hidden}
 /* The paired Bluetooth device chooser in Sound: the shared select, as wide and tall as the output buttons. */
 .bt-pick .pill-sel{display:block;width:100%;height:48px;margin-top:11px}
 .bt-pick-btns button[hidden]{display:none}
-#inputs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:11px}
+#inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:11px}
 #inputs button{
-  position:relative;display:inline-flex;align-items:center;justify-content:center;
-  gap:8px;padding:12px 14px;min-height:48px;line-height:1.25;box-sizing:border-box;
-  font-family:'Manrope';font-weight:500;font-size:13.5px;letter-spacing:.05em;
+  position:relative;display:flex;align-items:center;text-align:start;justify-content:flex-start;
+  gap:12px;padding:10px 16px;min-height:62px;box-sizing:border-box;border:1px solid var(--w12);
+  background:rgba(var(--fg),.035);border-radius:14px;color:var(--w80);
+  font:600 14px/1.3 Manrope,sans-serif;letter-spacing:normal;text-transform:none;
   transition:border-color .16s ease,color .16s ease,background-color .16s ease;
-  min-width:0;overflow:hidden;
+  min-width:0;overflow:hidden
 }
-#inputs button .lbl{
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
+#inputs button svg{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
+#inputs button .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;color:inherit;font:inherit;
+  text-transform:none;letter-spacing:inherit;margin:0}
+#inputs button .lbl[data-port]::after{display:block;content:attr(data-port);font-size:14px;font-weight:400;color:var(--w70);margin-top:2px}
+#inputs button.on{color:var(--w100);background:var(--w10);border-color:var(--w60)}
+#inputs button:where(:enabled):hover{color:var(--w100);border-color:var(--w80)}
+#inputs button.on::after{content:'';width:7px;height:7px;border-radius:50%;flex:none;background:var(--green);margin-inline-start:auto}
+#inputs .span-center{grid-column:1 / -1;justify-content:center;min-height:48px}
+@media(max-width:480px){
+  #inputs button{gap:7px;padding:9px}
+  #inputs button svg{width:22px;height:22px}
+  #inputs button.on::after{position:absolute;top:6px;right:6px;width:6px;height:6px}
 }
-#inputs button.on{
-  color:var(--w100);background:var(--w06);border-color:var(--w80);font-weight:600;
-}
-#inputs button.on:where(:enabled):hover{color:var(--w100);border-color:var(--w100)}
-#inputs button.on::before{
-  content:'';width:6px;height:6px;border-radius:50%;flex:none;
-  background:var(--green);
-  box-shadow:0 0 6px rgba(48,222,97,.7);
-}
-[data-theme="light"] #inputs button.on::before{
-  box-shadow:0 0 4px rgba(21,127,55,.4);
-}
-#inputs .span-full{grid-column:1 / -1}
-#inputs .span-center{grid-column:1 / -1;justify-self:center;width:calc(50% - 4px)}
 .pointer-pad{
   display:flex;align-items:center;justify-content:center;min-height:190px;padding:24px;
   border:1px solid var(--edge);border-radius:var(--r-md);color:var(--w50);text-align:center;font-size:13px;line-height:1.6;
@@ -4816,12 +4813,42 @@ html:not(.remote-asleep) .rp-ico-power,html.remote-asleep .rp-ico-screen,html.re
 .rp-pill.rp-icon{width:44px;padding:0;flex:none}
 .rp-pill[hidden]{display:none}
 .rp-pill[aria-expanded="true"]{background:var(--w10);border-color:var(--w35);color:var(--w100)}
-.rp-ring{position:relative;width:min(260px,72vw);aspect-ratio:1;margin:0 auto 22px;border:1px solid var(--w12);border-radius:50%;
-  display:grid;grid-template:1fr 1.25fr 1fr / 1fr 1.25fr 1fr}
-.rp-ring .rp-dir{border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--w60)}
-.rp-ring .rp-dir svg{width:26px;height:26px}
-.rp-up{grid-area:1/2}.rp-left{grid-area:2/1}.rp-right{grid-area:2/3}.rp-down{grid-area:3/2}
-.rp-ring .rp-ok{grid-area:2/2;border-radius:50%;font:500 15px 'Manrope';letter-spacing:.08em;color:var(--w100);border-color:var(--w25)}
+/* Each arrow owns a quarter of the ring, including the spaces between the glyphs.
+   Keep the OK button above the four sectors, even while it is busy. */
+.rp-ring{
+  position:relative;width:min(260px,72vw,100%);aspect-ratio:1;margin:0 auto 20px;overflow:hidden;
+  border:1px solid var(--w25);border-radius:50%;isolation:isolate;
+  background:linear-gradient(160deg,var(--w12),var(--w06) 60%,rgba(var(--fg),.08));
+  box-shadow:inset 0 1px 0 var(--w12),inset 0 -3px 6px #0002,0 8px 22px #0001
+}
+.rp-ring::before{content:"";position:absolute;inset:3px;pointer-events:none;border-radius:50%;
+  background:repeating-conic-gradient(from 44.8deg,var(--w12) 0 .4deg,transparent .4deg 90deg)}
+.rp-ring .rp-dir{position:absolute;border:0;border-radius:0;display:grid;place-items:center;padding:0;color:var(--w90)}
+.rp-ring .rp-dir svg{width:28px;height:28px;pointer-events:none;stroke-width:1.7}
+.rp-up,.rp-down{left:0;width:100%;height:50%}
+.rp-left,.rp-right{top:0;height:100%;width:50%}
+.rp-up{top:0;clip-path:polygon(0 0,100% 0,50% 100%)}
+.rp-down{bottom:0;clip-path:polygon(0 100%,50% 0,100% 100%)}
+.rp-left{left:0;clip-path:polygon(0 0,100% 50%,0 100%)}
+.rp-right{right:0;clip-path:polygon(100% 0,0 50%,100% 100%)}
+.rp-up svg{transform:translateY(-75%)}
+.rp-down svg{transform:translateY(75%)}
+.rp-left svg{transform:translateX(-75%)}
+.rp-right svg{transform:translateX(75%)}
+.rp-ring .rp-ok{position:absolute;inset:30%;width:40%;height:40%;z-index:1;border-radius:50%;font:600 16px Manrope;
+  letter-spacing:.07em;background:var(--w100);color:var(--bg);border:0;box-shadow:0 0 0 5px var(--bg),0 4px 15px #0005}
+.rp-ring .rp-ok:where(:enabled):hover,.rp-ring .rp-ok.busy{color:var(--bg)!important}
+.rp-ring .rp-ok:disabled{background:var(--w100)}
+.rp-ring::after{content:"";position:absolute;inset:30%;border-radius:50%}
+.rp-ring .rp-ok:enabled:active,.rp-ring .rp-ok.key-hit{background:var(--w80);transform:scale(.94)}
+.rp-ring .rp-dir:focus-visible,.rp-ring .rp-dir:enabled:active,.rp-ring .rp-dir.key-hit{background:var(--w25);transform:none}
+.rp-ring .rp-dir:focus-visible svg{outline:2px solid currentColor;border-radius:50%}
+@media(hover:hover){.rp-ring .rp-dir:enabled:hover{background:var(--w10)}}
+@media(max-width:819px) and (max-height:850px){
+  .rp-ring{width:min(100%,68vw,clamp(198px,29vh,246px));margin-bottom:14px}
+  .rp-top{margin-bottom:14px}
+  .rp-body .rp-apps,#remote-modes{margin-top:12px}
+}
 .rp-row{display:grid;grid-template-columns:60px minmax(0,1fr) 60px;gap:14px;align-items:stretch}
 .rp-rocker{display:flex;flex-direction:column;border:1px solid var(--w12);border-radius:30px;overflow:hidden}
 .rp-rocker button{flex:1;min-height:52px;border:0;border-radius:0;display:flex;align-items:center;justify-content:center}
@@ -4871,7 +4898,7 @@ html.remote-view .rp [data-hold]{touch-action:none}
 .rp-red i{background:#e5484d}.rp-green i{background:#30a46c}.rp-yellow i{background:#f5d90a}.rp-blue i{background:#3e8ef7}
 .rp-modes{display:grid;grid-auto-flow:column;grid-auto-columns:auto;gap:4px;margin-top:18px;padding:4px;border:1px solid var(--w12);border-radius:24px;overflow:hidden}
 .rp-modes button{appearance:none;position:relative;display:flex;align-items:center;justify-content:center;min-height:0;height:38px;margin:0;
-  padding:0 6px;border:0;border-radius:19px;background:transparent;color:var(--w60);
+  padding:0 6px;border:0;border-radius:19px;background:transparent;color:var(--w70);
   font:500 14px/1 'Manrope';letter-spacing:.01em;white-space:nowrap;cursor:pointer}
 .rp-modes button[hidden]{display:none}
 .rp-modes button svg{display:none;flex:none}
@@ -4890,6 +4917,25 @@ html.remote-mode-motion #motion-pad{display:flex}
 html.remote-asleep .rp-asleep{display:block}
 .rp button:disabled{opacity:.32;cursor:default;transform:none;background:transparent}
 html.remote-asleep #disc-pointer,html.remote-asleep #disc-keyboard{opacity:.4;pointer-events:none}
+
+#remote-box{margin-inline:auto;width:100%}
+.rp-top button,.rp-mid .rp-key,.rp-rocker,.rp button.rp-app,.rp-modes{background:rgba(var(--fg),.045)}
+.rp .rp-row button,.rp .rp-top button,.rp button.rp-app{text-transform:none;letter-spacing:normal;color:var(--w90)}
+.rp .rp-mid .rp-key,.rp-rocker,.rp .rp-top button{box-shadow:inset 0 1px 0 var(--w06)}
+.rp .rp-mid .rp-key.on,.rp .rp-row button:enabled:active,.rp .rp-row button.key-hit{background:var(--w12)}
+.rp-rocker button svg,.rp-mid button svg{width:22px;height:22px}
+.rp-modes button[aria-selected="true"]{background:var(--w12)}
+.rp-app-ico:has(b:not([hidden])){background:var(--w10)}
+.rp-app-ico b{font-size:15px}
+.rp-hint,.rp-asleep,#tab-control .disc>summary .cur{color:var(--w70);font-size:14px}
+#tab-control .disc>summary{gap:10px;color:var(--w80)}
+#tab-control .disc>summary>svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#tab-control .disc>summary .cur{margin-right:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#tab-control .disc>summary>span:first-of-type{flex-shrink:0;max-width:60%}
+#control-volume :is(.vol-wrap,#mute),#pwset .btns button{border-radius:13px}
+#control-volume .vol-wrap{background:var(--w06)}
+#control-volume .vol-wrap::before{display:none}
+@media(hover:hover){.rp .rp-top button:enabled:hover,.rp .rp-row button:enabled:hover,.rp button.rp-app:enabled:hover{background:var(--w10)}}
 
 /* A phone's width. The buttons' labels fit within them, the input's name
    stays on one line beside the header's buttons where it can, and the footer
