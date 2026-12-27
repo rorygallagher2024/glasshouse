@@ -3220,7 +3220,7 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 .audio-label{font-family:'Manrope',sans-serif;font-weight:500;font-size:var(--h-grp);letter-spacing:.12em;text-transform:uppercase;color:var(--w80);margin-bottom:6px}
 .audio-value{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:clamp(19px,1.9vw,23px);line-height:1.2;color:var(--w100);overflow-wrap:anywhere}
 .audio-path .prot-desc,.audio-fact{font-size:14px;line-height:1.5;color:var(--w80);overflow-wrap:anywhere}
-.audio-path .prot-desc{margin-top:5px}
+.audio-path .prot-desc{margin-top:5px;max-width:none}
 .audio-fact{flex:0 0 100%;border-top:1px solid var(--w12);padding:12px 0}
 .audio-fact b{font-weight:500;color:var(--w100)}
 .audio-fact div{margin-top:3px}
