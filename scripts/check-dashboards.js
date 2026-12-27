@@ -7485,6 +7485,15 @@ async function visitHomeInternetTv(browser, base, problems) {
       await key(461);
       if (await page.locator('#gClock').isVisible()) fail('the guide clock remained over playback');
       await wiresSince(wires);
+      // It holds still behind the channel list as well, and goes on after it.
+      await key(37);
+      await page.waitForSelector('#player.list', { timeout: 4000 });
+      await page.waitForTimeout(50);
+      const listed = await page.evaluate(() => window.wires);
+      await page.waitForTimeout(250);
+      if (await page.evaluate(() => window.wires) !== listed) fail('the drawing moved behind the channel list');
+      await key(461);
+      await wiresSince(listed);
       // Right goes through the radio screens and saves each; Left still opens the channel list.
       const all = ['nowPlaying', 'wireframe', 'waveform', 'logo', 'text', 'black'], from = all.indexOf(view === 'detailed' ? 'waveform' : 'wireframe');
       const logo = await page.locator('#radioArt .rnp-logo').count() === 1;
