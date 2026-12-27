@@ -544,6 +544,11 @@ async function visitGameHistory(browser, base, problems) {
 async function visitTargetSizes(browser, base, problems) {
   await Promise.all(['picture', 'audio', 'server', 'remote', 'home', 'inputs'].map(async tab => {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    // Release notes as after an update, whether or not GitHub can be reached from here.
+    await page.route('**/api/update', async route => {
+      const recent = ['1.2.0', '1.1.0', '1.0.0'].map(version => ({ version, summary: 'What is new in it.', url: 'https://example.com/' + version }));
+      await route.fulfill({ json: Object.assign(await (await route.fetch()).json(), { installed: '1.2.0', latest: '1.2.0', available: false, whatsNew: [], recent }) });
+    });
     try {
       await page.goto(base + '/?tab=' + tab);
       await page.waitForTimeout(2500);
