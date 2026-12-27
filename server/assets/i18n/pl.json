@@ -5404,7 +5404,6 @@
   "tv.iptv.head.provider": {"from": "Provider", "text": "Dostawca"},
   "tv.iptv.head.settings": {"from": "Settings", "text": "Ustawienia"},
   "tv.iptv.pause": {"from": "Pause live channels", "text": "Wstrzymywanie kanałów na żywo"},
-  "tv.iptv.pause.hint": {"from": "Records the channel being watched to a USB stick, so Pause and Left and Right work on it. Needs a stick in the TV.", "text": "Nagrywa oglądany kanał na pamięć USB, dzięki czemu działają Pauza oraz Lewo i Prawo. Wymaga pamięci USB w telewizorze."},
   "tv.iptv.pl.started": {"from": "Reading it now. This takes a minute or so.", "text": "Odczytywanie trwa. Zajmie to około minuty."},
   "tv.iptv.single": {"from": "Added one by one", "text": "Dodane pojedynczo"},
   "tv.home.iptvChannels": {"from": "Channels on this row", "text": "Kanały w tym rzędzie"},

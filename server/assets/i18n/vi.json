@@ -5252,7 +5252,6 @@
   "tv.iptv.head.provider": {"from": "Provider", "text": "Nhà cung cấp"},
   "tv.iptv.head.settings": {"from": "Settings", "text": "Cài đặt"},
   "tv.iptv.pause": {"from": "Pause live channels", "text": "Tạm dừng kênh trực tiếp"},
-  "tv.iptv.pause.hint": {"from": "Records the channel being watched to a USB stick, so Pause and Left and Right work on it. Needs a stick in the TV.", "text": "Ghi kênh đang xem vào USB để Tạm dừng, Trái và Phải dùng được trên kênh đó. Cần cắm USB vào TV."},
   "tv.iptv.pl.started": {"from": "Reading it now. This takes a minute or so.", "text": "Đang đọc. Việc này mất khoảng một phút."},
   "tv.iptv.single": {"from": "Added one by one", "text": "Thêm từng kênh"},
   "tv.home.iptvChannels": {"from": "Channels on this row", "text": "Kênh trên hàng này"},

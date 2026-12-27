@@ -5258,7 +5258,6 @@
   "tv.iptv.head.provider": {"from": "Provider", "text": "مزوّد الخدمة"},
   "tv.iptv.head.settings": {"from": "Settings", "text": "الإعدادات"},
   "tv.iptv.pause": {"from": "Pause live channels", "text": "إيقاف القنوات المباشرة مؤقتاً"},
-  "tv.iptv.pause.hint": {"from": "Records the channel being watched to a USB stick, so Pause and Left and Right work on it. Needs a stick in the TV.", "text": "يسجّل القناة التي تشاهدها على ذاكرة USB، فتعمل عليها أزرار الإيقاف المؤقت واليسار واليمين. يلزم وجود ذاكرة USB في التلفاز."},
   "tv.iptv.pl.started": {"from": "Reading it now. This takes a minute or so.", "text": "جارٍ القراءة الآن. يستغرق ذلك نحو دقيقة."},
   "tv.iptv.single": {"from": "Added one by one", "text": "مضافة واحدة تلو الأخرى"},
   "tv.home.iptvChannels": {"from": "Channels on this row", "text": "القنوات في هذا الصف"},

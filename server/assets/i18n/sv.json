@@ -5377,7 +5377,6 @@
   "tv.iptv.head.provider": {"from": "Provider", "text": "Leverantör"},
   "tv.iptv.head.settings": {"from": "Settings", "text": "Inställningar"},
   "tv.iptv.pause": {"from": "Pause live channels", "text": "Pausa livekanaler"},
-  "tv.iptv.pause.hint": {"from": "Records the channel being watched to a USB stick, so Pause and Left and Right work on it. Needs a stick in the TV.", "text": "Spelar in kanalen du tittar på till ett USB-minne så att Paus samt Vänster och Höger fungerar på den. Kräver ett minne i TV:n."},
   "tv.iptv.pl.started": {"from": "Reading it now. This takes a minute or so.", "text": "Läses in nu. Det tar ungefär en minut."},
   "tv.iptv.single": {"from": "Added one by one", "text": "Tillagda en och en"},
   "tv.home.iptvChannels": {"from": "Channels on this row", "text": "Kanaler på den här raden"},

@@ -21602,10 +21602,6 @@
     "from": "Pause live channels",
     "text": "Pauziranje kanala uživo"
   },
-  "tv.iptv.pause.hint": {
-    "from": "Records the channel being watched to a USB stick, so Pause and Left and Right work on it. Needs a stick in the TV.",
-    "text": "Snima kanal koji gledate na USB memoriju, pa na njemu rade Pauza i Levo i Desno. Potrebna je USB memorija u TV-u."
-  },
   "tv.iptv.pl.started": {
     "from": "Reading it now. This takes a minute or so.",
     "text": "Očitavanje je u toku. Traje oko minut."

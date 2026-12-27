@@ -5263,7 +5263,6 @@
   "tv.iptv.onHome.hint": {"text": "De zenders op de IPTV-rij van Glasshouse-startscherm. Zet hier je favorieten neer en kies hun volgorde.", "from": "The channels on Glasshouse Home’s IPTV row. Put your favourites here and choose their order."},
   "tv.iptv.oneGroup": {"text": "1 groep", "from": "1 group"},
   "tv.iptv.pause": {"text": "Livezenders pauzeren", "from": "Pause live channels"},
-  "tv.iptv.pause.hint": {"text": "Neemt de bekeken zender op naar een USB-stick, zodat Pauzeren en Links en Rechts erop werken. Vereist een USB-stick in de tv.", "from": "Records the channel being watched to a USB stick, so Pause and Left and Right work on it. Needs a stick in the TV."},
   "tv.iptv.pl.expires": {"text": "Het abonnement loopt tot {when}.", "from": "The subscription runs to {when}."},
   "tv.iptv.pl.failed": {"text": "Kon niet worden gelezen", "from": "Could not be read"},
   "tv.iptv.pl.has": {"text": "{n} zenders in {groups} groepen.", "from": "{n} channels in {groups} groups."},

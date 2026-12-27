@@ -5272,7 +5272,6 @@
   "tv.iptv.head.provider": {"from": "Provider", "text": "Fornitore"},
   "tv.iptv.head.settings": {"from": "Settings", "text": "Impostazioni"},
   "tv.iptv.pause": {"from": "Pause live channels", "text": "Pausa sui canali in diretta"},
-  "tv.iptv.pause.hint": {"from": "Records the channel being watched to a USB stick, so Pause and Left and Right work on it. Needs a stick in the TV.", "text": "Registra il canale che guardi su una chiavetta USB, così Pausa, Sinistra e Destra funzionano. Serve una chiavetta nella TV."},
   "tv.iptv.pl.started": {"from": "Reading it now. This takes a minute or so.", "text": "Lettura in corso. Ci vuole circa un minuto."},
   "tv.iptv.single": {"from": "Added one by one", "text": "Aggiunti uno a uno"},
   "tv.home.iptvChannels": {"from": "Channels on this row", "text": "Canali in questa riga"},

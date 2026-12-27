@@ -5390,7 +5390,6 @@
   "tv.iptv.head.provider": {"from": "Provider", "text": "Провайдер"},
   "tv.iptv.head.settings": {"from": "Settings", "text": "Настройки"},
   "tv.iptv.pause": {"from": "Pause live channels", "text": "Пауза прямого эфира"},
-  "tv.iptv.pause.hint": {"from": "Records the channel being watched to a USB stick, so Pause and Left and Right work on it. Needs a stick in the TV.", "text": "Записывает смотримый канал на USB-накопитель, чтобы работали Пауза, а также Влево и Вправо. Нужен накопитель в ТВ."},
   "tv.iptv.pl.started": {"from": "Reading it now. This takes a minute or so.", "text": "Идёт чтение. Это займёт около минуты."},
   "tv.iptv.single": {"from": "Added one by one", "text": "Добавлены по одному"},
   "tv.home.iptvChannels": {"from": "Channels on this row", "text": "Каналы в этом ряду"},

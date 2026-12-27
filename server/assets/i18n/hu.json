@@ -5411,7 +5411,6 @@
   "tv.iptv.head.provider": {"from": "Provider", "text": "Szolgáltató"},
   "tv.iptv.head.settings": {"from": "Settings", "text": "Beállítások"},
   "tv.iptv.pause": {"from": "Pause live channels", "text": "Élő csatornák szüneteltetése"},
-  "tv.iptv.pause.hint": {"from": "Records the channel being watched to a USB stick, so Pause and Left and Right work on it. Needs a stick in the TV.", "text": "A nézett csatornát USB-meghajtóra rögzíti, így a Szünet, a Balra és a Jobbra gomb működik rajta. A TV-ben USB-meghajtó szükséges."},
   "tv.iptv.pl.started": {"from": "Reading it now. This takes a minute or so.", "text": "Beolvasás folyamatban. Ez nagyjából egy percet vesz igénybe."},
   "tv.iptv.single": {"from": "Added one by one", "text": "Egyenként hozzáadva"},
   "tv.home.iptvChannels": {"from": "Channels on this row", "text": "Ebben a sorban lévő csatornák"},

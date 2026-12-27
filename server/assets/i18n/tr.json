@@ -5363,7 +5363,6 @@
   "tv.iptv.head.provider": {"from": "Provider", "text": "Sağlayıcı"},
   "tv.iptv.head.settings": {"from": "Settings", "text": "Ayarlar"},
   "tv.iptv.pause": {"from": "Pause live channels", "text": "Canlı kanalları duraklat"},
-  "tv.iptv.pause.hint": {"from": "Records the channel being watched to a USB stick, so Pause and Left and Right work on it. Needs a stick in the TV.", "text": "İzlenen kanalı bir USB belleğe kaydeder; böylece Duraklat ile Sol ve Sağ çalışır. TV'de takılı bir bellek gerekir."},
   "tv.iptv.pl.started": {"from": "Reading it now. This takes a minute or so.", "text": "Şimdi okunuyor. Bu yaklaşık bir dakika sürer."},
   "tv.iptv.single": {"from": "Added one by one", "text": "Tek tek eklenenler"},
   "tv.home.iptvChannels": {"from": "Channels on this row", "text": "Bu satırdaki kanallar"},

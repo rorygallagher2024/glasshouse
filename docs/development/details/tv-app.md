@@ -38,10 +38,10 @@ Down take bigger steps, and OK or Back finish.
 The **TV & Radio** tab opens the guide, finds channels by name, country and picture
 quality, and adds, removes and reorders them. See
 [Choosing channels](../../dashboard/iptv/channels.md).
-The **Pause live channels** row shows **On** for either active mode. Pressing
-**OK** changes **On** to **Off**, or **Off** to **Always**. The web dashboard
-also offers [On demand](tv-radio.md#pause-live-iptv). With **Always**, tuner channels
-use **On demand** by themselves.
+The **Pause live channels** row shows **Off**, **On demand** or **Always**, as
+[on the web dashboard](tv-radio.md#pause-live-iptv). Pressing **OK** steps
+through them in that order. With **Always**, tuner channels use **On demand** by
+themselves.
 
 ### Audio capabilities
 
