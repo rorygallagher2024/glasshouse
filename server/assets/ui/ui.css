@@ -4197,16 +4197,16 @@ button.set-item:where(:enabled):hover{color:var(--w100)}
   padding:22px clamp(20px,2.6vw,28px) 20px}
 /* Watch uses the same header, actions and channel details as the lineup. */
 #iptv-playing{display:none}
-#iptvpane[data-iptv-view="watch"] .iptv-hero-top{align-items:center}
-#iptvpane[data-iptv-view="watch"] .iptv-stats,
-#iptvpane[data-iptv-view="watch"] #iptv-playing:not([hidden]) + .iptv-hero-info{display:none}
-#iptvpane[data-iptv-view="watch"] #iptv-playing:not([hidden]){
+#iptvpane:is([data-iptv-view="watch"],[data-iptv-view="radio"]) .iptv-hero-top{align-items:center}
+#iptvpane:is([data-iptv-view="watch"],[data-iptv-view="radio"]) .iptv-stats,
+#iptvpane:is([data-iptv-view="watch"],[data-iptv-view="radio"]) #iptv-playing:not([hidden]) + .iptv-hero-info{display:none}
+#iptvpane:is([data-iptv-view="watch"],[data-iptv-view="radio"]) #iptv-playing:not([hidden]){
   display:flex;flex:1 1 380px;align-items:center;gap:clamp(12px,2vw,24px);min-width:0}
 #iptv-playing .iptv-ch-logo{width:clamp(60px,8vw,104px);height:auto;aspect-ratio:4/3;background:none;padding:0}
 #iptv-playing .iptv-ch-body{gap:8px}
 #iptv-playing .iptv-ch-name{white-space:normal;overflow-wrap:anywhere}
-#iptvpane[data-iptv-view="watch"] .iptv-hero-desc{color:var(--w80)}
-#iptvpane[data-iptv-view="watch"] .iptv-hero-acts button{max-width:100%;height:auto;min-height:32px;white-space:normal;line-height:1.25;padding-block:8px}
+#iptvpane:is([data-iptv-view="watch"],[data-iptv-view="radio"]) .iptv-hero-desc{color:var(--w80)}
+#iptvpane:is([data-iptv-view="watch"],[data-iptv-view="radio"]) .iptv-hero-acts button{max-width:100%;height:auto;min-height:32px;white-space:normal;line-height:1.25;padding-block:8px}
 #iptv-playing .iptv-ch-now{flex-wrap:wrap;gap:4px 12px;align-items:baseline}
 #iptv-playing .iptv-ch-prog,#iptv-playing .iptv-hero-title{flex:1 1 auto;font:300 clamp(24px,2.2vw,30px)/1.2 Outfit,Onest,sans-serif;
   color:var(--w100);white-space:normal;overflow-wrap:anywhere}
@@ -4214,9 +4214,19 @@ button.set-item:where(:enabled):hover{color:var(--w100)}
 #iptv-playing .iptv-ch-next{white-space:normal;overflow-wrap:anywhere}
 @media(max-width:600px){
   #iptv-playing .iptv-ch-logo{display:none}
-  #iptvpane[data-iptv-view="watch"] .iptv-hero-acts{width:100%;gap:8px}
-  #iptvpane[data-iptv-view="watch"] .iptv-hero-acts button{flex:1;min-width:0;min-height:40px;padding-inline:4px;letter-spacing:.04em;overflow-wrap:anywhere}
+  #iptvpane:is([data-iptv-view="watch"],[data-iptv-view="radio"]) .iptv-hero-acts{width:100%;gap:8px}
+  #iptvpane:is([data-iptv-view="watch"],[data-iptv-view="radio"]) .iptv-hero-acts button{flex:1;min-width:0;min-height:40px;padding-inline:4px;letter-spacing:.04em;overflow-wrap:anywhere}
 }
+.iptv-station-meta{color:var(--w80);font-size:14px;line-height:1.4;margin-top:4px}
+.iptv-radio-playing{display:inline-flex;align-items:center;height:14px;gap:2px}
+.iptv-radio-playing i{background:currentColor;width:2px;height:100%;border-radius:2px}
+.iptv-radio-playing i:nth-child(1){height:50%;animation-delay:-.4s}
+.iptv-radio-playing i:nth-child(3){height:75%;animation-delay:-.7s}
+.iptv-radio-playing i:nth-child(4){height:45%;animation-delay:-.2s}
+@media(prefers-reduced-motion:no-preference){
+  .iptv-radio-playing i{animation:iptv-radio-pulse .85s ease-in-out infinite alternate}
+}
+@keyframes iptv-radio-pulse{to{transform:scaleY(.3)}}
 .iptv-hero-empty{padding:24px clamp(20px,2.6vw,28px) 26px}
 .iptv-hero-info{min-width:0;flex:1 1 320px}
 .iptv-hero-title{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:clamp(22px,2.2vw,28px);

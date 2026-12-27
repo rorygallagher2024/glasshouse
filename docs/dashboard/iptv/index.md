@@ -51,10 +51,12 @@ The channel playing on the TV stays at the top of **Watch** while you search or 
 | Section | What it does |
 | :-- | :-- |
 | **Watch** | Shows your TV channels and what is on. Click one to play it on the TV. |
-| **Radio** | The same for radio stations. |
+| **Radio** | Shows the station playing on the TV, with programme listings, audio format and bitrate where available. |
 | **Settings** | Sources, opening options, playback, recordings and channel checks. **Guide and playback** includes [Pause live IPTV](watching.md#pause-live-tv). |
 
-Both lists can be searched by channel or programme, or narrowed to **On Home**, a list or a group.
+Search by name or programme, or narrow the results to **On Home**, a list or a group. Watch and Radio remember separate searches. The current station stays visible above the results while you browse.
+
+![Radio showing Stereo FM, the current programme and what’s next above the station list](../../screenshots/iptv-radio.jpg)
 
 ## On the TV
 
