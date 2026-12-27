@@ -117,6 +117,8 @@
  "adv.piccap": {"from": "PicCap Enabled", "text": "PicCap käytössä"},
  "adv.piccap.desc": {"from": "Starts or stops screen capture for Hyperion or HyperHDR to provide ambient light.", "text": "Käynnistää tai pysäyttää ruutukaappauksen Hyperionille tai HyperHDR:lle taustavaloa varten."},
  "adv.power": {"from": "Power", "text": "Virta"},
+ "adv.whenOff": {"from": "When the TV is off", "text": "Kun televisio on sammutettu"},
+ "adv.reachable": {"from": "Dashboard and Home Assistant", "text": "Hallintapaneeli ja Home Assistant"},
  "adv.powerStandby": {"from": "Power & standby", "text": "Virta ja valmiustila"},
  "adv.quickBoot": {"from": "Quick Boot", "text": "Pikakäynnistys"},
  "adv.quickBoot.desc": {"from": "Switching off puts the TV into a light sleep rather than shutting it down, so it comes back on faster. LG calls this Quick Start+.", "text": "Sammutettaessa TV siirtyy kevyeen lepotilaan sen sijaan että se sammuisi kokonaan, joten se käynnistyy nopeammin. LG kutsuu tätä nimellä Pika-aloitus+."},

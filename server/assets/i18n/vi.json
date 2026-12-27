@@ -129,6 +129,8 @@
  "adv.piccap": {"text": "Kích hoạt PicCap", "from": "PicCap Enabled"},
  "adv.piccap.desc": {"text": "Bắt đầu hoặc dừng chụp màn hình cho Hyperion hoặc HyperHDR để tạo ánh sáng xung quanh.", "from": "Starts or stops screen capture for Hyperion or HyperHDR to provide ambient light."},
  "adv.power": {"text": "Nguồn", "from": "Power"},
+ "adv.whenOff": {"from": "When the TV is off", "text": "Khi TV tắt"},
+ "adv.reachable": {"from": "Dashboard and Home Assistant", "text": "Bảng điều khiển và Home Assistant"},
  "adv.powerStandby": {"text": "Nguồn và chế độ chờ", "from": "Power & standby"},
  "adv.quickBoot": {"text": "Khởi động nhanh", "from": "Quick Boot"},
  "adv.quickBoot.desc": {"text": "Khi tắt, TV sẽ chuyển sang chế độ ngủ nhẹ thay vì tắt hẳn để bật lại nhanh hơn. LG gọi tính năng này là Khởi động nhanh+ (Quick Start+).", "from": "Switching off puts the TV into a light sleep rather than shutting it down, so it comes back on faster. LG calls this Quick Start+."},

@@ -261,6 +261,9 @@ function applyOptimistic(action, value) {
     setLease('alwaysReady', on);
     advPill('ar', 'btn_ar', on);
     arOffRow(on ? lastArOff : undefined);
+  } else if (action === 'alwaysReadyOffStart') {
+    lastArOff = standbyWindow(value);
+    setLease(action, lastArOff.start);
   } else if (action === 'alwaysReadyScreen') {
     const on = value === 'on' || value === true;
     setLease('alwaysReadyScreen', on);
@@ -315,6 +318,7 @@ function applyOptimistic(action, value) {
     setLease('deviceScans', on);
     advPill('devscans', 'btn_devscans', on);
   }
+  if (['alwaysReady', 'alwaysReadyScreen', 'alwaysReadyOffStart', 'quickBoot', 'wakeOnLan'].includes(action)) renderStandbyPreview();
 }
 
 // Tracks what the TV's field has actually received so far, so each keystroke

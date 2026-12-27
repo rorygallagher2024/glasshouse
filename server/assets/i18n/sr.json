@@ -327,6 +327,14 @@
     "text": "Napajanje",
     "from": "Power"
   },
+  "adv.whenOff": {
+    "from": "When the TV is off",
+    "text": "Kada je televizor isključen"
+  },
+  "adv.reachable": {
+    "from": "Dashboard and Home Assistant",
+    "text": "Kontrolna tabla i Home Assistant"
+  },
   "adv.powerStandby": {
     "text": "Napajanje i pripravnost",
     "from": "Power & standby"

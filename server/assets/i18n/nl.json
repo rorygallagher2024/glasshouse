@@ -92,6 +92,8 @@
   "adv.piccap": {"text": "PicCap ingeschakeld", "from": "PicCap Enabled"},
   "adv.piccap.desc": {"text": "Start of stopt schermopname voor Hyperion of HyperHDR om sfeerverlichting te bieden.", "from": "Starts or stops screen capture for Hyperion or HyperHDR to provide ambient light."},
   "adv.power": {"text": "Voeding", "from": "Power"},
+  "adv.whenOff": {"from": "When the TV is off", "text": "Als de tv uitstaat"},
+  "adv.reachable": {"from": "Dashboard and Home Assistant", "text": "Dashboard en Home Assistant"},
   "adv.powerStandby": {"text": "Voeding en stand-by", "from": "Power & standby"},
   "adv.quickBoot": {"text": "Snel opstarten", "from": "Quick Boot"},
   "adv.quickBoot.desc": {"text": "Bij het uitschakelen gaat de tv in een lichte slaapstand in plaats van volledig uit, zodat hij sneller weer opstart. LG noemt dit Quick Start+.", "from": "Switching off puts the TV into a light sleep rather than shutting it down, so it comes back on faster. LG calls this Quick Start+."},

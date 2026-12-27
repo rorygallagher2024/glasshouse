@@ -242,6 +242,62 @@ function setMetricsSubView(view) {
   if (typeof sysinfoViewChanged === 'function') sysinfoViewChanged();
 }
 
+// The TV's local schedule can cross midnight or start between hours.
+function standbyWindow(hour) {
+  const at = h => String(h % 24).padStart(2, '0') + ':00';
+  return {start: at(+hour), end: at(+hour + 5)};
+}
+
+function renderStandbyPreview() {
+  const box = q('standby-preview');
+  if (!box) return;
+  const setting = key => q('row-' + key).hidden ? undefined : !!q('btn_' + key).dataset.on;
+  const connected = setting('ar'), screen = setting('ars');
+  const quick = setting('quickboot'), wol = setting('wol');
+  const win = connected && lastArOff;
+  const signature = JSON.stringify([connected, screen, quick, wol, win, clock12, document.documentElement.lang]);
+  if (box.dataset.state === signature) return;
+  box.dataset.state = signature;
+  box.hidden = [connected, screen, quick, wol].every(value => value === undefined);
+  if (box.hidden) return;
+  box.toggleAttribute('data-connected', !!connected);
+  box.toggleAttribute('data-clock', !!screen);
+  const summary = q('standby-summary');
+  const schedule = q('standby-schedule');
+  const time = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+  schedule.hidden = !(win && time.test(win.start) && time.test(win.end) && win.start !== win.end);
+  const states = [];
+  if (screen) states.push(esc(t('adv.alwaysReady', 'Always Ready')));
+  if (schedule.hidden) {
+    const state = (name, on) => {
+      if (on === undefined) return;
+      const value = on ? t('common.on', 'On') : t('common.off', 'Off');
+      states.push(`<span class="standby-setting">${esc(name)} · <b>${esc(value)}</b></span>`);
+    };
+    state(t('adv.stayConnected', 'Stay connected when off'), connected);
+    state(t('adv.quickBoot', 'Quick Boot'), quick);
+    state(t('adv.wol', 'Wake-on-LAN'), wol);
+  }
+  if (connected === false && screen === false) {
+    summary.textContent = t('setup.standby.off.hint', 'Switched off, the TV sleeps as normal and uses almost no power. The dashboard and Home Assistant wait until it is switched back on.');
+  } else {
+    summary.innerHTML = states.join(' ');
+  }
+  if (schedule.hidden) return;
+  const percent = at => (+at.slice(0, 2) * 60 + +at.slice(3)) / 1440 * 100;
+  const start = percent(win.start), end = percent(win.end);
+  const [first, second] = box.querySelectorAll('.standby-band i');
+  first.style.left = start + '%';
+  first.style.right = (start < end ? 100 - end : 0) + '%';
+  second.style.left = '0';
+  second.style.width = (start < end ? 0 : end) + '%';
+  const from = clockTime(win.start), to = clockTime(win.end);
+  q('standby-offline').textContent = from + ' – ' + to;
+  q('standby-online').textContent = to + ' – ' + from;
+  box.querySelector('.standby-scale').innerHTML = ['00','06','12','18','00'].map(h =>
+    `<span>${esc(clockTime(h + ':00'))}</span>`).join('');
+}
+
 // The System tab's views: ?open= names one, and search opens the one a setting is in.
 function setAdvSubView(view) {
   const pane = q('advpane'), nav = q('adv-subnav');

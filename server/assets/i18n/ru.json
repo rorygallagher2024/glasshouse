@@ -91,6 +91,8 @@
  "adv.piccap": {"text": "PicCap включён", "from": "PicCap Enabled"},
  "adv.piccap.desc": {"text": "Запускает или останавливает захват экрана для Hyperion или HyperHDR, обеспечивающих фоновую подсветку.", "from": "Starts or stops screen capture for Hyperion or HyperHDR to provide ambient light."},
  "adv.power": {"text": "Питание", "from": "Power"},
+ "adv.whenOff": {"from": "When the TV is off", "text": "Когда телевизор выключен"},
+ "adv.reachable": {"from": "Dashboard and Home Assistant", "text": "Панель управления и Home Assistant"},
  "adv.powerStandby": {"text": "Питание и ожидание", "from": "Power & standby"},
  "adv.quickBoot": {"text": "Быстрая Загрузка +", "from": "Quick Boot"},
  "adv.quickBoot.desc": {"text": "При выключении телевизор переходит в легкий сон, а не выключается полностью, поэтому включается быстрее. В меню LG называется «Быстрая Загрузка +» (Quick Start+).", "from": "Switching off puts the TV into a light sleep rather than shutting it down, so it comes back on faster. LG calls this Quick Start+."},
