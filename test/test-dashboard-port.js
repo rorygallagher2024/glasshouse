@@ -33,17 +33,17 @@ function refused(value, config, done) {
   var h = setup(config);
   controls.doControl('setDashboardPort', value, function (res) {
     assert.strictEqual(res.ok, false, String(value) + ' is refused');
-    assert.ok(/1024 to 65533/.test(res.error), String(value) + ': ' + res.error);
+    assert.ok(/1024 to 65532/.test(res.error), String(value) + ': ' + res.error);
     assert.strictEqual(h.saved.length, 0, String(value) + ' is not saved');
     done();
   });
 }
 
 function testValidation(done) {
-  var bad = ['', 'abc', '80', '1023', '65534', '9996', '9997', '9998', '8080.5', '-8081', null, undefined];
+  var bad = ['', 'abc', '80', '1023', '65533', '9995', '9996', '9997', '9998', '8080.5', '-8081', null, undefined];
   var i = 0;
   (function next() {
-    if (i === bad.length) { console.log('  ✓ ports outside 1024-65533, 9996-9998 and non-numbers are refused unsaved'); return done(); }
+    if (i === bad.length) { console.log('  ✓ ports outside 1024-65532, 9995-9998 and non-numbers are refused unsaved'); return done(); }
     refused(bad[i++], { allowControl: true, port: 8080 }, next);
   })();
 }
@@ -66,7 +66,7 @@ function testInUse(done) {
 
 function testSaved(done) {
   freePort(function (port) {
-    port = Math.max(1024, Math.min(port, 65533));
+    port = Math.max(1024, Math.min(port, 65532));
     var h = setup({ allowControl: true, port: 8080 });
     controls.doControl('setDashboardPort', String(port), function (res) {
       assert.strictEqual(res.ok, true);

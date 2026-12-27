@@ -49,4 +49,36 @@ assert.strictEqual(classify(sample(17, 60, 207, 0.5)), '', 'Disney+ blue is not 
 assert.strictEqual(classify(sample(0, 31, 127, 0.5)), '', 'deep navy blue logo is not inverted');
 
 console.log('  ✓ dark neutral icons invert while saturated red, magenta and blue logos keep their colours');
+
+// The app's own colour behind a logo alone.
+var iconTone = { white: { tone: 'lite', lum: 1 }, black: { tone: 'dark', lum: 0 }, full: { tone: '', lum: null } };
+var names = ['bareLum', 'brightness', 'plateOf', 'toneOf'];
+var source = names.map(function (name) {
+  var m = new RegExp('  function ' + name + '\\([^)]*\\) \\{(?: [^\\n]*\\}\\n|[\\s\\S]*?\\n  \\})').exec(html);
+  assert.ok(m, name + ' found in homebar-app/index.html');
+  return m[0];
+}).join('\n');
+// Together, as they call each other: Node 0.10 gives each vm run its own globals.
+var bar = new Function('iconTone', source + '\nreturn { ' + names.map(function (name) { return name + ': ' + name; }).join(', ') + ' };')(iconTone);
+// A square of (r, g, b) from `inset` in, on clear ground.
+function square(r, g, b, inset) {
+  var out = [];
+  for (var y = 0; y < 24; y++) {
+    for (var x = 0; x < 24; x++) {
+      var on = x >= inset && x < 24 - inset && y >= inset && y < 24 - inset;
+      out.push(on ? r : 0, on ? g : 0, on ? b : 0, on ? 255 : 0);
+    }
+  }
+  return out;
+}
+assert.ok(bar.bareLum(square(255, 255, 255, 8)) > 0.99, 'a white logo alone');
+assert.strictEqual(bar.bareLum(square(255, 255, 255, 0)), null, 'an icon with its own background');
+assert.strictEqual(bar.bareLum(square(0, 0, 0, 12)), null, 'an empty icon');
+assert.strictEqual(bar.plateOf({ icon: 'white', color: '#e50914' }), '#e50914');
+assert.strictEqual(bar.plateOf({ icon: 'white', color: '#ffffff' }), '', 'a colour the logo is lost on');
+assert.strictEqual(bar.plateOf({ icon: 'full', color: '#e50914' }), '', 'an icon with its own background');
+assert.strictEqual(bar.plateOf({ icon: 'white' }), '', 'no colour given');
+assert.strictEqual(bar.toneOf({ icon: 'black', color: '#e50914' }), '', 'a dark logo on its colour is not inverted');
+assert.strictEqual(bar.toneOf({ icon: 'black' }), 'dark', 'and still is without one');
+console.log('  ✓ a logo alone sits on its app\'s colour where it stands out from it');
 console.log('test-homebar-icon-tone.js passed');

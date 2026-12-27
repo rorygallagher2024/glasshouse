@@ -96,8 +96,14 @@ apps.setTileHidingEnabled(true, function (res) {
           assert.strictEqual(d.tileHidingOverridden, false);
           console.log('  ✓ /api/apps completely omits tile hiding when disabled in config');
 
-          // 4. Enabled when allowTileHiding: true
+          // 4. Enabled when allowTileHiding: true, but not on webOS 10 and later, where sam refuses it (#366)
           config.allowTileHiding = true;
+          ['10.3.1', '11.2.0', '9.2.2'].forEach(function (version) {
+            apps.init({ luna: env.mockLuna, config: config, webosVersion: version });
+            assert.strictEqual(apps.tileHidingPossible(), version === '9.2.2', version);
+            assert.strictEqual(apps.tileHidingAllowed(), version === '9.2.2', version);
+          });
+          console.log('  \u2713 webOS 10 and later leave tile hiding out');
           assert.strictEqual(apps.tileHidingAllowed(), true, 'allowTileHiding: true enables tile hiding');
 
           var req2 = new events.EventEmitter();

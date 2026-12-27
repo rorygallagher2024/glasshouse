@@ -45,6 +45,8 @@ async function waitForServer() {
   // ?open= names a disclosure inside Metrics or Control, so it has to pick that tab too -
   // otherwise the link opens something on a panel that is not showing.
   if (!want && p.get('open')) want = /^(dpad|pointer|keyboard)$/.test(p.get('open')) ? 'control' : 'metrics';
+  // Bookmarks from when Connections lived under Metrics.
+  if (/^(hdmi|usb|connections)$/.test(p.get('open'))) want = 'inputs';
   if (remoteView) want = 'control';
   if (!want) { try { want = localStorage.getItem('tab'); } catch (e) { /* private window */ } }
   showTab(want || 'control');
@@ -55,7 +57,7 @@ const openSection = new URLSearchParams(location.search).get('open');
 if (openSection === 'metrics' || openSection === 'system' || openSection === 'info') {
   if (typeof setMetricsSubView === 'function') setMetricsSubView('advanced');
 } else if (openSection === 'hdmi' || openSection === 'usb' || openSection === 'connections') {
-  if (typeof setMetricsSubView === 'function') setMetricsSubView('hdmi');
+  setInputsTopView('connections');
 } else if (openSection === 'storage' || openSection === 'disk') {
   if (typeof setMetricsSubView === 'function') setMetricsSubView('storage');
 } else if (openSection === 'processes' || openSection === 'performance') {
@@ -160,7 +162,6 @@ function relayout(force) {
   // The remote view is one column, however wide its window.
   layoutHost(document.querySelector('.col-controls'), !remoteView && w >= 820 ? 2 : 1, force);
   // Two columns at most: the third held the HDMI ports, now a view of their own.
-  layoutHost(document.querySelector('.col-telemetry'), w >= 820 ? 2 : 1, force);
 }
 
 let resizeTimer = null;

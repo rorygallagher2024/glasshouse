@@ -21,11 +21,11 @@ Replaces LG's screen saver with one of the dashboard's own, chosen on the **Scre
 
 On webOS 10 and 11 they were experimental too, until TVs had run them. Switching to one there no longer restarts the app manager: since 0.98.1 it rereads the screen saver app alone, which held through switching, standby and restarts on a C5 (webOS 10.3.1), a C2 (webOS 10.3) and, from 0.102.2, a G3 (webOS 11.2) ([#768](https://github.com/rorygallagher2024/glasshouse/issues/768)). If the app manager does not take the switch that way, the switch is undone and LG's screen saver kept, rather than the app manager restarted; at start-up, likewise. Glasshouse never restarts the app manager for a screen saver.
 
-## Home screen layout on webOS 10
+## Home screen layout on webOS 10 and 11
 
 Switches off parts of LG's Home screen, chosen on the **Home** tab under **Home screen layout**, which also has the switch, with its warning. On webOS 9 it works without turning anything on. It is not offered on other versions.
 
-webOS 10's home app keeps its layout on the TV's read-only system and looks nowhere else for it, so Glasshouse lays its own over LG's with an overlay mount and restarts the home app to read it. The mount does not survive a restart of the TV, so it is put back when Glasshouse starts, and LG's Home screen can show for a moment before that. It has been tried through Glasshouse on a C2 with webOS 10.3.1, and on a few other webOS 10 TVs outside it. **Put back LG's Home screen**, or switching it off, takes the overlay away and brings LG's Home screen back. It does not restart the app manager, so the problem below does not apply to it.
+The Flutter home app keeps its layout on the TV's read-only system and looks nowhere else for it, so Glasshouse lays its own over LG's with an overlay mount and restarts the home app to read it. The mount does not survive a restart of the TV, so it is put back when Glasshouse starts, and LG's Home screen can show for a moment before that. It has been tried through Glasshouse on a C2 with webOS 10.3.1, on an OLED65C45LA with webOS 11.2.0, and on a few other webOS 10 TVs outside it. **Put back LG's Home screen**, or switching it off, takes the overlay away and brings LG's Home screen back. It does not restart the app manager, so the problem below does not apply to it.
 
 ## 120 frames a second
 
@@ -85,7 +85,8 @@ To hide an app, the TV's app manager has to read its apps again. At first that a
 
 It didn't happen on every start-up, or on every TV. What Glasshouse does now depends on the webOS version:
 
-* **webOS 7 and later:** the app manager rereads the apps without being restarted. If it doesn't take a change, the change is undone. A few webOS 7 TVs, such as an A2 on webOS 7.3.0, have no way to do this: hiding or showing an app there still restarts it, and hidden apps come back at the next full start.
+* **webOS 10 and later:** it isn't offered. The app manager there won't take the change for any app with a tile.
+* **webOS 7 to 9:** the app manager rereads the apps without being restarted. If it doesn't take a change, the change is undone. A few webOS 7 TVs, such as an A2 on webOS 7.3.0, have no way to do this: hiding or showing an app there still restarts it, and hidden apps come back at the next full start.
 * **webOS 3 to 6:** there is no other way to have it reread them, so it is still restarted when an app is hidden or shown, and once at each full start.
 
 Where it is still restarted, the fault can still happen.

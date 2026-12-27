@@ -53,8 +53,9 @@ function luna(uri, params, cb) {
 var keysWritten = null;
 var injected = [];
 var barOn = [];
-var paired = null;
+var paired = null, guideOn = false;
 var options = { luna: luna, inputNames: { hdmi1: 'HDMI 1' }, stateDir: stateDir, filtersDir: filtersDir, keyTablePath: TABLE,
+  homeGuide: function () { return guideOn; }, homeIsGlasshouse: function () { return true; },
   pairedRemote: function () { return paired; },
   detectRemotes: function (cb) { cb({ auto: paired ? [paired] : [], detected: [] }); },
   injectKey: function (code, cb) { injected.push(code); cb(true); }, haVoiceAvailable: function () { return true; },
@@ -63,7 +64,7 @@ rk.init(options);
 
 // The filter as the compositor runs it, its timers fired by hand.
 function loadFilter() {
-  var out = { launched: [], sent: [], posts: [], timers: {} }, subscribed, powerCb, n = 0;
+  var out = { launched: [], params: [], sent: [], posts: [], timers: {} }, subscribed, powerCb, n = 0;
   var ctx = {
     genericTimer: {
       set: function (ms, fn) { out.timers[++n] = { ms: ms, fn: fn }; return n; },
@@ -84,7 +85,8 @@ function loadFilter() {
       this.setRequestHeader = function () {};
       this.send = function (body) { out.posts.push(this.url.replace(/^.*\/api/, '/api') + ' ' + body); };
     },
-    applicationManager: { launch: function (id) { out.launched.push(id); } },
+    global: { isForegroundApp: function (id) { return out.front === id; } },
+    applicationManager: { launch: function (id, params) { out.launched.push(id); out.params.push(JSON.parse(params)); } },
     console: { info: function () {}, warn: function (s) { throw new Error(s); } }
   };
   vm.runInNewContext(rk.filterSource() + '\nthis.handler = ' + rk.HANDLER + '; this.init = init;', ctx);
@@ -403,6 +405,54 @@ step('a press that cannot have a hold beside it is not swapped, and List keeps i
         paired = require('../server/lib/remotes').find('LGE MR22N');
         assert.strictEqual(rk.pressSwapped('guide'), false);
         rk.resetKeys(function (r3) { ok(r3); paired = null; next(); });
+      });
+    });
+  });
+});
+
+step('Programme info is offered with the guide and passes through outside Glasshouse', function (next) {
+  var info = 'action:programmeInfo';
+  rk.getRemoteKeys(function (withoutGuide) {
+    assert.ok(!withoutGuide.choices.some(function (c) { return c.id === info; }));
+    guideOn = true;
+    rk.getRemoteKeys(function (withGuide) {
+      assert.ok(withGuide.choices.some(function (c) { return c.id === info && c.title === 'Programme info'; }));
+      set('guide', 'open', info, false, function (press) {
+        ok(press);
+        var f = loadFilter();
+        f.front = 'com.webos.app.hdmi1';
+        assert.strictEqual(f.down(5), 'next');
+        assert.strictEqual(f.up(5), 'next');
+        assert.deepEqual(f.launched, []);
+
+        f.front = 'com.tvweb.iptv';
+        f.down(5); f.down(5, true); f.up(5);
+        f.down(5); f.up(5);
+        assert.deepEqual(f.launched, ['com.tvweb.iptv', 'com.tvweb.iptv']);
+        assert.strictEqual(f.params[0].glasshouse, 'info');
+        assert.ok(f.params[1].press > f.params[0].press, 'two presses get distinct launch parameters');
+
+        f.front = 'com.webos.app.home';
+        f.down(5); f.up(5);
+        assert.strictEqual(f.launched[2], 'com.webos.app.home');
+        f.tell({ keys: { guide: info } });
+        assert.strictEqual(f.down(5), 'next', 'LG Home alone does not get the action');
+        f.front = 'com.tvweb.home';
+        f.down(5); f.up(5);
+        assert.strictEqual(f.launched[3], 'com.tvweb.home', 'also works in the standalone Home app');
+
+        set('guide', 'open', 'action:homeGuide', true, function (hold) {
+          ok(hold);
+          var withHold = loadFilter();
+          withHold.front = 'com.tvweb.iptv';
+          withHold.down(5); withHold.up(5);
+          assert.strictEqual(withHold.params[0].glasshouse, 'info', 'a short press still opens Programme info');
+          withHold.front = 'com.webos.app.hdmi1';
+          withHold.down(5); withHold.held(); withHold.up(5);
+          assert.strictEqual(withHold.params[1].glasshouse, 'guide');
+          guideOn = false;
+          rk.resetKeys(function (r) { ok(r); next(); });
+        });
       });
     });
   });

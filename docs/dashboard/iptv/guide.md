@@ -15,9 +15,14 @@ Open it with the remote's **Guide** button [once that is set up](index.md#on-the
 | **CH+ / CH−** | A page of channels at a time |
 | **OK** | Watch what is on, or set a reminder for something later |
 | **Yellow**, or hold **OK** | The channel's menu: record, lists, On Home, PIN lock |
+| Pointer: click, or hold | A click on a row, its channel name included, is **OK**; holding it opens the channel's menu |
 | **Blue** | Search |
 | **Red / Green** | A day back or forward |
 | **Back** | Return to the channel or close the guide |
+| A **previous channel** button | The channel you watched before |
+| A button set to **Programme info** | The highlighted programme's description in a window |
+
+A button set to open the guide also closes it when pressed again.
 
 **No colour buttons?** Magic Remotes from 2025 don't have them. Hold **OK** instead: its menu also has **Groups**, **Search** and, where a channel has an archive, **A day back** and **A day on**.
 
@@ -47,7 +52,7 @@ A channel can be in several lists. You can have up to 20 lists of 300 channels, 
 
 The tabs along the top show **All**, **On Home**, **Radio**, your lists, your groups and **Recordings**. Press **Up** from the first channel to reach them.
 
-Reorder or hide them under **Settings → Guide and playback → Guide filters**. The guide opens on the first one.
+Reorder or hide tabs under **Settings → Guide and playback → Guide filters**. Use **Guide opens on** to follow the playing channel’s list or always open a specific tab.
 
 ## PIN lock
 
@@ -77,11 +82,14 @@ Some providers give each sports event its own channel, named like "18:00 Nashvil
 
 ## How it looks
 
+The grid shows the programme title and times. The details above the grid show the XMLTV episode name in bold above the description. A synopsis supplied on its own wraps as normal text.
+
 These are under **Settings → Guide and playback**.
 
 | Setting | Choices |
 | :-- | :-- |
 | **Guide layout** | **Compact** shows nine channels. **Detailed** shows eight, with more room for the description. |
+| **Programme progress** | **Time line** (default) marks the current time. **Two-tone shading** shades the part of each live programme that has played. |
 | **Guide live preview** | Plays the highlighted channel silently, or waits until you choose it |
 | **Keep the channel playing behind the guide** | Browse over the picture. **Follow Appearance** does this while **Transparency** is on. |
 
