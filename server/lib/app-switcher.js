@@ -82,7 +82,7 @@ function list(opts, cb) {
     });
     var ids = history.concat(recents.map(function (r) { return r.id; }), Object.keys(running));
     var channel = opts.channel, times = opts.cardTimes || {};
-    var showChannel = !!channel && layout.switcherChannel !== false;
+    var showChannel = !!channel && layout.switcherChannel === true;
     // Its own app would only say the same, unless opened again since, for its guide.
     if (showChannel && !(times[opts.channelApp] > channel.at)) seen[opts.channelApp] = true;
     var room = showChannel ? limit - 1 : limit;
@@ -126,7 +126,7 @@ function list(opts, cb) {
     var target = fromHome ? (channel && !(newest && times[newest.id] > channel.at) ? channelCard : newest) : null;
     var first = /** @type {any} */ (cards[0]);
     // Said only where the first card is in fact what was left last.
-    if (target && first && first.id === target.id) {
+    if (layout.switcherChannel === true && target && first && first.id === target.id) {
       first.last = first.channel || first.input ? say.textForLocale('home.now.lastWatched', 'Last watched', locale) :
         say.textForLocale('home.now.lastOpened', 'Last opened', locale);
     }

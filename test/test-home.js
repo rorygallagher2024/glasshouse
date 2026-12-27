@@ -2291,6 +2291,9 @@ step('the switcher offers the channel watched last, sorted in by when it was wat
     }, fromHome);
   }
   home.start(function () {
+    home.setLayout({ switcherChannel: true }, function (set) { assert.ok(set.ok, set.error); check(); });
+  });
+  function check() {
     front(HDMI); front(LG_HOME); watch();
     first(true, function (id) {
       assert.strictEqual(id, 'channel', 'a channel played on Home after an input');
@@ -2314,7 +2317,7 @@ step('the switcher offers the channel watched last, sorted in by when it was wat
         });
       });
     });
-  });
+  }
 });
 
 step('the app switcher settings have defaults and only accept valid values', function (done) {
@@ -2325,7 +2328,7 @@ step('the app switcher settings have defaults and only accept valid values', fun
     assert.strictEqual(layout.switcherInputs, inputs);
     assert.strictEqual(layout.switcherChannel, channel);
   }
-  check(home.layout(), 'switcher', false, true, true);
+  check(home.layout(), 'switcher', false, true, false);
   home.setLayout({ backAction: 'last', backAsk: true, switcherInputs: false, switcherChannel: false }, function (r) {
     assert.ok(r.ok, r.error);
     check(r.layout, 'last', true, false, false);

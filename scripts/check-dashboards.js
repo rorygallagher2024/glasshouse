@@ -4616,7 +4616,7 @@ async function visitHomeSwitcherSettings(browser, base, problems) {
   const fail = what => problems.push('Home switcher settings: ' + what);
   page.on('pageerror', e => fail(e.message));
   const layout = { rows: ['app'], order: { app: [] }, sort: { app: 'custom' }, hidden: { app: [] }, channels: [],
-    hintSeen: true, searchHintSeen: true, backAction: 'switcher', backAsk: false, switcherInputs: true, switcherChannel: true };
+    hintSeen: true, searchHintSeen: true, backAction: 'switcher', backAsk: false, switcherInputs: true, switcherChannel: false };
   await page.route('**/api/home**', route => {
     const url = new URL(route.request().url());
     const catalogue = { ok: true, apps: [], devices: [], channels: [], layout, order: { app: ['lg-home'] } };
@@ -4650,7 +4650,7 @@ async function visitHomeSwitcherSettings(browser, base, problems) {
     await askRow.waitFor();
     await save(() => askRow.locator('button').click(), { backAsk: true });
     await save(() => group.locator('#home-switcher-inputs').click(), { switcherInputs: false });
-    await save(() => group.locator('#home-switcher-channel').click(), { switcherChannel: false });
+    await save(() => group.locator('#home-switcher-channel').click(), { switcherChannel: true });
     for (const value of ['none', 'switcher']) {
       await save(() => action.selectOption(value), { backAction: value });
       if (await askRow.isVisible()) fail('Ask first is shown for ' + value);

@@ -84,6 +84,9 @@ try {
   switcher.note('iptv', true);
   switcher.note('', true);
   opts.fromHome = true; opts.channel = card; opts.channelApp = 'iptv';
+  assert.strictEqual(list().map(function (c) { return c.id; }).indexOf('channel'), -1, 'no channel card until switched on');
+  assert.ok(!list()[0].last, 'nor a label on the first card');
+  opts.layout.switcherChannel = true;
   opts.cardTimes = { iptv: 20 };
   var ids = function (result) { return (result || listResult()).cards.map(function (c) { return c.id; }); };
   var result = listResult();

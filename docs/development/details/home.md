@@ -66,12 +66,12 @@ Press **Back** on Glasshouse Home for the [app switcher](../../dashboard/remote.
 * **Back on Glasshouse Home** (`backAction` in the layout): **App switcher** opens it, **Straight to the last one** goes to what was on last, and **Nothing** leaves Home as it is. A remote button set to the switcher opens it in all three, and on webOS 2 to 4 **Back** still closes Home for the input behind it. With nothing to go back to, **Straight to the last one** opens the switcher.
 * **Ask first** (`backAsk`, off), for **Straight to the last one**: the strip opens with that one card, **OK** goes there and **Back** stays on Home.
 * **Inputs in the app switcher** (`switcherInputs`, on): HDMI inputs and Live TV as cards.
-* **Last channel in the app switcher** (`switcherChannel`, on): the channel's card, below.
+* **Last channel in the app switcher** (`switcherChannel`, off): the channel's card, below, and **Last watched** or **Last opened** on the first card.
 * **Recent apps**: apps kept out of the switcher.
 
 The two card settings change what the switcher lists, not where **Straight to the last one** goes.
 
-The IPTV channel watched last has a card of its own, sorted in by time: behind the apps and inputs that were in front since, and first where none was. **OK** plays it in Home, asking for its PIN as a channel tile does. The card shows the channel's logo, or that of the same station on another source, and otherwise its name. The channel is forgotten when the Glasshouse server restarts, and the **App switcher** button on the remote offers no channels.
+Switched on, the IPTV channel watched last has a card of its own, sorted in by time: behind the apps and inputs that were in front since, and first where none was. **OK** plays it in Home, asking for its PIN as a channel tile does. The card shows the channel's logo, or that of the same station on another source, and otherwise its name. The channel is forgotten when the Glasshouse server restarts, and the **App switcher** button on the remote offers no channels.
 
 ### Picture details plate
 

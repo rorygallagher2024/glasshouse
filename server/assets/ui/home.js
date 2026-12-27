@@ -1327,12 +1327,12 @@ function homeToggleBarClock() {
   homeSaveLayout({ homeBarClock: homeLayout.homeBarClock === false });
 }
 
-// Each switch's row id and its layout key; all but Ask first start switched on.
+// Each switch's row id and its layout key; only the inputs start switched on.
 const HOME_SWITCHER = { 'back-ask': 'backAsk', 'switcher-inputs': 'switcherInputs', 'switcher-channel': 'switcherChannel' };
 
 function homeSwitcherOn(id) {
   const value = homeLayout[HOME_SWITCHER[id]];
-  return id === 'back-ask' ? value === true : value !== false;
+  return id === 'switcher-inputs' ? value !== false : value === true;
 }
 
 function renderHomeSwitcher(st) {
@@ -1352,7 +1352,7 @@ function renderHomeSwitcher(st) {
     if (row) row.hidden = !shown[id];
     const btn = q('home-' + id);
     if (!btn || !st.layout) return;
-    const on = id === 'back-ask' ? st.layout.backAsk === true : st.layout[HOME_SWITCHER[id]] !== false;
+    const on = homeSwitcherOn(id);
     updateToggle(btn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
     btn.disabled = !homeWritable();
   });

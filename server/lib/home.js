@@ -844,7 +844,8 @@ function defaults() {
     backAction: 'switcher',
     backAsk: false,
     switcherInputs: true,
-    switcherChannel: true,
+    // Off until asked for: the switcher stays as it was.
+    switcherChannel: false,
     // The plate describing the picture of what was last on: detail many
     // won't want on a home screen, so it waits to be switched on.
     picture: false,
@@ -1091,7 +1092,7 @@ function normalise(raw) {
   if (BACK_ACTIONS.indexOf(raw.backAction) !== -1) d.backAction = raw.backAction;
   d.backAsk = raw.backAsk === true;
   d.switcherInputs = raw.switcherInputs !== false;
-  d.switcherChannel = raw.switcherChannel !== false;
+  d.switcherChannel = raw.switcherChannel === true;
   d.picture = raw.picture === true;
   d.livePreview = raw.livePreview === true;
   if (raw.wheelDirection === 'vertical') d.wheelDirection = 'vertical';
