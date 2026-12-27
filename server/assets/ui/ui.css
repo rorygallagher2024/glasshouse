@@ -1706,7 +1706,48 @@ button.ps-area:is(:hover,:focus-visible) .ps-st::after{border-color:var(--w100)}
 .cfg-ent-chk .ent-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cfg-ent-chk .ent-type{font-size:13px;color:var(--w60);margin-left:5px;font-weight:400}
 /* ---- The Home Assistant tab: what each half gives, then each half ---- */
-.ha-intro{margin-top:6px}
+.ha-bridge{display:grid;grid-template-columns:25% 1fr 25%;max-width:980px;align-items:center;
+  padding:22px 4%;margin:8px 0 18px;border:1px solid var(--w12);border-radius:var(--r-lg);
+  background:radial-gradient(ellipse at 50% 100%,var(--w06),transparent 80%)}
+#mqttpane .pv-row .d,#mqttpane .ha-goal{overflow-wrap:anywhere}
+#mqttpane .pv-d>summary .cur{white-space:normal;text-align:end;overflow-wrap:anywhere;color:var(--w80)}
+.ha-end{display:grid;justify-items:center;gap:8px;color:var(--w90);text-align:center;font-size:15px}
+.ha-end svg{width:100%;max-width:190px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ha-lights{color:var(--w40)}
+.ha-paths:has(.good) + .ha-end .ha-lights{color:var(--green)}
+.ha-paths{margin-bottom:28px}
+.ha-paths button{display:flex;align-items:center;width:100%;border:none;padding:0;background:none;gap:10px;color:var(--w80);--link:var(--w40)}
+.ha-paths span{border:1px solid var(--w25);border-radius:24px;min-width:84px;padding:7px 0;color:var(--w90)}
+.ha-paths button:is(:hover,:focus-visible) span{border-color:var(--w90);background:var(--w06)}
+.ha-paths i{position:relative;flex:1;height:1px;background:repeating-linear-gradient(90deg,var(--link) 0 4px,transparent 4px 8px)}
+.ha-paths .good{--link:var(--green)}
+.ha-paths .bad{--link:var(--red)}
+.ha-paths .warn{--link:var(--cand)}
+.ha-paths .good i{background:var(--link)}
+.ha-paths .good span{border-color:var(--link)}
+#ha-path i:first-child::before,#mqtt-path i:last-child::before{content:"";position:absolute;top:-3px;width:6px;height:6px;
+  border:solid var(--link);border-width:0 1.5px 1.5px 0;transform:rotate(135deg);left:0}
+#mqtt-path i:last-child::before{left:auto;right:0;transform:rotate(-45deg)}
+@media(prefers-reduced-motion:no-preference){
+  .ha-paths .good i::after{content:"";position:absolute;inset:-2px 0;background:radial-gradient(circle,var(--link) 2px,transparent 3px);
+    animation:ha-transit 5s linear infinite;opacity:0}
+  #ha-path i::after{--from:50%;--to:-50%}
+  #ha-path i:first-child::after{animation-delay:1.5s}
+  #mqtt-path i::after{animation-delay:.75s}
+  #mqtt-path i:last-child::after{animation-delay:2.25s}
+}
+@keyframes ha-transit{0%{transform:translateX(var(--from,-50%));opacity:0}4%,24%{opacity:1}28%,100%{transform:translateX(var(--to,50%));opacity:0}}
+@media(max-width:640px){
+  .ha-bridge{padding:16px 8px;grid-template-columns:27% 1fr 27%;align-items:start}
+  .ha-paths{margin:0 4px}
+  .ha-goal-st{flex-wrap:wrap}
+  .ha-goal-st .ha-goal-txt{flex-basis:76px}
+  .ha-paths button{min-height:36px;gap:4px}
+  .ha-paths span{min-width:56px;padding:4px 0;letter-spacing:.04em}
+  .ha-end{font-size:14px;min-width:0}
+  .ha-end svg{height:72px;min-width:0}
+}
+
 .ha-goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px;max-width:980px;margin-top:4px}
 .ha-goal{display:flex;flex-direction:column;gap:12px;min-width:0;padding:20px 22px 16px;border:1px solid var(--w12);
   border-radius:var(--r-lg);background:linear-gradient(180deg,var(--w06),transparent 70%)}
@@ -1714,9 +1755,10 @@ button.ps-area:is(:hover,:focus-visible) .ps-st::after{border-color:var(--w100)}
 .ha-goal-what{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
 .ha-goal-what li{display:flex;gap:10px;align-items:baseline;font-size:14px;color:var(--w80);line-height:1.45}
 .ha-goal-what li::before{content:'';flex:none;width:4px;height:4px;border-radius:50%;background:var(--w40);transform:translateY(-3px)}
-.ha-goal-needs{font-size:13px;color:var(--w60)}
-.ha-goal-st{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:12px;border-top:1px solid var(--w06)}
+.ha-goal-needs{font-size:14px;color:var(--w80);margin-top:auto}
+.ha-goal-st{display:flex;align-items:center;gap:10px;padding-top:12px;border-top:1px solid var(--w06)}
 .ha-goal-st .mqtt-dot{flex:none}
+.ha-goal-st b{font-weight:500;font-size:14px;color:var(--w100)}
 .ha-goal-txt{flex:1;min-width:0;font-size:14px;color:var(--w80)}
 .ha-api-section,#mqtt-section{scroll-margin-top:24px}
 .ha-api-section{margin-top:44px}

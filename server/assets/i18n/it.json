@@ -4756,7 +4756,6 @@
  "ha.goal.show.home": {"text": "Una riga di Home Assistant e valori accanto all'orologio su Glasshouse Home", "from": "A Home Assistant row and values beside the clock on Glasshouse Home"},
  "ha.goal.show.needs": {"text": "Servono l'indirizzo del tuo Home Assistant e un token.", "from": "Needs your Home Assistant's address and a token."},
  "ha.goal.show.savers": {"text": "Le tue letture negli screensaver", "from": "Your readings in the screen savers"},
- "ha.tab.intro": {"text": "Glasshouse e Home Assistant lavorano insieme in due modi. Configurane uno o entrambi: ciascuno dice cosa ti offre.", "from": "Glasshouse and Home Assistant work together in two ways. Set up either or both: each says what it gives you."},
  "ha.url.how": {"text": "L'indirizzo con cui lo apri nel browser.", "from": "The address you open it at in a browser."},
  "ha.use": {"text": "Usa Home Assistant", "from": "Use Home Assistant"},
  "home.haRowEditTab": {"text": "Modifica nella scheda Home Assistant", "from": "Edit on the Home Assistant tab"},

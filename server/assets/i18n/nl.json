@@ -936,7 +936,6 @@
   "ha.step.token": {"text": "Een token, zodat Glasshouse het kan lezen", "from": "A token, so Glasshouse can read it"},
   "ha.step.token.how": {"text": "Open in Home Assistant de pagina Beveiliging van je profiel, kies Token maken onder Langlevende toegangstokens, noem het Glasshouse en plak het hier.", "from": "In Home Assistant, open your profile's Security page, choose Create token under Long-lived access tokens, name it Glasshouse, and paste it here."},
   "ha.step.url": {"text": "Het adres van je Home Assistant", "from": "Your Home Assistant's address"},
-  "ha.tab.intro": {"text": "Glasshouse en Home Assistant werken op twee manieren samen. Stel er een of beide in: bij elk staat wat het je oplevert.", "from": "Glasshouse and Home Assistant work together in two ways. Set up either or both: each says what it gives you."},
   "ha.test": {"text": "Verbinding testen", "from": "Test connection"},
   "ha.testFailed": {"text": "Verbinding mislukt", "from": "Connection failed"},
   "ha.testing": {"text": "Verbinding testen...", "from": "Testing connection..."},

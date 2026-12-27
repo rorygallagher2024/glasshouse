@@ -4767,7 +4767,6 @@
  "ha.goal.show.home": {"text": "Home Assistant -rivi ja arvot kellon vieressä Glasshouse Homessa", "from": "A Home Assistant row and values beside the clock on Glasshouse Home"},
  "ha.goal.show.needs": {"text": "Tarvitsee Home Assistantisi osoitteen ja tunnuksen.", "from": "Needs your Home Assistant's address and a token."},
  "ha.goal.show.savers": {"text": "Lukemasi näytönsäästäjissä", "from": "Your readings in the screen savers"},
- "ha.tab.intro": {"text": "Glasshouse ja Home Assistant toimivat yhdessä kahdella tavalla. Ota käyttöön toinen tai molemmat: kumpikin kertoo, mitä se antaa.", "from": "Glasshouse and Home Assistant work together in two ways. Set up either or both: each says what it gives you."},
  "ha.url.how": {"text": "Osoite, jolla avaat sen selaimessa.", "from": "The address you open it at in a browser."},
  "ha.use": {"text": "Käytä Home Assistantia", "from": "Use Home Assistant"},
  "home.haRowEditTab": {"text": "Muokkaa Home Assistant -välilehdellä", "from": "Edit on the Home Assistant tab"},

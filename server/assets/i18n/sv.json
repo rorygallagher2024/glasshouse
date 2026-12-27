@@ -4867,7 +4867,6 @@
  "ha.goal.show.home": {"text": "En Home Assistant-rad och värden bredvid klockan på Glasshouse Home", "from": "A Home Assistant row and values beside the clock on Glasshouse Home"},
  "ha.goal.show.needs": {"text": "Behöver din Home Assistants adress och en token.", "from": "Needs your Home Assistant's address and a token."},
  "ha.goal.show.savers": {"text": "Dina mätvärden i skärmsläckarna", "from": "Your readings in the screen savers"},
- "ha.tab.intro": {"text": "Glasshouse och Home Assistant samarbetar på två sätt. Ställ in det ena eller båda: vart och ett säger vad det ger dig.", "from": "Glasshouse and Home Assistant work together in two ways. Set up either or both: each says what it gives you."},
  "ha.url.how": {"text": "Adressen du öppnar den på i en webbläsare.", "from": "The address you open it at in a browser."},
  "ha.use": {"text": "Använd Home Assistant", "from": "Use Home Assistant"},
  "home.haRowEditTab": {"text": "Redigera på fliken Home Assistant", "from": "Edit on the Home Assistant tab"},

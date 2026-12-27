@@ -4742,7 +4742,6 @@
  "ha.goal.show.home": {"text": "صف Home Assistant وقيم بجانب الساعة في Glasshouse Home", "from": "A Home Assistant row and values beside the clock on Glasshouse Home"},
  "ha.goal.show.needs": {"text": "يحتاج إلى عنوان Home Assistant ورمز وصول.", "from": "Needs your Home Assistant's address and a token."},
  "ha.goal.show.savers": {"text": "قراءاتك في شاشات التوقف", "from": "Your readings in the screen savers"},
- "ha.tab.intro": {"text": "يعمل Glasshouse وHome Assistant معًا بطريقتين. اضبط إحداهما أو كلتيهما: كل منهما توضح ما تقدمه لك.", "from": "Glasshouse and Home Assistant work together in two ways. Set up either or both: each says what it gives you."},
  "ha.url.how": {"text": "العنوان الذي تفتحه به في المتصفح.", "from": "The address you open it at in a browser."},
  "ha.use": {"text": "استخدام Home Assistant", "from": "Use Home Assistant"},
  "home.haRowEditTab": {"text": "التعديل في علامة تبويب Home Assistant", "from": "Edit on the Home Assistant tab"},
