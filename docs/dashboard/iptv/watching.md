@@ -61,7 +61,7 @@ There is also **Logo only**, **Station name** and **Black screen**. To have your
 
 Choose **Off**, **On demand**, or **Always** under **Pause live IPTV** on the TV & Radio tab, with a USB stick in the TV. **On demand** records only once **Pause** is pressed. **Always** records whenever a channel plays full screen, so it can be rewound to where it started.
 
-**Pause** freezes the picture and **Play** goes on. Tap **Left** or **Right** to jump 10 seconds per press, or hold to scrub faster and release to jump. A paused picture stays paused at the new place, including at live. The banner shows your place in the recording and the selected target. With **On demand**, **Stop** ends the recording.
+**Pause** freezes the picture and **Play** goes on. Tap **Left** or **Right** to jump 10 seconds per press, or hold to scrub faster and release to jump. A paused picture stays paused at the new place, including at live. The banner shows your place in the recording and the selected target. With **On demand**, you can jump as soon as you press **Pause**. **Stop**, or confirming “Back to live?” with **OK** or **Back**, ends the recording.
 
 Only some channels can pause, and **On demand** has limits on some TVs: see [TV & Radio in detail](../../development/details/tv-radio.md#pause-live-iptv).
 

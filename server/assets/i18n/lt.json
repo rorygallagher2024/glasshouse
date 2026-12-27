@@ -1713,7 +1713,7 @@
  "home.tv.listsFull": {"from": "There can be {n} lists at most", "text": "Daugiausia galima turėti sąrašų: {n}"},
  "home.tv.liveAsk": {"from": "Back to live?", "text": "Grįžti į tiesioginį?"},
  "home.tv.liveAskDetail": {"from": "OK goes to live. Back stays here.", "text": "OK – į tiesioginį. Back – likti čia."},
- "home.tv.liveAskRecording": {"from": "OK goes to live and keeps recording. Back stays here.", "text": "OK – į tiesioginę transliaciją, įrašymas tęsiamas. Back – likti čia."},
+ "home.tv.liveAskEndRecording": {"from": "OK or Back goes to live and ends the recording.", "text": "Paspaudus OK arba „Atgal“ grįžtama į tiesioginę transliaciją ir baigiamas įrašymas."},
  "home.tv.liveChannels": {"from": "{n} live channels", "text": "Tiesioginių kanalų: {n}"},
  "home.tv.loadingGroup": {"from": "Reading the group…", "text": "Nuskaitoma grupė…"},
  "home.tv.lockRow": {"from": "Locked with the PIN", "text": "Užrakinta PIN kodu"},

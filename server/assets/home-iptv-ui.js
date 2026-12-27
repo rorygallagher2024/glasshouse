@@ -558,7 +558,7 @@
      * the row would reorder itself.
      */
     var player = { open: false, okDown: false, list: false, items: [], idx: 0, bandTimer: null, bandDetails: null, listTimer: null, group: 0, groups: [], lcol: 0,
-      digits: '', digitTimer: null, failed: false, askLive: false, askTimer: null, askAction: null,
+      digits: '', digitTimer: null, failed: false, askLive: false, askTimer: null, askAction: null, askBack: false,
       // Where Back opens the guide. A fresh entry has no previous guide position.
       fromGuide: null,
       // Opened from a tile of another row than IPTV's: that row, which closing goes back to.
@@ -1706,14 +1706,14 @@
     function tsReopen(behind, paused) {
       tsCancelSeek();
       if (!paused && !behind && iptvPlayer.resumePause(0)) return showBand();
-      if (tvStream.timeshift) {
+      if (tvStream.timeshift || tsRecording()) {
         iptvPlayer.seekRecording(behind, paused);
         showBand(paused);
       }
     }
 
     function tsCanSeek() {
-      return tvStream.timeshift && tvStream.everPlayed && (!tvStream.pauseJob || !tvStream.pauseJob.opening) &&
+      return (tvStream.pauseJob ? tsRecording() : tvStream.timeshift && tvStream.everPlayed) &&
         !player.failed && streaming(playerChannel());
     }
 
@@ -1724,7 +1724,10 @@
 
     function tsClamp(behind) {
       behind = Math.max(0, Math.round(behind));
-      return tvStream.kept === null ? behind : Math.min(behind, tvStream.kept);
+      if (tvStream.kept !== null) return Math.min(behind, tvStream.kept);
+      // Before the worker reports its length, the relay held at most eight seconds.
+      if (tsRecording()) return Math.min(behind, 8 + Math.floor((Date.now() - tvStream.pauseJob.startedAt) / 1000));
+      return behind;
     }
 
     function tsCommit(gen) {
@@ -1732,7 +1735,7 @@
       tsCancelSeek();
       if (gen !== tvStream.gen || to === null || !player.open || !tsCanSeek()) return;
       if (to === 0 && tsBehind() === 0 && !tvStream.paused) return showBand();
-      tsReopen(to, tvStream.paused);
+      tsReopen(tsClamp(to), tvStream.paused);
     }
 
     function tsScrubTarget(press, heldMs) {
@@ -1788,9 +1791,10 @@
       if (player.bandDetails) toggleBandDetails();
       player.askLive = true;
       player.askAction = onConfirm;
+      player.askBack = !changingChannel && tsRecording();
       if (changingChannel) renderPmsg(t('home.tv.zapAsk', 'Change channel?'), t('home.tv.zapAskDetail', 'The recording of this channel is lost. OK changes. Back stays here.'));
-      else renderPmsg(t('home.tv.liveAsk', 'Back to live?'), tsRecording()
-        ? t('home.tv.liveAskRecording', 'OK goes to live and keeps recording. Back stays here.')
+      else renderPmsg(t('home.tv.liveAsk', 'Back to live?'), player.askBack
+        ? t('home.tv.liveAskEndRecording', 'OK or Back goes to live and ends the recording.')
         : t('home.tv.liveAskDetail', 'OK goes to live. Back stays here.'));
       clearTimeout(player.askTimer);
       player.askTimer = setTimeout(function () { if (player.askLive) { endAskLive(); renderPmsg(); } }, ASK_MS);
@@ -1799,11 +1803,18 @@
     function endAskLive() {
       player.askLive = false;
       player.askAction = null;
+      player.askBack = false;
       clearTimeout(player.askTimer);
       player.askTimer = null;
     }
 
     function tsRecording() { return !!(tvStream.pauseJob && !tvStream.pauseJob.returning); }
+
+    function tsEndRecording() {
+      tsCancelSeek();
+      iptvPlayer.returnLive();
+      showBand();
+    }
 
     function tsBehindLive() {
       if (tsRecording() && tvStream.pauseJob.opening) return true;
@@ -2084,18 +2095,17 @@
     function playerKey(k, repeat) {
       if (player.catchup && catchupKey(k)) return;
       if (k === KEY.stop && tsRecording()) {
-        tsCancelSeek();
         endAskLive();
         renderPmsg();
-        iptvPlayer.returnLive();
-        return showBand();
+        return tsEndRecording();
       }
       if (player.askLive) {
-        // OK goes to live, or changes channel; Back, or any other key, stays.
+        if (repeat && k === KEY.back && player.askBack) return;
         var action = player.askAction;
+        var confirm = k === KEY.ok || (k === KEY.back && player.askBack);
         endAskLive();
         renderPmsg();
-        if (k === KEY.ok) return action();
+        if (confirm) return action();
         return;
       }
       if (k === KEY.back) {
@@ -2104,6 +2114,7 @@
         // Back goes back a list, and closes the first one.
         if (player.list && !player.pick && !player.pickGroup && player.fromGroups) { player.pickGroup = true; player.gcol = player.group; listIdle(); return renderList(); }
         if (player.list) return leavePick();
+        if (tsRecording() && tsBehindLive()) return askLive(tsEndRecording);
         // Back closes the band as it closes the list, and leaves for Home only with neither open.
         if (/\bband\b/.test($('player').className)) return toggleBand();
         if (tsBehindLive()) return askLive(function () { tsReopen(0, false); });

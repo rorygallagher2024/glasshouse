@@ -864,10 +864,11 @@
       if (!live || !live.pauseOnDemand || !it || !tvStream.playing || !deps.isFullOpen()) return false;
       var ahead = bufferedAhead(v).ahead;
       var job = { attempt: pageId.toString(36) + (++pauseSequence).toString(36), url: '', opening: true, play: false,
-        returning: false, held: false, ahead: ahead };
+        returning: false, held: false, ahead: ahead, startedAt: Date.now() };
       tvStream.pauseJob = job;
       tvStream.paused = true;
-      tvStream.pausedAt = Date.now();
+      tvStream.pausedAt = job.startedAt;
+      tvStream.behindMs = ahead * 1000;
       v.pause();
       job.held = holdFrame();
       deps.postJson('/api/iptv/pause', { action: 'start', attempt: job.attempt, pl: it.pl, key: it.key,
@@ -879,7 +880,8 @@
         if (job.returning) return;
         if (!r || !r.ok || !r.url) return pauseFailed();
         job.url = r.url;
-        if (job.held || job.play) reopenPause();
+        // Opening bumps the stream generation, so let an active scrub finish first.
+        if (tvStream.seekTarget === null && (job.held || job.play || tvStream.seekTo !== null)) reopenPause();
       });
       return true;
     }
@@ -950,6 +952,12 @@
       tvStream.behindMs = behind * 1000;
       tvStream.seekTo = behind;
       streamEvent(behind ? 'seek' : 'live', {});
+      var job = tvStream.pauseJob;
+      if (job && job.opening && !job.returning) {
+        job.play = !paused;
+        if (!job.url) return;
+        return reopenPause();
+      }
       reopenRecording();
     }
 
@@ -1035,7 +1043,7 @@
         var v = deps.videoEl();
         var seekTo = tvStream.seekTo;
         var openingPause = pauseJob && pauseJob.opening && !pauseJob.returning;
-        var pausedSeek = tvStream.timeshift && seekTo !== null && tvStream.paused && !openingPause;
+        var pausedSeek = tvStream.timeshift && seekTo !== null && tvStream.paused;
         tvStream.format = r.format === 'hls' ? 'HLS' : r.format === 'ts' ? 'MPEG-TS' : '';
         // As shown now: the preview may have become the player while this was asked for.
         if (openingPause || pausedSeek) {
@@ -1094,7 +1102,7 @@
         v.onplaying = function () {
           if (gen !== tvStream.gen || tvStream.playing) return;
           // A native MPEG-TS decoder can still be black at playing.
-          var needPicture = waitForMotion || (pausedSeek && tvStream.paused && !tvStream.radio);
+          var needPicture = waitForMotion || (pausedSeek && tvStream.paused && !tvStream.radio && !(openingPause && pauseJob.play));
           if (needPicture && !(v.currentTime > 0 && v.readyState >= 2)) {
             v.ontimeupdate = v.onplaying;
             return;
@@ -1107,10 +1115,10 @@
             else if (pauseJob.opening) finishPauseOpening(pauseJob, v, seekTo);
           }
           if (pausedSeek) {
-            try { if (tvStream.paused) v.pause(); }
+            try { if (!openingPause && tvStream.paused) v.pause(); }
             catch (e) { return lost(gen, 'error', {}); }
             restoreOpeningMute();
-            if (pauseJob) pauseJob.held = false;
+            if (pauseJob && tvStream.paused) pauseJob.held = false;
           }
           steadyFrom = lastMove = cleanFrom = Date.now();
           if (tvStream.engine === 'mse' && deps.isFullOpen()) cushionMemo.started(it.pl);

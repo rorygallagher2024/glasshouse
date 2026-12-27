@@ -46,6 +46,12 @@ function home(keys, numbers, configure) {
     TVWebHomeIptv: { create: function (deps) {
       x.deps = deps;
       return { state: stream, lease: noop, releaseMse: noop, streamEvent: noop, release: noop, tracks: function () { return x.tracks || { audio: [], text: [] }; },
+        startPause: function () {
+          stream.pauseJob = { opening: true, startedAt: x.now };
+          stream.paused = true;
+          stream.pausedAt = x.now;
+          return true;
+        },
         seekRecording: function (behind, paused) {
           x.seeks.push(behind);
           stream.paused = paused;
@@ -504,7 +510,8 @@ function guideSelection(x, section, channel) {
 (function () {
   var x = home(['a', 'b']);
   x.open('a');
-  var job = {};
+  var job = { startedAt: x.now };
+  x.kept = 60;
   x.stream.timeshift = x.stream.everPlayed = true;
   x.stream.pauseJob = job;
   x.stream.behindMs = 10000;
@@ -517,13 +524,16 @@ function guideSelection(x, section, channel) {
   x.api.playerKeyUp(37);
   x.run(1000);
   assert.deepEqual(x.seeks, [0, 10], 'the buffer is still available for rewinding');
-  x.key('back'); // Close the band.
   x.key('back');
-  assert.ok(/keeps recording/.test(x.said()));
+  assert.ok(/ends the recording/.test(x.said()));
   x.key('ok');
-  assert.deepEqual(x.seeks, [0, 10, 0]);
-  assert.strictEqual(x.stream.pauseJob, job, 'confirming Back to live keeps recording');
+  assert.deepEqual(x.seeks, [0, 10]);
+  assert.strictEqual(x.returnedLive, 1, 'OK returns to the live stream');
+  assert.strictEqual(x.stream.pauseJob, null);
 
+  x.stream.timeshift = true;
+  x.stream.behindMs = 0;
+  x.stream.pauseJob = job;
   x.key('chUp');
   assert.ok(/Change channel/.test(x.said()), 'changing channel asks even at the live point');
   x.key('back');
@@ -539,7 +549,7 @@ function guideSelection(x, section, channel) {
   x.key('chDown');
   assert.ok(x.api.player.askLive);
   x.key('stop');
-  assert.strictEqual(x.returnedLive, 1, 'Stop returns directly to the live stream');
+  assert.strictEqual(x.returnedLive, 2, 'Stop returns directly to the live stream');
   assert.strictEqual(x.stream.pauseJob, null);
   assert.strictEqual(x.api.player.askLive, false);
   assert.strictEqual(x.on(), 'b', 'Stop cancels the proposed channel change');
@@ -550,16 +560,54 @@ function guideSelection(x, section, channel) {
   x.stream.pausedAt = x.now;
   x.key('stop');
   assert.ok(/Back to live/.test(x.said()), 'Stop still asks in Always mode');
+  x.key('back');
+  assert.strictEqual(x.stream.paused, true, 'Back stays paused in Always mode');
+  x.key('stop');
   x.key('ok');
-  assert.deepEqual(x.seeks, [0, 10, 0, 0]);
+  assert.deepEqual(x.seeks, [0, 10, 0]);
   assert.strictEqual(x.stream.paused, false, 'confirming Stop plays live in Always mode');
-  assert.strictEqual(x.returnedLive, 1);
+  assert.strictEqual(x.returnedLive, 2);
   x.layout.livePreview = true;
   x.stream.pauseJob = {};
   x.stream.playing = true;
   x.api.closePlayer();
   assert.strictEqual(x.stream.pauseJob, null, 'leaving the player ends recording even with live preview enabled');
   console.log('  ✓ On demand keeps its buffer at live, asks before changing channel, and ends on Stop');
+})();
+
+(function () {
+  var x = home(['a', 'b']);
+  x.open('a');
+  x.stream.everPlayed = true;
+  x.stream.behindMs = 0;
+  x.key('pause');
+  x.key('left');
+  assert.strictEqual(x.api.player.list, false);
+  x.api.playerKeyUp(37);
+  x.advance(600);
+  assert.deepEqual(x.seeks, [8], 'no worker stats yet: clamp to the held tail');
+  x.kept = 5;
+  x.advance(1000);
+  x.key('left');
+  x.advance(2000);
+  x.api.playerKeyUp(37);
+  assert.deepEqual(x.seeks, [8, 5], 'scrubbing uses the worker’s reported length');
+  x.key('right');
+  x.api.playerKeyUp(39);
+  x.advance(600);
+  assert.deepEqual(x.seeks, [8, 5, 0]);
+  assert.strictEqual(x.stream.paused, true);
+  x.key('ok');
+  assert.strictEqual(x.api.player.list, true);
+  x.key('back'); // Close the list.
+  x.key('back');
+  assert.ok(/ends the recording/.test(x.said()));
+  x.api.playerKey(461, true);
+  assert.strictEqual(x.returnedLive, 0, 'holding Back does not confirm');
+  x.key('back');
+  assert.strictEqual(x.returnedLive, 1);
+  assert.strictEqual(x.stream.paused, false);
+  console.log('  ✓ On demand seeks from Pause and a second Back ends the recording');
 })();
 
 (function () {

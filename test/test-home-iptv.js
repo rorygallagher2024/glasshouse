@@ -297,6 +297,32 @@ setTimeout(function () {
   fakeVideo.onplaying();
   assert.strictEqual(demand.state.behindMs, 0);
   assert.strictEqual(demand.state.paused, false);
+
+  // The native video plane cannot always be copied to the canvas.
+  canvas.getContext = function () { throw new Error('frame unavailable'); };
+  [true, false].forEach(function (seekBeforeReply) {
+    demand.play(ch, false);
+    fakeVideo.onplaying();
+    assert.ok(demand.startPause());
+    if (!seekBeforeReply) pauseAnswer({ ok: true, url: recordedUrl });
+    assert.strictEqual(fakeVideo.src, liveUrl);
+    demand.seekRecording(seekBeforeReply ? 8 : 0, true);
+    if (seekBeforeReply) {
+      assert.strictEqual(fakeVideo.src, liveUrl, 'seeking waits for the worker URL');
+      demand.seekRecording(6, true);
+      pauseAnswer({ ok: true, url: recordedUrl });
+    }
+    assert.strictEqual(fakeVideo.src, recordedUrl + (seekBeforeReply ? '?behind=6' : '?live=1'));
+    assert.strictEqual(fakeVideo.mutedAtPlay, true);
+    fakeVideo.currentTime = 0;
+    fakeVideo.onplaying();
+    assert.strictEqual(fakeVideo.paused, false, 'wait for the target picture');
+    fakeVideo.currentTime = 0.25;
+    fakeVideo.ontimeupdate();
+    assert.strictEqual(fakeVideo.paused, true);
+    assert.strictEqual(demand.state.paused, true);
+    assert.strictEqual(fakeVideo.muted, false);
+  });
   demand.stop();
 
   player.play({ pl: 'pl1', key: 'rec' }, false);

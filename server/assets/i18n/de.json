@@ -627,7 +627,7 @@
  "home.tv.seekTo": {"text": "{time} hinter live", "from": "{time} behind live"},
  "home.tv.liveAsk": {"text": "Zurück zu live?", "from": "Back to live?"},
  "home.tv.liveAskDetail": {"text": "OK springt zu live. Zurück bleibt hier.", "from": "OK goes to live. Back stays here."},
- "home.tv.liveAskRecording": {"text": "OK springt zu Live und nimmt weiter auf. Mit Zurück bleibst du hier.", "from": "OK goes to live and keeps recording. Back stays here."},
+ "home.tv.liveAskEndRecording": {"text": "Mit OK oder Zurück kehrst du zur Live-Wiedergabe zurück und beendest die Aufnahme.", "from": "OK or Back goes to live and ends the recording."},
  "home.tv.zapAsk": {"text": "Sender wechseln?", "from": "Change channel?"},
  "home.tv.zapAskDetail": {"text": "Die Aufnahme dieses Senders geht verloren. OK wechselt. Zurück bleibt hier.", "from": "The recording of this channel is lost. OK changes. Back stays here."},
  "home.tv.enigma2": {"text": "Satelliten-Receiver", "from": "Satellite tuner"},

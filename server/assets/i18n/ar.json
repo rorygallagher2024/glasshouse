@@ -3653,7 +3653,7 @@
  "home.tv.seekTo": {"text": "متأخر {time} عن البث المباشر", "from": "{time} behind live"},
  "home.tv.liveAsk": {"text": "العودة إلى البث المباشر؟", "from": "Back to live?"},
  "home.tv.liveAskDetail": {"text": "زر OK ينتقل إلى البث المباشر. زر الرجوع يبقى هنا.", "from": "OK goes to live. Back stays here."},
- "home.tv.liveAskRecording": {"text": "زر OK ينتقل إلى البث المباشر ويواصل التسجيل. زر الرجوع يبقى هنا.", "from": "OK goes to live and keeps recording. Back stays here."},
+ "home.tv.liveAskEndRecording": {"text": "يعود زر OK أو الرجوع إلى البث المباشر وينهي التسجيل.", "from": "OK or Back goes to live and ends the recording."},
  "home.tv.zapAsk": {"text": "تغيير القناة؟", "from": "Change channel?"},
  "home.tv.zapAskDetail": {"text": "سيُفقد تسجيل هذه القناة. زر OK يغيّر القناة. زر الرجوع يبقى هنا.", "from": "The recording of this channel is lost. OK changes. Back stays here."},
  "home.tv.enigma2": {"text": "جهاز استقبال الأقمار الصناعية", "from": "Satellite tuner"},
