@@ -2237,6 +2237,7 @@ function startGlasshouseHome() {
     },
     version: TVWEB_VERSION,
     luna: luna,
+    oldPlayer: /^2\./.test(String(telemetry.detectWebosVersion() || '')),
     // Logos for the TV's own channels (lib/iptv-logos).
     getJson: fetchLib.getJson,
     fetchFile: fetchLib.fetchLimited,
