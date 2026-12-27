@@ -7136,3 +7136,10 @@ On firmware 04.64.00, `https.get` of `/usr/bin/node` (8.12.0) and
 `/usr/bin/curl` (7.61.0, OpenSSL 1.0.2p) both answered 200 from github.com,
 raw.githubusercontent.com and www.google.com, with certificate verification
 on. TLS 1.3-only servers were not tried on the TV.
+
+## Recommended content cards on webOS 11.2.0 (OLED65C45LA, firmware 43.21.96)
+
+Verified on 27 December 2026: `com.webos.service.applicationmanager/getAllContents`
+works natively (`netflix_default`, `pl.cda_default`, `com.webos.app.browser_default`),
+and apps such as `pl.cda_default` include `image_4k: { url, width, height }`
+(960×540) alongside `image` (444×250).

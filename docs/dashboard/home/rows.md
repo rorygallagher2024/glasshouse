@@ -56,7 +56,7 @@ This row shows what your streaming apps put on LG's Home, such as Netflix's *Con
 
 With an app highlighted, press **Down** to see that app's titles only. The pictures come straight from each app's own servers, as on LG's Home.
 
-It is off to begin with, and works on webOS 10 and 4.10. Other TVs may have no recommendations to show.
+It is off to begin with, and works on webOS 10, 11 and 4.10. Other TVs may have no recommendations to show.
 
 ## Home Assistant
 

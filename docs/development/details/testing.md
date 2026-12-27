@@ -366,6 +366,8 @@ out of the app lists and that Glasshouse refuses to uninstall either one.
 It also checks that another section can retry a missing app list and that a
 refresh reads it again. `test-apps-route.js` checks that all four sections
 share the list without sending the raw app metadata to the dashboard.
+`test-home-recommended.js` checks the Recommended row's cards, preferring valid
+`image_4k` artwork with fallback to `image`.
 
 For temporary debug logging, `test-logs.js` checks expiry, early stop and
 the service log rate limit. `test-routes.js` checks write permissions and
