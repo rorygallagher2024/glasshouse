@@ -1378,7 +1378,7 @@
  "home.tv.saveEdit": {"from": "Save and read it again", "text": "Spara och läs in den igen"},
  "home.tv.saveFailed": {"from": "That didn’t save", "text": "Det sparades inte"},
  "home.tv.searchingDash": {"from": "Searching…", "text": "Söker…"},
- "home.tv.seekLive": {"from": "Live", "text": "Live"},
+ "home.tv.seekJump": {"text": "Hoppa till {time} efter live", "from": "Jump to {time} behind live"},
  "home.tv.seekTo": {"from": "{time} behind live", "text": "{time} efter live"},
  "home.tv.server": {"from": "Server", "text": "Server"},
  "home.tv.stopped": {"from": "The stream stopped", "text": "Strömmen stoppade"},

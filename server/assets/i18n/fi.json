@@ -1717,7 +1717,7 @@
  "home.tv.saveEdit": {"from": "Save and read it again", "text": "Tallenna ja lue uudelleen"},
  "home.tv.saveFailed": {"from": "That didn’t save", "text": "Tallennus ei onnistunut"},
  "home.tv.searchingDash": {"from": "Searching…", "text": "Haetaan…"},
- "home.tv.seekLive": {"from": "Live", "text": "Suora"},
+ "home.tv.seekJump": {"text": "Siirry kohtaan {time} jäljessä suorasta", "from": "Jump to {time} behind live"},
  "home.tv.seekTo": {"from": "{time} behind live", "text": "{time} jäljessä suorasta"},
  "home.tv.server": {"from": "Server", "text": "Palvelin"},
  "home.tv.stopped": {"from": "The stream stopped", "text": "Virta pysähtyi"},

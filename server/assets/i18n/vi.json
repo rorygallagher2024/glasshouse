@@ -1378,7 +1378,7 @@
  "home.tv.saveEdit": {"text": "Lưu và đọc lại", "from": "Save and read it again"},
  "home.tv.saveFailed": {"text": "Không lưu được", "from": "That didn’t save"},
  "home.tv.searchingDash": {"text": "Đang tìm kiếm…", "from": "Searching…"},
- "home.tv.seekLive": {"text": "Trực tiếp", "from": "Live"},
+ "home.tv.seekJump": {"text": "Tua đến vị trí chậm {time} so với trực tiếp", "from": "Jump to {time} behind live"},
  "home.tv.seekTo": {"text": "Chậm {time} so với trực tiếp", "from": "{time} behind live"},
  "home.tv.server": {"text": "Máy chủ", "from": "Server"},
  "home.tv.stopped": {"text": "Luồng phát đã dừng", "from": "The stream stopped"},

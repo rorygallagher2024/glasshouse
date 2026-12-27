@@ -1718,7 +1718,7 @@
  "home.tv.saveEdit": {"from": "Save and read it again", "text": "Uložit a znovu načíst"},
  "home.tv.saveFailed": {"from": "That didn’t save", "text": "Nepodařilo se to uložit"},
  "home.tv.searchingDash": {"from": "Searching…", "text": "Hledá se…"},
- "home.tv.seekLive": {"from": "Live", "text": "Živě"},
+ "home.tv.seekJump": {"text": "Přejít na {time} před živým vysíláním", "from": "Jump to {time} behind live"},
  "home.tv.seekTo": {"from": "{time} behind live", "text": "{time} za živým vysíláním"},
  "home.tv.server": {"from": "Server", "text": "Server"},
  "home.tv.sound": {"from": "Sound", "text": "Zvuk"},

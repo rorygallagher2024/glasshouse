@@ -281,9 +281,9 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   less the picture's own time behind live, which Home counts itself, as the
   read place runs ahead of the picture by what the player buffers and moves
   while it fills; `live=1` starts at the live point and `behind=<seconds>` that long
-  before it, by the recording's average byte rate, which is how Home's Back
-  (after asking) and Left and Right move: a live MPEG-TS stream cannot seek,
-  so each opens the recording again. The recording lives as
+  before it, by the recording's average byte rate. Home reopens the recording
+  on confirmed Back to live, after a group of 10-second taps, or on release
+  after scrubbing with Left or Right. The recording lives as
   long as Home's lease: `lease(false)`, the lease running out, another
   channel's play or the server stopping ends it and empties the folder.
   While paused, Home renews the lease without `full`, so LG's screen saver

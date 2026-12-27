@@ -1913,7 +1913,7 @@
   "home.tv.secGuideOpen": {"text": "De gids openen", "from": "Opening the guide"},
   "home.tv.secPlayback": {"text": "Tv-gids en afspelen", "from": "Guide and playback"},
   "home.tv.secSources": {"text": "Bronnen", "from": "Sources"},
-  "home.tv.seekLive": {"text": "Live", "from": "Live"},
+  "home.tv.seekJump": {"text": "Spring naar {time} achter op live", "from": "Jump to {time} behind live"},
   "home.tv.seekTo": {"text": "{time} achter op live", "from": "{time} behind live"},
   "home.tv.seriesDesc": {"text": "Elke aflevering die de tv-gids op deze zender vermeldt, naar de USB-stick", "from": "Each one the guide lists on this channel, to the USB stick"},
   "home.tv.seriesFull": {"text": "Er kunnen maximaal {n} series zijn", "from": "There can be {n} series at most"},

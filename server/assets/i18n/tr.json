@@ -1718,7 +1718,7 @@
  "home.tv.saveEdit": {"from": "Save and read it again", "text": "Kaydet ve yeniden oku"},
  "home.tv.saveFailed": {"from": "That didn’t save", "text": "Kaydedilemedi"},
  "home.tv.searchingDash": {"from": "Searching…", "text": "Aranıyor…"},
- "home.tv.seekLive": {"from": "Live", "text": "Canlı"},
+ "home.tv.seekJump": {"text": "Canlının {time} gerisine atla", "from": "Jump to {time} behind live"},
  "home.tv.seekTo": {"from": "{time} behind live", "text": "Canlının {time} gerisinde"},
  "home.tv.server": {"from": "Server", "text": "Sunucu"},
  "home.tv.sound": {"from": "Sound", "text": "Ses"},

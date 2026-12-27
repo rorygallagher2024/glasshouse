@@ -7486,9 +7486,9 @@
     "text": "Izvori",
     "from": "Sources"
   },
-  "home.tv.seekLive": {
-    "text": "Uživo",
-    "from": "Live"
+  "home.tv.seekJump": {
+    "text": "Skoči na {time} iza prenosa uživo",
+    "from": "Jump to {time} behind live"
   },
   "home.tv.seekTo": {
     "text": "{time} iza prenosa uživo",

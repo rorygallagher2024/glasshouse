@@ -41,7 +41,7 @@ function home(keys, numbers, configure) {
   x.layout = { rows: [], off: [] };
   x.row = [];
   if (configure) configure(x);
-  var stream = { item: null, gen: 0, playing: false, seekTarget: null, kept: null, outputs: [] };
+  var stream = { item: null, gen: 0, playing: false, seekTarget: null, tsTimer: null, kept: null, outputs: [] };
   var win = {
     TVWebHomeIptv: { create: function (deps) {
       x.deps = deps;
@@ -69,12 +69,12 @@ function home(keys, numbers, configure) {
   page.slice(from, page.indexOf('\n  }\n', from)).replace(/^ {4,6}([A-Za-z_$][\w$]*):/gm, function (m, n) { h[n] = noop; return m; });
   h.$ = function (id) { if (!els[id]) { els[id] = el(); els[id].parentNode = el(); } return els[id]; };
   x.el = h.$;
-  h.KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, chUp: 33, chDown: 34, yellow: 405, red: 403, stop: 413, prevChannel: 1007 };
+  h.KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, chUp: 33, chDown: 34, info: 457, yellow: 405, red: 403, stop: 413, prevChannel: 1007 };
   h.$('bdName').parentNode = h.$('band');
   h.state = { col: {}, row: 0 };
   h.tilePreview = { gen: 0 };
   h.previewState = {};
-  h.t = function (k, en) { return en; };
+  h.t = function (k, en, vars) { return vars && vars.time ? en.replace('{time}', vars.time) : en; };
   h.esc = String;
   h.hm = function (d) { return d.toTimeString().slice(0, 5); };
   h.within = function (node, id) { while (node && node.id !== id) node = node.parentNode; return !!node; };
@@ -88,6 +88,10 @@ function home(keys, numbers, configure) {
   h.postJson = noop;
   h.getJson = function (url, cb) {
     if (url === '/api/iptv/guide') return cb({ guide: x.guide });
+    if (url.indexOf('/api/iptv/timeshift?') === 0) {
+      x.tsReads = (x.tsReads || 0) + 1;
+      return cb({ ok: true, kept: x.kept });
+    }
     if (url.indexOf('/api/iptv/guide?') === 0) { x.details.push({ url: url, reply: cb }); return; }
     if (url === '/api/iptv/recordings') {
       x.recordingsReply = function (recordings) { cb({ ok: true, recordings: recordings }); };
@@ -102,9 +106,22 @@ function home(keys, numbers, configure) {
   TestDate.now = function () { return x.now; };
   var run = new Function('window', 'document', 't', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Image', 'console', 'Date',
     mod + '\nreturn window.TVWebHomeIptvUi;');
-  x.api = run(win, doc, h.t, function (fn, ms) { timers.push({ fn: fn, ms: ms }); return timers.length; },
+  x.api = run(win, doc, h.t, function (fn, ms) { timers.push({ fn: fn, ms: ms, at: x.now + ms }); return timers.length; },
     function (id) { if (id) timers[id - 1].fn = null; }, noop, noop, function () {}, console, TestDate).install(h);
   x.run = function (max) { timers.forEach(function (tm) { var fn = tm.fn; if (fn && tm.ms <= max) { tm.fn = null; fn(); } }); };
+  x.advance = function (ms) {
+    var end = x.now + ms;
+    for (;;) {
+      var next = null;
+      timers.forEach(function (tm) { if (tm.fn && tm.at <= end && (!next || tm.at < next.at)) next = tm; });
+      if (!next) break;
+      x.now = next.at;
+      var fn = next.fn;
+      next.fn = null;
+      fn();
+    }
+    x.now = end;
+  };
   h.$('gTabs').children = h.$('gBody').children = [];
   x.api.loadLineup();
   x.open = function (key) { x.api.openPlayer(x.api.lineupItems().filter(function (c) { return c.key === key; })[0]); };
@@ -479,19 +496,21 @@ function guideSelection(x, section, channel) {
   var job = {};
   x.stream.timeshift = x.stream.everPlayed = true;
   x.stream.pauseJob = job;
-  x.stream.behindMs = 20000;
+  x.stream.behindMs = 10000;
   x.key('right');
+  x.api.playerKeyUp(39);
   x.run(1000);
   assert.deepEqual(x.seeks, [0]);
   assert.strictEqual(x.stream.pauseJob, job, 'fast-forward keeps the recording at the live point');
   x.key('left');
+  x.api.playerKeyUp(37);
   x.run(1000);
-  assert.deepEqual(x.seeks, [0, 30], 'the buffer is still available for rewinding');
+  assert.deepEqual(x.seeks, [0, 10], 'the buffer is still available for rewinding');
   x.key('back'); // Close the band.
   x.key('back');
   assert.ok(/keeps recording/.test(x.said()));
   x.key('ok');
-  assert.deepEqual(x.seeks, [0, 30, 0]);
+  assert.deepEqual(x.seeks, [0, 10, 0]);
   assert.strictEqual(x.stream.pauseJob, job, 'confirming Back to live keeps recording');
 
   x.key('chUp');
@@ -519,7 +538,7 @@ function guideSelection(x, section, channel) {
   x.key('stop');
   assert.ok(/Back to live/.test(x.said()), 'Stop still asks in Always mode');
   x.key('ok');
-  assert.deepEqual(x.seeks, [0, 30, 0, 0]);
+  assert.deepEqual(x.seeks, [0, 10, 0, 0]);
   assert.strictEqual(x.returnedLive, 1);
   x.layout.livePreview = true;
   x.stream.pauseJob = {};
@@ -527,6 +546,96 @@ function guideSelection(x, section, channel) {
   x.api.closePlayer();
   assert.strictEqual(x.stream.pauseJob, null, 'leaving the player ends recording even with live preview enabled');
   console.log('  ✓ On demand keeps its buffer at live, asks before changing channel, and ends on Stop');
+})();
+
+(function () {
+  var x = home(['a']);
+  programme(x, 99000);
+  x.open('a');
+  x.stream.timeshift = x.stream.everPlayed = true;
+  x.stream.behindMs = 0;
+  var bar = x.el('bdBar'), time = x.el('bdTime');
+  assert.strictEqual(bar.style.width, '1%', 'live shows programme progress');
+
+  x.key('left');
+  x.api.playerKeyUp(37);
+  assert.strictEqual(bar.parentNode.style.visibility, 'hidden', 'unknown kept hides the recording bar');
+  x.advance(100);
+  x.key('left');
+  x.api.playerKeyUp(37);
+  x.advance(50);
+  x.key('left');
+  x.api.playerKeyUp(37);
+  x.advance(50);
+  x.key('right');
+  x.api.playerKeyUp(39);
+  assert.deepEqual(x.seeks, []);
+  assert.strictEqual(time.textContent, '00:00 behind live · Jump to 00:20 behind live');
+  x.kept = 40;
+  x.advance(600);
+  assert.deepEqual(x.seeks, [20], 'each tap counts ten seconds with a single reopen');
+  assert.strictEqual(bar.style.width, '50%');
+  x.kept = 80;
+  x.advance(1000);
+  assert.strictEqual(bar.style.width, '75%', 'kept refreshes during playback behind live');
+  x.key('left');
+  x.api.playerKeyUp(37);
+  assert.strictEqual(bar.style.width, '62.5%', 'the bar follows the target before the reopen');
+  x.advance(600);
+  x.stream.paused = true;
+  x.stream.pausedAt = x.now;
+  x.advance(1000);
+  assert.strictEqual(time.textContent, '00:31 behind live');
+  assert.strictEqual(bar.style.width, '61.3%');
+  x.stream.paused = false;
+  x.key('back');
+  var reads = x.tsReads;
+  x.advance(3000);
+  assert.strictEqual(x.tsReads, reads, 'behind-live polling stops with the banner hidden');
+  console.log('  ✓ recording taps accumulate and the band tracks kept, position and target');
+})();
+
+(function () {
+  function recording() {
+    var x = home(['a']);
+    x.open('a');
+    x.stream.timeshift = x.stream.everPlayed = true;
+    x.stream.behindMs = 0;
+    x.kept = 1000;
+    x.key('left');
+    return x;
+  }
+  [0, 250, 700].forEach(function (repeatEvery) {
+    var x = recording(), elapsed = 0, nextRepeat = repeatEvery;
+    [[1050, 20], [2050, 42], [3050, 102], [5050, 228], [6050, 408]].forEach(function (point) {
+      while (repeatEvery && nextRepeat <= point[0]) {
+        x.advance(nextRepeat - elapsed);
+        elapsed = nextRepeat;
+        x.api.playerKey(37, true);
+        nextRepeat += repeatEvery;
+      }
+      x.advance(point[0] - elapsed);
+      elapsed = point[0];
+      assert.strictEqual(x.stream.seekTarget, point[1]);
+      assert.deepEqual(x.seeks, []);
+    });
+    x.api.playerKeyUp(37);
+    x.advance(9000);
+    assert.deepEqual(x.seeks, [408], 'one reopen after release at every repeat rate');
+  });
+
+  var x = recording();
+  x.advance(9000);
+  assert.deepEqual(x.seeks, [10], 'a press with neither repeat nor release falls back to one step');
+  x = recording();
+  x.advance(700);
+  x.api.playerKey(37, true);
+  x.advance(600);
+  x.api.playerKey(37, true);
+  x.advance(2000);
+  assert.strictEqual(x.seeks.length, 1, 'a hold with lost release settles after repeats stop');
+  assert.ok(x.seeks[0] > 10);
+  console.log('  ✓ scrubbing follows elapsed time with or without repeats and recovers from missing keyup');
 })();
 
 (function () {

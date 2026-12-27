@@ -466,10 +466,12 @@ However often a channel is opened at once (the TV’s player opens one up to thr
 **Pause** freezes the picture, and **Play** or Pause again goes on.
 
 * **Recording:** Up to 2 GB (about half an hour of an HD channel), deleted when the channel stops, changes or the TV goes to standby. About 3 GB an hour is written while recording, which wears a cheap stick sooner.
-* **Left / Right:** Go 30 seconds back or forward in what was recorded, back as far as the stick holds and forward as far as live, with a moment's reconnect at each jump. The channel list is on **OK** for such a channel.
+* **Left / Right:** Tap to choose a jump of 10 seconds back or forward. Quick taps add up before the recording reopens once. Hold to scrub at about 20 recorded seconds per second, rising to 60 after two seconds and 180 after five. Release to open the chosen place, between the oldest retained picture and live. The channel list is on **OK** for such a channel.
 * **Back:** Behind live, asks "Back to live?": **OK** goes to the live point and Back again stays. At the live point Back closes the player as ever. Changing channel from behind live asks "Change channel?", as the recording goes with the channel.
 * **Stop:** With **Always**, asks "Back to live?" as Back does. With **On demand**, ends the recording and goes back to the live stream. Skipping forward to live keeps the recording, and changing channel asks first, also at the live point.
-* **Band:** Shows how long the pause can last and how far behind live the channel is. A pause that reaches the start of what the stick holds plays on by itself.
+* **Band:** At live, the bar shows programme progress. While paused, behind live or choosing a jump, it spans the retained recording and fills to the current or selected position. The band shows the distance to live and the selected target in minutes and seconds. The bar is hidden until the server reports a recording length. A pause that reaches the start of what the stick holds plays on by itself.
+
+The worker estimates where to reopen from the recording's average byte rate and reserves a preroll for playback. The picture can land several seconds away from the selected position, especially with a variable bitrate.
 
 Limits of **On demand**:
 

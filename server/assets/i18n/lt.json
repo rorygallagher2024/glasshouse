@@ -1879,7 +1879,7 @@
  "home.tv.secGuideOpen": {"from": "Opening the guide", "text": "Gido atidarymas"},
  "home.tv.secPlayback": {"from": "Guide and playback", "text": "Gidas ir atkūrimas"},
  "home.tv.secSources": {"from": "Sources", "text": "Šaltiniai"},
- "home.tv.seekLive": {"from": "Live", "text": "Tiesiogiai"},
+ "home.tv.seekJump": {"text": "Peršokti į {time} iki tiesioginės transliacijos", "from": "Jump to {time} behind live"},
  "home.tv.seekTo": {"from": "{time} behind live", "text": "{time} atsilieka nuo tiesioginio"},
  "home.tv.seriesDesc": {"from": "Each one the guide lists on this channel, to the USB stick", "text": "Kiekviena, kurią gidas rodo šiame kanale, į USB atmintinę"},
  "home.tv.seriesFull": {"from": "There can be {n} series at most", "text": "Daugiausia galima turėti serialų: {n}"},
