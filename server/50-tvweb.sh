@@ -318,6 +318,31 @@ lg_home_pids() {
     echo "${pid%/cmdline}"
   done
 }
+app_in_front() {
+  luna-send -n 1 luna://com.webos.applicationManager/getForegroundAppInfo '{}' 2>/dev/null |
+    sed -n 's/.*"appId": *"\([^"]*\)".*/\1/p'
+}
+# Stops LG's Home and waits for it to have gone, 4 s at most. Both Homes have
+# one app id: on a 55QNED82B (webOS 11.0.0) LG's took 1.3 s to close, and sam
+# then marked the Glasshouse Home opened meanwhile as closed, with the screen
+# black (#2310). home_front keeps what was in front before, as sam can name
+# nothing once LG's Home has gone.
+home_front=
+stop_lg_home() {
+  home_front=$(app_in_front)
+  lg_pids=$(lg_home_pids)
+  [ -n "$lg_pids" ] || return 0
+  for pid in $lg_pids; do kill "$pid" 2>/dev/null; done
+  waited=0
+  while [ "$waited" -lt 20 ]; do
+    lg_left=
+    for pid in $lg_pids; do kill -0 "$pid" 2>/dev/null && lg_left="$lg_left $pid"; done
+    [ -n "$lg_left" ] || return 0
+    if usleep 200000 2>/dev/null; then waited=$((waited + 1)); else sleep 1; waited=$((waited + 5)); fi
+  done
+  for pid in $lg_left; do kill -9 "$pid" 2>/dev/null; done
+  sleep 1
+}
 # The server switches LG's Home auto launch off, so the TV starts on its last
 # input rather than on LG's Home, and keeps the owner's value as lgAutoLaunch in
 # home.json (lib/home.js). Where it was on, Glasshouse Home opens instead, as
@@ -348,8 +373,8 @@ home_open_at_boot() {
     *) echo "$(date): Glasshouse Home not opened: power-on reason ${reason:-unknown}"; return 0 ;;
   esac
   boot_app=$(sed -n "s/.*BootSequencer) '\([^']*\)' is foreground.*/\1/p" /var/log/bootd.log 2>/dev/null | head -n 1)
-  front=$(luna-send -n 1 luna://com.webos.applicationManager/getForegroundAppInfo '{}' 2>/dev/null |
-    sed -n 's/.*"appId": *"\([^"]*\)".*/\1/p')
+  front=$(app_in_front)
+  front=${front:-$home_front}
   case "$boot_app" in
     com.webos.app.livetv|com.webos.app.hdmi[0-9]|com.webos.app.av[0-9]|com.webos.app.comp[0-9]) ;;
     *) echo "$(date): Glasshouse Home not opened: the TV started on ${boot_app:-nothing logged}"; return 0 ;;
@@ -430,7 +455,7 @@ elif [ "$home_os" -eq 1 ] && [ -f "$homestage/appinfo.json" ] &&
     home_reread() { sam_reread_app com.webos.app.home; }
   fi
   if home_reread && sam_reports com.webos.app.home '"type": *"web"'; then
-    for pid in $(lg_home_pids); do kill "$pid" 2>/dev/null; done
+    stop_lg_home
     echo "$(date): Glasshouse Home is in LG's Home's place"
     home_open_at_boot
   else

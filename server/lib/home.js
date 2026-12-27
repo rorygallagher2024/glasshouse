@@ -5777,16 +5777,25 @@ function watchNothingInFront() {
       if (shown) return;
       console.log('home: nothing on screen for ' + Math.round(nothingFrontMs / 1000) + ' s with the TV on; opening Glasshouse Home');
       // sam may still count Home as running, when a launch would only bring a window that is gone to the front.
-      luna('com.webos.applicationManager/closeByAppId', { id: LG_HOME }, function () {
-        nothingReopenTimer = setTimeout(function () {
-          nothingReopenTimer = null;
-          if (!nothingWatchWanted()) return;
-          launch(LG_HOME, null, function (res) {
-            if (!res.ok) return console.error('home: could not open Glasshouse Home with nothing on screen');
-            stopBeatWatch();
-            watchOpen(true, FIRST_BEAT_GRACE_MS);
-          });
-        }, WAKE11_CLOSED_MS);
+      luna('com.webos.applicationManager/closeByAppId', { id: LG_HOME }, function (closed) {
+        function reopen() {
+          nothingReopenTimer = setTimeout(function () {
+            nothingReopenTimer = null;
+            if (!nothingWatchWanted()) return;
+            launch(LG_HOME, null, function (res) {
+              if (!res.ok) return console.error('home: could not open Glasshouse Home with nothing on screen');
+              stopBeatWatch();
+              watchOpen(true, FIRST_BEAT_GRACE_MS);
+            });
+          }, WAKE11_CLOSED_MS);
+        }
+        /*
+         * Or it counts Home as closed while the web app manager still runs its
+         * page, "app is not running" (a 55QNED82B, webOS 11.0.0, #2310): a
+         * launch would only raise that page, which has no window.
+         */
+        if (closed && closed.returnValue === false) return luna('com.palm.webappmanager/killApp', { appId: LG_HOME }, reopen);
+        reopen();
       });
     });
   }, nothingFrontMs);

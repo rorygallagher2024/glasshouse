@@ -36,6 +36,8 @@ setTimeout(function () {
       assert.strictEqual(ran, 3, 'nor for ever, for a hook cut short');
       assert.strictEqual(fs.existsSync(file), false);
       hook();
+      opensAfterLgHome(false);
+      opensAfterLgHome(true);
       console.log('  \u2713 waits for the boot hook, and not for ever');
       console.log('ALL test-boothook.js assertions passed!\n');
     }, 200);
@@ -52,4 +54,40 @@ function hook() {
   for (var i = 1; i < order.length; i++) assert.ok(order[i] > order[i - 1], 'step ' + i + ' of the hook comes in its place');
   // Nothing after the server's start may leave before the file is taken away.
   assert.strictEqual((sh.slice(order[0], order[3]).match(/^\s*exit\b/gm) || []).length, 0);
+}
+
+// LG's Home, slow to close or not closing at all, is gone before Glasshouse Home is opened under its id (#2310).
+function opensAfterLgHome(stubborn) {
+  var children = require('child_process');
+  var sh = fs.readFileSync(path.join(__dirname, '..', 'server', '50-tvweb.sh'), 'utf8');
+  var from = sh.indexOf('app_in_front() {'), to = sh.indexOf('# Detach fully so upstart');
+  assert.ok(from > 0 && to > from);
+  var dir = path.join(os.tmpdir(), 'boothook-lg-' + process.pid + '-' + (stubborn ? 1 : 0));
+  fs.mkdirSync(dir);
+  fs.writeFileSync(dir + '/home.json', '{"lgAutoLaunch": "on"}');
+  fs.writeFileSync(dir + '/bootd.log', "BootSequencer) 'com.webos.app.hdmi1' is foreground\n");
+  var lg = children.spawn(process.execPath, ['-e', "process.on('SIGTERM', function () { " +
+    (stubborn ? '' : 'setTimeout(process.exit, 300);') + " }); setInterval(function () {}, 1000); console.log('up');"]);
+  lg.stdout.once('data', function () {
+    var script = 'home_own=0\nusleep() { sleep 0.05; }\nalive() { kill -0 ' + lg.pid + ' 2>/dev/null; }\n' +
+      'luna-send() {\n  case "$*" in\n' +
+      '    *getPowerOnReason*) echo \'"reason": "remoteKey"\' ;;\n' +
+      '    *getForegroundAppInfo*) if alive; then echo \'"appId": "com.webos.app.home"\'; else echo \'"appId": ""\'; fi ;;\n' +
+      '    */launch*) if alive; then echo early; else echo after; fi >> "' + dir + '/launches"; echo \'"returnValue": true\' ;;\n' +
+      '  esac\n}\n' +
+      sh.slice(from, to).split('/var/lib/tvweb/home.json').join(dir + '/home.json')
+        .split('/var/log/bootd.log').join(dir + '/bootd.log').split('/tmp/glasshouse-home-opened-at-boot').join(dir + '/opened') +
+      '\nlg_home_pids() { echo ' + lg.pid + '; }\nstop_lg_home\nhome_open_at_boot\n';
+    // A name with a dash is not a function in every sh.
+    fs.writeFileSync(dir + '/hook.sh', script.split('luna-send').join('luna_send'));
+    children.execFile('/bin/sh', [dir + '/hook.sh'], { timeout: 20000 }, function (err, stdout) {
+      var launches = fs.existsSync(dir + '/launches') ? fs.readFileSync(dir + '/launches', 'utf8') : 'none';
+      try { lg.kill('SIGKILL'); } catch (e) {}
+      fs.readdirSync(dir).forEach(function (f) { fs.unlinkSync(dir + '/' + f); });
+      fs.rmdirSync(dir);
+      assert.ifError(err);
+      assert.strictEqual(launches, 'after\n', 'Glasshouse Home opened once, after LG\'s Home had gone: ' + stdout);
+      console.log('  \u2713 Glasshouse Home opens once LG\'s Home has gone' + (stubborn ? ', ended where it does not close' : ''));
+    });
+  });
 }
