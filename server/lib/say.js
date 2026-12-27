@@ -31,6 +31,8 @@ var DISPLAY_FIELDS = {
   doneText: 1,
   // Lists of the names above, which a page joins into a sentence.
   sharesWith: 1, agreements: 1, kept: 1, cautions: 1,
+  // What a screen saver calls its dropdown, and the headings in it.
+  choicesLabel: 1, groupLabel: 1,
   // [id, title, note] rows: only the strings msg() made are changed, never an id.
   consentGroups: 1
 };

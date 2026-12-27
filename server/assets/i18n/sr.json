@@ -17953,6 +17953,10 @@
     "text": "TV nije hteo da pokrene čuvar ekrana iz ovog izvora",
     "from": "the TV would not start a screen saver from this source"
   },
+  "srv.saver.settingsChoices": {
+    "from": "{file}: settings needs choices, as their values follow the picked option's.",
+    "text": "{file}: settings zahteva choices, jer njihove vrednosti slede vrednost izabrane opcije."
+  },
   "srv.saver.stageFailed": {
     "text": "nije moguće pripremiti čuvar ekrana: {error}",
     "from": "could not stage the screen saver: {error}"
@@ -18880,6 +18884,14 @@
   "ss.openHaTab": {
     "text": "Otvori podešavanja Home Assistant-a",
     "from": "Open Home Assistant settings"
+  },
+  "ss.own.title": {
+    "from": "Settings",
+    "text": "Podešavanja"
+  },
+  "ss.own.reset": {
+    "from": "Undo all changes",
+    "text": "Poništi sve izmene"
   },
   "ss.poolCount": {
     "text": "Izabrano: {n} od {total}",

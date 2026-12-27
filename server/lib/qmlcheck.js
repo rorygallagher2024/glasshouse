@@ -100,7 +100,7 @@ function noComments(src) {
   });
 }
 
-var LOCAL_URL_PH = '__TVWEB_(?:AUDIO|URL|HA_ALL|HA_[a-z0-9_]+|HOME_WEATHER|NEWS|ART)__';
+var LOCAL_URL_PH = '__TVWEB_(?:AUDIO|CHOICE_URL|URL|HA_ALL|HA_[a-z0-9_]+|HOME_WEATHER|NEWS|ART)__';
 var LOCAL_PROP_RE = new RegExp('\\bproperty\\s+(?:string|var|url)\\s+([A-Za-z_$][\\w$]*)\\s*:\\s*["\']' + LOCAL_URL_PH + '["\']', 'g');
 var LOCAL_OPEN_RE = new RegExp('^\\.open\\s*\\(\\s*["\'](?:GET|HEAD)["\']\\s*,\\s*(?:["\']' + LOCAL_URL_PH + '["\']|(?:[A-Za-z_$][\\w$]*\\.)?([A-Za-z_$][\\w$]*))\\s*(?:,\\s*(?:true|false))?\\s*\\)$');
 

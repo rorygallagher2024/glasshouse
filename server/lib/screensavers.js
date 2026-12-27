@@ -28,6 +28,7 @@ var qmlcheck = require('./qmlcheck');
 var fastscreen = require('./fastscreen');
 var homeWallpapers = require('./home-wallpapers');
 var art = require('./art');
+var saversettings = require('./saversettings');
 
 var SCREENSAVER_APP_ID = 'com.webos.app.screensaver';
 var SCREENSAVER_APP_DIR = '/usr/palm/applications/' + SCREENSAVER_APP_ID;
@@ -296,6 +297,10 @@ function readSaver(root, name) {
   if ((uses.indexOf('choice') !== -1) !== !!e.choices) {
     return problem(msg('srv.saver.choiceUses', '{file}: choices and "choice" in uses go together.', { file: MANIFEST }));
   }
+  if (m.settings !== undefined) {
+    var badSettings = readSettings(m, e);
+    if (badSettings) return problem(badSettings);
+  }
   // A saver's own Home Assistant readings. It is given the address of each, and
   // the server serves those addresses and no others while it is showing.
   if (m.entities !== undefined) {
@@ -328,6 +333,8 @@ function readSaver(root, name) {
     bytes += files[j].size;
     if (files[j].rel === e.main) hasMain = true;
   }
+  if (typeof m.previewPage === 'string' && PREVIEW_PAGE.test(m.previewPage) &&
+      files.some(function (f) { return f.rel === m.previewPage; })) e.previewPage = m.previewPage;
   if (!hasMain) return problem(msg('srv.saver.noMain', '{main} is missing from its folder.', { main: e.main }));
   if (e.uses.indexOf('videos') !== -1 && !homeWallpapers.videoSources().urls.length) {
     return problem(msg('srv.saver.videoSources', 'Add video URLs in Home background settings before choosing this screen saver.'));
@@ -405,6 +412,23 @@ function readChoices(c, saverId) {
   }
   if (!out.options.some(function (x) { return x.id === out.def; })) return bad;
   return out;
+}
+
+/*
+ * saver.json's settings, and the values each option starts them at, put on the
+ * entry. They reach the QML with the option's value, so they need choices.
+ * What is wrong with them, or ''. One that cannot be shown is left out, as a
+ * launcher's is.
+ */
+function readSettings(m, e) {
+  if (!e.choices) return msg('srv.saver.settingsChoices', '{file}: settings needs choices, as their values follow the picked option\'s.', { file: MANIFEST });
+  var fields = saversettings.read(m.settings);
+  if (!fields) return '';
+  e.settings = fields;
+  e.choices.options.forEach(function (o, i) {
+    o.start = saversettings.allowed(fields, m.choices.options[i].settings);
+  });
+  return '';
 }
 
 /*
@@ -748,6 +772,28 @@ function validateFolder(dir, name) {
 // The screen savers, LG's first, each { id, label, description, builtin, ... }.
 // Reads the folders again, so one just added on the TV is there.
 function catalog() { return scanSavers().list; }
+
+/*
+ * The page an added screen saver draws itself with beside its settings, named
+ * in saver.json's previewPage, and the files that page loads. It is somebody
+ * else's code in the owner's browser, so routes.js serves it sandboxed, and
+ * only these kinds of file, never the QML or anything outside the folder.
+ */
+var PREVIEW_PAGE = /^[\w-][\w.-]*\.html$/;
+var PREVIEW_PAGE_FILE = /^(?:[\w-][\w.-]*\/)*[\w-][\w.-]*\.(?:html|js|css|png|jpg|jpeg|webp|svg|ttf|woff2)$/;
+
+function previewPage(e) {
+  if (!e.settings || !e.previewPage) return undefined;
+  return { url: '/saver-preview/' + e.id + '/' + e.previewPage, locale: qtLocaleFn(), clock12: !!hour12Fn() };
+}
+
+// The file on disk for a preview page's request, or null.
+function previewPageFile(id, rel) {
+  var e = saverById(id);
+  if (!e || e.problem || !e.previewPage || !PREVIEW_PAGE_FILE.test(rel)) return null;
+  // saverFiles leaves links out, so a folder cannot reach outside itself.
+  return saverFiles(e.dir).some(function (f) { return f.rel === rel; }) ? path.join(e.dir, rel) : null;
+}
 
 var BUILTIN_PREVIEW_DIR = path.join(__dirname, '..', 'assets', 'screensaver-previews');
 // Built-in previews are WebP: the web dashboard shows them, never the TV's QML.
@@ -1552,6 +1598,61 @@ function setSaverColor(saverId, colorId, cb) {
   cb({ ok: true, color: preset.id });
 }
 
+// values: { key: value } for the option in use, null for the option's own value.
+function setSaverSettings(saverId, values, cb) {
+  var saver = saverById(saverId);
+  if (!saver) return cb({ ok: false, error: 'unknown screen saver: ' + saverId });
+  if (saver.problem || !saver.settings) return cb({ ok: false, error: saverId + ' has no settings' });
+  var staged = stagedScreensaver() === saverId;
+  var wrong = saversettings.save(saver, staged ? screensaverChoice(saver) : saver.choices.def, values);
+  if (wrong) return cb({ ok: false, error: wrong });
+  if (staged) {
+    restageSaverSettings(saver);
+    restartScreensaverApp(function () {});
+  }
+  cb({ ok: true });
+}
+
+/*
+ * Only the main file holds the settings. The rest is left alone where it is
+ * what was staged: a slider would otherwise write megabytes for each step, and
+ * take the pictures from under a saver on screen that is loading one.
+ */
+function restageSaverSettings(saver) {
+  try {
+    if (!stagedFilesCurrent(saver)) return restageScreensaver();
+    stageSaverQml(saver, path.join(SCREENSAVER_DIR, 'qml'), fs.readFileSync(path.join(saver.dir, saver.main), 'utf8'),
+      screensaverBrightness(), screensaverChoice(saver), effectiveFromSpecs(effectiveSaverEntitySpecs(saver)),
+      effectiveSaverEntityList(saver), null);
+  } catch (e) {
+    console.error('screensaver: could not put in the settings of ' + saver.id + ': ' + e.message);
+  }
+}
+
+// By the change time, as an unpacked file keeps the date it was packed with.
+function stagedFilesCurrent(saver) {
+  if (saver.fromApp) return false;
+  var qmlDir = path.join(SCREENSAVER_DIR, 'qml');
+  try {
+    return saverFiles(saver.dir).every(function (f) {
+      if (f.rel === MANIFEST) return true;
+      var staged = path.join(qmlDir, f.rel === saver.main ? 'main.qml' : f.rel);
+      return fs.statSync(path.join(saver.dir, f.rel)).ctime.getTime() <= fs.statSync(staged).mtime.getTime();
+    });
+  } catch (e) { return false; }
+}
+
+/*
+ * What __TVWEB_CHOICE__ would be now, for a saver on screen that asks again as
+ * its settings change; null for one without settings. A preview on the TV of a
+ * saver not in use shows its default option, as preview() does.
+ */
+function currentChoiceValue(id) {
+  var e = saverById(id);
+  if (!e || e.problem || !e.settings) return null;
+  return saversettings.choiceValue(e, stagedScreensaver() === e.id ? screensaverChoice(e) : e.choices.def);
+}
+
 function screensaverList() {
   var cur = screensaverMode();
   var staged = isRandomEnabled() ? stagedScreensaver() : undefined;
@@ -1584,11 +1685,15 @@ function screensaverList() {
       cautions: e.cautions && e.cautions.length ? e.cautions : undefined,
       // The app it comes from, where it is an installed app's.
       fromApp: e.fromApp ? e.appTitle : undefined,
-      // Options to pick from, and the one in use (or its default).
-      choices: e.choices ? e.choices.options.map(function (o) { return { id: o.id, label: o.label, group: o.group }; }) : undefined,
+      // Options to pick from, and the one in use (or its default). groupLabel is
+      // the heading in the page's language; group stays as saver.json has it.
+      choices: e.choices ? e.choices.options.map(function (o) { return { id: o.id, label: o.label, group: o.group, groupLabel: o.group }; }) : undefined,
       choice: e.choices ? (e.id === cur ? screensaverChoice(e) : e.choices.def) : undefined,
       // What the dropdown is called, where the screen saver names it.
       choicesLabel: e.choices ? e.choices.label : undefined,
+      // What its saver.json lets the owner set, with the values in use.
+      settings: e.settings ? saversettings.describe(e, e.id === cur ? screensaverChoice(e) : e.choices.def) : undefined,
+      previewPage: previewPage(e),
       // Optional value color selection for savers declaring "color" in uses.
       color: hasColor ? screensaverColor(e) : undefined,
       colors: hasColor ? screensaverColorOptions() : undefined,
@@ -1737,6 +1842,21 @@ function settleScreensaverApp(cb) {
   });
 }
 
+// The saver's main file, filled in, as the staged folder's main.qml.
+function stageSaverQml(e, qmlDir, mainSource, level, choice, effEnts, entityList, previewId) {
+  var qml = oldQt(fillSaverQml(e, mainSource, level, choice, effEnts, entityList));
+  if (!previewId && nowPlayingModule && nowPlayingModule.active()) qml = withNowPlaying(qml, qmlDir);
+  if (previewId) {
+    // Keep the saver above the source in its own app window.
+    qml = qml.replace(/(['"])com\.webos\.app\.screensaver\1/g, JSON.stringify(previewId))
+      .replace(/(['"])_WEBOS_WINDOW_TYPE_SCREENSAVER\1/g, '"_WEBOS_WINDOW_TYPE_OVERLAY"');
+  }
+  if (webos2() && !previewId) {
+    fs.writeFileSync(path.join(qmlDir, WRAPPED_SAVER_FILE), qml);
+    fs.writeFileSync(path.join(qmlDir, 'main.qml'), fs.readFileSync(SAVER_FALLBACK_FILE));
+  } else fs.writeFileSync(path.join(qmlDir, 'main.qml'), qml);
+}
+
 // A saver's whole folder into the staged app's qml folder, its main file as
 // main.qml, with what it asked for in uses filled in.
 function stageSaverContent(e, dir, level, choice, effEnts, entityList, previewId) {
@@ -1783,17 +1903,7 @@ function stageSaverContent(e, dir, level, choice, effEnts, entityList, previewId
     }
   }
   else {
-    var qml = oldQt(fillSaverQml(e, mainSource, level, choice, effEnts, entityList));
-    if (!previewId && nowPlayingModule && nowPlayingModule.active()) qml = withNowPlaying(qml, qmlDir);
-    if (previewId) {
-      // Keep the saver above the source in its own app window.
-      qml = qml.replace(/(['"])com\.webos\.app\.screensaver\1/g, JSON.stringify(previewId))
-        .replace(/(['"])_WEBOS_WINDOW_TYPE_SCREENSAVER\1/g, '"_WEBOS_WINDOW_TYPE_OVERLAY"');
-    }
-    if (webos2() && !previewId) {
-      fs.writeFileSync(path.join(qmlDir, WRAPPED_SAVER_FILE), qml);
-      fs.writeFileSync(path.join(qmlDir, 'main.qml'), fs.readFileSync(SAVER_FALLBACK_FILE));
-    } else fs.writeFileSync(path.join(qmlDir, 'main.qml'), qml);
+    stageSaverQml(e, qmlDir, mainSource, level, choice, effEnts, entityList, previewId);
   }
   return !previewId && (e.runtime === 'web' || saverPlaysVideo(e, mainSource, files));
 }
@@ -1973,8 +2083,12 @@ function fillSaverQml(e, qml, level, choice, effEnts, entityList) {
     qml = qml.replace(/__TVWEB_COLOR__/g, function () { return hex; });
   }
   if (e.choices) {
-    var value = e.choices.options.filter(function (o) { return o.id === choice; })[0].value;
-    qml = qml.replace(/__TVWEB_CHOICE__/g, value);
+    var filled = saversettings.choiceValue(e, choice);
+    qml = qml.replace(/__TVWEB_CHOICE__/g, function () { return filled; });
+  }
+  // Without the token, which an added saver is not given: loopback is enough.
+  if (e.settings) {
+    qml = qml.replace(/__TVWEB_CHOICE_URL__/g, 'http://127.0.0.1:' + port + '/api/screensaver/choice?saver=' + e.id);
   }
   // The hour cycle the clock screen savers draw: the TV's own (lib/clock).
   qml = qml.replace(/__TVWEB_CLOCK12__/g, hour12Fn() ? 'true' : 'false');
@@ -2850,6 +2964,8 @@ module.exports = {
   screensaverMode: screensaverMode,
   screensaverList: screensaverList,
   previewFile: previewFile,
+  previewPageFile: previewPageFile,
+  currentChoiceValue: currentChoiceValue,
   preview: preview,
   closePreview: closePreview,
   clearOldPreviews: clearOldPreviews,
@@ -2864,6 +2980,7 @@ module.exports = {
   setScreensaver: setScreensaver,
   setSaverEntities: setSaverEntities,
   setSaverColor: setSaverColor,
+  setSaverSettings: setSaverSettings,
   screensaverColor: function () {
     var mode = screensaverMode();
     if (mode === 'random') mode = stagedScreensaver();

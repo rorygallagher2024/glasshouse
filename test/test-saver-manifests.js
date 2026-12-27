@@ -393,6 +393,9 @@ function byId(list, id) { return list.filter(function (m) { return m.id === id; 
 (function testLocalXhrCautions() {
   var qmlcheck = require('../server/lib/qmlcheck');
   assert.deepEqual(qmlcheck.reaches(
+    'import QtQuick 2.0\nItem { property string u: "__TVWEB_CHOICE_URL__"; function f() { var x = new XMLHttpRequest(); x.open("GET", u); } }'
+  ), [], 'a saver asking for its own settings stays on the TV');
+  assert.deepEqual(qmlcheck.reaches(
     'import QtQuick 2.4\nItem {\n  id: win\n  property string levelsUrl: "__TVWEB_AUDIO__"\n  function poll() {\n    var x = new XMLHttpRequest();\n    if (x.readyState !== XMLHttpRequest.DONE) return;\n    x.open("GET", win.levelsUrl);\n    x.send();\n  }\n}\n'
   ), [], 'XMLHttpRequest to a declared __TVWEB_AUDIO__ property is local');
 

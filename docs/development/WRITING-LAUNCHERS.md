@@ -161,7 +161,9 @@ the address of a helper on the owner's network.
       "options": [ { "value": "c", "label": "Celsius" }, { "value": "f", "label": "Fahrenheit" } ],
       "default": "c" },
     { "key": "clock24", "type": "toggle", "label": "24-hour clock", "default": true },
-    { "key": "rows", "type": "number", "label": "Rows of apps", "min": 1, "max": 4, "step": 1, "default": 2 }
+    { "key": "rows", "type": "number", "label": "Rows of apps", "min": 1, "max": 4, "step": 1, "default": 2 },
+    { "key": "size", "type": "number", "slider": true, "label": "Tile size", "group": "Tiles", "min": 80, "max": 120, "step": 5, "unit": "%", "default": 100 },
+    { "key": "edge", "type": "color", "label": "Tile outline", "group": "Tiles", "default": "#c9a227" }
   ]
 }
 ```
@@ -172,16 +174,24 @@ Each setting has:
   key the value is kept under.
 * `type`: `toggle` (true or false), `select` (one of `options`, each
   `{ value, label }` with a string `value`), `number` (with optional `min`,
-  `max` and `step`) or `text` (with optional `maxLength`, up to 500 and 200
-  if left out, and `placeholder`).
+  `max`, `step` and `unit`, up to 8 characters shown after it), `color`
+  (`#` and six lowercase hex digits) or `text` (with optional `maxLength`, up
+  to 500 and 200 if left out, and `placeholder`).
+* `slider`: `true` shows a `number` with a `min` and a `max` as a slider.
+* `group`: a heading to put it under, as text or translations. Those without
+  one come first.
 * `label`, and optionally `help`: text, or an object of translations by
   language code with English (`en`) required. The dashboard uses the one for
   its own language where there is one, and English otherwise.
 * `default`: used until the owner changes it. Left out, it is false, the first
-  option, `min` or 0, or empty text.
+  option, `min` or 0, white, or empty text.
 
 Up to 30 settings are shown. One that does not follow these rules is left
 out, so check the dashboard after adding one.
+
+`color`, `slider`, `unit` and `group` came after Glasshouse 0.196. An older one
+leaves a `color` out, so have a color to fall back on, and shows a slider as a
+box to type in.
 
 Read the values with `Glasshouse.storage.get` or `.all`: a setting the owner
 has not changed reads as its default. `Glasshouse.storage.onChange` says when

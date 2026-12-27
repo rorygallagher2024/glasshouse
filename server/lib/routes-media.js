@@ -324,6 +324,15 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
     return screensaversModule.videoBusy(function (r) { send(res, 200, JSON.stringify(r)); });
   }
 
+  // A screen saver's settings as they are now, polled by one on screen so that
+  // a change shows on the TV while it is made.
+  if (pathname === '/api/screensaver/choice' && req.method === 'GET') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
+    var choiceNow = screensaversModule.currentChoiceValue(String(u.query.saver || ''));
+    if (choiceNow === null) return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
+    return send(res, 200, JSON.stringify({ ok: true, choice: choiceNow }));
+  }
+
   // Live No Signal mode polled by the mounted Screensaver.qml while active so
   // switching No Signal screens takes effect without restarting inputcommon.
   if (pathname === '/api/nosignal/live' && req.method === 'GET' && nosignal) {
