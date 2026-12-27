@@ -5204,7 +5204,6 @@
  "ha.picker.areas": {"from": "Areas", "text": "Alanlar"},
  "ha.picker.addedOf": {"from": "{n} of {max} added", "text": "{n} / {max} eklendi"},
  "home.tv.keySound": {"from": "Green: Sound track", "text": "Yeşil: Ses parçası"},
- "home.tv.keyRadioScreen": {"text": "Sağ: Radyo ekranı", "from": "Right: Radio screen"},
  "home.tv.keySubtitles": {"from": "Blue: Subtitles", "text": "Mavi: Altyazılar"},
  "home.tv.keyStream": {"from": "Yellow: Stream", "text": "Sarı: Yayın"},
  "home.tv.keyPlayAs": {"from": "Yellow: Play as {format}", "text": "Sarı: {format} olarak oynat"},

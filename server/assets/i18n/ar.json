@@ -3073,7 +3073,6 @@
  "home.tv.menuGroups": {"from": "Groups", "text": "المجموعات"},
  "home.tv.own.listsDesc2": {"from": "Your own lists of channels, made from the menu in Glasshouse Home’s guide (OK held, or Yellow). They are tabs in the guide and pages of the channel list.", "text": "قوائم قنواتك الخاصة، أُنشئت من القائمة في دليل Glasshouse Home (ضغط مطوّل على OK، أو الأصفر). هي تبويبات في الدليل وصفحات في قائمة القنوات."},
  "home.tv.keySound": {"text": "الأخضر: مسار الصوت", "from": "Green: Sound track"},
- "home.tv.keyRadioScreen": {"text": "يمين: شاشة الراديو", "from": "Right: Radio screen"},
  "home.tv.keySubtitles": {"text": "الأزرق: الترجمة", "from": "Blue: Subtitles"},
  "home.tv.keyMenu": {"text": "اضغط مطولًا على OK: القائمة", "from": "Hold OK: Menu"},
  "home.tv.guideHint": {"from": "Hold OK for the menu", "text": "اضغط مطولًا على OK لفتح القائمة"},
