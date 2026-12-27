@@ -349,7 +349,7 @@ async function tick() {
     renderKeyboardHint(d);
     glowNoteStats(d);
     const hk = hdmiKey(d);
-    if (lastHdmiKey !== null && hk !== lastHdmiKey && hdmiLoaded) loadHdmi();
+    if (lastHdmiKey !== null && hk !== lastHdmiKey && hdmiViewOpen()) loadHdmi();
     lastHdmiKey = hk;
 
     const model = (d.device && d.device.model) || '';
@@ -439,13 +439,14 @@ async function tick() {
       const clock12Val = getLease('clockHour12', d.clockHour12);
       const clock12Now = clock12Val !== undefined ? clock12Val : d.clockHour12;
       setClock12(clock12Now === true);
-      lastArOff = d.alwaysReadyOff;
+      const pendingStart = getLease('alwaysReadyOffStart', d.alwaysReadyOff?.start);
+      lastArOff = pendingStart ? standbyWindow(parseInt(pendingStart, 10)) : d.alwaysReadyOff;
       const arLeased = getLease('alwaysReady', d.alwaysReady);
       const arVal = arLeased !== undefined ? arLeased : d.alwaysReady;
       advPill('ar', 'btn_ar', arVal);
       const arsVal = getLease('alwaysReadyScreen', d.alwaysReadyScreen);
       advPill('ars', 'btn_ars', arsVal !== undefined ? arsVal : d.alwaysReadyScreen);
-      arOffRow(arVal ? d.alwaysReadyOff : undefined);
+      arOffRow(arVal ? lastArOff : undefined);
       const nrRow = q('row-nightlyrefresh');
       if (nrRow) {
         const nrSupported = typeof d.nightlyRefresh === 'boolean';
@@ -458,6 +459,7 @@ async function tick() {
       powerTimerRows(d.powerTimers);
       const wolVal = getLease('wakeOnLan', d.wakeOnLan);
       advPill('wol', 'btn_wol', wolVal !== undefined ? wolVal : d.wakeOnLan);
+      renderStandbyPreview();
       advPill('clock12', 'btn_clock12', clock12Now);
       if (typeof clock12Now === 'boolean' && typeof homeStatus === 'object' && homeStatus && homeStatus.clockHour12 !== clock12Now) {
         homeStatus.clockHour12 = clock12Now;
@@ -495,6 +497,7 @@ async function tick() {
       if (typeof syncAdvSubTabs === 'function') syncAdvSubTabs();
       if (q('tl-cur')) {
         q('tl-cur').textContent = st === 'off' ? t('common.off', 'Off') : t('ctl.sleep.minutes', '{n} min', { n: st });
+        if (activeTab === 'settingspanel' && settingsBarChoice) refreshSettingsPreviewTime();
       }
 
       q('ds-cur').textContent = picModeName(pic);
@@ -524,6 +527,7 @@ async function tick() {
     const modeBadge = modeName ? `<span class="stream-mode stream-pic">${esc(modeName)}</span>` : '';
     const resStr = d.signal ? `<span class="stream-mode">${esc(d.signal)}</span>` : '';
     lastInputNames = d.inputs || {};
+    if (typeof inputsPortStats === 'function') inputsPortStats(d);
 
     const primList = [drBadge, resStr, modeBadge].filter(Boolean);
     q('stream-primary').innerHTML = primList.length ? primList.join('') : '';

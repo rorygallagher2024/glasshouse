@@ -356,7 +356,16 @@ function isTileHidingEnabled() {
   return false;
 }
 
+/*
+ * Not on webOS 10 and later: sam there rereads an app only on a block and
+ * release, and refuses the block for an app with a launch point ("exist in
+ * listLaunchPoint", a C2 on 10.3.1 and a C3 and G5 on 11.2.0), as every app
+ * offered has (#366).
+ */
+function tileHidingPossible() { return !(parseInt(webosVersion, 10) >= 10); }
+
 function tileHidingAllowed() {
+  if (!tileHidingPossible()) return false;
   // webOS 2: sam deletes the tile itself, with no bind mount and no sam
   // restart to hide, so none of the risk allowTileHiding holds back (#366).
   if (launchPointHiding()) return true;
@@ -649,50 +658,29 @@ function visibilityCheck(expect) {
   };
 }
 
-function makeSingleCheck(expect) {
-  return function (id) {
-    var one = {};
-    one[id] = expect[id];
-    return visibilityCheck(one);
-  };
-}
-
 function rescanApps(expect, cb) {
   if (!lunaFn) return cb(false);
   var ids = expect ? Object.keys(expect) : [];
-  function finish(reread, how) {
+  samrescan.refresh(ids.length > 0 ? visibilityCheck(expect) : null, function (reread) {
     if (!reread) {
       console.log('apps: sam did not read the apps again, and is not restarted (#366)');
       return cb(false);
     }
-    console.log('apps: sam read the apps again (' + how + '), without a restart');
+    console.log('apps: sam read the apps again, without a restart');
     waitForSam(function () { cb(true); });
-  }
-  if (ids.length > 0 && samrescan.canRereadApp()) {
-    return samrescan.rereadApps(ids, makeSingleCheck(expect), function (reread) {
-      finish(reread, 'block and release');
-    });
-  }
-  samrescan.refresh(ids.length > 0 ? visibilityCheck(expect) : null, function (reread) {
-    finish(reread, 'nudge');
   });
 }
 
 /*
- * Makes sam read the apps again without restarting it: block-and-release per
- * app on webOS 10+ (lib/samrescan.rereadApps), or the configd nudge on webOS
- * 7/9 (samrescan.refresh). Never restarts sam (#366, #1315). cb(true) once
- * sam has caught up, cb(false) otherwise.
- */
-/*
- * How this TV's sam is made to read the apps again: a block and release of
- * each app (webOS 10 and 11), the configd nudge (webOS 7 and 9), or, where it
- * has neither (webOS 4 to 6), a restart. A restart is kept for tile hiding
- * there because it is the only way, and owners using LG's launcher hide tiles
- * with it; Glasshouse Home and the newer TVs never restart sam (#366, #1315).
+ * How this TV's sam is made to read the apps again: the configd nudge (webOS 7
+ * and 9), or, where it has none (webOS 3 to 6), a restart. A restart is kept
+ * for tile hiding there because it is the only way, and owners using LG's
+ * launcher hide tiles with it. sam is never restarted where it has the schema
+ * for blockSystemApp (from webOS 8), nor by Glasshouse Home (#366, #1315): a
+ * change it does not take there is undone.
  */
 function rescanMethod(cb) {
-  if (samrescan.canRereadApp()) return cb('reread');
+  if (samrescan.canRereadApp()) return cb('nudge');
   samrescan.canNudge(function (has) { cb(has ? 'nudge' : 'restart'); });
 }
 
@@ -1087,7 +1075,7 @@ function getApps(cb) {
       installed.sort(function (x, y) { return String(x.title || '').localeCompare(String(y.title || '')); });
       systemTiles.sort(function (x, y) { return String(x.title || '').localeCompare(String(y.title || '')); });
 
-      // Where sam can be nudged or reread per app, hidden tiles come back at boot without a sam
+      // Where sam can be nudged, hidden tiles come back at boot without a sam
       // restart, so the brief blank screen the restart causes does not happen.
       collectRunningApps(appMap, function (running) {
         samrescan.canNudge(function (nudge) {
@@ -1717,6 +1705,7 @@ module.exports = {
   setTileHidingEnabled: setTileHidingEnabled,
   handOverToHome: handOverToHome,
   tileHidingAllowed: tileHidingAllowed,
+  tileHidingPossible: tileHidingPossible,
   migrateConfig: migrateConfig,
   PROTECTED_APP_IDS: PROTECTED_APP_IDS,
   dirSize: dirSize

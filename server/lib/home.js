@@ -589,6 +589,8 @@ var wasEnabled = false;
 // LG's Home is in its place, opened by one of the ways back to it.
 var escaped = false;
 var foreground = '';
+var nativeGuideOrigin = null;
+var NATIVE_GUIDE_ORIGIN_MS = 5000;
 // When something other than the view last came to the front, for the open watch.
 var otherOpenedAt = 0;
 // When the view last opened a tile: the owner's own choice, which a wake's own opening of Home must not undo.
@@ -853,6 +855,7 @@ function defaults() {
     showTvLogos: true,
     playbackBanner: 'standard',
     guideView: 'compact',
+    guideProgress: 'line',
     guidePreview: 'home',
     // IPTV logos in their own colours rather than warm white, as chosen.
     tvLogoColours: false,
@@ -1101,6 +1104,7 @@ function normalise(raw) {
   d.iconShape = ICON_SHAPES.indexOf(raw.iconShape) !== -1 ? raw.iconShape : 'auto';
   if (raw.playbackBanner === 'black') d.playbackBanner = 'black';
   if (raw.guideView === 'detailed') d.guideView = raw.guideView;
+  if (raw.guideProgress === 'fill') d.guideProgress = 'fill';
   if (raw.guidePreview === 'on' || raw.guidePreview === 'off') d.guidePreview = raw.guidePreview;
   // A file from before the third choice keeps what it had, off where it had none.
   d.guideOverlay = raw.guideOverlay === 'appearance' ? 'appearance' : raw.guideOverlay === true;
@@ -1415,6 +1419,7 @@ function setLayout(body, cb) {
     // Its own choice until 0.192.0, now the Appearance tab's Black: a banner kept black from then goes with the next colour chosen.
     playbackBanner: body.playbackBanner !== undefined ? body.playbackBanner : body.surfaceTone === undefined ? c.playbackBanner : 'standard',
     guideView: body.guideView === undefined ? c.guideView : body.guideView,
+    guideProgress: body.guideProgress === undefined ? c.guideProgress : body.guideProgress,
     guidePreview: body.guidePreview === undefined ? c.guidePreview : body.guidePreview,
     tvLogoColours: typeof body.tvLogoColours === 'boolean' ? body.tvLogoColours : c.tvLogoColours,
     guideOverlay: typeof body.guideOverlay === 'boolean' || body.guideOverlay === 'appearance' ? body.guideOverlay : c.guideOverlay,
@@ -1627,6 +1632,7 @@ function layoutOf(c) {
     guideHome: guideHome,
     playbackBanner: c.playbackBanner,
     guideView: c.guideView,
+    guideProgress: c.guideProgress,
     guidePreview: !guideHome && c.guidePreview === 'home' ? 'off' : c.guidePreview,
     surfaceTone: c.surfaceTone,
     wallShuffleMinutes: c.wallShuffleMinutes, shuffleMinutes: SHUFFLE_MINUTES, colours: c.colours,
@@ -3693,12 +3699,16 @@ function openInternetTv(cb, opts) {
 
 /*
  * Opens a tile: { kind: 'app'|'dev'|'ch'|'lg', id }. Only what the catalogue
- * lists can be opened, so this is not a way to launch anything at all. A
- * device opens its HDMI input with LG's CEC selection parameters where known.
+ * lists can be opened, so this is not a way to launch anything at all; 'back'
+ * takes only the apps the guide returns to. A device opens its HDMI input with
+ * LG's CEC selection parameters where known.
  */
 function open(body, cb) {
   var kind = body && body.kind;
   var id = body && typeof body.id === 'string' ? body.id : '';
+  if (kind === 'back' && names.GUIDE_RETURN_APPS.indexOf(id) === -1) {
+    return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
+  }
   console.log('home: open ' + kind + ' ' + id);
   // Only the view opens tiles: asked to, it is up, whether or not it beat first.
   beats++;
@@ -3724,6 +3734,7 @@ function open(body, cb) {
     if (body.recovery && (isStandalone() || !viewInFront())) return cb({ ok: true, done: false });
     return toLgHome('tile', cb);
   }
+  if (kind === 'back') return openGuideOrigin(id, cb);
   if (kind === 'app') {
     return fromList(launchPoints, function (apps) { return byId(apps, id); }, function (hit) {
       if (!hit) return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
@@ -3803,7 +3814,18 @@ function open(body, cb) {
       cb({ ok: r.ok, error: r.error });
     });
   }
-  cb({ ok: false, error: 'kind must be app, dev, ch, iptv, rec or lg' });
+  cb({ ok: false, error: 'kind must be app, dev, ch, iptv, rec, lg or back' });
+}
+
+// Returning to HDMI uses the input's app ID without a CEC device selection.
+function openGuideOrigin(id, cb) {
+  var input = /^com\.webos\.app\.hdmi[1-4]$/.test(id) ? { app: id, at: nowMs() } : null;
+  if (input) tileInput = input;
+  launch(id, null, function (r) {
+    if (r.ok) launchedAt = nowMs();
+    else if (input && tileInput === input) tileInput = null;
+    cb(r);
+  });
 }
 
 function byId(list, id) {
@@ -5348,11 +5370,23 @@ function beat(body) {
   beats++;
   if (viewInFront()) { watchBeat(beatGraceMs); refreshEntityInfo(); refreshNews(); }
   var saver = powerState === 'Screen Saver' || !!(screensaversModule && screensaversModule.launchedShowing());
+  var guideFrom;
+  if (body && body.nativeGuide === true && parseInt(webosVersion, 10) >= 11) {
+    // The native key handler passes a fixed launch parameter. Its heartbeat
+    // can arrive before the foreground subscription reports Home.
+    if (names.GUIDE_RETURN_APPS.indexOf(foreground) !== -1) {
+      guideFrom = foreground;
+      nativeGuideOrigin = { id: foreground, at: lastBeatAt, consumed: true };
+    } else {
+      if (nativeGuideOrigin && !nativeGuideOrigin.consumed && lastBeatAt - nativeGuideOrigin.at < NATIVE_GUIDE_ORIGIN_MS) guideFrom = nativeGuideOrigin.id;
+      nativeGuideOrigin = null;
+    }
+  }
   // As last seen: the reply does not wait for videooutput.
   var onScreen = wallVideoOnScreen;
   checkWallVideoOutput();
   checkSaverTimer();
-  return { ok: true, wallVideoOnScreen: onScreen, saverIdleMs: saverIdleMs, enabled: readConfig().enabled, standalone: isStandalone(), covered: viewCovered(saver), saver: saver,
+  return { ok: true, guideFrom: guideFrom, wallVideoOnScreen: onScreen, saverIdleMs: saverIdleMs, enabled: readConfig().enabled, standalone: isStandalone(), covered: viewCovered(saver), saver: saver,
            build: pageBuild(), wheelDirection: config.wheelDirection, wallpapers: wallpapers.status(),
            layoutVersion: layoutVersion(), sleeps: sleeps, screenOff: !powerActive, trace: fs.existsSync(traceFile()), reload: traceReloadAsked() || undefined, probe: traceProbe(),
            // So a push shows within a heartbeat rather than at the next poll.
@@ -5476,6 +5510,12 @@ function wakeSeen(id) {
 function foregroundChanged(id) {
   var was = foreground;
   foreground = id;
+  if (id !== was) {
+    var consumed = nativeGuideOrigin && nativeGuideOrigin.consumed && nativeGuideOrigin.id === was &&
+      nowMs() - nativeGuideOrigin.at < NATIVE_GUIDE_ORIGIN_MS;
+    nativeGuideOrigin = id === LG_HOME && !consumed && names.GUIDE_RETURN_APPS.indexOf(was) !== -1
+      ? { id: was, at: nowMs(), consumed: false } : null;
+  }
   iptvStart.foreground(id);
   if (was === LIVE_TV || id === LIVE_TV) liveTvAt = nowMs();
   if (id && id !== LIVE_TV && id !== IPTV_APP && !SKIP_CARD_APPS[id] && !OVER_LIVE_TV[id]) liveTvAt = 0;
@@ -6158,16 +6198,25 @@ function watchNothingInFront() {
       if (shown) return;
       console.log('home: nothing on screen for ' + Math.round(nothingFrontMs / 1000) + ' s with the TV on; opening Glasshouse Home');
       // sam may still count Home as running, when a launch would only bring a window that is gone to the front.
-      luna('com.webos.applicationManager/closeByAppId', { id: LG_HOME }, function () {
-        nothingReopenTimer = setTimeout(function () {
-          nothingReopenTimer = null;
-          if (!nothingWatchWanted()) return;
-          launch(LG_HOME, null, function (res) {
-            if (!res.ok) return console.error('home: could not open Glasshouse Home with nothing on screen');
-            stopBeatWatch();
-            watchOpen(true, FIRST_BEAT_GRACE_MS);
-          });
-        }, WAKE11_CLOSED_MS);
+      luna('com.webos.applicationManager/closeByAppId', { id: LG_HOME }, function (closed) {
+        function reopen() {
+          nothingReopenTimer = setTimeout(function () {
+            nothingReopenTimer = null;
+            if (!nothingWatchWanted()) return;
+            launch(LG_HOME, null, function (res) {
+              if (!res.ok) return console.error('home: could not open Glasshouse Home with nothing on screen');
+              stopBeatWatch();
+              watchOpen(true, FIRST_BEAT_GRACE_MS);
+            });
+          }, WAKE11_CLOSED_MS);
+        }
+        /*
+         * Or it counts Home as closed while the web app manager still runs its
+         * page, "app is not running" (a 55QNED82B, webOS 11.0.0, #2310): a
+         * launch would only raise that page, which has no window.
+         */
+        if (closed && closed.returnValue === false) return luna('com.palm.webappmanager/killApp', { appId: LG_HOME }, reopen);
+        reopen();
       });
     });
   }, nothingFrontMs);
@@ -6559,6 +6608,7 @@ function init(opts) {
   wasEnabled = false;
   escaped = false;
   foreground = '';
+  nativeGuideOrigin = null;
   lastSource = null;
   lastCard = '';
   previousCard = '';
@@ -7091,6 +7141,8 @@ module.exports = {
   weather: weather,
   open: open,
   setLayout: function (body, cb) { change(function (done) { setLayout(body, done); }, cb); },
+  // Kept while Glasshouse Bar is the launcher, though it does nothing then.
+  opensBarFirst: function () { return readConfig().homeOpensBar === true; },
   setHideLgHomeAtStart: function (body, cb) { change(function (done) { setHideLgHomeAtStart(body, done); }, cb); },
   setKeepLgAutoLaunch: function (body, cb) { change(function (done) { setKeepLgAutoLaunch(body, done); }, cb); },
   enable: function (cb) {

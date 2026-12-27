@@ -327,6 +327,14 @@
     "text": "Napajanje",
     "from": "Power"
   },
+  "adv.whenOff": {
+    "from": "When the TV is off",
+    "text": "Kada je televizor isključen"
+  },
+  "adv.reachable": {
+    "from": "Dashboard and Home Assistant",
+    "text": "Kontrolna tabla i Home Assistant"
+  },
   "adv.powerStandby": {
     "text": "Napajanje i pripravnost",
     "from": "Power & standby"
@@ -739,10 +747,6 @@
     "text": "Aplikacije",
     "from": "Apps"
   },
-  "apps.group.apps.desc": {
-    "text": "Aplikacije i veb-stranice na TV-u: njihovo dodavanje i uklanjanje.",
-    "from": "The apps and web pages on the TV: adding them and removing them."
-  },
   "apps.group.bg": {
     "text": "Pozadina",
     "from": "Background"
@@ -1055,10 +1059,6 @@
     "text": "Prikaži izvorni kod",
     "from": "View source"
   },
-  "apps.installed.app": {
-    "text": "Instalirana aplikacija",
-    "from": "Installed app"
-  },
   "apps.installed.none": {
     "text": "Na TV-u nisu pronađene aplikacije koje se mogu ukloniti.",
     "from": "No removable apps found on the TV."
@@ -1091,10 +1091,7 @@
     "text": "Upravljanje aplikacijama",
     "from": "Manage applications"
   },
-  "apps.manage.desc": {
-    "text": "Preuzimanja iz prodavnice i aplikacije koje je instalirao korisnik. „Pokreni“ otvara aplikaciju na TV-u, dok klik na „Deinstaliraj“ trajno uklanja aplikaciju i oslobađa prostor u internoj eMMC fleš memoriji.",
-    "from": "Store downloads and user-installed applications. Launch opens the application on the TV, or click Uninstall to permanently remove it and free up internal eMMC flash storage space."
-  },
+  "apps.largest": {"text": "Prvo najveće", "from": "Largest first"},
   "apps.pages": {
     "text": "Sačuvane veb-stranice",
     "from": "Saved web pages"
@@ -3671,10 +3668,6 @@
     "text": "Adresa vašeg Home Assistant-a",
     "from": "Your Home Assistant's address"
   },
-  "ha.tab.intro": {
-    "text": "Glasshouse i Home Assistant rade zajedno na dva načina. Podesite jedan ili oba: svaki opisuje šta vam pruža.",
-    "from": "Glasshouse and Home Assistant work together in two ways. Set up either or both: each says what it gives you."
-  },
   "ha.test": {
     "text": "Testiraj vezu",
     "from": "Test connection"
@@ -3922,6 +3915,18 @@
   "home.tv.detailed": {
     "from": "Detailed",
     "text": "Detaljan"
+  },
+  "home.tv.guideProgress": {
+    "from": "Programme progress",
+    "text": "Tok emisije"
+  },
+  "home.tv.progressLine": {
+    "from": "Time line",
+    "text": "Vremenska linija"
+  },
+  "home.tv.progressFill": {
+    "from": "Two-tone shading",
+    "text": "Senčenje u dva tona"
   },
   "home.tv.guideView": {
     "from": "Guide layout",
@@ -10311,10 +10316,7 @@
     "text": "Vreme gledanja",
     "from": "Watch time"
   },
-  "metrics.watch.bars": {
-    "text": "Sati gledanja po danu u poslednjih 14 dana",
-    "from": "Hours watched each day for the last 14 days"
-  },
+  "metrics.watch.previous": {"text": "Prethodni period", "from": "Previous period"},
   "metrics.watch.clockUnset": {
     "text": "Sat TV-a još nije podešen, pa će vreme od njegovog pokretanja biti dodato čim se podesi.",
     "from": "The TV’s clock is not set yet, so the time since it started is added once it is."
@@ -10839,6 +10841,7 @@
     "text": "Lokalno zatamnjivanje",
     "from": "Local dimming"
   },
+  "oled.preview": {"text": "Pregled", "from": "Preview"},
   "oled.panelLife": {
     "text": "Radni vek panela",
     "from": "Panel life"
@@ -11435,9 +11438,9 @@
     "text": "Reklame i telemetrija",
     "from": "Ads & telemetry"
   },
-  "pv.adblock.ads.detail": {
-    "text": "Blokira adrese za oglašavanje, praćenje i dijagnostiku. LG-jeva prodavnica aplikacija i ažuriranja softvera i dalje rade.",
-    "from": "Blocks advertising, tracking and diagnostics addresses. LG's app store and software updates still work."
+  "pv.adblock.ads.short": {
+    "text": "Blokira oglase, praćenje i dijagnostiku. LG prodavnica i ThinQ i dalje rade.",
+    "from": "Blocks ads, tracking and diagnostics. The LG Store and ThinQ keep working."
   },
   "pv.adblock.custom": {
     "text": "Prilagođeno blokiranje reklama",
@@ -11555,9 +11558,9 @@
     "text": "U zavisnosti od toga šta blokira, lista može zaustaviti rad aplikacija, LG-jevih servisa ili ažuriranja softvera. Ako nešto prestane da radi, isključite „Blokiraj njene nazive“ da biste proverili.",
     "from": "Depending on what it blocks, a list can stop apps, LG's services or software updates working. If something stops working, switch Block its names off to check."
   },
-  "pv.adblock.desc": {
-    "text": "Sprečava TV da pristupa LG-jevim serverima za reklame, praćenje i dijagnostiku.",
-    "from": "Stops the TV reaching LG's ad, tracking and diagnostics servers."
+  "pv.adblock.compare": {
+    "text": "Uporedi šta svaki režim blokira",
+    "from": "Compare what each mode blocks"
   },
   "pv.adblock.full": {
     "text": "Sve",
@@ -11567,9 +11570,9 @@
     "text": "Opcija „Sve“ takođe blokira LG-jeve servise platforme, pa aplikacija LG ThinQ više ne može da upravlja TV-om, a prodavnica aplikacija, ažuriranja softvera i LG Channels mogu prestati da rade. Prebaciti na „Sve“?",
     "from": "Everything also blocks LG’s platform services, so the LG ThinQ app can no longer control the TV, and the app store, software updates and LG Channels may stop working. Switch to Everything?"
   },
-  "pv.adblock.full.detail": {
-    "text": "Takođe blokira LG-jeve servise platforme i LG-jevo prisilno instaliranje promovisanih aplikacija, pa aplikacija LG ThinQ više ne može da upravlja TV-om, a prodavnica aplikacija, ažuriranja softvera i LG Channels mogu prestati da rade.",
-    "from": "Also blocks LG's platform services and LG force-pushing promoted apps, so the LG ThinQ app can no longer control the TV, and the app store, software updates and LG Channels may stop working."
+  "pv.adblock.full.short": {
+    "text": "Blokira i LG usluge. ThinQ prestaje da radi, a ažuriranje softvera možda neće uspeti.",
+    "from": "Also blocks LG services. ThinQ stops working and software updates may fail."
   },
   "pv.adblock.full.pushed": {
     "text": "Takođe sprečava LG da prisilno šalje promovisane aplikacije na TV; da biste ih uklonili dok LG Content Store nastavlja da radi, koristite „Ukloni aplikacije koje je LG nametnuo“ na kartici Aplikacije.",
@@ -11675,9 +11678,9 @@
     "text": "Ovaj firmver ne odgovara na poziv koji ga očitava.",
     "from": "This firmware does not answer the call that reads it."
   },
-  "pv.advanced.sub": {
-    "text": "Svako podešavanje, jedno po jedno",
-    "from": "Every setting, one by one"
+  "pv.adblock.off.short": {
+    "text": "Dozvoljava povezivanje sa LG serverima za oglase i praćenje.",
+    "from": "Allows connections to LG’s ad and tracking servers."
   },
   "pv.allOff": {
     "text": "Praćenje i reklame su isključeni",
@@ -12723,8 +12726,8 @@
     "from": "Allows hiding built-in apps from the Home screen, on the Home tab."
   },
   "server.experimental.tileHiding.warn": {
-    "text": "Na nekim televizorima ovo je ostavilo sliku ili zvuk isključenim dok TV nije isključen iz struje. Na sistemu webOS 10 i novijim prijavljeno je više problema, uključujući crni ekran i zaglavljena podešavanja slike.",
-    "from": "On some TVs this has left the picture or sound off until the TV was unplugged. On webOS 10 and later, multiple issues have been reported including black screen and stuck picture settings."
+    "text": "Na nekim televizorima ovo je ostavilo sliku ili zvuk isključenim dok TV nije isključen iz struje.",
+    "from": "On some TVs this has left the picture or sound off until the TV was unplugged."
   },
   "server.fullNotes": {
     "text": "Kompletne beleške o izdanju",
@@ -17203,8 +17206,8 @@
     "from": "Another service on the TV is already using that port"
   },
   "srv.port.invalid": {
-    "text": "Port mora biti broj od 1024 do 65533, osim brojeva 9996, 9997 i 9998",
-    "from": "The port must be a number from 1024 to 65533, other than 9996 to 9998"
+    "text": "Port mora biti broj od 1024 do 65532, osim brojeva 9995, 9996, 9997 i 9998",
+    "from": "The port must be a number from 1024 to 65532, other than 9995 to 9998"
   },
   "srv.power.alwaysReady": {
     "text": "Always Ready",
