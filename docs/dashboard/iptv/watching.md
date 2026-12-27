@@ -39,6 +39,8 @@ The sound track you pick is kept for that channel. Subtitles stay on, in the lan
 
 Stations play behind a radio screen, chosen under **Settings → Radio → Radio screen**. On the TV, press **Right** to go through them. Your choice is kept. They are dark and keep moving, to look after an OLED panel.
 
+![The radio screens to choose from, each as a small drawing](../../screenshots/radio-screens.jpg)
+
 === "Now playing"
 
     ![The Now playing radio screen: clock, date, station logo, current track and artist on black](../../screenshots/radio-now-playing.jpg)
