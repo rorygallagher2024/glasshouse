@@ -210,8 +210,9 @@ sent once more where it is not answered, and Home Assistant is given the
 soundbar's level only while it is what is set. `test-sonosevents.js` checks that
 only the soundbar's own events are taken, that its state at the start is told
 apart from a change, that a subscription that lapsed or failed, or was made
-from an address the TV no longer has, is made again, and that a first event that
-never comes is logged once.
+from an address the TV no longer has, is made again, that a first event that does
+not come is logged once, as is one that comes after that, and that its port follows
+the dashboard's, or is the system's choice where that is taken.
 `test-homerelay.js` checks that the relay takes the volume keys without Home, and
 that one from before it could is not run for them.
 `test-cecvolume.js` also checks that the level, mute and step the CEC log held before

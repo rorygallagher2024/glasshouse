@@ -921,7 +921,10 @@ volumeOverlay.init({ luna: luna, lunaUrgent: lunaTransport.callUrgent, stateDir:
   installApp: function (action, cb) { tvApp(action, cb, 'inputbar-app'); } });
 // The remote's volume keys go to a paired Sonos through lib/homerelay. Not on webOS 2 and 3, where it is Home's.
 var relayTakesVolume = parseInt(String(telemetry.detectWebosVersion() || ''), 10) >= 5;
-sonosVolume.init({ sonos: require('./lib/sonos'), subscription: lunaTransport.Subscription, target: pairedSonos, events: require('./lib/sonosevents') });
+/** @type {typeof import('./lib/sonosevents')} */
+var sonosEvents = require('./lib/sonosevents');
+sonosEvents.init({ config: CONFIG });
+sonosVolume.init({ sonos: require('./lib/sonos'), subscription: lunaTransport.Subscription, target: pairedSonos, events: sonosEvents });
 speakerBar.init({ device: cecDevice, cecVolume: cecVolume, sonosVolume: sonosVolume, subscription: lunaTransport.Subscription,
   setLevel: function (level, muted, quiet, sonos) {
     remoteKeys.setSpeakerVolume(level, null, muted, quiet);

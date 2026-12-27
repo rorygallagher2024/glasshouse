@@ -3997,7 +3997,7 @@
  "srv.picture.galleryLocked": {"from": "picture mode is locked while in Gallery", "text": "režim obrazu je v Galerii zamčený"},
  "srv.pointer.unavailable": {"from": "pointer input is unavailable", "text": "vstup ukazatele není dostupný"},
  "srv.port.inUse": {"from": "Another service on the TV is already using that port", "text": "Tento port už používá jiná služba v televizi"},
- "srv.port.invalid": {"from": "The port must be a number from 1024 to 65533, other than 9996 to 9998", "text": "Port musí být číslo od 1024 do 65533, kromě 9996 až 9998"},
+ "srv.port.invalid": {"from": "The port must be a number from 1024 to 65532, other than 9995 to 9998", "text": "Port musí být číslo od 1024 do 65532, kromě 9995 až 9998"},
  "srv.power.alwaysReady": {"from": "Always Ready", "text": "Always Ready"},
  "srv.power.off": {"from": "Off", "text": "Vypnuto"},
  "srv.power.on": {"from": "On", "text": "Zapnuto"},

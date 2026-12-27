@@ -1803,15 +1803,15 @@ function doControl(action, value, cb, verifyRouting) {
     /*
      * The port the dashboard answers on. The server binds it at start, so the
      * change takes effect with a restart, which the answer announces; the page
-     * then follows to the new port. The handoff and icon servers sit just above
-     * it (port + 1, + 2), and 9998 is the web app debugger. Another service on
+     * then follows to the new port. The handoff and icon servers and the Sonos
+     * events sit just above it (port + 1, + 2, + 3), and 9998 is the web app debugger. Another service on
      * the TV may already hold a port, so a free one is checked for first.
      */
     case 'setDashboardPort':
       if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
       var newPort = /^\d{1,5}$/.test(String(value).trim()) ? parseInt(value, 10) : NaN;
-      if (!(newPort >= 1024 && newPort <= 65533) || (newPort >= 9996 && newPort <= 9998)) {
-        return cb({ ok: false, error: msg('srv.port.invalid', 'The port must be a number from 1024 to 65533, other than 9996 to 9998') });
+      if (!(newPort >= 1024 && newPort <= 65532) || (newPort >= 9995 && newPort <= 9998)) {
+        return cb({ ok: false, error: msg('srv.port.invalid', 'The port must be a number from 1024 to 65532, other than 9995 to 9998') });
       }
       if (config && newPort === config.port) return cb(getUpdateSummary());
       return portIsFree(newPort, function (free) {

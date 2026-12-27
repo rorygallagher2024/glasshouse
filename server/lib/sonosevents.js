@@ -3,16 +3,18 @@
  *
  * The soundbar posts each change to an address it is given (UPnP eventing), so
  * one made in the Sonos app or on the soundbar is known without asking for it.
- * The address is a listener of its own on a port the system picks, on the TV's
- * address towards the soundbar, open only while subscribed. Only the soundbar's
- * own posts are taken.
+ * The address is a listener of its own on the dashboard's port plus three, so
+ * that a firewall can let it through, or on one the system picks where that is
+ * taken. It is on the TV's address towards the soundbar, open only while
+ * subscribed, and takes only the soundbar's own posts.
  *
  * A subscription lapses unless renewed, and is lost as the soundbar restarts or
  * the TV sleeps through a renewal, so its age is checked by the wall clock,
  * which goes on while the TV is suspended and timers do not. One refused is
  * made again at once, and one that fails is tried again every RETRY_MS. The
  * soundbar answers one even where it cannot reach the TV, as past a firewall,
- * so a first event that never comes is logged.
+ * so a first event not there after SILENT_MS is logged, and so is one that comes
+ * after that: a Sonos Arc held some back for 30 s.
  *
  * Strict ES5: runs on node 0.10 and 0.12.
  */
@@ -28,8 +30,21 @@ var RENEW_MS = 900000;
 var CHECK_MS = 30000;
 var RETRY_MS = 30000;
 var ANSWER_MS = 1800;
-var FIRST_EVENT_MS = 10000;
+var SILENT_MS = 60000;
 var MAX_BODY = 65536;
+
+var config = {};
+
+// opts.config: the server's, for the dashboard's port.
+function init(opts) {
+  config = opts.config || {};
+}
+
+// 0, for one the system picks, where the dashboard's port leaves no room above it.
+function eventPort() {
+  var port = (config.port || 8080) + 3;
+  return port <= 65535 ? port : 0;
+}
 
 // Whether the TV no longer has this address. Not said where its addresses cannot be read.
 function addressGone(address) {
@@ -124,6 +139,7 @@ function subscribe(target, onEvent) {
   var retryTimer = null;
   var heard = false;         // an event has come for this subscription
   var silent = false;        // none coming is logged once, until one does
+  var portTaken = false;     // logged once
   var heardTimer = null;
 
   function closeServer() {
@@ -157,6 +173,7 @@ function subscribe(target, onEvent) {
       res.end();
       var event = ours && !stopped ? parseEvent(body) : null;
       if (!event) return;
+      if (silent) console.log('sonosevents: events from the soundbar are arriving now');
       heard = true;
       silent = false;
       event.initial = req.headers.seq === '0';
@@ -171,28 +188,36 @@ function subscribe(target, onEvent) {
     renewedAt = Date.now();
     failing = false;
     clearTimeout(heardTimer);
-    heardTimer = setTimeout(noteSilence, FIRST_EVENT_MS);
+    heardTimer = setTimeout(noteSilence, SILENT_MS);
     if (heardTimer.unref) heardTimer.unref();
   }
 
   function noteSilence() {
     if (heard || silent) return;
     silent = true;
-    console.log('sonosevents: subscribed, but no event has come from the soundbar at ' + host + '; ' +
-      'a firewall may keep it from reaching the TV, and changes made in the Sonos app will not show');
+    console.log('sonosevents: subscribed, but no event from the soundbar at ' + host + ' yet; ' +
+      'if none comes, a firewall may keep it from reaching port ' + server.address().port + ' on the TV');
   }
 
   function unsubscribe(which) {
     if (which) request(host, 'UNSUBSCRIBE', { SID: which }, function () {});
   }
 
-  function listen(address) {
+  function listen(address, port) {
     listenAddress = address;
     heard = false;
-    server = http.createServer(receive);
-    server.on('error', failed);
-    server.listen(0, address, function () {
-      if (stopped || !server) return;
+    var opened = http.createServer(receive);
+    server = opened;
+    function notOpened(err) {
+      if (stopped || server !== opened) return;
+      if (err.code !== 'EADDRINUSE' || port === 0) return failed(err);
+      if (!portTaken) console.log('sonosevents: port ' + port + ' is taken; using one the system picks');
+      portTaken = true;
+      listen(address, 0);
+    }
+    opened.on('error', notOpened);
+    opened.listen(port, address, function () {
+      if (stopped || server !== opened) return;
       var callback = 'http://' + address + ':' + server.address().port + '/notify';
       request(host, 'SUBSCRIBE', { CALLBACK: '<' + callback + '>', NT: 'upnp:event', TIMEOUT: 'Second-' + LEASE_S }, function (err, newSid) {
         if (err || !newSid) return failed(err || new Error('no subscription id'));
@@ -213,7 +238,7 @@ function subscribe(target, onEvent) {
       localAddressFor(host, function (addressErr, address) {
         if (stopped) return;
         if (addressErr) return failed(addressErr);
-        listen(address);
+        listen(address, eventPort());
       });
     });
   }
@@ -253,9 +278,10 @@ function subscribe(target, onEvent) {
 }
 
 module.exports = {
+  init: init,
   subscribe: subscribe,
   parseEvent: parseEvent,
-  FIRST_EVENT_MS: FIRST_EVENT_MS,
+  SILENT_MS: SILENT_MS,
   RENEW_MS: RENEW_MS,
   RETRY_MS: RETRY_MS
 };

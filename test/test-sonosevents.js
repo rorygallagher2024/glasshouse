@@ -22,6 +22,7 @@ var target = { host: HOST, id: 'uuid:RINCON_AABBCCDDEEFF01400' };
 var asked, servers, status, sids, events, sub;
 
 var tvAddress = '192.168.1.20';
+var takenPort = 0;
 os.networkInterfaces = function () { return { eth0: [{ address: tvAddress }] }; };
 net.connect = function () {
   var socket = new EventEmitter();
@@ -35,11 +36,12 @@ http.createServer = function (handler) {
   server.handler = handler;
   server.open = true;
   server.listen = function (port, address, cb) {
-    assert.strictEqual(port, 0);
+    server.port = port || 40000 + servers.length;
     assert.strictEqual(address, tvAddress, 'on the TV\'s address towards the soundbar only');
+    if (port && port === takenPort) return process.nextTick(function () { server.emit('error', { code: 'EADDRINUSE' }); });
     process.nextTick(cb);
   };
-  server.address = function () { return { port: 40000 + servers.length }; };
+  server.address = function () { return { port: server.port }; };
   server.close = function () { server.open = false; };
   servers.push(server);
   return server;
@@ -100,7 +102,7 @@ function step(name, fn) { steps.push({ name: name, fn: fn }); }
 
 step('the soundbar\'s events give the level and mute, the first one as the state it was', function (next) {
   setTimeout(function () {
-    assert.strictEqual(asked[0].callback, '<http://192.168.1.20:40001/notify>');
+    assert.strictEqual(asked[0].callback, '<http://192.168.1.20:8083/notify>');
     assert.strictEqual(post(changed(20, 0), { seq: '0' }), 200);
     assert.strictEqual(post(changed(21, 1)), 200);
     post('<Bass val="3"/>');
@@ -152,7 +154,7 @@ step('asked to, or once the TV has another address, it subscribes afresh', funct
       assert.deepEqual(methods(), ['SUBSCRIBE', 'UNSUBSCRIBE uuid:sub1', 'SUBSCRIBE']);
       tvAddress = '192.168.1.21';
       setTimeout(function () {
-        assert.strictEqual(asked[asked.length - 1].callback, '<http://192.168.1.21:40003/notify>');
+        assert.strictEqual(asked[asked.length - 1].callback, '<http://192.168.1.21:8083/notify>');
         assert.strictEqual(servers[1].open, false);
         assert.strictEqual(asked.length, 5, 'once');
         tvAddress = '192.168.1.20';
@@ -162,29 +164,57 @@ step('asked to, or once the TV has another address, it subscribes afresh', funct
   }, 100);
 });
 
-step('a first event that never comes is logged once, until one does', function (next) {
+step('no first event is logged once, and so is one that comes after that', function (next) {
   var log = console.log, said = [];
   console.log = function (line) { said.push(line); };
   setTimeout(function () {
-    assert.strictEqual(said.length, 1);
-    assert(/no event has come from the soundbar at 192\.168\.1\.6/.test(said[0]));
+    assert.deepEqual(said, [], 'not while it may only be late');
+    setTimeout(function () {
+      assert.strictEqual(said.length, 1);
+      assert(/no event from the soundbar at 192\.168\.1\.6 yet.*port 8083 /.test(said[0]), said[0]);
+      sub.reconnect();
+      setTimeout(function () {
+        assert.strictEqual(said.length, 1, 'not again for the next one');
+        post(changed(20, 0), { seq: '0' });
+        post(changed(21, 0));
+        console.log = log;
+        assert.strictEqual(said.length, 2, 'once');
+        assert(/arriving now/.test(said[1]));
+        next();
+      }, sonosEvents.SILENT_MS + 100);
+    }, 200);
+  }, sonosEvents.SILENT_MS - 100);
+});
+
+step('an event in time logs nothing', function (next) {
+  var log = console.log, said = [];
+  console.log = function (line) { said.push(line); };
+  setTimeout(function () { post(changed(20, 0), { seq: '0' }); }, 30000);
+  setTimeout(function () { console.log = log; assert.deepEqual(said, []); next(); }, sonosEvents.SILENT_MS + 100);
+});
+
+step('its port follows the dashboard\'s, and where it is taken or there is none the system picks one', function (next) {
+  setTimeout(function () {
+    sonosEvents.init({ config: { port: 9000 } });
     sub.reconnect();
     setTimeout(function () {
-      assert.strictEqual(said.length, 1, 'not again for the next one');
-      post(changed(20, 0), { seq: '0' });
+      assert.strictEqual(asked[asked.length - 1].callback, '<http://192.168.1.20:9003/notify>');
+      takenPort = 9003;
       sub.reconnect();
-      setTimeout(function () { post(changed(20, 0), { seq: '0' }); }, 100);
       setTimeout(function () {
-        assert.strictEqual(said.length, 1, 'nor where one came');
+        assert.strictEqual(asked[asked.length - 1].callback, '<http://192.168.1.20:40004/notify>');
+        assert.strictEqual(post(changed(22, 0)), 200);
+        sonosEvents.init({ config: { port: 65533 } });
         sub.reconnect();
         setTimeout(function () {
-          console.log = log;
-          assert.strictEqual(said.length, 2, 'lost again');
+          assert.strictEqual(asked[asked.length - 1].callback, '<http://192.168.1.20:40005/notify>');
+          takenPort = 0;
+          sonosEvents.init({ config: {} });
           next();
-        }, sonosEvents.FIRST_EVENT_MS + 100);
-      }, sonosEvents.FIRST_EVENT_MS + 100);
-    }, sonosEvents.FIRST_EVENT_MS + 100);
-  }, sonosEvents.FIRST_EVENT_MS + 100);
+        }, 100);
+      }, 100);
+    }, 100);
+  }, 100);
 });
 
 step('stopped, it unsubscribes, closes the listener and asks nothing more', function (next) {

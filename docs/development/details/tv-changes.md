@@ -496,4 +496,5 @@ Glasshouse's configuration. The Audio tab uses the soundbar's local UPnP
 interface to read its TV audio format and to change Night Sound, Speech
 Enhancement or Loudness on request. While **Show the sound system's volume** is on
 and the sound goes out over ARC, its volume and mute are read and set there too, and
-followed through its events. **Remove** clears the saved pairing.
+followed through its events, which it sends to port 8083 on the TV (the dashboard's
+port plus three, or one the system picks where that is taken). **Remove** clears the saved pairing.

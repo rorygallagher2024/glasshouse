@@ -3276,7 +3276,7 @@
  "srv.piccap.refused": {"from": "PicCap refused the request", "text": "PicCap avvisade begäran"},
  "srv.piccap.unavailable": {"from": "PicCap is not available", "text": "PicCap är inte tillgängligt"},
  "srv.port.inUse": {"from": "Another service on the TV is already using that port", "text": "En annan tjänst på TV:n använder redan den porten"},
- "srv.port.invalid": {"from": "The port must be a number from 1024 to 65533, other than 9996 to 9998", "text": "Porten måste vara ett tal från 1024 till 65533, utom 9996 till 9998"},
+ "srv.port.invalid": {"from": "The port must be a number from 1024 to 65532, other than 9995 to 9998", "text": "Porten måste vara ett tal från 1024 till 65532, utom 9995 till 9998"},
  "srv.power.alwaysReady": {"from": "Always Ready", "text": "Always Ready"},
  "srv.power.off": {"from": "Off", "text": "Av"},
  "srv.power.on": {"from": "On", "text": "På"},

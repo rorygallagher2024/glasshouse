@@ -3229,7 +3229,7 @@
  "srv.piccap.refused": {"text": "PicCap đã từ chối yêu cầu", "from": "PicCap refused the request"},
  "srv.piccap.unavailable": {"text": "PicCap không khả dụng", "from": "PicCap is not available"},
  "srv.port.inUse": {"text": "Một dịch vụ khác trên TV đang dùng cổng đó", "from": "Another service on the TV is already using that port"},
- "srv.port.invalid": {"text": "Cổng phải là số từ 1024 đến 65533, ngoại trừ 9996 đến 9998", "from": "The port must be a number from 1024 to 65533, other than 9996 to 9998"},
+ "srv.port.invalid": {"text": "Cổng phải là số từ 1024 đến 65532, ngoại trừ 9995 đến 9998", "from": "The port must be a number from 1024 to 65532, other than 9995 to 9998"},
  "srv.power.alwaysReady": {"text": "Luôn sẵn sàng", "from": "Always Ready"},
  "srv.power.off": {"text": "Tắt", "from": "Off"},
  "srv.power.on": {"text": "Bật", "from": "On"},

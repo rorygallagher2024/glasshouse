@@ -108,5 +108,6 @@ Glasshouse answers on your own network, on port 8080. It connects out only for t
     | :-- | :-- |
     | **8081** | For up to ten minutes, while you type Home Assistant details on a phone |
     | **8082** | While **Share app icons** is on |
+    | **8083** | While **Show the sound system's volume** is on with a Sonos connected, for the soundbar only |
 
 [The full record](development/details/tv-changes.md) has every file, setting and service, and how each is undone.
