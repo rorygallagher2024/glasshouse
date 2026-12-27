@@ -5085,6 +5085,7 @@
  "srv.lgs.avSyncBtSurround.desc": {"text": "Justerar läppsynkfördröjningen för Bluetooth-surroundhögtalare på den aktuella ingången.", "from": "Adjusts the lip-sync delay for Bluetooth surround speakers on the current input."},
  "srv.lgs.avSyncWisa": {"text": "Fördröjning WiSA-högtalare", "from": "WiSA speakers delay"},
  "srv.lgs.avSyncWisa.desc": {"text": "Justerar läppsynkfördröjningen för WiSA-högtalare på den aktuella ingången.", "from": "Adjusts the lip-sync delay for WiSA speakers on the current input."},
+ "pic.differences": {"text": "Skillnader från LG:s standardvärden", "from": "Differences from LG’s defaults"},
  "pic.defaultIs": {"text": "Standardvärde: {value}", "from": "Default value: {value}"},
  "pic.defaultSet": {"text": "Återställ LG:s standardvärde", "from": "Put back LG’s default"},
  "pic.group.reset": {"text": "Återställ", "from": "Reset"},

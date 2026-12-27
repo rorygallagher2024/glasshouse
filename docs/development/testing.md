@@ -26,6 +26,8 @@ The `home` group includes preloading Home and waking it after the screen saver. 
 
 The dashboard checks cover the Settings panel preview, including the order of visible controls and the highlight when a control has keyboard focus.
 
+The Picture tests cover comparisons with LG’s defaults and the saved levels shown on profile cards. Run `node test/test-picture-reset-ui.js` and `node test/test-saved-pictures.js` to check them separately.
+
 ??? note "What some of them need installed"
 
     The browser checks cover opening Connections and choosing a No Signal screen under Inputs. To install the browser:

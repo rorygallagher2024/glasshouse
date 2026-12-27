@@ -4916,6 +4916,7 @@
  "srv.lgs.avSyncBtSurround.desc": {"text": "Beállítja a Bluetooth térhatású hangszórók szájszinkron-késleltetését az aktuális bemeneten.", "from": "Adjusts the lip-sync delay for Bluetooth surround speakers on the current input."},
  "srv.lgs.avSyncWisa": {"text": "WiSA hangszórók késleltetése", "from": "WiSA speakers delay"},
  "srv.lgs.avSyncWisa.desc": {"text": "Beállítja a WiSA hangszórók szájszinkron-késleltetését az aktuális bemeneten.", "from": "Adjusts the lip-sync delay for WiSA speakers on the current input."},
+ "pic.differences": {"text": "Eltérések az LG alapértékeitől", "from": "Differences from LG’s defaults"},
  "pic.defaultIs": {"text": "Alapértelmezett érték: {value}", "from": "Default value: {value}"},
  "pic.defaultSet": {"text": "LG alapértelmezésének visszaállítása", "from": "Put back LG’s default"},
  "pic.group.reset": {"text": "Visszaállítás", "from": "Reset"},

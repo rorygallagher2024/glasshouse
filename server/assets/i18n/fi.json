@@ -4985,6 +4985,7 @@
  "srv.lgs.avSyncBtSurround.desc": {"text": "Säätää Bluetooth-surround-kaiuttimien huulisynkkaviivettä nykyisessä tulossa.", "from": "Adjusts the lip-sync delay for Bluetooth surround speakers on the current input."},
  "srv.lgs.avSyncWisa": {"text": "WiSA-kaiuttimien viive", "from": "WiSA speakers delay"},
  "srv.lgs.avSyncWisa.desc": {"text": "Säätää WiSA-kaiuttimien huulisynkkaviivettä nykyisessä tulossa.", "from": "Adjusts the lip-sync delay for WiSA speakers on the current input."},
+ "pic.differences": {"text": "Erot LG:n oletusasetuksiin", "from": "Differences from LG’s defaults"},
  "pic.defaultIs": {"text": "Oletusarvo: {value}", "from": "Default value: {value}"},
  "pic.defaultSet": {"text": "Palauta LG:n oletus", "from": "Put back LG’s default"},
  "pic.group.reset": {"text": "Palauta", "from": "Reset"},

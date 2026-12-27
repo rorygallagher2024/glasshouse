@@ -775,13 +775,42 @@
   <div class="lbl" data-t="tab.picture">Picture</div>
   <div class="err-note" id="pic-error" role="alert" hidden></div>
   <div class="pic-now" id="pic-now" hidden>
+    <svg class="pic-pattern" viewBox="0 0 320 184" fill="none" stroke="currentColor" aria-hidden="true">
+      <defs>
+        <linearGradient id="pic-grey"><stop stop-color="#121212"/><stop offset="1" stop-color="#fff"/></linearGradient>
+        <pattern id="pic-grid" width="18" height="18" patternUnits="userSpaceOnUse" x="7" y="2"><path d="M18 0H0V18" opacity=".35"/></pattern>
+        <clipPath id="pic-dial"><circle cx="160" cy="92" r="79"/></clipPath>
+      </defs>
+      <rect x="1" y="2" width="318" height="180" rx="6" fill="url(#pic-grid)" stroke-opacity=".7"/>
+      <g clip-path="url(#pic-dial)">
+        <rect x="80" y="12" width="160" height="160" fill="var(--bg)" stroke="none"/>
+        <path d="M80 45h160M80 138h160M160 10v52m0 60v52M80 36h160M80 148h160" opacity=".5"/>
+        <g stroke="none">
+          <path fill="#dedede" d="M80 56h20v34H80z"/><path fill="#e2cc5c" d="M100 56h20v34h-20z"/>
+          <path fill="#65cec7" d="M120 56h20v34h-20z"/><path fill="#63be71" d="M140 56h20v34h-20z"/>
+          <path fill="#ca6fba" d="M160 56h20v34h-20z"/><path fill="#ec685a" d="M180 56h20v34h-20z"/>
+          <path fill="#5772db" d="M200 56h20v34h-20z"/><path fill="#282936" d="M220 56h20v34h-20z"/>
+          <path fill="url(#pic-grey)" d="M80 96h160v25H80z"/>
+        </g>
+        <path d="M90 125h140" stroke-dasharray="1 4" stroke-width="6"/>
+        <path class="pic-scan" d="M80 53h160" stroke="#fff" stroke-width="1.5"/>
+      </g>
+      <circle cx="160" cy="92" r="79"/>
+      <path d="M12 92h62m172 0h62M26 86v12m268-12v12M59 89v6m202-6v6"/>
+      <g opacity=".7"><circle cx="35" cy="29" r="12"/><circle cx="285" cy="29" r="12"/><circle cx="35" cy="155" r="12"/><circle cx="285" cy="155" r="12"/></g>
+    </svg>
     <div class="pic-now-main">
       <div class="lbl pic-kicker" data-t="srv.lgs.pictureMode">Picture mode</div>
       <div class="pic-mode" id="pic-mode" role="status">&mdash;</div>
-      <div class="pic-scope" id="pic-scope"></div>
+      <div id="pic-source"></div>
+      <div class="sr-only" id="pic-scope"></div>
     </div>
     <div class="pic-mode-ctl" id="pic-mode-ctl" data-reload="loadPicture"></div>
   </div>
+  <details id="pic-diffs" hidden>
+    <summary><b data-t="pic.differences">Differences from LG’s defaults</b> <span></span></summary>
+    <div class="pic-diff-list"></div>
+  </details>
   <div id="pic-saved"></div>
   <div id="pic-groups" data-reload="loadPicture"></div>
   <div id="pic-export-table" hidden>

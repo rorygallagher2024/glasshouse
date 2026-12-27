@@ -11035,6 +11035,10 @@
     "text": "Boja",
     "from": "Colour"
   },
+  "pic.differences": {
+    "text": "Razlike u odnosu na podrazumevane LG postavke",
+    "from": "Differences from LG’s defaults"
+  },
   "pic.defaultIs": {
     "text": "Podrazumevana vrednost: {value}",
     "from": "Default value: {value}"

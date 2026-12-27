@@ -2557,6 +2557,7 @@
  "pic.cms.saturation": {"from": "Saturation", "text": "Doygunluk"},
  "pic.cms.yellow": {"from": "Yellow", "text": "Sarı"},
  "pic.colour": {"from": "Colour", "text": "Renk"},
+ "pic.differences": {"text": "LG varsayılanlarından farklı ayarlar", "from": "Differences from LG’s defaults"},
  "pic.defaultIs": {"from": "Default value: {value}", "text": "Varsayılan değer: {value}"},
  "pic.defaultOption": {"from": "{value} (default)", "text": "{value} (varsayılan)"},
  "pic.defaultSet": {"from": "Put back LG’s default", "text": "LG'nin varsayılanına döndür"},

@@ -4974,6 +4974,7 @@
  "srv.lgs.avSyncBtSurround.desc": {"text": "Regola il ritardo di sincronizzazione labiale per gli altoparlanti surround Bluetooth sull’ingresso corrente.", "from": "Adjusts the lip-sync delay for Bluetooth surround speakers on the current input."},
  "srv.lgs.avSyncWisa": {"text": "Ritardo altoparlanti WiSA", "from": "WiSA speakers delay"},
  "srv.lgs.avSyncWisa.desc": {"text": "Regola il ritardo di sincronizzazione labiale per gli altoparlanti WiSA sull’ingresso corrente.", "from": "Adjusts the lip-sync delay for WiSA speakers on the current input."},
+ "pic.differences": {"text": "Differenze rispetto ai valori predefiniti LG", "from": "Differences from LG’s defaults"},
  "pic.defaultIs": {"text": "Valore predefinito: {value}", "from": "Default value: {value}"},
  "pic.defaultSet": {"text": "Ripristina il valore predefinito di LG", "from": "Put back LG’s default"},
  "pic.group.reset": {"text": "Ripristina", "from": "Reset"},

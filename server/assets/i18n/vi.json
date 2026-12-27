@@ -4954,6 +4954,7 @@
  "srv.lgs.avSyncBtSurround.desc": {"from": "Adjusts the lip-sync delay for Bluetooth surround speakers on the current input.", "text": "Chỉnh độ trễ đồng bộ khẩu hình cho loa vòm Bluetooth ở ngõ vào hiện tại."},
  "srv.lgs.avSyncWisa": {"from": "WiSA speakers delay", "text": "Độ trễ loa WiSA"},
  "srv.lgs.avSyncWisa.desc": {"from": "Adjusts the lip-sync delay for WiSA speakers on the current input.", "text": "Chỉnh độ trễ đồng bộ khẩu hình cho loa WiSA ở ngõ vào hiện tại."},
+ "pic.differences": {"text": "Khác biệt so với cài đặt mặc định của LG", "from": "Differences from LG’s defaults"},
  "pic.defaultIs": {"text": "Giá trị mặc định: {value}", "from": "Default value: {value}"},
  "pic.defaultSet": {"text": "Khôi phục giá trị mặc định của LG", "from": "Put back LG’s default"},
  "pic.group.reset": {"text": "Đặt lại", "from": "Reset"},
