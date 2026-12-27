@@ -1365,9 +1365,7 @@ step('an old close cannot end the recording requested by a new full-screen playe
 });
 
 function pausePackets(mark) {
-  // A copy by hand: on Node 0.12 concat of one buffer hands back that buffer.
-  var data = new Buffer(TS_BYTES.length);
-  TS_BYTES.copy(data);
+  var data = toBuffer(TS_BYTES);
   data[187] = data[375] = mark;
   return data;
 }
@@ -1419,7 +1417,7 @@ step('On demand starts behind the relay edge and keeps the split packet at the j
             assert.equal(hits['/token/abc123.ts'] - before, 1, 'Pause joined the resolved provider connection');
             live.abort();
             var recorded = http.get(r.url, function (playback) {
-              var expected = Buffer.concat([2, 3, 4, 5, 6, 7, 8].map(pausePackets)), received = Buffer.concat([]);
+              var expected = Buffer.concat([2, 3, 4, 5, 6, 7, 8].map(pausePackets)), received = toBuffer('');
               playback.on('data', function (bytes) {
                 received = Buffer.concat([received, bytes]);
                 assert.strictEqual(received.toString('hex'), expected.slice(0, received.length).toString('hex'), 'recording starts before Pause and joins without losing or repeating bytes');
