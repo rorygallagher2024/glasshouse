@@ -5658,5 +5658,9 @@
  "srv.remoteKeys.yellow": {"text": "Żółty", "from": "Yellow"},
  "srv.saver.color.yellow": {"text": "Żółty", "from": "Yellow"},
  "srv.home.myPage": {"text": "Moja strona", "from": "My Page"},
- "srv.home.myPage.desc": {"text": "Pełnoekranowa strona po lewej stronie głównego ekranu Home.", "from": "The full-screen page to the left of the main Home screen."}
+ "srv.home.myPage.desc": {"text": "Pełnoekranowa strona po lewej stronie głównego ekranu Home.", "from": "The full-screen page to the left of the main Home screen."},
+ "apps.remoteKeys.overlayStyleDesc": {"text": "Jak głośność zestawu audio jest pokazywana na ekranie: pionowa pigułka lub pierścień przy prawej krawędzi albo pierścień w prawym dolnym rogu.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
+ "apps.remoteKeys.overlayStylePill": {"text": "Pigułka", "from": "Pill"},
+ "apps.remoteKeys.overlayStyleDialCorner": {"text": "Pierścień, prawy dolny róg", "from": "Dial, bottom right"},
+ "srv.remoteKeys.badOverlayStyle": {"text": "Wyświetlanie głośności musi mieć wartość vertical, dial lub dial-corner", "from": "The volume display must be vertical, dial or dial-corner"}
 }

@@ -5658,5 +5658,9 @@
  "tv.update.whatsNew.more.hint": {"text": "Die Hinweise dazu stehen auf GitHub, unter den Releases von Glasshouse.", "from": "Their notes are on GitHub, under Glasshouse’s releases."},
  "tv.viewOnly": {"text": "Nur Ansicht", "from": "View only"},
  "srv.home.myPage": {"text": "Meine Seite", "from": "My Page"},
- "srv.home.myPage.desc": {"text": "Die Vollbildseite links neben dem Haupt-Home-Bildschirm.", "from": "The full-screen page to the left of the main Home screen."}
+ "srv.home.myPage.desc": {"text": "Die Vollbildseite links neben dem Haupt-Home-Bildschirm.", "from": "The full-screen page to the left of the main Home screen."},
+ "apps.remoteKeys.overlayStyleDesc": {"text": "Wie die Lautstärke des Soundsystems auf dem Bildschirm angezeigt wird: als aufrechte Pille oder Ring am rechten Rand oder als Ring unten rechts.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
+ "apps.remoteKeys.overlayStylePill": {"text": "Pille", "from": "Pill"},
+ "apps.remoteKeys.overlayStyleDialCorner": {"text": "Ring, unten rechts", "from": "Dial, bottom right"},
+ "srv.remoteKeys.badOverlayStyle": {"text": "Die Lautstärkeanzeige muss vertical, dial oder dial-corner sein", "from": "The volume display must be vertical, dial or dial-corner"}
 }
