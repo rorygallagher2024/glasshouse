@@ -40,7 +40,8 @@ quality, and adds, removes and reorders them. See
 [Choosing channels](../../dashboard/iptv/channels.md).
 The **Pause live channels** row shows **On** for either active mode. Pressing
 **OK** changes **On** to **Off**, or **Off** to **Always**. The web dashboard
-also offers [On demand](tv-radio.md#pause-live-iptv).
+also offers [On demand](tv-radio.md#pause-live-iptv). With **Always**, tuner channels
+use **On demand** by themselves.
 
 ### Audio capabilities
 

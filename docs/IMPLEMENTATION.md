@@ -249,7 +249,8 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   that player reconnects itself), where it took the provider's link before.
   An **Always** recording reads the provider on its own connection and
   counts against `max_connections` as the oldest channel
-  (`timeshift.recording`). **On demand** shares the live relay's connection, and so does **Always** for tuner and Tvheadend pass channels, which it does not record as they play.
+  (`timeshift.recording`). **On demand** shares the live relay's connection. With **Always**, tuner and
+  Tvheadend pass channels fall back to **On demand** automatically.
   Archive programmes are outside this count.
 - **Stream events go to the log**: Home posts each start, stall, error,
   skipped hole, reconnect, recovery and give-up to `/api/iptv/event`, which

@@ -61,7 +61,7 @@ There is also **Logo only**, **Station name** and **Black screen**. To have your
 
 ## Pause live TV
 
-With a USB stick, **Pause live IPTV** can record from **Pause** (**On demand**) or from the start of full-screen playback (**Always**). Satellite tuner and Tvheadend pass channels record from **Pause** with either choice. **Play** resumes. **Left** and **Right** skip ten seconds per tap or move faster when held. **Back** asks before returning to live from a pause or delayed playback.
+With a USB stick, **Pause live IPTV** can record from **Pause** (**On demand**) or from the start of full-screen playback (**Always**). With **Always**, satellite tuner channels (a Dreambox, for example) and Tvheadend pass channels switch to **On demand** by themselves. **Play** resumes. **Left** and **Right** skip ten seconds per tap or move faster when held. **Back** asks before returning to live from a pause or delayed playback.
 
 [Supported streams and remote controls](../../development/details/tv-radio.md#pause-live-iptv)
 
