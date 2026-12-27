@@ -2805,7 +2805,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptv.guide.open && (iptv.guide.info || iptv.pinpad.open || finder.open)) return;
     if (iptv.guide.open) return iptv.guideKey(d > 0 ? KEY.down : KEY.up);
     if (iptv.player.open) {
-      wheelAt = iptv.player.list ? { x: pointerX, y: pointerY } : null;
+      wheelAt = iptv.player.list ? { x: e.clientX, y: e.clientY } : null;
       return iptv.playerWheel(d);
     }
     if (iptv.adder.open) return iptv.adderTyping() ? undefined : iptv.adderKey(d > 0 ? KEY.down : KEY.up);

@@ -5,7 +5,15 @@
  */
 /** @type {any} */ (window).glasshouseStepped = function () {
   var x = -1, y = -1, at = null;
-  document.addEventListener('mousemove', function (e) { x = e.clientX; y = e.clientY; }, true);
+  // This can load after the pointer last moved: the wheel says where it is too, and a place not known yet is the next
+  // one seen.
+  function seen(e) {
+    x = e.clientX;
+    y = e.clientY;
+    if (at && at.x < 0) at = { x: x, y: y };
+  }
+  window.addEventListener('mousemove', seen, true);
+  window.addEventListener('onwheel' in document ? 'wheel' : 'mousewheel', seen, true);
   return {
     step: function () { at = { x: x, y: y }; },
     clear: function () { at = null; },
