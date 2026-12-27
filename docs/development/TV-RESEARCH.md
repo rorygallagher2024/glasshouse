@@ -7031,3 +7031,13 @@ and 450 ms moved the selected tile. At 25 ms all four did. Both settings
 accepted both presses at 700 ms. These small samples measure input routing
 on one TV. Physical handset latency, panel timing and other firmware
 versions remain unmeasured.
+
+## A Home press sent over the network (OLED55C24LA, webOS 10.3.1, firmware 33.31.68)
+
+Reported in #2713, logged from a copy of Glasshouse's key filter:
+
+- Home Assistant's `webostv.button` with `HOME`, and key code 125 through
+  `com.webos.service.networkinput/test/sendKeyCode`, reach the filters as
+  `Qt.Key_Meta` (16777250). The remote's Home is `Qt.Key_Super_L` (16777299).
+- LG's filters open Home for either. A filter that keeps the Home key has to
+  name both.
