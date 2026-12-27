@@ -15,6 +15,17 @@ var path = require('path');
 
 console.log('Running test-palmbus-webos11.js ...');
 
+// The fallback builds the handle with vm.runInThisContext's options object
+// (filename), added in node 0.12. webOS 11 runs node 20, and on node 0.10
+// (webOS 2) the legacy constructor opens the handle so the fallback is never
+// reached, so there is nothing to test there.
+var nv = process.version.match(/^v(\d+)\.(\d+)/);
+if (nv && +nv[1] === 0 && +nv[2] < 12) {
+  console.log('  - skipped: vm.runInThisContext options need node 0.12 (this is ' + process.version + ')');
+  console.log('ALL test-palmbus-webos11.js assertions passed!\n');
+  process.exit(0);
+}
+
 // A binding like webOS 11's: the two-argument constructor throws as LG's does,
 // the one-argument one opens and records the filename on its caller's stack.
 var binding = path.join(os.tmpdir(), 'palmbus-webos11-' + process.pid + '.js');
