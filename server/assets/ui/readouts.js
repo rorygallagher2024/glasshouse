@@ -483,6 +483,7 @@ async function tick() {
       if (typeof syncAdvSubTabs === 'function') syncAdvSubTabs();
       if (q('tl-cur')) {
         q('tl-cur').textContent = st === 'off' ? t('common.off', 'Off') : t('ctl.sleep.minutes', '{n} min', { n: st });
+        if (activeTab === 'settingspanel' && settingsBarChoice) refreshSettingsPreviewTime();
       }
 
       q('ds-cur').textContent = picModeName(pic);

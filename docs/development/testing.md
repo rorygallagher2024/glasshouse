@@ -23,6 +23,8 @@ Commit first: one check reads the committed files. `--quick` leaves out the two 
 
 The `home` group includes preloading Home and waking it after the screen saver. These checks advance the browser clock to cover several minutes of inactivity.
 
+The dashboard checks cover the Settings panel preview, including the order of visible controls and the highlight when a control has keyboard focus.
+
 ??? note "What some of them need installed"
 
     The browser checks cover opening Connections and choosing a No Signal screen under Inputs. To install the browser:
