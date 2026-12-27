@@ -112,7 +112,7 @@ Want to try one of these on your TV? [Open an issue](https://github.com/rorygall
     | Glasshouse Home, Minimal and custom launchers | 2, 3, 4, 5, 6, 7, 9, 10, 11 | 1 and earlier, 8, 12 and later | None |
     | Glasshouse Bar | 2, 4, 5, 6, 7, 9, 10 | 8 | 1, 3, 11 and later (except listed Home buttons) |
     | The input bar and Glasshouse Settings | 4, 5, 6, 7, 9, 10 | 8 | 3 and earlier (except [Magic Remote buttons](dashboard/remote.md#webos-2) on webOS 2), 11 and later (except listed Input buttons) |
-    | Faster communication with the TV (palmbus) | 2, 4, 5, 6, 7, 9, 10 | 1 and earlier, 3, 8, 11 and later | None |
+    | Faster communication with the TV (palmbus) | 2, 4, 5, 6, 7, 9, 10, 11 | 1 and earlier, 3, 8, 12 and later | None |
     | Closing LG's input apps when not in use | 4 | 3 and earlier, 5 and later | None |
 
     [Faster communication with the TV](experimental.md#faster-communication-with-the-tv-palmbus) is switched on by itself where it is reported working. [Closing LG's input apps](dashboard/apps.md#close-lgs-input-apps-when-not-in-use) is only offered where the TV does not load them again by itself.
