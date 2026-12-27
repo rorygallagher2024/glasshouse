@@ -515,10 +515,14 @@ var samrescanMod = null;
 var LG_HOME_WATCH_MS = 10000;
 // The policy is told again once a minute: the preload manager loses it when it restarts.
 var LG_PRELOAD_EVERY = 6;
+var LG_PRELOAD_RETRY_MS = 10000;
 var lgHomeWatchMs = LG_HOME_WATCH_MS;
+var preloadRetryMs = LG_PRELOAD_RETRY_MS;
 var lgHomeWatch = null;
+var preloadRetryTimer = null;
 var lgHomeTicks = 0;
 var lgHomeHeld = false;
+var lgHomeReleasePending = false;
 var installFn = null;
 var iptvAppFn = null;
 // tvApp(action, cb) for assets/home-input-app (lib/homeinput).
@@ -4034,10 +4038,45 @@ function preloadHeld() {
   return !isStandalone() && parseInt(String(webosVersion || ''), 10) >= 10;
 }
 
-function preloadLgHome(enabled) {
+function cancelPreloadRetry() {
+  if (preloadRetryTimer) clearTimeout(preloadRetryTimer);
+  preloadRetryTimer = null;
+}
+
+/*
+ * webos-preload-manager queues setPreloadPolicy without replying while
+ * tvpower/power2's preloadApp state is not ACTIVE (standby, early boot, or
+ * right after surface-manager restarts, which restarts preload-manager.service).
+ * Calls in standby wait for wake, and a single timeout while awake retries once
+ * before logging an error.
+ */
+function preloadLgHome(enabled, retried) {
+  cancelPreloadRetry();
+  if (!powerActive) {
+    if (enabled) lgHomeReleasePending = true;
+    return;
+  }
+  if (enabled) lgHomeReleasePending = false;
   luna('com.webos.service.preloadmanager/setPreloadPolicy', { application: { id: LG_HOME, isEnabled: enabled } }, function (r) {
+    if (r && r.returnValue !== false) return;
+    if (!r && !powerActive) {
+      if (enabled) lgHomeReleasePending = true;
+      return;
+    }
+    if (!r && !retried) {
+      preloadRetryTimer = setTimeout(function () {
+        preloadRetryTimer = null;
+        if (!powerActive) {
+          if (enabled) lgHomeReleasePending = true;
+          return;
+        }
+        if (enabled ? lgHomeHeld : !lgHomeHeld) return;
+        preloadLgHome(enabled, true);
+      }, preloadRetryMs);
+      return;
+    }
     // Refused every time on a C5 (webOS 11.2.0), where it is asked again each minute.
-    if ((!r || r.returnValue === false) && !(enabled === false && preloadRefusalLogged)) {
+    if (!(enabled === false && preloadRefusalLogged)) {
       if (!enabled) preloadRefusalLogged = true;
       console.error('home: the preload manager did not take LG\'s Home ' + (enabled ? 'back' : 'off') +
                     (r && r.errorText ? ': ' + r.errorText : ''));
@@ -4048,6 +4087,7 @@ function preloadLgHome(enabled) {
 // LG's Home kept from coming back while Glasshouse Home has its place, or let back.
 function holdLgHome(on) {
   if (!preloadHeld()) return;
+  if (on) lgHomeReleasePending = false;
   if (on === lgHomeHeld) {
     if (on) preloadLgHome(false);
     return;
@@ -4065,8 +4105,9 @@ function watchLgHome() {
   // Not while a switch runs: giving LG's Home its place back opens it.
   if (switchBusy || !switchWant || !takeover.mounted()) return;
   if (flutterHome() && takeover.stopLgHome()) console.log('home: LG\'s Home was started again behind Glasshouse Home; stopped it');
-  // The preload manager can leave refresh requests pending in standby (#2018).
-  if (powerActive && ++lgHomeTicks % LG_PRELOAD_EVERY === 0) preloadLgHome(false);
+  // The preload manager can leave refresh requests pending in standby (#2018)
+  // or while restarting with surface-manager.
+  if (powerActive && !compositorTimer && ++lgHomeTicks % LG_PRELOAD_EVERY === 0) preloadLgHome(false);
 }
 
 // ---------------------------------------------------------------- settings
@@ -6259,6 +6300,7 @@ function watchNothingInFront() {
 
 // Just before lib/guidepatch restarts the compositor: the input in front, to go back to.
 function compositorRestarting() {
+  cancelPreloadRetry();
   inputBeforeRestart = isInputApp(foreground) && foreground !== LIVE_TV ? foreground : '';
 }
 
@@ -6298,6 +6340,8 @@ function reopenAfterCompositor() {
   compositorTimer = setTimeout(function () {
     compositorTimer = null;
     if (!powerActive) return;
+    // preload-manager.service requires surface-manager.service, so a compositor restart resets its policy.
+    if (lgHomeHeld) preloadLgHome(false);
     luna('com.webos.applicationManager/getForegroundAppInfo', {}, function (fg) {
       if (!powerActive) return;
       var front = (fg && typeof fg.appId === 'string') ? fg.appId : foreground;
@@ -6370,8 +6414,12 @@ function powerChanged(active) {
   // The TV starts on its last input: Home's, whatever was in front.
   if (was && !active && homeInputTarget() === 'home' && homeInput.added()) homeInput.keepLast();
   if (was !== active && readConfig().enabled) syncLgAutoLaunch();
+  if (!active) cancelPreloadRetry();
   // The preload manager may have started over with the TV.
-  if (!was && active && lgHomeHeld) preloadLgHome(false);
+  if (!was && active) {
+    if (lgHomeHeld) preloadLgHome(false);
+    else if (lgHomeReleasePending) preloadLgHome(true);
+  }
   syncLastInput();
 }
 
@@ -6543,6 +6591,10 @@ function init(opts) {
   samrescanMod = opts.samrescan || null;
   cannotReread = null;
   lgHomeWatchMs = opts.lgHomeWatchMs || LG_HOME_WATCH_MS;
+  preloadRetryMs = typeof opts.preloadRetryMs === 'number' ? opts.preloadRetryMs : LG_PRELOAD_RETRY_MS;
+  cancelPreloadRetry();
+  lgHomeReleasePending = false;
+  preloadRefusalLogged = false;
   wakeSettleMs = typeof opts.wakeSettleMs === 'number' ? opts.wakeSettleMs : WAKE_SETTLE_MS;
   lgHomeWakeMs = typeof opts.lgHomeWakeMs === 'number' ? opts.lgHomeWakeMs : LG_HOME_WAKE_MS;
   revalidateDelayMs = typeof opts.revalidateDelayMs === 'number' ? opts.revalidateDelayMs : REVALIDATE_DELAY_MS;
@@ -6713,6 +6765,10 @@ function init(opts) {
   tileInput = null;
   channelReading = null;
   if (liveState) {
+    var snapPw = liveState.state && typeof liveState.state.snapshot === 'function'
+      ? liveState.state.snapshot().power : null;
+    if (snapPw && typeof snapPw.screenOn === 'boolean') powerActive = snapPw.screenOn;
+    if (snapPw && snapPw.state) powerState = String(snapPw.state);
     liveState.state.onChange(function (ev) {
       if (ev.group === 'application' && ev.key === 'app_id') foregroundChanged(String(ev.value || ''));
       if (ev.group === 'power' && ev.key === 'screenOn') powerChanged(ev.value === true);
@@ -7110,7 +7166,9 @@ function stop() {
   internetTimer = null;
   if (lgHomeWatch) clearInterval(lgHomeWatch);
   lgHomeWatch = null;
+  cancelPreloadRetry();
   lgHomeHeld = false;
+  lgHomeReleasePending = false;
   cancelWake('server stopped');
   cancelCompositorReopen();
   stopNothingWatch();
