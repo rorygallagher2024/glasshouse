@@ -73,7 +73,8 @@ function freshTv() {
     configWrites: [],
     profile: {},
     rescans: 0,
-    foreground: ''
+    foreground: '',
+    video: []
   };
 }
 freshTv();
@@ -114,6 +115,8 @@ function luna(uri, params, cb) {
     r.apps = APPS;
   } else if (uri === 'com.webos.applicationManager/getForegroundAppInfo') {
     r.appId = tv.foreground || '';
+  } else if (uri === 'com.webos.service.videooutput/getStatus') {
+    r.video = copy(tv.video || []);
   } else if (uri === 'com.webos.applicationManager/launch') {
     launched.push(params.id);
   } else if (uri === 'com.webos.notification/disable' || uri === 'com.webos.notification/enable') {
@@ -1456,6 +1459,38 @@ step('guidepatch defers mounting and restarting the compositor while Live TV is 
         assert.strictEqual(lab.restarts, 1);
         // restore() still puts LG's library back even if Live TV is in front (uninstall).
         tv.foreground = 'com.webos.app.livetv';
+        rk.restore(function (ok) {
+          assert.ok(ok);
+          assert.deepEqual(lab.execs, ['mount', 'systemctl', 'umount', 'systemctl']);
+          lab.finish(next);
+        });
+      });
+    }, 30);
+  });
+});
+
+step('guidepatch defers mounting and restarting the compositor while an app holds the VDEC video decoder (#2422)', function (next) {
+  freshTv();
+  var lab = fakeLibrary();
+  tv.foreground = 'ipla';
+  tv.video = [{ connected: true, connectedSource: 'VDEC', appId: 'ipla', sink: 'MAIN' }];
+  set('input', 'open', 'youtube.leanback.v4', function () {
+    assert.deepEqual(lab.execs, [], 'no mount or compositor restart while VDEC playback is active');
+    assert.strictEqual(lab.restarts, 0);
+    // Staying on the playing app keeps the restart deferred.
+    rk.foregroundChanged('ipla');
+    setTimeout(function () {
+      assert.deepEqual(lab.execs, [], 'still deferred while on the playing app');
+      // Leaving the app to an HDMI input (connectedSource HDMI, not VDEC) applies the patch once.
+      tv.foreground = 'com.webos.app.hdmi2';
+      tv.video = [{ connected: true, connectedSource: 'HDMI', appId: 'com.webos.app.hdmi2', sink: 'MAIN' }];
+      rk.foregroundChanged('com.webos.app.hdmi2');
+      until(function () { return lab.execs.length === 2; }, 2000, function () {
+        assert.deepEqual(lab.execs, ['mount', 'systemctl']);
+        assert.strictEqual(lab.restarts, 1);
+        // restore() still puts LG's library back even while VDEC is active (uninstall).
+        tv.foreground = 'ipla';
+        tv.video = [{ connected: true, connectedSource: 'VDEC', appId: 'ipla', sink: 'MAIN' }];
         rk.restore(function (ok) {
           assert.ok(ok);
           assert.deepEqual(lab.execs, ['mount', 'systemctl', 'umount', 'systemctl']);

@@ -3410,6 +3410,15 @@ compositor a new chain destroys the loader, not what it made.
   Glasshouse Input bar and `guide` for the IPTV guide), `libpreProcess.so.1`
   (`channel` for Ch+/Ch-), and Glasshouse Settings (via a held button) all worked
   over HDMI and inside apps.
+- **Compositor restart during streaming playback (#2422).** On the same
+  OLED65C45LA (43.21.96), restarting `surface-manager-daemon` while a streaming
+  app (`ipla`, `connectedSource: "VDEC"` in `videooutput/getStatus`) or
+  Glasshouse IPTV was playing left `lgadec` reporting `audio device is not
+  opened` (`lgadec_stop` / `lgadec_decoder_close`), causing GStreamer
+  (`lgaudiodec` / `lxvideodec`) to abort all subsequent video playback until a
+  reboot. Deferring `guidepatch` restarts whenever `videooutput/getStatus`
+  reports an active `VDEC` connection avoids this alongside the existing
+  `com.webos.app.livetv` check.
 
 ## The channel keys, native key filters (OLED48C54LA, webOS 11.2.0, firmware 43.21.77)
 
