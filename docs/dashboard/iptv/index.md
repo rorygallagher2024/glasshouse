@@ -2,7 +2,7 @@
 
 Bring the TV’s own channels, IPTV and internet radio together in one guide. [Combine duplicate channels](sources.md#the-same-channel-on-two-sources) to give them a single number.
 
-![The TV & Radio tab on Watch: channels as cards, each with its number and what is on now and next, the satellite ones marked Satellite](../../screenshots/iptv-watch.jpg)
+![Watch showing Wild Atlantic on the TV, its progress and the next programme above the channel list](../../screenshots/iptv-watch.jpg)
 
 <div class="grid cards" markdown>
 
@@ -42,6 +42,8 @@ Open **TV & Radio** on the dashboard.
 
 Click a channel under **Watch** to play it on the TV, or open [the guide](guide.md) to see what’s on later.
 
+The channel playing on the TV stays at the top of **Watch** while you search or filter the list. When guide listings are available, you can see how far through the programme you are and what’s next. **Settings** shows the source and channel counts.
+
 ![The TV & Radio tab with no source: cards for M3U link, Xtream login and Internet radio, then Satellite tuner, HDHomeRun and Add Free-TV](../../screenshots/iptv-first-run.jpg)
 
 ## On the dashboard
@@ -49,10 +51,16 @@ Click a channel under **Watch** to play it on the TV, or open [the guide](guide.
 | Section | What it does |
 | :-- | :-- |
 | **Watch** | Shows your TV channels and what is on. Click one to play it on the TV. |
-| **Radio** | The same for radio stations. |
+| **Radio** | Shows the station playing on the TV, with programme listings, audio format and bitrate where available. |
 | **Settings** | Sources, opening options, playback, recordings and channel checks. **Guide and playback** includes [Pause live IPTV](watching.md#pause-live-tv). |
 
-Both lists can be searched by channel or programme, or narrowed to **Starred**, a list or a group.
+Search by name or programme, or narrow the results to **On Home**, a list or a group. Watch and Radio remember separate searches. The current station stays visible above the results while you browse.
+
+![Radio showing Stereo FM, the current programme and what’s next above the station list](../../screenshots/iptv-radio.jpg)
+
+In **Settings**, choose a topic to see just those controls. **Channels** groups logos, channel checks and PIN settings. **Radio** controls what appears on the TV while a station plays. Choose **All** to see everything again.
+
+![TV & Radio Settings with topic filters above the sources and guide controls](../../screenshots/iptv-settings.jpg)
 
 ## On the TV
 

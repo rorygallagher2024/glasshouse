@@ -7843,7 +7843,8 @@ async function visitTvChannels(browser, base, problems) {
     }
     if (url.pathname.endsWith('/tune')) { posts.push(post); return reply({ ok: true, url: 'tv://7_1' }); }
     if (url.pathname.endsWith('/play')) { posts.push(post); return reply({ ok: true }); }
-    if (url.pathname.endsWith('/playlists')) return reply({ ok: true, writable: true, canOpen: true, lineup: tuner.on ? 2 : 0, playlists: [], tuner });
+    if (url.pathname.endsWith('/playlists')) return reply({ ok: true, writable: true, canOpen: true, lineup: tuner.on ? 2 : 0, playlists: [], tuner,
+      nowPlaying: tuner.on ? { id: own[0].id, name: own[0].name } : null });
     if (url.pathname.endsWith('/lineup')) {
       const guide = mixed || page.url().includes('/assets/home.html');
       return reply({ ok: true, revision: 1, channels: guide ? [web].concat(own) : tuner.on ? own : [], favourites: [], lists: [], max: 4000, maxFavourites: 60,
@@ -7870,6 +7871,11 @@ async function visitTvChannels(browser, base, problems) {
     const row = page.locator('#iptv-tuner-row');
     await row.waitFor();
     if (!/Satellite\s+2 channels/.test(await row.textContent())) fail('the switch does not say what was found: ' + await row.textContent());
+    const topics = page.locator('.iptv-settings-filters');
+    await topics.locator('[data-filter="radio"]').click();
+    if (await row.isVisible() || !await page.locator('#home-radio-screen').isVisible()) fail('the Radio filter did not isolate radio settings');
+    await topics.locator('[data-filter="all"]').click();
+    if (!await row.isVisible() || !await page.locator('#home-radio-screen').isVisible()) fail('All did not restore both sources and radio settings');
     await page.click('#iptv-tuner');
     if (!await waitUntil(page, async () => await page.locator('#iptv-tuner').count() === 1 && await page.locator('#iptv-tuner').textContent() === 'Off')) fail('the switch did not turn off, or went with its channels');
     if (!await page.locator('#iptvpane .iptv-hero-empty').count()) fail('with nothing left, the ways to add a source are not shown');
@@ -7891,6 +7897,10 @@ async function visitTvChannels(browser, base, problems) {
     // On cards: what is on, read for them alone, and Satellite by the name while other channels are listed too.
     const card = id => page.locator(`.iptv-ch-card[data-id="${id}"]`);
     if (!await waitUntil(page, async () => /The Lighthouse/.test(await card('p0000000000:t1').textContent()))) fail('a satellite card does not say what is on');
+    const playing = page.locator('#iptv-playing');
+    await page.fill('#iptv-watch-q', 'Harbour Two');
+    if (await card(own[0].id).count() || !await playing.isVisible() || !(await playing.textContent()).includes('The Lighthouse')) fail('search lost the programme playing on the TV');
+    await page.click('#iptv-watch-clear');
     if (cards[0] !== 't1,t2') fail('the cards asked for the listings of ' + cards[0]);
     if (/Satellite/.test(await card('p0000000000:t1').textContent())) fail('Satellite is said on each card where nothing else is listed');
     mixed = true;
@@ -8468,6 +8478,42 @@ async function visitIptvChannels(browser, base, problems) {
     if (shown !== 1) fail(shown + ' panes shown at once on a phone');
     await page.click('#tvm-tabs button[data-pane="lineup"]');
     if (!(await page.locator('.tvm-pane[data-pane="lineup"]').isVisible())) fail('the Lineup tab did not show the lineup');
+    await page.clock.install();
+    const browsed = [];
+    await page.route('**/api/iptv/groups?*', r => r.fulfill({ json: { ok: true, total: 3, channels: 3,
+      groups: [{ name: 'Sports', count: 1, band: 'tv' }, { name: 'News', count: 1, band: 'tv' }, { name: 'Jazz', count: 1, band: 'radio' }] } }));
+    await page.route('**/api/iptv/browse?*', r => {
+      const params = new URL(r.request().url()).searchParams;
+      const group = params.get('group'), radio = group === 'Jazz';
+      browsed.push([group, params.get('quality')]);
+      return r.fulfill({ json: { ok: true, total: 1, qualities: radio ? { aac: 1 } : { hd: 1 },
+        channels: [{ key: 'x7', name: group, group, pl: 'p1', radio }] } });
+    });
+    await page.reload();
+    const open = async name => {
+      await page.click('#tvm-tabs [data-pane="groups"]');
+      await page.click('.tvm-g[data-sel="' + name + '"] .tvm-g-open');
+      await page.waitForSelector('.tvm-c');
+    };
+    await open('Sports');
+    await page.click('.tvm-quality button:has-text("HD")');
+    await page.waitForSelector('.tvm-c');
+    await open('News');
+    await open('Jazz');
+    await page.click('.tvm-quality button:has-text("AAC")');
+    await page.waitForSelector('.tvm-c');
+    await open('Sports');
+    if (JSON.stringify(browsed) !== '[["Sports",null],["Sports","hd"],["News","hd"],["Jazz",null],["Jazz","aac"],["Sports",null]]')
+      fail('quality filters did not follow the group type: ' + JSON.stringify(browsed));
+    await page.evaluate(() => {
+      const search = document.getElementById('tvm-find');
+      search.value = 'Sports';
+      search.dispatchEvent(new Event('input'));
+      document.querySelector('.tvm-g[data-sel="News"] .tvm-g-open').click();
+    });
+    await page.clock.fastForward(500);
+    if (await page.inputValue('#tvm-find') || !await page.locator('.tvm-g.on[data-sel="News"]').count() ||
+        !/News/.test(await page.locator('.tvm-ch-head h3').textContent())) fail('a delayed search replaced the group');
   } finally { await page.close(); }
   page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => fail('TV app: ' + e.message));

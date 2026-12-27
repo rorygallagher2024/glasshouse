@@ -12,6 +12,8 @@ A pulse follows incoming audio to the TV. It continues towards a soundbar or rec
 
 HDMI channel information can stay on screen when playback pauses. When the source identifies individual speakers, the small seating diagram shows their positions.
 
+![MP3 audio at 44.1 kHz sent to the headphone output with a 35 ms TV audio delay](../screenshots/audio-headphones.png)
+
 ## Sound
 
 ![Audio tab on a G3: sound output, digital format, balance, automatic volume and eARC](../screenshots/audio-g3-sound.png)
