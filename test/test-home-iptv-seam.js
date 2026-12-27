@@ -61,6 +61,10 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
     var e = { id: id, style: {}, children: [], className: '', listeners: {} };
     e.addEventListener = function (type, fn) { e.listeners[type] = fn; };
     e.appendChild = function (c) { e.children.push(c); return c; };
+    // What the player's lists need: each row made in an element of its own, then put in place.
+    Object.defineProperty(e, 'firstChild', { configurable: true, get: function () { return /^<div class="cl/.test(e.innerHTML) ? el() : null; } });
+    e.insertBefore = function (c, before) { e.children.splice(before ? e.children.indexOf(before) : e.children.length, 0, c); };
+    e.removeChild = function (c) { e.children = e.children.filter(function (o) { return o !== c; }); return c; };
     e.setAttribute = e.removeAttribute = function () {};
     e.getAttribute = function () { return null; };
     e.querySelector = function () { return null; };
