@@ -4158,6 +4158,7 @@ button.set-item:where(:enabled):hover{color:var(--w100)}
 #ss-set-groups .ss-video-col{gap:14px;break-inside:avoid;padding-bottom:22px}
 .ss-set .ss-level-lbl{display:block;margin-bottom:6px;font-size:14px;letter-spacing:0;text-transform:none;color:var(--w80)}
 .prot-row+.set-head{padding:22px 0 4px}
+.prot-table>.set-head{grid-column:1/-1}
 .set-unit{font-size:14px;color:var(--w80)}
 .ss-set .lgs-range input{flex:1;width:auto;min-width:0}
 .ss-set-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px}
