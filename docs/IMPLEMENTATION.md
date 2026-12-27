@@ -262,7 +262,7 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   an Xtream channel unless the panel's `allowed_output_formats` lacks one of
   the two.
 - **Pausing live TV** (`lib/iptv-timeshift.js`, the worker
-  `lib/iptv-timeshift-worker.js`), when switched on: Home's full-screen
+  `lib/iptv-timeshift-worker.js`), in **Always** mode: Home's full-screen
   player asks `/api/iptv/stream` with `full=1`, and for an MPEG-TS channel
   the server starts a worker as `node --max_old_space_size=16`, through
   `children.launch`, in a process group of its own. It records the channel
@@ -290,6 +290,29 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   may come over the still picture. A provider that refuses the recorder
   before any bytes gets a 502 passed on, and the channel plays directly for
   ten minutes.
+- **On demand** starts the same worker only on Pause. It subscribes to
+  the existing MPEG-TS relay before probing USB. While watching, the server
+  retains up to 4 MiB of recent provider bytes for the full-screen relay.
+  Pause sends the seconds buffered ahead of the picture. The relay uses
+  that estimate to pick a prefix from the last eight seconds, starting at
+  tables before a marked video access point where available, or allowing
+  one extra second for the decoder to find its start. Older bytes may
+  already be outside the tail. The prefix and subsequent bytes go through
+  the same TS parser and pipe. The first native open reads from the start
+  of the recording. An explicit seek, including `live=1`, uses the worker's
+  rolling six-second preroll.
+  Home freezes the live video on Pause. With a readable frame, it holds
+  the frame on the canvas while opening the native player muted and while
+  paused, until playback advances. Where the frame cannot be copied, Home
+  keeps the paused live decoder until Play.
+  This mode requires a local relay. HTTPS streams that play directly on
+  older webOS releases cannot use it. The recording ends on channel change,
+  player exit, lease expiry, or returning to live by hand. A saved boolean
+  or a legacy POST to `/api/iptv/timeshift` maps true to Always and false to Off.
+  Whether a channel is MPEG-TS is read from its address alone: it has to
+  end in `.ts` (before any query), except for HDHomeRun and Tvheadend with
+  a login. An MPEG-TS stream at any other address plays directly, without
+  recording or pause. The stream's bytes are not looked at.
 - **One search at a time**: the lane is taken before the memory check
   answers, so a search asked for meanwhile replaces it rather than starting
   beside it.

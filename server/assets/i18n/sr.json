@@ -7127,10 +7127,9 @@
     "text": "Lozinka",
     "from": "Password"
   },
-  "home.tv.pauseDesc": {
-    "text": "Taster Pauza na daljinskom upravljaču pauzira kanal koji se reprodukuje preko celog ekrana. Levo i desno premotavaju 30 sekundi unazad i unapred, a Nazad vraća na prenos uživo. Dok se kanal reprodukuje, TV ga snima na USB memoriju do oko pola sata i briše snimak kada se kanal zaustavi. Samo za MPEG-TS kanale.",
-    "from": "Pause on the remote pauses a channel played full screen. Left and right go back and forward 30 seconds, and Back goes to live again. While a channel plays, the TV records it to a USB stick, up to about half an hour, and deletes it when the channel stops. MPEG-TS channels only."
-  },
+  "home.tv.pauseOnDemand": {"text": "Na zahtev", "from": "On demand"},
+  "home.tv.pauseAlways": {"text": "Uvek", "from": "Always"},
+  "home.tv.pauseModeDesc": {"text": "Režim Na zahtev počinje snimanje na USB kada pritisnete Pauzu. Režim Uvek snima od početka reprodukcije. Samo za MPEG-TS kanale.", "from": "On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only."},
   "home.tv.pauseNoStick": {
     "text": "Nije pronađena USB memorija sa dovoljno prostora: priključite jednu, formatiranu kao FAT32 ili exFAT, sa najmanje 512 MB slobodnog prostora.",
     "from": "No USB stick with room found: plug one in, formatted FAT32 or exFAT, with at least 512 MB free."

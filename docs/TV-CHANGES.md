@@ -25,6 +25,8 @@ These are kept in Glasshouse's folder only while you use the feature:
 * **Watch time**, for 13 months. **Clear history** on the Server tab deletes it.
 * **Daily backups**, for the last seven days.
 
+Temporary IPTV pause recordings go on the USB stick. They start at playback in **Always** or at Pause in **On demand**.
+
 ## Changes to how the TV runs
 
 Glasshouse makes these again each time the TV starts, and only for the features you switch on.

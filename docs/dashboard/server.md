@@ -51,7 +51,7 @@ Forgotten the password? Switch it off on the TV, in the Glasshouse app under **S
     | Ad blocking, your hosts list and privacy choices that are off | Privacy choices that are on. Agree to those on the TV. |
     | Remote keys and Quick Access | Hidden system apps, and blocking TV updates |
     | Screen saver and its power off time | Hue Sync's settings |
-    | Glasshouse Home's layout | Which launcher you use, wallpapers, and IPTV playlists |
+    | Glasshouse Home's layout and the IPTV pause mode | Which launcher you use, wallpapers, and IPTV playlists |
     | Saved web pages and add-on settings | The add-ons themselves |
     | Logging, time server and daily update check | Password, port, tokens, MQTT and Home Assistant |
 

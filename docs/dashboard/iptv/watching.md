@@ -59,13 +59,11 @@ There is also **Logo only**, **Station name** and **Black screen**. To have your
 
 ## Pause live TV
 
-Switch on **Pause live IPTV** and put a USB stick in the TV. **Pause** then stops the picture, and **Play** carries on from the same place. **Left** and **Right** jump 30 seconds, and **Back** asks whether to return to live.
+Choose **Off**, **On demand**, or **Always** under **Pause live IPTV** on the TV & Radio tab. **On demand** starts saving to USB when you press **Pause**. **Always** saves from the start of full-screen playback.
 
-* The stick must be FAT32 or exFAT, with at least 512 MB free.
-* It holds up to 2 GB, about half an hour of an HD channel. It is deleted when you change channel or stop.
-* The stick is written to whenever a channel plays full screen, which wears out a cheap one sooner.
-* On a channel you can pause, the channel list is on **OK** instead of **Left**.
-* Only MPEG-TS channels can be paused. **Yellow** switches a provider's channel to it.
+**Pause** freezes the picture. **Play** resumes from the recording. With **On demand**, the recording uses recent stream data to start near the paused picture. On some TVs **Play** then shows black for a moment and skips about a second. **Left** and **Right** jump 30 seconds in the recording. **Back** or **Stop** can return to live and end an on-demand recording. Changing channel or leaving the player also ends it.
+
+Use a FAT32 or exFAT USB stick with at least 512 MB free. Only MPEG-TS channels can pause. With **On demand**, a channel at an https address can also only pause on TVs whose system can relay it, which takes Node.js 12 or newer. The CX, C1 and B8 run older versions. On providers that offer it, **Yellow** switches the channel to MPEG-TS.
 
 ## Record
 

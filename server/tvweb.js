@@ -1852,6 +1852,7 @@ backupParts.init({
   screensavers: screensavers,
   apps: appsModule,
   home: glasshouseHome,
+  iptv: iptv,
   resettime: resettime,
   haBar: haBar,
   settingsBar: settingsBar,

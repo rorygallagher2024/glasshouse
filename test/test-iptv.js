@@ -37,6 +37,7 @@ var TS_BYTES = Buffer.concat([0, 1].map(function () { var b = Buffer.alloc ? Buf
 var goQuiet = false, goQuietRest = false;
 // Streams held open, as a live channel is: packets every 50 ms until the test ends the response.
 var holdOpen = false, held = [];
+var pauseProvider = null, pauseFixture = false;
 // "NEXT | HARBOUR - QUAY | Sat 05 Dec 12:10 UTC | XX: PPV 3": an event channel's name, its start in UTC.
 function eventName(start) {
   var d = new Date(start), two = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -185,6 +186,7 @@ var provider = http.createServer(function (req, res) {
   }
   if (u === '/token/abc123.ts') {
     res.writeHead(200, { 'Content-Type': 'video/mp2t' });
+    if (pauseFixture) { pauseProvider = res; return res.write(pausePackets(1)); }
     // A provider going quiet without closing: the first packet, then nothing.
     if (goQuiet) { goQuiet = false; return res.write(TS_BYTES.slice(0, 188)); }
     if (holdOpen) {
@@ -1149,7 +1151,7 @@ step('a relay holding a shared stream back while another reads is closed in time
   } };
   var views = [], stuck = [];
   ['playing', 'idle'].forEach(function (name) {
-    var r = iptv._sharedRequest('test:x1', lib, function () { stuck.push(name); r.abort(); }, {}, function (view) { views.push(view); });
+    var r = iptv._sharedRequest('test:x1', lib, function () { stuck.push(name); r.abort(); }, 'test:x1', {}, function (view) { views.push(view); });
     r.end();
   });
   wait(function () { return views.length === 2; }, function () {
@@ -1242,10 +1244,15 @@ step('live TV pause is off by default, kept, and records only an MPEG-TS channel
     assert.strictEqual(iptv.status().timeshift.on, false);
     assert.equal(iptv.setTimeshift({ on: 'yes' }).ok, false);
     assert.equal(iptv.setTimeshift({ on: true }).ok, true);
+    var settingsPath = path.join(stateDir, 'iptv', 'config.json');
+    var settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+    delete settings.timeshiftMode;
+    settings.timeshift = true;
+    fs.writeFileSync(settingsPath, JSON.stringify(settings));
     iptv.stop();
     iptv.init({ stateDir: stateDir, clients: function () { return [CURL]; }, version: 'test', relayRetryMs: [], catchupMs: 600000, onChange: function () { changes++; } });
     iptv.start();
-    assert.strictEqual(iptv.status().timeshift.on, true, 'kept across a restart');
+    assert.strictEqual(iptv.status().timeshift.mode, 'always', 'the legacy true config becomes Always');
     assert.strictEqual(iptv.rowStatus().timeshift, true, 'Home knows');
     iptv.playUrl(xc, c.key, true, function (hls) {
       assert.ok(hls && !hls.timeshift && hls.format === 'hls', 'HLS plays directly');
@@ -1307,6 +1314,115 @@ step('live TV pause is off by default, kept, and records only an MPEG-TS channel
       });
     });
   });
+});
+
+step('an old close cannot end the recording requested by a new full-screen player', function (done) {
+  var ts = require('../server/lib/iptv-timeshift');
+  var open = ts.open, recording = ts.recording, leased = ts.leased;
+  var old = { page: 10, n: 1 }, close = { page: 10, n: 2 }, next = { page: 11, n: 1 };
+  var rec = null;
+  ts.open = function (id, url, cb) { rec = id; cb({ url: 'http://127.0.0.1/live.ts' }); };
+  ts.recording = function () { return rec; };
+  ts.leased = function (until) { if (!until) rec = null; };
+  assert.ok(iptv.setTimeshift({ on: true }).ok);
+  iptv.lease(true, true, true, false, xc + ':x101', old);
+  iptv.playUrl(xc, 'x102', true, function (r) {
+    assert.ok(r.timeshift);
+    iptv.lease(false, false, false, false, undefined, close);
+    assert.equal(rec, xc + ':x102', 'the close arrived before the new page could send its lease');
+    iptv.lease(true, true, true, false, rec, next);
+    iptv.lease(false, false, false, false, undefined, { page: 11, n: 2 });
+    assert.equal(rec, null, 'the new player can still end the recording');
+    ts.open = open;
+    ts.recording = recording;
+    ts.leased = leased;
+    assert.ok(iptv.setTimeshift({ on: false }).ok);
+    done();
+  }, 'ts', null, false, next);
+});
+
+function pausePackets(mark) {
+  var data = Buffer.from(TS_BYTES);
+  data[187] = data[375] = mark;
+  return data;
+}
+
+step('On demand starts behind the relay edge and keeps the split packet at the join', function (done) {
+  var ts = require('../server/lib/iptv-timeshift');
+  var now = Date.now();
+  iptv.init({ nowMs: function () { return now; }, relayRetryMs: [] });
+  var usb = path.join(stateDir, 'pause-usb'), stick = path.join(usb, 'sda1'), mounts = path.join(stateDir, 'pause-mounts');
+  fs.mkdirSync(usb);
+  fs.mkdirSync(stick);
+  fs.writeFileSync(mounts, '/dev/sda1 ' + stick + ' vfat rw 0 0\n');
+  ts.init({ usbRoot: usb, mountsFile: mounts, free: function (dir, cb) { cb(1e9); },
+    chunkBytes: 188 * 20, minBytes: 188 * 20 });
+  var id = xc + ':x101', body = { action: 'start', attempt: 'one', pl: xc, key: 'x101', ahead: 3 };
+  assert.ok(iptv.setTimeshift({ mode: 'demand' }).ok);
+  iptv.lease(true, true, true, false, id);
+  iptv.playUrl(xc, 'x101', true, function (hls) {
+    assert.equal(hls.format, 'hls');
+    assert.ok(!hls.pauseOnDemand);
+  }, 'hls');
+  iptv.playUrl(xc, 'x101', true, function (stream) {
+    assert.ok(stream.pauseOnDemand && !stream.timeshift);
+    assert.equal(ts.recording(), null);
+    iptv.pauseLive(body, function (r) { assert.equal(r.error, 'no-live-relay'); });
+    var relay = http.createServer(function (req, res) { iptv.relay(xc, 'x101', req, res, 'ts'); });
+    pauseFixture = true;
+    var before = hits['/token/abc123.ts'] || 0;
+    relay.listen(0, '127.0.0.1', function () {
+      var live = http.get('http://127.0.0.1:' + relay.address().port + stream.url, function (res) {
+        var mark = 1, liveBytes = 0;
+        res.on('data', function (bytes) {
+          liveBytes += bytes.length;
+          if (liveBytes < mark * TS_BYTES.length) return;
+          if (mark < 6) {
+            now += 1000;
+            mark++;
+            var chunk = pausePackets(mark);
+            return pauseProvider.write(mark === 6 ? Buffer.concat([chunk, pausePackets(7).slice(0, 100)]) : chunk);
+          }
+          res.removeAllListeners('data');
+          res.resume();
+          startRecording();
+        });
+        function startRecording() {
+          assert.equal(ts.recording(), null, 'watching still has no recorder');
+          iptv.pauseLive(body, function (r) {
+            assert.ok(r.ok && r.url);
+            assert.equal(hits['/token/abc123.ts'] - before, 1, 'Pause joined the resolved provider connection');
+            live.abort();
+            var recorded = http.get(r.url, function (playback) {
+              var expected = Buffer.concat([2, 3, 4, 5, 6, 7, 8].map(pausePackets)), received = Buffer.alloc(0);
+              playback.on('data', function (bytes) {
+                received = Buffer.concat([received, bytes]);
+                assert.deepStrictEqual(received, expected.slice(0, received.length), 'recording starts before Pause and joins without losing or repeating bytes');
+                if (received.length < expected.length) return;
+                assert.equal(ts.recording(), id, 'Play keeps recording after the live player leaves');
+                assert.equal(hits['/token/abc123.ts'] - before, 1);
+                iptv.pauseLive({ action: 'stop', attempt: body.attempt }, function (stopped) {
+                  assert.ok(stopped.ok);
+                  assert.equal(ts.recording(), null);
+                  recorded.abort();
+                  pauseFixture = false;
+                  pauseProvider.end();
+                  pauseProvider = null;
+                  relay.close();
+                  iptv.lease(false, false);
+                  assert.ok(iptv.setTimeshift({ on: false }).ok);
+                  iptv.init({ nowMs: Date.now, relayRetryMs: [] });
+                  ts.init({ mountsFile: path.join(stateDir, 'no-mounts') });
+                  done();
+                });
+              });
+            });
+          });
+          pauseProvider.write(Buffer.concat([pausePackets(7).slice(100), pausePackets(8)]));
+        }
+      });
+    });
+  }, 'ts');
 });
 
 step('a stream event is one log line, with the channel\'s key and never its link', function (done) {

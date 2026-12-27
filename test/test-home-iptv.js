@@ -202,6 +202,69 @@ setTimeout(function () {
   player.stop();
   console.log('  \u2713 create() wires play, native playback, events, lease, and stop cleanly');
 
+  var pauseAnswer, pauseAhead, endedPause = [];
+  var canvas = { className: '', getContext: function () {
+    return { drawImage: function () {}, getImageData: function () { return { data: new Array(256).fill(255) }; } };
+  } };
+  fakeVideo.pause = function () { this.paused = true; };
+  var liveUrl = '/api/iptv/relay?pl=pl1&key=x9&native=1';
+  var recordedUrl = 'http://127.0.0.1:8000/local/live.ts';
+  var demand = homeIptv.create({
+    storage: mockStorage,
+    videoEl: function () { return fakeVideo; },
+    holdEl: function () { return canvas; },
+    getJson: function (url, cb) {
+      cb({ ok: true, url: liveUrl, format: 'ts', pauseOnDemand: true });
+    },
+    postJson: function (url, body, cb) {
+      if (url !== '/api/iptv/pause') return;
+      if (body.action === 'start') { pauseAnswer = cb; pauseAhead = body.ahead; }
+      else endedPause.push(body.attempt);
+    },
+    isFullOpen: function () { return true; },
+    releaseVideo: function () {},
+    wallVideoYield: function () {}
+  });
+  fakeVideo.currentTime = 1;
+  fakeVideo.readyState = 3;
+  fakeVideo.buffered = makeRanges([[0, 6]]);
+  demand.play(ch, false);
+  fakeVideo.onplaying();
+  assert.ok(demand.startPause());
+  assert.strictEqual(fakeVideo.paused, true, 'the picture stops before the server replies');
+  assert.strictEqual(fakeVideo.src, liveUrl);
+  assert.strictEqual(pauseAhead, 5, 'Pause sends the buffered seconds ahead of the paused frame');
+  assert.strictEqual(canvas.className, 'on');
+  assert.ok(demand.resumePause(), 'Play can be queued while USB starts');
+  assert.strictEqual(fakeVideo.src, liveUrl);
+  pauseAnswer({ ok: true, url: recordedUrl });
+  assert.strictEqual(fakeVideo.src, recordedUrl);
+  assert.strictEqual(fakeVideo.muted, true, 'the native decoder starts muted');
+  fakeVideo.onplaying();
+  assert.strictEqual(endedPause.length, 0, 'Play keeps the recording');
+  assert.strictEqual(canvas.className, 'on', 'playing alone does not remove the paused picture');
+  fakeVideo.ontimeupdate();
+  assert.strictEqual(canvas.className, 'on');
+  fakeVideo.currentTime += 0.25;
+  fakeVideo.ontimeupdate();
+  assert.strictEqual(canvas.className, '', 'the cover goes when the new picture advances');
+  assert.ok(demand.returnLive());
+  assert.strictEqual(fakeVideo.src, liveUrl);
+  assert.strictEqual(endedPause.length, 0, 'the worker holds the connection until live playback starts');
+  fakeVideo.onplaying();
+  assert.strictEqual(endedPause.length, 1);
+  assert.ok(demand.startPause());
+  pauseAnswer({ ok: true, url: recordedUrl });
+  assert.strictEqual(fakeVideo.src, recordedUrl, 'the recording opens while paused when the frame can be held');
+  fakeVideo.onplaying();
+  assert.strictEqual(demand.state.paused, true);
+  assert.strictEqual(canvas.className, 'on');
+  demand.stop();
+  fakeVideo.buffered = makeRanges([]);
+  fakeVideo.currentTime = 0;
+  fakeVideo.readyState = 1;
+  console.log('  ✓ On demand freezes immediately, queues Play and returns to live on the existing relay');
+
   // One of the TV's own channels: opened by its address, then the next tuned on the same stream.
   (function () {
     var asked = [], gets = [], releases = 0, seen = [], answer = null, look = { ok: true, picture: true, width: 1920, height: 1080 };

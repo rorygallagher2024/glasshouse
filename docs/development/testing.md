@@ -134,3 +134,12 @@ pull requests. The Server tab, the TV app and Home Assistant's update entity
 show only the summary, so it leaves out changes to the docs and the code
 that people using it would not notice. Releases before 0.91 have no summary,
 and show none.
+
+### IPTV pause on a TV
+
+On webOS 4 and a newer TV, use an MPEG-TS channel and a writable USB stick.
+Check both pause modes, including Play during on-demand startup. Compare the
+last frame before Pause with the first frame after Play. Check that the
+provider sees one connection and that returning to live, changing channel,
+or closing the player deletes the on-demand recording. In Always mode, use
+the dashboard to play another channel while the first one is recording.

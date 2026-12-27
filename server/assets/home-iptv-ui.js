@@ -494,6 +494,10 @@
       checkProtected: checkProtected,
       spare: function (it) { return !!spareFor(it); },
       onReconnect: function () { if (tilePreview.target && tilePreview.target.tv) tilePreview.playing = false; },
+      onPauseChange: function () {
+        if (player.open) showBand();
+        if (tvStream.paused) tsPoll();
+      },
       onLease: function (r) { if (typeof r.lineupRevision === 'number') loadLineup(r.lineupRevision); },
       showSubs: showSubs,
       pinToken: function () { return pin.token; }
@@ -846,7 +850,7 @@
       if (prog) player.catchup = { prog: prog, target: null, timer: null, tick: null, resume: 0, presses: 0 };
       var adopt = !prog && tilePreview.target && tilePreview.target.tv && tilePreview.target.item.id === it.id && tilePreview.playing && !tilePreview.blank &&
         // An MPEG-TS preview opens again full screen when live TV may pause: from the recording, which can.
-        !(h.data() && h.data().iptvStatus && h.data().iptvStatus.timeshift && tvStream.format === 'MPEG-TS' && !tvStream.timeshift);
+        !(h.data() && h.data().iptvStatus && h.data().iptvStatus.timeshiftMode === 'always' && tvStream.format === 'MPEG-TS' && !tvStream.timeshift);
       var pv = $('preview'), from = null;
       if (adopt) {
         var rect = pv.getBoundingClientRect(), stage = $('stage').getBoundingClientRect(), scale = stage.width / 1920;
@@ -1605,7 +1609,7 @@
     }
 
     function tsText() {
-      if (!tvStream.timeshift) return Date.now() - tvStream.noPauseAt < BAND_MS ? t('home.tv.noPause', 'This channel can’t pause now') : '';
+      if (!tvStream.timeshift && !tvStream.pauseJob) return Date.now() - tvStream.noPauseAt < BAND_MS ? t('home.tv.noPause', 'This channel can’t pause now') : '';
       if (tvStream.seekTarget !== null) return tvStream.seekTarget > 0 ? t('home.tv.seekTo', '{time} behind live', { time: clockText(tvStream.seekTarget) }) : t('home.tv.seekLive', 'Live');
       if (tvStream.paused) return tsLeft() === null ? t('home.tv.paused', 'Paused') : t('home.tv.pausedLeft', 'Paused, {time} left', { time: clockText(tsLeft()) });
       if (tvStream.behindMs >= 1000) return t('home.tv.behind', '{time} behind live. Back goes to live.', { time: clockText(tvStream.behindMs / 1000) });
@@ -1639,14 +1643,17 @@
     function tsPause() {
       if (tvStream.paused) return;
       // Into the server's log either way, as whether the key reaches the page differs by remote.
-      streamEvent(tvStream.timeshift && tvStream.playing ? 'pause' : 'no-pause', {});
-      if (!tvStream.timeshift || !tvStream.playing) {
+      var fromLive = !tvStream.timeshift && iptvPlayer.startPause();
+      streamEvent(fromLive || (tvStream.timeshift && tvStream.playing) ? 'pause' : 'no-pause', {});
+      if (!fromLive && (!tvStream.timeshift || !tvStream.playing)) {
         tvStream.noPauseAt = Date.now();
         return showBand();
       }
-      try { $('pvVideo').pause(); } catch (e) {}
-      tvStream.paused = true;
-      tvStream.pausedAt = Date.now();
+      if (!fromLive) {
+        try { $('pvVideo').pause(); } catch (e) {}
+        tvStream.paused = true;
+        tvStream.pausedAt = Date.now();
+      }
       lease(true);
       showBand(true);
       tsPoll();
@@ -1654,6 +1661,7 @@
 
     function tsPlay() {
       if (!tvStream.paused) return;
+      if (iptvPlayer.resumePause()) return showBand();
       tvStream.behindMs += Date.now() - tvStream.pausedAt;
       tvStream.paused = false;
       tvStream.capacity = null;
@@ -1667,6 +1675,7 @@
 
     // The recording opened again that many seconds behind live, 0 the live point.
     function tsReopen(behind) {
+      if (!behind && iptvPlayer.returnLive()) return showBand();
       if (!tvStream.timeshift) return;
       var it = tvStream.item, cb = tvStream.onState, gen = ++tvStream.gen;
       clearInterval(tvStream.watch);
@@ -1690,7 +1699,10 @@
       showBand();
     }
 
-    function tsCanSeek() { return tvStream.timeshift && tvStream.everPlayed && !player.failed && streaming(playerChannel()); }
+    function tsCanSeek() {
+      return tvStream.timeshift && tvStream.everPlayed && (!tvStream.pauseJob || !tvStream.pauseJob.opening) &&
+        !player.failed && streaming(playerChannel());
+    }
 
     // Left and right: presses within a moment add up, then the recording opens there.
     function tsSeek(delta) {
@@ -1739,7 +1751,10 @@
       player.askTimer = null;
     }
 
-    function tsBehindLive() { return tvStream.timeshift && (tvStream.paused || tvStream.seekTarget !== null || tsBehind() > TS_LIVE_S); }
+    function tsBehindLive() {
+      if (tvStream.pauseJob && !tvStream.pauseJob.returning) return true;
+      return tvStream.timeshift && (tvStream.paused || tvStream.seekTarget !== null || tsBehind() > TS_LIVE_S);
+    }
 
     function tsPoll() {
       clearTimeout(tvStream.tsTimer);
@@ -2040,7 +2055,7 @@
       // Pause on the remote is play too, on a remote with one button for both.
       if (k === KEY.pause) return tvStream.paused ? tsPlay() : tsPause();
       if (k === KEY.play) return tsPlay();
-      if (k === KEY.stop) return tsBehindLive() ? askLive() : undefined;
+      if (k === KEY.stop) return (tvStream.pauseJob || tsBehindLive()) ? askLive() : undefined;
       if (k === KEY.yellow && !tvStream.switchable && canToggleBandDetails()) return toggleBandDetails();
       if (k === KEY.yellow || k === KEY.green || k === KEY.blue) return openPick(k === KEY.yellow ? 'format' : k === KEY.green ? 'audio' : 'text');
       // A remote's own previous-channel button goes back from a list too, once for a press held.

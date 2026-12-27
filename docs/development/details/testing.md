@@ -1004,7 +1004,12 @@ checks what the relay draws: both fields, the colours sent and the standard
 ones, the place on the screen, the PTS, a cleared screen as an empty cue, and a
 damaged set passed over.
 
-`test-home-iptv.js` checks Home's IPTV player module (`assets/home-iptv.js`): buffer depth and next-gap calculations, provider prebuffer levels and persisted per-channel cushion/format settings, sound and subtitle tracks chosen from a list with the chosen languages taken by the next stream, wiring of play, native playback, stream events, leases and stop, and that `home.html` loads `home-iptv.css` into `#iptv-look` and swaps the chosen text and accent colours into the guide and player styles.
+`test-home-iptv.js` checks Home's IPTV player module (`assets/home-iptv.js`): buffer depth and next-gap calculations, provider prebuffer levels and persisted per-channel cushion/format settings, sound and subtitle tracks chosen from a list with the chosen languages taken by the next stream, wiring of play, native playback, stream events, leases and stop, and that `home.html` loads `home-iptv.css` into `#iptv-look` and swaps the chosen text and accent colours into the guide and player styles. Its On demand test checks that Pause sends the buffered lead and the paused picture stays covered until native playback advances. `test-iptv.js` checks that the worker starts with earlier packets and joins the same provider connection across a split TS packet.
+
+The IPTV suites check the legacy pause switch, a delayed player lease release
+during a channel change, and the on-demand handoff from the existing provider
+connection to the USB recording. The Home player test covers freezing before
+the server replies, Play while the recorder starts, and returning to live.
 
 `test-iptv-timeshift.js` runs the recording for pausing live TV: the real
 worker records a local provider's MPEG-TS packets through curl into a folder
