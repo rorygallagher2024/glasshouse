@@ -303,7 +303,7 @@ Click the live banner to show or collapse the current programme’s description.
 
 ### Remote navigation
 
-[Pause live IPTV](#pause-live-iptv) changes the live playback controls while a recording is active.
+[Timeshift](#timeshift) changes the live playback controls while a recording is active.
 
 * **OK:** Shows or hides the playback banner.
 * **Left:** Opens the channel list, a panel on the left of the screen with eight channels of one section, what is on each and how far on it is. The programme band is hidden while the list is open. **Up** / **Down** scroll the list under the focus, which moves only when the list reaches the first or last channel. **Left** and **Right** go through your groups in order, round from the last to the first. **OK** tunes the focused channel and **Back** closes the list, which also closes by itself after 30 seconds without a press.
@@ -460,11 +460,11 @@ A switch on the **TV & Radio** tab of the web dashboard and the TV app, shown wi
 
 ### One connection to the provider
 
-However often a channel is opened at once (the TV’s player opens one up to three times, and the preview and the player overlap), the Glasshouse server reads it from the provider once; the TV’s own player takes a provider’s MPEG-TS channel through the server too. Where the Xtream account says how many connections it allows, a channel beyond that many closes the oldest other one first, the recording for **Pause live IPTV** included, so a provider that drops every stream while too many are open never sees one too many. An app on another device using the same account still counts.
+However often a channel is opened at once (the TV’s player opens one up to three times, and the preview and the player overlap), the Glasshouse server reads it from the provider once; the TV’s own player takes a provider’s MPEG-TS channel through the server too. Where the Xtream account says how many connections it allows, a channel beyond that many closes the oldest other one first, the recording for **Timeshift** included, so a provider that drops every stream while too many are open never sees one too many. An app on another device using the same account still counts.
 
-### Pause live IPTV
+### Timeshift
 
-**Pause live IPTV** is under **TV & Radio → Settings → Guide and playback** on the web dashboard, once a source is ready and the lineup has a channel. **Off** is the default. A previously enabled setting becomes **Always**.
+**Timeshift** is under **TV & Radio → Settings → Guide and playback** on the web dashboard, once a source is ready and the lineup has a channel. **Off** is the default. A previously enabled setting becomes **Always**.
 
 * **On demand** starts a USB recording at the first **Pause**. The live relay keeps up to eight seconds of recent stream data in memory, capped at 4 MiB, so the recording can start shortly before Pause.
 * **Always** starts recording as soon as a supported channel plays full screen, so earlier playback can be rewound while it is still retained.

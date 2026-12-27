@@ -279,7 +279,7 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   `/api/iptv/stream` with `full=1` and receives the worker's tokenized loopback
   URL. The worker runs in a separate process group with a 16 MiB heap
   limit and reads the provider through curl or wget with a VLC User-Agent.
-  See [source limits](development/details/tv-radio.md#pause-live-iptv).
+  See [source limits](development/details/tv-radio.md#timeshift).
 - **On demand** starts the worker through the TV-only
   `POST /api/iptv/pause`. The server subscribes to the active relay before
   probing USB. The relay selects a prefix from the memory tail using the

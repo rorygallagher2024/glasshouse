@@ -7160,8 +7160,8 @@
     "from": "USB stick found, {gb} GB free."
   },
   "home.tv.pauseTitle": {
-    "text": "Pauziranje IPTV-a uživo",
-    "from": "Pause live IPTV"
+    "text": "Timeshift",
+    "from": "Timeshift"
   },
   "home.tv.paused": {
     "text": "Pauzirano",
@@ -21702,8 +21702,8 @@
     "text": "Podešavanja"
   },
   "tv.iptv.pause": {
-    "from": "Pause live channels",
-    "text": "Pauziranje kanala uživo"
+    "from": "Timeshift",
+    "text": "Timeshift"
   },
   "tv.iptv.pl.started": {
     "from": "Reading it now. This takes a minute or so.",
