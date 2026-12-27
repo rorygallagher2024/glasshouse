@@ -18,11 +18,9 @@
  */
 var fs = require('fs');
 var path = require('path');
-var http = require('http');
-var https = require('https');
-var urlLib = require('url');
 var msg = require('./say').msg;
 var util = require('./util');
+var keyed = require('./keyedrequest');
 
 // The Jellyfin apps that open an item from its id, by app id.
 var APPS = { 'org.litefin.app': true };
@@ -34,16 +32,6 @@ var KEY_RE = /^[0-9a-f]{32}$/i;
 var ID_RE = /^[A-Za-z0-9-]{1,64}$/;
 
 var MAX_SERVERS = 5;
-
-/*
- * Root certificates for a TV whose own list is too old for the server's
- * certificate: webOS 4's Node 0.12 predates Let's Encrypt's ISRG Root X1. A
- * request that fails the certificate check is tried once more with these, as
- * lib/fetch does.
- */
-var caFile = path.join(__dirname, 'ca-roots.pem');
-var caPem = null;
-var CERT_RE = /CERT|certificate|SELF_SIGNED|UNABLE_TO_(?:VERIFY|GET)|unable to (?:verify|get)/i;
 
 var stateDir = '/var/lib/tvweb';
 var requestFn = null;
@@ -148,58 +136,18 @@ function ask(base, key, pathQuery, cb) {
   requestFn(base + pathQuery, { Authorization: 'MediaBrowser Client="Glasshouse", Token="' + key + '"', Accept: 'application/json' }, timeoutMs, cb);
 }
 
-function bundledRoots() {
-  if (caPem === null) {
-    try { caPem = fs.readFileSync(caFile, 'utf8'); } catch (e) { caPem = ''; }
-  }
-  return caPem;
-}
-
 /*
  * cb(parsed JSON) for a 200 answer, cb(null, why) for anything else, where why
  * is 'certificate' when the HTTPS certificate was refused, with Glasshouse's
  * own root certificates too.
  */
 function get(address, headers, ms, cb) {
-  request(address, headers, ms, null, function (v, err) {
-    if (v || !err || !CERT_RE.test(String(err.code || '') + ' ' + String(err.message || ''))) return cb(v);
-    var roots = bundledRoots();
-    if (!roots) return cb(null, 'certificate');
-    request(address, headers, ms, roots, function (again, err2) {
-      if (again) return cb(again);
-      cb(null, err2 && CERT_RE.test(String(err2.code || '') + ' ' + String(err2.message || '')) ? 'certificate' : undefined);
-    });
+  keyed.request({ url: address, headers: headers, ms: ms, max: MAX_BODY }, function (err, buf) {
+    if (err) return cb(null, err.kind === 'certificate' ? 'certificate' : undefined);
+    var v = null;
+    try { v = JSON.parse(buf.toString('utf8')); } catch (e) { /* not Jellyfin */ }
+    cb(v);
   });
-}
-
-// cb(parsed JSON) for a 200 answer, cb(null, error) for anything else.
-function request(address, headers, ms, ca, cb) {
-  var done = false;
-  function finish(v, err) { if (!done) { done = true; cb(v, err); } }
-  /** @type {any} */
-  var opts = urlLib.parse(address);
-  opts.headers = headers;
-  if (opts.protocol === 'https:' && util.tlsCurves) opts.ecdhCurve = util.tlsCurves;
-  if (ca) opts.ca = [ca];
-  var req;
-  try {
-    req = (opts.protocol === 'https:' ? https : http).get(opts, function (res) {
-      if (res.statusCode !== 200) { res.resume(); return finish(null); }
-      var body = '', size = 0;
-      res.setEncoding('utf8');
-      res.on('data', function (d) {
-        size += d.length;
-        if (size > MAX_BODY) { req.abort(); return finish(null); }
-        body += d;
-      });
-      res.on('end', function () {
-        try { finish(JSON.parse(body)); } catch (e) { finish(null); }
-      });
-      res.on('error', function () { finish(null); });
-    });
-  } catch (e) { return finish(null, e); }
-  req.on('error', function (e) { finish(null, e); });
-  req.setTimeout(ms, function () { req.abort(); finish(null); });
 }
 
 /*
