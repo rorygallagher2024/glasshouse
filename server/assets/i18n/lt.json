@@ -2764,6 +2764,7 @@
  "pic.cms.saturation": {"from": "Saturation", "text": "Sodrumas"},
  "pic.cms.yellow": {"from": "Yellow", "text": "Geltona"},
  "pic.colour": {"from": "Colour", "text": "Spalva"},
+ "pic.differences": {"text": "Skirtumai nuo numatytųjų LG nustatymų", "from": "Differences from LG’s defaults"},
  "pic.defaultIs": {"from": "Default value: {value}", "text": "Numatytoji reikšmė: {value}"},
  "pic.defaultOption": {"from": "{value} (default)", "text": "{value} (numatytoji)"},
  "pic.defaultSet": {"from": "Put back LG’s default", "text": "Grąžinti LG numatytąją"},

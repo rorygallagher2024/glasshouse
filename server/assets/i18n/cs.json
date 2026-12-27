@@ -2553,6 +2553,7 @@
  "pic.cms.saturation": {"from": "Saturation", "text": "Sytost"},
  "pic.cms.yellow": {"from": "Yellow", "text": "Žlutá"},
  "pic.colour": {"from": "Colour", "text": "Barvy"},
+ "pic.differences": {"text": "Rozdíly oproti výchozímu nastavení LG", "from": "Differences from LG’s defaults"},
  "pic.defaultIs": {"from": "Default value: {value}", "text": "Výchozí hodnota: {value}"},
  "pic.defaultOption": {"from": "{value} (default)", "text": "{value} (výchozí)"},
  "pic.defaultSet": {"from": "Put back LG’s default", "text": "Obnovit výchozí hodnotu LG"},

@@ -22,6 +22,8 @@ Commit first: one check reads the committed files. `--quick` leaves out the two 
 
 The `home` group includes preloading Home and waking it after the screen saver. These checks advance the browser clock to cover several minutes of inactivity.
 
+The Picture tests cover comparisons with LG’s defaults and the saved levels shown on profile cards. Run `node test/test-picture-reset-ui.js` and `node test/test-saved-pictures.js` to check them separately.
+
 ??? note "What some of them need installed"
 
     The browser checks:

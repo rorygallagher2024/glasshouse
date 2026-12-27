@@ -5094,6 +5094,7 @@
  "srv.lgs.avSyncBtSurround.desc": {"text": "Регулирует задержку липсинка для тыловых Bluetooth-колонок на текущем входе.", "from": "Adjusts the lip-sync delay for Bluetooth surround speakers on the current input."},
  "srv.lgs.avSyncWisa": {"text": "Задержка колонок WiSA", "from": "WiSA speakers delay"},
  "srv.lgs.avSyncWisa.desc": {"text": "Регулирует задержку липсинка для колонок WiSA на текущем входе.", "from": "Adjusts the lip-sync delay for WiSA speakers on the current input."},
+ "pic.differences": {"text": "Отличия от стандартных настроек LG", "from": "Differences from LG’s defaults"},
  "pic.defaultIs": {"text": "Значение по умолчанию: {value}", "from": "Default value: {value}"},
  "pic.defaultSet": {"text": "Вернуть значение LG по умолчанию", "from": "Put back LG’s default"},
  "pic.group.reset": {"text": "Сброс", "from": "Reset"},

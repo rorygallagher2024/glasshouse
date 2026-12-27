@@ -4956,6 +4956,7 @@
  "srv.lgs.avSyncBtSurround.desc": {"text": "يضبط تأخير مزامنة الشفاه لسماعات Bluetooth المحيطية في المدخل الحالي.", "from": "Adjusts the lip-sync delay for Bluetooth surround speakers on the current input."},
  "srv.lgs.avSyncWisa": {"text": "تأخير سماعات WiSA", "from": "WiSA speakers delay"},
  "srv.lgs.avSyncWisa.desc": {"text": "يضبط تأخير مزامنة الشفاه لسماعات WiSA في المدخل الحالي.", "from": "Adjusts the lip-sync delay for WiSA speakers on the current input."},
+ "pic.differences": {"text": "الاختلافات عن إعدادات LG الافتراضية", "from": "Differences from LG’s defaults"},
  "pic.defaultIs": {"text": "القيمة الافتراضية: {value}", "from": "Default value: {value}"},
  "pic.defaultSet": {"text": "إعادة القيمة الافتراضية من LG", "from": "Put back LG’s default"},
  "pic.group.reset": {"text": "إعادة الضبط", "from": "Reset"},

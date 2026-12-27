@@ -2800,6 +2800,7 @@
   "pic.cms.saturation": {"text": "Verzadiging", "from": "Saturation"},
   "pic.cms.yellow": {"text": "Geel", "from": "Yellow"},
   "pic.colour": {"text": "Kleur", "from": "Colour"},
+  "pic.differences": {"text": "Verschillen met de standaardwaarden van LG", "from": "Differences from LG’s defaults"},
   "pic.defaultIs": {"text": "Standaardwaarde: {value}", "from": "Default value: {value}"},
   "pic.defaultOption": {"text": "{value} (standaard)", "from": "{value} (default)"},
   "pic.defaultSet": {"text": "Standaardwaarde van LG terugzetten", "from": "Put back LG’s default"},
