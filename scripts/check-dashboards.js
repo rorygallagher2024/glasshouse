@@ -9226,7 +9226,7 @@ async function visitBrightnessKeySettings(browser, base, problems) {
     if (await heading.count() || await stepSel.count() || await styleSel.count()) fail('the section shows with no key set to Brightness');
 
     // The same list can be paired with different handsets. A mixed set stays generic.
-    for (const [ids, family] of [[['MR18'], 'classic'], [['MR22N'], 'pad'], [['MR25GA'], 'compact'],
+    for (const [ids, family] of [[['MR18'], 'classic'], [['MR19'], 'classic'], [['MR22N'], 'pad'], [['MR25GA'], 'compact'],
       [['MR18', 'MR25GA'], 'generic'], [['unknown'], 'generic'], [[], 'generic']]) {
       await page.evaluate(ids => {
         appsData.remoteKeys.remotes = { selected: ids.map(id => ({ id, title: id })) };
@@ -9235,6 +9235,18 @@ async function visitBrightnessKeySettings(browser, base, problems) {
         appsData.remoteKeys.keys.pop();
       }, ids);
       if (!await page.locator('#rk-handset.rk-' + family).count()) fail('wrong diagram for ' + ids.join(','));
+    }
+    // The three buttons at the bottom differ between remotes of the same body (#2889).
+    for (const [id, row] of [['MR18', 'teletext,textoption,livezoom'], ['MR19', 'movies,-,-'], ['MR20', '-,-,movies']]) {
+      const drawn = await page.evaluate(id => {
+        appsData.remoteKeys.remotes = { selected: [{ id, title: id }] };
+        const added = ['teletext', 'textoption', 'livezoom', 'movies'].map(key => ({ key, title: key, action: 'lg' }));
+        appsData.remoteKeys.keys.push(...added);
+        renderRemoteKeys(appsData);
+        appsData.remoteKeys.keys.splice(-added.length);
+        return [...document.querySelectorAll('#rk-handset .rk-media .rk-cap')].map(c => c.dataset.remoteKey || '-').join();
+      }, id);
+      if (drawn !== row) fail('the bottom row of an ' + id + ' is ' + drawn + ', not ' + row);
     }
     await open();
 

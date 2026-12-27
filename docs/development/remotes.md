@@ -15,6 +15,7 @@ The LG remotes Glasshouse knows, with the Remote tab keys each is known to have.
 | [Magic Remote MR22N](#mr22n) | not known | `LGE MR22N` | 16 | yes |
 | [Magic Remote MR21N](#mr21n) | not known | `LGE MR21N` | 16 | yes |
 | [Magic Remote MR20](#mr20) | not known | `LGE MR20` | 13 | yes |
+| [Magic Remote MR19](#mr19) | not known | `LGE MR19` | 13 | yes |
 | [Magic Remote MR18](#mr18) | not known | `LGE MR18` | 15 | yes |
 
 How sure each fact is:
@@ -327,6 +328,36 @@ Where this comes from:
 * The … button opened com.webos.app.screenremote, the Remote tab's 123 button key, though its own NL_BUTTON_CLICK line was not caught
 * Channel up and down were not read from the log on this webOS version, but the owner confirmed they move the Guide's screens
 * The owner confirmed the remote has no Disney+, LG Channels, Rakuten TV, Alexa, Home Hub (house in a circle), ? button, Apps or Info key, has colour keys (not pressed individually, assumed from LG's usual four), and has Play, Pause and a List key, which the Remote tab does not offer
+
+## Magic Remote MR19
+
+<a id="mr19"></a>
+
+Reported by the TV as `LGE MR19` (measured). Has number keys. The list of keys below is every button the remote has.
+
+| Remote tab key | Evidence |
+| :------------- | :------- |
+| Netflix (`netflix`) | documented |
+| Prime Video (`amazon`) | documented |
+| Movies (`movies`) | measured |
+| Microphone (`voice`) | documented |
+| Guide (`guide`) | documented |
+| Input (`input`) | documented |
+| 123 button (`screenremote`) | documented |
+| Channel up (`channelup`) | documented |
+| Channel down (`channeldown`) | documented |
+| Red (`red`) | documented |
+| Green (`green`) | documented |
+| Yellow (`yellow`) | documented |
+| Blue (`blue`) | documented |
+
+Movies was read from the log. The other keys are taken from the photo and were not pressed one at a time.
+
+Where this comes from:
+
+* 65UM7660PLA, webOS 4.5, 27 December 2026 (#2889): an AN-MR19BA, reported by the TV as LGE MR19, its three bottom buttons read from lginput2's NL_BUTTON_CLICK lines in /var/log/messages, from left to right: Movies (KEY_MOVIES), Play (KEY_PLAY) and Pause (KEY_PAUSE). The Remote tab does not offer Play and Pause
+* The owner's photo of the remote beside an MR18: the same body, with number keys, List, the … button, the microphone, Settings, Guide, Netflix, Input, Prime Video and the four colour keys, and no Text, T.Opt, Live Zoom, Disney+, LG Channels, Rakuten TV, Alexa, Home Hub, ? button, Apps or Info key
+* The owner reports that the white button at the bottom left opens Rakuten TV as LG has it, and follows the Remote tab's Movies key rather than its Rakuten TV key
 
 ## Magic Remote MR18
 

@@ -10,13 +10,13 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 
 | Remote tab key | webOS 4–10 | webOS 11 | Home Assistant | Remotes |
 | :------------- | :--------- | :------- | :------------- | :------ |
-| Netflix | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
-| Prime Video | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| Netflix | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| Prime Video | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | Disney+ | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N |
 | LG Channels | yes | yes (where listed) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23 |
 | TV (LG Channels) | yes | yes (where listed) | – | – |
 | Rakuten TV | yes | yes (where listed) | yes | MR25GA, MR24N, MR23, MR22N, MR21N |
-| Movies | yes | yes (where listed) | yes | MR20 |
+| Movies | yes | yes (where listed) | yes | MR20, MR19 |
 | Hulu | yes | yes (where listed) | – | – |
 | BBC iPlayer | yes | yes (where listed) | – | – |
 | Freeview Play | yes | yes (where listed) | – | – |
@@ -34,43 +34,43 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | Alexa | yes | yes (blocks Alexa) | yes | MR25GA, MR24N, MR23, MR22N, MR21N |
 | Google Assistant | yes | yes (where listed) | yes | MR22N, MR21N |
 | Yandex Alice | yes | yes (where listed) | – | – |
-| Microphone | yes | yes (where listed) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| Microphone | yes | yes (where listed) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | Apps | yes | yes (where listed) | – | – |
 | Home Hub | yes (key table checked) | yes | yes | MR26GA, MR26GABR, MR26GC, MR25GA |
 | AI | – | yes (turns off voice) | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23 |
 | ? button | yes | yes | yes | MR26GA, MR26GABR, MR26GC, MR25GA |
 | ? button, held | – | yes | – | MR26GA, MR26GABR, MR26GC, MR25GA |
-| 123 button | yes (incl. webOS 4) | – | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| 123 button | yes (incl. webOS 4) | – | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | Text | yes (incl. webOS 4) | – | – | MR18 |
 | T.Opt | yes (incl. webOS 4) | – | – | MR18 |
 | Live Zoom | yes (incl. webOS 4) | – | – | MR18 |
 | AD | yes (incl. webOS 4) | – | – | – |
 | List / Guide | yes (incl. webOS 4) | – | – | – |
-| 1 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
-| 2 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
-| 3 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
-| 4 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
-| 5 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
-| 6 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
-| 7 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
-| 8 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
-| 9 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
-| 0 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
-| Channel up | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
-| Channel down | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| 1 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| 2 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| 3 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| 4 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| 5 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| 6 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| 7 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| 8 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| 9 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| 0 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| Channel up | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| Channel down | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | Previous channel | yes (incl. webOS 4) | – | – | – |
 | Recent | yes | – | – | – |
-| Guide | yes | yes | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
-| Input | yes | yes (key handler patch) | – | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
-| Settings | yes | yes (where listed) | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| Guide | yes | yes | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| Input | yes | yes (key handler patch) | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| Settings | yes | yes (where listed) | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | TV | yes | yes (where listed) | – | – |
 | Search | yes | yes (where listed) | – | – |
 | Info | yes | yes (where listed) | – | – |
 | Help | yes | yes (where listed) | – | – |
-| Red | yes | yes (observes presses) | yes | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
-| Green | yes | yes (observes presses) | yes | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
-| Yellow | yes | yes (observes presses) | yes | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
-| Blue | yes | yes (observes presses) | yes | MR24N, MR23, MR22N, MR21N, MR20, MR18 |
+| Red | yes | yes (observes presses) | yes | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| Green | yes | yes (observes presses) | yes | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| Yellow | yes | yes (observes presses) | yes | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| Blue | yes | yes (observes presses) | yes | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | F1 | yes | – | – | – |
 | F2 | yes | – | – | – |
 | F3 | yes | – | – | – |

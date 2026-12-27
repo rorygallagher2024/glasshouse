@@ -2937,8 +2937,8 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 .rk-classic .rk-shortcuts{--span:154px;top:504px;grid-template-columns:1fr 38px 1fr}
 .rk-handset.rk-classic .rk-shortcuts .rk-cap:not(:nth-child(2)){width:55px;height:27px;font-size:12.5px}
 .rk-classic .rk-colours{top:548px;--span:140px}
-.rk-classic .rk-media{top:580px;--span:119px}
-.rk-handset.rk-classic .rk-media .rk-cap{height:25px}
+.rk-classic .rk-media{top:580px;--span:125px}
+.rk-handset.rk-classic .rk-media .rk-cap{width:39px;height:25px;font-size:12.5px}
 .rk-handset.rk-pad{--span:124px;width:162px;border-radius:48% 48% 44% 44% / 8% 8% 7% 7%}
 .rk-pad .rk-top{top:17px;--span:80px}
 .rk-handset.rk-pad .rk-digits{top:56px;--span:136px;row-gap:4px}
