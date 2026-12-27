@@ -457,9 +457,10 @@ if [ "$home_on" -eq 1 ]; then
   start_server
 fi
 
-# On webOS 11, with LG's Home hidden while the TV starts, sam has started
-# Glasshouse Home's app from LG's system-app folder in its place
-# (lib/home-takeover.js): nothing to mount, and sam would refuse the reread.
+# On webOS 11, a release up to 0.197.0 may have left a copy of Glasshouse Home's
+# app in LG's system-app folder, which sam starts in LG's Home's place until the
+# server has retired it (lib/home-takeover.js): nothing to mount, and sam would
+# refuse the reread.
 homecopy=/media/system/apps/usr/palm/applications/com.webos.app.home
 if [ "$home_os" -eq 1 ] && [ -f "$homecopy/.glasshouse-home" ] &&
    grep -q '"enabled"[[:space:]]*:[[:space:]]*true' /var/lib/tvweb/home.json 2>/dev/null &&

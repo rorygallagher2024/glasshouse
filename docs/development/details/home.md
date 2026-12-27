@@ -300,7 +300,7 @@ Four presets apply layout and appearance bundles in one click without changing y
 
 Every setting remains editable afterwards, and **Undo** puts the previous visual settings back.
 
-* **Starting up** (above **Home customisation**, applying to whichever launcher is active): Open Home at power-on (all launchers), plus Let LG's Home open at power-on, Unresponsive remote control after a wake, and Hide LG's Home while the TV starts while any takeover launcher (Glasshouse Home, Minimal, Community, or Custom) is active.
+* **Starting up** (above **Home customisation**, applying to whichever launcher is active): Open Home at power-on (all launchers), plus Let LG's Home open at power-on, Unresponsive remote control after a wake, and Hide LG's Home while any takeover launcher (Glasshouse Home, Minimal, Community, or Custom) is active.
 * While Glasshouse Home is on:
     * **Layout:** Alternative View, Rows along the bottom, Centre the rows, Space under the clock, Clock position, Icon shape.
     * **Navigation:** Return to the last input when an app closes, wheel direction and sounds for pointer and button navigation.
@@ -399,11 +399,25 @@ LG's own input list (Home Hub on webOS 9) shows it as an input, named after the 
 
 Switching it off, or switching Glasshouse Home off, takes the input away and makes the last input the TV used before it the one it starts on again. So does a Glasshouse server that stops or fails to start: the watchdog takes the input away, so the TV starts on its last input as before. Tried on an OLED65B8SLC (webOS 4.4.3), an OLED42C24LA (webOS 9.2.2) and an OLED65C45LA (webOS 11.2.0).
 
+#### Hide LG's Home
+
+Off by default, and offered on webOS 7 to 11 while Glasshouse Home, or a launcher in its place, is on, except where Glasshouse Home runs beside LG's Home (webOS 8 from 8.4, and webOS TV Lite). LG's Home then opens only when you choose it, from the **LG Home** tile or **Choose your launcher**.
+
+* **As the TV starts:** The TV starts on Glasshouse Home, as with [Start on Glasshouse Home](#start-on-glasshouse-home-experimental), which is not shown with this on. With [Start on Glasshouse IPTV](tv-radio.md#start-on-glasshouse-iptv-experimental) on, it starts on Glasshouse IPTV. **Home** pressed before Glasshouse has started can still show LG's Home on some TVs, until Glasshouse Home takes its place.
+* **Holding Home** does nothing.
+* **If Glasshouse Home does not open or stops answering**, it is closed and opened again rather than LG's Home, up to three times. After that the screen is left as it is, which can be black, until you open an app or restart the TV. Ten minutes without a failure allow three more tries.
+
+None of LG's files are changed for it. LG's own setting that opens its Home at power-on is held off, and put back when this is switched off. If the Glasshouse server stops, LG's Home takes its place back. If Glasshouse does not run at all, as after a firmware update that removes root, the logo shows for two minutes and LG's Home then opens; choose another input and the TV starts on that one from then on.
+
+Up to 0.197.0 this was **Hide LG's Home while the TV starts**, on webOS 9 and 11, which changed what LG's Home starts with and could leave the TV without a Home until it was put back over SSH. A TV that had it on has **Hide LG's Home** on after the update, and LG's own files are put back. On webOS 11, the TV has to restart once before LG's Home can open again.
+
+Not yet tried on a TV. The input it starts on is the one Start on Glasshouse Home uses.
+
 #### After a cold start
 
 Glasshouse takes a while to start after the TV has been fully off. Until it is ready, Home shows a short list of the apps and inputs on your Home, in the same order, and OK opens one straight away. Home itself takes over once it is ready and the remote has been still for a moment.
 
-The list is there on webOS 2 to 6, where the Home key opens it, and on any TV with **Start on Glasshouse Home** on. It is what Home showed last, so it appears from the first start after Home has been opened once. Saved web pages, AirPlay, LG Home and the apps in **More apps** are not in it.
+The list is there on webOS 2 to 6, where the Home key opens it, and on any TV with **Start on Glasshouse Home** or **Hide LG's Home** on. It is what Home showed last, so it appears from the first start after Home has been opened once. Saved web pages, AirPlay, LG Home and the apps in **More apps** are not in it.
 
 #### Navigation
 

@@ -17,7 +17,7 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
 <script src="early/devicons.js"></script>
 <script src="early/list.js"></script>
 <script src="early/home-early.js"></script>
-<!-- What this page opens itself where the server does not answer, with Start on Glasshouse IPTV on only (lib/iptvstart.js). -->
+<!-- What this page opens itself where the server does not answer, with Start on Glasshouse IPTV on (lib/iptvstart.js). -->
 <script src="start.js"></script>
 <script>
 /*
@@ -30,7 +30,9 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
  * brings it to the front, as it does on a wake or when Home is left for it.
  *
  * A server that does not come back is the watchdog's to undo: tvwebctl takes
- * the input away and opens the TV's last physical input in its place.
+ * the input away and opens the TV's last physical input in its place. Where
+ * nothing of Glasshouse runs any more, as after a firmware update that removes
+ * root, no answer for SILENT_MS opens the TV's Home, which is then LG's.
  *
  * With Start on Glasshouse IPTV on it opens Glasshouse IPTV instead, and
  * where the server has not by GIVE_UP_MS, as slow to start or gone along with
@@ -43,6 +45,8 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
   var RETRY_MS = 700;
   var ASLEEP_MS = 2000;
   var GIVE_UP_MS = 60000;
+  var SILENT_MS = 120000;
+  var TV_HOME = 'com.webos.app.home';
   var timer = null, lateTimer = null, giveUpTimer = null;
   var start = window.glasshouseStart || null;
   // The list is Home's.
@@ -63,7 +67,7 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
 
   function waitForServer() {
     clearTimeout(giveUpTimer);
-    if (start) giveUpTimer = setTimeout(openFallback, GIVE_UP_MS);
+    giveUpTimer = setTimeout(openFallback, start ? GIVE_UP_MS : SILENT_MS);
   }
   function openFallback() {
     clearTimeout(giveUpTimer);
@@ -76,7 +80,7 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
         // Refused, as while the TV still starts: tried again, and the server still asked.
         if (!r || !r.returnValue) giveUpTimer = setTimeout(openFallback, 5000);
       };
-      bridge.call('luna://com.webos.applicationManager/launch', JSON.stringify({ id: start.fallback }));
+      bridge.call('luna://com.webos.applicationManager/launch', JSON.stringify({ id: start ? start.fallback : TV_HOME }));
     } catch (e) {}
   }
 
@@ -104,6 +108,8 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
         waitForServer();
         return later(ASLEEP_MS);
       }
+      // Home is on its way: only a server that says nothing is given up on.
+      if (r && !start) waitForServer();
       later();
     };
     x.onerror = x.ontimeout = function () { later(); };
