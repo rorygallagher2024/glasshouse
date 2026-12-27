@@ -6382,8 +6382,17 @@ function startLayoutAvailable() { return /^9\./.test(String(webosVersion || ''))
  * Where LG's Home can be kept off the screen while the TV starts: an empty
  * layout on webOS 9, and on webOS 11 Glasshouse Home's app in LG's
  * system-app folder, which sam starts in its place (lib/home-takeover.js).
+ * webOS 11.0.0 has refused to open that app on each TV tried, a C6 (#2242) and
+ * a QNED82B (#2310), and the screen then stays black for that start, so it is
+ * not offered there, nor on a version this TV has refused it on. Where it is
+ * already on it stays, to be switched off.
  */
-function hideAtStartAvailable() { return startLayoutAvailable() || flutterHome(); }
+function hideAtStartAvailable() {
+  if (startLayoutAvailable()) return true;
+  if (!flutterHome()) return false;
+  return readConfig().hideLgHomeAtStart === true ||
+    (!/^11\.0\.0($|\D)/.test(String(webosVersion)) && !takeover.startCopyRefused());
+}
 
 function init(opts) {
   opts = opts || {};

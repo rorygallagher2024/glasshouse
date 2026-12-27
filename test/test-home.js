@@ -4811,6 +4811,42 @@ step('webOS 11: hidden while the TV starts, Glasshouse Home is what sam starts a
   });
 });
 
+step('webOS 11: hiding LG\'s Home at start is not offered where the TV refuses it (#2310)', function (done) {
+  var opts = { lgSysAppDir: path.join(dir, 'system-apps', LG_HOME), groupFile: path.join(dir, 'no-group') };
+  var refusedFile = path.join(dir, 'home-start-copy-refused');
+  function offered(file, version, refusedOn, cb) {
+    opts.webosVersion = version;
+    start(file, opts);
+    if (refusedOn) fs.writeFileSync(refusedFile, refusedOn + '\n');
+    home.status(function (st) { cb(st.hideLgHomeAtStartAvailable); });
+  }
+  offered({}, '11.0.0', null, function (first) {
+    assert.strictEqual(first, false, 'not on 11.0.0');
+    home.setHideLgHomeAtStart({ hideLgHomeAtStart: true }, function (r) {
+      assert.strictEqual(r.ok, false, 'nor switched on by a page still open');
+      offered({}, '11.2.0', null, function (later) {
+        assert.strictEqual(later, true, 'on a later version');
+        offered({}, '11.2.0', '11.2.0', function (refused) {
+          assert.strictEqual(refused, false, 'not on a version this TV refused it on');
+          offered({}, '11.2.0', '11.0.0', function (updated) {
+            assert.strictEqual(updated, true, 'again after a TV update');
+            offered({ hideLgHomeAtStart: true }, '11.0.0', '11.0.0', function (on) {
+              assert.strictEqual(on, true, 'kept where it is on, to be switched off');
+              home.setHideLgHomeAtStart({ hideLgHomeAtStart: false }, function (off) {
+                assert.ok(off.ok, off.error);
+                home.status(function (st) {
+                  assert.strictEqual(st.hideLgHomeAtStartAvailable, false, 'and gone once it is off');
+                  done();
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 /*
  * #2242: on a C6 (webOS 11.0.0) sam ran the copy but refused every launch of
  * Home with handle_drm_status, so the Home key did nothing. Glasshouse reads
@@ -4843,7 +4879,7 @@ step('webOS 11: a TV that refuses to open the start copy goes back to the mount 
   }
   var REFUSED = '2026-12-18T21:00:14.1Z [14.1] user.info sam [] SAM APP_LAUNCH_ERR {"app_id":"com.webos.app.home","reason":"return_false","where":"handle_drm_status"} err: Failed to identify a proper DRM file\n';
   fs.writeFileSync(log, '');
-  start(null, { webosVersion: '11.0.0', lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group'), systemLog: log });
+  start({ hideLgHomeAtStart: true }, { webosVersion: '11.0.0', lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group'), systemLog: log });
   fs.mkdirSync(sysApps);
   tv.nudgeIgnored = true;
   home.setHideLgHomeAtStart({ hideLgHomeAtStart: true }, function (r0) {
@@ -4890,7 +4926,7 @@ step('webOS 11: a refusal at a press of Home, later in the start, falls back in 
   function copyInfo() { return JSON.parse(fs.readFileSync(path.join(copyDir, 'appinfo.json'), 'utf8')); }
   var REFUSED = '2026-12-19T07:47:01.1Z [61.1] user.info sam [] SAM APP_LAUNCH_ERR {"app_id":"com.webos.app.home","reason":"return_false","where":"handle_drm_status"} err: Failed to identify a proper DRM file\n';
   fs.writeFileSync(log, '');
-  start(null, { webosVersion: '11.0.0', lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group'), systemLog: log, refusalPollMs: 1000 });
+  start({ hideLgHomeAtStart: true }, { webosVersion: '11.0.0', lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group'), systemLog: log, refusalPollMs: 1000 });
   fs.mkdirSync(sysApps);
   tv.nudgeIgnored = true;
   home.setHideLgHomeAtStart({ hideLgHomeAtStart: true }, function (r0) {
@@ -4951,7 +4987,7 @@ step('webOS 11: where sam keeps the refused copy for the rest of the start, Home
   function copyInfo() { return JSON.parse(fs.readFileSync(path.join(copyDir, 'appinfo.json'), 'utf8')); }
   var REFUSED = '2026-12-19T17:11:53.9Z [61.1] user.info sam [] SAM APP_LAUNCH_ERR {"app_id":"com.webos.app.home","reason":"return_false","where":"handle_drm_status"} err: Failed to identify a proper DRM file\n';
   fs.writeFileSync(log, '');
-  start(null, { webosVersion: '11.0.0', lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group'), systemLog: log, refusalPollMs: 1000 });
+  start({ hideLgHomeAtStart: true }, { webosVersion: '11.0.0', lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group'), systemLog: log, refusalPollMs: 1000 });
   fs.mkdirSync(sysApps);
   tv.nudgeIgnored = true;
   home.setHideLgHomeAtStart({ hideLgHomeAtStart: true }, function (r0) {
