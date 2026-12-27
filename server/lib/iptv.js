@@ -1635,6 +1635,18 @@ function publicPlaylist(p) {
   return out;
 }
 
+// The TV's two-letter country code as privacy.js records it, or '' when absent or invalid.
+var stateRoot = '';
+function tvCountry() {
+  if (!stateRoot) return '';
+  try {
+    var cc = fs.readFileSync(path.join(stateRoot, 'country'), 'utf8').trim().toLowerCase();
+    return /^[a-z]{2}$/.test(cc) ? cc : '';
+  } catch (e) {
+    return '';
+  }
+}
+
 function status() {
   if (memoryRead.total === null) {
     try {
@@ -1644,6 +1656,7 @@ function status() {
   }
   return {
     ok: true,
+    country: tvCountry(),
     playlists: config.playlists.map(publicPlaylist),
     selected: selection.favourites.length,
     maxSelected: lineupLib.LIMITS.favourites,
@@ -4391,7 +4404,7 @@ function fireReminder(r) {
  */
 function init(opts) {
   opts = opts || {};
-  if (opts.stateDir) dir = path.join(opts.stateDir, 'iptv');
+  if (opts.stateDir) { stateRoot = opts.stateDir; dir = path.join(opts.stateDir, 'iptv'); }
   if (opts.launch) launchFn = opts.launch;
   if (opts.clients) clientsFn = opts.clients;
   if (opts.version) version = opts.version;
