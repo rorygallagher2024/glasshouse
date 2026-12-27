@@ -2,8 +2,7 @@
  * test/test-iptv-timeshift-subs.js - the timeshift worker's subtitle tap:
  * a control line after the job turns it on and off, the PAT and PMT of the
  * pumped stream give the channel's subtitle tracks, and while on, the
- * packets of the subtitle PIDs and the video's PTS reach the parent, in the
- * order the player was sent them.
+ * DVB packets, decoded teletext cues and the video clock reach the parent.
  *
  * Strict ES5: runs on node 0.12. Sizes are small and the provider sends
  * packets when the test says, so nothing waits on a rate or a clock.
@@ -17,6 +16,8 @@ var spawn = require('child_process').spawn;
 var waitFor = require('./wait-for').waitFor;
 var allocBuffer = require('../server/lib/util').allocBuffer;
 var toBuffer = require('../server/lib/util').toBuffer;
+var tsFixture = require('./fixtures/ts');
+var text = require('./fixtures/teletext');
 
 console.log('Running test-iptv-timeshift-subs.js ...');
 
@@ -29,7 +30,7 @@ if (!CURL.length) {
 CURL = CURL[0];
 
 var PACKET = 188;
-var VIDEO = 0x100, SUBPID = 0x961, TELPID = 0x962, PMT = 0x1000;
+var VIDEO = 0x100, ENG = 0x101, DEU = 0x102, SUBPID = 0x961, TELPID = 0x962, PMT = 0x1000;
 
 // ---------------------------------------------------------------- an MPEG-TS stream
 
@@ -70,11 +71,19 @@ function pmtPacket() {
   function es(type, pid, desc) {
     return [type, 0xe0 | ((pid >> 8) & 31), pid & 255, 0xf0 | ((desc.length >> 8) & 15), desc.length & 255].concat(desc);
   }
-  body = body.concat(es(0x02, VIDEO, []));
+  body = body.concat(es(0x02, VIDEO, []),
+    es(0x03, ENG, [10, 4, 101, 110, 103, 0]), es(0x03, DEU, [10, 4, 100, 101, 117, 0]));
   body = body.concat(es(0x06, SUBPID, [0x59, 8, 0x65, 0x6e, 0x67, 0x10, 0x00, 0x01, 0x00, 0x00]));
-  body = body.concat(es(0x06, TELPID, [0x56, 5, 0x65, 0x6e, 0x67, 0x11, 0x28]));
+  body = body.concat(es(0x06, TELPID, [0x56, 5, 0x64, 0x65, 0x75, 0x17, 0x77]));
   return ts(PMT, 1, section(0x02, body));
 }
+function captionStream(pts, line, clear) {
+  var units = [text.header(7, 0x77, true), text.row(7, 20, line)];
+  if (clear) units.push(text.header(7, 0x77, true));
+  units.push(text.header(7, 0, false));
+  return tsFixture.patPackets([PMT], 0).concat(pmtPacket(), videoPes(pts), text.pes(TELPID, pts, units));
+}
+
 // A video PES carrying one PTS.
 function videoPes(pts) {
   var body = [0x80, 0x80, 5,
@@ -103,7 +112,7 @@ function subPes(pts, segType, page, data) {
 // ---------------------------------------------------------------- the provider
 
 // The provider's response, kept writable: packets queue until it drains.
-var queue = [], live = null, playerRes = null, draining = false;
+var queue = [], live = null, playerRes = null, draining = false, sent = 0;
 var provider = http.createServer(function (req, res) {
   res.writeHead(200, { 'Content-Type': 'video/mp2t' });
   live = res;
@@ -116,7 +125,7 @@ function flush() {
   }
   if (draining && live) live.once('drain', function () { draining = false; flush(); });
 }
-function pushPacket(p) { queue.push(p); flush(); }
+function pushPacket(p) { sent += p.length; queue.push(p); flush(); }
 function push(list) {
   if (Buffer.isBuffer(list)) return pushPacket(list);
   for (var i = 0; i < list.length; i++) pushPacket(list[i]);
@@ -130,6 +139,7 @@ var token = '0123456789abcdef0123456789abcdef';
 var child = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'lib', 'iptv-timeshift-worker.js')],
   { stdio: ['pipe', 'pipe', 'pipe'] });
 var msgs = [], stdout = '';
+child.stdout.setEncoding('utf8');
 child.stdout.on('data', function (d) {
   stdout += d;
   var i;
@@ -168,14 +178,48 @@ step('the worker starts and listens', function (done) {
   provider.listen(0, '127.0.0.1', function () {
     var url = 'http://127.0.0.1:' + provider.address().port + '/live.ts';
     child.stdin.write(JSON.stringify({ url: url, ua: 'test', client: CURL, dir: dir, maxBytes: PACKET * 2000,
-      chunkBytes: PACKET * 20, token: token, statusMs: 20, prerollBytes: PACKET * 4 }) + '\n');
+      chunkBytes: PACKET * 20, program: 1, token: token, statusMs: 20, prerollBytes: PACKET * 4 }) + '\n');
     waitFor(function () { return lastPort() > 0; }, done, 'port report');
+  });
+});
+
+step('both sound choices play from the same file place with subtitles intact', function (done) {
+  var eng = ts(ENG, 1, bytes([0x41])), deu = ts(DEU, 1, bytes([0x42]));
+  var sub = ts(SUBPID, 1, bytes([0x43])), picture = videoPes(90000);
+  var recorded = Buffer.concat([patPacket(), pmtPacket(), picture, eng, deu, sub]);
+  push(recorded);
+  var url = 'http://127.0.0.1:' + lastPort() + '/' + token + '/live.ts?audio=';
+  function hear(pid, resume, wanted, cb) {
+    var received = toBuffer(''), before = msgs.length, result;
+    var request = http.get(url + pid + resume, function (res) {
+      assert.strictEqual(res.statusCode, 200);
+      result = res;
+      res.on('data', function (chunk) { received = Buffer.concat([received, chunk]); });
+    });
+    waitFor(function () {
+      return received.length >= 5 * PACKET && msgs.slice(before).some(function (m) { return m.sound && m.sound.chosen === pid; });
+    }, function () {
+      assert.strictEqual(received.length, 5 * PACKET, 'exactly one audio packet plays');
+      assert.deepEqual(received.slice(2 * PACKET), Buffer.concat([picture, wanted, sub]));
+      var sound = msgs.slice(before).filter(function (m) { return m.sound; })[0].sound;
+      assert.deepEqual(sound.audio.map(function (track) { return track.pid; }), [ENG, DEU]);
+      result.once('close', cb);
+      request.destroy();
+    }, 'picture, selected sound and subtitle');
+  }
+  hear(ENG, '', eng, function () {
+    hear(DEU, '&resume=0.1', deu, function () {
+      hear(DEU, '&resume=0.1', deu, function () {
+        assert.deepEqual(fs.readFileSync(path.join(dir, token + '-0.ts')), recorded);
+        done();
+      });
+    });
   });
 });
 
 step('a control line after the job is accepted', function (done) {
   // The stream starts flowing: curl requests it, the provider answers.
-  push(patPacket());
+  push(tsFixture.patPackets([PMT], 0));
   push(pmtPacket());
   push(videoPes(90000));
   // The player attaches: the tap reads what pump() sends it.
@@ -187,7 +231,7 @@ step('a control line after the job is accepted', function (done) {
     // Tables only, no forwarding yet: Home has only asked what the channel has.
     child.stdin.write(JSON.stringify({ k: 'subs', on: true }) + '\n');
     // PSI repeats as a real stream does, so the tap reads it from the pumped bytes.
-    push(patPacket());
+    push(tsFixture.patPackets([PMT], 0));
     push(pmtPacket());
     push(videoPes(90000));
     waitFor(function () { return subMsgs().some(function (s) { return s.t; }); }, function () {
@@ -206,24 +250,27 @@ step('the PAT and PMT give the channel\'s subtitle tracks', function (done) {
     var dvb = t.filter(function (x) { return x.dvb; })[0];
     var tel = t.filter(function (x) { return !x.dvb; })[0];
     assert.ok(dvb, 'a DVB track'); assert.equal(dvb.id, 'D2401-1'); assert.equal(dvb.lang, 'eng');
-    assert.ok(!tel, 'teletext is not listed, waiting for its own change');
+    assert.ok(tel, 'a teletext track');
+    assert.strictEqual(tel.id, '777');
+    assert.strictEqual(tel.lang, 'deu');
     done();
   }, 'tracks', 2000);
 });
 
 step('subtitle packets and the video clock come while on', function (done) {
-  // The player fell behind the small buffer: attach again and keep the stream fed.
+  // Attach again and keep the stream fed.
   var player = http.get('http://127.0.0.1:' + lastPort() + '/' + token + '/live.ts', function (res) {
+    playerRes = res;
     res.on('data', function () {});
   });
   var fed = setInterval(function () {
-    push(patPacket());
+    push(tsFixture.patPackets([PMT], 0));
     push(pmtPacket());
     push(videoPes(90000));
     push(subPes(90000, 0x10, 1, [0x00, 0x00, 0x03, 0xfc, 0, 0, 0, 0, 0, 0, 0x03, 0xff, 0xf0, 0, 0, 0, 0]));
     push(videoPes(180000));
   }, 40);
-  // Wait for the whole picture: a forwarded packet and the clock at both PTSes.
+  // Wait for a forwarded packet and a clock spanning both PTS values.
   waitFor(function () {
     var fwd = subMsgs().filter(function (s) { return s.p; });
     var clk = subMsgs().filter(function (s) { return s.v; });
@@ -246,7 +293,7 @@ step('an ask while the player reads nothing still gets the tracks', function (do
   // pump stands still, and the recording keeps its bytes on the stick alone.
   if (playerRes) { try { playerRes.destroy(); } catch (e) {} playerRes = null; }
   child.stdin.write(JSON.stringify({ k: 'subs', on: false }) + '\n');
-  push(patPacket());
+  push(tsFixture.patPackets([PMT], 0));
   push(pmtPacket());
   push(videoPes(450000));
   var before = subMsgs().length;
@@ -274,7 +321,7 @@ step('a new connection re-anchors the clock', function (done) {
   again.on('error', function () {});
   // The recorder must run on for the new place to have bytes to read.
   var fed2 = setInterval(function () {
-    push(patPacket());
+    push(tsFixture.patPackets([PMT], 0));
     push(pmtPacket());
     push(videoPes(270000));
   }, 40);
@@ -309,6 +356,64 @@ step('a seek mid-search leaves one search and a live recording', function (done)
   }, 'searches replaced cleanly', 8000);
 });
 
+step('teletext and its clock follow rewind, plain reconnect and resume', function (done) {
+  var url = 'http://' + provider.address().address + ':' + lastPort() + '/' + token + '/live.ts';
+  var freshFrom, client;
+  function fresh() { return subMsgs().slice(freshFrom); }
+  function reconnect(query) {
+    if (client) client.destroy();
+    freshFrom = subMsgs().length;
+    client = http.get(url + query, function (res) { res.resume(); });
+    client.on('error', function () {});
+  }
+  function cues() {
+    return fresh().reduce(function (list, sub) { return list.concat(sub.x || []); }, []);
+  }
+  function saw(base, pts, line) {
+    return fresh().some(function (sub) { return sub.c; }) &&
+      fresh().some(function (sub) { return sub.v && sub.v[0] === base; }) &&
+      sawCue(pts, line);
+  }
+  function sawCue(pts, line) {
+    return cues().some(function (cue) { return cue[1] === pts && cue[2][0] === line; });
+  }
+  function rewind() {
+    reconnect('?behind=999999');
+    waitFor(function () {
+      return saw(90000, 90000, 'Grün') && sawCue(810000, 'Live') &&
+        cues().some(function (cue) { return cue[0] === '777' && !cue[2].length; });
+    }, function () {
+      reconnect('');
+      waitFor(function () { return fresh().some(function (sub) { return sub.c; }); }, function () {
+        push(captionStream(990000, 'Neu'));
+        waitFor(function () { return saw(990000, 990000, 'Neu'); }, function () {
+          var next = captionStream(1080000, 'Später');
+          push(next.concat(next, next));
+          waitFor(function () { return saw(990000, 1080000, 'Später'); }, function () {
+            reconnect('?resume=1000.27');
+            waitFor(function () { return saw(1080000, 1080000, 'Später'); }, function () {
+              var messages = fresh(), clock = messages.filter(function (sub) { return sub.v; })[0];
+              var firstCue = messages.filter(function (sub) { return sub.x; })[0];
+              assert.ok(messages.indexOf(clock) < messages.indexOf(firstCue), 'the clock arrives before the first cue');
+              done();
+            }, 'new origin and cue after sound resume');
+          }, 'second PTS in the plain connection');
+        }, 'new origin and cue after plain reconnect');
+      }, 'plain reconnect starts a cue run');
+    }, 'earlier clock, text and clear after rewind');
+  }
+  push(captionStream(90000, 'Grün', true));
+  waitFor(function () { return statusMsgs().some(function (m) { return m.s[0] === sent; }); }, function () {
+    reconnect('?live=1');
+    waitFor(function () { return fresh().some(function (sub) { return sub.c; }); }, function () {
+      push(captionStream(810000, 'Live'));
+      waitFor(function () {
+        return sawCue(810000, 'Live') && fresh().some(function (sub) { return sub.v && sub.v[1] === 810000; });
+      }, rewind, 'live cue and higher PTS before rewind');
+    }, 'live connection starts a cue run');
+  }, 'rewind material recorded');
+});
+
 step('no message of the tap reached the parent\'s line cap', function (done) {
   // A caption's worth of packets would be the biggest line the tap ever says.
   assert.ok(maxLine > 0 && maxLine < 16 * 1024, 'widest line was ' + maxLine + ' bytes');
@@ -322,9 +427,9 @@ step('a control line turns the tap off again', function (done) {
     var before = subMsgs().length;
     push(subPes(270000, 0x10, 1, [0x00, 0x00, 0x03, 0xfc, 0, 0, 0, 0, 0, 0, 0x03, 0xff, 0xf0, 0, 0, 0, 0]));
     push(videoPes(360000));
+    push(captionStream(360000, 'Aus'));
     setTimeout(function () {
-      var fresh = subMsgs().slice(before).filter(function (s) { return s.p || s.v; });
-      assert.equal(fresh.length, 0, 'nothing forwarded after off');
+      assert.equal(subMsgs().slice(before).length, 0, 'nothing forwarded after off');
       done();
     }, 800);
   }, 600);

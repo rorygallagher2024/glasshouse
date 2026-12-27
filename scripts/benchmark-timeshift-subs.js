@@ -1,8 +1,8 @@
 /*
- * scripts/benchmark-timeshift-subs.js - the memory the subtitle tap costs
+ * scripts/benchmark-timeshift-subs.js - memory and CPU cost of the subtitle tap
  *
- * Runs the real timeshift session against a local provider, and reports the
- * RSS of the server process and the worker with the tap off, tables-only,
+ * Runs the timeshift worker against a local provider and reports the RSS
+ * and CPU time of the driver and worker with the tap off, tables-only,
  * and forwarding, over a few seconds of pumped stream.
  *
  * node scripts/benchmark-timeshift-subs.js
@@ -12,27 +12,21 @@ var os = require('os');
 var path = require('path');
 var http = require('http');
 var spawn = require('child_process').spawn;
-function alloc(n, f) {
-  var b = typeof Buffer.alloc === 'function' ? Buffer.alloc(n) : new Buffer(n);
-  b.fill(f === undefined ? 0 : f);
-  return b;
-}
-function buf(list) { return typeof Buffer.from === 'function' ? Buffer.from(list) : new Buffer(list); }
+var text = require('../test/fixtures/teletext');
+var util = require('../server/lib/util');
 
-var PACKET = 188;
-// The old nodes of the test lanes lack a few calls newer ones have, so this
-// script carries its own shims and names its temp folder itself.
+var PACKET = 188, TXT = 0x962;
 var dir = path.join(os.tmpdir(), 'ts-bench-' + process.pid + '-' + Date.now());
 
 // A provider streaming a constant bit rate of plausible TS: PAT/PMT each
-// 40th packet, video PES frames at 25/s, a DVB subtitle PES every 2 s.
+// 40th packet, video PES frames, and periodic DVB and teletext PES packets.
 function crc32mpeg2(b, from, to) {
   var crc = 0xffffffff;
   for (var i = from; i < to; i++) { crc ^= b[i] << 24; for (var j = 0; j < 8; j++) crc = (crc & 0x80000000) ? ((crc << 1) ^ 0x04c11db7) >>> 0 : (crc << 1) >>> 0; }
   return crc >>> 0;
 }
 function pkt(pid, pusi, payload) {
-  var p = alloc(PACKET); p.fill(0xff);
+  var p = util.allocBuffer(PACKET); p.fill(0xff);
   p[0] = 0x47; p.writeUInt16BE(((pusi ? 0x4000 : 0) | pid) & 0x7fff, 1); p[3] = 0x10;
   for (var i = 0; i < payload.length; i++) p[4 + i] = payload[i];
   return p;
@@ -40,41 +34,63 @@ function pkt(pid, pusi, payload) {
 function sec(id, body) {
   var len = body.length + 4;
   var full = [id, 0xb0 | ((len >> 8) & 15), len & 255].concat(body);
-  var crc = crc32mpeg2(buf(full), 0, full.length);
-  return buf([0].concat(full, [(crc >> 24) & 255, (crc >> 16) & 255, (crc >> 8) & 255, crc & 255]));
+  var crc = crc32mpeg2(util.toBuffer(full), 0, full.length);
+  return util.toBuffer([0].concat(full, [(crc >> 24) & 255, (crc >> 16) & 255, (crc >> 8) & 255, crc & 255]));
 }
 var pat = pkt(0, 1, sec(0, [0, 1, 0xc1, 0, 0, 0, 1, 0xe0, 0x10]));
 var pb = [0, 1, 0xc1, 0, 0, 0xe1, 0, 0xf0, 0];
 pb = pb.concat([0x1b, 0xe1, 0, 0xf0, 0]);
-pb = pb.concat([6, 0xe9, 0x61, 0xf0, 8, 0x59, 8, 0x65, 0x6e, 0x67, 0x10, 0, 1, 0, 0]);
+pb = pb.concat([6, 0xe9, 0x61, 0xf0, 10, 0x59, 8, 0x65, 0x6e, 0x67, 0x10, 0, 1, 0, 0]);
+pb = pb.concat([6, 0xe0 | (TXT >> 8), TXT & 255, 0xf0, 7, 0x56, 5, 0x64, 0x65, 0x75, 0x17, 0x77]);
 var pmt = pkt(0x10, 1, sec(2, pb));
 function pes(sid, pts, extra) {
   var body = [0x80, 0x80, 5, 0x21 | ((pts / 536870912) & 0x0e), (pts >> 22) & 255, ((pts >> 14) & 0xfe) | 1, (pts >> 7) & 255, ((pts << 1) & 0xfe) | 1, 0].concat(extra || []);
-  return buf([0, 0, 1, sid, (body.length + 2) >> 8, (body.length + 2) & 255].concat(body));
+  return util.toBuffer([0, 0, 1, sid, (body.length + 2) >> 8, (body.length + 2) & 255].concat(body));
 }
-var fill = alloc(178, 0x25);
+var fill = util.allocBuffer(178);
+fill.fill(0x25);
 var n = 0, live = null;
 var provider = http.createServer(function (req, res) { res.writeHead(200, { 'Content-Type': 'video/mp2t' }); live = res; });
+provider.on('error', function (err) {
+  console.error('Cannot start benchmark provider: ' + err.code);
+  process.exitCode = 1;
+});
 provider.listen(0, '127.0.0.1', function () {
+  fs.mkdirSync(dir);
   var worker = path.join(__dirname, '..', 'server', 'lib', 'iptv-timeshift-worker.js');
   var child = spawn(process.execPath, [worker], { stdio: ['pipe', 'pipe', 'pipe'] });
-  var out = '', port = 0, wpid = 0;
+  var out = '', port = 0;
+  child.stdout.setEncoding('utf8');
   child.stdout.on('data', function (d) {
     out += d; var i;
     while ((i = out.indexOf('\n')) !== -1) {
       var line = out.slice(0, i); out = out.slice(i + 1);
-      try { var m = JSON.parse(line); if (m.port) port = m.port; if (m.child) wpid = m.child; } catch (e) {}
+      try { var m = JSON.parse(line); if (m.port) port = m.port; } catch (e) {}
     }
   });
   function rss(pid) {
     try {
       var st = fs.readFileSync('/proc/' + pid + '/status', 'utf8');
-      var m = /VmRSS:\s+(\d+) kB/.exec(st); return m ? Math.round(+m[1] / 1024) : 0;
-    } catch (e) { return 0; }
+      var m = /VmRSS:\s+(\d+) kB/.exec(st); return m ? Math.round(+m[1] / 1024) + ' MiB' : 'unavailable';
+    } catch (e) { return 'unavailable'; }
+  }
+  function cpu(pid) {
+    try {
+      var stat = fs.readFileSync('/proc/' + pid + '/stat', 'utf8');
+      // comm may contain spaces and parentheses. The remaining fields start at field 3.
+      var fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+      return Number(fields[11]) + Number(fields[12]);
+    } catch (e) { return NaN; }
+  }
+  function cpuSince(pid, start) {
+    var ticks = cpu(pid) - start;
+    return isNaN(ticks) ? 'unavailable' : ticks + ' clock ticks';
   }
   function report(label, secs, cb) {
+    var driverStart = cpu(process.pid), workerStart = cpu(child.pid);
     setTimeout(function () {
-      console.log(label + ': server RSS ' + rss(process.pid) + ' MB, worker RSS ' + rss(wpid) + ' MB');
+      console.log(label + ': driver RSS ' + rss(process.pid) + ', CPU ' + cpuSince(process.pid, driverStart) +
+        ', worker RSS ' + rss(child.pid) + ', CPU ' + cpuSince(child.pid, workerStart));
       cb();
     }, secs * 1000);
   }
@@ -89,6 +105,11 @@ provider.listen(0, '127.0.0.1', function () {
       n++;
     }
     if (n % 500 < 40) b.push(pkt(0x961, 1, pes(0xbd, n * 3600, [0x20, 0, 0x0f, 0x10, 0, 1, 0, 20, 0, 0, 3, 0xfc, 0, 0, 0, 0, 0, 0, 3, 0xff, 0xf0, 0, 0, 0, 0])));
+    if (n % 200 === 0) {
+      b = b.concat(text.pes(TXT, n * 3600, [
+        text.header(7, 0x77, true), text.row(7, 20, 'Grün ' + n), text.header(7, 0, false)
+      ]));
+    }
     live.write(Buffer.concat(b));
   }, 400);
   var player = null;

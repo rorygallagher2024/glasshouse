@@ -1024,7 +1024,7 @@ while one with a plain AES-128 key is not. It also checks a channel's saved
 HLS or MPEG-TS choice across a restart, stream event logging without URLs,
 the relay asking again for a stream that goes quiet in the same response,
 that live pause defaults to Off and reads the old setting at startup, and that
-Always needs a full-screen MPEG-TS stream and a writable stick. A
+**Always** needs a full-screen MPEG-TS stream and a writable stick. A
 channel with an archive keeps a day-old programme in its guide and plays one
 from the panel's archive address. Channels without an archive and
 programmes outside the archive cannot play this way. An M3U channel's plays from its own Flussonic address. Home's search finds a
@@ -1085,14 +1085,39 @@ opens at the last chosen target whether the worker replies before or
 after it is selected. Paused seeks wait for frame data, and the test checks
 mute restoration on success, replacement, decoder failure and close.
 Seeking reuses the recording, and Stop waits for live playback before
-releasing it.
+releasing it. Sound switches cover paused, rewound and live positions in
+**On demand** and **Always**, a recording or seek still opening, Stop with
+the new live track, and a failed Pause after a choice. The Tvheadend pass
+fixture starts the recording on its first track despite a saved preference.
+
+`test-home-iptv-seam.js` checks that Green can still open the recorded track
+list while a seek is opening.
+
+`test-iptv-timeshift-sound.js` checks PID and language selection, the
+default track, split packets, program selection, subtitle PIDs and tuner
+radio output. It tests discontinuous reads, the first PTS across reset and
+wrap, resume offsets, request validation and track-list precedence.
+
+`test-iptv-timeshift-text.js` checks subtitle tracks in a multi-program PAT,
+wire IDs shared with live playback, split teletext PES packets, umlauts,
+cleared pages and cue retention. It also checks reader replacement, early
+selection of a remembered DVB page and precedence over older relays.
+
+`test-iptv-timeshift-mirror.js` covers the teletext list and cues, a DVB burst
+before Home polls again, the clock after a rewind and reader cleanup at the end.
+Subtitle and sound messages preserve each other's state.
+`test-iptv-timeshift-subs.js` uses loopback to request two audio PIDs from the
+real worker, including a repeated resume at the same location. It verifies
+that the file contains both tracks and playback retains subtitle packets.
+It checks both subtitle kinds with a multi-program PAT, text and clears after
+a rewind, new clocks after a reconnect and a resume, and tap shutdown.
 
 `test-iptv.js` also covers the legacy boolean setting and a delayed close
 from the old player after another page requests a channel. It verifies
-that On demand leaves HLS out, rejects Pause before the live relay runs,
+that **On demand** leaves HLS out, rejects Pause before the live relay runs,
 and joins the existing provider connection without losing or duplicating
 bytes at a split TS packet. The recording survives Play and stops on
-request. `test-backup-parts.js` restores On demand and both legacy
+request. `test-backup-parts.js` restores **On demand** and both legacy
 booleans, then checks that each backup exports the corresponding mode.
 
 `test-iptv-timeshift.js` runs the recording for pausing live TV: the real

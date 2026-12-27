@@ -2293,7 +2293,8 @@
       if (!player.open) return;
       if (kind === 'audio' || kind === 'text' || kind === 'format') {
         var mine = streaming(playerChannel());
-        if (!mine || (kind !== 'format' && !tvStream.playing)) return;
+        var recordingSound = kind === 'audio' && tvStream.timeshift && tvStream.serverAudio;
+        if (!mine || (kind !== 'format' && !tvStream.playing && !recordingSound)) return;
         if (kind === 'format' && player.catchup) return;
         if (kind === 'format' && !tvStream.switchable) return toast(t('home.tv.streamTitle', 'Stream'), t('home.tv.oneFormat', 'This channel has one kind of stream here'), 'note');
         var tracks = pickRows(kind);
