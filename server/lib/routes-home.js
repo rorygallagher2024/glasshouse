@@ -9,6 +9,7 @@ var fs = require('fs');
 var msg = require('./say').msg;
 var names = require('./names');
 var path = require('path');
+var previewMute = require('./preview-mute');
 var say = require('./say');
 var url = require('url');
 
@@ -453,6 +454,10 @@ function handleHomeRoute(req, res, u, pathname) {
         if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
         return appSwitcher.close(body && (body.ids || body.id), reply);
       }
+      if (pathname === '/api/home/preview-mute') {
+        if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
+        return previewMute.set(String(body && body.media || ''), !!body && body.muted === true, reply);
+      }
       if (pathname === '/api/home/layout') return homeModule.setLayout(body, reply);
       if (pathname === '/api/home/hidden') return homeModule.setHidden(body, reply);
       if (pathname === '/api/home/start-layout') return homeModule.setHideLgHomeAtStart(body, reply);
@@ -463,8 +468,7 @@ function handleHomeRoute(req, res, u, pathname) {
       // Glasshouse Bar leaves LG's Home its place, so it is switched off. On
       // takeover TVs, enable Glasshouse Home first so the Home key is not
       // briefly handed back to LG's Home before takeover mounts it.
-      if (pathname === '/api/home/enable') {
-        if (!homebarModule || !homebarModule.enabled()) return homeModule.enable(reply);
+      function swapBar() {
         if (typeof homeModule.isStandalone === 'function' && !homeModule.isStandalone()) {
           return homeModule.enable(function (r) {
             if (!r.ok) return reply(r);
@@ -475,6 +479,12 @@ function handleHomeRoute(req, res, u, pathname) {
           });
         }
         return homebarModule.disable(function (r) { if (!r.ok) return reply(r); homeModule.enable(reply); });
+      }
+      if (pathname === '/api/home/enable') {
+        if (!homebarModule || !homebarModule.enabled()) return homeModule.enable(reply);
+        // Chosen in the Bar's place: the Home button opens it, not the Bar an earlier choice puts first, which the dashboard hides meanwhile.
+        if (homeModule.opensBarFirst()) return homeModule.setLayout({ homeOpensBar: false }, function (r) { if (!r.ok) return reply(r); swapBar(); });
+        return swapBar();
       }
       if (pathname === '/api/home/bar' && homebarModule) {
         return body && body.on ? homebarModule.enable(reply) : homebarModule.disable(reply);
@@ -643,9 +653,9 @@ function handleIptvRoute(req, res, u, pathname) {
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
         if (stream.error) return res.end(JSON.stringify({ ok: false, error: stream.error }));
         res.end(JSON.stringify({ ok: true, url: stream.url, fallback: stream.fallback, format: stream.format, hdhomerun: stream.hdhomerun, account: stream.account, maxConnections: stream.maxConnections,
-          switchable: stream.switchable, timeshift: stream.timeshift === true, relay: stream.relay || null, tracks: stream.tracks || null,
+          switchable: stream.switchable, timeshift: stream.timeshift === true, pauseOnDemand: stream.pauseOnDemand === true, relay: stream.relay || null, tracks: stream.tracks || null,
           output: stream.output || null, outputs: stream.outputs || null, radio: stream.radio === true, bitrate: stream.bitrate || 0, codec: stream.codec || '' }));
-      }, qs.as === 'hls' || qs.as === 'ts' || qs.as === 'transcode' ? qs.as : '', { audio: qs.audio, lang: qs.lang }, qs.retry === '1');
+      }, qs.as === 'hls' || qs.as === 'ts' || qs.as === 'transcode' ? qs.as : '', { audio: qs.audio, lang: qs.lang }, qs.retry === '1', { page: Number(qs.page), n: Number(qs.n) });
     }
     if (pathname === '/api/iptv/tune') {
       // Whether the tuner channel in the page's player shows a picture: { picture: true, false or null, width, height }.
@@ -689,6 +699,11 @@ function handleIptvRoute(req, res, u, pathname) {
       return iptvModule.relay(String(qs.pl || ''), String(qs.key || ''), req, res, qs.as === 'hls' || qs.as === 'ts' || qs.as === 'transcode' ? qs.as : '',
         iptvModule.soundPick({ audio: qs.audio, lang: qs.lang }));
     }
+    if (pathname.indexOf('/api/iptv/hls/') === 0) {
+      // A secure channel's playlist or piece, for the player of webOS 2 (lib/iptv-hls).
+      if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
+      return iptvModule.secureHls(pathname.slice('/api/iptv/hls/'.length), res);
+    }
     if (pathname === '/api/iptv/timeshift') {
       if (qs.pl === undefined) return iptvModule.timeshiftStatus(reply);
       var ts = iptvModule.timeshiftStats(String(qs.pl || ''), String(qs.key || ''));
@@ -718,6 +733,10 @@ function handleIptvRoute(req, res, u, pathname) {
       if (pathname === '/api/iptv/event') return reply(iptvModule.streamEvent(body));
       if (pathname === '/api/iptv/output') return reply(iptvModule.setOutput(body));
       if (pathname === '/api/iptv/timeshift') return reply(iptvModule.setTimeshift(body));
+      if (pathname === '/api/iptv/pause') {
+        if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
+        return iptvModule.pauseLive(body, reply);
+      }
       if (pathname === '/api/iptv/tsfirst') return reply(iptvModule.setTsFirst(body));
       if (pathname === '/api/iptv/tuner') return iptvModule.setTuner(body, reply);
       if (pathname === '/api/iptv/tune') {

@@ -314,17 +314,22 @@ function morePictureTitle() { return msg('settingsbar.morePicture', 'More pictur
 function signalInfoTitle() { return msg('srv.remoteKeys.signalInfoAction', 'LG signal info (VRR, HDMI)'); }
 
 // What every page's answer carries.
-function answer(view, dims, rows) {
+function panelInfo(dims) {
   return {
-    ok: true,
-    view: view,
     context: formatContext(dims),
-    rows: rows,
     clockHour12: !!clockHour12Fn(),
     transparentBars: !!(homeModule && homeModule.transparentBars && homeModule.transparentBars()),
-    surfaceTone: homeModule && typeof homeModule.surfaceTone === 'function' ? homeModule.surfaceTone() : 'dark',
-    page: pageVersion()
+    surfaceTone: homeModule && typeof homeModule.surfaceTone === 'function' ? homeModule.surfaceTone() : 'dark'
   };
+}
+
+function answer(view, dims, rows) {
+  var result = panelInfo(dims);
+  result.ok = true;
+  result.view = view;
+  result.rows = rows;
+  result.page = pageVersion();
+  return result;
 }
 
 function rowsOf(section) {
@@ -496,7 +501,27 @@ function list(cb) {
         if (now || ids.indexOf(id) !== -1) out.push({ id: id, section: section, title: titles[id] || id, now: now });
       });
     });
-    cb({ ok: true, controls: out, shown: ids, own: hasChoice() });
+    // The picker has already read these values. Only the selected label or
+    // meter is needed for the preview, not every possible choice.
+    var preview = panelInfo(dims);
+    preview.values = {};
+    out.forEach(function (control) {
+      var id = control.id;
+      if (!byId[id]) return;
+      var row = entryOf(id, byId[id]);
+      var value = { label: row.value == null ? '' : String(row.value), greyed: row.greyed };
+      if (row.type === 'number') {
+        value.percent = Math.max(0, Math.min(100, Math.round(100 * (row.value - row.min) / Math.max(1, row.max - row.min))));
+      } else {
+        (row.choices || []).some(function (choice) {
+          if (choice.value !== row.value) return false;
+          value.label = choice.label || value.label;
+          return true;
+        });
+      }
+      preview.values[id] = value;
+    });
+    cb({ ok: true, controls: out, shown: ids, own: hasChoice(), preview: preview });
   });
 }
 

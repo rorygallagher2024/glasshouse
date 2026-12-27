@@ -147,11 +147,26 @@ Shows your own pictures, photos on your network, or art and photography from fre
 | :-- | :-- |
 | **Your pictures** | Up to 100 images, uploaded from your browser |
 | **Network folders** | Up to 10 folders of JPEGs on a DLNA server, such as Plex, Jellyfin or a NAS |
+| **Immich** | Up to 20 albums from your own [Immich](https://immich.app) server |
 | **Collections** | Space telescopes, photography and paintings |
 
 Each picture can stay from 30 seconds to an hour, whole or filling the screen. **Previous** and **Next** on the tab change the one on screen.
 
 You can also use it as the [No Signal screen](inputs.md#no-signal-screen), where the remote's **Left** and **Right** step through the pictures.
+
+??? note "Setting up Immich"
+
+    You need Immich 1.135 or later.
+
+    1. In Immich, open **Account settings > API Keys** and make a key with only `album.read`, `asset.read` and `asset.view` ticked.
+    2. In **Picture frame settings**, give the server's address and the key. An address on the internet must start with `https://`.
+    3. Choose the albums.
+
+    ![Choosing Immich albums in the Picture frame settings](../screenshots/picture-frame-immich.png)
+
+    Each label shows the album's name and the day the photo was taken. Videos, and photos someone else added to a shared album, are left out.
+
+    Only this TV keeps the key, and it is sent only to your server. **Remove** deletes it, with the pictures fetched.
 
 ??? note "The collections"
 

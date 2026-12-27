@@ -12,6 +12,8 @@
     "@font-face{font-family:'Manrope';src:url('early/Manrope-SemiBold.ttf') format('truetype');font-weight:600}" +
     "@font-face{font-family:'Outfit';src:url('early/Outfit-Regular.ttf') format('truetype');font-weight:400}" +
     "#early{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:#000;color:#ece7df;font-family:'Manrope',sans-serif}" +
+    // On a TV that is not 4K the page is 1280x720 (lib/appsize.js).
+    '@media (width:1280px){#early{-webkit-transform:scale(.66667);transform:scale(.66667);-webkit-transform-origin:0 0;transform-origin:0 0}}' +
     '#early .logo{position:absolute;left:94px;top:96px;width:88px;height:88px}' +
     '#early .note{position:absolute;left:206px;right:112px;top:120px;font-size:28px;line-height:40px;color:#a39d93}' +
     '#early .rows{position:absolute;left:0;right:0;top:330px}' +

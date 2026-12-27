@@ -753,6 +753,8 @@ function iptvPlaybackChoices() {
   }
   return row('guideView', t('home.tv.guideView', 'Guide layout'), [
     ['compact', t('home.tv.compact', 'Compact')], ['detailed', t('home.tv.detailed', 'Detailed')]
+  ]) + row('guideProgress', t('home.tv.guideProgress', 'Programme progress'), [
+    ['line', t('home.tv.progressLine', 'Time line')], ['fill', t('home.tv.progressFill', 'Two-tone shading')]
   ]) + row('guidePreview', t('home.tv.guidePreview', 'Guide live preview'), [
     ['off', t('common.off', 'Off')], ['on', t('common.on', 'On')]
   ]);
@@ -1173,21 +1175,25 @@ function homeTvTsFirstHtml() {
   </div>`;
 }
 
-/*
- * Pausing live IPTV (lib/iptv-timeshift): the channel played full
- * screen is recorded to a USB stick while it plays, MPEG-TS channels only.
- */
 function homeTvPauseHtml() {
   const p = homeTvPause;
   if (!p) return '';
   const stick = p.stick
     ? t('home.tv.pauseStick', 'USB stick found, {gb} GB free.', { gb: (p.stick.free / 1073741824).toFixed(1) })
     : t('home.tv.pauseNoStick', 'No USB stick with room found: plug one in, formatted FAT32 or exFAT, with at least 512 MB free.');
+  const mode = p.mode || (p.on ? 'always' : 'off');
+  const choices = [
+    ['off', t('common.off', 'Off')],
+    ['demand', t('home.tv.pauseOnDemand', 'On demand')],
+    ['always', t('home.tv.pauseAlways', 'Always')]
+  ];
   return `<div class="prot-row">
-    <div class="prot-main"><div class="prot-title">${esc(t('home.tv.pauseTitle', 'Pause live IPTV'))}</div>
-      <div class="prot-desc">${esc(t('home.tv.pauseDesc', 'Pause on the remote pauses a channel played full screen. Left and right go back and forward 30 seconds, and Back goes to live again. While a channel plays, the TV records it to a USB stick, up to about half an hour, and deletes it when the channel stops. MPEG-TS channels only.'))}</div>
-      <div class="prot-desc iptv-stick ${p.stick ? 'ok' : p.on ? 'warn' : ''}">${esc(stick)}</div></div>
-    <div class="prot-status"><button type="button" class="pill pill-toggle ${p.on ? 'good' : 'idle'}" ${iptvWritable() ? '' : 'disabled'} onclick="homeTvSetPause(${p.on ? 'false' : 'true'})">${esc(p.on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
+    <div class="prot-main"><label for="iptv-pause-mode" class="prot-title">${esc(t('home.tv.pauseTitle', 'Pause live IPTV'))}</label>
+      <div class="prot-desc">${esc(t('home.tv.pauseModeDesc', 'On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only.'))}</div>
+      <div class="prot-desc iptv-stick ${p.stick ? 'ok' : mode !== 'off' ? 'warn' : ''}">${esc(stick)}</div></div>
+    <div class="prot-status"><select id="iptv-pause-mode" class="pill-sel" ${iptvWritable() ? '' : 'disabled'} onchange="homeTvSetPause(this.value)">
+      ${choices.map(([value, label]) => `<option value="${value}" ${mode === value ? 'selected' : ''}>${esc(label)}</option>`).join('')}
+    </select></div>
   </div>`;
 }
 
@@ -1408,8 +1414,10 @@ async function homeTvPostTuner(body) {
   renderHomeTv();
 }
 
-async function homeTvSetPause(on) {
-  try { await homePost('/api/iptv/timeshift', { on }); } catch (e) { showErr(e.message); }
+async function homeTvSetPause(mode) {
+  const select = document.getElementById('iptv-pause-mode');
+  if (select) select.disabled = true;
+  try { await homePost('/api/iptv/timeshift', { mode }); } catch (e) { showErr(e.message); }
   await homeTvLoad();
   renderHomeTv();
 }
@@ -1517,6 +1525,9 @@ function homeTvSwitch(name, btn) {
 
 function homeTvOpenForm(kind, id) {
   homeTvForm = { kind, id: id || null };
+  // Editing starts from the saved source's country, so saving keeps its stations.
+  const saved = id && kind === 'radiobrowser' ? homeTv.playlists.find(x => x.id === id) : null;
+  if (saved && typeof saved.country === 'string') radioBrowserCountry = saved.country;
   iptvSubView = 'settings';
   renderHomeTv();
   const first = kind === 'tuner' ? document.querySelector('.home-tv-tuners .chip')
@@ -1576,7 +1587,9 @@ async function homeTvSave() {
     body.url = cc
       ? 'https://de1.api.radio-browser.info/json/stations/bycountrycodeexact/' + encodeURIComponent(cc) + '?limit=200&order=clickcount&reverse=true&hidebroken=true'
       : 'https://de1.api.radio-browser.info/json/stations/topclick/200?hidebroken=true';
-    if (!body.label) body.label = cc ? 'Radio (' + cc + ')' : 'Radio (Worldwide)';
+    // Left blank, a name of the owner's own is kept, and one made here follows the country.
+    const saved = f.id ? homeTv.playlists.find(x => x.id === f.id) : null;
+    if (!body.label && (!saved || /^Radio \(([A-Z]{2}|Worldwide)\)$/.test(saved.label))) body.label = cc ? 'Radio (' + cc + ')' : 'Radio (Worldwide)';
   } else {
     body.url = val('home-tv-url');
     body.readHours = +val('home-tv-readhours') || 0;

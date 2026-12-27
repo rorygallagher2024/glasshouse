@@ -96,7 +96,7 @@ function loadFilter(broken, extra) {
     genericTimer: { set: function (ms, fn) { timers.push({ ms: ms, fn: fn }); return timers.length; } },
     WebOS: { Key_webOS_Netflix: 1001, Key_webOS_Amazon: 1002, Key_webOS_TVGuide: 1003, Key_webOS_Red: 1004,
              Key_webOS_USP: 1005, Key_webOS_ChannelUp: 1006, Key_webOS_Multikey: 1010, Key_webOS_ScreenRemote: 1011 },
-    Qt: { Key_Super_L: 2001, Key_Video: 2002 },
+    Qt: { Key_Super_L: 2001, Key_Video: 2002, Key_Meta: 2003 },
     KeyPolicy: { NextPolicy: 'next', Accepted: 'accepted', NotAccepted: 'notAccepted' },
     lunaCall: {
       appId: 'com.webos.surfacemanager',
@@ -927,11 +927,33 @@ step(function (next) {
         assert.strictEqual(f.handle(1003, false, false), 'accepted');
         assert.strictEqual(f.launched.length, 1, 'once, on the press');
         assert.strictEqual(f.launched[0].id, 'com.webos.app.home');
-        assert.deepEqual(JSON.parse(f.launched[0].params), { activateType: 'home', launchType: 'homeKey', glasshouse: 'guide' });
+        var first = JSON.parse(f.launched[0].params);
+        assert.ok(first.press, 'the relaunch carries a press ID');
+        assert.strictEqual(first.from, undefined, 'no origin when the foreground is unknown');
+        delete first.press;
+        assert.deepEqual(first, { activateType: 'home', launchType: 'homeKey', glasshouse: 'guide' });
         f.tell({ keys: { guide: 'action:homeGuide' }, home: 'com.tvweb.home' });
         f.handle(1003, true, false);
         assert.equal(f.launched[1].id, 'com.tvweb.home', 'webOS 4 opens the standalone Home app');
         assert.equal(JSON.parse(f.launched[1].params).glasshouse, 'guide');
+        var front = 'com.webos.app.hdmi2';
+        var over = loadFilter(null, { global: { isForegroundApp: function (id) { return id === front; } } });
+        over.tell({ keys: { guide: 'action:homeGuide' } });
+        over.handle(1003, true, false);
+        var opened = JSON.parse(over.launched[0].params);
+        assert.strictEqual(opened.from, front);
+        front = 'com.webos.app.settings';
+        over.handle(1003, true, false);
+        var nextPress = JSON.parse(over.launched[1].params);
+        assert.strictEqual(nextPress.from, undefined, 'an unlisted app is omitted');
+        assert.notStrictEqual(nextPress.press, opened.press);
+        over.tell({ holds: { red: 'action:homeGuide' } });
+        over.handle(1004, true, false);
+        assert.strictEqual(over.launched.length, 2, 'the hold has not fired on key-down');
+        front = 'netflix';
+        over.timers.filter(function (timer) { return timer.ms === 600; })[0].fn();
+        assert.strictEqual(over.launched.length, 3);
+        assert.strictEqual(JSON.parse(over.launched[2].params).from, 'netflix');
         rk.getRemoteKeys(guard(function (after) {
           var guide = after.keys.filter(function (k) { return k.key === 'guide'; })[0];
           assert.strictEqual(guide.opens, 'Glasshouse IPTV guide');
@@ -1393,6 +1415,10 @@ step(function (next) {
     assert.strictEqual(f.handle(2001, true, false), 'accepted');
     assert.strictEqual(f.handle(2001, false, false), 'accepted', 'the release is kept from LG\'s filters too');
     assert.deepEqual(f.launched, []);
+    var remote = f.sent.length;
+    assert.strictEqual(f.handle(2003, true, false), 'accepted', 'nor does a press sent over the network open LG\'s Home');
+    assert.strictEqual(f.handle(2003, false, false), 'accepted');
+    f.sent.length = remote;
     var toast = f.sent.filter(function (c) { return c.uri === 'com.webos.notification/createToast'; });
     assert.strictEqual(toast.length, 1);
     assert.strictEqual(toast[0].payload.message, 'Glasshouse Home is starting.');
@@ -1719,6 +1745,14 @@ step(function (next) {
     var p = JSON.parse(f.launched[0].params);
     assert.strictEqual(p.glasshouse, 'bar');
     assert.strictEqual(p.home, 'com.webos.app.home', 'the app a further press opens');
+    front = '';
+    assert.strictEqual(f.handle(2003, true, false), 'accepted', 'a press sent over the network does the same (#2713)');
+    assert.strictEqual(f.handle(2003, false, false), 'accepted');
+    assert.strictEqual(f.launched.length, 2);
+    assert.strictEqual(f.launched.pop().id, 'com.tvweb.homebar');
+    front = 'com.webos.app.home';
+    assert.strictEqual(f.handle(2003, true, false), 'next', 'and is the TV\'s with Home in front');
+    assert.strictEqual(f.handle(2003, false, false), 'next');
     assert.strictEqual(f.handle(2001, true, false), 'next', 'with Home in front the key is the TV\'s');
     assert.strictEqual(f.handle(2001, false, false), 'next');
     f.tell({ keys: {}, homeBar: true, homeTv: true });

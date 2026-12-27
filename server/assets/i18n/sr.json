@@ -327,6 +327,14 @@
     "text": "Napajanje",
     "from": "Power"
   },
+  "adv.whenOff": {
+    "from": "When the TV is off",
+    "text": "Kada je televizor isključen"
+  },
+  "adv.reachable": {
+    "from": "Dashboard and Home Assistant",
+    "text": "Kontrolna tabla i Home Assistant"
+  },
   "adv.powerStandby": {
     "text": "Napajanje i pripravnost",
     "from": "Power & standby"
@@ -739,10 +747,6 @@
     "text": "Aplikacije",
     "from": "Apps"
   },
-  "apps.group.apps.desc": {
-    "text": "Aplikacije i veb-stranice na TV-u: njihovo dodavanje i uklanjanje.",
-    "from": "The apps and web pages on the TV: adding them and removing them."
-  },
   "apps.group.bg": {
     "text": "Pozadina",
     "from": "Background"
@@ -1055,10 +1059,6 @@
     "text": "Prikaži izvorni kod",
     "from": "View source"
   },
-  "apps.installed.app": {
-    "text": "Instalirana aplikacija",
-    "from": "Installed app"
-  },
   "apps.installed.none": {
     "text": "Na TV-u nisu pronađene aplikacije koje se mogu ukloniti.",
     "from": "No removable apps found on the TV."
@@ -1091,10 +1091,7 @@
     "text": "Upravljanje aplikacijama",
     "from": "Manage applications"
   },
-  "apps.manage.desc": {
-    "text": "Preuzimanja iz prodavnice i aplikacije koje je instalirao korisnik. „Pokreni“ otvara aplikaciju na TV-u, dok klik na „Deinstaliraj“ trajno uklanja aplikaciju i oslobađa prostor u internoj eMMC fleš memoriji.",
-    "from": "Store downloads and user-installed applications. Launch opens the application on the TV, or click Uninstall to permanently remove it and free up internal eMMC flash storage space."
-  },
+  "apps.largest": {"text": "Prvo najveće", "from": "Largest first"},
   "apps.pages": {
     "text": "Sačuvane veb-stranice",
     "from": "Saved web pages"
@@ -1572,8 +1569,8 @@
     "from": "Look"
   },
   "apps.remoteKeys.volumeStyleDesc": {
-    "text": "Kako se prikazuje jačina zvuka kada je pojačavate ili smanjujete: LG-jeva sopstvena traka, kružni indikator uz desnu ivicu ili tanka traka pri dnu ekrana. LG-jeva ikonica za utišavanje (mute) ostaje ista.",
-    "from": "How the volume shows when you turn it up or down: LG's own bar, a dial at the right edge, or a slim bar low on the screen. LG's mute icon stays as it is."
+    "text": "Kako se prikazuje jačina zvuka kada je pojačavate ili smanjujete: LG-jeva sopstvena traka, kružni indikator uz desnu ivicu, tanka traka pri dnu ekrana ili staklena kapsula pri vrhu. LG-jeva ikonica za utišavanje (mute) ostaje ista.",
+    "from": "How the volume shows when you turn it up or down: LG's own bar, a dial at the right edge, a slim bar low on the screen, or a glass pill at the top. LG's mute icon stays as it is."
   },
   "apps.remoteKeys.volumeStyleDial": {
     "text": "Kružni indikator",
@@ -1586,6 +1583,10 @@
   "apps.remoteKeys.volumeStyleSlim": {
     "text": "Tanka traka",
     "from": "Slim bar"
+  },
+  "apps.remoteKeys.volumeStyleGlass": {
+    "text": "Staklena kapsula",
+    "from": "Glass pill"
   },
   "apps.restore.dismiss": {
     "text": "Odbaci",
@@ -3671,10 +3672,6 @@
     "text": "Adresa vašeg Home Assistant-a",
     "from": "Your Home Assistant's address"
   },
-  "ha.tab.intro": {
-    "text": "Glasshouse i Home Assistant rade zajedno na dva načina. Podesite jedan ili oba: svaki opisuje šta vam pruža.",
-    "from": "Glasshouse and Home Assistant work together in two ways. Set up either or both: each says what it gives you."
-  },
   "ha.test": {
     "text": "Testiraj vezu",
     "from": "Test connection"
@@ -3922,6 +3919,18 @@
   "home.tv.detailed": {
     "from": "Detailed",
     "text": "Detaljan"
+  },
+  "home.tv.guideProgress": {
+    "from": "Programme progress",
+    "text": "Tok emisije"
+  },
+  "home.tv.progressLine": {
+    "from": "Time line",
+    "text": "Vremenska linija"
+  },
+  "home.tv.progressFill": {
+    "from": "Two-tone shading",
+    "text": "Senčenje u dva tona"
   },
   "home.tv.guideView": {
     "from": "Guide layout",
@@ -6795,6 +6804,10 @@
     "text": "Žuti: Strim",
     "from": "Yellow: Stream"
   },
+  "home.tv.keyRadioScreen": {
+    "text": "Desno: Ekran radija",
+    "from": "Right: Radio screen"
+  },
   "home.tv.keySubtitles": {
     "text": "Plavi: Titlovi",
     "from": "Blue: Subtitles"
@@ -6830,6 +6843,14 @@
   "home.tv.liveAskDetail": {
     "text": "OK vraća na prenos uživo. Nazad ostaje ovde.",
     "from": "OK goes to live. Back stays here."
+  },
+  "home.tv.endRecordingAsk": {
+    "text": "Završiti snimanje?",
+    "from": "End recording?"
+  },
+  "home.tv.endRecordingAskDetail": {
+    "text": "OK završava snimanje. Ako pritisneš Nazad, snimanje se nastavlja.",
+    "from": "OK ends the recording. Back keeps recording."
   },
   "home.tv.liveChannels": {
     "text": "{n} kanala uživo",
@@ -7127,10 +7148,9 @@
     "text": "Lozinka",
     "from": "Password"
   },
-  "home.tv.pauseDesc": {
-    "text": "Taster Pauza na daljinskom upravljaču pauzira kanal koji se reprodukuje preko celog ekrana. Levo i desno premotavaju 30 sekundi unazad i unapred, a Nazad vraća na prenos uživo. Dok se kanal reprodukuje, TV ga snima na USB memoriju do oko pola sata i briše snimak kada se kanal zaustavi. Samo za MPEG-TS kanale.",
-    "from": "Pause on the remote pauses a channel played full screen. Left and right go back and forward 30 seconds, and Back goes to live again. While a channel plays, the TV records it to a USB stick, up to about half an hour, and deletes it when the channel stops. MPEG-TS channels only."
-  },
+  "home.tv.pauseOnDemand": {"text": "Na zahtev", "from": "On demand"},
+  "home.tv.pauseAlways": {"text": "Uvek", "from": "Always"},
+  "home.tv.pauseModeDesc": {"text": "Režim Na zahtev počinje snimanje na USB kada pritisnete Pauzu. Režim Uvek snima od početka reprodukcije. Samo za MPEG-TS kanale.", "from": "On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only."},
   "home.tv.pauseNoStick": {
     "text": "Nije pronađena USB memorija sa dovoljno prostora: priključite jednu, formatiranu kao FAT32 ili exFAT, sa najmanje 512 MB slobodnog prostora.",
     "from": "No USB stick with room found: plug one in, formatted FAT32 or exFAT, with at least 512 MB free."
@@ -7483,9 +7503,9 @@
     "text": "Izvori",
     "from": "Sources"
   },
-  "home.tv.seekLive": {
-    "text": "Uživo",
-    "from": "Live"
+  "home.tv.seekJump": {
+    "text": "Skoči na {time} iza prenosa uživo",
+    "from": "Jump to {time} behind live"
   },
   "home.tv.seekTo": {
     "text": "{time} iza prenosa uživo",
@@ -8923,6 +8943,10 @@
     "text": "Isključeno za sve pregledače na kartici Server.",
     "from": "Switched off for every browser on the Server tab."
   },
+  "appearance.pointerWhere": {
+    "text": "Važi za Glasshouse Home i TV i radio. Na trakama se uvek vidi.",
+    "from": "For Glasshouse Home and TV & Radio. The bars always show it."
+  },
   "appearance.transparencyDesc": {
     "text": "Slika se vidi kroz njih. Izabrana stavka ostaje neprovidna.",
     "from": "Lets the picture show through. What is highlighted stays solid."
@@ -10263,6 +10287,7 @@
     "text": "Uključuje se putem mrežnog paketa",
     "from": "Turns on from a packet on the network"
   },
+  "metrics.lastMinute": {"text": "Poslednji minut", "from": "Last minute"},
   "metrics.system": {
     "text": "Sistem",
     "from": "System"
@@ -10311,10 +10336,7 @@
     "text": "Vreme gledanja",
     "from": "Watch time"
   },
-  "metrics.watch.bars": {
-    "text": "Sati gledanja po danu u poslednjih 14 dana",
-    "from": "Hours watched each day for the last 14 days"
-  },
+  "metrics.watch.previous": {"text": "Prethodni period", "from": "Previous period"},
   "metrics.watch.clockUnset": {
     "text": "Sat TV-a još nije podešen, pa će vreme od njegovog pokretanja biti dodato čim se podesi.",
     "from": "The TV’s clock is not set yet, so the time since it started is added once it is."
@@ -10839,6 +10861,7 @@
     "text": "Lokalno zatamnjivanje",
     "from": "Local dimming"
   },
+  "oled.preview": {"text": "Pregled", "from": "Preview"},
   "oled.panelLife": {
     "text": "Radni vek panela",
     "from": "Panel life"
@@ -11030,6 +11053,10 @@
   "pic.colour": {
     "text": "Boja",
     "from": "Colour"
+  },
+  "pic.differences": {
+    "text": "Razlike u odnosu na podrazumevane LG postavke",
+    "from": "Differences from LG’s defaults"
   },
   "pic.defaultIs": {
     "text": "Podrazumevana vrednost: {value}",
@@ -11435,9 +11462,9 @@
     "text": "Reklame i telemetrija",
     "from": "Ads & telemetry"
   },
-  "pv.adblock.ads.detail": {
-    "text": "Blokira adrese za oglašavanje, praćenje i dijagnostiku. LG-jeva prodavnica aplikacija i ažuriranja softvera i dalje rade.",
-    "from": "Blocks advertising, tracking and diagnostics addresses. LG's app store and software updates still work."
+  "pv.adblock.ads.short": {
+    "text": "Blokira oglase, praćenje i dijagnostiku. LG prodavnica i ThinQ i dalje rade.",
+    "from": "Blocks ads, tracking and diagnostics. The LG Store and ThinQ keep working."
   },
   "pv.adblock.custom": {
     "text": "Prilagođeno blokiranje reklama",
@@ -11555,9 +11582,9 @@
     "text": "U zavisnosti od toga šta blokira, lista može zaustaviti rad aplikacija, LG-jevih servisa ili ažuriranja softvera. Ako nešto prestane da radi, isključite „Blokiraj njene nazive“ da biste proverili.",
     "from": "Depending on what it blocks, a list can stop apps, LG's services or software updates working. If something stops working, switch Block its names off to check."
   },
-  "pv.adblock.desc": {
-    "text": "Sprečava TV da pristupa LG-jevim serverima za reklame, praćenje i dijagnostiku.",
-    "from": "Stops the TV reaching LG's ad, tracking and diagnostics servers."
+  "pv.adblock.compare": {
+    "text": "Uporedi šta svaki režim blokira",
+    "from": "Compare what each mode blocks"
   },
   "pv.adblock.full": {
     "text": "Sve",
@@ -11567,9 +11594,9 @@
     "text": "Opcija „Sve“ takođe blokira LG-jeve servise platforme, pa aplikacija LG ThinQ više ne može da upravlja TV-om, a prodavnica aplikacija, ažuriranja softvera i LG Channels mogu prestati da rade. Prebaciti na „Sve“?",
     "from": "Everything also blocks LG’s platform services, so the LG ThinQ app can no longer control the TV, and the app store, software updates and LG Channels may stop working. Switch to Everything?"
   },
-  "pv.adblock.full.detail": {
-    "text": "Takođe blokira LG-jeve servise platforme i LG-jevo prisilno instaliranje promovisanih aplikacija, pa aplikacija LG ThinQ više ne može da upravlja TV-om, a prodavnica aplikacija, ažuriranja softvera i LG Channels mogu prestati da rade.",
-    "from": "Also blocks LG's platform services and LG force-pushing promoted apps, so the LG ThinQ app can no longer control the TV, and the app store, software updates and LG Channels may stop working."
+  "pv.adblock.full.short": {
+    "text": "Blokira i LG usluge. ThinQ prestaje da radi, a ažuriranje softvera možda neće uspeti.",
+    "from": "Also blocks LG services. ThinQ stops working and software updates may fail."
   },
   "pv.adblock.full.pushed": {
     "text": "Takođe sprečava LG da prisilno šalje promovisane aplikacije na TV; da biste ih uklonili dok LG Content Store nastavlja da radi, koristite „Ukloni aplikacije koje je LG nametnuo“ na kartici Aplikacije.",
@@ -11675,9 +11702,9 @@
     "text": "Ovaj firmver ne odgovara na poziv koji ga očitava.",
     "from": "This firmware does not answer the call that reads it."
   },
-  "pv.advanced.sub": {
-    "text": "Svako podešavanje, jedno po jedno",
-    "from": "Every setting, one by one"
+  "pv.adblock.off.short": {
+    "text": "Dozvoljava povezivanje sa LG serverima za oglase i praćenje.",
+    "from": "Allows connections to LG’s ad and tracking servers."
   },
   "pv.allOff": {
     "text": "Praćenje i reklame su isključeni",
@@ -12603,6 +12630,9 @@
     "text": "Eksperimentalne funkcije",
     "from": "Experimental features"
   },
+  "server.experimental.fullscreen": {"text": "Brže prebacivanje preko celog ekrana", "from": "Faster fullscreen switching"},
+  "server.experimental.fullscreen.short": {"text": "Televizor brže reaguje na daljinski upravljač pri otvaranju početnog ekrana i prelasku između aplikacija preko celog ekrana. Važi za sve aplikacije preko celog ekrana.", "from": "Shortens the wait for the remote to respond when opening Home or switching between fullscreen apps. Affects all fullscreen apps."},
+  "server.experimental.fullscreen.warning": {"text": "Isprobano na jednom televizoru. Ako dođe do problema, isključite ovu opciju i ponovo pokrenite televizor.", "from": "Tested on one TV. If anything goes wrong, switch this off and restart the TV."},
   "server.experimental.homeLayout": {
     "text": "Raspored početnog ekrana (webOS 10 i 11)",
     "from": "Home screen layout (webOS 10 and 11)"
@@ -12720,8 +12750,8 @@
     "from": "Allows hiding built-in apps from the Home screen, on the Home tab."
   },
   "server.experimental.tileHiding.warn": {
-    "text": "Na nekim televizorima ovo je ostavilo sliku ili zvuk isključenim dok TV nije isključen iz struje. Na sistemu webOS 10 i novijim prijavljeno je više problema, uključujući crni ekran i zaglavljena podešavanja slike.",
-    "from": "On some TVs this has left the picture or sound off until the TV was unplugged. On webOS 10 and later, multiple issues have been reported including black screen and stuck picture settings."
+    "text": "Na nekim televizorima ovo je ostavilo sliku ili zvuk isključenim dok TV nije isključen iz struje.",
+    "from": "On some TVs this has left the picture or sound off until the TV was unplugged."
   },
   "server.fullNotes": {
     "text": "Kompletne beleške o izdanju",
@@ -13618,6 +13648,46 @@
   "srv.art.fetchFailed": {
     "text": "Nije moguće preuzeti sliku: {error}",
     "from": "Could not fetch a painting: {error}"
+  },
+  "srv.immich.publicHttp": {
+    "text": "Ovaj server je na internetu, pa adresa mora počinjati sa https://, inače bi ključ bio poslat nezaštićen.",
+    "from": "This server is on the internet, so its address must start with https://, or the key would be sent unprotected."
+  },
+  "srv.immich.certificate": {
+    "text": "HTTPS sertifikat servera nije prihvaćen. Samopotpisani sertifikat ne može da se proveri.",
+    "from": "The server’s HTTPS certificate was not accepted. One it signed itself cannot be checked."
+  },
+  "srv.immich.library": {
+    "text": "Od ove verzije Immich-a ne može da se traži jedan album. Potreban je Immich 1.135 ili noviji.",
+    "from": "This version of Immich cannot be asked for one album. Immich 1.135 or later is needed."
+  },
+  "srv.immich.format": {
+    "text": "Immich čuva preglede kao {format}, koji TV ne može da prikaže. Izaberite JPEG u podešavanjima slika u Immich-u.",
+    "from": "Immich keeps its previews as {format}, which the TV cannot show. Choose JPEG for them in Immich’s image settings."
+  },
+  "srv.immich.key": {
+    "text": "Immich nije prihvatio API ključ.",
+    "from": "Immich did not accept the API key."
+  },
+  "srv.immich.permission": {
+    "text": "API ključ nema dozvolu da čita albume. Potrebne su album.read, asset.read i asset.view.",
+    "from": "The API key is not allowed to read the albums. It needs album.read, asset.read and asset.view."
+  },
+  "srv.immich.noAnswer": {
+    "text": "Immich nije odgovorio na toj adresi. Upišite onu na kojoj se otvara u pregledaču.",
+    "from": "Immich did not answer at that address. Type the one it opens at in a browser."
+  },
+  "srv.immich.badKey": {
+    "text": "Upišite API ključ onako kako ga Immich prikazuje.",
+    "from": "Type the API key as Immich shows it."
+  },
+  "srv.immich.save": {
+    "text": "Immich nije mogao da se sačuva na TV-u.",
+    "from": "Immich could not be saved on the TV."
+  },
+  "srv.immich.empty": {
+    "text": "Jedan od albuma ne sadrži slike.",
+    "from": "One of the albums holds no pictures."
   },
   "srv.art.folderEmpty": {
     "text": "ne sadrži JPEG slike",
@@ -17200,8 +17270,8 @@
     "from": "Another service on the TV is already using that port"
   },
   "srv.port.invalid": {
-    "text": "Port mora biti broj od 1024 do 65533, osim brojeva 9996, 9997 i 9998",
-    "from": "The port must be a number from 1024 to 65533, other than 9996 to 9998"
+    "text": "Port mora biti broj od 1024 do 65532, osim brojeva 9995, 9996, 9997 i 9998",
+    "from": "The port must be a number from 1024 to 65532, other than 9995 to 9998"
   },
   "srv.power.alwaysReady": {
     "text": "Always Ready",
@@ -17404,8 +17474,8 @@
     "from": "The step must be a whole number from 1 to {max}"
   },
   "srv.remoteKeys.badVolumeStyle": {
-    "text": "Prikaz jačine zvuka mora biti lg, dial ili slim",
-    "from": "The volume display must be lg, dial or slim"
+    "text": "Prikaz jačine zvuka mora biti jedan od ponuđenih izgleda",
+    "from": "The volume display must be one of the looks offered"
   },
   "srv.soundKey.failed": {
     "text": "TV nije promenio izlaz zvuka.",
@@ -18410,6 +18480,38 @@
   "ss.art.folderNone": {
     "text": "Ova fascikla ne sadrži sopstvene JPEG slike.",
     "from": "This folder holds no JPEG pictures of its own."
+  },
+  "ss.art.immich.none": {
+    "text": "Albumi sa vašeg Immich servera.",
+    "from": "Albums from your own Immich server."
+  },
+  "ss.art.immich.unpicked": {
+    "text": "Još nije izabran nijedan album.",
+    "from": "No album picked yet."
+  },
+  "ss.art.immich.choose": {
+    "text": "Izaberi albume",
+    "from": "Choose albums"
+  },
+  "ss.art.immich.changeKey": {
+    "text": "Promeni API ključ",
+    "from": "Change API key"
+  },
+  "ss.art.immich.asking": {
+    "text": "Pitam Immich…",
+    "from": "Asking Immich…"
+  },
+  "ss.art.immich.empty": {
+    "text": "Immich nema albuma za ovaj ključ.",
+    "from": "Immich has no albums for this key."
+  },
+  "ss.art.immich.hint": {
+    "text": "Napravite ga u podešavanjima Immich naloga samo sa ovim dozvolama: album.read, asset.read i asset.view. TV ga čuva i više ga nikada ne prikazuje.",
+    "from": "Make one in Immich’s account settings with only these permissions: album.read, asset.read and asset.view. The TV keeps it and never shows it again."
+  },
+  "ss.art.immich.wide": {
+    "text": "Ovaj API ključ može više od čitanja slika. Bezbedniji je ključ samo sa dozvolama album.read, asset.read i asset.view.",
+    "from": "This API key can do more than read pictures. One with only album.read, asset.read and asset.view is safer."
   },
   "ss.art.folders": {
     "text": "Mrežne fascikle",
@@ -21594,10 +21696,6 @@
   "tv.iptv.pause": {
     "from": "Pause live channels",
     "text": "Pauziranje kanala uživo"
-  },
-  "tv.iptv.pause.hint": {
-    "from": "Records the channel being watched to a USB stick, so Pause and Left and Right work on it. Needs a stick in the TV.",
-    "text": "Snima kanal koji gledate na USB memoriju, pa na njemu rade Pauza i Levo i Desno. Potrebna je USB memorija u TV-u."
   },
   "tv.iptv.pl.started": {
     "from": "Reading it now. This takes a minute or so.",

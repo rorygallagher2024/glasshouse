@@ -85,6 +85,7 @@ var msg = require('./say').msg;
 var allocBuffer = require('./util').allocBuffer;
 var signalInfoSupported = require('./util').signalInfoSupported;
 var guidePatch = require('./guidepatch');
+var guideReturnApps = require('./names').GUIDE_RETURN_APPS;
 var levelBar = require('./levelbar');
 var volumeOverlay = require('./volumeoverlay');
 var voiceCard = require('./voicecard');
@@ -1171,7 +1172,7 @@ function brightnessBarStyle() {
 }
 
 /*
- * The TV's own volume: 'lg' (LG's bar, the default), 'dial' or 'slim'
+ * The TV's own volume: 'lg' (LG's bar, the default), 'dial', 'slim' or 'glass'
  * (lib/levelbar's looks in its place), kept in the file as volumeStyle unless
  * it is 'lg'; and whether they are dimmed in HDR, on unless volumeHdrDim is
  * false in the file.
@@ -1183,7 +1184,7 @@ function readStoredVolume() {
   try {
     var j = JSON.parse(fs.readFileSync(mapFile(), 'utf8'));
     return {
-      style: j && (j.volumeStyle === 'dial' || j.volumeStyle === 'slim') ? j.volumeStyle : '',
+      style: j && (j.volumeStyle === 'dial' || j.volumeStyle === 'slim' || j.volumeStyle === 'glass') ? j.volumeStyle : '',
       overlayStyle: j && OVERLAY_STYLES.indexOf(j.overlayStyle) !== -1 ? j.overlayStyle : '',
       hdrDim: !(j && j.volumeHdrDim === false)
     };
@@ -1382,12 +1383,12 @@ function setOverlayStyle(value, cb) {
 }
 
 /*
- * The TV's own volume look, from the Audio tab: 'lg', 'dial' or 'slim'.
+ * The TV's own volume look, from the Audio tab: 'lg', 'dial', 'slim' or 'glass'.
  * A look of Glasshouse's puts the filter in the chain, even with no key set.
  * cb({ ok, error }).
  */
 function setVolumeStyle(value, cb) {
-  if (!levelBar.isVolumeStyle(value)) return cb({ ok: false, error: msg('srv.remoteKeys.badVolumeStyle', 'The volume display must be lg, dial or slim') });
+  if (!levelBar.isVolumeStyle(value)) return cb({ ok: false, error: msg('srv.remoteKeys.badVolumeStyle', 'The volume display must be one of the looks offered') });
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
   if (value !== 'lg' && !volumeStyleOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noVolumeStyle', 'This TV cannot show it') });
   var cur = readStoredVolume();
@@ -1496,6 +1497,7 @@ function filterSource() {
     'var glasshouseScreenOffArmed = false;',
     'var glasshousePowerOffArmed = {};',
     'var glasshouseBarPress = 0;',
+    'var glasshouseGuidePress = 0;',
     'var glasshouseBrightnessStep = ' + BRIGHTNESS_DEFAULT_STEP + ';',
     'var glasshousePiccapBusy = false;',
     // Glasshouse Home has a Home Assistant tile in focus that steps: Channel
@@ -1630,6 +1632,17 @@ function filterSource() {
     '    } catch (e) {',
     '        return false;',
     '    }',
+    '}',
+    '',
+    // At launch the filter knows which app the key was pressed over.
+    'function glasshouseGuideParams(params) {',
+    '    params.glasshouse = "guide";',
+    '    params.press = Date.now() + ":" + (++glasshouseGuidePress);',
+    '    var apps = ' + JSON.stringify(guideReturnApps) + ';',
+    '    for (var i = 0; i < apps.length; i++) {',
+    '        if (glasshouseHomeInFront(apps[i])) { params.from = apps[i]; break; }',
+    '    }',
+    '    return JSON.stringify(params);',
     '}',
     '',
     // The standalone Home app can still show the guide on webOS 4 with Home off.
@@ -2023,7 +2036,7 @@ function filterSource() {
     // the Home key may open Glasshouse Bar or LG's Home instead.
     // Keep Guide in the standalone IPTV app when it already owns the picture.
     '            var guideTarget = glasshouseHomeInFront("com.tvweb.iptv") ? "com.tvweb.iptv" : glasshouseGuideApp;',
-    '            applicationManager.launch(guideTarget || glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ', JSON.stringify({ "activateType": "home", "launchType": "homeKey", "glasshouse": "guide" }));',
+    '            applicationManager.launch(guideTarget || glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ', glasshouseGuideParams({ "activateType": "home", "launchType": "homeKey" }));',
     '        }',
     '    } else if (id === ' + JSON.stringify(PROGRAMME_INFO) + ') {',
     '        var infoTarget = glasshouseInfoTarget();',
@@ -2168,13 +2181,15 @@ function filterSource() {
     // error here must hand the key on to LG's filters, never stop the chain.
     'function ' + HANDLER + '(key, pressed, autoRepeat) {',
     '    try {',
+    '        // A Home press sent over the network arrives as Key_Meta (webOS 10.3.1, #2713).',
+    '        var home = key === Qt.Key_Super_L || key === Qt.Key_Meta;',
     '        // LG\'s filters open Home on the release, so a release whose press was kept',
     '        // here is kept too, even where Home has opened in between.',
-    '        if (key === Qt.Key_Super_L && !pressed && glasshouseHoldingHome) {',
+    '        if (home && !pressed && glasshouseHoldingHome) {',
     '            glasshouseHoldingHome = false;',
     '            return KeyPolicy.Accepted;',
     '        }',
-    '        if (key === Qt.Key_Super_L && pressed && glasshouseStarting && !glasshouseHomeReady && !glasshouseHoldOver) {',
+    '        if (home && pressed && glasshouseStarting && !glasshouseHomeReady && !glasshouseHoldOver) {',
     '            glasshouseHoldingHome = true;',
     '            if (!autoRepeat) glasshouseHomePressed();',
     '            return KeyPolicy.Accepted;',
@@ -2205,12 +2220,12 @@ function filterSource() {
     '            glasshouseHoldKey(key, pressed, autoRepeat);',
     '            return KeyPolicy.Accepted;',
     '        }',
-    '        if (key === Qt.Key_Super_L && glasshouseHomeToBar(pressed, autoRepeat)) return KeyPolicy.Accepted;',
+    '        if (home && glasshouseHomeToBar(pressed, autoRepeat)) return KeyPolicy.Accepted;',
     '        if (!glasshouseKeyIds.hasOwnProperty(key)) return KeyPolicy.NextPolicy;',
     '        var id = glasshouseKeyIds[key];',
     '        if (id === ' + JSON.stringify(IPTV_ONLY) + ') {',
     '            if (key !== glasshouseCodes.guide || !pressed || autoRepeat || !glasshouseHomeInFront("com.tvweb.iptv")) return KeyPolicy.NextPolicy;',
-    '            applicationManager.launch("com.tvweb.iptv", JSON.stringify({ "glasshouse": "guide" }));',
+    '            applicationManager.launch("com.tvweb.iptv", glasshouseGuideParams({}));',
     '            glasshouseIptvPress = true;',
     '            return KeyPolicy.Accepted;',
     '        }',

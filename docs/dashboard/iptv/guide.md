@@ -22,6 +22,8 @@ Open it with the remote's **Guide** button [once that is set up](index.md#on-the
 | A **previous channel** button | The channel you watched before |
 | A button set to **Programme info** | The highlighted programme's description in a window |
 
+A button set to open the guide also closes it when pressed again.
+
 **No colour buttons?** Magic Remotes from 2025 don't have them. Hold **OK** instead: its menu also has **Groups**, **Search** and, where a channel has an archive, **A day back** and **A day on**.
 
 ## Reminders
@@ -32,7 +34,7 @@ You can have up to 50 reminders. The TV doesn't ask while its screen is off.
 
 ## Catch up
 
-Some Xtream providers keep an archive, often of one to seven days. Programmes you can still watch have an amber triangle. Press **OK** on one to play it from the start.
+Some Xtream and M3U providers keep an archive, often of one to seven days. Programmes you can still watch have an amber triangle. Press **OK** on one to play it from the start.
 
 To play what is on now from its beginning, hold **OK** while watching and choose **Start over**.
 
@@ -84,11 +86,14 @@ Some providers give each sports event its own channel, named like "18:00 Nashvil
 
 ## How it looks
 
+The grid shows the programme title and times. The details above the grid show the XMLTV episode name in bold above the description. A synopsis supplied on its own wraps as normal text.
+
 These are under **Settings → Guide and playback**.
 
 | Setting | Choices |
 | :-- | :-- |
 | **Guide layout** | **Compact** shows nine channels. **Detailed** shows eight, with more room for the description. |
+| **Programme progress** | **Time line** (default) marks the current time. **Two-tone shading** shades the part of each live programme that has played. |
 | **Guide live preview** | Plays the highlighted channel silently, or waits until you choose it |
 | **Keep the channel playing behind the guide** | Browse over the picture. **Follow Appearance** does this while **Transparency** is on. |
 
