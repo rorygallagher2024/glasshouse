@@ -335,7 +335,7 @@ async function tick() {
     renderKeyboardHint(d);
     glowNoteStats(d);
     const hk = hdmiKey(d);
-    if (lastHdmiKey !== null && hk !== lastHdmiKey && hdmiLoaded) loadHdmi();
+    if (lastHdmiKey !== null && hk !== lastHdmiKey && hdmiViewOpen()) loadHdmi();
     lastHdmiKey = hk;
 
     const model = (d.device && d.device.model) || '';
@@ -510,6 +510,7 @@ async function tick() {
     const modeBadge = modeName ? `<span class="stream-mode stream-pic">${esc(modeName)}</span>` : '';
     const resStr = d.signal ? `<span class="stream-mode">${esc(d.signal)}</span>` : '';
     lastInputNames = d.inputs || {};
+    if (typeof inputsPortStats === 'function') inputsPortStats(d);
 
     const primList = [drBadge, resStr, modeBadge].filter(Boolean);
     q('stream-primary').innerHTML = primList.length ? primList.join('') : '';

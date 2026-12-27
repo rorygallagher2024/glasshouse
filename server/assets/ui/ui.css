@@ -1910,7 +1910,6 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 #tab-metrics[data-metrics-view="watch"] [data-metrics-sub]:not([data-metrics-sub="watch"]),
 #tab-metrics[data-metrics-view="performance"] [data-metrics-sub]:not([data-metrics-sub="performance"]),
 #tab-metrics[data-metrics-view="storage"] [data-metrics-sub]:not([data-metrics-sub="storage"]),
-#tab-metrics[data-metrics-view="hdmi"] [data-metrics-sub]:not([data-metrics-sub="hdmi"]),
 #tab-metrics[data-metrics-view="activity"] [data-metrics-sub]:not([data-metrics-sub="activity"]),
 #tab-metrics[data-metrics-view="advanced"] [data-metrics-sub]:not([data-metrics-sub="advanced"]){display:none !important}
 /* Performance: Stats-style history charts. */
@@ -1987,10 +1986,10 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .usb-pick-n{font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em;color:var(--w80)}
 .usb-pick.picked .usb-pick-n{color:var(--w100)}
 .usb-pick-s{grid-column:1/-1;display:flex;align-items:center;gap:8px;color:var(--w80)}
-.usb-pick .port-jack{flex:none;color:var(--w90);transition:color .16s ease}
-.usb-pick .port-jack rect+rect{transition:opacity .16s ease}
+.usb-pick .port-jack{width:38px;flex:none;color:var(--w90);transition:color .16s ease}
+.usb-pick .port-jack path:last-child{transition:opacity .16s ease}
 .usb-pick.dark .port-jack{color:var(--w40)}
-.usb-pick.dark .port-jack rect+rect{opacity:0}
+.usb-pick.dark .port-jack path:last-child{opacity:0}
 .usb-pick.dark .usb-pick-s{color:var(--w70)}
 .usb-pick-d{grid-column:1/-1;color:var(--w70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .usb-pick-d:empty{display:none}
@@ -2003,9 +2002,6 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
   .usb-pick .tvm-cb{grid-column:3;grid-row:1}
   .usb-pick-d{grid-column:2/-1}
 }
-.metrics-hdmi-view .hdmi-badge,.metrics-hdmi-view .port .pst,.metrics-hdmi-view .port .pd{font-size:14px}
-.metrics-hdmi-view .port .pst{letter-spacing:.02em;text-transform:none}
-.hdmi-ports-sec .ports{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .hdmi-card .perf-top{margin-bottom:8px}
 .hdmi-card .pill{flex:none}
 .hdmi-name{color:var(--w100);text-transform:none;letter-spacing:0;margin-left:6px}
@@ -2127,54 +2123,41 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 /* ---- HDMI port grid ----
    Four tiles representing the TV's physical HDMI port bay. State is
    carried by line weight, opacity, and port jack silhouette on true black. */
-.ports{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:14px}
-.port{border:1px solid var(--w06);border-radius:var(--r-md);padding:12px 14px 13px;
-  display:flex;flex-direction:column;min-height:120px;background:transparent;
-  transition:border-color .16s ease}
-.port .ptop{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-.port .pn{font-family:'Outfit','Onest',sans-serif;font-weight:200;font-size:36px;line-height:1;
-  color:var(--w50);font-variant-numeric:tabular-nums}
-.port .pstatus-wrap{display:flex;align-items:center;gap:6px;padding-top:4px}
-.port .port-cap{display:inline-flex;align-items:center;font-size:11px;font-weight:700;letter-spacing:.08em;
-  padding:2px 6px;border-radius:var(--r-sm);border:1px solid var(--w12);background:transparent;color:var(--w70);line-height:1}
-.port .port-jack{flex:none;color:var(--w40);transition:color .16s ease}
-.port .pst{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--w60);
-  white-space:nowrap}
-.port .pl{font-size:14px;color:var(--w70);font-weight:500;margin-top:10px;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.port .pd{font-size:13px;color:var(--w50);margin-top:4px;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
-.pbadges{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-.hdmi-badge{display:inline-flex;align-items:center;font-size:11.5px;letter-spacing:.03em;
-  padding:3px 7px;border-radius:var(--r-sm);border:1px solid var(--w12);background:transparent;color:var(--w80);white-space:nowrap}
-.hdmi-badge.res{font-weight:600;border-color:var(--w25);color:var(--w100)}
-.hdmi-badge.feat{font-weight:600;letter-spacing:.08em}
-.hdmi-badge.feat.green{color:var(--green);border-color:rgba(48,222,97,.35);background:transparent}
-
-/* Empty port state */
-.port.empty{border-color:var(--w06);border-style:dashed;background:transparent}
-.port.empty .pn{color:var(--w25)}
-.port.empty .port-jack{color:var(--w25);stroke-dasharray:2 1.5}
-.port.empty .port-cap{color:var(--w40);border-color:var(--w06);border-style:dashed}
-.port.empty .pst{color:var(--w35)}
-.port.empty .pl{color:var(--w35);font-weight:400}
-
-/* Seen / Idle state */
-.port.seen{border-color:var(--w12);background:transparent}
-.port.seen .pn{color:var(--w80)}
-.port.seen .port-jack{color:var(--w70)}
-.port.seen .pl{color:var(--w90)}
-
-/* Live / Active state */
-.port.live{border-color:var(--w35);background:transparent}
-.port.live .pn{color:var(--w100)}
-.port.live .port-cap{color:var(--w100);border-color:var(--w35)}
-.port.live .port-jack{color:var(--w100)}
-.port.live .pst{color:var(--w100);font-weight:600}
-.port.live .pl{color:var(--w100);font-weight:600}
-
-@media (max-width:480px){.ports{grid-template-columns:1fr}}
+#hdmi-cur{font-size:14px;color:var(--w80)}
+.ports{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:10px;margin-top:14px}
+#hdmiview .port{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;
+  font:inherit;font-size:14px;text-transform:none;letter-spacing:normal;line-height:1.4;white-space:normal;
+  padding:20px 10px;color:var(--w80);border:1px solid var(--w12);border-radius:var(--r-md);
+  background:transparent;overflow-wrap:anywhere;text-align:center}
+#hdmiview button.port{cursor:pointer;border-color:var(--w25)}
+#hdmiview button.port:hover{background:var(--w06)}
+#hdmiview button.port[aria-pressed=true]{border-color:var(--w80);background:linear-gradient(var(--w06),transparent)}
+.port .socket-art{width:72px;margin-bottom:7px;color:var(--w100)}
+.port.empty .socket-art{color:var(--w40)}
+.socket-label{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+.port.live .socket-label::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green)}
+.port .port-cap{font-size:12.5px;font-weight:600;padding:0 4px;border:1px solid var(--w25);border-radius:4px}
+.port strong,.port .pl{color:var(--w100);font-size:16px;font-weight:600}
+.pbadges{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px}
+.usb-power{margin-top:auto;padding-top:6px}
+.hdmi-bw .hdmi-bar{height:7px;background:var(--w12)}
+.hdmi-bw .hdmi-bar>b{background:var(--w80)}
+#hdmiview .hdmi-sub,#hdmiview .hdmi-lbl,#hdmiview .hdmi-val,#hdmiview .hdmi-tech summary,
+#hdmiview .hdmi-tech dt,#hdmiview .hdmi-stat-v small,#hdmiview .hdmi-mark span{color:var(--w80)}
+#hdmiview .hdmi-chip,#hdmiview .hdmi-tech dt,#hdmiview .hdmi-stat-v small,#hdmiview .hdmi-mark span{font-size:14px}
+#hdmiview .hdmi-chip:not(.on){color:var(--w80)}
+@media(prefers-reduced-motion:no-preference){
+  .port.attached .socket-art path:last-child{animation:socket-contact .7s ease-out}
+  @keyframes socket-contact{from{stroke:var(--green);stroke-width:6}}
+}
+@media(max-width:720px){
+  .ports{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .port:last-child:nth-child(odd){grid-column:1/-1}
+  #hdmiview .port{padding:14px 6px}
+  .port .socket-art{width:54px}
+  .hdmi-card .perf-top,.hdmi-row{flex-wrap:wrap}
+  .hdmi-card .pill{max-width:100%;white-space:normal;height:auto}
+}
 @media (max-width:620px){.src{text-align:left}.hero{gap:22px}}
 footer{margin-top:38px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--w60);display:flex;justify-content:flex-end;gap:16px;flex-wrap:wrap}
 /* The separator rides on the link so both appear only once a version is known. */
@@ -2993,6 +2976,8 @@ span.pic-tick{cursor:default}
 #sspane[data-ss-top="savers"] [data-ss-top-panel]:not([data-ss-top-panel="savers"]),
 #sspane[data-ss-top="community"] [data-ss-top-panel]:not([data-ss-top-panel="community"]),
 #inputspane[data-inputs-top="inputs"] [data-inputs-top-panel]:not([data-inputs-top-panel="inputs"]),
+#inputspane[data-inputs-top="connections"] [data-inputs-top-panel]:not([data-inputs-top-panel="connections"]),
+#inputspane[data-inputs-top="nosignal"] [data-inputs-top-panel]:not([data-inputs-top-panel="nosignal"]),
 #inputspane[data-inputs-top="community"] [data-inputs-top-panel]:not([data-inputs-top-panel="community"]){display:none !important}
 .home-top-subnav{margin-bottom:20px}
 .home-comm-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;
@@ -3214,6 +3199,36 @@ span.pic-tick{cursor:default}
 .hm-s-custom.has .hm-cus-blocks i{border-style:solid;background:rgba(255,255,255,.12)}
 
 /* The Inputs tab: device cards and 16:9 previews for the input bar and No Signal screen */
+.inp-port-title{display:flex;align-items:center;justify-content:space-between;font-size:23px}
+.inp-port-title button{background:none;border:0;color:var(--w80);font-size:14px;text-transform:none;letter-spacing:normal;padding:8px 0}
+.inp-port-title button:hover{color:var(--w100);text-decoration:underline}
+#inputs-port-list{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:1px;border:1px solid var(--w12);
+  border-radius:var(--r-lg);overflow:hidden;background:var(--w12);margin:12px 0 34px}
+.inp-socket{min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;background:var(--bg);
+  padding:20px 8px;font-size:14px;color:var(--w80);text-align:center;overflow-wrap:anywhere}
+.inp-socket svg{width:68px;margin-bottom:8px;color:var(--w90)}
+.inp-socket.empty svg{color:var(--w40)}
+.inp-socket strong{color:var(--w100);font-size:16px;font-weight:600}
+.inp-socket.current{background:linear-gradient(var(--w06),transparent),var(--bg)}
+.inp-socket.current span:first-of-type::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;
+  background:var(--green);margin:0 7px 2px 0}
+@media(max-width:720px){
+  #inputs-port-list{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row}
+  .inp-socket:last-child:nth-child(odd){grid-column:1/-1}
+  .inp-socket{padding:14px 6px}
+  .inp-socket svg{width:54px;margin-bottom:4px}
+}
+.inp-bar-layout{display:grid;gap:18px 36px;align-items:start}
+#inputs-bar-choice{max-width:none;grid-template-columns:repeat(2,minmax(0,1fr))}
+#inputs-bar-choice .in-use.over{left:auto;right:10px}
+#inputs-bar-choice .hm-bar-scene{filter:grayscale(1)}
+#inputs-bar-choice .ss-card.on{border-color:var(--w80);box-shadow:none}
+#inputs-bar-choice .ss-card.on .ss-name{color:var(--w100)}
+#inputspane #inputs-bar-opts{display:block}
+@media(min-width:1140px){
+  .inp-bar-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .inp-bar-layout .pv-g{margin-top:0}
+}
 .inp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:18px}
 .inp-card{display:flex;flex-direction:column;justify-content:space-between;gap:14px;padding:16px;
   border:1px solid var(--w25);border-radius:var(--r-md);background:rgba(var(--fg),.025);transition:border-color .15s ease,opacity .15s ease}
@@ -3222,7 +3237,6 @@ span.pic-tick{cursor:default}
 .inp-head{display:flex;align-items:flex-start;gap:14px;min-width:0}
 .inp-ico{flex:0 0 44px;width:44px;height:44px;border-radius:var(--r-md);background:var(--w06);border:1px solid var(--w25);
   display:grid;place-items:center;color:var(--w90);margin-top:2px}
-.inp-card.inp-conn:not(.home-hidden) .inp-ico{border-color:color-mix(in srgb,var(--green) 42%,var(--w25))}
 .inp-ico .dico{display:block;width:24px;height:24px}
 .inp-ico .dico svg,.inp-ico .dico img{display:block;width:100%;height:100%}
 .inp-ico .dico.pic{width:36px;height:36px}
@@ -3244,16 +3258,17 @@ input.inp-name-in{display:block;width:100%;min-width:0;height:auto;line-height:1
 input.inp-name-in:hover:not(:disabled){border-bottom-color:var(--w60)}
 input.inp-name-in:focus{border-bottom:1px solid var(--w100)}
 input.inp-name-in:disabled{border-bottom-color:transparent;cursor:default}
-.inp-port{font-size:12.5px;color:var(--w60);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inp-port{font-size:14px;color:var(--w80);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .inp-state{margin-top:6px;min-height:18px;display:flex;align-items:center}
 .inp-state .pill{height:auto;line-height:1.3;font-size:11px;letter-spacing:.07em}
 .inp-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:12px;border-top:1px solid var(--w06)}
 .inp-moves{display:flex;align-items:center;gap:6px}
 .inp-foot button[data-dev]{min-width:88px}
-.inp-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--w60)}
+.inp-status{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--w80)}
 .inp-status i{width:7px;height:7px;border-radius:50%;background:var(--w25);flex:none}
 .inp-status.conn{color:var(--w80)}
-.inp-status.conn i{background:var(--green);box-shadow:0 0 6px color-mix(in srgb,var(--green) 55%,transparent)}
+.inp-status.conn i{background:var(--w80)}
+.inp-foot button[data-dev].good{color:var(--w100);border-color:var(--w40);background:var(--w06)}
 .hm-s-inplg,.hm-s-inpbar{padding:0;background:#0d1118}
 .hm-inplg-panel{position:absolute;top:10px;left:10px;bottom:10px;width:38%;border-radius:5px;padding:6px;
   background:rgba(14,17,24,.88);border:1px solid rgba(255,255,255,.14);display:flex;flex-direction:column;gap:4px}
