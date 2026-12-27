@@ -76,6 +76,7 @@ You see the buttons on your own remotes, under the names printed on them. Switch
     * **Microphone:** once changed, LG's voice control no longer opens from it.
     * **Text** and **T.Opt** do nothing outside Live TV, so they are good ones to change.
     * **TV (LG Channels)**, under **Streaming buttons**, is a different button from **TV** under **Menu keys**.
+    * **Previous channel** is on universal remotes. Left on **Default**, it goes back a channel in Live TV and Glasshouse IPTV.
     * **… (More actions)** is the button with three dots.
     * **List / Guide** is one button on the MR21N remote: a press is List, and a hold is Guide.
     * **Guide only in Glasshouse IPTV** changes the Guide button in the Glasshouse IPTV app, and nowhere else.
