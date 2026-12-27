@@ -495,7 +495,7 @@
       spare: function (it) { return !!spareFor(it); },
       onReconnect: function () { if (tilePreview.target && tilePreview.target.tv) tilePreview.playing = false; },
       onPauseChange: function () {
-        if (player.open) showBand();
+        if (player.open && !player.list && !guide.open) showBand();
         if (tvStream.paused) tsPoll();
       },
       onLease: function (r) { if (typeof r.lineupRevision === 'number') loadLineup(r.lineupRevision); },
@@ -1915,7 +1915,8 @@
     function zapTo(idx, confirmed, key) {
       if (!player.items.length) return;
       idx = (idx + player.items.length) % player.items.length;
-      if (tsRecording() && idx === player.idx) return;
+      // The channel already recording plays on; one that failed is tried again.
+      if (tsRecording() && idx === player.idx && !player.failed) return;
       // An on-demand recording is lost even at its live point.
       if (!confirmed && idx !== player.idx && (tsRecording() || tsBehindLive())) {
         clearDigits();
@@ -2108,14 +2109,15 @@
 
     function playerKey(k, repeat) {
       if (player.catchup && catchupKey(k)) return;
-      if (repeat && (player.askLive || k === KEY.back)) return;
+      // A held key neither answers a question nor asks the next one.
+      if (repeat && (player.askLive || (k === KEY.back && (tsRecording() || tsBehindLive())))) return;
       if (k === KEY.stop && tsRecording()) {
         endAskLive();
         renderPmsg();
         return tsEndRecording();
       }
       if (player.askLive) {
-        if (k !== KEY.ok && k !== KEY.back) return;
+        // OK does what was asked; Back, or any other key, stays.
         var action = player.askAction;
         endAskLive();
         renderPmsg();

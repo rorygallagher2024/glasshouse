@@ -3484,6 +3484,7 @@ function relayStream(id, key, req, res, as, pick, joinLive) {
       };
       listen();
       if (!splice) up.socket.setTimeout(RELAY_IDLE_MS, function () { mine.abort(); });
+      // False when the response is full.
       function forwardChunk(chunk) {
         if (upstream !== mine || closed) return true;
         if (tune && tune.firstMs === undefined) tune.firstMs = nowMs() - requestedAt;
@@ -3514,6 +3515,8 @@ function relayStream(id, key, req, res, as, pick, joinLive) {
         res.once('drain', function () { up.resume(); listen(); });
       }
       up.on('data', function (chunk) {
+        // Late bytes of a hop given up on must not set its stall timer again.
+        if (upstream !== mine || closed) return clearTimeout(stallTimer);
         if (forwardChunk(chunk)) listen(); else waitForDrain();
       });
       if (feed && joinLive) {
@@ -3948,7 +3951,8 @@ function lease(on, full, open, radio, channel, turn) {
   radioUntil = holdRadio ? leaseUntil : 0;
   if (holdRadio && !radioSaverFn()) radioSaver.hold(LEASE_MS); else radioSaver.release();
   if (holdRadio) radioSound.start(); else radioSound.stop();
-  timeshift.leased(shown ? leaseUntil : 0);
+  // Always plays on into the row's preview from its recording; On demand ends with the player.
+  timeshift.leased(shown || timeshiftMode() === 'always' ? leaseUntil : 0);
   if (!on) pump();
   // The player reads the lineup again when its revision has moved.
   return { ok: true, until: leaseUntil, lineupRevision: lineupRevision };

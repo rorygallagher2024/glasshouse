@@ -93,7 +93,7 @@ function hourValid(v) { return typeof v === 'number' && v % 1 === 0 && v >= 0 &&
 var PARTS = [
   {
     id: 'iptvTimeshift',
-    valid: function (v) { return !iptv || isBool(v) || iptv.validTimeshiftMode(v); },
+    valid: function (v) { return !!iptv && (isBool(v) || iptv.validTimeshiftMode(v)); },
     read: function (cb) { cb(iptv ? iptv.timeshiftMode() : undefined); },
     write: function (v, cb) { cb(iptv.setTimeshift(isBool(v) ? { on: v } : { mode: v })); }
   },
