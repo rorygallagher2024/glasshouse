@@ -8,6 +8,7 @@ var listenDualStack = require('./util').listenDualStack;
 var execFile = require('./children').execFile;
 var say = require('./say');
 var fastscreen = require('./fastscreen');
+var fullscreen = require('./fullscreen');
 var switchOff = require('./switchoff');
 var msg = say.msg;
 var timers = require('./timers');
@@ -1747,6 +1748,11 @@ function doControl(action, value, cb, verifyRouting) {
         config.pointer.updatesPerSecond = rate;
         pointerChangedFn();
         cb(getUpdateSummary());
+      });
+
+    case 'setFastFullscreen':
+      return fullscreen.set(value, function (ok) {
+        cb(ok ? getUpdateSummary() : { ok: false });
       });
 
     // 120 frames a second (lib/fastscreen), pages with the rest.

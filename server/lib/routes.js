@@ -9,6 +9,7 @@ var crypto = require('crypto');
 var http = require('http');
 var say = require('./say');
 var fastscreen = require('./fastscreen');
+var fullscreen = require('./fullscreen');
 var routesHome = require('./routes-home');
 var routesMedia = require('./routes-media');
 var routesHa = require('./routes-ha');
@@ -1152,6 +1153,7 @@ function updateSummary() {
   s.allowExperimentalScreensavers = !!(screensaversModule && screensaversModule.allowedAnyway && screensaversModule.allowedAnyway());
   s.palmbus = palmbusInfoFn ? palmbusInfoFn() : null;
   s.screen120 = fastscreen.status();
+  s.fastFullscreen = fullscreen.status();
   s.pointer = {
     supported: !!(pointerModule && pointerModule.isSupported()),
     enabled: !!(pointerModule && pointerModule.isEnabled()),
