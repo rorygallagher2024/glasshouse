@@ -1635,6 +1635,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptvAppMode) return;
     var html = '', sections = [];
     barWidths = [];
+    timedChannels = [];
     if (!shown(state.row)) state.row = nextShown(0, 1);
     layout.rows.forEach(function (kind, ri) {
       var list = items(kind);
@@ -1709,6 +1710,29 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (i === -1) return;
     renderedSections[i] = '';
     rowsStale = true;
+  }
+
+  var timedChannels = [];
+  function channelWidth(on) {
+    var pct = Math.max(0, Math.min(100, (Date.now() - on.start) / (on.end - on.start) * 100));
+    return Math.round(pct * 10) / 10 + '%';
+  }
+
+  // Sport, IPTV and radio can change programme without a new guide reply.
+  function followsSchedule(kind) {
+    if (kind === 'sport') return !rowOff(kind);
+    return (kind === 'iptv' || kind === 'radio') && items(kind).length > 0;
+  }
+
+  function refreshProgress() {
+    if (!layout || animating || rowsStale || rowsToSettle || folder.open || state.held ||
+        layout.rows.some(followsSchedule)) return renderWhenStill();
+    var bars = $('rows').querySelectorAll('.bar i');
+    if (bars.length !== timedChannels.length) return renderWhenStill();
+    for (var i = 0; i < bars.length; i++) {
+      var width = channelWidth(timedChannels[i]);
+      if (bars[i].style.width !== width) bars[i].style.width = width;
+    }
   }
 
   // The minute's refresh waits for a moving row to stop (tick), so the rows
@@ -1882,9 +1906,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (iptv.hasLogo(c)) num = '<div class="top">' + num + '<div class="glyph">' + iptv.glyphHtml(c) + '</div></div>';
       var body = num + '<div class="nm">' + esc(c.name) + '</div>';
       if (shows.length) {
-        var on = shows[0], pct = Math.max(0, Math.min(100, (Date.now() - on.start) / (on.end - on.start) * 100));
+        var on = shows[0];
         body += '<div class="prog">' + esc(on.title) + '</div><div class="bar"><i></i></div>';
-        barWidths.push(Math.round(pct * 10) / 10 + '%');
+        timedChannels.push(on);
+        barWidths.push(channelWidth(on));
         if (shows[1]) body += '<div class="next">' + esc(hm(new Date(shows[1].start)) + ' ' + shows[1].title) + '</div>';
       }
       return '<div class="' + cls + '" data-c="' + i + '">' + body + hiddenLabel + '</div>';
@@ -7606,7 +7631,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     refreshNow();
     refreshGuide();
     // Move the progress bars even if neither reply has changed.
-    if (data && !state.arranging) renderWhenStill();
+    if (data && !state.arranging) refreshProgress();
   }
 
   // Uncovered without a relaunch or visibilitychange. A catalogue read
