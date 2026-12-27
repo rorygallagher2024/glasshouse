@@ -960,6 +960,32 @@ step(function (next) {
           assert.strictEqual(rk.homeAssistantFromFilter('red', 'press'), false);
           assert.strictEqual(rk.homeAssistantFromFilter('guide', 'release'), false);
           assert.strictEqual(rk.homeAssistantFromFilter('guide', 'hold_stop'), false, 'no second stop');
+          // With only the hold set, a short press still reaches Home Assistant,
+          // beside what the press does on the TV; a hold sends no press.
+          var both = fs.readFileSync(MAP, 'utf8');
+          fs.writeFileSync(MAP, JSON.stringify({ keys: { guide: 'netflix' }, holds: { guide: 'action:homeAssistant', info: 'action:homeAssistant' } }));
+          requests.length = 0;
+          events.length = 0;
+          var holdOnly = loadFilter(null, { XMLHttpRequest: function () {
+            this.open = function () {};
+            this.setRequestHeader = function () {};
+            this.send = function (json) {
+              var body = JSON.parse(json);
+              assert.strictEqual(rk.homeAssistantFromFilter(body.button, body.action, body.hold), true);
+            };
+          } });
+          holdOnly.tell({ keys: { guide: 'netflix' }, holds: { guide: 'action:homeAssistant' } });
+          holdOnly.timers.length = 0;
+          holdOnly.handle(1003, true, false);
+          holdOnly.handle(1003, false, false);
+          assert.deepEqual(events, [{ button: 'guide', action: 'press' }]);
+          assert.strictEqual(holdOnly.launched.length, 1, 'the press keeps its own action');
+          holdOnly.handle(1003, true, false);
+          holdOnly.expire();
+          holdOnly.handle(1003, false, false);
+          assert.deepEqual(events.map(function (e) { return e.action; }), ['press', 'hold_start', 'hold_stop']);
+          assert.strictEqual(rk.homeAssistantFromFilter('info', 'press'), false, 'no press from a button that never reported one');
+          fs.writeFileSync(MAP, both);
           mqtt = false;
           assert.strictEqual(rk.homeAssistantFromFilter('guide', 'press'), false);
           rk.setRemoteKey('guide', 'lg', '', guard(function () {

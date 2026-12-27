@@ -2203,6 +2203,8 @@ function filterSource() {
     '    } else {',
     '        glasshouseHandBack(key);',
     '    }',
+    '    // The server leaves out the raw press of a button whose hold is Home Assistant\'s, as it comes before the hold is known.',
+    '    if (was.id === ' + JSON.stringify(HOME_ASSISTANT) + ' && glasshouseKeyIds[key] !== was.id) glasshouseHaKey(key, true, false, "press");',
     '}',
     '',
     // A short press of a key LG still has: pressed again for LG's filters, and
@@ -3999,7 +4001,9 @@ function acceptHomeAssistantSequence(button, holdId) {
 function homeAssistantFromFilter(button, action, holdId) {
   if (!homeAssistantOn() || !keyByName(button)) return false;
   if (action === 'press') {
-    if (readMap()[button] !== HOME_ASSISTANT) return false;
+    // With only the hold set, a short press is passed on for the buttons reported without a mapping too.
+    if (readMap()[button] !== HOME_ASSISTANT &&
+        (readHolds()[button] !== HOME_ASSISTANT || remoteButtons.buttonNames().indexOf(button) === -1)) return false;
     onHomeAssistantButton(button, action);
     return true;
   }
