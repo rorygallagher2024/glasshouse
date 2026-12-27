@@ -218,6 +218,7 @@ function applyOptimistic(action, value) {
     const inBtns = q('inputs') ? q('inputs').querySelectorAll('button') : [];
     for (let b of inBtns) {
       const matches = b.id === 'in_' + inp;
+      b.setAttribute('aria-pressed', String(matches));
       b.classList.toggle('on', matches);
       if (matches && q('currapp-lbl')) q('currapp-lbl').textContent = b.textContent;
     }
@@ -230,7 +231,10 @@ function applyOptimistic(action, value) {
     const appId = String(value);
     setLease('input', appId);
     const inBtns = q('inputs') ? q('inputs').querySelectorAll('button') : [];
-    for (let b of inBtns) b.classList.toggle('on', false);
+    for (let b of inBtns) {
+      b.classList.toggle('on', false);
+      b.setAttribute('aria-pressed', 'false');
+    }
     const appBtns = q('apps') ? q('apps').querySelectorAll('button') : [];
     for (let b of appBtns) {
       const matches = b.id === 'app_' + appId.replace(/[^a-zA-Z0-9_-]/g, '_') || b.id === 'app_com_webos_app_' + appId;
