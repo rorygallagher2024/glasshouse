@@ -3817,6 +3817,7 @@
  "appearance.dashboard": {"text": "Эта панель", "from": "This dashboard"},
  "appearance.glowDesc": {"text": "Подсвечивает верх страницы цветами с экрана телевизора. Сохраняется для этого браузера.", "from": "Lights the top of the page with the colours on the TV’s screen. Set for this browser only."},
  "appearance.glowOff": {"text": "Отключено для всех браузеров на вкладке «Сервер».", "from": "Switched off for every browser on the Server tab."},
+ "appearance.pointerWhere": {"text": "Для Glasshouse Home и раздела «ТВ и радио». На панелях он виден всегда.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "Изображение просвечивает. Выбранный элемент остаётся непрозрачным.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "pv.adblock.row.ads": {"text": "Реклама на главном экране и ACR", "from": "Home ads & ACR"},
  "pv.adblock.row.diag": {"text": "Диагностика и журналы", "from": "Diagnostics & logs"},

@@ -3831,6 +3831,7 @@
  "appearance.dashboard": {"text": "Ez a vezérlőpult", "from": "This dashboard"},
  "appearance.glowDesc": {"text": "A tévé képernyőjének színeivel világítja meg az oldal tetejét. Erre a böngészőre vonatkozik.", "from": "Lights the top of the page with the colours on the TV’s screen. Set for this browser only."},
  "appearance.glowOff": {"text": "Minden böngészőben kikapcsolva a Szerver lapon.", "from": "Switched off for every browser on the Server tab."},
+ "appearance.pointerWhere": {"text": "A Glasshouse Home, valamint a TV és rádió felületére vonatkozik. A sávokon mindig látszik.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "A kép átlátszik rajtuk. A kijelölt elem nem lesz átlátszó.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "pv.adblock.row.ads": {"text": "Főképernyő-reklámok és ACR", "from": "Home ads & ACR"},
  "pv.adblock.row.diag": {"text": "Diagnosztika és naplók", "from": "Diagnostics & logs"},

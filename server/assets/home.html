@@ -2713,6 +2713,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var OK_CLICK_MS = 400;
   var lastOkKeyAt = 0;
   var cursorHidden = false;
+  // Another window, such as Glasshouse Bar, is over this one and has the pointer.
+  var covered = false;
   function pointerOff() { return !!layout && layout.showPointer === false; }
   var wheelStream = null;
   function wheelWanted() { return pointerOff() || iptvAppMode || iptv.player.open; }
@@ -2732,7 +2734,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   document.addEventListener('visibilitychange', syncWheel);
   function applyPointer(again) {
     syncWheel();
-    var off = pointerOff();
+    var off = pointerOff() && !covered;
     if (off === cursorHidden && !(off && again)) return;
     cursorHidden = off;
     try {
@@ -2740,6 +2742,16 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     } catch (e) {}
     if (off) stopPointing();
   }
+  /*
+   * This page still hears of the pointer with one of Glasshouse's bars over it,
+   * and hiding it then hid it on the bar too (an OLED65B8SLC, webOS 4.4.3).
+   */
+  window.addEventListener('blur', function () {
+    if (document.hasFocus()) return;
+    covered = true;
+    applyPointer(false);
+  });
+  window.addEventListener('focus', function () { covered = false; applyPointer(true); });
   function clickAsOk() {
     if (Date.now() - lastOkKeyAt < OK_CLICK_MS) return;
     soundFrom = 'pointer';

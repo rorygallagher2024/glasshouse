@@ -8928,6 +8928,10 @@
     "text": "Isključeno za sve pregledače na kartici Server.",
     "from": "Switched off for every browser on the Server tab."
   },
+  "appearance.pointerWhere": {
+    "text": "Važi za Glasshouse Home i TV i radio. Na trakama se uvek vidi.",
+    "from": "For Glasshouse Home and TV & Radio. The bars always show it."
+  },
   "appearance.transparencyDesc": {
     "text": "Slika se vidi kroz njih. Izabrana stavka ostaje neprovidna.",
     "from": "Lets the picture show through. What is highlighted stays solid."

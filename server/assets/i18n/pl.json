@@ -3820,6 +3820,7 @@
  "appearance.dashboard": {"text": "Ten panel", "from": "This dashboard"},
  "appearance.glowDesc": {"text": "Podświetla górę strony kolorami z ekranu telewizora. Ustawienie dotyczy tylko tej przeglądarki.", "from": "Lights the top of the page with the colours on the TV’s screen. Set for this browser only."},
  "appearance.glowOff": {"text": "Wyłączone dla wszystkich przeglądarek w zakładce Serwer.", "from": "Switched off for every browser on the Server tab."},
+ "appearance.pointerWhere": {"text": "Dotyczy Glasshouse Home oraz sekcji TV i radio. Na paskach jest zawsze widoczny.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "Obraz prześwituje. Zaznaczony element pozostaje nieprzezroczysty.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "pv.adblock.row.ads": {"text": "Reklamy ekranu głównego i ACR", "from": "Home ads & ACR"},
  "pv.adblock.row.diag": {"text": "Diagnostyka i dzienniki", "from": "Diagnostics & logs"},

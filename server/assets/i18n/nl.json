@@ -2275,6 +2275,7 @@
   "appearance.dashboard": {"text": "Dit dashboard", "from": "This dashboard"},
   "appearance.glowDesc": {"text": "Verlicht de bovenkant van de pagina met de kleuren op het tv-scherm. Geldt voor deze browser.", "from": "Lights the top of the page with the colours on the TV’s screen. Set for this browser only."},
   "appearance.glowOff": {"text": "Uitgeschakeld voor elke browser op het tabblad Server.", "from": "Switched off for every browser on the Server tab."},
+  "appearance.pointerWhere": {"text": "Voor Glasshouse Home en Tv en radio. Op de balken is hij altijd te zien.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
   "appearance.transparencyDesc": {"text": "Laat het beeld doorschijnen. Wat geselecteerd is, blijft dekkend.", "from": "Lets the picture show through. What is highlighted stays solid."},
   "inputs.compat.untried": {"text": "De ingangsbalk is nog niet als werkend gemeld op webOS {version}. Als deze zich vreemd gedraagt, zet je de Ingang-toets terug op de lijst van LG.", "from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list."},
  "inputs.kind.guide": {"text": "Alleen op Glasshouse Home", "from": "On Glasshouse Home only"},

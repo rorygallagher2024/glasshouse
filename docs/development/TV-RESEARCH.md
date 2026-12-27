@@ -5983,6 +5983,14 @@ cursor goes through `IM_SetCustomCursor`, which writes `/tmp/customCursor.png`.
 The cursor is never in a screen capture, even while it moves on screen
 through `/tmp/netinput.pointer.sock`, and a change of size logs nothing.
 
+`PalmSystem.setCursor` sets one cursor for the whole TV, not for the page that
+calls it (B8, 27 December 2026). A page under another window still gets
+`cursorStateChange`, so one that answers with `setCursor('blank')` hides the
+pointer on the window above: TV & Radio did, 50 ms after Glasshouse Bar opened
+over it. When a window opens the TV itself hides the pointer for a moment
+(key 1537), and shows it again (key 1536) within about 40 ms if the remote is
+moving. The C2 does the same.
+
 **Splashes on switching inputs.** sam sends a `splash` life event with
 `showSplash: true` and the app's `splashBackground` (`HDMI-N_splash.png`) only
 when an input app starts cold; switching to one already running sends none,

@@ -3817,6 +3817,7 @@
  "appearance.dashboard": {"text": "Este painel", "from": "This dashboard"},
  "appearance.glowDesc": {"text": "Ilumina o topo da página com as cores da tela da TV. Salvo para este navegador.", "from": "Lights the top of the page with the colours on the TV’s screen. Set for this browser only."},
  "appearance.glowOff": {"text": "Desativado para todos os navegadores na aba Servidor.", "from": "Switched off for every browser on the Server tab."},
+ "appearance.pointerWhere": {"text": "Para o Glasshouse Home e TV e rádio. Nas barras ele sempre aparece.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "Deixa a imagem aparecer. O item selecionado continua opaco.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "pv.adblock.row.ads": {"text": "Anúncios de Início e ACR", "from": "Home ads & ACR"},
  "pv.adblock.row.diag": {"text": "Diagnóstico e logs", "from": "Diagnostics & logs"},

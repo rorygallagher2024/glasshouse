@@ -702,7 +702,7 @@ async function visitBlack(browser, base, problems) {
   }));
 }
 
-// The Appearance tab and the TV app's section of the same name: the two settings the bars share.
+// The Appearance tab and the TV app's section of the same name: the two settings the bars share, and the pointer's.
 async function visitAppearance(browser, base, problems) {
   const fail = m => problems.push('Appearance: ' + m);
   const page = await browser.newPage();
@@ -743,8 +743,12 @@ async function visitAppearance(browser, base, problems) {
     if (await bar() !== looks[2]) fail('transparency did not come back after black');
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (over > 0) fail(over + 'px too wide on a phone');
-    // Neither setting is on the tabs it came from.
-    if (await page.locator('#home-surface, #home-transparent-bars, #inputs-bar-transparent').count()) fail('a setting is offered twice');
+    const pointer = page.locator('#appearance-pointer');
+    if (await pointer.textContent() !== 'On') fail('the pointer reads ' + await pointer.textContent() + ' by default');
+    await pointer.click(); await page.locator('#appearance-pointer.idle').waitFor(); await ready();
+    if (JSON.stringify(saved[saved.length - 1]) !== '{"showPointer":false}') fail('pointer saved ' + JSON.stringify(saved[saved.length - 1]));
+    // None of them is on the tab it came from.
+    if (await page.locator('#home-surface, #home-transparent-bars, #inputs-bar-transparent, #home-show-pointer').count()) fail('a setting is offered twice');
     if (process.env.SHOT) await page.locator('#appearancepane').screenshot({ path: process.env.SHOT });
     runs = false;
     await page.goto(base + '/?tab=appearance');
@@ -759,14 +763,16 @@ async function visitAppearance(browser, base, problems) {
   await tv.route('**/api/home/layout', save);
   try {
     await tv.goto(base + '/assets/dashboard.html?tab=appearance');
-    await tv.waitForFunction(() => T().key === 'appearance' && rows.length === 2);
+    await tv.waitForFunction(() => T().key === 'appearance' && rows.length === 3);
     await tv.evaluate(() => { sel = 0; activate(); });
-    await tv.waitForFunction(() => rows.length === 2 && rows[0].key === 'graphite' && !rows[1].act);
+    await tv.waitForFunction(() => rows.length === 3 && rows[0].key === 'graphite' && !rows[1].act);
     await tv.evaluate(() => { sel = 0; activate(); });
-    await tv.waitForFunction(() => rows.length === 2 && rows[0].key === 'blue-grey' && rows[1].act);
+    await tv.waitForFunction(() => rows.length === 3 && rows[0].key === 'blue-grey' && rows[1].act);
     await tv.evaluate(() => { sel = 1; activate(); });
-    await tv.waitForFunction(() => rows.length === 2 && rows[1].on === false);
-    if (JSON.stringify(saved) !== JSON.stringify([{ surfaceTone: 'black' }, { surfaceTone: 'graphite' }, { inputBarTransparent: false }])) fail('TV app: saved ' + JSON.stringify(saved));
+    await tv.waitForFunction(() => rows.length === 3 && rows[1].on === false);
+    await tv.evaluate(() => { sel = 2; activate(); });
+    await tv.waitForFunction(() => rows.length === 3 && rows[2].on === true);
+    if (JSON.stringify(saved) !== JSON.stringify([{ surfaceTone: 'black' }, { surfaceTone: 'graphite' }, { inputBarTransparent: false }, { showPointer: true }])) fail('TV app: saved ' + JSON.stringify(saved));
     // Settings keeps the dashboard's own light and dark theme.
     if (!await tv.evaluate(() => settingsRows({ ok: false }).some(r => r.act === 'toggleTheme'))) fail('TV app: no Theme in Settings');
     runs = false;
@@ -2682,13 +2688,13 @@ async function visitHomeOpensBarSetting(browser, base, problems) {
     bar.native = true;
     await page.goto(base + '/?tab=home');
     await page.locator('#home-subnav button[data-home-view="behavior"]').click();
-    await page.locator('#home-show-pointer').waitFor();
+    await page.locator('#home-nav-sound-sel').waitFor();
     if (!await pill.isVisible()) fail('not offered on webOS 11');
     delete bar.native;
     bar.relay = 'Magic Remote only';
     await page.goto(base + '/?tab=home');
     await page.locator('#home-subnav button[data-home-view="behavior"]').click();
-    await page.locator('#home-show-pointer').waitFor();
+    await page.locator('#home-nav-sound-sel').waitFor();
     if (await pill.isVisible()) fail('offered with a relay bar');
   } finally {
     await page.close();
@@ -4501,6 +4507,18 @@ async function visitHomePointerOff(browser, base, problems) {
     await page.mouse.click(last.x + last.width / 2, last.y + last.height / 2);
     await page.waitForTimeout(500);
     if (opened.join() !== 'app0') problems.push('Home pointer off: a click opened ' + (opened.join() || 'nothing') + ', not the tile in focus (app0)');
+    // One of Glasshouse's bars opens over it: the pointer is the bar's until it closes.
+    const over = await page.evaluate(() => {
+      const seen = window.__cursor, says = on => document.dispatchEvent(new CustomEvent('cursorStateChange', { detail: { visibility: on } }));
+      document.hasFocus = () => false;
+      window.dispatchEvent(new Event('blur'));
+      says(false); says(true);
+      const covered = seen[seen.length - 1];
+      document.hasFocus = () => true;
+      window.dispatchEvent(new Event('focus'));
+      return covered + ' ' + seen[seen.length - 1];
+    });
+    if (over !== 'default blank') problems.push('Home pointer off: under a bar and back the cursor was ' + over);
   } finally {
     await page.close();
   }
@@ -5441,7 +5459,6 @@ async function visitHomeAvailability(browser, base, problems) {
         const mode = c.previewOptions !== undefined ? 'home' : c.wheel;
         if (await page.locator('#home-wheel-direction').isVisible() !== !!mode) fail('wheel selector visibility');
         if (mode && !await page.locator('#home-wheel-' + mode).isVisible()) fail('missing wheel explanation');
-        if (await page.locator('#home-show-pointer').isVisible() !== (mode === 'home')) fail('pointer visibility');
       }
       if (c.previewOptions !== undefined) {
         for (const id of ['#home-preview-sound-row', '#home-preview-always-row', '#home-preview-tile-row']) {

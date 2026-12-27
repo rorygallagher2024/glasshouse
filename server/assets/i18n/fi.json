@@ -2032,6 +2032,7 @@
  "appearance.dashboard": {"text": "Tämä hallintapaneeli", "from": "This dashboard"},
  "appearance.glowDesc": {"text": "Valaisee sivun yläosan TV:n näytön väreillä. Tallennetaan tälle selaimelle.", "from": "Lights the top of the page with the colours on the TV’s screen. Set for this browser only."},
  "appearance.glowOff": {"text": "Poistettu käytöstä kaikissa selaimissa Palvelin-välilehdellä.", "from": "Switched off for every browser on the Server tab."},
+ "appearance.pointerWhere": {"text": "Koskee Glasshouse Homea sekä TV:tä ja radiota. Palkeissa se näkyy aina.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "Kuva näkyy läpi. Valittu kohta pysyy peittävänä.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "inputs.compat.untried": {"from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list.", "text": "Tulopalkin toimivuudesta webOS {version}:ssä ei ole vielä raportteja. Jos se toimii väärin, palauta Input-näppäin LG:n luetteloon."},
  "inputs.kind.guide": {"text": "Vain Glasshouse Homessa", "from": "On Glasshouse Home only"},

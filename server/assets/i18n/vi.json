@@ -1693,6 +1693,7 @@
  "appearance.dashboard": {"text": "Bảng điều khiển này", "from": "This dashboard"},
  "appearance.glowDesc": {"text": "Chiếu sáng phần đầu trang bằng màu sắc trên màn hình TV. Được lưu cho trình duyệt này.", "from": "Lights the top of the page with the colours on the TV’s screen. Set for this browser only."},
  "appearance.glowOff": {"text": "Đã tắt cho mọi trình duyệt trong thẻ Máy chủ.", "from": "Switched off for every browser on the Server tab."},
+ "appearance.pointerWhere": {"text": "Dành cho Glasshouse Home và TV và Radio. Các thanh luôn hiển thị con trỏ.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "Cho phép nhìn thấy hình ảnh phía sau. Mục đang chọn vẫn hiển thị đặc.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "inputs.compat.untried": {"text": "Thanh đầu vào hiện chưa được xác nhận hoạt động trên webOS {version}. Nếu hoạt động bất thường, hãy đặt lại phím Input về Danh sách của LG.", "from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list."},
  "inputs.kind.guide": {"text": "Chỉ trên Glasshouse Home", "from": "On Glasshouse Home only"},

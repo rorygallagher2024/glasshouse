@@ -1693,6 +1693,7 @@
  "appearance.dashboard": {"text": "Den här kontrollpanelen", "from": "This dashboard"},
  "appearance.glowDesc": {"text": "Lyser upp sidans överkant med färgerna på TV:ns skärm. Sparas för den här webbläsaren.", "from": "Lights the top of the page with the colours on the TV’s screen. Set for this browser only."},
  "appearance.glowOff": {"text": "Avstängt för alla webbläsare på fliken Server.", "from": "Switched off for every browser on the Server tab."},
+ "appearance.pointerWhere": {"text": "Gäller Glasshouse Home samt TV och radio. På fälten syns den alltid.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "Låter bilden synas igenom. Det som är markerat förblir täckande.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "inputs.compat.untried": {"from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list.", "text": "Ingångsfältet har ännu inte rapporterats fungera på webOS {version}. Om det krånglar, ställ tillbaka Ingångsknappen på LG:s lista."},
  "inputs.kind.guide": {"text": "Bara på Glasshouse Home", "from": "On Glasshouse Home only"},
