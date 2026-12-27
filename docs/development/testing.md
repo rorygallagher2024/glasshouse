@@ -17,6 +17,7 @@ Commit first: one check reads the committed files. `--quick` leaves out the two 
 | **Dreambox and OpenWebif reads**, with curl and loopback sockets | `node test/run-all.js iptv-dmm iptv-enigma2` |
 | **Audio path**, including TVs that report only the selected output | `node test/test-audio-detection-ui.js` |
 | **Metrics Overview** graphs and missing samples | `node test/test-metrics-overview.js` |
+| **[Home benchmark](performance.md#measure-from-a-computer) tests, without a TV** | `python3 -B test/test_benchmark_home.py` |
 | **The slowest ones, listed** | `node test/run-all.js --times` |
 | **The dashboards in a browser** | `node scripts/check-dashboards.js` |
 | **One group of those** | `CHECK_JOB=home node scripts/check-dashboards.js` (or `tabs`, `motion`) |
