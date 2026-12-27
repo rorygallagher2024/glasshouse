@@ -1761,13 +1761,17 @@
       tvStream.seekTimer = setTimeout(tsScrub, TS_SCRUB_MS);
     }
 
+    // Left and Right, and Rewind and Fast Forward on a remote that has them.
+    function skipKey(k) { return k === KEY.left || k === KEY.right || k === KEY.rewind || k === KEY.forward; }
+    function skipsBack(k) { return k === KEY.left || k === KEY.rewind; }
+
     function tsSeekDown(key, repeat) {
       var gen = tvStream.gen, now = Date.now();
       if (repeat) {
         if (tsPress && tsPress.gen === gen && tsPress.key === key) tsPress.repeatAt = now;
         return;
       }
-      var dir = key === KEY.left ? 1 : -1;
+      var dir = skipsBack(key) ? 1 : -1;
       var from = tvStream.seekTarget === null ? tsBehind() : tvStream.seekTarget;
       tsPress = { key: key, gen: gen, at: now, repeatAt: null, dir: dir, tap: Math.round(from) + dir * TS_STEP_S };
       tvStream.seekTarget = tsClamp(tsPress.tap);
@@ -2218,7 +2222,7 @@
       if (k === KEY.up) return zapStep(1, k);
       if (k === KEY.down) return zapStep(-1, k);
       // In a recording, left and right go back and forward; OK opens the list.
-      if ((k === KEY.left || k === KEY.right) && tsCanSeek()) return tsSeekDown(k, repeat);
+      if (skipKey(k) && tsCanSeek()) return tsSeekDown(k, repeat);
       if (k === KEY.left) { navTick(); return openList(); }
     }
 
@@ -2639,9 +2643,9 @@
         showBand(true);
         return true;
       }
-      if (k === KEY.left || k === KEY.right) {
+      if (skipKey(k)) {
         cu.presses = (cu.presses || 0) + 1;
-        catchupStep((k === KEY.left ? -1 : 1) * (cu.presses > CU_LONG_AFTER ? CU_STEP_LONG_S : CU_STEP_S));
+        catchupStep((skipsBack(k) ? -1 : 1) * (cu.presses > CU_LONG_AFTER ? CU_STEP_LONG_S : CU_STEP_S));
         return true;
       }
       if (k === KEY.ok) {

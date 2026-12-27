@@ -87,7 +87,7 @@ function home(keys, numbers, configure) {
   page.slice(from, page.indexOf('\n  }\n', from)).replace(/^ {4,6}([A-Za-z_$][\w$]*):/gm, function (m, n) { h[n] = noop; return m; });
   h.$ = function (id) { if (!els[id]) { els[id] = el(); els[id].parentNode = el(); } return els[id]; };
   x.el = h.$;
-  h.KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, chUp: 33, chDown: 34, info: 457, yellow: 405, red: 403, stop: 413, pause: 19, play: 415, prevChannel: 1007 };
+  h.KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, chUp: 33, chDown: 34, info: 457, yellow: 405, red: 403, stop: 413, rewind: 412, forward: 417, pause: 19, play: 415, prevChannel: 1007 };
   h.$('bdName').parentNode = h.$('band');
   h.state = { col: {}, row: 0 };
   h.tilePreview = { gen: 0 };
@@ -1190,6 +1190,29 @@ function programme(x, duration) {
   assert.strictEqual(guide.open, false);
   assert.strictEqual(x.el('gInfo').hidden, true, 'closing the guide over playback also dismisses the info window');
   console.log('  ✓ Programme info toggles from playback and shows the focused live or later programme in the guide');
+})();
+
+(function () {
+  var x = home(['a', 'b']);
+  x.open('a');
+  x.key('rewind');
+  x.key('forward');
+  assert.ok(!x.api.player.list, 'with nothing to skip they do not open the channel list');
+
+  x.kept = 60;
+  x.stream.timeshift = x.stream.everPlayed = x.stream.playing = true;
+  x.stream.behindMs = 0;
+  x.stream.paused = false;
+  x.key('rewind');
+  x.api.playerKeyUp(412);
+  x.run(1000);
+  assert.deepEqual(x.seeks, [10], 'Rewind goes back as Left does');
+  x.stream.playing = true;
+  x.key('forward');
+  x.api.playerKeyUp(417);
+  x.run(1000);
+  assert.deepEqual(x.seeks, [10, 0], 'Fast Forward goes on as Right does');
+  console.log('  \u2713 Rewind and Fast Forward skip in a recording');
 })();
 
 console.log('ALL test-home-iptv-lineup.js assertions passed!\n');
