@@ -2513,7 +2513,9 @@ second later, as the new app.
 
 The boot hook (`50-tvweb.sh`) mounts it again about 25 s into a cold start
 (31 to 36 s on a G5), before its other mounts, and stops LG's Home where it has
-started by then; the server does the same at its start, for a hook that did
+started by then, waiting up to 4 s for it to close, then ending it: sam marks the
+app id closed as LG's process goes, and a page opened under it before then is
+lost to sam, with the screen black (#2310). The server does the same at its start, for a hook that did
 not run. Until then anything that opens Home opens LG's. With LG's
 `homeAutoLaunch` on, bootd opens LG's Home about 14 s into every power-on, so
 while Glasshouse Home is on the server switches it off, keeping the owner's
