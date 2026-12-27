@@ -2848,6 +2848,131 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 
 /* ---- Remote keys (apps.js): a tile per key, grouped as on the remote ---- */
 #apps-rk-list{margin-top:4px}
+.rk-layout:has(.rk-diagram){display:grid;grid-template-columns:clamp(208px,22vw,300px) minmax(0,1fr);gap:clamp(20px,3vw,52px);align-items:start;margin-top:26px}
+.rk-stack{min-width:0;container-type:inline-size}
+.rk-diagram{display:grid;justify-items:center;position:sticky;top:22px;padding:8px 0 18px;
+  background:radial-gradient(ellipse at center,var(--w06),transparent 70%)}
+.rk-handset{position:relative;width:196px;padding:22px 16px 36px;display:grid;gap:10px;
+  background:linear-gradient(103deg,var(--w06),transparent 25% 76%,var(--w06)),var(--bg);
+  border-radius:46% 46% 42% 42% / 8% 8% 13% 13%;border:1px solid var(--w60);
+  box-shadow:inset 0 0 0 4px var(--bg),inset 0 0 0 5px var(--w12),0 12px 30px rgba(0,0,0,.16)}
+.rk-hand-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:center;justify-items:center}
+.rk-handset .rk-cap{position:relative;display:grid;place-items:center;width:42px;height:40px;min-height:0;padding:0;
+  font:500 14px 'Manrope',sans-serif;letter-spacing:0;text-transform:none;color:var(--w90);
+  border:1px solid var(--w35);border-radius:22px;background:var(--w06)}
+.rk-cap svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.rk-handset .ghost{color:var(--w35);border-color:var(--w12);background:none}
+.rk-handset button.assigned{border-color:var(--w80)}
+.rk-cap.assigned::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--green);position:absolute;right:1px;top:0;box-shadow:0 0 0 2px var(--bg)}
+.rk-handset button:hover,.rk-handset button:focus-visible{border-color:var(--w100);background:var(--w12)}
+.rk-handset button[aria-pressed=true]{background:var(--w100);color:var(--bg);box-shadow:0 0 0 3px var(--w12)}
+.rk-crown i{width:5px;height:5px;background:var(--w35);border-radius:50%}
+.rk-rocker,.rk-pair{display:grid;gap:6px}
+.rk-rocker .rk-cap:first-child{border-radius:22px 22px 6px 6px}
+.rk-rocker .rk-cap:last-child{border-radius:6px 6px 22px 22px}
+.rk-digits .rk-cap{height:34px}
+.rk-generic .rk-digits .rk-cap:last-child{grid-column:2}
+.rk-wheel{width:128px;height:128px;display:grid;place-items:center;justify-self:center;border-radius:50%;border:1px solid var(--w25);
+  background:radial-gradient(circle,transparent 60%,var(--w06));position:relative}
+.rk-wheel::before{content:"";position:absolute;inset:24%;border-radius:50%;border:1px solid var(--w25);box-shadow:0 0 0 4px var(--w06)}
+.rk-wheel::after{content:"";width:5px;height:5px;position:absolute;border-radius:50%;box-shadow:0 -49px var(--w40),0 49px var(--w40),49px 0 var(--w40),-49px 0 var(--w40)}
+.rk-wheel i{width:22px;height:42px;border-radius:8px;border:1px solid var(--w40);background:repeating-linear-gradient(transparent 0 3px,var(--w25) 3px 4px)}
+.rk-colours{grid-template-columns:repeat(4,1fr);gap:4px}
+.rk-colours .rk-cap{width:100%;height:30px}
+.rk-colours i{width:15px;height:4px;border-radius:3px;box-shadow:0 0 0 1px var(--w25)}
+.rk-services{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rk-services .rk-cap:last-child:nth-child(odd){grid-column:1/-1;width:55%}
+.rk-services .rk-cap{width:100%;height:auto;min-height:36px;padding:3px;font-size:12.5px;overflow-wrap:anywhere;white-space:normal;line-height:1.12}
+.rk-model{font-size:14px;text-align:center;color:var(--w80);margin-bottom:14px}
+/* Keep the grip and the wheel in proportion even where fewer shortcuts are available. */
+.rk-handset:not(.rk-generic){display:block;padding:0;box-sizing:border-box;position:relative;height:732px}
+.rk-handset:not(.rk-generic) .rk-hand-row,.rk-handset:not(.rk-generic) .rk-wheel{position:absolute;left:50%;transform:translateX(-50%)}
+.rk-handset:not(.rk-generic) .rk-hand-row{width:var(--span);gap:0}
+.rk-handset :is(.rk-top,.rk-upper,.rk-lower,.rk-back){display:flex;justify-content:space-between}
+.rk-handset .rk-centre{display:flex;justify-content:center}
+.rk-handset:not(.rk-generic) .rk-cap{width:34px;height:34px}
+.rk-handset:not(.rk-generic) .rk-cap svg{width:18px;height:18px}
+.rk-handset:not(.rk-generic) .rk-top .rk-cap:first-child{color:var(--w80);border-color:var(--w25)}
+.rk-handset:not(.rk-generic) .rk-wheel::after{display:none}
+.rk-handset:not(.rk-generic) .rk-wheel::before{inset:27%}
+.rk-handset:not(.rk-generic) .rk-colours .rk-cap{width:90%;height:24px;border-radius:14px}
+.rk-handset:not(.rk-generic) .rk-colours i{width:76%;height:8px;border-radius:8px}
+.rk-handset:not(.rk-generic) .rk-services{width:90%;grid-template-rows:repeat(3,35px)}
+.rk-handset:not(.rk-generic) .rk-services .rk-cap{width:100%;height:100%;min-height:0;padding:0 1px;line-height:1.05;border-radius:0}
+.rk-handset:not(.rk-generic) .rk-services .rk-cap:nth-child(odd){grid-column:1}
+.rk-handset.rk-classic{--span:150px;width:193px;background:none;box-shadow:none;border:0;isolation:isolate}
+.rk-shell{position:absolute;inset:0;width:100%;height:100%;z-index:-1;stroke:var(--w60);fill:var(--bg)}
+.rk-shell path+path{stroke:var(--w25);fill:none}
+.rk-classic .rk-top{--span:109px;top:46px}
+.rk-classic .rk-top .rk-cap:last-child{font-size:12.5px}
+.rk-handset.rk-classic .rk-digits{--span:130px;top:96px;row-gap:6px}
+.rk-handset.rk-classic .rk-digits .rk-cap{width:100%;height:26px;border-radius:0}
+.rk-classic .rk-digits .rk-cap:nth-child(3n+1){border-radius:16px 0 0 16px}
+.rk-classic .rk-digits .rk-cap:nth-child(3n){border-radius:0 16px 16px 0}
+.rk-classic .rk-levels{top:229px;--span:146px}
+.rk-classic .rk-levels :is(.rk-rocker,.rk-pair){gap:19px}
+.rk-classic .rk-levels .rk-rocker .rk-cap{border-color:transparent}
+.rk-handset:is(.rk-classic,.rk-compact) :is(.rk-rocker,.rk-bar) .rk-cap:not([aria-pressed=true]):not(:hover){background:none}
+.rk-classic .rk-levels .rk-rocker .rk-cap svg{width:28px;height:28px}
+.rk-classic .rk-lower{top:323px}
+.rk-classic .rk-wheel{width:137px;height:137px;top:344px}
+.rk-classic .rk-back{top:471px}
+.rk-handset.rk-classic :is(.rk-back,.rk-lower) .rk-cap{height:25px;width:38px}
+.rk-classic .rk-shortcuts{--span:154px;top:504px;grid-template-columns:1fr 38px 1fr}
+.rk-handset.rk-classic .rk-shortcuts .rk-cap:not(:nth-child(2)){width:55px;height:27px;font-size:12.5px}
+.rk-classic .rk-colours{top:548px;--span:140px}
+.rk-classic .rk-media{top:580px;--span:119px}
+.rk-handset.rk-classic .rk-media .rk-cap{height:25px}
+.rk-handset.rk-pad{--span:124px;width:162px;border-radius:48% 48% 44% 44% / 8% 8% 7% 7%}
+.rk-pad .rk-top{top:17px;--span:80px}
+.rk-handset.rk-pad .rk-digits{top:56px;--span:136px;row-gap:4px}
+.rk-pad .rk-levels{top:209px;--span:136px}
+.rk-pad .rk-rocker{gap:0}
+.rk-handset.rk-pad .rk-rocker .rk-cap{height:44px}
+.rk-pad .rk-rocker .rk-cap:first-child{border-radius:20px 20px 0 0;border-bottom:none}
+.rk-pad .rk-rocker .rk-cap:last-child{border-radius:0 0 20px 20px}
+.rk-pad .rk-centre{top:286px}
+.rk-pad .rk-lower{top:304px}
+.rk-pad .rk-wheel{top:330px;width:118px;height:118px}
+.rk-pad .rk-wheel i{height:32px;width:32px;border-radius:50%}
+.rk-pad .rk-back{top:439px}
+.rk-pad .rk-colours{top:477px;--span:132px}
+.rk-pad .rk-services{top:505px}
+.rk-pad .rk-services .rk-cap:nth-last-child(2){border-bottom-left-radius:14px}
+.rk-pad .rk-services .rk-cap:last-child{border-bottom-right-radius:14px}
+.rk-handset.rk-compact{--span:134px;width:170px;border-radius:32px}
+.rk-compact .rk-top{top:19px}
+.rk-compact .rk-upper{top:85px}
+.rk-compact .rk-centre{top:109px}
+.rk-compact .rk-lower{top:132px}
+.rk-compact .rk-wheel{width:134px;height:134px;top:165px}
+.rk-compact .rk-back{top:295px}
+.rk-handset.rk-compact .rk-bar{top:331px;display:flex;flex-direction:column;align-items:end}
+.rk-bar::before,.rk-bar::after{content:"+";position:absolute;left:0;width:50%;text-align:center;line-height:24px;color:var(--w60)}
+.rk-bar::after{content:"−";bottom:0}
+.rk-handset.rk-compact .rk-bar .rk-cap{width:50%;height:25px;border:0}
+.rk-bar i{width:100%;height:14px;border-radius:9px;border:1px solid var(--w35);box-shadow:inset 0 0 0 2px var(--bg);
+  background:linear-gradient(var(--w35),var(--w35)) center/1px 100% no-repeat,var(--w12)}
+.rk-handset.rk-compact .rk-services{top:398px;row-gap:7px}
+.rk-compact .rk-services .rk-cap:nth-child(odd){border-radius:20px 0 0 20px}
+.rk-compact .rk-services .rk-cap:nth-child(even){border-radius:0 20px 20px 0}
+#rk-inspector{padding:18px;border:1px solid var(--w25);border-radius:var(--r-lg);background:linear-gradient(110deg,var(--w06),transparent);margin-bottom:22px}
+#rk-inspector>.rk-name{font:400 24px 'Outfit',sans-serif;text-transform:none;letter-spacing:0;color:var(--w100);margin-bottom:14px}
+.rk-map-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:10px}
+.rk-map-actions .rk-row{display:flex;align-items:center;gap:14px;min-height:54px;padding:10px 14px;white-space:normal;
+  border:1px solid var(--w25);border-radius:var(--r-md);background:var(--bg);text-transform:none;text-align:start;letter-spacing:0}
+.rk-map-actions button:hover,.rk-map-actions .rk-open{border-color:var(--w90)}
+#rk-inspector .rk-pick{margin-top:14px;background:var(--bg)}
+.rk-stack .rk-grid:not(.rk-pad){grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr))}
+.rk-stack #apps-rk-changed:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+@container (max-width:460px){.rk-stack #apps-rk-changed:has(>:nth-child(4):last-child){grid-template-columns:minmax(0,1fr)}}
+@container (max-width:590px){.rk-stack .rk-grid.rk-pad{grid-template-columns:1fr}.rk-stack .rk-pad>.rk-box[data-num="0"]{grid-column:auto}.rk-stack .rk-gap{display:none}}
+@media(max-width:800px){
+  .rk-layout:has(.rk-diagram){grid-template-columns:minmax(0,1fr)}
+  .rk-diagram{position:static}
+  .rk-map-actions{grid-template-columns:1fr}
+}
+
 .rk-grp{font-family:'Manrope',sans-serif;font-weight:500;font-size:var(--h-grp);letter-spacing:.12em;text-transform:uppercase;color:var(--w60);margin:22px 0 10px}
 .rk-more>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:8px 0;margin:14px 0 2px}
 .rk-more>summary::-webkit-details-marker{display:none}
