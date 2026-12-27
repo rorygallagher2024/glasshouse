@@ -73,7 +73,7 @@ Displays the playlist's logo on each IPTV tile. Switched off, channels show thei
 
 ### Logos in their own colours
 
-Off by default, so each logo is drawn in one warm white and they match. A logo that fills its box, or has both light and dark parts (such as a white word in a coloured box), keeps its colours either way. Switched on, every logo keeps its own colours, except a dark one (lettering made for a white page), which stays light as it wouldn't show on black. Under **Channel logos**, while they are on.
+Off by default, so each logo is drawn in one warm white and they match. A logo that fills its box, or has both light and dark parts (such as a white word in a coloured box), keeps its colours either way. So does coloured lettering on a black backing cut to its shape, which would be one white blob. Switched on, every logo keeps its own colours, except a dark one (black, grey or deep-coloured lettering made for a white page), which stays light as it wouldn't show on black. Under **Channel logos**, while they are on.
 
 ### Open guide on TV
 

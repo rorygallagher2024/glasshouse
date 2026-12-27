@@ -7925,6 +7925,37 @@ async function visitHomeChannelLogos(browser, base, problems) {
   }
 }
 
+// Logos in their own colours: which keep them, and which are lettering for a white page and turn warm white.
+async function visitChannelLogoColours(browser, base, problems) {
+  const fail = m => problems.push('channel logo colours: ' + m);
+  const words = (y, how) => `<text x="100" y="${y}" font-size="60" font-weight="700" text-anchor="middle" ${how}>ONE</text>`;
+  const samples = [
+    { id: 'l1', name: 'Coloured lettering on a black backing', look: 'plate', art: words(75, 'fill="#000" stroke="#000" stroke-width="26"') + words(75, 'fill="#22aa00"') },
+    { id: 'l2', name: 'One colour', look: 'own', art: words(75, 'fill="#dd1111"') },
+    { id: 'l3', name: 'Black lettering', look: 'dark', art: words(75, 'fill="#000"') },
+    { id: 'l4', name: 'Black boxes over coloured lettering', look: 'dark', art: '<path d="M30 0h40v40h-40zM80 0h40v40h-40zM130 0h40v40h-40z"/>' + words(98, 'fill="#bb0000"') }
+  ];
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => fail(e.message));
+  try {
+    const ids = samples.map(s => s.id);
+    await page.route('**/api/**', r => r.fulfill({ json: { ok: true } }));
+    await page.route('**/api/iptv/logo**', r => r.fulfill({ contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="104">' + samples.find(s => s.id === new URL(r.request().url()).searchParams.get('id')).art + '</svg>' }));
+    await page.route('**/api/home/catalogue**', r => r.fulfill({ json: { ok: true, layoutVersion: 1,
+      layout: { rows: ['ch'], order: { app: [], dev: [], ch: ids, iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] }, channels: ids, hintSeen: true, searchHintSeen: true, picture: true, tvLogoColours: true },
+      apps: [], devices: [], channels: samples.map((s, i) => ({ id: s.id, number: String(i + 1), name: s.name, logo: '/api/iptv/logo?pl=p1&id=' + s.id })), iptv: [],
+      iptvStatus: { count: 0, lineup: 4, lineupRevision: 1, tuner: true, tunerLogos: true }, sources: { iptv: false }, order: { ch: ids } } }));
+    await page.goto(base + '/assets/home.html');
+    for (const s of samples) {
+      const img = page.locator(`.tile.ch .glyph img[src*="id=${s.id}"]`);
+      let seen = '';
+      if (!await waitUntil(page, async () => { seen = await img.count() ? await img.first().getAttribute('class') || '' : 'none'; return seen.split(' ')[0] === s.look; })) fail(s.name + ' is drawn as ' + seen + ', not ' + s.look);
+    }
+  } catch (e) { fail(e.message); }
+  await page.close();
+}
+
 async function visitTvChannels(browser, base, problems) {
   const fail = m => problems.push('the TV\'s own channels: ' + m);
   const posts = [];
@@ -10524,7 +10555,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
-    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitRadioCountry, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitHomeChannelLogos, visitTvGuideTile, visitRadioScreenSetting] },
+    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitRadioCountry, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitHomeChannelLogos, visitChannelLogoColours, visitTvGuideTile, visitRadioScreenSetting] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs
