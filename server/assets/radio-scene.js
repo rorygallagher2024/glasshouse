@@ -10,10 +10,9 @@
  * and not late by the time a reading takes. Elsewhere, or in silence, a slow light passes through the house and slow rings leave it.
  * Loaded by home-iptv-ui.js once one of these radio screens is chosen. Strict ES5.
  *
- * RadioScene.start(canvas, { look: 'wireframe' or 'waveform', hidden, still, covered: functions }) gives { stop },
+ * RadioScene.start(canvas, { look: 'wireframe' or 'waveform', hidden, covered: functions }) gives { stop },
  * or null where the TV cannot draw it. Nothing is drawn or asked for while
- * hidden() is true. While still() is, the last picture stays and the sound is
- * followed, so that it goes on in time with the music. While covered() is, it is drawn at half size.
+ * hidden() is true. While covered() is, it is drawn at half size.
  */
 (function () {
   'use strict';
@@ -557,12 +556,11 @@
     function next(now) {
       frame = 0;
       if (stopped) return;
-      var still = !!opts.still && opts.still();
-      if (opts.hidden() || sound.covered() || still) {
+      if (opts.hidden() || sound.covered()) {
         last = counted = took = 0;
         if (!opts.hidden()) sound.ask(Date.now());
         sound.reach(Date.now() + SHOW_MS);
-        timer = setTimeout(function () { frame = requestAnimationFrame(next); }, still ? 100 : 300);
+        timer = setTimeout(function () { frame = requestAnimationFrame(next); }, 300);
         return;
       }
       frame = requestAnimationFrame(next);

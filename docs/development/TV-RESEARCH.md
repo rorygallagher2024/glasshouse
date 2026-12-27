@@ -6675,7 +6675,15 @@ Read on the radio screen (a full-screen WebGL canvas in the TV's own page),
   compact guide, 20 or 21 frames came more than 34 ms after the last with the
   drawing at half speed, itself an uneven 22 to 23 a second. With it held still
   there were 3 to 7. The first time through the list is slow either way, as the
-  logos load. So it holds still while the guide is open, and goes on with the sound.
+  logos load. The drawing was therefore held still behind the guide and the channel
+  list for a while. Measured again on 27 December 2026 (B8, wireframe, a step every
+  80 ms for 2.5 s), half size cost the scrolling little more than that, so it now
+  goes on there at half size as well. Late frames, with those over 42 ms in brackets:
+
+  | Behind | Held still | 960x540 | 1920x1080 |
+  | --- | --- | --- | --- |
+  | Channel list | 33 (20), 35 (19), 32 (18) | 36 (25), 34 (24), 36 (19) | 36 (21), 36 (22), 35 (20) |
+  | Guide | 29 (5), 27 (10), 26 (10) | 29 (11), 29 (9), 26 (9) | 29 (13), 30 (14), 27 (13) |
 - Behind Glasshouse Bar, with the Bar's focus moved every 70 ms for 3 s as by the
   wheel, the radio page's late frames (more than 25 ms after the last), two runs each:
 
