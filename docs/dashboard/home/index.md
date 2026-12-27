@@ -81,7 +81,7 @@ A row with nothing in it isn't shown. Recommended and Home Assistant are off to 
 | :-- | :-- |
 | **OK** | Open the tile |
 | Hold **OK** | Arrange the tiles, or open a Home Assistant device's card |
-| **Back** | Open the [app switcher](../remote.md#app-switcher). On webOS 2 to 4 it closes Home instead. |
+| **Back** | Open the [app switcher](../remote.md#app-switcher), with what was on last as the first card: **OK** goes back to it. The IPTV channel watched last can have a card too. On webOS 2 to 4 it closes Home instead. **Home → Behavior & startup → App switcher** can have it go straight to what was on last, or do nothing. |
 | **Wheel** | Move along a row, or [between rows](startup.md#magic-remote) |
 
 Home remembers where you were when you come back from an app.

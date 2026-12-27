@@ -4581,16 +4581,22 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
 
   function openRecents() {
+    // Back does nothing where it was set so, and still leaves Home for the input behind where it did.
+    var action = (layout && layout.backAction) || 'switcher';
+    if (action === 'none' && !recents.leaving) return;
     recents.loading = true;
     var revision = ++recents.revision;
-    getJson('/api/home/switcher' + (recents.leaving ? '?back=1' : ''), function (r) {
+    getJson('/api/home/switcher?home=1' + (recents.leaving ? '&back=1' : ''), function (r) {
       if (revision !== recents.revision) return;
       if (recents.leaving && (!r || !r.ok || r.leave)) return window.close();
       recents.loading = recents.leaving = false;
+      if (action === 'none') return;
       if (!r || !r.ok || !window.GlasshouseSwitcher) {
         state.row = nextShown(0, 1); state.col[rowKey()] = 0;
         return applyFocus();
       }
+      var target = action === 'last' && r.target;
+      if (target && !layout.backAsk) return openRecent(target);
       if (!strip) strip = window.GlasshouseSwitcher({
         parent: $('stage'), base: '', esc: esc, pointerOff: pointerOff,
         close: closeRecents, launch: openRecent, activity: function () {}, pause: function () {}
@@ -4598,8 +4604,19 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       stopPointing();
       recents.open = true;
       stageClass();
-      strip.show(r);
+      strip.show(target ? askCards(r) : r);
     });
+  }
+
+  // Asked first: the switcher with that one card, where OK goes back and Back stays.
+  function askCards(r) {
+    var card = {}, ask = {}, key;
+    for (key in r.target) card[key] = r.target[key];
+    for (key in r) ask[key] = r[key];
+    card.canClose = false;
+    ask.cards = [card];
+    ask.title = r.backTo;
+    return ask;
   }
 
   function closeRecents(allClosed) {
@@ -4611,6 +4628,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
 
   function openRecent(card) {
+    // A channel plays in Home, which also asks for its PIN.
+    if (card.channel) {
+      closeRecents();
+      return openGuideTile(rowKey(), card.channel);
+    }
     var revision = recents.revision;
     fadeThenOpen(false, function (done) {
       if (revision !== recents.revision) return done(false);

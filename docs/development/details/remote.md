@@ -88,7 +88,7 @@ On supported TVs with webOS 4 to 10, choose a button under **Remote keys**, then
 
 For an app marked **×**, press **Down** to select **Close** and **OK** to confirm, or click **×** with the pointer. Press **Up** from the cards and **OK** for **Close all**. This closes only apps marked **×** in the strip. **Back** cancels the selection. Inputs and the app on screen cannot be closed here.
 
-Previews use the last picture webOS saved. An icon or initial takes its place when there is no picture. Apps hidden from Home or Recent apps and hidden inputs are omitted.
+Previews use the last picture webOS saved. An icon or initial takes its place when there is no picture. Apps hidden from Home or Recent apps and hidden inputs are omitted. The button offers apps and inputs; the IPTV channel card is only on [Glasshouse Home](home.md#recent-apps-back-button).
 
 ### Which buttons are listed
 
