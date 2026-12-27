@@ -1128,7 +1128,7 @@
  "server.experimental.screensaver.short": {"text": "Engedélyezi a vezérlőpult saját képernyővédőinek használatát webOS 12 és újabb rendszereken. A képernyővédők a Képernyővédő lapon választhatók ki.", "from": "Allows the dashboard's own screen savers on webOS 12 and later, on the Screensaver tab."},
  "server.experimental.tileHiding": {"text": "Csempék elrejtése a Kezdőképernyőn", "from": "Home screen tile hiding"},
  "server.experimental.tileHiding.short": {"text": "Lehetővé teszi a beépített alkalmazások elrejtését a Kezdőképernyőről, a Kezdőképernyő lapon.", "from": "Allows hiding built-in apps from the Home screen, on the Home tab."},
- "server.experimental.tileHiding.warn": {"text": "Egyes TV-ken emiatt a kép vagy a hang kikapcsolva maradt, amíg a TV-t ki nem húzták a konnektorból. webOS 10 és újabb rendszeren több hibát is jeleztek, köztük fekete képernyőt és beragadt képbeállításokat.", "from": "On some TVs this has left the picture or sound off until the TV was unplugged. On webOS 10 and later, multiple issues have been reported including black screen and stuck picture settings."},
+ "server.experimental.tileHiding.warn": {"text": "Egyes TV-ken emiatt a kép vagy a hang kikapcsolva maradt, amíg a TV-t ki nem húzták a konnektorból.", "from": "On some TVs this has left the picture or sound off until the TV was unplugged."},
  "server.fullNotes": {"text": "Teljes kiadási megjegyzések", "from": "Full release notes"},
  "server.health.memTooltip": {"text": "Memória (RSS)", "from": "Memory (RSS)"},
  "server.health.uptimeMins": {"text": "{m} p", "from": "{m}m"},

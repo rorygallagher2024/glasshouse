@@ -1128,7 +1128,7 @@
  "server.experimental.screensaver.short": {"text": "Разрешает собственные заставки панели на webOS 12 и новее на вкладке «Заставка».", "from": "Allows the dashboard's own screen savers on webOS 12 and later, on the Screensaver tab."},
  "server.experimental.tileHiding": {"text": "Скрытие плиток главного экрана", "from": "Home screen tile hiding"},
  "server.experimental.tileHiding.short": {"text": "Позволяет скрывать встроенные приложения с главного экрана на вкладке «Главный экран».", "from": "Allows hiding built-in apps from the Home screen, on the Home tab."},
- "server.experimental.tileHiding.warn": {"text": "На некоторых телевизорах после этого пропадали изображение или звук, пока телевизор не отключали от сети. На webOS 10 и новее сообщали о разных проблемах, включая черный экран и зависшие настройки изображения.", "from": "On some TVs this has left the picture or sound off until the TV was unplugged. On webOS 10 and later, multiple issues have been reported including black screen and stuck picture settings."},
+ "server.experimental.tileHiding.warn": {"text": "На некоторых телевизорах после этого пропадали изображение или звук, пока телевизор не отключали от сети.", "from": "On some TVs this has left the picture or sound off until the TV was unplugged."},
  "server.fullNotes": {"text": "Полные примечания к выпуску", "from": "Full release notes"},
  "server.health.memTooltip": {"text": "Память (RSS)", "from": "Memory (RSS)"},
  "server.health.uptimeMins": {"text": "{m} мин", "from": "{m}m"},

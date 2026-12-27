@@ -1149,7 +1149,9 @@ function updateSummary() {
   s.appAutoUpdate = controlsModule && controlsModule.appAutoUpdate ? controlsModule.appAutoUpdate() : null;
   s.devtools = devtools.status();
   s.allowNetworkDebugger = !!(config && config.allowNetworkDebugger);
-  s.allowTileHiding = !!(appsModule && appsModule.tileHidingAllowed && appsModule.tileHidingAllowed());
+  // null where the TV has no way to hide them (webOS 10 and later), and the switch is left out.
+  s.allowTileHiding = appsModule && appsModule.tileHidingPossible && !appsModule.tileHidingPossible() ? null
+    : !!(appsModule && appsModule.tileHidingAllowed && appsModule.tileHidingAllowed());
   s.allowExperimentalScreensavers = !!(screensaversModule && screensaversModule.allowedAnyway && screensaversModule.allowedAnyway());
   s.palmbus = palmbusInfoFn ? palmbusInfoFn() : null;
   s.screen120 = fastscreen.status();

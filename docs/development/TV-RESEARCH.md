@@ -2415,6 +2415,18 @@ None of it showed at the wall:
 5 s. The load average of about 12 comes from a dozen of LG's driver threads in
 uninterruptible sleep, not from work.
 
+## Hiding an app's tile on webOS 10 (C2, webOS 10.3.1)
+
+- With Glasshouse 0.196.0 on an OLED42C24LA (webOS 10.3.1, firmware 33.31.68),
+  `blockSystemApp` for `com.webos.app.camera` and `com.webos.app.lifeonscreen`
+  answered `errorCode` 1 "exist in listLaunchPoint: <id>", so sam never reread
+  their manifests and no tile was hidden (#366). It is the answer a C3 and a G5
+  on webOS 11.2.0 gave for `amazon.alexa.view` (#1498). The apps it works for,
+  LG's Home and the screen saver, have no launch point.
+- **Not tried:** `updateLaunchPoint` with `hidden: true`, which hid that view's
+  launch point on the G5, on an app shown on LG's Home, and whether LG's Home
+  then leaves the tile out.
+
 ## LG's blocked-app list on webOS 10 (C2, webOS 10.3.1)
 
 On a C2 updated to webOS 10.3.1, adding an app on the Home screen

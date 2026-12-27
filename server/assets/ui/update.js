@@ -151,6 +151,7 @@ function renderUpdate(d) {
     });
   }
 
+  q('exp-tilehiding-row').hidden = d.allowTileHiding === null;
   if (typeof d.allowTileHiding === 'boolean') {
     updateToggle('exp-tilehiding', {
       cls: d.allowTileHiding ? 'good' : 'idle',

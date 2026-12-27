@@ -949,7 +949,7 @@
  "server.experimental.screensaver.short": {"text": "Permite los salvapantallas propios del panel en webOS 12 y posteriores, en la pestaña Salvapantallas.", "from": "Allows the dashboard's own screen savers on webOS 12 and later, on the Screensaver tab."},
  "server.experimental.tileHiding": {"text": "Ocultación de iconos de la pantalla de inicio", "from": "Home screen tile hiding"},
  "server.experimental.tileHiding.short": {"text": "Permite ocultar apps integradas de la pantalla de inicio, en la pestaña Home.", "from": "Allows hiding built-in apps from the Home screen, on the Home tab."},
- "server.experimental.tileHiding.warn": {"text": "En algunas TV esto ha dejado la imagen o el sonido apagados hasta desenchufar la TV. En webOS 10 y posteriores, se han reportado múltiples problemas que incluyen pantalla negra y ajustes de imagen bloqueados.", "from": "On some TVs this has left the picture or sound off until the TV was unplugged. On webOS 10 and later, multiple issues have been reported including black screen and stuck picture settings."},
+ "server.experimental.tileHiding.warn": {"text": "En algunas TV esto ha dejado la imagen o el sonido apagados hasta desenchufar la TV.", "from": "On some TVs this has left the picture or sound off until the TV was unplugged."},
  "server.health.memTooltip": {"text": "Memoria (RSS)", "from": "Memory (RSS)"},
  "server.health.uptimeMins": {"text": "{m}m", "from": "{m}m"},
  "server.health.uptimeTooltip": {"text": "Tiempo de actividad del proceso", "from": "Process uptime"},

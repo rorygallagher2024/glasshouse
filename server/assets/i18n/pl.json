@@ -1275,7 +1275,7 @@
  "server.experimental.screensaver.short": {"text": "Pozwala używać wygaszaczy ekranu z panelu w webOS 12 i nowszych (w zakładce Wygaszacz).", "from": "Allows the dashboard's own screen savers on webOS 12 and later, on the Screensaver tab."},
  "server.experimental.tileHiding": {"text": "Ukrywanie kafelków ekranu głównego", "from": "Home screen tile hiding"},
  "server.experimental.tileHiding.short": {"text": "Pozwala ukrywać wbudowane aplikacje na ekranie głównym w zakładce Home.", "from": "Allows hiding built-in apps from the Home screen, on the Home tab."},
- "server.experimental.tileHiding.warn": {"text": "Na niektórych telewizorach powodowało to zanik obrazu lub dźwięku aż do odłączenia telewizora od prądu. W webOS 10 i nowszych zgłaszano wiele problemów, w tym czarny ekran i zablokowane ustawienia obrazu.", "from": "On some TVs this has left the picture or sound off until the TV was unplugged. On webOS 10 and later, multiple issues have been reported including black screen and stuck picture settings."},
+ "server.experimental.tileHiding.warn": {"text": "Na niektórych telewizorach powodowało to zanik obrazu lub dźwięku aż do odłączenia telewizora od prądu.", "from": "On some TVs this has left the picture or sound off until the TV was unplugged."},
  "server.fullNotes": {"text": "Pełne informacje o wydaniu", "from": "Full release notes"},
  "server.health.memTooltip": {"text": "Pamięć (RSS)", "from": "Memory (RSS)"},
  "server.health.uptimeMins": {"text": "{m} min", "from": "{m}m"},
