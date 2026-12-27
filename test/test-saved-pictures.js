@@ -75,6 +75,7 @@ assert.strictEqual(p.range, 'sdr');
 assert.deepEqual(Object.keys(p.settings).sort(), ['backlight', 'contrast', 'energySaving', 'sharpness', 'whiteBalanceRed']);
 assert.strictEqual(tv.writes.length, 0, 'saving changes nothing on the TV');
 assert.strictEqual(list().pictures[0].on, true);
+assert.deepEqual(list().pictures[0].levels, { backlight: 80, contrast: 85, sharpness: 10 });
 console.log('  ✓ a saved picture is the mode and the settings its menu offers');
 
 // 2. Applied: one write of what differs, marking the mode as adjusted as LG does

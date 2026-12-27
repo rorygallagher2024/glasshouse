@@ -46,6 +46,8 @@ Glasshouse makes these again each time the TV starts, and only for the features 
     | :-- | :-- |
     | **DNS for one app** | Changes the DNS servers that app sees |
     | **Sound system volume** | Asks the sound system for its volume over HDMI-CEC on supported TVs |
+    | **Volume buttons for a Sonos** | On webOS 5 and later, takes the remote's volume buttons before the TV does and changes the soundbar's volume over your network. Every other button still goes to the TV |
+    | **[Faster fullscreen switching](experimental.md#faster-fullscreen-switching)** | Shortens the transition for all fullscreen apps until switched off or Glasshouse stops |
     | **USB power** | Switches the sockets you chose off and on |
     | **Bluetooth off in standby** | Stops LG's Bluetooth service while the TV is off |
     | **Network time** | Sets the clock through the TV's own time service |
@@ -81,6 +83,7 @@ Glasshouse answers on your own network, on port 8080. It connects out only for t
 | **Apps, add-ons and launchers** | The Homebrew Channel, GitHub and any catalogues you add | When you open or use them |
 | **Home Assistant** | Your broker and your Home Assistant | All the time |
 | **IPTV** | Your provider | Every night, and every six hours for the guide |
+| **Missing logos for the TV's own channels** | GitHub | When you switch it on, and for new channels |
 | **Weather from the internet** | Open-Meteo, with your place's coordinates | Every 30 minutes, while the screen is on |
 | **News** | The feeds you add | Every 10 minutes, while they show |
 | **Picture frame** | The museum or archive you pick | While it shows |
@@ -106,5 +109,6 @@ Glasshouse answers on your own network, on port 8080. It connects out only for t
     | :-- | :-- |
     | **8081** | For up to ten minutes, while you type Home Assistant details on a phone |
     | **8082** | While **Share app icons** is on |
+    | **8083** | While **Show the sound system's volume** is on with a Sonos connected, for the soundbar only |
 
 [The full record](development/details/tv-changes.md) has every file, setting and service, and how each is undone.

@@ -181,6 +181,8 @@ function syncLastAppNow(cb) {
     try { r = r || JSON.parse(raw); } catch (e) {}
     var value = r && r.settings && r.settings[LAST_APP_KEY];
     if (!r) return cb(false, false);
+    // A CX (webOS 5.6.2) has no such setting and goes back to the last input by itself: nothing to write.
+    if (lastInputWanted() && /no matched result/i.test(String(r.errorText || ''))) return cb(true, true);
     if (!lastInputWanted() || value !== 'idleApp') return cb(true, value === 'lastInputApp');
     try { save(enabled(), 'idleApp'); } catch (e) { return cb(false, false); }
     change();
@@ -499,7 +501,7 @@ function keySet() {
   poke();
 }
 
-module.exports = { init: init, syncLastApp: syncLastApp, lastInputSet: function () { return lastAppSet; }, restoreLastApp: restoreForGood, start: start, poke: poke, keySet: keySet, enable: enable, disable: disable, homeKey: homeKey, openLgHome: openLgHome,
+module.exports = { init: init, syncLastApp: syncLastApp, lastInputWanted: lastInputWanted, lastInputSet: function () { return lastAppSet; }, restoreLastApp: restoreForGood, start: start, poke: poke, keySet: keySet, enable: enable, disable: disable, homeKey: homeKey, openLgHome: openLgHome,
   enabled: enabled, besideHome: besideHome, keepsApp: function () { return taking || enabled(); }, status: status, runningChanged: runningChanged, APP: APP };
 
 // tvwebctl restore-keys, before uninstalling: what opens after an app as LG had it.

@@ -217,6 +217,7 @@ var mountsFn = null;
 var cached = null;
 var copyNumber = 0;
 var lunaFn = null;
+var restartingFn = function () {};
 var overrideDir = PROFILE_OVERRIDE_DIR;
 var profileWaitMs = PROFILE_WAIT_MS;
 var profilePollMs = PROFILE_POLL_MS;
@@ -233,6 +234,7 @@ function init(opts) {
   mountInfoFile = opts.mountInfo || '/proc/self/mountinfo';
   mountsFn = opts.mounts || null;
   lunaFn = opts.luna || null;
+  restartingFn = opts.restarting || function () {};
   overrideDir = opts.profileOverrideDir || PROFILE_OVERRIDE_DIR;
   profileWaitMs = typeof opts.profileWaitMs === 'number' ? opts.profileWaitMs : PROFILE_WAIT_MS;
   profilePollMs = typeof opts.profilePollMs === 'number' ? opts.profilePollMs : PROFILE_POLL_MS;
@@ -548,7 +550,8 @@ function needsApply(want) {
  * Mounts the libraries with the changes wanted ({ guide: whether, input: an
  * id or '', bar: whether, blocked: key codes }) over LG's, and restarts the
  * compositor once to read them. Where they are as wanted already nothing is
- * done. cb({ ok, restarted, error }).
+ * done. init's restarting() is told just before the restart, while the TV still
+ * names what is in front. cb({ ok, restarted, error }).
  */
 function apply(want, cb) {
   var p = plan(want);
@@ -592,6 +595,7 @@ function mountJobs(st, jobs, wanted, cb) {
       dropOldCopies(kept);
       var changed = after.applied.guide || !!after.applied.input || after.applied.bar || after.applied.blocked.length > 0;
       console.log('guidepatch: the key handlers are ' + (changed ? 'changed' : 'LG\'s again') + ' (matching ' + (after.tv || st.tv) + ' build), restarting the compositor');
+      restartingFn();
       return restartCompositor(function (restartErr) {
         if (!restartErr) return cb({ ok: true, restarted: true });
         fallBack(restartErr, function () { cb({ ok: false, restarted: true, error: 'restart' }); });

@@ -109,11 +109,12 @@
     // logo5: judged again since a white one is told apart, for the lists' white row in focus.
     var LOGO_KEY = 'glasshouse.iptv.logo5.';
     // What logo4 kept, copies of pictures among it.
-    try {
-      Object.keys(window.localStorage).forEach(function (k) {
-        if (k.indexOf('glasshouse.iptv.logo4.') === 0) window.localStorage.removeItem(k);
-      });
-    } catch (e) {}
+    function dropLogos(prefix) {
+      try {
+        Object.keys(window.localStorage).forEach(function (k) { if (k.indexOf(prefix) === 0) window.localStorage.removeItem(k); });
+      } catch (e) {}
+    }
+    dropLogos('glasshouse.iptv.logo4.');
 
     /*
      * A channel's logo as type. Its look is decided once, from its pixels, and
@@ -131,8 +132,36 @@
      * warm white either way, as it would not show on Home's black. A pale one
      * ("mark pale", "plate pale") is dark on a list's white row in focus.
      */
-    function lookClass(look) {
-      return h.layout() && h.layout().tvLogoColours === true ? look.replace('mark', 'own') : look;
+    function ownColours() { return !!(h.layout() && h.layout().tvLogoColours === true); }
+    function lookClass(look) { return ownColours() ? look.replace('mark', 'own') : look; }
+    /*
+     * One found for the TV's own channel (lib/iptv-logos) is a colour picture,
+     * redrawn (iptv-logo-copies.js) and kept beside its look: 'one.' for one
+     * colour, and 'ink.' for a white tile or row in focus in its own colours,
+     * a second picture that the stylesheets show there.
+     */
+    function isFound(src) { return /[?&]look=found$/.test(src || ''); }
+    function copyOf(kind, src) {
+      if (!isFound(src) || ownColours() !== (kind === 'ink.')) return null;
+      try { return window.localStorage.getItem(LOGO_KEY + kind + src); } catch (e) { return null; }
+    }
+    function inkHtml(src) {
+      var ink = copyOf('ink.', src);
+      return ink ? '<img src="' + esc(ink) + '" alt="" class="inked">' : '';
+    }
+    function keepCopies(img, src, look) {
+      var copies = /** @type {any} */ (window).TVWebLogoCopies;
+      var one = copies.one(img), ink = copies.ink(img, look === 'lit');
+      function keep() {
+        if (one) window.localStorage.setItem(LOGO_KEY + 'one.' + src, one);
+        if (ink) window.localStorage.setItem(LOGO_KEY + 'ink.' + src, ink);
+      }
+      try { keep(); } catch (e) {
+        // Hundreds of channels fill what a page may keep: the logos start over, as the rest of the page keeps things there too.
+        dropLogos(LOGO_KEY);
+        try { keep(); } catch (e2) {}
+      }
+      return !!one;
     }
     function hasLogo(it) {
       if (!it.logo || !logosShown()) return false;
@@ -156,9 +185,12 @@
       if (look === 'lit') {
         try { src = window.localStorage.getItem(LOGO_KEY + 'lit.' + it.logo) || it.logo; } catch (e) {}
       }
+      var one = look ? copyOf('one.', it.logo) : null, ink = look ? inkHtml(it.logo) : '';
+      if (one) { src = one; look = 'mark'; }
+      if (ink) look += ' paired';
       return '<img src="' + esc(src) + '" alt=""' + (named ? ' data-name="' + esc(it.name) + '"' : '') +
         (look === 'lit' ? ' data-was="' + esc(it.logo) + '"' : '') +
-        (look ? ' class="' + lookClass(look) + '"' : ' data-judge="1" style="visibility:hidden"') + '>';
+        (look ? ' class="' + lookClass(look) + '"' : ' data-judge="1" style="visibility:hidden"') + '>' + ink;
     }
 
     // Wired after each draw: judges a new logo, and puts the name, or nothing, in a broken one's place.
@@ -256,7 +288,8 @@
          */
         else if (light > opaque * 0.1 && dark > opaque * 0.1) look = 'plate';
         // Mostly dark: warm white even with logos in their own colours.
-        else if (dark > opaque * 0.6) look = 'dark';
+        // One found (isFound) only where it is black or grey, not a deep red.
+        else if ((isFound(img.getAttribute('src')) ? ink : dark) > opaque * 0.6) look = 'dark';
         // Nothing drawn: a placeholder, shown as the initials.
         else if (opaque / (w * h) < 0.02) look = 'none';
         /*
@@ -274,9 +307,15 @@
       if (look === 'lit') {
         try { window.localStorage.setItem(LOGO_KEY + 'lit.' + img.getAttribute('src'), lit); } catch (e) { look = 'plate'; }
       }
+      if (isFound(img.getAttribute('src')) && look !== 'none') {
+        // Its copies do for a pale one. With none for one colour, it keeps its own.
+        look = look.replace(' pale', '');
+        if (!keepCopies(img, img.getAttribute('src'), look) && look === 'mark') look = 'plate';
+      }
       try { window.localStorage.setItem(LOGO_KEY + img.getAttribute('src'), look); } catch (e) {}
       // Every copy of this logo on the page, at once: by its address as judged, as a lit one's changes.
       var judged = img.getAttribute('src');
+      var one = copyOf('one.', judged), inked = inkHtml(judged);
       var same = /** @type {NodeListOf<HTMLImageElement>} */ (document.querySelectorAll('.glyph img[data-judge]'));
       for (var i = 0; i < same.length; i++) {
         if (same[i].getAttribute('src') !== judged) continue;
@@ -284,8 +323,10 @@
           if (up.tagName === 'SECTION' && up.getAttribute('data-key')) { rowChanged(up.getAttribute('data-key')); break; }
         }
         if (look === 'none') { /** @type {any} */ (same[i]).onerror(); continue; }
-        same[i].className = lookClass(look);
-        if (look === 'lit') { same[i].setAttribute('data-was', judged); same[i].src = lit; }
+        same[i].className = one ? 'mark' : lookClass(look) + (inked ? ' paired' : '');
+        if (inked) same[i].insertAdjacentHTML('afterend', inked);
+        if (one) same[i].src = one;
+        else if (look === 'lit') { same[i].setAttribute('data-was', judged); same[i].src = lit; }
         same[i].removeAttribute('data-judge');
         same[i].style.visibility = '';
       }
@@ -740,10 +781,19 @@
     }
     function guideBack() {
       if (player.open || !backPrevious() || !lastWatched()) return closeGuide();
-      guide.open = false; stopLongTitles();
+      guideToLast();
+    }
+    function guideToLast() {
+      leaveGuide();
       clearGuideDom();
       stageClass();
       openLast();
+    }
+    // The previous-channel button in the guide: the channel before the one it is over, or with none open the last watched.
+    function guidePrevious() {
+      if (player.open) closeGuide();
+      else if (lastWatched()) return guideToLast();
+      previousChannel();
     }
     // The guide from the player's menu, for a remote with no Guide key once Back no longer shows it.
     function playerToGuide() {
@@ -1216,6 +1266,31 @@
       box.className = wire ? 'on wire' : 'on';
       if (wire) $('stage').setAttribute('data-scene', '');
       else $('stage').removeAttribute('data-scene');
+    }
+
+    /*
+     * Right over a station: the next radio screen, in the order the dashboard
+     * lists them, named as it shows and kept as that setting is. Not Logo only
+     * for a station with no logo, which would be Station name twice.
+     */
+    var RADIO_SCREENS = ['nowPlaying', 'wireframe', 'waveform', 'logo', 'text', 'black'];
+    function radioScreenName(mode) {
+      return mode === 'wireframe' ? t('home.tv.radioScreenWire', 'Now playing with a wireframe glasshouse')
+        : mode === 'waveform' ? t('home.tv.radioScreenWave', 'Now playing with a scrolling waveform')
+        : mode === 'logo' ? t('home.tv.radioScreenLogo', 'Logo only')
+        : mode === 'text' ? t('home.tv.radioScreenText', 'Station name')
+        : mode === 'black' ? t('home.tv.radioScreenBlack', 'Black screen')
+        : t('home.tv.radioScreenNowPlaying', 'Now playing (clock and radio)');
+    }
+    function onRadio() { return player.open && !player.catchup && tvStream.radio && tvStream.playing && streaming(playerChannel()); }
+    function nextRadioScreen() {
+      // -1 for one this list does not know, so it starts from the first.
+      var at = RADIO_SCREENS.indexOf(h.layout().radioScreen), next = RADIO_SCREENS[(at + 1) % RADIO_SCREENS.length];
+      if (next === 'logo' && !hasRadioLogo(playerChannel())) next = 'text';
+      navTick();
+      h.saveChoice('radioScreen', next);
+      radioArt();
+      toast(radioScreenName(next), t('home.tv.radioScreen', 'Radio screen'), 'note');
     }
 
     function playerState(s, why) {
@@ -1993,6 +2068,12 @@
       if (k === KEY.stop) return tsBehindLive() ? askLive() : undefined;
       if (k === KEY.yellow && !tvStream.switchable && canToggleBandDetails()) return toggleBandDetails();
       if (k === KEY.yellow || k === KEY.green || k === KEY.blue) return openPick(k === KEY.yellow ? 'format' : k === KEY.green ? 'audio' : 'text');
+      // A remote's own previous-channel button goes back from a list too, once for a press held.
+      if (k === KEY.prevChannel) {
+        if (repeat) return;
+        if (player.list) closeList();
+        return previousChannel();
+      }
       if (k === KEY.red && !player.list) return previousChannel();
       if (player.list && player.pick) {
         listIdle();
@@ -2054,6 +2135,7 @@
       // In a recording, left and right go back and forward; OK opens the list.
       if ((k === KEY.left || k === KEY.right) && tsCanSeek()) return tsSeek(k === KEY.left ? TS_STEP_S : -TS_STEP_S);
       if (k === KEY.left) { navTick(); return openList(); }
+      if (k === KEY.right && !repeat && onRadio()) return nextRadioScreen();
     }
 
     /*
@@ -2315,6 +2397,7 @@
           : t('home.tv.keyPlayAs', 'Yellow: Play as {format}', { format: outputLabel(otherOutput()) }));
       }
       if (l && l.text.length) hints.push(t('home.tv.keySubtitles', 'Blue: Subtitles'));
+      if (it && onRadio() && !tsCanSeek()) hints.push(t('home.tv.keyRadioScreen', 'Right: Radio screen'));
       if (extra) hints.push(extra);
       // The same choices, on a remote with no colour keys.
       if (l && (l.audio.length > 1 || l.text.length)) hints.push(t('home.tv.keyMenu', 'Hold OK: Menu'));
@@ -2921,7 +3004,7 @@
       if (!it) return toast(r.title, t('home.tv.recNoChannel', 'Its channel is no longer in the lineup'), 'bad');
       if (player.open) closePlayer();
       var back = { group: REC_TAB, fromTop: 0, start: guide.start, archive: 0 };
-      guide.open = false; stopLongTitles();
+      leaveGuide();
       clearGuideDom();
       stageClass();
       openPlayer(it, { start: r.start, end: r.end, title: r.title, rid: r.rid, part: 1, parts: r.parts || 1,
@@ -2994,10 +3077,16 @@
       guideInfoClose();
     }
 
+    function leaveGuide() {
+      guide.open = false;
+      stopLongTitles();
+      h.guideGone();
+    }
+
     function closeGuide() {
       if (!guide.open) return;
       var it = guide.list[guide.row];
-      guide.open = false; stopLongTitles();
+      leaveGuide();
       clearGuideDom();
       if (player.open) {
         stageClass();
@@ -3064,7 +3153,10 @@
           if (from.tuner && r.length) tunerListed = true;
           var list = [];
           r.forEach(function (p) {
-            if (p && typeof p[0] === 'number' && typeof p[1] === 'number') list.push({ start: p[0], end: p[1], title: String(p[2] || ''), desc: String(p[3] || '') });
+            if (!p || typeof p[0] !== 'number' || typeof p[1] !== 'number') return;
+            var title = String(p[2] || ''), split = p[4];
+            list.push({ start: p[0], end: p[1], title: title, guideTitle: split ? title.slice(0, split) : title,
+              sub: split ? title.slice(split + 2) : '', desc: String(p[3] || '') });
           });
           (guide.byDay[it.id] = guide.byDay[it.id] || {})[day] = list;
           scheduleReady(it);
@@ -3179,6 +3271,10 @@
       return guide.days[it.id + '@' + ((it.epg || it).tuner ? tunerBlock(ms) : utcDay(ms))] === 'loading';
     }
 
+    function shadeProgress() {
+      return (h.layout() || {}).guideProgress === 'fill';
+    }
+
     function guideCells(it, focusRow, now, k) {
       var cells = '';
       var list = guideRowCells(it), focus = focusRow ? guideFocusCell(it, list) : null;
@@ -3186,9 +3282,15 @@
         var left = Math.max(0, (p.start - guide.start) * k), right = Math.min(GUIDE_LANE_PX, (p.end - guide.start) * k);
         var cls = 'gc' + (p.gap ? ' none' + (p.end <= now ? ' past' : '') : p.end <= now ? ' past' + (inArchive(it, p) ? ' arch' : '') : p.start <= now ? ' live' : hasReminder(it, p) ? ' rem' : '') +
           (!p.gap && recordingOf(it, p) ? ' recm' : '') + (p === focus ? ' focus' : '');
-        cells += '<div class="' + cls + '" data-s="' + p.start + '" style="left:' + Math.round(left) + 'px;width:' + Math.max(8, Math.round(right - left) - 4) + 'px">' +
+        var width = Math.max(8, Math.round(right - left) - 4), fill = '';
+        if (!p.gap && p.start <= now && now < p.end && shadeProgress()) {
+          // Measure from the visible edge so clipped programmes line up with the clock too.
+          var elapsed = Math.round((now - guide.start) * k) - Math.round(left);
+          fill = '<span class="elapsed" style="width:' + Math.max(0, Math.min(width, elapsed)) + 'px"></span>';
+        }
+        cells += '<div class="' + cls + '" data-s="' + p.start + '" style="left:' + Math.round(left) + 'px;width:' + width + 'px">' + fill +
           (p.gap ? '<b>' + esc(dayLoading(it, p.start) ? '\u2026' : t('home.tv.noListings', 'No listings')) + '</b>'
-            : '<b>' + esc(p.title) + '</b><i>' + esc(hm(new Date(p.start)) + ' \u2013 ' + hm(new Date(p.end))) + '</i>') + '</div>';
+            : '<b>' + esc(p.guideTitle || p.title) + '</b><i>' + esc(hm(new Date(p.start)) + ' \u2013 ' + hm(new Date(p.end))) + '</i>') + '</div>';
       });
       if (!list.length) {
         cells = '<div class="gc none' + (focusRow ? ' focus' : '') + '" style="left:0;width:' + (GUIDE_LANE_PX - 4) + 'px"><b>' +
@@ -3272,7 +3374,7 @@
       var body = $('gBody'), visible = guideRowsShown();
       if (!(keepRows && updateGuideHighlight(body, visible, now, k)) && !renderGuideRows(body, visible, now, k)) return;
       var nowX = (now - guide.start) * k;
-      $('gNow').style.display = !guidePlain && nowX >= 0 && nowX <= GUIDE_LANE_PX ? 'block' : 'none';
+      $('gNow').style.display = !guidePlain && !shadeProgress() && nowX >= 0 && nowX <= GUIDE_LANE_PX ? 'block' : 'none';
       $('gNow').style.left = Math.round(112 + GUIDE_NAME_PX + nowX) + 'px';
       renderNow();
       followPreview();
@@ -3358,11 +3460,26 @@
         : p && p.start > Date.now() ? (hasReminder(it, p) ? t('home.tv.reminderKind', 'Reminder set: OK takes it off') : t('home.tv.remindKind', 'Still to come: OK sets a reminder'))
         : it && it.radio ? t('home.tvm.bandRadio', 'Radio')
         : guideTitle();
-      setStripTitle(p ? p.title : it ? it.name : ' ');
+      setStripTitle(p ? p.guideTitle || p.title : it ? it.name : ' ');
       var pDay = p ? guideDay(p.start) : '';
       $('srcVia').textContent = it ? (p ? t('home.tv.guideVia', '{name}, {from} to {to}', { name: it.name, from: (pDay ? pDay + ' ' : '') + hm(new Date(p.start)), to: hm(new Date(p.end)) })
         : tvUnplayable(it) || (it.radio && it.group ? it.group : '')) : ' ';
-      $('srcDesc').textContent = p ? p.desc : '';
+      var details = $('srcDesc'), episode = p && p.sub, synopsis = p && p.desc;
+      details.textContent = '';
+      if (episode && (!synopsis || synopsis === episode ||
+          (episode.slice(-1) === '…' && synopsis.indexOf(episode.slice(0, -1)) === 0))) {
+        // Some XMLTV subtitles contain "Episode name: synopsis". Never split the programme title.
+        synopsis = synopsis || episode;
+        var parts = /^([^:!?;]{1,60}): (\S+ +\S+ +.+)$/.exec(synopsis);
+        episode = parts ? parts[1] : '';
+        if (parts) synopsis = parts[2];
+      }
+      if (episode) {
+        var heading = document.createElement('strong');
+        heading.textContent = episode;
+        details.appendChild(heading);
+      }
+      if (synopsis) details.appendChild(document.createTextNode(synopsis));
     }
 
     function guideRowsShown() {
@@ -3431,6 +3548,7 @@
     function guideKey(k) {
       if (guideInfoClose()) return;
       if (k === KEY.back) return guideBack();
+      if (k === KEY.prevChannel) return guidePrevious();
       var placed = guidePlace(), start = guide.start;
       if (k === KEY.chUp || k === KEY.chDown) {
         if (!guide.list.length || onRecTab()) return;
@@ -3498,7 +3616,7 @@
         closePlayer();
       }
       var back = { group: guide.groups[guide.group], fromTop: guide.row - guide.top, start: guide.start, archive: archived ? p.start : 0 };
-      guide.open = false; stopLongTitles();
+      leaveGuide();
       clearGuideDom();
       stageClass();
       openPlayer(it, archived ? p : null, guide.groups[guide.group] || null);
@@ -4129,7 +4247,7 @@
             var to = indexIn(player.items, ev.item.id);
             if (to !== -1 && (player.catchup || to !== player.idx)) zapTo(to, true);
           } else {
-            guide.open = false; stopLongTitles();
+            leaveGuide();
             stageClass();
             openPlayer(ev.item);
           }
@@ -4138,7 +4256,7 @@
         if (row.kind === 'find') {
           finderFrom = lmenu.it.id;
           closeListMenu();
-          guide.open = false; stopLongTitles();
+          leaveGuide();
           clearGuideDom();
           channelFinder.openFind();
           return true;
@@ -4231,6 +4349,7 @@
       formatText: formatText,
       glyphHtml: glyphHtml,
       guide: guide,
+      guideBack: guideBack,
       guideClick: guideClick,
       guideHold: guideHold,
       guideDay: guideDay,

@@ -2,7 +2,7 @@
 
 LG's picture settings in one place: brightness, colour, clarity and motion, with white balance and colour management further down.
 
-![Picture settings on a G3 in the web dashboard](../screenshots/picture-g3-desktop.png)
+![Picture mode, input and SDR format with four changes from LG’s defaults](../screenshots/picture-overview.png)
 
 You see only what your TV's own menu has, and settings LG greys out are greyed out here.
 
@@ -10,13 +10,14 @@ You see only what your TV's own menu has, and settings LG greys out are greyed o
 
 The TV keeps separate settings for each input, picture mode and kind of picture (SDR, HDR or Dolby Vision). This tab changes the ones for what is on screen now, named at the top.
 
+* Open **Differences from LG’s defaults** to see the default value on the left and the current value on the right. This list appears only when Glasshouse can compare a setting with a default reported by the TV and finds a difference.
 * **LG's default** is marked on each setting. Click the mark under a slider to go back to it.
 * **Reset** puts back the whole picture mode, for this input only. It can't be undone.
 * **Export JSON** saves the settings to a file, to keep or compare. You can't load it back.
 
 ## Picture profiles
 
-Save the picture as you like it, such as Day and Night, and switch between them.
+Save profiles such as Day and Night. Compare the saved panel brightness, contrast, colour depth and sharpness before switching. Each profile shows the values available for that TV.
 
 ![Two picture profiles, Day in use from 07:00 and Night from 21:00, with buttons to use and delete them and one to save the current settings](../screenshots/picture-profiles.png)
 

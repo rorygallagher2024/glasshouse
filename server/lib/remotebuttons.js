@@ -39,6 +39,12 @@ var BUTTON_CODES = {
   428: 'voice',
   1083: 'movies',
   1117: 'googleassistant',
+  // Additional MR25GA / Remote tab keys, IR_KEY_* in /usr/share/X11/xkb/keycodes/lg less 8.
+  362: 'guide',
+  994: 'screenremote',
+  1023: 'homehub',
+  1107: 'slingtv',
+  1124: 'multikey',
   18874385: 'red',
   18874386: 'green',
   18874387: 'yellow',
@@ -69,6 +75,8 @@ var CURSOR_HIDE_CODE = 1199;
 
 var onButtonFn = null;
 var onPhysicalKeyFn = null;
+// Whether lib/homerelay holds "LGE RCU", whose keys then come from "LGE Simple Premium".
+var relayHoldsFn = function () { return false; };
 var onHomeKeyFn = null;
 var onMicKeyFn = null;
 // Every key going down, for closing a screen saver tvpower does not know of.
@@ -118,7 +126,8 @@ function findRcuDevices() {
 }
 
 function handlePhysicalKey(code, name) {
-  if (onPhysicalKeyFn && typeof name === 'string' && /^(LGE RCU|LGE M-RCU - Builtin \[\d+\])$/.test(name)) {
+  if (onPhysicalKeyFn && typeof name === 'string' && (/^(LGE RCU|LGE M-RCU - Builtin \[\d+\])$/.test(name) ||
+    (name === 'LGE Simple Premium' && relayHoldsFn()))) {
     onPhysicalKeyFn(code, name);
   }
 }
@@ -405,6 +414,7 @@ function init(opts) {
   opts = opts || {};
   onButtonFn = opts.onButton;
   onPhysicalKeyFn = opts.onPhysicalKey || null;
+  relayHoldsFn = typeof opts.relayHolds === 'function' ? opts.relayHolds : function () { return false; };
   onHomeKeyFn = opts.onHomeKey || null;
   onMicKeyFn = opts.onMicKey || null;
   onAnyKeyFn = opts.onAnyKey || null;

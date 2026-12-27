@@ -2,15 +2,17 @@
  * lib/speakerbar.js - an ARC receiver's volume drawn as the TV's volume bar
  *
  * While the setting is on (the Audio tab, kept by lib/remotekeys.js), the
- * receiver's levels come from LG's CEC log, a paired Sonos or the Linux
- * monitor, in that order. The levels are handed
+ * receiver's levels come from a paired Sonos while it answers, LG's CEC log or
+ * the Linux monitor, in that order. The levels are handed
  * to the remote key filter's bar (lib/levelbar.js), only while the TV's sound
  * goes out over ARC or eARC: optical, Bluetooth and the like are exterior to
  * LG's volume bar too, but no CEC report is theirs. The sound output is
  * followed by a subscription to the settings service, and leaving ARC, or
  * switching the setting off, clears the level kept in configd, so the filter
  * gives LG's volume bar back. A muted report from the log draws nothing: LG
- * shows its mute icon. A muted Sonos is drawn, as LG shows none for it.
+ * shows its mute icon. A muted Sonos is drawn, as LG shows none for it. The
+ * TV's Mute key is told on its own (opts.muteKey), for webOS 11's overlay, which
+ * has LG's icon hidden with its bar.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -20,6 +22,8 @@ var powered = false;
 
 // The settings service's soundOutput values that are ARC; eARC is reported as external_arc.
 var ARC_OUTPUTS = ['external_arc', 'external_arc_sound_mode_sync'];
+// What a Sonos moves by for one of the TV's keys over CEC (a Beam Gen 2).
+var SONOS_CEC_STEP = 2;
 
 var cecVolumeLib = null;  // lib/cecvolume.js
 var sonosVolumeLib = null; // lib/sonosvolume.js
@@ -27,13 +31,15 @@ var sonosVolumeLib = null; // lib/sonosvolume.js
 var device = null;
 var source = null;        // the one of them the levels come from while running
 var SubscriptionCtor = null; // luna.Subscription
-/** @type {function(number, boolean=, boolean=): void} */
+/** @type {function(number, boolean=, boolean=, boolean=): void} */
 var setLevelFn = function () {};
 var enabledFn = function () { return false; };
 /** @type {function(boolean): void} */
 var followingFn = function () {};
 /** @type {function(number, boolean=): void} */
 var mutedFn = function () {};
+/** @type {function(number, boolean): void} */
+var muteKeyFn = function () {};
 /** @type {function(): void} */
 var lostFn = function () {};
 /** @type {function(): (number|undefined)} */
@@ -41,6 +47,8 @@ var learnedWaitFn = function () { return undefined; };
 var sub = null;
 var arc = false;
 var running = false;
+var checking = false;      // a Sonos is being asked whether it answers again
+var lastMuted = false;
 var lastLevel = -1;        // the receiver's level last handed on over ARC, -1 none
 
 function isArc(output) {
@@ -52,23 +60,58 @@ function clearLevel() {
   setLevelFn(-1);
 }
 
+function sonosReady() {
+  return !!sonosVolumeLib && !!sonosVolumeLib.target() && !sonosVolumeLib.isQuiet();
+}
+
+// A Sonos while it answers, as only it can be stepped by one. One that does not is waited for where there is no log.
 function pickSource() {
+  if (sonosReady()) return sonosVolumeLib;
   if (cecVolumeLib.hasLog && cecVolumeLib.hasLog()) return cecVolumeLib;
   if (sonosVolumeLib && sonosVolumeLib.target()) return sonosVolumeLib;
   // With neither source available, the log reader waits for the file.
   return device && device.available() ? device : cecVolumeLib;
 }
 
-function startSource() {
-  source = pickSource();
-  if (arc || source === cecVolumeLib) followSource();
+/*
+ * Back to a Sonos that was given up on. Asked at a report from the log, so only
+ * as the volume is used, and before the switch: one still gone would take the
+ * next key and do nothing with it.
+ */
+function tryReturnToSonos() {
+  if (checking || source !== cecVolumeLib || !sonosReady()) return;
+  checking = true;
+  sonosVolumeLib.check(function (ok) {
+    checking = false;
+    if (!ok || !running || !arc || source !== cecVolumeLib) return;
+    stopSource();
+    startSource();
+  });
 }
 
-function followSource() {
+// Whether the volume is a Sonos's to set directly now: over ARC, and answering.
+function sonosActive() {
+  return running && arc && source === sonosVolumeLib && sonosReady();
+}
+
+// fromLevel: where a Sonos that stopped answering was. It may not report over CEC until
+// seconds after a key, and with LG's bar hidden no key would show meanwhile.
+/** @param {number} [fromLevel] */
+function startSource(fromLevel) {
+  source = pickSource();
+  if (arc || source === cecVolumeLib) followSource(fromLevel);
+}
+
+/** @param {number} [fromLevel] */
+function followSource(fromLevel) {
   // soundOutput can still be ARC in Active Standby, even at server startup.
   if (source === device && !powered) return;
   var wait = learnedWaitFn();
-  source.start(typeof wait === 'number' ? { onLevel: onReport, learnedWaitMs: wait } : { onLevel: onReport });
+  /** @type {{onLevel: function, learnedWaitMs?: number, from?: {level: number, step: number, muted: boolean}}} */
+  var opts = { onLevel: onReport };
+  if (typeof wait === 'number') opts.learnedWaitMs = wait;
+  if (fromLevel >= 0) opts.from = { level: fromLevel, step: SONOS_CEC_STEP, muted: lastMuted };
+  source.start(opts);
 }
 
 function stopSource() {
@@ -78,19 +121,28 @@ function stopSource() {
 
 function onReport(r) {
   if (!arc) return;
+  if (r.level < 0) {
+    if (source === sonosVolumeLib && cecVolumeLib && cecVolumeLib.hasLog()) {
+      stopSource();
+      clearLevel();
+      return startSource(r.confirmed);
+    }
+    clearLevel();
+    return lostFn();
+  }
   if (source === sonosVolumeLib && pickSource() !== source) {
     stopSource();
     return startSource();
   }
-  if (r.level < 0) {
-    clearLevel();
-    return lostFn();
-  }
   lastLevel = r.level;
+  lastMuted = !!r.muted;
   // The level as it was before any key: known to the bar, so that the first key's bar is not LG's.
-  if (r.quiet) return setLevelFn(r.level, r.muted, true);
-  if (r.muted) return mutedFn(r.level, source === sonosVolumeLib);
-  setLevelFn(r.level);
+  var isSonos = source === sonosVolumeLib;
+  if (r.quiet) return setLevelFn(r.level, r.muted, true, isSonos);
+  if (r.muteKey) return muteKeyFn(r.level, r.muted);
+  if (r.muted) return mutedFn(r.level, isSonos);
+  setLevelFn(r.level, false, false, isSonos);
+  tryReturnToSonos();
 }
 
 function setArc(now) {
@@ -109,6 +161,7 @@ function setArc(now) {
 function powerChanged(raw) {
   var state = names.powerState(raw);
   var on = state.systemOn && state !== names.POWER_STATES.prepared;
+  if (sonosVolumeLib) sonosVolumeLib.powerChanged(on);
   if (powered === on) return;
   powered = on;
   if (!running || !arc || !device || source !== device) return;
@@ -128,12 +181,13 @@ function outputMessage(r) {
 /*
  * opts.cecVolume: lib/cecvolume.js, opts.sonosVolume: lib/sonosvolume.js,
  * where there is one, opts.subscription: luna.Subscription,
- * opts.setLevel(level, muted, quiet): hands a level (-1 to clear) to the filter's bar,
- * quiet not to draw it yet,
+ * opts.setLevel(level, muted, quiet, sonos): hands a level (-1 to clear) to the filter's bar,
+ * quiet not to draw it yet, sonos that a Sonos gave it,
  * opts.enabled(): whether the setting is on where the bar can draw it,
  * opts.following(on): told as the sound starts and stops going out over ARC
  * while it is on, opts.muted(level, sonos): a report of a muted receiver, which
- * the filter's bar leaves to LG's mute icon unless a Sonos gave it, opts.lost(): the sound system stopped
+ * the filter's bar leaves to LG's mute icon unless a Sonos gave it,
+ * opts.muteKey(level, muted): the TV's Mute key, from LG's log, opts.lost(): the sound system stopped
  * answering, opts.learnedWaitMs(): how long a
  * key's level waits for a report once the step is learned, where not
  * lib/cecvolume's own.
@@ -150,6 +204,7 @@ function init(opts) {
   enabledFn = typeof opts.enabled === 'function' ? opts.enabled : function () { return false; };
   followingFn = typeof opts.following === 'function' ? opts.following : function () {};
   mutedFn = typeof opts.muted === 'function' ? opts.muted : function () {};
+  muteKeyFn = typeof opts.muteKey === 'function' ? opts.muteKey : function () {};
   lostFn = typeof opts.lost === 'function' ? opts.lost : function () {};
   learnedWaitFn = typeof opts.learnedWaitMs === 'function' ? opts.learnedWaitMs : function () { return undefined; };
 }
@@ -157,7 +212,7 @@ function init(opts) {
 // Starts or stops following, as the setting is. Called at start and at each switch.
 function refresh() {
   if (enabledFn()) {
-    if (running && pickSource() !== source) {
+    if (running && (pickSource() !== source || (source === sonosVolumeLib && sonosVolumeLib.targetChanged()))) {
       stopSource();
       clearLevel();
       startSource();
@@ -214,6 +269,13 @@ function level() {
   return lastLevel >= 0 ? lastLevel : null;
 }
 
+// What is set in place of the TV's own volume while a Sonos is: { level, muted }, the level null
+// until it is known. Null where the TV's own is what is set.
+function directVolume() {
+  if (!sonosActive()) return null;
+  return { level: lastLevel < 0 ? null : lastLevel, muted: lastLevel >= 0 && lastMuted };
+}
+
 // Whether volume keys are known to reach the source: a Sonos is read only after one.
 function keySeen() {
   return !!source && (source === sonosVolumeLib || source.keySeen());
@@ -224,6 +286,8 @@ module.exports = {
   powerChanged: powerChanged,
   keySeen: keySeen,
   level: level,
+  sonosActive: sonosActive,
+  directVolume: directVolume,
   refresh: refresh,
   stop: stop,
   shutdown: shutdown,
