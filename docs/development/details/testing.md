@@ -48,7 +48,11 @@ It covers seeking before Play in **On demand**, clamping to the retained
 stream and opening the channel list with **OK**. In both modes a jump to
 live plays on and keeps the recording. The Back tests cover confirmation,
 dismissal and timeout with the paused picture kept, held-key repeats and
-the five-second window for the on-demand end prompt. Further cases cover
+the five-second window for the on-demand end prompt. They also check the
+Rewind and Fast Forward keys, that any other key dismisses a question, and
+that a failed channel is tried again while recording. `test-iptv.js` checks
+that the preview on Home keeps an **Always** recording and ends an **On
+demand** one. Further cases cover
 Stop in both modes, channel changes from the player and guide, and closing
 the on-demand player with live preview enabled.
 

@@ -11,7 +11,9 @@ Choose a channel in the guide, on Glasshouse Home or on the dashboard, and it pl
 | **OK** | Show or hide the banner, or open the channel list during a live pause recording |
 | Hold **OK** | The player's menu |
 | **Up / Down**, **CH+ / CH−** | Change channel. Hold to skip through them quickly. The Magic Remote's wheel changes channel too. |
-| **Left** | The channel list, or rewind during a live pause recording |
+| **Left** | The channel list, or back ten seconds during a live pause recording |
+| **Right** | Forward ten seconds during a live pause recording |
+| **Rewind / Fast forward**, on remotes that have them | Back and forward, as **Left** and **Right** in a recording |
 | **Number buttons** | Go to a channel by its number |
 | **Info** | What's on now and next |
 | A button set to **Programme info** | What the programme is about. Press it again to close. |
