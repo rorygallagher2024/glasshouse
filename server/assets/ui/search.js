@@ -559,6 +559,8 @@
     if (iptvSub && typeof setIptvSubView === 'function') setIptvSubView(iptvSub.getAttribute('data-iptv-sub'));
     const appsSub = item.target && item.target.closest ? item.target.closest('[data-apps-sub]') : null;
     if (appsSub && typeof setAppsSubView === 'function') setAppsSubView(appsSub.getAttribute('data-apps-sub'));
+    const inputsSub = item.target && item.target.closest ? item.target.closest('[data-inputs-top-panel]') : null;
+    if (inputsSub) setInputsTopView(inputsSub.getAttribute('data-inputs-top-panel'));
     const metricsSub = item.target && item.target.closest ? item.target.closest('[data-metrics-sub]') : null;
     if (metricsSub && typeof setMetricsSubView === 'function') setMetricsSubView(metricsSub.getAttribute('data-metrics-sub'));
     const serverSub = item.target && item.target.closest ? item.target.closest('[data-server-sub]') : null;

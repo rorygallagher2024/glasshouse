@@ -58,7 +58,7 @@ Each number has two settings as well: what a **Press** does, and what a **Hold**
 | **Default** | What the button does on a TV without Glasshouse. |
 | **Nothing** | The button does nothing. |
 | **An app, an HDMI input or Live TV** | Opens it. |
-| **Glasshouse** | Opens one of Glasshouse's own: Glasshouse Home, the [Glasshouse IPTV guide](../../dashboard/iptv/guide.md), [Glasshouse Bar](../../dashboard/launchers.md#glasshouse-bar), the [Home Assistant control bar](../../HOME-ASSISTANT.md#home-assistant-control-bar), the [input bar](../../dashboard/inputs.md#glasshouse-input-bar) or the dashboard. |
+| **Glasshouse** | Opens one of Glasshouse's own: Glasshouse Home, the [Glasshouse IPTV guide](../../dashboard/iptv/guide.md), **Programme info**, [Glasshouse Bar](../../dashboard/launchers.md#glasshouse-bar), the [Home Assistant control bar](../../HOME-ASSISTANT.md#home-assistant-control-bar), the [input bar](../../dashboard/inputs.md#glasshouse-input-bar) or the dashboard. |
 | **[App switcher](#app-switcher)** | Shows recent apps and inputs over the picture. |
 | **Add-ons** | Opens an installed [add-on](../../dashboard/addons.md), or one of the ways it can be opened, such as a compact view. A button set to an add-on that has since been removed, or revoked, shows **Default** and does what it does by default; it opens the add-on again should it be installed again. |
 | **Home** | Opens Glasshouse Home where it has taken LG's Home's place, and LG's Home otherwise. |
@@ -72,7 +72,9 @@ Each number has two settings as well: what a **Press** does, and what a **Hold**
 | **Home Assistant** | Does nothing on the TV, and leaves the button to your [Home Assistant automations](../../HOME-ASSISTANT-REMOTE-BUTTONS.md). |
 | **Home Assistant voice** | Hold the button and speak to ask Home Assistant's Assist, with its answer shown at the top of the screen. See [Home Assistant voice](../../HOME-ASSISTANT.md#home-assistant-voice). Offered where Home Assistant is connected and the TV can read the remote's microphone. |
 | **Input switcher** | Opens LG's quick input picker, where the TV has one (such as a C5 on webOS 11). |
-| **Screenshot** | Saves a picture of the screen in the chosen mode and size. Offered for keys with a known evdev code on TVs that use the compositor key filter, once screenshots are switched on in [Tools](../../dashboard/tools.md#screenshots). A press on a recognized IR or Magic Remote takes one while the server runs, and the TV shows a notice. |
+| **Screenshot** | Saves a picture of the screen in the chosen mode and size. Offered once screenshots are switched on in [Tools](../../dashboard/tools.md#screenshots), for keys whose press Glasshouse can read from the remote. [webOS 11](#webos-11) offers it on fewer. A press on a recognized IR or Magic Remote takes one while the server runs, and the TV shows a notice. |
+
+**Programme info** is offered with the Glasshouse IPTV guide, except on [webOS 11](#webos-11). During live playback it shows the current programme’s description in the playback banner, and a second press hides the banner. Without a description the ordinary banner shows. In the guide it opens the details of the focused programme. The action works while Glasshouse Home or Glasshouse IPTV is in front.
 
 Home Assistant hears the streaming buttons, the color keys, the microphone and Google Assistant as [remote button events](../../HOME-ASSISTANT-REMOTE-BUTTONS.md) whatever they are set to, while MQTT is on.
 
@@ -123,6 +125,7 @@ With a [Preferred sound output](../../dashboard/audio.md) set, the output you ch
 * **Microphone:** set to anything else, it no longer starts voice control, for a press or a hold. Set to **Home Assistant voice**, holding it asks Home Assistant instead; the **Voice** switch on the Home Assistant tab sets this too.
 * **?**, **123** (three dots on some remotes) and **Home Hub** on MR25 remotes can be changed where the TV's software names them, as on webOS 10. Once the press is changed, LG's own hold goes too, and you can set another.
 * **Text**, **T.Opt**, **Live Zoom** and **AD**, on remotes sold with a TV tuner such as the MR18, can be changed on webOS 4 to 10. Text and T.Opt are teletext's: outside Live TV, LG only says "This function is not available" for them, so they are good buttons to give a job. The **123** button can be changed on webOS 4 too.
+* **Previous channel**, on universal remotes, can be changed on webOS 4 to 10. Left on **Default**, it goes back a channel in Live TV and in Glasshouse IPTV. No LG Magic Remote has it, so it is among the other remotes' buttons.
 
 ### Keyboard keys (F1 to F12) {#keyboard-keys}
 
@@ -143,16 +146,26 @@ Glasshouse puts its own filter first in the TV's key handling, so a button it ha
 
 **Pointer speed** (Slow, Normal or Fast) and **Pointer size** (Small, Medium or Large) are the two settings in LG's own Pointer options menu, changed here the same way. A change applies at once and lasts across restarts. A setting the TV does not have, or keeps but does not show in its own menu, is left out, and so is the section when neither is there.
 
+## webOS 2
+
+webOS 2 has no remote key filters. `bin/homerelay`, which takes Home for Glasshouse there, holds back the other buttons that were changed and reports them, and the server does what each was set to. Tried on a 55EG910V (webOS 2.2.3).
+
+* A button's release always goes where its press went, so none is left held down when the choices change.
+* Back, Exit, OK, the arrows, volume, mute, power and the pointer's codes are refused by the program itself.
+* Under a screen saver, or with the screen off, a press only brings the picture back.
+* An install without the Homebrew Channel package has no such program, so nothing is offered.
+
 ## webOS 11
 
 On webOS 11 (LG's webOS 26), LG keeps the button settings itself, and allows less:
 
 * **Can be changed:** the streaming buttons, Apps, Guide, Home Hub (MR25 remotes), AI, Alexa and **?** (press and hold separately). On some TVs also **Input**, **Channel up** and **Channel down**. Search, Info, Home and 123 cannot.
-* **Choices:** mostly opening an app or an input. **Screen off**, **Brightness**, **Sound output**, **Ambient light**, and **Red** / **Green** / **Yellow** / **Blue** are offered on AI, Alexa, Home Hub, most streaming buttons and, where they can be changed, the channel keys. **Nothing** shows LG's "This function is not supported" notice. **OK**, the media buttons, **Power off** and **Home Assistant** are not offered.
+* **Choices:** mostly opening an app or an input. **Screen off**, **Brightness**, **Sound output**, **Ambient light**, and **Red** / **Green** / **Yellow** / **Blue** are offered on AI, Alexa, Home Hub, most streaming buttons and, where they can be changed, the channel keys. So is **Screenshot**, once screenshots are switched on in [Tools](../../dashboard/tools.md#screenshots), and on the color keys too. **Nothing** shows LG's "This function is not supported" notice. **OK**, the media buttons, **Power off** and **Home Assistant** are not offered.
 * **Add-ons** can be opened from any of these buttons. **Guide**, **Home Hub**, **Input** and **?** open an add-on itself but not one of its other ways to open, and **Input** only one with a short name.
-* **Color keys** can open an app, an input or the input switcher while Glasshouse runs. The key still reaches the app on screen too, so **Nothing** is not offered.
+* **Screenshot** on a streaming button can have LG's "This function is not supported" notice in the picture, unless it is set to **Video only**. AI, Home Hub and the color keys show no such notice.
+* **Color keys** can open an app, an input or the input switcher, or take a screenshot, while Glasshouse runs. The key still reaches the app on screen too, so **Nothing** is not offered.
 * **Guide** works on Home and in apps. While Live TV or an HDMI input is on screen, the TV opens its own guide instead, except on one known TV build when the key opens the Glasshouse IPTV guide.
-* **Guide**, **Input** and the **channel keys** need a small change to LG's key handling on the TVs Glasshouse knows. Setting one restarts the TV's screen once, about 35 seconds, and again each time the TV starts. If Live TV is on screen, the restart waits until you leave Live TV so audio playback is not interrupted.
+* **Guide**, **Input** and the **channel keys** need a small change to LG's key handling on the TVs Glasshouse knows. Setting one restarts the TV's screen once, about 35 seconds, and again each time the TV starts. An HDMI input that was on screen is opened again if the restart took its picture away. If Live TV is on screen, the restart waits until you leave Live TV so audio playback is not interrupted.
 * **AI:** changing it turns off LG's voice assistant until it is set back to **Default**.
 * **Alexa:** changing it stops Alexa opening. Where Alexa has a tile on LG's Home, the tile goes too, and comes back when the button is set back to **Default**. Some TVs refuse; the button is then no longer offered.
 * **AI**, **Alexa** and **Home Hub** can also open the [input bar](../../dashboard/inputs.md#glasshouse-input-bar), on any webOS 11 TV.

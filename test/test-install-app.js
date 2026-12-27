@@ -39,6 +39,7 @@ write(stub, '#!/bin/sh\necho x >> "' + started + '"\necho 9090\n', 493);
 var script = path.join(root, 'install-app.sh');
 write(script, fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'dashboard-app', 'install-app.sh'), 'utf8')
   .split('/usr/bin/node').join(stub)
+  .split('/var/lib/tvweb/app-size').join(path.join(root, 'app-size'))
   .split('/media/developer/apps/usr/palm/applications').join(path.join(root, 'applications')));
 
 // execFile, as node 0.10 has no execFileSync.
@@ -125,6 +126,28 @@ function permissions() {
       assert.deepEqual(JSON.parse(again), { ok: true, installed: true, refreshed: false }, 'without installing it again');
       readable();
       console.log('  ✓ one an earlier release left unreadable is put right at a refresh');
+      size();
     });
   });
+
+  // A TV that draws apps at 1280x720 (lib/appsize.js): the installed copy asks for it, once.
+  function size() {
+    var info = '{\n  "id": "' + ID + '",\n  "resolution": "1920x1080"\n}\n';
+    var refresh = '/bin/sh "' + script + '" refresh "' + src + '"';
+    function installed() { return JSON.parse(fs.readFileSync(path.join(app, 'appinfo.json'), 'utf8')).resolution; }
+    fs.writeFileSync(path.join(src, 'appinfo.json'), info);
+    shell(refresh, function () {
+      assert.strictEqual(installed(), '1920x1080');
+      write(path.join(root, 'app-size'), '1280x720\n');
+      shell(refresh, function (said) {
+        assert.ok(/added to the home screen/.test(said), said);
+        assert.strictEqual(installed(), '1280x720');
+        assert.strictEqual(fs.readFileSync(path.join(src, 'appinfo.json'), 'utf8'), info, 'the release\'s own file is left');
+        shell(refresh, function (again) {
+          assert.deepEqual(JSON.parse(again), { ok: true, installed: true, refreshed: false }, 'and is not installed again');
+          console.log('  ✓ on a TV that draws apps at 1280x720 the app asks for that size');
+        });
+      });
+    });
+  }
 }

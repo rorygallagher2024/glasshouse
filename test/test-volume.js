@@ -28,7 +28,10 @@ assert.deepEqual(state.audioValues({ returnValue: true, volume: 10, muted: false
   telemetry.formatSoundOutput), { volume: 10, muted: false, output: 'Bluetooth' });
 console.log('  ✓ the newer volumeStatus reply and the older flat one are both read, and -1 is no level');
 
+var systemLevel = 24, direct = null;
 telemetry.init({
+  directVolume: function () { return direct; },
+  soundSystemLevel: function () { return systemLevel; },
   luna: mockEnv.mockLuna,
   lunaCached: mockEnv.mockLunaCached,
   config: { port: 8080, allowControl: true },
@@ -61,6 +64,26 @@ function checked(fn) {
 telemetry.clearCache();
 telemetry.collectStats(checked(function (s) {
   assert.strictEqual(s.volume, 23, 'the soundbar\'s volume, not the 0 the older service reads');
+
+  assert.strictEqual(s.sound_system_volume, 24);
+  var calls = asked;
+  [23, 22, null, 0, -1, 24].forEach(function (level) {
+    systemLevel = level;
+    var cached;
+    telemetry.collectStats(function (stats) { cached = stats; });
+    assert.strictEqual(cached.sound_system_volume, level === -1 ? undefined : level,
+      'a cached response follows the current sound system level');
+    assert.strictEqual('sound_system_volume' in cached, level !== -1);
+    assert.strictEqual(cached.volume, 23, 'the TV counter stays separate');
+    assert.strictEqual(cached.time, s.time);
+    assert.strictEqual(s.sound_system_volume, 24, 'a previous response stays unchanged');
+    assert.strictEqual(asked, calls, 'no additional master volume requests');
+  });
+  [[{ level: 24, muted: true }, true], [{ level: null, muted: false }, s.muted], [null, s.muted]].forEach(function (c) {
+    direct = c[0];
+    telemetry.collectStats(function (stats) { assert.strictEqual(stats.muted, c[1], 'a Sonos\'s own mute while it is what is set'); });
+  });
+  systemLevel = -1;
 
   // 3. A TV without the newer service is asked once, then left alone
   refuse = true;

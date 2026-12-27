@@ -60,12 +60,13 @@ function tvmClose() {
   tvm.open = false;
   tvmBulkClose();
   tvmSameClose();
+  tvgClose();
   clearTimeout(tvm.poll);
   tvmSelClear();
   setQueryParam('tv', null);
   document.documentElement.classList.remove('tvm-on');
   q('tvm').hidden = true;
-  if (typeof homeTvLoad === 'function') homeTvLoad().then(() => { renderHomeTv(); if (activeTab === 'home') loadHome(); });
+  if (typeof homeTvLoad === 'function') return homeTvLoad().then(() => { renderHomeTv(); if (activeTab === 'home') loadHome(); });
 }
 
 function setQueryParam(key, value) {
@@ -78,8 +79,8 @@ function tvmTyping(el) { return el && (el.tagName === 'INPUT' && el.type !== 'ch
 
 document.addEventListener('keydown', e => {
   if (!tvm.open) return;
-  // The rename panel, or the one to combine channels, is over the page: no key reaches the lists under it.
-  if (tvm.bulk || tvm.sameOff) { if (e.key === 'Escape') { e.preventDefault(); tvmBulkClose(); tvmSameClose(); } return; }
+  // The rename panel, the one to combine channels or a channel's guide is over the page: no key reaches the lists under it.
+  if (tvm.bulk || tvm.sameOff || tvg.view) { if (e.key === 'Escape') { e.preventDefault(); tvmBulkClose(); tvmSameClose(); tvgClose(); } return; }
   const typing = tvmTyping(e.target);
   const mod = e.metaKey || e.ctrlKey;
   if (e.key === 'Escape') {
@@ -135,8 +136,10 @@ async function tvmLoadGroups() {
  * (a group just added has no channels until the select job has run).
  */
 async function tvmLoadLineup() {
+  const gaps = tvgLoadGaps();
   try { tvm.lineup = iptvNameTuner(await homeGet('/api/iptv/lineup')); } catch (e) { tvm.lineup = null; }
   try { tvm.same = tvm.lineup && new Set(tvm.lineup.channels.map(c => c.pl)).size > 1 ? (await homeGet('/api/iptv/same')).same || [] : []; } catch (e) { tvm.same = []; }
+  await gaps;
   clearTimeout(tvm.poll);
   const waiting = tvm.lineup && (tvm.lineup.sections.some(s => s.state === 'pending') || tvm.lineup.channels.some(c => c.pending));
   if (waiting && tvm.open) {
@@ -192,6 +195,7 @@ function tvmError(code) {
     'not-in-lineup': t('home.tvm.err.notIn', 'Add the channel to the lineup before starring it.'),
     from: t('home.tvm.err.from', 'A section starts at a whole number from 1 to 9999.'),
     'too-big': t('home.tvm.err.tooBig', 'That is more than the TV takes in one change. Add them in smaller batches.'),
+    memory: t('home.tv.waitMemory', 'Waiting for the TV to have memory to spare.'),
     undo: t('home.tvm.err.undo', 'There is nothing to undo. The TV forgets past edits when it restarts.')
   }[code] || code;
 }
@@ -297,6 +301,8 @@ function tvmNameHtml(raw, opts) {
 
 // Plain text for messages: the tidy name and nothing else.
 function tvmPlain(raw) { return tvmTidy(raw).name; }
+// A channel's name as the owner gave it, or the provider's without its prefix and tags.
+function tvmOwnName(c) { return c.renamed ? c.name : tvmPlain(c.name); }
 
 // A group as plain text, its country or tier kept: "UK General".
 function tvmGroupLabel(raw) {
@@ -486,6 +492,7 @@ function renderTvmDock() {
     else if (list.length) acts.push(btn('rename-many', t('home.tvm.bar.renameN', 'Rename {n}…', { n: list.length })));
     if (list.length > 1 && list.length <= 8) acts.push(btn('combine', t('home.tvm.bar.combine', 'Combine into one')));
     if (list.length === 1 && list[0].sources) acts.push(btn('separate', t('home.tvm.bar.separate', 'Separate')));
+    if (list.length === 1 && !list[0].tuner) acts.push(btn('guide', t('home.tvm.guide.open', 'Programme guide…')));
     acts.push(btn('out', t('home.tvm.bar.outAll', 'Take out')));
   }
   box.innerHTML = `<span class="tvm-dock-n num">${esc(t('home.tvm.bar.selected', '{n} selected', { n: n.toLocaleString() }))}</span>
@@ -610,6 +617,7 @@ async function tvmBarAction(act) {
     tvm.collapsed[tvm.lineup.channels.find(c => c.id === ids[0]).sid] = false;
     return tvmStartEdit('name', ids[0]);
   }
+  if (act === 'guide') return tvgOpen(ids[0]);
   if (act === 'star' || act === 'unstar') {
     tvmEdit({ action: 'star', ids, on: act === 'star' }, true, r => act === 'unstar' ? t('home.tvm.said.unstarred', 'Took {n} off Home’s row.', { n: ids.length })
       : r.full ? t('home.tvm.said.starFull', 'Put {n} on Home’s row, which is now full.', { n: r.starred || 0 })
@@ -1140,7 +1148,7 @@ function renderTvmLineup() {
     </div>
     ${favs.length && !favsOpen ? `<ol class="tvm-tiles" aria-label="${esc(t('home.tvm.rowTitle', 'Home’s row'))}">${favs.map(c => `<li><button type="button" class="tvm-tile"
         onclick="tvmShowChannel(${tvmArg(c.id)})" title="${esc(c.name)}">${tvmTileLogo(c)}<span class="tvm-tile-num num">${esc(c.number)}</span>
-        <span class="tvm-tile-name" translate="no">${esc(c.renamed ? c.name : tvmPlain(c.name))}</span></button></li>`).join('')}</ol>` : ''}
+        <span class="tvm-tile-name" translate="no">${esc(tvmOwnName(c))}</span></button></li>`).join('')}</ol>` : ''}
     ${favs.length && favsOpen ? `<ol class="tvm-favs" ondragover="tvmDragOver(event)" ondrop="tvmDrop(event, '*')">${favs.map((c, i) => `
       <li class="tvm-fav" draggable="${can}" data-id="${esc(c.id)}" ondragstart="tvmDragStart(event, '*', ${tvmArg(c.id)})" ondragend="tvmDragEnd()">
         <span class="tvm-grip" aria-hidden="true">${TVM_ICON.grip}</span>
@@ -1180,10 +1188,12 @@ function renderTvmLineup() {
         <span class="tvm-row-acts">
           <button type="button" class="tvm-ib" ${usable} aria-label="${esc(t('home.tvm.rename', 'Rename'))}" title="${esc(t('home.tvm.rename', 'Rename'))}"
             onclick="tvmStartEdit('name', ${tvmArg(c.id)})">${TVM_ICON.pen}</button>
+          ${c.tuner ? '' : `<button type="button" class="tvm-ib tvm-ib-guide" ${usable} aria-label="${esc(t('home.tvm.guide.open', 'Programme guide…'))}" title="${esc(t('home.tvm.guide.open', 'Programme guide…'))}"
+            onclick="tvgOpen(${tvmArg(c.id)})">${TVM_ICON.guide}</button>`}
           <button type="button" class="tvm-ib" ${usable} ${i ? '' : 'disabled'} aria-label="${esc(t('home.tvm.moveUp', 'Move up'))}" title="${esc(t('home.tvm.moveUp', 'Move up'))}" onclick="tvmMovePick(${tvmArg(s.id)}, ${tvmArg(c.id)}, -1)">${TVM_ICON.moveUp}</button>
             <button type="button" class="tvm-ib" ${usable} ${i < list.length - 1 ? '' : 'disabled'} aria-label="${esc(t('home.tvm.moveDown', 'Move down'))}" title="${esc(t('home.tvm.moveDown', 'Move down'))}" onclick="tvmMovePick(${tvmArg(s.id)}, ${tvmArg(c.id)}, 1)">${TVM_ICON.moveDown}</button>
           <button type="button" class="tvm-ib" ${usable} aria-label="${esc(t('home.tvm.takeOut', 'Take out of the lineup'))}" title="${esc(t('home.tvm.takeOut', 'Take out of the lineup'))}"
-            onclick="tvmEdit({ action: 'remove', ids: [${tvmArg(c.id)}] }, false, () => t('home.tvm.said.outOne', 'Took {name} out of the lineup.', { name: ${tvmArg(c.renamed ? c.name : tvmPlain(c.name))} }))">${TVM_ICON.cross}</button>
+            onclick="tvmEdit({ action: 'remove', ids: [${tvmArg(c.id)}] }, false, () => t('home.tvm.said.outOne', 'Took {name} out of the lineup.', { name: ${tvmArg(tvmOwnName(c))} }))">${TVM_ICON.cross}</button>
         </span>
         <button type="button" class="tvm-ib star${c.fav ? ' starred' : ''}" ${usable} ${!c.missing ? '' : 'disabled'} aria-pressed="${!!c.fav}"
           aria-label="${esc(c.fav ? t('home.tvm.unstar', 'Take off Home’s row') : t('home.tvm.star', 'Put on Home’s row'))}" title="${esc(c.fav ? t('home.tvm.unstar', 'Take off Home’s row') : t('home.tvm.star', 'Put on Home’s row'))}"
@@ -1226,7 +1236,7 @@ function renderTvmLineup() {
 
   box.innerHTML = (lu.cut ? `<div class="tvm-note warn" role="status">${esc(t('home.tvm.cut', 'The lineup stops at {n} channels: the sections after that are not on the TV.', { n: lu.max.toLocaleString() }))}</div>` : '') +
     (lu.channels.length > TVM_MANY ? `<div class="tvm-note warn" role="status">${esc(t('home.tvm.many', '{n} channels is a lot for a TV. The guide takes longer to update, and other apps may be slower while it does.', { n: lu.channels.length.toLocaleString() }))}</div>` : '') +
-    tvmSameHtml(usable) + favHtml + (secHtml || `<div class="tvm-empty tvm-start"><p>${esc(t('home.tvm.lineupEmpty', 'The lineup is empty. Add a whole group, or pick channels from the middle.'))}</p></div>`);
+    tvmSameHtml(usable) + tvgLeadHtml(usable) + favHtml + (secHtml || `<div class="tvm-empty tvm-start"><p>${esc(t('home.tvm.lineupEmpty', 'The lineup is empty. Add a whole group, or pick channels from the middle.'))}</p></div>`);
   box.scrollTop = top;
   tvmSyncSel();
   const inp = q('tvm-rename') || q('tvm-secname') || q('tvm-from');
@@ -1282,7 +1292,7 @@ function tvmUnstarAll() {
 function tvmShowLogos() { return !homeLayout || homeLayout.showTvLogos !== false; }
 
 function tvmTileLogo(c) {
-  const mono = esc((c.renamed ? c.name : tvmPlain(c.name)).split(/\s+/).filter(w => /^[A-Za-z0-9]/.test(w)).slice(0, 2).map(w => w.charAt(0)).join('').toUpperCase());
+  const mono = esc(tvmOwnName(c).split(/\s+/).filter(w => /^[A-Za-z0-9]/.test(w)).slice(0, 2).map(w => w.charAt(0)).join('').toUpperCase());
   return `<span class="tvm-tile-logo" data-mono="${mono}">${c.logo && tvmShowLogos() ? `<img src="${esc(api(c.logo))}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
 }
 
@@ -1477,6 +1487,7 @@ const TVM_ICON = {
   moveDown: '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 3v10M4 9l4 4 4-4" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>',
   down: '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>',
   pen: '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M3 13l1-3.5 6.5-6.5 2.5 2.5L6.5 12 3 13z" stroke="currentColor" stroke-width="1.3" fill="none"/></svg>',
+  guide: '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M2.5 4h11M2.5 8h11M2.5 12h11M6 4v4M10.5 8v4" stroke="currentColor" stroke-width="1.3" fill="none"/></svg>',
   star: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 2.2l1.75 3.6 3.95.55-2.86 2.78.68 3.93L8 11.2l-3.52 1.86.68-3.93L2.3 6.35l3.95-.55z" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>',
   starOn: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 2.2l1.75 3.6 3.95.55-2.86 2.78.68 3.93L8 11.2l-3.52 1.86.68-3.93L2.3 6.35l3.95-.55z" fill="currentColor"/></svg>',
   grip: '<svg viewBox="0 0 16 16" width="12" height="16"><circle cx="5" cy="4" r="1.1" fill="currentColor"/><circle cx="11" cy="4" r="1.1" fill="currentColor"/><circle cx="5" cy="8" r="1.1" fill="currentColor"/><circle cx="11" cy="8" r="1.1" fill="currentColor"/><circle cx="5" cy="12" r="1.1" fill="currentColor"/><circle cx="11" cy="12" r="1.1" fill="currentColor"/></svg>'

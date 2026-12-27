@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Last updated: 24 December 2026*
+*Last updated: 26 December 2026*
 
 Glasshouse collects no personal data. It has no accounts, analytics, advertising or crash reporting, and sends nothing about you or your TV to the developer.
 
@@ -28,7 +28,9 @@ Glasshouse connects to outside services only for the features you use. As with a
 | Installing apps | The Homebrew Channel's repository, GitHub, and any other source you add |
 | Weather from the internet | Open-Meteo, with the place you search for or its coordinates |
 | Picture frame collections and downloadable wallpapers | The museum or archive you pick, or GitHub |
+| Immich albums in Picture frame | Your Immich server |
 | TV channels, radio, news and video backgrounds | The addresses you add, and the public list you pick from |
+| Missing logos for the TV's own channels | GitHub, for the logos of the channels on the TV, if you switch it on |
 | Recommended row on Glasshouse Home | The streaming apps' own servers, for the pictures on their cards |
 | Search on Glasshouse Home | LG's search service, with what you type, and your Jellyfin server if you add one |
 | DNS for one app | The DNS service you choose, with that app's lookups |

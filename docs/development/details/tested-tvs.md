@@ -116,6 +116,7 @@ What owners reported when each TV was added to [Tested TVs](../../tested-tvs.md)
 | OLED65G36LA | 11.2.0 | 43.21.71 | Rooted with DualBro; privacy, app installs and custom screen savers confirmed |
 | OLED83G5WUA | 11.2.0 | 43.21.71 | Rooted with DualBro; runs with internet access blocked |
 | OLED42C35LA | 11.2.0 | 43.21.71 | Working |
+| OLED48C27LA | 11.2.0 | 43.21.74 | Rooted with SlopBro; SSH install; Glasshouse Home, IPTV, the input bar on the Alexa button, screen savers, privacy, ad blocker, background services and Picture confirmed on 0.196.0; Glasshouse Bar not offered for the Home button, as this `libsystemUI.so.1` (SHA-256 `c697220c…`) is not a known build |
 | OLED55C61LA | 11.2.0 | 43.21.79 | Rooted with Dualbro; screen saver and remote keys confirmed |
 | OLED65M59LA | 11.2.0 | 43.21.96 | Glasshouse 0.173.0 working ([#2245](https://github.com/rorygallagher2024/glasshouse/issues/2245)) |
 | 55QNED72B6B | 11.2.0 | 43.21.37 | Rooted with slopbro; HBC telnet install, SSH set up afterwards; privacy, services, preload, HBC catalog and Content Store installs confirmed; kernel has no firewall; palmbus unavailable ([#1869](https://github.com/rorygallagher2024/glasshouse/issues/1869)) |

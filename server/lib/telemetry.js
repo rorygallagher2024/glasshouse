@@ -304,6 +304,7 @@ function init(opts) {
   resettimeModule = opts.resettime || null;
   remoteBatteryModule = opts.remoteBattery || null;
   homeModule = opts.home || null;
+  directVolumeFn = typeof opts.directVolume === 'function' ? opts.directVolume : function () { return null; };
   soundSystemLevelFn = typeof opts.soundSystemLevel === 'function' ? opts.soundSystemLevel : function () { return -1; };
   onSiliconInfoFn = typeof opts.onSiliconInfo === 'function' ? opts.onSiliconInfo : null;
   siliconTries = typeof opts.siliconInfoTries === 'number' ? opts.siliconInfoTries : SILICON_INFO_TRIES;
@@ -1733,6 +1734,9 @@ function hdmiInputs(cb) {
             var tl = inputs[k].link && inputs[k].link.locked ? hdmiLink.tally(receiver) : null;
             if (inputs[k].link) {
               inputs[k].link.errors = tl ? tl.errors : null;
+              // A counter of the TV's is full: there were this many or more.
+              inputs[k].link.errorsAtLeast = !!(tl && tl.atLeast);
+              delete inputs[k].link.errorLanes;
               inputs[k].link.corrected = tl ? tl.corrected : null;
               inputs[k].link.errorsSince = tl ? tl.since : null;
             }
@@ -2174,7 +2178,23 @@ function armStatsSafety(ms) {
   }, ms);
 }
 
+// An ARC press can change the receiver level while stats are being collected
+// or cached. Keep the shared snapshot and LG's own volume counter untouched.
+function withSoundSystemLevel(stats) {
+  if (!stats.ok) return stats;
+  var level = soundSystemLevelFn();
+  if (level === -1) return stats;
+  var copy = {};
+  for (var k in stats) copy[k] = stats[k];
+  copy.sound_system_volume = level;
+  // A Sonos set over the network has a mute of its own, which the dashboards' button sets.
+  var direct = directVolumeFn();
+  if (direct && direct.level !== null) copy.muted = direct.muted;
+  return copy;
+}
+
 function answerStatsWaiters(result) {
+  result = withSoundSystemLevel(result);
   var waiters = statsWaiters;
   statsWaiters = [];
   for (var w = 0; w < waiters.length; w++) {
@@ -2185,7 +2205,7 @@ function answerStatsWaiters(result) {
 function collectStats(cb) {
   var now = Date.now();
   if (lastStats && now >= lastStatsTime && now - lastStatsTime < 1500) {
-    return cb(lastStats);
+    return cb(withSoundSystemLevel(lastStats));
   }
 
   statsWaiters.push(cb);
@@ -2572,6 +2592,8 @@ function wifiPercent(out, cb) {
 // A sound system's own level over ARC, where Show the sound system's volume
 // follows it (lib/speakerbar.js); null while not known, -1 where none is followed.
 var soundSystemLevelFn = function () { return -1; };
+/** @type {function(): ({level: number | null, muted: boolean} | null)} */
+var directVolumeFn = function () { return null; };
 
 function readSoundAndMediaStats(out, done) {
   lunaCachedFn('com.webos.audio/getSoundOut', {}, 10000, function (sound) {
@@ -2589,11 +2611,6 @@ function readSoundAndMediaStats(out, done) {
       if (sound || vs) out.audio_output = audioOutput(vs, sound);
       out.volume_control = routedVolumeControl(vs, sound);
       if (out.volume_control !== 'level') out.volume = null;
-      // Over ARC the TV counts its keys one level each, whatever the sound
-      // system moved (a Sonos Beam moves two): its own level goes beside the
-      // TV's, which is what setVolume sets.
-      var system = soundSystemLevelFn();
-      if (system === null || system >= 0) out.sound_system_volume = system;
       lunaCachedFn('com.webos.service.settings/getSystemSettings',
         { category: 'sound', keys: ['soundOutput', 'soundMode'] }, 15000,
         function (snd) {

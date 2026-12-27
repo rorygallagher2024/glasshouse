@@ -127,7 +127,8 @@ function create(opts) {
     emit(shownLevel(), false);
   }
 
-  function receive(r) {
+  /** @param {boolean} [paced] */
+  function receive(r, paced) {
     if (r.step) {
       keySeen = true;
       // Only from a level reported first; the next report corrects any drift.
@@ -147,6 +148,7 @@ function create(opts) {
       current = Math.max(0, Math.min(100, current + r.step * stepSize));
       // A learned step is the receiver's own, so its level can be shown without the wait where asked.
       var wait = learnKeys >= LEARN_FROM ? learnedWaitMs : stepWaitMs;
+      if (paced && learnKeys >= LEARN_FROM && stepSize === 1) wait = 0;
       if (wait <= 0) {
         // Each key, one back to the reported level among them, which the timer has no need to show.
         cancelStep();

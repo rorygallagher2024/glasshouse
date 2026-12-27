@@ -25,8 +25,8 @@ html,body{height:100%;background:#000;color:#ece7df;overflow:hidden;font-family:
   function launchQuery() {
     var p = {};
     try { p = JSON.parse((window.PalmSystem && window.PalmSystem.launchParams) || '{}') || {}; } catch (e) {}
-    // The Guide key asks for the guide, whatever the app opens on otherwise.
-    var out = p.glasshouse === 'guide' ? '&guide=1' : '';
+    // The Guide key asks for the guide, and the bars' TV tile for the last TV channel, whatever the app opens on otherwise.
+    var out = p.glasshouse === 'guide' ? '&guide=1' : p.glasshouse === 'tv' ? '&tv=1' : '';
     if (p.glasshouse === 'play' && /^[0-9A-Za-z_-]{1,40}$/.test(String(p.pl || '')) && /^[a-z][0-9a-z]{1,24}$/.test(String(p.key || ''))) {
       out += '&pl=' + encodeURIComponent(String(p.pl)) + '&key=' + encodeURIComponent(String(p.key));
     }

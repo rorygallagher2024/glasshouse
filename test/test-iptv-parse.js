@@ -134,6 +134,27 @@ assert.equal(parse.xtreamArchiveUrl('http://p.test', 'u', 'p', '7', Date.UTC(202
   'http://p.test/timeshift/u/p/60/2026-01-02:03-04/7.ts');
 console.log('  ✓ an archive address names its start in the panel\'s own time, from its clock');
 
+function archiveOf(attrs, url, header) {
+  return readM3u('#EXTM3U ' + (header || '') + '\n#EXTINF:0 ' + attrs + ',Harbour TV\n' + (url || 'http://f.test/hs1/index.m3u8?token=T') + '\n').entries[0].archive;
+}
+assert.equal(archiveOf('timeshift="7"'), 7);
+assert.equal(archiveOf('tvg-rec="3"'), 3);
+assert.equal(archiveOf('catchup="flussonic" catchup-days="5" tvg-rec="3"'), 5);
+assert.equal(archiveOf('timeshift="7"', 'https://f.test/a/hs1/video.m3u8'), 7);
+assert.equal(archiveOf('tvg-rec="2" catchup="fs"', '', 'catchup="shift"'), 2, 'the entry\'s own kind goes first');
+[archiveOf('timeshift="0"'), archiveOf(''), archiveOf('timeshift="-2"'), archiveOf('catchup="shift" catchup-days="5"'),
+  archiveOf('tvg-rec="2"', '', 'catchup="append"'), archiveOf('timeshift="7" radio="true"'),
+  archiveOf('timeshift="7"', 'http://f.test/index.m3u8'), archiveOf('timeshift="7"', 'http://f.test/live/1.m3u8'),
+  archiveOf('timeshift="7"', 'http://f.test/hs1/mpegts')].forEach(function (days) { assert.strictEqual(days, 0); });
+var programme = Date.UTC(2026, 10, 18, 23, 30);
+assert.equal(parse.flussonicArchiveUrl('http://f.test:81/hs1/index.m3u8?token=T%2F1&nostub=1', programme + 900, 44.5),
+  'http://f.test:81/hs1/index-1795044600-2700.m3u8?token=T%2F1&nostub=1');
+assert.equal(parse.flussonicArchiveUrl('https://f.test/a/hs1/mono.m3u8', programme, 60), 'https://f.test/a/hs1/mono-1795044600-3600.m3u8');
+['http://f.test/hs1/mpegts', 'http://f.test/1.m3u8', 'http://f.test/?u=http://o.test/hs1/index.m3u8', 'rtmp://f.test/hs1/index.m3u8', '', null].forEach(function (url) {
+  assert.strictEqual(parse.flussonicArchiveUrl(url, programme, 60), null);
+});
+console.log('  ✓ M3U: days of archive on a Flussonic address, and a programme\'s own address on the same host with the same query');
+
 assert.equal(parse.maybeBase64('TGl2ZTogTGVlZHMgdiBGdWxoYW0='), 'Live: Leeds v Fulham');
 assert.equal(parse.maybeBase64('News'), 'News');
 assert.equal(parse.maybeBase64('Sport'), 'Sport');
@@ -210,7 +231,51 @@ assert.deepEqual(parse.matchGuide([
 assert.equal(parse.guideAlias('U&DaveJaVu'), parse.guideAlias('U and Dave ja vu'));
 assert.notEqual(parse.guideAlias('5Drama'), parse.guideAlias('Channel 5'));
 variants.names['5hd'] = ['exact'];
-assert.deepEqual(parse.matchGuide([{ key: 'a', name: '5 HD' }], variants), { a: 'exact' });
+variants.ids.own = true;
+variants.byNorm = { quayuk: ['by.id'], quay: ['by.name'], udave: ['by.alias'] };
+assert.deepEqual(parse.matchGuide([
+  { key: 'a', name: '5 HD' }, { key: 'b', epgId: 'own', name: '5 HD' }, { key: 'c', epgId: 'Quay.uk', name: 'Quay' }, { key: 'd', name: 'U and Dave HD' }
+], variants), { a: 'exact', b: 'own', c: 'by.id', d: 'by.alias' }, 'its ID before a name, loosely too');
+
+// iptv-org's lists end a name with notes about the stream, which no guide has.
+var noted = { ids: {}, aliases: { '5 hd': ['five'] }, names: { quayone: ['one'], quaytwo: ['two'], quaytwohd: ['two.hd'] },
+  byNorm: { quayone: ['one'], quaytwo: ['two', 'two.hd'], harbour: ['harbour'], itv1: ['itv.plus1'] } };
+assert.deepEqual(parse.matchWithoutNotes([
+  { key: 'height', name: 'Quay One (1080p)' },
+  { key: 'both', name: 'Quay One (576i) [Not 24/7;Geo-blocked]' },
+  { key: 'apart', name: 'Quay One [Geo-blocked] [Not 24/7]' },
+  { key: 'sd', name: 'Quay Two (720p)' },
+  { key: 'hd', name: 'Quay Two HD (720p)' },
+  { key: 'alias', name: 'Channel 5 HD (1080p)' },
+  { key: 'loose', name: 'Harbour HD (1080p)' },
+  { key: 'plus', name: 'ITV1 (720p)' },
+  { key: 'later', name: 'Quay One +1 (720p)' },
+  { key: 'other', name: 'Quay One [+1]' },
+  { key: 'inside', name: 'Quay (1080p) One' },
+  { key: 'only', name: '(1080p)' }
+], noted, {}), { height: 'one', both: 'one', apart: 'one', sd: 'two', hd: 'two.hd', alias: 'five' }, 'by the whole name alone');
+// A guide that has the notes too: the name as it is written comes first.
+assert.deepEqual(parse.matchGuide([{ key: 'a', name: 'Quay One (1080p)' }, { key: 'b', name: 'Quay One (720p)' }, { key: 'c', name: 'Quay One' }],
+  { ids: {}, names: { 'quayone(1080p)': ['high'], 'quayone(720p)': ['low'], quayone: ['plain'] }, byNorm: {} }), { a: 'high', b: 'low', c: 'plain' });
+console.log('  ✓ iptv-org\'s notes after a name are left out where the whole name matches nothing; HD and +1 still tell channels apart');
+
+// The entry the owner chose, in the guide it was chosen from, and nothing in its place.
+var byHand = { feed: 'f1', feeds: ['f1', 'f2'], ids: { one: true, 'two.hd': true }, aliases: {},
+  names: { quayone: ['one'], quaytwohd: ['two.hd'], lantern: ['a', 'b'] }, byNorm: { quayone: ['one'], quaytwo: ['two', 'two.hd'] } };
+var chosen = [
+  { key: 'other', name: 'Quay One', choice: { feed: 'f1', id: 'two.hd', name: 'Quay Two HD' } },
+  { key: 'renamed', name: 'Quay One', choice: { feed: 'f1', id: 'two.hd', name: 'Quay Three' } },
+  { key: 'relabelled', name: 'Quay One', choice: { feed: 'f1', id: 'two.old', name: 'Quay  two HD' } },
+  { key: 'gone', name: 'Quay One (1080p)', epgId: 'one', choice: { feed: 'f1', id: 'nine', name: 'Quay Nine' } },
+  { key: 'twice', name: 'Quay One', choice: { feed: 'f1', id: 'nine', name: 'Lantern' } },
+  { key: 'elsewhere', name: 'Quay One', choice: { feed: 'f2', id: 'one', name: 'Quay One' } },
+  // Its guide has another link now: its ID can be another channel's there, so its name decides.
+  { key: 'moved', name: 'Harbour', choice: { feed: 'f0', id: 'two.hd', name: 'Quay One' } },
+  { key: 'another', name: 'Harbour', choice: { feed: 'f0', id: 'one', name: 'Harbour One' } }
+];
+assert.deepEqual(parse.matchGuide(chosen, byHand), { other: 'two.hd', renamed: 'two.hd', relabelled: 'two.hd', moved: 'one' });
+assert.deepEqual([parse.matchWithoutNotes(chosen, byHand, {}), parse.guideVariants(chosen, byHand, {})], [{}, {}]);
+console.log('  ✓ a guide entry chosen by hand is the only one, in its own guide, by its ID and then its name');
 
 // ---------------------------------------------------------------- identity
 

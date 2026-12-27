@@ -1,6 +1,6 @@
 # TV & Radio
 
-Watch IPTV, listen to internet radio and browse the TV's own channels, all in one guide on the TV.
+Bring the TV’s own channels, IPTV and internet radio together in one guide. [Combine duplicate channels](sources.md#the-same-channel-on-two-sources) to give them a single number.
 
 ![The TV & Radio tab on Watch: channels as cards, each with its number and what is on now and next, the satellite ones marked Satellite](../../screenshots/iptv-watch.jpg)
 
@@ -34,11 +34,13 @@ Watch IPTV, listen to internet radio and browse the TV's own channels, all in on
 
 ## Getting started
 
-1. Open the **TV & Radio** tab and add a source, such as **M3U link** or **Xtream login**. A long playlist takes up to a minute to read.
-2. Press **Pick channels** and add the ones you want.
-3. Press **Open guide on TV**, or click a channel under **Watch** to play it.
+Open **TV & Radio** on the dashboard.
 
-**No IPTV provider?** **Add Free-TV** adds about 2,000 channels that broadcasters show free of charge, and **Add internet radio** adds stations from around the world. Channels tuned on the TV itself need no source at all.
+* **Already tuned channels on the TV?** Choose **Open guide on TV**. Aerial, cable and satellite channels appear automatically. If they’re missing, check **Settings → Sources → This TV’s own channels**. [Choose how to play them](sources.md#choose-what-plays-them).
+* **Have a playlist or a tuner on the network?** Under **Settings → Sources**, [add your source](sources.md), then select what you want under [Pick channels](channels.md#the-channel-manager) or **Manage channels**. A long playlist can take up to a minute to load.
+* **Just exploring?** Choose **Add Free-TV** for free channels from broadcasters or **Add internet radio** for stations around the world.
+
+Click a channel under **Watch** to play it on the TV, or open [the guide](guide.md) to see what’s on later.
 
 ![The TV & Radio tab with no source: cards for M3U link, Xtream login and Internet radio, then Satellite tuner, HDHomeRun and Add Free-TV](../../screenshots/iptv-first-run.jpg)
 
@@ -48,7 +50,7 @@ Watch IPTV, listen to internet radio and browse the TV's own channels, all in on
 | :-- | :-- |
 | **Watch** | Shows your TV channels and what is on. Click one to play it on the TV. |
 | **Radio** | The same for radio stations. |
-| **Settings** | Sources, opening options, playback, recordings and channel checks. |
+| **Settings** | Sources, opening options, playback, recordings and channel checks. **Guide and playback** includes [Pause live IPTV](watching.md#pause-live-tv). |
 
 Both lists can be searched by channel or programme, or narrowed to **Starred**, a list or a group.
 
@@ -65,16 +67,16 @@ These are for the Glasshouse IPTV app, under **Settings → Opening the guide**.
 | Option | What it does |
 | :-- | :-- |
 | **Open on the last channel** | Starts the channel you last watched instead of the guide. |
-| **Back goes to the previous channel** | **Back** switches between the last two channels. **Home** leaves the app. |
-| **Start on Glasshouse IPTV** (experimental) | The TV starts on Glasshouse IPTV instead of its last input. For webOS 4 to 10, with Glasshouse Home off. |
+| **Back goes to the previous channel** | **Back** switches between the last two channels once any open menu or [live pause prompt](watching.md#pause-live-tv) is handled. **Home** leaves the app. |
+| **Start on Glasshouse IPTV** (experimental) | The TV starts on Glasshouse IPTV instead of its last input. For webOS 4 to 11. |
 
 ??? note "More about starting on Glasshouse IPTV"
 
     * It opens once each time the TV is switched on. If Glasshouse is not ready within a minute, the last input opens instead.
-    * After a power cut, the TV starts on its last input.
+    * After a power cut, the TV starts on its last input, or on Glasshouse Home where that is on with **Open Home at power-on**.
     * A device on an HDMI input is no longer switched on together with the TV.
     * LG's own input list shows **Glasshouse IPTV** as an input.
-    * With Glasshouse Home on, use [Start on Glasshouse Home](../home/startup.md#when-the-tv-is-switched-on) instead.
+    * It works with Glasshouse Home on too, and turns off [Start on Glasshouse Home](../home/startup.md#when-the-tv-is-switched-on).
 
 ## Privacy
 

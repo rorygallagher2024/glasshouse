@@ -488,6 +488,29 @@ step('the relay asks the tuner without the login, and again with the saved one o
   });
 });
 
+step('with Always, a tuner\'s channel records from Pause, over the relay already open', function (done) {
+  var at = pl + ':' + tvp.key, ask = { action: 'start', attempt: 'tuner', pl: pl, key: tvp.key };
+  assert.ok(iptv.setTimeshift({ mode: 'always' }).ok);
+  iptv.lease(true, true, true, false, at);
+  iptv.playUrl(pl, tvp.key, true, function (stream) {
+    assert.ok(stream.pauseOnDemand && !stream.timeshift);
+    var live = http.get({ host: '127.0.0.1', port: relayServer.address().port, path: stream.url, agent: false }, function (res) {
+      res.once('data', function () {
+        iptv.pauseLive(ask, function (r) {
+          // No USB stick here: it got as far as recording, from the relay.
+          assert.equal(r.error, 'no-recording');
+          live.abort();
+          liveStreams.splice(0).forEach(function (l) { l.end(); });
+          assert.ok(iptv.setTimeshift({ mode: 'off' }).ok);
+          iptv.lease(false, true, true, false, at);
+          wait(function () { return iptv.tracks(pl, tvp.key) === null; }, function () { done(); });
+        });
+      });
+      liveStreams[liveStreams.length - 1].write(TS_BYTES);
+    });
+  });
+});
+
 step('a login switched on with none saved or given is refused', function (done) {
   iptv.playlistsAction({ action: 'edit', id: pl, noLogin: true, login: true }, function (r) {
     assert.deepEqual(r, { ok: false, error: 'login' });

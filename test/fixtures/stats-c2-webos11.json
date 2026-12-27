@@ -1,0 +1,503 @@
+{
+  "ok": true,
+  "time": 1798226593715,
+  "tvwebVersion": "0.196.0",
+  "device": {
+    "id": "lg_tv",
+    "name": "LG OLED48C27LA",
+    "model": "OLED48C27LA"
+  },
+  "system": {
+    "webos": "11.2.0",
+    "firmware": "43.21.74"
+  },
+  "hardware": {
+    "webos": "11.2.0",
+    "soc_arch": "Alpha 9 Gen 5 (O22)",
+    "ram": "2.5GB",
+    "refresh_rate": "120 Hz",
+    "eye_sensor": "20yOTP_eyeSensor"
+  },
+  "panel_silicon": {
+    "cell": "08/70/1/03",
+    "tcon_firmware": "9.06.0E.00.0",
+    "tcon_module": "00000000000000"
+  },
+  "remote": {
+    "battery": 100,
+    "batteryUpdatedAt": 1798223138779,
+    "batterySource": "mrcu",
+    "batteryStep": "high",
+    "batteryStatus": "available",
+    "model": "LGE MR22N",
+    "mac": "00:00:5e:00:53:02",
+    "firmware": "21.50(H).03.1.0.552.8.1.1.54.8",
+    "paired": true,
+    "connected": false,
+    "bluetooth": true,
+    "signal": "good"
+  },
+  "temp": 66,
+  "tempMillidegrees": 66000,
+  "temps": [
+    62,
+    61,
+    61,
+    66
+  ],
+  "load": 10,
+  "loadPeak": 17,
+  "mhz": 1400,
+  "cpuHz": 1400000000,
+  "cpuTimes": {
+    "0": {
+      "user": 328112,
+      "nice": 3491,
+      "system": 182733,
+      "idle": 5478380,
+      "iowait": 4281,
+      "irq": 0,
+      "softirq": 9878,
+      "steal": 0
+    },
+    "1": {
+      "user": 308333,
+      "nice": 3493,
+      "system": 169459,
+      "idle": 5526077,
+      "iowait": 4515,
+      "irq": 0,
+      "softirq": 182,
+      "steal": 0
+    },
+    "2": {
+      "user": 299577,
+      "nice": 3094,
+      "system": 176003,
+      "idle": 5526766,
+      "iowait": 5041,
+      "irq": 0,
+      "softirq": 160,
+      "steal": 0
+    },
+    "3": {
+      "user": 107080,
+      "nice": 3622,
+      "system": 55880,
+      "idle": 1649667,
+      "iowait": 2937,
+      "irq": 0,
+      "softirq": 78,
+      "steal": 0
+    }
+  },
+  "cores": [
+    17,
+    10,
+    11,
+    7
+  ],
+  "coresTotal": 4,
+  "mem": {
+    "total": 2018728,
+    "avail": 546408
+  },
+  "swap": {
+    "total": 614396,
+    "free": 413844,
+    "backing": "flash"
+  },
+  "uptime": 61248,
+  "bootTime": "2026-12-25T02:22:25.216Z",
+  "btime": 1798165345,
+  "loadavg": [
+    "13.57",
+    "13.57",
+    "13.59"
+  ],
+  "wifi": {
+    "link": 0,
+    "level": -31
+  },
+  "net": {
+    "rx": 364464,
+    "tx": 8177
+  },
+  "netTotal": {
+    "rx": 2880154255,
+    "tx": 77732873,
+    "iface": "wlan0"
+  },
+  "mac": "00:00:5e:00:53:01",
+  "address": "192.0.2.10",
+  "address6": null,
+  "hostname": "LGwebOSTV",
+  "emmc": {
+    "life": "0-10%",
+    "wear": "0-10%",
+    "health": ">90% (Healthy)",
+    "eol": "Normal",
+    "life_est_a": 1,
+    "life_est_b": 1
+  },
+  "signal": null,
+  "signal_timing": null,
+  "hdmi_diag": null,
+  "source_frame_rate": null,
+  "signal_format": {
+    "type": "sdr",
+    "type_display": "SDR",
+    "eotf": null,
+    "colorimetry": null,
+    "encoding": null,
+    "max_luminance": null,
+    "min_luminance": null,
+    "max_cll": null,
+    "max_fall": null,
+    "game_mode": null,
+    "freesync": null
+  },
+  "hdmi_links": [],
+  "hdmi_sources": [
+    {
+      "input": 1,
+      "receiver": 3,
+      "powered": true
+    },
+    {
+      "input": 2,
+      "receiver": 2,
+      "powered": false
+    },
+    {
+      "input": 3,
+      "receiver": 1,
+      "powered": false
+    },
+    {
+      "input": 4,
+      "receiver": 0,
+      "powered": false
+    }
+  ],
+  "picture_engine": {
+    "colorimetry": "BT.709",
+    "hdr_mode": "sdr"
+  },
+  "colorimetry": "BT.709",
+  "inputs": {
+    "hdmi1": "HDMI 1",
+    "hdmi2": "HDMI 2",
+    "hdmi3": "HDMI 3",
+    "hdmi4": "HDMI 4"
+  },
+  "powerState": {
+    "raw": "Active",
+    "label": "On",
+    "systemOn": true,
+    "screenOn": true,
+    "onReason": "remoteKey",
+    "onTime": {
+      "uptime": 61248.61,
+      "ontime": 11922.6
+    }
+  },
+  "screenSaver": false,
+  "screensaverMode": "starfield",
+  "screensaverLevel": "dim",
+  "screensaverBrightness": 65,
+  "sleepTimer": "off",
+  "powerTimers": {
+    "on": {
+      "enabled": false,
+      "time": "00:00",
+      "days": []
+    },
+    "off": {
+      "enabled": false,
+      "time": "00:00",
+      "days": []
+    }
+  },
+  "lights": {
+    "standby": false,
+    "logo": false,
+    "powerOn": false,
+    "hasLogo": false
+  },
+  "quickBoot": true,
+  "btStandby": false,
+  "gpuMhz": null,
+  "gpuHz": null,
+  "wakeOnLan": true,
+  "lgLogo": true,
+  "deviceDetection": false,
+  "alwaysReady": false,
+  "alwaysReadyOff": {
+    "start": "01:00",
+    "end": "06:00"
+  },
+  "nightlyRefresh": false,
+  "alwaysReadyScreen": false,
+  "homeAutoLaunch": true,
+  "ssid": "Home-5G",
+  "dimming": null,
+  "lightSensor": null,
+  "backlight": null,
+  "appStorage": {
+    "totalMb": 2754,
+    "usedMb": 2196,
+    "freeMb": 542,
+    "pct": 80,
+    "totalKb": 2820468,
+    "availKb": 554960
+  },
+  "volume": 14,
+  "muted": false,
+  "audio_output": "TV Speaker",
+  "volume_control": "level",
+  "sound": {
+    "output": "TV Speaker",
+    "output_raw": "tv_speaker",
+    "bt_audio": false,
+    "mode": "standard",
+    "outputs": [
+      {
+        "id": "tv_speaker",
+        "name": "TV Speaker"
+      },
+      {
+        "id": "external_optical",
+        "name": "Optical"
+      },
+      {
+        "id": "tv_external_speaker",
+        "name": "TV Speaker + Optical"
+      },
+      {
+        "id": "external_arc",
+        "name": "HDMI ARC"
+      },
+      {
+        "id": "bt_soundbar",
+        "name": "Bluetooth"
+      },
+      {
+        "id": "tv_speaker_bluetooth",
+        "name": "TV Speaker + Bluetooth"
+      },
+      {
+        "id": "lineout",
+        "name": "Line Out"
+      },
+      {
+        "id": "headphone",
+        "name": "Headphone / AUX"
+      },
+      {
+        "id": "tv_speaker_headphone",
+        "name": "TV Speaker + Headphone"
+      },
+      {
+        "id": "mobile_phone",
+        "name": "Mobile Phone"
+      },
+      {
+        "id": "flex_connector",
+        "name": "Flex Connector"
+      }
+    ]
+  },
+  "media": {
+    "state": "playing",
+    "playerType": "media",
+    "fullScreen": true
+  },
+  "app": "youtube.leanback.v4",
+  "app_id": "youtube.leanback.v4",
+  "app_name": "YouTube",
+  "display_title": "YouTube",
+  "picture": {
+    "dynamicRange": "SDR",
+    "dynamicRange_raw": "sdr",
+    "mode": "Filmmaker",
+    "mode_raw": "filmMaker",
+    "backlight": 100,
+    "backlight_raw": 100,
+    "energySaving": "off",
+    "screenShift": "on",
+    "logoLuminanceAdjust": "strong",
+    "modes": [
+      {
+        "value": "personalized",
+        "label": "Personalized"
+      },
+      {
+        "value": "vivid",
+        "label": "Vivid"
+      },
+      {
+        "value": "normal",
+        "label": "Standard"
+      },
+      {
+        "value": "eco",
+        "label": "Eco"
+      },
+      {
+        "value": "cinema",
+        "label": "Cinema"
+      },
+      {
+        "value": "sports",
+        "label": "Sports"
+      },
+      {
+        "value": "game",
+        "label": "Game"
+      },
+      {
+        "value": "filmMaker",
+        "label": "Filmmaker"
+      },
+      {
+        "value": "expert1",
+        "label": "ISF Expert (Bright)"
+      },
+      {
+        "value": "expert2",
+        "label": "ISF Expert (Dark)"
+      }
+    ]
+  },
+  "apps": [
+    {
+      "id": "com.apple.appletv",
+      "title": "Apple TV",
+      "iconColor": "#000000"
+    },
+    {
+      "id": "com.webos.app.discovery",
+      "title": "Apps",
+      "iconColor": "#4faa6e"
+    },
+    {
+      "id": "com.webos.app.camera",
+      "title": "Camera",
+      "iconColor": "#7e56b1"
+    },
+    {
+      "id": "com.tvweb.dashboard",
+      "title": "Glasshouse",
+      "iconColor": "#000000"
+    },
+    {
+      "id": "com.webos.app.homeconnect",
+      "title": "Home Hub",
+      "iconColor": "#5e7bce"
+    },
+    {
+      "id": "org.webosbrew.hbchannel",
+      "title": "Homebrew Channel",
+      "iconColor": "#cf0652"
+    },
+    {
+      "id": "com.webos.app.lgchannels",
+      "title": "LG Channels",
+      "iconColor": "#fd312e"
+    },
+    {
+      "id": "com.webos.app.lifeonscreen",
+      "title": "LG Gallery+",
+      "iconColor": "#ffffff"
+    },
+    {
+      "id": "com.webos.app.lglink-full",
+      "title": "LG Link",
+      "iconColor": "#37a9b3"
+    },
+    {
+      "id": "com.webos.app.mediadiscovery",
+      "title": "Media Player",
+      "iconColor": "#7e56b1"
+    },
+    {
+      "id": "com.webos.app.storagemanager",
+      "title": "Memory Care",
+      "iconColor": "#4b6578"
+    },
+    {
+      "id": "com.webos.app.multiviewsettings",
+      "title": "Multi View",
+      "iconColor": "#4ba78e"
+    },
+    {
+      "id": "netflix",
+      "title": "Netflix",
+      "iconColor": "#ffffff"
+    },
+    {
+      "id": "amazon",
+      "title": "Prime Video",
+      "iconColor": "#0578ff"
+    },
+    {
+      "id": "com.webos.app.sportsteamsettings",
+      "title": "Sports",
+      "iconColor": "#8baa35"
+    },
+    {
+      "id": "com.webos.app.browser",
+      "title": "Web Browser",
+      "iconColor": "#5c75b8"
+    },
+    {
+      "id": "youtube.leanback.v4",
+      "title": "YouTube",
+      "iconColor": "#ffffff"
+    }
+  ],
+  "privacy": {
+    "adblock": {
+      "enabled": true,
+      "count": 467
+    }
+  },
+  "capabilities": {
+    "oled": true,
+    "thermal": true,
+    "emmcWear": true,
+    "signalInfo": false
+  },
+  "oled": {
+    "panel_usage_units": 17609,
+    "last_compensation_units": 17574,
+    "panel_hours": 2934,
+    "panel_hours_exact": 2934.8,
+    "last_compensation_hours": 2929,
+    "hours_since_comp": 5.8,
+    "hours_until_comp": 0,
+    "comp_interval_hours": 4,
+    "comp_interval_units": 24,
+    "comp_cycles": 418,
+    "comp_status": "Idle",
+    "comp_status_label": "Idle",
+    "refresher_interval_hours": 2000,
+    "last_refresher_hours": 2528,
+    "hours_since_refresher": 406,
+    "hours_until_refresher": 1594,
+    "refresher_cycles": 6,
+    "refresher_status": "Idle",
+    "refresher_status_raw": "schedule",
+    "failure_alerts": 0,
+    "asbl_protection": "Active",
+    "gsr_protection": "Active",
+    "gsr_enabled": true,
+    "tpc_enabled": true,
+    "gsr_stress_count": 1338040,
+    "screen_shift": "on",
+    "logo_dimming": "strong"
+  },
+  "clockHour12": false,
+  "deviceScans": false
+}

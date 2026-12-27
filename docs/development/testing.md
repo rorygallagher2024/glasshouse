@@ -14,14 +14,27 @@ Commit first: one check reads the committed files. `--quick` leaves out the two 
 | :-- | :-- |
 | **All the unit tests** | `node test/run-all.js` |
 | **Some of them**, by words in their file names | `node test/run-all.js home luna` |
+| **Live IPTV pause**, with curl and loopback sockets | `node test/run-all.js home-iptv test-iptv.js iptv-timeshift backup-parts` |
+| **Dreambox and OpenWebif reads**, with curl and loopback sockets | `node test/run-all.js iptv-dmm iptv-enigma2` |
+| **Audio path**, including TVs that report only the selected output | `node test/test-audio-detection-ui.js` |
+| **Metrics Overview** graphs and missing samples | `node test/test-metrics-overview.js` |
+| **[Home benchmark](performance.md#measure-from-a-computer) tests, without a TV** | `python3 -B test/test_benchmark_home.py` |
 | **The slowest ones, listed** | `node test/run-all.js --times` |
 | **The dashboards in a browser** | `node scripts/check-dashboards.js` |
 | **One group of those** | `CHECK_JOB=home node scripts/check-dashboards.js` (or `tabs`, `motion`) |
 | **As if on a slow computer** | `CPU_SLOWDOWN=4 node scripts/check-dashboards.js` |
 
+The remote view check tests taps between the arrows, the centre OK button and holding a button to repeat it.
+
+The `home` group includes preloading Home and waking it after the screen saver. These checks advance the browser clock to cover several minutes of inactivity.
+
+The dashboard checks cover the Settings panel preview, including the order of visible controls and the highlight when a control has keyboard focus.
+
+The Picture tests cover comparisons with LG’s defaults and the saved levels shown on profile cards. Run `node test/test-picture-reset-ui.js` and `node test/test-saved-pictures.js` to check them separately.
+
 ??? note "What some of them need installed"
 
-    The browser checks:
+    The browser checks cover opening Connections and choosing a No Signal screen under Inputs. To install the browser:
 
     ```bash
     npm install --no-save playwright && npx playwright install chromium
@@ -46,6 +59,12 @@ Commit first: one check reads the committed files. `--quick` leaves out the two 
 | [`docs.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/docs.yml) | This site and its links | When the docs change |
 
 The unit tests run on Node 0.10, 0.12, 8, 16, 20 and 24, as TVs come with very different versions.
+
+The browser checks include the [Privacy overview](details/testing.md#privacy-overview) and its shortcuts with voice recognition left on, plus the ad blocker comparison under Advanced.
+
+The Server tab browser check also exercises both states of the optional fullscreen transition on a simulated TV.
+
+The [Remote diagram check](details/testing.md#remote-diagram) checks the handset shapes and generic fallback, changes a mapping and checks the same button in the list.
 
 ## Writing a test
 
@@ -101,6 +120,18 @@ In the results, `over33` is how many frames took too long, and `worst` is the lo
 The [Home performance baseline](performance.md) has results to compare with, and the longer benchmarks.
 
 If Home doesn't open, look in `tvweb.log` for `home: wake skipped` or `home: open timeout`.
+
+### IPTV pause on a TV
+
+On webOS 4 and a newer TV, check both pause modes with a supported MPEG-TS
+channel and a writable USB stick. Compare the paused picture with the first
+picture after Play, including Play during on-demand startup. Check tap and
+hold seeks, the position shown in the banner, and the Back and Stop actions.
+For **On demand**, verify that the provider sees one connection, a jump to
+live keeps the buffer, and ending the recording, confirming a channel change
+or closing the player clears it. For **Always**, start another channel from
+the dashboard while the first is recording and check that the new recording
+survives the old player's exit.
 
 ## Releases
 
