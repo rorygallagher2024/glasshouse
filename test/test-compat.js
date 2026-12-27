@@ -49,7 +49,7 @@ assert.strictEqual(untried.report.details, 'Feature: Glasshouse Home\nwebOS: 8.3
 assert.strictEqual(body.indexOf(untried.report.details), 0, 'the issue opens with the same details');
 console.log('  ✓ report links carry the TV\'s webOS, model, firmware and Glasshouse version, and which bar');
 
-// docs/tested-tvs.md's table, row by row, against the code: each cell lists
+// docs/features-by-version.md's table, row by row, against the code: each cell lists
 // versions as "N", "N and later" or "N and earlier".
 function covers(cell, v) {
   return cell.split(',').some(function (part) {
@@ -59,12 +59,12 @@ function covers(cell, v) {
     return m[2] === ' and later' ? v >= n : m[2] === ' and earlier' ? v <= n : v === n;
   });
 }
-var docs = fs.readFileSync(path.join(__dirname, '..', 'docs', 'tested-tvs.md'), 'utf8');
+var docs = fs.readFileSync(path.join(__dirname, '..', 'docs', 'features-by-version.md'), 'utf8');
 var rows = { home: 'Glasshouse Home, Minimal and custom launchers', homeBar: 'Glasshouse Bar', inputBar: 'The input bar and Glasshouse Settings', palmbus: 'Faster communication with the TV (palmbus)',
   inputApps: 'Closing LG\'s input apps when not in use' };
 var STANDINGS = ['tried', 'untried', 'unsupported'];
 Object.keys(rows).forEach(function (id) {
-  var line = docs.split('\n').filter(function (l) { return l.indexOf('| ' + rows[id] + ' |') === 0; })[0];
+  var line = docs.split('\n').filter(function (l) { return l.trim().indexOf('| ' + rows[id] + ' |') === 0; })[0];
   assert.ok(line, 'the docs have a row for ' + rows[id]);
   var cells = line.split('|').slice(2, 5);
   for (var v = 1; v <= 14; v++) {

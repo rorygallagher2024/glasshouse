@@ -129,6 +129,25 @@ function serverDies(done) {
   });
 }
 
+function serverBusy(done) {
+  var tv = setup('busy');
+  tv.sh('run');
+  until('the relay ready', function () { return tv.has('early/ready'); }, function () {
+    var server = tv.sh('join');
+    until('taken over', function () { return !tv.has('early') && /READY/.test(server.out); }, function () {
+      // Not a word from the server for longer than the relay waits.
+      setTimeout(function () {
+        assert.strictEqual(tv.count('ended'), 0, 'still held');
+        server.stdin.end();
+        until('the relay ended', function () { return tv.count('ended') === 1; }, function () {
+          console.log('  \u2713 a server too busy starting to keep it does not lose the button');
+          done();
+        });
+      }, 3500);
+    });
+  });
+}
+
 function cutShort(done) {
   var tv = setup('cut');
   var hook = tv.sh('run');
@@ -164,7 +183,7 @@ function alone(done) {
   });
 }
 
-var left = 4;
+var left = 5;
 function done() {
   if (--left) return;
   console.log('ALL test-early-home.js assertions passed!\n');
@@ -172,5 +191,6 @@ function done() {
 }
 takenOver(done);
 serverDies(done);
+serverBusy(done);
 cutShort(done);
 alone(done);

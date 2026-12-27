@@ -2,9 +2,8 @@
  * lib/iptv-timeshift-worker.js - records the IPTV channel Glasshouse
  * Home plays full screen to a USB stick, and serves it back to Home's player
  *
- * A child of the server (lib/iptv-timeshift), so the bytes never pass
- * through the server's one thread. curl or wget writes the provider's
- * MPEG-TS stream into numbered chunk files on the stick as it arrives; a
+ * A child of the server (lib/iptv-timeshift). MPEG-TS arrives from curl or
+ * wget, or from the running live relay on fd 3, and is written to the stick. A
  * small HTTP server on 127.0.0.1 hands it to the player from those files.
  * When the player pauses, it stops reading, TCP holds this end's read head
  * where it is, and recording goes on: resuming continues from the same byte.
@@ -71,7 +70,7 @@ var HEAD_MAX = 8192;
 var job = null;
 var written = 0;     // bytes recorded, at offsets counted from the first
 var first = 0;       // the oldest chunk still on the stick
-var pos = 0;         // where the player's stream goes on from
+var pos = 0;         // first On demand open reads the relay prefix from byte zero
 var connPos = 0;     // where the playing connection itself began: the place
                      // the player counts its time from, hence the clock base
 var reader = null;   // { sock, fd, fdChunk, busy }
@@ -91,7 +90,7 @@ var server = null;
 
 function say(o) { process.stdout.write(JSON.stringify(o) + '\n'); }
 function noop() {}
-function chunkFile(n) { return path.join(job.dir, n + '.ts'); }
+function chunkFile(n) { return path.join(job.dir, job.token + '-' + n + '.ts'); }
 
 function quit(code, status) {
   if (ended) return;
@@ -312,7 +311,11 @@ function record() {
   pendingSync = null;
   say({ child: proc.pid });
   var errText = '', got = 0;
-  proc.stdout.on('data', function (d) { got += d.length; feed(d, proc); });
+  proc.stdout.on('data', function (d) {
+    got += d.length;
+    proc.stdout.pause();
+    feed(d, function () { if (recorder === proc && !ended) proc.stdout.resume(); });
+  });
   proc.stderr.on('data', function (d) { if (errText.length < 400) errText += d; });
   proc.on('error', noop);
   proc.on('close', function (code, signal) {
@@ -332,6 +335,15 @@ function record() {
   });
 }
 
+function recordRelay() {
+  if (ended) return;
+  var buf = allocBuffer(READ_BYTES);
+  fs.read(3, buf, 0, buf.length, null, function (err, got) {
+    if (err || !got) return quit('network');
+    feed(buf.slice(0, got), recordRelay);
+  });
+}
+
 // The first packet boundary: a sync byte with two more a packet apart.
 function syncAt(b) {
   for (var i = 0; i + 2 * PACKET < b.length; i++) {
@@ -340,7 +352,8 @@ function syncAt(b) {
   return -1;
 }
 
-function feed(d, proc) {
+function feed(d, next) {
+  if (ended) return;
   if (!synced) {
     d = pendingSync ? Buffer.concat([pendingSync, d]) : d;
     pendingSync = null;
@@ -350,7 +363,7 @@ function feed(d, proc) {
       if (unsynced > SYNC_GIVE_UP) return quit('format');
       // Two packets kept for the next piece to complete; the rest was not TS.
       pendingSync = d.length > 3 * PACKET ? d.slice(d.length - 3 * PACKET) : d;
-      return;
+      return next();
     }
     d = d.slice(at);
     synced = true;
@@ -365,16 +378,16 @@ function feed(d, proc) {
   }
   // One write at a time, in order: the download waits for the stick, which
   // writes about 30 MB/s against a channel's 1.
-  proc.stdout.pause();
   writeBytes(d, function (err) {
     if (err) return quit('disk');
     if (!gotBytes) {
       gotBytes = true;
+      if (job.relay) say({ port: server.address().port });
       var list = waiting;
       waiting = [];
       list.forEach(function (w) { attach(w.sock, w.seek); });
     }
-    if (recorder === proc) proc.stdout.resume();
+    next();
   });
 }
 
@@ -385,12 +398,12 @@ function writeBytes(buf, cb) {
   var part = buf.length > room ? buf.slice(0, room) : buf;
   openChunk(chunk, function (err, fd) {
     if (err) return cb(err);
-    fs.write(fd, part, 0, part.length, null, function (e2) {
-      if (e2) return cb(e2);
-      written += part.length;
+    fs.write(fd, part, 0, part.length, null, function (e2, wrote) {
+      if (e2 || !wrote) return cb(e2 || new Error('empty disk write'));
+      written += wrote;
       evict();
       pump();
-      writeBytes(buf.slice(part.length), cb);
+      writeBytes(buf.slice(wrote), cb);
     });
   });
 }
@@ -571,7 +584,7 @@ function status() {
 }
 
 function valid(j) {
-  return j && typeof j.url === 'string' && /^https?:\/\//i.test(j.url) && typeof j.client === 'string' &&
+  return j && (j.relay === true || (typeof j.url === 'string' && /^https?:\/\//i.test(j.url) && typeof j.client === 'string')) &&
     typeof j.dir === 'string' && typeof j.token === 'string' && /^[0-9a-f]{16,64}$/.test(j.token) &&
     typeof j.ua === 'string' && j.maxBytes > 0 && j.chunkBytes > 0 && j.chunkBytes % PACKET === 0;
 }
@@ -583,6 +596,7 @@ function begin(j) {
   server = net.createServer(onConnection);
   server.on('error', function () { quit('listen'); });
   server.listen(0, '127.0.0.1', function () {
+    if (j.relay) return recordRelay();
     say({ port: server.address().port });
     // From a timer, never from a callback a handle closes in (ABORT_RETRIES).
     setTimeout(record, 0);

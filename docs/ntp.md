@@ -1,35 +1,37 @@
 # Network time (NTP)
 
-Glasshouse can set the TV's clock from a time server on the local network, instead of leaving it to LG's time servers.
+Set the TV's clock from a time server on your own network, instead of LG's.
 
-Most TVs don't need this. It is for a network that already runs its own time server: some routers do, as do many NAS boxes and home servers (chrony, ntpd, or the one built into a router's firmware). If none is set, the TV keeps setting its own clock from LG, as it always has.
+Most people don't need this. It is for networks that already have a time server, such as a router or NAS, and for TVs that [block LG's servers](dashboard/privacy.md).
 
-## Why use it
+> [!NOTE]
+> The clock matters: with the wrong date, apps refuse to load or install.
 
-The TV needs the right date for apps and streaming to work: with a wrong date, secure connections fail, and apps refuse to load or install.
+## Set it up
 
-The TV normally gets its time from LG's servers. The ad blocker's **Everything** setting blocks those servers, and only leaves them reachable for a while after a power cut so that the TV can set its clock. With a time server set here, the TV no longer needs LG's at all, and the clock is right from the first answer after Glasshouse starts.
+1. On the [Server tab](dashboard/server.md), open **Advanced**.
+2. Switch on **Set the clock from a time server**.
+3. Type its address, such as `time.lan` or `192.168.1.1`, and press **Save**.
 
-## Setting it
+For a port other than 123, add it after a colon: `time.lan:1123`.
 
-On the [Server tab](dashboard/server.md), open **Advanced** and switch on **Set the clock from a time server**. Type the time server's address and press **Save**: a name such as `time.lan`, or an address such as `192.168.1.1`. A port other than the usual 123 goes after a colon, as in `time.lan:1123`.
+| What you see | What it means |
+| :-- | :-- |
+| **On** | It works. The last time it was set and checked is shown. |
+| **No answer** | The server didn't reply. Glasshouse asks again every 30 seconds. |
+| **Not taking the time** | The server replied, but the TV kept its own time. Glasshouse tries again every hour. |
 
-The tab then shows whether the server answered:
+Glasshouse asks when it starts, every hour, and when the TV switches on.
 
-* **On**, with when the clock was last set and last checked.
-* **No answer**, with the reason. The TV keeps the time it has, and the server is asked again every 30 seconds.
-* **Not taking the time**, with how far out the TV's clock still is. The server answered, but the TV kept its own time. It is tried again every hour.
+> [!WARNING]
+> NTP isn't protected. Use a server on a network you trust.
 
-Switching it off stops it and keeps the address, so switching it back on needs no retyping.
+??? note "In the settings file"
 
-The same setting can be made in `/var/lib/tvweb/config.json` on the TV, followed by a restart of the server. `enabled` is optional, and on unless it is `false`:
+    In `/var/lib/tvweb/config.json`, then restart Glasshouse:
 
-```json
-"ntp": { "server": "time.lan", "port": 123, "enabled": true }
-```
+    ```json
+    "ntp": { "server": "time.lan", "port": 123, "enabled": true }
+    ```
 
-## How it works
-
-The server is asked when Glasshouse starts, every hour, and whenever the TV switches on. The TV's clock is only changed when it is out by a second or more, and the time is handed to the TV's own time service, so the TV treats it exactly as it treats LG's.
-
-NTP is not encrypted or authenticated: anything that can answer in the server's place can set the TV's clock. Use a server on a network you trust. [Security](SECURITY.md) and [Internals](IMPLEMENTATION.md#setting-the-clock-from-ntp) have the details.
+[Internals](IMPLEMENTATION.md#setting-the-clock-from-ntp) covers how it works.

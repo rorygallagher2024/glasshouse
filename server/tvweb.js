@@ -58,11 +58,14 @@ var haEntity = require('./lib/haentity');
 var idlesaver = require('./lib/idlesaver');
 var nosignal = require('./lib/nosignal');
 var appsModule = require('./lib/apps');
+var appSize = require('./lib/appsize');
 var pushedApps = require('./lib/pushedapps');
 var btStandby = require('./lib/btstandby');
 var usbPower = require('./lib/usbpower');
 var fastScreen = require('./lib/fastscreen');
+var fullscreen = require('./lib/fullscreen');
 var evenRate = require('./lib/evenrate');
+var previewMute = require('./lib/preview-mute');
 var inputType = require('./lib/inputtype');
 var signin = require('./lib/signin');
 var iconServer = require('./lib/iconserver');
@@ -774,6 +777,7 @@ oled.init({ luna: luna, lunaFirst: lunaTransport.callFirst, config: CONFIG });
 audioLevels.init({ webos: telemetry.detectWebosVersion() });
 screenColour.init({ luna: luna });
 samrescan.init({ luna: luna });
+appSize.init({ luna: luna, stateDir: __dirname, webosVersion: telemetry.detectWebosVersion() });
 appsModule.init({ luna: luna, config: CONFIG, webosVersion: telemetry.detectWebosVersion() });
 iconServer.init({ config: CONFIG, apps: appsModule, iptv: iptv });
 
@@ -872,7 +876,8 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, son
   soundKey: soundKey,
   piccap: function () { return !!(piccap && piccap.isInstalled()); },
   togglePiccap: function (cb) { if (piccap) piccap.toggle(cb); },
-  // The compositor restarts for a change to LG's key handler: Glasshouse Home's view is opened afresh.
+  // The compositor restarts for a change to LG's key handler: Glasshouse Home's view, or the input that was in front, is opened afresh.
+  compositorRestarting: function () { if (glasshouseHome) glasshouseHome.compositorRestarting(); },
   compositorRestarted: function () { if (glasshouseHome) glasshouseHome.reopenAfterCompositor(); },
   homeAssistant: function () { return !!(CONFIG.mqtt && CONFIG.mqtt.enabled && CONFIG.mqtt.host); },
   // The input bar: offered where lib/inputbar.js allows it, its app installed
@@ -917,18 +922,34 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, son
 // bar in place of LG's, which over ARC shows only the first. Only while switched on.
 // On webOS 11, where that bar cannot be drawn, the input bar's app draws the
 // level in an overlay (lib/volumeoverlay.js), with LG's bar hidden for as long.
-volumeOverlay.init({ luna: luna, stateDir: __dirname, keySeen: speakerBar.keySeen,
+volumeOverlay.init({ luna: luna, lunaUrgent: lunaTransport.callUrgent, stateDir: __dirname, keySeen: speakerBar.keySeen,
+  style: remoteKeys.speakerOverlayStyle,
   surfaceTone: function () { return glasshouseHome ? glasshouseHome.surfaceTone() : 'graphite'; },
   installApp: function (action, cb) { tvApp(action, cb, 'inputbar-app'); } });
-sonosVolume.init({ sonos: require('./lib/sonos'), subscription: lunaTransport.Subscription, target: pairedSonos });
+// The remote's volume keys go to a paired Sonos through lib/homerelay. Not on webOS 2 and 3, where it is Home's.
+var relayTakesVolume = parseInt(String(telemetry.detectWebosVersion() || ''), 10) >= 5;
+/** @type {typeof import('./lib/sonosevents')} */
+var sonosEvents = require('./lib/sonosevents');
+sonosEvents.init({ config: CONFIG });
+sonosVolume.init({ sonos: require('./lib/sonos'), subscription: lunaTransport.Subscription, target: pairedSonos, events: sonosEvents });
 speakerBar.init({ device: cecDevice, cecVolume: cecVolume, sonosVolume: sonosVolume, subscription: lunaTransport.Subscription,
-  setLevel: function (level, muted, quiet) { remoteKeys.setSpeakerVolume(level, null, muted, quiet); },
+  setLevel: function (level, muted, quiet, sonos) {
+    remoteKeys.setSpeakerVolume(level, null, muted, quiet);
+    homerelay.wantVolume(relayTakesVolume && speakerBar.sonosActive());
+    // Home Assistant shows a Sonos's level, or the TV's again.
+    if (sonos || level < 0) tvChanged({ group: 'audio' });
+  },
   enabled: remoteKeys.speakerBarWanted,
-  following: function (on) { volumeOverlay.following(on && remoteKeys.speakerOverlayOn()); },
+  following: function (on) {
+    volumeOverlay.following(on && remoteKeys.speakerOverlayOn());
+    homerelay.wantVolume(relayTakesVolume && on && speakerBar.sonosActive());
+  },
   muted: function (level, sonos) {
+    if (sonos) tvChanged({ group: 'audio' });
     if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true);
     else if (sonos) remoteKeys.setSpeakerVolume(level, null, true);
   },
+  muteKey: function (level, muted) { if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, muted); },
   lost: volumeOverlay.lost,
   // The overlay shows a key at once when the step is known: a Sonos Beam reports 0.3 to 0.5 s after it.
   learnedWaitMs: function () { return remoteKeys.speakerOverlayOn() ? 0 : undefined; } });
@@ -1050,11 +1071,11 @@ recommended.init({
   }
 });
 // What the TV says for a Home press before the server is up (early-home.sh), in its language.
-var noticeWanted = false;
-function earlyNotice(on) {
-  if (typeof on === 'boolean') noticeWanted = on;
-  homerelay.setNotice(TOAST_SOURCE, !noticeWanted ? '' :
-    say.textForLocale('srv.homebar.starting', 'Glasshouse is starting. Glasshouse Bar opens as soon as it is ready.', clockFormat.qtLocale()));
+var noticeWanted = { home: false, bar: false };
+function earlyNotice(who, on) {
+  if (who) noticeWanted[who] = !!on;
+  homerelay.setNotice(TOAST_SOURCE, !noticeWanted.home && !noticeWanted.bar ? '' :
+    say.textForLocale('srv.homebar.starting', 'Glasshouse is starting. It opens as soon as it is ready.', clockFormat.qtLocale()));
 }
 
 // A button LG never sees, pressed under a screen saver or with the screen off: it brings the picture back, and that is all.
@@ -1078,7 +1099,7 @@ homebar.init({
   applyKeys: remoteKeys.ensure,
   // webOS 2 has no key filters: the Magic Remote's Home is taken for it instead.
   relay: function () { return onWebos2() && homerelay.installed(); },
-  relayWant: function (on) { homerelay.want(on, 'bar'); earlyNotice(on); },
+  relayWant: function (on) { homerelay.want(on, 'bar'); earlyNotice('bar', on); },
   usePress: wakesPicture,
   openLgHome: function () { controls.injectKey(125, function () {}, 100); },
   lunaUrgent: lunaTransport.callUrgent,
@@ -1086,6 +1107,7 @@ homebar.init({
   compat: function () { return compat.info('homeBar', compatTv()); },
   on: barsWanted,
   byKey: remoteKeys.opensHomeBar,
+  homeToInput: function () { return !!(glasshouseHome && glasshouseHome.closesToLastInput()); },
   homeInFront: function () { return !!(glasshouseHome && glasshouseHome.viewInFront()); },
   lastCardApp: function () { return glasshouseHome ? glasshouseHome.lastCardApp() : ''; },
   barHome: function () { return glasshouseHome ? glasshouseHome.barHome() : ''; },
@@ -1149,9 +1171,11 @@ haBar.init({
 });
 // The Now playing card over the screen saver: written into it again when it is switched on or off.
 nowPlaying.init({ ha: haEntity, stateDir: __dirname, onChanged: function () { screensavers.restageScreensaver(); } });
+if (!CLI_MODE) fullscreen.init({ execFile: execFile });
 // Before the screen savers, which it changes as they are written out.
 fastScreen.init({ setting: CONFIG.screen120Hz, stateDir: __dirname, onChanged: function () { screensavers.restageScreensaver(); } });
 evenRate.init({ setting: CONFIG.radio60Hz });
+previewMute.init({ luna: luna });
 screensavers.init({
   luna: luna,
   nowPlaying: nowPlaying,
@@ -1197,6 +1221,7 @@ telemetry.init({
   usbPower: usbPower,
   // The sound system's own level in place of the TV's count, while it is followed.
   soundSystemLevel: function () { return speakerBar.level(); },
+  directVolume: speakerBar.directVolume,
   luna: luna,
   lunaFirst: lunaTransport.callFirst,
   lunaCached: lunaCached,
@@ -1294,7 +1319,14 @@ var TILE_HIDING_OFF = 'hiding home-screen tiles is not available when installed 
 var republishDiscovery = function () { mqttBridge.republishDiscovery(); };
 var onRemoteButton = function (button, code) { mqttBridge.onRemoteButton(button, code); };
 
-// The Magic Remote's Home on webOS 2 and 3, taken before LG's ribbon (#1522).
+// A key of the remote went down (Linux key code).
+function anyKeyPressed(code) {
+  screensavers.keyPressed(code);
+  require('./lib/art').keyPressed(code);
+  idlePowerOff.keyPressed(code);
+}
+
+// The Magic Remote's Home on webOS 2 and 3, taken before LG's ribbon (#1522), and the volume keys for a Sonos.
 homerelay.init({
   early: onWebos2,
   onHome: function (down) {
@@ -1307,11 +1339,17 @@ homerelay.init({
       if (wakesPicture()) return;
     }
     remoteKeys.relayKey(code, down);
+  },
+  onVolume: function (dir) {
+    // The TV and remotebuttons never see these.
+    anyKeyPressed(dir > 0 ? 115 : 114);
+    if (!screensavers.volumeKeyTaken()) sonosVolume.step(dir);
   }
 });
 
 remotebuttons.init({
   onPhysicalKey: remoteKeys.handleScreenshotKey,
+  relayHolds: homerelay.holds,
   onButton: function (button, code) {
     if (remoteKeys.wasHandedBack(code)) return;
     remoteKeys.handleColorButton(button, code);
@@ -1322,11 +1360,7 @@ remotebuttons.init({
     if (glasshouseHome) glasshouseHome.homeKey(down);
   },
   onMicKey: function (down) { haVoice.micKey(down); },
-  onAnyKey: function (code) {
-    screensavers.keyPressed(code);
-    require('./lib/art').keyPressed(code);
-    idlePowerOff.keyPressed(code);
-  },
+  onAnyKey: anyKeyPressed,
   onWheel: function (step) {
     idlePowerOff.used();
     routes.homeWheel(step);
@@ -1342,6 +1376,7 @@ if (!CLI_MODE) remoteKeys.startChannelButtons();
 if (!CLI_MODE) remoteKeys.startRelayKeys();
 
 controls.init({
+  paceVolumeStep: cecDevice.paceVolumeStep,
   luna: luna,
   btStandby: btStandby,
   usbPower: usbPower,
@@ -1358,6 +1393,8 @@ controls.init({
   pointerChanged: function () { if (!pointer.isEnabled()) pointer.stop(); },
   outputPreferenceChanged: audioCapabilities.refreshOutputPreference,
   telemetry: telemetry,
+  speakerBar: speakerBar,
+  sonosVolume: sonosVolume,
   oled: oled,
   privacy: privacy,
   services: servicesModule,
@@ -1532,6 +1569,8 @@ function checkHomebrewChannelApp() {
       // The live owner stops the guard and verifies recovery before any file disappears.
       remoteKeys.restore(function (keys) {
         if (!keys) return console.error('uninstall: remote key restore failed; server kept for retry');
+        fullscreen.uninstall(function (released) {
+        if (!released) return console.error('uninstall: fullscreen restore failed; server kept for retry');
         mqttBridge.forget(function () {
         // Add-ons work only through this server, so they go with it.
         addons.removeAll(function (gone, kept) {
@@ -1548,6 +1587,7 @@ function checkHomebrewChannelApp() {
             'cd /var/lib/webosbrew/init.d && rm -f 50-tvweb 20-services.sh 20-tvweb-services; ' +
             'rm -f /var/lib/webosbrew/tvweb-boot.log /var/lib/webosbrew/tvweb-boot.log.old'
           ], { detached: true, stdio: 'ignore' }).unref();
+        });
         });
         });
       });
@@ -1657,6 +1697,7 @@ function pictureOnChanged(raw) {
   if (on && !pictureOn && pictureOffSince) {
     pictureOffSince = false;
     updateAsk.onWake();
+    sonosVolume.woke();
   }
   pictureOn = on;
 }
@@ -1864,6 +1905,7 @@ backupParts.init({
   screensavers: screensavers,
   apps: appsModule,
   home: glasshouseHome,
+  iptv: iptv,
   resettime: resettime,
   haBar: haBar,
   settingsBar: settingsBar,
@@ -1943,6 +1985,68 @@ if (!CLI_MODE) {
   if (keysRecheck.unref) keysRecheck.unref();
 }
 
+/* Glasshouse's apps on the TV, brought up to this release at start. */
+function refreshApps() {
+  if (fromHomebrewChannel()) {
+    // The Homebrew Channel app is the tile, so the one deploy.sh added goes.
+    // Boot is the moment to do it: nothing is open, and it is never removed
+    // while open. Once it is gone this finds nothing to do.
+    tvApp('retire', function (r) {
+      if (r && r.retired) console.log('tvapp: old tile removed; Homebrew Channel replaces it');
+    });
+  } else {
+    // The home-screen app packages its own loading screen, name and icons at
+    // install - the dashboard itself is served fresh - so bring those up to
+    // date with this release. A removed app is left removed.
+    refreshAtStart(function (r) {
+      if (r && r.refreshed && r.ok) console.log('tvapp: refreshed to current release');
+    });
+  }
+  // The input bar's app carries its page, so it is brought up to this
+  // release however Glasshouse was updated. One that is not installed is
+  // left alone: it is installed when a key is set to it.
+  refreshAtStart(function (r) {
+    if (r && r.refreshed && r.ok) console.log('inputbar: app refreshed to current release');
+    inputBar.poke();
+    // One at a time: the installer takes one job.
+    tvApp('refresh', function (r2) {
+      if (r2 && r2.refreshed && r2.ok) console.log('homebar: app refreshed to current release');
+      // A reinstall closes the copy kept loaded, so it is loaded again now
+      // rather than at the first press.
+      homebar.poke();
+      // The question app, installed at the first question.
+      tvApp('refresh', function (r3) {
+        if (r3 && r3.refreshed && r3.ok) console.log('ask: app refreshed to current release');
+        if (r3 && r3.refreshed) askQuestion.forgetInstalled();
+        tvApp('refresh', function (r4) {
+          if (r4 && r4.refreshed && r4.ok) console.log('habar: app refreshed to current release');
+          haBar.poke();
+          // The camera app, installed at the first camera card.
+          tvApp('refresh', function (r5) {
+            if (r5 && r5.refreshed && r5.ok) console.log('hacamera: app refreshed to current release');
+            if (r5 && r5.refreshed) haCamera.forgetInstalled();
+            tvApp('refresh', function (r6) {
+              if (r6 && r6.refreshed && r6.ok) console.log('home: blank window app refreshed to current release');
+              tvApp('refresh', function (r7) {
+                if (r7 && r7.refreshed && r7.ok) console.log('iptv: standalone app refreshed to current release');
+                tvApp('refresh', function (r8) {
+                  if (r8 && r8.refreshed && r8.ok) console.log('settingsbar: app refreshed to current release');
+                  settingsBar.poke();
+                  // Where a build put the bars in one shared app, theirs come back.
+                  overlayRetire.run({ luna: luna, app: tvApp, haBarWanted: remoteKeys.opensHaBar }, function (r) {
+                    if (!r.installed.length) return;
+                    pokeBars();
+                  });
+                }, 'settingsbar-app');
+              }, 'iptv-app');
+            }, 'wakefocus-app');
+          }, 'hacamera-app');
+        }, 'habar-app');
+      }, 'ask-app');
+    }, 'homebar-app');
+  }, 'inputbar-app');
+}
+
 if (CLI_MODE) {
   // A one-shot run installs a release and exits: no listener, no bridge, no
   // timers, and nothing that would fight the server already running.
@@ -1961,64 +2065,14 @@ if (CLI_MODE) {
     }
     oled.detectOled(function () {});   // resolve and log panel type up front
     telemetry.detectLogoLight(function () {});
-    if (fromHomebrewChannel()) {
-      // The Homebrew Channel app is the tile, so the one deploy.sh added goes.
-      // Boot is the moment to do it: nothing is open, and it is never removed
-      // while open. Once it is gone this finds nothing to do.
-      tvApp('retire', function (r) {
-        if (r && r.retired) console.log('tvapp: old tile removed; Homebrew Channel replaces it');
-      });
-    } else {
-      // The home-screen app packages its own loading screen, name and icons at
-      // install - the dashboard itself is served fresh - so bring those up to
-      // date with this release. A removed app is left removed.
-      refreshAtStart(function (r) {
-        if (r && r.refreshed && r.ok) console.log('tvapp: refreshed to current release');
-      });
-    }
-    // The input bar's app carries its page, so it is brought up to this
-    // release however Glasshouse was updated. One that is not installed is
-    // left alone: it is installed when a key is set to it.
-    refreshAtStart(function (r) {
-      if (r && r.refreshed && r.ok) console.log('inputbar: app refreshed to current release');
-      inputBar.poke();
-      // One at a time: the installer takes one job.
-      tvApp('refresh', function (r2) {
-        if (r2 && r2.refreshed && r2.ok) console.log('homebar: app refreshed to current release');
-        // A reinstall closes the copy kept loaded, so it is loaded again now
-        // rather than at the first press.
-        homebar.poke();
-        // The question app, installed at the first question.
-        tvApp('refresh', function (r3) {
-          if (r3 && r3.refreshed && r3.ok) console.log('ask: app refreshed to current release');
-          if (r3 && r3.refreshed) askQuestion.forgetInstalled();
-          tvApp('refresh', function (r4) {
-            if (r4 && r4.refreshed && r4.ok) console.log('habar: app refreshed to current release');
-            haBar.poke();
-            // The camera app, installed at the first camera card.
-            tvApp('refresh', function (r5) {
-              if (r5 && r5.refreshed && r5.ok) console.log('hacamera: app refreshed to current release');
-              if (r5 && r5.refreshed) haCamera.forgetInstalled();
-              tvApp('refresh', function (r6) {
-                if (r6 && r6.refreshed && r6.ok) console.log('home: blank window app refreshed to current release');
-                tvApp('refresh', function (r7) {
-                  if (r7 && r7.refreshed && r7.ok) console.log('iptv: standalone app refreshed to current release');
-                  tvApp('refresh', function (r8) {
-                    if (r8 && r8.refreshed && r8.ok) console.log('settingsbar: app refreshed to current release');
-                    settingsBar.poke();
-                    // Where a build put the bars in one shared app, theirs come back.
-                    overlayRetire.run({ luna: luna, app: tvApp, haBarWanted: remoteKeys.opensHaBar }, function (r) {
-                      if (!r.installed.length) return;
-                      pokeBars();
-                    });
-                  }, 'settingsbar-app');
-                }, 'iptv-app');
-              }, 'wakefocus-app');
-            }, 'hacamera-app');
-          }, 'habar-app');
-        }, 'ask-app');
-      }, 'homebar-app');
-    }, 'inputbar-app');
+    // Before the apps are compared with this release, as it changes what they should be.
+    appSize.detect(function (changed) {
+      if (changed) {
+        appsModule.syncLauncherAppinfo();
+        if (glasshouseHome) glasshouseHome.appSizeChanged();
+      }
+      refreshApps();
+    });
   });
 } else {
   console.log('server: web dashboard disabled (web.enabled: false) - mqtt bridge only');
@@ -2046,6 +2100,7 @@ function setupHomeAssistant() {
     doControl: doControl,
     telemetry: telemetry,
     liveState: liveState,
+    directVolume: speakerBar.directVolume,
     notificationState: notificationState,
     oled: oled,
     game: game,
@@ -2200,6 +2255,10 @@ function startGlasshouseHome() {
     },
     version: TVWEB_VERSION,
     luna: luna,
+    oldPlayer: /^2\./.test(String(telemetry.detectWebosVersion() || '')),
+    // Logos for the TV's own channels (lib/iptv-logos).
+    getJson: fetchLib.getJson,
+    fetchFile: fetchLib.fetchLimited,
     // The TV's own channels in the IPTV guide: the versions their listings are known on, or are between.
     tunerSupported: function () { return /^(3|4|5|6|7|8|9|10)\./.test(String(telemetry.detectWebosVersion() || '')); },
     Subscription: lunaTransport.Subscription,
@@ -2271,6 +2330,10 @@ function startGlasshouseHome() {
     homeInputDir: __dirname,
     launcherChosen: function () { return !!(homeLauncher && homeLauncher.chosen()); },
     launcherTitle: function () { return homeLauncher ? homeLauncher.chosenTitle() : null; },
+    // What opens after an app closes: the setting is Glasshouse Bar's too, which keeps LG's value.
+    syncLastApp: homebar.syncLastApp,
+    lastInputSet: homebar.lastInputSet,
+    closesToInput: homebar.lastInputWanted,
     setHomeKey: remoteKeys.setHome,
     homeKeyApp: remoteKeys.homeApp,
     setStarting: remoteKeys.setStarting,
@@ -2280,6 +2343,7 @@ function startGlasshouseHome() {
     homeKeys: function (on) {
       if (remotebuttons.isSupported()) remotebuttons.want('home', on);
       homePicture.want('home', on);
+      earlyNotice('home', on);
       // What is in front, which the MQTT bridge starts only with a broker.
       if (on !== homeWatchesForeground) liveState[on ? 'startGroup' : 'stopGroup']('application');
       homeWatchesForeground = on;
@@ -2340,6 +2404,8 @@ if (!CLI_MODE) {
   power.start();
   liveState.state.onChange(function (ev) {
     if (ev.group === 'power' && ev.key === 'state') {
+      speakerBar.powerChanged(ev.value);
+      volumeOverlay.powerChanged(ev.value);
       power.stateChanged(ev.value);
       resettime.apply();
     }
@@ -2454,6 +2520,7 @@ if (!CLI_MODE) {
   // The input bar is preloaded while a remote key opens it and the TV is on.
   inputBar.start();
   homebar.start();
+  if (onWebos2()) require('./lib/playercheck').start({ luna: luna });
   haBar.start();
   settingsBar.start();
   var saverWasUp = saverUp();

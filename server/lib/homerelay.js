@@ -2,7 +2,10 @@
  * homerelay.js - Runs bin/homerelay (native/homerelay), which takes the Magic
  * Remote's Home button before LG's compositor sees it on webOS 2 and 3, where
  * there are no remote key filters, so Home opens Glasshouse Home without LG's
- * ribbon showing first (#1522).
+ * ribbon showing first (#1522). On webOS 5 and later it is
+ * run to take Volume Up and Down instead, and leave Home alone, while a paired
+ * Sonos is stepped directly (lib/sonosvolume.js): webOS 11 has no key filters,
+ * and a C2 (webOS 9.2.2) takes the volume keys ahead of them. No TV needs both.
  *
  * The relay holds "LGE M-RCU - Builtin [0]" and writes every other key into
  * "LGE M-RCU - Builtin [1]". It lets go of the remote if it hears nothing for
@@ -21,6 +24,10 @@
  * Remote's can be changed on webOS 2 (lib/remotekeys): it is sent their codes,
  * and says "KEY <code> 1" and "KEY <code> 0" as one goes down and up. Wanted for
  * those alone, it lets Home go on to LG.
+ *
+ * The package brings the relay, and server/deploy.sh where dist/homerelay is built;
+ * an update of an install made without either leaves the one there. One from before the volume keys takes
+ * Home whatever it is asked, and is told by not saying MODE volume before READY.
  *
  * Strict ES5 for Node 0.12.2.
  */
@@ -62,15 +69,17 @@ var onKeyFn = function () {};
 // The codes of the other buttons it holds back.
 var held = [];
 // Whether the program here can hold them back: one built before it could says nothing of KEY.
-var holds = null;
+var holdsKeys = null;
+/** @type {function(number): void} */
+var onVolumeFn = function () {};
 var spawnFn = child_process.spawn;
 var binPath = BIN;
 var noticePath = NOTICE;
 // Whether the boot hook starts it on this TV: webOS 2.
 var earlyFn = function () { return false; };
 var namesFn = deviceNames;
-var wanted = false;
-// Who wants it: Glasshouse Home ('home'), Glasshouse Bar ('bar') or buttons that are changed ('keys').
+var wanted = '';             // the keys it is to take: 'home', 'volume' or none; 'home' has the other buttons too
+// Who wants 'home': Glasshouse Home ('home'), Glasshouse Bar ('bar') or buttons that are changed ('keys').
 var wanters = {};
 // Told to stop, with its end still to come.
 var stopping = false;
@@ -81,6 +90,7 @@ var state = 'off';
 var lastWhy = '';
 var failures = [];
 var released = false;
+var takesVolume = true;      // false once the relay there turned out to be one from before the volume keys
 
 function deviceNames() {
   var names = [];
@@ -133,7 +143,7 @@ function start() {
   var child;
   try {
     child = earlyFn() ? spawnFn('sh', [EARLY, 'join'], { stdio: ['pipe', 'pipe', 'pipe'] })
-      : spawnFn(binPath, [], { stdio: ['pipe', 'pipe', 'pipe'] });
+      : spawnFn(binPath, wanted === 'volume' ? ['volume'] : [], { stdio: ['pipe', 'pipe', 'pipe'] });
   } catch (e) {
     setState('failed', e.message);
     return retry(30000);
@@ -143,6 +153,7 @@ function start() {
   setState('starting');
   var buf = '';
   var gotRelease = false;
+  var saidVolume = false;
   // The relay's own exit code, which early-home.sh does not pass on for one it took over.
   var ended = null;
   child.stdout.on('data', function (d) {
@@ -153,13 +164,19 @@ function start() {
       if (line === 'HOME 1' || line === 'HOME 0') return onHomeFn(line === 'HOME 1');
       var key = /^KEY (\d+) ([01])$/.exec(line);
       if (key) return onKeyFn(+key[1], key[2] === '1');
+      if (line === 'VOL 1' || line === 'VOL -1') return onVolumeFn(line === 'VOL 1' ? 1 : -1);
+      if (line === 'MODE volume') { saidVolume = true; return; }
       if (line === 'PRESSED') {
         console.log('homerelay: Home was pressed while Glasshouse was starting');
         onHomeFn(true);
         return onHomeFn(false);
       }
       if (/^EXIT \d+$/.test(line)) ended = +line.slice(5);
-      if (line === 'READY') { failures = []; return setState('running'); }
+      if (line === 'READY') {
+        if (wanted === 'volume' && !saidVolume) return withoutVolume();
+        failures = [];
+        return setState('running');
+      }
       if (line === 'RELEASED') { gotRelease = true; return; }
       if (/^(DEVICE|FAIL|EXIT) /.test(line)) console.log('homerelay: ' + line);
     });
@@ -170,7 +187,7 @@ function start() {
     try { child.stdin.write('P'); } catch (e) {}
   }, KEEPALIVE_MS);
   try { child.stdin.write('P'); } catch (e) {}
-  tell(child);
+  if (wanted !== 'volume') tell(child);
   child.on('error', function (e) { console.error('homerelay: ' + e.message); });
   child.on('exit', function (code, signal) {
     if (keepalive) clearInterval(keepalive);
@@ -221,40 +238,58 @@ function stop() {
 function installed() { return fs.existsSync(binPath); }
 
 /*
- * Run it or not, for Glasshouse Home unless who says the Bar. Wanted again after it was not (Glasshouse Home switched off
+ * Run it or not, for 'home' or 'volume'. Wanted again after it was not (Glasshouse Home switched off
  * and on), it also undoes three quick Home presses.
  */
-function want(on, who) {
-  wanters[who || 'home'] = !!on;
-  on = !!(wanters.home || wanters.bar || wanters.keys);
-  if (on === wanted) {
-    if (proc && !stopping) tell(proc);
-    return;
-  }
-  wanted = on;
+function setWanted(keys, on) {
+  if (on && wanted === 'home' && proc && !stopping) tell(proc);
+  if (on ? wanted : wanted !== keys) return;
+  wanted = on ? keys : '';
   if (!on) return stop();
   released = false;
   failures = [];
   start();
 }
 
-// Whether the Magic Remote's Home is taken by the relay now.
-function running() {
-  return state === 'running' && !!(wanters.home || wanters.bar);
+// For Glasshouse Home unless who says the Bar or other buttons.
+function want(on, who) {
+  wanters[who || 'home'] = !!on;
+  setWanted('home', !!(wanters.home || wanters.bar || wanters.keys));
 }
 
 // Whether other buttons can be held back with the program that came with this install.
 function canHoldKeys() {
-  if (holds === null) {
-    try { holds = fs.readFileSync(binPath).toString('binary').indexOf('KEY %d') !== -1; } catch (e) { holds = false; }
+  if (holdsKeys === null) {
+    try { holdsKeys = fs.readFileSync(binPath).toString('binary').indexOf('KEY %d') !== -1; } catch (e) { holdsKeys = false; }
   }
-  return holds;
+  return holdsKeys;
 }
 
 // Hold back the buttons with these codes, beside Home where that is wanted; [] for none.
 function holdKeys(codes) {
   held = canHoldKeys() ? codes.slice() : [];
   want(held.length > 0, 'keys');
+}
+
+function wantVolume(on) {
+  // Asked again at each level, so devices that come later are found then.
+  setWanted('volume', on && takesVolume && (wanted === 'volume' || available()));
+}
+
+function withoutVolume() {
+  takesVolume = false;
+  console.log('homerelay: this relay cannot take the volume keys; install the package for one that can');
+  wantVolume(false);
+}
+
+// Whether the Magic Remote's Home is going through the relay now.
+function running() {
+  return state === 'running' && wanted === 'home' && !!(wanters.home || wanters.bar);
+}
+
+// Whether it holds the remotes, for Home, other buttons or the volume keys.
+function holds() {
+  return state === 'running';
 }
 
 function status() {
@@ -284,8 +319,9 @@ function init(opts) {
   if (opts.notice) noticePath = opts.notice;
   if (typeof opts.onHome === 'function') onHomeFn = opts.onHome;
   if (typeof opts.onKey === 'function') onKeyFn = opts.onKey;
+  if (typeof opts.onVolume === 'function') onVolumeFn = opts.onVolume;
   if (opts.spawn) spawnFn = opts.spawn;
-  if (opts.bin) { binPath = opts.bin; holds = null; }
+  if (opts.bin) { binPath = opts.bin; holdsKeys = null; }
   if (typeof opts.releasedMs === 'number') releasedMs = opts.releasedMs;
   if (opts.deviceNames) namesFn = opts.deviceNames;
 }
@@ -293,9 +329,11 @@ function init(opts) {
 module.exports = {
   init: init,
   want: want,
+  wantVolume: wantVolume,
   running: running,
   canHoldKeys: canHoldKeys,
   holdKeys: holdKeys,
+  holds: holds,
   available: available,
   installed: installed,
   setNotice: setNotice,

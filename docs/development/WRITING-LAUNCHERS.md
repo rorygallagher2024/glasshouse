@@ -55,6 +55,14 @@ later Glasshouse gives LG's Home its place back (on webOS 3 and 4 it
 opens the launcher again from its start page first). Show other content in an
 `<iframe>`, or open it as an app.
 
+**Draw for 1920x1080.** LG draws web apps at 1920x1080 or 1280x720, on 4K TVs
+too; 4K is for video
+([LG's page](https://webostv.developer.lge.com/develop/specifications/app-resolution)).
+Another `resolution` in an app's `appinfo.json` does not change that.
+On a TV that is not 4K, from webOS 3, Glasshouse opens your page at 1280x720.
+Sizes in `vw` and `vh` fit both; a page in fixed pixels needs scaling to
+`window.innerWidth`.
+
 **Write for the oldest browser it should run on.** The page runs in the TV's
 own browser engine: Chromium 38 on webOS 3 and 4 (53 from webOS 4.10), 68 on
 webOS 5, and newer after that

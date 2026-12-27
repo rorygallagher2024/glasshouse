@@ -34,7 +34,13 @@ BUTTON_CODES = {
     # The microphone, Movies and Google Assistant (remotebuttons.js).
     428: 'voice',
     1083: 'movies',
-    1117: 'googleassistant'
+    1117: 'googleassistant',
+    # Additional MR25GA / Remote tab keys, IR_KEY_* in /usr/share/X11/xkb/keycodes/lg less 8.
+    362: 'guide',
+    994: 'screenremote',
+    1023: 'homehub',
+    1107: 'slingtv',
+    1124: 'multikey'
 }
 
 # The Home button, reported going down and up: Glasshouse Home opens LG's
