@@ -2275,6 +2275,76 @@ step('switching on turns LG\'s Home auto launch off, and switching off puts it b
  * leaves defaultApps.home untouched so Widevine DRM and ESN remain valid. An earlier
  * takeover release that changed defaultApps.home is restored at start.
  */
+step('the switcher offers the channel watched last, sorted in by when it was watched', function (done) {
+  var on = null, clock = 100000, IPTV = 'com.tvweb.iptv', HDMI = 'com.webos.app.hdmi1';
+  var iptv = { lastOnScreen: function () { return on && { id: on.id, shownAgo: clock - on.since, stoppedAgo: clock - on.until }; },
+    channelCard: function (id) { return { id: id, name: 'News', logo: '' }; },
+    front: function () {}, revision: function () { return 0; }, rowItems: function () { return []; }, pageLayout: function () { return {}; } };
+  start(null, { webosVersion: '5.6.2', now: function () { return clock; }, iptv: iptv });
+  function front(id) { clock += 1000; foreground(id); }
+  function watch() { clock += 1000; on = { id: 'pl:c1', since: clock, until: clock + 1000 }; clock += 1000; }
+  function first(fromHome, then) {
+    clock += 1000;
+    home.switcher(function (r) {
+      var ids = r.cards.map(function (c) { return c.id; });
+      then(ids[0], ids.indexOf('channel'));
+    }, fromHome);
+  }
+  home.start(function () {
+    front(HDMI); front(LG_HOME); watch();
+    first(true, function (id) {
+      assert.strictEqual(id, 'channel', 'a channel played on Home after an input');
+      first(false, function (id2) {
+        assert.notStrictEqual(id2, 'channel', 'the remote button offers no channel');
+        front(HDMI); front(LG_HOME);
+        first(true, function (id3, at) {
+          assert.strictEqual(id3, HDMI, 'an input since the channel');
+          assert.strictEqual(at, 1, 'the channel behind it');
+          front(IPTV); watch(); front(LG_HOME);
+          first(true, function (id4) {
+            assert.strictEqual(id4, 'channel', 'watched in Glasshouse IPTV');
+            // Back in the IPTV app for its guide alone, the channel long stopped.
+            front(HDMI); front(IPTV); front(LG_HOME);
+            first(true, function (id5, at5) {
+              assert.notStrictEqual(id5, 'channel');
+              assert.ok(at5 > 0, 'still offered');
+              done();
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
+step('the app switcher settings have defaults and only accept valid values', function (done) {
+  start({});
+  function check(layout, action, ask, inputs, channel) {
+    assert.strictEqual(layout.backAction, action);
+    assert.strictEqual(layout.backAsk, ask);
+    assert.strictEqual(layout.switcherInputs, inputs);
+    assert.strictEqual(layout.switcherChannel, channel);
+  }
+  check(home.layout(), 'switcher', false, true, true);
+  home.setLayout({ backAction: 'last', backAsk: true, switcherInputs: false, switcherChannel: false }, function (r) {
+    assert.ok(r.ok, r.error);
+    check(r.layout, 'last', true, false, false);
+    home.setLayout({ backAction: 'recent', backAsk: 0, switcherInputs: 'true', switcherChannel: null }, function (r2) {
+      assert.ok(r2.ok, r2.error);
+      check(r2.layout, 'last', true, false, false);
+      home.setLayout({ backAction: 'none', backAsk: false, switcherInputs: true, switcherChannel: true }, function (r3) {
+        assert.ok(r3.ok, r3.error);
+        check(r3.layout, 'none', false, true, true);
+        home.setLayout({ backAction: 'switcher' }, function (r4) {
+          assert.ok(r4.ok, r4.error);
+          check(r4.layout, 'switcher', false, true, true);
+          done();
+        });
+      });
+    });
+  });
+});
+
 step('on webOS 5 defaultApps.home is left alone, preserving Widevine DRM and ESN, and earlier takeover is restored at start', function (done) {
   start({ enabled: false, lgDefaultHome: 'com.webos.app.fullhome' }, { webosVersion: '5.6.2', allowExperimental: function () { return true; } });
   tv.rescanAbsent = true;

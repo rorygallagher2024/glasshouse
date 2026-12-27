@@ -1644,6 +1644,8 @@ step('live TV pause is off by default, kept, and records only an MPEG-TS channel
           iptv.lease(true, true);
           assert.strictEqual(iptv.nowPlaying().name, c.name, 'the channel playing full screen, by name');
           assert.strictEqual(iptv.nowPlaying().pl, xc);
+          assert.strictEqual(iptv.channelCard(xc + ':' + c.key).name, c.name, 'the app switcher names a channel');
+          assert.strictEqual(iptv.channelCard(xc + ':x999'), null);
           var onScreen = iptv.lastOnScreen();
           assert.strictEqual(onScreen.id.indexOf(xc + ':'), 0);
           assert.strictEqual(onScreen.stoppedAgo, 0);

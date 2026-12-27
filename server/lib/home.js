@@ -613,6 +613,9 @@ var SKIP_CARD_APPS = {
   'com.tvweb.wakefocus': true, 'com.webos.app.screensaver': true, 'com.tvweb.homeinput': true
 };
 var lastCard = '';
+var BACK_ACTIONS = ['switcher', 'last', 'none'];
+// When each app and input last came to the front, to sort the last IPTV channel in among them.
+var cardTimes = Object.create(null);
 var previousCard = '';
 // What ha.js's 'weather' text entity last received over MQTT (setWeather
 // below), kept in home-weather.json so a restart does not hide it.
@@ -837,6 +840,11 @@ function defaults() {
     channels: [],
     hintSeen: false,
     searchHintSeen: false,
+    // Back on Glasshouse Home: 'switcher', 'last' (straight to what was on) or 'none'.
+    backAction: 'switcher',
+    backAsk: false,
+    switcherInputs: true,
+    switcherChannel: true,
     // The plate describing the picture of what was last on: detail many
     // won't want on a home screen, so it waits to be switched on.
     picture: false,
@@ -1080,6 +1088,10 @@ function normalise(raw) {
   d.restorePending = raw.restorePending === true;
   d.hintSeen = raw.hintSeen === true;
   d.searchHintSeen = raw.searchHintSeen === true;
+  if (BACK_ACTIONS.indexOf(raw.backAction) !== -1) d.backAction = raw.backAction;
+  d.backAsk = raw.backAsk === true;
+  d.switcherInputs = raw.switcherInputs !== false;
+  d.switcherChannel = raw.switcherChannel !== false;
   d.picture = raw.picture === true;
   d.livePreview = raw.livePreview === true;
   if (raw.wheelDirection === 'vertical') d.wheelDirection = 'vertical';
@@ -1402,6 +1414,10 @@ function setLayout(body, cb) {
                       body.channels !== undefined ? stringList(body.channels, MAX_CHANNELS) : c.channels),
     hintSeen: body.hintSeen !== undefined ? body.hintSeen : c.hintSeen,
     searchHintSeen: body.searchHintSeen !== undefined ? body.searchHintSeen : c.searchHintSeen,
+    backAction: BACK_ACTIONS.indexOf(body.backAction) !== -1 ? body.backAction : c.backAction,
+    backAsk: typeof body.backAsk === 'boolean' ? body.backAsk : c.backAsk,
+    switcherInputs: typeof body.switcherInputs === 'boolean' ? body.switcherInputs : c.switcherInputs,
+    switcherChannel: typeof body.switcherChannel === 'boolean' ? body.switcherChannel : c.switcherChannel,
     picture: typeof body.picture === 'boolean' ? body.picture : c.picture,
     livePreview: typeof body.livePreview === 'boolean' ? body.livePreview : c.livePreview,
     showClock: typeof body.showClock === 'boolean' ? body.showClock : c.showClock,
@@ -1621,7 +1637,7 @@ function layoutOf(c) {
   var guideHome = !!c.enabled && !launcherChosenFn();
   return { rows: c.rows, order: withDevIdsNow(c.order), sort: c.sort, hidden: withDevIdsNow(c.hidden), hiddenRows: c.hiddenRows, folder: c.folder, channels: c.channels, hintSeen: c.hintSeen,
     excludedRecents: c.excludedRecents,
-    searchHintSeen: c.searchHintSeen, picture: c.picture, livePreview: c.livePreview, search: c.search, searchTop: c.searchTop, recommended: c.recommended,
+    searchHintSeen: c.searchHintSeen, backAction: c.backAction, backAsk: c.backAsk, switcherInputs: c.switcherInputs, switcherChannel: c.switcherChannel, picture: c.picture, livePreview: c.livePreview, search: c.search, searchTop: c.searchTop, recommended: c.recommended,
     haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false, homeBarInputs: c.homeBarInputs !== false, homeOpensBar: c.homeOpensBar === true,
     fade: c.fade, snow: c.snow, snowSettle: c.snowSettle, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
     darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, appIconFill: c.appIconFill, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarPressCloses: c.inputBarPressCloses, inputBarSwitchOnOk: c.inputBarSwitchOnOk, inputBarPrevious: c.inputBarPrevious, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
@@ -5541,6 +5557,23 @@ function closeCoveredIptv(was) {
   }, iptvCloseMs);
 }
 
+/*
+ * The IPTV channel watched last, or null, and at: since when the viewer has it,
+ * to compare with cardTimes. Home plays a channel without a change of app, so
+ * that is when it came up. One watched in Glasshouse IPTV ran while that app
+ * was in front: with no other app since, it is the latest there is.
+ */
+function channelLast() {
+  var last = iptvModule && iptvModule.lastOnScreen && iptvModule.channelCard ? iptvModule.lastOnScreen() : null;
+  if (!last || readConfig().excludedRecents.indexOf(IPTV_APP) !== -1) return null;
+  var card = iptvModule.channelCard(last.id);
+  if (!card) return null;
+  var now = nowMs();
+  var inApp = lastCard === IPTV_APP && now - last.stoppedAgo >= cardTimes[IPTV_APP];
+  card.at = inApp ? now : now - last.shownAgo;
+  return card;
+}
+
 function foregroundChanged(id) {
   var was = foreground;
   foreground = id;
@@ -5555,6 +5588,7 @@ function foregroundChanged(id) {
   if (was === LIVE_TV || id === LIVE_TV) liveTvAt = nowMs();
   if (id && id !== LIVE_TV && id !== IPTV_APP && !SKIP_CARD_APPS[id] && !OVER_LIVE_TV[id]) liveTvAt = 0;
   if (id !== was) watchNothingInFront();
+  if (id && id !== was && !SKIP_CARD_APPS[id]) cardTimes[id] = nowMs();
   if (id === BAR_APP) barFromLgHome = was === LG_HOME || (was === BAR_APP && barFromLgHome);
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
   if (wakeReopen) reopenAfterWake(was, id);
@@ -6657,6 +6691,7 @@ function init(opts) {
   nativeGuideOrigin = null;
   lastSource = null;
   lastCard = '';
+  cardTimes = Object.create(null);
   previousCard = '';
   powerActive = true;
   powerState = null;
@@ -7228,12 +7263,13 @@ module.exports = {
   iconPath: iconPath,
   // Back on the view: the TV's recent apps (lib/home-recent-apps).
   recentApps: recentApps,
-  switcher: function (cb) {
+  switcher: function (cb, fromHome) {
     launchPoints(function (apps) {
       devices(function (devs) {
         var c = readConfig();
         appSwitcher.list({ apps: apps, devices: devs, layout: c, skip: SKIP_CARD_APPS,
           front: foreground, hidden: devIdsNow(c.hidden.dev, devs || []),
+          fromHome: !!fromHome, channel: fromHome ? channelLast() : null, channelApp: IPTV_APP, cardTimes: cardTimes,
           legacy: /^4\./.test(String(webosVersion)), running: recentApps.running,
           canClose: require('./apps').isKillableRunningEntry
         }, cb);

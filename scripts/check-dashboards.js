@@ -4599,14 +4599,64 @@ async function visitHomeRecentsHidden(browser, base, problems) {
   });
   try {
     await page.goto(base + '/?tab=home');
-    await page.waitForFunction(() => document.querySelectorAll('#home-recents .prot-row').length === 2);
+    await page.waitForFunction(() => document.querySelectorAll('#home-recents details .prot-row').length === 2);
+    await page.locator('#home-subnav button[data-home-view="behavior"]').click();
     await page.evaluate(() => { document.querySelector('#home-recents details').open = true; });
-    await page.locator('#home-recents .prot-row').first().locator('button').click();
+    await page.locator('#home-recents details .prot-row').first().locator('button').click();
     await page.waitForFunction(() => /1/.test((document.querySelector('#home-recents .home-row-move') || {}).textContent || ''));
     if (JSON.stringify(saves) !== JSON.stringify([{ excludedRecents: ['one'] }])) problems.push('Home Recents: hiding One saved ' + JSON.stringify(saves));
     if (layout.hidden.app.length) problems.push('Home Recents: hiding from Recents hid the tile too');
   } catch (e) {
     problems.push('Home Recents: ' + e.message);
+  } finally { await page.close(); }
+}
+
+async function visitHomeSwitcherSettings(browser, base, problems) {
+  const page = await browser.newPage();
+  const fail = what => problems.push('Home switcher settings: ' + what);
+  page.on('pageerror', e => fail(e.message));
+  const layout = { rows: ['app'], order: { app: [] }, sort: { app: 'custom' }, hidden: { app: [] }, channels: [],
+    hintSeen: true, searchHintSeen: true, backAction: 'switcher', backAsk: false, switcherInputs: true, switcherChannel: true };
+  await page.route('**/api/home**', route => {
+    const url = new URL(route.request().url());
+    const catalogue = { ok: true, apps: [], devices: [], channels: [], layout, order: { app: ['lg-home'] } };
+    let body = { ok: true };
+    if (url.pathname === '/api/home') body = { ok: true, available: true, supported: { ok: true }, installed: true,
+      enabled: true, active: true, writable: true, layout, history: true, catalogue };
+    else if (url.pathname === '/api/home/catalogue') body = catalogue;
+    else if (url.pathname === '/api/home/layout') {
+      Object.assign(layout, route.request().postDataJSON());
+      body = { ok: true, layout };
+    }
+    return route.fulfill({ json: body });
+  });
+  try {
+    await page.goto(base + '/?tab=home');
+    await page.locator('#home-subnav button[data-home-view="behavior"]').click();
+    const group = page.locator('#home-g-switcher');
+    const action = group.locator('#home-back-action');
+    const enabledAction = group.locator('#home-back-action:enabled');
+    const askRow = group.locator('#home-back-ask-row');
+    await enabledAction.waitFor();
+    if (await askRow.isVisible()) fail('Ask first is shown for switcher');
+    const save = async (change, expected) => {
+      const saved = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/layout');
+      await change();
+      const patch = (await saved).request().postDataJSON();
+      if (JSON.stringify(patch) !== JSON.stringify(expected)) fail('saved ' + JSON.stringify(patch) + ' for ' + JSON.stringify(expected));
+      await enabledAction.waitFor();
+    };
+    await save(() => action.selectOption('last'), { backAction: 'last' });
+    await askRow.waitFor();
+    await save(() => askRow.locator('button').click(), { backAsk: true });
+    await save(() => group.locator('#home-switcher-inputs').click(), { switcherInputs: false });
+    await save(() => group.locator('#home-switcher-channel').click(), { switcherChannel: false });
+    for (const value of ['none', 'switcher']) {
+      await save(() => action.selectOption(value), { backAction: value });
+      if (await askRow.isVisible()) fail('Ask first is shown for ' + value);
+    }
+  } catch (e) {
+    fail(e.message);
   } finally { await page.close(); }
 }
 
@@ -6043,6 +6093,125 @@ async function visitHomeNewsRests(browser, base, problems) {
     if (seen.before !== 'running' || seen.after !== 'running') problems.push('Home news rest: the line did not scroll: ' + JSON.stringify(seen));
     if (seen.covered !== 'paused') problems.push('Home news rest: the line went on scrolling under the screen saver');
   } finally { await page.close(); }
+}
+
+// Back on Home offers the channel just left as the first card; OK plays it in Home, not as an app.
+async function visitHomeRecentsChannel(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => problems.push('Home last channel: ' + e.message));
+  const cards = [{ id: 'channel', channel: 'pl:c1', name: 'News HD', icon: '', last: 'Last watched', canClose: false },
+    { id: 'first', name: 'First', canClose: true }];
+  const asked = [];
+  await page.route('**/api/home/**', route => {
+    const url = new URL(route.request().url());
+    const body = url.pathname === '/api/home/catalogue' ? { ok: true, apps: [], devices: [], channels: [], sources: {},
+      order: { app: ['lg-home'], dev: [], ch: [] },
+      layout: { rows: ['app', 'dev', 'ch'], hidden: { app: [], dev: [], ch: [] }, channels: [], hintSeen: true, searchHintSeen: true } } :
+      { ok: true, cards, closeAll: 'Close all', close: 'Close' };
+    if (url.pathname === '/api/home/switcher') asked.push(url.search);
+    if (url.pathname === '/api/home/open') asked.push('open ' + route.request().postData());
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+  });
+  try {
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('#rows .tile');
+    await page.evaluate(() => {
+      for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { keyCode: 461 }));
+    });
+    await page.waitForSelector('#stage.recents');
+    await page.locator('.sc.picked .sc-last').waitFor();
+    if (await page.locator('.sc.picked .sc-name').textContent() !== 'News HD') problems.push('Home last channel: not picked first');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => !document.querySelector('.sc'));
+    if (!/home=1/.test(asked[0] || '')) problems.push('Home last channel: Home asked without saying so: ' + asked[0]);
+    if (asked.some(a => /^open .*"(app|dev)"/.test(a))) problems.push('Home last channel: opened as an app: ' + asked);
+  } catch (e) {
+    problems.push('Home last channel: ' + e.message);
+  } finally { await page.close(); }
+}
+
+// Switched off, Back on Home opens nothing and asks for nothing.
+async function visitHomeRecentsOff(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => problems.push('Home switcher off: ' + e.message));
+  let asked = 0;
+  await page.route('**/api/home/**', route => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname === '/api/home/switcher' || pathname === '/api/home/open') asked++;
+    const body = pathname === '/api/home/catalogue' ? { ok: true, apps: [{ id: 'one', title: 'One' }], devices: [], channels: [], sources: {},
+      order: { app: ['one', 'lg-home'], dev: [], ch: [] },
+      layout: { rows: ['app', 'dev', 'ch'], hidden: { app: [], dev: [], ch: [] }, channels: [], hintSeen: true, searchHintSeen: true,
+        backAction: 'none' } } : { ok: true, cards: [{ id: 'one', name: 'One' }] };
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+  });
+  try {
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('#rows .tile');
+    await page.evaluate(() => {
+      for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { keyCode: 461 }));
+    });
+    await page.waitForTimeout(500);
+    if (asked || await page.locator('#stage.recents').count()) problems.push('Home switcher off: Back still opened it');
+  } catch (e) {
+    problems.push('Home switcher off: ' + e.message);
+  } finally { await page.close(); }
+}
+
+async function visitHomeBackToLast(browser, base, problems) {
+  for (const backAsk of [false, true]) {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    const fail = what => problems.push('Home Back ' + (backAsk ? 'with Ask first' : 'straight to last') + ': ' + what);
+    page.on('pageerror', e => fail(e.message));
+    const target = { id: 'com.webos.app.hdmi1', name: 'Console', deviceId: 'hdmi1', input: true, port: 1 };
+    const backTo = 'Back to Console';
+    const opened = [];
+    const isOpen = r => new URL(r.url()).pathname === '/api/home/open';
+    await page.route('**/api/home/**', route => {
+      const pathname = new URL(route.request().url()).pathname;
+      if (pathname === '/api/home/catalogue') return route.fulfill({ json: {
+        ok: true, apps: [], devices: [], channels: [], sources: {}, order: { app: ['lg-home'], dev: [], ch: [] },
+        layout: { rows: ['app', 'dev', 'ch'], hidden: { app: [], dev: [], ch: [] }, channels: [],
+          hintSeen: true, searchHintSeen: true, backAction: 'last', backAsk, switcherInputs: false }
+      } });
+      if (pathname === '/api/home/switcher') return route.fulfill({ json: {
+        ok: true, cards: [{ id: 'one', name: 'One' }, { id: 'two', name: 'Two' }], target, backTo, title: 'App switcher'
+      } });
+      if (pathname === '/api/home/open') opened.push(route.request().postDataJSON());
+      return route.fulfill({ json: { ok: true, kind: null, build: 'one' } });
+    });
+    const back = () => page.evaluate(() => {
+      for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { keyCode: 461 }));
+    });
+    try {
+      await page.goto(base + '/assets/home.html');
+      await page.waitForSelector('#rows .tile');
+      const ask = async () => {
+        await back();
+        await page.waitForSelector('#stage.recents #switcher.visible');
+        const cards = page.locator('#switchRow .sc');
+        if (await cards.count() !== 1 || await cards.first().locator('.sc-name').textContent() !== target.name) fail('wrong confirmation card');
+        if (await page.locator('#switchLabel').textContent() !== backTo) fail('wrong confirmation title');
+        if (opened.length) fail('opened before confirmation');
+      };
+      if (backAsk) {
+        for (const cancel of [() => page.keyboard.press('Escape'), back]) {
+          await ask();
+          await cancel();
+          await page.waitForSelector('#stage.recents', { state: 'hidden' });
+          if (opened.length) fail('opened on cancellation');
+        }
+        await ask();
+      }
+      const launched = page.waitForResponse(isOpen);
+      if (backAsk) await page.keyboard.press('Enter');
+      else await back();
+      await launched;
+      if (!backAsk && await page.locator('#switcher').count()) fail('showed the switcher');
+      if (JSON.stringify(opened) !== '[{"kind":"dev","id":"hdmi1"}]') fail('opened ' + JSON.stringify(opened));
+    } catch (e) {
+      fail(e.message);
+    } finally { await page.close(); }
+  }
 }
 
 async function visitHomeRecents(browser, base, problems) {
@@ -10518,7 +10687,7 @@ function groups(web, tv) {
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
-      visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
+      visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
     { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitRadioCountry, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitHomeChannelLogos, visitTvGuideTile, visitRadioScreenSetting] },
     /*

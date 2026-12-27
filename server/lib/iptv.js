@@ -4070,6 +4070,28 @@ function isChannelId(id) {
   return !!m && (m[1] === tuner.ID || !!playlist(m[1]));
 }
 
+// What the app switcher shows of a channel; null where it cannot play now.
+function channelCard(id) {
+  var byId = getLineup().byId, c = byId[id];
+  if (c && c.under) c = byId[c.under];
+  if (!c || c.missing || c.unplayable || c.pending) return null;
+  var item = itemOf(c);
+  return { id: c.id, name: item.name, logo: item.logo || namesakeLogo(byId, item.name) };
+}
+
+// The same station on another source, "ZDF" and "ZDF HD", may bring the logo this one lacks.
+function namesakeLogo(byId, name) {
+  function station(n) { return String(n).toLowerCase().replace(/\s+(uhd|fhd|hd|sd)$/, ''); }
+  var wanted = station(name), ids = Object.keys(byId);
+  for (var i = 0; i < ids.length; i++) {
+    var other = byId[ids[i]];
+    if (station(other.name) !== wanted) continue;
+    var logo = itemOf(other).logo;
+    if (logo) return logo;
+  }
+  return '';
+}
+
 // The channel on full screen, or the last one: its 'playlist:key', how long ago the player came up, and how long
 // ago it stopped, 0 while it is on.
 function lastOnScreen() {
@@ -4583,6 +4605,7 @@ module.exports = {
   radioUnderSaver: function () { return nowMs() < radioUntil && radioSaverFn(); },
   nowPlaying: nowPlaying,
   lastOnScreen: lastOnScreen,
+  channelCard: channelCard,
   haChannels: haChannels,
   revision: function () { return revision; },
   // Whether the guide has anything to show: a playlist, or the TV's own channels.

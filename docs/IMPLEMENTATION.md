@@ -2708,6 +2708,9 @@ guide.
 
 Where Back stays on Home, it opens the same app switcher as the remote
 shortcut. Home and the Input bar share the view in `assets/inputbar-app/switcher.js`.
+Home asks with `home=1`, and `channelLast` in `lib/home.js` then adds the IPTV channel
+watched last, behind the cards that came to the front since (`cardTimes`). One
+watched in Glasshouse IPTV with no other app since is first.
 `lib/app-switcher.js` combines recent destinations and running apps with
 `com.webos.service.recent/listRecents` or the webOS 4 snapshot directory. Removing a card stops its app on
 webOS 9.2 but not on webOS 10.3, so Glasshouse first stops the selected apps:

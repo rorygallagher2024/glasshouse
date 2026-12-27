@@ -5850,6 +5850,19 @@
     "text": "Ništa nije otvoreno",
     "from": "Nothing is open"
   },
+  "home.group.switcher": {"text": "Prebacivanje između aplikacija", "from": "App switcher"},
+  "home.recents.actLast": {"text": "Pravo na poslednje", "from": "Straight to the last one"},
+  "home.recents.actNone": {"text": "Ništa", "from": "Nothing"},
+  "home.recents.actSwitcher": {"text": "Prebacivanje između aplikacija", "from": "App switcher"},
+  "home.recents.ask": {"text": "Prvo pitaj", "from": "Ask first"},
+  "home.recents.askDesc": {"text": "Pokazuje kuda prelazi. OK prebacuje, Nazad ostaje na Home.", "from": "Shows where it would go. OK switches, Back stays on Home."},
+  "home.recents.backAction": {"text": "Nazad na Glasshouse Home", "from": "Back on Glasshouse Home"},
+  "home.recents.backActionDesc": {"text": "Šta tu radi dugme Nazad. Dugme daljinskog podešeno na prebacivanje aplikacija radi u svakom slučaju.", "from": "What the Back button does there. A remote button set to App switcher works either way."},
+  "home.recents.backTo": {"text": "Nazad na {name}", "from": "Back to {name}"},
+  "home.recents.channel": {"text": "Poslednji kanal u prebacivanju aplikacija", "from": "Last channel in the app switcher"},
+  "home.recents.channelDesc": {"text": "Poslednji gledani IPTV kanal dobija svoju karticu.", "from": "The IPTV channel watched last gets a card of its own."},
+  "home.recents.inputs": {"text": "Ulazi u prebacivanju aplikacija", "from": "Inputs in the app switcher"},
+  "home.recents.inputsDesc": {"text": "HDMI ulazi i TV uživo kao kartice.", "from": "HDMI inputs and Live TV as cards."},
   "home.recents.title": {
     "text": "Nedavne aplikacije",
     "from": "Recent apps"
