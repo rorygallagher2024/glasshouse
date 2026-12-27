@@ -6844,14 +6844,14 @@ async function visitHomeInternetTv(browser, base, problems) {
   const now = Date.now(), half = 30 * 60000, at = Math.floor(now / half) * half;
   const leases = [], streams = [], outputs = {};
   let refuseOutput = false, holdOutput = false, finishOutput = null;
-  let guidePreview = 'home', guideView = 'compact';
+  let guidePreview = 'home', guideView = 'compact', guideProgress = 'line';
   let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, menuOverlay = 'appearance', transparent = false, iptvOpenLast = false, iptvBackPrevious = false, clockPosition = 'left';
   await page.route('**/api/home/**', route => {
     const url = new URL(route.request().url());
     const reply = body => route.fulfill({ json: body });
     if (url.pathname.endsWith('/catalogue')) return reply({ ok: true, layoutVersion: 1,
       layout: { search: !favourites, rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
-        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, radioScreen: !tv[0].radio ? 'nowPlaying' : guideView === 'detailed' ? 'waveform' : 'wireframe', guideOverlay, menuOverlay, inputBarTransparent: transparent, surfaceTone: 'blue-grey', iptvOpenLast, iptvBackPrevious, guideView, guidePreview, previewSize: 'large', picture: true },
+        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, radioScreen: !tv[0].radio ? 'nowPlaying' : guideView === 'detailed' ? 'waveform' : 'wireframe', guideOverlay, menuOverlay, inputBarTransparent: transparent, surfaceTone: 'blue-grey', iptvOpenLast, iptvBackPrevious, guideView, guideProgress, guidePreview, previewSize: 'large', picture: true },
       apps: [], devices: [], channels: [], iptv: favourites ? tv : [], iptvStatus: { count: favourites ? 2 : 0, lineup: 2, lineupRevision: 1, label: 'Home IPTV' },
       sources: { channels: 0, iptv: true }, order: { app: ['lg-home'], dev: [], ch: [], iptv: favourites ? ['p1:x1', 'p1:x2'] : [] } });
     if (url.pathname.endsWith('/search')) return reply({ ok: true, results: [] });
@@ -7032,6 +7032,7 @@ async function visitHomeInternetTv(browser, base, problems) {
       return preview.bottom <= document.getElementById('guide').getBoundingClientRect().top &&
         getComputedStyle(document.getElementById('source')).visibility === 'visible';
     })) fail('large Home preview covered the guide or hid the programme details');
+    if (!await page.isVisible('#gNow') || await page.locator('#guide .elapsed').count()) fail('expected only the time line');
     const guideRow = () => page.locator('#gBody .gr.focus').getAttribute('data-g');
     await key(34);
     await waitUntil(page, async () => await guideRow() === '1');
@@ -7137,6 +7138,7 @@ async function visitHomeInternetTv(browser, base, problems) {
     if (/playing/.test(await page.locator('#stage').getAttribute('class'))) fail('pressing Home did not close the player');
 
     // Preview the guide without enabling previews on the Home row.
+    guideProgress = 'fill';
     guideView = 'compact';
     guidePreview = 'on';
     livePreview = false;
@@ -7145,6 +7147,14 @@ async function visitHomeInternetTv(browser, base, problems) {
     await page.waitForSelector('.row[data-key="iptv"] .tile.focus');
     await key(457);
     await page.waitForSelector('#stage.guide-compact #preview.on');
+    await page.waitForSelector('#guide .gc.live[data-s] b');
+    if (!await page.evaluate(() => {
+      const fill = document.querySelector('#guide .gc.live .elapsed');
+      return fill && fill.offsetWidth <= fill.parentNode.offsetWidth &&
+        getComputedStyle(document.getElementById('gNow')).display === 'none' &&
+        !document.querySelector('#guide .gc:not(.live) .elapsed');
+    })) fail('the guide did not replace the line with shading on live programmes');
+    guideProgress = 'line';
     const hiddenWidgets = await page.evaluate(() => ['weather', 'info', 'board', 'news'].every(id => {
       const el = document.getElementById(id);
       el.classList.remove('none');

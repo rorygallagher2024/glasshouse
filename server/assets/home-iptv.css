@@ -237,6 +237,9 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
 /* A programme to come with a reminder set: an amber dot after its title. */
 .gc.rem b:after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#e9ad55;margin-left:10px;vertical-align:3px}
 .gc.live{background:#303236}
+.gc .elapsed{position:absolute;top:0;bottom:0;left:0;background:rgba(255,255,255,.14);pointer-events:none}
+.gc.focus .elapsed{top:2px;bottom:2px;border-radius:8px 0 0 8px}
+#guide.light-fill .gc.focus .elapsed{background:rgba(27,44,68,.2)}
 .blue-grey .gc,.blue-grey #guide.plain .gr{background:#181f29}
 .blue-grey .gc.live,.blue-grey #guide.plain .gr.focus,.blue-grey #guide:not(.plain) .gr.focus .gch{background:#303c49}
 .blue-grey .gc.past{background:#10151b}

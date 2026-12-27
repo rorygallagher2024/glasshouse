@@ -3235,6 +3235,10 @@
       return guide.days[it.id + '@' + ((it.epg || it).tuner ? tunerBlock(ms) : utcDay(ms))] === 'loading';
     }
 
+    function shadeProgress() {
+      return (h.layout() || {}).guideProgress === 'fill';
+    }
+
     function guideCells(it, focusRow, now, k) {
       var cells = '';
       var list = guideRowCells(it), focus = focusRow ? guideFocusCell(it, list) : null;
@@ -3242,7 +3246,13 @@
         var left = Math.max(0, (p.start - guide.start) * k), right = Math.min(GUIDE_LANE_PX, (p.end - guide.start) * k);
         var cls = 'gc' + (p.gap ? ' none' + (p.end <= now ? ' past' : '') : p.end <= now ? ' past' + (inArchive(it, p) ? ' arch' : '') : p.start <= now ? ' live' : hasReminder(it, p) ? ' rem' : '') +
           (!p.gap && recordingOf(it, p) ? ' recm' : '') + (p === focus ? ' focus' : '');
-        cells += '<div class="' + cls + '" data-s="' + p.start + '" style="left:' + Math.round(left) + 'px;width:' + Math.max(8, Math.round(right - left) - 4) + 'px">' +
+        var width = Math.max(8, Math.round(right - left) - 4), fill = '';
+        if (!p.gap && p.start <= now && now < p.end && shadeProgress()) {
+          // Measure from the visible edge so clipped programmes line up with the clock too.
+          var elapsed = Math.round((now - guide.start) * k) - Math.round(left);
+          fill = '<span class="elapsed" style="width:' + Math.max(0, Math.min(width, elapsed)) + 'px"></span>';
+        }
+        cells += '<div class="' + cls + '" data-s="' + p.start + '" style="left:' + Math.round(left) + 'px;width:' + width + 'px">' + fill +
           (p.gap ? '<b>' + esc(dayLoading(it, p.start) ? '\u2026' : t('home.tv.noListings', 'No listings')) + '</b>'
             : '<b>' + esc(p.title) + '</b><i>' + esc(hm(new Date(p.start)) + ' \u2013 ' + hm(new Date(p.end))) + '</i>') + '</div>';
       });
@@ -3328,7 +3338,7 @@
       var body = $('gBody'), visible = guideRowsShown();
       if (!(keepRows && updateGuideHighlight(body, visible, now, k)) && !renderGuideRows(body, visible, now, k)) return;
       var nowX = (now - guide.start) * k;
-      $('gNow').style.display = !guidePlain && nowX >= 0 && nowX <= GUIDE_LANE_PX ? 'block' : 'none';
+      $('gNow').style.display = !guidePlain && !shadeProgress() && nowX >= 0 && nowX <= GUIDE_LANE_PX ? 'block' : 'none';
       $('gNow').style.left = Math.round(112 + GUIDE_NAME_PX + nowX) + 'px';
       renderNow();
       followPreview();

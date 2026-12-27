@@ -3923,6 +3923,18 @@
     "from": "Detailed",
     "text": "Detaljan"
   },
+  "home.tv.guideProgress": {
+    "from": "Programme progress",
+    "text": "Tok emisije"
+  },
+  "home.tv.progressLine": {
+    "from": "Time line",
+    "text": "Vremenska linija"
+  },
+  "home.tv.progressFill": {
+    "from": "Two-tone shading",
+    "text": "Senčenje u dva tona"
+  },
   "home.tv.guideView": {
     "from": "Guide layout",
     "text": "Raspored vodiča"
