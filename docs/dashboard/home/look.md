@@ -2,6 +2,12 @@
 
 These are under **Home customisation** on the **Home** tab. Colours for the tiles are on the [Appearance tab](../appearance.md).
 
+With **Glasshouse Home** selected, hover over a starting layout to try it in **Preview**. Click a layout to apply it to the TV. The preview updates as you change the clock, rows, icons and background.
+
+Select the preview to enlarge it, or collapse **Preview** to give the controls more room. It shows an approximation of the first screen. Animated backgrounds are stills and live video stays on the TV.
+
+![The Home layout controls beside a preview of the clock, apps and inputs](../../screenshots/home-layout-preview.webp)
+
 ## Layout
 
 | Setting | What it does |

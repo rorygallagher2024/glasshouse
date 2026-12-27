@@ -40,6 +40,7 @@ function renderUsbPower(mode) {
   const row = q('row-usbpower'), sel = q('sel_usbpower');
   if (!row || !sel) return;
   row.hidden = mode === undefined;
+  q('usb-power-link').hidden = row.hidden;
   // Not under an open list.
   if (mode !== undefined && document.activeElement !== sel) sel.value = mode;
 }
@@ -260,6 +261,9 @@ function applyOptimistic(action, value) {
     setLease('alwaysReady', on);
     advPill('ar', 'btn_ar', on);
     arOffRow(on ? lastArOff : undefined);
+  } else if (action === 'alwaysReadyOffStart') {
+    lastArOff = standbyWindow(value);
+    setLease(action, lastArOff.start);
   } else if (action === 'alwaysReadyScreen') {
     const on = value === 'on' || value === true;
     setLease('alwaysReadyScreen', on);
@@ -314,6 +318,7 @@ function applyOptimistic(action, value) {
     setLease('deviceScans', on);
     advPill('devscans', 'btn_devscans', on);
   }
+  if (['alwaysReady', 'alwaysReadyScreen', 'alwaysReadyOffStart', 'quickBoot', 'wakeOnLan'].includes(action)) renderStandbyPreview();
 }
 
 // Tracks what the TV's field has actually received so far, so each keystroke

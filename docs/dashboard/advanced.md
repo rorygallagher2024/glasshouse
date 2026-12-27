@@ -2,9 +2,13 @@
 
 Power, timers, screen time limits, subtitles and TV updates. LG keeps most of these several menus deep. You see only the ones your TV has.
 
-![System tab: its views along the top, with Quick Boot, Stay connected when off, Always Ready, Nightly power-down and Wake-on-LAN in Power & standby](../screenshots/advanced.png)
-
 ## Power and standby
+
+**When the TV is off** shows what to expect when you switch off with the remote. With **Stay connected when off** on, the green hours show when the dashboard and Home Assistant can reach the TV. The striped hours show the nightly power-down. Change the start time to move the striped section.
+
+![Power and standby with a nightly power-down from 01:00 to 06:00](../screenshots/advanced.png)
+
+The timeline appears only when the TV reports its power-down hours. The clock on the TV illustration means **Always Ready** is on.
 
 | Setting | What it does |
 | :-- | :-- |
