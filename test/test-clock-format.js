@@ -79,6 +79,7 @@ var routes = require('../server/lib/routes');
 var controls = require('../server/lib/controls');
 var screensavers = require('../server/lib/screensavers');
 var clock = require('../server/lib/clock');
+require('../server/lib/say').init(path.join(__dirname, '../server/assets/i18n'));
 
 // What getPreferences answers: { timeFormat } or null for a TV without it.
 var answer = null;
@@ -257,6 +258,34 @@ function statsBody() {
   assert.strictEqual(jsonBody('/api/home/catalogue').clockHour12, false);
   assert.deepEqual(changes, [true, false]);
   console.log('  ✓ clockHour12 sets HH12 or HH24 in systemservice and updates every reader');
+})();
+
+// The language chosen on the TV app takes the place of the TV's own (#1717).
+(function testTvLanguage() {
+  var res = null, count = changes.length, saved = [];
+  controls.init({ luna: luna, config: config, writeSettings: function (patch, cb) { saved.push(patch); cb(null); } });
+  assert.strictEqual(clock.qtLocale(), 'de_DE');
+  controls.doControl('tvLanguage', 'sv', function (r) { res = r; });
+  assert.deepEqual(res, { ok: true });
+  assert.strictEqual(clock.qtLocale(), 'sv');
+  assert.strictEqual(changes.length, count + 1, 'announced, to restage the saver');
+  controls.doControl('tvLanguage', 'pt-br', function (r) { res = r; });
+  assert.strictEqual(clock.qtLocale(), 'pt_BR');
+  controls.doControl('tvLanguage', 'en', function (r) { res = r; });
+  assert.strictEqual(clock.qtLocale(), 'en_GB');
+  controls.doControl('tvLanguage', 'de', function (r) { res = r; });
+  assert.strictEqual(clock.qtLocale(), 'de_DE', 'the TV\'s own region where it speaks the same language');
+  ['xx', '../en', 'EN', null, 5].forEach(function (bad) {
+    controls.doControl('tvLanguage', bad, function (r) { res = r; });
+    assert.strictEqual(res.ok, false, String(bad));
+  });
+  assert.strictEqual(clock.language(), 'de', 'a refused one changes nothing');
+  controls.doControl('tvLanguage', '', function (r) { res = r; });
+  assert.deepEqual(res, { ok: true });
+  assert.strictEqual(clock.language(), '');
+  assert.deepEqual(saved.map(function (p) { return p.tvLanguage; }), ['sv', 'pt-br', 'en', 'de', '']);
+  assert.strictEqual(clock.qtLocale(), 'de_DE', 'back to the TV\'s own');
+  console.log('  ✓ a language chosen on the TV app is used in place of the TV\'s');
 })();
 
 // 6. Glasshouse Bar draws 12-hour or 24-hour time from /api/home/bar-open and /api/home/catalogue (#1855).

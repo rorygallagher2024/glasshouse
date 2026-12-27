@@ -159,6 +159,106 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.notStrictEqual(preloaded.document.body.className, 'on', 'a preload waits to be opened');
   console.log('  \u2713 a bar the server opens shows even when its page is hidden as it loads');
 
+  ['body', 'documentElement'].forEach(function (target) {
+    var above = page('?t=14', { glasshouse: 'habar', t: 14 });
+    assert.ok(above.answer('/api/ha/bar/state', state('aaa')));
+    above.fire('click', { target: above.document.getElementById('row') });
+    assert.strictEqual(above.document.body.className, 'on', 'a click on the bar leaves it open');
+    above.fire('click', { target: above.document[target] });
+    assert.notStrictEqual(above.document.body.className, 'on', 'a click on ' + target + ' closes the bar');
+  });
+  console.log('  \u2713 a click above the shade closes the bar');
+
+  // LG's Quick Access launches with no parameters: the page can be hidden as it
+  // loads and then shown with no relaunch, and being shown opens it.
+  function shownWithNoRelaunch(search) {
+    var bar = page(search);
+    bar.answer('/api/ha/bar/state', state('aaa'));
+    bar.advance(1000);
+    assert.notStrictEqual(bar.document.body.className, 'on', 'nothing is drawn while hidden');
+    bar.document.hidden = false;
+    bar.fire('visibilitychange');
+    bar.advance(400);
+    return bar;
+  }
+  var quick = shownWithNoRelaunch('?t=8');
+  assert.strictEqual(quick.document.body.className, 'on', 'a bar shown with no relaunch opens');
+  assert.ok(quick.answer('/api/ha/bar/state', state('aaa')), 'opening reads the state');
+  quick.advance(1000);
+  quick.fire('webOSRelaunch', { detail: {} });
+  assert.notStrictEqual(quick.document.body.className, 'on', 'the next launch closes it');
+
+  // A remote key's press the page never had is sent again: it must not close
+  // the bar it showed, and the next press does.
+  var again = shownWithNoRelaunch('?t=9');
+  again.advance(300);
+  again.fire('webOSRelaunch', { detail: { press: 5, repeat: true } });
+  assert.strictEqual(again.document.body.className, 'on', 'the press sent again leaves the bar open');
+  assert.ok(again.answer('/api/bar/seen?app=com.tvweb.habar&press=5', {}), 'and the server is told of it');
+  again.advance(300);
+  again.fire('webOSRelaunch', { detail: { press: 6 } });
+  assert.notStrictEqual(again.document.body.className, 'on', 'the next press closes it');
+
+  var fresh = shownWithNoRelaunch('?t=11');
+  fresh.advance(300);
+  fresh.fire('webOSRelaunch', { detail: { press: 6 } });
+  assert.notStrictEqual(fresh.document.body.className, 'on', 'a new press within the retry window closes the bar');
+
+  // A relaunch that does arrive opens the bar, and the wait then changes nothing.
+  var both = page('?t=10&preload=1');
+  both.answer('/api/ha/bar/state', state('aaa'));
+  both.document.hidden = false;
+  both.fire('visibilitychange');
+  both.fire('webOSRelaunch', { detail: { press: 5 } });
+  assert.strictEqual(both.document.body.className, 'on', 'the relaunch opens it at once');
+  assert.ok(both.answer('/api/ha/bar/state', state('aaa')));
+  both.advance(400);
+  assert.strictEqual(both.document.body.className, 'on', 'the bar stays open');
+  assert.ok(!both.answer('/api/ha/bar/state', state('aaa')), 'and is not opened a second time');
+  console.log('  \u2713 a bar shown with no relaunch opens, and a press sent again does not close it');
+
+  // A number key on a closing page (Quick Access being held) keeps the page. A
+  // relaunch opens it again, and with none it still goes.
+  function closingWithNumber() {
+    var v = page('?t=12', { glasshouse: 'habar' });
+    v.answer('/api/ha/bar/state', state('aaa'));
+    v.advance(1000);
+    v.fire('keydown', { keyCode: 461, preventDefault: function () {} });
+    v.advance(60);
+    v.fire('keydown', { keyCode: 56, preventDefault: function () {} });
+    v.advance(600);
+    assert.strictEqual(v.closedCount(), 0, 'the page waits');
+    return v;
+  }
+  var held8 = closingWithNumber();
+  held8.fire('webOSRelaunch', { detail: {} });
+  assert.strictEqual(held8.document.body.className, 'on', 'the relaunch opens it again');
+  held8.advance(2000);
+  assert.strictEqual(held8.closedCount(), 0, 'and it stays');
+  var tapped8 = closingWithNumber();
+  tapped8.advance(1000);
+  assert.strictEqual(tapped8.closedCount(), 1, 'with no relaunch it closes after the wait');
+
+  // A brief showing must not open the bar before the next relaunch arrives.
+  var shownAgain = page('?t=90&preload=1');
+  shownAgain.answer('/api/ha/bar/state', state('aaa'));
+  shownAgain.advance(1000);
+  shownAgain.document.hidden = false;
+  shownAgain.fire('visibilitychange');
+  shownAgain.fire('webkitvisibilitychange');
+  shownAgain.advance(100);
+  shownAgain.document.hidden = true;
+  shownAgain.fire('visibilitychange');
+  shownAgain.fire('webkitvisibilitychange');
+  shownAgain.advance(250);
+  shownAgain.document.hidden = false;
+  shownAgain.fire('visibilitychange');
+  shownAgain.fire('webkitvisibilitychange');
+  shownAgain.advance(350);
+  shownAgain.fire('webOSRelaunch', { detail: {} });
+  shownAgain.advance(100);
+  assert.strictEqual(shownAgain.document.body.className, 'on', 'the relaunch after a brief hiding leaves the bar open');
+
   var live = page('?t=6', { glasshouse: 'habar' });
   live.answer('/api/ha/bar/state', state('aaa'));
   var row = live.document.getElementById('row');
@@ -296,6 +396,10 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_humidity&hours=24', none), 'and back to the day');
   assert.ok(/\bopen\b/.test(card.className), 'the card is still up');
   console.log('  \u2713 the pointer clicks the arrows, and a reading without statistics stops at a day');
+
+  r.fire('click', { target: r.document.body });
+  assert.ok(!/\bopen\b/.test(card.className), 'a click outside the card closes it');
+  assert.strictEqual(r.document.body.className, 'on', 'and leaves the bar open');
 
   console.log('ALL test-habar-page.js assertions passed!');
 }

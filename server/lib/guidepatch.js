@@ -42,7 +42,7 @@
 var fs = require('fs');
 var path = require('path');
 var crypto = require('crypto');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var util = require('./util');
 
 var COMPOSITOR = 'surface-manager-daemon.service';
@@ -150,6 +150,23 @@ var LIBRARIES = {
             { at: 0x18ab2, was: '3ff4d8aa', now: 'aff30080' }
           ]
         }
+      },
+      '5deaf1026c6a20e8f795ba9a530f26c209bdcb08634e40df61451e130c737bde': {
+        tv: 'OLED65G33LA, webOS 11.2.0, firmware 43.21.71, and OLED65C45LA, webOS 11.2.0, firmware 43.21.96',
+        sets: {
+          bar: [
+            // The OLED48C31LA's changes. The function that launches LG's settings is before
+            // launchHomeApp here (0xcdc0), so the call goes back to it.
+            { at: 0xd76e, was: '3046f8f7d8ebbc49', now: 'fff727fb00f050b8' },
+            { at: 0xcdee, was: '15', now: '11' },
+            { at: 0xcdf9, was: '75', now: '74' },
+            { at: 0xce26, was: '1d2380f81d', now: '142380f814' },
+            { at: 0xcf0c, was: '929401007494', now: '72ff01005cff' },
+            { at: 0x2cd70, was: '0000000000000000000000000000000000', now: '636f6d2e74767765622e686f6d65626172' },
+            { at: 0x2cd90, was: '0000000000000000000000000000000000000000', now: '7b22676c617373686f757365223a22626172227d' },
+            { at: 0x193d2, was: '3ff4d8aa', now: 'aff30080' }
+          ]
+        }
       }
     }
   },
@@ -200,6 +217,7 @@ var mountsFn = null;
 var cached = null;
 var copyNumber = 0;
 var lunaFn = null;
+var restartingFn = function () {};
 var overrideDir = PROFILE_OVERRIDE_DIR;
 var profileWaitMs = PROFILE_WAIT_MS;
 var profilePollMs = PROFILE_POLL_MS;
@@ -216,6 +234,7 @@ function init(opts) {
   mountInfoFile = opts.mountInfo || '/proc/self/mountinfo';
   mountsFn = opts.mounts || null;
   lunaFn = opts.luna || null;
+  restartingFn = opts.restarting || function () {};
   overrideDir = opts.profileOverrideDir || PROFILE_OVERRIDE_DIR;
   profileWaitMs = typeof opts.profileWaitMs === 'number' ? opts.profileWaitMs : PROFILE_WAIT_MS;
   profilePollMs = typeof opts.profilePollMs === 'number' ? opts.profilePollMs : PROFILE_POLL_MS;
@@ -531,7 +550,8 @@ function needsApply(want) {
  * Mounts the libraries with the changes wanted ({ guide: whether, input: an
  * id or '', bar: whether, blocked: key codes }) over LG's, and restarts the
  * compositor once to read them. Where they are as wanted already nothing is
- * done. cb({ ok, restarted, error }).
+ * done. init's restarting() is told just before the restart, while the TV still
+ * names what is in front. cb({ ok, restarted, error }).
  */
 function apply(want, cb) {
   var p = plan(want);
@@ -575,6 +595,7 @@ function mountJobs(st, jobs, wanted, cb) {
       dropOldCopies(kept);
       var changed = after.applied.guide || !!after.applied.input || after.applied.bar || after.applied.blocked.length > 0;
       console.log('guidepatch: the key handlers are ' + (changed ? 'changed' : 'LG\'s again') + ' (matching ' + (after.tv || st.tv) + ' build), restarting the compositor');
+      restartingFn();
       return restartCompositor(function (restartErr) {
         if (!restartErr) return cb({ ok: true, restarted: true });
         fallBack(restartErr, function () { cb({ ok: false, restarted: true, error: 'restart' }); });

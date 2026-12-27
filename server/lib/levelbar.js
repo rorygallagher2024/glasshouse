@@ -343,7 +343,8 @@ var COMPOSITOR_BAR_QML = [
   '    // The Colour setting of the Appearance tab: the pill, dial and slim bar are drawn on this. The',
   '    // blue-grey is the middle of the bars\' gradient (inputbar-app\'s #2a3540 to #0c121b), as the graphite is.',
   '    property bool blueGrey: false',
-  '    property color face: blueGrey ? "#F01B242E" : "#F0222224"',
+  '    property bool black: false',
+  '    property color face: black ? "#000000" : blueGrey ? "#F01B242E" : "#F0222224"',
   '    property color ink: Qt.rgba(tone, tone, tone, 1)',
   '    property color faint: Qt.rgba(tone, tone, tone, 0.22)',
   '    // Whether every picture of LG\'s bar loaded from this TV.',
@@ -806,6 +807,7 @@ function filterConfig() {
     '        glasshouseVolumeStyle = value.volumeStyle === "dial" || value.volumeStyle === "slim" ? value.volumeStyle : "lg";',
     '        glasshouseVolumeDim = value.volumeHdrDim !== false;',
     '        glasshouseBlueGrey = value.blueGrey === true;',
+    '        glasshouseBlack = value.black === true;',
     '        if (!glasshouseSpeaker) glasshouseSpeakerClear();',
     '        else if (glasshouseSpeakerLast) glasshouseSpeakerApply(glasshouseSpeakerLast);',
     '        if (glasshouseOsd || glasshouseSpeakerLevel >= 0 || glasshouseVolumeStyle !== "lg") glasshouseVolumeSync(glasshouseCompositorBar());',
@@ -847,6 +849,7 @@ function filterShow(inputBarId) {
     'var glasshouseVolumeStyle = "lg";',
     'var glasshouseVolumeDim = true;',
     'var glasshouseBlueGrey = false;',
+    'var glasshouseBlack = false;',
     'var glasshouseHdr = false;',
     // views is the compositor's key-filter item's own property, reached by
     // name from the filter's scope; its volume view's parent is the layer
@@ -901,6 +904,7 @@ function filterShow(inputBarId) {
     '        bar.hdrDim = glasshouseVolumeDim;',
     '        bar.hdr = glasshouseHdr;',
     '        bar.blueGrey = glasshouseBlueGrey;',
+    '        bar.black = glasshouseBlack;',
     '        if (glasshouseVolumeStyle === "lg" || bar.audio) return;',
     '        var reader = Qt.createQmlObject(' + JSON.stringify('import QtQuick 2.4\nimport WebOSCompositorBase 1.0\nQtObject { property var service: LS.audioService }') + ', bar, "glasshouseAudio");',
     '        if (reader && reader.service) bar.audio = reader.service;',
@@ -963,7 +967,7 @@ function filterShow(inputBarId) {
     '    try { if (bar && bar.show(level, glasshouseOsdStyle) === true) return; } catch (e) {}',
     '    if (press === glasshouseOsdPress) return;',
     '    glasshouseOsdPress = press;',
-    '    try { applicationManager.launch(' + JSON.stringify(inputBarId) + ', JSON.stringify({ "glasshouse": "osd", "kind": "brightness", "level": level, "style": glasshouseOsdStyle, "blueGrey": glasshouseBlueGrey ? true : undefined })); } catch (e) {}',
+    '    try { applicationManager.launch(' + JSON.stringify(inputBarId) + ', JSON.stringify({ "glasshouse": "osd", "kind": "brightness", "level": level, "style": glasshouseOsdStyle, "blueGrey": glasshouseBlueGrey ? true : undefined, "black": glasshouseBlack ? true : undefined })); } catch (e) {}',
     '}'
   ].join('\n');
 }

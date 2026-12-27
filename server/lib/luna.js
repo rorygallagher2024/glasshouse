@@ -383,12 +383,14 @@ var BUS_REFUSED = /denied|not allowed|permission|was not handled/i;
 //   - com.webos.service.audio/master/* crashes audiod (libc.so.6 segfault) when
 //     called over palmbus on webOS 7 and 10 (#1874), dropping HDMI ARC back to
 //     TV speakers, and is refused or unanswered on webOS 5, 6, 7, 9 and 10;
+//   - com.webos.service.arccontroller/getARCState restarts that service when
+//     called over palmbus on webOS 5.6 (a CX), dropping ARC the same way;
 //   - changes that went unanswered over palmbus on a tried webOS version. A
 //     change is not sent twice, so the first on each TV would be lost:
 //     preloadmanager/setPreloadPolicy (webOS 6.5, 7.3 and 7.6: #1844, #1874,
 //     #2187), applicationManager/launch (webOS 7.3: #1873) and
 //     tvpower/power/powerOff (webOS 10.2: #1871).
-var BUS_NEVER = /^com\.webos\.service\.audio\/master\/|^com\.webos\.service\.preloadmanager\/setPreloadPolicy$|^com\.webos\.applicationManager\/launch$|^com\.webos\.service\.tvpower\/power\/powerOff$/;
+var BUS_NEVER = /^com\.webos\.service\.audio\/master\/|^com\.webos\.service\.preloadmanager\/setPreloadPolicy$|^com\.webos\.applicationManager\/launch$|^com\.webos\.service\.tvpower\/power\/powerOff$|^com\.webos\.service\.arccontroller\/getARCState$/;
 var READ_METHOD = /^(get|list|is|has|query|read|search|check|find|status|describe|count)/i;
 var SILENT_LIMIT = 5;
 var BUS_REST_MS = 10 * 60 * 1000;

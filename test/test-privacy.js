@@ -631,7 +631,10 @@ test('additional advertising, ACR and APM hosts are blocked on both tiers, inclu
       'eic.cdpbeacon2.lgtvcommon.com', 'ruc.cdpbeacon.lgtvcommon.com',
       'lgad.cjpowercast.com', 'lgads.tv', 'ad-inserter.alphonso.tv',
       'config-overlay-ads.alphonso.tv', 'eic-rum.elsa.lgecloudapm.com',
-      'lgecloudapm.com', 'tracking.lgtvsdp.com'];
+      'lgecloudapm.com', 'tracking.lgtvsdp.com',
+      'eu-acr21.alphonso.tv', 'eu-acr111.alphonso.tv', 'eu-bl-server.alphonso.tv',
+      'eu-clockskew.alphonso.tv', 'cdn-aas-campaigns.alphonso.tv',
+      'eu-ssp-pix.adstk.io', 'media.bidr.io'];
     ['ads', 'full'].forEach(function (mode) {
       var table = privacy.adBlockHostsTable(mode);
       names.forEach(function (name) { assert.ok(sinkholed(table, name), mode + ': ' + name); });

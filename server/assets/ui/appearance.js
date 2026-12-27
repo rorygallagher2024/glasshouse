@@ -1,4 +1,4 @@
-// The Appearance tab: the colour and transparency shared by the bars and Glasshouse Settings.
+// The Appearance tab: the colour and transparency shared by the bars and Glasshouse Settings, and the Magic Remote pointer.
 
 // The status it was last drawn from, and whether a choice is on its way to the TV.
 let appearanceStatus = null;
@@ -25,18 +25,25 @@ async function loadAppearance() {
 function renderAppearance() {
   const st = appearanceStatus;
   if (!st || !st.layout) return;
-  const blueGrey = st.layout.surfaceTone === 'blue-grey';
-  const transparent = st.layout.inputBarTransparent === true;
+  const tone = st.layout.surfaceTone;
+  const blueGrey = tone === 'blue-grey', black = tone === 'black';
+  // Black is always solid; the choice made for the others is kept for them.
+  const transparent = st.layout.inputBarTransparent === true && !black;
   const locked = appearanceSaving || st.writable === false;
   const shown = q('appearance-preview');
   shown.classList.toggle('blue-grey', blueGrey);
+  shown.classList.toggle('black', black);
   shown.classList.toggle('transparent', transparent);
   const colour = q('appearance-colour');
-  colour.value = blueGrey ? 'blue-grey' : 'graphite';
+  colour.value = blueGrey || black ? tone : 'graphite';
   colour.disabled = locked;
   const btn = q('appearance-transparent');
   updateToggle(btn, { cls: transparent ? 'good' : 'idle', label: transparent ? t('common.on', 'On') : t('common.off', 'Off'), on: transparent });
-  btn.disabled = locked;
+  btn.disabled = locked || black;
+  q('appearance-black-note').hidden = !black;
+  const pointer = st.layout.showPointer !== false, pointerBtn = q('appearance-pointer');
+  updateToggle(pointerBtn, { cls: pointer ? 'good' : 'idle', label: pointer ? t('common.on', 'On') : t('common.off', 'Off'), on: pointer });
+  pointerBtn.disabled = locked;
 }
 
 // Drawn at once, and drawn back if the TV refuses it.
@@ -58,4 +65,8 @@ async function saveAppearance(patch) {
 
 function toggleAppearanceTransparent() {
   if (appearanceStatus) saveAppearance({ inputBarTransparent: appearanceStatus.layout.inputBarTransparent !== true });
+}
+
+function toggleAppearancePointer() {
+  if (appearanceStatus) saveAppearance({ showPointer: appearanceStatus.layout.showPointer === false });
 }

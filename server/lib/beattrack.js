@@ -64,6 +64,8 @@ var HOLD_FACTOR = 0.2;
 // The period is left alone through a breakdown, where it wandered 7% on the
 // first recording, and kept within this of the tempo the lock began with.
 var PERIOD_LEEWAY = 0.04;
+// The lows between the beats have to be this much stronger than on them for the two to change places.
+var KICK_SHARE = 1.3;
 
 /**
  * @param {number} fps analysis frames a second
@@ -205,24 +207,40 @@ function create(fps) {
     return { period: refined, confidence: best / (total / (maxLag - minLag + 1)) };
   }
 
+  // How strongly beats this many frames back from the newest, and every period before, meet the rises v gives.
+  function comb(v, n, period, phase) {
+    var s = 0;
+    var weight = 1;
+    for (var k = 0; k < 16; k++) {
+      var pos = n - 1 - phase - k * period;
+      if (pos < 1) break;
+      var i0 = Math.floor(pos);
+      var f = pos - i0;
+      s += weight * (v(i0) * (1 - f) + v(i0 + 1 < n ? i0 + 1 : i0) * f);
+      weight *= 0.85;
+    }
+    return s;
+  }
+
   // Fractional frames back from the newest frame to the most recent beat.
   function estimatePhase(e, n, period) {
     var best = -1;
     var bestPhase = 0;
+    function all(i) { return e[i]; }
     for (var phase = 0; phase < period; phase += 0.25) {
-      var s = 0;
-      var weight = 1;
-      for (var k = 0; k < 16; k++) {
-        var pos = n - 1 - phase - k * period;
-        if (pos < 1) break;
-        var i0 = Math.floor(pos);
-        var f = pos - i0;
-        s += weight * (e[i0] * (1 - f) + e[i0 + 1 < n ? i0 + 1 : i0] * f);
-        weight *= 0.85;
-      }
+      var s = comb(all, n, period, phase);
       if (s > best) { best = s; bestPhase = phase; }
     }
-    return bestPhase;
+    // An open hat between the beats can outdo the kick on them, and the beat
+    // is where the kick is: half a beat on if the lows are clearly there.
+    function lows(i) { return at(low, frameNo - n + i); }
+    function lowsNear(centre) {
+      var top = 0;
+      for (var d = -2; d <= 2; d++) top = Math.max(top, comb(lows, n, period, mod(centre + d, period)));
+      return top;
+    }
+    var other = mod(bestPhase + period / 2, period);
+    return lowsNear(other) > KICK_SHARE * lowsNear(bestPhase) ? other : bestPhase;
   }
 
   function frameTime(absFrame) {

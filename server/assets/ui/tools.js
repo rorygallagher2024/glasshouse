@@ -6,8 +6,9 @@ let toolsLevel = 'all';
 let toolsQuery = '';
 let toolsLive = true;
 let toolsAutoScroll = true;
-// Whether Copy, Export and Copy raw take private details out. On unless
-// unticked: a log is most often copied to be posted somewhere public.
+// Whether the log, on the page and in what Copy and Export give, has its
+// private details taken out. On unless unticked: a log is most often copied,
+// or photographed, to be posted somewhere public.
 let toolsRedact = true;
 let toolsEntries = [];
 // The open row, by what it is rather than where: new lines on a live tab move
@@ -53,8 +54,22 @@ function redactToolsText(str) {
     .replace(/\b(?!(?:127\.0\.0\.1|0\.0\.0\.0)\b)(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\b/g, '<IP>');
 }
 
+// An entry's texts as they are shown. The page is drawn again on every poll, so
+// each entry is worked out once.
+const toolsHidden = new WeakMap();
+function shownEntry(e) {
+  if (!toolsRedact) return e;
+  let hidden = toolsHidden.get(e);
+  if (!hidden) {
+    hidden = { msg: redactToolsText(e.msg), proc: redactToolsText(e.proc), raw: redactToolsText(e.raw) };
+    toolsHidden.set(e, hidden);
+  }
+  return hidden;
+}
+
 function setToolsRedact(on) {
   toolsRedact = !!on;
+  renderToolsLogs();
 }
 
 function setToolsSwitch(id, on) {
@@ -291,13 +306,14 @@ function renderToolsLogs() {
     const uptime = e.mono != null ? t('tools.uptimeOffset', '+{sec}s uptime', { sec: e.mono.toFixed(1) }) : '';
     const fullTimeTip = esc(e.ts + (uptime ? ' (' + uptime + ')' : ''));
     const lvl = levelShort(e.level);
-    const displayMsg = e.msg;
+    const shown = shownEntry(e);
+    const displayMsg = shown.msg;
     // Glasshouse lines start with their process ("mqtt: ..."), which the
     // Process column already shows.
-    const rowMsg = e.proc && displayMsg && displayMsg.indexOf(e.proc + ': ') === 0
-      ? displayMsg.slice(e.proc.length + 2) : displayMsg;
-    const displayRaw = e.raw;
-    const displayProc = e.proc;
+    const displayRaw = shown.raw;
+    const displayProc = shown.proc;
+    const rowMsg = displayProc && displayMsg && displayMsg.indexOf(displayProc + ': ') === 0
+      ? displayMsg.slice(displayProc.length + 2) : displayMsg;
 
     let detailHtml = '';
     if (isExpanded) {
@@ -460,8 +476,7 @@ function toggleToolsLogDetail(idx) {
 // One line per entry, as Copy and Export both give it, with private details
 // taken out while Redact is on.
 function logLine(e) {
-  const msg = toolsRedact ? redactToolsText(e.msg) : e.msg;
-  const proc = toolsRedact ? redactToolsText(e.proc) : e.proc;
+  const { msg, proc } = shownEntry(e);
   return `[${e.ts}] [${e.source.toUpperCase()}] [${levelShort(e.level)}] [${proc}] ${msg}`;
 }
 
@@ -516,7 +531,7 @@ async function copyToolsRaw(idx, btn) {
   const filtered = getFilteredEntries();
   const e = filtered[idx];
   if (!e) return;
-  const raw = toolsRedact ? redactToolsText(e.raw) : e.raw;
+  const { raw } = shownEntry(e);
   try {
     await copyToClipboard(raw);
     if (btn) {

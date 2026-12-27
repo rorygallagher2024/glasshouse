@@ -11,7 +11,7 @@
  *               report that it works or that it does not
  *   unsupported known not to work, for the reason given: not offered
  *
- * A test report moves a version into `tried` here; docs/tested-tvs.md says
+ * A test report moves a version into `tried` here; docs/features-by-version.md says
  * why each `from` and `upTo` is where it is, with what was found on the TV. Features whose failure can
  * need the TV unplugged (custom screen savers on webOS 12 and later, tile
  * hiding) are not in this table: they keep their own confirmation.
@@ -29,22 +29,33 @@ var FEATURES = {
     title: 'Glasshouse Home',
     tried: [2, 3, 4, 5, 6, 7, 9, 10, 11]
   },
-  // The input bar and Glasshouse Bar: overlay apps opened by the remote key
-  // filter, which webOS 3 does not have and which, from webOS 11, cannot hand
+  // The input bar and Glasshouse Settings: overlay apps opened by the remote key
+  // filter, which webOS 2 and 3 do not have and which, from webOS 11, cannot hand
   // a key to an app of Glasshouse's own. One entry, as both open the same way;
   // a report names the one it came from.
   inputBar: {
-    title: 'Glasshouse Bar and the input bar',
-    parts: ['The input bar', 'Glasshouse Bar', 'Glasshouse Settings'],
+    title: 'The input bar and Glasshouse Settings',
+    parts: ['The input bar', 'Glasshouse Settings'],
     tried: [4, 5, 6, 7, 9, 10],
     from: 4,
     upTo: 10,
     tooOld: function () {
-      return msg('srv.compat.bar.old', 'webOS 3 has no remote key filters, which open the input bar and Glasshouse Bar.');
+      return msg('srv.compat.bar.old', 'webOS 2 and 3 have no remote key filters, which open the input bar.');
     },
     tooNew: function () {
       return msg('srv.compat.bar.new', 'From webOS 11 the remote\'s keys are LG\'s own, and cannot open an app of Glasshouse\'s.');
     }
+  },
+  // Glasshouse Bar opens as the input bar does, and on webOS 2 from the Magic
+  // Remote's Home button, taken before LG's ribbon (lib/homerelay).
+  homeBar: {
+    title: 'Glasshouse Bar',
+    tried: [2, 4, 5, 6, 7, 9, 10],
+    from: 2,
+    upTo: 10,
+    not: [3],
+    tooOld: function () { return FEATURES.inputBar.tooOld(); },
+    tooNew: function () { return FEATURES.inputBar.tooNew(); }
   },
   // One-shot luna calls through LG's palmbus binding (lib/palmbus.js): on by
   // default where tried, offered with a switch elsewhere. Never refused: where
@@ -71,7 +82,7 @@ function standing(id, version) {
   var f = FEATURES[id];
   var m = major(version);
   if (!f || m === null) return 'untried';
-  if (m < f.from || (f.upTo !== undefined && m > f.upTo)) return 'unsupported';
+  if (m < f.from || (f.upTo !== undefined && m > f.upTo) || (f.not && f.not.indexOf(m) !== -1)) return 'unsupported';
   return f.tried.indexOf(m) !== -1 ? 'tried' : 'untried';
 }
 
@@ -121,7 +132,7 @@ function info(id, tv, part) {
   var out = { standing: s, webos: tv.webos || null };
   if (s === 'unsupported') {
     var m = major(tv.webos);
-    out.reason = f.from !== undefined && m < f.from ? f.tooOld() : f.tooNew();
+    out.reason = f.upTo !== undefined && m > f.upTo ? f.tooNew() : f.tooOld();
   }
   if (s === 'untried') out.report = { problem: issueUrl(id, false, tv, part), works: issueUrl(id, true, tv, part), details: details(id, tv, part) };
   return out;

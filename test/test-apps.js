@@ -166,6 +166,26 @@ test('uninstallApp invokes appInstallService and waits for removal from listApps
   });
 });
 
+test('uninstallApp says when a copy built into the TV is left', function (done) {
+  init({
+    luna: function (uri, params, cb) {
+      if (uri === 'com.webos.appInstallService/remove') return cb({ returnValue: true });
+      if (uri === 'com.webos.applicationManager/listApps') {
+        return cb({ apps: [{ id: 'netflix', folderPath: '/mnt/otncabi/usr/palm/applications/netflix' }] });
+      }
+      cb({ returnValue: false });
+    },
+    config: { allowControl: true }
+  });
+  var asked = Date.now();
+  apps.uninstallApp('netflix', function (res) {
+    assert.strictEqual(res.ok, true);
+    assert.strictEqual(res.builtIn, true);
+    assert.ok(Date.now() - asked < 10000, 'not held for an app that never goes');
+    if (done) done();
+  });
+});
+
 test('readHiddenAppsList filters out protected IDs', function () {
   var hiddenFile = '/var/lib/tvweb/hidden_apps';
   mockEnv.files[hiddenFile] = 'com.webos.app.igallery\ncom.webos.app.livetv\ncom.webos.app.music\n';
@@ -531,7 +551,7 @@ test('only webOS 2 hides with removeLaunchPoint, though later versions have its 
   });
 });
 
-test('tile hiding on webOS 10-11 uses blockSystemApp, settles launchPoints, and rolls back refused hides', function (done) {
+test('tile hiding where sam has the blockSystemApp schema and no release (webOS 9) nudges it, settles launchPoints, and rolls back refused hides', function (done) {
   var blockSchema = '/etc/palm/schemas/sam/applicationManager.blockSystemApp.schema';
   var galleryJson = '/usr/palm/applications/com.webos.app.gallery/appinfo.json';
   var musicJson = '/usr/palm/applications/com.webos.app.music/appinfo.json';
@@ -554,6 +574,7 @@ test('tile hiding on webOS 10-11 uses blockSystemApp, settles launchPoints, and 
   var visibleState = { 'com.webos.app.gallery': true, 'com.webos.app.music': true };
   var applyVisibility = { 'com.webos.app.gallery': true };
   var samCalls = [];
+  var list = [];
   var mountedTargets = {};
   ran = [];
 
@@ -574,17 +595,19 @@ test('tile hiding on webOS 10-11 uses blockSystemApp, settles launchPoints, and 
 
   var mockLuna = function (uri, params, cb) {
     if (uri === 'com.webos.service.config/getConfigs') {
-      return cb({ returnValue: true, configs: {}, missingConfigs: [samrescan.KEY] });
+      var configs = {};
+      configs[samrescan.KEY] = list;
+      return cb({ returnValue: true, configs: configs });
     }
-    if (uri === 'com.webos.applicationManager/blockSystemApp') {
-      samCalls.push(['block', params.id, params.forceBlockSystemApp]);
-      return cb({ returnValue: true });
-    }
-    if (uri === 'com.webos.applicationManager/releaseBlockSystemApp') {
-      samCalls.push(['release', params.id]);
-      if (params.id in applyVisibility) visibleState[params.id] = applyVisibility[params.id];
+    if (uri === 'com.webos.service.config/setConfigs') {
+      list = params.configs[samrescan.KEY];
       // com.webos.app.music is absent from applyVisibility so it stays visible (simulating refusal)
+      Object.keys(applyVisibility).forEach(function (id) { visibleState[id] = applyVisibility[id]; });
       return cb({ returnValue: true });
+    }
+    if (/lockSystemApp$/.test(uri)) {
+      samCalls.push(params.id);
+      return cb({ returnValue: false, errorText: 'Unknown method', errorCode: -1 });
     }
     if (uri === 'com.webos.applicationManager/getAppInfo') {
       return cb({ returnValue: true, appInfo: { id: params.id, visible: visibleState[params.id] !== false } });
@@ -617,10 +640,8 @@ test('tile hiding on webOS 10-11 uses blockSystemApp, settles launchPoints, and 
     apps.hideTile('com.webos.app.gallery', function (h) {
       assert.strictEqual(h.ok, true, h.error);
       assert.strictEqual(h.hidden, true);
-      assert.deepEqual(samCalls, [
-        ['block', 'com.webos.app.gallery', false],
-        ['release', 'com.webos.app.gallery']
-      ]);
+      assert.deepEqual(samCalls, [], 'no app is blocked');
+      assert.deepEqual(list, [], 'the list is back as it was');
       assert.ok(mockEnv.files[hiddenFile].indexOf('com.webos.app.gallery') !== -1);
       assert.ok(!ran.some(function (c) { return /kill|systemctl|initctl/.test(c); }), 'never restarted sam for hideTile');
 

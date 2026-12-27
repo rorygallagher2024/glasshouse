@@ -360,17 +360,27 @@
       var l = tracks.list(v);
       if (!tvStream.serverTracks) return streamEvent('tracks', { audio: l.audio.length, text: l.text.length, listed: v.audioTracks ? 'yes' : 'no' });
       var it = tvStream.item;
-      deps.getJson('/api/iptv/tracks?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key), function (r) {
-        if (gen !== tvStream.gen) return;
-        tvStream.serverAudio = r && r.ok && r.audio ? { audio: r.audio, chosen: r.chosen } : null;
-        tvStream.serverText = r && r.ok && r.text ? r.text : [];
-        // The subtitle language chosen last, where the channel's teletext has it.
-        var want = tracks.preferredText();
-        if (!tvStream.subsPage && want !== 'off') {
-          for (var i = 0; i < tvStream.serverText.length; i++) if (tvStream.serverText[i].lang === want) { startSubs(tvStream.serverText[i].page); break; }
-        }
-        streamEvent('tracks', { audio: tvStream.serverAudio ? tvStream.serverAudio.audio.length : 0, text: tvStream.serverText.length, listed: 'relay' });
-      });
+      /*
+       * A channel recorded for Pause answers from the recording's tap, which
+       * reads the tables when Home asks and may still be reading them: an
+       * empty answer on a recording is asked for again a few times, so the
+       * Blue list and the chosen language arrive without another press.
+       */
+      function read(tried) {
+        deps.getJson('/api/iptv/tracks?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key), function (r) {
+          if (gen !== tvStream.gen) return;
+          tvStream.serverAudio = r && r.ok && r.audio ? { audio: r.audio, chosen: r.chosen } : null;
+          tvStream.serverText = r && r.ok && r.text ? r.text : [];
+          if (!tvStream.serverText.length && tvStream.timeshift && tried < 3) return setTimeout(function () { read(tried + 1); }, 1500);
+          // The subtitle language chosen last, where the channel's teletext has it.
+          var want = tracks.preferredText();
+          if (!tvStream.subsPage && want !== 'off') {
+            for (var i = 0; i < tvStream.serverText.length; i++) if (tvStream.serverText[i].lang === want) { startSubs(tvStream.serverText[i].page); break; }
+          }
+          streamEvent('tracks', { audio: tvStream.serverAudio ? tvStream.serverAudio.audio.length : 0, text: tvStream.serverText.length, listed: 'relay' });
+        });
+      }
+      read(0);
     }
 
     function serverTextList() {
@@ -435,7 +445,7 @@
     }
     function drawSubs() {
       var sb = tvStream.subs, v = deps.videoEl();
-      if (!sb || !v || sb.latest < 0 || !tvStream.playing) return deps.showSubs && deps.showSubs(null);
+      if (!sb || !v || sb.latest < 0 || (!tvStream.playing && !tvStream.paused)) return deps.showSubs && deps.showSubs(null);
       var t = Math.round(v.currentTime * 90000), now;
       // Home's own player always counts from the first.
       var mode = tvStream.engine !== 'mse' && Math.abs(ptsDiff(t, sb.latest)) < 120 * 90000 ? 'pts' : 'start';
@@ -491,6 +501,8 @@
       return true;
     }
 
+    // Which page a lease is from, and how many it has sent: the server tells the later by it.
+    var pageId = Date.now(), leases = 0;
     /*
      * One stream at a time, through the preview's <video>. Each start bumps the
      * generation, which strands any reply, timer or retry from the last; the
@@ -643,7 +655,9 @@
       tvStream.leaseTimer = null;
       var send = function () {
         var full = on && deps.isFullOpen() && !tvStream.paused;
-        deps.postJson('/api/iptv/lease', { on: on, full: full, open: on && deps.isFullOpen(), radio: !!(full && tvStream.radio) }, function (r) {
+        var body = { on: on, full: full, open: on && deps.isFullOpen(), radio: !!(full && tvStream.radio), page: pageId, n: ++leases };
+        if (body.open && tvStream.item && !tvStream.catchup) body.channel = tvStream.item.pl + ':' + tvStream.item.key;
+        deps.postJson('/api/iptv/lease', body, function (r) {
           if (r && deps.onLease) deps.onLease(r);
         });
       };
@@ -866,7 +880,7 @@
         // As shown now: the preview may have become the player while this was asked for.
         v.muted = tvStream.muted;
         v.defaultMuted = tvStream.muted;
-        var startedAt = Date.now(), lastTime = -1, lastMove = 0, steadyFrom = 0, nudged = false, kickedAt = 0, skippedTo = -1;
+        var startedAt = Date.now(), lastTime = -1, lastMove = 0, steadyFrom = 0, nudged = false, kickedAt = 0, skippedTo = -1, begun = false;
         var aheadHeld = false, refillSince = 0, startAsked = false, startAhead = 0, startNeed = 0, grewEnd = 0, grewAt = startedAt, cleanFrom = 0, watchAt = 0, arrivals = [], unpausedAt = 0;
         var chId = it.pl + ':' + it.key;
         // The provider's numbers (cushionMemo): seconds buffered before the start, the refill's base and its most.
@@ -1202,6 +1216,7 @@
             }
           }
           if (ct !== lastTime) {
+            if (lastTime !== -1) begun = true;
             lastTime = ct;
             lastMove = now;
             nudged = false;
@@ -1248,7 +1263,12 @@
             }
             if (tvStream.engine === 'mse' && still > FROZEN_MS) return lost(gen, 'frozen', { still: still, ahead: Math.round(buf.ahead * 10) / 10, state: v.readyState });
           }
-          if (still > STALL_MS || (still > STALL_EMPTY_MS && buf.ahead < 0.5)) lost(gen, 'stall', { still: still, ahead: Math.round(buf.ahead * 10) / 10, state: v.readyState, net: v.networkState });
+          /*
+           * webOS 4's player says a radio station is playing, with nothing buffered, 3 to 5 s
+           * before its clock starts: reopened in that time, a slow station never played.
+           */
+          var starting = tvStream.radio && !begun && v.readyState > 2;
+          if (still > STALL_MS || (still > STALL_EMPTY_MS && buf.ahead < 0.5 && !starting)) lost(gen, 'stall', { still: still, ahead: Math.round(buf.ahead * 10) / 10, state: v.readyState, net: v.networkState });
         }, WATCH_MS);
       });
     }

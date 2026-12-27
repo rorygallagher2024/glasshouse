@@ -138,7 +138,7 @@ function openPage(name, opts) {
     createElement: function () { return new El(); },
     addEventListener: function (t, fn) { (p.on[t] = p.on[t] || []).push(fn); }
   };
-  var win = { glasshouseEarly: opts.list, PalmSystem: { launchParams: opts.params || '{}' },
+  var win = { glasshouseEarly: opts.list, glasshouseStart: opts.start, PalmSystem: { launchParams: opts.params || '{}' },
     PalmServiceBridge: function () {
       var b = this;
       b.call = function (uri, body) { p.calls.push([uri, JSON.parse(body)]); b.onservicecallback(JSON.stringify({ returnValue: !opts.refuse })); };
@@ -179,6 +179,49 @@ function openPage(name, opts) {
   vm.runInNewContext(src, box);
   return p;
 }
+/*
+ * The input's page with Start on Glasshouse IPTV on (start.js, written by
+ * lib/iptvstart): it opens the last physical input where the server is not
+ * there for it, and nothing over what the server opened.
+ */
+function startsOnIptv(list) {
+  var LAUNCH = 'luna://com.webos.applicationManager/launch';
+  var start = { fallback: 'com.webos.app.hdmi2' };
+  var p = openPage('home-input-app', { list: list, start: start });
+  p.run(59000);
+  assert.ok(!p.shown(), 'Home\'s list is not for it');
+  assert.deepEqual(p.calls, []);
+  p.run(2000);
+  assert.deepEqual(p.calls, [[LAUNCH, { id: 'com.webos.app.hdmi2' }]], 'the server never answered');
+  p.doc.hidden = true;
+  p.fire('visibilitychange');
+  p.up = true;
+  var asked = p.asked.length;
+  p.run(120000);
+  assert.strictEqual(p.asked.length, asked, 'a server that comes later opens nothing over it');
+  assert.strictEqual(p.calls.length, 1);
+
+  p = openPage('home-input-app', { start: start, up: true });
+  p.run(120000);
+  assert.deepEqual(p.calls, [], 'opened by the server: nothing left to do');
+
+  p = openPage('home-input-app', { start: start, up: true });
+  p.reply = { ok: false, off: true };
+  p.fire('visibilitychange');
+  assert.strictEqual(p.calls.length, 1, 'switched off: the last input at once');
+
+  p = openPage('home-input-app', { start: start });
+  p.up = true;
+  p.reply = { ok: true, wait: true, asleep: true };
+  p.run(300000);
+  assert.deepEqual(p.calls, [], 'nothing is opened while the TV is in standby');
+
+  p = openPage('home-input-app', { start: start, refuse: true });
+  p.run(66000);
+  assert.strictEqual(p.calls.length, 2, 'a refused launch is tried again');
+  console.log('  ✓ starting on Glasshouse IPTV, a server that does not answer leaves the last input');
+}
+
 var LEFT = 37, UP = 38, RIGHT = 39, DOWN = 40, OK = 13;
 
 function page() {
@@ -254,6 +297,8 @@ function page() {
   p.run(1500);
   assert.ok(p.shown(), 'also while the server waits for Home to have its place');
   console.log('  ✓ the input the TV starts on offers them too');
+
+  startsOnIptv(list);
 
   early.stop();
   console.log('test-home-early.js passed');

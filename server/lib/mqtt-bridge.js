@@ -63,6 +63,8 @@ var onCameraEvent = null;
 var iptvFrontChanged = function () {};
 var iptvLineupChanged = function () {};
 var tvChanged = function (_ev) {};
+/** @type {function(): ({level: number | null, muted: boolean} | null)} */
+var directVolumeFn = function () { return null; };
 var publishNow = function () {};
 
 var MQTT_STATUS = {
@@ -264,6 +266,7 @@ function setupHomeAssistant() {
       installedApps: telemetry.getInstalledApps(),
       channels: playableChannels(),
       tvChannels: tvChannels.options(),
+      usbPower: usbPowerSeen,
       inputNames: telemetry.inputNameMap,
       pictureModes: telemetry.getPictureModes(),
       pictureProfiles: savedPictures ? savedPictures.all() : [],
@@ -427,6 +430,8 @@ function setupHomeAssistant() {
    * as Sound Format on a C2 (webOS 9.2), was taken away and put back 2 s later.
    */
   var capsSettled = false;
+  // Set by the first reading that has it, as the TV is asked for its switches only then.
+  var usbPowerSeen = false;
 
   /*
    * Switched off is a state of the TV, not a loss of it. While the TV is off
@@ -558,8 +563,19 @@ function setupHomeAssistant() {
           requestDiscoveryRepublish('LG settings');
         }
       }
+      if (s.usbPower !== undefined && !usbPowerSeen) {
+        usbPowerSeen = true;
+        requestDiscoveryRepublish('USB power');
+      }
       s.picture_profile = profile;
       liveState.reconcile(s);
+      // A Sonos set in the TV's place is what Home Assistant's volume and mute set, so its level is what they show.
+      var direct = directVolumeFn();
+      if (direct) {
+        s.volume = direct.level;
+        s.muted = direct.muted;
+        s.volume_control = 'level';
+      }
       s.tvOff = tvOff;
       s.watch = history.summary();
       /*
@@ -1102,6 +1118,7 @@ function setupHomeAssistant() {
 
 function init(deps) {
   deps = deps || {};
+  if (typeof deps.directVolume === 'function') directVolumeFn = deps.directVolume;
   CONFIG = deps.config || {};
   TVWEB_VERSION = deps.version || '';
   luna = deps.luna || null;

@@ -12,22 +12,33 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #shade{position:absolute;left:0;right:0;bottom:0;height:520px;opacity:0;
   background:-webkit-linear-gradient(top,rgba(0,0,0,0),rgba(0,0,0,.75));background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.75));
   -webkit-transition:opacity .18s ease-out;transition:opacity .18s ease-out}
-#card{position:absolute;left:50%;bottom:96px;width:1040px;margin-left:-520px;padding:40px 48px 44px;border-radius:28px;
-  background:#1c1c1e;border:2px solid #333;box-shadow:0 18px 60px rgba(0,0,0,.6);text-align:center;opacity:0;
+#card{position:absolute;left:50%;bottom:96px;width:1040px;margin-left:-520px;padding:42px 48px 50px;border-radius:36px;
+  background:-webkit-linear-gradient(290deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
+  background:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.55);text-align:center;opacity:0;
   -webkit-transform:translateY(24px);transform:translateY(24px);
   -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out;transition:opacity .18s ease-out,transform .18s ease-out}
+/* The Appearance tab's Colour and Transparency, as on Glasshouse Settings. */
+.blue-grey #card{background:-webkit-linear-gradient(290deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97));
+  background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97))}
+.transparent #card{background:rgba(17,18,20,.72)}
+.blue-grey.transparent #card{background:rgba(12,18,27,.72)}
+.tone-black #card{background:#000}
 .on #shade,.on #card{opacity:1}
 .on #card{-webkit-transform:none;transform:none}
-#title{font-size:44px;font-weight:600;line-height:1.2}
-#message{font-size:30px;color:#c8c8c8;margin-top:14px;line-height:1.3}
+#title{font-size:42px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+#message{font-size:28px;color:#b7c3d3;margin-top:14px;line-height:1.3}
 #message:empty{display:none}
 #buttons{margin-top:36px;font-size:0;white-space:nowrap}
-.btn{display:inline-block;min-width:220px;max-width:440px;margin:0 14px;padding:22px 34px;border-radius:18px;font-size:32px;
-  background:#2c2c2e;color:#e0e0e0;border:2px solid #3a3a3c;overflow:hidden;text-overflow:ellipsis;
-  -webkit-transition:-webkit-transform .1s ease-out,opacity .2s ease-out;transition:transform .1s ease-out,opacity .2s ease-out}
-.btn.focus{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.08);transform:scale(1.08)}
-#bar{position:absolute;left:28px;right:28px;bottom:14px;height:6px;border-radius:3px;background:#333;overflow:hidden}
-#left{height:100%;width:100%;background:#8e8e93}
+.btn{display:inline-block;min-width:220px;max-width:440px;margin:0 14px;padding:20px 34px;border-radius:22px;font-size:30px;font-weight:600;
+  background:#232528;border:2px solid rgba(255,255,255,.08);overflow:hidden;text-overflow:ellipsis;
+  -webkit-transition:opacity .2s ease-out;transition:opacity .2s ease-out}
+.blue-grey .btn{background:#252e39}
+.tone-black .btn{background:none;border-color:transparent}
+.btn.focus,.blue-grey .btn.focus{background:#fafbfd;color:#101820;border-color:#fff}
+.tone-black .btn.focus{background:none;color:#fff;border-color:#ece7df}
+#bar{position:absolute;left:36px;right:36px;bottom:20px;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+#left{height:100%;width:100%;background:rgba(255,255,255,.5)}
 /* A question with a key delay: a ring in the corner that fills up as it passes, its
    seconds left inside, while the buttons stay dimmed; then the ring goes and the buttons
    light up. No X, as on the camera card: a question is answered. The title keeps clear of it. */
@@ -44,7 +55,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #card.locked .btn{opacity:.35}
 .following #keys{display:none}
 /* After an answer that set something going, such as an update: its steps. */
-#progress{display:none;margin-top:34px;height:14px;border-radius:7px;background:#333;overflow:hidden}
+#progress{display:none;margin-top:34px;height:14px;border-radius:7px;background:rgba(255,255,255,.12);overflow:hidden}
 #fill{height:100%;width:0;border-radius:7px;background:#fff;-webkit-transition:width .4s ease-out;transition:width .4s ease-out}
 .following #buttons,.following #bar{display:none}
 .following #progress{display:block}
@@ -63,7 +74,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .corner #title{font-size:30px;line-height:1.25}
 .corner #message{font-size:22px;color:#c9c9cf;margin-top:8px;line-height:1.4}
 .corner #buttons{margin-top:22px;white-space:normal}
-.corner .btn{min-width:0;margin:0 12px 0 0;padding:12px 28px;border-radius:999px;font-size:24px;
+.corner .btn{min-width:0;margin:0 12px 0 0;padding:12px 28px;border-radius:999px;font-size:24px;font-weight:400;
   background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#e0e0e0}
 .corner .btn.focus{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.04);transform:scale(1.04)}
 .corner #bar{left:26px;right:26px;bottom:12px;height:3px;background:rgba(255,255,255,.1)}
@@ -235,11 +246,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     keysBadge();
     if (left <= 0) report('', 'timeout');
   }
-  function show(j) {
+  // look: the reply's, the Appearance tab's Colour and Transparency.
+  function show(j, look) {
     if (following) { clearInterval(following.timer); following = null; }
     q = j;
     corner = q.look === 'corner';
-    if (document.documentElement) document.documentElement.className = corner ? 'corner' : '';
+    if (document.documentElement) document.documentElement.className = corner ? 'corner'
+      : (look.surfaceTone === 'blue-grey' ? 'blue-grey' : look.surfaceTone === 'black' ? 'tone-black' : '') + (look.transparent ? ' transparent' : '');
     answered = false;
     closing = false;
     clearTimeout(closeTimer);
@@ -266,7 +279,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     current(function (j) {
       if (answered || closing || !j) return;
       if (!j.question) return close();
-      if (j.question.seq !== q.seq) show(j.question);
+      if (j.question.seq !== q.seq) show(j.question, j);
     });
   }
   function load() {
@@ -274,7 +287,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (!j || !j.question || !j.question.options || !j.question.options.length) return close();
       // The same question opened again: left as it is.
       if (q && q.seq === j.question.seq && !closing) return;
-      show(j.question);
+      show(j.question, j);
     });
   }
 

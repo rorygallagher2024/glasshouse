@@ -21,7 +21,7 @@ console.log('Running test-habar.js ...');
   var say = require('../server/lib/say');
   say.init(path.join(__dirname, '..', 'server', 'assets', 'i18n'));
   var en = haBar.barText('');
-  assert.strictEqual(Object.keys(en).length, 63);
+  assert.strictEqual(Object.keys(en).length, 59);
   // The bar shows the entity card Glasshouse Home does: every word the card
   // asks for comes with the bar's, in the English it asks with.
   var cardSrc = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'ha-card.js'), 'utf8');
@@ -38,7 +38,8 @@ console.log('Running test-habar.js ...');
   var cs = haBar.barText('cs-CZ');
   assert.ok(cs['habar.hint.close'] && cs['habar.hint.close'] !== 'Back to close', 'Czech: ' + cs['habar.hint.close']);
   assert.strictEqual(JSON.stringify(haBar.barText('cs_CZ')), JSON.stringify(cs), 'the TV may write the locale with an underscore');
-  Object.keys(en).forEach(function (key) { assert.ok(cs[key] && cs[key] !== en[key], 'Czech has ' + key); });
+  // "h" and "min" are the same in Czech.
+  Object.keys(en).forEach(function (key) { assert.ok(cs[key] && (cs[key] !== en[key] || /^home\.search\.(hours|minutes|hoursMinutes)$/.test(key)), 'Czech has ' + key); });
   console.log('  \u2713 the bar\'s words come in the TV\'s menu language, English where there is none');
 })();
 

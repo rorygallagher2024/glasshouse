@@ -24,6 +24,8 @@ var is12 = false;
 var readAt = 0;
 var reading = false;
 var uiLocale = '';
+// The language chosen for Glasshouse on the TV app's Settings page (sv, pt-br), or '' to follow the TV's.
+var chosen = '';
 
 function init(opts) {
   opts = opts || {};
@@ -33,6 +35,7 @@ function init(opts) {
   readAt = 0;
   reading = false;
   uiLocale = '';
+  chosen = opts.language || '';
 }
 
 // Reads the TV's setting; cb(hour12) once it has answered, or at once without luna.
@@ -105,7 +108,19 @@ function readLocale(payload, cb) {
 
 function qtLocale() {
   if (Date.now() - readAt > STALE_MS) refresh();
-  return uiLocale.replace(/-/g, '_');
+  var tv = uiLocale.replace(/-/g, '_');
+  // The TV's own region is kept where it speaks the language chosen, such as en_US.
+  // Portuguese is two languages here, and Serbian is written in Latin script.
+  if (!chosen || (tv.slice(0, 2) === chosen && chosen !== 'pt' && chosen !== 'sr')) return tv;
+  return { en: 'en_GB', pt: 'pt_PT', 'pt-br': 'pt_BR', sr: 'sr_Latn' }[chosen] || chosen;
+}
+
+function language() { return chosen; }
+
+function setLanguage(code) {
+  if (code === chosen) return;
+  chosen = code;
+  onChangeFn(is12);
 }
 
 module.exports = {
@@ -113,5 +128,7 @@ module.exports = {
   refresh: refresh,
   set: set,
   hour12: hour12,
-  qtLocale: qtLocale
+  qtLocale: qtLocale,
+  language: language,
+  setLanguage: setLanguage
 };

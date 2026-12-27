@@ -7,6 +7,20 @@ const REPO = 'https://github.com/rorygallagher2024/glasshouse';
 // 0.80.1+55e51e5.dirty; releases and the updater know only the part before it.
 const bareVersion = v => String(v || '').split('+')[0];
 
+aboutHouse(q('srv-about').querySelector('.srv-about-art'));
+
+// The Server tab's About, from any tab's footer.
+function openAbout() {
+  q('about-modal-body').innerHTML = q('srv-about').innerHTML;
+  aboutHouse(q('about-modal-body').querySelector('.srv-about-art'));
+  setModalOpen(q('about-modal'), q('about-modal-close'));
+}
+
+function closeAbout() {
+  setModalClose(q('about-modal'));
+  q('about-modal-body').innerHTML = '';
+}
+
 function setVersion(v) {
   const el = q('version');
   if (!v || el.dataset.v === v) return;   // static between restarts, so set it once
@@ -137,6 +151,7 @@ function renderUpdate(d) {
     });
   }
 
+  q('exp-tilehiding-row').hidden = d.allowTileHiding === null;
   if (typeof d.allowTileHiding === 'boolean') {
     updateToggle('exp-tilehiding', {
       cls: d.allowTileHiding ? 'good' : 'idle',
@@ -165,7 +180,7 @@ function renderUpdate(d) {
       on: d.screenGlowAllowed,
       disabled: !d.writable
     });
-    glowAllowed(d.screenGlowAllowed && !none);
+    glowAllowed(d.screenGlowAllowed && !none, !none);
   }
   if (d.watchHistory) {
     updateToggle('srv-watch', {
@@ -213,6 +228,19 @@ function renderUpdate(d) {
         disabled: !d.writable
       });
     }
+  }
+
+  renderExpFast(d.screen120, d.writable);
+
+  const fullRow = q('exp-fullscreen-row');
+  if (fullRow) {
+    fullRow.hidden = typeof d.fastFullscreen !== 'boolean';
+    if (!fullRow.hidden) updateToggle('exp-fullscreen', {
+      cls: d.fastFullscreen ? 'good' : 'idle',
+      label: d.fastFullscreen ? t('common.on', 'On') : t('common.off', 'Off'),
+      on: d.fastFullscreen,
+      disabled: !d.writable || changingFullscreen
+    });
   }
 
   const pbRow = q('exp-palmbus-row');
@@ -315,11 +343,11 @@ function renderWhatsNew(d) {
   const tag = r => r.tag === 'new' ? `<span class="app-badge warn">${esc(t('server.notes.new', 'New'))}</span>`
     : r.tag === 'installed' ? `<span class="app-badge good">${esc(t('community.installed', 'Installed'))}</span>` : '';
   setNotesHtml(box, `<div class="upd-new-h">${esc(t('server.releaseNotes', 'Release notes'))}</div>` +
-    list.map(r => `<div class="upd-new-r${r.tag ? ' ' + r.tag : ''}">
-      <div class="upd-new-top"><span class="upd-new-v">v${esc(r.version)}</span>${tag(r)}</div>
+    list.map((r, i) => `<details class="upd-new-r${r.tag ? ' ' + r.tag : ''}"${i === 0 ? ' open' : ''}>
+      <summary class="upd-new-top"><span class="upd-new-v">v${esc(r.version)}</span>${tag(r)}</summary>
       <p>${esc(r.summary)}</p>
       ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(t('server.fullNotes', 'Full release notes'))}</a>` : ''}
-    </div>`).join('') +
+    </details>`).join('') +
     `<div class="upd-new-more">` + (more ? `<a href="${esc(REPO + '/releases')}" target="_blank" rel="noopener">${esc(more === 1
       ? t('server.whatsNew.moreOne', 'And 1 more release')
       : t('server.whatsNew.more', 'And {n} more releases', { n: more }))}</a>`
@@ -341,14 +369,15 @@ function renderServerHealth(dm) {
     row.hidden = true;
     return;
   }
-  row.hidden = false;
+  row.hidden = !dm.rss && dm.uptime == null;
   const bMem = q('server-badge-mem');
   const bUp = q('server-badge-uptime');
 
   if (bMem) {
     if (dm.rss) {
       const rssMb = Math.round(dm.rss / 1048576);
-      bMem.textContent = t('server.health.memory', '{n} MB of memory', { n: rssMb });
+      q('server-rss').textContent = rssMb + ' MB';
+      q('server-rss').setAttribute('aria-label', t('server.health.memory', '{n} MB of memory', { n: rssMb }));
       bMem.title = t('server.health.memTooltip', 'Memory (RSS)');
       bMem.hidden = false;
     } else {
@@ -363,7 +392,8 @@ function renderServerHealth(dm) {
       const upStr = dd ? t('metrics.uptime.days', '{d}d {h}h {m}m', { d: dd, h: hh, m: mm })
         : (hh ? t('metrics.uptime.hours', '{h}h {m}m', { h: hh, m: mm })
         : t('server.health.uptimeMins', '{m}m', { m: mm || 1 }));
-      bUp.textContent = t('server.health.running', 'Running for {time}', { time: upStr });
+      q('server-uptime').textContent = upStr;
+      q('server-uptime').setAttribute('aria-label', t('server.health.running', 'Running for {time}', { time: upStr }));
       bUp.title = t('server.health.uptimeTooltip', 'Process uptime');
       bUp.hidden = false;
     } else {
@@ -1038,6 +1068,45 @@ async function toggleExpScreensaver() {
   const b = q('exp-screensaver');
   b.disabled = true;
   const r = await sendCommand('setWebos10ScreensaversAllowed', !b.dataset.on);
+  if (r && r.ok) renderUpdate(r); else loadUpdate();
+}
+
+// 120 frames a second (lib/fastscreen.js): only on a TV it was found possible on.
+function renderExpFast(fast, writable) {
+  const row = q('exp-fast-row'), note = q('exp-fast-note');
+  if (!row) return;
+  row.hidden = !(fast && fast.offered);
+  if (row.hidden) return;
+  updateToggle('exp-fast', {
+    cls: fast.on ? 'good' : 'idle',
+    label: fast.on ? t('common.on', 'On') : t('common.off', 'Off'),
+    on: fast.on,
+    disabled: !writable
+  });
+  note.textContent = fast.stopped ? t('server.experimental.fast.stopped', 'Left off, as the TV restarted soon after it was last switched on. Switch it on to try again.')
+    : fast.pending === 'failed' ? t('server.experimental.fast.failed', "The TV's software did not allow the change.")
+    : fast.pending === 'standby' ? t('server.experimental.fast.standby', 'To finish, put the TV in standby for two minutes. This is needed after each restart of the TV.')
+    : fast.pending === 'restart' ? t('server.experimental.fast.restart', 'Restart the TV to finish switching it off.')
+    : '';
+  note.hidden = !note.textContent;
+}
+
+async function toggleExpFast() {
+  const b = q('exp-fast'), on = !b.dataset.on;
+  if (on && !confirm(t('server.experimental.fast.confirm', 'Switch on 120 frames a second? It has been tried on few TVs so far. If anything goes wrong, restart the TV.'))) return;
+  b.disabled = true;
+  const r = await sendCommand('setScreen120Hz', on);
+  if (r && r.ok) renderUpdate(r); else loadUpdate();
+}
+
+let changingFullscreen = false;
+async function toggleFastFullscreen() {
+  const b = q('exp-fullscreen');
+  if (changingFullscreen) return;
+  changingFullscreen = true;
+  b.disabled = true;
+  const r = await sendCommand('setFastFullscreen', !b.dataset.on, b);
+  changingFullscreen = false;
   if (r && r.ok) renderUpdate(r); else loadUpdate();
 }
 

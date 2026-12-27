@@ -36,6 +36,11 @@ function luna(uri, params, cb) {
   if (uri === 'com.webos.service.eim/getAllInputStatus') {
     r.devices = tv.devices.filter(function (d) { return !d.appId || tv.listAfter === 0; });
     if (tv.listAfter > 0) tv.listAfter--;
+    // Dropped after it was listed once.
+    if (tv.dropOnce && r.devices.some(function (d) { return d.appId; })) {
+      tv.dropOnce = false;
+      tv.devices = tv.devices.filter(function (d) { return !d.appId; });
+    }
   }
   else if (uri === 'com.webos.service.eim/getLastInput') {
     Object.keys(tv.last).forEach(function (k) { r[k] = tv.last[k]; });
@@ -47,7 +52,8 @@ function luna(uri, params, cb) {
     // As eim does: listed under the app's title, whatever label it is given.
     else tv.devices.push({ id: 'MVPD_IP-' + params.appId, appId: params.appId, label: 'Glasshouse Home' });
   } else if (uri === 'com.webos.service.eim/setDeviceInfo') {
-    tv.devices.forEach(function (d) { if (d.id === params.id) d.label = params.label; });
+    if (tv.refuseNames > 0) { tv.refuseNames--; r = { returnValue: false, errorCode: 'EIM.102' }; }
+    else tv.devices.forEach(function (d) { if (d.id === params.id) d.label = params.label; });
   } else if (uri === 'com.webos.service.eim/deleteDevice') {
     tv.devices = tv.devices.filter(function (d) { return d.appId !== params.appId; });
   } else if (uri === 'com.webos.service.eim/setLastInput') {
@@ -79,7 +85,7 @@ function run() {
   freshTv();
   if (fs.existsSync(marker)) fs.unlinkSync(marker);
   tv.launcher = null;
-  homeInput.init({ luna: luna, app: app, stateDir: dir, listWaitMs: 5, label: function () { return tv.launcher || 'Glasshouse Home'; } });
+  homeInput.init({ luna: luna, app: app, stateDir: dir, listWaitMs: 5, freshWaitMs: 5, label: function () { return tv.launcher || 'Glasshouse Home'; } });
   fn(run);
 }
 
@@ -115,7 +121,7 @@ step(function (next) {
         assert.ok(r.ok);
         assert.deepEqual([tv.last.lastSourceId, tv.last.lastSourceAppId], ['HDMI_1', 'com.webos.app.hdmi1'], 'the last physical input put back');
         assert.ok(!tv.devices.some(function (d) { return d.id === homeInput.DEVICE; }), 'the input taken away');
-        assert.strictEqual(tv.installed, false, 'and its app');
+        assert.strictEqual(tv.installed, true, 'its app left on the TV, as removing it empties the pages\' storage');
         assert.ok(!homeInput.added() && !fs.existsSync(marker), 'the marker too');
         console.log('  \u2713 kept the last input at standby, and taken away with the last physical input put back');
         next();
@@ -188,6 +194,33 @@ step(function (next) {
 });
 
 step(function (next) {
+  // As a C1 (webOS 6.5.3): dropped as its app's install ended, and its name refused at first.
+  tv.dropOnce = true;
+  tv.refuseNames = 2;
+  homeInput.sync(true, function (r) {
+    assert.ok(r.ok, r.error);
+    var listed = tv.devices.filter(function (d) { return d.id === homeInput.DEVICE; });
+    assert.strictEqual(listed.length, 1, 'added again');
+    assert.strictEqual(listed[0].label, 'Glasshouse Home');
+    assert.strictEqual(tv.refuseNames, 0, 'named in the end');
+    console.log('  \u2713 an input the TV drops after its app is installed is added again, and named once the TV takes the name');
+    next();
+  });
+});
+
+step(function (next) {
+  homeInput.init({ luna: luna, app: app, stateDir: dir, listWaitMs: 5, freshWaitMs: 5, removeApp: function () { return true; } });
+  // Switched off some time ago: only the app is left.
+  tv.installed = true;
+  homeInput.sync(false, function (r) {
+    assert.ok(r.ok);
+    assert.strictEqual(tv.installed, false);
+    console.log('  \u2713 an uninstall removes the app too, also with the input long gone');
+    next();
+  });
+});
+
+step(function (next) {
   // Taken but never listed, as a B8 did with the app copied in by hand.
   tv.listAfter = -1;
   homeInput.sync(true, function (r) {
@@ -210,7 +243,7 @@ step(function (next) {
     assert.strictEqual(fs.readFileSync(marker, 'utf8').split('\n')[1], 'HDMI_1 com.webos.app.hdmi1', 'the physical input on the marker, for tvwebctl');
     tv.last = { lastSourceId: 'MVPD_IP', lastSourceAppId: 'com.tvweb.homeinput', physicalLastSourceId: '', physicalLastSourceAppId: '' };
     // A new server, as after the restart.
-    homeInput.init({ luna: luna, app: app, stateDir: dir, listWaitMs: 5 });
+    homeInput.init({ luna: luna, app: app, stateDir: dir, listWaitMs: 5, freshWaitMs: 5 });
     homeInput.sync(false, function (off) {
       assert.ok(off.ok);
       assert.deepEqual([tv.last.lastSourceId, tv.last.lastSourceAppId], ['HDMI_1', 'com.webos.app.hdmi1'], 'the one seen before the restart put back');

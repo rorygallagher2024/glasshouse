@@ -55,6 +55,11 @@ later Glasshouse gives LG's Home its place back (on webOS 3 and 4 it
 opens the launcher again from its start page first). Show other content in an
 `<iframe>`, or open it as an app.
 
+**Draw for 1920x1080.** LG draws web apps at 1920x1080 or 1280x720, on 4K TVs
+too; 4K is for video
+([LG's page](https://webostv.developer.lge.com/develop/specifications/app-resolution)).
+Another `resolution` in an app's `appinfo.json` does not change that.
+
 **Write for the oldest browser it should run on.** The page runs in the TV's
 own browser engine: Chromium 38 on webOS 3 and 4 (53 from webOS 4.10), 68 on
 webOS 5, and newer after that
@@ -344,10 +349,11 @@ behind them may change.
 `Glasshouse.weather(cb)`
 :   The TV's cached weather from Glasshouse Home's weather setting, as
     `{ condition, temp, city, unit, high, low, rain }`, or `null` when weather is
-    not configured or has not been fetched yet. `unit` is `'C'` or `'F'`. `high`
+    not configured or has not been fetched yet. `unit` is `'C'` or `'F'`, as the owner chose. `high`
     and `low` are today's highest and lowest temperature in that unit, and `rain`
-    is today's highest chance of rain in percent. These four are `null` when the
-    weather comes from Home Assistant, and missing on versions before 8.
+    is today's highest chance of rain in percent. The last three are
+    `null` when the weather comes from Home Assistant, and `unit` is where the
+    automation does not send it. All four are missing on versions before 8.
 
 `Glasshouse.ha.entities(cb)`
 :   The Home Assistant entities the owner added to the Home Assistant bar, as a

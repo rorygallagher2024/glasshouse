@@ -290,6 +290,7 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     return haBarModule.state(function (r) {
       if (r && homeModule && homeModule.surfaceTone) r.surfaceTone = homeModule.surfaceTone();
       if (r && homeModule && homeModule.transparentBars) r.transparentBars = homeModule.transparentBars();
+      if (r && homeModule && homeModule.smoothScroll) r.smoothScroll = homeModule.smoothScroll();
       if (r && barLocale !== null) r.text = haBarModule.barText(barLocale);
       // For the dates under a graph, which the browser words itself.
       if (r && barLocale) r.locale = barLocale.replace(/_/g, '-');
@@ -318,7 +319,7 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
   if (pathname === '/api/bar/press' && req.method === 'POST' && barPressModule) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     return readJsonBody(req, res, function (body) {
-      var ok = barPressModule.pressed(body && body.app, body && body.press);
+      var ok = barPressModule.pressed(body && body.app, body && body.press, body && body.home);
       send(res, ok ? 200 : 400, JSON.stringify({ ok: ok }));
     });
   }
@@ -326,6 +327,11 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     barPressModule.seen(String(u.query.app || ''), Number(u.query.press));
     return send(res, 200, JSON.stringify({ ok: true }));
+  }
+  // Glasshouse Bar's LG Home tile where LG's Home is no app to launch (webOS 2).
+  if (pathname === '/api/bar/lghome' && req.method === 'GET' && homebarModule) {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    return send(res, 200, JSON.stringify({ ok: homebarModule.openLgHome() }));
   }
   if (pathname === '/api/bar/closed' && req.method === 'GET' && barPressModule) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
@@ -347,6 +353,12 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     return readJsonBody(req, res, function (body) {
       remoteKeysModule.brightnessHoldFromFilter(body, function (r) { send(res, r && r.ok ? 200 : 400, JSON.stringify(r || { ok: false })); });
     });
+  }
+  // The key filter's Sound output key. The TV only.
+  if (pathname === '/api/remotekeys/sound-output' && req.method === 'POST' && remoteKeysModule) {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    remoteKeysModule.soundOutputFromPress();
+    return send(res, 200, JSON.stringify({ ok: true }));
   }
   // The key filter's Ambient light key: PicCap toggled here, as the dashboard does. The TV only.
   if (pathname === '/api/remotekeys/piccap' && req.method === 'POST' && remoteKeysModule) {

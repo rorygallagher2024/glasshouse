@@ -265,15 +265,23 @@ function handleAppsAndOverlaysRoute(req, res, u, pathname) {
   if (pathname === '/api/volumeoverlay/key' && req.method === 'POST') {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     return readJsonBody(req, res, function (body) {
+      if (body && body.unexpected === true) volumeOverlayModule.keyTaken();
       volumeOverlayModule.passKey(body && body.keyCode, function (r) { send(res, 200, JSON.stringify(r)); });
     });
+  }
+  // The levels for that bar's page while its window is up.
+  if (pathname === '/api/volumeoverlay/levels' && req.method === 'GET') {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
+    if (req.socket) { req.socket.setTimeout(0); req.socket.setNoDelay(true); }
+    return volumeOverlayModule.attach(res);
   }
   // Glasshouse Home's input asking for Home, as the TV starts or brings it to the front (lib/homeinput).
   if (pathname === '/api/home/from-input' && req.method === 'POST') {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     if (!homeModule) return send(res, 200, JSON.stringify({ ok: false, off: true }));
-    return readJsonBody(req, res, function () {
-      homeModule.openFromInput(function (r) { send(res, 200, JSON.stringify(r)); });
+    return readJsonBody(req, res, function (body) {
+      homeModule.openFromInput(function (r) { send(res, 200, JSON.stringify(r)); }, body);
     });
   }
   // The voice card's state, for the input bar's app that draws it where the key filter cannot (webOS 4).
@@ -347,7 +355,9 @@ function handleAppsAndOverlaysRoute(req, res, u, pathname) {
       if (pathname === '/api/ask/progress') {
         return send(res, 200, JSON.stringify({ ok: true, progress: askModule.progressFor(askToken) }));
       }
-      return send(res, 200, JSON.stringify({ ok: true, question: askModule.current(askToken) }));
+      return send(res, 200, JSON.stringify({ ok: true, question: askModule.current(askToken),
+        surfaceTone: homeModule && homeModule.surfaceTone ? homeModule.surfaceTone() : undefined,
+        transparent: homeModule && homeModule.transparentBars ? homeModule.transparentBars() : undefined }));
     }
     if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));
     return readJsonBody(req, res, function (body) {

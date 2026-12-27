@@ -50,9 +50,9 @@ function tvIntl(old) {
   return { DateTimeFormat: DateTimeFormat };
 }
 
-function dateIn(lang, old) {
+function dateIn(lang, old, noIntl) {
   var ctx = {
-    Intl: tvIntl(old),
+    Intl: noIntl ? undefined : tvIntl(old),
     I18N: { lang: function () { return lang; } },
     t: function (_key, english, vars) {
       return english.replace(/\{(\w+)\}/g, function (_m, name) { return vars[name]; });
@@ -81,5 +81,10 @@ console.log('  ✓ page language with a region');
 // 5. Vietnamese page gets Vietnamese weekday and month
 assert.strictEqual(dateIn('vi'), 'Thứ Bảy 24 tháng 10');
 console.log('  ✓ Vietnamese page: weekday and month in Vietnamese');
+
+// 6. webOS 2's browser has no Intl, and gives the whole date for every part
+assert.strictEqual(dateIn('en', false, true), 'Saturday 24 October');
+assert.strictEqual(dateIn('de', false, true), '24.10.2026');
+console.log('  ✓ no Intl: English words, figures in other languages');
 
 console.log('ALL test-home-date.js assertions passed!\n');

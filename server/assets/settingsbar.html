@@ -87,6 +87,17 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #rateNote{display:none;font-size:19px;line-height:26px;color:#b7c3d3;margin-top:10px}
 .quiet #graph{display:none}
 .quiet #rateNote{display:block}
+/* The Appearance tab's Black: only the words, and an outline in focus. */
+.tone-black #panel{background:#000}
+.tone-black .row,.tone-black .row.focus,.tone-black #live{background:none;color:#fff}
+.tone-black .row,.tone-black #live{border-color:transparent}
+.tone-black .row.focus{border-color:#fff}
+.tone-black .row.focus .ico{background:rgba(255,255,255,.08);color:#dae2ee}
+.tone-black .row.focus .sub{color:#aebacc}
+.tone-black .row.focus .val{color:#fff}
+.tone-black .row.focus .chev{color:rgba(255,255,255,.7)}
+.tone-black .row.focus .meter{background:rgba(255,255,255,.16)}
+.tone-black .row.focus .meter-fill{background:#fff}
 #empty{padding:48px 16px;text-align:center;font-size:23px;color:#c2cddb}
 </style>
 </head>
@@ -356,6 +367,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 
   function applyLook(state) {
     document.documentElement.classList.toggle('blue-grey', state.surfaceTone === 'blue-grey');
+    document.documentElement.classList.toggle('tone-black', state.surfaceTone === 'black');
     document.documentElement.classList.toggle('transparent', state.transparentBars === true);
   }
 
@@ -677,8 +689,16 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clockTimer = setTimeout(scheduleClock, wait > 200 ? wait : 1000);
   }
 
+  // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
+  // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
+  function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
   function openWindow() {
     closing = false;
+    if (document.body.className !== 'on') {
+      var shift = careShift();
+      $('panel').style.marginTop = shift + 'px';
+      $('panel').style.marginBottom = -shift + 'px';
+    }
     document.body.className = 'on';
     scheduleClock();
     watchRate();
@@ -688,6 +708,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function close() {
     if (closing) return;
     closing = true;
+    offPressed = false;
     flushPendingStep();
     clearTimeout(idleTimer);
     clearTimeout(clockTimer);
@@ -747,6 +768,16 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
   });
 
+  // Screen off waits for OK to be let go: the TV takes the release of a key that blanked it for a wake.
+  var offPressed = false;
+  document.addEventListener('keyup', function (e) {
+    if (e.keyCode !== KEY.ok || !offPressed) return;
+    offPressed = false;
+    if (closing || document.body.className !== 'on' || !items[focus] || items[focus].id !== 'screenOff') return;
+    e.preventDefault();
+    activateItem();
+  }, true);
+
   document.addEventListener('keydown', function (e) {
     if (closing || document.body.className !== 'on') return;
     var k = e.keyCode;
@@ -768,7 +799,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       stepItem(1, held(k));
     } else if (k === KEY.ok) {
       e.preventDefault();
-      activateItem();
+      if (items[focus] && items[focus].id === 'screenOff') offPressed = true;
+      else activateItem();
     }
   }, true);
 

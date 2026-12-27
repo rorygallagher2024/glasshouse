@@ -213,7 +213,6 @@ function renderTvmToast() {
   box.innerHTML = `<span>${esc(m.text)}</span>${m.undo ? `<button type="button" class="tvm-toast-btn" onclick="tvmUndo()">${esc(t('home.tvm.undo', 'Undo'))}</button>` : ''}`;
 }
 
-function tvmPlural(n, one, many) { return n === 1 ? one : many; }
 
 // The lineup's channels, by id, for marking search and group results.
 function tvmLineupIndex() {
@@ -580,8 +579,9 @@ async function tvmBarAction(act) {
       const hide = act === 'groups-hide';
       const names = list.filter(g => !!g.hidden !== hide).map(g => g.name);
       tvmEdit({ action: 'hide', pl: tvm.pl, groups: names, hidden: hide }, true,
-        () => hide ? t('home.tvm.said.hid', 'Hid {n} {groups}.', { n: names.length, groups: tvmPlural(names.length, t('home.tvm.group1', 'group'), t('home.tvm.groupN', 'groups')) })
-          : t('home.tvm.said.shown', 'Showing {n} {groups} again.', { n: names.length, groups: tvmPlural(names.length, t('home.tvm.group1', 'group'), t('home.tvm.groupN', 'groups')) }));
+        () => names.length === 1 ? (hide ? t('home.tvm.said.hid1', 'Hid 1 group.') : t('home.tvm.said.shown1', 'Showing 1 group again.'))
+          : hide ? t('home.tvm.said.hid', 'Hid {n} groups.', { n: names.length })
+          : t('home.tvm.said.shown', 'Showing {n} groups again.', { n: names.length }));
     }
     return;
   }

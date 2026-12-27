@@ -200,6 +200,7 @@ var ROWS = [
       { value: 'bt_soundbar', label: msg('srv.lgs.soundOutput.btSoundbar', 'Bluetooth') },
       { value: 'headphone', label: msg('srv.lgs.soundOutput.headphone', 'Headphone / AUX') },
       { value: 'tv_speaker_external_arc', label: msg('srv.lgs.soundOutput.tvSpeakerExternalArc', 'TV Speaker + HDMI ARC') },
+      { value: 'tv_external_speaker', label: msg('srv.lgs.soundOutput.tvSpeakerOptical', 'TV Speaker + Optical'), describedOnly: true },
       { value: 'tv_speaker_bluetooth', label: msg('srv.lgs.soundOutput.tvSpeakerBluetooth', 'TV Speaker + Bluetooth') },
       { value: 'tv_speaker_headphone', label: msg('srv.lgs.soundOutput.tvSpeakerHeadphone', 'TV Speaker + Headphone') }
     ],
@@ -208,6 +209,7 @@ var ROWS = [
   { id: 'soundMode', section: 'sound', category: 'sound', key: 'soundMode', type: 'choice',
     choices: [
       { value: 'aiSoundPlus', label: msg('srv.lgs.soundMode.aiSoundPlus', 'AI Sound Pro') },
+      { value: 'aiSound_soundbar', label: msg('srv.lgs.soundMode.aiSoundPlus', 'AI Sound Pro'), describedOnly: true },
       { value: 'aiSound', label: msg('srv.lgs.soundMode.aiSound', 'AI Sound') },
       { value: 'standard', label: msg('srv.lgs.soundMode.standard', 'Standard') },
       { value: 'news', label: msg('srv.lgs.soundMode.news', 'Clear Voice') },
@@ -653,6 +655,19 @@ var ROWS = [
   { id: 'deepColorHDMI4', section: 'hdmi', port: 4, column: 'deepColor', greyable: true, category: 'other', key: 'uhdDeepColorHDMI4', on: 'on', off: 'off', unless: 'uhdDeepColor',
     title: msg('srv.lgs.deepColorHdmi4', 'HDMI 4 Deep Colour'),
     desc: msg('srv.lgs.deepColorHdmi.desc', 'Lets the input take 4K HDR and high frame rates. The picture can drop out for a moment while the TV and the device agree the change.') },
+  // 4:4:4 pass through, on the TVs whose menu has it: a C2 (webOS 9.2.2) keeps the keys and describes them as not shown.
+  { id: 'chroma444HDMI1', section: 'hdmi', port: 1, column: 'chroma444', hideable: true, greyable: true, category: 'other', key: '444BypassHDMI1', on: 'on', off: 'off',
+    title: msg('srv.lgs.chroma444Hdmi1', 'HDMI 1 4:4:4 pass through'),
+    desc: msg('srv.lgs.chroma444Hdmi.desc', 'Shows every pixel\'s own colour, for sharp text from a PC.') },
+  { id: 'chroma444HDMI2', section: 'hdmi', port: 2, column: 'chroma444', hideable: true, greyable: true, category: 'other', key: '444BypassHDMI2', on: 'on', off: 'off',
+    title: msg('srv.lgs.chroma444Hdmi2', 'HDMI 2 4:4:4 pass through'),
+    desc: msg('srv.lgs.chroma444Hdmi.desc', 'Shows every pixel\'s own colour, for sharp text from a PC.') },
+  { id: 'chroma444HDMI3', section: 'hdmi', port: 3, column: 'chroma444', hideable: true, greyable: true, category: 'other', key: '444BypassHDMI3', on: 'on', off: 'off',
+    title: msg('srv.lgs.chroma444Hdmi3', 'HDMI 3 4:4:4 pass through'),
+    desc: msg('srv.lgs.chroma444Hdmi.desc', 'Shows every pixel\'s own colour, for sharp text from a PC.') },
+  { id: 'chroma444HDMI4', section: 'hdmi', port: 4, column: 'chroma444', hideable: true, greyable: true, category: 'other', key: '444BypassHDMI4', on: 'on', off: 'off',
+    title: msg('srv.lgs.chroma444Hdmi4', 'HDMI 4 4:4:4 pass through'),
+    desc: msg('srv.lgs.chroma444Hdmi.desc', 'Shows every pixel\'s own colour, for sharp text from a PC.') },
   { id: 'audioFormatHDMI1', section: 'hdmi', port: 1, column: 'audioFormat', greyable: true, category: 'sound', key: 'inputAudioFormatHDMI1', type: 'choice',
     choices: [
       { value: 'bitstream', label: msg('srv.lgs.audioFormat.bitstream', 'Bitstream') },
@@ -923,7 +938,11 @@ function rowValue(r, v, desc, factory) {
     // is shown by its own name rather than as the first choice.
     var known = false;
     for (var k = 0; k < out.choices.length; k++) if (out.choices[k].value === v) known = true;
-    if (!known) out.choices = out.choices.concat([{ value: v, label: labelFor(r, v) }]);
+    if (!known) {
+      var current = { value: v, label: labelFor(r, v) };
+      if (r.choices.some(function (choice) { return choice.value === v && choice.describedOnly; })) current.active = false;
+      out.choices = out.choices.concat([current]);
+    }
   }
   if (out.type === 'number') {
     out.min = desc && typeof desc.min === 'number' ? desc.min : r.min;
@@ -948,7 +967,7 @@ function rowValue(r, v, desc, factory) {
  */
 function choicesFor(r, desc) {
   var shown = desc && desc.arrayExt;
-  if (!shown) return r.choices;
+  if (!shown) return r.choices.filter(function (choice) { return !choice.describedOnly; });
   var visible = shown.filter(function (c) {
     return c.visible !== false && c.active !== false && !(r.exclude && r.exclude.indexOf(c.value) !== -1);
   });
@@ -967,8 +986,7 @@ function choicesFor(r, desc) {
 function labelFor(r, v) {
   if (r.labelOf) return r.labelOf(v);
   for (var i = 0; i < r.choices.length; i++) if (r.choices[i].value === v) return r.choices[i].label;
-  if (r.id === 'soundOutput' && v === 'wow_cast') return msg('srv.lgs.soundOutput.wowCast', 'LG WOWCAST');
-  if (r.id === 'soundOutput' && v === 'tv_speaker_wow_cast') return msg('srv.lgs.soundOutput.tvSpeakerWowCast', 'TV Speaker + WOWCAST');
+  if (r.id === 'soundOutput' && names.wowcastOutput(v)) return names.soundOutput(v).display;
   if (r.section !== 'picture') return String(v);
   if (LEVELS.hasOwnProperty(v)) return LEVELS[v];
   var text = String(v).replace(/_/g, ' ').replace(/([a-z])([A-Z0-9])/g, '$1 $2').toLowerCase();
@@ -1254,6 +1272,12 @@ var WOW_ORCHESTRA_ROUTES = {
   tv_speaker_wow_cast: 'tv_speaker_wow_cast'
 };
 
+// LG's Settings app labels the mode for the soundbar on these live routes.
+var SOUNDBAR_MODE_ROUTES = {
+  external_arc: 'external_arc_sound_mode_sync',
+  wow_cast: 'wow_cast'
+};
+
 var WOWCAST_SUPPORT = 'com.webos.service.wowplay.supportWowCast';
 var WOWCAST_INFO = 'com.webos.service.wowplay/getLatestConnectionInfo';
 
@@ -1269,21 +1293,43 @@ function pairedWowcastDevice(status) {
   return device && (device.p2pAddress || device.state === 'connected') ? device : null;
 }
 
-function wowcastReason(status, device) {
-  if (status.returnValue === true) {
+function wowcastProgress(status) {
+  var device = status && status.returnValue === true && status.device;
+  if (!device) return '';
+  // While a request starts, LG can report only the address it is trying.
+  if (device.state === 'connecting' || device.state === 'registering' ||
+      (device.p2pRequesting && Object.keys(device).length === 1)) {
+    return msg('audio.bt.connectWait', 'Connecting to {name}…', { name: 'LG WOWCAST' });
+  }
+  return '';
+}
+
+function wowcastReason(status, device, value) {
+  if (status && status.returnValue === true) {
     if (!device) return msg('srv.lgs.soundOutput.wowCastPair', 'Pair a soundbar in LG’s Sound Out settings.');
     if (status.connectable === false && typeof status.reason === 'string' && status.reason.trim()) {
       return status.reason.trim();
     }
-    if (status.connectable !== false && device.state === 'connected') return '';
-    if (status.connectable === true && device.state === 'disconnected') return '';
+    if (value !== 'tv_speaker_wow_cast' || device.orchestraDevice === true) {
+      if (status.connectable !== false && device.state === 'connected') return '';
+      if (status.connectable === true && device.state === 'disconnected') return '';
+    }
   }
   return msg('srv.lgs.soundOutput.wowCastUnavailable', 'The TV reports that WOWCAST is unavailable.');
 }
 
-function addWowcastChoice(output, value, reason) {
+function checkWowcastOutput(value, cb) {
+  readWowcast(0, function (status) {
+    var device = pairedWowcastDevice(status);
+    cb(wowcastProgress(status) || wowcastReason(status, device, value), device);
+  });
+}
+
+function addWowcastChoice(output, value, status, device) {
   var choice = { value: value, label: labelFor(rowById('soundOutput'), value) };
-  if (reason) { choice.active = false; choice.reason = reason; }
+  var reason = output.wowcastConnection ? '' : wowcastReason(status, device, value);
+  if (output.wowcastConnection || reason) choice.active = false;
+  if (reason) choice.reason = reason;
   output.choices = output.choices.filter(function (c) { return c.value !== value; }).concat([choice]);
 }
 
@@ -1292,17 +1338,23 @@ function enrichSoundOutput(rows, done) {
   if (!output) return done();
   readWowcast(5000, function (status) {
     var device = pairedWowcastDevice(status);
-    if (device) {
-      var reason = wowcastReason(status, device);
-      addWowcastChoice(output, 'wow_cast', reason);
-      if (device.orchestraDevice === true || output.value === 'tv_speaker_wow_cast') {
-        addWowcastChoice(output, 'tv_speaker_wow_cast', reason);
-      }
+    var progress = wowcastProgress(status);
+    if (progress) output.wowcastConnection = { detail: progress };
+    if (device || output.value === 'wow_cast') {
+      addWowcastChoice(output, 'wow_cast', status, device);
     }
-    var route = WOW_ORCHESTRA_ROUTES[output.value];
-    if (typeof route !== 'string' || !masterVolume) return done();
+    if ((device && device.orchestraDevice === true) || output.value === 'tv_speaker_wow_cast') {
+      addWowcastChoice(output, 'tv_speaker_wow_cast', status, device);
+    }
+    var orchestraRoute = WOW_ORCHESTRA_ROUTES[output.value];
+    var soundbarRoute = SOUNDBAR_MODE_ROUTES[output.value];
+    var mode = typeof soundbarRoute === 'string' && rows.filter(function (row) { return row.id === 'soundMode'; })[0];
+    if (!masterVolume || (typeof orchestraRoute !== 'string' && !mode)) return done();
     masterVolume(function (volume) {
-      if (volume && volume.soundOutput === route) output.badge = msg('srv.lgs.soundOutput.wowOrchestra', 'WOW Orchestra');
+      if (volume && typeof volume.soundOutput === 'string') {
+        if (volume.soundOutput === orchestraRoute) output.badge = msg('srv.lgs.soundOutput.wowOrchestra', 'WOW Orchestra');
+        if (mode && volume.soundOutput === soundbarRoute) mode.soundbarMode = true;
+      }
       done();
     });
   });
@@ -1369,7 +1421,7 @@ function set(id, value, cb) {
   var inactive = { ok: false, error: r.section === 'picture' || r.section === 'aiPicture'
     ? msg('lgs.pictureInactive', 'Not available in the current picture mode, or for what is on screen.')
     : msg('lgs.inactive', 'Not available with the TV’s current input or sound output.') };
-  if (id === 'soundOutput' && (value === 'wow_cast' || value === 'tv_speaker_wow_cast')) return selectWowcast();
+  if (id === 'soundOutput' && names.wowcastOutput(value)) return selectWowcast();
   if (!r.perApp) return check({ category: r.category, keys: [r.key] });
   foregroundApp(0, function (appId) {
     if (!appId) return cb(inactive);
@@ -1377,12 +1429,8 @@ function set(id, value, cb) {
   });
 
   function selectWowcast() {
-    readWowcast(0, function (status) {
-      if (!status) return cb(inactive);
-      var device = pairedWowcastDevice(status);
-      var reason = wowcastReason(status, device);
+    checkWowcastOutput(value, function (reason, device) {
       if (reason) return cb({ ok: false, error: reason });
-      if (value === 'tv_speaker_wow_cast' && device.orchestraDevice !== true) return cb(inactive);
       if (device.state === 'connected') return write({ soundOutput: value });
       // LG reconnects a registered bar with its requested route in one call.
       luna('com.webos.service.wowplay/p2pConnect', { address: device.p2pAddress, soundOutput: value }, finishWrite);
@@ -1664,6 +1712,7 @@ function valueToStore(r, value, desc) {
 module.exports = {
   init: init,
   collect: collect,
+  checkWowcastOutput: checkWowcastOutput,
   exportPicture: exportPicture,
   markAdjusted: markAdjusted,
   set: set,

@@ -37,6 +37,9 @@
     "vi": "Khối lập phương bốn chiều xoay trong không gian bốn chiều bằng những đường sáng mảnh.",
     "nl": "Een vierdimensionale kubus die door de vierde dimensie draait, getekend in fijne lichtlijnen."
   },
+  "requires": {
+    "webos": 3
+  },
   "license": "MIT",
   "uses": [
     "level"

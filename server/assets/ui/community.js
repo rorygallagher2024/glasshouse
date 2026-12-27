@@ -163,7 +163,7 @@ function renderCommunity(kind) {
       ? `<a class="comm-src" href="${esc(item.sourceUrl)}" target="_blank" rel="noopener">${esc(t('community.source', 'Source'))}</a>`
       : '';
     const statusTag = item.active
-      ? `<span class="ss-tag">${esc(t('ss.inUse', 'In use'))}</span>`
+      ? inUseBadge()
       : item.installed
         ? `<span class="ss-tag">${esc(t('community.installed', 'Installed'))}</span>`
         : '';

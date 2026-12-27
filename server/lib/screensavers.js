@@ -17,13 +17,15 @@ var readTrimmed = require('./util').readTrimmed;
 var unlinkQuiet = require('./util').unlinkQuiet;
 var writeJsonAtomic = require('./util').writeJsonAtomic;
 var path = require('path');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var spawn = require('child_process').spawn;
 var power = require('./power');
 var idlesaver = require('./idlesaver');
+var bootHook = require('./boothook');
 var names = require('./names');
 var saverPowerOff = require('./saverpoweroff');
 var qmlcheck = require('./qmlcheck');
+var fastscreen = require('./fastscreen');
 var homeWallpapers = require('./home-wallpapers');
 var art = require('./art');
 
@@ -827,6 +829,8 @@ var watchKeysFn = function () {};
 /** @type {function(function(?{state: string, fullScreen: boolean}): void, boolean=): void} */
 var mediaStateFn = function (cb) { cb(null); };
 var homeVideoBackgroundFn = function () { return false; };
+// Whether a radio station plays that the screen saver may come over.
+var radioFn = function () { return false; };
 
 /*
  * Where LG's screen saver is Flutter (webOS 10 and later), screenmanager ends
@@ -1047,6 +1051,7 @@ function init(opts) {
   lastPointerEnd = 0;
   mediaStateFn = opts.mediaState || function (cb) { cb(null); };
   homeVideoBackgroundFn = opts.homeVideoBackground || function () { return false; };
+  radioFn = opts.radio || function () { return false; };
   launchedDirectly = false;
   launchGeneration++;
   closeCallbacks = [];
@@ -1064,15 +1069,23 @@ function init(opts) {
   videoModeHeld = null;
   videoModeGeneration++;
 
-  // Auto-heal: If the screensaver is currently stock (no active bind-mount on SCREENSAVER_APP_DIR),
-  // but an orphaned marker remains in SCREENSAVER_DIR, remove it so the boot hook does not
-  // re-mount a stale screensaver on the next cold reboot. Never while the staged copy is
-  // mounted: clearing it would empty the app, and an app's saver can read as gone only
-  // because the staged copy is mounted over its folder too, by propagation (#1378).
-  if (!stagedCopyMounted() && screensaverMode() === 'stock') {
-    clearStagedScreensaver();
-    rememberStockType();
-  }
+  // Not while the boot hook is still at work: with Glasshouse Home on, the
+  // server starts before the hook has mounted the chosen screen saver, and
+  // forgetting it then left LG's in use after the restart (#2614).
+  bootHook.after(forgetUnused);
+}
+
+/*
+ * If the screensaver is currently stock (no active bind-mount on SCREENSAVER_APP_DIR),
+ * but an orphaned marker remains in SCREENSAVER_DIR, remove it so the boot hook does not
+ * re-mount a stale screensaver on the next cold reboot. Never while the staged copy is
+ * mounted: clearing it would empty the app, and an app's saver can read as gone only
+ * because the staged copy is mounted over its folder too, by propagation (#1378).
+ */
+function forgetUnused() {
+  if (stagedCopyMounted() || screensaverMode() !== 'stock') return;
+  clearStagedScreensaver();
+  rememberStockType();
 }
 
 function manifestType(json) {
@@ -1416,11 +1429,26 @@ function pointerUsed() {
   if (previewSession && previewSession.shown) return closePreview(function () {});
   if (launchedDirectly) return keyPressed();
   if (!wasInScreenSaver || stagedScreensaver() === 'stock') return;
+  endFromPowerState('the pointer');
+}
+
+function endFromPowerState(by) {
   var now = Date.now();
   if (now - lastPointerEnd < POINTER_END_GAP_MS) return;
   lastPointerEnd = now;
-  console.log('screensaver: the pointer ends the screen saver');
+  console.log('screensaver: ' + by + ' ends the screen saver');
   lunaFn('com.webos.service.tvpower/power/turnOnScreen', {}, function () {});
+}
+
+/*
+ * A volume key lib/homerelay took, which the TV never sees: its screen saver, LG's own
+ * too, is ended here. Returns whether that was all the key did, as it is for the TV's own
+ * (a C3 on webOS 11.2.0). With the screen off the TV ignores the key, so nothing is done then.
+ */
+function volumeKeyTaken() {
+  if (!lunaFn || !wasInScreenSaver) return false;
+  endFromPowerState('a volume key');
+  return true;
 }
 
 function detectExternal() {
@@ -1952,6 +1980,7 @@ function fillSaverQml(e, qml, level, choice, effEnts, entityList) {
   qml = qml.replace(/__TVWEB_CLOCK12__/g, hour12Fn() ? 'true' : 'false');
   // The TV's menu language, for dates: the saver app's own locale is en_US (lib/clock).
   qml = qml.replace(/__TVWEB_LOCALE__/g, qtLocaleFn());
+  if (e.builtin) qml = fastscreen.saver(qml);
   if (!e.fromApp) qml = withLayer(qml, layerOpacity(e, level));
   return qml;
 }
@@ -2432,7 +2461,7 @@ function launchScreensaverApp(cb) {
   mediaStateFn(function (media) {
     var homeVideo = homeVideoBackgroundFn();
     if (!media && !homeVideo) return cb(false, msg('srv.saver.unknownPlayback', 'the TV could not check whether anything is playing'));
-    if (media && media.state === 'playing' && media.fullScreen && !homeVideo) {
+    if (media && media.state === 'playing' && media.fullScreen && !homeVideo && !radioFn()) {
       return cb(false, msg('srv.saver.playing', 'the TV does not start a screen saver while something is playing'));
     }
     // The request and media checks can take seconds. Do not cover an input
@@ -2865,6 +2894,7 @@ module.exports = {
   onLaunchedChange: onLaunchedChange,
   keyPressed: keyPressed,
   pointerUsed: pointerUsed,
+  volumeKeyTaken: volumeKeyTaken,
   adoptLaunched: adoptLaunched,
   trigger: trigger
 };

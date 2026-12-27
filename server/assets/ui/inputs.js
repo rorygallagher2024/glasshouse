@@ -8,7 +8,8 @@ let inputsTopView = 'inputs';
 let inputsAllowCommunity = false;
 
 function setInputsTopView(view) {
-  inputsTopView = view === 'community' && inputsAllowCommunity ? 'community' : 'inputs';
+  inputsTopView = view === 'connections' || (view === 'nosignal' && !q('inputs-top-nosignal').hidden) ? view
+    : view === 'community' && inputsAllowCommunity ? 'community' : 'inputs';
   syncInputsTopView(inputsAllowCommunity);
   if (inputsTopView === 'community' && typeof commState === 'object' && commState.nosignal && !commState.nosignal.loaded && typeof loadCommunity === 'function') {
     loadCommunity('nosignal', false);
@@ -23,7 +24,9 @@ function syncInputsTopView(allow) {
   if (commBtn) commBtn.hidden = !inputsAllowCommunity;
   if (!inputsAllowCommunity && inputsTopView === 'community') inputsTopView = 'inputs';
   if (nav) {
-    nav.hidden = !inputsAllowCommunity;
+    const ns = q('inputs-top-nosignal');
+    ns.hidden = !(inputsData && inputsData.noSignal && inputsData.noSignal.available);
+    if (ns.hidden && inputsTopView === 'nosignal') inputsTopView = 'inputs';
     const btns = nav.querySelectorAll('button[data-inputs-top]');
     for (let i = 0; i < btns.length; i++) {
       btns[i].classList.toggle('on', btns[i].getAttribute('data-inputs-top') === inputsTopView);
@@ -31,6 +34,7 @@ function syncInputsTopView(allow) {
     if (typeof syncSubtabs === 'function') syncSubtabs(nav);
   }
   if (pane) pane.setAttribute('data-inputs-top', inputsTopView);
+  hdmiViewChanged();
 }
 
 async function loadInputs() {
@@ -45,8 +49,50 @@ async function loadInputs() {
   renderInputs();
 }
 
+let inputsActivePort = 0;
+let inputsSignal = '';
+
+function inputsPortStats(d) {
+  const match = /^(?:com\.webos\.app\.)?hdmi_?(\d+)$/i.exec(d.app || d.app_id || '');
+  const port = match ? Number(match[1]) : 0;
+  const signal = port && typeof d.signal === 'string' ? d.signal : '';
+  if (port === inputsActivePort && signal === inputsSignal) return;
+  inputsActivePort = port;
+  inputsSignal = signal;
+  if (activeTab === 'inputs') renderInputPorts();
+}
+
+function renderInputPorts() {
+  const ports = new Map();
+  // A receiver and its downstream devices all share one physical socket.
+  for (const d of (inputsCat && inputsCat.devices) || []) {
+    if (!d.port || !/^hdmi_?\d+$/i.test(d.input || d.id)) continue;
+    const port = Number(d.port);
+    if (!ports.has(port) || d.via) ports.set(port, d);
+  }
+  q('inputs-ports').hidden = !ports.size;
+  if (!ports.size) return;
+  const jack = renderHdmiJackSvg();
+  q('inputs-port-list').innerHTML = Array.from(ports).sort(([a], [b]) => a - b).map(([port, d]) => {
+    const active = port === inputsActivePort;
+    const label = t('home.dev.port', 'HDMI {port}', { port });
+    const name = d.via || d.name;
+    const status = d.unused ? t('home.dev.unused', 'Nothing connected')
+      : d.noSignal ? t('home.dev.noSignal', 'No signal')
+      : active ? inputsSignal || t('metrics.hdmi.active', 'Active')
+      : t('home.dev.connected', 'Connected');
+    return `<div class="inp-socket${active ? ' current' : ''}${d.unused ? ' empty' : ''}"${active ? ' aria-current="true"' : ''}>
+      ${jack}<span>${esc(label)}</span>
+      ${!d.unused && name && name !== label ? `<strong translate="no">${esc(name)}</strong>` : ''}
+      <span>${esc(status)}</span>
+    </div>`;
+  }).join('');
+}
+
 function renderInputs() {
-  const shown = [renderInputBar(), renderInputList(), renderNoSignal(), renderInputBanner()];
+  renderInputPorts();
+  renderNoSignal();
+  const shown = [renderInputBar(), renderInputList(), renderInputBanner()];
   q('inputs-none').hidden = shown.some(Boolean);
 }
 
@@ -97,7 +143,6 @@ function renderInputList() {
   const rows = order.map((id, i) => {
     const d = byId[id], isShown = hidden.indexOf(id) === -1;
     const leftOut = !!(d.unused && unusedOff);
-    const ico = typeof window.glasshouseDevIcon === 'function' ? window.glasshouseDevIcon(d) : '';
     let path;
     if (d.tuner) path = t('ctl.liveTv', 'Live TV');
     else if (d.kind === 'guide') path = t('inputs.kind.guide', 'On Glasshouse Home only');
@@ -125,9 +170,12 @@ function renderInputList() {
           : d.noSignal
             ? `<span class="inp-status nosig"><i></i>${esc(t('home.dev.noSignal', 'No signal'))}</span>`
             : `<span class="inp-status conn"><i></i>${esc(t('home.dev.connected', 'Connected'))}</span>`;
-    return `<div class="inp-card home-tile${!isShown || leftOut ? ' home-hidden' : ''}${d.unused ? ' inp-unused' : isActionTile || d.noSignal ? '' : ' inp-conn'}">
+    return `<div class="inp-card home-tile${!isShown || leftOut ? ' home-hidden' : ''}${d.unused ? ' inp-unused' : isActionTile || d.noSignal ? '' : ' inp-conn'}" data-drag-id="${esc(id)}">
       <div class="inp-head">
-        <div class="inp-ico">${ico}</div>
+        ${d.kind === 'guide' ? `<div class="inp-ico">${inputIconHtml(d)}</div>`
+          : `<button type="button" class="inp-ico" data-picture="${esc(id)}" ${writable ? '' : 'disabled'} onclick="homeCardIconOpen(this.dataset.picture, true)"
+          title="${esc(t('inputs.pictureChange', 'Change the picture'))}" aria-label="${esc(t('inputs.pictureFor', 'Picture for {input}', { input: d.name }))}">${inputIconHtml(d)}
+          <svg class="inp-ico-edit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></button>`}
         <div class="inp-txt">
           ${nameHtml}
           <div class="inp-port">${esc(path)}</div>
@@ -135,6 +183,7 @@ function renderInputList() {
         </div>
       </div>
       <div class="inp-foot">
+        ${dragGrip(movable)}
         <div class="inp-moves">
           <button type="button" class="pill idle home-move" ${movable && i > 0 ? '' : 'disabled'} onclick="inputsMove(${i}, -1)" aria-label="${esc(t('home.earlier', 'Earlier'))}">←</button>
           <button type="button" class="pill idle home-move" ${movable && i < order.length - 1 ? '' : 'disabled'} onclick="inputsMove(${i}, 1)" aria-label="${esc(t('home.later', 'Later'))}">→</button>
@@ -143,7 +192,7 @@ function renderInputList() {
       </div>
     </div>`;
   });
-  q('inputs-list').innerHTML = `<div class="prot-table">${sortRow}${unusedRow}${mediaRow}</div><div class="inp-grid">${rows.join('')}</div>`;
+  q('inputs-list').innerHTML = `<div class="prot-table">${sortRow}${unusedRow}${mediaRow}</div><div class="inp-grid" data-drag-list="inputs">${rows.join('')}</div>`;
   return true;
 }
 
@@ -162,6 +211,12 @@ function inputsSetSort(value) {
   inputsSave({ sort: { dev: value } });
 }
 
+// An input's line icon, or the owner's own picture in its place.
+function inputIconHtml(d) {
+  if (typeof window.glasshouseDevIcon !== 'function') return '';
+  return window.glasshouseDevIcon(d && d.picture ? Object.assign({}, d, { picture: api(d.picture) }) : d);
+}
+
 // What the Inputs row can hold, by ID: the TV's inputs, and the TV Guide tile while Glasshouse Home is on and has it there.
 function inputTiles(cat) {
   const out = {};
@@ -170,10 +225,18 @@ function inputTiles(cat) {
   return out;
 }
 
+function inputsOrder() {
+  const cat = inputsCat, byId = inputTiles(cat);
+  return cat ? ((cat.order && cat.order.dev) || (cat.devices || []).map(x => x.id)).filter(id => byId[id]) : [];
+}
+
+dragList('inputs', (id, targetId, after) => {
+  const next = orderAfterDrop(inputsOrder(), id, targetId, after);
+  if (next) inputsSave({ order: { dev: next } });
+});
+
 function inputsMove(i, d) {
-  const cat = inputsCat;
-  const byId = inputTiles(cat);
-  const order = cat ? ((cat.order && cat.order.dev) || (cat.devices || []).map(x => x.id)).filter(id => byId[id]) : [];
+  const order = inputsOrder();
   const j = i + d;
   if (j < 0 || j >= order.length) return;
   const next = order.slice();
@@ -224,20 +287,8 @@ function renderInputsPreview(kind) {
   </span>`;
 }
 
-function setInputsCard(btn, kind, title, sub, active, disabled) {
-  if (!btn) return;
-  btn.className = 'hm-card' + (active ? ' on' : '');
-  btn.disabled = !!disabled;
-  btn.setAttribute('aria-pressed', String(!!active));
-  const badge = active ? t('ss.inUse', 'In use') : '';
-  btn.innerHTML = `<span class="hm-screen">
-      ${renderInputsPreview(kind)}
-      <span class="hm-badge"${badge ? '' : ' hidden'}>${esc(badge)}</span>
-    </span>
-    <span class="hm-meta">
-      <span class="hm-name">${esc(title)}</span>
-      <span class="hm-sub">${esc(sub)}</span>
-    </span>`;
+function setInputsCard(btn, kind, name, desc, on, disabled) {
+  setPickCard(btn, { picture: renderInputsPreview(kind), name, desc, on, disabled });
 }
 
 /*
@@ -389,6 +440,7 @@ function renderNoSignal() {
   const grp = q('inputs-grp-nosignal');
   const ns = (inputsData && inputsData.noSignal) || {};
   grp.hidden = !ns.available;
+  syncInputsTopView(!!(ns.available && (ns.custom || ns.art)));
   if (!ns.available) return false;
   const locked = !(inputsData && inputsData.writable) || !!inputsNsSwitching;
   const mode = ns.mode || (ns.on ? 'plain' : 'lg');
@@ -415,7 +467,6 @@ function renderNoSignal() {
     nsCommPreviewRequested = true;
     loadCommunity('nosignal', false);
   }
-  syncInputsTopView(!!(ns.custom || ns.art));
   // While the picture frame is the No Signal screen: what it shows now, and its
   // settings, shared with the Screensaver tab.
   const frame = q('inputs-frame');

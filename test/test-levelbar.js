@@ -461,7 +461,7 @@ step('the TV\'s own volume: a dial or slim bar in LG\'s bar\'s place only while 
   assert.ok(/property real tone: kind === "volume" && hdr && hdrDim \? 0\.6 : 1/.test(qml), 'dimmed in HDR, and only a volume');
   assert.strictEqual((qml.match(/color: bar\.face/g) || []).length, 2, 'the dial is drawn on the pill\'s colour');
   assert.ok(/color: Qt\.rgba\(bar\.face\.r, bar\.face\.g, bar\.face\.b, 0\.88\)/.test(qml), 'and the slim bar');
-  assert.ok(/property color face: blueGrey \? "#F01B242E" : "#F0222224"/.test(qml), 'graphite, or the Appearance tab\'s blue-grey');
+  assert.ok(/property color face: black \? "#000000" : blueGrey \? "#F01B242E" : "#F0222224"/.test(qml), 'graphite, or the Appearance tab\'s black or blue-grey');
   assert.ok(!/"#ef4444"|"MUTE"|"HDMI ARC"/.test(qml), 'no text of its own to translate, and no colours other than the pill\'s');
   assert.ok(levelBar.isHdr({ hdr_mode: 'hdr10' }) && levelBar.isHdr({ hdr_mode: 'dolby_vision' }) && levelBar.isHdr({ hdr_mode: 'hlg' }));
   assert.ok(!levelBar.isHdr({ hdr_mode: 'sdr' }) && !levelBar.isHdr(null) && !levelBar.isHdr({}), 'SDR or nothing read is not HDR');
@@ -519,6 +519,9 @@ step('the filter reads the volume look and dimming, and finds LG\'s audio servic
   assert.strictEqual(bar.blueGrey, false, 'graphite unless told otherwise');
   vm.runInContext('cfg({ volumeStyle: "dial", blueGrey: true })', sandbox);
   assert.strictEqual(bar.blueGrey, true, 'the Appearance tab\'s colour reaches the bar');
+  assert.strictEqual(bar.black, false);
+  vm.runInContext('cfg({ volumeStyle: "dial", black: true })', sandbox);
+  assert.ok(bar.black === true && bar.blueGrey === false, 'black too');
   assert.deepEqual(bar.audio, { volume: 12 }, 'LG\'s audio service is found');
   vm.runInContext('cfg({ volumeStyle: "slim", volumeHdrDim: false })', sandbox);
   assert.strictEqual(bar.volumeStyle, 'slim');

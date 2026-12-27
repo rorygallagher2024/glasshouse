@@ -1,0 +1,103 @@
+'use strict';
+/*
+ * The TV's own sound, for Home Assistant voice's spoken reply (lib/havoice):
+ * an MP3 from Home Assistant's text-to-speech, played with mpg123 on
+ * PulseAudio's ptts sink, the one LG's own spoken guidance uses. That sink has
+ * its own output, so the reply plays over whatever is showing, and LG lowers
+ * the programme's sound under it a little (a QNED85, webOS 11.2, sound out
+ * over HDMI ARC). It follows the TV's volume.
+ * Strict ES5 for Node 0.12.2 on webOS 4.
+ */
+var fs = require('fs');
+var children = require('./children');
+
+var MPG123 = '/usr/bin/mpg123';
+var PACTL = '/usr/bin/pactl';
+var SINK = 'ptts';
+var CLIP = '/tmp/glasshouse-reply.mp3';
+// A reply is a sentence or two; the limit only stops one that never ends.
+var MAX_PLAY_MS = 60000;
+
+var mpg123Bin = MPG123;
+var pactlBin = PACTL;
+var clipFile = CLIP;
+var execFileFn = children.execFile;
+// null until asked: whether the TV has mpg123 and the ptts sink.
+var known = null;
+var asking = [];
+var playing = null;
+
+function init(opts) {
+  opts = opts || {};
+  stop();
+  mpg123Bin = opts.mpg123Bin || MPG123;
+  pactlBin = opts.pactlBin || PACTL;
+  clipFile = opts.clipFile || CLIP;
+  execFileFn = opts.execFile || children.execFile;
+  known = null;
+  asking = [];
+}
+
+/*
+ * cb(true) where the TV can play a reply: mpg123 and pactl are there and
+ * PulseAudio lists the ptts sink. Asked once; a pactl that fails is asked
+ * again next time, as PulseAudio may not be up yet at boot.
+ */
+function available(cb) {
+  if (known !== null) return setTimeout(function () { cb(known); }, 0);
+  asking.push(cb);
+  if (asking.length > 1) return;
+  function answer(v, keep) {
+    if (keep) known = v;
+    var waiting = asking;
+    asking = [];
+    waiting.forEach(function (fn) { fn(v); });
+  }
+  if (!fs.existsSync(mpg123Bin) || !fs.existsSync(pactlBin)) return answer(false, true);
+  execFileFn(pactlBin, ['list', 'short', 'sinks'], { timeout: 5000 }, function (err, stdout) {
+    if (err) return answer(false, false);
+    var has = String(stdout || '').split('\n').some(function (line) { return line.split('\t')[1] === SINK; });
+    answer(has, true);
+  });
+}
+
+/*
+ * Plays an MP3 (a Buffer), stopping one already playing. cb(error) once it
+ * has ended, with '' when it played to the end or was stopped.
+ */
+function play(mp3, cb) {
+  cb = cb || function () {};
+  stop();
+  try { fs.writeFileSync(clipFile, mp3); } catch (e) { return cb(e.message); }
+  var me = {};
+  playing = me;
+  me.child = execFileFn(mpg123Bin, ['-q', '-o', 'pulse', '-a', SINK, clipFile], { timeout: MAX_PLAY_MS }, function (err, stdout, stderr) {
+    var stopped = me.stopped;
+    if (playing === me) {
+      playing = null;
+      try { fs.unlinkSync(clipFile); } catch (e) { /* gone already */ }
+    }
+    if (err && !stopped) return cb(String(stderr || err.message || err).split('\n')[0]);
+    cb('');
+  });
+}
+
+// Stops a reply that is playing; nothing otherwise.
+function stop() {
+  if (!playing) return;
+  var p = playing;
+  playing = null;
+  p.stopped = true;
+  if (p.child) p.child.kill('SIGTERM');
+}
+
+function isPlaying() { return !!playing; }
+
+module.exports = {
+  init: init,
+  available: available,
+  play: play,
+  stop: stop,
+  isPlaying: isPlaying,
+  SINK: SINK
+};

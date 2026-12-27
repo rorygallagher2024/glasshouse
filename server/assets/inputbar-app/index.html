@@ -35,7 +35,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .blue-grey .transparent .tile{background:rgba(37,46,57,.72)}
 .tile .head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:100%}
 .dico{-webkit-flex:0 0 auto;flex:0 0 auto;width:52px;height:52px;margin-right:18px}
-.dico svg{display:block;width:100%;height:100%}
+.dico svg,.dico img{display:block;width:100%;height:100%}
+.dico img{border-radius:22%}
+.selected .dico img{background:#15171a}
 .txt{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
 .nm{font-size:26px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .path{font-size:20px;color:#d0d9e6;margin-top:4px;white-space:nowrap}
@@ -45,6 +47,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .selected .path{color:#2c4053}
 .tile.now:after{content:"";position:absolute;left:50%;bottom:8px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#5af4ac}
 .tile.now.focus:after{background:#007953}
+/* The Appearance tab's Black: an outline in focus, not a white tile. */
+.tone-black #tiles,.tone-black .tile{background:#000}
+.tone-black .tile{border-color:transparent}
+.tone-black .tile .selected{background:#000;color:#fff}
+.tone-black .selected .path{color:#d0d9e6}
+.tone-black .tile.now.focus:after{background:#5af4ac}
 .tworow #shade{height:560px}
 /*
  * The level bar (opened by a Brightness key), in one of three styles that the
@@ -53,7 +61,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
  * dark pill with an icon, a track and the number (#osd), low on the screen
  * (osdh) or upright at the right edge (osdvp).
  */
-.osdlg #osd,.osdh #osdv,.osdvp #osdv{display:none}
+.osdlg #osd,.osdlg #osddial,.osdh #osdv,.osdh #osddial,.osdvp #osdv,.osdvp #osddial,.osddial #osdv,.osddial #osd{display:none}
 /*
  * LG's volume bar (StarfishVolume.qml), as measured on a capture of it at
  * 1920 x 1080: a tube 18 wide and 552 high from y 263, its right edge 60 from
@@ -83,6 +91,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   -webkit-align-items:center;align-items:center;padding:0 32px;
   -webkit-transition:opacity .16s ease-out;transition:opacity .16s ease-out}
 .osdblue #osd{background:rgba(27,36,46,.94)}
+.osdblack #osd{background:#000}
 .osdon #osd{opacity:1}
 /* Opening is at once: only closing fades. */
 .osdon #osd{-webkit-transition:none;transition:none}
@@ -107,6 +116,26 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .osdvp #osd .otrack{position:relative;-webkit-flex:0 0 460px;flex:0 0 460px;width:11px;height:460px}
 .osdvp #osd .ofill{position:absolute;left:0;bottom:0;width:100%;height:0}
 .osdvp #osd .onum{width:3ch;margin:24px 0 0;text-align:center}
+/*
+ * The dial, where lib/levelbar.js draws its own on other TVs: a ring round the
+ * number, with the speaker in the gap at its foot. Or at the bottom right (osdcorner).
+ */
+#osddial{position:absolute;right:60px;top:50%;margin-top:-74px;width:148px;height:148px;border-radius:74px;
+  background:linear-gradient(160deg,rgba(48,50,54,.92),rgba(17,18,20,.92) 58%,rgba(24,25,27,.92));
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.18),0 12px 32px rgba(0,0,0,.45);
+  opacity:0;-webkit-transition:opacity .16s ease-out;transition:opacity .16s ease-out}
+.osdblue #osddial{background:linear-gradient(160deg,rgba(42,53,64,.92),rgba(12,18,27,.92) 58%,rgba(24,31,41,.92))}
+.osdcorner #osddial{top:auto;bottom:60px;margin-top:0}
+.osdblack #osddial{background:#000}
+.osdon #osddial{opacity:1;-webkit-transition:none;transition:none}
+#osddial svg{display:block;width:148px;height:148px}
+#osddial .rnum{position:absolute;left:0;right:0;top:50%;-webkit-transform:translateY(-54%);transform:translateY(-54%);
+  text-align:center;font-size:42px;font-weight:500;font-variant-numeric:tabular-nums;color:#fff}
+.muted #osddial .rnum,.muted #osddial #rfill{opacity:.4}
+#osddial .rmute,#osddial .rw1,#osddial .rw2,#osddial .rw3{display:none}
+#osddial.rw1 .rw1,#osddial.rw2 .rw2,#osddial.rw3 .rw3{display:inline}
+.muted #osddial .rw1,.muted #osddial .rw2,.muted #osddial .rw3{display:none}
+.muted #osddial .rmute{display:inline}
 /*
  * The Home Assistant voice card (lib/voicecard's look), where the key filter
  * cannot draw it in the compositor (webOS 4): a grey capsule at the top with a
@@ -141,8 +170,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .vend #vheard{margin-top:22px;font-size:34px;color:#b8b8bc}
 #vreply{margin:18px auto 0;max-width:1560px;font-size:46px;line-height:1.25;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7);
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
+/* What was heard and the answer each on a panel of their own: over the shade
+   alone Glasshouse Home's own text stayed readable through them (a C6, webOS 11.1). */
+#vheard:not(:empty),#vreply:not(:empty){width:-webkit-fit-content;width:fit-content;padding:14px 36px 18px;border-radius:24px;background:#161618;text-shadow:none;
+  box-shadow:0 12px 40px rgba(0,0,0,.5)}
 .switching #bar{display:none}
 .switching #shade{opacity:1;height:580px}
+/* Not seen, but the TV holds a new window back 8 s until its page has drawn text or a picture. */
+#dot{position:absolute;left:0;top:0;font-size:10px;line-height:10px;color:rgba(0,0,0,.01)}
 </style>
 <link rel="stylesheet" href="switcher.css">
 </head>
@@ -153,6 +188,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 <div id="bar"><div id="tiles"></div></div>
 <div id="osdv"><div class="vico"><svg viewBox="0 0 36 36" fill="none" stroke="#e6e5e5" stroke-width="4"><circle cx="18" cy="18" r="6.6"/><path d="M18 6.4V0.2M18 29.6v6.2M6.4 18H0.2M29.6 18h6.2M26.2 9.8l4.4-4.4M9.8 9.8L5.4 5.4M26.2 26.2l4.4 4.4M9.8 26.2l-4.4 4.4"/></svg></div><div class="vnum" id="vnum"></div><div class="vcol"><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M12 3.5v17M3.5 12h17"/></svg></div><div class="vtrack"><div class="vfill" id="vfill"></div></div><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M3.5 12h17"/></svg></div></div></div>
 <div id="osd"><div class="oico"><svg class="ovol" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19h7l10-8v26l-10-8H8z" fill="#fff"/><path class="owave" d="M31 18a9 9 0 0 1 0 12M35.5 13a16 16 0 0 1 0 22"/><path class="omute" d="M31 19l10 10M41 19l-10 10"/></svg><svg class="osun" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="8" fill="#fff" stroke="none"/><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M10.6 37.4l4.2-4.2M33.2 14.8l4.2-4.2"/></svg></div><div class="otrack"><div class="ofill" id="ofill"></div></div><div class="onum" id="onum"></div></div>
+<div id="dot">.</div>
+<div id="osddial"><svg viewBox="0 0 148 148" fill="none"><circle cx="74" cy="74" r="58" stroke="rgba(255,255,255,0.19)" stroke-width="6" stroke-linecap="round" stroke-dasharray="273.32 364.42" transform="rotate(135 74 74)"/><circle id="rfill" cx="74" cy="74" r="58" stroke="#f6f8fc" stroke-width="6" stroke-linecap="round" stroke-dasharray="273.32 364.42" stroke-dashoffset="273.32" transform="rotate(135 74 74)"/><g stroke="#eef2f8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M62 118.5h4.5l6-5v17l-6-5H62z" fill="#eef2f8"/><path class="rw1" d="M77.5 119a4.5 4.5 0 0 1 0 6"/><path class="rw2" d="M81 116a9 9 0 0 1 0 12"/><path class="rw3" d="M84.5 113a13.5 13.5 0 0 1 0 18"/><path class="rmute" d="M78 118l8 8M86 118l-8 8"/></g></svg><div class="rnum" id="rnum"></div></div>
 <div id="vshade"></div><div id="voice"><div id="vcap"><span id="vbadge"><svg class="vmic" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><rect x="12" y="3" width="12" height="20" rx="6" fill="#fff" stroke="none"/><path d="M7 17a11 11 0 0 0 22 0M18 28v5"/></svg><svg class="vtick" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19l7 7 13-15"/></svg><svg class="vbang" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M18 7v14"/><circle cx="18" cy="28" r="1.5" fill="#fff"/></svg></span><span id="vbars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="vword"></span></div><div id="vheard"></div><div id="vreply"></div></div>
 <script>
 /*
@@ -194,12 +231,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // choosing it still switches to it.
   function isLast(e) {
     if (!e) return false;
-    if (e.tuner) return onPort === 'tuner';
+    if (e.tuner) return onPort === 'tuner' || (!!e.opens && onPort === e.opens);
     if (!e.port) return false;
     return e.port === onPort && (!onDevs || onDevs.indexOf(e.id) !== -1);
   }
+  // A TV tile that opens Glasshouse is on where Glasshouse IPTV is in front, not LG's Live TV.
   function isOn(e) {
-    return !underHome && isLast(e);
+    return !underHome && isLast(e) && (!e.opens || onPort === e.opens);
   }
   function isSoleOn(e) {
     return isOn(e) && (!onDevs || onDevs.length <= 1);
@@ -209,11 +247,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   }
-  function postKey(code) {
+  // unexpected: taken by a window set to take no keys.
+  function postKey(code, unexpected) {
     var x = new XMLHttpRequest();
     x.open('POST', BASE + '/api/volumeoverlay/key', true);
     x.setRequestHeader('Content-Type', 'application/json');
-    x.send(JSON.stringify({ keyCode: code }));
+    x.send(JSON.stringify({ keyCode: code, unexpected: !!unexpected }));
   }
   function getJson(url, cb) {
     var x = new XMLHttpRequest();
@@ -253,6 +292,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       return callService('luna://com.webos.applicationManager/launch',
         { id: d.appId, params: d.params || (d.deviceId ? { requestDevice: d.deviceId } : {}) }, cb);
     }
+    if (d.tuner && d.opens) {
+      return callService('luna://com.webos.applicationManager/launch', { id: d.opens, params: { glasshouse: 'tv' } }, function (r) {
+        // Live TV where Glasshouse's own app is not on the TV: not for one being updated (-102) or already starting (-203).
+        if (!r || r.returnValue || r.errorCode === -102 || r.errorCode === -203) return cb(r);
+        callService('luna://com.webos.applicationManager/launch', { id: 'com.webos.app.livetv', params: {} }, cb);
+      });
+    }
     var id = d.tuner ? 'com.webos.app.livetv' : 'com.webos.app.' + d.input;
     var params = !d.tuner && typeof d.uniqueId === 'number' && d.uniqueId > 0 && d.uniqueId < 15 ?
       { id: 'uniqueId', value: String(d.uniqueId) } : {};
@@ -274,18 +320,25 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var osdTimer = null, osdPoll = null, osdLevel = -1, osdOpen = false, osdCloseTimer = null, osdStyle = 'osdlg', osdPainted = '';
   // A sound system's volume rather than the panel's brightness, and whether it is muted.
   var osdVolume = false, osdMuted = false;
-  // The Appearance tab's blue-grey, which comes with each launch.
-  var osdBlue = false;
+  // The class of the Appearance tab's colour, which comes with each launch.
+  var osdTone = '';
   // The class the body carries while the bar is up: the LG-style bar, unless the launch or the server names another.
   function osdClass(style) {
-    osdStyle = style === 'horizontal' ? 'osdh' : style === 'vertical' ? 'osdvp' : 'osdlg';
+    osdStyle = style === 'horizontal' ? 'osdh' : style === 'vertical' ? 'osdvp' : style === 'dial' ? 'osddial' : style === 'dial-corner' ? 'osddial osdcorner' : 'osdlg';
   }
   function osdBodyClass() {
-    document.body.className = 'osdon ' + osdStyle + (osdBlue ? ' osdblue' : '') + (osdVolume ? ' vol' : '') + (osdVolume && osdMuted ? ' muted' : '');
+    document.body.className = 'osdon ' + osdStyle + osdTone + (osdVolume ? ' vol' : '') + (osdVolume && osdMuted ? ' muted' : '');
   }
   // Writes the level to the style on screen only; a change of style paints the other again.
   function osdPaint() {
-    if (osdStyle === 'osdh' || osdStyle === 'osdvp') {
+    if (osdStyle.indexOf('osddial') === 0) {
+      var arcLen = 273.32;
+      $('rfill').style.strokeDashoffset = (arcLen * (1 - osdLevel / 100)).toFixed(2);
+      // At 0 the round end of the line would still show as a dot.
+      $('rfill').style.display = osdLevel > 0 ? '' : 'none';
+      $('rnum').textContent = String(osdLevel);
+      $('osddial').className = osdLevel > 66 ? 'rw1 rw2 rw3' : osdLevel > 33 ? 'rw1 rw2' : osdLevel > 0 ? 'rw1' : '';
+    } else if (osdStyle === 'osdh' || osdStyle === 'osdvp') {
       // The fill runs along the track: its width in the horizontal pill, its height in the upright one.
       var fill = $('ofill').style;
       fill.width = osdStyle === 'osdh' ? osdLevel + '%' : '';
@@ -306,6 +359,58 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     osdPaint();
     return changed;
   }
+  /*
+   * A sound system's volume, on webOS 11: the window takes no keys, which stay
+   * with the app under it, and stays up, drawing nothing between presses, while
+   * the server sends the levels here (lib/volumeoverlay.js). The server says
+   * when to close it. Anything else the page is opened for takes keys again.
+   */
+  var levels = null, lastSeq = 0, keysOff = false, keysOffAt = 0, keysTimer = null;
+  // Floating, as the TV closes an overlay when an app comes to the front, 120 s
+  // after the last key and for a screen saver (webOS 11.2, a C3). It stays so
+  // when it takes keys again: made an overlay once more and then closed, it
+  // crashed surface-manager, and every app with it.
+  function setKeys(on) {
+    var sys = window.webOSSystem || window.PalmSystem;
+    try {
+      if (!on) sys.setWindowProperty('_WEBOS_WINDOW_TYPE', '_WEBOS_WINDOW_TYPE_FLOATING');
+      sys.setWindowProperty('needFocus', on ? 'true' : 'false');
+      if (sys.setInputRegion) sys.setInputRegion([{ x: 0, y: 0, width: on ? 1920 : 0, height: on ? 1080 : 0 }]);
+    } catch (e) {}
+  }
+  function takeKeys(on) {
+    var sys = window.webOSSystem || window.PalmSystem;
+    if (on !== keysOff || !sys || !sys.setWindowProperty) return;
+    keysOff = !on;
+    keysOffAt = Date.now();
+    clearTimeout(keysTimer);
+    setKeys(on);
+    // Again once the window is up: a new one can take the focus back.
+    if (!on) keysTimer = setTimeout(function () { setKeys(false); }, 60);
+  }
+  function stopLevels() {
+    if (levels) levels.close();
+    levels = null;
+    lastSeq = 0;
+  }
+  function endLevels() {
+    if (!levels) return;
+    stopLevels();
+    // With a level showing, osdClose closes the window when its time is up.
+    if (!osdOpen) window.close();
+  }
+  function followLevels() {
+    if (levels || !keysOff || !window.EventSource) return;
+    levels = new EventSource(BASE + '/api/volumeoverlay/levels');
+    levels.onmessage = function (e) {
+      var p = null;
+      try { p = JSON.parse(e.data); } catch (x) {}
+      if (p) osdShow(p);
+    };
+    levels.addEventListener('close', endLevels);
+    levels.onerror = endLevels;
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) endLevels(); });
   function osdStill() {
     clearTimeout(osdTimer);
     osdTimer = setTimeout(osdClose, OSD_IDLE_MS);
@@ -317,9 +422,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     osdOpen = false;
     // Only osdon goes: without its style's class, an upright bar would fade out
     // from the horizontal one's place, low on the screen.
-    document.body.className = osdStyle + (osdBlue ? ' osdblue' : '') + (osdVolume ? ' vol' : '') + (osdVolume && osdMuted ? ' muted' : '');
+    document.body.className = osdStyle + osdTone + (osdVolume ? ' vol' : '') + (osdVolume && osdMuted ? ' muted' : '');
     // Not closed for real if a press shows the bar again while it fades (osdShow).
     clearTimeout(osdCloseTimer);
+    if (levels) return;
     osdCloseTimer = setTimeout(function () { window.close(); }, 170);
   }
   function osdFollow() {
@@ -334,9 +440,32 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       });
     }, OSD_POLL_MS);
   }
+  // Its window up with nothing drawn, waiting for levels. seq: the last level's, which is not drawn again.
+  function osdReady(p) {
+    if (levels) return;
+    clearTimeout(osdCloseTimer);
+    closing = false;
+    osdVolume = true;
+    takeKeys(false);
+    lastSeq = p.seq || 0;
+    followLevels();
+    if (!levels) window.close();
+  }
   function osdShow(p) {
+    if (p.ready) return osdReady(p);
+    // A level over the voice card takes its place.
+    if (vOpen) { clearInterval(vPoll); vPoll = null; clearTimeout(vTimer); vOpen = false; }
     var level = Math.max(0, Math.min(100, Math.round(Number(p.level))));
     if (isNaN(level)) return osdClose();
+    if (p.what === 'volume') {
+      // Drawn already, or a later one is: it came both ways.
+      if (levels && p.seq <= lastSeq) return;
+      lastSeq = p.seq || 0;
+      takeKeys(false);
+    } else {
+      stopLevels();
+      takeKeys(true);
+    }
     clearTimeout(switchTimer);
     clearTimeout(idle);
     clearTimeout(osdCloseTimer);
@@ -345,13 +474,18 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     osdClass(p.style);
     osdVolume = p.what === 'volume';
     osdMuted = !!p.muted;
-    osdBlue = p.blueGrey === true;
+    osdTone = p.black === true ? ' osdblack' : p.blueGrey === true ? ' osdblue' : '';
     osdDraw(level);
     osdBodyClass();
     osdStill();
     // The volume comes with each launch, so there is no level to ask the server for.
-    if (osdVolume) { clearInterval(osdPoll); osdPoll = null; }
+    if (osdVolume) { clearInterval(osdPoll); osdPoll = null; followLevels(); }
     else osdFollow();
+  }
+  // The Appearance tab's colour, graphite unless it is one of these.
+  function setTone(tone) {
+    document.documentElement.classList.toggle('blue-grey', tone === 'blue-grey');
+    document.documentElement.classList.toggle('tone-black', tone === 'black');
   }
   // What a launch or relaunch carried: the event's detail, else the app's launch parameters.
   function launchParamsNow(e) {
@@ -400,12 +534,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var kindText = d.kind === 'dms' ? words.mediaServer || 'Media server'
       : d.kind === 'component' ? words.component || 'Component' : '';
     return { id: d.id, name: name, kindText: kindText, tuner: !!d.tuner, port: d.port, input: d.input, uniqueId: d.uniqueId,
-             kind: d.kind || null, appId: d.appId || null, deviceId: d.deviceId || null,
-             icon: window.glasshouseDevIcon(d) };
+             kind: d.kind || null, appId: d.appId || null, opens: d.opens || null, deviceId: d.deviceId || null,
+             icon: window.glasshouseDevIcon(d, BASE) };
   }
   function previousTile(current, inputs, apps, words) {
     var id = current && current.previousCard;
-    if (!id || id === current.appId || current.behindHome || current.homeInFront) return null;
+    if (!id || id === current.appId || (current.behindHome && current.kind !== 'app') || current.homeInFront) return null;
     var match = /^com\.webos\.app\.(hdmi[0-9]+)$/.exec(id);
     var target;
     if (match || id === 'com.webos.app.livetv') {
@@ -427,6 +561,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function tileClass(i) {
     return 'tile' + (i === focus ? ' focus' : '') + (isOn(list[i]) ? ' now' : '');
   }
+  // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
+  // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
+  function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
   function render() {
     var twoRow = list.length >= 6;
     var cols = twoRow ? Math.ceil(list.length / 2) : list.length;
@@ -539,6 +676,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     osdCloseTimer = setTimeout(function () { window.close(); }, 220);
   }
   function voiceShow() {
+    stopLevels();
+    takeKeys(true);
     clearTimeout(switchTimer);
     clearTimeout(idle);
     clearTimeout(osdTimer);
@@ -583,6 +722,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
   function showSwitcher() {
     if (switching) return strip.step(1);
+    stopLevels();
+    takeKeys(true);
     clearTimeout(idle);
     clearTimeout(switchTimer);
     clearTimeout(osdCloseTimer);
@@ -598,7 +739,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     getJson(BASE + '/api/home/switcher', function (data) {
       if (!switching || seq !== openSequence) return;
       if (!data || !data.ok) return close();
-      document.documentElement.classList.toggle('blue-grey', data.surfaceTone === 'blue-grey');
+      setTone(data.surfaceTone);
       document.body.className = 'switching' + (data.transparent ? ' transparent' : '');
       strip.show(data);
     });
@@ -612,17 +753,22 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
     if (switching) { e.preventDefault(); strip.key(k); return; }
-    // The voice card takes no keys: Back closes it, the rest are left alone.
+    // The voice card takes no keys while it listens and thinks: Back closes it, and once it has answered
+    // any key does, and a key other than Back goes on to the app under the card.
     if (vOpen) {
       if (k === KEY.back || k === KEY.backspace) voiceClose();
+      else if (/ vend/.test(document.body.className)) { voiceClose(); postKey(k); }
       e.preventDefault();
       return;
     }
     // The volume's bar is up for whatever is on the screen, which the key was meant
     // for: it goes at once, and the server sends the key on once its window is gone.
-    if (osdOpen && osdVolume) {
+    // Only where the window could not be kept from taking keys.
+    if (osdVolume && (osdOpen || levels)) {
+      stopLevels();
       osdClose();
-      postKey(k);
+      // Not one that came as the setting was still being made.
+      postKey(k, keysOff && Date.now() - keysOffAt > 500);
       e.preventDefault();
       return;
     }
@@ -674,6 +820,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     lastMove = 0;
     $('tiles').className = '';
     if (!reuse) render();
+    if (!/\bon\b/.test(document.body.className)) {
+      var shift = careShift();
+      $('bar').style.marginLeft = shift + 'px';
+      $('bar').style.marginRight = -shift + 'px';
+    }
     document.body.className = bodyClass(true);
     stillThere();
   }
@@ -689,19 +840,20 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var back = previousEnabled && previousTile(now, fresh, cat.apps, words);
     if (back) fresh.unshift(back);
     if (!fresh.length) return close();
-    var port = now && now.kind === 'input' ? now.port : (now && now.kind === 'channel' ? 'tuner' : null);
+    var port = now && now.kind === 'input' ? now.port : (now && now.kind === 'channel' ? 'tuner' : now && now.kind === 'app' ? now.appId : null);
     var devs = now && now.kind === 'input' && Array.isArray(now.devices) ? now.devices : null;
     var under = !!now && now.behindHome === true;
-    var blueGrey = !!cat.layout && cat.layout.surfaceTone === 'blue-grey';
-    document.documentElement.classList.toggle('blue-grey', blueGrey);
-    var trans = !!(cat.layout && cat.layout.inputBarTransparent);
+    var tone = cat.layout && cat.layout.surfaceTone;
+    setTone(tone);
+    // Black is always solid.
+    var trans = !!(cat.layout && cat.layout.inputBarTransparent) && tone !== 'black';
     switchOnOk = !!(cat.layout && cat.layout.inputBarSwitchOnOk);
     pressCloses = !!(cat.layout && cat.layout.inputBarPressCloses);
     var same = JSON.stringify(fresh) === JSON.stringify(list) && port === onPort && JSON.stringify(devs) === JSON.stringify(onDevs) && under === underHome && trans === isTransparent;
     // Never persist a viewing destination or accept OK on a stale shortcut.
     try {
       if (previousEnabled) window.localStorage.removeItem(CACHE);
-      else window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, onDevs: devs, underHome: under, transparent: trans, blueGrey: blueGrey, switchOnOk: switchOnOk, pressCloses: pressCloses }));
+      else window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, onDevs: devs, underHome: under, transparent: trans, tone: tone, switchOnOk: switchOnOk, pressCloses: pressCloses }));
     } catch (e) {}
     if (same && /\bon\b/.test(document.body.className)) return;
     // Moved already: the focus stays on the same input where it is still there.
@@ -723,6 +875,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
    * time the kept-alive app is opened after closing.
    */
   function start() {
+    stopLevels();
+    takeKeys(true);
     var sequence = ++openSequence;
     clearTimeout(switchTimer);
     closing = false;
@@ -749,7 +903,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
           onPort = kept.onPort;
           onDevs = Array.isArray(kept.onDevs) ? kept.onDevs : null;
           underHome = kept.underHome === true;
-          document.documentElement.classList.toggle('blue-grey', kept.blueGrey === true);
+          setTone(kept.tone);
           isTransparent = kept.transparent === true;
           switchOnOk = kept.switchOnOk === true;
           pressCloses = kept.pressCloses === true;
@@ -798,6 +952,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (p.press === seenPress) return;
       seenPress = p.press;
     }
+    // The volume's window opened ahead of the first key: not while the page is showing something else,
+    // or the input bar is still waiting for its row.
+    if (p.ready && (vOpen || switching || osdOpen || (waiting > 0 && !closing) || /\bon\b/.test(document.body.className))) return;
+    if (p.what === 'volume') takeKeys(false);
     var sys = window.webOSSystem || window.PalmSystem;
     try { if (sys && sys.activate) sys.activate(); } catch (err) {}
     if (p.glasshouse === 'switcher') { idleUntilOpened = false; return showSwitcher(); }
@@ -815,7 +973,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       idleUntilOpened = false;
       return start();
     }
-    if (idleUntilOpened || closing || document.hidden) { idleUntilOpened = false; start(); }
+    // levels: the window is up for the volume, with no bar in it.
+    if (levels || idleUntilOpened || closing || document.hidden) { idleUntilOpened = false; start(); }
     else if (!pressCloses) setFocus(focus + 1, true);
     else if (vOpen) return;
     // Nothing drawn and nothing asked for: the level bar is still fading out.

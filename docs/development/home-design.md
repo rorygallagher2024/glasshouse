@@ -1,6 +1,6 @@
 # Home and the bars
 
-Use [Alternative View](../dashboard/home.md#home-customisation) and the three bars as references for controls on the TV. The [Home performance baseline](performance.md) covers opening and idling on older hardware.
+Use [Alternative View](../dashboard/home/index.md) and the three bars as references for controls on the TV. The [Home performance baseline](performance.md) covers opening and idling on older hardware.
 
 ## Colour and focus
 

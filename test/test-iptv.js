@@ -13,6 +13,7 @@ var path = require('path');
 var http = require('http');
 var urlLib = require('url');
 var zlib = require('zlib');
+var crypto = require('crypto');
 var toBuffer = require('../server/lib/util').toBuffer;
 
 console.log('Running test-iptv.js ...');
@@ -31,7 +32,7 @@ fs.mkdirSync(stateDir);
 
 var PNG = toBuffer('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAEklEQVR4nGP8z8DwnwEPYMIjBwBTZgH/2EydfwAAAABJRU5ErkJggg==', 'base64');
 var mode = 'ok';
-var hits = {};
+var hits = {}, eveningDay;
 // Two transport stream packets: sync byte, then filler.
 var TS_BYTES = Buffer.concat([0, 1].map(function () { var b = Buffer.alloc ? Buffer.alloc(188, 0xff) : new Buffer(188); b.fill(0xff); b[0] = 0x47; return b; }));
 var goQuiet = false, goQuietRest = false;
@@ -76,15 +77,19 @@ var provider = http.createServer(function (req, res) {
     var first = u === '/first.xml';
     if (!first) assert.ok(!req.headers.authorization);
     function time(ms) { return new Date(ms).toISOString().slice(0, 19).replace(/[^0-9]/g, '') + ' +0000'; }
-    function show(id, title, start, end) {
-      return '<programme channel="' + id + '" start="' + time(Date.now() + (start || -60000)) + '" stop="' + time(Date.now() + (end || 600000)) + '"><title>' + title + '</title></programme>';
+    function show(id, title, start, end, subtitle) {
+      var begins = Date.now() + (start || -60000);
+      if (id === 'one' && start === 1800000) eveningDay = new Date(begins).toISOString().slice(0, 10).replace(/-/g, '');
+      return '<programme channel="' + id + '" start="' + time(begins) + '" stop="' + time(Date.now() + (end || 600000)) + '"><title>' + title + '</title>' +
+        (subtitle ? '<sub-title>' + subtitle + '</sub-title>' : '') + '</programme>';
     }
     return res.end('<tv>' + (first ?
       '<channel id="one"><display-name>HDHR One</display-name><icon src="' + base + '/imagecache/7"/></channel>' +
       '<channel id="hd"><display-name>HDHR One HD</display-name></channel>' +
       // A channel listed twice, as epgshare01's UK guide has Channel 5: only the HD entry has programmes.
       '<channel id="twin.uk"><display-name>HDHR Twin</display-name></channel><channel id="twin.HD.uk"><display-name>HDHR Twin HD</display-name></channel>' +
-      show('twin.HD.uk', 'Twin in HD') + show('one', 'Primary') + show('one', 'Evening', 1800000, 2400000) + show('hd', 'Other') :
+      show('twin.HD.uk', 'Twin in HD') + show('one', 'Primary', 0, 600000, '  \n ') +
+      show('one', '  Evening: Live \n ', 1800000, 2400000, ' \n Roundup  ') + show('hd', 'Other') :
       '<channel id="two"><display-name>HDHR One</display-name></channel><channel id="one"><display-name>HDHR SD</display-name></channel>' +
       show('two', 'Duplicate') + show('two', 'Overlaps', 300000, 900000) +
       show('two', u === '/broken.xml' ? 'Truncated' : 'Gap', 660000, 1740000) + show('one', u === '/broken.xml' ? 'Partial' : 'Fallback')) + (u === '/broken.xml' ? '' : '</tv>'));
@@ -202,10 +207,11 @@ var provider = http.createServer(function (req, res) {
       var d = new Date(ms), p = function (n) { return (n < 10 ? '0' : '') + n; };
       return d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + p(d.getUTCHours()) + p(d.getUTCMinutes()) + '00 +0000';
     };
-    var xml = '<tv><channel id="hs1.uk"><display-name>Harbour Sport 1</display-name></channel>' +
+    // Long enough zipped to be held back while it is unzipped, and let on again.
+    var xml = '<tv><!-- ' + crypto.randomBytes(200000).toString('hex') + ' --><channel id="hs1.uk"><display-name>Harbour Sport 1</display-name></channel>' +
       // A day gone by, which only a channel with an archive keeps.
       '<programme start="' + fmt(t - 26 * 3600000) + '" stop="' + fmt(t - 25 * 3600000) + '" channel="hs1.uk"><title>Yesterday\'s Match</title></programme>' +
-      '<programme start="' + fmt(t) + '" stop="' + fmt(t + 3600000) + '" channel="hs1.uk"><title>Leeds v Fulham</title></programme>' +
+      '<programme start="' + fmt(t) + '" stop="' + fmt(t + 3600000) + '" channel="hs1.uk"><title>Leeds v Fulham</title><desc>Match coverage from Leeds.</desc></programme>' +
       '<programme start="' + fmt(t + 3600000) + '" stop="' + fmt(t + 7200000) + '" channel="hs1.uk"><title>Final Score</title></programme></tv>';
     res.writeHead(200);
     return res.end(zlib.gzipSync ? zlib.gzipSync(xml) : xml);
@@ -453,7 +459,14 @@ step('an added channel gets its logo and play URL, and the guide in the playlist
         assert.equal(nn[0].title, 'Leeds v Fulham');
         assert.equal(nn[1].title, 'Final Score');
         assert.ok(iptv.nowNext().nextChange > Date.now());
-        done();
+        assert.strictEqual(nn[0].desc, undefined, 'the lineup response stays compact');
+        iptv.currentProgramme(m3u, c.key, function (now) {
+          assert.deepEqual(now, { start: nn[0].start, end: nn[0].end, title: nn[0].title, desc: 'Match coverage from Leeds.' });
+          iptv.currentProgramme(m3u, 'absent', function (missing) {
+            assert.strictEqual(missing, null);
+            done();
+          });
+        });
       });
     });
   });
@@ -920,6 +933,11 @@ step('HDHomeRun relays HD and native MPEG-2, reports a busy tuner and allows a f
           wait(function () { return idle() && iptv.streamUrl(id, c.key); }, function () {
             var listings = iptv.nowNext().guide;
             assert.equal(listings[id + ':' + c.key][0].title, 'Primary');
+            var shows = JSON.parse(iptv.schedule(id, c.key, eveningDay));
+            var combined = shows.filter(function (row) { return row[2] === 'Evening: Live: Roundup'; })[0];
+            assert.ok(combined);
+            assert.equal(combined[4], 'Evening: Live'.length);
+            assert.equal(combined[2].slice(combined[4] + 2), 'Roundup');
             assert.equal(listings[id + ':' + c.key][1].title, 'Gap', 'only the complete programme between primary listings fits');
             assert.equal(listings[id + ':' + sd.key][0].title, 'Fallback');
             assert.equal(listings[id + ':' + twin.key][0].title, 'Twin in HD', 'an entry with no programmes gives way to its HD one');
@@ -1252,14 +1270,42 @@ step('live TV pause is off by default, kept, and records only an MPEG-TS channel
           iptv.lease(true, true);
           assert.strictEqual(iptv.nowPlaying().name, c.name, 'the channel playing full screen, by name');
           assert.strictEqual(iptv.nowPlaying().pl, xc);
+          var onScreen = iptv.lastOnScreen();
+          assert.strictEqual(onScreen.id.indexOf(xc + ':'), 0);
+          assert.strictEqual(onScreen.stoppedAgo, 0);
+          assert.ok(onScreen.shownAgo >= 0 && onScreen.shownAgo < 5000, 'up for ' + onScreen.shownAgo + ' ms');
           iptv.lease(true, false, true);
           assert.strictEqual(iptv.nowPlaying().name, c.name, 'the channel stays while its player is up paused');
           assert.strictEqual(iptv.watching(), false, 'a paused picture does not hold the screen saver off');
           iptv.lease(true, false, false);
           assert.strictEqual(iptv.nowPlaying(), null, 'a preview is not the channel playing');
-          iptv.lease(true, true);
+          var last = iptv.lastOnScreen();
+          assert.strictEqual(last.id, onScreen.id, 'but it is the last one that did');
+          assert.ok(last.shownAgo >= last.stoppedAgo && last.shownAgo < 5000, 'came up ' + last.shownAgo + ' ms ago');
+          assert.ok(last.stoppedAgo >= 0 && last.stoppedAgo < 5000, 'stopped ' + last.stoppedAgo + ' ms ago');
+          iptv.lease(true, true, true, false, 'nosuch:x1');
+          assert.strictEqual(iptv.nowPlaying(), null, 'no playlist by that name');
+          assert.strictEqual(iptv.lastOnScreen(), null, 'a recording is not the channel before it');
+          iptv.lease(true, false, false);
+          iptv.lease(true, true, true, false, onScreen.id);
+          assert.strictEqual(iptv.nowPlaying().name, c.name, 'a player that took over the preview names its channel');
+          assert.strictEqual(iptv.lastOnScreen().stoppedAgo, 0);
           iptv.lease(false, false);
           assert.strictEqual(iptv.nowPlaying(), null, 'none once Home lets go');
+          iptv.lease(true, true, true, false, xc + ':x999');
+          iptv.lease(false, false);
+          iptv.lease(true, true, true, false, onScreen.id, { page: 1, n: 2 });
+          iptv.lease(true, true, true, false, xc + ':x999', { page: 1, n: 5 });
+          assert.strictEqual(iptv.lastOnScreen().id, xc + ':x999', 'the next channel, named before the last one was let go');
+          iptv.lease(false, false, false, false, undefined, { page: 1, n: 4 });
+          assert.strictEqual(iptv.watching(), true, 'a lease let go before that one, and arriving after');
+          iptv.lease(false, false, false, false, undefined, { page: 2, n: 1 });
+          assert.ok(iptv.lastOnScreen().id === xc + ':x999' && !iptv.watching(), 'another page counts from the start');
+          iptv.playUrl(xc, c.key, true, function () {
+            iptv.lease(true, false, false);
+            iptv.lease(false, false);
+            assert.strictEqual(iptv.lastOnScreen().id, xc + ':x999', 'a preview with sound was never on full screen');
+          });
           assert.strictEqual(iptv.inFront(), false);
           iptv.front(true);
           assert.strictEqual(iptv.inFront(), true, 'Home says IPTV is in front');
@@ -1574,7 +1620,16 @@ step('full-screen radio lease vetoes tvpower screen saver requests until release
   assert.strictEqual(busSubs.length, 2, 're-subscribes if palmbus handle retires while radio is leased');
   iptv.lease(false, false, false, false);
   assert.strictEqual(busSubs[1].stopped, true);
-  iptv.init({ luna: null, Subscription: null, busSubscribe: null });
+  // Let over radio, the screen saver is not held back, and the panel care wait knows of it.
+  assert.strictEqual(iptv.radioUnderSaver(), false);
+  iptv.init({ radioSaver: function () { return true; } });
+  iptv.lease(true, true, true, true);
+  assert.strictEqual(busSubs.length, 2, 'the screen saver may come over radio');
+  assert.strictEqual(iptv.radioUnderSaver(), true);
+  iptv.lease(true, true, true, false);
+  assert.strictEqual(iptv.radioUnderSaver(), false, 'over radio only');
+  iptv.lease(false, false, false, false);
+  iptv.init({ luna: null, Subscription: null, busSubscribe: null, radioSaver: function () { return false; } });
   done();
 });
 

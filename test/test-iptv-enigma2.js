@@ -40,7 +40,7 @@ var RMF = '1:0:2:1C98:1CE8:71:82AF9C:0:0:0:';
 var TVP_HD = '1:0:1:1138:2AF8:13E:820000:0:0:0:';
 var TVN = '1:0:1:2B1:3E8:13E:820000:0:0:0:';
 var SPORT_ONE = '1:0:1:3390:2BC0:71:820000:0:0:0:';
-var hits = { m3u: [], epg: [], noLogin: 0, zap: [], about: 0 };
+var hits = { m3u: [], m3uAt: [], epg: [], noLogin: 0, zap: [], about: 0 };
 var tuners = [];
 
 function decodeRef(u) {
@@ -187,6 +187,7 @@ var receiver = http.createServer(function (req, res) {
   if (/^\/web\/services\.m3u/.test(u)) {
     var ref = decodeRef(u);
     hits.m3u.push(ref);
+    hits.m3uAt.push(Date.now());
     res.writeHead(200, { 'Content-Type': 'audio/x-mpegurl' });
     if (ref === POLSKIE) {
       // A receiver with a login names a new session in the addresses of each read.
@@ -326,6 +327,11 @@ step('a receiver with a login is read: its bouquets are the groups, a bare host:
       assert.equal(p.channels, 4);
       assert.equal(p.groups, 3);
       assert.deepEqual(hits.m3u.sort(), [POLSKIE, SPORT, RADIO].sort(), 'each bouquet read once, the radio ones too');
+      hits.m3uAt.slice(1).forEach(function (at, i) {
+        assert.ok(at - hits.m3uAt[i] >= 450, 'half a second between requests, so the receiver is not flooded');
+      });
+      // The pause is checked: the steps after this one do without it.
+      iptv.init({ requestGapMs: 20 });
       assert.equal(fs.statSync(path.join(stateDir, 'iptv', 'config.json')).mode & 511, 384, 'its login is in a 0600 file');
       done();
     });

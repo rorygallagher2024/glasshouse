@@ -43,6 +43,9 @@
     "vi": "Pháo hoa nở thành những vòng tròn, tán liễu vàng và mưa tia lửa trong không gian 3D.",
     "nl": "Kleurrijke vuurwerkexplosies op zwart, om de paar seconden."
   },
+  "requires": {
+    "webos": 3
+  },
   "license": "MIT",
   "uses": [
     "level"

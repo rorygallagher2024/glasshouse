@@ -26,7 +26,7 @@ problems = []
 
 DECL = r"type:\s*'(\w+)',\s*\n?\s*id:\s*'(\w+)'(?!\s*\+)"
 # | `sensor` | `sensor.lg_tv_soc_temperature` | SoC Temperature | ... |
-ROW = re.compile(r'^\|\s*`(\w+)`\s*\|\s*`(\w+)\.lg_tv_(\w+)`', re.M)
+ROW = re.compile(r'^ *\|\s*`(\w+)`\s*\|\s*`(\w+)\.lg_tv_(\w+)`', re.M)
 
 
 def published():

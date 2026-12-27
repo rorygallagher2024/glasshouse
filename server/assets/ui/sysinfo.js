@@ -196,7 +196,8 @@ function sysinfoHtml(d, f) {
   const wiredMac = f.wiredMac || (onWired ? d.mac : null);
   const macDesc = used => used ? t('metrics.sys.mac.inUse', 'In use. Wake-on-LAN packets go to this one')
     : t('metrics.sys.mac.unused', 'Not in use');
-  const signal = d.wifi && d.wifi.level ? t('metrics.sys.signal', 'Signal {dbm} dBm', { dbm: d.wifi.level }) : '';
+  const signal = d.wifi && d.wifi.level ? t('metrics.sys.signal', 'Signal {dbm} dBm', { dbm: d.wifi.level })
+    : d.wifiPercent ? t('metrics.sys.signalPercent', 'Signal {percent}%', { percent: d.wifiPercent }) : '';
   const net = sysSection(t('metrics.sys.network', 'Network'), [
     val(t('metrics.sys.hostname', 'Hostname'), d.hostname),
     val('IPv4', d.address),

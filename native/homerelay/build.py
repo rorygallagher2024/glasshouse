@@ -16,29 +16,8 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
-SOURCES = ['relay.c', 'filter.c']
-FLAGS = ['-target', 'arm-linux-musleabi', '-std=c99', '-Os', '-static', '-s',
-         '-Wall', '-Wextra', '-Werror']
-
-
-def zig():
-    try:
-        import ziglang
-    except ImportError:
-        sys.exit('homerelay needs Zig to build: pip install ziglang==0.14.1')
-    return os.path.join(os.path.dirname(ziglang.__file__), 'zig')
-
-
-def build(out):
-    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-    with tempfile.TemporaryDirectory() as cache:
-        env = dict(os.environ, ZIG_GLOBAL_CACHE_DIR=os.path.join(cache, 'global'),
-                   ZIG_LOCAL_CACHE_DIR=os.path.join(cache, 'local'))
-        subprocess.run([zig(), 'cc'] + FLAGS + ['-o', out] + [os.path.join(HERE, s) for s in SOURCES],
-                       check=True, env=env)
-    os.chmod(out, 0o755)
-    return out
+sys.path.insert(0, os.path.dirname(HERE))
+import tvbuild
 
 
 def test():
@@ -56,5 +35,4 @@ if __name__ == '__main__':
     if sys.argv[1:] == ['--test']:
         test()
     else:
-        out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'dist', 'homerelay')
-        print(build(out))
+        print(tvbuild.build('homerelay', sys.argv[1] if len(sys.argv) > 1 else None))

@@ -100,6 +100,20 @@ assert.notStrictEqual(changed.headers.ETag, etag);
 assert.ok(/two/.test(changed.body));
 console.log('  ✓ a changed page of the same version and size gets a new ETag');
 
+// Node 0.10 cannot keep it between starts: put together at the first request, not at the start.
+var gzipSync = zlib.gzipSync;
+zlib.gzipSync = undefined;
+var pageReads = 0, readFile = fs.readFileSync;
+fs.readFileSync = function (f) { if (/ui\.html$/.test(String(f))) pageReads++; return readFile.apply(fs, arguments); };
+routes.loadUI();
+assert.strictEqual(pageReads, 0, 'not read as the server starts');
+assert.ok(/two/.test(request().body) && request().headers.ETag === changed.headers.ETag);
+assert.strictEqual(pageReads, 1, 'read once');
+fs.readFileSync = readFile;
+if (gzipSync) zlib.gzipSync = gzipSync; else delete zlib.gzipSync;
+routes.loadUI();
+console.log('  ✓ without gzipSync the page is put together at the first request');
+
 // The gzipped page is kept between starts, for the files it was made from.
 if (canGzip) {
   fs.writeFileSync(path.join(dir, 'ui.html'), '<!doctype html>\n<link rel="stylesheet" href="/assets/ui/ui.css">\n' +

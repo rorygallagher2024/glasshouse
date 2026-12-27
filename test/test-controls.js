@@ -398,6 +398,40 @@ console.log('  \u2713 Screen off among the energy saving steps keeps the step ch
   console.log('  ✓ a volume step presses the remote\'s key, with the audio service as fallback');
 })();
 
+// A paired Sonos over ARC takes the volume itself; the TV has it again once that ends.
+(function testVolumeOfASonos() {
+  var luna = [], sent = [], active = true, level = 20, works = true;
+  function record(name) { return function (value, cb) { sent.push([name, value]); cb({ ok: works }); }; }
+  controls.init({
+    config: { allowControl: true },
+    telemetry: { clearCache: function () {} },
+    luna: function (uri, payload, cb) { luna.push(uri); cb({ returnValue: true }); },
+    speakerBar: { sonosActive: function () { return active; }, level: function () { return level; } },
+    sonosVolume: { MAX_STEP: 5, step: record('step'), setVolume: function (value, cb, unmute) { sent.push([unmute ? 'level, heard' : 'level', value]); cb({ ok: works }); }, setMute: record('mute') }
+  });
+  var results = [];
+  function ask(action, value) { controls.doControl(action, value, function (r) { results.push(r.ok); }); }
+  ask('volume', 150);
+  ask('volumeStep', '-1');
+  ask('volumeStep', '10');
+  ask('mute', 'true');
+  assert.deepEqual(sent, [['level', 100], ['step', -1], ['level, heard', 30], ['mute', true]]);
+  assert.deepEqual(luna, [], 'nothing of it to the TV');
+  works = false;
+  ask('volumeStep', '1');
+  assert.deepEqual(results, [true, true, true, true, false], 'one not answered is said to have failed');
+  active = false;
+  ask('volumeStep', '1');
+  assert.strictEqual(luna.length, 1);
+  assert.strictEqual(sent.length, 5);
+  // Over ARC with no level known yet (null): stepped, never set from a guess.
+  active = true; works = true; level = null; sent = [];
+  ask('volumeStep', 10);
+  assert.deepEqual(sent, [['step', 10]]);
+  active = false;
+  console.log('  ✓ the volume and mute go to a paired Sonos while it is active');
+})();
+
 // A volume or mute change the TV refuses where the sound goes now is passed to
 // telemetry; any other failure is not.
 (function testVolumeRefusalNoted() {
@@ -700,18 +734,26 @@ console.log('  \u2713 Screen off among the energy saving steps keeps the step ch
   // Its timing is logged as Home's is; node 0.10 has no console.debug.
   var debugBefore = console.debug;
   console.debug = function () {};
-  var barOn = true;
+  var barOn = true, beside = '';
   urgent.length = 0;
-  controls.init({ homeBar: { APP: 'com.tvweb.homebar', enabled: function () { return barOn; } } });
+  controls.init({ homeBar: { APP: 'com.tvweb.homebar', enabled: function () { return barOn; }, besideHome: function () { return beside; } } });
   controls.doControl('rcu', 'home', function (res) { assert.strictEqual(res.ok, true); });
   var opened = JSON.parse(urgent[0].split(' ').slice(1).join(' '));
   assert.strictEqual(opened.id, 'com.tvweb.homebar');
   assert.strictEqual(opened.params.glasshouse, 'bar');
   assert.ok(opened.params.press > 0, 'a press id of its own');
+  assert.strictEqual(opened.params.home, undefined);
   barOn = false;
   urgent.length = 0;
   controls.doControl('rcu', 'home', function () {});
   assert.deepEqual(urgent, ['com.webos.applicationManager/launch {"id":"com.webos.app.home"}'], 'LG\'s Home with the Bar not chosen');
+  // Beside Glasshouse Home, where its Home button opens the Bar (#1699).
+  beside = 'com.webos.app.home';
+  urgent.length = 0;
+  controls.doControl('rcu', 'home', function () {});
+  opened = JSON.parse(urgent[0].split(' ').slice(1).join(' '));
+  assert.strictEqual(opened.id, 'com.tvweb.homebar');
+  assert.strictEqual(opened.params.home, 'com.webos.app.home', 'the Home a further press opens');
   console.debug = debugBefore;
   console.log('  ✓ with Glasshouse Bar chosen, Home opens the Bar rather than LG\'s Home');
 })();

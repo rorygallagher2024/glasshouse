@@ -5,7 +5,7 @@ var fs = require('fs');
 var path = require('path');
 var util = require('./util');
 var readJson = util.readJson;
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 
 var CATALOG = [
   {
@@ -70,6 +70,36 @@ var CATALOG = [
     upstart: null,
     badge: msg('srv.service.badge.ram', '{mb} MB RAM', { mb: '3.1' }),
     desc: msg('srv.service.nudge.desc', 'Pushes marketing notifications, promotional popups, and feature tips to the TV interface.')
+  },
+  /*
+   * Both are started by the service hub at an activity's call (Type=dynamic),
+   * with no unit, so the stub holds them down (see iconnectivity below). Held
+   * down on an OLED42C24LA (webOS 9.2.2), nothing called them again. That call
+   * is not repeated until the TV restarts, so startCall makes it once they are
+   * back. admanager starts the same way, but a call to it waited 20 s while
+   * held down (an OLED65B8SLC, webOS 4.4.3), so it is not offered (#2604).
+   */
+  {
+    id: 'livepick',
+    bin: 'livepick',
+    title: msg('srv.service.livepick', 'Live Pick'),
+    unit: null,
+    upstart: null,
+    stub: '/usr/sbin/livepick',
+    startCall: 'com.webos.service.livepick/wakeup',
+    badge: msg('srv.service.badge.ram', '{mb} MB RAM', { mb: '6.8' }),
+    desc: msg('srv.service.livepick.desc', 'Finds the people, places and products on screen for LG\'s Who.Where.What? Off, that stops working.')
+  },
+  {
+    id: 'sportsalarm',
+    bin: 'sportsalarm',
+    title: msg('srv.service.sportsalarm', 'Sports Alerts'),
+    unit: null,
+    upstart: null,
+    stub: '/usr/sbin/sportsalarm',
+    startCall: 'com.webos.service.sportsalarm/start',
+    badge: msg('srv.service.badge.ram', '{mb} MB RAM', { mb: '2.1' }),
+    desc: msg('srv.service.sportsalarm.desc', 'Shows alerts for the teams chosen in LG\'s Sports app. Off, no alerts are shown.')
   },
   {
     id: 'remotelogger',
@@ -1023,7 +1053,8 @@ function switchService(id, disabled, cb, hiddenToo) {
     return (disabled ? stub : unstub)(catItem, function (ok) {
       if (!ok) return cb({ ok: false, error: msg('srv.service.stubFailed', 'The TV did not allow the change') });
       switchStubUnits(catItem, !!disabled, function () {
-        cb({ ok: true, id: id, disabled: !!disabled, running: false });
+        if (disabled || !catItem.startCall || !lunaFn) return cb({ ok: true, id: id, disabled: !!disabled, running: false });
+        lunaFn(catItem.startCall, {}, function () { cb({ ok: true, id: id, disabled: false, running: false }); });
       });
     });
   } else if (systemctl && unitList(catItem).length) {
