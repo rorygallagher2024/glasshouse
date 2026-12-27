@@ -7188,3 +7188,15 @@ On firmware 04.64.00, `https.get` of `/usr/bin/node` (8.12.0) and
 `/usr/bin/curl` (7.61.0, OpenSSL 1.0.2p) both answered 200 from github.com,
 raw.githubusercontent.com and www.google.com, with certificate verification
 on. TLS 1.3-only servers were not tried on the TV.
+
+## Dynamic services on webOS 11.2.0 (OLED65C45LA, firmware 43.21.96)
+
+Verified on 27 December 2026:
+
+- `/usr/bin/run-service` checks `/var/preferences/servicemanager/blocked-services.json`
+  (`grep -w "\"$LS_SERVICE_NAMES\""`) and exits `1` before `exec "$@"`.
+- `com.palm.uploadd.service` (`Exec=/usr/sbin/uploadd -v`) is `Type=dynamic`, so
+  masking `uploadd.service` alone does not stop bus activation; adding
+  `com.palm.uploadd` to `blocked-services.json` blocks it.
+- `/usr/sbin/livepick` is absent; webOS 11 ships `/usr/sbin/livepick-plus`
+  (`com.webos.service.livepickplus.service`, `Type=dynamic`).
