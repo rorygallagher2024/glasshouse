@@ -121,17 +121,27 @@ function appPcmInput() {
   return found;
 }
 
+function readAdecs() {
+  return [0, 1].map(function (n) { return sectionValues(util.readTrimmed('/proc/lgtv-driver/audio/adec.p' + n))['']; });
+}
+
+function hdmiDecoding(adecs) {
+  return adecs.some(function (a) { return a.Start === '1' && /^HDMI(?:_PORT)?\d/.test(a.Connect || ''); });
+}
+
 /*
  * An app can send TrueHD as MAT while audiod still names what the app declared
  * when it opened the pipeline: eac3 or pcm (Plyn on a G3, webOS 11.2). The
  * compressed stream's entry to the renderer has the format really sent. The
  * bypass and gain blocks after it outlive the app, so they are not read. Its
  * channels and rate are the carrier's, and its atmos flag is only the app's word.
+ * Not read while HDMI plays: it takes about 23 ms on a C2.
  */
 function appSendsMat(reply) {
   var list = reply && reply.returnValue !== false && reply.audioSignalExist !== false && reply.audioInputProperty;
   var declared = Array.isArray(list) && list.length === 1 && list[0] ? String(list[0].codec).trim().toLowerCase() : '';
   if (declared !== 'eac3' && declared !== 'pcm') return false;
+  if (hdmiDecoding(readAdecs())) return false;
   var text = util.readTrimmed('/proc/aaudio/dsp2/dot_registry');
   if (!text) return false;
   var ports = /\bgluepr_\w+_out0\s+\[label="out0([^"]*)"/g;
@@ -753,12 +763,12 @@ function liveAudio(replies, hdmiMeta, full) {
   var arcActive = arc ? /^(e?arc)$/i.test(String(arc.arcActivation || '')) : false;
   var sound = sectionValues(util.readTrimmed('/proc/lgtv-driver/audio/sndout'));
   var hdmi = sectionValues(util.readTrimmed('/proc/lgtv-driver/audio/hdmi'))[''];
-  var adecs = [0, 1].map(function (n) { return sectionValues(util.readTrimmed('/proc/lgtv-driver/audio/adec.p' + n))['']; });
+  var adecs = readAdecs();
   var audio = replies.input && replies.input.returnValue !== false && replies.input.audioInputProperty;
   var activeRaw = Array.isArray(audio) && audio[0] ? audio[0] : null;
   var activeCodec = activeRaw ? names.audioCodec(activeRaw.codec) : null;
   var activeInput = activeCodec ? activeRaw : null;
-  var started = adecs.some(function (a) { return a.Start === '1' && /^HDMI(?:_PORT)?\d/.test(a.Connect || ''); });
+  var started = hdmiDecoding(adecs);
   var amst = amstAudioInput();
   // Whether the TV can say what audio comes in at all: newer TVs report
   // getAudioInputProperty or /proc/lgtv-driver/audio, and webOS 4 (B8) exposes
@@ -773,7 +783,7 @@ function liveAudio(replies, hdmiMeta, full) {
     (activeCodec.display === 'RAW' || activeCodec.display === 'PRIVATE-TS-LPCM');
   var pcm = nativePcm && audio.length === 1 && replies.input.audioSignalExist !== false
     ? appPcmInput() : null;
-  var appMat = !started && appSendsMat(replies.input);
+  var appMat = appSendsMat(replies.input);
   var aaudio = !nativePcm && !hdmiCodec && !appMat ? aaudioDecoderInput(full) : null;
   // A stopped HDMI PCM decoder can remain visible after switching to an app or live TV.
   if (aaudio && activeCodec && aaudio.input.codec === 'PCM' && activeCodec.display !== 'PCM') aaudio = null;

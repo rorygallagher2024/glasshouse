@@ -1016,6 +1016,13 @@ add('HDMI PCM is not renamed by an app\'s MAT port', function () {
   mock.files['/proc/lgtv-driver/audio/adec.p1'] = 'Start=1\nConnect=HDMI_PORT0\nSrcChannel=2\n';
 }, function (code, st) {
   assert.strictEqual(st.live.input.codec, 'PCM');
+  // Home Assistant and Prometheus ask appSendsMat itself, through the stats.
+  var reply = responses['com.webos.service.audio/tv/getAudioInputProperty'];
+  assert.strictEqual(audio.appSendsMat(reply), false);
+  var playing = mock.files['/proc/lgtv-driver/audio/adec.p1'];
+  mock.files['/proc/lgtv-driver/audio/adec.p1'] = playing.replace('Start=1', 'Start=0');
+  assert.strictEqual(audio.appSendsMat(reply), true);
+  mock.files['/proc/lgtv-driver/audio/adec.p1'] = playing;
 });
 
 function checkArcRequest(route) {
