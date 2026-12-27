@@ -3630,33 +3630,55 @@
   </div>
 
   <div class="upd" data-server-sub="general">
-    <!-- The version and how Glasshouse updates, beside the release notes. -->
+    <div class="upd-overview">
+      <div class="upd-summary">
+        <div class="upd-identity">
+          <svg class="upd-stack" viewBox="0 0 104 106" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+            <defs><g id="upd-unit">
+              <path d="M5 27 52 4l47 23v13L52 63 5 40Z" fill="var(--bg)"/>
+              <path d="m5 27 47 23 47-23M52 50v13"/>
+              <path d="m14 31.5 38-18.6 38 18.6M23 36l29-14 29 14M32 40l20-9.5L72 40" opacity=".2"/>
+              <path d="m12 37 15 7.4M73 46l18-9" stroke-linecap="round" opacity=".7"/>
+              <circle cx="42" cy="51.5" r="1.6" fill="currentColor" stroke="none"/>
+            </g></defs>
+            <use href="#upd-unit" y="38"/>
+            <use href="#upd-unit" y="19"/>
+            <use href="#upd-unit"/>
+          </svg>
+          <div>
+            <div class="upd-ver-top">
+              <span class="lbl" data-t="server.versionLabel">Version</span>
+              <span class="pill idle" id="upd-pill">&mdash;</span>
+            </div>
+            <div class="upd-ver"><span id="upd-title" translate="no">&mdash;</span><span class="upd-build" id="upd-build" translate="no" hidden></span></div>
+          </div>
+        </div>
+        <div class="upd-health" id="server-health-row" hidden>
+          <div id="server-badge-mem" hidden>
+            <span class="lbl" data-t="metrics.memory">Memory</span>
+            <div class="upd-reading" id="server-rss"></div>
+          </div>
+          <div id="server-badge-uptime" hidden>
+            <span class="lbl" data-t="tools.uptime">Uptime</span>
+            <div class="upd-reading" id="server-uptime"></div>
+          </div>
+        </div>
+        <div class="upd-btns" id="upd-btns">
+          <button type="button" class="pill idle" id="upd-check" onclick="checkNow()" data-t="server.checkNow">Check now</button>
+          <button type="button" class="pill warn" id="upd-install" hidden onclick="installUpdate()"></button>
+        </div>
+      </div>
+      <div class="prot-desc" id="upd-desc" hidden></div>
+      <div class="upd-prog" id="upd-prog" hidden>
+        <div class="upd-step" id="upd-step"></div>
+        <div class="track"><b id="upd-bar"></b></div>
+      </div>
+      <div class="sub" id="upd-msg" role="status"></div>
+      <button type="button" class="link-btn" id="upd-rollback" hidden onclick="rollbackUpdate()"></button>
+    </div>
+
     <div class="upd-top">
       <div class="upd-left">
-        <div class="upd-ver-block">
-          <div class="upd-ver-top"><span class="lbl" data-t="server.versionLabel">Version</span></div>
-          <!-- The version, and beside it whether a newer one is out. -->
-          <div class="upd-ver-line">
-            <div class="upd-ver"><span id="upd-title" translate="no">&mdash;</span><span class="upd-build" id="upd-build" translate="no" hidden></span></div>
-            <span class="pill idle" id="upd-pill">&mdash;</span>
-          </div>
-          <!-- How the server itself is doing: shown once the server reports it. -->
-          <div class="upd-health" id="server-health-row" hidden>
-            <span id="server-badge-mem" hidden></span>
-            <span id="server-badge-uptime" hidden></span>
-          </div>
-          <div class="prot-desc" id="upd-desc" hidden></div>
-          <div class="upd-btns" id="upd-btns">
-            <button type="button" class="pill idle" id="upd-check" onclick="checkNow()" data-t="server.checkNow">Check now</button>
-            <button type="button" class="pill warn" id="upd-install" hidden onclick="installUpdate()"></button>
-          </div>
-          <div class="upd-prog" id="upd-prog" hidden>
-            <div class="upd-step" id="upd-step"></div>
-            <div class="track"><b id="upd-bar"></b></div>
-          </div>
-          <div class="sub" id="upd-msg"></div>
-          <button type="button" class="link-btn" id="upd-rollback" hidden onclick="rollbackUpdate()"></button>
-        </div>
         <div class="pv-g upd-opts-h" data-t="server.updates">Updates</div>
         <div class="prot-table upd-opts">
           <div class="prot-row">
@@ -3686,28 +3708,29 @@
       <div class="upd-notes" id="upd-notes-row" hidden>
         <div class="upd-new" id="upd-new"></div>
       </div>
-    </div>
-
-    <div class="pv-g" data-t="server.thisTv">This TV</div>
-    <div class="prot-table">
-      <div class="prot-row">
-        <div class="prot-main">
-          <div class="prot-title" data-t="server.tvName.title">TV name</div>
-          <div class="prot-desc" data-t="server.tvName.desc">Shown under Glasshouse in the sidebar and as the TV's name in Home Assistant. Left empty, it is LG and the model.</div>
-          <form class="toast-form" id="tvname-form" onsubmit="event.preventDefault();saveTvName();">
-            <input type="text" id="tvname-input" maxlength="64" autocomplete="off" spellcheck="false"
-              aria-label="TV name" data-t-aria-label="server.tvName.title" oninput="this.dataset.dirty='1'">
-            <button type="submit" id="tvname-save" data-t="server.tvName.save">Save</button>
-          </form>
+      <div class="upd-tv">
+        <div class="pv-g" data-t="server.thisTv">This TV</div>
+        <div class="prot-table">
+          <div class="prot-row">
+            <div class="prot-main">
+              <div class="prot-title" data-t="server.tvName.title">TV name</div>
+              <div class="prot-desc" data-t="server.tvName.desc">Shown under Glasshouse in the sidebar and as the TV's name in Home Assistant. Left empty, it is LG and the model.</div>
+              <form class="toast-form" id="tvname-form" onsubmit="event.preventDefault();saveTvName();">
+                <input type="text" id="tvname-input" maxlength="64" autocomplete="off" spellcheck="false"
+                  aria-label="TV name" data-t-aria-label="server.tvName.title" oninput="this.dataset.dirty='1'">
+                <button type="submit" id="tvname-save" data-t="server.tvName.save">Save</button>
+              </form>
+            </div>
+          </div>
+          <!-- Hidden where the TV will not take the app; renderTvApp shows it. -->
+          <div class="prot-row" id="tvapp-row" hidden>
+            <div class="prot-main">
+              <div class="prot-title" data-t="server.tvApp.title">App on the TV's home screen</div>
+              <div class="prot-desc" id="tvapp-desc"></div>
+            </div>
+            <div class="prot-status"><button type="button" class="pill idle" id="tvapp-btn" onclick="toggleTvApp()">&mdash;</button></div>
+          </div>
         </div>
-      </div>
-      <!-- Hidden where the TV will not take the app; renderTvApp shows it. -->
-      <div class="prot-row" id="tvapp-row" hidden>
-        <div class="prot-main">
-          <div class="prot-title" data-t="server.tvApp.title">App on the TV's home screen</div>
-          <div class="prot-desc" id="tvapp-desc"></div>
-        </div>
-        <div class="prot-status"><button type="button" class="pill idle" id="tvapp-btn" onclick="toggleTvApp()">&mdash;</button></div>
       </div>
     </div>
 
