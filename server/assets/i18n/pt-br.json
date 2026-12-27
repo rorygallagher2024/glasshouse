@@ -1470,7 +1470,7 @@
  "server.experimental.screensaver.short": {"text": "Permite os protetores de tela do próprio painel no webOS 12 e posteriores, na aba Protetor de tela.", "from": "Allows the dashboard's own screen savers on webOS 12 and later, on the Screensaver tab."},
  "server.experimental.tileHiding": {"text": "Ocultação de blocos da tela inicial", "from": "Home screen tile hiding"},
  "server.experimental.tileHiding.short": {"text": "Permite ocultar apps integrados da tela inicial, na aba Home.", "from": "Allows hiding built-in apps from the Home screen, on the Home tab."},
- "server.experimental.tileHiding.warn": {"text": "Em algumas TVs, isto deixou a imagem ou o som desligados até a TV ser desconectada da tomada. No webOS 10 e posteriores, foram relatados vários problemas, incluindo tela preta e configurações de imagem travadas.", "from": "On some TVs this has left the picture or sound off until the TV was unplugged. On webOS 10 and later, multiple issues have been reported including black screen and stuck picture settings."},
+ "server.experimental.tileHiding.warn": {"text": "Em algumas TVs, isto deixou a imagem ou o som desligados até a TV ser desconectada da tomada.", "from": "On some TVs this has left the picture or sound off until the TV was unplugged."},
  "server.fullNotes": {"text": "Notas completas da versão", "from": "Full release notes"},
  "server.health.memTooltip": {"text": "Memória (RSS)", "from": "Memory (RSS)"},
  "server.health.uptimeMins": {"text": "{m}m", "from": "{m}m"},

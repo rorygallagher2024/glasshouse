@@ -12720,8 +12720,8 @@
     "from": "Allows hiding built-in apps from the Home screen, on the Home tab."
   },
   "server.experimental.tileHiding.warn": {
-    "text": "Na nekim televizorima ovo je ostavilo sliku ili zvuk isključenim dok TV nije isključen iz struje. Na sistemu webOS 10 i novijim prijavljeno je više problema, uključujući crni ekran i zaglavljena podešavanja slike.",
-    "from": "On some TVs this has left the picture or sound off until the TV was unplugged. On webOS 10 and later, multiple issues have been reported including black screen and stuck picture settings."
+    "text": "Na nekim televizorima ovo je ostavilo sliku ili zvuk isključenim dok TV nije isključen iz struje.",
+    "from": "On some TVs this has left the picture or sound off until the TV was unplugged."
   },
   "server.fullNotes": {
     "text": "Kompletne beleške o izdanju",

@@ -564,6 +564,9 @@ if [ -f /etc/palm/schemas/sam/deletedSystemAppList.schema ] &&
   # webOS 2: sam keeps hidden tiles in its own deletedSystemAppList.json
   # (lib/apps.js), so there is nothing to mount at boot.
   :
+elif [ "${webos_major:-0}" -ge 10 ] 2>/dev/null; then
+  # sam refuses the only reread there is, for any app with a tile (lib/apps.js).
+  :
 elif [ "$tile_hiding_allowed" -ne 1 ] && [ "$(cat /var/lib/tvweb/tile_hiding_enabled 2>/dev/null)" = "1" ]; then
   echo "$(date): tile hiding disabled in config (allowTileHiding not true)"
 elif [ "$tile_hiding_allowed" -eq 1 ] && [ ! -f /var/lib/tvweb/.from-homebrew-channel ] && [ -f /var/lib/tvweb/tile_hiding_enabled ] && [ "$(cat /var/lib/tvweb/tile_hiding_enabled 2>/dev/null)" = "1" ] && [ -f /var/lib/tvweb/hidden_apps ]; then
@@ -582,19 +585,7 @@ elif [ "$tile_hiding_allowed" -eq 1 ] && [ ! -f /var/lib/tvweb/.from-homebrew-ch
   done < /var/lib/tvweb/hidden_apps
   if [ "$mounted" -eq 1 ]; then
     reread_tiles=0
-    if [ -f /etc/palm/schemas/sam/applicationManager.blockSystemApp.schema ]; then
-      reread_tiles=1
-      while read -r app; do
-        [ -z "$app" ] && continue
-        [ -f "/var/lib/tvweb/appinfo-overrides/$app.json" ] || continue
-        sam_reread_app "$app" || { reread_tiles=0; break; }
-      done < /var/lib/tvweb/hidden_apps
-      if [ "$reread_tiles" -eq 1 ] && sam_reports "$first_hidden" '"visible": *false'; then
-        echo "$(date): sam read the hidden tiles app by app, without a restart"
-      else
-        reread_tiles=0
-      fi
-    elif sam_nudge && sam_reports "$first_hidden" '"visible": *false'; then
+    if sam_nudge && sam_reports "$first_hidden" '"visible": *false'; then
       reread_tiles=1
       echo "$(date): sam read the hidden tiles, without a restart"
     else

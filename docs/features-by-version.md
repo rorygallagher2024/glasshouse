@@ -27,7 +27,7 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 * **On webOS 8**, Glasshouse Home and other full-screen launchers open as a separate app from version 8.4. This behaviour is still unconfirmed on a TV running 8.4.
 * **Glasshouse Bar on webOS 2** opens from the Magic Remote's Home button. A standard remote's Home button still opens LG's Home.
 * **On webOS 11**, replacing the Home or Input button depends on the [TV and firmware](#why-some-versions-are-not-offered). The Settings button still opens LG’s settings.
-* **Hiding apps from LG's Home** is [experimental](experimental.md#hiding-home-screen-system-apps) from webOS 3. On webOS 2 it needs no switch, but only store apps such as Netflix can be hidden.
+* **Hiding apps from LG's Home** is [experimental](experimental.md#hiding-home-screen-system-apps) on webOS 3 to 9, and isn't offered on webOS 10 and later. On webOS 2 it needs no switch, but only store apps such as Netflix can be hidden.
 * **Switching off parts of LG's Home** is [experimental](experimental.md#home-screen-layout-on-webos-10) on webOS 10 and 11.
 
 ## Remote
