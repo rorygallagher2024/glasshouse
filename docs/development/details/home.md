@@ -67,6 +67,8 @@ When **Picture details** is switched on, a top-right badge shows the active pict
 
 Hovering an input, TV channel, or IPTV tile displays a live video preview beside the clock or directly within the tile, along with current signal and programme details. Silent unless **Preview sound** is on. Off by default. See [Live preview](#live-preview).
 
+An in-tile preview follows the row once per scrolling frame. A jump without animation moves the preview immediately.
+
 ### Weather badge
 
 Displays current temperature, condition icon, and location level with the clock, sourced from Home Assistant or Open-Meteo. See [Weather badge](#weather-badge).
