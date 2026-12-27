@@ -143,7 +143,7 @@ function home(keys, numbers, configure) {
   h.$('gTabs').children = h.$('gBody').children = [];
   x.api.loadLineup();
   x.open = function (key) { x.api.openPlayer(x.api.lineupItems().filter(function (c) { return c.key === key; })[0]); };
-  x.key = function (name) { x.api.playerKey(h.KEY[name]); };
+  x.key = function (name, repeat) { x.api.playerKey(h.KEY[name], repeat); };
   x.click = function (id) { x.api.playerClick(h.$(id)); };
   x.el = h.$;
   x.lease = function () { x.deps.onLease({ ok: true, lineupRevision: x.revision }); };
@@ -530,6 +530,16 @@ function guideSelection(x, section, channel) {
   assert.deepEqual(x.seeks, [0, 10], 'the buffer is still available for rewinding');
   x.key('back');
   assert.ok(/Back to live\?/.test(x.said()));
+  ['chUp', 'play'].forEach(function (key) {
+    x.key(key);
+    x.run(1000);
+    assert.strictEqual(x.api.player.askLive, false, key + ' dismisses the question');
+    assert.deepEqual(x.played, ['a'], 'the channel stays tuned');
+    assert.deepEqual(x.seeks, [0, 10], 'playback stays behind live');
+    assert.strictEqual(x.stream.pauseJob, job, 'the recording continues');
+    x.key('back');
+    assert.ok(/Back to live\?/.test(x.said()));
+  });
   x.key('ok');
   assert.deepEqual(x.seeks, [0, 10, 0]);
   assert.strictEqual(x.stream.pauseJob, job, 'OK keeps the recording');
@@ -587,6 +597,33 @@ function guideSelection(x, section, channel) {
   x.api.closePlayer();
   assert.strictEqual(x.stream.pauseJob, null, 'leaving the player ends recording even with live preview enabled');
   console.log('  ✓ On demand keeps its buffer at live, asks before changing channel, and ends on Stop');
+})();
+
+(function () {
+  var x = home(['a']);
+  x.open('a');
+  x.key('left');
+  assert.strictEqual(x.api.player.list, true);
+  x.key('back', true);
+  assert.strictEqual(x.api.player.list, false, 'held Back still closes the channel list outside a recording');
+  assert.strictEqual(x.api.player.open, true);
+})();
+
+(function () {
+  var x = home(['a']);
+  x.open('a');
+  // A pause job marks an On demand recording, even at its live point.
+  x.stream.pauseJob = { startedAt: x.now };
+  x.stream.timeshift = true;
+  x.key('chUp');
+  x.run(1000);
+  assert.deepEqual(x.played, ['a'], 'the working recording stays tuned');
+
+  x.api.player.failed = true;
+  x.key('chUp');
+  x.run(1000);
+  assert.deepEqual(x.played, ['a', 'a'], 'tuning the same channel retries after failure');
+  assert.strictEqual(x.api.player.askLive, false);
 })();
 
 (function () {

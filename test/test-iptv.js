@@ -1316,6 +1316,29 @@ step('live TV pause is off by default, kept, and records only an MPEG-TS channel
   });
 });
 
+step('a row preview keeps the recording lease only in Always mode', function (done) {
+  var ts = require('../server/lib/iptv-timeshift');
+  var leased = ts.leased, mode = iptv.timeshiftMode(), recordingUntil;
+  ts.leased = function (until) { recordingUntil = until; };
+  try {
+    ['always', 'demand'].forEach(function (mode) {
+      assert.ok(iptv.setTimeshift({ mode: mode }).ok);
+      var player = iptv.lease(true, true, true);
+      assert.ok(player.until > 0);
+      assert.strictEqual(recordingUntil, player.until);
+
+      var preview = iptv.lease(true, false, false);
+      assert.ok(preview.until > 0);
+      assert.strictEqual(recordingUntil, mode === 'always' ? preview.until : 0, mode);
+    });
+  } finally {
+    ts.leased = leased;
+    iptv.lease(false, false);
+    assert.ok(iptv.setTimeshift({ mode: mode }).ok);
+  }
+  done();
+});
+
 step('an old close cannot end the recording requested by a new full-screen player', function (done) {
   var ts = require('../server/lib/iptv-timeshift');
   var open = ts.open, recording = ts.recording, leased = ts.leased;
