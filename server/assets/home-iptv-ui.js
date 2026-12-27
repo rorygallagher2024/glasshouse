@@ -2728,7 +2728,9 @@
       listIdle();
     }
 
-    function playerClick(target) {
+    // onFocus: the wheel has just moved the focus, so a click is OK on it wherever the pointer rests.
+    function playerClick(target, onFocus) {
+      if (player.list && onFocus) return playerKey(KEY.ok);
       var row = target;
       while (row && row !== document.body && !(row.className && /\bcl\b/.test(row.className))) row = row.parentNode;
       if (row && row !== document.body && player.list && player.pick) {
@@ -2743,8 +2745,7 @@
         player.lcol = +row.getAttribute('data-l');
         return playerKey(KEY.ok);
       }
-      // With the list open, a click off its rows is OK on the focused channel: the remote's OK arrives as a click wherever the pointer rests, after the wheel moved the focus.
-      if (player.list) return playerKey(KEY.ok);
+      if (player.list) return within(target, 'chlist') ? undefined : closeList();
       if (player.failed) return startPlayerStream();
       if (canToggleBandDetails()) {
         var band = $('band');

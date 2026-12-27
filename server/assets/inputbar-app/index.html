@@ -821,6 +821,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     return el && el !== root ? +el.getAttribute('data-i') : null;
   }
   var lastPtrX = -1, lastPtrY = -1;
+  var stepped = window.glasshouseStepped();
   $('tiles').addEventListener('mouseover', function (e) {
     var idx = tileIndex(e.target, this);
     if (idx !== null) setFocus(idx);
@@ -832,8 +833,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var idx = tileIndex(e.target, this);
     if (idx !== null) setFocus(idx);
   });
-  $('tiles').addEventListener('click', function (e) {
-    var idx = tileIndex(e.target, this);
+  // The volume's bar and the voice card share this window, and stay as they are.
+  document.addEventListener('click', function (e) {
+    if (closing || vOpen || osdOpen || levels) return;
+    if (switching) return strip.click(e);
+    if (!/\bon\b/.test(document.body.className)) return;
+    if (stepped.near(e)) return choose();
+    if (!$('tiles').contains(e.target)) return close();
+    var idx = tileIndex(e.target, $('tiles'));
     if (idx === null) return;
     setFocus(idx);
     choose();
@@ -846,6 +853,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     for (var i = 0; i < list.length; i++) if (isLast(list[i])) { focus = i; break; }
   }
   function show(reuse) {
+    stepped.clear();
     lastMove = 0;
     $('tiles').className = '';
     if (!reuse) render();
@@ -1011,7 +1019,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
     // levels: the window is up for the volume, with no bar in it.
     if (levels || idleUntilOpened || closing || document.hidden) { idleUntilOpened = false; start(); }
-    else if (!pressCloses) setFocus(focus + 1, true);
+    else if (!pressCloses) { setFocus(focus + 1, true); stepped.step(); }
     else if (vOpen) return;
     // Nothing drawn and nothing asked for: the level bar is still fading out.
     else if (waiting <= 0 && !/\bon\b/.test(document.body.className)) start();

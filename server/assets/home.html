@@ -2488,6 +2488,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var pointing = false;    // the pointer is showing and was used last
   var pointerX = 0, pointerY = 0;
   var wheelFocused = false;
+  // Where the pointer was as the wheel moved the focus in the player's list: a click there is OK on that row.
+  var wheelAt = null;
+  function nearWheel(e) {
+    return !!wheelAt && ((!wheelAt.x && !wheelAt.y) || (Math.abs(e.clientX - wheelAt.x) <= 48 && Math.abs(e.clientY - wheelAt.y) <= 48));
+  }
   var hoverKey = null;     // the row the pointer is over
   var glide = null;        // { key, dir, depth } while it rests on an end
 
@@ -2799,7 +2804,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptv.lmenu.open) return iptv.lmenu.typing ? undefined : iptv.listMenuKey(d > 0 ? KEY.down : KEY.up);
     if (iptv.guide.open && (iptv.guide.info || iptv.pinpad.open || finder.open)) return;
     if (iptv.guide.open) return iptv.guideKey(d > 0 ? KEY.down : KEY.up);
-    if (iptv.player.open) return iptv.playerWheel(d);
+    if (iptv.player.open) {
+      wheelAt = iptv.player.list ? { x: pointerX, y: pointerY } : null;
+      return iptv.playerWheel(d);
+    }
     if (iptv.adder.open) return iptv.adderTyping() ? undefined : iptv.adderKey(d > 0 ? KEY.down : KEY.up);
     if (layout.wheelDirection === 'vertical') {
       if (finder.open || iptv.pinpad.open || iptv.lmenu.open ||
@@ -5293,7 +5301,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       scheduleBeat(0);
       return;
     }
-    if (e.keyCode !== KEY.ok) wheelFocused = false;
+    if (e.keyCode !== KEY.ok) { wheelFocused = false; wheelAt = null; }
     if (!e.pointer) soundFrom = 'key';
     stopPointing();
     landAll();
@@ -5522,7 +5530,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!data || !layout || layoutBusy) return;
     if (pointerOff()) return clickAsOk();
     guideTilePending = '';
-    if (iptv.player.open && !iptv.guide.open) return iptv.playerClick(e.target);
+    if (iptv.player.open && !iptv.guide.open) return iptv.playerClick(e.target, nearWheel(e));
     if (iptv.pinpad.open) return;
     if (iptv.lmenu.open) return iptv.listMenuClick(e.target);
     if (iptv.guide.open) return iptv.guideClick(e.target);
@@ -5537,7 +5545,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       folder.col = +picked.getAttribute('data-f');
       return openFromFolder(folder.apps[folder.col]);
     }
-    if (recents.open) return within(e.target, 'switcher') ? undefined : closeRecents();
+    if (recents.open) return strip.click(e);
     if (finder.open) return finderClick(e.target);
     // Vertical scrolling can put a different tile under a stationary pointer.
     if (wheelFocused && !state.arranging) return clickAsOk();
