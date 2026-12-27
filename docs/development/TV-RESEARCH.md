@@ -3185,6 +3185,23 @@ With `setPreloadPolicy` `isEnabled: false` for `com.webos.app.home` the preload
 manager launched only HDMI 4 in nine minutes of the same file, and set back to
 `true` it launched Home 8 s later.
 
+## `setPreloadPolicy` holds calls without replying outside `ACTIVE` (C4, webOS 11.2.0)
+
+In `/usr/bin/webos-preload-manager` on an OLED65C45LA (webOS 11.2.0, firmware
+43.21.96), `PreloadManager` subscribes to
+`luna://com.webos.service.tvpower/power2/getPowerState` with
+`{"subscribe":true,"names":["preloadApp"]}` and keeps a readiness flag
+(initialized to `false`). `onPowerStatusChange` sets it to `true` on `"ACTIVE"`,
+replaying any queued calls, and back to `false` on `"POWER OFF"` (which
+`power2/getPowerState` reports during `Active Standby`). While the flag is
+`false`, `setPreloadPolicy` logs `Pending-setPreloadPolicy`, queues the
+`LSMessage`, and sends no reply — so `luna-send -w 2000` times out after 2 s.
+Once `"ACTIVE"`, the same call answers `{"returnValue":true}` in ~20 ms.
+`/etc/systemd/system/preload-manager.service` also runs as `Type=idle` with
+`Requires=surface-manager.service` and `After=surface-manager.service`, so it
+starts late in boot and restarts whenever the compositor restarts, resetting
+the flag and its in-memory policy until `"ACTIVE"` arrives again.
+
 ## Streaming buttons with the screen off open LG's apps (OLED48C56LB, webOS 10.3.0)
 
 With the screen off (`tvpowerd`: `Screen Off`, from `power/turnOffScreen`) a press of
@@ -3473,6 +3490,7 @@ compositor a new chain destroys the loader, not what it made.
   Glasshouse Input bar and `guide` for the IPTV guide), `libpreProcess.so.1`
   (`channel` for Ch+/Ch-), and Glasshouse Settings (via a held button) all worked
   over HDMI and inside apps.
+- **Settings key in `libappLaunch.so.1` (OLED65C45LA, 43.21.96; same SHA-256 as OLED65C35LA, 43.21.71).** `handleHotkeys` routes short-press Settings (`KEY_MENU` / `0x8b`, `0x2d1da` → `0x2eb56` → `0x2f246`) to `openSettings()` (`0x1273c`), which calls `com.webos.applicationManager/launch` with the fixed 36-byte (`0x24`) literal `{"id":"com.webos.app.quicksettings"}` at `0x4cfe0`. Replacing those 36 bytes with `{"id":      "com.tvweb.settingsbar"}` redirects short-press Settings to Glasshouse Settings with no code edits, while long-press Settings (`KEY_ADVANCE_SETTING`, `0x3fe`, `tbh` at `0x2d108` → `0x2e6b0`) still launches `com.palm.app.settings` (`0x4cfa8`) directly without calling `openSettings()`.
 - **Compositor restart during streaming playback (#2422).** On the same
   OLED65C45LA (43.21.96), restarting `surface-manager-daemon` while a streaming
   app (`ipla`, `connectedSource: "VDEC"` in `videooutput/getStatus`) or

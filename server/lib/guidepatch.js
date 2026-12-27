@@ -74,6 +74,9 @@ var CHANNEL_STUB = '70b582b0d9f82440d9f8285040f29216a41b012c26d8022d24d8134e7e44
   '7b22676c617373686f7573655f6b6579223a3430332c226576223a307d0000007b22676c617373686f7573655f6b6579' +
   '223a3430332c226576223a317d0000007b22676c617373686f7573655f6b6579223a3430332c226576223a327d000000';
 var GUIDE_PARAMS = '7b22676c617373686f757365223a226775696465227d00';
+// openSettings() launches {"id":"com.webos.app.quicksettings"} (36 bytes); padded JSON keeps the same length with no code edits.
+var SETTINGS_WAS = '7b226964223a22636f6d2e7765626f732e6170702e717569636b73657474696e6773227d';
+var SETTINGS_NOW = '7b226964223a20202020202022636f6d2e74767765622e73657474696e6773626172227d';
 var LIBRARIES = {
   appLaunch: {
     file: '/usr/lib/libappLaunch.so.1',
@@ -105,6 +108,11 @@ var LIBRARIES = {
             // bne to handing the key to the app in front when it is an input (isInput): a nop, so an HDMI
             // input launches Home as other apps do instead of opening LG's guide.
             { at: 0x2fa2c, was: '40f06a81', now: 'aff30080' }
+          ],
+          settings: [
+            // openSettings(): {"id":"com.webos.app.quicksettings"} -> {"id":      "com.tvweb.settingsbar"}.
+            // Holding Settings (KEY_ADVANCE_SETTING) still launches com.palm.app.settings directly.
+            { at: 0x4cfe0, was: SETTINGS_WAS, now: SETTINGS_NOW }
           ]
         },
         picker: { at: 0x4fdec, was: '7b226964223a2022636f6d2e7765626f732e6170702e717569636b696e7075747069636b6572227d00' }
@@ -345,11 +353,13 @@ function status() {
   var any = app || ui || pre;
   cached = {
     supported: !!app,
+    settings: !!(app && app.found.build.sets.settings),
     bar: !!ui,
     channel: !!pre,
     applied: {
       guide: !!(app && app.found.on.guide),
       input: app ? app.found.on.input : '',
+      settings: !!(app && app.found.on.settings),
       bar: !!(ui && ui.found.on.bar),
       blocked: pre && pre.found.on.channel ? readBlocked() : []
     },
@@ -504,7 +514,7 @@ function writeCopy(name, found, buf, want) {
 
 // Whether a library's wanted changes are none: LG's own is used then.
 function isPlain(name, want) {
-  if (name === 'appLaunch') return !want.guide && !want.input;
+  if (name === 'appLaunch') return !want.guide && !want.input && !want.settings;
   if (name === 'preProcess') return !want.channel;
   return !want.bar;
 }
@@ -523,13 +533,14 @@ function plan(want) {
   var input = want.input || '';
   if (input && !validId(input)) return { error: 'id' };
   var blocked = normalCodes(want.blocked);
-  var wantApp = { guide: !!want.guide, input: input }, wantUi = { bar: !!want.bar }, wantPre = { channel: blocked.length > 0 };
+  var wantApp = { guide: !!want.guide, input: input, settings: !!want.settings }, wantUi = { bar: !!want.bar }, wantPre = { channel: blocked.length > 0 };
   var needApp = wantApp.guide || !!input || st.applied.guide || !!st.applied.input;
+  var needSettings = wantApp.settings || st.applied.settings;
   var needUi = wantUi.bar || st.applied.bar;
   var needPre = wantPre.channel || st.applied.blocked.length > 0;
-  if ((needApp && !st.supported) || (needUi && !st.bar) || (needPre && !st.channel)) return { error: 'unsupported' };
+  if ((needApp && !st.supported) || (needSettings && !st.settings) || (needUi && !st.bar) || (needPre && !st.channel)) return { error: 'unsupported' };
   var jobs = [];
-  if (st.supported && (!!st.applied.guide !== wantApp.guide || st.applied.input !== input)) jobs.push({ name: 'appLaunch', want: wantApp });
+  if (st.supported && (!!st.applied.guide !== wantApp.guide || st.applied.input !== input || (st.settings && !!st.applied.settings !== wantApp.settings))) jobs.push({ name: 'appLaunch', want: wantApp });
   if (st.bar && !!st.applied.bar !== wantUi.bar) jobs.push({ name: 'systemUI', want: wantUi });
   var patched = st.applied.blocked.length > 0;
   if (st.channel && patched !== wantPre.channel) jobs.push({ name: 'preProcess', want: wantPre });
@@ -588,12 +599,12 @@ function mountJobs(st, jobs, wanted, cb) {
     if (i === jobs.length) {
       cached = null;
       var after = status();
-      var right = (!st.supported || (!!after.applied.guide === wantApp.guide && after.applied.input === input)) &&
+      var right = (!st.supported || (!!after.applied.guide === wantApp.guide && after.applied.input === input && (!st.settings || !!after.applied.settings === wantApp.settings))) &&
         (!st.bar || !!after.applied.bar === wantUi.bar) &&
         (!st.channel || sameCodes(after.applied.blocked, wanted.blocked));
       if (!right) return cb({ ok: false, error: 'mount' });
       dropOldCopies(kept);
-      var changed = after.applied.guide || !!after.applied.input || after.applied.bar || after.applied.blocked.length > 0;
+      var changed = after.applied.guide || !!after.applied.input || after.applied.settings || after.applied.bar || after.applied.blocked.length > 0;
       console.log('guidepatch: the key handlers are ' + (changed ? 'changed' : 'LG\'s again') + ' (matching ' + (after.tv || st.tv) + ' build), restarting the compositor');
       restartingFn();
       return restartCompositor(function (restartErr) {
