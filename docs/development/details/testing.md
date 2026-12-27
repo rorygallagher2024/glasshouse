@@ -31,7 +31,7 @@ a redacted diagnostics download when the memory sample fails.
 
 `test-read-token-manage.js` checks generating and removing the read-only token: only with the main token, not from the TV or a browser signed in with the password, saved beside the other settings, shown once and in use without a restart. The dashboard check `visitServerTab` covers its row.
 
-`test-iptv-logos.js` checks the logos looked up for the TV's own channels: names matched whole, the country's folder first, only the channels given asked for, what was found kept over a restart, and a failure tried again an hour later. `test-iptv-logo-copies.js` checks them redrawn: lettering cut out of its box for one colour, white lettering dark on a white tile, and colours kept where one colour would leave a plain box.
+`test-iptv-logos.js` checks the logos looked up for the TV's own channels: names matched whole, the country's folder first, only the channels given asked for, what was found kept over a restart, and a failure tried again an hour later. `test-iptv-logo-copies.js` checks them redrawn: lettering cut out of its box for one colour, white lettering dark on a white tile, and colours kept where one colour would leave a plain box. With logos in their own colours, the Home checks draw one of each kind: coloured lettering on a black backing and a logo of one bright colour keep theirs, and lettering made for a white page turns white.
 
 `test-tvchannels.js` checks the TV's own channels for Home Assistant: every option different, the channel on in Live TV or in Glasshouse, one put on by its option, number, name or id, and an empty answer asked again. `test-home.js` checks that Live TV's channel is followed for it with Home off.
 
@@ -642,7 +642,7 @@ The bar checks cover the same space on every side of Glasshouse Bar's tiles, app
 
 The Home Assistant bar page test checks that an unchanged poll skips rendering, translated hints still update and a late response cannot undo a device action. The next fresh poll can still report that the device reverted.
 It also checks that a click above the shade closes the bar, a click on the bar keeps it open, and an open entity card closes first.
-The Input bar, the app switcher and the channel list are checked in the same way, and a click after the wheel, or another press of the button, takes the highlighted item wherever the pointer rests.
+The Input bar, the app switcher and the channel list are checked in the same way, and a click after the wheel, or another press of the button, takes the highlighted item wherever the pointer rests. A step in the channel list must keep the rows it does not change, and a radio screen's drawing must hold still while the list is open.
 
 The Home availability check verifies that Home, Minimal and uploaded launchers show their own wheel instructions. LG Home and external pages hide the selector. It also covers a TV with neither Glasshouse Home nor LG's Home's options, which has no Home tab; one with LG's Home's options alone, which shows them, Open Home at power-on usable among them, without Glasshouse Home's switch or options; Glasshouse Home switched on, which leaves LG's Home's layout and hidden system apps out; and with live preview enabled, standalone webOS 6 keeping Preview sound, Keep the preview on and Preview in the tile visible while webOS 4 hides them. `visitHomeUpDown` moves along a row of apps over wider input tiles and checks Down reaches the input under the app, and Up the app over the input, not the tiles last focused there. `visitHomePointerOff` switches the pointer off: the cursor is hidden through `PalmSystem. `visitHomePreviewWebos4` has the view report webOS 4.4.3 and a channel answer no signal, as a C8 does: the TV tile's channel plays as `service/webos-broadcast`, and stays up once playing rather than being blanked as off air. `visitInputBarBehindHome` opens the input bar with HDMI 2 last watched: under a Home screen, OK on it switches to it; on screen, OK switches to nothing. `visitInputBarSwitchOnOk` checks that an arrow step switches a second later by default, and with Switch only on OK not until OK. `visitHomeBarPrewarm` opens Glasshouse Bar under a simulated preload: while hidden, it renders the cached row and fetches app icons without showing the window, and when `webOSRelaunch` opens it with a changed active input, it updates the `.now` marker without replacing the rendered icon DOM node; it also verifies a preload relaunch while open is ignored, a distinct keyfilter `press` closes it at once, a duplicate `press` leaves it closing, and another distinct `press` cancels the fade-out. `visitHomeBarScroll` checks that a row longer than the screen moves a tile a notch of the wheel and back, steps along while the pointer rests at its far end, stops when it leaves, and jumps rather than glides with Smooth scrolling off. `visitHomeBarIconsReady` checks that the Bar's icons are images decoded in the frame that draws them, that it keeps them beside its cached row, and that opened again with the icon server down it draws every one from what it kept. `visitHomeBarTiles` checks that AirPlay hidden as an app stays out of the Bar, that AirPlay only among the inputs is drawn as an input with its icon, and that Screen Share opens with Home Hub's guide parameter. `visitHomeBarHaTile` checks that the optional Home Assistant shortcut tile stays hidden when off and launches `com.tvweb.habar` when enabled. `visitHomeHaRow` checks that Glasshouse Home's Home Assistant row stays hidden while opted out, toggles switches and flashes scenes on OK, steps adjustable entities via both `Channel Up`/`Down` and clickable step buttons while leaving `Up`/`Down` for row navigation, and `test-home.js` checks opt-in `haRow` / `haBarInHomeBar` persistence and `haBar` availability gating. `visitHomeReturnOnce` returns to the view as a relaunch and the page shown again, in both orders, and checks each asks for the catalogue and what is on once and, given a catalogue with the `rev` it has, leaves the rows' tiles in place. `visitHomePreviewSize` measures the preview at Small, Medium and Large in both views: 356×200, 512×288 and 640×360, each with the small one's top right corner, and the rows starting below the picture. `visitHomePreviewSizeDetails` turns on the picture details with a Medium or Large preview in both views: the input's name sits under the preview on the left, the details on the right without overlapping it, Last watched is hidden beside it, and the rows start below both. `test-home-lg-options.js` checks the server's side: the Home tab offered for hiding system apps on webOS 3.8, and for Open Home at power-on alone, the options only sent when asked for, no tab with none of them, and hiding system apps neither offered nor switched on under Glasshouse Home. `test-tile-hiding-handover.js` checks its handover to Glasshouse Home: the apps it hid hidden there, those in More apps kept, and sam never restarted for it.
 
@@ -1024,7 +1024,7 @@ while one with a plain AES-128 key is not. It also checks a channel's saved
 HLS or MPEG-TS choice across a restart, stream event logging without URLs,
 the relay asking again for a stream that goes quiet in the same response,
 that live pause defaults to Off and reads the old setting at startup, and that
-Always needs a full-screen MPEG-TS stream and a writable stick. A
+**Always** needs a full-screen MPEG-TS stream and a writable stick. A
 channel with an archive keeps a day-old programme in its guide and plays one
 from the panel's archive address. Channels without an archive and
 programmes outside the archive cannot play this way. An M3U channel's plays from its own Flussonic address. Home's search finds a
@@ -1085,14 +1085,39 @@ opens at the last chosen target whether the worker replies before or
 after it is selected. Paused seeks wait for frame data, and the test checks
 mute restoration on success, replacement, decoder failure and close.
 Seeking reuses the recording, and Stop waits for live playback before
-releasing it.
+releasing it. Sound switches cover paused, rewound and live positions in
+**On demand** and **Always**, a recording or seek still opening, Stop with
+the new live track, and a failed Pause after a choice. The Tvheadend pass
+fixture starts the recording on its first track despite a saved preference.
+
+`test-home-iptv-seam.js` checks that Green can still open the recorded track
+list while a seek is opening.
+
+`test-iptv-timeshift-sound.js` checks PID and language selection, the
+default track, split packets, program selection, subtitle PIDs and tuner
+radio output. It tests discontinuous reads, the first PTS across reset and
+wrap, resume offsets, request validation and track-list precedence.
+
+`test-iptv-timeshift-text.js` checks subtitle tracks in a multi-program PAT,
+wire IDs shared with live playback, split teletext PES packets, umlauts,
+cleared pages and cue retention. It also checks reader replacement, early
+selection of a remembered DVB page and precedence over older relays.
+
+`test-iptv-timeshift-mirror.js` covers the teletext list and cues, a DVB burst
+before Home polls again, the clock after a rewind and reader cleanup at the end.
+Subtitle and sound messages preserve each other's state.
+`test-iptv-timeshift-subs.js` uses loopback to request two audio PIDs from the
+real worker, including a repeated resume at the same location. It verifies
+that the file contains both tracks and playback retains subtitle packets.
+It checks both subtitle kinds with a multi-program PAT, text and clears after
+a rewind, new clocks after a reconnect and a resume, and tap shutdown.
 
 `test-iptv.js` also covers the legacy boolean setting and a delayed close
 from the old player after another page requests a channel. It verifies
-that On demand leaves HLS out, rejects Pause before the live relay runs,
+that **On demand** leaves HLS out, rejects Pause before the live relay runs,
 and joins the existing provider connection without losing or duplicating
 bytes at a split TS packet. The recording survives Play and stops on
-request. `test-backup-parts.js` restores On demand and both legacy
+request. `test-backup-parts.js` restores **On demand** and both legacy
 booleans, then checks that each backup exports the corresponding mode.
 
 `test-iptv-timeshift.js` runs the recording for pausing live TV: the real
@@ -1179,8 +1204,8 @@ from saved files: its sources, the one it is recorded from, another source's
 listings where its own have run out, Home Assistant's channels, and Undo.
 
 `test-iptv-icy.js` checks ICY Now Playing metadata extraction (`lib/iptv-icy.js`):
-`parseIcyMeta` parsing `Artist - Track`, apostrophes, HTML entities and blank
-values, and `probe` sending `Icy-MetaData: 1`, following redirects, reading a
+`parseIcyMeta` parsing `Artist - Track`, apostrophes, HTML entities (by name and
+by number) and blank values, and `probe` sending `Icy-MetaData: 1`, following redirects, reading a
 single `icy-metaint` block, caching supported and unsupported stations, and
 skipping HLS streams.
 

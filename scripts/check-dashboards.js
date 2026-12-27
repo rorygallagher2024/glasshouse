@@ -2876,19 +2876,23 @@ async function visitRadioScreenSetting(browser, base, problems) {
     // A copy of the row: the tab shows its own once a playlist is ready.
     const offered = await page.evaluate(() => {
       document.body.insertAdjacentHTML('beforeend', '<div id="radio-row-copy">' + homeTvRadioScreenHtml() + '</div>');
-      return [...document.querySelectorAll('#radio-row-copy option')].map(o => o.value);
+      return [...document.querySelectorAll('#radio-row-copy [data-look]')].map(o => o.dataset.look);
     });
     if (offered.indexOf('wireframe') === -1 || offered.indexOf('waveform') === -1) fail('the wireframe or the waveform is not offered');
     for (const v of offered.slice(1).concat(offered[0])) {
       const before = saves.length;
-      await page.evaluate(value => {
-        const el = document.querySelector('#radio-row-copy select');
-        el.disabled = false;
-        el.value = value;
-        el.dispatchEvent(new Event('change'));
-      }, v);
+      await page.evaluate(value => document.querySelector('#radio-row-copy [data-look="' + value + '"]').click(), v);
       for (let i = 0; i < 40 && saves.length === before; i++) await page.waitForTimeout(50);
       if (saves[before] !== v) fail(v + ' was saved as ' + saves[before]);
+      const picked = () => page.evaluate(() => [...document.querySelectorAll('#radio-row-copy .picked, #radio-row-copy [aria-pressed="true"]')].map(o => o.dataset.look).join());
+      if (!await waitUntil(page, async () => await picked() === v)) fail(await picked() + ' is marked with ' + v + ' chosen');
+    }
+    // A wide control beside a long explanation goes below it, at every width, rather than squeeze it to a few letters.
+    await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<div id="wide-row"><div class="prot-row"><div class="prot-main"><div class="prot-title">A row</div><div class="prot-desc">What this setting does, in a sentence of the usual length.</div></div>' +
+      '<div class="prot-status"><select class="pill-sel"><option>A choice with a rather long name to it</option></select></div></div></div>'));
+    for (const width of [280, 340, 420, 700]) {
+      const text = await page.evaluate(width => { document.getElementById('wide-row').style.width = width + 'px'; return document.querySelector('#wide-row .prot-main').offsetWidth; }, width);
+      if (text < 200) fail('the text beside a wide list is ' + text + 'px in ' + width);
     }
   } catch (e) {
     fail(e.message.split('\n')[0]);
@@ -7485,6 +7489,15 @@ async function visitHomeInternetTv(browser, base, problems) {
       await key(461);
       if (await page.locator('#gClock').isVisible()) fail('the guide clock remained over playback');
       await wiresSince(wires);
+      // It holds still behind the channel list as well, and goes on after it.
+      await key(37);
+      await page.waitForSelector('#player.list', { timeout: 4000 });
+      await page.waitForTimeout(50);
+      const listed = await page.evaluate(() => window.wires);
+      await page.waitForTimeout(250);
+      if (await page.evaluate(() => window.wires) !== listed) fail('the drawing moved behind the channel list');
+      await key(461);
+      await wiresSince(listed);
       // Right goes through the radio screens and saves each; Left still opens the channel list.
       const all = ['nowPlaying', 'wireframe', 'waveform', 'logo', 'text', 'black'], from = all.indexOf(view === 'detailed' ? 'waveform' : 'wireframe');
       const logo = await page.locator('#radioArt .rnp-logo').count() === 1;
@@ -7601,7 +7614,12 @@ async function visitHomeInternetTv(browser, base, problems) {
     await key(37);
     await page.waitForSelector('#player.list', { timeout: 4000 });
     const beforeClicks = streams.length;
+    // A step keeps the rows it does not change, in order, so the picture behind the list is not held up.
+    await page.evaluate(() => [...document.querySelectorAll('#clItems .cl')].forEach(e => { e.kept = true; }));
     await key(40);
+    const step = await page.evaluate(() => [...document.querySelectorAll('#clItems .cl')].map(e => ({ kept: !!e.kept, at: +e.getAttribute('data-l'), focus: /focus/.test(e.className) })));
+    if (step.filter(r => !r.kept).length > 3) fail('a step in the channel list drew every row again');
+    if (step.filter(r => r.focus).length !== 1 || step.some((r, n) => r.at !== step[0].at + n)) fail('the channel list is out of order after a step: ' + JSON.stringify(step));
     await page.mouse.click(1400, 500);
     await page.waitForSelector('#player:not(.list)', { timeout: 4000 }).catch(() => fail('a click off the channel list left it open'));
     if (streams.length !== beforeClicks) fail('a click off the channel list changed channel');
@@ -7905,6 +7923,37 @@ async function visitHomeChannelLogos(browser, base, problems) {
     } catch (e) { fail(e.message); }
     await page.close();
   }
+}
+
+// Logos in their own colours: which keep them, and which are lettering for a white page and turn warm white.
+async function visitChannelLogoColours(browser, base, problems) {
+  const fail = m => problems.push('channel logo colours: ' + m);
+  const words = (y, how) => `<text x="100" y="${y}" font-size="60" font-weight="700" text-anchor="middle" ${how}>ONE</text>`;
+  const samples = [
+    { id: 'l1', name: 'Coloured lettering on a black backing', look: 'plate', art: words(75, 'fill="#000" stroke="#000" stroke-width="26"') + words(75, 'fill="#22aa00"') },
+    { id: 'l2', name: 'One colour', look: 'own', art: words(75, 'fill="#dd1111"') },
+    { id: 'l3', name: 'Black lettering', look: 'dark', art: words(75, 'fill="#000"') },
+    { id: 'l4', name: 'Black boxes over coloured lettering', look: 'dark', art: '<path d="M30 0h40v40h-40zM80 0h40v40h-40zM130 0h40v40h-40z"/>' + words(98, 'fill="#bb0000"') }
+  ];
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => fail(e.message));
+  try {
+    const ids = samples.map(s => s.id);
+    await page.route('**/api/**', r => r.fulfill({ json: { ok: true } }));
+    await page.route('**/api/iptv/logo**', r => r.fulfill({ contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="104">' + samples.find(s => s.id === new URL(r.request().url()).searchParams.get('id')).art + '</svg>' }));
+    await page.route('**/api/home/catalogue**', r => r.fulfill({ json: { ok: true, layoutVersion: 1,
+      layout: { rows: ['ch'], order: { app: [], dev: [], ch: ids, iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] }, channels: ids, hintSeen: true, searchHintSeen: true, picture: true, tvLogoColours: true },
+      apps: [], devices: [], channels: samples.map((s, i) => ({ id: s.id, number: String(i + 1), name: s.name, logo: '/api/iptv/logo?pl=p1&id=' + s.id })), iptv: [],
+      iptvStatus: { count: 0, lineup: 4, lineupRevision: 1, tuner: true, tunerLogos: true }, sources: { iptv: false }, order: { ch: ids } } }));
+    await page.goto(base + '/assets/home.html');
+    for (const s of samples) {
+      const img = page.locator(`.tile.ch .glyph img[src*="id=${s.id}"]`);
+      let seen = '';
+      if (!await waitUntil(page, async () => { seen = await img.count() ? await img.first().getAttribute('class') || '' : 'none'; return seen.split(' ')[0] === s.look; })) fail(s.name + ' is drawn as ' + seen + ', not ' + s.look);
+    }
+  } catch (e) { fail(e.message); }
+  await page.close();
 }
 
 async function visitTvChannels(browser, base, problems) {
@@ -10506,7 +10555,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
-    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitRadioCountry, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitHomeChannelLogos, visitTvGuideTile, visitRadioScreenSetting] },
+    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitRadioCountry, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitHomeChannelLogos, visitChannelLogoColours, visitTvGuideTile, visitRadioScreenSetting] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs

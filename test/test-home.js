@@ -163,6 +163,10 @@ function luna(uri, p, cb) {
   // Kept apart from tv.events, which other steps compare whole.
   if (uri === 'com.webos.service.preloadmanager/setPreloadPolicy') {
     tv.preload.push(p.application.id + ' ' + p.application.isEnabled);
+    if (tv.preloadReplies && tv.preloadReplies.length) {
+      var reply = tv.preloadReplies.shift();
+      return process.nextTick(function () { cb(reply); });
+    }
   }
   if (uri === 'com.webos.service.settings/getSystemSettings') {
     if (tv.settingsReadFails) return process.nextTick(function () { cb({ returnValue: false }); });
@@ -4652,6 +4656,104 @@ step('LG Home preload is not refreshed in standby and is reapplied on wake', fun
         assert.strictEqual(tv.preload[tv.preload.length - 1], LG_HOME + ' true');
         done();
       });
+    });
+  });
+});
+
+step('LG Home preload skips calls in standby from initial liveState and defers disable until wake', function (done) {
+  var standbyLive = {
+    state: {
+      snapshot: function () { return { power: { screenOn: false, state: 'Active Standby' } }; },
+      onChange: function (fn) { listeners.push(fn); }
+    }
+  };
+  start(null, { webosVersion: '11.2.0', lgHomeWatchMs: 10, preloadRetryMs: 20, liveState: standbyLive });
+  tv.nudgeIgnored = true;
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    assert.deepEqual(tv.preload, [], 'initial enable in standby does not call setPreloadPolicy');
+    power(true);
+    assert.deepEqual(tv.preload, [LG_HOME + ' false'], 'wake applies held preload policy');
+    power(false);
+    home.disable(function (d) {
+      assert.ok(d.ok, d.error);
+      assert.deepEqual(tv.preload, [LG_HOME + ' false'], 'disable in standby defers re-enabling LG Home');
+      power(true);
+      assert.deepEqual(tv.preload, [LG_HOME + ' false', LG_HOME + ' true'], 'next wake restores LG Home preload');
+      done();
+    });
+  });
+});
+
+step('LG Home preload retries once on timeout before logging, logs refusals at once, and pauses during compositor restart', function (done) {
+  var errs = [];
+  var origErr = console.error;
+  console.error = function () {
+    var line = [].slice.call(arguments).join(' ');
+    if (line.indexOf('preload manager') !== -1) errs.push(line);
+  };
+  function restore() { console.error = origErr; }
+
+  start(null, { webosVersion: '11.2.0', lgHomeWatchMs: 10, preloadRetryMs: 25, compositorUpMs: 80 });
+  tv.nudgeIgnored = true;
+  // 1. Single timeout (e.g. preload-manager not yet ACTIVE at boot), then success on retry: no error logged.
+  tv.preloadReplies = [null, { returnValue: true }];
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    wait(40, function () {
+      try {
+        assert.deepEqual(tv.preload, [LG_HOME + ' false', LG_HOME + ' false'], 'retried once after timeout');
+        assert.deepEqual(errs, [], 'transient timeout that succeeds on retry logs no error');
+
+        // 2. While compositor restart is underway, watchLgHome skips setPreloadPolicy; settle reapplies it once.
+        tv.preload = [];
+        home.compositorRestarting();
+        home.reopenAfterCompositor();
+        wait(65, function () {
+          try {
+            assert.deepEqual(tv.preload, [], 'no periodic setPreloadPolicy while compositor is restarting');
+          } catch (e) { restore(); throw e; }
+          wait(30, function () {
+            try {
+              assert.deepEqual(tv.preload, [LG_HOME + ' false'], 'reapplied once compositor settles');
+
+              // 3. Explicit refusal logs immediately without retrying.
+              tv.preload = [];
+              errs = [];
+              tv.preloadReplies = [{ returnValue: false, errorText: 'Denied' }];
+              home.disable(function (d) {
+                try {
+                  assert.ok(d.ok, d.error);
+                } catch (e) { restore(); throw e; }
+                wait(40, function () {
+                  try {
+                    assert.deepEqual(tv.preload, [LG_HOME + ' true'], 'explicit refusal is not retried');
+                    assert.strictEqual(errs.length, 1, 'explicit refusal logs once');
+                    assert.ok(errs[0].indexOf('Denied') !== -1, 'error includes errorText');
+
+                    // 4. Two timeouts while active log once.
+                    tv.preload = [];
+                    errs = [];
+                    tv.preloadReplies = [null, null];
+                    home.enable(function (r2) {
+                      try {
+                        assert.ok(r2.ok, r2.error);
+                      } catch (e) { restore(); throw e; }
+                      wait(45, function () {
+                        restore();
+                        assert.deepEqual(tv.preload, [LG_HOME + ' false', LG_HOME + ' false'], 'retried once before giving up');
+                        assert.strictEqual(errs.length, 1, 'persistent timeout logs once');
+                        assert.ok(errs[0].indexOf('did not take LG\'s Home off') !== -1);
+                        done();
+                      });
+                    });
+                  } catch (e) { restore(); throw e; }
+                });
+              });
+            } catch (e) { restore(); throw e; }
+          });
+        });
+      } catch (e) { restore(); throw e; }
     });
   });
 });

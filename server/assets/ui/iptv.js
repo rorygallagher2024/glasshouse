@@ -670,12 +670,74 @@ async function setIptvOverlay(field, val) {
   renderIptvOverlays();
 }
 
-function renderIptvRadioScreen() {
-  const sel = q('home-radio-screen');
-  if (!sel) return;
+// The radio screens, in the order Right on the TV's remote goes through them (home-iptv-ui.js).
+function iptvRadioLooks() {
+  return [
+    ['nowPlaying', t('ss.np.title', 'Now playing')],
+    ['wireframe', t('home.tv.radioWireframe', 'Wireframe glasshouse')],
+    ['waveform', t('home.tv.radioWaveform', 'Scrolling waveform')],
+    ['logo', t('home.tv.radioScreenLogo', 'Logo only')],
+    ['text', t('home.tv.radioScreenText', 'Station name')],
+    ['black', t('home.tv.radioScreenBlack', 'Black screen')]
+  ];
+}
+
+function iptvRadioLookNow() {
   const raw = (homeLayout && homeLayout.radioScreen) || 'nowPlaying';
-  sel.value = raw === 'glow' ? 'nowPlaying' : raw;
-  sel.disabled = !iptvWritable();
+  return raw === 'glow' ? 'nowPlaying' : raw;
+}
+
+// Each radio screen as a small drawing of it, 320 by 180: the glasshouse as radio-scene.js places it.
+function iptvRadioLookSvg(id) {
+  const bar = (x, y, w, h, o) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="#ece7df" opacity="${o}"/>`;
+  const words = place => `<g transform="${place}">
+    <text x="-18" y="8" text-anchor="end" class="radio-look-clock">${homeStatus && homeStatus.clockHour12 ? '9:40' : '21:40'}</text>
+    ${bar(-66, 18, 48, 4, 0.45)}<path d="M0-20V24" stroke="#ece7df" stroke-width=".7" opacity=".3"/>
+    ${bar(18, -17, 40, 4, 0.45)}${bar(18, -5, 88, 7, 0.95)}${bar(18, 9, 60, 5, 0.6)}</g>`;
+  let art = '';
+  if (id === 'nowPlaying') art = words('translate(142 90) scale(1.35)');
+  if (id === 'wireframe') {
+    const turn = [Math.sin(0.62), Math.cos(0.62)], tilt = [Math.sin(0.33), Math.cos(0.33)];
+    const at = (x, y, z) => {
+      const right = x * turn[1] + z * turn[0], near = z * turn[1] - x * turn[0], up = y - 0.72;
+      const w = 7.4 - (up * tilt[0] + near * tilt[1]);
+      return (160 + 243 * right / w).toFixed(1) + ' ' + (62 - 243 * (up * tilt[1] - near * tilt[0]) / w).toFixed(1);
+    };
+    const line = (...points) => 'M' + points.map(p => at(...p)).join('L');
+    const steps = (from, to, by) => Array.from({ length: Math.round((to - from) / by) + 1 }, (_, n) => from + n * by);
+    const ground = steps(-4.2, 4.2, 0.6).map(n => line([n, 0, -4.2], [n, 0, 4.2]) + line([-4.2, 0, n], [4.2, 0, n])).join('');
+    const frames = steps(-1.75, 1.75, 0.4375).map(z => line([-1, 0, z], [-1, 1.05, z], [0, 1.8, z], [1, 1.05, z], [1, 0, z])).join('')
+      + line([-1, 0, -1.75], [1, 0, -1.75]) + line([-1, 0, 1.75], [1, 0, 1.75]);
+    const rails = [[-1, 0], [-1, 1.05], [0, 1.8], [1, 1.05], [1, 0]].map(([x, y]) => line([x, y, -1.75], [x, y, 1.75])).join('');
+    const pane = (z, o) => `<path d="${line([0, 1.8, z], [1, 1.05, z], [1, 1.05, z + 0.4375], [0, 1.8, z + 0.4375])}Z" style="fill:#ece7df;opacity:${o}"/>`;
+    art = `<path d="${ground}" class="radio-look-line" opacity=".2"/>${pane(-1.3125, 0.18)}${pane(-0.4375, 0.4)}${pane(0, 0.24)}${pane(0.875, 0.32)}
+      <path d="${frames}${rails}" class="radio-look-line" opacity=".85"/>${words('translate(136 146) scale(.9)')}`;
+  }
+  if (id === 'waveform') {
+    // Two bars of a beat, louder on its first and third.
+    const tall = Array.from({ length: 41 }, (_, n) => n % 2 ? 9 + [40, 14, 25, 8, 35, 18, 22, 6][Math.floor(n / 2) % 8] * (0.8 + 0.2 * Math.sin(n * 0.7)) : 3 + n % 6);
+    const side = up => 'M0 66' + tall.map((h, n) => {
+      const y = (66 + up * h).toFixed(1), was = (66 + up * (n ? tall[n - 1] : 0)).toFixed(1);
+      return `C${n * 8 - 4} ${was} ${n * 8 - 4} ${y} ${n * 8} ${y}`;
+    }).join('');
+    art = `<linearGradient id="radio-look-fade"><stop stop-color="#ece7df" stop-opacity=".25"/><stop offset="1" stop-color="#ece7df"/></linearGradient>
+      <path d="${side(-1)}${side(1)}" class="radio-look-line" style="stroke:url(#radio-look-fade);stroke-width:1.1"/>${words('translate(136 146) scale(.9)')}`;
+  }
+  if (id === 'logo') {
+    art = `<rect x="133" y="48" width="54" height="54" rx="13" fill="#ece7df" opacity=".92"/>
+      <path d="M153 86V64l17-4v22" fill="none" stroke="#000" stroke-width="3.4"/><circle cx="148.5" cy="86" r="4.8"/><circle cx="165.5" cy="82" r="4.8"/>${bar(118, 117, 84, 5, 0.5)}`;
+  }
+  if (id === 'text') art = `<text x="160" y="94" text-anchor="middle" class="radio-look-name">Glasshouse FM</text>${bar(118, 110, 84, 5, 0.5)}`;
+  return `<svg viewBox="0 0 320 180" aria-hidden="true" translate="no">${art}</svg>`;
+}
+
+function renderIptvRadioScreen() {
+  const now = iptvRadioLookNow();
+  document.querySelectorAll('.radio-looks [data-look]').forEach(b => {
+    b.classList.toggle('picked', b.dataset.look === now);
+    b.setAttribute('aria-pressed', b.dataset.look === now);
+    b.disabled = !iptvWritable();
+  });
 }
 
 function renderIptvRadioSaver() {
@@ -965,19 +1027,13 @@ function iptvResetGuideTabs() {
 }
 
 function homeTvRadioScreenHtml() {
-  const rawCur = (homeLayout && homeLayout.radioScreen) || 'nowPlaying';
-  const cur = rawCur === 'glow' ? 'nowPlaying' : rawCur;
-  return `<div class="prot-row">
-    <div class="prot-main"><div class="prot-title">${esc(t('home.tv.radioScreen', 'Radio screen'))}</div>
+  const cur = iptvRadioLookNow();
+  return `<div class="prot-row radio-looks-row">
+    <div class="prot-main"><div class="prot-title" id="home-radio-screen-title">${esc(t('home.tv.radioScreen', 'Radio screen'))}</div>
       <div class="prot-desc">${esc(t('home.tv.radioScreenDesc', 'What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.'))}</div></div>
-    <div class="prot-status"><select class="pill-sel" id="home-radio-screen" aria-label="${esc(t('home.tv.radioScreen', 'Radio screen'))}" ${iptvWritable() ? '' : 'disabled'} onchange="homeSetRadioScreen(this.value)">
-      <option value="nowPlaying"${cur === 'nowPlaying' ? ' selected' : ''}>${esc(t('home.tv.radioScreenNowPlaying', 'Now playing (clock and radio)'))}</option>
-      <option value="wireframe"${cur === 'wireframe' ? ' selected' : ''}>${esc(t('home.tv.radioScreenWire', 'Now playing with a wireframe glasshouse'))}</option>
-      <option value="waveform"${cur === 'waveform' ? ' selected' : ''}>${esc(t('home.tv.radioScreenWave', 'Now playing with a scrolling waveform'))}</option>
-      <option value="logo"${cur === 'logo' ? ' selected' : ''}>${esc(t('home.tv.radioScreenLogo', 'Logo only'))}</option>
-      <option value="text"${cur === 'text' ? ' selected' : ''}>${esc(t('home.tv.radioScreenText', 'Station name'))}</option>
-      <option value="black"${cur === 'black' ? ' selected' : ''}>${esc(t('home.tv.radioScreenBlack', 'Black screen'))}</option>
-    </select></div>
+    <div class="radio-looks" id="home-radio-screen" role="group" aria-labelledby="home-radio-screen-title">${iptvRadioLooks().map(([id, name]) =>
+      `<button type="button" class="home-look${id === cur ? ' picked' : ''}" data-look="${id}" aria-pressed="${id === cur}" ${iptvWritable() ? '' : 'disabled'} onclick="homeSetRadioScreen(this.dataset.look)">
+        <span class="home-look-screen">${iptvRadioLookSvg(id)}</span><span class="home-look-name">${esc(name)}</span></button>`).join('')}</div>
   </div>
   <div class="prot-row">
     <div class="prot-main"><div class="prot-title">${esc(t('home.tv.radioSaver', 'Screen saver during radio'))}</div>

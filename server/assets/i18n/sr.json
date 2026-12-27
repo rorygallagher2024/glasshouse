@@ -1404,6 +1404,10 @@
     "text": "Na ovom TV-u taster Input zahteva izmenu LG-jevog sistema za obradu tastera. Podešavanje tastera ili vraćanje na LG-jevu listu jednom ponovo pokreće ekran TV-a, a izmena se ponovo primenjuje pri svakom uključivanju TV-a.",
     "from": "On this TV the Input key needs a change to LG’s key handler. Setting it, or setting it back to LG’s list, restarts the TV’s screen once, and the change is made again each time the TV starts."
   },
+  "apps.remoteKeys.settingsNative": {
+    "text": "Na ovom TV-u taster Podešavanja zahteva izmenu LG-jevog sistema za obradu tastera. Podešavanje tastera ili vraćanje na LG podešavanja jednom ponovo pokreće ekran TV-a, a izmena se ponovo primenjuje pri svakom uključivanju TV-a.",
+    "from": "On this TV the Settings key needs a change to LG’s key handler. Setting it, or setting it back to LG’s Settings, restarts the TV’s screen once, and the change is made again each time the TV starts."
+  },
   "apps.remoteKeys.inputSwitcher": {
     "text": "Birač ulaza",
     "from": "Input switcher"
@@ -22406,17 +22410,13 @@
     "from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.",
     "text": "Šta televizor prikazuje tokom slušanja radija. Lagano se pomera po potpuno crnoj pozadini radi zaštite OLED ekrana, uz naziv pesme kada ga stanica šalje; Crni ekran drži ekran tamnim."
   },
-  "home.tv.radioScreenWave": {
-    "text": "Sada svira sa pokretnim zvučnim talasom",
-    "from": "Now playing with a scrolling waveform"
+  "home.tv.radioWaveform": {
+    "text": "Pokretni zvučni talas",
+    "from": "Scrolling waveform"
   },
-  "home.tv.radioScreenWire": {
-    "text": "Sada svira sa žičanim modelom staklenika",
-    "from": "Now playing with a wireframe glasshouse"
-  },
-  "home.tv.radioScreenNowPlaying": {
-    "from": "Now playing (clock and radio)",
-    "text": "Sada svira (sat i radio)"
+  "home.tv.radioWireframe": {
+    "text": "Žičani model staklenika",
+    "from": "Wireframe glasshouse"
   },
   "addons.perm.sourceChanges": {
     "from": "Run in the background and see which app or input is selected",

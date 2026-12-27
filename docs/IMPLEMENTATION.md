@@ -285,8 +285,8 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   probing USB. The relay selects a prefix from the memory tail using the
   player's buffered lead. It starts with programme tables before a marked
   video access point where available, or allows up to one extra second to
-  find a start. The prefix and subsequent bytes pass through the same TS
-  parser into the worker on fd 3. The worker publishes its URL after the
+  find a start. The prefix and subsequent bytes go to the worker on fd 3.
+  Both modes store the raw MPEG-TS, including all sound tracks the source sends. The worker publishes its URL after the
   first write, and the first native open starts at byte zero. When ending
   the recording, Home resumes the original live player before dropping
   the worker's subscription.
@@ -302,11 +302,27 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   screen saver can appear over the still. Stream and lease requests carry
   the page ID and sequence to keep delayed requests from superseding a
   newer player.
+- **Recorded sound** is handled by `lib/iptv-timeshift-sound.js`.
+  Each connection filters sound by `audio=<pid>` or `lang=<code>` and adds
+  the black picture for tuner radio. The subtitle tap still reads the raw
+  bytes. On a sound switch, `resume=<ms>.<id>` maps elapsed playback time
+  to a stored offset using the previous connection's PTS samples. Retries
+  with the same ID use the same offset, bounded by the retained data.
+  The worker sends `{ sound: { audio, chosen } }` separately from subtitle
+  messages. The session's sound list takes precedence in `/api/iptv/tracks`.
+- **Recorded subtitles** in **On demand** and **Always** use the recorded
+  service's program number to select its PMT when the PAT lists several
+  services. The worker decodes teletext into timed text cues and forwards DVB
+  packets for the server to draw with the selected page. Each player connection
+  starts a new cue run and takes its clock from the first video PTS, even if
+  the first chunk is later evicted. The **On demand** relay that feeds the
+  recorder has no subtitle reader because it follows the source ahead of the
+  picture.
 - **Pause mode compatibility:** `GET /api/iptv/timeshift` also returns
   the configured `mode` and legacy `on` flag. The saved `timeshiftMode`
   and a mode update use `off`, `demand` or `always`. A legacy boolean in
-  the config, settings backup or POST maps true to Always and false to Off.
-- **Not covered by On demand**, with possible ways:
+  the config, settings backup or POST maps true to **Always** and false to **Off**.
+- **On demand** source limits and possible ways around them:
   - *https below Node 12.* The limit is Node 0.12's certificate store. The
     official 0.12.2 build (x64) rejects github.com; 8.12.0 verifies it, and
     reaches TLS 1.2 servers but not TLS 1.3-only ones. So the relay could
