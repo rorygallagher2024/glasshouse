@@ -5177,6 +5177,7 @@
  "ha.picker.areas": {"from": "Areas", "text": "Oblasti"},
  "ha.picker.addedOf": {"from": "{n} of {max} added", "text": "Přidáno {n} z {max}"},
  "home.tv.keySound": {"from": "Green: Sound track", "text": "Zelená: Zvuková stopa"},
+ "home.tv.keyRadioScreen": {"text": "Doprava: Obrazovka rádia", "from": "Right: Radio screen"},
  "home.tv.keySubtitles": {"from": "Blue: Subtitles", "text": "Modrá: Titulky"},
  "home.tv.keyStream": {"from": "Yellow: Stream", "text": "Žlutá: Stream"},
  "home.tv.keyPlayAs": {"from": "Yellow: Play as {format}", "text": "Žlutá: Přehrát jako {format}"},

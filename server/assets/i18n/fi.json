@@ -1525,6 +1525,7 @@
  "home.tv.menuGroups": {"from": "Groups", "text": "Ryhmät"},
  "home.tv.own.listsDesc2": {"from": "Your own lists of channels, made from the menu in Glasshouse Home’s guide (OK held, or Yellow). They are tabs in the guide and pages of the channel list.", "text": "Omat kanavalistasi, tehty Glasshouse Homen oppaan valikosta (OK pitkään tai keltainen). Ne ovat oppaan välilehtiä ja kanavalistan sivuja."},
  "home.tv.keySound": {"text": "Vihreä: Ääniraita", "from": "Green: Sound track"},
+ "home.tv.keyRadioScreen": {"text": "Oikea: Radion näyttö", "from": "Right: Radio screen"},
  "home.tv.keySubtitles": {"text": "Sininen: Tekstitys", "from": "Blue: Subtitles"},
  "home.tv.keyMenu": {"text": "Pidä OK: Valikko", "from": "Hold OK: Menu"},
  "home.tv.guideHint": {"from": "Hold OK for the menu", "text": "Pidä OK painettuna avataksesi valikon"},

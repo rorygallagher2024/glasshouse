@@ -1229,6 +1229,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       wallVideoYield: wallVideoYield,
       within: within,
       layout: function () { return layout; },
+      saveChoice: saveChoice,
       iptvApp: function () { return iptvAppMode; },
       cataloguesSent: function () { return cataloguesSent; },
       data: function () { return data; }
@@ -5020,6 +5021,17 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       }
       // Keep edits blocked until the new order has arrived as well as the save.
       load(function (loaded) { layoutBusy = false; render(); if (loaded && saved) saved(); }, true);
+    });
+  }
+
+  // One of the dashboard's settings changed on the TV: shown at once, and a
+  // catalogue asked for before it is not let undo it.
+  function saveChoice(key, value) {
+    var change = {};
+    change[key] = layout[key] = value;
+    layoutRevision++;
+    postJson('/api/home/layout', change, function (r) {
+      if (!r || !r.ok) toast(t('apps.pages.saveFailed', 'Could not save it'), '', 'bad');
     });
   }
 

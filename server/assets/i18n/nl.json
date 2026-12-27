@@ -1736,6 +1736,7 @@
   "home.tv.keyPlayAs": {"text": "Geel: afspelen als {format}", "from": "Yellow: Play as {format}"},
   "home.tv.keySound": {"text": "Groen: geluidsspoor", "from": "Green: Sound track"},
   "home.tv.keyStream": {"text": "Geel: stream", "from": "Yellow: Stream"},
+  "home.tv.keyRadioScreen": {"text": "Rechts: Radioscherm", "from": "Right: Radio screen"},
   "home.tv.keySubtitles": {"text": "Blauw: ondertiteling", "from": "Blue: Subtitles"},
   "home.tv.label": {"text": "Naam op de rij", "from": "Name on the row"},
   "home.tv.labelPhAuto": {"text": "Optioneel: de naam van de server indien leeg gelaten", "from": "Optional: the server’s name if left blank"},

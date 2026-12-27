@@ -1186,6 +1186,7 @@
  "home.tv.menuGroups": {"from": "Groups", "text": "Grupper"},
  "home.tv.own.listsDesc2": {"from": "Your own lists of channels, made from the menu in Glasshouse Home’s guide (OK held, or Yellow). They are tabs in the guide and pages of the channel list.", "text": "Dina egna kanallistor, gjorda från menyn i Glasshouse Homes tablå (håll in OK, eller Gul). De är flikar i tablån och sidor i kanallistan."},
  "home.tv.keySound": {"text": "Grön: Ljudspår", "from": "Green: Sound track"},
+ "home.tv.keyRadioScreen": {"text": "Höger: Radioskärm", "from": "Right: Radio screen"},
  "home.tv.keySubtitles": {"text": "Blå: Undertexter", "from": "Blue: Subtitles"},
  "home.tv.keyMenu": {"text": "Håll in OK: Meny", "from": "Hold OK: Menu"},
  "home.tv.guideHint": {"from": "Hold OK for the menu", "text": "Håll in OK för menyn"},

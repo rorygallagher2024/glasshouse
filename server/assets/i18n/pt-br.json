@@ -3068,6 +3068,7 @@
  "home.tv.menuGroups": {"from": "Groups", "text": "Grupos"},
  "home.tv.own.listsDesc2": {"from": "Your own lists of channels, made from the menu in Glasshouse Home’s guide (OK held, or Yellow). They are tabs in the guide and pages of the channel list.", "text": "Suas próprias listas de canais, feitas pelo menu no guia do Glasshouse Home (OK pressionado, ou Amarelo). São abas no guia e páginas da lista de canais."},
  "home.tv.keySound": {"text": "Verde: Faixa de áudio", "from": "Green: Sound track"},
+ "home.tv.keyRadioScreen": {"text": "Direita: Tela de rádio", "from": "Right: Radio screen"},
  "home.tv.keySubtitles": {"text": "Azul: Legendas", "from": "Blue: Subtitles"},
  "home.tv.keyMenu": {"text": "Segure OK: Menu", "from": "Hold OK: Menu"},
  "home.tv.guideHint": {"from": "Hold OK for the menu", "text": "Segure OK para o menu"},
