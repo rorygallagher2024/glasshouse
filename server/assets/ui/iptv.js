@@ -1519,6 +1519,9 @@ function homeTvSwitch(name, btn) {
 
 function homeTvOpenForm(kind, id) {
   homeTvForm = { kind, id: id || null };
+  // Editing starts from the saved source's country, so saving keeps its stations.
+  const saved = id && kind === 'radiobrowser' ? homeTv.playlists.find(x => x.id === id) : null;
+  if (saved && typeof saved.country === 'string') radioBrowserCountry = saved.country;
   iptvSubView = 'settings';
   renderHomeTv();
   const first = kind === 'tuner' ? document.querySelector('.home-tv-tuners .chip')
@@ -1563,7 +1566,9 @@ async function homeTvSave() {
     body.url = cc
       ? 'https://de1.api.radio-browser.info/json/stations/bycountrycodeexact/' + encodeURIComponent(cc) + '?limit=200&order=clickcount&reverse=true&hidebroken=true'
       : 'https://de1.api.radio-browser.info/json/stations/topclick/200?hidebroken=true';
-    if (!body.label) body.label = cc ? 'Radio (' + cc + ')' : 'Radio (Worldwide)';
+    // Left blank, a name of the owner's own is kept, and one made here follows the country.
+    const saved = f.id ? homeTv.playlists.find(x => x.id === f.id) : null;
+    if (!body.label && (!saved || /^Radio \(([A-Z]{2}|Worldwide)\)$/.test(saved.label))) body.label = cc ? 'Radio (' + cc + ')' : 'Radio (Worldwide)';
   } else {
     body.url = val('home-tv-url');
     body.readHours = +val('home-tv-readhours') || 0;

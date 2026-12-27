@@ -1555,6 +1555,14 @@ function rowStatus() {
 
 // ---------------------------------------------------------------- api
 
+// The country a Radio Browser source was added for, read back from its link
+// for the dashboard's form: '' for the worldwide list, null for any other link.
+function radioCountryOf(url) {
+  var code = /\/bycountrycodeexact\/([A-Za-z]{2})(?:[?\/]|$)/.exec(url || '');
+  if (code) return code[1].toUpperCase();
+  return /\/stations\/topclick\//.test(url || '') ? '' : null;
+}
+
 function publicPlaylist(p) {
   var meta = cache.meta[p.id] || null, st = p.state || {}, cur = current[p.id] || {};
   var bg = running.background;
@@ -1569,6 +1577,7 @@ function publicPlaylist(p) {
     transcoding: p.kind === 'enigma2' && transcodes(p.id),
     host: hostOf(p.kind === 'm3u' ? p.url : p.server),
     readHours: p.kind === 'm3u' ? p.readHours || 0 : 0,
+    country: p.kind === 'radiobrowser' ? radioCountryOf(p.url) : null,
     hasGuideLink: !!p.guide,
     extraGuides: (p.extraGuides || []).map(function (url) { return !!url; }),
     channels: meta ? meta.channels : null,

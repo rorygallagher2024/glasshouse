@@ -38,6 +38,8 @@ The Home IPTV browser check delays the player script with channels in the lineup
 
 The IPTV browser check opens the playback banner twice and checks that the same logo image stays loaded. Switching to a channel without artwork or listings must clear the logo and progress bar.
 
+`visitRadioCountry` edits internet radio sources on the dashboard: the form must start from the country each was added for, and saving it unchanged must keep that country and the source's name. `test-iptv.js` checks the server reports that country.
+
 `test-home-iptv-lineup.js` checks that losing focus or detecting a held number key cancels channel entry. Simulated digit timers cover both a blur event and a focus check at expiry, as well as short presses and repeated digits with or without keyup. It also checks that the Magic Remote's wheel changes channel and starts only the one it stops on, moves the focus in the channel list, and leaves the question about losing the recording open. The dashboard check `visitPlayerWheel` covers the wheel's stream opening and closing with the player while the pointer is on, and a notch from both sources counting once.
 
 The lineup test also drives live descriptions by click, Yellow and the Programme info action. It covers the stream format menu, programme expiry, and replies arriving after a channel change or dismissal. In the guide it checks current and later programme details, selection after dismissal, and closing the guide with the window open. The Home seam test checks duplicate Programme info relaunches. The Remote keys tests check availability, foreground routing and press and hold assignments. The route and tuner tests cover the single-channel guide response, and the pack test reads a programme that started the previous UTC day.
