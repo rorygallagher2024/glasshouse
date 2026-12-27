@@ -19,6 +19,8 @@ Glasshouse Home follows the TV's menu language automatically. After a change, al
 
 While another app or the screen saver covers Home, the wallpaper, programmes and app list wait for Home to return. The clock keeps time under the screen saver and is set as Home returns from another app, so it is current as soon as Home appears. An open guide and the IPTV player keep their usual updates.
 
+Each minute, Home advances channel progress bars in place. It still refreshes the rows when listings change or when sport, IPTV or radio can change programme independently.
+
 ### Apps
 
 Installed applications with native icons, saved web pages, and quick tiles for **Notifications**, **Search**, **AirPlay** and **LG Home**. Promotional clutter starts hidden, and apps can be reordered, hidden, or grouped into a **More apps** folder.
