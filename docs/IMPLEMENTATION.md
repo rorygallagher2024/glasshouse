@@ -2037,7 +2037,7 @@ background when it is over ten minutes old; the first waits for it.
 ## HDMI link detail
 
 `server/lib/hdmilink.js` reads one receiver's status file from LG's HDMI
-driver (`/proc/lg/hdmi20/port<n>/status`) for the Metrics tab's Connections view, and
+driver (`/proc/lg/hdmi20/port<n>/status`) for the Inputs tab's Connections view, and
 `GET /api/hdmi` adds it to each input as `link`. Size, refresh and pixel clock
 come from telemetry's `parseTiming` of the same file, which corrects the
 driver's off-by-one heights and, on TMDS, deep colour's inflated totals. The

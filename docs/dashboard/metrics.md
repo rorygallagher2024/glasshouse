@@ -1,6 +1,8 @@
 # Metrics
 
-See how the TV is running: temperature, memory, network, what is plugged in, and how long you watch.
+See how the TV is running: temperature, memory, network and how long you watch.
+
+For HDMI and USB, see [Inputs → Connections](inputs.md#connections).
 
 ![Metrics tab: processor, memory, swap and network readouts](../screenshots/metrics-system.png)
 
@@ -9,7 +11,6 @@ See how the TV is running: temperature, memory, network, what is plugged in, and
 | **Overview** | Live readings, including the picture, sound and remote's battery |
 | **[Performance](#performance)** | Processor, memory, network and temperature over time |
 | **[Storage](#storage)** | What is filling the TV |
-| **[Connections](#connections)** | HDMI and USB |
 | **[Watch time](#watch-time)** | How long each app and input is used |
 | **[TV activity](#tv-activity)** | What happened recently |
 | **[System info](#system-info)** | Model, software, hardware and network addresses |
@@ -51,23 +52,6 @@ See what is taking up space. Click a block to look inside it.
 ![Storage: the TV's three writable partitions, then a map of what fills the app partition, mostly LG's preinstalled content](../screenshots/metrics-storage.png)
 
 Some of it is LG's own and can't be removed, such as the shop demo videos. You can remove your own apps on the [Apps tab](apps.md).
-
-## Connections
-
-See what each HDMI input is sending, and what is in the USB sockets.
-
-![Connections: the HDMI ports, a Mac at 4K 120 Hz using 40.1 of the link's 48 Gbps, and the USB sockets with a phone in one and a drive in another](../screenshots/metrics-connections.png)
-
-For each HDMI device you can see:
-
-* **The mode:** resolution, refresh rate and colour.
-* **Bandwidth:** how much of the cable's speed it uses.
-* **Features in use:** VRR, ALLM, QMS, Dolby Vision and copy protection.
-* **Link health:** errors on the cable, and how long it has been steady.
-
-**Device seen, no signal** means something is plugged in but not sending a picture, such as a console in standby. Older TVs, such as a C9, show only the mode.
-
-A light or charger on USB doesn't appear, as it only takes power.
 
 ## System info
 

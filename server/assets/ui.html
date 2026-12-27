@@ -186,7 +186,6 @@
     <button type="button" class="subtab on" role="tab" data-metrics-view="overview" aria-selected="true" onclick="setMetricsSubView('overview')" data-t="pv.overview">Overview</button>
     <button type="button" class="subtab" role="tab" data-metrics-view="performance" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('performance')" data-t="metrics.performance">Performance</button>
     <button type="button" class="subtab" role="tab" data-metrics-view="storage" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('storage')" data-t="metrics.storage">Storage</button>
-    <button type="button" class="subtab" role="tab" data-metrics-view="hdmi" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('hdmi')" data-t="metrics.connections">Connections</button>
     <button type="button" class="subtab" role="tab" id="metrics-sub-watch" data-metrics-view="watch" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('watch')" hidden data-t="metrics.watch">Watch time</button>
     <button type="button" class="subtab" role="tab" data-metrics-view="activity" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('activity')" data-t="metrics.activity.title">TV activity</button>
     <button type="button" class="subtab" role="tab" data-metrics-view="advanced" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('advanced')" data-t="metrics.systemInfo">System info</button>
@@ -383,19 +382,6 @@
         <ol class="stor-apps" id="stor-apps"></ol>
         <button type="button" class="pill idle stor-apps-more" id="stor-apps-more" hidden></button>
       </div>
-    </div>
-  </div>
-  <div class="metrics-hdmi-view" id="hdmiview" data-metrics-sub="hdmi">
-    <div class="grp-sec hdmi-ports-sec" id="hdmiblock">
-      <div class="grp"><span translate="no">HDMI</span><span class="cur" id="hdmi-cur"></span></div>
-      <div class="ports" id="hdmi-grid"></div>
-      <div class="sub" id="hdmi-diag-row" hidden style="margin-top:12px;line-height:1.5"></div>
-    </div>
-    <div class="perf-grid hdmi-links" id="hdmi-links"></div>
-    <div class="grp-sec usb-ports-sec" id="usbblock" hidden>
-      <div class="grp"><span translate="no">USB</span></div>
-      <div class="ports" id="usb-grid"></div>
-      <div class="hdmi-sub usb-note" data-t="metrics.usb.note">The TV sees drives, keyboards, phones and the like. A light or a charger takes power without showing here.</div>
     </div>
   </div>
   <div class="metrics-adv-view" id="advblock" data-metrics-sub="advanced">
@@ -1965,24 +1951,37 @@
 </section>
 
 <section class="priv panel" id="inputspane" role="tabpanel" data-inputs-top="inputs" hidden>
-  <div class="subtabs home-top-subnav" id="inputs-top-subnav" role="tablist" aria-label="Inputs" data-t-aria-label="tab.inputs" hidden>
+  <div class="subtabs home-top-subnav" id="inputs-top-subnav" role="tablist" aria-label="Inputs" data-t-aria-label="tab.inputs">
     <button type="button" class="subtab on" role="tab" data-inputs-top="inputs" aria-selected="true" onclick="setInputsTopView('inputs')" data-t="tab.inputs">Inputs</button>
-    <button type="button" class="subtab" role="tab" id="inputs-top-community" data-inputs-top="community" aria-selected="false" tabindex="-1" onclick="setInputsTopView('community')"><span data-t="home.top.community">Community</span><span class="comm-upd-badge" id="ns-comm-updates" hidden></span></button>
+    <button type="button" class="subtab" role="tab" data-inputs-top="connections" aria-selected="false" tabindex="-1" onclick="setInputsTopView('connections')" data-t="metrics.connections">Connections</button>
+    <button type="button" class="subtab" role="tab" id="inputs-top-nosignal" data-inputs-top="nosignal" aria-selected="false" tabindex="-1" onclick="setInputsTopView('nosignal')" data-t="ss.noSignal" hidden>No Signal screen</button>
+    <button type="button" class="subtab" role="tab" hidden id="inputs-top-community" data-inputs-top="community" aria-selected="false" tabindex="-1" onclick="setInputsTopView('community')"><span data-t="home.top.community">Community</span><span class="comm-upd-badge" id="ns-comm-updates" hidden></span></button>
   </div>
 
   <div id="inputs-main-panel" data-inputs-top-panel="inputs">
+
+  <div id="inputs-ports" hidden>
+    <div class="inp-port-title"><span translate="no">HDMI</span>
+      <button type="button" onclick="setInputsTopView('connections')"><span data-t="metrics.connections">Connections</span> <span aria-hidden="true">→</span></button>
+    </div>
+    <div id="inputs-port-list"></div>
+  </div>
 
   <div class="tab-grp" id="inputs-grp-bar" hidden>
     <div class="pv-sec" data-t="apps.inputBar">Glasshouse Input bar</div>
     <div class="pv-sub apps-grp-d" data-t="inputs.bar.desc">A strip of your inputs over the picture, in place of LG&rsquo;s list. A key on the remote opens it and steps through them.</div>
     <div id="inputs-bar-compat"></div>
-    <div class="pv-g" data-t="inputs.bar.inputKey">The Input key opens</div>
-    <div class="hm-grid hm-grid-2" id="inputs-bar-choice">
-      <button type="button" class="ss-card" id="inputs-bar-lg" onclick="setInputKey(false)">&mdash;</button>
-      <button type="button" class="ss-card" id="inputs-bar-ours" onclick="setInputKey(true)">&mdash;</button>
+    <div class="inp-bar-layout">
+      <div>
+        <div class="pv-g" data-t="inputs.bar.inputKey">The Input key opens</div>
+        <div class="hm-grid hm-grid-2" id="inputs-bar-choice">
+          <button type="button" class="ss-card" id="inputs-bar-lg" onclick="setInputKey(false)">&mdash;</button>
+          <button type="button" class="ss-card" id="inputs-bar-ours" onclick="setInputKey(true)">&mdash;</button>
+        </div>
+        <div class="pv-sub" id="inputs-bar-choice-note" hidden></div>
+      </div>
+      <div class="prot-table" id="inputs-bar-opts"></div>
     </div>
-    <div class="pv-sub" id="inputs-bar-choice-note" hidden></div>
-    <div class="prot-table" id="inputs-bar-opts" style="margin-top:12px"></div>
   </div>
 
   <div class="tab-grp" id="inputs-grp-list" hidden>
@@ -1991,7 +1990,46 @@
     <div id="inputs-list"></div>
   </div>
 
-  <div class="tab-grp" id="inputs-grp-nosignal" hidden>
+  <div class="tab-grp" id="inputs-grp-banner" hidden>
+    <div class="pv-sec" data-t="inputs.banner">Input banner</div>
+    <div class="prot-table">
+      <div class="prot-row" id="inputs-row-hide-banner" hidden>
+        <div class="prot-main">
+          <div class="prot-title" data-t="inputs.banner.hide">Hide the input launch banner</div>
+          <div class="prot-desc" data-t="inputs.banner.hideDesc">Stops LG&rsquo;s banner from appearing when switching to an HDMI input. Pressing OK or Info still shows it manually.</div>
+        </div>
+        <div class="prot-status"><button type="button" class="pill idle" id="btn_hide_banner" onclick="toggleHideBanner()">&mdash;</button></div>
+      </div>
+      <div class="prot-row" id="inputs-row-close-banner">
+        <div class="prot-main">
+          <div class="prot-title" data-t="inputs.banner.close">Close the input banner at once</div>
+          <div class="prot-desc" data-t="inputs.banner.closeDesc">Switching to an HDMI input shows LG&rsquo;s banner with its name for 5 seconds, and until it goes the remote does not reach the device. With this on, Glasshouse closes it 2 seconds in, so the remote works on the device straight away. Only for inputs with a device that the TV controls over HDMI-CEC (SIMPLINK).</div>
+        </div>
+        <div class="prot-status"><button type="button" class="pill idle" id="btn_close_banner" onclick="toggleCloseBanner()">&mdash;</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pv-note" id="inputs-none" hidden data-t="inputs.none">Nothing about this TV&rsquo;s inputs can be changed from here.</div>
+  </div>
+
+  <div id="hdmiview" data-inputs-top-panel="connections">
+    <div class="grp-sec first hdmi-ports-sec" id="hdmiblock">
+      <div class="inp-port-title"><span translate="no">HDMI</span><span class="cur" id="hdmi-cur"></span></div>
+      <div class="ports" id="hdmi-grid"></div>
+      <div class="sub" id="hdmi-diag-row" hidden style="margin-top:12px;line-height:1.5"></div>
+    </div>
+    <div class="perf-grid hdmi-links" id="hdmi-links"></div>
+    <div class="grp-sec usb-ports-sec" id="usbblock" hidden>
+      <div class="inp-port-title"><span translate="no">USB</span>
+        <button id="usb-power-link" type="button" hidden onclick="showTab('advanced');setAdvSubView('power');q('sel_usbpower').focus();q('row-usbpower').scrollIntoView({block:'center'})"><span data-t="adv.usbPower.label">USB power</span> <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="ports" id="usb-grid"></div>
+      <div class="hdmi-sub usb-note" data-t="metrics.usb.note">The TV sees drives, keyboards, phones and the like. A light or a charger takes power without showing here.</div>
+    </div>
+  </div>
+
+  <div class="tab-grp" id="inputs-grp-nosignal" data-inputs-top-panel="nosignal" hidden>
     <div class="pv-sec" data-t="ss.noSignal">No Signal screen</div>
     <div class="pv-sub apps-grp-d" data-t="inputs.noSignal.desc">What an input with nothing coming in shows.</div>
     <div class="ss-hero ns-hero" id="ns-hero">
@@ -2031,29 +2069,6 @@
       <div class="comm-upd-bar" id="ns-comm-update-bar" hidden></div>
       <div id="ns-list" class="ss-grid"></div>
     </div>
-  </div>
-
-  <div class="tab-grp" id="inputs-grp-banner" hidden>
-    <div class="pv-sec" data-t="inputs.banner">Input banner</div>
-    <div class="prot-table">
-      <div class="prot-row" id="inputs-row-hide-banner" hidden>
-        <div class="prot-main">
-          <div class="prot-title" data-t="inputs.banner.hide">Hide the input launch banner</div>
-          <div class="prot-desc" data-t="inputs.banner.hideDesc">Stops LG&rsquo;s banner from appearing when switching to an HDMI input. Pressing OK or Info still shows it manually.</div>
-        </div>
-        <div class="prot-status"><button type="button" class="pill idle" id="btn_hide_banner" onclick="toggleHideBanner()">&mdash;</button></div>
-      </div>
-      <div class="prot-row" id="inputs-row-close-banner">
-        <div class="prot-main">
-          <div class="prot-title" data-t="inputs.banner.close">Close the input banner at once</div>
-          <div class="prot-desc" data-t="inputs.banner.closeDesc">Switching to an HDMI input shows LG&rsquo;s banner with its name for 5 seconds, and until it goes the remote does not reach the device. With this on, Glasshouse closes it 2 seconds in, so the remote works on the device straight away. Only for inputs with a device that the TV controls over HDMI-CEC (SIMPLINK).</div>
-        </div>
-        <div class="prot-status"><button type="button" class="pill idle" id="btn_close_banner" onclick="toggleCloseBanner()">&mdash;</button></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="pv-note" id="inputs-none" hidden data-t="inputs.none">Nothing about this TV&rsquo;s inputs can be changed from here.</div>
   </div>
 
   <div id="inputs-community-panel" data-inputs-top-panel="community">

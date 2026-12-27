@@ -25,7 +25,7 @@ The `home` group includes preloading Home and waking it after the screen saver. 
 
 ??? note "What some of them need installed"
 
-    The browser checks:
+    The browser checks cover opening Connections and choosing a No Signal screen under Inputs. To install the browser:
 
     ```bash
     npm install --no-save playwright && npx playwright install chromium
