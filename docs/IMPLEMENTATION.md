@@ -498,8 +498,8 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   after on webOS 2.
   While Home plays a stream it renews a 2-minute lease, and background jobs
   wait for it, but none more than two hours past due.
-- **Archive (catch-up).** An Xtream channel's `tv_archive_duration` (days,
-  seven at most) is kept as the last column of `index.tsv` and goes to the
+- **Archive (catch-up).** An Xtream channel's `tv_archive_duration`, or an M3U
+  entry's `catchup-days`, `tvg-rec` or `timeshift` (days, seven at most), is kept as the last column of `index.tsv` and goes to the
   lineup as `archive`. Such a channel's guide keeps its past programmes for
   those days: the XMLTV job reads them, a favourite's EPG job asks
   `get_simple_data_table` (the whole guide, past included) rather than
@@ -512,7 +512,11 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   so it can be an hour out for a day after a change to or from summer time.
   The length is the guide's and five minutes. Home plays it in the TV's own
   player, which seeks within an HLS archive; elsewhere a seek opens the
-  address again from that minute.
+  address again from that minute. An M3U channel's archive is played from a
+  Flussonic server only: its live `/channel/index.m3u8` (or `video.m3u8`,
+  `mono.m3u8`) becomes `index-START-LENGTH.m3u8`, in seconds and UTC, on the
+  same host with the same query. An entry or a header naming another kind of
+  `catchup` has no archive.
 - **Recordings** (`lib/iptv-recordings.js`, `lib/iptv-record-worker.js`).
   `recordings.json` lists what is recorded or set to be; one is started 30 s
   before its programme and runs to 5 minutes past its end, one at a time.

@@ -32,7 +32,7 @@ You can have up to 50 reminders. The TV doesn't ask while its screen is off.
 
 ## Catch up
 
-Some Xtream providers keep an archive, often of one to seven days. Programmes you can still watch have an amber triangle. Press **OK** on one to play it from the start.
+Some Xtream and M3U providers keep an archive, often of one to seven days. Programmes you can still watch have an amber triangle. Press **OK** on one to play it from the start.
 
 To play what is on now from its beginning, hold **OK** while watching and choose **Start over**.
 

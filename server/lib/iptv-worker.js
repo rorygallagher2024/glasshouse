@@ -422,7 +422,7 @@ function xtreamStreamUrl(src, id, ext) {
  *   key group name number epgId logo flags dupe shift archive bitrate codec
  * flags: h needs headers, d DRM, u not http(s), r a radio station. dupe: "2/3" where entries
  * share name, group and tvg-id. archive: days of past programmes the
- * provider keeps (catch-up), on Xtream. bitrate (kbps) and codec: a radio
+ * provider keeps (catch-up), on Xtream and M3U. bitrate (kbps) and codec: a radio
  * station's, on Radio Browser.
  */
 function indexLine(e) {
@@ -604,7 +604,7 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       fresh.push({ digest: digest, hint: hint });
       w.line([digest, hint, dupeId, ord, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
         parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : ''),
-        e.shift || '', e.url.replace(/[\t\n]/g, ''), e.fallback || ''].join('\t'));
+        e.shift || '', e.url.replace(/[\t\n]/g, ''), e.fallback || '', e.archive || ''].join('\t'));
       if (++count % 20000 === 0) say({ progress: { entries: count } });
     }, feed.load ? undefined : function (u) {
       if (parse.safeDerivedUrl(u) && guides.length < 4 && guides.indexOf(u) === -1) guides.push(u);
@@ -651,7 +651,7 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       var total = dupeCount[p[2]];
       var e = { key: key, group: p[4], name: p[5], number: p[6], tvgId: p[7], logo: p[8],
         headers: p[9].indexOf('h') !== -1, drm: p[9].indexOf('d') !== -1, unsupported: p[9].indexOf('u') !== -1, radio: p[9].indexOf('r') !== -1, mpeg2: p[9].indexOf('2') !== -1,
-        dupe: total > 1 ? p[3] + '/' + total : '', shift: p[10] };
+        dupe: total > 1 ? p[3] + '/' + total : '', shift: p[10], archive: p[13] };
       if (e.headers) flagged.headers++;
       if (e.drm) flagged.drm++;
       groups.add(e.group, e.radio);
