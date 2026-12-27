@@ -85,6 +85,7 @@ function charge(bytes) {
   if (job && job.diskLimit && written > job.diskLimit) throw fail('disk');
 }
 var finished = false;
+var rssTimer = null;
 var umask = 63; // 077
 
 // ---------------------------------------------------------------- protocol
@@ -98,13 +99,14 @@ function say(obj) {
 function afterGap(fn) { setTimeout(fn, typeof job.requestGapMs === 'number' ? job.requestGapMs : REQUEST_GAP_MS); }
 
 function killChildren() {
-  children.forEach(function (c) { try { c.kill('SIGKILL'); } catch (e) {} });
+  children.forEach(function (c) { try { if (!c.killed) c.kill('SIGKILL'); } catch (e) {} });
   children = [];
 }
 
 function finish(err, result) {
   if (finished) return;
   finished = true;
+  if (rssTimer) { clearInterval(rssTimer); rssTimer = null; }
   killChildren();
   if (err) {
     var code = typeof err === 'string' ? err : err.code === 'ENOSPC' || err.code === 'EDQUOT' ? 'disk'
@@ -287,6 +289,7 @@ function downloadOnce(url, opts, sink, cb) {
   function end(err, aborted) {
     if (done) return;
     done = true;
+    if (gunzip) { try { if (gunzip.destroy) gunzip.destroy(); else if (gunzip.close) gunzip.close(); } catch (e) {} gunzip = null; }
     children = children.filter(function (c) { return c !== child; });
     try { fs.unlinkSync(hdrFile); } catch (e) {}
     cb(err, aborted);
@@ -351,7 +354,10 @@ function downloadOnce(url, opts, sink, cb) {
       gunzip.on('end', after);
       gunzip.on('error', after);
       gunzip.end();
-    } else after();
+    } else {
+      if (gunzip) { try { if (gunzip.destroy) gunzip.destroy(); else if (gunzip.close) gunzip.close(); } catch (e) {} gunzip = null; }
+      after();
+    }
   });
 }
 
@@ -2116,7 +2122,7 @@ function run() {
   }
   // A second line of defence: the server measures the whole process group.
   if (job.rssLimit) {
-    setInterval(function () {
+    rssTimer = setInterval(function () {
       if (process.memoryUsage().rss > job.rssLimit) {
         if (job.tmp) rmTree(job.tmp);
         finish(fail('memory'));
