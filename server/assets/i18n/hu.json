@@ -737,7 +737,7 @@
  "metrics.uptime.hours": {"text": "{h} ó {m} p", "from": "{h}h {m}m"},
  "metrics.uptime.mins": {"text": "{m} p", "from": "{m}m"},
  "metrics.watch": {"text": "Nézési idő", "from": "Watch time"},
- "metrics.watch.bars": {"text": "Napi nézési idő órában az elmúlt 14 napban", "from": "Hours watched each day for the last 14 days"},
+ "metrics.watch.previous": {"text": "Előző időszak", "from": "Previous period"},
  "metrics.watch.clockUnset": {"text": "A TV órája még nincs beállítva, ezért az indulás óta eltelt idő a beállítás után lesz hozzáadva.", "from": "The TV’s clock is not set yet, so the time since it started is added once it is."},
  "metrics.watch.dayTip": {"text": "{day}: {time}", "from": "{day}: {time}"},
  "metrics.watch.empty": {"text": "Még nincs mért idő. Az idő számlálása bekapcsolt képernyő mellett történik.", "from": "Nothing counted yet. Time is counted while the screen is on."},

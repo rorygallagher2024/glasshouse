@@ -67,9 +67,11 @@ A list of recent app and input changes, screen savers, and the TV going on and o
 
 ## Watch time
 
-See how long you watch each app and input, by day and over 30 days.
+Choose **Today**, **7 days** or **30 days** to see how long you watched each app and input. Select a bar to see that hour or day. Select it again or choose **All** to return to the whole period.
 
-![The Watch time view: today, 7 days and 30 days, a bar for each of the last 14 days coloured by input and app, and the time on each over 30 days, with Screen off and Screen saver apart](../screenshots/metrics-watch-time.png)
+When there’s enough history, **Previous period** shows the total for the preceding day, week or 30 days.
+
+![Seven days of viewing by app and input, with Screen off and Screen saver listed separately](../screenshots/metrics-watch-time.png)
 
 It is off until you switch it on, on the [Server tab](server.md#viewing-and-privacy). The history stays on the TV for 13 months, and **Clear history** deletes it.
 

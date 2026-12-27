@@ -1058,7 +1058,7 @@
  "metrics.uptime.hours": {"text": "{h}h {m}m", "from": "{h}h {m}m"},
  "metrics.uptime.mins": {"text": "{m}m", "from": "{m}m"},
  "metrics.watch": {"text": "Tempo assistido", "from": "Watch time"},
- "metrics.watch.bars": {"text": "Horas assistidas por dia nos últimos 14 dias", "from": "Hours watched each day for the last 14 days"},
+ "metrics.watch.previous": {"text": "Período anterior", "from": "Previous period"},
  "metrics.watch.clockUnset": {"text": "O relógio da TV ainda não foi ajustado, então o tempo desde que ela iniciou será somado quando ele for.", "from": "The TV’s clock is not set yet, so the time since it started is added once it is."},
  "metrics.watch.dayTip": {"text": "{day}: {time}", "from": "{day}: {time}"},
  "metrics.watch.empty": {"text": "Nada contado ainda. O tempo é contado enquanto a tela está ligada.", "from": "Nothing counted yet. Time is counted while the screen is on."},

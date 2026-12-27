@@ -2363,7 +2363,7 @@
  "metrics.uptime.hours": {"from": "{h}h {m}m", "text": "{h} h {m} min"},
  "metrics.uptime.mins": {"from": "{m}m", "text": "{m} min"},
  "metrics.watch": {"from": "Watch time", "text": "Katseluaika"},
- "metrics.watch.bars": {"from": "Hours watched each day for the last 14 days", "text": "Katsotut tunnit päivittäin viimeisten 14 päivän ajalta"},
+ "metrics.watch.previous": {"text": "Edellinen jakso", "from": "Previous period"},
  "metrics.watch.clockUnset": {"from": "The TV’s clock is not set yet, so the time since it started is added once it is.", "text": "TV:n kelloa ei ole vielä asetettu, joten käynnistyksestä kulunut aika lisätään, kun se on asetettu."},
  "metrics.watch.dayTip": {"from": "{day}: {time}", "text": "{day}: {time}"},
  "metrics.watch.empty": {"from": "Nothing counted yet. Time is counted while the screen is on.", "text": "Mitään ei ole vielä laskettu. Aikaa lasketaan, kun näyttö on päällä."},

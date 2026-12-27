@@ -737,7 +737,7 @@
  "metrics.uptime.hours": {"text": "{h} ч {m} мин", "from": "{h}h {m}m"},
  "metrics.uptime.mins": {"text": "{m} мин", "from": "{m}m"},
  "metrics.watch": {"text": "Время просмотра", "from": "Watch time"},
- "metrics.watch.bars": {"text": "Часов просмотра в день за последние 14 дней", "from": "Hours watched each day for the last 14 days"},
+ "metrics.watch.previous": {"text": "Предыдущий период", "from": "Previous period"},
  "metrics.watch.clockUnset": {"text": "Часы телевизора пока не установлены, поэтому время с момента запуска будет добавлено, как только их установят.", "from": "The TV’s clock is not set yet, so the time since it started is added once it is."},
  "metrics.watch.dayTip": {"text": "{day}: {time}", "from": "{day}: {time}"},
  "metrics.watch.empty": {"text": "Пока ничего не посчитано. Время считается, пока экран включен.", "from": "Nothing counted yet. Time is counted while the screen is on."},
