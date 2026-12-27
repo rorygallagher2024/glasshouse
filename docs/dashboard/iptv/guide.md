@@ -80,7 +80,7 @@ Some providers give each sports event its own channel, named like "18:00 Nashvil
 
 ## How it looks
 
-The grid shows the programme title and times. For XMLTV listings, the details above the grid show the description or, if absent, the episode subtitle.
+The grid shows the programme title and times. The details above the grid show the XMLTV episode name in bold above the description. A synopsis supplied on its own wraps as normal text.
 
 These are under **Settings → Guide and playback**.
 

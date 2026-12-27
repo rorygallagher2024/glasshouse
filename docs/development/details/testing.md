@@ -976,7 +976,7 @@ a minute, and cleared only from a dashboard, unlocking every channel.
 It is skipped where there is no curl. `test-iptv-drm.js` checks which HLS keys the TV's player cannot use,
 and the resolving of a master playlist's first variant.
 
-The XMLTV test keeps the subtitle for recordings and checks the title boundary when the name includes a colon. The browser checks the guide cell, heading and description separately.
+The XMLTV test keeps the subtitle for recordings and checks the title boundary when the name includes a colon. Whitespace around the name and a blank subtitle are covered. The browser checks the bold episode heading above the synopsis for separate and combined fields.
 
 `test-iptv.js` reads an HDHomeRun lineup from a stand-in tuner. Two guides reuse a channel ID for different channels. The test checks that exact names distinguish HD variants, a truncated feed cannot supply partial listings, the fallback fills a gap without overlapping the first guide and the tuner’s authenticated XMLTV icon is served locally. `test-iptv-guide-login.js` checks that the previous hour stays available without displacing upcoming listings and that short programmes trigger an early refresh from saved schedules. `test-iptv-enigma2.js` checks that earlier listings stay in the cache while the live guide shows the current programme. `test-iptv-parse.js` checks UK aliases, HD and +1. The browser first-run check verifies the three numbered extra guide labels and submits both guide links in order. The test keeps the channel number, filters protected and off-device entries, and checks the relay URL, audio selection, native MPEG-2 playback path and handling of an 805 All Tuners In Use response.
 

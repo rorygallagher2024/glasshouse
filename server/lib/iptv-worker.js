@@ -1290,7 +1290,7 @@ function addDays(out, key, list) {
     var d = new Date(p.start), day = d.getUTCFullYear() + pad2(d.getUTCMonth() + 1) + pad2(d.getUTCDate());
     var entry = [p.start, p.stop, parse.clip(p.title, 120), parse.clip(p.desc, p.descMax || 400)];
     // Keep the combined title for recordings. A colon in the title itself is not a separator.
-    if (p.titleLength && p.titleLength < entry[2].length) entry.push(p.titleLength);
+    if (p.titleLength && p.titleLength + 2 < entry[2].length) entry.push(p.titleLength);
     (days[day] = days[day] || []).push(entry);
   });
   Object.keys(days).forEach(function (day) { out.add(key, day, JSON.stringify(days[day])); });
@@ -1622,10 +1622,13 @@ function guideJob(cb) {
     }, function (p) {
       if (p.start === null) return;
       if (p.start > to || (p.stop !== null && p.stop < from)) return;
-      var subtitle = p.sub && p.sub !== p.title;
-      var title = subtitle ? p.title + ': ' + p.sub : p.title;
-      spill.add(p.channel, p.start + '\t' + (p.stop === null ? '' : p.stop) + '\t' + parse.clip(title, 120) + '\t' + parse.clip(p.desc, descMax[p.channel]) +
-        (subtitle ? '\t' + parse.clip(p.title, 120).length : ''));
+      var name = parse.clip(p.title, Infinity), sub = parse.clip(p.sub, Infinity);
+      var title = sub && sub !== name ? name + ': ' + sub : name;
+      // A feed may put the whole synopsis in sub-title. Keep it past the title limit.
+      var desc = parse.clip(p.desc, descMax[p.channel]);
+      if (!desc && title !== name && title.length > 120) desc = parse.clip(sub, descMax[p.channel]);
+      spill.add(p.channel, p.start + '\t' + (p.stop === null ? '' : p.stop) + '\t' + parse.clip(title, 120) + '\t' + desc +
+        (title !== name ? '\t' + name.length : ''));
     }, function (id) {
       if (dirty) resolve();
       return !!(byGuide[id] || byVariant[id]);

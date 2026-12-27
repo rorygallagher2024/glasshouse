@@ -47,7 +47,7 @@ Each configured playlist displays its live channel count, last sync timestamp, s
 
 In **TV & Radio → Settings → Sources**, add or edit an HDHomeRun, M3U or Xtream source. Under **Guide link (optional)**, expand **More guides for missing channels** and enter XMLTV links in priority order from **Extra guide 1** to **Extra guide 3**. Leave a saved field blank to keep it or tick **Remove** to clear it. Save to refresh. Glasshouse reads up to four feeds in total. Later guides fill missing channels and gaps in the schedule. A programme is added only if it fits without overlapping an earlier guide’s listings.
 
-The XMLTV guide keeps the title and subtitle together for recordings and reminders. New schedules also store the title length when a subtitle follows it, so the grid can show just the title. Older schedules keep their combined titles until refreshed.
+The XMLTV guide keeps the title and subtitle together for recordings and reminders. New schedules also store the title length when a subtitle follows it, so the grid can show just the title. Older schedules keep their combined titles until refreshed. The guide can also separate a short episode name followed by a colon and a synopsis within the subtitle. Colons in programme names are preserved.
 
 ### Channel matching
 
