@@ -463,8 +463,7 @@ function handleHomeRoute(req, res, u, pathname) {
       // Glasshouse Bar leaves LG's Home its place, so it is switched off. On
       // takeover TVs, enable Glasshouse Home first so the Home key is not
       // briefly handed back to LG's Home before takeover mounts it.
-      if (pathname === '/api/home/enable') {
-        if (!homebarModule || !homebarModule.enabled()) return homeModule.enable(reply);
+      function swapBar() {
         if (typeof homeModule.isStandalone === 'function' && !homeModule.isStandalone()) {
           return homeModule.enable(function (r) {
             if (!r.ok) return reply(r);
@@ -475,6 +474,12 @@ function handleHomeRoute(req, res, u, pathname) {
           });
         }
         return homebarModule.disable(function (r) { if (!r.ok) return reply(r); homeModule.enable(reply); });
+      }
+      if (pathname === '/api/home/enable') {
+        if (!homebarModule || !homebarModule.enabled()) return homeModule.enable(reply);
+        // Chosen in the Bar's place: the Home button opens it, not the Bar an earlier choice puts first, which the dashboard hides meanwhile.
+        if (homeModule.opensBarFirst()) return homeModule.setLayout({ homeOpensBar: false }, function (r) { if (!r.ok) return reply(r); swapBar(); });
+        return swapBar();
       }
       if (pathname === '/api/home/bar' && homebarModule) {
         return body && body.on ? homebarModule.enable(reply) : homebarModule.disable(reply);

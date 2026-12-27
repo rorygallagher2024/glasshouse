@@ -2,7 +2,9 @@
 
 Connect the TV to [Home Assistant](https://www.home-assistant.io/), to control one from the other. The connection stays on your own network.
 
-![The two cards at the top of the Home Assistant tab, Show Home Assistant on the TV and Let Home Assistant see this TV, each listing what it gives you and saying Connected](screenshots/mqtt.png)
+![The Home Assistant tab with the TV and server connected over the API and MQTT](screenshots/mqtt.png)
+
+Select **API** to show Home Assistant on the TV, or **MQTT** to let Home Assistant control the TV. Each line opens its own settings. A solid green line means that connection is working. The MQTT line shows the TV’s connection to the broker.
 
 There are two connections, and you can use either or both:
 

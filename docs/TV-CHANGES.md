@@ -49,6 +49,8 @@ Glasshouse makes these again each time the TV starts, and only for the features 
     | :-- | :-- |
     | **DNS for one app** | Changes the DNS servers that app sees |
     | **Sound system volume** | Asks the sound system for its volume over HDMI-CEC on supported TVs |
+    | **Volume buttons for a Sonos** | On webOS 5 and later, takes the remote's volume buttons before the TV does and changes the soundbar's volume over your network. Every other button still goes to the TV |
+    | **[Faster fullscreen switching](experimental.md#faster-fullscreen-switching)** | Shortens the transition for all fullscreen apps until switched off or Glasshouse stops |
     | **USB power** | Switches the sockets you chose off and on |
     | **Bluetooth off in standby** | Stops LG's Bluetooth service while the TV is off |
     | **Network time** | Sets the clock through the TV's own time service |
@@ -110,5 +112,6 @@ Glasshouse answers on your own network, on port 8080. It connects out only for t
     | :-- | :-- |
     | **8081** | For up to ten minutes, while you type Home Assistant details on a phone |
     | **8082** | While **Share app icons** is on |
+    | **8083** | While **Show the sound system's volume** is on with a Sonos connected, for the soundbar only |
 
 [The full record](development/details/tv-changes.md) has every file, setting and service, and how each is undone.
