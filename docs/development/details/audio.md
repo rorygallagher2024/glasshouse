@@ -171,6 +171,12 @@ audio** can show the source count and rate, such as **PCM · 6 channels ·
 If the TV doesn't identify a unique app input, its original format label
 may remain visible.
 
+An app can hand the TV TrueHD in a MAT stream after declaring another format,
+as Plyn does on webOS 11. Where the TV's audio driver shows that stream,
+**Incoming audio** says **Dolby TrueHD / MAT** in place of the declared
+Dolby Digital Plus or PCM, and so do Home Assistant and Prometheus. It gives no
+Atmos, channel count or rate then: the driver has only the stream's own.
+
 On the B8 (webOS 4.4), with the sound on the TV speakers or headphones,
 **Sound output** also shows **TV audio delay**: how long the TV holds back its
 own sound, AV sync included. It is not the whole delay: the picture's

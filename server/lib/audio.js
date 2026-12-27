@@ -121,6 +121,30 @@ function appPcmInput() {
   return found;
 }
 
+/*
+ * An app can send TrueHD as MAT while audiod still names what the app declared
+ * when it opened the pipeline: eac3 or pcm (Plyn on a G3, webOS 11.2). The
+ * compressed stream's entry to the renderer has the format really sent. The
+ * bypass and gain blocks after it outlive the app, so they are not read. Its
+ * channels and rate are the carrier's, and its atmos flag is only the app's word.
+ */
+function appSendsMat(reply) {
+  var list = reply && reply.returnValue !== false && reply.audioSignalExist !== false && reply.audioInputProperty;
+  var declared = Array.isArray(list) && list.length === 1 && list[0] ? String(list[0].codec).trim().toLowerCase() : '';
+  if (declared !== 'eac3' && declared !== 'pcm') return false;
+  var text = util.readTrimmed('/proc/aaudio/dsp2/dot_registry');
+  if (!text) return false;
+  var ports = /\bgluepr_\w+_out0\s+\[label="out0([^"]*)"/g;
+  var found = false;
+  var m;
+  while ((m = ports.exec(text)) !== null) {
+    if (!/\bes=\(bool\)true/.test(m[1]) || !/from-appsrc=\(int\)1\b/.test(m[1]) || !/\bpassed:[1-9]\d*/.test(m[1])) continue;
+    if (!/\bcodec=\(str\)mat\b/.test(m[1])) return false;
+    found = true;
+  }
+  return found;
+}
+
 function normaliseRate(raw) {
   var rate = Number(raw);
   return rate > 0 ? (rate < 1000 ? rate * 1000 : rate) : 0;
@@ -749,11 +773,13 @@ function liveAudio(replies, hdmiMeta, full) {
     (activeCodec.display === 'RAW' || activeCodec.display === 'PRIVATE-TS-LPCM');
   var pcm = nativePcm && audio.length === 1 && replies.input.audioSignalExist !== false
     ? appPcmInput() : null;
-  var aaudio = !nativePcm && !hdmiCodec ? aaudioDecoderInput(full) : null;
+  var appMat = !started && appSendsMat(replies.input);
+  var aaudio = !nativePcm && !hdmiCodec && !appMat ? aaudioDecoderInput(full) : null;
   // A stopped HDMI PCM decoder can remain visible after switching to an app or live TV.
   if (aaudio && activeCodec && aaudio.input.codec === 'PCM' && activeCodec.display !== 'PCM') aaudio = null;
   var activeImmersive = activeInput && activeInput.immersive ? names.audioImmersive(activeInput.immersive) : null;
-  var liveInput = pcm ? { codec: 'PCM', immersive: null } : activeInput && activeCodec ? { codec: activeCodec.display,
+  var liveInput = appMat ? { codec: names.audioCodec('mat').display, immersive: null } :
+    pcm ? { codec: 'PCM', immersive: null } : activeInput && activeCodec ? { codec: activeCodec.display,
     immersive: activeImmersive ? activeImmersive.display : null } :
     hdmiCodec ?
       { codec: hdmiCodec.display, sampleRate: sampleRate } :
@@ -774,11 +800,11 @@ function liveAudio(replies, hdmiMeta, full) {
   var signal = null;
   if (liveInput) {
     var sig = {};
-    var sigCh = (activeInput && validChannels(activeInput.channels)) || (pcm && pcm.channels) ||
+    var sigCh = (activeInput && !appMat && validChannels(activeInput.channels)) || (pcm && pcm.channels) ||
       (hdmiAdec && validChannels(hdmiAdec.SrcChannel)) ||
       (aaudio ? aaudio.channels : 0) ||
       (liveInput === amst.input ? amst.channels : 0);
-    var sigRate = liveInput.sampleRate || (activeInput && normaliseRate(activeInput.samplingRate)) ||
+    var sigRate = liveInput.sampleRate || (activeInput && !appMat && normaliseRate(activeInput.samplingRate)) ||
       (pcm && pcm.sampleRate) ||
       (aaudio && aaudio.input.sampleRate) || 0;
     if (sigRate && !liveInput.sampleRate) sig.sampleRate = sigRate;
@@ -1034,4 +1060,4 @@ function summary(r) {
   };
 }
 
-module.exports = { now: now, summary: summary, init: init, initOutputPreference: initOutputPreference, refreshOutputPreference: refreshOutputPreference, chooseOutput: chooseOutput, soundTestAvailable: soundTestAvailable, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput, aaudioDecoderInput: aaudioDecoderInput };
+module.exports = { now: now, summary: summary, init: init, initOutputPreference: initOutputPreference, refreshOutputPreference: refreshOutputPreference, chooseOutput: chooseOutput, soundTestAvailable: soundTestAvailable, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput, aaudioDecoderInput: aaudioDecoderInput, appSendsMat: appSendsMat };

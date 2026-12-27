@@ -408,6 +408,7 @@ var AUDIO_CODECS = {
   eac3atmos: 'Dolby Digital Plus',
   ac4: 'Dolby AC-4',
   truehd: 'Dolby TrueHD',
+  mat: 'Dolby TrueHD / MAT',
   dts: 'DTS',
   dtscd: 'DTS',
   dtsexpress: 'DTS Express',

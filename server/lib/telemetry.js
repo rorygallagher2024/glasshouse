@@ -2650,6 +2650,10 @@ function readSoundAndMediaStats(out, done) {
               lastSoundInput = aa ? { codec: aa.input.codec, codec_raw: aa.codecRaw } : null;
               return;
             }
+            if (audio.appSendsMat(ap)) {
+              lastSoundInput = { codec: names.audioCodec('mat').display, codec_raw: 'mat' };
+              return;
+            }
             var input = { codec: codec.display, codec_raw: String(prop.codec) };
             var immersive = names.audioImmersive(prop.immersive);
             if (immersive) {
