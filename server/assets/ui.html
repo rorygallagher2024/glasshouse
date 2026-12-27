@@ -3014,11 +3014,10 @@
   </div>
 
   <details class="pv-d" id="pv-adv" ontoggle="if(this.open) loadLocalCheck()">
-  <summary><span data-t="tab.advanced">Advanced</span> <span class="cur" data-t="pv.advanced.sub">Every setting, one by one</span></summary>
+  <summary><span data-t="tab.advanced">Advanced</span></summary>
 
   <div class="pv-ab">
     <div class="pv-h" data-t="pv.adblock">Ad &amp; telemetry blocker</div>
-    <div class="pv-sub" data-t="pv.adblock.desc">Stops the TV reaching LG's ad, tracking and diagnostics servers.</div>
     <div class="hm-grid hm-grid-3" id="ab-cards">
       <button type="button" class="ss-card" id="ab-off" onclick="setAdBlockMode('off')">&mdash;</button>
       <button type="button" class="ss-card" id="ab-ads" onclick="setAdBlockMode('ads')">&mdash;</button>
@@ -3026,99 +3025,19 @@
     </div>
     <div class="sub" id="adblock-detail" style="margin-top:14px" hidden>&mdash;</div>
     <div class="pv-note" id="adblock-reconnect" hidden data-t="pv.adblock.reconnect">LG's apps, such as the Content Store and LG Channels, can take about a minute to connect again. If one shows an error, exit it and open it again after a minute.</div>
-    <div class="pv-note warn" id="adblock-help" hidden data-t="pv.adblock.troubleshoot">If an app or one of LG's
-      services stops working while the blocker is on, switch it off to check whether it is the cause.</div>
-    <div class="pv-note warn"><b data-t="pv.adblock.full.warn">Everything also blocks LG's platform services, so
-      the LG ThinQ app can no longer control the TV, and the app store, software updates and LG
-      Channels may stop working.</b> <span data-t="pv.adblock.full.search">Where it blocks LG's search, Glasshouse Home's
-      search is hidden until the blocker is back on Ads &amp; telemetry or off.</span> <span data-t="pv.adblock.full.updates">To stop only system updates, use Block TV software
-      updates in the Advanced tab.</span> <span data-t="pv.adblock.full.pushed">It also stops LG force-pushing promoted apps to the TV; to remove those while keeping the LG Content Store working, use Remove LG-pushed apps in the Apps tab.</span></div>
-  </div>
-
-  <section class="pv-ab" id="local-check-box" aria-labelledby="local-check-title">
-    <div class="pv-h" id="local-check-title" data-t="pv.connectivity.title">Internet connection</div>
-    <div class="pv-sub" data-t="pv.connectivity.intro">AirPlay may refuse to connect if your router blocks internet access for the TV. Glasshouse can make webOS think the TV is online. Your router settings stay the same.</div>
-    <div class="pv-note" id="local-check-dns-only" hidden data-t="pv.connectivity.dnsOnly">This TV’s config lists DNS-only checks, though some firmware still sends an HTTP check. If AirPlay won’t connect, make sure your router answers DNS lookups or use Simulate internet access.</div>
-    <div class="hm-grid hm-grid-3" id="local-check-modes" role="group" aria-label="Internet check mode" data-t-aria-label="pv.connectivity.mode">
-      <button type="button" class="ss-card" id="local-check-lg" disabled onclick="loadLocalCheck(false)"></button>
-      <button type="button" class="ss-card" id="local-check-custom" disabled onclick="editCustom()" aria-controls="custom-box"></button>
-      <button type="button" class="ss-card" id="local-check-sim" disabled onclick="loadLocalCheck(true)"></button>
-    </div>
-    <div id="custom-box" hidden>
-      <label class="pv-h" for="custom-url" data-t="pv.customCheck.label">Connectivity check URL</label>
-      <div class="pv-sub" id="custom-help" data-t="pv.customCheck.help">Enter a public HTTPS URL without credentials or query parameters. The TV sends a HEAD request and accepts 2xx responses. Redirects are not followed.</div>
-      <form class="toast-form" style="flex-wrap:wrap" onsubmit="event.preventDefault();submitCustom(false)">
-        <input id="custom-url" type="text" inputmode="url" required maxlength="1024" translate="no" placeholder="https://…" aria-describedby="custom-help" autocomplete="off" spellcheck="false" style="flex:1 1 240px;min-width:0" oninput="q('custom-box').dataset.edit='yes';q('custom-cancel').hidden=false;customResult(null)">
-        <button id="custom-test" type="submit" data-t="pv.customCheck.test">Test URL</button>
-        <button id="custom-apply" type="button" onclick="submitCustom(true)" data-t="pv.customCheck.apply">Enable</button>
-        <button id="custom-cancel" type="button" onclick="cancelCustom()" data-t="pv.customCheck.cancel">Cancel</button>
-      </form>
-      <div id="custom-current" class="pv-sub" style="overflow-wrap:anywhere" hidden></div>
-      <div id="custom-result" class="pv-sub" role="status"></div>
-    </div>
-    <div class="pv-note" id="custom-dns-warning" hidden data-t="pv.customCheck.note">The TV still needs a DNS response for the LG test domain. A DNS blocker may be preventing the check.</div>
-    <div class="pv-note" id="local-check-dns-warning" hidden data-t="pv.connectivity.dnsWarning">If Pi-hole or another DNS filter blocks lgtvonline.lge.com, allow DNS lookups for this domain so simulation can work. You can keep internet access blocked on your router.</div>
-    <div id="local-check-row" aria-live="polite"></div>
-    <details class="pv-d" id="local-check-details" ontoggle="refreshConnectionDetails()">
-      <summary><span data-t="pv.connectivity.details">Test details</span><span class="cur" translate="no">ConnMan</span></summary>
-      <div id="local-check-info"></div>
-      <div id="local-check-service"></div>
+    <details class="pv-d" id="ab-compare">
+      <summary id="ab-compare-title" data-t="pv.adblock.compare">Compare what each mode blocks</summary>
+      <table id="ab-table" aria-labelledby="ab-compare-title"></table>
+      <div class="pv-note warn" id="adblock-help" hidden data-t="pv.adblock.troubleshoot">If an app or one of LG's
+        services stops working while the blocker is on, switch it off to check whether it is the cause.</div>
+      <div class="pv-note warn"><b data-t="pv.adblock.full.warn">Everything also blocks LG's platform services, so
+        the LG ThinQ app can no longer control the TV, and the app store, software updates and LG
+        Channels may stop working.</b> <span data-t="pv.adblock.full.search">Where it blocks LG's search, Glasshouse Home's
+        search is hidden until the blocker is back on Ads &amp; telemetry or off.</span> <span data-t="pv.adblock.full.updates">To stop only system updates, use Block TV software
+        updates in the Advanced tab.</span> <span data-t="pv.adblock.full.pushed">It also stops LG force-pushing promoted apps to the TV; to remove those while keeping the LG Content Store working, use Remove LG-pushed apps in the Apps tab.</span></div>
     </details>
-  </section>
-
-  <div class="pv-adid-sec">
-    <div class="pv-h" data-t="pv.adid">Advertising identifier</div>
-    <div class="pv-sub" data-t="pv.adid.desc">A unique ID your TV hands to advertisers so they can recognise it and
-      target ads at you. Resetting it breaks the link to any profile built from past activity.</div>
-    <div class="pv-adid-rows">
-      <div id="pv-adid"></div>
-      <div id="pv-lmt"></div>
-    </div>
-    <div class="sub" id="pv-adnote" style="margin-top:8px"></div>
-    <div class="btns" style="margin-top:14px;max-width:520px">
-      <button id="adid-reset" onclick="privAction('resetAdId')" data-t="pv.adid.reset">Reset advertising ID</button>
-      <button id="adcookies-clear" onclick="privAction('clearAdCookies')" data-t="pv.cookies.clear">Clear ad cookies</button>
-    </div>
   </div>
 
-  <details class="pv-d" id="pv-promo-d" hidden>
-  <summary><span data-t="pv.promotions">LG ads and promotions</span> <span class="cur" id="pv-promo-cur"></span></summary>
-  <div class="prot-table" id="pv-promo"></div>
-  </details>
-
-  <details class="pv-d" id="pv-uploads-d" hidden>
-  <summary><span data-t="pv.uploads">Log uploads to LG</span> <span class="cur" id="pv-uploads-cur"></span></summary>
-  <div class="pv-sub" data-t="pv.uploads.desc">Whether the TV may send its logs and fault reports to LG. LG&rsquo;s own menus have no switch for these; off keeps them on the TV.</div>
-  <div class="prot-table" id="pv-uploads"></div>
-  </details>
-
-  <details class="pv-d" id="pv-hbbtv-d" hidden>
-  <summary><span data-t="pv.hbbtv">TV channels online</span></summary>
-  <div class="prot-table" id="pv-hbbtv" data-reload="loadPrivacy"></div>
-  </details>
-
-  <details class="pv-d">
-  <summary><span data-t="pv.consent">What LG is allowed to collect</span> <span class="cur" id="pv-consent-cur"></span></summary>
-  <div class="pv-sub"><span data-t="pv.consent.desc">These are the agreements recorded on the TV.</span>
-    <b data-t="pv.consent.private">Off is the private setting.</b></div>
-  <div id="pv-consent" class="pv-list"></div>
-  <div class="pv-note" id="pv-consent-note"></div>
-  </details>
-
-  <details class="pv-d">
-  <summary><span data-t="pv.runningNow">What&rsquo;s running now</span> <span class="cur" id="pv-running-cur"></span></summary>
-  <div class="pv-sub" data-t="pv.runningNow.desc">What LG's collection machinery is doing at this moment, which is a
-    separate question from what it is permitted to collect.</div>
-  <!-- The feature and the process behind it are different questions: ACR can
-       report "not running" while acr2 is alive, which read as a contradiction
-       when the two sat in one list. -->
-  <div class="pv-list">
-    <div class="pv-grp"><div class="pv-g"><span data-t="pv.recognition">Recognition</span></div><div id="pv-live"></div></div>
-    <div class="pv-grp"><div class="pv-g"><span data-t="pv.diagnostics">Diagnostics services</span></div><div id="pv-daemons"></div></div>
-    <div class="pv-grp" id="pv-mic-grp" hidden><div class="pv-g"><span data-t="pv.microphone">Microphone</span></div><div id="pv-mic"></div></div>
-  </div>
-  <div class="pv-note" id="pv-running-note"></div>
-  </details>
   <details class="pv-d" id="disc-adblock-custom">
   <summary><span data-t="pv.adblock.custom">Custom ad blocking</span> <span class="cur" id="abc-summary"></span></summary>
   <div class="pv-sub" data-t="pv.adblock.custom.desc">Use your own hosts file to customise what the ad blocker blocks.
@@ -3157,6 +3076,91 @@
   </div>
   <input type="file" id="abc-file" accept=".txt,.hosts,text/plain" hidden onchange="uploadCustomHosts(this)">
   <div class="sub" id="abc-detail" role="status" aria-live="polite"></div>
+  </details>
+
+  <section class="pv-ab" id="local-check-box" aria-labelledby="local-check-title">
+    <div class="pv-h" id="local-check-title" data-t="pv.connectivity.title">Internet connection</div>
+    <div class="pv-sub" data-t="pv.connectivity.intro">AirPlay may refuse to connect if your router blocks internet access for the TV. Glasshouse can make webOS think the TV is online. Your router settings stay the same.</div>
+    <div class="pv-note" id="local-check-dns-only" hidden data-t="pv.connectivity.dnsOnly">This TV’s config lists DNS-only checks, though some firmware still sends an HTTP check. If AirPlay won’t connect, make sure your router answers DNS lookups or use Simulate internet access.</div>
+    <div class="hm-grid hm-grid-3" id="local-check-modes" role="group" aria-label="Internet check mode" data-t-aria-label="pv.connectivity.mode">
+      <button type="button" class="ss-card" id="local-check-lg" disabled onclick="loadLocalCheck(false)"></button>
+      <button type="button" class="ss-card" id="local-check-custom" disabled onclick="editCustom()" aria-controls="custom-box"></button>
+      <button type="button" class="ss-card" id="local-check-sim" disabled onclick="loadLocalCheck(true)"></button>
+    </div>
+    <div id="custom-box" hidden>
+      <label class="pv-h" for="custom-url" data-t="pv.customCheck.label">Connectivity check URL</label>
+      <div class="pv-sub" id="custom-help" data-t="pv.customCheck.help">Enter a public HTTPS URL without credentials or query parameters. The TV sends a HEAD request and accepts 2xx responses. Redirects are not followed.</div>
+      <form class="toast-form" style="flex-wrap:wrap" onsubmit="event.preventDefault();submitCustom(false)">
+        <input id="custom-url" type="text" inputmode="url" required maxlength="1024" translate="no" placeholder="https://…" aria-describedby="custom-help" autocomplete="off" spellcheck="false" style="flex:1 1 240px;min-width:0" oninput="q('custom-box').dataset.edit='yes';q('custom-cancel').hidden=false;customResult(null)">
+        <button id="custom-test" type="submit" data-t="pv.customCheck.test">Test URL</button>
+        <button id="custom-apply" type="button" onclick="submitCustom(true)" data-t="pv.customCheck.apply">Enable</button>
+        <button id="custom-cancel" type="button" onclick="cancelCustom()" data-t="pv.customCheck.cancel">Cancel</button>
+      </form>
+      <div id="custom-current" class="pv-sub" style="overflow-wrap:anywhere" hidden></div>
+      <div id="custom-result" class="pv-sub" role="status"></div>
+    </div>
+    <div class="pv-note" id="custom-dns-warning" hidden data-t="pv.customCheck.note">The TV still needs a DNS response for the LG test domain. A DNS blocker may be preventing the check.</div>
+    <div class="pv-note" id="local-check-dns-warning" hidden data-t="pv.connectivity.dnsWarning">If Pi-hole or another DNS filter blocks lgtvonline.lge.com, allow DNS lookups for this domain so simulation can work. You can keep internet access blocked on your router.</div>
+    <div id="local-check-row" aria-live="polite"></div>
+    <details class="pv-d" id="local-check-details" ontoggle="refreshConnectionDetails()">
+      <summary><span data-t="pv.connectivity.details">Test details</span><span class="cur" translate="no">ConnMan</span></summary>
+      <div id="local-check-info"></div>
+      <div id="local-check-service"></div>
+    </details>
+  </section>
+
+  <details class="pv-d pv-adid-sec">
+    <summary><span data-t="pv.adid">Advertising identifier</span> <span class="cur" id="pv-adid-cur"></span></summary>
+    <div class="pv-sub" data-t="pv.adid.desc">A unique ID your TV hands to advertisers so they can recognise it and
+      target ads at you. Resetting it breaks the link to any profile built from past activity.</div>
+    <div class="pv-adid-rows">
+      <div id="pv-adid"></div>
+      <div id="pv-lmt"></div>
+    </div>
+    <div class="sub" id="pv-adnote" style="margin-top:8px"></div>
+    <div class="btns" style="margin-top:14px;max-width:520px">
+      <button id="adid-reset" onclick="privAction('resetAdId')" data-t="pv.adid.reset">Reset advertising ID</button>
+      <button id="adcookies-clear" onclick="privAction('clearAdCookies')" data-t="pv.cookies.clear">Clear ad cookies</button>
+    </div>
+  </details>
+
+  <details class="pv-d" id="pv-promo-d" hidden>
+  <summary><span data-t="pv.promotions">LG ads and promotions</span> <span class="cur" id="pv-promo-cur"></span></summary>
+  <div class="prot-table" id="pv-promo"></div>
+  </details>
+
+  <details class="pv-d" id="pv-uploads-d" hidden>
+  <summary><span data-t="pv.uploads">Log uploads to LG</span> <span class="cur" id="pv-uploads-cur"></span></summary>
+  <div class="pv-sub" data-t="pv.uploads.desc">Whether the TV may send its logs and fault reports to LG. LG&rsquo;s own menus have no switch for these; off keeps them on the TV.</div>
+  <div class="prot-table" id="pv-uploads"></div>
+  </details>
+
+  <details class="pv-d" id="pv-hbbtv-d" hidden>
+  <summary><span data-t="pv.hbbtv">TV channels online</span></summary>
+  <div class="prot-table" id="pv-hbbtv" data-reload="loadPrivacy"></div>
+  </details>
+
+  <details class="pv-d">
+  <summary><span data-t="pv.consent">What LG is allowed to collect</span> <span class="cur" id="pv-consent-cur"></span></summary>
+  <div class="pv-sub"><span data-t="pv.consent.desc">These are the agreements recorded on the TV.</span>
+    <b data-t="pv.consent.private">Off is the private setting.</b></div>
+  <div id="pv-consent" class="pv-list"></div>
+  <div class="pv-note" id="pv-consent-note"></div>
+  </details>
+
+  <details class="pv-d">
+  <summary><span data-t="pv.runningNow">What&rsquo;s running now</span> <span class="cur" id="pv-running-cur"></span></summary>
+  <div class="pv-sub" data-t="pv.runningNow.desc">What LG's collection machinery is doing at this moment, which is a
+    separate question from what it is permitted to collect.</div>
+  <!-- The feature and the process behind it are different questions: ACR can
+       report "not running" while acr2 is alive, which read as a contradiction
+       when the two sat in one list. -->
+  <div class="pv-list">
+    <div class="pv-grp"><div class="pv-g"><span data-t="pv.recognition">Recognition</span></div><div id="pv-live"></div></div>
+    <div class="pv-grp"><div class="pv-g"><span data-t="pv.diagnostics">Diagnostics services</span></div><div id="pv-daemons"></div></div>
+    <div class="pv-grp" id="pv-mic-grp" hidden><div class="pv-g"><span data-t="pv.microphone">Microphone</span></div><div id="pv-mic"></div></div>
+  </div>
+  <div class="pv-note" id="pv-running-note"></div>
   </details>
   </details>
 </section>
