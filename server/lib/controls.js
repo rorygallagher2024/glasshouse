@@ -8,6 +8,7 @@ var listenDualStack = require('./util').listenDualStack;
 var execFile = require('./children').execFile;
 var say = require('./say');
 var fastscreen = require('./fastscreen');
+var fullscreen = require('./fullscreen');
 var switchOff = require('./switchoff');
 var msg = say.msg;
 var timers = require('./timers');
@@ -19,6 +20,11 @@ var names = require('./names');
 var browsers = require('./browsers');
 var typing = require('./typing');
 var barPress = require('./barpress');
+/** @type {typeof import('./speakerbar') | null} */
+var speakerBar = null;
+/** @type {typeof import('./sonosvolume') | null} */
+var sonosVolume = null;
+var paceVolumeStep;
 
 /*
  * Measured on a B8 against the built-in player, watching playStateNow move:
@@ -538,6 +544,19 @@ function switchingOff(raw) {
   return false;
 }
 
+// Whether the volume is a paired Sonos's, set over the network rather than by the TV's keys.
+function sonosDirect() {
+  return !!speakerBar && !!sonosVolume && speakerBar.sonosActive();
+}
+
+// A step larger than one write takes is set as a level, once the level is known.
+function stepSonos(step, cb) {
+  var level = speakerBar.level();
+  var answer = function (r) { cb({ ok: r.ok }); };
+  if (Math.abs(step) <= sonosVolume.MAX_STEP || level === null || level < 0) return sonosVolume.step(step, answer);
+  sonosVolume.setVolume(level + step, answer, true);
+}
+
 function saveAudioPreference(action, value, cb) {
   if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
   var preference = {};
@@ -566,12 +585,15 @@ function doControl(action, value, cb, verifyRouting) {
 
   switch (action) {
     case 'volume':
+      var targetVol = Math.max(0, Math.min(100, toInt(value, 10)));
+      if (sonosDirect()) return sonosVolume.setVolume(targetVol, function (r) { cb({ ok: r.ok }); });
       return luna('com.webos.audio/setVolume',
-                  { volume: Math.max(0, Math.min(100, toInt(value, 10))) },
+                  { volume: targetVol },
                   function (r) { cb(volumeAnswer(r)); });
 
     case 'volumeStep':
       var step = Math.max(-100, Math.min(100, toInt(value, 1)));
+      if (sonosDirect()) return stepSonos(step, cb);
       /*
        * A single step is the remote's own volume key, which the TV passes to
        * a receiver on HDMI ARC over CEC. The audio service's volumeUp only
@@ -580,13 +602,17 @@ function doControl(action, value, cb, verifyRouting) {
        * The audio service is the fallback where the key is refused.
        */
       if (step === 1 || step === -1) {
-        return luna('com.webos.service.networkinput/test/sendKeyCode',
-                    { keyCode: step === 1 ? KEY_VOLUMEUP : KEY_VOLUMEDOWN }, function (k) {
-          if (k && k.returnValue) return cb({ ok: true });
-          luna(step === 1 ? 'com.webos.audio/volumeUp' : 'com.webos.audio/volumeDown', {}, function (r) {
-            cb({ ok: !!(r && r.returnValue) });
+        var sendStep = function () {
+          if (!config.allowControl) return cb({ ok: false });
+          luna('com.webos.service.networkinput/test/sendKeyCode',
+               { keyCode: step === 1 ? KEY_VOLUMEUP : KEY_VOLUMEDOWN }, function (k) {
+            if (k && k.returnValue) return cb({ ok: true });
+            luna(step === 1 ? 'com.webos.audio/volumeUp' : 'com.webos.audio/volumeDown', {}, function (r) {
+              cb({ ok: !!(r && r.returnValue) });
+            });
           });
-        });
+        };
+        return paceVolumeStep ? paceVolumeStep(sendStep, cb) : sendStep();
       }
       var stepFrom = function (curVol) {
         var target = Math.max(0, Math.min(100, curVol + step));
@@ -606,6 +632,7 @@ function doControl(action, value, cb, verifyRouting) {
 
     case 'mute':
       var shouldMute = (value === 'true' || value === true || value === 'ON' || value === '1' || value === 1);
+      if (sonosDirect()) return sonosVolume.setMute(shouldMute, function (r) { cb({ ok: r.ok }); });
       return luna('com.webos.audio/setMuted',
                   { muted: shouldMute },
                   function (r) { cb(volumeAnswer(r)); });
@@ -1744,6 +1771,11 @@ function doControl(action, value, cb, verifyRouting) {
         cb(getUpdateSummary());
       });
 
+    case 'setFastFullscreen':
+      return fullscreen.set(value, function (ok) {
+        cb(ok ? getUpdateSummary() : { ok: false });
+      });
+
     // 120 frames a second (lib/fastscreen), pages with the rest.
     case 'setScreen120Hz':
       var fast120 = value === true || value === 'on' || value === 'true' ? 'all' : false;
@@ -1777,15 +1809,15 @@ function doControl(action, value, cb, verifyRouting) {
     /*
      * The port the dashboard answers on. The server binds it at start, so the
      * change takes effect with a restart, which the answer announces; the page
-     * then follows to the new port. The handoff and icon servers sit just above
-     * it (port + 1, + 2), and 9998 is the web app debugger. Another service on
+     * then follows to the new port. The handoff and icon servers and the Sonos
+     * events sit just above it (port + 1, + 2, + 3), and 9998 is the web app debugger. Another service on
      * the TV may already hold a port, so a free one is checked for first.
      */
     case 'setDashboardPort':
       if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
       var newPort = /^\d{1,5}$/.test(String(value).trim()) ? parseInt(value, 10) : NaN;
-      if (!(newPort >= 1024 && newPort <= 65533) || (newPort >= 9996 && newPort <= 9998)) {
-        return cb({ ok: false, error: msg('srv.port.invalid', 'The port must be a number from 1024 to 65533, other than 9996 to 9998') });
+      if (!(newPort >= 1024 && newPort <= 65532) || (newPort >= 9995 && newPort <= 9998)) {
+        return cb({ ok: false, error: msg('srv.port.invalid', 'The port must be a number from 1024 to 65532, other than 9995 to 9998') });
       }
       if (config && newPort === config.port) return cb(getUpdateSummary());
       return portIsFree(newPort, function (free) {
@@ -1984,11 +2016,14 @@ function init(opts) {
   if (opts.lunaUrgent) lunaUrgent = opts.lunaUrgent;
   if (opts.clearLunaCache) clearLunaCache = opts.clearLunaCache;
   if (opts.config) config = opts.config;
+  paceVolumeStep = opts.paceVolumeStep;
   if (opts.guideSwapped) guideSwappedFn = opts.guideSwapped;
   if (opts.writeSettings) writeSettingsFn = opts.writeSettings;
   if (opts.pointerChanged) pointerChangedFn = opts.pointerChanged;
   if (opts.outputPreferenceChanged) outputPreferenceChangedFn = opts.outputPreferenceChanged;
   if (opts.telemetry) telemetry = opts.telemetry;
+  if (opts.speakerBar) speakerBar = opts.speakerBar;
+  if (opts.sonosVolume) sonosVolume = opts.sonosVolume;
   if (opts.oled) oled = opts.oled;
   if (opts.privacy) privacy = opts.privacy;
   if (opts.piccap) piccap = opts.piccap;

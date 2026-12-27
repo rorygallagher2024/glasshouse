@@ -110,7 +110,8 @@ switch is off (`config.tuner === false`).
 - The first source's section is the group `tuner`, which holds every channel no
   other section has: those of a source in `tunerSplit` are in `tuner-<source>`.
   A section with no channels tuned stays in the selection and out of the lineup.
-- The guide opens on the channel LG's Live TV is on: `onTv` in the catalogue,
+- When the guide follows the playing channel, it uses the channel LG's Live TV
+  is on from `onTv` in the catalogue,
   outside its `rev`. `lib/home` follows `tv/getCurrentChannel` while Live TV is
   in front (a `luna-send`, about 0.25 MB on an OLED65B8SLC), with Glasshouse
   Home off too. It is null once anything else has been in front or a channel
@@ -177,7 +178,9 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   a list or the lineup, else 60 MB. An edit the owner is waiting on asks at most
   20 MB over the floor. The heap is 60% of the cost, from 24 MB to 64 MB, and a
   worker that dies on it has the full one next time; a batch of logos is 40, not
-  300. In either mode a job also needs 70 MB free where the snapshots live (`df`). Its output is not known before it runs, so the
+  300. A gzip body is held back while it is unzipped, so a TV slower than its
+  connection does not collect the download in memory: on a 55EG910V (webOS
+  2.2.3) a guide that was stopped at 165 MB now peaks at 51 MB. In either mode a job also needs 70 MB free where the snapshots live (`df`). Its output is not known before it runs, so the
   worker counts every byte it writes and stops with `disk` once only 50 MB
   would be left.
 - **Home can draw the IPTV Guide tile from the catalogue alone.** With
@@ -192,8 +195,10 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   channel at the live point. A stall is the picture's `currentTime` not
   moving for 8 s, whatever events the `<video>` sent, or for 3 s with under
   half a second buffered past it, as every stall logged on a provider's
-  stream had under a second; a stream that ends reconnects at once. Stuck at a hole with
-  more buffered after it, Home steps over it after 2.5 s instead. Reconnects
+  stream had under a second. A radio station whose clock has yet to start gets
+  the 8 s, as webOS 4's player calls it playing 3 to 5 s before that. A stream
+  that ends reconnects at once. Stuck at a hole with more buffered after it,
+  Home steps over it after 2.5 s instead. Reconnects
   wait 0.4, 1.5, 3, 5, 8 then 10 s; a channel that has played gets eight in
   a row, about a minute, as a provider's CDN was seen sending nothing for 30
   to 50 s at a time, and has them all back after 30 s of playing. One that
@@ -337,8 +342,8 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   its key; two whose links differ only in a token, both rotated, are not
   guessed. A key gone after a refresh is matched again only to the one entry
   with its name and group, else shown as gone.
-- **Enigma2 tuner.** A tuner is a playlist kind (`enigma2`) read through
-  its OpenWebif: `/api/getservices` lists the TV bouquets (references starting
+- **Enigma2 tuner.** A tuner is a playlist kind (`enigma2`). In OpenWebif,
+  `/api/getservices` lists the TV bouquets (references starting
   `1:7:`), and with `sRef` set to the radio root (`1:7:2:…FROM BOUQUET
   "bouquets.radio"`) the radio ones, which it names `1:7:1` like a TV
   bouquet; their M3U gives radio services (`1:0:2:`) that stream from the same
@@ -362,6 +367,20 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   time, since the tuner answers grouped by service and ignores an end time
   (about 13 MB for three days of a 200-channel bouquet): events are kept for
   seven days ahead, 2,500 a channel, descriptions cut at 240 characters.
+
+  A 404 from the first `/api/getservices` selects DMM WebInterface.
+  The worker gets an XML session ID from `/web/session` and sends it in
+  form POSTs to `/web/getservices`, `/web/services.m3u` and `/web/epgmulti`.
+  HTTP 412 renews the session and retries the request once. DMM requests
+  reject redirects. curl reads the login and form from stdin.
+  The M3U's service reference and bouquet identify the channel across
+  refreshes. The stream URL keeps the receiver's streaming port, with
+  userinfo and query parameters stripped. Picons are read with GET from
+  `/file?file=…` on the same origin. DMM's guide takes a duration in
+  minutes, can interleave events from different services, and is limited
+  to 300 MiB per bouquet (both on the wire and after decompression) and
+  64 KiB per XML record.
+
   The tuner is read one request at a time with a pause between, as Enigma2
   becomes unresponsive under many rapid requests.
   The M3U carries the receiver's own streaming port in each channel's URL;
@@ -1493,12 +1512,12 @@ keys set restarts the compositor, as the other changes to LG's libraries do.
 
 What the [Remote](dashboard/remote.md#webos-11) page sums up, button by button:
 
-* **Guide:** **Glasshouse IPTV guide** is offered on the Guide key alone, on TVs whose key handler Glasshouse knows how to change (an OLED48C31LA on firmware 44.00.92 and an OLED65C35LA on 43.21.71 so far, and a C2 on 11.2.0-3704). Setting it changes a few bytes of LG's `libappLaunch.so.1` in a copy mounted over it and restarts the TV's screen once, about 35 s, and again each time the TV starts. Where the TV's build is not known, it is not offered. Without it (or on a build that does not skip the input branch), LG hands the Guide key to the input before Glasshouse's setting is read, so on Live TV and the HDMI inputs it opens the input's own guide whatever the key is set to, while the setting applies on Home and in apps ([#1615](https://github.com/rorygallagher2024/glasshouse/issues/1615)). On the OLED65C35LA with Glasshouse Home's guide set, Guide on an HDMI input opens Glasshouse Home's guide too.
+* **Guide:** **Glasshouse IPTV guide** is offered on the Guide key alone, on TVs whose key handler Glasshouse knows how to change (an OLED48C31LA on firmware 44.00.92, an OLED65C35LA and an OLED65G33LA on 43.21.71, an OLED65C45LA on 43.21.96 and a C2 on 11.2.0-3704 so far). Setting it changes a few bytes of LG's `libappLaunch.so.1` in a copy mounted over it and restarts the TV's screen once, about 35 s, and again each time the TV starts. Where the TV's build is not known, it is not offered. Without it (or on a build that does not skip the input branch), LG hands the Guide key to the input before Glasshouse's setting is read, so on Live TV and the HDMI inputs it opens the input's own guide whatever the key is set to, while the setting applies on Home and in apps ([#1615](https://github.com/rorygallagher2024/glasshouse/issues/1615)). On the OLED65C35LA with Glasshouse Home's guide set, Guide on an HDMI input opens Glasshouse Home's guide too.
 * **Input:** offered on the same TVs, with the same change to LG's library and the same restart of the screen. It can open an app, an HDMI input, Live TV or the input bar, or stay as LG has it; it cannot do nothing, take a media key or an action, or open an app whose id is longer than 30 characters.
 * **Screen off:** on Home Hub, AI, Alexa and the streaming buttons whose press the TV's log has been seen to name: Netflix, Prime Video, Disney+, LG Channels, YouTube, Rakuten TV, Globoplay, Stan, Ivi, Okko, LG Shop, Premier and VK Video. A streaming button shows LG's "This function is not supported" notice, and Glasshouse turns the screen off about 0.5 s after the press. LG restores its streaming button assignments when the screen goes off, and Glasshouse applies them again moments later.
 * **Screenshot:** on the same buttons as Screen off, the channel keys and the color keys, once screenshots are switched on. The capture starts up to about 0.2 s after the press, as the log is read. A streaming button's "This function is not supported" notice can be in a full screen or graphics capture. On Alexa, notices are off for 4 s after the press, so the one for the screenshot does not show.
 * **Brightness up and down, Ambient light:** on the same buttons as Screen off, and the patched channel keys, answered from the system log in the same way. A press is one step; holding the button does not repeat, and two presses less than half a second apart count as one.
-* **Channel up and down:** where the key handler can be changed (an OLED48C54LA on firmware 43.21.77 so far), each can do Nothing, Screen off, Brightness up or down, or open an app or an input, and no longer changes the channel anywhere; setting one, or setting it back, restarts the screen once, about 35 s, and the change is made again at each start. A Brightness key then steps while held, about five a second after the first half second. Without a known key handler, on a TV with a readable remote input device, each can only open an app or an input: the press is read from the remote's own input events rather than taken from LG, so Glasshouse must be running, the key may still change the channel too, and nothing on the TV is changed to offer it. On webOS 4 to 10 they were tried on a B8 (webOS 4.4) and an OLED48C56LB (webOS 10.3.0).
+* **Channel up and down:** where the key handler can be changed (an OLED48C54LA on firmware 43.21.77 and an OLED65C45LA on 43.21.96 so far), each can do Nothing, Screen off, Brightness up or down, or open an app or an input, and no longer changes the channel anywhere; setting one, or setting it back, restarts the screen once, about 35 s, and the change is made again at each start. A Brightness key then steps while held, about five a second after the first half second. Without a known key handler, on a TV with a readable remote input device, each can only open an app or an input: the press is read from the remote's own input events rather than taken from LG, so Glasshouse must be running, the key may still change the channel too, and nothing on the TV is changed to offer it. On webOS 4 to 10 they were tried on a B8 (webOS 4.4) and an OLED48C56LB (webOS 10.3.0).
 * **Color keys:** where Glasshouse can read the remote's input devices, Red, Green, Yellow and Blue can open an app, an HDMI input, Live TV or the input switcher. They need the Glasshouse server running, without MQTT or Home Assistant, and are kept with the other keys and in settings backups. The key still reaches the app on screen, so its own action may run too, and Nothing is not offered.
 * **AI:** changing it switches off LG's voice assistant entirely (voice search, the AI assistant and the microphone) until it is As LG has it again. Glasshouse opens the chosen target about 1 s after the press. AI, Alexa and Home Hub can open the input bar too; AI and Alexa are launched by the server, and Home Hub launches `com.tvweb.inputbar` directly through `com.webos.keyaction.inputHub`, so no key filter is involved and it is offered on webOS 11 where the Input key's handler is not known.
 * **Alexa:** changing it stops Alexa from opening, and hides every on-screen notice for 4 s to cover Amazon's "Alexa is loading". A TV that will not let Alexa be stopped even when Glasshouse insists no longer offers the button once it has refused, and the button stays as LG has it. See [webOS 11: LG's own values](#webos-11-lgs-own-values).
@@ -2018,7 +2037,7 @@ background when it is over ten minutes old; the first waits for it.
 ## HDMI link detail
 
 `server/lib/hdmilink.js` reads one receiver's status file from LG's HDMI
-driver (`/proc/lg/hdmi20/port<n>/status`) for the Metrics tab's Connections view, and
+driver (`/proc/lg/hdmi20/port<n>/status`) for the Inputs tab's Connections view, and
 `GET /api/hdmi` adds it to each input as `link`. Size, refresh and pixel clock
 come from telemetry's `parseTiming` of the same file, which corrects the
 driver's off-by-one heights and, on TMDS, deep colour's inflated totals. The
@@ -2353,14 +2372,14 @@ Home screen bloatware tile hiding allows built-in or preloaded system apps (whic
 1. **Manifest Overrides**: For each hidden app ID, `server/lib/apps.js` stages a modified `appinfo.json` in `/var/lib/tvweb/appinfo-overrides/<id>.json` with `"visible": false`.
 2. **Multi-Base Probing**: Overrides are bind-mounted over every discovered location for the target app manifest (prioritizing `/media/system/apps/usr/palm/applications` for OTA-updated system apps, followed by `/usr/palm/applications` and flash mounts `/mnt/otncabi` / `/mnt/otycabi`).
 3. **SAM Refresh**: SAM (Surface Application Manager) reads `appinfo.json` only when it scans. Glasshouse makes SAM reread manifests in place where the TV has a way, and never restarts it there (#366, #1315):
-   - **Per-app block and release (webOS 10–11)**: where `/etc/palm/schemas/sam/applicationManager.blockSystemApp.schema` exists, `samrescan.rereadApps` (and `sam_reread_app` in `50-tvweb.sh`) calls `applicationManager/blockSystemApp` followed by `releaseBlockSystemApp` for each affected app (`"forceBlockSystemApp": false` where the schema asks for it).
    - **Configd nudge (webOS 7–9)**: where configd holds LG's `profile.blockedAppList` region list, `samrescan.refresh` (and `sam_nudge` in `50-tvweb.sh`) briefly adds an unused id and puts LG's list back, causing SAM to reread every `appinfo.json` in ~2 s with its PID unchanged. configd keeps that value across reboots, so it stays at LG's value as of the nudge.
+   - **webOS 10 and later**: not offered (`tileHidingPossible` in `lib/apps.js`). sam ignores the list there, and refuses `blockSystemApp`, the first half of its other reread, for any app with a launch point ("exist in listLaunchPoint", #366, #1498), as every app offered has.
    Each caller checks `getAppInfo` visibility afterwards. If SAM declines or times out on webOS 7 and later, the change is undone (`hideTile` unmounts and removes the override) rather than restarting SAM. Where neither mechanism exists (webOS 3–6), tile hiding restarts SAM as before (`killall -9 LunaExecutable`, `systemctl kill -s 9 sam.service` with the start limits of SAM and the units that require it cleared, `initctl restart sam` on Upstart TVs such as the B8), since it is the only way SAM reads a mounted manifest there. Apart from it, only Glasshouse Home's switch on webOS 7 restarts SAM, where neither mechanism took (#1412).
 
 ### Cold Boot vs. Quick Start+ (Standby)
 - **Normal Usage (Quick Start+)**: LG webOS defaults to Quick Start+ (Active Standby / Suspend-to-RAM). When the TV is powered off and on with the remote, the Linux kernel, active bind-mounts, and SAM remain running in memory. The overrides remain intact, and hidden tiles never appear.
 - **Cold Boot (Full Reboot / Power Loss)**: On a true cold boot, webOS boots from an early checkpoint/snapshot (CRIU), displaying the Home screen (`com.webos.app.home`) before late userland root hooks run. The Home screen briefly shows the stock tiles for a few seconds until `devmode.service` invokes `/var/lib/webosbrew/startup.sh` &rarr; `run-parts /var/lib/webosbrew/init.d/50-tvweb`.
-- `50-tvweb` reapplies the bind-mounts from `/var/lib/tvweb/hidden_apps` and asks SAM to reread in place (`sam_reread_app` per app on webOS 10–11, or `sam_nudge` on webOS 7–9) without restarting SAM. If neither succeeds at boot on webOS 7 and later, the hook unmounts the overrides (`umount -l`) rather than restarting SAM. On webOS 3–6 it restarts SAM once, as before, since a cold boot restores SAM from a snapshot that has already read the stock manifests.
+- `50-tvweb` reapplies the bind-mounts from `/var/lib/tvweb/hidden_apps` and asks SAM to reread in place (`sam_nudge` on webOS 7–9) without restarting SAM. If neither succeeds at boot on webOS 7 and later, the hook unmounts the overrides (`umount -l`) rather than restarting SAM. On webOS 3–6 it restarts SAM once, as before, since a cold boot restores SAM from a snapshot that has already read the stock manifests.
 
 ---
 
@@ -2412,9 +2431,26 @@ kept in `/var/lib/tvweb`, with the owner's banner picture
 overlay and the layout is one recognised from #612's dumps, and only once
 `allowHomeLayout` is set.
 
+**webOS 11** (`lib/homescreen-webos11.js`, experimental). Shares the Flutter
+overlay, language-file, banner-upload, reapply and restart machinery in
+`lib/homescreen-flutter.js` with `lib/homescreen-webos10.js`, matching webOS
+11's two-page `home.xml` (no `globalline` side buttons; page 0 is `mypage` and
+page 1 places `herobanner`, `qcardList`, `appList` and `recommendedShelf`
+directly). The parts are **My Page** (`mypage`, dropping page 0 and setting
+`pageCount="1" defaultPage="0"`), **Quick Cards** (`qcardList`), **Recommended
+shelf** (`recommendedShelf`, moving `autoFocus="true"` onto `appList`), and
+**Banner text** (same `i18n` overlay). The banner's picture is stored as ASTC
+(`images/<size>/bg_banner_img*.astc`); **Black** lays a 32-byte 5×4 solid-black
+ASTC block over each variant, and **Your own** lays the cropped JPEG directly
+under the `.astc` names (Flutter's image decoder sniffs JPEG magic bytes). State
+and LG's copy live in `home-webos11.json`, `home-webos11-lg.xml` and
+`home-webos11-banner-<width>x<height>.jpg`. Offered on 11.x where
+`/proc/filesystems` lists `overlay`, the two-page layout is recognised, and
+`allowHomeLayout` is set.
+
 **Putting it back.** **Put back LG's Home screen**, switching the experimental
 feature off, or `tvwebctl restore-home` before uninstalling, deletes the webOS
-9 file or takes the webOS 10 overlay away, and restarts the home app.
+9 file or takes the webOS 10/11 overlay away, and restarts the home app.
 
 ## Glasshouse Home
 
@@ -2481,7 +2517,9 @@ second later, as the new app.
 
 The boot hook (`50-tvweb.sh`) mounts it again about 25 s into a cold start
 (31 to 36 s on a G5), before its other mounts, and stops LG's Home where it has
-started by then; the server does the same at its start, for a hook that did
+started by then, waiting up to 4 s for it to close, then ending it: sam marks the
+app id closed as LG's process goes, and a page opened under it before then is
+lost to sam, with the screen black (#2310). The server does the same at its start, for a hook that did
 not run. Until then anything that opens Home opens LG's. With LG's
 `homeAutoLaunch` on, bootd opens LG's Home about 14 s into every power-on, so
 while Glasshouse Home is on the server switches it off, keeping the owner's
@@ -2504,7 +2542,8 @@ screen saver age is measured at wake, including time spent in standby.
 The auto launch setting and power-on reason are null until checked.
 With Quick Start+ on, a power-on resumes the TV with the mount in place, and bootd opens
 Glasshouse Home only while auto launch is on, so there the owner's value is
-put back; Quick Start+ is read at server start and at each switch on or off,
+put back, unless the TV starts on Glasshouse IPTV (`startOnIptv`), for which it is
+held off all the same; Quick Start+ is read at server start and at each switch on or off,
 and an unreadable value, as just after a wake, changes nothing. A C4 (webOS
 10.3.1) started on its last input with auto launch on, so where nothing is
 held the hook and the wake path read LG's value instead, with the same checks. Where the owner chooses **Hide LG's Home while the TV

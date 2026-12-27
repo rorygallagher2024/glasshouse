@@ -62,6 +62,9 @@ var lost = [];
 var usedFn = function () { return {}; };
 /** @type {function(Object<string, string>): void} */
 var movedFn = function () {};
+// A logo for a channel the TV has none for, by its name (lib/iptv-logos).
+/** @type {function(string): string|null} */
+var logoFor = function () { return null; };
 var byKey = {};
 var reading = null;
 var askedAt = 0;
@@ -79,7 +82,7 @@ function isArray(v) { return Object.prototype.toString.call(v) === '[object Arra
 
 /**
  * @param {{ file: string, luna: any, nowMs?: function(): number, supported?: function(): boolean, onChange?: function(): void,
- *   used?: function(): Object<string, boolean>, onMoved?: function(Object<string, string>): void }} opts
+ *   used?: function(): Object<string, boolean>, onMoved?: function(Object<string, string>): void, logoFor?: function(string): string|null }} opts
  */
 function init(opts) {
   file = opts.file;
@@ -89,6 +92,7 @@ function init(opts) {
   if (opts.onChange) changedFn = opts.onChange;
   if (opts.used) usedFn = opts.used;
   if (opts.onMoved) movedFn = opts.onMoved;
+  if (opts.logoFor) logoFor = opts.logoFor;
 }
 
 function load(isOn) {
@@ -312,7 +316,7 @@ function added(sections, split) {
   if (!active()) return null;
   var doc = { channels: {}, groups: {}, from: {}, missing: [] };
   list.channels.forEach(function (c) {
-    doc.channels[c.key] = { name: c.name, group: c.src, number: c.number, radio: !!c.radio, tuner: c.src, lg: !!c.lg, logo: c.logo ? c.key : '' };
+    doc.channels[c.key] = { name: c.name, group: c.src, number: c.number, radio: !!c.radio, tuner: c.src, lg: !!c.lg, logo: logoId(c) };
   });
   sections.forEach(function (s) {
     if (s.kind !== 'group' || s.pl !== ID) return;
@@ -336,8 +340,17 @@ function logoAllowed(f) {
   return f.indexOf('..') === -1 && LOGO_DIRS.some(function (d) { return f.indexOf(d) === 0 && f.length > d.length; });
 }
 
-function logoPath(key) {
-  var c = channel(key);
+// A channel's logo as the pages ask for it: its key, or its key after FOUND for one that is not the TV's own.
+var FOUND = 'f';
+function logoId(c) { return c.logo ? c.key : !c.radio && logoFor(c.name) ? FOUND + c.key : ''; }
+function isFound(id) { return id.charAt(0) === FOUND; }
+
+// The names of the channels the TV has no logo for.
+function withoutLogo() { return list.channels.filter(function (c) { return !c.logo && !c.radio; }).map(function (c) { return c.name; }); }
+
+function logoPath(id) {
+  var c = channel(isFound(id) ? id.slice(1) : id);
+  if (c && isFound(id)) return logoFor(c.name);
   if (!c || !c.logo || !logoAllowed(c.logo)) return null;
   try { return fs.statSync(c.logo).isFile() && logoAllowed(fs.realpathSync(c.logo)) ? c.logo : null; } catch (e) { return null; }
 }
@@ -609,6 +622,6 @@ function status() {
 module.exports = {
   ID: ID, GROUP: GROUP,
   init: init, load: load, setOn: setOn, active: active, refresh: refresh, freshen: freshen, added: added, place: place, keyFor: keyFor, channel: channel,
-  logoPath: logoPath, schedule: schedule, nowNext: nowNext, nowNextOf: nowNextOf, open: open, tune: tune, picture: picture, status: status,
+  logoPath: logoPath, logoId: logoId, isFound: isFound, withoutLogo: withoutLogo, schedule: schedule, nowNext: nowNext, nowNextOf: nowNextOf, open: open, tune: tune, picture: picture, status: status,
   isBlock: function (v) { return BLOCK_RE.test(v); }
 };

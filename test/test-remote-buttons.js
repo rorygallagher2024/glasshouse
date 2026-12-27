@@ -47,6 +47,12 @@ test('BUTTON_CODES maps the streaming buttons', function () {
   assert.strictEqual(remotebuttons.BUTTON_CODES[1117], 'googleassistant');
   assert.strictEqual(remotebuttons.BUTTON_CODES[1043], 'lgchannels');
   assert.strictEqual(remotebuttons.BUTTON_CODES[18874397], 'lgchannels');
+  // MR25GA / Remote tab keys, LG's xkb codes less 8.
+  assert.strictEqual(remotebuttons.BUTTON_CODES[362], 'guide');
+  assert.strictEqual(remotebuttons.BUTTON_CODES[994], 'screenremote');
+  assert.strictEqual(remotebuttons.BUTTON_CODES[1023], 'homehub');
+  assert.strictEqual(remotebuttons.BUTTON_CODES[1107], 'slingtv');
+  assert.strictEqual(remotebuttons.BUTTON_CODES[1124], 'multikey');
 });
 
 test('handleParsedEvent ignores non-EV_KEY, non-press, or unknown keycodes', function () {
@@ -100,6 +106,16 @@ test('handleParsedEvent calls onButton for each color and debounces rapid duplic
   assert.strictEqual(events.length, 4);
   assert.strictEqual(events[2].btn, 'yellow');
   assert.strictEqual(events[3].btn, 'blue');
+});
+
+test('while the relay holds the infrared remote, its keys count as pressed on it from the device they are passed on to', function () {
+  var physical = [], held = false;
+  remotebuttons.init({ onPhysicalKey: function (code) { physical.push(code); }, relayHolds: function () { return held; } });
+  remotebuttons.handleParsedEvent(1, 401, 1, 'LGE Simple Premium');
+  assert.deepEqual(physical, []);
+  held = true;
+  remotebuttons.handleParsedEvent(1, 401, 1, 'LGE Simple Premium');
+  assert.deepEqual(physical, [401]);
 });
 
 test('every key press reaches onAnyKey, through both local events and the worker stream', function () {
@@ -211,8 +227,8 @@ test('Home Assistant discovery builds remote_button entity with every reported b
   assert.strictEqual(remoteBtn.payload.name, 'Remote Button');
   assert.strictEqual(remoteBtn.payload.state_topic, 'lgtv/events/button');
   assert.deepEqual(remoteBtn.payload.event_types.slice().sort(), ['alexa', 'amazon', 'blue', 'channeldown',
-    'channelup', 'disneyplus', 'googleassistant', 'green', 'lgchannels', 'movies', 'netflix', 'rakutentv', 'red',
-    'voice', 'yellow']);
+    'channelup', 'disneyplus', 'googleassistant', 'green', 'guide', 'homehub', 'lgchannels', 'movies', 'multikey',
+    'netflix', 'rakutentv', 'red', 'screenremote', 'slingtv', 'voice', 'yellow']);
   // Each button the reader reports, and only those: Home Assistant drops an undeclared one.
   assert.deepEqual(remoteBtn.payload.event_types, remotebuttons.buttonNames());
   assert.strictEqual(remoteBtn.payload.icon, 'mdi:remote');

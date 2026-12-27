@@ -115,6 +115,22 @@ home.start(function () {
       assert.deepEqual(launched[1], { id: 'com.tvweb.home', preload: 'full', params: { preload: true } });
       console.log('  ✓ standalone Home re-preloads com.tvweb.home after it closes');
 
+      // Switching off, the TV closes Home while its state is still Active (a C1, webOS 6.5.3):
+      // nothing is started then, and a switch-off that comes to nothing has Home loaded again.
+      home.powerReply({ state: 'Active', processing: 'Request Power Off', onOff: 'off', reason: 'remoteKey' });
+      emitRunning(['com.webos.app.livetv', 'com.tvweb.home']);
+      emitRunning(['com.webos.app.livetv']);
+      setTimeout(function () {
+        assert.strictEqual(launched.length, 2, 'no preload while the TV is switching off');
+        home.powerReply({ state: 'Active' });
+        until(function () { return launched.length === 3; }, 1000, function () {
+          console.log('  \u2713 standalone Home is not preloaded while the TV switches off, and is again if it stays on');
+          launched.pop();
+          afterSwitchOff();
+        });
+      }, 100);
+
+      function afterSwitchOff() {
       // Power off stops preloading; power back on resumes.
       emitPower(false);
       emitRunning(['com.webos.app.livetv', 'com.tvweb.home']);
@@ -158,6 +174,7 @@ home.start(function () {
           }, 60);
         });
       }, 60);
+      }
     });
   });
 });

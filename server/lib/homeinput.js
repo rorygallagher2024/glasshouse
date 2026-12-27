@@ -31,8 +31,8 @@
  * eim's setLastInput, which sets it without switching to it. Taken away, the
  * last input is put back to the last physical one eim kept beside it.
  *
- * It opens Glasshouse IPTV instead with Glasshouse Home off and Start on
- * Glasshouse IPTV on (lib/iptvstart).
+ * It opens Glasshouse IPTV instead with Start on Glasshouse IPTV on
+ * (lib/iptvstart), whether Glasshouse Home is on or off.
  *
  * Taken away whenever Glasshouse Home is switched off otherwise: on a B8 the view closes
  * itself while switched off, and the TV opened the input again 2.5 s later,

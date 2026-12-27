@@ -71,7 +71,7 @@ Nothing here needs changing for everyday use.
 
 ### Network
 
-* **Dashboard port** is the port the dashboard answers on, 8080 unless changed. Change it when another app on the TV needs 8080 (Stremio's background service binds it, and fails to start while the dashboard holds it). Saving checks the port is free, writes `port` to `config.json` and restarts the server; the page then opens on the new address. The TV apps that open the dashboard follow the new port at the server's next start.
+* **Dashboard port** is the port the dashboard answers on, 8080 unless changed. Change it when another app on the TV needs 8080 (Stremio's background service binds it, and fails to start while the dashboard holds it). Saving checks the port is free and leaves room for the three Glasshouse uses after it, writes `port` to `config.json` and restarts the server; the page then opens on the new address. The TV apps that open the dashboard follow the new port at the server's next start.
 * **Set the clock from a time server** switches the TV over to [a time server on the local network](../../ntp.md), for networks that run one. Switched on, it asks for the server's address. Switched off, the address is kept for next time.
 
 ### Touchpad
@@ -87,4 +87,4 @@ Nothing here needs changing for everyday use.
 
 ### Experimental features
 
-Hiding built-in apps from the Home screen, custom screen savers on webOS 11 and later, the Home screen layout on webOS 10, and [120 frames a second](../../120hz.md) on a TV that allows it. See [Experimental features](../../experimental.md) for why they are experimental.
+Hiding built-in apps from the Home screen, custom screen savers on webOS 11 and later, the Home screen layout on webOS 10 and 11, and [120 frames a second](../../120hz.md) on a TV that allows it. See [Experimental features](../../experimental.md) for why they are experimental.
