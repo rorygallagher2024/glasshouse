@@ -7601,7 +7601,12 @@ async function visitHomeInternetTv(browser, base, problems) {
     await key(37);
     await page.waitForSelector('#player.list', { timeout: 4000 });
     const beforeClicks = streams.length;
+    // A step keeps the rows it does not change, in order, so the picture behind the list is not held up.
+    await page.evaluate(() => [...document.querySelectorAll('#clItems .cl')].forEach(e => { e.kept = true; }));
     await key(40);
+    const step = await page.evaluate(() => [...document.querySelectorAll('#clItems .cl')].map(e => ({ kept: !!e.kept, at: +e.getAttribute('data-l'), focus: /focus/.test(e.className) })));
+    if (step.filter(r => !r.kept).length > 3) fail('a step in the channel list drew every row again');
+    if (step.filter(r => r.focus).length !== 1 || step.some((r, n) => r.at !== step[0].at + n)) fail('the channel list is out of order after a step: ' + JSON.stringify(step));
     await page.mouse.click(1400, 500);
     await page.waitForSelector('#player:not(.list)', { timeout: 4000 }).catch(() => fail('a click off the channel list left it open'));
     if (streams.length !== beforeClicks) fail('a click off the channel list changed channel');
