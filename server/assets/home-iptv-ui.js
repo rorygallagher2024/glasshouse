@@ -1064,7 +1064,9 @@
         look: canvas.getAttribute('data-look'),
         hidden: function () { return document.hidden; },
         // Drawn behind the guide or a list, it was choppy itself and slowed scrolling (an OLED65B8SLC).
-        still: function () { return guide.open || player.list; }
+        still: function () { return guide.open || player.list; },
+        // Glasshouse Bar or another window is over it: at full size both dropped frames as the Bar scrolled (an OLED65B8SLC).
+        covered: function () { return !document.hasFocus(); }
       });
     }
     function stopRadioMeta() {

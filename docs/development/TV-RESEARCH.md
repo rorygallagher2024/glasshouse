@@ -6676,6 +6676,20 @@ Read on the radio screen (a full-screen WebGL canvas in the TV's own page),
   drawing at half speed, itself an uneven 22 to 23 a second. With it held still
   there were 3 to 7. The first time through the list is slow either way, as the
   logos load. So it holds still while the guide is open, and goes on with the sound.
+- Behind Glasshouse Bar, with the Bar's focus moved every 70 ms for 3 s as by the
+  wheel, the radio page's late frames (more than 25 ms after the last), two runs each:
+
+  | Drawing and Bar | B8, webOS 4.4.3 | C2, webOS 9.2.2 |
+  | --- | --- | --- |
+  | 1920x1080, as it was | 19, 21 | 3, 3 |
+  | 1920x1080, a layer for each of the Bar's tiles | 12, 11 | 0 |
+  | 960x540 | 15, 14 | not measured |
+  | 960x540 and the layers | 7, 7 | 0, 0 |
+  | 640x360 and the layers | 11, 9 | not measured |
+  | Not drawn, and the layers | 5, 4 | not measured |
+
+  Drawing every second frame instead was no better than every one. With the Bar
+  open and at rest there were 3 to 9. The layers did not make the Bar slower to open.
 - The page inspector's `Page.captureScreenshot` gives a 1920x1080 picture of the
   page, WebGL included, though the TV's own capture has no picture of it.
 

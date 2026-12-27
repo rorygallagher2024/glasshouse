@@ -7494,6 +7494,13 @@ async function visitHomeInternetTv(browser, base, problems) {
       if (await page.evaluate(() => window.wires) !== listed) fail('the drawing moved behind the channel list');
       await key(461);
       await wiresSince(listed);
+      // With Glasshouse Bar or another window over the page it goes on at half size, and at full size after.
+      const sized = width => page.waitForFunction(width => document.querySelector('#radioArt .rscene').width === width, width, { timeout: 4000 });
+      await page.evaluate(() => { document.hasFocus = () => false; });
+      await sized(960).catch(() => fail('the drawing stayed at full size behind another window'));
+      await wiresSince(await page.evaluate(() => window.wires));
+      await page.evaluate(() => { delete document.hasFocus; });
+      await sized(1920).catch(() => fail('the drawing stayed at half size with nothing over it'));
       // Right goes through the radio screens and saves each; Left still opens the channel list.
       const all = ['nowPlaying', 'wireframe', 'waveform', 'logo', 'text', 'black'], from = all.indexOf(view === 'detailed' ? 'waveform' : 'wireframe');
       const logo = await page.locator('#radioArt .rnp-logo').count() === 1;
