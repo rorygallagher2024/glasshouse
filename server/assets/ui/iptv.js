@@ -1329,7 +1329,7 @@ function homeTvPauseHtml() {
     ['always', t('home.tv.pauseAlways', 'Always')]
   ];
   return `<div class="prot-row">
-    <div class="prot-main"><label for="iptv-pause-mode" class="prot-title">${esc(t('home.tv.pauseTitle', 'Pause live IPTV'))}</label>
+    <div class="prot-main"><label for="iptv-pause-mode" class="prot-title">${esc(t('home.tv.pauseTitle', 'Timeshift'))}</label>
       <div class="prot-desc">${esc(t('home.tv.pauseModeDesc', 'On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only.'))}</div>
       <div class="prot-desc iptv-stick ${p.stick ? 'ok' : mode !== 'off' ? 'warn' : ''}">${esc(stick)}</div></div>
     <div class="prot-status"><select id="iptv-pause-mode" class="pill-sel" ${iptvWritable() ? '' : 'disabled'} onchange="homeTvSetPause(this.value)">
