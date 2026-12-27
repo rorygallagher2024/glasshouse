@@ -75,6 +75,8 @@ var frameCounter = null;
 var gameOffered = null;
 var wantedFn = function () { return false; };
 var onFn = function () { return true; };
+// Whether the Settings key can open Glasshouse Settings through LG's native key handler (webOS 11).
+var nativeFn = function () { return false; };
 var tvInfoFn = null;
 var clockHour12Fn = function () { return false; };
 var inputNamesFn = function () { return {}; };
@@ -106,7 +108,7 @@ function schedule(ms) {
 function ensure() {
   timer = null;
   if (failures >= MAX_FAILURES || running !== false || !compat.loadsAhead(webosVersion)) return;
-  if (!allowed() || !wantedFn() || !onFn() || !lunaFn) return;
+  if (!offered() || !wantedFn() || !onFn() || !lunaFn) return;
   lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full' }, function (r) {
     if (r && r.returnValue) { failures = 0; return; }
     failures++;
@@ -143,6 +145,7 @@ function init(opts) {
   if ('webosVersion' in opts) webosVersion = opts.webosVersion;
   if (typeof opts.wanted === 'function') wantedFn = opts.wanted;
   if (typeof opts.on === 'function') onFn = opts.on;
+  if (typeof opts.native === 'function') nativeFn = opts.native;
   if (typeof opts.tvInfo === 'function') tvInfoFn = opts.tvInfo;
   if (typeof opts.clockHour12 === 'function') clockHour12Fn = opts.clockHour12;
   if (typeof opts.inputNames === 'function') inputNamesFn = opts.inputNames;
@@ -167,11 +170,16 @@ function allowed() {
   return standing() !== 'unsupported' || relayFn();
 }
 
+// Offered on webOS 4 to 10, and on webOS 11 where lib/guidepatch can change the Settings key's handler.
+function offered() {
+  return allowed() || nativeFn();
+}
+
 function summary() {
   var tv = tvInfoFn ? tvInfoFn() : {};
   tv.webos = webosVersion;
   var c = compat.info('inputBar', tv, 'Glasshouse Settings');
-  c.allowed = allowed();
+  c.allowed = offered();
   return c;
 }
 
@@ -630,6 +638,7 @@ module.exports = {
   start: start,
   poke: poke,
   allowed: allowed,
+  offered: offered,
   standing: standing,
   summary: summary,
   state: state,

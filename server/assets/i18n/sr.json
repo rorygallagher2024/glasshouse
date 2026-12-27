@@ -1404,6 +1404,10 @@
     "text": "Na ovom TV-u taster Input zahteva izmenu LG-jevog sistema za obradu tastera. Podešavanje tastera ili vraćanje na LG-jevu listu jednom ponovo pokreće ekran TV-a, a izmena se ponovo primenjuje pri svakom uključivanju TV-a.",
     "from": "On this TV the Input key needs a change to LG’s key handler. Setting it, or setting it back to LG’s list, restarts the TV’s screen once, and the change is made again each time the TV starts."
   },
+  "apps.remoteKeys.settingsNative": {
+    "text": "Na ovom TV-u taster Podešavanja zahteva izmenu LG-jevog sistema za obradu tastera. Podešavanje tastera ili vraćanje na LG podešavanja jednom ponovo pokreće ekran TV-a, a izmena se ponovo primenjuje pri svakom uključivanju TV-a.",
+    "from": "On this TV the Settings key needs a change to LG’s key handler. Setting it, or setting it back to LG’s Settings, restarts the TV’s screen once, and the change is made again each time the TV starts."
+  },
   "apps.remoteKeys.inputSwitcher": {
     "text": "Birač ulaza",
     "from": "Input switcher"
@@ -5850,6 +5854,19 @@
     "text": "Ništa nije otvoreno",
     "from": "Nothing is open"
   },
+  "home.group.switcher": {"text": "Prebacivanje između aplikacija", "from": "App switcher"},
+  "home.recents.actLast": {"text": "Pravo na poslednje", "from": "Straight to the last one"},
+  "home.recents.actNone": {"text": "Ništa", "from": "Nothing"},
+  "home.recents.actSwitcher": {"text": "Prebacivanje između aplikacija", "from": "App switcher"},
+  "home.recents.ask": {"text": "Prvo pitaj", "from": "Ask first"},
+  "home.recents.askDesc": {"text": "Pokazuje kuda prelazi. OK prebacuje, Nazad ostaje na Home.", "from": "Shows where it would go. OK switches, Back stays on Home."},
+  "home.recents.backAction": {"text": "Nazad na Glasshouse Home", "from": "Back on Glasshouse Home"},
+  "home.recents.backActionDesc": {"text": "Šta tu radi dugme Nazad. Dugme daljinskog podešeno na prebacivanje aplikacija radi u svakom slučaju.", "from": "What the Back button does there. A remote button set to App switcher works either way."},
+  "home.recents.backTo": {"text": "Nazad na {name}", "from": "Back to {name}"},
+  "home.recents.channel": {"text": "Poslednji kanal u prebacivanju aplikacija", "from": "Last channel in the app switcher"},
+  "home.recents.channelDesc": {"text": "Poslednji gledani IPTV kanal dobija svoju karticu.", "from": "The IPTV channel watched last gets a card of its own."},
+  "home.recents.inputs": {"text": "Ulazi u prebacivanju aplikacija", "from": "Inputs in the app switcher"},
+  "home.recents.inputsDesc": {"text": "HDMI ulazi i TV uživo kao kartice.", "from": "HDMI inputs and Live TV as cards."},
   "home.recents.title": {
     "text": "Nedavne aplikacije",
     "from": "Recent apps"
@@ -7160,8 +7177,8 @@
     "from": "USB stick found, {gb} GB free."
   },
   "home.tv.pauseTitle": {
-    "text": "Pauziranje IPTV-a uživo",
-    "from": "Pause live IPTV"
+    "text": "Timeshift",
+    "from": "Timeshift"
   },
   "home.tv.paused": {
     "text": "Pauzirano",
@@ -21702,8 +21719,8 @@
     "text": "Podešavanja"
   },
   "tv.iptv.pause": {
-    "from": "Pause live channels",
-    "text": "Pauziranje kanala uživo"
+    "from": "Timeshift",
+    "text": "Timeshift"
   },
   "tv.iptv.pl.started": {
     "from": "Reading it now. This takes a minute or so.",
@@ -22406,17 +22423,13 @@
     "from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.",
     "text": "Šta televizor prikazuje tokom slušanja radija. Lagano se pomera po potpuno crnoj pozadini radi zaštite OLED ekrana, uz naziv pesme kada ga stanica šalje; Crni ekran drži ekran tamnim."
   },
-  "home.tv.radioScreenWave": {
-    "text": "Sada svira sa pokretnim zvučnim talasom",
-    "from": "Now playing with a scrolling waveform"
+  "home.tv.radioWaveform": {
+    "text": "Pokretni zvučni talas",
+    "from": "Scrolling waveform"
   },
-  "home.tv.radioScreenWire": {
-    "text": "Sada svira sa žičanim modelom staklenika",
-    "from": "Now playing with a wireframe glasshouse"
-  },
-  "home.tv.radioScreenNowPlaying": {
-    "from": "Now playing (clock and radio)",
-    "text": "Sada svira (sat i radio)"
+  "home.tv.radioWireframe": {
+    "text": "Žičani model staklenika",
+    "from": "Wireframe glasshouse"
   },
   "addons.perm.sourceChanges": {
     "from": "Run in the background and see which app or input is selected",

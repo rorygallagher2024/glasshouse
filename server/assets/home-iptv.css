@@ -329,7 +329,7 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
 /* The station's empty picture would cover it. */
 [data-scene].playing.guiding #preview{visibility:hidden}
 #radioArt .soft{position:absolute;left:50%;top:50%;width:520px;margin:-140px 0 0 -260px;text-align:center;
-  -webkit-transition:-webkit-transform 75s ease-in-out;transition:transform 75s ease-in-out}
+  -webkit-transition:-webkit-transform 300s ease-in-out;transition:transform 300s ease-in-out}
 #radioArt .rlogo-wrap{height:204px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
 #radioArt .rlogo-wrap img{display:block;max-width:340px;max-height:204px;width:auto;height:auto;opacity:.92}
 #radioArt .rtxt-name{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:56px;line-height:1.15;letter-spacing:-.01em;

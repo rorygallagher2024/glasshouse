@@ -1049,6 +1049,7 @@ settingsBar.init({
   webosVersion: telemetry.detectWebosVersion(),
   wanted: remoteKeys.opensSettingsBar,
   relay: remoteKeys.relayOn,
+  native: remoteKeys.nativeSettingsBar,
   stateDir: __dirname,
   signalInfo: require('./lib/util').signalInfoSupported,
   tvInfo: compatTv,

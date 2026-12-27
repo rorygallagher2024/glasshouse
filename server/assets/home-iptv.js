@@ -488,6 +488,12 @@
       tracks.setAudioPref(next === 0 ? '' : list[next].lang);
       tracks.keepChannel(it.pl + ':' + it.key, next === 0 ? 0 : tvStream.audioPick, next === 0 ? '' : list[next].lang);
       streamEvent('sound', { detail: (list[next].lang || 'und') + '.' + tvStream.audioPick });
+      if (!switchRecordingSound()) reopenLiveSound();
+      return true;
+    }
+
+    function reopenLiveSound() {
+      var it = tvStream.item;
       var cb = tvStream.onState;
       clearInterval(tvStream.watch);
       tvStream.watch = null;
@@ -498,7 +504,6 @@
       tvStream.item = it;
       tvStream.onState = cb;
       openTvStream(gen);
-      return true;
     }
 
     // Which page a lease is from, and how many it has sent: the server tells the later by it.
@@ -513,6 +518,7 @@
     // behindMs: time spent paused since the live point; left: seconds the recording can still hold the pause.
     var tvStream = { gen: 0, claim: -1, item: null, format: '', playing: false, watch: null, onState: null, leaseTimer: null,
       muted: true, retryTimer: null, tries: 0, everPlayed: false, lostAt: 0, openedAt: 0, full: false,
+      recordingClock: 0, soundResume: null, recordingPlace: null,
       timeshift: false, liveStream: null, pauseJob: null, paused: false, pausedAt: 0, behindMs: 0, capacity: null, tsTimer: null, tsUrl: '', noPauseAt: 0,
       // seekTo: seconds behind live the next open starts at; seekTarget: where left and right are heading; kept: seconds the stick holds.
       seekTo: null, seekTarget: null, seekTimer: null, kept: null,
@@ -652,6 +658,8 @@
       tvStream.behindMs = 0;
       tvStream.capacity = null;
       tvStream.tsUrl = '';
+      tvStream.recordingClock = 0;
+      tvStream.soundResume = tvStream.recordingPlace = null;
       clearTimeout(tvStream.seekTimer);
       tvStream.seekTimer = null;
       tvStream.seekTo = tvStream.seekTarget = tvStream.kept = null;
@@ -908,6 +916,7 @@
     }
 
     function resumeLiveVideo() {
+      var soundChanged = tvStream.pauseJob && tvStream.pauseJob.soundChanged;
       stopPauseJob();
       tvStream.paused = false;
       tvStream.behindMs = 0;
@@ -916,8 +925,11 @@
       clearTimeout(tvStream.tsTimer);
       tvStream.tsTimer = null;
       releaseHold();
-      var playing = deps.videoEl().play();
-      if (playing && playing.then) playing.then(null, function () {});
+      if (soundChanged) reopenLiveSound();
+      else {
+        var playing = deps.videoEl().play();
+        if (playing && playing.then) playing.then(null, function () {});
+      }
       lease(true);
       if (deps.onPauseChange) deps.onPauseChange();
     }
@@ -932,7 +944,7 @@
         }
         job.returning = true;
         tvStream.behindMs = 0;
-        tvStream.seekTo = null;
+        tvStream.seekTo = tvStream.soundResume = null;
         tvStream.paused = false;
         reopenPause();
       }
@@ -951,6 +963,7 @@
       tvStream.pausedAt = paused ? Date.now() : 0;
       tvStream.behindMs = behind * 1000;
       tvStream.seekTo = behind;
+      tvStream.soundResume = null;
       streamEvent(behind ? 'seek' : 'live', {});
       var job = tvStream.pauseJob;
       if (job && job.opening && !job.returning) {
@@ -961,7 +974,32 @@
       reopenRecording();
     }
 
-    function reopenRecording() {
+    function switchRecordingSound() {
+      var job = tvStream.pauseJob;
+      if ((!tvStream.timeshift && !job) || (job && job.returning)) return false;
+      if (!tvStream.timeshift) {
+        job.soundChanged = true;
+        return true;
+      }
+      if (tvStream.playing) {
+        tvStream.recordingPlace = null;
+        tvStream.soundResume = Math.max(0, Math.round(((deps.videoEl().currentTime || 0) - tvStream.recordingClock) * 1000));
+        if (job) job.held = job.held || holdFrame();
+        else holdFrame();
+      } else {
+        var place = tvStream.recordingPlace;
+        if (place && tvStream.seekTo === null && tvStream.soundResume === null) {
+          tvStream.seekTo = place.seekTo;
+          tvStream.soundResume = place.resume;
+        }
+        if (tvStream.seekTo === null && tvStream.soundResume === null) tvStream.soundResume = 0;
+      }
+      reopenRecording(true);
+      return true;
+    }
+
+    /** @param {boolean} [switchingSound] */
+    function reopenRecording(switchingSound) {
       var gen = ++tvStream.gen;
       clearTimeout(tvStream.tsTimer);
       clearTimeout(tvStream.seekTimer);
@@ -972,7 +1010,7 @@
       tvStream.playing = false;
       releaseVideo(true);
       lease(true);
-      openTvStream(gen);
+      openTvStream(gen, switchingSound);
     }
 
     function finishPauseOpening(job, v, seekTo) {
@@ -1000,7 +1038,27 @@
       };
     }
 
-    function openTvStream(gen) {
+    function liveWithSound(stream, pid, lang) {
+      if (stream.tracks !== 'relay' || (stream.audio === pid && stream.lang === lang)) return stream;
+      function withSound(url) {
+        var hashAt = url.indexOf('#'), hash = hashAt < 0 ? '' : url.slice(hashAt);
+        var base = hashAt < 0 ? url : url.slice(0, hashAt), queryAt = base.indexOf('?');
+        var args = (queryAt < 0 ? '' : base.slice(queryAt + 1)).split('&').filter(function (arg) {
+          return arg && !/^(?:audio|lang)=/.test(arg);
+        });
+        if (pid) args.push('audio=' + pid);
+        if (lang) args.push('lang=' + encodeURIComponent(lang));
+        return (queryAt < 0 ? base : base.slice(0, queryAt)) + (args.length ? '?' + args.join('&') : '') + hash;
+      }
+      var updated = {};
+      Object.keys(stream).forEach(function (key) { updated[key] = stream[key]; });
+      updated.url = withSound(stream.url);
+      if (stream.relay) updated.relay = withSound(stream.relay);
+      return updated;
+    }
+
+    /** @param {boolean} [switchingSound] */
+    function openTvStream(gen, switchingSound) {
       var it = tvStream.item;
       var say = function (s, d) { if (gen === tvStream.gen && tvStream.onState) tvStream.onState(s, d); };
       // The sound track picked in this visit, else the one kept for the channel, else the language chosen last (lib/iptv-tsaudio).
@@ -1041,9 +1099,9 @@
         if (!tvStream.timeshift || (tvStream.seekTo === null && !pauseJob && r.url !== tvStream.tsUrl)) tvStream.behindMs = 0;
         tvStream.tsUrl = tvStream.timeshift ? r.url : '';
         var v = deps.videoEl();
-        var seekTo = tvStream.seekTo;
+        var seekTo = tvStream.seekTo, soundResume = tvStream.soundResume;
         var openingPause = pauseJob && pauseJob.opening && !pauseJob.returning;
-        var pausedSeek = tvStream.timeshift && seekTo !== null && tvStream.paused;
+        var pausedSeek = tvStream.timeshift && (seekTo !== null || soundResume !== null) && tvStream.paused;
         tvStream.format = r.format === 'hls' ? 'HLS' : r.format === 'ts' ? 'MPEG-TS' : '';
         // As shown now: the preview may have become the player while this was asked for.
         if (openingPause || pausedSeek) {
@@ -1109,6 +1167,7 @@
           }
           if (waitForMotion || pausedSeek) v.ontimeupdate = null;
           tvStream.playing = true;
+          if (tvStream.timeshift) tvStream.recordingClock = v.currentTime || 0;
           if (pauseJob && pauseJob === tvStream.pauseJob) {
             // The replacement live player is reading before the worker drops its subscription.
             if (pauseJob.returning) stopPauseJob();
@@ -1119,6 +1178,10 @@
             catch (e) { return lost(gen, 'error', {}); }
             restoreOpeningMute();
             if (pauseJob && tvStream.paused) pauseJob.held = false;
+          }
+          if (switchingSound && tvStream.timeshift) {
+            if (!tvStream.paused) tvStream.behindMs += Date.now() - startedAt;
+            if (deps.onPauseChange) deps.onPauseChange();
           }
           steadyFrom = lastMove = cleanFrom = Date.now();
           if (tvStream.engine === 'mse' && deps.isFullOpen()) cushionMemo.started(it.pl);
@@ -1180,8 +1243,21 @@
         // live=1 starts it at the live point, behind= that many seconds before it.
         var extra = [];
         if (tvStream.pastCache && !tvStream.onBackup) extra.push('gh=' + Date.now());
-        if (tvStream.timeshift && seekTo !== null) extra.push(seekTo > 0 ? 'behind=' + seekTo : 'live=1');
-        tvStream.seekTo = null;
+        if (tvStream.timeshift) {
+          // A pass stream opens with its first track until a choice is made in this visit.
+          if (!tvStream.liveStream || tvStream.liveStream.tracks === 'relay' || tvStream.audioPick) {
+            if (wantPid) extra.push('audio=' + wantPid);
+            if (wantLang) extra.push('lang=' + encodeURIComponent(wantLang));
+          }
+          var place = tvStream.recordingPlace, resumeGen = gen;
+          if (soundResume !== null) {
+            // A replacement before the first picture still targets the same offset.
+            if (place && place.resume === soundResume) resumeGen = place.gen;
+            extra.push('resume=' + soundResume + '.' + resumeGen);
+          } else if (seekTo !== null) extra.push(seekTo > 0 ? 'behind=' + seekTo : 'live=1');
+          tvStream.recordingPlace = { seekTo: seekTo, resume: soundResume, gen: resumeGen };
+        }
+        tvStream.seekTo = tvStream.soundResume = null;
         // Before either player: the background video may hold the TV's decoder, which Home's player uses too.
         deps.wallVideoYield();
         // And it stays away until the visit ends, also while Home's player loads or reconnects with no source.
@@ -1464,7 +1540,7 @@
           if (still > STALL_MS || (still > STALL_EMPTY_MS && buf.ahead < 0.5 && !starting)) lost(gen, 'stall', { still: still, ahead: Math.round(buf.ahead * 10) / 10, state: v.readyState, net: v.networkState });
         }, WATCH_MS);
       }
-      if (pauseJob && pauseJob.returning && tvStream.liveStream) return open(tvStream.liveStream);
+      if (pauseJob && pauseJob.returning && tvStream.liveStream) return open(liveWithSound(tvStream.liveStream, wantPid, wantLang));
       if (pauseJob && pauseJob.url) {
         var recorded = {}, live = tvStream.liveStream;
         Object.keys(live).forEach(function (key) { recorded[key] = live[key]; });
