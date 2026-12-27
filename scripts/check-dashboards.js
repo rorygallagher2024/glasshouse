@@ -8550,10 +8550,14 @@ async function visitBrightnessKeySettings(browser, base, problems) {
     await open();
     if (await heading.count() || await stepSel.count() || await styleSel.count()) fail('the section shows with no key set to Brightness');
 
-    // Setting a key updates the tile and reveals the section without a reload.
-    await page.locator('#apps-rk-list .rk-key[data-key="red"]').click();
+    // Both entry points use the same picker and reflect the saved mapping.
+    await page.locator('#rk-handset [data-remote-key="green"]').click();
+    await page.locator('#rk-inspector [data-map-key="green"]').waitFor();
+    await page.locator('#rk-handset [data-remote-key="red"]').click();
+    await page.locator('#rk-inspector [data-map-key="red"]').click();
     await page.locator('#apps-rk-list .rk-pick [data-value="action:brightnessUp"]').click();
     await heading.waitFor();
+    if (!await page.locator('#rk-handset [data-remote-key="red"].assigned').isVisible()) fail('the handset did not mark the changed key');
     if (!await page.locator('#apps-rk-list .rk-key[data-key="red"] .rk-does', { hasText: 'Brightness up' }).isVisible()) {
       fail('setting a key did not refresh its tile without a reload');
     }

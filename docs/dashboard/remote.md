@@ -4,6 +4,8 @@ Choose what the remote's buttons do, and how the Magic Remote's pointer behaves.
 
 ## Remote keys
 
+Select a button on the diagram to see its actions. A green dot marks a changed button. The diagram is a guide and may differ from the remote that came with the TV. The groups below list all available buttons, including those outside the diagram.
+
 Click a button's **Press** or **Hold** row and pick what it should do. The change works straight away and stays after a restart.
 
 ![Remote keys: the changed buttons first, each showing what a press and a hold do, then the other groups folded](../screenshots/apps-remote-keys.png)
