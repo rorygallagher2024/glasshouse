@@ -14,6 +14,7 @@ Commit first: one check reads the committed files. `--quick` leaves out the two 
 | :-- | :-- |
 | **All the unit tests** | `node test/run-all.js` |
 | **Some of them**, by words in their file names | `node test/run-all.js home luna` |
+| **Live IPTV pause**, with curl and loopback sockets | `node test/run-all.js home-iptv test-iptv.js iptv-timeshift backup-parts` |
 | **Dreambox and OpenWebif reads**, with curl and loopback sockets | `node test/run-all.js iptv-dmm iptv-enigma2` |
 | **The slowest ones, listed** | `node test/run-all.js --times` |
 | **The dashboards in a browser** | `node scripts/check-dashboards.js` |
@@ -107,6 +108,18 @@ The [Home performance baseline](performance.md) has results to compare with, and
 
 If Home doesn't open, look in `tvweb.log` for `home: wake skipped` or `home: open timeout`.
 
+### IPTV pause on a TV
+
+On webOS 4 and a newer TV, check both pause modes with a supported MPEG-TS
+channel and a writable USB stick. Compare the paused picture with the first
+picture after Play, including Play during on-demand startup. Check tap and
+hold seeks, the position shown in the banner, and the Back and Stop actions.
+For **On demand**, verify that the provider sees one connection, a jump to
+live keeps the buffer, and ending the recording, confirming a channel change
+or closing the player clears it. For **Always**, start another channel from
+the dashboard while the first is recording and check that the new recording
+survives the old player's exit.
+
 ## Releases
 
 Install `ziglang==0.14.1` with pip and run `npm ci` before `python3 scripts/build-ipk.py`. The package build uses `native/tvbuild.py` to cross-compile the static ARM helpers `bin/homerelay` and `bin/cecvolume`. To build either separately, run `python3 native/homerelay/build.py` or `python3 native/cecvolume/build.py`. The output goes to `dist/`.
@@ -134,12 +147,3 @@ pull requests. The Server tab, the TV app and Home Assistant's update entity
 show only the summary, so it leaves out changes to the docs and the code
 that people using it would not notice. Releases before 0.91 have no summary,
 and show none.
-
-### IPTV pause on a TV
-
-On webOS 4 and a newer TV, use an MPEG-TS channel and a writable USB stick.
-Check both pause modes, including Play during on-demand startup. Compare the
-last frame before Pause with the first frame after Play. Check that the
-provider sees one connection and that returning to live, changing channel,
-or closing the player deletes the on-demand recording. In Always mode, use
-the dashboard to play another channel while the first one is recording.

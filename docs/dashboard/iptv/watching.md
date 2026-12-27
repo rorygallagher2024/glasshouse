@@ -8,10 +8,10 @@ Choose a channel in the guide, on Glasshouse Home or on the dashboard, and it pl
 
 | Button | What it does |
 | :-- | :-- |
-| **OK** | Show or hide the banner |
+| **OK** | Show or hide the banner, or open the channel list during a live pause recording |
 | Hold **OK** | The player's menu |
 | **Up / Down**, **CH+ / CH−** | Change channel. Hold to skip through them quickly. The Magic Remote's wheel changes channel too. |
-| **Left** | The channel list |
+| **Left** | The channel list, or rewind during a live pause recording |
 | **Number buttons** | Go to a channel by its number |
 | **Info** | What's on now and next |
 | A button set to **Programme info** | What the programme is about. Press it again to close. |
@@ -59,11 +59,9 @@ There is also **Logo only**, **Station name** and **Black screen**. To have your
 
 ## Pause live TV
 
-Choose **Off**, **On demand**, or **Always** under **Pause live IPTV** on the TV & Radio tab, with a USB stick in the TV. **On demand** records only once **Pause** is pressed. **Always** records whenever a channel plays full screen, so it can be rewound to where it started.
+With a USB stick, **Pause live IPTV** can record from **Pause** (**On demand**) or from the start of full-screen playback (**Always**). **Play** resumes. **Left** and **Right** skip ten seconds per tap or move faster when held. **Back** asks before returning to live from a pause or delayed playback.
 
-**Pause** freezes the picture and **Play** goes on. Tap **Left** or **Right** to jump 10 seconds per press, or hold to scrub faster and release to jump. A jump to live resumes playback. The banner shows your place in the recording and the selected target. **Back** asks before returning to live and keeps the recording going. With **On demand**, you can jump as soon as you press **Pause**, and **Stop** ends the recording.
-
-Only some channels can pause, and **On demand** has limits on some TVs: see [TV & Radio in detail](../../development/details/tv-radio.md#pause-live-iptv).
+[Supported streams and remote controls](../../development/details/tv-radio.md#pause-live-iptv)
 
 ## Record
 

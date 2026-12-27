@@ -38,7 +38,19 @@ The Home IPTV browser check delays the player script with channels in the lineup
 
 The IPTV browser check opens the playback banner twice and checks that the same logo image stays loaded. Switching to a channel without artwork or listings must clear the logo and progress bar.
 
-`test-home-iptv-lineup.js` checks that losing focus or detecting a held number key cancels channel entry. Simulated digit timers cover both a blur event and a focus check at expiry, as well as short presses and repeated digits with or without keyup. It also checks that the Magic Remote's wheel changes channel and starts only the one it stops on, moves the focus in the channel list, and leaves the question about losing the recording open. In On demand mode, simulated keys check seeking before Play, clamping to the retained stream, and opening the channel list with OK. Jumps to live resume playback and keep recording. The Back tests cover confirmation, dismissal, timeout, held-key repeats and the five-second window for ending an on-demand recording. Stop goes live directly in On demand, and channel changes ask before leaving the recording. The dashboard check `visitPlayerWheel` covers the wheel's stream opening and closing with the player while the pointer is on, and a notch from both sources counting once.
+`test-home-iptv-lineup.js` checks that losing focus or detecting a held number key cancels channel entry. Simulated digit timers cover both a blur event and a focus check at expiry, as well as short presses and repeated digits with or without keyup. It also checks that the Magic Remote's wheel changes channel and starts only the one it stops on, moves the focus in the channel list, and leaves the question about losing the recording open. The dashboard check `visitPlayerWheel` covers the wheel's stream opening and closing with the player while the pointer is on, and a notch from both sources counting once.
+
+The same lineup suite checks that ten-second taps accumulate into one
+jump, holds accelerate independently of key repeat, and missing releases
+settle. It checks the banner's progress and selected target, polling while
+visible, and the remaining time and automatic resume after a paused seek.
+It covers seeking before Play in **On demand**, clamping to the retained
+stream and opening the channel list with **OK**. In both modes a jump to
+live plays on and keeps the recording. The Back tests cover confirmation,
+dismissal and timeout with the paused picture kept, held-key repeats and
+the five-second window for the on-demand end prompt. Further cases cover
+Stop in both modes, channel changes from the player and guide, and closing
+the on-demand player with live preview enabled.
 
 The lineup test also drives live descriptions by click, Yellow and the Programme info action. It covers the stream format menu, programme expiry, and replies arriving after a channel change or dismissal. In the guide it checks current and later programme details, selection after dismissal, and closing the guide with the window open. The Home seam test checks duplicate Programme info relaunches. The Remote keys tests check availability, foreground routing and press and hold assignments. The route and tuner tests cover the single-channel guide response, and the pack test reads a programme that started the previous UTC day.
 
@@ -953,11 +965,11 @@ be protected once checked, marked in the lineup and given no play link,
 while one with a plain AES-128 key is not. It also checks a channel's saved
 HLS or MPEG-TS choice across a restart, stream event logging without URLs,
 the relay asking again for a stream that goes quiet in the same response,
-that pausing live TV is off by default, kept across a restart, and
-never records a preview, an HLS channel or without a USB stick, and that a
+that live pause defaults to Off and reads the old setting at startup, and that
+Always needs a full-screen MPEG-TS stream and a writable stick. A
 channel with an archive keeps a day-old programme in its guide and plays one
-from the panel's archive address, while a channel without one, a programme
-older than the archive and one still to come do not. Home's search finds a
+from the panel's archive address. Channels without an archive and
+programmes outside the archive cannot play this way. Home's search finds a
 channel by its name and programmes by title, on now and from the archive,
 accents aside, with no link or login in the answer. A channel locks only with
 the PIN, which is set once and kept as a hash, checked with five wrong tries
@@ -1004,12 +1016,24 @@ checks what the relay draws: both fields, the colours sent and the standard
 ones, the place on the screen, the PTS, a cleared screen as an empty cue, and a
 damaged set passed over.
 
-`test-home-iptv.js` checks Home's IPTV player module (`assets/home-iptv.js`): buffer depth and next-gap calculations, provider prebuffer levels and persisted per-channel cushion/format settings, sound and subtitle tracks chosen from a list with the chosen languages taken by the next stream, wiring of play, native playback, stream events, leases and stop, and that `home.html` loads `home-iptv.css` into `#iptv-look` and swaps the chosen text and accent colours into the guide and player styles. Its On demand test checks that Pause sends the buffered lead, the paused picture stays covered until native playback advances, and seeking uses the original recording until live playback resumes on Stop. With frame copying unavailable, a paused seek opens at the last chosen target whether the worker replies before or after it is selected. `test-iptv.js` checks that the worker starts with earlier packets and joins the same provider connection across a split TS packet.
+`test-home-iptv.js` checks Home's IPTV player module (`assets/home-iptv.js`): buffer depth and next-gap calculations, provider prebuffer levels and persisted per-channel cushion/format settings, sound and subtitle tracks chosen from a list with the chosen languages taken by the next stream, wiring of play, native playback, stream events, leases and stop, and that `home.html` loads `home-iptv.css` into `#iptv-look` and swaps the chosen text and accent colours into the guide and player styles.
 
-The IPTV suites check the legacy pause switch, a delayed player lease release
-during a channel change, and the on-demand handoff from the existing provider
-connection to the USB recording. The Home player test covers freezing before
-the server replies, Play while the recorder starts, and returning to live.
+The player test checks immediate freezing on Pause, sending the buffered
+lead, queuing Play during recorder startup and holding the old frame until
+native playback advances. With frame copying unavailable, a paused seek
+opens at the last chosen target whether the worker replies before or
+after it is selected. Paused seeks wait for frame data, and the test checks
+mute restoration on success, replacement, decoder failure and close.
+Seeking reuses the recording, and Stop waits for live playback before
+releasing it.
+
+`test-iptv.js` also covers the legacy boolean setting and a delayed close
+from the old player after another page requests a channel. It verifies
+that On demand leaves HLS out, rejects Pause before the live relay runs,
+and joins the existing provider connection without losing or duplicating
+bytes at a split TS packet. The recording survives Play and stops on
+request. `test-backup-parts.js` restores On demand and both legacy
+booleans, then checks that each backup exports the corresponding mode.
 
 `test-iptv-timeshift.js` runs the recording for pausing live TV: the real
 worker records a local provider's MPEG-TS packets through curl into a folder
