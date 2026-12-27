@@ -787,19 +787,44 @@ button.key-hit{background:var(--w10)}
 /* The wear figures and the switches that decide how hard the panel is worked,
    side by side - they are two halves of the same question. */
 .oled-split{display:grid;grid-template-columns:1fr;gap:38px}
-/* The frame rate is the one figure on the Game tab worth reading from the sofa.
-   Sized to its column, which is under 300px wide beside the settings, so three
-   digits and the unit fit; the vw size is for browsers without container units. */
-#gamepane .oled-wear{container-type:inline-size}
-.game-fps{font-size:clamp(64px,7vw,120px);font-size:clamp(64px,34cqw,150px);line-height:.85;
-          font-variant-numeric:tabular-nums;white-space:nowrap}
-.game-fps em{font-size:.2em}
-.game-fps.empty{font-size:clamp(52px,9vw,90px)}
-#gm-history{margin-top:38px}
-.gm-stats{display:flex;flex-wrap:wrap;gap:8px 28px;margin:12px 0 14px;font-size:14px;color:var(--w60)}
-.gm-stats b{color:var(--w100);font-weight:600;margin-left:6px;font-variant-numeric:tabular-nums}
+.gm-layout{display:grid;grid-template-columns:minmax(0, .85fr) minmax(0, 1.25fr);gap:36px clamp(32px,4vw,68px)}
+.gm-live{container-type:inline-size}
+#gamepane :is(.lbl,.sub,.oled-desc,.gm-stats,.game-fps em){color:var(--w80)}
+#gamepane .grp{margin-bottom:20px}
+.game-fps{font-size:clamp(72px,27cqw,124px);line-height:.95;font-variant-numeric:tabular-nums;white-space:nowrap}
+.game-fps em{font-size:max(16px,.21em)}
+.game-fps.empty{font-size:72px}
+.gm-details{display:flex;gap:20px 38px;flex-wrap:wrap;margin-top:28px}
+.gm-details .v{font:300 clamp(18px,5cqw,23px)/1.25 'Outfit',sans-serif;margin-top:6px;overflow-wrap:anywhere}
+.gm-active::before{content:"";display:inline-block;width:8px;height:8px;background:var(--green);border-radius:50%;margin-inline-end:9px;vertical-align:3px}
+#gm-note:empty,#gm-scope:empty{display:none}
+.gm-settings{grid-column:1/-1;border-top:1px solid var(--w12);padding-top:24px;container-type:inline-size}
+#gm-history[hidden]~.gm-settings{grid-column:2;border:0;padding-top:0}
+@container (min-width: 800px){
+  #game-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(32px,4vw,68px)}
+  #game-rows .oled-row{padding:17px 0;border-top:1px solid var(--w12);border-bottom:0}
+}
+#game-rows .oled-row>div:first-child{min-width:0;overflow-wrap:anywhere}
+#game-rows .oled-ctl{max-width:46%}
+#game-rows .pill-sel{min-width:0;max-width:100%}
+.gm-stats{display:flex;flex-wrap:wrap;gap:8px 24px;margin-bottom:12px;font-size:14px}
+.gm-stats b{color:var(--w100);font-weight:600;margin-inline-start:6px;font-variant-numeric:tabular-nums}
 .gm-chart{position:relative;margin-bottom:12px}
-.gm-chart canvas{display:block;width:100%;height:220px;touch-action:pan-y}
+.gm-chart canvas{display:block;width:100%;height:166px;touch-action:pan-y}
+@media(max-width:1020px){
+  .gm-layout{display:flex;flex-direction:column;gap:30px}
+  .gm-live{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:16px}
+  .gm-live .grp,#gm-note{grid-column:1/-1}
+  .gm-details{grid-column:2;grid-row:2/4;margin-top:0}
+  .game-fps{font-size:clamp(46px,14cqw,96px)}
+}
+@media(max-width:540px){
+  .gm-live{display:block}
+  .game-fps{font-size:24cqw}
+  .gm-details{margin-top:18px}
+  #game-rows .oled-row{flex-wrap:wrap;gap:10px}
+  #game-rows .oled-ctl{max-width:100%}
+}
 .gm-tip{position:absolute;top:0;padding:4px 9px;border-radius:8px;background:var(--w100);color:var(--bg);font-size:14px;width:max-content;max-width:min(160px,100%);white-space:normal;overflow-wrap:anywhere;pointer-events:none;transform:translateX(-50%)}
 /* A number setting: a slider that shows its value as it moves and sends it
    once, on release, so dragging is not a round trip to the TV per step. */
