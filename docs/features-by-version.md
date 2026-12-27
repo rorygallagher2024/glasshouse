@@ -26,7 +26,7 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 * **Glasshouse Home on webOS 2** can be slow. Glasshouse Bar and Glasshouse Minimal are quicker.
 * **On webOS 8**, Glasshouse Home and other full-screen launchers open as a separate app from version 8.4. This behaviour is still unconfirmed on a TV running 8.4.
 * **The bars on webOS 2** open from the Magic Remote only: Glasshouse Bar from Home, and the others from a [button you choose](dashboard/remote.md#webos-2). A standard remote's buttons stay as LG has them.
-* **On webOS 11**, replacing the Home or Input button depends on the [TV and firmware](#why-some-versions-are-not-offered). The Settings button still opens LG’s settings.
+* **On webOS 11**, replacing the Home, Input or Settings button depends on the [TV and firmware](#why-some-versions-are-not-offered).
 * **Hiding apps from LG's Home** is [experimental](experimental.md#hiding-home-screen-system-apps) on webOS 3 to 9, and isn't offered on webOS 10 and later. On webOS 2 it needs no switch, but only store apps such as Netflix can be hidden.
 * **Switching off parts of LG's Home** is [experimental](experimental.md#home-screen-layout-on-webos-10) on webOS 10 and 11.
 
