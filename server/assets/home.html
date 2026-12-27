@@ -2805,7 +2805,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptv.guide.open && (iptv.guide.info || iptv.pinpad.open || finder.open)) return;
     if (iptv.guide.open) return iptv.guideKey(d > 0 ? KEY.down : KEY.up);
     if (iptv.player.open) {
-      wheelAt = iptv.player.list ? { x: e.clientX, y: e.clientY } : null;
+      wheelAt = iptv.player.list ? { x: pointerX, y: pointerY } : null;
       return iptv.playerWheel(d);
     }
     if (iptv.adder.open) return iptv.adderTyping() ? undefined : iptv.adderKey(d > 0 ? KEY.down : KEY.up);
@@ -5484,6 +5484,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     wheelFocused = false;
     if (pointerOff()) return;
     soundFrom = 'pointer';
+    // The pointer had not moved since the page loaded, so where it was is where it is first seen.
+    if (wheelAt && !wheelAt.x && !wheelAt.y) wheelAt = { x: e.clientX, y: e.clientY };
     pointerX = e.clientX;
     pointerY = e.clientY;
     pointing = true;
