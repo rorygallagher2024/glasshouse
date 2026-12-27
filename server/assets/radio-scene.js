@@ -28,8 +28,11 @@
   var SHOW_MS = 40;
   // A TV that cannot draw at every refresh (this slow over SLOW_FRAMES, twice) draws at every second one, evenly.
   var SLOW_MS = 22, SLOW_FRAMES = 90;
-  // The waveform: COLUMNS kept, ACROSS of them on screen, 5 ms each. Its middle and half its height, of the screen.
-  var COLUMNS = 2048, ACROSS = 1920, WAVE_AT = 0.26, WAVE_HALF = 0.55;
+  // The waveform: COLUMNS kept, ACROSS of them on screen, 5 ms each. Its middle, of half the screen, and the most it
+  // rises from there, in lines of 1080.
+  var COLUMNS = 2048, ACROSS = 1920, WAVE_AT = 0.26, WAVE_TALL = 260;
+  // Where its sound is only known once it is heard, it is asked for this often, to stay close behind.
+  var WAVE_POLL_MS = 30;
   // The most the waveform may be behind the sound, and a step in its time that is a break and not a correction.
   var LATEST_MS = 500, BREAK_MS = 100;
   // Answers without sound, or refused, before the screen moves by itself.
@@ -348,68 +351,79 @@
   }
 
   /*
-   * The waveform: nearly ten seconds of what was heard, going from right to
-   * left. Bass, middle and treble are painted one over the other, each at its
-   * own height, so a kick and a hat are two shapes. After the Waveform of
-   * velo-visualiser-mac. Each column is a pair of points at the middle line and
-   * at its edge, so only the wave itself is painted, and the chip joins one
-   * column to the next.
+   * The waveform: nearly ten seconds of what was heard, as one thin line going
+   * from right to left and its mirror image below. A thin line in one colour
+   * is little for the chip to paint: three colours filled in ran at 50 uneven
+   * frames a second on an OLED65B8SLC (webOS 4.4.3). Each column is four points
+   * across the line, clear, lit, lit and clear, so its edges are soft however
+   * far it has moved, and nothing in it is as thin as a dot of the screen.
    */
   var WAVE_V = [
-    'attribute vec2 aAt;', // which column, and whether at the edge
-    'attribute vec4 aBand, aDown;', // bass, middle, treble, up; and down
-    'uniform float uFrom, uSide, uMiddle;',
-    'uniform mediump float uSoft;', // as in WAVE_F, or the two do not link
-    'varying vec3 vBand;',
-    'varying vec4 vAt;', // height, edge, across, age
+    'attribute vec2 aAt;', // which column, and how lit
+    'attribute float aHeight;',
+    'uniform float uFrom, uSide, uMiddle, uShown;',
+    'varying float vInk;',
     'void main() {',
-    '  float age = -(aAt.x + uFrom), edge = uSide > 0.0 ? aBand.w : aDown.x;',
-    '  float x = 1.0 - age / ' + ACROSS + '.0, y = aAt.y * (edge + uSoft * 14.0);',
-    '  vBand = min(aBand.xyz, vec3(edge));',
-    '  vAt = vec4(y, edge, x, max(age, 0.0) / 120.0);',
-    '  gl_Position = vec4(x * 2.0 - 1.0, uMiddle + uSide * y * ' + WAVE_HALF.toFixed(2) + ', 0.0, 1.0);',
+    '  float x = 1.0 + (aAt.x + uFrom) / ' + ACROSS + '.0;',
+    // The newest is the brightest.
+    '  vInk = aAt.y * uShown * mix(0.18, 1.0, smoothstep(0.0, 0.9, x));',
+    '  gl_Position = vec4(x * 2.0 - 1.0, uMiddle + uSide * aHeight / 540.0, 0.0, 1.0);',
     '}'
   ].join('\n');
   var WAVE_F = [
     'precision mediump float;',
-    'uniform float uSoft, uShown;',
-    'varying vec3 vBand;',
-    'varying vec4 vAt;',
-    'const vec3 LOW = vec3(0.36, 0.10, 0.92), MID = vec3(0.66, 0.22, 1.00), HIGH = vec3(0.80, 0.56, 1.00);',
-    'float under(float top) { return 1.0 - smoothstep(top - uSoft, top + uSoft * 2.0, vAt.x); }',
-    'void main() {',
-    '  vec3 all = (LOW * vBand.x + MID * vBand.y + HIGH * vBand.z) / max(vBand.x + vBand.y + vBand.z, 0.001);',
-    '  float shell = under(vAt.y);',
-    '  vec3 ink = mix(mix(LOW * under(vBand.x) * 0.95, MID, under(vBand.y) * 0.85), HIGH, under(vBand.z) * 0.85) * step(0.004, vAt.y);',
-    '  ink = ink * 1.05 + all * (shell * 0.16 + (1.0 - shell) * (1.0 - smoothstep(vAt.y, vAt.y + uSoft * 14.0, vAt.x)) * 0.10);',
-    // Loud columns stand out, and the newest are the brightest.
-    '  ink *= (1.0 + 0.18 * vAt.y * vAt.y) * (1.0 + 0.28 * exp(-vAt.w));',
-    '  ink += vec3(0.10) * (1.0 - smoothstep(uSoft * 0.4, uSoft * 1.3, vAt.x)) * smoothstep(0.0, 0.12, vAt.z) * smoothstep(0.0, 0.12, 1.0 - vAt.z);',
-    '  gl_FragColor = vec4(ink * uShown, 1.0);',
-    '}'
+    'varying float vInk;',
+    'void main() { gl_FragColor = vec4(vec3(0.93, 0.91, 0.87) * vInk, 1.0); }'
   ].join('\n');
+  // Half the line's width out to where it is clear, and to where it is fully lit.
+  var CLEAR = 2.1, LIT = 0.6;
+  // How far a column's height is smoothed over its neighbours, and what part of it is left a column later.
+  var SMOOTH = 9, FALL = Math.exp(-5 / 40);
 
   // The TV's sound as columns, each heard 5 ms after the one before. A slow swell where it cannot be read.
   function history() {
-    var MS = 5, data = new Uint8Array((COLUMNS + 1) * 16), latest = [0, 0, 0, 0, 0];
+    var MS = 5, points = new Float32Array((COLUMNS + 1) * 4), loud = new Float32Array(COLUMNS), high = new Float32Array(COLUMNS);
     // Columns made (it starts with a screen of silence), when the first was heard, and how far behind the sound to draw.
-    var made = COLUMNS, start = null, late = 0;
+    var made = COLUMNS, start = null, late = 0, last = 0, weights = [], fresh = 0;
     var since = NaN, waiting = false, askAt = 0, refused = 0, alone = false, heard = false, covered = false, stopped = false;
-    var changed = [];
-    function put(slot, c) {
-      for (var v = 0; v < 2; v++) for (var i = 0; i < 5; i++) data[slot * 16 + v * 8 + i] = c[i];
-      changed.push(slot);
+    for (var w = -SMOOTH, all = 0; w <= SMOOTH; w++) all += weights[w + SMOOTH] = Math.exp(-w * w / 24.5);
+    weights = weights.map(function (v) { return v / all; });
+    // Quick to rise with a beat, and softer to fall.
+    function push(v) {
+      last = Math.max(v, last * FALL);
+      loud[made++ % COLUMNS] = last;
     }
-    function at(column, c) {
-      var slot = column % COLUMNS;
-      put(slot, c);
-      if (!slot) put(COLUMNS, c);
+    // A column that is not there yet is as the last one was, until it is.
+    function of(list, n) { return list[Math.max(made - COLUMNS, Math.min(made - 1, n)) % COLUMNS]; }
+    // How high the line's edge is, reach from its middle: a pen of that size along the heights.
+    function edge(n, reach, side) {
+      var best = -1e9;
+      for (var i = -3; i <= 3; i++) {
+        var off = i / 3 * 0.97 * reach, near = Math.floor(off), part = off - near;
+        var y = of(high, n + near) * (1 - part) + of(high, n + near + 1) * part;
+        best = Math.max(best, side * y + Math.sqrt(reach * reach - off * off));
+      }
+      return Math.max(0, side * best);
     }
-    function push(c) {
-      // A column reaches as high as the next, so that a peak between two points of the screen is not lost.
-      if (made > COLUMNS) at(made - 1, latest.map(function (v, i) { return Math.max(v, c[i]); }));
-      at(made++, c);
-      latest = c;
+    // Works out the columns that are new, and those whose neighbours are, and hands over what changed.
+    function shape(changed) {
+      if (fresh === made) return;
+      var from = Math.max(made - COLUMNS, fresh - SMOOTH), n, i;
+      for (n = from; n < made; n++) {
+        var sum = 0;
+        for (i = -SMOOTH; i <= SMOOTH; i++) sum += weights[i + SMOOTH] * of(loud, n + i);
+        high[n % COLUMNS] = Math.pow(sum, 1.7) * WAVE_TALL;
+      }
+      from = Math.max(made - COLUMNS, from - 3);
+      for (n = from; n < made; n++) {
+        var slot = n % COLUMNS, four = [edge(n, CLEAR, 1), edge(n, LIT, 1), edge(n, LIT, -1), edge(n, CLEAR, -1)];
+        points.set(four, slot * 4);
+        // The first is there again after the last, for the line to go on to.
+        if (!slot) points.set(four, COLUMNS * 4);
+      }
+      fresh = made;
+      var a = from % COLUMNS, b = (made - 1) % COLUMNS;
+      if (!a || a > b) changed(0, points); else changed(a * 16, points.subarray(a * 4, (b + 1) * 4));
     }
     function answer(r) {
       waiting = false;
@@ -431,36 +445,34 @@
       late = Math.max(0, Math.min(LATEST_MS, Math.max(late - 1, now + SHOW_MS + MS - start - made * MS)));
       var gap = r.at - start - made * MS;
       if (Math.abs(gap) > BREAK_MS) {
-        for (var n = Math.min(COLUMNS, Math.round(gap / MS)); n > 0; n--) push([0, 0, 0, 0, 0]);
+        for (var n = Math.min(COLUMNS, Math.round(gap / MS)); n > 0; n--) push(0);
         start = r.at - made * MS;
         late = 0;
       } else start += gap * 0.1;
-      for (var i = 0; i + 10 <= r.cols.length; i += 10) {
-        push([0, 2, 4, 6, 8].map(function (k) { return parseInt(r.cols.substr(i + k, 2), 16); }));
-      }
-      since = r.from + r.cols.length / 10;
+      for (var i = 0; i + 2 <= r.cols.length; i += 2) push(parseInt(r.cols.substr(i, 2), 16) / 255);
+      since = r.from + r.cols.length / 2;
     }
     return {
       ask: function (now) {
         if (waiting || now < askAt) return;
         waiting = true;
-        askAt = now + POLL_MS;
+        askAt = now + (late ? WAVE_POLL_MS : POLL_MS);
         askLevels('wave&since=' + since, answer);
       },
       reach: function (now) {
         if (!alone) return;
         if (start === null || now - start - made * MS > COLUMNS * MS) start = now - made * MS;
         while (start + made * MS < now) {
-          var n = made - COLUMNS, swell = Math.pow(Math.sin(n * 0.0035), 2) * (0.8 + 0.2 * Math.sin(n * 0.09));
-          push([swell * 90, swell * 55, swell * 22, swell * 96, swell * 96]);
+          var n = made - COLUMNS;
+          push(Math.pow(Math.sin(n * 0.0035), 2) * (0.5 + 0.1 * Math.sin(n * 0.09)));
         }
       },
       // The column heard at this time.
       column: function (now) { return start === null ? made : (now - start) / MS; },
       late: function () { return late; },
       made: function () { return made; },
-      data: data,
-      changed: function () { var c = changed; changed = []; return c; },
+      points: points,
+      shape: shape,
       covered: function () { return covered; },
       heard: function () { return heard; },
       stop: function () { stopped = true; }
@@ -468,12 +480,17 @@
   }
 
   function waveform(gl, canvas) {
-    var wave = program(gl, WAVE_V, WAVE_F, ['aAt', 'aBand', 'aDown']);
+    var wave = program(gl, WAVE_V, WAVE_F, ['aAt', 'aHeight']);
     if (!wave) return null;
-    var sound = history(), points = new Float32Array((COLUMNS + 1) * 4), spots = {};
-    for (var i = 0; i <= COLUMNS; i++) points.set([i, 0, i, 1], i * 4);
-    var places = buffer(gl, gl.ARRAY_BUFFER, points), heights = buffer(gl, gl.ARRAY_BUFFER, sound.data);
-    ['uFrom', 'uSide', 'uMiddle', 'uSoft', 'uShown'].forEach(function (n) { spots[n] = gl.getUniformLocation(wave, n); });
+    var sound = history(), at = new Float32Array((COLUMNS + 1) * 8), joins = new Uint16Array(COLUMNS * 18), spots = {};
+    for (var c = 0; c <= COLUMNS; c++) at.set([c, 0, c, 1, c, 1, c, 0], c * 8);
+    for (c = 0; c < COLUMNS; c++) for (var k = 0; k < 3; k++) {
+      var p = c * 4 + k;
+      joins.set([p, p + 1, p + 4, p + 4, p + 1, p + 5], c * 18 + k * 6);
+    }
+    var places = buffer(gl, gl.ARRAY_BUFFER, at), heights = buffer(gl, gl.ARRAY_BUFFER, sound.points);
+    buffer(gl, gl.ELEMENT_ARRAY_BUFFER, joins);
+    ['uFrom', 'uSide', 'uMiddle', 'uShown'].forEach(function (n) { spots[n] = gl.getUniformLocation(wave, n); });
     var seconds = 0, pen = null, late = 0;
 
     function move(gone) {
@@ -486,15 +503,14 @@
 
     function draw() {
       gl.useProgram(wave);
+      gl.disableVertexAttribArray(2);
       gl.bindBuffer(gl.ARRAY_BUFFER, places);
       gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, heights);
-      gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 8, 0);
-      gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 8, 4);
-      if (sound.changed().length) gl.bufferSubData(gl.ARRAY_BUFFER, 0, sound.data);
+      gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 0, 0);
+      sound.shape(function (from, part) { gl.bufferSubData(gl.ARRAY_BUFFER, from, part); });
       // Never quite in one place, for an OLED panel.
       gl.uniform1f(spots.uMiddle, WAVE_AT + Math.sin(seconds * 0.034) * 0.03);
-      gl.uniform1f(spots.uSoft, 2.5 / (WAVE_HALF * canvas.height));
       gl.uniform1f(spots.uShown, Math.min(1, seconds));
       var end = sound.made() - 1, from = Math.max(Math.floor(pen) - ACROSS, end - COLUMNS + 1), turn = Math.floor(end / COLUMNS) * COLUMNS;
       [[from, Math.min(end, turn), turn - COLUMNS], [Math.max(from, turn), end, turn]].forEach(function (p) {
@@ -502,7 +518,7 @@
         gl.uniform1f(spots.uFrom, p[2] - pen);
         [1, -1].forEach(function (side) {
           gl.uniform1f(spots.uSide, side);
-          gl.drawArrays(gl.TRIANGLE_STRIP, (p[0] - p[2]) * 2, (p[1] - p[0] + 1) * 2);
+          gl.drawElements(gl.TRIANGLES, (p[1] - p[0]) * 18, gl.UNSIGNED_SHORT, (p[0] - p[2]) * 36);
         });
       });
     }
