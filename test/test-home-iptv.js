@@ -207,7 +207,7 @@ setTimeout(function () {
 
   var pauseAnswer, pauseAhead, endedPause = [];
   var canvas = { className: '', getContext: function () {
-    return { drawImage: function () {}, getImageData: function () { return { data: new Array(256).fill(255) }; } };
+    return { drawImage: function () {}, getImageData: function () { return { data: Array.apply(null, new Array(256)).map(function () { return 255; }) }; } };
   } };
   fakeVideo.pause = function () { this.paused = true; this.mutedAtPause = this.muted; };
   var liveUrl = '/api/iptv/relay?pl=pl1&key=x9&native=1';
