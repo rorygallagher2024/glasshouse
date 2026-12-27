@@ -2,7 +2,7 @@
 
 How Glasshouse compares with LG's own software, measured on the same TV under the same conditions. Where LG's is quicker, this page says so.
 
-Three TVs are used: an **LG B8** from 2018 (OLED65B8SLC, webOS 4.4.3), an **LG C1** from 2021 (OLED48C14LB, webOS 6.5.3), and an **LG C2** from 2022 (OLED42C24LA, webOS 9.2.2). An **LG 55EG910V** (webOS 2.2.3) is used [once](#on-webos-2), to see what Glasshouse costs an older TV.
+Most figures come from three TVs: an **LG B8** from 2018 (OLED65B8SLC, webOS 4.4.3), an **LG C1** from 2021 (OLED48C14LB, webOS 6.5.3), and an **LG C2** from 2022 (OLED42C24LA, webOS 9.2.2). An **LG 55EG910V** (webOS 2.2.3) is used only to see [what Glasshouse costs an older TV](#on-webos-2).
 
 ## At a glance
 
@@ -14,9 +14,9 @@ Three TVs are used: an **LG B8** from 2018 (OLED65B8SLC, webOS 4.4.3), an **LG C
 | | C2 | 3.2 s | 3.3 s | <span class="perf-even">About the same</span> |
 | **TV guide: time until programmes show** | C2 | 0.4 to 0.5 s | 1.1 to 1.2 s | <span class="perf-loss">2.6x slower</span> |
 | **Satellite: time to change channel** | B8 | 2.3 s | 2.4 s | <span class="perf-even">About the same</span> |
-| **Home: time to appear** | C1 | 93 ms | 291 ms | <span class="perf-loss">3.1x slower</span> |
+| **Home bar: time to appear** | C1 | 93 ms | 291 ms | <span class="perf-loss">3.1x slower</span> |
 | | C2 | 98 ms | 27 ms | <span class="perf-win">3.6x faster</span> |
-| **Home: memory** | C1 | 88.9 MB | 26.5 MB | <span class="perf-win">70% less memory</span> |
+| **Home bar: memory** | C1 | 88.9 MB | 26.5 MB | <span class="perf-win">70% less memory</span> |
 | | C2 | 54.8 MB | 32.4 MB | <span class="perf-win">41% less memory</span> |
 | **Inputs: time to appear** | B8 | 3.11 s | 57 ms | <span class="perf-win">54x faster</span> |
 | | C1 | 312 ms | 294 ms | <span class="perf-even">About the same</span> |
@@ -32,7 +32,9 @@ Three TVs are used: an **LG B8** from 2018 (OLED65B8SLC, webOS 4.4.3), an **LG C
 
 ## Does Glasshouse slow the TV down?
 
-No difference that matters was found on the B8, the oldest and slowest of the three. It was measured with Glasshouse running, and again on LG's software alone, with Glasshouse not started.
+Not noticeably while watching Live TV, on either of the two TVs where this was measured: the B8, and the older and slower 55EG910V. Each was measured with Glasshouse running, and again on LG's software alone.
+
+### On the B8
 
 | | LG's software alone | With Glasshouse |
 | --- | ---: | ---: |
@@ -44,11 +46,11 @@ No difference that matters was found on the B8, the oldest and slowest of the th
 
 The three screens are **LG's own in both columns**: this shows whether the rest of the TV is held up while Glasshouse runs. For Glasshouse's own Inputs and Settings beside LG's, see [Home, Inputs and Settings](#home-inputs-and-settings).
 
-The other way round, LG's content recognition did not slow this TV either: it took about 0.4% of one core while it ran. What it and LG's adverts do send, and to whom, is in [What LG's ACR does](ACR.md#what-one-tv-contacted).
+The other way round, LG's content recognition did not slow the B8 either: it took about 0.4% of one core while it ran. What it and LG's adverts do send, and to whom, is in [What LG's ACR does](ACR.md#what-one-tv-contacted).
 
 ### On webOS 2
 
-The 55EG910V has two processor cores and 914 MB of memory. With Live TV on, Glasshouse made no measurable difference to its speed. It was measured twice with Glasshouse running and twice with it stopped, in turn.
+The 55EG910V is the slowest TV on this page, with two processor cores and 914 MB of memory. With Live TV on, Glasshouse made no measurable difference to its speed. It was measured twice with Glasshouse running and twice with it stopped, in turn.
 
 | | Glasshouse stopped | Glasshouse running |
 | --- | ---: | ---: |
@@ -89,7 +91,7 @@ Satellite channels on the B8, in LG's Live TV and in Glasshouse with [Open TV ch
 
 ## Home, Inputs and Settings
 
-* **On the B8 and C2**, all three Glasshouse bars appear in under 60 milliseconds. LG's Inputs and Settings take 1 to 3 seconds.
+* **On the B8 and C2**, the median time to show each Glasshouse bar was under 60 milliseconds. LG's Inputs and Settings take 1 to 3 seconds.
 * **On the C1**, web pages take longer to appear. LG's Home is quicker there, Inputs is level, and Glasshouse Settings is still 3.7 times faster than LG's.
 * **LG's Home on the B8** is part of the TV's own system software, so it can't be timed or measured by itself.
 
@@ -128,10 +130,9 @@ These have no figure for LG's software yet, so they are not a comparison.
 | | B8 | C2 |
 | --- | ---: | ---: |
 | Going back to Glasshouse Home, while it is still loaded | 35 ms | 60 ms |
-| Opening the settings panel | 49 ms | 23 ms |
 | Work in the background while you watch, share of one processor core | 2.0% | 0.8% |
 
-The first two are the time until the TV reports the window on screen, without the remote's own delay.
+The Home figure measures a return to the full [Glasshouse Home](dashboard/home/index.md) launcher until the TV reports its window on screen. It excludes the remote’s delay. The Home comparison above measures [Glasshouse Bar](dashboard/launchers.md#glasshouse-bar).
 
 ## How it was measured
 
@@ -149,6 +150,8 @@ The first two are the time until the TV reports the window on screen, without th
     Changing channel was measured on the same day, over 18 changes in Glasshouse's way of playing them and 12 in LG's Live TV, through the same channels. The figures are the middle result of each round of six, from the moment the TV is told to change, without the remote's own delay.
 
 ??? note "Home, Inputs and Settings"
+
+    Home compares LG’s Home with Glasshouse Bar. Inputs measures the time to see the picker, excluding the wait for the new picture.
 
     Measured on 22 December 2026, from the TV's launch request (or the button press, for LG's input picker on the C1) until the TV reported the window on screen. Glasshouse's bars were preloaded, as they normally are. Memory is each app's own process (VmRSS).
 

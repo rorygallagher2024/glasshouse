@@ -53,9 +53,37 @@ int main(void) {
     e = key(HOME_KEY, 0); expect(filter_event(&f, &e, t + 100), HOME_UP, "slow taps");
   }
 
+  /* The volume keys go on where Home is taken, and Home where they are. */
+  f = (struct filter){0};
+  e = key(VOL_UP_KEY, 1); expect(filter_event(&f, &e, 0), PASS, "Volume Up goes on");
+  e = key(VOL_UP_KEY, 0); expect(filter_event(&f, &e, 0), PASS, "and its release");
+  f.volume = 1;
+  e = key(VOL_UP_KEY, 1); expect(filter_event(&f, &e, 0), VOL_UP, "Volume Up is taken");
+  e = key(VOL_UP_KEY, 2); expect(filter_event(&f, &e, 0), VOL_UP, "held, it steps on");
+  e = key(VOL_UP_KEY, 0); expect(filter_event(&f, &e, 0), DROP, "its release is dropped");
+  e = key(VOL_DOWN_KEY, 1); expect(filter_event(&f, &e, 0), VOL_DOWN, "Volume Down is taken");
+  e = key(VOL_DOWN_KEY, 0); expect(filter_event(&f, &e, 0), DROP, "and its release dropped");
+  e = key(103, 1); expect(filter_event(&f, &e, 0), PASS, "another key goes on");
+  for (int i = 0; i < 3; i++) {
+    e = key(HOME_KEY, 1); expect(filter_event(&f, &e, 100 + i * 300), PASS, "Home goes on");
+    e = key(HOME_KEY, 0); expect(filter_event(&f, &e, 200 + i * 300), PASS, "and three quick taps");
+  }
+
   e.type = EV_SYN_TYPE; e.code = SYN_DROPPED_CODE; e.value = 0;
   expect(filter_event(&f, &e, 40000), RELEASE, "lost events let go");
   e.code = 0; expect(filter_event(&f, &e, 40000), PASS, "SYN_REPORT goes on");
+
+  /* Power left down by a wake, alone or with another key. */
+  unsigned char keys[96] = {0};
+  expect(only_key_down(keys, sizeof keys, POWER_KEY), 0, "no key down");
+  keys[POWER_KEY / 8] = 1 << (POWER_KEY % 8);
+  expect(only_key_down(keys, sizeof keys, POWER_KEY), 1, "Power alone");
+  keys[VOL_UP_KEY / 8] |= 1 << (VOL_UP_KEY % 8);
+  expect(only_key_down(keys, sizeof keys, POWER_KEY), 0, "Power and Volume Up");
+  keys[VOL_UP_KEY / 8] = 0;
+  keys[POWER_KEY / 8] = 1 << (POWER_KEY % 8);
+  keys[HOME_KEY / 8 % 96] |= 1;
+  expect(only_key_down(keys, sizeof keys, POWER_KEY), 0, "Power and a key further on");
 
   if (failures) return 1;
   printf("homerelay filter: all checks pass\n");

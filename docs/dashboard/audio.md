@@ -2,9 +2,19 @@
 
 Change how the TV sounds, and see what your soundbar or receiver is getting.
 
-![Audio tab on a G3: sound output, digital format, balance, automatic volume and eARC](../screenshots/audio-g3-sound.png)
+## Where the sound goes
+
+![Simulated Dolby Digital Plus input with Dolby Atmos, six channels and an eARC connection](../screenshots/audio-path.png)
+
+The diagram shows what the TV can report. On some older TVs, including the 55EG910V on webOS 2, you’ll see just the selected sound output.
+
+A pulse follows incoming audio to the TV. It continues towards a soundbar or receiver when the TV reports an active ARC or eARC link and an outgoing format. Check the receiver’s display to confirm what arrived. The waveform is an illustration.
+
+HDMI channel information can stay on screen when playback pauses. When the source identifies individual speakers, the small seating diagram shows their positions.
 
 ## Sound
+
+![Audio tab on a G3: sound output, digital format, balance, automatic volume and eARC](../screenshots/audio-g3-sound.png)
 
 LG's own sound settings in one place. You see only the ones your TV has.
 
@@ -34,7 +44,7 @@ Five bands from bass to treble. It works only in the **Standard** sound mode, on
 
 | Setting | What it does |
 | :-- | :-- |
-| **Look** | LG's own volume bar, a **Dial** or a **Slim bar**. Not on webOS 4 or 11. |
+| **Look** | LG's own volume bar, a **Dial** or a **Slim bar**. Not on webOS 4. On webOS 11 it is for a sound system's volume only, with [looks of its own](#show-the-sound-systems-volume). |
 | **Dimmer in HDR** | Makes the dial or slim bar darker while HDR plays |
 | **Show the sound system's volume** | Shows your soundbar's or receiver's real level |
 | **Dim the picture while muted** | Darkens the screen while the sound is muted, such as during adverts |
@@ -43,15 +53,16 @@ Five bands from bass to treble. It works only in the **Standard** sound mode, on
 
 With a soundbar or receiver on HDMI ARC or eARC, the TV's volume bar often shows the wrong number. This setting shows the real one.
 
-It works where your sound system tells the TV its level, or with a [Sonos soundbar](#sonos-soundbars) you have connected here. The first reading may come only after you press a volume button.
+It works where your sound system tells the TV its level, or with a [Sonos soundbar](#sonos-soundbars) you have connected here. On supported TVs, Glasshouse asks for the volume when the ARC reader starts. If the sound system doesn’t reply, press a volume button to get the first reading.
 
 ??? note "Good to know"
 
-    * On webOS 11, Glasshouse shows a bar of its own at the right edge, and hides LG's.
+    * On webOS 11, Glasshouse shows a display of its own, and hides LG's. **Look** makes it an upright **Pill** or a **Dial** at the right edge, or a **Dial, bottom right**.
     * On webOS 4, the TV's bar can't be changed, but the dashboard shows the right level.
-    * With a Sonos, the level follows a moment after each press. A change made in the Sonos app shows at the next press.
+    * With a [Sonos](#sonos-soundbars), the volume buttons move the soundbar by 1 instead of 2, and changes made in the Sonos app show too. If a firewall is between them, let the soundbar reach port 8083 on the TV. Set the firewall to reject the soundbar's other connections to the TV, not just drop (silently block) them. A rejected connection fails at once, but with a dropped one the soundbar waits about 15 seconds for an answer, and changes show late. The remote's buttons need the Homebrew Channel package.
+    * If a Sonos stops answering, presses do nothing for about two seconds, and then work as they did before.
     * The dashboard shows a dash until the first reading, and **−** and **+** in place of the slider.
-    * Home Assistant's volume still shows the TV's own count.
+    * Home Assistant's volume shows the TV's own count, except with a Sonos, where it shows the soundbar's level.
     * If the sound system never reports its level, switch this off to get the slider back.
 
 ## Bluetooth audio

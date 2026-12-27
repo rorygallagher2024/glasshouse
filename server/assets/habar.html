@@ -572,6 +572,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       document.documentElement.classList.toggle('blue-grey', j.surfaceTone === 'blue-grey');
       document.documentElement.classList.toggle('tone-black', j.surfaceTone === 'black');
       document.documentElement.classList.toggle('transparent', j.transparentBars === true);
+      // Smooth scrolling, on the Home tab: off, the row jumps, as Glasshouse Bar's does.
+      var glide = j.smoothScroll === false ? 'none' : '';
+      if ($('row').style.transition !== glide) $('row').style.webkitTransition = $('row').style.transition = glide;
       showClock = j.showClock !== false;
       showHints = j.showHints !== false;
       notePage(j.page);

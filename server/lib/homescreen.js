@@ -26,7 +26,7 @@ var fs = require('fs');
 var path = require('path');
 var msg = require('./say').msg;
 
-var LAYOUTS = [require('./homescreen-webos9'), require('./homescreen-webos10')];
+var LAYOUTS = [require('./homescreen-webos9'), require('./homescreen-webos10'), require('./homescreen-webos11')];
 var INPUTS = ['hdmi1', 'hdmi2', 'hdmi3', 'hdmi4'];
 var APP_PREFIX = 'com.webos.app.';
 

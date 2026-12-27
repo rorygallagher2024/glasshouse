@@ -360,7 +360,9 @@ function answer(query, reply, mine, cb) {
       for (var app in t.items) {
         if (!byId[app]) continue;
         items[app] = t.items[app];
-        on.push({ id: app, title: byId[app].title, icon: byId[app].icon ? '/api/home/icon?id=' + encodeURIComponent(app) : null });
+        var shown = { id: app, title: byId[app].title, icon: byId[app].icon ? '/api/home/icon?id=' + encodeURIComponent(app) : null };
+        if (byId[app].icon && byId[app].color) shown.color = byId[app].color;
+        on.push(shown);
       }
       if (!on.length) { elsewhere++; return; }
       var id = gen + '.' + out.length;

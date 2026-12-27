@@ -52,7 +52,7 @@ Under **Updates**, **Check for updates daily** looks once a day on its own, and 
 | The screen saver and how long before the TV switches off, and Dim the picture while muted | LG's On and Off Timers |
 | [Add-on](../../dashboard/addons.md) settings, for the add-ons the TV has | Add-ons themselves, which are installed from the catalog |
 |, | Hue Sync app settings, which belong to Hue Sync, and Hue Sync/PicCap streaming actions |
-| Glasshouse Home's layout | Whether Glasshouse Home is on, whether the TV starts on it or on Glasshouse IPTV, a custom launcher, wallpaper pictures and IPTV playlists, which can hold logins |
+| Glasshouse Home's layout | Whether Glasshouse Home is on, whether the TV starts on it or on Glasshouse IPTV, whether an app that closes returns to the last input, a custom launcher, wallpaper pictures and IPTV playlists, which can hold logins |
 | Logging, the log server, the time server, watch time and daily backups being on, screen glow being allowed, the browser saved web pages open in, Prometheus, the daily update check, Ask on the TV and the screenshot storage target, and the controls chosen for Glasshouse Settings | Who can reach the dashboard (password, port, host, token, controls), MQTT, Home Assistant API, per-screen-saver entity, colour and random pool choices, the TV's name, the experimental switches, the screenshot opt-in, and watch time itself |
 
 Backups save the presses and holds underneath **Use number keys for navigation**. Restoring a backup updates those choices and leaves the switch as it is. If navigation is on, the restored choices take effect when you turn it off.
@@ -71,7 +71,7 @@ Nothing here needs changing for everyday use.
 
 ### Network
 
-* **Dashboard port** is the port the dashboard answers on, 8080 unless changed. Change it when another app on the TV needs 8080 (Stremio's background service binds it, and fails to start while the dashboard holds it). Saving checks the port is free, writes `port` to `config.json` and restarts the server; the page then opens on the new address. The TV apps that open the dashboard follow the new port at the server's next start.
+* **Dashboard port** is the port the dashboard answers on, 8080 unless changed. Change it when another app on the TV needs 8080 (Stremio's background service binds it, and fails to start while the dashboard holds it). Saving checks the port is free and leaves room for the three Glasshouse uses after it, writes `port` to `config.json` and restarts the server; the page then opens on the new address. The TV apps that open the dashboard follow the new port at the server's next start.
 * **Set the clock from a time server** switches the TV over to [a time server on the local network](../../ntp.md), for networks that run one. Switched on, it asks for the server's address. Switched off, the address is kept for next time.
 
 ### Touchpad
@@ -87,4 +87,4 @@ Nothing here needs changing for everyday use.
 
 ### Experimental features
 
-Hiding built-in apps from the Home screen, custom screen savers on webOS 11 and later, the Home screen layout on webOS 10, and [120 frames a second](../../120hz.md) on a TV that allows it. See [Experimental features](../../experimental.md) for why they are experimental.
+Hiding built-in apps from the Home screen, custom screen savers on webOS 11 and later, the Home screen layout on webOS 10 and 11, and [120 frames a second](../../120hz.md) on a TV that allows it. See [Experimental features](../../experimental.md) for why they are experimental.
