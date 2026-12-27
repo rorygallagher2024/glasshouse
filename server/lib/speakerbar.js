@@ -161,6 +161,7 @@ function setArc(now) {
 function powerChanged(raw) {
   var state = names.powerState(raw);
   var on = state.systemOn && state !== names.POWER_STATES.prepared;
+  if (sonosVolumeLib) sonosVolumeLib.powerChanged(on);
   if (powered === on) return;
   powered = on;
   if (!running || !arc || !device || source !== device) return;

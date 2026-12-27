@@ -80,7 +80,7 @@ var cec = {
   stop: function () { this.following = false; }
 };
 
-var events = { onEvent: null, subscribe: function (target, onEvent) { this.onEvent = onEvent; this.target = target; return { stop: function () { events.onEvent = null; }, reconnect: function () { events.again++; } }; }, again: 0, target: null };
+var events = { onEvent: null, subscribe: function (target, onEvent) { this.onEvent = onEvent; this.target = target; return { stop: function () { events.onEvent = null; }, reconnect: function () { events.again++; events.paused = false; }, pause: function () { events.paused = true; } }; }, again: 0, paused: false, target: null };
 var levels, first, muted, lost, on, paired; // first: a level read before any key
 function start() {
   bar = { id: ID, volume: 20, mute: 0, delay: 20, gone: false, status: 200 };
@@ -455,6 +455,26 @@ step('a level changed while the TV slept is known once it wakes, and is not draw
       next();
     }, 500);
   }, 100);
+});
+
+step('the events are given up in standby, also where followed from then, and taken up as the TV comes on', function (next) {
+  events.paused = false;
+  overArc();
+  speakerBar.powerChanged('Active');
+  speakerBar.powerChanged('Screen Saver');
+  assert.strictEqual(events.paused, false);
+  speakerBar.powerChanged('Active Standby');
+  assert.strictEqual(events.paused, true);
+  events.paused = false;
+  output('tv_speaker');
+  output('external_arc');
+  assert.strictEqual(events.paused, true, 'ARC back while in standby');
+  events.again = 0;
+  speakerBar.powerChanged('Active');
+  speakerBar.powerChanged('Screen Off');
+  assert.strictEqual(events.paused, false);
+  assert.strictEqual(events.again, 1);
+  next();
 });
 
 step('a level told of again after a quiet one is a change', function (next) {

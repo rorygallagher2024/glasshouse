@@ -124,6 +124,7 @@ step('a post from another device, for another subscription or of another kind is
 });
 
 step('it is renewed before it lapses, and one refused is made again at once', function (next) {
+  setTimeout(function () { post(changed(29, 0), { seq: '0' }); }, 100);
   setTimeout(function () {
     assert.deepEqual(methods(), ['SUBSCRIBE', 'SUBSCRIBE uuid:sub1']);
     status = function (o) { return o.headers.SID ? 412 : 200; };
@@ -131,7 +132,7 @@ step('it is renewed before it lapses, and one refused is made again at once', fu
       assert.deepEqual(methods().slice(2), ['SUBSCRIBE uuid:sub1', 'SUBSCRIBE']);
       assert.strictEqual(servers[0].open, false);
       post(changed(30, 0));
-      assert.strictEqual(events.length, 1, 'the new one is followed');
+      assert.strictEqual(events.length, 2, 'the new one is followed');
       next();
     }, sonosEvents.RENEW_MS);
   }, sonosEvents.RENEW_MS + 60000);
@@ -164,26 +165,56 @@ step('asked to, or once the TV has another address, it subscribes afresh', funct
   }, 100);
 });
 
-step('no first event is logged once, and so is one that comes after that', function (next) {
+step('where no first event comes, that is logged once and the subscription ended until asked again', function (next) {
   var log = console.log, said = [];
   console.log = function (line) { said.push(line); };
   setTimeout(function () {
     assert.deepEqual(said, [], 'not while it may only be late');
+    assert.deepEqual(methods(), ['SUBSCRIBE']);
     setTimeout(function () {
       assert.strictEqual(said.length, 1);
-      assert(/no event from the soundbar at 192\.168\.1\.6 yet.*port 8083 /.test(said[0]), said[0]);
-      sub.reconnect();
+      assert(/no event came from the soundbar at 192\.168\.1\.6;.*port 8083 /.test(said[0]), said[0]);
+      assert.deepEqual(methods(), ['SUBSCRIBE', 'UNSUBSCRIBE uuid:sub1']);
+      assert.strictEqual(servers[0].open, false);
       setTimeout(function () {
-        assert.strictEqual(said.length, 1, 'not again for the next one');
-        post(changed(20, 0), { seq: '0' });
-        post(changed(21, 0));
-        console.log = log;
-        assert.strictEqual(said.length, 2, 'once');
-        assert(/arriving now/.test(said[1]));
-        next();
-      }, sonosEvents.SILENT_MS + 100);
+        assert.strictEqual(asked.length, 2, 'not tried again by itself');
+        sub.reconnect();
+        setTimeout(function () {
+          assert.strictEqual(said.length, 1, 'nor logged for the next one');
+          assert.strictEqual(asked.length, 4);
+          sub.reconnect();
+          setTimeout(function () {
+            post(changed(20, 0), { seq: '0' });
+            console.log = log;
+            assert(/arriving now/.test(said[1]));
+            next();
+          }, 100);
+        }, sonosEvents.SILENT_MS + 100);
+      }, sonosEvents.RENEW_MS * 2);
     }, 200);
   }, sonosEvents.SILENT_MS - 100);
+});
+
+step('paused, it ends the subscription, also one still being made, until asked again', function (next) {
+  setTimeout(function () {
+    sub.pause();
+    sub.reconnect();
+    sub.pause();
+    setTimeout(function () {
+      assert(servers.every(function (s) { return !s.open; }));
+      assert.strictEqual(events.length, 0);
+      var ended = asked.filter(function (a) { return a.method === 'UNSUBSCRIBE'; }).length;
+      assert.strictEqual(ended, asked.length - ended, 'each one made is ended');
+      status = function (o) { if (o.method === 'SUBSCRIBE') process.nextTick(sub.pause); return 200; };
+      sub.reconnect();
+      setTimeout(function () {
+        assert.deepEqual(methods().slice(-2), ['SUBSCRIBE', 'UNSUBSCRIBE uuid:sub' + sids], 'answered as it was paused');
+        status = function () { return 200; };
+        sub.reconnect();
+        setTimeout(function () { post(changed(33, 0)); assert.strictEqual(events.length, 1); next(); }, 100);
+      }, sonosEvents.RENEW_MS);
+    }, sonosEvents.RENEW_MS);
+  }, 100);
 });
 
 step('an event in time logs nothing', function (next) {

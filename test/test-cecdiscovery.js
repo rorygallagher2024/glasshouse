@@ -33,7 +33,7 @@ function source() {
     active: false, target: function () { return paired; }, hasLog: function () { return log; },
     isQuiet: function () { return quiet; }, check: function (cb) { cb(true); }, targetChanged: function () { return false; },
     start: function (opts) { this.active = true; this.report = opts.onLevel; },
-    stop: function () { this.active = false; }
+    stop: function () { this.active = false; }, powerChanged: function () {}
   };
 }
 var lg = source(), sonos = source();

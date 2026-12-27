@@ -13,8 +13,12 @@
  * which goes on while the TV is suspended and timers do not. One refused is
  * made again at once, and one that fails is tried again every RETRY_MS. The
  * soundbar answers one even where it cannot reach the TV, as past a firewall,
- * so a first event not there after SILENT_MS is logged, and so is one that comes
- * after that: a Sonos Arc held some back for 30 s.
+ * so where no first event has come after SILENT_MS (a Sonos Arc held some back
+ * for 30 s), that is logged and the subscription ended until reconnect().
+ *
+ * None is left behind where the TV cannot be reached, in standby either: a
+ * soundbar waits for a subscriber that does not answer before it tells the next,
+ * which makes everyone else's events late (music-assistant/support#6536).
  *
  * Strict ES5: runs on node 0.10 and 0.12.
  */
@@ -131,6 +135,7 @@ function subscribe(target, onEvent) {
   var stopped = false;
   var failing = false;       // logged once for each outage
   var connecting = false;
+  var attempt = 0;           // the connection under way, or made; an answer for an earlier one is dropped
   var host = null;
   var listenAddress = '';    // the TV's, which the soundbar posts to
   var server = null;
@@ -151,7 +156,6 @@ function subscribe(target, onEvent) {
 
   function failed(err) {
     connecting = false;
-    if (stopped) return;
     closeServer();
     if (!failing) console.log('sonosevents: not subscribed (' + (err && err.message || err) + '); trying again');
     failing = true;
@@ -183,7 +187,6 @@ function subscribe(target, onEvent) {
 
   function subscribed(newSid) {
     connecting = false;
-    if (stopped) return unsubscribe(newSid);
     sid = newSid;
     renewedAt = Date.now();
     failing = false;
@@ -193,33 +196,37 @@ function subscribe(target, onEvent) {
   }
 
   function noteSilence() {
-    if (heard || silent) return;
+    if (heard) return;
+    if (!silent) {
+      console.log('sonosevents: subscribed, but no event came from the soundbar at ' + host + '; ' +
+        'a firewall may keep it from reaching port ' + server.address().port + ' on the TV. Tried again when the TV next wakes');
+    }
     silent = true;
-    console.log('sonosevents: subscribed, but no event from the soundbar at ' + host + ' yet; ' +
-      'if none comes, a firewall may keep it from reaching port ' + server.address().port + ' on the TV');
+    pause();
   }
 
   function unsubscribe(which) {
     if (which) request(host, 'UNSUBSCRIBE', { SID: which }, function () {});
   }
 
-  function listen(address, port) {
+  function listen(address, port, mine) {
     listenAddress = address;
     heard = false;
     var opened = http.createServer(receive);
     server = opened;
     function notOpened(err) {
-      if (stopped || server !== opened) return;
+      if (server !== opened) return;
       if (err.code !== 'EADDRINUSE' || port === 0) return failed(err);
       if (!portTaken) console.log('sonosevents: port ' + port + ' is taken; using one the system picks');
       portTaken = true;
-      listen(address, 0);
+      listen(address, 0, mine);
     }
     opened.on('error', notOpened);
     opened.listen(port, address, function () {
-      if (stopped || server !== opened) return;
+      if (server !== opened) return;
       var callback = 'http://' + address + ':' + server.address().port + '/notify';
       request(host, 'SUBSCRIBE', { CALLBACK: '<' + callback + '>', NT: 'upnp:event', TIMEOUT: 'Second-' + LEASE_S }, function (err, newSid) {
+        if (mine !== attempt) return unsubscribe(newSid);
         if (err || !newSid) return failed(err || new Error('no subscription id'));
         subscribed(newSid);
       });
@@ -229,16 +236,17 @@ function subscribe(target, onEvent) {
   function connect() {
     if (stopped || connecting) return;
     connecting = true;
+    var mine = ++attempt;
     clearTimeout(retryTimer);
     closeServer();
     sonos.resolve(target, function (err, device) {
-      if (stopped) return;
+      if (mine !== attempt) return;
       if (err) return failed(err);
       host = device.host;
       localAddressFor(host, function (addressErr, address) {
-        if (stopped) return;
+        if (mine !== attempt) return;
         if (addressErr) return failed(addressErr);
-        listen(address, eventPort());
+        listen(address, eventPort(), mine);
       });
     });
   }
@@ -248,6 +256,15 @@ function subscribe(target, onEvent) {
     if (stopped || connecting) return;
     unsubscribe(sid);
     connect();
+  }
+
+  // Ends the subscription until reconnect().
+  function pause() {
+    attempt++;
+    connecting = false;
+    clearTimeout(retryTimer);
+    unsubscribe(sid);
+    closeServer();
   }
 
   function renewWhenDue() {
@@ -266,13 +283,12 @@ function subscribe(target, onEvent) {
 
   return {
     reconnect: reconnect,
+    pause: pause,
     stop: function () {
       if (stopped) return;
       stopped = true;
       clearInterval(checkTimer);
-      clearTimeout(retryTimer);
-      unsubscribe(sid);
-      closeServer();
+      pause();
     }
   };
 }

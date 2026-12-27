@@ -69,6 +69,7 @@ var muteCbs = [];            // and of the mute
 var followed = null;         // the soundbar the levels here are of
 var lastDirectCmdMs = 0;
 var justWoke = false;        // nothing has been answered since the TV woke
+var asleep = false;          // the TV is in standby
 // Bumped as a read ends or is given up on: a late answer is dropped.
 var gen = 0;
 // The same for writes, which a read must not cut short.
@@ -354,6 +355,7 @@ function init(opts) {
   followed = null;
   forgetLevel();
   justWoke = false;
+  asleep = false;
   lastDirectCmdMs = 0;
 }
 
@@ -367,9 +369,19 @@ function forgetLevel() {
 // read, and subscribed to again, which tells it too where the network is not back for the read.
 function woke() {
   justWoke = true;
+  asleep = false;
   if (!onLevel) return;
   if (eventSub) eventSub.reconnect();
   readQuietly();
+}
+
+// Whether the TV is on. In standby the soundbar cannot reach it, so the events are given up until it is on again.
+function powerChanged(on) {
+  if (asleep === !on) return;
+  asleep = !on;
+  if (!eventSub) return;
+  if (on) eventSub.reconnect();
+  else eventSub.pause();
 }
 
 function sameSoundbar(a, b) {
@@ -402,6 +414,7 @@ function start(opts) {
     eventSub = sonosEvents.subscribe(curTarget, function (ev) {
       if (sameSoundbar(targetFn(), curTarget)) applyUpdate(ev.level, ev.muted, ev.initial);
     });
+    if (asleep) eventSub.pause();
   }
 }
 
@@ -425,6 +438,7 @@ module.exports = {
   setVolume: setVolume,
   setMute: setMute,
   woke: woke,
+  powerChanged: powerChanged,
   isQuiet: function () { return isQuiet(targetFn()); },
   MAX_STEP: MAX_STEP,
   ANSWER_MS: ANSWER_MS,
