@@ -8550,6 +8550,19 @@ async function visitBrightnessKeySettings(browser, base, problems) {
     await open();
     if (await heading.count() || await stepSel.count() || await styleSel.count()) fail('the section shows with no key set to Brightness');
 
+    // The same list can be paired with different handsets. A mixed set stays generic.
+    for (const [ids, family] of [[['MR18'], 'classic'], [['MR22N'], 'pad'], [['MR25GA'], 'compact'],
+      [['MR18', 'MR25GA'], 'generic'], [['unknown'], 'generic'], [[], 'generic']]) {
+      await page.evaluate(ids => {
+        appsData.remoteKeys.remotes = { selected: ids.map(id => ({ id, title: id })) };
+        appsData.remoteKeys.keys.push({ key: 'guide', title: 'Guide', action: 'lg' });
+        renderRemoteKeys(appsData);
+        appsData.remoteKeys.keys.pop();
+      }, ids);
+      if (!await page.locator('#rk-handset.rk-' + family).count()) fail('wrong diagram for ' + ids.join(','));
+    }
+    await open();
+
     // Both entry points use the same picker and reflect the saved mapping.
     await page.locator('#rk-handset [data-remote-key="green"]').click();
     await page.locator('#rk-inspector [data-map-key="green"]').waitFor();

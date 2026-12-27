@@ -52,7 +52,7 @@ The unit tests run on Node 0.10, 0.12, 8, 16, 20 and 24, as TVs come with very d
 
 The browser checks include the [Privacy overview](details/testing.md#privacy-overview) and its shortcuts with voice recognition left on.
 
-The [Remote diagram check](details/testing.md#remote-diagram) changes a mapping and checks the same button in the list.
+The [Remote diagram check](details/testing.md#remote-diagram) checks the handset shapes and generic fallback, changes a mapping and checks the same button in the list.
 
 ## Writing a test
 
