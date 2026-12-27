@@ -10,10 +10,9 @@
  * and not late by the time a reading takes. Elsewhere, or in silence, a slow light passes through the house and slow rings leave it.
  * Loaded by home-iptv-ui.js once one of these radio screens is chosen. Strict ES5.
  *
- * RadioScene.start(canvas, { look: 'wireframe' or 'waveform', hidden: function, still: function }) gives { stop },
+ * RadioScene.start(canvas, { look: 'wireframe' or 'waveform', hidden, covered: functions }) gives { stop },
  * or null where the TV cannot draw it. Nothing is drawn or asked for while
- * hidden() is true. While still() is, the last picture stays and the sound is
- * followed, so that it goes on in time with the music.
+ * hidden() is true. While covered() is, it is drawn at half size.
  */
 (function () {
   'use strict';
@@ -289,6 +288,9 @@
     var sound = listener(), bands = new Float32Array(BAYS), rings = new Float32Array(RINGS), past = new Float32Array(RINGS + 1);
     var seconds = 0, ringAt = 0, base = 0, level = 0, pulse = 0;
 
+    // As on the page. The canvas itself is smaller while something covers it.
+    var size = { width: canvas.width, height: canvas.height };
+
     function common(i) {
       var turn = 0.62 + seconds * 0.07;
       gl.uniform2f(spots['uTurn' + i], Math.sin(turn), Math.cos(turn));
@@ -313,7 +315,7 @@
       gl.useProgram(lines);
       common(0);
       gl.uniform1fv(spots.uRing0, rings);
-      gl.uniform2f(spots.uSize0, canvas.width, canvas.height);
+      gl.uniform2f(spots.uSize0, size.width, size.height); // lines as thick at half size
       gl.bindBuffer(gl.ARRAY_BUFFER, ends);
       gl.enableVertexAttribArray(1);
       gl.enableVertexAttribArray(2);
@@ -542,16 +544,23 @@
     var step = 0, behind = 0;
     // When the next frame may be drawn: with screen120Hz (lib/fastscreen.js) the web engine asks for hundreds a second.
     var due = 0;
+    var width = canvas.width, height = canvas.height;
 
+    // Setting a canvas's size clears it, so only in a frame that is then drawn.
+    function fit() {
+      var by = opts.covered && opts.covered() ? 0.5 : 1;
+      if (canvas.width === width * by) return;
+      canvas.width = width * by;
+      canvas.height = height * by;
+    }
     function next(now) {
       frame = 0;
       if (stopped) return;
-      var still = !!opts.still && opts.still();
-      if (opts.hidden() || sound.covered() || still) {
+      if (opts.hidden() || sound.covered()) {
         last = counted = took = 0;
         if (!opts.hidden()) sound.ask(Date.now());
         sound.reach(Date.now() + SHOW_MS);
-        timer = setTimeout(function () { frame = requestAnimationFrame(next); }, still ? 100 : 300);
+        timer = setTimeout(function () { frame = requestAnimationFrame(next); }, 300);
         return;
       }
       frame = requestAnimationFrame(next);
@@ -566,6 +575,7 @@
       sound.ask(Date.now());
       sound.reach(Date.now() + SHOW_MS);
       scene.move(even(gone));
+      fit();
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT);
       scene.draw();
