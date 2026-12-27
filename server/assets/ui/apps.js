@@ -801,7 +801,7 @@ function renderRemoteMap() {
   const paired = remotes && (remotes.selected && remotes.selected.length ? remotes.selected : remotes.detected);
   const model = paired && paired.length === 1 && !remotes.unknown && paired[0];
   const family = model && ({
-    MR18: 'classic', MR20: 'classic', MR21N: 'pad', MR22N: 'pad', MR23: 'pad', MR24N: 'pad',
+    MR18: 'classic', MR19: 'classic', MR20: 'classic', MR21N: 'pad', MR22N: 'pad', MR23: 'pad', MR24N: 'pad',
     MR25GA: 'compact', MR26GA: 'compact', MR26GABR: 'compact', MR26GC: 'compact'
   })[model.id];
   const compact = family === 'compact', classic = family === 'classic';
@@ -854,11 +854,12 @@ function renderRemoteMap() {
     const outline = 'M84 1C50 1 27 21 22 49C-7 245 -6 457 26 631Q27 637 32 637H136Q141 637 142 631C174 457 175 245 146 49C141 21 118 1 84 1Z';
     const shell = `<svg class="rk-shell" aria-hidden="true" viewBox="0 0 168 638"><path d="${outline}"/><path d="M6 397C12 521 49 603 84 603S156 521 162 397"/></svg>`;
     const zoom = glyph('M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M15 15l6 6M7 10h6M10 7v6');
+    const movies = cap('movies',glyph('M3 5h18v14H3ZM3 10h18M6 5l3 5m3-5 3 5'));
     layout = shell + band('top',power,cap('','STB')) + digits() + rockers(mute + mic()) +
       band('lower',home,settings()) + wheel + band('back',back,guide()) +
       band('shortcuts',cap('netflix','Netflix'),input(),cap('amazon','Prime')) + colours() +
-      band('media',cap('', '▷'),cap('', 'Ⅱ'),model.id === 'MR18' ? cap('livezoom',zoom) :
-        cap('movies',glyph('M3 5h18v14H3ZM3 10h18M6 5l3 5m3-5 3 5')));
+      band('media',...(model.id === 'MR18' ? [cap('teletext','Text'),cap('textoption','T.Opt'),cap('livezoom',zoom)] :
+        model.id === 'MR19' ? [movies,cap('', '▷'),cap('', 'Ⅱ')] : [cap('', '▷'),cap('', 'Ⅱ'),movies]));
   } else if (family) {
     const grid = glyph('M4 4h3v3H4ZM11 4h3v3h-3ZM18 4h3v3h-3ZM4 11h3v3H4ZM11 11h3v3h-3ZM18 11h3v3h-3ZM4 18h3v3H4ZM11 18h3v3h-3ZM18 18h3v3h-3Z');
     layout = band('top',power) + digits() + rockers(mute) +
