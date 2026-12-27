@@ -2364,6 +2364,8 @@
  "adv.onTimer.time": {"text": "Uhrzeit des Einschalt-Timers", "from": "On Timer time"},
  "adv.piccap": {"text": "PicCap aktiviert", "from": "PicCap Enabled"},
  "adv.power": {"text": "Energie", "from": "Power"},
+ "adv.whenOff": {"from": "When the TV is off", "text": "Bei ausgeschaltetem Fernseher"},
+ "adv.reachable": {"from": "Dashboard and Home Assistant", "text": "Dashboard und Home Assistant"},
  "adv.powerStandby": {"text": "Energie und Standby", "from": "Power & standby"},
  "adv.quickBoot": {"text": "Quick Boot", "from": "Quick Boot"},
  "adv.quickBoot.desc": {"text": "Beim Ausschalten geht der Fernseher in einen leichten Schlaf, statt herunterzufahren, dadurch startet er schneller. LG nennt das Quick Start+.", "from": "Switching off puts the TV into a light sleep rather than shutting it down, so it comes back on faster. LG calls this Quick Start+."},

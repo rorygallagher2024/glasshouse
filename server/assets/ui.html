@@ -1075,22 +1075,52 @@
   </div>
   <div data-adv-sub="power">
   <div class="pv-sec" data-t="adv.powerStandby">Power &amp; standby</div>
+  <div id="standby-preview" hidden>
+    <svg class="standby-tv" viewBox="0 0 300 175" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <linearGradient id="standby-glass" x2=".9" y2="1">
+          <stop stop-color="currentColor" stop-opacity=".13"/><stop offset="1" stop-color="currentColor" stop-opacity=".015"/>
+        </linearGradient>
+      </defs>
+      <g transform="translate(22 0) scale(.85 1)">
+        <g opacity=".3" stroke-width=".8">
+          <path d="M12 142l214 25m-175-36 235 24M35 148l66-23m101 44 60-24"/>
+        </g>
+        <path d="M120 114v20l-31 8 102 11 25-9-42-6v-18M89 142v3l102 11 25-9v-3m-25 9v3m-71-22 54 5" stroke-opacity=".72" fill="url(#standby-glass)"/>
+        <path d="M33 19l6-3 224-11 5 2v127l-6 4M263 10l5-3" stroke-opacity=".55"/>
+        <path d="M34 19l227-11q2 0 2 2v126q0 2-2 2L34 119q-2 0-2-2V21q0-2 2-2Z" fill="var(--bg)" stroke-width="1.5"/>
+        <path d="M36 23l223-11v121L36 115Z" stroke-opacity=".32" fill="url(#standby-glass)"/>
+        <path d="M139 129l14 1" stroke-width="2" class="standby-led"/>
+      </g>
+      <g transform="translate(146 69) skewY(1) scale(.94 1)" stroke-width="2.1">
+        <g class="standby-signal">
+          <circle cy="13" r="2.6" fill="currentColor" stroke="none"/>
+          <path d="M-8 6Q0-2 8 6"/><path d="M-15-1Q0-15 15-1"/><path d="M-22-8Q0-28 22-8"/>
+        </g>
+        <g class="standby-dial">
+          <circle r="24" stroke-width="1.2"/><circle r="20" stroke-dasharray="1 9.47" stroke-width="1"/>
+          <path d="M-10-6 0 0 12-9"/>
+          <path class="standby-hand" d="M0 4V-17" stroke-width="1"/>
+        </g>
+        <path class="standby-moon" stroke-width="1.5" d="M-3-19A19 19 0 1 0 18 6 17 17 0 0 1-3-19Z"/>
+      </g>
+    </svg>
+    <div class="standby-info">
+      <div class="standby-title" data-t="adv.whenOff">When the TV is off</div>
+      <div id="standby-summary"></div>
+      <div id="standby-schedule" hidden>
+        <div class="standby-legend">
+          <div><i></i><span data-t="adv.reachable">Dashboard and Home Assistant</span><b id="standby-online"></b></div>
+          <div><i class="standby-sleep"></i><span data-t="adv.nightlyOff">Nightly power-down</span><b id="standby-offline"></b></div>
+        </div>
+        <div class="standby-day" dir="ltr" aria-hidden="true">
+          <div class="standby-band"><i class="standby-sleep"></i><i class="standby-sleep"></i></div>
+          <div class="standby-scale"></div>
+        </div>
+      </div>
+    </div>
+  </div>
   <div class="prot-table">
-    <div class="prot-row" id="row-quickboot" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="adv.quickBoot">Quick Boot</div>
-        <div class="prot-desc" data-t="adv.quickBoot.desc">Switching off puts the TV into a light sleep rather than shutting it down, so it
-          comes back on faster. LG calls this Quick Start+.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="btn_quickboot" onclick="toggleQuickBoot()">&mdash;</button></div>
-    </div>
-    <div class="prot-row" id="row-btstandby" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="adv.btStandby">Bluetooth off while the TV is off (experimental)</div>
-        <div class="prot-desc" data-t="adv.btStandby.desc">For TVs that restart instead of sleeping with Quick Boot on. Stops LG's Bluetooth while the TV is off, and starts it again when the TV comes on. Bluetooth headphones, soundbars and gamepads disconnect while the TV is off, and can't switch it on.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="btn_btstandby" onclick="toggleBtStandby()">&mdash;</button></div>
-    </div>
     <div class="prot-row" id="row-ar" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="adv.stayConnected">Stay connected when off</div>
@@ -1099,16 +1129,6 @@
           C2, against almost nothing in normal standby.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="btn_ar" onclick="toggleAlwaysReady()">&mdash;</button></div>
-    </div>
-    <div class="prot-row" id="row-ars" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="adv.alwaysReady">Always Ready</div>
-        <div class="prot-desc" data-t="adv.alwaysReady.desc">Switched off with the remote, the TV shows LG's Always Ready screen, such as a
-          clock or artwork, instead of going dark, from the next time it is switched off. Uses about 30 W on an LG C2, close
-          to what it uses when on. The first time, the TV asks for OK on the remote. Home turns the TV back on from the
-          clock; the power button switches it fully off.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="btn_ars" onclick="toggleAlwaysReadyScreen()">&mdash;</button></div>
     </div>
     <div class="prot-row" id="row-aroff" hidden>
       <div class="prot-main">
@@ -1120,12 +1140,30 @@
       <div class="prot-status"><select class="pill-sel" id="sel_aroff" aria-label="Nightly power-down hours" data-t-aria-label="adv.nightlyOff.hours"
         onchange="sendCommand('alwaysReadyOffStart', this.value)"></select></div>
     </div>
+    <div class="prot-row" id="row-ars" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.alwaysReady">Always Ready</div>
+        <div class="prot-desc" data-t="adv.alwaysReady.desc">Switched off with the remote, the TV shows LG's Always Ready screen, such as a
+          clock or artwork, instead of going dark, from the next time it is switched off. Uses about 30 W on an LG C2, close
+          to what it uses when on. The first time, the TV asks for OK on the remote. Home turns the TV back on from the
+          clock; the power button switches it fully off.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="btn_ars" onclick="toggleAlwaysReadyScreen()">&mdash;</button></div>
+    </div>
     <div class="prot-row" id="row-nightlyrefresh" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="adv.nightlyRefresh">Nightly refresh reboot</div>
         <div class="prot-desc" data-t="adv.nightlyRefresh.desc">Aligns the TV's 24-hour maintenance reboot with your nightly power-down window. Prevents a bug in LG's software where rebooting during the day causes the TV to power off completely four hours later.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="btn_nightlyrefresh" onclick="toggleNightlyRefresh()">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="row-quickboot" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.quickBoot">Quick Boot</div>
+        <div class="prot-desc" data-t="adv.quickBoot.desc">Switching off puts the TV into a light sleep rather than shutting it down, so it
+          comes back on faster. LG calls this Quick Start+.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="btn_quickboot" onclick="toggleQuickBoot()">&mdash;</button></div>
     </div>
     <div class="prot-row" id="row-wol" hidden>
       <div class="prot-main">
@@ -1134,6 +1172,13 @@
           from standby. Requires Quick Boot (Quick Start+) to keep the network connection responsive while off. The Home Assistant guide shows how to set it up. LG calls this Mobile TV On.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="btn_wol" onclick="toggleWol()">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="row-btstandby" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.btStandby">Bluetooth off while the TV is off (experimental)</div>
+        <div class="prot-desc" data-t="adv.btStandby.desc">For TVs that restart instead of sleeping with Quick Boot on. Stops LG's Bluetooth while the TV is off, and starts it again when the TV comes on. Bluetooth headphones, soundbars and gamepads disconnect while the TV is off, and can't switch it on.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="btn_btstandby" onclick="toggleBtStandby()">&mdash;</button></div>
     </div>
     <div class="prot-row usb-row" id="row-usbpower" hidden>
       <div class="prot-main">

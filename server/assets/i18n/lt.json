@@ -106,6 +106,8 @@
  "adv.piccap": {"from": "PicCap Enabled", "text": "PicCap įjungtas"},
  "adv.piccap.desc": {"from": "Starts or stops screen capture for Hyperion or HyperHDR to provide ambient light.", "text": "Pradeda arba sustabdo ekrano fiksavimą Hyperion ar HyperHDR foniniam apšvietimui."},
  "adv.power": {"from": "Power", "text": "Maitinimas"},
+ "adv.whenOff": {"from": "When the TV is off", "text": "Kai televizorius išjungtas"},
+ "adv.reachable": {"from": "Dashboard and Home Assistant", "text": "Valdymo skydelis ir „Home Assistant“"},
  "adv.powerStandby": {"from": "Power & standby", "text": "Maitinimas ir budėjimas"},
  "adv.quickBoot": {"from": "Quick Boot", "text": "Greitas paleidimas"},
  "adv.quickBoot.desc": {"from": "Switching off puts the TV into a light sleep rather than shutting it down, so it comes back on faster. LG calls this Quick Start+.", "text": "Išjungiamas televizorius ne išsijungia, o lengvai užmiega, todėl įsijungia greičiau. LG tai vadina Quick Start+."},

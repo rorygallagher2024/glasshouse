@@ -94,6 +94,8 @@
  "adv.piccap": {"text": "PicCap ativado", "from": "PicCap Enabled"},
  "adv.piccap.desc": {"text": "Inicia ou para a captura do ecrã para o Hyperion ou HyperHDR fornecer iluminação ambiente.", "from": "Starts or stops screen capture for Hyperion or HyperHDR to provide ambient light."},
  "adv.power": {"text": "Energia", "from": "Power"},
+ "adv.whenOff": {"from": "When the TV is off", "text": "Com o televisor desligado"},
+ "adv.reachable": {"from": "Dashboard and Home Assistant", "text": "Painel e Home Assistant"},
  "adv.powerStandby": {"text": "Energia e suspensão", "from": "Power & standby"},
  "adv.quickBoot": {"text": "Arranque rápido", "from": "Quick Boot"},
  "adv.quickBoot.desc": {"text": "Ao desligar, a TV entra num sono leve em vez de se encerrar, pelo que volta a ligar mais depressa. A LG chama a isto Quick Start+.", "from": "Switching off puts the TV into a light sleep rather than shutting it down, so it comes back on faster. LG calls this Quick Start+."},

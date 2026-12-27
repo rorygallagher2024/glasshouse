@@ -114,6 +114,8 @@
  "adv.piccap": {"from": "PicCap Enabled", "text": "PicCap etkin"},
  "adv.piccap.desc": {"from": "Starts or stops screen capture for Hyperion or HyperHDR to provide ambient light.", "text": "Ortam ışığı sağlamak için Hyperion veya HyperHDR'a yönelik ekran yakalamayı başlatır veya durdurur."},
  "adv.power": {"from": "Power", "text": "Güç"},
+ "adv.whenOff": {"from": "When the TV is off", "text": "TV kapalıyken"},
+ "adv.reachable": {"from": "Dashboard and Home Assistant", "text": "Kontrol paneli ve Home Assistant"},
  "adv.powerStandby": {"from": "Power & standby", "text": "Güç ve bekleme"},
  "adv.quickBoot": {"from": "Quick Boot", "text": "Hızlı açılış"},
  "adv.quickBoot.desc": {"from": "Switching off puts the TV into a light sleep rather than shutting it down, so it comes back on faster. LG calls this Quick Start+.", "text": "Kapatma, TV'yi tamamen kapatmak yerine hafif uykuya alır; böylece daha hızlı açılır. LG bunu Quick Start+ olarak adlandırır."},

@@ -88,6 +88,8 @@
  "adv.piccap": {"text": "PicCap engedélyezve", "from": "PicCap Enabled"},
  "adv.piccap.desc": {"text": "Elindítja vagy leállítja a képernyő rögzítését a Hyperion vagy a HyperHDR számára a hangulatvilágításhoz.", "from": "Starts or stops screen capture for Hyperion or HyperHDR to provide ambient light."},
  "adv.power": {"text": "Tápellátás", "from": "Power"},
+ "adv.whenOff": {"from": "When the TV is off", "text": "Amikor a tévé ki van kapcsolva"},
+ "adv.reachable": {"from": "Dashboard and Home Assistant", "text": "Vezérlőpult és Home Assistant"},
  "adv.powerStandby": {"text": "Tápellátás és készenlét", "from": "Power & standby"},
  "adv.quickBoot": {"text": "Gyorsindítás", "from": "Quick Boot"},
  "adv.quickBoot.desc": {"text": "Kikapcsoláskor a TV teljes leállás helyett alvó állapotba kerül, így gyorsabban bekapcsol. Az LG ezt Quick Start+ néven jelöli.", "from": "Switching off puts the TV into a light sleep rather than shutting it down, so it comes back on faster. LG calls this Quick Start+."},
