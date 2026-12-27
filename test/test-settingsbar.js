@@ -182,6 +182,31 @@ assert.deepEqual(ids(st), ['pictureMode', 'gamma', 'contrast', 'sharpness']);
 assert.strictEqual(st.rows[2].step, 1, 'by ones, to tune by');
 assert.deepEqual(st.rows.map(function (x) { return x.group; }), [undefined, 'Brightness', undefined, 'Clarity']);
 
+// webOS 2: read from the press that opens the page, and given to its first question once.
+reads = [];
+settingsBar.readAhead();
+assert.strictEqual(reads.length, 1);
+st = null;
+settingsBar.state(function (r) { st = r; }, '', 'main');
+assert.strictEqual(st.view, 'main');
+assert.strictEqual(st.rows.length, 8);
+assert.strictEqual(reads.length, 1, 'the answer already read');
+settingsBar.state(function (r) { st = r; }, '', 'main');
+assert.strictEqual(reads.length, 2, 'then read as usual');
+settingsBar.readAhead();
+settingsBar.state(function (r) { st = r; }, 'picture');
+assert.strictEqual(st.view, 'picture', 'another page is not given it');
+// Asked before the TV has answered: given it when it comes.
+var held = null, collect = fakeLgs.collect;
+fakeLgs.collect = function (sections, cb) { var a = arguments; held = function () { collect.apply(fakeLgs, a); }; };
+settingsBar.readAhead();
+st = null;
+settingsBar.state(function (r) { st = r; }, '', 'main');
+assert.strictEqual(st, null);
+held();
+assert.strictEqual(st.view, 'main');
+fakeLgs.collect = collect;
+
 // A game mode on a TV with no Game Optimizer: tried once, then not read again.
 mode = 'game';
 reads = [];
