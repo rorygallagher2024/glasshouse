@@ -1042,7 +1042,7 @@
     <div class="pv-sub apps-grp-d" data-t="adv.settingsBar.desc">A simple settings panel over the picture, with the controls you choose and a button for LG&rsquo;s Settings. Hold the Settings key at any time to open LG&rsquo;s Settings directly.</div>
     <div id="settings-bar-compat"></div>
     <div class="sb-cols">
-      <div>
+      <div class="sb-picker">
         <div class="pv-g" data-t="adv.settingsBar.key">The Settings key opens</div>
         <div class="hm-grid hm-grid-2" id="settings-bar-choice">
           <button type="button" class="ss-card" id="settings-bar-lg" onclick="setSettingsKey(false)">&mdash;</button>
@@ -1050,10 +1050,48 @@
         </div>
         <div class="pv-sub" id="settings-bar-choice-note" hidden></div>
       </div>
+      <div id="sb-preview" hidden>
+        <div class="sb-preview-top">
+          <div class="pv-g" data-t="ha.bar.preview">Preview</div>
+          <a href="?tab=appearance" onclick="event.preventDefault();showTab('appearance')" data-t="tab.appearance">Appearance</a>
+        </div>
+        <div class="sb-scene">
+          <svg class="sb-peaks" viewBox="0 0 500 600" preserveAspectRatio="xMinYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="sb-sky" x2="0" y2="1">
+                <stop stop-color="#182536"/><stop offset=".32" stop-color="#747d98"/>
+                <stop offset=".5" stop-color="#e3a28a"/><stop offset=".62" stop-color="#ffd399"/>
+                <stop offset=".64" stop-color="#9b797b"/><stop offset="1" stop-color="#101828"/>
+              </linearGradient>
+              <radialGradient id="sb-haze"><stop stop-color="#ffdb96" stop-opacity=".9"/><stop offset="1" stop-color="#f69c79" stop-opacity="0"/></radialGradient>
+              <linearGradient id="sb-lake" x2="0" y2="1">
+                <stop stop-color="#ffdcad"/><stop offset="1" stop-color="#f4a792" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <path fill="url(#sb-sky)" d="M0 0h500v600H0z"/>
+            <circle cx="104" cy="307" r="195" fill="url(#sb-haze)"/>
+            <circle cx="104" cy="307" r="22" fill="#fff6d7"/>
+            <path fill="#aa7680" d="M0 316l67 16 27-11 24 5 33-15 9 2 55-31 87 35 69-45 129 45v63H0z"/>
+            <path fill="#705c70" d="M0 288l36 28 17 2 40 22 29-1 43 14 67-34 98-5 170-38v107H0z"/>
+            <path fill="#47455c" d="M0 362l56-8 33 5 50-8 25-17 23-3 95-47 25 9 79-52 114 33v110H0z"/>
+            <path fill="#242b41" d="M0 307l33 23 16-2 37 29 39 12 51 11H0z"/>
+            <path fill="url(#sb-lake)" d="M87 381h32l-15 4 38 1-51 4 29 4-17 2 25 4-66 4 50 3-33 3 71 6-87 1 48-6-54-3 35-9-14-7 21-3z"/>
+            <path fill="#171e2f" d="M0 469l39-26 72-15 43-28 85-21 62-37 100-16 99-48v322H0z"/>
+            <path fill="#0e1521" d="M0 389l26 20 31 21 12 19 52 34 96 38 283-86v165H0z"/>
+          </svg>
+          <div class="sb-drawer">
+            <div class="sb-preview-head">
+              <div><strong data-t="settingsbar.title">Settings</strong><div id="sb-context"></div></div>
+              <span id="sb-clock" dir="ltr"></span>
+            </div>
+            <div id="sb-sample" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
       <div id="settings-bar-controls" hidden>
         <div class="pv-g" data-t="adv.settingsBar.controls">Controls in the panel</div>
         <div class="pv-sub sb-ctl-sub" data-t="adv.settingsBar.controls.desc">Shown from top to bottom. LG&rsquo;s Settings always comes last.</div>
-        <div class="sb-ctl-list" id="settings-bar-list" data-drag-list="settings-bar" data-drag-axis="y"></div>
+        <div class="sb-ctl-list" id="settings-bar-list" onpointerover="settingsPreviewTarget(event)" onfocusin="settingsPreviewTarget(event)" data-drag-list="settings-bar" data-drag-axis="y"></div>
         <div class="sb-ctl-add">
           <select class="pill-sel" id="settings-bar-add" aria-label="Add a control" data-t-aria-label="adv.settingsBar.add" onchange="settingsBarAdd(this.value)"></select>
           <button type="button" class="pill idle" id="settings-bar-reset" onclick="saveSettingsBarControls(null)" data-t="home.arrange.reset">Reset</button>
