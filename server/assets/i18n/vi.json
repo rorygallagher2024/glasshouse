@@ -1187,7 +1187,6 @@
  "home.tv.menuGroups": {"from": "Groups", "text": "Nhóm"},
  "home.tv.own.listsDesc2": {"from": "Your own lists of channels, made from the menu in Glasshouse Home’s guide (OK held, or Yellow). They are tabs in the guide and pages of the channel list.", "text": "Các danh sách kênh của riêng bạn, tạo từ menu trong lịch phát sóng của Glasshouse Home (giữ OK, hoặc phím Vàng). Chúng là các thẻ trong lịch và các trang của danh sách kênh."},
  "home.tv.keySound": {"text": "Nút Xanh lá: Bản âm thanh", "from": "Green: Sound track"},
- "home.tv.keyRadioScreen": {"text": "Phải: Màn hình radio", "from": "Right: Radio screen"},
  "home.tv.keySubtitles": {"text": "Nút Xanh dương: Phụ đề", "from": "Blue: Subtitles"},
  "home.tv.keyMenu": {"text": "Giữ OK: Menu", "from": "Hold OK: Menu"},
  "home.tv.guideHint": {"from": "Hold OK for the menu", "text": "Giữ OK để mở menu"},
