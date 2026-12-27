@@ -518,6 +518,8 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 .tile.focus{background:rgba(255,255,255,.11);outline-color:#ece7df;opacity:1}
 
 .app{width:168px;padding:14px;text-align:center}
+/* Small Magic Remote movements during a press must not start an image drag. */
+.tile.app img{-webkit-user-drag:none}
 .app img,.app .mono{display:block;width:112px;height:112px;margin:0 auto;border-radius:14px}
 .app .mono{background:#2a2825;color:#ece7df;font-family:'Outfit',sans-serif;font-size:44px;font-weight:300;line-height:112px}
 .app .nm{font-size:21px;font-weight:600;margin-top:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
