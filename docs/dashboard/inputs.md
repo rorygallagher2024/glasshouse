@@ -26,7 +26,7 @@ With six inputs or more, the bar uses two rows.
 
 ??? note "Which TVs have it"
 
-    It works on webOS 4 to 10. On webOS 11, the Input button can open the bar on [specific TV and firmware combinations](../features-by-version.md#why-some-versions-are-not-offered). Choosing it there restarts the TV's screen, which takes about 35 seconds, and this happens again each time the TV starts.
+    It works on webOS 4 to 10. On webOS 2, it opens from a [Magic Remote button](remote.md#webos-2). On webOS 11, the Input button can open the bar on [specific TV and firmware combinations](../features-by-version.md#why-some-versions-are-not-offered). Choosing it there restarts the TV's screen, which takes about 35 seconds, and this happens again each time the TV starts.
 
     On any webOS 11 TV, the **AI**, **Alexa** and **Home Hub** buttons can [open the bar](remote.md#webos-11) without that.
 

@@ -98,6 +98,19 @@ With a USB keyboard plugged into the TV, its F1 to F12 keys can be changed too, 
 
 Set the Magic Remote's **Pointer speed** and **Pointer size**, where your TV has them.
 
+## webOS 2
+
+On webOS 2, the Magic Remote's buttons can be changed where Glasshouse was installed from the Homebrew Channel. A standard remote's buttons stay as LG has them.
+
+| | |
+| :-- | :-- |
+| **Buttons** | Guide, List, Input, Settings, Info, Help, 123, the microphone, the channel keys, the colour buttons, Text, T.Opt and AD |
+| **What they can do** | Open an app, an input, an add-on or one of the bars, turn the screen off, change the brightness, or do nothing |
+
+* There is no **Hold** row.
+* The buttons work while Glasshouse is running. Three quick presses of Home give them all back to LG for 30 seconds.
+* The bars open within a second or two, one at a time.
+
 ## webOS 11
 
 LG allows less on webOS 11 (LG's webOS 26):

@@ -146,6 +146,15 @@ Glasshouse puts its own filter first in the TV's key handling, so a button it ha
 
 **Pointer speed** (Slow, Normal or Fast) and **Pointer size** (Small, Medium or Large) are the two settings in LG's own Pointer options menu, changed here the same way. A change applies at once and lasts across restarts. A setting the TV does not have, or keeps but does not show in its own menu, is left out, and so is the section when neither is there.
 
+## webOS 2
+
+webOS 2 has no remote key filters. `bin/homerelay`, which takes Home for Glasshouse there, holds back the other buttons that were changed and reports them, and the server does what each was set to. Tried on a 55EG910V (webOS 2.2.3).
+
+* A button's release always goes where its press went, so none is left held down when the choices change.
+* Back, Exit, OK, the arrows, volume, mute, power and the pointer's codes are refused by the program itself.
+* Under a screen saver, or with the screen off, a press only brings the picture back.
+* An install without the Homebrew Channel package has no such program, so nothing is offered.
+
 ## webOS 11
 
 On webOS 11 (LG's webOS 26), LG keeps the button settings itself, and allows less:
