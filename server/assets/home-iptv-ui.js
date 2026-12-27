@@ -1087,8 +1087,8 @@
       radioScene = drawing.start(canvas, {
         look: canvas.getAttribute('data-look'),
         hidden: function () { return document.hidden; },
-        // Drawn behind the guide or a list, it was choppy itself and slowed scrolling (an OLED65B8SLC).
-        still: function () { return guide.open || player.list; }
+        // With a list, the guide, Glasshouse Bar or another window over it: at full size both dropped frames (an OLED65B8SLC).
+        covered: function () { return guide.open || !!player.list || !document.hasFocus(); }
       });
     }
     function stopRadioMeta() {

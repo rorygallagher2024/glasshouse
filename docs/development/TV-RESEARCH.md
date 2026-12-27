@@ -6693,7 +6693,41 @@ Read on the radio screen (a full-screen WebGL canvas in the TV's own page),
   compact guide, 20 or 21 frames came more than 34 ms after the last with the
   drawing at half speed, itself an uneven 22 to 23 a second. With it held still
   there were 3 to 7. The first time through the list is slow either way, as the
-  logos load. So it holds still while the guide is open, and goes on with the sound.
+  logos load. The drawing was therefore held still behind the guide and the channel
+  list for a while. Measured again on 27 December 2026 (B8, wireframe, a step every
+  80 ms for 2.5 s), half size cost the scrolling little more than that, so it now
+  goes on there at half size as well. Late frames, with those over 42 ms in brackets:
+
+  | Behind | Held still | 960x540 | 1920x1080 |
+  | --- | --- | --- | --- |
+  | Channel list | 33 (20), 35 (19), 32 (18) | 36 (25), 34 (24), 36 (19) | 36 (21), 36 (22), 35 (20) |
+  | Guide | 29 (5), 27 (10), 26 (10) | 29 (11), 29 (9), 26 (9) | 29 (13), 30 (14), 27 (13) |
+- Behind Glasshouse Bar, with the Bar's focus moved every 70 ms for 3 s as by the
+  wheel, the radio page's late frames (more than 25 ms after the last), two runs each:
+
+  | Drawing and Bar | B8, webOS 4.4.3 | C2, webOS 9.2.2 |
+  | --- | --- | --- |
+  | 1920x1080, as it was | 19, 21 | 3, 3 |
+  | 1920x1080, a layer for each of the Bar's tiles | 12, 11 | 0 |
+  | 960x540 | 15, 14 | not measured |
+  | 960x540 and the layers | 7, 7 | 0, 0 |
+  | 640x360 and the layers | 11, 9 | not measured |
+  | Not drawn, and the layers | 5, 4 | not measured |
+
+  Drawing every second frame instead was no better than every one. With the Bar
+  open and at rest there were 3 to 9. The layers did not make the Bar slower to open.
+- Runs like these differ a lot, so the versions were then compared by turns, four
+  each, on the B8 with the wireframe (late frames in 2.6 s):
+
+  | Version | Late frames |
+  | --- | --- |
+  | As it was | 19, 19, 21, 17 |
+  | 960x540 and the layers | 16, 13, 12, 9 |
+  | Also with the tile in focus enlarged at once, not over 100 ms | 6, 6, 7, 9 |
+  | Also without the Bar's caption and shade | 7, 9, 7, 6 |
+
+  The Bar already enlarged tiles at once for steps under 100 ms apart. It now does
+  so under 250 ms, as the wheel's steps are often further apart than 100 ms.
 - The page inspector's `Page.captureScreenshot` gives a 1920x1080 picture of the
   page, WebGL included, though the TV's own capture has no picture of it.
 
