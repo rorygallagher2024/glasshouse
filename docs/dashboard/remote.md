@@ -23,7 +23,7 @@ With a hold set, the press acts when you let go, so it can feel slightly slower.
 | Choice | What it does |
 | :----- | :----------- |
 | **An app, an HDMI input or Live TV** | Opens it |
-| **Glasshouse** | Opens Glasshouse Home, the [IPTV guide](iptv/guide.md), [Glasshouse Bar](launchers.md#glasshouse-bar), the [Home Assistant bar](../HOME-ASSISTANT.md#home-assistant-control-bar), the [input bar](inputs.md#glasshouse-input-bar) or the dashboard |
+| **Glasshouse** | Opens Glasshouse Home, the [IPTV guide](iptv/guide.md), [Programme info](iptv/watching.md#buttons), [Glasshouse Bar](launchers.md#glasshouse-bar), the [Home Assistant bar](../HOME-ASSISTANT.md#home-assistant-control-bar), the [input bar](inputs.md#glasshouse-input-bar) or the dashboard |
 | **[App switcher](#app-switcher)** | Shows recent apps and inputs |
 | **Add-ons** | Opens an installed [add-on](addons.md) |
 | **Home** | Opens the home screen you use |
@@ -76,6 +76,7 @@ You see the buttons on your own remotes, under the names printed on them. Switch
     * **Microphone:** once changed, LG's voice control no longer opens from it.
     * **Text** and **T.Opt** do nothing outside Live TV, so they are good ones to change.
     * **TV (LG Channels)**, under **Streaming buttons**, is a different button from **TV** under **Menu keys**.
+    * **Previous channel** is on universal remotes. Left on **Default**, it goes back a channel in Live TV and Glasshouse IPTV.
     * **… (More actions)** is the button with three dots.
     * **List / Guide** is one button on the MR21N remote: a press is List, and a hold is Guide.
     * **Guide only in Glasshouse IPTV** changes the Guide button in the Glasshouse IPTV app, and nowhere else.
@@ -105,6 +106,6 @@ LG allows less on webOS 11 (LG's webOS 26):
 
 * Changing **AI** turns off LG's voice assistant, and changing **Alexa** turns off Alexa, until you set them back.
 * While Live TV or an HDMI input is on, **Guide** usually opens the TV's own guide.
-* Setting **Guide**, **Input** or a channel button restarts the TV's screen, which takes about 35 seconds. This happens again each time the TV starts.
+* Setting **Guide**, **Input** or a channel button restarts the TV's screen, which takes about 35 seconds. This happens again each time the TV starts. If a video is playing, it waits until you leave the app.
 
 [webOS 11 remote keys in detail](../IMPLEMENTATION.md#webos-11-remote-keys-in-detail) covers each button and TV.

@@ -10,10 +10,15 @@
  * followed by a subscription to the settings service, and leaving ARC, or
  * switching the setting off, clears the level kept in configd, so the filter
  * gives LG's volume bar back. A muted report from the log draws nothing: LG
- * shows its mute icon. A muted Sonos is drawn, as LG shows none for it.
+ * shows its mute icon. A muted Sonos is drawn, as LG shows none for it. The
+ * TV's Mute key is told on its own (opts.muteKey), for webOS 11's overlay, which
+ * has LG's icon hidden with its bar.
  *
  * Strict ES5: runs on node 0.12.
  */
+
+var names = require('./names');
+var powered = false;
 
 // The settings service's soundOutput values that are ARC; eARC is reported as external_arc.
 var ARC_OUTPUTS = ['external_arc', 'external_arc_sound_mode_sync'];
@@ -31,6 +36,8 @@ var enabledFn = function () { return false; };
 var followingFn = function () {};
 /** @type {function(number, boolean=): void} */
 var mutedFn = function () {};
+/** @type {function(number, boolean): void} */
+var muteKeyFn = function () {};
 /** @type {function(): void} */
 var lostFn = function () {};
 /** @type {function(): (number|undefined)} */
@@ -62,6 +69,8 @@ function startSource() {
 }
 
 function followSource() {
+  // soundOutput can still be ARC in Active Standby, even at server startup.
+  if (source === device && !powered) return;
   var wait = learnedWaitFn();
   source.start(typeof wait === 'number' ? { onLevel: onReport, learnedWaitMs: wait } : { onLevel: onReport });
 }
@@ -84,6 +93,7 @@ function onReport(r) {
   lastLevel = r.level;
   // The level as it was before any key: known to the bar, so that the first key's bar is not LG's.
   if (r.quiet) return setLevelFn(r.level, r.muted, true);
+  if (r.muteKey) return muteKeyFn(r.level, r.muted);
   if (r.muted) return mutedFn(r.level, source === sonosVolumeLib);
   setLevelFn(r.level);
 }
@@ -99,6 +109,17 @@ function setArc(now) {
     else source.stop();
   }
   followingFn(now);
+}
+
+function powerChanged(raw) {
+  var state = names.powerState(raw);
+  var on = state.systemOn && state !== names.POWER_STATES.prepared;
+  if (powered === on) return;
+  powered = on;
+  if (!running || !arc || !device || source !== device) return;
+  if (on) return followSource();
+  device.stop();
+  clearLevel();
 }
 
 function outputMessage(r) {
@@ -117,7 +138,8 @@ function outputMessage(r) {
  * opts.enabled(): whether the setting is on where the bar can draw it,
  * opts.following(on): told as the sound starts and stops going out over ARC
  * while it is on, opts.muted(level, sonos): a report of a muted receiver, which
- * the filter's bar leaves to LG's mute icon unless a Sonos gave it, opts.lost(): the sound system stopped
+ * the filter's bar leaves to LG's mute icon unless a Sonos gave it,
+ * opts.muteKey(level, muted): the TV's Mute key, from LG's log, opts.lost(): the sound system stopped
  * answering, opts.learnedWaitMs(): how long a
  * key's level waits for a report once the step is learned, where not
  * lib/cecvolume's own.
@@ -125,6 +147,7 @@ function outputMessage(r) {
 function init(opts) {
   opts = opts || {};
   stop();
+  powered = false;
   cecVolumeLib = opts.cecVolume || null;
   sonosVolumeLib = opts.sonosVolume || null;
   device = opts.device || null;
@@ -133,6 +156,7 @@ function init(opts) {
   enabledFn = typeof opts.enabled === 'function' ? opts.enabled : function () { return false; };
   followingFn = typeof opts.following === 'function' ? opts.following : function () {};
   mutedFn = typeof opts.muted === 'function' ? opts.muted : function () {};
+  muteKeyFn = typeof opts.muteKey === 'function' ? opts.muteKey : function () {};
   lostFn = typeof opts.lost === 'function' ? opts.lost : function () {};
   learnedWaitFn = typeof opts.learnedWaitMs === 'function' ? opts.learnedWaitMs : function () { return undefined; };
 }
@@ -204,6 +228,7 @@ function keySeen() {
 
 module.exports = {
   init: init,
+  powerChanged: powerChanged,
   keySeen: keySeen,
   level: level,
   refresh: refresh,

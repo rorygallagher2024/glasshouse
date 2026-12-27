@@ -9,6 +9,7 @@ These are under **Home customisation** on the **Home** tab. Colours for the tile
 | **Alternative View** | A compact layout with a smaller clock and rounded, see-through tiles |
 | **Rows along the bottom** | Puts the rows at the bottom, as on LG's Home |
 | **Centre the rows** | Centres rows that fit on the screen |
+| **Space under the clock** | Keeps some space above the first row when there are more rows than fit |
 | **Clock position** | Left, centre or right |
 | **Icon shape** | Square, squircle, circle, leaf, arch or drop |
 

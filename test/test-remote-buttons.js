@@ -47,6 +47,12 @@ test('BUTTON_CODES maps the streaming buttons', function () {
   assert.strictEqual(remotebuttons.BUTTON_CODES[1117], 'googleassistant');
   assert.strictEqual(remotebuttons.BUTTON_CODES[1043], 'lgchannels');
   assert.strictEqual(remotebuttons.BUTTON_CODES[18874397], 'lgchannels');
+  // MR25GA / Remote tab keys, LG's xkb codes less 8.
+  assert.strictEqual(remotebuttons.BUTTON_CODES[362], 'guide');
+  assert.strictEqual(remotebuttons.BUTTON_CODES[994], 'screenremote');
+  assert.strictEqual(remotebuttons.BUTTON_CODES[1023], 'homehub');
+  assert.strictEqual(remotebuttons.BUTTON_CODES[1107], 'slingtv');
+  assert.strictEqual(remotebuttons.BUTTON_CODES[1124], 'multikey');
 });
 
 test('handleParsedEvent ignores non-EV_KEY, non-press, or unknown keycodes', function () {
@@ -211,8 +217,8 @@ test('Home Assistant discovery builds remote_button entity with every reported b
   assert.strictEqual(remoteBtn.payload.name, 'Remote Button');
   assert.strictEqual(remoteBtn.payload.state_topic, 'lgtv/events/button');
   assert.deepEqual(remoteBtn.payload.event_types.slice().sort(), ['alexa', 'amazon', 'blue', 'channeldown',
-    'channelup', 'disneyplus', 'googleassistant', 'green', 'lgchannels', 'movies', 'netflix', 'rakutentv', 'red',
-    'voice', 'yellow']);
+    'channelup', 'disneyplus', 'googleassistant', 'green', 'guide', 'homehub', 'lgchannels', 'movies', 'multikey',
+    'netflix', 'rakutentv', 'red', 'screenremote', 'slingtv', 'voice', 'yellow']);
   // Each button the reader reports, and only those: Home Assistant drops an undeclared one.
   assert.deepEqual(remoteBtn.payload.event_types, remotebuttons.buttonNames());
   assert.strictEqual(remoteBtn.payload.icon, 'mdi:remote');

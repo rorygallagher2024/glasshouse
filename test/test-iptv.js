@@ -205,7 +205,7 @@ var provider = http.createServer(function (req, res) {
     var xml = '<tv><channel id="hs1.uk"><display-name>Harbour Sport 1</display-name></channel>' +
       // A day gone by, which only a channel with an archive keeps.
       '<programme start="' + fmt(t - 26 * 3600000) + '" stop="' + fmt(t - 25 * 3600000) + '" channel="hs1.uk"><title>Yesterday\'s Match</title></programme>' +
-      '<programme start="' + fmt(t) + '" stop="' + fmt(t + 3600000) + '" channel="hs1.uk"><title>Leeds v Fulham</title></programme>' +
+      '<programme start="' + fmt(t) + '" stop="' + fmt(t + 3600000) + '" channel="hs1.uk"><title>Leeds v Fulham</title><desc>Match coverage from Leeds.</desc></programme>' +
       '<programme start="' + fmt(t + 3600000) + '" stop="' + fmt(t + 7200000) + '" channel="hs1.uk"><title>Final Score</title></programme></tv>';
     res.writeHead(200);
     return res.end(zlib.gzipSync ? zlib.gzipSync(xml) : xml);
@@ -453,7 +453,14 @@ step('an added channel gets its logo and play URL, and the guide in the playlist
         assert.equal(nn[0].title, 'Leeds v Fulham');
         assert.equal(nn[1].title, 'Final Score');
         assert.ok(iptv.nowNext().nextChange > Date.now());
-        done();
+        assert.strictEqual(nn[0].desc, undefined, 'the lineup response stays compact');
+        iptv.currentProgramme(m3u, c.key, function (now) {
+          assert.deepEqual(now, { start: nn[0].start, end: nn[0].end, title: nn[0].title, desc: 'Match coverage from Leeds.' });
+          iptv.currentProgramme(m3u, 'absent', function (missing) {
+            assert.strictEqual(missing, null);
+            done();
+          });
+        });
       });
     });
   });
@@ -1252,14 +1259,42 @@ step('live TV pause is off by default, kept, and records only an MPEG-TS channel
           iptv.lease(true, true);
           assert.strictEqual(iptv.nowPlaying().name, c.name, 'the channel playing full screen, by name');
           assert.strictEqual(iptv.nowPlaying().pl, xc);
+          var onScreen = iptv.lastOnScreen();
+          assert.strictEqual(onScreen.id.indexOf(xc + ':'), 0);
+          assert.strictEqual(onScreen.stoppedAgo, 0);
+          assert.ok(onScreen.shownAgo >= 0 && onScreen.shownAgo < 5000, 'up for ' + onScreen.shownAgo + ' ms');
           iptv.lease(true, false, true);
           assert.strictEqual(iptv.nowPlaying().name, c.name, 'the channel stays while its player is up paused');
           assert.strictEqual(iptv.watching(), false, 'a paused picture does not hold the screen saver off');
           iptv.lease(true, false, false);
           assert.strictEqual(iptv.nowPlaying(), null, 'a preview is not the channel playing');
-          iptv.lease(true, true);
+          var last = iptv.lastOnScreen();
+          assert.strictEqual(last.id, onScreen.id, 'but it is the last one that did');
+          assert.ok(last.shownAgo >= last.stoppedAgo && last.shownAgo < 5000, 'came up ' + last.shownAgo + ' ms ago');
+          assert.ok(last.stoppedAgo >= 0 && last.stoppedAgo < 5000, 'stopped ' + last.stoppedAgo + ' ms ago');
+          iptv.lease(true, true, true, false, 'nosuch:x1');
+          assert.strictEqual(iptv.nowPlaying(), null, 'no playlist by that name');
+          assert.strictEqual(iptv.lastOnScreen(), null, 'a recording is not the channel before it');
+          iptv.lease(true, false, false);
+          iptv.lease(true, true, true, false, onScreen.id);
+          assert.strictEqual(iptv.nowPlaying().name, c.name, 'a player that took over the preview names its channel');
+          assert.strictEqual(iptv.lastOnScreen().stoppedAgo, 0);
           iptv.lease(false, false);
           assert.strictEqual(iptv.nowPlaying(), null, 'none once Home lets go');
+          iptv.lease(true, true, true, false, xc + ':x999');
+          iptv.lease(false, false);
+          iptv.lease(true, true, true, false, onScreen.id, { page: 1, n: 2 });
+          iptv.lease(true, true, true, false, xc + ':x999', { page: 1, n: 5 });
+          assert.strictEqual(iptv.lastOnScreen().id, xc + ':x999', 'the next channel, named before the last one was let go');
+          iptv.lease(false, false, false, false, undefined, { page: 1, n: 4 });
+          assert.strictEqual(iptv.watching(), true, 'a lease let go before that one, and arriving after');
+          iptv.lease(false, false, false, false, undefined, { page: 2, n: 1 });
+          assert.ok(iptv.lastOnScreen().id === xc + ':x999' && !iptv.watching(), 'another page counts from the start');
+          iptv.playUrl(xc, c.key, true, function () {
+            iptv.lease(true, false, false);
+            iptv.lease(false, false);
+            assert.strictEqual(iptv.lastOnScreen().id, xc + ':x999', 'a preview with sound was never on full screen');
+          });
           assert.strictEqual(iptv.inFront(), false);
           iptv.front(true);
           assert.strictEqual(iptv.inFront(), true, 'Home says IPTV is in front');

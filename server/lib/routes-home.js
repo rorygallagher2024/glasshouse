@@ -17,6 +17,7 @@ var authed = null;
 /** @type {typeof import('./catalog') | null} */
 var catalogModule = null;
 var clockHour12 = null;
+var clockModule = null;
 var config = null;
 /** @type {typeof import('./fetch') | null} */
 var fetchLib = null;
@@ -64,6 +65,7 @@ function init(ctx) {
   if (ctx.MAX_REPOS !== undefined) MAX_REPOS = ctx.MAX_REPOS;
   if (ctx.authed !== undefined) authed = ctx.authed;
   if (ctx.catalogModule !== undefined) catalogModule = ctx.catalogModule;
+  if (ctx.clockModule !== undefined) clockModule = ctx.clockModule;
   if (ctx.clockHour12 !== undefined) clockHour12 = ctx.clockHour12;
   if (ctx.config !== undefined) config = ctx.config;
   if (ctx.fetchLib !== undefined) fetchLib = ctx.fetchLib;
@@ -293,6 +295,7 @@ function handleHomeRoute(req, res, u, pathname) {
           r.homeInFront = homeModule.viewInFront();
           // Its guide or a channel up: a Home press opens the Bar there (#1699).
           if (homeModule.showsTv && homeModule.showsTv()) r.homeTv = true;
+          if (homeModule.barHomeTarget) r.barHome = homeModule.barHomeTarget();
         }
         if (r && u.query && u.query.inputbar === '1' && fromTV(req)) {
           r.previousCard = homeModule.previousInputBarCard();
@@ -301,7 +304,7 @@ function handleHomeRoute(req, res, u, pathname) {
       });
     }
     // Glasshouse Bar's page, as it opens: whether LG's Home is drawn under it, to be covered.
-    if (pathname === '/api/home/bar-open') return reply({ ok: true, lgHomeUnder: homeModule.barOpened(), clockHour12: clockHour12(), showClock: typeof homeModule.barClock === 'function' ? homeModule.barClock() : true });
+    if (pathname === '/api/home/bar-open') return reply({ ok: true, lgHomeUnder: homeModule.barOpened(), barHome: typeof homeModule.barHomeTarget === 'function' ? homeModule.barHomeTarget() : '', clockHour12: clockHour12(), showClock: typeof homeModule.barClock === 'function' ? homeModule.barClock() : true });
     if (pathname === '/api/home/wake-focus') {
       if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
       if (homeModule && homeModule.wakeFocusReported) homeModule.wakeFocusReported();
@@ -430,6 +433,7 @@ function handleHomeRoute(req, res, u, pathname) {
         // The hour cycle the view's clock draws, which follows the TV's setting.
         var beatBody = homeModule.beat(body);
         beatBody.clockHour12 = clockHour12();
+        if (fromTV(req) && clockModule && clockModule.qtLocale) beatBody.menuLocale = clockModule.qtLocale();
         // Which page belongs in Home's place: the page in it reloads when this changes.
         beatBody.launcher = homeLauncherModule ? homeLauncherModule.revision() : '';
         // Changes when the dashboard saves the launcher's settings, for Glasshouse.storage.onChange.
@@ -599,6 +603,9 @@ function handleIptvRoute(req, res, u, pathname) {
       { page: +qs.page || 0, size: +qs.size || 0, region: String(qs.region || '') });
     if (pathname === '/api/iptv/guide') {
       if (qs.tv) return iptvModule.tunerGuide(String(qs.tv).split(','), reply);
+      if (typeof qs.pl === 'string' && typeof qs.key === 'string') {
+        return iptvModule.currentProgramme(qs.pl, qs.key, function (now) { reply({ ok: true, now: now }); });
+      }
       var nn = iptvModule.nowNext();
       return reply({ ok: true, guide: nn.guide, nextChange: nn.nextChange });
     }
@@ -703,7 +710,7 @@ function handleIptvRoute(req, res, u, pathname) {
       }
       // Clearing the PIN is the dashboards' alone: Home, on the TV, may only check it or set the first.
       if (pathname === '/api/iptv/pin') return reply(iptvModule.pinAction(body, !fromTV(req)));
-      if (pathname === '/api/iptv/lease') return reply(iptvModule.lease(body && body.on === true, body && body.full === true, body && body.open === true, body && body.radio === true));
+      if (pathname === '/api/iptv/lease') return reply(iptvModule.lease(body && body.on === true, body && body.full === true, body && body.open === true, body && body.radio === true, body && body.channel, body && { page: body.page, n: body.n }));
       if (pathname === '/api/iptv/event') return reply(iptvModule.streamEvent(body));
       if (pathname === '/api/iptv/output') return reply(iptvModule.setOutput(body));
       if (pathname === '/api/iptv/timeshift') return reply(iptvModule.setTimeshift(body));
@@ -713,6 +720,10 @@ function handleIptvRoute(req, res, u, pathname) {
         // It moves the TV's tuner to a channel in the page's own <video>: for the TV's own pages only.
         if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
         return iptvModule.tuneHere(body, reply);
+      }
+      if (pathname === '/api/iptv/watched') {
+        if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
+        return homeModule.watched(body && body.id, reply);
       }
       if (pathname === '/api/iptv/events') return reply(iptvModule.setEvents(body));
       if (pathname === '/api/iptv/check') return iptvModule.checkStream(String(body && body.pl || ''), String(body && body.key || ''), reply);

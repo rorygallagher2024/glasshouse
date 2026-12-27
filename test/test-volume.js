@@ -28,7 +28,9 @@ assert.deepEqual(state.audioValues({ returnValue: true, volume: 10, muted: false
   telemetry.formatSoundOutput), { volume: 10, muted: false, output: 'Bluetooth' });
 console.log('  ✓ the newer volumeStatus reply and the older flat one are both read, and -1 is no level');
 
+var systemLevel = 24;
 telemetry.init({
+  soundSystemLevel: function () { return systemLevel; },
   luna: mockEnv.mockLuna,
   lunaCached: mockEnv.mockLunaCached,
   config: { port: 8080, allowControl: true },
@@ -61,6 +63,22 @@ function checked(fn) {
 telemetry.clearCache();
 telemetry.collectStats(checked(function (s) {
   assert.strictEqual(s.volume, 23, 'the soundbar\'s volume, not the 0 the older service reads');
+
+  assert.strictEqual(s.sound_system_volume, 24);
+  var calls = asked;
+  [23, 22, null, 0, -1, 24].forEach(function (level) {
+    systemLevel = level;
+    var cached;
+    telemetry.collectStats(function (stats) { cached = stats; });
+    assert.strictEqual(cached.sound_system_volume, level === -1 ? undefined : level,
+      'a cached response follows the current sound system level');
+    assert.strictEqual('sound_system_volume' in cached, level !== -1);
+    assert.strictEqual(cached.volume, 23, 'the TV counter stays separate');
+    assert.strictEqual(cached.time, s.time);
+    assert.strictEqual(s.sound_system_volume, 24, 'a previous response stays unchanged');
+    assert.strictEqual(asked, calls, 'no additional master volume requests');
+  });
+  systemLevel = -1;
 
   // 3. A TV without the newer service is asked once, then left alone
   refuse = true;

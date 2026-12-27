@@ -26,7 +26,13 @@
  * poll every POLL_MS as the backstop where a watch is missing or has stopped.
  * LG rotates the log: a new file (another inode) or one shorter than what has
  * been read is read again from its start, and the old one is let go. At the
- * start only what is written from then on is read.
+ * start only what is written from then on is handed on. The log's end is read
+ * first, quietly, for the level and the step: a Sonos Arc (a G3, webOS 11.2)
+ * reports its level as the TV starts, before Glasshouse is up, and answered the
+ * first keys only 7 to 28 s later.
+ *
+ * The same Arc reported one of five presses of Mute, so the TV's own Mute key
+ * turns the mute over, and the next report corrects it. A volume key ends it.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -44,6 +50,8 @@ var LEARN_KEYS = 40;
 // Keys counted before a step is taken from them.
 var LEARN_FROM = 4;
 var MAX_READ = 65536;
+// How much of the log's end is looked through at the start for the level: about half an hour on a G3.
+var START_READ = 262144;
 // Where each key is shown at once: a report behind what is shown, in the way
 // the keys are going, answers a key already passed, and is held back until
 // SETTLE_MS after the last key or report, when the last report is shown.
@@ -52,6 +60,9 @@ var SETTLE_MS = 700;
 var REPORT_RE = /\[CECMSG\] TM\d+ RX[0-9A-F]([0F])7A([0-9A-F]{2})/i;
 // The TV's <User Control Pressed> Volume Up (41) or Down (42) to the audio system (5).
 var KEY_RE = /\[CECMSG\] TM\d+ TX0544(4[12])\b/i;
+// The same for Mute (43), sent again while it is held, and the <User Control Released> that ends any key.
+var MUTE_RE = /\[CECMSG\] TM\d+ TX054443\b/i;
+var RELEASE_RE = /\[CECMSG\] TM\d+ TX0545\b/i;
 
 var path = null;
 // Following, from start to stop; the log is looked for at each poll while there is none.
@@ -60,7 +71,10 @@ var onLevel = null;
 var current = -1;            // the level last reported, stepped by the TV's volume keys since; -1 not known
 var reported = -1;           // the level last reported; -1 not known
 var keys = 0;                // volume keys sent since that report, up less down
-var keySeen = false;         // the TV has logged sending a volume key since the start
+var muted = false;           // as last reported, turned over by the TV's Mute key since
+var muteHeld = false;        // Mute is down: sent again until its release, it is still one press
+var replaying = false;       // reading what the log held before the start: nothing is handed on
+var keySeen = false;         // the TV has logged sending a volume or Mute key since the start
 var stepSize = 1;            // how far the receiver moves for one key, as learned
 var learnKeys = 0;           // keys and levels moved over the reports learned from
 var learnMoved = 0;
@@ -82,7 +96,8 @@ var gen = 0;
 
 /*
  * A log line's level, { level, muted }; a step, { step: 1 | -1 }, for a volume
- * key the TV sends the audio system; or null. A held key is sent about every
+ * key the TV sends the audio system; { mute: true } for its Mute key and
+ * { release: true } for a key's release; or null. A held key is sent about every
  * 0.22 s and the receiver steps once for each, but reports its level only now
  * and then (a JBL MA710 went from 21 to 42 with no report between), so the
  * steps fill the gaps. A report's 0x7F is "unknown", which some receivers send
@@ -91,6 +106,8 @@ var gen = 0;
 function parseLine(line) {
   var k = KEY_RE.exec(line);
   if (k) return { step: k[1] === '41' ? 1 : -1 };
+  if (MUTE_RE.test(line)) return { mute: true };
+  if (RELEASE_RE.test(line)) return { release: true };
   var m = REPORT_RE.exec(line);
   if (!m) return null;
   var b = parseInt(m[2], 16);
@@ -155,9 +172,21 @@ function cancelSettle() {
   if (settleTimer) { clearTimeout(settleTimer); settleTimer = null; }
 }
 
-function emit(level, muted) {
+function emit(level) {
   lastShown = level;
   if (onLevel) onLevel({ level: level, muted: muted });
+}
+
+// The TV's Mute key: shown at once, as the sound system may not report it.
+function muteKey() {
+  if (muteHeld) return;
+  muteHeld = true;
+  keySeen = true;
+  muted = !muted;
+  if (replaying || reported < 0) return;
+  cancelStep();
+  lastShown = shownLevel();
+  if (onLevel) onLevel({ level: lastShown, muted: muted, muteKey: true });
 }
 
 // The keys have stopped: the receiver's last report is what it is at.
@@ -166,7 +195,7 @@ function settle() {
   if (reported < 0) return;
   current = reported;
   keys = 0;
-  if (reported !== lastShown) emit(reported, false);
+  if (reported !== lastShown) emit(reported);
 }
 
 function armSettle() {
@@ -178,7 +207,7 @@ function armSettle() {
 function showStep() {
   stepTimer = null;
   if (!keys || reported < 0) return;
-  emit(shownLevel(), false);
+  emit(shownLevel());
 }
 
 function lines(text) {
@@ -189,20 +218,24 @@ function lines(text) {
   for (var i = 0; i < parts.length; i++) {
     var r = parseLine(parts[i]);
     if (!r) continue;
+    if (r.release) { muteHeld = false; continue; }
+    if (r.mute) { muteKey(); continue; }
     if (r.step) {
       keySeen = true;
+      muted = false;
       // Only from a level reported first; the next report corrects any drift.
       if (reported < 0) continue;
       keys += r.step;
       lastDir = r.step;
       current = Math.max(0, Math.min(100, current + r.step * stepSize));
+      if (replaying) continue;
       // A learned step is the receiver's own, so its level can be shown without the wait where asked.
       var wait = learnKeys >= LEARN_FROM ? learnedWaitMs : stepWaitMs;
       if (wait <= 0) {
         // Each key, one back to the reported level among them, which the timer has no need to show.
         cancelStep();
         if (settleTimer) armSettle();
-        emit(shownLevel(), false);
+        emit(shownLevel());
       } else if (!stepTimer) {
         stepTimer = setTimeout(showStep, wait);
         if (stepTimer.unref) stepTimer.unref();
@@ -210,7 +243,8 @@ function lines(text) {
       continue;
     }
     cancelStep();
-    var immediate = learnKeys >= LEARN_FROM && learnedWaitMs <= 0;
+    muted = r.muted;
+    var immediate = !replaying && learnKeys >= LEARN_FROM && learnedWaitMs <= 0;
     if (immediate && !r.muted && keys && lastShown >= 0 && (lastShown - r.level) * lastDir > 0) {
       // Behind the keys already shown: the bar does not go back. The keys it
       // has not answered yet are counted from it, to the level shown. Nothing
@@ -227,8 +261,24 @@ function lines(text) {
     current = r.level;
     keys = 0;
     lastShown = r.level;
-    if (onLevel) onLevel(r);
+    if (onLevel && !replaying) onLevel(r);
   }
+}
+
+// The level, mute and step from what the log already holds, up to pos, with nothing handed on.
+function replay() {
+  var fd = null, from = Math.max(0, pos - START_READ);
+  replaying = true;
+  try {
+    fd = fs.openSync(path, 'r');
+    var buf = util.allocBuffer(pos - from);
+    var n = pos > from ? fs.readSync(fd, buf, 0, pos - from, from) : 0;
+    lines(buf.toString('utf8', 0, n));
+  } catch (e) { /* the next report gives the level */ }
+  if (fd !== null) { try { fs.closeSync(fd); } catch (e2) {} }
+  replaying = false;
+  muteHeld = false;
+  keySeen = false;
 }
 
 // Reads what has been added since the last read, one read at a time.
@@ -276,7 +326,8 @@ function read() {
 }
 
 /*
- * opts.onLevel({ level, muted }) for each report, opts.path the log to follow,
+ * opts.onLevel({ level, muted }) for each report and volume key, with muteKey:
+ * true for one the TV's Mute key gave, opts.path the log to follow,
  * opts.stepWaitMs how long a key's level waits for a report (STEP_WAIT_MS),
  * opts.learnedWaitMs the same once the receiver's step is learned (0 shows
  * each key at once; the same wait unless given)
@@ -293,6 +344,8 @@ function start(opts) {
   current = -1;
   reported = -1;
   keys = 0;
+  muted = false;
+  muteHeld = false;
   keySeen = false;
   stepSize = 1;
   learnKeys = 0;
@@ -312,6 +365,7 @@ function start(opts) {
     ino = -1;
     pos = 0;
   }
+  replay();
   watch();
   return true;
 }

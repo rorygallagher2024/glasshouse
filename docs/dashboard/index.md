@@ -105,6 +105,12 @@ You see only the tabs your TV can use.
 
 <div class="grid cards" markdown>
 
+-   **[Privacy](privacy.md)**
+
+    ---
+
+    Screen recognition, ad tracking, data agreements and the ad blocker.
+
 -   **[Picture](picture.md)**
 
     ---
@@ -134,12 +140,6 @@ You see only the tabs your TV can use.
     ---
 
     PicCap and Hue Sync, switched and set up in one place.
-
--   **[Privacy](privacy.md)**
-
-    ---
-
-    Screen recognition, ad tracking, data agreements and the ad blocker.
 
 -   **[System](advanced.md)**
 
