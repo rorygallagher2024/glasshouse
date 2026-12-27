@@ -390,7 +390,8 @@ The dashboard checks measure the sliders, links and buttons on six tabs at phone
 
 `test-fullscreen.js` runs the transition control with a fake command runner and
 the helper with simulated mounts, signals and health checks. It covers missing
-support, a conflicting override, failed activation, stop, restart and removal.
+support, a conflicting override, failed activation, a busy lock, stop,
+compositor replacement and retrying removal after a failed check.
 The Server tab check hides the switch on an unknown build and exercises both
 directions on a simulated supported build.
 

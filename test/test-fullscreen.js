@@ -35,8 +35,11 @@ mounted = opted = true;
 finish('on', null, 'on\n');
 assert.strictEqual(feature.status(), true);
 feature.set(false, refused);
+feature.uninstall(refused);
 finish('off', new Error('busy'));
 assert.strictEqual(feature.status(), true);
+feature.uninstall(refused);
+finish('remove', new Error('busy'));
 feature.set(false, ok);
 mounted = opted = false;
 finish('off', null, 'off');
@@ -59,7 +62,7 @@ decision = decision.replace(/kill -HUP/g, 'notify').replace('/var/lib/webosbrew/
 var identity = source.match(/node -e '([\s\S]*?)' "\$info"/);
 assert.ok(identity);
 var accepts = new Function('process', identity[1]);
-var tv = { modelName: 'OLED55CX6LA', firmwareVersion: '04.64.00', boardType: 'O20_DVB_EU', sdkVersion: '5.6.2', returnValue: true };
+var tv = { firmwareVersion: '04.64.00', boardType: 'O20_DVB_EU', sdkVersion: '5.6.2', returnValue: true };
 function checkIdentity(code) {
   accepts({ argv: ['node', JSON.stringify(tv)], exit: function (result) { assert.strictEqual(result, code); } });
 }
@@ -78,8 +81,9 @@ var mocks = [
   'export dir tmp flag target aliaspath',
   'cat > "$dir/test" <<\'SCRIPT\'',
   'set -eu',
-  'pidoflsm() { echo 17; }',
-  'ready() { [ "$pid" = 17 ]; }',
+  'pidoflsm() { cat "$dir/current"; }',
+  'ready() { [ "$pid" = "$(pidoflsm)" ] && [ "$pid" -gt 1 ]; }',
+  'flock() { [ "$3" = 9 ] && [ ! -e "$dir/busy" ]; }',
   'responds() { [ ! -e "$tmp/unhealthy" ]; }',
   'verified() { [ ! -e "$dir/mismatch" ]; }',
   'stock_files() { [ ! -e "$target" ]; }',
@@ -90,6 +94,7 @@ var mocks = [
   'sleep() { if [ -f "$dir/fail" ]; then touch "$tmp/unhealthy"; fi; }',
   decision, 'SCRIPT',
   'run() { /bin/sh "$dir/test" "$@"; }',
+  'echo 17 > "$dir/current"',
   'test "$(run boot)" = off && test ! -f "$target" || exit 1',
   'touch "$dir/other-hook"; if run on; then exit 1; fi; rm "$dir/other-hook"',
   'touch "$dir/mismatch"; if run on; then exit 1; fi',
@@ -102,6 +107,13 @@ var mocks = [
   'touch "$dir/fail"; if run on; then exit 1; fi',
   'test ! -f "$target"; test ! -f "$flag"; rm "$dir/fail" "$tmp/unhealthy"',
   'run remove; test ! -f "$tmp/pid"',
+  'run on; echo 18 > "$dir/current"; touch "$dir/busy"',
+  'if run off; then exit 1; fi; test -f "$target"; rm "$dir/busy"',
+  'run off; test "$(tail -1 "$dir/signals")" = 18; test ! -f "$tmp/pid"',
+  'run on; echo 19 > "$dir/current"; touch "$dir/mismatch"',
+  'if run remove; then exit 1; fi; test -f "$tmp/pid"; test "$(tail -1 "$dir/signals")" = 18',
+  'rm "$dir/mismatch"; run remove; test "$(tail -1 "$dir/signals")" = 19',
+  'test ! -f "$target"; test ! -f "$flag"; test ! -f "$tmp/pid"',
   'run on; run remove; test ! -f "$target"; test ! -f "$flag"'
 ];
 child.execFile('/bin/sh', ['-c', mocks.join('\n')], function (err, out, stderr) {

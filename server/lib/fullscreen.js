@@ -48,11 +48,14 @@ function set(on, cb) {
 
 function uninstall(cb) {
   clearTimeout(timer);
-  removing = true;
   if (busy) return cb(false);
+  removing = true;
   if (!files.existsSync('/run/tvweb-fullscreen') &&
       !files.existsSync(path.join(__dirname, '..', 'fullscreen.enabled'))) return cb(true);
-  run('remove', cb);
+  run('remove', function (ok) {
+    if (!ok) removing = false;
+    cb(ok);
+  });
 }
 
 module.exports = { init: init, status: function () { return state; }, set: set, uninstall: uninstall };

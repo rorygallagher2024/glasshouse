@@ -2450,6 +2450,7 @@
  "server.experimental": {"text": "Tính năng thử nghiệm", "from": "Experimental features"},
  "server.experimental.fullscreen": {"text": "Chuyển ứng dụng toàn màn hình nhanh hơn", "from": "Faster fullscreen switching"},
  "server.experimental.fullscreen.short": {"text": "Rút ngắn thời gian chờ điều khiển từ xa phản hồi khi mở màn hình chính hoặc chuyển giữa các ứng dụng toàn màn hình. Áp dụng cho mọi ứng dụng toàn màn hình.", "from": "Shortens the wait for the remote to respond when opening Home or switching between fullscreen apps. Affects all fullscreen apps."},
+ "server.experimental.fullscreen.warning": {"text": "Đã thử nghiệm trên một TV. Nếu gặp sự cố, hãy tắt tính năng này và khởi động lại TV.", "from": "Tested on one TV. If anything goes wrong, switch this off and restart the TV."},
  "server.experimental.homeLayout": {"text": "Bố cục Màn hình chính (webOS 10 và 11)", "from": "Home screen layout (webOS 10 and 11)"},
  "server.experimental.homeLayout.short": {"text": "Cho phép tắt bớt các phần trên Màn hình chính của LG ở webOS 10 và 11, trong tab Màn hình chính.", "from": "Allows switching off parts of LG’s Home screen on webOS 10 and 11, on the Home tab."},
  "server.experimental.pointer": {"text": "Đầu vào con trỏ", "from": "Pointer input"},

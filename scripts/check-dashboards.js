@@ -621,6 +621,7 @@ async function visitServerTab(browser, base, problems) {
     };
     await page.route('**/api/control', respondFullscreen);
     await page.evaluate(d => renderUpdate(d), summary);
+    if (!await page.locator('[data-t="server.experimental.fullscreen.warning"]').isVisible()) fail('missing fullscreen warning');
     for (const on of [true, false]) {
       if (!!(await full.getAttribute('data-on')) === on) fail('incorrect fullscreen state before press');
       await full.click();

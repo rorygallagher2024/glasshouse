@@ -4,7 +4,7 @@ These are off to begin with. If one goes wrong, the TV may need a restart. Switc
 
 | Feature | Which TVs |
 | :-- | :-- |
-| [Faster fullscreen switching](#faster-fullscreen-switching) | LG OLED55CX6LA with verified firmware 04.64.00 |
+| [Faster fullscreen switching](#faster-fullscreen-switching) | Verified O20_DVB_EU builds with firmware 04.64.00 |
 | [Hide LG's apps from Home](#hiding-home-screen-system-apps) | All |
 | [Screen savers on webOS 12](#custom-screen-savers-on-webos-12-and-later) | webOS 12 and later |
 | [Change LG's Home layout](#home-screen-layout-on-webos-10) | webOS 10 and 11 |
@@ -21,7 +21,7 @@ It starts off. Switching it on takes a few seconds while Glasshouse checks
 that the TV is responding. Switch it off to restore LG's timing.
 
 The option only appears on a [verified software build](development/details/tv-changes.md#faster-fullscreen-switching).
-If switching off fails, restart the TV to clear the temporary change.
+It has been tested on one OLED55CX6LA. If anything goes wrong, switch it off and restart the TV.
 
 ## Hide LG's apps from Home {#hiding-home-screen-system-apps}
 

@@ -93,6 +93,6 @@ The read-only token and SSH keys need a [token](../SECURITY.md#the-basics) set i
 
 ### Experimental features
 
-On verified LG CX TVs, **Faster fullscreen switching** lets the remote respond sooner when opening Home or changing apps.
+On TVs with verified software, **Faster fullscreen switching** lets the remote respond sooner when opening Home or changing apps.
 
 See [Experimental features](../experimental.md) and [120 frames a second](../120hz.md).

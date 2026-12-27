@@ -25,10 +25,10 @@ responds() {
 compatible() {
     grep -qx 'VERSION_ID="5.6.2"' /etc/os-release || return 1
     info=$(luna-send -n 1 -w 2000 luna://com.webos.service.tv.systemproperty/getSystemProperties \
-        '{"keys":["modelName","firmwareVersion","boardType","sdkVersion"]}' </dev/null) || return 1
+        '{"keys":["firmwareVersion","boardType","sdkVersion"]}' </dev/null) || return 1
     node -e '
         var tv = JSON.parse(process.argv[1]);
-        process.exit(tv.returnValue === true && tv.modelName === "OLED55CX6LA" &&
+        process.exit(tv.returnValue === true &&
             tv.boardType === "O20_DVB_EU" && tv.firmwareVersion === "04.64.00" &&
             tv.sdkVersion === "5.6.2" ? 0 : 1);
     ' "$info"
@@ -52,15 +52,16 @@ stock_files() {
 }
 restore() {
     [ -f "$tmp/pid" ] || return 0
-    pid=$(cat "$tmp/pid") || return 1
     if owned "$target"; then
         umount "$target" || return 1
     fi
     stock_files || return 1
-    # Never signal a replacement process or an unknown build. A failed
-    # reload leaves the record for a retry or a reboot with the flag clear.
+    # LG may have restarted the compositor while the override was mounted.
+    # Check the live service before asking it to read the restored settings.
     if [ -f "$tmp/reload" ]; then
-        verified && ready && kill -HUP "$pid" && responds || return 1
+        verified || return 1
+        pid=$(pidoflsm) || return 1
+        ready && kill -HUP "$pid" && responds && ready || return 1
     fi
     rm -f "$tmp/setting" "$tmp/pid" "$tmp/reload"
 }
@@ -80,13 +81,9 @@ apply() {
 # Serialize tvwebctl stop with an in-flight change even if Node has exited.
 mkdir -p "$tmp"
 chmod 700 "$tmp"
-tries=0
-until mkdir "$tmp/lock" 2>/dev/null; do
-    tries=$((tries + 1))
-    [ "$tries" -lt 30 ] || exit 1
-    sleep 1
-done
-trap 'rmdir "$tmp/lock"' EXIT
+# The kernel releases the directory lock even if the helper is killed.
+exec 9<"$tmp"
+flock -w 30 9
 case "$1" in
     stop) restore; exit 0 ;;
     remove|off) rm -f "$flag"; restore; echo off; exit ;;

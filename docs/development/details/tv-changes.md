@@ -497,9 +497,9 @@ and the TV keeps no CEC log, its volume and mute are read after each volume key.
 
 ## Faster fullscreen switching
 
-The Server tab offers this experiment only on OLED55CX6LA, board O20_DVB_EU,
+The Server tab offers this experiment only on board O20_DVB_EU
 with webOS 5.6.2 and firmware 04.64.00. After 35 seconds of uptime Glasshouse
-checks the model and software, both settings paths, the surface manager binary
+checks the software, both settings paths, the surface manager binary
 and the two QML files. A different build, another settings mount or the
 standalone experimental boot hook prevents activation.
 
@@ -513,7 +513,11 @@ on a fresh boot, so an interrupted trial cannot keep restarting it.
 
 Switching off or removing Glasshouse clears the opt-in. A manual server stop
 restores the original transition and keeps the choice for the next start.
-Only Glasshouse's own mount is removed. If a restore cannot be verified,
+The helper locks its runtime directory with `flock`. If interrupted, it
+releases the lock when the last process holding the descriptor exits.
+Only Glasshouse's own mount is removed. If LG restarted the compositor,
+the helper verifies the software and the current service process before
+asking it to reload the original settings. If a restore cannot be verified,
 Homebrew Channel cleanup keeps the server files for retry. On manual removal,
 check that `tvwebctl stop` succeeds before deleting the files. Restarting the
 TV clears the RAM mount. The startup checks cannot detect a later failure.
