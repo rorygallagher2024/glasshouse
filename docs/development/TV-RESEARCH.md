@@ -60,6 +60,14 @@ Pass-Through with eARC on. An Atmos sample retained the Atmos flag at the
 ARC node, and a DTS:X sample showed DTS-HD MA there on repeat. These are
 TV observations. The receiver's active decoding mode remains unknown.
 
+On 27 December 2026 (OLED65G33LA, webOS 11.2, 43.21.71) an app, Plyn, sent
+TrueHD as MAT. getAudioInputProperty still named what the app had declared,
+pcm in the capture kept and eac3 in another session. dsp0 was empty. In dsp2
+the gluepr port with es=true and from-appsrc=1 had codec=mat, 8 channels at
+192 kHz: the carrier's figures, not the source's. For a DD+ Atmos film in the
+same app that port had codec=eac3 and atmos=true. The bypass and gain modules
+had the same ids in both captures.
+
 ## DNS-only connectivity checks (webOS 9 and 10)
 
 ConnMan 1.35 on an OLED55C22LB (webOS 10.3.1, executable build ID
