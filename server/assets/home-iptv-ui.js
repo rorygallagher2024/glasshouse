@@ -1278,12 +1278,12 @@
      */
     var RADIO_SCREENS = ['nowPlaying', 'wireframe', 'waveform', 'logo', 'text', 'black'];
     function radioScreenName(mode) {
-      return mode === 'wireframe' ? t('home.tv.radioScreenWire', 'Now playing with a wireframe glasshouse')
-        : mode === 'waveform' ? t('home.tv.radioScreenWave', 'Now playing with a scrolling waveform')
+      return mode === 'wireframe' ? t('home.tv.radioWireframe', 'Wireframe glasshouse')
+        : mode === 'waveform' ? t('home.tv.radioWaveform', 'Scrolling waveform')
         : mode === 'logo' ? t('home.tv.radioScreenLogo', 'Logo only')
         : mode === 'text' ? t('home.tv.radioScreenText', 'Station name')
         : mode === 'black' ? t('home.tv.radioScreenBlack', 'Black screen')
-        : t('home.tv.radioScreenNowPlaying', 'Now playing (clock and radio)');
+        : t('ss.np.title', 'Now playing');
     }
     function onRadio() { return player.open && !player.catchup && tvStream.radio && tvStream.playing && streaming(playerChannel()); }
     function nextRadioScreen() {

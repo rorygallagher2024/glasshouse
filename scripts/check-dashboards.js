@@ -2876,19 +2876,23 @@ async function visitRadioScreenSetting(browser, base, problems) {
     // A copy of the row: the tab shows its own once a playlist is ready.
     const offered = await page.evaluate(() => {
       document.body.insertAdjacentHTML('beforeend', '<div id="radio-row-copy">' + homeTvRadioScreenHtml() + '</div>');
-      return [...document.querySelectorAll('#radio-row-copy option')].map(o => o.value);
+      return [...document.querySelectorAll('#radio-row-copy [data-look]')].map(o => o.dataset.look);
     });
     if (offered.indexOf('wireframe') === -1 || offered.indexOf('waveform') === -1) fail('the wireframe or the waveform is not offered');
     for (const v of offered.slice(1).concat(offered[0])) {
       const before = saves.length;
-      await page.evaluate(value => {
-        const el = document.querySelector('#radio-row-copy select');
-        el.disabled = false;
-        el.value = value;
-        el.dispatchEvent(new Event('change'));
-      }, v);
+      await page.evaluate(value => document.querySelector('#radio-row-copy [data-look="' + value + '"]').click(), v);
       for (let i = 0; i < 40 && saves.length === before; i++) await page.waitForTimeout(50);
       if (saves[before] !== v) fail(v + ' was saved as ' + saves[before]);
+      const picked = () => page.evaluate(() => [...document.querySelectorAll('#radio-row-copy .picked, #radio-row-copy [aria-pressed="true"]')].map(o => o.dataset.look).join());
+      if (!await waitUntil(page, async () => await picked() === v)) fail(await picked() + ' is marked with ' + v + ' chosen');
+    }
+    // A wide control beside a long explanation goes below it, at every width, rather than squeeze it to a few letters.
+    await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<div id="wide-row"><div class="prot-row"><div class="prot-main"><div class="prot-title">A row</div><div class="prot-desc">What this setting does, in a sentence of the usual length.</div></div>' +
+      '<div class="prot-status"><select class="pill-sel"><option>A choice with a rather long name to it</option></select></div></div></div>'));
+    for (const width of [280, 340, 420, 700]) {
+      const text = await page.evaluate(width => { document.getElementById('wide-row').style.width = width + 'px'; return document.querySelector('#wide-row .prot-main').offsetWidth; }, width);
+      if (text < 200) fail('the text beside a wide list is ' + text + 'px in ' + width);
     }
   } catch (e) {
     fail(e.message.split('\n')[0]);
