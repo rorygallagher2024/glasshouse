@@ -22,6 +22,8 @@ Open it with the remote's **Guide** button [once that is set up](index.md#on-the
 | A **previous channel** button | The channel you watched before |
 | A button set to **Programme info** | The highlighted programme's description in a window |
 
+A button set to open the guide also closes it when pressed again.
+
 **No colour buttons?** Magic Remotes from 2025 don't have them. Hold **OK** instead: its menu also has **Groups**, **Search** and, where a channel has an archive, **A day back** and **A day on**.
 
 ## Reminders
