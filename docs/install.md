@@ -56,6 +56,8 @@ The first time you open Glasshouse on the TV, it shows a code to scan with your 
 
 Glasshouse runs on the TV itself and sends no usage data anywhere.
 
+[Getting the most out of Glasshouse](getting-started.md) suggests what to try first, from quicker menus to a single guide for live TV.
+
 ## If something goes wrong
 
 ??? failure "The connection is refused, or it asks for a password"

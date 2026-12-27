@@ -28,6 +28,106 @@ function pvRow(name, detail, pillHtml) {
          `<div class="d">${detail}</div></div><div>${pillHtml}</div></div>`;
 }
 
+// A break in the ring repeats the warning without relying on colour.
+// The About drawing supplies the clock, including its reduced-motion frame.
+let lastAmberFrame = null;
+function privacyRing(ctx, x, y, size, elapsed, built, ink, still) {
+  const open = ctx.canvas.dataset.state === 'warn';
+  const radius = size * 0.34, height = radius * 0.30;
+  // Once the TV confirms the change, trace the ring without rebuilding the house.
+  if (still) lastAmberFrame = null;
+  else if (open) lastAmberFrame = elapsed;
+  const closing = !open && lastAmberFrame !== null;
+  const since = closing ? elapsed - lastAmberFrame - 0.9 : elapsed;
+  const progress = closing ? Math.min(1, 1 + since / 0.9) : built;
+  const start = -Math.PI / 2, sweep = Math.PI * 2 * progress;
+  ctx.save();
+  ctx.translate(x, y + size * 0.118);
+  ctx.strokeStyle = ink;
+  ctx.fillStyle = ink;
+  ctx.lineWidth = 1.4;
+  ctx.globalAlpha = 0.64;
+  if (open) ctx.setLineDash([6, 7]);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, radius, height, 0, start, start + sweep);
+  ctx.stroke();
+  if (!open) {
+    const angle = start + sweep + Math.max(0, since) * 0.65;
+    ctx.translate(radius * Math.cos(angle), height * Math.sin(angle));
+    for (const r of [10, 6, 2.5]) {
+      ctx.globalAlpha = r === 2.5 ? 1 : 0.12;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+aboutHouse(q('ps-house'), privacyRing);
+
+const privacySymbols = {
+  watching: '<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M6 9V8h2m8 0h2v1M6 13v1h2m8 0h2v-1M5 11h14"/>',
+  ads: '<path d="M4 7a9 9 0 0 1 17 5M3 15l.3-4M6 18c1.5-3 .1-6.5 2-9a5.5 5.5 0 0 1 9.7 3c0 3 .2 5 1.3 6M9 20c1.4-3.3.6-6 1-8a2.2 2.2 0 0 1 4.4 0c0 3 .1 6 1.6 8M12 17l-.5 4"/>',
+  reports: '<path d="M3 3v17a1 1 0 0 0 1 1h17M6 13h3l3-7 3.5 10 2.5-6h4"/>',
+  onScreen: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M6 6.5h.1M9 6.5h.1M6 13h6M6 16h4M16 12l3 2.5-3 2.5z"/>'
+};
+
+function privacyHeadline(areas) {
+  const active = areas.filter(a => a.items.length);
+  if (!active.length) return t('pv.allOff', 'Tracking and ads are off');
+  if (active.length === 1) {
+    const area = active[0];
+    if (area.id === 'onScreen') return t('pv.promotionsOn', 'LG promotions are on');
+    if (area.id === 'reports') return t('pv.reportsOn', 'Usage reporting is on');
+    if (area.items.every(item => item.action === 'setAdBlock')) return t('pv.blockerOff', 'The ad blocker is off');
+  }
+  if (active.every(a => a.id === 'watching' || a.id === 'ads')) return t('pv.trackingOn', 'Some tracking is still enabled');
+  return t('pv.review', 'Check these privacy settings');
+}
+
+// Jump to the first outstanding control, or the corresponding section for review.
+function privacyDestination(area) {
+  const item = area.items[0];
+  if (item && item.action === 'consent') {
+    const toggle = Array.from(q('pv-consent').querySelectorAll('[data-key]')).find(b => b.dataset.key === item.value.key);
+    if (toggle) return toggle.closest('.pv-row');
+  }
+  switch (area.id) {
+    case 'watching': return q('pv-live').closest('.pv-grp');
+    case 'ads': return item && item.action === 'limitAdTracking'
+      ? q('pv-adid').closest('.pv-adid-sec').querySelector('.pv-h') : q('ab-cards').closest('.pv-ab').querySelector('.pv-h');
+    case 'reports': return !q('pv-uploads-d').hidden && !(item && item.service)
+      ? q('pv-uploads-d').querySelector('summary') : q('pv-daemons').closest('.pv-grp');
+    case 'onScreen': return q('pv-promo-d').hidden ? null : q('pv-promo-d').querySelector('summary');
+  }
+}
+
+function openPrivacyArea(target) {
+  for (let el = target; el; el = el.parentElement) {
+    if (el.tagName === 'DETAILS') el.open = true;
+  }
+  if (target.tagName !== 'SUMMARY') target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: 'start' });
+}
+
+function privacyArea(area) {
+  const target = privacyDestination(area);
+  const row = document.createElement(target ? 'button' : 'div');
+  row.className = 'ps-area';
+  if (target) {
+    row.type = 'button';
+    row.onclick = () => openPrivacyArea(target);
+  }
+  const n = area.items.length;
+  row.innerHTML = `<span class="ps-st${n ? ' warn' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${privacySymbols[area.id] || ''}</svg>` +
+    esc(n ? t('pv.areaOn', '{n} on', { n }) : t('common.off', 'Off')) + '</span>' +
+    `<span class="n">${esc(area.name)}</span><span class="d">${esc(area.detail)}</span>` +
+    (n ? `<span class="on"><b>${esc(t('pv.stillOnLabel', 'Still on'))}</b> · ${area.items.map(i => esc(i.label)).join(', ')}</span>` : '');
+  return row;
+}
+
 /*
  * The short view the tab leads with. The server works out what is still on,
  * so this and the TV dashboard count the same things; the rest of the tab
@@ -35,27 +135,29 @@ function pvRow(name, detail, pillHtml) {
  */
 function renderSimple(d) {
   const sm = d.simple;
+  q('ps-error').hidden = true;
   q('ps').hidden = !sm;
   if (!sm) return;
-  q('ps-dot').className = 'ps-dot ' + (sm.total ? 'warn' : 'good');
-  q('ps-head').textContent = sm.total
-    ? (sm.total === 1 ? t('pv.stillOn.one', '1 thing is still on') : t('pv.stillOn', '{n} things are still on', { n: sm.total }))
-    : t('pv.allOff', 'Tracking and ads are off');
-  q('ps-sub').textContent = sm.total
-    ? t('pv.allOff.hint', 'Switching it all off includes blocking LG\u2019s ad and tracking servers. If an app stops working afterwards, switch the blocker off under Advanced.')
-    : t('pv.allOff.watch', 'If an LG update switches anything back on, it shows here.');
-  q('ps-areas').innerHTML = sm.areas.map(a => {
-    const n = a.items.length;
-    return `<div class="ps-area">` +
-      `<span class="ps-st${n ? ' warn' : ''}">${esc(n ? t('pv.areaOn', '{n} on', { n }) : t('common.off', 'Off'))}</span>` +
-      `<div class="n">${esc(a.name)}</div><div class="d">${esc(a.detail)}</div>` +
-      (n ? `<div class="on"><b>${esc(t('pv.stillOnLabel', 'Still on'))}</b> &middot; ${a.items.map(i => esc(i.label)).join(', ')}</div>` : '') +
-      `</div>`;
-  }).join('');
+  // The server counts tracking and ads separately from features kept on, such as voice.
+  const state = sm.total ? 'warn' : 'good';
+  q('ps-house').dataset.state = state;
+  q('ps-dot').className = 'ps-dot ' + state;
+  q('ps-actions').hidden = !sm.total;
+  if (sm.total) q('ps-msg').textContent = '';
+  q('ps-head').textContent = privacyHeadline(sm.areas);
+  const items = sm.areas.flatMap(a => a.items);
+  const blocker = items.some(i => i.action === 'setAdBlock');
+  const onlyBlocker = blocker && items.length === 1;
+  const detail = items.length > 2 ? sm.areas.filter(a => a.items.length).map(a => a.name) : items.map(i => i.label);
+  q('ps-sub').textContent = !sm.total
+    ? ''
+    : detail.join(' · ') + (blocker ? '. ' + t('pv.blockHint', 'If an app stops working, turn the blocker off under Advanced.') : '');
+  q('ps-areas').replaceChildren(...sm.areas.map(privacyArea));
   const go = q('ps-go');
   if (!go.dataset.busy) {
     go.disabled = !sm.total || d.consentWritable === false;
-    go.textContent = sm.total ? t('pv.switchAllOff', 'Switch it all off') : t('pv.allSwitchedOff', 'All switched off');
+    go.textContent = onlyBlocker ? t('pv.blockAds', 'Block ads and tracking')
+      : sm.total ? t('pv.switchAllOff', 'Switch it all off') : t('pv.allSwitchedOff', 'All switched off');
   }
   q('ps-keep').hidden = !sm.kept.length;
   q('ps-keep').textContent = sm.kept.length
@@ -374,7 +476,6 @@ async function loadPrivacy() {
     const r = await fetch(api('/api/privacy'), { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
-    renderSimple(d);
     renderLgSettings(d.lgSettings || []);
 
     /* The heading is what this section is about; the description explains it
@@ -551,8 +652,12 @@ async function loadPrivacy() {
     }
     q('adblock-help').hidden = mode === 'off';
     renderCustomHosts(ab.custom, mode);
+    renderSimple(d);
   } catch (e) {
-    q('pv-live').innerHTML = `<div class="d">${esc(t('pv.failed', 'Could not load privacy information \u2014 {error}', { error: e.message }))}</div>`;
+    q('ps').hidden = true;
+    q('ps-error').textContent = t('pv.failed', 'Could not load privacy information \u2014 {error}', { error: e.message });
+    q('ps-error').hidden = false;
+    q('pv-live').textContent = '';
   }
 }
 

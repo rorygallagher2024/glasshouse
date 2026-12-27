@@ -443,6 +443,10 @@ var KEYS = [
   // no channel key though every LG remote has them.
   { key: 'channelup', lg: 'IR_KEY_CH_UP', log: 'KEY_CHANNELUP', symbol: 'WebOS.Key_webOS_ChannelUp', title: 'Channel up', blockCode: 402, fromPlugin: true },
   { key: 'channeldown', lg: 'IR_KEY_CH_DOWN', log: 'KEY_CHANNELDOWN', symbol: 'WebOS.Key_webOS_ChannelDown', title: 'Channel down', blockCode: 403, fromPlugin: true },
+  // The previous-channel button, on no LG Magic Remote but sent by universal
+  // remotes (infrared code 26, Linux 772, LG's FLASHBACK). Left on LG's own, it
+  // reaches Live TV, and an app's page as key code 1007.
+  { key: 'previouschannel', lg: 'IR_KEY_FLASHBACK', symbol: 'WebOS.Key_webOS_ChannelBack', title: 'Previous channel', filterOnly: true, fromPlugin: true },
   { key: 'recent', symbol: 'WebOS.Key_webOS_Recent', title: 'Recent', filterOnly: true },
   // heldSymbol: a Magic Remote times these itself and, held, sends another key
   // in place of the button's own (an MR22N's Guide sends List, its Settings
@@ -594,6 +598,7 @@ var serverPort = 8080;
 var piccapToggleBusy = false;
 // Told when the compositor was restarted for a change to LG's key handler, so Glasshouse Home's view can be opened again.
 var compositorRestartedFn = function () {};
+var compositorRestartingFn = function () {};
 var messagesPath = MESSAGES_LOG;
 var reapplyDelayMs = 1000;
 // The LG remotes in use, as cb({ auto: catalogue entries (null for one not catalogued), detected: what lib/remotedetect found }).
@@ -654,7 +659,8 @@ function init(opts) {
   appSwitcher.configure(idsInUse());
   guidePatch.init({ stateDir: stateDir, library: opts.guideLibrary, systemUiLibrary: opts.systemUiLibrary, preProcessLibrary: opts.preProcessLibrary,
     exec: opts.guideExec, mounts: opts.guideMounts, mountInfo: opts.guideMountInfo, luna: lunaFn,
-    profileOverrideDir: opts.profileOverrideDir, profileWaitMs: opts.profileWaitMs, profilePollMs: opts.profilePollMs });
+    profileOverrideDir: opts.profileOverrideDir, profileWaitMs: opts.profileWaitMs, profilePollMs: opts.profilePollMs,
+    restarting: function () { compositorRestartingFn(); } });
   filtersDir = opts.filtersDir || LG_FILTERS_DIR;
   keyTablePath = opts.keyTablePath || LG_KEY_TABLE;
   webosPlugin = opts.webosPlugin || WEBOS_PLUGIN;
@@ -692,6 +698,7 @@ function init(opts) {
   stopHold();
   piccapToggleBusy = false;
   compositorRestartedFn = opts.compositorRestarted || function () {};
+  compositorRestartingFn = opts.compositorRestarting || function () {};
   messagesPath = opts.messagesPath || MESSAGES_LOG;
   detectRemotesFn = typeof opts.detectRemotes === 'function' ? opts.detectRemotes : null;
   pairedRemoteFn = typeof opts.pairedRemote === 'function' ? opts.pairedRemote : function () { return null; };
@@ -702,7 +709,11 @@ function init(opts) {
   powerTimers = [];
   lastPowerState = null;
   guidePatchDeferred = false;
+  guidePatchDeferredApp = '';
   guidePatchDeferLogged = false;
+  clearTimeout(guidePatchTimer);
+  guidePatchFront = '';
+  guidePatchRetriesMs = opts.guidePatchRetriesMs || GUIDE_PATCH_RETRIES_MS;
   powerRechecksMs = opts.powerRechecksMs || POWER_RECHECKS_MS;
   if (lunaFn && fs.existsSync(toastsMarker())) unmuteToasts();
 }
@@ -1166,15 +1177,19 @@ function brightnessBarStyle() {
  * it is 'lg'; and whether they are dimmed in HDR, on unless volumeHdrDim is
  * false in the file.
  */
+// The looks of the sound system's volume in the overlay (lib/volumeoverlay.js): the upright pill, or the dial in one of two places.
+var OVERLAY_STYLES = ['vertical', 'dial', 'dial-corner'];
+
 function readStoredVolume() {
   try {
     var j = JSON.parse(fs.readFileSync(mapFile(), 'utf8'));
     return {
       style: j && (j.volumeStyle === 'dial' || j.volumeStyle === 'slim') ? j.volumeStyle : '',
+      overlayStyle: j && OVERLAY_STYLES.indexOf(j.overlayStyle) !== -1 ? j.overlayStyle : '',
       hdrDim: !(j && j.volumeHdrDim === false)
     };
   } catch (e) {
-    return { style: '', hdrDim: true };
+    return { style: '', overlayStyle: '', hdrDim: true };
   }
 }
 
@@ -1347,6 +1362,26 @@ function soundSystemChanged() {
   });
 }
 
+function speakerOverlayStyle() {
+  return readStoredVolume().overlayStyle || 'vertical';
+}
+
+function setOverlayStyle(value, cb) {
+  if (OVERLAY_STYLES.indexOf(value) === -1) {
+    return cb({ ok: false, error: msg('srv.remoteKeys.badOverlayStyle', 'The volume display must be vertical, dial or dial-corner') });
+  }
+  if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
+  if (!speakerOverlayOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noVolumeStyle', 'This TV cannot show it') });
+  var cur = readStoredVolume();
+  try {
+    writeMap(readMap(), readHome(), readStarting(), undefined, undefined, undefined, undefined,
+      { style: cur.style, overlayStyle: value === 'vertical' ? '' : value, hdrDim: cur.hdrDim });
+    cb({ ok: true });
+  } catch (e) {
+    cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
+  }
+}
+
 /*
  * The TV's own volume look, from the Audio tab: 'lg', 'dial' or 'slim'.
  * A look of Glasshouse's puts the filter in the chain, even with no key set.
@@ -1356,14 +1391,16 @@ function setVolumeStyle(value, cb) {
   if (!levelBar.isVolumeStyle(value)) return cb({ ok: false, error: msg('srv.remoteKeys.badVolumeStyle', 'The volume display must be lg, dial or slim') });
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
   if (value !== 'lg' && !volumeStyleOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noVolumeStyle', 'This TV cannot show it') });
-  saveVolume({ style: value === 'lg' ? '' : value, hdrDim: readStoredVolume().hdrDim }, cb);
+  var cur = readStoredVolume();
+  saveVolume({ style: value === 'lg' ? '' : value, overlayStyle: cur.overlayStyle, hdrDim: cur.hdrDim }, cb);
 }
 
 // Whether Glasshouse's volume looks are dimmed in HDR. cb({ ok, error }).
 function setVolumeHdrDim(on, cb) {
   if (typeof on !== 'boolean') return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBar', 'On or off expected') });
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
-  saveVolume({ style: readStoredVolume().style, hdrDim: on }, cb);
+  var cur = readStoredVolume();
+  saveVolume({ style: cur.style, overlayStyle: cur.overlayStyle, hdrDim: on }, cb);
 }
 
 function saveVolume(volume, cb) {
@@ -1405,7 +1442,7 @@ function writeMap(map, home, starting, step, style, selection, speakerBar, volum
   if (volume === undefined) volume = readStoredVolume();
   if (counter === undefined) counter = readStoredCounter();
   if (!numberPad && !Object.keys(map).length && !Object.keys(holds).length && !home && !starting && !step && !style && selection.mode === 'auto' && !speakerBar &&
-      !volume.style && volume.hdrDim && !counter) {
+      !volume.style && !volume.overlayStyle && volume.hdrDim && !counter) {
     try { fs.unlinkSync(mapFile()); } catch (e) { if (e.code !== 'ENOENT') throw e; }
     appSwitcher.configure([]);
     return;
@@ -1420,6 +1457,7 @@ function writeMap(map, home, starting, step, style, selection, speakerBar, volum
   if (selection.mode !== 'auto') j.remotes = selection;
   if (speakerBar) j.speakerVolumeBar = true;
   if (volume.style) j.volumeStyle = volume.style;
+  if (volume.overlayStyle) j.overlayStyle = volume.overlayStyle;
   if (!volume.hdrDim) j.volumeHdrDim = false;
   if (counter) j.frameCounter = counter;
   writeJsonAtomic(mapFile(), j);
@@ -2654,8 +2692,10 @@ function filterMappingWanted(map, key, lgEntry) {
 function actionWanted(map, key, lgValue) {
   if (!Object.prototype.hasOwnProperty.call(map, key)) return undefined;
   if (map[key] === HOME_GUIDE) {
-    // Home with the guide asked for (lib/guidepatch), the inputs that take Guide for their own kept as LG has them.
-    var open = { action: 'launch', id: HOME_APP };
+    // Home (or the standalone Glasshouse IPTV app while Glasshouse Home is not
+    // in use) with the guide asked for (lib/guidepatch), the inputs that take
+    // Guide for their own kept as LG has them.
+    var open = { action: 'launch', id: homeGuideAppFn() || HOME_APP };
     if (lgValue && lgValue.fgAppIdsForByPass) open.fgAppIdsForByPass = copyValue(lgValue.fgAppIdsForByPass);
     return open;
   }
@@ -2720,13 +2760,22 @@ function applyNext() {
 }
 
 /*
- * On webOS 11, restarting surface-manager while Live TV is in front restarts
- * legacy-broadcast-dvb without closing hardware audio decoder 1, locking out
- * audio decoding across apps until a reboot (#2422). Defer the patch and
- * restart until the TV leaves Live TV (foregroundChanged or the next check).
+ * On webOS 11, restarting surface-manager while Live TV is in front (restarting
+ * legacy-broadcast-dvb) or while an app holds the hardware video/audio decoder
+ * (connectedSource: "VDEC" in videooutput/getStatus, seen with ipla / Glasshouse
+ * IPTV on an OLED65C45LA, 43.21.96) can leak the hardware audio decoder
+ * (lgadec: "audio device is not opened"), locking out playback across apps until
+ * a reboot (#2422). Defer the patch and restart until Live TV or VDEC playback
+ * ends (foregroundChanged or the next check).
  */
 var guidePatchDeferred = false;
+var guidePatchDeferredApp = '';
 var guidePatchDeferLogged = false;
+// An app just left can hold the decoder a little longer: asked again this long after each try.
+var GUIDE_PATCH_RETRIES_MS = [3000, 10000, 30000];
+var guidePatchRetriesMs = GUIDE_PATCH_RETRIES_MS;
+var guidePatchTimer = null;
+var guidePatchFront = '';
 
 function withForeground(cb) {
   if (!lunaFn) return cb('');
@@ -2735,10 +2784,39 @@ function withForeground(cb) {
   });
 }
 
+function withVideoDecoder(cb) {
+  if (!lunaFn) return cb('');
+  lunaFn('com.webos.service.videooutput/getStatus', {}, function (r) {
+    var list = r && Array.isArray(r.video) ? r.video : [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].connected === true && list[i].connectedSource === 'VDEC') {
+        return cb(typeof list[i].appId === 'string' && list[i].appId && list[i].appId !== 'unknown' ? list[i].appId : 'VDEC');
+      }
+    }
+    cb('');
+  });
+}
+
 function foregroundChanged(appId) {
-  if (!guidePatchDeferred || typeof appId !== 'string' || appId === LIVE_TV) return;
+  if (typeof appId !== 'string') return;
+  guidePatchFront = appId;
+  clearTimeout(guidePatchTimer);
+  if (!guidePatchDeferred || appId === LIVE_TV) return;
+  if (guidePatchDeferredApp && appId === guidePatchDeferredApp) return;
   guidePatchDeferred = false;
-  recheckNative();
+  guidePatchDeferredApp = '';
+  recheckDeferred(0);
+}
+
+// Not tried again once the app that holds the decoder, or Live TV, is back in front.
+function recheckDeferred(tries) {
+  recheckNative(function () {
+    if (!guidePatchDeferred || tries >= guidePatchRetriesMs.length) return;
+    if (guidePatchFront === guidePatchDeferredApp || guidePatchFront === LIVE_TV) return;
+    clearTimeout(guidePatchTimer);
+    guidePatchTimer = setTimeout(function () { recheckDeferred(tries + 1); }, guidePatchRetriesMs[tries]);
+    if (guidePatchTimer.unref) guidePatchTimer.unref();
+  });
 }
 
 /*
@@ -2756,7 +2834,7 @@ function applyNativeNow(cb, mapOverride, refresh) {
   var st = guidePatch.status();
   if (!st.supported && !st.bar && !st.channel) return applyNativeMap(cb, rest, refresh);
   var want = { guide: st.supported && wantGuide, input: st.supported && guidePatch.validId(inputApp) ? inputApp : '',
-    bar: st.bar && !mapOverride && homeBarLauncherFn(), blocked: st.channel ? blockedCodes(map) : [] };
+    bar: st.bar && !mapOverride && (homeBarLauncherFn() || homeToBar()), blocked: st.channel ? blockedCodes(map) : [] };
   function runGuidePatch() {
     guidePatch.apply(want, function (r) {
       if (!r.ok) console.log('remotekeys: LG\'s key handler could not be changed: ' + r.error);
@@ -2769,15 +2847,28 @@ function applyNativeNow(cb, mapOverride, refresh) {
   withForeground(function (front) {
     if (front === LIVE_TV) {
       guidePatchDeferred = true;
+      guidePatchDeferredApp = LIVE_TV;
       if (!guidePatchDeferLogged) {
         guidePatchDeferLogged = true;
         console.log('remotekeys: Live TV is in front; deferring LG key handler restart until Live TV closes (#2422)');
       }
       return applyNativeMap(cb, rest, refresh);
     }
-    guidePatchDeferred = false;
-    guidePatchDeferLogged = false;
-    runGuidePatch();
+    withVideoDecoder(function (vdecApp) {
+      if (vdecApp) {
+        guidePatchDeferred = true;
+        guidePatchDeferredApp = vdecApp;
+        if (!guidePatchDeferLogged) {
+          guidePatchDeferLogged = true;
+          console.log('remotekeys: ' + vdecApp + ' is using the video decoder; deferring LG key handler restart until playback stops (#2422)');
+        }
+        return applyNativeMap(cb, rest, refresh);
+      }
+      guidePatchDeferred = false;
+      guidePatchDeferredApp = '';
+      guidePatchDeferLogged = false;
+      runGuidePatch();
+    });
   });
 }
 
@@ -3773,14 +3864,16 @@ function dropBarIfUnused(hadBar) {
   });
 }
 
-// Whether the Home key opens Glasshouse Bar beside Glasshouse Home. Not on webOS 11, whose Home key is LG's own.
+// Whether the Home key opens Glasshouse Bar beside Glasshouse Home: through
+// the JS key filter on webOS 4 to 10, or LG's patched libsystemUI on webOS 11.
 function homeToBar() {
-  return nativeFilters !== true && !!homeBarAppFn && homeBarAllowedFn() && homeOpensBarFn();
+  if (!homeBarAppFn || !homeOpensBarFn()) return false;
+  return nativeFilters === true ? guidePatch.status().bar : (homeBarAllowedFn() || (nativeFilters === null && guidePatch.status().bar));
 }
 
 // Glasshouse Home's guide or a channel came up or went, for a Home press then.
 function homeTvChanged() {
-  if (lunaFn && homeToBar()) writeKeys(activeMap(), function () {}, readHome(), readStarting());
+  if (lunaFn && nativeFilters !== true && homeToBar()) writeKeys(activeMap(), function () {}, readHome(), readStarting());
 }
 
 // Glasshouse Home's choice for the Home key changed, or Glasshouse Home was
@@ -3788,14 +3881,18 @@ function homeTvChanged() {
 // key never opens one that is not there, and removed once nothing opens it.
 function homeOpensBarChanged() {
   if (!lunaFn) return;
-  if (!homeToBar()) return applyAny(function () { dropHomeBarIfUnused(true); });
-  homeBarAppFn('install', function (r) {
-    if (!r || !r.ok) return console.log('remotekeys: Glasshouse Bar could not be put on the TV for the Home key: ' + ((r && r.error) || 'no answer'));
-    applyAny(function (ok) {
-      if (!ok) console.log('remotekeys: the TV did not take Glasshouse Bar for the Home key');
-      if (homeBarKeySetFn) homeBarKeySetFn();
+  function run() {
+    if (!homeToBar()) return applyAny(function () { dropHomeBarIfUnused(true); });
+    homeBarAppFn('install', function (r) {
+      if (!r || !r.ok) return console.log('remotekeys: Glasshouse Bar could not be put on the TV for the Home key: ' + ((r && r.error) || 'no answer'));
+      applyAny(function (ok) {
+        if (!ok) console.log('remotekeys: the TV did not take Glasshouse Bar for the Home key');
+        if (homeBarKeySetFn) homeBarKeySetFn();
+      });
     });
-  });
+  }
+  if (keysOnTv() || nativeFilters !== null) return run();
+  hasNativeFilters(run);
 }
 
 // Glasshouse Bar's app, removed once no key opens it, unless it is the launcher.
@@ -3895,6 +3992,8 @@ function getVolumeSettings(cb) {
       speakerBarOffered: !!keys && (native ? speakerOverlayOffered() : speakerBarOffered()),
       // Drawn in an overlay of its own (webOS 11) rather than in the TV's volume bar.
       speakerBarOverlay: native && speakerOverlayOffered(),
+      overlayStyle: speakerOverlayStyle(),
+      overlayStyleOffered: !!keys && native && speakerOverlayOffered(),
       // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for.
       volumeStyle: volumeStyle(),
       volumeHdrDim: readStoredVolume().hdrDim,
@@ -4041,7 +4140,8 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup) {
         var id = set ? map[k.key] : null;
         var key = {
           key: k.key,
-          title: k.key === 'recent' ? msg('srv.remoteKeys.recent', 'Recent') : k.title,
+          title: k.key === 'recent' ? msg('srv.remoteKeys.recent', 'Recent') :
+            k.key === 'previouschannel' ? msg('home.tv.previous', 'Previous channel') : k.title,
           action: !set ? 'lg' : (id ? 'open' : 'nothing'),
           id: id || '',
           opens: id ? (titles[id] || id) : '',
@@ -4272,7 +4372,7 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
         });
       }
       // The guide's own app is put on the TV first where it never was.
-      if (id === HOME_GUIDE && kind === 'filter' && homeGuideAppFn()) {
+      if (id === HOME_GUIDE && (kind === 'filter' || kind === 'native') && homeGuideAppFn()) {
         return homeGuidePrepareFn(function (ok) {
           if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.homeGuideInstall', 'Glasshouse IPTV guide could not be put on the TV. Try again in a moment.') });
           store();
@@ -4757,6 +4857,8 @@ module.exports = {
   setSpeakerVolumeBar: setSpeakerVolumeBar,
   soundSystemChanged: soundSystemChanged,
   setVolumeStyle: setVolumeStyle,
+  speakerOverlayStyle: speakerOverlayStyle,
+  setOverlayStyle: setOverlayStyle,
   haVoiceOn: haVoiceOn,
   haVoiceKeys: haVoiceKeys,
   haVoiceKeyable: haVoiceKeyable,

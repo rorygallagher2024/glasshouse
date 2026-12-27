@@ -295,6 +295,7 @@ function handleHomeRoute(req, res, u, pathname) {
           r.homeInFront = homeModule.viewInFront();
           // Its guide or a channel up: a Home press opens the Bar there (#1699).
           if (homeModule.showsTv && homeModule.showsTv()) r.homeTv = true;
+          if (homeModule.barHomeTarget) r.barHome = homeModule.barHomeTarget();
         }
         if (r && u.query && u.query.inputbar === '1' && fromTV(req)) {
           r.previousCard = homeModule.previousInputBarCard();
@@ -303,7 +304,7 @@ function handleHomeRoute(req, res, u, pathname) {
       });
     }
     // Glasshouse Bar's page, as it opens: whether LG's Home is drawn under it, to be covered.
-    if (pathname === '/api/home/bar-open') return reply({ ok: true, lgHomeUnder: homeModule.barOpened(), clockHour12: clockHour12(), showClock: typeof homeModule.barClock === 'function' ? homeModule.barClock() : true });
+    if (pathname === '/api/home/bar-open') return reply({ ok: true, lgHomeUnder: homeModule.barOpened(), barHome: typeof homeModule.barHomeTarget === 'function' ? homeModule.barHomeTarget() : '', clockHour12: clockHour12(), showClock: typeof homeModule.barClock === 'function' ? homeModule.barClock() : true });
     if (pathname === '/api/home/wake-focus') {
       if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
       if (homeModule && homeModule.wakeFocusReported) homeModule.wakeFocusReported();
@@ -709,7 +710,7 @@ function handleIptvRoute(req, res, u, pathname) {
       }
       // Clearing the PIN is the dashboards' alone: Home, on the TV, may only check it or set the first.
       if (pathname === '/api/iptv/pin') return reply(iptvModule.pinAction(body, !fromTV(req)));
-      if (pathname === '/api/iptv/lease') return reply(iptvModule.lease(body && body.on === true, body && body.full === true, body && body.open === true, body && body.radio === true));
+      if (pathname === '/api/iptv/lease') return reply(iptvModule.lease(body && body.on === true, body && body.full === true, body && body.open === true, body && body.radio === true, body && body.channel, body && { page: body.page, n: body.n }));
       if (pathname === '/api/iptv/event') return reply(iptvModule.streamEvent(body));
       if (pathname === '/api/iptv/output') return reply(iptvModule.setOutput(body));
       if (pathname === '/api/iptv/timeshift') return reply(iptvModule.setTimeshift(body));

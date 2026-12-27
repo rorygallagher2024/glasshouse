@@ -73,7 +73,8 @@ function freshTv() {
     configWrites: [],
     profile: {},
     rescans: 0,
-    foreground: ''
+    foreground: '',
+    video: []
   };
 }
 freshTv();
@@ -114,6 +115,8 @@ function luna(uri, params, cb) {
     r.apps = APPS;
   } else if (uri === 'com.webos.applicationManager/getForegroundAppInfo') {
     r.appId = tv.foreground || '';
+  } else if (uri === 'com.webos.service.videooutput/getStatus') {
+    r.video = copy(tv.video || []);
   } else if (uri === 'com.webos.applicationManager/launch') {
     launched.push(params.id);
   } else if (uri === 'com.webos.notification/disable' || uri === 'com.webos.notification/enable') {
@@ -227,7 +230,7 @@ Subscription.prototype.stop = function () { this.running = false; };
 function liveSubs() { return subs.filter(function (x) { return x.running; }); }
 
 // No KeyFilters directory, as on the TV.
-var initOpts = { muteDim: function () { return true; }, luna: luna, subscription: Subscription, services: servicesMock, messagesPath: LOG, reapplyDelayMs: 5, muteToastsMs: 100, powerRechecksMs: [30, 120], inputNames: { hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: path.join(dir, 'KeyFilters') };
+var initOpts = { muteDim: function () { return true; }, luna: luna, subscription: Subscription, services: servicesMock, messagesPath: LOG, reapplyDelayMs: 5, muteToastsMs: 100, powerRechecksMs: [30, 120], guidePatchRetriesMs: [100, 150, 200], inputNames: { hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: path.join(dir, 'KeyFilters') };
 rk.init(initOpts);
 
 function exists(p) { try { fs.statSync(p); return true; } catch (e) { return false; } }
@@ -420,7 +423,7 @@ function fakeLibrary(homeOn) {
   guidePatch.LIBRARIES.preProcess.builds[sha(makePre(false))] = { tv: 'test TV',
     sets: { channel: [{ at: 4, was: renamed.was, now: renamed.now }, { at: 20, was: renamed.was, now: renamed.now }] } };
   // stack and uiStack: what is mounted on each library, the last on top and LG's at the bottom. failRestarts makes that many compositor restarts fail.
-  var lab = { execs: [], mounted: [], stack: [], uiStack: [], preStack: [], failRestarts: 0, restarts: 0, barApp: [], barKeys: 0, homeOn: homeOn !== false, launcher: false,
+  var lab = { execs: [], mounted: [], stack: [], uiStack: [], preStack: [], failRestarts: 0, restarts: 0, barApp: [], barKeys: 0, homeOn: homeOn !== false, homeGuideApp: '', guidePrepared: 0, launcher: false,
     make: make, makeUi: makeUi, makePre: makePre, sameBytes: util.sameBytes, lib: lib, uiLib: uiLib, preLib: preLib };
   var realLib = fs.realpathSync(lib), realPre = fs.realpathSync(preLib);
   var stackOf = function (file) {
@@ -441,6 +444,8 @@ function fakeLibrary(homeOn) {
   opts.profilePollMs = 5;
   opts.guideMounts = function (file) { return stackOf(file).length; };
   opts.homeGuide = function () { return lab.homeOn; };
+  opts.homeGuideApp = function () { return lab.homeGuideApp; };
+  opts.prepareHomeGuide = function (cb) { lab.guidePrepared++; cb(true); };
   // Glasshouse Bar chosen as the launcher (lib/homebar).
   opts.homeBarLauncher = function () { return lab.launcher; };
   // The bar's app, put on the TV when a key is set to it and taken off with the last key.
@@ -448,6 +453,8 @@ function fakeLibrary(homeOn) {
   opts.onInputBarKey = function () { lab.barKeys++; };
   // Told at each restart of the compositor, so Glasshouse Home's view is opened afresh.
   opts.compositorRestarted = function () { lab.restarts++; };
+  // What had been run by the time the restart was told of.
+  opts.compositorRestarting = function () { lab.toldAt = lab.execs.slice(); };
   opts.guideExec = function (file, args, o, cb) {
     lab.execs.push(file);
     // A file a mount was made from cannot be written over: each mount has a copy of its own.
@@ -497,6 +504,7 @@ step('Guide opens Glasshouse Home\'s guide where LG\'s key handler can be change
         { action: 'launch', id: 'com.webos.app.home', fgAppIdsForByPass: TV_GUIDE.fgAppIdsForByPass });
       assert.deepEqual(lab.execs, ['mount', 'systemctl'], 'the library mounted and the compositor restarted once');
       assert.strictEqual(lab.restarts, 1, 'and Glasshouse Home told');
+      assert.deepEqual(lab.toldAt, ['mount'], 'and before the restart too, while the TV still names what is in front');
       assert.ok(lab.sameBytes(fs.readFileSync(lab.lib), lab.make(true, '')));
       set('guide', 'lg', '', function () {
         assert.deepEqual(tv.configs['com.webos.keyaction.tvGuide'], TV_GUIDE);
@@ -521,6 +529,34 @@ step('Guide opens Glasshouse Home\'s guide where LG\'s key handler can be change
         });
       });
     });
+  });
+});
+
+step('Guide opens the standalone Glasshouse IPTV app on webOS 11 while Glasshouse Home is not in use', function (next) {
+  var lab = fakeLibrary();
+  lab.homeGuideApp = 'com.tvweb.iptv';
+  set('guide', 'open', 'action:homeGuide', function () {
+    assert.strictEqual(lab.guidePrepared, 1, 'standalone IPTV app installed before writing tvGuide');
+    assert.deepEqual(tv.configs['com.webos.keyaction.tvGuide'],
+      { action: 'launch', id: 'com.tvweb.iptv', fgAppIdsForByPass: TV_GUIDE.fgAppIdsForByPass });
+    assert.deepEqual(lab.execs, ['mount', 'systemctl'], 'compositor restarted once for the guide patch');
+    // Switching back to Glasshouse Home updates tvGuide to com.webos.app.home without another compositor restart.
+    lab.homeGuideApp = '';
+    rk.availabilityChanged();
+    setTimeout(function () {
+      assert.deepEqual(tv.configs['com.webos.keyaction.tvGuide'],
+        { action: 'launch', id: 'com.webos.app.home', fgAppIdsForByPass: TV_GUIDE.fgAppIdsForByPass });
+      assert.deepEqual(lab.execs, ['mount', 'systemctl'], 'no extra compositor restart when switching target app');
+      // Switching back to Glasshouse Bar or LG Home points tvGuide back to com.tvweb.iptv.
+      lab.homeGuideApp = 'com.tvweb.iptv';
+      rk.availabilityChanged();
+      setTimeout(function () {
+        assert.strictEqual(lab.guidePrepared, 2, 'standalone IPTV app ensured again on launcher switch');
+        assert.deepEqual(tv.configs['com.webos.keyaction.tvGuide'],
+          { action: 'launch', id: 'com.tvweb.iptv', fgAppIdsForByPass: TV_GUIDE.fgAppIdsForByPass });
+        set('guide', 'lg', '', function () { lab.finish(next); });
+      }, 20);
+    }, 20);
   });
 });
 
@@ -716,6 +752,31 @@ step('Glasshouse Bar as the launcher changes the Home key\'s library, and a rest
           });
         });
       });
+    });
+  });
+});
+
+step('Home button opens Glasshouse Bar beside Glasshouse Home changes libsystemUI on webOS 11 and restores it when switched off', function (next) {
+  var lab = fakeLibrary();
+  var opensBar = false, homeBarApp = [], keySet = 0;
+  lab.opts.homeOpensBar = function () { return opensBar; };
+  lab.opts.homeBarApp = function (action, cb) { homeBarApp.push(action); cb({ ok: true }); };
+  lab.opts.homeBarAllowed = function () { return false; };
+  lab.opts.onHomeBarKey = function () { keySet++; };
+  rk.init(lab.opts);
+  assert.strictEqual(rk.opensHomeBar(), false);
+  opensBar = true;
+  assert.strictEqual(rk.opensHomeBar(), true, 'wanted even before hasNativeFilters runs');
+  rk.homeOpensBarChanged();
+  until(function () { return require('../server/lib/guidepatch').status().applied.bar === true && keySet === 1; }, 2000, function () {
+    assert.deepEqual(homeBarApp, ['install']);
+    assert.ok(lab.sameBytes(fs.readFileSync(lab.uiLib), lab.makeUi(true)));
+    opensBar = false;
+    rk.homeOpensBarChanged();
+    until(function () { return require('../server/lib/guidepatch').status().applied.bar === false && homeBarApp[homeBarApp.length - 1] === 'remove'; }, 2000, function () {
+      assert.ok(lab.sameBytes(fs.readFileSync(lab.uiLib), lab.makeUi(false)));
+      assert.strictEqual(rk.opensHomeBar(), false);
+      lab.finish(next);
     });
   });
 });
@@ -1405,6 +1466,71 @@ step('guidepatch defers mounting and restarting the compositor while Live TV is 
         });
       });
     }, 30);
+  });
+});
+
+step('guidepatch defers mounting and restarting the compositor while an app holds the VDEC video decoder (#2422)', function (next) {
+  freshTv();
+  var lab = fakeLibrary();
+  tv.foreground = 'ipla';
+  tv.video = [{ connected: true, connectedSource: 'VDEC', appId: 'ipla', sink: 'MAIN' }];
+  set('input', 'open', 'youtube.leanback.v4', function () {
+    assert.deepEqual(lab.execs, [], 'no mount or compositor restart while VDEC playback is active');
+    assert.strictEqual(lab.restarts, 0);
+    // Staying on the playing app keeps the restart deferred.
+    rk.foregroundChanged('ipla');
+    setTimeout(function () {
+      assert.deepEqual(lab.execs, [], 'still deferred while on the playing app');
+      // Leaving the app to an HDMI input (connectedSource HDMI, not VDEC) applies the patch once.
+      tv.foreground = 'com.webos.app.hdmi2';
+      tv.video = [{ connected: true, connectedSource: 'HDMI', appId: 'com.webos.app.hdmi2', sink: 'MAIN' }];
+      rk.foregroundChanged('com.webos.app.hdmi2');
+      until(function () { return lab.execs.length === 2; }, 2000, function () {
+        assert.deepEqual(lab.execs, ['mount', 'systemctl']);
+        assert.strictEqual(lab.restarts, 1);
+        // restore() still puts LG's library back even while VDEC is active (uninstall).
+        tv.foreground = 'ipla';
+        tv.video = [{ connected: true, connectedSource: 'VDEC', appId: 'ipla', sink: 'MAIN' }];
+        rk.restore(function (ok) {
+          assert.ok(ok);
+          assert.deepEqual(lab.execs, ['mount', 'systemctl', 'umount', 'systemctl']);
+          lab.finish(next);
+        });
+      });
+    }, 30);
+  });
+});
+
+step('an app that keeps the decoder for a moment after it is left is asked about again, but not once it is back (#2422)', function (next) {
+  freshTv();
+  var lab = fakeLibrary();
+  var playing = [{ connected: true, connectedSource: 'VDEC', appId: 'ipla', sink: 'MAIN' }];
+  function front(id) {
+    tv.foreground = id;
+    rk.foregroundChanged(id);
+  }
+  tv.foreground = 'ipla';
+  tv.video = playing;
+  set('input', 'open', 'youtube.leanback.v4', function () {
+    front('com.webos.app.hdmi2');
+    // Back in the app before the next try, with its video not yet playing again.
+    front('ipla');
+    setTimeout(function () {
+      tv.video = [];
+      setTimeout(function () {
+        assert.deepEqual(lab.execs, [], 'no restart in the app');
+        tv.video = playing;
+        front('com.webos.app.hdmi2');
+        setTimeout(function () {
+          assert.deepEqual(lab.execs, [], 'not while the decoder is held');
+          tv.video = [];
+          until(function () { return lab.execs.length === 2; }, 2000, function () {
+            assert.deepEqual(lab.execs, ['mount', 'systemctl'], 'with no other app opened');
+            lab.finish(next);
+          });
+        }, 60);
+      }, 400);
+    }, 150);
   });
 });
 

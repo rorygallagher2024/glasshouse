@@ -8,7 +8,7 @@
 
 **Own the glass.** Local control, customisation, privacy and smart home integration for rooted LG webOS TVs.
 
-[Install](install.md){ .md-button .md-button--primary } [See the dashboard](dashboard/index.md){ .md-button }
+[Install](install.md){ .md-button .md-button--primary } [See the dashboard](dashboard/index.md){ .md-button } [Compare performance](performance.md){ .md-button }
 
 </div>
 
@@ -16,28 +16,51 @@
 
 **It's your TV and you should control it. You own the glass.**
 
-Designed for those who reject their network-connected home appliances being
-used as a platform for advertising, telemetry and vendor-controlled
-experiences, this project brings control, visibility and automation back to
-the device.
+LG’s software puts adverts, recommendations and tracking on a screen you paid for. Glasshouse gives you a say in what stays.
 
-It offers multiple ways to remove ads, withdraw from agreements and services
-designed to monetize your data, and make the TV a simpler, more streamlined
-experience — alongside a wide range of useful features, customisation and
-local smart-home integration.
+Glasshouse shows no ads and collects no usage data. No dark patterns. I don’t want your data.
 
-Glasshouse itself is local, transparent, and requires no cloud service.
-No nonsense, no data collection, no ads, no dark patterns. I don't want your data.
+Keep the parts of webOS you like. Replace the Home screen, input picker, quick settings or programme guide. Remove adverts, limit tracking and choose what runs in the background.
 
-**Glasshouse** is a server that runs directly on a rooted LG webOS TV, providing both a live browser dashboard and a dashboard app.
+Glasshouse runs directly on the TV. Use the web dashboard on a phone or computer, open the TV app, connect Home Assistant, or just pick up the remote. There’s no Glasshouse account, subscription or separate server to run.
 
-Use it for remote control, app installation and removal, OLED panel care, privacy controls, service menu access, and hardware telemetry. It also includes an MQTT bridge for integrating the TV with Home Assistant and other smart-home software.
+[Getting the most out of Glasshouse](getting-started.md) has six suggested setups and a [tour of the on-screen menus](getting-started.md#tour).
 
-### Compatibility at a glance
+## Make your TV feel faster
 
-* **webOS**: 2.2 through 11 (LG's webOS 26) confirmed; tested across 2015–2026 models. Other versions likely work as well. LG names its versions two ways: [webOS version numbers](tested-tvs.md#webos-version-numbers) gives both
-* **Panels**: OLED (full panel wear telemetry and burn-in controls) and LCD (core dashboard, controls, and telemetry; OLED Care tab hides automatically)
-* **Access**: Rooted via [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel). Telnet or SSH. No external dependencies or internet access needed on the TV
+On a 2018 LG B8, the [Glasshouse Input bar](dashboard/inputs.md#glasshouse-input-bar) appeared in **57 ms**. LG’s input menu took **just over three seconds**. For [quick settings](dashboard/settings-panel.md), Glasshouse opened sooner and used less memory on all three TVs tested.
+
+### Time for quick settings to appear
+
+<div class="menu-times" markdown>
+
+<div class="menu-time">
+  <strong>LG B8</strong>
+  <span>LG</span><i aria-hidden="true" style="width:86.26%"></i><b>1,475 ms</b>
+  <span>Glasshouse</span><i aria-hidden="true" style="width:2.87%"></i><b>49 ms</b>
+</div>
+
+<div class="menu-time">
+  <strong>LG C1</strong>
+  <span>LG</span><i aria-hidden="true" style="width:100.00%"></i><b>1,710 ms</b>
+  <span>Glasshouse</span><i aria-hidden="true" style="width:27.08%"></i><b>463 ms</b>
+</div>
+
+<div class="menu-time">
+  <strong>LG C2</strong>
+  <span>LG</span><i aria-hidden="true" style="width:82.57%"></i><b>1,412 ms</b>
+  <span>Glasshouse</span><i aria-hidden="true" style="width:1.35%"></i><b>23 ms</b>
+</div>
+
+</div>
+
+Shorter bars mean less waiting. These are median opening times with Glasshouse Settings preloaded as usual. [See the full results](performance.md), including memory use and where LG’s software was faster.
+
+## Compatibility at a glance
+
+* **webOS**: 2.2 through 11 (LG's webOS 26) confirmed. [Compare LG’s version numbers and year names](tested-tvs.md#webos-version-numbers).
+* **Panels**: OLED and LCD. Panel readings and burn-in protections depend on the model. OLED Care is hidden on LCD TVs.
+* **Access**: A rooted TV with the [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel) and SSH or telnet for installation. Local controls work without internet access.
 * **Tested hardware**: more than 110 TVs, from 2015 to 2026. [Find yours](tested-tvs.md)
 
 <div id="screenshots"></div>
@@ -51,6 +74,12 @@ Use it for remote control, app installation and removal, OLED panel care, privac
       <br>
       <sub>Metrics and Control tabs in dark and light themes, with the <a href="dashboard/#screen-glow">screen glow</a> taking its colours from the TV, served directly from the TV with no cloud or external dependencies.</sub>
     </p>
+
+=== "Privacy"
+
+    [![Privacy overview with all four categories off](screenshots/privacy-overview.png)](dashboard/privacy.md)
+
+    Select a category to open its [privacy controls](dashboard/privacy.md).
 
 === "Remote"
 
@@ -118,17 +147,13 @@ Use it for remote control, app installation and removal, OLED panel care, privac
 
 ## What it's for
 
-Glasshouse gives you control over how your LG TV looks, behaves and connects to the outside world. Keep the parts of webOS you like, replace the parts you don't, and switch off the things you never wanted in the first place.
-
-Use as much or as little of Glasshouse as you like. It runs directly on your TV, with no Glasshouse account, subscription or separate server required.
-
 <div class="grid cards" markdown>
 
 -   **[Make Home your own](dashboard/launchers.md)**
 
     ---
 
-    Tidy up LG's Home or replace it with an ad-free launcher. Choose Glasshouse Bar to open apps from a strip over live TV, [Glasshouse Home](dashboard/home/index.md) for a customisable layout with live previews, or Glasshouse Minimal for a simple list of apps and inputs. You can even use your Home Assistant dashboard as your Home screen.
+    Tidy up LG’s Home or replace it. Open apps over live TV with Glasshouse Bar, choose [Glasshouse Home](dashboard/home/index.md) for live previews and widgets, or keep it simple with Glasshouse Minimal. You can even use your Home Assistant dashboard as Home.
 
 -   **[Take back your privacy](dashboard/privacy.md)**
 
@@ -146,7 +171,7 @@ Use as much or as little of Glasshouse as you like. It runs directly on your TV,
 
     ---
 
-    Turn the Netflix button into a shortcut to your favourite app, use the colour keys to adjust brightness, or bring up a [strip of HDMI inputs](dashboard/inputs.md#glasshouse-input-bar) over whatever you're watching.
+    Turn the Netflix button into a shortcut to your favourite app. Switch between recent apps and inputs with the [app switcher](dashboard/remote.md#app-switcher), or put the picture and sound controls you use most in [Glasshouse Settings](dashboard/settings-panel.md).
 
 -   **[Bring your TV into your smart home](HOME-ASSISTANT.md)**
 
@@ -154,17 +179,17 @@ Use as much or as little of Glasshouse as you like. It runs directly on your TV,
 
     Automate the TV with Home Assistant or MQTT. [Adjust the lights and blinds without leaving a film](ha/control-bar.md), see who's at the door when the doorbell rings, [answer a question your automations put on screen](ha/messages.md#ask-a-question), or [ask Home Assistant a question](https://www.youtube.com/watch?v=yYcizm98UXQ) using the Magic Remote.
 
--   **[Watch IPTV and listen to internet radio](dashboard/iptv/index.md)**
+-   **[Bring all your TV channels together](dashboard/iptv/index.md)**
 
     ---
 
-    Add your own playlists or connect a compatible satellite receiver on your network. Browse the TV guide, set reminders, record to USB and catch up on programmes where your provider offers an archive.
+    Browse aerial, cable and satellite channels alongside IPTV and internet radio in one guide. [Combine duplicate channels](dashboard/iptv/sources.md#the-same-channel-on-two-sources) under one number. Set reminders, record IPTV to USB and catch up where your provider offers an archive.
 
 -   **[Choose how the TV behaves](dashboard/inputs.md)**
 
     ---
 
-    [Open Home at power-on](dashboard/home/startup.md#when-the-tv-is-switched-on) or stay on the last input. Rename, reorder or hide inputs, replace the No Signal screen and set [screen time limits](dashboard/advanced.md#screen-time) for individual apps or inputs.
+    [Open Home at power-on](dashboard/home/startup.md#when-the-tv-is-switched-on) or stay on the last input. Choose [what happens when an app closes](dashboard/home/startup.md#when-an-app-closes), rename or hide inputs, replace the No Signal screen and set [screen time limits](dashboard/advanced.md#screen-time).
 
 -   **[Turn an idle TV into a picture frame](dashboard/screen-savers.md)**
 
@@ -172,11 +197,11 @@ Use as much or as little of Glasshouse as you like. It runs directly on your TV,
 
     Show family photos from a network folder, paintings or space photography. Choose from built-in and downloadable screen savers and adjust their brightness.
 
--   **[Manage apps and remove unwanted software](dashboard/apps.md)**
+-   **[Manage apps and free up memory](dashboard/apps.md)**
 
     ---
 
-    Install apps from the Homebrew Channel catalogue, keep LG's promotional apps off the TV and stop unused apps and services running in the background.
+    Install apps from the Homebrew Channel catalogue and keep LG’s promotional apps off the TV. See [which apps are in memory](dashboard/apps.md#background), choose which stay ready to open and stop background services you don’t use.
 
 -   **[Fine-tune the picture](dashboard/picture.md), [sound](dashboard/audio.md) and [ambient lighting](dashboard/ambient-light.md)**
 
@@ -184,11 +209,11 @@ Use as much or as little of Glasshouse as you like. It runs directly on your TV,
 
     Adjust white balance and audio sync, control compatible LG and Sonos soundbars, and switch Hue Sync or PicCap on and off.
 
--   **[See what the TV is doing](dashboard/metrics.md)**
+-   **[Find out what’s slowing the TV down](dashboard/metrics.md)**
 
     ---
 
-    Match spikes in CPU or memory use to what was on screen. The process list names individual apps when the TV can identify them. Check temperature, Wi-Fi signal, storage health, and [game FPS](https://youtu.be/FdG7ClMMm_8) on supported picture modes. On OLED TVs, track [panel hours and compensation cycles](dashboard/oled-care.md).
+    Match spikes in CPU or memory use to what was on screen. [See which apps are using the most memory](dashboard/metrics.md#performance) when the TV can identify them. Check temperature, Wi-Fi signal, storage health and, in supported picture modes, [game FPS](https://youtu.be/FdG7ClMMm_8). On OLED TVs, track [panel hours and compensation cycles](dashboard/oled-care.md).
 
 -   **[Control firmware updates and protect root](dashboard/advanced.md#system-updates)**
 
@@ -198,9 +223,7 @@ Use as much or as little of Glasshouse as you like. It runs directly on your TV,
 
 </div>
 
-**Want a different look?** Prism 3D, Solstice and Meridian are official launchers you can download from the Home tab. Explore the [community catalogue](https://github.com/rorygallagher2024/glasshouse-catalog) for more launchers, screen savers and No Signal screens, or [build your own launcher](development/WRITING-LAUNCHERS.md).
-
-See [Performance](performance.md) for how it compares with LG's own software.
+**Want a different look?** Prism 3D, Solstice and Meridian are official launchers with smooth, hardware-accelerated animation on compatible TVs. Download them individually from the Home tab. Explore the [community catalogue](https://github.com/rorygallagher2024/glasshouse-catalog) for more launchers, screen savers and No Signal screens, or [build your own launcher](development/WRITING-LAUNCHERS.md).
 
 ---
 

@@ -761,6 +761,11 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
         });
       }
+      if (body && body.overlayStyle !== undefined) {
+        return remoteKeysModule.setOverlayStyle(body.overlayStyle, function (r) {
+          send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
+        });
+      }
       if (body && body.volumeHdrDim !== undefined) {
         return remoteKeysModule.setVolumeHdrDim(body.volumeHdrDim, function (r) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));

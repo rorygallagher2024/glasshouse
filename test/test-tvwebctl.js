@@ -58,7 +58,8 @@ fs.writeFileSync(EIM_SEND, '#!/bin/sh\n' +
   'echo "$3 $4" >> ' + JSON.stringify(EIM_LOG) + '\n' +
   'case "$3" in\n' +
   // After a cold start on the Home input eim reports no physical input, where FAKE_EIM_COLD is set.
-  '  */getLastInput) if [ -n "$FAKE_EIM_COLD" ]; then echo \'{ "returnValue": true, "lastSourceId": "MVPD_IP", "lastSourceAppId": "com.tvweb.homeinput", ' +
+  '  */getLastInput) if [ -n "$FAKE_EIM_IPTV" ]; then echo \'{ "returnValue": true, "lastSourceId": "MVPD_IP", "lastSourceAppId": "com.tvweb.iptv", ' +
+  '"physicalLastSourceId": "HDMI_2", "physicalLastSourceAppId": "com.webos.app.hdmi2" }\'; elif [ -n "$FAKE_EIM_COLD" ]; then echo \'{ "returnValue": true, "lastSourceId": "MVPD_IP", "lastSourceAppId": "com.tvweb.homeinput", ' +
   '"physicalLastSourceId": "", "physicalLastSourceAppId": "" }\'; else echo \'{ "returnValue": true, "lastSourceId": "MVPD_IP", "lastSourceAppId": "com.tvweb.homeinput", ' +
   '"physicalLastSourceId": "HDMI_1", "physicalLastSourceAppId": "com.webos.app.hdmi1" }\'; fi ;;\n' +
   '  */getForegroundAppInfo) echo \'{"returnValue":true,"appId":"com.tvweb.homeinput"}\' ;;\n' +
@@ -236,6 +237,16 @@ waitFor('the server and its heartbeat', function () { return alive(serverPid()) 
                     delete env.FAKE_EIM_COLD;
                     if (read(EIM_LOG).indexOf('setLastInput {"type":"HDMI_3","appId":"com.webos.app.hdmi3"}') === -1) return finish(1, 'the saved physical input was not put back: ' + read(EIM_LOG));
                     console.log('  \u2713 with no physical input reported, a stop puts back the one the server saved');
+                    // 9. Glasshouse IPTV as the last input, while an app is open over a channel
+                    fs.writeFileSync(EIM_LOG, '');
+                    fs.writeFileSync(path.join(dir, 'iptv-last-input'), '');
+                    env.FAKE_EIM_IPTV = '1';
+                    ctl('stop');
+                    delete env.FAKE_EIM_IPTV;
+                    if (read(EIM_LOG).indexOf('setLastInput {"type":"HDMI_2","appId":"com.webos.app.hdmi2"}') === -1) return finish(1, 'Glasshouse IPTV was left as the last input: ' + read(EIM_LOG));
+                    if (read(EIM_LOG).indexOf('deleteDevice') !== -1) return finish(1, 'an input that was never added was taken away: ' + read(EIM_LOG));
+                    if (fs.existsSync(path.join(dir, 'iptv-last-input'))) return finish(1, 'a stop left the last input marker');
+                    console.log('  \u2713 a stop puts the last input back where Glasshouse IPTV was it');
                     finish(0);
                   });
                   });

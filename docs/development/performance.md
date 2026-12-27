@@ -575,3 +575,11 @@ before all ten on visits and absent before all ten off visits.
 No video was selected. These short visits do not establish whether playback
 resumes, whether a page reloads inside a surviving process, or what happens
 after a longer absence or under sustained memory pressure.
+
+## Aquarium when Home loads ahead
+
+Preloaded Home draws Aquarium once to prepare the floor and eleven fish before
+Home appears. It waits until Home is visible to start the animation loop.
+The scene keeps its water and light colours until the palette changes.
+The extra work and canvas storage now start during preload. Compare first
+use separately from returns to a running Home, where the fish already exist.
