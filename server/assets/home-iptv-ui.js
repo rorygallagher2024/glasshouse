@@ -1268,6 +1268,31 @@
       else $('stage').removeAttribute('data-scene');
     }
 
+    /*
+     * Right over a station: the next radio screen, in the order the dashboard
+     * lists them, named as it shows and kept as that setting is. Not Logo only
+     * for a station with no logo, which would be Station name twice.
+     */
+    var RADIO_SCREENS = ['nowPlaying', 'wireframe', 'waveform', 'logo', 'text', 'black'];
+    function radioScreenName(mode) {
+      return mode === 'wireframe' ? t('home.tv.radioScreenWire', 'Now playing with a wireframe glasshouse')
+        : mode === 'waveform' ? t('home.tv.radioScreenWave', 'Now playing with a scrolling waveform')
+        : mode === 'logo' ? t('home.tv.radioScreenLogo', 'Logo only')
+        : mode === 'text' ? t('home.tv.radioScreenText', 'Station name')
+        : mode === 'black' ? t('home.tv.radioScreenBlack', 'Black screen')
+        : t('home.tv.radioScreenNowPlaying', 'Now playing (clock and radio)');
+    }
+    function onRadio() { return player.open && !player.catchup && tvStream.radio && tvStream.playing && streaming(playerChannel()); }
+    function nextRadioScreen() {
+      // -1 for one this list does not know, so it starts from the first.
+      var at = RADIO_SCREENS.indexOf(h.layout().radioScreen), next = RADIO_SCREENS[(at + 1) % RADIO_SCREENS.length];
+      if (next === 'logo' && !hasRadioLogo(playerChannel())) next = 'text';
+      navTick();
+      h.saveChoice('radioScreen', next);
+      radioArt();
+      toast(radioScreenName(next), t('home.tv.radioScreen', 'Radio screen'), 'note');
+    }
+
     function playerState(s, why) {
       if (!player.open) return;
       radioArt();
@@ -2110,6 +2135,7 @@
       // In a recording, left and right go back and forward; OK opens the list.
       if ((k === KEY.left || k === KEY.right) && tsCanSeek()) return tsSeek(k === KEY.left ? TS_STEP_S : -TS_STEP_S);
       if (k === KEY.left) { navTick(); return openList(); }
+      if (k === KEY.right && !repeat && onRadio()) return nextRadioScreen();
     }
 
     /*
@@ -2371,6 +2397,7 @@
           : t('home.tv.keyPlayAs', 'Yellow: Play as {format}', { format: outputLabel(otherOutput()) }));
       }
       if (l && l.text.length) hints.push(t('home.tv.keySubtitles', 'Blue: Subtitles'));
+      if (it && onRadio() && !tsCanSeek()) hints.push(t('home.tv.keyRadioScreen', 'Right: Radio screen'));
       if (extra) hints.push(extra);
       // The same choices, on a remote with no colour keys.
       if (l && (l.audio.length > 1 || l.text.length)) hints.push(t('home.tv.keyMenu', 'Hold OK: Menu'));
