@@ -193,8 +193,10 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   channel at the live point. A stall is the picture's `currentTime` not
   moving for 8 s, whatever events the `<video>` sent, or for 3 s with under
   half a second buffered past it, as every stall logged on a provider's
-  stream had under a second; a stream that ends reconnects at once. Stuck at a hole with
-  more buffered after it, Home steps over it after 2.5 s instead. Reconnects
+  stream had under a second. A radio station whose clock has yet to start gets
+  the 8 s, as webOS 4's player calls it playing 3 to 5 s before that. A stream
+  that ends reconnects at once. Stuck at a hole with more buffered after it,
+  Home steps over it after 2.5 s instead. Reconnects
   wait 0.4, 1.5, 3, 5, 8 then 10 s; a channel that has played gets eight in
   a row, about a minute, as a provider's CDN was seen sending nothing for 30
   to 50 s at a time, and has them all back after 30 s of playing. One that
