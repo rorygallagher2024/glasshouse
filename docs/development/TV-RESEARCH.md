@@ -7189,6 +7189,25 @@ On firmware 04.64.00, `https.get` of `/usr/bin/node` (8.12.0) and
 raw.githubusercontent.com and www.google.com, with certificate verification
 on. TLS 1.3-only servers were not tried on the TV.
 
+## Input banner and Weston key filters on webOS 11.2.0 (OLED65C45LA, firmware 43.21.96)
+
+Verified on 27 December 2026:
+
+- **Input launch banner:** `/usr/palm/applications/com.webos.app.inputcommon/qml/UserInterfaceLayer/Containers/MainViewLayer/InputBanner/InputBanner.qml`
+  is present with a single `onVisibleChanged: {` block and no top-level
+  `opacity:` or `Component.onCompleted:`.
+- **Weston native C++ key filters (`starfish-keyfilters.so`):**
+  `/usr/lib/weston/starfish-keyfilters.so` subscribes (`ServiceUser::subscribe`)
+  to configd's `com.webos.surfacemanager.keyFiltersCpp`
+  (`[{"handler":"...","file":"..."}]`). On each config update it locks its
+  mutex, clears the loaded filter vector and reloads each entry live via
+  `dlopen(file, RTLD_LAZY)`, `dlsym(h, "init")` (passing
+  `WebOSInterfaceImpl::instance()`), and `dlsym(h, handler)` — without
+  restarting `surface-manager-daemon`. Missing `.so` files or symbols are
+  skipped. Handler signature is unmangled C `bool handleX(void *keyEvent)`
+  where `keyEvent+0x24` is `uint32_t keyCode` and `keyEvent+0x28` is
+  `uint32_t state` (`0` press, `1` release, `2` repeat every 50 ms).
+
 ## Dynamic services on webOS 11.2.0 (OLED65C45LA, firmware 43.21.96)
 
 Verified on 27 December 2026:
