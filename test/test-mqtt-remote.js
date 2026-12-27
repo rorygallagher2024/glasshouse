@@ -91,7 +91,7 @@ eventContext.onRemoteButton('guide', null, 'hold_start');
 eventContext.onRemoteButton('guide', null, 'hold_stop');
 eventContext.onRemoteButton('red', 398);
 assert.deepEqual(events, [
-  { event_type: 'guide_pressed', button: 'guide', action: 'press' },
+  { event_type: 'guide', button: 'guide', action: 'press' },
   { event_type: 'guide_hold_start', button: 'guide', action: 'hold_start' },
   { event_type: 'guide_hold_stop', button: 'guide', action: 'hold_stop' },
   { event_type: 'red', button: 'red', action: 'press' }
@@ -99,6 +99,6 @@ assert.deepEqual(events, [
 eventContext.mqttClient.connected = false;
 eventContext.onRemoteButton('guide', null, 'hold_start');
 assert.strictEqual(events.length, 4, 'disconnected events are not retained for replay');
-console.log('  ✓ mapped button presses and hold start/stop events publish distinct names without retain');
+console.log('  ✓ mapped presses retain legacy names and hold start/stop publish distinct names without retain');
 
 console.log('ALL test-mqtt-remote.js assertions passed!\n');

@@ -7,10 +7,9 @@ blueprint:
 
 
     Needs Glasshouse's MQTT connection to Home Assistant, which gives the TV's
-    Remote Button event entity. Raw button presses and presses mapped to Home
-    Assistant are supported. Set Press to Home Assistant on Glasshouse's
-    Remote tab to have the button do nothing on the TV itself. Hold actions
-    need a separate automation.
+    Remote Button event entity. The button reaches Home Assistant whatever it
+    is set to on Glasshouse's Remote tab; set it to Home Assistant there to
+    have it do nothing on the TV itself.
   domain: automation
   source_url: https://github.com/rorygallagher2024/glasshouse/blob/main/blueprints/automation/glasshouse/remote-button-toggle.yaml
   homeassistant:
@@ -100,8 +99,8 @@ mode: queued
 max_exceeded: silent
 
 triggers:
-  # Each press sets the event entity's state to its time. Going to or from
-  # unavailable, as when the TV is switched off
+  # Each press sets the event entity's state to its time, with the button as
+  # event_type. Going to or from unavailable, as when the TV is switched off
   # or on, is not a press.
   - trigger: state
     entity_id: !input button_entity
@@ -118,7 +117,7 @@ variables:
 
 conditions:
   - condition: template
-    value_template: "{{ trigger.to_state.attributes.event_type in [button, button ~ '_pressed'] }}"
+    value_template: "{{ trigger.to_state.attributes.event_type == button }}"
 
 actions:
   - action: "homeassistant.{{ action_kind }}"

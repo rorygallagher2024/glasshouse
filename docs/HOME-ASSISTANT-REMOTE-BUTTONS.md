@@ -21,11 +21,11 @@ These buttons work, if your remote has them:
 
 ## Mapped presses and holds
 
-Before webOS 11, set a button’s Press or Hold to **Home Assistant** on the [Remote tab](dashboard/remote.md#remote-keys). This works for every button the remapper offers. A short press sends once; a hold starts after 600 ms and stops on release, without sending the press as well. A mapped button no longer sends the raw events listed above.
+Before webOS 11, set a button’s Press or Hold to **Home Assistant** on the [Remote tab](dashboard/remote.md#remote-keys). This works for every button the remapper offers. A short press sends once; a hold starts after 600 ms and stops on release, without sending the press as well. Mapped presses keep the original button name as their event type, so existing press automations and the blueprint keep working. The mapped action replaces the raw event to avoid duplicates.
 
 Mapped actions use the same `<topicPrefix>/events/button` MQTT topic and **Remote Button** event entity:
 
-* A short press: `{"event_type":"guide_pressed","button":"guide","action":"press"}`.
+* A short press: `{"event_type":"guide","button":"guide","action":"press"}`.
 * A hold starts: `{"event_type":"guide_hold_start","button":"guide","action":"hold_start"}`.
 * The held button is released: `{"event_type":"guide_hold_stop","button":"guide","action":"hold_stop"}`.
 
@@ -97,7 +97,7 @@ trigger:
       - unavailable
 condition:
   - condition: template
-    value_template: "{{ trigger.to_state.attributes.event_type in ['red', 'red_pressed'] }}"
+    value_template: "{{ trigger.to_state.attributes.event_type == 'red' }}"
 action:
   - action: light.toggle
     target:
@@ -126,7 +126,7 @@ Change `red` to another name from the table, and the action to what you want.
           # Red Button
           - conditions:
               - condition: template
-                value_template: "{{ trigger.to_state.attributes.event_type in ['red', 'red_pressed'] }}"
+                value_template: "{{ trigger.to_state.attributes.event_type == 'red' }}"
             sequence:
               - action: light.toggle
                 target:
@@ -135,7 +135,7 @@ Change `red` to another name from the table, and the action to what you want.
           # Green Button
           - conditions:
               - condition: template
-                value_template: "{{ trigger.to_state.attributes.event_type in ['green', 'green_pressed'] }}"
+                value_template: "{{ trigger.to_state.attributes.event_type == 'green' }}"
             sequence:
               - action: cover.toggle
                 target:
@@ -144,7 +144,7 @@ Change `red` to another name from the table, and the action to what you want.
           # Yellow Button
           - conditions:
               - condition: template
-                value_template: "{{ trigger.to_state.attributes.event_type in ['yellow', 'yellow_pressed'] }}"
+                value_template: "{{ trigger.to_state.attributes.event_type == 'yellow' }}"
             sequence:
               - action: climate.set_preset_mode
                 target:
@@ -155,7 +155,7 @@ Change `red` to another name from the table, and the action to what you want.
           # Blue Button
           - conditions:
               - condition: template
-                value_template: "{{ trigger.to_state.attributes.event_type in ['blue', 'blue_pressed'] }}"
+                value_template: "{{ trigger.to_state.attributes.event_type == 'blue' }}"
             sequence:
               - action: scene.turn_on
                 target:
@@ -167,7 +167,7 @@ Change `red` to another name from the table, and the action to what you want.
 
     1. Go to **Settings → Automations & scenes → Create automation**.
     2. Under **When**, choose **Entity → State** and pick **Remote Button**. Leave the rest empty.
-    3. Under **And if**, add a **Template**: `{{ trigger.to_state.attributes.event_type in ['red', 'red_pressed'] }}`
+    3. Under **And if**, add a **Template**: `{{ trigger.to_state.attributes.event_type == 'red' }}`
     4. Under **Then do**, add your action.
 
 ## Avoid surprises

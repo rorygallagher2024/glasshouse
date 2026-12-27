@@ -231,10 +231,11 @@ test('Home Assistant discovery builds remote_button entity with every reported b
     assert.ok(types.indexOf(button) !== -1, 'raw events retain their button names');
   });
   require('../server/lib/remotekeys').KEYS.forEach(function (key) {
-    assert.ok(types.indexOf(key.key + '_pressed') !== -1, key.key + ' press declared');
+    assert.ok(types.indexOf(key.key) !== -1, key.key + ' press declared');
     assert.ok(types.indexOf(key.key + '_hold_start') !== -1, key.key + ' hold start declared');
     assert.ok(types.indexOf(key.key + '_hold_stop') !== -1, key.key + ' hold stop declared');
   });
+  assert.ok(!types.some(function (name) { return /_pressed$/.test(name); }), 'presses keep their original button names');
   assert.strictEqual(types.indexOf('press'), -1, 'no ambiguous press type');
   assert.strictEqual(types.indexOf('hold'), -1, 'no ambiguous hold type');
   assert.strictEqual(types.length, types.filter(function (value, i) { return types.indexOf(value) === i; }).length);

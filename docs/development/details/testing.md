@@ -1376,3 +1376,5 @@ LPCM, missing and false signal flags, and ambiguous converters. They also
 check that Opus and MPEG audio do not inherit stale HDMI PCM properties.
 
 `test-home-aquarium.js` checks that preloading prepares Aquarium once, starts no frame loop until wake, follows a changed sky colour and releases the canvas when switched off.
+
+`test-remotekeys.js` checks mapped Home Assistant presses and paired hold start/stop events, including separate held-key codes, raw aliases, duplicate releases and missing reply callbacks, stop-before-start delivery and recovery from a lost stop or physical release, and an older hold arriving after a newer one. `test-remote-buttons.js` checks discovery names and keeps the entity without a raw input reader when remapping works; `test-mqtt-remote.js` checks legacy press event names, distinct hold event names and non-retained delivery.

@@ -150,7 +150,7 @@ function setupHomeAssistant() {
     console.log('remotebuttons: ' + button + ' button pressed (code ' + code + ')');
     if (!mqttClient || !mqttClient.connected) return;
     var payload = JSON.stringify({
-      event_type: action ? button + '_' + (action === 'press' ? 'pressed' : action) : button,
+      event_type: action && action !== 'press' ? button + '_' + action : button,
       button: button,
       action: action || 'press'
     });
