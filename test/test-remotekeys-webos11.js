@@ -387,10 +387,11 @@ function fakeLibrary(homeOn) {
   var sha = function (b) { return crypto.createHash('sha256').update(b).digest('hex'); };
   var lib = path.join(dir, 'libappLaunch.so.1'), uiLib = path.join(dir, 'libsystemUI.so.1'), preLib = path.join(dir, 'libpreProcess.so.1');
   var picker = '{"id": "com.webos.app.quickinputpicker"}\0';
-  var make = function (guide, input) {
+  var make = function (guide, input, settings) {
     var b = util.allocBuffer(80);
     b.fill(7);
     if (guide) b.fill(0xaa, 8, 12);
+    if (settings) b.fill(0xbb, 12, 16);
     var text = input ? '{"id": "' + input + '"}' : picker;
     while (text.length < picker.length) text += '\0';
     util.toBuffer(text, 'binary').copy(b, 20);
@@ -415,7 +416,10 @@ function fakeLibrary(homeOn) {
   fs.writeFileSync(uiLib, makeUi(false));
   fs.writeFileSync(preLib, makePre(false));
   guidePatch.LIBRARIES.appLaunch.builds[sha(make(false, ''))] = { tv: 'test TV',
-    sets: { guide: [{ at: 8, was: '07070707', now: 'aaaaaaaa' }] },
+    sets: {
+      guide: [{ at: 8, was: '07070707', now: 'aaaaaaaa' }],
+      settings: [{ at: 12, was: '07070707', now: 'bbbbbbbb' }]
+    },
     picker: { at: 20, was: util.toBuffer(picker, 'binary').toString('hex') } };
   guidePatch.LIBRARIES.systemUI.builds[sha(makeUi(false))] = { tv: 'test TV',
     sets: { bar: [{ at: 40, was: '09090909', now: 'cccccccc' }] } };
@@ -423,7 +427,7 @@ function fakeLibrary(homeOn) {
   guidePatch.LIBRARIES.preProcess.builds[sha(makePre(false))] = { tv: 'test TV',
     sets: { channel: [{ at: 4, was: renamed.was, now: renamed.now }, { at: 20, was: renamed.was, now: renamed.now }] } };
   // stack and uiStack: what is mounted on each library, the last on top and LG's at the bottom. failRestarts makes that many compositor restarts fail.
-  var lab = { execs: [], mounted: [], stack: [], uiStack: [], preStack: [], failRestarts: 0, restarts: 0, barApp: [], barKeys: 0, homeOn: homeOn !== false, homeGuideApp: '', guidePrepared: 0, launcher: false,
+  var lab = { execs: [], mounted: [], stack: [], uiStack: [], preStack: [], failRestarts: 0, restarts: 0, barApp: [], barKeys: 0, settingsBarApp: [], settingsBarKeys: 0, homeOn: homeOn !== false, homeGuideApp: '', guidePrepared: 0, launcher: false,
     make: make, makeUi: makeUi, makePre: makePre, sameBytes: util.sameBytes, lib: lib, uiLib: uiLib, preLib: preLib };
   var realLib = fs.realpathSync(lib), realPre = fs.realpathSync(preLib);
   var stackOf = function (file) {
@@ -451,6 +455,8 @@ function fakeLibrary(homeOn) {
   // The bar's app, put on the TV when a key is set to it and taken off with the last key.
   opts.inputBarApp = function (action, cb) { lab.barApp.push(action); cb({ ok: true }); };
   opts.onInputBarKey = function () { lab.barKeys++; };
+  opts.settingsBarApp = function (action, cb) { lab.settingsBarApp.push(action); cb({ ok: true }); };
+  opts.onSettingsBarKey = function () { lab.settingsBarKeys++; };
   // Told at each restart of the compositor, so Glasshouse Home's view is opened afresh.
   opts.compositorRestarted = function () { lab.restarts++; };
   // What had been run by the time the restart was told of.
@@ -605,6 +611,41 @@ step('the Input key opens an app, an input or the input bar where LG\'s key hand
                   });
                 });
               });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
+step('the Settings key opens Glasshouse Settings where LG\'s key handler can be changed, and goes back to LG\'s Settings', function (next) {
+  var lab = fakeLibrary();
+  rk.getRemoteKeys(function (r) {
+    var settings = r.keys.filter(function (k) { return k.key === 'settings'; })[0];
+    assert.ok(settings, 'Settings key is offered when guidepatch supports it');
+    assert.strictEqual(settings.nativeSettings, true);
+    assert.strictEqual(settings.noNothing, true);
+    assert.deepEqual(r.choices.filter(function (c) { return c.kind === 'settingsbar'; }).map(function (c) { return c.id; }), ['com.tvweb.settingsbar']);
+    rk.setRemoteKey('settings', 'nothing', '', function (r1) {
+      assert.strictEqual(r1.ok, false, 'Settings key cannot do nothing');
+      rk.setRemoteKey('settings', 'open', 'netflix', function (r2) {
+        assert.strictEqual(r2.ok, false, 'Settings key on webOS 11 only opens Glasshouse Settings or LG\'s Settings');
+        assert.deepEqual(lab.execs, []);
+        set('settings', 'open', 'com.tvweb.settingsbar', function () {
+          assert.deepEqual(lab.execs, ['mount', 'systemctl']);
+          assert.ok(lab.sameBytes(fs.readFileSync(lab.lib), lab.make(false, '', true)), 'only the Settings key\'s change is written');
+          assert.deepEqual(lab.settingsBarApp, ['install'], 'settingsbar app installed first');
+          assert.strictEqual(lab.settingsBarKeys, 1, 'and poked to stay loaded');
+          rk.getRemoteKeys(function (r3) {
+            var again = r3.keys.filter(function (k) { return k.key === 'settings'; })[0];
+            assert.deepEqual([again.action, again.id, again.opens], ['open', 'com.tvweb.settingsbar', 'Glasshouse Settings']);
+            set('settings', 'lg', '', function () {
+              assert.ok(lab.sameBytes(fs.readFileSync(lab.lib), lab.make(false, '', false)), 'LG\'s Settings is back');
+              assert.strictEqual(lab.stack.length, 0, 'nothing mounted on LG\'s library');
+              assert.strictEqual(copies().length, 0, 'and no copy kept');
+              assert.deepEqual(lab.settingsBarApp, ['install', 'remove'], 'settingsbar app removed when set back to LG');
+              lab.finish(next);
             });
           });
         });
