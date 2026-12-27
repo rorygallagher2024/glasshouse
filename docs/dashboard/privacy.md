@@ -27,7 +27,9 @@ An LG update can switch some of this back on. Glasshouse switches data agreement
 
 ## Block ads and tracking
 
-Glasshouse can block LG's servers on the TV itself, without a Pi-hole.
+Glasshouse can block LG's servers on the TV itself, without a Pi-hole. Open **Advanced** and select **Compare what each mode blocks** to check the effects before switching. **Custom ad blocking** sits directly below the comparison.
+
+![Advanced privacy settings with Ads & telemetry selected and the comparison collapsed](../screenshots/privacy-advanced.png)
 
 | Level | What it blocks |
 | :-- | :-- |

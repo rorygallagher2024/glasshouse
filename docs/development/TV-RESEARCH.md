@@ -2415,6 +2415,18 @@ None of it showed at the wall:
 5 s. The load average of about 12 comes from a dozen of LG's driver threads in
 uninterruptible sleep, not from work.
 
+## Hiding an app's tile on webOS 10 (C2, webOS 10.3.1)
+
+- With Glasshouse 0.196.0 on an OLED42C24LA (webOS 10.3.1, firmware 33.31.68),
+  `blockSystemApp` for `com.webos.app.camera` and `com.webos.app.lifeonscreen`
+  answered `errorCode` 1 "exist in listLaunchPoint: <id>", so sam never reread
+  their manifests and no tile was hidden (#366). It is the answer a C3 and a G5
+  on webOS 11.2.0 gave for `amazon.alexa.view` (#1498). The apps it works for,
+  LG's Home and the screen saver, have no launch point.
+- **Not tried:** `updateLaunchPoint` with `hidden: true`, which hid that view's
+  launch point on the G5, on an app shown on LG's Home, and whether LG's Home
+  then leaves the tile out.
+
 ## LG's blocked-app list on webOS 10 (C2, webOS 10.3.1)
 
 On a C2 updated to webOS 10.3.1, adding an app on the Home screen
@@ -3095,6 +3107,25 @@ the order.
 - With Glasshouse Home's copy in `/media/system/apps/usr/palm/applications/com.webos.app.home`, `sam` ran it as Home, but every launch stopped at prelaunch: `APP_LAUNCH_ERR ... "where":"handle_drm_status"`, `-302 Failed to identify a proper DRM file` (#2242).
 - While it ran the copy, `sam` refused the reread: `blockSystemApp` answered "this app is not system app: com.webos.app.home". The copy's type is `web`, as Glasshouse Home's is, so a check by type alone passes. `getAppInfo` kept `folderPath` at the copy and `version` `99.0.0` after the copy was retired and the bind mount was in place, and Home still answered `-302` until the TV restarted.
 - At the next start, `getAppInfo` gave `/usr/palm/applications/com.webos.app.home`, `1.0.0`, `vendor: tvweb`, and Home opened.
+
+## Glasshouse Home opened while LG's Home closes (55QNED82B, webOS 11.0.0)
+
+From the system log of one cold start, firmware 43.02.94, reported by rp1231 in
+#2310. Times are seconds since power-on.
+
+- LG's Home was open from a Home press. The boot hook sent it SIGTERM and
+  launched `com.webos.app.home`, by then the web app, at 51.73. sam logged
+  `unexpected transition`.
+- LG's process went at 53.06: `Exiting loop` at 52.0, `Terminator thread:
+  reached timeout!` at 52.98. sam then logged `APP_CLOSED` for
+  `com.webos.app.home`, although WebAppMgr was running its page (pid 5673).
+- WebAppMgr's `showWindow()` came at 53.23, and no window was mapped for it up to
+  96 s. Each later launch was an `APP_RELAUNCH` that only raised the page.
+- `closeByAppId` answered "app is not running", and sam's `running` list had no
+  Home about three minutes in, with the page's process still there.
+- "Hide LG's Home while the TV starts" failed there on 0.180.0 with
+  `handle_drm_status` -302, as on a C6 (above).
+- **Not tried:** whether WebAppMgr's `killApp` ends such a page on webOS 11.
 
 ## LG's Home started again behind Glasshouse Home (G3, webOS 11.2.0)
 
@@ -5867,6 +5898,40 @@ December 2026, reports less:
 - Asking the Arc over CEC does not help. `eim/cec/sendRequestAudioStatus` was
   answered in about 0.1 s, often with an old state: never muted after four Mute
   presses, and still 19 about 4 s after five Volume Down (#2600).
+
+LG's `/usr/sbin/upnpd` had subscribed to the same Arc's events too. In a capture
+on 27 December 2026, with a firewall between them, the Arc kept trying ports 1352
+and 1920 on the TV, both `upnpd`'s. With those connections dropped, the Arc waited
+for an answer that never came, and each round of tries held up the events of
+every other subscriber for about 15 s. With the firewall set to reject them
+instead, the Arc was refused at once and events came straight away, with only
+port 8083 open. `upnpd` listened on seven ports on an OLED42C34LA
+(webOS 11.2.0).
+
+## Taking the volume keys on webOS 11 (OLED42C34LA, webOS 11.2.0, Sonos Beam Gen 2)
+
+Tried on 23 December 2026 with the Beam on eARC. `LGE M-RCU - Builtin [0]` and
+`LGE RCU` can be held with `EVIOCGRAB` as on webOS 3, so `native/homerelay` can
+take Volume Up (115) and Down (114) before `surface-manager`. Each press then
+moves the Beam by one through `SetRelativeVolume`.
+
+A held volume key repeats every 0.05 s after a first wait of about 0.5 s, and LG
+moves the TV's own speakers by one level for each repeat, 20 a second. Taken by
+the relay, the same repeats step the soundbar at 19 to 20 a second.
+
+Over CEC the Beam moves by two for each key. It reports its level only now and
+then: for five keys 2 s apart it sent one report, as the first or last was
+pressed, and one 5 to 15 s after the last.
+
+Power (116) that wakes the TV stays down on `LGE RCU`, with `homerelay` running
+or not. The driver lifts it only just before the next press, sending 0 and then 1.
+
+A volume key ends LG's screen saver and does not change the volume. With the
+picture turned off (`turnOffScreen`) it leaves the picture off and does change it.
+
+The key filters are no way to take these keys on webOS 9: on a C2 (9.2.2, with a
+simulated Sonos) the TV took Volume Up and Down ahead of them, in an app and on
+an HDMI input.
 
 ## ARC volume through /dev/cec0 (OLED65C14LB, webOS 6.5.3-47, Bose Soundbar 700)
 

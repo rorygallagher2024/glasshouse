@@ -5,7 +5,7 @@ These are off to begin with. If one goes wrong, the TV may need a restart. Switc
 | Feature | Which TVs |
 | :-- | :-- |
 | [Faster fullscreen switching](#faster-fullscreen-switching) | Verified O20_DVB_EU builds with firmware 04.64.00 |
-| [Hide LG's apps from Home](#hiding-home-screen-system-apps) | All |
+| [Hide LG's apps from Home](#hiding-home-screen-system-apps) | webOS 2 to 9 |
 | [Screen savers on webOS 12](#custom-screen-savers-on-webos-12-and-later) | webOS 12 and later |
 | [Change LG's Home layout](#home-screen-layout-on-webos-10) | webOS 10 and 11 |
 | [120 frames a second](#120-frames-a-second) | Some 120 Hz TVs |
@@ -30,7 +30,7 @@ Takes apps such as Gallery, Music and Sports off the Home screen. Choose them on
 > [!WARNING]
 > On webOS 3 to 6, this restarts part of the TV each time you hide or show an app, and each time the TV starts from cold. On some TVs that left a black picture or no sound until the TV was restarted.
 
-webOS 7 and later don't need that restart, apart from a few on webOS 7. On webOS 2, apps LG lets you remove can be hidden without this switch.
+webOS 7 to 9 don't need that restart, apart from a few on webOS 7. webOS 10 and later don't let these apps be hidden, so it isn't offered there. On webOS 2, apps LG lets you remove can be hidden without this switch.
 
 ??? note "If you lose picture or sound"
 

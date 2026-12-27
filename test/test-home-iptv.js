@@ -267,7 +267,7 @@ setTimeout(function () {
 
   // Run the player's own watch and retry timers without waiting on a real tuner.
   (function () {
-    var now = 1000, full = true, tuner = true, alternate = false, spare = false, requests = [], events = [], states = [];
+    var now = 1000, full = true, tuner = true, radio = false, alternate = false, spare = false, requests = [], events = [], states = [];
     var env = {
       Date: { now: function () { return now; } },
       setInterval: timer, setTimeout: timer, clearTimeout: cancel, clearInterval: cancel
@@ -281,6 +281,7 @@ setTimeout(function () {
       postJson: function (url, b) { if (b.event) events.push(b); },
       getJson: function (url, cb) {
         requests.push(url);
+        if (radio) return cb({ ok: true, format: 'mp3', url: 'http://a.example/live', radio: true });
         if (alternate) return cb({ ok: true, format: 'hls', url: 'https://a.example/live.m3u8', fallback: 'https://b.example/live.m3u8?q=1' });
         cb({ ok: true, format: 'ts', url: '/api/iptv/relay?pl=p1&key=a1', hdhomerun: tuner });
       },
@@ -337,6 +338,26 @@ setTimeout(function () {
     start();
     timeout();
     assert.deepEqual(states, ['nopicture']);
+    // webOS 4 calls a radio station playing some seconds before its clock starts.
+    function run(ms) { for (var end = now + ms; now < end;) { now += 500; p.state.watch.fn(); if (states[states.length - 1] === 'reconnecting') return; } }
+    function radioFrom(ready) { fakeVideo.currentTime = 0; fakeVideo.readyState = ready; start(); fakeVideo.onplaying(); }
+    radio = true;
+    radioFrom(4);
+    run(6000);
+    assert.deepEqual(states, ['playing'], 'a station yet to start its clock is left to start');
+    fakeVideo.currentTime = 1;
+    run(500);
+    fakeVideo.currentTime = 2;
+    run(500);
+    run(4000);
+    assert.deepEqual(states, ['playing', 'reconnecting'], 'one that stops once playing is reconnected in 3 s');
+    radioFrom(4);
+    run(9000);
+    assert.deepEqual(states, ['playing', 'reconnecting'], 'one that never starts is reconnected');
+    radioFrom(2);
+    run(4000);
+    assert.deepEqual(states, ['playing', 'reconnecting'], 'and one with nothing to play in 3 s');
+    radio = false;
     alternate = true;
     start();
     assert.equal(fakeVideo.src, 'https://a.example/live.m3u8');

@@ -753,6 +753,8 @@ function iptvPlaybackChoices() {
   }
   return row('guideView', t('home.tv.guideView', 'Guide layout'), [
     ['compact', t('home.tv.compact', 'Compact')], ['detailed', t('home.tv.detailed', 'Detailed')]
+  ]) + row('guideProgress', t('home.tv.guideProgress', 'Programme progress'), [
+    ['line', t('home.tv.progressLine', 'Time line')], ['fill', t('home.tv.progressFill', 'Two-tone shading')]
   ]) + row('guidePreview', t('home.tv.guidePreview', 'Guide live preview'), [
     ['off', t('common.off', 'Off')], ['on', t('common.on', 'On')]
   ]);

@@ -115,7 +115,7 @@ Create `server/config.json` before you install, or `server/config.<tv-ip>.json` 
 
     | Setting | Starts as | What it does |
     | :-- | :-- | :-- |
-    | `port` | `8080` | The dashboard's port. The next two are used as well. |
+    | `port` | `8080` | The dashboard's port. The next three are used as well. |
     | `host` | `"::"` | Where it answers. `"127.0.0.1"` is the TV only. |
     | `token` | None | A [secret](SECURITY.md#a-token) needed to use the dashboard |
     | `readToken` | None | A second one that can read but not change anything |
