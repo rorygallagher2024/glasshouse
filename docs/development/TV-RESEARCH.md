@@ -3107,6 +3107,8 @@ the order.
 - With Glasshouse Home's copy in `/media/system/apps/usr/palm/applications/com.webos.app.home`, `sam` ran it as Home, but every launch stopped at prelaunch: `APP_LAUNCH_ERR ... "where":"handle_drm_status"`, `-302 Failed to identify a proper DRM file` (#2242).
 - While it ran the copy, `sam` refused the reread: `blockSystemApp` answered "this app is not system app: com.webos.app.home". The copy's type is `web`, as Glasshouse Home's is, so a check by type alone passes. `getAppInfo` kept `folderPath` at the copy and `version` `99.0.0` after the copy was retired and the bind mount was in place, and Home still answered `-302` until the TV restarted.
 - At the next start, `getAppInfo` gave `/usr/palm/applications/com.webos.app.home`, `1.0.0`, `vendor: tvweb`, and Home opened.
+- A 55QNED82B (webOS 11.0.0, firmware 43.02.94) refused it the same way on Glasshouse 0.180.0 and on a 0.196.0 test build (#2310): first at 29 s, from bootd's own launch, then at every launch checked in that start. The screen stayed black until Live TV opened at about 120 s. So the setting is not offered on 11.0.0. A G4 on webOS 11.2 opens the copy.
+- There the first refusal was missed: by the file times, `/var/log/messages` had rotated twice before the server read it at about 45 s, and the refusal at 68 s was acted on instead. Older lines are in `messages.*.gz`. Reading them would not have saved that start, as `sam` keeps the copy until a restart.
 
 ## Glasshouse Home opened while LG's Home closes (55QNED82B, webOS 11.0.0)
 
