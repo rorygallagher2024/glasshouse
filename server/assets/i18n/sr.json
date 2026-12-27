@@ -3668,10 +3668,6 @@
     "text": "Adresa vašeg Home Assistant-a",
     "from": "Your Home Assistant's address"
   },
-  "ha.tab.intro": {
-    "text": "Glasshouse i Home Assistant rade zajedno na dva načina. Podesite jedan ili oba: svaki opisuje šta vam pruža.",
-    "from": "Glasshouse and Home Assistant work together in two ways. Set up either or both: each says what it gives you."
-  },
   "ha.test": {
     "text": "Testiraj vezu",
     "from": "Test connection"

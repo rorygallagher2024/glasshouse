@@ -945,7 +945,6 @@
  "ha.step.token": {"from": "A token, so Glasshouse can read it", "text": "Prieigos raktas, kad Glasshouse galėtų jį skaityti"},
  "ha.step.token.how": {"from": "In Home Assistant, open your profile's Security page, choose Create token under Long-lived access tokens, name it Glasshouse, and paste it here.", "text": "Home Assistant atidarykite savo profilio puslapį Security, skiltyje Long-lived access tokens pasirinkite Create token, pavadinkite jį Glasshouse ir įklijuokite čia."},
  "ha.step.url": {"from": "Your Home Assistant's address", "text": "Jūsų Home Assistant adresas"},
- "ha.tab.intro": {"from": "Glasshouse and Home Assistant work together in two ways. Set up either or both: each says what it gives you.", "text": "Glasshouse ir Home Assistant veikia kartu dviem būdais. Nustatykite vieną arba abu: prie kiekvieno parašyta, ką jis suteikia."},
  "ha.test": {"from": "Test connection", "text": "Tikrinti ryšį"},
  "ha.testFailed": {"from": "Connection failed", "text": "Prisijungti nepavyko"},
  "ha.testing": {"from": "Testing connection...", "text": "Tikrinamas ryšys..."},

@@ -4740,7 +4740,6 @@
  "ha.goal.show.home": {"text": "Một hàng Home Assistant và các giá trị cạnh đồng hồ trên Glasshouse Home", "from": "A Home Assistant row and values beside the clock on Glasshouse Home"},
  "ha.goal.show.needs": {"text": "Cần địa chỉ Home Assistant của bạn và một token.", "from": "Needs your Home Assistant's address and a token."},
  "ha.goal.show.savers": {"text": "Số liệu của bạn trong trình bảo vệ màn hình", "from": "Your readings in the screen savers"},
- "ha.tab.intro": {"text": "Glasshouse và Home Assistant làm việc cùng nhau theo hai cách. Thiết lập một hoặc cả hai: mỗi cách cho biết nó mang lại gì.", "from": "Glasshouse and Home Assistant work together in two ways. Set up either or both: each says what it gives you."},
  "ha.url.how": {"text": "Địa chỉ bạn dùng để mở nó trong trình duyệt.", "from": "The address you open it at in a browser."},
  "ha.use": {"text": "Dùng Home Assistant", "from": "Use Home Assistant"},
  "home.haRowEditTab": {"text": "Sửa trong thẻ Home Assistant", "from": "Edit on the Home Assistant tab"},

@@ -4702,7 +4702,6 @@
  "ha.goal.show.home": {"text": "Egy Home Assistant sor és értékek az óra mellett a Glasshouse Home-on", "from": "A Home Assistant row and values beside the clock on Glasshouse Home"},
  "ha.goal.show.needs": {"text": "Kell hozzá a Home Assistant címe és egy token.", "from": "Needs your Home Assistant's address and a token."},
  "ha.goal.show.savers": {"text": "Mért értékei a képernyővédőkön", "from": "Your readings in the screen savers"},
- "ha.tab.intro": {"text": "A Glasshouse és a Home Assistant kétféleképpen működik együtt. Állítsa be az egyiket vagy mindkettőt: mindegyik leírja, mit ad.", "from": "Glasshouse and Home Assistant work together in two ways. Set up either or both: each says what it gives you."},
  "ha.url.how": {"text": "A cím, amelyen böngészőben megnyitja.", "from": "The address you open it at in a browser."},
  "ha.use": {"text": "Home Assistant használata", "from": "Use Home Assistant"},
  "home.haRowEditTab": {"text": "Szerkesztés a Home Assistant lapon", "from": "Edit on the Home Assistant tab"},

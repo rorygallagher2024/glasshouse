@@ -3309,11 +3309,43 @@
 
 <section class="priv panel" id="mqttpane" role="tabpanel" hidden>
   <div class="lbl" translate="no">Home Assistant</div>
-  <div class="pv-sub ha-intro" data-t="ha.tab.intro">Glasshouse and Home Assistant work together in two ways. Set up either or both: each says what it gives you.</div>
-
+  <div class="ha-bridge" dir="ltr">
+    <div class="ha-end">
+      <svg viewBox="0 0 200 130" aria-hidden="true">
+        <rect x="8" y="7" width="184" height="104" rx="4"/>
+        <rect x="12" y="11" width="176" height="96" rx="1.5" opacity=".32"/>
+        <path d="M81 111l-5 9h48l-5-9M63 121h74"/>
+      </svg>
+      <span translate="no">Glasshouse</span>
+    </div>
+    <div class="ha-paths">
+      <button type="button" id="ha-path" aria-labelledby="ha-path-name ha-title ha-goal-txt" onclick="haGoTo('ha-api-section')">
+        <i></i><span translate="no" id="ha-path-name">API</span><i></i>
+      </button>
+      <button type="button" id="mqtt-path" aria-labelledby="mqtt-path-name mqtt-title mqtt-goal-txt" onclick="haGoTo('mqtt-section')">
+        <i></i><span translate="no" id="mqtt-path-name">MQTT</span><i></i>
+      </button>
+    </div>
+    <div class="ha-end">
+      <svg viewBox="0 0 200 130" aria-hidden="true">
+        <path d="M18 29 62 9l120 10v82l-44 20-120-10Z" stroke-linejoin="round"/>
+        <path d="M18 29l120 10 44-20M138 39v82"/>
+        <path opacity=".45" d="M18 56l120 10 44-20M18 84l120 10 44-20"/>
+        <g transform="matrix(1 .08333 0 1 18 29)">
+          <path opacity=".65" d="M14 14h51M14 41h51M14 68h51"/>
+          <g fill="currentColor" stroke="none" class="ha-lights">
+            <circle cx="105" cy="14" r="2.5"/>
+            <circle cx="105" cy="41" r="2.5"/>
+            <circle cx="105" cy="68" r="2.5"/>
+          </g>
+        </g>
+      </svg>
+      <span translate="no">Home Assistant</span>
+    </div>
+  </div>
   <div class="ha-goals">
     <div class="ha-goal">
-      <div class="ha-goal-h" data-t="ha.goal.show">Show Home Assistant on the TV</div>
+      <div class="ha-goal-h" id="ha-title" data-t="ha.goal.show">Show Home Assistant on the TV</div>
       <ul class="ha-goal-what">
         <li data-t="ha.goal.show.bar">A control bar for lights, heating and blinds over whatever is playing</li>
         <li data-t="ha.goal.show.home">A Home Assistant row and values beside the clock on Glasshouse Home</li>
@@ -3322,13 +3354,13 @@
       </ul>
       <div class="ha-goal-needs" data-t="ha.goal.show.needs">Needs your Home Assistant's address and a token.</div>
       <div class="ha-goal-st">
-        <span class="mqtt-dot idle" id="ha-goal-dot"></span>
+        <span class="mqtt-dot idle" id="ha-goal-dot"></span><b translate="no">API</b>
         <span class="ha-goal-txt" id="ha-goal-txt">&mdash;</span>
         <button type="button" class="pill idle" id="ha-goal-btn" onclick="haGoTo('ha-api-section')">&mdash;</button>
       </div>
     </div>
     <div class="ha-goal">
-      <div class="ha-goal-h" data-t="ha.goal.mqtt">Let Home Assistant see and control this TV</div>
+      <div class="ha-goal-h" id="mqtt-title" data-t="ha.goal.mqtt">Let Home Assistant see and control this TV</div>
       <ul class="ha-goal-what">
         <li data-t="ha.goal.mqtt.device">The TV as a device: power, volume, inputs, apps and its readings</li>
         <li data-t="ha.goal.mqtt.send">Notifications, questions and a doorbell camera on the TV from automations</li>
@@ -3336,7 +3368,7 @@
       </ul>
       <div class="ha-goal-needs" data-t="ha.goal.mqtt.needs">Needs an MQTT broker, such as Home Assistant's Mosquitto add-on.</div>
       <div class="ha-goal-st">
-        <span class="mqtt-dot idle" id="mqtt-goal-dot"></span>
+        <span class="mqtt-dot idle" id="mqtt-goal-dot"></span><b translate="no">MQTT</b>
         <span class="ha-goal-txt" id="mqtt-goal-txt">&mdash;</span>
         <button type="button" class="pill idle" id="mqtt-goal-btn" onclick="haGoTo('mqtt-section')">&mdash;</button>
       </div>
