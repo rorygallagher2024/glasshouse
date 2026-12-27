@@ -19,11 +19,57 @@ These buttons work, if your remote has them:
 > [!TIP]
 > The button still does its usual job on the TV. To stop that, set it to **Home Assistant** on the [Remote tab](dashboard/remote.md#remote-keys).
 
+## Mapped presses and holds
+
+Before webOS 11, set a button’s Press or Hold to **Home Assistant** on the [Remote tab](dashboard/remote.md#remote-keys). This works for every button the remapper offers. A short press sends once; a hold starts after 600 ms and stops on release, without sending the press as well. A mapped button no longer sends the raw events listed above.
+
+Mapped actions use the same `<topicPrefix>/events/button` MQTT topic and **Remote Button** event entity:
+
+* A short press: `{"event_type":"guide_pressed","button":"guide","action":"press"}`.
+* A hold starts: `{"event_type":"guide_hold_start","button":"guide","action":"hold_start"}`.
+* The held button is released: `{"event_type":"guide_hold_stop","button":"guide","action":"hold_stop"}`.
+
+Event names use the actual button in place of `guide`. Hold events mark the start and stop; repeats from the remote do not publish extra events. Messages are not retained. Raw events keep the button name as `event_type` and include `action: "press"`.
+
+For example, this automation brightens a light while Guide is held (replace `lgtv` with the configured topic prefix and `light.living_room` with the light). `mode: restart` cancels the running loop when the stop event arrives. The count also limits it to about 30 seconds if the TV or connection disappears before release:
+
+```yaml
+alias: Brighten while Guide is held
+mode: restart
+triggers:
+  - trigger: mqtt
+    topic: lgtv/events/button
+    value_template: "{{ value_json.event_type }}"
+    payload: guide_hold_start
+    id: start
+  - trigger: mqtt
+    topic: lgtv/events/button
+    value_template: "{{ value_json.event_type }}"
+    payload: guide_hold_stop
+    id: stop
+actions:
+  - if:
+      - condition: trigger
+        id: start
+    then:
+      - repeat:
+          count: 100
+          sequence:
+            - action: light.turn_on
+              target:
+                entity_id: light.living_room
+              data:
+                brightness_step_pct: 5
+            - delay:
+                milliseconds: 300
+```
+
+
 ## Without YAML
 
 To switch lights, fans, blinds and more, use the blueprint: [![Open the blueprint in Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Frorygallagher2024%2Fglasshouse%2Fmain%2Fblueprints%2Fautomation%2Fglasshouse%2Fremote-button-toggle.yaml)
 
-Choose the TV's **Remote Button**, the button, and what it controls.
+Choose the TV's **Remote Button**, the button, and what it controls. The blueprint accepts raw and mapped presses; holds use a separate automation.
 
 ??? note "If the button doesn't work"
 
@@ -51,7 +97,7 @@ trigger:
       - unavailable
 condition:
   - condition: template
-    value_template: "{{ trigger.to_state.attributes.event_type == 'red' }}"
+    value_template: "{{ trigger.to_state.attributes.event_type in ['red', 'red_pressed'] }}"
 action:
   - action: light.toggle
     target:
@@ -80,7 +126,7 @@ Change `red` to another name from the table, and the action to what you want.
           # Red Button
           - conditions:
               - condition: template
-                value_template: "{{ trigger.to_state.attributes.event_type == 'red' }}"
+                value_template: "{{ trigger.to_state.attributes.event_type in ['red', 'red_pressed'] }}"
             sequence:
               - action: light.toggle
                 target:
@@ -89,7 +135,7 @@ Change `red` to another name from the table, and the action to what you want.
           # Green Button
           - conditions:
               - condition: template
-                value_template: "{{ trigger.to_state.attributes.event_type == 'green' }}"
+                value_template: "{{ trigger.to_state.attributes.event_type in ['green', 'green_pressed'] }}"
             sequence:
               - action: cover.toggle
                 target:
@@ -98,7 +144,7 @@ Change `red` to another name from the table, and the action to what you want.
           # Yellow Button
           - conditions:
               - condition: template
-                value_template: "{{ trigger.to_state.attributes.event_type == 'yellow' }}"
+                value_template: "{{ trigger.to_state.attributes.event_type in ['yellow', 'yellow_pressed'] }}"
             sequence:
               - action: climate.set_preset_mode
                 target:
@@ -109,7 +155,7 @@ Change `red` to another name from the table, and the action to what you want.
           # Blue Button
           - conditions:
               - condition: template
-                value_template: "{{ trigger.to_state.attributes.event_type == 'blue' }}"
+                value_template: "{{ trigger.to_state.attributes.event_type in ['blue', 'blue_pressed'] }}"
             sequence:
               - action: scene.turn_on
                 target:
@@ -121,7 +167,7 @@ Change `red` to another name from the table, and the action to what you want.
 
     1. Go to **Settings → Automations & scenes → Create automation**.
     2. Under **When**, choose **Entity → State** and pick **Remote Button**. Leave the rest empty.
-    3. Under **And if**, add a **Template**: `{{ trigger.to_state.attributes.event_type == 'red' }}`
+    3. Under **And if**, add a **Template**: `{{ trigger.to_state.attributes.event_type in ['red', 'red_pressed'] }}`
     4. Under **Then do**, add your action.
 
 ## Avoid surprises

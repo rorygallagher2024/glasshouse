@@ -2820,7 +2820,6 @@
  "ctl.keyboard.down": {"text": "O teclado da LG não está aberto na TV. Selecione primeiro um campo de texto, como uma caixa de pesquisa ou um endereço web. Algumas aplicações usam um teclado próprio.", "from": "LG’s keyboard is not up on the TV. Select a text field there first, such as a search box or a web address. Some apps use a keyboard of their own instead."},
  "srv.remoteKeys.homeAssistant": {"text": "Home Assistant", "from": "Home Assistant"},
  "apps.remoteKeys.toHomeAssistant": {"text": "Para o Home Assistant", "from": "To Home Assistant"},
- "srv.remoteKeys.notReported": {"text": "O Home Assistant não recebe os toques nesta tecla", "from": "Home Assistant does not receive this key's presses"},
  "apps.home.banner": {"text": "Imagem do banner", "from": "Banner picture"},
  "apps.home.banner.black": {"text": "Preto", "from": "Black"},
  "apps.home.banner.desc": {"text": "A imagem no topo do ecrã inicial: a da LG, preto liso ou uma sua. A sua é recortada na forma que o banner tem agora, por isso escolha-a depois de ocultar as filas que não quer.", "from": "The picture across the top of the Home screen: LG’s, plain black, or your own. Your own is cropped to the banner’s shape as it is now, so choose it after hiding the rows you want gone."},

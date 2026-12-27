@@ -223,10 +223,8 @@ function isLoggedAction(id) {
 // Wait for release to avoid sending more key events as standby starts.
 var POWER_OFF = 'action:powerOff';
 /*
- * Home Assistant: the key does nothing on the TV, and its press reaches Home
- * Assistant as a Remote Button event, which lib/remotebuttons reads from the
- * remote's own device whatever the filter does (#1088). Offered for the keys
- * that are reported, where MQTT is on.
+ * Home Assistant: report the selected press or hold through the server to
+ * MQTT. The filter consumes the key so LG does not also act on it.
  */
 var HOME_ASSISTANT = 'action:homeAssistant';
 /*
@@ -271,7 +269,6 @@ var HA_VOICE = 'action:haVoice';
 var ADDON_PREFIX = 'addon:';
 var ADDON_APP_PREFIX = 'com.tvweb.addon.';
 var remoteButtons = require('./remotebuttons');
-var reportedButtons = remoteButtons.buttonNames;
 
 // webOS 11's native key filters; see the header.
 var NATIVE_FILTERS_KEY = 'com.webos.surfacemanager.keyFiltersCpp';
@@ -593,6 +590,12 @@ var SubscriptionCtor = null; // luna.Subscription, to follow LG's settings
 var servicesModule = null;  // to switch LG's voice assistant off and on
 // Whether MQTT is on, for the Home Assistant choice.
 var homeAssistantOn = function () { return false; };
+var onHomeAssistantButton = function (_button, _action) {};
+var homeAssistantHolds = {};
+var homeAssistantHoldHistory = {};
+var homeAssistantHoldOrder = [];
+var homeAssistantSequences = {};
+var homeAssistantSequenceOrder = [];
 // An IPTV playlist, and a way to open its guide: the guide is a key's choice.
 /** @type {function(): boolean} */
 var homeGuideOn = function () { return false; };
@@ -702,6 +705,12 @@ function init(opts) {
   if (toastsTimer) { clearTimeout(toastsTimer); toastsTimer = null; }
   servicesModule = opts.services || null;
   homeAssistantOn = opts.homeAssistant || function () { return false; };
+  onHomeAssistantButton = opts.onHomeAssistantButton || function () {};
+  homeAssistantHolds = {};
+  homeAssistantHoldHistory = {};
+  homeAssistantHoldOrder = [];
+  homeAssistantSequences = {};
+  homeAssistantSequenceOrder = [];
   homeGuideOn = opts.homeGuide || function () { return false; };
   homeGuideAppFn = opts.homeGuideApp || function () { return ''; };
   homeGuidePrepareFn = opts.prepareHomeGuide || function (cb) { cb(true); };
@@ -1058,10 +1067,10 @@ function idsInUse() {
  * What a key does all the while it is held, or as soon as it goes down: a key
  * pressed for one of these has no hold of its own, and none is set to a hold.
  * Brightness, arrows and volume repeat, voice listens until the key is let go, and
- * Home Assistant and screenshots read the press from the remote itself.
+ * screenshots read the press from the remote itself.
  */
 function usesHold(id) {
-  return isBrightnessAction(id) || id === HA_VOICE || id === HOME_ASSISTANT || isScreenshot(id) ||
+  return isBrightnessAction(id) || id === HA_VOICE || isScreenshot(id) ||
     (typeof id === 'string' && id.indexOf(MEDIA_PREFIX) === 0 &&
       Object.prototype.hasOwnProperty.call(MEDIA_REPEATS, id.substring(MEDIA_PREFIX.length)));
 }
@@ -1504,6 +1513,10 @@ function filterSource() {
     'var glasshouseKeyIds = {};',
     'var glasshouseIptvPress = false;',
     'var glasshouseCodes = {};',
+    'var glasshouseButtonNames = {};',
+    'var glasshouseHaHolds = {};',
+    'var glasshouseHaSession = Date.now() + ":" + Math.floor(Math.random() * 1000000000);',
+    'var glasshouseHaSequence = 0;',
     '// What holding a key does, the code its short press is handed back to LG with, and the keys now down.',
     'var glasshouseHoldIds = {};',
     'var glasshouseHoldCodes = {};',
@@ -1575,7 +1588,8 @@ function filterSource() {
     '        var r = typeof payload === "string" ? JSON.parse(payload) : payload;',
     '        var value = (r && r.configs && r.configs[' + JSON.stringify(MAP_KEY) + ']) || {};',
     '        var set = value.keys || {};',
-    '        var codes = glasshouseKeyCodes(), ids = {};',
+    '        var codes = glasshouseKeyCodes(), ids = {}, names = {};',
+    '        for (var buttonName in codes) { if (codes.hasOwnProperty(buttonName)) names[codes[buttonName]] = buttonName; }',
     '        for (var name in set) {',
     '            if (set.hasOwnProperty(name) && codes[name] !== undefined && typeof set[name] === "string") ids[codes[name]] = set[name];',
     '        }',
@@ -1592,7 +1606,7 @@ function filterSource() {
     '        for (var button in sends) {',
     '            var sent = sends[button];',
     '            if (sent === undefined || !holdIds.hasOwnProperty(codes[button])) continue;',
-    '            if (!ids.hasOwnProperty(sent) && !holdIds.hasOwnProperty(sent)) heldIds[sent] = holdIds[codes[button]];',
+    '            if (!ids.hasOwnProperty(sent) && !holdIds.hasOwnProperty(sent)) { heldIds[sent] = holdIds[codes[button]]; names[sent] = button; }',
     '        }',
     '        // A remote that sends a button\'s own key when held, and the other when pressed.',
     '        var swapped = value.swapped || [];',
@@ -1600,6 +1614,7 @@ function filterSource() {
     '            var own = codes[swapped[i]], pressSends = sends[swapped[i]];',
     '            if (own === undefined || pressSends === undefined) continue;',
     '            delete heldIds[pressSends];',
+    '            names[pressSends] = swapped[i];',
     '            // With the press set and no hold, the hold is None: LG gets neither.',
     '            if (holdIds.hasOwnProperty(own)) heldIds[own] = holdIds[own];',
     '            else if (ids.hasOwnProperty(own)) heldIds[own] = "";',
@@ -1614,6 +1629,7 @@ function filterSource() {
     '        glasshouseKeyIds = ids;',
     '        glasshouseCodes = codes;',
     '        if (glasshouseSetTo(' + JSON.stringify(MEDIA_PREFIX + 'playpause') + ', [ids, holdIds, heldIds])) glasshouseWatchPlayState();',
+    '        glasshouseButtonNames = names;',
     '        glasshouseHomeAdjust = value.homeAdjust === true;',
     '        glasshouseHomeBar = value.homeBar === true;',
     '        glasshouseHomeTv = value.homeTv === true;',
@@ -2037,7 +2053,26 @@ function filterSource() {
     '}',
     '',
     // What a key does, by what it is set to: the press, its repeats and the release.
-    'function glasshouseAct(key, id, pressed, autoRepeat) {',
+    // webOS 4 delivers these requests without returning replies to the filter.
+    // Pair each hold so the server can also accept a stop arriving first.
+    'function glasshouseHaKey(key, pressed, autoRepeat, action) {',
+    '    if (autoRepeat) return;',
+    '    var button = glasshouseButtonNames[key];',
+    '    if (pressed) {',
+    '        if (action === "hold") {',
+    '            if (glasshouseHaHolds.hasOwnProperty(key)) return;',
+    '            var hold = { button: button, id: glasshouseHaSession + ":" + (++glasshouseHaSequence) };',
+    '            glasshouseHaHolds[key] = hold;',
+    '            glasshouseTell("/api/remotekeys/home-assistant", { button: button, action: "hold_start", hold: hold.id });',
+    '        } else glasshouseTell("/api/remotekeys/home-assistant", { button: button, action: "press" });',
+    '    } else if (glasshouseHaHolds.hasOwnProperty(key)) {',
+    '        var released = glasshouseHaHolds[key];',
+    '        delete glasshouseHaHolds[key];',
+    '        glasshouseTell("/api/remotekeys/home-assistant", { button: released.button, action: "hold_stop", hold: released.id });',
+    '    }',
+    '}',
+    '',
+    'function glasshouseAct(key, id, pressed, autoRepeat, action) {',
     '    if (id.indexOf(' + JSON.stringify(MEDIA_PREFIX) + ') === 0) {',
     '        var media = id.substring(' + MEDIA_PREFIX.length + ');',
     '        if (pressed && (!autoRepeat || glasshouseMediaRepeats.hasOwnProperty(media))) {',
@@ -2053,7 +2088,9 @@ function filterSource() {
     '            console.info("glasshouse keyfilter: key", key, "opens add-on", id);',
     '            applicationManager.launch(' + JSON.stringify(ADDON_APP_PREFIX) + ' + addon[0], JSON.stringify(addon[1] ? { "action": addon[1] } : {}));',
     '        }',
-    '    } else if (id === ' + JSON.stringify(HOME_ASSISTANT) + ' || id.indexOf("capture:") === 0) {',
+    '    } else if (id === ' + JSON.stringify(HOME_ASSISTANT) + ') {',
+    '        glasshouseHaKey(key, pressed, autoRepeat, action);',
+    '    } else if (id.indexOf("capture:") === 0) {',
     '        // Glasshouse reads the press from the remote itself.',
     '    } else if (id === ' + JSON.stringify(HOME_GUIDE) + ') {',
     '        if (pressed && !autoRepeat) {',
@@ -2143,7 +2180,7 @@ function filterSource() {
     '                down.fired = true;',
     '                try {',
     '                    console.info("glasshouse keyfilter: key", key, "held");',
-    '                    glasshouseAct(key, down.id, true, false);',
+    '                    glasshouseAct(key, down.id, true, false, "hold");',
     '                } catch (e) {',
     '                    console.warn("glasshouse keyfilter: " + e + "; hold not done");',
     '                }',
@@ -2209,6 +2246,7 @@ function filterSource() {
     '    try {',
     '        // A Home press sent over the network arrives as Key_Meta (webOS 10.3.1, #2713).',
     '        var home = key === Qt.Key_Super_L || key === Qt.Key_Meta;',
+    '        if (pressed && !autoRepeat && glasshouseHaHolds.hasOwnProperty(key)) glasshouseHaKey(key, false, false, "hold");',
     '        // LG\'s filters open Home on the release, so a release whose press was kept',
     '        // here is kept too, even where Home has opened in between.',
     '        if (home && !pressed && glasshouseHoldingHome) {',
@@ -2239,7 +2277,7 @@ function filterSource() {
     '            if (pressed) glasshouseHeldDown[key] = heldId;',
     '            else delete glasshouseHeldDown[key];',
     '            if (pressed) console.info("glasshouse keyfilter: key", key, "sent for a button held");',
-    '            glasshouseAct(key, heldId, pressed, false);',
+    '            glasshouseAct(key, heldId, pressed, false, "hold");',
     '            return KeyPolicy.Accepted;',
     '        }',
     '        if (pressed ? glasshouseHoldIds.hasOwnProperty(key) : glasshouseHoldDown.hasOwnProperty(key)) {',
@@ -3906,9 +3944,88 @@ function loggedActionChoices() {
   return out;
 }
 
-// Whether a key's presses reach Home Assistant, so it can be set to send them there.
-function reported(key) {
-  return reportedButtons().indexOf(key) !== -1;
+// Raw evdev reporting must not duplicate or precede the mapped action.
+function homeAssistantMapped(button) {
+  if (nativeFilters === true) return false;
+  var def = keyByName(button);
+  if (!def) return false;
+  var map = readMap(), holds = readHolds(), swaps = swappedButtons(map, holds);
+  if (swaps.indexOf(button) !== -1) return holds[button] === HOME_ASSISTANT;
+  if (map[button] !== undefined || holds[button]) {
+    return map[button] === HOME_ASSISTANT || holds[button] === HOME_ASSISTANT;
+  }
+  // A held Input can arrive as Home Hub, unless that key has its own mapping.
+  return KEYS.some(function (key) {
+    if (key.heldSymbol !== def.symbol) return false;
+    return (swaps.indexOf(key.key) !== -1 ? map[key.key] : holds[key.key]) === HOME_ASSISTANT;
+  });
+}
+
+function homeAssistantSupported() {
+  if (!homeAssistantOn() || nativeFilters === true) return false;
+  var keys = keysOnTv();
+  return !!(keys && keys.length);
+}
+
+// Keep only recent completed or out-of-order holds; remote events must not
+// leave an unbounded history on the TV. Active holds are kept separately.
+function rememberHomeAssistantHold(id, button, stoppedFirst) {
+  if (!Object.prototype.hasOwnProperty.call(homeAssistantHoldHistory, id)) homeAssistantHoldOrder.push(id);
+  homeAssistantHoldHistory[id] = { button: button, stoppedFirst: stoppedFirst };
+  if (homeAssistantHoldOrder.length > 128) delete homeAssistantHoldHistory[homeAssistantHoldOrder.shift()];
+}
+
+function stopHomeAssistantHold(button) {
+  var id = homeAssistantHolds[button];
+  if (!id) return;
+  delete homeAssistantHolds[button];
+  rememberHomeAssistantHold(id, button, false);
+  onHomeAssistantButton(button, 'hold_stop');
+}
+
+// Sequence numbers stop a delayed older hold from interrupting a newer one.
+function acceptHomeAssistantSequence(button, holdId) {
+  var parts = /^([0-9]+:[0-9]+):([1-9][0-9]*)$/.exec(holdId);
+  if (!parts) return false;
+  var sequence = Number(parts[2]), session = button + ':' + parts[1];
+  if (!isFinite(sequence) || sequence > 9007199254740991) return false;
+  if (homeAssistantSequences[session] > sequence) return false;
+  if (!Object.prototype.hasOwnProperty.call(homeAssistantSequences, session)) homeAssistantSequenceOrder.push(session);
+  homeAssistantSequences[session] = sequence;
+  if (homeAssistantSequenceOrder.length > 128) delete homeAssistantSequences[homeAssistantSequenceOrder.shift()];
+  return true;
+}
+
+function homeAssistantFromFilter(button, action, holdId) {
+  if (!homeAssistantOn() || !keyByName(button)) return false;
+  if (action === 'press') {
+    if (readMap()[button] !== HOME_ASSISTANT) return false;
+    onHomeAssistantButton(button, action);
+    return true;
+  }
+  if ((action !== 'hold_start' && action !== 'hold_stop') ||
+      typeof holdId !== 'string' || holdId.length > 128) return false;
+  var active = homeAssistantHolds[button];
+  if (action === 'hold_stop' && active === holdId) {
+    stopHomeAssistantHold(button);
+    return true;
+  }
+  if (!acceptHomeAssistantSequence(button, holdId)) return false;
+  var previous = homeAssistantHoldHistory[holdId];
+  if (previous && (previous.button !== button || !previous.stoppedFirst)) return false;
+  if (readHolds()[button] !== HOME_ASSISTANT) return false;
+  if (action === 'hold_stop') {
+    if (previous) return false;
+    rememberHomeAssistantHold(holdId, button, true);
+    return true;
+  }
+  if (active === holdId) return false;
+  // A new physical hold recovers from a lost stop for the previous one.
+  stopHomeAssistantHold(button);
+  homeAssistantHolds[button] = holdId;
+  onHomeAssistantButton(button, 'hold_start');
+  if (previous) stopHomeAssistantHold(button);
+  return true;
 }
 
 // Home as a choice, where the JavaScript filter opens it as the Home key would,
@@ -4268,7 +4385,7 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup) {
         if (native && !relayed && k.key === 'guide') key.guideInputs = key.homeGuide && guidePatch.status().guideOnInputs ? 'iptv' : 'lg';
         // The Input key's launch holds an id of so many characters, and cannot do nothing or send a media key.
         if (key.nativeInput) { key.noNothing = true; key.maxIdLength = guidePatch.MAX_ID; }
-        if (!native && homeAssistantOn() && reported(k.key)) key.homeAssistant = true;
+        if (!native && homeAssistantOn()) key.homeAssistant = true;
         if (screenshotsOn() && !(native ? canCaptureNative(k) : canCaptureKey(k.key))) key.noCapture = true;
         return key;
       });
@@ -4408,9 +4525,6 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
       var allowed = switchers.concat(media, nativeChoices(def, kind !== 'filter'), loggedBarChoices(def, kind !== 'filter'), inputChoices(), homeChoices(kind !== 'filter'), barChoices(kind !== 'filter'), addonChoices(), appChoices(apps))
         .some(function (c) { return c.id === id; });
       if (id === IPTV_ONLY && (kind !== 'filter' || def.key !== 'guide')) allowed = false;
-      if (id === HOME_ASSISTANT && !reported(def.key)) {
-        return cb({ ok: false, error: msg('srv.remoteKeys.notReported', 'Home Assistant does not receive this key\'s presses') });
-      }
       if (!allowed && isAddon(id)) {
         // An add-on a key can open, asked for with an action its addon.json does not declare.
         var wanted = addonParts(id);
@@ -4954,6 +5068,9 @@ module.exports = {
   setHomeAdjust: setHomeAdjust,
   piccapFromFilter: piccapFromFilter,
   soundOutputFromPress: soundOutputFromPress,
+  homeAssistantFromFilter: homeAssistantFromFilter,
+  homeAssistantMapped: homeAssistantMapped,
+  homeAssistantSupported: homeAssistantSupported,
   handBackFromFilter: handBackFromFilter,
   wasHandedBack: wasHandedBack,
   homeAdjustLast: homeAdjustLast,

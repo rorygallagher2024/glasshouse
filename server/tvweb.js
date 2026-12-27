@@ -880,6 +880,7 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, son
   compositorRestarting: function () { if (glasshouseHome) glasshouseHome.compositorRestarting(); },
   compositorRestarted: function () { if (glasshouseHome) glasshouseHome.reopenAfterCompositor(); },
   homeAssistant: function () { return !!(CONFIG.mqtt && CONFIG.mqtt.enabled && CONFIG.mqtt.host); },
+  onHomeAssistantButton: function (button, action) { mqttBridge.onRemoteButton(button, null, action); },
   // The input bar: offered where lib/inputbar.js allows it, its app installed
   // when a key is set to it, and preloaded from then on.
   inputBarAllowed: function () { return inputBar.allowed(); },
@@ -1354,7 +1355,7 @@ remotebuttons.init({
     if (remoteKeys.wasHandedBack(code)) return;
     remoteKeys.handleColorButton(button, code);
     remoteKeys.handleChannelButton(button, code);
-    onRemoteButton(button, code);
+    if (!remoteKeys.homeAssistantMapped(button)) onRemoteButton(button, code);
   },
   onHomeKey: function (down) {
     if (glasshouseHome) glasshouseHome.homeKey(down);
@@ -2113,6 +2114,7 @@ function setupHomeAssistant() {
     huesync: huesync,
     pointer: pointer,
     remotebuttons: remotebuttons,
+    remoteKeys: remoteKeys,
     iconServer: iconServer,
     updater: updater,
     askQuestion: askQuestion,

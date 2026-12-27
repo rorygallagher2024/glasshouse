@@ -2270,7 +2270,6 @@
  "srv.remoteKeys.noApps": {"text": "Não foi possível ler os apps da TV. Tente de novo em instantes.", "from": "Could not read the TV's apps. Try again in a moment."},
  "srv.remoteKeys.noCaptureResult": {"text": "Nenhum resultado da captura", "from": "No capture result"},
  "srv.remoteKeys.noNothing": {"text": "Este botão não pode ser definido para não fazer nada", "from": "This key cannot be set to do nothing"},
- "srv.remoteKeys.notReported": {"text": "O Home Assistant não recebe os pressionamentos deste botão", "from": "Home Assistant does not receive this key's presses"},
  "srv.remoteKeys.playPause": {"text": "Reproduzir / Pausar", "from": "Play / Pause"},
  "srv.remoteKeys.pause": {"text": "Pausar", "from": "Pause"},
  "srv.remoteKeys.play": {"text": "Reproduzir", "from": "Play"},

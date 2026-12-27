@@ -49,6 +49,8 @@ The Picture tests cover comparisons with LG’s defaults and the saved levels sh
 
     The documentation build is in [Contributing](../CONTRIBUTING.md#previewing-documentation-locally).
 
+`test-remotekeys.js` checks mapped Home Assistant presses and paired hold start/stop events, including separate held-key codes, raw aliases, duplicate releases and missing reply callbacks, stop-before-start delivery and recovery from a lost stop or physical release, and an older hold arriving after a newer one. `test-remote-buttons.js` checks discovery names and keeps the entity without a raw input reader when remapping works; `test-mqtt-remote.js` checks payloads and non-retained delivery.
+
 ## What GitHub runs
 
 | Workflow | What it checks | When |

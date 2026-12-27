@@ -24,6 +24,8 @@ On webOS 4 to 10, most buttons can do one thing when pressed and another when he
 
 With a hold set, the press acts when you let go, so it can feel slightly slower. Buttons without one are as fast as before. Setting a hold replaces LG's own, such as holding Settings to open LG's Settings.
 
+Set Press or Hold to **Home Assistant** to send the button to an automation. A hold sends a start event, then a stop when released. This choice needs MQTT and is available before webOS 11.
+
 ### What a key can do {#available-actions}
 
 | Choice | What it does |
@@ -39,7 +41,7 @@ With a hold set, the press acts when you let go, so it can feel slightly slower.
 | **Sound output** | Moves to the [next output](#sound-output-key) |
 | **Ambient light** | Turns [PicCap](../piccap.md) on or off |
 | **Buttons** | Acts as another button: arrows, OK, play and pause, volume or colours |
-| **Home Assistant** | Leaves the button to your [automations](../HOME-ASSISTANT-REMOTE-BUTTONS.md) |
+| **Home Assistant** | Sends press, hold start and hold stop events to your [automations](../HOME-ASSISTANT-REMOTE-BUTTONS.md) |
 | **Home Assistant voice** | Hold and speak to [ask Home Assistant](../HOME-ASSISTANT.md#home-assistant-voice) |
 | **Input switcher** | Opens LG's quick input picker, where the TV has one |
 | **LG signal info (VRR, HDMI)** | Shows the HDMI signal details, on webOS 4 to 10 |

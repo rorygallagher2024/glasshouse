@@ -354,6 +354,13 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
       remoteKeysModule.brightnessHoldFromFilter(body, function (r) { send(res, r && r.ok ? 200 : 400, JSON.stringify(r || { ok: false })); });
     });
   }
+  if (pathname === '/api/remotekeys/home-assistant' && req.method === 'POST' && remoteKeysModule) {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    return readJsonBody(req, res, function (body) {
+      var ok = remoteKeysModule.homeAssistantFromFilter(body && body.button, body && body.action, body && body.hold);
+      send(res, ok ? 200 : 400, JSON.stringify({ ok: ok }));
+    });
+  }
   // The key filter's Sound output key. The TV only.
   if (pathname === '/api/remotekeys/sound-output' && req.method === 'POST' && remoteKeysModule) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));

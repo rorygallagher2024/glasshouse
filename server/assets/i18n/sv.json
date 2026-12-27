@@ -3371,7 +3371,6 @@
  "srv.remoteKeys.noApps": {"from": "Could not read the TV's apps. Try again in a moment.", "text": "Kunde inte läsa TV:ns appar. Försök igen om en stund."},
  "srv.remoteKeys.noCaptureResult": {"text": "Inget resultat från skärmbilden", "from": "No capture result"},
  "srv.remoteKeys.noNothing": {"from": "This key cannot be set to do nothing", "text": "Den här knappen kan inte ställas in på att inte göra något"},
- "srv.remoteKeys.notReported": {"from": "Home Assistant does not receive this key's presses", "text": "Home Assistant tar inte emot den här knappens tryck"},
  "srv.remoteKeys.numberPadChanged": {"text": "Sifferknapparnas funktioner har ändrats. Kontrollera dem och försök igen.", "from": "The number keys have changed. Check their assignments and try again."},
  "srv.remoteKeys.ok": {"from": "OK", "text": "OK"},
  "srv.remoteKeys.playPause": {"text": "Spela / Paus", "from": "Play / Pause"},

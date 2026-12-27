@@ -43,7 +43,7 @@ Every control and reading the TV adds to Home Assistant. Names start with your T
 | `text` | `text.lg_tv_keyboard_text` | Keyboard Text | Types up to 100 characters into the text field on screen. Home Assistant keeps no record of them |
 | `button` | `button.lg_tv_keyboard_enter` | Keyboard Enter | Presses Enter in the focused text field |
 | `button` | `button.lg_tv_keyboard_backspace` | Keyboard Backspace | Deletes one character in the focused text field |
-| `event` | `event.lg_tv_remote_button` | Remote Button | Fires when a colour, channel, streaming or voice button is pressed. See [Remote buttons](HOME-ASSISTANT-REMOTE-BUTTONS.md) |
+| `event` | `event.lg_tv_remote_button` | Remote Button | Reports button presses and mapped `press`, `hold_start` and `hold_stop` actions. See [Remote buttons](HOME-ASSISTANT-REMOTE-BUTTONS.md) |
 | `event` | `event.lg_tv_question_answer` | Question Answer | Fires with the answer to a [question](ha/messages.md#ask-a-question) |
 | `event` | `event.lg_tv_camera_answer` | Camera Answer | Fires when a [camera card](ha/cameras.md#the-answers) closes |
 | `button` | `button.lg_tv_play` | Play | Resume media playback |

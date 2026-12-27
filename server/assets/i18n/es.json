@@ -2725,7 +2725,6 @@
  "ctl.keyboard.down": {"text": "El teclado de LG no está abierto en la TV. Selecciona antes allí un campo de texto, como una búsqueda o una dirección web. Algunas apps usan su propio teclado.", "from": "LG’s keyboard is not up on the TV. Select a text field there first, such as a search box or a web address. Some apps use a keyboard of their own instead."},
  "srv.remoteKeys.homeAssistant": {"text": "Home Assistant", "from": "Home Assistant"},
  "apps.remoteKeys.toHomeAssistant": {"text": "A Home Assistant", "from": "To Home Assistant"},
- "srv.remoteKeys.notReported": {"text": "Home Assistant no recibe las pulsaciones de esta tecla", "from": "Home Assistant does not receive this key's presses"},
  "ctl.keyboard.via.ime": {"text": "Escrito mediante el método de entrada de LG.", "from": "Typed through LG’s input method."},
  "ctl.keyboard.via.page": {"text": "Escrito en la página de la app.", "from": "Typed into the app’s page."},
  "ctl.keyboard.via.keys": {"text": "Escribiendo como pulsaciones de teclas; solo minúsculas.", "from": "Typing as key presses; lowercase only."},

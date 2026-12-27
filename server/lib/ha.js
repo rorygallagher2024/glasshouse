@@ -9,6 +9,7 @@ var msg = require('./say').msg;
 // Assistant without a second list to keep in step (Bokeh was missed once).
 var screensavers = require('./screensavers');
 var remotebuttons = require('./remotebuttons');
+var remoteKeys = require('./remotekeys');
 var askQuestion = require('./ask');
 var haCamera = require('./hacamera');
 var topics = require('./topics');
@@ -1835,7 +1836,9 @@ function buildEntities(opts) {
           name: 'Remote Button',
           state_topic: topic.eventsButton,
           // Home Assistant ignores an event type discovery does not name.
-          event_types: remotebuttons.buttonNames(),
+          event_types: remotebuttons.buttonNames().concat(remoteKeys.KEYS.reduce(function (types, key) {
+            return types.concat([key.key + '_pressed', key.key + '_hold_start', key.key + '_hold_stop']);
+          }, [])),
           icon: 'mdi:remote'
         }
       },
@@ -2312,7 +2315,7 @@ function filterWithholds(entities, opts) {
   if (!caps.hasLightSensor) withhold(byId('ambient_light'));
 
   if (!caps.updateCheck) withhold(byId('server_update'));
-  if (!caps.hasRemoteButtons) withhold(byId('remote_button'));
+  if (!caps.hasRemoteButtons && !caps.hasMappedRemoteButtons) withhold(byId('remote_button'));
 
   var hdmiSeen = caps.hdmiSeen || {};
   withhold(function (e) {

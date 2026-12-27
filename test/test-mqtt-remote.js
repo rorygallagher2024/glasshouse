@@ -69,4 +69,36 @@ handler('test/command/picture_profile', 'p2');
 assert.ok(/P1 not used: This profile is for SDR/.test(lines[lines.length - 1]), 'a refusal is logged');
 console.log('  ✓ a picture profile is used by its id or its name, and a refusal is logged');
 
+var events = [];
+var eventContext = {
+  console: { log: function () {} },
+  mqttClient: {
+    connected: true,
+    publish: function (topic, payload, retain) {
+      assert.strictEqual(topic, 'test/events/button');
+      assert.strictEqual(retain, false);
+      events.push(JSON.parse(payload));
+    }
+  },
+  mqttTopics: { eventsButton: 'test/events/button' }
+};
+var eventStart = source.indexOf('  onRemoteButton = function (button, code, action) {');
+var eventEnd = source.indexOf('  onAskAnswer = function', eventStart);
+assert.ok(eventStart > 0 && eventEnd > eventStart);
+vm.runInNewContext(source.slice(eventStart, eventEnd), eventContext);
+eventContext.onRemoteButton('guide', null, 'press');
+eventContext.onRemoteButton('guide', null, 'hold_start');
+eventContext.onRemoteButton('guide', null, 'hold_stop');
+eventContext.onRemoteButton('red', 398);
+assert.deepEqual(events, [
+  { event_type: 'guide_pressed', button: 'guide', action: 'press' },
+  { event_type: 'guide_hold_start', button: 'guide', action: 'hold_start' },
+  { event_type: 'guide_hold_stop', button: 'guide', action: 'hold_stop' },
+  { event_type: 'red', button: 'red', action: 'press' }
+]);
+eventContext.mqttClient.connected = false;
+eventContext.onRemoteButton('guide', null, 'hold_start');
+assert.strictEqual(events.length, 4, 'disconnected events are not retained for replay');
+console.log('  ✓ mapped button presses and hold start/stop events publish distinct names without retain');
+
 console.log('ALL test-mqtt-remote.js assertions passed!\n');

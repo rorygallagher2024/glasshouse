@@ -4101,7 +4101,6 @@
  "srv.remoteKeys.noCaptureResult": {"from": "No capture result", "text": "Chybí výsledek pořízení snímku"},
  "srv.remoteKeys.noNothing": {"from": "This key cannot be set to do nothing", "text": "Toto tlačítko nelze nastavit tak, aby nedělalo nic"},
  "srv.remoteKeys.noSpeakerBar": {"from": "This TV cannot show it", "text": "Tato televize to nemůže zobrazit"},
- "srv.remoteKeys.notReported": {"from": "Home Assistant does not receive this key's presses", "text": "Home Assistant se o stisknutí tohoto tlačítka nedozví"},
  "srv.remoteKeys.numberPadChanged": {"text": "Funkce číselných tlačítek se změnily. Zkontrolujte je a zkuste to znovu.", "from": "The number keys have changed. Check their assignments and try again."},
  "srv.remoteKeys.ok": {"from": "OK", "text": "OK"},
  "srv.remoteKeys.playPause": {"text": "Přehrát / Pozastavit", "from": "Play / Pause"},

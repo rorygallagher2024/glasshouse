@@ -226,11 +226,18 @@ test('Home Assistant discovery builds remote_button entity with every reported b
   assert.strictEqual(remoteBtn.type, 'event');
   assert.strictEqual(remoteBtn.payload.name, 'Remote Button');
   assert.strictEqual(remoteBtn.payload.state_topic, 'lgtv/events/button');
-  assert.deepEqual(remoteBtn.payload.event_types.slice().sort(), ['alexa', 'amazon', 'blue', 'channeldown',
-    'channelup', 'disneyplus', 'googleassistant', 'green', 'guide', 'homehub', 'lgchannels', 'movies', 'multikey',
-    'netflix', 'rakutentv', 'red', 'screenremote', 'slingtv', 'voice', 'yellow']);
-  // Each button the reader reports, and only those: Home Assistant drops an undeclared one.
-  assert.deepEqual(remoteBtn.payload.event_types, remotebuttons.buttonNames());
+  var types = remoteBtn.payload.event_types;
+  remotebuttons.buttonNames().forEach(function (button) {
+    assert.ok(types.indexOf(button) !== -1, 'raw events retain their button names');
+  });
+  require('../server/lib/remotekeys').KEYS.forEach(function (key) {
+    assert.ok(types.indexOf(key.key + '_pressed') !== -1, key.key + ' press declared');
+    assert.ok(types.indexOf(key.key + '_hold_start') !== -1, key.key + ' hold start declared');
+    assert.ok(types.indexOf(key.key + '_hold_stop') !== -1, key.key + ' hold stop declared');
+  });
+  assert.strictEqual(types.indexOf('press'), -1, 'no ambiguous press type');
+  assert.strictEqual(types.indexOf('hold'), -1, 'no ambiguous hold type');
+  assert.strictEqual(types.length, types.filter(function (value, i) { return types.indexOf(value) === i; }).length);
   assert.strictEqual(remoteBtn.payload.icon, 'mdi:remote');
 });
 
@@ -265,6 +272,13 @@ test('ha filterWithholds drops remote_button when hasRemoteButtons is false, kee
   });
   var hasBtnEnabled = filteredEnabled.some(function (e) { return e.id === 'remote_button'; });
   assert.strictEqual(hasBtnEnabled, true, 'should be kept when hasRemoteButtons is true');
+});
+
+test('mapped events keep discovery without a raw input device', function () {
+  var caps = require('../server/lib/telemetry').getCapabilities({ hasRemoteButtons: false, hasMappedRemoteButtons: true });
+  assert.strictEqual(caps.hasMappedRemoteButtons, true);
+  var entities = ha.filterWithholds(ha.buildEntities({ pfx: 'lgtv' }), { capabilities: caps });
+  assert.ok(entities.some(function (e) { return e.id === 'remote_button'; }));
 });
 
 // Run all tests
