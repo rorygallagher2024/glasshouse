@@ -710,6 +710,9 @@ function init(opts) {
   guidePatchDeferred = false;
   guidePatchDeferredApp = '';
   guidePatchDeferLogged = false;
+  clearTimeout(guidePatchTimer);
+  guidePatchFront = '';
+  guidePatchRetriesMs = opts.guidePatchRetriesMs || GUIDE_PATCH_RETRIES_MS;
   powerRechecksMs = opts.powerRechecksMs || POWER_RECHECKS_MS;
   if (lunaFn && fs.existsSync(toastsMarker())) unmuteToasts();
 }
@@ -2755,6 +2758,11 @@ function applyNext() {
 var guidePatchDeferred = false;
 var guidePatchDeferredApp = '';
 var guidePatchDeferLogged = false;
+// An app just left can hold the decoder a little longer: asked again this long after each try.
+var GUIDE_PATCH_RETRIES_MS = [3000, 10000, 30000];
+var guidePatchRetriesMs = GUIDE_PATCH_RETRIES_MS;
+var guidePatchTimer = null;
+var guidePatchFront = '';
 
 function withForeground(cb) {
   if (!lunaFn) return cb('');
@@ -2777,11 +2785,25 @@ function withVideoDecoder(cb) {
 }
 
 function foregroundChanged(appId) {
-  if (!guidePatchDeferred || typeof appId !== 'string' || appId === LIVE_TV) return;
+  if (typeof appId !== 'string') return;
+  guidePatchFront = appId;
+  clearTimeout(guidePatchTimer);
+  if (!guidePatchDeferred || appId === LIVE_TV) return;
   if (guidePatchDeferredApp && appId === guidePatchDeferredApp) return;
   guidePatchDeferred = false;
   guidePatchDeferredApp = '';
-  recheckNative();
+  recheckDeferred(0);
+}
+
+// Not tried again once the app that holds the decoder, or Live TV, is back in front.
+function recheckDeferred(tries) {
+  recheckNative(function () {
+    if (!guidePatchDeferred || tries >= guidePatchRetriesMs.length) return;
+    if (guidePatchFront === guidePatchDeferredApp || guidePatchFront === LIVE_TV) return;
+    clearTimeout(guidePatchTimer);
+    guidePatchTimer = setTimeout(function () { recheckDeferred(tries + 1); }, guidePatchRetriesMs[tries]);
+    if (guidePatchTimer.unref) guidePatchTimer.unref();
+  });
 }
 
 /*

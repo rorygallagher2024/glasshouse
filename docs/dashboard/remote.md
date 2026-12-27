@@ -106,6 +106,6 @@ LG allows less on webOS 11 (LG's webOS 26):
 
 * Changing **AI** turns off LG's voice assistant, and changing **Alexa** turns off Alexa, until you set them back.
 * While Live TV or an HDMI input is on, **Guide** usually opens the TV's own guide.
-* Setting **Guide**, **Input** or a channel button restarts the TV's screen, which takes about 35 seconds. This happens again each time the TV starts.
+* Setting **Guide**, **Input** or a channel button restarts the TV's screen, which takes about 35 seconds. This happens again each time the TV starts. If a video is playing, it waits until you leave the app.
 
 [webOS 11 remote keys in detail](../IMPLEMENTATION.md#webos-11-remote-keys-in-detail) covers each button and TV.
