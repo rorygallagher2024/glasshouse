@@ -59,6 +59,9 @@ opens the launcher again from its start page first). Show other content in an
 too; 4K is for video
 ([LG's page](https://webostv.developer.lge.com/develop/specifications/app-resolution)).
 Another `resolution` in an app's `appinfo.json` does not change that.
+On a TV that is not 4K, from webOS 3, Glasshouse opens your page at 1280x720.
+Sizes in `vw` and `vh` fit both; a page in fixed pixels needs scaling to
+`window.innerWidth`.
 
 **Write for the oldest browser it should run on.** The page runs in the TV's
 own browser engine: Chromium 38 on webOS 3 and 4 (53 from webOS 4.10), 68 on

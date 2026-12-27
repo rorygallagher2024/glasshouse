@@ -73,7 +73,7 @@ assets/vendor/mpegts.js assets/vendor/mpegts-LICENSE.txt assets/vendor/mpegts-Ti
 assets/inputbar-app/appinfo.json assets/inputbar-app/index.html assets/inputbar-app/switcher.js assets/inputbar-app/switcher.css assets/inputbar-app/packageinfo.json \
 assets/homebar-app/appinfo.json assets/homebar-app/index.html assets/homebar-app/packageinfo.json \
 assets/homebar-app/assets/icon80.png assets/homebar-app/assets/icon130.png \
-lib/overlaystay.js lib/saverhold.js \
+lib/appsize.js lib/overlaystay.js lib/saverhold.js \
 assets/inputbar-app/assets/icon80.png assets/inputbar-app/assets/icon130.png \
 assets/ask-app/appinfo.json assets/ask-app/index.html assets/ask-app/packageinfo.json assets/ask.html \
 assets/hacamera-app/appinfo.json assets/hacamera-app/index.html assets/hacamera-app/packageinfo.json assets/hacamera.html assets/hacamera-live.js assets/hacamera-webrtc.js \
