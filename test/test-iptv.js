@@ -165,6 +165,11 @@ var provider = http.createServer(function (req, res) {
       '#EXT-X-KEY:METHOD=SAMPLE-AES,URI="skd://1234",KEYFORMAT="com.apple.streamingkeydelivery",KEYFORMATVERSIONS="1"\n' :
       '#EXT-X-KEY:METHOD=AES-128,URI="key.bin"\n') + '#EXTINF:4,\n1.ts\n');
   }
+  if (u === '/archive.m3u') {
+    res.writeHead(200);
+    return res.end('#EXTM3U\n#EXTINF:0 tvg-id="hs1.uk" timeshift="3" group-title="Kept",Kept One\n' + base + '/kept/index.m3u8?token=SECRET-TOKEN-Q\n' +
+      '#EXTINF:0 timeshift="0" group-title="Kept",Not Kept\n' + base + '/unkept/index.m3u8?token=SECRET-TOKEN-Q\n');
+  }
   if (/^\/list\.m3u/.test(u)) {
     if (mode === '500') { res.writeHead(500); return res.end('no'); }
     if (mode === '401') { res.writeHead(401); return res.end('no'); }
@@ -1512,6 +1517,37 @@ step('removing a playlist takes its channels off the row and its files off the T
   });
 });
 
+step('a programme from an M3U channel\'s archive plays from the channel\'s own Flussonic address', function (done) {
+  iptv.playlistsAction({ action: 'add', kind: 'm3u', url: base + '/archive.m3u' }, function (r) {
+    assert.equal(r.ok, true);
+    var pl = r.id;
+    wait(function () { return playlistOf(pl).ready && idle(); }, function () {
+      iptv.browse(pl, 'Kept', 0, function (b) {
+        var kept = b.channels[0].key, unkept = b.channels[1].key;
+        iptv.setLineup({ action: 'add', channels: b.channels }, function (added) {
+          assert.equal(added.ok, true);
+          wait(idle, function () {
+            var line = iptv.lineup().channels.filter(function (c) { return c.pl === pl; });
+            assert.deepEqual(line.map(function (c) { return c.archive; }), [3, undefined], 'the lineup says how many days the archive keeps');
+            var start = Math.floor(Date.now() / 3600000) * 3600000 - 2 * 3600000;
+            iptv.catchupUrl(pl, kept, start, start + 45 * 60000, function (stream) {
+              assert.equal(stream.url, base + '/kept/index-' + start / 1000 + '-3000.m3u8?token=SECRET-TOKEN-Q', 'the guide\'s length and five minutes');
+              assert.equal(stream.format, 'hls');
+              iptv.catchupUrl(pl, unkept, start, start + 45 * 60000, function (none) {
+                assert.strictEqual(none, null, 'a channel without one does not');
+                iptv.catchupUrl(pl, kept, start - 4 * 24 * 3600000, start - 4 * 24 * 3600000 + 3600000, function (old) {
+                  assert.strictEqual(old, null, 'nor a programme older than the archive keeps');
+                  iptv.playlistsAction({ action: 'remove', id: pl }, function () { wait(idle, done); });
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 step('a full 2,000-channel lineup reaches the worker and publishes every play link', function (done) {
   mode = 'large';
   iptv.setLineup({ action: 'remove-section', sections: iptv.lineup().sections.map(function (s) { return s.id; }) }, function () {});
@@ -1683,6 +1719,25 @@ step('radiobrowser source streams JSON stations, groups by genre and marks every
             });
           });
         }, 50, 'mp3');
+      });
+    });
+  });
+});
+
+step('a radiobrowser source tells its country, so the dashboard edits it with that country', function (done) {
+  var seen = [];
+  function add(url, next) {
+    iptv.playlistsAction({ action: 'add', kind: 'radiobrowser', label: 'Radio', url: url }, function (r) {
+      assert.equal(r.ok, true);
+      seen.push(r.playlist.country);
+      iptv.playlistsAction({ action: 'remove', id: r.id }, function () { wait(idle, next); });
+    });
+  }
+  add(base + '/json/stations/bycountrycodeexact/pl?limit=200&hidebroken=true', function () {
+    add(base + '/json/stations/topclick/200?hidebroken=true', function () {
+      add(base + '/radio-browser.json', function () {
+        assert.deepEqual(seen, ['PL', '', null]);
+        done();
       });
     });
   });

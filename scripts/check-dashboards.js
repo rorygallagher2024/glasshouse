@@ -1130,6 +1130,84 @@ async function visitVolumeLevels(browser, base, problems) {
   } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
 }
 
+// A C1 can leave the bar without a window until the page changes again, so it is drawn again twice as it opens.
+async function visitInputBarDrawnAgain(browser, base, problems) {
+  const name = 'Input bar, drawn again: ';
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => problems.push(name + e.message));
+  await page.addInitScript(() => {
+    window.close = () => {};
+    window.again = window.activated = 0;
+    window.PalmSystem = { launchParams: '{"preload":"full"}', activate: () => { window.activated++; } };
+    // An input asked for that has not answered yet, with the bar still up.
+    window.PalmServiceBridge = function () {};
+    window.PalmServiceBridge.prototype.call = () => {};
+    Object.defineProperty(document, 'hidden', { get: () => window.noWindow === true });
+    document.addEventListener('DOMContentLoaded', () => {
+      let was = false;
+      new MutationObserver(() => {
+        const is = document.body.classList.contains('again');
+        if (is && !was) {
+          window.again++;
+          if (getComputedStyle(document.getElementById('bar')).opacity < 1) window.faded = true;
+        }
+        was = is;
+      }).observe(document.body, { attributes: true });
+    });
+  });
+  await page.route('http://localhost:8080/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/assets/devicons.js') return route.continue({ url: base + path });
+    if (path === '/api/home/now') return route.fulfill({ json: { kind: 'input', port: 1, behindHome: false } });
+    if (path === '/api/home/catalogue') return route.fulfill({ json: { ok: true, layout: {}, order: { dev: ['hdmi1', 'hdmi2'] },
+      devices: [{ id: 'hdmi1', name: 'HDMI 1', input: 'hdmi1', port: 1 }, { id: 'hdmi2', name: 'Mac', input: 'hdmi2', port: 2 }] } });
+    return route.fulfill({ json: {} });
+  });
+  try {
+    await page.clock.install();
+    await page.goto(base + '/assets/inputbar-app/index.html');
+    await page.waitForFunction(() => window.glasshouseDevIcon);
+    await page.clock.runFor(1000);
+    if (await page.evaluate(() => window.again + window.activated)) problems.push(name + 'a preloaded page nobody opened was drawn');
+    // In one step, as the clock also runs on between two.
+    const act = (...steps) => page.evaluate(steps => steps.forEach(step => {
+      if (step === 'open') document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: {} }));
+      else if (step === 'no window') window.noWindow = true;
+      else document.dispatchEvent(Object.assign(new Event('keydown'), { keyCode: step }));
+    }), steps);
+    const RIGHT = 39, OK = 13, BACK = 461;
+    const expect = async (what, again, activated) => {
+      const got = await page.evaluate(() => { const n = [window.again, window.activated]; window.again = window.activated = 0; return n; });
+      if (got[0] !== again || got[1] !== activated) problems.push(name + what + ': drawn again ' + got[0] + ' and activated ' + got[1] + ' times, not ' + again + ' and ' + activated);
+    };
+    await act('open');
+    await page.waitForFunction(() => document.body.classList.contains('on'));
+    await page.clock.runFor(1000);
+    // Each press activates the window too.
+    await expect('opened', 2, 3);
+    if (!await page.evaluate(() => window.faded)) problems.push(name + 'nothing on the bar changed');
+    await act(BACK);
+    await page.clock.runFor(1000);
+    await act('open', BACK);
+    await page.clock.runFor(1000);
+    await expect('closed at once', 0, 1);
+    await act('open', BACK, 'open');
+    await page.clock.runFor(1000);
+    await expect('closed and opened again', 2, 4);
+    await act(BACK);
+    await page.clock.runFor(1000);
+    await act('open', RIGHT, OK);
+    await page.clock.runFor(1000);
+    await expect('an input chosen', 0, 1);
+    await page.clock.runFor(1000);
+    await act('open', 'no window');
+    await page.clock.runFor(1000);
+    await expect('its window gone', 0, 1);
+  } finally {
+    await page.close();
+  }
+}
+
 async function visitAppSwitcher(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   const writes = [];
@@ -5411,15 +5489,15 @@ async function visitHomeAvailability(browser, base, problems) {
       st: { available: true, enabled: true, lgHomeAvailable: true, lgHome: lgHome(true),
         launchers: { chosen: kind, launchers: [{ id: kind, title: kind, kind: kind === 'web' ? 'web' : 'app', source: kind === 'minimal' ? 'builtin' : 'own' }] } }
     })),
-    // Keep restartsApps coverage alongside webOS 6 standalone (keeps preview options) and webOS 4 (hides them).
+    // Keep restartsApps coverage alongside webOS 6 standalone (keeps preview options) and webOS 4 (Preview sound alone of them).
     { name: 'restartsApps', st: { available: true, enabled: true, lgHomeAvailable: true, lgHome: lgHome(true),
       supported: { ok: true, experimental: true, restartsApps: true } }, glasshouse: true },
     { name: 'webOS 6', st: { available: true, enabled: true, lgHomeAvailable: true, lgHome: lgHome(true),
       supported: { ok: true, webos: '6.5.3', experimental: true, standalone: true },
       layout: { rows: ['app', 'dev', 'ch'], order: { app: [], dev: [], ch: [] }, hidden: { app: [], dev: [], ch: [] }, channels: [], hintSeen: true, searchHintSeen: true, livePreview: true } }, glasshouse: true, previewOptions: true },
     { name: 'webOS 4', st: { available: true, enabled: true, lgHomeAvailable: true, lgHome: lgHome(true),
-      supported: { ok: true, webos: '4.4.3', experimental: true, standalone: true, previewOptions: false },
-      layout: { rows: ['app', 'dev', 'ch'], order: { app: [], dev: [], ch: [] }, hidden: { app: [], dev: [], ch: [] }, channels: [], hintSeen: true, searchHintSeen: true, livePreview: true } }, glasshouse: true, previewOptions: false }
+      supported: { ok: true, webos: '4.4.3', experimental: true, standalone: true, previewOptions: false, previewSound: true },
+      layout: { rows: ['app', 'dev', 'ch'], order: { app: [], dev: [], ch: [] }, hidden: { app: [], dev: [], ch: [] }, channels: [], hintSeen: true, searchHintSeen: true, livePreview: true } }, glasshouse: true, previewOptions: false, previewSound: true }
   ];
   for (const c of cases) {
     const st = c.st;
@@ -5462,7 +5540,8 @@ async function visitHomeAvailability(browser, base, problems) {
       }
       if (c.previewOptions !== undefined) {
         for (const id of ['#home-preview-sound-row', '#home-preview-always-row', '#home-preview-tile-row']) {
-          if (await page.locator(id).isVisible() !== c.previewOptions) fail(id + ' ' + (c.previewOptions ? 'missing' : 'shown'));
+          const want = c.previewOptions || (id === '#home-preview-sound-row' && c.previewSound === true);
+          if (await page.locator(id).isVisible() !== want) fail(id + ' ' + (want ? 'missing' : 'shown'));
         }
       }
       if (await page.locator('#disc-system-tiles').isVisible() === !!st.enabled) fail('system apps ' + (st.enabled ? 'shown with Glasshouse Home on' : 'missing'));
@@ -7027,6 +7106,23 @@ async function visitHomeInternetTv(browser, base, problems) {
     if (/band/.test(await page.locator('#player').getAttribute('class'))) fail('the band came up with the channel list');
     await key(39);
     await page.waitForSelector('#player:not(.list)');
+    // OK with the pointer showing is the mouse: held, it opens the menu, and the click at its release picks nothing there.
+    await page.mouse.move(640, 300);
+    await page.mouse.down();
+    await page.waitForSelector('#player.list', { timeout: 3000 }).catch(() => fail('OK held with the pointer showing did not open the menu'));
+    await page.mouse.up();
+    await page.waitForTimeout(100);
+    if (!/list/.test(await page.locator('#player').getAttribute('class'))) fail('letting go of a held OK closed the menu');
+    await key(461);
+    await page.waitForSelector('#player:not(.list)');
+    await page.waitForTimeout(450);
+    const bandBefore = await bandUp();
+    await page.mouse.click(640, 300);
+    await page.waitForSelector(bandBefore ? '#player:not(.band)' : '#player.band', { timeout: 3000 }).catch(() => fail('a click no longer shows or hides the banner'));
+    if (await bandUp()) await key(13);
+    // The Guide button is the page's to act on under webOS 2 alone.
+    await key(458);
+    if (/guiding/.test(await page.locator('#stage').getAttribute('class'))) fail('Guide reached the page and opened the guide where the key filter does');
     await key(37);
     await page.waitForSelector('#player.list');
     const releasedBefore = await page.evaluate(() => window.released);
@@ -8090,6 +8186,51 @@ async function visitIptvFirstRun(browser, base, problems) {
     fail(e.message);
   }
   await page.close();
+}
+
+// Editing an internet radio source starts from the country it was added for,
+// and saving it with nothing changed keeps that country's stations and its name.
+// A name made from the country follows a new one.
+async function visitRadioCountry(browser, base, problems) {
+  const fail = m => problems.push('Internet radio country: ' + m);
+  const posts = [];
+  const radio = (id, label, country) => ({ id, kind: 'radiobrowser', label, country, ready: true, channels: 200, groups: 12 });
+  const playlists = [radio('p1', 'Radio (PL)', 'PL'), radio('p2', 'Kitchen', '')];
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.on('pageerror', e => fail(e.message));
+  await page.route('**/api/iptv/**', r => {
+    const url = new URL(r.request().url());
+    const reply = body => r.fulfill({ json: body });
+    if (r.request().method() === 'POST' && url.pathname.endsWith('/playlists')) {
+      posts.push(JSON.parse(r.request().postData() || '{}'));
+      return reply({ ok: true });
+    }
+    if (url.pathname.endsWith('/playlists')) return reply({ ok: true, writable: true, canOpen: true, lineup: 0, playlists });
+    if (url.pathname.endsWith('/lineup')) return reply({ ok: true, channels: [], sections: [], favourites: [], lists: [] });
+    if (url.pathname.endsWith('/reminders')) return reply({ ok: true, reminders: [] });
+    if (url.pathname.endsWith('/recordings')) return reply({ ok: true, recordings: [] });
+    return reply({ ok: true });
+  });
+  try {
+    await page.goto(base + '/?tab=iptv');
+    for (const [id, country, link] of [['p1', 'PL', '/bycountrycodeexact/PL?'], ['p2', '', '/topclick/200?']]) {
+      await page.locator(`#iptvpane button[onclick*="'radiobrowser', '${id}'"]`).click();
+      const shown = await page.locator('#home-tv-radio-country').inputValue();
+      if (shown !== country) fail('editing ' + id + ' showed "' + shown + '", not "' + country + '"');
+      await page.evaluate(() => homeTvSave());
+      const sent = posts.pop() || {};
+      if (sent.action !== 'edit' || sent.id !== id || !(sent.url || '').includes(link)) fail('saving ' + id + ' unchanged sent ' + JSON.stringify(sent));
+      // Blank, the server keeps the name there is.
+      if (sent.label !== (id === 'p1' ? 'Radio (PL)' : '')) fail('saving ' + id + ' unchanged named it "' + sent.label + '"');
+    }
+    await page.locator(`#iptvpane button[onclick*="'radiobrowser', 'p1'"]`).click();
+    await page.selectOption('#home-tv-radio-country', 'DE');
+    await page.evaluate(() => homeTvSave());
+    const moved = posts.pop() || {};
+    if (moved.label !== 'Radio (DE)' || !(moved.url || '').includes('/bycountrycodeexact/DE?')) fail('a new country sent ' + JSON.stringify(moved));
+  } catch (e) {
+    fail(e.message.split('\n')[0]);
+  } finally { await page.close(); }
 }
 
 // The Glasshouse IPTV app's settings are offered only with it on the TV, and are saved.
@@ -10009,11 +10150,11 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
-    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
-    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitHomeChannelLogos, visitTvGuideTile, visitRadioScreenSetting] },
+    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitRadioCountry, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitHomeChannelLogos, visitTvGuideTile, visitRadioScreenSetting] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs

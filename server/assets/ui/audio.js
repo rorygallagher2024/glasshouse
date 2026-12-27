@@ -166,9 +166,10 @@ function renderAudioVolume(d) {
   if (d.volumeStyleOffered) {
     const style = d.volumeStyle || 'lg';
     rows += row(t('apps.remoteKeys.volumeStyle', 'Look'),
-      t('apps.remoteKeys.volumeStyleDesc', 'How the volume shows when you turn it up or down: LG\'s own bar, a dial at the right edge, or a slim bar low on the screen. LG\'s mute icon stays as it is.'),
+      t('apps.remoteKeys.volumeStyleDesc', 'How the volume shows when you turn it up or down: LG\'s own bar, a dial at the right edge, a slim bar low on the screen, or a glass pill at the top. LG\'s mute icon stays as it is.'),
       `<select id="audio-volume-style" class="pill-sel" ${d.writable ? '' : 'disabled'} onchange="saveAudioVolume({ volumeStyle: this.value }, this)">
-        ${[['lg', t('apps.remoteKeys.volumeStyleLg', 'LG\'s own')], ['dial', t('apps.remoteKeys.volumeStyleDial', 'Dial')], ['slim', t('apps.remoteKeys.volumeStyleSlim', 'Slim bar')]]
+        ${[['lg', t('apps.remoteKeys.volumeStyleLg', 'LG\'s own')], ['dial', t('apps.remoteKeys.volumeStyleDial', 'Dial')], ['slim', t('apps.remoteKeys.volumeStyleSlim', 'Slim bar')],
+          ['glass', t('apps.remoteKeys.volumeStyleGlass', 'Glass pill')]]
           .map(o => `<option value="${o[0]}"${o[0] === style ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}
       </select>`, 'audio-volume-style');
     if (style !== 'lg') {

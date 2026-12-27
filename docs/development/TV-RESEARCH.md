@@ -826,6 +826,28 @@ the `service/webos-*` types in `/usr/lib/libcbe.so` are `broadcast`,
 2 s. There is no `com.webos.service.videooutput` either, so a channel playing
 in the page reports no signal.
 
+Measured on a C8 (webOS 4.4.3) on 26 December 2026, from the audio driver's
+mute state, a tuner's channel playing in a page's `<video>`:
+
+- `muted`, `volume = 0` and `audioTracks[0].enabled = false` change nothing:
+  the channel is still heard. There is no `utp.broadcast/setAudioMute` and no
+  `avmutemanager/setAvMute`.
+- `com.webos.service.tv.avblock/startMute { context: <mediaId>, muteOwner,
+  audio: true, video: false }` mutes that stream alone, its picture playing on;
+  `stopMute` with the same values undoes it. The TV calls both itself as a
+  channel starts, with an owner of its own, and does not undo another's.
+- The TV answers `returnValue: true` before the sound is joined to the stream,
+  and then loses the mute. Over 8 channel changes, a call 0.05 to 0.10 s after
+  the sound of the old channel closed was lost each time (3 of 3), and one
+  after 0.20 to 0.82 s held (5 of 5). The sound opens after 1.2 to 2.7 s.
+  `playing` fires at about that close. Two `startMute` calls need one
+  `stopMute`.
+- The mute goes with the stream: a new channel has a new `mediaId`, and the
+  old one then answers `Invalid Context`.
+- An input (`ext://hdmi:1`) is the same: heard although `muted`, and silenced
+  by `startMute` with its `mediaId`, confirmed by ear with an Apple TV.
+- A page's own bridge gets `Denied method call`; `luna-send` as root works.
+
 ## IPTV streams in a web page (G3, webOS 9.2.2)
 
 Measured on 31 October 2026 on an OLED55G36LA from Glasshouse Home's page,
@@ -5311,6 +5333,20 @@ HDMI 3 in front.
   a `"preload": "full"` launch emits no `webOSRelaunch`. On the same B8, a single
   relaunch with `params` dispatches duplicate `webOSRelaunch` events 1–19 ms
   apart, each carrying `ev.detail` populated from `params`.
+- On an OLED65C17LB (webOS 6.5.3), an overlay preloaded that way and then
+  launched sometimes got no window: 17 of about 270 openings of the input bar had
+  none 1 s later. The page had drawn, `document.hidden` was false, and sam
+  listed the app as running. The window came about 0.1 s after the next change on
+  the page. With `activate()` and one small change 0.35 s after it was drawn, all
+  182 openings got their window, 9 of them only then. A page changing every 50 ms
+  as it opened never got one (0 of 40), and its `requestAnimationFrame` ran
+  once a second.
+- On the same C1, one preloaded for about 2 minutes or more got its window only
+  2.06 s after the launch, 6 of 6 times at 150 s and over and none of 42 at 110 s
+  and under. The page was visible within 20 ms and its timers ran on time, but
+  its first two `requestAnimationFrame` calls came 1 and 2 s after the launch,
+  and the window with the second. Calling `activate()` and drawing again in
+  between brought it up no sooner.
 - On an OLED65CX9LA (webOS 5.6.2), the Home Assistant bar opened by LG's Quick
   Access was often on screen with nothing drawn: `PalmSystem.launchParams`
   empty, `document.hidden` false and the page focused, but still waiting for a
@@ -6770,6 +6806,29 @@ the clip is gone.
   without the change. The clip before a station took it to 121.
 - Not tried: a change of source.
 
+## The size a TV draws web apps at (49LH630V, webOS 3.0; 55EG910V, webOS 2.2.3)
+
+- LG gives web apps a 1280x720 surface on Full HD models and 1920x1080 on 4K ones
+  ([LG's page](https://webostv.developer.lge.com/develop/specifications/app-resolution)).
+  An app whose `appinfo.json` asks for 1920x1080 on a Full HD model is cut off, not
+  scaled: only its top left two thirds show. With `"resolution": "1280x720"` it
+  fills the screen (a 49LH630V, webOS 3.0,
+  [#1675](https://github.com/rorygallagher2024/glasshouse/issues/1675); a 28MT49S,
+  webOS 3.9.3, [free-my-tv#402](https://github.com/simbasjungles/free-my-tv/issues/402)).
+- A 55EG910V (webOS 2.2.3) is Full HD too and shows a 1920x1080 app whole.
+- **The framebuffer does not tell them apart.** Both have a `virtual_size` of
+  `1920,2160` and a 1920x1080 mode in `/sys/class/graphics/fb0`.
+- `com.webos.service.tv.systemproperty/getSystemInfo` with `{"keys":["UHD"]}`
+  answers `"true"` or `"false"`, as text. The 55EG910V answers `"false"`, so the
+  webOS version is needed as well.
+- A page is not always told: comparing `window.screen` with the window did not
+  notice it on an LM5600
+  ([NuvioTVSmart#2365](https://github.com/NuvioMedia/NuvioTVSmart/issues/2365)).
+- The app manager reads `resolution` when an app is installed and when the TV
+  starts, so a change to the installed file waits for a restart.
+- Not known: whether other Full HD models on webOS 2 are like the 55EG910V, and
+  what an 8K model answers.
+
 ## What works on webOS 2.2.3 (55EG910V-ZB, firmware 04.06.75)
 
 Measured on 25 December 2026. The hardware is on its
@@ -6782,6 +6841,9 @@ Measured on 25 December 2026. The hardware is on its
 - An `<svg>` with `width:auto` is 300 px wide, whatever its `viewBox`.
 - `@supports (display:flex)` is not matched, so it separates this engine from
   every newer one.
+- The page gets the remote's Guide button (`keyCode` 458), as no key filter takes
+  it. OK is `keyCode` 13, repeated while it is held; with the pointer showing it is
+  a `mousedown`, and a `mouseup` and `click` once it is let go.
 - There is no `Intl`, and `toLocaleDateString` ignores its options: every
   part of a date comes back as "December 25, 2026".
 
@@ -6898,6 +6960,53 @@ Measured on 25 December 2026. The hardware is on its
   or SSH had none, so with Glasshouse Home on, LG's ribbon opened first on every
   Home press.
 
+**Playing video and radio**
+
+- A `<video>` sends its events to `addEventListener` listeners, but there are no
+  `on…` properties for `playing`, `ended`, `timeupdate`, `loadedmetadata`,
+  `loadeddata`, `canplay`, `resize`, `pause`, `play`, `waiting`, `stalled`,
+  `volumechange` or `seeked`. Setting one does nothing, so a page that waits for
+  `onplaying` never hears that its channel plays. `onerror` works. `resize` is
+  not sent at all. `assets/media-events.js` adds the missing ones.
+- LG's media player speaks no TLS newer than 1.0. Of 14 https channel servers
+  tried with TLS 1.0 alone, 8 answered and 6 refused. A channel of a server that
+  refuses stays at `readyState` 0 with no error. The same playlist served over
+  http by the TV itself plays.
+- The TV's own curl (7.29, OpenSSL 1.0.1h) speaks TLS 1.2. `curl -1` asks with
+  TLS 1.0 alone, and leaves with code 35 where that is refused.
+- Every piece of every channel passed through Node 0.10 cost a quarter of the
+  processor: with BBC One playing, the TV was 66% busy, and the server had 25%
+  of that itself. Only servers that refuse TLS 1.0 go through it now, and the
+  same channel leaves the TV 28% busy, the server under 1%.
+- WebKit holds a covered page still. Opened again, it runs the replies it was
+  holding before anything new, so the IPTV app took itself for covered and
+  closed as it came to the front.
+- The same stillness keeps the page from closing itself behind another app, so
+  85 MB stayed in use after leaving IPTV. `closeByAppId` from the server ends
+  it, which freed 33 MB at once.
+- An https internet radio stream that is not HLS still goes to the player
+  directly, and is not expected to play from a server that refuses TLS 1.0.
+
+**How root starts**
+
+- `/etc/init/devmode.conf` runs
+  `/media/cryptofs/apps/usr/palm/services/com.palmdts.devmode.service/start-devmode.sh`
+  at start-up where `/var/luna/preferences/devmode_enabled` exists. The Homebrew
+  Channel's `jumpstart.sh`, copied there, starts the rest. This TV had the
+  preference and not the file, so nothing of the Homebrew Channel or Glasshouse
+  ran until the Homebrew Channel was opened by hand.
+- After one `/sbin/reboot` from Glasshouse the TV did not join its Wi-Fi, even
+  with the password typed again, until its power was cut. The cause is not
+  known. Nothing of Glasshouse's was running on that start.
+
+**Built-in placeholders of store apps**
+
+- Netflix, Amazon, BBC iPlayer and Wuaki.tv are in `/mnt/otncabi` at version
+  0.0.1, with a tile each. A download from the store goes to
+  `/media/cryptofs/apps` in front of it, and removing that leaves the
+  placeholder and its tile.
+- `removeLaunchPoint` took Wuaki.tv's tile away at once, as on the 49UF850V.
+
 **Temperature**
 
 - Nothing gives one out. There is no `/sys/class/hwmon` and no
@@ -6986,6 +7095,16 @@ and 450 ms moved the selected tile. At 25 ms all four did. Both settings
 accepted both presses at 700 ms. These small samples measure input routing
 on one TV. Physical handset latency, panel timing and other firmware
 versions remain unmeasured.
+
+## A Home press sent over the network (OLED55C24LA, webOS 10.3.1, firmware 33.31.68)
+
+Reported in #2713, logged from a copy of Glasshouse's key filter:
+
+- Home Assistant's `webostv.button` with `HOME`, and key code 125 through
+  `com.webos.service.networkinput/test/sendKeyCode`, reach the filters as
+  `Qt.Key_Meta` (16777250). The remote's Home is `Qt.Key_Super_L` (16777299).
+- LG's filters open Home for either. A filter that keeps the Home key has to
+  name both.
 
 ## HTTPS from Node 8.12 on the LG CX (OLED65CX9LA, webOS 5.6.2)
 

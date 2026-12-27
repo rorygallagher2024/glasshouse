@@ -260,6 +260,13 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   skipped hole, reconnect, recovery and give-up to `/api/iptv/event`, which
   writes one `iptv: stream` line each (at most 120 an hour) with the
   channel's key, never its URL.
+- **https channels on webOS 2.** LG's player there speaks no TLS newer than 1.0.
+  `lib/iptv-hls.js` asks a channel's server once, with the TV's curl, whether
+  it takes 1.0. If not, the playlist and its pieces come through
+  `/api/iptv/hls/<number>`, for the TV's own pages only. No other webOS version
+  asks or passes anything through. The same pages load
+  `assets/media-events.js` where a `<video>` has no `onplaying`, which is
+  webOS 2 alone.
 - **MPEG-TS instead of HLS**, a channel at a time: an Xtream panel serves a
   live channel either way by the URL's extension. Yellow in Home's player
   posts `/api/iptv/output`, which keeps the channel's key in the playlist's
@@ -515,8 +522,8 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   after on webOS 2.
   While Home plays a stream it renews a 2-minute lease, and background jobs
   wait for it, but none more than two hours past due.
-- **Archive (catch-up).** An Xtream channel's `tv_archive_duration` (days,
-  seven at most) is kept as the last column of `index.tsv` and goes to the
+- **Archive (catch-up).** An Xtream channel's `tv_archive_duration`, or an M3U
+  entry's `catchup-days`, `tvg-rec` or `timeshift` (days, seven at most), is kept as the last column of `index.tsv` and goes to the
   lineup as `archive`. Such a channel's guide keeps its past programmes for
   those days: the XMLTV job reads them, a favourite's EPG job asks
   `get_simple_data_table` (the whole guide, past included) rather than
@@ -529,7 +536,11 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   so it can be an hour out for a day after a change to or from summer time.
   The length is the guide's and five minutes. Home plays it in the TV's own
   player, which seeks within an HLS archive; elsewhere a seek opens the
-  address again from that minute.
+  address again from that minute. An M3U channel's archive is played from a
+  Flussonic server only: its live `/channel/index.m3u8` (or `video.m3u8`,
+  `mono.m3u8`) becomes `index-START-LENGTH.m3u8`, in seconds and UTC, on the
+  same host with the same query. An entry or a header naming another kind of
+  `catchup` has no archive.
 - **Recordings** (`lib/iptv-recordings.js`, `lib/iptv-record-worker.js`).
   `recordings.json` lists what is recorded or set to be; one is started 30 s
   before its programme and runs to 5 minutes past its end, one at a time.
@@ -1568,6 +1579,10 @@ the filter in `glasshouse.remoteKeys`), the filter relaunches the bar with
 `"pressCloses": true` instead, and the page closes: as a key, the press could
 not be told from the remote's own Right. Each such press has a number, as webOS
 4.4.3 hands the page one relaunch twice.
+
+A C1 (webOS 6.5.3) brought up no window for about 1 opening in 16, though the
+page was drawn and not hidden. So 0.35 and 0.8 s after it is first drawn the page
+calls `activate()` and draws itself again, too little to see.
 
 `lib/inputbar.js` keeps the app loaded, hidden, while a key opens it and the
 TV is on: launched with `{ "preload": "full" }` 5 s after the server starts,

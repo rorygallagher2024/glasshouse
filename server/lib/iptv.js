@@ -45,6 +45,7 @@ var timeshift = require('./iptv-timeshift');
 var iptvReminders = require('./iptv-reminders');
 var iptvRecordings = require('./iptv-recordings');
 var radioSound = require('./iptv-radiosound');
+var secureHls = require('./iptv-hls');
 var iptvIcy = require('./iptv-icy');
 var Splice = require('./iptv-splice').Splice;
 var TsAudio = require('./iptv-tsaudio').TsAudio;
@@ -63,6 +64,7 @@ var Teletext = require('./iptv-teletext').Teletext;
 var dvbSub = require('./iptv-dvbsub');
 var iptvParse = require('./iptv-parse');
 var xtreamArchiveUrl = iptvParse.xtreamArchiveUrl;
+var flussonicArchiveUrl = iptvParse.flussonicArchiveUrl;
 var http = require('http');
 var EventEmitter = require('events').EventEmitter;
 var https = require('https');
@@ -1555,6 +1557,14 @@ function rowStatus() {
 
 // ---------------------------------------------------------------- api
 
+// The country a Radio Browser source was added for, read back from its link
+// for the dashboard's form: '' for the worldwide list, null for any other link.
+function radioCountryOf(url) {
+  var code = /\/bycountrycodeexact\/([A-Za-z]{2})(?:[?\/]|$)/.exec(url || '');
+  if (code) return code[1].toUpperCase();
+  return /\/stations\/topclick\//.test(url || '') ? '' : null;
+}
+
 function publicPlaylist(p) {
   var meta = cache.meta[p.id] || null, st = p.state || {}, cur = current[p.id] || {};
   var bg = running.background;
@@ -1569,6 +1579,7 @@ function publicPlaylist(p) {
     transcoding: p.kind === 'enigma2' && transcodes(p.id),
     host: hostOf(p.kind === 'm3u' ? p.url : p.server),
     readHours: p.kind === 'm3u' ? p.readHours || 0 : 0,
+    country: p.kind === 'radiobrowser' ? radioCountryOf(p.url) : null,
     hasGuideLink: !!p.guide,
     extraGuides: (p.extraGuides || []).map(function (url) { return !!url; }),
     channels: meta ? meta.channels : null,
@@ -3584,6 +3595,20 @@ function recordRelay(id, key, input, as, pick, ahead) {
   return function () { req.emit('close'); if (input.destroy) input.destroy(); else input.end(); };
 }
 
+// On webOS 2, whose player speaks no TLS newer than 1.0, an HLS channel of a server that refuses it comes through the TV (lib/iptv-hls).
+var throughTv = false;
+function forPlayer(cb) {
+  if (!throughTv) return cb;
+  return function (s) {
+    if (!s || s.format !== 'hls') return cb(s);
+    secureHls.open(s.url, function (url) {
+      s.url = url;
+      if (!s.fallback) return cb(s);
+      secureHls.open(s.fallback, function (backup) { s.fallback = backup; cb(s); });
+    });
+  };
+}
+
 /*
  * The URL Home plays a channel from: the provider's, or, for a channel played
  * full screen while live TV may pause, the recording's on the TV
@@ -3594,6 +3619,7 @@ function recordRelay(id, key, input, as, pick, ahead) {
 /** @param {{page: number, n: number}} [turn] */
 function playUrl(id, key, full, cb, as, pick, retry, turn) {
   if (full && !acceptPlayerTurn(turn)) return cb({ error: 'no-stream' });
+  cb = forPlayer(cb);
   var s = streamUrl(id, key, as);
   if (!s) return cb(null);
   if (as) s.as = as;
@@ -3620,29 +3646,43 @@ function playUrl(id, key, full, cb, as, pick, retry, turn) {
 
 /*
  * A programme from a channel's archive (catch-up), from start (ms) to end:
- * on Xtream, for a channel the provider keeps an archive of, a programme
+ * on Xtream, or an M3U channel on a Flussonic server, for a channel the
+ * provider keeps an archive of, a programme
  * started within those days. As HLS where the account allows it, which the
  * TV's player can seek in. cb(stream or null), as playUrl's.
  */
 var ARCHIVE_MAX_MIN = 6 * 60;
 var ARCHIVE_TAIL_MIN = 5;
 function catchupUrl(id, key, start, end, cb) {
+  cb = forPlayer(cb);
   var p = playlist(id), cur = current[id] || {};
-  if (!p || p.kind !== 'xtream' || !cur.sel || typeof key !== 'string' || !/^x\d{1,12}$/.test(key)) return cb(null);
+  if (!p || !cur.sel || typeof key !== 'string' || (p.kind === 'xtream' && !/^x\d{1,12}$/.test(key))) return cb(null);
   var added = cache.added[id];
   var a = added && added.channels && added.channels[key];
   var t = nowMs();
   if (!a || !(a.archive > 0) || a.drm || a.headers || a.unsupported) return cb(null);
   if (!(start > 0) || !(end > start) || start > t || start < t - a.archive * 24 * HOUR) return cb(null);
-  var account = cache.meta[id] && cache.meta[id].account;
-  var ext = account && account.format === 'ts' ? 'ts' : 'm3u8';
   // A few minutes past the guide's end, as programmes run late; one still on, the panel serves what it has so far.
   var minutes = Math.min(ARCHIVE_MAX_MIN, Math.ceil((end - start) / 60000) + ARCHIVE_TAIL_MIN);
+  var stream = p.kind === 'xtream' ? xtreamArchive(p, key, start, minutes) : m3uArchive(p, key, start, minutes);
+  if (!stream) return cb(null);
   var at = id + ':' + key;
   playing = at;
   timeshift.release(null);
-  cb({ url: xtreamArchiveUrl(p.server, p.user, p.pass, key.slice(1), start, minutes, account ? account.utcOffset : null, ext),
-    format: ext === 'ts' ? 'ts' : 'hls', account: !!account, maxConnections: account ? account.maxConnections : null, switchable: false });
+  cb(stream);
+}
+
+function xtreamArchive(p, key, start, minutes) {
+  var account = cache.meta[p.id] && cache.meta[p.id].account;
+  var ext = account && account.format === 'ts' ? 'ts' : 'm3u8';
+  return { url: xtreamArchiveUrl(p.server, p.user, p.pass, key.slice(1), start, minutes, account ? account.utcOffset : null, ext),
+    format: ext === 'ts' ? 'ts' : 'hls', account: !!account, maxConnections: account ? account.maxConnections : null, switchable: false };
+}
+
+function m3uArchive(p, key, start, minutes) {
+  var live = streamUrl(p.id, key);
+  var url = live && flussonicArchiveUrl(live.url, start, minutes);
+  return url ? { url: url, format: 'hls', account: false, maxConnections: null, switchable: false } : null;
 }
 
 function deliverStream(id, key, full, s, cb) {
@@ -4218,7 +4258,7 @@ function fireReminder(r) {
  * @param {{ stateDir?: string, launch?: function(function(): void): void, clients?: function(): string[],
  *   version?: string, luna?: any, Subscription?: any, busSubscribe?: any, nowMs?: function(): number, onChange?: function(): void, tunerSupported?: function(): boolean, getJson?: any, fetchFile?: any, radioSaver?: function(): boolean, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, requestGapMs?: number, recordPartBytes?: number, recordStatusMs?: number,
  *   procDir?: string, nodePath?: string, usbRoot?: string, mountsFile?: string, timeshiftChunkBytes?: number,
- *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number, shareStuckMs?: number,
+ *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number, shareStuckMs?: number, oldPlayer?: boolean,
  *   probeFn?: function(string, function({ status: number, contentType: string, url: string, body: string }): void, { sameOriginOnly?: boolean }=): void }} opts
  */
 function init(opts) {
@@ -4227,6 +4267,8 @@ function init(opts) {
   if (opts.launch) launchFn = opts.launch;
   if (opts.clients) clientsFn = opts.clients;
   if (opts.version) version = opts.version;
+  throughTv = opts.oldPlayer === true;
+  secureHls.init({ clients: function () { return clientsFn(); }, ua: timeshift.UA });
   if (opts.radioSaver) radioSaverFn = opts.radioSaver;
   if (opts.luna !== undefined) { lunaFn = opts.luna; radioSound.init({ luna: lunaFn }); }
   radioSaver.init(opts);
@@ -4384,6 +4426,7 @@ module.exports = {
   stopRecording: iptvRecordings.stopNow,
   recordingFile: iptvRecordings.filePath,
   relay: relayStream,
+  secureHls: secureHls.serve,
   tracks: tracksOf,
   subtitles: subtitlesOf,
   radioMeta: radioMeta,

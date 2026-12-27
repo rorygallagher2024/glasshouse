@@ -4295,8 +4295,11 @@ function supported() {
   // A 55EG910V (webOS 2.2.3) runs it, slowly: the web dashboard says what is quicker there.
   if (/^2\./.test(v)) out.slow = msg('srv.home.slow', 'Glasshouse Home can be slow on webOS 2. Glasshouse Bar and Glasshouse Minimal are quicker.');
   // The live preview options (Preview sound, Keep the preview on, Preview in
-  // the tile) are omitted on webOS 2 to 4.
+  // the tile) are omitted on webOS 2 to 4, but for Preview sound on webOS 4.
   if (/^[234]\./.test(v)) out.previewOptions = false;
+  if (/^4\./.test(v)) out.previewSound = true;
+  // webOS 4's browser leaves a muted preview's sound on: Home mutes it (lib/preview-mute). Tried on no other.
+  if (/^4\./.test(v)) out.streamMute = true;
   // On the C2's webOS 9 it has been in use longest; elsewhere it says it is experimental.
   if (!/^9\./.test(v)) out.experimental = true;
   return out;
@@ -5048,6 +5051,14 @@ function refreshApp() {
   tryRefreshApp();
 }
 
+/* Another size to draw apps at (lib/appsize): the app installed again, or the
+ * copy laid over LG's Home written again for the TV's next start. */
+function appSizeChanged() {
+  if (isStandalone()) return refreshApp();
+  if (!takeover.mounted()) return;
+  if (takeover.stage().ok) takeover.placeStartCopy();
+}
+
 function tryRefreshApp() {
   if (!appRefreshPending || appRefreshing) return;
   clearTimeout(appRefreshTimer);
@@ -5507,10 +5518,34 @@ function wakeSeen(id) {
   if (request.input !== id) cancelWake('foreground changed');
 }
 
+/*
+ * The IPTV app closes itself once another app covers it, except on webOS 2,
+ * whose browser holds a covered page still: there the page kept its memory
+ * (85 MB on a 55EG910V, 2.2.3) until it was opened again, so it is closed from here.
+ */
+var IPTV_CLOSE_MS = 30000, iptvCloseMs = IPTV_CLOSE_MS;
+var iptvCloseTimer = null;
+function closeCoveredIptv(was) {
+  if (!/^2\./.test(String(webosVersion || ''))) return;
+  if (foreground === IPTV_APP) { clearTimeout(iptvCloseTimer); iptvCloseTimer = null; return; }
+  if (was !== IPTV_APP) return;
+  clearTimeout(iptvCloseTimer);
+  iptvCloseTimer = setTimeout(function closeIt() {
+    // Under the screen saver it is still what is being watched.
+    if (foreground === 'com.webos.app.screensaver' || powerState === 'Screen Saver') {
+      iptvCloseTimer = setTimeout(closeIt, iptvCloseMs);
+      return;
+    }
+    iptvCloseTimer = null;
+    if (foreground !== IPTV_APP) luna('com.webos.applicationManager/closeByAppId', { id: IPTV_APP }, function () {});
+  }, iptvCloseMs);
+}
+
 function foregroundChanged(id) {
   var was = foreground;
   foreground = id;
   if (id !== was) {
+    closeCoveredIptv(was);
     var consumed = nativeGuideOrigin && nativeGuideOrigin.consumed && nativeGuideOrigin.id === was &&
       nowMs() - nativeGuideOrigin.at < NATIVE_GUIDE_ORIGIN_MS;
     nativeGuideOrigin = id === LG_HOME && !consumed && names.GUIDE_RETURN_APPS.indexOf(was) !== -1
@@ -6502,6 +6537,8 @@ function init(opts) {
     delayMs: opts.earlyDelayMs
   });
   webosVersion = opts.webosVersion || null;
+  iptvCloseMs = opts.iptvCloseMs || IPTV_CLOSE_MS;
+  clearTimeout(iptvCloseTimer);
   webosLite = opts.webosLite === true;
   samrescanMod = opts.samrescan || null;
   cannotReread = null;
@@ -7270,6 +7307,7 @@ module.exports = {
   haBarInHomeBar: haBarInHomeBar,
   portName: portName,
   refreshApp: refreshApp,
+  appSizeChanged: appSizeChanged,
   autoLaunchHeld: autoLaunchHeld,
   setAutoLaunch: setAutoLaunch,
   syncAutoLaunch: syncLgAutoLaunch,
