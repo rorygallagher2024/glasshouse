@@ -7105,3 +7105,10 @@ Reported in #2713, logged from a copy of Glasshouse's key filter:
   `Qt.Key_Meta` (16777250). The remote's Home is `Qt.Key_Super_L` (16777299).
 - LG's filters open Home for either. A filter that keeps the Home key has to
   name both.
+
+## HTTPS from Node 8.12 on the LG CX (OLED65CX9LA, webOS 5.6.2)
+
+On firmware 04.64.00, `https.get` of `/usr/bin/node` (8.12.0) and
+`/usr/bin/curl` (7.61.0, OpenSSL 1.0.2p) both answered 200 from github.com,
+raw.githubusercontent.com and www.google.com, with certificate verification
+on. TLS 1.3-only servers were not tried on the TV.

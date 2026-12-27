@@ -32,6 +32,8 @@ var screensavers = null;
 var apps = null;
 /** @type {typeof import('./home')} */
 var home = null;
+/** @type {typeof import('./iptv')} */
+var iptv = null;
 /** @type {typeof import('./resettime')} */
 var resettime = null;
 /** @type {typeof import('./habar') | null} */
@@ -89,6 +91,12 @@ function hourValid(v) { return typeof v === 'number' && v % 1 === 0 && v >= 0 &&
  * value is not restored even though the TV offers it.
  */
 var PARTS = [
+  {
+    id: 'iptvTimeshift',
+    valid: function (v) { return !!iptv && (isBool(v) || iptv.validTimeshiftMode(v)); },
+    read: function (cb) { cb(iptv ? iptv.timeshiftMode() : undefined); },
+    write: function (v, cb) { cb(iptv.setTimeshift(isBool(v) ? { on: v } : { mode: v })); }
+  },
   lgSwitch('lgLogo', 'other', 'lgLogoDisplay', 'lgLogo'),
   {
     id: 'switchOffPicture',
@@ -630,6 +638,7 @@ function init(opts) {
   screensavers = opts.screensavers;
   apps = opts.apps;
   home = opts.home || null;
+  iptv = opts.iptv || null;
   if (opts.resettime) resettime = opts.resettime;
   if (opts.habar || opts.haBar) haBar = opts.habar || opts.haBar;
   if (opts.settingsBar) settingsBar = opts.settingsBar;

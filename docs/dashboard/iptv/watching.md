@@ -8,11 +8,12 @@ Choose a channel in the guide, on Glasshouse Home or on the dashboard, and it pl
 
 | Button | What it does |
 | :-- | :-- |
-| **OK** | Show or hide the banner |
+| **OK** | Show or hide the banner, or open the channel list during a live pause recording |
 | Hold **OK** | The player's menu |
 | **Up / Down**, **CH+ / CH−** | Change channel. Hold to skip through them quickly. The Magic Remote's wheel changes channel too. |
-| **Left** | The channel list |
-| **Right** | On a radio station, the next [radio screen](#radio) |
+| **Left** | The channel list, or back ten seconds during a live pause recording |
+| **Right** | Forward ten seconds during a live pause recording; otherwise, on a radio station, the next [radio screen](#radio) |
+| **Rewind / Fast forward**, on remotes that have them | Back and forward, as **Left** and **Right** in a recording |
 | **Number buttons** | Go to a channel by its number |
 | **Info** | What's on now and next |
 | A button set to **Programme info** | What the programme is about. Press it again to close. |
@@ -60,13 +61,9 @@ There is also **Logo only**, **Station name** and **Black screen**. To have your
 
 ## Pause live TV
 
-Switch on **Pause live IPTV** and put a USB stick in the TV. **Pause** then stops the picture, and **Play** carries on from the same place. **Left** and **Right** jump 30 seconds, and **Back** asks whether to return to live.
+With a USB stick, **Pause live IPTV** can record from **Pause** (**On demand**) or from the start of full-screen playback (**Always**). With **Always**, satellite tuner channels (a Dreambox, for example) and Tvheadend pass channels switch to **On demand** by themselves. **Play** resumes. **Left** and **Right** skip ten seconds per tap or move faster when held. **Back** asks before returning to live from a pause or delayed playback.
 
-* The stick must be FAT32 or exFAT, with at least 512 MB free.
-* It holds up to 2 GB, about half an hour of an HD channel. It is deleted when you change channel or stop.
-* The stick is written to whenever a channel plays full screen, which wears out a cheap one sooner.
-* On a channel you can pause, the channel list is on **OK** instead of **Left**.
-* Only MPEG-TS channels can be paused. **Yellow** switches a provider's channel to it.
+[Supported streams and remote controls](../../development/details/tv-radio.md#pause-live-iptv)
 
 ## Record
 

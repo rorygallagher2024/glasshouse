@@ -132,6 +132,7 @@ setTimeout(function () {
 
   // 3. create() wires play/open/stop/lease/streamEvent and opens native stream cleanly.
   var calls = { gets: [], posts: [], releases: [], yields: 0, prot: [] };
+  var nextChannel;
   var fakeHold = { className: 'on' };
   var fakeVideo = {
     muted: false,
@@ -146,7 +147,7 @@ setTimeout(function () {
     buffered: makeRanges([]),
     currentTime: 0,
     load: function () { this.loads++; },
-    play: function () { this.plays++; }
+    play: function () { this.plays++; this.paused = false; this.mutedAtPlay = this.muted; }
   };
 
   var player = homeIptv.create({
@@ -156,6 +157,8 @@ setTimeout(function () {
     getJson: function (url, cb) {
       calls.gets.push(url);
       if (url.indexOf('key=gone') >= 0) return cb(null, 404, { ok: false, error: 'no-stream' });
+      if (url.indexOf('key=wait') >= 0) { nextChannel = cb; return; }
+      if (url.indexOf('key=rec') >= 0) return cb({ ok: true, url: '/local/rec' + calls.gets.length, format: 'ts', timeshift: true });
       if (url.indexOf('key=prov') >= 0) return cb({ ok: true, url: '/api/iptv/relay?pl=pl1&key=prov&native=1', format: 'ts' });
       if (url.indexOf('key=tvh') >= 0) return cb({ ok: true, url: '/api/iptv/relay?pl=pl1&key=tvh', format: 'ts' });
       cb({ ok: true, url: 'http://cdn.example/live.m3u8', format: 'hls', account: true, switchable: true, timeshift: false });
@@ -201,6 +204,198 @@ setTimeout(function () {
   assert.deepEqual(refused, [['failed', 'no-stream']], 'a refusal keeps its reason');
   player.stop();
   console.log('  \u2713 create() wires play, native playback, events, lease, and stop cleanly');
+
+  var pauseAnswer, pauseAhead, endedPause = [];
+  var litPixels = [];
+  while (litPixels.length < 256) litPixels.push(255);
+  var canvas = { className: '', getContext: function () {
+    return { drawImage: function () {}, getImageData: function () { return { data: litPixels }; } };
+  } };
+  fakeVideo.pause = function () { this.paused = true; this.mutedAtPause = this.muted; };
+  var liveUrl = '/api/iptv/relay?pl=pl1&key=x9&native=1';
+  var recordedUrl = 'http://127.0.0.1:8000/local/live.ts';
+  var demand = homeIptv.create({
+    storage: mockStorage,
+    videoEl: function () { return fakeVideo; },
+    holdEl: function () { return canvas; },
+    getJson: function (url, cb) {
+      cb({ ok: true, url: liveUrl, format: 'ts', pauseOnDemand: true });
+    },
+    postJson: function (url, body, cb) {
+      if (url !== '/api/iptv/pause') return;
+      if (body.action === 'start') { pauseAnswer = cb; pauseAhead = body.ahead; }
+      else endedPause.push(body.attempt);
+    },
+    isFullOpen: function () { return true; },
+    releaseVideo: function () {},
+    wallVideoYield: function () {}
+  });
+  fakeVideo.currentTime = 1;
+  fakeVideo.readyState = 3;
+  fakeVideo.buffered = makeRanges([[0, 6]]);
+  demand.play(ch, false);
+  fakeVideo.onplaying();
+  assert.ok(demand.startPause());
+  assert.strictEqual(fakeVideo.paused, true, 'the picture stops before the server replies');
+  assert.strictEqual(fakeVideo.src, liveUrl);
+  assert.strictEqual(pauseAhead, 5, 'Pause sends the buffered seconds ahead of the paused frame');
+  assert.strictEqual(canvas.className, 'on');
+  assert.ok(demand.resumePause(), 'Play can be queued while USB starts');
+  assert.strictEqual(fakeVideo.src, liveUrl);
+  pauseAnswer({ ok: true, url: recordedUrl });
+  assert.strictEqual(fakeVideo.src, recordedUrl);
+  assert.strictEqual(fakeVideo.muted, true, 'the native decoder starts muted');
+  fakeVideo.onplaying();
+  assert.strictEqual(endedPause.length, 0, 'Play keeps the recording');
+  assert.strictEqual(canvas.className, 'on', 'playing alone does not remove the paused picture');
+  fakeVideo.ontimeupdate();
+  assert.strictEqual(canvas.className, 'on');
+  fakeVideo.currentTime += 0.25;
+  fakeVideo.ontimeupdate();
+  assert.strictEqual(canvas.className, '', 'the cover goes when the new picture advances');
+  demand.seekRecording(0, false);
+  assert.strictEqual(fakeVideo.src, recordedUrl + '?live=1');
+  assert.strictEqual(fakeVideo.mutedAtPlay, false);
+  fakeVideo.onplaying();
+  demand.seekRecording(30, false);
+  assert.strictEqual(fakeVideo.src, recordedUrl + '?behind=30');
+  fakeVideo.onplaying();
+  assert.strictEqual(endedPause.length, 0, 'both seeks use the original recording');
+  assert.ok(demand.returnLive());
+  assert.strictEqual(fakeVideo.src, liveUrl);
+  assert.strictEqual(endedPause.length, 0, 'the worker holds the connection until live playback starts');
+  fakeVideo.onplaying();
+  assert.strictEqual(endedPause.length, 1);
+  assert.ok(demand.startPause());
+  pauseAnswer({ ok: true, url: recordedUrl });
+  assert.strictEqual(fakeVideo.src, recordedUrl, 'the recording opens while paused when the frame can be held');
+  fakeVideo.onplaying();
+  assert.strictEqual(demand.state.paused, true);
+  assert.strictEqual(canvas.className, 'on');
+  fakeVideo.currentTime = 0;
+  demand.seekRecording(10, true);
+  assert.strictEqual(fakeVideo.src, recordedUrl + '?behind=10');
+  fakeVideo.onplaying();
+  assert.strictEqual(canvas.className, 'on', 'the old still covers the decoder while it wakes');
+  assert.strictEqual(fakeVideo.mutedAtPlay, true);
+  fakeVideo.currentTime = 0.25;
+  fakeVideo.ontimeupdate();
+  assert.strictEqual(canvas.className, '', 'the new still replaces the old one');
+  assert.strictEqual(demand.state.paused, true);
+  assert.strictEqual(fakeVideo.muted, false);
+  demand.seekRecording(0, true);
+  assert.strictEqual(fakeVideo.src, recordedUrl + '?live=1');
+  fakeVideo.onplaying();
+  assert.strictEqual(demand.state.paused, false, 'a paused seek to live resumes playback');
+  assert.strictEqual(fakeVideo.mutedAtPlay, false);
+  assert.strictEqual(endedPause.length, 1, 'seeking to live keeps the recording');
+  demand.seekRecording(20, true);
+  assert.strictEqual(fakeVideo.muted, true);
+  assert.ok(demand.returnLive(), 'Stop can leave a paused seek while it opens');
+  assert.strictEqual(fakeVideo.src, liveUrl);
+  assert.strictEqual(fakeVideo.muted, false);
+  assert.strictEqual(demand.state.paused, false);
+  fakeVideo.onplaying();
+  demand.play(ch, false);
+  fakeVideo.onplaying();
+  assert.ok(demand.startPause());
+  demand.seekRecording(0, true);
+  assert.strictEqual(demand.state.paused, false, 'a jump to live can be queued before the worker replies');
+  pauseAnswer({ ok: true, url: recordedUrl });
+  assert.strictEqual(fakeVideo.src, recordedUrl + '?live=1');
+  fakeVideo.onplaying();
+  assert.strictEqual(demand.state.behindMs, 0);
+  assert.strictEqual(demand.state.paused, false);
+
+  // The native video plane cannot always be copied to the canvas.
+  canvas.getContext = function () { throw new Error('frame unavailable'); };
+  [true, false].forEach(function (seekBeforeReply) {
+    demand.play(ch, false);
+    fakeVideo.onplaying();
+    assert.ok(demand.startPause());
+    if (!seekBeforeReply) pauseAnswer({ ok: true, url: recordedUrl });
+    assert.strictEqual(fakeVideo.src, liveUrl);
+    demand.seekRecording(8, true);
+    if (seekBeforeReply) {
+      assert.strictEqual(fakeVideo.src, liveUrl, 'seeking waits for the worker URL');
+      demand.seekRecording(6, true);
+      pauseAnswer({ ok: true, url: recordedUrl });
+    }
+    assert.strictEqual(fakeVideo.src, recordedUrl + (seekBeforeReply ? '?behind=6' : '?behind=8'));
+    assert.strictEqual(fakeVideo.mutedAtPlay, true);
+    fakeVideo.currentTime = 0;
+    fakeVideo.onplaying();
+    assert.strictEqual(fakeVideo.paused, false, 'wait for the target picture');
+    fakeVideo.currentTime = 0.25;
+    fakeVideo.ontimeupdate();
+    assert.strictEqual(fakeVideo.paused, true);
+    assert.strictEqual(demand.state.paused, true);
+    assert.strictEqual(fakeVideo.muted, false);
+  });
+  demand.stop();
+
+  player.play({ pl: 'pl1', key: 'rec' }, false);
+  fakeVideo.onplaying();
+  fakeVideo.currentTime = 0;
+  fakeVideo.paused = false;
+  var pauseBeforeSeek = Date.now() - 30000;
+  player.state.pausedAt = pauseBeforeSeek;
+  player.seekRecording(40, true);
+  assert.ok(player.state.pausedAt > pauseBeforeSeek);
+  var pauseAt = player.state.pausedAt;
+  assert.ok(/\?behind=40$/.test(fakeVideo.src));
+  assert.strictEqual(player.state.behindMs, 40000, 'a refreshed recording URL keeps the seek offset');
+  assert.strictEqual(fakeVideo.muted, true);
+  fakeVideo.onplaying();
+  assert.strictEqual(fakeVideo.paused, false, 'playing at zero is too early to freeze');
+  fakeVideo.currentTime = 0.25;
+  fakeVideo.readyState = 1;
+  fakeVideo.ontimeupdate();
+  assert.strictEqual(fakeVideo.paused, false, 'a clock tick without frame data is too early');
+  fakeVideo.readyState = 2;
+  fakeVideo.ontimeupdate();
+  assert.strictEqual(fakeVideo.paused, true);
+  assert.strictEqual(fakeVideo.mutedAtPause, true);
+  assert.strictEqual(player.state.pausedAt, pauseAt);
+  assert.strictEqual(fakeVideo.muted, false, 'unmute only after pausing on the new frame');
+
+  player.seekRecording(20, true);
+  var oldPlaying = fakeVideo.onplaying;
+  player.seekRecording(10, true);
+  fakeVideo.paused = false;
+  oldPlaying();
+  assert.strictEqual(fakeVideo.paused, false);
+  assert.strictEqual(fakeVideo.muted, true, 'the superseded seek cannot unmute its replacement');
+  fakeVideo.onerror();
+  assert.strictEqual(fakeVideo.muted, false, 'the decoder error restores mute before retrying');
+  var playVideo = fakeVideo.play;
+  fakeVideo.play = function () { throw new Error('decoder refused to start'); };
+  player.seekRecording(20, true);
+  assert.strictEqual(fakeVideo.muted, false, 'a synchronous decoder refusal also restores mute');
+  fakeVideo.play = playVideo;
+  player.seekRecording(10, true);
+  player.stop();
+  assert.strictEqual(fakeVideo.muted, false, 'closing during a seek restores mute');
+
+  player.play({ pl: 'pl1', key: 'rec' }, false);
+  fakeVideo.onplaying();
+  fakeVideo.muted = true;
+  player.seekRecording(10, true);
+  fakeVideo.onplaying();
+  assert.strictEqual(fakeVideo.muted, true, 'keep the previous mute even if it differs from the stream default');
+  fakeVideo.muted = false;
+  player.seekRecording(10, true);
+  player.play({ pl: 'pl1', key: 'wait' }, true);
+  assert.strictEqual(fakeVideo.muted, false, 'changing channel restores mute before the new reply');
+  nextChannel({ ok: true, url: 'http://cdn.example/live.m3u8', format: 'hls' });
+  assert.strictEqual(fakeVideo.muted, true, 'the new channel applies its own mute');
+  player.stop();
+  console.log('  ✓ paused seeks freeze on frame data and restore mute on start, replacement, failure and close');
+
+  fakeVideo.buffered = makeRanges([]);
+  fakeVideo.currentTime = 0;
+  fakeVideo.readyState = 1;
+  console.log('  ✓ On demand freezes immediately, seeks within the recording and returns to the relay on Stop');
 
   // One of the TV's own channels: opened by its address, then the next tuned on the same stream.
   (function () {
