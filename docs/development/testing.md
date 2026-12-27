@@ -58,7 +58,7 @@ The Picture tests cover comparisons with LG’s defaults and the saved levels sh
 | [`home-assistant.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/home-assistant.yml) | Every entity, with Home Assistant's own code | When the server changes, and weekly |
 | [`docs.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/docs.yml) | This site and its links | When the docs change |
 
-The TV & Radio browser check searches for a different channel and checks that the current programme stays visible above the results.
+The TV & Radio browser check searches for a different channel and checks that the current programme stays visible above the results. It also filters Settings to Radio and checks that All brings the sources back.
 
 The unit tests run on Node 0.10, 0.12, 8, 16, 20 and 24, as TVs come with very different versions.
 

@@ -58,6 +58,10 @@ Search by name or programme, or narrow the results to **On Home**, a list or a g
 
 ![Radio showing Stereo FM, the current programme and what’s next above the station list](../../screenshots/iptv-radio.jpg)
 
+In **Settings**, choose a topic to see just those controls. **Channels** groups logos, channel checks and PIN settings. **Radio** controls what appears on the TV while a station plays. Choose **All** to see everything again.
+
+![TV & Radio Settings with topic filters above the sources and guide controls](../../screenshots/iptv-settings.jpg)
+
 ## On the TV
 
 * **On Glasshouse Home**, your chosen channels have a row of their own, with the guide at its end.

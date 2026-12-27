@@ -66,7 +66,7 @@ In the TV app, **My channels**, **On Home** and **Groups and numbering** change 
 
 ## Logos
 
-Under **Settings → Guide and playback**:
+Under **Settings → Channels**:
 
 * **Channel logos** shows logos instead of names.
 * **Logos in their own colours** is off to begin with, so most logos are drawn in the same warm white and match.

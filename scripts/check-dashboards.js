@@ -7871,6 +7871,11 @@ async function visitTvChannels(browser, base, problems) {
     const row = page.locator('#iptv-tuner-row');
     await row.waitFor();
     if (!/Satellite\s+2 channels/.test(await row.textContent())) fail('the switch does not say what was found: ' + await row.textContent());
+    const topics = page.locator('.iptv-settings-filters');
+    await topics.locator('[data-filter="radio"]').click();
+    if (await row.isVisible() || !await page.locator('#home-radio-screen').isVisible()) fail('the Radio filter did not isolate radio settings');
+    await topics.locator('[data-filter="all"]').click();
+    if (!await row.isVisible() || !await page.locator('#home-radio-screen').isVisible()) fail('All did not restore both sources and radio settings');
     await page.click('#iptv-tuner');
     if (!await waitUntil(page, async () => await page.locator('#iptv-tuner').count() === 1 && await page.locator('#iptv-tuner').textContent() === 'Off')) fail('the switch did not turn off, or went with its channels');
     if (!await page.locator('#iptvpane .iptv-hero-empty').count()) fail('with nothing left, the ways to add a source are not shown');

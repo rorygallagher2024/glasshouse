@@ -44,6 +44,7 @@ let iptvAppBusy = false;
 let iptvOpening = false;
 let iptvOpened = false;
 let iptvOpenTimer = null;
+let iptvSettingsFilter = 'all';
 let iptvSubView = null;    // 'watch' | 'settings' (null = auto: watch when lineup has channels)
 let iptvWatchFilter = 'all'; // 'all' | 'fav' | 'radio' | 'list:<id>' | 'sec:<id>'
 const iptvQueries = { watch: '', radio: '', settings: '' };
@@ -1029,6 +1030,30 @@ async function iptvToggleLayout(key) {
   renderHomeTv();
 }
 
+function filterIptvSettings(filter) {
+  iptvSettingsFilter = filter;
+  const settings = document.querySelector('#iptvpane [data-iptv-sub="settings"]');
+  settings.querySelectorAll('[data-topic]').forEach(section => {
+    section.hidden = filter !== 'all' && section.dataset.topic !== filter;
+  });
+  settings.querySelectorAll('[data-filter]').forEach(button => {
+    const active = button.dataset.filter === filter;
+    button.classList.toggle('on', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+}
+
+function iptvSettingsHtml(sections) {
+  const visible = sections.filter(section => section.html);
+  if (homeTvForm || !visible.some(section => section.id === iptvSettingsFilter)) iptvSettingsFilter = 'all';
+  const choices = [{ id: 'all', title: t('home.tv.watchAll', 'All') }].concat(visible);
+  const filters = visible.length < 2 ? '' : `<div class="chips iptv-settings-filters" role="group" aria-label="${esc(t('home.tv.subSettings', 'Settings'))}">
+    ${choices.map(({ id, title }) => `<button type="button" data-filter="${id}" class="chip${id === iptvSettingsFilter ? ' on' : ''}" aria-pressed="${id === iptvSettingsFilter}" onclick="filterIptvSettings(this.dataset.filter)">${esc(title)}</button>`).join('')}
+  </div>`;
+  return `<div data-iptv-sub="settings">${filters}${visible.map(({ id, html }) =>
+    `<div data-topic="${id}" ${iptvSettingsFilter !== 'all' && iptvSettingsFilter !== id ? 'hidden' : ''}>${html}</div>`).join('')}</div>`;
+}
+
 function renderHomeTv() {
   const box = q('home-tv');
   if (!box) return;
@@ -1106,6 +1131,13 @@ function renderHomeTv() {
     heroHtml = `<div class="iptv-hero">
       <div class="iptv-hero-top">
         <div id="iptv-playing" hidden></div>
+        <svg class="iptv-aerial" viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M36 80 50 26 64 80M30 80h40M39 68l16-19H45l16 19H39l25 12M61 68 36 80"/>
+          <circle cx="50" cy="22" r="3.5" fill="currentColor"/>
+          <path d="M41 13a13 13 0 0 0 0 18m18-18a13 13 0 0 1 0 18"/>
+          <path opacity=".75" d="M34 7a22 22 0 0 0 0 30M66 7a22 22 0 0 1 0 30"/>
+          <path opacity=".45" d="M26 2a31 31 0 0 0 0 40M74 2a31 31 0 0 1 0 40"/>
+        </svg>
         <div class="iptv-hero-info">
           <div class="iptv-hero-title">${esc(t('tab.iptv', 'TV & Radio'))}</div>
           <div class="iptv-hero-desc">${esc(heroDesc)}</div>
@@ -1181,18 +1213,21 @@ function renderHomeTv() {
     ${homeOffNote}
   </div>` : '';
 
-  const playbackRows = hasReady && lineupCount ? (iptvPlaybackChoices() + iptvOverlaysHtml() + homeGuideTabsHtml() + homeTvLogosHtml() + homeTvHealthRowHtml() + homeTvTsFirstHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
-  const playbackSec = playbackRows ? `<div class="tab-grp iptv-sec">
-    <div class="pv-sec">${esc(t('home.tv.secPlayback', 'Guide and playback'))}</div>
-    <div class="prot-table">${playbackRows}</div>
-    ${homeTvPinNoteHtml()}
-  </div>` : '';
-
-  const ownRows = hasReady ? homeTvOwnHtml() : '';
-  const ownSec = ownRows ? `<div class="tab-grp iptv-sec">
-    <div class="pv-sec">${esc(t('home.tv.secOnTv', 'On the TV'))}</div>
-    <div class="prot-table">${ownRows}</div>
-  </div>` : '';
+  const playbackRows = hasReady && lineupCount ? (iptvPlaybackChoices() + iptvOverlaysHtml() + homeGuideTabsHtml() + homeTvTsFirstHtml() + homeTvPauseHtml() + homeTvZoneHtml()) : '';
+  const section = (id, title, rows, note = '') => ({
+    id, title, html: rows ? `<div class="tab-grp iptv-sec">
+      <div class="pv-sec">${esc(title)}</div>
+      <div class="prot-table">${rows}</div>${note}
+    </div>` : ''
+  });
+  const settingsHtml = iptvSettingsHtml([
+    { id: 'sources', title: t('home.tv.secSources', 'Sources'), html: sourcesSec },
+    { id: 'opening', title: t('home.tv.secGuideOpen', 'Opening the guide'), html: openingSec },
+    section('playback', t('home.tv.secPlayback', 'Guide and playback'), playbackRows),
+    section('channels', t('home.row.channels', 'Channels'), hasReady && lineupCount ? homeTvLogosHtml() + homeTvHealthRowHtml() + homeTvPinHtml() : '', homeTvPinNoteHtml()),
+    section('radio', t('home.tvm.bandRadio', 'Radio'), hasReady && lineupCount ? homeTvRadioScreenHtml() : ''),
+    section('own', t('home.tv.secOnTv', 'On the TV'), hasReady ? homeTvOwnHtml() : '')
+  ]);
 
   const hasLineup = !!(homeTvLineup && homeTvLineup.channels && homeTvLineup.channels.length);
   const hasTv = hasLineup && iptvHasTv();
@@ -1203,7 +1238,6 @@ function renderHomeTv() {
     <button type="button" class="subtab" role="tab" aria-selected="false" data-iptv-view="settings" onclick="setIptvSubView('settings')">${esc(t('home.tv.subSettings', 'Settings'))}</button>
   </div>` : '';
   const watchHtml = iptvWatchSectionHtml();
-  const settingsHtml = `<div data-iptv-sub="settings">${sourcesSec}${openingSec}${playbackSec}${ownSec}</div>`;
 
   box.innerHTML = heroHtml + subnavHtml + watchHtml + settingsHtml;
   syncIptvSubView();
