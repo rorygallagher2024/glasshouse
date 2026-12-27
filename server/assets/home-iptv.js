@@ -864,7 +864,7 @@
       if (!live || !live.pauseOnDemand || !it || !tvStream.playing || !deps.isFullOpen()) return false;
       var ahead = bufferedAhead(v).ahead;
       var job = { attempt: pageId.toString(36) + (++pauseSequence).toString(36), url: '', opening: true, play: false,
-        returning: false, held: false, ahead: ahead, startedAt: Date.now() };
+        returning: false, held: false, ahead: ahead, startedAt: Date.now(), endPromptUntil: 0 };
       tvStream.pauseJob = job;
       tvStream.paused = true;
       tvStream.pausedAt = job.startedAt;
@@ -893,11 +893,10 @@
       deps.postJson('/api/iptv/pause', { action: 'stop', attempt: job.attempt });
     }
 
-    function resumePause(behind) {
+    function resumePause() {
       var job = tvStream.pauseJob;
       if (!job || !job.opening || job.returning || !tvStream.paused) return false;
       job.play = true;
-      if (typeof behind === 'number') tvStream.seekTo = behind;
       if (job.url && (!tvStream.timeshift || tvStream.seekTo !== null)) reopenPause();
       return true;
     }
@@ -947,6 +946,7 @@
     }
 
     function seekRecording(behind, paused) {
+      if (behind === 0) paused = false;
       tvStream.paused = paused;
       tvStream.pausedAt = paused ? Date.now() : 0;
       tvStream.behindMs = behind * 1000;

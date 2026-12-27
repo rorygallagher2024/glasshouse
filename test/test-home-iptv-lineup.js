@@ -54,6 +54,7 @@ function home(keys, numbers, configure) {
         },
         seekRecording: function (behind, paused) {
           x.seeks.push(behind);
+          paused = paused && behind !== 0;
           stream.paused = paused;
           stream.pausedAt = paused ? x.now : 0;
           stream.behindMs = behind * 1000;
@@ -515,21 +516,34 @@ function guideSelection(x, section, channel) {
   x.stream.timeshift = x.stream.everPlayed = true;
   x.stream.pauseJob = job;
   x.stream.behindMs = 10000;
+  x.stream.paused = true;
+  x.stream.pausedAt = x.now;
   x.key('right');
   x.api.playerKeyUp(39);
   x.run(1000);
   assert.deepEqual(x.seeks, [0]);
+  assert.strictEqual(x.stream.paused, false, 'a forward tap to live resumes playback');
   assert.strictEqual(x.stream.pauseJob, job, 'fast-forward keeps the recording at the live point');
   x.key('left');
   x.api.playerKeyUp(37);
   x.run(1000);
   assert.deepEqual(x.seeks, [0, 10], 'the buffer is still available for rewinding');
   x.key('back');
-  assert.ok(/ends the recording/.test(x.said()));
+  assert.ok(/Back to live\?/.test(x.said()));
   x.key('ok');
-  assert.deepEqual(x.seeks, [0, 10]);
-  assert.strictEqual(x.returnedLive, 1, 'OK returns to the live stream');
-  assert.strictEqual(x.stream.pauseJob, null);
+  assert.deepEqual(x.seeks, [0, 10, 0]);
+  assert.strictEqual(x.stream.pauseJob, job, 'OK keeps the recording');
+  x.advance(4999);
+  x.key('back');
+  assert.ok(/End recording\?/.test(x.said()));
+  x.api.playerKey(461, true);
+  x.api.playerKey(13, true);
+  assert.ok(/End recording\?/.test(x.said()), 'held keys leave the question open');
+  x.key('back');
+  assert.strictEqual(x.said(), '');
+  assert.strictEqual(x.returnedLive, 0);
+  assert.strictEqual(x.stream.pauseJob, job, 'Back keeps recording at live');
+  assert.strictEqual(x.stream.behindMs, 0);
 
   x.stream.timeshift = true;
   x.stream.behindMs = 0;
@@ -549,7 +563,7 @@ function guideSelection(x, section, channel) {
   x.key('chDown');
   assert.ok(x.api.player.askLive);
   x.key('stop');
-  assert.strictEqual(x.returnedLive, 2, 'Stop returns directly to the live stream');
+  assert.strictEqual(x.returnedLive, 1, 'Stop returns directly to the live stream');
   assert.strictEqual(x.stream.pauseJob, null);
   assert.strictEqual(x.api.player.askLive, false);
   assert.strictEqual(x.on(), 'b', 'Stop cancels the proposed channel change');
@@ -564,9 +578,9 @@ function guideSelection(x, section, channel) {
   assert.strictEqual(x.stream.paused, true, 'Back stays paused in Always mode');
   x.key('stop');
   x.key('ok');
-  assert.deepEqual(x.seeks, [0, 10, 0]);
+  assert.deepEqual(x.seeks, [0, 10, 0, 0]);
   assert.strictEqual(x.stream.paused, false, 'confirming Stop plays live in Always mode');
-  assert.strictEqual(x.returnedLive, 2);
+  assert.strictEqual(x.returnedLive, 1);
   x.layout.livePreview = true;
   x.stream.pauseJob = {};
   x.stream.playing = true;
@@ -592,22 +606,51 @@ function guideSelection(x, section, channel) {
   x.advance(2000);
   x.api.playerKeyUp(37);
   assert.deepEqual(x.seeks, [8, 5], 'scrubbing uses the worker’s reported length');
-  x.key('right');
-  x.api.playerKeyUp(39);
-  x.advance(600);
-  assert.deepEqual(x.seeks, [8, 5, 0]);
-  assert.strictEqual(x.stream.paused, true);
   x.key('ok');
   assert.strictEqual(x.api.player.list, true);
   x.key('back'); // Close the list.
+  var job = x.stream.pauseJob, pausedAt = x.stream.pausedAt;
   x.key('back');
-  assert.ok(/ends the recording/.test(x.said()));
+  assert.ok(/Back to live\?/.test(x.said()));
   x.api.playerKey(461, true);
-  assert.strictEqual(x.returnedLive, 0, 'holding Back does not confirm');
+  x.api.playerKey(13, true);
+  assert.ok(/Back to live\?/.test(x.said()), 'held keys leave the question open');
   x.key('back');
-  assert.strictEqual(x.returnedLive, 1);
+  assert.strictEqual(x.said(), '');
+  x.key('back');
+  x.advance(10000);
+  assert.strictEqual(x.said(), '');
+  assert.deepEqual(x.seeks, [8, 5]);
+  assert.strictEqual(x.stream.pauseJob, job);
+  assert.strictEqual(x.stream.paused, true);
+  assert.strictEqual(x.stream.pausedAt, pausedAt, 'dismissal and timeout keep the paused picture');
+  x.key('back');
+  x.key('ok');
+  assert.deepEqual(x.seeks, [8, 5, 0]);
   assert.strictEqual(x.stream.paused, false);
-  console.log('  ✓ On demand seeks from Pause and a second Back ends the recording');
+  x.key('back');
+  assert.ok(/End recording\?/.test(x.said()));
+  x.key('ok');
+  assert.strictEqual(x.returnedLive, 1);
+  assert.strictEqual(x.stream.pauseJob, null);
+  assert.strictEqual(x.api.player.open, true, 'ending the recording keeps the player open');
+  console.log('  ✓ On demand seeks from Pause and only ends on confirmation of the second question');
+})();
+
+(function () {
+  var x = home(['a']);
+  x.open('a');
+  x.stream.timeshift = x.stream.everPlayed = true;
+  x.stream.pauseJob = { opening: true };
+  x.stream.behindMs = 30000;
+  x.key('back');
+  x.key('ok');
+  x.advance(5000);
+  x.key('back');
+  assert.strictEqual(x.said(), '', 'the end question expires five seconds after OK');
+  if (x.api.player.open) x.key('back');
+  assert.strictEqual(x.api.player.open, false, 'Back resumes the normal exit behavior');
+  assert.strictEqual(x.returnedLive, 0);
 })();
 
 (function () {
@@ -631,36 +674,35 @@ function guideSelection(x, section, channel) {
   x.advance(3000);
   x.api.playerKeyUp(39);
   assert.deepEqual(x.seeks, [33, 0], 'a further scrub while opening can reach live');
-  assert.strictEqual(x.stream.paused, true, 'scrubbing to live stays paused');
-  assert.ok(/Paused, 1:00 min left/.test(x.el('bdFmt').innerHTML));
-  x.advance(2000);
-  x.key('play');
-  assert.strictEqual(x.stream.paused, false);
-  assert.strictEqual(x.stream.behindMs, 2000, 'only the pause at the new place counts');
-  assert.strictEqual(plays, 0, 'Play leaves a pending decoder start to the new stream');
+  assert.strictEqual(x.stream.paused, false, 'scrubbing to live resumes playback');
+  assert.strictEqual(x.stream.behindMs, 0);
 
   x.stream.playing = true;
   x.key('pause');
   x.key('left');
   x.api.playerKeyUp(37);
   x.advance(600);
-  assert.deepEqual(x.seeks, [33, 0, 12]);
+  assert.deepEqual(x.seeks, [33, 0, 10]);
   x.stream.playing = true;
   x.advance(1000);
-  x.capacity = 27;
+  x.capacity = 25;
   x.advance(1000);
   assert.strictEqual(x.stream.paused, false, 'the recording plays on as it approaches the new pause');
   assert.strictEqual(plays, 1);
-  assert.ok(x.stream.behindMs >= 13000 && x.stream.behindMs <= 14000);
+  assert.ok(x.stream.behindMs >= 11000 && x.stream.behindMs <= 12000);
 
   x.key('pause');
   x.key('back');
-  x.key('back');
   assert.ok(/Back to live/.test(x.said()));
+  x.stream.onState('playing');
+  assert.ok(/Back to live/.test(x.said()), 'a recording that finishes opening leaves the question open');
   x.key('ok');
-  assert.deepEqual(x.seeks, [33, 0, 12, 0]);
+  assert.deepEqual(x.seeks, [33, 0, 10, 0]);
   assert.strictEqual(x.stream.paused, false, 'confirmed Back goes to live playing');
-  console.log('  ✓ paused taps and scrubs keep their state, and the pause expires at the new place');
+  x.key('back');
+  assert.strictEqual(x.said(), '', 'Always has no second question');
+  assert.strictEqual(x.el('player').className, '', 'Back at live closes the band');
+  console.log('  ✓ Always resumes at live, keeps other jumps paused and expires pauses at the new place');
 })();
 
 (function () {
@@ -703,7 +745,8 @@ function guideSelection(x, section, channel) {
   assert.strictEqual(time.textContent, '00:31 behind live');
   assert.strictEqual(bar.style.width, '61.3%');
   x.stream.paused = false;
-  x.key('back');
+  x.advance(5000);
+  assert.strictEqual(x.el('player').className, '');
   var reads = x.tsReads;
   x.advance(3000);
   assert.strictEqual(x.tsReads, reads, 'behind-live polling stops with the banner hidden');

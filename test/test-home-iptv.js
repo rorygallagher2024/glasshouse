@@ -271,16 +271,22 @@ setTimeout(function () {
   assert.strictEqual(demand.state.paused, true);
   assert.strictEqual(canvas.className, 'on');
   fakeVideo.currentTime = 0;
-  demand.seekRecording(0, true);
-  assert.strictEqual(fakeVideo.src, recordedUrl + '?live=1');
+  demand.seekRecording(10, true);
+  assert.strictEqual(fakeVideo.src, recordedUrl + '?behind=10');
   fakeVideo.onplaying();
   assert.strictEqual(canvas.className, 'on', 'the old still covers the decoder while it wakes');
   assert.strictEqual(fakeVideo.mutedAtPlay, true);
   fakeVideo.currentTime = 0.25;
   fakeVideo.ontimeupdate();
-  assert.strictEqual(canvas.className, '', 'the new still replaces the old one even at live');
+  assert.strictEqual(canvas.className, '', 'the new still replaces the old one');
   assert.strictEqual(demand.state.paused, true);
   assert.strictEqual(fakeVideo.muted, false);
+  demand.seekRecording(0, true);
+  assert.strictEqual(fakeVideo.src, recordedUrl + '?live=1');
+  fakeVideo.onplaying();
+  assert.strictEqual(demand.state.paused, false, 'a paused seek to live resumes playback');
+  assert.strictEqual(fakeVideo.mutedAtPlay, false);
+  assert.strictEqual(endedPause.length, 1, 'seeking to live keeps the recording');
   demand.seekRecording(20, true);
   assert.strictEqual(fakeVideo.muted, true);
   assert.ok(demand.returnLive(), 'Stop can leave a paused seek while it opens');
@@ -291,7 +297,8 @@ setTimeout(function () {
   demand.play(ch, false);
   fakeVideo.onplaying();
   assert.ok(demand.startPause());
-  assert.ok(demand.resumePause(0), 'a jump to live can be queued before the worker replies');
+  demand.seekRecording(0, true);
+  assert.strictEqual(demand.state.paused, false, 'a jump to live can be queued before the worker replies');
   pauseAnswer({ ok: true, url: recordedUrl });
   assert.strictEqual(fakeVideo.src, recordedUrl + '?live=1');
   fakeVideo.onplaying();
@@ -306,13 +313,13 @@ setTimeout(function () {
     assert.ok(demand.startPause());
     if (!seekBeforeReply) pauseAnswer({ ok: true, url: recordedUrl });
     assert.strictEqual(fakeVideo.src, liveUrl);
-    demand.seekRecording(seekBeforeReply ? 8 : 0, true);
+    demand.seekRecording(8, true);
     if (seekBeforeReply) {
       assert.strictEqual(fakeVideo.src, liveUrl, 'seeking waits for the worker URL');
       demand.seekRecording(6, true);
       pauseAnswer({ ok: true, url: recordedUrl });
     }
-    assert.strictEqual(fakeVideo.src, recordedUrl + (seekBeforeReply ? '?behind=6' : '?live=1'));
+    assert.strictEqual(fakeVideo.src, recordedUrl + (seekBeforeReply ? '?behind=6' : '?behind=8'));
     assert.strictEqual(fakeVideo.mutedAtPlay, true);
     fakeVideo.currentTime = 0;
     fakeVideo.onplaying();
@@ -364,7 +371,7 @@ setTimeout(function () {
   player.seekRecording(20, true);
   assert.strictEqual(fakeVideo.muted, false, 'a synchronous decoder refusal also restores mute');
   fakeVideo.play = playVideo;
-  player.seekRecording(0, true);
+  player.seekRecording(10, true);
   player.stop();
   assert.strictEqual(fakeVideo.muted, false, 'closing during a seek restores mute');
 
