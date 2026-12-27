@@ -3069,7 +3069,6 @@
  "home.tv.menuGroups": {"from": "Groups", "text": "Csoportok"},
  "home.tv.own.listsDesc2": {"from": "Your own lists of channels, made from the menu in Glasshouse Home’s guide (OK held, or Yellow). They are tabs in the guide and pages of the channel list.", "text": "Saját csatornalistái, a Glasshouse Home műsorújságjának menüjéből készítve (OK nyomva tartva, vagy sárga). Fülek a műsorújságban és oldalak a csatornalistában."},
  "home.tv.keySound": {"text": "Zöld: Hangsáv", "from": "Green: Sound track"},
- "home.tv.keyRadioScreen": {"text": "Jobbra: Rádió képernyő", "from": "Right: Radio screen"},
  "home.tv.keySubtitles": {"text": "Kék: Felirat", "from": "Blue: Subtitles"},
  "home.tv.keyMenu": {"text": "OK nyomva: Menü", "from": "Hold OK: Menu"},
  "home.tv.guideHint": {"from": "Hold OK for the menu", "text": "Tartsa nyomva az OK-t a menühöz"},

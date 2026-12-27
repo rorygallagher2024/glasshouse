@@ -1708,7 +1708,6 @@
  "home.tv.keyPlayAs": {"from": "Yellow: Play as {format}", "text": "Geltonas: Leisti kaip {format}"},
  "home.tv.keySound": {"from": "Green: Sound track", "text": "Žalias: Garso takelis"},
  "home.tv.keyStream": {"from": "Yellow: Stream", "text": "Geltonas: Srautas"},
- "home.tv.keyRadioScreen": {"text": "Dešinėn: Radijo ekranas", "from": "Right: Radio screen"},
  "home.tv.keySubtitles": {"from": "Blue: Subtitles", "text": "Mėlynas: Subtitrai"},
  "home.tv.label": {"from": "Name on the row", "text": "Pavadinimas eilutėje"},
  "home.tv.labelPhAuto": {"from": "Optional: the server’s name if left blank", "text": "Neprivaloma: jei tuščia, naudojamas serverio pavadinimas"},
