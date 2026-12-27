@@ -7091,6 +7091,8 @@ module.exports = {
   weather: weather,
   open: open,
   setLayout: function (body, cb) { change(function (done) { setLayout(body, done); }, cb); },
+  // Kept while Glasshouse Bar is the launcher, though it does nothing then.
+  opensBarFirst: function () { return readConfig().homeOpensBar === true; },
   setHideLgHomeAtStart: function (body, cb) { change(function (done) { setHideLgHomeAtStart(body, done); }, cb); },
   setKeepLgAutoLaunch: function (body, cb) { change(function (done) { setKeepLgAutoLaunch(body, done); }, cb); },
   enable: function (cb) {

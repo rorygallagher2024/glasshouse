@@ -1790,7 +1790,7 @@ function createMockRes(cb) {
 // Switching from Glasshouse Bar to Glasshouse Home: on takeover TVs, Glasshouse
 // Home takes com.webos.app.home's place before the Home key returns to it.
 (function testHomeEnableFromBarOrder() {
-  var seq = [], barEnabled = true, standalone = false, barDisableOk = true;
+  var seq = [], barEnabled = true, standalone = false, barDisableOk = true, barFirst = false;
   routes.init({
     config: { allowControl: true, token: '', web: { enabled: true } },
     homebar: {
@@ -1803,6 +1803,8 @@ function createMockRes(cb) {
     },
     home: {
       isStandalone: function () { return standalone; },
+      opensBarFirst: function () { return barFirst; },
+      setLayout: function (body, cb) { assert.deepEqual(body, { homeOpensBar: false }); seq.push('bar first off'); barFirst = false; cb({ ok: true }); },
       enable: function (cb) { seq.push('home.enable'); cb({ ok: true }); },
       disable: function (cb) { seq.push('home.disable'); cb({ ok: true }); }
     }
@@ -1829,6 +1831,15 @@ function createMockRes(cb) {
         assert.strictEqual(body3.ok, true);
         assert.deepEqual(seq, ['bar.disable', 'home.enable'], 'standalone disables Bar before setting standalone Home key');
         console.log('  ✓ /api/home/enable swaps launcher order cleanly for takeover vs standalone');
+        seq = []; barEnabled = true; barFirst = true;
+        postEnable(function () {
+          assert.deepEqual(seq, ['bar first off', 'bar.disable', 'home.enable'], 'the Home button opens the launcher chosen in the Bar\'s place');
+          seq = []; barEnabled = false; barFirst = true;
+          postEnable(function () {
+            assert.deepEqual(seq, ['home.enable'], 'and the choice stays where the Bar was not the launcher');
+            console.log('  ✓ choosing another launcher in place of Glasshouse Bar has the Home button open it');
+          });
+        });
       });
     });
   });
