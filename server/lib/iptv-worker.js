@@ -289,7 +289,6 @@ function downloadOnce(url, opts, sink, cb) {
   function end(err, aborted) {
     if (done) return;
     done = true;
-    if (gunzip) { try { if (gunzip.destroy) gunzip.destroy(); else if (gunzip.close) gunzip.close(); } catch (e) {} gunzip = null; }
     children = children.filter(function (c) { return c !== child; });
     try { fs.unlinkSync(hdrFile); } catch (e) {}
     cb(err, aborted);
@@ -355,7 +354,6 @@ function downloadOnce(url, opts, sink, cb) {
       gunzip.on('error', after);
       gunzip.end();
     } else {
-      if (gunzip) { try { if (gunzip.destroy) gunzip.destroy(); else if (gunzip.close) gunzip.close(); } catch (e) {} gunzip = null; }
       after();
     }
   });
