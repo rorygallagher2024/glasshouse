@@ -2239,6 +2239,7 @@
  "appearance.dashboard": {"text": "Šis skydelis", "from": "This dashboard"},
  "appearance.glowDesc": {"text": "Apšviečia puslapio viršų televizoriaus ekrano spalvomis. Galioja šiai naršyklei.", "from": "Lights the top of the page with the colours on the TV’s screen. Set for this browser only."},
  "appearance.glowOff": {"text": "Išjungta visoms naršyklėms skirtuke „Serveris“.", "from": "Switched off for every browser on the Server tab."},
+ "appearance.pointerWhere": {"text": "Taikoma „Glasshouse Home“ ir „TV ir radijas“. Juostose jis visada rodomas.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "Vaizdas matomas kiaurai. Pažymėtas elementas lieka nepermatomas.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "inputs.compat.untried": {"from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list.", "text": "Kol kas nepranešta, kad įvesčių juosta veiktų su webOS {version}. Jei ji veikia netinkamai, mygtukui Input grąžinkite LG sąrašą."},
  "inputs.kind.guide": {"text": "Tik „Glasshouse Home“", "from": "On Glasshouse Home only"},

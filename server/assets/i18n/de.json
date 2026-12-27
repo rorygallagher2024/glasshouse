@@ -807,6 +807,7 @@
  "appearance.dashboard": {"text": "Dieses Dashboard", "from": "This dashboard"},
  "appearance.glowDesc": {"text": "Beleuchtet den oberen Teil der Seite mit den Farben auf dem Bildschirm des TVs. Gilt für diesen Browser.", "from": "Lights the top of the page with the colours on the TV’s screen. Set for this browser only."},
  "appearance.glowOff": {"text": "Für alle Browser im Tab Server ausgeschaltet.", "from": "Switched off for every browser on the Server tab."},
+ "appearance.pointerWhere": {"text": "Für Glasshouse Home und TV und Radio. Auf den Leisten ist er immer zu sehen.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "Das Bild scheint durch. Was ausgewählt ist, bleibt deckend.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "srv.compat.bar.old": {"text": "webOS 2 und 3 haben keine Tastenfilter für die Fernbedienung, die die Eingangsleiste öffnen.", "from": "webOS 2 and 3 have no remote key filters, which open the input bar."},
  "srv.compat.bar.new": {"text": "Ab webOS 11 gehören die Tasten der Fernbedienung LG und können keine App von Glasshouse öffnen.", "from": "From webOS 11 the remote's keys are LG's own, and cannot open an app of Glasshouse's."},

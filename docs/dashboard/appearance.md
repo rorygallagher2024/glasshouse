@@ -2,12 +2,13 @@
 
 Choose the colour and transparency of everything Glasshouse shows over the picture: its bars, menus, TV guide and settings panel.
 
-![The Appearance tab with pictures of a bar and Glasshouse Settings above the Colour and Transparency settings](../screenshots/appearance.png)
+![The Appearance tab with pictures of a bar and Glasshouse Settings above the Colour, Transparency and Magic Remote pointer settings](../screenshots/appearance.png)
 
 | Setting | What it does |
 | :-- | :-- |
 | **Colour** | **Graphite**, **Blue-grey** or **Black** |
 | **Transparency** | Lets the picture show through. Works with Graphite and Blue-grey. |
+| **Magic Remote pointer** | Switch it off to use only the arrows and wheel on Glasshouse Home and in TV & Radio. The bars always show the pointer. |
 | **Screen glow** | Lights this dashboard with the [colours on the TV](index.md#screen-glow) |
 
 **Black** is pure black, with an outline around what is selected in place of a white fill. That means less wear on an OLED panel. Some parts of Glasshouse Home use it too.

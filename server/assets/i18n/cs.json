@@ -2040,6 +2040,7 @@
  "appearance.dashboard": {"text": "Tento panel", "from": "This dashboard"},
  "appearance.glowDesc": {"text": "Osvětlí horní část stránky barvami z obrazovky TV. Uloží se pro tento prohlížeč.", "from": "Lights the top of the page with the colours on the TV’s screen. Set for this browser only."},
  "appearance.glowOff": {"text": "Vypnuto pro všechny prohlížeče na kartě Server.", "from": "Switched off for every browser on the Server tab."},
+ "appearance.pointerWhere": {"text": "Platí pro Glasshouse Home a TV a rádio. Na lištách je vidět vždy.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "Obraz prosvítá. Vybraná položka zůstává neprůhledná.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "inputs.compat.untried": {"from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list.", "text": "Funkčnost lišty vstupů na webOS {version} zatím nikdo nepotvrdil. Pokud lišta nefunguje správně, přiřaďte tlačítku vstupů znovu seznam vstupů LG."},
  "inputs.kind.guide": {"text": "Jen na Glasshouse Home", "from": "On Glasshouse Home only"},

@@ -3817,6 +3817,7 @@
  "appearance.dashboard": {"text": "لوحة التحكم هذه", "from": "This dashboard"},
  "appearance.glowDesc": {"text": "يضيء أعلى الصفحة بألوان شاشة التلفزيون. يُحفظ لهذا المتصفح.", "from": "Lights the top of the page with the colours on the TV’s screen. Set for this browser only."},
  "appearance.glowOff": {"text": "مُعطَّل لكل المتصفحات في علامة تبويب الخادم.", "from": "Switched off for every browser on the Server tab."},
+ "appearance.pointerWhere": {"text": "ينطبق على Glasshouse Home والتلفزيون والراديو. تُظهره الأشرطة دائمًا.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "تظهر الصورة من خلالها. يبقى العنصر المحدد معتمًا.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "pv.adblock.row.ads": {"text": "إعلانات الرئيسية وACR", "from": "Home ads & ACR"},
  "pv.adblock.row.diag": {"text": "التشخيص والسجلات", "from": "Diagnostics & logs"},

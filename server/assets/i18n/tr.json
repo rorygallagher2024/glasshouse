@@ -2040,6 +2040,7 @@
  "appearance.dashboard": {"text": "Bu kontrol paneli", "from": "This dashboard"},
  "appearance.glowDesc": {"text": "Sayfanın üstünü TV ekranındaki renklerle aydınlatır. Bu tarayıcı için saklanır.", "from": "Lights the top of the page with the colours on the TV’s screen. Set for this browser only."},
  "appearance.glowOff": {"text": "Sunucu sekmesinde tüm tarayıcılar için kapatıldı.", "from": "Switched off for every browser on the Server tab."},
+ "appearance.pointerWhere": {"text": "Glasshouse Home ile TV ve Radyo için geçerlidir. Çubuklarda her zaman görünür.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "Görüntü arkadan görünür. Seçili öğe saydam olmaz.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "inputs.compat.untried": {"from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list.", "text": "Giriş şeridinin webOS {version} üzerinde çalıştığı henüz bildirilmedi. Sorun çıkarırsa Input tuşunu yeniden LG'nin listesine ayarlayın."},
  "inputs.kind.guide": {"text": "Yalnızca Glasshouse Home’da", "from": "On Glasshouse Home only"},
