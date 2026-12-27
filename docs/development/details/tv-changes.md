@@ -498,3 +498,30 @@ Enhancement or Loudness on request. While **Show the sound system's volume** is 
 and the sound goes out over ARC, its volume and mute are read and set there too, and
 followed through its events, which it sends to port 8083 on the TV (the dashboard's
 port plus three, or one the system picks where that is taken). **Remove** clears the saved pairing.
+
+## Faster fullscreen switching
+
+The Server tab offers this experiment only on board O20_DVB_EU
+with webOS 5.6.2 and firmware 04.64.00. After 35 seconds of uptime Glasshouse
+checks the software, both settings paths, the surface manager binary
+and the two QML files. A different build, another settings mount or the
+standalone experimental boot hook prevents activation.
+
+The helper checks again on enable. It bind mounts a RAM file over
+WebOSCompositor's settings.json and asks the running surface manager to reload.
+Only the fullscreen transition changes, from 500 to 25 ms. If the same process
+still responds after three checks three seconds apart, Glasshouse saves
+`fullscreen.enabled` in its own folder for the next start. The file stays
+out of settings backups. The opt-in is cleared before applying the change
+on a fresh boot, so an interrupted trial cannot keep restarting it.
+
+Switching off or removing Glasshouse clears the opt-in. A manual server stop
+restores the original transition and keeps the choice for the next start.
+The helper locks its runtime directory with `flock`. If interrupted, it
+releases the lock when the last process holding the descriptor exits.
+Only Glasshouse's own mount is removed. If LG restarted the compositor,
+the helper verifies the software and the current service process before
+asking it to reload the original settings. If a restore cannot be verified,
+Homebrew Channel cleanup keeps the server files for retry. On manual removal,
+check that `tvwebctl stop` succeeds before deleting the files. Restarting the
+TV clears the RAM mount. The startup checks cannot detect a later failure.

@@ -46,6 +46,8 @@ The lineup test also checks the guide's initial tab and channel with several pla
 
 `test-home-iptv-seam.js` checks that moving between visible guide programmes reuses their rows, that a channel with no listings still gets a highlight, and that scrolling in either direction replaces only the row leaving the screen. Closing the guide releases the listings on return to Home and keeps them when returning to playback. Simulated remote presses check the shorter wait after a tap, repeated steps and the fallback for a missing key release. It checks the default and custom selection styles. The browser check measures the 1324 px timeline and checks the selected title and time against the light fill. With Large selected, the preview must fit above the guide, leave the programme visible and return to Large on closing. The browser also checks that the guide can preview with Home previews off and vice versa, that its layout can differ from Home and that widgets stay out of the header. `test-home.js` covers the fallback while another launcher is selected. In the standalone IPTV app, the guide over a playing radio station must fit nine rows in Compact and eight in Detailed. Both show the time beside the timeline even with Home’s clock hidden, then hide it when playback resumes full screen. The seam test also checks that expired listings are released while the guide is closed and refreshed while open. It checks the Standard and Black playback banners, the five-second timeout during playback and the 30-second timeout while paused or after a failure.
 
+`test-home-iptv-seam.js` checks that channel progress advances without redrawing unrelated rows and that sport, IPTV, radio, a missing bar or a moving row still get a full refresh.
+
 `test-home-iptv-seam.js` also runs the refresh timers with Home hidden. It checks that the clock, wallpaper, programmes and catalogue wait while guide expiry, playback and the standalone IPTV app keep working. `visitHomeLoadedAhead` checks the preload reads the catalogue and programmes once. `visitHomeSaverWake` advances five minutes under the screen saver and checks that the clock keeps time, polling pauses and Home catches up once on waking.
 
 `test-screensaver-preview.js` checks that gallery previews leave the selection in place, refuse to start in standby, dismiss an idle saver before launching, and remove the temporary copy when dismissed.
@@ -407,6 +409,13 @@ Panel vitals (tiles) never shows one reading on two tiles, whichever sensors the
 
 The dashboard checks measure the sliders, links and buttons on six tabs at phone width: each is at least 24px to press, or has that much room to itself, as WCAG 2.2 (2.5.8) asks.
 
+`test-fullscreen.js` runs the transition control with a fake command runner and
+the helper with simulated mounts, signals and health checks. It covers missing
+support, a conflicting override, failed activation, a busy lock, stop,
+compositor replacement and retrying removal after a failed check.
+The Server tab check hides the switch on an unknown build and exercises both
+directions on a simulated supported build.
+
 The dashboard checks open the Server tab: **Ask on the TV** follows the daily check, Advanced keeps its groups, an SSH key with no comment is numbered, and About's links are there once.
 
 The dashboard checks exercise **Colour** and **Transparency** on the Appearance tab and in the TV app: each saved with its key alone, drawn in the preview, drawn back when the TV refuses it, and the tab left out where Glasshouse Home cannot run. They also cover cached Glasshouse Bar tiles and active Home Assistant devices. `test-home.js` checks that the previous Input bar preference survives colour changes. `test-settingsbar.js` checks that the drawer receives it.
@@ -422,6 +431,8 @@ With Apps as cards off, upload, replace and remove an app icon in Home → Rows 
 `test-home.js` also checks that apps take card icons from the card icon folder by title, or by a part of their app id only where the title has it, or the one chosen for them, that only names an app title can match are listed or served, that the card and pulse switches are saved only when sent as true or false, that the sound as focus moves is one Home has and that the two it ships with are there, that card transparency keeps to steps of ten from 0 to 90, and that card icons and the own sound uploaded from a dashboard are held to a card icon name, a PNG of at most 1280 × 720, and an OGG, WAV or MP3 file, that a new sound replaces the last whatever its kind, and that removing an icon clears any app's choice of it.
 
 `test-home-save-ui.js` checks that a save on the dashboard's Home tab that ends in an error leaves the tab able to save the next change.
+
+`test-home-preview-handoff.js` checks that a moving row positions the preview once per frame and an instant jump positions it immediately.
 
 `test-home-video-idle.js` checks that Home's video background fades out and lets the video go after two minutes without a key, that a key plays it again, and that with the TV's screen saver time known it plays until that time and then asks for the screen saver; `test-home.js` that the heartbeat brings that time from LG's settings and that the screen saver is started only with the view in front and the TV awake.
 

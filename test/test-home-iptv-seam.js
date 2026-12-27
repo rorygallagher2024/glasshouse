@@ -256,9 +256,40 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
       'function isUnseen() { return document.hidden; }' +
       'var renderNow = record("clock"), updateWall = record("wall"), refreshPicture = record("picture");' +
       'var refreshNow = record("now"), refreshGuide = record("guide"), renderWhenStill = record("rows"), load = record("catalogue");' +
+      'var layout = null;' +
+      block(page, '  var timedChannels =', '  // The minute') +
       block(page, '  var clockDue =', '  setInterval(driftTick') + 'return resumeHomeRefresh;')(
         api, clock, away, app, function (fn, ms) { every[ms] = fn; }, record);
   }
+  function progress(rows, bars, moving) {
+    var measure = new Function('layout', 'Date', '$', 'renderWhenStill', 'animating',
+      'var rowsStale = false, rowsToSettle = false, folder = {}, state = {};' +
+      'function rowOff() { return false; } function items() { return [{}]; }' +
+      block(page, '  var timedChannels =', '  // The minute') +
+      'var data = {}; function refreshNow() {} function refreshGuide() {}' +
+      block(page, '  function refreshProgrammes()', '  // Uncovered') +
+      'timedChannels = [{ start: 100, end: 200 }]; return refreshProgrammes;');
+    return measure({ rows: rows }, clock, function () {
+      return { querySelectorAll: function () { return bars; } };
+    }, record('rows'), moving);
+  }
+  var bar = { style: {} }, advance = progress(['app', 'ch'], [bar], false);
+  [80, 150, 210].forEach(function (at, i) {
+    now = at;
+    advance();
+    assert.strictEqual(bar.style.width, ['0%', '50%', '100%'][i]);
+  });
+  assert.deepEqual(calls, [], 'progress alone leaves the rows in place');
+  function fullRefresh(kind, bars, moving) {
+    calls = [];
+    progress([kind], bars, moving)();
+    assert.deepEqual(calls, ['rows'], kind + ' needs the normal refresh');
+  }
+  ['sport', 'iptv', 'radio'].forEach(function (kind) { fullRefresh(kind, [bar], false); });
+  fullRefresh('ch', [], false);
+  fullRefresh('ch', [bar], true);
+  calls = [];
+  now = start;
   var resume = intervals(false);
   api.renderGuide = function () { renders++; };
   guide.loadedAt = start;
