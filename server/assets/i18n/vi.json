@@ -5480,5 +5480,8 @@
  "apps.remoteKeys.overlayStyleDesc": {"text": "Cách âm lượng của hệ thống âm thanh hiển thị trên màn hình: dạng viên thuốc dọc hoặc vòng tròn ở cạnh phải, hoặc vòng tròn ở góc dưới bên phải.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
  "apps.remoteKeys.overlayStylePill": {"text": "Viên thuốc", "from": "Pill"},
  "apps.remoteKeys.overlayStyleDialCorner": {"text": "Vòng tròn, góc dưới bên phải", "from": "Dial, bottom right"},
- "srv.remoteKeys.badOverlayStyle": {"text": "Kiểu hiển thị âm lượng phải là vertical, dial hoặc dial-corner", "from": "The volume display must be vertical, dial or dial-corner"}
+ "srv.remoteKeys.badOverlayStyle": {"text": "Kiểu hiển thị âm lượng phải là vertical, dial hoặc dial-corner", "from": "The volume display must be vertical, dial or dial-corner"},
+ "ss.video.fallback": {"text": "Trình bảo vệ màn hình dự phòng", "from": "Fallback screen saver"},
+ "ss.video.fallbackClock": {"text": "Đồng hồ (mặc định)", "from": "Clock (default)"},
+ "ss.video.fallbackDesc": {"text": "Dùng khi một ứng dụng khác đang giữ video (như phim đang tạm dừng).", "from": "Used when another app holds the video (like a paused movie)."}
 }

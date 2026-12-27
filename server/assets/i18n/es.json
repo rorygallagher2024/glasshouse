@@ -5486,5 +5486,8 @@
  "apps.remoteKeys.overlayStyleDesc": {"text": "Cómo se muestra en pantalla el volumen del sistema de sonido: una píldora vertical o un dial en el borde derecho, o un dial abajo a la derecha.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
  "apps.remoteKeys.overlayStylePill": {"text": "Píldora", "from": "Pill"},
  "apps.remoteKeys.overlayStyleDialCorner": {"text": "Dial, abajo a la derecha", "from": "Dial, bottom right"},
- "srv.remoteKeys.badOverlayStyle": {"text": "La vista del volumen debe ser vertical, dial o dial-corner", "from": "The volume display must be vertical, dial or dial-corner"}
+ "srv.remoteKeys.badOverlayStyle": {"text": "La vista del volumen debe ser vertical, dial o dial-corner", "from": "The volume display must be vertical, dial or dial-corner"},
+ "ss.video.fallback": {"text": "Salvapantallas alternativo", "from": "Fallback screen saver"},
+ "ss.video.fallbackClock": {"text": "Reloj (predeterminado)", "from": "Clock (default)"},
+ "ss.video.fallbackDesc": {"text": "Se usa cuando otra aplicación mantiene el vídeo (como una película en pausa).", "from": "Used when another app holds the video (like a paused movie)."}
 }

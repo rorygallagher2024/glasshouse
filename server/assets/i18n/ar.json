@@ -5486,5 +5486,8 @@
  "apps.remoteKeys.overlayStyleDesc": {"text": "كيفية ظهور مستوى صوت نظام الصوت على الشاشة: شريط رأسي أو قرص عند الحافة اليمنى، أو قرص في أسفل اليمين.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
  "apps.remoteKeys.overlayStylePill": {"text": "شريط", "from": "Pill"},
  "apps.remoteKeys.overlayStyleDialCorner": {"text": "قرص، أسفل اليمين", "from": "Dial, bottom right"},
- "srv.remoteKeys.badOverlayStyle": {"text": "يجب أن يكون نمط العرض vertical, dial أو dial-corner", "from": "The volume display must be vertical, dial or dial-corner"}
+ "srv.remoteKeys.badOverlayStyle": {"text": "يجب أن يكون نمط العرض vertical, dial أو dial-corner", "from": "The volume display must be vertical, dial or dial-corner"},
+ "ss.video.fallback": {"text": "شاشة التوقف البديلة", "from": "Fallback screen saver"},
+ "ss.video.fallbackClock": {"text": "الساعة (افتراضي)", "from": "Clock (default)"},
+ "ss.video.fallbackDesc": {"text": "تُستخدم عندما يشغل تطبيق آخر الفيديو (مثل فيلم متوقف مؤقتًا).", "from": "Used when another app holds the video (like a paused movie)."}
 }

@@ -5639,5 +5639,8 @@
  "apps.remoteKeys.overlayStyleDesc": {"text": "Hogyan jelenik meg a hangrendszer hangereje a képernyőn: álló kapszula vagy tárcsa a jobb szélen, vagy tárcsa a jobb alsó sarokban.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
  "apps.remoteKeys.overlayStylePill": {"text": "Kapszula", "from": "Pill"},
  "apps.remoteKeys.overlayStyleDialCorner": {"text": "Tárcsa, jobbra lent", "from": "Dial, bottom right"},
- "srv.remoteKeys.badOverlayStyle": {"text": "A hangerő megjelenítése vertical, dial vagy dial-corner lehet", "from": "The volume display must be vertical, dial or dial-corner"}
+ "srv.remoteKeys.badOverlayStyle": {"text": "A hangerő megjelenítése vertical, dial vagy dial-corner lehet", "from": "The volume display must be vertical, dial or dial-corner"},
+ "ss.video.fallback": {"text": "Tartalék képernyővédő", "from": "Fallback screen saver"},
+ "ss.video.fallbackClock": {"text": "Óra (alapértelmezett)", "from": "Clock (default)"},
+ "ss.video.fallbackDesc": {"text": "Akkor használatos, ha egy másik alkalmazás foglalja a videót (például egy szüneteltetett film).", "from": "Used when another app holds the video (like a paused movie)."}
 }

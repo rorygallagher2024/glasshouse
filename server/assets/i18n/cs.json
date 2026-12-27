@@ -5595,5 +5595,8 @@
  "apps.remoteKeys.overlayStyleDesc": {"text": "Jak se hlasitost audiosystému zobrazuje na obrazovce: svislá pilulka nebo kruh u pravého okraje, nebo kruh vpravo dole.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
  "apps.remoteKeys.overlayStylePill": {"text": "Pilulka", "from": "Pill"},
  "apps.remoteKeys.overlayStyleDialCorner": {"text": "Kruh, vpravo dole", "from": "Dial, bottom right"},
- "srv.remoteKeys.badOverlayStyle": {"text": "Zobrazení hlasitosti musí být vertical, dial nebo dial-corner", "from": "The volume display must be vertical, dial or dial-corner"}
+ "srv.remoteKeys.badOverlayStyle": {"text": "Zobrazení hlasitosti musí být vertical, dial nebo dial-corner", "from": "The volume display must be vertical, dial or dial-corner"},
+ "ss.video.fallback": {"from": "Fallback screen saver", "text": "Náhradní spořič obrazovky"},
+ "ss.video.fallbackClock": {"from": "Clock (default)", "text": "Hodiny (výchozí)"},
+ "ss.video.fallbackDesc": {"from": "Used when another app holds the video (like a paused movie).", "text": "Použije se, když jiná aplikace drží video (například pozastavený film)."}
 }

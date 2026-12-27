@@ -5640,5 +5640,8 @@
  "apps.remoteKeys.overlayStyleDesc": {"text": "Kaip ekrane rodomas garso sistemos garsumas: vertikali kapsulė arba rankenėlė dešiniajame krašte, arba rankenėlė apačioje dešinėje.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
  "apps.remoteKeys.overlayStylePill": {"text": "Kapsulė", "from": "Pill"},
  "apps.remoteKeys.overlayStyleDialCorner": {"text": "Rankenėlė, apačioje dešinėje", "from": "Dial, bottom right"},
- "srv.remoteKeys.badOverlayStyle": {"text": "Garsumo rodinys turi būti vertical, dial arba dial-corner", "from": "The volume display must be vertical, dial or dial-corner"}
+ "srv.remoteKeys.badOverlayStyle": {"text": "Garsumo rodinys turi būti vertical, dial arba dial-corner", "from": "The volume display must be vertical, dial or dial-corner"},
+ "ss.video.fallback": {"from": "Fallback screen saver", "text": "Atsarginė ekrano užsklanda"},
+ "ss.video.fallbackClock": {"from": "Clock (default)", "text": "Laikrodis (numatytoji)"},
+ "ss.video.fallbackDesc": {"from": "Used when another app holds the video (like a paused movie).", "text": "Naudojama, kai kita programa laiko vaizdo įrašą (pavyzdžiui, pristabdytas filmas)."}
 }

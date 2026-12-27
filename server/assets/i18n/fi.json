@@ -5662,5 +5662,8 @@
  "srv.remoteKeys.green": {"from": "Green", "text": "Vihreä"},
  "srv.remoteKeys.red": {"from": "Red", "text": "Punainen"},
  "srv.remoteKeys.yellow": {"from": "Yellow", "text": "Keltainen"},
- "srv.saver.color.yellow": {"from": "Yellow", "text": "Keltainen"}
+ "srv.saver.color.yellow": {"from": "Yellow", "text": "Keltainen"},
+ "ss.video.fallback": {"from": "Fallback screen saver", "text": "Varanäytönsäästäjä"},
+ "ss.video.fallbackClock": {"from": "Clock (default)", "text": "Kello (oletus)"},
+ "ss.video.fallbackDesc": {"from": "Used when another app holds the video (like a paused movie).", "text": "Käytetään, kun toinen sovellus pitää videota varattuna (esimerkiksi keskeytetty elokuva)."}
 }

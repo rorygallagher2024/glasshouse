@@ -321,7 +321,7 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
   // For a screen saver that plays video: whether an app holds the decoder (#1599).
   if (pathname === '/api/screensaver/video-busy' && req.method === 'GET') {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
-    return screensaversModule.videoBusy(function (r) { send(res, 200, JSON.stringify(r)); });
+    return screensaversModule.videoBusyForSaver(function (r) { send(res, 200, JSON.stringify(r)); });
   }
 
   // Live No Signal mode polled by the mounted Screensaver.qml while active so

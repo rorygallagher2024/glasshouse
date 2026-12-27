@@ -5618,5 +5618,8 @@
  "apps.remoteKeys.overlayStyleDesc": {"text": "Как громкость аудиосистемы отображается на экране: вертикальная капсула или кольцо у правого края либо кольцо в правом нижнем углу.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
  "apps.remoteKeys.overlayStylePill": {"text": "Капсула", "from": "Pill"},
  "apps.remoteKeys.overlayStyleDialCorner": {"text": "Кольцо, справа внизу", "from": "Dial, bottom right"},
- "srv.remoteKeys.badOverlayStyle": {"text": "Стиль громкости должен быть vertical, dial или dial-corner", "from": "The volume display must be vertical, dial or dial-corner"}
+ "srv.remoteKeys.badOverlayStyle": {"text": "Стиль громкости должен быть vertical, dial или dial-corner", "from": "The volume display must be vertical, dial or dial-corner"},
+ "ss.video.fallback": {"text": "Запасная заставка", "from": "Fallback screen saver"},
+ "ss.video.fallbackClock": {"text": "Часы (по умолчанию)", "from": "Clock (default)"},
+ "ss.video.fallbackDesc": {"text": "Используется, когда другое приложение удерживает видео (например, фильм на паузе).", "from": "Used when another app holds the video (like a paused movie)."}
 }

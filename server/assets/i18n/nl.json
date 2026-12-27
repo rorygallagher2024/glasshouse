@@ -5649,5 +5649,8 @@
  "apps.remoteKeys.overlayStyleDesc": {"text": "Hoe het volume van het geluidssysteem op het scherm wordt getoond: een verticale pil of een draaiknop aan de rechterrand, of een draaiknop rechtsonder.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
  "apps.remoteKeys.overlayStylePill": {"text": "Pil", "from": "Pill"},
  "apps.remoteKeys.overlayStyleDialCorner": {"text": "Draaiknop, rechtsonder", "from": "Dial, bottom right"},
- "srv.remoteKeys.badOverlayStyle": {"text": "De volumeweergave moet vertical, dial of dial-corner zijn", "from": "The volume display must be vertical, dial or dial-corner"}
+ "srv.remoteKeys.badOverlayStyle": {"text": "De volumeweergave moet vertical, dial of dial-corner zijn", "from": "The volume display must be vertical, dial or dial-corner"},
+  "ss.video.fallback": {"text": "Reserveschermbeveiliging", "from": "Fallback screen saver"},
+  "ss.video.fallbackClock": {"text": "Klok (standaard)", "from": "Clock (default)"},
+  "ss.video.fallbackDesc": {"text": "Wordt gebruikt wanneer een andere app de video vasthoudt (zoals een gepauzeerde film).", "from": "Used when another app holds the video (like a paused movie)."}
 }
