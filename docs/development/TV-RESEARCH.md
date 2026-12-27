@@ -6690,6 +6690,18 @@ Read on the radio screen (a full-screen WebGL canvas in the TV's own page),
 
   Drawing every second frame instead was no better than every one. With the Bar
   open and at rest there were 3 to 9. The layers did not make the Bar slower to open.
+- Runs like these differ a lot, so the versions were then compared by turns, four
+  each, on the B8 with the wireframe (late frames in 2.6 s):
+
+  | Version | Late frames |
+  | --- | --- |
+  | As it was | 19, 19, 21, 17 |
+  | 960x540 and the layers | 16, 13, 12, 9 |
+  | Also with the tile in focus enlarged at once, not over 100 ms | 6, 6, 7, 9 |
+  | Also without the Bar's caption and shade | 7, 9, 7, 6 |
+
+  The Bar already enlarged tiles at once for steps under 100 ms apart. It now does
+  so under 250 ms, as the wheel's steps are often further apart than 100 ms.
 - The page inspector's `Page.captureScreenshot` gives a 1920x1080 picture of the
   page, WebGL included, though the TV's own capture has no picture of it.
 
