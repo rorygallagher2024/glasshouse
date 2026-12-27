@@ -1326,6 +1326,7 @@
  "home.tv.label": {"from": "Name on the row", "text": "Namn på raden"},
  "home.tv.liveAsk": {"from": "Back to live?", "text": "Tillbaka till live?"},
  "home.tv.liveAskDetail": {"from": "OK goes to live. Back stays here.", "text": "OK går till live. Bakåt stannar kvar här."},
+ "home.tv.liveAskRecording": {"from": "OK goes to live and keeps recording. Back stays here.", "text": "OK går till live och fortsätter spela in. Bakåt stannar kvar här."},
  "home.tv.liveChannels": {"from": "{n} live channels", "text": "{n} livekanaler"},
  "home.tv.loadingGroup": {"from": "Reading the group…", "text": "Läser gruppen…"},
  "home.tv.m3u": {"from": "M3U link", "text": "M3U-länk"},

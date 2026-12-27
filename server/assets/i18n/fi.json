@@ -1665,6 +1665,7 @@
  "home.tv.label": {"from": "Name on the row", "text": "Nimi rivillä"},
  "home.tv.liveAsk": {"from": "Back to live?", "text": "Takaisin suoraan lähetykseen?"},
  "home.tv.liveAskDetail": {"from": "OK goes to live. Back stays here.", "text": "OK siirtyy suoraan lähetykseen. Takaisin jää tähän."},
+ "home.tv.liveAskRecording": {"from": "OK goes to live and keeps recording. Back stays here.", "text": "OK siirtyy suoraan lähetykseen ja jatkaa tallennusta. Takaisin jää tähän."},
  "home.tv.liveChannels": {"from": "{n} live channels", "text": "{n} suoraa kanavaa"},
  "home.tv.loadingGroup": {"from": "Reading the group…", "text": "Luetaan ryhmää…"},
  "home.tv.m3u": {"from": "M3U link", "text": "M3U-linkki"},

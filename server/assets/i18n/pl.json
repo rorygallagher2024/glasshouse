@@ -3665,6 +3665,7 @@
  "home.tv.seekLive": {"text": "Na żywo", "from": "Live"},
  "home.tv.liveAsk": {"text": "Wrócić do transmisji na żywo?", "from": "Back to live?"},
  "home.tv.liveAskDetail": {"text": "OK wraca do transmisji na żywo. Wstecz zostaje w tym miejscu.", "from": "OK goes to live. Back stays here."},
+ "home.tv.liveAskRecording": {"text": "OK wraca do transmisji na żywo i kontynuuje nagrywanie. Wstecz pozostaje tutaj.", "from": "OK goes to live and keeps recording. Back stays here."},
  "home.tv.zapAsk": {"text": "Zmienić kanał?", "from": "Change channel?"},
  "home.tv.zapAskDetail": {"text": "Nagranie tego kanału zostanie utracone. OK zmienia kanał. Wstecz zostaje tutaj.", "from": "The recording of this channel is lost. OK changes. Back stays here."},
  "srv.saver.random": {"text": "Losowy", "from": "Random"},

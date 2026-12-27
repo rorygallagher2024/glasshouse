@@ -6831,6 +6831,10 @@
     "text": "OK vraća na prenos uživo. Nazad ostaje ovde.",
     "from": "OK goes to live. Back stays here."
   },
+  "home.tv.liveAskRecording": {
+    "text": "OK vraća na prenos uživo i nastavlja snimanje. Nazad ostaje ovde.",
+    "from": "OK goes to live and keeps recording. Back stays here."
+  },
   "home.tv.liveChannels": {
     "text": "{n} kanala uživo",
     "from": "{n} live channels"

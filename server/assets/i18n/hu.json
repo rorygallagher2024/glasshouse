@@ -3652,6 +3652,7 @@
  "home.tv.seekLive": {"text": "Élő", "from": "Live"},
  "home.tv.liveAsk": {"text": "Vissza az élő adáshoz?", "from": "Back to live?"},
  "home.tv.liveAskDetail": {"text": "Az OK az élő adáshoz visz. A Vissza itt marad.", "from": "OK goes to live. Back stays here."},
+ "home.tv.liveAskRecording": {"text": "Az OK az élő adáshoz visz, és a felvétel folytatódik. A Vissza itt marad.", "from": "OK goes to live and keeps recording. Back stays here."},
  "home.tv.zapAsk": {"text": "Csatornát vált?", "from": "Change channel?"},
  "home.tv.zapAskDetail": {"text": "A csatorna felvétele elvész. Az OK vált. A Vissza itt marad.", "from": "The recording of this channel is lost. OK changes. Back stays here."},
  "home.tv.enigma2": {"text": "Műholdas vevő", "from": "Satellite tuner"},

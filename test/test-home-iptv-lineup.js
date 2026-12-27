@@ -31,7 +31,7 @@ function ch(key, number) { return { id: 'p:' + key, pl: 'p', key: key, name: key
  */
 function home(keys, numbers, configure) {
   var els = {}, timers = [], noop = function () {};
-  var x = { played: [], reads: 0, toasts: [], held: null, hold: false, details: [], guide: {}, now: Date.now() };
+  var x = { played: [], seeks: [], returnedLive: 0, reads: 0, toasts: [], held: null, hold: false, details: [], guide: {}, now: Date.now() };
   x.set = function (list, revision) {
     x.revision = revision;
     x.lineup = { ok: true, revision: revision, sections: [{ id: 's', name: 'S', kind: 'pick' }], favourites: [], lists: [],
@@ -41,14 +41,16 @@ function home(keys, numbers, configure) {
   x.layout = { rows: [], off: [] };
   x.row = [];
   if (configure) configure(x);
-  var stream = { item: null, gen: 0, playing: false, seekTarget: null, outputs: [] };
+  var stream = { item: null, gen: 0, playing: false, seekTarget: null, kept: null, outputs: [] };
   var win = {
     TVWebHomeIptv: { create: function (deps) {
       x.deps = deps;
-      return { state: stream, lease: noop, open: noop, releaseMse: noop, streamEvent: noop, release: noop, tracks: function () { return x.tracks || { audio: [], text: [] }; },
+      return { state: stream, lease: noop, open: function () { x.seeks.push(stream.seekTo); }, releaseMse: noop, streamEvent: noop, release: noop, tracks: function () { return x.tracks || { audio: [], text: [] }; },
         play: function (it, muted, onState) { stream.item = it; stream.onState = onState; x.played.push(it.key); },
         playCatchup: noop,
-        holdTuner: function () { return false; }, stop: function () { stream.item = null; } };
+        resumePause: function () { return false; },
+        returnLive: function () { x.returnedLive++; stream.pauseJob = null; stream.timeshift = stream.paused = false; },
+        holdTuner: function () { return false; }, stop: function () { stream.item = stream.pauseJob = null; stream.timeshift = false; } };
     }, bufferedAhead: function () { return 0; }, createCushionMemo: function () { return {}; } },
     localStorage: { getItem: function (key) { return key === 'gh-iptv-last' ? x.lastId || null : null; }, setItem: noop, removeItem: noop },
     addEventListener: function (type, fn) { if (type === 'blur') x.blur = fn; },
@@ -67,7 +69,7 @@ function home(keys, numbers, configure) {
   page.slice(from, page.indexOf('\n  }\n', from)).replace(/^ {4,6}([A-Za-z_$][\w$]*):/gm, function (m, n) { h[n] = noop; return m; });
   h.$ = function (id) { if (!els[id]) { els[id] = el(); els[id].parentNode = el(); } return els[id]; };
   x.el = h.$;
-  h.KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, chUp: 33, chDown: 34, yellow: 405, red: 403, prevChannel: 1007 };
+  h.KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, chUp: 33, chDown: 34, yellow: 405, red: 403, stop: 413, prevChannel: 1007 };
   h.$('bdName').parentNode = h.$('band');
   h.state = { col: {}, row: 0 };
   h.tilePreview = { gen: 0 };
@@ -469,6 +471,78 @@ function guideSelection(x, section, channel) {
   assert.strictEqual(x.api.player.lcol, 3, 'in the channel list it moves the focus');
   assert.strictEqual(x.on(), 'c');
   console.log('  \u2713 the wheel changes channel, and moves the focus in the channel list');
+})();
+
+(function () {
+  var x = home(['a', 'b']);
+  x.open('a');
+  var job = {};
+  x.stream.timeshift = x.stream.everPlayed = true;
+  x.stream.pauseJob = job;
+  x.stream.behindMs = 20000;
+  x.key('right');
+  x.run(1000);
+  assert.deepEqual(x.seeks, [0]);
+  assert.strictEqual(x.stream.pauseJob, job, 'fast-forward keeps the recording at the live point');
+  x.key('left');
+  x.run(1000);
+  assert.deepEqual(x.seeks, [0, 30], 'the buffer is still available for rewinding');
+  x.key('back'); // Close the band.
+  x.key('back');
+  assert.ok(/keeps recording/.test(x.said()));
+  x.key('ok');
+  assert.deepEqual(x.seeks, [0, 30, 0]);
+  assert.strictEqual(x.stream.pauseJob, job, 'confirming Back to live keeps recording');
+
+  x.key('chUp');
+  assert.ok(/Change channel/.test(x.said()), 'changing channel asks even at the live point');
+  x.key('back');
+  assert.strictEqual(x.on(), 'a');
+  assert.strictEqual(x.stream.pauseJob, job);
+  x.key('chUp');
+  x.key('ok');
+  assert.deepEqual(x.played, ['a', 'b']);
+  assert.strictEqual(x.stream.pauseJob, null, 'the confirmed change stops the recording');
+
+  x.stream.pauseJob = {};
+  x.stream.timeshift = true;
+  x.key('chDown');
+  assert.ok(x.api.player.askLive);
+  x.key('stop');
+  assert.strictEqual(x.returnedLive, 1, 'Stop returns directly to the live stream');
+  assert.strictEqual(x.stream.pauseJob, null);
+  assert.strictEqual(x.api.player.askLive, false);
+  assert.strictEqual(x.on(), 'b', 'Stop cancels the proposed channel change');
+
+  x.stream.timeshift = true;
+  x.stream.behindMs = 30000;
+  x.key('stop');
+  assert.ok(/Back to live/.test(x.said()), 'Stop still asks in Always mode');
+  x.key('ok');
+  assert.deepEqual(x.seeks, [0, 30, 0, 0]);
+  assert.strictEqual(x.returnedLive, 1);
+  x.layout.livePreview = true;
+  x.stream.pauseJob = {};
+  x.stream.playing = true;
+  x.api.closePlayer();
+  assert.strictEqual(x.stream.pauseJob, null, 'leaving the player ends recording even with live preview enabled');
+  console.log('  ✓ On demand keeps its buffer at live, asks before changing channel, and ends on Stop');
+})();
+
+(function () {
+  var x = home(['a', 'b']);
+  x.open('a');
+  x.stream.pauseJob = {};
+  x.stream.timeshift = true;
+  x.api.togglePlayerGuide();
+  x.api.guideKey(40);
+  x.api.guideKey(13);
+  assert.ok(/Change channel/.test(x.said()));
+  assert.deepEqual(x.played, ['a']);
+  x.key('ok');
+  assert.deepEqual(x.played, ['a', 'b']);
+  assert.strictEqual(x.stream.pauseJob, null);
+  console.log('  ✓ the guide asks before replacing an on-demand recording');
 })();
 
 (function () {

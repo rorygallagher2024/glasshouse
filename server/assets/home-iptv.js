@@ -879,11 +879,12 @@
       deps.postJson('/api/iptv/pause', { action: 'stop', attempt: job.attempt });
     }
 
-    function resumePause() {
+    function resumePause(behind) {
       var job = tvStream.pauseJob;
       if (!job || !job.opening || job.returning || !tvStream.paused) return false;
       job.play = true;
-      if (job.url && !tvStream.timeshift) reopenPause();
+      if (typeof behind === 'number') tvStream.seekTo = behind;
+      if (job.url && (!tvStream.timeshift || tvStream.seekTo !== null)) reopenPause();
       return true;
     }
 
@@ -897,6 +898,7 @@
       stopPauseJob();
       tvStream.paused = false;
       tvStream.behindMs = 0;
+      tvStream.seekTo = null;
       tvStream.capacity = null;
       clearTimeout(tvStream.tsTimer);
       tvStream.tsTimer = null;
@@ -917,6 +919,7 @@
         }
         job.returning = true;
         tvStream.behindMs = 0;
+        tvStream.seekTo = null;
         tvStream.paused = false;
         reopenPause();
       }
@@ -932,19 +935,19 @@
       clearTimeout(tvStream.retryTimer);
       clearInterval(tvStream.watch);
       tvStream.tsTimer = tvStream.seekTimer = tvStream.retryTimer = tvStream.watch = null;
-      tvStream.seekTo = tvStream.seekTarget = tvStream.capacity = null;
+      tvStream.seekTarget = tvStream.capacity = null;
       tvStream.playing = false;
       deps.releaseVideo(true);
       lease(true);
       openTvStream(gen);
     }
 
-    function finishPauseOpening(job, v) {
+    function finishPauseOpening(job, v, seekTo) {
       job.opening = false;
-      tvStream.behindMs = Math.round(job.ahead * 1000);
+      tvStream.behindMs = seekTo === null ? Math.round(job.ahead * 1000) : seekTo * 1000;
       if (!job.play) v.pause();
       else {
-        tvStream.behindMs += Date.now() - tvStream.pausedAt;
+        if (seekTo === null) tvStream.behindMs += Date.now() - tvStream.pausedAt;
         tvStream.paused = false;
       }
       v.muted = tvStream.muted;
@@ -1056,6 +1059,7 @@
             if (ink) { ink.fillRect(0, 0, 1, 1); cover.className = 'on'; }
           }
         }
+        var seekTo = tvStream.seekTo;
         v.onplaying = function () {
           if (gen !== tvStream.gen || tvStream.playing) return;
           if (waitForMotion && !(v.currentTime > 0 && v.readyState >= 2)) {
@@ -1067,7 +1071,7 @@
           if (pauseJob && pauseJob === tvStream.pauseJob) {
             // The replacement live player is reading before the worker drops its subscription.
             if (pauseJob.returning) stopPauseJob();
-            else if (pauseJob.opening) finishPauseOpening(pauseJob, v);
+            else if (pauseJob.opening) finishPauseOpening(pauseJob, v, seekTo);
           }
           steadyFrom = lastMove = cleanFrom = Date.now();
           if (tvStream.engine === 'mse' && deps.isFullOpen()) cushionMemo.started(it.pl);
@@ -1129,7 +1133,7 @@
         // live=1 starts it at the live point, behind= that many seconds before it.
         var extra = [];
         if (tvStream.pastCache && !tvStream.onBackup) extra.push('gh=' + Date.now());
-        if (tvStream.timeshift && tvStream.seekTo !== null) extra.push(tvStream.seekTo > 0 ? 'behind=' + tvStream.seekTo : 'live=1');
+        if (tvStream.timeshift && seekTo !== null) extra.push(seekTo > 0 ? 'behind=' + seekTo : 'live=1');
         tvStream.seekTo = null;
         // Before either player: the background video may hold the TV's decoder, which Home's player uses too.
         deps.wallVideoYield();
@@ -1400,7 +1404,7 @@
         }, WATCH_MS);
       }
       if (pauseJob && pauseJob.returning && tvStream.liveStream) return open(tvStream.liveStream);
-      if (pauseJob && pauseJob.opening && pauseJob.url) {
+      if (pauseJob && pauseJob.url) {
         var recorded = {}, live = tvStream.liveStream;
         Object.keys(live).forEach(function (key) { recorded[key] = live[key]; });
         recorded.url = pauseJob.url;

@@ -3652,6 +3652,7 @@
  "home.tv.seekLive": {"text": "En directo", "from": "Live"},
  "home.tv.liveAsk": {"text": "¿Volver al directo?", "from": "Back to live?"},
  "home.tv.liveAskDetail": {"text": "OK va al directo. Atrás se queda aquí.", "from": "OK goes to live. Back stays here."},
+ "home.tv.liveAskRecording": {"text": "OK va al directo y sigue grabando. Atrás se queda aquí.", "from": "OK goes to live and keeps recording. Back stays here."},
  "home.tv.zapAsk": {"text": "¿Cambiar de canal?", "from": "Change channel?"},
  "home.tv.zapAskDetail": {"text": "La grabación de este canal se pierde. OK cambia. Atrás se queda aquí.", "from": "The recording of this channel is lost. OK changes. Back stays here."},
  "home.tv.enigma2": {"text": "Sintonizador satélite", "from": "Satellite tuner"},

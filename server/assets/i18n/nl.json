@@ -1743,6 +1743,7 @@
   "home.tv.listsFull": {"text": "Er kunnen maximaal {n} lijsten zijn", "from": "There can be {n} lists at most"},
   "home.tv.liveAsk": {"text": "Terug naar live?", "from": "Back to live?"},
   "home.tv.liveAskDetail": {"text": "OK gaat naar live. Terug blijft hier.", "from": "OK goes to live. Back stays here."},
+  "home.tv.liveAskRecording": {"text": "OK gaat naar live en blijft opnemen. Terug blijft hier.", "from": "OK goes to live and keeps recording. Back stays here."},
   "home.tv.liveChannels": {"text": "{n} livezenders", "from": "{n} live channels"},
   "home.tv.loadingGroup": {"text": "Groep lezen…", "from": "Reading the group…"},
   "home.tv.lockRow": {"text": "Vergrendeld met pincode", "from": "Locked with the PIN"},

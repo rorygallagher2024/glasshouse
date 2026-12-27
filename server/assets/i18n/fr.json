@@ -3652,6 +3652,7 @@
  "home.tv.seekLive": {"text": "Direct", "from": "Live"},
  "home.tv.liveAsk": {"text": "Revenir au direct ?", "from": "Back to live?"},
  "home.tv.liveAskDetail": {"text": "OK passe au direct. Retour reste ici.", "from": "OK goes to live. Back stays here."},
+ "home.tv.liveAskRecording": {"text": "OK revient au direct et poursuit l’enregistrement. Retour reste ici.", "from": "OK goes to live and keeps recording. Back stays here."},
  "home.tv.zapAsk": {"text": "Changer de chaîne ?", "from": "Change channel?"},
  "home.tv.zapAskDetail": {"text": "L’enregistrement de cette chaîne sera perdu. OK change. Retour reste ici.", "from": "The recording of this channel is lost. OK changes. Back stays here."},
  "home.tv.enigma2": {"text": "Récepteur satellite", "from": "Satellite tuner"},

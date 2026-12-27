@@ -3652,6 +3652,7 @@
  "home.tv.seekLive": {"text": "Прямой эфир", "from": "Live"},
  "home.tv.liveAsk": {"text": "Вернуться в прямой эфир?", "from": "Back to live?"},
  "home.tv.liveAskDetail": {"text": "OK переходит в прямой эфир. «Назад» остаётся здесь.", "from": "OK goes to live. Back stays here."},
+ "home.tv.liveAskRecording": {"text": "OK переходит в прямой эфир и продолжает запись. «Назад» остаётся здесь.", "from": "OK goes to live and keeps recording. Back stays here."},
  "home.tv.zapAsk": {"text": "Переключить канал?", "from": "Change channel?"},
  "home.tv.zapAskDetail": {"text": "Запись этого канала будет потеряна. OK переключает. «Назад» остаётся здесь.", "from": "The recording of this channel is lost. OK changes. Back stays here."},
  "home.tv.enigma2": {"text": "Спутниковый тюнер", "from": "Satellite tuner"},

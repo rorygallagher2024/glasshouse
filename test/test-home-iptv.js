@@ -248,6 +248,15 @@ setTimeout(function () {
   fakeVideo.currentTime += 0.25;
   fakeVideo.ontimeupdate();
   assert.strictEqual(canvas.className, '', 'the cover goes when the new picture advances');
+  demand.state.seekTo = 0;
+  demand.open(++demand.state.gen);
+  assert.strictEqual(fakeVideo.src, recordedUrl + '?live=1');
+  fakeVideo.onplaying();
+  demand.state.seekTo = 30;
+  demand.open(++demand.state.gen);
+  assert.strictEqual(fakeVideo.src, recordedUrl + '?behind=30');
+  fakeVideo.onplaying();
+  assert.strictEqual(endedPause.length, 0, 'both seeks use the original recording');
   assert.ok(demand.returnLive());
   assert.strictEqual(fakeVideo.src, liveUrl);
   assert.strictEqual(endedPause.length, 0, 'the worker holds the connection until live playback starts');
@@ -260,10 +269,20 @@ setTimeout(function () {
   assert.strictEqual(demand.state.paused, true);
   assert.strictEqual(canvas.className, 'on');
   demand.stop();
+  demand.play(ch, false);
+  fakeVideo.onplaying();
+  assert.ok(demand.startPause());
+  assert.ok(demand.resumePause(0), 'a jump to live can be queued before the worker replies');
+  pauseAnswer({ ok: true, url: recordedUrl });
+  assert.strictEqual(fakeVideo.src, recordedUrl + '?live=1');
+  fakeVideo.onplaying();
+  assert.strictEqual(demand.state.behindMs, 0);
+  assert.strictEqual(demand.state.paused, false);
+  demand.stop();
   fakeVideo.buffered = makeRanges([]);
   fakeVideo.currentTime = 0;
   fakeVideo.readyState = 1;
-  console.log('  ✓ On demand freezes immediately, queues Play and returns to live on the existing relay');
+  console.log('  ✓ On demand freezes immediately, seeks within the recording and returns to the relay on Stop');
 
   // One of the TV's own channels: opened by its address, then the next tuned on the same stream.
   (function () {

@@ -299,15 +299,17 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   one extra second for the decoder to find its start. Older bytes may
   already be outside the tail. The prefix and subsequent bytes go through
   the same TS parser and pipe. The first native open reads from the start
-  of the recording. An explicit seek, including `live=1`, uses the worker's
-  rolling six-second preroll.
+  of the recording. An explicit seek, including `live=1` from fast-forward
+  or the Back to live prompt, reopens the same recording with the worker's
+  rolling six-second preroll. The buffer remains available for rewinding.
   Home freezes the live video on Pause. With a readable frame, it holds
   the frame on the canvas while opening the native player muted and while
   paused, until playback advances. Where the frame cannot be copied, Home
   keeps the paused live decoder until Play.
   This mode requires a local relay. HTTPS streams that play directly on
-  older webOS releases cannot use it. The recording ends on channel change,
-  player exit, lease expiry, or returning to live by hand. A saved boolean
+  older webOS releases cannot use it. The recording ends on confirmed
+  channel change, player exit, lease expiry, or Stop. Stop reopens the
+  live relay before releasing the recorder. A saved boolean
   or a legacy POST to `/api/iptv/timeshift` maps true to Always and false to Off.
   Whether a channel is MPEG-TS is read from its address alone: it has to
   end in `.ts` (before any query), except for HDHomeRun and Tvheadend with

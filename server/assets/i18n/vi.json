@@ -1326,6 +1326,7 @@
  "home.tv.label": {"text": "Tên hiển thị trên hàng", "from": "Name on the row"},
  "home.tv.liveAsk": {"text": "Quay lại phát trực tiếp?", "from": "Back to live?"},
  "home.tv.liveAskDetail": {"text": "Nhấn OK để về trực tiếp. Nhấn Back để ở lại đây.", "from": "OK goes to live. Back stays here."},
+ "home.tv.liveAskRecording": {"text": "Nhấn OK để về trực tiếp và tiếp tục ghi. Nhấn Back để ở lại đây.", "from": "OK goes to live and keeps recording. Back stays here."},
  "home.tv.liveChannels": {"text": "{n} kênh trực tiếp", "from": "{n} live channels"},
  "home.tv.loadingGroup": {"text": "Đang đọc nhóm kênh…", "from": "Reading the group…"},
  "home.tv.m3u": {"text": "Liên kết M3U", "from": "M3U link"},

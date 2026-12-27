@@ -559,7 +559,7 @@
      * the row would reorder itself.
      */
     var player = { open: false, okDown: false, list: false, items: [], idx: 0, bandTimer: null, bandDetails: null, listTimer: null, group: 0, groups: [], lcol: 0,
-      digits: '', digitTimer: null, failed: false, askLive: false, askTimer: null, askZap: null,
+      digits: '', digitTimer: null, failed: false, askLive: false, askTimer: null, askAction: null,
       // Where Back opens the guide. A fresh entry has no previous guide position.
       fromGuide: null,
       // Opened from a tile of another row than IPTV's: that row, which closing goes back to.
@@ -1276,6 +1276,7 @@
       if (!player.open) return;
       radioArt();
       if (player.catchup) return catchupState(s);
+      if (player.askLive && tsRecording() && (s === 'playing' || s === 'reconnecting')) return renderBand();
       if (s !== 'format') endAskLive();
       if (s === 'playing') { player.failed = false; renderPmsg(); renderBand(); }
       else if (s === 'format') renderBand();
@@ -1380,7 +1381,7 @@
       // A paused picture is not left playing on the row.
       // Nor is a programme from the archive: the row's preview is the channel live.
       // From another row, that row's own tile is previewed again.
-      var keep = !elsewhere && !guide.open && !back && !player.catchup && h.layout().livePreview === true && tvStream.playing && !tvStream.paused && !document.hidden && it &&
+      var keep = !tsRecording() && !elsewhere && !guide.open && !back && !player.catchup && h.layout().livePreview === true && tvStream.playing && !tvStream.paused && !document.hidden && it &&
         // A station is kept only where it is heard.
         !(it.radio && previewMuted());
       endCatchup();
@@ -1675,7 +1676,7 @@
 
     // The recording opened again that many seconds behind live, 0 the live point.
     function tsReopen(behind) {
-      if (!behind && iptvPlayer.returnLive()) return showBand();
+      if (!behind && iptvPlayer.resumePause(0)) return showBand();
       if (!tvStream.timeshift) return;
       var it = tvStream.item, cb = tvStream.onState, gen = ++tvStream.gen;
       clearInterval(tvStream.watch);
@@ -1731,28 +1732,29 @@
       }, ZAP_DWELL_MS);
     }
 
-    // Back or Stop behind live, and changing channel from there: asked first,
-    // as the place in the recording is lost by it. zap: the channel's index
-    // asked about, or null for going back to live.
-    function askLive(zap) {
+    function askLive(onConfirm, changingChannel) {
       if (player.bandDetails) toggleBandDetails();
       player.askLive = true;
-      player.askZap = typeof zap === 'number' ? zap : null;
-      if (player.askZap === null) renderPmsg(t('home.tv.liveAsk', 'Back to live?'), t('home.tv.liveAskDetail', 'OK goes to live. Back stays here.'));
-      else renderPmsg(t('home.tv.zapAsk', 'Change channel?'), t('home.tv.zapAskDetail', 'The recording of this channel is lost. OK changes. Back stays here.'));
+      player.askAction = onConfirm;
+      if (changingChannel) renderPmsg(t('home.tv.zapAsk', 'Change channel?'), t('home.tv.zapAskDetail', 'The recording of this channel is lost. OK changes. Back stays here.'));
+      else renderPmsg(t('home.tv.liveAsk', 'Back to live?'), tsRecording()
+        ? t('home.tv.liveAskRecording', 'OK goes to live and keeps recording. Back stays here.')
+        : t('home.tv.liveAskDetail', 'OK goes to live. Back stays here.'));
       clearTimeout(player.askTimer);
       player.askTimer = setTimeout(function () { if (player.askLive) { endAskLive(); renderPmsg(); } }, ASK_MS);
     }
 
     function endAskLive() {
       player.askLive = false;
-      player.askZap = null;
+      player.askAction = null;
       clearTimeout(player.askTimer);
       player.askTimer = null;
     }
 
+    function tsRecording() { return !!(tvStream.pauseJob && !tvStream.pauseJob.returning); }
+
     function tsBehindLive() {
-      if (tvStream.pauseJob && !tvStream.pauseJob.returning) return true;
+      if (tsRecording() && tvStream.pauseJob.opening) return true;
       return tvStream.timeshift && (tvStream.paused || tvStream.seekTarget !== null || tsBehind() > TS_LIVE_S);
     }
 
@@ -1830,8 +1832,12 @@
     function zapTo(idx, confirmed, key) {
       if (!player.items.length) return;
       idx = (idx + player.items.length) % player.items.length;
-      // Behind live, the picture the recording holds goes with the channel.
-      if (!confirmed && idx !== player.idx && tsBehindLive()) { clearDigits(); return askLive(idx); }
+      if (tsRecording() && idx === player.idx) return;
+      // An on-demand recording is lost even at its live point.
+      if (!confirmed && idx !== player.idx && (tsRecording() || tsBehindLive())) {
+        clearDigits();
+        return askLive(function () { zapTo(idx, true); }, true);
+      }
       clearBand();
       if (idx !== player.idx && playerChannel()) player.prevId = playerChannel().id;
       player.idx = idx;
@@ -2019,12 +2025,18 @@
 
     function playerKey(k, repeat) {
       if (player.catchup && catchupKey(k)) return;
-      if (player.askLive) {
-        // OK goes to live, or changes channel; Back, or any other key, stays.
-        var zap = player.askZap;
+      if (k === KEY.stop && tsRecording()) {
         endAskLive();
         renderPmsg();
-        if (k === KEY.ok) return zap === null ? tsReopen(0) : zapTo(zap, true);
+        iptvPlayer.returnLive();
+        return showBand();
+      }
+      if (player.askLive) {
+        // OK goes to live, or changes channel; Back, or any other key, stays.
+        var action = player.askAction;
+        endAskLive();
+        renderPmsg();
+        if (k === KEY.ok) return action();
         return;
       }
       if (k === KEY.back) {
@@ -2035,7 +2047,7 @@
         if (player.list) return leavePick();
         // Back closes the band as it closes the list, and leaves for Home only with neither open.
         if (/\bband\b/.test($('player').className)) return toggleBand();
-        if (tsBehindLive()) return askLive();
+        if (tsBehindLive()) return askLive(function () { tsReopen(0); });
         if (player.catchup && player.catchup.prog.over) return backToLive();
         if (!player.catchup && backPrevious() && hasPrevious()) return previousChannel();
         if (player.fromGuide && keepBehindGuide() && guideAll().length) return togglePlayerGuide();
@@ -2055,7 +2067,7 @@
       // Pause on the remote is play too, on a remote with one button for both.
       if (k === KEY.pause) return tvStream.paused ? tsPlay() : tsPause();
       if (k === KEY.play) return tsPlay();
-      if (k === KEY.stop) return (tvStream.pauseJob || tsBehindLive()) ? askLive() : undefined;
+      if (k === KEY.stop) return tsBehindLive() ? askLive(function () { tsReopen(0); }) : undefined;
       if (k === KEY.yellow && !tvStream.switchable && canToggleBandDetails()) return toggleBandDetails();
       if (k === KEY.yellow || k === KEY.green || k === KEY.blue) return openPick(k === KEY.yellow ? 'format' : k === KEY.green ? 'audio' : 'text');
       // A remote's own previous-channel button goes back from a list too, once for a press held.
@@ -2231,7 +2243,7 @@
         closeList();
         var at = indexIn(player.items, row.item.id);
         // Outside the group channel up and down went through, as one reached by its number is.
-        if (at !== -1) { player.scope = null; zapTo(at, true); }
+        if (at !== -1) { player.scope = null; zapTo(at, !tsRecording()); }
         return;
       }
       if (kind === 'sport') {
@@ -2241,7 +2253,7 @@
         closeList();
         player.scope = null;
         var to = indexIn(player.items, ev.item.id);
-        if (to !== -1 && (player.catchup || to !== player.idx)) zapTo(to, true);
+        if (to !== -1 && (player.catchup || to !== player.idx)) zapTo(to, !tsRecording());
         return;
       }
       closeList();
@@ -3500,6 +3512,10 @@
     }
 
     function guideKey(k) {
+      if (player.open && k === KEY.stop && tsRecording()) {
+        closeGuide();
+        return playerKey(k);
+      }
       if (guideInfoClose()) return;
       if (k === KEY.back) return guideBack();
       if (k === KEY.prevChannel) return guidePrevious();
@@ -3557,12 +3573,16 @@
 
     // A programme on now plays its channel, one gone by plays from the archive if it has it; one to come sets a reminder or takes it off.
     // live: the channel itself, whatever programme is in focus.
-    function guideOpen(it, live) {
+    function guideOpen(it, live, confirmed) {
       if (!it) return;
       var p = live ? null : guideFocus(it), now = Date.now();
       if (p && p.start > now) return toggleReminder(it, p);
       var archived = p && p.end <= now && inArchive(it, p);
       if (p && p.end <= now && !archived) return toast(p.title, t('home.tv.finished', 'That has finished'), 'note');
+      if (!confirmed && player.open && tsRecording() && (archived || playerChannel().id !== it.id)) {
+        closeGuide();
+        return askLive(function () { guideOpen(it, live, true); }, true);
+      }
       // The guide stays as it is behind LG's Live TV, for the way back.
       if (!inPlayer(it)) return openTuner(it);
       if (player.open) {
@@ -4199,7 +4219,7 @@
             if (guide.open) closeGuide();
             player.scope = null;
             var to = indexIn(player.items, ev.item.id);
-            if (to !== -1 && (player.catchup || to !== player.idx)) zapTo(to, true);
+            if (to !== -1 && (player.catchup || to !== player.idx)) zapTo(to, !tsRecording());
           } else {
             guide.open = false; stopLongTitles();
             stageClass();
