@@ -131,6 +131,7 @@ assets/screensavers/veils/main.qml \
 assets/screensavers/veils/saver.json assets/screensavers/vitals/main.qml \
 assets/screensavers/vitals/saver.json assets/screensavers/vitals-tiles/main.qml \
 assets/screensavers/vitals-tiles/saver.json assets/screensavers/vortex/main.qml \
+lib/preview-mute.js \
 assets/screensavers/vortex/saver.json \
 assets/ui/screenshots.js lib/screenshots.js \
 lib/iptv-logos.js \

@@ -64,6 +64,7 @@ var usbPower = require('./lib/usbpower');
 var fastScreen = require('./lib/fastscreen');
 var fullscreen = require('./lib/fullscreen');
 var evenRate = require('./lib/evenrate');
+var previewMute = require('./lib/preview-mute');
 var inputType = require('./lib/inputtype');
 var signin = require('./lib/signin');
 var iconServer = require('./lib/iconserver');
@@ -1163,6 +1164,7 @@ if (!CLI_MODE) fullscreen.init({ execFile: execFile });
 // Before the screen savers, which it changes as they are written out.
 fastScreen.init({ setting: CONFIG.screen120Hz, stateDir: __dirname, onChanged: function () { screensavers.restageScreensaver(); } });
 evenRate.init({ setting: CONFIG.radio60Hz });
+previewMute.init({ luna: luna });
 screensavers.init({
   luna: luna,
   nowPlaying: nowPlaying,

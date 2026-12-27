@@ -826,6 +826,28 @@ the `service/webos-*` types in `/usr/lib/libcbe.so` are `broadcast`,
 2 s. There is no `com.webos.service.videooutput` either, so a channel playing
 in the page reports no signal.
 
+Measured on a C8 (webOS 4.4.3) on 26 December 2026, from the audio driver's
+mute state, a tuner's channel playing in a page's `<video>`:
+
+- `muted`, `volume = 0` and `audioTracks[0].enabled = false` change nothing:
+  the channel is still heard. There is no `utp.broadcast/setAudioMute` and no
+  `avmutemanager/setAvMute`.
+- `com.webos.service.tv.avblock/startMute { context: <mediaId>, muteOwner,
+  audio: true, video: false }` mutes that stream alone, its picture playing on;
+  `stopMute` with the same values undoes it. The TV calls both itself as a
+  channel starts, with an owner of its own, and does not undo another's.
+- The TV answers `returnValue: true` before the sound is joined to the stream,
+  and then loses the mute. Over 8 channel changes, a call 0.05 to 0.10 s after
+  the sound of the old channel closed was lost each time (3 of 3), and one
+  after 0.20 to 0.82 s held (5 of 5). The sound opens after 1.2 to 2.7 s.
+  `playing` fires at about that close. Two `startMute` calls need one
+  `stopMute`.
+- The mute goes with the stream: a new channel has a new `mediaId`, and the
+  old one then answers `Invalid Context`.
+- An input (`ext://hdmi:1`) is the same: heard although `muted`, and silenced
+  by `startMute` with its `mediaId`, confirmed by ear with an Apple TV.
+- A page's own bridge gets `Denied method call`; `luna-send` as root works.
+
 ## IPTV streams in a web page (G3, webOS 9.2.2)
 
 Measured on 31 October 2026 on an OLED55G36LA from Glasshouse Home's page,
