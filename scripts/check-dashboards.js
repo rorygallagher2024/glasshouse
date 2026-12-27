@@ -7843,7 +7843,8 @@ async function visitTvChannels(browser, base, problems) {
     }
     if (url.pathname.endsWith('/tune')) { posts.push(post); return reply({ ok: true, url: 'tv://7_1' }); }
     if (url.pathname.endsWith('/play')) { posts.push(post); return reply({ ok: true }); }
-    if (url.pathname.endsWith('/playlists')) return reply({ ok: true, writable: true, canOpen: true, lineup: tuner.on ? 2 : 0, playlists: [], tuner });
+    if (url.pathname.endsWith('/playlists')) return reply({ ok: true, writable: true, canOpen: true, lineup: tuner.on ? 2 : 0, playlists: [], tuner,
+      nowPlaying: tuner.on ? { id: own[0].id, name: own[0].name } : null });
     if (url.pathname.endsWith('/lineup')) {
       const guide = mixed || page.url().includes('/assets/home.html');
       return reply({ ok: true, revision: 1, channels: guide ? [web].concat(own) : tuner.on ? own : [], favourites: [], lists: [], max: 4000, maxFavourites: 60,
@@ -7891,6 +7892,10 @@ async function visitTvChannels(browser, base, problems) {
     // On cards: what is on, read for them alone, and Satellite by the name while other channels are listed too.
     const card = id => page.locator(`.iptv-ch-card[data-id="${id}"]`);
     if (!await waitUntil(page, async () => /The Lighthouse/.test(await card('p0000000000:t1').textContent()))) fail('a satellite card does not say what is on');
+    const playing = page.locator('#iptv-playing');
+    await page.fill('#iptv-watch-q', 'Harbour Two');
+    if (await card(own[0].id).count() || !await playing.isVisible() || !(await playing.textContent()).includes('The Lighthouse')) fail('search lost the programme playing on the TV');
+    await page.click('#iptv-watch-clear');
     if (cards[0] !== 't1,t2') fail('the cards asked for the listings of ' + cards[0]);
     if (/Satellite/.test(await card('p0000000000:t1').textContent())) fail('Satellite is said on each card where nothing else is listed');
     mixed = true;

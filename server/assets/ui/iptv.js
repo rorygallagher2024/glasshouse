@@ -290,10 +290,11 @@ function iptvFilteredChannels() {
   const needle = iptvFold(iptvWatchQuery.trim());
   if (!needle) return list;
   const terms = needle.split(/\s+/).filter(Boolean);
+  const now = Date.now();
   return list.filter(c => {
-    const g = homeTvGuide[c.id];
-    const nowTitle = g && g[0] ? g[0].title : '';
-    const nextTitle = g && g[1] ? g[1].title : '';
+    const { progNow, progNext } = iptvProgrammePair(c.id, now);
+    const nowTitle = progNow && progNow.title;
+    const nextTitle = progNext && progNext.title;
     const hay = iptvFold([c.number, c.name, c.group, nowTitle, nextTitle].filter(Boolean).join(' '));
     return terms.every(w => hay.indexOf(w) !== -1);
   });
@@ -319,11 +320,18 @@ function renderIptvWatchChips() {
     <span${c.raw ? ' translate="no"' : ''}>${esc(c.label)}</span><span class="chip-n num">${esc(c.count.toLocaleString())}</span></button>`).join('');
 }
 
-// What is on a channel, for its card, or else the group under its name (sub), with the card's height class.
+// Listings can start in the future, or roll over between guide refreshes.
+function iptvProgrammePair(id, now) {
+  const guide = homeTvGuide[id] || [];
+  // Playback status may still name a programme hidden in the guide settings.
+  return {
+    progNow: guide.find(p => p && p.start <= now && now < p.end),
+    progNext: guide.find(p => p && p.start > now)
+  };
+}
+
 function iptvCardProgramme(c, now, sub) {
-  const g = homeTvGuide[c.id];
-  const progNow = g && g[0] && g[0].end > now ? g[0] : null;
-  const progNext = g && g[1] ? g[1] : (g && g[0] && g[0].start > now ? g[0] : null);
+  const { progNow, progNext } = iptvProgrammePair(c.id, now);
   const pct = progNow && progNow.end > progNow.start
     ? Math.max(0, Math.min(100, Math.round(((now - progNow.start) / (progNow.end - progNow.start)) * 100)))
     : 0;
@@ -338,7 +346,7 @@ function iptvCardProgramme(c, now, sub) {
     : '';
   // Only a programme fills the card's height; a name, or a name and its group, keeps it short.
   const fill = !progHtml ? ' bare' : (progNow || progNext) ? '' : ' slim';
-  return { html: progHtml, fill };
+  return { html: progHtml, fill, progNow };
 }
 
 // Where the lineup mixes the TV's own channels with others, each says so by its name, but not under a filter that is them alone.
@@ -387,6 +395,7 @@ function iptvTvNowPaint(channels) {
   const box = q('iptv-watch-results');
   if (!box) return;
   const cards = {}, now = Date.now();
+  if (homeTv && homeTv.nowPlaying && channels.some(c => c.id === homeTv.nowPlaying.id)) renderIptvPlaying(now);
   box.querySelectorAll('.iptv-ch-card[data-id]').forEach(el => { cards[el.dataset.id] = el; });
   channels.forEach(c => {
     const el = cards[c.id];
@@ -398,6 +407,34 @@ function iptvTvNowPaint(channels) {
   });
 }
 
+// The channel on the TV stays in view even when a search hides its card.
+function renderIptvPlaying(now) {
+  const panel = q('iptv-playing');
+  if (!panel) return;
+  const live = homeTv && homeTv.nowPlaying;
+  const channel = live && homeTvLineup && !iptvTvStandby() && homeTvLineup.channels.find(c => c.id === live.id);
+  panel.hidden = !channel || channel.radio || channel.locked || channel.unplayable;
+  if (panel.hidden) {
+    panel.textContent = '';
+    panel.playingHtml = '';
+    return;
+  }
+  const { html, progNow } = iptvCardProgramme(channel, now, '');
+  const showLogo = channel.logo && (!homeLayout || homeLayout.showTvLogos !== false);
+  const title = [channel.number, channel.name].filter(Boolean).join(' · ');
+  const content = `
+    ${showLogo ? `<span class="iptv-ch-logo"><img src="${esc(api(channel.logo))}" alt="" onerror="this.parentNode.hidden=true"></span>` : ''}
+    <div class="iptv-ch-body">
+      <div class="iptv-ch-head">
+        <span class="iptv-ch-st on"><span class="iptv-dot ok" aria-hidden="true"></span>${esc(t('home.tv.watchPlaying', 'Playing'))}</span>
+        ${progNow ? `<span class="iptv-ch-name" translate="no">${esc(title)}</span>` : ''}
+      </div>
+      ${progNow ? '' : `<div class="iptv-hero-title" translate="no">${esc(title)}</div>`}
+      ${html}
+    </div>`;
+  if (content !== panel.playingHtml) panel.innerHTML = panel.playingHtml = content;
+}
+
 function renderIptvWatchGrid() {
   const box = q('iptv-watch-results');
   if (!box || !homeTvLineup) return;
@@ -407,6 +444,7 @@ function renderIptvWatchGrid() {
   const showGroup = iptvWatchFilter.indexOf('sec:') !== 0 && (homeTvLineup.sections || []).filter(s => s.count > 0).length > 1;
   const showLogos = !homeLayout || homeLayout.showTvLogos !== false;
   const now = Date.now();
+  renderIptvPlaying(now);
   const standby = iptvTvStandby();
   const activeId = (!standby && homeTv && homeTv.nowPlaying && homeTv.nowPlaying.id) || '';
   const usable = iptvWritable() && !standby && !!(homeTv && homeTv.canOpen);
@@ -1055,6 +1093,7 @@ function renderHomeTv() {
         : t('home.tvm.entryNoStar', '{n} channels in the lineup. Manage channels is where to put some on Glasshouse Home’s IPTV row.', { n: shownLineup.toLocaleString() })) + hiddenNote;
     heroHtml = `<div class="iptv-hero">
       <div class="iptv-hero-top">
+        <div id="iptv-playing" hidden></div>
         <div class="iptv-hero-info">
           <div class="iptv-hero-title">${esc(t('tab.iptv', 'TV & Radio'))}</div>
           <div class="iptv-hero-desc">${esc(heroDesc)}</div>
