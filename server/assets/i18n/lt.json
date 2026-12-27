@@ -4311,7 +4311,7 @@
  "srv.picture.galleryLocked": {"from": "picture mode is locked while in Gallery", "text": "galerijos režime vaizdo režimas užrakintas"},
  "srv.pointer.unavailable": {"from": "pointer input is unavailable", "text": "žymeklio įvestis nepasiekiama"},
  "srv.port.inUse": {"from": "Another service on the TV is already using that port", "text": "Šį prievadą jau naudoja kita televizoriaus paslauga"},
- "srv.port.invalid": {"from": "The port must be a number from 1024 to 65533, other than 9996 to 9998", "text": "Prievadas turi būti skaičius nuo 1024 iki 65533, išskyrus 9996–9998"},
+ "srv.port.invalid": {"from": "The port must be a number from 1024 to 65532, other than 9995 to 9998", "text": "Prievadas turi būti skaičius nuo 1024 iki 65532, išskyrus 9995–9998"},
  "srv.power.alwaysReady": {"from": "Always Ready", "text": "Always Ready"},
  "srv.power.off": {"from": "Off", "text": "Išjungtas"},
  "srv.power.on": {"from": "On", "text": "Įjungtas"},

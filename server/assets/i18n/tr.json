@@ -4003,7 +4003,7 @@
  "srv.picture.galleryLocked": {"from": "picture mode is locked while in Gallery", "text": "Galeri modundayken görüntü modu kilitlidir"},
  "srv.pointer.unavailable": {"from": "pointer input is unavailable", "text": "işaretçi girişi kullanılamıyor"},
  "srv.port.inUse": {"from": "Another service on the TV is already using that port", "text": "TV'deki başka bir hizmet bu portu zaten kullanıyor"},
- "srv.port.invalid": {"from": "The port must be a number from 1024 to 65533, other than 9996 to 9998", "text": "Port, 9996–9998 dışında 1024 ile 65533 arasında bir sayı olmalıdır"},
+ "srv.port.invalid": {"from": "The port must be a number from 1024 to 65532, other than 9995 to 9998", "text": "Port, 9995–9998 dışında 1024 ile 65532 arasında bir sayı olmalıdır"},
  "srv.power.alwaysReady": {"from": "Always Ready", "text": "Always Ready"},
  "srv.power.off": {"from": "Off", "text": "Kapalı"},
  "srv.power.on": {"from": "On", "text": "Açık"},

@@ -4432,7 +4432,7 @@
   "srv.picture.galleryLocked": {"text": "Beeldmodus is vergrendeld terwijl Galerij actief is", "from": "picture mode is locked while in Gallery"},
   "srv.pointer.unavailable": {"text": "Aanwijzerinvoer is niet beschikbaar", "from": "pointer input is unavailable"},
   "srv.port.inUse": {"text": "Een andere service op de tv gebruikt deze poort al.", "from": "Another service on the TV is already using that port"},
-  "srv.port.invalid": {"text": "De poort moet een getal zijn van 1024 tot en met 65533, behalve 9996 tot en met 9998.", "from": "The port must be a number from 1024 to 65533, other than 9996 to 9998"},
+  "srv.port.invalid": {"text": "De poort moet een getal zijn van 1024 tot en met 65532, behalve 9995 tot en met 9998.", "from": "The port must be a number from 1024 to 65532, other than 9995 to 9998"},
   "srv.power.alwaysReady": {"text": "Always Ready", "from": "Always Ready"},
   "srv.power.off": {"text": "Uit", "from": "Off"},
   "srv.power.on": {"text": "Aan", "from": "On"},

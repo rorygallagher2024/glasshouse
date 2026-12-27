@@ -1834,7 +1834,7 @@
  "srv.piccap.refused": {"text": "PicCap ha rifiutato la richiesta", "from": "PicCap refused the request"},
  "srv.piccap.unavailable": {"text": "PicCap non è disponibile", "from": "PicCap is not available"},
  "srv.port.inUse": {"text": "Un altro servizio sulla TV usa già quella porta", "from": "Another service on the TV is already using that port"},
- "srv.port.invalid": {"text": "La porta deve essere un numero da 1024 a 65533, escluse da 9996 a 9998", "from": "The port must be a number from 1024 to 65533, other than 9996 to 9998"},
+ "srv.port.invalid": {"text": "La porta deve essere un numero da 1024 a 65532, escluse da 9995 a 9998", "from": "The port must be a number from 1024 to 65532, other than 9995 to 9998"},
  "srv.power.alwaysReady": {"text": "Always Ready", "from": "Always Ready"},
  "srv.power.off": {"text": "Spenta", "from": "Off"},
  "srv.power.on": {"text": "Accesa", "from": "On"},

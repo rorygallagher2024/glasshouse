@@ -1636,7 +1636,7 @@
  "srv.piccap.refused": {"text": "PicCap отклонил запрос", "from": "PicCap refused the request"},
  "srv.piccap.unavailable": {"text": "PicCap недоступен", "from": "PicCap is not available"},
  "srv.port.inUse": {"text": "Этот порт уже занят другой службой на телевизоре", "from": "Another service on the TV is already using that port"},
- "srv.port.invalid": {"text": "Порт должен быть числом от 1024 до 65533, кроме 9996–9998", "from": "The port must be a number from 1024 to 65533, other than 9996 to 9998"},
+ "srv.port.invalid": {"text": "Порт должен быть числом от 1024 до 65532, кроме 9995–9998", "from": "The port must be a number from 1024 to 65532, other than 9995 to 9998"},
  "srv.power.alwaysReady": {"text": "Постоянная готовность", "from": "Always Ready"},
  "srv.power.off": {"text": "Выкл.", "from": "Off"},
  "srv.power.on": {"text": "Вкл.", "from": "On"},

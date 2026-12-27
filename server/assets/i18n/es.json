@@ -2321,7 +2321,7 @@
  "srv.home.wallUploadTimeout": {"text": "La subida del fondo agotó el tiempo de espera.", "from": "The wallpaper upload timed out."},
  "srv.home.wallUploading": {"text": "Espera a que termine la subida del fondo.", "from": "Wait for the wallpaper upload to finish."},
  "srv.port.inUse": {"text": "Otro servicio de la TV ya está usando ese puerto", "from": "Another service on the TV is already using that port"},
- "srv.port.invalid": {"text": "El puerto debe ser un número de 1024 a 65533, salvo de 9996 a 9998", "from": "The port must be a number from 1024 to 65533, other than 9996 to 9998"},
+ "srv.port.invalid": {"text": "El puerto debe ser un número de 1024 a 65532, salvo de 9995 a 9998", "from": "The port must be a number from 1024 to 65532, other than 9995 to 9998"},
  "srv.saver.noClose": {"text": "la TV no quiso cerrar el salvapantallas: {error}", "from": "the TV would not close the screen saver: {error}"},
  "srv.saver.playing": {"text": "la TV no inicia un salvapantallas mientras hay algo reproduciéndose", "from": "the TV does not start a screen saver while something is playing"},
  "srv.saver.unknownPlayback": {"text": "la TV no pudo comprobar si hay algo reproduciéndose", "from": "the TV could not check whether anything is playing"},

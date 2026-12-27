@@ -1779,7 +1779,7 @@
  "srv.piccap.refused": {"text": "رفض تطبيق PicCap الطلب", "from": "PicCap refused the request"},
  "srv.piccap.unavailable": {"text": "تطبيق PicCap غير متاح", "from": "PicCap is not available"},
  "srv.port.inUse": {"text": "توجد خدمة أخرى على التلفاز تستخدم هذا المنفذ بالفعل", "from": "Another service on the TV is already using that port"},
- "srv.port.invalid": {"text": "يجب أن يكون المنفذ رقماً بين 1024 و65533 (باستثناء 9996 إلى 9998)", "from": "The port must be a number from 1024 to 65533, other than 9996 to 9998"},
+ "srv.port.invalid": {"text": "يجب أن يكون المنفذ رقماً بين 1024 و65532 (باستثناء 9995 إلى 9998)", "from": "The port must be a number from 1024 to 65532, other than 9995 to 9998"},
  "srv.power.alwaysReady": {"text": "جاهز دائماً (Always Ready)", "from": "Always Ready"},
  "srv.power.off": {"text": "إيقاف", "from": "Off"},
  "srv.power.on": {"text": "تشغيل", "from": "On"},

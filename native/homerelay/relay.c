@@ -1,12 +1,13 @@
 /*
  * homerelay: takes the remote's Home button before LG's compositor sees it, on
- * TVs with no remote key filters (webOS 2 and 3).
+ * TVs with no remote key filters (webOS 2 and 3). Started as "homerelay volume"
+ * it takes the volume keys instead and leaves Home alone, for webOS 5 and later.
  *
  * The Magic Remote shows up as two input devices with the same capabilities,
  * "LGE M-RCU - Builtin [0]", which the remote's events arrive on, and
  * "LGE M-RCU - Builtin [1]" beside it. This holds [0] exclusively (EVIOCGRAB)
- * and writes every event except Home into [1], where the compositor reads
- * them as before. Home is reported on stdout instead.
+ * and writes every event except the keys it takes into [1], where the compositor
+ * reads them as before. Those are reported on stdout instead.
  *
  * Where the standard IR remote ("LGE RCU") and "LGE Simple Premium" are also
  * present, "LGE RCU" is held the same way and its events written into
@@ -20,7 +21,8 @@
  * stdin, one byte each: P keeps it running (with none for 2 s it lets go, with
  * a 10 s grace after waking from Quick Start+ suspend), Q stops it.
  * stdout, one line each: DEVICE <path> <name>, READY, HOME 1, HOME 0,
- * RELEASED (three quick Home taps), FAIL <why>, EXIT <code>.
+ * RELEASED (three quick Home taps), FAIL <why>, EXIT <code>. For the volume
+ * keys, MODE volume before READY, then VOL 1 or VOL -1 for each press and repeat.
  *
  * Whatever way it ends, the kernel drops the grab when the process exits, so
  * the remotes go back to LG.
@@ -169,6 +171,16 @@ static int any_key_down(int fd) {
   return 0;
 }
 
+/*
+ * The IR receiver leaves Power down after it wakes the TV, and lifts it only
+ * just before the next press (a C3, webOS 11.2.0), so waiting for it would
+ * keep the relay off until then.
+ */
+static int power_left_down(int fd) {
+  unsigned char keys[256] = {0};
+  return ioctl(fd, KEYSTATE(sizeof keys), keys) >= 0 && only_key_down(keys, sizeof keys, POWER_KEY);
+}
+
 static int key_supported(const unsigned char *bits, int code) {
   return code >= 0 && code < 2048 && ((bits[code / 8] >> (code % 8)) & 1);
 }
@@ -209,9 +221,10 @@ static int read_commands(uint64_t *last_keepalive) {
 /*
  * Before the grab: wait (up to 5 s, answering keepalives) until no key is
  * down on either device, and drop what is queued on the source, which LG has
- * already had. A key grabbed mid-press would never be lifted for LG.
+ * already had. A key grabbed mid-press would never be lifted for LG. ir: this
+ * is the standard remote's pair, where Power still down by then is left so.
  */
-static int wait_until_idle(int in, int out, uint64_t *last_keepalive) {
+static int wait_until_idle(int in, int out, uint64_t *last_keepalive, int ir) {
   uint64_t deadline = now_ms() + 5000;
   for (;;) {
     struct ev queued[64];
@@ -219,7 +232,7 @@ static int wait_until_idle(int in, int out, uint64_t *last_keepalive) {
     int held_in = any_key_down(in), held_out = any_key_down(out);
     if (held_in < 0 || held_out < 0) return SOURCE_GONE;
     if (!held_in && !held_out) return 0;
-    if (now_ms() >= deadline) return KEYS_HELD;
+    if (now_ms() >= deadline) return ir && !held_out && power_left_down(in) ? 0 : KEYS_HELD;
     if (now_ms() - *last_keepalive > KEEPALIVE_MS) return KEEPALIVE;
     struct pollfd p = {0, POLLIN, 0};
     if (poll(&p, 1, 50) > 0) {
@@ -231,7 +244,8 @@ static int wait_until_idle(int in, int out, uint64_t *last_keepalive) {
   }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+  int volume = argc > 1 && !strcmp(argv[1], "volume");
   signal(SIGPIPE, SIG_IGN);
   signal(SIGTERM, on_signal);
   signal(SIGINT, on_signal);
@@ -245,6 +259,7 @@ int main(void) {
     return RUNNING;
   }
 
+  if (volume) report("MODE volume\n");
   int out = find_device(SIBLING, O_RDWR);
   if (out < 0) { report("FAIL no-sibling\n"); return NO_SIBLING; }
   int in = find_device(SOURCE, O_RDONLY);
@@ -263,8 +278,8 @@ int main(void) {
   }
 
   uint64_t last_keepalive = now_ms();
-  int reason = wait_until_idle(in, out, &last_keepalive);
-  if (!reason && !stopping && ir_in >= 0) reason = wait_until_idle(ir_in, ir_out, &last_keepalive);
+  int reason = wait_until_idle(in, out, &last_keepalive, 0);
+  if (!reason && !stopping && ir_in >= 0) reason = wait_until_idle(ir_in, ir_out, &last_keepalive, 1);
   if (reason || stopping) {
     if (reason == KEYS_HELD) report("FAIL keys-held\n");
     report("EXIT %d\n", reason);
@@ -285,6 +300,7 @@ int main(void) {
   report("READY\n");
 
   struct filter f = {0}, irf = {0};
+  f.volume = irf.volume = volume;
   int ir_pass = -1;
   uint64_t ir_pass_since = 0;
   uint64_t last_turn = boot_ms(), grace_until = 0;
@@ -347,6 +363,8 @@ int main(void) {
           switch (a) {
             case HOME_DOWN: report("HOME 1\n"); break;
             case HOME_UP: report("HOME 0\n"); break;
+            case VOL_UP: report("VOL 1\n"); break;
+            case VOL_DOWN: report("VOL -1\n"); break;
             case DROP: break;
             case RELEASE:
               if (e[i].code == HOME_KEY) {
@@ -375,6 +393,8 @@ int main(void) {
       switch (filter_event(&f, &e[i], now_ms())) {
         case HOME_DOWN: report("HOME 1\n"); break;
         case HOME_UP: report("HOME 0\n"); break;
+        case VOL_UP: report("VOL 1\n"); break;
+        case VOL_DOWN: report("VOL -1\n"); break;
         case DROP: break;
         case RELEASE:
           if (e[i].code == HOME_KEY) {

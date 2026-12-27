@@ -30,12 +30,15 @@ function setup(name) {
   sonos.forget();
 }
 
+// Kept between requests, as the agent's is: a reset while idle must not be thrown.
+var socket = new EventEmitter();
 http.request = function (options, onResponse) {
   assert.strictEqual(options.host, target.host);
   assert.strictEqual(options.port, 1400);
   var req = new EventEmitter();
   req.abort = function () {};
   req.end = function (data) {
+    req.emit('socket', socket);
     var body, action = options.headers.SOAPACTION;
     if (options.path === '/xml/device_description.xml') {
       described++;
@@ -46,19 +49,36 @@ http.request = function (options, onResponse) {
       body = '<CurrentURI>' + source + '</CurrentURI>';
     } else {
       assert.strictEqual(options.path, '/MediaRenderer/RenderingControl/Control');
-      var loud = /Loudness/.test(action);
-      var type = loud ? 'Loudness' : /<EQType>(\w+)<\/EQType>/.exec(data)[1];
-      if (loud) assert(/<Channel>Master<\/Channel>/.test(data));
-      if (/#Set/.test(action)) {
-        var tag = loud ? 'DesiredLoudness' : 'DesiredValue';
-        var value = new RegExp('<' + tag + '>([01])</' + tag + '>').exec(data)[1];
-        writes.push([type, value]);
-        if (!ignoreWrite) settings[type] = value;
+      if (/#SetRelativeVolume/.test(action)) {
+        var adj = Number(/<Adjustment>(-?\d+)<\/Adjustment>/.exec(data)[1]);
+        writes.push(['RelativeVolume', adj]);
+        settings.Volume = Math.max(0, Math.min(100, (settings.Volume || 20) + adj));
+        body = '<NewVolume>' + settings.Volume + '</NewVolume>';
+      } else if (/#SetVolume/.test(action)) {
+        var dv = Number(/<DesiredVolume>(\d+)<\/DesiredVolume>/.exec(data)[1]);
+        writes.push(['Volume', dv]);
+        settings.Volume = dv;
+        body = '<Response/>';
+      } else if (/#SetMute/.test(action)) {
+        var dm = /<DesiredMute>([01])<\/DesiredMute>/.exec(data)[1];
+        writes.push(['Mute', dm]);
+        settings.Mute = dm;
         body = '<Response/>';
       } else {
-        reads.push(type);
-        var field = loud ? 'CurrentLoudness' : 'CurrentValue';
-        body = '<' + field + '>' + settings[type] + '</' + field + '>';
+        var loud = /Loudness/.test(action);
+        var type = loud ? 'Loudness' : /<EQType>(\w+)<\/EQType>/.exec(data)[1];
+        if (loud) assert(/<Channel>Master<\/Channel>/.test(data));
+        if (/#Set/.test(action)) {
+          var tag = loud ? 'DesiredLoudness' : 'DesiredValue';
+          var value = new RegExp('<' + tag + '>([01])</' + tag + '>').exec(data)[1];
+          writes.push([type, value]);
+          if (!ignoreWrite) settings[type] = value;
+          body = '<Response/>';
+        } else {
+          reads.push(type);
+          var field = loud ? 'CurrentLoudness' : 'CurrentValue';
+          body = '<' + field + '>' + settings[type] + '</' + field + '>';
+        }
       }
     }
     var res = new EventEmitter();
@@ -243,6 +263,26 @@ steps.push(function (next) {
             next();
           });
         });
+      });
+    });
+  });
+});
+
+steps.push(function (next) {
+  setup('Sonos Beam (Gen 2)');
+  sonos.setRelativeVolume(target, 1, function (err, r) {
+    assert.ifError(err);
+    assert.strictEqual(r.level, 21);
+    sonos.setVolume(target, 35, function (err2, r2) {
+      assert.ifError(err2);
+      assert.strictEqual(r2.level, 35);
+      sonos.setMute(target, true, function (err3, r3) {
+        assert.ifError(err3);
+        assert.strictEqual(r3.muted, true);
+        assert.deepEqual(writes, [['RelativeVolume', 1], ['Volume', 35], ['Mute', '1']]);
+        socket.emit('error', new Error('reset while idle'));
+        assert.strictEqual(socket.listeners('error').length, 1, 'one listener, however many requests');
+        next();
       });
     });
   });

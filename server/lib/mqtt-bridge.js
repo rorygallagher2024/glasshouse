@@ -63,6 +63,8 @@ var onCameraEvent = null;
 var iptvFrontChanged = function () {};
 var iptvLineupChanged = function () {};
 var tvChanged = function (_ev) {};
+/** @type {function(): ({level: number | null, muted: boolean} | null)} */
+var directVolumeFn = function () { return null; };
 var publishNow = function () {};
 
 var MQTT_STATUS = {
@@ -567,6 +569,13 @@ function setupHomeAssistant() {
       }
       s.picture_profile = profile;
       liveState.reconcile(s);
+      // A Sonos set in the TV's place is what Home Assistant's volume and mute set, so its level is what they show.
+      var direct = directVolumeFn();
+      if (direct) {
+        s.volume = direct.level;
+        s.muted = direct.muted;
+        s.volume_control = 'level';
+      }
       s.tvOff = tvOff;
       s.watch = history.summary();
       /*
@@ -1109,6 +1118,7 @@ function setupHomeAssistant() {
 
 function init(deps) {
   deps = deps || {};
+  if (typeof deps.directVolume === 'function') directVolumeFn = deps.directVolume;
   CONFIG = deps.config || {};
   TVWEB_VERSION = deps.version || '';
   luna = deps.luna || null;

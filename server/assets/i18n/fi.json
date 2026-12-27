@@ -3701,7 +3701,7 @@
  "srv.piccap.refused": {"from": "PicCap refused the request", "text": "PicCap hylkäsi pyynnön"},
  "srv.piccap.unavailable": {"from": "PicCap is not available", "text": "PicCap ei ole käytettävissä"},
  "srv.port.inUse": {"from": "Another service on the TV is already using that port", "text": "Jokin toinen TV:n palvelu käyttää jo tätä porttia"},
- "srv.port.invalid": {"from": "The port must be a number from 1024 to 65533, other than 9996 to 9998", "text": "Portin on oltava luku väliltä 1024–65533, muu kuin 9996–9998"},
+ "srv.port.invalid": {"from": "The port must be a number from 1024 to 65532, other than 9995 to 9998", "text": "Portin on oltava luku väliltä 1024–65532, muu kuin 9995–9998"},
  "srv.power.alwaysReady": {"from": "Always Ready", "text": "Always Ready"},
  "srv.power.off": {"from": "Off", "text": "Pois"},
  "srv.power.on": {"from": "On", "text": "Päällä"},

@@ -1636,7 +1636,7 @@
  "srv.piccap.refused": {"text": "A PicCap elutasította a kérést", "from": "PicCap refused the request"},
  "srv.piccap.unavailable": {"text": "A PicCap nem érhető el", "from": "PicCap is not available"},
  "srv.port.inUse": {"text": "Ezt a portot már egy másik szolgáltatás használja a TV-n", "from": "Another service on the TV is already using that port"},
- "srv.port.invalid": {"text": "A portnak 1024 és 65533 közötti számnak kell lennie, a 9996-9998 tartomány kivételével", "from": "The port must be a number from 1024 to 65533, other than 9996 to 9998"},
+ "srv.port.invalid": {"text": "A portnak 1024 és 65532 közötti számnak kell lennie, a 9995-9998 tartomány kivételével", "from": "The port must be a number from 1024 to 65532, other than 9995 to 9998"},
  "srv.power.alwaysReady": {"text": "Always Ready", "from": "Always Ready"},
  "srv.power.off": {"text": "Ki", "from": "Off"},
  "srv.power.on": {"text": "Be", "from": "On"},
