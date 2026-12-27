@@ -311,6 +311,16 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   channel change, player exit, lease expiry, or Stop. Stop reopens the
   live relay before releasing the recorder. A saved boolean
   or a legacy POST to `/api/iptv/timeshift` maps true to Always and false to Off.
+- **Not covered by On demand**, with possible ways:
+  - *https below Node 12.* The limit is Node 0.12's certificate store. The
+    official 0.12.2 build (x64) rejects github.com; 8.12.0 verifies it, and
+    reaches TLS 1.2 servers but not TLS 1.3-only ones. So the relay could
+    carry https itself from Node 8, fetch it through the TV's curl below
+    that, and leave the channel to the TV's player where either fails.
+    Not built: no https `.ts` channel was found among the sources tried.
+  - *HLS.* The player fetches the segments itself, so there is no relayed
+    stream to record. The server would have to fetch or pass through the
+    playlist and segments, where the https question comes up again.
   Whether a channel is MPEG-TS is read from its address alone: it has to
   end in `.ts` (before any query), except for HDHomeRun and Tvheadend with
   a login. An MPEG-TS stream at any other address plays directly, without

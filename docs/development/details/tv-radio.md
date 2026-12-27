@@ -455,12 +455,26 @@ However often a channel is opened at once (the TV’s player opens one up to thr
 
 ### Pause live IPTV
 
-With the switch of that name enabled on the **TV & Radio** tab (off by default) and a USB stick in the TV, **Pause** on the remote pauses a channel played full screen, and **Play** or Pause again goes on from the same picture. The stick must be formatted FAT32 or exFAT, with at least 512 MB free. Only MPEG-TS channels can pause (**Yellow** switches a provider's channel to MPEG-TS); previews on the row and HLS channels are never recorded.
+**Pause live IPTV** on the **TV & Radio** tab is **Off** (the default), **On demand** or **Always**. A switch that was on before stays on as **Always**. Pausing needs a USB stick formatted FAT32 or exFAT with at least 512 MB free, and an MPEG-TS channel played full screen: an address ending in `.ts`, an HDHomeRun, or Tvheadend with a login (**Yellow** switches a provider's channel to MPEG-TS). Previews on the row and HLS channels are never recorded.
 
-* **Recording:** While a channel plays full screen, the TV records it to the stick, up to 2 GB (about half an hour of an HD channel), and deletes the recording when the channel stops, changes or the TV goes to standby. The stick is written for as long as a channel plays, about 3 GB an hour, which wears a cheap stick sooner.
+| | On demand | Always |
+|---|---|---|
+| Records from | **Pause** | the moment the channel plays full screen |
+| While watching | No recording; up to 4 MB of the stream held in memory | A recording process, and writing to the stick |
+| Rewind reaches back to | about the pause | the start of the recording |
+
+**Pause** freezes the picture, and **Play** or Pause again goes on.
+
+* **Recording:** Up to 2 GB (about half an hour of an HD channel), deleted when the channel stops, changes or the TV goes to standby. About 3 GB an hour is written while recording, which wears a cheap stick sooner.
 * **Left / Right:** Go 30 seconds back or forward in what was recorded, back as far as the stick holds and forward as far as live, with a moment's reconnect at each jump. The channel list is on **OK** for such a channel.
-* **Back:** Behind live, asks "Back to live?": **OK** goes to the live point and Back again stays. At the live point Back closes the player as ever. A remote's **Stop** asks the same, and changing channel from behind live asks "Change channel?" the same way, as the recording goes with the channel.
+* **Back:** Behind live, asks "Back to live?": **OK** goes to the live point and Back again stays. At the live point Back closes the player as ever. Changing channel from behind live asks "Change channel?", as the recording goes with the channel.
+* **Stop:** With **Always**, asks "Back to live?" as Back does. With **On demand**, ends the recording and goes back to the live stream. Skipping forward to live keeps the recording, and changing channel asks first, also at the live point.
 * **Band:** Shows how long the pause can last and how far behind live the channel is. A pause that reaches the start of what the stick holds plays on by itself.
+
+Limits of **On demand**:
+
+* The recording starts from the stream held in memory, so **Play** goes on close to the paused picture, not exactly at it. A CX (webOS 5.6.2) showed black for a moment and skipped about a second.
+* An https channel can pause only where the TV's Node.js is 12 or newer, as only there does it pass through the Glasshouse server. On older TVs (the B8, CX and C1 among them) it plays in the TV's player, and **Pause** records nothing. **Always** is not affected.
 
 ### Security & privacy
 

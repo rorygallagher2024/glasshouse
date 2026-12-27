@@ -6911,3 +6911,10 @@ and 450 ms moved the selected tile. At 25 ms all four did. Both settings
 accepted both presses at 700 ms. These small samples measure input routing
 on one TV. Physical handset latency, panel timing and other firmware
 versions remain unmeasured.
+
+## HTTPS from Node 8.12 on the LG CX (OLED65CX9LA, webOS 5.6.2)
+
+On firmware 04.64.00, `https.get` of `/usr/bin/node` (8.12.0) and
+`/usr/bin/curl` (7.61.0, OpenSSL 1.0.2p) both answered 200 from github.com,
+raw.githubusercontent.com and www.google.com, with certificate verification
+on. TLS 1.3-only servers were not tried on the TV.
