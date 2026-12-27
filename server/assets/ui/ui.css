@@ -1408,7 +1408,7 @@ button.ha-pk-more:where(:enabled):hover{color:var(--w100);border-color:var(--w60
 .upd-new-r.new .app-badge{color:var(--cand);border-color:var(--cand);background:none}
 .upd-new-r.installed .app-badge{color:var(--green);border-color:var(--green);background:none}
 .upd-new-more{padding-top:12px}
-.upd-new a{color:var(--w80);text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.upd-new a{display:inline-block;padding:4px 0;color:var(--w80);text-decoration:underline;text-underline-offset:3px;font-size:14px}
 .upd-new a:hover{color:var(--w100)}
 .backup-btns{max-width:420px}
 .restore-apps{margin-bottom:16px}
