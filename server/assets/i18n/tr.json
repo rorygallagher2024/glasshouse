@@ -387,6 +387,7 @@
  "apps.remoteKeys.guideInputsIptv": {"text": "Canlı TV veya bir HDMI girişi ekrandayken televizyon bunun yerine kendi rehberini açar; bu tuş Glasshouse IPTV rehberini açıyorsa açmaz.", "from": "While Live TV or an HDMI input is on screen, the TV opens its own guide instead, unless this key opens the Glasshouse IPTV guide."},
  "apps.remoteKeys.hold": {"text": "Basılı tutma", "from": "Hold"},
  "apps.remoteKeys.inputNative": {"from": "On this TV the Input key needs a change to LG’s key handler. Setting it, or setting it back to LG’s list, restarts the TV’s screen once, and the change is made again each time the TV starts.", "text": "Bu TV'de Giriş tuşu için LG'nin tuş işleyicisinde değişiklik gerekir. Ayarlamak veya LG'nin listesine geri almak TV'nin ekranını bir kez yeniden başlatır ve değişiklik TV her açıldığında yeniden uygulanır."},
+ "apps.remoteKeys.settingsNative": {"from": "On this TV the Settings key needs a change to LG’s key handler. Setting it, or setting it back to LG’s Settings, restarts the TV’s screen once, and the change is made again each time the TV starts.", "text": "Bu TV'de Ayarlar tuşu için LG'nin tuş işleyicisinde değişiklik gerekir. Ayarlamak veya LG Ayarları'na geri almak TV'nin ekranını bir kez yeniden başlatır ve değişiklik TV her açıldığında yeniden uygulanır."},
  "apps.remoteKeys.inputSwitcher": {"from": "Input switcher", "text": "Giriş değiştirici"},
  "apps.remoteKeys.inputs": {"from": "Inputs", "text": "Girişler"},
  "apps.remoteKeys.keyLabel": {"from": "{key} key", "text": "{key} tuşu"},

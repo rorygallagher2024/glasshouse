@@ -1183,21 +1183,24 @@ function rkKeyChoices(k, held) {
     ? `<div class="rk-opts rk-opts-grid">${list.map(c => opt(c.id, `${rkChoiceIcon(c.id, kind || c.kind, c.title)}${rkOptLabel(c.title)}`)).join('')}</div>` : '';
   // webOS 11's Input key opens an app, an input or Glasshouse's input bar, by an id of limited length.
   const nativeInput = k.nativeInput === true;
+  // webOS 11's Settings key opens either LG's Settings or Glasshouse Settings.
+  const nativeSettings = k.nativeSettings === true;
   const fits = c => !nativeInput || c.id.length <= k.maxIdLength;
-  const media = all.filter(c => c.kind === 'media');
-  const inputs = all.filter(c => c.kind === 'input' && fits(c));
+  const media = nativeSettings ? [] : all.filter(c => c.kind === 'media');
+  const inputs = nativeSettings ? [] : all.filter(c => c.kind === 'input' && fits(c));
   const offered = c => c.id === 'action:iptvGuideOnly' ? k.key === 'guide' : c.kind === 'app' || (c.kind === 'action' && !k.noScreenOff) || (c.kind === 'guide' && k.homeGuide);
-  const ghs = rkGlasshouseFirst(all.filter(c => offered(c) && rkIsGlasshouse(c) && fits(c)));
-  const apps = all.filter(c => c.kind === 'app' && !rkIsGlasshouse(c) && fits(c));
+  const ghs = nativeSettings ? [] : rkGlasshouseFirst(all.filter(c => offered(c) && rkIsGlasshouse(c) && fits(c)));
+  const apps = nativeSettings ? [] : all.filter(c => c.kind === 'app' && !rkIsGlasshouse(c) && fits(c));
   // Installed add-ons, and each way one can be opened: an action (with a label) not on webOS 11's keys that open an app alone.
-  const addons = all.filter(c => c.kind === 'addon' && !(k.noAddonActions && c.label) && (!nativeInput || c.app.length <= k.maxIdLength));
-  // webOS 11's Input key, and the AI, Alexa and Home Hub buttons: Glasshouse's input bar among their choices.
-  const barChoice = nativeInput || k.inputBar ? all.filter(c => c.kind === 'inputbar').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'inputbar', c.title)}<span>${esc(c.title)}</span>`)).join('') : '';
-  const captures = k.noCapture ? [] : all.filter(c => c.kind === 'capture');
+  const addons = nativeSettings ? [] : all.filter(c => c.kind === 'addon' && !(k.noAddonActions && c.label) && (!nativeInput || c.app.length <= k.maxIdLength));
+  // webOS 11's Input key, Settings key, and the AI, Alexa and Home Hub buttons: Glasshouse's bar among their choices.
+  const barChoice = (nativeInput || k.inputBar ? all.filter(c => c.kind === 'inputbar').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'inputbar', c.title)}<span>${esc(c.title)}</span>`)).join('') : '') +
+    (nativeSettings ? all.filter(c => c.kind === 'settingsbar').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'settingsbar', c.title)}<span>${esc(c.title)}</span>`)).join('') : '');
+  const captures = nativeSettings || k.noCapture ? [] : all.filter(c => c.kind === 'capture');
   const capture = captures.find(c => c.id === cur);
   const captureParts = capture ? capture.id.split(':') : ['capture', 'DISPLAY', '1920x1080'];
   // LG's input switcher and Screen off, beside As LG has it and Nothing.
-  const switchers = nativeInput ? '' : all.filter(c => c.kind === 'switcher')
+  const switchers = nativeInput || nativeSettings ? '' : all.filter(c => c.kind === 'switcher')
     .map(c => opt(c.id, `${rkChoiceIcon(c.id, 'switcher', '')}<span>${esc(t('apps.remoteKeys.inputSwitcher', 'Input switcher'))}</span>`)).join('') +
     // On webOS 11, Screen off only on the keys whose presses the TV logs.
     (k.noScreenOff ? '' : all.filter(c => c.kind === 'action' && !rkIsGlasshouse(c)).map(c => opt(c.id, `${rkChoiceIcon(c.id, 'action', c.title)}<span>${esc(c.title)}</span>`)).join('')) +
@@ -1218,6 +1221,7 @@ function rkKeyChoices(k, held) {
       ? t('apps.remoteKeys.guideInputsIptv', 'While Live TV or an HDMI input is on screen, the TV opens its own guide instead, unless this key opens the Glasshouse IPTV guide.')
       : t('apps.remoteKeys.guideInputs', 'While Live TV or an HDMI input is on screen, the TV opens its own guide instead.'))}</div>` : ''}
     ${k.nativeInput ? `<div class="pv-note">${esc(t('apps.remoteKeys.inputNative', 'On this TV the Input key needs a change to LG’s key handler. Setting it, or setting it back to LG’s list, restarts the TV’s screen once, and the change is made again each time the TV starts.'))}</div>` : ''}
+    ${k.nativeSettings ? `<div class="pv-note">${esc(t('apps.remoteKeys.settingsNative', 'On this TV the Settings key needs a change to LG’s key handler. Setting it, or setting it back to LG’s Settings, restarts the TV’s screen once, and the change is made again each time the TV starts.'))}</div>` : ''}
     ${k.channelNative ? `<div class="pv-note">${esc(t('apps.remoteKeys.channelNative', 'On this TV the channel keys need a change to LG’s key handler. Setting one, or setting one back to Default, restarts the TV’s screen once, and the change is made again each time the TV starts. While set, the key no longer changes the channel.'))}</div>` : ''}
     ${k.observedChannel ? `<div class="pv-note">${esc(t('apps.remoteKeys.observedChannel', 'Glasshouse must be running for this shortcut. The key may still change the channel.'))}</div>` : ''}
     ${k.numberKey ? `<div class="pv-note">${esc(t('apps.remoteKeys.numberKey', 'Set to anything else, this key no longer types its number, in Live TV or a PIN, and holding it no longer opens what Quick Access sets for it. Default brings both back.'))}</div>` : ''}

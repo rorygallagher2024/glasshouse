@@ -19,7 +19,7 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 | [Glasshouse Minimal and other launchers](dashboard/launchers.md) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ | ✅ | ✅ |
 | [Glasshouse Bar](dashboard/launchers.md#glasshouse-bar) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ |
 | [Input bar](dashboard/inputs.md#glasshouse-input-bar) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ⚠️ |
-| [Glasshouse Settings](dashboard/settings-panel.md) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ➖ |
+| [Glasshouse Settings](dashboard/settings-panel.md) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ⚠️ |
 | [Hide apps from LG's Home](dashboard/home/lg-home.md#hide-home-screen-system-apps) | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
 | [Switch off parts of LG's Home](dashboard/home/lg-home.md#home-screen-layout) | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ⚠️ | ⚠️ |
 
@@ -91,19 +91,19 @@ The bars open from the remote's Home, Input or Settings button, and LG handles t
 * **webOS 4 to 10** have that setting, so all the bars are offered.
 * **webOS 11** handles these buttons in LG’s own programs. The table shows which buttons Glasshouse can replace on each known build. Even where **Input** opens LG’s list, [other buttons can open the Input bar](dashboard/inputs.md#glasshouse-input-bar).
 
-| TV | Firmware | Glasshouse Bar | Input bar | IPTV guide on the Guide button |
-| :-- | :-- | :-: | :-: | :-: |
-| OLED48C31LA | 44.00.92 | ✅ | ✅ | ✅ |
-| OLED65C35LA | 43.21.71 | ➖ | ✅ | ✅ |
-| OLED65G33LA | 43.21.71 | ✅ | ✅ | ✅ |
-| OLED65C45LA | 43.21.96 | ✅ | ✅ | ✅ |
-| LG C2 | 11.2.0-3704 | ➖ | ✅ | ✅ |
+| TV | Firmware | Glasshouse Bar | Input bar | Glasshouse Settings | IPTV guide on the Guide button |
+| :-- | :-- | :-: | :-: | :-: | :-: |
+| OLED48C31LA | 44.00.92 | ✅ | ✅ | ➖ | ✅ |
+| OLED65C35LA | 43.21.71 | ➖ | ✅ | ✅ | ✅ |
+| OLED65G33LA | 43.21.71 | ✅ | ✅ | ➖ | ✅ |
+| OLED65C45LA | 43.21.96 | ✅ | ✅ | ✅ | ✅ |
+| LG C2 | 11.2.0-3704 | ➖ | ✅ | ➖ | ✅ |
 
 Want to try one of these on your TV? [Open an issue](https://github.com/rorygallagher2024/glasshouse/issues/new), or see [how to test on a real TV](CONTRIBUTING.md#testing-on-a-real-tv).
 
 ??? note "Default support by webOS version"
 
-    These are the defaults before Glasshouse checks the firmware. On webOS 11, the table above lists exceptions for the **Home** and **Input** buttons. Those exceptions do not apply to **Glasshouse Settings**.
+    These are the defaults before Glasshouse checks the firmware. On webOS 11, the table above lists exceptions for the **Home**, **Input** and **Settings** buttons.
 
     Where nobody has reported a feature working, the dashboard still offers it with a warning and a link to report how it went.
 
@@ -111,7 +111,7 @@ Want to try one of these on your TV? [Open an issue](https://github.com/rorygall
     | :------ | :--------------- | :---------------------- | :---------- |
     | Glasshouse Home, Minimal and custom launchers | 2, 3, 4, 5, 6, 7, 9, 10, 11 | 1 and earlier, 8, 12 and later | None |
     | Glasshouse Bar | 2, 4, 5, 6, 7, 9, 10 | 8 | 1, 3, 11 and later (except listed Home buttons) |
-    | The input bar and Glasshouse Settings | 4, 5, 6, 7, 9, 10 | 8 | 3 and earlier (except [Magic Remote buttons](dashboard/remote.md#webos-2) on webOS 2), 11 and later (except listed Input buttons) |
+    | The input bar and Glasshouse Settings | 4, 5, 6, 7, 9, 10 | 8 | 3 and earlier (except [Magic Remote buttons](dashboard/remote.md#webos-2) on webOS 2), 11 and later (except listed Input and Settings buttons) |
     | Faster communication with the TV (palmbus) | 2, 4, 5, 6, 7, 9, 10, 11 | 1 and earlier, 3, 8, 12 and later | None |
     | Closing LG's input apps when not in use | 4 | 3 and earlier, 5 and later | None |
 
