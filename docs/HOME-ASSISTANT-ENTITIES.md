@@ -115,7 +115,7 @@ The HDMI readings appear only on TVs that report them. An HDMI 2.0 TV, such as a
 
 | Domain | Entity ID | Name | Description |
 | :--- | :--- | :--- | :--- |
-| `sensor` | `sensor.lg_tv_remote_battery` | Magic Remote Battery | Magic Remote battery (`%`), read at most once an hour. webOS 4, 9 and 10 only |
+| `sensor` | `sensor.lg_tv_remote_battery` | Magic Remote Battery | Magic Remote battery (`%`), read at most once an hour. webOS 4, 9, 10 and 11 only |
 | `sensor` | `sensor.lg_tv_soc_architecture` | SoC Architecture | Processor platform (e.g. `Alpha 9 Gen 5 (O22)`) |
 | `sensor` | `sensor.lg_tv_oled_cell_type` | OLED Cell ID | Panel silicon cell identification (e.g. `08/00/1/03`) |
 | `sensor` | `sensor.lg_tv_tcon_firmware` | TCON Firmware | Timing Controller FPGA firmware version |
