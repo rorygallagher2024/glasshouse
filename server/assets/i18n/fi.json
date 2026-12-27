@@ -3796,7 +3796,6 @@
  "srv.remoteKeys.noApps": {"from": "Could not read the TV's apps. Try again in a moment.", "text": "TV:n sovelluksia ei voitu lukea. Yritä hetken kuluttua uudelleen."},
  "srv.remoteKeys.noCaptureResult": {"from": "No capture result", "text": "Kuvakaappaus ei palauttanut tulosta"},
  "srv.remoteKeys.noNothing": {"from": "This key cannot be set to do nothing", "text": "Tätä näppäintä ei voi asettaa tekemään ei mitään"},
- "srv.remoteKeys.notReported": {"from": "Home Assistant does not receive this key's presses", "text": "Home Assistant ei vastaanota tämän näppäimen painalluksia"},
  "srv.remoteKeys.numberPadChanged": {"text": "Numeronäppäinten toiminnot ovat muuttuneet. Tarkista ne ja yritä uudelleen.", "from": "The number keys have changed. Check their assignments and try again."},
  "srv.remoteKeys.ok": {"from": "OK", "text": "OK"},
  "srv.remoteKeys.playPause": {"text": "Toista / Tauko", "from": "Play / Pause"},

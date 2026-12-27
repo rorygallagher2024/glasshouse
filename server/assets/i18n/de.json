@@ -4983,7 +4983,6 @@
  "srv.remoteKeys.mute": {"text": "Stummschalten", "from": "Mute"},
  "srv.remoteKeys.noApps": {"text": "Die Apps des Fernsehers konnten nicht gelesen werden. Versuche es gleich noch einmal.", "from": "Could not read the TV's apps. Try again in a moment."},
  "srv.remoteKeys.noNothing": {"text": "Diese Taste kann nicht auf „nichts tun“ gesetzt werden", "from": "This key cannot be set to do nothing"},
- "srv.remoteKeys.notReported": {"text": "Home Assistant erfährt nicht, wenn diese Taste gedrückt wird", "from": "Home Assistant does not receive this key's presses"},
  "srv.remoteKeys.pause": {"text": "Pause", "from": "Pause"},
  "srv.remoteKeys.play": {"text": "Wiedergabe", "from": "Play"},
  "srv.remoteKeys.powerOff": {"text": "Ausschalten", "from": "Power off"},

@@ -38,7 +38,7 @@ Glasshouse makes these again each time the TV starts, and only for the features 
 | **Glasshouse Home and launchers** | Open in place of LG's Home |
 | **Screen savers and No Signal screens** | Show in place of LG's |
 | **Hidden apps** | Are left out of the TV's list of apps |
-| **Remote buttons** | Are read by Glasshouse before LG |
+| **Remote buttons** | Are read by Glasshouse before LG. A Home Assistant mapping consumes the button and sends press or hold start/stop events over MQTT |
 | **Background services you switch off** | Are stopped, and stopped again if they come back |
 | **LG's updates, when blocked** | Can't reach LG, or start |
 | **Port 9998** | Is closed to your network. LG's developer mode leaves it open. |

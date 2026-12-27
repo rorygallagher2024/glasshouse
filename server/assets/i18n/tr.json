@@ -4101,7 +4101,6 @@
  "srv.remoteKeys.noCaptureResult": {"from": "No capture result", "text": "Çekim sonucu alınamadı"},
  "srv.remoteKeys.noNothing": {"from": "This key cannot be set to do nothing", "text": "Bu tuş hiçbir şey yapmayacak şekilde ayarlanamaz"},
  "srv.remoteKeys.noSpeakerBar": {"from": "This TV cannot show it", "text": "Bu TV bunu gösteremez"},
- "srv.remoteKeys.notReported": {"from": "Home Assistant does not receive this key's presses", "text": "Home Assistant bu tuşa basıldığını almıyor"},
  "srv.remoteKeys.numberPadChanged": {"text": "Rakam tuşlarının işlevleri değişti. İşlevleri kontrol edip tekrar deneyin.", "from": "The number keys have changed. Check their assignments and try again."},
  "srv.remoteKeys.ok": {"from": "OK", "text": "Tamam"},
  "srv.remoteKeys.playPause": {"text": "Oynat / Duraklat", "from": "Play / Pause"},

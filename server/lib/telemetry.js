@@ -2897,6 +2897,7 @@ function getCapabilities(extra) {
     hasGpuClock: gpuClockMhz() !== null,
     isOled: !!extra.isOled,
     hasRemoteButtons: !!extra.hasRemoteButtons,
+    hasMappedRemoteButtons: !!extra.hasMappedRemoteButtons,
     watchHistory: !!extra.watchHistory,
     hasSoundFormat: soundFormatSupported === true,
     hasGsrStressCount: (oledModule && typeof oledModule.hasGsrStressCount === 'function')
