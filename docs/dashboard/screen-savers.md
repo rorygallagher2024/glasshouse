@@ -2,7 +2,7 @@
 
 Replace LG's screen saver with a clock, your own photos, Home Assistant readings or moving light. Choose a card on the **Screensaver** tab. **In use** marks the current choice.
 
-![Screensaver tab: active screen saver controls above the visual screen saver gallery](../screenshots/screensaver.png)
+![Screen saver gallery with LG default selected and Preview on TV buttons](../screenshots/screensaver.png)
 
 * **Preview on TV** shows one for up to 30 seconds without changing the selection. Any button closes it.
 * **Random** picks a different one each time. You choose which ones it can pick.
