@@ -19,7 +19,6 @@ Closes #
 
 ## Checklist
 
-- [ ] New features or large changes were discussed in an issue or discussion first
 - [ ] Tried on a real TV (where applicable)
 - [ ] `scripts/check-all.sh` passes
 - [ ] New or changed strings are translated (`python3 scripts/check-strings.py --missing`)
