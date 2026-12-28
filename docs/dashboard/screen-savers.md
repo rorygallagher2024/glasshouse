@@ -94,7 +94,7 @@ Fireworks, Pelagia and Tesseract need webOS 3 or later. A screen saver your TV c
 
 ### Clock
 
-The time on black, moving every minute. **Show** adds the seconds and date.
+The time on black, moving every minute. Under **Show**, choose **Time, seconds and date** to see smaller seconds beside the time and a thin line above the date that fills over the minute.
 
 === "Time"
 
