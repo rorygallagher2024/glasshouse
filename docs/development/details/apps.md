@@ -89,6 +89,14 @@ The TV looking up every address on the home network, which a network-wide ad blo
 
 ## Network
 
+### VPN for apps
+
+`lib/appvpn.js` tells [GlassTunnel](https://github.com/Nougat00/GlassTunnel)'s controller which app is in front, over its Unix socket `/var/run/glasstunnel/control`, one JSON object a line, and starts the controller when it isn't running. GlassTunnel holds the profiles, their keys and the tunnels; Glasshouse keeps only which app has which profile, in `appvpn.json`.
+
+Every profile an app uses is kept **ready** while the TV is on: its tunnel exists and sends nothing, so opening the app is only a change of routes. webOS runs its web apps in one network process and its kernel has no policy routing, so traffic can't be told apart by app. The VPN in use is therefore the TV's: of the profiles for all traffic the one of the app in front, while profiles for some networks work beside it. The profile of an app that was left stays in use for five minutes on a Home screen, a bar or an input picker, and one for some networks also while another app is in front.
+
+An app opened from Glasshouse Home waits up to two seconds for its VPN's server to answer. Opened another way, its first connection waits in the tunnel for the handshake. A connection made before the change is reset, so the app makes it again through its VPN.
+
 ### DNS app configuration
 
 An app LG runs in a sandbox of its own, such as YouTube, can look names up with DNS servers of its own: 1.1.1.1, say, or a Pi-hole on the home network, while everything else on the TV keeps using the TV's. **Change** takes up to three IPv4 or IPv6 addresses, separated by commas or spaces, and **Use the TV's DNS** puts the app back; an app without its own shows **Using TV's DNS**.

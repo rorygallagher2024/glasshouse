@@ -3529,10 +3529,17 @@ function launch(id, params, cb) {
   launchAnswered(id, params, function (result) { cb(result); });
 }
 
+// Calls back once an app may open: an app with a VPN waits for it (lib/appvpn).
+var beforeLaunchFn = function (id, cb) { cb(); };
+
 // launch, with the TV's own answer after the result, for a caller that acts on its errorCode.
 function launchAnswered(id, params, cb) {
   var payload = { id: id };
   if (params) payload.params = params;
+  beforeLaunchFn(id, function () { launchNow(id, payload, cb); });
+}
+
+function launchNow(id, payload, cb) {
   luna('com.webos.applicationManager/launch', payload, function (r) {
     if (r && r.returnValue) return cb({ ok: true }, r);
     // The TV's own reason, as an app waiting for an update in LG's store may be
@@ -6571,6 +6578,7 @@ function init(opts) {
   channelWantedFn = opts.channelWanted || function () { return false; };
   channelChangedFn = opts.channelChanged || function () {};
   pageBrowserFn = typeof opts.pageBrowser === 'function' ? opts.pageBrowser : function () { return browsers.LG_BROWSER; };
+  beforeLaunchFn = typeof opts.beforeLaunch === 'function' ? opts.beforeLaunch : function (id, cb) { cb(); };
   if (opts.stateDir) stateDir = opts.stateDir;
   if (opts.homeHubMain) homeHubMain = opts.homeHubMain;
   hubGuideKnown = null;

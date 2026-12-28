@@ -1800,6 +1800,25 @@ button.ps-area:is(:hover,:focus-visible) .ps-st::after{border-color:var(--w100)}
 @media(max-width:860px){
   .apps-sideload-grid,.apps-dns-notes{grid-template-columns:1fr}
 }
+
+.vpn-msg{white-space:pre-line;margin-bottom:12px}
+.vpn-msg:empty{display:none}
+.vpn-empty{padding:16px 0}
+#vpn-apps{margin-top:18px}
+#vpn-apps:empty{display:none}
+#vpn-profiles .prot-desc{font-size:14px;line-height:1.5;color:var(--w80);max-width:none;overflow-wrap:anywhere}
+#vpn-profiles .prot-row,#vpn-apps .prot-row{align-items:center}
+#vpn-apps .pill-sel{max-width:100%}
+.vpn-dot{display:inline-block;width:8px;height:8px;margin-inline-end:8px;border-radius:50%;background:var(--w40)}
+.vpn-dot.on{background:var(--green)}
+.vpn-dot.wait{background:var(--cand)}
+.vpn-edit{display:grid;gap:8px;max-width:520px}
+.vpn-edit label{font-size:14px;color:var(--w80)}
+.vpn-edit label:not(:first-child){margin-top:8px}
+.vpn-edit input{font:inherit;font-size:14px;width:100%;min-height:38px;padding:10px 12px;color:var(--w100);
+  background:rgba(var(--fg),.04);border:1px solid var(--w20);border-radius:var(--r-sm)}
+.vpn-edit input:focus{border-color:var(--w100)}
+.vpn-edit .btns{margin-top:8px}
 @media(max-width:640px){
   .apps-sec-acts:has(.apps-filter-in),.apps-catalog-search{flex:1 1 100%;margin-left:0}
   .apps-filter-in{width:100%}

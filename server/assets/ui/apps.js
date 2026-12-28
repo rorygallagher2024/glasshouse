@@ -28,6 +28,7 @@ function setAppsSubView(view) {
   }
   if (appsSubView === 'background' && typeof activeTab !== 'undefined' && activeTab === 'apps') loadApps();
   if (appsSubView === 'addons' && typeof loadAddonsView === 'function') loadAddonsView();
+  if (appsSubView === 'network' && typeof vpnWatch === 'function') vpnWatch();
 }
 
 function updateAppsOverview() {
@@ -380,6 +381,7 @@ function renderAppsPanel() {
   renderInputApps(d);
   renderBackgroundServices(d);
   renderAppDns(d);
+  if (typeof renderAppVpn === 'function') renderAppVpn(d);
   updateAppsOverview();
   renderRemoteKeys(d);
   showRemoteTab();
@@ -1992,11 +1994,11 @@ function renderAppDns(d) {
   const apps = d.appDns;
   if (!disc) return;
   disc.hidden = !apps;
-  if (q('apps-sub-net')) q('apps-sub-net').hidden = !apps;
+  if (q('apps-sub-net')) q('apps-sub-net').hidden = !apps && !d.appVpn;
   if (typeof syncSubtabs === 'function') syncSubtabs(q('apps-subnav'));
   if (q('apps-kpi-net')) q('apps-kpi-net').hidden = !apps;
   if (!apps) {
-    if (appsSubView === 'network') setAppsSubView('installed');
+    if (appsSubView === 'network' && !d.appVpn) setAppsSubView('installed');
     return;
   }
   const own = a => a.servers.length > 0 || !!a.doh;

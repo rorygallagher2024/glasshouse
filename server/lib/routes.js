@@ -114,6 +114,8 @@ var servicesModule = null;
 var preloadModule = null;
 /** @type {typeof import('./appdns')} */
 var appDnsModule = null;
+/** @type {typeof import('./appvpn')} */
+var appVpnModule = null;
 /** @type {typeof import('./quickaccess')} */
 var quickAccessModule = null;
 /** @type {typeof import('./remotekeys')} */
@@ -2219,6 +2221,7 @@ function init(opts) {
   if (opts.services) servicesModule = opts.services;
   if (opts.preload) preloadModule = opts.preload;
   if (opts.appDns) appDnsModule = opts.appDns;
+  if (opts.appVpn) appVpnModule = opts.appVpn;
   if (opts.quickAccess) quickAccessModule = opts.quickAccess;
   if (opts.remoteKeys) remoteKeysModule = opts.remoteKeys;
   if (opts.remoteDetect) remoteDetectModule = opts.remoteDetect;
@@ -2290,6 +2293,7 @@ function init(opts) {
     SETUP_PENDING: SETUP_PENDING,
     addonsModule: addonsModule,
     appDnsModule: appDnsModule,
+    appVpnModule: appVpnModule,
     applyHaConfig: applyHaConfig,
     appsChangedFn: appsChangedFn,
     appsModule: appsModule,

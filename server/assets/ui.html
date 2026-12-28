@@ -2082,6 +2082,27 @@
   </div>
 
   <div class="apps-view" data-apps-sub="network">
+    <div class="apps-sec" id="disc-appvpn" hidden>
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" data-t="apps.vpn">VPN for apps</div>
+          <span class="apps-sec-count" id="vpn-state" role="status" translate="no"></span>
+        </div>
+        <div class="apps-sec-acts">
+          <button type="button" class="pill idle" id="vpn-add" onclick="q('vpn-file').click()" data-t="apps.vpn.add">Add .conf files</button>
+          <input type="file" id="vpn-file" accept=".conf" multiple hidden onchange="addVpnFiles(this.files)">
+        </div>
+      </div>
+      <div class="apps-dns-notes">
+        <div class="pv-note" data-t="apps.vpn.desc">Give an app a VPN profile, and its VPN is on whenever the app is in front. Each app can
+          have a different one. A profile for only your server's network leaves the rest of the TV's traffic as it is.</div>
+        <div class="pv-note" data-t="apps.vpn.shared">While the app in front uses a VPN for all traffic, anything other apps load in the
+          background goes through it too.</div>
+      </div>
+      <div class="err-note vpn-msg" id="vpn-msg" role="alert"></div>
+      <div class="prot-table apps-surface" id="vpn-profiles"></div>
+      <div class="prot-table apps-surface" id="vpn-apps"></div>
+    </div>
     <div class="apps-sec" id="disc-appdns" hidden>
       <div class="apps-sec-head">
         <div class="apps-sec-title-wrap">
@@ -4709,6 +4730,7 @@
 <script src="/assets/ui/readtoken.js"></script>
 <script src="/assets/ui/screentime.js"></script>
 <script src="/assets/ui/apps.js"></script>
+<script src="/assets/ui/appvpn.js"></script>
 <script src="/assets/ui/install.js"></script>
 <script src="/assets/ui/inputs.js"></script>
 <script src="/assets/ui/ha-picker.js"></script>
