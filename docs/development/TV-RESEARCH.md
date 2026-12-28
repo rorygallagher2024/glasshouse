@@ -68,6 +68,15 @@ the gluepr port with es=true and from-appsrc=1 had codec=mat, 8 channels at
 same app that port had codec=eac3 and atmos=true. The bypass and gain modules
 had the same ids in both captures.
 
+**Reading `/proc/aaudio/dsp2/dot_registry` holds up the sound.** On an
+OLED55G66LS (webOS 11.2, 43.21.98) with a Sonos Arc on eARC set to Pass Through,
+Emby playing E-AC-3 5.1, each read made an audio frame late: 45 to 65 ms after
+the one before, instead of 32. Read every 2 s, the delay added up until the TV's
+lipsync code skipped sound to catch up (`_lipsync_core ... d:-202(ms)
+action:NORMAL[2]->SKIP [3]`), heard as brief cuts. With no reads there were no
+late frames for about a minute (#2891). So nothing should read it on a timer
+while an app plays.
+
 ## DNS-only connectivity checks (webOS 9 and 10)
 
 ConnMan 1.35 on an OLED55C22LB (webOS 10.3.1, executable build ID

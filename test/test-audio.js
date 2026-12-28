@@ -993,6 +993,8 @@ function rendererGraph(es, passed) {
     port('bypass_04160001_3', 'in0', mat);
 }
 function declaredByApp(codec, es, passed) {
+  // The stream before has ended.
+  audio.appSendsMat({ returnValue: true, audioInputProperty: [{ codec: 'none' }] });
   responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
     returnValue: true, audioSignalExist: true, audioInputProperty: [{ codec: codec, immersive: 'none', channels: 8, samplingRate: 48000 }]
   };
@@ -1023,6 +1025,39 @@ add('HDMI PCM is not renamed by an app\'s MAT port', function () {
   mock.files['/proc/lgtv-driver/audio/adec.p1'] = playing.replace('Start=1', 'Start=0');
   assert.strictEqual(audio.appSendsMat(reply), true);
   mock.files['/proc/lgtv-driver/audio/adec.p1'] = playing;
+});
+// Each read of the renderer's graph holds the sound up (#2891).
+add('the graph is read once for a stream, and again for the next', function () { declaredByApp('eac3', 'eac3', 17104896); }, function () {
+  var graph = '/proc/aaudio/dsp2/dot_registry', reads = 0;
+  var text = mock.files[graph];
+  Object.defineProperty(mock.files, graph, { configurable: true, enumerable: true, get: function () { reads++; return text; } });
+  function ask(codec, times) {
+    reads = 0;
+    var reply = { returnValue: true, audioSignalExist: true, audioInputProperty: [{ codec: codec, immersive: 'none', channels: 6, samplingRate: 48000 }] };
+    var answer;
+    for (var i = 0; i < times; i++) answer = audio.appSendsMat(reply);
+    return answer;
+  }
+  ask('eac3', 1);
+  var once = reads;
+  assert.ok(once > 0, 'read as the stream starts');
+  assert.strictEqual(ask('eac3', 50), false);
+  assert.strictEqual(reads, 0, 'not read again while it plays');
+  ask('none', 1);
+  text = rendererGraph('mat', 716328960);
+  assert.strictEqual(ask('eac3', 50), true, 'the next stream is looked at afresh');
+  assert.strictEqual(reads, once, 'and once');
+  ask('none', 1);
+  // Nothing passed yet: looked at again, but not for ever.
+  text = rendererGraph('mat', 0);
+  assert.strictEqual(ask('eac3', 1), false);
+  text = rendererGraph('mat', 716328960);
+  assert.strictEqual(ask('eac3', 1), true, 'found once the sound has started');
+  ask('none', 1);
+  text = rendererGraph('mat', 0);
+  assert.strictEqual(ask('eac3', 50), false);
+  assert.strictEqual(reads, once * 3, 'given up after three');
+  delete mock.files[graph];
 });
 
 function checkArcRequest(route) {
