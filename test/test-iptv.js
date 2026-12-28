@@ -2217,6 +2217,31 @@ step('status reports the TV\'s two-letter country code for default country lists
     assert.strictEqual(ctx.radio('uk'), 'GB');
     assert.strictEqual(ctx.radio('gb'), 'GB');
     assert.strictEqual(ctx.radio('jp'), 'GB', 'unlisted falls back to GB');
+
+    // Editing a Polish radio source on a UK TV keeps PL across background reloads while the form is open.
+    var uiCtx = {
+      Promise: Promise, clearTimeout: function () {}, setTimeout: function () {}, activeTab: 'iptv',
+      q: function () { return null; }, renderHomeTv: function () {}, iptvNameTuner: function () {}, dragList: function () {},
+      homePost: function () { return Promise.reject(new Error('unused')); },
+      homeGet: function (u) {
+        if (u === '/api/iptv/playlists') return Promise.resolve({ country: 'gb', playlists: [{ id: 'pl1', kind: 'radiobrowser', country: 'PL' }] });
+        return Promise.reject(new Error('unused'));
+      }
+    };
+    vm.runInNewContext(uiSrc + '\nthis.load = homeTvLoad; this.open = homeTvOpenForm; this.close = function () { homeTvForm = null; }; this.country = function () { return radioBrowserCountry; };', uiCtx);
+    return uiCtx.load().then(function () {
+      assert.strictEqual(uiCtx.country(), 'GB');
+      uiCtx.open('radiobrowser', 'pl1');
+      assert.strictEqual(uiCtx.country(), 'PL');
+      return uiCtx.load();
+    }).then(function () {
+      assert.strictEqual(uiCtx.country(), 'PL', 'reload keeps the edited source country while the form is open');
+      uiCtx.close();
+      return uiCtx.load();
+    }).then(function () {
+      assert.strictEqual(uiCtx.country(), 'GB', 'reload returns to the TV country once the form closes');
+      done();
+    }, done);
   }
   done();
 });

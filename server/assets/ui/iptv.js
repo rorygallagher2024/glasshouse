@@ -724,7 +724,7 @@ async function homeTvLoad() {
   try { homeTv = await homeGet('/api/iptv/playlists'); } catch (e) { homeTv = null; }
   if (homeTv && homeTv.country) {
     if (!iptvOrgCountryPicked) iptvOrgCountry = defaultIptvOrgCountry(homeTv.country);
-    if (!radioBrowserCountryPicked) radioBrowserCountry = defaultRadioBrowserCountry(homeTv.country);
+    if (!radioBrowserCountryPicked && !homeTvForm) radioBrowserCountry = defaultRadioBrowserCountry(homeTv.country);
   }
   try { iptvApp = await homeGet('/api/iptv/app'); } catch (e) { iptvApp = null; }
   try { homeTvPause = await homeGet('/api/iptv/timeshift'); } catch (e) { homeTvPause = null; }
