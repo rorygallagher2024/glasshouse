@@ -5490,11 +5490,18 @@ async function visitHomeLauncher(browser, base, problems) {
     if (await page.locator('#home-launcher').isVisible()) problems.push('Home launcher: Custom\'s settings showed with Glasshouse Home chosen');
     if (requests) problems.push('Home launcher: opening the picker fetched the catalogue without installed launchers');
     const download = page.locator('[data-home-download="prism-3d"]');
+    if (!await download.evaluate(card => {
+      const picture = card.querySelector('img');
+      card.focus();
+      renderHome();
+      return document.activeElement === card && picture && picture.isConnected;
+    })) problems.push('Home launcher: a refresh lost focus or replaced the launcher picture');
     await download.click();
     await page.locator('#err', { hasText: 'Test download failed' }).waitFor();
     await download.click();
     const prism = page.locator('[data-home-launcher="community-prism-3d"]:enabled');
     await prism.waitFor();
+    if (await download.count()) problems.push('Home launcher: installed card still offers a download');
     if (!/Official · v1.0.0/.test(await prism.innerText())) problems.push('Home launcher: missing official label or version after download');
     if (downloads !== 2 || sent.length || !await marked('home-switch') || await page.locator('#home-mode-btns .ss-name', { hasText: 'Prism 3D' }).count() !== 1) {
       problems.push('Home launcher: retry should install one Prism 3D card and keep Glasshouse Home selected');
@@ -9045,6 +9052,7 @@ async function visitInputsAndRemote(browser, base, problems) {
     if (!await page.locator('#hdmiview').isVisible() || await page.locator('#inputs-main-panel').isVisible()) fail('Connections did not open inside Inputs');
     await page.locator('#inputs-top-nosignal').click();
     await page.locator('#ns-list [data-ns="lg"].on').waitFor();
+    if (await page.locator('#ns-list [aria-pressed="true"]').count() !== 1) fail('the active No Signal screen has no unique selection');
     if (await page.locator('#ns-list .ss-card img.ss-preview').count() < 3) fail('the No Signal cards have no pictures');
     if (await page.locator('#ns-hero-title').textContent() !== 'LG\u2019s screen') fail('the No Signal stage does not show the screen in use');
     await page.locator('#ns-list [data-ns="plain"]').click();
