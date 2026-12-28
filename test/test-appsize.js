@@ -48,6 +48,21 @@ assert.strictEqual(asked, 0);
 assert.strictEqual(appsize.size(), '1920x1080');
 console.log('  ✓ webOS 2 keeps 1920x1080');
 
+// webOS 7+ is not asked either: a 32LQ630BPSA (webOS 7, 1366x768) scales 1920x1080
+// whole and puts 1280x720 in the top-left corner; a stale app-size file is removed.
+asked = 0;
+tv('7.3.1', { returnValue: true, UHD: 'false' });
+assert.strictEqual(detect(), false);
+assert.strictEqual(asked, 0);
+assert.strictEqual(appsize.size(), '1920x1080');
+fs.writeFileSync(file, '1280x720\n');
+assert.strictEqual(appsize.size(), '1280x720');
+assert.strictEqual(detect(), true, 'stale app-size on webOS 7+ is removed');
+assert.strictEqual(asked, 0);
+assert.strictEqual(appsize.size(), '1920x1080');
+assert.ok(!fs.existsSync(file));
+console.log('  ✓ webOS 7+ keeps 1920x1080 and removes a stale app-size file');
+
 tv('3.0.0', { returnValue: true, UHD: 'false' });
 assert.strictEqual(detect(), true, 'the apps need another size');
 assert.strictEqual(appsize.size(), '1280x720');

@@ -6950,6 +6950,11 @@ the clip is gone.
   [#1675](https://github.com/rorygallagher2024/glasshouse/issues/1675); a 28MT49S,
   webOS 3.9.3, [free-my-tv#402](https://github.com/simbasjungles/free-my-tv/issues/402)).
 - A 55EG910V (webOS 2.2.3) is Full HD too and shows a 1920x1080 app whole.
+- A 32LQ630BPSA (webOS 7, 1366x768, `UHD: "false"`, `#2895`) scales 1920x1080
+  apps to fill the screen; asking for `"resolution": "1280x720"` puts overlay
+  apps (Quick Settings, Glasshouse Bar) in the top-left two thirds instead. So
+  `lib/appsize.js` switches non-4K TVs to 1280x720 only on webOS 3 to 6, and
+  removes any stale `app-size` file on webOS 7 and later.
 - **The framebuffer does not tell them apart.** Both have a `virtual_size` of
   `1920,2160` and a 1920x1080 mode in `/sys/class/graphics/fb0`.
 - `com.webos.service.tv.systemproperty/getSystemInfo` with `{"keys":["UHD"]}`
