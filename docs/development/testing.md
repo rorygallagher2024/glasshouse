@@ -16,6 +16,7 @@ Commit first: one check reads the committed files. `--quick` leaves out the two 
 | **Some of them**, by words in their file names | `node test/run-all.js home luna` |
 | **Live IPTV pause**, with curl and loopback sockets | `node test/run-all.js home-iptv test-iptv.js iptv-timeshift backup-parts` |
 | **Dreambox and OpenWebif reads**, with curl and loopback sockets | `node test/run-all.js iptv-dmm iptv-enigma2` |
+| **Tools** screenshot navigation and downloads | `node test/test-screenshots-ui.js` |
 | **Audio path**, including TVs that report only the selected output | `node test/test-audio-detection-ui.js` |
 | **Metrics Overview** graphs and missing samples | `node test/test-metrics-overview.js` |
 | **[Home benchmark](performance.md#measure-from-a-computer) tests, without a TV** | `python3 -B test/test_benchmark_home.py` |
