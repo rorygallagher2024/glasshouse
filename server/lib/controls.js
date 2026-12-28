@@ -1837,12 +1837,21 @@ function doControl(action, value, cb, verifyRouting) {
 
     case 'setNativeKeyFilterAllowed':
       var allowNativeKf = (value === true || value === 'on' || value === 'true');
+      if (allowNativeKf && !(remoteKeysModule && remoteKeysModule.nativeFilterPossible && remoteKeysModule.nativeFilterPossible())) {
+        return cb({ ok: false, error: 'not offered on this TV' });
+      }
       if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
       return writeSettingsFn({ allowNativeKeyFilter: allowNativeKf }, function (err) {
         if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
         if (config) config.allowNativeKeyFilter = allowNativeKf;
         if (!remoteKeysModule || !remoteKeysModule.setNativeKeyFilterAllowed) return cb(getUpdateSummary());
-        remoteKeysModule.setNativeKeyFilterAllowed(allowNativeKf, function () {
+        remoteKeysModule.setNativeKeyFilterAllowed(allowNativeKf, function (res) {
+          if (allowNativeKf && !(res && res.applied)) {
+            if (config) config.allowNativeKeyFilter = false;
+            return writeSettingsFn({ allowNativeKeyFilter: false }, function () {
+              cb({ ok: false, error: 'could not enable native key filter' });
+            });
+          }
           cb(getUpdateSummary());
         });
       });
