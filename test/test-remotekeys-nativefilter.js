@@ -50,6 +50,7 @@ function resetTv() {
     screenOffCalls: 0,
     backlight: 50,
     foreground: '',
+    foregroundWindows: null,
     haEvents: [],
     bars: [],
     readAhead: 0,
@@ -86,6 +87,7 @@ function luna(uri, params, cb) {
     r.returnValue = params.id === 'com.webos.app.quickinputpicker';
   } else if (uri === 'com.webos.applicationManager/getForegroundAppInfo') {
     r.appId = tv.foreground;
+    if (params && params.extraInfo && tv.foregroundWindows) r.foregroundAppInfo = tv.foregroundWindows;
   } else if (uri === 'com.webos.applicationManager/launch') {
     tv.launches.push(params);
     if (params.id === 'com.tvweb.homebar' && tv.failHomeBarOnce) {
@@ -345,18 +347,39 @@ rk.ensure(function (ok) {
                                                                                     sendEv(773, 0, function () {
                                                                                       assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.tvweb.homebar', 'Home over TV & Radio opens Bar');
                                                                                       sendEv(773, 1, function () {
+                                                                                        // C4 with MQTT off: homeInFront/foreground stale, extraInfo shows Home card on top
                                                                                         tv.homeInFront = false;
                                                                                         tv.homeTv = false;
-                                                                                        console.log('  ✓ dispatch works for apps, add-ons, nothing, screenOff, powerOff, bars, brightness, holds, HA, and Home Bar');
+                                                                                        tv.foreground = '';
+                                                                                        tv.foregroundWindows = [
+                                                                                          { order: 0, displayId: 0, windowType: '_WEBOS_WINDOW_TYPE_CARD', appId: 'com.webos.app.home' },
+                                                                                          { displayId: 0, windowType: '_WEBOS_WINDOW_TYPE_SYSTEM_UI', appId: 'com.webos.app.starfish_flutter_systemui' }
+                                                                                        ];
+                                                                                        sendEv(773, 0, function () {
+                                                                                          assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.webos.app.home', 'extraInfo Home card stays on Home');
+                                                                                          sendEv(773, 1, function () {
+                                                                                            // With Home Bar overlay open over Home, short Home sends transition launch to Home Bar
+                                                                                            tv.foregroundWindows.push({ displayId: 0, windowType: '_WEBOS_WINDOW_TYPE_OVERLAY', appId: 'com.tvweb.homebar' });
+                                                                                            sendEv(773, 0, function () {
+                                                                                              var barClose = tv.launches[tv.launches.length - 1];
+                                                                                              assert.strictEqual(barClose.id, 'com.tvweb.homebar', 'Home over open Bar launches Bar to transition');
+                                                                                              assert.strictEqual(barClose.params.home, 'com.webos.app.home');
+                                                                                              sendEv(773, 1, function () {
+                                                                                                tv.foregroundWindows = null;
+                                                                                                console.log('  ✓ dispatch works for apps, add-ons, nothing, screenOff, powerOff, bars, brightness, holds, HA, and Home Bar');
 
-                                                                                        // Restore cleans up keyFiltersCpp, config, runtime .so, and remotekeys.json
-                                                                                        rk.restore(function (okR) {
-                                                                                          assert.strictEqual(okR, true);
-                                                                                          assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
-                                                                                          assert.strictEqual(nkf.hasRuntimeFiles(), false);
-                                                                                          assert.strictEqual(fs.existsSync(cfgPath), false);
-                                                                                          assert.strictEqual(fs.existsSync(path.join(stateDir, 'remotekeys.json')), false);
-                                                                                          cleanup();
+                                                                                                // Restore cleans up keyFiltersCpp, config, runtime .so, and remotekeys.json
+                                                                                                rk.restore(function (okR) {
+                                                                                                  assert.strictEqual(okR, true);
+                                                                                                  assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
+                                                                                                  assert.strictEqual(nkf.hasRuntimeFiles(), false);
+                                                                                                  assert.strictEqual(fs.existsSync(cfgPath), false);
+                                                                                                  assert.strictEqual(fs.existsSync(path.join(stateDir, 'remotekeys.json')), false);
+                                                                                                  cleanup();
+                                                                                                });
+                                                                                              });
+                                                                                            });
+                                                                                          });
                                                                                         });
                                                                                       });
                                                                                     });

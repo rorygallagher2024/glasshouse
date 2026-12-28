@@ -300,6 +300,8 @@ var nativeRepeatCount = {};
 var nativeScreenOffArm = {};
 var nativePowerOffArm = {};
 var nativeHomeHoldTimer = null;
+var nativeHomeDown = false;
+var nativeHomePressSeq = 0;
 var nativeHoldMs = KEY_HOLD_MS;
 var nativeHomeHoldMs = HOME_BAR_HOLD_MS;
 var nativeInfoPress = 0;
@@ -314,6 +316,8 @@ function clearNativeTimers() {
   nativeScreenOffArm = {};
   nativePowerOffArm = {};
   if (nativeHomeHoldTimer) { clearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
+  nativeHomeDown = false;
+  nativeHomePressSeq++;
 }
 
 function nativeFilterAvailable() {
@@ -4126,40 +4130,67 @@ function executeNativeAction(key, id, code) {
   if (id === INPUT_BAR || id === HOME_BAR || id === HA_BAR || id === SETTINGS_BAR) barPress.pressed(id, press);
 }
 
+function launchNativeHomeBar(homeArg) {
+  var press = Date.now();
+  var params = { glasshouse: 'bar', press: press };
+  if (homeArg) params.home = homeArg;
+  (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: HOME_BAR, params: params }, function (r) {
+    if (r && r.returnValue) return;
+    console.log('remotekeys: Home could not open ' + HOME_BAR + ': ' + ((r && (r.errorText || r.errorCode)) || 'no answer'));
+    if (!homeBarAppFn || nativeHomeBarRepairing) return;
+    nativeHomeBarRepairing = true;
+    homeBarAppFn('install', function (inst) {
+      nativeHomeBarRepairing = false;
+      if (!(inst && inst.ok)) return;
+      if (homeBarKeySetFn) homeBarKeySetFn();
+      (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: HOME_BAR, params: params }, function () {});
+    });
+  });
+  barPress.pressed(HOME_BAR, press, homeArg);
+  if (nativeHomeHoldTimer) clearTimeout(nativeHomeHoldTimer);
+  if (!nativeHomeDown) return;
+  nativeHomeHoldTimer = setTimeout(function () {
+    nativeHomeHoldTimer = null;
+    barPress.dismiss(HOME_BAR, function () {
+      (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: HOME_APP, params: { activateType: 'home', launchType: 'homeKey' } }, function () {});
+    });
+  }, nativeHomeHoldMs);
+  if (nativeHomeHoldTimer.unref) nativeHomeHoldTimer.unref();
+}
+
+function nativeHomeOnlyInFront(fg) {
+  var list = fg && Array.isArray(fg.foregroundAppInfo) ? fg.foregroundAppInfo : [];
+  var cards = list.filter(function (w) {
+    return w && (w.displayId === undefined || w.displayId === 0) &&
+      (w.windowType === '_WEBOS_WINDOW_TYPE_CARD' || w.windowType === '_WEBOS_WINDOW_TYPE_HOME');
+  });
+  if (cards.length > 0) {
+    return cards.some(function (w) { return w.appId === HOME_APP; }) &&
+      !cards.some(function (w) { return w.appId && w.appId !== HOME_APP; });
+  }
+  return homeInFrontFn() || !!(fg && fg.appId === HOME_APP);
+}
+
 function handleNativeHomeEvent(ev) {
   if (!lunaFn) return;
   if (ev === 0) {
-    if (!homeBarLauncherFn() && homeInFrontFn() && !homeTvFn() && !barPress.anyShown()) {
-      if (nativeHomeHoldTimer) { clearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
-      (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: HOME_APP, params: { activateType: 'home', launchType: 'homeKey' } }, function () {});
-      return;
-    }
-    var press = Date.now();
-    var homeArg = homeToBar() && !homeBarLauncherFn() ? HOME_APP : '';
-    var params = { glasshouse: 'bar', press: press };
-    if (homeArg) params.home = homeArg;
-    (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: HOME_BAR, params: params }, function (r) {
-      if (r && r.returnValue) return;
-      console.log('remotekeys: Home could not open ' + HOME_BAR + ': ' + ((r && (r.errorText || r.errorCode)) || 'no answer'));
-      if (!homeBarAppFn || nativeHomeBarRepairing) return;
-      nativeHomeBarRepairing = true;
-      homeBarAppFn('install', function (inst) {
-        nativeHomeBarRepairing = false;
-        if (!(inst && inst.ok)) return;
-        if (homeBarKeySetFn) homeBarKeySetFn();
-        (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: HOME_BAR, params: params }, function () {});
-      });
-    });
-    barPress.pressed(HOME_BAR, press, homeArg);
-    if (nativeHomeHoldTimer) clearTimeout(nativeHomeHoldTimer);
-    nativeHomeHoldTimer = setTimeout(function () {
-      nativeHomeHoldTimer = null;
-      barPress.dismiss(HOME_BAR, function () {
+    nativeHomeDown = true;
+    var seq = ++nativeHomePressSeq;
+    if (homeBarLauncherFn()) return launchNativeHomeBar('');
+    if (homeTvFn() || barPress.anyShown()) return launchNativeHomeBar(HOME_APP);
+    (colorLaunch || lunaFn)('com.webos.applicationManager/getForegroundAppInfo', { extraInfo: true }, function (fg) {
+      if (seq !== nativeHomePressSeq) return;
+      var list = fg && Array.isArray(fg.foregroundAppInfo) ? fg.foregroundAppInfo : [];
+      var barOpen = barPress.anyShown() || list.some(function (w) { return w && w.appId === HOME_BAR; });
+      if (!barOpen && !homeTvFn() && nativeHomeOnlyInFront(fg)) {
+        if (nativeHomeHoldTimer) { clearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
         (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: HOME_APP, params: { activateType: 'home', launchType: 'homeKey' } }, function () {});
-      });
-    }, nativeHomeHoldMs);
-    if (nativeHomeHoldTimer.unref) nativeHomeHoldTimer.unref();
+        return;
+      }
+      launchNativeHomeBar(HOME_APP);
+    });
   } else if (ev === 1) {
+    nativeHomeDown = false;
     if (nativeHomeHoldTimer) { clearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
   }
 }
