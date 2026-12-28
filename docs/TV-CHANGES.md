@@ -25,6 +25,8 @@ These are kept in Glasshouse's folder only while you use the feature:
 * **Watch time**, for 13 months. **Clear history** on the Server tab deletes it.
 * **Daily backups**, for the last seven days.
 
+The Radio dashboard reads the current song from the TV’s memory. Opening the dashboard makes no extra connection to the station.
+
 [Temporary IPTV pause recordings](dashboard/iptv/watching.md#pause-live-tv)
 go on the USB stick and are cleared when the recording ends.
 
