@@ -57,6 +57,7 @@ console.log('Running test-services.js ...');
   assert.strictEqual(lines[2], '(', 'the work is in a subshell');
   assert.ok(/^\) <\/dev\/null >\/dev\/null 2>&1 &$/.test(lines[lines.length - 2]), 'run in the background');
   assert.ok(text.indexOf('systemctl stop --no-block "uploadd.service"') !== -1);
+  assert.ok(text.indexOf('killall -q "uploadd" 2>/dev/null') !== -1, 'boot hook kills uploadd outside its unit');
   console.log('  ✓ an older boot hook is rewritten at start, its work in the background');
 
   var old = new Date(2020, 0, 1);
