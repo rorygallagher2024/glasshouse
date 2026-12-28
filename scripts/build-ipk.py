@@ -11,7 +11,7 @@ webOS-Packager-Version). This script lays out the app directory and writes
 the manifest from what the packager produced.
 
 The server files are exactly deploy.sh's FILES, read from deploy.sh so there is
-one list, plus the static helpers compiled from native/ by tvbuild (with
+one list, plus the static helpers not among them, compiled from native/ by tvbuild (with
 `pip install ziglang==0.14.1`). Nothing else from server/ goes in - in particular no config.json,
 which can hold a broker password.
 
@@ -42,7 +42,7 @@ REPO = 'https://github.com/rorygallagher2024/glasshouse'
 ICON_URI = ('https://raw.githubusercontent.com/rorygallagher2024/glasshouse/'
             'main/server/assets/dashboard-app/assets/icon130.png')
 
-EXECUTABLE = re.compile(r'(\.sh$|/tvwebctl$|^tvwebctl$)')
+EXECUTABLE = re.compile(r'(\.sh$|/tvwebctl$|^tvwebctl$|^bin/)')
 NATIVE = os.path.join(ROOT, 'native')
 
 
@@ -168,12 +168,14 @@ def stage(app, ver):
                    [os.path.join(lib, f) for f in sorted(os.listdir(lib)) if f.endswith('.js')], check=True)
     sys.path.insert(0, NATIVE)
     import tvbuild
-    for name in tvbuild.SOURCES:
+    # homerelay is in server/bin already, and so in FILES.
+    built = [name for name in tvbuild.SOURCES if 'bin/' + name not in payload]
+    for name in built:
         tvbuild.build(name, os.path.join(app, 'payload', 'server', 'bin', name))
     sys.path.insert(0, os.path.join(NATIVE, 'keyfilter'))
     import build as keyfilter_build
     keyfilter_build.build(os.path.join(app, 'payload', 'server', 'bin', keyfilter_build.SONAME))
-    return len(payload) + len(tvbuild.SOURCES) + 1
+    return len(payload) + len(built) + 1
 
 
 def main():

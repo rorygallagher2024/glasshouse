@@ -106,6 +106,18 @@ relay.wantVolume(true);
 assert.strictEqual(children.length, without);
 names.push(both[0]);
 
+// Nor without its program, which the log says once.
+var logged = [];
+var log = console.log;
+console.log = function (line) { logged.push(line); };
+relay.init({ bin: path.join(dir, 'missing') });
+relay.wantVolume(true);
+relay.wantVolume(true);
+relay.init({ bin: bin });
+console.log = log;
+assert.strictEqual(children.length, without);
+assert.deepEqual(logged, ['homerelay: unavailable (no binary)']);
+
 // The volume keys alone, with Home left to LG.
 relay.wantVolume(true);
 assert.deepEqual(last().args, ['volume'], 'run for the volume keys');

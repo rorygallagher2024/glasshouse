@@ -88,6 +88,12 @@ function installWith(tag, work, tarball, ver, want) {
       if (!r || !r.ok || !r.updated) return resolve(tag + ': refused - ' + ((r && (r.error || r.note)) || 'no answer'));
       const got = fs.readFileSync(path.join(installDir, 'tvweb.js'), 'utf8');
       if (got !== want) return resolve(tag + ': installed a tvweb.js that is not this tree\'s');
+      // Installs made from the source have no other way to get it.
+      const relay = path.join('bin', 'homerelay');
+      if (!fs.existsSync(path.join(installDir, relay)) ||
+          !fs.readFileSync(path.join(installDir, relay)).equals(fs.readFileSync(path.join(ROOT, 'server', relay)))) {
+        return resolve(tag + ': did not install this tree\'s ' + relay);
+      }
       resolve(null);
     });
   });

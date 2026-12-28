@@ -110,6 +110,7 @@ assets/nosignal-previews/lg.jpg assets/nosignal-previews/plain.jpg assets/nosign
 assets/sign-in.html assets/ui/signin.js assets/ui/readtoken.js lib/signin.js \
 assets/screensavers/ambient/main.qml assets/screensavers/ambient/saver.json \
 lib/iptvreturn.js \
+bin/homerelay \
 assets/screensavers/art/main.qml assets/screensavers/art/Frame.qml assets/screensavers/art/saver.json \
 assets/screensavers/bokeh/bokeh.png assets/screensavers/bokeh/main.qml \
 assets/screensavers/bokeh/saver.json assets/screensavers/clock/main.qml \
@@ -159,12 +160,7 @@ for f in $FILES; do
   cp "$DIR/$f" "$WORK/b/$f"
 done
 cp "$DIR/50-tvweb.sh" "$WORK/b/50-tvweb.sh"
-# The Magic Remote's Home on webOS 2 and 3, where native/homerelay/build.py has built it.
-if [ -f "$DIR/../dist/homerelay" ]; then
-  mkdir -p "$WORK/b/bin"
-  cp "$DIR/../dist/homerelay" "$WORK/b/bin/homerelay"
-  chmod +x "$WORK/b/bin/homerelay"
-fi
+chmod +x "$WORK/b/bin/homerelay"
 # Native Weston key filter on webOS 11, where native/keyfilter/build.py has built it.
 if [ -f "$DIR/../dist/libglasshouse-keys.so" ]; then
   mkdir -p "$WORK/b/bin"

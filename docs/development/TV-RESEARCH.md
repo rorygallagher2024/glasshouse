@@ -7088,7 +7088,7 @@ Measured on 25 December 2026. The hardware is on its
   `onTimerMinute`) switch it on. The Wi-Fi came straight back, where after
   `/sbin/reboot` it once did not. Set `onTimerVolume` first (it was 10), and
   put back `onTimerChannel`, which the TV fills in when the timer is switched on.
-- `homerelay` comes in the Homebrew Channel package only. An install over telnet
+- `homerelay` came in the Homebrew Channel package only, up to 0.198.2. An install over telnet
   or SSH had none, so with Glasshouse Home on, LG's ribbon opened first on every
   Home press.
 

@@ -25,9 +25,9 @@
  * and says "KEY <code> 1" and "KEY <code> 0" as one goes down and up. Wanted for
  * those alone, it lets Home go on to LG.
  *
- * The package brings the relay, and server/deploy.sh where dist/homerelay is built;
- * an update of an install made without either leaves the one there. One from before the volume keys takes
- * Home whatever it is asked, and is told by not saying MODE volume before READY.
+ * It comes built, in bin/, with every kind of install and update (native/homerelay/README.md).
+ * One from before the volume keys takes Home whatever it is asked, and is told by not saying
+ * MODE volume before READY.
  *
  * Strict ES5 for Node 0.12.2.
  */
@@ -272,6 +272,8 @@ function holdKeys(codes) {
 }
 
 function wantVolume(on) {
+  // The dashboard still steps a Sonos by 1 then, and the remote by 2: said, as nothing else shows why.
+  if (on && takesVolume && !wanted && !installed()) return setState('unavailable', 'no binary');
   // Asked again at each level, so devices that come later are found then.
   setWanted('volume', on && takesVolume && (wanted === 'volume' || available()));
 }
