@@ -346,7 +346,7 @@ The row can be moved above or below IPTV's, or hidden, with the others under [Ro
 
 Under **TV & Radio → Settings → Guide and playback**, choose **Guide layout**. **Compact** shows nine channels with the description beside the programme title. **Detailed** shows eight channels with more room for the title, description and live preview. Both show the current time and date beside the timeline, whichever launcher is active.
 
-**Programme progress** defaults to **Time line**. **Two-tone shading** fills the elapsed part of each live programme up to the same time across the grid, even if the start is off screen.
+The elapsed part of each live programme is shaded up to the current time, even if the start is off screen. A dot over the hours marks the same time.
 
 **Guide live preview** can preview the highlighted channel silently (**On**) or wait until you select it (**Off**). **Follow Glasshouse Home** is available when Glasshouse Home is the active launcher. If you switch launchers, linked previews stay off until you switch back.
 
@@ -368,7 +368,7 @@ Whenever the lineup contains channels, an **IPTV Guide** tile remains accessible
 
 ### EPG grid view
 
-Select **IPTV Guide** or press **Info** on the IPTV row to see two and a half hours of programmes. The preview fits above the timeline while the guide is open. Closing the guide restores the preview size chosen for Home. A vertical line in the chosen accent colour marks the current time. Programmes on now have a brighter background. A light selection highlights the programme in focus, with a matching mark beside its channel. Where a channel has no listings for a quarter of an hour or more, a **No listings** cell takes their place, and **OK** on it plays the channel. A tab where no channel has listings, such as radio stations without a guide, is a plain list of its channels. The guide follows **Home tiles and bars** and any custom **Tile highlight** set on the Home tab.
+Select **IPTV Guide** or press **Info** on the IPTV row to see two and a half hours of programmes. The preview fits above the timeline while the guide is open. Closing the guide restores the preview size chosen for Home. Programmes on now have a brighter background, shaded as far as they have played, and a dot in the chosen accent colour marks the current time over the hours. A light selection highlights the programme in focus, with a matching mark beside its channel. Where a channel has no listings for a quarter of an hour or more, a **No listings** cell takes their place, and **OK** on it plays the channel. A tab where no channel has listings, such as radio stations without a guide, is a plain list of its channels. The guide follows **Home tiles and bars** and any custom **Tile highlight** set on the Home tab.
 
 ### Navigation
 

@@ -93,7 +93,6 @@ These are under **Settings → Guide and playback**.
 | Setting | Choices |
 | :-- | :-- |
 | **Guide layout** | **Compact** shows nine channels. **Detailed** shows eight, with more room for the description. |
-| **Programme progress** | **Time line** (default) marks the current time. **Two-tone shading** shades the part of each live programme that has played. |
 | **Guide live preview** | Plays the highlighted channel silently, or waits until you choose it |
 | **Keep the channel playing behind the guide** | Browse over the picture. **Follow Appearance** does this while **Transparency** is on. |
 
