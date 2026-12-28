@@ -30,7 +30,7 @@ app showed its header and no rows for want of fetch.
 
 Exits non-zero if anything is flagged.
 """
-import re, sys, pathlib
+import html.parser, re, sys, pathlib
 
 # Constructs node 0.12 cannot parse, and what to say about each.
 RULES = [
@@ -198,6 +198,47 @@ def blank(src):
     return ''.join(out), templates
 
 
+class ScriptBlanker(html.parser.HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.out = []
+        self.in_script = False
+
+    def handle_starttag(self, tag, attrs):
+        text = self.get_starttag_text() or ''
+        if tag.lower() == 'script':
+            self.in_script = True
+            self.out.append('\n' * text.count('\n'))
+        else:
+            self.out.append(text)
+
+    def handle_endtag(self, tag):
+        if tag.lower() == 'script':
+            self.in_script = False
+        else:
+            self.out.append('</%s>' % tag)
+
+    def handle_data(self, data):
+        self.out.append('\n' * data.count('\n') if self.in_script else data)
+
+    def handle_startendtag(self, tag, attrs):
+        text = self.get_starttag_text() or ''
+        self.out.append('\n' * text.count('\n') if tag.lower() == 'script' else text)
+
+    def handle_comment(self, data):
+        self.out.append('\n' * data.count('\n') if self.in_script else '<!--%s-->' % data)
+
+    def handle_decl(self, decl):
+        self.out.append('<!%s>' % decl)
+
+
+def blank_scripts(src):
+    p = ScriptBlanker()
+    p.feed(src)
+    p.close()
+    return ''.join(p.out)
+
+
 def check(path):
     src = path.read_text(encoding='utf-8')
     raw = src
@@ -219,7 +260,7 @@ def check(path):
             hits.append((code[:m.start()].count('\n') + 1, why))
     if path.name in TV_PAGES and path.suffix in ('.html', '.css'):
         # Style blocks and attributes, or a style sheet; scripts become blank lines.
-        css = re.sub(r'(?is)<script\b[^>]*>.*?</script\s*>', lambda m: '\n' * m.group(0).count('\n'), raw)
+        css = blank_scripts(raw) if path.suffix == '.html' else raw
         for pattern, why in TV_CSS_RULES:
             for m in re.finditer(pattern, css):
                 hits.append((css[:m.start()].count('\n') + 1, why))
