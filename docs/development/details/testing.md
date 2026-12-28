@@ -1281,6 +1281,8 @@ selection before it closes the page and its address, a channel's guide entry
 chosen from the list and by a search, one pane at a time at phone width, and
 in the TV app, the groups, a channel added with OK, and Back up one list.
 
+`test-sideload.js` checks that packages from anywhere are allowed on the TV: the question names who asks and has Don't allow focused, only its own answer switches the setting on, it is not asked with the TV off, over another card or behind a key press on its way, and while it is up no key, click or Enter of Glasshouse's own is sent. `test-routes.js` checks the names the dashboard answers to, with and without a password or token, and that a saved MQTT password needs giving again for a new broker address; `test-iptv.js` and `test-iptv-enigma2.js` check the same for an IPTV login.
+
 The sideload route check forces an upload to abort before its file opens,
 then confirms that the eventual descriptor closes and the staging file is
 removed. This catches Node 0.12's destroy-before-open behaviour without

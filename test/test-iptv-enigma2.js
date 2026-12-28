@@ -511,6 +511,13 @@ step('with Always, a tuner\'s channel records from Pause, over the relay already
   });
 });
 
+step('a tuner moved to another address needs its login again, or none', function (done) {
+  iptv.playlistsAction({ action: 'edit', id: pl, server: '192.0.2.9' }, function (r) {
+    assert.deepEqual(r, { ok: false, error: 'login' });
+    done();
+  });
+});
+
 step('a login switched on with none saved or given is refused', function (done) {
   iptv.playlistsAction({ action: 'edit', id: pl, noLogin: true, login: true }, function (r) {
     assert.deepEqual(r, { ok: false, error: 'login' });

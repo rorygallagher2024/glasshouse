@@ -637,6 +637,33 @@ step('an Xtream login is checked, and a refused one stops its refreshes until it
   });
 });
 
+step('a source moved to another server needs its login again, and its saved one is not sent there', function (done) {
+  var seen = 0;
+  var other = http.createServer(function (req, res) { seen++; res.statusCode = 404; res.end(); });
+  other.listen(0, '127.0.0.1', function () {
+    var moved = 'http://127.0.0.1:' + other.address().port;
+    var tries = [{ server: moved }, { server: moved, user: 'canary-user' }, { server: moved, pass: 'x' }, { server: base.replace('http:', 'https:') }];
+    (function next() {
+      var t = tries.shift();
+      if (!t) {
+        assert.equal(seen, 0);
+        other.close();
+        // The same server written another way is no move.
+        return iptv.playlistsAction({ action: 'edit', id: xc, server: base + '/player_api.php' }, function (r) {
+          assert.equal(r.ok, true);
+          wait(idle, done);
+        });
+      }
+      t.action = 'edit';
+      t.id = xc;
+      iptv.playlistsAction(t, function (r) {
+        assert.deepEqual(r, { ok: false, error: 'login' });
+        next();
+      });
+    })();
+  });
+});
+
 step('the password is write-only: an edit without one keeps it, and no reply carries it', function (done) {
   var stored = iptv._state().config.playlists.filter(function (p) { return p.id === xc; })[0];
   assert.equal(stored.pass, 'canary-pass');
