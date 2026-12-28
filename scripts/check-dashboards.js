@@ -7372,6 +7372,14 @@ async function visitHomeInternetTv(browser, base, problems) {
     const bandBefore = await bandUp();
     await page.mouse.click(640, 300);
     await page.waitForSelector(bandBefore ? '#player:not(.band)' : '#player.band', { timeout: 3000 }).catch(() => fail('a click no longer shows or hides the banner'));
+    // The pointer moved shows it, but not the little that pressing OK moves it.
+    if (await bandUp()) await key(13);
+    await page.waitForSelector('#player:not(.band)');
+    await page.mouse.move(644, 303);
+    await page.waitForTimeout(100);
+    if (await bandUp()) fail('a shake of the pointer showed the banner');
+    await page.mouse.move(760, 300);
+    await page.waitForSelector('#player.band', { timeout: 3000 }).catch(() => fail('moving the pointer did not show the banner'));
     if (await bandUp()) await key(13);
     // The Guide button is the page's to act on under webOS 2 alone.
     await key(458);
