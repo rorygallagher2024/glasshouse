@@ -446,15 +446,24 @@ function unescapeXml(s) {
   });
 }
 
+function stripTags(s) {
+  var prev;
+  do {
+    prev = s;
+    s = s.replace(/<[^>]*>/g, '');
+  } while (s !== prev);
+  return s;
+}
+
 // An element's text: CDATA as written, the rest unescaped, tags dropped.
 function xmlText(s) {
   if (s.indexOf('<') === -1) return s.indexOf('&') === -1 ? s : unescapeXml(s);
   var out = '', re = /<!\[CDATA\[([\s\S]*?)\]\]>/g, last = 0, m;
   while ((m = re.exec(s))) {
-    out += unescapeXml(s.slice(last, m.index).replace(/<[^>]*>/g, '')) + m[1];
+    out += unescapeXml(stripTags(s.slice(last, m.index))) + m[1];
     last = re.lastIndex;
   }
-  return out + unescapeXml(s.slice(last).replace(/<[^>]*>/g, ''));
+  return out + unescapeXml(stripTags(s.slice(last)));
 }
 
 function xmlAttrs(tag) {
@@ -532,7 +541,11 @@ XmltvReader.prototype.end = function () {
  */
 XmltvReader.prototype.noteClose = function (between) {
   if (this.closed) return;
-  var r = between.replace(/<!--[\s\S]*?-->/g, '');
+  var r = between, prev;
+  do {
+    prev = r;
+    r = r.replace(/<!--[\s\S]*?-->/g, '');
+  } while (r !== prev);
   var close = r.search(/<\/tv\s*>/);
   if (close === -1) return;
   var open = r.search(/<(programme|channel)[\s>\/]/);

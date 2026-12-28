@@ -38,18 +38,15 @@ function clearCache() {
   cache = {};
 }
 
+var TITLE_ENTITIES = { amp: '&', quot: '"', apos: '\'', lt: '<', gt: '>' };
 function decodeTitle(str) {
   return String(str || '')
-    .replace(/&amp;/g, '&')
-    // Characters by number, as WordPress sends a dash: &#8211; or &#x2013;.
-    .replace(/&#(?:x([0-9a-f]{1,4})|(\d{1,5}));/gi, function (m, hex, dec) {
+    // Single-pass decode (including radio stations' double-encoded numeric entities like &amp;#8217;).
+    .replace(/&(?:(?:amp;)?#(?:x([0-9a-f]{1,4})|(\d{1,5}))|(amp|quot|apos|lt|gt));/gi, function (m, hex, dec, name) {
+      if (name) return TITLE_ENTITIES[name.toLowerCase()];
       var code = hex ? parseInt(hex, 16) : parseInt(dec, 10);
       return code >= 32 && code < 65536 ? String.fromCharCode(code) : ' ';
     })
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, '\'')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
     .replace(/\s+/g, ' ')
     .trim();
 }
