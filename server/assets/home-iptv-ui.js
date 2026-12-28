@@ -1519,6 +1519,7 @@
 
     // In the guide it is the programme in focus, in a window over the rows.
     function guideInfo() {
+      guide.fromBack = false;
       if (guideInfoClose()) return;
       var it = guide.list[guide.row], p = it && !guide.tabs && !onRecTab() ? guideFocus(it) : null;
       if (!p) return;
@@ -2552,7 +2553,7 @@
         if (/\bband\b/.test($('player').className)) return toggleBand();
         if (player.catchup && player.catchup.prog.over) return backToLive();
         if (!player.catchup && backPrevious() && hasPrevious()) return previousChannel();
-        if (player.fromGuide && keepBehindGuide() && guideAll().length) return togglePlayerGuide();
+        if (player.fromGuide && keepBehindGuide() && guideAll().length) return togglePlayerGuide(true);
         return closePlayer(true);
       }
       if (k >= 48 && k <= 57) return digit(k - 48, k, repeat);
@@ -3202,7 +3203,8 @@
     // byDay[id][day]: a channel's programmes from one day file. days[id@day]:
     // 'loading', 'done', or the time a request failed, to try again a minute on.
     var GUIDE_CACHE_MS = 10 * 60000;
-    var guide = { open: false, info: false, okDown: false, tabs: false, groups: [], group: 0, list: [], row: 0, top: 0, at: 0, start: 0, byDay: {}, days: {},
+    // fromBack: Back brought it up over the channel, and nothing has been pressed in it since. Moving the pointer doesn't count: it moves with the hand.
+    var guide = { open: false, fromBack: false, info: false, okDown: false, tabs: false, groups: [], group: 0, list: [], row: 0, top: 0, at: 0, start: 0, byDay: {}, days: {},
       loadedAt: 0 };
 
     function guideAll() { return lineupItems(); }
@@ -3304,8 +3306,8 @@
     }
 
     // The player keeps the full-screen video and its lease. Only the
-    // controls change while the guide has focus.
-    function togglePlayerGuide() {
+    // controls change while the guide has focus. byBack: Back brings it up, not the Guide button.
+    function togglePlayerGuide(byBack) {
       if (guide.open) return closeGuide();
       if (player.askLive || !guideAll().length) return;
       if (player.list) closeList();
@@ -3314,6 +3316,7 @@
       $('player').className = '';
       if (player.fromGuide) guideReturn(player.fromGuide, playerChannel());
       else openGuide(playerChannel().id, false, true);
+      guide.fromBack = !!byBack;
       radioArt();
     }
 
@@ -4093,8 +4096,17 @@
         closeGuide();
         return playerKey(k);
       }
+      // The pointer showing or hiding reaches the page as a key.
+      if (k === 1536 || k === 1537) return;
       if (guideInfoClose()) return;
-      if (k === KEY.back) return guideBack();
+      var again = guide.fromBack;
+      guide.fromBack = false;
+      if (k === KEY.back) {
+        // Straight after the Back that brought the guide up, it leaves the channel too, or the two would only take turns.
+        if (!again || backPrevious()) return guideBack();
+        closeGuide();
+        return closePlayer();
+      }
       if (k === KEY.prevChannel) return guidePrevious();
       var placed = guidePlace(), start = guide.start;
       if (k === KEY.chUp || k === KEY.chDown) {
@@ -4228,6 +4240,7 @@
     }
 
     function guideClick(target) {
+      guide.fromBack = false;
       if (guideInfoClose()) return;
       if (!within(target, 'guide')) return closeGuide();
       var tab = guideTabAt(target);

@@ -7857,6 +7857,14 @@ async function visitHomeInternetTv(browser, base, problems) {
     await guideKey();
     await checkFullScreen();
     if (await page.locator('#guide').isVisible()) fail('Guide did not return to the player');
+    // Back brings the guide up over the channel: browsed since, Back returns to the channel, and straight after it Back leaves both.
+    const shows = async () => (await page.locator('#stage').getAttribute('class')).split(' ').filter(c => /^(playing|guiding)$/.test(c)).sort().join(' and ');
+    await leavePlayer();
+    if (await shows() !== 'guiding and playing') fail('Back did not bring the guide up over the channel');
+    await keys([38, 461]);
+    if (await shows() !== 'playing') fail('Back in a browsed guide did not return to the channel');
+    await keys([461, 461]);
+    if (await shows()) fail('Back twice in a row did not leave the channel');
 
     // The standalone app also draws the guide over radio with the TV overlay off.
     // A hidden Home clock must not hide an independent guide clock.

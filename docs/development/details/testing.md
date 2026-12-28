@@ -911,7 +911,11 @@ It compares the video edges with the Home screen after opening a preview
 with the clock on the left and after opening a channel with the clock
 centred and live previews off (#2104). With the guide over the player,
 it counts stream requests and video releases while browsing, returning with
-Back, selecting the current channel and tuning to another channel.
+Back, selecting the current channel and tuning to another channel. After
+tuning, Back brings the guide up over the channel, the Guide button closes
+only the guide, Back in a guide browsed since returns to the channel, and Back
+twice in a row leaves both. `test-home-iptv-lineup.js` covers the pointer, the
+programme window and **Back goes to the previous channel**.
 
 `test-home.js` also checks LG's native CEC launch contract: a receiver and a
 console on the same port select their own device IDs, a direct source selects
