@@ -126,6 +126,7 @@ assets/screensavers/murmuration/main.qml assets/screensavers/murmuration/saver.j
 assets/screensavers/neo/main.qml assets/screensavers/neo/saver.json \
 assets/screensavers/news/main.qml assets/screensavers/news/saver.json \
 assets/screensavers/pelagia/main.qml assets/screensavers/pelagia/saver.json \
+assets/screensavers/starfield/dust.jpg assets/screensavers/starfield/glint.png \
 assets/screensavers/starfield/main.qml assets/screensavers/starfield/saver.json \
 assets/screensavers/starfield/star.png assets/screensavers/tesseract/main.qml \
 assets/screensavers/tesseract/saver.json \

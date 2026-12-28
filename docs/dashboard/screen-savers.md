@@ -36,9 +36,9 @@ Fireworks, Pelagia and Tesseract need webOS 3 or later. A screen saver your TV c
 
 <div class="grid cards" markdown>
 
--   ![Starfield screen saver: drifting cosmic starscape with meteors](../screenshots/screensaver-starfield.png)
+-   ![Starfield screen saver: stars against a blue and pink band of cosmic dust](../screenshots/screensaver-starfield.png)
 
-    <span id="starfield"></span>**Starfield**<br>Drifting stars and the odd meteor
+    <span id="starfield"></span>**Starfield**<br>Stars drifting across a band of cosmic dust, with the occasional meteor
 
 -   ![Fireworks screen saver: a blue and violet burst beside tilted golden rings](../screenshots/screensaver-fireworks.png)
 
