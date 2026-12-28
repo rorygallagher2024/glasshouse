@@ -3931,6 +3931,13 @@ about:blank`) in front.
   1800; the `tvoverlay` layer sets 130 for OLED, and the screen saver came on
   123 s after the blank page opened. Whether a value written there is used
   was not tried on the CX.
+- **C2 (webOS 9.2.2):** `option.screenSaverTimer` is absent (`There is no
+  matched result from DB`). `com.webos.service.nop.screenSaverTimeout` reads
+  `180`, and `screenmanager` queries it once via `config/getConfigs` without
+  `subscribe`. Writing `30` via `com.webos.service.config/setConfigs` returned
+  `returnValue: true` and read back `30`, but with `com.tvweb.dashboard` in
+  front no screen saver started within 40 s either live or after
+  `systemctl restart screenmanager`.
 - **C5:** screenmanager does not read that key (its value there is 180, and
   60 written to it changed nothing, live or after a reboot). It subscribes to
   settings `option.screenSaverTimer`, in minutes, with

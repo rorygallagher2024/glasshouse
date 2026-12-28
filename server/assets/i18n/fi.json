@@ -5756,5 +5756,9 @@
  "srv.ha.tokenForUnchecked": {"from": "Enter the token too when you switch the certificate check off.", "text": "Anna myös tunnus, kun poistat varmenteen tarkistuksen käytöstä."},
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Vastaa TV:n kysymykseen ja yritä uudelleen."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Lähetetäänkö äänipyynnöt tähän Home Assistantiin?"},
- "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} on uusi. Mikrofonipainikkeella puhumasi lähetetään sinne, joten salli vain, jos määritit sen itse."}
+ "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} on uusi. Mikrofonipainikkeella puhumasi lähetetään sinne, joten salli vain, jos määritit sen itse."},
+  "ss.idleTimer": {"from": "Start after", "text": "Käynnistä ajan kuluttua"},
+  "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Minuutit ennen näytönsäästäjän käynnistymistä"},
+  "ss.idleTimer.desc": {"from": "How long the TV waits with no activity before starting the screen saver.", "text": "Kuinka kauan televisio odottaa ilman toimintaa ennen näytönsäästäjän käynnistämistä."},
+  "srv.saver.idleTimer.bad": {"from": "Start after takes 3, 10, 20 or 30 minutes", "text": "Käynnistysaika voi olla 3, 10, 20 tai 30 minuuttia"}
 }

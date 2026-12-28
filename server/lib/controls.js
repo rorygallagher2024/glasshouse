@@ -1749,6 +1749,11 @@ function doControl(action, value, cb, verifyRouting) {
         cb({ ok: true, on: dimOn });
       });
 
+    // Start after: minutes of inactivity before LG's idle screen saver starts (webOS 10+: 3, 10, 20 or 30).
+    case 'screensaverIdleTimer':
+      if (!screensavers) return cb({ ok: false, error: 'screensavers module not available' });
+      return screensavers.setIdleTimer(value, cb);
+
     // Poweroff after: minutes of screen saver before standby, 0 or blank for off.
     case 'screensaverPowerOff':
       var offMin = saverPowerOff.parseMinutes(value);
