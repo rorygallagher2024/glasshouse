@@ -151,7 +151,7 @@ and forwarding subtitles.
 
 ## Releases
 
-Install `ziglang==0.14.1` with pip and run `npm ci` before `python3 scripts/build-ipk.py`. The package build uses `native/tvbuild.py` to cross-compile the static ARM helper `bin/cecvolume`. To build it separately, run `python3 native/cecvolume/build.py`, which writes to `dist/`.
+Install `ziglang==0.14.1` with pip and run `npm ci` before `python3 scripts/build-ipk.py`. The package build uses `native/tvbuild.py` to cross-compile the static ARM helper `bin/cecvolume`, and `native/keyfilter/build.py` to build the webOS 11 native key filter `bin/libglasshouse-keys.so`. To build either separately, run `python3 native/cecvolume/build.py` or `python3 native/keyfilter/build.py`. The output goes to `dist/`.
 
 `bin/homerelay` is committed in `server/bin/`, so that `deploy.sh` and updates from the dashboard include it. After a change in `native/homerelay/` or `native/tvbuild.py`, run `python3 native/homerelay/build.py` and commit the result. The build is the same on any computer, and CI fails when the committed file differs from it.
 

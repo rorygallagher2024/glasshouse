@@ -172,7 +172,10 @@ def stage(app, ver):
     built = [name for name in tvbuild.SOURCES if 'bin/' + name not in payload]
     for name in built:
         tvbuild.build(name, os.path.join(app, 'payload', 'server', 'bin', name))
-    return len(payload) + len(built)
+    sys.path.insert(0, os.path.join(NATIVE, 'keyfilter'))
+    import build as keyfilter_build
+    keyfilter_build.build(os.path.join(app, 'payload', 'server', 'bin', keyfilter_build.SONAME))
+    return len(payload) + len(built) + 1
 
 
 def main():

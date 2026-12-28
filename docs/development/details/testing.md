@@ -171,9 +171,13 @@ the resolver to TCP, and an address no longer used is closed.
 hidden without app sandboxes, a row per app with its servers escaped, the
 editor filled in, and a refused address shown beside the field.
 
-`test-remotebattery.js` checks LG's `mrcu/getDeviceInfo` responses (numeric and
-stepped `"HIGH"` / `"MID"` / `"LOW"`, which take precedence over Bluetooth),
-Bluetooth GATT fallback on webOS 9 and 10 when `getDeviceInfo` returns `"-"`,
+`test-remotebattery.js` checks LG's `mrcu/getDeviceInfo` responses (numeric
+readings taking precedence over Bluetooth, and stepped `"HIGH"` / `"MID"` /
+`"LOW"` readings on older stacks or as a fallback when GATT fails),
+Bluetooth GATT reads on webOS 9, 10 and 11, keeping the last exact charge when
+a GATT read fails and the cached percentage still fits the reported step,
+retrying after five minutes rather than an hour when only a coarse step could
+be read on a GATT platform,
 short and full service UUIDs, missing or unreadable battery characteristics,
 unavailable service enumeration, mismatched or ambiguous paired remotes,
 disconnect cleanup, read throttling, and readings cached by Bluetooth address.
@@ -334,8 +338,8 @@ shows the Picture tab.
 | [`TypeScript`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L58-L59) | Type errors, from the JSDoc types in the server's JavaScript. |
 | [`check-entities.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L61-L62) | A Home Assistant entity reading a field the TV's telemetry does not have, checked against a B8's real telemetry. A field read with a fallback (`else`, or `or` another field) may be absent. |
 | [`check-upgrade.js`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L65-L66) | A release the updater already installed on a TV would refuse. The updaters of the latest release and the oldest still in use install the change in place, from a local copy, as a TV does when it updates; 0.82.0 and 0.82.1 could not be installed that way (#586). Each must also leave `bin/homerelay` on the TV. |
-| [`Package build`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L69-L97) | The Homebrew Channel `.ipk` still builds, and passes the Homebrew Channel's own compatibility check for webOS 2.2 and later, the oldest confirmed (a 49LF632V). It also fails when `server/bin/homerelay` is not what `native/homerelay` builds. |
-| [`Unit tests`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L103-L152) | Each part of the server, and one suite that starts the whole server against a fake TV and MQTT broker, with a TV that answers, one that answers late, wrongly or not at all, MQTT disabled, and a Glasshouse Home file missing, and checking the dashboard keeps answering and telemetry keeps flowing. |
+| [`Package build`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L69-L99) | The Homebrew Channel `.ipk` still builds, and passes the Homebrew Channel's own compatibility check for webOS 2.2 and later, the oldest confirmed (a 49LF632V). It also fails when `server/bin/homerelay` is not what `native/homerelay` builds. |
+| [`Unit tests`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L105-L154) | Each part of the server, and one suite that starts the whole server against a fake TV and MQTT broker, with a TV that answers, one that answers late, wrongly or not at all, MQTT disabled, and a Glasshouse Home file missing, and checking the dashboard keeps answering and telemetry keeps flowing. |
 
 No unit test runs a TV's own commands on the computer it runs on. A module
 that restarts LG's services, such as `apps.js` and `samrescan.js`, takes the
@@ -346,7 +350,7 @@ Linux computer for a password and could end a Mac's own processes (#918).
 ## On each supported TV's node
 
 The unit tests run on node 0.10 (webOS 2, a 49LF632V), 0.12 (webOS 4, the B8), 8.12 (webOS 6), 16
-(webOS 9, the C2), 20 and 24, each in parallel in the [`tv-node` job](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L103-L152). A computer's node
+(webOS 9, the C2), 20 and 24, each in parallel in the [`tv-node` job](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L105-L154). A computer's node
 accepts calls an older one lacks.
 
 Now and then a unit-test job's runner used to stop answering: the job was cancelled at 10 minutes and GitHub kept no log of it. The last of those runners showed `tvwebctl` running, beside `server-boot` or on its own. That suite drives the real watchdog, which finds what to stop by pid file and by pattern across every process it can see, so CI leaves it out of run-all (`TEST_SKIP=tvwebctl`) and runs it in a step of its own, in a process namespace (`unshare --pid --mount-proc`) where it sees and can stop only its own processes. Its release of LG's Home is a stub there (`TVWEB_RELEASE`), so the runner never runs the TV's. The step runs as root, which the runner cannot stop at the job's time limit, so `timeout` ends the suite after 150 s and lists the processes left with what each waits on, and each `tvwebctl` command it runs fails it after 30 s.
@@ -1398,6 +1402,10 @@ The TV dashboard browser check switches screenshots on, verifies the saved count
 `test-remotekeys-colors.js` checks webOS 11 color shortcuts: the four dashboard keys and launch choices, physical presses without delayed Qt duplicates, app and HDMI targets, persistence across initialization, removal and restore, operation without MQTT, no native key-handling changes, and omission where the input reader or native filters are unavailable. Its temporary files and assertions use APIs available on Node 0.10, as do the other remote-key suites.
 
 `test-remotekeys-channels.js` checks the webOS 11 fallback for Channel up and Channel down when `lib/guidepatch` has no build for the TV: both keys offered with app and HDMI choices only (`observedChannel`), physical evdev launch (`402`/`403`) ignoring mismatched codes, refusal of Nothing and logged actions, persistence across initialization, removal and restore, and omission where the input reader or native filters are unavailable.
+
+`test-nativekeyfilter.js` checks the webOS 11 native Weston key filter module: default `/run/tvweb/keyfilter` paths, `0700`/`0600` directory, config and socket modes, binary config encoding, content-hashed `.so` staging at index 0 of `com.webos.surfacemanager.keyFiltersCpp`, idempotency when unchanged, hot-upgrade cleanup, `AF_UNIX` event packet validation, synchronous 1-byte `'A'`/`'H'`/`'N'` ACK responses without waiting for EOF, held-socket press/release tracking, orphan release rejection (`'N'`), `onCancel` on unexpected held-socket close and malformed follow-up packets, dropping stale events when the ACK write fails with `EPIPE`, temporary `passThrough` bypass, fail-open empty config, and `restore()`. `test-remotekeys-nativefilter.js` exercises `remotekeys.js` end-to-end over the socket: default-off gating via `nativeKeyFilterAllowed`, live enable/disable through `controls.doControl('setNativeKeyFilterAllowed', ...)` and `routes.updateSummary().allowNativeKeyFilter` (including `null` when unavailable), `'A'`/`'H'`/`'N'` ACK verification, full key/choice exposure, `ai` to `voice` migration, legacy `remotekeys-lg.json` cleanup without running `guidepatch`, apps, add-on actions, Nothing, Screen off and Power off on release, Settings Bar read-ahead, hold-only hand-back (`<= 511`) and refusal (`> 511`), Brightness repeat pacing, Home Assistant press and hold events, Home Bar short/hold handling, orphan release/repeat rejection, lost-release cancellation (including overdue hold timers, Home 800 ms hold, Home Assistant `hold_stop`, and stale close after a second press), and `restore()`. `native/keyfilter/build.py --test` checks the shared C config parser, protected key denylist, `/run/tvweb/keyfilter/` socket path restrictions, ACK and cooldown constants, monotonic timeout cooldown helpers, held-slot allocation/eviction, and emitted ARM32 ELF32 `.so` headers, `.bss` layout, and `.hash` exports.
+
+`test-remotekeys-nativefilter-guidepatch.js` checks that enabling the native key filter unmounts active `lib/guidepatch.js` bind-mounts and deletes its channel override file only after installing the plugin (skipping compositor restarts when nothing is mounted or only the override file remains), defers unmounting while Live TV or a `VDEC` decoder is active (`#2422`) and finishes via `foregroundChanged`, leaves `guidepatch` alone if installing the plugin fails, and re-applies `guidepatch` when disabled.
 
 `test-externalpq-route.js` exercises the stored calibration POST route: missing
 and wrong bearer tokens are refused before reading files, malformed JSON is
