@@ -5733,5 +5733,9 @@
  "srv.ha.tokenForUnchecked": {"from": "Enter the token too when you switch the certificate check off.", "text": "A tanúsítvány ellenőrzésének kikapcsolásakor add meg a tokent is."},
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Válaszolj a TV-n látható kérdésre, majd próbáld újra."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Mehetnek a hangkérések ehhez a Home Assistanthoz?"},
- "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "Új cím: {address}. Amit a mikrofon gombbal mondasz, oda kerül, ezért csak akkor engedélyezd, ha te állítottad be."}
+ "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "Új cím: {address}. Amit a mikrofon gombbal mondasz, oda kerül, ezért csak akkor engedélyezd, ha te állítottad be."},
+  "ss.idleTimer": {"from": "Start after", "text": "Indítás ennyi után"},
+  "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Percek a képernyőkímélő indulása előtt"},
+  "ss.idleTimer.desc": {"from": "How long the TV waits with no activity before starting the screen saver.", "text": "Mennyi ideig vár a TV tétlenség esetén a képernyőkímélő elindítása előtt."},
+  "srv.saver.idleTimer.bad": {"from": "Start after takes 3, 10, 20 or 30 minutes", "text": "Az indítási idő 3, 10, 20 vagy 30 perc lehet"}
 }

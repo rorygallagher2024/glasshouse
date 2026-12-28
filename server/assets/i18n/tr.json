@@ -5689,5 +5689,9 @@
  "srv.ha.tokenForUnchecked": {"from": "Enter the token too when you switch the certificate check off.", "text": "Sertifika denetimini kapatırken belirteci de girin."},
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "TV'deki soruyu yanıtlayıp yeniden deneyin."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Sesli istekler bu Home Assistant'a gönderilsin mi?"},
- "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} yeni. Mikrofon düğmesiyle söyledikleriniz oraya gider; yalnızca siz ayarladıysanız izin verin."}
+ "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} yeni. Mikrofon düğmesiyle söyledikleriniz oraya gider; yalnızca siz ayarladıysanız izin verin."},
+  "ss.idleTimer": {"from": "Start after", "text": "Başlatma süresi"},
+  "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Ekran koruyucu başlamadan önceki dakika"},
+  "ss.idleTimer.desc": {"from": "How long the TV waits with no activity before starting the screen saver.", "text": "TV'nin ekran koruyucuyu başlatmadan önce etkinlik olmadan ne kadar bekleyeceği."},
+  "srv.saver.idleTimer.bad": {"from": "Start after takes 3, 10, 20 or 30 minutes", "text": "Başlatma süresi 3, 10, 20 veya 30 dakika olabilir"}
 }
