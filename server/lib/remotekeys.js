@@ -631,6 +631,8 @@ var homeBarLauncherFn = function () { return false; };
 var homeOpensBarFn = function () { return false; };
 // Whether Glasshouse Home shows TV & Radio, where the Home key opens the Bar too (lib/home.js tvUp).
 var homeTvFn = function () { return false; };
+// Whether Glasshouse Home's own view is in front (lib/home.js viewInFront).
+var homeInFrontFn = function () { return false; };
 var haBarAppFn = null;
 var haBarAllowedFn = function () { return false; };
 var haBarKeySetFn = null;
@@ -750,6 +752,7 @@ function init(opts) {
   homeBarLauncherFn = typeof opts.homeBarLauncher === 'function' ? opts.homeBarLauncher : function () { return false; };
   homeOpensBarFn = typeof opts.homeOpensBar === 'function' ? opts.homeOpensBar : function () { return false; };
   homeTvFn = typeof opts.homeTv === 'function' ? opts.homeTv : function () { return false; };
+  homeInFrontFn = typeof opts.homeInFront === 'function' ? opts.homeInFront : function () { return false; };
   haBarAppFn = typeof opts.haBarApp === 'function' ? opts.haBarApp : null;
   haBarAllowedFn = typeof opts.haBarAllowed === 'function' ? opts.haBarAllowed : function () { return false; };
   haBarKeySetFn = typeof opts.onHaBarKey === 'function' ? opts.onHaBarKey : null;
@@ -4126,6 +4129,11 @@ function executeNativeAction(key, id, code) {
 function handleNativeHomeEvent(ev) {
   if (!lunaFn) return;
   if (ev === 0) {
+    if (!homeBarLauncherFn() && homeInFrontFn() && !homeTvFn() && !barPress.anyShown()) {
+      if (nativeHomeHoldTimer) { clearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
+      (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: HOME_APP, params: { activateType: 'home', launchType: 'homeKey' } }, function () {});
+      return;
+    }
     var press = Date.now();
     var homeArg = homeToBar() && !homeBarLauncherFn() ? HOME_APP : '';
     var params = { glasshouse: 'bar', press: press };

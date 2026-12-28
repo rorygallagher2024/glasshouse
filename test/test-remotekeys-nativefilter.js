@@ -57,6 +57,8 @@ function resetTv() {
     servicesTurnedOn: [],
     guideRestarts: 0,
     homeOpensBar: false,
+    homeInFront: false,
+    homeTv: false,
     failHomeBarOnce: false,
     adjustCalls: []
   };
@@ -151,6 +153,8 @@ function initRk() {
     settingsBarApp: appStub('settings'),
     settingsBarReadAhead: function () { tv.readAhead++; },
     homeOpensBar: function () { return tv.homeOpensBar; },
+    homeInFront: function () { return tv.homeInFront; },
+    homeTv: function () { return tv.homeTv; },
     homeAssistant: function () { return true; },
     onHomeAssistantButton: function (button, action) { tv.haEvents.push(button + ':' + action); },
     homeGuide: function () { return true; },
@@ -330,16 +334,33 @@ rk.ensure(function (ok) {
                                                                               assert.ok(tv.bars.slice(barsBefore).indexOf('install:home') !== -1, 'reinstalls missing homebar');
                                                                               assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.tvweb.homebar');
                                                                               sendEv(773, 1, function () {
-                                                                                console.log('  ✓ dispatch works for apps, add-ons, nothing, screenOff, powerOff, bars, brightness, holds, HA, and Home Bar');
+                                                                                // Over Glasshouse Home itself, short Home stays on Home instead of opening the Bar
+                                                                                tv.homeInFront = true;
+                                                                                tv.homeTv = false;
+                                                                                sendEv(773, 0, function () {
+                                                                                  assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.webos.app.home', 'Home over Home stays on Home');
+                                                                                  sendEv(773, 1, function () {
+                                                                                    // Over TV & Radio on Home, short Home opens the Bar
+                                                                                    tv.homeTv = true;
+                                                                                    sendEv(773, 0, function () {
+                                                                                      assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.tvweb.homebar', 'Home over TV & Radio opens Bar');
+                                                                                      sendEv(773, 1, function () {
+                                                                                        tv.homeInFront = false;
+                                                                                        tv.homeTv = false;
+                                                                                        console.log('  ✓ dispatch works for apps, add-ons, nothing, screenOff, powerOff, bars, brightness, holds, HA, and Home Bar');
 
-                                                                                // Restore cleans up keyFiltersCpp, config, runtime .so, and remotekeys.json
-                                                                                rk.restore(function (okR) {
-                                                                                  assert.strictEqual(okR, true);
-                                                                                  assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
-                                                                                  assert.strictEqual(nkf.hasRuntimeFiles(), false);
-                                                                                  assert.strictEqual(fs.existsSync(cfgPath), false);
-                                                                                  assert.strictEqual(fs.existsSync(path.join(stateDir, 'remotekeys.json')), false);
-                                                                                  cleanup();
+                                                                                        // Restore cleans up keyFiltersCpp, config, runtime .so, and remotekeys.json
+                                                                                        rk.restore(function (okR) {
+                                                                                          assert.strictEqual(okR, true);
+                                                                                          assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
+                                                                                          assert.strictEqual(nkf.hasRuntimeFiles(), false);
+                                                                                          assert.strictEqual(fs.existsSync(cfgPath), false);
+                                                                                          assert.strictEqual(fs.existsSync(path.join(stateDir, 'remotekeys.json')), false);
+                                                                                          cleanup();
+                                                                                        });
+                                                                                      });
+                                                                                    });
+                                                                                  });
                                                                                 });
                                                                               });
                                                                             });

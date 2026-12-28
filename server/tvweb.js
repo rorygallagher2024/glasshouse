@@ -898,6 +898,13 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, son
   homeBarLauncher: function () { return homebar.keepsApp(); },
   homeOpensBar: function () { return !!glasshouseHome && glasshouseHome.opensBar(); },
   homeTv: function () { return !!glasshouseHome && glasshouseHome.tvUp(); },
+  homeInFront: function () {
+    if (glasshouseHome && glasshouseHome.viewInFront()) return true;
+    if (!liveState || !glasshouseHome || !glasshouseHome.enabled()) return false;
+    var snap = liveState.state.snapshot();
+    return (snap.surface && snap.surface.control_app_id === 'com.webos.app.home') ||
+      (snap.focus && snap.focus.control_app_id === 'com.webos.app.home');
+  },
   onHomeBarKey: function () { homebar.keySet(); },
   haBarAllowed: function () { return haBar.available(); },
   haBarApp: function (action, cb) { tvApp(action, cb, 'habar-app'); },
