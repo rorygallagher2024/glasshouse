@@ -5433,7 +5433,13 @@ function beat(body) {
     if (opensBar()) onTvUpFn();
   }
   beats++;
-  if (viewInFront()) { watchBeat(beatGraceMs); refreshEntityInfo(); refreshNews(); }
+  if (viewInFront()) watchBeat(beatGraceMs);
+  // Not viewInFront(): where sam runs the start copy (webOS 11) nothing is
+  // mounted, and the lines would stay as first read.
+  if (foreground === (isStandalone() ? HOME_APP : LG_HOME) && !escaped && readConfig().enabled) {
+    refreshEntityInfo();
+    refreshNews();
+  }
   var saver = powerState === 'Screen Saver' || !!(screensaversModule && screensaversModule.launchedShowing());
   var guideFrom;
   if (body && body.nativeGuide === true && parseInt(webosVersion, 10) >= 11) {
