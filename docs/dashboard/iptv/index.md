@@ -58,7 +58,7 @@ Search by name or programme, or narrow the results to **On Home**, a list or a g
 
 When the TV receives a song title and artist, **Radio** shows them above the station list. The dashboard reads the TV’s copy without connecting to the station. With **Black screen** selected, the player stops checking for titles.
 
-![Radio showing Stereo FM, the current programme and what’s next above the station list](../../screenshots/iptv-radio.jpg)
+![Radio showing the song, artist and programme playing on Stereo FM above the station list](../../screenshots/iptv-radio.jpg)
 
 In **Settings**, choose a topic to see just those controls. **Channels** groups logos, channel checks and PIN settings. **Radio** controls what appears on the TV while a station plays. Choose **All** to see everything again.
 
