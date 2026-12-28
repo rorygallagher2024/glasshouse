@@ -2376,6 +2376,8 @@ var MPD_BYTES = 512 * 1024;
 function dashProtection(s, cb) {
   var d = s.dash;
   if (!d || (d.drm && !(d.drm === 'clearkey' && d.license && !d.keys))) return cb();
+  // Not the TV itself, as for a playlist's other addresses (allowLoopback).
+  if (!allowLoopback && isLoopbackHost(urlLib.parse(s.url).hostname)) return cb();
   (probeFn || defaultProbeUrl)(s.url, function (res) {
     if (!res || res.status < 200 || res.status >= 300 || !iptvDrm.looksLikeMpd(res.body)) return cb();
     var found = iptvDrm.mpdProtection(res.body);

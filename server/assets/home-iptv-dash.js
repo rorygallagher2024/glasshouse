@@ -41,6 +41,45 @@
 
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
+  // scheme://host:port of an http(s) address, the port always given; '' for anything else.
+  function urlOrigin(u) {
+    var m = /^(https?):\/\/(?:[^\/?#@]*@)?(\[[^\]]*\]|[^\/?#:]*)(?::(\d*))?(?:[\/?#]|$)/i.exec(String(u || ''));
+    if (!m || !m[2]) return '';
+    var scheme = m[1].toLowerCase();
+    return scheme + '://' + m[2].toLowerCase() + ':' + (m[3] ? parseInt(m[3], 10) : scheme === 'https' ? 443 : 80);
+  }
+  // The TV itself: localhost, ::1, ::, 127/8 and 0/8, also IPv4-mapped or written in decimal, hex or octal.
+  function loopbackHost(host) {
+    var h = String(host || '').toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+    if (!h) return false;
+    if (h === 'localhost' || /\.localhost$/.test(h)) return true;
+    if (/^0*(?::0*){1,7}:0*1?$/.test(h) || h === '::1' || h === '::') return true;
+    if (h.indexOf('::ffff:') === 0) {
+      h = h.slice(7);
+      var mapped = /^([0-9a-f]{1,4}):[0-9a-f]{1,4}$/.exec(h);
+      if (mapped) { var hi = parseInt(mapped[1], 16) >> 8; return hi === 127 || hi === 0; }
+    }
+    if (!/^(?:0x[0-9a-f]+|\d+)(?:\.(?:0x[0-9a-f]+|\d+)){0,3}$/.test(h)) return false;
+    var parts = h.split('.'), p = parts[0];
+    var n = p.indexOf('0x') === 0 ? parseInt(p, 16) : p.length > 1 && p.charAt(0) === '0' ? parseInt(p, 8) : parseInt(p, 10);
+    // One number is the whole address; a dotted one starts with its first byte.
+    var top = parts.length === 1 ? Math.floor(n / 16777216) : n;
+    return top === 127 || top === 0;
+  }
+  /*
+   * A licence request Home never sends: to the TV itself or to the page's own
+   * origin, where it would reach Glasshouse's API as the page. The server
+   * drops such licence addresses from playlists (lib/iptv-drm); this catches
+   * one from an MPD, or a redirect. Only http(s): Shaka asks data: for keys it was given.
+   */
+  function refusedLicence(u, pageOrigin) {
+    if (!/^https?:/i.test(String(u || ''))) return false;
+    var o = urlOrigin(u);
+    if (!o) return true;
+    if (pageOrigin && o === pageOrigin) return true;
+    return loopbackHost(o.slice(o.indexOf('://') + 3, o.lastIndexOf(':')));
+  }
+
   function xmlText(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
   }
@@ -147,6 +186,8 @@
   function createDashPlayer(deps) {
     deps = deps || {};
     var doc = deps.document || root.document;
+    // The page's own origin, where a licence request is never sent.
+    var pageOrigin = urlOrigin(deps.origin !== undefined ? deps.origin : root.location && root.location.href);
     // Each open and each release bumps it: a reply for an earlier one is let go.
     var gen = 0;
     var label = '';
@@ -247,7 +288,7 @@
             if (!mine() || typeof e.errorState !== 'number' || !e.contentId || !own(pr.sent, e.contentId)) return;
             h.failed(true, 'rights-' + e.errorState);
           }, true);
-          var msgs = [licenseMessage(conf.license)];
+          var msgs = [licenseMessage(refusedLicence(conf.license, pageOrigin) ? '' : conf.license)];
           if (conf.customData) msgs.push(customDataMessage(conf.customData));
           var next = function (i) {
             if (!mine()) return;
@@ -339,18 +380,39 @@
         if (conf.license) drm.servers[system] = conf.license;
         if (conf.keys) drm.clearKeys = conf.keys;
         var config = { drm: drm, streaming: { bufferingGoal: 30, rebufferingGoal: 2 } };
-        var headers = conf.headers || null;
+        var headers = conf.headers || null, licenceOrigin = urlOrigin(conf.license), refused = '';
         var net = p.getNetworkingEngine ? p.getNetworkingEngine() : null;
         var types = shaka.net && shaka.net.NetworkingEngine && shaka.net.NetworkingEngine.RequestType;
-        // A licence's headers on licence requests only: the stream's own requests never carry them.
-        if (headers && net && types) {
+        // The licence request fails, and the channel with it, for a reason no reconnect mends.
+        var refuse = function (why) {
+          if (!refused && mine() && player === p) { refused = why; h.failed(true, why); }
+          throw new Error(why);
+        };
+        if (net && types) {
           net.registerRequestFilter(function (type, request) {
             if (type !== types.LICENSE) return;
+            var uris = request.uris || [], i;
+            for (i = 0; i < uris.length; i++) if (refusedLicence(uris[i], pageOrigin)) refuse('licence-refused');
+            // A licence's headers on licence requests only, and only to the licence server they were set for:
+            // never the stream's own requests, nor a licence address the MPD names elsewhere.
+            if (!headers || !licenceOrigin || !uris.length) return;
+            for (i = 0; i < uris.length; i++) if (urlOrigin(uris[i]) !== licenceOrigin) return;
             for (var k in headers) if (own(headers, k)) request.headers[k] = headers[k];
           });
+          // The browser follows a redirect itself, headers and all: the page cannot stop it, only refuse what
+          // comes back from another origin, or from the TV itself.
+          if (net.registerResponseFilter) {
+            net.registerResponseFilter(function (type, response) {
+              if (type !== types.LICENSE || !response.uri) return;
+              if (refusedLicence(response.uri, pageOrigin)) refuse('licence-refused');
+              if (headers && licenceOrigin && urlOrigin(response.originalUri || conf.license) === licenceOrigin && urlOrigin(response.uri) !== licenceOrigin) {
+                refuse('licence-redirected');
+              }
+            });
+          }
         }
         var fail = function (e) {
-          if (!mine() || player !== p) return;
+          if (!mine() || player !== p || refused) return;
           var why = shakaPermanent(e);
           h.failed(!!why, why || shakaDetail(e));
         };
@@ -383,6 +445,7 @@
      * cb(keys or null); a key is needed for every KID.
      */
     function fetchKeys(conf, mine, cb) {
+      if (refusedLicence(conf.license, pageOrigin)) return cb(null);
       var x;
       try { x = deps.xhr ? deps.xhr() : new root.XMLHttpRequest(); } catch (e) { return cb(null); }
       var finished = false;
@@ -403,6 +466,8 @@
         if (!typed) x.setRequestHeader('Content-Type', 'application/json');
         x.onload = function () {
           var keys = null;
+          // Redirected to another origin, or to the TV itself: not keys from the server they were asked of.
+          if (x.responseURL && (urlOrigin(x.responseURL) !== urlOrigin(conf.license) || refusedLicence(x.responseURL, pageOrigin))) return end(null);
           try { keys = x.status >= 200 && x.status < 300 ? licenseKeys(JSON.parse(x.responseText)) : null; } catch (e) { keys = null; }
           for (var i = 0; keys && i < conf.keyIds.length; i++) if (!own(keys, conf.keyIds[i])) keys = null;
           end(keys);
@@ -498,7 +563,9 @@
     create: createDashPlayer,
     sourceType: sourceType,
     licenseKeys: licenseKeys,
-    licenseMessage: licenseMessage
+    licenseMessage: licenseMessage,
+    urlOrigin: urlOrigin,
+    refusedLicence: refusedLicence
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   /** @type {any} */ (root).TVWebHomeIptvDash = api;

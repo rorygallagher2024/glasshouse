@@ -153,6 +153,7 @@ function M3uReader(onEntry, onGuide) {
   this.pending = null;
   // Kodi properties seen before an entry's #EXTINF, which some playlists put first.
   this.props = null;
+  this.headersAhead = false;
   this.onEntry = onEntry;
   this.onGuide = onGuide || function () {};
   this.lines = new LineSplitter(function (line) { self.line(line); });
@@ -188,13 +189,14 @@ M3uReader.prototype.line = function (line) {
       number: p.attrs['tvg-chno'] || p.attrs['channel-number'] || p.attrs['tvg-num'] || '',
       shift: parseFloat(p.attrs['tvg-shift']) || 0,
       archive: archiveDays(p.attrs, this.catchup),
-      headers: false,
+      headers: !!this.headersAhead,
       drm: false,
       radio: isRadio(p.attrs),
       notRadio: isExplicitNotRadio(p.attrs),
       props: this.props
     };
     this.props = null;
+    this.headersAhead = false;
     return;
   }
   if (/^#EXTGRP:/i.test(t)) {
@@ -210,15 +212,17 @@ M3uReader.prototype.line = function (line) {
     drm.addProp(to, t);
     // Any licence setting lib/iptv-drm does not read stays as before: protected, by a system this TV cannot play.
     if (/license_(key|type)|drm/i.test(t)) to.drmish = true;
-    if (this.pending && /stream_headers|manifest_headers/i.test(t)) this.pending.headers = true;
+    // Before #EXTINF as after it, as the DRM properties are.
+    if (/stream_headers|manifest_headers/i.test(t)) { if (this.pending) this.pending.headers = true; else this.headersAhead = true; }
     return;
   }
   if (t.charAt(0) === '#') return;
   // A URL line: the entry it ends, or a bare URL with no #EXTINF.
   /** @type {any} */
-  var e = this.pending || { name: '', group: '', tvgId: '', tvgName: '', logo: '', number: '', shift: 0, archive: 0, headers: false, drm: false, radio: false, notRadio: false, props: this.props };
+  var e = this.pending || { name: '', group: '', tvgId: '', tvgName: '', logo: '', number: '', shift: 0, archive: 0, headers: !!this.headersAhead, drm: false, radio: false, notRadio: false, props: this.props };
   this.pending = null;
   this.props = null;
+  this.headersAhead = false;
   var url = t;
   var bar = url.indexOf('|');
   if (bar !== -1) {

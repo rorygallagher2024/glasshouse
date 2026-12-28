@@ -68,6 +68,14 @@ var M3U = '﻿#EXTM3U url-tvg="http://g.example/a.xml,http://g.example/b.xml.gz"
 });
 console.log('  ✓ M3U: a BOM, CRLF, quoted commas, #EXTGRP, headers, DRM, films and series, in chunks of any size');
 
+// Kodi's stream and manifest headers before #EXTINF, as its DRM properties can be: the entry after them needs them.
+(function () {
+  var m = readM3u('#EXTM3U\n#KODIPROP:inputstream.adaptive.stream_headers=User-Agent=X\n#EXTINF:-1,Ahead\nhttp://s.example/1.mpd\n' +
+    '#EXTINF:-1,Plain\nhttp://s.example/2.m3u8\n#KODIPROP:inputstream.adaptive.manifest_headers=Referer=http://r\nhttp://s.example/3.mpd\n', 16);
+  assert.deepEqual(m.entries.map(function (e) { return [e.name, e.headers]; }), [['Ahead', true], ['Plain', false], ['Channel 3', true]]);
+  console.log('  ✓ M3U: Kodi\'s stream and manifest headers count before #EXTINF too, and only for the entry after them');
+})();
+
 // DASH with a licence the TV can use plays (lib/iptv-drm), also with its Kodi properties before #EXTINF; DRM on HLS does not.
 (function () {
   var m = readM3u('#EXTM3U\n#EXTINF:-1,Licensed\n#KODIPROP:inputstream.adaptive.license_type=com.widevine.alpha\n' +

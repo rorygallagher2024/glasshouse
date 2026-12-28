@@ -19,6 +19,13 @@ function props(lines) {
 var KID = '00112233445566778899aabbccddeeff', KEY = 'ffeeddccbbaa99887766554433221100';
 function keyMap() { var k = {}; k[KID] = KEY; return k; }
 
+// A licence server on the TV itself is dropped: Home, on http://127.0.0.1:8080, would send its request to Glasshouse's own API.
+assert.deepEqual(drm.fromProps(props(['inputstream.adaptive.license_type=com.widevine.alpha', 'inputstream.adaptive.license_key=http://127.0.0.1:8080/api/x'])), { drm: 'widevine' });
+assert.equal(drm.fromProps(props(['inputstream.adaptive.license_type=clearkey', 'inputstream.adaptive.license_key=http://[::1]/ck'])).drm, 'unsupported');
+assert.deepEqual(drm.fromProps(props(['inputstream.adaptive.drm_legacy=com.microsoft.playready|http://localhost/pr'])), { drm: 'playready' },
+  'PlayReady goes to the content\'s own licence server');
+assert.equal(drm.fromProps(props(['inputstream.adaptive.license_type=com.widevine.alpha', 'inputstream.adaptive.license_key=http://10.2.1.5:8123/wv'])).license, 'http://10.2.1.5:8123/wv');
+
 // Kodi 22's JSON, Kodi 21's legacy line and the deprecated properties.
 assert.deepEqual(drm.fromProps(props(['inputstream.adaptive.drm={"com.microsoft.playready":{"license":{"server_url":"https://l.example/pr"},"optional_key_req_params":{"custom_data":"c"}}}'])),
   { drm: 'playready', license: 'https://l.example/pr', customData: 'c' });
@@ -214,7 +221,11 @@ function fakeShaka() {
   }
   Player.isBrowserSupported = function () { return s.supported; };
   Player.prototype.configure = function (c) { this.configured.push(c); return true; };
-  Player.prototype.getNetworkingEngine = function () { var self = this; return { registerRequestFilter: function (f) { self.filters.push(f); } }; };
+  Player.prototype.getNetworkingEngine = function () {
+    var self = this;
+    self.responseFilters = self.responseFilters || [];
+    return { registerRequestFilter: function (f) { self.filters.push(f); }, registerResponseFilter: function (f) { self.responseFilters.push(f); } };
+  };
   Player.prototype.addEventListener = function (n, f) { this.listeners[n] = f; };
   Player.prototype.getDrmInfo = function () { return { keySystem: this.configured[0].drm.preferredKeySystems[0] }; };
   s.ns = { Player: Player, polyfill: { installAll: function () { s.installed++; } }, net: { NetworkingEngine: { RequestType: { MANIFEST: 0, SEGMENT: 1, LICENSE: 2 } } },
@@ -230,7 +241,7 @@ function fakeShaka() {
   assert.equal(s.installed, 1, 'its polyfills first');
   var sp = s.players[0];
   assert.deepEqual(sp.configured[0].drm, { preferredKeySystems: ['com.widevine.alpha'], servers: { 'com.widevine.alpha': 'https://l.example/wv' } });
-  var licence = { headers: {} }, segment = { headers: {} };
+  var licence = { uris: ['https://l.example/wv'], headers: {} }, segment = { uris: ['http://cdn.example/1.m4s'], headers: {} };
   sp.filters[0](2, licence);
   sp.filters[0](1, segment);
   assert.deepEqual([licence.headers, segment.headers], [{ 'X-Token': 'abc' }, {}], 'the licence\'s headers on licence requests only');
@@ -282,6 +293,51 @@ function fakeShaka() {
   console.log('  ✓ Widevine and ClearKey play through Shaka, loaded once, with a licence\'s headers on licence requests only');
 })();
 
+// Licence requests: never to the TV itself or to the page's origin, their headers only to the licence server they were
+// set for (scheme, host and port), and a licence that a redirect brought from another origin refused.
+(function () {
+  function shakaWith(origin) {
+    var s = fakeShaka(), out = {};
+    var p = dashPlayer.create({ document: fakeDoc(), origin: origin, shaka: function () { return s.ns; }, loadScript: function (src, cb) { cb(true); } });
+    p.open(fakeVideo(), 'http://cdn.example/wv.mpd', { drm: 'widevine', license: 'https://l.example/wv', headers: { 'X-Token': 'abc' } }, handlers(out));
+    return { sp: s.players[0], out: out };
+  }
+  var a = shakaWith('http://127.0.0.1:8080/home.html'), req = a.sp.filters[0], res = a.sp.responseFilters[0];
+  ['https://elsewhere.example/wv', 'https://l.example:8443/wv', 'http://l.example/wv'].forEach(function (u) {
+    var r = { uris: [u], headers: {} };
+    req(2, r);
+    assert.deepEqual(r.headers, {}, 'no headers to ' + u + ': another origin, such as a licence address the MPD names');
+  });
+  var mixed = { uris: ['https://l.example/wv', 'https://elsewhere.example/wv'], headers: {} };
+  req(2, mixed);
+  assert.deepEqual(mixed.headers, {}, 'nor to a request that may go to another origin');
+  var same = { uris: ['https://L.example:443/wv?x=1'], headers: {} };
+  req(2, same);
+  assert.deepEqual(same.headers, { 'X-Token': 'abc' }, 'the same origin, its default port written out');
+  var given = { uris: ['data:application/json;base64,e30='], headers: {} };
+  req(2, given);
+  assert.equal(a.out.failed, undefined, 'keys given in the playlist, as Shaka asks itself for them');
+  res(2, { uri: 'https://l.example/wv', originalUri: 'https://l.example/wv' });
+  assert.equal(a.out.failed, undefined);
+  assert.throws(function () { res(2, { uri: 'https://cdn.other.example/wv', originalUri: 'https://l.example/wv' }); });
+  assert.deepEqual(a.out.failed, [true, 'licence-redirected'], 'a licence redirected to another origin is refused');
+  a.sp.listeners.error({ detail: { severity: 2, category: 6, code: 6007, data: [] } });
+  assert.deepEqual(a.out.failed, [true, 'licence-redirected'], 'said once, not as the Shaka error that follows');
+  ['http://127.0.0.1:8080/api/home/x', 'http://localhost:9000/', 'http://[::1]/', 'http://2130706433/', 'http://0x7f000001/', 'http://[::ffff:7f00:1]/'].forEach(function (u) {
+    var b = shakaWith('http://127.0.0.1:8080/home.html'), r = { uris: [u], headers: {} };
+    assert.throws(function () { b.sp.filters[0](2, r); }, u);
+    assert.deepEqual([b.out.failed, r.headers], [[true, 'licence-refused'], {}], 'never the TV itself: ' + u);
+  });
+  var c = shakaWith('http://10.2.1.111:8080/home.html');
+  assert.throws(function () { c.sp.filters[0](2, { uris: ['http://10.2.1.111:8080/api/settings'], headers: {} }); });
+  assert.deepEqual(c.out.failed, [true, 'licence-refused'], 'nor the page\'s own origin, at any address');
+  var d = shakaWith('http://127.0.0.1:8080/home.html');
+  assert.throws(function () { d.sp.responseFilters[0](2, { uri: 'http://127.0.0.1:8080/api/x', originalUri: 'https://elsewhere.example/wv' }); });
+  assert.deepEqual(d.out.failed, [true, 'licence-refused'], 'nor a redirect there');
+  assert.equal(dashPlayer.refusedLicence('http://10.2.1.5:8123/ck', 'http://127.0.0.1:8080'), false, 'another machine on the network is fine');
+  console.log('  ✓ licence requests never go to the TV itself, carry their headers only to their own origin, and a cross-origin redirect is refused');
+})();
+
 // A ClearKey server for an MPD that names only other systems: asked for its key IDs, then Shaka plays with the keys.
 (function () {
   var s = fakeShaka(), sent = null;
@@ -310,6 +366,18 @@ function fakeShaka() {
   sent.responseText = JSON.stringify({ 'aabbccddeeff00112233445566778899': KEY });
   sent.onload();
   assert.deepEqual(s.players[1].configured[0].drm.servers, { 'org.w3.clearkey': 'https://l.example/ck' });
+  // Redirected to another origin: not the keys of the server they were asked of.
+  p.open(fakeVideo(), 'http://a/ck.mpd', conf, handlers({}));
+  s.players[1].done();
+  sent.status = 200;
+  sent.responseURL = 'https://other.example/ck';
+  sent.responseText = JSON.stringify({ keys: [{ kty: 'oct', kid: KID, k: KEY }], type: 'temporary' });
+  sent.onload();
+  assert.equal(s.players[2].configured[0].drm.clearKeys, undefined, 'keys from a cross-origin redirect are not used');
+  var asked = sent;
+  p.open(fakeVideo(), 'http://a/ck.mpd', { drm: 'clearkey', license: 'http://127.0.0.1:8080/api/x', keyIds: [KID] }, handlers({}));
+  s.players[2].done();
+  assert.strictEqual(sent, asked, 'a server on the TV itself is never asked');
   assert.deepEqual(dashPlayer.licenseKeys({ keys: [{ kid: KID, k: KEY }] }), keyMap(), 'hex IDs and keys, as IPTV servers send them');
   assert.equal(dashPlayer.licenseKeys({ keys: [{ kty: 'RSA', kid: KID, k: KEY }] }), null);
   console.log('  ✓ a ClearKey server is asked for the MPD\'s key IDs, and its keys used only when it sends them all');

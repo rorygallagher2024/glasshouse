@@ -21,6 +21,8 @@ Glasshouse includes work from these projects. Their licence texts are installed 
 | Hearth | Icon shapes on Glasshouse Home | [MIT](https://github.com/rorygallagher2024/glasshouse/blob/main/server/assets/THIRD-PARTY.txt) |
 | [Life's Good Without Spying](https://github.com/lewisdoesstuff/lifesgoodwithoutspying) | Part of the ad and telemetry host lists | [MIT](https://github.com/rorygallagher2024/glasshouse/blob/main/server/assets/THIRD-PARTY.txt) |
 
+Shaka Player is upstream's own ES5 DASH build, unchanged: `dist/shaka-player.dash.js` from the npm package `shaka-player@5.3.6` (SHA-256 `8154b1e6218c8cc7b3aeb8684711c0b443f0dd39b5ad6192996a19d17c552881`), with `LICENSE` as `shaka-player-LICENSE.txt` and `third_party/cml-cmcd/LICENSE` as `shaka-player-cml-cmcd-LICENSE.txt`. To check it or update it, run `npm pack shaka-player@<version>`, unpack it and compare or copy `package/dist/shaka-player.dash.js`.
+
 Weather from the internet comes from [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and its place names from [GeoNames](https://www.geonames.org/). Collections in the picture frame screen saver show each picture's credit where its licence asks for one.
 
 Add-ons, screen savers and launchers in the community catalogue belong to their authors, under the licence each one states.

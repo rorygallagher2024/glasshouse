@@ -37,7 +37,7 @@ var KEPT = [].concat(TYPE_KEYS, DRM_KEYS, LEGACY_KEYS, LICENSE_KEYS, CUSTOM_DATA
 var VALUE_MAX = 4096;
 
 function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
-function trim(s) { return String(s === undefined || s === null ? '' : s).replace(/^\s+|\s+$/g, ''); }
+function trim(s) { return String(s === undefined || s === null ? '' : s).trim(); }
 function record(v) { return v !== null && typeof v === 'object' && Object.prototype.toString.call(v) !== '[object Array]' ? v : null; }
 function text(v) { return typeof v === 'string' ? trim(v) : ''; }
 
@@ -70,10 +70,17 @@ function kind(value) {
   return '';
 }
 
-// A licence server's address: http(s) only, the one way the TV's player and Shaka reach one.
+/*
+ * A licence server's address: http(s) only, the one way the TV's player and
+ * Shaka reach one, and never the TV itself. Home runs on http://127.0.0.1:8080,
+ * so a licence request there would reach Glasshouse's own API as the page,
+ * whatever allowLoopback says of playlists.
+ */
 function licenseUrl(v) {
   var s = trim(v);
-  return /^https?:\/\/[^\s\/?#]+[^\s]*$/i.test(s) ? s : '';
+  var m = /^https?:\/\/(\[[^\]\s]+\]|[^\s\/?#:@]+)(?::\d+)?(?:[\/?#][^\s]*)?$/i.exec(s);
+  // Required here, not at the top: iptv-parse requires this module.
+  return m && !require('./iptv-parse').isLoopbackHost(m[1]) ? s : '';
 }
 
 // 16 bytes as lower-case hex, from hex or base64(url); null when it is neither. jwk: base64url only, as a JWK set has it.
@@ -310,7 +317,7 @@ function mpdProtection(xml) {
   var schemes = [], re = /<(?:[\w.-]+:)?ContentProtection\b([^>]*)>/gi, m;
   while ((m = re.exec(s))) {
     var attrs = m[1];
-    var scheme = ((/\bschemeIdUri\s*=\s*["']([^"']*)["']/i.exec(attrs) || [])[1] || '').toLowerCase().replace(/^\s+|\s+$/g, '');
+    var scheme = ((/\bschemeIdUri\s*=\s*["']([^"']*)["']/i.exec(attrs) || [])[1] || '').toLowerCase().trim();
     if (scheme && scheme !== MP4_PROTECTION_SCHEME) schemes.push(scheme);
     if (scheme === CLEARKEY_SCHEME || scheme === COMMON_KEY_SCHEME) out.clearKey = true;
     var kid = (/(?:^|\s)(?:[\w.-]+:)?default_KID\s*=\s*["']([^"']*)["']/i.exec(attrs) || [])[1];
