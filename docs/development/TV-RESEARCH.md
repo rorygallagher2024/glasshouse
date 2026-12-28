@@ -3185,6 +3185,23 @@ With `setPreloadPolicy` `isEnabled: false` for `com.webos.app.home` the preload
 manager launched only HDMI 4 in nine minutes of the same file, and set back to
 `true` it launched Home 8 s later.
 
+## `setPreloadPolicy` holds calls without replying outside `ACTIVE` (C4, webOS 11.2.0)
+
+In `/usr/bin/webos-preload-manager` on an OLED65C45LA (webOS 11.2.0, firmware
+43.21.96), `PreloadManager` subscribes to
+`luna://com.webos.service.tvpower/power2/getPowerState` with
+`{"subscribe":true,"names":["preloadApp"]}` and keeps a readiness flag
+(initialized to `false`). `onPowerStatusChange` sets it to `true` on `"ACTIVE"`,
+replaying any queued calls, and back to `false` on `"POWER OFF"` (which
+`power2/getPowerState` reports during `Active Standby`). While the flag is
+`false`, `setPreloadPolicy` logs `Pending-setPreloadPolicy`, queues the
+`LSMessage`, and sends no reply — so `luna-send -w 2000` times out after 2 s.
+Once `"ACTIVE"`, the same call answers `{"returnValue":true}` in ~20 ms.
+`/etc/systemd/system/preload-manager.service` also runs as `Type=idle` with
+`Requires=surface-manager.service` and `After=surface-manager.service`, so it
+starts late in boot and restarts whenever the compositor restarts, resetting
+the flag and its in-memory policy until `"ACTIVE"` arrives again.
+
 ## Streaming buttons with the screen off open LG's apps (OLED48C56LB, webOS 10.3.0)
 
 With the screen off (`tvpowerd`: `Screen Off`, from `power/turnOffScreen`) a press of
@@ -3473,6 +3490,7 @@ compositor a new chain destroys the loader, not what it made.
   Glasshouse Input bar and `guide` for the IPTV guide), `libpreProcess.so.1`
   (`channel` for Ch+/Ch-), and Glasshouse Settings (via a held button) all worked
   over HDMI and inside apps.
+- **Settings key in `libappLaunch.so.1` (OLED65C45LA, 43.21.96; same SHA-256 as OLED65C35LA, 43.21.71).** `handleHotkeys` routes short-press Settings (`KEY_MENU` / `0x8b`, `0x2d1da` → `0x2eb56` → `0x2f246`) to `openSettings()` (`0x1273c`), which calls `com.webos.applicationManager/launch` with the fixed 36-byte (`0x24`) literal `{"id":"com.webos.app.quicksettings"}` at `0x4cfe0`. Replacing those 36 bytes with `{"id":      "com.tvweb.settingsbar"}` redirects short-press Settings to Glasshouse Settings with no code edits, while long-press Settings (`KEY_ADVANCE_SETTING`, `0x3fe`, `tbh` at `0x2d108` → `0x2e6b0`) still launches `com.palm.app.settings` (`0x4cfa8`) directly without calling `openSettings()`.
 - **Compositor restart during streaming playback (#2422).** On the same
   OLED65C45LA (43.21.96), restarting `surface-manager-daemon` while a streaming
   app (`ipla`, `connectedSource: "VDEC"` in `videooutput/getStatus`) or
@@ -6675,7 +6693,41 @@ Read on the radio screen (a full-screen WebGL canvas in the TV's own page),
   compact guide, 20 or 21 frames came more than 34 ms after the last with the
   drawing at half speed, itself an uneven 22 to 23 a second. With it held still
   there were 3 to 7. The first time through the list is slow either way, as the
-  logos load. So it holds still while the guide is open, and goes on with the sound.
+  logos load. The drawing was therefore held still behind the guide and the channel
+  list for a while. Measured again on 27 December 2026 (B8, wireframe, a step every
+  80 ms for 2.5 s), half size cost the scrolling little more than that, so it now
+  goes on there at half size as well. Late frames, with those over 42 ms in brackets:
+
+  | Behind | Held still | 960x540 | 1920x1080 |
+  | --- | --- | --- | --- |
+  | Channel list | 33 (20), 35 (19), 32 (18) | 36 (25), 34 (24), 36 (19) | 36 (21), 36 (22), 35 (20) |
+  | Guide | 29 (5), 27 (10), 26 (10) | 29 (11), 29 (9), 26 (9) | 29 (13), 30 (14), 27 (13) |
+- Behind Glasshouse Bar, with the Bar's focus moved every 70 ms for 3 s as by the
+  wheel, the radio page's late frames (more than 25 ms after the last), two runs each:
+
+  | Drawing and Bar | B8, webOS 4.4.3 | C2, webOS 9.2.2 |
+  | --- | --- | --- |
+  | 1920x1080, as it was | 19, 21 | 3, 3 |
+  | 1920x1080, a layer for each of the Bar's tiles | 12, 11 | 0 |
+  | 960x540 | 15, 14 | not measured |
+  | 960x540 and the layers | 7, 7 | 0, 0 |
+  | 640x360 and the layers | 11, 9 | not measured |
+  | Not drawn, and the layers | 5, 4 | not measured |
+
+  Drawing every second frame instead was no better than every one. With the Bar
+  open and at rest there were 3 to 9. The layers did not make the Bar slower to open.
+- Runs like these differ a lot, so the versions were then compared by turns, four
+  each, on the B8 with the wireframe (late frames in 2.6 s):
+
+  | Version | Late frames |
+  | --- | --- |
+  | As it was | 19, 19, 21, 17 |
+  | 960x540 and the layers | 16, 13, 12, 9 |
+  | Also with the tile in focus enlarged at once, not over 100 ms | 6, 6, 7, 9 |
+  | Also without the Bar's caption and shade | 7, 9, 7, 6 |
+
+  The Bar already enlarged tiles at once for steps under 100 ms apart. It now does
+  so under 250 ms, as the wheel's steps are often further apart than 100 ms.
 - The page inspector's `Page.captureScreenshot` gives a 1920x1080 picture of the
   page, WebGL included, though the TV's own capture has no picture of it.
 
@@ -7162,3 +7214,34 @@ Disassembly of `/usr/lib/weston/starfish-keyfilters.so` and
 - Return values match `libpreProcess.so.1`'s `handleKeyBlockByApp`: `0` =
   `NotAccepted` (skip remaining filters, deliver to foreground app), `1` =
   `Accepted` (consume), `2` = `NextPolicy` (pass to next filter).
+
+## Input banner and Weston key filters on webOS 11.2.0 (OLED65C45LA, firmware 43.21.96)
+
+Verified on 27 December 2026:
+
+- **Input launch banner:** `/usr/palm/applications/com.webos.app.inputcommon/qml/UserInterfaceLayer/Containers/MainViewLayer/InputBanner/InputBanner.qml`
+  is present with a single `onVisibleChanged: {` block and no top-level
+  `opacity:` or `Component.onCompleted:`.
+- **Weston native C++ key filters (`starfish-keyfilters.so`):**
+  `/usr/lib/weston/starfish-keyfilters.so` subscribes (`ServiceUser::subscribe`)
+  to configd's `com.webos.surfacemanager.keyFiltersCpp`
+  (`[{"handler":"...","file":"..."}]`). On each config update it locks its
+  mutex, clears the loaded filter vector and reloads each entry live via
+  `dlopen(file, RTLD_LAZY)`, `dlsym(h, "init")` (passing
+  `WebOSInterfaceImpl::instance()`), and `dlsym(h, handler)` — without
+  restarting `surface-manager-daemon`. Missing `.so` files or symbols are
+  skipped. Handler signature is unmangled C `bool handleX(void *keyEvent)`
+  where `keyEvent+0x24` is `uint32_t keyCode` and `keyEvent+0x28` is
+  `uint32_t state` (`0` press, `1` release, `2` repeat every 50 ms).
+
+## Dynamic services on webOS 11.2.0 (OLED65C45LA, firmware 43.21.96)
+
+Verified on 27 December 2026:
+
+- `/usr/bin/run-service` checks `/var/preferences/servicemanager/blocked-services.json`
+  (`grep -w "\"$LS_SERVICE_NAMES\""`) and exits `1` before `exec "$@"`.
+- `com.palm.uploadd.service` (`Exec=/usr/sbin/uploadd -v`) is `Type=dynamic`, so
+  masking `uploadd.service` alone does not stop bus activation; adding
+  `com.palm.uploadd` to `blocked-services.json` blocks it.
+- `/usr/sbin/livepick` is absent; webOS 11 ships `/usr/sbin/livepick-plus`
+  (`com.webos.service.livepickplus.service`, `Type=dynamic`).

@@ -397,6 +397,174 @@ setTimeout(function () {
   fakeVideo.readyState = 1;
   console.log('  ✓ On demand freezes immediately, seeks within the recording and returns to the relay on Stop');
 
+  (function () {
+    var audio, pending, ended, urls, changed, p, streamReplies;
+    var relay = '/api/iptv/relay?pl=pl1&key=x9&as=ts';
+    var realNow = Date.now, now = realNow(), realDocument = global.document;
+    Date.now = function () { return now; };
+    global.document = { createElement: function () { return {}; },
+      head: { appendChild: function (script) { script.onerror(); } } };
+    function start(always, pass) {
+      pending = null; ended = []; urls = []; changed = 0; streamReplies = null;
+      audio = [{ pid: 50, lang: 'eng' }, { pid: 51, lang: 'deu' }];
+      var values = pass ? { 'gh-iptv-tracks': JSON.stringify({ audio: 'deu', text: 'off' }) } : {};
+      p = homeIptv.create({
+        storage: { getItem: function (key) { return values[key] || null; }, setItem: function (key, value) { values[key] = value; } },
+        videoEl: function () { return fakeVideo; },
+        getJson: function (url, cb) {
+          if (url.indexOf('/api/iptv/tracks?') === 0) {
+            var picked = /[?&]audio=(\d+)/.exec(fakeVideo.src);
+            return cb({ ok: true, audio: audio, chosen: picked ? +picked[1] : 50, text: [{ page: '777', lang: 'eng' }] });
+          }
+          urls.push(url);
+          var pick = /&audio=(\d+)/.exec(url), language = /&lang=([a-z]+)/.exec(url);
+          var args = (pick ? pick[0] : '') + (language ? language[0] : '');
+          if (always) {
+            var recording = { ok: true, url: recordedUrl, format: 'ts', timeshift: true, tracks: 'relay' };
+            if (streamReplies) streamReplies.push(function () { cb(recording); });
+            else cb(recording);
+            return;
+          }
+          cb({ ok: true, url: pass ? relay : relay + '&native=1' + args, relay: pass ? undefined : relay + args,
+            format: 'ts', tracks: pass ? undefined : 'relay', pauseOnDemand: true });
+        },
+        postJson: function (url, body, cb) {
+          if (url !== '/api/iptv/pause') return;
+          if (body.action === 'start') pending = cb;
+          else ended.push(body.attempt);
+        },
+        isFullOpen: function () { return true; },
+        onPauseChange: function () { changed++; },
+        releaseVideo: function () {},
+        wallVideoYield: function () {}
+      });
+      p.play(ch, false);
+      frame(4);
+    }
+    function frame(time) {
+      fakeVideo.currentTime = time;
+      fakeVideo.readyState = 3;
+      fakeVideo.onplaying();
+    }
+    function pause() {
+      fakeVideo.buffered = makeRanges([[0, fakeVideo.currentTime + 3]]);
+      assert.ok(p.startPause());
+    }
+    function opened() { pending({ ok: true, url: recordedUrl }); }
+    function resume(ms, gen) {
+      assert.ok(new RegExp('[?&]resume=' + ms + '\\.' + (gen || p.state.gen) + '$').test(fakeVideo.src), fakeVideo.src);
+      assert.strictEqual(p.state.tsUrl, recordedUrl);
+    }
+
+    try {
+      start(false, false);
+      pause();
+      assert.ok(p.selectAudio(1), 'choose while the recorder is still opening');
+      assert.strictEqual(urls.length, 1, 'leave the live relay attached while the recorder opens');
+      opened();
+      p.resumePause();
+      assert.strictEqual(fakeVideo.src, recordedUrl + '?audio=51&lang=deu');
+      frame(5);
+      p.seekRecording(25, true);
+      frame(10);
+      var pausedAt = p.state.pausedAt, job = p.state.pauseJob, before = changed;
+      assert.ok(p.selectAudio(0));
+      resume(0);
+      assert.strictEqual(fakeVideo.mutedAtPlay, true);
+      fakeVideo.currentTime = 0;
+      fakeVideo.onplaying();
+      assert.strictEqual(fakeVideo.paused, false, 'wait for frame data after switching');
+      fakeVideo.currentTime = 0.25;
+      fakeVideo.ontimeupdate();
+      assert.strictEqual(fakeVideo.paused, true);
+      assert.strictEqual(fakeVideo.mutedAtPause, true);
+      assert.strictEqual(fakeVideo.muted, false);
+      assert.strictEqual(p.state.pausedAt, pausedAt);
+      assert.strictEqual(p.state.behindMs, 25000);
+      assert.strictEqual(p.state.pauseJob, job);
+      assert.strictEqual(changed, before + 1);
+
+      p.seekRecording(30, false);
+      frame(12);
+      fakeVideo.currentTime = 13.25;
+      assert.ok(p.selectAudio(1));
+      resume(1250);
+      assert.ok(fakeVideo.src.indexOf('audio=51&lang=deu') > 0);
+      var resumeGen = p.state.gen;
+      assert.ok(p.selectAudio(0), 'another sound choice while a switch opens uses its same position');
+      resume(1250, resumeGen);
+      assert.ok(p.selectAudio(1));
+      resume(1250, resumeGen);
+      now += 80;
+      frame(20);
+      assert.strictEqual(p.state.behindMs, 30080);
+      assert.strictEqual(ended.length, 0);
+      var originalLive = p.state.liveStream;
+      assert.ok(p.returnLive());
+      assert.strictEqual(fakeVideo.src, relay + '&native=1&audio=51&lang=deu');
+      assert.strictEqual(p.state.liveStream.relay, relay + '&audio=51&lang=deu');
+      assert.strictEqual(originalLive.url, relay + '&native=1');
+      assert.strictEqual(ended.length, 0);
+      frame(1);
+      assert.strictEqual(ended.length, 1);
+      p.stop();
+
+      start(true, false);
+      p.seekRecording(15, false);
+      assert.ok(p.selectAudio(1), 'a pending seek keeps its explicit destination');
+      assert.strictEqual(fakeVideo.src, recordedUrl + '?audio=51&lang=deu&behind=15');
+      frame(100);
+      streamReplies = [];
+      p.seekRecording(20, false);
+      assert.ok(p.selectAudio(0), 'a seek still waiting for its URL keeps the new target');
+      streamReplies.shift()();
+      streamReplies.shift()();
+      streamReplies = null;
+      assert.strictEqual(fakeVideo.src, recordedUrl + '?audio=50&behind=20');
+      frame(110);
+      p.seekRecording(0, false);
+      frame(200);
+      fakeVideo.currentTime = 202.5;
+      assert.ok(p.selectAudio(1), 'change sound at live inside the recording');
+      resume(2500);
+      frame(0.5);
+      assert.strictEqual(p.state.pauseJob, null);
+      assert.strictEqual(ended.length, 0);
+      p.stop();
+
+      start(false, false);
+      pause();
+      assert.ok(p.selectAudio(1));
+      var plays = fakeVideo.plays;
+      pending({ ok: false, error: 'no-recording' });
+      assert.strictEqual(urls.length, 2, 'a failed Pause opens the relay with the new sound');
+      assert.strictEqual(fakeVideo.src, relay + '&native=1&audio=51&lang=deu');
+      assert.strictEqual(fakeVideo.plays, plays + 1);
+      assert.strictEqual(ended.length, 1);
+      p.stop();
+
+      start(false, true);
+      pause();
+      opened();
+      p.resumePause();
+      assert.strictEqual(fakeVideo.src, recordedUrl, 'the pass recording opens without a track choice');
+      frame(10);
+      assert.ok(p.selectAudio(1));
+      assert.ok(fakeVideo.src.indexOf('?audio=51&lang=deu&resume=') > 0);
+      frame(11);
+      assert.ok(p.returnLive());
+      assert.strictEqual(fakeVideo.src, relay, 'the pass relay keeps its source sound');
+      p.stop();
+    } finally {
+      Date.now = realNow;
+      global.document = realDocument;
+      fakeVideo.buffered = makeRanges([]);
+      fakeVideo.currentTime = 0;
+      fakeVideo.readyState = 1;
+    }
+    console.log('  ✓ recorded sound switches keep the pause job, picture position and live track choice');
+  })();
+
   // One of the TV's own channels: opened by its address, then the next tuned on the same stream.
   (function () {
     var asked = [], gets = [], releases = 0, seen = [], answer = null, look = { ok: true, picture: true, width: 1920, height: 1080 };

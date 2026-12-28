@@ -40,8 +40,13 @@ function clearCache() {
 function decodeTitle(str) {
   return String(str || '')
     .replace(/&amp;/g, '&')
+    // Characters by number, as WordPress sends a dash: &#8211; or &#x2013;.
+    .replace(/&#(?:x([0-9a-f]{1,4})|(\d{1,5}));/gi, function (m, hex, dec) {
+      var code = hex ? parseInt(hex, 16) : parseInt(dec, 10);
+      return code >= 32 && code < 65536 ? String.fromCharCode(code) : ' ';
+    })
     .replace(/&quot;/g, '"')
-    .replace(/&#0?39;|&apos;/g, '\'')
+    .replace(/&apos;/g, '\'')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/\s+/g, ' ')

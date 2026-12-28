@@ -61,6 +61,10 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
     var e = { id: id, style: {}, children: [], className: '', listeners: {} };
     e.addEventListener = function (type, fn) { e.listeners[type] = fn; };
     e.appendChild = function (c) { e.children.push(c); return c; };
+    // What the player's lists need: each row made in an element of its own, then put in place.
+    Object.defineProperty(e, 'firstChild', { configurable: true, get: function () { return /^<div class="cl/.test(e.innerHTML) ? el() : null; } });
+    e.insertBefore = function (c, before) { e.children.splice(before ? e.children.indexOf(before) : e.children.length, 0, c); };
+    e.removeChild = function (c) { e.children = e.children.filter(function (o) { return o !== c; }); return c; };
     e.setAttribute = e.removeAttribute = function () {};
     e.getAttribute = function () { return null; };
     e.querySelector = function () { return null; };
@@ -557,6 +561,22 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   timers[timers.length - 1].fn();
   assert.deepEqual(starts, ['tv:1']);
   console.log('  ✓ the TV\'s own channels play here only where chosen, and hand over without a gap');
+
+  h.KEY.green = 404;
+  fakeStream.state.item = api.player.items[api.player.idx];
+  fakeStream.state.playing = false;
+  fakeStream.state.serverAudio = { audio: [{ pid: 50 }, { pid: 51 }], chosen: 50 };
+  fakeStream.tracks = function () {
+    return { audio: [{ label: 'ENG', on: true }, { label: 'DEU', on: false }], text: [] };
+  };
+  api.playerKey(h.KEY.green);
+  assert.strictEqual(api.player.list, false, 'Green waits for the live player');
+  fakeStream.state.timeshift = true;
+  api.playerKey(h.KEY.green);
+  assert.strictEqual(api.player.pick, 'audio', 'Green can use the recording track list during a seek');
+  assert.strictEqual(api.player.list, true);
+  console.log('  ✓ Green opens the recorded sound list while a seek opens');
+
 })();
 
 (function () {

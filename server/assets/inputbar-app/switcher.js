@@ -83,10 +83,11 @@
     $('switchRow').innerHTML = cards.map(function (card, i) {
       var icon = /** @type {any} */ (window).glasshouseDevIcon;
       var symbol = card.input && icon ? icon(card, BASE) :
-        card.icon ? '<img src="' + BASE + esc(card.icon) + '">' : esc(card.name.charAt(0));
-      return '<div class="sc" data-i="' + i + '"><div class="sc-picture">' +
+        card.icon ? '<img src="' + BASE + esc(card.icon) + '">' : esc(card.channel ? card.name : card.name.charAt(0));
+      return '<div class="sc' + (card.channel ? ' sc-channel' : '') + '" data-i="' + i + '"><div class="sc-picture">' +
         '<div class="sc-symbol">' + symbol + '</div>' +
         (card.image ? '<img src="' + BASE + esc(card.image) + '">' : '') +
+        (card.last ? '<div class="sc-last">' + esc(card.last) + '</div>' : '') +
         '</div><div class="sc-name">' + esc(card.name) + '</div>' +
         (card.canClose ? '<div class="sc-close" data-close="1">\u00d7</div>' : '') + '</div>';
     }).join('');

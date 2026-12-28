@@ -16,7 +16,7 @@ Click a button's **Press** or **Hold** row and pick what it should do. The chang
 
 When Glasshouse recognises a single [remote model](../development/remotes.md), the diagram follows its shape. Shortcut labels and positions can vary by country. If the model is unknown or several remotes are in use, a generic diagram appears.
 
-![Magic Remote layouts for MR18, MR20, MR22N, MR24N, MR25GA and the Russian MR26GA](../screenshots/remote-models.png)
+![Magic Remote layouts for MR18, MR19, MR20, MR22N, MR24N, MR25GA and the Russian MR26GA](../screenshots/remote-models.png)
 
 ### Press and hold {#hold}
 

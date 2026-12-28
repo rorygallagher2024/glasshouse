@@ -52,7 +52,7 @@ The channel playing on the TV stays at the top of **Watch** while you search or 
 | :-- | :-- |
 | **Watch** | Shows your TV channels and what is on. Click one to play it on the TV. |
 | **Radio** | Shows the station playing on the TV, with programme listings, audio format and bitrate where available. |
-| **Settings** | Sources, opening options, playback, recordings and channel checks. **Guide and playback** includes [Pause live IPTV](watching.md#pause-live-tv). |
+| **Settings** | Sources, opening options, playback, recordings and channel checks. **Guide and playback** includes [Timeshift](watching.md#pause-live-tv). |
 
 Search by name or programme, or narrow the results to **On Home**, a list or a group. Watch and Radio remember separate searches. The current station stays visible above the results while you browse.
 

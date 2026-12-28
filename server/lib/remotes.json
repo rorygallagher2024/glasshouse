@@ -361,6 +361,38 @@
       "notes": "Every Remote tab key the owner could identify was pressed and read from the log, except channel up and down (confirmed by what they do instead) and the colour keys (assumed, universal on LG remotes)."
     },
     {
+      "id": "MR19",
+      "title": "Magic Remote MR19",
+      "names": [
+        "LGE MR19"
+      ],
+      "nameEvidence": "measured",
+      "year": null,
+      "numberKeys": true,
+      "complete": true,
+      "keys": {
+        "netflix": "documented",
+        "amazon": "documented",
+        "movies": "measured",
+        "voice": "documented",
+        "guide": "documented",
+        "input": "documented",
+        "screenremote": "documented",
+        "channelup": "documented",
+        "channeldown": "documented",
+        "red": "documented",
+        "green": "documented",
+        "yellow": "documented",
+        "blue": "documented"
+      },
+      "sources": [
+        "65UM7660PLA, webOS 4.5, 27 December 2026 (#2889): an AN-MR19BA, reported by the TV as LGE MR19, its three bottom buttons read from lginput2's NL_BUTTON_CLICK lines in /var/log/messages, from left to right: Movies (KEY_MOVIES), Play (KEY_PLAY) and Pause (KEY_PAUSE). The Remote tab does not offer Play and Pause",
+        "The owner's photo of the remote beside an MR18: the same body, with number keys, List, the … button, the microphone, Settings, Guide, Netflix, Input, Prime Video and the four colour keys, and no Text, T.Opt, Live Zoom, Disney+, LG Channels, Rakuten TV, Alexa, Home Hub, ? button, Apps or Info key",
+        "The owner reports that the white button at the bottom left opens Rakuten TV as LG has it, and follows the Remote tab's Movies key rather than its Rakuten TV key"
+      ],
+      "notes": "Movies was read from the log. The other keys are taken from the photo and were not pressed one at a time."
+    },
+    {
       "id": "MR18",
       "title": "Magic Remote MR18",
       "names": [
