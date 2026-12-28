@@ -2721,8 +2721,8 @@
     "from": "For testing unlisted screen savers from an https:// GitHub repository or direct archive link."
   },
   "community.urlOff": {
-    "text": "Instaliranje putem veze zahteva da bude uključena opcija „Instaliraj aplikaciju sa URL-a ili iz datoteke“ (kartica Aplikacije), token ili pregledač TV-a.",
-    "from": "Installing from a link needs Install app from a URL or file switched on (Apps tab), a token, or the TV's browser."
+    "text": "Instaliranje putem veze zahteva da bude uključena opcija „Instaliraj aplikaciju sa URL-a ili iz datoteke“ (kartica Aplikacije) ili token.",
+    "from": "Installing from a link needs Install app from a URL or file switched on (Apps tab), or a token."
   },
   "community.urlTitle": {
     "text": "Instaliraj sa GitHub veze ili .zip URL-a",
@@ -15503,8 +15503,8 @@
     "from": "root access for a package from outside the catalog must be confirmed for the services listed in its preview"
   },
   "srv.install.sideloadOff": {
-    "text": "instaliranje sa URL adrese ili iz datoteke je isključeno; postavite \"apps\": {\"sideload\": true} u datoteci config.json, podesite token ili koristite veb-pregledač TV-a",
-    "from": "installing from a URL or a file is off; set \"apps\": {\"sideload\": true} in config.json, set a token, or use the TV's web browser"
+    "text": "instaliranje sa URL adrese ili iz datoteke je isključeno; možete ga uključiti na kartici Aplikacije",
+    "from": "installing from a URL or a file is off; it can be switched on on the Apps tab"
   },
   "srv.install.storeReplace": {
     "text": "ova aplikacija potiče iz LG prodavnice; njena zamena zaustavlja ažuriranja iz prodavnice i zahteva posebnu potvrdu",
@@ -22730,5 +22730,61 @@
  "apps.remoteKeys.overlayStyleDesc": {"text": "Kako se jačina zvuka audio sistema prikazuje na ekranu: uspravna pilula ili kružni indikator uz desnu ivicu, ili kružni indikator dole desno.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
  "apps.remoteKeys.overlayStylePill": {"text": "Pilula", "from": "Pill"},
  "apps.remoteKeys.overlayStyleDialCorner": {"text": "Kružni indikator, dole desno", "from": "Dial, bottom right"},
- "srv.remoteKeys.badOverlayStyle": {"text": "Prikaz jačine zvuka mora biti vertical, dial ili dial-corner", "from": "The volume display must be vertical, dial or dial-corner"}
+ "srv.remoteKeys.badOverlayStyle": {"text": "Prikaz jačine zvuka mora biti vertical, dial ili dial-corner", "from": "The volume display must be vertical, dial or dial-corner"},
+  "srv.keys.remoteOnly": {
+    "text": "TV pita nešto na šta može da se odgovori samo njegovim daljinskim.",
+    "from": "The TV is asking something that only its own remote can answer."
+  },
+  "srv.nameRefused": {
+    "text": "Glasshouse bez lozinke ne odgovara na ovo ime. Otvorite ga preko IP adrese TV-a i postavite lozinku na kartici Server, ili dodajte ime u apps.hosts u config.json.",
+    "from": "Glasshouse does not answer to this name without a password. Open it by the TV's IP address and set a password on the Server tab, or add the name to apps.hosts in config.json."
+  },
+  "srv.mqtt.passwordForNewAddress": {
+    "text": "Unesite i lozinku kada menjate adresu brokera ili isključujete TLS.",
+    "from": "Enter the password too when you change the broker address or switch TLS off."
+  },
+  "srv.sideload.tvOff": {
+    "text": "Prvo uključite TV. Ovo mora da se dozvoli na njegovom ekranu.",
+    "from": "Switch the TV on first. This has to be allowed on its screen."
+  },
+  "srv.sideload.busy": {
+    "text": "Na TV-u je već drugo pitanje. Odgovorite na njega, pa pokušajte ponovo.",
+    "from": "Something else is being asked on the TV. Answer it, then try again."
+  },
+  "srv.sideload.notShown": {
+    "text": "Pitanje nije moglo da se prikaže na TV-u.",
+    "from": "The question could not be shown on the TV."
+  },
+  "srv.sideload.title": {
+    "text": "Dozvoliti aplikacije van kataloga?",
+    "from": "Allow apps from outside the catalog?"
+  },
+  "srv.sideload.message": {
+    "text": "Zahtev šalje {address}. Takve aplikacije mogu da pokrenu bilo šta na ovom TV-u, zato dozvolite samo ako ste to bili vi.",
+    "from": "{address} is asking. Such apps can run anything on this TV, so allow it only if this was you."
+  },
+  "srv.sideload.allow": {
+    "text": "Dozvoli",
+    "from": "Allow"
+  },
+  "srv.sideload.refuse": {
+    "text": "Nemoj dozvoliti",
+    "from": "Don't allow"
+  },
+  "apps.sideload.ask.waiting": {
+    "text": "Sada to dozvolite na TV-u, njegovim daljinskim.",
+    "from": "Now allow it on the TV, with its remote."
+  },
+  "apps.sideload.ask.refused": {
+    "text": "Na TV-u nije dozvoljeno.",
+    "from": "It was not allowed on the TV."
+  },
+  "apps.sideload.ask.unanswered": {
+    "text": "Niko nije odgovorio na TV-u.",
+    "from": "Nobody answered on the TV."
+  },
+  "srv.sideload.messageTv": {
+    "text": "Takve aplikacije mogu da pokrenu bilo šta na ovom TV-u, zato dozvolite samo ako ste to bili vi.",
+    "from": "Such apps can run anything on this TV, so allow it only if this was you."
+  }
 }

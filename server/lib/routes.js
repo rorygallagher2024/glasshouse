@@ -159,6 +159,8 @@ var inputBannerModule = null;
 var inputAppsModule = null;
 /** @type {typeof import('./ask')} */
 var askModule = null;
+/** @type {typeof import('./sideload') | null} */
+var sideloadModule = null;
 /** @type {typeof import('./hacamera')} */
 var haCameraModule = null;
 /** @type {typeof import('./updater')} */
@@ -542,6 +544,13 @@ function validateSettings(j) {
    * "unchanged" rather than "clear it". Clearing needs an explicit "".
    */
   if (typeof m.password === 'string') out.mqtt.password = m.password;
+  // The saved password goes only to the broker it was saved for, and not in
+  // the clear where it was sent encrypted, as with Home Assistant's token.
+  var savedMqtt = config.mqtt || {};
+  if (out.mqtt.host && out.mqtt.password === undefined && savedMqtt.password &&
+      (out.mqtt.host !== trimmedString(savedMqtt.host) || (savedMqtt.tls && !out.mqtt.tls))) {
+    e.push(msg('srv.mqtt.passwordForNewAddress', 'Enter the password too when you change the broker address or switch TLS off.'));
+  }
 
   out.mqtt.topicPrefix = trimmedString(m.topicPrefix) || 'lgtv';
   if (badTopic(out.mqtt.topicPrefix)) e.push('topic prefix cannot contain +, # or spaces, or start or end with /');
@@ -1263,13 +1272,18 @@ function readAuthed(q, req) {
 }
 
 function authed(q, req) {
-  if (!config.token && !signin.on()) return true;
+  if (!config.token && !signin.on()) return !req || hostTrusted(req);
   if (config.token && carriesToken(q, req)) return true;
   if (signin.signedIn(req)) return true;
   // The on-TV dashboard app fetches from localhost and has no way to carry a
   // token (there is no login prompt on a TV remote).  A process on the TV
   // already has root, so the token adds nothing for local requests.
   return !!(req && fromTV(req));
+}
+
+// Whether the request brings the token itself, for what a password does not open.
+function holdsToken(req) {
+  return !!config.token && carriesToken(parseUrl(req.url || '').query, req);
 }
 
 function carriesToken(q, req) {
@@ -1380,8 +1394,10 @@ function tvLang() {
 }
 
 // A request made on the TV itself - the on-TV app, or anything else running
-// there, which has root already. Nothing on the network can present as this.
+// there, which has root already. Nothing on the network can present as this,
+// and a website in the TV's browser under a name of its own is not it either.
 function fromTV(req) {
+  if (!req || !hostTrusted(req)) return false;
   var ra = (req && req.connection && req.connection.remoteAddress) ||
            (req && req.socket && req.socket.remoteAddress) || '';
   return ra === '127.0.0.1' || ra === '::1' || ra === '::ffff:127.0.0.1';
@@ -1523,6 +1539,32 @@ function hostAllowed(req) {
   return false;
 }
 
+/*
+ * Whether a request is for this TV by a name a website cannot have. A website
+ * whose own name is made to lead to the TV's address (DNS rebinding) reads and
+ * sends here as the dashboard does, from the browser of anyone at home who
+ * opens it. Its name is always a public one, so an IP address, a name without
+ * a dot and the endings kept for home networks are not it; nor is one listed in
+ * apps.hosts. Browsers always say the name, so a request without one is a script.
+ *
+ * With a password or a token such a website gets no further than sign-in, so
+ * another name, as behind a reverse proxy, is then served (nameRefused).
+ * Installing keeps to hostAllowed, which takes no name that is not listed.
+ */
+var HOME_NAME = /^[^.]+$|\.(local|localhost|lan|home|internal|intranet|localdomain|home\.arpa|fritz\.box|ts\.net)$/;
+function hostTrusted(req) {
+  if (!req.headers || !req.headers.host) return true;
+  return hostAllowed(req) || HOME_NAME.test(hostName(req));
+}
+
+function nameRefused(req) {
+  return !config.token && !signin.on() && !hostTrusted(req);
+}
+
+function nameRefusedText() {
+  return msg('srv.nameRefused', 'Glasshouse does not answer to this name without a password. Open it by the TV\'s IP address and set a password on the Server tab, or add the name to apps.hosts in config.json.');
+}
+
 // Catalogs that can be added from the dashboard, beside the Homebrew Channel's.
 var MAX_REPOS = 10;
 
@@ -1548,20 +1590,20 @@ function installReply(res) {
 
 /*
  * URL and upload installs take a package from anywhere, so they are off unless
- * the owner opted in: apps.sideload in config.json (file-only), a token (the
- * owner has taken on access control), or a request from the TV itself. The
+ * the owner opted in: apps.sideload in config.json (switched on from the TV's
+ * screen, lib/sideload.js) or a request with the token. One from the TV itself
+ * is not enough: the dashboard's pointer can work the TV's own browser. The
  * answer says which, so the page can explain how to turn it on.
  */
 function sideloadVia(req) {
   if (config.apps && config.apps.sideload === true) return 'config';
-  if (config.token) return 'token';
-  if (fromTV(req)) return 'tv';
+  if (holdsToken(req)) return 'token';
   return null;
 }
 
 function sideloadRefused(res) {
   installError(res, msg('srv.install.sideloadOff',
-    'installing from a URL or a file is off; set "apps": {"sideload": true} in config.json, set a token, or use the TV\'s web browser'), 403);
+    'installing from a URL or a file is off; it can be switched on on the Apps tab'), 403);
 }
 
 // Refused before the body is read, so the connection is closed rather than
@@ -1815,6 +1857,7 @@ var NOT_HANDLED = {};
 
 function handleStaticRoute(req, res, u, pathname) {
   if (pathname === '/' || pathname === '/index.html') {
+    if (nameRefused(req)) return send(res, 403, nameRefusedText(), 'text/plain; charset=utf-8');
     if (signin.on() && !authed(u.query, req)) return sendSignInPage(res);
     if (uiLater) loadUI(true);
     if (UI_HTML || UI_HTML_GZ) {
@@ -2042,6 +2085,10 @@ function handleRequest(req, res) {
 
   if (handleStaticRoute(req, res, u, pathname) !== NOT_HANDLED) return;
 
+  if (pathname.indexOf('/api/') === 0 && nameRefused(req)) {
+    return send(res, 403, JSON.stringify({ ok: false, error: nameRefusedText() }));
+  }
+
   if (pathname === '/api/signin') return handleSignIn(req, res, u);
 
   if (pathname.indexOf('/api/') === 0 && !authed(u.query, req)) {
@@ -2167,6 +2214,7 @@ function init(opts) {
   if (opts.inputBanner) inputBannerModule = opts.inputBanner;
   if (opts.inputApps) inputAppsModule = opts.inputApps;
   if (opts.ask) askModule = opts.ask;
+  if (opts.sideload) sideloadModule = opts.sideload;
   if (opts.haCamera) haCameraModule = opts.haCamera;
   if (opts.updater) updaterModule = opts.updater;
   if (opts.logs) logsModule = opts.logs;
@@ -2320,6 +2368,8 @@ function init(opts) {
     setupState: setupState,
     sideloadRefused: sideloadRefused,
     sideloadVia: sideloadVia,
+    sideloadModule: sideloadModule,
+    holdsToken: holdsToken,
     signalModule: signalModule,
     simulatedSetupState: simulatedSetupState,
     sonos: sonos,

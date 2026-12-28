@@ -113,7 +113,7 @@ no symlinks.
 3. On the dashboard's **Inputs** tab under **No Signal screen → Community No
    Signal screens**, paste your GitHub URL under **Install from a GitHub link
    or .zip URL** (requires **Install app from a URL or file** enabled on the
-   **Apps** tab, a token, or the TV's browser).
+   **Apps** tab, or a token).
 4. Pick your screen's card under **Choose a No Signal screen** and switch to an empty HDMI
    input to verify.
 

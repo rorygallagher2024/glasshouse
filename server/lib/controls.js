@@ -7,6 +7,7 @@ var monotonicMs = require('./util').monotonicMs;
 var listenDualStack = require('./util').listenDualStack;
 var execFile = require('./children').execFile;
 var say = require('./say');
+var keyguard = require('./keyguard');
 var fastscreen = require('./fastscreen');
 var fullscreen = require('./fullscreen');
 var switchOff = require('./switchoff');
@@ -253,7 +254,14 @@ function getRcuDevicePath() {
   return rcuDevicePath;
 }
 
-function injectKey(code, cb, delayMs) {
+function injectKey(code, pressed, delayMs) {
+  // Null while only the remote may press keys (lib/keyguard.js).
+  var gone = keyguard.start();
+  if (!gone) { if (pressed) pressed(false); return; }
+  var cb = function (ok) {
+    gone();
+    if (pressed) pressed(ok);
+  };
   var fd = null;
   var dev = getRcuDevicePath();
   try {

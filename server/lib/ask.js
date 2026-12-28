@@ -35,9 +35,14 @@
  * card into a progress card, read from /api/ask/progress with the same token,
  * as the update question does while a release installs.
  *
+ * A question only the remote may answer (opts.remoteOnly, for the server's own)
+ * is not one the dashboard's OK or pointer can: lib/keyguard.js sends none
+ * while it is up, and it does not go up while one is still on its way.
+ *
  * Strict ES5: runs on node 0.12.
  */
 var crypto = require('crypto');
+var keyguard = require('./keyguard');
 var msg = require('./say').msg;
 
 var APP = 'com.tvweb.ask';
@@ -141,15 +146,18 @@ function launch(q, cb) {
   });
 }
 
-// Shows a question; cb({ ok, error }).
-function ask(raw, cb) {
+// Shows a question; cb({ ok, error }). opts.remoteOnly: see above; never from outside, so not a field of raw.
+function ask(raw, cb, opts) {
   cb = cb || function () {};
   var parsed = parse(raw);
   if (!parsed.question) return cb({ ok: false, error: parsed.error });
   if (!lunaFn) return cb({ ok: false, error: 'not ready' });
+  var remoteOnly = !!(opts && opts.remoteOnly);
+  if (remoteOnly && keyguard.sending()) return cb({ ok: false, busy: true, error: 'a key press is on its way' });
   onShowFn();
   finish('replaced');
   var q = parsed.question;
+  q.remoteOnly = remoteOnly;
   q.seq = ++seq;
   q.token = crypto.randomBytes(16).toString('hex');
   pending = q;
@@ -270,6 +278,8 @@ function init(opts) {
   if (typeof opts.publish === 'function') publishFn = opts.publish;
   if (typeof opts.onShow === 'function') onShowFn = opts.onShow;
 }
+
+keyguard.holdWhile(function () { return !!(pending && pending.remoteOnly); });
 
 // The app is reinstalled by a release; it is looked at again before the next question.
 function forgetInstalled() {
