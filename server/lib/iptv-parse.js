@@ -446,15 +446,24 @@ function unescapeXml(s) {
   });
 }
 
+function stripTags(s) {
+  var prev;
+  do {
+    prev = s;
+    s = s.replace(/<[^>]*>/g, '');
+  } while (s !== prev);
+  return s;
+}
+
 // An element's text: CDATA as written, the rest unescaped, tags dropped.
 function xmlText(s) {
   if (s.indexOf('<') === -1) return s.indexOf('&') === -1 ? s : unescapeXml(s);
   var out = '', re = /<!\[CDATA\[([\s\S]*?)\]\]>/g, last = 0, m;
   while ((m = re.exec(s))) {
-    out += unescapeXml(s.slice(last, m.index).replace(/<[^>]*>/g, '')) + m[1];
+    out += unescapeXml(stripTags(s.slice(last, m.index))) + m[1];
     last = re.lastIndex;
   }
-  return out + unescapeXml(s.slice(last).replace(/<[^>]*>/g, ''));
+  return out + unescapeXml(stripTags(s.slice(last)));
 }
 
 function xmlAttrs(tag) {
@@ -503,8 +512,9 @@ function xmltvTime(v) {
  * over unread. An element larger than elementBytes fails with limit-entry.
  */
 // wants(channel id), where given: a programme it says no to is counted, and its text not read.
-function XmltvReader(onChannel, onProgramme, wants) {
+function XmltvReader(onChannel, onProgramme, wants, allowLoopback) {
   this.wants = wants || null;
+  this.allowLoopback = !!allowLoopback;
   this.buf = '';
   this.onChannel = onChannel;
   this.onProgramme = onProgramme;
@@ -531,7 +541,11 @@ XmltvReader.prototype.end = function () {
  */
 XmltvReader.prototype.noteClose = function (between) {
   if (this.closed) return;
-  var r = between.replace(/<!--[\s\S]*?-->/g, '');
+  var r = between, prev;
+  do {
+    prev = r;
+    r = r.replace(/<!--[\s\S]*?-->/g, '');
+  } while (r !== prev);
   var close = r.search(/<\/tv\s*>/);
   if (close === -1) return;
   var open = r.search(/<(programme|channel)[\s>\/]/);
@@ -582,7 +596,7 @@ XmltvReader.prototype.scan = function (final) {
       var icon = /<icon\s[^>]*>/i.exec(body);
       if (icon) {
         var src = xmlAttrs(icon[0]).src;
-        if (safeDerivedUrl(src)) channel.icon = src;
+        if (safeDerivedUrl(src, this.allowLoopback)) channel.icon = src;
       }
       this.onChannel(channel);
     } else {
@@ -952,11 +966,48 @@ function imageType(buf) {
   return null;
 }
 
-// http(s) only, no user name or password in the address.
-function safeDerivedUrl(u) {
+// True for loopback or unspecified hostnames/IPs (localhost, 127.0.0.0/8, 0.0.0.0, ::1,
+// IPv4-mapped loopback, or decimal/hex/octal loopback forms). Private LAN IPs stay allowed.
+function isLoopbackHost(host) {
+  var h = String(host || '').toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+  if (!h) return false;
+  if (h === 'localhost' || /\.localhost$/.test(h)) return true;
+  if (h === '::1' || h === '::' || /^0*(?::0*){1,7}:0*1?$/.test(h)) return true;
+  if (/^::ffff:/.test(h)) {
+    var v4 = h.slice(7);
+    if (/^(?:127|0)\./.test(v4)) return true;
+    var hm = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(v4);
+    if (hm) {
+      var hi = parseInt(hm[1], 16) >> 8;
+      if (hi === 127 || hi === 0) return true;
+    }
+  }
+  if (/^(?:127|0)\./.test(h)) return true;
+  if (/^(?:0x[0-9a-f]+|\d+)$/.test(h)) {
+    var n = h.indexOf('0x') === 0 ? parseInt(h, 16) : (h[0] === '0' && h.length > 1 ? parseInt(h, 8) : parseInt(h, 10));
+    if (n >= 0 && n <= 0xffffffff) {
+      var first = (n >>> 24) & 255;
+      if (first === 127 || first === 0) return true;
+    }
+  }
+  if (/^(?:0x[0-9a-f]+|\d+)(?:\.(?:0x[0-9a-f]+|\d+)){1,3}$/.test(h)) {
+    var p0 = h.split('.')[0];
+    var b0 = p0.indexOf('0x') === 0 ? parseInt(p0, 16) : (p0[0] === '0' && p0.length > 1 ? parseInt(p0, 8) : parseInt(p0, 10));
+    if (b0 === 127 || b0 === 0) return true;
+  }
+  return false;
+}
+
+// http(s) only, no user name or password in the address, and not the TV itself.
+function safeDerivedUrl(u, allowLoopback) {
   u = String(u || '');
   if (u.length > 2048 || !/^https?:\/\/[^\s]+$/i.test(u)) return false;
-  return !/^https?:\/\/[^\/?#]*@/i.test(u);
+  if (/^https?:\/\/[^\/?#]*@/i.test(u)) return false;
+  if (!allowLoopback) {
+    var m = /^https?:\/\/(\[[^\]]+\]|[^\/:?#]+)/i.exec(u);
+    if (!m || isLoopbackHost(m[1])) return false;
+  }
+  return true;
 }
 
 /*
@@ -1006,6 +1057,7 @@ module.exports = {
   carryKeys: carryKeys,
   imageType: imageType,
   safeDerivedUrl: safeDerivedUrl,
+  isLoopbackHost: isLoopbackHost,
   clip: clip,
   cell: cell,
   sha1: sha1

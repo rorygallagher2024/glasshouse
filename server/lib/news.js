@@ -13,6 +13,7 @@
 var fs = require('fs');
 var os = require('os');
 var path = require('path');
+var iptvParse = require('./iptv-parse');
 
 var MAX_FEEDS = 3;
 var MAX_ITEMS = 15;
@@ -27,6 +28,7 @@ var RETRY_MS = 2 * 60 * 1000;
 var fetchFile = null;
 var tmpDir = os.tmpdir();
 var nowFn = function () { return Date.now(); };
+var allowLoopback = false;
 
 // By feed address: { at, ok, source, items: [title] }.
 var feeds = {};
@@ -37,6 +39,7 @@ function init(opts) {
   if (typeof opts.fetchFile === 'function') fetchFile = opts.fetchFile;
   if (typeof opts.tmpDir === 'string') tmpDir = opts.tmpDir;
   if (typeof opts.now === 'function') nowFn = opts.now;
+  allowLoopback = opts.allowLoopback === true;
   feeds = {};
   fetching = {};
 }
@@ -52,7 +55,7 @@ function feedsOf(raw) {
     var f = raw[i] || {};
     var url = typeof f === 'string' ? f : f.url;
     url = typeof url === 'string' ? url.trim() : '';
-    if (!/^https?:\/\/[^\s]+$/i.test(url) || url.length > 2048) continue;
+    if (!iptvParse.safeDerivedUrl(url, allowLoopback)) continue;
     var name = typeof f.name === 'string' ? oneLine(f.name).slice(0, SOURCE_MAX) : '';
     out.push({ url: url, name: name });
   }

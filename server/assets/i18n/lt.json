@@ -5727,5 +5727,10 @@
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "Televizoriuje tai nebuvo leista."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "Televizoriuje niekas neatsakė."},
  "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Tokios programėlės šiame televizoriuje gali vykdyti bet ką, todėl leiskite tik jei tai buvote jūs."},
- "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Žurnalų persiuntimas čia nepakeistas. Jis nustatomas skirtuke Įrankiai."}
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Žurnalų persiuntimas čia nepakeistas. Jis nustatomas skirtuke Įrankiai."},
+ "srv.mqtt.passwordForUnchecked": {"from": "Enter the password too when you switch the certificate check off.", "text": "Išjungdami sertifikato tikrinimą įveskite ir slaptažodį."},
+ "srv.ha.tokenForUnchecked": {"from": "Enter the token too when you switch the certificate check off.", "text": "Išjungdami sertifikato tikrinimą įveskite ir prieigos raktą."},
+ "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Atsakykite į klausimą televizoriuje ir bandykite dar kartą."},
+ "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Siųsti balso užklausas į šį „Home Assistant“?"},
+ "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} yra naujas adresas. Tai, ką sakote laikydami mikrofono mygtuką, siunčiama ten, todėl leiskite tik jei patys jį nustatėte."}
 }

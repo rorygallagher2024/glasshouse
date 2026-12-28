@@ -262,6 +262,7 @@ WebOSWindow {
                             font.pixelSize: Math.round(20 * win.unit)
                             color: win.inkDim
                             text: win.lbl1
+                            textFormat: Text.PlainText
                             elide: Text.ElideRight
                             maximumLineCount: 1
                         }
@@ -272,6 +273,7 @@ WebOSWindow {
                             font.pixelSize: Math.round(36 * win.unit)
                             color: win.inkAccent
                             text: win.val1
+                            textFormat: Text.PlainText
                         }
                     }
 
@@ -288,6 +290,7 @@ WebOSWindow {
                             font.pixelSize: Math.round(20 * win.unit)
                             color: win.inkDim
                             text: win.lbl2
+                            textFormat: Text.PlainText
                             elide: Text.ElideRight
                             maximumLineCount: 1
                         }
@@ -298,6 +301,7 @@ WebOSWindow {
                             font.pixelSize: Math.round(36 * win.unit)
                             color: win.inkAccent
                             text: win.val2
+                            textFormat: Text.PlainText
                         }
                     }
 
@@ -314,6 +318,7 @@ WebOSWindow {
                             font.pixelSize: Math.round(20 * win.unit)
                             color: win.inkDim
                             text: win.lbl3
+                            textFormat: Text.PlainText
                             elide: Text.ElideRight
                             maximumLineCount: 1
                         }
@@ -324,6 +329,7 @@ WebOSWindow {
                             font.pixelSize: Math.round(36 * win.unit)
                             color: win.inkAccent
                             text: win.val3
+                            textFormat: Text.PlainText
                         }
                     }
                 }

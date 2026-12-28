@@ -5736,5 +5736,10 @@
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "Het is op de tv niet toegestaan."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "Niemand heeft op de tv geantwoord."},
  "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Zulke apps kunnen alles op deze tv uitvoeren, dus sta het alleen toe als jij dit was."},
- "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Het doorsturen van logs is hier ongewijzigd gelaten. Je stelt het in op het tabblad Hulpmiddelen."}
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Het doorsturen van logs is hier ongewijzigd gelaten. Je stelt het in op het tabblad Hulpmiddelen."},
+ "srv.mqtt.passwordForUnchecked": {"from": "Enter the password too when you switch the certificate check off.", "text": "Voer ook het wachtwoord in als je de certificaatcontrole uitschakelt."},
+ "srv.ha.tokenForUnchecked": {"from": "Enter the token too when you switch the certificate check off.", "text": "Voer ook het token in als je de certificaatcontrole uitschakelt."},
+ "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Beantwoord de vraag op de tv en probeer het opnieuw."},
+ "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Spraakopdrachten naar deze Home Assistant sturen?"},
+ "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} is nieuw. Wat je met de microfoonknop zegt, gaat daarheen, dus sta het alleen toe als jij dit hebt ingesteld."}
 }

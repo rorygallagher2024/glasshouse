@@ -91,6 +91,7 @@ var LIST_KEY = 787;
 
 // Whether the paired remote sends its Guide button's press and hold the other way round (lib/remotekeys).
 var guideSwappedFn = function () { return false; };
+var expectEnergySavingFn = function () {};
 
 // What one Keyboard Text entry may insert into the focused field.
 var KEYBOARD_TEXT_MAX = 100;
@@ -256,6 +257,17 @@ function getRcuDevicePath() {
   return rcuDevicePath;
 }
 
+/*
+ * The keys pressed from here lately, by code: the remote's own device shows
+ * them as its presses, and a screenshot is only for the remote in someone's
+ * hand (tvweb.js onPhysicalKey), not for whatever app asked for the key.
+ */
+var INJECTED_MS = 3000;
+var injectedAt = {};
+function justInjected(code) {
+  return injectedAt[code] !== undefined && monotonicMs() - injectedAt[code] < INJECTED_MS;
+}
+
 function injectKey(code, pressed, delayMs) {
   // Null while only the remote may press keys (lib/keyguard.js).
   var gone = keyguard.start();
@@ -278,6 +290,7 @@ function injectKey(code, pressed, delayMs) {
     }
   }
   var delay = (typeof delayMs === 'number') ? Math.max(10, Math.min(2000, delayMs)) : 50;
+  injectedAt[code] = monotonicMs();
   function makeEv(type, c, val) {
     var b = allocBuffer(16);
     b.writeUInt16LE(type, 8);
@@ -769,6 +782,7 @@ function doControl(action, value, cb, verifyRouting) {
         return cb({ ok: false, error: 'energy saving must be one of ' + ENERGY_SAVING_VALUES.join(', ') });
       }
       var writeStep = function (done) {
+        expectEnergySavingFn();
         luna('com.webos.service.settings/setSystemSettings', {
           category: 'picture',
           settings: { energySaving: energySaving, energySavingModified: 'true' }
@@ -2047,6 +2061,7 @@ function init(opts) {
   if (opts.config) config = opts.config;
   paceVolumeStep = opts.paceVolumeStep;
   if (opts.guideSwapped) guideSwappedFn = opts.guideSwapped;
+  if (opts.expectEnergySaving) expectEnergySavingFn = opts.expectEnergySaving;
   if (opts.writeSettings) writeSettingsFn = opts.writeSettings;
   if (opts.pointerChanged) pointerChangedFn = opts.pointerChanged;
   if (opts.outputPreferenceChanged) outputPreferenceChangedFn = opts.outputPreferenceChanged;
@@ -2108,6 +2123,7 @@ module.exports = {
   appAutoUpdate: appAutoUpdate,
   doControl: doControl,
   injectKey: injectKey,
+  justInjected: justInjected,
   sendMediaKey: sendMediaKey,
   sendPlayPause: sendPlayPause,
   RCU_KEY_CODES: RCU_KEY_CODES,

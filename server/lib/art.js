@@ -874,10 +874,14 @@ var getTextFn = function (url, cb) {
   });
 };
 
+var HTML_ENTITIES = { nbsp: ' ', amp: '&', quot: '"', apos: '\'', lt: '<', gt: '>' };
 function plain(htmlText) {
-  return String(htmlText || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, '\'').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-    .replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); })
+  return String(htmlText || '').replace(/<[^>]*>/g, ' ')
+    .replace(/&(?:(nbsp|amp|quot|apos|lt|gt)|#0?39|#(\d+));/g, function (m, name, dec) {
+      if (name) return HTML_ENTITIES[name];
+      if (dec) return String.fromCharCode(+dec);
+      return '\'';
+    })
     .replace(/\s+/g, ' ').trim();
 }
 

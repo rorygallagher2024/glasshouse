@@ -135,6 +135,7 @@ or without:
 - Home Assistant's address, token and list of entities, and which entities the
   Home Assistant bar works
 - the microphone, unless a button is set to voice
+- a screenshot by pressing its button: only the remote's own press takes one
 - the scopes, without the add-on's permission
 
 An added screen saver is not given the token. Pictures of recent apps and the
@@ -201,9 +202,11 @@ Anything that installs code on the TV, from a Glasshouse update to an app, a lau
 - **A custom launcher runs as the TV's Home app.** An uploaded launcher's page
   runs in the app that holds LG's Home's place, which can call the TV's own
   services, so uploading one is held to the rule for installing a package from
-  a file (`apps.sideload` or the token) and to the Host check
-  above. A launcher given as a web address is shown in a frame of Glasshouse's
-  page and runs as its own site, without that access. Where a token is set,
+  a file (`apps.sideload` or the token) and to the Host check above. A launcher
+  given as a web address is shown in a sandboxed frame of Glasshouse's page so
+  it cannot replace the outer page, and setting one is held to the same
+  sideload or token rule: webOS can still inject its service bridge into frames
+  on some versions, so only point it at a site you trust. Where a token is set,
   the launcher's files are served only to the TV itself or with the token.
 - **`apps.repos` adds trust.** Each extra catalog listed there can offer
   packages for installation, with their hashes. Its packages are not treated
@@ -394,7 +397,15 @@ working throughout. `--telnet` forces the old path if you need it.
 Anyone who can publish to the TV's command topics can control it as the
 dashboard does. Two things cannot be sent over MQTT, as they decide who can
 reach the TV: opening the web app debugger to the network, and the dashboard's
-port. The text of notifications and questions is left out of the log.
+port. The text of notifications and questions is left out of the log. A retained
+`powerOff` or `reboot` is ignored, as the broker sends it again at every
+connection.
+
+A saved login is sent only as it was saved: the broker's password and Home
+Assistant's token have to be given again to change the address, or to switch off
+the certificate check. Voice goes to a new Home Assistant address only once
+someone allows it on the TV with the remote, as the dashboard may be open to the
+network. What was said and answered is cleared after 30 seconds.
 
 Worth doing properly, because this is the part that reaches beyond the TV. The
 broker credentials live in `config.json` **on the TV**, and a rooted webOS set

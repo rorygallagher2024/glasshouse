@@ -1376,6 +1376,10 @@ function test(opts, cb) {
   if (!/^https?:\/\//i.test(testUrl)) {
     return cb({ ok: false, error: 'URL must start with http:// or https://' });
   }
+  // Nor without the certificate check it was saved with.
+  if (!testVerify && cfg.tlsRejectUnauthorized !== false && testToken && !opts.token && /^https:/i.test(testUrl)) {
+    return cb({ ok: false, error: msg('srv.ha.tokenForUnchecked', 'Enter the token too when you switch the certificate check off.') });
+  }
   if (!testToken) {
     return cb({ ok: false, error: cfg.token && testUrl !== cfg.url
       ? 'Enter the token to test an address other than the saved one'
@@ -1720,6 +1724,8 @@ module.exports = {
   cameraStreamTypes: cameraStreamTypes,
   relayHls: relayHls,
   configured: configured,
+  // Where requests go, '' for none.
+  address: function () { return cfg.url || ''; },
   hasCredentials: hasCredentials,
   update: update,
   test: test,

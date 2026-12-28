@@ -791,8 +791,12 @@ function setupHomeAssistant() {
     });
   }
 
-  mqttClient.on('message', function(topic, payload) {
+  mqttClient.on('message', function(topic, payload, kept) {
     if (topic.indexOf(mqttTopics.commands) !== 0) return;
+    // One the broker kept comes again at every connection: the TV would switch off or restart each time.
+    if (kept && /^(powerOff|reboot)$/.test(topic.substring(mqttTopics.commands.length))) {
+      return console.log('mqtt: command ignored: a retained ' + topic.substring(mqttTopics.commands.length) + ', kept by the broker. Publish it without retain.');
+    }
     // A command from Home Assistant is someone using the TV.
     idlePowerOff.used();
     var action = topic.substring(mqttTopics.commands.length);

@@ -257,6 +257,7 @@ var COMPOSITOR_BAR = 'glasshouseBrightnessBar';
  * plain Canvas, written out where it is used: inline components need Qt 5.15.
  * While muted a cross takes the place of the waves.
  */
+// clearRect keeps QtQuick Canvas's scale transform on non-1080p panels; Context2D.reset() wipes it.
 function drawnSpeaker(indent, width, color, visible) {
   return [
     'Canvas {',
@@ -271,7 +272,7 @@ function drawnSpeaker(indent, width, color, visible) {
     '    onWidthChanged: requestPaint()',
     '    onPaint: {',
     '        var c = getContext("2d"), u = width / 38;',
-    '        c.reset();',
+    '        c.clearRect(0, 0, width, height);',
     '        c.fillStyle = ink;',
     '        c.beginPath(); c.moveTo(4 * u, 14 * u); c.lineTo(11 * u, 14 * u); c.lineTo(20 * u, 6 * u);',
     '        c.lineTo(20 * u, 32 * u); c.lineTo(11 * u, 24 * u); c.lineTo(4 * u, 24 * u); c.closePath(); c.fill();',
@@ -317,7 +318,7 @@ function glassBack(indent) {
     '        var g = c.createLinearGradient(0, 0, 0, height);',
     '        g.addColorStop(0, "rgba(255, 255, 255, " + 0.55 * tone + ")");',
     '        g.addColorStop(1, "rgba(255, 255, 255, " + 0.12 * tone + ")");',
-    '        c.reset();',
+    '        c.clearRect(0, 0, width, height);',
     '        c.lineWidth = edge;',
     '        c.strokeStyle = g;',
     '        c.beginPath();',
@@ -782,7 +783,8 @@ var COMPOSITOR_BAR_QML = [
   '            onPaint: {',
   '                var c = getContext("2d"), r = width / 2, line = 9 * bar.s, ring = r - 16 * bar.s - line / 2;',
   '                var top = -Math.PI / 2;',
-  '                c.reset();',
+  '                c.clearRect(0, 0, width, height);',
+  '                c.globalAlpha = 1;',
   '                c.lineWidth = line;',
   '                c.lineCap = "round";',
   '                c.strokeStyle = faint;',

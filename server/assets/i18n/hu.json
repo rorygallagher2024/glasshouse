@@ -5726,5 +5726,10 @@
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "A TV-n nem engedélyezték."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "Senki sem válaszolt a TV-n."},
  "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Az ilyen alkalmazások bármit futtathatnak ezen a TV-n, ezért csak akkor engedélyezd, ha te kérted."},
- "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "A naplótovábbítás itt változatlan maradt. Az Eszközök lapon állíthatod be."}
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "A naplótovábbítás itt változatlan maradt. Az Eszközök lapon állíthatod be."},
+ "srv.mqtt.passwordForUnchecked": {"from": "Enter the password too when you switch the certificate check off.", "text": "A tanúsítvány ellenőrzésének kikapcsolásakor add meg a jelszót is."},
+ "srv.ha.tokenForUnchecked": {"from": "Enter the token too when you switch the certificate check off.", "text": "A tanúsítvány ellenőrzésének kikapcsolásakor add meg a tokent is."},
+ "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Válaszolj a TV-n látható kérdésre, majd próbáld újra."},
+ "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Mehetnek a hangkérések ehhez a Home Assistanthoz?"},
+ "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "Új cím: {address}. Amit a mikrofon gombbal mondasz, oda kerül, ezért csak akkor engedélyezd, ha te állítottad be."}
 }

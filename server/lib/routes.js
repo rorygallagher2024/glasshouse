@@ -547,9 +547,16 @@ function validateSettings(j) {
   // The saved password goes only to the broker it was saved for, and not in
   // the clear where it was sent encrypted, as with Home Assistant's token.
   var savedMqtt = config.mqtt || {};
+  var savedMqttPort = savedMqtt.port || (savedMqtt.tls ? 8883 : 1883);
+  var nextMqttPort = out.mqtt.port || (out.mqtt.tls ? 8883 : 1883);
+  var switchingTlsOnDefault = !savedMqtt.tls && out.mqtt.tls && !savedMqtt.port && !out.mqtt.port;
   if (out.mqtt.host && out.mqtt.password === undefined && savedMqtt.password &&
-      (out.mqtt.host !== trimmedString(savedMqtt.host) || (savedMqtt.tls && !out.mqtt.tls))) {
+      (out.mqtt.host !== trimmedString(savedMqtt.host) || (nextMqttPort !== savedMqttPort && !switchingTlsOnDefault) || (savedMqtt.tls && !out.mqtt.tls))) {
     e.push(msg('srv.mqtt.passwordForNewAddress', 'Enter the password too when you change the broker address or switch TLS off.'));
+  } else if (out.mqtt.host && out.mqtt.password === undefined && savedMqtt.password &&
+      savedMqtt.tls && savedMqtt.tlsRejectUnauthorized !== false && !out.mqtt.tlsRejectUnauthorized) {
+    // Unchecked, anyone in between can pose as the broker and be given it.
+    e.push(msg('srv.mqtt.passwordForUnchecked', 'Enter the password too when you switch the certificate check off.'));
   }
 
   out.mqtt.topicPrefix = trimmedString(m.topicPrefix) || 'lgtv';
@@ -618,6 +625,9 @@ function validateHaSettings(haObj) {
   var savedHa = config.homeAssistant || {};
   if (out.url && out.token === undefined && savedHa.token && out.url !== savedHaUrl()) {
     errors.push(msg('srv.ha.tokenForNewAddress', 'Enter the token too when you change the Home Assistant address.'));
+  } else if (out.token === undefined && savedHa.token && out.tlsRejectUnauthorized === false &&
+      savedHa.tlsRejectUnauthorized !== false && /^https:/i.test(savedHaUrl())) {
+    errors.push(msg('srv.ha.tokenForUnchecked', 'Enter the token too when you switch the certificate check off.'));
   }
   return { errors: errors, value: out };
 }
@@ -1846,9 +1856,9 @@ function acceptsGzip(acceptEncoding) {
     if (coding !== 'gzip' && coding !== '*') continue;
     var quality = 1;
     for (var j = 1; j < parts.length; j++) {
-      var parameter = parts[j].replace(/^\s+|\s+$/g, '');
+      var parameter = parts[j].trim();
       if (!/^q\s*=/i.test(parameter)) continue;
-      var value = parameter.slice(parameter.indexOf('=') + 1).replace(/^\s+|\s+$/g, '');
+      var value = parameter.slice(parameter.indexOf('=') + 1).trim();
       quality = /^(0(?:\.\d*)?|1(?:\.0*)?)$/.test(value) ? Number(value) : 0;
       break;
     }

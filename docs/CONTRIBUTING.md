@@ -111,6 +111,10 @@ starting set, added to as reviews turn up more.
   without checking that both share the exact origin (scheme, hostname and
   effective port), and keep redirect handling same-origin when carrying them.
   Pair any such path with cross-origin variant and redirect tests.
+* **Avoid vendoring large libraries.** Don't bundle third-party libraries into
+  the package unless they serve a broad set of users and come with an upstream
+  release or reproducible build steps and their licence text (listed in
+  [Licences](licences.md)).
 
 ### Tests
 

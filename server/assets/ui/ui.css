@@ -2688,23 +2688,29 @@ time-box.off select{cursor:default}
 /* ---------------------------------------------------------------
    Tools tab: System logs and diagnostic terminal.
    --------------------------------------------------------------- */
-#tools-debug{flex-wrap:wrap}
+#tools-debug{flex-wrap:wrap;border:1px solid var(--edge);background:rgba(var(--fg),.035);border-radius:var(--r-md);padding:16px 18px;gap:16px}
 #tools-debug .prot-main{flex:1 1 300px}
 #tools-debug .prot-desc,#tools-debug-left,#tools-debug select{color:var(--w90);font-size:14px}
 #tools-debug select{width:auto}
 #tools-debug-switch{color:var(--w90)}
 #tools-debug-switch.good::before{background:var(--green)}
 #tools-debug-download{white-space:normal;height:auto;min-height:32px;padding-block:6px;max-width:100%}
-#tools-debug-left{font-variant-numeric:tabular-nums}
+#tools-debug-left{font-variant-numeric:tabular-nums;font-weight:650}
 .tools-toolbar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin:20px 0 14px}
 .tools-toolbar-grp{display:flex;align-items:center;gap:10px;min-width:0}
 .tools-toolbar-lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--w60);font-weight:500}
 .tools-seg{display:inline-flex;flex-wrap:wrap;gap:6px}
-.tools-cnt{font-variant-numeric:tabular-nums;color:var(--w50);margin-left:2px}
-.tools-cnt:empty{display:none}
-.tools-cnt.has-err{color:var(--red)}
-.tools-cnt.has-warn{color:var(--cand)}
-.tools-seg button.on .tools-cnt{color:inherit}
+#tools-logs{--log-error:#ff9393;--log-warning:#ffc379}
+[data-theme="light"] #tools-logs{--log-error:#a31e22;--log-warning:#805000}
+.tools-levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+.tools-lvl-btn{display:flex;align-items:center;justify-content:space-between;gap:6px;overflow-wrap:anywhere;
+  padding:12px 16px;border-radius:var(--r-md);font-size:14px;letter-spacing:0;text-transform:none}
+.tools-lvl-btn.active{border-color:var(--w80);background:var(--w06);color:var(--w100)}
+.tools-cnt{font:500 26px/1.1 'Outfit',sans-serif;font-variant-numeric:tabular-nums}
+#tools-cnt-errors.nonzero{color:var(--log-error)}
+#tools-cnt-warnings.nonzero{color:var(--log-warning)}
+@media(max-width:1000px){.tools-lvl-btn{flex-direction:column;align-items:flex-start;padding:10px 12px}}
+@media(max-width:540px){.tools-levels{grid-template-columns:repeat(2,minmax(0,1fr))}.tools-lvl-btn{flex-direction:row;align-items:center}}
 /* Tabs move between the parts of a page; chips filter what one part shows. */
 .subtabs{position:relative;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--w10);margin:6px 0 24px}
 .subtabs::-webkit-scrollbar{display:none}
@@ -2783,43 +2789,43 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 #screenshots-storage{margin:0;white-space:nowrap}
 #screenshots-message{min-height:1.4em}
 .screenshot-delete.screenshot-pending:disabled{opacity:1;color:var(--red);border-color:var(--red)}
-.screenshot-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px;margin:16px 0 28px}
-.screenshot-card{min-width:0;border:1px solid var(--w25);padding:12px}
+.screenshot-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;margin:16px 0 28px}
+.screenshot-card{min-width:0;border:1px solid var(--edge);padding:12px;border-radius:var(--r-md)}
 .screenshot-preview{display:block;width:100%;padding:0;border:0;background:none;margin-bottom:12px}
-.screenshot-card img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000}
+.screenshot-card img{display:block;border-radius:var(--r-sm);width:100%;aspect-ratio:16/9;object-fit:contain;background:#000}
 .screenshot-meta{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:8px 0}
 .screenshot-meta>.sub{margin:0;white-space:nowrap}
 .screenshot-card>.pill{min-width:0}
 #screenshot-viewer .modal-card{position:relative;max-width:100%;width:auto;max-height:none;padding:48px 12px 12px;overflow:visible;background:none;border:0;box-shadow:none}
-#screenshot-viewer-close{position:absolute;top:6px;right:8px;font-size:24px;letter-spacing:0;min-width:36px;padding:0;color:#fff;border-color:currentColor;outline-color:currentColor}
+#screenshot-nav{position:absolute;top:6px;left:12px;color:#fff;font-size:14px;font-variant-numeric:tabular-nums}
+#screenshot-position{padding:0 10px}
+#screenshot-viewer-close{position:absolute;top:6px;right:8px}
+#screenshot-viewer-close,#screenshot-nav button{font-size:24px;letter-spacing:0;min-width:36px;padding:0;color:#fff;border-color:currentColor;outline-color:currentColor}
 #screenshot-viewer-image{display:block;max-width:calc(100vw - 68px);max-height:calc(100vh - 124px);object-fit:contain}
 
-.log-row{display:flex;padding:6px 14px;border-bottom:1px solid rgba(var(--fg),.04);cursor:pointer;
+button.log-row{display:flex;width:100%;text-align:start;min-height:0;font:inherit;font-size:14px;letter-spacing:normal;text-transform:none;
+  border:0;border-radius:0;padding:8px 14px;border-bottom:1px solid rgba(var(--fg),.04);cursor:pointer;
   transition:background .1s ease}
+button.log-row:focus-visible{outline-offset:-2px}
 .log-row:hover{background:rgba(var(--fg),.06)}
 .log-row.expanded{background:rgba(var(--fg),.09)}
-.log-row.lvl-error{border-left:3px solid var(--red);background:rgba(255,48,48,.05)}
-.log-row.lvl-warning{border-left:3px solid var(--cand);background:rgba(255,176,79,.04)}
+.log-row.lvl-error{box-shadow:inset 3px 0 var(--red);background:rgba(255,48,48,.05)}
+.log-row.lvl-warning{box-shadow:inset 3px 0 var(--cand);background:rgba(255,176,79,.04)}
 
-.term-col-time{flex:0 0 108px;color:var(--w60);font-variant-numeric:tabular-nums;white-space:nowrap}
+.term-col-time{flex:0 0 116px;color:var(--w80);font-variant-numeric:tabular-nums;white-space:nowrap}
 .term-col-src{flex:0 0 106px;white-space:nowrap}
 .term-col-lvl{flex:0 0 68px;white-space:nowrap}
 .term-col-proc{flex:0 0 120px;color:var(--w80);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px}
 .term-col-msg{flex:1 1 auto;color:var(--w90);word-break:break-word;min-width:0}
 
-.log-src{font-size:14px;font-weight:600;padding:2px 6px;border-radius:var(--r-sm);text-transform:capitalize}
-.log-src.src-system{background:rgba(48,97,255,.18);color:#80a0ff}
-.log-src.src-glasshouse{background:rgba(143,48,255,.22);color:#c090ff}
-.log-src.src-kernel{background:rgba(255,176,79,.18);color:#ffb04f}
-[data-theme="light"] .log-src.src-system{color:#2050cc}
-[data-theme="light"] .log-src.src-glasshouse{color:#6b20cc}
-[data-theme="light"] .log-src.src-kernel{color:#855000}
-
-.log-lvl{font-size:14px;font-weight:700;padding:2px 5px;border-radius:var(--r-sm);letter-spacing:.04em}
-.log-lvl.lvl-ERR{color:var(--red);background:rgba(255,48,48,.18)}
-.log-lvl.lvl-WARN{color:var(--cand);background:rgba(255,176,79,.18)}
-.log-lvl.lvl-INFO{color:var(--w70);background:var(--w10)}
-.log-lvl.lvl-DBG{color:var(--w60);background:var(--w06)}
+.log-src{font:600 14px Manrope,sans-serif;color:var(--w90);text-transform:capitalize}
+.log-src::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:inherit;margin-inline-end:6px;vertical-align:middle}
+.log-src.src-system::before{background:var(--blue)}
+.log-src.src-glasshouse::before{background:var(--purple)}
+.log-src.src-kernel::before{background:var(--cand)}
+.log-lvl{font-size:14px;font-weight:600;letter-spacing:.04em;color:var(--w80)}
+.log-lvl.lvl-ERR{color:var(--log-error)}
+.log-lvl.lvl-WARN{color:var(--log-warning)}
 
 .log-hl{background:rgba(255,176,79,.4);color:var(--w100);padding:0 2px;border-radius:2px;font-weight:700}
 
@@ -2848,10 +2854,10 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
      a header row (time, source, level, process) with the message under it. */
   .tools-term-header .term-col{display:none}
   .tools-search-count{margin-left:0;padding-left:0}
-  .log-row{flex-wrap:wrap;gap:2px 8px;align-items:center;padding:8px 12px}
-  .term-col-time{flex:0 0 auto;font-size:12px}
+  button.log-row{flex-wrap:wrap;gap:2px 8px;align-items:center;padding:8px 12px}
+  .term-col-time{flex:0 0 auto}
   .term-col-src,.term-col-lvl{flex:0 0 auto}
-  .term-col-proc{flex:1 1 0;font-size:12px;color:var(--w60)}
+  .term-col-proc{flex:1 1 90px;color:var(--w80)}
   .term-col-msg{flex:0 0 100%}
   .tools-actions{width:100%;justify-content:space-between;margin-left:0}
   .tools-buttons{width:100%}
@@ -4229,19 +4235,26 @@ button.set-item:where(:enabled):hover{color:var(--w100)}
   padding:22px clamp(20px,2.6vw,28px) 20px}
 /* The playing channel replaces the summary only on Watch and Radio. */
 #iptv-playing{display:none}
-#iptvpane .iptv-hero-top{align-items:center}
+#iptvpane .iptv-hero-top{align-items:center;container-type:inline-size}
+@container(min-width:560px){
+  #iptvpane:is([data-iptv-view="watch"],[data-iptv-view="radio"]) #iptv-playing:not([hidden]) ~ .iptv-hero-acts{
+    flex-direction:column;align-items:stretch;max-width:32%;padding-top:0}
+}
 #iptvpane:is([data-iptv-view="watch"],[data-iptv-view="radio"]) .iptv-stats,
-#iptvpane:is([data-iptv-view="watch"],[data-iptv-view="radio"]) #iptv-playing:not([hidden]) + .iptv-hero-info{display:none}
+#iptvpane:is([data-iptv-view="watch"],[data-iptv-view="radio"]) #iptv-playing:not([hidden]) ~ .iptv-hero-info{display:none}
 #iptvpane:is([data-iptv-view="watch"],[data-iptv-view="radio"]) #iptv-playing:not([hidden]){
-  display:flex;flex:1 1 380px;align-items:center;gap:clamp(12px,2vw,24px);min-width:0}
+  display:flex;flex:1 1 350px;align-items:center;gap:clamp(12px,2vw,24px);min-width:0}
 #iptv-playing .iptv-ch-logo{width:clamp(60px,8vw,104px);height:auto;aspect-ratio:4/3;background:none;padding:0}
 #iptv-playing .iptv-ch-body{gap:8px}
-#iptv-playing .iptv-ch-name{white-space:normal;overflow-wrap:anywhere}
+#iptv-playing .iptv-ch-head{flex-wrap:wrap;row-gap:4px}
+#iptv-playing .iptv-ch-name{flex:none;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 #iptvpane .iptv-hero-desc{color:var(--w80)}
 #iptvpane .iptv-hero-acts button{max-width:100%;height:auto;min-height:32px;white-space:normal;line-height:1.25;padding-block:8px}
 #iptv-playing .iptv-ch-now{flex-wrap:wrap;gap:4px 12px;align-items:baseline}
 #iptv-playing .iptv-ch-prog,#iptv-playing .iptv-hero-title{flex:1 1 auto;font:300 clamp(24px,2.2vw,30px)/1.2 Outfit,Onest,sans-serif;
   color:var(--w100);white-space:normal;overflow-wrap:anywhere}
+#iptv-playing .iptv-track-artist{font-size:17px;line-height:1.35;color:var(--w90);overflow-wrap:anywhere}
+#iptv-playing .iptv-hero-title ~ .iptv-ch-now .iptv-ch-prog{font:500 15px/1.4 Manrope,sans-serif;color:var(--w80)}
 #iptv-playing .iptv-ch-bar{margin:2px 0}
 #iptv-playing .iptv-ch-next{white-space:normal;overflow-wrap:anywhere}
 @media(max-width:600px){

@@ -3500,6 +3500,7 @@ compositor a new chain destroys the loader, not what it made.
   (`channel` for Ch+/Ch-), and Glasshouse Settings (via a held button) all worked
   over HDMI and inside apps.
 - **Settings key in `libappLaunch.so.1` (OLED65C45LA, 43.21.96; same SHA-256 as OLED65C35LA, 43.21.71).** `handleHotkeys` routes short-press Settings (`KEY_MENU` / `0x8b`, `0x2d1da` → `0x2eb56` → `0x2f246`) to `openSettings()` (`0x1273c`), which calls `com.webos.applicationManager/launch` with the fixed 36-byte (`0x24`) literal `{"id":"com.webos.app.quicksettings"}` at `0x4cfe0`. Replacing those 36 bytes with `{"id":      "com.tvweb.settingsbar"}` redirects short-press Settings to Glasshouse Settings with no code edits, while long-press Settings (`KEY_ADVANCE_SETTING`, `0x3fe`, `tbh` at `0x2d108` → `0x2e6b0`) still launches `com.palm.app.settings` (`0x4cfa8`) directly without calling `openSettings()`.
+- **The same on an OLED48C31LA (firmware 44.00.92, SHA-256 `6a409d5c...`).** The `{"id":"com.webos.app.quicksettings"}` literal is at `0x4b9b4`, used only by `openSettings()` (`0x12b2c`), and `handleHotkeys` launches `com.palm.app.settings` (`0x4b97c`) itself without calling it.
 - **Compositor restart during streaming playback (#2422).** On the same
   OLED65C45LA (43.21.96), restarting `surface-manager-daemon` while a streaming
   app (`ipla`, `connectedSource: "VDEC"` in `videooutput/getStatus`) or

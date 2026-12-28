@@ -16,9 +16,12 @@ One webOS web app, packaged as an `.ipk`, with:
 
 - the package and the app both named `com.tvweb.addon.<id>`, where `<id>` is
   the add-on's id in the catalog: lowercase letters, digits and `-`, up to 32;
-- an `appinfo.json` that names an `icon` (webOS installs an app without one but
-  never lists or opens it);
+- an `appinfo.json` with `"type": "web"`, a local `.html` start page as `main`,
+  and an `icon` (webOS installs an app without an icon but never lists or opens
+  it);
 - an `addon.json` beside `appinfo.json`, below;
+- all of its scripts packaged inside the `.ipk` (do not load executable code
+  from the internet at run time);
 - nothing else: no background service and no native code anywhere in the
   package. An add-on can never run as root, and does what it does through the
   API, which every owner can read about here.

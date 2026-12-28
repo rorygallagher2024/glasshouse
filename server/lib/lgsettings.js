@@ -840,6 +840,7 @@ var lunaCached = null;
 var clearLunaCache = null;
 /** @type {typeof import('./telemetry').masterVolume | null} */
 var masterVolume = null;
+var expectEnergySavingFn = function () {};
 var heldFile = null;
 
 function init(opts) {
@@ -847,6 +848,7 @@ function init(opts) {
   lunaCached = opts.lunaCached;
   clearLunaCache = opts.clearLunaCache;
   masterVolume = opts.masterVolume || null;
+  expectEnergySavingFn = typeof opts.expectEnergySaving === 'function' ? opts.expectEnergySaving : function () {};
   heldFile = path.join(opts.stateDir || '/var/lib/tvweb', 'lgsettings-held.json');
 }
 
@@ -1504,6 +1506,7 @@ function set(id, value, cb) {
 
   // A perApp row is written as LG's app writes it, for the app on screen.
   function write(settings) {
+    if (r.key === 'energySaving') expectEnergySavingFn();
     var payload = { category: r.category, settings: settings };
     if (r.perApp) payload.current_app = true;
     luna('com.webos.service.settings/setSystemSettings', payload, finishWrite);

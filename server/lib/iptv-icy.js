@@ -15,6 +15,7 @@ var http = require('http');
 var https = require('https');
 var urlLib = require('url');
 var util = require('./util');
+var keyedRequest = require('./keyedrequest');
 
 var CACHE_TTL_MS = 12000;
 var UNSUPPORTED_TTL_MS = 10 * 60 * 1000;
@@ -37,18 +38,15 @@ function clearCache() {
   cache = {};
 }
 
+var TITLE_ENTITIES = { amp: '&', quot: '"', apos: '\'', lt: '<', gt: '>' };
 function decodeTitle(str) {
   return String(str || '')
-    .replace(/&amp;/g, '&')
-    // Characters by number, as WordPress sends a dash: &#8211; or &#x2013;.
-    .replace(/&#(?:x([0-9a-f]{1,4})|(\d{1,5}));/gi, function (m, hex, dec) {
+    // Single-pass decode (including radio stations' double-encoded numeric entities like &amp;#8217;).
+    .replace(/&(?:(?:amp;)?#(?:x([0-9a-f]{1,4})|(\d{1,5}))|(amp|quot|apos|lt|gt));/gi, function (m, hex, dec, name) {
+      if (name) return TITLE_ENTITIES[name.toLowerCase()];
       var code = hex ? parseInt(hex, 16) : parseInt(dec, 10);
       return code >= 32 && code < 65536 ? String.fromCharCode(code) : ' ';
     })
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, '\'')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -70,7 +68,14 @@ function parseIcyMeta(buf) {
   return { raw: raw, artist: '', title: raw };
 }
 
-function probe(url, cb) {
+// A provider's address carries its login as user@, in the query or as folders (/live/user/password/1).
+function mayHoldLogin(link) {
+  var u = urlLib.parse(link);
+  return !!(u.auth || u.search) || String(u.pathname || '').split('/').filter(Boolean).length > 2;
+}
+
+// isPublic: a station from the public directory, whose address holds no login whatever its form.
+function probe(url, cb, isPublic) {
   if (typeof url !== 'string' || !/^https?:\/\//i.test(url) || /\.m3u8(\?|$)/i.test(url)) {
     return cb({ ok: true, supported: false, raw: '', artist: '', title: '', bitrate: 0 });
   }
@@ -93,7 +98,7 @@ function probe(url, cb) {
     for (var i = 0; i < waiters.length; i++) waiters[i](data);
   }
 
-  function requestHop(link, hops) {
+  function requestHop(link, hops, ca) {
     var u = urlLib.parse(link);
     var lib = u.protocol === 'https:' ? https : u.protocol === 'http:' ? http : null;
     if (!lib || !u.hostname) {
@@ -131,8 +136,11 @@ function probe(url, cb) {
     };
     if (lib === https) {
       opts.servername = u.hostname;
-      // Node 0.10/0.12 on webOS 2-5 lacks modern roots (ISRG Root X1); ICY probes send no credentials.
-      if (parseInt(process.versions.node, 10) < 12) opts.rejectUnauthorized = false;
+      // The older Node of webOS 2 to 5 lacks many of today's roots. A public station's
+      // address holds nothing, so there it is asked without the check; one that may hold a
+      // provider's login only with it, once more with Glasshouse's own roots if refused.
+      if (ca) opts.ca = ca;
+      else if (parseInt(process.versions.node, 10) < 12 && (isPublic || !mayHoldLogin(link))) opts.rejectUnauthorized = false;
     }
 
     req = lib.request(opts, function (res) {
@@ -203,7 +211,13 @@ function probe(url, cb) {
       });
     });
 
-    req.on('error', function () {
+    req.on('error', function (e) {
+      var roots = !settled && !ca && lib === https && keyedRequest.certificateRefused(e) && keyedRequest.bundledRoots();
+      if (roots) {
+        settled = true;
+        clearTimeout(timer);
+        return requestHop(link, hops, roots);
+      }
       stop({ ok: true, supported: false, raw: '', artist: '', title: '', bitrate: 0 }, false);
     });
     req.end();

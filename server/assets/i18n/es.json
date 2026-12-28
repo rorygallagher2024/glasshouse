@@ -5573,5 +5573,10 @@
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "No se permitió en la TV."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "Nadie respondió en la TV."},
  "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Estas aplicaciones pueden ejecutar cualquier cosa en esta TV: permítalo solo si ha sido usted."},
- "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "El reenvío de registros se ha dejado como estaba. Se configura en la pestaña Herramientas."}
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "El reenvío de registros se ha dejado como estaba. Se configura en la pestaña Herramientas."},
+ "srv.mqtt.passwordForUnchecked": {"from": "Enter the password too when you switch the certificate check off.", "text": "Introduce también la contraseña al desactivar la comprobación del certificado."},
+ "srv.ha.tokenForUnchecked": {"from": "Enter the token too when you switch the certificate check off.", "text": "Introduce también el token al desactivar la comprobación del certificado."},
+ "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Responde a la pregunta en la TV e inténtalo de nuevo."},
+ "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "¿Enviar las peticiones de voz a este Home Assistant?"},
+ "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} es nueva. Lo que digas con el botón del micrófono se envía allí: permítelo solo si la has configurado tú."}
 }
