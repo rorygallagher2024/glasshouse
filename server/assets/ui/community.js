@@ -149,6 +149,7 @@ function renderCommunity(kind) {
     return;
   }
 
+  const visual = kind !== 'addon';
   box.innerHTML = items.map(item => {
     const meta = [];
     if (item.author) meta.push(t('ss.by', 'by {author}', { author: item.author }));
@@ -156,17 +157,18 @@ function renderCommunity(kind) {
     else if (item.version) meta.push('v' + item.version);
     if (item.license) meta.push(item.license);
 
-    const preview = item.previewUrl
+    const preview = visual ? galleryThumbnail({
+      preview: item.previewUrl, on: item.active,
+      updateVersion: item.installed && item.updateAvailable && !item.revoked ? item.version : ''
+    }) : item.previewUrl
       ? `<img class="comm-preview" src="${esc(item.previewUrl)}" alt="" loading="lazy" onerror="this.remove()">`
       : '';
     const srcLink = item.sourceUrl
       ? `<a class="comm-src" href="${esc(item.sourceUrl)}" target="_blank" rel="noopener">${esc(t('community.source', 'Source'))}</a>`
       : '';
-    const statusTag = item.active
-      ? inUseBadge()
-      : item.installed
-        ? `<span class="ss-tag">${esc(t('community.installed', 'Installed'))}</span>`
-        : '';
+    let statusTag = '';
+    if (item.active && !visual) statusTag = inUseBadge();
+    else if (item.installed && !item.active) statusTag = `<span class="ss-tag">${esc(t('community.installed', 'Installed'))}</span>`;
 
     const actions = [];
     if (item.revoked) {
@@ -194,7 +196,7 @@ function renderCommunity(kind) {
       ? `<div class="pv-note warn">${esc(item.revokedReason || t('community.revokedDefault', 'Removed from the catalog for safety reasons. Uninstall it now.'))}</div>`
       : '';
 
-    return `<div class="comm-card${item.installed ? ' installed' : ''}${item.installed && item.updateAvailable && !item.revoked ? ' has-update' : ''}${item.revoked ? ' revoked' : ''}">
+    return `<div class="comm-card${visual && item.active ? ' selected' : ''}${item.installed ? ' installed' : ''}${item.installed && item.updateAvailable && !item.revoked ? ' has-update' : ''}${item.revoked ? ' revoked' : ''}">
       ${preview}
       <div class="comm-body">
         <div class="comm-head">

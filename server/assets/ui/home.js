@@ -962,7 +962,10 @@ function renderHome() {
   const modeGrid = q('home-mode-btns');
   const customBtn = q('home-mode-launcher');
   if (modeGrid && customBtn) {
-    modeGrid.querySelectorAll('.home-comm-card').forEach(n => n.remove());
+    // Keep the same button and its decoded picture across status refreshes.
+    const previous = new Map(Array.from(modeGrid.querySelectorAll('.home-comm-card'),
+      card => [card.dataset.homeLauncher || 'community-' + card.dataset.homeDownload, card]));
+    let anchor = previous.values().next().value || customBtn;
     const commLaunchers = unavailable ? [] : homeLaunchersKept().filter(l => l.id.indexOf('community-') === 0);
     const official = [
       { id: 'community-prism-3d', title: 'Prism 3D', description: t('home.prismDesc', 'A 3D gallery of glass tiles. Requires WebGL 1.') },
@@ -980,6 +983,7 @@ function renderHome() {
       }
     });
     installed.forEach(l => addCard(l));
+    previous.forEach(card => card.remove());
 
     function addCard(local, officialInfo) {
       const l = officialInfo || local;
@@ -994,12 +998,15 @@ function renderHome() {
       else if (l.author) metaParts.push(t('ss.by', 'by {author}', { author: l.author }));
       if (local && local.version) metaParts.push('v' + local.version);
       const on = chosenId === l.id;
-      const card = document.createElement('button');
+      const card = previous.get(l.id) || document.createElement('button');
+      previous.delete(l.id);
       card.type = 'button';
       if (download) {
+        delete card.dataset.homeLauncher;
         card.dataset.homeDownload = slug;
         card.onclick = () => communityInstall('launcher', slug, true);
       } else {
+        delete card.dataset.homeDownload;
         card.dataset.homeLauncher = l.id;
         card.onclick = () => homeLauncherUse(l.id);
       }
@@ -1009,7 +1016,8 @@ function renderHome() {
         meta: metaParts.length ? `<span class="ss-meta">${esc(metaParts.join(' · '))}
             ${action ? `<strong><span aria-hidden="true">↓</span> ${esc(action)}</strong>` : ''}</span>` : '' });
       card.classList.add('home-comm-card');
-      modeGrid.insertBefore(card, customBtn);
+      if (card === anchor) anchor = card.nextElementSibling;
+      else modeGrid.insertBefore(card, anchor);
     }
     if (!homeCommAutoChecked && commLaunchers.length > 0 && typeof commState === 'object' && commState.launcher && !commState.launcher.loaded && !commState.launcher.busy && typeof loadCommunity === 'function') {
       homeCommAutoChecked = true;
