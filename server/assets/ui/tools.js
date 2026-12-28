@@ -160,8 +160,11 @@ function renderToolsDebug() {
   status.hidden = !on;
   if (fixed) status.textContent = t('tools.debug.fixed', 'Enabled in server settings');
   else if (left) {
-    status.textContent = t('ctl.sleep.minutes', '{n} min', { n: Math.ceil(left / 60000) });
-    debugRefresh = setTimeout(renderToolsDebug, Math.min(60000, left));
+    const seconds = Math.ceil(left / 1000);
+    status.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    if (!document.hidden && activeTab === 'tools' && toolsSubView === 'logs') {
+      debugRefresh = setTimeout(renderToolsDebug, left % 1000 || 1000);
+    }
   }
 }
 
@@ -243,16 +246,16 @@ async function loadLogs(silent = false) {
 
 function updateToolsStats() {
   if (!toolsMeta) return;
-  const errCount = toolsEntries.filter(e => e.level === 'error').length;
-  const warnCount = toolsEntries.filter(e => e.level === 'warning').length;
-  const errEl = q('tools-cnt-errors'), warnEl = q('tools-cnt-warnings');
-  if (errEl) {
-    errEl.textContent = String(errCount);
-    errEl.classList.toggle('has-err', errCount > 0);
+  const counts = { all: toolsEntries.length, errors: 0, warnings: 0, info: 0 };
+  for (const entry of toolsEntries) {
+    if (entry.level === 'error') counts.errors++;
+    else if (entry.level === 'warning') counts.warnings++;
+    else if (entry.level === 'info') counts.info++;
   }
-  if (warnEl) {
-    warnEl.textContent = String(warnCount);
-    warnEl.classList.toggle('has-warn', warnCount > 0);
+  for (const key of Object.keys(counts)) {
+    const el = q('tools-cnt-' + key);
+    el.textContent = String(counts[key]);
+    el.classList.toggle('nonzero', counts[key] > 0);
   }
   const refBtn = q('tools-refresh-btn');
   if (refBtn) refBtn.hidden = toolsLive;
@@ -345,19 +348,26 @@ function renderToolsLogs() {
     }
 
     html += `
-      <div class="log-row lvl-${e.level}${isExpanded ? ' expanded' : ''}" data-idx="${i}" onclick="toggleToolsLogDetail(${i})">
-        <div class="term-col term-col-time" title="${fullTimeTip}">${timeFormatted}</div>
-        <div class="term-col term-col-src"><span class="log-src src-${esc(e.source)}">${esc(e.source)}</span></div>
-        <div class="term-col term-col-lvl"><span class="log-lvl lvl-${lvl}">${lvl}</span></div>
-        <div class="term-col term-col-proc" title="${esc(displayProc)}">${highlightText(displayProc, toolsQuery)}</div>
-        <div class="term-col term-col-msg">${highlightText(rowMsg, toolsQuery)}</div>
-      </div>
+      <button type="button" aria-expanded="${isExpanded}" class="log-row lvl-${e.level}${isExpanded ? ' expanded' : ''}" data-idx="${i}" onclick="toggleToolsLogDetail(${i})">
+        <span class="term-col term-col-time" title="${fullTimeTip}">${timeFormatted}</span>
+        <span class="term-col term-col-src"><span class="log-src src-${esc(e.source)}">${esc(e.source)}</span></span>
+        <span class="term-col term-col-lvl"><span class="log-lvl lvl-${lvl}">${lvl}</span></span>
+        <span class="term-col term-col-proc" title="${esc(displayProc)}">${highlightText(displayProc, toolsQuery)}</span>
+        <span class="term-col term-col-msg">${highlightText(rowMsg, toolsQuery)}</span>
+      </button>
       ${detailHtml}`;
   }
 
+  const focused = document.activeElement;
+  const previous = container.contains(focused) && focused.matches('.log-row') &&
+    container.renderedEntries[focused.dataset.idx];
+  container.renderedEntries = filtered;
+  const index = previous ? filtered.findIndex(entry => entryKey(entry) === entryKey(previous)) : -1;
   container.innerHTML = html;
+  const focusedRow = index >= 0 && container.querySelector('[data-idx="' + index + '"]');
 
-  if (toolsAutoScroll) {
+  if (focusedRow) focusedRow.focus({ preventScroll: true });
+  if (toolsAutoScroll && !focusedRow) {
     container.scrollTop = container.scrollHeight;
   }
   setupToolsScrollListener();
@@ -388,15 +398,15 @@ function setToolsLimit(lim) {
 }
 
 function setToolsLevelFilter(lvl) {
-  if (toolsLevel === lvl && (lvl === 'error' || lvl === 'warning')) {
+  if (toolsLevel === lvl) {
     toolsLevel = 'all';
   } else {
     toolsLevel = lvl;
   }
   document.querySelectorAll('.tools-lvl-btn').forEach(b => {
     const isAct = b.dataset.level === toolsLevel;
+    b.setAttribute('aria-pressed', String(isAct));
     b.classList.toggle('active', isAct);
-    b.classList.toggle('on', isAct);
   });
   toolsExpandedKey = null;
   updateToolsStats();
@@ -666,6 +676,7 @@ document.addEventListener('DOMContentLoaded', setupToolsScrollListener);
 
 // Back in view: catch up at once rather than after the next interval.
 document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && activeTab === 'tools' && toolsMeta) renderToolsDebug();
   if (document.hidden) {
     if (toolsPollTimer) clearTimeout(toolsPollTimer);
     toolsPollTimer = null;

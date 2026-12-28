@@ -587,6 +587,8 @@ function handleIptvRoute(req, res, u, pathname) {
   function reply(r) { send(res, r && r.ok === false ? 400 : 200, JSON.stringify(r)); }
   var qs = u.query || {};
   if (req.method === 'GET' || req.method === 'HEAD') {
+    // Dashboard reads must never call radioMeta, which can open a station connection.
+    if (pathname === '/api/iptv/nowplaying') return reply({ ok: true, nowPlaying: iptvModule.nowPlaying() });
     if (pathname === '/api/iptv/playlists') {
       var st = iptvModule.status();
       // Whether this page may change anything: the POSTs below say the same.

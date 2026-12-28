@@ -171,9 +171,13 @@ the resolver to TCP, and an address no longer used is closed.
 hidden without app sandboxes, a row per app with its servers escaped, the
 editor filled in, and a refused address shown beside the field.
 
-`test-remotebattery.js` checks LG's `mrcu/getDeviceInfo` responses (numeric and
-stepped `"HIGH"` / `"MID"` / `"LOW"`, which take precedence over Bluetooth),
-Bluetooth GATT fallback on webOS 9 and 10 when `getDeviceInfo` returns `"-"`,
+`test-remotebattery.js` checks LG's `mrcu/getDeviceInfo` responses (numeric
+readings taking precedence over Bluetooth, and stepped `"HIGH"` / `"MID"` /
+`"LOW"` readings on older stacks or as a fallback when GATT fails),
+Bluetooth GATT reads on webOS 9, 10 and 11, keeping the last exact charge when
+a GATT read fails and the cached percentage still fits the reported step,
+retrying after five minutes rather than an hour when only a coarse step could
+be read on a GATT platform,
 short and full service UUIDs, missing or unreadable battery characteristics,
 unavailable service enumeration, mismatched or ambiguous paired remotes,
 disconnect cleanup, read throttling, and readings cached by Bluetooth address.
@@ -1399,6 +1403,10 @@ The TV dashboard browser check switches screenshots on, verifies the saved count
 `test-remotekeys-colors.js` checks webOS 11 color shortcuts: the four dashboard keys and launch choices, physical presses without delayed Qt duplicates, app and HDMI targets, persistence across initialization, removal and restore, operation without MQTT, no native key-handling changes, and omission where the input reader or native filters are unavailable. Its temporary files and assertions use APIs available on Node 0.10, as do the other remote-key suites.
 
 `test-remotekeys-channels.js` checks the webOS 11 fallback for Channel up and Channel down when `lib/guidepatch` has no build for the TV: both keys offered with app and HDMI choices only (`observedChannel`), physical evdev launch (`402`/`403`) ignoring mismatched codes, refusal of Nothing and logged actions, persistence across initialization, removal and restore, and omission where the input reader or native filters are unavailable.
+
+`test-nativekeyfilter.js` checks the webOS 11 native Weston key filter module: default `/run/tvweb/keyfilter` paths, `0700`/`0600` directory, config and socket modes, binary config encoding, content-hashed `.so` staging at index 0 of `com.webos.surfacemanager.keyFiltersCpp`, idempotency when unchanged, hot-upgrade cleanup, `AF_UNIX` event packet validation, synchronous 1-byte `'A'`/`'H'`/`'N'` ACK responses without waiting for EOF, held-socket press/release tracking, orphan release rejection (`'N'`), `onCancel` on unexpected held-socket close and malformed follow-up packets, dropping stale events when the ACK write fails with `EPIPE`, temporary `passThrough` bypass, fail-open empty config, and `restore()`. `test-remotekeys-nativefilter.js` exercises `remotekeys.js` end-to-end over the socket: default-off gating via `nativeKeyFilterAllowed`, live enable/disable through `controls.doControl('setNativeKeyFilterAllowed', ...)` and `routes.updateSummary().allowNativeKeyFilter` (including `null` when unavailable), `'A'`/`'H'`/`'N'` ACK verification, full key/choice exposure, `ai` to `voice` migration, legacy `remotekeys-lg.json` cleanup without running `guidepatch`, apps, add-on actions, Nothing, Screen off and Power off on release, Settings Bar read-ahead, hold-only hand-back (`<= 511`) and refusal (`> 511`), Brightness repeat pacing, Home Assistant press and hold events, Home Bar short/hold handling, orphan release/repeat rejection, lost-release cancellation (including overdue hold timers, Home 800 ms hold, Home Assistant `hold_stop`, and stale close after a second press), and `restore()`. `native/keyfilter/build.py --test` checks the shared C config parser, protected key denylist, `/run/tvweb/keyfilter/` socket path restrictions, ACK and cooldown constants, monotonic timeout cooldown helpers, held-slot allocation/eviction, and emitted ARM32 ELF32 `.so` headers, `.bss` layout, and `.hash` exports.
+
+`test-remotekeys-nativefilter-guidepatch.js` checks that enabling the native key filter unmounts active `lib/guidepatch.js` bind-mounts and deletes its channel override file only after installing the plugin (skipping compositor restarts when nothing is mounted or only the override file remains), defers unmounting while Live TV or a `VDEC` decoder is active (`#2422`) and finishes via `foregroundChanged`, leaves `guidepatch` alone if installing the plugin fails, and re-applies `guidepatch` when disabled.
 
 `test-externalpq-route.js` exercises the stored calibration POST route: missing
 and wrong bearer tokens are refused before reading files, malformed JSON is

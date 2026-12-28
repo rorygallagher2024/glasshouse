@@ -157,7 +157,7 @@ function integrationTests() {
       assert.strictEqual(req.method, 'GET');
       assert.ok(!url.search);
       session = refresh ? FIXTURE_SESSION : '0';
-      return res.end('<e2session><e2sessionid>' + session.replace('&', '&amp;') + '</e2sessionid></e2session>');
+      return res.end('<e2session><e2sessionid>' + session.replace(/&/g, '&amp;') + '</e2sessionid></e2session>');
     }
     if (endpoint === '/file') {
       assert.strictEqual(req.method, 'GET');

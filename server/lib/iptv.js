@@ -178,6 +178,9 @@ var FRONT_MS = 15000;
 var frontUntil = 0;
 var playedAt = 0;     // when a channel last played full screen
 var playing = null;   // 'playlist:key' of the channel Home plays full screen
+// Only the last title the player asked for. Allow two 15 s polls and a slow reply.
+var radioTrack = null;
+var RADIO_TRACK_MS = 35000;
 var stopped = null;   // { id, since, at } of the last one, once it stopped
 var lastTv = '';      // the TV's own channel last watched here, kept in last-tv.json
 var lastTvAt = 0;     // and when, since the server started
@@ -4003,7 +4006,11 @@ function nowPlaying() {
   for (var i = 0; list && i < list.length; i++) {
     if (list[i][0] <= t && list[i][1] > t) prog = { title: list[i][2], start: list[i][0], end: list[i][1] };
   }
-  return { id: playing, name: name, pl: pl, logo: (a && a.logo) || null, programme: prog, at: t, pausable: timeshiftMode() !== 'off' };
+  var live = { id: playing, name: name, pl: pl, logo: (a && a.logo) || null, programme: prog, at: t, pausable: timeshiftMode() !== 'off' };
+  if (radioTrack && radioTrack.id === playing && t < radioTrack.until && l && !l.locked && !l.unplayable) {
+    live.track = { artist: radioTrack.artist, title: radioTrack.title };
+  }
+  return live;
 }
 
 /*
@@ -4244,6 +4251,7 @@ function lease(on, full, open, radio, channel, turn) {
   if (!shown && playing && shownUntil) stopped = { id: playing, since: shownSince, at: Math.min(nowMs(), shownUntil || nowMs()) };
   if (!shown) playing = null;
   else if (isChannelId(channel)) playing = channel;
+  if (radioTrack && (!shown || radioTrack.id !== playing || nowMs() >= shownUntil)) radioTrack = null;
   if (!shown || (pauseTail && pauseTail.channel !== playing)) pauseTail = null;
   if (shown && nowMs() >= shownUntil) shownSince = nowMs();
   if (on && full) playedAt = nowMs();
@@ -4619,6 +4627,7 @@ function stop() {
   healthJob.cancel = true;
   healthJob.running = false;
   radioUntil = 0;
+  radioTrack = null;
   radioSaver.release();
 }
 
@@ -4632,7 +4641,19 @@ function woke() {
 function radioMeta(id, key, cb) {
   var s = streamUrl(id, key);
   if (!s || !s.radio || !s.url) return cb({ ok: true, supported: false, raw: '', artist: '', title: '', bitrate: 0 });
-  iptvIcy.probe(s.url, cb, (playlist(id) || {}).kind === 'radiobrowser');
+  var station = id + ':' + key;
+  iptvIcy.probe(s.url, function (meta) {
+    // A slow reply from the last station must not replace the current song.
+    // An ICY block can be empty between updates. Keep the last song until
+    // its original deadline without extending it for blank replies.
+    if (playing === station && meta && meta.supported && meta.title) {
+      radioTrack = {
+        id: station, until: nowMs() + RADIO_TRACK_MS,
+        artist: (meta.artist || '').slice(0, 256), title: meta.title.slice(0, 512)
+      };
+    }
+    cb(meta);
+  }, (playlist(id) || {}).kind === 'radiobrowser');
 }
 
 module.exports = {

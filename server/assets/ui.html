@@ -4268,6 +4268,14 @@
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="exp-screensaver" onclick="toggleExpScreensaver()">&mdash;</button></div>
       </div>
+      <div class="prot-row" id="exp-nativekeyfilter-row" hidden>
+        <div class="prot-main">
+          <div class="prot-title" data-t="server.experimental.nativeKeyFilter">Full remote keys (webOS 11)</div>
+          <div class="prot-desc" data-t="server.experimental.nativeKeyFilter.short">Uses Glasshouse's native key filter on webOS 11 so every button, hold, bar and action works without restarting the screen.</div>
+          <div class="prot-desc" data-t="server.experimental.nativeKeyFilter.warn">Tried on one TV so far. A problem here affects most of the remote; switch it off or restart the TV if a button stops working.</div>
+        </div>
+        <div class="prot-status"><button type="button" class="pill idle" id="exp-nativekeyfilter" onclick="toggleExpNativeKeyFilter()">&mdash;</button></div>
+      </div>
       <div class="prot-row" id="exp-fast-row" hidden>
         <div class="prot-main">
           <div class="prot-title" data-t="server.experimental.fast">120 frames a second</div>
@@ -4329,10 +4337,25 @@
         <option value="30" data-t="ctl.sleep.30">30 min</option>
         <option value="120" data-t="ctl.sleep.120">120 min</option>
       </select>
-      <span id="tools-debug-left" role="status" hidden></span>
+      <span id="tools-debug-left" role="timer" hidden></span>
       <button type="button" class="pill-toggle idle" id="tools-debug-switch" aria-labelledby="tools-debug-title tools-debug-switch" aria-pressed="false" onclick="toggleToolsDebug()" disabled data-t="common.off">Off</button>
       <button type="button" class="pill" id="tools-debug-download" onclick="downloadDiagnostics()" data-t="tools.debug.download">Download diagnostics</button>
     </div>
+  </div>
+
+  <div class="tools-levels" role="group" aria-label="Level" data-t-aria-label="tools.level">
+    <button type="button" class="tools-lvl-btn active" data-level="all" aria-pressed="true" onclick="setToolsLevelFilter('all')">
+      <span data-t="tools.lvl.all">All</span><span class="tools-cnt" id="tools-cnt-all">0</span>
+    </button>
+    <button type="button" class="tools-lvl-btn" data-level="error" aria-pressed="false" onclick="setToolsLevelFilter('error')">
+      <span data-t="tools.lvl.errors">Errors</span><span class="tools-cnt" id="tools-cnt-errors">0</span>
+    </button>
+    <button type="button" class="tools-lvl-btn" data-level="warning" aria-pressed="false" onclick="setToolsLevelFilter('warning')">
+      <span data-t="tools.lvl.warnings">Warnings</span><span class="tools-cnt" id="tools-cnt-warnings">0</span>
+    </button>
+    <button type="button" class="tools-lvl-btn" data-level="info" aria-pressed="false" onclick="setToolsLevelFilter('info')">
+      <span data-t="tools.lvl.info">Info</span><span class="tools-cnt" id="tools-cnt-info">0</span>
+    </button>
   </div>
 
   <div class="tools-toolbar">
@@ -4348,16 +4371,6 @@
         <button type="button" class="tools-src-btn" data-src="kernel" aria-pressed="false" onclick="toggleToolsSource('kernel')">
           <span class="src-dot src-kernel"></span><span data-t="tools.src.kernel">Kernel</span>
         </button>
-      </div>
-    </div>
-
-    <div class="tools-toolbar-grp">
-      <span class="tools-toolbar-lbl" data-t="tools.level">Level</span>
-      <div class="tools-seg" role="group">
-        <button type="button" class="tools-lvl-btn on active" data-level="all" onclick="setToolsLevelFilter('all')" data-t="tools.lvl.all">All</button>
-        <button type="button" class="tools-lvl-btn" data-level="error" onclick="setToolsLevelFilter('error')"><span data-t="tools.lvl.errors">Errors</span><span class="tools-cnt" id="tools-cnt-errors"></span></button>
-        <button type="button" class="tools-lvl-btn" data-level="warning" onclick="setToolsLevelFilter('warning')"><span data-t="tools.lvl.warnings">Warnings</span><span class="tools-cnt" id="tools-cnt-warnings"></span></button>
-        <button type="button" class="tools-lvl-btn" data-level="info" onclick="setToolsLevelFilter('info')" data-t="tools.lvl.info">Info</button>
       </div>
     </div>
 
@@ -4477,6 +4490,11 @@
 <div id="screenshot-viewer" class="modal-backdrop" hidden onclick="if(event.target!==q('screenshot-viewer-image'))closeScreenshotViewer()">
   <div class="modal-card" role="dialog" aria-modal="true" aria-label="Screenshot preview" data-t-aria-label="tools.screenshots.previewTitle">
     <button type="button" class="pill" id="screenshot-viewer-close" aria-label="Close screenshot" data-t-aria-label="tools.screenshots.close">&times;</button>
+    <div id="screenshot-nav" hidden onclick="event.stopPropagation()">
+      <button type="button" class="pill" id="screenshot-prev" aria-label="Previous" data-t-aria-label="ss.art.prev" onclick="stepScreenshot(-1)">‹</button>
+      <span id="screenshot-position" role="status"></span>
+      <button type="button" class="pill" id="screenshot-next" aria-label="Next" data-t-aria-label="ss.art.next" onclick="stepScreenshot(1)">›</button>
+    </div>
     <img id="screenshot-viewer-image" alt="">
   </div>
 </div>

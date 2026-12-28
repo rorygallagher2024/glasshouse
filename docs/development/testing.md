@@ -16,6 +16,7 @@ Commit first: one check reads the committed files. `--quick` leaves out the two 
 | **Some of them**, by words in their file names | `node test/run-all.js home luna` |
 | **Live IPTV pause**, with curl and loopback sockets | `node test/run-all.js home-iptv test-iptv.js iptv-timeshift backup-parts` |
 | **Dreambox and OpenWebif reads**, with curl and loopback sockets | `node test/run-all.js iptv-dmm iptv-enigma2` |
+| **Tools** screenshot navigation and downloads | `node test/test-screenshots-ui.js` |
 | **Audio path**, including TVs that report only the selected output | `node test/test-audio-detection-ui.js` |
 | **Metrics Overview** graphs and missing samples | `node test/test-metrics-overview.js` |
 | **[Home benchmark](performance.md#measure-from-a-computer) tests, without a TV** | `python3 -B test/test_benchmark_home.py` |
@@ -57,6 +58,8 @@ The Picture tests cover comparisons with LG’s defaults and the saved levels sh
 | [`dashboards.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/dashboards.yml) | Every tab and Glasshouse Home, in a real browser against a pretend TV | When the server or its pages change |
 | [`home-assistant.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/home-assistant.yml) | Every entity, with Home Assistant's own code | When the server changes, and weekly |
 | [`docs.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/docs.yml) | This site and its links | When the docs change |
+
+The IPTV test serves a local radio title and checks that repeated reads of the playing station make no further stream requests.
 
 The TV & Radio browser check searches for a different channel and checks that the current programme stays visible above the results. It also filters Settings to Radio and checks that All brings the sources back. In Manage channels it checks that quality filters carry over between TV groups, clear when switching between TV and radio, and that a pending search cannot replace a newly opened group.
 
@@ -148,7 +151,7 @@ and forwarding subtitles.
 
 ## Releases
 
-Install `ziglang==0.14.1` with pip and run `npm ci` before `python3 scripts/build-ipk.py`. The package build uses `native/tvbuild.py` to cross-compile the static ARM helpers `bin/homerelay` and `bin/cecvolume`. To build either separately, run `python3 native/homerelay/build.py` or `python3 native/cecvolume/build.py`. The output goes to `dist/`.
+Install `ziglang==0.14.1` with pip and run `npm ci` before `python3 scripts/build-ipk.py`. The package build uses `native/tvbuild.py` to cross-compile the static ARM helpers `bin/homerelay` and `bin/cecvolume`, and `native/keyfilter/build.py` to build the webOS 11 native key filter `bin/libglasshouse-keys.so`. To build any of them separately, run `python3 native/homerelay/build.py`, `python3 native/cecvolume/build.py` or `python3 native/keyfilter/build.py`. The output goes to `dist/`.
 
 Terser removes comments
 and extra spaces from the package's `server/lib/*.js` and escapes non-ASCII
