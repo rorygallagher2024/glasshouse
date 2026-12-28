@@ -1,0 +1,366 @@
+/**
+ * test/test-remotekeys-nativefilter.js - End-to-end tests for webOS 11 remote
+ * key remapping via lib/nativekeyfilter.js (native Weston key filter .so).
+ *
+ * Strict ES5: runs on node 0.12.
+ */
+var assert = require('assert');
+var fs = require('fs');
+var net = require('net');
+var path = require('path');
+var rk = require('../server/lib/remotekeys');
+var nkf = require('../server/lib/nativekeyfilter');
+var util = require('../server/lib/util');
+
+console.log('Running test-remotekeys-nativefilter.js ...');
+
+var dir = path.join('/tmp', 'gh-rknf-' + process.pid + '-' + Date.now());
+var stateDir = path.join(dir, 'state');
+fs.mkdirSync(dir);
+fs.mkdirSync(stateDir);
+var fakeSo = path.join(dir, 'libglasshouse-keys.so');
+var cfgPath = path.join(dir, 'keyfilter.bin');
+var sockPath = path.join(dir, 'kf.sock');
+fs.writeFileSync(fakeSo, util.toBuffer('FAKE-NATIVE-SO'));
+
+var APPS = [
+  { id: 'youtube.leanback.v4', title: 'YouTube', visible: true },
+  { id: 'netflix', title: 'Netflix', visible: true }
+];
+var MAPPING = [
+  { netflix: { launch_param: null, app_id: 'netflix', isActive: true } },
+  { amazon: { launch_param: null, app_id: 'amazon', isActive: true } }
+];
+
+var tv;
+function resetTv() {
+  tv = {
+    configs: {
+      'com.webos.surfacemanager.keyFiltersCpp': [
+        { handler: 'handleKeyBlockByApp', file: '/usr/lib/libpreProcess.so' },
+        { handler: 'handleHotkeys', file: '/usr/lib/libappLaunch.so' }
+      ],
+      'com.webos.keyaction.tvGuide': { action: 'launch', id: 'com.webos.app.livemenu' }
+    },
+    mapping: JSON.parse(JSON.stringify(MAPPING)),
+    launches: [],
+    sentKeys: [],
+    powerState: 'Active',
+    powerOffCalls: 0,
+    screenOffCalls: 0,
+    backlight: 50,
+    foreground: '',
+    haEvents: [],
+    bars: [],
+    readAhead: 0,
+    releasedBlocks: [],
+    servicesTurnedOn: [],
+    guideRestarts: 0,
+    homeOpensBar: false,
+    adjustCalls: []
+  };
+}
+resetTv();
+
+function luna(uri, params, cb) {
+  var r = { returnValue: true };
+  if (uri === 'com.webos.service.config/getConfigs') {
+    r.configs = {};
+    params.configNames.forEach(function (n) {
+      if (tv.configs[n] !== undefined) r.configs[n] = JSON.parse(JSON.stringify(tv.configs[n]));
+    });
+  } else if (uri === 'com.webos.service.config/setConfigs') {
+    Object.keys(params.configs).forEach(function (n) {
+      tv.configs[n] = JSON.parse(JSON.stringify(params.configs[n]));
+    });
+  } else if (uri === 'com.webos.settingsservice/getSystemSettings') {
+    r.settings = { mapping_info: JSON.parse(JSON.stringify(tv.mapping)) };
+  } else if (uri === 'com.webos.settingsservice/setSystemSettings') {
+    if (params.settings.mapping_info) tv.mapping = JSON.parse(JSON.stringify(params.settings.mapping_info));
+  } else if (uri === 'com.webos.applicationManager/listApps') {
+    r.apps = APPS;
+  } else if (uri === 'com.webos.applicationManager/getAppInfo') {
+    r.returnValue = params.id === 'com.webos.app.quickinputpicker';
+  } else if (uri === 'com.webos.applicationManager/getForegroundAppInfo') {
+    r.appId = tv.foreground;
+  } else if (uri === 'com.webos.applicationManager/launch') {
+    tv.launches.push(params);
+  } else if (uri === 'com.webos.service.networkinput/test/sendKeyCode') {
+    tv.sentKeys.push(params.keyCode);
+  } else if (uri === 'com.webos.service.tvpower/power/getPowerState') {
+    r.state = tv.powerState;
+  } else if (uri === 'com.webos.service.tvpower/power/turnOffScreen') {
+    tv.screenOffCalls++;
+  } else if (uri === 'com.webos.service.tvpower/power/powerOff') {
+    tv.powerOffCalls++;
+  } else if (uri === 'com.webos.service.settings/getSystemSettings') {
+    r.settings = { backlight: String(tv.backlight) };
+  } else if (uri === 'com.webos.service.settings/setSystemSettings') {
+    tv.backlight = Number(params.settings.backlight);
+  } else if (uri === 'com.webos.applicationManager/releaseBlockSystemApp') {
+    tv.releasedBlocks.push(params.id);
+  } else if (uri === 'com.webos.appInstallService/dev/remove') {
+    tv.bars.push('remove:' + params.id);
+  }
+  cb(r);
+}
+
+function appStub(name) {
+  return function (action, cb) { tv.bars.push(action + ':' + name); cb({ ok: true }); };
+}
+
+function sendEv(code, ev, cb) {
+  var cfg = fs.readFileSync(cfgPath);
+  var nonce = cfg.readUInt32LE(8);
+  var pkt = util.allocBuffer(nkf.KF_EVENT_SIZE);
+  pkt.writeUInt32LE(nkf.KF_MAGIC, 0);
+  pkt.writeUInt32LE(nonce, 4);
+  pkt.writeUInt32LE(code, 8);
+  pkt.writeUInt32LE(ev, 12);
+  var c = net.connect(sockPath, function () { c.end(pkt); });
+  c.on('error', function () {});
+  c.on('close', function () { setTimeout(cb, 25); });
+}
+
+function initRk() {
+  rk.init({
+    luna: luna,
+    stateDir: stateDir,
+    filtersDir: path.join(dir, 'no-js-filters'),
+    keyTablePath: path.join(dir, 'no-keytable'),
+    guideLibrary: path.join(dir, 'no-libappLaunch'),
+    systemUiLibrary: path.join(dir, 'no-libsystemUI'),
+    preProcessLibrary: path.join(dir, 'no-libpreProcess'),
+    guideExec: function () { tv.guideRestarts++; throw new Error('guidepatch must not run'); },
+    nativeKeyFilterBin: fakeSo,
+    nativeKeyFilterConfig: cfgPath,
+    nativeKeyFilterSock: sockPath,
+    nativeKeyFilterPassMs: 40,
+    nativeHoldMs: 120,
+    nativeHomeHoldMs: 120,
+    webosVersion: '11.2.0',
+    inputNames: { hdmi1: 'HDMI 1' },
+    inputBarApp: appStub('input'),
+    homeBarApp: appStub('home'),
+    haBarApp: appStub('ha'),
+    settingsBarApp: appStub('settings'),
+    settingsBarReadAhead: function () { tv.readAhead++; },
+    homeOpensBar: function () { return tv.homeOpensBar; },
+    homeAssistant: function () { return true; },
+    onHomeAssistantButton: function (button, action) { tv.haEvents.push(button + ':' + action); },
+    homeGuide: function () { return true; },
+    homeGuideApp: function () { return 'com.tvweb.iptv'; },
+    addons: {
+      list: function () {
+        return [{ id: 'demo', title: 'Demo', actions: [{ id: 'open', label: { en: 'Open' } }] }];
+      }
+    },
+    services: {
+      available: function () { return true; },
+      isDisabled: function () { return false; },
+      switchHidden: function (id, off, cb) { if (!off) tv.servicesTurnedOn.push(id); cb({ ok: true }); }
+    },
+    homeAdjustStep: function (id, dirStep, cb) { tv.adjustCalls.push({ id: id, dir: dirStep }); cb({ id: id }); }
+  });
+}
+
+function cleanup(err) {
+  nkf.stop();
+  try {
+    [dir, stateDir].reverse().forEach(function (d) {
+      fs.readdirSync(d).forEach(function (f) { try { fs.unlinkSync(path.join(d, f)); } catch (e) {} });
+      fs.rmdirSync(d);
+    });
+  } catch (e) {}
+  if (err) throw err;
+  console.log('test-remotekeys-nativefilter.js passed');
+}
+
+// Seed legacy ai mapping and legacy remotekeys-lg.json overrides to verify migration + cleanup.
+fs.writeFileSync(path.join(stateDir, 'remotekeys.json'), JSON.stringify({ keys: { ai: 'youtube.leanback.v4' } }));
+fs.writeFileSync(path.join(stateDir, 'remotekeys-lg.json'), JSON.stringify({
+  services: { voiceconductor: true },
+  blocks: { 'amazon.alexa.view': true },
+  actions: { tvGuide: { action: 'launch', id: 'com.webos.app.livemenu' } }
+}));
+
+initRk();
+
+rk.ensure(function (ok) {
+  assert.strictEqual(ok, true);
+  assert.strictEqual(tv.guideRestarts, 0, 'guidepatch never runs');
+  assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), true);
+  assert.deepEqual(tv.servicesTurnedOn, ['voiceconductor'], 'legacy voiceconductor service restored');
+  assert.deepEqual(tv.releasedBlocks, ['amazon.alexa.view'], 'legacy alexa block released');
+  var savedAfterMigrate = JSON.parse(fs.readFileSync(path.join(stateDir, 'remotekeys.json'), 'utf8'));
+  assert.strictEqual(savedAfterMigrate.keys.voice, 'youtube.leanback.v4', 'ai migrated to voice');
+  assert.strictEqual(savedAfterMigrate.keys.ai, undefined);
+  console.log('  ✓ ensure migrates ai->voice, cleans legacy LG overrides, and skips guidepatch');
+
+  rk.getRemoteKeys(function (res) {
+    assert.strictEqual(res.ok, true);
+    assert.strictEqual(res.supported, true);
+    assert.strictEqual(res.native, false, 'full filter capabilities');
+    assert.strictEqual(res.inChain, true);
+    var keys = {};
+    res.keys.forEach(function (k) { keys[k.key] = k; });
+    ['netflix', 'amazon', 'guide', 'input', 'settings', 'channelup', 'red', 'num1', 'kbdF1', 'voice'].forEach(function (n) {
+      assert.ok(keys[n], 'offers ' + n);
+    });
+    assert.strictEqual(keys.ai, undefined, 'no duplicate ai key');
+    assert.strictEqual(keys.red.observedColor, undefined);
+    assert.strictEqual(keys.channelup.observedChannel, undefined);
+    assert.strictEqual(keys.input.nativeInput, undefined);
+    assert.strictEqual(keys.guide.noScreenOff, undefined);
+    assert.ok(keys.guide.hold !== undefined, 'guide <=511 supports hold-only');
+    assert.strictEqual(keys.netflix.hold, undefined, 'netflix >511 refuses hold-only');
+    var choiceIds = res.choices.map(function (c) { return c.id; });
+    ['com.tvweb.inputbar', 'action:appSwitcher', 'com.tvweb.homebar', 'com.tvweb.settingsbar', 'com.tvweb.habar',
+      'action:screenOff', 'action:powerOff', 'action:homeAssistant', 'media:playpause', 'addon:demo:open'].forEach(function (id) {
+      assert.ok(choiceIds.indexOf(id) !== -1, 'offers choice ' + id);
+    });
+    console.log('  ✓ getRemoteKeys exposes full key set, bars, actions, media, add-ons, and holds');
+
+    // Voice (428) migrated from ai launches YouTube over socket
+    sendEv(428, 0, function () {
+      assert.strictEqual(tv.launches[0].id, 'youtube.leanback.v4');
+
+      // Nothing on Netflix (1037)
+      rk.setRemoteKey('netflix', 'nothing', '', function (r1) {
+        assert.strictEqual(r1.ok, true);
+        var beforeNothing = tv.launches.length;
+        sendEv(1037, 0, function () {
+          assert.strictEqual(tv.launches.length, beforeNothing);
+
+          // Screen off on Blue (401): fires on release only if Active
+          rk.setRemoteKey('blue', 'open', 'action:screenOff', function (r2) {
+            assert.strictEqual(r2.ok, true);
+            sendEv(401, 0, function () {
+              assert.strictEqual(tv.screenOffCalls, 0, 'not blanked on press');
+              sendEv(401, 1, function () {
+                assert.strictEqual(tv.screenOffCalls, 1, 'blanked on release');
+                // When already off, press+release does nothing
+                tv.powerState = 'Screen Off';
+                sendEv(401, 0, function () {
+                  sendEv(401, 1, function () {
+                    assert.strictEqual(tv.screenOffCalls, 1, 'ignored when already off');
+                    tv.powerState = 'Active';
+
+                    // Power off on Yellow (400): fires on release
+                    rk.setRemoteKey('yellow', 'open', 'action:powerOff', function (r3) {
+                      assert.strictEqual(r3.ok, true);
+                      sendEv(400, 0, function () {
+                        assert.strictEqual(tv.powerOffCalls, 0);
+                        sendEv(400, 1, function () {
+                          assert.strictEqual(tv.powerOffCalls, 1);
+
+                          // Settings Bar on Settings (139) triggers readAhead
+                          rk.setRemoteKey('settings', 'open', 'com.tvweb.settingsbar', function (r4) {
+                            assert.strictEqual(r4.ok, true);
+                            sendEv(139, 0, function () {
+                              assert.strictEqual(tv.readAhead, 1);
+                              assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.tvweb.settingsbar');
+
+                              // Add-on action on Green (399)
+                              rk.setRemoteKey('green', 'open', 'addon:demo:open', function (r5) {
+                                assert.strictEqual(r5.ok, true);
+                                sendEv(399, 0, function () {
+                                  var last = tv.launches[tv.launches.length - 1];
+                                  assert.strictEqual(last.id, 'com.tvweb.addon.demo');
+                                  assert.deepEqual(last.params, { action: 'open' });
+
+                                  // Hold-only on Guide (362): short press hands back via sendKeyCode; hold opens YouTube
+                                  rk.setRemoteKey('guide', 'open', 'youtube.leanback.v4', function (r6) {
+                                    assert.strictEqual(r6.ok, true);
+                                    // Hold-only on Amazon (>511, press still Default) must be refused
+                                    rk.setRemoteKey('amazon', 'open', 'youtube.leanback.v4', function (rBad) {
+                                      assert.strictEqual(rBad.ok, false);
+                                      sendEv(362, 0, function () {
+                                        sendEv(362, 1, function () {
+                                          assert.deepEqual(tv.sentKeys, [362], 'short press handed back');
+                                          sendEv(362, 0, function () {
+                                            setTimeout(function () {
+                                              sendEv(362, 1, function () {
+                                                assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'youtube.leanback.v4');
+
+                                                // Brightness up + repeat pacing + homeAdjust on CH+ (402)
+                                                rk.setRemoteKey('channelup', 'open', 'action:brightnessUp', function (r7) {
+                                                  assert.strictEqual(r7.ok, true);
+                                                  sendEv(402, 0, function () {
+                                                    assert.strictEqual(tv.backlight, 60);
+                                                    sendEv(402, 2, function () {
+                                                      assert.strictEqual(tv.backlight, 70, '1st repeat steps');
+                                                      sendEv(402, 2, function () {
+                                                        assert.strictEqual(tv.backlight, 70, '2nd repeat skipped');
+
+                                                        // Home Assistant press and hold_start/hold_stop on Red (398)
+                                                        rk.setRemoteKey('red', 'open', 'action:homeAssistant', function (r8) {
+                                                          assert.strictEqual(r8.ok, true);
+                                                          sendEv(398, 0, function () {
+                                                            sendEv(398, 1, function () {
+                                                              assert.deepEqual(tv.haEvents, ['red:press']);
+                                                              sendEv(398, 0, function () {
+                                                                setTimeout(function () {
+                                                                  sendEv(398, 1, function () {
+                                                                    assert.deepEqual(tv.haEvents, ['red:press', 'red:hold_start', 'red:hold_stop']);
+
+                                                                    // Home key (773) opens Glasshouse Bar and hold opens Home
+                                                                    tv.homeOpensBar = true;
+                                                                    rk.homeOpensBarChanged();
+                                                                    setTimeout(function () {
+                                                                      assert.strictEqual(rk.nativeHomeBar(), true);
+                                                                      assert.strictEqual(rk.nativeHomeBarOn(), true);
+                                                                      sendEv(773, 0, function () {
+                                                                        assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.tvweb.homebar');
+                                                                        setTimeout(function () {
+                                                                          sendEv(773, 1, function () {
+                                                                            assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.webos.app.home');
+                                                                            console.log('  ✓ dispatch works for apps, add-ons, nothing, screenOff, powerOff, bars, brightness, holds, HA, and Home Bar');
+
+                                                                            // Restore cleans up keyFiltersCpp, config, runtime .so, and remotekeys.json
+                                                                            rk.restore(function (okR) {
+                                                                              assert.strictEqual(okR, true);
+                                                                              assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
+                                                                              assert.strictEqual(nkf.hasRuntimeFiles(), false);
+                                                                              assert.strictEqual(fs.existsSync(cfgPath), false);
+                                                                              assert.strictEqual(fs.existsSync(path.join(stateDir, 'remotekeys.json')), false);
+                                                                              cleanup();
+                                                                            });
+                                                                          });
+                                                                        }, 150);
+                                                                      });
+                                                                    }, 30);
+                                                                  });
+                                                                }, 150);
+                                                              });
+                                                            });
+                                                          });
+                                                        });
+                                                      });
+                                                    });
+                                                  });
+                                                });
+                                              });
+                                            }, 150);
+                                          });
+                                        });
+                                      });
+                                    }, true);
+                                  }, true);
+                                });
+                              });
+                            });
+                          });
+                        });
+                      });
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});

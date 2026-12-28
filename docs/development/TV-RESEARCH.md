@@ -7136,3 +7136,29 @@ On firmware 04.64.00, `https.get` of `/usr/bin/node` (8.12.0) and
 `/usr/bin/curl` (7.61.0, OpenSSL 1.0.2p) both answered 200 from github.com,
 raw.githubusercontent.com and www.google.com, with certificate verification
 on. TLS 1.3-only servers were not tried on the TV.
+
+## Live loading native key filters on webOS 11 (OLED65C45LA, webOS 11.2.0, firmware 43.21.96)
+
+Disassembly of `/usr/lib/weston/starfish-keyfilters.so` and
+`/usr/lib/libpreProcess.so.1`, confirmed live via `config/setConfigs`:
+
+- `starfish-keyfilters.so` subscribes to
+  `com.webos.surfacemanager.keyFiltersCpp` (`[{ "handler", "file" }]`). On each
+  `setConfigs` update it clears its active filter vector and reloads entries
+  without restarting `surface-manager-daemon`.
+- `dlopen(file, RTLD_LAZY)` handles are cached in a map keyed by file path, so
+  replacing a library without restarting Weston needs a new filename (for
+  example content-hashed `libglasshouse-keys-<hash>.so`).
+- For each library it looks up optional `void init(StarfishKeyFilterInterface *)`
+  (logs an error if missing, continues) and each configured handler symbol
+  `int handler(KeyEvent *)` (ARM32 EABI soft-float Thumb-2, `e_flags` `0x05000200`).
+- `KeyEvent` holds the Linux evdev key code at `+0x24` and the event state at
+  `+0x28` (`0` press, `1` release, `2` repeat). All physical remote keys reach
+  the handler, including codes above 511 that `networkinput/test/sendKeyCode`
+  refuses: Netflix `1037`, Prime Video `1038`, Disney+ `1042`, Alexa `1086`,
+  microphone/AI `428`, Guide `362`, Input `241`, CH+ `402`, colors `398`–`401`,
+  and Home `773`. Magic Remote cursor show/hide arrive as `1198`/`1199` with
+  press only.
+- Return values match `libpreProcess.so.1`'s `handleKeyBlockByApp`: `0` =
+  `NotAccepted` (skip remaining filters, deliver to foreground app), `1` =
+  `Accepted` (consume), `2` = `NextPolicy` (pass to next filter).

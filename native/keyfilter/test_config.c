@@ -1,0 +1,105 @@
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "config.h"
+
+static void fill_header(struct kf_config *cfg, uint32_t nonce, uint32_t count, const char *sock) {
+  memset(cfg, 0, sizeof(*cfg));
+  cfg->magic = KF_MAGIC;
+  cfg->version = KF_VERSION;
+  cfg->nonce = nonce;
+  cfg->count = count;
+  if (sock) {
+    size_t n = strlen(sock);
+    assert(n < KF_SOCK_MAX);
+    memcpy(cfg->sock_path, sock, n + 1);
+  }
+}
+
+int main(void) {
+  struct kf_config cfg;
+  struct kf_event pkt;
+  size_t sock_len = 0;
+  uint32_t i;
+
+  /* 1. Binary wire layout matches server/lib/nativekeyfilter.js. */
+  assert(sizeof(struct kf_event) == 16u);
+  assert(sizeof(struct kf_config) == KF_HEADER_SIZE + KF_MAX_KEYS * sizeof(uint32_t));
+  assert(offsetof(struct kf_config, sock_path) == 16u);
+  assert(offsetof(struct kf_config, codes) == KF_HEADER_SIZE);
+
+  /* 2. Protected key denylist. */
+  const uint32_t denied[] = { 0u, 28u, 103u, 105u, 106u, 108u, 113u, 114u, 115u, 116u, 158u, 412u, 1198u, 1199u };
+  for (i = 0; i < sizeof(denied) / sizeof(denied[0]); i++) {
+    assert(kf_code_protected(denied[i]) == 1);
+  }
+  const uint32_t allowed[] = { 773u, 362u, 241u, 139u, 402u, 403u, 398u, 399u, 400u, 401u, 428u, 1037u, 1038u, 1042u, 1086u };
+  for (i = 0; i < sizeof(allowed) / sizeof(allowed[0]); i++) {
+    assert(kf_code_protected(allowed[i]) == 0);
+  }
+
+  /* 3. Valid configs: 0, 1, and KF_MAX_KEYS entries. */
+  fill_header(&cfg, 0x12345678u, 0u, "/tmp/gh.sock");
+  assert(kf_config_valid(&cfg, KF_HEADER_SIZE, &sock_len) == 1);
+  assert(sock_len == strlen("/tmp/gh.sock"));
+
+  fill_header(&cfg, 0x12345678u, 1u, "/tmp/gh.sock");
+  cfg.codes[0] = 362u;
+  assert(kf_config_valid(&cfg, KF_HEADER_SIZE + 4u, &sock_len) == 1);
+
+  fill_header(&cfg, 0xdeadbeefu, KF_MAX_KEYS, "/tmp/glasshouse-keys-12345.sock");
+  for (i = 0; i < KF_MAX_KEYS; i++) cfg.codes[i] = 200u + i;
+  assert(kf_config_valid(&cfg, sizeof(cfg), &sock_len) == 1);
+  assert(sock_len == strlen("/tmp/glasshouse-keys-12345.sock"));
+
+  /* 4. Invalid configs rejected. */
+  assert(kf_config_valid(NULL, sizeof(cfg), &sock_len) == 0);
+  assert(kf_config_valid(&cfg, KF_HEADER_SIZE - 1u, &sock_len) == 0);
+
+  fill_header(&cfg, 1u, 0u, "/tmp/gh.sock");
+  cfg.magic = 0x11111111u;
+  assert(kf_config_valid(&cfg, KF_HEADER_SIZE, &sock_len) == 0);
+
+  fill_header(&cfg, 1u, 0u, "/tmp/gh.sock");
+  cfg.version = KF_VERSION + 1u;
+  assert(kf_config_valid(&cfg, KF_HEADER_SIZE, &sock_len) == 0);
+
+  fill_header(&cfg, 1u, KF_MAX_KEYS + 1u, "/tmp/gh.sock");
+  assert(kf_config_valid(&cfg, sizeof(cfg), &sock_len) == 0);
+
+  fill_header(&cfg, 1u, 2u, "/tmp/gh.sock");
+  assert(kf_config_valid(&cfg, KF_HEADER_SIZE + 4u, &sock_len) == 0);
+
+  fill_header(&cfg, 1u, 0u, "");
+  assert(kf_config_valid(&cfg, KF_HEADER_SIZE, &sock_len) == 0);
+
+  fill_header(&cfg, 1u, 0u, "relative.sock");
+  assert(kf_config_valid(&cfg, KF_HEADER_SIZE, &sock_len) == 0);
+
+  fill_header(&cfg, 1u, 0u, "/tmp/gh.sock");
+  memset(cfg.sock_path, 'a', KF_SOCK_MAX);
+  cfg.sock_path[0] = '/';
+  assert(kf_config_valid(&cfg, KF_HEADER_SIZE, &sock_len) == 0);
+
+  /* 5. Matching obeys denylist even if a protected code is injected. */
+  fill_header(&cfg, 0xabcdef01u, 3u, "/tmp/gh.sock");
+  cfg.codes[0] = 412u; /* protected Back */
+  cfg.codes[1] = 1199u; /* protected cursor hide */
+  cfg.codes[2] = 1037u; /* Netflix */
+  assert(kf_config_matches(&cfg, 412u) == 0);
+  assert(kf_config_matches(&cfg, 1199u) == 0);
+  assert(kf_config_matches(&cfg, 1037u) == 1);
+  assert(kf_config_matches(&cfg, 1038u) == 0);
+  assert(kf_config_matches(NULL, 1037u) == 0);
+
+  /* 6. Event packet builder. */
+  kf_build_event(&pkt, 0x89abcdefu, 1037u, KF_EV_PRESS);
+  assert(pkt.magic == KF_MAGIC);
+  assert(pkt.nonce == 0x89abcdefu);
+  assert(pkt.code == 1037u);
+  assert(pkt.ev == KF_EV_PRESS);
+
+  printf("keyfilter config tests passed\n");
+  return 0;
+}
