@@ -691,7 +691,10 @@ function describe(root, fallbackTitle) {
   // Without an appinfo.json title, the start page's own <title>.
   if (!title) {
     var m = /<title[^>]*>([^<]*)<\/title>/i.exec(readHead(path.join.apply(path, [root].concat(segs))));
-    if (m) title = m[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+    if (m) {
+      var ents = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" };
+      title = m[1].replace(/&(amp|lt|gt|quot|#39);/g, function (_, k) { return ents[k]; });
+    }
   }
   return { main: segs.join('/'), title: cleanTitle(title, fallbackTitle) };
 }

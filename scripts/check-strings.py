@@ -318,7 +318,7 @@ for page in PAGES:
             problems.append('%s: uses keys but does not load /assets/i18n.js' % page)
         continue
     code = ''
-    for m in re.finditer(r'<script>([\s\S]*?)</script>', src):
+    for m in re.finditer(r'(?is)<script>([\s\S]*?)</script\s*>', src):
         code += scan_script(page, m.group(1), src.count('\n', 0, m.start(1)) + 1)
     # The scripts a page loads from assets/ui/, which the server puts back inline.
     for rel in re.findall(r'<script src="/assets/(ui/[\w-]+\.js)"></script>', src):

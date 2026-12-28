@@ -219,7 +219,7 @@ def check(path):
             hits.append((code[:m.start()].count('\n') + 1, why))
     if path.name in TV_PAGES and path.suffix in ('.html', '.css'):
         # Style blocks and attributes, or a style sheet; scripts become blank lines.
-        css = re.sub(r'(?s)<script.*?</script>', lambda m: '\n' * m.group(0).count('\n'), raw)
+        css = re.sub(r'(?is)<script\b[^>]*>.*?</script\s*>', lambda m: '\n' * m.group(0).count('\n'), raw)
         for pattern, why in TV_CSS_RULES:
             for m in re.finditer(pattern, css):
                 hits.append((css[:m.start()].count('\n') + 1, why))
