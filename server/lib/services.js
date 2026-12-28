@@ -805,9 +805,7 @@ function syncBootScript(disabledList) {
         // Not waited for: one that ignores SIGTERM held the rest back for systemd's 90 s.
         stops.push('  systemctl stop --no-block "' + units[u] + '" 2>/dev/null');
       }
-      if (Array.isArray(item.bins)) {
-        binList(item).forEach(function (bin) { if (helpers.indexOf(bin) === -1) helpers.push(bin); });
-      }
+      binList(item).forEach(function (bin) { if (helpers.indexOf(bin) === -1) helpers.push(bin); });
       if (item.upstart) {
         upstartJobs.push(item.upstart);
       }
