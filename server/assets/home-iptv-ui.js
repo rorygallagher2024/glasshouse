@@ -1087,7 +1087,7 @@
       radioScene = drawing.start(canvas, {
         look: canvas.getAttribute('data-look'),
         hidden: function () { return document.hidden; },
-        // With a list, the guide, Glasshouse Bar or another window over it: at full size both dropped frames (an OLED65B8SLC).
+        // With a list, the guide, Glasshouse Bar or another window over it: fades out and pauses drawing so menus scroll smoothly at full resolution.
         covered: function () { return guide.open || !!player.list || !document.hasFocus(); }
       });
     }
