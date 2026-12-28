@@ -151,7 +151,7 @@ and forwarding subtitles.
 
 ## Releases
 
-Install `ziglang==0.14.1` with pip and run `npm ci` before `python3 scripts/build-ipk.py`. The package build uses `native/tvbuild.py` to cross-compile the static ARM helpers `bin/homerelay` and `bin/cecvolume`. To build either separately, run `python3 native/homerelay/build.py` or `python3 native/cecvolume/build.py`. The output goes to `dist/`.
+Install `ziglang==0.14.1` with pip and run `npm ci` before `python3 scripts/build-ipk.py`. The package build uses `native/tvbuild.py` to cross-compile the static ARM helpers `bin/homerelay` and `bin/cecvolume`, and `native/keyfilter/build.py` to build the webOS 11 native key filter `bin/libglasshouse-keys.so`. To build any of them separately, run `python3 native/homerelay/build.py`, `python3 native/cecvolume/build.py` or `python3 native/keyfilter/build.py`. The output goes to `dist/`.
 
 Terser removes comments
 and extra spaces from the package's `server/lib/*.js` and escapes non-ASCII

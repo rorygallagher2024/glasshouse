@@ -7209,7 +7209,9 @@ on. TLS 1.3-only servers were not tried on the TV.
 
 ## Input banner and Weston key filters on webOS 11.2.0 (OLED65C45LA, firmware 43.21.96)
 
-Verified on 27 December 2026:
+Verified on 27 December 2026 from disassembly of
+`/usr/lib/weston/starfish-keyfilters.so` and `/usr/lib/libpreProcess.so.1`,
+confirmed live via `config/setConfigs`:
 
 - **Input launch banner:** `/usr/palm/applications/com.webos.app.inputcommon/qml/UserInterfaceLayer/Containers/MainViewLayer/InputBanner/InputBanner.qml`
   is present with a single `onVisibleChanged: {` block and no top-level
@@ -7218,13 +7220,27 @@ Verified on 27 December 2026:
   `/usr/lib/weston/starfish-keyfilters.so` subscribes (`ServiceUser::subscribe`)
   to configd's `com.webos.surfacemanager.keyFiltersCpp`
   (`[{"handler":"...","file":"..."}]`). On each config update it locks its
-  mutex, clears the loaded filter vector and reloads each entry live via
-  `dlopen(file, RTLD_LAZY)`, `dlsym(h, "init")` (passing
-  `WebOSInterfaceImpl::instance()`), and `dlsym(h, handler)` — without
+  mutex, clears the loaded filter vector and reloads each entry live — without
   restarting `surface-manager-daemon`. Missing `.so` files or symbols are
-  skipped. Handler signature is unmangled C `bool handleX(void *keyEvent)`
-  where `keyEvent+0x24` is `uint32_t keyCode` and `keyEvent+0x28` is
-  `uint32_t state` (`0` press, `1` release, `2` repeat every 50 ms).
+  skipped.
+- `dlopen(file, RTLD_LAZY)` handles are cached in a map keyed by file path, so
+  replacing a library without restarting Weston needs a new filename (for
+  example content-hashed `libglasshouse-keys-<hash>.so`).
+- For each library it looks up optional `void init(StarfishKeyFilterInterface *)`
+  (passing `WebOSInterfaceImpl::instance()`; logs an error if missing and
+  continues) and each configured unmangled C handler symbol
+  `int handler(KeyEvent *)` (ARM32 EABI soft-float Thumb-2, `e_flags`
+  `0x05000200`).
+- `KeyEvent` holds the `uint32_t` Linux evdev key code at `+0x24` and the
+  `uint32_t` event state at `+0x28` (`0` press, `1` release, `2` repeat every
+  50 ms). All physical remote keys reach the handler, including codes above 511
+  that `networkinput/test/sendKeyCode` refuses: Netflix `1037`, Prime Video
+  `1038`, Disney+ `1042`, Alexa `1086`, microphone/AI `428`, Guide `362`, Input
+  `241`, CH+ `402`, colors `398`–`401`, and Home `773`. Magic Remote cursor
+  show/hide arrive as `1198`/`1199` with press only.
+- Return values match `libpreProcess.so.1`'s `handleKeyBlockByApp`: `0` =
+  `NotAccepted` (skip remaining filters, deliver to foreground app), `1` =
+  `Accepted` (consume), `2` = `NextPolicy` (pass to next filter).
 
 ## Dynamic services on webOS 11.2.0 (OLED65C45LA, firmware 43.21.96)
 
