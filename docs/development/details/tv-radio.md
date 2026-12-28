@@ -19,7 +19,7 @@ With no source yet, the **TV & Radio** tab says what IPTV adds to the TV and off
 
 ### No IPTV provider
 
-**Add Free-TV** adds the playlist of the [Free-TV project](https://github.com/Free-TV/IPTV), about 2,000 channels from around the world that their broadcasters show free of charge, in a group for each country. Beside it, **Add iptv-org** adds a compact per-country list from [iptv-org](https://github.com/iptv-org/iptv). Glasshouse does not run or check either list: they are read from GitHub like any other M3U link, refreshed every night, and removed like any other source. Some free channels play only in their own country or go offline; **Check channels** finds and hides them.
+**Add Free-TV** adds the playlist of the [Free-TV project](https://github.com/Free-TV/IPTV), about 2,000 channels from around the world that their broadcasters show free of charge, in a group for each country. Beside it, **Add iptv-org** adds a compact per-country list from [iptv-org](https://github.com/iptv-org/iptv). The iptv-org and Internet radio country selectors default to the TV's region when it is in the list, and otherwise United Kingdom. Glasshouse does not run or check either list: they are read from GitHub like any other M3U link, refreshed every night, and removed like any other source. Some free channels play only in their own country or go offline; **Check channels** finds and hides them.
 
 ### Reading
 
@@ -346,7 +346,7 @@ The row can be moved above or below IPTV's, or hidden, with the others under [Ro
 
 Under **TV & Radio → Settings → Guide and playback**, choose **Guide layout**. **Compact** shows nine channels with the description beside the programme title. **Detailed** shows eight channels with more room for the title, description and live preview. Both show the current time and date beside the timeline, whichever launcher is active.
 
-**Programme progress** defaults to **Time line**. **Two-tone shading** fills the elapsed part of each live programme up to the same time across the grid, even if the start is off screen.
+The elapsed part of each live programme is shaded up to the current time, even if the start is off screen. A dot over the hours marks the same time.
 
 **Guide live preview** can preview the highlighted channel silently (**On**) or wait until you select it (**Off**). **Follow Glasshouse Home** is available when Glasshouse Home is the active launcher. If you switch launchers, linked previews stay off until you switch back.
 
@@ -368,7 +368,7 @@ Whenever the lineup contains channels, an **IPTV Guide** tile remains accessible
 
 ### EPG grid view
 
-Select **IPTV Guide** or press **Info** on the IPTV row to see two and a half hours of programmes. The preview fits above the timeline while the guide is open. Closing the guide restores the preview size chosen for Home. A vertical line in the chosen accent colour marks the current time. Programmes on now have a brighter background. A light selection highlights the programme in focus, with a matching mark beside its channel. Where a channel has no listings for a quarter of an hour or more, a **No listings** cell takes their place, and **OK** on it plays the channel. A tab where no channel has listings, such as radio stations without a guide, is a plain list of its channels. The guide follows **Home tiles and bars** and any custom **Tile highlight** set on the Home tab.
+Select **IPTV Guide** or press **Info** on the IPTV row to see two and a half hours of programmes. The preview fits above the timeline while the guide is open. Closing the guide restores the preview size chosen for Home. Programmes on now have a brighter background, shaded as far as they have played, and a dot in the chosen accent colour marks the current time over the hours. A light selection highlights the programme in focus, with a matching mark beside its channel. Where a channel has no listings for a quarter of an hour or more, a **No listings** cell takes their place, and **OK** on it plays the channel. A tab where no channel has listings, such as radio stations without a guide, is a plain list of its channels. The guide follows **Home tiles and bars** and any custom **Tile highlight** set on the Home tab.
 
 ### Navigation
 

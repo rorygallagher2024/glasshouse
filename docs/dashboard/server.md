@@ -57,6 +57,7 @@ Forgotten the password? Switch it off on the TV, in the Glasshouse app under **S
     | Saved web pages and add-on settings | The add-ons themselves |
     | | Faster fullscreen switching, which depends on the exact TV software |
     | Logging, time server and daily update check | Password, port, tokens, MQTT and Home Assistant |
+    | | A new address to send logs to |
 
     Settings the other TV doesn't have are skipped, and the dashboard says how many.
 

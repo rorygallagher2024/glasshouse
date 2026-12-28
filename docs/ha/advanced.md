@@ -30,8 +30,8 @@ Fill in the broker under `mqtt`, set `enabled` to `true`, and run `./deploy.sh <
     | `allowControl` | `false` makes it read only |
     | `allowPower` | `false` removes power off, power on and restart |
     | `syslog` | Sends logs to [another computer](../syslog.md) |
-    | `apps.hosts` | Names that may be used to reach the dashboard when installing apps, such as `lgtv.local` |
-    | `apps.sideload` | `true` allows installing apps from a link or file without a token |
+    | `apps.hosts` | Other names the dashboard may be opened by without a password, and any name used to install apps, such as `lgtv.local` |
+    | `apps.sideload` | `true` allows installing apps from a link or file. The Apps tab can switch it on too, allowed on the TV. |
     | `fetch.ip` | `"4"` or `"6"`: the kind of internet address to try first |
 
 ## Use only one half

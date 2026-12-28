@@ -1637,6 +1637,18 @@ function publicPlaylist(p) {
   return out;
 }
 
+// The TV's two-letter country code as privacy.js records it, or '' when absent or invalid.
+var stateRoot = '';
+function tvCountry() {
+  if (!stateRoot) return '';
+  try {
+    var cc = fs.readFileSync(path.join(stateRoot, 'country'), 'utf8').trim().toLowerCase();
+    return /^[a-z]{2}$/.test(cc) ? cc : '';
+  } catch (e) {
+    return '';
+  }
+}
+
 function status() {
   if (memoryRead.total === null) {
     try {
@@ -1646,6 +1658,7 @@ function status() {
   }
   return {
     ok: true,
+    country: tvCountry(),
     playlists: config.playlists.map(publicPlaylist),
     selected: selection.favourites.length,
     maxSelected: lineupLib.LIMITS.favourites,
@@ -1667,9 +1680,17 @@ function status() {
 
 function newId() { return 'p' + crypto.randomBytes(4).toString('hex'); }
 
+// Whether an edit would send the saved login to another server than the one it was saved for.
+function keepsLoginElsewhere(body, p, next) {
+  if (!p || p.kind !== next.kind || !(p.user || p.pass)) return false;
+  var was = urlLib.parse(p.server || ''), now = urlLib.parse(next.server || '');
+  if (was.protocol === now.protocol && was.host === now.host) return false;
+  return !body.user || (!!p.pass && !body.pass);
+}
+
 /*
  * add, edit, remove, refresh, refresh-guide. A password is write-only: an edit without one
- * keeps the one stored.
+ * keeps the one stored, but for one that moves the source to another server.
  */
 function playlistsAction(body, cb) {
   var action = body && body.action;
@@ -1706,6 +1727,7 @@ function playlistsAction(body, cb) {
       if (!next.server) return cb({ ok: false, error: 'server' });
       next.user = body.user !== undefined && body.user !== '' ? str(body.user, 200) : p && p.kind === 'enigma2' ? p.user || '' : '';
       next.pass = body.pass !== undefined && body.pass !== '' ? str(body.pass, 200) : p && p.kind === 'enigma2' ? p.pass || '' : '';
+      if (body.noLogin !== true && keepsLoginElsewhere(body, p, next)) return cb({ ok: false, error: 'login' });
       if (body.noLogin === true) { next.user = ''; next.pass = ''; }
       if (body.login === true && !next.user) return cb({ ok: false, error: 'login' });
       // Whether a channel may take over the tuner showing live TV when none is free (enigma2Free).
@@ -1735,7 +1757,7 @@ function playlistsAction(body, cb) {
       next.user = body.user !== undefined && body.user !== '' ? str(body.user, 200) : p && p.kind === 'xtream' ? p.user : '';
       next.pass = body.pass !== undefined && body.pass !== '' ? str(body.pass, 200) : p && p.kind === 'xtream' ? p.pass : '';
       if (!next.server) return cb({ ok: false, error: 'server' });
-      if (!next.user || !next.pass) return cb({ ok: false, error: 'login' });
+      if (!next.user || !next.pass || keepsLoginElsewhere(body, p, next)) return cb({ ok: false, error: 'login' });
       if (!label) next.label = hostOf(next.server);
       if (p && p.ts) next.ts = p.ts;
       if (p && p.hls) next.hls = p.hls;
@@ -4432,7 +4454,7 @@ function fireReminder(r) {
  */
 function init(opts) {
   opts = opts || {};
-  if (opts.stateDir) dir = path.join(opts.stateDir, 'iptv');
+  if (opts.stateDir) { stateRoot = opts.stateDir; dir = path.join(opts.stateDir, 'iptv'); }
   if (opts.launch) launchFn = opts.launch;
   if (opts.clients) clientsFn = opts.clients;
   if (opts.version) version = opts.version;

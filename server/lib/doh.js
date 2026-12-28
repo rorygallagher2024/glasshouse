@@ -186,7 +186,8 @@ function serveTcp(address, entry, cb) {
         var query = buf.slice(2, 2 + len);
         buf = buf.slice(2 + len);
         answer(entry, query, function (reply) {
-          if (!reply || conn.destroyed) return;
+          // Its length has two bytes: a longer answer cannot be sent.
+          if (!reply || reply.length > 65535 || conn.destroyed) return;
           var head = util.allocBuffer(2);
           head.writeUInt16BE(reply.length, 0);
           conn.write(Buffer.concat([head, reply]));

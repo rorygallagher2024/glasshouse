@@ -65,7 +65,7 @@ The lineup test also drives live descriptions by click, Yellow and the Programme
 
 The lineup test also checks the guide's initial tab and channel with several playlists, one playlist, one playlist beside the TV tuner, a hidden or absent section tab, and the TV tuner. It covers the default and reordered tabs, explicit opening choices and their fallbacks, returning to a saved position from the player, and lineup or recordings replies that arrive after the guide opens. `test-home.js` covers saving and clearing the opening choice in the Home layout.
 
-`test-home.js` checks that programme progress defaults to a line and that the shading choice survives a launcher change. The browser checks both indicators on the guide.
+The browser checks that the guide shades programmes on now, and only those, up to the dot that marks the current time.
 
 `test-home-iptv-seam.js` checks that moving between visible guide programmes reuses their rows, that a channel with no listings still gets a highlight, and that scrolling in either direction replaces only the row leaving the screen. Closing the guide releases the listings on return to Home and keeps them when returning to playback. Simulated remote presses check the shorter wait after a tap, repeated steps and the fallback for a missing key release. It checks the default and custom selection styles. The browser check measures the 1324 px timeline and checks the selected title and time against the light fill. With Large selected, the preview must fit above the guide, leave the programme visible and return to Large on closing. The browser also checks that the guide can preview with Home previews off and vice versa, that its layout can differ from Home and that widgets stay out of the header. `test-home.js` covers the fallback while another launcher is selected. In the standalone IPTV app, the guide over a playing radio station must fit nine rows in Compact and eight in Detailed. Both show the time beside the timeline even with Home’s clock hidden, then hide it when playback resumes full screen. The seam test also checks that expired listings are released while the guide is closed and refreshed while open. It checks the Standard and Black playback banners, the five-second timeout during playback and the 30-second timeout while paused or after a failure.
 
@@ -194,6 +194,8 @@ Decoder tests distinguish the source count from Dolby processing and DTS
 transport widths while retaining sample rate and estimated bitrate.
 An app's MAT stream is named in place of the DD+ or PCM it declared; a port with
 no traffic, the bypass block's kept format and HDMI PCM do not count as one.
+The driver is read for it once a stream, again for the next, and at most three
+times while nothing has passed yet.
 Live channel counts carry no HDMI port name and no downmix flag; speakers come
 only from an InfoFrame allocation that agrees with the live count; the TV audio
 delay is read from the `Delay` line under the B8's `Speaker` or `Headphone`
@@ -1278,6 +1280,10 @@ bar in one edit, Delete taking a selected channel out, Escape clearing a
 selection before it closes the page and its address, a channel's guide entry
 chosen from the list and by a search, one pane at a time at phone width, and
 in the TV app, the groups, a channel added with OK, and Back up one list.
+
+`test-tv-apps.js` checks what is refused to an app on the TV, a website and an open dashboard: SSH keys and packages with the token the TV is given, any POST from another website, the Home Assistant bar's list, pictures of recent apps, scopes, LG's services with controls off, and Home Assistant's token for a spoken reply elsewhere.
+
+`test-sideload.js` checks that packages from anywhere are allowed on the TV: the question names who asks and has Don't allow focused, only its own answer switches the setting on, it is not asked with the TV off, over another card or behind a key press on its way, and while it is up no key, click or Enter of Glasshouse's own is sent. `test-routes.js` checks the names the dashboard answers to, with and without a password or token, and that a saved MQTT password needs giving again for a new broker address; `test-iptv.js` and `test-iptv-enigma2.js` check the same for an IPTV login.
 
 The sideload route check forces an upload to abort before its file opens,
 then confirms that the eventual descriptor closes and the staging file is

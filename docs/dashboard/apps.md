@@ -49,7 +49,7 @@ Install an `.ipk` file from a link or from your computer.
 ![Install app from a URL or file while it is off, with the button that turns it on](../screenshots/apps-sideload.png)
 
 > [!WARNING]
-> An app from outside the catalog can do anything on the TV, so this is off until you switch it on.
+> An app from outside the catalog can do anything on the TV, so this is off until you switch it on. The TV then asks, and you allow it there with the remote.
 
 ## Background
 

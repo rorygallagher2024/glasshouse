@@ -145,7 +145,7 @@ var free = 1024 * 1024 * 1024;
 home.init({ stateDir: dir, webosVersion: '9.2.2', port: 8080 });
 var launcherOpts = { stateDir: dir, version: '1.2.3', df: function (target, cb) { cb(free); } };
 launcher.init(launcherOpts);
-routes.init({ config: { allowControl: true }, home: home, homeLauncher: launcher,
+routes.init({ config: { allowControl: true, apps: { sideload: true } }, home: home, homeLauncher: launcher,
   clock: { hour12: function () { return false; }, qtLocale: function () { return 'de_DE'; } },
   assetPath: function (rel) { var f = path.join(__dirname, '..', 'server', 'assets', rel); return fs.existsSync(f) ? f : null; } });
 var server = http.createServer(routes.handleRequest), port;

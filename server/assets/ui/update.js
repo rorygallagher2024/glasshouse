@@ -1018,6 +1018,7 @@ async function restoreBackupData(b) {
     const apps = d.apps || {};
     if ((apps.toInstall || []).length) text += ' ' + t('server.backup.appsToInstall', '{count} apps from the backup can be installed from the Apps tab.', { count: apps.toInstall.length });
     if ((apps.manual || []).length) text += ' ' + t('server.backup.appsManual', 'Not in the Homebrew Channel catalog, to install by hand: {names}.', { names: apps.manual.map(a => a.title).join(', ') });
+    if (d.logsLeft) text += ' ' + t('server.backup.logsLeft', 'Log forwarding was left as it is here. It is set on the Tools tab.');
     if (d.restart) text += ' ' + t('server.backup.restarting', 'Glasshouse restarts to apply its own settings.');
     backupMessage(text);
   } catch (e) {

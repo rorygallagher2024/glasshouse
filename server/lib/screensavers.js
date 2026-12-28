@@ -1191,8 +1191,8 @@ var NOW_PLAYING_QML = 'GlasshouseNowPlaying.qml';
 
 function nowPlayingUrl() {
   var port = (configObj && configObj.port) || 8080;
-  var token = configObj && configObj.token;
-  return 'http://127.0.0.1:' + port + '/api/nowplaying' + (token ? '?k=' + encodeURIComponent(token) : '');
+  // Without the token: the card is put into added savers too, and loopback is enough.
+  return 'http://127.0.0.1:' + port + '/api/nowplaying';
 }
 
 /*
@@ -1995,7 +1995,8 @@ function withLayer(qml, opacity) {
 
 function fillSaverWeb(e, html, level) {
   var port = (configObj && configObj.port) || 8080;
-  var token = configObj && configObj.token;
+  // Only a built-in saver is given the token. An added one asks from the TV, which is enough.
+  var token = e.builtin && configObj && configObj.token;
   var videos = JSON.stringify(homeWallpapers.videoSources()).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   var weather = 'http://127.0.0.1:' + port + '/api/home/weather' + (token ? '?k=' + encodeURIComponent(token) : '');
   var busy = 'http://127.0.0.1:' + port + '/api/screensaver/video-busy' + (token ? '?k=' + encodeURIComponent(token) : '');
@@ -2016,19 +2017,18 @@ function fillSaverWeb(e, html, level) {
 
 function fillSaverQml(e, qml, level, choice, effEnts, entityList) {
   var port = (configObj && configObj.port) || 8080;
-  var token = configObj && configObj.token;
+  // Only a built-in saver is given the token. An added one asks from the TV, which is enough.
+  var token = e.builtin && configObj && configObj.token;
   if (e.uses.indexOf('stats') !== -1) {
     qml = qml.replace(/__TVWEB_URL__/g,
       'http://127.0.0.1:' + port + '/api/stats' + (token ? '?k=' + encodeURIComponent(token) : ''));
   }
   if (e.uses.indexOf('audio') !== -1) {
-    // Only built-in savers receive the dashboard token; local requests from
-    // the TV app are authorised by loopback without it.
     qml = qml.replace(/__TVWEB_AUDIO__/g,
-      'http://127.0.0.1:' + port + '/api/audio/levels' + (e.builtin && token ? '?k=' + encodeURIComponent(token) : ''));
+      'http://127.0.0.1:' + port + '/api/audio/levels' + (token ? '?k=' + encodeURIComponent(token) : ''));
   }
   effEnts = effEnts || effectiveSaverEntities(e);
-  // One address per declared entity, carrying the token like any other read.
+  // One address per declared entity.
   if (effEnts) {
     for (var name in effEnts) {
       if (!Object.prototype.hasOwnProperty.call(effEnts, name)) continue;

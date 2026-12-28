@@ -23,6 +23,7 @@ var config = null;
 /** @type {typeof import('./fetch') | null} */
 var fetchLib = null;
 var fromTV = null;
+var holdsToken = null;
 var handleUpload = null;
 /** @type {typeof import('./home-launcher') | null} */
 var homeLauncherModule = null;
@@ -51,6 +52,8 @@ var send = null;
 var sendIconFile = null;
 var sideloadRefused = null;
 var sideloadVia = null;
+/** @type {typeof import('./sideload') | null} */
+var sideloadModule = null;
 var tileHidingAvailable = null;
 // Only the TV's Home page needs a wheel stream when webOS hides its cursor.
 var wheelStream = null;
@@ -71,6 +74,7 @@ function init(ctx) {
   if (ctx.config !== undefined) config = ctx.config;
   if (ctx.fetchLib !== undefined) fetchLib = ctx.fetchLib;
   if (ctx.fromTV !== undefined) fromTV = ctx.fromTV;
+  if (ctx.holdsToken !== undefined) holdsToken = ctx.holdsToken;
   if (ctx.handleUpload !== undefined) handleUpload = ctx.handleUpload;
   if (ctx.homeLauncherModule !== undefined) homeLauncherModule = ctx.homeLauncherModule;
   if (ctx.homeModule !== undefined) homeModule = ctx.homeModule;
@@ -91,6 +95,7 @@ function init(ctx) {
   if (ctx.sendIconFile !== undefined) sendIconFile = ctx.sendIconFile;
   if (ctx.sideloadRefused !== undefined) sideloadRefused = ctx.sideloadRefused;
   if (ctx.sideloadVia !== undefined) sideloadVia = ctx.sideloadVia;
+  if (ctx.sideloadModule !== undefined) sideloadModule = ctx.sideloadModule;
   if (ctx.tileHidingAvailable !== undefined) tileHidingAvailable = ctx.tileHidingAvailable;
   if (ctx.writeSettings !== undefined) writeSettings = ctx.writeSettings;
 }
@@ -110,6 +115,7 @@ function handleInstallRoute(req, res, u, pathname) {
     var via = sideloadVia(req);
     st.sideload = via !== null;
     st.sideloadVia = via;
+    st.sideloadAsk = sideloadModule ? sideloadModule.state() : '';
     return send(res, 200, JSON.stringify(st));
   }
   if (req.method !== 'POST') return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
@@ -196,15 +202,16 @@ function handleInstallRoute(req, res, u, pathname) {
   if (pathname === '/api/apps/install/sideload') {
     return readJsonBody(req, res, function (body) {
       var enable = body.enabled === true;
-      config.apps = config.apps || {};
-      config.apps.sideload = enable;
-      writeSettings({ apps: { sideload: enable } }, function (err) {
+      if (!sideloadModule) return installError(res, 'not available', 503);
+      // Not on the word of whoever can reach the port: the TV asks (lib/sideload.js).
+      if (enable && !sideloadVia(req)) {
+        return sideloadModule.request(String((req.connection && req.connection.remoteAddress) || ''), function (why) {
+          if (why) return installError(res, why, 409);
+          send(res, 200, JSON.stringify({ ok: true, asking: true, sideload: false, sideloadVia: null }));
+        });
+      }
+      sideloadModule.save(enable, function (err) {
         if (err) return installError(res, err.message);
-        if (enable) {
-          console.warn('security: apps.sideload enabled from dashboard; arbitrary IPK installations allowed');
-        } else {
-          console.log('apps: apps.sideload disabled');
-        }
         send(res, 200, JSON.stringify({ ok: true, sideload: enable, sideloadVia: sideloadVia(req) }));
       });
     });
@@ -346,6 +353,10 @@ function handleHomeRoute(req, res, u, pathname) {
       return sendIconFile(req, res, picture, function (status, error) {
         send(res, status, JSON.stringify({ ok: false, error: error }));
       }, 'image/png', 'no-store');
+    }
+    // What was on screen in each app, so held to what screenshots are.
+    if (pathname.indexOf('/api/home/recents') === 0 && !fromTV(req) && !holdsToken(req)) {
+      return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     }
     if (pathname === '/api/home/recents') return homeModule.recentApps.list(reply);
     if (pathname === '/api/home/recents/image') {

@@ -34,6 +34,7 @@ var handleSoundbar = null;
 /** @type {typeof import('./home') | null} */
 var homeModule = null;
 var hostAllowed = null;
+var holdsToken = null;
 /** @type {typeof import('./inputbanner') | null} */
 var inputBannerModule = null;
 /** @type {typeof import('./inputbar') | null} */
@@ -99,6 +100,7 @@ function init(ctx) {
   if (ctx.handleSoundbar !== undefined) handleSoundbar = ctx.handleSoundbar;
   if (ctx.homeModule !== undefined) homeModule = ctx.homeModule;
   if (ctx.hostAllowed !== undefined) hostAllowed = ctx.hostAllowed;
+  if (ctx.holdsToken !== undefined) holdsToken = ctx.holdsToken;
   if (ctx.inputBannerModule !== undefined) inputBannerModule = ctx.inputBannerModule;
   if (ctx.inputBarModule !== undefined) inputBarModule = ctx.inputBarModule;
   if (ctx.lgSettingsModule !== undefined) lgSettingsModule = ctx.lgSettingsModule;
@@ -351,7 +353,7 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
     return artModule.next(function (r) {
       r.locale = clockModule && clockModule.qtLocale ? clockModule.qtLocale() : '';
       if (r.ok) {
-        r.image = '/api/art/image?id=' + encodeURIComponent(r.id) + (config.token ? '&k=' + encodeURIComponent(config.token) : '');
+        r.image = '/api/art/image?id=' + encodeURIComponent(r.id) + (holdsToken(req) ? '&k=' + encodeURIComponent(config.token) : '');
       }
       send(res, 200, JSON.stringify(r));
     }, artDir === 'prev' ? 'prev' : 'next');
@@ -494,7 +496,7 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
     return signalModule.read(function (r) { send(res, r.ok ? 200 : 503, JSON.stringify(r)); });
   }
   if (pathname === '/api/addons/scopes' && req.method === 'GET' && addonsModule && scopesModule && signalModule) {
-    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     var scopeAddon = u.query && typeof u.query.addon === 'string' ? u.query.addon : '';
     var scopeKind = u.query && typeof u.query.kind === 'string' ? u.query.kind : 'waveform';
     return addonsModule.allowed(scopeAddon, scopesModule.permissionFor(scopeKind), function (ok) {

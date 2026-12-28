@@ -237,6 +237,7 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
 /* A programme to come with a reminder set: an amber dot after its title. */
 .gc.rem b:after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#e9ad55;margin-left:10px;vertical-align:3px}
 .gc.live{background:#303236}
+/* How much of a programme on now has gone. */
 .gc .elapsed{position:absolute;top:0;bottom:0;left:0;background:rgba(255,255,255,.14);pointer-events:none}
 .gc.focus .elapsed{top:2px;bottom:2px;border-radius:8px 0 0 8px}
 #guide.light-fill .gc.focus .elapsed{background:rgba(27,44,68,.2)}
@@ -248,8 +249,7 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
 .tone-black #guide .gc.past{box-shadow:none}
 .tone-black #guide.plain .gr.focus,.tone-black #guide .gc.focus,.tone-black #guide:not(.plain) .gr.focus .gch{background:#000}
 .tone-black #guide.plain .gr.focus,.tone-black #guide .gc.focus{color:#ece7df;box-shadow:inset 0 0 0 2px #e9ad55}
-/* Keep the time line behind the selection, including short programmes. */
-#guide .gc.focus{z-index:1;background:#f5f6f7;color:#111214;box-shadow:inset 0 0 0 2px #e9ad55}
+#guide .gc.focus{background:#f5f6f7;color:#111214;box-shadow:inset 0 0 0 2px #e9ad55}
 #guide.light-fill .gc.focus b{color:#111214}
 #guide.light-fill .gc.focus i,#guide.light-fill .gc.focus i em{color:#404349}
 #guide.light-fill .gc.focus.rcd.live i em{color:#a62320}
@@ -259,6 +259,8 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
 #guide.custom-fill .gc.focus i{color:#ddd9d3}
 .gc b{position:relative;z-index:1;display:block;font-size:21px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gc i{position:relative;z-index:1;display:block;font-style:normal;font-size:18px;color:#aeb1b7;margin-top:3px;overflow:hidden;text-overflow:ellipsis}
+/* Lighter, to read on the shading too. */
+.gc.live i{color:#d6d9de}
 .gc.none b{line-height:50px;font-weight:400;color:#aeb1b7}
 /* A title running along (runLongTitle): no ellipsis at the edge it runs under. */
 .gc b.running,#srcTitle.running{text-overflow:clip}
@@ -281,9 +283,8 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
 #lmenu.typing #lmAsk{display:block}
 #lmenu.typing #lmWrap{display:none}
 #lmName{width:100%;height:84px;border:0;outline:0;background:transparent;padding:0;font-family:'Manrope',sans-serif;font-size:28px;font-weight:600;color:#101820;caret-color:#101820}
-/* Behind the titles so the marker never obscures a letter. */
-#gNow{position:absolute;top:96px;bottom:24px;width:2px;margin-left:-1px;background:#e9ad55;opacity:.7;pointer-events:none;display:none}
-#gNow:before{content:"";position:absolute;left:-5px;top:-6px;width:12px;height:12px;border-radius:50%;background:#e9ad55}
+/* The current time, on the line under the hours. */
+#gNow{position:absolute;top:102px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#e9ad55;pointer-events:none;display:none}
 #srcDesc{font-size:22px;color:#bbb7b1;margin-top:8px;max-height:58px;overflow:hidden;display:none;max-width:680px;line-height:1.3}
 .guiding #source{position:relative;padding:0;border:0}
 .guiding #srcDesc:not(:empty){display:block;max-width:none;font-size:23px;line-height:30px;max-height:90px;color:#d5d5d5}

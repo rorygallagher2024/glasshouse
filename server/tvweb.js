@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.197.0';
+var TVWEB_VERSION = '0.198.1';
 
 var http = require('http');
 var fs = require('fs');
@@ -90,6 +90,7 @@ var inputBar = require('./lib/inputbar');
 var askQuestion = require('./lib/ask');
 var haCamera = require('./lib/hacamera');
 var updateAsk = require('./lib/updateask');
+var sideload = require('./lib/sideload');
 var inputBanner = require('./lib/inputbanner');
 var switchOff = require('./lib/switchoff');
 var inputApps = require('./lib/inputapps');
@@ -993,6 +994,7 @@ askQuestion.init({
     console.log('ask: ' + ev.id + ' ' + ev.event_type + (ev.choice ? ' ' + ev.choice : ''));
     // Glasshouse's own question about a release is not Home Assistant's.
     if (updateAsk.onAskEvent(ev)) return;
+    if (sideload.onAskEvent(ev)) return;
     if (onReminderAnswer(ev)) return;
     if (onAskAnswer) onAskAnswer(ev);
   }
@@ -1730,6 +1732,14 @@ updateAsk.init({
   },
   screenOn: function () { return pictureOn; }
 });
+// Packages from anywhere, allowed on the TV's own screen (Apps tab).
+sideload.init({
+  config: CONFIG,
+  ask: askQuestion,
+  writeSettings: routes.writeSettings,
+  screenOn: tvIsOn,
+  otherCard: function () { return haCamera.busy(); }
+});
 // LG's input banner closed for the remote to reach an HDMI device at once (Inputs tab).
 inputBanner.init({ config: CONFIG, luna: luna, writeSettings: routes.writeSettings });
 inputBanner.apply();
@@ -1829,6 +1839,7 @@ routes.init({
   inputBanner: inputBanner,
   inputApps: inputApps,
   ask: askQuestion,
+  sideload: sideload,
   haCamera: haCamera,
   audio: audioCapabilities,
   btAudio: btAudio,
@@ -2187,13 +2198,16 @@ function releaseUnloadedHome() {
  */
 var REMINDER_ASK = 'iptv-reminder';
 var reminderAsked = null;
+/*
+ * The TV on, as live state has it: pictureOn is known only from the first
+ * change of power state after the server starts, so a reminder after an
+ * update or a restart was taken for one with the screen off (a C6).
+ */
+function tvIsOn() {
+  return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false;
+}
 function askReminder(r) {
-  /*
-   * The TV on, as live state has it: pictureOn is known only from the first
-   * change of power state after the server starts, so a reminder after an
-   * update or a restart was taken for one with the screen off (a C6).
-   */
-  var tvOn = !liveState || (liveState.state.snapshot().power || {}).systemOn !== false;
+  var tvOn = tvIsOn();
   // Nor over a camera card, such as a doorbell's, which the question would close.
   var cardUp = askQuestion.busy() || haCamera.busy();
   if (!tvOn || cardUp) {

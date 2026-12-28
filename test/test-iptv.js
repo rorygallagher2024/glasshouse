@@ -637,6 +637,33 @@ step('an Xtream login is checked, and a refused one stops its refreshes until it
   });
 });
 
+step('a source moved to another server needs its login again, and its saved one is not sent there', function (done) {
+  var seen = 0;
+  var other = http.createServer(function (req, res) { seen++; res.statusCode = 404; res.end(); });
+  other.listen(0, '127.0.0.1', function () {
+    var moved = 'http://127.0.0.1:' + other.address().port;
+    var tries = [{ server: moved }, { server: moved, user: 'canary-user' }, { server: moved, pass: 'x' }, { server: base.replace('http:', 'https:') }];
+    (function next() {
+      var t = tries.shift();
+      if (!t) {
+        assert.equal(seen, 0);
+        other.close();
+        // The same server written another way is no move.
+        return iptv.playlistsAction({ action: 'edit', id: xc, server: base + '/player_api.php' }, function (r) {
+          assert.equal(r.ok, true);
+          wait(idle, done);
+        });
+      }
+      t.action = 'edit';
+      t.id = xc;
+      iptv.playlistsAction(t, function (r) {
+        assert.deepEqual(r, { ok: false, error: 'login' });
+        next();
+      });
+    })();
+  });
+});
+
 step('the password is write-only: an edit without one keeps it, and no reply carries it', function (done) {
   var stored = iptv._state().config.playlists.filter(function (p) { return p.id === xc; })[0];
   assert.equal(stored.pass, 'canary-pass');
@@ -2188,6 +2215,63 @@ step('full-screen radio lease vetoes tvpower screen saver requests until release
   assert.strictEqual(iptv.radioUnderSaver(), false, 'over radio only');
   iptv.lease(false, false, false, false);
   iptv.init({ luna: null, Subscription: null, busSubscribe: null, radioSaver: function () { return false; } });
+  done();
+});
+
+step('status reports the TV\'s two-letter country code for default country lists', function (done) {
+  var countryFile = path.join(stateDir, 'country');
+  try { fs.unlinkSync(countryFile); } catch (e) {}
+  assert.strictEqual(iptv.status().country, '', 'empty when country file is absent');
+  fs.writeFileSync(countryFile, 'PL\n', 'utf8');
+  assert.strictEqual(iptv.status().country, 'pl', 'lowercased two-letter code');
+  fs.writeFileSync(countryFile, 'invalid\n', 'utf8');
+  assert.strictEqual(iptv.status().country, '', 'ignores non-two-letter values');
+  fs.unlinkSync(countryFile);
+  // Check the dashboard's default country selection helpers (uk/gb mapping and fallback).
+  // server/assets/ui/iptv.js uses modern browser JS (ES6+), which Node 0.10/0.12 cannot parse.
+  if (parseInt(process.versions.node.split('.')[0], 10) >= 8) {
+    var vm = require('vm');
+    var uiSrc = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'ui', 'iptv.js'), 'utf8');
+    var start = uiSrc.indexOf('const IPTV_ORG_COUNTRIES');
+    var end = uiSrc.indexOf('let homeGuideKey');
+    var ctx = {};
+    vm.runInNewContext(uiSrc.slice(start, end) + '\nthis.org = defaultIptvOrgCountry; this.radio = defaultRadioBrowserCountry;', ctx);
+    assert.strictEqual(ctx.org('pl'), 'pl');
+    assert.strictEqual(ctx.org('gb'), 'uk');
+    assert.strictEqual(ctx.org('uk'), 'uk');
+    assert.strictEqual(ctx.org('jp'), 'uk', 'unlisted falls back to UK');
+    assert.strictEqual(ctx.org(''), 'uk');
+    assert.strictEqual(ctx.radio('pl'), 'PL');
+    assert.strictEqual(ctx.radio('fi'), 'FI');
+    assert.strictEqual(ctx.radio('uk'), 'GB');
+    assert.strictEqual(ctx.radio('gb'), 'GB');
+    assert.strictEqual(ctx.radio('jp'), 'GB', 'unlisted falls back to GB');
+
+    // Editing a Polish radio source on a UK TV keeps PL across background reloads while the form is open.
+    var uiCtx = {
+      Promise: Promise, clearTimeout: function () {}, setTimeout: function () {}, activeTab: 'iptv',
+      q: function () { return null; }, renderHomeTv: function () {}, iptvNameTuner: function () {}, dragList: function () {},
+      homePost: function () { return Promise.reject(new Error('unused')); },
+      homeGet: function (u) {
+        if (u === '/api/iptv/playlists') return Promise.resolve({ country: 'gb', playlists: [{ id: 'pl1', kind: 'radiobrowser', country: 'PL' }] });
+        return Promise.reject(new Error('unused'));
+      }
+    };
+    vm.runInNewContext(uiSrc + '\nthis.load = homeTvLoad; this.open = homeTvOpenForm; this.close = function () { homeTvForm = null; }; this.country = function () { return radioBrowserCountry; };', uiCtx);
+    return uiCtx.load().then(function () {
+      assert.strictEqual(uiCtx.country(), 'GB');
+      uiCtx.open('radiobrowser', 'pl1');
+      assert.strictEqual(uiCtx.country(), 'PL');
+      return uiCtx.load();
+    }).then(function () {
+      assert.strictEqual(uiCtx.country(), 'PL', 'reload keeps the edited source country while the form is open');
+      uiCtx.close();
+      return uiCtx.load();
+    }).then(function () {
+      assert.strictEqual(uiCtx.country(), 'GB', 'reload returns to the TV country once the form closes');
+      done();
+    }, done);
+  }
   done();
 });
 

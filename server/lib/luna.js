@@ -8,6 +8,8 @@ var childProcess = require('child_process');
 var execFile = childProcess.execFile;
 var spawn = childProcess.spawn;
 var children = require('./children');
+var keyguard = require('./keyguard');
+var msg = require('./say').msg;
 var monotonicMs = require('./util').monotonicMs;
 var busBinding = require('./palmbus');
 var path = require('path');
@@ -785,7 +787,25 @@ function runBus(job, alias) {
   });
 }
 
+// A key press while only the remote may press keys (lib/keyguard.js).
+function refuseKey(cb) {
+  var reply = { returnValue: false, errorCode: -1, errorText: msg('srv.keys.remoteOnly', 'The TV is asking something that only its own remote can answer.') };
+  var now = monotonicMs();
+  process.nextTick(function () {
+    if (cb) cb(reply, JSON.stringify(reply), { startedAt: now, endedAt: now });
+  });
+}
+
 function queueCall(uri, payload, cb, appId, urgent, first) {
+  if (keyguard.isKeyCall(uri)) {
+    var gone = keyguard.start();
+    if (!gone) return refuseKey(cb);
+    var answer = cb;
+    cb = function (reply, raw, timing) {
+      gone();
+      if (answer) answer(reply, raw, timing);
+    };
+  }
   uri = resolveUri(uri);
   var service = uri.split('/')[0];
   if (absentUntil[service] > monotonicMs()) {

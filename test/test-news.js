@@ -110,3 +110,12 @@ news.headlines(feeds, function (r) {
     });
   });
 });
+
+// Tags left open are read through once, not again for each.
+['<item ', '<item><title ', '<item><title>', '<entry>'].forEach(function (piece) {
+  var at = Date.now();
+  news.parse('<rss>' + new Array(60001).join(piece));
+  assert.ok(Date.now() - at < 1500, piece + ' repeated took ' + (Date.now() - at) + ' ms');
+});
+assert.deepEqual(news.parse('<rss><item><title a="b">One</title></item><ITEM>\n<Title>Two</Title></ITEM><item><title>Open').items, ['One', 'Two']);
+console.log('  ✓ a feed of unclosed tags is worked through quickly');

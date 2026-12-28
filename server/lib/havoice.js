@@ -419,9 +419,15 @@ function levelOf(buf) {
  * The key went down: listening starts, and the speech goes to Home Assistant.
  * press is the filter's count, to match the release. cb({ ok, error }).
  */
+// Whether a button is set to voice: the microphone opens for nothing else.
+function switchedOn() {
+  if (nativeFn()) return readSettings().mic;
+  return !!(keys && keys.haVoiceKeys && keys.haVoiceKeys().length);
+}
+
 function press(n, cb) {
   cb = cb || function () {};
-  if (!available()) return cb({ ok: false, error: msg('srv.haVoice.unavailable', 'Home Assistant voice is not available on this TV') });
+  if (!available() || !switchedOn()) return cb({ ok: false, error: msg('srv.haVoice.unavailable', 'Home Assistant voice is not available on this TV') });
   if (session && session.press === n) return cb({ ok: true });
   stopSession();
   // A reply still being spoken stops for the next question.

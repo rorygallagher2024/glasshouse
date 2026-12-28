@@ -241,9 +241,9 @@ function requestHaJson(targetUrl, token, opts, cb) {
   var method = (opts && opts.method) || 'GET';
   var payload = (opts && opts.body !== undefined) ? JSON.stringify(opts.body) : null;
   var headers = {
-    'Authorization': 'Bearer ' + token,
     'Accept': opts && opts.raw ? '*/*' : 'application/json'
   };
+  if (token) headers.Authorization = 'Bearer ' + token;
   if (payload !== null) {
     headers['Content-Type'] = 'application/json';
     headers['Content-Length'] = Buffer.byteLength(payload, 'utf8');
@@ -694,7 +694,14 @@ function ttsAudio(rel, cb) {
   if (!configured()) return cb({ ok: false, error: 'Home Assistant is not configured' });
   var full = resolveUrl(rel);
   if (!/^https?:\/\//i.test(full)) return cb({ ok: false, error: 'not an address' });
-  requestHaJson(full, cfg.token, { raw: true, maxBytes: TTS_MAX_BYTES, label: 'the spoken reply' }, cb);
+  // Home Assistant may name another address for it, which gets no token.
+  requestHaJson(full, sameOrigin(full, cfg.url) ? cfg.token : '', { raw: true, maxBytes: TTS_MAX_BYTES, label: 'the spoken reply' }, cb);
+}
+
+function sameOrigin(a, b) {
+  var x = url.parse(a), y = url.parse(b);
+  function port(u) { return u.port || (u.protocol === 'https:' ? '443' : '80'); }
+  return x.protocol === y.protocol && x.hostname === y.hostname && port(x) === port(y);
 }
 
 function resolveUrl(rel) {
