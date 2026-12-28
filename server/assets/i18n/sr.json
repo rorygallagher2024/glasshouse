@@ -22786,5 +22786,9 @@
   "srv.sideload.messageTv": {
     "text": "Takve aplikacije mogu da pokrenu bilo šta na ovom TV-u, zato dozvolite samo ako ste to bili vi.",
     "from": "Such apps can run anything on this TV, so allow it only if this was you."
+  },
+  "server.backup.logsLeft": {
+    "text": "Prosleđivanje dnevnika je ostalo nepromenjeno. Podešava se na kartici Alati.",
+    "from": "Log forwarding was left as it is here. It is set on the Tools tab."
   }
 }

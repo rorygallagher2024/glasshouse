@@ -5744,5 +5744,6 @@
  "apps.sideload.ask.waiting": {"from": "Now allow it on the TV, with its remote.", "text": "Erlaube es jetzt am Fernseher mit seiner Fernbedienung."},
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "Am Fernseher wurde es nicht erlaubt."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "Am Fernseher hat niemand geantwortet."},
- "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Solche Apps können alles auf diesem Fernseher ausführen. Erlaube es nur, wenn du das warst."}
+ "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Solche Apps können alles auf diesem Fernseher ausführen. Erlaube es nur, wenn du das warst."},
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Die Protokollweiterleitung bleibt hier unverändert. Du stellst sie im Tab Werkzeuge ein."}
 }

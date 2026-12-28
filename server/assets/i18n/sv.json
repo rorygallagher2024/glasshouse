@@ -5731,5 +5731,6 @@
  "apps.sideload.ask.waiting": {"from": "Now allow it on the TV, with its remote.", "text": "Tillåt det nu på TV:n, med dess fjärrkontroll."},
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "Det tilläts inte på TV:n."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "Ingen svarade på TV:n."},
- "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Sådana appar kan köra vad som helst på den här TV:n, så tillåt det bara om det var du."}
+ "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Sådana appar kan köra vad som helst på den här TV:n, så tillåt det bara om det var du."},
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Loggvidarebefordran lämnades som den är här. Den ställs in under fliken Verktyg."}
 }

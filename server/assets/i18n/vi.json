@@ -5562,5 +5562,6 @@
  "apps.sideload.ask.waiting": {"from": "Now allow it on the TV, with its remote.", "text": "Bây giờ hãy cho phép trên TV bằng điều khiển của TV."},
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "Yêu cầu không được cho phép trên TV."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "Không có ai trả lời trên TV."},
- "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Những ứng dụng này có thể chạy bất cứ thứ gì trên TV này, chỉ cho phép nếu chính bạn yêu cầu."}
+ "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Những ứng dụng này có thể chạy bất cứ thứ gì trên TV này, chỉ cho phép nếu chính bạn yêu cầu."},
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Chuyển tiếp nhật ký được giữ nguyên ở đây. Có thể đặt ở thẻ Công cụ."}
 }

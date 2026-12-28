@@ -101,9 +101,10 @@ get('/api/homeassistant', function (status, body) {
 
     // 3. The staged QML is handed the single address.
     var qml = env.files[path.join(STAGE, 'qml', 'main.qml')];
-    assert.ok(qml.indexOf('http://127.0.0.1:8080/api/homeassistant?k=tok') !== -1, 'ha-all URL staged');
+    assert.ok(qml.indexOf('http://127.0.0.1:8080/api/homeassistant') !== -1, 'ha-all URL staged');
+    assert.strictEqual(qml.indexOf('tok'), -1, 'an added saver is not given the token');
     assert.strictEqual(qml.indexOf('__TVWEB_HA_ALL__'), -1, 'no ha-all placeholder left');
-    console.log('  \u2713 the saver is handed one address, with the token');
+    console.log('  \u2713 the saver is handed one address, without the token');
 
     // 4. A saver that declares nothing is served nothing.
     env.files[path.join(APP, '.tvweb-screensaver')] = 'vitals';

@@ -5568,5 +5568,6 @@
  "apps.sideload.ask.waiting": {"from": "Now allow it on the TV, with its remote.", "text": "Agora permita na TV, com o comando dela."},
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "Não foi permitido na TV."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "Ninguém respondeu na TV."},
- "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Estas aplicações podem executar qualquer coisa nesta TV, por isso permita apenas se foi você."}
+ "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Estas aplicações podem executar qualquer coisa nesta TV, por isso permita apenas se foi você."},
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "O reencaminhamento de registos ficou como estava. Configura-se no separador Ferramentas."}
 }

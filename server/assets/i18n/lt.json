@@ -5722,5 +5722,6 @@
  "apps.sideload.ask.waiting": {"from": "Now allow it on the TV, with its remote.", "text": "Dabar leiskite tai televizoriuje jo pulteliu."},
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "Televizoriuje tai nebuvo leista."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "Televizoriuje niekas neatsakė."},
- "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Tokios programėlės šiame televizoriuje gali vykdyti bet ką, todėl leiskite tik jei tai buvote jūs."}
+ "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Tokios programėlės šiame televizoriuje gali vykdyti bet ką, todėl leiskite tik jei tai buvote jūs."},
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Žurnalų persiuntimas čia nepakeistas. Jis nustatomas skirtuke Įrankiai."}
 }

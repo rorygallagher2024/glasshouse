@@ -5721,5 +5721,6 @@
  "apps.sideload.ask.waiting": {"from": "Now allow it on the TV, with its remote.", "text": "Most engedélyezd a TV-n, a távirányítójával."},
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "A TV-n nem engedélyezték."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "Senki sem válaszolt a TV-n."},
- "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Az ilyen alkalmazások bármit futtathatnak ezen a TV-n, ezért csak akkor engedélyezd, ha te kérted."}
+ "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Az ilyen alkalmazások bármit futtathatnak ezen a TV-n, ezért csak akkor engedélyezd, ha te kérted."},
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "A naplótovábbítás itt változatlan maradt. Az Eszközök lapon állíthatod be."}
 }

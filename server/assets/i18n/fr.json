@@ -5568,5 +5568,6 @@
  "apps.sideload.ask.waiting": {"from": "Now allow it on the TV, with its remote.", "text": "Autorisez-le maintenant sur la TV, avec sa télécommande."},
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "Cela n'a pas été autorisé sur la TV."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "Personne n'a répondu sur la TV."},
- "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Ces applications peuvent exécuter n'importe quoi sur cette TV : n'autorisez que si c'était vous."}
+ "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Ces applications peuvent exécuter n'importe quoi sur cette TV : n'autorisez que si c'était vous."},
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Le transfert des journaux est resté tel quel. Il se règle dans l’onglet Outils."}
 }

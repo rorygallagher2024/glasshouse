@@ -528,12 +528,11 @@ function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
    * removes one or deletes the file. A key is a way in that outlasts this
    * server, so changing them needs the token itself, not only that there is
    * one: a password opens the rest of the dashboard without it. A request
-   * from the TV itself is not enough: a page
-   * in its browser reached through a rebinding name, or any app on the TV,
-   * comes from 127.0.0.1 too, and a key added that way is root.
+   * from the TV itself is refused, with the token too: /api/caps gives it to
+   * any app there, and a key added that way is root.
    */
   if (pathname === '/api/ssh' && sshKeysModule) {
-    var sshNeedsToken = !holdsToken(req);
+    var sshNeedsToken = !holdsToken(req) || madeOnTv(req);
     if (req.method !== 'POST') {
       return sshKeysModule.status(function (r) {
         r.writable = !!config.allowControl && !sshNeedsToken;

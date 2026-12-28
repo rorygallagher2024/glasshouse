@@ -5677,5 +5677,6 @@
  "apps.sideload.ask.waiting": {"from": "Now allow it on the TV, with its remote.", "text": "Şimdi TV'de, kumandasıyla izin verin."},
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "TV'de izin verilmedi."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "TV'de kimse yanıt vermedi."},
- "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Bu tür uygulamalar bu TV'de her şeyi çalıştırabilir; yalnızca bunu siz istediyseniz izin verin."}
+ "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Bu tür uygulamalar bu TV'de her şeyi çalıştırabilir; yalnızca bunu siz istediyseniz izin verin."},
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Günlük yönlendirme burada olduğu gibi bırakıldı. Araçlar sekmesinden ayarlanır."}
 }

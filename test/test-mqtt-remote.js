@@ -39,6 +39,18 @@ assert.strictEqual(timers.length, 0, 'no key schedules a telemetry read');
 assert.strictEqual(uses, 20, 'each command counts as someone using the TV');
 console.log('  ✓ twenty remote keys schedule no telemetry read');
 
+// Who can reach the TV is not for the broker's other clients to change.
+keys = []; lines = [];
+handler('test/command/setNetworkDebuggerAllowed', 'on');
+handler('test/command/setDashboardPort', '9000');
+assert.deepEqual(keys, [], 'neither is carried out');
+assert.ok(/refused/.test(lines[0]));
+lines = [];
+handler('test/command/notify/info', 'code 123456');
+assert.strictEqual(lines.join().indexOf('123456'), -1, 'the text of a notification is not logged');
+timers = [];
+console.log('  ✓ MQTT cannot open the debugger or move the port, and notifications stay out of the log');
+
 keys = [];
 handler('test/command/keyboardText', ' two words ');
 handler('test/command/keyboardKey', 'enter');

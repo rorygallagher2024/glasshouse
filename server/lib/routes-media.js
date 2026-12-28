@@ -496,7 +496,7 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
     return signalModule.read(function (r) { send(res, r.ok ? 200 : 503, JSON.stringify(r)); });
   }
   if (pathname === '/api/addons/scopes' && req.method === 'GET' && addonsModule && scopesModule && signalModule) {
-    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     var scopeAddon = u.query && typeof u.query.addon === 'string' ? u.query.addon : '';
     var scopeKind = u.query && typeof u.query.kind === 'string' ? u.query.kind : 'waveform';
     return addonsModule.allowed(scopeAddon, scopesModule.permissionFor(scopeKind), function (ok) {

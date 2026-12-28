@@ -1464,25 +1464,39 @@ function withoutNetworkIdentity(stats) {
  * Origins closes the gap for anything that does slip through. `exact` demands
  * the type with no parameters. Sends the refusal and returns false.
  */
+function foreignOrigin(req) {
+  var origin = req.headers.origin;
+  if (!origin) return false;
+  if (String(origin).replace(/^https?:\/\//, '') === String(req.headers.host || '')) return false;
+  // An app's own page on the TV, such as an add-on's, is on file://: webOS 4
+  // sends "file://<app id>" (a B8), webOS 9 no Origin at all (a C2). A
+  // browser elsewhere preflights a JSON POST from a file:// page, which is
+  // never approved, and only a request from the TV itself gets past here.
+  if (!fromTV(req)) return true;
+  if (/^file:\/\//.test(origin)) return false;
+  return origin !== 'null' || beaconUnasked(req);
+}
+
+// Chromium 39 to 58 sends a beacon as JSON with no preflight, so "null" may be any
+// website's sandboxed frame there. webOS 4 has Chromium 53, whose apps say file://.
+function beaconUnasked(req) {
+  var m = /\bChrom(?:e|ium)\/(\d+)/.exec(String(req.headers['user-agent'] || ''));
+  return !!m && +m[1] >= 39 && +m[1] < 59;
+}
+
+function refuseOrigin(res) {
+  send(res, 403, JSON.stringify({ ok: false, error: 'cross-origin request refused' }));
+}
+
 function postGuard(req, res, wantType, exact) {
   var ctype = String(req.headers['content-type'] || '').toLowerCase();
   if (exact ? ctype !== wantType : ctype.indexOf(wantType) !== 0) {
     send(res, 415, JSON.stringify({ ok: false, error: 'Content-Type must be ' + wantType }));
     return false;
   }
-  var origin = req.headers.origin;
-  if (origin) {
-    var hostHdr = String(req.headers.host || '');
-    var oHost = String(origin).replace(/^https?:\/\//, '');
-    // An app's own page on the TV, such as an add-on's, is on file://: webOS 4
-    // sends "file://<app id>" (a B8), webOS 9 no Origin at all (a C2). A
-    // browser elsewhere preflights a JSON POST from a file:// page, which is
-    // never approved, and only a request from the TV itself gets past here.
-    var tvApp = (origin === 'null' || /^file:\/\//.test(origin)) && fromTV(req);
-    if (oHost !== hostHdr && !tvApp) {
-      send(res, 403, JSON.stringify({ ok: false, error: 'cross-origin request refused' }));
-      return false;
-    }
+  if (foreignOrigin(req)) {
+    refuseOrigin(res);
+    return false;
   }
   return true;
 }
@@ -1597,7 +1611,8 @@ function installReply(res) {
  */
 function sideloadVia(req) {
   if (config.apps && config.apps.sideload === true) return 'config';
-  if (holdsToken(req)) return 'token';
+  // Not from the TV, where /api/caps gives the token to any app that asks.
+  if (holdsToken(req) && !madeOnTv(req)) return 'token';
   return null;
 }
 
@@ -1823,7 +1838,7 @@ function acceptsGzip(acceptEncoding) {
   var wildcardAccepted = false;
   for (var i = 0; i < encodings.length; i++) {
     var parts = encodings[i].split(';');
-    var coding = parts[0].replace(/^\s+|\s+$/g, '').toLowerCase();
+    var coding = parts[0].trim().toLowerCase();
     if (coding !== 'gzip' && coding !== '*') continue;
     var quality = 1;
     for (var j = 1; j < parts.length; j++) {
@@ -2088,6 +2103,9 @@ function handleRequest(req, res) {
   if (pathname.indexOf('/api/') === 0 && nameRefused(req)) {
     return send(res, 403, JSON.stringify({ ok: false, error: nameRefusedText() }));
   }
+
+  // Every POST, those that read no body included.
+  if (pathname.indexOf('/api/') === 0 && req.method === 'POST' && foreignOrigin(req)) return refuseOrigin(res);
 
   if (pathname === '/api/signin') return handleSignIn(req, res, u);
 

@@ -123,6 +123,29 @@ A saved login goes only where it was saved for. Changing the MQTT broker's
 address, or switching TLS off, needs the password again; so does a new address
 for Home Assistant (its token) or an IPTV provider or tuner (its login).
 
+## Apps on the TV
+
+An app on the TV, an add-on or a screen saver asks from the TV itself, so it
+needs no token, and can read and control what the dashboard can. What would
+outlast it, or reach beyond the TV, is refused it all the same, with the token
+or without:
+
+- changing SSH keys, and installing packages from anywhere, which the TV's
+  screen allows
+- Home Assistant's address, token and list of entities, and which entities the
+  Home Assistant bar works
+- the microphone, unless a button is set to voice
+- the scopes, without the add-on's permission
+
+An added screen saver is not given the token. Pictures of recent apps and the
+scopes are given only to the TV itself, the pictures also to a request with the
+token.
+
+Every POST under `/api/` is refused to another website, by its `Origin`. An
+app's page says `file://` or nothing; `null`, which a website can bring about,
+is taken from the TV only, and not on Chromium 39 to 58 (webOS 4), which can
+send JSON without asking first.
+
 ---
 
 ## Installing code
@@ -210,6 +233,9 @@ Anything that installs code on the TV, from a Glasshouse update to an app, a lau
   and LG's power timeout log as `/api/logs/power-timeouts`.
   They name the apps in use, the network and the broker the TV talks to. A
   token gates them with the rest of the API.
+- **A restored backup does not decide where the logs go.** A file may be
+  someone else's, so a log server it names and unredacted logs are left out, and
+  the page says so.
 - **Syslog forwarding is off by default.** With `syslog.server` set in
   `config.json` the same logs go to that server as plain UDP: unencrypted,
   unauthenticated, and readable by anything on the path. Addresses,
@@ -244,7 +270,8 @@ files 600), and they stay there:
 - Failures are reported as codes (the provider refused the login, answered
   503, could not be reached), never in curl's or the provider's own words,
   which can repeat the link. Nothing about a playlist goes to Home Assistant,
-  Prometheus or the logs, and so not to a syslog server either.
+  Prometheus or the logs, and so not to a syslog server either. The channel
+  and programme on now do go to Home Assistant, as what the TV is playing.
 - The downloads are read by a separate worker process, not the server, and
   are parsed as they arrive rather than saved: nothing but the list of
   channels it derives is written, and that only inside the folder above.
@@ -353,8 +380,8 @@ telnet.
 no root access, and recovery means re-rooting the TV.
 
 A key is a way in that outlasts the dashboard, so the Server tab changes keys
-only for a request with the `token`, not for one with only the password, nor from
-the TV itself: any app on the TV also connects from the TV. Without it, it only lists them, by fingerprint. Its **Delete the key file** puts the `alpine` password back from
+only for a request with the `token` from another device, not for one with only the password, nor from
+the TV itself: the TV is given the token for its QR codes, so any app there can bring it. Otherwise it only lists them, by fingerprint. Its **Delete the key file** puts the `alpine` password back from
 the next reboot, for a TV whose keys are lost; add a key again straight after.
 
 `deploy.sh` prefers SSH and falls back to telnet automatically, so it keeps
@@ -363,6 +390,11 @@ working throughout. `--telnet` forces the old path if you need it.
 ---
 
 ## Hardening the MQTT bridge
+
+Anyone who can publish to the TV's command topics can control it as the
+dashboard does. Two things cannot be sent over MQTT, as they decide who can
+reach the TV: opening the web app debugger to the network, and the dashboard's
+port. The text of notifications and questions is left out of the log.
 
 Worth doing properly, because this is the part that reaches beyond the TV. The
 broker credentials live in `config.json` **on the TV**, and a rooted webOS set
