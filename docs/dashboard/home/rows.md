@@ -101,6 +101,8 @@ If your ad blocker is set to **Everything**, LG's search is blocked and the swit
     1. In Jellyfin's dashboard, make a key under **API keys**.
     2. On the **Home** tab, under **Search → Jellyfin servers**, enter the server's address, such as `http://192.168.1.10:8096`, and the key.
 
+    Servers that work with Jellyfin apps, such as AIOStreams, can be added the same way, with the key they give.
+
     The key stays on the TV and is never shown again. What you type is also sent to these servers. An `https://` server needs a certificate from a public authority, such as Let's Encrypt.
 
 ## Live preview

@@ -28,7 +28,8 @@ var MAX_RESULTS = 24;
 var TIMEOUT_MS = 6000;
 var MAX_BODY = 1024 * 1024;
 var MAX_URL = 300;
-var KEY_RE = /^[0-9a-f]{32}$/i;
+// Compatible servers' keys are longer than Jellyfin's; sent inside a quoted header value.
+var KEY_RE = /^[\x21\x23-\x26\x28-\x5b\x5d-\x7e]{1,2048}$/;
 var ID_RE = /^[A-Za-z0-9-]{1,64}$/;
 
 var MAX_SERVERS = 5;
@@ -96,7 +97,7 @@ function save(body, cb) {
   var url = serverUrl(body.url);
   if (!url) return cb({ ok: false, error: msg('srv.home.jellyfinBadUrl', 'the address must start with http:// or https://') });
   var key = String(body.key || '').replace(/\s+/g, '');
-  if (key && !KEY_RE.test(key)) return cb({ ok: false, error: msg('srv.home.jellyfinBadKey', 'an API key is 32 letters and digits, as Jellyfin shows it') });
+  if (key && !KEY_RE.test(key)) return cb({ ok: false, error: msg('srv.home.jellyfinBadKey', 'the API key isn’t valid: copy it exactly as the server shows it') });
   var same = indexOf(servers, url);
   if (!key && same !== -1) key = servers[same].key;
   if (!key) return cb({ ok: false, error: msg('srv.home.jellyfinNoKey', 'an API key is needed') });

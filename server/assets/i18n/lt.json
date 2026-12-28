@@ -3753,7 +3753,7 @@
  "srv.home.hdmiDevices": {"from": "{devices} — {port}", "text": "{devices} — {port}"},
  "srv.home.hideAtStartVersions": {"from": "LG's Home can be hidden at start on webOS 9 and 11 only.", "text": "LG Home paslėpti paleidžiant galima tik webOS 9 ir 11."},
  "srv.home.installFailed": {"from": "could not install Glasshouse Home app", "text": "nepavyko įdiegti Glasshouse Home programos"},
- "srv.home.jellyfinBadKey": {"from": "an API key is 32 letters and digits, as Jellyfin shows it", "text": "API raktą sudaro 32 raidės ir skaitmenys, kaip jį rodo Jellyfin"},
+ "srv.home.jellyfinBadKey": {"from": "the API key isn’t valid: copy it exactly as the server shows it", "text": "API raktas netinkamas: nukopijuokite jį tiksliai taip, kaip jį rodo serveris"},
  "srv.home.jellyfinBadUrl": {"from": "the address must start with http:// or https://", "text": "adresas turi prasidėti http:// arba https://"},
  "srv.home.jellyfinCert": {"from": "the server’s HTTPS certificate was not accepted: one it signed itself cannot be checked, so use http:// or a certificate from a public authority such as Let’s Encrypt", "text": "serverio HTTPS sertifikatas nepriimtas: paties pasirašyto sertifikato patikrinti negalima, todėl naudokite http:// arba viešos sertifikavimo įstaigos, pvz., Let’s Encrypt, sertifikatą"},
  "srv.home.jellyfinFull": {"from": "at most {n} servers can be saved", "text": "išsaugotų serverių limitas: {n}"},
