@@ -1,3 +1,4 @@
+[![Latest release](https://img.shields.io/github/v/release/rorygallagher2024/glasshouse)](https://github.com/rorygallagher2024/glasshouse/releases/latest) [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-Donate-yellow.svg)](https://buymeacoffee.com/rorygallagher2024)
 <p align="center"><img src="docs/logo/glasshouse-512.png" width="128" alt="Glasshouse logo: a G whose top is a roof"></p>
 
 # Glasshouse

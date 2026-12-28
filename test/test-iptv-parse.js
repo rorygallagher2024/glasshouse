@@ -5,6 +5,7 @@
 
 var assert = require('assert');
 var parse = require('../server/lib/iptv-parse');
+var iptvCatchup = require('../server/lib/iptv-catchup');
 var toBuffer = require('../server/lib/util').toBuffer;
 
 console.log('Running test-iptv-parse.js ...');
@@ -160,24 +161,33 @@ assert.equal(parse.xtreamArchiveUrl('http://p.test', 'u', 'p', '7', Date.UTC(202
   'http://p.test/timeshift/u/p/60/2026-01-02:03-04/7.ts');
 console.log('  ✓ an archive address names its start in the panel\'s own time, from its clock');
 
-function archiveOf(attrs, url, header) {
-  return readM3u('#EXTM3U ' + (header || '') + '\n#EXTINF:0 ' + attrs + ',Harbour TV\n' + (url || 'http://f.test/hs1/index.m3u8?token=T') + '\n').entries[0].archive;
+function catchupOf(attrs, url, header) {
+  var e = readM3u('#EXTM3U ' + (header || '') + '\n#EXTINF:0 ' + attrs + ',Harbour TV\n' + (url || 'http://f.test/hs1/index.m3u8?token=T') + '\n').entries[0];
+  return { days: e.archive || 0, type: e.catchup ? JSON.parse(e.catchup).type : '' };
 }
-assert.equal(archiveOf('timeshift="7"'), 7);
-assert.equal(archiveOf('tvg-rec="3"'), 3);
-assert.equal(archiveOf('catchup="flussonic" catchup-days="5" tvg-rec="3"'), 5);
-assert.equal(archiveOf('timeshift="7"', 'https://f.test/a/hs1/video.m3u8'), 7);
-assert.equal(archiveOf('tvg-rec="2" catchup="fs"', '', 'catchup="shift"'), 2, 'the entry\'s own kind goes first');
-[archiveOf('timeshift="0"'), archiveOf(''), archiveOf('timeshift="-2"'), archiveOf('catchup="shift" catchup-days="5"'),
-  archiveOf('tvg-rec="2"', '', 'catchup="append"'), archiveOf('timeshift="7" radio="true"'),
-  archiveOf('timeshift="7"', 'http://f.test/index.m3u8'), archiveOf('timeshift="7"', 'http://f.test/live/1.m3u8'),
-  archiveOf('timeshift="7"', 'http://f.test/hs1/mpegts')].forEach(function (days) { assert.strictEqual(days, 0); });
-var programme = Date.UTC(2026, 10, 18, 23, 30);
-assert.equal(parse.flussonicArchiveUrl('http://f.test:81/hs1/index.m3u8?token=T%2F1&nostub=1', programme + 900, 44.5),
+// Days alone on a Flussonic address are its archive; elsewhere they are a shift.
+assert.deepEqual(catchupOf('timeshift="7"'), { days: 7, type: 'flussonic' });
+assert.deepEqual(catchupOf('tvg-rec="3"'), { days: 3, type: 'flussonic' });
+assert.deepEqual(catchupOf('catchup="flussonic" catchup-days="5" tvg-rec="3"'), { days: 5, type: 'flussonic' });
+assert.deepEqual(catchupOf('timeshift="7"', 'https://f.test/a/hs1/video.m3u8'), { days: 7, type: 'flussonic' });
+assert.deepEqual(catchupOf('tvg-rec="2" catchup="fs"', '', 'catchup="shift"'), { days: 2, type: 'fs' }, 'the entry\'s own kind goes first');
+assert.deepEqual(catchupOf('catchup="shift" catchup-days="5"'), { days: 5, type: 'shift' });
+['http://f.test/index.m3u8', 'http://f.test/live/1.m3u8', 'http://f.test/hs1/mpegts'].forEach(function (url) {
+  assert.deepEqual(catchupOf('timeshift="7"', url), { days: 7, type: 'shift' }, url);
+});
+[catchupOf('timeshift="0"'), catchupOf(''), catchupOf('timeshift="-2"'), catchupOf('tvg-rec="2"', '', 'catchup="append"'),
+  catchupOf('timeshift="7" radio="true"')].forEach(function (c) { assert.deepEqual(c, { days: 0, type: '' }); });
+var programme = Date.UTC(2026, 10, 18, 23, 30), flussonic = { type: 'flussonic', seconds: 7 * 86400 };
+function flussonicArchive(url, startMs, minutes) {
+  var r = iptvCatchup.archiveUrl(flussonic, url, startMs, startMs + minutes * 60000, startMs + 86400000, { offsetMin: 0 });
+  return r && r.url;
+}
+assert.equal(flussonicArchive('http://f.test:81/hs1/index.m3u8?token=T%2F1&nostub=1', programme, 45),
   'http://f.test:81/hs1/index-1795044600-2700.m3u8?token=T%2F1&nostub=1');
-assert.equal(parse.flussonicArchiveUrl('https://f.test/a/hs1/mono.m3u8', programme, 60), 'https://f.test/a/hs1/mono-1795044600-3600.m3u8');
-['http://f.test/hs1/mpegts', 'http://f.test/1.m3u8', 'http://f.test/?u=http://o.test/hs1/index.m3u8', 'rtmp://f.test/hs1/index.m3u8', '', null].forEach(function (url) {
-  assert.strictEqual(parse.flussonicArchiveUrl(url, programme, 60), null);
+assert.equal(flussonicArchive('https://f.test/a/hs1/mono.m3u8', programme, 60), 'https://f.test/a/hs1/mono-1795044600-3600.m3u8');
+['http://f.test/1', 'rtmp://f.test/hs1/index.m3u8'].forEach(function (url) {
+  var conf = iptvCatchup.fromAttrs({ timeshift: '7' }, null, url);
+  assert.notEqual(conf && conf.type, 'flussonic', url);
 });
 console.log('  ✓ M3U: days of archive on a Flussonic address, and a programme\'s own address on the same host with the same query');
 

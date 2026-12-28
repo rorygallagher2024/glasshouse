@@ -586,11 +586,43 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   so it can be an hour out for a day after a change to or from summer time.
   The length is the guide's and five minutes. Home plays it in the TV's own
   player, which seeks within an HLS archive; elsewhere a seek opens the
-  address again from that minute. An M3U channel's archive is played from a
-  Flussonic server only: its live `/channel/index.m3u8` (or `video.m3u8`,
-  `mono.m3u8`) becomes `index-START-LENGTH.m3u8`, in seconds and UTC, on the
-  same host with the same query. An entry or a header naming another kind of
-  `catchup` has no archive.
+  address again from that minute.
+- **An M3U's own catch-up** (`lib/iptv-catchup.js`, after
+  [webos-iptv-player](https://github.com/lennylxx/webos-iptv-player/blob/main/docs/catchup-formats.md)).
+  The reader takes `catchup`/`catchup-type`, `catchup-source`,
+  `catchup-days`, `catchup-time`, `timeshift`, `tvg-rec`,
+  `catchup-correction` and `catchup-enable` from each `#EXTINF`, the
+  `#EXTM3U` line's as defaults; once any channel names its own, the header's
+  is dropped for those that do not (the worker, which writes the entries
+  first). The days go to `index.tsv`'s archive column with flag `c`, and the
+  settings, as JSON, beside the link (`<key>.catchup` in `urls.tsv`, then
+  `catchup` in `streams`), as private as it. `vod`, `{catchup-id}` and a
+  start named only to the hour or day are left out, so such a channel has
+  no archive, as before. An archive address on the TV itself is refused
+  (`allowLoopback`). `/api/iptv/catchup` fills the template or rule for
+  the programme, up to now for one still on, with the TV's own UTC offset
+  for date parts (`lib/history`'s, else node's), and says `open` for an
+  address that runs on into live (`shift`, `archive`, `timeshift`, a
+  template with no end): Home ends a programme there itself, and a part of
+  Start over that ended at now is followed by the next from where it
+  stopped while that is over 30 s behind live. A channel naming only its days on a Flussonic address (`/channel/index.m3u8`, `video.m3u8`, `mono.m3u8`) is read as `flussonic`: `index-START-LENGTH.m3u8` on the same host with the same query, a few minutes past the guide's end as on Xtream. Such a channel is `catchup`
+  in the lineup: Home pauses it by pausing the picture and going on from
+  the archive at that moment, at least 30 s back as an archive lags live,
+  and Rewind (key 412) goes back from live the same way, 10 s a press as on the stick, Left and Right
+  staying the channel list's; it is not recorded to the USB stick, nor offered On demand. A Flussonic DASH archive plays through `home-iptv-dash.js` with the
+  channel's DRM.
+- **A stream's own DVR window.** Whatever Timeshift (which is the USB
+  recording's alone) is set to, a live HLS or DASH
+  stream that the TV's player or Shaka plays with a window of two
+  minutes or more (the `<video>`'s `seekable`, or Shaka's `seekRange()`
+  where Shaka plays it: under Media Source, Chromium before 62 has no
+  `setLiveSeekableRange`, so `seekable` there is only what is buffered) (ordinary live HLS keeps about one), and no recording or catch-up of its own, pauses, and
+  Rewind and Fast-forward (412, 417) move 10 s a press in that range in the player as it is;
+  the band's dot, dragged with the pointer, or a click on its bar, goes to
+  that moment (`seekToPct`, for the USB recording and the archive too), and
+  its OK, also sent as a key, is ignored for 1.5 s so it does not pause or
+  open the menu; Back
+  behind live seeks to its end.
 - **Recordings** (`lib/iptv-recordings.js`, `lib/iptv-record-worker.js`).
   `recordings.json` lists what is recorded or set to be; one is started 30 s
   before its programme and runs to 5 minutes past its end, one at a time.

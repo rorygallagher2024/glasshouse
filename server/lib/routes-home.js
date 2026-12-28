@@ -710,7 +710,8 @@ function handleIptvRoute(req, res, u, pathname) {
       return iptvModule.catchupUrl(String(qs.pl || ''), String(qs.key || ''), Number(qs.start), Number(qs.end), function (stream) {
         if (!stream) return send(res, 404, JSON.stringify({ ok: false, error: 'no-archive' }));
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-        res.end(JSON.stringify({ ok: true, url: stream.url, format: stream.format, account: stream.account, maxConnections: stream.maxConnections }));
+        res.end(JSON.stringify({ ok: true, url: stream.url, format: stream.format, account: stream.account, maxConnections: stream.maxConnections,
+          dash: stream.dash || null, open: stream.open === true }));
       });
     }
     if (pathname === '/api/iptv/relay') {

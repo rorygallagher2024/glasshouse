@@ -74,6 +74,7 @@ function home(keys, numbers, configure) {
         play: function (it, muted, onState) { stream.item = it; stream.onState = onState; x.played.push(it.key); },
         playCatchup: noop,
         resumePause: function () { return false; },
+        dvrRange: function () { return null; },
         returnLive: function () { x.returnedLive++; stream.pauseJob = null; stream.timeshift = stream.paused = false; },
         holdTuner: function () { return false; }, stop: function () { stream.item = stream.pauseJob = null; stream.timeshift = false; } };
     }, bufferedAhead: function () { return 0; }, createCushionMemo: function () { return {}; } },

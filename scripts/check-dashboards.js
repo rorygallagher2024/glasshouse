@@ -7372,6 +7372,14 @@ async function visitHomeInternetTv(browser, base, problems) {
     const bandBefore = await bandUp();
     await page.mouse.click(640, 300);
     await page.waitForSelector(bandBefore ? '#player:not(.band)' : '#player.band', { timeout: 3000 }).catch(() => fail('a click no longer shows or hides the banner'));
+    // The pointer moved shows it, but not the little that pressing OK moves it.
+    if (await bandUp()) await key(13);
+    await page.waitForSelector('#player:not(.band)');
+    await page.mouse.move(644, 303);
+    await page.waitForTimeout(100);
+    if (await bandUp()) fail('a shake of the pointer showed the banner');
+    await page.mouse.move(760, 300);
+    await page.waitForSelector('#player.band', { timeout: 3000 }).catch(() => fail('moving the pointer did not show the banner'));
     if (await bandUp()) await key(13);
     // The Guide button is the page's to act on under webOS 2 alone.
     await key(458);
@@ -7640,9 +7648,10 @@ async function visitHomeInternetTv(browser, base, problems) {
       await page.evaluate(() => {
         const gl = WebGLRenderingContext.prototype;
         window.wires = 0;
+        window.lastWire = 0;
         for (const how of ['drawArrays', 'drawElements']) {
           const draw = gl[how];
-          gl[how] = function (...of) { window.wires++; return draw.apply(this, of); };
+          gl[how] = function (...of) { window.wires++; window.lastWire = performance.now(); return draw.apply(this, of); };
         }
       });
       const wiresSince = seen => page.waitForFunction(seen => window.wires > seen, seen, { timeout: 4000 }).catch(() => fail('the drawing did not move'));
@@ -7651,12 +7660,23 @@ async function visitHomeInternetTv(browser, base, problems) {
       await page.waitForSelector('#stage.playing.guiding .gr.focus', { timeout: 4000 });
       if (await page.locator('.rscene').count() !== 1 || !await page.locator('.rscene').isVisible() || await page.locator('#preview').isVisible()) fail('the drawing did not stay behind the guide');
       if (await page.locator('#radioArt .rnp').isVisible()) fail('the radio screen\'s words stayed behind the guide');
-      // Behind the guide, a list, Glasshouse Bar or another window it goes on at half size, and at full size after.
-      const sized = (width, when) => page.waitForFunction(width => document.querySelector('#radioArt .rscene').width === width, width, { timeout: 4000 })
-        .catch(() => fail('the drawing was not ' + width + ' wide ' + when));
-      const goesOn = async () => wiresSince(await page.evaluate(() => window.wires));
-      await sized(960, 'behind the guide');
-      await goesOn();
+      // Behind the guide, a list, Glasshouse Bar or another window it fades out and pauses at full size, then resumes after.
+      const fullSize = async when => {
+        if (await page.evaluate(() => document.querySelector('#radioArt .rscene').width) !== 1920) fail('the drawing left full size ' + when);
+      };
+      const paused = async when => {
+        await page.waitForFunction(() => {
+          const c = document.querySelector('#radioArt .rscene');
+          return c && c.style.opacity === '0' && performance.now() - window.lastWire > 220;
+        }, null, { timeout: 4000 }).catch(() => fail('the drawing did not pause ' + when));
+        await fullSize(when);
+      };
+      const goesOn = async when => {
+        await wiresSince(await page.evaluate(() => window.wires));
+        if (await page.evaluate(() => document.querySelector('#radioArt .rscene').style.opacity) !== '') fail('the drawing stayed dimmed ' + when);
+        await fullSize(when);
+      };
+      await paused('behind the guide');
       if (!await page.evaluate(() => document.documentElement.classList.contains('see-through'))) fail('the banner and menus\' own transparency was not on');
       const header = await page.evaluate(() => {
         const clock = document.getElementById('gClock'), body = document.getElementById('gBody');
@@ -7667,18 +7687,16 @@ async function visitHomeInternetTv(browser, base, problems) {
       if (!header.visible || header.rows !== (view === 'compact' ? 9 : 8)) fail('wrong guide header over radio in ' + view);
       await key(461);
       if (await page.locator('#gClock').isVisible()) fail('the guide clock remained over playback');
-      await sized(1920, 'after the guide');
+      await goesOn('after the guide');
       await key(37);
       await page.waitForSelector('#player.list', { timeout: 4000 });
-      await sized(960, 'behind the channel list');
-      await goesOn();
+      await paused('behind the channel list');
       await key(461);
-      await sized(1920, 'after the channel list');
-      await page.evaluate(() => { document.hasFocus = () => false; });
-      await sized(960, 'behind another window');
-      await goesOn();
-      await page.evaluate(() => { delete document.hasFocus; });
-      await sized(1920, 'with nothing over it');
+      await goesOn('after the channel list');
+      await page.evaluate(() => { document.hasFocus = () => false; window.dispatchEvent(new Event('blur')); });
+      await paused('behind another window');
+      await page.evaluate(() => { delete document.hasFocus; window.dispatchEvent(new Event('focus')); });
+      await goesOn('with nothing over it');
       // Right goes through the radio screens and saves each; Left still opens the channel list.
       const all = ['nowPlaying', 'wireframe', 'waveform', 'logo', 'text', 'black'], from = all.indexOf(view === 'detailed' ? 'waveform' : 'wireframe');
       const logo = await page.locator('#radioArt .rnp-logo').count() === 1;

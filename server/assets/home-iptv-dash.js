@@ -550,10 +550,25 @@
       unloadClient();
     }
 
+    /*
+     * A live stream's window in Shaka, { start, end } in the <video>'s seconds, or
+     * null. Its seekable is only what Media Source holds on the TV's Chromium (53
+     * on webOS 4, before setLiveSeekableRange), half a minute of a DVR window.
+     */
+    function seekRange() {
+      var p = player;
+      try {
+        if (!p || destroying || (p.isLive && !p.isLive())) return null;
+        var r = p.seekRange && p.seekRange();
+        return r && isFinite(r.start) && isFinite(r.end) && r.end > r.start ? { start: r.start, end: r.end } : null;
+      } catch (e) { return null; }
+    }
+
     return {
       open: open,
       release: release,
       whenIdle: whenIdle,
+      seekRange: seekRange,
       // The DRM playing, as its maker names it, or ''.
       label: function () { return label; }
     };

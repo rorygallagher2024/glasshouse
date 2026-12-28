@@ -524,6 +524,9 @@
       muted: true, retryTimer: null, tries: 0, everPlayed: false, lostAt: 0, openedAt: 0, full: false,
       recordingClock: 0, soundResume: null, recordingPlace: null,
       timeshift: false, liveStream: null, pauseJob: null, paused: false, pausedAt: 0, behindMs: 0, capacity: null, tsTimer: null, tsUrl: '', noPauseAt: 0,
+      // livePause: when live TV was paused to go on from the playlist's own archive (catch-up); archiveBehind: seconds
+      // back Rewind has asked for, from live, before the archive opens; dvr: paused or moved in the stream's own DVR window.
+      livePause: 0, archiveBehind: 0, dvr: false,
       // seekTo: seconds behind live the next open starts at; seekTarget: where left and right are heading; kept: seconds the stick holds.
       seekTo: null, seekTarget: null, seekTimer: null, kept: null,
       // engine: 'mse' (Home's own player, mpegts.js) or 'native' (the TV's); mse: the mpegts.js player.
@@ -670,6 +673,8 @@
       tvStream.seekTimer = null;
       tvStream.seekTo = tvStream.seekTarget = tvStream.kept = null;
       tvStream.catchup = null;
+      tvStream.livePause = tvStream.archiveBehind = 0;
+      tvStream.dvr = false;
     }
 
     /*
@@ -1719,6 +1724,9 @@
         clearTimeout(tvStream.tsTimer);
         tvStream.tsTimer = null;
       }
+      // A live pause from the archive or the DVR window ends too: the reconnect opens the channel live.
+      tvStream.livePause = tvStream.archiveBehind = 0;
+      tvStream.dvr = false;
       // Every reconnect asks past a copy of the playlist a CDN may be holding.
       tvStream.pastCache = true;
       // Recovering, a preview is not playing: OK opens the player afresh rather than adopting it.
@@ -1775,7 +1783,9 @@
         if (gen !== tvStream.gen) return;
         if (!r || !r.ok || !r.url) return say('failed', r && r.error);
         tvStream.account = !!r.account;
-        tvStream.format = r.format === 'ts' ? 'MPEG-TS' : 'HLS';
+        tvStream.format = r.format === 'ts' ? 'MPEG-TS' : r.format === 'dash' ? 'DASH' : 'HLS';
+        // An M3U's archive that plays on into live from its start (lib/iptv-catchup): its programme's end is Home's to find.
+        if (tvStream.catchup) tvStream.catchup.open = r.open === true;
         var v = deps.videoEl();
         v.muted = false;
         v.defaultMuted = false;
@@ -1809,6 +1819,27 @@
         deps.wallVideoYield();
         tvStream.claim = gen;
         tvStream.engine = 'native';
+        if (r.format === 'dash' && dash) {
+          // A Flussonic DASH archive, with the channel's DRM (home-iptv-dash.js).
+          return dash.whenIdle(function () {
+            if (gen !== tvStream.gen) return;
+            dash.open(v, r.url, r.dash || {}, {
+              engine: function (name) { if (gen === tvStream.gen) tvStream.engine = name; },
+              playNow: function () {
+                if (gen !== tvStream.gen) return;
+                var p = v.play();
+                if (p && p.then) p.then(null, function () {});
+              },
+              event: function (name, detail) { if (gen === tvStream.gen) streamEvent(name, detail || {}); },
+              failed: function (permanent, detail) {
+                if (gen !== tvStream.gen) return;
+                tvStream.playing = false;
+                streamEvent('catchup-failed', { detail: String(detail || '').slice(0, 20) });
+                say('failed');
+              }
+            });
+          });
+        }
         v.src = r.url;
         v.load();
         var played = v.play();
@@ -1868,6 +1899,8 @@
       catchupPosition: catchupPosition,
       catchupSeek: catchupSeek,
       catchupPause: catchupPause,
+      // A DASH stream's own window where Shaka plays it (home-iptv-dash.js), or null: the <video>'s seekable is then too short.
+      dvrRange: function () { return tvStream.engine === 'shaka' && dash ? dash.seekRange() : null; },
       tracks: function () {
         var l = /** @type {any} */ (tracks.list(deps.videoEl()));
         if (tvStream.serverTracks) {

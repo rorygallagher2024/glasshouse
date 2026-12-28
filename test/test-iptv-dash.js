@@ -228,6 +228,8 @@ function fakeShaka() {
   };
   Player.prototype.addEventListener = function (n, f) { this.listeners[n] = f; };
   Player.prototype.getDrmInfo = function () { return { keySystem: this.configured[0].drm.preferredKeySystems[0] }; };
+  Player.prototype.isLive = function () { return this.live !== false; };
+  Player.prototype.seekRange = function () { return this.range || { start: 0, end: 0 }; };
   s.ns = { Player: Player, polyfill: { installAll: function () { s.installed++; } }, net: { NetworkingEngine: { RequestType: { MANIFEST: 0, SEGMENT: 1, LICENSE: 2 } } },
     util: { Error: { Severity: { RECOVERABLE: 1, CRITICAL: 2 } } } };
   return s;
@@ -251,6 +253,13 @@ function fakeShaka() {
   sp.pending.load.ok();
   assert.deepEqual([out.played, p.label()], [1, 'Widevine']);
   assert.deepEqual(out.events, [['drm-ready', 'Widevine']]);
+  // A live stream's window is Shaka's own, not the <video>'s seekable.
+  assert.equal(p.seekRange(), null, 'none yet');
+  sp.range = { start: 1000, end: 2420 };
+  assert.deepEqual(p.seekRange(), { start: 1000, end: 2420 });
+  sp.live = false;
+  assert.equal(p.seekRange(), null, 'a stream that is not live has none');
+  sp.live = true;
   // A licence server's 403 is the channel's for good; a network error is a reconnect's.
   sp.listeners.error({ detail: { severity: 1, category: 1, code: 1001 } });
   assert.equal(out.failed, undefined, 'a recoverable error is Shaka\'s');
@@ -425,6 +434,35 @@ function fakeShaka() {
   assert.ok(released >= 2, 'its player let go with the stream');
   player.stop();
   console.log('  ✓ Home\'s player opens a DASH channel, says a DRM failure at once, and reconnects anything else');
+})();
+
+// A Flussonic DASH archive from an M3U's own catch-up plays through the same player, with the channel's DRM.
+(function () {
+  var opened = [];
+  var fake = { open: function (v, url, conf, h) { opened.push({ url: url, conf: conf, h: h }); }, release: function () {}, whenIdle: function (cb) { cb(); }, label: function () { return ''; } };
+  var store = { getItem: function () { return null; }, setItem: function () {} };
+  var asked = [];
+  var player = homeIptv.create({
+    storage: store, dash: fake,
+    videoEl: function () { return { muted: false, buffered: { length: 0 }, currentTime: 0, play: function () {}, load: function () {}, pause: function () {} }; },
+    holdEl: function () { return null; },
+    getJson: function (url, cb) { asked.push(url); cb({ ok: true, url: 'http://a/ch/archive-1-3600.mpd', format: 'dash', dash: { drm: 'widevine', license: 'https://l/wv' }, open: false }); },
+    postJson: function () {},
+    isFullOpen: function () { return true; },
+    releaseVideo: function () { player.releaseMse(); },
+    wallVideoYield: function () {},
+    checkProtected: function () {}
+  });
+  var states = [];
+  player.playCatchup({ pl: 'pl1', key: 'm1' }, { start: 1000, end: 3601000, title: 'Prog' }, 0, function (s) { states.push(s); });
+  assert.ok(/^\/api\/iptv\/catchup\?pl=pl1&key=m1&start=1000&end=3601000$/.test(asked[0]), asked[0]);
+  assert.equal(player.state.format, 'DASH');
+  assert.deepEqual([opened[0].url, opened[0].conf], ['http://a/ch/archive-1-3600.mpd', { drm: 'widevine', license: 'https://l/wv' }]);
+  assert.strictEqual(player.state.catchup.open, false);
+  opened[0].h.failed(true, 'licence-403');
+  assert.deepEqual(states, ['failed'], 'an archive is not reconnected');
+  player.stop();
+  console.log('  ✓ an M3U\'s DASH archive plays through the DASH player, with the channel\'s DRM');
 })();
 
 console.log('ALL test-iptv-dash.js assertions passed!\n');

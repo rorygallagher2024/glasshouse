@@ -56,7 +56,7 @@
       return { label: t('tv.iptv.pause', 'Timeshift'), value: value, cls: mode === 'off' ? 'off' : 'on',
         act: 'iptvPause', next: mode === 'off' ? 'demand' : mode === 'demand' ? 'always' : 'off',
         press: t('tv.press.change', 'Press OK to change'),
-        hint: t('home.tv.pauseModeDesc', 'On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only.') };
+        hint: t('home.tv.pauseModeDesc', 'Only for pausing from a USB stick: channels whose M3U declares catch-up, or whose stream keeps its own past, pause without this setting. On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only.') };
     }
 
     function rows(d) {

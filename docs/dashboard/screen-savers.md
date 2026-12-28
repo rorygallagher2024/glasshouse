@@ -48,9 +48,9 @@ Fireworks, Pelagia and Tesseract need webOS 3 or later. A screen saver your TV c
 
     <span id="pelagia"></span>**Pelagia**<br>Four jellyfish in dark water
 
--   ![Bokeh screen saver: soft circles of light](../screenshots/screensaver-bokeh.png)
+-   ![Bokeh screen saver: blue, gold and red lights at different depths](../screenshots/screensaver-bokeh.png)
 
-    <span id="bokeh"></span>**Bokeh**<br>Soft circles of light, drifting in and out
+    <span id="bokeh"></span>**Bokeh**<br>City lights drifting in and out of focus
 
 -   ![Filament screen saver: swarms of light circling and trailing across black](../screenshots/screensaver-filament.png)
 
