@@ -366,20 +366,29 @@ function readSaver(root, name) {
   // added on the TV does past the screen is noted under it, not refused.
   var sources = [];
   for (var k = 0; k < files.length; k++) {
-    if (!/\.qml$/i.test(files[k].rel)) continue;
-    var full = path.join(dir, files[k].rel);
+    var rel = files[k].rel;
+    var isQml = /\.qml$/i.test(rel);
+    var isWebCode = !root.builtin && /\.(?:js|html?)$/i.test(rel);
+    if (!isQml && !isWebCode) continue;
+    var full = path.join(dir, rel);
     var stamp = files[k].size + ':' + files[k].mtime + ':' + (have || 0);
     var seen = qmlChecked[full];
     if (!seen || seen.stamp !== stamp) {
       var src;
       try { src = fs.readFileSync(full, 'utf8'); }
       catch (err4) { return problem(msg('srv.saver.unreadable', 'Its folder could not be read: {error}', { error: err4.message })); }
-      seen = qmlChecked[full] = { stamp: stamp, wrong: qmlcheck.problem(src, files[k].rel, have || 0), src: root.builtin ? '' : src };
+      seen = qmlChecked[full] = { stamp: stamp, wrong: isQml ? qmlcheck.problem(src, rel, have || 0) : '', src: root.builtin ? '' : src };
     }
     if (seen.wrong) return problem(seen.wrong);
     sources.push(seen.src);
   }
-  if (!root.builtin) e.cautions = qmlcheck.reaches(sources.join('\n'));
+  if (!root.builtin) {
+    e.cautions = qmlcheck.reaches(sources.join('\n'));
+    if (e.kind === 'web') {
+      var netNote = msg('srv.saver.reachNetwork', 'It reaches the network.');
+      if (e.cautions.indexOf(netNote) === -1) e.cautions.unshift(netNote);
+    }
+  }
   return e;
 }
 

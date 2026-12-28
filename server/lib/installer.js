@@ -530,6 +530,10 @@ function inspectData(file, member, opts, cb) {
       a.title = short(j.title) || e.appId;
       a.version = short(j.version, 64);
       a.icon = short(j.icon) || null;
+      if (opts.addon) {
+        a.type = short(j.type, 32) || null;
+        a.main = short(j.main, 256) || null;
+      }
     } else if (e.tag === 'addonjson') {
       addonJson[e.appId] = body.toString('utf8');
     }

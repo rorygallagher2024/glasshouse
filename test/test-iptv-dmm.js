@@ -76,6 +76,7 @@ function runWorker(dir, name, job, source, curl, cb) {
   job.ua = UA;
   job.clients = [curl];
   job.requestGapMs = 0;
+  job.allowLoopback = true;
   child.stdin.write(JSON.stringify(job) + '\n');
 }
 

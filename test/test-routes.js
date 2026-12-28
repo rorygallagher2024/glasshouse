@@ -379,7 +379,8 @@ function createMockRes(cb) {
     return routes.validateSettings({ mqtt: m, device: { id: 'lg' } }).errors.join();
   }
   assert.strictEqual(errors({ host: 'broker.home', port: 8883, tls: true }), '', 'left as it is');
-  assert.strictEqual(errors({ host: ' broker.home ', port: 8884, tls: true, username: 'other' }), '');
+  assert.strictEqual(errors({ host: ' broker.home ', port: 8883, tls: true, username: 'other' }), '');
+  assert.ok(/password too/.test(errors({ host: 'broker.home', port: 8884, tls: true })), 'another port');
   assert.ok(/password too/.test(errors({ host: 'other.home', port: 8883, tls: true })), 'another address');
   assert.ok(/password too/.test(errors({ host: 'broker.home', port: 1883 })), 'or in the clear');
   assert.ok(/password too/.test(errors({ host: 'broker.home', port: 8883, tls: true, tlsRejectUnauthorized: false })), 'or with the certificate unchecked');

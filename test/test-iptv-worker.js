@@ -49,7 +49,7 @@ function readGuides(names, channels, then) {
     assert.equal(code, 0);
     then(function (name) { return fs.readFileSync(path.join(out, name), 'utf8'); });
   });
-  worker.stdin.write(JSON.stringify({ type: 'guide', tmp: out, urls: names.map(function (n) { return url + n + '.xml'; }), clients: [curl], channels: channels, archive: {} }) + '\n');
+  worker.stdin.write(JSON.stringify({ type: 'guide', tmp: out, urls: names.map(function (n) { return url + n + '.xml'; }), clients: [curl], channels: channels, archive: {}, allowLoopback: true }) + '\n');
 }
 
 function shareList(done) {

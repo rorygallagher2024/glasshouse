@@ -1758,7 +1758,7 @@ function renderHomeLauncher() {
   // Held to what installing an app from a file is.
   const uploadOff = st.launcherUpload === false;
   q('home-launcher-upload-off').hidden = !uploadOff;
-  if (uploadOff) q('home-launcher-pick').disabled = true;
+  if (uploadOff) ['home-launcher-pick', 'home-launcher-save'].forEach(id => { const b = q(id); if (b) b.disabled = true; });
   const url = q('home-launcher-url');
   const ownWeb = kept.filter(l => l.id === 'own' && l.kind === 'web')[0];
   if (url && ownWeb && !url.value && document.activeElement !== url) url.value = ownWeb.address;
