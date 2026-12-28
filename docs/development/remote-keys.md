@@ -10,12 +10,12 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 
 | Remote tab key | webOS 4–10 | webOS 11 | Home Assistant | Remotes |
 | :------------- | :--------- | :------- | :------------- | :------ |
-| Netflix | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| Netflix | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR24, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | Prime Video | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
-| Disney+ | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N |
-| LG Channels | yes | yes (where listed) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23 |
+| Disney+ | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR24, MR24N, MR23, MR22N, MR21N |
+| LG Channels | yes | yes (where listed) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24, MR24N, MR23 |
 | TV (LG Channels) | yes | yes (where listed) | – | – |
-| Rakuten TV | yes | yes (where listed) | yes | MR25GA, MR24N, MR23, MR22N, MR21N |
+| Rakuten TV | yes | yes (where listed) | yes | MR25GA, MR24, MR24N, MR23, MR22N, MR21N |
 | Movies | yes | yes (where listed) | yes | MR20, MR19 |
 | Hulu | yes | yes (where listed) | – | – |
 | BBC iPlayer | yes | yes (where listed) | – | – |
@@ -31,7 +31,7 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | YouTube | – | yes (where listed) | – | MR26GABR, MR26GC |
 | VK Video | – | yes (where listed) | – | MR26GA |
 | Premier | – | yes (where listed) | – | MR26GA |
-| Alexa | yes | yes (blocks Alexa) | yes | MR25GA, MR24N, MR23, MR22N, MR21N |
+| Alexa | yes | yes (blocks Alexa) | yes | MR25GA, MR24, MR24N, MR23, MR22N, MR21N |
 | Google Assistant | yes | yes (where listed) | yes | MR22N, MR21N |
 | Yandex Alice | yes | yes (where listed) | – | – |
 | Microphone | yes | yes (where listed) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
@@ -62,7 +62,7 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | Recent | yes | – | – | – |
 | Guide | yes | yes | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | Input | yes | yes (key handler patch) | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
-| Settings | yes | yes (where listed) | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| Settings | yes | yes (where listed) | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR24, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | TV | yes | yes (where listed) | – | – |
 | Search | yes | yes (where listed) | – | – |
 | Info | yes | yes (where listed) | – | – |
@@ -71,6 +71,10 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | Green | yes | yes (observes presses) | yes | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | Yellow | yes | yes (observes presses) | yes | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | Blue | yes | yes (observes presses) | yes | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| Extra button 1 | learned | learned | assignable | – |
+| Extra button 2 | learned | learned | assignable | – |
+| Extra button 3 | learned | learned | assignable | – |
+| Extra button 4 | learned | learned | assignable | – |
 | F1 | yes | – | – | – |
 | F2 | yes | – | – | – |
 | F3 | yes | – | – | – |
@@ -83,6 +87,8 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | F10 | yes | – | – | – |
 | F11 | yes | – | – | – |
 | F12 | yes | – | – | – |
+
+See [Remote in detail](details/remote.md#mr24-buttons-dropped-by-firmware) for the MR24 radio fallback.
 
 ## Technical reference
 
@@ -164,6 +170,10 @@ LG's codes and Qt keys below are as read on an OLED48C56LB (webOS 10.3.0). "–"
 | `green` | `IR_KEY_GREEN` | 407 (399) | `Key_webOS_Green` | – | observed evdev press |
 | `yellow` | `IR_KEY_YELLOW` | 408 (400) | `Key_webOS_Yellow` | – | observed evdev press |
 | `blue` | `IR_KEY_BLUE` | 409 (401) | `Key_webOS_Blue` | – | observed evdev press |
+| `custom1` | – | – | – | – | learned hidraw code |
+| `custom2` | – | – | – | – | learned hidraw code |
+| `custom3` | – | – | – | – | learned hidraw code |
+| `custom4` | – | – | – | – | learned hidraw code |
 | `kbdF1` | – | – | `Key_F1` | – | – |
 | `kbdF2` | – | – | `Key_F2` | – | – |
 | `kbdF3` | – | – | `Key_F3` | – | – |

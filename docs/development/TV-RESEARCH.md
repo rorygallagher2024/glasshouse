@@ -2735,6 +2735,37 @@ rebooted, through a night in standby. lginput2's luna methods include
 `enableLoggingMotion`, `getSensorData` and `enablePrintRfStatus`, none of which
 Glasshouse calls; `getConnectionStatus` and `getDeviceInfo` left it at 0%.
 
+## Magic Remote buttons dropped by LG on webOS 5.6 (CX)
+
+On an LG CX running webOS 5.6 with Node 8.12 and Glasshouse running as root,
+the handset reported **LGE MR24**. Disney+, LG Channels, Rakuten TV and
+Alexa produced neither a Linux input event nor an `lginput2` log line.
+`/usr/sbin/lginput2` contained `KEY_NETFLIX` and lacked names for the four
+buttons. LG's XKB key table lacked Disney+, LG Channels and Rakuten TV.
+Sending Linux code 1042 on `LGE RCU` had no effect.
+
+The handset's hidraw node carried 20-byte reports with ID `0xfd`. In a
+held report, byte 17 was `0x80`. Byte 18 identified Disney+ (`0x31`),
+LG Channels (`0x48`), Rakuten TV (`0x49`), Alexa (`0x0c`) or Netflix
+(`0x56`). The pointer's wake also briefly produced `0x31`, `0x3e` and
+`0x3f`.
+
+The fallback requires the Netflix marker in both the driver and XKB table
+as positive evidence. A native driver name vetoes each corresponding
+button. An XKB entry also vetoes Disney+, LG Channels or Rakuten TV. The
+Alexa entry can exist without a producer, so the driver name decides it.
+Only one sysfs device with the exact `HID_NAME` is accepted. Reads are
+nonblocking and report buffers are cleared immediately. Only the ID,
+length and two key bytes inform gestures.
+
+A gesture needs at least three consecutive held reports over at least
+100 ms, with gaps of at most 150 ms. Opening the device and seeing either
+pointer marker (`0x3e`, `0x3f`) each start a 250 ms quiet period. A
+short press needs a zero flag with the same button code or a zero code.
+The release patterns, timing thresholds and behavior on wake and re-pair
+still need validation on the handset. The CX measurements cover the
+press and pointer markers.
+
 ## Magic Remote input and firmware (webOS 10.3.1)
 
 An MR24N and an MR25GA (`AKB76046605`) were tested on the same TV running

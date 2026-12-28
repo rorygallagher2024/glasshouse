@@ -371,4 +371,26 @@ step('every control is carried by a backup or left out for a reason', function (
   done();
 });
 
+step('a backup restores the local remote layout before the key assignments', function (done) {
+  var tv = fakeTv({ settings: {}, keys: { custom1: null } });
+  tv.holds = { custom1: null };
+  var remoteLearn = require('../server/lib/remotelearn');
+  tv.use();
+  remoteLearn.init({
+    stateDir: '/unused', keys: [{ key: 'custom1', radioOnly: true }], name: function () { return 'LGE MR24'; },
+    read: function () { return 'null'; }, changed: function () { tv.controls.push(['remoteLayout']); },
+    write: function () {}, firmware: function () { return '05.50.70'; }
+  });
+  var entry = { id: 'MR24', title: 'MR24', names: ['LGE MR24'], firmware: '05.50.70',
+    radio: { custom1: 130 }, labels: { custom1: 'My button' }, positions: {} };
+  backup.restore({ format: 'glasshouse-backup', version: 1, settings: {
+    remoteKeys: { custom1: 'netflix' }, remoteHolds: { custom1: 'youtube' }, remoteLayout: entry
+  } }, function (r) {
+    assert.ok(r.ok);
+    assert.deepEqual(remoteLearn.feature().backup().labels, entry.labels);
+    assert.deepEqual(tv.controls, [['remoteLayout'], ['remoteKey', 'custom1', 'open', 'netflix'], ['remoteHold', 'custom1', 'open', 'youtube']]);
+    done();
+  });
+});
+
 next();

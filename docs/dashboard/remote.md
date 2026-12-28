@@ -18,6 +18,20 @@ When Glasshouse recognises a single [remote model](../development/remotes.md), t
 
 ![Magic Remote layouts for MR18, MR19, MR20, MR22N, MR24N, MR25GA and the Russian MR26GA](../screenshots/remote-models.png)
 
+Changed keys are grouped at the top of the list, under **Changed**, which can be folded away.
+
+### Adjust the drawing
+
+Where the drawing does not match the remote, press **Adjust** below it, then select a button:
+
+* **A different button is here:** press the button that belongs there.
+* **It is labelled differently:** type the name printed on the remote.
+* **As recognised:** undo both. Assignments stay.
+
+**Learn an extra button** adds a button missing from the picture. It is assigned like any other, under **Other keys**. Removing it also removes its assignments.
+
+**Button recognition** opens a full-screen view that flashes each recognised button. **Configure this button** jumps to its assignments; **Done** returns to them.
+
 ### Press and hold {#hold}
 
 On webOS 4 to 10, most buttons can do one thing when pressed and another when held.
@@ -77,6 +91,8 @@ Tick the outputs to go through under **Sound output key settings**. Each press m
 ### Which buttons are listed
 
 You see the buttons on your own remotes, under the names printed on them. Switch off **Display only buttons for your remote** to see the others.
+
+Some TVs also offer MR24 buttons their firmware drops. Wake the Magic Remote if these [shortcuts](../development/details/remote.md#mr24-buttons-dropped-by-firmware) are missing.
 
 ??? note "About particular buttons"
 

@@ -2262,7 +2262,35 @@
   <details class="pv-d" id="disc-remotekeys" open hidden>
     <summary><span data-t="apps.remoteKeys">Remote keys</span> <span class="cur" id="apps-rk-summary"></span></summary>
     <div class="pv-sub" data-t="apps.remoteKeys.desc">What a key on the remote does: as LG has it, nothing, or opening an app or input instead.</div>
+    <div id="rk-adjust-bar" class="rk-adjust-bar" hidden>
+      <div>
+        <strong data-t="remote.adjust.on">You are adjusting the drawing</strong>
+        <p class="sub" data-t="remote.adjust.hint">Tap a button that does not match your remote.</p>
+      </div>
+      <button type="button" class="pill" onclick="rkTestButtons()" aria-haspopup="dialog" data-t="remote.learn.start">Button recognition</button>
+      <button type="button" class="pill on" onclick="rkSetAdjust(false)" data-t="home.arrange.done">Done</button>
+    </div>
     <div id="apps-rk-list"></div>
+    <div id="rk-adjust-more" hidden>
+      <div class="rk-edit-extras">
+        <div>
+          <h3 data-t="remote.learn.missing">Button missing from the picture?</h3>
+          <p class="sub" id="rk-extras-caption" data-t="remote.learn.extras" hidden>Learned extra buttons</p>
+        </div>
+        <div class="rk-extra-controls">
+          <button type="button" class="pill" onclick="rkLearnPlace(true)" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span data-t="remote.learn.addExtra">Learn an extra button</span>
+          </button>
+          <div class="rk-extras" id="rk-extra-list" aria-labelledby="rk-extras-caption"></div>
+        </div>
+      </div>
+      <div class="rk-edit-footer">
+        <button type="button" onclick="rkEditLayout({op:'copy'})" data-t="remote.profile.copy">Copy remote</button>
+        <button type="button" onclick="rkResetLayout()" data-t="remote.profile.resetAll">Reset everything</button>
+      </div>
+      <div class="rk-learn-message" role="status" id="rk-learn-status"></div>
+    </div>
     <div class="prot-table" id="apps-remote-options">
       <div class="prot-row" id="apps-remote-filter" hidden>
         <div class="prot-main">
@@ -4425,6 +4453,19 @@
 </section>
 </main>
 
+<dialog id="rk-test" aria-labelledby="rk-test-title" oncancel="event.preventDefault();rkStopListening()">
+  <div class="rk-test-banner">
+    <div>
+      <h2 id="rk-test-title"></h2>
+      <p id="rk-test-pause" class="sub" data-t="remote.learn.pause">Leave a short pause between presses.</p>
+    </div>
+    <button type="button" class="pill" id="rk-test-end" onclick="rkStopListening()"></button>
+  </div>
+  <div role="status" id="rk-test-status" hidden></div>
+  <button type="button" class="pill on" id="rk-test-configure" data-t="remote.learn.configure" hidden>Configure this button</button>
+  <div id="rk-test-remote" aria-hidden="true" inert hidden></div>
+</dialog>
+
 <!-- The remote over any tab (#1586): the remote view in a frame, the page faded behind
      it. A sheet from the foot on a phone, a panel in the middle on a computer. -->
 <div class="remote-modal" id="remote-modal" hidden>
@@ -4717,6 +4758,7 @@
 <script src="/assets/ui/readtoken.js"></script>
 <script src="/assets/ui/screentime.js"></script>
 <script src="/assets/ui/apps.js"></script>
+<script src="/assets/ui/remotelearn.js"></script>
 <script src="/assets/ui/install.js"></script>
 <script src="/assets/ui/inputs.js"></script>
 <script src="/assets/ui/ha-picker.js"></script>

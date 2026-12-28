@@ -222,6 +222,9 @@ function restoreParts(wanted, result, cb) {
   var byId = {};
   parts.PARTS.forEach(function (p) { byId[p.id] = p; });
   var ids = Object.keys(wanted);
+  // The layout can make radio keys available to remoteKeys and remoteHolds.
+  var layout = ids.indexOf('remoteLayout');
+  if (layout > 0) ids.unshift(ids.splice(layout, 1)[0]);
   (function next(i) {
     if (i >= ids.length) return cb();
     var id = ids[i];

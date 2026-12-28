@@ -77,6 +77,7 @@ var recommendedModule = null;
 var remoteDetectModule = null;
 /** @type {typeof import('./remotekeys') | null} */
 var remoteKeysModule = null;
+var remoteLearn = require('./remotelearn');
 var restartSoon = null;
 /** @type {typeof import('./screencolour') | null} */
 var screenColourModule = null;
@@ -726,6 +727,20 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
   if (pathname === '/api/remotekeys/brightness' && req.method === 'GET') {
     if (!remoteKeysModule) return send(res, 200, JSON.stringify({ ok: false }));
     return remoteKeysModule.getBrightness(function (r) { send(res, 200, JSON.stringify(r)); });
+  }
+  if ((pathname === '/api/remotekeys/observe' || pathname === '/api/remotekeys/layout') && req.method === 'POST') {
+    if (!config.allowControl || readOnly) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    return readJsonBody(req, res, function (body) {
+      var feature = remoteLearn.feature();
+      if (!feature) return send(res, 503, JSON.stringify({ ok: false }));
+      function reply(result) { send(res, result.ok ? 200 : 400, JSON.stringify(result)); }
+      if (pathname === '/api/remotekeys/layout') return reply(feature.edit(body));
+      if (req.connection.destroyed) return;
+      var cancel = feature.listen(body.place, reply, body.extra === true);
+      if (cancel) res.once('close', cancel);
+    });
   }
   if (pathname === '/api/remotekeys' && req.method === 'POST') {
     if (!config.allowControl) {

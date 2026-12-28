@@ -81,6 +81,7 @@ var localConnectivity = require('./lib/local-connectivity');
 var doh = require('./lib/doh');
 var quickAccess = require('./lib/quickaccess');
 var remoteKeys = require('./lib/remotekeys');
+var remoteLearn = require('./lib/remotelearn');
 var cecVolume = require('./lib/cecvolume');
 var cecDevice = require('./lib/cecdevice');
 var speakerBar = require('./lib/speakerbar');
@@ -845,6 +846,20 @@ screenshots.init({
 });
 cecDevice.init({ changed: function () { remoteKeys.soundSystemChanged(); } });
 function onWebos2() { return /^2\./.test(String(telemetry.detectWebosVersion() || '')); }
+var remoteFirmware = null;
+if (!CLI_MODE) remoteLearn.init({
+  stateDir: __dirname, keys: remoteKeys.KEYS, changed: remoteKeys.refreshRadio, clearExtras: remoteKeys.clearExtras,
+  observeHid: remoteKeys.observeHid, evdevKey: remoteKeys.evdevKey,
+  name: function () {
+    var paired = telemetry.remoteInfo();
+    return (paired && paired.model) || remoteKeys.hidName();
+  },
+  firmware: function () { return remoteFirmware; },
+  about: function () {
+    return { model: (CONFIG.device && CONFIG.device.model) || '', webos: telemetry.detectWebosVersion() || '',
+      country: remoteKeys.country() };
+  }
+});
 remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativeKeyFilter === true; }, cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, sonosPaired: function () { return !!pairedSonos(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   // Whether the picture is HDR, for Glasshouse's volume looks to be dimmed.
   readPicture: telemetry.getPictureEngineInfo,
@@ -856,6 +871,7 @@ remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativ
     opensSettings: function () { settingsBar.readAhead(); } },
   injectKey: controls.injectKey,
   webosVersion: telemetry.detectWebosVersion(),
+  hidraw: !CLI_MODE,
   takeScreenshot: screenshots.take,
   watchScreenshotKeys: function (on) { remotebuttons.want('screenshots', on); },
   lunaUrgent: lunaTransport.callUrgent,
@@ -2573,7 +2589,9 @@ if (!CLI_MODE) {
     }
   });
 
-  telemetry.detectDeviceInfo(function() {
+  telemetry.detectDeviceInfo(function(firmware) {
+    remoteFirmware = firmware;
+    remoteKeys.refreshRadio();
     syslogForwarder.setHostname(CONFIG.device && CONFIG.device.name);
     setupHomeAssistant();
   });

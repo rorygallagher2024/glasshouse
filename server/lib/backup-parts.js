@@ -24,6 +24,7 @@ var privacy = null;
 var services = null;
 /** @type {typeof import('./remotekeys')} */
 var remoteKeys = null;
+var remoteLearn = require('./remotelearn');
 /** @type {typeof import('./quickaccess')} */
 var quickAccess = null;
 /** @type {typeof import('./screensavers')} */
@@ -299,6 +300,12 @@ var PARTS = [
         });
       })(0);
     }
+  },
+  {
+    id: 'remoteLayout',
+    valid: function (v) { var feature = remoteLearn.feature(); return !!feature && (v === null || feature.valid(v)); },
+    read: function (cb) { var feature = remoteLearn.feature(); cb(feature ? feature.backup() : undefined); },
+    write: function (v, cb) { cb(remoteLearn.feature().save(v)); }
   },
   {
     // { key: what it opens, '' for nothing, null for as LG has it }, for the keys this TV offers.

@@ -10,6 +10,7 @@ The LG remotes Glasshouse knows, with the Remote tab keys each is known to have.
 | [Magic Remote MR26GA (Brazil)](#mr26gabr) | not known | `LGE MR26GA` | 15 | yes |
 | [Magic Remote MR26GC](#mr26gc) | not known | `LGE MR26GC` | 15 | yes |
 | [Magic Remote MR25GA](#mr25ga) | not known | `LGE MR25GA` | 16 | yes |
+| [Magic Remote MR24](#mr24) | not known | `LGE MR24` | 5 | no |
 | [Magic Remote MR24N](#mr24n) | not known | `LGE MR24N` | 17 | yes |
 | [Magic Remote MR23](#mr23) | not known | `LGE MR23` | 17 | yes |
 | [Magic Remote MR22N](#mr22n) | not known | `LGE MR22N` | 16 | yes |
@@ -162,6 +163,26 @@ Where this comes from:
 * The AI key as its own key (ai) is from webOS 11's native mapping; on webOS 10 it arrives as the microphone key (voice), so the Remote tab names that key AI for this remote
 * No number keys, no red, green, yellow or blue keys, and no Info or Input key
 * 123 (screenremote) was pressed on 21 November 2026 above but left out until the Remote tab offered it (#1709)
+
+## Magic Remote MR24
+
+<a id="mr24"></a>
+
+Reported by the TV as `LGE MR24` (measured). The list of keys below is what is known so far, not every button.
+
+| Remote tab key | Evidence |
+| :------------- | :------- |
+| Netflix (`netflix`) | measured |
+| Disney+ (`disneyplus`) | measured |
+| LG Channels (`lgchannels`) | measured |
+| Rakuten TV (`rakutentv`) | measured |
+| Alexa (`alexa`) | measured |
+
+Only the measured buttons are listed.
+
+Where this comes from:
+
+* LG CX, webOS 5.6 (Germany): Netflix, Disney+, LG Channels, Rakuten TV and Alexa measured on the LGE MR24's hidraw device; the latter four did not reach Linux input or the lginput2 press log
 
 ## Magic Remote MR24N
 

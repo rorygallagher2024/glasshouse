@@ -359,6 +359,8 @@ routes.init({
 (function testReadTokenCredentialForms() {
   expectStatus('GET', '/api/caps', { authorization: 'Bearer ' + readToken }, 200);
   expectReadOnly('POST', '/api/control', { authorization: 'Bearer ' + readToken });
+  expectReadOnly('POST', '/api/remotekeys/observe', { authorization: 'Bearer ' + readToken });
+  expectReadOnly('POST', '/api/remotekeys/layout', { authorization: 'Bearer ' + readToken });
   expectStatus('GET', '/api/caps?k=' + readToken, {}, 200);
   expectReadOnly('POST', '/api/control?k=' + readToken, {});
   expectStatus('GET', '/api/caps', { cookie: 'tvweb_k=' + readToken }, 401);
