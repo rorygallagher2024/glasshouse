@@ -2235,7 +2235,7 @@ step('status reports the TV\'s two-letter country code for default country lists
     var start = uiSrc.indexOf('const IPTV_ORG_COUNTRIES');
     var end = uiSrc.indexOf('let homeGuideKey');
     var ctx = {};
-    vm.runInNewContext(uiSrc.slice(start, end) + '\nthis.org = defaultIptvOrgCountry; this.radio = defaultRadioBrowserCountry;', ctx);
+    vm.runInNewContext(uiSrc.slice(start, end) + '\nthis.org = defaultIptvOrgCountry; this.radio = defaultRadioBrowserCountry; this.radioList = RADIO_BROWSER_COUNTRIES;', ctx);
     assert.strictEqual(ctx.org('pl'), 'pl');
     assert.strictEqual(ctx.org('gb'), 'uk');
     assert.strictEqual(ctx.org('uk'), 'uk');
@@ -2245,7 +2245,15 @@ step('status reports the TV\'s two-letter country code for default country lists
     assert.strictEqual(ctx.radio('fi'), 'FI');
     assert.strictEqual(ctx.radio('uk'), 'GB');
     assert.strictEqual(ctx.radio('gb'), 'GB');
-    assert.strictEqual(ctx.radio('jp'), 'GB', 'unlisted falls back to GB');
+    ['ar', 'cn', 'co', 'jp', 'kr', 'sv'].forEach(function (cc) {
+      assert.strictEqual(ctx.radio(cc), cc.toUpperCase(), cc + ' is in the radio country list');
+    });
+    assert.strictEqual(ctx.radio('zz'), 'GB', 'unlisted falls back to GB');
+    var seenCodes = {};
+    ctx.radioList.forEach(function (entry) {
+      assert.ok(!seenCodes[entry[0]], 'no duplicate radio country code: ' + entry[0]);
+      seenCodes[entry[0]] = true;
+    });
 
     // Editing a Polish radio source on a UK TV keeps PL across background reloads while the form is open.
     var uiCtx = {
