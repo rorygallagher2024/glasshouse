@@ -60,22 +60,30 @@
     return 'video/mp4;mediaOption=' + encodeURIComponent(JSON.stringify(opt));
   }
 
+  // Base64url by hand: the page has btoa and atob, but Node before 16, which the tests run on, has neither.
+  var B64URL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   function hexToBase64Url(hex) {
-    var bin = '';
-    for (var i = 0; i + 1 < hex.length; i += 2) bin += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16));
-    return (root.btoa || btoa)(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    var bytes = [], out = '';
+    for (var i = 0; i + 1 < hex.length; i += 2) bytes.push(parseInt(hex.slice(i, i + 2), 16));
+    for (var j = 0; j < bytes.length; j += 3) {
+      var n = (bytes[j] << 16) | ((bytes[j + 1] || 0) << 8) | (bytes[j + 2] || 0);
+      out += B64URL.charAt(n >> 18 & 63) + B64URL.charAt(n >> 12 & 63);
+      if (j + 1 < bytes.length) out += B64URL.charAt(n >> 6 & 63);
+      if (j + 2 < bytes.length) out += B64URL.charAt(n & 63);
+    }
+    return out;
   }
   function base64ToHex(s) {
     var t = String(s || '');
     if (/^[0-9a-f]{32}$/i.test(t)) return t.toLowerCase();
     if (!/^[A-Za-z0-9+\/_-]{22}(?:==)?$/.test(t)) return null;
-    var bin;
-    // atob is the page's; node has it from 16 on, for the tests.
-    try { bin = (root.atob || atob)(t.replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '') + '=='); } catch (e) { return null; }
-    if (bin.length !== 16) return null;
-    var hex = '';
-    for (var i = 0; i < bin.length; i++) hex += ('0' + bin.charCodeAt(i).toString(16)).slice(-2);
-    return hex;
+    var digits = t.replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'), bits = 0, held = 0, hex = '';
+    for (var i = 0; i < digits.length; i++) {
+      held = (held << 6) | B64URL.indexOf(digits.charAt(i));
+      bits += 6;
+      if (bits >= 8) { bits -= 8; hex += ('0' + (held >> bits & 255).toString(16)).slice(-2); }
+    }
+    return hex.length === 32 ? hex : null;
   }
   /*
    * The keys in a ClearKey licence server's answer, { kid: key } in hex: a

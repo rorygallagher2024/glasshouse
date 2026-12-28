@@ -296,7 +296,7 @@ function fakeShaka() {
   assert.deepEqual([sent.method, sent.url, sent.headers], ['POST', 'https://l.example/ck', { Auth: 't', 'Content-Type': 'application/json' }]);
   var asked = JSON.parse(sent.body);
   assert.deepEqual([asked.kids.length, asked.type], [1, 'temporary']);
-  if (typeof atob === 'function') assert.equal(asked.kids[0], b64.kid, 'base64url, as the W3C has it');
+  assert.equal(asked.kids[0], b64.kid, 'base64url, as the W3C has it');
   sent.status = 200;
   sent.responseText = JSON.stringify({ keys: [{ kty: 'oct', kid: KID, k: KEY }], type: 'temporary' });
   sent.onload();
