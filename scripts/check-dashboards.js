@@ -7657,12 +7657,15 @@ async function visitHomeInternetTv(browser, base, problems) {
         if (await page.evaluate(() => document.querySelector('#radioArt .rscene').width) !== 1920) fail('the drawing left full size ' + when);
       };
       const paused = async when => {
-        await page.waitForFunction(() => performance.now() - window.lastWire > 220, null, { timeout: 4000 })
-          .catch(() => fail('the drawing did not pause ' + when));
+        await page.waitForFunction(() => {
+          const c = document.querySelector('#radioArt .rscene');
+          return c && c.style.opacity === '0' && performance.now() - window.lastWire > 220;
+        }, null, { timeout: 4000 }).catch(() => fail('the drawing did not pause ' + when));
         await fullSize(when);
       };
       const goesOn = async when => {
         await wiresSince(await page.evaluate(() => window.wires));
+        if (await page.evaluate(() => document.querySelector('#radioArt .rscene').style.opacity) !== '') fail('the drawing stayed dimmed ' + when);
         await fullSize(when);
       };
       await paused('behind the guide');
@@ -7682,7 +7685,7 @@ async function visitHomeInternetTv(browser, base, problems) {
       await paused('behind the channel list');
       await key(461);
       await goesOn('after the channel list');
-      await page.evaluate(() => { document.hasFocus = () => false; });
+      await page.evaluate(() => { document.hasFocus = () => false; window.dispatchEvent(new Event('blur')); });
       await paused('behind another window');
       await page.evaluate(() => { delete document.hasFocus; window.dispatchEvent(new Event('focus')); });
       await goesOn('with nothing over it');
