@@ -30,8 +30,22 @@ const RADIO_BROWSER_COUNTRIES = [
 ];
 let iptvFreeBusy = false;
 let iptvOrgCountry = 'uk';
+let iptvOrgCountryPicked = false;
 let radioBrowserCountry = 'GB';
+let radioBrowserCountryPicked = false;
 let iptvHealthPoll = null;
+
+function defaultIptvOrgCountry(tvCountry) {
+  const cc = String(tvCountry || '').trim().toLowerCase();
+  const mapped = cc === 'gb' ? 'uk' : cc;
+  return IPTV_ORG_COUNTRIES.some(([code]) => code === mapped) ? mapped : 'uk';
+}
+
+function defaultRadioBrowserCountry(tvCountry) {
+  const cc = String(tvCountry || '').trim().toUpperCase();
+  const mapped = cc === 'UK' ? 'GB' : cc;
+  return RADIO_BROWSER_COUNTRIES.some(([code]) => code && code === mapped) ? mapped : 'GB';
+}
 
 let homeGuideKey = null;   // the remote's Guide key as lib/remotekeys has it, with the choices
 let homeTvPause = null;    // /api/iptv/timeshift: whether live TV may pause, and the USB stick for it
@@ -770,6 +784,10 @@ async function homeSetRadioScreen(val) {
 
 async function homeTvLoad() {
   try { homeTv = await homeGet('/api/iptv/playlists'); } catch (e) { homeTv = null; }
+  if (homeTv && homeTv.country) {
+    if (!iptvOrgCountryPicked) iptvOrgCountry = defaultIptvOrgCountry(homeTv.country);
+    if (!radioBrowserCountryPicked && !homeTvForm) radioBrowserCountry = defaultRadioBrowserCountry(homeTv.country);
+  }
   try { iptvApp = await homeGet('/api/iptv/app'); } catch (e) { iptvApp = null; }
   try { homeTvPause = await homeGet('/api/iptv/timeshift'); } catch (e) { homeTvPause = null; }
   try { homeTvPin = await homePost('/api/iptv/pin', { action: 'status' }); } catch (e) { homeTvPin = null; }
@@ -1165,7 +1183,7 @@ function renderHomeTv() {
         <div class="iptv-free-acts">
           <button type="button" class="pill iptv-primary" ${usable && !iptvFreeBusy ? '' : 'disabled'} onclick="iptvAddFree()">${esc(iptvFreeBusy ? t('home.tv.freeAdding', 'Adding…') : t('home.tv.freeAdd', 'Add Free-TV'))}</button>
           <div class="iptv-free-org">
-            <select id="iptv-org-country" class="pill-sel" aria-label="${esc(t('home.tv.orgCountry', 'iptv-org country'))}" ${usable && !iptvFreeBusy ? '' : 'disabled'} onchange="iptvOrgCountry=this.value">
+            <select id="iptv-org-country" class="pill-sel" aria-label="${esc(t('home.tv.orgCountry', 'iptv-org country'))}" ${usable && !iptvFreeBusy ? '' : 'disabled'} onchange="iptvOrgCountry=this.value;iptvOrgCountryPicked=true">
               ${IPTV_ORG_COUNTRIES.map(([cc, name]) => `<option value="${cc}"${iptvOrgCountry === cc ? ' selected' : ''}>${esc(name)}</option>`).join('')}
             </select>
             <button type="button" class="pill idle" ${usable && !iptvFreeBusy ? '' : 'disabled'} onclick="iptvAddIptvOrg()">${esc(t('home.tv.orgAdd', 'Add iptv-org'))}</button>
@@ -1622,7 +1640,7 @@ function homeTvFormHtml() {
         field('home-tv-pass', t('home.tv.pass', 'Password'), 'password', keep)
       : f.kind === 'radiobrowser'
       ? `<label class="home-tv-field"><span>${esc(t('home.tv.radioCountry', 'Country'))}</span>
-          <select id="home-tv-radio-country" class="pill-sel" onchange="radioBrowserCountry=this.value">
+          <select id="home-tv-radio-country" class="pill-sel" onchange="radioBrowserCountry=this.value;radioBrowserCountryPicked=true">
             ${RADIO_BROWSER_COUNTRIES.map(([cc, name]) => `<option value="${cc}"${radioBrowserCountry === cc ? ' selected' : ''}>${esc(cc ? name : t('home.tv.radioWorldwide', 'Worldwide (top 200)'))}</option>`).join('')}
           </select></label>
         <div class="sub">${esc(t('home.tv.radioBrowserNote', 'Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre.'))}</div>`
@@ -1669,6 +1687,7 @@ function homeTvOpenForm(kind, id) {
   // Editing starts from the saved source's country, so saving keeps its stations.
   const saved = id && kind === 'radiobrowser' ? homeTv.playlists.find(x => x.id === id) : null;
   if (saved && typeof saved.country === 'string') radioBrowserCountry = saved.country;
+  else if (!id && kind === 'radiobrowser' && !radioBrowserCountryPicked) radioBrowserCountry = defaultRadioBrowserCountry(homeTv && homeTv.country);
   iptvSubView = 'settings';
   renderHomeTv();
   const first = kind === 'tuner' ? document.querySelector('.home-tv-tuners .chip')

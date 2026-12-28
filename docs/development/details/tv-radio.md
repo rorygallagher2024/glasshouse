@@ -19,7 +19,7 @@ With no source yet, the **TV & Radio** tab says what IPTV adds to the TV and off
 
 ### No IPTV provider
 
-**Add Free-TV** adds the playlist of the [Free-TV project](https://github.com/Free-TV/IPTV), about 2,000 channels from around the world that their broadcasters show free of charge, in a group for each country. Beside it, **Add iptv-org** adds a compact per-country list from [iptv-org](https://github.com/iptv-org/iptv). Glasshouse does not run or check either list: they are read from GitHub like any other M3U link, refreshed every night, and removed like any other source. Some free channels play only in their own country or go offline; **Check channels** finds and hides them.
+**Add Free-TV** adds the playlist of the [Free-TV project](https://github.com/Free-TV/IPTV), about 2,000 channels from around the world that their broadcasters show free of charge, in a group for each country. Beside it, **Add iptv-org** adds a compact per-country list from [iptv-org](https://github.com/iptv-org/iptv). The iptv-org and Internet radio country selectors default to the TV's region when it is in the list, and otherwise United Kingdom. Glasshouse does not run or check either list: they are read from GitHub like any other M3U link, refreshed every night, and removed like any other source. Some free channels play only in their own country or go offline; **Check channels** finds and hides them.
 
 ### Reading
 
