@@ -6784,6 +6784,12 @@ Read on the radio screen (a full-screen WebGL canvas in the TV's own page),
 
   The Bar already enlarged tiles at once for steps under 100 ms apart. It now does
   so under 250 ms, as the wheel's steps are often further apart than 100 ms.
+- Half size (960x540) remained visibly softer on the thin waveform line and still
+  dropped frames while scrolling overlays with the wheel, whereas not drawing
+  WebGL at all gave the lowest late-frame counts above. `radio-scene.js` now
+  keeps full 1920x1080 resolution, fades the visual to black over ~220 ms when
+  covered by a menu or list, stops drawing at 0 while keeping audio tracking
+  synced, and fades back in over ~320 ms when uncovered.
 - The page inspector's `Page.captureScreenshot` gives a 1920x1080 picture of the
   page, WebGL included, though the TV's own capture has no picture of it.
 

@@ -12,7 +12,8 @@
  *
  * RadioScene.start(canvas, { look: 'wireframe' or 'waveform', hidden, covered: functions }) gives { stop },
  * or null where the TV cannot draw it. Nothing is drawn or asked for while
- * hidden() is true. While covered() is, it is drawn at half size.
+ * hidden() is true. While covered() is, it fades out to black and stops
+ * drawing until uncovered, keeping the sound in sync so it fades back in on time.
  */
 (function () {
   'use strict';
@@ -20,6 +21,8 @@
   // The ground: CELLS squares of STEP each way. RINGS past levels, a ring passing one in RING_MS.
   var CELLS = 36, STEP = 0.36, RINGS = 24, RING_MS = 50;
   var POLL_MS = 60, BUILD_SECONDS = 3;
+  // Fade when a menu covers the visual, and back in once it closes.
+  var FADE_OUT_MS = 220, FADE_IN_MS = 320;
   // A step longer than this is a stop, not a slow frame: the movement goes on from there.
   var STOP_MS = 100;
   // Where the TV's sound is known before it is heard, it is drawn this long before its time:
@@ -288,10 +291,7 @@
     var sound = listener(), bands = new Float32Array(BAYS), rings = new Float32Array(RINGS), past = new Float32Array(RINGS + 1);
     var seconds = 0, ringAt = 0, base = 0, level = 0, pulse = 0;
 
-    // As on the page. The canvas itself is smaller while something covers it.
-    var size = { width: canvas.width, height: canvas.height };
-
-    function common(i) {
+    function common(i, fade) {
       var turn = 0.62 + seconds * 0.07;
       gl.uniform2f(spots['uTurn' + i], Math.sin(turn), Math.cos(turn));
       gl.uniform2f(spots['uTilt' + i], Math.sin(0.3), Math.cos(0.3));
@@ -300,12 +300,12 @@
       gl.uniform1f(spots['uAspect' + i], canvas.width / canvas.height);
       gl.uniform1f(spots['uBuilt' + i], Math.min(1, seconds / BUILD_SECONDS));
       gl.uniform1f(spots['uPulse' + i], pulse);
-      gl.uniform3f(spots['uInk' + i], 0.925, 0.906, 0.875);
+      gl.uniform3f(spots['uInk' + i], 0.925 * fade, 0.906 * fade, 0.875 * fade);
     }
 
-    function draw() {
+    function draw(fade) {
       gl.useProgram(panes);
-      common(1);
+      common(1, fade);
       gl.uniform1fv(spots.uBand1, bands);
       gl.bindBuffer(gl.ARRAY_BUFFER, glass);
       gl.disableVertexAttribArray(1);
@@ -313,9 +313,9 @@
       gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.TRIANGLES, 0, corners);
       gl.useProgram(lines);
-      common(0);
+      common(0, fade);
       gl.uniform1fv(spots.uRing0, rings);
-      gl.uniform2f(spots.uSize0, size.width, size.height); // lines as thick at half size
+      gl.uniform2f(spots.uSize0, canvas.width, canvas.height);
       gl.bindBuffer(gl.ARRAY_BUFFER, ends);
       gl.enableVertexAttribArray(1);
       gl.enableVertexAttribArray(2);
@@ -503,7 +503,7 @@
       pen = pen === null || Math.abs(to - pen - gone / 5) > 40 ? to : pen + gone / 5 + (to - pen - gone / 5) * 0.03;
     }
 
-    function draw() {
+    function draw(fade) {
       gl.useProgram(wave);
       gl.disableVertexAttribArray(2);
       gl.bindBuffer(gl.ARRAY_BUFFER, places);
@@ -513,7 +513,7 @@
       sound.shape(function (from, part) { gl.bufferSubData(gl.ARRAY_BUFFER, from, part); });
       // Never quite in one place, for an OLED panel.
       gl.uniform1f(spots.uMiddle, WAVE_AT + Math.sin(seconds * 0.034) * 0.03);
-      gl.uniform1f(spots.uShown, Math.min(1, seconds));
+      gl.uniform1f(spots.uShown, Math.min(1, seconds) * fade);
       var end = sound.made() - 1, from = Math.max(Math.floor(pen) - ACROSS, end - COLUMNS + 1), turn = Math.floor(end / COLUMNS) * COLUMNS;
       [[from, Math.min(end, turn), turn - COLUMNS], [Math.max(from, turn), end, turn]].forEach(function (p) {
         if (p[1] <= p[0]) return;
@@ -536,50 +536,58 @@
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE); // light on black
     gl.clearColor(0, 0, 0, 1);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT);
     for (var a = 0; a < 3; a++) gl.enableVertexAttribArray(a);
     var sound = scene.sound, frame = 0, timer = null, last = 0, stopped = false, drawn = 0;
-    // Every second refresh is let go: found too slow, or asked to be light. Frames and time counted towards the first.
+    var fade = opts.covered && opts.covered() ? 0 : 1;
+    // Every second refresh is let go: found too slow. Frames and time counted towards that.
     var half = false, odd = false, counted = 0, took = 0, slow = 0;
     // The usual time between frames, and how far the movement is behind the clock.
     var step = 0, behind = 0;
     // When the next frame may be drawn: with screen120Hz (lib/fastscreen.js) the web engine asks for hundreds a second.
     var due = 0;
-    var width = canvas.width, height = canvas.height;
 
-    // Setting a canvas's size clears it, so only in a frame that is then drawn.
-    function fit() {
-      var by = opts.covered && opts.covered() ? 0.5 : 1;
-      if (canvas.width === width * by) return;
-      canvas.width = width * by;
-      canvas.height = height * by;
+    function pause(ms) {
+      last = counted = took = 0;
+      if (!opts.hidden()) sound.ask(Date.now());
+      sound.reach(Date.now() + SHOW_MS);
+      timer = setTimeout(function () { timer = null; frame = requestAnimationFrame(next); }, ms);
+    }
+    function wake() {
+      if (stopped || frame || !timer) return;
+      if (opts.hidden() || sound.covered() || (opts.covered && opts.covered())) return;
+      clearTimeout(timer);
+      timer = null;
+      frame = requestAnimationFrame(next);
     }
     function next(now) {
       frame = 0;
       if (stopped) return;
-      if (opts.hidden() || sound.covered()) {
-        last = counted = took = 0;
-        if (!opts.hidden()) sound.ask(Date.now());
-        sound.reach(Date.now() + SHOW_MS);
-        timer = setTimeout(function () { frame = requestAnimationFrame(next); }, 300);
-        return;
-      }
-      frame = requestAnimationFrame(next);
+      if (opts.hidden() || sound.covered()) return pause(300);
+      var covered = !!(opts.covered && opts.covered());
+      if (covered && fade <= 0) return pause(100);
       var clock = performance.now();
-      if (clock < due) return;
+      if (clock < due) { frame = requestAnimationFrame(next); return; }
       due = Math.max(due + 1000 / 120, clock - 4);
       odd = !odd;
-      if (odd && half) return;
+      if (odd && half) { frame = requestAnimationFrame(next); return; }
       var gone = last ? now - last : 16;
       last = now;
-      if (!half) watchPace(gone);
+      if (!half && !covered) watchPace(gone);
       sound.ask(Date.now());
       sound.reach(Date.now() + SHOW_MS);
-      scene.move(even(gone));
-      fit();
-      gl.viewport(0, 0, canvas.width, canvas.height);
+      if (covered) fade = Math.max(0, fade - Math.min(gone, STOP_MS) / FADE_OUT_MS);
+      else if (fade < 1) fade = Math.min(1, fade + Math.min(gone, STOP_MS) / FADE_IN_MS);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      scene.draw();
-      drawn++;
+      if (fade > 0) {
+        scene.move(even(gone));
+        scene.draw(fade * fade * (3 - 2 * fade));
+        drawn++;
+        frame = requestAnimationFrame(next);
+      } else {
+        pause(100);
+      }
     }
     /*
      * The same movement for every frame. A panel at 50 Hz takes an even 50 frames
@@ -609,13 +617,15 @@
       cancelAnimationFrame(frame);
       clearTimeout(timer);
       canvas.removeEventListener('webglcontextlost', lost);
+      window.removeEventListener('focus', wake);
       // Its memory goes back at once, not when the page is next tidied.
       var end = gl.getExtension('WEBGL_lose_context');
       if (end) end.loseContext();
     }
     canvas.addEventListener('webglcontextlost', lost);
+    window.addEventListener('focus', wake);
     frame = requestAnimationFrame(next);
-    return { stop: stop, state: function () { return { drawn: drawn, heard: sound.heard(), half: half }; } };
+    return { stop: stop, state: function () { return { drawn: drawn, heard: sound.heard(), half: half, fade: fade }; } };
   }
 
   /** @type {any} */ (window).RadioScene = { start: start };
