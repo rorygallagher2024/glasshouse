@@ -5744,5 +5744,6 @@
  "apps.sideload.ask.waiting": {"from": "Now allow it on the TV, with its remote.", "text": "Salli se nyt TV:ssä sen kaukosäätimellä."},
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "Sitä ei sallittu TV:ssä."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "Kukaan ei vastannut TV:ssä."},
- "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Tällaiset sovellukset voivat ajaa TV:ssä mitä tahansa, joten salli vain, jos pyysit tätä itse."}
+ "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Tällaiset sovellukset voivat ajaa TV:ssä mitä tahansa, joten salli vain, jos pyysit tätä itse."},
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Lokien edelleenlähetys jätettiin ennalleen. Se asetetaan Työkalut-välilehdellä."}
 }

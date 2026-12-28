@@ -5568,5 +5568,6 @@
  "apps.sideload.ask.waiting": {"from": "Now allow it on the TV, with its remote.", "text": "اسمح بذلك الآن على التلفاز بجهاز التحكم."},
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "لم يُسمح بذلك على التلفاز."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "لم يُجب أحد على التلفاز."},
- "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "يمكن لهذه التطبيقات تشغيل أي شيء على هذا التلفاز، فلا تسمح بذلك إلا إذا كنت أنت من طلبه."}
+ "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "يمكن لهذه التطبيقات تشغيل أي شيء على هذا التلفاز، فلا تسمح بذلك إلا إذا كنت أنت من طلبه."},
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "تُركت إعادة توجيه السجلات كما هي هنا. يمكن ضبطها في تبويب الأدوات."}
 }

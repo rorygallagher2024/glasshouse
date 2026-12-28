@@ -23,6 +23,7 @@ var config = null;
 /** @type {typeof import('./fetch') | null} */
 var fetchLib = null;
 var fromTV = null;
+var holdsToken = null;
 var handleUpload = null;
 /** @type {typeof import('./home-launcher') | null} */
 var homeLauncherModule = null;
@@ -73,6 +74,7 @@ function init(ctx) {
   if (ctx.config !== undefined) config = ctx.config;
   if (ctx.fetchLib !== undefined) fetchLib = ctx.fetchLib;
   if (ctx.fromTV !== undefined) fromTV = ctx.fromTV;
+  if (ctx.holdsToken !== undefined) holdsToken = ctx.holdsToken;
   if (ctx.handleUpload !== undefined) handleUpload = ctx.handleUpload;
   if (ctx.homeLauncherModule !== undefined) homeLauncherModule = ctx.homeLauncherModule;
   if (ctx.homeModule !== undefined) homeModule = ctx.homeModule;
@@ -351,6 +353,10 @@ function handleHomeRoute(req, res, u, pathname) {
       return sendIconFile(req, res, picture, function (status, error) {
         send(res, status, JSON.stringify({ ok: false, error: error }));
       }, 'image/png', 'no-store');
+    }
+    // What was on screen in each app, so held to what screenshots are.
+    if (pathname.indexOf('/api/home/recents') === 0 && !fromTV(req) && !holdsToken(req)) {
+      return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     }
     if (pathname === '/api/home/recents') return homeModule.recentApps.list(reply);
     if (pathname === '/api/home/recents/image') {

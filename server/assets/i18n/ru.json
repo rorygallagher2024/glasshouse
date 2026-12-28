@@ -5700,5 +5700,6 @@
  "apps.sideload.ask.waiting": {"from": "Now allow it on the TV, with its remote.", "text": "Теперь разрешите это на телевизоре его пультом."},
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "На телевизоре это не разрешили."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "На телевизоре никто не ответил."},
- "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Такие приложения могут выполнить на этом телевизоре что угодно, разрешайте, только если это были вы."}
+ "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Такие приложения могут выполнить на этом телевизоре что угодно, разрешайте, только если это были вы."},
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Пересылка журналов оставлена без изменений. Она настраивается на вкладке «Инструменты»."}
 }

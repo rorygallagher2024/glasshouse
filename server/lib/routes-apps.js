@@ -300,6 +300,9 @@ function handleAppsAndOverlaysRoute(req, res, u, pathname) {
   }
 
   if (pathname === '/api/services/toggle' && req.method === 'POST') {
+    if (!config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
     return readJsonBody(req, res, function (body) {
       servicesModule.toggleService(body && body.id, !!(body && body.disabled), function (r) {
         send(res, r && r.ok ? 200 : 400, JSON.stringify(r));

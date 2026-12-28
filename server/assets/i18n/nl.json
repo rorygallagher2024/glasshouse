@@ -5731,5 +5731,6 @@
  "apps.sideload.ask.waiting": {"from": "Now allow it on the TV, with its remote.", "text": "Sta het nu toe op de tv, met de afstandsbediening."},
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "Het is op de tv niet toegestaan."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "Niemand heeft op de tv geantwoord."},
- "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Zulke apps kunnen alles op deze tv uitvoeren, dus sta het alleen toe als jij dit was."}
+ "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Zulke apps kunnen alles op deze tv uitvoeren, dus sta het alleen toe als jij dit was."},
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Het doorsturen van logs is hier ongewijzigd gelaten. Je stelt het in op het tabblad Hulpmiddelen."}
 }

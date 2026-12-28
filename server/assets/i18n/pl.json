@@ -5745,5 +5745,6 @@
  "apps.sideload.ask.waiting": {"from": "Now allow it on the TV, with its remote.", "text": "Teraz zezwól na to na telewizorze, jego pilotem."},
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "Na telewizorze nie wyrażono zgody."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "Nikt nie odpowiedział na telewizorze."},
- "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Takie aplikacje mogą uruchomić na tym telewizorze wszystko, więc zezwól tylko, jeśli to Twoja prośba."}
+ "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Takie aplikacje mogą uruchomić na tym telewizorze wszystko, więc zezwól tylko, jeśli to Twoja prośba."},
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Przekazywanie dzienników pozostawiono bez zmian. Ustawia się je na karcie Narzędzia."}
 }
