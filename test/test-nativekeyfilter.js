@@ -316,25 +316,57 @@ nkf.setCodes([1037, 362], function (ok) {
                                               assert.strictEqual(hCancels[0].code, 362);
                                               assert.strictEqual(hCancels[0].cancelled, true);
 
-                                              // Malformed follow-up (wrong code) destroys socket and triggers onCancel
-                                              var pktBad = util.allocBuffer(nkf.KF_EVENT_SIZE);
-                                              pktBad.writeUInt32LE(nkf.KF_MAGIC, 0); pktBad.writeUInt32LE(hNonce, 4); pktBad.writeUInt32LE(1037, 8); pktBad.writeUInt32LE(1, 12);
-                                              var hc3 = net.connect(sockPath, function () { hc3.write(pkt0); });
-                                              var gotBadAck = false;
-                                              hc3.on('data', function (chunk) {
-                                                if (!gotBadAck) {
-                                                  gotBadAck = true;
-                                                  assert.strictEqual(chunk[0], nkf.KF_ACK_HOLD);
-                                                  hc3.write(pktBad);
-                                                } else {
-                                                  assert.fail('must not ACK mismatched follow-up');
+                                              // A failed release ACK write must cancel the already-dispatched press.
+                                              var origReleaseWrite = net.Socket.prototype.write;
+                                              var failedReleaseAck = false;
+                                              net.Socket.prototype.write = function (data, enc, wcb) {
+                                                if (data && data.length === 1 && data[0] === nkf.KF_ACK_ACCEPT) {
+                                                  failedReleaseAck = true;
+                                                  var err = new Error('write EPIPE');
+                                                  err.code = 'EPIPE';
+                                                  var fn = typeof enc === 'function' ? enc : wcb;
+                                                  if (typeof fn === 'function') process.nextTick(function () { fn(err); });
+                                                  return false;
                                                 }
+                                                return origReleaseWrite.apply(this, arguments);
+                                              };
+                                              var hcFailedRelease = net.connect(sockPath, function () { hcFailedRelease.write(pkt0); });
+                                              hcFailedRelease.on('data', function (chunk) {
+                                                assert.strictEqual(chunk[0], nkf.KF_ACK_HOLD);
+                                                hcFailedRelease.write(pkt1);
                                               });
-                                              hc3.on('close', function () {
+                                              hcFailedRelease.on('close', function () {
+                                                net.Socket.prototype.write = origReleaseWrite;
                                                 setTimeout(function () {
-                                                  assert.strictEqual(hCancels.length, 2, 'mismatched follow-up cancels press');
-                                                  console.log('  ✓ held-socket press/release (H -> A), orphan release (N), and onCancel work');
-                                                  cleanup();
+                                                  assert.strictEqual(failedReleaseAck, true, 'failed release ACK write was exercised');
+                                                  assert.strictEqual(hEvents.length, 4, 'failed release is not dispatched');
+                                                  assert.deepEqual(hEvents[3], { code: 362, ev: 0 });
+                                                  assert.strictEqual(hEvents.filter(function (event) { return event.ev === 1; }).length, 1, 'failed release event is not dispatched');
+                                                  assert.strictEqual(hCancels.length, 2, 'close cancels press after failed release ACK');
+                                                  assert.strictEqual(hCancels[1].code, 362);
+                                                  assert.strictEqual(hCancels[1].cancelled, true);
+
+                                                  // Malformed follow-up (wrong code) destroys socket and triggers onCancel
+                                                  var pktBad = util.allocBuffer(nkf.KF_EVENT_SIZE);
+                                                  pktBad.writeUInt32LE(nkf.KF_MAGIC, 0); pktBad.writeUInt32LE(hNonce, 4); pktBad.writeUInt32LE(1037, 8); pktBad.writeUInt32LE(1, 12);
+                                                  var hc3 = net.connect(sockPath, function () { hc3.write(pkt0); });
+                                                  var gotBadAck = false;
+                                                  hc3.on('data', function (chunk) {
+                                                    if (!gotBadAck) {
+                                                      gotBadAck = true;
+                                                      assert.strictEqual(chunk[0], nkf.KF_ACK_HOLD);
+                                                      hc3.write(pktBad);
+                                                    } else {
+                                                      assert.fail('must not ACK mismatched follow-up');
+                                                    }
+                                                  });
+                                                  hc3.on('close', function () {
+                                                    setTimeout(function () {
+                                                      assert.strictEqual(hCancels.length, 3, 'mismatched follow-up cancels press');
+                                                      console.log('  ✓ held-socket press/release (H -> A), orphan release (N), and onCancel work');
+                                                      cleanup();
+                                                    }, 15);
+                                                  });
                                                 }, 15);
                                               });
                                             }, 15);
