@@ -4422,6 +4422,7 @@
  "home.board.haDesc": {"from": "An automation sends the board to the TV's Home Board Push entity: a title and up to twenty lines, each with a label and a value. Glasshouse fetches nothing for it. The Home Assistant guide has an example.", "text": "Une automatisation envoie le tableau à l’entité Home Board Push du téléviseur : un titre et jusqu’à vingt lignes, chacune avec un libellé et une valeur. Glasshouse ne récupère rien pour lui. Le guide Home Assistant en donne un exemple."},
  "srv.fetch.tooBig": {"from": "the file from {host} is over {size}", "text": "le fichier de {host} dépasse {size}"},
  "home.news.add": {"from": "Add a feed", "text": "Ajouter un flux"},
+ "home.news.examples": {"text": "Exemples de flux", "from": "Example feeds"},
  "home.news.addHint": {"from": "The address of an RSS or Atom feed, such as a news site's.", "text": "L’adresse d’un flux RSS ou Atom, comme celui d’un site d’actualités."},
  "home.news.full": {"from": "Three feeds at most: remove one to add another.", "text": "Trois flux au plus : retirez-en un pour en ajouter un autre."},
  "home.news.needUrl": {"from": "Type a feed's address first.", "text": "Saisissez d’abord l’adresse d’un flux."},

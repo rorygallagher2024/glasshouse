@@ -1375,6 +1375,7 @@
   "home.navSoundDesc": {"text": "Een geluid telkens wanneer de pijltjestoetsen de selectie verplaatsen en wanneer je op OK of Terug drukt: een klik, een zachter geluid bij wisselen of een eigen geluid.", "from": "A sound each time the arrow keys move focus, and each time OK or Back is pressed: a click, a softer rollover, or a sound of your own."},
   "home.news": {"text": "Nieuwsbalk", "from": "News strip"},
   "home.news.add": {"text": "Een feed toevoegen", "from": "Add a feed"},
+  "home.news.examples": {"text": "Voorbeeldfeeds", "from": "Example feeds"},
   "home.news.addHint": {"text": "Het adres van een RSS- of Atom-feed, bijvoorbeeld van een nieuwssite.", "from": "The address of an RSS or Atom feed, such as a news site's."},
   "home.news.added": {"text": "Toegevoegd als feed {n}. Wordt nu ingelezen.", "from": "Added as feed {n}. Reading it now."},
   "home.news.badUrl": {"text": "Het adres van een feed begint met http:// of https://.", "from": "A feed's address starts with http:// or https://."},

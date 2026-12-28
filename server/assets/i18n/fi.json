@@ -1274,6 +1274,7 @@
  "home.navSoundDesc": {"from": "A sound each time the arrow keys move focus, and each time OK or Back is pressed: a click, a softer rollover, or a sound of your own.", "text": "Ääni aina, kun nuolinäppäimet siirtävät valintaa ja kun OK- tai Takaisin-painiketta painetaan: naksahdus, pehmeämpi ääni tai oma äänesi."},
  "home.news": {"from": "News strip", "text": "Uutisnauha"},
  "home.news.add": {"from": "Add a feed", "text": "Lisää syöte"},
+ "home.news.examples": {"text": "Esimerkkisyötteitä", "from": "Example feeds"},
  "home.news.addHint": {"from": "The address of an RSS or Atom feed, such as a news site's.", "text": "RSS- tai Atom-syötteen osoite, kuten uutissivuston."},
  "home.news.added": {"from": "Added as feed {n}. Reading it now.", "text": "Lisätty syötteeksi {n}. Luetaan sitä nyt."},
  "home.news.badUrl": {"from": "A feed's address starts with http:// or https://.", "text": "Syötteen osoite alkaa http:// tai https://."},

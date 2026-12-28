@@ -2318,6 +2318,14 @@ function homeTopOrderMove(i, d) {
  * takes what is being typed.
  */
 const NEWS_SLOTS = 3;
+const NEWS_EXAMPLES = [
+  ['BBC News', 'https://feeds.bbci.co.uk/news/world/rss.xml'],
+  ['NASA', 'https://www.nasa.gov/news-release/feed/'],
+  ['The Verge', 'https://www.theverge.com/rss/index.xml'],
+  ['Ars Technica', 'https://feeds.arstechnica.com/arstechnica/index'],
+  ['Hackaday', 'https://hackaday.com/feed/'],
+  ['Hacker News', 'https://news.ycombinator.com/rss']
+];
 const newsLists = {};
 const newsMsgTimers = {};
 
@@ -2338,17 +2346,28 @@ function newsForm(prefix, box) {
         <label for="${prefix}-add">${esc(t('home.news.add', 'Add a feed'))}</label>
         <span class="ss-li-count num" id="${prefix}-count"></span>
       </div>
-      <div class="ss-li-add">
-        <input type="url" id="${prefix}-add" maxlength="2048" autocomplete="off" spellcheck="false"
+      <div class="ss-li-add home-info-input">
+        <input type="url" dir="ltr" translate="no" id="${prefix}-add" maxlength="2048" autocomplete="off" spellcheck="false"
           aria-describedby="${prefix}-hint ${prefix}-msg" onkeydown="if(event.key==='Enter'){event.preventDefault();newsAdd('${prefix}');}">
         <button type="button" class="ss-li-add-btn" id="${prefix}-add-btn" onclick="newsAdd('${prefix}')">${esc(t('ss.entityList.addBtn', 'Add'))}</button>
       </div>
       <div class="home-info-hint" id="${prefix}-hint"></div>
+      <div class="chips news-examples" id="${prefix}-examples">
+        <span>${esc(t('home.news.examples', 'Example feeds'))}</span>
+        ${NEWS_EXAMPLES.map(([name, url]) => `<button type="button" class="chip" translate="no" value="${esc(url)}" title="${esc(url)}" onclick="newsExample('${prefix}', this.value)">${esc(name)}</button>`).join('')}
+      </div>
       <div class="home-info-msg" id="${prefix}-msg" role="status" aria-live="polite"></div>
     </div>
     <div id="${prefix}-list"></div>`;
   // An address, the same in every language.
   q(prefix + '-add').placeholder = 'https://';
+}
+
+function newsExample(prefix, url) {
+  const input = q(prefix + '-add');
+  input.value = url;
+  newsSay(prefix, '');
+  input.focus();
 }
 
 function renderNewsFeeds(prefix, feeds, writable) {
@@ -2366,6 +2385,11 @@ function newsDraw(prefix, writable) {
   q(prefix + '-count').textContent = lines.length + ' / ' + NEWS_SLOTS;
   q(prefix + '-add').disabled = locked || full;
   q(prefix + '-add-btn').disabled = locked || full;
+  const examples = q(prefix + '-examples');
+  examples.hidden = locked || full;
+  examples.querySelectorAll('button').forEach(btn => {
+    btn.hidden = lines.some(f => f.url === btn.value);
+  });
   q(prefix + '-hint').textContent = full ? t('home.news.full', 'Three feeds at most: remove one to add another.')
     : t('home.news.addHint', 'The address of an RSS or Atom feed, such as a news site\'s.');
   const list = q(prefix + '-list');

@@ -4436,6 +4436,7 @@
  "home.board.haDesc": {"text": "Автоматизация отправляет табло объекту Home Board Push телевизора: заголовок и до двадцати строк, у каждой подпись и значение. Glasshouse ничего для него не загружает. Пример есть в руководстве по Home Assistant.", "from": "An automation sends the board to the TV's Home Board Push entity: a title and up to twenty lines, each with a label and a value. Glasshouse fetches nothing for it. The Home Assistant guide has an example."},
  "srv.fetch.tooBig": {"text": "файл с {host} больше {size}", "from": "the file from {host} is over {size}"},
  "home.news.add": {"text": "Добавить ленту", "from": "Add a feed"},
+ "home.news.examples": {"text": "Примеры лент", "from": "Example feeds"},
  "home.news.addHint": {"text": "Адрес ленты RSS или Atom, например новостного сайта.", "from": "The address of an RSS or Atom feed, such as a news site's."},
  "home.news.full": {"text": "Не больше трёх лент: удалите одну, чтобы добавить другую.", "from": "Three feeds at most: remove one to add another."},
  "home.news.needUrl": {"text": "Сначала введите адрес ленты.", "from": "Type a feed's address first."},

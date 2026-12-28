@@ -4481,6 +4481,7 @@
  "home.board.haDesc": {"text": "Automatyzacja wysyła tablicę do encji Home Board Push telewizora: tytuł i do dwudziestu wierszy, każdy z etykietą i wartością. Glasshouse niczego do niej nie pobiera. Przykład jest w przewodniku Home Assistant.", "from": "An automation sends the board to the TV's Home Board Push entity: a title and up to twenty lines, each with a label and a value. Glasshouse fetches nothing for it. The Home Assistant guide has an example."},
  "srv.fetch.tooBig": {"text": "plik z {host} przekracza {size}", "from": "the file from {host} is over {size}"},
  "home.news.add": {"text": "Dodaj kanał", "from": "Add a feed"},
+ "home.news.examples": {"text": "Przykładowe kanały", "from": "Example feeds"},
  "home.news.addHint": {"text": "Adres kanału RSS lub Atom, np. serwisu informacyjnego.", "from": "The address of an RSS or Atom feed, such as a news site's."},
  "home.news.full": {"text": "Najwyżej trzy kanały: usuń jeden, aby dodać inny.", "from": "Three feeds at most: remove one to add another."},
  "home.news.needUrl": {"text": "Najpierw wpisz adres kanału.", "from": "Type a feed's address first."},

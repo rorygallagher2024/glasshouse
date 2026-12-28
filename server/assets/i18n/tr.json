@@ -1284,6 +1284,7 @@
  "home.navSoundDesc": {"from": "A sound each time the arrow keys move focus, and each time OK or Back is pressed: a click, a softer rollover, or a sound of your own.", "text": "Ok tuşları odağı her taşıdığında ve OK veya Geri'ye her basıldığında bir ses: bir tık, daha yumuşak bir geçiş sesi veya size ait bir ses."},
  "home.news": {"from": "News strip", "text": "Haber şeridi"},
  "home.news.add": {"from": "Add a feed", "text": "Akış ekle"},
+ "home.news.examples": {"text": "Örnek akışlar", "from": "Example feeds"},
  "home.news.addHint": {"from": "The address of an RSS or Atom feed, such as a news site's.", "text": "Bir RSS veya Atom akışının adresi, örneğin bir haber sitesininki."},
  "home.news.added": {"from": "Added as feed {n}. Reading it now.", "text": "{n}. akış olarak eklendi. Şimdi okunuyor."},
  "home.news.badUrl": {"from": "A feed's address starts with http:// or https://.", "text": "Bir akışın adresi http:// veya https:// ile başlar."},

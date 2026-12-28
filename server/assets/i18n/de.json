@@ -3129,6 +3129,7 @@
  "home.navSoundDesc": {"text": "Ein Ton bei jedem Fokuswechsel mit den Pfeiltasten und bei jedem Druck auf OK oder Zurück: ein Klick, ein weicherer Rollover-Ton oder ein eigener Ton.", "from": "A sound each time the arrow keys move focus, and each time OK or Back is pressed: a click, a softer rollover, or a sound of your own."},
  "home.news": {"text": "Nachrichtenstreifen", "from": "News strip"},
  "home.news.add": {"text": "Einen Feed hinzufügen", "from": "Add a feed"},
+ "home.news.examples": {"text": "Beispielfeeds", "from": "Example feeds"},
  "home.news.addHint": {"text": "Die Adresse eines RSS- oder Atom-Feeds, etwa von einer Nachrichtenseite.", "from": "The address of an RSS or Atom feed, such as a news site's."},
  "home.news.added": {"text": "Als Feed {n} hinzugefügt. Wird jetzt abgerufen.", "from": "Added as feed {n}. Reading it now."},
  "home.news.badUrl": {"text": "Die Adresse eines Feeds beginnt mit http:// oder https://.", "from": "A feed's address starts with http:// or https://."},

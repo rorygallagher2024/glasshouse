@@ -1379,6 +1379,7 @@
  "home.navSoundDesc": {"from": "A sound each time the arrow keys move focus, and each time OK or Back is pressed: a click, a softer rollover, or a sound of your own.", "text": "Garsas kaskart, kai rodyklių mygtukai perkelia fokusą ir kai paspaudžiamas OK ar Back: spragtelėjimas, švelnesnis perbraukimas arba jūsų pačių garsas."},
  "home.news": {"from": "News strip", "text": "Naujienų juosta"},
  "home.news.add": {"from": "Add a feed", "text": "Pridėti srautą"},
+ "home.news.examples": {"text": "Srautų pavyzdžiai", "from": "Example feeds"},
  "home.news.addHint": {"from": "The address of an RSS or Atom feed, such as a news site's.", "text": "RSS arba Atom srauto adresas, pavyzdžiui, naujienų svetainės."},
  "home.news.added": {"from": "Added as feed {n}. Reading it now.", "text": "Pridėta kaip {n} srautas. Dabar skaitoma."},
  "home.news.badUrl": {"from": "A feed's address starts with http:// or https://.", "text": "Srauto adresas prasideda http:// arba https://."},

@@ -4416,6 +4416,7 @@
  "home.board.haDesc": {"text": "En automation skickar tavlan till TV:ns entitet Home Board Push: en rubrik och upp till tjugo rader, var och en med en etikett och ett värde. Glasshouse hämtar inget till den. Guiden för Home Assistant har ett exempel.", "from": "An automation sends the board to the TV's Home Board Push entity: a title and up to twenty lines, each with a label and a value. Glasshouse fetches nothing for it. The Home Assistant guide has an example."},
  "srv.fetch.tooBig": {"text": "filen från {host} är större än {size}", "from": "the file from {host} is over {size}"},
  "home.news.add": {"text": "Lägg till ett flöde", "from": "Add a feed"},
+ "home.news.examples": {"text": "Exempel på flöden", "from": "Example feeds"},
  "home.news.addHint": {"text": "Adressen till ett RSS- eller Atom-flöde, till exempel en nyhetssajts.", "from": "The address of an RSS or Atom feed, such as a news site's."},
  "home.news.full": {"text": "Högst tre flöden: ta bort ett för att lägga till ett annat.", "from": "Three feeds at most: remove one to add another."},
  "home.news.needUrl": {"text": "Skriv adressen till ett flöde först.", "from": "Type a feed's address first."},
