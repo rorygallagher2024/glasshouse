@@ -644,6 +644,7 @@ async function tick() {
 
     // System info: what the TV is, what it runs and how it is connected.
     if (typeof sysinfoStats === 'function') sysinfoStats(d);
+    if (typeof wifiStats === 'function') wifiStats(d);
 
     /* The ambient sensor is a reading rather than panel wear, so it stays on
        the System tab while the panel figures live with the protections. */

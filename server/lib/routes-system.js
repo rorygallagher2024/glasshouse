@@ -13,6 +13,8 @@ var NOT_HANDLED = null;
 var SETUP_PENDING = null;
 /** @type {typeof import('./appdns') | null} */
 var appDnsModule = null;
+/** @type {typeof import('./network') | null} */
+var networkModule = null;
 var applyHaConfig = null;
 var changesHaConnection = null;
 var madeOnTv = null;
@@ -116,6 +118,7 @@ function init(ctx) {
   if (ctx.NOT_HANDLED !== undefined) NOT_HANDLED = ctx.NOT_HANDLED;
   if (ctx.SETUP_PENDING !== undefined) SETUP_PENDING = ctx.SETUP_PENDING;
   if (ctx.appDnsModule !== undefined) appDnsModule = ctx.appDnsModule;
+  if (ctx.networkModule !== undefined) networkModule = ctx.networkModule;
   if (ctx.applyHaConfig !== undefined) applyHaConfig = ctx.applyHaConfig;
   if (ctx.changesHaConnection !== undefined) changesHaConnection = ctx.changesHaConnection;
   if (ctx.madeOnTv !== undefined) madeOnTv = ctx.madeOnTv;
@@ -818,6 +821,57 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
       appDnsModule.setAppDns(body && body.id, body && body.servers, function (r) {
         send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
       });
+    });
+  }
+
+  // System-level Wi-Fi, IPv4 and DNS management (lib/network.js).
+  // Kept off READ_ROUTES: network identity is not exposed to read-only tokens.
+  if (pathname === '/api/network' && req.method === 'GET') {
+    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: 'network manager unavailable' }));
+    return networkModule.getStatus(function (r) {
+      r.writable = !!config.allowControl;
+      send(res, r && r.ok ? 200 : 500, JSON.stringify(r));
+    });
+  }
+
+  if (pathname === '/api/network/wifi/scan' && req.method === 'GET') {
+    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: 'network manager unavailable' }));
+    return networkModule.scanWifi(function (r) {
+      send(res, r && r.ok ? 200 : 502, JSON.stringify(r));
+    });
+  }
+
+  if (pathname === '/api/network/wifi/list' && req.method === 'GET') {
+    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: 'network manager unavailable' }));
+    return networkModule.listWifi(function (r) {
+      send(res, r && r.ok ? 200 : 502, JSON.stringify(r));
+    });
+  }
+
+  if (pathname.indexOf('/api/network/') === 0 && req.method === 'POST') {
+    if (!config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: 'network manager unavailable' }));
+    return readJsonBody(req, res, function (body) {
+      body = body || {};
+      var done = function (r) {
+        var code = r && r.ok ? 200
+          : (r && (r.switchingLocked || r.disconnectLocked) ? 403
+          : (r && (r.needsOverwriteConfirm || r.requiresConfirm) ? 409 : 400));
+        send(res, code, JSON.stringify(r));
+      };
+      if (pathname === '/api/network/wifi/connect') return networkModule.connectWifi(body, done);
+      if (pathname === '/api/network/wifi/disconnect') return networkModule.disconnectWifi(body, done);
+      if (pathname === '/api/network/wifi/reconnect') return networkModule.reconnectWifi(body, done);
+      if (pathname === '/api/network/wifi/forget') return networkModule.forgetWifi(body, done);
+      if (pathname === '/api/network/wifi/autoconnect') return networkModule.setAutoConnect(body, done);
+      if (pathname === '/api/network/ipv4') return networkModule.setIPv4(body, done);
+      if (pathname === '/api/network/dns') return networkModule.setDns(body, done);
+      if (pathname === '/api/network/dhcp') return networkModule.restoreDhcp(body, done);
+      if (pathname === '/api/network/confirm') return networkModule.confirmChange(done);
+      if (pathname === '/api/network/rollback') return networkModule.rollbackNow(done);
+      send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
     });
   }
 
