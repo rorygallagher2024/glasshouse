@@ -4207,8 +4207,15 @@ function launchNativeHomeBar(homeArg) {
         (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: HOME_APP, params: { activateType: 'home', launchType: 'homeKey' } }, function () {});
       });
     }
-    if (holdState && typeof setImmediate === 'function') setImmediate(fire);
-    else fire();
+    // Wait until after the loop's poll and close phases when pressState exists
+    // so a queued release or socket EOF/close from a lost release cancels the
+    // hold first (setImmediate runs before close on older Node/libuv).
+    if (holdState) {
+      var homeDefer = setTimeout(fire, 0);
+      if (homeDefer.unref) homeDefer.unref();
+    } else {
+      fire();
+    }
   }, nativeHomeHoldMs);
   if (nativeHomeHoldTimer.unref) nativeHomeHoldTimer.unref();
 }
@@ -4280,8 +4287,12 @@ function handleNativeFilterEvent(code, ev, pressState) {
             executeNativeAction(t.key, t.holdId, code);
           }
         }
-        if (holdState && typeof setImmediate === 'function') setImmediate(fire);
-        else fire();
+        if (holdState) {
+          var holdDefer = setTimeout(fire, 0);
+          if (holdDefer.unref) holdDefer.unref();
+        } else {
+          fire();
+        }
       }, nativeHoldMs);
       if (nativeHoldTimers[code].unref) nativeHoldTimers[code].unref();
     } else if (ev === 1) {
@@ -4383,8 +4394,12 @@ function handleNativeFilterEvent(code, ev, pressState) {
           nativeHaHoldActive[code] = true;
           onHomeAssistantButton(t.key, 'hold_start');
         }
-        if (haHoldState && typeof setImmediate === 'function') setImmediate(fireHa);
-        else fireHa();
+        if (haHoldState) {
+          var haDefer = setTimeout(fireHa, 0);
+          if (haDefer.unref) haDefer.unref();
+        } else {
+          fireHa();
+        }
       }, nativeHoldMs);
       if (nativeHoldTimers[code].unref) nativeHoldTimers[code].unref();
     } else if (ev === 1) {

@@ -284,12 +284,16 @@ function handleConn(conn) {
   conn.on('error', function () {
     writeFailed = true;
   });
-  conn.on('close', function () {
-    removeHeldConn(conn);
-    if (heldState && heldState.dispatched && !heldState.released && !heldState.cancelled) {
+  function cancelHeld() {
+    if (heldState && heldState.dispatched && !heldState.releasing && !heldState.released && !heldState.cancelled) {
       heldState.cancelled = true;
       onCancelFn(heldState.code, heldState);
     }
+  }
+  conn.on('end', cancelHeld);
+  conn.on('close', function () {
+    removeHeldConn(conn);
+    cancelHeld();
   });
   conn.on('data', function (chunk) {
     if (overflow || closing) return;

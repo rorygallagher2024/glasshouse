@@ -144,7 +144,9 @@ def compile_object(c_path, obj_path, cache_dir):
         zig = os.path.join(os.path.dirname(ziglang.__file__), 'zig')
         env = dict(os.environ, ZIG_GLOBAL_CACHE_DIR=os.path.join(cache_dir, 'global'),
                    ZIG_LOCAL_CACHE_DIR=os.path.join(cache_dir, 'local'))
-        cmd = [zig, 'cc', '-target', 'arm-linux-musleabi', '-mcpu=cortex_a7'] + COMMON_CFLAGS + ['-c', c_path, '-o', obj_path]
+        # Zig ignores -mthumb on arm-linux-musleabi and emits ARM32 code, which
+        # mismatches the Thumb bit set on exported symbols in .dynsym.
+        cmd = [zig, 'cc', '-target', 'thumb-linux-musleabi', '-mcpu=cortex_a7'] + COMMON_CFLAGS + ['-c', c_path, '-o', obj_path]
     subprocess.run(cmd, check=True, env=env)
 
 
@@ -164,6 +166,9 @@ def link_so(obj, so_path, soname):
     exports = [s for s in syms if s['bind'] == 1 and s['type'] == 2 and (s['other'] & 3) == 0 and s['shndx'] != 0]
     if not exports:
         raise SystemExit('No exported functions found')
+    for sym in exports:
+        if (sym['value'] & 1) == 0:
+            raise SystemExit('Exported function %s is not Thumb (missing low bit)' % sym['name'])
 
     dynstr = bytearray(b'\0')
     soname_off = len(dynstr)
