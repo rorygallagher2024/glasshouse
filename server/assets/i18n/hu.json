@@ -4436,6 +4436,7 @@
  "home.board.haDesc": {"text": "Egy automatizálás küldi a táblát a TV Home Board Push entitásának: egy címet és legfeljebb húsz sort, mindegyik egy címkével és egy értékkel. A Glasshouse semmit nem tölt le hozzá. A Home Assistant útmutatóban van rá példa.", "from": "An automation sends the board to the TV's Home Board Push entity: a title and up to twenty lines, each with a label and a value. Glasshouse fetches nothing for it. The Home Assistant guide has an example."},
  "srv.fetch.tooBig": {"text": "a(z) {host} fájlja nagyobb, mint {size}", "from": "the file from {host} is over {size}"},
  "home.news.add": {"text": "Hírcsatorna hozzáadása", "from": "Add a feed"},
+ "home.news.examples": {"text": "Példák hírfolyamokra", "from": "Example feeds"},
  "home.news.addHint": {"text": "Egy RSS- vagy Atom-hírcsatorna címe, például egy hírportálé.", "from": "The address of an RSS or Atom feed, such as a news site's."},
  "home.news.full": {"text": "Legfeljebb három hírcsatorna: töröljön egyet, hogy újat adjon hozzá.", "from": "Three feeds at most: remove one to add another."},
  "home.news.needUrl": {"text": "Először írja be egy hírcsatorna címét.", "from": "Type a feed's address first."},

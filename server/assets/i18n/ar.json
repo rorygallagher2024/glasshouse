@@ -4422,6 +4422,7 @@
  "home.board.haDesc": {"text": "ترسل أتمتة اللوحة إلى كيان Home Board Push في التلفزيون: عنوانًا وحتى عشرين سطرًا، لكل منها تسمية وقيمة. لا يجلب Glasshouse شيئًا لها. يحتوي دليل Home Assistant على مثال.", "from": "An automation sends the board to the TV's Home Board Push entity: a title and up to twenty lines, each with a label and a value. Glasshouse fetches nothing for it. The Home Assistant guide has an example."},
  "srv.fetch.tooBig": {"text": "الملف من {host} أكبر من {size}", "from": "the file from {host} is over {size}"},
  "home.news.add": {"text": "إضافة موجز", "from": "Add a feed"},
+ "home.news.examples": {"text": "أمثلة على الخلاصات", "from": "Example feeds"},
  "home.news.addHint": {"text": "عنوان موجز RSS أو Atom، مثل موجز موقع إخباري.", "from": "The address of an RSS or Atom feed, such as a news site's."},
  "home.news.full": {"text": "ثلاثة موجزات كحد أقصى: احذف واحدًا لإضافة آخر.", "from": "Three feeds at most: remove one to add another."},
  "home.news.needUrl": {"text": "اكتب عنوان موجز أولًا.", "from": "Type a feed's address first."},

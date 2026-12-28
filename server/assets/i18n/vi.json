@@ -4416,6 +4416,7 @@
  "home.board.haDesc": {"text": "Một tự động hóa gửi bảng tới thực thể Home Board Push của TV: một tiêu đề và tối đa hai mươi dòng, mỗi dòng có một nhãn và một giá trị. Glasshouse không tải gì cho nó. Hướng dẫn Home Assistant có ví dụ.", "from": "An automation sends the board to the TV's Home Board Push entity: a title and up to twenty lines, each with a label and a value. Glasshouse fetches nothing for it. The Home Assistant guide has an example."},
  "srv.fetch.tooBig": {"text": "tệp từ {host} lớn hơn {size}", "from": "the file from {host} is over {size}"},
  "home.news.add": {"text": "Thêm một nguồn tin", "from": "Add a feed"},
+ "home.news.examples": {"text": "Nguồn tin mẫu", "from": "Example feeds"},
  "home.news.addHint": {"text": "Địa chỉ của một nguồn RSS hoặc Atom, như của một trang tin tức.", "from": "The address of an RSS or Atom feed, such as a news site's."},
  "home.news.full": {"text": "Tối đa ba nguồn: xóa một nguồn để thêm nguồn khác.", "from": "Three feeds at most: remove one to add another."},
  "home.news.needUrl": {"text": "Hãy nhập địa chỉ của một nguồn trước.", "from": "Type a feed's address first."},

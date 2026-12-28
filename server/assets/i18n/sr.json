@@ -5510,6 +5510,10 @@
     "text": "Dodaj izvor (feed)",
     "from": "Add a feed"
   },
+  "home.news.examples": {
+    "text": "Primeri izvora",
+    "from": "Example feeds"
+  },
   "home.news.addHint": {
     "text": "Adresa RSS ili Atom izvora, kao što je izvor sajta sa vestima.",
     "from": "The address of an RSS or Atom feed, such as a news site's."

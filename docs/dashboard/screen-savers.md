@@ -106,7 +106,19 @@ The time on black, moving every minute. Under **Show**, choose **Time, seconds a
 
 ### News
 
-The time and date, with headlines from up to three news feeds. They are the same feeds as on [Glasshouse Home](home/clock.md#news). **Headlines** chooses where they go.
+The time and date, with headlines from up to three news feeds. They are the same feeds as on [Glasshouse Home](home/clock.md#news). Choose an example feed or paste an RSS or Atom address, then press **Add**. **Headlines** chooses where the stories appear.
+
+=== "Under the clock"
+
+    ![News with the source and headline beneath the date](../screenshots/screensaver-news.png)
+
+=== "Bottom left"
+
+    ![News with the headline at the bottom left, separate from the clock](../screenshots/screensaver-news-left.png)
+
+=== "Adding feeds"
+
+    ![Feed address field and six example feeds](../screenshots/news-feed-editor.png)
 
 ### Panel vitals
 
