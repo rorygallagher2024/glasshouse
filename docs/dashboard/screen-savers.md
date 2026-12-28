@@ -144,9 +144,19 @@ You see this and Data Display once you [connect to Home Assistant](../HOME-ASSIS
 
 Shows 2 to 100 readings from Home Assistant, one at a time. **Cycle speed** sets how long each stays, from 5 to 60 seconds.
 
-=== "On the TV"
+For percentages, the ring around the icon fills to match the reading. The marks below the value show where you are in the list. With more than ten readings, a counter takes their place.
 
-    ![Home Assistant: Data Display screen saver: one Home Assistant reading with its label on pure black](../screenshots/screensaver-ha-display.png)
+=== "Reading"
+
+    ![Home electricity use in watts with the first of four readings highlighted](../screenshots/screensaver-ha-display.png)
+
+=== "Percentage"
+
+    ![A green ring showing greenhouse humidity at 68%](../screenshots/screensaver-ha-display-percent.png)
+
+=== "Text"
+
+    ![Washing machine status showing Ready to unload](../screenshots/screensaver-ha-display-text.png)
 
 === "Its settings"
 
