@@ -230,7 +230,20 @@ function testNotAuthorizedRejection(done) {
   });
 }
 
+// Whether the broker kept a message from before goes with it: mqtt-bridge ignores a kept switch off.
+function testRetainedFlag(done) {
+  var got = [], c = new MiniMQTT({ host: '127.0.0.1', port: 1 });
+  c.on('message', function (topic, payload, kept) { got.push([topic, payload, kept]); });
+  // PUBLISH, topic "a/b", payload "x": retained, then not.
+  c.buffer = require('../server/lib/util').toBuffer([0x31, 6, 0, 3, 97, 47, 98, 120, 0x30, 6, 0, 3, 97, 47, 98, 120]);
+  c._parse();
+  assert.deepEqual(got, [['a/b', 'x', true], ['a/b', 'x', false]]);
+  console.log('  \u2713 a retained message is told from one just sent');
+  done();
+}
+
 runSeries([
+  testRetainedFlag,
   testConnectAndLatency,
   testStuckCloseReconnect,
   testSilentBrokerReconnect,
