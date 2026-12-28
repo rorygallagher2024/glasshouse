@@ -94,4 +94,4 @@ jobs:
       - name: attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" dist/*.ipk dist/*.manifest.json dist/server-maps-*.tar.gz --clobber
+        run: gh release upload --repo "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" dist/*.ipk dist/*.manifest.json dist/server-maps-*.tar.gz --clobber
