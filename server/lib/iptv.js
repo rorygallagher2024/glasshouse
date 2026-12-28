@@ -4598,11 +4598,13 @@ function radioMeta(id, key, cb) {
   var station = id + ':' + key;
   iptvIcy.probe(s.url, function (meta) {
     // A slow reply from the last station must not replace the current song.
-    if (playing === station) {
-      radioTrack = meta && meta.supported && meta.title ? {
+    // An ICY block can be empty between updates. Keep the last song until
+    // its original deadline without extending it for blank replies.
+    if (playing === station && meta && meta.supported && meta.title) {
+      radioTrack = {
         id: station, until: nowMs() + RADIO_TRACK_MS,
         artist: (meta.artist || '').slice(0, 256), title: meta.title.slice(0, 512)
-      } : null;
+      };
     }
     cb(meta);
   }, (playlist(id) || {}).kind === 'radiobrowser');

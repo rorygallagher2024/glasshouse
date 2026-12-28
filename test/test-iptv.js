@@ -2072,7 +2072,14 @@ step('radio stations a playlist marks are flagged in the lineup, and a group of 
                 for (var read = 0; read < 10; read++) {
                   assert.deepEqual(iptv.nowPlaying().track, { artist: 'Duo', title: 'Night' });
                 }
-                clock += 36000;
+                var icy = require('../server/lib/iptv-icy'), probe = icy.probe;
+                clock += 16000;
+                icy.probe = function (url, cb) { cb({ supported: true, title: '' }); };
+                try {
+                  iptv.radioMeta(pl, station.key, function () {});
+                  assert.strictEqual(iptv.nowPlaying().track.title, 'Night', 'one empty block does not hide the song');
+                } finally { icy.probe = probe; }
+                clock += 20000;
                 assert.strictEqual(iptv.nowPlaying().track, undefined, 'a stale song disappears');
                 assert.strictEqual(hits['/r3.mp3'], 1, 'dashboard reads made no further station request');
                 iptv.radioMeta(pl, station.key, function () {
