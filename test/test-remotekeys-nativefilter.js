@@ -121,22 +121,76 @@ function appStub(name) {
   return function (action, cb) { tv.bars.push(action + ':' + name); cb({ ok: true }); };
 }
 
-function sendEv(code, ev, cb) {
-  var cfg = fs.readFileSync(cfgPath);
-  var nonce = cfg.readUInt32LE(8);
+var heldSockets = {};
+function makeEventBuf(nonce, code, ev) {
   var pkt = util.allocBuffer(nkf.KF_EVENT_SIZE);
   pkt.writeUInt32LE(nkf.KF_MAGIC, 0);
   pkt.writeUInt32LE(nonce, 4);
   pkt.writeUInt32LE(code, 8);
   pkt.writeUInt32LE(ev, 12);
+  return pkt;
+}
+
+function sendEv(code, ev, cb) {
+  var cfg = fs.readFileSync(cfgPath);
+  var nonce = cfg.readUInt32LE(8);
+  var pkt = makeEventBuf(nonce, code, ev);
+  if (ev === 1 && heldSockets[code]) {
+    var hc = heldSockets[code];
+    delete heldSockets[code];
+    var relAck = null;
+    hc.on('data', function (chunk) { if (chunk.length > 0 && relAck === null) relAck = chunk[0]; });
+    hc.once('close', function () {
+      assert.strictEqual(relAck, nkf.KF_ACK_ACCEPT, 'expected A ack for held release ' + code);
+      setTimeout(cb, 25);
+    });
+    hc.write(pkt);
+    return;
+  }
+  var ack = null;
+  var done = false;
+  function finish() {
+    if (done) return;
+    done = true;
+    assert.ok(ack === nkf.KF_ACK_ACCEPT || (ev === 0 && ack === nkf.KF_ACK_HOLD),
+      'expected A or H ack for code ' + code + ' ev ' + ev + ', got ' + ack);
+    setTimeout(cb, 25);
+  }
+  var c = net.connect(sockPath, function () { c.write(pkt); });
+  c.on('data', function (chunk) {
+    if (chunk.length > 0 && ack === null) {
+      ack = chunk[0];
+      if (ack === nkf.KF_ACK_HOLD && ev === 0) {
+        if (heldSockets[code]) { try { heldSockets[code].destroy(); } catch (e) {} }
+        heldSockets[code] = c;
+        finish();
+      }
+    }
+  });
+  c.on('error', function () {});
+  c.on('close', function () { finish(); });
+}
+
+function sendExpectNext(code, ev, cb) {
+  var cfg = fs.readFileSync(cfgPath);
+  var nonce = cfg.readUInt32LE(8);
+  var pkt = makeEventBuf(nonce, code, ev);
   var ack = null;
   var c = net.connect(sockPath, function () { c.write(pkt); });
   c.on('data', function (chunk) { if (chunk.length > 0 && ack === null) ack = chunk[0]; });
   c.on('error', function () {});
   c.on('close', function () {
-    assert.strictEqual(ack, nkf.KF_ACK_ACCEPT, 'expected A ack for code ' + code + ' ev ' + ev);
+    assert.strictEqual(ack, nkf.KF_ACK_NEXT, 'expected N ack for code ' + code + ' ev ' + ev);
     setTimeout(cb, 25);
   });
+}
+
+function dropHeldSocket(code) {
+  var c = heldSockets[code];
+  if (c) {
+    delete heldSockets[code];
+    c.destroy();
+  }
 }
 
 function initRk(opts) {
@@ -430,27 +484,96 @@ rk.ensure(function (offOk) {
                                                                                                 tv.foregroundWindows = null;
                                                                                                 console.log('  ✓ dispatch works for apps, add-ons, nothing, screenOff, powerOff, bars, brightness, holds, HA, and Home Bar');
 
-                                                                                                // Disable live through controls.doControl('setNativeKeyFilterAllowed', false)
-                                                                                                controls.doControl('setNativeKeyFilterAllowed', false, function (sumOff) {
-                                                                                                  assert.strictEqual(sumOff.ok, true);
-                                                                                                  assert.strictEqual(savedCfg.allowNativeKeyFilter, false);
-                                                                                                  assert.strictEqual(sumOff.allowNativeKeyFilter, false);
-                                                                                                  assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false, 'disabled removes from chain');
-                                                                                                  assert.strictEqual(nkf.hasRuntimeFiles(), false, 'disabled removes runtime .so');
-                                                                                                  assert.strictEqual(fs.existsSync(cfgPath), false, 'disabled removes config.bin');
-                                                                                                  // Re-enable briefly so restore() verifies full cleanup including remotekeys.json
-                                                                                                  controls.doControl('setNativeKeyFilterAllowed', true, function (sumReOn) {
-                                                                                                    assert.strictEqual(sumReOn.ok, true);
-                                                                                                    assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), true);
+                                                                                                // Orphan releases/repeats (press went to LG) must return 'N' / be ignored
+                                                                                                var sentBeforeOrphan = tv.sentKeys.length;
+                                                                                                var haBeforeOrphan = tv.haEvents.length;
+                                                                                                var screenOffBeforeOrphan = tv.screenOffCalls;
+                                                                                                var blBeforeOrphan = tv.backlight;
+                                                                                                sendEv(402, 1, function () {
+                                                                                                  sendExpectNext(362, 1, function () {
+                                                                                                    assert.strictEqual(tv.sentKeys.length, sentBeforeOrphan, 'orphan Guide release must not sendKeyCode');
+                                                                                                    sendExpectNext(398, 1, function () {
+                                                                                                      assert.strictEqual(tv.haEvents.length, haBeforeOrphan, 'orphan HA release must not send press');
+                                                                                                      sendExpectNext(401, 1, function () {
+                                                                                                        assert.strictEqual(tv.screenOffCalls, screenOffBeforeOrphan, 'orphan Screen off release must not blank');
+                                                                                                        sendEv(402, 2, function () {
+                                                                                                          assert.strictEqual(tv.backlight, blBeforeOrphan, 'orphan Brightness repeat must not step');
+                                                                                                          console.log('  ✓ orphan releases return N and orphan repeats are ignored');
 
-                                                                                                    // Restore cleans up keyFiltersCpp, config, runtime .so, and remotekeys.json
-                                                                                                    rk.restore(function (okR) {
-                                                                                                      assert.strictEqual(okR, true);
-                                                                                                      assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
-                                                                                                      assert.strictEqual(nkf.hasRuntimeFiles(), false);
-                                                                                                      assert.strictEqual(fs.existsSync(cfgPath), false);
-                                                                                                      assert.strictEqual(fs.existsSync(path.join(stateDir, 'remotekeys.json')), false);
-                                                                                                      cleanup();
+                                                                                                          // Lost release cancels pending Guide hold (even when timer is overdue via stall)
+                                                                                                          var launchesBeforeLost = tv.launches.length;
+                                                                                                          sendEv(362, 0, function () {
+                                                                                                            dropHeldSocket(362);
+                                                                                                            var stallEnd = Date.now() + 140;
+                                                                                                            while (Date.now() < stallEnd) {}
+                                                                                                            setTimeout(function () {
+                                                                                                              assert.strictEqual(tv.launches.length, launchesBeforeLost, 'lost Guide release must not fire overdue hold');
+                                                                                                              assert.strictEqual(tv.sentKeys.length, sentBeforeOrphan, 'lost Guide release must not fire short press');
+
+                                                                                                              // Lost release cancels Home 800 ms (120 ms in test) hold
+                                                                                                              sendEv(773, 0, function () {
+                                                                                                                var launchesAfterHomeDown = tv.launches.length;
+                                                                                                                dropHeldSocket(773);
+                                                                                                                setTimeout(function () {
+                                                                                                                  assert.strictEqual(tv.launches.length, launchesAfterHomeDown, 'lost Home release must not launch Home hold');
+
+                                                                                                                  // Lost release after HA hold_start emits hold_stop
+                                                                                                                  var haBeforeHoldDrop = tv.haEvents.length;
+                                                                                                                  sendEv(398, 0, function () {
+                                                                                                                    setTimeout(function () {
+                                                                                                                      assert.strictEqual(tv.haEvents[haBeforeHoldDrop], 'red:hold_start');
+                                                                                                                      dropHeldSocket(398);
+                                                                                                                      setTimeout(function () {
+                                                                                                                        assert.strictEqual(tv.haEvents[haBeforeHoldDrop + 1], 'red:hold_stop', 'dropped HA hold sends hold_stop');
+
+                                                                                                                        // Stale socket close after a second press must not cancel the second press
+                                                                                                                        sendEv(362, 0, function () {
+                                                                                                                          var staleConn = heldSockets[362];
+                                                                                                                          delete heldSockets[362];
+                                                                                                                          sendEv(362, 0, function () {
+                                                                                                                            staleConn.destroy();
+                                                                                                                            setTimeout(function () {
+                                                                                                                              sendEv(362, 1, function () {
+                                                                                                                                assert.strictEqual(tv.sentKeys.length, sentBeforeOrphan + 1, 'second press survives stale close');
+                                                                                                                                console.log('  ✓ lost releases cancel pending/overdue holds, Home hold, emit HA hold_stop, and ignore stale closes');
+
+                                                                                                                                // Disable live through controls.doControl('setNativeKeyFilterAllowed', false)
+                                                                                                                                controls.doControl('setNativeKeyFilterAllowed', false, function (sumOff) {
+                                                                                                                                  assert.strictEqual(sumOff.ok, true);
+                                                                                                                                  assert.strictEqual(savedCfg.allowNativeKeyFilter, false);
+                                                                                                                                  assert.strictEqual(sumOff.allowNativeKeyFilter, false);
+                                                                                                                                  assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false, 'disabled removes from chain');
+                                                                                                                                  assert.strictEqual(nkf.hasRuntimeFiles(), false, 'disabled removes runtime .so');
+                                                                                                                                  assert.strictEqual(fs.existsSync(cfgPath), false, 'disabled removes config.bin');
+                                                                                                                                  // Re-enable briefly so restore() verifies full cleanup including remotekeys.json
+                                                                                                                                  controls.doControl('setNativeKeyFilterAllowed', true, function (sumReOn) {
+                                                                                                                                    assert.strictEqual(sumReOn.ok, true);
+                                                                                                                                    assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), true);
+
+                                                                                                                                    // Restore cleans up keyFiltersCpp, config, runtime .so, and remotekeys.json
+                                                                                                                                    rk.restore(function (okR) {
+                                                                                                                                      assert.strictEqual(okR, true);
+                                                                                                                                      assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
+                                                                                                                                      assert.strictEqual(nkf.hasRuntimeFiles(), false);
+                                                                                                                                      assert.strictEqual(fs.existsSync(cfgPath), false);
+                                                                                                                                      assert.strictEqual(fs.existsSync(path.join(stateDir, 'remotekeys.json')), false);
+                                                                                                                                      cleanup();
+                                                                                                                                    });
+                                                                                                                                  });
+                                                                                                                                });
+                                                                                                                              });
+                                                                                                                            }, 25);
+                                                                                                                          });
+                                                                                                                        });
+                                                                                                                      }, 25);
+                                                                                                                    }, 150);
+                                                                                                                  });
+                                                                                                                }, 150);
+                                                                                                              });
+                                                                                                            }, 25);
+                                                                                                          });
+                                                                                                        });
+                                                                                                      });
                                                                                                     });
                                                                                                   });
                                                                                                 });

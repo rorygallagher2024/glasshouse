@@ -293,6 +293,8 @@ var NATIVE_FALLBACK_CODES = {
 var settingsBarReadAheadFn = function () {};
 var nativeRawTable = null;
 var nativeTargets = {};
+var nativeKeyDown = {};
+var nativePressState = {};
 var nativeHoldTimers = {};
 var nativeHoldFired = {};
 var nativeHaHoldActive = {};
@@ -310,6 +312,8 @@ var nativeHomeBarRepairing = false;
 function clearNativeTimers() {
   Object.keys(nativeHoldTimers).forEach(function (c) { clearTimeout(nativeHoldTimers[c]); });
   nativeHoldTimers = {};
+  nativeKeyDown = {};
+  nativePressState = {};
   nativeHoldFired = {};
   nativeHaHoldActive = {};
   nativeRepeatCount = {};
@@ -792,7 +796,8 @@ function init(opts) {
   nativeKeyFilterAllowedFn = typeof opts.nativeKeyFilterAllowed === 'function' ? opts.nativeKeyFilterAllowed : function () { return false; };
   nativeKeyFilter.init({ luna: lunaFn, stateDir: stateDir, binPath: opts.nativeKeyFilterBin,
     configPath: opts.nativeKeyFilterConfig, sockPath: opts.nativeKeyFilterSock,
-    passMs: opts.nativeKeyFilterPassMs, onKey: handleNativeFilterEvent });
+    passMs: opts.nativeKeyFilterPassMs, onKey: handleNativeFilterEvent,
+    onCancel: cancelNativeFilterPress, needsRelease: needsNativeFilterRelease });
   filtersDir = opts.filtersDir || LG_FILTERS_DIR;
   keyTablePath = opts.keyTablePath || LG_KEY_TABLE;
   webosPlugin = opts.webosPlugin || WEBOS_PLUGIN;
@@ -4168,6 +4173,37 @@ function executeNativeAction(key, id, code) {
   if (id === INPUT_BAR || id === HOME_BAR || id === HA_BAR || id === SETTINGS_BAR) barPress.pressed(id, press);
 }
 
+function needsNativeFilterRelease(code) {
+  if (code === HOME_KEY_CODE && (homeBarLauncherFn() || homeToBar())) return true;
+  var t = Object.prototype.hasOwnProperty.call(nativeTargets, code) ? nativeTargets[code] : null;
+  if (!t) return false;
+  return !!(t.holdId || t.id === HOME_ASSISTANT || t.id === SCREEN_OFF || t.id === POWER_OFF);
+}
+
+function cancelNativeFilterPress(code, pressState) {
+  if (pressState && nativePressState[code] !== pressState) return;
+  delete nativePressState[code];
+  delete nativeKeyDown[code];
+  delete nativeRepeatCount[code];
+  delete nativeScreenOffArm[code];
+  delete nativePowerOffArm[code];
+  if (code === HOME_KEY_CODE) {
+    nativeHomeDown = false;
+    if (nativeHomeHoldTimer) { clearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
+    return;
+  }
+  if (nativeHoldTimers[code]) {
+    clearTimeout(nativeHoldTimers[code]);
+    delete nativeHoldTimers[code];
+  }
+  if (nativeHaHoldActive[code]) {
+    delete nativeHaHoldActive[code];
+    var tHa = Object.prototype.hasOwnProperty.call(nativeTargets, code) ? nativeTargets[code] : null;
+    if (tHa) onHomeAssistantButton(tHa.key, 'hold_stop');
+  }
+  delete nativeHoldFired[code];
+}
+
 function launchNativeHomeBar(homeArg) {
   var press = Date.now();
   var params = { glasshouse: 'bar', press: press };
@@ -4187,11 +4223,28 @@ function launchNativeHomeBar(homeArg) {
   barPress.pressed(HOME_BAR, press, homeArg);
   if (nativeHomeHoldTimer) clearTimeout(nativeHomeHoldTimer);
   if (!nativeHomeDown) return;
+  var holdSeq = nativeHomePressSeq;
+  var holdState = nativePressState[HOME_KEY_CODE] || null;
   nativeHomeHoldTimer = setTimeout(function () {
     nativeHomeHoldTimer = null;
-    barPress.dismiss(HOME_BAR, function () {
-      (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: HOME_APP, params: { activateType: 'home', launchType: 'homeKey' } }, function () {});
-    });
+    function fire() {
+      if (!nativeHomeDown || holdSeq !== nativeHomePressSeq) return;
+      // Wait one loop turn after I/O poll when pressState exists so a queued
+      // release or socket EOF from a lost release cancels the hold first.
+      if (holdState && (holdState.cancelled || holdState.releasing || holdState.released)) return;
+      barPress.dismiss(HOME_BAR, function () {
+        (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: HOME_APP, params: { activateType: 'home', launchType: 'homeKey' } }, function () {});
+      });
+    }
+    // Wait until after the loop's poll and close phases when pressState exists
+    // so a queued release or socket EOF/close from a lost release cancels the
+    // hold first (setImmediate runs before close on older Node/libuv).
+    if (holdState) {
+      var homeDefer = setTimeout(fire, 0);
+      if (homeDefer.unref) homeDefer.unref();
+    } else {
+      fire();
+    }
   }, nativeHomeHoldMs);
   if (nativeHomeHoldTimer.unref) nativeHomeHoldTimer.unref();
 }
@@ -4209,10 +4262,11 @@ function nativeHomeOnlyInFront(fg) {
   return homeInFrontFn() || !!(fg && fg.appId === HOME_APP);
 }
 
-function handleNativeHomeEvent(ev) {
+function handleNativeHomeEvent(ev, pressState) {
   if (!lunaFn) return;
   if (ev === 0) {
     nativeHomeDown = true;
+    nativePressState[HOME_KEY_CODE] = pressState || null;
     var seq = ++nativeHomePressSeq;
     if (homeBarLauncherFn()) return launchNativeHomeBar('');
     if (homeTvFn() || barPress.anyShown()) return launchNativeHomeBar(HOME_APP);
@@ -4228,34 +4282,52 @@ function handleNativeHomeEvent(ev) {
       launchNativeHomeBar(HOME_APP);
     });
   } else if (ev === 1) {
+    if (!nativeHomeDown) return;
     nativeHomeDown = false;
+    delete nativePressState[HOME_KEY_CODE];
     if (nativeHomeHoldTimer) { clearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
   }
 }
 
-function handleNativeFilterEvent(code, ev) {
+function handleNativeFilterEvent(code, ev, pressState) {
   if (!lunaFn) return;
   if (code === HOME_KEY_CODE && (homeBarLauncherFn() || homeToBar())) {
-    return handleNativeHomeEvent(ev);
+    return handleNativeHomeEvent(ev, pressState);
   }
   var t = Object.prototype.hasOwnProperty.call(nativeTargets, code) ? nativeTargets[code] : null;
   if (!t) return;
   if (t.holdId) {
     if (ev === 0) {
       if (nativeHoldTimers[code]) clearTimeout(nativeHoldTimers[code]);
+      nativeKeyDown[code] = true;
+      nativePressState[code] = pressState || null;
       nativeHoldFired[code] = false;
+      var holdState = pressState || null;
       nativeHoldTimers[code] = setTimeout(function () {
         delete nativeHoldTimers[code];
-        nativeHoldFired[code] = true;
-        if (t.holdId === HOME_ASSISTANT) {
-          nativeHaHoldActive[code] = true;
-          onHomeAssistantButton(t.key, 'hold_start');
+        function fire() {
+          if (!nativeKeyDown[code]) return;
+          if (holdState && (holdState.cancelled || holdState.releasing || holdState.released)) return;
+          nativeHoldFired[code] = true;
+          if (t.holdId === HOME_ASSISTANT) {
+            nativeHaHoldActive[code] = true;
+            onHomeAssistantButton(t.key, 'hold_start');
+          } else {
+            executeNativeAction(t.key, t.holdId, code);
+          }
+        }
+        if (holdState) {
+          var holdDefer = setTimeout(fire, 0);
+          if (holdDefer.unref) holdDefer.unref();
         } else {
-          executeNativeAction(t.key, t.holdId, code);
+          fire();
         }
       }, nativeHoldMs);
       if (nativeHoldTimers[code].unref) nativeHoldTimers[code].unref();
     } else if (ev === 1) {
+      if (!nativeKeyDown[code]) return;
+      delete nativeKeyDown[code];
+      delete nativePressState[code];
       if (nativeHoldTimers[code]) {
         clearTimeout(nativeHoldTimers[code]);
         delete nativeHoldTimers[code];
@@ -4285,6 +4357,7 @@ function handleNativeFilterEvent(code, ev) {
   if (id === SCREEN_OFF) {
     if (ev === 0) {
       var sEntry = { pending: true, armed: false, released: false };
+      nativePressState[code] = pressState || null;
       nativeScreenOffArm[code] = sEntry;
       lunaFn('com.webos.service.tvpower/power/getPowerState', {}, function (pw) {
         if (nativeScreenOffArm[code] !== sEntry) return;
@@ -4298,6 +4371,7 @@ function handleNativeFilterEvent(code, ev) {
     } else if (ev === 1) {
       var curS = nativeScreenOffArm[code];
       if (!curS) return;
+      delete nativePressState[code];
       if (curS.pending) curS.released = true;
       else {
         delete nativeScreenOffArm[code];
@@ -4309,6 +4383,7 @@ function handleNativeFilterEvent(code, ev) {
   if (id === POWER_OFF) {
     if (ev === 0) {
       var pEntry = { pending: true, armed: false, released: false };
+      nativePressState[code] = pressState || null;
       nativePowerOffArm[code] = pEntry;
       lunaFn('com.webos.service.tvpower/power/getPowerState', {}, function (pw) {
         if (nativePowerOffArm[code] !== pEntry) return;
@@ -4323,6 +4398,7 @@ function handleNativeFilterEvent(code, ev) {
     } else if (ev === 1) {
       var curP = nativePowerOffArm[code];
       if (!curP) return;
+      delete nativePressState[code];
       if (curP.pending) curP.released = true;
       else {
         delete nativePowerOffArm[code];
@@ -4334,15 +4410,31 @@ function handleNativeFilterEvent(code, ev) {
   if (id === HOME_ASSISTANT) {
     if (ev === 0) {
       if (nativeHoldTimers[code]) clearTimeout(nativeHoldTimers[code]);
+      nativeKeyDown[code] = true;
+      nativePressState[code] = pressState || null;
       nativeHoldFired[code] = false;
+      var haHoldState = pressState || null;
       nativeHoldTimers[code] = setTimeout(function () {
         delete nativeHoldTimers[code];
-        nativeHoldFired[code] = true;
-        nativeHaHoldActive[code] = true;
-        onHomeAssistantButton(t.key, 'hold_start');
+        function fireHa() {
+          if (!nativeKeyDown[code]) return;
+          if (haHoldState && (haHoldState.cancelled || haHoldState.releasing || haHoldState.released)) return;
+          nativeHoldFired[code] = true;
+          nativeHaHoldActive[code] = true;
+          onHomeAssistantButton(t.key, 'hold_start');
+        }
+        if (haHoldState) {
+          var haDefer = setTimeout(fireHa, 0);
+          if (haDefer.unref) haDefer.unref();
+        } else {
+          fireHa();
+        }
       }, nativeHoldMs);
       if (nativeHoldTimers[code].unref) nativeHoldTimers[code].unref();
     } else if (ev === 1) {
+      if (!nativeKeyDown[code]) return;
+      delete nativeKeyDown[code];
+      delete nativePressState[code];
       if (nativeHoldTimers[code]) {
         clearTimeout(nativeHoldTimers[code]);
         delete nativeHoldTimers[code];
@@ -4360,12 +4452,15 @@ function handleNativeFilterEvent(code, ev) {
   }
   if (Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id)) {
     if (ev === 0) {
+      nativeKeyDown[code] = true;
       nativeRepeatCount[code] = 0;
       stepNativeBrightness(t.key, BRIGHTNESS_DELTAS[id]);
     } else if (ev === 2) {
+      if (!nativeKeyDown[code]) return;
       nativeRepeatCount[code] = (nativeRepeatCount[code] || 0) + 1;
       if ((nativeRepeatCount[code] - 1) % 4 === 0) stepNativeBrightness(t.key, BRIGHTNESS_DELTAS[id]);
     } else if (ev === 1) {
+      delete nativeKeyDown[code];
       delete nativeRepeatCount[code];
     }
     return;
@@ -4373,12 +4468,15 @@ function handleNativeFilterEvent(code, ev) {
   if (id.indexOf(MEDIA_PREFIX) === 0) {
     var mName = id.slice(MEDIA_PREFIX.length);
     if (ev === 0) {
+      nativeKeyDown[code] = true;
       nativeRepeatCount[code] = 0;
       executeNativeAction(t.key, id, code);
     } else if (ev === 2 && MEDIA_REPEATS[mName]) {
+      if (!nativeKeyDown[code]) return;
       nativeRepeatCount[code] = (nativeRepeatCount[code] || 0) + 1;
       if ((nativeRepeatCount[code] - 1) % 2 === 0) executeNativeAction(t.key, id, code);
     } else if (ev === 1) {
+      delete nativeKeyDown[code];
       delete nativeRepeatCount[code];
     }
     return;

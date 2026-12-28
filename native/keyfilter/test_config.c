@@ -107,15 +107,55 @@ int main(void) {
   assert(kf_config_matches(&cfg, 1038u) == 0);
   assert(kf_config_matches(NULL, 1037u) == 0);
 
-  /* 6. Event packet builder and ACK constants. */
+  /* 6. Event packet builder, ACK constants, cooldown, and held slot tracking. */
   assert(KF_ACK_ACCEPT == 0x41u);
+  assert(KF_ACK_HOLD == 0x48u);
   assert(KF_ACK_NEXT == 0x4Eu);
   assert(KF_ACK_TIMEOUT_MS == 100);
+  assert(KF_COOLDOWN_MS == 3000);
   kf_build_event(&pkt, 0x89abcdefu, 1037u, KF_EV_PRESS);
   assert(pkt.magic == KF_MAGIC);
   assert(pkt.nonce == 0x89abcdefu);
   assert(pkt.code == 1037u);
   assert(pkt.ev == KF_EV_PRESS);
+
+  struct kf_time t0 = { 10, 800000000 };
+  struct kf_time t1 = kf_time_add_ms(t0, 500);
+  assert(t1.sec == 11 && t1.nsec == 300000000);
+  assert(kf_time_before(t0, t1) == 1);
+  assert(kf_time_before(t1, t0) == 0);
+  assert(kf_time_before(t1, t1) == 0);
+
+  struct kf_state st;
+  memset(&st, 0, sizeof(st));
+  assert(kf_cooldown_check(&st, t0) == 0);
+  kf_cooldown_set(&st, t0, KF_COOLDOWN_MS);
+  struct kf_time mid = { 13, 799999999 };
+  struct kf_time end = { 13, 800000000 };
+  assert(kf_cooldown_check(&st, mid) == 1);
+  assert(kf_cooldown_check(&st, end) == 0);
+  assert(st.cooldown_active == 0);
+
+  int32_t evict_fd = -1;
+  int s0 = kf_held_alloc(&st, 362u, 0x11u, 10, &evict_fd);
+  assert(s0 == 0 && evict_fd == -1);
+  assert(kf_held_find(&st, 362u) == 0);
+  assert(kf_held_find(&st, 773u) == -1);
+  /* Duplicate press for same code replaces slot and reports old fd to close. */
+  assert(kf_held_alloc(&st, 362u, 0x11u, 11, &evict_fd) == 0);
+  assert(evict_fd == 10);
+  /* Fill remaining slots, then verify oldest slot is evicted on overflow. */
+  for (i = 1; i < KF_MAX_HELD; i++) {
+    int si = kf_held_alloc(&st, 400u + i, 0x11u, 20 + (int32_t)i, &evict_fd);
+    assert(si == (int)i && evict_fd == -1);
+  }
+  assert(kf_held_alloc(&st, 773u, 0x11u, 99, &evict_fd) == 0);
+  assert(evict_fd == 11);
+  assert(kf_held_find(&st, 362u) == -1);
+  assert(kf_held_find(&st, 773u) == 0);
+  assert(kf_held_clear(&st, 0) == 99);
+  assert(kf_held_find(&st, 773u) == -1);
+  assert(kf_held_clear(&st, 0) == -1);
 
   printf("keyfilter config tests passed\n");
   return 0;
