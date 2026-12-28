@@ -1315,7 +1315,7 @@ function readConfig() {
 // And card icons or the own sound added or removed (mediaRevision).
 function layoutVersion() {
   readConfig();
-  return String(configMtime) + (search.blocked() ? '-search-blocked' : '') +
+  return String(configMtime) + (search.unavailable() ? '-search-blocked' : '') +
     (iptvModule ? '-tv' + iptvModule.revision() : '') +
     (listsRevision ? '-lists' + listsRevision : '') +
     (mediaRevision ? '-media' + mediaRevision : '');
@@ -1654,8 +1654,8 @@ function layoutOf(c) {
     surfaceTone: c.surfaceTone,
     wallShuffleMinutes: c.wallShuffleMinutes, shuffleMinutes: SHUFFLE_MINUTES, colours: c.colours,
     tileHighlight: c.tileHighlight,
-    // Not saved: { host, by } while the ad blocker blocks LG's search (lib/home-search).
-    searchBlocked: search.blocked() };
+    // Not saved: { host, by } while the ad blocker leaves nothing to search (lib/home-search).
+    searchBlocked: search.unavailable() };
 }
 
 // ---------------------------------------------------------------- card icons

@@ -55,12 +55,13 @@ function luna(uri, payload, cb) {
   process.nextTick(function () { cb({ returnValue: true }); });
 }
 
-function setUp(installed) {
+function setUp(installed, blockedBy) {
   calls = [];
   requests = [];
   server = { info: { ServerName: 'Living room' }, items: ITEMS, otherInfo: { ServerName: 'Office' },
     otherItems: { Items: [{ Name: 'Dune Office Cut', Id: '11111111111111111111111111111111', Type: 'Movie' }] } };
   search.init({
+    blockedBy: blockedBy,
     luna: luna,
     Subscription: FakeSubscription,
     apps: function (cb) { cb(installed.map(function (id) { return { id: id, title: id }; })); },
@@ -81,6 +82,31 @@ function saved(cb) {
 }
 
 var tests = [
+  function searchesOnlyTheServerWhereLgIsBlocked(done) {
+    setUp(['amazon', 'org.litefin.app'], function () { return 'level'; });
+    saved(function () {
+      // LG's host is read when search starts.
+      setImmediate(function () {
+        assert.ok(search.blocked());
+        assert.equal(search.unavailable(), null);
+        search.find('Dune', function (r) {
+          assert.ok(r.ok, JSON.stringify(r));
+          assert.ok(r.results.length);
+          r.results.forEach(function (t) { assert.deepEqual(t.apps.map(function (a) { return a.id; }), ['org.litefin.app']); });
+          assert.equal(calls.length, 0, 'nothing went to LG');
+          search.open({ id: r.results[0].id, app: 'org.litefin.app' }, function (opened) {
+            assert.ok(opened.ok, JSON.stringify(opened));
+            assert.deepEqual(calls.map(function (c) { return c.uri; }), ['com.webos.applicationManager/launch']);
+            jellyfin.save({ remove: SERVER }, function () {
+              assert.ok(search.unavailable(), 'with no server the block stands');
+              done();
+            });
+          });
+        });
+      });
+    });
+  },
+
   function asksNoServerUntilOneIsSet(done) {
     setUp(['amazon', 'org.litefin.app']);
     search.find('Dune', function (r) {

@@ -2855,7 +2855,8 @@ against the names the ad blocker's table holds, not the tier: the SDP clock
 wait leaves it reachable on Everything, and an uploaded list can block it on
 Ads & telemetry. While it is blocked the layout carries `searchBlocked`
 (`{ host, by: 'level' | 'list' }`, not saved), the view hides the rail, both
-dashboards grey the switch with a note, and both routes refuse. The state is
+dashboards grey the switch with a note, and both routes refuse. With a Jellyfin server
+saved, `unavailable` returns null instead and `find` asks only the servers. The state is
 part of `layoutVersion`, so a view already showing reloads within a
 heartbeat when the blocker changes. The view searches 0.4 s after
 typing stops. Back on the TV's keyboard closes it without the page seeing the
