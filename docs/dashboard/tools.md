@@ -10,6 +10,8 @@ Save a picture of the TV's screen with a button on the remote.
 2. On the [Remote tab](remote.md#remote-keys), set a button to **Screenshot**.
 3. Press it. The TV shows a notice, and the picture appears here.
 
+![Screenshots of Pelagia, Fireworks and Starfield in the Tools gallery](../screenshots/tools-gallery.jpg)
+
 Click a picture to enlarge it. Use the arrows or the left and right keys to move between pictures. Press **Download** to save it. You can also see them on the TV, in the Glasshouse app under **System → Screenshots**.
 
 > [!NOTE]
@@ -23,7 +25,7 @@ Click a picture to enlarge it. Use the arrows or the left and right keys to move
 
 ## System logs
 
-![Tools tab: source, level and line filters, search, Live switch, and the log](../screenshots/tools.png)
+![System logs with counts for errors, warnings and information, filters and sample entries](../screenshots/tools.png)
 
 The logs of the TV (**System**), Glasshouse and the kernel, in one list. The counts cover the loaded lines before searching. Select a count to filter by level, or **All** to clear the filter. Click a line or press Enter on it to see the full entry.
 
@@ -31,7 +33,7 @@ The logs of the TV (**System**), Glasshouse and the kernel, in one list. The cou
 
 ### Report a problem
 
-![Debug logging with 30 minutes remaining and the Download diagnostics button](../screenshots/tools-debug.png)
+![Debug logging with the countdown running and the Download diagnostics button](../screenshots/tools-debug.png)
 
 1. Switch on **Debug logging** for 30 or 120 minutes. The timer shows how long is left.
 2. Make the problem happen.
