@@ -13,6 +13,7 @@
  */
 var crypto = require('crypto');
 var toBuffer = require('./util').toBuffer;
+var drm = require('./iptv-drm');
 
 // ---------------------------------------------------------------- limits
 
@@ -138,10 +139,11 @@ var NOT_LIVE_EXT = /\.(mp4|mkv|avi|mov|wmv|m4v)(\?|$)/i;
 
 /*
  * An M3U reader. onEntry gets { name, group, tvgId, tvgName, logo, number,
- * shift, url, headers, drm, radio }; radio marks a radio station; headers and drm mark channels a <video> cannot
- * play (it sends no User-Agent or Referer of its own, and LG's engine has
- * no licence path for these). Films and series in the live list are left
- * out. Header guide links go to onGuide.
+ * shift, url, headers, drm, dash, radio }; radio marks a radio station; headers and drm mark channels a <video> cannot
+ * play (it sends no User-Agent or Referer of its own, and only DASH has a
+ * licence path here). dash: a DASH channel's Kodi DRM and manifest type, as
+ * JSON (lib/iptv-drm), where it has either. Films and series in the live list
+ * are left out. Header guide links go to onGuide.
  */
 function M3uReader(onEntry, onGuide) {
   var self = this;
@@ -149,6 +151,9 @@ function M3uReader(onEntry, onGuide) {
   this.seenHeader = false;
   this.dropped = 0;
   this.pending = null;
+  // Kodi properties seen before an entry's #EXTINF, which some playlists put first.
+  this.props = null;
+  this.headersAhead = false;
   this.onEntry = onEntry;
   this.onGuide = onGuide || function () {};
   this.lines = new LineSplitter(function (line) { self.line(line); });
@@ -184,11 +189,14 @@ M3uReader.prototype.line = function (line) {
       number: p.attrs['tvg-chno'] || p.attrs['channel-number'] || p.attrs['tvg-num'] || '',
       shift: parseFloat(p.attrs['tvg-shift']) || 0,
       archive: archiveDays(p.attrs, this.catchup),
-      headers: false,
+      headers: !!this.headersAhead,
       drm: false,
       radio: isRadio(p.attrs),
-      notRadio: isExplicitNotRadio(p.attrs)
+      notRadio: isExplicitNotRadio(p.attrs),
+      props: this.props
     };
+    this.props = null;
+    this.headersAhead = false;
     return;
   }
   if (/^#EXTGRP:/i.test(t)) {
@@ -200,15 +208,21 @@ M3uReader.prototype.line = function (line) {
     return;
   }
   if (/^#KODIPROP:/i.test(t)) {
-    if (this.pending && /license_(key|type)|drm/i.test(t)) this.pending.drm = true;
-    if (this.pending && /stream_headers|manifest_headers/i.test(t)) this.pending.headers = true;
+    var to = this.pending ? (this.pending.props = this.pending.props || {}) : (this.props = this.props || {});
+    drm.addProp(to, t);
+    // Any licence setting lib/iptv-drm does not read stays as before: protected, by a system this TV cannot play.
+    if (/license_(key|type)|drm/i.test(t)) to.drmish = true;
+    // Before #EXTINF as after it, as the DRM properties are.
+    if (/stream_headers|manifest_headers/i.test(t)) { if (this.pending) this.pending.headers = true; else this.headersAhead = true; }
     return;
   }
   if (t.charAt(0) === '#') return;
   // A URL line: the entry it ends, or a bare URL with no #EXTINF.
   /** @type {any} */
-  var e = this.pending || { name: '', group: '', tvgId: '', tvgName: '', logo: '', number: '', shift: 0, archive: 0, headers: false, drm: false, radio: false, notRadio: false };
+  var e = this.pending || { name: '', group: '', tvgId: '', tvgName: '', logo: '', number: '', shift: 0, archive: 0, headers: !!this.headersAhead, drm: false, radio: false, notRadio: false, props: this.props };
   this.pending = null;
+  this.props = null;
+  this.headersAhead = false;
   var url = t;
   var bar = url.indexOf('|');
   if (bar !== -1) {
@@ -227,6 +241,7 @@ M3uReader.prototype.line = function (line) {
   if (!e.name) e.name = e.tvgName || 'Channel ' + (e.number || this.count);
   if (detectRadio(e)) e.radio = true;
   if (e.radio || !FLUSSONIC_LIVE.test(url)) e.archive = 0;
+  dashOf(e, url);
   // Only explicit, independent HTTPS HLS links. Never copy login or headers from the primary.
   if (!e.fallback || e.radio || e.headers || e.drm || e.unsupported || e.fallback === url ||
       !/\.m3u8(?:\?|$)/i.test(url) || !safeDerivedUrl(e.fallback) ||
@@ -235,6 +250,32 @@ M3uReader.prototype.line = function (line) {
   delete e.notRadio;
   this.onEntry(e);
 };
+
+/*
+ * A DASH channel's DRM from its Kodi properties: e.dash, JSON for its play
+ * link (lib/iptv-drm), where the TV can play it; e.drm where it cannot, as
+ * for any licence setting on a stream that is not DASH (HLS, MPEG-TS). One
+ * with no type of its own (an extensionless address) is taken as DASH, as
+ * Kodi's inputstream.adaptive does.
+ */
+function dashOf(e, url) {
+  var props = e.props, conf = props ? drm.fromProps(props) : null;
+  delete e.props;
+  var dash = drm.isDash(url, props);
+  if (!conf) {
+    if (props && props.drmish) e.drm = true;
+    else if (dash && !/\.mpd(?:[?#]|$)/i.test(url)) e.dash = '{"mpd":1}';
+    return;
+  }
+  // Widevine has no licence address in the stream, as PlayReady and ClearKey can: none set, none to ask.
+  if (conf.drm === 'unsupported' || (conf.drm === 'widevine' && !conf.license) || drm.isHls(url, props) ||
+      (!dash && /\.(ts|mp4|mkv|flv|aac|mp3)(?:[?#]|$)/i.test(url))) {
+    e.drm = true;
+    return;
+  }
+  if (dash && !/\.mpd(?:[?#]|$)/i.test(url)) conf.mpd = 1;
+  e.dash = JSON.stringify(conf);
+}
 
 
 // ---------------------------------------------------------------- JSON arrays

@@ -68,6 +68,32 @@ var M3U = '﻿#EXTM3U url-tvg="http://g.example/a.xml,http://g.example/b.xml.gz"
 });
 console.log('  ✓ M3U: a BOM, CRLF, quoted commas, #EXTGRP, headers, DRM, films and series, in chunks of any size');
 
+// Kodi's stream and manifest headers before #EXTINF, as its DRM properties can be: the entry after them needs them.
+(function () {
+  var m = readM3u('#EXTM3U\n#KODIPROP:inputstream.adaptive.stream_headers=User-Agent=X\n#EXTINF:-1,Ahead\nhttp://s.example/1.mpd\n' +
+    '#EXTINF:-1,Plain\nhttp://s.example/2.m3u8\n#KODIPROP:inputstream.adaptive.manifest_headers=Referer=http://r\nhttp://s.example/3.mpd\n', 16);
+  assert.deepEqual(m.entries.map(function (e) { return [e.name, e.headers]; }), [['Ahead', true], ['Plain', false], ['Channel 3', true]]);
+  console.log('  ✓ M3U: Kodi\'s stream and manifest headers count before #EXTINF too, and only for the entry after them');
+})();
+
+// DASH with a licence the TV can use plays (lib/iptv-drm), also with its Kodi properties before #EXTINF; DRM on HLS does not.
+(function () {
+  var m = readM3u('#EXTM3U\n#EXTINF:-1,Licensed\n#KODIPROP:inputstream.adaptive.license_type=com.widevine.alpha\n' +
+    '#KODIPROP:inputstream.adaptive.license_key=https://l.example/wv\nhttps://s.example/4.mpd\n' +
+    '#KODIPROP:inputstream.adaptive.license_type=com.microsoft.playready\n#EXTINF:-1,Before\nhttps://s.example/live?id=5\n' +
+    '#EXTINF:-1,On HLS\n#KODIPROP:inputstream.adaptive.license_type=com.microsoft.playready\nhttps://s.example/6.m3u8\n' +
+    '#EXTINF:-1,Plain\nhttps://s.example/7.m3u8\n' +
+    '#EXTINF:-1,Plain DASH\nhttps://s.example/xmpd\n', 5);
+  assert.deepEqual(m.entries.map(function (e) { return [e.name, e.drm, e.dash]; }), [
+    ['Licensed', false, '{"drm":"widevine","license":"https://l.example/wv"}'],
+    ['Before', false, '{"drm":"playready"}'],
+    ['On HLS', true, undefined],
+    ['Plain', false, undefined],
+    ['Plain DASH', false, undefined]]);
+  assert.equal(m.entries[0].props, undefined, 'only what is kept for the link');
+})();
+console.log('  ✓ M3U: DASH channels keep the DRM the TV can play, and DRM on HLS is marked');
+
 var radio = readM3u('#EXTM3U\n' +
   '#EXTINF:-1 radio="true",Kodi Radio\nhttp://r.example/1.mp3\n' +
   '#EXTINF:-1 tvg-type="radio",Typed Radio\nhttp://r.example/2.aac\n' +
