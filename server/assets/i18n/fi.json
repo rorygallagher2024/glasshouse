@@ -1199,7 +1199,7 @@
  "home.info.beforeLabel": {"from": "Text before", "text": "Teksti ennen"},
  "home.info.customise": {"from": "Customise", "text": "Mukauta"},
  "home.info.date": {"from": "{day} {month}", "text": "{day}. {month}"},
- "home.info.entitiesDesc": {"from": "Each line shows one Home Assistant entity, read every 30 seconds while Home is on screen. A date reads as today, tomorrow or a weekday, and a number has its unit.", "text": "Jokainen rivi näyttää yhden Home Assistant -entiteetin, joka luetaan 30 sekunnin välein, kun Home on näytöllä. Päivämäärä näytetään muodossa tänään, huomenna tai viikonpäivänä, ja luvulla on yksikkönsä."},
+ "home.info.entitiesDesc": {"from": "Each line shows one Home Assistant entity, read while Home is on screen. A date reads as today, tomorrow or a weekday, and a number has its unit.", "text": "Jokainen rivi näyttää yhden Home Assistant -entiteetin, joka luetaan, kun Home on näytöllä. Päivämäärä näytetään muodossa tänään, huomenna tai viikonpäivänä, ja luvulla on yksikkönsä."},
  "home.info.fromEntities": {"from": "Entities you pick", "text": "Valitsemasi entiteetit"},
  "home.info.fromHa": {"from": "Sent by an automation", "text": "Automaation lähettämä"},
  "home.info.full": {"from": "Four lines at most: remove one to add another.", "text": "Enintään neljä riviä: poista yksi lisätäksesi uuden."},

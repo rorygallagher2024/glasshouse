@@ -5087,8 +5087,8 @@
     "from": "{day} {month}"
   },
   "home.info.entitiesDesc": {
-    "text": "Svaki red prikazuje jedan Home Assistant entitet, koji se očitava svakih 30 sekundi dok je početni ekran prikazan. Datum se prikazuje kao danas, sutra ili dan u nedelji, a broj ima svoju mernu jedinicu.",
-    "from": "Each line shows one Home Assistant entity, read every 30 seconds while Home is on screen. A date reads as today, tomorrow or a weekday, and a number has its unit."
+    "text": "Svaki red prikazuje jedan Home Assistant entitet, koji se očitava dok je početni ekran prikazan. Datum se prikazuje kao danas, sutra ili dan u nedelji, a broj ima svoju mernu jedinicu.",
+    "from": "Each line shows one Home Assistant entity, read while Home is on screen. A date reads as today, tomorrow or a weekday, and a number has its unit."
   },
   "home.info.fromEntities": {
     "text": "Entiteti koje izaberete",

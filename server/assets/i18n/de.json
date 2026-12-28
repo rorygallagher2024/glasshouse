@@ -3053,7 +3053,7 @@
  "home.info.beforeHint": {"text": "Optional. Text vor dem Wert, etwa „Abholung“.", "from": "Optional. Words in front of the value, such as collected."},
  "home.info.beforeLabel": {"text": "Text davor", "from": "Text before"},
  "home.info.customise": {"text": "Anpassen", "from": "Customise"},
- "home.info.entitiesDesc": {"text": "Jede Zeile zeigt eine Entität von Home Assistant, die alle 30 Sekunden abgefragt wird, solange Home auf dem Bildschirm ist. Ein Datum erscheint als heute, morgen oder Wochentag, eine Zahl mit ihrer Einheit.", "from": "Each line shows one Home Assistant entity, read every 30 seconds while Home is on screen. A date reads as today, tomorrow or a weekday, and a number has its unit."},
+ "home.info.entitiesDesc": {"text": "Jede Zeile zeigt eine Entität von Home Assistant, die abgefragt wird, solange Home auf dem Bildschirm ist. Ein Datum erscheint als heute, morgen oder Wochentag, eine Zahl mit ihrer Einheit.", "from": "Each line shows one Home Assistant entity, read while Home is on screen. A date reads as today, tomorrow or a weekday, and a number has its unit."},
  "home.info.fromEntities": {"text": "Entitäten, die du auswählst", "from": "Entities you pick"},
  "home.info.fromHa": {"text": "Von einer Automation gesendet", "from": "Sent by an automation"},
  "home.info.full": {"text": "Höchstens vier Zeilen. Entferne eine, um eine andere hinzuzufügen.", "from": "Four lines at most: remove one to add another."},

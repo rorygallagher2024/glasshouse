@@ -1270,7 +1270,7 @@
   "home.info.beforeLabel": {"text": "Voorafgaande tekst", "from": "Text before"},
   "home.info.customise": {"text": "Aanpassen", "from": "Customise"},
   "home.info.date": {"text": "{day} {month}", "from": "{day} {month}"},
-  "home.info.entitiesDesc": {"text": "Elke regel toont één Home Assistant-entiteit en wordt elke 30 seconden gelezen zolang Home zichtbaar is. Een datum wordt weergegeven als vandaag, morgen of een weekdag, en bij een getal staat de eenheid.", "from": "Each line shows one Home Assistant entity, read every 30 seconds while Home is on screen. A date reads as today, tomorrow or a weekday, and a number has its unit."},
+  "home.info.entitiesDesc": {"text": "Elke regel toont één Home Assistant-entiteit en wordt gelezen zolang Home zichtbaar is. Een datum wordt weergegeven als vandaag, morgen of een weekdag, en bij een getal staat de eenheid.", "from": "Each line shows one Home Assistant entity, read while Home is on screen. A date reads as today, tomorrow or a weekday, and a number has its unit."},
   "home.info.fromEntities": {"text": "Entiteiten die je kiest", "from": "Entities you pick"},
   "home.info.fromHa": {"text": "Verzonden door een automatisering", "from": "Sent by an automation"},
   "home.info.full": {"text": "Maximaal vier regels: verwijder er een om een andere toe te voegen.", "from": "Four lines at most: remove one to add another."},
