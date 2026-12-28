@@ -28,7 +28,7 @@ function isObject(v) { return !!v && typeof v === 'object' && !Array.isArray(v);
 // among them, as it would be written into the QML.
 function read(list) {
   var out = settingfields.fields(list).filter(function (f) {
-    if (f.type === 'select') return f.options.every(function (o) { return SELECT_VALUE.test(o.value); });
+    if (f.options) return f.options.every(function (o) { return SELECT_VALUE.test(o.value); });
     return f.type !== 'text';
   });
   return out.length ? out : null;
@@ -69,13 +69,15 @@ function readStore() {
 function changed(e, choice, fields) {
   var saver = readStore()[e.id];
   var kept = isObject(saver) && has(saver, choice) ? allowed(fields, saver[choice]) : {};
-  fields.forEach(function (f) { if (kept[f.key] === f.default) delete kept[f.key]; });
+  fields.forEach(function (f) { if (has(kept, f.key) && settingfields.same(kept[f.key], f.default)) delete kept[f.key]; });
   return kept;
 }
 
-// As the QML is given it: a toggle as 1 or 0, and a color without its #, which
-// an option's own value cannot have either.
+// As the QML is given it: a toggle as 1 or 0, a multiselect with commas between
+// its values, and a color without its #, which an option's own value cannot
+// have either.
 function written(v) {
+  if (Array.isArray(v)) return v.join(',');
   return typeof v === 'boolean' ? (v ? '1' : '0') : String(v).replace('#', '');
 }
 
@@ -106,7 +108,7 @@ function save(e, choice, values) {
     if (!has(values, key)) continue;
     var f = fields.filter(function (x) { return x.key === key; })[0];
     if (!f) return e.id + ' has no setting named ' + key;
-    if (values[key] === null || values[key] === f.default) { delete next[key]; continue; }
+    if (values[key] === null || settingfields.same(values[key], f.default)) { delete next[key]; continue; }
     if (!settingfields.value(f, values[key])) return 'not a value ' + key + ' can have';
     next[key] = values[key];
   }
