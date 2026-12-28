@@ -1281,7 +1281,7 @@ selection before it closes the page and its address, a channel's guide entry
 chosen from the list and by a search, one pane at a time at phone width, and
 in the TV app, the groups, a channel added with OK, and Back up one list.
 
-`test-havoice.js` checks that a new Home Assistant address is allowed on the TV before voice goes there, `test-fetch.js` that BusyBox's `wget` is not used for https, and `test-iptv-icy.js` that a station's address is never asked with its certificate unchecked.
+`test-havoice.js` checks that a new Home Assistant address is allowed on the TV before voice goes there, `test-fetch.js` that BusyBox's `wget` is not used for https, and `test-iptv-icy.js` that a station's address that may hold a login is never asked with its certificate unchecked.
 
 `test-tv-apps.js` checks what is refused to an app on the TV, a website and an open dashboard: SSH keys and packages with the token the TV is given, any POST from another website, the Home Assistant bar's list, pictures of recent apps, scopes, LG's services with controls off, and Home Assistant's token for a spoken reply elsewhere.
 

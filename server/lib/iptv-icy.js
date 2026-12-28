@@ -71,7 +71,14 @@ function parseIcyMeta(buf) {
   return { raw: raw, artist: '', title: raw };
 }
 
-function probe(url, cb) {
+// A provider's address carries its login as user@, in the query or as folders (/live/user/password/1).
+function mayHoldLogin(link) {
+  var u = urlLib.parse(link);
+  return !!(u.auth || u.search) || String(u.pathname || '').split('/').filter(Boolean).length > 2;
+}
+
+// isPublic: a station from the public directory, whose address holds no login whatever its form.
+function probe(url, cb, isPublic) {
   if (typeof url !== 'string' || !/^https?:\/\//i.test(url) || /\.m3u8(\?|$)/i.test(url)) {
     return cb({ ok: true, supported: false, raw: '', artist: '', title: '', bitrate: 0 });
   }
@@ -132,10 +139,11 @@ function probe(url, cb) {
     };
     if (lib === https) {
       opts.servername = u.hostname;
-      // The address can hold a provider's login, so the certificate is checked. The older
-      // Node of webOS 2 to 5 lacks newer roots (ISRG Root X1): refused, it is tried once more
-      // with Glasshouse's own, as lib/keyedrequest does.
+      // The older Node of webOS 2 to 5 lacks many of today's roots. A public station's
+      // address holds nothing, so there it is asked without the check; one that may hold a
+      // provider's login only with it, once more with Glasshouse's own roots if refused.
       if (ca) opts.ca = ca;
+      else if (parseInt(process.versions.node, 10) < 12 && (isPublic || !mayHoldLogin(link))) opts.rejectUnauthorized = false;
     }
 
     req = lib.request(opts, function (res) {

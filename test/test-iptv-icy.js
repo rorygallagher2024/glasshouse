@@ -130,13 +130,31 @@ function certificates() {
     return req;
   };
   icy.probe('https://radio.example/live/user/pass/1', function (r) {
-    https.request = real;
     assert.strictEqual(r.supported, false);
     assert.strictEqual(asked.length, 2);
     assert.strictEqual(asked[0].ca, undefined);
     assert.ok(/BEGIN CERTIFICATE/.test(asked[1].ca), 'the second try brings Glasshouse\'s roots');
     assert.ok(asked.every(function (o) { return o.rejectUnauthorized !== false; }), 'never unchecked');
     console.log('  \u2713 a login in the address goes only to a server whose certificate checks out');
-    console.log('test-iptv-icy.js: all passed');
+    // The old Node of webOS 2 to 5 knows few of today's roots: a public station keeps its song titles there.
+    var old = Object.create(process.versions, { node: { value: '0.12.2' } });
+    var versions = Object.getOwnPropertyDescriptor(process, 'versions');
+    Object.defineProperty(process, 'versions', { value: old, configurable: true, enumerable: true, writable: false });
+    asked = [];
+    icy.probe('https://radio.example/stream/mp3', function () {
+      assert.strictEqual(asked[0].rejectUnauthorized, false);
+      asked = [];
+      icy.probe('https://radio.example/a/b/c?x=1', function () {
+        assert.strictEqual(asked[0].rejectUnauthorized, false, 'nor does one from the public directory');
+        asked = [];
+        icy.probe('https://radio.example/a?token=1', function () {
+          Object.defineProperty(process, 'versions', versions);
+          https.request = real;
+          assert.ok(asked.length === 2 && asked.every(function (o) { return o.rejectUnauthorized !== false; }));
+          console.log('  \u2713 a public station is asked there as before, a login still only checked');
+          console.log('test-iptv-icy.js: all passed');
+        });
+      }, true);
+    });
   });
 }

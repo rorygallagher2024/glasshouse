@@ -4566,7 +4566,7 @@ function woke() {
 function radioMeta(id, key, cb) {
   var s = streamUrl(id, key);
   if (!s || !s.radio || !s.url) return cb({ ok: true, supported: false, raw: '', artist: '', title: '', bitrate: 0 });
-  iptvIcy.probe(s.url, cb);
+  iptvIcy.probe(s.url, cb, (playlist(id) || {}).kind === 'radiobrowser');
 }
 
 module.exports = {
