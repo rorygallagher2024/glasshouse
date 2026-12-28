@@ -2,7 +2,9 @@
 
 Contributions are welcome. This guide outlines how to propose changes, write compatible code, and review pull requests.
 
-For larger changes, please discuss the scope in an issue first. Ideas on the [roadmap](ROADMAP.md) may change or be dropped, and listing an idea does not guarantee acceptance of a pull request.
+* **Bug fixes, docs, translations, and hardware/webOS compatibility fixes:** pull requests are welcome directly.
+* **New features and large changes:** open an issue or discussion first and wait for a go-ahead before writing code. Glasshouse is maintained by one person, and keeping it lean, fast, and maintainable takes priority over adding every possible option, so unsolicited feature PRs may be closed without review. Ideas on the [roadmap](ROADMAP.md) may change or be dropped, and listing an idea does not guarantee acceptance of a pull request.
+* **Niche or specialised features:** consider building an add-on, launcher, screen saver, or No Signal screen for [rorygallagher2024/glasshouse-catalog](https://github.com/rorygallagher2024/glasshouse-catalog) rather than adding it to core Glasshouse.
 
 For interface changes, follow the [Glasshouse design language](development/design-language.md). Start with white, black and graphite. Blue-grey is optional. Use colour for state, artwork or a user choice.
 
