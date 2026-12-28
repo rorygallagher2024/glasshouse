@@ -194,6 +194,8 @@ Decoder tests distinguish the source count from Dolby processing and DTS
 transport widths while retaining sample rate and estimated bitrate.
 An app's MAT stream is named in place of the DD+ or PCM it declared; a port with
 no traffic, the bypass block's kept format and HDMI PCM do not count as one.
+The driver is read for it once a stream, again for the next, and at most three
+times while nothing has passed yet.
 Live channel counts carry no HDMI port name and no downmix flag; speakers come
 only from an InfoFrame allocation that agrees with the live count; the TV audio
 delay is read from the `Delay` line under the B8's `Speaker` or `Headphone`
