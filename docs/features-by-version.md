@@ -93,7 +93,7 @@ The bars open from the remote's Home, Input or Settings button, and LG handles t
 
 | TV | Firmware | Glasshouse Bar | Input bar | Glasshouse Settings | IPTV guide on the Guide button |
 | :-- | :-- | :-: | :-: | :-: | :-: |
-| OLED48C31LA | 44.00.92 | ✅ | ✅ | ➖ | ✅ |
+| OLED48C31LA | 44.00.92 | ✅ | ✅ | ✅ | ✅ |
 | OLED65C35LA | 43.21.71 | ➖ | ✅ | ✅ | ✅ |
 | OLED65G33LA | 43.21.71 | ✅ | ✅ | ➖ | ✅ |
 | OLED65C45LA | 43.21.96 | ✅ | ✅ | ✅ | ✅ |
