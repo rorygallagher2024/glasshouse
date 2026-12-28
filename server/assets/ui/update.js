@@ -230,6 +230,19 @@ function renderUpdate(d) {
     }
   }
 
+  const nkfRow = q('exp-nativekeyfilter-row');
+  if (nkfRow) {
+    nkfRow.hidden = typeof d.allowNativeKeyFilter !== 'boolean';
+    if (!nkfRow.hidden) {
+      updateToggle('exp-nativekeyfilter', {
+        cls: d.allowNativeKeyFilter ? 'good' : 'idle',
+        label: d.allowNativeKeyFilter ? t('common.on', 'On') : t('common.off', 'Off'),
+        on: d.allowNativeKeyFilter,
+        disabled: !d.writable
+      });
+    }
+  }
+
   renderExpFast(d.screen120, d.writable);
 
   const fullRow = q('exp-fullscreen-row');
@@ -1068,6 +1081,14 @@ async function toggleExpScreensaver() {
   const b = q('exp-screensaver');
   b.disabled = true;
   const r = await sendCommand('setWebos10ScreensaversAllowed', !b.dataset.on);
+  if (r && r.ok) renderUpdate(r); else loadUpdate();
+}
+
+async function toggleExpNativeKeyFilter() {
+  const b = q('exp-nativekeyfilter'), on = !b.dataset.on;
+  if (on && !confirm(t('server.experimental.nativeKeyFilter.confirm', 'Switch on the native remote key filter for webOS 11? It has been tried on one TV so far, and a problem here can affect most of the remote.'))) return;
+  b.disabled = true;
+  const r = await sendCommand('setNativeKeyFilterAllowed', on);
   if (r && r.ok) renderUpdate(r); else loadUpdate();
 }
 

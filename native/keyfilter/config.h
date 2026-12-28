@@ -12,6 +12,16 @@
 #define KF_SOCK_MAX 64u
 #define KF_HEADER_SIZE 80u
 
+#define KF_RUN_DIR        "/run/tvweb/keyfilter"
+#define KF_SOCK_PREFIX    "/run/tvweb/keyfilter/"
+#define KF_SOCK_PREFIX_LEN 21u
+#define KF_CONFIG_PATH    "/run/tvweb/keyfilter/config.bin"
+
+/* 1-byte synchronous acknowledgement returned by the server listener. */
+#define KF_ACK_ACCEPT     0x41u /* 'A' */
+#define KF_ACK_NEXT       0x4Eu /* 'N' */
+#define KF_ACK_TIMEOUT_MS 100
+
 /* Return enum expected by starfish-keyfilters.so (measured on libpreProcess.so.1). */
 #define KF_RESULT_NOT_ACCEPTED 0
 #define KF_RESULT_ACCEPTED     1
@@ -23,7 +33,7 @@
 #define KF_EV_REPEAT  2u
 
 /*
- * Binary config read from /tmp/glasshouse-keyfilter.bin on each non-protected
+ * Binary config read from /run/tvweb/keyfilter/config.bin on each non-protected
  * key event. Total size is KF_HEADER_SIZE + count * 4 bytes (at most 336).
  */
 struct kf_config {
@@ -71,14 +81,23 @@ static inline int kf_code_protected(uint32_t code) {
 }
 
 static inline int kf_config_valid(const struct kf_config *cfg, size_t bytes, size_t *sock_len_out) {
+  static const char prefix[] = KF_SOCK_PREFIX;
+  size_t i = 0;
   size_t len = 0;
   if (!cfg || bytes < KF_HEADER_SIZE) return 0;
   if (cfg->magic != KF_MAGIC || cfg->version != KF_VERSION) return 0;
   if (cfg->count > KF_MAX_KEYS) return 0;
   if (bytes < KF_HEADER_SIZE + (size_t)cfg->count * sizeof(uint32_t)) return 0;
-  if (cfg->sock_path[0] != '/') return 0;
-  while (len < KF_SOCK_MAX && cfg->sock_path[len] != '\0') len++;
-  if (len == 0 || len >= KF_SOCK_MAX) return 0;
+  for (i = 0; i < KF_SOCK_PREFIX_LEN; i++) {
+    if (cfg->sock_path[i] != prefix[i]) return 0;
+  }
+  len = KF_SOCK_PREFIX_LEN;
+  if (cfg->sock_path[len] == '\0' || cfg->sock_path[len] == '.') return 0;
+  while (len < KF_SOCK_MAX && cfg->sock_path[len] != '\0') {
+    if (cfg->sock_path[len] == '/') return 0;
+    len++;
+  }
+  if (len == KF_SOCK_PREFIX_LEN || len >= KF_SOCK_MAX) return 0;
   if (sock_len_out) *sock_len_out = len;
   return 1;
 }

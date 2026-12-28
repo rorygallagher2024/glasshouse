@@ -296,6 +296,9 @@ var CONFIG = {
   // untried (#366, #768). Set here or from the Server tab. It was named
   // allowOnWebos10 until 0.105, and migrateConfigFile() renames that.
   allowExperimentalScreensavers: false,
+  // Experimental: webOS 11 native Weston key filter (lib/nativekeyfilter.js).
+  // Off by default until tried on more TVs; set here or from the Server tab.
+  allowNativeKeyFilter: false,
   // Experimental: 120 frames a second, "all", or true without the pages (lib/fastscreen.js).
   screen120Hz: false,
   // The TV moved from 50 to 60 frames a second before a radio station's drawing (lib/evenrate.js).
@@ -840,7 +843,7 @@ screenshots.init({
 });
 cecDevice.init({ changed: function () { remoteKeys.soundSystemChanged(); } });
 function onWebos2() { return /^2\./.test(String(telemetry.detectWebosVersion() || '')); }
-remoteKeys.init({ cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, sonosPaired: function () { return !!pairedSonos(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
+remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativeKeyFilter === true; }, cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, sonosPaired: function () { return !!pairedSonos(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   // Whether the picture is HDR, for Glasshouse's volume looks to be dimmed.
   readPicture: telemetry.getPictureEngineInfo,
   // The Appearance tab's colour, for the volume and Brightness displays.
@@ -1395,6 +1398,7 @@ controls.init({
   guideSwapped: function () { return remoteKeys.pressSwapped('guide'); },
   inputBar: inputBar,
   homeBar: homebar,
+  remoteKeys: remoteKeys,
   lunaUrgent: lunaTransport.callUrgent,
   piccap: piccap,
   huesync: huesync,
@@ -2485,6 +2489,7 @@ if (!CLI_MODE) {
     if (glasshouseHome) glasshouseHome.flush();
     if (iptv) iptv.stop();
     pushedApps.stop();
+    remoteKeys.stopNativeFilter();
     speakerBar.shutdown();
     if (process.listeners('SIGTERM').length === 1) process.exit(0);
   });
@@ -2493,6 +2498,7 @@ if (!CLI_MODE) {
     if (glasshouseHome) glasshouseHome.flush();
     if (iptv) iptv.stop();
     pushedApps.stop();
+    remoteKeys.stopNativeFilter();
     speakerBar.shutdown();
     if (process.listeners('SIGINT').length === 1) process.exit(0);
   });

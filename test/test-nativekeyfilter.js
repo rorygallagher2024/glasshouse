@@ -61,11 +61,22 @@ function sendPacket(magic, nonce, code, ev, extra, cb) {
   if (size >= 8) buf.writeUInt32LE(nonce >>> 0, 4);
   if (size >= 12) buf.writeUInt32LE(code >>> 0, 8);
   if (size >= 16) buf.writeUInt32LE(ev >>> 0, 12);
+  var ack = null;
+  var closed = false;
+  function finish() {
+    if (closed) return;
+    closed = true;
+    cb(ack);
+  }
   var c = net.connect(sockPath, function () {
-    c.end(buf);
+    // Keep socket open while waiting for the 1-byte ACK (matches keyfilter.c).
+    c.write(buf);
+  });
+  c.on('data', function (chunk) {
+    if (chunk.length > 0 && ack === null) ack = chunk[0];
   });
   c.on('error', function () {});
-  c.on('close', function () { setTimeout(cb, 20); });
+  c.on('close', function () { setTimeout(finish, 10); });
 }
 
 function cleanup(err) {
@@ -78,19 +89,23 @@ function cleanup(err) {
   console.log('test-nativekeyfilter.js passed');
 }
 
-// 1. encodeConfig binary layout
-var encoded = nkf.encodeConfig(0x12345678, '/tmp/test.sock', [402, 362, 402, -1, 0, 1.5]);
+// 1. Default paths and encodeConfig binary layout
+assert.strictEqual(nkf.DEFAULT_RUN_DIR, '/run/tvweb/keyfilter');
+assert.strictEqual(nkf.DEFAULT_CONFIG_PATH, '/run/tvweb/keyfilter/config.bin');
+assert.strictEqual(nkf.KF_ACK_ACCEPT, 0x41);
+assert.strictEqual(nkf.KF_ACK_NEXT, 0x4E);
+var encoded = nkf.encodeConfig(0x12345678, '/run/tvweb/keyfilter/test.sock', [402, 362, 402, -1, 0, 1.5]);
 assert.strictEqual(encoded.length, nkf.KF_HEADER_SIZE + 8);
 assert.strictEqual(encoded.readUInt32LE(0), nkf.KF_MAGIC);
 assert.strictEqual(encoded.readUInt32LE(4), nkf.KF_VERSION);
 assert.strictEqual(encoded.readUInt32LE(8), 0x12345678);
 assert.strictEqual(encoded.readUInt32LE(12), 2);
-assert.strictEqual(encoded.toString('utf8', 16, 16 + '/tmp/test.sock'.length), '/tmp/test.sock');
-assert.strictEqual(encoded[16 + '/tmp/test.sock'.length], 0);
+assert.strictEqual(encoded.toString('utf8', 16, 16 + '/run/tvweb/keyfilter/test.sock'.length), '/run/tvweb/keyfilter/test.sock');
+assert.strictEqual(encoded[16 + '/run/tvweb/keyfilter/test.sock'.length], 0);
 assert.strictEqual(encoded.readUInt32LE(80), 362);
 assert.strictEqual(encoded.readUInt32LE(84), 402);
 assert.throws(function () { nkf.encodeConfig(1, 'relative.sock', [362]); });
-console.log('  ✓ encodeConfig layout and validation');
+console.log('  ✓ default paths, encodeConfig layout and validation');
 
 nkf.init({
   luna: luna, stateDir: dir, binPath: binPath, configPath: cfgPath, sockPath: sockPath,
@@ -113,7 +128,10 @@ nkf.setCodes([1037, 362], function (ok) {
   var parsed = readCodes(cfgPath);
   assert.deepEqual(parsed.codes, [362, 1037]);
   assert.strictEqual(parsed.sock, sockPath);
-  console.log('  ✓ setCodes registers hashed .so at index 0 and writes binary config');
+  assert.strictEqual(fs.statSync(dir).mode & parseInt('777', 8), parseInt('700', 8), 'runtime dir is 0700');
+  assert.strictEqual(fs.statSync(cfgPath).mode & parseInt('777', 8), parseInt('600', 8), 'config.bin is 0600');
+  assert.strictEqual(fs.statSync(sockPath).mode & parseInt('777', 8), parseInt('600', 8), 'socket is 0600');
+  console.log('  ✓ setCodes registers hashed .so at index 0, writes 0600 config in 0700 dir');
 
   // 3. Idempotent second setCodes with same .so does NOT call setConfigs again
   nkf.setCodes([362, 1037, 402], function (ok2) {
@@ -122,103 +140,137 @@ nkf.setCodes([1037, 362], function (ok) {
     assert.deepEqual(readCodes(cfgPath).codes, [362, 402, 1037]);
     console.log('  ✓ setCodes updates config without reloading unchanged .so');
 
-    // 4. AF_UNIX SOCK_STREAM delivery & validation
-    sendPacket(nkf.KF_MAGIC, parsed.nonce, 1037, 0, 0, function () {
-      sendPacket(nkf.KF_MAGIC, parsed.nonce, 1037, 2, 0, function () {
-        sendPacket(nkf.KF_MAGIC, parsed.nonce, 1037, 1, 0, function () {
-          // Invalid packets: bad magic, wrong nonce, bad ev, oversized
-          sendPacket(0x11111111, parsed.nonce, 1037, 0, 0, function () {
-            sendPacket(nkf.KF_MAGIC, (parsed.nonce + 1) >>> 0, 1037, 0, 0, function () {
-              sendPacket(nkf.KF_MAGIC, parsed.nonce, 1037, 9, 0, function () {
-                sendPacket(nkf.KF_MAGIC, parsed.nonce, 1037, 0, 4, function () {
-                  assert.deepEqual(events, [
-                    { code: 1037, ev: 0 },
-                    { code: 1037, ev: 2 },
-                    { code: 1037, ev: 1 }
-                  ]);
-                  console.log('  ✓ AF_UNIX listener delivers valid events and drops invalid ones');
+    // 4. AF_UNIX SOCK_STREAM synchronous 1-byte ACK & validation (no EOF needed)
+    sendPacket(nkf.KF_MAGIC, parsed.nonce, 1037, 0, 0, function (ack0) {
+      assert.strictEqual(ack0, nkf.KF_ACK_ACCEPT);
+      sendPacket(nkf.KF_MAGIC, parsed.nonce, 1037, 2, 0, function (ack1) {
+        assert.strictEqual(ack1, nkf.KF_ACK_ACCEPT);
+        sendPacket(nkf.KF_MAGIC, parsed.nonce, 1037, 1, 0, function (ack2) {
+          assert.strictEqual(ack2, nkf.KF_ACK_ACCEPT);
+          // Unmapped code returns 'N' and does not dispatch
+          sendPacket(nkf.KF_MAGIC, parsed.nonce, 1038, 0, 0, function (ackUnmapped) {
+            assert.strictEqual(ackUnmapped, nkf.KF_ACK_NEXT);
+            // Invalid packets: bad magic, wrong nonce, bad ev, oversized close with no 'A'
+            sendPacket(0x11111111, parsed.nonce, 1037, 0, 0, function (ackBadMagic) {
+              assert.notStrictEqual(ackBadMagic, nkf.KF_ACK_ACCEPT);
+              sendPacket(nkf.KF_MAGIC, (parsed.nonce + 1) >>> 0, 1037, 0, 0, function (ackBadNonce) {
+                assert.notStrictEqual(ackBadNonce, nkf.KF_ACK_ACCEPT);
+                sendPacket(nkf.KF_MAGIC, parsed.nonce, 1037, 9, 0, function (ackBadEv) {
+                  assert.notStrictEqual(ackBadEv, nkf.KF_ACK_ACCEPT);
+                  sendPacket(nkf.KF_MAGIC, parsed.nonce, 1037, 0, 4, function (ackOver) {
+                    assert.notStrictEqual(ackOver, nkf.KF_ACK_ACCEPT);
+                    assert.deepEqual(events, [
+                      { code: 1037, ev: 0 },
+                      { code: 1037, ev: 2 },
+                      { code: 1037, ev: 1 }
+                    ]);
+                    // Deterministic EPIPE guard: failed ACK write must not fire onKeyFn
+                    var origWrite = net.Socket.prototype.write;
+                    var epipeHit = false;
+                    net.Socket.prototype.write = function (data, enc, wcb) {
+                      if (data && data.length === 1 && data[0] === nkf.KF_ACK_ACCEPT) {
+                        epipeHit = true;
+                        var err = new Error('write EPIPE');
+                        err.code = 'EPIPE';
+                        var fn = typeof enc === 'function' ? enc : wcb;
+                        if (typeof fn === 'function') process.nextTick(function () { fn(err); });
+                        return false;
+                      }
+                      return origWrite.apply(this, arguments);
+                    };
+                    sendPacket(nkf.KF_MAGIC, parsed.nonce, 1037, 0, 0, function () {
+                      net.Socket.prototype.write = origWrite;
+                      assert.strictEqual(epipeHit, true, 'EPIPE write path exercised');
+                      assert.strictEqual(events.length, 3, 'event dropped when ACK write fails with EPIPE');
+                      console.log('  ✓ AF_UNIX listener replies with A/N without EOF, rejects invalid packets, and drops EPIPE events');
 
-                  // 5. Hot-upgrade replaces .so hash at index 0 and deletes old copy
-                  fs.writeFileSync(binPath, util.toBuffer('FAKE-SO-V2'));
-                  nkf.setCodes([362, 402, 1037], function (ok3) {
-                    assert.strictEqual(ok3, true);
-                    assert.strictEqual(setCalls.length, 2);
-                    assert.notStrictEqual(lgChain[0].file, firstSo);
-                    assert.strictEqual(fs.existsSync(firstSo), false, 'old runtime .so removed');
-                    assert.strictEqual(fs.existsSync(lgChain[0].file), true);
-                    assert.strictEqual(lgChain.length, 3, 'no duplicate entries in chain');
-                    console.log('  ✓ hot-upgrade swaps runtime .so and removes old copy');
+                      // 5. Hot-upgrade replaces .so hash at index 0 and deletes old copy
+                      fs.writeFileSync(binPath, util.toBuffer('FAKE-SO-V2'));
+                      nkf.setCodes([362, 402, 1037], function (ok3) {
+                        assert.strictEqual(ok3, true);
+                        assert.strictEqual(setCalls.length, 2);
+                        assert.notStrictEqual(lgChain[0].file, firstSo);
+                        assert.strictEqual(fs.existsSync(firstSo), false, 'old runtime .so removed');
+                        assert.strictEqual(fs.existsSync(lgChain[0].file), true);
+                        assert.strictEqual(lgChain.length, 3, 'no duplicate entries in chain');
+                        console.log('  ✓ hot-upgrade swaps runtime .so and removes old copy');
 
-                    // 6. passThrough omits code temporarily then restores it
-                    var injected = false;
-                    nkf.passThrough(362, function (done) {
-                      injected = true;
-                      assert.deepEqual(readCodes(cfgPath).codes, [402, 1037], '362 omitted during passThrough');
-                      done(true);
-                    }, function (ptOk) {
-                      assert.strictEqual(ptOk, true);
-                      assert.strictEqual(injected, true);
-                      setTimeout(function () {
-                        assert.deepEqual(readCodes(cfgPath).codes, [362, 402, 1037], '362 restored after passMs');
-                        console.log('  ✓ passThrough temporarily bypasses a single code');
+                        // 6. passThrough omits code temporarily, returns 'N' if seen during bypass, then restores it
+                        var injected = false;
+                        nkf.passThrough(362, function (done) {
+                          injected = true;
+                          assert.deepEqual(readCodes(cfgPath).codes, [402, 1037], '362 omitted during passThrough');
+                          done(true);
+                        }, function (ptOk) {
+                          assert.strictEqual(ptOk, true);
+                          assert.strictEqual(injected, true);
+                          sendPacket(nkf.KF_MAGIC, parsed.nonce, 362, 0, 0, function (ackBypass) {
+                            assert.strictEqual(ackBypass, nkf.KF_ACK_NEXT, 'bypassed code returns N');
+                            assert.strictEqual(events.length, 3, 'bypassed code not dispatched');
+                            setTimeout(function () {
+                              assert.deepEqual(readCodes(cfgPath).codes, [362, 402, 1037], '362 restored after passMs');
+                              console.log('  ✓ passThrough temporarily bypasses a single code and replies N');
 
-                        // 7. setCodes([]) unlinks config and stops server (fail-open)
-                        nkf.setCodes([], function (ok4) {
-                          assert.strictEqual(ok4, true);
-                          assert.strictEqual(fs.existsSync(cfgPath), false);
-                          assert.strictEqual(fs.existsSync(sockPath), false);
-                          assert.strictEqual(nkf.active(), false);
-                          console.log('  ✓ setCodes([]) clears config and stops socket server');
+                              // 7. setCodes([]) unlinks config and stops server (fail-open)
+                              nkf.setCodes([], function (ok4) {
+                                assert.strictEqual(ok4, true);
+                                assert.strictEqual(fs.existsSync(cfgPath), false);
+                                assert.strictEqual(fs.existsSync(sockPath), false);
+                                assert.strictEqual(nkf.active(), false);
+                                console.log('  ✓ setCodes([]) clears config and stops socket server');
 
-                          // 8. restore() strips chain entry and deletes runtime .so copies
-                          nkf.restore(function (ok5) {
-                            assert.strictEqual(ok5, true);
-                            assert.strictEqual(nkf.inChain(lgChain), false);
-                            assert.strictEqual(lgChain.length, 2);
-                            assert.strictEqual(nkf.hasRuntimeFiles(), false);
+                                // 8. restore() strips chain entry and deletes runtime .so copies
+                                nkf.restore(function (ok5) {
+                                  assert.strictEqual(ok5, true);
+                                  assert.strictEqual(nkf.inChain(lgChain), false);
+                                  assert.strictEqual(lgChain.length, 2);
+                                  assert.strictEqual(nkf.hasRuntimeFiles(), false);
 
-                            // 9. Concurrent setCodes calls coalesce into one getConfigs/setConfigs
-                            var asyncGets = 0;
-                            var asyncSets = 0;
-                            function asyncLuna(uri, params, cb) {
-                              if (uri === 'com.webos.service.config/getConfigs') {
-                                asyncGets++;
-                                var configs = {};
-                                configs[nkf.CHAIN_KEY] = JSON.parse(JSON.stringify(lgChain));
-                                return setTimeout(function () {
-                                  cb({ returnValue: true, configs: configs });
-                                }, 15);
-                              }
-                              if (uri === 'com.webos.service.config/setConfigs') {
-                                asyncSets++;
-                                lgChain = JSON.parse(JSON.stringify(params.configs[nkf.CHAIN_KEY]));
-                                return setTimeout(function () {
-                                  cb({ returnValue: true });
-                                }, 15);
-                              }
-                              throw new Error('Unexpected luna call: ' + uri);
-                            }
-                            nkf.init({
-                              luna: asyncLuna, stateDir: dir, binPath: binPath, configPath: cfgPath, sockPath: sockPath,
-                              passMs: 40
-                            });
-                            var results = [];
-                            function onCoalesced(ok) {
-                              results.push(ok);
-                              if (results.length < 2) return;
-                              assert.deepEqual(results, [true, true]);
-                              assert.strictEqual(asyncGets, 1, 'only one getConfigs for concurrent setCodes');
-                              assert.strictEqual(asyncSets, 1, 'only one setConfigs for concurrent setCodes');
-                              assert.strictEqual(nkf.active(), true);
-                              assert.deepEqual(readCodes(cfgPath).codes, [362, 1037]);
-                              console.log('  ✓ concurrent setCodes calls coalesce into a single chain update');
-                              cleanup();
-                            }
-                            nkf.setCodes([362], onCoalesced);
-                            nkf.setCodes([362, 1037], onCoalesced);
+                                  // 9. Concurrent setCodes calls coalesce into one getConfigs/setConfigs
+                                  var asyncGets = 0;
+                                  var asyncSets = 0;
+                                  function asyncLuna(uri, params, cb) {
+                                    if (uri === 'com.webos.service.config/getConfigs') {
+                                      asyncGets++;
+                                      var configs = {};
+                                      configs[nkf.CHAIN_KEY] = JSON.parse(JSON.stringify(lgChain));
+                                      return setTimeout(function () {
+                                        cb({ returnValue: true, configs: configs });
+                                      }, 15);
+                                    }
+                                    if (uri === 'com.webos.service.config/setConfigs') {
+                                      asyncSets++;
+                                      lgChain = JSON.parse(JSON.stringify(params.configs[nkf.CHAIN_KEY]));
+                                      return setTimeout(function () {
+                                        cb({ returnValue: true });
+                                      }, 15);
+                                    }
+                                    throw new Error('Unexpected luna call: ' + uri);
+                                  }
+                                  nkf.init({
+                                    luna: asyncLuna, stateDir: dir, binPath: binPath, configPath: cfgPath, sockPath: sockPath,
+                                    passMs: 40
+                                  });
+                                  var results = [];
+                                  function onCoalesced(ok) {
+                                    results.push(ok);
+                                    if (results.length < 2) return;
+                                    assert.deepEqual(results, [true, true]);
+                                    assert.strictEqual(asyncGets, 1, 'only one getConfigs for concurrent setCodes');
+                                    assert.strictEqual(asyncSets, 1, 'only one setConfigs for concurrent setCodes');
+                                    assert.strictEqual(nkf.active(), true);
+                                    assert.deepEqual(readCodes(cfgPath).codes, [362, 1037]);
+                                    console.log('  ✓ concurrent setCodes calls coalesce into a single chain update');
+                                    cleanup();
+                                  }
+                                  nkf.setCodes([362], onCoalesced);
+                                  nkf.setCodes([362, 1037], onCoalesced);
+                                });
+                              });
+                            }, 70);
                           });
                         });
-                      }, 70);
+                      });
                     });
                   });
                 });

@@ -10,6 +10,8 @@ var net = require('net');
 var path = require('path');
 var rk = require('../server/lib/remotekeys');
 var nkf = require('../server/lib/nativekeyfilter');
+var controls = require('../server/lib/controls');
+var routes = require('../server/lib/routes');
 var util = require('../server/lib/util');
 
 console.log('Running test-remotekeys-nativefilter.js ...');
@@ -61,7 +63,8 @@ function resetTv() {
     homeInFront: false,
     homeTv: false,
     failHomeBarOnce: false,
-    adjustCalls: []
+    adjustCalls: [],
+    allowNativeKf: false
   };
 }
 resetTv();
@@ -126,12 +129,18 @@ function sendEv(code, ev, cb) {
   pkt.writeUInt32LE(nonce, 4);
   pkt.writeUInt32LE(code, 8);
   pkt.writeUInt32LE(ev, 12);
-  var c = net.connect(sockPath, function () { c.end(pkt); });
+  var ack = null;
+  var c = net.connect(sockPath, function () { c.write(pkt); });
+  c.on('data', function (chunk) { if (chunk.length > 0 && ack === null) ack = chunk[0]; });
   c.on('error', function () {});
-  c.on('close', function () { setTimeout(cb, 25); });
+  c.on('close', function () {
+    assert.strictEqual(ack, nkf.KF_ACK_ACCEPT, 'expected A ack for code ' + code + ' ev ' + ev);
+    setTimeout(cb, 25);
+  });
 }
 
-function initRk() {
+function initRk(opts) {
+  opts = opts || {};
   rk.init({
     luna: luna,
     stateDir: stateDir,
@@ -141,10 +150,11 @@ function initRk() {
     systemUiLibrary: path.join(dir, 'no-libsystemUI'),
     preProcessLibrary: path.join(dir, 'no-libpreProcess'),
     guideExec: function () { tv.guideRestarts++; throw new Error('guidepatch must not run'); },
-    nativeKeyFilterBin: fakeSo,
+    nativeKeyFilterBin: opts.binPath || fakeSo,
     nativeKeyFilterConfig: cfgPath,
     nativeKeyFilterSock: sockPath,
     nativeKeyFilterPassMs: 40,
+    nativeKeyFilterAllowed: opts.omitAllowed ? undefined : function () { return tv.allowNativeKf === true; },
     nativeHoldMs: 120,
     nativeHomeHoldMs: 120,
     webosVersion: '11.2.0',
@@ -195,18 +205,68 @@ fs.writeFileSync(path.join(stateDir, 'remotekeys-lg.json'), JSON.stringify({
   actions: { tvGuide: { action: 'launch', id: 'com.webos.app.livemenu' } }
 }));
 
-initRk();
+var savedCfg = { allowControl: true, allowNativeKeyFilter: false };
+var writtenSettings = [];
+routes.init({
+  config: savedCfg,
+  updater: { updateSummary: function () { return { ok: true, writable: true }; } },
+  privacy: { tvUpdatesBlocked: function () { return false; } },
+  remoteKeys: rk
+});
+controls.init({
+  config: savedCfg,
+  remoteKeys: rk,
+  updateSummary: routes.updateSummary,
+  writeSettings: function (patch, cb) {
+    writtenSettings.push(patch);
+    Object.keys(patch).forEach(function (k) { savedCfg[k] = patch[k]; });
+    cb(null);
+  }
+});
 
-rk.ensure(function (ok) {
-  assert.strictEqual(ok, true);
-  assert.strictEqual(tv.guideRestarts, 0, 'guidepatch never runs');
-  assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), true);
-  assert.deepEqual(tv.servicesTurnedOn, ['voiceconductor'], 'legacy voiceconductor service restored');
-  assert.deepEqual(tv.releasedBlocks, ['amazon.alexa.view'], 'legacy alexa block released');
-  var savedAfterMigrate = JSON.parse(fs.readFileSync(path.join(stateDir, 'remotekeys.json'), 'utf8'));
-  assert.strictEqual(savedAfterMigrate.keys.voice, 'youtube.leanback.v4', 'ai migrated to voice');
-  assert.strictEqual(savedAfterMigrate.keys.ai, undefined);
-  console.log('  ✓ ensure migrates ai->voice, cleans legacy LG overrides, and skips guidepatch');
+// 0. Default-off gate: omitted nativeKeyFilterAllowed leaves keyFiltersCpp untouched
+initRk({ omitAllowed: true });
+rk.ensure(function (offOk) {
+  assert.strictEqual(offOk, true);
+  assert.strictEqual(rk.nativeFilterPossible(), true, 'nativeFilterPossible is true when .so is installed');
+  assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false, 'default-off leaves keyFiltersCpp untouched');
+  assert.strictEqual(routes.updateSummary().allowNativeKeyFilter, false, 'updateSummary reports false while off');
+  rk.getRemoteKeys(function (offRes) {
+    assert.strictEqual(offRes.native, true, 'reports native: true while experimental switch is off');
+    console.log('  ✓ default-off leaves keyFiltersCpp untouched and reports allowNativeKeyFilter=false');
+
+    // Unavailable .so -> updateSummary().allowNativeKeyFilter === null
+    initRk({ binPath: path.join(dir, 'missing.so') });
+    assert.strictEqual(rk.nativeFilterPossible(), false);
+    assert.strictEqual(routes.updateSummary().allowNativeKeyFilter, null, 'updateSummary reports null when .so missing');
+
+    // Enable live through controls.doControl('setNativeKeyFilterAllowed', true)
+    initRk();
+    controls.init({
+      config: savedCfg,
+      remoteKeys: rk,
+      updateSummary: routes.updateSummary,
+      writeSettings: function (patch, cb) {
+        writtenSettings.push(patch);
+        Object.keys(patch).forEach(function (k) {
+          savedCfg[k] = patch[k];
+          if (k === 'allowNativeKeyFilter') tv.allowNativeKf = patch[k];
+        });
+        cb(null);
+      }
+    });
+    controls.doControl('setNativeKeyFilterAllowed', true, function (sumOn) {
+      assert.strictEqual(sumOn.ok, true);
+      assert.strictEqual(savedCfg.allowNativeKeyFilter, true);
+      assert.strictEqual(sumOn.allowNativeKeyFilter, true);
+      assert.strictEqual(tv.guideRestarts, 0, 'guidepatch never runs');
+      assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), true);
+      assert.deepEqual(tv.servicesTurnedOn, ['voiceconductor'], 'legacy voiceconductor service restored');
+      assert.deepEqual(tv.releasedBlocks, ['amazon.alexa.view'], 'legacy alexa block released');
+      var savedAfterMigrate = JSON.parse(fs.readFileSync(path.join(stateDir, 'remotekeys.json'), 'utf8'));
+      assert.strictEqual(savedAfterMigrate.keys.voice, 'youtube.leanback.v4', 'ai migrated to voice');
+      assert.strictEqual(savedAfterMigrate.keys.ai, undefined);
+      console.log('  ✓ setNativeKeyFilterAllowed enables live, migrates ai->voice, cleans legacy LG overrides, and skips guidepatch');
 
   rk.getRemoteKeys(function (res) {
     assert.strictEqual(res.ok, true);
@@ -289,6 +349,8 @@ rk.ensure(function (ok) {
                                       sendEv(362, 0, function () {
                                         sendEv(362, 1, function () {
                                           assert.deepEqual(tv.sentKeys, [362], 'short press handed back');
+                                          // Wait for nativeKeyFilterPassMs (40 ms) bypass to end before sending hold press.
+                                          setTimeout(function () {
                                           sendEv(362, 0, function () {
                                             setTimeout(function () {
                                               sendEv(362, 1, function () {
@@ -368,14 +430,29 @@ rk.ensure(function (ok) {
                                                                                                 tv.foregroundWindows = null;
                                                                                                 console.log('  ✓ dispatch works for apps, add-ons, nothing, screenOff, powerOff, bars, brightness, holds, HA, and Home Bar');
 
-                                                                                                // Restore cleans up keyFiltersCpp, config, runtime .so, and remotekeys.json
-                                                                                                rk.restore(function (okR) {
-                                                                                                  assert.strictEqual(okR, true);
-                                                                                                  assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
-                                                                                                  assert.strictEqual(nkf.hasRuntimeFiles(), false);
-                                                                                                  assert.strictEqual(fs.existsSync(cfgPath), false);
-                                                                                                  assert.strictEqual(fs.existsSync(path.join(stateDir, 'remotekeys.json')), false);
-                                                                                                  cleanup();
+                                                                                                // Disable live through controls.doControl('setNativeKeyFilterAllowed', false)
+                                                                                                controls.doControl('setNativeKeyFilterAllowed', false, function (sumOff) {
+                                                                                                  assert.strictEqual(sumOff.ok, true);
+                                                                                                  assert.strictEqual(savedCfg.allowNativeKeyFilter, false);
+                                                                                                  assert.strictEqual(sumOff.allowNativeKeyFilter, false);
+                                                                                                  assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false, 'disabled removes from chain');
+                                                                                                  assert.strictEqual(nkf.hasRuntimeFiles(), false, 'disabled removes runtime .so');
+                                                                                                  assert.strictEqual(fs.existsSync(cfgPath), false, 'disabled removes config.bin');
+                                                                                                  // Re-enable briefly so restore() verifies full cleanup including remotekeys.json
+                                                                                                  controls.doControl('setNativeKeyFilterAllowed', true, function (sumReOn) {
+                                                                                                    assert.strictEqual(sumReOn.ok, true);
+                                                                                                    assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), true);
+
+                                                                                                    // Restore cleans up keyFiltersCpp, config, runtime .so, and remotekeys.json
+                                                                                                    rk.restore(function (okR) {
+                                                                                                      assert.strictEqual(okR, true);
+                                                                                                      assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
+                                                                                                      assert.strictEqual(nkf.hasRuntimeFiles(), false);
+                                                                                                      assert.strictEqual(fs.existsSync(cfgPath), false);
+                                                                                                      assert.strictEqual(fs.existsSync(path.join(stateDir, 'remotekeys.json')), false);
+                                                                                                      cleanup();
+                                                                                                    });
+                                                                                                  });
                                                                                                 });
                                                                                               });
                                                                                             });
@@ -404,6 +481,7 @@ rk.ensure(function (ok) {
                                               });
                                             }, 150);
                                           });
+                                        }, 60);
                                         });
                                       });
                                     }, true);
@@ -423,5 +501,7 @@ rk.ensure(function (ok) {
         });
       });
     });
+  });
+});
   });
 });

@@ -4,11 +4,12 @@
  * listener (native/keyfilter/keyfilter.c)
  *
  * Prepends a content-hashed copy of bin/libglasshouse-keys.so to configd's
- * com.webos.surfacemanager.keyFiltersCpp, which Weston's starfish-keyfilters.so
- * hot-reloads with no compositor restart. The .so reads the intercepted key
- * list and AF_UNIX listener path from /tmp/glasshouse-keyfilter.bin and fails
- * open (NextPolicy) whenever the file is missing, invalid, or the listener is
- * not answering.
+ * com.webos.surfacemanager.keyFiltersCpp, which Weston's
+ * starfish-keyfilters.so hot-reloads with no compositor restart. The .so reads
+ * the intercepted key list and AF_UNIX listener path from
+ * /run/tvweb/keyfilter/config.bin and fails open (NextPolicy) whenever the file
+ * is missing, invalid, or the listener does not answer with a 1-byte 'A'
+ * acknowledgement in time.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -23,7 +24,9 @@ var HANDLER = 'handleGlasshouseKeys';
 var SO_PREFIX = 'libglasshouse-keys-';
 var SO_SUFFIX = '.so';
 var DEFAULT_BIN = path.join(__dirname, '..', 'bin', 'libglasshouse-keys.so');
-var DEFAULT_CONFIG_PATH = '/tmp/glasshouse-keyfilter.bin';
+var DEFAULT_RUN_DIR = '/run/tvweb/keyfilter';
+var DEFAULT_CONFIG_PATH = path.join(DEFAULT_RUN_DIR, 'config.bin');
+var LEGACY_CONFIG_PATH = '/tmp/glasshouse-keyfilter.bin';
 
 var KF_MAGIC = 0x464B4847;
 var KF_VERSION = 1;
@@ -31,6 +34,12 @@ var KF_MAX_KEYS = 64;
 var KF_SOCK_MAX = 64;
 var KF_HEADER_SIZE = 80;
 var KF_EVENT_SIZE = 16;
+var KF_ACK_ACCEPT = 0x41; // 'A'
+var KF_ACK_NEXT = 0x4E;   // 'N'
+var ACK_ACCEPT_BUF = util.allocBuffer(1);
+ACK_ACCEPT_BUF[0] = KF_ACK_ACCEPT;
+var ACK_NEXT_BUF = util.allocBuffer(1);
+ACK_NEXT_BUF[0] = KF_ACK_NEXT;
 var DEFAULT_PASS_MS = 250;
 
 var lunaFn = null;
@@ -58,7 +67,38 @@ var chainInFlightWaiters = [];
 var chainNextWaiters = [];
 
 function defaultSockPath(dir) {
-  return path.join(dir || '/tmp', 'glasshouse-keys-' + process.pid + '.sock');
+  return path.join(dir || DEFAULT_RUN_DIR, 'keys-' + process.pid + '.sock');
+}
+
+function isSharedDir(dir) {
+  var norm = path.resolve(dir);
+  return norm === '/' || norm === '/tmp' || norm === '/run' || norm === '/var/run';
+}
+
+function ensurePrivateDir(dir) {
+  var norm = path.resolve(dir);
+  var parent = path.dirname(norm);
+  if (!fs.existsSync(parent)) {
+    util.mkdirp(parent);
+    if (parent === '/run/tvweb') {
+      try { fs.chmodSync(parent, parseInt('755', 8)); } catch (e) {}
+    }
+  }
+  util.mkdirp(norm);
+  if (!isSharedDir(norm)) {
+    fs.chmodSync(norm, parseInt('700', 8));
+  }
+}
+
+function cleanStaleSockets(dir) {
+  if (isSharedDir(dir)) return;
+  try {
+    fs.readdirSync(dir).forEach(function (name) {
+      if (name.indexOf('keys-') === 0 && name.slice(-5) === '.sock') {
+        util.unlinkQuiet(path.join(dir, name));
+      }
+    });
+  } catch (e) {}
 }
 
 function clearBypassTimers() {
@@ -92,6 +132,7 @@ function stop() {
   chainNextWaiters = [];
   stopServer();
   util.unlinkQuiet(configPath);
+  util.unlinkQuiet(LEGACY_CONFIG_PATH);
   inFlight.forEach(function (fn) { fn(false); });
   queued.forEach(function (w) { w.cb(false); });
 }
@@ -199,9 +240,10 @@ function writeConfig() {
   var tmp = configPath + '.tmp';
   try {
     var buf = encodeConfig(nonce, sockPath, activeCodes);
-    util.mkdirp(path.dirname(configPath));
-    fs.writeFileSync(tmp, buf, { mode: parseInt('644', 8) });
-    try { fs.chmodSync(tmp, parseInt('644', 8)); } catch (e) {}
+    ensurePrivateDir(path.dirname(configPath));
+    util.unlinkQuiet(tmp);
+    fs.writeFileSync(tmp, buf, { mode: parseInt('600', 8) });
+    fs.chmodSync(tmp, parseInt('600', 8));
     fs.renameSync(tmp, configPath);
     return true;
   } catch (e) {
@@ -215,11 +257,14 @@ function handleConn(conn) {
   var buf = util.allocBuffer(KF_EVENT_SIZE);
   var got = 0;
   var overflow = false;
-  var done = false;
+  var dispatched = false;
+  var writeFailed = false;
   try { conn.setTimeout(200, function () { conn.destroy(); }); } catch (e) {}
-  conn.on('error', function () {});
+  conn.on('error', function () {
+    writeFailed = true;
+  });
   conn.on('data', function (chunk) {
-    if (overflow) return;
+    if (overflow || dispatched) return;
     if (got + chunk.length > KF_EVENT_SIZE) {
       overflow = true;
       conn.destroy();
@@ -227,16 +272,32 @@ function handleConn(conn) {
     }
     chunk.copy(buf, got);
     got += chunk.length;
-  });
-  conn.on('end', function () {
-    if (done || overflow || got !== KF_EVENT_SIZE) return;
-    done = true;
+    if (got !== KF_EVENT_SIZE) return;
+    dispatched = true;
     var magic = buf.readUInt32LE(0);
     var pktNonce = buf.readUInt32LE(4);
     var code = buf.readUInt32LE(8);
     var ev = buf.readUInt32LE(12);
-    if (magic !== KF_MAGIC || pktNonce !== (nonce >>> 0) || ev > 2) return;
-    onKeyFn(code, ev);
+    if (magic !== KF_MAGIC || pktNonce !== (nonce >>> 0) || ev > 2) {
+      conn.destroy();
+      return;
+    }
+    if (!isActive || wantedCodes.indexOf(code) === -1 || bypassed[code]) {
+      try { conn.end(ACK_NEXT_BUF); } catch (e) { conn.destroy(); }
+      return;
+    }
+    var fired = false;
+    try {
+      conn.write(ACK_ACCEPT_BUF, function (err) {
+        if (fired || err || writeFailed) return;
+        fired = true;
+        onKeyFn(code, ev);
+      });
+      conn.end();
+    } catch (e) {
+      writeFailed = true;
+      try { conn.destroy(); } catch (e2) {}
+    }
   });
 }
 
@@ -245,7 +306,6 @@ function startServer(cb) {
   startWaiters.push(cb);
   if (starting) return;
   starting = true;
-  util.unlinkQuiet(sockPath);
   nonce = crypto.randomBytes(4).readUInt32LE(0);
   var srv = net.createServer(handleConn);
   var settled = false;
@@ -267,11 +327,13 @@ function startServer(cb) {
   });
   srv.on('listening', function () {
     server = srv;
-    try { fs.chmodSync(sockPath, parseInt('666', 8)); } catch (e) {}
+    try { fs.chmodSync(sockPath, parseInt('600', 8)); } catch (e) {}
     settle(true);
   });
   try {
-    util.mkdirp(path.dirname(sockPath));
+    ensurePrivateDir(path.dirname(sockPath));
+    cleanStaleSockets(path.dirname(sockPath));
+    util.unlinkQuiet(sockPath);
     srv.listen(sockPath);
   } catch (e) {
     console.log('nativekeyfilter: could not listen on ' + sockPath + ': ' + e.message);
@@ -415,6 +477,7 @@ function restore(cb) {
   wantedCodes = [];
   isActive = false;
   util.unlinkQuiet(configPath);
+  util.unlinkQuiet(LEGACY_CONFIG_PATH);
   stopServer();
   if (!lunaFn) {
     dropOldRuntimeCopies(null);
@@ -451,6 +514,10 @@ module.exports = {
   KF_VERSION: KF_VERSION,
   KF_HEADER_SIZE: KF_HEADER_SIZE,
   KF_EVENT_SIZE: KF_EVENT_SIZE,
+  KF_ACK_ACCEPT: KF_ACK_ACCEPT,
+  KF_ACK_NEXT: KF_ACK_NEXT,
+  DEFAULT_RUN_DIR: DEFAULT_RUN_DIR,
+  DEFAULT_CONFIG_PATH: DEFAULT_CONFIG_PATH,
   init: init,
   installed: installed,
   hasRuntimeFiles: hasRuntimeFiles,

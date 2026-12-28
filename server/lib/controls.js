@@ -175,6 +175,8 @@ var usbPowerModule = null;
 var inputTypeModule = null;
 /** @type {typeof import('./homebar')} */
 var homeBarModule = null;
+/** @type {typeof import('./remotekeys') | null} */
+var remoteKeysModule = null;
 var republishDiscoveryFn = null;
 var deviceNameChangedFn = null;
 var tvAppFn = null;
@@ -1811,6 +1813,18 @@ function doControl(action, value, cb, verifyRouting) {
         cb(getUpdateSummary());
       });
 
+    case 'setNativeKeyFilterAllowed':
+      var allowNativeKf = (value === true || value === 'on' || value === 'true');
+      if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
+      return writeSettingsFn({ allowNativeKeyFilter: allowNativeKf }, function (err) {
+        if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
+        if (config) config.allowNativeKeyFilter = allowNativeKf;
+        if (!remoteKeysModule || !remoteKeysModule.setNativeKeyFilterAllowed) return cb(getUpdateSummary());
+        remoteKeysModule.setNativeKeyFilterAllowed(allowNativeKf, function () {
+          cb(getUpdateSummary());
+        });
+      });
+
     // routes.js reads this same config object on every request, so the
     // endpoint starts or stops answering without a restart.
     /*
@@ -2055,6 +2069,7 @@ function init(opts) {
   if (opts.usbPower) usbPowerModule = opts.usbPower;
   if (opts.inputType) inputTypeModule = opts.inputType;
   if (opts.homeBar) homeBarModule = opts.homeBar;
+  if (opts.remoteKeys) remoteKeysModule = opts.remoteKeys;
   if (opts.republishDiscovery) republishDiscoveryFn = opts.republishDiscovery;
   if (opts.deviceNameChanged) deviceNameChangedFn = opts.deviceNameChanged;
   if (opts.tvApp) tvAppFn = opts.tvApp;

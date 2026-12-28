@@ -9,7 +9,7 @@ How this part of Glasshouse behaves, in full: limits, defaults, fallbacks and sp
 
 ## Overview
 
-Four features are experimental and off by default, turned on under **Server** → **Advanced** → **Experimental features**: each can leave a TV needing a restart when it goes wrong. Another, [60 frames a second behind the radio](#60-frames-a-second-behind-the-radio), is set in a file. [Faster communication with the TV](#faster-communication-with-the-tv-palmbus) is on by default on the webOS versions it has been tried on. Glasshouse Home, its launchers and the overlay bars are not among them: they are offered on every webOS version they can work on, with a warning where no one has reported them working yet; see [Features by webOS version](../../features-by-version.md).
+Five features are experimental and off by default, turned on under **Server** → **Advanced** → **Experimental features**: each can leave a TV needing a restart when it goes wrong. Another, [60 frames a second behind the radio](#60-frames-a-second-behind-the-radio), is set in a file. [Faster communication with the TV](#faster-communication-with-the-tv-palmbus) is on by default on the webOS versions it has been tried on. Glasshouse Home, its launchers and the overlay bars are not among them: they are offered on every webOS version they can work on, with a warning where no one has reported them working yet; see [Features by webOS version](../../features-by-version.md).
 
 ## Hiding home screen system apps
 
@@ -26,6 +26,14 @@ On webOS 10 and 11 they were experimental too, until TVs had run them. Switching
 Switches off parts of LG's Home screen, chosen on the **Home** tab under **Home screen layout**, which also has the switch, with its warning. On webOS 9 it works without turning anything on. It is not offered on other versions.
 
 The Flutter home app keeps its layout on the TV's read-only system and looks nowhere else for it, so Glasshouse lays its own over LG's with an overlay mount and restarts the home app to read it. The mount does not survive a restart of the TV, so it is put back when Glasshouse starts, and LG's Home screen can show for a moment before that. It has been tried through Glasshouse on a C2 with webOS 10.3.1, on an OLED65C45LA with webOS 11.2.0, and on a few other webOS 10 TVs outside it. **Put back LG's Home screen**, or switching it off, takes the overlay away and brings LG's Home screen back. It does not restart the app manager, so the problem below does not apply to it.
+
+## Full remote keys on webOS 11
+
+Off by default (`allowNativeKeyFilter: false` in `config.json`), offered when `libglasshouse-keys.so` is installed on a webOS 11 TV that uses native key filters (and neither the webOS 2 relay nor JavaScript filters are in use). It is not carried in backups.
+
+When enabled, Glasshouse stages a content-hashed copy of `libglasshouse-keys.so` at index 0 of `com.webos.surfacemanager.keyFiltersCpp` and stores its binary key list and `AF_UNIX` socket inside `/run/tvweb/keyfilter` (directory mode `0700`, `config.bin` and `keys-<pid>.sock` mode `0600`). The plugin opens `config.bin` with `O_NOFOLLOW | O_CLOEXEC`, validates that `sock_path` stays directly inside `/run/tvweb/keyfilter/`, sends each matched 16-byte event, and waits up to 100 ms (`SYS_poll`) for a 1-byte `'A'` acknowledgement before consuming the key. A timeout, `'N'`, EOF, error, or closed listener fails open (`NextPolicy`) so LG handles the press, and a stale write that fails with `EPIPE` is not dispatched.
+
+Switching it off calls `nativeKeyFilter.restore()`, removes the chain entry and runtime files (including any legacy `/tmp/glasshouse-keyfilter.bin`), and falls back to the standard webOS 11 path. `SIGTERM`/`SIGINT` and `tvwebctl stop` also remove `/run/tvweb/keyfilter` and `/tmp/glasshouse-keyfilter.bin`.
 
 ## 120 frames a second
 

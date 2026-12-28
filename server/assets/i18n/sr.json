@@ -12758,6 +12758,10 @@
     "text": "Omogućava sopstvene čuvare ekrana kontrolne table na sistemu webOS 12 i novijim verzijama, na kartici Čuvar ekrana.",
     "from": "Allows the dashboard's own screen savers on webOS 12 and later, on the Screensaver tab."
   },
+  "server.experimental.nativeKeyFilter": {"text": "Сви тастери даљинског (webOS 11)", "from": "Full remote keys (webOS 11)"},
+  "server.experimental.nativeKeyFilter.short": {"text": "Користи Glasshouse-ов изворни филтер тастера на webOS 11 тако да сваки тастер, задржавање, трака и радња раде без поновног покретања екрана.", "from": "Uses Glasshouse's native key filter on webOS 11 so every button, hold, bar and action works without restarting the screen."},
+  "server.experimental.nativeKeyFilter.warn": {"text": "До сада испробано само на једном ТВ-у. Проблем овде утиче на већину даљинског; искључите опцију или поново покрените ТВ ако неки тастер престане да ради.", "from": "Tried on one TV so far. A problem here affects most of the remote; switch it off or restart the TV if a button stops working."},
+  "server.experimental.nativeKeyFilter.confirm": {"text": "Укључити изворни филтер тастера даљинског за webOS 11? До сада је испробан само на једном ТВ-у и проблем овде може утицати на већину даљинског.", "from": "Switch on the native remote key filter for webOS 11? It has been tried on one TV so far, and a problem here can affect most of the remote."},
   "server.experimental.tileHiding": {
     "text": "Sakrivanje pločica na početnom ekranu",
     "from": "Home screen tile hiding"

@@ -40,35 +40,35 @@ int main(void) {
   }
 
   /* 3. Valid configs: 0, 1, and KF_MAX_KEYS entries. */
-  fill_header(&cfg, 0x12345678u, 0u, "/tmp/gh.sock");
+  fill_header(&cfg, 0x12345678u, 0u, "/run/tvweb/keyfilter/gh.sock");
   assert(kf_config_valid(&cfg, KF_HEADER_SIZE, &sock_len) == 1);
-  assert(sock_len == strlen("/tmp/gh.sock"));
+  assert(sock_len == strlen("/run/tvweb/keyfilter/gh.sock"));
 
-  fill_header(&cfg, 0x12345678u, 1u, "/tmp/gh.sock");
+  fill_header(&cfg, 0x12345678u, 1u, "/run/tvweb/keyfilter/gh.sock");
   cfg.codes[0] = 362u;
   assert(kf_config_valid(&cfg, KF_HEADER_SIZE + 4u, &sock_len) == 1);
 
-  fill_header(&cfg, 0xdeadbeefu, KF_MAX_KEYS, "/tmp/glasshouse-keys-12345.sock");
+  fill_header(&cfg, 0xdeadbeefu, KF_MAX_KEYS, "/run/tvweb/keyfilter/keys-12345.sock");
   for (i = 0; i < KF_MAX_KEYS; i++) cfg.codes[i] = 200u + i;
   assert(kf_config_valid(&cfg, sizeof(cfg), &sock_len) == 1);
-  assert(sock_len == strlen("/tmp/glasshouse-keys-12345.sock"));
+  assert(sock_len == strlen("/run/tvweb/keyfilter/keys-12345.sock"));
 
   /* 4. Invalid configs rejected. */
   assert(kf_config_valid(NULL, sizeof(cfg), &sock_len) == 0);
   assert(kf_config_valid(&cfg, KF_HEADER_SIZE - 1u, &sock_len) == 0);
 
-  fill_header(&cfg, 1u, 0u, "/tmp/gh.sock");
+  fill_header(&cfg, 1u, 0u, "/run/tvweb/keyfilter/gh.sock");
   cfg.magic = 0x11111111u;
   assert(kf_config_valid(&cfg, KF_HEADER_SIZE, &sock_len) == 0);
 
-  fill_header(&cfg, 1u, 0u, "/tmp/gh.sock");
+  fill_header(&cfg, 1u, 0u, "/run/tvweb/keyfilter/gh.sock");
   cfg.version = KF_VERSION + 1u;
   assert(kf_config_valid(&cfg, KF_HEADER_SIZE, &sock_len) == 0);
 
-  fill_header(&cfg, 1u, KF_MAX_KEYS + 1u, "/tmp/gh.sock");
+  fill_header(&cfg, 1u, KF_MAX_KEYS + 1u, "/run/tvweb/keyfilter/gh.sock");
   assert(kf_config_valid(&cfg, sizeof(cfg), &sock_len) == 0);
 
-  fill_header(&cfg, 1u, 2u, "/tmp/gh.sock");
+  fill_header(&cfg, 1u, 2u, "/run/tvweb/keyfilter/gh.sock");
   assert(kf_config_valid(&cfg, KF_HEADER_SIZE + 4u, &sock_len) == 0);
 
   fill_header(&cfg, 1u, 0u, "");
@@ -78,12 +78,26 @@ int main(void) {
   assert(kf_config_valid(&cfg, KF_HEADER_SIZE, &sock_len) == 0);
 
   fill_header(&cfg, 1u, 0u, "/tmp/gh.sock");
-  memset(cfg.sock_path, 'a', KF_SOCK_MAX);
-  cfg.sock_path[0] = '/';
+  assert(kf_config_valid(&cfg, KF_HEADER_SIZE, &sock_len) == 0);
+
+  fill_header(&cfg, 1u, 0u, "/run/tvweb/keyfilter/");
+  assert(kf_config_valid(&cfg, KF_HEADER_SIZE, &sock_len) == 0);
+
+  fill_header(&cfg, 1u, 0u, "/run/tvweb/keyfilter/.hidden");
+  assert(kf_config_valid(&cfg, KF_HEADER_SIZE, &sock_len) == 0);
+
+  fill_header(&cfg, 1u, 0u, "/run/tvweb/keyfilter/../x.sock");
+  assert(kf_config_valid(&cfg, KF_HEADER_SIZE, &sock_len) == 0);
+
+  fill_header(&cfg, 1u, 0u, "/run/tvweb/keyfilter/sub/x.sock");
+  assert(kf_config_valid(&cfg, KF_HEADER_SIZE, &sock_len) == 0);
+
+  fill_header(&cfg, 1u, 0u, "/run/tvweb/keyfilter/gh.sock");
+  memset(cfg.sock_path + KF_SOCK_PREFIX_LEN, 'a', KF_SOCK_MAX - KF_SOCK_PREFIX_LEN);
   assert(kf_config_valid(&cfg, KF_HEADER_SIZE, &sock_len) == 0);
 
   /* 5. Matching obeys denylist even if a protected code is injected. */
-  fill_header(&cfg, 0xabcdef01u, 3u, "/tmp/gh.sock");
+  fill_header(&cfg, 0xabcdef01u, 3u, "/run/tvweb/keyfilter/gh.sock");
   cfg.codes[0] = 412u; /* protected Back */
   cfg.codes[1] = 1199u; /* protected cursor hide */
   cfg.codes[2] = 1037u; /* Netflix */
@@ -93,7 +107,10 @@ int main(void) {
   assert(kf_config_matches(&cfg, 1038u) == 0);
   assert(kf_config_matches(NULL, 1037u) == 0);
 
-  /* 6. Event packet builder. */
+  /* 6. Event packet builder and ACK constants. */
+  assert(KF_ACK_ACCEPT == 0x41u);
+  assert(KF_ACK_NEXT == 0x4Eu);
+  assert(KF_ACK_TIMEOUT_MS == 100);
   kf_build_event(&pkt, 0x89abcdefu, 1037u, KF_EV_PRESS);
   assert(pkt.magic == KF_MAGIC);
   assert(pkt.nonce == 0x89abcdefu);

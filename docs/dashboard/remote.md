@@ -115,7 +115,7 @@ On webOS 2, the Magic Remote's buttons can be changed where Glasshouse was insta
 
 ## webOS 11
 
-Where Glasshouse ships its native key filter library (`libglasshouse-keys.so`), webOS 11 (LG's webOS 26) supports the full Remote tab—streaming buttons, Guide, Input, Settings, channel and colour buttons, number keys, F1–F12, bars, actions, media keys and holds—with no compositor restart and no firmware patches. Changes fail open if Glasshouse stops.
+Where Glasshouse ships its native key filter library (`libglasshouse-keys.so`) and **Full remote keys (webOS 11)** is switched on under **Server → Advanced → Experimental features**, webOS 11 (LG's webOS 26) supports the full Remote tab—streaming buttons, Guide, Input, Settings, channel and colour buttons, number keys, F1–F12, bars, actions, media keys and holds—with no compositor restart and no firmware patches. It is off by default and fails open if Glasshouse stops or hangs.
 
 Without that library, LG allows less on webOS 11:
 

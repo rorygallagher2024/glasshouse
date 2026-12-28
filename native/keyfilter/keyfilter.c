@@ -6,12 +6,13 @@
  * dependencies: uses direct Linux ARM EABI syscalls.
  *
  * Fail-open: any missing/invalid config, protected key code, socket connect
- * failure, or short write returns KF_RESULT_NEXT_POLICY (2) so LG's own key
- * filters handle the press.
+ * failure, short write, timeout, or non-accept ACK returns
+ * KF_RESULT_NEXT_POLICY (2) so LG's own key filters handle the press.
  */
 #include "config.h"
 
 #define O_RDONLY      0
+#define O_NOFOLLOW    0x8000  /* ARM32 Linux octal 0100000 (differs from x86) */
 #define O_CLOEXEC     0x80000
 
 #define AF_UNIX       1
@@ -20,15 +21,21 @@
 #define SOCK_CLOEXEC  0x80000
 #define MSG_DONTWAIT  0x40
 #define MSG_NOSIGNAL  0x4000
+#define POLLIN        1
 
 #define SYS_read    3
 #define SYS_open    5
 #define SYS_close   6
+#define SYS_poll    168
 #define SYS_socket  281
 #define SYS_connect 283
 #define SYS_sendto  290
 
-#define KF_CONFIG_PATH "/tmp/glasshouse-keyfilter.bin"
+struct pollfd_min {
+  int32_t fd;
+  int16_t events;
+  int16_t revents;
+};
 
 struct sockaddr_un_min {
   uint16_t sun_family;
@@ -78,7 +85,7 @@ int handleGlasshouseKeys(void *keyEvent) {
 
   if (kf_code_protected(code)) return KF_RESULT_NEXT_POLICY;
 
-  long fd = sc3(SYS_open, (long)KF_CONFIG_PATH, O_RDONLY | O_CLOEXEC, 0);
+  long fd = sc3(SYS_open, (long)KF_CONFIG_PATH, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
   if (fd < 0) return KF_RESULT_NEXT_POLICY;
 
   struct kf_config cfg;
@@ -100,18 +107,29 @@ int handleGlasshouseKeys(void *keyEvent) {
     sa.sun_path[i] = cfg.sock_path[i];
   }
 
+  int result = KF_RESULT_NEXT_POLICY;
   long conn = sc3(SYS_connect, sfd, (long)&sa, (long)(2u + sock_len + 1u));
-  long sent = -1;
   if (conn == 0) {
     struct kf_event pkt;
     kf_build_event(&pkt, cfg.nonce, code, ev);
-    sent = sc6(SYS_sendto, sfd, (long)&pkt, (long)sizeof(pkt),
-               MSG_DONTWAIT | MSG_NOSIGNAL, 0, 0);
+    long sent = sc6(SYS_sendto, sfd, (long)&pkt, (long)sizeof(pkt),
+                    MSG_DONTWAIT | MSG_NOSIGNAL, 0, 0);
+    if (sent == (long)sizeof(struct kf_event)) {
+      struct pollfd_min pfd;
+      pfd.fd = (int32_t)sfd;
+      pfd.events = POLLIN;
+      pfd.revents = 0;
+      long pr = sc3(SYS_poll, (long)&pfd, 1, KF_ACK_TIMEOUT_MS);
+      if (pr > 0 && (pfd.revents & POLLIN)) {
+        uint8_t ack = 0;
+        long rn = sc3(SYS_read, sfd, (long)&ack, 1);
+        if (rn == 1 && ack == KF_ACK_ACCEPT) {
+          result = KF_RESULT_ACCEPTED;
+        }
+      }
+    }
   }
   sc3(SYS_close, sfd, 0, 0);
 
-  if (conn == 0 && sent == (long)sizeof(struct kf_event)) {
-    return KF_RESULT_ACCEPTED;
-  }
-  return KF_RESULT_NEXT_POLICY;
+  return result;
 }

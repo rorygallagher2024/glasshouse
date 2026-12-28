@@ -320,8 +320,16 @@ function clearNativeTimers() {
   nativeHomePressSeq++;
 }
 
+var nativeKeyFilterAllowedFn = function () { return false; };
+
+function nativeFilterPossible() {
+  return nativeKeyFilter.installed() && !relayOn() && !keysOnTv() &&
+    (nativeFilters === true || (nativeFilters === null && webosMajor >= 11));
+}
+
 function nativeFilterAvailable() {
-  return nativeKeyFilter.installed() && (nativeFilters === true || (nativeFilters === null && webosMajor >= 11));
+  return nativeKeyFilterAllowedFn() && nativeKeyFilter.installed() &&
+    (nativeFilters === true || (nativeFilters === null && webosMajor >= 11));
 }
 
 function readRawKeyTable() {
@@ -781,6 +789,7 @@ function init(opts) {
     exec: opts.guideExec, mounts: opts.guideMounts, mountInfo: opts.guideMountInfo, luna: lunaFn,
     profileOverrideDir: opts.profileOverrideDir, profileWaitMs: opts.profileWaitMs, profilePollMs: opts.profilePollMs,
     restarting: function () { compositorRestartingFn(); } });
+  nativeKeyFilterAllowedFn = typeof opts.nativeKeyFilterAllowed === 'function' ? opts.nativeKeyFilterAllowed : function () { return false; };
   nativeKeyFilter.init({ luna: lunaFn, stateDir: stateDir, binPath: opts.nativeKeyFilterBin,
     configPath: opts.nativeKeyFilterConfig, sockPath: opts.nativeKeyFilterSock,
     passMs: opts.nativeKeyFilterPassMs, onKey: handleNativeFilterEvent });
@@ -3936,7 +3945,7 @@ function offeredKeys(cb) {
   if (onTv && onTv.length) return cb(onTv, 'filter');
   hasNativeFilters(function (yes) {
     if (!yes) return cb(null);
-    if (nativeKeyFilter.installed()) return cb(nativeFilterKeys(), 'nativeFilter');
+    if (nativeFilterAvailable()) return cb(nativeFilterKeys(), 'nativeFilter');
     readNative(function (tv) {
       var keys = nativeKeys(tv, readLg());
       cb(keys.length ? keys : null, 'native');
@@ -5201,7 +5210,7 @@ function applyAny(cb) {
   if (relayOn()) return applyRelay(cb);
   if (keysOnTv()) return apply(cb);
   hasNativeFilters(function (yes) {
-    if (yes) return nativeKeyFilter.installed() ? applyNativeFilter(cb) : applyNative(cb);
+    if (yes) return nativeFilterAvailable() ? applyNativeFilter(cb) : applyNative(cb);
     apply(cb);
   });
 }
@@ -5352,7 +5361,10 @@ function ensure(cb) {
   if (keysOnTv()) return apply(cb);
   hasNativeFilters(function (yes) {
     if (!yes) return cb(false);
-    if (nativeKeyFilter.installed()) return applyNativeFilter(cb);
+    if (nativeFilterAvailable()) return applyNativeFilter(cb);
+    if (nativeKeyFilter.hasRuntimeFiles()) {
+      return nativeKeyFilter.restore(function () { applyNative(cb); });
+    }
     applyNative(cb);
   });
 }
@@ -5425,7 +5437,7 @@ function recheckNative(cb, refresh) {
   if (keysOnTv()) return applyFilterTable(cb);
   hasNativeFilters(function (yes) {
     if (!yes) return cb(false);
-    if (nativeKeyFilter.installed()) return applyFilterTable(cb);
+    if (nativeFilterAvailable()) return applyFilterTable(cb);
     applyNative(cb, undefined, refresh);
   });
 }
@@ -5483,7 +5495,7 @@ function restoreKeys(done, native) {
     appSwitcher.configure([]);
     return applyRelay(cb, {});
   }
-  if ((native && nativeKeyFilter.installed()) || nativeKeyFilter.hasRuntimeFiles()) {
+  if (nativeFilterAvailable() || nativeKeyFilter.hasRuntimeFiles()) {
     clearNativeTimers();
     return nativeKeyFilter.restore(function (kfOk) {
       function finishNativeRestore(ok) {
@@ -5586,10 +5598,31 @@ function opensSettingsBar() {
   return idsInUse().indexOf(SETTINGS_BAR) !== -1;
 }
 
+function setNativeKeyFilterAllowed(on, cb) {
+  cb = cb || function () {};
+  if (!on) {
+    clearNativeTimers();
+    return nativeKeyFilter.restore(function () {
+      ensure(function () { cb({ ok: true }); });
+    });
+  }
+  ensure(function (ok) {
+    cb({ ok: true, applied: !!ok });
+  });
+}
+
+function stopNativeFilter() {
+  clearNativeTimers();
+  nativeKeyFilter.stop();
+}
+
 module.exports = {
   init: init,
   screenshotsChanged: screenshotsChanged,
   opensInputBar: opensInputBar,
+  nativeFilterPossible: nativeFilterPossible,
+  setNativeKeyFilterAllowed: setNativeKeyFilterAllowed,
+  stopNativeFilter: stopNativeFilter,
   nativeInputBar: function () { return nativeFilterAvailable() || guidePatch.status().supported; },
   nativeSettingsBar: function () { return nativeFilterAvailable() || guidePatch.status().settings; },
   // Glasshouse Bar through the Home key of webOS 11, where the native key filter or lib/guidepatch can take it.
