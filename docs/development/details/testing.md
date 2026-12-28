@@ -171,17 +171,6 @@ the resolver to TCP, and an address no longer used is closed.
 hidden without app sandboxes, a row per app with its servers escaped, the
 editor filled in, and a refused address shown beside the field.
 
-`test-appvpn.js` checks the VPN for apps against a stand-in for `bin/vpn` on
-a real Unix socket: every profile in use kept ready, each app's
-own used while it is in front, and otherwise the one for all other apps, kept a while after it, dropped in standby and
-back on waking; Home waiting for the server's answer, but not for long; a
-restarted controller told again; and profiles added, refused, edited and
-removed. `test-appvpn-ui.js` runs its section of the Apps tab on Node 8 and
-later: hidden without the program, states and escaping, several files at once
-with a refused one named, and the editor kept open on a refusal.
-`native/vpn/test.sh` tries the program itself against real WireGuard and
-AmneziaWG servers in a container, as the package job does.
-
 `test-remotebattery.js` checks LG's `mrcu/getDeviceInfo` responses (numeric
 readings taking precedence over Bluetooth, and stepped `"HIGH"` / `"MID"` /
 `"LOW"` readings on older stacks or as a fallback when GATT fails),
@@ -337,20 +326,20 @@ shows the Picture tab.
 
 | Check | What it catches |
 | :--- | :--- |
-| [`check-es5.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L27-L28) | Newer JavaScript in the on-TV server or the TV app. webOS 2 runs node 0.10 and webOS 4 (the B8) 0.12, where it is a parse error and the server never starts. |
-| [`Modules parse`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L30-L31) | A syntax error in `tvweb.js` or a server module. |
-| [`check-ui-ids.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L33-L34) | An element the dashboard's script reaches for that the page no longer has. |
-| [`check-module-calls.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L38-L39) | A call to something a server module no longer exports, such as a caller left behind by a rename. TypeScript reads it as `any` in JavaScript, so only this finds it. |
-| [`check-strings.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L41-L42) | Rejects blank translations, dashboard text without a key and English joined from pieces with `+`. Lists outdated translations and counts blank ones as missing. [Translating the dashboards](../../STRINGS.md) has the rules. |
-| [`check-screensavers.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L44-L45) | Blank translations in screen saver names, descriptions or choices, QML that the TV's QtQuick version cannot load, `entityList` manifest bounds, `settings` and the values options give them, and placeholders (`level`, `stats`, `choice`, `ha`, `ha-list`, `color`) a folder's `uses` does not name. |
-| [`check-drift.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L47-L48) | The [entity reference](../../HOME-ASSISTANT-ENTITIES.md) out of step with the entities the server publishes, a dashboard file missing from `deploy.sh`'s list, which would never be installed, and [the remotes page](../remotes.md) that is not what the remote catalogue makes. [The remote keys page](../remote-keys.md) is checked by `test/test-remote-keys-doc.js` instead, with each key's LG button name against a TV's key table. |
-| [`check-entity-stability.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L51-L52) | A Home Assistant entity from the last release that has gone, been renamed or changed domain, which leaves it unavailable and stops every automation that used it. A deliberate removal is listed in [`scripts/retired-entities.txt`](https://github.com/rorygallagher2024/glasshouse/blob/main/scripts/retired-entities.txt) with the reason. |
-| [`shellcheck`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L55-L56) | Mistakes in `deploy.sh`, `tvwebctl`, the boot script, `check-all.sh` and `tv.sh`. |
-| [`TypeScript`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L58-L59) | Type errors, from the JSDoc types in the server's JavaScript. |
-| [`check-entities.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L61-L62) | A Home Assistant entity reading a field the TV's telemetry does not have, checked against a B8's real telemetry. A field read with a fallback (`else`, or `or` another field) may be absent. |
-| [`check-upgrade.js`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L65-L66) | A release the updater already installed on a TV would refuse. The updaters of the latest release and the oldest still in use install the change in place, from a local copy, as a TV does when it updates; 0.82.0 and 0.82.1 could not be installed that way (#586). Each must also leave `bin/homerelay` on the TV. |
-| [`Package build`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L69-L99) | The Homebrew Channel `.ipk` still builds, and passes the Homebrew Channel's own compatibility check for webOS 2.2 and later, the oldest confirmed (a 49LF632V). It also fails when `server/bin/homerelay` is not what `native/homerelay` builds. |
-| [`Unit tests`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L105-L154) | Each part of the server, and one suite that starts the whole server against a fake TV and MQTT broker, with a TV that answers, one that answers late, wrongly or not at all, MQTT disabled, and a Glasshouse Home file missing, and checking the dashboard keeps answering and telemetry keeps flowing. |
+| [`check-es5.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L30-L31) | Newer JavaScript in the on-TV server or the TV app. webOS 2 runs node 0.10 and webOS 4 (the B8) 0.12, where it is a parse error and the server never starts. |
+| [`Modules parse`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L33-L34) | A syntax error in `tvweb.js` or a server module. |
+| [`check-ui-ids.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L36-L37) | An element the dashboard's script reaches for that the page no longer has. |
+| [`check-module-calls.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L41-L42) | A call to something a server module no longer exports, such as a caller left behind by a rename. TypeScript reads it as `any` in JavaScript, so only this finds it. |
+| [`check-strings.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L44-L45) | Rejects blank translations, dashboard text without a key and English joined from pieces with `+`. Lists outdated translations and counts blank ones as missing. [Translating the dashboards](../../STRINGS.md) has the rules. |
+| [`check-screensavers.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L47-L48) | Blank translations in screen saver names, descriptions or choices, QML that the TV's QtQuick version cannot load, `entityList` manifest bounds, `settings` and the values options give them, and placeholders (`level`, `stats`, `choice`, `ha`, `ha-list`, `color`) a folder's `uses` does not name. |
+| [`check-drift.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L50-L51) | The [entity reference](../../HOME-ASSISTANT-ENTITIES.md) out of step with the entities the server publishes, a dashboard file missing from `deploy.sh`'s list, which would never be installed, and [the remotes page](../remotes.md) that is not what the remote catalogue makes. [The remote keys page](../remote-keys.md) is checked by `test/test-remote-keys-doc.js` instead, with each key's LG button name against a TV's key table. |
+| [`check-entity-stability.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L54-L55) | A Home Assistant entity from the last release that has gone, been renamed or changed domain, which leaves it unavailable and stops every automation that used it. CI fetches the project's release tags so the check also works on forks without tags. A deliberate removal is listed in [`scripts/retired-entities.txt`](https://github.com/rorygallagher2024/glasshouse/blob/main/scripts/retired-entities.txt) with the reason. |
+| [`shellcheck`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L58-L59) | Mistakes in `deploy.sh`, `tvwebctl`, the boot script, `check-all.sh` and `tv.sh`. |
+| [`TypeScript`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L61-L62) | Type errors, from the JSDoc types in the server's JavaScript. |
+| [`check-entities.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L64-L65) | A Home Assistant entity reading a field the TV's telemetry does not have, checked against a B8's real telemetry. A field read with a fallback (`else`, or `or` another field) may be absent. |
+| [`check-upgrade.js`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L68-L69) | A release the updater already installed on a TV would refuse. The updaters of the latest release and the oldest still in use install the change in place, from a local copy, as a TV does when it updates; 0.82.0 and 0.82.1 could not be installed that way (#586). Each must also leave `bin/homerelay` and `bin/libglasshouse-keys.so` on the TV. |
+| [`Package build`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L72-L104) | The Homebrew Channel `.ipk` still builds, and passes the Homebrew Channel's own compatibility check for webOS 2.2 and later, the oldest confirmed (a 49LF632V). It also fails when either committed native binary differs from what its source builds. |
+| [`Unit tests`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L110-L159) | Each part of the server, and one suite that starts the whole server against a fake TV and MQTT broker, with a TV that answers, one that answers late, wrongly or not at all, MQTT disabled, and a Glasshouse Home file missing, and checking the dashboard keeps answering and telemetry keeps flowing. |
 
 No unit test runs a TV's own commands on the computer it runs on. A module
 that restarts LG's services, such as `apps.js` and `samrescan.js`, takes the
@@ -361,7 +350,7 @@ Linux computer for a password and could end a Mac's own processes (#918).
 ## On each supported TV's node
 
 The unit tests run on node 0.10 (webOS 2, a 49LF632V), 0.12 (webOS 4, the B8), 8.12 (webOS 6), 16
-(webOS 9, the C2), 20 and 24, each in parallel in the [`tv-node` job](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L105-L154). A computer's node
+(webOS 9, the C2), 20 and 24, each in parallel in the [`tv-node` job](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L108-L157). A computer's node
 accepts calls an older one lacks.
 
 Now and then a unit-test job's runner used to stop answering: the job was cancelled at 10 minutes and GitHub kept no log of it. The last of those runners showed `tvwebctl` running, beside `server-boot` or on its own. That suite drives the real watchdog, which finds what to stop by pid file and by pattern across every process it can see, so CI leaves it out of run-all (`TEST_SKIP=tvwebctl`) and runs it in a step of its own, in a process namespace (`unshare --pid --mount-proc`) where it sees and can stop only its own processes. Its release of LG's Home is a stub there (`TVWEB_RELEASE`), so the runner never runs the TV's. The step runs as root, which the runner cannot stop at the job's time limit, so `timeout` ends the suite after 150 s and lists the processes left with what each waits on, and each `tvwebctl` command it runs fails it after 30 s.
@@ -482,7 +471,7 @@ With Apps as cards off, upload, replace and remove an app icon in Home → Rows 
 
 `test-home-video-idle.js` checks that Home's video background fades out and lets the video go after two minutes without a key, that a key plays it again, and that with the TV's screen saver time known it plays until that time and then asks for the screen saver; `test-home.js` that the heartbeat brings that time from LG's settings and that the screen saver is started only with the view in front and the TV awake.
 
-`test-home.js` also checks the lines and the board beside the clock: lines from entities chosen on the dashboard are read through Home Assistant at most every 30 seconds and kept when a read fails, and lines and a board Home Assistant pushes are capped, cleared by an empty push and not shown without MQTT. `test-news.js` checks the news feeds: titles read from RSS 2.0, RSS 1.0 and Atom, decoded and stripped of markup; feeds kept to three http or https addresses; each read every 10 minutes at most, 2 after a failure, keeping its last headlines; and the feeds' headlines taking turns.
+`test-home.js` also checks the lines and the board beside the clock: lines from entities chosen on the dashboard are read through Home Assistant at most every 30 seconds, or at each heartbeat while Home Assistant pushes changes, and kept when a read fails, they are read again too where webOS 11 runs Home from the start copy with nothing mounted, and lines and a board Home Assistant pushes are capped, cleared by an empty push and not shown without MQTT. `test-news.js` checks the news feeds: titles read from RSS 2.0, RSS 1.0 and Atom, decoded and stripped of markup; feeds kept to three http or https addresses; each read every 10 minutes at most, 2 after a failure, keeping its last headlines; and the feeds' headlines taking turns.
 
 `test-updateask.js` checks **Ask on the TV**: a release the update check finds is asked about after a wake, with Later focused and its summary cut at a sentence to fit, not over another question, which it waits for; Update now installs it, followed on the card a step at a time from the updater's state (or with a notice where the card cannot), and a failed install says so on the card and in a notice; an answer is remembered so the release is not asked about again, a question left unanswered is asked again, and nothing is asked with the switch, the daily check or controls off.
 
@@ -711,7 +700,9 @@ The Home pulse check reads the animation on the app in focus as a square tile, a
 
 The Home return check simulates the previous app still covering Home on the first heartbeat. The page must leave its resting state promptly whether webOS shows the page or sends the relaunch first.
 
-The Home launcher check simulates a failed Prism 3D download and a retry. The picker must show the error, keep the current launcher selected and show just one Prism 3D card after installation. Opening the picker with no community launchers installed must make no catalogue request.
+The Home launcher check verifies that a refresh keeps keyboard focus and the original preview image. It simulates a failed Prism 3D download and a retry. The picker must show the error, keep the current launcher selected and show just one Prism 3D card after installation. Opening the picker with no community launchers installed must make no catalogue request.
+
+The Inputs check verifies that the No Signal gallery marks exactly one screen as selected.
 
 The web dashboard check moves the pointer over disabled buttons and presses them. Their colours and position must stay fixed, the row underneath must receive no click, and enabled buttons must still respond to hover.
 
@@ -1355,7 +1346,7 @@ create no Home Assistant diagnostic entities or diagnostic MQTT publications.
 
 The saver entity slots check gives Home Assistant: Ambient's first slot an entity and expects its Label row at once, with the field still focused, then confirms a label with Tab while typing in the next field and expects that field to keep its focus and text.
 
-The saver settings check changes a select, a toggle and a slider of a screen saver's own and expects one save with all three, a refused color put back, and **Undo all changes** only while something is changed. Its preview page is told of a slider as it moves, and cannot reach the dashboard.
+The saver settings check changes a select, a toggle and a slider of a screen saver's own and expects one save with all three, a refused color put back, and **Undo all changes** only while something is changed. Boxes ticked at the end of a long list are saved together, and the list stays there when it is drawn again. Its preview page is told of a slider as it moves, and cannot reach the dashboard.
 
 The Inputs and Remote dashboard check covers Remote appearing from Control without fetching the Apps catalogue, including a TV with only Quick Access, the inputs and their switches, the
 Input key's choice of LG's list or the input bar, the No Signal switch, remote

@@ -1720,7 +1720,7 @@
       </div>
     </div>
     <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
-    <div class="comm-grid" id="ss-community-list"></div>
+    <div class="comm-grid ss-grid" id="ss-community-list"></div>
     <div class="sub" id="ss-community-note" role="status"></div>
     <div class="prot-table">
       <div class="prot-row">
@@ -2089,8 +2089,7 @@
           <span class="apps-sec-count" id="vpn-state" role="status" translate="no"></span>
         </div>
         <div class="apps-sec-acts">
-          <button type="button" class="pill idle" id="vpn-add" onclick="q('vpn-file').click()" data-t="apps.vpn.add">Add .conf files</button>
-          <input type="file" id="vpn-file" accept=".conf" multiple hidden onchange="addVpnFiles(this.files)">
+          <button type="button" class="pill idle" id="vpn-add" onclick="addVpnFiles()" data-t="apps.vpn.add">Add .conf files</button>
         </div>
       </div>
       <div class="apps-dns-notes">
@@ -2258,7 +2257,7 @@
       </div>
     </div>
     <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
-    <div class="comm-grid" id="ns-community-list"></div>
+    <div class="comm-grid ss-grid" id="ns-community-list"></div>
     <div class="sub" id="ns-community-note" role="status"></div>
     <div class="prot-table">
       <div class="prot-row">
@@ -3227,7 +3226,7 @@
     </div>
     <div class="pv-sub" data-t="home.community.intro">Install third-party home screens from the community catalog. Installed launchers appear on the Launchers tab so you can switch between them with one click.</div>
     <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
-    <div class="comm-grid" id="home-community-list"></div>
+    <div class="comm-grid ss-grid" id="home-community-list"></div>
     <div class="sub" id="home-community-note" role="status"></div>
     <div class="prot-table">
       <div class="prot-row">

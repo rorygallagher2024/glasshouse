@@ -111,14 +111,18 @@ function galleryFallbackSvg() {
  * o: { picture (HTML, else preview, an image's address), on, badge (in place of
  * In use), name, desc, meta (HTML), updateVersion }
  */
-function pickCardInner(o) {
+function galleryThumbnail(o) {
   const prev = o.preview || '';
   return `<span class="ss-thumb">
       ${o.picture || `${prev ? `<img class="ss-preview" src="${esc(prev)}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">` : ''}
       <span class="ss-thumb-empty"${prev ? ' hidden' : ''}>${galleryFallbackSvg()}</span>`}
       ${inUseBadge({ over: true, hidden: !o.on, label: o.badge })}
       ${o.updateVersion ? `<span class="ss-card-upd">${esc(t('community.updateBadge', 'Update v{version}', { version: o.updateVersion }))}</span>` : ''}
-    </span>
+    </span>`;
+}
+
+function pickCardInner(o) {
+  return `${galleryThumbnail(o)}
     <span class="ss-card-body">
       <span class="ss-name">${esc(o.name)}</span>
       <span class="ss-desc">${esc(o.desc || '')}</span>
@@ -146,7 +150,7 @@ function setPickCard(btn, o) {
  */
 function galleryCardHtml(o) {
   return `
-    <button type="button" class="${pickCardClass(o)}" data-${o.attr}="${esc(o.id)}"
+    <button type="button" class="${pickCardClass(o)}" aria-pressed="${!!o.on}" data-${o.attr}="${esc(o.id)}"
             ${o.disabled ? 'disabled' : ''}>${pickCardInner(o)}</button>`;
 }
 

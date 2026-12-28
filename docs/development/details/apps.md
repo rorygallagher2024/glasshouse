@@ -91,11 +91,9 @@ The TV looking up every address on the home network, which a network-wide ad blo
 
 ### VPN for apps
 
-`lib/appvpn.js` tells `bin/vpn` which app is in front, over its Unix socket `/var/run/tvweb-vpn/control`, and starts it when it isn't running. [`native/vpn`](https://github.com/rorygallagher2024/glasshouse/tree/main/native/vpn) describes the program. It holds the tunnels, and the profiles and their keys in `/var/lib/tvweb/vpn`, readable by root only. `appvpn.json` keeps which app has which profile, and the one for all other apps. The profiles aren't in the backup, as a backup file would carry their private keys, and neither are the choices, which mean nothing without them. The program goes on while the server restarts, so an update breaks no connection off.
+`lib/appvpn.js` asks [GlassTunnel](https://github.com/Nougat00/GlassTunnel), a separate app, over its Luna service: `status` for its profiles and which app uses which, `assign` to change that, `prepare` before Glasshouse Home opens an app that has a VPN, and `upload` for the address of its page that takes `.conf` files. GlassTunnel holds the profiles, their keys, the choices and the tunnels, and follows the app on screen itself. Glasshouse stores nothing and runs none of its programs. Errors come from GlassTunnel in the dashboard's language.
 
-Every profile an app uses is kept **ready** while the TV is on: its tunnel exists and sends nothing, so opening the app is only a change of routes. webOS runs its web apps in one network process and its kernel has no policy routing, so traffic can't be told apart by app. The VPN in use is therefore the TV's: of the profiles for all traffic the one of the app in front, or else the one for all other apps, while profiles for some networks work beside it. The profile of an app that was left stays in use for five minutes on a Home screen, a bar or an input picker, and one for some networks also while another app is in front.
-
-An app opened from Glasshouse Home waits up to two seconds for its VPN's server to answer. Opened another way, its first connection waits in the tunnel for the handshake. A connection made before the change is reset, so the app makes it again through its VPN.
+An app opened from Glasshouse Home waits up to 1.5 seconds for its VPN's server to answer. Which apps have one is remembered from GlassTunnel's last answer, so opening any other app asks nothing.
 
 ### DNS app configuration
 

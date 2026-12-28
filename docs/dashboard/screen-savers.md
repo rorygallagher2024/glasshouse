@@ -1,10 +1,10 @@
 # Screen savers
 
-Replace LG's screen saver with a clock, your own photos, Home Assistant readings or moving light. Choose one on the **Screensaver** tab.
+Replace LG's screen saver with a clock, your own photos, Home Assistant readings or moving light. Choose a card on the **Screensaver** tab. **In use** marks the current choice.
 
-![Screensaver tab: active screen saver controls above the visual screen saver gallery](../screenshots/screensaver.png)
+![Screen saver gallery with LG default selected and Preview on TV buttons](../screenshots/screensaver.png)
 
-* **Preview on TV** shows one for up to 30 seconds. Any button closes it.
+* **Preview on TV** shows one for up to 30 seconds without changing the selection. Any button closes it.
 * **Random** picks a different one each time. You choose which ones it can pick.
 * **Start screen saver** starts the one you have chosen.
 
@@ -94,7 +94,7 @@ Fireworks, Pelagia and Tesseract need webOS 3 or later. A screen saver your TV c
 
 ### Clock
 
-The time on black, moving every minute. **Show** adds the seconds and date.
+The time on black, moving every minute. Under **Show**, choose **Time, seconds and date** to see smaller seconds beside the time and a thin line above the date that fills over the minute.
 
 === "Time"
 
@@ -106,7 +106,19 @@ The time on black, moving every minute. **Show** adds the seconds and date.
 
 ### News
 
-The time and date, with headlines from up to three news feeds. They are the same feeds as on [Glasshouse Home](home/clock.md#news). **Headlines** chooses where they go.
+The time and date, with headlines from up to three news feeds. They are the same feeds as on [Glasshouse Home](home/clock.md#news). Choose an example feed or paste an RSS or Atom address, then press **Add**. **Headlines** chooses where the stories appear.
+
+=== "Under the clock"
+
+    ![News with the source and headline beneath the date](../screenshots/screensaver-news.png)
+
+=== "Bottom left"
+
+    ![News with the headline at the bottom left, separate from the clock](../screenshots/screensaver-news-left.png)
+
+=== "Adding feeds"
+
+    ![Feed address field and six example feeds](../screenshots/news-feed-editor.png)
 
 ### Panel vitals
 
@@ -122,7 +134,7 @@ A clock with readings from the TV: panel hours, temperature, memory, network, pi
 
 ### Home Assistant: Ambient
 
-A clock with up to three readings from Home Assistant.
+A clock and date above up to three Home Assistant readings. Each reading has an icon. Choose **Values only** to hide the names.
 
 ![Home Assistant: Ambient screen saver: clock, date and three Home Assistant readings on pure black](../screenshots/screensaver-ha-ambient.png)
 
@@ -132,9 +144,19 @@ You see this and Data Display once you [connect to Home Assistant](../HOME-ASSIS
 
 Shows 2 to 100 readings from Home Assistant, one at a time. **Cycle speed** sets how long each stays, from 5 to 60 seconds.
 
-=== "On the TV"
+For percentages, the ring around the icon fills to match the reading. The marks below the value show where you are in the list. With more than ten readings, a counter takes their place.
 
-    ![Home Assistant: Data Display screen saver: one Home Assistant reading with its label on pure black](../screenshots/screensaver-ha-display.png)
+=== "Reading"
+
+    ![Home electricity use in watts with the first of four readings highlighted](../screenshots/screensaver-ha-display.png)
+
+=== "Percentage"
+
+    ![A green ring showing greenhouse humidity at 68%](../screenshots/screensaver-ha-display-percent.png)
+
+=== "Text"
+
+    ![Washing machine status showing Ready to unload](../screenshots/screensaver-ha-display-text.png)
 
 === "Its settings"
 

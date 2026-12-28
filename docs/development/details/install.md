@@ -172,7 +172,6 @@ Glasshouse can be configured either directly on the TV screen with the remote or
 ## Troubleshooting
 
 * **After installing with `deploy.sh` on webOS 2 or 3, every press of Home shows LG's Home before Glasshouse's.** The small program that takes the Home button, `bin/homerelay`, is missing: releases up to 0.198.2 left it out. Update Glasshouse to get it.
-* **After installing with `deploy.sh`, the Apps tab has no VPN for apps.** Its program has to be built first: run `native/vpn/build.py` ([how](https://github.com/rorygallagher2024/glasshouse/tree/main/native/vpn#building)), then install again. The Homebrew Channel version includes it.
 * **Connection refused or password prompt during install.** The installer tries passwordless SSH first, then telnet. If SSH prompts for a password, make sure telnet is toggled **ON** in the TV's Homebrew Channel app settings, or run `./deploy.sh <tv-ip> --telnet` to connect directly over telnet. The installer can't type a password, so to use SSH, add your computer's key first: see [moving from telnet to SSH](../../SECURITY.md#moving-from-telnet-to-ssh).
 * **"Couldn't reach the TV" on a Mac, though the TV is on.** macOS lets an app reach devices on your home network only once you have allowed it. Switch on your terminal app under System Settings → Privacy & Security → Local Network, then run the installer again.
 * **Dashboard restricted to this TV.** The TV app names the configuration file that could not be loaded, and so does `tvweb.log`. Correct it and restart Glasshouse to restore the saved access settings.

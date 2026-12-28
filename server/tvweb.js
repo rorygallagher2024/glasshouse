@@ -815,7 +815,7 @@ servicesModule.init({ stateDir: __dirname, luna: luna,
 preload.init({ luna: luna, stateDir: __dirname });
 doh.init({});
 appDns.init({ luna: luna, stateDir: __dirname, doh: doh });
-appVpn.init({ stateDir: __dirname });
+appVpn.init({ luna: luna });
 quickAccess.init({
   luna: luna,
   inputNames: telemetry.inputNameMap,
@@ -1274,12 +1274,10 @@ var liveState = stateModule.init({
       game.appChanged(ev.value);
       inputBanner.onAppChanged(ev.value, ev.snapshot);
       inputApps.onAppChanged(ev.value);
-      appVpn.appChanged(ev.value);
       remoteKeys.foregroundChanged(ev.value);
     }
     if (ev.group === 'power' && ev.key === 'state') {
       screensavers.onPowerChange(ev.value);
-      appVpn.powerChanged(ev.value);
       pictureOnChanged(ev.value);
     }
     tvChanged(ev);

@@ -1,15 +1,13 @@
 /*
  * The VPN for apps, in the Apps tab's Network view (lib/appvpn.js): the
- * profiles, with .conf files added from here, and the profile each app uses.
- * The section stays hidden where Glasshouse came without its VPN program.
+ * profiles in GlassTunnel, and the one each app uses. The section stays hidden
+ * without GlassTunnel installed.
  */
 let vpnData = null;
 let vpnTimer = null;
 let vpnBusy = false;
-// The profile whose name and networks are being edited.
-let vpnEditing = '';
 
-// With the rest of the Apps tab; appVpn is whether the TV has the VPN program.
+// With the rest of the Apps tab; appVpn is whether the TV has GlassTunnel.
 function renderAppVpn(d) {
   const disc = q('disc-appvpn');
   if (!disc) return;
@@ -38,7 +36,7 @@ document.addEventListener('visibilitychange', vpnWatch);
 async function loadVpn() {
   if (vpnBusy) return;
   try {
-    const r = await fetch(api('/api/appvpn'), { cache: 'no-store' });
+    const r = await fetch(api('/api/appvpn?lang=' + I18N.lang()), { cache: 'no-store' });
     const j = await r.json();
     if (vpnBusy) return;
     if (!j.profiles) throw new Error(j.error || 'HTTP ' + r.status);
@@ -51,7 +49,7 @@ async function loadVpn() {
 async function vpnChange(body) {
   vpnBusy = true;
   try {
-    const r = await fetch(api('/api/appvpn'), {
+    const r = await fetch(api('/api/appvpn?lang=' + I18N.lang()), {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     });
     const j = await r.json().catch(() => ({}));
@@ -77,7 +75,7 @@ function drawVpn() {
   // Nothing is drawn again under the owner's hands.
   const at = document.activeElement;
   const held = id => at && at !== document.body && q(id).contains && q(id).contains(at) && /^(SELECT|INPUT)$/.test(at.tagName);
-  if (!vpnEditing) q('vpn-profiles').innerHTML = vpnProfiles();
+  q('vpn-profiles').innerHTML = vpnProfiles();
   if (!held('vpn-apps')) q('vpn-apps').innerHTML = vpnApps();
 }
 
@@ -85,21 +83,16 @@ function vpnProfiles() {
   if (!vpnData.profiles.length) {
     return `<div class="sub vpn-empty">${esc(t('apps.vpn.empty', 'No VPN profiles yet. Add the .conf files from your VPN provider or your own server.'))}</div>`;
   }
-  const off = vpnData.writable ? '' : 'disabled';
   return vpnData.profiles.map(p => {
     const goes = p.networks.length ? t('apps.vpn.only', 'Only {networks}', { networks: p.networks.join(', ') })
       : p.wide ? t('apps.vpn.all', 'All traffic') : t('apps.vpn.own', 'Only the networks in the file');
     const data = p.down || p.up ? ' · ↓ ' + (fmtSize(p.down) || '0') + ' ↑ ' + (fmtSize(p.up) || '0') : '';
     const on = p.used && p.state === 'connected' ? ' on' : p.error || p.state === 'waiting' ? ' wait' : '';
-    return `<div class="prot-row" id="vpn-${esc(p.id)}">
+    return `<div class="prot-row">
       <div class="prot-main">
         <div class="prot-title" translate="no">${esc(p.name)}</div>
         <div class="prot-desc"><span class="vpn-dot${on}"></span>${esc(vpnState(p))}</div>
         <div class="prot-desc">${esc(goes + data)}</div>
-      </div>
-      <div class="prot-status page-acts">
-        <button type="button" class="pill idle" onclick="editVpn('${jsq(p.id)}')" ${off}>${esc(t('apps.pages.edit', 'Edit'))}</button>
-        <button type="button" class="pill bad" onclick="deleteVpn('${jsq(p.id)}')" ${off}>${esc(t('common.remove', 'Remove'))}</button>
       </div>
     </div>`;
   }).join('');
@@ -154,62 +147,15 @@ async function setAppVpn(appId, sel) {
   if (vpnData) drawVpn();
 }
 
-// Several files at once, each named after its file; what is wrong with one
-// does not keep the others out.
-async function addVpnFiles(files) {
-  const problems = [], add = q('vpn-add');
-  add.disabled = true;
-  for (const f of Array.from(files)) {
-    vpnSay([t('apps.vpn.adding', 'Adding {name}…', { name: f.name })]);
-    const error = f.size > 200 * 1024 ? t('srv.vpn.badFile', 'Choose a .conf file under 200 KB.')
-      : await vpnChange({ action: 'add', name: f.name.replace(/\.[^.]*$/, ''), conf: await f.text() });
-    if (error) problems.push(f.name + ': ' + error);
-  }
-  q('vpn-file').value = '';
-  add.disabled = false;
-  vpnSay(problems);
-  if (vpnData) drawVpn();
-}
-
-function editVpn(id) {
-  const p = vpnData.profiles.find(x => x.id === id), row = q('vpn-' + id);
-  if (!p || !row) return;
-  if (vpnEditing) closeVpnEdit();
-  vpnEditing = id;
-  q('vpn-' + id).innerHTML = `<div class="prot-main">
-      <form class="vpn-edit" onsubmit="event.preventDefault();saveVpn()" onkeydown="if(event.key==='Escape')closeVpnEdit()">
-        <label for="vpn-name">${esc(t('apps.pages.name', 'Name'))}</label>
-        <input type="text" id="vpn-name" maxlength="60" autocomplete="off" value="${esc(p.name)}" required>
-        <label for="vpn-networks">${esc(t('apps.vpn.networks', 'Only these networks'))}</label>
-        <input type="text" id="vpn-networks" maxlength="1000" autocomplete="off" autocapitalize="off" spellcheck="false"
-          value="${esc(p.networks.join(', '))}" aria-describedby="vpn-networks-help">
-        <div class="sub" id="vpn-networks-help">${esc(t('apps.vpn.networks.help', 'Only traffic to these addresses uses the VPN, such as 192.168.50.0/24 for a home network or 192.168.50.10 for one server. Leave it empty to follow the profile.'))}</div>
-        <div class="btns">
-          <button type="submit" class="pill good">${esc(t('apps.pages.save', 'Save'))}</button>
-          <button type="button" class="pill idle" onclick="closeVpnEdit()">${esc(t('common.cancel', 'Cancel'))}</button>
-        </div>
-        <div class="err-note" id="vpn-edit-msg" role="alert"></div>
-      </form>
-    </div>`;
-  q('vpn-name').focus();
-}
-
-function closeVpnEdit() {
-  vpnEditing = '';
-  drawVpn();
-}
-
-async function saveVpn() {
-  const error = await vpnChange({ action: 'edit', id: vpnEditing, name: q('vpn-name').value, networks: q('vpn-networks').value });
-  // Refused, the fields stay as they were typed with the reason under them.
-  if (error) q('vpn-edit-msg').textContent = error;
-  else closeVpnEdit();
-}
-
-async function deleteVpn(id) {
-  const p = vpnData.profiles.find(x => x.id === id);
-  if (!p || !confirm(t('apps.vpn.remove.confirm', 'Remove "{name}" and its keys from the TV?', { name: p.name }))) return;
-  const error = await vpnChange({ action: 'delete', id });
+// GlassTunnel's own page takes the files, so the keys in them never come here.
+// The window is opened before asking, or the browser would block it.
+async function addVpnFiles() {
+  const page = window.open('', '_blank');
+  const error = await vpnChange({ action: 'add' });
+  const url = vpnData && vpnData.url;
+  if (page && (error || !url)) page.close();
   vpnSay(error ? [error] : []);
-  drawVpn();
+  if (error || !url) return;
+  if (page) page.location = url;
+  else q('vpn-msg').innerHTML = `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(t('apps.vpn.add', 'Add .conf files'))}</a>`;
 }

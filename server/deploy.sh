@@ -69,7 +69,7 @@ assets/dashboard-app/appinfo.json assets/dashboard-app/index.html \
 assets/dashboard-app/packageinfo.json assets/dashboard-app/install-app.sh \
 assets/dashboard-app/assets/icon80.png assets/dashboard-app/assets/icon130.png assets/dashboard-app/assets/splash.png \
 assets/home.html assets/home-iptv-dash.js assets/home-iptv.js assets/home-iptv-ui.js assets/radio-scene.js assets/home-iptv.css assets/iptv-names.js assets/iptv-logo-copies.js assets/iptv-finder.js assets/iptv-finder.css assets/dashboard-iptv.js assets/ha-card.js assets/ha-card.css assets/home-kit.js assets/home-web.html assets/home-minimal.html assets/devicons.js \
-assets/vendor/mpegts.js assets/vendor/mpegts-LICENSE.txt assets/vendor/mpegts-TiviBro-LICENSE.txt assets/vendor/vpn-LICENSES.txt \
+assets/vendor/mpegts.js assets/vendor/mpegts-LICENSE.txt assets/vendor/mpegts-TiviBro-LICENSE.txt \
 assets/vendor/shaka-player.dash.js assets/vendor/shaka-player-LICENSE.txt assets/vendor/shaka-player-cml-cmcd-LICENSE.txt \
 assets/inputbar-app/appinfo.json assets/inputbar-app/index.html assets/inputbar-app/switcher.js assets/inputbar-app/switcher.css assets/inputbar-app/packageinfo.json \
 assets/homebar-app/appinfo.json assets/homebar-app/index.html assets/homebar-app/packageinfo.json \
@@ -110,7 +110,7 @@ assets/nosignal-previews/lg.jpg assets/nosignal-previews/plain.jpg assets/nosign
 assets/sign-in.html assets/ui/signin.js assets/ui/readtoken.js lib/signin.js \
 assets/screensavers/ambient/main.qml assets/screensavers/ambient/saver.json \
 lib/iptvreturn.js \
-bin/homerelay \
+bin/homerelay bin/libglasshouse-keys.so \
 assets/screensavers/art/main.qml assets/screensavers/art/Frame.qml assets/screensavers/art/saver.json \
 assets/screensavers/bokeh/bokeh.png assets/screensavers/bokeh/main.qml \
 assets/screensavers/bokeh/saver.json assets/screensavers/clock/main.qml \
@@ -160,15 +160,7 @@ for f in $FILES; do
   cp "$DIR/$f" "$WORK/b/$f"
 done
 cp "$DIR/50-tvweb.sh" "$WORK/b/50-tvweb.sh"
-chmod +x "$WORK/b/bin/homerelay"
-# The native programs that have been built: the key filter on webOS 11
-# (native/keyfilter/build.py) and VPN for apps (native/vpn/build.py).
-for name in libglasshouse-keys.so vpn vpn64; do
-  [ -f "$DIR/../dist/$name" ] || continue
-  mkdir -p "$WORK/b/bin"
-  cp "$DIR/../dist/$name" "$WORK/b/bin/$name"
-  chmod +x "$WORK/b/bin/$name"
-done
+chmod +x "$WORK/b/bin/homerelay" "$WORK/b/bin/libglasshouse-keys.so"
 if [ "${GLASSHOUSE_COMPACT:-0}" = 1 ]; then
   node "$DIR/../scripts/compact-server.js" "$WORK/b/lib"
 fi

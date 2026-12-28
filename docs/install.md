@@ -92,10 +92,6 @@ Glasshouse runs on the TV itself and sends no usage data anywhere.
 
     A small program that takes the Home button is missing from versions up to 0.198.2 installed with `deploy.sh`. Update Glasshouse to get it.
 
-??? failure "The Apps tab has no VPN for apps"
-
-    Its program is missing. [Build it](https://github.com/rorygallagher2024/glasshouse/tree/main/native/vpn#building) on the computer, then install again.
-
 ## Settings file and options
 
 For setting up several TVs, or without using the TV's screen.

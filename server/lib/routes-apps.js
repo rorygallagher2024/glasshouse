@@ -100,20 +100,20 @@ function withInputApps(d, cb) {
   inputAppsModule.summary(function (s) { d.inputApps = s; cb(); });
 }
 
-// The VPN profiles and the apps that use them (lib/appvpn.js), and changes to either.
+// GlassTunnel's VPN profiles and the apps that use them (lib/appvpn.js).
 function handleAppVpn(req, res) {
   if (!appVpnModule || !appVpnModule.installed()) return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
   function answer(r) {
     if (r) r.writable = !!config.allowControl;
     send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
   }
-  if (req.method === 'GET') return appVpnModule.status(answer);
+  var lang = String(url.parse(req.url, true).query.lang || '');
+  if (req.method === 'GET') return appVpnModule.status(lang, answer);
   if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'method not allowed' }));
   if (!config.allowControl) {
     return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
   }
-  // A file's text grows when it is written as JSON.
-  readJsonBody(req, res, function (body) { appVpnModule.change(body, answer); }, appVpnModule.MAX_CONF * 2);
+  readJsonBody(req, res, function (body) { appVpnModule.change(body, lang, answer); });
 }
 
 function handleAppsAndOverlaysRoute(req, res, u, pathname) {

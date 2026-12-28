@@ -12,7 +12,7 @@ the manifest from what the packager produced.
 
 The server files are exactly deploy.sh's FILES, read from deploy.sh so there is
 one list, plus the static helpers not among them, compiled from native/ by tvbuild (with
-`pip install ziglang==0.14.1`). Nothing else from server/ goes in - in particular no config.json,
+`pip install ziglang==0.14.1`). The webOS 11 key filter is committed in `server/bin/` and checked against its source. Nothing else from server/ goes in - in particular no config.json,
 which can hold a broker password.
 
     npm ci                          # Terser for the staged server modules
@@ -26,7 +26,6 @@ import hashlib
 import json
 import os
 import re
-import runpy
 import shutil
 import subprocess
 import sys
@@ -169,15 +168,11 @@ def stage(app, ver):
                    [os.path.join(lib, f) for f in sorted(os.listdir(lib)) if f.endswith('.js')], check=True)
     sys.path.insert(0, NATIVE)
     import tvbuild
-    # homerelay is in server/bin already, and so in FILES.
+    # homerelay and the key filter are committed in server/bin and in FILES.
     built = [name for name in tvbuild.SOURCES if 'bin/' + name not in payload]
     for name in built:
         tvbuild.build(name, os.path.join(app, 'payload', 'server', 'bin', name))
-    sys.path.insert(0, os.path.join(NATIVE, 'keyfilter'))
-    import build as keyfilter_build
-    keyfilter_build.build(os.path.join(app, 'payload', 'server', 'bin', keyfilter_build.SONAME))
-    vpn = runpy.run_path(os.path.join(NATIVE, 'vpn', 'build.py'))['build'](os.path.join(app, 'payload', 'server', 'bin'))
-    return len(payload) + len(built) + 1 + len(vpn)
+    return len(payload) + len(built)
 
 
 def main():

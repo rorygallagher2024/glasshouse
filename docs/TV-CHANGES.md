@@ -50,7 +50,7 @@ Glasshouse makes these again each time the TV starts, and only for the features 
     | Feature | What it does |
     | :-- | :-- |
     | **DNS for one app** | Changes the DNS servers that app sees |
-    | **VPN for apps** | Sends the TV's traffic, or only that to the networks you enter, through the VPN you gave the app on screen |
+    | **VPN for apps** | With the separate GlassTunnel app installed, tells it which app uses which of its VPNs. GlassTunnel changes the TV's routes and DNS |
     | **Sound system volume** | Asks the sound system for its volume over HDMI-CEC on supported TVs |
     | **Volume buttons for a Sonos** | On webOS 5 and later, takes the remote's volume buttons before the TV does and changes the soundbar's volume over your network. Every other button still goes to the TV |
     | **[Faster fullscreen switching](experimental.md#faster-fullscreen-switching)** | Shortens the transition for all fullscreen apps until switched off or Glasshouse stops |
@@ -97,7 +97,6 @@ Glasshouse answers on your own network, on port 8080. It connects out only for t
 | **Wallpapers** | GitHub, or the video addresses you add | When you download a set, or while a video shows |
 | **Search on Glasshouse Home** | LG, and your Jellyfin servers | When you search |
 | **DNS for one app** | The DNS service you choose | When that app looks something up |
-| **VPN for apps** | The VPN server in the profile you add | While an app with that VPN is on screen, and up to five minutes after |
 | **Network time** | Your time server | Every hour |
 
 ??? note "The addresses"

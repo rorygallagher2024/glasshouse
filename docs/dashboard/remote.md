@@ -20,11 +20,11 @@ When Glasshouse recognises a single [remote model](../development/remotes.md), t
 
 ### Press and hold {#hold}
 
-On webOS 4 to 10, most buttons can do one thing when pressed and another when held.
+On webOS 4 to 10, most buttons can do one thing when pressed and another when held. Where available, **Full remote keys (webOS 11)** enables holds on the other buttons the TV offers too.
 
 With a hold set, the press acts when you let go, so it can feel slightly slower. Buttons without one are as fast as before. Setting a hold replaces LG's own, such as holding Settings to open LG's Settings.
 
-Set Press or Hold to **Home Assistant** to send the button to an automation. A hold sends a start event, then a stop when released. This choice needs MQTT and is available before webOS 11.
+Set Press or Hold to **Home Assistant** to send the button to an automation. A hold sends a start event, then a stop when released. This choice needs MQTT and is available on webOS 4 to 10, and on webOS 11 when **Full remote keys (webOS 11)** is enabled under **Server → Advanced → Experimental features** (off by default).
 
 ### What a key can do {#available-actions}
 
@@ -115,9 +115,9 @@ On webOS 2, the Magic Remote's buttons can be changed where Glasshouse was insta
 
 ## webOS 11
 
-Where Glasshouse ships its native key filter library (`libglasshouse-keys.so`) and **Full remote keys (webOS 11)** is switched on under **Server → Advanced → Experimental features**, webOS 11 (LG's webOS 26) supports the full Remote tab—streaming buttons, Guide, Input, Settings, channel and colour buttons, number keys, F1–F12, bars, actions, media keys and holds—with no compositor restart and no firmware patches. It is off by default and fails open if Glasshouse stops or hangs.
+Where Glasshouse ships its native key filter library (`libglasshouse-keys.so`) and **Full remote keys (webOS 11)** is switched on under **Server → Advanced → Experimental features**, webOS 11 (LG's webOS 26) supports the full Remote tab—streaming buttons, Guide, Input, Settings, channel and colour buttons, number keys, F1–F12, bars, actions (including Home Assistant press and hold when MQTT is configured), and media keys—with no compositor restart and no firmware patches. It is off by default and fails open if Glasshouse stops or hangs.
 
-Without that library, LG allows less on webOS 11:
+Without that library, or while the experimental switch is off, LG allows less on webOS 11:
 
 | Button | What you can do |
 | :-- | :-- |
@@ -130,5 +130,6 @@ Without that library, LG allows less on webOS 11:
 * Changing **AI** turns off LG's voice assistant, and changing **Alexa** turns off Alexa, until you set them back.
 * While Live TV or an HDMI input is on, **Guide** usually opens the TV's own guide.
 * Setting **Guide**, **Input** or a channel button restarts the TV's screen, which takes about 35 seconds. This happens again each time the TV starts. If a video is playing, it waits until you leave the app.
+* **Home Assistant** mappings are not offered on this fallback path; enable **Full remote keys (webOS 11)** to use them.
 
 [webOS 11 remote keys in detail](../IMPLEMENTATION.md#webos-11-remote-keys-in-detail) covers each button and TV.

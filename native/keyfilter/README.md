@@ -79,6 +79,7 @@ Needs `ziglang==0.14.1` (used by `scripts/build-ipk.py`) or `clang` with the
 ARM backend, plus Python 3:
 
 ```sh
-python3 native/keyfilter/build.py          # writes dist/libglasshouse-keys.so
+python3 native/keyfilter/build.py          # writes server/bin/libglasshouse-keys.so
+python3 native/keyfilter/build.py --check  # verify the committed library
 python3 native/keyfilter/build.py --test   # host C unit tests + ELF check
 ```

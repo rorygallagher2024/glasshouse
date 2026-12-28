@@ -1,7 +1,7 @@
 /**
  * test/test-appvpn-ui.js - the Apps tab's VPN for apps: hidden without
- * its program, each profile with its state, an app's profile chosen, several
- * files added at once with a refused one named, and the editor
+ * GlassTunnel, each profile with its state, an app's profile chosen, and
+ * GlassTunnel's page opened for new files
  */
 var assert = require('assert');
 var fs = require('fs');
@@ -26,10 +26,10 @@ function element(id) {
 var body = {};
 var document = { addEventListener: function () {}, hidden: false, body: body, activeElement: body };
 var context = vm.createContext({
-  token: '', q: element, activeTab: 'apps', confirm: function () { return true; },
+  token: '', I18N: { lang: function () { return 'pl'; } }, q: element, activeTab: 'apps', confirm: function () { return true; },
   t: function (key, english, vars) { return english.replace(/\{(\w+)\}/g, function (_, name) { return vars[name]; }); },
   fetch: function (url, opts) {
-    assert.strictEqual(url, '/api/appvpn');
+    assert.strictEqual(url, '/api/appvpn?lang=pl');
     if (opts.body) posted.push(JSON.parse(opts.body));
     var r = replies.shift() || state();
     return Promise.resolve({ ok: r.ok, status: 200, json: function () { return Promise.resolve(r); } });
@@ -58,7 +58,7 @@ function html(id) { return element(id).innerHTML; }
 render(false);
 assert.strictEqual(element('disc-appvpn').hidden, true);
 assert.strictEqual(timers, 0);
-console.log('  ✓ hidden, and nothing asked, without the program');
+console.log('  ✓ hidden, and nothing asked, without GlassTunnel');
 
 render(true);
 assert.strictEqual(timers, 1);
@@ -89,45 +89,32 @@ run('loadVpn()').then(function () {
     console.log('  ✓ an open list is not drawn again');
   });
 }).then(function () {
-  context.files = ['One.conf', 'Bad.conf', 'My two.conf'].map(function (name) {
-    return { name: name, size: 10, text: function () { return Promise.resolve('conf of ' + name); } };
+  var page = { closed: false, close: function () { page.closed = true; } };
+  context.window.open = function () { return page; };
+  posted = [];
+  replies = [state({ url: 'http://192.0.2.5:4000/key/' })];
+  return run('addVpnFiles()').then(function () {
+    assert.deepStrictEqual(posted, [{ action: 'add' }]);
+    assert.strictEqual(page.location, 'http://192.0.2.5:4000/key/');
+    assert.strictEqual(page.closed, false);
+    replies = [state({ ok: false, error: 'No network.' })];
+    return run('addVpnFiles()');
+  }).then(function () {
+    assert.strictEqual(page.closed, true);
+    assert.strictEqual(element('vpn-msg').textContent, 'No network.');
+    context.window.open = function () { return null; };
+    replies = [state({ url: 'http://192.0.2.5:4000/<key>/' })];
+    return run('addVpnFiles()');
+  }).then(function () {
+    assert.ok(html('vpn-msg').indexOf('href="http://192.0.2.5:4000/&lt;key&gt;/"') >= 0);
+    console.log('  ✓ files are added on GlassTunnel\'s own page, or by a link where the browser opens none');
   });
-  context.files.push({ name: 'Big.conf', size: 300 * 1024 });
-  replies = [state(), state({ ok: false, error: 'No keys.' }), state()];
-  posted = [];
-  return run('addVpnFiles(files)');
 }).then(function () {
-  assert.deepStrictEqual(posted, [{ action: 'add', name: 'One', conf: 'conf of One.conf' },
-    { action: 'add', name: 'Bad', conf: 'conf of Bad.conf' }, { action: 'add', name: 'My two', conf: 'conf of My two.conf' }]);
-  assert.strictEqual(element('vpn-msg').textContent, 'Bad.conf: No keys.\nBig.conf: Choose a .conf file under 200 KB.');
-  assert.strictEqual(element('vpn-add').disabled, false);
-  console.log('  ✓ several files are added, and a refused one is named with its reason');
-
-  element('vpn-home');
-  run('editVpn("home")');
-  assert.ok(/value="192\.168\.50\.0\/24"/.test(html('vpn-home')));
-  element('vpn-name').value = 'House';
-  element('vpn-networks').value = 'x';
-  replies = [state({ ok: false, error: 'x is not a network address.' })];
-  posted = [];
-  return run('saveVpn()');
-}).then(function () {
-  assert.deepStrictEqual(posted, [{ action: 'edit', id: 'home', name: 'House', networks: 'x' }]);
-  assert.strictEqual(element('vpn-edit-msg').textContent, 'x is not a network address.');
-  assert.strictEqual(run('vpnEditing'), 'home', 'a refused change keeps the editor open');
-  return run('saveVpn()');
-}).then(function () {
-  assert.strictEqual(run('vpnEditing'), '');
-  posted = [];
-  return run('deleteVpn("films")');
-}).then(function () {
-  assert.deepStrictEqual(posted, [{ action: 'delete', id: 'films' }]);
   replies = [state({ writable: false })];
   return run('loadVpn()');
 }).then(function () {
   assert.strictEqual(element('vpn-add').disabled, true);
-  assert.strictEqual((html('vpn-profiles').match(/<button[^>]*disabled/g) || []).length, 4);
   assert.strictEqual((html('vpn-apps').match(/<select[^>]*disabled/g) || []).length, 5);
-  console.log('  ✓ edited, removed, and read-only respected');
+  console.log('  ✓ read-only respected');
   console.log('test-appvpn-ui.js: all passed');
 }).catch(function (e) { console.error(e); process.exit(1); });

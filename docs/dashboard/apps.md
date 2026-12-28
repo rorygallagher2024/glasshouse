@@ -87,18 +87,18 @@ Stop services most people don't need, such as LG's voice control, usage reports 
 
 ### VPN for apps
 
-Give an app a VPN that is on whenever the app is on screen. YouTube can use one VPN and Jellyfin another. It works with WireGuard and AmneziaWG.
+Give an app a VPN that is on whenever the app is on screen. YouTube can use one VPN and Jellyfin another. This needs [GlassTunnel](https://github.com/Nougat00/GlassTunnel), a separate app for WireGuard and AmneziaWG. The section appears once it is installed.
 
-1. Press **Add .conf files** and pick the files from your VPN provider or your own server. You can pick several at once.
+1. Press **Add .conf files**. A page of GlassTunnel's opens, where you pick the files from your VPN provider or your own server. You can pick several at once.
 2. Under the profiles, choose an app and its profile. **All other apps** sets one for everything else on the TV.
-3. For a server at home, press **Edit** on its profile and enter that network, such as `192.168.50.0/24`. The rest of the TV's traffic then stays outside the VPN.
+3. For a server at home, open GlassTunnel on the TV, choose the profile's **Networks** and enter that network, such as `192.168.50.0/24`. The rest of the TV's traffic then stays outside the VPN.
 
 ??? note "Good to know about VPNs"
 
     - One VPN for all traffic is used at a time, that of the app on screen. Anything other apps load in the background goes through it too.
     - A VPN limited to some networks can be used beside another.
     - A VPN stays on for five minutes after you go back to the Home screen. It goes off at once in standby or when you open an app without one.
-    - The files hold your VPN keys. The dashboard sends them to the TV over your home network and never shows them again. They aren't in the backup, so keep them.
+    - GlassTunnel keeps the files and the keys in them. Glasshouse never sees them, and they aren't in its backup.
 
 ### DNS app configuration
 
