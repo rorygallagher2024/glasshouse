@@ -243,6 +243,7 @@ WebOSWindow {
                 color: win.inkDim
                 visible: win.note !== "" && ticker.text === ""
                 text: win.note
+                textFormat: Text.PlainText
             }
         }
     }

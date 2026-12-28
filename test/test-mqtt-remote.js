@@ -12,7 +12,7 @@ var vm = require('vm');
 console.log('Running test-mqtt-remote.js ...');
 
 var source = fs.readFileSync(path.join(__dirname, '../server/lib/mqtt-bridge.js'), 'utf8');
-var start = source.indexOf("  mqttClient.on('message', function(topic, payload)");
+var start = source.indexOf("  mqttClient.on('message', function(topic, payload, kept)");
 var end = source.indexOf('\n  /*\n   * A connection attempt', start);
 assert.ok(start > 0 && end > start, 'the MQTT command handler is found in mqtt-bridge.js');
 
@@ -48,7 +48,16 @@ assert.ok(/refused/.test(lines[0]));
 lines = [];
 handler('test/command/notify/info', 'code 123456');
 assert.strictEqual(lines.join().indexOf('123456'), -1, 'the text of a notification is not logged');
+// A command the broker kept comes again at every connection.
+keys = [];
+handler('test/command/reboot', '', true);
+handler('test/command/powerOff', '', true);
+assert.deepEqual(keys, [], 'a retained restart or switch off does nothing');
+handler('test/command/mute', 'ON', true);
+handler('test/command/powerOff', '', false);
+assert.deepEqual(keys, ['mute:true', 'powerOff:null'], 'others and one sent just now go on as before');
 timers = [];
+console.log('  ✓ a retained restart or switch off is ignored');
 console.log('  ✓ MQTT cannot open the debugger or move the port, and notifications stay out of the log');
 
 keys = [];

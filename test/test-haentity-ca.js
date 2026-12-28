@@ -307,7 +307,11 @@ test('both attempts failing reports the final error and remembers nothing', func
 test('verification disabled sends no CA and does not retry', function (done) {
   reset(true, { url: 'https://ha.example', token: 'tok', updateMode: 'polling' });
   script = [trustRefused()];
-  haEntity.test({ tlsRejectUnauthorized: false }, function (r) {
+  haEntity.test({ tlsRejectUnauthorized: false }, function (r0) {
+    assert.ok(!r0.ok && /token too/.test(r0.error), 'the saved token is not sent unchecked');
+    assert.strictEqual(seen.length, 0);
+  });
+  haEntity.test({ token: 'tok', tlsRejectUnauthorized: false }, function (r) {
     assert.ok(!r.ok, 'the error is reported');
     assert.strictEqual(seen.length, 1, 'no retry when verification is off');
     assertTrustOpts(seen[0], undefined, false);

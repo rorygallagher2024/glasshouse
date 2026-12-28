@@ -550,6 +550,10 @@ function validateSettings(j) {
   if (out.mqtt.host && out.mqtt.password === undefined && savedMqtt.password &&
       (out.mqtt.host !== trimmedString(savedMqtt.host) || (savedMqtt.tls && !out.mqtt.tls))) {
     e.push(msg('srv.mqtt.passwordForNewAddress', 'Enter the password too when you change the broker address or switch TLS off.'));
+  } else if (out.mqtt.host && out.mqtt.password === undefined && savedMqtt.password &&
+      savedMqtt.tls && savedMqtt.tlsRejectUnauthorized !== false && !out.mqtt.tlsRejectUnauthorized) {
+    // Unchecked, anyone in between can pose as the broker and be given it.
+    e.push(msg('srv.mqtt.passwordForUnchecked', 'Enter the password too when you switch the certificate check off.'));
   }
 
   out.mqtt.topicPrefix = trimmedString(m.topicPrefix) || 'lgtv';
@@ -618,6 +622,9 @@ function validateHaSettings(haObj) {
   var savedHa = config.homeAssistant || {};
   if (out.url && out.token === undefined && savedHa.token && out.url !== savedHaUrl()) {
     errors.push(msg('srv.ha.tokenForNewAddress', 'Enter the token too when you change the Home Assistant address.'));
+  } else if (out.token === undefined && savedHa.token && out.tlsRejectUnauthorized === false &&
+      savedHa.tlsRejectUnauthorized !== false && /^https:/i.test(savedHaUrl())) {
+    errors.push(msg('srv.ha.tokenForUnchecked', 'Enter the token too when you switch the certificate check off.'));
   }
   return { errors: errors, value: out };
 }
