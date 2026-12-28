@@ -27,12 +27,23 @@ console.log('  ✓ only Home\'s own stream with sound and no picture is taken');
 // A TV answering from tv; calls holds every connect.
 function bus(tv) {
   var calls = [];
-  sound.init({ luna: function (uri, params, cb) {
-    if (/getActivePipelines$/.test(uri)) { tv.asked = (tv.asked || 0) + 1; return cb(tv.late && tv.asked <= tv.late ? [] : [radio]); }
-    if (/getStatus$/.test(uri)) return cb({ returnValue: true, audio: tv.audio || [] });
-    calls.push({ uri: uri, params: params });
-    cb(tv.answer || { returnValue: true, connectStatus: true });
-  } });
+  sound.init({
+    tryMs: typeof tv.tryMs === 'number' ? tv.tryMs : 20,
+    settleMs: typeof tv.settleMs === 'number' ? tv.settleMs : 0,
+    luna: function (uri, params, cb) {
+      if (/getActivePipelines$/.test(uri)) {
+        tv.asked = (tv.asked || 0) + 1;
+        return cb(tv.late && tv.asked <= tv.late ? [] : [radio]);
+      }
+      if (/getStatus$/.test(uri)) {
+        tv.statusChecks = (tv.statusChecks || 0) + 1;
+        var audio = typeof tv.audio === 'function' ? tv.audio(tv.statusChecks) : (tv.audio || []);
+        return cb({ returnValue: true, audio: audio });
+      }
+      calls.push({ uri: uri, params: params });
+      cb(tv.answer || { returnValue: true, connectStatus: true });
+    }
+  });
   return calls;
 }
 
@@ -55,17 +66,56 @@ sound.start();
 assert.strictEqual(calls.length, 1, 'a TV without the call is not asked again');
 console.log('  ✓ a TV without the call is asked once');
 
-calls = bus({ late: 1 });
+// Wait until a condition passes (event-driven polling instead of long fixed sleeps).
+function waitFor(check, done) {
+  var tries = 0;
+  (function poll() {
+    if (check()) return done();
+    if (++tries > 40) throw new Error('timed out waiting for radiosound');
+    setTimeout(poll, 10);
+  })();
+}
+
+// 1. Waits for the decoder, then stops cleanly when stopped before it arrives.
+calls = bus({ late: 1, tryMs: 15, settleMs: 0 });
 sound.start();
 assert.strictEqual(calls.length, 0);
-setTimeout(function () {
-  assert.strictEqual(calls.length, 1, 'found once its decoder is there');
-  var stopped = bus({ late: 1 });
+waitFor(function () { return calls.length === 1; }, function () {
+  var stopped = bus({ late: 1, tryMs: 15, settleMs: 0 });
   sound.start();
   sound.stop();
   setTimeout(function () {
     assert.strictEqual(stopped.length, 0, 'nothing once it has stopped');
     console.log('  ✓ it waits for the decoder, and stops with the station');
-    console.log('ALL test-iptv-radiosound.js assertions passed!\n');
-  }, 700);
-}, 700);
+
+    // 2. Settle wait lets a TV that connects MAIN itself finish without UMI/connect.
+    var selfTv = {
+      settleMs: 25,
+      audio: function (n) { return n >= 2 ? [{ source: 'ADEC1', sink: 'MAIN', muted: false }] : []; }
+    };
+    var selfCalls = bus(selfTv);
+    sound.start();
+    assert.strictEqual(selfCalls.length, 0, 'does not call UMI/connect before settleMs elapses');
+    waitFor(function () { return selfTv.statusChecks >= 2; }, function () {
+      assert.strictEqual(selfCalls.length, 0, 'no UMI/connect when TV connects during settleMs');
+
+      // 3. Still connects after settleMs when the TV leaves Home unconnected.
+      var quietCalls = bus({ settleMs: 25 });
+      sound.start();
+      assert.strictEqual(quietCalls.length, 0, 'waits settleMs before first UMI/connect');
+      waitFor(function () { return quietCalls.length === 1; }, function () {
+        assert.strictEqual(quietCalls[0].uri, 'com.webos.service.audio/UMI/connect');
+
+        // 4. Stopping during settleMs cancels UMI/connect.
+        var cancelled = bus({ settleMs: 25 });
+        sound.start();
+        sound.stop();
+        setTimeout(function () {
+          assert.strictEqual(cancelled.length, 0, 'stop() during settleMs cancels UMI/connect');
+          console.log('  ✓ it waits to settle before UMI/connect, skipping if the TV connects or stops');
+          console.log('ALL test-iptv-radiosound.js assertions passed!\n');
+        }, 50);
+      });
+    });
+  }, 40);
+});
