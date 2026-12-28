@@ -58,7 +58,7 @@ R_ARM_THM_CALL = 10
 R_ARM_THM_JUMP24 = 30
 
 COMMON_CFLAGS = [
-    '-mthumb', '-mfloat-abi=soft', '-mfpu=none',
+    '-mthumb', '-mfloat-abi=soft',
     '-Os', '-fPIC', '-fomit-frame-pointer',
     '-ffreestanding', '-fno-builtin', '-fno-stack-protector',
     '-fno-asynchronous-unwind-tables', '-fno-unwind-tables',
@@ -138,12 +138,12 @@ def compile_object(c_path, obj_path, cache_dir):
         clang = shutil.which('clang')
         if not clang:
             sys.exit('keyfilter needs Zig (pip install ziglang==0.14.1) or clang with ARM backend')
-        cmd = [clang, '-target', 'armv7-none-linux-gnueabi'] + COMMON_CFLAGS + ['-c', c_path, '-o', obj_path]
+        cmd = [clang, '-target', 'armv7-none-linux-gnueabi', '-mfpu=none'] + COMMON_CFLAGS + ['-c', c_path, '-o', obj_path]
     else:
         zig = os.path.join(os.path.dirname(ziglang.__file__), 'zig')
         env = dict(os.environ, ZIG_GLOBAL_CACHE_DIR=os.path.join(cache_dir, 'global'),
                    ZIG_LOCAL_CACHE_DIR=os.path.join(cache_dir, 'local'))
-        cmd = [zig, 'cc', '-target', 'arm-linux-musleabi', '-march=armv7-a'] + COMMON_CFLAGS + ['-c', c_path, '-o', obj_path]
+        cmd = [zig, 'cc', '-target', 'arm-linux-musleabi', '-mcpu=cortex_a7'] + COMMON_CFLAGS + ['-c', c_path, '-o', obj_path]
     subprocess.run(cmd, check=True, env=env)
 
 
