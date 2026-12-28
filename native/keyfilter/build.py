@@ -5,9 +5,11 @@ Uses Zig (via native/tvbuild.py) when ziglang is installed, or clang with the
 ARM backend otherwise, plus Python 3 to emit the minimal shared object with zero
 libc / external library dependencies and zero runtime relocations.
 
-    python3 native/keyfilter/build.py [output]   (default: dist/libglasshouse-keys.so)
+    python3 native/keyfilter/build.py [output]   (default: server/bin/libglasshouse-keys.so)
+    python3 native/keyfilter/build.py --check    verify the committed library
     python3 native/keyfilter/build.py --test     host C unit tests + ELF check
 """
+import filecmp
 import os
 import shutil
 import struct
@@ -17,8 +19,9 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-DEFAULT_OUT = os.path.join(ROOT, 'dist', 'libglasshouse-keys.so')
 SONAME = 'libglasshouse-keys.so'
+COMMITTED = os.path.join(ROOT, 'server', 'bin', SONAME)
+DEFAULT_OUT = COMMITTED
 
 ET_DYN = 3
 EM_ARM = 40
@@ -411,8 +414,18 @@ def test():
         print('verified %s (%d bytes)' % (SONAME, os.path.getsize(so)))
 
 
+def check():
+    with tempfile.TemporaryDirectory() as tmp:
+        built = build(os.path.join(tmp, SONAME))
+        if not filecmp.cmp(built, COMMITTED, shallow=False):
+            sys.exit('server/bin/%s is not what its source builds: run native/keyfilter/build.py and commit it' % SONAME)
+    print('server/bin/%s is what its source builds' % SONAME)
+
+
 if __name__ == '__main__':
     if sys.argv[1:] == ['--test']:
         test()
+    elif sys.argv[1:] == ['--check']:
+        check()
     else:
         print(build(sys.argv[1] if len(sys.argv) > 1 else None))

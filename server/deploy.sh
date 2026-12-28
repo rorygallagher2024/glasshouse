@@ -110,7 +110,7 @@ assets/nosignal-previews/lg.jpg assets/nosignal-previews/plain.jpg assets/nosign
 assets/sign-in.html assets/ui/signin.js assets/ui/readtoken.js lib/signin.js \
 assets/screensavers/ambient/main.qml assets/screensavers/ambient/saver.json \
 lib/iptvreturn.js \
-bin/homerelay \
+bin/homerelay bin/libglasshouse-keys.so \
 assets/screensavers/art/main.qml assets/screensavers/art/Frame.qml assets/screensavers/art/saver.json \
 assets/screensavers/bokeh/bokeh.png assets/screensavers/bokeh/main.qml \
 assets/screensavers/bokeh/saver.json assets/screensavers/clock/main.qml \
@@ -160,13 +160,7 @@ for f in $FILES; do
   cp "$DIR/$f" "$WORK/b/$f"
 done
 cp "$DIR/50-tvweb.sh" "$WORK/b/50-tvweb.sh"
-chmod +x "$WORK/b/bin/homerelay"
-# Native Weston key filter on webOS 11, where native/keyfilter/build.py has built it.
-if [ -f "$DIR/../dist/libglasshouse-keys.so" ]; then
-  mkdir -p "$WORK/b/bin"
-  cp "$DIR/../dist/libglasshouse-keys.so" "$WORK/b/bin/libglasshouse-keys.so"
-  chmod +x "$WORK/b/bin/libglasshouse-keys.so"
-fi
+chmod +x "$WORK/b/bin/homerelay" "$WORK/b/bin/libglasshouse-keys.so"
 if [ "${GLASSHOUSE_COMPACT:-0}" = 1 ]; then
   node "$DIR/../scripts/compact-server.js" "$WORK/b/lib"
 fi

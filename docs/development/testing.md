@@ -54,7 +54,7 @@ The Picture tests cover comparisons with LG’s defaults and the saved levels sh
 
 | Workflow | What it checks | When |
 | :-- | :-- | :-- |
-| [`checks.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml) | Code rules, types, translations, the unit tests, the package, and that older versions can update to this one | Every pull request |
+| [`checks.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml) | Code rules, types, translations, entity stability against upstream release tags, the unit tests, the package, and that older versions can update to this one | Every pull request |
 | [`dashboards.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/dashboards.yml) | Every tab and Glasshouse Home, in a real browser against a pretend TV | When the server or its pages change |
 | [`home-assistant.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/home-assistant.yml) | Every entity, with Home Assistant's own code | When the server changes, and weekly |
 | [`docs.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/docs.yml) | This site and its links | When the docs change |
@@ -151,9 +151,9 @@ and forwarding subtitles.
 
 ## Releases
 
-Install `ziglang==0.14.1` with pip and run `npm ci` before `python3 scripts/build-ipk.py`. The package build uses `native/tvbuild.py` to cross-compile the static ARM helper `bin/cecvolume`, and `native/keyfilter/build.py` to build the webOS 11 native key filter `bin/libglasshouse-keys.so`. To build either separately, run `python3 native/cecvolume/build.py` or `python3 native/keyfilter/build.py`. The output goes to `dist/`.
+Install `ziglang==0.14.1` with pip and run `npm ci` before `python3 scripts/build-ipk.py`. The package build uses `native/tvbuild.py` to cross-compile the static ARM helper `bin/cecvolume`. The webOS 11 key filter is built by `native/keyfilter/build.py` into `server/bin/libglasshouse-keys.so`, included by source deploys and the package. To build either separately, run `python3 native/cecvolume/build.py` or `python3 native/keyfilter/build.py`; `python3 native/keyfilter/build.py --check` verifies the committed library.
 
-`bin/homerelay` is committed in `server/bin/`, so that `deploy.sh` and updates from the dashboard include it. After a change in `native/homerelay/` or `native/tvbuild.py`, run `python3 native/homerelay/build.py` and commit the result. The build is the same on any computer, and CI fails when the committed file differs from it.
+`bin/homerelay` and `bin/libglasshouse-keys.so` are committed in `server/bin/`, so `deploy.sh`, updates from the dashboard and the package include them. After a change in `native/homerelay/` or `native/tvbuild.py`, run `python3 native/homerelay/build.py`; after a change in `native/keyfilter/`, run `python3 native/keyfilter/build.py`. Commit the results. CI fails when either committed binary differs from its source.
 
 Terser removes comments
 and extra spaces from the package's `server/lib/*.js` and escapes non-ASCII
