@@ -176,7 +176,46 @@ nkf.setCodes([1037, 362], function (ok) {
                             assert.strictEqual(nkf.inChain(lgChain), false);
                             assert.strictEqual(lgChain.length, 2);
                             assert.strictEqual(nkf.hasRuntimeFiles(), false);
-                            cleanup();
+
+                            // 9. Concurrent setCodes calls coalesce into one getConfigs/setConfigs
+                            var asyncGets = 0;
+                            var asyncSets = 0;
+                            function asyncLuna(uri, params, cb) {
+                              if (uri === 'com.webos.service.config/getConfigs') {
+                                asyncGets++;
+                                var configs = {};
+                                configs[nkf.CHAIN_KEY] = JSON.parse(JSON.stringify(lgChain));
+                                return setTimeout(function () {
+                                  cb({ returnValue: true, configs: configs });
+                                }, 15);
+                              }
+                              if (uri === 'com.webos.service.config/setConfigs') {
+                                asyncSets++;
+                                lgChain = JSON.parse(JSON.stringify(params.configs[nkf.CHAIN_KEY]));
+                                return setTimeout(function () {
+                                  cb({ returnValue: true });
+                                }, 15);
+                              }
+                              throw new Error('Unexpected luna call: ' + uri);
+                            }
+                            nkf.init({
+                              luna: asyncLuna, stateDir: dir, binPath: binPath, configPath: cfgPath, sockPath: sockPath,
+                              passMs: 40
+                            });
+                            var results = [];
+                            function onCoalesced(ok) {
+                              results.push(ok);
+                              if (results.length < 2) return;
+                              assert.deepEqual(results, [true, true]);
+                              assert.strictEqual(asyncGets, 1, 'only one getConfigs for concurrent setCodes');
+                              assert.strictEqual(asyncSets, 1, 'only one setConfigs for concurrent setCodes');
+                              assert.strictEqual(nkf.active(), true);
+                              assert.deepEqual(readCodes(cfgPath).codes, [362, 1037]);
+                              console.log('  ✓ concurrent setCodes calls coalesce into a single chain update');
+                              cleanup();
+                            }
+                            nkf.setCodes([362], onCoalesced);
+                            nkf.setCodes([362, 1037], onCoalesced);
                           });
                         });
                       }, 70);

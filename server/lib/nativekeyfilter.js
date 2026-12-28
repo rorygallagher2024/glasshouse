@@ -51,6 +51,11 @@ var wantedCodes = [];
 var bypassed = {};
 var bypassTimers = [];
 var isActive = false;
+var generation = 0;
+var chainBusy = false;
+var chainInFlightSo = '';
+var chainInFlightWaiters = [];
+var chainNextWaiters = [];
 
 function defaultSockPath(dir) {
   return path.join(dir || '/tmp', 'glasshouse-keys-' + process.pid + '.sock');
@@ -77,9 +82,18 @@ function stopServer() {
 }
 
 function stop() {
+  generation++;
   isActive = false;
+  var inFlight = chainInFlightWaiters;
+  var queued = chainNextWaiters;
+  chainBusy = false;
+  chainInFlightSo = '';
+  chainInFlightWaiters = [];
+  chainNextWaiters = [];
   stopServer();
   util.unlinkQuiet(configPath);
+  inFlight.forEach(function (fn) { fn(false); });
+  queued.forEach(function (w) { w.cb(false); });
 }
 
 /**
@@ -287,29 +301,57 @@ function ensureRuntimeSo() {
   }
 }
 
+function runChainEnsure(targetSo, waiters) {
+  chainBusy = true;
+  chainInFlightSo = targetSo;
+  chainInFlightWaiters = waiters;
+  var gen = generation;
+  function done(ok) {
+    if (gen !== generation) return;
+    var settled = chainInFlightWaiters;
+    var next = chainNextWaiters;
+    chainBusy = false;
+    chainInFlightSo = '';
+    chainInFlightWaiters = [];
+    chainNextWaiters = [];
+    if (ok && wantedCodes.length > 0 && server) isActive = true;
+    if (next.length > 0) {
+      var nextSo = next[next.length - 1].so;
+      runChainEnsure(nextSo, next.map(function (w) { return w.cb; }));
+    }
+    settled.forEach(function (fn) { fn(ok); });
+  }
+  lunaFn('com.webos.service.config/getConfigs', { configNames: [CHAIN_KEY] }, function (r) {
+    if (gen !== generation) return;
+    var list = r && r.configs && r.configs[CHAIN_KEY];
+    if (!Array.isArray(list)) return done(false);
+    if (list.length > 0 && isOurs(list[0]) && list[0].file === targetSo && !list.slice(1).some(isOurs)) {
+      dropOldRuntimeCopies(targetSo);
+      return done(true);
+    }
+    var nextList = [{ handler: HANDLER, file: targetSo }].concat(list.filter(function (e) { return !isOurs(e); }));
+    var configs = {};
+    configs[CHAIN_KEY] = nextList;
+    lunaFn('com.webos.service.config/setConfigs', { configs: configs }, function (w) {
+      if (gen !== generation) return;
+      if (!(w && w.returnValue)) return done(false);
+      dropOldRuntimeCopies(targetSo);
+      console.log('nativekeyfilter: loaded ' + path.basename(targetSo) + ' into ' + CHAIN_KEY);
+      done(true);
+    });
+  });
+}
+
 function ensureInChain(cb) {
   if (!lunaFn) return cb(false);
   var runtimeSo = ensureRuntimeSo();
   if (!runtimeSo) return cb(false);
-  lunaFn('com.webos.service.config/getConfigs', { configNames: [CHAIN_KEY] }, function (r) {
-    var list = r && r.configs && r.configs[CHAIN_KEY];
-    if (!Array.isArray(list)) return cb(false);
-    if (list.length > 0 && isOurs(list[0]) && list[0].file === runtimeSo && !list.slice(1).some(isOurs)) {
-      dropOldRuntimeCopies(runtimeSo);
-      isActive = true;
-      return cb(true);
-    }
-    var next = [{ handler: HANDLER, file: runtimeSo }].concat(list.filter(function (e) { return !isOurs(e); }));
-    var configs = {};
-    configs[CHAIN_KEY] = next;
-    lunaFn('com.webos.service.config/setConfigs', { configs: configs }, function (w) {
-      if (!(w && w.returnValue)) return cb(false);
-      dropOldRuntimeCopies(runtimeSo);
-      isActive = true;
-      console.log('nativekeyfilter: loaded ' + path.basename(runtimeSo) + ' into ' + CHAIN_KEY);
-      cb(true);
-    });
-  });
+  if (chainBusy) {
+    if (runtimeSo === chainInFlightSo) chainInFlightWaiters.push(cb);
+    else chainNextWaiters.push({ so: runtimeSo, cb: cb });
+    return;
+  }
+  runChainEnsure(runtimeSo, [cb]);
 }
 
 function setCodes(codes, cb) {

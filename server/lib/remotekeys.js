@@ -5427,8 +5427,9 @@ function restoreKeys(done, native) {
         cb(kfOk && ok);
       }
       function finishGuide(tOk) {
-        if (guidePatch.holdsKeys()) {
-          return guidePatch.apply({ guide: false, input: '', bar: false, blocked: [] }, function (gr) {
+        var plainGuide = { guide: false, input: '', bar: false, blocked: [] };
+        if (guidePatch.holdsKeys() || guidePatch.needsApply(plainGuide)) {
+          return guidePatch.apply(plainGuide, function (gr) {
             finishNativeRestore(tOk && !!(gr && gr.ok));
           });
         }
