@@ -171,6 +171,13 @@ the resolver to TCP, and an address no longer used is closed.
 hidden without app sandboxes, a row per app with its servers escaped, the
 editor filled in, and a refused address shown beside the field.
 
+`test-appvpn.js` checks the VPN for apps against a stand-in for GlassTunnel's
+Luna service: nothing asked without GlassTunnel, its profiles and errors as the
+dashboard gets them, a choice passed on, and Home waiting for an app's VPN, but
+not for long. `test-appvpn-ui.js` runs its section of the Apps tab on Node 8 and
+later: hidden without GlassTunnel, states and escaping, an app given a profile,
+and GlassTunnel's page opened for new files.
+
 `test-remotebattery.js` checks LG's `mrcu/getDeviceInfo` responses (numeric
 readings taking precedence over Bluetooth, and stepped `"HIGH"` / `"MID"` /
 `"LOW"` readings on older stacks or as a fallback when GATT fails),
