@@ -37,6 +37,7 @@ SHT_PROGBITS = 1
 SHT_STRTAB = 3
 SHT_HASH = 5
 SHT_DYNAMIC = 6
+SHT_NOBITS = 8
 SHT_REL = 9
 SHT_DYNSYM = 11
 
@@ -155,8 +156,9 @@ def link_so(obj, so_path, soname):
             raise SystemExit('Undefined external symbol: %s' % sym['name'])
 
     rx_secs = [s for s in secs if s['name'] == '.text' or s['name'].startswith('.rodata')]
+    bss_secs = [s for s in secs if s['name'].startswith('.bss') and s['type'] == SHT_NOBITS]
     for s in secs:
-        if (s['flags'] & SHF_ALLOC) and s not in rx_secs and not s['name'].startswith('.ARM.'):
+        if (s['flags'] & SHF_ALLOC) and s not in rx_secs and s not in bss_secs and not s['name'].startswith('.ARM.'):
             raise SystemExit('Unexpected ALLOC section: %s' % s['name'])
 
     exports = [s for s in syms if s['bind'] == 1 and s['type'] == 2 and (s['other'] & 3) == 0 and s['shndx'] != 0]
@@ -213,8 +215,35 @@ def link_so(obj, so_path, soname):
         v = sec_vma[s['idx']]
         rx_buf[v:v + s['size']] = s['data']
 
+    rw_off = align_up(rx_end, 0x1000)
+    dyn_entries = [
+        (DT_SONAME, soname_off),
+        (DT_HASH, hash_off),
+        (DT_STRTAB, dynstr_off),
+        (DT_SYMTAB, dynsym_off),
+        (DT_STRSZ, len(dynstr)),
+        (DT_SYMENT, 16),
+        (DT_NULL, 0),
+    ]
+    dyn_data = b''.join(struct.pack('<II', k, v) for k, v in dyn_entries)
+    rw_filesz = len(dyn_data)
+    rw_end = rw_off + rw_filesz
+
+    bss_cur = rw_end
+    bss_start = None
+    for s in bss_secs:
+        bss_cur = align_up(bss_cur, max(s['align'], 4))
+        if bss_start is None:
+            bss_start = bss_cur
+        sec_vma[s['idx']] = bss_cur
+        bss_cur += s['size']
+    bss_size = (bss_cur - bss_start) if bss_start is not None else 0
+    rw_memsz = bss_cur - rw_off
+
     for s in secs:
         if s['type'] == SHT_REL and s['info'] in sec_vma:
+            if s['info'] not in [r['idx'] for r in rx_secs]:
+                continue
             target_sec_vma = sec_vma[s['info']]
             for off in range(0, s['size'], 8):
                 r_offset, r_info = struct.unpack_from('<II', s['data'], off)
@@ -242,19 +271,6 @@ def link_so(obj, so_path, soname):
         dynsym += struct.pack('<IIIBBH', name_off, st_value, sym['size'], st_info, 0, 4)
     rx_buf[dynsym_off:dynsym_off + len(dynsym)] = dynsym
 
-    rw_off = align_up(rx_end, 0x1000)
-    dyn_entries = [
-        (DT_SONAME, soname_off),
-        (DT_HASH, hash_off),
-        (DT_STRTAB, dynstr_off),
-        (DT_SYMTAB, dynsym_off),
-        (DT_STRSZ, len(dynstr)),
-        (DT_SYMENT, 16),
-        (DT_NULL, 0),
-    ]
-    dyn_data = b''.join(struct.pack('<II', k, v) for k, v in dyn_entries)
-    rw_end = rw_off + len(dyn_data)
-
     shstr = bytearray(b'\0')
 
     def add_shstr(name):
@@ -276,6 +292,8 @@ def link_so(obj, so_path, soname):
         ('.rodata', SHT_PROGBITS, SHF_ALLOC, ro_start, ro_start, ro_end - ro_start, 0, 0, 1, 0),
         ('.dynamic', SHT_DYNAMIC, SHF_ALLOC | SHF_WRITE, rw_off, rw_off, len(dyn_data), 3, 0, 4, 8),
     ]
+    if bss_start is not None and bss_size > 0:
+        sec_defs.append(('.bss', SHT_NOBITS, SHF_ALLOC | SHF_WRITE, bss_start, rw_end, bss_size, 0, 0, 4, 0))
     sh_name_offs = [add_shstr(d[0]) for d in sec_defs]
     sh_name_offs.append(add_shstr('.shstrtab'))
     sec_defs.append(('.shstrtab', SHT_STRTAB, 0, 0, shstr_off, len(shstr), 0, 0, 1, 0))
@@ -294,7 +312,7 @@ def link_so(obj, so_path, soname):
     )
     phdrs = b''.join([
         struct.pack('<8I', PT_LOAD, 0, 0, 0, rx_end, rx_end, PF_R | PF_X, 0x1000),
-        struct.pack('<8I', PT_LOAD, rw_off, rw_off, rw_off, len(dyn_data), len(dyn_data), PF_R | PF_W, 0x1000),
+        struct.pack('<8I', PT_LOAD, rw_off, rw_off, rw_off, rw_filesz, rw_memsz, PF_R | PF_W, 0x1000),
         struct.pack('<8I', PT_DYNAMIC, rw_off, rw_off, rw_off, len(dyn_data), len(dyn_data), PF_R | PF_W, 4),
         struct.pack('<8I', PT_GNU_STACK, 0, 0, 0, 0, 0, PF_R | PF_W, 16),
     ])

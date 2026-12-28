@@ -18,9 +18,12 @@
 #define KF_CONFIG_PATH    "/run/tvweb/keyfilter/config.bin"
 
 /* 1-byte synchronous acknowledgement returned by the server listener. */
-#define KF_ACK_ACCEPT     0x41u /* 'A' */
-#define KF_ACK_NEXT       0x4Eu /* 'N' */
+#define KF_ACK_ACCEPT     0x41u /* 'A' - accepted, close socket now */
+#define KF_ACK_HOLD       0x48u /* 'H' - press accepted, keep socket open for release */
+#define KF_ACK_NEXT       0x4Eu /* 'N' - not handled, pass to LG */
 #define KF_ACK_TIMEOUT_MS 100
+#define KF_COOLDOWN_MS    3000
+#define KF_MAX_HELD       8u
 
 /* Return enum expected by starfish-keyfilters.so (measured on libpreProcess.so.1). */
 #define KF_RESULT_NOT_ACCEPTED 0
@@ -116,6 +119,121 @@ static inline void kf_build_event(struct kf_event *out, uint32_t nonce, uint32_t
   out->nonce = nonce;
   out->code = code;
   out->ev = ev;
+}
+
+struct kf_time {
+  int32_t sec;
+  int32_t nsec;
+};
+
+struct kf_held {
+  uint32_t code;
+  uint32_t nonce;
+  uint32_t seq;
+  int32_t  fd;
+  uint8_t  active;
+};
+
+struct kf_state {
+  uint32_t       cooldown_active;
+  struct kf_time cooldown_until;
+  uint32_t       seq;
+  struct kf_held held[KF_MAX_HELD];
+};
+
+static inline int kf_time_before(struct kf_time a, struct kf_time b) {
+  if (a.sec != b.sec) return a.sec < b.sec;
+  return a.nsec < b.nsec;
+}
+
+static inline struct kf_time kf_time_add_ms(struct kf_time t, int32_t ms) {
+  t.sec += ms / 1000;
+  t.nsec += (ms % 1000) * 1000000;
+  if (t.nsec >= 1000000000) {
+    t.sec += 1;
+    t.nsec -= 1000000000;
+  }
+  return t;
+}
+
+static inline int kf_cooldown_check(struct kf_state *st, struct kf_time now) {
+  if (!st || !st->cooldown_active) return 0;
+  if (kf_time_before(now, st->cooldown_until)) return 1;
+  st->cooldown_active = 0;
+  return 0;
+}
+
+static inline void kf_cooldown_set(struct kf_state *st, struct kf_time now, int32_t ms) {
+  if (!st) return;
+  st->cooldown_until = kf_time_add_ms(now, ms);
+  st->cooldown_active = 1;
+}
+
+static inline int kf_held_find(struct kf_state *st, uint32_t code) {
+  uint32_t i;
+  if (!st) return -1;
+  for (i = 0; i < KF_MAX_HELD; i++) {
+    if (st->held[i].active && st->held[i].code == code) return (int)i;
+  }
+  return -1;
+}
+
+/*
+ * Choose a slot for a newly accepted hold-tracked press. Returns the slot index
+ * and sets *evict_fd_out to a live fd to close if an older slot had to be reused.
+ */
+static inline int kf_held_alloc(struct kf_state *st, uint32_t code, uint32_t nonce, int32_t fd, int32_t *evict_fd_out) {
+  uint32_t i;
+  int idx = -1;
+  uint32_t oldest_seq = 0u;
+  if (evict_fd_out) *evict_fd_out = -1;
+  if (!st) return -1;
+  for (i = 0; i < KF_MAX_HELD; i++) {
+    if (st->held[i].active && st->held[i].code == code) {
+      idx = (int)i;
+      break;
+    }
+  }
+  if (idx < 0) {
+    for (i = 0; i < KF_MAX_HELD; i++) {
+      if (!st->held[i].active) {
+        idx = (int)i;
+        break;
+      }
+    }
+  }
+  if (idx < 0) {
+    idx = 0;
+    oldest_seq = st->held[0].seq;
+    for (i = 1; i < KF_MAX_HELD; i++) {
+      if ((int32_t)(st->held[i].seq - oldest_seq) < 0) {
+        oldest_seq = st->held[i].seq;
+        idx = (int)i;
+      }
+    }
+  }
+  if (st->held[idx].active && evict_fd_out) {
+    *evict_fd_out = st->held[idx].fd;
+  }
+  st->seq++;
+  st->held[idx].code = code;
+  st->held[idx].nonce = nonce;
+  st->held[idx].seq = st->seq;
+  st->held[idx].fd = fd;
+  st->held[idx].active = 1u;
+  return idx;
+}
+
+static inline int32_t kf_held_clear(struct kf_state *st, int idx) {
+  int32_t fd = -1;
+  if (!st || idx < 0 || (uint32_t)idx >= KF_MAX_HELD || !st->held[idx].active) return -1;
+  fd = st->held[idx].fd;
+  st->held[idx].active = 0u;
+  st->held[idx].fd = -1;
+  st->held[idx].code = 0u;
+  st->held[idx].nonce = 0u;
+  st->held[idx].seq = 0u;
+  return fd;
 }
 
 #endif

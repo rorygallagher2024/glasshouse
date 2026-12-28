@@ -93,6 +93,7 @@ function cleanup(err) {
 assert.strictEqual(nkf.DEFAULT_RUN_DIR, '/run/tvweb/keyfilter');
 assert.strictEqual(nkf.DEFAULT_CONFIG_PATH, '/run/tvweb/keyfilter/config.bin');
 assert.strictEqual(nkf.KF_ACK_ACCEPT, 0x41);
+assert.strictEqual(nkf.KF_ACK_HOLD, 0x48);
 assert.strictEqual(nkf.KF_ACK_NEXT, 0x4E);
 var encoded = nkf.encodeConfig(0x12345678, '/run/tvweb/keyfilter/test.sock', [402, 362, 402, -1, 0, 1.5]);
 assert.strictEqual(encoded.length, nkf.KF_HEADER_SIZE + 8);
@@ -261,7 +262,86 @@ nkf.setCodes([1037, 362], function (ok) {
                                     assert.strictEqual(nkf.active(), true);
                                     assert.deepEqual(readCodes(cfgPath).codes, [362, 1037]);
                                     console.log('  ✓ concurrent setCodes calls coalesce into a single chain update');
-                                    cleanup();
+
+                                    // 10. Held-socket press/release ('H' -> 'A'), orphan release ('N'), and onCancel
+                                    var hEvents = [];
+                                    var hCancels = [];
+                                    nkf.init({
+                                      luna: luna, stateDir: dir, binPath: binPath, configPath: cfgPath, sockPath: sockPath,
+                                      passMs: 40,
+                                      needsRelease: function (code) { return code === 362; },
+                                      onKey: function (code, ev) { hEvents.push({ code: code, ev: ev }); },
+                                      onCancel: function (code, st) { hCancels.push({ code: code, cancelled: !!(st && st.cancelled) }); }
+                                    });
+                                    nkf.setCodes([362, 1037], function (ok6) {
+                                      assert.strictEqual(ok6, true);
+                                      var hNonce = readCodes(cfgPath).nonce;
+                                      // Orphan ev=1 on fresh socket for release-tracked code returns 'N'
+                                      sendPacket(nkf.KF_MAGIC, hNonce, 362, 1, 0, function (ackOrphan) {
+                                        assert.strictEqual(ackOrphan, nkf.KF_ACK_NEXT, 'orphan release returns N');
+                                        assert.deepEqual(hEvents, []);
+                                        // Press returns 'H', keeps socket open, matching release returns 'A'
+                                        var pkt0 = util.allocBuffer(nkf.KF_EVENT_SIZE);
+                                        pkt0.writeUInt32LE(nkf.KF_MAGIC, 0); pkt0.writeUInt32LE(hNonce, 4); pkt0.writeUInt32LE(362, 8); pkt0.writeUInt32LE(0, 12);
+                                        var pkt1 = util.allocBuffer(nkf.KF_EVENT_SIZE);
+                                        pkt1.writeUInt32LE(nkf.KF_MAGIC, 0); pkt1.writeUInt32LE(hNonce, 4); pkt1.writeUInt32LE(362, 8); pkt1.writeUInt32LE(1, 12);
+                                        var hc = net.connect(sockPath, function () { hc.write(pkt0); });
+                                        var stage = 0;
+                                        var hAck = null;
+                                        var rAck = null;
+                                        hc.on('data', function (chunk) {
+                                          if (stage === 0) {
+                                            hAck = chunk[0];
+                                            assert.strictEqual(hAck, nkf.KF_ACK_HOLD, 'tracked press returns H');
+                                            stage = 1;
+                                            hc.write(pkt1);
+                                          } else {
+                                            rAck = chunk[0];
+                                          }
+                                        });
+                                        hc.on('close', function () {
+                                          assert.strictEqual(rAck, nkf.KF_ACK_ACCEPT, 'held release returns A');
+                                          assert.deepEqual(hEvents, [{ code: 362, ev: 0 }, { code: 362, ev: 1 }]);
+                                          assert.deepEqual(hCancels, [], 'clean release does not cancel');
+
+                                          // Unexpected close before release triggers onCancel
+                                          var hc2 = net.connect(sockPath, function () { hc2.write(pkt0); });
+                                          hc2.on('data', function (chunk) {
+                                            assert.strictEqual(chunk[0], nkf.KF_ACK_HOLD);
+                                            setTimeout(function () { hc2.destroy(); }, 10);
+                                          });
+                                          hc2.on('close', function () {
+                                            setTimeout(function () {
+                                              assert.strictEqual(hCancels.length, 1, 'dropped held socket cancels press');
+                                              assert.strictEqual(hCancels[0].code, 362);
+                                              assert.strictEqual(hCancels[0].cancelled, true);
+
+                                              // Malformed follow-up (wrong code) destroys socket and triggers onCancel
+                                              var pktBad = util.allocBuffer(nkf.KF_EVENT_SIZE);
+                                              pktBad.writeUInt32LE(nkf.KF_MAGIC, 0); pktBad.writeUInt32LE(hNonce, 4); pktBad.writeUInt32LE(1037, 8); pktBad.writeUInt32LE(1, 12);
+                                              var hc3 = net.connect(sockPath, function () { hc3.write(pkt0); });
+                                              var gotBadAck = false;
+                                              hc3.on('data', function (chunk) {
+                                                if (!gotBadAck) {
+                                                  gotBadAck = true;
+                                                  assert.strictEqual(chunk[0], nkf.KF_ACK_HOLD);
+                                                  hc3.write(pktBad);
+                                                } else {
+                                                  assert.fail('must not ACK mismatched follow-up');
+                                                }
+                                              });
+                                              hc3.on('close', function () {
+                                                setTimeout(function () {
+                                                  assert.strictEqual(hCancels.length, 2, 'mismatched follow-up cancels press');
+                                                  console.log('  ✓ held-socket press/release (H -> A), orphan release (N), and onCancel work');
+                                                  cleanup();
+                                                }, 15);
+                                              });
+                                            }, 15);
+                                          });
+                                        });
+                                      });
+                                    });
                                   }
                                   nkf.setCodes([362], onCoalesced);
                                   nkf.setCodes([362, 1037], onCoalesced);

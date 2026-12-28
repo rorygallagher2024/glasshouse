@@ -35,9 +35,12 @@ var KF_SOCK_MAX = 64;
 var KF_HEADER_SIZE = 80;
 var KF_EVENT_SIZE = 16;
 var KF_ACK_ACCEPT = 0x41; // 'A'
+var KF_ACK_HOLD = 0x48;   // 'H'
 var KF_ACK_NEXT = 0x4E;   // 'N'
 var ACK_ACCEPT_BUF = util.allocBuffer(1);
 ACK_ACCEPT_BUF[0] = KF_ACK_ACCEPT;
+var ACK_HOLD_BUF = util.allocBuffer(1);
+ACK_HOLD_BUF[0] = KF_ACK_HOLD;
 var ACK_NEXT_BUF = util.allocBuffer(1);
 ACK_NEXT_BUF[0] = KF_ACK_NEXT;
 var DEFAULT_PASS_MS = 250;
@@ -47,12 +50,17 @@ var stateDir = '/var/lib/tvweb';
 var binPath = DEFAULT_BIN;
 var configPath = DEFAULT_CONFIG_PATH;
 var sockPath = '';
-/** @type {function(number, number): void} */
+/** @type {function(number, number, Object=): void} */
 var onKeyFn = function () {};
+/** @type {function(number, Object=): void} */
+var onCancelFn = function () {};
+/** @type {function(number): boolean} */
+var needsReleaseFn = function () { return false; };
 var passMs = DEFAULT_PASS_MS;
 
 /** @type {import('net').Server | null} */
 var server = null;
+var heldConns = [];
 var starting = false;
 var startWaiters = [];
 var nonce = 0;
@@ -107,8 +115,18 @@ function clearBypassTimers() {
   bypassed = {};
 }
 
+function removeHeldConn(conn) {
+  var idx = heldConns.indexOf(conn);
+  if (idx !== -1) heldConns.splice(idx, 1);
+}
+
 function stopServer() {
   clearBypassTimers();
+  var conns = heldConns;
+  heldConns = [];
+  conns.forEach(function (c) {
+    try { c.destroy(); } catch (e) {}
+  });
   var srv = server;
   server = null;
   starting = false;
@@ -149,6 +167,8 @@ function init(opts) {
   configPath = opts.configPath || DEFAULT_CONFIG_PATH;
   sockPath = opts.sockPath || defaultSockPath(opts.sockDir);
   onKeyFn = typeof opts.onKey === 'function' ? opts.onKey : function () {};
+  onCancelFn = typeof opts.onCancel === 'function' ? opts.onCancel : function () {};
+  needsReleaseFn = typeof opts.needsRelease === 'function' ? opts.needsRelease : function () { return false; };
   passMs = typeof opts.passMs === 'number' ? opts.passMs : DEFAULT_PASS_MS;
   wantedCodes = [];
   isActive = false;
@@ -257,14 +277,22 @@ function handleConn(conn) {
   var buf = util.allocBuffer(KF_EVENT_SIZE);
   var got = 0;
   var overflow = false;
-  var dispatched = false;
+  var closing = false;
   var writeFailed = false;
+  var heldState = null;
   try { conn.setTimeout(200, function () { conn.destroy(); }); } catch (e) {}
   conn.on('error', function () {
     writeFailed = true;
   });
+  conn.on('close', function () {
+    removeHeldConn(conn);
+    if (heldState && heldState.dispatched && !heldState.released && !heldState.cancelled) {
+      heldState.cancelled = true;
+      onCancelFn(heldState.code, heldState);
+    }
+  });
   conn.on('data', function (chunk) {
-    if (overflow || dispatched) return;
+    if (overflow || closing) return;
     if (got + chunk.length > KF_EVENT_SIZE) {
       overflow = true;
       conn.destroy();
@@ -273,25 +301,81 @@ function handleConn(conn) {
     chunk.copy(buf, got);
     got += chunk.length;
     if (got !== KF_EVENT_SIZE) return;
-    dispatched = true;
     var magic = buf.readUInt32LE(0);
     var pktNonce = buf.readUInt32LE(4);
     var code = buf.readUInt32LE(8);
     var ev = buf.readUInt32LE(12);
     if (magic !== KF_MAGIC || pktNonce !== (nonce >>> 0) || ev > 2) {
+      closing = true;
       conn.destroy();
       return;
     }
+    if (heldState) {
+      closing = true;
+      if (code !== heldState.code || ev !== 1) {
+        conn.destroy();
+        return;
+      }
+      if (!isActive || wantedCodes.indexOf(code) === -1) {
+        try { conn.end(ACK_NEXT_BUF); } catch (e) { conn.destroy(); }
+        return;
+      }
+      var curHeld = heldState;
+      curHeld.releasing = true;
+      var relFired = false;
+      try {
+        conn.write(ACK_ACCEPT_BUF, function (err) {
+          if (relFired || err || writeFailed) return;
+          relFired = true;
+          curHeld.released = true;
+          removeHeldConn(conn);
+          onKeyFn(code, 1, curHeld);
+        });
+        conn.end();
+      } catch (e) {
+        writeFailed = true;
+        try { conn.destroy(); } catch (e2) {}
+      }
+      return;
+    }
     if (!isActive || wantedCodes.indexOf(code) === -1 || bypassed[code]) {
+      closing = true;
       try { conn.end(ACK_NEXT_BUF); } catch (e) { conn.destroy(); }
       return;
     }
+    var track = needsReleaseFn(code);
+    if (track && ev === 1) {
+      closing = true;
+      try { conn.end(ACK_NEXT_BUF); } catch (e) { conn.destroy(); }
+      return;
+    }
+    if (track && ev === 0) {
+      got = 0;
+      buf.fill(0);
+      heldState = { code: code, dispatched: false, releasing: false, released: false, cancelled: false };
+      heldConns.push(conn);
+      try { conn.setTimeout(0); } catch (e) {}
+      var st = heldState;
+      try {
+        conn.write(ACK_HOLD_BUF, function (err) {
+          if (st.dispatched || err || writeFailed || st.cancelled) return;
+          st.dispatched = true;
+          onKeyFn(code, 0, st);
+        });
+      } catch (e) {
+        writeFailed = true;
+        st.cancelled = true;
+        try { conn.destroy(); } catch (e2) {}
+      }
+      return;
+    }
+    closing = true;
     var fired = false;
     try {
       conn.write(ACK_ACCEPT_BUF, function (err) {
         if (fired || err || writeFailed) return;
         fired = true;
-        onKeyFn(code, ev);
+        onKeyFn(code, ev, null);
       });
       conn.end();
     } catch (e) {
@@ -515,6 +599,7 @@ module.exports = {
   KF_HEADER_SIZE: KF_HEADER_SIZE,
   KF_EVENT_SIZE: KF_EVENT_SIZE,
   KF_ACK_ACCEPT: KF_ACK_ACCEPT,
+  KF_ACK_HOLD: KF_ACK_HOLD,
   KF_ACK_NEXT: KF_ACK_NEXT,
   DEFAULT_RUN_DIR: DEFAULT_RUN_DIR,
   DEFAULT_CONFIG_PATH: DEFAULT_CONFIG_PATH,
