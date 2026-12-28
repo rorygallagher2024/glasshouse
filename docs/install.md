@@ -90,7 +90,7 @@ Glasshouse runs on the TV itself and sends no usage data anywhere.
 
 ??? failure "On webOS 2 or 3, Home shows LG's screen before Glasshouse's"
 
-    A small program that takes the Home button is missing. [Build it](https://github.com/rorygallagher2024/glasshouse/tree/main/native/homerelay#building) on the computer, then install again.
+    A small program that takes the Home button is missing from versions up to 0.198.2 installed with `deploy.sh`. Update Glasshouse to get it.
 
 ## Settings file and options
 

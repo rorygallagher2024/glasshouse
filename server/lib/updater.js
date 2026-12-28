@@ -386,7 +386,7 @@ function installFile(src, dst, exec) {
 }
 
 function isExecutable(rel) {
-  return rel === 'tvwebctl' || /\.sh$/.test(rel);
+  return rel === 'tvwebctl' || /\.sh$|^bin\//.test(rel);
 }
 
 function isBusy() { return !!UPDATE.busy; }
