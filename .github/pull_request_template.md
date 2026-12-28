@@ -1,6 +1,6 @@
 <!--
 Bug fixes, docs, translations, and hardware/webOS compatibility fixes are welcome directly.
-For new features or large changes, please open an issue or discussion and get a go-ahead first; unsolicited feature PRs may be closed without review.
+For new features or large changes, please open an issue or discussion first to check it fits before spending time building it.
 -->
 
 ## Summary
