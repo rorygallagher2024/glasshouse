@@ -2,8 +2,9 @@
  * home-iptv.js - IPTV stream and MPEG-TS MSE player for Glasshouse Home.
  *
  * Manages one live stream at a time in Home's preview <video>: native TV
- * playback for HLS, timeshift recordings and fallback streams, and mpegts.js
- * (/assets/vendor/mpegts.js) over /api/iptv/relay for MPEG-TS channels.
+ * playback for HLS, timeshift recordings and fallback streams, mpegts.js
+ * (/assets/vendor/mpegts.js) over /api/iptv/relay for MPEG-TS channels, and
+ * MPEG-DASH with its DRM through home-iptv-dash.js.
  *
  * Strict ES5: the TV's browser on webOS 3 and 4 parses nothing newer.
  */
@@ -346,6 +347,9 @@
   function createHomeIptvPlayer(deps) {
     deps = deps || {};
     var cushionMemo = createCushionMemo(deps.storage);
+    // DASH channels' player (home-iptv-dash.js), loaded before this file; null where it did not load.
+    var rootDash = /** @type {any} */ (root).TVWebHomeIptvDash;
+    var dash = deps.dash || (rootDash ? rootDash.create() : null);
     var tracks = createTracks(deps.storage);
     /*
      * Once a stream plays: the languages chosen before, taken where it has
@@ -583,7 +587,9 @@
       streamEvent('native', { detail: detail });
       return true;
     }
+    // Home's own players let go: mpegts.js, and a DASH channel's Shaka player and DRM client.
     function releaseMse() {
+      if (dash) dash.release();
       var m = tvStream.mse;
       tvStream.mse = null;
       if (!m) return;
@@ -697,6 +703,7 @@
       if (v && v.videoWidth) body.size = v.videoWidth + 'x' + v.videoHeight;
       if (q) body.dropped = q.droppedVideoFrames;
       if (tvStream.engine) body.engine = tvStream.engine;
+      if (dash && dash.label()) body.drm = dash.label();
       for (var k in detail) if (detail.hasOwnProperty(k)) body[k] = detail[k];
       deps.postJson('/api/iptv/event', body);
     }
@@ -860,8 +867,10 @@
         // The background video may hold the TV's decoder: a moment for it to let go.
         var yielded = deps.wallVideoYield();
         tvStream.claim = gen;
-        if (yielded) tvStream.retryTimer = setTimeout(function () { open(r.url); }, TUNER_HANDOFF_MS);
-        else open(r.url);
+        // After a DASH channel's Shaka player has gone, whose end empties the <video>.
+        var go = function () { if (dash) dash.whenIdle(function () { open(r.url); }); else open(r.url); };
+        if (yielded) tvStream.retryTimer = setTimeout(go, TUNER_HANDOFF_MS);
+        else go();
       });
     }
 
@@ -1102,7 +1111,7 @@
         var seekTo = tvStream.seekTo, soundResume = tvStream.soundResume;
         var openingPause = pauseJob && pauseJob.opening && !pauseJob.returning;
         var pausedSeek = tvStream.timeshift && (seekTo !== null || soundResume !== null) && tvStream.paused;
-        tvStream.format = r.format === 'hls' ? 'HLS' : r.format === 'ts' ? 'MPEG-TS' : '';
+        tvStream.format = r.format === 'hls' ? 'HLS' : r.format === 'ts' ? 'MPEG-TS' : r.format === 'dash' ? 'DASH' : '';
         // As shown now: the preview may have become the player while this was asked for.
         if (openingPause || pausedSeek) {
           openingMute = v.muted;
@@ -1280,6 +1289,31 @@
             lost(gen, 'error', {});
           }
         };
+        /*
+         * DASH, with or without DRM (home-iptv-dash.js). Its address as given:
+         * a reconnect's cache-busting parameter could break a signed MPD link,
+         * and a DASH player reads the MPD afresh anyway. A channel whose DRM
+         * this TV cannot play fails at once, and is checked for the lineup.
+         */
+        var openDash = function () {
+          tvStream.engine = 'native';
+          if (!dash) return say('failed');
+          dash.open(v, r.url, r.dash || {}, {
+            engine: function (name) { if (gen === tvStream.gen) tvStream.engine = name; },
+            playNow: function () { if (gen === tvStream.gen) playNow(); },
+            event: function (name, detail) { if (gen === tvStream.gen) streamEvent(name, detail || {}); },
+            failed: function (permanent, detail) {
+              if (gen !== tvStream.gen) return;
+              if (!permanent) return lost(gen, 'error', { detail: String(detail || '').slice(0, 20) });
+              clearInterval(tvStream.watch);
+              tvStream.watch = null;
+              // Not gave-up, after which the server reads the playlist again: a new copy has the same DRM.
+              streamEvent('drm-failed', { detail: String(detail || '').slice(0, 20) });
+              say('failed');
+              deps.checkProtected(it);
+            }
+          });
+        };
         var openMse = function () {
           tvStream.engine = 'mse';
           var gotData = false;
@@ -1346,13 +1380,20 @@
           m.load();
           // Played by the watch once the start's seconds are buffered.
         };
-        if (r.relay && !tvStream.timeshift && !nativeOnly[it.pl + ':' + it.key]) {
-          withMpegts(function (ok) {
-            if (gen !== tvStream.gen) return;
-            if (ok && mseUsable()) openMse();
-            else openNative();
-          });
-        } else openNative();
+        var openAny = function () {
+          if (gen !== tvStream.gen) return;
+          if (r.format === 'dash') openDash();
+          else if (r.relay && !tvStream.timeshift && !nativeOnly[it.pl + ':' + it.key]) {
+            withMpegts(function (ok) {
+              if (gen !== tvStream.gen) return;
+              if (ok && mseUsable()) openMse();
+              else openNative();
+            });
+          } else openNative();
+        };
+        // After a DASH channel's Shaka player has gone, whose end empties the <video>.
+        if (dash) dash.whenIdle(openAny);
+        else openAny();
         if (gen !== tvStream.gen) return;
         clearInterval(tvStream.watch);
         tvStream.watch = setInterval(function () {

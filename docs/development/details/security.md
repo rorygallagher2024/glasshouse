@@ -270,6 +270,18 @@ files 600), and they stay there:
   unless it moves the source to another server, which needs the login again.
 - The play link is given only to a request from the TV itself, Glasshouse
   Home's page, which plays it; the same request from the network gets 403.
+  So are a DASH channel's licence server, licence headers and keys.
+- A licence server on the TV itself (`localhost`, `127.0.0.0/8`, `::1` and
+  their other spellings) is dropped from a playlist, whatever
+  `allowLoopback` says: Glasshouse Home runs on `http://127.0.0.1:8080`, so
+  its licence request would reach Glasshouse's own API as the page. Home also
+  refuses a licence request to the TV itself or its own origin, such as one
+  an MPD names, and the server does not read an MPD there unless
+  `allowLoopback` is on.
+- Licence headers go only to the origin (scheme, host and port) of the
+  licence server they were set for. The browser follows a redirect itself,
+  headers and all, so a page cannot stop one; Home refuses a licence or keys
+  that a redirect brought from another origin.
 - Failures are reported as codes (the provider refused the login, answered
   503, could not be reached), never in curl's or the provider's own words,
   which can repeat the link. Nothing about a playlist goes to Home Assistant,

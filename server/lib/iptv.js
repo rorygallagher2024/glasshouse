@@ -66,6 +66,7 @@ var Teletext = require('./iptv-teletext').Teletext;
 var dvbSub = require('./iptv-dvbsub');
 var iptvParse = require('./iptv-parse');
 var guidesLib = require('./iptv-guides');
+var iptvDrm = require('./iptv-drm');
 var xtreamArchiveUrl = iptvParse.xtreamArchiveUrl;
 var flussonicArchiveUrl = iptvParse.flussonicArchiveUrl;
 var http = require('http');
@@ -2345,9 +2346,49 @@ function streamUrl(id, key, as) {
     else if (switchable && config.tsFirst === true) url = url.replace(/\.ts(\?|$)/i, '.m3u8$1');
     if (switchable && as === 'ts') url = url.replace(/\.m3u8(\?|$)/i, '.ts$1');
     else if (switchable && as === 'hls') url = url.replace(/\.ts(\?|$)/i, '.m3u8$1');
-    return { url: url, mpeg2: a.mpeg2, radio: a.radio === true, bitrate: radioBitrate(a, url), codec: a.radio && a.codec || '', format: p.kind === 'hdhomerun' || tvheadendLogin(p, url) ? 'ts' : /\.m3u8(\?|$)/i.test(url) ? 'hls' : /\.ts(\?|$)/i.test(url) ? 'ts' : 'unknown',
-      account: !!account, maxConnections: account ? account.maxConnections : null, switchable: switchable };
+    var dash = p.kind === 'hdhomerun' || tvheadendLogin(p, url) ? null : dashOf(id, cur.sel, key, url);
+    return { url: url, mpeg2: a.mpeg2, radio: a.radio === true, bitrate: radioBitrate(a, url), codec: a.radio && a.codec || '', format: p.kind === 'hdhomerun' || tvheadendLogin(p, url) ? 'ts' : dash ? 'dash' : /\.m3u8(\?|$)/i.test(url) ? 'hls' : /\.ts(\?|$)/i.test(url) ? 'ts' : 'unknown',
+      dash: dash || undefined, account: !!account, maxConnections: account ? account.maxConnections : null, switchable: switchable };
   } catch (e) { return null; }
+}
+
+/*
+ * A DASH channel's DRM as its playlist set it (lib/iptv-drm, kept beside its
+ * link), {} for a DASH channel with none, or null for a channel that is not DASH.
+ */
+function dashOf(id, sel, key, url) {
+  var kept = '';
+  try { kept = iptvPack.read(path.join(plDir(id), sel, 'streams'), key, 'dash') || ''; } catch (e) {}
+  /** @type {any} */
+  var conf = null;
+  try { conf = kept ? JSON.parse(kept) : null; } catch (e) { conf = null; }
+  if (!conf && !iptvDrm.isDash(url)) return null;
+  conf = conf || {};
+  delete conf.mpd;
+  return conf;
+}
+
+/*
+ * What a DASH channel's MPD says of its protection, where the playlist set
+ * none, or set a ClearKey licence server whose keys the player asks for by
+ * the MPD's key IDs: read here rather than on the TV's page, where another
+ * site's MPD needs CORS that the TV's own player does without. An MPD that
+ * cannot be read leaves the channel as its playlist has it.
+ */
+var MPD_BYTES = 512 * 1024;
+function dashProtection(s, cb) {
+  var d = s.dash;
+  if (!d || (d.drm && !(d.drm === 'clearkey' && d.license && !d.keys))) return cb();
+  // Not the TV itself, as for a playlist's other addresses (allowLoopback).
+  if (!allowLoopback && isLoopbackHost(urlLib.parse(s.url).hostname)) return cb();
+  (probeFn || defaultProbeUrl)(s.url, function (res) {
+    if (!res || res.status < 200 || res.status >= 300 || !iptvDrm.looksLikeMpd(res.body)) return cb();
+    var found = iptvDrm.mpdProtection(res.body);
+    if (!d.drm) d.drm = found.drm;
+    if (found.keyIds.length) d.keyIds = found.keyIds;
+    if (found.clearKey) d.clearKey = true;
+    cb();
+  }, { maxBytes: MPD_BYTES });
 }
 
 /*
@@ -2367,7 +2408,7 @@ var HEALTH_TRANSIENT_MS = 24 * HOUR;
 var HEALTH_REASONS = { drm: true, offline: true, blocked: true, gone: true, format: true };
 var HEALTH_PERMANENT = { drm: true, format: true };
 var checkedAt = {};
-/** @type {null | function(string, function({ status: number, contentType: string, url: string, body: string }): void, { sameOriginOnly?: boolean }=): void} */
+/** @type {null | function(string, function({ status: number, contentType: string, url: string, body: string }): void, { sameOriginOnly?: boolean, maxBytes?: number }=): void} */
 var probeFn = null;
 var healthJob = { running: false, checked: 0, total: 0, issues: 0, checkedAt: 0, cancel: false };
 
@@ -2566,6 +2607,8 @@ function sameOrigin(a, b) {
 // opts.sameOriginOnly: follow redirects manually and only within targetUrl's origin.
 function defaultProbeUrl(targetUrl, cb, opts) {
   var sameOriginOnly = !!(opts && opts.sameOriginOnly);
+  // opts.maxBytes: more than CHECK_BYTES, for a manifest read whole.
+  var maxBytes = opts && opts.maxBytes > 0 ? opts.maxBytes : CHECK_BYTES;
   var origOrigin = sameOriginOnly ? urlOrigin(targetUrl) : '';
   var maxRedirects = 5;
   function fetchOnce(currentUrl, hops) {
@@ -2625,7 +2668,7 @@ function defaultProbeUrl(targetUrl, cb, opts) {
       if (done) return;
       chunks.push(d);
       total += d.length;
-      if (total >= CHECK_BYTES) {
+      if (total >= maxBytes) {
         try { child.kill('SIGTERM'); } catch (e) {}
         finish();
       }
@@ -2673,6 +2716,8 @@ function probeStream(targetUrl, cb) {
     var kind = classifyHttp(res);
     if (kind !== 'ok') return cb({ reason: kind, status: res ? res.status : 0 });
     var body = stripBom(res.body);
+    // An MPD protected by a system the TV cannot play; PlayReady, Widevine and ClearKey play (lib/iptv-drm).
+    if (iptvDrm.looksLikeMpd(body)) return cb({ reason: iptvDrm.mpdProtection(body).drm === 'unsupported' ? 'drm' : 'ok', status: res.status });
     if (body.indexOf('#EXTM3U') === -1) return cb({ reason: 'ok', status: res.status });
     if (hlsProtected(body)) return cb({ reason: 'drm', status: res.status });
     var base = res.url || targetUrl;
@@ -3814,6 +3859,7 @@ function playUrl(id, key, full, cb, as, pick, retry, turn) {
   cb = forPlayer(cb);
   var s = streamUrl(id, key, as);
   if (!s) return cb(null);
+  if (s.format === 'dash') return dashProtection(s, function () { deliverStream(id, key, full, s, cb); });
   if (as) s.as = as;
   s.pick = soundPick(pick);
   var owner = playlist(id);
@@ -4282,7 +4328,7 @@ function setTunerOutput(p, key, output) {
  * most 120 an hour, so a stream failing in a loop cannot fill the log.
  */
 var EVENTS_PER_HOUR = 120;
-var EVENT_FIELDS = ['why', 'after', 'headersMs', 'firstMs', 'lostFor', 'still', 'ahead', 'gap', 'wait', 'tries', 'code', 'state', 'net', 'size', 'dropped', 'format', 'engine', 'held', 'to', 'detail', 'audio', 'text', 'listed', 'at'];
+var EVENT_FIELDS = ['why', 'after', 'headersMs', 'firstMs', 'lostFor', 'still', 'ahead', 'gap', 'wait', 'tries', 'code', 'state', 'net', 'size', 'dropped', 'format', 'engine', 'drm', 'held', 'to', 'detail', 'audio', 'text', 'listed', 'at'];
 var events = { hour: 0, count: 0 };
 function streamEvent(body) {
   var name = body && str(body.event, 20);
@@ -4477,7 +4523,7 @@ function fireReminder(r) {
  *   version?: string, luna?: any, Subscription?: any, busSubscribe?: any, nowMs?: function(): number, onChange?: function(): void, tunerSupported?: function(): boolean, getJson?: any, fetchFile?: any, radioSaver?: function(): boolean, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, requestGapMs?: number, recordPartBytes?: number, recordStatusMs?: number,
  *   procDir?: string, nodePath?: string, usbRoot?: string, mountsFile?: string, timeshiftChunkBytes?: number,
  *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number, shareStuckMs?: number, oldPlayer?: boolean, allowLoopback?: boolean,
- *   probeFn?: function(string, function({ status: number, contentType: string, url: string, body: string }): void, { sameOriginOnly?: boolean }=): void }} opts
+ *   probeFn?: function(string, function({ status: number, contentType: string, url: string, body: string }): void, { sameOriginOnly?: boolean, maxBytes?: number }=): void }} opts
  */
 function init(opts) {
   opts = opts || {};

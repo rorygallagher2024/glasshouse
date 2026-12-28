@@ -1174,6 +1174,10 @@ function updateSummary() {
   s.allowTileHiding = appsModule && appsModule.tileHidingPossible && !appsModule.tileHidingPossible() ? null
     : !!(appsModule && appsModule.tileHidingAllowed && appsModule.tileHidingAllowed());
   s.allowExperimentalScreensavers = !!(screensaversModule && screensaversModule.allowedAnyway && screensaversModule.allowedAnyway());
+  // null where the native key filter cannot run on this TV, and the switch is left out.
+  s.allowNativeKeyFilter = remoteKeysModule && remoteKeysModule.nativeFilterPossible && remoteKeysModule.nativeFilterPossible()
+    ? !!(config && config.allowNativeKeyFilter === true)
+    : null;
   s.palmbus = palmbusInfoFn ? palmbusInfoFn() : null;
   s.screen120 = fastscreen.status();
   s.fastFullscreen = fullscreen.status();

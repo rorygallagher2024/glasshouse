@@ -4,3 +4,4 @@
 *.sh            text eol=lf
 *.py            text eol=lf
 server/tvwebctl text eol=lf
+server/bin/*    binary

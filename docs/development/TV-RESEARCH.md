@@ -962,6 +962,44 @@ video variant alone failed the same way, and both TVs' OpenSSL verified
 `live.rte.ie`'s certificate (GlobalSign ECC Root CA - R5, in both TVs' store).
 Their other Irish channels in the list carried no key.
 
+## DRM for DASH in a web page (webOS 4 and later)
+
+Not yet measured here: as [webos-iptv-player](https://github.com/lennylxx/webos-iptv-player/blob/main/docs/mpeg-dash.md)
+documents it, from webOS 4.0 on, and as `assets/home-iptv-dash.js` uses it.
+
+- The TV's own player reads an MPD only when the `<source>` names its
+  transport: `video/mp4;mediaOption=<URL-encoded {"mediaTransportType":"MPEG-DASH"}>`.
+  `application/dash+xml` alone does not choose it on every TV, and an
+  address without `.mpd` never does.
+- That player takes no EME `MediaKeys`. PlayReady goes through
+  `luna://com.webos.service.drm`: `load` `{ drmType: "playready", appId }`
+  returns a `clientId`; `getRightsError` `{ clientId, subscribe: true }`
+  reports `errorState` for a `contentId`, the `msgId` of a message sent;
+  `sendDrmMessage` `{ clientId, msgType: "application/vnd.ms-playready.initiator+xml",
+  drmSystemId: "urn:dvb:casystemid:19219", msg }` takes a `PlayReadyInitiator`
+  with `LicenseServerUriOverride/LA_URL` (empty for the content's own) or
+  `SetCustomData`; the source's mediaOption then carries
+  `option.drm: { type: "playready", clientId }`; `unload` `{ clientId }`
+  frees it. The service can give a new `load` the id of a client whose
+  `unload` is still in flight, so a load waits for it.
+- Widevine and ClearKey need Media Source and EME, through Shaka Player. LG
+  lists Widevine and PlayReady for MSE/EME from webOS 4 on, ClearKey not.
+  webOS 4 runs Chromium 53, with EME's 2015 draft: Shaka's ES5 build and its
+  polyfills, not the `es2021` one.
+- Licence request headers, custom PSSH and server certificates cannot be
+  given to the DRM service, only the licence server and custom data.
+- On webOS 4.10.2 (24 December 2026), a Widevine channel played in
+  webos-iptv-player, a packaged app on `file://`, but failed in Glasshouse
+  Home, on `http://127.0.0.1:8080`, with Shaka's 1002 (no response) on the
+  manifest. Its MPD address answered with a 302 to a CDN and no
+  `Access-Control-Allow-Origin`, and a CORS preflight on its licence address
+  with 403; the CDN sent `Access-Control-Allow-Origin: *`. A packaged app's
+  page is not held to CORS; a page from a server is. Chromium 53 has no
+  `AbortController`, so Shaka 5.3 uses XMLHttpRequest there rather than
+  fetch. With the MPD address and the licence server sending
+  `Access-Control-Allow-Origin` (and the licence server answering the
+  preflight), the channel played in Home.
+
 ## A radio station in a web page (C3, webOS 11.2.0)
 
 Measured on 7 December 2026 on an OLED48C31LA from Glasshouse Home's page,
@@ -2858,9 +2896,17 @@ characteristic `2a19` (`read: true, notify: true`), and
 `gatt/readCharacteristicValue` with that `clientId` returned `bytes: [46]`
 (and `[42]` on a later read). After `gatt/disconnect`, `gatt/getStatus`
 reported `connected: false` and `discoveringServices: false`, while LG's
-remote service still reported `connected: true`. Because standby/wake cycles
-have not been tested on webOS 11, the C5 uses `getDeviceInfo`'s `"HIGH"`,
-`"MID"` and `"LOW"` steps without opening a GATT connection.
+remote service still reported `connected: true`.
+
+On an OLED65C45LA (webOS 11.2.0, firmware 43.21.96) with an LGE MR24N
+(firmware `23.52(H).04.1.0.192.7.1.0.62.1`), read on 25 December 2026:
+`getDeviceInfo` answered `batteryLevel: "HIGH"` while awake, and GATT `180f` /
+`2a19` returned `bytes: [63]`, followed by `gatt/disconnect` (`returnValue:
+true`) and `gatt/getStatus` `connected: false`. Across repeated reads and
+standby/wake cycles (both manual and via Glasshouse's `remotebattery`), the
+pointer and all buttons kept working normally, so webOS 11 now reads the exact
+percentage over GATT and falls back to `getDeviceInfo`'s coarse step if GATT
+fails.
 
 ## No firewall in the kernel (50QNED80A6A, webOS 10)
 
@@ -7042,7 +7088,7 @@ Measured on 25 December 2026. The hardware is on its
   `onTimerMinute`) switch it on. The Wi-Fi came straight back, where after
   `/sbin/reboot` it once did not. Set `onTimerVolume` first (it was 10), and
   put back `onTimerChannel`, which the TV fills in when the timer is switched on.
-- `homerelay` comes in the Homebrew Channel package only. An install over telnet
+- `homerelay` came in the Homebrew Channel package only, up to 0.198.2. An install over telnet
   or SSH had none, so with Glasshouse Home on, LG's ribbon opened first on every
   Home press.
 
@@ -7201,7 +7247,9 @@ on. TLS 1.3-only servers were not tried on the TV.
 
 ## Input banner and Weston key filters on webOS 11.2.0 (OLED65C45LA, firmware 43.21.96)
 
-Verified on 27 December 2026:
+Verified on 27 December 2026 from disassembly of
+`/usr/lib/weston/starfish-keyfilters.so` and `/usr/lib/libpreProcess.so.1`,
+confirmed live via `config/setConfigs`:
 
 - **Input launch banner:** `/usr/palm/applications/com.webos.app.inputcommon/qml/UserInterfaceLayer/Containers/MainViewLayer/InputBanner/InputBanner.qml`
   is present with a single `onVisibleChanged: {` block and no top-level
@@ -7210,13 +7258,27 @@ Verified on 27 December 2026:
   `/usr/lib/weston/starfish-keyfilters.so` subscribes (`ServiceUser::subscribe`)
   to configd's `com.webos.surfacemanager.keyFiltersCpp`
   (`[{"handler":"...","file":"..."}]`). On each config update it locks its
-  mutex, clears the loaded filter vector and reloads each entry live via
-  `dlopen(file, RTLD_LAZY)`, `dlsym(h, "init")` (passing
-  `WebOSInterfaceImpl::instance()`), and `dlsym(h, handler)` — without
+  mutex, clears the loaded filter vector and reloads each entry live — without
   restarting `surface-manager-daemon`. Missing `.so` files or symbols are
-  skipped. Handler signature is unmangled C `bool handleX(void *keyEvent)`
-  where `keyEvent+0x24` is `uint32_t keyCode` and `keyEvent+0x28` is
-  `uint32_t state` (`0` press, `1` release, `2` repeat every 50 ms).
+  skipped.
+- `dlopen(file, RTLD_LAZY)` handles are cached in a map keyed by file path, so
+  replacing a library without restarting Weston needs a new filename (for
+  example content-hashed `libglasshouse-keys-<hash>.so`).
+- For each library it looks up optional `void init(StarfishKeyFilterInterface *)`
+  (passing `WebOSInterfaceImpl::instance()`; logs an error if missing and
+  continues) and each configured unmangled C handler symbol
+  `int handler(KeyEvent *)` (ARM32 EABI soft-float Thumb-2, `e_flags`
+  `0x05000200`).
+- `KeyEvent` holds the `uint32_t` Linux evdev key code at `+0x24` and the
+  `uint32_t` event state at `+0x28` (`0` press, `1` release, `2` repeat every
+  50 ms). All physical remote keys reach the handler, including codes above 511
+  that `networkinput/test/sendKeyCode` refuses: Netflix `1037`, Prime Video
+  `1038`, Disney+ `1042`, Alexa `1086`, microphone/AI `428`, Guide `362`, Input
+  `241`, CH+ `402`, colors `398`–`401`, and Home `773`. Magic Remote cursor
+  show/hide arrive as `1198`/`1199` with press only.
+- Return values match `libpreProcess.so.1`'s `handleKeyBlockByApp`: `0` =
+  `NotAccepted` (skip remaining filters, deliver to foreground app), `1` =
+  `Accepted` (consume), `2` = `NextPolicy` (pass to next filter).
 
 ## Dynamic services on webOS 11.2.0 (OLED65C45LA, firmware 43.21.96)
 

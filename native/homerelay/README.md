@@ -17,8 +17,8 @@ except Home into `[1]`, so the pointer, keys and wheel work as before. Home
 going down and coming up is printed on stdout, and `server/lib/homerelay.js`
 hands it to Glasshouse Home, which opens on a short press and opens LG's ribbon
 on a held one, as it does for the presses it only reads. It runs whenever
-Glasshouse Home is on, on webOS 2 and 3, where the package has the relay and
-the TV has both devices; there is nothing to switch on.
+Glasshouse Home is on, on webOS 2 and 3, where the TV has both
+devices; there is nothing to switch on.
 
 On webOS 2 it also holds back other buttons, for the ones changed on the Remote
 tab. `K`, their Linux codes with commas between and a newline on stdin replaces
@@ -68,12 +68,14 @@ only the Magic Remote is relayed.
 ## Building
 
 A static 32-bit ARM binary with no TV library to match, so one build runs on
-every webOS version. `scripts/build-ipk.py` builds it into the package as
-`bin/homerelay`, and `server/deploy.sh` sends `dist/homerelay` where it has been built:
+every webOS version. It is committed as `server/bin/homerelay`, so that the package,
+`server/deploy.sh` and updates from the dashboard all include it. Build and commit it
+again after a change here:
 
 ```
 pip install ziglang==0.14.1
-native/homerelay/build.py [output]    # default dist/homerelay
+native/homerelay/build.py [output]    # default server/bin/homerelay
+native/homerelay/build.py --check     # the committed one is what this builds; run by CI
 native/homerelay/build.py --test      # the filter test, with the host's cc
 ```
 

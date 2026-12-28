@@ -229,6 +229,38 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   a G3's page about 34 MB lower on a 720p channel. HLS, paused
   live TV, satellite tuners, and an https link on node before 12 (no usable CA
   bundle) use the TV's player.
+- **MPEG-DASH and its DRM**: a channel is DASH by its address (`.mpd`,
+  `extension=mpd` or `output=mpd`), by Kodi's `manifest_type=mpd`, or by
+  DRM properties on a link of no other type. `lib/iptv-drm.js` reads Kodi's
+  `#KODIPROP` DRM in its three forms (`inputstream.adaptive.drm` JSON,
+  `drm_legacy`, and `license_type` with `license_key`) when the playlist is
+  read, also from lines before an entry's `#EXTINF`, and keeps the result
+  beside the channel's link (`<key>.dash` in `urls.tsv`, then the `dash`
+  text in `streams`), as private as the link. PlayReady, Widevine with a
+  licence server and ClearKey play; any other system, a Widevine channel with
+  no licence server, and DRM on HLS or MPEG-TS mark the channel protected, as
+  before. Where the playlist names no DRM, or a ClearKey licence server with
+  no keys, `/api/iptv/stream` reads the first 512 KB of the MPD for its
+  `ContentProtection` (PlayReady before Widevine before ClearKey) and
+  `default_KID`s, and gives `dash` with the result. Home
+  (`assets/home-iptv-dash.js`) plays a clear or PlayReady channel in the TV's
+  own player through a `<source>` of type
+  `video/mp4;mediaOption={"mediaTransportType":"MPEG-DASH"}`; for PlayReady it
+  first loads a client of `com.webos.service.drm` (`load`, `getRightsError`
+  subscribed, `sendDrmMessage` with the licence server and any custom data)
+  and adds its `clientId` under `option.drm`. Widevine and ClearKey play
+  through Shaka Player 5.3.6's ES5 DASH build (`assets/vendor/shaka-player.dash.js`,
+  loaded on the first such channel). Home's page is on `http://127.0.0.1:8080`,
+  not `file://` as a packaged app's is, so Chromium holds its requests to CORS:
+  the MPD, any redirect to it, its segments and the licence server must send
+  `Access-Control-Allow-Origin`, and the licence server answer a preflight. For a ClearKey server and an MPD that names only other
+  systems, the page asks the server for the MPD's KIDs itself and gives Shaka
+  the keys. A DRM failure no reconnect mends (no client, a rights error, a
+  licence refused with 401 or 403, no key system) is shown at once and
+  checked as a failed channel is; anything else reconnects. A channel change
+  waits for the last DRM client's unload (3 s at most) and for Shaka's
+  destroy, which empties the `<video>`. The design follows
+  [webos-iptv-player](https://github.com/lennylxx/webos-iptv-player/blob/main/docs/mpeg-dash.md).
 - **The relay rejoins**: for Home's player, `relayStream` follows up to 4
   redirects and tries all of a host's IPv4 addresses at once, keeping the
   first to connect for 10 minutes. A stream that closes, errors, or sends
@@ -2261,11 +2293,17 @@ awake. The subscription's updates are trusted for whether the remote is a
 Bluetooth one: asked once, the same method says it is not. On webOS 4,
 `com.webos.service.mrcu/getDeviceInfo` has the charge in `batteryLevel`, so it
 is asked first, and no Bluetooth connection is made where it answers with a
-number from 0 to 100, or with `"HIGH"`, `"MID"` or `"LOW"` (an MR19 on a C9 or
-an MR25GA on a C5, given as 100, 50 and 10). The Bluetooth read is made only on
-webOS 9 and 10, where `getDeviceInfo` answers `"-"` and where it has been
-tested across standby cycles: on a webOS 5 TV the remote lost its pointer and
-some buttons after waking once Bluetooth reads began, until a reboot. The
+number from 0 to 100. On webOS 9, 10 and 11, where `getDeviceInfo` answers
+`"-"` or only coarse `"HIGH"`, `"MID"` or `"LOW"` steps (given as 100, 50 and
+10 as a fallback when GATT fails, or on older webOS such as an MR19 on a C9),
+Glasshouse reads the exact percentage over Bluetooth GATT, which has been
+tested across standby cycles on those versions: on a webOS 5 TV the remote lost
+its pointer and some buttons after waking once Bluetooth reads began, until a
+reboot. When a GATT read fails (or before Bluetooth is confirmed after a
+restart) and LG reports a coarse step, the last exact charge for that remote is
+kept as long as it still fits that step against the pairing file's Mid and Low
+thresholds (defaulting to 52 and 35), and the next attempt is scheduled after
+five minutes rather than an hour unless the remote lacks the Battery Service. The
 pairing address identifies the remote even when its Bluetooth name differs from
 the model in LG's pairing file; without an address, a single paired `LGE MR*`
 BLE device is used. lginput2 holds the remote's own connection, and the
