@@ -90,6 +90,27 @@ assert.equal(cu.archiveUrl(conf({ catchup: 'append', 'catchup-source': '?t={H}{M
 assert.equal(cu.archiveUrl(null, 'http://h/a', S, E, N, INFO), null);
 console.log('  ✓ variables, their shifts and formats, the correction and the TV\'s local time');
 
+// Never the TV itself, unless allowLoopback says so.
+function sourced(source, info) {
+  var a = { catchup: 'default', 'catchup-source': source };
+  return cu.archiveUrl(conf(a, 'http://h/a.ts'), 'http://h/a.ts', S, E, N, info || INFO);
+}
+var FULL_WIDTH_1 = decodeURIComponent('%EF%BC%91');
+['127.0.0.1', '127.0.0.1:8080', 'localhost', 'LOCALHOST.', '[::1]', '[::1]:8080', '0.0.0.0', '2130706433', '0x7f.1', 'user:pw@127.0.0.1', 'h@x@localhost:8080',
+  '/127.0.0.1', '\\127.0.0.1', 'h\\@127.0.0.1', 'local\thost', '%6cocalhost', FULL_WIDTH_1 + '27.0.0.1', ''].forEach(function (host) {
+  assert.equal(sourced('http://' + host + '/{utc}.ts'), null, JSON.stringify(host));
+});
+['h.test', '192.168.1.10:8080', '[fd00::1]:80', 'user:pw@h.test', 'my_host'].forEach(function (host) {
+  assert.equal(sourced('http://' + host + '/{utc}.ts').url, 'http://' + host + '/1767323045.ts');
+});
+assert.equal(sourced('http://h/{utc}.ts?from=http://127.0.0.1/').url, 'http://h/1767323045.ts?from=http://127.0.0.1/', 'only the host counts');
+assert.equal(at({ catchup: 'append', 'catchup-source': '.0.0.1/{utc}.ts' }, 'http://127'), null, 'a host the tail completes');
+assert.equal(at({ catchup: 'shift', 'catchup-source': 'http://localhost/live.m3u8' }, 'http://h/a.m3u8'), null);
+assert.equal(at({ catchup: 'shift' }, 'http://127.0.0.1:9000/a.m3u8'), null, 'a live address on the TV');
+assert.equal(at({ catchup: 'xc' }, 'http://127.0.0.1/live/u/p/42.ts'), null);
+assert.equal(sourced('http://127.0.0.1/{utc}.ts', { offsetMin: 0, allowLoopback: true }).url, 'http://127.0.0.1/1767323045.ts');
+console.log('  ✓ an archive address on the TV itself is refused, however it is written, unless allowLoopback is on');
+
 assert.equal(cu.formatOf('http://h/a/archive-1-2.ts?x'), 'ts');
 assert.equal(cu.formatOf('http://h/a/mpegts'), 'ts');
 assert.equal(cu.formatOf('http://h/a/archive-1-2.mpd'), 'dash');

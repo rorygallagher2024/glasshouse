@@ -186,7 +186,8 @@ var provider = http.createServer(function (req, res) {
       '#EXTINF:-1 group-title="Archive",Header Only\nhttp://s.test/a.m3u8\n' +
       '#EXTINF:-1 group-title="Archive" catchup="flussonic" catchup-days="3",Own Fluss\nhttp://s.test/b/index.m3u8?token=t1\n' +
       '#EXTINF:-1 group-title="Archive" catchup="default" catchup-source="http://s.test/c/{utc}-{duration}.ts?tok=hidden",Templated\nhttp://s.test/c.ts\n' +
-      '#EXTINF:-1 group-title="Archive" catchup="vod",Vod Only\nhttp://s.test/d.m3u8\n');
+      '#EXTINF:-1 group-title="Archive" catchup="vod",Vod Only\nhttp://s.test/d.m3u8\n' +
+      '#EXTINF:-1 group-title="Archive" catchup="default" catchup-source="http://127.0.0.1:8080/{utc}.ts",On The TV\nhttp://s.test/e.ts\n');
   }
   if (u === '/catchup-header.m3u') {
     res.writeHead(200);
@@ -2152,6 +2153,12 @@ step('an M3U\'s own catch-up gives its channels an archive, and one naming none 
     assert.equal(byName['Vod Only'].archive, undefined, 'vod is left out');
     assert.equal(JSON.stringify(iptv.lineup()).indexOf('hidden'), -1, 'a template stays private, as a link does');
     var hour = 3600000, start = Date.now() - 2 * hour;
+    var onTv = [];
+    [false, true].forEach(function (allow) {
+      iptv.init({ allowLoopback: allow, relayRetryMs: [] });
+      iptv.catchupUrl(pl, byName['On The TV'].key, start, start + hour, function (stream) { onTv.push(stream && stream.url); });
+    });
+    assert.deepEqual(onTv, [null, 'http://127.0.0.1:8080/' + Math.floor(start / 1000) + '.ts'], 'an archive on the TV itself only with allowLoopback');
     iptv.catchupUrl(pl, byName['Own Fluss'].key, start, start + hour, function (fluss) {
       assert.deepEqual([fluss.url, fluss.format, fluss.open], ['http://s.test/b/index-' + Math.floor(start / 1000) + '-3900.m3u8?token=t1', 'hls', false],
         'five minutes past the guide\'s end, as on Xtream');

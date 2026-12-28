@@ -279,6 +279,9 @@ files 600), and they stay there:
   refuses a licence request to the TV itself or its own origin, such as one
   an MPD names, and the server does not read an MPD there unless
   `allowLoopback` is on.
+- An M3U's catch-up address on the TV itself is never given to Home either,
+  unless `allowLoopback` is on. The finished address is checked, and one whose
+  host is not plain ASCII is refused, as a browser may read it as loopback.
 - Licence headers go only to the origin (scheme, host and port) of the
   licence server they were set for. The browser follows a redirect itself,
   headers and all, so a page cannot stop one; Home refuses a licence or keys

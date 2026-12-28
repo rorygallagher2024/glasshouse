@@ -3940,7 +3940,7 @@ function m3uCatchupUrl(id, key, start, end, cb) {
   if (!(start > 0) || !(end > start) || start > t || start < t - conf.seconds * 1000) return cb(null);
   // As on Xtream, a few minutes past the guide's end and no more than ARCHIVE_MAX_MIN; one still on, up to now.
   var until = Math.min(t, end + ARCHIVE_TAIL_MIN * 60000, start + ARCHIVE_MAX_MIN * 60000);
-  var built = iptvCatchup.archiveUrl(conf, live, start, until, t, { offsetMin: catchupOffsetFn(start), channel: a.epgId || a.name });
+  var built = iptvCatchup.archiveUrl(conf, live, start, until, t, { offsetMin: catchupOffsetFn(start), channel: a.epgId || a.name, allowLoopback: allowLoopback });
   if (!built) return cb(null);
   var at = id + ':' + key;
   playing = at;

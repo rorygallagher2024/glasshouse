@@ -75,8 +75,8 @@ function fromAttrs(attrs, header, url) {
   var own = hasOwn(attrs);
   var get = function (k) { return attrs[k] !== undefined && attrs[k] !== '' ? String(attrs[k]) : header && header[k] !== undefined ? header[k] : ''; };
   if (!own && !header) return null;
-  var type = (get('catchup') || get('catchup-type')).toLowerCase().replace(/^\s+|\s+$/g, '');
-  var source = get('catchup-source').replace(/^\s+|\s+$/g, '');
+  var type = (get('catchup') || get('catchup-type')).toLowerCase().trim();
+  var source = get('catchup-source').trim();
   var days = num(get('catchup-days')), time = num(get('catchup-time'));
   var seconds = 0;
   if (days > 0 || time > 0) seconds = Math.max(days > 0 ? days * DAY_S : 0, time > 0 ? time : 0);
@@ -212,10 +212,23 @@ function fill(template, t, offsetMin, channel) {
 }
 
 /*
+ * Whether an address's host is certainly not the TV itself. One that is not
+ * plain ASCII letters, digits, dots and hyphens, or an IPv6 address, is refused:
+ * a browser drops tabs and extra slashes and decodes escapes and full-width
+ * digits, so such a host can reach loopback without reading as it.
+ */
+function offTv(url) {
+  var m = /^https?:\/\/(?:[^\s\/?#\\]*@)?(\[[0-9a-f:.]+\]|[\w.\-]+)(?::\d*)?(?:[\/?#]|$)/i.exec(url);
+  // Required here, not at the top: iptv-parse requires this module.
+  return !!m && !require('./iptv-parse').isLoopbackHost(m[1]);
+}
+
+/*
  * The archive's address from startMs to endMs (nowMs the present), or null:
  * { url, open } where open marks one that plays on into live rather than
  * ending at endMs. live: the channel's live address. info: { offsetMin,
- * channel }. The correction moves every time named, as the provider's clock
+ * channel, allowLoopback }; without allowLoopback an address on the TV itself
+ * gives null. The correction moves every time named, as the provider's clock
  * may be off by whole hours.
  */
 function archiveUrl(conf, live, startMs, endMs, nowMs, info) {
@@ -265,6 +278,8 @@ function archiveUrl(conf, live, startMs, endMs, nowMs, info) {
     }
   }
   if (!url || !/^https?:\/\//i.test(url)) return null;
+  // The finished address, as a variable or an appended tail can complete the host.
+  if (!info.allowLoopback && !offTv(url)) return null;
   return { url: url, open: open };
 }
 

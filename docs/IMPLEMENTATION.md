@@ -598,7 +598,8 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   settings, as JSON, beside the link (`<key>.catchup` in `urls.tsv`, then
   `catchup` in `streams`), as private as it. `vod`, `{catchup-id}` and a
   start named only to the hour or day are left out, so such a channel has
-  no archive, as before. `/api/iptv/catchup` fills the template or rule for
+  no archive, as before. An archive address on the TV itself is refused
+  (`allowLoopback`). `/api/iptv/catchup` fills the template or rule for
   the programme, up to now for one still on, with the TV's own UTC offset
   for date parts (`lib/history`'s, else node's), and says `open` for an
   address that runs on into live (`shift`, `archive`, `timeshift`, a
