@@ -122,7 +122,7 @@ A clock with readings from the TV: panel hours, temperature, memory, network, pi
 
 ### Home Assistant: Ambient
 
-A clock with up to three readings from Home Assistant.
+A clock and date above up to three Home Assistant readings. Each reading has an icon. Choose **Values only** to hide the names.
 
 ![Home Assistant: Ambient screen saver: clock, date and three Home Assistant readings on pure black](../screenshots/screensaver-ha-ambient.png)
 
