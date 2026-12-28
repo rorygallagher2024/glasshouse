@@ -33,7 +33,9 @@ Off by default (`allowNativeKeyFilter: false` in `config.json`), offered when `l
 
 When enabled, Glasshouse stages a content-hashed copy of `libglasshouse-keys.so` at index 0 of `com.webos.surfacemanager.keyFiltersCpp` and stores its binary key list and `AF_UNIX` socket inside `/run/tvweb/keyfilter` (directory mode `0700`, `config.bin` and `keys-<pid>.sock` mode `0600`). The plugin opens `config.bin` with `O_NOFOLLOW | O_CLOEXEC`, validates that `sock_path` stays directly inside `/run/tvweb/keyfilter/`, sends each matched 16-byte event, and waits up to 100 ms (`SYS_poll`) for a 1-byte `'A'` acknowledgement before consuming the key. A timeout, `'N'`, EOF, error, or closed listener fails open (`NextPolicy`) so LG handles the press, and a stale write that fails with `EPIPE` is not dispatched.
 
-Switching it off calls `nativeKeyFilter.restore()`, removes the chain entry and runtime files (including any legacy `/tmp/glasshouse-keyfilter.bin`), and falls back to the standard webOS 11 path. `SIGTERM`/`SIGINT` and `tvwebctl stop` also remove `/run/tvweb/keyfilter` and `/tmp/glasshouse-keyfilter.bin`.
+If `lib/guidepatch.js` bind-mounts or its channel override file are still active when the native key filter is enabled, Glasshouse removes them after installing the plugin so fail-open presses (including Home) go straight to LG's handlers. Unmounting waits while Live TV is in front or an app holds the `VDEC` video decoder (`#2422`), and runs once playback stops or the app is left. On a TV without `guidepatch` mounted, no compositor restart happens.
+
+Switching it off calls `nativeKeyFilter.restore()`, removes the chain entry and runtime files (including any legacy `/tmp/glasshouse-keyfilter.bin`), and falls back to the standard webOS 11 path (re-applying `guidepatch` if any key needs it). `SIGTERM`/`SIGINT` and `tvwebctl stop` also remove `/run/tvweb/keyfilter` and `/tmp/glasshouse-keyfilter.bin`.
 
 ## 120 frames a second
 

@@ -2993,6 +2993,57 @@ function recheckDeferred(tries) {
   });
 }
 
+function plainGuideWant() {
+  return { guide: false, input: '', settings: false, bar: false, blocked: [] };
+}
+
+function withGuidePatchRestartGuard(want, skipDefer, run, onDeferred) {
+  if (skipDefer || !guidePatch.needsApply(want)) return run();
+  withForeground(function (front) {
+    if (front === LIVE_TV) {
+      guidePatchDeferred = true;
+      guidePatchDeferredApp = LIVE_TV;
+      if (!guidePatchDeferLogged) {
+        guidePatchDeferLogged = true;
+        console.log('remotekeys: Live TV is in front; deferring LG key handler restart until Live TV closes (#2422)');
+      }
+      return onDeferred();
+    }
+    withVideoDecoder(function (vdecApp) {
+      if (vdecApp) {
+        guidePatchDeferred = true;
+        guidePatchDeferredApp = vdecApp;
+        if (!guidePatchDeferLogged) {
+          guidePatchDeferLogged = true;
+          console.log('remotekeys: ' + vdecApp + ' is using the video decoder; deferring LG key handler restart until playback stops (#2422)');
+        }
+        return onDeferred();
+      }
+      guidePatchDeferred = false;
+      guidePatchDeferredApp = '';
+      guidePatchDeferLogged = false;
+      run();
+    });
+  });
+}
+
+function clearGuidePatchForNativeFilter(skipDefer, cb) {
+  var want = plainGuideWant();
+  if (!guidePatch.holdsKeys() && !guidePatch.needsApply(want)) {
+    guidePatchDeferred = false;
+    guidePatchDeferredApp = '';
+    guidePatchDeferLogged = false;
+    return cb();
+  }
+  withGuidePatchRestartGuard(want, skipDefer, function () {
+    guidePatch.apply(want, function (r) {
+      if (!r.ok) console.log('remotekeys: LG\'s key handler could not be changed: ' + r.error);
+      if (r.restarted) compositorRestartedFn();
+      cb();
+    });
+  }, cb);
+}
+
 /*
  * A Guide key set to Glasshouse Home's guide and an Input key set to an app,
  * an input or the input bar need LG's key handler changed first (lib/guidepatch), which
@@ -3018,32 +3069,8 @@ function applyNativeNow(cb, mapOverride, refresh) {
       applyNativeMap(cb, rest, refresh);
     });
   }
-  if (mapOverride || !guidePatch.needsApply(want)) return runGuidePatch();
-  withForeground(function (front) {
-    if (front === LIVE_TV) {
-      guidePatchDeferred = true;
-      guidePatchDeferredApp = LIVE_TV;
-      if (!guidePatchDeferLogged) {
-        guidePatchDeferLogged = true;
-        console.log('remotekeys: Live TV is in front; deferring LG key handler restart until Live TV closes (#2422)');
-      }
-      return applyNativeMap(cb, rest, refresh);
-    }
-    withVideoDecoder(function (vdecApp) {
-      if (vdecApp) {
-        guidePatchDeferred = true;
-        guidePatchDeferredApp = vdecApp;
-        if (!guidePatchDeferLogged) {
-          guidePatchDeferLogged = true;
-          console.log('remotekeys: ' + vdecApp + ' is using the video decoder; deferring LG key handler restart until playback stops (#2422)');
-        }
-        return applyNativeMap(cb, rest, refresh);
-      }
-      guidePatchDeferred = false;
-      guidePatchDeferredApp = '';
-      guidePatchDeferLogged = false;
-      runGuidePatch();
-    });
+  withGuidePatchRestartGuard(want, !!mapOverride, runGuidePatch, function () {
+    applyNativeMap(cb, rest, refresh);
   });
 }
 
@@ -4035,7 +4062,9 @@ function applyNativeFilter(cb, mapOverride) {
   nativeKeyFilter.setCodes(codes, function (ok) {
     if (!ok) return cb(false);
     cleanupLegacyLg(function () {
-      applyFilterTable(function () { cb(true); }, mapOverride ? {} : map);
+      clearGuidePatchForNativeFilter(!!mapOverride, function () {
+        applyFilterTable(function () { cb(true); }, mapOverride ? {} : map);
+      });
     });
   });
 }
@@ -5437,7 +5466,11 @@ function recheckNative(cb, refresh) {
   if (keysOnTv()) return applyFilterTable(cb);
   hasNativeFilters(function (yes) {
     if (!yes) return cb(false);
-    if (nativeFilterAvailable()) return applyFilterTable(cb);
+    if (nativeFilterAvailable()) {
+      return clearGuidePatchForNativeFilter(false, function () {
+        applyFilterTable(cb);
+      });
+    }
     applyNative(cb, undefined, refresh);
   });
 }
@@ -5505,7 +5538,7 @@ function restoreKeys(done, native) {
         cb(kfOk && ok);
       }
       function finishGuide(tOk) {
-        var plainGuide = { guide: false, input: '', bar: false, blocked: [] };
+        var plainGuide = plainGuideWant();
         if (guidePatch.holdsKeys() || guidePatch.needsApply(plainGuide)) {
           return guidePatch.apply(plainGuide, function (gr) {
             finishNativeRestore(tOk && !!(gr && gr.ok));
