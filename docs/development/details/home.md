@@ -138,7 +138,7 @@ The **Inputs** row displays the TV's tuner, HDMI ports, and connected media/cast
 
 The **Recommended** row surfaces content cards provided by installed streaming apps:
 
-* **Content cards:** Displays titles that apps put on LG's Home, such as Netflix's *Continue watching*, Prime Video picks, Disney+, HBO Max, and YouTube, with each app's artwork (`image_4k` when provided, otherwise `image`), title, and category. Pressing **OK** opens the app directly at that title.
+* **Content cards:** Displays titles that apps put on LG's Home, such as Netflix's *Continue watching*, Prime Video picks, Disney+, HBO Max, and YouTube, with each app's artwork (`image` when valid, otherwise `image_4k`), title, and category. Pressing **OK** opens the app directly at that title.
 * **App-specific filtering:** When an app is focused in the Apps row (via remote keys or pointer), the Recommended row filters to show only cards from that service (*From Netflix*), accessible by pressing **Down**. When focusing a tile with no recommendations (such as an input or LG Home), cards from all apps are shown in the Apps row's order. Hidden apps show no recommendations.
 * **Row positioning:** The row appears under Apps by default and can be reordered like other rows, though individual cards within it are ordered by the respective streaming apps.
 * **Privacy:** Artwork is loaded directly from each app's own servers, as on LG's Home; no extra telemetry is sent.
