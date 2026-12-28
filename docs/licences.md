@@ -15,6 +15,9 @@ Glasshouse includes work from these projects. Their licence texts are installed 
 | [Manrope](https://github.com/sharanda/manrope) | Font | [SIL Open Font License 1.1](https://github.com/rorygallagher2024/glasshouse/blob/main/server/assets/fonts/OFL-Manrope.txt) |
 | [mpegts.js](https://github.com/xqq/mpegts.js) | Playing TV channels on Glasshouse Home | [Apache 2.0](https://github.com/rorygallagher2024/glasshouse/blob/main/server/assets/vendor/mpegts-LICENSE.txt) |
 | [TiviBro](https://github.com/ohmybahgosh/TiviBro) | Changes to mpegts.js | [MIT](https://github.com/rorygallagher2024/glasshouse/blob/main/server/assets/vendor/mpegts-TiviBro-LICENSE.txt) |
+| [amneziawg-go](https://github.com/amnezia-vpn/amneziawg-go), a fork of [wireguard-go](https://git.zx2c4.com/wireguard-go/about/) | VPN for apps | [MIT](https://github.com/rorygallagher2024/glasshouse/blob/main/server/assets/vendor/vpn-LICENSES.txt) |
+| [netlink](https://github.com/vishvananda/netlink) and [netns](https://github.com/vishvananda/netns) | VPN for apps | [Apache 2.0](https://github.com/rorygallagher2024/glasshouse/blob/main/server/assets/vendor/vpn-LICENSES.txt) |
+| [Go](https://go.dev) and its crypto, net and sys modules | VPN for apps | [BSD 3-Clause](https://github.com/rorygallagher2024/glasshouse/blob/main/server/assets/vendor/vpn-LICENSES.txt) |
 | [Kenney UI Audio](https://kenney.nl/assets/ui-audio) | Interface sounds | [CC0 1.0](https://github.com/rorygallagher2024/glasshouse/blob/main/server/assets/sounds/LICENSE-Kenney.txt) |
 | [Home Helper](https://github.com/TheoGal/lg-homehelper) | Taking the Home button on webOS 2 and 3 | [MIT](https://github.com/rorygallagher2024/glasshouse/blob/main/server/assets/THIRD-PARTY.txt) |
 | Hearth | Icon shapes on Glasshouse Home | [MIT](https://github.com/rorygallagher2024/glasshouse/blob/main/server/assets/THIRD-PARTY.txt) |

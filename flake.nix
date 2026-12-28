@@ -54,6 +54,9 @@
                 markdown-callouts
               ]))
 
+              # Builds VPN for apps (native/vpn).
+              pkgs.go
+
               # The checks workflow's shell script lint.
               pkgs.shellcheck
             ];

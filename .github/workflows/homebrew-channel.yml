@@ -49,7 +49,8 @@ jobs:
       - name: install ares-package
         run: npm install -g @webos-tools/cli@3.2.6
 
-      # Zig builds the Magic Remote's Home relay (native/homerelay) into the package.
+      # Zig builds the Magic Remote's Home relay (native/homerelay) into the package,
+      # and Go, which the runner has, VPN for apps (native/vpn).
       - name: install Zig
         run: pip install ziglang==0.14.1
 

@@ -1,15 +1,15 @@
 /*
  * lib/appvpn.js - a VPN for an app, each with a profile of its own
  *
- * The VPN is GlassTunnel, an app of its own that keeps the profiles and their
- * keys and holds every tunnel. Here are only which profile each app uses, and
- * which app is in front. Without GlassTunnel installed nothing is run and the
- * dashboard shows nothing.
+ * bin/vpn (native/vpn) holds every tunnel, and the profiles with their keys. Here
+ * are only which profile each app uses, the one for all other apps, and which app
+ * is in front. Where the package or deploy.sh brought no bin/vpn, nothing is run
+ * and the dashboard shows nothing.
  *
- * GlassTunnel's controller is told, over its socket, everything the apps need
- * at the moment: tunnels to keep ready, those to use, and the one of the app in
- * front. A ready tunnel sends nothing, so all of them are ready while the TV is
- * on, and an app coming to the front only changes the TV's routes.
+ * It is told, over its socket, everything that is needed at the moment: tunnels
+ * to keep ready, those to use, and the one of the app in front. A ready tunnel
+ * sends nothing, so all of them are ready while the TV is on, and an app coming
+ * to the front only changes the TV's routes.
  *
  * On the way through a Home screen or a bar the last app's VPN stays, for
  * AFTER_MS, so going back to it breaks nothing off. Another app's own takes
@@ -17,8 +17,8 @@
  * as it is in nobody's way.
  *
  * What is told is the whole of it each time, so a controller that was
- * restarted, or a message that was lost, is put right by the next one. A tunnel
- * the owner connected in GlassTunnel is GlassTunnel's own to keep.
+ * restarted, or a message that was lost, is put right by the next one. It goes
+ * on while this server restarts, so that breaks nothing off; tvwebctl stop ends it.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -30,9 +30,8 @@ var util = require('./util');
 var names = require('./names');
 var msg = require('./say').msg;
 
-var APP = 'io.github.nougat00.glasstunnel';
-var CONTROLLER = '/media/developer/apps/usr/palm/services/' + APP + '.service/runtime/glasstunnel';
-var SOCKET = '/var/run/glasstunnel/control';
+var CONTROLLER = path.join(__dirname, '..', 'bin', 'vpn');
+var SOCKET = '/var/run/tvweb-vpn/control';
 var AFTER_MS = 300000;
 // An app opened from Glasshouse Home waits this long at most for its VPN's server.
 var LAUNCH_WAIT_MS = 2000;
@@ -43,25 +42,25 @@ var PROFILE_ID = /^[A-Za-z0-9_-]{1,80}$/;
 // Screens of the TV's and of Glasshouse's own that come between two apps.
 var BETWEEN = /^(com\.webos\.app\.home|com\.tvweb\.(?!addon\.|iptv$).*)?$/;
 
-// What GlassTunnel may say, which it has in English. {0} is filled by its arg.
+// What the controller may say is wrong, by its key.
 var SAYS = {
-  'Choose a .conf file under 200 KB.': function () { return msg('srv.vpn.badFile', 'Choose a .conf file under 200 KB.'); },
-  'Profile not found.': function () { return msg('srv.vpn.notFound', 'Profile not found.'); },
-  "This TV's software has no TUN device, which a VPN needs.": function () { return msg('srv.vpn.noTun', "This TV's software has no TUN device, which a VPN needs."); },
-  'The VPN could not start.': function () { return msg('srv.vpn.notStarted', 'The VPN could not start.'); },
-  "The VPN server's address or the profile's keys were not accepted. Check the profile and the TV's internet connection.": function () {
+  badFile: function () { return msg('srv.vpn.badFile', 'Choose a .conf file under 200 KB.'); },
+  notFound: function () { return msg('srv.vpn.notFound', 'Profile not found.'); },
+  noTun: function () { return msg('srv.vpn.noTun', "This TV's software has no TUN device, which a VPN needs."); },
+  notStarted: function () { return msg('srv.vpn.notStarted', 'The VPN could not start.'); },
+  refused: function () {
     return msg('srv.vpn.refused', "The VPN server's address or the profile's keys were not accepted. Check the profile and the TV's internet connection.");
   },
-  'The configuration file is not valid: {0}': function (arg) { return msg('srv.vpn.invalid', 'The configuration file is not valid: {what}', { what: arg }); },
-  "The profile needs a private key, an address, a peer's public key and AllowedIPs.": function () {
+  invalid: function (arg) { return msg('srv.vpn.invalid', 'The configuration file is not valid: {what}', { what: arg }); },
+  incomplete: function () {
     return msg('srv.vpn.incomplete', "The profile needs a private key, an address, a peer's public key and AllowedIPs.");
   },
-  'GlassTunnel does not support {0} in a profile. Remove that line and add the file again.': function (arg) {
-    return msg('srv.vpn.unsupported', 'GlassTunnel does not support {what} in a profile. Remove that line and add the file again.', { what: arg });
+  unsupported: function (arg) {
+    return msg('srv.vpn.unsupported', 'Glasshouse does not support {what} in a profile. Remove that line and add the file again.', { what: arg });
   },
-  '{0} is not a network address.': function (arg) { return msg('srv.vpn.notNetwork', '{what} is not a network address.', { what: arg }); },
-  "This profile's VPN does not reach {0}.": function (arg) { return msg('srv.vpn.outOfReach', "This profile's VPN does not reach {what}.", { what: arg }); },
-  "The TV's own network overlaps {0}. Enter the server's own address instead.": function (arg) {
+  notNetwork: function (arg) { return msg('srv.vpn.notNetwork', '{what} is not a network address.', { what: arg }); },
+  outOfReach: function (arg) { return msg('srv.vpn.outOfReach', "This profile's VPN does not reach {what}.", { what: arg }); },
+  sameNetwork: function (arg) {
     return msg('srv.vpn.sameNetwork', "The TV's own network overlaps {what}. Enter the server's own address instead.", { what: arg });
   }
 };
@@ -75,6 +74,8 @@ var launchWaitMs = LAUNCH_WAIT_MS;
 var now = Date.now;
 
 var apps = {};
+// The profile for all other apps.
+var rest = '';
 var awake = true;
 // The last app, also while something between apps is in front, and until when.
 var front = '';
@@ -82,7 +83,7 @@ var frontUntil = Infinity;
 // Profiles of apps that were left: { profile: until when it is still used }.
 var left = {};
 var timer = null;
-// What GlassTunnel was last told, and whether telling it is under way.
+// What the controller was last told, and whether telling it is under way.
 var told = '';
 var telling = false;
 var waiting = [];
@@ -101,6 +102,7 @@ function init(opts) {
   Object.keys(saved.apps || {}).forEach(function (id) {
     if (SAFE_ID.test(id) && PROFILE_ID.test(saved.apps[id])) apps[id] = saved.apps[id];
   });
+  rest = PROFILE_ID.test(saved.rest || '') ? saved.rest : '';
   awake = true;
   front = '';
   frontUntil = Infinity;
@@ -148,14 +150,17 @@ function send(request, cb) {
 // send, with the controller started first where it is not running: it ends by
 // itself when it has had nothing to do for a while.
 function ask(request, cb) {
-  if (!installed()) return cb({ error: 'GlassTunnel is not installed' });
   send(request, function (reply) {
     if (reply) return cb(reply);
-    execFn(controllerFile, ['status'], { timeout: ANSWER_MS }, function (err) {
-      if (err) return cb({ error: err.message });
+    // deploy.sh and the package may bring them without their executable bit.
+    ['', '64'].forEach(function (end) {
+      try { fs.chmodSync(controllerFile + end, parseInt('755', 8)); } catch (e) {}
+    });
+    execFn(controllerFile, ['start'], { timeout: ANSWER_MS }, function (err) {
+      if (err) return cb({ key: 'notStarted', error: err.message });
       // A new one knows nothing of what the last was told.
       if (request.do !== 'apps') { told = ''; follow(); }
-      send(request, function (again) { cb(again || { error: 'no answer from GlassTunnel' }); });
+      send(request, function (again) { cb(again || { key: 'notStarted', error: 'no answer' }); });
     });
   });
 }
@@ -177,18 +182,18 @@ function wanted() {
       else use.push(p);
     });
   }
-  return { do: 'apps', ready: ready.sort(), use: use.sort(), front: awake && frontUntil > t ? profileOf(front) : '' };
+  return { do: 'apps', ready: ready.sort(), use: use.sort(), rest: awake ? rest : '', front: awake && frontUntil > t ? profileOf(front) : '' };
 }
 
-// Tells GlassTunnel what is wanted now, where that has changed. One message at
+// Tells the controller what is wanted now, where that has changed. One message at
 // a time, so an older one never comes last; cb once this or a later one is in.
 function follow(cb) {
   if (cb) waiting.push(cb);
   nextLook();
   if (telling) return;
   var want = wanted(), text = JSON.stringify(want);
-  // Nothing to ask of a GlassTunnel that was never asked for anything.
-  if (text === told || (!told && !want.ready.length) || !installed()) {
+  // Nothing to ask of a controller that was never asked for anything.
+  if (text === told || (!told && !want.ready.length && !want.rest) || !installed()) {
     var free = waiting;
     waiting = [];
     return free.forEach(function (f) { f(); });
@@ -270,7 +275,7 @@ function profile(p) {
 }
 
 /*
- * null without GlassTunnel, else { ok, profiles, apps: { id: profile } }.
+ * null without bin/vpn, else { ok, profiles, apps: { id: profile }, rest: profile }.
  * A profile has its id, name, networks, state (off, ready, waiting, connected),
  * whether it is used now, whether it takes the TV's other traffic too (wide),
  * the bytes down and up, and an error where it cannot start.
@@ -282,32 +287,37 @@ function status(cb) {
 
 function answer(r) {
   if (!r.profiles) return { ok: false, error: why(r) };
-  var a = { ok: !r.error, profiles: r.profiles.map(profile), apps: apps };
+  var a = { ok: !r.error, profiles: r.profiles.map(profile), apps: apps, rest: rest };
   if (r.error) a.error = why(r);
   return a;
 }
 
-function saveApps() {
-  try { util.writeJsonAtomic(stateFile, { apps: apps }); } catch (e) {
+function save() {
+  try { util.writeJsonAtomic(stateFile, { apps: apps, rest: rest }); } catch (e) {
     return msg('srv.preload.stateFailed', 'could not save the setting: {error}', { error: e.message });
   }
   return '';
 }
 
-// Sets the profile an app uses, or with none takes it off.
+// Sets the profile an app uses, or for no app the one for all others. '' is none.
+function assign(appId, id) {
+  if (!appId) rest = id;
+  else if (id) apps[appId] = id;
+  else delete apps[appId];
+}
+
 function setApp(appId, id, cb) {
   appId = String(appId || '');
   id = String(id || '');
-  if (!SAFE_ID.test(appId) || appId === APP || (id && !PROFILE_ID.test(id))) return cb({ ok: false, error: 'bad request' });
+  if ((appId && !SAFE_ID.test(appId)) || (id && !PROFILE_ID.test(id))) return cb({ ok: false, error: 'bad request' });
   status(function (s) {
-    if (!s || !s.profiles) return cb(s || { ok: false, error: 'GlassTunnel is not installed' });
-    if (id && !s.profiles.some(function (p) { return p.id === id; })) return cb({ ok: false, error: SAYS['Profile not found.']() });
-    var before = profileOf(appId);
-    if (id) apps[appId] = id;
-    else delete apps[appId];
-    var error = saveApps();
+    if (!s || !s.profiles) return cb(s || { ok: false, error: SAYS.notStarted() });
+    if (id && !s.profiles.some(function (p) { return p.id === id; })) return cb({ ok: false, error: SAYS.notFound() });
+    var before = appId ? profileOf(appId) : rest;
+    assign(appId, id);
+    var error = save();
     if (error) {
-      if (before) apps[appId] = before; else delete apps[appId];
+      assign(appId, before);
       return cb({ ok: false, error: error });
     }
     follow(function () { status(cb); });
@@ -318,17 +328,16 @@ function text(v, max) { return typeof v === 'string' ? v.slice(0, max) : ''; }
 
 /*
  * A change asked for on the dashboard: { action, ... }, answered as status is.
- *   app       id (of the app), profile
+ *   app       id (of the app, or none for all other apps), profile
  *   add       name, conf (the file's text), networks
  *   edit      id, name, networks
  *   delete    id
  */
 function change(body, cb) {
   body = body || {};
-  if (!installed()) return cb({ ok: false, error: 'GlassTunnel is not installed' });
   if (body.action === 'app') return setApp(body.id, body.profile, cb);
   if (body.action === 'add') {
-    if (typeof body.conf !== 'string' || !body.conf || body.conf.length > MAX_CONF) return cb({ ok: false, error: SAYS['Choose a .conf file under 200 KB.']() });
+    if (typeof body.conf !== 'string' || !body.conf || body.conf.length > MAX_CONF) return cb({ ok: false, error: SAYS.badFile() });
     return ask({ do: 'add', name: text(body.name, 200), conf: body.conf, value: text(body.networks, 1000) }, function (r) { cb(answer(r)); });
   }
   if (!PROFILE_ID.test(String(body.id || ''))) return cb({ ok: false, error: 'bad request' });
@@ -349,7 +358,8 @@ function remove(id, cb) {
   ask({ do: 'delete', id: id }, function (r) {
     if (r.error) return cb(answer(r));
     Object.keys(apps).forEach(function (appId) { if (apps[appId] === id) delete apps[appId]; });
-    var error = saveApps();
+    if (rest === id) rest = '';
+    var error = save();
     if (error) return cb({ ok: false, error: error });
     follow(function () { cb(answer(r)); });
   });

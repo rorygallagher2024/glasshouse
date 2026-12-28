@@ -1,16 +1,15 @@
 /*
  * The VPN for apps, in the Apps tab's Network view (lib/appvpn.js): the
- * profiles in GlassTunnel, with .conf files added from here, and the profile
- * each app uses. The section stays hidden without GlassTunnel on the TV.
+ * profiles, with .conf files added from here, and the profile each app uses.
+ * The section stays hidden where Glasshouse came without its VPN program.
  */
-const VPN_APP = 'io.github.nougat00.glasstunnel';
 let vpnData = null;
 let vpnTimer = null;
 let vpnBusy = false;
 // The profile whose name and networks are being edited.
 let vpnEditing = '';
 
-// With the rest of the Apps tab; appVpn is whether GlassTunnel is there.
+// With the rest of the Apps tab; appVpn is whether the TV has the VPN program.
 function renderAppVpn(d) {
   const disc = q('disc-appvpn');
   if (!disc) return;
@@ -115,33 +114,39 @@ function vpnPicker(chosen, attrs) {
   </select>`;
 }
 
-// The apps with a VPN, then a row to give one to another app.
+// The apps with a VPN, a row to give one to another app, and the VPN for all the rest.
 function vpnApps() {
-  if (!vpnData.profiles.length && !Object.keys(vpnData.apps).length) return '';
-  const all = ((appsData && appsData.installed) || []).filter(a => a.id !== VPN_APP);
+  if (!vpnData.profiles.length && !vpnData.rest && !Object.keys(vpnData.apps).length) return '';
+  const all = (appsData && appsData.installed) || [];
   const title = id => (all.find(a => a.id === id) || { title: id }).title;
   const rows = Object.keys(vpnData.apps).sort((a, b) => title(a).localeCompare(title(b))).map(id => `<div class="prot-row">
       <div class="prot-main"><div class="prot-title" translate="no">${esc(title(id))}</div></div>
       <div class="prot-status">${vpnPicker(vpnData.apps[id], `onchange="setAppVpn('${jsq(id)}', this)"
         aria-label="${esc(t('apps.vpn.profile', 'VPN for {name}', { name: title(id) }))}"`)}</div>
     </div>`);
-  const rest = all.filter(a => !vpnData.apps[a.id]);
-  if (vpnData.profiles.length && rest.length) {
+  const others = all.filter(a => !vpnData.apps[a.id]);
+  if (vpnData.profiles.length && others.length) {
     rows.push(`<div class="prot-row">
       <div class="prot-main"><select class="pill-sel" id="vpn-app" onchange="q('vpn-app-profile').disabled=!this.value"
         aria-label="${esc(t('apps.vpn.chooseApp', 'Choose an app'))}" ${vpnData.writable ? '' : 'disabled'}>
         <option value="">${esc(t('apps.vpn.chooseApp', 'Choose an app'))}</option>
-        ${rest.map(a => `<option value="${esc(a.id)}">${esc(a.title)}</option>`).join('')}
+        ${others.map(a => `<option value="${esc(a.id)}">${esc(a.title)}</option>`).join('')}
       </select></div>
       <div class="prot-status">${vpnPicker('', `id="vpn-app-profile" onchange="setAppVpn(q('vpn-app').value, this)"
         aria-label="${esc(t('apps.vpn', 'VPN for apps'))}"`).replace('<select ', '<select disabled ')}</div>
     </div>`);
   }
+  const name = t('apps.vpn.rest', 'All other apps');
+  rows.push(`<div class="prot-row">
+      <div class="prot-main"><div class="prot-title">${esc(name)}</div></div>
+      <div class="prot-status">${vpnPicker(vpnData.rest, `onchange="setAppVpn('', this)"
+        aria-label="${esc(t('apps.vpn.profile', 'VPN for {name}', { name }))}"`)}</div>
+    </div>`);
   return rows.join('');
 }
 
+// appId is '' for all other apps.
 async function setAppVpn(appId, sel) {
-  if (!appId) return;
   sel.disabled = true;
   const error = await vpnChange({ action: 'app', id: appId, profile: sel.value });
   if (sel.blur) sel.blur();

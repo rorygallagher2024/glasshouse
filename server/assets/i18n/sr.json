@@ -22747,6 +22747,7 @@
  "apps.vpn.profile": {"text": "VPN za {name}", "from": "VPN for {name}"},
  "apps.vpn.ready": {"text": "Spremno", "from": "Ready"},
  "apps.vpn.remove.confirm": {"text": "Ukloniti „{name}“ i njegove ključeve sa televizora?", "from": "Remove \"{name}\" and its keys from the TV?"},
+ "apps.vpn.rest": {"text": "Све остале апликације", "from": "All other apps"},
  "apps.vpn.shared": {"text": "Dok aplikacija u prvom planu koristi VPN za sav saobraćaj, kroz njega ide i ono što druge aplikacije učitavaju u pozadini.", "from": "While the app in front uses a VPN for all traffic, anything other apps load in the background goes through it too."},
  "apps.vpn.waiting": {"text": "Čeka se VPN server", "from": "Waiting for the VPN server"},
  "srv.vpn.badFile": {"text": "Izaberite .conf datoteku manju od 200 KB.", "from": "Choose a .conf file under 200 KB."},
@@ -22759,7 +22760,7 @@
  "srv.vpn.outOfReach": {"text": "VPN ovog profila ne doseže {what}.", "from": "This profile's VPN does not reach {what}."},
  "srv.vpn.refused": {"text": "Adresa VPN servera ili ključevi profila nisu prihvaćeni. Proverite profil i internet vezu televizora.", "from": "The VPN server's address or the profile's keys were not accepted. Check the profile and the TV's internet connection."},
  "srv.vpn.sameNetwork": {"text": "Mreža televizora se preklapa sa {what}. Unesite umesto toga adresu samog servera.", "from": "The TV's own network overlaps {what}. Enter the server's own address instead."},
- "srv.vpn.unsupported": {"text": "GlassTunnel ne podržava {what} u profilu. Uklonite taj red i ponovo dodajte datoteku.", "from": "GlassTunnel does not support {what} in a profile. Remove that line and add the file again."},
+ "srv.vpn.unsupported": {"text": "Glasshouse ne podržava {what} u profilu. Uklonite taj red i ponovo dodajte datoteku.", "from": "Glasshouse does not support {what} in a profile. Remove that line and add the file again."},
  "srv.remoteKeys.badOverlayStyle": {"text": "Prikaz jačine zvuka mora biti vertical, dial ili dial-corner", "from": "The volume display must be vertical, dial or dial-corner"},
   "srv.keys.remoteOnly": {
     "text": "TV pita nešto na šta može da se odgovori samo njegovim daljinskim.",

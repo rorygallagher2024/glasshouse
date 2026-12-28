@@ -26,6 +26,7 @@ import hashlib
 import json
 import os
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -170,7 +171,8 @@ def stage(app, ver):
     import tvbuild
     for name in tvbuild.SOURCES:
         tvbuild.build(name, os.path.join(app, 'payload', 'server', 'bin', name))
-    return len(payload) + len(tvbuild.SOURCES)
+    vpn = runpy.run_path(os.path.join(NATIVE, 'vpn', 'build.py'))['build'](os.path.join(app, 'payload', 'server', 'bin'))
+    return len(payload) + len(tvbuild.SOURCES) + len(vpn)
 
 
 def main():

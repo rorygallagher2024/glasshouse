@@ -171,14 +171,16 @@ the resolver to TCP, and an address no longer used is closed.
 hidden without app sandboxes, a row per app with its servers escaped, the
 editor filled in, and a refused address shown beside the field.
 
-`test-appvpn.js` checks the VPN for apps against a stand-in for GlassTunnel's
-controller on a real Unix socket: every profile in use kept ready, each app's
-own used while it is in front, kept a while after it, dropped in standby and
+`test-appvpn.js` checks the VPN for apps against a stand-in for `bin/vpn` on
+a real Unix socket: every profile in use kept ready, each app's
+own used while it is in front, and otherwise the one for all other apps, kept a while after it, dropped in standby and
 back on waking; Home waiting for the server's answer, but not for long; a
 restarted controller told again; and profiles added, refused, edited and
 removed. `test-appvpn-ui.js` runs its section of the Apps tab on Node 8 and
-later: hidden without GlassTunnel, states and escaping, several files at once
+later: hidden without the program, states and escaping, several files at once
 with a refused one named, and the editor kept open on a refusal.
+`native/vpn/test.sh` tries the program itself against real WireGuard and
+AmneziaWG servers in a container, as the package job does.
 
 `test-remotebattery.js` checks LG's `mrcu/getDeviceInfo` responses (numeric and
 stepped `"HIGH"` / `"MID"` / `"LOW"`, which take precedence over Bluetooth),

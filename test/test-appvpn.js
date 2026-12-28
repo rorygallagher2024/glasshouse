@@ -1,7 +1,7 @@
 /**
- * test/test-appvpn.js - the VPN for an app: what GlassTunnel is told as apps
- * come and go, and the dashboard's changes to its profiles. GlassTunnel's
- * controller is a fake one on a real socket.
+ * test/test-appvpn.js - the VPN for an app: what bin/vpn is told as apps come
+ * and go, and the dashboard's changes to its profiles. bin/vpn is a
+ * fake one on a real socket.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -19,7 +19,7 @@ if (process.platform === 'win32') { console.log('  - skipped: needs a Unix socke
 
 // Not os.tmpdir(): a socket's path may be 104 characters at most, and macOS has a long one.
 var dir = path.join('/tmp', 'tvweb-appvpn-' + process.pid);
-var controller = path.join(dir, 'glasstunnel');
+var controller = path.join(dir, 'vpn');
 var socket = path.join(dir, 'control');
 var stateFile = path.join(dir, 'appvpn.json');
 fs.mkdirSync(dir);
@@ -27,7 +27,7 @@ fs.mkdirSync(dir);
 var said, started, clock, profiles, refuse, server, holdWait;
 
 function reply(q) {
-  var r = { profiles: profiles, active: '', uploaded: '' };
+  var r = { profiles: profiles };
   if (refuse) { r.error = 'English'; r.key = refuse.key; r.arg = refuse.arg; return r; }
   if (q.do === 'delete') r.profiles = profiles = profiles.filter(function (p) { return p.id !== q.id; });
   if (q.do === 'rename') profiles[0].name = q.value;
@@ -57,11 +57,11 @@ function fresh(apps, opts, cb) {
   refuse = null;
   holdWait = false;
   profiles = [{ id: 'home', name: 'Home', networks: ['192.168.50.0/24'], state: 'ready', used: false, wide: false, down: 5, up: 6 },
-    { id: 'films', name: 'Films', networks: [], state: 'off', used: false, wide: true, down: 0, up: 0, problem: 'The VPN could not start.' }];
-  fs.writeFileSync(stateFile, JSON.stringify({ apps: apps }));
+    { id: 'films', name: 'Films', networks: [], state: 'off', used: false, wide: true, down: 0, up: 0, problem: 'notStarted' }];
+  fs.writeFileSync(stateFile, JSON.stringify({ apps: apps, rest: opts.rest }));
   appvpn.init({ stateDir: dir, controller: controller, socket: socket, now: function () { return clock; },
     afterMs: opts.afterMs || 60000, launchWaitMs: opts.launchWaitMs || 10000,
-    exec: function (file, args, o, done) { assert.strictEqual(file, controller); started++; listen(function () { done(null, '{}'); }); } });
+    exec: function (file, args, o, done) { assert.strictEqual(file, controller); assert.deepEqual(args, ['start']); started++; listen(function () { done(null, '{}'); }); } });
   cb();
 }
 function last() { return said[said.length - 1] || {}; }
@@ -74,7 +74,7 @@ var both = { youtube: 'films', jellyfin: 'home', plex: 'home' };
 var steps = [];
 function step(name, fn) { steps.push({ name: name, fn: fn }); }
 
-step('without GlassTunnel nothing is started and the dashboard gets nothing', function (done) {
+step('without bin/vpn nothing is started and the dashboard gets nothing', function (done) {
   fresh(both, {}, function () {
     appvpn.start();
     appvpn.appChanged('youtube');
@@ -215,7 +215,7 @@ step('a controller that was restarted is told again', function (done) {
 step('the dashboard sees each profile, and what is wrong with it', function (done) {
   fresh(both, {}, function () {
     appvpn.status(function (s) {
-      assert.deepEqual(s, { ok: true, apps: both, profiles: [
+      assert.deepEqual(s, { ok: true, apps: both, rest: '', profiles: [
         { id: 'home', name: 'Home', networks: ['192.168.50.0/24'], state: 'ready', used: false, wide: false, down: 5, up: 6, error: '' },
         { id: 'films', name: 'Films', networks: [], state: 'off', used: false, wide: true, down: 0, up: 0, error: 'The VPN could not start.' }] });
       done();
@@ -245,16 +245,54 @@ step('a VPN is given to the app in front at once, and only one there is', functi
   });
 });
 
+step('all other apps have one, which an app\'s own goes before', function (done) {
+  fresh({ jellyfin: 'home' }, { rest: 'films' }, function () {
+    appvpn.start();
+    waitFor(function () { return is('')() && last().rest === 'films'; }, function () {
+      appvpn.appChanged('jellyfin');
+      waitFor(function () { return is('home')() && last().rest === 'films'; }, function () {
+        appvpn.powerChanged('Suspend');
+        waitFor(function () { return last().rest === ''; }, function () {
+          appvpn.powerChanged('Active');
+          appvpn.change({ action: 'app', id: '', profile: '' }, function (r) {
+            assert.ok(r.ok && r.rest === '' && last().rest === '');
+            assert.deepEqual(saved(), { jellyfin: 'home' });
+            appvpn.change({ action: 'app', profile: 'home' }, function (set) {
+              assert.strictEqual(set.rest, 'home');
+              appvpn.change({ action: 'delete', id: 'home' }, function (gone) {
+                assert.strictEqual(gone.rest, '');
+                done();
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
+step('a program that does not start is said to, on the dashboard', function (done) {
+  fresh(both, {}, function () {
+    server.close();
+    try { fs.unlinkSync(socket); } catch (e) {}
+    appvpn.init({ stateDir: dir, controller: controller, socket: socket, exec: function (f, a, o, cb) { cb(new Error('ENOEXEC')); } });
+    appvpn.status(function (s) {
+      assert.deepEqual(s, { ok: false, error: 'The VPN could not start.' });
+      listen(done);
+    });
+  });
+});
+
 step('a file is added, and one that is refused says why without its keys', function (done) {
   fresh({}, {}, function () {
     appvpn.change({ action: 'add', name: 'New', conf: '[Interface]\nPrivateKey = secret', networks: '10.0.0.0/8' }, function (r) {
       assert.ok(r.ok);
       assert.deepEqual(last(), { do: 'add', name: 'New', conf: '[Interface]\nPrivateKey = secret', value: '10.0.0.0/8' });
       assert.strictEqual(JSON.stringify(r).indexOf('secret'), -1);
-      refuse = { key: 'GlassTunnel does not support {0} in a profile. Remove that line and add the file again.', arg: 'PostUp' };
+      refuse = { key: 'unsupported', arg: 'PostUp' };
       appvpn.change({ action: 'add', name: 'New', conf: 'x' }, function (no) {
         assert.strictEqual(no.ok, false);
-        assert.strictEqual(no.error, 'GlassTunnel does not support PostUp in a profile. Remove that line and add the file again.');
+        assert.strictEqual(no.error, 'Glasshouse does not support PostUp in a profile. Remove that line and add the file again.');
         var n = said.length;
         appvpn.change({ action: 'add', conf: new Array(appvpn.MAX_CONF + 2).join('x') }, function (big) {
           assert.strictEqual(big.ok, false);

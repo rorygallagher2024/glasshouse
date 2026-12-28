@@ -1,6 +1,6 @@
 /**
  * test/test-appvpn-ui.js - the Apps tab's VPN for apps: hidden without
- * GlassTunnel, each profile with its state, an app's profile chosen, several
+ * its program, each profile with its state, an app's profile chosen, several
  * files added at once with a refused one named, and the editor
  */
 var assert = require('assert');
@@ -42,7 +42,7 @@ var context = vm.createContext({
 });
 
 function state(more) {
-  var s = { ok: true, writable: true, apps: { 'youtube.leanback.v4': 'films', gone: 'deleted' }, profiles: [
+  var s = { ok: true, writable: true, rest: 'home', apps: { 'youtube.leanback.v4': 'films', gone: 'deleted' }, profiles: [
     { id: 'films', name: 'Fil<ms>', networks: [], state: 'connected', used: true, wide: true, down: 5e6, up: 2048, error: '' },
     { id: 'home', name: 'Home', networks: ['192.168.50.0/24'], state: 'ready', used: false, wide: false, down: 0, up: 0, error: 'Keys refused' }] };
   for (var k in more) s[k] = more[k];
@@ -50,8 +50,7 @@ function state(more) {
 }
 function run(code) { return vm.runInContext(code, context); }
 function render(appVpn) {
-  context.given = { appVpn: appVpn, installed: [{ id: 'youtube.leanback.v4', title: 'YouTube' }, { id: 'org.jellyfin.webos', title: 'Jelly<fin>' },
-    { id: 'io.github.nougat00.glasstunnel', title: 'GlassTunnel' }] };
+  context.given = { appVpn: appVpn, installed: [{ id: 'youtube.leanback.v4', title: 'YouTube' }, { id: 'org.jellyfin.webos', title: 'Jelly<fin>' }] };
   run('appsSubView = "network"; appsData = given; renderAppVpn(given);');
 }
 function html(id) { return element(id).innerHTML; }
@@ -59,7 +58,7 @@ function html(id) { return element(id).innerHTML; }
 render(false);
 assert.strictEqual(element('disc-appvpn').hidden, true);
 assert.strictEqual(timers, 0);
-console.log('  ✓ hidden, and nothing asked, without GlassTunnel');
+console.log('  ✓ hidden, and nothing asked, without the program');
 
 render(true);
 assert.strictEqual(timers, 1);
@@ -75,7 +74,7 @@ run('loadVpn()').then(function () {
   assert.ok(/<option value="films" selected>/.test(html('vpn-apps')));
   assert.ok(/<option value="deleted" selected>Deleted profile</.test(html('vpn-apps')));
   assert.ok(html('vpn-apps').indexOf('<option value="org.jellyfin.webos">Jelly&lt;fin&gt;') >= 0);
-  assert.ok(html('vpn-apps').indexOf('glasstunnel') < 0, 'GlassTunnel itself is not offered');
+  assert.ok(/All other apps[^]*setAppVpn\(''[^]*<option value="home" selected>/.test(html('vpn-apps')));
   return run('setAppVpn("org.jellyfin.webos", { value: "home" })');
 }).then(function () {
   assert.deepStrictEqual(posted.pop(), { action: 'app', id: 'org.jellyfin.webos', profile: 'home' });
@@ -128,7 +127,7 @@ run('loadVpn()').then(function () {
 }).then(function () {
   assert.strictEqual(element('vpn-add').disabled, true);
   assert.strictEqual((html('vpn-profiles').match(/<button[^>]*disabled/g) || []).length, 4);
-  assert.strictEqual((html('vpn-apps').match(/<select[^>]*disabled/g) || []).length, 4);
+  assert.strictEqual((html('vpn-apps').match(/<select[^>]*disabled/g) || []).length, 5);
   console.log('  ✓ edited, removed, and read-only respected');
   console.log('test-appvpn-ui.js: all passed');
 }).catch(function (e) { console.error(e); process.exit(1); });
