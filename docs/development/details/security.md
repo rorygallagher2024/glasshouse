@@ -202,9 +202,11 @@ Anything that installs code on the TV, from a Glasshouse update to an app, a lau
 - **A custom launcher runs as the TV's Home app.** An uploaded launcher's page
   runs in the app that holds LG's Home's place, which can call the TV's own
   services, so uploading one is held to the rule for installing a package from
-  a file (`apps.sideload` or the token) and to the Host check
-  above. A launcher given as a web address is shown in a frame of Glasshouse's
-  page and runs as its own site, without that access. Where a token is set,
+  a file (`apps.sideload` or the token) and to the Host check above. A launcher
+  given as a web address is shown in a sandboxed frame of Glasshouse's page so
+  it cannot replace the outer page, and setting one is held to the same
+  sideload or token rule: webOS can still inject its service bridge into frames
+  on some versions, so only point it at a site you trust. Where a token is set,
   the launcher's files are served only to the TV itself or with the token.
 - **`apps.repos` adds trust.** Each extra catalog listed there can offer
   packages for installation, with their hashes. Its packages are not treated

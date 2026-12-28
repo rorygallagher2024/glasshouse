@@ -5564,6 +5564,7 @@ async function visitHomeLauncher(browser, base, problems) {
     await page.evaluate(() => loadHome());
     await page.locator('#home-launcher-upload-off').waitFor();
     if (!await page.locator('#home-launcher-pick').isDisabled()) problems.push('Home launcher: an upload was offered where installing from a file is off');
+    if (!await page.locator('#home-launcher-save').isDisabled()) problems.push('Home launcher: saving a web address was offered where sideloading is off');
     await keptRow('ha.local').getByRole('button', { name: 'Remove' }).click();
     await page.waitForFunction(() => !document.querySelectorAll('#home-launchers .prot-row').length);
   } finally { await context.close(); }

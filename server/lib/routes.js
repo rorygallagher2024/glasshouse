@@ -547,8 +547,11 @@ function validateSettings(j) {
   // The saved password goes only to the broker it was saved for, and not in
   // the clear where it was sent encrypted, as with Home Assistant's token.
   var savedMqtt = config.mqtt || {};
+  var savedMqttPort = savedMqtt.port || (savedMqtt.tls ? 8883 : 1883);
+  var nextMqttPort = out.mqtt.port || (out.mqtt.tls ? 8883 : 1883);
+  var switchingTlsOnDefault = !savedMqtt.tls && out.mqtt.tls && !savedMqtt.port && !out.mqtt.port;
   if (out.mqtt.host && out.mqtt.password === undefined && savedMqtt.password &&
-      (out.mqtt.host !== trimmedString(savedMqtt.host) || (savedMqtt.tls && !out.mqtt.tls))) {
+      (out.mqtt.host !== trimmedString(savedMqtt.host) || (nextMqttPort !== savedMqttPort && !switchingTlsOnDefault) || (savedMqtt.tls && !out.mqtt.tls))) {
     e.push(msg('srv.mqtt.passwordForNewAddress', 'Enter the password too when you change the broker address or switch TLS off.'));
   } else if (out.mqtt.host && out.mqtt.password === undefined && savedMqtt.password &&
       savedMqtt.tls && savedMqtt.tlsRejectUnauthorized !== false && !out.mqtt.tlsRejectUnauthorized) {

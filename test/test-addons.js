@@ -120,7 +120,7 @@ function makeAddon(o) {
   var pkg = o.pkg || 'com.tvweb.addon.' + id;
   var app = o.appId || pkg;
   var base = './usr/palm/applications/' + app + '/';
-  var info = { id: app, title: 'Weather', version: o.version || '1.2.0', type: 'web', main: 'index.html' };
+  var info = { id: app, title: 'Weather', version: o.version || '1.2.0', type: o.type !== undefined ? o.type : 'web', main: o.main !== undefined ? o.main : 'index.html' };
   if (o.icon !== false) info.icon = 'icon.png';
   var entries = [tarEntry(base, undefined, '5'), tarEntry(base + 'appinfo.json', JSON.stringify(info)),
     tarEntry(base + 'index.html', '<html></html>')];
@@ -251,6 +251,10 @@ test('an app id other than the package is refused', refused({ appId: 'com.tvweb.
 test('a background service is refused', refused({ service: true }, 'weather', /background service/));
 test('native code is refused', refused({ elf: true }, 'weather', /native programs/));
 test('no icon is refused', refused({ icon: false }, 'weather', /icon/));
+test('non-web app type is refused', refused({ type: 'qml' }, 'weather', /web app/));
+test('remote start page is refused', refused({ main: 'https://evil.example/app.html' }, 'weather', /local \.html/));
+test('traversal start page is refused', refused({ main: '../index.html' }, 'weather', /local \.html/));
+test('non-html start page is refused', refused({ main: 'app.qml' }, 'weather', /local \.html/));
 test('no addon.json is refused', refused({ manifest: null }, 'weather', /no addon\.json/));
 test('a newer API level is refused', refused({ manifest: { api: 9 } }, 'weather', /newer version/));
 

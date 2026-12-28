@@ -767,7 +767,8 @@ var LIVE_STALE = {
 };
 
 lgSettings.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: clearLunaCache,
-  masterVolume: telemetry.masterVolume, stateDir: __dirname });
+  masterVolume: telemetry.masterVolume, stateDir: __dirname,
+  expectEnergySaving: function () { if (notificationState) notificationState.expectEnergySaving(); } });
 savedPictures.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: clearLunaCache, stateDir: __dirname });
 audioCapabilities.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: clearLunaCache, hdmiReceiverMap: telemetry.hdmiReceiverMap });
 btAudio.init({ luna: luna, clearLunaCache: clearLunaCache });
@@ -1383,6 +1384,7 @@ if (!CLI_MODE) remoteKeys.startRelayKeys();
 controls.init({
   paceVolumeStep: cecDevice.paceVolumeStep,
   luna: luna,
+  expectEnergySaving: function () { if (notificationState) notificationState.expectEnergySaving(); },
   btStandby: btStandby,
   usbPower: usbPower,
   inputType: inputType,

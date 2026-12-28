@@ -836,7 +836,7 @@ function restartWith(change, cb) {
   var f = path.join(stateDir, 'iptv', 'config.json'), c = JSON.parse(fs.readFileSync(f, 'utf8'));
   c.playlists.forEach(function (p) { if (p.id === pl) change(p); });
   fs.writeFileSync(f, JSON.stringify(c));
-  iptv.init({ stateDir: stateDir, clients: function () { return [CURL]; }, version: 'test', catchupMs: 0, onChange: function () { changes++; } });
+  iptv.init({ stateDir: stateDir, clients: function () { return [CURL]; }, version: 'test', catchupMs: 0, allowLoopback: true, onChange: function () { changes++; } });
   iptv.start();
   cb();
 }
@@ -935,7 +935,7 @@ streamer.listen(0, '127.0.0.1', function () {
 encoder.listen(0, '127.0.0.1', function () {
 receiver.listen(0, '127.0.0.1', function () {
   address = '127.0.0.1:' + receiver.address().port;
-  iptv.init({ stateDir: stateDir, clients: function () { return [CURL]; }, version: 'test', catchupMs: 0,
+  iptv.init({ stateDir: stateDir, clients: function () { return [CURL]; }, version: 'test', catchupMs: 0, allowLoopback: true,
     onChange: function () { changes++; } });
   iptv.start();
   run(0);

@@ -261,23 +261,37 @@ function downloadOnce(url, opts, sink, cb) {
   var ua = job.ua || 'Glasshouse';
   /*
    * A login for this one request (an Enigma2 receiver's OpenWebif asks for
-   * HTTP Basic). curl reads it from its stdin so the password is on no
-   * command line, where every process on the TV can read it; wget has no
-   * such way and gets it as arguments.
+   * HTTP Basic). curl reads it from its stdin and wget from a private 0600
+   * wgetrc so the password is on no command line, where every process can read it.
    */
   var auth = opts.auth && opts.auth.user ? opts.auth : null;
   var viaStdin = !isWget(bin) && (!!auth || opts.post !== undefined);
+  var wgetRc = null, spawnEnv = null;
+  if (isWget(bin) && auth) {
+    wgetRc = path.join(job.tmp || '/tmp', 'w-' + process.pid + '-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+    var wu = String(auth.user).replace(/[\r\n]/g, ''), wp = String(auth.pass || '').replace(/[\r\n]/g, '');
+    try {
+      fs.writeFileSync(wgetRc, 'http_user = ' + wu + '\nhttp_password = ' + wp + '\nauth_no_challenge = on\n', { mode: 384 });
+    } catch (e) { return cb(fail('no-client')); }
+    /** @type {Object<string, string | undefined>} */
+    var env = {};
+    for (var ek in process.env) env[ek] = process.env[ek];
+    env.WGETRC = wgetRc;
+    spawnEnv = env;
+  }
   // Disable curlrc for DMM so it cannot re-enable redirects or verbose output.
   var curlStart = opts.dmm ? ['-q', '-sS', '-f'] : ['-sS', '-f', '-L', '--max-redirs', opts.noRedirect ? '0' : '5'];
   var args = isWget(bin)
-    ? ['-q', '-T', '60', '-U', ua].concat(auth ? ['--user=' + auth.user, '--password=' + (auth.pass || ''), '--auth-no-challenge'] : [])
-        .concat(['-O', '-', '--', url])
+    ? ['-q', '-T', '60', '-U', ua, '-O', '-', '--', url]
     : curlStart.concat(['--proto', '=http,https', '--proto-redir', '=http,https',
        '--connect-timeout', '20', '--speed-limit', '256', '--speed-time', '60',
        '--max-time', String(opts.timeoutS || 600), '-A', ua, '-D', hdrFile],
       auth ? ['--basic'] : [], viaStdin ? ['-K', '-'] : [], ['--', url]);
   var child;
-  try { child = spawn(bin, args, { stdio: [viaStdin ? 'pipe' : 'ignore', 'pipe', 'pipe'] }); } catch (e) { return cb(fail('no-client')); }
+  try { child = spawn(bin, args, { stdio: [viaStdin ? 'pipe' : 'ignore', 'pipe', 'pipe'], env: spawnEnv || process.env }); } catch (e) {
+    if (wgetRc) { try { fs.unlinkSync(wgetRc); } catch (e2) {} }
+    return cb(fail('no-client'));
+  }
   if (viaStdin) {
     var config = auth ? 'user = "' + curlConfigQuote(auth.user + ':' + (auth.pass || '')) + '"\n' : '';
     if (opts.post !== undefined) config += 'data = "' + curlConfigQuote(opts.post) + '"\n';
@@ -294,6 +308,7 @@ function downloadOnce(url, opts, sink, cb) {
     done = true;
     children = children.filter(function (c) { return c !== child; });
     try { fs.unlinkSync(hdrFile); } catch (e) {}
+    if (wgetRc) { try { fs.unlinkSync(wgetRc); } catch (e) {} }
     cb(err, aborted);
   }
   function feed(chunk) {
@@ -436,7 +451,7 @@ function xtreamStreamUrl(src, id, ext) {
 function indexLine(e) {
   var flags = (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : '');
   return [e.key, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
-    parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', flags, e.dupe || '', e.shift || '', e.archive || '', e.bitrate || '', e.codec || ''].join('\t');
+    parse.safeDerivedUrl(e.logo, !!job.allowLoopback) ? e.logo.replace(/\t/g, '') : '', flags, e.dupe || '', e.shift || '', e.archive || '', e.bitrate || '', e.codec || ''].join('\t');
 }
 
 function readIndexLine(line) {
@@ -611,11 +626,11 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       var hint = feed.identity ? digest : parse.entryHint(e);
       fresh.push({ digest: digest, hint: hint });
       w.line([digest, hint, dupeId, ord, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
-        parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : ''),
+        parse.safeDerivedUrl(e.logo, !!job.allowLoopback) ? e.logo.replace(/\t/g, '') : '', (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : ''),
         e.shift || '', e.url.replace(/[\t\n]/g, ''), e.fallback || '', e.archive || ''].join('\t'));
       if (++count % 20000 === 0) say({ progress: { entries: count } });
     }, feed.load ? undefined : function (u) {
-      if (parse.safeDerivedUrl(u) && guides.length < 4 && guides.indexOf(u) === -1) guides.push(u);
+      if (parse.safeDerivedUrl(u, !!job.allowLoopback) && guides.length < 4 && guides.indexOf(u) === -1) guides.push(u);
     });
     if (feed.text !== undefined) {
       reader.push(feed.text);
@@ -1104,7 +1119,7 @@ function selectJob(cb) {
       var k = l.slice(0, tab);
       if (/\.fallback$/.test(k) && streamsLeft[k.slice(0, -9)]) {
         var backup = l.slice(tab + 1);
-        if (parse.safeDerivedUrl(backup) && Buffer.byteLength(backup, 'utf8') < CEIL.streamBytes) {
+        if (parse.safeDerivedUrl(backup, !!job.allowLoopback) && Buffer.byteLength(backup, 'utf8') < CEIL.streamBytes) {
           links.add(k.slice(0, -9), 'fallback', backup);
         }
         return;
@@ -1502,7 +1517,7 @@ function guideJob(cb) {
    * the address is asked for without it. A link found in a playlist never
    * has one: iptv.js leaves those out.
    */
-  var urls = (job.urls || []).map(guideLogin).filter(function (g) { return parse.safeDerivedUrl(g.url); }).slice(0, 4);
+  var urls = (job.urls || []).map(guideLogin).filter(function (g) { return parse.safeDerivedUrl(g.url, !!job.allowLoopback); }).slice(0, 4);
   if (!urls.length) return cb(fail('no-guide'));
   var feedIds = urls.map(function (g) { return guidesLib.feedOf(g.url); }), matched = {}, choices = {};
   /*
@@ -1699,7 +1714,7 @@ function guideJob(cb) {
     }, function (id) {
       if (dirty) resolve();
       return !!(byGuide[id] || byVariant[id]);
-    });
+    }, !!job.allowLoopback);
     download(g.url, { maxBytes: CEIL.downloadBytes, timeoutS: 1200, auth: g.auth }, reader, function (err) {
       if (err) {
         spill.close();

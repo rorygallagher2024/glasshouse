@@ -140,6 +140,7 @@ var nowMs = Date.now;
 var catchupMs = null;
 // The worker's own pause between requests, unless a test asks for a shorter one.
 var requestGapMs = null;
+var allowLoopback = false;
 var procDir = '/proc';
 /** @type {function(): void} */
 var changedFn = function () {};
@@ -680,6 +681,7 @@ function runWorker(job, lane, cb) {
     });
     child.stdin.on('error', function () {});
     if (requestGapMs !== null) job.requestGapMs = requestGapMs;
+    if (allowLoopback) job.allowLoopback = true;
     // Kept open: the worker exits when it closes, as when the server dies.
     child.stdin.write(JSON.stringify(job) + '\n');
     w.timer = setTimeout(function () { end({ code: 'timeout' }); }, WALL_MS[job.type] || 10 * MINUTE);
@@ -2892,10 +2894,21 @@ function currentProgramme(id, key, cb) {
 function enigma2Get(p, pathQuery, cb) {
   var bins = clientsFn().filter(function (b) { try { return fs.statSync(b).isFile(); } catch (e) { return false; } });
   if (!bins.length || !p.server) return cb(null);
-  var bin = bins[0], url = p.server + pathQuery, args, config = null;
+  var bin = bins[0], url = p.server + pathQuery, args, config = null, wgetRc = null, spawnEnv = null;
   if (/wget$/.test(bin)) {
     args = ['-q', '-T', '8', '-U', 'Glasshouse/' + version, '-O', '-'];
-    if (p.user) args.push('--user=' + p.user, '--password=' + (p.pass || ''), '--auth-no-challenge');
+    if (p.user) {
+      wgetRc = path.join(dir, 'w-' + process.pid + '-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+      var wu = String(p.user).replace(/[\r\n]/g, ''), wp = String(p.pass || '').replace(/[\r\n]/g, '');
+      try {
+        fs.writeFileSync(wgetRc, 'http_user = ' + wu + '\nhttp_password = ' + wp + '\nauth_no_challenge = on\n', { mode: 384 });
+      } catch (e) { return cb(null); }
+      /** @type {Object<string, string | undefined>} */
+      var env = {};
+      for (var ek in process.env) env[ek] = process.env[ek];
+      env.WGETRC = wgetRc;
+      spawnEnv = env;
+    }
     args.push('--', url);
   } else {
     args = ['-fsS', '--max-time', '8', '-A', 'Glasshouse/' + version];
@@ -2906,9 +2919,12 @@ function enigma2Get(p, pathQuery, cb) {
     args.push('--', url);
   }
   var out = '', done = false;
-  function finish(v) { if (!done) { done = true; cb(v); } }
+  function finish(v) {
+    if (wgetRc) { try { fs.unlinkSync(wgetRc); } catch (e) {} wgetRc = null; }
+    if (!done) { done = true; cb(v); }
+  }
   var child;
-  try { child = spawn(bin, args, { stdio: ['pipe', 'pipe', 'ignore'] }); } catch (e) { return finish(null); }
+  try { child = spawn(bin, args, { stdio: ['pipe', 'pipe', 'ignore'], env: spawnEnv || process.env }); } catch (e) { return finish(null); }
   child.on('error', function () { finish(null); });
   child.stdout.on('data', function (d) { if (out.length < 262144) out += d; });
   child.on('close', function (code) {
@@ -3001,8 +3017,7 @@ function reachableAddress(host, port, cb) {
 function forgetAddress(host, port) { delete relayAddresses[host + ':' + port]; }
 
 function isLoopbackHost(host) {
-  var h = String(host || '').toLowerCase().replace(/^\[|\]$/g, '');
-  return h === 'localhost' || h === '::1' || h === '::' || h === '0.0.0.0' || /^127\./.test(h) || /^::ffff:127\./.test(h);
+  return iptvParse.isLoopbackHost(host);
 }
 
 /*
@@ -3584,6 +3599,10 @@ function relayStream(id, key, req, res, as, pick, joinLive) {
     var port = +(u.port || (lib === https ? 443 : 80));
     reachableAddress(u.hostname, port, function (address) {
       if (closed) return;
+      if (!originLoopback && address && isLoopbackHost(address)) {
+        console.log('iptv: relay for ' + id + ' refused host resolving to loopback');
+        return fail(502, 'forbidden');
+      }
       // The host's name still goes in Host and, over https, in SNI and the certificate check.
       if (address) headers.Host = u.host;
       askAt(lib, u, port, address || u.hostname, headers, link, hops, null);
@@ -4449,7 +4468,7 @@ function fireReminder(r) {
  * @param {{ stateDir?: string, launch?: function(function(): void): void, clients?: function(): string[],
  *   version?: string, luna?: any, Subscription?: any, busSubscribe?: any, nowMs?: function(): number, onChange?: function(): void, tunerSupported?: function(): boolean, getJson?: any, fetchFile?: any, radioSaver?: function(): boolean, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, requestGapMs?: number, recordPartBytes?: number, recordStatusMs?: number,
  *   procDir?: string, nodePath?: string, usbRoot?: string, mountsFile?: string, timeshiftChunkBytes?: number,
- *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number, shareStuckMs?: number, oldPlayer?: boolean,
+ *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number, shareStuckMs?: number, oldPlayer?: boolean, allowLoopback?: boolean,
  *   probeFn?: function(string, function({ status: number, contentType: string, url: string, body: string }): void, { sameOriginOnly?: boolean }=): void }} opts
  */
 function init(opts) {
@@ -4464,6 +4483,7 @@ function init(opts) {
   if (opts.luna !== undefined) { lunaFn = opts.luna; radioSound.init({ luna: lunaFn }); }
   radioSaver.init(opts);
   if (opts.nowMs) nowMs = opts.nowMs;
+  if (opts.allowLoopback !== undefined) allowLoopback = opts.allowLoopback === true;
   if (opts.probeFn !== undefined) probeFn = opts.probeFn;
   relayRetryMs = opts.relayRetryMs || RELAY_RETRY_MS;
   relayStallMs = opts.relayStallMs || RELAY_STALL_MS;

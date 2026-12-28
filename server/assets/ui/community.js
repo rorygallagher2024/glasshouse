@@ -241,7 +241,10 @@ async function communityPostInstall(kind, id, title) {
     const d = await r.json();
     if (d && d.needsPermission && Array.isArray(d.permissions) && !permissions) {
       const list = d.permissions.map(p => '• ' + addonPermissionText(p)).join('\n');
-      if (!confirm(t('addons.permConfirm', '{name} asks to:\n\n{list}\n\nIt can only do this while it is open on the TV. Install it?', { name: title || id, list }))) return false;
+      const prompt = d.permissions.includes('sourceChanges')
+        ? t('addons.permConfirmBg', '{name} asks to:\n\n{list}\n\nMost of this applies only while it is open on the TV; source-change hooks can also run it in the background. Install it?', { name: title || id, list })
+        : t('addons.permConfirm', '{name} asks to:\n\n{list}\n\nIt can only do this while it is open on the TV. Install it?', { name: title || id, list });
+      if (!confirm(prompt)) return false;
       permissions = d.permissions;
       continue;
     }

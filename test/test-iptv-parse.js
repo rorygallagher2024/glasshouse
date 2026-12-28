@@ -302,9 +302,15 @@ console.log('  ✓ keys: the full URL first, a unique hint for a rotated token, 
 assert.equal(parse.imageType(toBuffer([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0, 0, 0, 0, 0])), 'image/png');
 assert.equal(parse.imageType(toBuffer('<html><body></body></html>')), null);
 assert.equal(parse.safeDerivedUrl('https://l.example/a.png'), true);
+assert.equal(parse.safeDerivedUrl('http://192.168.1.10:8001/logo.png'), true, 'private LAN addresses stay allowed');
 assert.equal(parse.safeDerivedUrl('http://user:pw@l.example/a.png'), false);
 assert.equal(parse.safeDerivedUrl('file:///etc/passwd'), false);
-console.log('  ✓ initials, logo types by their bytes, and derived links without credentials');
+['http://127.0.0.1:8080/api/caps', 'http://localhost:8080/x', 'http://sub.localhost/x',
+  'http://[::1]:8080/x', 'http://0.0.0.0:8080/x', 'http://2130706433:8080/x',
+  'http://0x7f000001/x', 'http://0177.0.0.1/x'].forEach(function (u) {
+  assert.equal(parse.safeDerivedUrl(u), false, 'loopback refused: ' + u);
+});
+console.log('  ✓ initials, logo types by their bytes, and derived links without credentials or loopback');
 
 // Event channels: the start and the title out of a channel's name.
 (function () {

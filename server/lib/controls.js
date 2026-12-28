@@ -91,6 +91,7 @@ var LIST_KEY = 787;
 
 // Whether the paired remote sends its Guide button's press and hold the other way round (lib/remotekeys).
 var guideSwappedFn = function () { return false; };
+var expectEnergySavingFn = function () {};
 
 // What one Keyboard Text entry may insert into the focused field.
 var KEYBOARD_TEXT_MAX = 100;
@@ -779,6 +780,7 @@ function doControl(action, value, cb, verifyRouting) {
         return cb({ ok: false, error: 'energy saving must be one of ' + ENERGY_SAVING_VALUES.join(', ') });
       }
       var writeStep = function (done) {
+        expectEnergySavingFn();
         luna('com.webos.service.settings/setSystemSettings', {
           category: 'picture',
           settings: { energySaving: energySaving, energySavingModified: 'true' }
@@ -2045,6 +2047,7 @@ function init(opts) {
   if (opts.config) config = opts.config;
   paceVolumeStep = opts.paceVolumeStep;
   if (opts.guideSwapped) guideSwappedFn = opts.guideSwapped;
+  if (opts.expectEnergySaving) expectEnergySavingFn = opts.expectEnergySaving;
   if (opts.writeSettings) writeSettingsFn = opts.writeSettings;
   if (opts.pointerChanged) pointerChangedFn = opts.pointerChanged;
   if (opts.outputPreferenceChanged) outputPreferenceChangedFn = opts.outputPreferenceChanged;
