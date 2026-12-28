@@ -1207,7 +1207,7 @@
  "home.info.beforeLabel": {"from": "Text before", "text": "Önceki metin"},
  "home.info.customise": {"from": "Customise", "text": "Özelleştir"},
  "home.info.date": {"from": "{day} {month}", "text": "{day} {month}"},
- "home.info.entitiesDesc": {"from": "Each line shows one Home Assistant entity, read every 30 seconds while Home is on screen. A date reads as today, tomorrow or a weekday, and a number has its unit.", "text": "Her satır bir Home Assistant varlığını gösterir; Home ekrandayken 30 saniyede bir okunur. Tarih bugün, yarın veya bir gün adı olarak, sayı ise birimiyle gösterilir."},
+ "home.info.entitiesDesc": {"from": "Each line shows one Home Assistant entity, read while Home is on screen. A date reads as today, tomorrow or a weekday, and a number has its unit.", "text": "Her satır bir Home Assistant varlığını gösterir; Home ekrandayken okunur. Tarih bugün, yarın veya bir gün adı olarak, sayı ise birimiyle gösterilir."},
  "home.info.fromEntities": {"from": "Entities you pick", "text": "Seçtiğiniz varlıklar"},
  "home.info.fromHa": {"from": "Sent by an automation", "text": "Bir otomasyon tarafından gönderilir"},
  "home.info.full": {"from": "Four lines at most: remove one to add another.", "text": "En fazla dört satır: başka birini eklemek için birini kaldırın."},

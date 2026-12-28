@@ -1278,7 +1278,7 @@
  "home.info.beforeLabel": {"from": "Text before", "text": "Tekstas prieš"},
  "home.info.customise": {"from": "Customise", "text": "Tinkinti"},
  "home.info.date": {"from": "{day} {month}", "text": "{month}-{day}"},
- "home.info.entitiesDesc": {"from": "Each line shows one Home Assistant entity, read every 30 seconds while Home is on screen. A date reads as today, tomorrow or a weekday, and a number has its unit.", "text": "Kiekvienoje eilutėje rodomas vienas Home Assistant objektas, nuskaitomas kas 30 sekundžių, kol rodomas pradžios ekranas. Data rodoma kaip „šiandien“, „rytoj“ arba savaitės diena, o skaičius – su matavimo vienetu."},
+ "home.info.entitiesDesc": {"from": "Each line shows one Home Assistant entity, read while Home is on screen. A date reads as today, tomorrow or a weekday, and a number has its unit.", "text": "Kiekvienoje eilutėje rodomas vienas Home Assistant objektas, nuskaitomas, kol rodomas pradžios ekranas. Data rodoma kaip „šiandien“, „rytoj“ arba savaitės diena, o skaičius – su matavimo vienetu."},
  "home.info.fromEntities": {"from": "Entities you pick", "text": "Jūsų pasirinkti objektai"},
  "home.info.fromHa": {"from": "Sent by an automation", "text": "Siunčia automatizacija"},
  "home.info.full": {"from": "Four lines at most: remove one to add another.", "text": "Daugiausia keturios eilutės: pašalinkite vieną, kad pridėtumėte kitą."},
