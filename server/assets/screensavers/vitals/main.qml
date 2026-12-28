@@ -377,6 +377,7 @@ WebOSWindow {
                             color: win.ink
                             font.family: win.strong; font.pixelSize: 29
                             text: cell.item ? cell.item.title : ""
+                            textFormat: Text.PlainText
                         }
                         Text {
                             x: 36; y: 99; height: 78; width: 322 - bars.width
@@ -385,6 +386,7 @@ WebOSWindow {
                             fontSizeMode: Text.HorizontalFit; minimumPixelSize: 28
                             color: win.ink
                             text: cell.item ? cell.item.value : ""
+                            textFormat: Text.PlainText
                         }
                         Row {
                             id: bars
@@ -407,6 +409,7 @@ WebOSWindow {
                                 elide: Text.ElideRight
                                 color: win.secondary
                                 text: cell.item ? (index ? cell.item.extra : cell.item.line) : ""
+                                textFormat: Text.PlainText
                             }
                         }
                     }

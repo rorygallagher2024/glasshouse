@@ -5678,5 +5678,10 @@
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "Na televizi to nebylo povoleno."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "Na televizi nikdo neodpověděl."},
  "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Takové aplikace mohou v této televizi spustit cokoli, povolte to jen pokud jste to byli vy."},
- "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Přeposílání protokolů zůstalo beze změny. Nastavuje se na kartě Nástroje."}
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Přeposílání protokolů zůstalo beze změny. Nastavuje se na kartě Nástroje."},
+ "srv.mqtt.passwordForUnchecked": {"from": "Enter the password too when you switch the certificate check off.", "text": "Při vypnutí ověřování certifikátu zadejte také heslo."},
+ "srv.ha.tokenForUnchecked": {"from": "Enter the token too when you switch the certificate check off.", "text": "Při vypnutí ověřování certifikátu zadejte také token."},
+ "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Odpovězte na otázku na televizi a zkuste to znovu."},
+ "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Posílat hlasové požadavky do tohoto Home Assistant?"},
+ "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "Adresa {address} je nová. Odesílá se na ni to, co řeknete s tlačítkem mikrofonu, povolte ji jen pokud jste ji nastavili vy."}
 }

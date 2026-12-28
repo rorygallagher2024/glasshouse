@@ -382,6 +382,7 @@ function createMockRes(cb) {
   assert.strictEqual(errors({ host: ' broker.home ', port: 8884, tls: true, username: 'other' }), '');
   assert.ok(/password too/.test(errors({ host: 'other.home', port: 8883, tls: true })), 'another address');
   assert.ok(/password too/.test(errors({ host: 'broker.home', port: 1883 })), 'or in the clear');
+  assert.ok(/password too/.test(errors({ host: 'broker.home', port: 8883, tls: true, tlsRejectUnauthorized: false })), 'or with the certificate unchecked');
   assert.strictEqual(errors({ host: 'other.home', password: 'new' }), '');
   assert.strictEqual(errors({ host: 'other.home', password: '' }), '', 'or none');
   assert.strictEqual(errors({ host: '', enabled: false }), '', 'the address can be cleared');

@@ -235,6 +235,7 @@ WebOSWindow {
                 maximumLineCount: 1
                 color: win.inkDim
                 text: win.shownLabel
+                textFormat: Text.PlainText
             }
 
             Item {
@@ -258,6 +259,7 @@ WebOSWindow {
                         maximumLineCount: 1
                         color: win.allDown ? win.inkDim : win.inkAccent
                         text: win.shownValue
+                        textFormat: Text.PlainText
                     }
 
                     Item {
@@ -271,6 +273,7 @@ WebOSWindow {
                             font.pixelSize: Math.round(58 * win.unit)
                             color: win.inkBright
                             text: win.shownUnit
+                            textFormat: Text.PlainText
                         }
                     }
                 }

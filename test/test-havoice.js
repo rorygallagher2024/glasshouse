@@ -629,4 +629,61 @@ step(function (done) {
   });
 });
 
+step(function (done) {
+  // A new Home Assistant address is allowed on the TV before voice goes there.
+  reset();
+  var file = path.join(dir, 'havoice.json');
+  var where = 'https://ha.home:8123', questions = [];
+  var asker = { busy: function () { return false; }, ask: function (q, cb, o) { questions.push({ q: q, o: o }); cb({ ok: true }); } };
+  function boot() {
+    haVoice.init({ luna: luna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, remoteKeys: onKey, stateDir: dir, ask: asker, clearMs: 40 });
+    haVoice.start();
+  }
+  function press(n) { var r = null; haVoice.press(n, function (x) { r = x; }); return r; }
+  function saved() { return JSON.parse(fs.readFileSync(file, 'utf8')); }
+  ha.address = function () { return where; };
+  fs.writeFileSync(file, JSON.stringify({ pipeline: 'p1' }), 'utf8');
+  boot();
+  assert.strictEqual(saved().address, where, 'the address already set up goes on');
+  assert.strictEqual(saved().pipeline, 'p1');
+  assert.ok(press(61).ok);
+  assert.strictEqual(questions.length, 0, 'with no question');
+  haVoice._stop();
+  var ran = runs.length;
+
+  where = 'https://user:secret@other.home:8123/x';
+  assert.strictEqual(press(62).ok, false);
+  assert.strictEqual(runs.length, ran, 'nothing is sent to the new one');
+  assert.strictEqual(questions.length, 1);
+  var first = questions[0];
+  assert.ok(first.o.remoteOnly, 'only the remote can answer');
+  assert.strictEqual(first.q.options[first.q.focus].id, 'refuse');
+  assert.ok(/^other\.home:8123 /.test(first.q.message), first.q.message);
+  assert.strictEqual(press(63).ok, false);
+  assert.strictEqual(questions.length, 1, 'one question at a time');
+  assert.strictEqual(haVoice.onAskEvent({ id: 'another', event_type: 'answer', choice: 'allow' }), false);
+  assert.strictEqual(haVoice.onAskEvent({ id: first.q.id, event_type: 'answer', choice: 'refuse' }), true);
+  assert.strictEqual(press(64).ok, false);
+  assert.strictEqual(questions.length, 2, 'asked again after a no');
+  // Changed again while the question is up: the answer is for the address it named.
+  where = 'https://third.home';
+  haVoice.onAskEvent({ id: questions[1].q.id, event_type: 'answer', choice: 'allow' });
+  assert.strictEqual(press(65).ok, false, 'an answer about another address does not count');
+  haVoice.onAskEvent({ id: questions[2].q.id, event_type: 'answer', choice: 'allow' });
+  assert.ok(press(66).ok, 'allowed, it goes there');
+  haVoice._stop();
+  boot();
+  assert.ok(press(67).ok, 'also after a restart');
+  runs[runs.length - 1].onEvent({ type: 'stt-end', data: { stt_output: { text: 'what I said' } } });
+  haVoice._stop();
+  console.log('  \u2713 a new Home Assistant address is allowed on the TV first');
+  setTimeout(function () {
+    assert.strictEqual(haVoice.cardState().card, null, 'what was said does not stay');
+    console.log('  \u2713 the last request and answer are cleared');
+    delete ha.address;
+    fs.unlinkSync(file);
+    done();
+  }, 120);
+});
+
 next();

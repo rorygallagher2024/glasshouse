@@ -5732,5 +5732,10 @@
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "Det tilläts inte på TV:n."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "Ingen svarade på TV:n."},
  "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Sådana appar kan köra vad som helst på den här TV:n, så tillåt det bara om det var du."},
- "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Loggvidarebefordran lämnades som den är här. Den ställs in under fliken Verktyg."}
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Loggvidarebefordran lämnades som den är här. Den ställs in under fliken Verktyg."},
+ "srv.mqtt.passwordForUnchecked": {"from": "Enter the password too when you switch the certificate check off.", "text": "Ange även lösenordet när du stänger av certifikatkontrollen."},
+ "srv.ha.tokenForUnchecked": {"from": "Enter the token too when you switch the certificate check off.", "text": "Ange även token när du stänger av certifikatkontrollen."},
+ "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Svara på frågan på TV:n och försök igen."},
+ "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Skicka röstförfrågningar till denna Home Assistant?"},
+ "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} är ny. Det du säger med mikrofonknappen skickas dit, så tillåt det bara om du har ställt in den."}
 }

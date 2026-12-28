@@ -5563,5 +5563,10 @@
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "Yêu cầu không được cho phép trên TV."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "Không có ai trả lời trên TV."},
  "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Những ứng dụng này có thể chạy bất cứ thứ gì trên TV này, chỉ cho phép nếu chính bạn yêu cầu."},
- "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Chuyển tiếp nhật ký được giữ nguyên ở đây. Có thể đặt ở thẻ Công cụ."}
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Chuyển tiếp nhật ký được giữ nguyên ở đây. Có thể đặt ở thẻ Công cụ."},
+ "srv.mqtt.passwordForUnchecked": {"from": "Enter the password too when you switch the certificate check off.", "text": "Hãy nhập cả mật khẩu khi bạn tắt kiểm tra chứng chỉ."},
+ "srv.ha.tokenForUnchecked": {"from": "Enter the token too when you switch the certificate check off.", "text": "Hãy nhập cả token khi bạn tắt kiểm tra chứng chỉ."},
+ "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Hãy trả lời câu hỏi trên TV rồi thử lại."},
+ "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Gửi yêu cầu bằng giọng nói đến Home Assistant này?"},
+ "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} là địa chỉ mới. Những gì bạn nói với nút micrô sẽ được gửi đến đó, chỉ cho phép nếu chính bạn đã thiết lập."}
 }

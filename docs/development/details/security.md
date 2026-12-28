@@ -135,6 +135,7 @@ or without:
 - Home Assistant's address, token and list of entities, and which entities the
   Home Assistant bar works
 - the microphone, unless a button is set to voice
+- a screenshot by pressing its button: only the remote's own press takes one
 - the scopes, without the add-on's permission
 
 An added screen saver is not given the token. Pictures of recent apps and the
@@ -394,7 +395,15 @@ working throughout. `--telnet` forces the old path if you need it.
 Anyone who can publish to the TV's command topics can control it as the
 dashboard does. Two things cannot be sent over MQTT, as they decide who can
 reach the TV: opening the web app debugger to the network, and the dashboard's
-port. The text of notifications and questions is left out of the log.
+port. The text of notifications and questions is left out of the log. A retained
+`powerOff` or `reboot` is ignored, as the broker sends it again at every
+connection.
+
+A saved login is sent only as it was saved: the broker's password and Home
+Assistant's token have to be given again to change the address, or to switch off
+the certificate check. Voice goes to a new Home Assistant address only once
+someone allows it on the TV with the remote, as the dashboard may be open to the
+network. What was said and answered is cleared after 30 seconds.
 
 Worth doing properly, because this is the part that reaches beyond the TV. The
 broker credentials live in `config.json` **on the TV**, and a rooted webOS set

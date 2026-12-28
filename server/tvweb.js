@@ -984,6 +984,7 @@ askQuestion.init({
     // Glasshouse's own question about a release is not Home Assistant's.
     if (updateAsk.onAskEvent(ev)) return;
     if (sideload.onAskEvent(ev)) return;
+    if (haVoice.onAskEvent(ev)) return;
     if (onReminderAnswer(ev)) return;
     if (onAskAnswer) onAskAnswer(ev);
   }
@@ -1131,7 +1132,7 @@ clockFormat.init({ language: CONFIG.tvLanguage, luna: luna, onChange: function (
 // config.json, and the saver only ever sees this server's address.
 haEntity.init({ config: CONFIG, stateDir: __dirname,
   tvMqttId: function () { return (remoteKeys.haVoiceOn() || haVoice.micOn()) && CONFIG.mqtt && CONFIG.mqtt.enabled ? CONFIG.device && CONFIG.device.id : ''; } });
-haVoice.init({ luna: luna, subscription: lunaTransport.Subscription, ha: haEntity, remoteKeys: remoteKeys, stateDir: __dirname,
+haVoice.init({ luna: luna, subscription: lunaTransport.Subscription, ha: haEntity, remoteKeys: remoteKeys, stateDir: __dirname, ask: askQuestion,
   tvSpeaker: tvSpeaker,
   // webOS 11, with no JS key filter: the microphone button from the remote's
   // input device, and the card in the input bar's app (lib/havoice).
@@ -1352,7 +1353,7 @@ homerelay.init({
 });
 
 remotebuttons.init({
-  onPhysicalKey: remoteKeys.handleScreenshotKey,
+  onPhysicalKey: function (code) { if (!controls.justInjected(code)) remoteKeys.handleScreenshotKey(code); },
   relayHolds: homerelay.holds,
   onButton: function (button, code) {
     if (remoteKeys.wasHandedBack(code)) return;

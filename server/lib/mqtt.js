@@ -258,7 +258,8 @@ MiniMQTT.prototype._parse = function() {
         pOffset += 2;   // past the packet identifier
       }
       var payload = packetBody.slice(pOffset).toString('utf8');
-      this.emit('message', topic, payload);
+      // The third: kept by the broker from before this connection, not sent just now.
+      this.emit('message', topic, payload, !!(flags & 0x01));
     }
   }
 };

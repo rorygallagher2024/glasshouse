@@ -22790,5 +22790,25 @@
   "server.backup.logsLeft": {
     "text": "Prosleđivanje dnevnika je ostalo nepromenjeno. Podešava se na kartici Alati.",
     "from": "Log forwarding was left as it is here. It is set on the Tools tab."
+  },
+  "srv.mqtt.passwordForUnchecked": {
+    "text": "Unesite i lozinku kada isključujete proveru sertifikata.",
+    "from": "Enter the password too when you switch the certificate check off."
+  },
+  "srv.ha.tokenForUnchecked": {
+    "text": "Unesite i token kada isključujete proveru sertifikata.",
+    "from": "Enter the token too when you switch the certificate check off."
+  },
+  "srv.haVoice.askFirst": {
+    "text": "Odgovorite na pitanje na TV-u, pa pokušajte ponovo.",
+    "from": "Answer the question on the TV, then try again."
+  },
+  "srv.haVoice.askTitle": {
+    "text": "Slati glasovne zahteve ovom Home Assistant-u?",
+    "from": "Send voice requests to this Home Assistant?"
+  },
+  "srv.haVoice.askMessage": {
+    "text": "{address} je nova adresa. Tamo se šalje ono što kažete uz taster mikrofona, zato dozvolite samo ako ste je vi podesili.",
+    "from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up."
   }
 }

@@ -5678,5 +5678,10 @@
  "apps.sideload.ask.refused": {"from": "It was not allowed on the TV.", "text": "TV'de izin verilmedi."},
  "apps.sideload.ask.unanswered": {"from": "Nobody answered on the TV.", "text": "TV'de kimse yanıt vermedi."},
  "srv.sideload.messageTv": {"from": "Such apps can run anything on this TV, so allow it only if this was you.", "text": "Bu tür uygulamalar bu TV'de her şeyi çalıştırabilir; yalnızca bunu siz istediyseniz izin verin."},
- "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Günlük yönlendirme burada olduğu gibi bırakıldı. Araçlar sekmesinden ayarlanır."}
+ "server.backup.logsLeft": {"from": "Log forwarding was left as it is here. It is set on the Tools tab.", "text": "Günlük yönlendirme burada olduğu gibi bırakıldı. Araçlar sekmesinden ayarlanır."},
+ "srv.mqtt.passwordForUnchecked": {"from": "Enter the password too when you switch the certificate check off.", "text": "Sertifika denetimini kapatırken parolayı da girin."},
+ "srv.ha.tokenForUnchecked": {"from": "Enter the token too when you switch the certificate check off.", "text": "Sertifika denetimini kapatırken belirteci de girin."},
+ "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "TV'deki soruyu yanıtlayıp yeniden deneyin."},
+ "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Sesli istekler bu Home Assistant'a gönderilsin mi?"},
+ "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} yeni. Mikrofon düğmesiyle söyledikleriniz oraya gider; yalnızca siz ayarladıysanız izin verin."}
 }

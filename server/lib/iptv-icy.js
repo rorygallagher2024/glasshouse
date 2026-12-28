@@ -15,6 +15,7 @@ var http = require('http');
 var https = require('https');
 var urlLib = require('url');
 var util = require('./util');
+var keyedRequest = require('./keyedrequest');
 
 var CACHE_TTL_MS = 12000;
 var UNSUPPORTED_TTL_MS = 10 * 60 * 1000;
@@ -93,7 +94,7 @@ function probe(url, cb) {
     for (var i = 0; i < waiters.length; i++) waiters[i](data);
   }
 
-  function requestHop(link, hops) {
+  function requestHop(link, hops, ca) {
     var u = urlLib.parse(link);
     var lib = u.protocol === 'https:' ? https : u.protocol === 'http:' ? http : null;
     if (!lib || !u.hostname) {
@@ -131,8 +132,10 @@ function probe(url, cb) {
     };
     if (lib === https) {
       opts.servername = u.hostname;
-      // Node 0.10/0.12 on webOS 2-5 lacks modern roots (ISRG Root X1); ICY probes send no credentials.
-      if (parseInt(process.versions.node, 10) < 12) opts.rejectUnauthorized = false;
+      // The address can hold a provider's login, so the certificate is checked. The older
+      // Node of webOS 2 to 5 lacks newer roots (ISRG Root X1): refused, it is tried once more
+      // with Glasshouse's own, as lib/keyedrequest does.
+      if (ca) opts.ca = ca;
     }
 
     req = lib.request(opts, function (res) {
@@ -203,7 +206,13 @@ function probe(url, cb) {
       });
     });
 
-    req.on('error', function () {
+    req.on('error', function (e) {
+      var roots = !settled && !ca && lib === https && keyedRequest.certificateRefused(e) && keyedRequest.bundledRoots();
+      if (roots) {
+        settled = true;
+        clearTimeout(timer);
+        return requestHop(link, hops, roots);
+      }
       stop({ ok: true, supported: false, raw: '', artist: '', title: '', bitrate: 0 }, false);
     });
     req.end();

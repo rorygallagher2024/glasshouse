@@ -123,6 +123,7 @@ Item {
 
             Text {
                 id: where
+                textFormat: Text.PlainText
                 width: parent.width
                 color: "#a9a9b1"
                 font.pixelSize: 18 * np.s
@@ -132,6 +133,7 @@ Item {
             }
             Text {
                 id: title
+                textFormat: Text.PlainText
                 width: parent.width
                 color: "#f4f4f6"
                 font.pixelSize: 26 * np.s
@@ -140,6 +142,7 @@ Item {
             }
             Text {
                 id: artist
+                textFormat: Text.PlainText
                 width: parent.width
                 color: "#c9c9cf"
                 font.pixelSize: 21 * np.s

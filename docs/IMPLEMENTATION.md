@@ -891,7 +891,10 @@ real release endpoint until one returns usable JSON. A client that does that has
 proved everything that matters. Certificate verification is never disabled: what
 comes back runs as root on the next restart. If verification fails, the download
 fails immediately and is not passed to subsequent clients, preventing fallbacks
-to BusyBox `wget` implementations that bypass TLS certificate checks.
+to BusyBox `wget` implementations that bypass TLS certificate checks. BusyBox's
+`wget` is not used for https at all: 1.24.1 on webOS 4.4.3 takes a self-signed
+certificate, and a broken handshake (curl's 35) would otherwise lead to it. GNU's
+is, told by `wget --version`.
 A curl that fails verification is tried once more with `--cacert
 lib/ca-roots.pem` in place of the TV's own list: ISRG Root X1 and the two
 USERTrust roots, which GitHub's hosts chain to. The API and `github.com` chain

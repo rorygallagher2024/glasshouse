@@ -106,12 +106,37 @@ server.listen(0, '127.0.0.1', function () {
             assert.strictEqual(r4.supported, false);
             assert.strictEqual(hits.plain, 1, 'unsupported station stays cached');
             console.log('  ✓ probe extracts ICY StreamTitle, follows redirects, and caches results');
-            server.close(function () {
-              console.log('test-iptv-icy.js: all passed');
-            });
+            server.close(function () { certificates(); });
           });
         });
       });
     });
   });
 });
+
+// 3. The address can hold a login, so a certificate that does not check out is
+// tried once more with Glasshouse's roots, and then not asked at all.
+function certificates() {
+  var https = require('https');
+  var EventEmitter = require('events').EventEmitter;
+  var real = https.request, asked = [];
+  https.request = function (o) {
+    asked.push(o);
+    var req = new EventEmitter();
+    req.abort = function () {};
+    req.end = function () {
+      setTimeout(function () { var e = new Error('self signed certificate'); e.code = 'DEPTH_ZERO_SELF_SIGNED_CERT'; req.emit('error', e); }, 0);
+    };
+    return req;
+  };
+  icy.probe('https://radio.example/live/user/pass/1', function (r) {
+    https.request = real;
+    assert.strictEqual(r.supported, false);
+    assert.strictEqual(asked.length, 2);
+    assert.strictEqual(asked[0].ca, undefined);
+    assert.ok(/BEGIN CERTIFICATE/.test(asked[1].ca), 'the second try brings Glasshouse\'s roots');
+    assert.ok(asked.every(function (o) { return o.rejectUnauthorized !== false; }), 'never unchecked');
+    console.log('  \u2713 a login in the address goes only to a server whose certificate checks out');
+    console.log('test-iptv-icy.js: all passed');
+  });
+}
