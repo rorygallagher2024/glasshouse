@@ -171,7 +171,7 @@ var CARD_QML = [
   '                NumberAnimation { id: tickIn; target: glyph; property: "draw"; from: 0; to: 1; duration: 360; easing.type: Easing.OutCubic }',
   '                onPaint: {',
   '                    var c = getContext("2d"), w = width, u = w / 56;',
-  '                    c.reset();',
+  '                    c.clearRect(0, 0, width, height);',
   '                    c.strokeStyle = "white"; c.fillStyle = "white";',
   '                    c.lineCap = "round"; c.lineJoin = "round";',
   '                    if (kind === "mic") {',
