@@ -1838,7 +1838,7 @@ function buildEntities(opts) {
           // Home Assistant ignores an event type discovery does not name.
           event_types: remotebuttons.buttonNames().concat(remoteKeys.KEYS.reduce(function (types, key) {
             return types.concat([key.key, key.key + '_hold_start', key.key + '_hold_stop']);
-          }, [])).filter(function (name, index, types) { return types.indexOf(name) === index; }),
+          }, []), ['volume_up', 'volume_down', 'mute']).filter(function (name, index, types) { return types.indexOf(name) === index; }),
           icon: 'mdi:remote'
         }
       },
