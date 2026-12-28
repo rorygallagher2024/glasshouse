@@ -9991,14 +9991,16 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
 /*
  * A screen saver's own settings: each kind of control sends its value, changes
  * made together go in one save, a refused one goes back to what it was, and
- * Undo all changes is offered only while something is changed. The saver's
- * preview page is told of a change as it is made, and cannot reach the server.
+ * Undo all changes is offered only while something is changed. A long list to
+ * tick stays where it was scrolled when it is drawn again. The saver's preview
+ * page is told of a change as it is made, and cannot reach the server.
  */
 async function visitSaverSettings(browser, base, problems) {
   const page = await browser.newPage();
   const fail = message => problems.push('Saver settings: ' + message);
   page.on('pageerror', error => fail(error.message));
-  const own = { metal: 'gold', accent: '#c9a227', size: 85, seconds: true };
+  const own = { metal: 'gold', accent: '#c9a227', size: 85, seconds: true, marks: ['12'] };
+  const marks = Array.from({ length: 24 }, (_, i) => ({ value: String(i + 1), label: { en: 'Mark ' + (i + 1) } }));
   let now = { ...own };
   const writes = [];
   try {
@@ -10013,7 +10015,8 @@ async function visitSaverSettings(browser, base, problems) {
         { key: 'size', type: 'number', slider: true, label: { en: 'Size' }, min: 60, max: 100, step: 5, unit: '%' },
         { key: 'metal', type: 'select', label: { en: 'Metal' }, group, options: [{ value: 'gold', label: { en: 'Gold' } }, { value: 'steel', label: { en: 'Steel' } }] },
         { key: 'accent', type: 'color', label: { en: 'Accent' }, group },
-        { key: 'seconds', type: 'toggle', label: { en: 'Seconds' } }
+        { key: 'seconds', type: 'toggle', label: { en: 'Seconds' } },
+        { key: 'marks', type: 'multiselect', label: { en: 'Marks' }, options: marks }
       ].map(f => ({ ...f, value: now[f.key], default: own[f.key] })) };
       await route.fulfill({ json: data });
     });
@@ -10048,27 +10051,38 @@ async function visitSaverSettings(browser, base, problems) {
     await page.locator('#ss-set-reset').waitFor();
     if (JSON.stringify(writes) !== JSON.stringify([{ metal: 'steel', seconds: false, size: 95 }])) fail('unexpected writes: ' + JSON.stringify(writes));
     if (await page.evaluate(() => document.activeElement.id) !== 'ss-set-size') fail('the slider lost focus when saved');
+    const list = page.getByRole('group', { name: 'Marks' });
+    await list.getByLabel('Mark 24', { exact: true }).check();
+    await list.getByLabel('Mark 20', { exact: true }).check();
+    await previewSays('dial=gold&marks=12,20,24');
+    const scrolled = await list.evaluate(el => el.scrollTop);
+    if (!scrolled) fail('the end of a long list is shown without scrolling it');
+    if (!await waitUntil(page, async () => writes.length === 2 && await page.evaluate(() => !ssSetBusy && ssSetKey_ !== ''))) fail('ticks were not saved together');
+    if (JSON.stringify(writes[1]) !== '{"marks":["12","20","24"]}') fail('the ticks saved ' + JSON.stringify(writes[1]));
+    if (await list.evaluate(el => el.scrollTop) !== scrolled) fail('the list to tick went back to its start when saved');
+    if (await page.evaluate(() => document.activeElement.value) !== '20') fail('the box ticked lost focus when saved');
     await page.locator('#ss-set-accent').fill('#ff0000');
-    if (!await waitUntil(page, async () => writes.length === 2 && await page.locator('#ss-set-accent').inputValue() === '#c9a227')) fail('a refused color stays shown');
+    if (!await waitUntil(page, async () => writes.length === 3 && await page.locator('#ss-set-accent').inputValue() === '#c9a227')) fail('a refused color stays shown');
     await page.locator('#ss-set-reset').click();
     await page.locator('#ss-set-reset').waitFor({ state: 'hidden' });
-    if (Object.values(writes[2]).some(v => v !== null) || await page.locator('#ss-set-metal').inputValue() !== 'gold') fail('undo did not put the values back');
+    if (Object.values(writes[3]).some(v => v !== null) || await list.locator(':checked').count() !== 1 || await page.locator('#ss-set-metal').inputValue() !== 'gold') fail('undo did not put the values back');
   } finally { await page.unrouteAll({ behavior: 'wait' }); await page.close(); }
 }
 
 /*
  * The settings a launcher and an add-on declare: every kind of control saves
- * its value, a slider moved with its keys saves once and keeps the focus, and
- * settings with a heading come after those without.
+ * its value, a slider moved with its keys and boxes ticked one after another
+ * save once, and settings with a heading come after those without.
  */
 async function visitDeclaredSettings(browser, base, problems) {
   const group = { en: 'Tiles' };
-  const own = { size: 100, edge: '#c9a227', clock: true, units: 'c', rows: 2, helper: '' };
+  const own = { size: 100, edge: '#c9a227', clock: true, units: 'c', shown: ['tv'], rows: 2, helper: '' };
   const declared = [
     { key: 'size', type: 'number', slider: true, label: { en: 'Tile size' }, group, min: 80, max: 120, step: 5, unit: '%' },
     { key: 'edge', type: 'color', label: { en: 'Outline' }, group },
     { key: 'clock', type: 'toggle', label: { en: '24-hour clock' } },
     { key: 'units', type: 'select', label: { en: 'Units' }, options: [{ value: 'c', label: { en: 'Celsius' } }, { value: 'f', label: { en: 'Fahrenheit' } }] },
+    { key: 'shown', type: 'multiselect', label: { en: 'Shown' }, options: ['tv', 'music', 'news'].map(value => ({ value, label: { en: value } })) },
     { key: 'rows', type: 'number', label: { en: 'Rows' }, min: 1, max: 4, step: 1 },
     { key: 'helper', type: 'text', label: { en: 'Helper address' }, maxLength: 40 }
   ];
@@ -10104,7 +10118,7 @@ async function visitDeclaredSettings(browser, base, problems) {
       const field = key => box.locator('[data-key="' + key + '"]');
       await field('size').waitFor({ state: 'attached' });
       const order = await box.locator('[data-key]').evaluateAll(els => els.map(el => el.dataset.key).join());
-      if (order !== 'clock,units,rows,helper,size,edge') fail('drawn in the order ' + order);
+      if (order !== 'clock,units,shown,rows,helper,size,edge') fail('drawn in the order ' + order);
       if (await box.locator('.set-head').allTextContents().then(x => x.join()) !== 'Tiles') fail('the heading is missing');
       // Set as a press or a pick would, as the box may be in a closed section.
       const set = (key, value) => field(key).evaluate((el, v) => {
@@ -10126,6 +10140,10 @@ async function visitDeclaredSettings(browser, base, problems) {
       if (await field('size').evaluate(el => el.nextElementSibling.textContent) !== '110%') fail('the slider does not say where it is');
       await saved({ size: 110 }, 'the slider');
       if (writes.length !== before + 1) fail('a slider moved twice saved ' + (writes.length - before) + ' times');
+      const tick = value => field('shown').locator('input[value="' + value + '"]').evaluate(el => el.click());
+      await tick('news'); await tick('music'); await tick('tv');
+      await saved({ shown: ['music', 'news'] }, 'the list to tick');
+      if (writes.length !== before + 2) fail('three boxes ticked saved ' + (writes.length - before - 1) + ' times');
     } finally { await page.unrouteAll({ behavior: 'wait' }); await page.close(); }
   }
 }

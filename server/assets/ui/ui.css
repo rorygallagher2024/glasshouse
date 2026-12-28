@@ -5205,3 +5205,4 @@ html[lang="vi"] .tvm-tile-logo::before {
 .home-ls-text{display:block;width:100%;max-width:440px;margin-top:10px;padding:9px 12px;font:inherit;font-size:14px;color:var(--w100);background:var(--bg);border:1px solid var(--edge);border-radius:var(--r-sm)}
 .home-ls-text:disabled{opacity:.35}
 .home-ls-num{width:110px}
+.prot-main .set-ticks{margin-top:10px;max-width:440px}

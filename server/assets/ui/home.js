@@ -3462,12 +3462,12 @@ function renderLauncherSettings(launcher) {
   if (box.dataset.drawn !== drawn && !box.contains(document.activeElement)) {
     box.dataset.drawn = drawn;
     box.dataset.revision = settings.revision;
-    box.innerHTML = settingRows(settings.fields, 'home-ls-', (i, value) => `homeSaveLauncherSetting(${i}, ${value})`);
+    drawSettings(box, settingRows(settings.fields, 'home-ls-', (i, value) => `homeSaveLauncherSetting(${i}, ${value})`));
   }
   box.querySelectorAll('button,input,select').forEach(el => { el.disabled = !can; });
   end.hidden = false;
   const reset = q('home-launcher-settings-reset');
-  reset.disabled = !can || settings.fields.every(f => f.value === f.default);
+  reset.disabled = !can || !settings.fields.some(settingChanged);
 }
 
 async function homeSaveLauncherSettings(values) {
@@ -3497,7 +3497,7 @@ function homeSaveLauncherSetting(i, value) {
 function homeLauncherSettingsReset() {
   const fields = homeLauncherChosen()?.settings?.fields || [];
   const values = {};
-  fields.forEach(f => { if (f.value !== f.default) values[f.key] = null; });
+  fields.forEach(f => { if (settingChanged(f)) values[f.key] = null; });
   if (Object.keys(values).length) homeSaveLauncherSettings(values);
 }
 

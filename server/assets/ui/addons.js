@@ -39,7 +39,7 @@ function renderAddons() {
   if (box.dataset.drawn === drawn || box.contains(document.activeElement)) return;
   box.dataset.drawn = drawn;
   const can = addonsWritable() && !addonsSaving;
-  box.innerHTML = list.map(a => {
+  drawSettings(box, list.map(a => {
     const dis = can ? '' : 'disabled';
     const acts = [];
     if (a.revoked) {
@@ -50,7 +50,7 @@ function renderAddons() {
         acts.push(`<button type="button" class="pill idle" ${dis} onclick="addonOpen('${esc(a.id)}', '${esc(x.id)}')">${esc(launcherText(x.label))}</button>`);
       });
     }
-    const changed = a.settings.some(f => f.value !== f.default);
+    const changed = a.settings.some(settingChanged);
     const settings = a.settings.length
       ? `<div class="prot-table">${settingRows(a.settings, 'addon-' + a.id + '-', (i, value) => `addonSaveSetting('${esc(a.id)}', ${i}, ${value})`)}</div>
          <div class="comm-actions"><button type="button" class="pill idle" ${can && changed ? '' : 'disabled'}
@@ -73,7 +73,7 @@ function renderAddons() {
       <div class="comm-actions">${acts.join('')}</div>
       ${settings}
     </div>`;
-  }).join('');
+  }).join(''));
 }
 
 function addonById(id) {
@@ -115,7 +115,7 @@ function addonSaveSetting(id, i, value) {
 
 function addonResetSettings(id) {
   const values = {};
-  (addonById(id)?.settings || []).forEach(f => { if (f.value !== f.default) values[f.key] = null; });
+  (addonById(id)?.settings || []).forEach(f => { if (settingChanged(f)) values[f.key] = null; });
   if (Object.keys(values).length) addonSaveSettings(id, values);
 }
 

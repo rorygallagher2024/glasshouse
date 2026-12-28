@@ -11,7 +11,7 @@
     "options": [
       { "id": "gold", "name": "Gold", "value": "dial=gold" },
       { "id": "steel", "name": "Steel", "value": "dial=steel",
-        "settings": { "size": 70, "metal": "steel", "accent": "#9ec9ff", "seconds": false } }
+        "settings": { "size": 70, "metal": "steel", "accent": "#9ec9ff", "seconds": false, "marks": ["12", "6"] } }
     ]
   },
   "settings": [
@@ -19,6 +19,8 @@
       "options": [{ "value": "gold", "label": { "en": "Gold", "fi": "Kulta" } }, { "value": "steel", "label": { "en": "Steel", "fi": "Teräs" } }] },
     { "key": "accent", "type": "color", "label": "Accent", "group": { "en": "Colors", "fi": "Värit" }, "default": "#c9a227" },
     { "key": "size", "type": "number", "slider": true, "label": { "en": "Size", "fi": "Koko" }, "min": 60, "max": 100, "step": 5, "unit": "%", "default": 85 },
-    { "key": "seconds", "type": "toggle", "label": { "en": "Seconds", "fi": "Sekunnit" }, "default": true }
+    { "key": "seconds", "type": "toggle", "label": { "en": "Seconds", "fi": "Sekunnit" }, "default": true },
+    { "key": "marks", "type": "multiselect", "label": { "en": "Marks", "fi": "Merkit" }, "default": ["12"],
+      "options": [{ "value": "12" }, { "value": "3" }, { "value": "6" }, { "value": "9" }] }
   ]
 }
