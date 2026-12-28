@@ -4242,6 +4242,8 @@ button.set-item:where(:enabled):hover{color:var(--w100)}
 #iptv-playing .iptv-ch-now{flex-wrap:wrap;gap:4px 12px;align-items:baseline}
 #iptv-playing .iptv-ch-prog,#iptv-playing .iptv-hero-title{flex:1 1 auto;font:300 clamp(24px,2.2vw,30px)/1.2 Outfit,Onest,sans-serif;
   color:var(--w100);white-space:normal;overflow-wrap:anywhere}
+#iptv-playing .iptv-track-artist{font-size:17px;line-height:1.35;color:var(--w90);overflow-wrap:anywhere}
+#iptv-playing .iptv-hero-title ~ .iptv-ch-now .iptv-ch-prog{font:500 15px/1.4 Manrope,sans-serif;color:var(--w80)}
 #iptv-playing .iptv-ch-bar{margin:2px 0}
 #iptv-playing .iptv-ch-next{white-space:normal;overflow-wrap:anywhere}
 @media(max-width:600px){

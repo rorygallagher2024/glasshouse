@@ -485,6 +485,34 @@ function iptvTvNowPaint(channels) {
   });
 }
 
+// The player checks the station every 15 seconds. Only read the TV's copy.
+let iptvTrackTimer = null;
+function scheduleIptvTrack() {
+  if (iptvTrackTimer || activeTab !== 'iptv') return;
+  iptvTrackTimer = setTimeout(async () => {
+    const visible = () => activeTab === 'iptv' && homeTv && !iptvTvStandby() &&
+      q('iptvpane').dataset.iptvView === 'radio' && q('iptv-playing') && !q('iptv-playing').hidden;
+    const previous = homeTv && homeTv.nowPlaying;
+    try {
+      if (!visible() || document.hidden || tvm.open) return;
+      const state = await homeGet('/api/iptv/nowplaying');
+      if (!visible() || homeTv.nowPlaying !== previous) return;
+      homeTv.nowPlaying = state.nowPlaying;
+      if (!state.nowPlaying || !previous || previous.id !== state.nowPlaying.id) renderIptvWatchGrid();
+      else renderIptvPlaying(Date.now());
+    } catch (e) {
+      // Do not keep an old song on screen if the server is unreachable.
+      if (visible() && previous && previous === homeTv.nowPlaying && previous.track) {
+        delete homeTv.nowPlaying.track;
+        renderIptvPlaying(Date.now());
+      }
+    } finally {
+      iptvTrackTimer = null;
+      if (visible()) scheduleIptvTrack();
+    }
+  }, 15000);
+}
+
 // The channel on the TV stays in view even when a search hides its card.
 function renderIptvPlaying(now) {
   const panel = q('iptv-playing');
@@ -501,6 +529,8 @@ function renderIptvPlaying(now) {
   const { html, progNow } = iptvCardProgramme(channel, now, '');
   const showLogo = channel.logo && (!homeLayout || homeLayout.showTvLogos !== false);
   const title = [channel.number, channel.name].filter(Boolean).join(' · ');
+  if (radio) scheduleIptvTrack();
+  const track = radio && live.track && live.track.title !== channel.name ? live.track : null;
   const indicator = radio
     ? '<span class="iptv-radio-playing" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'
     : '<span class="iptv-dot ok" aria-hidden="true"></span>';
@@ -509,9 +539,11 @@ function renderIptvPlaying(now) {
     <div class="iptv-ch-body">
       <div class="iptv-ch-head">
         <span class="iptv-ch-st on">${indicator}${esc(t('home.tv.watchPlaying', 'Playing'))}</span>
-        ${progNow ? `<span class="iptv-ch-name" translate="no">${esc(title)}</span>` : ''}
+        ${progNow || track ? `<span class="iptv-ch-name" translate="no">${esc(title)}</span>` : ''}
       </div>
-      ${progNow ? '' : `<div class="iptv-hero-title" translate="no">${esc(title)}</div>`}
+      ${track ? `<div class="iptv-hero-title" translate="no">${esc(track.title)}</div>
+        ${track.artist ? `<div class="iptv-track-artist" translate="no">${esc(track.artist)}</div>` : ''}`
+        : progNow ? '' : `<div class="iptv-hero-title" translate="no">${esc(title)}</div>`}
       ${html}
     </div>`;
   if (content !== panel.playingHtml) panel.innerHTML = panel.playingHtml = content;
