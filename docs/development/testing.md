@@ -54,7 +54,7 @@ The Picture tests cover comparisons with LG’s defaults and the saved levels sh
 
 | Workflow | What it checks | When |
 | :-- | :-- | :-- |
-| [`checks.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml) | Code rules, types, translations, the unit tests, the package, and that older versions can update to this one | Every pull request |
+| [`checks.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml) | Code rules, types, translations, entity stability against upstream release tags, the unit tests, the package, and that older versions can update to this one | Every pull request |
 | [`dashboards.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/dashboards.yml) | Every tab and Glasshouse Home, in a real browser against a pretend TV | When the server or its pages change |
 | [`home-assistant.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/home-assistant.yml) | Every entity, with Home Assistant's own code | When the server changes, and weekly |
 | [`docs.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/docs.yml) | This site and its links | When the docs change |

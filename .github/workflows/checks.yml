@@ -21,6 +21,9 @@ jobs:
         with:
           fetch-depth: 0   # the release tags, for the entity stability check
           persist-credentials: false
+      # A fork may not carry the project's release tags.
+      - name: Fetch upstream release tags
+        run: git fetch --force --no-tags https://github.com/rorygallagher2024/glasshouse.git '+refs/tags/v*:refs/tags/v*'
 
       # The TV runs node 0.12, where an ES6 construct is a parse error rather
       # than a degraded feature - the server simply never starts.
