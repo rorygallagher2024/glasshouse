@@ -2578,8 +2578,13 @@ var lastHomeGuideApp = null;
 var lastSwaps = null;
 var lastPiccap = null;
 var lastAddons = null;
+// The buttons read from the remote itself, when last looked: the webOS 11 filter leaves those out.
+var lastRaw = '';
 function availabilityChanged() {
   followHidrawKeys();
+  var fromRemote = hidrawKeys().slice().sort().join(',');
+  if (fromRemote !== lastRaw && nativeFilterAvailable()) applyNativeFilter();
+  lastRaw = fromRemote;
   // A remote that sends its buttons another way round was paired, or gave way to one that does not.
   var swaps = pairedSwaps().join(','), swapsChanged = lastSwaps !== null && swaps !== lastSwaps && nativeFilters !== true;
   lastSwaps = swaps;
@@ -4105,6 +4110,9 @@ function offeredKeys(cb) {
 function migrateLegacyAi() {
   var map = readMap();
   if (!Object.prototype.hasOwnProperty.call(map, 'ai') || Object.prototype.hasOwnProperty.call(map, 'voice')) return;
+  // An AI button read from the remote itself stays where it was recognised.
+  var learned = learnedRadio();
+  if (hidrawKeys().indexOf('ai') !== -1 || (learned && learned.radio.ai)) return;
   map.voice = map.ai;
   delete map.ai;
   try {
@@ -5126,10 +5134,14 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup, isNativeFi
       switchers.concat(inputs, actionChoices(false), loggedActionChoices(), mediaChoices(), captureChoices(), homeChoices(false), barChoices(false, nf), addons).forEach(function (c) { titles[c.id] = c.title; });
       var swaps = native ? [] : pairedSwaps();
       var raw = hidrawKeys();
+      // Actions only a button read from the remote can do; the TV's own keys beside it do not offer them.
+      var rawOnly = [];
       if (native && keys.some(function (k) { return raw.indexOf(k.key) !== -1; })) {
-        media = media.concat(actionChoices().filter(function (a) {
+        var more = actionChoices().filter(function (a) {
           return !media.some(function (choice) { return choice.id === a.id; });
-        }));
+        });
+        rawOnly = more.map(function (a) { return a.id; });
+        media = media.concat(more);
       }
       var out = keys.filter(function (k) { return !coveredBySwap(k, swaps, map, holds); }).map(function (k) {
         // A key set to an add-on since removed or revoked is left to LG (inEffect), and shows so.
@@ -5179,6 +5191,7 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup, isNativeFi
         if (key.nativeSettings) key.noNothing = true;
         if (!native && homeAssistantOn()) key.homeAssistant = true;
         if (screenshotsOn() && !(native ? canCaptureNative(k) : (nf ? nativeCodeFor(k) > 0 : canCaptureKey(k.key)))) key.noCapture = true;
+        if (rawOnly.length && raw.indexOf(k.key) === -1) key.unavailableChoices = (key.unavailableChoices || []).concat(rawOnly);
         if (raw.indexOf(k.key) !== -1) {
           if (k.radioOnly) key.extra = true;
           if (homeAssistantOn()) key.homeAssistant = true;
@@ -5372,7 +5385,7 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
         map = readMap();
         holds = readHolds();
         target = hold ? holds : map;
-        if (hold && !canHold(def, map[def.key])) {
+        if (hold && !canHold(def, map[def.key], isNativeFilter)) {
           return cb({ ok: false, error: msg('srv.remoteKeys.noHold', 'Holding this button cannot be set') });
         }
         target[def.key] = id;
@@ -5950,6 +5963,7 @@ module.exports = {
   getRemoteKeys: getRemoteKeys,
   keyTitles: keyTitles,
   refreshRadio: applyAny,
+  nativeFilterActive: nativeFilterAvailable,
   clearExtras: clearExtras,
   observeHid: function (fn) { if (remoteHid) remoteHid.observe(fn); },
   hidName: function () { return remoteHid && remoteHid.name(); },

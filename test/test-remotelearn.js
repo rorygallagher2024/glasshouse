@@ -45,6 +45,18 @@ expectPress(undefined, function () { click('VOICE'); }, function (r) {
   webos = '10.3.1';
 });
 expectPress(undefined, function () { click('VOICE'); }, function (r) { assert.strictEqual(r.key, 'voice'); });
+steps.push(function () {
+  var before = webos;
+  webos = '11.2.0';
+  opts.nativeFilter = function () { return true; };
+  remote.listen(undefined, function (r) {
+    assert.strictEqual(r.key, 'voice', 'with the native key filter the microphone is itself on webOS 11');
+    delete opts.nativeFilter;
+    webos = before;
+    next();
+  });
+  click('VOICE');
+});
 expectPress(undefined, function () { onNative(207); }, function (r) { assert.strictEqual(r.title, 'Play'); });
 expectPress(undefined, function () { onNative(412); }, function (r) { assert.strictEqual(r.title, 'Back', 'the Back code of an LG remote'); });
 expectPress(undefined, function () { radio(130); }, function (r) {

@@ -14,9 +14,13 @@ function rkSetAdjust(on) {
 
 function fitRemoteLabels(handset) {
   for (const label of handset.querySelectorAll('.rk-custom')) {
-    for (let size = 16; size > 6 && label.offsetHeight > label.parentNode.clientHeight - 2; size--) {
+    // Measured with words kept whole, so that a short name shrinks instead of breaking in the middle.
+    label.style.overflowWrap = 'normal';
+    for (let size = 16; size > 6 && (label.offsetHeight > label.parentNode.clientHeight - 2 ||
+      label.scrollWidth > label.parentNode.clientWidth - 6); size--) {
       label.style.fontSize = (size - 1) + 'px';
     }
+    label.style.overflowWrap = '';
   }
 }
 
@@ -28,7 +32,7 @@ function renderRemotePlace(panel, cap) {
     <span><strong id="rk-action-${id}">${esc(title)}</strong><span class="sub" id="rk-hint-${id}">${esc(hint)}</span></span>
     <svg class="rk-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>`;
   if (cap.dataset.moved) panel.insertAdjacentHTML('beforeend', `<p class="sub">${esc(t('remote.adjust.moved',
-    '{key} is learned at the place of {place}.', { key: rkKeyName(cap.dataset.press), place: cap.dataset.moved }))}</p>`);
+    'On your remote, {key} sits where the drawing shows {place}.', { key: rkKeyName(cap.dataset.press), place: cap.dataset.moved }))}</p>`);
   panel.insertAdjacentHTML('beforeend', `<p class="sub">${esc(t('remote.adjust.question', 'What is wrong here?'))}</p><div class="rk-edit-actions">
     ${extra ? '' : action('learn', 'rkLearnPlace()', '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>',
       t('remote.profile.bind', 'A different button is here'), t('remote.profile.bindDesc', 'Press it on your remote.'))}
@@ -191,10 +195,15 @@ function rkShowObserver(title, testing) {
 }
 
 // From a recognised press straight to what that button does.
+// The button for a key on the drawing or among the extra buttons, where it has one.
+function rkDrawnKey(key) {
+  return document.querySelector(`#rk-handset button[data-press="${CSS.escape(key)}"], #rk-extra-list button[data-press="${CSS.escape(key)}"]`);
+}
+
 function rkConfigure(key) {
   rkStopListening();
   if (rkAdjusting()) rkSetAdjust(false);
-  const cap = document.querySelector(`#rk-handset button[data-press="${CSS.escape(key)}"], #rk-extra-list button[data-press="${CSS.escape(key)}"]`);
+  const cap = rkDrawnKey(key);
   if (!cap) return;
   rkMapClick(cap);
   q('rk-inspector').scrollIntoView({block:'nearest'});
@@ -228,11 +237,11 @@ function rkTestButtons() {
     const name = key && ((matches[0] || {}).title || (rkData.keys.find(k => k.key === key) || {}).title || data.title || key);
     const at = matches[0] && matches[0].dataset.moved;
     status.textContent = rkPressMessage(data) || (at ?
-      t('remote.learn.moved', 'Recognised: {key}, learned at the place of {place}', { key: rkKeyName(key), place: at }) :
+      t('remote.learn.moved', 'Recognised: {key}. It sits where the drawing shows {place}.', { key: rkKeyName(key), place: at }) :
       t('remote.learn.recognised', 'Recognised: {key}', { key: name }));
     if (key || data.number || data.unknown) {
       const configure = q('rk-test-configure');
-      configure.hidden = !key || !!data.number || !rkMapBox(key);
+      configure.hidden = !key || !!data.number || !rkMapBox(key) || !rkDrawnKey(key);
       configure.onclick = () => rkConfigure(key);
     }
     rkFitTest();

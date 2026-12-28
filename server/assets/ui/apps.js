@@ -854,7 +854,9 @@ function renderRemoteMap() {
   const layoutEdit = (remotes && remotes.layout) || {};
   const positions = layoutEdit.positions || {};
   const labels = layoutEdit.labels || {};
+  const faces = {}; // what each key looks like on the drawing, to show it wherever it was learned
   const cap = (place, face, label = '', extra = false) => {
+    faces[place] = face;
     const key = rkPlacedKey(place, positions);
     const box = rkMapBox(key);
     const own = labels[place];
@@ -962,6 +964,11 @@ function renderRemoteMap() {
   stack.insertAdjacentHTML('beforebegin', `<div class="rk-diagram">${body}${legend}${ask}</div>`);
   stack.insertAdjacentHTML('afterbegin', '<div id="rk-inspector"></div>');
   const handset = q('rk-handset');
+  // A moved key wears its own symbol; one that has none, or a name of its own, keeps the text.
+  for (const moved of handset.querySelectorAll('.rk-moved')) {
+    const face = faces[moved.dataset.press];
+    if (!labels[moved.dataset.remotePlace] && face && face !== '<i></i>') moved.innerHTML = face;
+  }
   const caps = [...handset.querySelectorAll('button'), ...extraList.querySelectorAll('button')];
   const selected = caps.find(cap => cap.dataset.remotePlace === rkPlace);
   // Nothing is chosen until the person chooses it.

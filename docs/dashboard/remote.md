@@ -28,6 +28,8 @@ Where the drawing does not match the remote, press **Adjust** below it, then sel
 * **It is labelled differently:** type the name printed on the remote.
 * **As recognised:** undo both. Assignments stay.
 
+A button that sits somewhere else on your remote than in the drawing is shown at that spot, with its own symbol and a dashed outline. After a press is recognised, Glasshouse asks what the button is called. A button that cannot be reassigned says so when tapped, and a recognised one has **Reset recognition** on its card.
+
 **Learn an extra button** adds a button missing from the picture. It is assigned like any other, under **Other keys**. Removing it also removes its assignments.
 
 **Button recognition** opens a full-screen view that flashes each recognised button. **Configure this button** jumps to its assignments; **Done** returns to them.

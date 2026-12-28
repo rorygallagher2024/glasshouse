@@ -104,14 +104,17 @@ function create(opts) {
     if (value !== null && !valid(value)) return { ok: false, error: 'invalid' };
     value = value && clean(value);
     try {
+      // Which extra buttons lose their place, worked out before the file changes.
+      var gone = [];
       if (opts.clearExtras && entry) {
-        // Clear the old actions before making a different button occupy the slot.
         var sameRemote = value && value.names[0] === entry.names[0] && value.firmware === entry.firmware;
-        opts.clearExtras(extras.filter(function (key) {
+        gone = extras.filter(function (key) {
           return entry.radio[key] && (!sameRemote || value.radio[key] !== entry.radio[key]);
-        }));
+        });
       }
       write(file, value, 384, true);
+      // Only a layout that was saved takes their actions with it.
+      if (opts.clearExtras && entry) opts.clearExtras(gone);
     } catch (e) { return { ok: false, error: 'save' }; }
     entry = value;
     opts.changed();
@@ -182,7 +185,8 @@ function create(opts) {
     function result() {
       if (native === NUMBER || (received && /^num[0-9]$/.test(received.key || ''))) return finish({ ok: true, number: true });
       var signal = native && native !== '?' ? native : !native && received && received.key;
-      if (signal === 'voice' && parseInt(opts.about().webos, 10) >= 11) signal = 'ai';
+      // webOS 11 offers the microphone as its AI key, unless the native key filter offers it as itself.
+      if (signal === 'voice' && parseInt(opts.about().webos, 10) >= 11 && !(opts.nativeFilter && opts.nativeFilter())) signal = 'ai';
       if (key === undefined && (!addExtra || signal)) return finish({ ok: true, key: signal || undefined, unknown: !signal,
         title: keys[signal] ? keys[signal].title : BASIC[signal] });
       var model = (received && received.model) || reportedModel || selected;

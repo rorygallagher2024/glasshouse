@@ -850,6 +850,7 @@ var remoteFirmware = null;
 if (!CLI_MODE) remoteLearn.init({
   stateDir: __dirname, keys: remoteKeys.KEYS, changed: remoteKeys.refreshRadio, clearExtras: remoteKeys.clearExtras,
   observeHid: remoteKeys.observeHid, evdevKey: remoteKeys.evdevKey,
+  nativeFilter: remoteKeys.nativeFilterActive,
   name: function () {
     var paired = telemetry.remoteInfo();
     return (paired && paired.model) || remoteKeys.hidName();
