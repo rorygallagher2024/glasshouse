@@ -57,6 +57,7 @@ function resetTv() {
     servicesTurnedOn: [],
     guideRestarts: 0,
     homeOpensBar: false,
+    failHomeBarOnce: false,
     adjustCalls: []
   };
 }
@@ -85,6 +86,10 @@ function luna(uri, params, cb) {
     r.appId = tv.foreground;
   } else if (uri === 'com.webos.applicationManager/launch') {
     tv.launches.push(params);
+    if (params.id === 'com.tvweb.homebar' && tv.failHomeBarOnce) {
+      tv.failHomeBarOnce = false;
+      r = { returnValue: false, errorText: 'not installed' };
+    }
   } else if (uri === 'com.webos.service.networkinput/test/sendKeyCode') {
     tv.sentKeys.push(params.keyCode);
   } else if (uri === 'com.webos.service.tvpower/power/getPowerState') {
@@ -311,20 +316,32 @@ rk.ensure(function (ok) {
                                                                       assert.strictEqual(rk.nativeHomeBar(), true);
                                                                       assert.strictEqual(rk.nativeHomeBarOn(), true);
                                                                       sendEv(773, 0, function () {
-                                                                        assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.tvweb.homebar');
+                                                                        var homeBarLaunch = tv.launches[tv.launches.length - 1];
+                                                                        assert.strictEqual(homeBarLaunch.id, 'com.tvweb.homebar');
+                                                                        assert.strictEqual(homeBarLaunch.params.home, 'com.webos.app.home');
                                                                         setTimeout(function () {
                                                                           sendEv(773, 1, function () {
                                                                             assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.webos.app.home');
-                                                                            console.log('  ✓ dispatch works for apps, add-ons, nothing, screenOff, powerOff, bars, brightness, holds, HA, and Home Bar');
 
-                                                                            // Restore cleans up keyFiltersCpp, config, runtime .so, and remotekeys.json
-                                                                            rk.restore(function (okR) {
-                                                                              assert.strictEqual(okR, true);
-                                                                              assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
-                                                                              assert.strictEqual(nkf.hasRuntimeFiles(), false);
-                                                                              assert.strictEqual(fs.existsSync(cfgPath), false);
-                                                                              assert.strictEqual(fs.existsSync(path.join(stateDir, 'remotekeys.json')), false);
-                                                                              cleanup();
+                                                                            // Self-heal reinstalls com.tvweb.homebar if launch fails after restore-keys
+                                                                            tv.failHomeBarOnce = true;
+                                                                            var barsBefore = tv.bars.length;
+                                                                            sendEv(773, 0, function () {
+                                                                              assert.ok(tv.bars.slice(barsBefore).indexOf('install:home') !== -1, 'reinstalls missing homebar');
+                                                                              assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.tvweb.homebar');
+                                                                              sendEv(773, 1, function () {
+                                                                                console.log('  ✓ dispatch works for apps, add-ons, nothing, screenOff, powerOff, bars, brightness, holds, HA, and Home Bar');
+
+                                                                                // Restore cleans up keyFiltersCpp, config, runtime .so, and remotekeys.json
+                                                                                rk.restore(function (okR) {
+                                                                                  assert.strictEqual(okR, true);
+                                                                                  assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
+                                                                                  assert.strictEqual(nkf.hasRuntimeFiles(), false);
+                                                                                  assert.strictEqual(fs.existsSync(cfgPath), false);
+                                                                                  assert.strictEqual(fs.existsSync(path.join(stateDir, 'remotekeys.json')), false);
+                                                                                  cleanup();
+                                                                                });
+                                                                              });
                                                                             });
                                                                           });
                                                                         }, 150);

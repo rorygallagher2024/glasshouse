@@ -303,6 +303,7 @@ var nativeHomeHoldTimer = null;
 var nativeHoldMs = KEY_HOLD_MS;
 var nativeHomeHoldMs = HOME_BAR_HOLD_MS;
 var nativeInfoPress = 0;
+var nativeHomeBarRepairing = false;
 
 function clearNativeTimers() {
   Object.keys(nativeHoldTimers).forEach(function (c) { clearTimeout(nativeHoldTimers[c]); });
@@ -766,6 +767,7 @@ function init(opts) {
   nativeHoldMs = opts.nativeHoldMs || KEY_HOLD_MS;
   nativeHomeHoldMs = opts.nativeHomeHoldMs || HOME_BAR_HOLD_MS;
   nativeInfoPress = 0;
+  nativeHomeBarRepairing = false;
   handBackFn = opts.injectKey || null;
   appSwitcher.configure(idsInUse());
   guidePatch.init({ stateDir: stateDir, library: opts.guideLibrary, systemUiLibrary: opts.systemUiLibrary, preProcessLibrary: opts.preProcessLibrary,
@@ -3856,7 +3858,7 @@ function screenOff(button, again) {
     if (!(r && r.returnValue)) return console.log('remotekeys: ' + button + ' could not turn the screen off');
     screenOffAt = Date.now();
     if (nativeFilters === true) SCREEN_OFF_REAPPLY_MS.forEach(function (ms) {
-      setTimeout(function () { applyNative(function () {}); }, ms);
+      setTimeout(function () { (nativeFilterAvailable() ? applyFilterTable : applyNative)(function () {}); }, ms);
     });
     if (again) return;
     var pressedAt = lastPress[button];
@@ -4125,8 +4127,22 @@ function handleNativeHomeEvent(ev) {
   if (!lunaFn) return;
   if (ev === 0) {
     var press = Date.now();
-    (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: HOME_BAR, params: { glasshouse: 'bar', press: press } }, function () {});
-    barPress.pressed(HOME_BAR, press);
+    var homeArg = homeToBar() && !homeBarLauncherFn() ? HOME_APP : '';
+    var params = { glasshouse: 'bar', press: press };
+    if (homeArg) params.home = homeArg;
+    (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: HOME_BAR, params: params }, function (r) {
+      if (r && r.returnValue) return;
+      console.log('remotekeys: Home could not open ' + HOME_BAR + ': ' + ((r && (r.errorText || r.errorCode)) || 'no answer'));
+      if (!homeBarAppFn || nativeHomeBarRepairing) return;
+      nativeHomeBarRepairing = true;
+      homeBarAppFn('install', function (inst) {
+        nativeHomeBarRepairing = false;
+        if (!(inst && inst.ok)) return;
+        if (homeBarKeySetFn) homeBarKeySetFn();
+        (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: HOME_BAR, params: params }, function () {});
+      });
+    });
+    barPress.pressed(HOME_BAR, press, homeArg);
     if (nativeHomeHoldTimer) clearTimeout(nativeHomeHoldTimer);
     nativeHomeHoldTimer = setTimeout(function () {
       nativeHomeHoldTimer = null;
