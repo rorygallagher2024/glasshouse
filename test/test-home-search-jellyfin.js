@@ -1,6 +1,6 @@
 /* Glasshouse Home's search with Jellyfin servers saved: their films and
- * series join LG's titles on Litefin, a title on both as one, and open in
- * Litefin at the server's own id. The keys are kept on the TV and never shown.
+ * series join LG's titles on Litefin or AIOStreams, a title on both as one, and open
+in the app at the server's own id. The keys are kept on the TV and never shown.
  * Strict ES5: also runs on node 0.10. */
 var assert = require('assert');
 var fs = require('fs');

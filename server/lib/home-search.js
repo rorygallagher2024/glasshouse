@@ -514,7 +514,7 @@ function open(body, cb) {
 // A Jellyfin app opens at the server's own id, with nothing to look up at LG.
 function openOnJellyfin(app, title, cb) {
   var itemId = title.apps[app];
-  console.log('home: search opens ' + app + ' at Jellyfin item ' + itemId);
+  console.log('home: search opens ' + app + ' at Jellyfin item ' + String(itemId).split('?')[0]);
   luna('com.webos.applicationManager/launch', { id: app, params: jellyfin.launchParams(app, itemId, title.title) }, function (r) {
     if (!r || !r.returnValue) return cb({ ok: false, error: msg('srv.home.launchRefused', 'the TV would not open it') });
     openedFn(app);

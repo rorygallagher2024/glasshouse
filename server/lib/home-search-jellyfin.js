@@ -11,6 +11,9 @@
  * to 64 letters, digits and dashes. Jellyfin's ids are 32 hex digits.
  * Checked on a C3 (webOS 11.2) against Jellyfin 10.11, December 2026.
  *
+ * AIOStreams opens one from { link: aiostreams://item/<id>?server=<address> },
+ * in a version that takes links; none is released yet.
+ *
  * The keys are kept on the TV and never sent back to the dashboards: they
  * are shown each server's address and name only.
  *
@@ -182,7 +185,7 @@ function entries(base, reply) {
       var copy = {};
       Object.keys(e).forEach(function (k) { copy[k] = e[k]; });
       copy.app = app;
-      if (app === 'io.github.viren070.aiostreams') copy.itemId = 'aiostreams://item/' + e.itemId + '?server=' + encodeURIComponent(base);
+      if (app === 'io.github.viren070.aiostreams') copy.itemId = 'aiostreams://item/' + e.itemId + '?server=' + encodeURIComponent(base.replace(/\/\/[^\/]*@/, '//'));
       out.push(copy);
     });
   });
