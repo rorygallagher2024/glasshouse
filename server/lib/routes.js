@@ -255,6 +255,51 @@ var uiLater = false;
 var uiCacheDir = null;
 var UI_MISSING = 'ui.html';   // the file named by the missing-assets page
 var ASSET_CACHE = {};
+// Only etags and a bounded LRU of gzipped network copies stay in RAM; raw
+// buffers are read from the OS page cache instead of pinned indefinitely.
+var DEFAULT_ASSET_GZ_MAX = 1024 * 1024;
+var assetGzMaxBytes = DEFAULT_ASSET_GZ_MAX;
+var assetGzBytes = 0;
+var assetGzOrder = [];
+
+function resetAssetCache() {
+  ASSET_CACHE = {};
+  assetGzBytes = 0;
+  assetGzOrder = [];
+}
+
+function touchAssetGz(file) {
+  var idx = assetGzOrder.indexOf(file);
+  if (idx !== -1) assetGzOrder.splice(idx, 1);
+  assetGzOrder.push(file);
+}
+
+function cacheAssetGz(file, entry, gz) {
+  var prevIdx = assetGzOrder.indexOf(file);
+  if (prevIdx !== -1) {
+    if (entry.gz) assetGzBytes -= entry.gz.length;
+    assetGzOrder.splice(prevIdx, 1);
+  }
+  if (gz === null) {
+    entry.gz = null;
+    return;
+  }
+  if (!gz || gz.length > assetGzMaxBytes) {
+    entry.gz = undefined;
+    return;
+  }
+  while (assetGzOrder.length && assetGzBytes + gz.length > assetGzMaxBytes) {
+    var oldFile = assetGzOrder.shift();
+    var oldEntry = ASSET_CACHE[oldFile];
+    if (oldEntry && oldEntry.gz) {
+      assetGzBytes -= oldEntry.gz.length;
+      oldEntry.gz = undefined;
+    }
+  }
+  entry.gz = gz;
+  assetGzOrder.push(file);
+  assetGzBytes += gz.length;
+}
 
 // What tvweb.js passes to init(). Called as given: a module left unwired fails
 // at the call, where it shows, rather than answering with empty data.
@@ -2038,55 +2083,78 @@ function handleStaticRoute(req, res, u, pathname) {
     var fresh = playlistAsset || ext === '.html' || ext === '.json' ||
       ((ext === '.js' || ext === '.css') && !/(^|[\/\\])vendor[\/\\]/.test(file));
     var cacheHdr = fresh ? 'no-cache' : 'public, max-age=86400';
-    var respondWithEntry = function (entry) {
-      var etag = entry.etag || '"' + (displayVersionStr || '1') + '-' + entry.raw.length.toString(16) + '"';
+    var assetHeadersFor = function (etag) {
       var assetHeaders = { 'ETag': etag, 'Cache-Control': cacheHdr };
       // Packaged TV overlay apps (file://) load bundled fonts over loopback.
       if (ext === '.ttf' && fromTV(req)) assetHeaders['Access-Control-Allow-Origin'] = '*';
       if (compressible) assetHeaders['Vary'] = 'Accept-Encoding';
-      if (req.headers && req.headers['if-none-match'] === etag) {
-        res.writeHead(304, assetHeaders);
-        return res.end();
-      }
-      /*
-       * Only for a browser elsewhere on the network. The TV's own pages come
-       * over loopback, where fewer bytes save nothing, and gzipSync holds this
-       * thread: 126 to 161 ms for a translation file and 78 ms for home.html on
-       * a B8 (webOS 4.4.3, node 0.12.2), once each after a start. So it is done
-       * when a request from the network first asks for it, not as a file is read.
-       */
-      var wantGz = compressible && !fromTV(req) && acceptsGzip(req.headers && req.headers['accept-encoding']);
-      if (wantGz && entry.gz === undefined) entry.gz = gzipAsset(file, entry.raw);
-      var useGz = wantGz && !!entry.gz;
-      var outBuf = useGz ? entry.gz : entry.raw;
+      return assetHeaders;
+    };
+    var send304 = function (etag) {
+      res.writeHead(304, assetHeadersFor(etag));
+      return res.end();
+    };
+    var sendBuf = function (etag, outBuf, isGz) {
+      var assetHeaders = assetHeadersFor(etag);
       assetHeaders['Content-Type'] = mime;
       assetHeaders['Content-Length'] = outBuf.length;
-      if (useGz) assetHeaders['Content-Encoding'] = 'gzip';
+      if (isGz) assetHeaders['Content-Encoding'] = 'gzip';
       res.writeHead(200, assetHeaders);
       res.end(outBuf);
     };
+    /*
+     * Only for a browser elsewhere on the network. The TV's own pages come
+     * over loopback, where fewer bytes save nothing, and gzipSync holds this
+     * thread: 126 to 161 ms for a translation file and 78 ms for home.html on
+     * a B8 (webOS 4.4.3, node 0.12.2), once each after a start. So it is done
+     * when a request from the network first asks for it, not as a file is read.
+     */
+    var wantGz = compressible && !fromTV(req) && acceptsGzip(req.headers && req.headers['accept-encoding']);
     // The language chosen on the TV app, told to the TV's own pages in the script that loads their words.
     if (path.basename(file) === 'i18n.js' && fromTV(req) && clockModule) {
       var tvLanguage = clockModule.language();
       return fs.readFile(file, 'utf8', function (e, text) {
         if (e) return send(res, 500, JSON.stringify({ ok: false, error: 'read failed' }));
-        respondWithEntry({ raw: toBuffer('var GLASSHOUSE_LANG = ' + JSON.stringify(tvLanguage) + ';\n' + text), gz: null,
-          etag: '"' + (displayVersionStr || '1') + '-' + text.length.toString(16) + '-tv-' + tvLanguage + '"' });
+        var etag = '"' + (displayVersionStr || '1') + '-' + text.length.toString(16) + '-tv-' + tvLanguage + '"';
+        if (req.headers && req.headers['if-none-match'] === etag) return send304(etag);
+        sendBuf(etag, toBuffer('var GLASSHOUSE_LANG = ' + JSON.stringify(tvLanguage) + ';\n' + text), false);
       });
     }
-    if (!playlistAsset && ASSET_CACHE[file]) {
-      return respondWithEntry(ASSET_CACHE[file]);
+    var ifNoneMatch = req.headers && req.headers['if-none-match'];
+    var cached = !playlistAsset && Object.prototype.hasOwnProperty.call(ASSET_CACHE, file) ? ASSET_CACHE[file] : null;
+    if (cached && ifNoneMatch === cached.etag) {
+      return send304(cached.etag);
+    }
+    if (cached && wantGz && cached.gz) {
+      touchAssetGz(file);
+      return sendBuf(cached.etag, cached.gz, true);
     }
     return fs.readFile(file, function (e, buf) {
       if (e) return send(res, 500, JSON.stringify({ ok: false, error: 'read failed' }));
-      // gz: undefined until a request from the network wants it, then the
-      // compressed copy, or null where gzip saves nothing.
       // A local playlist may change without a release or a server restart.
       // Its length alone cannot distinguish replacement stream addresses.
-      var entry = { raw: buf, gz: undefined,
-        etag: playlistAsset ? '"' + crypto.createHash('sha256').update(buf).digest('hex') + '"' : null };
-      if (!playlistAsset) ASSET_CACHE[file] = entry;
-      respondWithEntry(entry);
+      var etag = playlistAsset
+        ? '"' + crypto.createHash('sha256').update(buf).digest('hex') + '"'
+        : '"' + (displayVersionStr || '1') + '-' + buf.length.toString(16) + '"';
+      var entry = null;
+      if (!playlistAsset) {
+        entry = Object.prototype.hasOwnProperty.call(ASSET_CACHE, file)
+          ? ASSET_CACHE[file]
+          : (ASSET_CACHE[file] = { etag: etag, gz: undefined });
+        entry.etag = etag;
+      }
+      if (ifNoneMatch === etag) {
+        return send304(etag);
+      }
+      if (wantGz && entry) {
+        if (entry.gz === undefined) {
+          cacheAssetGz(file, entry, gzipAsset(file, buf));
+        } else if (entry.gz) {
+          touchAssetGz(file);
+        }
+        if (entry.gz) return sendBuf(etag, entry.gz, true);
+      }
+      sendBuf(etag, buf, false);
     });
   }
 
@@ -2277,6 +2345,10 @@ function init(opts) {
   if (opts.backup) backupModule = opts.backup;
   if (opts.fromHomebrewChannel) fromHbcFn = opts.fromHomebrewChannel;
   if (opts.tileHidingOff) tileHidingOffMsg = opts.tileHidingOff;
+  resetAssetCache();
+  assetGzMaxBytes = typeof opts.assetGzMaxBytes === 'number' && opts.assetGzMaxBytes >= 0
+    ? opts.assetGzMaxBytes
+    : DEFAULT_ASSET_GZ_MAX;
   if (opts.assetPath) assetPathFn = opts.assetPath;
   if (opts.assetDirs) assetDirsList = opts.assetDirs;
   if (opts.stateDir) uiCacheDir = opts.stateDir;
@@ -2482,6 +2554,7 @@ module.exports = {
   stopHandoff: stopHandoff,
   handoffRequest: handoffRequest,
   _setHandoffCode: function (c) { HANDOFF.code = c; },
+  _assetCacheStats: function () { return { entries: Object.keys(ASSET_CACHE).length, gzEntries: assetGzOrder.length, gzBytes: assetGzBytes }; },
   loadUI: loadUI,
   inlineUI: inlineUI,
   updateSummary: updateSummary,

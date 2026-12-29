@@ -92,12 +92,12 @@ function validate(patch) {
     if (!Object.prototype.hasOwnProperty.call(VALID, k)) return { error: 'unknown setting: ' + k };
     if (!VALID[k](patch[k])) {
       return { error: k === 'minutes'
-        ? msg('srv.idleOff.bad', 'Power off when the remote isn’t used takes a number of minutes from 1 to {max}, or 0 for off', { max: MAX_MINUTES })
+        ? msg('srv.idleOff.bad', 'Power off when the remote isn\u2019t used takes a number of minutes from 1 to {max}, or 0 for off', { max: MAX_MINUTES })
         : 'not a valid value for ' + k };
     }
     next[k] = patch[k];
   }
-  if (next.minutes && !supported()) return { error: msg('srv.idleOff.unsupported', 'This TV’s remote cannot be read, so Glasshouse cannot tell when it is in use') };
+  if (next.minutes && !supported()) return { error: msg('srv.idleOff.unsupported', 'This TV\u2019s remote cannot be read, so Glasshouse cannot tell when it is in use') };
   if (next.minutes && !(config && config.allowPower)) return { error: msg('srv.idleOff.noPower', 'Power actions are switched off in config.json (allowPower)') };
   return { value: next };
 }
@@ -154,7 +154,7 @@ function check() {
   if (warning || now() - lastUse < n * 60000 - WARN_MS) return;
   var mine = { since: now(), cancel: null };
   warning = mine;
-  toast(msg('srv.idleOff.warn', 'The remote hasn’t been used for {n} minutes. The TV switches off in a minute; press any button to keep it on.', { n: n }));
+  toast(msg('srv.idleOff.warn', 'The remote hasn\u2019t been used for {n} minutes. The TV switches off in a minute; press any button to keep it on.', { n: n }));
   mine.cancel = later(function () {
     if (warning !== mine) return;
     warning = null;

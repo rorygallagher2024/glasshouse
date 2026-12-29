@@ -162,7 +162,7 @@ function inTurn(work, cb) {
   });
 }
 
-function unread() { return { ok: false, error: msg('pic.readFailed', 'The TV’s picture settings could not be read.') }; }
+function unread() { return { ok: false, error: msg('pic.readFailed', 'The TV\u2019s picture settings could not be read.') }; }
 function locked() { return { ok: false, error: msg('srv.lgs.galleryLocked', 'The picture is locked while Gallery is on screen.') }; }
 function gone() { return { ok: false, error: msg('srv.savedPic.gone', 'That profile is no longer there.') }; }
 function unkept() { return { ok: false, error: msg('srv.savedPic.unkept', 'The TV could not save the profile.') }; }

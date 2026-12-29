@@ -160,4 +160,46 @@ var csChanged = say.msg(csKey, cs[csKey].from + ' and more');
 assert.strictEqual(say.forLocale(csChanged, 'cs_CZ'), csChanged, 'changed English stays English');
 console.log('  ✓ Czech server messages follow the header and the TV\'s locale');
 
+// 10. Uncompacted files hash "from", drop browser-only prefixes, and keep server and test prefixes
+var dir3 = dir + '-compact';
+if (!fs.existsSync(dir3)) fs.mkdirSync(dir3);
+fs.writeFileSync(path.join(dir3, 'de.json'), JSON.stringify({
+  'srv.compact.msg': { text: 'Meldung', from: 'Notice' },
+  'srv.compact.count': { text: '{n} Elemente', one: '{n} Element', from: '{n} items' },
+  'x.count': { text: '{n} Testwerte', one: '{n} Testwert', from: '{n} values' },
+  'metrics.title': { text: 'Metriken', from: 'Metrics' },
+  'tv.heading': { text: 'Fernseher', from: 'TV' }
+}));
+say.init(dir3);
+var deNotice = say.msg('srv.compact.msg', 'Notice');
+var deChanged = say.msg('srv.compact.msg', 'Other notice');
+var deMetrics = say.msg('metrics.title', 'Metrics');
+var deTv = say.msg('tv.heading', 'TV');
+var deTest = say.msg('x.count', '{n} values', { n: 2 });
+assert.strictEqual(say.forLocale(deNotice, 'de_DE'), 'Meldung');
+assert.strictEqual(say.forLocale(deChanged, 'de_DE'), deChanged, 'changed English stays English after hashing from');
+assert.strictEqual(say.forLocale(deTest, 'de_DE'), '2 Testwerte', 'non-browser test prefix stays available');
+assert.strictEqual(say.forLocale(deMetrics, 'de_DE'), 'Metrics', 'browser-only prefix metrics is skipped');
+assert.strictEqual(say.forLocale(deTv, 'de_DE'), 'TV', 'browser-only prefix tv is skipped');
+console.log('  ✓ dict loading hashes "from" and skips browser-only prefixes');
+
+// 11. Guard: no server file uses a prefix listed in BROWSER_ONLY_PREFIXES
+var serverRoot = path.join(__dirname, '..', 'server');
+var serverFiles = [path.join(serverRoot, 'tvweb.js')];
+fs.readdirSync(path.join(serverRoot, 'lib')).forEach(function (f) {
+  if (/\.js$/.test(f)) serverFiles.push(path.join(serverRoot, 'lib', f));
+});
+var keyRe = /\b(?:msg|textForLocale|define)\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g;
+serverFiles.forEach(function (file) {
+  var src = fs.readFileSync(file, 'utf8');
+  var m;
+  while ((m = keyRe.exec(src))) {
+    var dot = m[1].indexOf('.');
+    var pfx = dot === -1 ? m[1] : m[1].slice(0, dot);
+    assert.ok(!Object.prototype.hasOwnProperty.call(say.BROWSER_ONLY_PREFIXES, pfx),
+      path.basename(file) + ' uses browser-only prefix "' + pfx + '" in key "' + m[1] + '"');
+  }
+});
+console.log('  ✓ no server module uses a prefix excluded from say.js');
+
 console.log('ALL test-say.js assertions passed!\n');

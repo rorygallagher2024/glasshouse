@@ -131,7 +131,7 @@ function luna(uri, payload, cb) {
 }
 
 function words(s) {
-  return String(s || '').toLowerCase().replace(/[^a-z0-9À-￿]+/g, ' ').replace(/^ | $/g, '');
+  return String(s || '').toLowerCase().replace(/[^a-z0-9À-\uffff]+/g, ' ').replace(/^ | $/g, '');
 }
 
 function yearOf(date) {
