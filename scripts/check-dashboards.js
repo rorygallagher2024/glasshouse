@@ -607,6 +607,37 @@ async function visitServerTab(browser, base, problems) {
     const same = await page.evaluate(() => q('about-modal-body').innerText === q('srv-about').innerText && q('about-modal').contains(document.activeElement));
     await page.keyboard.press('Escape');
     if (!same || !await page.locator('#about-modal').isHidden() || await page.locator('.srv-about-logo').count() !== 1) fail('the footer\'s About');
+    // Only the values reviewed locally may leave the dashboard, even after a stats refresh.
+    const report = await page.evaluate(() => {
+      const saved = sysLastStats, open = window.open;
+      const urls = [];
+      try {
+        window.open = url => urls.push(url);
+        sysLastStats = { device: { model: 'OLED65B8SLC', name: 'Private', firmware: '05.50.70' },
+          hardware: { webos: '4.4.3' }, tvwebVersion: '1.0.0+abc', mac: 'Private', address: 'Private', serial: 'Private' };
+        q('srv-about').querySelector('.link-btn').click();
+        const preview = q('tv-report-fields').textContent;
+        const copy = q('tv-report-copy').dataset.details;
+        sysLastStats = { device: { model: 'webOS TV' }, tvwebVersion: '0.0.0' };
+        q('tv-report-open').click();
+        q('tv-report-close').click();
+        openTvReport();
+        const empty = q('tv-report-copy').disabled;
+        return { urls, preview, copy, empty };
+      } finally {
+        q('tv-report-close').click();
+        window.open = open;
+        sysLastStats = saved;
+      }
+    });
+    const dest = new URL(report.urls[0]);
+    const expected = { template: 'tv-compatibility.yml', model: 'OLED65B8SLC', webos: '4.4.3',
+      firmware: '05.50.70', glasshouse: '1.0.0+abc', title: 'TV compatibility report: OLED65B8SLC' };
+    if (report.urls.length !== 1 || dest.origin + dest.pathname !== 'https://github.com/rorygallagher2024/glasshouse/issues/new' ||
+        [...dest.searchParams].length !== Object.keys(expected).length ||
+        Object.keys(expected).some(k => dest.searchParams.get(k) !== expected[k]) || !report.empty ||
+        /Private/.test(report.preview + report.copy) || ['model', 'webos', 'firmware', 'glasshouse'].some(k =>
+          !report.preview.includes(expected[k]) || !report.copy.includes(expected[k]))) fail('TV compatibility report');
     for (const daily of [true, false]) {
       await page.evaluate(d => renderUpdate({ ok: true, version: '1.0.0', state: 'current', writable: true, autoCheck: d, askOnTv: true }), daily);
       if (await page.locator('#upd-asktv').isVisible() !== daily) fail('Ask on the TV does not follow the daily check (' + daily + ')');

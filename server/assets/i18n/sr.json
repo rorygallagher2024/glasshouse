@@ -2740,6 +2740,22 @@
     "text": "Kopirano",
     "from": "Copied"
   },
+  "compat.share": {
+    "text": "Podeli izveštaj o kompatibilnosti",
+    "from": "Share compatibility report"
+  },
+  "compat.notice": {
+    "text": "Otvaranjem obrasca ovi podaci se šalju na GitHub. Tamo dodaj šta si isprobao. Ništa se ne objavljuje dok ne pošalješ obrazac.",
+    "from": "Opening the form sends these details to GitHub. Add what you tested there. Nothing is published until you submit the form."
+  },
+  "compat.open": {
+    "text": "Otvori obrazac na GitHub-u",
+    "from": "Open GitHub form"
+  },
+  "compat.tested": {
+    "text": "Testirani televizori",
+    "from": "Tested TVs"
+  },
   "compat.copyDetails": {
     "text": "Kopiraj detalje",
     "from": "Copy details"

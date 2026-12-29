@@ -63,6 +63,10 @@ Look here for the model, firmware, panel hours, network addresses, and what last
 
 [Wake-on-LAN](advanced.md#wake-on-lan) needs the MAC address marked as in use.
 
+**Share compatibility report** previews the model and three versions. Copy them or open the [report form](../install.md#share-a-tv-compatibility-report) to send those details to GitHub and add what you tried. Only submitting the form makes the report public.
+
+![Compatibility report preview with the model, webOS, firmware and Glasshouse versions](../screenshots/metrics-compatibility-report.png)
+
 ## TV activity
 
 A list of recent app and input changes, screen savers, and the TV going on and off. It covers the last 24 hours and starts again when Glasshouse restarts.
