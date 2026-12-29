@@ -1969,7 +1969,6 @@ if (!CLI_MODE) {
 
 if (!CLI_MODE) servicesModule.startEnforcing();
 if (!CLI_MODE) appDns.start();
-if (!CLI_MODE) networkManager.start();
 if (!CLI_MODE) appsModule.syncLauncherPort(CONFIG.port);
 if (!CLI_MODE) pushedApps.start();
 // Discovery carries the icons' address once the server is listening.

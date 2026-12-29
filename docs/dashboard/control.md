@@ -67,7 +67,6 @@ Press **Remote** at the top right of any tab to bring it up over the page. **Inp
 | **Sleep timer** | Switch off after 10 to 120 minutes |
 | **Picture** | Change picture mode, OLED light and energy saving |
 | **Sound** | Change sound output, or connect Bluetooth headphones |
-| **Wi-Fi** | View the connected Wi-Fi network, scan and connect to available networks, manage saved networks and auto-connect, and set IPv4 (DHCP or manual) and DNS (including the Cloudflare `1.1.1.1` / `1.0.0.1` and optional `192.168.1.3` presets) with safe rollback and **Restore DHCP** |
 | **Apps** | Open an app |
 | **Remote tools & utilities** | Show a message on the TV, or open a web page |
 

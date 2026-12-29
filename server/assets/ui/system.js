@@ -308,6 +308,7 @@ function setAdvSubView(view) {
     btn.classList.toggle('on', btn.getAttribute('data-adv-view') === view);
   });
   syncSubtabs(nav);
+  if (view === 'devices' && typeof loadTvDns === 'function') loadTvDns();
 }
 
 // Leaves out a view this TV has nothing for, once its settings have been asked for.

@@ -824,54 +824,41 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
     });
   }
 
-  // System-level Wi-Fi, IPv4 and DNS management (lib/network.js).
-  // Kept off READ_ROUTES: network identity is not exposed to read-only tokens.
-  if (pathname === '/api/network' && req.method === 'GET') {
-    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: 'network manager unavailable' }));
+  // Whole-TV DNS configuration (lib/network.js). Separate from per-app DNS.
+  // Kept off READ_ROUTES: network configuration stays closed to read-only tokens.
+  if (pathname === '/api/network/dns' && req.method === 'GET') {
+    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: 'DNS manager unavailable' }));
     return networkModule.getStatus(function (r) {
       r.writable = !!config.allowControl;
       send(res, r && r.ok ? 200 : 500, JSON.stringify(r));
     });
   }
 
-  if (pathname === '/api/network/wifi/scan' && req.method === 'GET') {
-    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: 'network manager unavailable' }));
-    return networkModule.scanWifi(function (r) {
-      send(res, r && r.ok ? 200 : 502, JSON.stringify(r));
+  if (pathname === '/api/network/dns/health' && req.method === 'GET') {
+    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: 'DNS manager unavailable' }));
+    return networkModule.getHealth(function (r) {
+      send(res, r && r.ok ? 200 : 500, JSON.stringify(r));
     });
   }
 
-  if (pathname === '/api/network/wifi/list' && req.method === 'GET') {
-    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: 'network manager unavailable' }));
-    return networkModule.listWifi(function (r) {
-      send(res, r && r.ok ? 200 : 502, JSON.stringify(r));
-    });
-  }
-
-  if (pathname.indexOf('/api/network/') === 0 && req.method === 'POST') {
+  if ((pathname === '/api/network/dns' || pathname === '/api/network/dns/automatic') && req.method === 'POST') {
     if (!config.allowControl) {
       return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
     }
-    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: 'network manager unavailable' }));
+    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: 'DNS manager unavailable' }));
     return readJsonBody(req, res, function (body) {
       body = body || {};
       var done = function (r) {
-        var code = r && r.ok ? 200
-          : (r && (r.switchingLocked || r.disconnectLocked) ? 403
-          : (r && (r.needsOverwriteConfirm || r.requiresConfirm) ? 409 : 400));
+        var code = r && r.ok ? 200 : (r && r.busy ? 409 : 400);
         send(res, code, JSON.stringify(r));
       };
-      if (pathname === '/api/network/wifi/connect') return networkModule.connectWifi(body, done);
-      if (pathname === '/api/network/wifi/disconnect') return networkModule.disconnectWifi(body, done);
-      if (pathname === '/api/network/wifi/reconnect') return networkModule.reconnectWifi(body, done);
-      if (pathname === '/api/network/wifi/forget') return networkModule.forgetWifi(body, done);
-      if (pathname === '/api/network/wifi/autoconnect') return networkModule.setAutoConnect(body, done);
-      if (pathname === '/api/network/ipv4') return networkModule.setIPv4(body, done);
-      if (pathname === '/api/network/dns') return networkModule.setDns(body, done);
-      if (pathname === '/api/network/dhcp') return networkModule.restoreDhcp(body, done);
-      if (pathname === '/api/network/confirm') return networkModule.confirmChange(done);
-      if (pathname === '/api/network/rollback') return networkModule.rollbackNow(done);
-      send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
+      if (pathname === '/api/network/dns/automatic' || body.mode === 'automatic') {
+        return networkModule.restoreAutomaticDns(done);
+      }
+      if (body.mode === 'custom' || Array.isArray(body.servers) || typeof body.servers === 'string') {
+        return networkModule.setCustomDns(body.servers, done);
+      }
+      send(res, 400, JSON.stringify({ ok: false, error: msg('srv.dns.badMode', 'specify mode automatic or custom with servers') }));
     });
   }
 

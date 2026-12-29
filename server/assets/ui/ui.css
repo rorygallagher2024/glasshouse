@@ -698,79 +698,36 @@ html.nav-hidden body.nav-open{overflow:hidden}
 .disc>summary:hover{color:var(--w80)}
 .disc>summary .cur{font-size:14px;font-weight:400;letter-spacing:.02em;text-transform:none;color:var(--w60);margin-left:auto;margin-right:12px}
 .disc .set{margin-top:12px}
-/* Control > Wi-Fi — matches Glasshouse's Reboot button and .toast-form/.lbl tokens */
-.wifi-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.wifi-head .lbl{margin:0}
-.wifi-head-btns{margin-top:0;display:flex;flex:0 0 auto}
-.wifi-head-btns button{min-height:36px;padding:8px 16px;font-size:12px;letter-spacing:.08em}
-.wifi-list{display:flex;flex-direction:column;gap:8px;margin-top:11px}
-.wifi-row{
-  font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-  border:1px solid var(--edge);border-radius:var(--r-sm);background:transparent;
-  padding:12px 12px;transition:border-color .16s ease,color .16s ease;
+/* System > Whole-TV DNS (mode toggles match .pill; actions reuse .cfg-save) */
+.dns-current{margin-top:8px}
+.dns-health{margin-top:4px;font-variant-numeric:tabular-nums}
+.dns-mode-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.dns-mode-row button{
+  min-width:116px;height:36px;min-height:0;padding:0 12px;line-height:1;
+  font-size:12.5px;letter-spacing:.08em;white-space:nowrap;
+  display:inline-flex;align-items:center;justify-content:center;
 }
-.wifi-row:hover{border-color:var(--w70)}
-.wifi-row.is-connected{border-color:var(--w70)}
-.wifi-row-main{display:flex;align-items:center;gap:10px;min-height:24px;cursor:pointer}
-.wifi-row-btn{
-  font-family:'Manrope',sans-serif;font-weight:500;font-size:12px;letter-spacing:.08em;text-transform:uppercase;
-  color:var(--w80);background:transparent;border:1px solid var(--edge);border-radius:var(--r-sm);
-  min-height:34px;padding:6px 12px;flex-shrink:0;cursor:pointer;
-  transition:color .16s ease,border-color .16s ease,background-color .16s ease;
-}
-.wifi-row-btn:where(:enabled:not([aria-disabled="true"])):hover{color:var(--w100);border-color:var(--w70)}
-.wifi-row-btn.is-good{color:var(--green);border-color:var(--green)}
-.wifi-row-btn.is-bad{color:var(--red);border-color:var(--red)}
-.wifi-row-btn.on{color:var(--w100);border-color:var(--w100)}
-.wifi-dot{width:8px;height:8px;border-radius:50%;background:var(--green,#38d986);flex-shrink:0;box-shadow:0 0 6px rgba(56,217,134,.55)}
-.wifi-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'Manrope',sans-serif;font-weight:500;font-size:14px;letter-spacing:.04em;color:var(--w100)}
-.wifi-meta{display:flex;align-items:center;gap:8px;flex-shrink:0;font-family:'Manrope',sans-serif;font-weight:500;font-size:11px;color:var(--w60);text-transform:uppercase;letter-spacing:.08em}
-.wifi-pass-form{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}
-.wifi-pass-form input{
-  flex:1;min-width:140px;font-family:'Manrope',sans-serif;font-weight:400;font-size:14px;letter-spacing:.03em;
+.dns-form{margin-top:12px}
+.dns-inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,190px));gap:8px}
+.dns-inputs input{
+  min-width:0;font-family:'Manrope',sans-serif;font-weight:400;font-size:13px;letter-spacing:.03em;
   color:var(--w100);background:transparent;border:1px solid var(--edge);border-radius:var(--r-sm);
-  padding:14px 12px;min-height:48px;outline:none;box-sizing:border-box;transition:border-color .16s ease;
+  padding:0 10px;height:36px;min-height:0;font-variant-numeric:tabular-nums;outline:none;box-sizing:border-box;
+  transition:border-color .16s ease;
 }
-.wifi-pass-form input:focus{border-color:var(--w100)}
-.wifi-pass-form input::placeholder{color:var(--w60)}
-.wifi-pass-form button{min-height:48px;padding:0 18px;font-size:13px;letter-spacing:.08em;border-radius:var(--r-sm)}
-.wifi-sub{margin-top:14px;border-top:1px solid var(--w25,var(--edge));padding-top:12px}
-.wifi-sub>summary{
-  cursor:pointer;font-family:'Manrope',sans-serif;font-weight:500;font-size:var(--h-grp,12px);
-  letter-spacing:.12em;text-transform:uppercase;color:var(--w60);list-style:none;user-select:none;
-  padding:4px 0;transition:color .16s ease;
+.dns-inputs input:focus{border-color:var(--w100)}
+.dns-inputs input::placeholder{color:var(--w60)}
+.dns-actions{margin-top:14px}
+.dns-actions .dns-cf-btn{
+  display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;line-height:1.05;
 }
-.wifi-sub>summary:hover{color:var(--w100)}
-.wifi-sub[open]>summary{color:var(--w80)}
-.wifi-form{display:flex;flex-direction:column;gap:8px;margin-top:11px}
-.wifi-form input{
-  font-family:'Manrope',sans-serif;font-weight:400;font-size:14px;letter-spacing:.03em;
-  color:var(--w100);background:transparent;border:1px solid var(--edge);border-radius:var(--r-sm);
-  padding:14px 12px;min-height:48px;outline:none;box-sizing:border-box;transition:border-color .16s ease;
+.dns-cf-sub{
+  font-size:10px;font-weight:400;letter-spacing:.03em;text-transform:none;
+  color:var(--w60);font-variant-numeric:tabular-nums;line-height:1;
 }
-.wifi-form input:focus{border-color:var(--w100)}
-.wifi-form input::placeholder{color:var(--w60)}
-.wifi-form button{min-height:48px;padding:12px 10px;font-size:13px;letter-spacing:.08em;border-radius:var(--r-sm)}
-.wifi-form .sub-btn{min-height:42px;padding:10px 12px;font-size:12px;border-radius:var(--r-sm)}
-.wifi-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
-.wifi-seg button{min-height:48px;padding:12px 10px;font-size:14px;letter-spacing:.08em;border-radius:var(--r-sm)}
-.wifi-seg button.on{color:var(--w100);border-color:var(--w100)}
-.wifi-action-row{margin-top:8px}
-.wifi-action-row button{min-height:48px;padding:12px 10px;font-size:14px;letter-spacing:.08em;border-radius:var(--r-sm)}
-.wifi-dns-lbl{margin-top:14px}
-.wifi-opt-row{margin-top:10px}
-.wifi-check{display:flex;align-items:center;gap:8px;font-family:'Manrope',sans-serif;font-size:13px;letter-spacing:.02em;color:var(--w80);cursor:pointer}
-.wifi-cur-info{margin-top:10px;line-height:1.5;font-family:'Manrope',sans-serif;font-size:13px}
-.wifi-note-small{margin-top:10px;font-family:'Manrope',sans-serif}
-.wifi-banner,.wifi-warn{
-  margin:10px 0;padding:12px;border:1px solid var(--edge);border-radius:var(--r-sm);
-  font-family:'Manrope',sans-serif;font-size:13px;line-height:1.45;color:var(--w100);
-}
-.wifi-banner-btns{margin-top:10px}
-.wifi-banner-btns button{min-height:42px;padding:10px 12px;font-size:13px;letter-spacing:.08em;border-radius:var(--r-sm)}
-.wifi-banner-btns button.is-good{color:var(--green);border-color:var(--green)}
-.wifi-banner-btns button.is-bad{color:var(--red);border-color:var(--red)}
-.wifi-empty{font-family:'Manrope',sans-serif;font-size:13px;color:var(--w60);padding:8px 0}
+.dns-status,.dns-caps{margin-top:10px}
+.dns-err{margin-top:10px}
 .app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(102px,1fr));gap:7px;margin-top:11px}
 .app-grid button{
   padding:11px 8px;min-height:42px;font-size:12px;letter-spacing:.06em;

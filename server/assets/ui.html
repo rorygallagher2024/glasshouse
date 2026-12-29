@@ -646,85 +646,6 @@
       <div class="set" id="sound-format-set" hidden><div class="lbl"><span data-t="ctl.soundFormat">Current sound format</span> &middot; <span id="sound-format" class="num" translate="no">&mdash;</span></div></div>
     </details>
 
-    <details class="disc" id="disc-wifi" data-col="1">
-      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg><span data-t="ctl.wifi">Wi-Fi</span> <span class="cur" id="ctl-wifi-cur" translate="no"></span></summary>
-      <div class="set">
-        <div class="wifi-head">
-          <span class="lbl" id="wifi-state-lbl" data-t="ctl.wifi.networks">Available networks</span>
-          <div class="btns wifi-head-btns">
-            <button type="button" id="wifi-scan-btn" onclick="wifiScan(true)" data-t="ctl.wifi.scan">Scan</button>
-          </div>
-        </div>
-        <div id="wifi-rollback-banner" class="wifi-banner" hidden role="alert">
-          <span id="wifi-rollback-text"></span>
-          <div class="btns wifi-banner-btns">
-            <button type="button" class="is-good" id="wifi-confirm-btn" onclick="wifiConfirmChange()" data-t="ctl.wifi.keep">Keep</button>
-            <button type="button" class="is-bad" id="wifi-revert-btn" onclick="wifiRollbackNow()" data-t="ctl.wifi.revert">Revert</button>
-          </div>
-        </div>
-        <div id="wifi-note" class="sub" role="status" hidden></div>
-        <div id="wifi-error" class="err-note" role="alert" hidden></div>
-        <div id="wifi-list" class="wifi-list" aria-busy="false"></div>
-
-        <details class="wifi-sub" id="wifi-hidden-sec">
-          <summary data-t="ctl.wifi.hiddenJoin">Join hidden network</summary>
-          <form class="wifi-form" onsubmit="event.preventDefault();wifiConnectHidden();">
-            <input type="text" id="wifi-hidden-ssid" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Network name (SSID)" data-t-placeholder="ctl.wifi.ssidPlaceholder" aria-label="Hidden network name" data-t-aria-label="ctl.wifi.hiddenSsid">
-            <input type="password" id="wifi-hidden-pass" maxlength="64" autocomplete="new-password" placeholder="Password (optional for open)" data-t-placeholder="ctl.wifi.passOptional" aria-label="Hidden network password" data-t-aria-label="ctl.wifi.hiddenPass">
-            <button type="submit" id="wifi-hidden-btn" data-t="ctl.wifi.connect">Connect</button>
-          </form>
-        </details>
-
-        <details class="wifi-sub" id="wifi-saved-sec">
-          <summary data-t="ctl.wifi.saved">Saved networks</summary>
-          <div class="wifi-opt-row">
-            <label class="wifi-check"><input type="checkbox" id="wifi-boot-reconnect" onchange="wifiToggleBootReconnect(this.checked)"><span data-t="ctl.wifi.bootReconnect">Reconnect on TV startup</span></label>
-          </div>
-          <div id="wifi-saved-list" class="wifi-list"></div>
-        </details>
-
-        <details class="wifi-sub" id="wifi-adv-sec">
-          <summary data-t="ctl.wifi.ipDns">IP &amp; DNS settings</summary>
-          <div id="wifi-cur-info" class="sub wifi-cur-info"></div>
-          <div class="wifi-seg">
-            <button type="button" id="wifi-mode-dhcp" onclick="wifiSetIpMode('dhcp')" translate="no">DHCP</button>
-            <button type="button" id="wifi-mode-manual" onclick="wifiSetIpMode('manual')" data-t="ctl.wifi.manual">Manual IP</button>
-          </div>
-          <div id="wifi-ip-fields" class="wifi-form" hidden>
-            <input type="text" id="wifi-ip" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="IPv4 address" data-t-placeholder="ctl.wifi.ipPlaceholder" aria-label="IPv4 address" data-t-aria-label="ctl.wifi.ipPlaceholder">
-            <input type="text" id="wifi-netmask" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="Subnet mask" data-t-placeholder="ctl.wifi.maskPlaceholder" aria-label="Subnet mask" data-t-aria-label="ctl.wifi.maskPlaceholder">
-            <input type="text" id="wifi-gateway" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="Gateway" data-t-placeholder="ctl.wifi.gwPlaceholder" aria-label="Gateway" data-t-aria-label="ctl.wifi.gwPlaceholder">
-            <button type="button" class="sub-btn" id="wifi-preset-static" onclick="wifiApplyStaticPreset()" data-t="ctl.wifi.presetStatic">Use preset 192.168.1.3 / 192.168.1.1</button>
-          </div>
-          <div class="btns wifi-action-row">
-            <button type="button" id="wifi-ip-save" onclick="wifiSaveIpv4(false)" data-t="ctl.wifi.saveIp">Save IP</button>
-            <button type="button" id="wifi-dhcp-restore" onclick="wifiRestoreDhcp()" data-t="ctl.wifi.restoreDhcp">Restore DHCP</button>
-          </div>
-          <div id="wifi-mismatch-box" class="wifi-warn" hidden>
-            <div id="wifi-mismatch-text"></div>
-            <div class="btns wifi-banner-btns">
-              <button type="button" id="wifi-mismatch-confirm" onclick="wifiSaveIpv4(true)" data-t="ctl.wifi.applyAnyway">Apply anyway</button>
-              <button type="button" id="wifi-mismatch-cancel" onclick="wifiHideMismatch()" data-t="common.cancel">Cancel</button>
-            </div>
-          </div>
-
-          <div class="lbl wifi-dns-lbl" translate="no">DNS</div>
-          <div class="wifi-form">
-            <input type="text" id="wifi-dns1" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="Primary DNS" data-t-placeholder="ctl.wifi.dns1Placeholder" aria-label="Primary DNS" data-t-aria-label="ctl.wifi.dns1Placeholder">
-            <input type="text" id="wifi-dns2" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="Secondary DNS" data-t-placeholder="ctl.wifi.dns2Placeholder" aria-label="Secondary DNS" data-t-aria-label="ctl.wifi.dns2Placeholder">
-            <button type="button" class="sub-btn" id="wifi-preset-cf" onclick="wifiApplyCloudflarePreset()" data-t="ctl.wifi.presetCf">Use Cloudflare DNS (1.1.1.1 / 1.0.0.1)</button>
-          </div>
-          <div class="btns wifi-action-row">
-            <button type="button" id="wifi-dns-save" onclick="wifiSaveDns()" data-t="ctl.wifi.saveDns">Save DNS</button>
-            <button type="button" id="wifi-dns-clear" onclick="wifiClearDns()" data-t="ctl.wifi.autoDns">Automatic DNS</button>
-          </div>
-          <div class="sub wifi-note-small" data-t="ctl.wifi.appDnsNote">Per-app DNS and DoH on the Apps tab stay separate from system DNS.</div>
-          <div id="wifi-ipv6-info" class="sub wifi-note-small" hidden></div>
-          <div id="wifi-caps-note" class="sub wifi-note-small" hidden></div>
-        </details>
-      </div>
-    </details>
-
     <details class="disc" id="disc-apps" data-col="1">
       <summary><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span data-t="tab.apps">Apps</span> <span class="cur" id="currapp-lbl"></span></summary>
       <div class="set">
@@ -1566,6 +1487,43 @@
           universal control.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="btn_devscans" onclick="toggleDeviceScans()">&mdash;</button></div>
+    </div>
+  </div>
+
+  <div class="pv-sec adv-sec" id="adv-dns" data-t="adv.dns.title">DNS</div>
+  <div class="prot-table">
+    <div class="prot-row">
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.dns.heading">Whole-TV DNS</div>
+        <div class="prot-desc" data-t="adv.dns.desc">Choose how your TV handles DNS requests when connecting to the internet. Use automatic DNS provided by your network or enter custom DNS servers for system-wide connections. Per-app DNS on the Apps tab is unaffected.</div>
+        <div class="prot-desc dns-current" id="tvdns-current"></div>
+        <div class="prot-desc dns-health" id="tvdns-health" hidden></div>
+        <div class="btns dns-mode-row" role="group" aria-label="DNS mode" data-t-aria-label="adv.dns.modeLabel">
+          <button type="button" id="tvdns-mode-auto" onclick="dnsSetMode('automatic')" data-t="adv.dns.automatic">Automatic</button>
+          <button type="button" id="tvdns-mode-custom" onclick="dnsSetMode('custom')" data-t="adv.dns.custom">Custom</button>
+        </div>
+        <form class="dns-form" id="tvdns-form" hidden onsubmit="event.preventDefault();dnsSaveCustom();">
+          <div class="dns-inputs">
+            <input type="text" id="tvdns-1" inputmode="decimal" maxlength="64" autocomplete="off" spellcheck="false" placeholder="Primary DNS" data-t-placeholder="adv.dns.primary" aria-label="Primary DNS" data-t-aria-label="adv.dns.primary">
+            <input type="text" id="tvdns-2" inputmode="decimal" maxlength="64" autocomplete="off" spellcheck="false" placeholder="Secondary DNS" data-t-placeholder="adv.dns.secondary" aria-label="Secondary DNS" data-t-aria-label="adv.dns.secondary">
+            <input type="text" id="tvdns-3" inputmode="decimal" maxlength="64" autocomplete="off" spellcheck="false" placeholder="Third DNS (optional)" data-t-placeholder="adv.dns.third" aria-label="Third DNS (optional)" data-t-aria-label="adv.dns.third">
+          </div>
+          <div class="cfg-save dns-actions">
+            <button type="submit" id="tvdns-save" data-t="adv.dns.save">Save</button>
+            <button type="button" id="tvdns-cf" class="dns-cf-btn" onclick="dnsApplyCloudflarePreset()">
+              <span data-t="adv.dns.presetCf">Use Cloudflare</span>
+              <small class="dns-cf-sub">1.1.1.1 / 1.0.0.1</small>
+            </button>
+          </div>
+        </form>
+        <div class="cfg-save dns-actions" id="tvdns-auto-actions">
+          <button type="button" id="tvdns-restore" onclick="dnsRestoreAutomatic()" data-t="adv.dns.restoreAuto">Restore automatic DNS</button>
+        </div>
+        <div class="prot-desc dns-status" id="tvdns-status" role="status" hidden></div>
+        <div class="err-note dns-err" id="tvdns-error" role="alert" hidden></div>
+        <div class="prot-desc dns-caps" id="tvdns-caps" hidden></div>
+      </div>
+      <div class="prot-status"><span class="pill idle" id="tvdns-pill">&mdash;</span></div>
     </div>
   </div>
   </div>
