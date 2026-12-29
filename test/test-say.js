@@ -168,7 +168,13 @@ fs.writeFileSync(path.join(dir3, 'de.json'), JSON.stringify({
   'srv.compact.count': { text: '{n} Elemente', one: '{n} Element', from: '{n} items' },
   'x.count': { text: '{n} Testwerte', one: '{n} Testwert', from: '{n} values' },
   'metrics.title': { text: 'Metriken', from: 'Metrics' },
-  'tv.heading': { text: 'Fernseher', from: 'TV' }
+  'tv.heading': { text: 'Fernseher', from: 'TV' },
+  'home.tv.guide': { text: 'TV-Programm', from: 'TV guide' },
+  'apps.install.title': { text: 'Installieren', from: 'Install' },
+  'audio.output.title': { text: 'Audioausgabe', from: 'Audio output' },
+  'home.now.lastWatched': { text: 'Zuletzt gesehen', from: 'Last watched' },
+  'apps.remoteKeys.numberPadLocked': { text: 'Ziffernblock gesperrt', from: 'Number pad locked' },
+  'audio.bt.connectWait': { text: 'Verbinde mit {name}', from: 'Connecting to {name}' }
 }));
 say.init(dir3);
 var deNotice = say.msg('srv.compact.msg', 'Notice');
@@ -181,9 +187,15 @@ assert.strictEqual(say.forLocale(deChanged, 'de_DE'), deChanged, 'changed Englis
 assert.strictEqual(say.forLocale(deTest, 'de_DE'), '2 Testwerte', 'non-browser test prefix stays available');
 assert.strictEqual(say.forLocale(deMetrics, 'de_DE'), 'Metrics', 'browser-only prefix metrics is skipped');
 assert.strictEqual(say.forLocale(deTv, 'de_DE'), 'TV', 'browser-only prefix tv is skipped');
-console.log('  ✓ dict loading hashes "from" and skips browser-only prefixes');
+assert.strictEqual(say.textForLocale('home.tv.guide', 'TV guide', 'de_DE'), 'TV guide', 'browser-only home subkey is skipped');
+assert.strictEqual(say.textForLocale('apps.install.title', 'Install', 'de_DE'), 'Install', 'browser-only apps subkey is skipped');
+assert.strictEqual(say.textForLocale('audio.output.title', 'Audio output', 'de_DE'), 'Audio output', 'browser-only audio subkey is skipped');
+assert.strictEqual(say.textForLocale('home.now.lastWatched', 'Last watched', 'de_DE'), 'Zuletzt gesehen', 'server home subkey is kept');
+assert.strictEqual(say.textForLocale('apps.remoteKeys.numberPadLocked', 'Number pad locked', 'de_DE'), 'Ziffernblock gesperrt', 'server apps subkey is kept');
+assert.strictEqual(say.textForLocale('audio.bt.connectWait', 'Connecting to {name}', 'de_DE'), 'Verbinde mit {name}', 'server audio subkey is kept');
+console.log('  ✓ dict loading hashes "from" and skips browser-only prefixes and subkeys');
 
-// 11. Guard: no server file uses a prefix listed in BROWSER_ONLY_PREFIXES
+// 11. Guard: every literal key used on the server is kept by say._keepsKey()
 var serverRoot = path.join(__dirname, '..', 'server');
 var serverFiles = [path.join(serverRoot, 'tvweb.js')];
 fs.readdirSync(path.join(serverRoot, 'lib')).forEach(function (f) {
@@ -194,12 +206,10 @@ serverFiles.forEach(function (file) {
   var src = fs.readFileSync(file, 'utf8');
   var m;
   while ((m = keyRe.exec(src))) {
-    var dot = m[1].indexOf('.');
-    var pfx = dot === -1 ? m[1] : m[1].slice(0, dot);
-    assert.ok(!Object.prototype.hasOwnProperty.call(say.BROWSER_ONLY_PREFIXES, pfx),
-      path.basename(file) + ' uses browser-only prefix "' + pfx + '" in key "' + m[1] + '"');
+    assert.ok(say._keepsKey(m[1]),
+      path.basename(file) + ' uses key "' + m[1] + '" excluded from say.js');
   }
 });
-console.log('  ✓ no server module uses a prefix excluded from say.js');
+console.log('  ✓ no server module uses a key excluded from say.js');
 
 console.log('ALL test-say.js assertions passed!\n');

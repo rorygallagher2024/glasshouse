@@ -141,13 +141,32 @@ var BROWSER_ONLY_PREFIXES = {
   server: 1, signin: 1, sound: 1, ss: 1, state: 1, svc: 1, theme: 1, tv: 1
 };
 
+// Prefixes shared with the browser where the server only uses a small subset.
+// test/test-say.js checks every literal key in server/ against keepsKey().
+var PARTIAL_PREFIXES = {
+  apps: /^apps\.remoteKeys\.numberPadLocked$/,
+  audio: /^audio\.bt\.connectWait$/,
+  ctl: /^ctl\.(?:down|left|liveTv|right|up)$/,
+  home: /^home\.(?:early\.|folder\.title$|ha\.|lgHome$|news\.(?:noFeeds|none)$|now\.last(?:Opened|Watched)$|recents\.|row\.(?:apps|haHintAdjust|inputs)$|search\.(?:hours|hoursMinutes|minutes)$|tv\.previous$|video\.top(?:Left|Right)$)/,
+  inputs: /^inputs\.(?:bar\.backTo$|kind\.)/,
+  pic: /^pic\.(?:mode\.|(?:aspect|brightness|clarity|colour|motion|readFailed)$)/,
+  setup: /^setup\.rec\./,
+  tools: /^tools\.screenshots\./
+};
+
+function keepsKey(key) {
+  var dot = key.indexOf('.');
+  var prefix = dot === -1 ? key : key.slice(0, dot);
+  if (Object.prototype.hasOwnProperty.call(BROWSER_ONLY_PREFIXES, prefix)) return false;
+  if (Object.prototype.hasOwnProperty.call(PARTIAL_PREFIXES, prefix)) return PARTIAL_PREFIXES[prefix].test(key);
+  return true;
+}
+
 function compactDict(raw) {
   var out = {};
   for (var key in raw) {
     if (!Object.prototype.hasOwnProperty.call(raw, key)) continue;
-    var dot = key.indexOf('.');
-    var prefix = dot === -1 ? key : key.slice(0, dot);
-    if (Object.prototype.hasOwnProperty.call(BROWSER_ONLY_PREFIXES, prefix)) continue;
+    if (!keepsKey(key)) continue;
     var e = raw[key];
     if (!e || typeof e.text !== 'string' || !/\S/.test(e.text)) continue;
     // Hash "from" once here without memoizing in hashes, so uncompacted files
@@ -324,5 +343,6 @@ module.exports = {
   translateBody: translateBody,
   DISPLAY_FIELDS: DISPLAY_FIELDS,
   BROWSER_ONLY_PREFIXES: BROWSER_ONLY_PREFIXES,
+  _keepsKey: keepsKey,
   englishHash: englishHash
 };

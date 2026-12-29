@@ -2003,8 +2003,12 @@ function createMockRes(cb) {
       assert.strictEqual(r.body, bodyA);
       etagA = r.headers.ETag;
     }));
+    function cacheCounts() {
+      var s = routes._assetCacheStats();
+      return { entries: s.entries, gzEntries: s.gzEntries, gzBytes: s.gzBytes };
+    }
     assert.ok(etagA !== null, 'TV asset read returned ETag');
-    assert.deepEqual(routes._assetCacheStats(), { entries: 1, gzEntries: 0, gzBytes: 0 });
+    assert.deepEqual(cacheCounts(), { entries: 1, gzEntries: 0, gzBytes: 0 });
     var readsBefore304 = reads.length;
     var code304 = 0;
     routes.handleRequest(createMockReq({
@@ -2024,7 +2028,7 @@ function createMockRes(cb) {
     }), createMockRes(function (r) { gzReply1 = r; }));
     assert.ok(gzReply1 !== null && gzReply1.statusCode === 200);
     assert.strictEqual(gzReply1.headers['Content-Encoding'], 'gzip');
-    assert.deepEqual(routes._assetCacheStats(), { entries: 1, gzEntries: 1, gzBytes: gzSizeA });
+    assert.deepEqual(cacheCounts(), { entries: 1, gzEntries: 1, gzBytes: gzSizeA });
 
     var readsBeforeHit = reads.length;
     var gzHit = null;
@@ -2046,7 +2050,7 @@ function createMockRes(cb) {
     }), createMockRes(function (r) { gzReplyB = r; }));
     assert.ok(gzReplyB !== null && gzReplyB.statusCode === 200);
     assert.strictEqual(gzReplyB.headers['Content-Encoding'], 'gzip');
-    assert.deepEqual(routes._assetCacheStats(), { entries: 2, gzEntries: 1, gzBytes: gzSizeB });
+    assert.deepEqual(cacheCounts(), { entries: 2, gzEntries: 1, gzBytes: gzSizeB });
 
     var readsBeforeEvicted304 = reads.length;
     var evicted304 = 0;

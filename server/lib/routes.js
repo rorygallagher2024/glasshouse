@@ -248,6 +248,7 @@ var HANDOFF_MS = 10 * 60 * 1000;
 // The page as sent: gzipped where node can, with the text kept only where it cannot.
 var UI_HTML = null;
 var UI_HTML_GZ = null;
+var UI_HTML_GZ_FILE = null;
 var UI_ETAG = null;
 // Put together at the first request, where node cannot keep the page gzipped between starts (loadUI).
 var uiLater = false;
@@ -257,21 +258,65 @@ var UI_MISSING = 'ui.html';   // the file named by the missing-assets page
 var ASSET_CACHE = {};
 // Only etags and a bounded LRU of gzipped network copies stay in RAM; raw
 // buffers are read from the OS page cache instead of pinned indefinitely.
+// Idle gzip buffers expire after five minutes while keeping their etag for 304.
 var DEFAULT_ASSET_GZ_MAX = 1024 * 1024;
+var DEFAULT_ASSET_GZ_TTL_MS = 5 * 60 * 1000;
 var assetGzMaxBytes = DEFAULT_ASSET_GZ_MAX;
+var assetGzTtlMs = DEFAULT_ASSET_GZ_TTL_MS;
 var assetGzBytes = 0;
 var assetGzOrder = [];
+var assetGzTimer = null;
+var nowFn = function () { return Date.now(); };
 
 function resetAssetCache() {
+  if (assetGzTimer) {
+    clearTimeout(assetGzTimer);
+    assetGzTimer = null;
+  }
   ASSET_CACHE = {};
   assetGzBytes = 0;
   assetGzOrder = [];
+}
+
+function scheduleAssetGzSweep() {
+  if (assetGzTimer) {
+    clearTimeout(assetGzTimer);
+    assetGzTimer = null;
+  }
+  if (!assetGzOrder.length || !(assetGzTtlMs > 0)) return;
+  var oldest = ASSET_CACHE[assetGzOrder[0]];
+  var elapsed = nowFn() - ((oldest && oldest.gzAt) || 0);
+  var delay = Math.max(1, assetGzTtlMs - elapsed);
+  assetGzTimer = setTimeout(sweepAssetGz, delay);
+  if (assetGzTimer.unref) assetGzTimer.unref();
+}
+
+function sweepAssetGz() {
+  assetGzTimer = null;
+  var now = nowFn();
+  while (assetGzOrder.length) {
+    var oldFile = assetGzOrder[0];
+    var oldEntry = ASSET_CACHE[oldFile];
+    if (!oldEntry || !oldEntry.gz) {
+      assetGzOrder.shift();
+      continue;
+    }
+    if (now - (oldEntry.gzAt || 0) < assetGzTtlMs) break;
+    assetGzOrder.shift();
+    assetGzBytes -= oldEntry.gz.length;
+    oldEntry.gz = undefined;
+    oldEntry.gzAt = 0;
+  }
+  scheduleAssetGzSweep();
 }
 
 function touchAssetGz(file) {
   var idx = assetGzOrder.indexOf(file);
   if (idx !== -1) assetGzOrder.splice(idx, 1);
   assetGzOrder.push(file);
+  var entry = ASSET_CACHE[file];
+  if (entry) entry.gzAt = nowFn();
+  scheduleAssetGzSweep();
 }
 
 function cacheAssetGz(file, entry, gz) {
@@ -282,10 +327,14 @@ function cacheAssetGz(file, entry, gz) {
   }
   if (gz === null) {
     entry.gz = null;
+    entry.gzAt = 0;
+    scheduleAssetGzSweep();
     return;
   }
   if (!gz || gz.length > assetGzMaxBytes) {
     entry.gz = undefined;
+    entry.gzAt = 0;
+    scheduleAssetGzSweep();
     return;
   }
   while (assetGzOrder.length && assetGzBytes + gz.length > assetGzMaxBytes) {
@@ -294,11 +343,14 @@ function cacheAssetGz(file, entry, gz) {
     if (oldEntry && oldEntry.gz) {
       assetGzBytes -= oldEntry.gz.length;
       oldEntry.gz = undefined;
+      oldEntry.gzAt = 0;
     }
   }
   entry.gz = gz;
+  entry.gzAt = nowFn();
   assetGzOrder.push(file);
   assetGzBytes += gz.length;
+  scheduleAssetGzSweep();
 }
 
 // What tvweb.js passes to init(). Called as given: a module left unwired fails
@@ -1118,13 +1170,18 @@ function readUiCache() {
   var meta = readJsonSafe(path.join(uiCacheDir, UI_CACHE_META));
   if (!meta || typeof meta.sources !== 'string' || typeof meta.etag !== 'string' || !Array.isArray(meta.parts)) return null;
   if (uiSources(meta.parts) !== meta.sources) return null;
-  try { return { gz: fs.readFileSync(path.join(uiCacheDir, UI_CACHE_GZ)), etag: meta.etag }; } catch (e) { return null; }
+  var gzFile = path.join(uiCacheDir, UI_CACHE_GZ);
+  try {
+    var st = fs.statSync(gzFile);
+    if (st.isFile() && st.size > 0) return { file: gzFile, size: st.size, etag: meta.etag };
+  } catch (e) {}
+  return null;
 }
 
 function writeUiCache(gz, etag, parts) {
-  if (!uiCacheDir) return;
+  if (!uiCacheDir) return null;
   var sources = uiSources(parts);
-  if (!sources) return;
+  if (!sources) return null;
   var gzFile = path.join(uiCacheDir, UI_CACHE_GZ), metaFile = path.join(uiCacheDir, UI_CACHE_META);
   try {
     // The page first, then what it was made from: a start between the two finds no match.
@@ -1133,8 +1190,24 @@ function writeUiCache(gz, etag, parts) {
     fs.renameSync(gzFile + '.tmp', gzFile);
     fs.writeFileSync(metaFile + '.tmp', JSON.stringify({ sources: sources, etag: etag, parts: parts }));
     fs.renameSync(metaFile + '.tmp', metaFile);
+    return gzFile;
   } catch (e) {
     console.error('assets: could not keep the gzipped page: ' + e.message);
+    return null;
+  }
+}
+
+function readUiGz() {
+  if (UI_HTML_GZ) return UI_HTML_GZ;
+  if (!UI_HTML_GZ_FILE) return null;
+  try { return fs.readFileSync(UI_HTML_GZ_FILE); } catch (e) {
+    UI_HTML_GZ_FILE = null;
+    loadUI(true);
+    if (UI_HTML_GZ) return UI_HTML_GZ;
+    if (UI_HTML_GZ_FILE) {
+      try { return fs.readFileSync(UI_HTML_GZ_FILE); } catch (e2) {}
+    }
+    return null;
   }
 }
 
@@ -1162,9 +1235,10 @@ function loadUI(now) {
   var kept = readUiCache();
   if (kept) {
     UI_HTML = null;
-    UI_HTML_GZ = kept.gz;
+    UI_HTML_GZ = null;
+    UI_HTML_GZ_FILE = kept.file;
     UI_ETAG = kept.etag;
-    console.log('assets: serving ui.html from ' + f + ' (' + Math.round(UI_HTML_GZ.length / 1024) + ' KB compressed, kept from an earlier start)');
+    console.log('assets: serving ui.html from ' + f + ' (' + Math.round(kept.size / 1024) + ' KB compressed, kept from an earlier start)');
     return;
   }
   try {
@@ -1177,6 +1251,7 @@ function loadUI(now) {
     }
     UI_HTML = page;
     UI_HTML_GZ = null;
+    UI_HTML_GZ_FILE = null;
     // From the content, not the version: a deploy of uncommitted changes keeps
     // the version, and browsers would go on showing the page before them.
     UI_ETAG = '"' + crypto.createHash('sha1').update(page, 'utf8').digest('hex').slice(0, 16) + '"';
@@ -1188,11 +1263,18 @@ function loadUI(now) {
      * this compression unfinished.
      */
     try {
-      UI_HTML_GZ = zlib.gzipSync(UI_HTML);
-      // Sent gzipped from here on, and unzipped for the rare client that will not take it.
+      var gzBuf = zlib.gzipSync(UI_HTML);
+      // Sent gzipped from disk where stateDir is writable, or kept in memory otherwise.
       UI_HTML = null;
-      writeUiCache(UI_HTML_GZ, UI_ETAG, parts);
-      console.log('assets: serving ui.html from ' + f + ' (' + Math.round(UI_HTML_GZ.length / 1024) + ' KB compressed)');
+      var saved = writeUiCache(gzBuf, UI_ETAG, parts);
+      if (saved) {
+        UI_HTML_GZ = null;
+        UI_HTML_GZ_FILE = saved;
+      } else {
+        UI_HTML_GZ = gzBuf;
+        UI_HTML_GZ_FILE = null;
+      }
+      console.log('assets: serving ui.html from ' + f + ' (' + Math.round(gzBuf.length / 1024) + ' KB compressed)');
     } catch (ze) {
       console.log('assets: serving ui.html from ' + f);
     }
@@ -1934,8 +2016,9 @@ function handleStaticRoute(req, res, u, pathname) {
     if (nameRefused(req)) return send(res, 403, nameRefusedText(), 'text/plain; charset=utf-8');
     if (signin.on() && !authed(u.query, req)) return sendSignInPage(res);
     if (uiLater) loadUI(true);
-    if (UI_HTML || UI_HTML_GZ) {
-      var gzip = !!UI_HTML_GZ && acceptsGzip(req.headers && req.headers['accept-encoding']);
+    if (UI_HTML || UI_HTML_GZ || UI_HTML_GZ_FILE) {
+      var hasGz = !!(UI_HTML_GZ || UI_HTML_GZ_FILE);
+      var gzip = hasGz && acceptsGzip(req.headers && req.headers['accept-encoding']);
       // no-cache, not no-store: the browser keeps the page and asks each
       // time, and an unchanged one comes back as a 304 with no body.
       var uiHeaders = {
@@ -1953,7 +2036,17 @@ function handleStaticRoute(req, res, u, pathname) {
         res.writeHead(304, uiHeaders);
         return res.end();
       }
-      var uiBody = gzip ? UI_HTML_GZ : (UI_HTML !== null ? UI_HTML : zlib.gunzipSync(UI_HTML_GZ));
+      var uiBody;
+      if (gzip) {
+        uiBody = readUiGz();
+        if (!uiBody) return send(res, 503, missingAssetsPage(), 'text/html; charset=utf-8');
+      } else if (UI_HTML !== null) {
+        uiBody = UI_HTML;
+      } else {
+        var gzRaw = readUiGz();
+        if (!gzRaw) return send(res, 503, missingAssetsPage(), 'text/html; charset=utf-8');
+        uiBody = zlib.gunzipSync(gzRaw);
+      }
       uiHeaders['Content-Type'] = 'text/html; charset=utf-8';
       uiHeaders['Content-Length'] = typeof uiBody === 'string' ? Buffer.byteLength(uiBody) : uiBody.length;
       if (gzip) uiHeaders['Content-Encoding'] = 'gzip';
@@ -2349,6 +2442,10 @@ function init(opts) {
   assetGzMaxBytes = typeof opts.assetGzMaxBytes === 'number' && opts.assetGzMaxBytes >= 0
     ? opts.assetGzMaxBytes
     : DEFAULT_ASSET_GZ_MAX;
+  assetGzTtlMs = typeof opts.assetGzTtlMs === 'number' && opts.assetGzTtlMs >= 0
+    ? opts.assetGzTtlMs
+    : DEFAULT_ASSET_GZ_TTL_MS;
+  nowFn = typeof opts.now === 'function' ? opts.now : function () { return Date.now(); };
   if (opts.assetPath) assetPathFn = opts.assetPath;
   if (opts.assetDirs) assetDirsList = opts.assetDirs;
   if (opts.stateDir) uiCacheDir = opts.stateDir;
@@ -2554,7 +2651,14 @@ module.exports = {
   stopHandoff: stopHandoff,
   handoffRequest: handoffRequest,
   _setHandoffCode: function (c) { HANDOFF.code = c; },
-  _assetCacheStats: function () { return { entries: Object.keys(ASSET_CACHE).length, gzEntries: assetGzOrder.length, gzBytes: assetGzBytes }; },
+  _assetCacheStats: function () {
+    return {
+      entries: Object.keys(ASSET_CACHE).length,
+      gzEntries: assetGzOrder.length,
+      gzBytes: assetGzBytes,
+      uiBytes: (UI_HTML ? Buffer.byteLength(UI_HTML) : 0) + (UI_HTML_GZ ? UI_HTML_GZ.length : 0)
+    };
+  },
   loadUI: loadUI,
   inlineUI: inlineUI,
   updateSummary: updateSummary,
