@@ -383,6 +383,7 @@ nkf.setCodes([1037, 362], function (ok) {
                                                             { handler: 'handleHotkeys', file: '/usr/lib/libappLaunch.so' }
                                                           ];
                                                           var raceSetCount = 0;
+                                                          var onRaceSetConfigs = null;
                                                           function raceLuna(uri, params, cb) {
                                                             if (uri === 'com.webos.service.config/getConfigs') {
                                                               var configs = {};
@@ -391,6 +392,11 @@ nkf.setCodes([1037, 362], function (ok) {
                                                             }
                                                             if (uri === 'com.webos.service.config/setConfigs') {
                                                               raceSetCount++;
+                                                              if (onRaceSetConfigs) {
+                                                                var hook = onRaceSetConfigs;
+                                                                onRaceSetConfigs = null;
+                                                                setImmediate(hook);
+                                                              }
                                                               return setTimeout(function () {
                                                                 raceChain = JSON.parse(JSON.stringify(params.configs[nkf.CHAIN_KEY]));
                                                                 cb({ returnValue: true });
@@ -464,8 +470,7 @@ nkf.setCodes([1037, 362], function (ok) {
                                                                     }, 50);
                                                                   });
                                                                 }
-                                                                nkf.setCodes([362], function () { s1Done = true; checkReEnableDone(); });
-                                                                setTimeout(function () {
+                                                                onRaceSetConfigs = function () {
                                                                   nkf.restore(function (okR1) {
                                                                     assert.strictEqual(okR1, true);
                                                                     r1Done = true;
@@ -476,19 +481,20 @@ nkf.setCodes([1037, 362], function (ok) {
                                                                     s2Done = true;
                                                                     checkReEnableDone();
                                                                   });
-                                                                }, 25);
+                                                                };
+                                                                nkf.setCodes([362], function () { s1Done = true; checkReEnableDone(); });
                                                               }, 30);
                                                             });
                                                           }
-                                                          nkf.setCodes([362], function () { setDone = true; checkRaceDone(); });
-                                                          setTimeout(function () {
+                                                          onRaceSetConfigs = function () {
                                                             assert.strictEqual(raceSetCount, 1, 'setConfigs is in flight when restore starts');
                                                             nkf.restore(function (okRest) {
                                                               assert.strictEqual(okRest, true);
                                                               restoreDone = true;
                                                               checkRaceDone();
                                                             });
-                                                          }, 25);
+                                                          };
+                                                          nkf.setCodes([362], function () { setDone = true; checkRaceDone(); });
                                                         }, 60);
                                                       });
                                                     }, 15);
