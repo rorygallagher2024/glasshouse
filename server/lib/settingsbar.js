@@ -53,9 +53,9 @@ var PICTURE_GROUPS = ['mode', 'brightness', 'colour', 'clarity', 'motion', 'aspe
 // Colour temperature is a list under another name on TVs older than the slider.
 var OLDER = { colorTemperature: 'whiteBalanceColorTemperature' };
 
-// After a close. Short, as the Input bar's: with 1.2 s it was loaded again 1.7 s
-// after a close (an OLED48C31LA), and a press before that waited for the page.
-var AFTER_CLOSE_MS = 300;
+// After a close. Long enough that switching directly to another bar (500-600 ms)
+// does not collide with a cold preload renderer, while still ready well under 1.5 s.
+var AFTER_CLOSE_MS = 700;
 var AFTER_START_MS = 5000;
 var AFTER_SWITCH_ON_MS = 5000;
 var afterCloseMs = AFTER_CLOSE_MS;
@@ -112,6 +112,8 @@ function ensure() {
   timer = null;
   if (failures >= MAX_FAILURES || running !== false || !compat.loadsAhead(webosVersion)) return;
   if (!offered() || !wantedFn() || !onFn() || !lunaFn) return;
+  var defer = barPress.preloadWait(APP);
+  if (defer > 0) { schedule(defer); return; }
   lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full' }, function (r) {
     if (r && r.returnValue) { failures = 0; return; }
     failures++;
