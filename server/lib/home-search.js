@@ -26,7 +26,8 @@
  * (GB.nextlgsdp.com on a G3 in the UK). Where the ad blocker's table holds it,
  * search is unavailable: the view hides it and both routes refuse, rather
  * than asking LG and failing. The saved Search setting is kept, so search
- * comes back when the blocker changes.
+ * comes back when the blocker changes. With a Jellyfin server set, it stays:
+ * only the servers are asked, and nothing goes to LG.
  *
  * Where a Jellyfin server is set (lib/home-search-jellyfin), it is asked the
  * same query beside LG, and its films and series join LG's titles on the
@@ -118,11 +119,20 @@ function blocked() {
   return hit;
 }
 
+// The block that takes search away: none while a Jellyfin server is set.
+function unavailable() {
+  var b = blocked();
+  return b && !jellyfin.configured() ? b : null;
+}
+
 function refusal() {
   if (!enabledFn()) return { ok: false, error: msg('srv.home.searchOff', 'search is switched off in Glasshouse Home\'s settings') };
   var b = blocked();
-  if (b) return { ok: false, blocked: b, error: msg('srv.home.searchBlocked', 'the ad blocker blocks {host}, which LG\'s search needs', { host: b.host }) };
-  return null;
+  if (!b) return null;
+  var no = { ok: false, error: msg('srv.home.searchBlocked', 'the ad blocker blocks {host}, which LG\'s search needs', { host: b.host }) };
+  // `blocked` closes Search on the TV, so only where nothing is left to search.
+  if (unavailable()) no.blocked = b;
+  return no;
 }
 
 function luna(uri, payload, cb) {
@@ -253,15 +263,16 @@ function stopCurrent() {
   current = null;
   clearTimeout(c.timer);
   clearTimeout(c.graceTimer);
-  c.sub.stop();
+  if (c.sub) c.sub.stop();
 }
 
 function find(query, cb) {
   query = String(query || '').replace(/\s+/g, ' ').replace(/^ | $/g, '').slice(0, MAX_QUERY);
-  var no = refusal();
+  var jellyfinOnly = enabledFn() && !!blocked() && jellyfin.configured();
+  var no = jellyfinOnly ? null : refusal();
   if (no) return cb(no);
   if (query.length < 2) return cb({ ok: false, error: msg('srv.home.searchShort', 'type two letters or more') });
-  if (!SubscriptionType) return cb({ ok: false, error: msg('srv.home.searchUnavailable', 'this TV has no LG search to ask') });
+  if (!jellyfinOnly && !SubscriptionType) return cb({ ok: false, error: msg('srv.home.searchUnavailable', 'this TV has no LG search to ask') });
   // A newer search answers the view; the older one is dropped unanswered.
   if (current) {
     var was = current.cb;
@@ -283,6 +294,14 @@ function find(query, cb) {
     withJellyfin(mine, function () {
       if (mine.jellyfin.length) answer(query, null, mine, finish);
       else finish(r);
+    });
+  }
+  if (jellyfinOnly) {
+    // Set first: with no server left, find answers at once.
+    current = mine;
+    return jellyfin.find(query, function (entries) {
+      mine.jellyfin = entries;
+      answer(query, null, mine, finish);
     });
   }
   jellyfin.find(query, function (entries) {
@@ -474,11 +493,12 @@ function target(kind, app, itemId, cb) {
 function open(body, cb) {
   var id = body && typeof body.id === 'string' ? body.id : '';
   var app = body && typeof body.app === 'string' ? body.app : '';
-  var no = refusal();
-  if (no) return cb(no);
+  if (!enabledFn()) return cb(refusal());
   var title = listed.hasOwnProperty(id) ? listed[id] : null;
   if (!title || !title.apps.hasOwnProperty(app)) return cb({ ok: false, error: msg('srv.home.searchGone', 'that is no longer in the results') });
   if (jellyfin.handles(app)) return openOnJellyfin(app, title, cb);
+  var no = refusal();
+  if (no) return cb(no);
   target(title.kind, app, title.apps[app], function (to) {
     var no = refusal();
     if (no) return cb(no);
@@ -528,6 +548,7 @@ module.exports = {
   find: find,
   open: open,
   blocked: blocked,
+  unavailable: unavailable,
   jellyfin: jellyfin,
   jellyfinSettings: jellyfinSettings
 };
