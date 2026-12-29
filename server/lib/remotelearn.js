@@ -9,7 +9,7 @@ var buttons = require('./remotebuttons');
 var NUMBER = 'number';
 var DIGIT = /^(?:(?:NUMERIC|NUMPAD|KP|NUM|DIGIT|NUMBER)_?)?[0-9]$/;
 var BASIC = {
-  power: 'Power', stb: 'STB', home: 'Home', back: 'Back', ok: 'OK', up: 'Up', down: 'Down',
+  power: 'Power', home: 'Home', back: 'Back', ok: 'OK', up: 'Up', down: 'Down',
   left: 'Left', right: 'Right', volumeup: 'Volume up', volumedown: 'Volume down', mute: 'Mute', play: 'Play', pause: 'Pause'
 };
 var EVDEV = {
@@ -18,7 +18,7 @@ var EVDEV = {
   158: 'back', 412: 'back', 164: 'pause', 207: 'play', 272: 'ok', 352: 'ok', 773: 'home'
 };
 var LOG_NAMES = {
-  STB_POWER: 'stb', PREVIOUS: 'back', ENTER: 'ok', ADVANCE_SETTING: 'settings', INPUT_HUB: 'homehub',
+  PREVIOUS: 'back', ENTER: 'ok', ADVANCE_SETTING: 'settings', INPUT_HUB: 'homehub',
   VOLUME_UP: 'volumeup', VOLUME_DOWN: 'volumedown', RAKUTEN: 'rakutentv',
   LIST: 'programlist', USP: 'movies'
 };
@@ -63,12 +63,15 @@ function create(opts) {
     return object(value) && Object.keys(value).every(function (key) { return keyTest(key) && test(value[key]); });
   }
   function label(value) { return typeof value === 'string' && value.length <= 48 && !/[\x00-\x1f\x7f]/.test(value); }
+  // STB Power needs LG's setup alert as well as a physical press.
+  // A raw radio mapping would bypass the configured set-top box check.
+  function canLearnRadio(key) { return key !== 'stb' && !!keys[key]; }
   function valid(value) {
     if (!(object(value) && typeof value.id === 'string' && /^[A-Z0-9._-]{1,48}$/.test(value.id) &&
       label(value.title) && Array.isArray(value.names) && value.names.length === 1 &&
       typeof value.names[0] === 'string' && canonical(value.names[0]) === value.names[0] &&
       typeof value.firmware === 'string' && /^[0-9.]{0,32}$/.test(value.firmware) &&
-      map(value.radio, validCode, function (key) { return keys[key]; }) &&
+      map(value.radio, validCode, canLearnRadio) &&
       (value.pending === undefined || map(value.pending, function (v) { return v === true; }, function (k) { return keys[k] && value.radio[k]; })) &&
       map(value.positions, place, slot) &&
       map(value.labels, label, function (key) { return slot(key) || (extras.indexOf(key) !== -1 && value.radio[key]); }))) return false;
@@ -209,7 +212,7 @@ function create(opts) {
       // webOS 11 offers the microphone as its AI key, unless the native key filter offers it as itself.
       if (signal === 'voice' && parseInt(opts.about().webos, 10) >= 11 && !(opts.nativeFilter && opts.nativeFilter())) signal = 'ai';
       // webOS also handles this press. Adding a radio action would run both.
-      if (native === '?') return finish({ ok: true, unsupported: true });
+      if (native === '?' || (signal === 'stb' && !opts.stbAvailable())) return finish({ ok: true, unsupported: true });
       if (key === undefined && (!addExtra || signal)) return finish({ ok: true, key: signal || undefined, unknown: !signal,
         title: keys[signal] ? keys[signal].title : BASIC[signal] });
       var model = (received && received.model) || reportedModel || selected;
@@ -231,7 +234,7 @@ function create(opts) {
           extras.filter(function (id) { return !value.radio[id]; })[0];
         if (!key) return finish({ ok: false, error: 'full' });
       }
-      if (!keys[key]) return finish({ ok: false, error: 'place' });
+      if (!canLearnRadio(key)) return finish({ ok: false, error: 'place' });
       Object.keys(value.radio).forEach(function (id) {
         if (id === key || value.radio[id] !== received.code) return;
         delete value.radio[id];

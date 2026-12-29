@@ -6074,7 +6074,11 @@ module.exports = {
   clearExtras: clearExtras,
   observeHid: function (fn) { if (remoteHid) remoteHid.observe(fn); },
   hidName: function () { return remoteHid && remoteHid.name(); },
-  evdevKey: function (code) { return screenshotKeyCodes()[code]; },
+  stbAvailable: stbAvailable,
+  evdevKey: function (code) {
+    if (code === 1021 && webosMajor === 4) return 'stb';
+    return screenshotKeyCodes()[code];
+  },
   country: country,
   startColorButtons: startColorButtons,
   relayOn: relayOn,

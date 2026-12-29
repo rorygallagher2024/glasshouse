@@ -153,7 +153,7 @@ Moving a recognised button changes its position and leaves its action alone. **R
 
 **Preview report** and **Copy details** include the remote model, corrected labels, positions, learned codes, firmware, TV model, webOS version and country where known. They exclude action assignments. Check custom labels before sharing.
 
-**Add a missing button** requires a single visible Magic Remote radio device and a known firmware version. Hold an unrecognised button briefly to give it the first free slot from **Extra button 1** to **Extra button 4**. Under **Buttons**, its press and hold appear in **Other keys**. Home Assistant receives the stable ID (`custom1` through `custom4`). Settings backups include codes, labels and assignments.
+**Add a missing button** requires a single visible Magic Remote radio device and a known firmware version. A recognised button keeps its own assignment. STB Power cannot become a radio shortcut, even when its usual action is unavailable. Hold an unrecognised button briefly to give it the first free slot from **Extra button 1** to **Extra button 4**. Under **Buttons**, its press and hold appear in **Other keys**. Home Assistant receives the stable ID (`custom1` through `custom4`). Settings backups include codes, labels and assignments.
 
 After a firmware change, learned codes remain inactive. Learning the same extra code again restores its slot and assignments without activating the other codes. If a code has changed, remove the old slot and assign the new button again.
 

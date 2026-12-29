@@ -14,7 +14,8 @@ var opts = {
   about: function () { return { model: 'OLED65C45LA', webos: webos, country: 'de', address: 'private' }; },
   observeHid: function (fn) { onHid = fn; },
   observeNative: function (fn) { onNative = fn; },
-  evdevKey: function () {},
+  stbAvailable: function () { return true; },
+  evdevKey: function (code) { if (code === 1021) return 'stb'; },
   stat: function () { return { size: log.length, ino: 1 }; },
   readLines: function (file, from) { return { text: log.slice(from), end: log.length, ino: '1' }; }
 };
@@ -110,6 +111,14 @@ function expectExtra(press, check) { expectPress(undefined, press, check, true);
 expectExtra(function () { click('STB_POWER'); radio(131); }, function (r) {
   assert.strictEqual(r.key, 'stb');
   assert.strictEqual(remote.backup(), null, 'a native key must not get a second action');
+});
+expectExtra(function () { opts.stbAvailable = function () { return false; }; onNative(1021); radio(131); }, function (r) {
+  assert.strictEqual(r.unsupported, true, 'set-top box already configured');
+  assert.strictEqual(remote.backup(), null);
+});
+expectPress('stb', function () { radio(131); }, function (r) {
+  assert.strictEqual(r.error, 'place', 'a raw shortcut cannot bypass the profile check');
+  assert.strictEqual(remote.backup(), null);
 });
 expectExtra(function () { click('UNLISTED'); radio(132); }, function (r) {
   assert.strictEqual(r.unsupported, true);
