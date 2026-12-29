@@ -1393,6 +1393,12 @@ button.ha-pk-more:where(:enabled):hover{color:var(--w100);border-color:var(--w60
 .set-modal-body.srv-about{max-width:none}
 .srv-about-links{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:14px}
 .srv-about-links a{display:inline-block;padding:3px 0;color:var(--w80);text-decoration:underline;text-underline-offset:3px}
+.srv-about-links .link-btn,.si-cols .grp .link-btn{margin:0;min-height:28px;white-space:normal}
+.si-cols .grp .link-btn{text-align:end;overflow-wrap:anywhere}
+#tv-report .set-modal-title{overflow-wrap:anywhere}
+#tv-report .set-note{color:var(--w80)}
+#tv-report .set-actions button{white-space:normal;height:auto;padding:10px 16px}
+#tv-report .link-btn{display:inline-block;margin-top:20px}
 .srv-about-links a:hover{color:var(--w100)}
 #srv-adv>.pv-g:first-child{margin-top:26px}
 #srv-adv>div>.pv-g,#srv-adv>.pv-g:not(:first-child){margin-top:clamp(30px,4vw,42px)}
