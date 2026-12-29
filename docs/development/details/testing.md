@@ -326,7 +326,7 @@ shows the Picture tab.
 
 | Check | What it catches |
 | :--- | :--- |
-| [`check-es5.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L30-L31) | Newer JavaScript in the on-TV server or the TV app. webOS 2 runs node 0.10 and webOS 4 (the B8) 0.12, where it is a parse error and the server never starts. |
+| [`check-es5.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L30-L31) | Newer JavaScript in the on-TV server or the TV app, and characters above `U+00FF` in server JS files (which force V8 to keep module sources as 2-byte UTF-16). webOS 2 runs node 0.10 and webOS 4 (the B8) 0.12, where ES6 is a parse error and the server never starts. |
 | [`Modules parse`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L33-L34) | A syntax error in `tvweb.js` or a server module. |
 | [`check-ui-ids.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L36-L37) | An element the dashboard's script reaches for that the page no longer has. |
 | [`check-module-calls.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L41-L42) | A call to something a server module no longer exports, such as a caller left behind by a rename. TypeScript reads it as `any` in JavaScript, so only this finds it. |

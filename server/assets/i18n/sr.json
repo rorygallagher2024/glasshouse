@@ -14923,8 +14923,8 @@
     "from": "could not install Glasshouse Home app"
   },
   "srv.home.jellyfinBadKey": {
-    "text": "API ključ se sastoji od 32 slova i cifre, onako kako ga Jellyfin prikazuje",
-    "from": "an API key is 32 letters and digits, as Jellyfin shows it"
+    "text": "API ključ nije ispravan: kopiraj ga tačno onako kako ga server prikazuje",
+    "from": "the API key isn’t valid: copy it exactly as the server shows it"
   },
   "srv.home.jellyfinBadUrl": {
     "text": "adresa mora početi sa http:// ili https://",

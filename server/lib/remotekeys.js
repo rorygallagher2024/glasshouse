@@ -470,7 +470,7 @@ var KEYS = [
   // Verified in an OLED48C6PSA's webOS 11 mapping_info (#1738); older Qt key symbols are unverified.
   { key: 'stan', title: 'Stan', nativeMapping: true },
   { key: 'youtube', title: 'YouTube', nativeMapping: true },
-  // Verified in an OLED55C6RLA's webOS 11 mapping_info, with the MR26GA's Видео and Премьеры buttons.
+  // Verified in an OLED55C6RLA's webOS 11 mapping_info, with the MR26GA's Video and Premier buttons.
   { key: 'vkvideo', title: 'VK Video', nativeMapping: true },
   { key: 'premier', title: 'Premier', nativeMapping: true },
   // The voice assistants' own buttons on recent Magic Remotes: LG's filters

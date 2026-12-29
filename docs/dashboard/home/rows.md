@@ -92,7 +92,7 @@ Search for films and series across the apps on your TV, and open one at the righ
 
 Press **Left** from the first tile of any row to reach it. **Search at the top** puts it above the rows instead.
 
-If your ad blocker is set to **Everything**, LG's search is blocked and the switch is greyed out. **Ads & telemetry** allows it.
+If your ad blocker is set to **Everything**, LG's search is blocked and the switch is greyed out. **Ads & telemetry** allows it. With a Jellyfin server added, search stays on and looks only on that server, and nothing is sent to LG.
 
 ??? note "Add your Jellyfin servers"
 
@@ -100,6 +100,8 @@ If your ad blocker is set to **Everything**, LG's search is blocked and the swit
 
     1. In Jellyfin's dashboard, make a key under **API keys**.
     2. On the **Home** tab, under **Search → Jellyfin servers**, enter the server's address, such as `http://192.168.1.10:8096`, and the key.
+
+    Servers that work with Jellyfin apps, such as AIOStreams, can be added the same way, with the key they give.
 
     The key stays on the TV and is never shown again. What you type is also sent to these servers. An `https://` server needs a certificate from a public authority, such as Let's Encrypt.
 

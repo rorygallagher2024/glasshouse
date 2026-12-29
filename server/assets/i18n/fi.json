@@ -5720,7 +5720,7 @@
  "home.tvm.secCutLineupEmpty": {"from": "not on the TV (lineup full)", "text": "ei TV:ssä (kanavaluettelo täynnä)"},
  "srv.habar.hvacAuto": {"from": "Auto", "text": "Auto"},
  "srv.home.autoLaunchFailed": {"from": "the TV would not change Open Home at power-on", "text": "TV ei suostunut muuttamaan aloitusnäytön avaamista käynnistettäessä"},
- "srv.home.jellyfinBadKey": {"from": "an API key is 32 letters and digits, as Jellyfin shows it", "text": "API-avain on 32 kirjainta ja numeroa, kuten Jellyfin sen näyttää"},
+ "srv.home.jellyfinBadKey": {"from": "the API key isn’t valid: copy it exactly as the server shows it", "text": "API-avain ei kelpaa: kopioi se täsmälleen niin kuin palvelin sen näyttää"},
  "srv.home.jellyfinBadUrl": {"from": "the address must start with http:// or https://", "text": "osoitteen täytyy alkaa http:// tai https://"},
  "srv.home.jellyfinCert": {"from": "the server’s HTTPS certificate was not accepted: one it signed itself cannot be checked, so use http:// or a certificate from a public authority such as Let’s Encrypt", "text": "palvelimen HTTPS-varmennetta ei hyväksytty: palvelimen itse allekirjoittamaa varmennetta ei voi tarkistaa, joten käytä http://-osoitetta tai julkisen myöntäjän, kuten Let’s Encryptin, varmennetta"},
  "srv.home.jellyfinFull": {"from": "at most {n} servers can be saved", "text": "palvelimia voi tallentaa enintään {n}"},

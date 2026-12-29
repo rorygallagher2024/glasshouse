@@ -137,7 +137,7 @@ function writeHookFiles(s) {
  */
 function parseSetting(input) {
   // Arabic's comma too, as a list typed in Arabic would have.
-  var parts = Array.isArray(input) ? input : String(input == null ? '' : input).split(/[\s,;،]+/);
+  var parts = Array.isArray(input) ? input : String(input == null ? '' : input).split(/[\s,;\u060c]+/);
   parts = parts.map(function (p) { return String(p == null ? '' : p).trim(); }).filter(Boolean);
   var doh = parts.filter(function (p) { return /^[a-z]+:\/\//i.test(p); });
   if (doh.length) {
