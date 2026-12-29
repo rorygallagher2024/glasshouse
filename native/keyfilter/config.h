@@ -156,6 +156,23 @@ static inline struct kf_time kf_time_add_ms(struct kf_time t, int32_t ms) {
   return t;
 }
 
+static inline int32_t kf_time_remaining_ms(struct kf_time now, struct kf_time deadline) {
+  int32_t dsec;
+  int32_t dnsec;
+  uint32_t ms;
+  if (!kf_time_before(now, deadline)) return 0;
+  dsec = deadline.sec - now.sec;
+  dnsec = deadline.nsec - now.nsec;
+  if (dnsec < 0) {
+    dsec -= 1;
+    dnsec += 1000000000;
+  }
+  if (dsec < 0) return 0;
+  if (dsec > 2000000) return 2000000000;
+  ms = (uint32_t)dsec * 1000u + (uint32_t)dnsec / 1000000u;
+  return ms > 0u ? (int32_t)ms : 1;
+}
+
 static inline int kf_cooldown_check(struct kf_state *st, struct kf_time now) {
   if (!st || !st->cooldown_active) return 0;
   if (kf_time_before(now, st->cooldown_until)) return 1;
