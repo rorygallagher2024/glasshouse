@@ -516,6 +516,15 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   api.player.failed = false;
   api.playerKey(h.KEY.info);
   assert.strictEqual(api.player.bandTimer.delay, 5000);
+  api.player.list = true;
+  api.playerKey(h.KEY.back);
+  api.playerPointer(h.$('pvVideo'), 400, 400);
+  assert.strictEqual(h.$('player').className, '', 'a list just closed: the pointer\'s last movement does not show the band');
+  var realNow = Date.now;
+  Date.now = function () { return realNow() + 3100; };
+  api.playerPointer(h.$('pvVideo'), 500, 400);
+  Date.now = realNow;
+  assert.strictEqual(h.$('player').className, 'band', 'a later one does');
   api.playerKey(h.KEY.up);
   var held = timers[timers.length - 1];
   assert.strictEqual(held.delay, 600);

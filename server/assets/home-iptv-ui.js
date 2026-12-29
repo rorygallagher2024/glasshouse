@@ -2369,6 +2369,7 @@
     }
 
     function closeList() {
+      listClosedAt = Date.now();
       player.list = false;
       player.pickGroup = false;
       player.pick = '';
@@ -3130,13 +3131,15 @@
 
     // Where the pointer was when the band last showed, and how far from there it moves to show it again:
     // OK shakes the remote, and a band shown by that would be hidden by the click that follows.
-    var bandPointer = null, BAND_MOVE_PX = 12;
+    // A choice made in a list with the pointer leaves the remote moving in the hand: the picture alone for a moment (listClosedAt).
+    var bandPointer = null, BAND_MOVE_PX = 12, listClosedAt = 0, LIST_CLOSED_MS = 3000;
 
     // The channel list's row under the pointer is the focus.
     function playerPointer(target, x, y) {
       var hidden = !player.list && !/\bband\b/.test($('player').className);
       if (hidden && bandPointer && Math.abs(x - bandPointer.x) <= BAND_MOVE_PX && Math.abs(y - bandPointer.y) <= BAND_MOVE_PX) return;
       bandPointer = { x: x, y: y };
+      if (hidden && Date.now() - listClosedAt < LIST_CLOSED_MS) return;
       // The pointer moved over the picture: the band, to reach its bar and Back to live.
       if (!player.list) {
         if (!player.open || player.digits) return;
