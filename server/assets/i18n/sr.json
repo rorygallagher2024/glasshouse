@@ -5134,8 +5134,8 @@
     "from": "{day} {month}"
   },
   "home.info.entitiesDesc": {
-    "text": "Svaki red prikazuje jedan Home Assistant entitet, koji se očitava svakih 30 sekundi dok je početni ekran prikazan. Datum se prikazuje kao danas, sutra ili dan u nedelji, a broj ima svoju mernu jedinicu.",
-    "from": "Each line shows one Home Assistant entity, read every 30 seconds while Home is on screen. A date reads as today, tomorrow or a weekday, and a number has its unit."
+    "text": "Svaki red prikazuje jedan Home Assistant entitet, koji se očitava dok je početni ekran prikazan. Datum se prikazuje kao danas, sutra ili dan u nedelji, a broj ima svoju mernu jedinicu.",
+    "from": "Each line shows one Home Assistant entity, read while Home is on screen. A date reads as today, tomorrow or a weekday, and a number has its unit."
   },
   "home.info.fromEntities": {
     "text": "Entiteti koje izaberete",
@@ -5556,6 +5556,10 @@
   "home.news.add": {
     "text": "Dodaj izvor (feed)",
     "from": "Add a feed"
+  },
+  "home.news.examples": {
+    "text": "Primeri izvora",
+    "from": "Example feeds"
   },
   "home.news.addHint": {
     "text": "Adresa RSS ili Atom izvora, kao što je izvor sajta sa vestima.",
@@ -6530,6 +6534,10 @@
     "text": "Levo i desno: 30 s unazad i unapred",
     "from": "Left and right: 30 s back and on"
   },
+  "home.tv.toLive": {
+    "text": "Nazad na uživo",
+    "from": "Back to live"
+  },
   "home.tv.archiveKind": {
     "text": "Iz arhive: OK pokreće reprodukciju",
     "from": "From the archive: OK plays it"
@@ -7202,7 +7210,7 @@
   },
   "home.tv.pauseOnDemand": {"text": "Na zahtev", "from": "On demand"},
   "home.tv.pauseAlways": {"text": "Uvek", "from": "Always"},
-  "home.tv.pauseModeDesc": {"text": "Režim Na zahtev počinje snimanje na USB kada pritisnete Pauzu. Režim Uvek snima od početka reprodukcije. Samo za MPEG-TS kanale.", "from": "On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only."},
+  "home.tv.pauseModeDesc": {"text": "Samo za pauziranje sa USB memorije: kanali čiji M3U navodi arhivu (catch-up), ili čiji prenos čuva sopstvenu prošlost, pauziraju se i bez ovog podešavanja. Režim Na zahtev počinje snimanje na USB kada pritisnete Pauzu. Režim Uvek snima od početka reprodukcije. Samo za MPEG-TS kanale.", "from": "Only for pausing from a USB stick: channels whose M3U declares catch-up, or whose stream keeps its own past, pause without this setting. On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only."},
   "home.tv.pauseNoStick": {
     "text": "Nije pronađena USB memorija sa dovoljno prostora: priključite jednu, formatiranu kao FAT32 ili exFAT, sa najmanje 512 MB slobodnog prostora.",
     "from": "No USB stick with room found: plug one in, formatted FAT32 or exFAT, with at least 512 MB free."
@@ -22861,5 +22869,9 @@
   "srv.haVoice.askMessage": {
     "text": "{address} je nova adresa. Tamo se šalje ono što kažete uz taster mikrofona, zato dozvolite samo ako ste je vi podesili.",
     "from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up."
-  }
+  },
+  "ss.idleTimer": {"from": "Start after", "text": "Pokreni posle"},
+  "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Minuti pre pokretanja čuvara ekrana"},
+  "ss.idleTimer.desc": {"from": "How long the TV waits with no activity before starting the screen saver.", "text": "Koliko dugo TV čeka bez aktivnosti pre pokretanja čuvara ekrana."},
+  "srv.saver.idleTimer.bad": {"from": "Start after takes 3, 10, 20 or 30 minutes", "text": "Pokreni posle prihvata 3, 10, 20 ili 30 minuta"}
 }

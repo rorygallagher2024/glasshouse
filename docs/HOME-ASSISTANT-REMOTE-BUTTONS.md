@@ -17,11 +17,11 @@ These buttons work, if your remote has them:
 | **Menu / utility** | `homehub` (Home Hub / Input), `guide`, `multikey` (`?`), `screenremote` (`123`) |
 
 > [!TIP]
-> The button still does its usual job on the TV. To stop that, set it to **Home Assistant** on the [Remote tab](dashboard/remote.md#remote-keys).
+> The button still does its usual job on the TV. To stop that, set it to **Home Assistant** on the [Remote tab](dashboard/remote.md#remote-keys); on webOS 11, first enable **Full remote keys (webOS 11)**.
 
 ## Mapped presses and holds
 
-Before webOS 11, set a button’s Press or Hold to **Home Assistant** on the [Remote tab](dashboard/remote.md#remote-keys). This works for every button the remapper offers. A short press sends once; a hold starts after 600 ms and stops on release, without sending the press as well. Mapped presses keep the original button name as their event type, so existing press automations and the blueprint keep working. The mapped action replaces the raw event to avoid duplicates. With only Hold set, a short press of a button in the list above is still reported.
+On webOS 4 to 10, set a button’s Press or Hold to **Home Assistant** on the [Remote tab](dashboard/remote.md#remote-keys). On webOS 11, this mapping needs **Full remote keys (webOS 11)** enabled under **Server → Advanced → Experimental features**; it is off by default. This works for every button the remapper offers. A short press sends once; a hold starts after 600 ms and stops on release, without sending the press as well. Mapped presses keep the original button name as their event type, so existing press automations and the blueprint keep working. The mapped action replaces the raw event to avoid duplicates. With only Hold set, a short press of a button in the list above is still reported.
 
 Mapped actions use the same `<topicPrefix>/events/button` MQTT topic and **Remote Button** event entity:
 

@@ -42,7 +42,8 @@ assert.deepEqual(saversettings.read([size]), [
   [], {}, undefined, [null], [{ key: 'a&b', type: 'toggle', label: 'A' }], [{ key: 'a', type: 'toggle' }],
   [{ key: 't', type: 'text', label: 'T' }],
   [{ key: 'l', type: 'select', label: 'L', options: [{ value: 'a' }, { value: 'b"' }] }],
-  [{ key: 'l', type: 'select', label: 'L', options: [{ value: 'a&b' }] }]
+  [{ key: 'l', type: 'select', label: 'L', options: [{ value: 'a&b' }] }],
+  [{ key: 'l', type: 'multiselect', label: 'L', options: [{ value: 'a' }, { value: 'b,c' }] }]
 ].forEach(function (list) { assert.strictEqual(saversettings.read(list), null, JSON.stringify(list)); });
 assert.deepEqual(saversettings.allowed(saversettings.read([size]), { size: 4, other: 1 }), { size: 4 });
 assert.deepEqual(saversettings.allowed(saversettings.read([size]), { size: 99 }), {});
@@ -79,7 +80,7 @@ function pick(choice, then) {
 pick('steel', function () {
   // 2. The option's starting values, and its value alone while none is changed.
   assert.deepEqual(dial().settings.fields[0].group, { en: 'Colors', fi: 'Värit' });
-  assert.deepEqual(values(), { metal: 'steel', accent: '#9ec9ff', size: 70, seconds: false });
+  assert.deepEqual(values(), { metal: 'steel', accent: '#9ec9ff', size: 70, seconds: false, marks: ['12', '6'] });
   assert.strictEqual(isChanged(), false);
   assert.strictEqual(picked(), 'dial=steel');
   console.log('  ✓ the option picked gives the starting values, and its value goes in as it is');
@@ -95,6 +96,18 @@ pick('steel', function () {
   assert.strictEqual(set({ size: 70, metal: 'steel' }).ok, true);
   assert.strictEqual(picked(), 'dial=steel&seconds=1');
   console.log('  ✓ only what is changed follows the option\'s value');
+
+  // A multiselect goes in with commas, empty for none, and is unchanged in any order.
+  assert.strictEqual(set({ marks: ['3', '9'] }).ok, true);
+  assert.strictEqual(picked(), 'dial=steel&seconds=1&marks=3,9');
+  assert.strictEqual(set({ marks: [] }).ok, true);
+  assert.strictEqual(picked(), 'dial=steel&seconds=1&marks=');
+  assert.strictEqual(set({ marks: ['6', '12'] }).ok, true);
+  assert.strictEqual(picked(), 'dial=steel&seconds=1');
+  env.files[STORE] = JSON.stringify({ dial: { steel: { seconds: true, marks: ['6', '12'] } } });
+  screensavers.restageScreensaver();
+  assert.strictEqual(picked(), 'dial=steel&seconds=1');
+  console.log('  ✓ what is ticked in a list goes in with commas between');
 
   // The saver's other files are staged again only where they have changed.
   var other = path.join(STAGE, 'qml', 'preview.html'), statSync = fs.statSync, stagedAt = Infinity;
@@ -113,12 +126,13 @@ pick('steel', function () {
 
   // 4. Nothing outside a setting's list or limits is kept.
   [{ size: 200 }, { size: 92 }, { size: '90' }, { metal: '"; Qt.quit(); "' }, { accent: 'red' }, { accent: 'ffffff' },
-   { accent: '#ffffff\n' }, { accent: '#fff"; ' }, { seconds: 'true' }, { other: 1 }, { constructor: 1 }, [], 'x'].forEach(function (v) {
+   { accent: '#ffffff\n' }, { accent: '#fff"; ' }, { seconds: 'true' }, { marks: '3' }, { marks: ['4'] }, { marks: ['3', '3'] }, { marks: ['3"'] },
+   { other: 1 }, { constructor: 1 }, [], 'x'].forEach(function (v) {
     assert.strictEqual(set(v).ok, false, JSON.stringify(v));
   });
   assert.strictEqual(picked(), 'dial=steel&seconds=1');
-  env.files[STORE] = JSON.stringify({ dial: { steel: { size: 9999, metal: '"', accent: '#00ff00', gone: 1 } } });
-  assert.deepEqual(values(), { metal: 'steel', accent: '#00ff00', size: 70, seconds: false });
+  env.files[STORE] = JSON.stringify({ dial: { steel: { size: 9999, metal: '"', accent: '#00ff00', marks: ['12', '"'], gone: 1 } } });
+  assert.deepEqual(values(), { metal: 'steel', accent: '#00ff00', size: 70, seconds: false, marks: ['12', '6'] });
   screensavers.restageScreensaver();
   assert.strictEqual(picked(), 'dial=steel&accent=00ff00');
   env.files[STORE] = 'not json';
@@ -128,7 +142,7 @@ pick('steel', function () {
   // 5. Kept for the option they were made for, until reset.
   assert.strictEqual(set({ size: 100 }).ok, true);
   pick('gold', function () {
-    assert.deepEqual(values(), { metal: 'gold', accent: '#c9a227', size: 85, seconds: true });
+    assert.deepEqual(values(), { metal: 'gold', accent: '#c9a227', size: 85, seconds: true, marks: ['12'] });
     assert.strictEqual(picked(), 'dial=gold');
     pick('steel', function () {
       assert.strictEqual(picked(), 'dial=steel&size=100');

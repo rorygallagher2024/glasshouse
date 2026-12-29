@@ -7445,6 +7445,56 @@ step('lines from entities chosen on the dashboard are read through Home Assistan
   });
 });
 
+step('lines from entities are read at each heartbeat while Home Assistant pushes changes, and every 30 seconds without', function (done) {
+  var clock = Date.now();
+  var reads = 0;
+  var connected = true;
+  var ha = {
+    configured: function () { return true; },
+    status: function () { return { updateMode: 'websocket', wsConnected: connected }; },
+    readMany: function (ids, cb) {
+      reads++;
+      cb({ ok: true, entities: { 'sensor.pump': { state: 'read ' + reads, attributes: {} } }, errors: {} });
+    }
+  };
+  start({ enabled: true, info: 'entities', infoLines: [{ entity: 'sensor.pump' }] },
+    { webosVersion: '11.2.0', now: function () { return clock; }, haEntity: ha });
+  foreground('com.webos.app.home');
+  assert.strictEqual(home.beat().info[0].v, 'read 1');
+  clock += 5000;
+  assert.strictEqual(home.beat().info[0].v, 'read 2', 'the next heartbeat, 5 seconds on');
+  connected = false;
+  clock += 5000;
+  assert.strictEqual(home.beat().info[0].v, 'read 2', 'not while each read is a request');
+  clock += 26000;
+  assert.strictEqual(home.beat().info[0].v, 'read 3');
+  done();
+});
+
+step('webOS 11 running Home from the start copy, with nothing mounted: a heartbeat still reads the lines again', function (done) {
+  var clock = Date.now();
+  var reads = 0;
+  var ha = {
+    configured: function () { return true; },
+    readMany: function (ids, cb) {
+      reads++;
+      cb({ ok: true, entities: { 'sensor.pump': { state: 'read ' + reads, attributes: {} } }, errors: {} });
+    }
+  };
+  start({ enabled: true, info: 'entities', infoLines: [{ entity: 'sensor.pump' }] },
+    { webosVersion: '11.2.0', now: function () { return clock; }, haEntity: ha });
+  assert.strictEqual(home.viewInFront(), false, 'nothing mounted');
+  foreground('com.webos.app.home');
+  assert.strictEqual(home.beat().info[0].v, 'read 1');
+  clock += 31000;
+  assert.strictEqual(home.beat().info[0].v, 'read 2', 'read again after 30 seconds');
+  clock += 31000;
+  foreground('netflix');
+  home.beat();
+  assert.strictEqual(reads, 2, 'not while another app is in front');
+  done();
+});
+
 step('the order beside the clock: weather, lines and board unless chosen, each once', function (done) {
   start();
   assert.deepEqual(home.layout().topOrder, ['weather', 'info', 'board'], 'as before unless chosen');

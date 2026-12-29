@@ -69,9 +69,24 @@
 #bdLine,#band.station #bdHead{font-family:'Outfit',sans-serif;font-size:47px;line-height:62px;letter-spacing:-.6px;color:#ece7df}
 #band.station #bdLine,#bdNext{font:inherit;font-size:26px;line-height:36px;letter-spacing:0;color:#ddd9d3}
 #bdTime,#bdNext .at{-webkit-flex:0 0 auto;flex:0 0 auto;padding-left:32px;letter-spacing:0;font-size:26px;line-height:36px;color:#ddd9d3}
-#band .bar{height:6px;border-radius:3px;overflow:hidden;background:rgba(255,255,255,.18);margin:10px 0 12px}
+#band .bar{position:relative;height:6px;border-radius:3px;background:rgba(255,255,255,.18);margin:10px 0 12px}
 #band.station .bar{display:none}
-#band .bar i{display:block;height:100%;border-radius:3px;background:#e9ad55}
+#band .bar i{display:block;max-width:100%;height:100%;border-radius:3px;background:#e9ad55}
+/* Where the picture is, on a channel that can go back: the bar is what has aired. */
+#band .bar b{display:none;position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#ece7df;box-shadow:0 0 0 3px rgba(0,0,0,.35)}
+#band .bar.seek b{display:block}
+/* The Magic Remote's reach: the bar is 6 px, the zone it takes a press in more. */
+#band .bar.seek:before{content:'';position:absolute;left:-14px;right:-14px;top:-20px;bottom:-20px}
+#band .bar.seek:hover b,#band .bar.drag b{width:26px;height:26px;margin:-13px 0 0 -13px}
+#band .bar b em{display:none;position:absolute;bottom:34px;left:50%;-webkit-transform:translateX(-50%);transform:translateX(-50%);padding:0 12px;border-radius:8px;
+  background:#ece7df;color:#18191b;font-style:normal;font-size:23px;line-height:34px;font-weight:600;white-space:nowrap}
+#band .bar.drag b em{display:block}
+/* Shown and hidden without moving anything: the head keeps its room whether or not it shows. */
+#bdHead{padding-right:260px}
+#bdLive{visibility:hidden;position:absolute;right:40px;top:24px;padding:0 24px;border-radius:22px;background:rgba(255,255,255,.14);
+  color:#ece7df;font-size:23px;line-height:44px;font-weight:600;white-space:nowrap}
+#bdLive.on{visibility:visible}
+#bdLive:hover{background:#ece7df;color:#18191b}
 #bdNext b{font-size:21px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#bfc3ca;margin-right:16px}
 #bdDesc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden;
   max-height:170px;margin-top:12px;font-size:26px;line-height:34px;color:#ece7df;overflow-wrap:break-word;word-wrap:break-word}
@@ -342,7 +357,8 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
 /* The wireframe and waveform radio screens (radio-scene.js): the drawing, with the words along the bottom.
    No moving bars beside the station: they had the whole screen redrawn 60 times a second, twice the drawing's own rate. */
-#radioArt .rscene{position:absolute;left:0;top:0;width:100%;height:100%}
+#radioArt .rscene{position:absolute;left:0;top:0;width:100%;height:100%;
+  -webkit-transition:opacity .3s ease-out;transition:opacity .3s ease-out}
 #radioArt .soft.rnp.low{margin-top:190px}
 #radioArt .rnp-time{-webkit-flex:0 0 auto;flex:0 0 auto;min-width:360px;padding-right:56px;text-align:right}
 #radioArt .rnp-clock{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:144px;line-height:.88;letter-spacing:-4px;

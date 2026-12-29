@@ -23,17 +23,17 @@ function renderSsSettings(active, locked) {
   ssSetFields = settings.fields;
   ssSetPage = active.previewPage ? { ...active.previewPage, value: settings.value } : null;
   ssSettingsPreviewSend({});
-  q('ss-set-reset').hidden = settings.fields.every(f => f.value === f.default);
+  q('ss-set-reset').hidden = !settings.fields.some(settingChanged);
   q('ss-set-reset').disabled = locked;
   const key = JSON.stringify([active.id, locked, settings.fields, I18N.lang()]);
   if (key === ssSetKey_) return;
   ssSetKey_ = key;
   const box = q('ss-set-groups');
   const focused = box.contains(document.activeElement) ? document.activeElement.id : '';
-  box.innerHTML = settingGroups(settings.fields).map(g => `<div class="ss-video-col">
+  drawSettings(box, settingGroups(settings.fields).map(g => `<div class="ss-video-col">
       ${g.label ? `<div class="set-head">${esc(g.label)}</div>` : ''}
       ${g.items.map(({ f }) => ssSettingHtml(f)).join('')}
-    </div>`).join('');
+    </div>`).join(''));
   box.querySelectorAll('button,input,select').forEach(el => { el.disabled = locked; });
   box.querySelectorAll('select').forEach(el => el.classList.add('ss-sel'));
   if (focused && q(focused)) q(focused).focus();
@@ -56,6 +56,7 @@ function renderSsSettingsPreview(active) {
 }
 
 // Changes follow the value as lib/saversettings.js puts them: the last counts.
+// String() puts the commas between a multiselect's values.
 function ssSettingsAppend(value, changes) {
   return [value].concat(Object.entries(changes).filter(([, v]) => v !== null).map(([key, v]) =>
     key + '=' + (typeof v === 'boolean' ? (v ? '1' : '0') : String(v).replace('#', '')))).filter(Boolean).join('&');
@@ -75,6 +76,7 @@ window.addEventListener('message', e => {
 });
 
 function ssSettingValue(el) {
+  if (el.classList.contains('set-ticks')) return settingTicked(el);
   if (el.type === 'range') return Number(el.value);
   // An emptied box goes back to what the option has.
   if (el.type === 'number') return el.value === '' ? null : Number(el.value);
@@ -83,7 +85,7 @@ function ssSettingValue(el) {
 
 function ssSettingHtml(f) {
   const id = 'ss-set-' + f.key, help = launcherText(f.help);
-  return `<div class="ss-set ss-set-${esc(f.type)}"><div><label class="ss-level-lbl" for="${id}">${esc(launcherText(f.label))}</label>${
+  return `<div class="ss-set ss-set-${esc(f.type)}"><div>${settingLabel(f, id, 'ss-level-lbl')}${
     help ? `<div class="prot-desc">${esc(help)}</div>` : ''}</div><div>${settingControl(f, id)}</div></div>`;
 }
 
@@ -133,12 +135,13 @@ async function ssSettingsReset() {
 function initSsSettings() {
   const box = q('ss-set-groups');
   box.addEventListener('input', e => {
-    const el = e.target, value = ssSettingValue(el);
-    if (el.dataset.key && value !== null) ssSettingsPreviewSend({ [el.dataset.key]: value });
+    // One of a multiselect's boxes stands in the control that has the key.
+    const el = e.target.closest('[data-key]'), value = el && ssSettingValue(el);
+    if (el && value !== null) ssSettingsPreviewSend({ [el.dataset.key]: value });
   });
   box.addEventListener('change', e => {
-    const el = e.target;
-    if (el.dataset.key) ssSettingChanged(el.dataset.key, ssSettingValue(el));
+    const el = e.target.closest('[data-key]');
+    if (el) ssSettingChanged(el.dataset.key, ssSettingValue(el));
   });
   box.addEventListener('click', e => {
     const btn = e.target.closest('button[data-key]');

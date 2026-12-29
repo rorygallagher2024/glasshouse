@@ -513,6 +513,17 @@ var PARTS = [
     write: function (v, cb) { control('muteDim', v, cb); }
   },
   {
+    // Minutes before LG's idle screen saver starts (webOS 10+: 3, 10, 20 or 30).
+    id: 'screensaverIdleTimer',
+    action: 'screensaverIdleTimer',
+    valid: function (v) { return v === 3 || v === 10 || v === 20 || v === 30; },
+    read: function (cb) {
+      if (!screensavers || typeof screensavers.readIdleTimer !== 'function') return cb(undefined);
+      screensavers.readIdleTimer(function (n) { cb(n !== null ? n : undefined); });
+    },
+    write: function (v, cb) { control('screensaverIdleTimer', v, cb); }
+  },
+  {
     // Minutes of screen saver before the TV switches off, 0 for never.
     id: 'screensaverPowerOff',
     action: 'screensaverPowerOff',

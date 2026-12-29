@@ -3209,10 +3209,14 @@ function loadHomeInfo() {
  * its attributes in place of its state, a label in place of its name and a
  * few words before the value ("collected", "arrives"). Read through Home
  * Assistant's API (lib/haentity) while the view is in front, at most every
- * ENTITY_INFO_MS, and kept as last read when a read fails. The view formats
+ * ENTITY_INFO_MS, or ENTITY_INFO_LIVE_MS where Home Assistant pushes changes,
+ * and kept as last read when a read fails. The view formats
  * the value: a date as today, tomorrow or a weekday, a number with its unit.
  */
 var ENTITY_INFO_MS = 30000;
+// Answered from lib/haentity's cache, with no request to Home Assistant. Under
+// the view's 5 s heartbeat, so each one reads again.
+var ENTITY_INFO_LIVE_MS = 4000;
 var INFO_ENTITY_RE = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 /** @type {typeof import('./haentity')} */
 var haEntityModule = null;
@@ -3264,10 +3268,15 @@ function entityLine(cfgLine, read) {
   };
 }
 
+function entityInfoMs() {
+  var st = haEntityModule && typeof haEntityModule.status === 'function' ? haEntityModule.status() : null;
+  return st && st.updateMode === 'websocket' && st.wsConnected === true ? ENTITY_INFO_LIVE_MS : ENTITY_INFO_MS;
+}
+
 function refreshEntityInfo() {
   var c = readConfig();
   if (c.info !== 'entities' || !c.infoLines.length || !haEntityModule || !haEntityModule.configured()) return;
-  if (entityInfoReading || nowMs() - entityInfoAt < ENTITY_INFO_MS) return;
+  if (entityInfoReading || nowMs() - entityInfoAt < entityInfoMs()) return;
   entityInfoReading = true;
   var wanted = c.infoLines;
   var ids = [];
@@ -5433,7 +5442,13 @@ function beat(body) {
     if (opensBar()) onTvUpFn();
   }
   beats++;
-  if (viewInFront()) { watchBeat(beatGraceMs); refreshEntityInfo(); refreshNews(); }
+  if (viewInFront()) watchBeat(beatGraceMs);
+  // Not viewInFront(): where sam runs the start copy (webOS 11) nothing is
+  // mounted, and the lines would stay as first read.
+  if (foreground === (isStandalone() ? HOME_APP : LG_HOME) && !escaped && readConfig().enabled) {
+    refreshEntityInfo();
+    refreshNews();
+  }
   var saver = powerState === 'Screen Saver' || !!(screensaversModule && screensaversModule.launchedShowing());
   var guideFrom;
   if (body && body.nativeGuide === true && parseInt(webosVersion, 10) >= 11) {

@@ -130,6 +130,15 @@ var BTN_LEFT = 272;
 var POINTER_END_GAP_MS = 2000;
 /** @type {function(boolean): void} */
 var watchPointerFn = function () {};
+// LG's idle screen saver timer on webOS 10+ (option.screenSaverTimer, in minutes).
+// screenmanager only accepts these four values; anything else disables the screen saver.
+var IDLE_TIMER_CHOICES = [3, 10, 20, 30];
+var IDLE_TIMER_TTL_MS = 60000;
+var idleTimerVal = null;
+var idleTimerType = 'string';
+var idleTimerUserFlag = false;
+var idleTimerReadAt = 0;
+var idleTimerUnsupported = false;
 var lastPointerEnd = 0;
 
 /*
@@ -1103,6 +1112,11 @@ function init(opts) {
   if (opts.inputKey) inputKeyFn = opts.inputKey;
   watchKeysFn = opts.watchKeys || function () {};
   watchPointerFn = opts.watchPointer || function () {};
+  idleTimerVal = null;
+  idleTimerType = 'string';
+  idleTimerUserFlag = false;
+  idleTimerReadAt = 0;
+  idleTimerUnsupported = false;
   lastPointerEnd = 0;
   mediaStateFn = opts.mediaState || function (cb) { cb(null); };
   homeVideoBackgroundFn = opts.homeVideoBackground || function () { return false; };
@@ -1773,6 +1787,58 @@ function screensaverList() {
   res.filter = function (fn) { return out.filter(fn); };
   res.map = function (fn) { return out.map(fn); };
   return res;
+}
+
+function readIdleTimer(cb) {
+  if (!lunaFn || idleTimerUnsupported) return cb(null);
+  if (idleTimerReadAt && Date.now() - idleTimerReadAt < IDLE_TIMER_TTL_MS) return cb(idleTimerVal);
+  lunaFn('com.webos.service.settings/getSystemSettings', {
+    category: 'option',
+    keys: ['screenSaverTimer', 'checkChangedScreenSaverTimerByUser']
+  }, function (r) {
+    if (r && r.returnValue !== false && r.settings && r.settings.screenSaverTimer !== undefined) {
+      var raw = r.settings.screenSaverTimer;
+      var n = parseInt(String(raw), 10);
+      idleTimerType = typeof raw === 'number' ? 'number' : 'string';
+      idleTimerUserFlag = r.settings.checkChangedScreenSaverTimerByUser !== undefined;
+      idleTimerVal = isFinite(n) && n > 0 ? n : null;
+      idleTimerReadAt = Date.now();
+      return cb(idleTimerVal);
+    }
+    if (r && (r.returnValue !== false || /no matched result|not exist|unknown method|does not exist/i.test(String(r.errorText || '')))) {
+      idleTimerUnsupported = true;
+      idleTimerVal = null;
+      idleTimerReadAt = Date.now();
+      return cb(null);
+    }
+    cb(idleTimerVal);
+  });
+}
+
+function setIdleTimer(value, cb) {
+  var s = String(value === undefined || value === null ? '' : value).trim();
+  var n = /^\d+$/.test(s) ? parseInt(s, 10) : NaN;
+  if (IDLE_TIMER_CHOICES.indexOf(n) === -1) {
+    return cb({ ok: false, error: msg('srv.saver.idleTimer.bad', 'Start after takes 3, 10, 20 or 30 minutes') });
+  }
+  if (!lunaFn) return cb({ ok: false, error: 'no luna handler configured' });
+  var formatted = idleTimerType === 'number' ? n : String(n);
+  var settings = { screenSaverTimer: formatted };
+  if (idleTimerUserFlag) settings.checkChangedScreenSaverTimerByUser = 'user';
+  function finish(r) {
+    if (r && r.returnValue !== false) {
+      idleTimerVal = n;
+      idleTimerUnsupported = false;
+      idleTimerReadAt = Date.now();
+      return cb({ ok: true, minutes: n });
+    }
+    cb({ ok: false, error: msg('srv.lgs.refused', 'The TV did not take the change.') });
+  }
+  lunaFn('com.webos.service.settings/setSystemSettings', { category: 'option', settings: settings }, function (r) {
+    if (r && r.returnValue !== false) return finish(r);
+    if (!idleTimerUserFlag) return finish(r);
+    lunaFn('com.webos.service.settings/setSystemSettings', { category: 'option', settings: { screenSaverTimer: formatted } }, finish);
+  });
 }
 
 function stageScreensaverAppinfo(e) {
@@ -3022,5 +3088,8 @@ module.exports = {
   pointerUsed: pointerUsed,
   volumeKeyTaken: volumeKeyTaken,
   adoptLaunched: adoptLaunched,
+  IDLE_TIMER_CHOICES: IDLE_TIMER_CHOICES,
+  readIdleTimer: readIdleTimer,
+  setIdleTimer: setIdleTimer,
   trigger: trigger
 };

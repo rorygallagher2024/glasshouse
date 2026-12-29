@@ -1593,6 +1593,13 @@
             <select class="pill-sel ss-sel" id="ss-color" aria-labelledby="ss-color-lbl ss-color" onchange="pickSsColor(this.value)"></select>
           </div>
 
+          <div class="ss-level-row" id="ss-idle-row" hidden>
+            <div class="ss-level-lbl" data-t="ss.idleTimer">Start after</div>
+            <select class="pill-sel ss-sel" id="ss-idle-timer" onchange="saveSsIdleTimer()"
+              aria-label="Minutes before the screen saver starts" data-t-aria-label="ss.idleTimer.input"></select>
+            <div class="pv-sub" id="ss-idle-desc" data-t="ss.idleTimer.desc">How long the TV waits with no activity before starting the screen saver.</div>
+          </div>
+
           <div class="ss-level-row" id="ss-poweroff-row">
             <div class="ss-level-lbl" data-t="ss.powerOff">Power off after</div>
             <select class="pill-sel ss-sel" id="ss-poweroff" onchange="saveSsPowerOff()"
@@ -1720,7 +1727,7 @@
       </div>
     </div>
     <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
-    <div class="comm-grid" id="ss-community-list"></div>
+    <div class="comm-grid ss-grid" id="ss-community-list"></div>
     <div class="sub" id="ss-community-note" role="status"></div>
     <div class="prot-table">
       <div class="prot-row">
@@ -2237,7 +2244,7 @@
       </div>
     </div>
     <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
-    <div class="comm-grid" id="ns-community-list"></div>
+    <div class="comm-grid ss-grid" id="ns-community-list"></div>
     <div class="sub" id="ns-community-note" role="status"></div>
     <div class="prot-table">
       <div class="prot-row">
@@ -3234,7 +3241,7 @@
     </div>
     <div class="pv-sub" data-t="home.community.intro">Install third-party home screens from the community catalog. Installed launchers appear on the Launchers tab so you can switch between them with one click.</div>
     <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
-    <div class="comm-grid" id="home-community-list"></div>
+    <div class="comm-grid ss-grid" id="home-community-list"></div>
     <div class="sub" id="home-community-note" role="status"></div>
     <div class="prot-table">
       <div class="prot-row">

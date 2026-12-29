@@ -5490,11 +5490,18 @@ async function visitHomeLauncher(browser, base, problems) {
     if (await page.locator('#home-launcher').isVisible()) problems.push('Home launcher: Custom\'s settings showed with Glasshouse Home chosen');
     if (requests) problems.push('Home launcher: opening the picker fetched the catalogue without installed launchers');
     const download = page.locator('[data-home-download="prism-3d"]');
+    if (!await download.evaluate(card => {
+      const picture = card.querySelector('img');
+      card.focus();
+      renderHome();
+      return document.activeElement === card && picture && picture.isConnected;
+    })) problems.push('Home launcher: a refresh lost focus or replaced the launcher picture');
     await download.click();
     await page.locator('#err', { hasText: 'Test download failed' }).waitFor();
     await download.click();
     const prism = page.locator('[data-home-launcher="community-prism-3d"]:enabled');
     await prism.waitFor();
+    if (await download.count()) problems.push('Home launcher: installed card still offers a download');
     if (!/Official · v1.0.0/.test(await prism.innerText())) problems.push('Home launcher: missing official label or version after download');
     if (downloads !== 2 || sent.length || !await marked('home-switch') || await page.locator('#home-mode-btns .ss-name', { hasText: 'Prism 3D' }).count() !== 1) {
       problems.push('Home launcher: retry should install one Prism 3D card and keep Glasshouse Home selected');
@@ -7365,6 +7372,14 @@ async function visitHomeInternetTv(browser, base, problems) {
     const bandBefore = await bandUp();
     await page.mouse.click(640, 300);
     await page.waitForSelector(bandBefore ? '#player:not(.band)' : '#player.band', { timeout: 3000 }).catch(() => fail('a click no longer shows or hides the banner'));
+    // The pointer moved shows it, but not the little that pressing OK moves it.
+    if (await bandUp()) await key(13);
+    await page.waitForSelector('#player:not(.band)');
+    await page.mouse.move(644, 303);
+    await page.waitForTimeout(100);
+    if (await bandUp()) fail('a shake of the pointer showed the banner');
+    await page.mouse.move(760, 300);
+    await page.waitForSelector('#player.band', { timeout: 3000 }).catch(() => fail('moving the pointer did not show the banner'));
     if (await bandUp()) await key(13);
     // The Guide button is the page's to act on under webOS 2 alone.
     await key(458);
@@ -7633,9 +7648,10 @@ async function visitHomeInternetTv(browser, base, problems) {
       await page.evaluate(() => {
         const gl = WebGLRenderingContext.prototype;
         window.wires = 0;
+        window.lastWire = 0;
         for (const how of ['drawArrays', 'drawElements']) {
           const draw = gl[how];
-          gl[how] = function (...of) { window.wires++; return draw.apply(this, of); };
+          gl[how] = function (...of) { window.wires++; window.lastWire = performance.now(); return draw.apply(this, of); };
         }
       });
       const wiresSince = seen => page.waitForFunction(seen => window.wires > seen, seen, { timeout: 4000 }).catch(() => fail('the drawing did not move'));
@@ -7644,12 +7660,23 @@ async function visitHomeInternetTv(browser, base, problems) {
       await page.waitForSelector('#stage.playing.guiding .gr.focus', { timeout: 4000 });
       if (await page.locator('.rscene').count() !== 1 || !await page.locator('.rscene').isVisible() || await page.locator('#preview').isVisible()) fail('the drawing did not stay behind the guide');
       if (await page.locator('#radioArt .rnp').isVisible()) fail('the radio screen\'s words stayed behind the guide');
-      // Behind the guide, a list, Glasshouse Bar or another window it goes on at half size, and at full size after.
-      const sized = (width, when) => page.waitForFunction(width => document.querySelector('#radioArt .rscene').width === width, width, { timeout: 4000 })
-        .catch(() => fail('the drawing was not ' + width + ' wide ' + when));
-      const goesOn = async () => wiresSince(await page.evaluate(() => window.wires));
-      await sized(960, 'behind the guide');
-      await goesOn();
+      // Behind the guide, a list, Glasshouse Bar or another window it fades out and pauses at full size, then resumes after.
+      const fullSize = async when => {
+        if (await page.evaluate(() => document.querySelector('#radioArt .rscene').width) !== 1920) fail('the drawing left full size ' + when);
+      };
+      const paused = async when => {
+        await page.waitForFunction(() => {
+          const c = document.querySelector('#radioArt .rscene');
+          return c && c.style.opacity === '0' && performance.now() - window.lastWire > 220;
+        }, null, { timeout: 4000 }).catch(() => fail('the drawing did not pause ' + when));
+        await fullSize(when);
+      };
+      const goesOn = async when => {
+        await wiresSince(await page.evaluate(() => window.wires));
+        if (await page.evaluate(() => document.querySelector('#radioArt .rscene').style.opacity) !== '') fail('the drawing stayed dimmed ' + when);
+        await fullSize(when);
+      };
+      await paused('behind the guide');
       if (!await page.evaluate(() => document.documentElement.classList.contains('see-through'))) fail('the banner and menus\' own transparency was not on');
       const header = await page.evaluate(() => {
         const clock = document.getElementById('gClock'), body = document.getElementById('gBody');
@@ -7660,18 +7687,16 @@ async function visitHomeInternetTv(browser, base, problems) {
       if (!header.visible || header.rows !== (view === 'compact' ? 9 : 8)) fail('wrong guide header over radio in ' + view);
       await key(461);
       if (await page.locator('#gClock').isVisible()) fail('the guide clock remained over playback');
-      await sized(1920, 'after the guide');
+      await goesOn('after the guide');
       await key(37);
       await page.waitForSelector('#player.list', { timeout: 4000 });
-      await sized(960, 'behind the channel list');
-      await goesOn();
+      await paused('behind the channel list');
       await key(461);
-      await sized(1920, 'after the channel list');
-      await page.evaluate(() => { document.hasFocus = () => false; });
-      await sized(960, 'behind another window');
-      await goesOn();
-      await page.evaluate(() => { delete document.hasFocus; });
-      await sized(1920, 'with nothing over it');
+      await goesOn('after the channel list');
+      await page.evaluate(() => { document.hasFocus = () => false; window.dispatchEvent(new Event('blur')); });
+      await paused('behind another window');
+      await page.evaluate(() => { delete document.hasFocus; window.dispatchEvent(new Event('focus')); });
+      await goesOn('with nothing over it');
       // Right goes through the radio screens and saves each; Left still opens the channel list.
       const all = ['nowPlaying', 'wireframe', 'waveform', 'logo', 'text', 'black'], from = all.indexOf(view === 'detailed' ? 'waveform' : 'wireframe');
       const logo = await page.locator('#radioArt .rnp-logo').count() === 1;
@@ -9045,6 +9070,7 @@ async function visitInputsAndRemote(browser, base, problems) {
     if (!await page.locator('#hdmiview').isVisible() || await page.locator('#inputs-main-panel').isVisible()) fail('Connections did not open inside Inputs');
     await page.locator('#inputs-top-nosignal').click();
     await page.locator('#ns-list [data-ns="lg"].on').waitFor();
+    if (await page.locator('#ns-list [aria-pressed="true"]').count() !== 1) fail('the active No Signal screen has no unique selection');
     if (await page.locator('#ns-list .ss-card img.ss-preview').count() < 3) fail('the No Signal cards have no pictures');
     if (await page.locator('#ns-hero-title').textContent() !== 'LG\u2019s screen') fail('the No Signal stage does not show the screen in use');
     await page.locator('#ns-list [data-ns="plain"]').click();
@@ -10149,14 +10175,16 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
 /*
  * A screen saver's own settings: each kind of control sends its value, changes
  * made together go in one save, a refused one goes back to what it was, and
- * Undo all changes is offered only while something is changed. The saver's
- * preview page is told of a change as it is made, and cannot reach the server.
+ * Undo all changes is offered only while something is changed. A long list to
+ * tick stays where it was scrolled when it is drawn again. The saver's preview
+ * page is told of a change as it is made, and cannot reach the server.
  */
 async function visitSaverSettings(browser, base, problems) {
   const page = await browser.newPage();
   const fail = message => problems.push('Saver settings: ' + message);
   page.on('pageerror', error => fail(error.message));
-  const own = { metal: 'gold', accent: '#c9a227', size: 85, seconds: true };
+  const own = { metal: 'gold', accent: '#c9a227', size: 85, seconds: true, marks: ['12'] };
+  const marks = Array.from({ length: 24 }, (_, i) => ({ value: String(i + 1), label: { en: 'Mark ' + (i + 1) } }));
   let now = { ...own };
   const writes = [];
   try {
@@ -10171,7 +10199,8 @@ async function visitSaverSettings(browser, base, problems) {
         { key: 'size', type: 'number', slider: true, label: { en: 'Size' }, min: 60, max: 100, step: 5, unit: '%' },
         { key: 'metal', type: 'select', label: { en: 'Metal' }, group, options: [{ value: 'gold', label: { en: 'Gold' } }, { value: 'steel', label: { en: 'Steel' } }] },
         { key: 'accent', type: 'color', label: { en: 'Accent' }, group },
-        { key: 'seconds', type: 'toggle', label: { en: 'Seconds' } }
+        { key: 'seconds', type: 'toggle', label: { en: 'Seconds' } },
+        { key: 'marks', type: 'multiselect', label: { en: 'Marks' }, options: marks }
       ].map(f => ({ ...f, value: now[f.key], default: own[f.key] })) };
       await route.fulfill({ json: data });
     });
@@ -10206,27 +10235,38 @@ async function visitSaverSettings(browser, base, problems) {
     await page.locator('#ss-set-reset').waitFor();
     if (JSON.stringify(writes) !== JSON.stringify([{ metal: 'steel', seconds: false, size: 95 }])) fail('unexpected writes: ' + JSON.stringify(writes));
     if (await page.evaluate(() => document.activeElement.id) !== 'ss-set-size') fail('the slider lost focus when saved');
+    const list = page.getByRole('group', { name: 'Marks' });
+    await list.getByLabel('Mark 24', { exact: true }).check();
+    await list.getByLabel('Mark 20', { exact: true }).check();
+    await previewSays('dial=gold&marks=12,20,24');
+    const scrolled = await list.evaluate(el => el.scrollTop);
+    if (!scrolled) fail('the end of a long list is shown without scrolling it');
+    if (!await waitUntil(page, async () => writes.length === 2 && await page.evaluate(() => !ssSetBusy && ssSetKey_ !== ''))) fail('ticks were not saved together');
+    if (JSON.stringify(writes[1]) !== '{"marks":["12","20","24"]}') fail('the ticks saved ' + JSON.stringify(writes[1]));
+    if (await list.evaluate(el => el.scrollTop) !== scrolled) fail('the list to tick went back to its start when saved');
+    if (await page.evaluate(() => document.activeElement.value) !== '20') fail('the box ticked lost focus when saved');
     await page.locator('#ss-set-accent').fill('#ff0000');
-    if (!await waitUntil(page, async () => writes.length === 2 && await page.locator('#ss-set-accent').inputValue() === '#c9a227')) fail('a refused color stays shown');
+    if (!await waitUntil(page, async () => writes.length === 3 && await page.locator('#ss-set-accent').inputValue() === '#c9a227')) fail('a refused color stays shown');
     await page.locator('#ss-set-reset').click();
     await page.locator('#ss-set-reset').waitFor({ state: 'hidden' });
-    if (Object.values(writes[2]).some(v => v !== null) || await page.locator('#ss-set-metal').inputValue() !== 'gold') fail('undo did not put the values back');
+    if (Object.values(writes[3]).some(v => v !== null) || await list.locator(':checked').count() !== 1 || await page.locator('#ss-set-metal').inputValue() !== 'gold') fail('undo did not put the values back');
   } finally { await page.unrouteAll({ behavior: 'wait' }); await page.close(); }
 }
 
 /*
  * The settings a launcher and an add-on declare: every kind of control saves
- * its value, a slider moved with its keys saves once and keeps the focus, and
- * settings with a heading come after those without.
+ * its value, a slider moved with its keys and boxes ticked one after another
+ * save once, and settings with a heading come after those without.
  */
 async function visitDeclaredSettings(browser, base, problems) {
   const group = { en: 'Tiles' };
-  const own = { size: 100, edge: '#c9a227', clock: true, units: 'c', rows: 2, helper: '' };
+  const own = { size: 100, edge: '#c9a227', clock: true, units: 'c', shown: ['tv'], rows: 2, helper: '' };
   const declared = [
     { key: 'size', type: 'number', slider: true, label: { en: 'Tile size' }, group, min: 80, max: 120, step: 5, unit: '%' },
     { key: 'edge', type: 'color', label: { en: 'Outline' }, group },
     { key: 'clock', type: 'toggle', label: { en: '24-hour clock' } },
     { key: 'units', type: 'select', label: { en: 'Units' }, options: [{ value: 'c', label: { en: 'Celsius' } }, { value: 'f', label: { en: 'Fahrenheit' } }] },
+    { key: 'shown', type: 'multiselect', label: { en: 'Shown' }, options: ['tv', 'music', 'news'].map(value => ({ value, label: { en: value } })) },
     { key: 'rows', type: 'number', label: { en: 'Rows' }, min: 1, max: 4, step: 1 },
     { key: 'helper', type: 'text', label: { en: 'Helper address' }, maxLength: 40 }
   ];
@@ -10262,7 +10302,7 @@ async function visitDeclaredSettings(browser, base, problems) {
       const field = key => box.locator('[data-key="' + key + '"]');
       await field('size').waitFor({ state: 'attached' });
       const order = await box.locator('[data-key]').evaluateAll(els => els.map(el => el.dataset.key).join());
-      if (order !== 'clock,units,rows,helper,size,edge') fail('drawn in the order ' + order);
+      if (order !== 'clock,units,shown,rows,helper,size,edge') fail('drawn in the order ' + order);
       if (await box.locator('.set-head').allTextContents().then(x => x.join()) !== 'Tiles') fail('the heading is missing');
       // Set as a press or a pick would, as the box may be in a closed section.
       const set = (key, value) => field(key).evaluate((el, v) => {
@@ -10284,6 +10324,10 @@ async function visitDeclaredSettings(browser, base, problems) {
       if (await field('size').evaluate(el => el.nextElementSibling.textContent) !== '110%') fail('the slider does not say where it is');
       await saved({ size: 110 }, 'the slider');
       if (writes.length !== before + 1) fail('a slider moved twice saved ' + (writes.length - before) + ' times');
+      const tick = value => field('shown').locator('input[value="' + value + '"]').evaluate(el => el.click());
+      await tick('news'); await tick('music'); await tick('tv');
+      await saved({ shown: ['music', 'news'] }, 'the list to tick');
+      if (writes.length !== before + 2) fail('three boxes ticked saved ' + (writes.length - before - 1) + ' times');
     } finally { await page.unrouteAll({ behavior: 'wait' }); await page.close(); }
   }
 }

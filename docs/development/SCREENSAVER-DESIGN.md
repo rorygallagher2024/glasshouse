@@ -245,24 +245,28 @@ the one picked:
       "options": [{ "value": "gold", "label": "Gold" }, { "value": "steel", "label": "Steel" }] },
     { "key": "accent", "type": "color", "label": "Accent", "group": "Colors", "default": "#c9a227" },
     { "key": "size", "type": "number", "slider": true, "label": "Size", "min": 60, "max": 100, "step": 5, "unit": "%", "default": 85 },
-    { "key": "seconds", "type": "toggle", "label": "Seconds", "default": true }
+    { "key": "seconds", "type": "toggle", "label": "Seconds", "default": true },
+    { "key": "marks", "type": "multiselect", "label": "Marks", "default": ["12", "6"],
+      "options": [{ "value": "12" }, { "value": "3" }, { "value": "6" }, { "value": "9" }] }
   ]
 }
 ```
 
 They are written as a [launcher's settings](WRITING-LAUNCHERS.md#settings)
-are, with two differences: there is no `text`, and a `select`'s values are
-letters, digits and `. _ -` only.
+are, with two differences: there is no `text`, and the values of a `select` and
+a `multiselect` are letters, digits and `. _ -` only.
 
 What the owner changed follows the option's `value` in `__TVWEB_CHOICE__`, as
 `&key=value`: with Steel picked and the seconds switched off, `dial=steel&seconds=0`.
-A toggle is put in as `1` or `0`, and a color without its `#`.
+A toggle is put in as `1` or `0`, a color without its `#`, and a multiselect
+with commas between its values: `marks=12,3`, or `marks=` with none ticked.
 With nothing changed, it is the option's `value` alone. An option's own
 `settings` are where the tab shows its settings start, for those that differ
 from their `default`; the QML has to know them from the option's `value`.
 
 A Glasshouse from before `settings` ignores the list and offers the options
-alone, so the same folder works on both. Read the string so that the last of
+alone, so the same folder works on both. `multiselect` came after 0.198, and
+an older one leaves out that setting alone. Read the string so that the last of
 two values for a name counts, and hold each to its limits in the QML too:
 
 ```qml
