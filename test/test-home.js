@@ -6834,6 +6834,13 @@ step('the Home Assistant bar is told of Smooth scrolling, on unless switched off
 });
 
 step('black is always solid, and keeps the transparency chosen for the other colours', function (done) {
+  assert.strictEqual(home.layout().animateOverlays, false, 'no animations as it comes');
+  home.setLayout({ animateOverlays: 'yes' }, function (r) { assert.strictEqual(r.layout.animateOverlays, false, 'only true or false is taken'); });
+  home.setLayout({ animateOverlays: true }, function (r) {
+    assert.strictEqual(r.layout.animateOverlays, true);
+    assert.strictEqual(home.animateOverlays(), true);
+    assert.strictEqual(home.normalise(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8'))).animateOverlays, true, 'saved');
+  });
   start({ inputBarTransparent: true, surfaceTone: 'black' });
   assert.strictEqual(home.surfaceTone(), 'black');
   assert.strictEqual(home.transparentBars(), false);

@@ -25,6 +25,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out;transition:opacity .18s ease-out,transform .18s ease-out}
 .on #bar{-webkit-transform:none;transform:none}
 .on #shade,.on #bar{-webkit-transition:none;transition:none}
+/* With Animations on, on the Appearance tab, it comes up as it goes, once its window is up (hold). */
+.slides .on #shade,.slides .on #head{-webkit-transition:opacity .18s ease-out;transition:opacity .18s ease-out}
+.slides .on #bar{-webkit-transition:opacity .18s ease-out,-webkit-transform .24s cubic-bezier(.4,0,.2,1);transition:opacity .18s ease-out,transform .24s cubic-bezier(.4,0,.2,1)}
+.held .on #shade,.held .on #head,.held .on #bar{opacity:0}
+.held .on #bar{-webkit-transform:translateY(24px);transform:translateY(24px)}
 #row{position:absolute;left:32px;top:26px;white-space:nowrap;font-size:0;will-change:transform;
   -webkit-transition:-webkit-transform .32s cubic-bezier(.25,.25,.15,1);transition:transform .32s cubic-bezier(.25,.25,.15,1)}
 .tile{display:inline-block;vertical-align:top;position:relative;width:228px;height:200px;margin-right:22px;padding:17px 18px;border-radius:29px;
@@ -471,6 +476,25 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
   // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
   function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
+  // Animations: a transition runs its time out in a window that is not up yet, so it is drawn out of place until it is.
+  // Where the TV does not say that it is up, it comes in all the same.
+  var HOLD_MS = 150, holdTimer = null;
+  function hold() {
+    var root = document.documentElement;
+    clearTimeout(holdTimer);
+    if (!root.classList.contains('slides')) return letGo();
+    // Laid out where it starts from.
+    void $('bar').offsetWidth;
+    if (!hidden()) return letGo();
+    root.classList.add('held');
+    holdTimer = setTimeout(letGo, HOLD_MS);
+  }
+  function letGo() {
+    clearTimeout(holdTimer);
+    if (!document.documentElement.classList.contains('held')) return;
+    void $('bar').offsetWidth;
+    document.documentElement.classList.remove('held');
+  }
   function openWindow() {
     if (document.body.className !== 'on') {
       var shift = careShift();
@@ -484,6 +508,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     tick();
     clockTimer = setInterval(tick, 15000);
     armRefresh();
+    if (document.body.className !== 'on') hold();
     document.body.className = 'on';
   }
   function cancelPtrHold() {
@@ -574,6 +599,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       document.documentElement.classList.toggle('blue-grey', j.surfaceTone === 'blue-grey');
       document.documentElement.classList.toggle('tone-black', j.surfaceTone === 'black');
       document.documentElement.classList.toggle('transparent', j.transparentBars === true);
+      document.documentElement.classList.toggle('slides', j.animate === true);
       // Smooth scrolling, on the Home tab: off, the row jumps, as Glasshouse Bar's does.
       var glide = j.smoothScroll === false ? 'none' : '';
       if ($('row').style.transition !== glide) $('row').style.webkitTransition = $('row').style.transition = glide;
@@ -701,6 +727,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     visibleSince = hidden() ? 0 : (visibleSince || Date.now());
     if (!hidden() && tellPress) { var press = tellPress; tellPress = 0; tell(press); }
     if (!hidden() && idleUntilOpened) openIfShown();
+    if (!hidden()) letGo();
   }
   document.addEventListener('visibilitychange', visibilityChanged);
   document.addEventListener('webkitvisibilitychange', visibilityChanged);

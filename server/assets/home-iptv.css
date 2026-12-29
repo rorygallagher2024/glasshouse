@@ -50,14 +50,15 @@
 #band{position:absolute;left:76px;right:76px;bottom:52px;z-index:1;padding:28px 40px 24px;border-radius:24px;
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;background:#18191b;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);opacity:0;visibility:hidden;
-  -webkit-transition:opacity .2s,visibility 0s .2s;transition:opacity .2s,visibility 0s .2s}
+  -webkit-transform:translateY(36px);transform:translateY(36px);
+  -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out,visibility 0s .18s;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s .18s}
 .blue-grey #band{background:#181f29}
 /* As dark as Glasshouse Settings', with its dimmer lines lighter: the picture behind can be white. */
 .see-through #band{background:rgba(17,18,20,.72)}
 .blue-grey.see-through #band{background:rgba(12,18,27,.72)}
 .see-through #bdNext b,.see-through #bdFmt{color:#ddd9d3}
 .on-black #band#band{background:#000;box-shadow:none}
-#player.band #band{opacity:1;visibility:visible;-webkit-transition-delay:0s;transition-delay:0s}
+#player.band #band{opacity:1;visibility:visible;-webkit-transform:none;transform:none;-webkit-transition-delay:0s;transition-delay:0s}
 #band .txt{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
 #bdHead,#bdLine,#bdNext{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;white-space:nowrap}
 #bdHead{font-size:27px;line-height:36px;font-weight:500;color:#ddd9d3}
@@ -293,8 +294,11 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
 #ppHint.bad{color:#e9ad55}
 /* The guide's menu for a channel, over its right, in the player's panel. Never
    see-through: the guide's own text is behind it. */
-#lmenu{right:56px;z-index:9;display:none}
-#lmenu.on{display:block}
+#lmenu{right:56px;z-index:9;opacity:0;visibility:hidden;-webkit-transform:translateX(36px);transform:translateX(36px);
+  -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out,visibility 0s .18s;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s .18s}
+#lmenu.on{opacity:1;visibility:visible;-webkit-transform:none;transform:none;-webkit-transition-delay:0s;transition-delay:0s}
+/* Unless Animations is on, on the Appearance tab. */
+.tv-still #band,.tv-still #chlist,.tv-still #lmenu{-webkit-transition:none;transition:none}
 #lmAsk{display:none;margin:20px 0 12px;padding:0 20px;border-radius:22px;background:#fafbfd}
 #lmenu.typing #lmAsk{display:block}
 #lmenu.typing #lmWrap{display:none}

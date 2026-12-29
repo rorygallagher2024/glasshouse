@@ -336,6 +336,7 @@ function panelInfo(dims) {
     context: formatContext(dims),
     clockHour12: !!clockHour12Fn(),
     transparentBars: !!(homeModule && homeModule.transparentBars && homeModule.transparentBars()),
+    animate: !!(homeModule && homeModule.animateOverlays && homeModule.animateOverlays()),
     surfaceTone: homeModule && typeof homeModule.surfaceTone === 'function' ? homeModule.surfaceTone() : 'dark'
   };
 }

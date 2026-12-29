@@ -431,6 +431,75 @@ async function visitSettingsBarPresses(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+// Animations, on the Appearance tab: each overlay waits out of place for its window, then comes in. Off, it is there at once.
+async function visitOverlayAnimations(browser, base, problems) {
+  const devices = [{ id: 'hdmi1', name: 'HDMI 1', input: 'hdmi1', port: 1 }, { id: 'hdmi2', name: 'HDMI 2', input: 'hdmi2', port: 2 }];
+  const overlays = [['Glasshouse Bar', '/assets/homebar-app/index.html', 'bar'], ['Input bar', '/assets/inputbar-app/index.html', 'bar'],
+    ['app switcher', '/assets/inputbar-app/index.html', 'switcher'], ['Home Assistant bar', '/assets/habar.html?preload=1', 'bar'], ['Glasshouse Settings', '/assets/settingsbar.html?preload=1', 'panel']];
+  for (const animate of [true, false]) for (const [name, path, id] of overlays) {
+    const fail = m => problems.push('Animations ' + (animate ? 'on' : 'off') + ', ' + name + ': ' + m);
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    page.on('pageerror', e => fail(e.message));
+    await page.addInitScript(() => {
+      window.PalmSystem = { launchParams: '{"preload":"full"}', activate() {} };
+      window.PalmServiceBridge = function () {};
+      window.PalmServiceBridge.prototype.call = function () {};
+      window.close = () => {};
+      window.__hidden = true;
+      Object.defineProperty(document, 'hidden', { get: () => window.__hidden });
+    });
+    await page.route(u => u.hostname === 'localhost' || u.pathname.startsWith('/api/'), route => {
+      const at = new URL(route.request().url()).pathname, reply = json => route.fulfill({ json });
+      if (at === '/assets/devicons.js') return route.continue({ url: base + at });
+      if (at === '/api/home/now') return reply({ kind: 'input', port: 1, behindHome: false });
+      if (at === '/api/home/catalogue') return reply({ ok: true, layout: { animateOverlays: animate, inputBarPressCloses: true }, order: { app: [], dev: ['hdmi1', 'hdmi2'] }, apps: [], devices });
+      if (at === '/api/home/switcher') return reply({ ok: true, animate, title: 'App switcher', cards: [{ id: 'video', name: 'Films' }, { id: 'photos', name: 'Photos' }] });
+      if (at === '/api/ha/bar/state') return reply({ ok: true, configured: true, animate, tiles: [{ id: 'light.desk', domain: 'light', label: 'Desk Lamp', state: 'on', valueText: '50%' }] });
+      if (at === '/api/settingsbar/state') return reply({ ok: true, animate, rows: [{ id: 'screenOff', section: 'tv', type: 'action' }] });
+      return reply({});
+    });
+    const press = n => page.evaluate(([n, id]) => document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: id === 'switcher' ? { glasshouse: 'switcher' } : { glasshouse: 'bar', press: n, pressCloses: true } })), [n, id]);
+    const show = yes => page.evaluate(yes => { window.__hidden = !yes; if (yes) document.dispatchEvent(new Event('visibilitychange')); }, yes);
+    const open = id === 'switcher' ? '#switcher.visible' : 'body.on #' + id;
+    try {
+      await page.goto(base + path);
+      await page.waitForTimeout(200);
+      // Opened and closed once, so that it knows of the choice.
+      await press(1); await show(true);
+      await page.waitForSelector(open, { state: 'attached', timeout: 4000 });
+      await page.waitForFunction(want => document.documentElement.classList.contains('slides') === want, animate, { timeout: 3000 }).catch(() => fail('the choice did not reach it'));
+      await page.waitForTimeout(700);
+      if (id === 'switcher') await page.keyboard.press('Escape');
+      await page.evaluate(id => { if (id === 'switcher') document.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 461, bubbles: true })); }, id);
+      if (id !== 'switcher') await press(2);
+      await page.waitForSelector(open, { state: 'detached', timeout: 3000 });
+      await page.waitForTimeout(400);
+      await show(false);
+      await page.evaluate(id => {
+        const el = document.getElementById(id);
+        window.__at = [];
+        const look = () => {
+          const c = getComputedStyle(el), m = new DOMMatrix(c.transform);
+          const now = { o: +c.opacity, x: Math.round((id === 'panel' ? m.m41 : m.m42) * 10) / 10 };
+          if (window.__from) window.__at.push(now);
+          requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      }, id);
+      await press(3);
+      await page.waitForSelector(open, { state: 'attached', timeout: 1000 });
+      const held = await page.evaluate(id => { const o = getComputedStyle(document.getElementById(id)).opacity; window.__from = true; return o; }, id);
+      if (held !== (animate ? '0' : '1')) fail('before its window is up its opacity is ' + held);
+      await show(true);
+      await page.waitForTimeout(600);
+      const at = await page.evaluate(() => window.__at), xs = at.map(p => p.x), last = at[at.length - 1];
+      if (last.o !== 1 || last.x !== 0) fail('it ended at ' + JSON.stringify(last));
+      const steps = new Set(xs).size;
+      if (animate ? steps < 4 || xs.some((x, i) => i && x > xs[i - 1]) : steps !== 1) fail('it came in through ' + [...new Set(xs)].join());
+    } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
+  }
+}
+
 // More controls than the drawer has room for: the one in focus is always wholly on screen.
 async function visitSettingsBarLong(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
@@ -847,7 +916,7 @@ async function visitBlack(browser, base, problems) {
   }));
 }
 
-// The Appearance tab and the TV app's section of the same name: the two settings the bars share, and the pointer's.
+// The Appearance tab and the TV app's section of the same name: the settings the bars share, and the pointer's.
 async function visitAppearance(browser, base, problems) {
   const fail = m => problems.push('Appearance: ' + m);
   const page = await browser.newPage();
@@ -888,6 +957,10 @@ async function visitAppearance(browser, base, problems) {
     if (await bar() !== looks[2]) fail('transparency did not come back after black');
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (over > 0) fail(over + 'px too wide on a phone');
+    const moves = page.locator('#appearance-animate');
+    if (await moves.textContent() !== 'Off') fail('the animations read ' + await moves.textContent() + ' by default');
+    await moves.click(); await page.locator('#appearance-animate.good').waitFor(); await ready();
+    if (JSON.stringify(saved[saved.length - 1]) !== '{"animateOverlays":true}') fail('animations saved ' + JSON.stringify(saved[saved.length - 1]));
     const pointer = page.locator('#appearance-pointer');
     if (await pointer.textContent() !== 'On') fail('the pointer reads ' + await pointer.textContent() + ' by default');
     await pointer.click(); await page.locator('#appearance-pointer.idle').waitFor(); await ready();
@@ -908,16 +981,18 @@ async function visitAppearance(browser, base, problems) {
   await tv.route('**/api/home/layout', save);
   try {
     await tv.goto(base + '/assets/dashboard.html?tab=appearance');
-    await tv.waitForFunction(() => T().key === 'appearance' && rows.length === 3);
+    await tv.waitForFunction(() => T().key === 'appearance' && rows.length === 4);
     await tv.evaluate(() => { sel = 0; activate(); });
-    await tv.waitForFunction(() => rows.length === 3 && rows[0].key === 'graphite' && !rows[1].act);
+    await tv.waitForFunction(() => rows.length === 4 && rows[0].key === 'graphite' && !rows[1].act);
     await tv.evaluate(() => { sel = 0; activate(); });
-    await tv.waitForFunction(() => rows.length === 3 && rows[0].key === 'blue-grey' && rows[1].act);
+    await tv.waitForFunction(() => rows.length === 4 && rows[0].key === 'blue-grey' && rows[1].act);
     await tv.evaluate(() => { sel = 1; activate(); });
-    await tv.waitForFunction(() => rows.length === 3 && rows[1].on === false);
+    await tv.waitForFunction(() => rows.length === 4 && rows[1].on === false);
     await tv.evaluate(() => { sel = 2; activate(); });
-    await tv.waitForFunction(() => rows.length === 3 && rows[2].on === true);
-    if (JSON.stringify(saved) !== JSON.stringify([{ surfaceTone: 'black' }, { surfaceTone: 'graphite' }, { inputBarTransparent: false }, { showPointer: true }])) fail('TV app: saved ' + JSON.stringify(saved));
+    await tv.waitForFunction(() => rows.length === 4 && rows[2].on === false);
+    await tv.evaluate(() => { sel = 3; activate(); });
+    await tv.waitForFunction(() => rows.length === 4 && rows[3].on === true);
+    if (JSON.stringify(saved) !== JSON.stringify([{ surfaceTone: 'black' }, { surfaceTone: 'graphite' }, { inputBarTransparent: false }, { animateOverlays: false }, { showPointer: true }])) fail('TV app: saved ' + JSON.stringify(saved));
     // Settings keeps the dashboard's own light and dark theme.
     if (!await tv.evaluate(() => settingsRows({ ok: false }).some(r => r.act === 'toggleTheme'))) fail('TV app: no Theme in Settings');
     runs = false;
@@ -7502,7 +7577,7 @@ async function visitHomeInternetTv(browser, base, problems) {
     const reply = body => route.fulfill({ json: body });
     if (url.pathname.endsWith('/catalogue')) return reply({ ok: true, layoutVersion: 1,
       layout: { search: !favourites, rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
-        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, radioScreen: !tv[0].radio ? 'nowPlaying' : guideView === 'detailed' ? 'waveform' : 'wireframe', guideOverlay, menuOverlay, inputBarTransparent: transparent, surfaceTone: 'blue-grey', iptvOpenLast, iptvBackPrevious, guideView, guidePreview, previewSize: 'large', picture: true },
+        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, animateOverlays: guideView !== 'detailed' || undefined, radioScreen: !tv[0].radio ? 'nowPlaying' : guideView === 'detailed' ? 'waveform' : 'wireframe', guideOverlay, menuOverlay, inputBarTransparent: transparent, surfaceTone: 'blue-grey', iptvOpenLast, iptvBackPrevious, guideView, guidePreview, previewSize: 'large', picture: true },
       apps: [], devices: [], channels: [], iptv: favourites ? tv : [], iptvStatus: { count: favourites ? 2 : 0, lineup: 2, lineupRevision: 1, label: 'Home IPTV' },
       sources: { channels: 0, iptv: true }, order: { app: ['lg-home'], dev: [], ch: [], iptv: favourites ? ['p1:x1', 'p1:x2'] : [] } });
     if (url.pathname.endsWith('/search')) return reply({ ok: true, results: [] });
@@ -7957,6 +8032,9 @@ async function visitHomeInternetTv(browser, base, problems) {
       await key(13);
       await page.waitForSelector('#stage.playing:not(.guiding)', { timeout: 4000 });
       await playing();
+      // The Appearance tab's Animations, switched on for one of the two.
+      const eased = await page.evaluate(() => ['band', 'chlist', 'lmenu'].map(id => parseFloat(getComputedStyle(document.getElementById(id)).transitionDuration) > 0).join());
+      if (eased !== (view === 'detailed' ? 'false,false,false' : 'true,true,true')) fail('the windows\' animation in the ' + view + ' guide: ' + eased);
       // The wireframe and waveform radio screens: their drawing's script comes only now, and goes with the screen.
       await page.waitForFunction(() => window.RadioScene, null, { timeout: 4000 });
       if (await page.locator('#radioArt .rscene[data-look="' + (view === 'detailed' ? 'waveform' : 'wireframe') + '"] + .rnp.low .rnp-clock').count() !== 1) fail('no drawing behind the radio screen\'s words');
@@ -8795,6 +8873,8 @@ async function visitSameChannel(browser, base, problems) {
     const hold = async () => {
       await page.keyboard.down('Enter');
       await page.waitForSelector('#lmenu.on');
+      await page.waitForFunction(() => { const c = getComputedStyle(document.getElementById('lmenu')); return c.opacity === '1' && c.transform === 'none'; }, null, { timeout: 3000 })
+        .catch(() => fail('the menu did not come up'));
       await page.keyboard.up('Enter');
     };
     const choose = async (name, last) => {
@@ -11294,7 +11374,7 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
-    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarHeight, visitSettingsBarPresses, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },

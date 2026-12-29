@@ -1,4 +1,4 @@
-// The Appearance tab: the colour and transparency shared by the bars and Glasshouse Settings, and the Magic Remote pointer.
+// The Appearance tab: the colour, transparency and animations shared by the bars and Glasshouse Settings, and the Magic Remote pointer.
 
 // The status it was last drawn from, and whether a choice is on its way to the TV.
 let appearanceStatus = null;
@@ -41,6 +41,9 @@ function renderAppearance() {
   updateToggle(btn, { cls: transparent ? 'good' : 'idle', label: transparent ? t('common.on', 'On') : t('common.off', 'Off'), on: transparent });
   btn.disabled = locked || black;
   q('appearance-black-note').hidden = !black;
+  const animate = st.layout.animateOverlays === true, animateBtn = q('appearance-animate');
+  updateToggle(animateBtn, { cls: animate ? 'good' : 'idle', label: animate ? t('common.on', 'On') : t('common.off', 'Off'), on: animate });
+  animateBtn.disabled = locked;
   const pointer = st.layout.showPointer !== false, pointerBtn = q('appearance-pointer');
   updateToggle(pointerBtn, { cls: pointer ? 'good' : 'idle', label: pointer ? t('common.on', 'On') : t('common.off', 'Off'), on: pointer });
   pointerBtn.disabled = locked;
@@ -65,6 +68,10 @@ async function saveAppearance(patch) {
 
 function toggleAppearanceTransparent() {
   if (appearanceStatus) saveAppearance({ inputBarTransparent: appearanceStatus.layout.inputBarTransparent !== true });
+}
+
+function toggleAppearanceAnimate() {
+  if (appearanceStatus) saveAppearance({ animateOverlays: appearanceStatus.layout.animateOverlays !== true });
 }
 
 function toggleAppearancePointer() {

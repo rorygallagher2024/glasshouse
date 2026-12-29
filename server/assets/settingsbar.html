@@ -29,6 +29,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .blue-grey.transparent #panel{background:rgba(12,18,27,.72)}
 .on #panel{opacity:1;-webkit-transform:none;transform:none}
 .on #shade,.on #panel{-webkit-transition:none;transition:none}
+/* With Animations on, on the Appearance tab, it slides in once its window is up (hold). The TV drops a frame or two as it
+   brings the window up (an OLED48C31LA), so it sets off gently: at its fastest from the start, that showed as a jump. */
+.slides .on #shade{-webkit-transition:opacity .16s ease-out;transition:opacity .16s ease-out}
+.slides .on #panel{-webkit-transition:opacity .16s ease-out,-webkit-transform .24s cubic-bezier(.4,0,.2,1);transition:opacity .16s ease-out,transform .24s cubic-bezier(.4,0,.2,1)}
+.held .on #shade,.held .on #panel{opacity:0}
+.held .on #panel{-webkit-transform:translateX(36px);transform:translateX(36px)}
 #head{display:-webkit-flex;display:flex;-webkit-align-items:flex-start;align-items:flex-start;-webkit-justify-content:space-between;justify-content:space-between;padding:0 6px 18px;border-bottom:1px solid rgba(255,255,255,.1)}
 /* Only the controls give way where they do not all fit. */
 #head,#live,#status,#edge{-webkit-flex-shrink:0;flex-shrink:0}
@@ -48,6 +54,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .row:last-child{margin-bottom:0}
 /* Keep the background out of focus repaints without holding layers during preload. */
 .on .row{will-change:transform}
+/* Nor making them as the panel slides in. */
+.sliding .on .row{will-change:auto}
 .row.focus{background:#fafbfd;color:#101820;border-color:#fff;-webkit-transform:scale(1.015);transform:scale(1.015)}
 .row.greyed{opacity:.52}
 .row-top{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between}
@@ -378,6 +386,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     document.documentElement.classList.toggle('blue-grey', state.surfaceTone === 'blue-grey');
     document.documentElement.classList.toggle('tone-black', state.surfaceTone === 'black');
     document.documentElement.classList.toggle('transparent', state.transparentBars === true);
+    document.documentElement.classList.toggle('slides', state.animate === true);
   }
 
   function loadState(silent) {
@@ -386,8 +395,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     reading = true;
     // Until something is pressed, the page to open on is the server's to say.
     var ask = touched || under.length ? '&view=' + view : '&was=' + view;
-    request('GET', '/api/settingsbar/state?bar=1' + ask + '&t=' + Date.now(), null, function (r) {
+    request('GET', '/api/settingsbar/state?bar=1' + ask + '&t=' + Date.now(), null, function answered(r) {
       if (closing || mySeq !== seq) return;
+      // Drawing the rows again on the way in held it up for 50 to 67 ms a frame (an OLED48C31LA): the ones it had do until then.
+      if (sliding && items.length) { afterSlide = function () { answered(r); }; return; }
       reading = false;
       if (r && r.ok && r.view && r.view !== view) {
         if (touched) return loadState(silent);
@@ -702,6 +713,46 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
   // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
   function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
+  // Animations: a transition runs its time out in a window that is not up yet, so it is drawn out of place until it is.
+  // Where the TV does not say that it is up, it comes in all the same.
+  var HOLD_MS = 150, holdTimer = null;
+  // On its way in, at most this long, and what waits for its end.
+  var SLID_BY_MS = 600, sliding = false, slideTimer = null, afterSlide = null;
+  function hold() {
+    var root = document.documentElement;
+    clearTimeout(holdTimer);
+    if (!root.classList.contains('slides')) return letGo();
+    sliding = true;
+    root.classList.add('sliding');
+    clearTimeout(slideTimer);
+    slideTimer = setTimeout(slid, SLID_BY_MS);
+    // Laid out where it starts from.
+    void $('panel').offsetWidth;
+    if (!hidden()) return letGo();
+    root.classList.add('held');
+    holdTimer = setTimeout(letGo, HOLD_MS);
+  }
+  function letGo() {
+    clearTimeout(holdTimer);
+    if (!document.documentElement.classList.contains('held')) return;
+    void $('panel').offsetWidth;
+    document.documentElement.classList.remove('held');
+  }
+  function slid() {
+    if (!sliding) return;
+    var next = afterSlide;
+    stopSlide();
+    if (next) next();
+  }
+  function stopSlide() {
+    clearTimeout(slideTimer);
+    sliding = false;
+    afterSlide = null;
+    document.documentElement.classList.remove('sliding');
+  }
+  function slideEnded(e) { if (e.target === $('panel') && /transform/.test(e.propertyName)) slid(); }
+  $('panel').addEventListener('transitionend', slideEnded);
+  $('panel').addEventListener('webkitTransitionEnd', slideEnded);
   function openWindow() {
     closing = false;
     // Opened again before the window had gone: it stays.
@@ -710,6 +761,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       var shift = careShift();
       $('panel').style.marginTop = shift + 'px';
       $('panel').style.marginBottom = -shift + 'px';
+      hold();
     }
     document.body.className = 'on';
     scheduleClock();
@@ -725,6 +777,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clearTimeout(idleTimer);
     clearTimeout(clockTimer);
     document.body.className = '';
+    stopSlide();
     watchRate();
     tellClosed();
     closeTimer = setTimeout(function () { window.close(); }, 120);
@@ -749,6 +802,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (idleUntilOpened) { idleUntilOpened = false; openOrRefresh(); }
     }
     if (hidden() && !idleUntilOpened && document.body.className === 'on') close();
+    else if (!hidden()) letGo();
   }
   document.addEventListener('visibilitychange', visibilityChanged);
   document.addEventListener('webkitvisibilitychange', visibilityChanged);

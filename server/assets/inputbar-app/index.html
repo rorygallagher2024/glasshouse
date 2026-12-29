@@ -18,6 +18,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .on #bar{-webkit-transform:none;transform:none}
 /* Opening is at once: only closing fades. */
 .on #shade,.on #bar{-webkit-transition:none;transition:none}
+/* With Animations on, on the Appearance tab, it comes up as it goes, once its window is up (hold). */
+.slides .on #shade{-webkit-transition:opacity .18s ease-out;transition:opacity .18s ease-out}
+.slides .on #bar{-webkit-transition:opacity .18s ease-out,-webkit-transform .24s cubic-bezier(.4,0,.2,1);transition:opacity .18s ease-out,transform .24s cubic-bezier(.4,0,.2,1)}
+.held .on #shade,.held .on #bar{opacity:0}
+.held .on #bar{-webkit-transform:translateY(24px);transform:translateY(24px)}
 /* Too little to see, but drawn again: drawAgain below. */
 .on.again #bar{opacity:.98}
 #tiles{display:inline-block;white-space:nowrap;font-size:0;padding:14px 16px;border-radius:52px;
@@ -495,6 +500,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     document.documentElement.classList.toggle('blue-grey', tone === 'blue-grey');
     document.documentElement.classList.toggle('tone-black', tone === 'black');
   }
+  // The Appearance tab's Animations.
+  function setSlides(on) { document.documentElement.classList.toggle('slides', on === true); }
   // What a launch or relaunch carried: the event's detail, else the app's launch parameters.
   function launchParamsNow(e) {
     var p = e && e.detail;
@@ -773,6 +780,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (!switching || seq !== openSequence) return;
       if (!data || !data.ok) return close();
       setTone(data.surfaceTone);
+      setSlides(data.animate);
+      hold();
       document.body.className = 'switching' + (data.transparent ? ' transparent' : '');
       strip.show(data);
     });
@@ -856,6 +865,26 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (list[0] && list[0].previous) return;
     for (var i = 0; i < list.length; i++) if (isLast(list[i])) { focus = i; break; }
   }
+  // Animations: a transition runs its time out in a window that is not up yet, so it is drawn out of place until it is.
+  // Where the TV does not say that it is up, it comes in all the same.
+  var HOLD_MS = 150, holdTimer = null;
+  function hold() {
+    var root = document.documentElement;
+    clearTimeout(holdTimer);
+    if (!root.classList.contains('slides')) return letGo();
+    // Laid out where it starts from.
+    void $('bar').offsetWidth;
+    if (!document.hidden) return letGo();
+    root.classList.add('held');
+    holdTimer = setTimeout(letGo, HOLD_MS);
+  }
+  function letGo() {
+    clearTimeout(holdTimer);
+    if (!document.documentElement.classList.contains('held')) return;
+    void $('bar').offsetWidth;
+    document.documentElement.classList.remove('held');
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) letGo(); });
   function show(reuse) {
     stepped.clear();
     lastMove = 0;
@@ -865,6 +894,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       var shift = careShift();
       $('bar').style.marginLeft = shift + 'px';
       $('bar').style.marginRight = -shift + 'px';
+      hold();
     }
     document.body.className = bodyClass(true);
     // From the first time it is drawn, which can wait for the server.
@@ -891,6 +921,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var under = !!now && now.behindHome === true;
     var tone = cat.layout && cat.layout.surfaceTone;
     setTone(tone);
+    var slides = !!cat.layout && cat.layout.animateOverlays === true;
+    setSlides(slides);
     // Black is always solid.
     var trans = !!(cat.layout && cat.layout.inputBarTransparent) && tone !== 'black';
     switchOnOk = !!(cat.layout && cat.layout.inputBarSwitchOnOk);
@@ -899,7 +931,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     // Never persist a viewing destination or accept OK on a stale shortcut.
     try {
       if (previousEnabled) window.localStorage.removeItem(CACHE);
-      else window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, onDevs: devs, underHome: under, transparent: trans, tone: tone, switchOnOk: switchOnOk, pressCloses: pressCloses }));
+      else window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, onDevs: devs, underHome: under, transparent: trans, slides: slides, tone: tone, switchOnOk: switchOnOk, pressCloses: pressCloses }));
     } catch (e) {}
     if (same && /\bon\b/.test(document.body.className)) return;
     // Moved already: the focus stays on the same input where it is still there.
@@ -952,6 +984,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
           onDevs = Array.isArray(kept.onDevs) ? kept.onDevs : null;
           underHome = kept.underHome === true;
           setTone(kept.tone);
+          setSlides(kept.slides);
           isTransparent = kept.transparent === true;
           switchOnOk = kept.switchOnOk === true;
           pressCloses = kept.pressCloses === true;

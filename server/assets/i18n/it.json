@@ -3875,6 +3875,7 @@
  "appearance.glowOff": {"text": "Disattivato per tutti i browser nella scheda Server.", "from": "Switched off for every browser on the Server tab."},
  "appearance.pointerWhere": {"text": "Per Glasshouse Home e TV e radio. Sulle barre è sempre visibile.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "Lascia intravedere l’immagine. L’elemento selezionato resta opaco.", "from": "Lets the picture show through. What is highlighted stays solid."},
+ "appearance.animateDesc": {"from": "The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once, which is lighter on an older TV.", "text": "Le barre, Impostazioni Glasshouse e l’elenco dei canali, la barra delle informazioni e i menu di TV e radio scorrono in vista. Se disattivato, appaiono subito, con meno carico su un TV meno recente."},
  "pv.adblock.row.ads": {"text": "Pubblicità Home e ACR", "from": "Home ads & ACR"},
  "pv.adblock.row.diag": {"text": "Diagnostica e log", "from": "Diagnostics & logs"},
  "pv.adblock.row.lg": {"text": "Store, ThinQ e Channels", "from": "Store, ThinQ & Channels"},
