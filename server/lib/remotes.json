@@ -28,14 +28,11 @@
         "voice": "measured",
         "homehub": "measured",
         "multikey": "measured",
-        "screenremote": "measured",
-        "ai": "documented",
-        "multikeyhold": "measured"
+        "screenremote": "measured"
       },
       "labels": {
         "voice": "AI",
         "multikey": "♥ button",
-        "multikeyhold": "♥ button, held",
         "vkvideo": "Видео",
         "premier": "Премьеры"
       },
@@ -75,9 +72,7 @@
         "voice": "measured",
         "homehub": "measured",
         "multikey": "measured",
-        "screenremote": "measured",
-        "ai": "documented",
-        "multikeyhold": "assumed"
+        "screenremote": "measured"
       },
       "labels": {},
       "sources": [
@@ -111,9 +106,7 @@
         "voice": "measured",
         "homehub": "measured",
         "multikey": "measured",
-        "screenremote": "measured",
-        "ai": "documented",
-        "multikeyhold": "assumed"
+        "screenremote": "measured"
       },
       "labels": {},
       "sources": [
@@ -147,10 +140,8 @@
         "channeldown": "measured",
         "guide": "measured",
         "voice": "measured",
-        "ai": "documented",
         "homehub": "measured",
         "multikey": "measured",
-        "multikeyhold": "measured",
         "screenremote": "measured"
       },
       "labels": {
@@ -188,7 +179,6 @@
         "channeldown": "measured",
         "guide": "measured",
         "voice": "measured",
-        "ai": "documented",
         "input": "measured",
         "screenremote": "measured",
         "red": "measured",
@@ -228,7 +218,6 @@
         "channeldown": "measured",
         "guide": "measured",
         "voice": "measured",
-        "ai": "documented",
         "input": "measured",
         "screenremote": "measured",
         "red": "measured",

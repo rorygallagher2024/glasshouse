@@ -1,6 +1,7 @@
 /**
  * test/test-remotekeys-nativefilter.js - End-to-end tests for webOS 11 remote
- * key remapping via lib/nativekeyfilter.js (native Weston key filter .so).
+ * key remapping via lib/nativekeyfilter.js (native Weston key filter .so),
+ * enabled by default with one-time legacy cleanup and standby mapping sync.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -18,8 +19,11 @@ console.log('Running test-remotekeys-nativefilter.js ...');
 
 var dir = path.join('/tmp', 'gh-rknf-' + process.pid + '-' + Date.now());
 var stateDir = path.join(dir, 'state');
+var overrideDir = path.join(dir, 'override');
+var mountInfoPath = path.join(dir, 'mountinfo');
 fs.mkdirSync(dir);
 fs.mkdirSync(stateDir);
+fs.mkdirSync(overrideDir);
 var fakeSo = path.join(dir, 'libglasshouse-keys.so');
 var cfgPath = path.join(dir, 'keyfilter.bin');
 var sockPath = path.join(dir, 'kf.sock');
@@ -35,6 +39,7 @@ var MAPPING = [
 ];
 
 var tv;
+var subs = [];
 function resetTv() {
   tv = {
     configs: {
@@ -44,7 +49,9 @@ function resetTv() {
       ],
       'com.webos.keyaction.tvGuide': { action: 'launch', id: 'com.webos.app.livemenu' }
     },
+    chainWrites: 0,
     mapping: JSON.parse(JSON.stringify(MAPPING)),
+    mappingHistory: [],
     launches: [],
     sentKeys: [],
     powerState: 'Active',
@@ -53,12 +60,19 @@ function resetTv() {
     backlight: 50,
     foreground: '',
     foregroundWindows: null,
+    videoDecoder: [],
     haEvents: [],
     bars: [],
     readAhead: 0,
     releasedBlocks: [],
+    launchPointUpdates: [],
     servicesTurnedOn: [],
-    guideRestarts: 0,
+    settingsWritten: [],
+    notificationsEnabled: 0,
+    profileRescans: 0,
+    guideCmds: [],
+    compRestarting: 0,
+    compRestarted: 0,
     homeOpensBar: false,
     homeInFront: false,
     homeTv: false,
@@ -66,11 +80,22 @@ function resetTv() {
     failChainSet: false,
     asyncBacklight: false,
     screenshots: [],
-    adjustCalls: [],
-    allowNativeKf: false
+    adjustCalls: []
   };
+  subs = [];
 }
 resetTv();
+
+function FakeSub(uri, payload, appId, handlers) {
+  this.uri = uri;
+  this.payload = payload;
+  this.handlers = handlers;
+  this.started = false;
+  this.stopped = false;
+  subs.push(this);
+}
+FakeSub.prototype.start = function () { this.started = true; };
+FakeSub.prototype.stop = function () { this.stopped = true; };
 
 function luna(uri, params, cb) {
   var r = { returnValue: true };
@@ -83,13 +108,18 @@ function luna(uri, params, cb) {
     if (tv.failChainSet && params.configs && params.configs['com.webos.surfacemanager.keyFiltersCpp'] !== undefined) {
       return cb({ returnValue: false, errorText: 'refused' });
     }
+    if (params.configs && params.configs['com.webos.surfacemanager.keyFiltersCpp'] !== undefined) tv.chainWrites++;
     Object.keys(params.configs).forEach(function (n) {
       tv.configs[n] = JSON.parse(JSON.stringify(params.configs[n]));
     });
   } else if (uri === 'com.webos.settingsservice/getSystemSettings') {
     r.settings = { mapping_info: JSON.parse(JSON.stringify(tv.mapping)) };
   } else if (uri === 'com.webos.settingsservice/setSystemSettings') {
-    if (params.settings.mapping_info) tv.mapping = JSON.parse(JSON.stringify(params.settings.mapping_info));
+    tv.settingsWritten.push(JSON.parse(JSON.stringify(params.settings)));
+    if (params.settings.mapping_info) {
+      tv.mapping = JSON.parse(JSON.stringify(params.settings.mapping_info));
+      tv.mappingHistory.push(JSON.parse(JSON.stringify(params.settings.mapping_info)));
+    }
   } else if (uri === 'com.webos.applicationManager/listApps') {
     r.apps = APPS;
   } else if (uri === 'com.webos.applicationManager/getAppInfo') {
@@ -103,6 +133,8 @@ function luna(uri, params, cb) {
       tv.failHomeBarOnce = false;
       r = { returnValue: false, errorText: 'not installed' };
     }
+  } else if (uri === 'com.webos.applicationManager/updateLaunchPoint') {
+    tv.launchPointUpdates.push(params);
   } else if (uri === 'com.webos.service.networkinput/test/sendKeyCode') {
     tv.sentKeys.push(params.keyCode);
   } else if (uri === 'com.webos.service.tvpower/power/getPowerState') {
@@ -126,6 +158,12 @@ function luna(uri, params, cb) {
     tv.backlight = Number(params.settings.backlight);
   } else if (uri === 'com.webos.applicationManager/releaseBlockSystemApp') {
     tv.releasedBlocks.push(params.id);
+  } else if (uri === 'com.webos.notification/enable') {
+    tv.notificationsEnabled++;
+  } else if (uri === 'com.webos.service.systemprofile/debug/rescan') {
+    tv.profileRescans++;
+  } else if (uri === 'com.webos.service.videooutput/getStatus') {
+    r.video = JSON.parse(JSON.stringify(tv.videoDecoder));
   } else if (uri === 'com.webos.appInstallService/dev/remove') {
     tv.bars.push('remove:' + params.id);
   }
@@ -262,21 +300,31 @@ function initRk(opts) {
   opts = opts || {};
   rk.init({
     luna: luna,
+    subscription: FakeSub,
     stateDir: stateDir,
     filtersDir: path.join(dir, 'no-js-filters'),
     keyTablePath: path.join(dir, 'no-keytable'),
-    guideLibrary: path.join(dir, 'no-libappLaunch'),
-    systemUiLibrary: path.join(dir, 'no-libsystemUI'),
-    preProcessLibrary: path.join(dir, 'no-libpreProcess'),
-    guideExec: function () { tv.guideRestarts++; throw new Error('guidepatch must not run'); },
+    guideMountInfo: mountInfoPath,
+    profileOverrideDir: overrideDir,
+    guidePatchRetriesMs: [20, 20],
+    guideExec: function (cmd, args, execOpts, cb) {
+      tv.guideCmds.push([cmd].concat(args).join(' '));
+      if (cmd === 'umount') {
+        try { fs.unlinkSync(mountInfoPath); } catch (e) {}
+      }
+      cb(null);
+    },
+    compositorRestarting: function () { tv.compRestarting++; },
+    compositorRestarted: function () { tv.compRestarted++; },
     nativeKeyFilterBin: opts.binPath || fakeSo,
     nativeKeyFilterConfig: cfgPath,
     nativeKeyFilterSock: sockPath,
     nativeKeyFilterPassMs: 40,
-    nativeKeyFilterAllowed: opts.omitAllowed ? undefined : function () { return tv.allowNativeKf === true; },
     nativeHoldSetTimeout: fakeHoldSetTimeout,
     nativeHoldClearTimeout: fakeHoldClearTimeout,
-    webosVersion: '11.2.0',
+    reapplyDelayMs: 0,
+    powerRechecksMs: [0],
+    webosVersion: opts.webosVersion !== undefined ? opts.webosVersion : '11.2.0',
     inputNames: { hdmi1: 'HDMI 1' },
     inputBarApp: appStub('input'),
     homeBarApp: appStub('home'),
@@ -307,28 +355,24 @@ function initRk(opts) {
   holdTimers = [];
 }
 
+function removeDir(d) {
+  if (!fs.existsSync(d)) return;
+  fs.readdirSync(d).forEach(function (f) {
+    var p = path.join(d, f);
+    if (fs.statSync(p).isDirectory()) removeDir(p);
+    else try { fs.unlinkSync(p); } catch (e) {}
+  });
+  try { fs.rmdirSync(d); } catch (e) {}
+}
+
 function cleanup(err) {
   nkf.stop();
-  try {
-    [dir, stateDir].reverse().forEach(function (d) {
-      fs.readdirSync(d).forEach(function (f) { try { fs.unlinkSync(path.join(d, f)); } catch (e) {} });
-      fs.rmdirSync(d);
-    });
-  } catch (e) {}
+  removeDir(dir);
   if (err) throw err;
   console.log('test-remotekeys-nativefilter.js passed');
 }
 
-// Seed legacy ai mapping and legacy remotekeys-lg.json overrides to verify migration + cleanup.
-fs.writeFileSync(path.join(stateDir, 'remotekeys.json'), JSON.stringify({ keys: { ai: 'youtube.leanback.v4' } }));
-fs.writeFileSync(path.join(stateDir, 'remotekeys-lg.json'), JSON.stringify({
-  services: { voiceconductor: true },
-  blocks: { 'amazon.alexa.view': true },
-  actions: { tvGuide: { action: 'launch', id: 'com.webos.app.livemenu' } }
-}));
-
-var savedCfg = { allowControl: true, allowNativeKeyFilter: false };
-var writtenSettings = [];
+var savedCfg = { allowControl: true };
 routes.init({
   config: savedCfg,
   updater: { updateSummary: function () { return { ok: true, writable: true }; } },
@@ -339,61 +383,145 @@ controls.init({
   config: savedCfg,
   remoteKeys: rk,
   updateSummary: routes.updateSummary,
-  writeSettings: function (patch, cb) {
-    writtenSettings.push(patch);
-    Object.keys(patch).forEach(function (k) { savedCfg[k] = patch[k]; });
-    cb(null);
-  }
+  writeSettings: function () { throw new Error('setNativeKeyFilterAllowed must not write config'); }
 });
 
-// 0. Default-off gate: omitted nativeKeyFilterAllowed leaves keyFiltersCpp untouched
-initRk({ omitAllowed: true });
-rk.ensure(function (offOk) {
-  assert.strictEqual(offOk, true);
-  assert.strictEqual(rk.nativeFilterPossible(), true, 'nativeFilterPossible is true when .so is installed');
-  assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false, 'default-off leaves keyFiltersCpp untouched');
-  assert.strictEqual(routes.updateSummary().allowNativeKeyFilter, false, 'updateSummary reports false while off');
-  rk.getRemoteKeys(function (offRes) {
-    assert.strictEqual(offRes.native, true, 'reports native: true while experimental switch is off');
-    console.log('  ✓ default-off leaves keyFiltersCpp untouched and reports allowNativeKeyFilter=false');
+var steps = [];
+function step(fn) { steps.push(fn); }
+function run(i) {
+  if (i >= steps.length) return cleanup();
+  try {
+    steps[i](function () { run(i + 1); });
+  } catch (e) {
+    cleanup(e);
+  }
+}
 
-    // Unavailable .so -> updateSummary().allowNativeKeyFilter === null and control refuses enable
-    initRk({ binPath: path.join(dir, 'missing.so') });
-    assert.strictEqual(rk.nativeFilterPossible(), false);
-    assert.strictEqual(routes.updateSummary().allowNativeKeyFilter, null, 'updateSummary reports null when .so missing');
-    var refusedMissing = null;
-    controls.doControl('setNativeKeyFilterAllowed', true, function (rMissing) { refusedMissing = rMissing; });
-    assert.strictEqual(refusedMissing && refusedMissing.ok, false, 'control refuses enable when .so missing');
-    assert.strictEqual(savedCfg.allowNativeKeyFilter, false);
-
-    // Enable live through controls.doControl('setNativeKeyFilterAllowed', true)
-    initRk();
-    controls.init({
-      config: savedCfg,
-      remoteKeys: rk,
-      updateSummary: routes.updateSummary,
-      writeSettings: function (patch, cb) {
-        writtenSettings.push(patch);
-        Object.keys(patch).forEach(function (k) {
-          savedCfg[k] = patch[k];
-          if (k === 'allowNativeKeyFilter') tv.allowNativeKf = patch[k];
-        });
-        cb(null);
-      }
+// 1. No keys set: zero writes to keyFiltersCpp on ensure() and recheckNative(); no experimental flag.
+step(function (next) {
+  initRk();
+  assert.strictEqual(routes.updateSummary().allowNativeKeyFilter, undefined, 'no allowNativeKeyFilter in updateSummary');
+  controls.doControl('setNativeKeyFilterAllowed', false, function (noopRes) {
+    assert.strictEqual(noopRes.ok, true, 'legacy control is a no-op returning ok');
+    rk.ensure(function (ok) {
+      assert.strictEqual(ok, true);
+      assert.strictEqual(tv.chainWrites, 0, 'ensure writes nothing when no keys are set');
+      assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
+      rk.recheckNative(function (ok2) {
+        assert.strictEqual(ok2, true);
+        assert.strictEqual(tv.chainWrites, 0, 'recheckNative writes nothing when no keys are set');
+        console.log('  ✓ active by default with no allowNativeKeyFilter and zero writes when unused');
+        next();
+      });
     });
-    controls.doControl('setNativeKeyFilterAllowed', true, function (sumOn) {
-      assert.strictEqual(sumOn.ok, true);
-      assert.strictEqual(savedCfg.allowNativeKeyFilter, true);
-      assert.strictEqual(sumOn.allowNativeKeyFilter, true);
-      assert.strictEqual(tv.guideRestarts, 0, 'guidepatch never runs');
-      assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), true);
-      assert.deepEqual(tv.servicesTurnedOn, ['voiceconductor'], 'legacy voiceconductor service restored');
-      assert.deepEqual(tv.releasedBlocks, ['amazon.alexa.view'], 'legacy alexa block released');
-      var savedAfterMigrate = JSON.parse(fs.readFileSync(path.join(stateDir, 'remotekeys.json'), 'utf8'));
-      assert.strictEqual(savedAfterMigrate.keys.voice, 'youtube.leanback.v4', 'ai migrated to voice');
-      assert.strictEqual(savedAfterMigrate.keys.ai, undefined);
-      console.log('  ✓ setNativeKeyFilterAllowed enables live, migrates ai->voice, cleans legacy LG overrides, and skips guidepatch');
+  });
+});
 
+// 2. Missing .so or missing keyFiltersCpp reports unsupported cleanly.
+step(function (next) {
+  initRk({ binPath: path.join(dir, 'missing.so') });
+  rk.ensure(function (okMissing) {
+    assert.strictEqual(okMissing, false);
+    rk.getRemoteKeys(function (resMissing) {
+      assert.strictEqual(resMissing.ok, true);
+      assert.strictEqual(resMissing.supported, false);
+      initRk();
+      delete tv.configs['com.webos.surfacemanager.keyFiltersCpp'];
+      rk.ensure(function (okNoKey) {
+        assert.strictEqual(okNoKey, false);
+        rk.getRemoteKeys(function (resNoKey) {
+          assert.strictEqual(resNoKey.ok, true);
+          assert.strictEqual(resNoKey.supported, false);
+          resetTv();
+          console.log('  ✓ missing .so or missing keyFiltersCpp reports supported: false');
+          next();
+        });
+      });
+    });
+  });
+});
+
+// 3. cleanupLegacyGuidePatch with nothing mounted deletes stale override without restarting compositor.
+step(function (next) {
+  fs.writeFileSync(path.join(overrideDir, 'glasshouse_keys.json'), '{"tvwebBlocks":[402]}');
+  fs.writeFileSync(path.join(stateDir, 'libguidepatch-old.so'), 'old');
+  initRk();
+  rk.ensure(function (ok) {
+    assert.strictEqual(ok, true);
+    assert.strictEqual(fs.existsSync(path.join(overrideDir, 'glasshouse_keys.json')), false, 'override deleted');
+    assert.strictEqual(fs.existsSync(path.join(stateDir, 'libguidepatch-old.so')), false, 'stale .so deleted');
+    assert.strictEqual(tv.profileRescans, 1, 'profile rescanned after deleting override');
+    assert.deepEqual(tv.guideCmds, [], 'no unmount or compositor restart when nothing mounted');
+    console.log('  ✓ stale guidepatch override removed with no compositor restart');
+    next();
+  });
+});
+
+// 4. Migration (ai->voice; unsupported multikeyhold cleared), legacy remotekeys-lg.json + toasts cleanup,
+//    and legacy guidepatch unmount deferred on Live TV and VDEC.
+step(function (next) {
+  resetTv();
+  fs.writeFileSync(path.join(stateDir, 'remotekeys.json'), JSON.stringify({
+    keys: { ai: 'youtube.leanback.v4', multikeyhold: 'netflix' }
+  }));
+  fs.writeFileSync(path.join(stateDir, 'remotekeys-lg.json'), JSON.stringify({
+    services: { voiceconductor: true },
+    blocks: { 'amazon.alexa.view': { forced: true, hidden: true } },
+    actions: { tvGuide: { action: 'launch', id: 'com.webos.app.livemenu' } },
+    settings: { customShortPress: { id: 'old', type: 'app', params: {} } }
+  }));
+  fs.writeFileSync(path.join(stateDir, 'remotekeys-toasts-off'), '1');
+  fs.writeFileSync(path.join(stateDir, 'libguidepatch-live.so'), 'live');
+  fs.writeFileSync(path.join(overrideDir, 'glasshouse_keys.json'), '{"tvwebBlocks":[402]}');
+  fs.writeFileSync(mountInfoPath, '1 2 0:1 /var/lib/tvweb/libguidepatch-live.so /usr/lib/libappLaunch.so.1 rw - ext4 /dev/root rw\n');
+  tv.foreground = 'com.webos.app.livetv';
+
+  initRk();
+  assert.strictEqual(tv.notificationsEnabled, 1, 'remotekeys-toasts-off re-enables notifications at init');
+  assert.strictEqual(fs.existsSync(path.join(stateDir, 'remotekeys-toasts-off')), false, 'toasts marker removed');
+
+  rk.ensure(function (ok) {
+    assert.strictEqual(ok, true);
+    assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), true, 'plugin installed before unmount');
+    assert.deepEqual(tv.servicesTurnedOn, ['voiceconductor'], 'legacy voiceconductor service restored');
+    assert.deepEqual(tv.releasedBlocks, ['amazon.alexa.view'], 'legacy alexa block released');
+    assert.deepEqual(tv.launchPointUpdates, [{ launchPointId: 'amazon.alexa.view_default', hidden: true }], 'hidden launch point re-hidden');
+    assert.ok(tv.settingsWritten.some(function (s) { return s.customShortPress && s.customShortPress.id === 'old'; }), 'legacy setting restored');
+    var savedAfterMigrate = JSON.parse(fs.readFileSync(path.join(stateDir, 'remotekeys.json'), 'utf8'));
+    assert.strictEqual(savedAfterMigrate.keys.voice, 'youtube.leanback.v4', 'ai migrated to voice');
+    assert.strictEqual(savedAfterMigrate.keys.ai, undefined);
+    assert.strictEqual(savedAfterMigrate.holds, undefined, 'unsupported multikeyhold is not kept as a hold-only assignment');
+    assert.strictEqual(savedAfterMigrate.keys.multikeyhold, undefined);
+    assert.deepEqual(tv.guideCmds, [], 'unmount deferred while Live TV is in front');
+
+    // Leaving Live TV while VDEC is active still defers unmount.
+    tv.foreground = 'com.tvweb.iptv';
+    tv.videoDecoder = [{ connected: true, connectedSource: 'VDEC', appId: 'com.tvweb.iptv' }];
+    rk.foregroundChanged('com.tvweb.iptv');
+    setTimeout(function () {
+      assert.deepEqual(tv.guideCmds, [], 'unmount deferred while VDEC is active');
+
+      // Stopping VDEC and leaving app completes unmount + compositor restart.
+      tv.foreground = 'youtube.leanback.v4';
+      tv.videoDecoder = [];
+      rk.foregroundChanged('youtube.leanback.v4');
+      setTimeout(function () {
+        assert.deepEqual(tv.guideCmds, [
+          'umount -l /usr/lib/libappLaunch.so.1',
+          'systemctl restart surface-manager-daemon.service'
+        ], 'unmounted and restarted once playback stopped');
+        assert.strictEqual(tv.compRestarting, 1);
+        assert.strictEqual(tv.compRestarted, 1);
+        assert.strictEqual(fs.existsSync(path.join(stateDir, 'libguidepatch-live.so')), false, 'mounted copy deleted after unmount');
+        console.log('  ✓ migrates ai, clears unsupported multikeyhold, cleans legacy LG state & toasts, and defers guidepatch unmount on Live TV/VDEC');
+        next();
+      }, 30);
+    }, 30);
+  });
+});
+
+// 5. getRemoteKeys exposes full key set, bars, actions, media, add-ons, and holds.
+step(function (next) {
   rk.getRemoteKeys(function (res) {
     assert.strictEqual(res.ok, true);
     assert.strictEqual(res.supported, true);
@@ -405,6 +533,7 @@ rk.ensure(function (offOk) {
       assert.ok(keys[n], 'offers ' + n);
     });
     assert.strictEqual(keys.ai, undefined, 'no duplicate ai key');
+    assert.strictEqual(keys.multikeyhold, undefined, 'no separate multikeyhold key');
     assert.strictEqual(keys.red.observedColor, undefined);
     assert.strictEqual(keys.channelup.observedChannel, undefined);
     assert.strictEqual(keys.input.nativeInput, undefined);
@@ -417,351 +546,270 @@ rk.ensure(function (offOk) {
       assert.ok(choiceIds.indexOf(id) !== -1, 'offers choice ' + id);
     });
     console.log('  ✓ getRemoteKeys exposes full key set, bars, actions, media, add-ons, and holds');
+    next();
+  });
+});
 
-    // Voice (428) migrated from ai launches YouTube over socket
-    sendEv(428, 0, function () {
-      assert.strictEqual(tv.launches[0].id, 'youtube.leanback.v4');
+// 6. Dispatch across apps, nothing, screenOff, powerOff, settingsBar, add-on, hold-only,
+//    brightness + repeat pacing + homeAdjustPress, HA press/hold, and Home Bar.
+step(function (next) {
+  // Voice (428) migrated from ai launches YouTube over socket.
+  sendEv(428, 0, function () {
+    assert.strictEqual(tv.launches[0].id, 'youtube.leanback.v4');
+    rk.setRemoteKey('netflix', 'nothing', '', function (r1) {
+      assert.strictEqual(r1.ok, true);
+      var beforeNothing = tv.launches.length;
+      sendEv(1037, 0, function () {
+        assert.strictEqual(tv.launches.length, beforeNothing);
+        rk.setRemoteKey('blue', 'open', 'action:screenOff', function (r2) {
+          assert.strictEqual(r2.ok, true);
+          sendEv(401, 0, function () {
+            assert.strictEqual(tv.screenOffCalls, 0, 'not blanked on press');
+            sendEv(401, 1, function () {
+              assert.strictEqual(tv.screenOffCalls, 1, 'blanked on release');
+              tv.powerState = 'Screen Off';
+              sendEv(401, 0, function () {
+                sendEv(401, 1, function () {
+                  assert.strictEqual(tv.screenOffCalls, 1, 'ignored when already off');
+                  tv.powerState = 'Active';
+                  rk.setRemoteKey('yellow', 'open', 'action:powerOff', function (r3) {
+                    assert.strictEqual(r3.ok, true);
+                    sendEv(400, 0, function () {
+                      assert.strictEqual(tv.powerOffCalls, 0);
+                      sendEv(400, 1, function () {
+                        assert.strictEqual(tv.powerOffCalls, 1);
+                        rk.setRemoteKey('settings', 'open', 'com.tvweb.settingsbar', function (r4) {
+                          assert.strictEqual(r4.ok, true);
+                          sendEv(139, 0, function () {
+                            assert.strictEqual(tv.readAhead, 1);
+                            assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.tvweb.settingsbar');
+                            rk.setRemoteKey('green', 'open', 'addon:demo:open', function (r5) {
+                              assert.strictEqual(r5.ok, true);
+                              sendEv(399, 0, function () {
+                                var last = tv.launches[tv.launches.length - 1];
+                                assert.strictEqual(last.id, 'com.tvweb.addon.demo');
+                                assert.deepEqual(last.params, { action: 'open' });
+                                next();
+                              });
+                            });
+                          });
+                        });
+                      });
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
 
-      // Nothing on Netflix (1037)
-      rk.setRemoteKey('netflix', 'nothing', '', function (r1) {
-        assert.strictEqual(r1.ok, true);
-        var beforeNothing = tv.launches.length;
-        sendEv(1037, 0, function () {
-          assert.strictEqual(tv.launches.length, beforeNothing);
+step(function (next) {
+  // Hold-only on Guide (362): short press hands back via sendKeyCode; hold opens YouTube.
+  rk.setRemoteKey('guide', 'open', 'youtube.leanback.v4', function (r6) {
+    assert.strictEqual(r6.ok, true);
+    rk.setRemoteKey('amazon', 'open', 'youtube.leanback.v4', function (rBad) {
+      assert.strictEqual(rBad.ok, false, 'hold-only on >511 refused');
+      sendEv(362, 0, function () {
+        sendEv(362, 1, function () {
+          assert.deepEqual(tv.sentKeys, [362], 'short press handed back');
+          waitFor(function () { return configHasCode(362); }, 5000, "Guide bypass expired", function () {
+            sendEv(362, 0, function () {
+              fireHoldTimer('Guide hold timer armed', function (timer) {
+                assert.strictEqual(timer.ms, 600);
+                afterDefer(function () {
+                sendEv(362, 1, function () {
+                  assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'youtube.leanback.v4');
+                  next();
+                });
+                });
+              });
+            });
+          });
+        });
+      });
+    }, true);
+  }, true);
+});
 
-          // Screen off on Blue (401): fires on release only if Active
-          rk.setRemoteKey('blue', 'open', 'action:screenOff', function (r2) {
-            assert.strictEqual(r2.ok, true);
-            sendEv(401, 0, function () {
-              assert.strictEqual(tv.screenOffCalls, 0, 'not blanked on press');
-              sendEv(401, 1, function () {
-                assert.strictEqual(tv.screenOffCalls, 1, 'blanked on release');
-                // When already off, press+release does nothing
-                tv.powerState = 'Screen Off';
-                sendEv(401, 0, function () {
-                  sendEv(401, 1, function () {
-                    assert.strictEqual(tv.screenOffCalls, 1, 'ignored when already off');
-                    tv.powerState = 'Active';
+step(function (next) {
+  // Brightness up + repeat pacing + homeAdjustPress forwarding on CH+ (402).
+  rk.setRemoteKey('channelup', 'open', 'action:brightnessUp', function (r7) {
+    assert.strictEqual(r7.ok, true);
+    sendEv(402, 0, function () {
+      assert.strictEqual(tv.backlight, 60);
+      sendEv(402, 2, function () {
+        assert.strictEqual(tv.backlight, 70, '1st repeat steps');
+        sendEv(402, 2, function () {
+          assert.strictEqual(tv.backlight, 70, '2nd repeat skipped');
+          rk.setHomeAdjust(true, function () {
+            assert.strictEqual(tv.configs[rk.MAP_KEY], undefined, 'setHomeAdjust must not write JS glasshouseKeys config on webOS 11');
+            sendEv(402, 0, function () {
+              assert.deepEqual(tv.adjustCalls, [{ id: 'light.desk', dir: 1 }], 'channel brightness forwards to homeAdjustPress');
+              rk.setHomeAdjust(false, function () {
+                assert.strictEqual(tv.configs[rk.MAP_KEY], undefined, 'setHomeAdjust must not write JS glasshouseKeys config on webOS 11');
+                next();
+              });
+            });
+          }, 'light.desk');
+        });
+      });
+    });
+  });
+});
 
-                    // Power off on Yellow (400): fires on release
-                    rk.setRemoteKey('yellow', 'open', 'action:powerOff', function (r3) {
-                      assert.strictEqual(r3.ok, true);
-                      sendEv(400, 0, function () {
-                        assert.strictEqual(tv.powerOffCalls, 0);
-                        sendEv(400, 1, function () {
-                          assert.strictEqual(tv.powerOffCalls, 1);
-
-                          // Settings Bar on Settings (139) triggers readAhead
-                          rk.setRemoteKey('settings', 'open', 'com.tvweb.settingsbar', function (r4) {
-                            assert.strictEqual(r4.ok, true);
-                            sendEv(139, 0, function () {
-                              assert.strictEqual(tv.readAhead, 1);
-                              assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.tvweb.settingsbar');
-
-                              // Add-on action on Green (399)
-                              rk.setRemoteKey('green', 'open', 'addon:demo:open', function (r5) {
-                                assert.strictEqual(r5.ok, true);
-                                sendEv(399, 0, function () {
-                                  var last = tv.launches[tv.launches.length - 1];
-                                  assert.strictEqual(last.id, 'com.tvweb.addon.demo');
-                                  assert.deepEqual(last.params, { action: 'open' });
-
-                                  // Hold-only on Guide (362): short press hands back via sendKeyCode; hold opens YouTube
-                                  rk.setRemoteKey('guide', 'open', 'youtube.leanback.v4', function (r6) {
-                                    assert.strictEqual(r6.ok, true);
-                                    // Hold-only on Amazon (>511, press still Default) must be refused
-                                    rk.setRemoteKey('amazon', 'open', 'youtube.leanback.v4', function (rBad) {
-                                      assert.strictEqual(rBad.ok, false);
-                                      sendEv(362, 0, function () {
-                                        sendEv(362, 1, function () {
-                                          assert.deepEqual(tv.sentKeys, [362], 'short press handed back');
-                                          // Wait for nativeKeyFilterPassMs (40 ms) bypass to end before sending hold press.
-                                          waitFor(function () { return configHasCode(362); }, 5000, 'Guide passThrough bypass expiry', function () {
-                                          var launchesBeforeGuideHold = tv.launches.length;
-                                          sendEv(362, 0, function () {
-                                            fireHoldTimer('Guide hold timer armed', function (tGuide) {
-                                            assert.strictEqual(tGuide.ms, 600);
-                                            waitFor(function () { return tv.launches.length > launchesBeforeGuideHold; }, 5000, 'Guide hold launch', function () {
-                                              sendEv(362, 1, function () {
-                                                assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'youtube.leanback.v4');
-
-                                                // Brightness up + repeat pacing + homeAdjust on CH+ (402)
-                                                rk.setRemoteKey('channelup', 'open', 'action:brightnessUp', function (r7) {
-                                                  assert.strictEqual(r7.ok, true);
-                                                  sendEv(402, 0, function () {
-                                                    assert.strictEqual(tv.backlight, 60);
-                                                    sendEv(402, 2, function () {
-                                                      assert.strictEqual(tv.backlight, 70, '1st repeat steps');
-                                                      sendEv(402, 2, function () {
-                                                        assert.strictEqual(tv.backlight, 70, '2nd repeat skipped');
-
-                                                        // Home Assistant press and hold_start/hold_stop on Red (398)
-                                                        rk.setRemoteKey('red', 'open', 'action:homeAssistant', function (r8) {
-                                                          assert.strictEqual(r8.ok, true);
-                                                          sendEv(398, 0, function () {
-                                                            sendEv(398, 1, function () {
-                                                              assert.deepEqual(tv.haEvents, ['red:press']);
-                                                              sendEv(398, 0, function () {
-                                                                fireHoldTimer('HA hold timer armed', function (tHa) {
-                                                                assert.strictEqual(tHa.ms, 600);
-                                                                waitFor(function () { return tv.haEvents.length >= 2; }, 5000, 'HA hold_start', function () {
-                                                                  sendEv(398, 1, function () {
-                                                                    assert.deepEqual(tv.haEvents, ['red:press', 'red:hold_start', 'red:hold_stop']);
-
-                                                                    // Home key (773) opens Glasshouse Bar and hold opens Home
-                                                                    tv.homeOpensBar = true;
-                                                                    rk.homeOpensBarChanged();
-                                                                    waitFor(function () { return rk.nativeHomeBar() && rk.nativeHomeBarOn(); }, 5000, 'native Home Bar enabled', function () {
-                                                                      assert.strictEqual(rk.nativeHomeBar(), true);
-                                                                      assert.strictEqual(rk.nativeHomeBarOn(), true);
-                                                                      sendEv(773, 0, function () {
-                                                                        var homeBarLaunch = tv.launches[tv.launches.length - 1];
-                                                                        assert.strictEqual(homeBarLaunch.id, 'com.tvweb.homebar');
-                                                                        assert.strictEqual(homeBarLaunch.params.home, 'com.webos.app.home');
-                                                                        var launchesBeforeHomeHold = tv.launches.length;
-                                                                        fireHoldTimer('Home hold timer armed', function (tHome) {
-                                                                        assert.strictEqual(tHome.ms, 800);
-                                                                        waitFor(function () { return tv.launches.length > launchesBeforeHomeHold; }, 5000, 'Home hold launch', function () {
-                                                                          sendEv(773, 1, function () {
-                                                                            assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.webos.app.home');
-
-                                                                            // Self-heal reinstalls com.tvweb.homebar if launch fails after restore-keys
-                                                                            tv.failHomeBarOnce = true;
-                                                                            var barsBefore = tv.bars.length;
-                                                                            sendEv(773, 0, function () {
-                                                                              assert.ok(tv.bars.slice(barsBefore).indexOf('install:home') !== -1, 'reinstalls missing homebar');
-                                                                              assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.tvweb.homebar');
-                                                                              sendEv(773, 1, function () {
-                                                                                // Over Glasshouse Home itself, short Home stays on Home instead of opening the Bar
-                                                                                tv.homeInFront = true;
-                                                                                tv.homeTv = false;
-                                                                                sendEv(773, 0, function () {
-                                                                                  assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.webos.app.home', 'Home over Home stays on Home');
-                                                                                  sendEv(773, 1, function () {
-                                                                                    // Over TV & Radio on Home, short Home opens the Bar
-                                                                                    tv.homeTv = true;
-                                                                                    sendEv(773, 0, function () {
-                                                                                      assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.tvweb.homebar', 'Home over TV & Radio opens Bar');
-                                                                                      sendEv(773, 1, function () {
-                                                                                        // C4 with MQTT off: homeInFront/foreground stale, extraInfo shows Home card on top
-                                                                                        tv.homeInFront = false;
-                                                                                        tv.homeTv = false;
-                                                                                        tv.foreground = '';
-                                                                                        tv.foregroundWindows = [
-                                                                                          { order: 0, displayId: 0, windowType: '_WEBOS_WINDOW_TYPE_CARD', appId: 'com.webos.app.home' },
-                                                                                          { displayId: 0, windowType: '_WEBOS_WINDOW_TYPE_SYSTEM_UI', appId: 'com.webos.app.starfish_flutter_systemui' }
-                                                                                        ];
-                                                                                        sendEv(773, 0, function () {
-                                                                                          assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.webos.app.home', 'extraInfo Home card stays on Home');
-                                                                                          sendEv(773, 1, function () {
-                                                                                            // With Home Bar overlay open over Home, short Home sends transition launch to Home Bar
-                                                                                            tv.foregroundWindows.push({ displayId: 0, windowType: '_WEBOS_WINDOW_TYPE_OVERLAY', appId: 'com.tvweb.homebar' });
-                                                                                            sendEv(773, 0, function () {
-                                                                                              var barClose = tv.launches[tv.launches.length - 1];
-                                                                                              assert.strictEqual(barClose.id, 'com.tvweb.homebar', 'Home over open Bar launches Bar to transition');
-                                                                                              assert.strictEqual(barClose.params.home, 'com.webos.app.home');
-                                                                                              sendEv(773, 1, function () {
-                                                                                                tv.foregroundWindows = null;
-                                                                                                console.log('  ✓ dispatch works for apps, add-ons, nothing, screenOff, powerOff, bars, brightness, holds, HA, and Home Bar');
-
-                                                                                                // Orphan releases/repeats (press went to LG) must return 'N' / be ignored
-                                                                                                var sentBeforeOrphan = tv.sentKeys.length;
-                                                                                                var haBeforeOrphan = tv.haEvents.length;
-                                                                                                var screenOffBeforeOrphan = tv.screenOffCalls;
-                                                                                                var blBeforeOrphan = tv.backlight;
-                                                                                                sendEv(402, 1, function () {
-                                                                                                  sendExpectNext(362, 1, function () {
-                                                                                                    assert.strictEqual(tv.sentKeys.length, sentBeforeOrphan, 'orphan Guide release must not sendKeyCode');
-                                                                                                    sendExpectNext(398, 1, function () {
-                                                                                                      assert.strictEqual(tv.haEvents.length, haBeforeOrphan, 'orphan HA release must not send press');
-                                                                                                      sendExpectNext(401, 1, function () {
-                                                                                                        assert.strictEqual(tv.screenOffCalls, screenOffBeforeOrphan, 'orphan Screen off release must not blank');
-                                                                                                        sendEv(402, 2, function () {
-                                                                                                          assert.strictEqual(tv.backlight, blBeforeOrphan, 'orphan Brightness repeat must not step');
-                                                                                                          console.log('  ✓ orphan releases return N and orphan repeats are ignored');
-
-                                                                                                          // Lost release cancels pending Guide hold (even when timer fires before poll reads EOF)
-                                                                                                          var launchesBeforeLost = tv.launches.length;
-                                                                                                          sendEv(362, 0, function () {
-                                                                                                            waitFor(function () { return activeHoldTimers().length > 0; }, 5000, 'Guide hold timer armed', function () {
-                                                                                                              var overdueTimer = activeHoldTimers()[0];
-                                                                                                              overdueTimer.fired = true;
-                                                                                                              dropHeldSocket(362);
-                                                                                                              overdueTimer.fn();
-                                                                                                              afterDefer(function () {
-                                                                                                                assert.strictEqual(tv.launches.length, launchesBeforeLost, 'lost Guide release must not fire overdue hold');
-                                                                                                                assert.strictEqual(tv.sentKeys.length, sentBeforeOrphan, 'lost Guide release must not fire short press');
-
-                                                                                                                // Lost release cancels Home 800 ms hold
-                                                                                                                sendEv(773, 0, function () {
-                                                                                                                  var launchesAfterHomeDown = tv.launches.length;
-                                                                                                                  waitFor(function () { return activeHoldTimers().length > 0; }, 5000, 'Home hold timer armed before drop', function () {
-                                                                                                                    assert.strictEqual(activeHoldTimers()[0].ms, 800);
-                                                                                                                    dropHeldSocket(773);
-                                                                                                                    waitFor(function () { return activeHoldTimers().length === 0; }, 5000, 'Home hold timer cleared on drop', function () {
-                                                                                                                      afterDefer(function () {
-                                                                                                                        assert.strictEqual(tv.launches.length, launchesAfterHomeDown, 'lost Home release must not launch Home hold');
-
-                                                                                                                        // Lost release after HA hold_start emits hold_stop
-                                                                                                                        var haBeforeHoldDrop = tv.haEvents.length;
-                                                                                                                        sendEv(398, 0, function () {
-                                                                                                                          fireHoldTimer('HA hold timer armed before drop', function () {
-                                                                                                                          waitFor(function () { return tv.haEvents.length > haBeforeHoldDrop; }, 5000, 'HA hold_start before drop', function () {
-                                                                                                                            assert.strictEqual(tv.haEvents[haBeforeHoldDrop], 'red:hold_start');
-                                                                                                                            dropHeldSocket(398);
-                                                                                                                            waitFor(function () { return tv.haEvents.length > haBeforeHoldDrop + 1; }, 5000, 'HA hold_stop after drop', function () {
-                                                                                                                              assert.strictEqual(tv.haEvents[haBeforeHoldDrop + 1], 'red:hold_stop', 'dropped HA hold sends hold_stop');
-
-                                                                                                                              // Stale socket close after a second press must not cancel the second press
-                                                                                                                              sendEv(362, 0, function () {
-                                                                                                                                var staleConn = heldSockets[362];
-                                                                                                                                delete heldSockets[362];
-                                                                                                                                sendEv(362, 0, function () {
-                                                                                                                                  staleConn.once('close', function () {
-                                                                                                                                    afterDefer(function () {
-                                                                                                                                      sendEv(362, 1, function () {
-                                                                                                                                assert.strictEqual(tv.sentKeys.length, sentBeforeOrphan + 1, 'second press survives stale close');
-                                                                                                                                console.log('  ✓ lost releases cancel pending/overdue holds, Home hold, emit HA hold_stop, and ignore stale closes');
-
-                                                                                                                                // Disable live through controls.doControl('setNativeKeyFilterAllowed', false)
-                                                                                                                                controls.doControl('setNativeKeyFilterAllowed', false, function (sumOff) {
-                                                                                                                                  assert.strictEqual(sumOff.ok, true);
-                                                                                                                                  assert.strictEqual(savedCfg.allowNativeKeyFilter, false);
-                                                                                                                                  assert.strictEqual(sumOff.allowNativeKeyFilter, false);
-                                                                                                                                  assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false, 'disabled removes from chain');
-                                                                                                                                  assert.strictEqual(nkf.hasRuntimeFiles(), false, 'disabled removes runtime .so');
-                                                                                                                                  assert.strictEqual(fs.existsSync(cfgPath), false, 'disabled removes config.bin');
-
-                                                                                                                                  // Failed enable reverts allowNativeKeyFilter to false and returns ok: false
-                                                                                                                                  tv.failChainSet = true;
-                                                                                                                                  controls.doControl('setNativeKeyFilterAllowed', true, function (sumFail) {
-                                                                                                                                    tv.failChainSet = false;
-                                                                                                                                    assert.strictEqual(sumFail.ok, false, 'failed chain install fails control');
-                                                                                                                                    assert.strictEqual(savedCfg.allowNativeKeyFilter, false, 'config reverted on failed install');
-                                                                                                                                    assert.strictEqual(tv.allowNativeKf, false);
-
-                                                                                                                                    // Re-enable and verify fallback screenshot, recheckNative chain repair, active hold preservation, and brightness queue
-                                                                                                                                    controls.doControl('setNativeKeyFilterAllowed', true, function (sumReOn) {
-                                                                                                                                      assert.strictEqual(sumReOn.ok, true);
-                                                                                                                                      assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), true);
-
-                                                                                                                                      // Fallback-only key (netflix, 1037) captures screenshots even without xkb table, and disables LG wake mapping
-                                                                                                                                      rk.setRemoteKey('netflix', 'open', 'capture:DISPLAY:1920x1080', function (rShot) {
-                                                                                                                                        assert.strictEqual(rShot.ok, true);
-                                                                                                                                        var nfMap = tv.mapping.filter(function (e) { return e && e.netflix; })[0].netflix;
-                                                                                                                                        assert.strictEqual(nfMap.isActive, false, 'screenshot disables streaming button wake mapping');
-                                                                                                                                        assert.notStrictEqual(nfMap.app_id, 'capture:DISPLAY:1920x1080', 'capture id never written as app_id');
-                                                                                                                                        sendEv(1037, 0, function () {
-                                                                                                                                          assert.deepEqual(tv.screenshots, ['capture:DISPLAY:1920x1080'], 'fallback code captures screenshot');
-
-                                                                                                                                          // recheckNative restores keyFiltersCpp if cleared externally
-                                                                                                                                          tv.configs['com.webos.surfacemanager.keyFiltersCpp'] = [
-                                                                                                                                            { handler: 'handleKeyBlockByApp', file: '/usr/lib/libpreProcess.so' }
-                                                                                                                                          ];
-                                                                                                                                          rk.recheckNative(function (okRecheck) {
-                                                                                                                                            assert.strictEqual(okRecheck, true);
-                                                                                                                                            assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), true, 'recheckNative repairs chain');
-
-                                                                                                                                            // Unchanged HA hold survives recheckNative
-                                                                                                                                            var haHoldIdx = tv.haEvents.length;
-                                                                                                                                            sendEv(398, 0, function () {
-                                                                                                                                              fireHoldTimer('HA hold timer armed before recheckNative', function () {
-                                                                                                                                              waitFor(function () { return tv.haEvents.length > haHoldIdx; }, 5000, 'HA hold_start before recheckNative', function () {
-                                                                                                                                                assert.strictEqual(tv.haEvents[haHoldIdx], 'red:hold_start');
-                                                                                                                                                rk.recheckNative(function () {
-                                                                                                                                                  sendEv(398, 1, function () {
-                                                                                                                                                    assert.strictEqual(tv.haEvents[haHoldIdx + 1], 'red:hold_stop', 'hold survives recheckNative');
-
-                                                                                                                                                    // Queued native brightness steps do not overwrite each other
-                                                                                                                                                    tv.asyncBacklight = true;
-                                                                                                                                                    tv.backlight = 50;
-                                                                                                                                                    sendEv(402, 0, function () {
-                                                                                                                                                      sendEv(402, 2, function () {
-                                                                                                                                                        waitFor(function () { return tv.backlight === 70; }, 5000, 'queued async brightness steps', function () {
-                                                                                                                                                          tv.asyncBacklight = false;
-                                                                                                                                                          assert.strictEqual(tv.backlight, 70, 'queued async brightness steps sum cleanly');
-                                                                                                                                                          console.log('  ✓ failed enable reverts, fallback screenshots work, recheckNative repairs chain, and brightness queues');
-
-                                                                                                                                                          // Restore cleans up keyFiltersCpp, config, runtime .so, and remotekeys.json
-                                                                                                                                                          rk.restore(function (okR) {
-                                                                                                                                                            assert.strictEqual(okR, true);
-                                                                                                                                                            assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
-                                                                                                                                                            assert.strictEqual(nkf.hasRuntimeFiles(), false);
-                                                                                                                                                            assert.strictEqual(fs.existsSync(cfgPath), false);
-                                                                                                                                                            assert.strictEqual(fs.existsSync(path.join(stateDir, 'remotekeys.json')), false);
-                                                                                                                                                            cleanup();
-                                                                                                                                                          });
-                                                                                                                                                        });
-                                                                                                                                                      });
-                                                                                                                                                    });
-                                                                                                                                                  });
-                                                                                                                                                });
-                                                                                                                                                });
-                                                                                                                                              });
-                                                                                                                                            });
-                                                                                                                                          });
-                                                                                                                                        });
-                                                                                                                                      });
-                                                                                                                                    });
-                                                                                                                                  });
-                                                                                                                                });
-                                                                                                                                });
-                                                                                                                              });
-                                                                                                                            });
-                                                                                                                            staleConn.destroy();
-                                                                                                                          });
-                                                                                                                        });
-                                                                                                                        });
-                                                                                                                      });
-                                                                                                                    });
-                                                                                                                  });
-                                                                                                                  });
-                                                                                                                });
-                                                                                                                });
-                                                                                                              });
-                                                                                                              });
-                                                                                                            });
-                                                                                                          });
-                                                                                                        });
-                                                                                                      });
-                                                                                                    });
-                                                                                                  });
-                                                                                                });
-                                                                                              });
-                                                                                            });
-                                                                                          });
-                                                                                        });
-                                                                                      });
-                                                                                    });
-                                                                                  });
-                                                                                });
-                                                                              });
-                                                                            });
-                                                                          });
-                                                                        });
-                                                                        });
-                                                                      });
-                                                                    });
-                                                                  });
-                                                                });
-                                                                });
-                                                              });
-                                                            });
-                                                          });
-                                                        });
-                                                      });
-                                                    });
-                                                  });
-                                                });
-                                              });
-                                            });
-                                            });
-                                          });
-                                        });
+step(function (next) {
+  // Home Assistant press and hold_start/hold_stop on Red (398), plus Home Bar short/hold.
+  rk.setRemoteKey('red', 'open', 'action:homeAssistant', function (r8) {
+    assert.strictEqual(r8.ok, true);
+    sendEv(398, 0, function () {
+      sendEv(398, 1, function () {
+        assert.deepEqual(tv.haEvents, ['red:press']);
+        sendEv(398, 0, function () {
+          fireHoldTimer('HA hold timer armed', function (timer) {
+            assert.strictEqual(timer.ms, 600);
+            afterDefer(function () {
+            sendEv(398, 1, function () {
+              assert.deepEqual(tv.haEvents, ['red:press', 'red:hold_start', 'red:hold_stop']);
+              tv.homeOpensBar = true;
+              rk.homeOpensBarChanged();
+              waitFor(function () { return rk.nativeHomeBarOn(); }, 5000, 'home bar enabled', function () {
+                assert.strictEqual(rk.nativeHomeBar(), true);
+                assert.strictEqual(rk.nativeHomeBarOn(), true);
+                sendEv(773, 0, function () {
+                  var homeBarLaunch = tv.launches[tv.launches.length - 1];
+                  assert.strictEqual(homeBarLaunch.id, 'com.tvweb.homebar');
+                  assert.strictEqual(homeBarLaunch.params.home, 'com.webos.app.home');
+                  fireHoldTimer('Home hold timer armed', function (timer) {
+                    assert.strictEqual(timer.ms, 800);
+                    afterDefer(function () {
+                    sendEv(773, 1, function () {
+                      assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.webos.app.home');
+                      tv.failHomeBarOnce = true;
+                      var barsBefore = tv.bars.length;
+                      sendEv(773, 0, function () {
+                        assert.ok(tv.bars.slice(barsBefore).indexOf('install:home') !== -1, 'reinstalls missing homebar');
+                        assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.tvweb.homebar');
+                        sendEv(773, 1, function () {
+                          tv.homeInFront = true;
+                          tv.homeTv = false;
+                          sendEv(773, 0, function () {
+                            assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.webos.app.home', 'Home over Home stays on Home');
+                            sendEv(773, 1, function () {
+                              tv.homeTv = true;
+                              sendEv(773, 0, function () {
+                                assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.tvweb.homebar', 'Home over TV & Radio opens Bar');
+                                sendEv(773, 1, function () {
+                                  tv.homeInFront = false;
+                                  tv.homeTv = false;
+                                  tv.foreground = '';
+                                  tv.foregroundWindows = [
+                                    { order: 0, displayId: 0, windowType: '_WEBOS_WINDOW_TYPE_CARD', appId: 'com.webos.app.home' },
+                                    { displayId: 0, windowType: '_WEBOS_WINDOW_TYPE_SYSTEM_UI', appId: 'com.webos.app.starfish_flutter_systemui' }
+                                  ];
+                                  sendEv(773, 0, function () {
+                                    assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.webos.app.home', 'extraInfo Home card stays on Home');
+                                    sendEv(773, 1, function () {
+                                      tv.foregroundWindows.push({ displayId: 0, windowType: '_WEBOS_WINDOW_TYPE_OVERLAY', appId: 'com.tvweb.homebar' });
+                                      sendEv(773, 0, function () {
+                                        var barClose = tv.launches[tv.launches.length - 1];
+                                        assert.strictEqual(barClose.id, 'com.tvweb.homebar', 'Home over open Bar launches Bar to transition');
+                                        assert.strictEqual(barClose.params.home, 'com.webos.app.home');
+                                        sendEv(773, 1, function () {
+                                          tv.foregroundWindows = null;
+                                          console.log('  ✓ dispatch works for apps, add-ons, nothing, screenOff, powerOff, bars, brightness, holds, HA, and Home Bar');
+                                          next();
                                         });
                                       });
-                                    }, true);
-                                  }, true);
+                                    });
+                                  });
+                                });
+                              });
+                            });
+                          });
+                        });
+                      });
+                    });
+                    });
+                  });
+                });
+              });
+            });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
+// 7. Orphan releases return N, orphan repeats ignored, lost releases cancel pending/overdue holds.
+step(function (next) {
+  var sentBeforeOrphan = tv.sentKeys.length;
+  var haBeforeOrphan = tv.haEvents.length;
+  var screenOffBeforeOrphan = tv.screenOffCalls;
+  var blBeforeOrphan = tv.backlight;
+  sendEv(402, 1, function () {
+    sendExpectNext(362, 1, function () {
+      assert.strictEqual(tv.sentKeys.length, sentBeforeOrphan, 'orphan Guide release must not sendKeyCode');
+      sendExpectNext(398, 1, function () {
+        assert.strictEqual(tv.haEvents.length, haBeforeOrphan, 'orphan HA release must not send press');
+        sendExpectNext(401, 1, function () {
+          assert.strictEqual(tv.screenOffCalls, screenOffBeforeOrphan, 'orphan Screen off release must not blank');
+          sendEv(402, 2, function () {
+            assert.strictEqual(tv.backlight, blBeforeOrphan, 'orphan Brightness repeat must not step');
+            console.log('  ✓ orphan releases return N and orphan repeats are ignored');
+
+            // Lost release cancels pending Guide hold (even when timer fires before poll reads EOF)
+            var launchesBeforeLost = tv.launches.length;
+            sendEv(362, 0, function () {
+              waitFor(function () { return activeHoldTimers().length > 0; }, 5000, 'Guide hold timer armed', function () {
+                var overdueTimer = activeHoldTimers()[0];
+                overdueTimer.fired = true;
+                dropHeldSocket(362);
+                overdueTimer.fn();
+                afterDefer(function () {
+                  assert.strictEqual(tv.launches.length, launchesBeforeLost, 'lost Guide release must not fire overdue hold');
+                  assert.strictEqual(tv.sentKeys.length, sentBeforeOrphan, 'lost Guide release must not fire short press');
+                  // Lost release cancels Home 800 ms hold
+                  sendEv(773, 0, function () {
+                    var launchesAfterHomeDown = tv.launches.length;
+                    waitFor(function () { return activeHoldTimers().length > 0; }, 5000, 'Home hold timer armed before drop', function () {
+                      assert.strictEqual(activeHoldTimers()[0].ms, 800);
+                      dropHeldSocket(773);
+                      waitFor(function () { return activeHoldTimers().length === 0; }, 5000, 'Home hold timer cleared on drop', function () {
+                        afterDefer(function () {
+                          assert.strictEqual(tv.launches.length, launchesAfterHomeDown, 'lost Home release must not launch Home hold');
+                          // Lost release after HA hold_start emits hold_stop
+                          var haBeforeHoldDrop = tv.haEvents.length;
+                          sendEv(398, 0, function () {
+                            fireHoldTimer('HA hold timer armed before drop', function () {
+                              waitFor(function () { return tv.haEvents.length > haBeforeHoldDrop; }, 5000, 'HA hold_start before drop', function () {
+                                assert.strictEqual(tv.haEvents[haBeforeHoldDrop], 'red:hold_start');
+                                dropHeldSocket(398);
+                                waitFor(function () { return tv.haEvents.length > haBeforeHoldDrop + 1; }, 5000, 'HA hold_stop after drop', function () {
+                                  assert.strictEqual(tv.haEvents[haBeforeHoldDrop + 1], 'red:hold_stop', 'dropped HA hold sends hold_stop');
+                                  // Stale socket close after a second press must not cancel the second press
+                                  sendEv(362, 0, function () {
+                                    var staleConn = heldSockets[362];
+                                    delete heldSockets[362];
+                                    sendEv(362, 0, function () {
+                                      staleConn.once('close', function () {
+                                        afterDefer(function () {
+                                          sendEv(362, 1, function () {
+                                            assert.strictEqual(tv.sentKeys.length, sentBeforeOrphan + 1, 'second press survives stale close');
+                                            console.log('  ✓ lost releases cancel pending/overdue holds, Home hold, emit HA hold_stop, and ignore stale closes');
+                                            next();
+                                          });
+                                        });
+                                      });
+
+                                      staleConn.destroy();
+                                    });
+                                  });
                                 });
                               });
                             });
@@ -779,5 +827,137 @@ rk.ensure(function (offOk) {
     });
   });
 });
+
+// 8. Fallback screenshot disables wake mapping, recheckNative repairs chain, wake sync double-writes mapping_info,
+//    active hold survives recheckNative, and queued async brightness steps sum cleanly.
+step(function (next) {
+  rk.setRemoteKey('netflix', 'open', 'capture:DISPLAY:1920x1080', function (rShot) {
+    assert.strictEqual(rShot.ok, true);
+    var nfMap = tv.mapping.filter(function (e) { return e && e.netflix; })[0].netflix;
+    assert.strictEqual(nfMap.isActive, false, 'screenshot disables streaming button wake mapping');
+    assert.notStrictEqual(nfMap.app_id, 'capture:DISPLAY:1920x1080', 'capture id never written as app_id');
+    sendEv(1037, 0, function () {
+      assert.deepEqual(tv.screenshots, ['capture:DISPLAY:1920x1080'], 'fallback code captures screenshot');
+
+      // Standby wake mapping_info sync: watchLg re-applies, and wake writes twice (nudgedList).
+      var mapSubs = subs.filter(function (s) { return s.uri === 'com.webos.settingsservice/getSystemSettings' && s.started && !s.stopped; });
+      assert.ok(mapSubs.length > 0, 'watchLg subscribed to mapping_info');
+      tv.mapping[0].netflix.isActive = true;
+      mapSubs[mapSubs.length - 1].handlers.message({ settings: { mapping_info: tv.mapping } });
+      setTimeout(function () {
+        assert.strictEqual(tv.mapping[0].netflix.isActive, false, 'watchLg re-applies disabled netflix wake mapping');
+
+        // Rate limit: 12 quick re-applies allowed, 13th stopped until window expires.
+        function flood(count, doneFlood) {
+          if (count === 0) return doneFlood();
+          tv.mapping[0].netflix.isActive = true;
+          mapSubs[mapSubs.length - 1].handlers.message({ settings: { mapping_info: tv.mapping } });
+          setTimeout(function () { flood(count - 1, doneFlood); }, 5);
+        }
+        var writesBeforeFlood = tv.mappingHistory.length;
+        flood(15, function () {
+          var floodWrites = tv.mappingHistory.length - writesBeforeFlood;
+          assert.ok(floodWrites <= 12, 'watchLg rate-limited writes to <= 12 (got ' + floodWrites + ')');
+
+          // Wake from standby writes twice, first toggling launch_param then restoring it.
+          tv.mappingHistory = [];
+          rk.powerChanged('Standby');
+          setTimeout(function () {
+            tv.mappingHistory = [];
+            rk.powerChanged('Active');
+            setTimeout(function () {
+              assert.ok(tv.mappingHistory.length >= 2, 'wake double-writes mapping_info');
+              assert.strictEqual(tv.mappingHistory[0][0].netflix.launch_param, '', 'first wake write toggles launch_param');
+              assert.strictEqual(tv.mappingHistory[1][0].netflix.launch_param, null, 'second wake write restores launch_param');
+              console.log('  ✓ fallback screenshots, watchLg re-apply, rate limit, and wake mapping_info double-write work');
+              next();
+            }, 40);
+          }, 20);
+        });
+      }, 20);
+    });
   });
 });
+
+step(function (next) {
+  tv.configs['com.webos.surfacemanager.keyFiltersCpp'] = [
+    { handler: 'handleKeyBlockByApp', file: '/usr/lib/libpreProcess.so' }
+  ];
+  rk.recheckNative(function (okRecheck) {
+    assert.strictEqual(okRecheck, true);
+    assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), true, 'recheckNative repairs chain');
+    var haHoldIdx = tv.haEvents.length;
+    sendEv(398, 0, function () {
+      fireHoldTimer('HA hold timer armed', function (timer) {
+        assert.strictEqual(timer.ms, 600);
+        afterDefer(function () {
+        assert.strictEqual(tv.haEvents[haHoldIdx], 'red:hold_start');
+        rk.recheckNative(function () {
+          sendEv(398, 1, function () {
+            assert.strictEqual(tv.haEvents[haHoldIdx + 1], 'red:hold_stop', 'hold survives recheckNative');
+            tv.asyncBacklight = true;
+            tv.backlight = 50;
+            sendEv(402, 0, function () {
+              sendEv(402, 2, function () {
+                waitFor(function () { return tv.backlight === 70; }, 5000, 'queued brightness', function () {
+                  tv.asyncBacklight = false;
+                  assert.strictEqual(tv.backlight, 70, 'queued async brightness steps sum cleanly');
+                  console.log('  ✓ recheckNative repairs chain, preserves active hold, and brightness queues cleanly');
+                  rk.restore(function (okR) {
+                    assert.strictEqual(okR, true);
+                    assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
+                    assert.strictEqual(nkf.hasRuntimeFiles(), false);
+                    assert.strictEqual(fs.existsSync(cfgPath), false);
+                    assert.strictEqual(fs.existsSync(path.join(stateDir, 'remotekeys.json')), false);
+                    next();
+                  });
+                });
+              });
+            });
+          });
+        });
+        });
+      });
+    });
+  });
+});
+
+// Regression: setStarting() and setHome('') on webOS 11 (e.g. home-takeover.js --release during tvwebctl stop)
+// must not start a transient native key filter socket or rewrite config.bin.
+step(function (next) {
+  var mapFile = path.join(stateDir, 'remotekeys.json');
+  fs.writeFileSync(mapFile, JSON.stringify({ keys: { netflix: '' }, home: 'com.tvweb.homebar', starting: 'Glasshouse Home is starting.' }));
+  initRk({ webosVersion: '' });
+  assert.strictEqual(fs.existsSync(cfgPath), false);
+  assert.strictEqual(fs.existsSync(sockPath), false);
+  rk.setStarting('Glasshouse Home is starting.', function (r1) {
+    assert.strictEqual(r1.ok, true);
+    assert.strictEqual(fs.existsSync(cfgPath), false, 'setStarting must not write native config');
+    assert.strictEqual(fs.existsSync(sockPath), false, 'setStarting must not open native socket');
+    assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
+    rk.setStarting('', function (r2) {
+      assert.strictEqual(r2.ok, true);
+      assert.strictEqual(fs.existsSync(cfgPath), false, 'clearing starting must not write native config');
+      assert.strictEqual(fs.existsSync(sockPath), false, 'clearing starting must not open native socket');
+      assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
+      rk.setHome('com.tvweb.homebar', function (r3) {
+        assert.strictEqual(r3.ok, false, 'setHome with target refused on webOS 11');
+        assert.strictEqual(fs.existsSync(cfgPath), false, 'setHome target must not write native config');
+        assert.strictEqual(fs.existsSync(sockPath), false, 'setHome target must not open native socket');
+        assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
+        rk.setHome('', function (r4) {
+          assert.strictEqual(r4.ok, true);
+          assert.strictEqual(fs.existsSync(cfgPath), false, 'setHome clear must not write native config');
+          assert.strictEqual(fs.existsSync(sockPath), false, 'setHome clear must not open native socket');
+          assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
+          assert.strictEqual(JSON.parse(fs.readFileSync(mapFile, 'utf8')).home, undefined, 'legacy home target cleared');
+          try { fs.unlinkSync(mapFile); } catch (e) {}
+          console.log('  ✓ setStarting and setHome leave native key filter config/socket untouched on webOS 11');
+          next();
+        });
+      });
+    });
+  });
+});
+
+run(0);

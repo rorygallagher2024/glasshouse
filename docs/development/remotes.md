@@ -6,12 +6,12 @@ The LG remotes Glasshouse knows, with the Remote tab keys each is known to have.
 
 | Remote | Year | Reported by the TV as | Keys known | List complete |
 | :----- | :--- | :-------------------- | ---------: | :------------ |
-| [Magic Remote MR26GA (Russia)](#mr26ga) | not known | `LGE MR26GA` | 15 | yes |
-| [Magic Remote MR26GA (Brazil)](#mr26gabr) | not known | `LGE MR26GA` | 15 | yes |
-| [Magic Remote MR26GC](#mr26gc) | not known | `LGE MR26GC` | 15 | yes |
-| [Magic Remote MR25GA](#mr25ga) | not known | `LGE MR25GA` | 16 | yes |
-| [Magic Remote MR24N](#mr24n) | not known | `LGE MR24N` | 17 | yes |
-| [Magic Remote MR23](#mr23) | not known | `LGE MR23` | 17 | yes |
+| [Magic Remote MR26GA (Russia)](#mr26ga) | not known | `LGE MR26GA` | 13 | yes |
+| [Magic Remote MR26GA (Brazil)](#mr26gabr) | not known | `LGE MR26GA` | 13 | yes |
+| [Magic Remote MR26GC](#mr26gc) | not known | `LGE MR26GC` | 13 | yes |
+| [Magic Remote MR25GA](#mr25ga) | not known | `LGE MR25GA` | 14 | yes |
+| [Magic Remote MR24N](#mr24n) | not known | `LGE MR24N` | 16 | yes |
+| [Magic Remote MR23](#mr23) | not known | `LGE MR23` | 16 | yes |
 | [Magic Remote MR22N](#mr22n) | not known | `LGE MR22N` | 16 | yes |
 | [Magic Remote MR21N](#mr21n) | not known | `LGE MR21N` | 16 | yes |
 | [Magic Remote MR20](#mr20) | not known | `LGE MR20` | 13 | yes |
@@ -45,8 +45,6 @@ Reported by the TV as `LGE MR26GA` (measured). This entry is for TVs set to `ru`
 | Home Hub (`homehub`) | measured |
 | ? button (`multikey`), printed as ♥ button | measured |
 | 123 button (`screenremote`) | measured |
-| AI (`ai`) | documented |
-| ? button, held (`multikeyhold`), printed as ♥ button, held | measured |
 
 Every button on the remote was pressed, and the owner confirmed on 29 November 2026 that it has no buttons beyond those in the photos.
 
@@ -80,8 +78,6 @@ Reported by the TV as `LGE MR26GA` (measured). This entry is for TVs set to `br`
 | Home Hub (`homehub`) | measured |
 | ? button (`multikey`) | measured |
 | 123 button (`screenremote`) | measured |
-| AI (`ai`) | documented |
-| ? button, held (`multikeyhold`) | assumed |
 
 Every button in the owner's photo of the remote was pressed on 19 December 2026. The TV reports it under the same name as the Russian MR26GA, so the TV's country tells the two apart.
 
@@ -113,8 +109,6 @@ Reported by the TV as `LGE MR26GC` (measured). Has no number keys. The list of k
 | Home Hub (`homehub`) | measured |
 | ? button (`multikey`) | measured |
 | 123 button (`screenremote`) | measured |
-| AI (`ai`) | documented |
-| ? button, held (`multikeyhold`) | assumed |
 
 Every button in the owner's photos of the remote was pressed, and the owner confirmed on 27 November 2026 that the photos show every button it has.
 
@@ -145,10 +139,8 @@ Reported by the TV as `LGE MR25GA` (measured). Has no number keys. The list of k
 | Channel down (`channeldown`) | measured |
 | Guide (`guide`) | measured |
 | Microphone (`voice`), printed as AI | measured |
-| AI (`ai`) | documented |
 | Home Hub (`homehub`) | measured |
 | ? button (`multikey`) | measured |
-| ? button, held (`multikeyhold`) | measured |
 | 123 button (`screenremote`) | measured |
 
 Every button on the remote was pressed except Power, and the owner confirmed on 22 November 2026 that the list is every button it has.
@@ -181,7 +173,6 @@ Reported by the TV as `LGE MR24N` (measured). Has number keys. The list of keys 
 | Channel down (`channeldown`) | measured |
 | Guide (`guide`) | measured |
 | Microphone (`voice`) | measured |
-| AI (`ai`) | documented |
 | Input (`input`) | measured |
 | 123 button (`screenremote`), printed as … | measured |
 | Red (`red`) | measured |
@@ -216,7 +207,6 @@ Reported by the TV as `LGE MR23` (measured). Has number keys. The list of keys b
 | Channel down (`channeldown`) | measured |
 | Guide (`guide`) | measured |
 | Microphone (`voice`) | measured |
-| AI (`ai`) | documented |
 | Input (`input`) | measured |
 | 123 button (`screenremote`), printed as … | measured |
 | Red (`red`) | measured |

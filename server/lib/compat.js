@@ -30,32 +30,26 @@ var FEATURES = {
     tried: [2, 3, 4, 5, 6, 7, 9, 10, 11]
   },
   // The input bar and Glasshouse Settings: overlay apps opened by the remote key
-  // filter, which webOS 2 and 3 do not have and which, from webOS 11, cannot hand
-  // a key to an app of Glasshouse's own. One entry, as both open the same way;
-  // a report names the one it came from.
+  // filter (JS on webOS 4 to 10, native Weston key filter on webOS 11), which
+  // webOS 2 and 3 do not have. One entry, as both open the same way; a report
+  // names the one it came from.
   inputBar: {
     title: 'The input bar and Glasshouse Settings',
     parts: ['The input bar', 'Glasshouse Settings'],
-    tried: [4, 5, 6, 7, 9, 10],
+    tried: [4, 5, 6, 7, 9, 10, 11],
     from: 4,
-    upTo: 10,
     tooOld: function () {
       return msg('srv.compat.bar.old', 'webOS 2 and 3 have no remote key filters, which open the input bar.');
-    },
-    tooNew: function () {
-      return msg('srv.compat.bar.new', 'From webOS 11 the remote\'s keys are LG\'s own, and cannot open an app of Glasshouse\'s.');
     }
   },
   // Glasshouse Bar opens as the input bar does, and on webOS 2 from the Magic
   // Remote's Home button, taken before LG's ribbon (lib/homerelay).
   homeBar: {
     title: 'Glasshouse Bar',
-    tried: [2, 4, 5, 6, 7, 9, 10],
+    tried: [2, 4, 5, 6, 7, 9, 10, 11],
     from: 2,
-    upTo: 10,
     not: [3],
-    tooOld: function () { return FEATURES.inputBar.tooOld(); },
-    tooNew: function () { return FEATURES.inputBar.tooNew(); }
+    tooOld: function () { return FEATURES.inputBar.tooOld(); }
   },
   // One-shot luna calls through LG's palmbus binding (lib/palmbus.js): on by
   // default where tried, offered with a switch elsewhere. Never refused: where

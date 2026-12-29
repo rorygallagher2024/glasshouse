@@ -17,7 +17,7 @@ console.log('Running test-homebar.js ...');
 var dir = path.join(os.tmpdir(), 'homebar-' + process.pid);
 fs.mkdirSync(dir);
 var events = [], launches = [], homeKey = '', allowed = true, keyRefused = false, homeOn = true, homeFront = false, preloads = 0, byKey = false, lastCard = '', systemLastInput = '';
-// webOS 11: the Home key's library changed by lib/guidepatch, which applyKeys does as the choice stands.
+// webOS 11: the Home key goes through the native key filter via applyKeys.
 // general.lastAppHandlerPolicy, null on a TV without it; policyRefused has the TV refuse a write.
 var policy = null, policyWrites = [], policyRefused = false, policyUnread = false, policyRaw = '';
 var barHome = '', homeToInput = false;
@@ -151,23 +151,23 @@ var steps = [
       }, 100);
     });
   },
-  // webOS 11: the remote key filter is LG's own, the Home key's library is changed instead.
+  // webOS 11: the native key filter handles the Home key even when compat marks the bar allowed.
   function (next) {
-    allowed = false; native = true; events = [];
-    assert.deepEqual(homebar.status(), { enabled: false, offered: true, standing: 'tried', native: true });
+    allowed = true; native = true; events = [];
+    assert.deepEqual(homebar.status(), { enabled: false, offered: true, standing: 'tried' });
     homebar.enable(function (r) {
       assert.strictEqual(r.ok, true, r.error);
       assert.deepEqual(events, ['install app', 'LG Home already', 'keys bar']);
       assert.strictEqual(homebar.enabled(), true);
-      assert.strictEqual(libraryOn, true, 'the Home key\'s library is changed');
-      assert.strictEqual(homeKey, '', 'and no key filter is touched');
+      assert.strictEqual(libraryOn, true, 'the native Home key is enabled');
+      assert.strictEqual(homeKey, '', 'and no JS key filter is touched');
       events = [];
       homebar.disable(function (r2) {
         assert.strictEqual(r2.ok, true, r2.error);
         assert.deepEqual(events, ['keys LG', 'remove app']);
-        assert.strictEqual(libraryOn, false, 'LG\'s library is back');
+        assert.strictEqual(libraryOn, false, 'the native Home key is released');
         assert.strictEqual(homebar.enabled(), false);
-        console.log('  ✓ on webOS 11 chosen, the Home key\'s library is changed, and switched off it is put back');
+        console.log('  ✓ on webOS 11 chosen, the native Home key is used even with allowed=true, and switched off it is put back');
         next();
       });
     });

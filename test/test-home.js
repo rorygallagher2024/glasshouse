@@ -8454,7 +8454,7 @@ step('compositor restart reopens Home only when Home or nothing is in front, lea
           assert.notStrictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'closes Home before relaunching');
           assert.deepEqual(tv.launched, [LG_HOME], 'reopens Glasshouse Home when restart left no app');
 
-          // 3b. Cold boot on com.tvweb.homeinput (Start on Glasshouse Home) when guidepatch restarts the compositor: reopens Home instead of leaving the input app blank.
+          // 3b. Cold boot on com.tvweb.homeinput (Start on Glasshouse Home) when legacy key handler cleanup restarts the compositor: reopens Home instead of leaving the input app blank.
           tv.front = 'com.tvweb.homeinput';
           foreground('com.tvweb.homeinput');
           tv.launched = [];

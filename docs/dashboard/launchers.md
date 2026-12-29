@@ -17,7 +17,7 @@ Choose what opens when you press **Home** on the remote. Go to **Home → Launch
 
 Prism 3D, Solstice and Meridian are official Glasshouse launchers. Press **Download** first, then click the card to use one. More are on the [Community](community.md) tab.
 
-Glasshouse Bar works on webOS 2 and 4 to 10, and on a few webOS 11 TVs. The rest are offered on every version. [Features by webOS version](../features-by-version.md) shows what has been tried.
+Glasshouse Bar works on webOS 2 and 4 to 11. The rest are offered on every version. [Features by webOS version](../features-by-version.md) shows what has been tried.
 
 > [!TIP]
 > On an older or slower TV, Glasshouse Bar and Glasshouse Minimal are the quickest.
@@ -102,12 +102,8 @@ Its colour and transparency are on the [Appearance tab](appearance.md).
 
 ### Use the Bar with Glasshouse Home
 
-* **On the Home button:** switch on **Home button opens Glasshouse Bar**. The first press opens the Bar over the picture, and the second opens Glasshouse Home. For webOS 4 to 10, and [some webOS 11 TVs](../features-by-version.md#why-some-versions-are-not-offered).
+* **On the Home button:** switch on **Home button opens Glasshouse Bar**. The first press opens the Bar over the picture, and the second opens Glasshouse Home. For webOS 4 to 11.
 * **On another button:** choose **Glasshouse Bar** for it on the [Remote tab](remote.md#available-actions).
-
-??? note "Glasshouse Bar on webOS 11"
-
-    Check the **Glasshouse Bar** column for [your TV and firmware](../features-by-version.md#why-some-versions-are-not-offered). Choosing the Bar, or switching **Home button opens Glasshouse Bar** on or off, restarts the TV's screen. That takes about 35 seconds, and it happens again each time the TV starts.
 
 ## Custom launcher
 

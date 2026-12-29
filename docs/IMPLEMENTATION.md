@@ -1414,11 +1414,8 @@ its id, a colon and one of the actions its `addon.json` declares
 leaves such a key out of the configd value while the add-on is not installed,
 or the catalog has revoked it, so the key goes to LG's filters; it checks this
 every 30 s with the other choices that come and go.
-On webOS 11 the add-on's app goes into LG's own values: a streaming button's
-entry in `mapping_info` has it as `app_id` and `{ "action": "<id>" }` as
-`launch_param`, and the buttons the server answers (AI, Alexa, the color and
-channel keys) are launched with the same parameters. Guide, Home Hub and Input
-hold an app id alone, so they open the add-on without an action, as **?** does.
+On webOS 11 the native key filter sends the press to the server, which launches
+`com.tvweb.addon.<id>` with `{ "action": "<id>" }` (or `{}`) in the same way.
 A key set to `action:powerOff` calls `com.webos.service.tvpower/power/powerOff`
 with `reason: "remoteKey"` on release, once per press begun while the TV is on,
 including with the panel blank or a screen saver. A press begun in standby
@@ -1489,7 +1486,7 @@ OLED48C56LB, webOS 10.3.0), or else where the TV's WebOS module
 a B8 (webOS 4.4) has them there though its filters name no channel key. A key
 that is set is accepted by the filter, so LG's channel change no longer happens
 for it. On webOS 11 the filters do not carry
-them, offering them through `lib/guidepatch` instead (see below).
+them, offering them through the native key filter instead (see below).
 
 The compositor reloads only on a change of the key's value: configd says
 nothing to a subscriber when the same list is written again. When an update
@@ -1509,146 +1506,53 @@ offered as a choice of its own (`kind: "switcher"`) where `getAppInfo` finds
 it. Launched with no parameters it shows the list the Input and ? buttons
 open on a C5 (webOS 11.2.0), so every way a key opens an app opens it too.
 
-### webOS 11: LG's own values
+### webOS 11 native key filter
 
 webOS 11 replaces the Qt compositor with a Weston one, and its key filters with
 native libraries (`libappLaunch.so`, `libsystemUI.so`, `libpreProcess.so`)
 named by `com.webos.surfacemanager.keyFiltersCpp`. `/usr/lib/qt5/qml/KeyFilters/`
-is gone, so there is no JavaScript to put first; the old configd key is still
-there, read by nothing. `remotekeys.js` takes this path where the KeyFilters
-directory names no keys and configd has `keyFiltersCpp`.
+is gone, so there is no JavaScript to put first. When `libglasshouse-keys.so`
+is installed and `keyFiltersCpp` is present, `remotekeys.js` enables the native
+key filter (`lib/nativekeyfilter.js`) by default.
 
-LG's launch library reads what a key does from two values, and takes up a
-change to either at once with nothing reloaded:
+Glasshouse stages a content-hashed copy of `libglasshouse-keys.so` at index 0
+of `com.webos.surfacemanager.keyFiltersCpp` and stores its binary key list and
+`AF_UNIX` socket inside `/run/tvweb/keyfilter` (directory mode `0700`,
+`config.bin` and `keys-<pid>.sock` mode `0600`). The plugin opens `config.bin`
+with `O_NOFOLLOW | O_CLOEXEC`, validates that `sock_path` stays directly inside
+`/run/tvweb/keyfilter/`, sends each matched 16-byte event, and waits up to
+100 ms (`SYS_poll`) for a 1-byte acknowledgement (`'A'` for normal events,
+`'H'` for release-tracked presses so the socket stays open for the matching
+release). Orphan releases for release-tracked keys receive `'N'` and are
+ignored. If a held socket closes before a valid release arrives, pending hold
+timers are cancelled (and `hold_stop` is emitted if a Home Assistant hold
+already started); hold callbacks defer two `setImmediate` turns so
+queued EOF/`EPIPE` cancels the hold before it fires. After a `SYS_poll` timeout,
+the plugin skips the server for 3 s (`CLOCK_MONOTONIC`) and closes held sockets
+so a stuck server does not stall the compositor on every event. A timeout,
+`'N'`, EOF, error, or closed listener fails open (`NextPolicy`) so LG handles
+the press, and a stale write that fails with `EPIPE` is not dispatched.
 
-- **Streaming buttons and Apps**: the settings service's `other.mapping_info`,
-  a list of `{ name: { app_id, launch_param, isActive } }` that LG's server
-  sends. A button is offered where its entry is switched on. Opening an app
-  writes `{ app_id, launch_param: null, isActive: true }`; **Nothing** writes
-  LG's entry with `isActive: false`, and LG then shows a toast instead of
-  opening an app.
-- **Guide and Home Hub**: the configd values `com.webos.keyaction.tvGuide`
-  and `com.webos.keyaction.inputHub`, written as `{ action: "launch", id }`,
-  or `{ action: "ignore", accept: true }` for **Nothing**. On Live TV and the
-  HDMI inputs LG's filter hands Guide to the input, which opens its own guide
-  whatever the value says.
-- **The ? button**: LG's custom button, `other.customShortPress` and
-  `other.customLongPress`, written as `{ id, type: "app", params: {} }`. A type
-  LG does not know opens Accessibility, so it has no **Nothing**.
+`other.mapping_info` is still kept in sync for wake presses from standby (as
+on webOS 4–10): the server subscribes to `mapping_info`, re-applies its entries
+after LG rewrites the list (up to twelve writes a minute), and writes it twice
+after a wake (with `launch_param` changed first) so LG's launch library takes
+it up ([#1671](https://github.com/rorygallagher2024/glasshouse/issues/1671)).
+Original values are kept in `/var/lib/tvweb/remotekeys-lg.json`.
 
-These are LG's values, not Glasshouse's, so what each held before the first
-change is kept in `/var/lib/tvweb/remotekeys-lg.json`, with what Glasshouse last
-wrote over it, and **As LG has it** writes it back. A value found different from
-both is one LG has sent since, and becomes the value to put back.
+On upgrade from earlier webOS 11 builds, Glasshouse migrates saved `ai` to
+`voice`. A saved `multikeyhold` moves to `holds.multikey` only where its short
+press can be returned to LG; the `?` button's Linux code (1124) exceeds
+`networkinput/test/sendKeyCode`'s limit of 511, so its hold-only setting is
+cleared. Glasshouse also restores legacy
+`remotekeys-lg.json` overrides (`actions`, `settings`, `voiceconductor.service`
+and `amazon.alexa.view`), clears any leftover `remotekeys-toasts-off` marker,
+and unmounts any active `libguidepatch-*` bind-mounts along with
+`/var/webos-profile/override/glasshouse_keys.json` (deferring the compositor
+restart while Live TV is in front or an app holds `VDEC`).
 
-LG writes its own `mapping_info` back as the TV goes into standby and twice
-more as it comes back on, from the copy the microcontroller keeps for
-streaming buttons pressed while the TV is off. While a streaming button or the
-? button is changed, the server subscribes to `mapping_info` and sets its
-values again a second after any change; more than twelve such writes in a
-minute are left to the next check, so it never takes turns with LG without
-end. Not every write is announced: around one switch off and on LG wrote nine
-times, five of them unannounced, the last a minute after the TV came on. So
-each change of power state is also followed by checks at once and 3 s, 15 s,
-1, 3 and 10 minutes after it, and the server checks at its start and every 30 minutes,
-writing nothing while all is in place. After a wake from standby, though, a
-list that reads as set is not always the one LG's launch library acts on: on a
-C6 (webOS 11, 43.11.77) a Netflix button set to **Nothing** opened Netflix
-after some hours off, with `mapping_info` still saying Nothing, until the
-button was changed and changed back ([#1671](https://github.com/rorygallagher2024/glasshouse/issues/1671)).
-So each check after a wake writes the list twice even where it reads as set:
-the buttons Glasshouse holds with `launch_param` changed, then as they should
-be. Both are changes, which the library takes up, and a button set to
-**Nothing** stays off in both. The microcontroller's copy is not changed, so a streaming
-button pressed to switch the TV on opens LG's app.
-`tvwebctl restore-keys` writes LG's values back and deletes both files. The
-other keys Glasshouse intercepts elsewhere (Input, Search, Info) are
-not offered through these settings: their handling on webOS 11 ignores these values, as does that of
-Home and **123**. Home Hub, the AI button and the ? button are offered only
-there, and left out of the JavaScript filter, whose file is
-unchanged.
-
-The AI button reads no value either: `lginput2` hands it straight to LG's
-voice assistant, `voiceconductor`, and holds the remote's input devices, so
-nothing else can read its presses there. It logs every press, though, as
-`NL_BUTTON_CLICK` with `"button_type":"KEY_VOICE"` in `/var/log/messages`. So
-while the button is set, Remote keys switches `voiceconductor` off through
-`lib/services.js`, as a hidden entry that the list of background services
-leaves out and its toggle refuses: the unit is stopped and masked, the boot
-hook stops it at each start, and it is stopped again if found running. The
-server then follows the system log itself, polling its size every 200 ms and
-reading only what was added (from the start where it is smaller or another
-file), rather than through a `tail` child, which the watchdog's restart would
-leave running. Each press opens what was chosen, once within half a second;
-**Nothing** opens nothing. With the service running its voice screen, and its
-terms while they are not accepted, opened over the app; with it off, the app
-opened within a second of the press and nothing of LG's did.
-`remotekeys-lg.json` records that Glasshouse switched the service off, so
-**As LG has it** and `tvwebctl restore-keys` switch it back on.
-
-The Alexa button goes from LG's filters to Amazon's adapter,
-`amazon.alexa.adapter.plugin`, whether or not `voiceconductor` runs. The hub
-starts the adapter on demand, so there is no unit to switch off; it shows
-"Amazon Alexa is loading" a second after the press and opens
-`amazon.alexa.view`, then Amazon's terms. While the button is set, the view is
-blocked with `applicationManager/blockSystemApp` (`forceBlockSystemApp: false`,
-as webOS 11 requires; a second block is answered "already blocked") and
-released for **As LG has it**. Where the view has a launch point, sam refuses
-that block with "exist in listLaunchPoint" (a C3 and a G5, webOS 11.2.0) and
-takes it with `forceBlockSystemApp: true`, which takes the launch point away;
-the release brings it back shown, so a launch point that was hidden is hidden
-again with `updateLaunchPoint`. While the button is set, the press is answered
-from the log as the AI button's is. The adapter's toast is not shortened by `closeToast`, so for
-4 s from the press toasts are switched off with `notification/disable`, which
-makes the service refuse new ones rather than queue them, and back on with
-`enable`; any other toast in that time is refused too. `remotekeys-toasts-off`
-in `/var/lib/tvweb` marks toasts off, and the server's start switches them back
-on from it.
-
-The channel rocker is handled by `/usr/lib/libpreProcess.so`'s first filter,
-`handleKeyBlockByApp`, before any other: it takes every key the system profile's
-`blockedKeys` lists, which LG's profile generator works out from its own feature
-files and which an override file cannot add to (the generator logs `ignore
-feature : blockedKeys`). Where the library is a build `lib/guidepatch.js` lists,
-setting **Channel up** or **Channel down** writes
-`/var/webos-profile/override/glasshouse_keys.json`, `{"tvwebBlocks":[402,403]}`
-with the Linux codes of the keys set. The generator copies a value it does not
-know into the profile as it is, and `debug/rescan` has the service read it
-again; the server waits until `getProfiles` returns it. The library's copy
-reads `tvwebBlocks` in place of `blockedKeys` (the name in its `getProfiles`
-request and in its reading of the answer, both 11 characters), so it takes the
-keys set. Where it takes one it called `createToast` for LG's "This button is
-not available" notice at every event; that call goes to 336 bytes of code
-written into the zeros after `.eh_frame`, still in the executable segment's
-last page (`native/keyfilter-log/channel-keys.s`), which logs the event
-through PmLog's `LSM` context as `NL_INPUT_KEYFILTER_USE`, one of the pairs
-PmLogDaemon's whitelist sends to `/var/log/messages`:
-`{"glasshouse_key":402,"ev":2}`, with `ev` 0 pressed, 1 released and 2
-repeated. A held key repeats every 50 ms from half a second, and the code logs
-the first repeat and every fourth after it, a line every 200 ms, the pace the
-panel was seen to follow, counting them in a word past `.bss` (0x1a2c0), in
-the page the loader zeroes after it, which nothing of the library uses. A 3 s
-hold writes about 15 lines. The server follows the log as for the AI button,
-and answers a press at once and each repeat logged with a step. `lginput2` also logs a press as
-`NL_NON_LIST_BUTTON_CLICK`, but a held key only now and then, so that line is
-not read. The filter asks for the profile once, as it loads, so a change of the
-keys set restarts the compositor, as the other changes to LG's libraries do.
-
-### webOS 11 remote keys in detail
-
-What the [Remote](dashboard/remote.md#webos-11) page sums up, button by button:
-
-* **Guide:** **Glasshouse IPTV guide** is offered on the Guide key alone, on TVs whose key handler Glasshouse knows how to change (an OLED48C31LA on firmware 44.00.92, an OLED65C35LA and an OLED65G33LA on 43.21.71, an OLED65C45LA on 43.21.96 and a C2 on 11.2.0-3704 so far). Setting it changes a few bytes of LG's `libappLaunch.so.1` in a copy mounted over it and restarts the TV's screen once, about 35 s, and again each time the TV starts. Where the TV's build is not known, it is not offered. Without it (or on a build that does not skip the input branch), LG hands the Guide key to the input before Glasshouse's setting is read, so on Live TV and the HDMI inputs it opens the input's own guide whatever the key is set to, while the setting applies on Home and in apps ([#1615](https://github.com/rorygallagher2024/glasshouse/issues/1615)). On the OLED65C35LA with Glasshouse Home's guide set, Guide on an HDMI input opens Glasshouse Home's guide too.
-* **Input:** offered on the same TVs, with the same change to LG's library and the same restart of the screen. It can open an app, an HDMI input, Live TV or the input bar, or stay as LG has it; it cannot do nothing, take a media key or an action, or open an app whose id is longer than 30 characters.
-* **Screen off:** on Home Hub, AI, Alexa and the streaming buttons whose press the TV's log has been seen to name: Netflix, Prime Video, Disney+, LG Channels, YouTube, Rakuten TV, Globoplay, Stan, Ivi, Okko, LG Shop, Premier and VK Video. A streaming button shows LG's "This function is not supported" notice, and Glasshouse turns the screen off about 0.5 s after the press. LG restores its streaming button assignments when the screen goes off, and Glasshouse applies them again moments later.
-* **Screenshot:** on the same buttons as Screen off, the channel keys and the color keys, once screenshots are switched on. The capture starts up to about 0.2 s after the press, as the log is read. A streaming button's "This function is not supported" notice can be in a full screen or graphics capture. On Alexa, notices are off for 4 s after the press, so the one for the screenshot does not show.
-* **Brightness up and down, Ambient light:** on the same buttons as Screen off, and the patched channel keys, answered from the system log in the same way. A press is one step; holding the button does not repeat, and two presses less than half a second apart count as one.
-* **Channel up and down:** where the key handler can be changed (an OLED48C54LA on firmware 43.21.77 and an OLED65C45LA on 43.21.96 so far), each can do Nothing, Screen off, Brightness up or down, or open an app or an input, and no longer changes the channel anywhere; setting one, or setting it back, restarts the screen once, about 35 s, and the change is made again at each start. A Brightness key then steps while held, about five a second after the first half second. Without a known key handler, on a TV with a readable remote input device, each can only open an app or an input: the press is read from the remote's own input events rather than taken from LG, so Glasshouse must be running, the key may still change the channel too, and nothing on the TV is changed to offer it. On webOS 4 to 10 they were tried on a B8 (webOS 4.4) and an OLED48C56LB (webOS 10.3.0).
-* **Color keys:** where Glasshouse can read the remote's input devices, Red, Green, Yellow and Blue can open an app, an HDMI input, Live TV or the input switcher. They need the Glasshouse server running, without MQTT or Home Assistant, and are kept with the other keys and in settings backups. The key still reaches the app on screen, so its own action may run too, and Nothing is not offered.
-* **AI:** changing it switches off LG's voice assistant entirely (voice search, the AI assistant and the microphone) until it is As LG has it again. Glasshouse opens the chosen target about 1 s after the press. AI, Alexa and Home Hub can open the input bar too; AI and Alexa are launched by the server, and Home Hub launches `com.tvweb.inputbar` directly through `com.webos.keyaction.inputHub`, so no key filter is involved and it is offered on webOS 11 where the Input key's handler is not known.
-* **Alexa:** changing it stops Alexa from opening, and hides every on-screen notice for 4 s to cover Amazon's "Alexa is loading". A TV that will not let Alexa be stopped even when Glasshouse insists no longer offers the button once it has refused, and the button stays as LG has it. See [webOS 11: LG's own values](#webos-11-lgs-own-values).
-* **?:** press and hold are set separately, and it cannot be set to Nothing. A streaming button set to Nothing shows LG's "This function is not supported" notice.
-* **Ivi, Okko, Kinopoisk and LG Shop** are offered under Streaming buttons when LG enables their assignments; they can open an app or input, do nothing, or be As LG has it.
+`SIGTERM`/`SIGINT` and `tvwebctl stop` remove `/run/tvweb/keyfilter` and any
+legacy `/tmp/glasshouse-keyfilter.bin`.
 
 ## The input bar
 
@@ -3096,10 +3000,9 @@ in progress and gives unconfirmed files 15 seconds from their last change.
 The newest completed capture is kept even if it alone exceeds the budget.
 Failures are logged and retried on later passes.
 
-On webOS 4 to 10, remote capture requires the compositor key filter and a key with a known evdev
-code. On webOS 11 a button whose press the system log names is answered from the
-log, as for Screen off, and the color keys (and the channel keys, where they are
-only observed) from the remote's evdev events, without being taken from LG. Assignments hold `capture:<method>:<resolution>` in the existing
+On webOS 4 to 11, remote capture requires the key filter (JavaScript on webOS 4
+to 10, native Weston plugin on webOS 11) and a key with a known evdev code; on
+webOS 11 the native plugin sends the press straight to the server to capture. Assignments hold `capture:<method>:<resolution>` in the existing
 mapping. The compositor filter consumes the assigned key. The server captures
 once on an evdev key-down from `LGE RCU` or `LGE M-RCU - Builtin [n]`. Paired
 controllers report Blue with the same code on `Smart Remote RCU Input`, so the

@@ -3148,12 +3148,6 @@ async function visitHomeOpensBarSetting(browser, base, problems) {
     if (JSON.stringify(saves) !== '[{"homeOpensBar":true}]') fail('saved ' + JSON.stringify(saves));
     await page.locator('#home-subnav button[data-home-view="appearance"]').click();
     if (!await page.locator('#home-bar-clock-row').isVisible()) fail('the Bar\'s own rows not shown');
-    bar.native = true;
-    await page.goto(base + '/?tab=home');
-    await page.locator('#home-subnav button[data-home-view="behavior"]').click();
-    await page.locator('#home-nav-sound-sel').waitFor();
-    if (!await pill.isVisible()) fail('not offered on webOS 11');
-    delete bar.native;
     bar.relay = 'Magic Remote only';
     await page.goto(base + '/?tab=home');
     await page.locator('#home-subnav button[data-home-view="behavior"]').click();
