@@ -31,13 +31,18 @@ var DISCOVER_MS = 2000;
 var discoverMs = DISCOVER_MS;
 // The steps some remotes give instead of a percentage (deviceLevelFrom).
 var STEPS = ['high', 'mid', 'low'];
+// LG's pairing file (mrcu1.info) records the remote's Mid and Low thresholds
+// ("Battery = 52(M) 35(L)" on MR24/MR25); used when no thresholds were parsed.
+var DEFAULT_MID_THRESHOLD = 52;
+var DEFAULT_LOW_THRESHOLD = 35;
 var settleMs = SETTLE_MS;
 /*
  * The Bluetooth read connects to the remote alongside lginput2's own
- * connection. It has been tried on webOS 9 (C2) and 10 (C4); on a webOS 5 TV
- * the remote lost its pointer and some buttons after waking, until a reboot,
- * once v0.97.0 began reading. Keep pre-9 stacks on LG's own battery API;
- * newer stacks select the paired remote and inspect its Battery Service.
+ * connection. It has been tried on webOS 9 (C2), 10 (C4) and 11 (C4); on a
+ * webOS 5 TV the remote lost its pointer and some buttons after waking, until
+ * a reboot, once v0.97.0 began reading. Keep pre-9 stacks on LG's own battery
+ * API; webOS 9 to 11 select the paired remote and inspect its Battery Service,
+ * falling back to getDeviceInfo's coarse step when GATT is unavailable.
  */
 var webosVersion = '';
 var getRemoteInfo = function () { return null; };
@@ -67,7 +72,7 @@ function sameAddress(a, b) {
 }
 
 function gattPlatformSupported() {
-  return /^(9|10)\./.test(webosVersion);
+  return /^(9|10|11)\./.test(webosVersion);
 }
 
 function remoteDevice(devices, mac) {
@@ -174,6 +179,21 @@ function savedStep(saved) {
   return { 100: 'high', 50: 'mid', 10: 'low' }[saved.level] || null;
 }
 
+// Whether an exact percentage still fits LG's reported High/Mid/Low band.
+function fitsStep(exactLevel, step, info) {
+  if (!validLevel(exactLevel) || !step) return false;
+  var mid = info && validLevel(info.batteryMid) ? info.batteryMid : DEFAULT_MID_THRESHOLD;
+  var low = info && validLevel(info.batteryLow) ? info.batteryLow : DEFAULT_LOW_THRESHOLD;
+  if (low >= mid) {
+    mid = DEFAULT_MID_THRESHOLD;
+    low = DEFAULT_LOW_THRESHOLD;
+  }
+  if (step === 'high') return exactLevel > mid;
+  if (step === 'mid') return exactLevel > low && exactLevel <= mid;
+  if (step === 'low') return exactLevel <= low;
+  return false;
+}
+
 function saveLevel(level, mac, source, step) {
   step = step || null;
   var changed = !last || last.level !== level || !sameAddress(last.mac, mac);
@@ -207,12 +227,20 @@ function read(done) {
   var status = 'unavailable';
   // The step getDeviceInfo gave in place of a percentage, if it did.
   var step = null;
+  // On a GATT-capable platform, a coarse step alone (before Bluetooth is
+  // confirmed after a restart, or when GATT fails) retries after RETRY_MS.
+  var retrySoon = false;
+
+  function keepExact() {
+    return !!(step && last && !last.step && sameAddress(last.mac, address) &&
+      fitsStep(last.level, step, identity));
+  }
 
   function finish(level) {
     function end() {
       busy = false;
       if (tried) {
-        dueAt = Date.now() + (level !== null ? HOUR_MS : RETRY_MS);
+        dueAt = Date.now() + (level !== null && !retrySoon ? HOUR_MS : RETRY_MS);
         attemptedMac = address;
         attemptedStatus = status;
       }
@@ -252,52 +280,74 @@ function read(done) {
     if (st && typeof st.connected === 'boolean') connected = st.connected;
     if (st && st.isBleRemocon === true) isBle = true;
     if (!st || !st.returnValue || !st.connected) return finish(null);
-    // webOS 4 has the charge here (a B8's went from 49 to 63 with other
+    // webOS 4 has the exact charge here (a B8's went from 49 to 63 with other
     // batteries), and its gatt/connect answers with no clientId to disconnect
-    // by. Later webOS answer "-", and are read over Bluetooth.
+    // by. webOS 9 and 10 answer "-", and webOS 11 answers only coarse steps
+    // ("HIGH"/"MID"/"LOW"); on 9 to 11 read the exact percentage over GATT and
+    // keep any coarse step as a fallback when GATT cannot read it.
     readDeviceInfo(function (dl) {
-      if (dl !== null) {
+      if (dl !== null && !step) {
         tried = true;
         return finish(dl);
       }
       if (!gattPlatformSupported()) {
+        if (dl !== null) {
+          tried = true;
+          return finish(dl);
+        }
         tried = true;
         status = 'unsupported';
         return finish(null);
       }
-      if (!isBle) return finish(null);
+      if (!isBle) {
+        if (dl !== null) {
+          tried = true;
+          retrySoon = true;
+          return finish(keepExact() ? null : dl);
+        }
+        return finish(null);
+      }
       tried = true;
-      readGatt();
+      readGatt(dl);
     });
   });
 
-  function readGatt() {
+  function readGatt(fallbackLevel) {
+    function finishGatt(level) {
+      if (level !== null) return finish(level);
+      if (fallbackLevel !== null) {
+        source = 'mrcu';
+        if (status !== 'unsupported') retrySoon = true;
+        return finish(keepExact() ? null : fallbackLevel);
+      }
+      return finish(null);
+    }
     luna(BT + '/device/getStatus', {}, function (ds) {
       var device = remoteDevice(ds && ds.returnValue && ds.devices, address);
-      if (!device) return finish(null);
+      if (!device) return finishGatt(null);
       address = device.address;
       tried = true;
       source = 'bluetooth';
       luna(BT + '/gatt/connect', { address: address }, function (c) {
         clientId = c && c.returnValue && c.clientId ? String(c.clientId) : null;
-        if (!clientId) return finish(null);
+        if (!clientId) return finishGatt(null);
         luna(BT + '/gatt/discoverServices', { address: address }, function (disc) {
-          if (!disc || !disc.returnValue) return finish(null);
-          setTimeout(readGattLevel, discoverMs);
+          if (!disc || !disc.returnValue) return finishGatt(null);
+          setTimeout(function () { readGattLevel(finishGatt); }, discoverMs);
         });
       });
     });
   }
 
-  function readGattLevel() {
+  function readGattLevel(finishGatt) {
     luna(BT + '/gatt/getServices', { address: address }, function (services) {
       if (batteryServiceAvailable(services) === false) {
         status = 'unsupported';
-        return finish(null);
+        return finishGatt(null);
       }
       luna(BT + '/gatt/readCharacteristicValue', {
         clientId: clientId, service: BATTERY_SERVICE, characteristic: BATTERY_LEVEL
-      }, function (r) { finish(levelFrom(r)); });
+      }, function (r) { finishGatt(levelFrom(r)); });
     });
   }
 }
@@ -441,6 +491,7 @@ module.exports = {
   remoteAddress: remoteAddress,
   levelFrom: levelFrom,
   deviceLevelFrom: deviceLevelFrom,
-  deviceStepFrom: deviceStepFrom
+  deviceStepFrom: deviceStepFrom,
+  fitsStep: fitsStep
 };
 

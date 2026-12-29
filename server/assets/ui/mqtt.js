@@ -200,7 +200,7 @@ const haEditing = { ha: false, mqtt: false };
 
 function haGoTo(id) {
   const el = q(id);
-  if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (el && el.scrollIntoView) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
 }
 
 function haShowForm(which) {
@@ -212,6 +212,8 @@ function haShowForm(which) {
 }
 
 function setGoal(prefix, dot, text, configured) {
+  const path = q(prefix + '-path');
+  if (path && path.className !== dot) path.className = dot;
   const d = q(prefix + '-goal-dot');
   if (d) d.className = 'mqtt-dot ' + dot;
   const tx = q(prefix + '-goal-txt');
@@ -308,8 +310,15 @@ function mqttConnect() {
  */
 function haTypedUrl() {
   const el = q('cfg-ha-url');
-  const v = (el && el.value ? el.value : '').trim().replace(/\/+$/, '');
-  return /^https?:\/\/[^\s\/?#]+/i.test(v) ? v : '';
+  const v = (el && el.value ? el.value : '').trim();
+  if (!/^https?:\/\//i.test(v)) return '';
+  try {
+    const u = new URL(v);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+    return (u.origin + u.pathname).replace(/\/+$/, '');
+  } catch (e) {
+    return '';
+  }
 }
 
 function renderHaSteps() {
@@ -321,7 +330,7 @@ function renderHaSteps() {
   if (s2) s2.classList.toggle('done', !!((tok && tok.value.trim()) || cfgHaTokenSet));
   const a = q('ha-token-link');
   if (a) {
-    a.href = base ? base + '/profile/security' : '#';
+    a.href = base ? new URL('profile/security', base + '/').href : '#';
     if (a.setAttribute) a.setAttribute('aria-disabled', base ? 'false' : 'true');
     a.classList.toggle('disabled', !base);
   }

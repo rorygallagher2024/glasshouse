@@ -37,6 +37,8 @@ var piccap = null;
 var huesync = null;
 var pointer = null;
 var remotebuttons = null;
+/** @type {typeof import('./remotekeys') | null} */
+var remoteKeys = null;
 var iconServer = null;
 var updater = null;
 var askQuestion = null;
@@ -57,12 +59,14 @@ var hostPort = function (h, p) { return h + ':' + p; };
 var piccapChanged = function () {};
 var huesyncChanged = function () {};
 var republishDiscovery = function () {};
-var onRemoteButton = function (_button, _code) {};
+var onRemoteButton = function (_button, _code, _action) {};
 var onAskAnswer = null;
 var onCameraEvent = null;
 var iptvFrontChanged = function () {};
 var iptvLineupChanged = function () {};
 var tvChanged = function (_ev) {};
+/** @type {function(): ({level: number | null, muted: boolean} | null)} */
+var directVolumeFn = function () { return null; };
 var publishNow = function () {};
 
 var MQTT_STATUS = {
@@ -142,12 +146,13 @@ function setupHomeAssistant() {
   republishDiscovery = function () {
     requestDiscoveryRepublish('configuration');
   };
-  onRemoteButton = function (button, code) {
+  onRemoteButton = function (button, code, action) {
     console.log('remotebuttons: ' + button + ' button pressed (code ' + code + ')');
     if (!mqttClient || !mqttClient.connected) return;
     var payload = JSON.stringify({
-      event_type: button,
-      button: button
+      event_type: action && action !== 'press' ? button + '_' + action : button,
+      button: button,
+      action: action || 'press'
     });
     mqttClient.publish(mqttTopics.eventsButton, payload, false);
   };
@@ -291,6 +296,7 @@ function setupHomeAssistant() {
         updateCheck: !!(CONFIG.update && CONFIG.update.check),
         isOled: oled.getIsOled(),
         hasRemoteButtons: remotebuttons.isSupported(),
+        hasMappedRemoteButtons: !!(remoteKeys && remoteKeys.homeAssistantSupported()),
         watchHistory: history.status().running,
         userEntities: (CONFIG.mqtt && CONFIG.mqtt.entities) || {}
       })
@@ -567,6 +573,13 @@ function setupHomeAssistant() {
       }
       s.picture_profile = profile;
       liveState.reconcile(s);
+      // A Sonos set in the TV's place is what Home Assistant's volume and mute set, so its level is what they show.
+      var direct = directVolumeFn();
+      if (direct) {
+        s.volume = direct.level;
+        s.muted = direct.muted;
+        s.volume_control = 'level';
+      }
       s.tvOff = tvOff;
       s.watch = history.summary();
       /*
@@ -778,16 +791,25 @@ function setupHomeAssistant() {
     });
   }
 
-  mqttClient.on('message', function(topic, payload) {
+  mqttClient.on('message', function(topic, payload, kept) {
     if (topic.indexOf(mqttTopics.commands) !== 0) return;
+    // One the broker kept comes again at every connection: the TV would switch off or restart each time.
+    if (kept && /^(powerOff|reboot)$/.test(topic.substring(mqttTopics.commands.length))) {
+      return console.log('mqtt: command ignored: a retained ' + topic.substring(mqttTopics.commands.length) + ', kept by the broker. Publish it without retain.');
+    }
     // A command from Home Assistant is someone using the TV.
     idlePowerOff.used();
     var action = topic.substring(mqttTopics.commands.length);
+    // Who can reach the TV is for the dashboard and config.json, not for the broker's other clients.
+    if (/^(setNetworkDebuggerAllowed|setDashboardPort)$/.test(action)) {
+      return console.log('mqtt: command refused: ' + action + ' cannot be sent over MQTT');
+    }
     var val = payload ? payload.trim() : '';
-    // Typed text can be a password, and what an add-on is sent is between it
-    // and Home Assistant, so only their length is logged.
+    // Typed text can be a password, what an add-on is sent is between it and
+    // Home Assistant, and a notification or question can say anything, so only
+    // their length is logged.
     console.log('mqtt: command received: ' + action + ' -> ' +
-                (action === 'keyboardText' || action === 'addon' ? (payload || '').length + ' characters' : val));
+                (/^(keyboardText|addon|toast|ask|notify|notify\/.*)$/.test(action) ? (payload || '').length + ' characters' : val));
     if (action === 'input' && val) {
       pendingInput = { id: val, until: Date.now() + 10000 };
       /*
@@ -1109,6 +1131,7 @@ function setupHomeAssistant() {
 
 function init(deps) {
   deps = deps || {};
+  if (typeof deps.directVolume === 'function') directVolumeFn = deps.directVolume;
   CONFIG = deps.config || {};
   TVWEB_VERSION = deps.version || '';
   luna = deps.luna || null;
@@ -1128,6 +1151,7 @@ function init(deps) {
   huesync = deps.huesync || null;
   pointer = deps.pointer || null;
   remotebuttons = deps.remotebuttons || null;
+  remoteKeys = deps.remoteKeys || null;
   iconServer = deps.iconServer || null;
   updater = deps.updater || null;
   askQuestion = deps.askQuestion || null;
@@ -1194,7 +1218,7 @@ module.exports = {
   republishDiscovery: function () { republishDiscovery(); },
   onPiccapChanged: function () { piccapChanged(); },
   onHuesyncChanged: function () { huesyncChanged(); },
-  onRemoteButton: function (button, code) { onRemoteButton(button, code); },
+  onRemoteButton: function (button, code, action) { onRemoteButton(button, code, action); },
   onAskAnswer: function (ev) { if (onAskAnswer) onAskAnswer(ev); },
   onCameraEvent: function (ev) { if (onCameraEvent) onCameraEvent(ev); },
   onIptvFrontChanged: function () { iptvFrontChanged(); },

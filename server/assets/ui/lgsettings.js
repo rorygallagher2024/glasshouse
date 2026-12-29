@@ -238,9 +238,11 @@ function renderSettingsBar() {
   showSettingsPanelTab(offered);
   if (!offered) return;
   const writable = !!(appsData.writable && settingsBarInfo.writable);
-  q('settings-bar-compat').innerHTML = bar.standing === 'untried' && bar.report
+  q('settings-bar-compat').innerHTML = (bar.standing === 'untried' && bar.report
     ? homeCompatNote(t('adv.settingsBar.untried', 'Glasshouse Settings has not yet been reported working on webOS {version}. If it misbehaves, set the Settings key back to LG\u2019s Settings.', { version: bar.webos || '?' }), bar.report)
-    : '';
+    : '') + (key.nativeSettings
+    ? `<div class="pv-note">${esc(t('apps.remoteKeys.settingsNative', 'On this TV the Settings key needs a change to LG’s key handler. Setting it, or setting it back to LG’s Settings, restarts the TV’s screen once, and the change is made again each time the TV starts.'))}</div>`
+    : '');
   const ours = opens(key), lg = key.action === 'lg';
   setSettingsBarCard(q('settings-bar-lg'), 'setlg', t('adv.settingsBar.lg', 'LG\u2019s Settings'),
     t('adv.settingsBar.isLg', 'LG\u2019s own quick settings menu, as the TV came.'), lg, !writable);
@@ -281,11 +283,86 @@ function settingsBarRows() {
   return c.shown.filter(id => !c.controls.some(x => x.id === id && !x.now));
 }
 
+const settingsPreviewIcons = {
+  picture: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg>',
+  contrast: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>',
+  game: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 7h9a5 5 0 0 1 4.9 4.1l.6 3.6a2.6 2.6 0 0 1-4.6 2L15.5 15h-7l-1.9 1.7a2.6 2.6 0 0 1-4.6-2l.6-3.6A5 5 0 0 1 7.5 7z"/><path d="M8 9.6v3M6.5 11.1h3M15.5 10.2v.1M17.6 12.1v.1"/></svg>',
+  signalInfo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8v.1"/></svg>',
+  pictureMode: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8 20.5h8"/><circle cx="12" cy="10.75" r="3"/></svg>',
+  backlight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>',
+  energySaving: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12z"/></svg>',
+  eyeComfortMode: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  soundOutput: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
+  sleepTimer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>',
+  screenOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8 20.5h8M4 4l16 16"/></svg>',
+  lgSettings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
+};
+
+// The preview has no TV actions. Only the editor changes the saved selection.
+let settingsPreviewFocus = '';
+function focusSettingsPreview(id) {
+  const list = q('sb-sample');
+  const next = Array.from(list.children).find(row => row.dataset.control === id) || list.firstElementChild;
+  if (!next) return;
+  settingsPreviewFocus = next.dataset.control;
+  list.querySelector('.selected')?.classList.remove('selected');
+  next.classList.add('selected');
+  if (next.offsetTop < list.scrollTop) list.scrollTop = next.offsetTop;
+  else if (next.offsetTop + next.offsetHeight > list.scrollTop + list.clientHeight) {
+    list.scrollTop = next.offsetTop + next.offsetHeight - list.clientHeight;
+  }
+}
+
+function renderSettingsPreview(c) {
+  const box = q('sb-preview');
+  box.hidden = !c;
+  if (!c) return;
+  const info = c.preview || {};
+  const scene = box.querySelector('.sb-scene');
+  scene.classList.toggle('blue-grey', info.surfaceTone === 'blue-grey');
+  scene.classList.toggle('black', info.surfaceTone === 'black');
+  scene.classList.toggle('transparent', info.transparentBars && info.surfaceTone !== 'black');
+  q('sb-context').textContent = info.context || '';
+  const ids = settingsBarRows().concat('lgSettings');
+  q('sb-sample').innerHTML = ids.map(id => {
+    const control = c.controls.find(x => x.id === id);
+    const name = id === 'lgSettings' ? t('settingsbar.lgSettings', 'LG Settings') : control?.title || id;
+    const item = info.values?.[id] || {};
+    const label = id === 'sleepTimer' ? q('tl-cur').textContent || '…' : item.label;
+    const percent = item.percent;
+    const meter = Number.isFinite(percent);
+    const icon = settingsPreviewIcons[id] || settingsPreviewIcons[control?.section === 'sound' ? 'soundOutput' : 'picture'];
+    return `<div data-control="${esc(id)}" class="sb-sample-row${item.greyed ? ' unavailable' : ''}">
+      <div class="sb-sample-line"><i>${icon}</i><span>${esc(name)}</span>
+      ${label ? `<b>${meter ? '−' : '‹'}</b><span class="sb-value">${esc(label)}</span>` : ''}
+      ${id === 'screenOff' ? '' : `<b>${meter ? '+' : '›'}</b>`}</div>
+      ${meter ? `<div class="sb-meter"><i style="width:${percent}%"></i></div>` : ''}
+    </div>`;
+  }).join('');
+  refreshSettingsPreviewTime();
+  focusSettingsPreview(settingsPreviewFocus);
+}
+
+function refreshSettingsPreviewTime() {
+  const clock = q('sb-clock');
+  const time = clockTime(new Date().toTimeString().slice(0, 5));
+  if (clock.textContent !== time) clock.textContent = time;
+  const timer = q('sb-sample').querySelector('[data-control="sleepTimer"] .sb-value');
+  const label = q('tl-cur').textContent;
+  if (timer && label && timer.textContent !== label) timer.textContent = label;
+}
+
+function settingsPreviewTarget(event) {
+  const row = event.target.closest('.sb-ctl-row');
+  if (row) focusSettingsPreview(row.dataset.dragId || 'lgSettings');
+}
+
 function renderSettingsBarControls() {
   const box = q('settings-bar-controls');
   if (!box) return;
   const c = settingsBarChoice;
   box.hidden = !c;
+  renderSettingsPreview(c);
   if (!c) return;
   const off = settingsBarSaving || !(settingsBarInfo && settingsBarInfo.writable);
   const dis = no => (off || no ? ' disabled' : '');
@@ -336,17 +413,20 @@ async function saveSettingsBarControls(ids) {
 
 dragList('settings-bar', (id, targetId, after) => {
   const ids = orderAfterDrop(settingsBarChoice.shown, id, targetId, after);
-  if (ids) saveSettingsBarControls(ids);
+  if (ids) { settingsPreviewFocus = id; saveSettingsBarControls(ids); }
 });
 
 // One place up (-1) or down (1), or out of the panel (0).
 function settingsBarMove(i, dir) {
   const shown = settingsBarChoice.shown, rows = settingsBarRows();
+  settingsPreviewFocus = dir ? rows[i] : rows[i+1] || rows[i-1];
   saveSettingsBarControls(dir ? orderAfterDrop(shown, rows[i], rows[i + dir], dir > 0) : shown.filter(id => id !== rows[i]));
 }
 
 function settingsBarAdd(id) {
-  if (id) saveSettingsBarControls(settingsBarChoice.shown.concat(id));
+  if (!id) return;
+  settingsPreviewFocus = id;
+  saveSettingsBarControls(settingsBarChoice.shown.concat(id));
 }
 
 async function setSettingsKey(ours) {

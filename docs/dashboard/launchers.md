@@ -1,6 +1,6 @@
 # Launchers
 
-Choose what opens when you press **Home** on the remote. Go to **Home → Launchers** and click a card.
+Choose what opens when you press **Home** on the remote. Go to **Home → Launchers** and click a card. **In use** marks the current launcher.
 
 ![Official launcher downloads under Choose your launcher](../screenshots/official-launchers.jpg)
 
@@ -41,7 +41,7 @@ Two settings are for particular TVs:
 
 | Setting | webOS | What it does |
 | :-- | :-: | :-- |
-| **Hide LG's Home while the TV starts** | 9 and 11 | Keeps LG's Home from showing first after a cold start |
+| **Hide LG's Home while the TV starts** | 9 and 11, except 11.0.0 | Keeps LG's Home from showing first after a cold start |
 | **Unresponsive remote control after a wake** | 11 | Try **Reopen Home** if the remote stops working after standby |
 
 > [!WARNING]

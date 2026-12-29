@@ -11,6 +11,40 @@ Root it with [this tool](https://github.com/throwaway96/dejavuln-autoroot/), and
 > [!CAUTION]
 > Rooting often leaves telnet open, which lets anyone on your network control the TV without a password. [Switch to SSH](SECURITY.md#moving-from-telnet-to-ssh) when you can. It takes about five minutes.
 
+### Keep the same IP address
+
+Find the TV's address in its network settings.
+
+> [!IMPORTANT]
+> Use **DHCP reservation** in your router's settings to give the TV a fixed IP address. Otherwise the TV can get a new one after it has been off, and the dashboard stops opening at the old address.
+
+??? note "How to reserve the address"
+
+    1. Open your router's app or settings page, and find the TV in its list of devices.
+    2. Look for **DHCP reservation**, **address reservation** or **static IP**.
+    3. Reserve the address the TV has now. Nothing needs restarting.
+
+    If your router can't do this, you can set the address in the TV's network settings instead. Choose one the router doesn't hand out to other devices, or two of them can end up with the same address.
+
+### Install with an AI agent (optional)
+
+A coding agent such as Codex or Claude Code can do steps 2 and 3 from a computer on the same network with [SSH access](SECURITY.md#moving-from-telnet-to-ssh) to the TV. Only use an agent you trust with root access. Keep passwords and private keys out of the prompt.
+
+Replace `192.168.1.50` with the TV's address.
+
+```text
+Install Glasshouse from https://github.com/rorygallagher2024/glasshouse
+on my rooted LG webOS TV at 192.168.1.50.
+Follow the installation guide and check that the dashboard opens.
+
+Check Tested TVs for my model and software versions.
+If there's something new to report, draft a TV compatibility report
+using only what you verified.
+Leave out private details and ask me before posting anything to GitHub.
+```
+
+Once the dashboard opens, go straight to [step 4](#4-set-it-up). To install it yourself, continue below.
+
 ## 2. Get the files {#1-get-the-files}
 
 On the computer, open a terminal and run:
@@ -24,20 +58,7 @@ On Windows, install [Git for Windows](https://git-scm.com/download/win) first, a
 
 ## 3. Install it
 
-Find the TV's address in its network settings.
-
-> [!IMPORTANT]
-> Reserve that address for the TV in your router's settings. Otherwise the TV can get a new one after it has been off, and the dashboard stops opening at the old address.
-
-??? note "How to reserve the address"
-
-    1. Open your router's app or settings page, and find the TV in its list of devices.
-    2. Look for **DHCP reservation**, **address reservation** or **static IP**.
-    3. Reserve the address the TV has now. Nothing needs restarting.
-
-    If your router can't do this, you can set the address in the TV's network settings instead. Choose one the router doesn't hand out to other devices, or two of them can end up with the same address.
-
-Then run this with your TV's address:
+Run this with your TV's address:
 
 ```bash
 ./deploy.sh 192.168.1.50
@@ -58,6 +79,14 @@ Glasshouse runs on the TV itself and sends no usage data anywhere.
 
 [Getting the most out of Glasshouse](getting-started.md) suggests what to try first, from quicker menus to a single guide for live TV.
 
+## Share a TV compatibility report
+
+Check [Tested TVs](tested-tvs.md) for your model and software versions. If you can add a new result, [open a TV compatibility report on GitHub](https://github.com/rorygallagher2024/glasshouse/issues/new?template=tv-compatibility.yml). A successful installation helps other owners too.
+
+Look under **Metrics → System info** for the exact model, webOS and firmware versions. Include the Glasshouse version, how you rooted the TV if known, what you tried and what worked or failed. If you prefer, [edit the tested TVs list](https://github.com/rorygallagher2024/glasshouse/edit/main/docs/tested-tvs.md) and submit a pull request instead.
+
+Reports are public. Review any draft before posting and leave out serial numbers, IP and MAC addresses, credentials and raw logs.
+
 ## If something goes wrong
 
 ??? failure "The connection is refused, or it asks for a password"
@@ -70,7 +99,7 @@ Glasshouse runs on the TV itself and sends no usage data anywhere.
 
 ??? failure "The dashboard doesn't open, or has stopped opening"
 
-    The TV's address may have changed. In the Glasshouse app on the TV, **System → Settings** shows the current one. [Reserve it](#3-install-it) so it doesn't change again.
+    The TV's address may have changed. In the Glasshouse app on the TV, **System → Settings** shows the current one. [Reserve it](#keep-the-same-ip-address) so it doesn't change again.
 
     If the address is right, check whether Glasshouse is running:
 
@@ -90,7 +119,7 @@ Glasshouse runs on the TV itself and sends no usage data anywhere.
 
 ??? failure "On webOS 2 or 3, Home shows LG's screen before Glasshouse's"
 
-    A small program that takes the Home button is missing. [Build it](https://github.com/rorygallagher2024/glasshouse/tree/main/native/homerelay#building) on the computer, then install again.
+    A small program that takes the Home button is missing from versions up to 0.198.2 installed with `deploy.sh`. Update Glasshouse to get it.
 
 ## Settings file and options
 
@@ -115,7 +144,7 @@ Create `server/config.json` before you install, or `server/config.<tv-ip>.json` 
 
     | Setting | Starts as | What it does |
     | :-- | :-- | :-- |
-    | `port` | `8080` | The dashboard's port. The next two are used as well. |
+    | `port` | `8080` | The dashboard's port. The next three are used as well. |
     | `host` | `"::"` | Where it answers. `"127.0.0.1"` is the TV only. |
     | `token` | None | A [secret](SECURITY.md#a-token) needed to use the dashboard |
     | `readToken` | None | A second one that can read but not change anything |

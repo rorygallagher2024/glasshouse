@@ -9,7 +9,7 @@ Providers often have thousands of channels. You pick the ones you want, and only
 
 Press **Manage channels** on the **TV & Radio** tab. It says **Pick channels** until you have some.
 
-![The Manage channels page: the provider's groups on the left, the UK group open in the middle, and the lineup on the right](../../screenshots/iptv-channels-web.jpg)
+![The Manage channels page: the provider's groups on the left, the Sport group open in the middle, and the lineup on the right](../../screenshots/iptv-channels-web.jpg)
 
 | Column | What you do there |
 | :-- | :-- |
@@ -17,7 +17,7 @@ Press **Manage channels** on the **TV & Radio** tab. It says **Pick channels** u
 | **Channels** | Add or take out channels, or search the whole playlist |
 | **Lineup** | Order, rename and number your channels, and arrange Home's row |
 
-On a phone, the columns are tabs you swipe between.
+The desktop header shows how many channels and groups the source offers, how many channels are in the lineup and how many are on Home. On a phone, swipe between the three tabs.
 
 ### Add channels
 
@@ -25,9 +25,9 @@ On a phone, the columns are tabs you swipe between.
 * **A whole group:** press **Add the whole group**. It then follows the provider, so new channels join by themselves.
 * **Several at once:** tick channels or groups, or Shift-click for a range, then use the bar at the bottom.
 
-**Find a channel by name** searches every group. The chips above the list narrow it by quality, such as **4K** or **HD**. For radio they also show the format, such as **MP3**, or **192+ kbps**.
+**Find a channel by name** searches every group. The chips above the list narrow it by quality, such as **4K** or **HD**. For radio they also show the format, such as **MP3**, or **192+ kbps**. Opening a radio group clears a picture filter such as **HD**. Opening a TV group clears a radio format or bitrate filter.
 
-![A search for BBC across every group: 26 channels found, each with its group and, where it is in the lineup, its number](../../screenshots/iptv-channels-search.jpg)
+![Five results for Arena, with channel 3 already in the lineup and four channels available to add](../../screenshots/iptv-channels-search.jpg)
 
 ### Tidy the lineup
 
@@ -47,9 +47,9 @@ On a phone, the columns are tabs you swipe between.
 
 ## Hide channels that do not work
 
-**Check channels**, under **Settings → Channel health**, tries every channel in your lineup that comes over the internet. Ones that don't work are hidden from the guide, and **Manage channels** says why. A temporary fault clears by itself after a day, or when the playlist is next read.
+**Check channels**, under **Settings → Channels → Channel health**, tries every channel in your lineup that comes over the internet. Ones that don't work are hidden from the guide, and **Manage channels** says why. A temporary fault clears by itself after a day, or when the playlist is next read.
 
-Channels protected with DRM can't be played, and are marked.
+MPEG-DASH channels protected with PlayReady, Widevine or ClearKey play, with the licence set in the playlist as Kodi writes it (`#KODIPROP`). For Widevine and ClearKey, the stream and its licence server must allow Glasshouse Home with a CORS header (`Access-Control-Allow-Origin`). Other channels protected with DRM can't be played, and are marked.
 
 ## On the TV
 
@@ -66,7 +66,7 @@ In the TV app, **My channels**, **On Home** and **Groups and numbering** change 
 
 ## Logos
 
-Under **Settings → Guide and playback**:
+Under **Settings → Channels**:
 
 * **Channel logos** shows logos instead of names.
 * **Logos in their own colours** is off to begin with, so most logos are drawn in the same warm white and match.

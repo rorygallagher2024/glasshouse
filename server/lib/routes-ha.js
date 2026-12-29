@@ -258,6 +258,8 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     if (!config.allowControl) {
       return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
     }
+    // The bar works only what is listed, so an app on the TV may not write the list.
+    if (madeOnTv(req)) return refuseHaOnTv(res);
     return readJsonBody(req, res, function (body) {
       var saved;
       if (body && body.entities !== undefined) {
@@ -352,6 +354,13 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     return readJsonBody(req, res, function (body) {
       remoteKeysModule.brightnessHoldFromFilter(body, function (r) { send(res, r && r.ok ? 200 : 400, JSON.stringify(r || { ok: false })); });
+    });
+  }
+  if (pathname === '/api/remotekeys/home-assistant' && req.method === 'POST' && remoteKeysModule) {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    return readJsonBody(req, res, function (body) {
+      var ok = remoteKeysModule.homeAssistantFromFilter(body && body.button, body && body.action, body && body.hold);
+      send(res, ok ? 200 : 400, JSON.stringify({ ok: ok }));
     });
   }
   // The key filter's Sound output key. The TV only.

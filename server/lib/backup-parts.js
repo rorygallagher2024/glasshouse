@@ -32,6 +32,8 @@ var screensavers = null;
 var apps = null;
 /** @type {typeof import('./home')} */
 var home = null;
+/** @type {typeof import('./iptv')} */
+var iptv = null;
 /** @type {typeof import('./resettime')} */
 var resettime = null;
 /** @type {typeof import('./habar') | null} */
@@ -89,6 +91,12 @@ function hourValid(v) { return typeof v === 'number' && v % 1 === 0 && v >= 0 &&
  * value is not restored even though the TV offers it.
  */
 var PARTS = [
+  {
+    id: 'iptvTimeshift',
+    valid: function (v) { return !!iptv && (isBool(v) || iptv.validTimeshiftMode(v)); },
+    read: function (cb) { cb(iptv ? iptv.timeshiftMode() : undefined); },
+    write: function (v, cb) { cb(iptv.setTimeshift(isBool(v) ? { on: v } : { mode: v })); }
+  },
   lgSwitch('lgLogo', 'other', 'lgLogoDisplay', 'lgLogo'),
   {
     id: 'switchOffPicture',
@@ -498,6 +506,17 @@ var PARTS = [
     write: function (v, cb) { control('muteDim', v, cb); }
   },
   {
+    // Minutes before LG's idle screen saver starts (webOS 10+: 3, 10, 20 or 30).
+    id: 'screensaverIdleTimer',
+    action: 'screensaverIdleTimer',
+    valid: function (v) { return v === 3 || v === 10 || v === 20 || v === 30; },
+    read: function (cb) {
+      if (!screensavers || typeof screensavers.readIdleTimer !== 'function') return cb(undefined);
+      screensavers.readIdleTimer(function (n) { cb(n !== null ? n : undefined); });
+    },
+    write: function (v, cb) { control('screensaverIdleTimer', v, cb); }
+  },
+  {
     // Minutes of screen saver before the TV switches off, 0 for never.
     id: 'screensaverPowerOff',
     action: 'screensaverPowerOff',
@@ -605,9 +624,9 @@ var NOT_CARRIED = {
   tileHiding: 'choose',
   // Rewrites LG's No Signal screen, as tile hiding rewrites its app list.
   plainNoSignal: 'choose',
-  // Screen saver entity slots, colors and Video fallback can be chosen per TV.
-  screensaverEntities: 'choose', screensaverColor: 'choose', screensaverVideoFallback: 'choose',
-  setTileHidingAllowed: 'experimental', setWebos10ScreensaversAllowed: 'experimental', setInputBarAllowed: 'experimental', setPointerEnabled: 'experimental', setLunaViaPalmbus: 'experimental', setScreen120Hz: 'experimental', btStandby: 'experimental', usbPower: 'experimental', usbSockets: 'experimental', setPointerSettings: 'experimental',
+  // Screen saver entity slots, colors, own settings and Video fallback can be chosen per TV.
+  screensaverEntities: 'choose', screensaverColor: 'choose', screensaverSettings: 'choose', screensaverVideoFallback: 'choose',
+  setTileHidingAllowed: 'experimental', setWebos10ScreensaversAllowed: 'experimental', setNativeKeyFilterAllowed: 'experimental', setInputBarAllowed: 'experimental', setPointerEnabled: 'experimental', setLunaViaPalmbus: 'experimental', setScreen120Hz: 'experimental', setFastFullscreen: 'experimental', btStandby: 'experimental', usbPower: 'experimental', usbSockets: 'experimental', setPointerSettings: 'experimental',
   setNetworkDebuggerAllowed: 'access', setDashboardPort: 'access',
   setDeviceName: 'tvName',
   // config.json's, in backup.js's GLASSHOUSE.
@@ -630,6 +649,7 @@ function init(opts) {
   screensavers = opts.screensavers;
   apps = opts.apps;
   home = opts.home || null;
+  iptv = opts.iptv || null;
   if (opts.resettime) resettime = opts.resettime;
   if (opts.habar || opts.haBar) haBar = opts.habar || opts.haBar;
   if (opts.settingsBar) settingsBar = opts.settingsBar;

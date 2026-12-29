@@ -34,6 +34,7 @@ var handleSoundbar = null;
 /** @type {typeof import('./home') | null} */
 var homeModule = null;
 var hostAllowed = null;
+var holdsToken = null;
 /** @type {typeof import('./inputbanner') | null} */
 var inputBannerModule = null;
 /** @type {typeof import('./inputbar') | null} */
@@ -99,6 +100,7 @@ function init(ctx) {
   if (ctx.handleSoundbar !== undefined) handleSoundbar = ctx.handleSoundbar;
   if (ctx.homeModule !== undefined) homeModule = ctx.homeModule;
   if (ctx.hostAllowed !== undefined) hostAllowed = ctx.hostAllowed;
+  if (ctx.holdsToken !== undefined) holdsToken = ctx.holdsToken;
   if (ctx.inputBannerModule !== undefined) inputBannerModule = ctx.inputBannerModule;
   if (ctx.inputBarModule !== undefined) inputBarModule = ctx.inputBarModule;
   if (ctx.lgSettingsModule !== undefined) lgSettingsModule = ctx.lgSettingsModule;
@@ -324,6 +326,21 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
     return screensaversModule.videoBusyForSaver(function (r) { send(res, 200, JSON.stringify(r)); });
   }
 
+  // Liveness check polled by the fallback qml-runner wrapper so it closes if Glasshouse stops.
+  if (pathname === '/api/screensaver/fallback-alive' && req.method === 'GET') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
+    return send(res, 200, JSON.stringify(screensaversModule.fallbackAlive(u.query && u.query.id)));
+  }
+
+  // A screen saver's settings as they are now, polled by one on screen so that
+  // a change shows on the TV while it is made.
+  if (pathname === '/api/screensaver/choice' && req.method === 'GET') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
+    var choiceNow = screensaversModule.currentChoiceValue(String(u.query.saver || ''));
+    if (choiceNow === null) return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
+    return send(res, 200, JSON.stringify({ ok: true, choice: choiceNow }));
+  }
+
   // Live No Signal mode polled by the mounted Screensaver.qml while active so
   // switching No Signal screens takes effect without restarting inputcommon.
   if (pathname === '/api/nosignal/live' && req.method === 'GET' && nosignal) {
@@ -340,8 +357,9 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
   if (pathname === '/api/art/next' && req.method === 'GET') {
     var artDir = String(u.query && u.query.dir || '');
     return artModule.next(function (r) {
+      r.locale = clockModule && clockModule.qtLocale ? clockModule.qtLocale() : '';
       if (r.ok) {
-        r.image = '/api/art/image?id=' + encodeURIComponent(r.id) + (config.token ? '&k=' + encodeURIComponent(config.token) : '');
+        r.image = '/api/art/image?id=' + encodeURIComponent(r.id) + (holdsToken(req) ? '&k=' + encodeURIComponent(config.token) : '');
       }
       send(res, 200, JSON.stringify(r));
     }, artDir === 'prev' ? 'prev' : 'next');
@@ -384,6 +402,7 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
       if (body && body.addFolder && typeof body.addFolder === 'object') {
         return artModule.addFolder(String(body.addFolder.udn || ''), String(body.addFolder.id || ''), String(body.addFolder.title || ''), done);
       }
+      if (body && body.immich && typeof body.immich === 'object') return artModule.setImmich(body.immich, done);
       if (body && typeof body.removeFolder === 'string') return artModule.removeFolder(body.removeFolder, done);
       if (body && typeof body.go === 'string') return artModule.go(body.go, done);
       if (body && typeof body.remove === 'string') return artModule.remove(body.remove, done);
@@ -421,6 +440,13 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
     }
     ssList.noSignal = noSignalStatus();
     if (privacyModule && privacyModule.tvUpdatesBlocked) ssList.tvUpdatesBlocked = privacyModule.tvUpdatesBlocked();
+    if (typeof screensaversModule.readIdleTimer === 'function') {
+      return screensaversModule.readIdleTimer(function (idleTimer) {
+        ssList.idleTimerMinutes = idleTimer;
+        ssList.idleTimerChoices = idleTimer !== null ? screensaversModule.IDLE_TIMER_CHOICES : null;
+        send(res, 200, JSON.stringify(ssList));
+      });
+    }
     return send(res, 200, JSON.stringify(ssList));
   }
 
@@ -483,7 +509,7 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
     return signalModule.read(function (r) { send(res, r.ok ? 200 : 503, JSON.stringify(r)); });
   }
   if (pathname === '/api/addons/scopes' && req.method === 'GET' && addonsModule && scopesModule && signalModule) {
-    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     var scopeAddon = u.query && typeof u.query.addon === 'string' ? u.query.addon : '';
     var scopeKind = u.query && typeof u.query.kind === 'string' ? u.query.kind : 'waveform';
     return addonsModule.allowed(scopeAddon, scopesModule.permissionFor(scopeKind), function (ok) {

@@ -76,6 +76,9 @@ function openScreenshotViewer(button) {
   if (screenshotListController) screenshotListController.abort();
   screenshotListController = null;
   screenshotViewerOpener = button;
+  const previews = readyScreenshots();
+  q('screenshot-nav').hidden = previews.length < 2;
+  q('screenshot-position').textContent = (previews.indexOf(button) + 1) + ' / ' + previews.length;
   q('screenshot-viewer-image').src = image.src;
   q('screenshot-viewer-image').alt = image.alt;
   q('screenshot-viewer').hidden = false;
@@ -93,9 +96,33 @@ function closeScreenshotViewer(resume = true) {
   if (resume) updateScreenshots();
 }
 
+function readyScreenshots() {
+  return Array.from(q('screenshots-gallery').querySelectorAll('img'))
+    .filter(image => image.complete && image.naturalWidth && !image.parentElement.disabled)
+    .map(image => image.parentElement);
+}
+
+function stepScreenshot(direction) {
+  const previews = readyScreenshots();
+  const index = previews.indexOf(screenshotViewerOpener);
+  if (index < 0 || previews.length < 2) return;
+  const focused = document.activeElement;
+  openScreenshotViewer(previews[(index + direction + previews.length) % previews.length]);
+  focused.focus();
+}
+
 function screenshotViewerKeys(event) {
   if (event.key === 'Escape') { event.preventDefault(); closeScreenshotViewer(); }
-  else if (event.key === 'Tab') { event.preventDefault(); q('screenshot-viewer-close').focus(); }
+  else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    stepScreenshot(event.key === 'ArrowLeft' ? -1 : 1);
+  } else if (event.key === 'Tab') {
+    event.preventDefault();
+    const buttons = [q('screenshot-viewer-close')];
+    if (!q('screenshot-nav').hidden) buttons.push(q('screenshot-prev'), q('screenshot-next'));
+    const index = buttons.indexOf(document.activeElement);
+    buttons[(index + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus();
+  }
 }
 
 async function fetchScreenshotImage(id, signal) {

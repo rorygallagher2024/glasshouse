@@ -122,7 +122,7 @@ function byId(list, id) { return list.filter(function (m) { return m.id === id; 
   env.files[path.join(APP, '.tvweb-screensaver')] = 'vitals';
   screensavers.restageScreensaver();
   var main = env.files[path.join(STAGE, 'qml', 'main.qml')];
-  assert.ok(/GlasshouseNowPlaying \{ anchors\.fill: parent; z: 1000001; feed: "http:\/\/127\.0\.0\.1:8123\/api\/nowplaying\?k=abc" \}\n\}\s*$/.test(main), 'the card last, with its address');
+  assert.ok(/GlasshouseNowPlaying \{ anchors\.fill: parent; z: 1000001; feed: "http:\/\/127\.0\.0\.1:8123\/api\/nowplaying" \}\n\}\s*$/.test(main), 'the card last, with its address');
   assert.ok(/Item \{/.test(env.files[path.join(STAGE, 'qml', 'GlasshouseNowPlaying.qml')] || ''), 'its component staged beside it');
   screensavers.init({
     luna: env.mockLuna,
@@ -392,6 +392,9 @@ function byId(list, id) { return list.filter(function (m) { return m.id === id; 
 // 14. XMLHttpRequest polling only Glasshouse's own local endpoints stays silent
 (function testLocalXhrCautions() {
   var qmlcheck = require('../server/lib/qmlcheck');
+  assert.deepEqual(qmlcheck.reaches(
+    'import QtQuick 2.0\nItem { property string u: "__TVWEB_CHOICE_URL__"; function f() { var x = new XMLHttpRequest(); x.open("GET", u); } }'
+  ), [], 'a saver asking for its own settings stays on the TV');
   assert.deepEqual(qmlcheck.reaches(
     'import QtQuick 2.4\nItem {\n  id: win\n  property string levelsUrl: "__TVWEB_AUDIO__"\n  function poll() {\n    var x = new XMLHttpRequest();\n    if (x.readyState !== XMLHttpRequest.DONE) return;\n    x.open("GET", win.levelsUrl);\n    x.send();\n  }\n}\n'
   ), [], 'XMLHttpRequest to a declared __TVWEB_AUDIO__ property is local');

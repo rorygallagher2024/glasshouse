@@ -25,6 +25,11 @@ These are kept in Glasshouse's folder only while you use the feature:
 * **Watch time**, for 13 months. **Clear history** on the Server tab deletes it.
 * **Daily backups**, for the last seven days.
 
+The Radio dashboard reads the current song from the TV’s memory. Opening the dashboard makes no extra connection to the station.
+
+[Temporary IPTV pause recordings](dashboard/iptv/watching.md#pause-live-tv)
+go on the USB stick and are cleared when the recording ends.
+
 ## Changes to how the TV runs
 
 Glasshouse makes these again each time the TV starts, and only for the features you switch on.
@@ -35,7 +40,7 @@ Glasshouse makes these again each time the TV starts, and only for the features 
 | **Glasshouse Home and launchers** | Open in place of LG's Home |
 | **Screen savers and No Signal screens** | Show in place of LG's |
 | **Hidden apps** | Are left out of the TV's list of apps |
-| **Remote buttons** | Are read by Glasshouse before LG |
+| **Remote buttons** | Are read by Glasshouse before LG. A Home Assistant mapping consumes the button and sends press or hold start/stop events over MQTT |
 | **Background services you switch off** | Are stopped, and stopped again if they come back |
 | **LG's updates, when blocked** | Can't reach LG, or start |
 | **Port 9998** | Is closed to your network. LG's developer mode leaves it open. |
@@ -46,13 +51,15 @@ Glasshouse makes these again each time the TV starts, and only for the features 
     | :-- | :-- |
     | **DNS for one app** | Changes the DNS servers that app sees |
     | **Sound system volume** | Asks the sound system for its volume over HDMI-CEC on supported TVs |
+    | **Volume buttons for a Sonos** | On webOS 5 and later, takes the remote's volume buttons before the TV does and changes the soundbar's volume over your network. Every other button still goes to the TV |
+    | **[Faster fullscreen switching](experimental.md#faster-fullscreen-switching)** | Shortens the transition for all fullscreen apps until switched off or Glasshouse stops |
     | **USB power** | Switches the sockets you chose off and on |
     | **Bluetooth off in standby** | Stops LG's Bluetooth service while the TV is off |
     | **Network time** | Sets the clock through the TV's own time service |
     | **Switch-off picture** | Shows Glasshouse's picture in place of LG's logo |
     | **Hidden input banner** | Stops LG's banner showing when you change input |
     | **120 frames a second** | [Experimental](120hz.md). Changes the running system's memory. |
-    | **Remote buttons on webOS 11** | On a few TVs, uses a changed copy of an LG library |
+    | **Remote buttons on webOS 11** | When **Full remote keys (webOS 11)** is switched on, uses Glasshouse's native key filter plugin with its config and socket in `/run/tvweb/keyfilter` (otherwise, a changed copy of an LG library on a few TVs) |
 
 ## Settings you change
 
@@ -84,7 +91,7 @@ Glasshouse answers on your own network, on port 8080. It connects out only for t
 | **Missing logos for the TV's own channels** | GitHub | When you switch it on, and for new channels |
 | **Weather from the internet** | Open-Meteo, with your place's coordinates | Every 30 minutes, while the screen is on |
 | **News** | The feeds you add | Every 10 minutes, while they show |
-| **Picture frame** | The museum or archive you pick | While it shows |
+| **Picture frame** | The museum or archive you pick, or your Immich server | While it shows |
 | **Recommended on Glasshouse Home** | The streaming apps' own servers, for pictures | While it shows |
 | **Wallpapers** | GitHub, or the video addresses you add | When you download a set, or while a video shows |
 | **Search on Glasshouse Home** | LG, and your Jellyfin servers | When you search |
@@ -107,5 +114,6 @@ Glasshouse answers on your own network, on port 8080. It connects out only for t
     | :-- | :-- |
     | **8081** | For up to ten minutes, while you type Home Assistant details on a phone |
     | **8082** | While **Share app icons** is on |
+    | **8083** | While **Show the sound system's volume** is on with a Sonos connected, for the soundbar only |
 
 [The full record](development/details/tv-changes.md) has every file, setting and service, and how each is undone.

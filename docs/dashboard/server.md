@@ -4,11 +4,13 @@ Glasshouse's own settings: updates, a password, backups, and options for develop
 
 ## General
 
-![General: the version, memory and uptime, Check now and the update switches beside the release notes, then This TV, Viewing and privacy, Backup, and About Glasshouse beside a wireframe glasshouse](../screenshots/server.png)
+![Server overview with the installed version, memory use and uptime above update settings and release notes](../screenshots/server.png)
 
 ### Glasshouse
 
-See which version you have, and what is new. **Check now** looks for an update, and **Install** appears when there is one.
+The overview shows the installed version, how much memory the Glasshouse server uses and how long it has been running. Uptime starts over when the server restarts, even if the TV stays on.
+
+**Check now** looks for an update. **Install** appears when one is available. The newest release summary opens first. Select another version to read its notes.
 
 | Setting | What it does |
 | :-- | :-- |
@@ -51,13 +53,17 @@ Forgotten the password? Switch it off on the TV, in the Glasshouse app under **S
     | Ad blocking, your hosts list and privacy choices that are off | Privacy choices that are on. Agree to those on the TV. |
     | Remote keys and Quick Access | Hidden system apps, and blocking TV updates |
     | Screen saver and its power off time | Hue Sync's settings |
-    | Glasshouse Home's layout | Which launcher you use, wallpapers, and IPTV playlists |
+    | Glasshouse Home's layout and the [Timeshift](iptv/watching.md#pause-live-tv) setting | The selected launcher, wallpapers, and IPTV playlists |
     | Saved web pages and add-on settings | The add-ons themselves |
+    | | Faster fullscreen switching, which depends on the exact TV software |
     | Logging, time server and daily update check | Password, port, tokens, MQTT and Home Assistant |
+    | | A new address to send logs to |
 
     Settings the other TV doesn't have are skipped, and the dashboard says how many.
 
 ### About Glasshouse {#about}
+
+**[Share compatibility report](metrics.md#system-info)** opens the same preview as Metrics → System info. It’s also available from **About** at the bottom of the dashboard.
 
 What Glasshouse stands for, with links to report a problem, the source code, the [privacy policy](../privacy-policy.md), the [licences](../licences.md) and [Buy me a coffee](https://buymeacoffee.com/rorygallagher2024).
 
@@ -91,5 +97,7 @@ The read-only token and SSH keys need a [token](../SECURITY.md#the-basics) set i
 > **Delete the key file** stops every SSH key at once. From the next restart, SSH then uses the password `alpine`, which everyone knows.
 
 ### Experimental features
+
+On TVs with verified software, **Faster fullscreen switching** lets the remote respond sooner when opening Home or changing apps.
 
 See [Experimental features](../experimental.md) and [120 frames a second](../120hz.md).

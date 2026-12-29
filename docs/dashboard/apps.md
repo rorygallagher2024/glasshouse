@@ -6,9 +6,11 @@ Install, update and remove apps, and stop the ones you don't use from taking up 
 
 ### Manage applications
 
-See every app you installed, with its size. **Launch** opens it on the TV and **Uninstall** removes it.
+See which apps are installed and which were running when the list loaded. Filter a long list by name, publisher or app ID. When the TV reports app sizes, choose **Largest first** to see what takes up the most space.
 
-![Manage applications, listing each installed app with its size and Launch and Uninstall buttons](../screenshots/apps-manage.png)
+Choose **Launch** (the play button on phones) to open an app on the TV. The bin button asks for confirmation before removing the app and its data.
+
+![Sample library with app sizes, running indicators and the Largest first option](../screenshots/apps-manage.png)
 
 LG's built-in apps can't be uninstalled, but you can [hide them](home/lg-home.md#hide-home-screen-system-apps).
 
@@ -47,7 +49,7 @@ Install an `.ipk` file from a link or from your computer.
 ![Install app from a URL or file while it is off, with the button that turns it on](../screenshots/apps-sideload.png)
 
 > [!WARNING]
-> An app from outside the catalog can do anything on the TV, so this is off until you switch it on.
+> An app from outside the catalog can do anything on the TV, so this is off until you switch it on. The TV then asks, and you allow it there with the remote.
 
 ## Background
 

@@ -78,18 +78,32 @@ fs.writeFileSync(path.join(userRoot, 'mm-saver', 'saver.json'), JSON.stringify({
 fs.writeFileSync(path.join(userRoot, 'mm-saver', 'main.qml'),
   'import QtQuick 2.4\nimport QtMultimedia 5.6\nItem {}\n', 'utf8');
 
-// Community web saver (ineligible)
+// Community web saver with no video (HTML comment must be ignored; ineligible as fallback AND does not trigger fallback)
 mkdirpLocal(path.join(userRoot, 'web-saver', 'web'));
 fs.writeFileSync(path.join(userRoot, 'web-saver', 'saver.json'), JSON.stringify({
   manifest: 1,
   version: '1.0.0',
   name: 'Web Saver',
-  description: 'A web saver.',
+  description: 'A non-video web saver.',
   runtime: 'web',
   main: 'web/index.html',
   uses: []
 }), 'utf8');
-fs.writeFileSync(path.join(userRoot, 'web-saver', 'web', 'index.html'), '<html></html>', 'utf8');
+fs.writeFileSync(path.join(userRoot, 'web-saver', 'web', 'index.html'), '<html><!-- <video src="ignored.mp4"></video> --><canvas></canvas></html>', 'utf8');
+
+// Community web saver with a real <video> element (ineligible as fallback, DOES trigger fallback)
+mkdirpLocal(path.join(userRoot, 'web-video', 'web'));
+fs.writeFileSync(path.join(userRoot, 'web-video', 'saver.json'), JSON.stringify({
+  manifest: 1,
+  version: '1.0.0',
+  name: 'Web Video',
+  description: 'A web saver that creates a video element.',
+  runtime: 'web',
+  main: 'web/index.html',
+  uses: []
+}), 'utf8');
+fs.writeFileSync(path.join(userRoot, 'web-video', 'web', 'index.html'),
+  '<html><script>var v = document.createElement(\'video\');</script></html>', 'utf8');
 
 // Problematic community QML saver (ineligible)
 mkdirpLocal(path.join(userRoot, 'broken'));
@@ -241,9 +255,12 @@ function resetScreensavers(extra) {
     videoFallbackFile: fallbackFile,
     fallbackPidFile: pidFile,
     videoFallbackPollMs: 15000,
+    fallbackConfirmMs: 0,
     spawnFallback: function (mainQml, env) {
       var proc = makeProc(nextPid++);
-      spawned.push({ mainQml: mainQml, env: env, proc: proc, qml: realReadFileSync(mainQml, 'utf8') });
+      var wrappedPath = path.join(path.dirname(mainQml), 'glasshouse-saver.qml');
+      var wrappedQml = realExistsSync(wrappedPath) ? realReadFileSync(wrappedPath, 'utf8') : '';
+      spawned.push({ mainQml: mainQml, env: env, proc: proc, qml: realReadFileSync(mainQml, 'utf8'), wrappedQml: wrappedQml });
       return proc;
     },
     watchKeys: function (on) { watchKeysCalls.push(on); },
@@ -343,8 +360,16 @@ try {
   var s0 = spawned[0];
   assert.strictEqual(s0.mainQml.indexOf(fallbackDir), 0, 'staged in dedicated fallbackDir');
   assert.strictEqual(s0.mainQml.indexOf(path.join('/var/lib/tvweb', 'screensaver') + path.sep), -1, 'never staged in SCREENSAVER_DIR');
-  assert.ok(s0.qml.indexOf('windowType: "_WEBOS_WINDOW_TYPE_SCREENSAVER"') !== -1, 'windowType stays SCREENSAVER above com.webos.app.screensaver');
-  assert.ok(s0.qml.indexOf('appId: "com.tvweb.saverfallback"') !== -1, 'appId rewritten to com.tvweb.saverfallback');
+  assert.ok(s0.qml.indexOf('Qt.createComponent("glasshouse-saver.qml")') !== -1, 'main.qml is the watchdog wrapper');
+  assert.ok(s0.qml.indexOf('if (!saver) Qt.quit();') !== -1, 'wrapper quits immediately on load error');
+  assert.ok(s0.qml.indexOf('misses >= 4') !== -1 && s0.qml.indexOf('interval: 10000') !== -1, 'wrapper has ~40 s heartbeat watchdog');
+  assert.ok(s0.qml.indexOf('/api/screensaver/fallback-alive?id=') !== -1, 'wrapper polls fallback-alive');
+  var tokMatch = /\/api\/screensaver\/fallback-alive\?id=([a-f0-9]+)/.exec(s0.qml);
+  assert.ok(tokMatch, 'session token embedded in aliveUrl');
+  assert.deepEqual(screensavers.fallbackAlive(tokMatch[1]), { ok: true, active: true }, 'fallbackAlive true while running');
+  assert.deepEqual(screensavers.fallbackAlive('wrong-token'), { ok: true, active: false }, 'fallbackAlive false for wrong token');
+  assert.ok(s0.wrappedQml.indexOf('windowType: "_WEBOS_WINDOW_TYPE_SCREENSAVER"') !== -1, 'windowType stays SCREENSAVER above com.webos.app.screensaver');
+  assert.ok(s0.wrappedQml.indexOf('appId: "com.tvweb.saverfallback"') !== -1, 'appId rewritten to com.tvweb.saverfallback');
   assert.ok(realExistsSync(pidFile), 'PID file written');
   assert.strictEqual(fakeExecCalls.length, 0, 'no mount/umount/initctl executed');
   assert.ok(lunaCalls.every(function (c) {
@@ -367,6 +392,7 @@ try {
   pipelines = noBusy;
   clock.tick(15000);
   assert.strictEqual(s0.proc.killed, 'SIGTERM', 'server poll closes fallback when VDEC released');
+  assert.deepEqual(screensavers.fallbackAlive(tokMatch[1]), { ok: true, active: false }, 'fallbackAlive false after close');
   assert.ok(!realExistsSync(pidFile), 'PID file removed on close');
   assert.ok(!realExistsSync(fallbackDir), 'fallback dir removed on close');
 
@@ -437,8 +463,8 @@ try {
   tvState = 'Screen Saver';
   screensavers.onPowerChange(tvState);
   assert.strictEqual(spawned.length, 1);
-  assert.ok(spawned[0].qml.indexOf('appId: "com.tvweb.saverfallback"') !== -1);
-  assert.ok(spawned[0].qml.indexOf('windowType: "_WEBOS_WINDOW_TYPE_SCREENSAVER"') !== -1);
+  assert.ok(spawned[0].wrappedQml.indexOf('appId: "com.tvweb.saverfallback"') !== -1);
+  assert.ok(spawned[0].wrappedQml.indexOf('windowType: "_WEBOS_WINDOW_TYPE_SCREENSAVER"') !== -1);
 
   // 11. Built-in saver with choices (e.g. news) uses default choice, not staged marker
   resetScreensavers();
@@ -447,7 +473,7 @@ try {
   tvState = 'Screen Saver';
   screensavers.onPowerChange(tvState);
   assert.strictEqual(spawned.length, 1);
-  assert.ok(spawned[0].qml.indexOf('__TVWEB_CHOICE__') === -1, 'choice placeholder replaced with default');
+  assert.ok(spawned[0].wrappedQml.indexOf('__TVWEB_CHOICE__') === -1, 'choice placeholder replaced with default');
 
   // 12. video/web/index.html logic: never loads video while busy, hides UI on fallback, stays paused on null
   var html = realReadFileSync(path.join(__dirname, '..', 'server', 'assets', 'screensavers', 'video', 'web', 'index.html'), 'utf8');
@@ -513,7 +539,25 @@ try {
   assert.strictEqual(getEl('video').loads, 0, 'busy:null keeps video unloaded while usingFallback');
   assert.strictEqual(getEl('topbar').style.visibility, 'hidden', 'UI stays hidden on busy:null while usingFallback');
 
-  // Next poll returns busy:true, fallback:false -> #1599 HTML Clock visible, still no video
+  // Next poll returns null with fallback:false -> clock reappears while staying paused (no play())
+  var retry1b = timers.filter(function (t) { return !t.cleared && t.ms === 15000; }).pop();
+  retry1b.fn();
+  var busyReq2b = pendingXhr.filter(function (x) { return x.url === 'http://127.0.0.1/busy'; }).pop();
+  busyReq2b.readyState = 4;
+  busyReq2b.responseText = JSON.stringify({ ok: true, busy: null, fallback: false });
+  busyReq2b.onreadystatechange();
+  assert.strictEqual(getEl('video').loads, 0, 'busy:null keeps video unloaded');
+  assert.strictEqual(getEl('topbar').style.visibility, '', 'clock restored when busy:null carries fallback:false');
+
+  // Re-enter usingFallback, then busy:true fallback:false -> #1599 HTML Clock visible, still no video
+  var retry1c = timers.filter(function (t) { return !t.cleared && t.ms === 15000; }).pop();
+  retry1c.fn();
+  var busyReq2c = pendingXhr.filter(function (x) { return x.url === 'http://127.0.0.1/busy'; }).pop();
+  busyReq2c.readyState = 4;
+  busyReq2c.responseText = JSON.stringify({ ok: true, busy: true, fallback: true });
+  busyReq2c.onreadystatechange();
+  assert.strictEqual(getEl('topbar').style.visibility, 'hidden');
+
   var retry2 = timers.filter(function (t) { return !t.cleared && t.ms === 15000; }).pop();
   retry2.fn();
   var busyReq3 = pendingXhr.filter(function (x) { return x.url === 'http://127.0.0.1/busy'; }).pop();
@@ -617,6 +661,92 @@ try {
   clock.tick(500);
   assert.strictEqual(launchRes && launchRes.ok, true, 'trigger launched screen saver app');
   assert.strictEqual(spawned.length, 1, 'trigger started fallback overlay for busy fromApp video saver');
+
+  // 17. Token included in aliveUrl; closeFallback export closes cleanly; web.enabled:false disables URL
+  stagedMarker = 'video';
+  resetScreensavers({ config: { allowControl: true, port: 8099, token: 'secret-tok' } });
+  screensavers.setVideoFallback('user-calm', function (r) { assert.strictEqual(r.ok, true); });
+  pipelines = kodiBusy;
+  tvState = 'Screen Saver';
+  screensavers.onPowerChange(tvState);
+  assert.strictEqual(spawned.length, 1);
+  assert.ok(spawned[0].qml.indexOf('http://127.0.0.1:8099/api/screensaver/fallback-alive?id=') !== -1, 'uses configured port');
+  assert.ok(spawned[0].qml.indexOf('&k=secret-tok') !== -1, 'includes auth token in aliveUrl');
+  screensavers.closeFallback();
+  assert.strictEqual(spawned[0].proc.killed, 'SIGTERM', 'exported closeFallback stops fallback process');
+
+  // 18. Confirm window & fallbackFailedId prevent black screen and crash loops
+  resetScreensavers({ fallbackConfirmMs: 800 });
+  screensavers.setVideoFallback('user-calm', function (r) { assert.strictEqual(r.ok, true); });
+  pipelines = kodiBusy;
+  tvState = 'Screen Saver';
+  screensavers.onPowerChange(tvState);
+  // First close the auto-started fallback, then test videoBusyForSaver starting a crashing child
+  screensavers.closeFallback();
+  spawned = [];
+  var crashRes = null;
+  var crashRes2 = null;
+  screensavers.videoBusyForSaver(function (r) { crashRes = r; });
+  screensavers.videoBusyForSaver(function (r) { crashRes2 = r; });
+  assert.strictEqual(spawned.length, 1);
+  assert.strictEqual(crashRes, null, 'waits during confirm window before reporting fallback:true');
+  assert.strictEqual(crashRes2, null, 'second caller also waits during confirm window');
+  spawned[0].proc.emit('exit', 1);
+  assert.deepEqual([crashRes && crashRes.busy, crashRes && crashRes.fallback], [true, false], 'early exit replies fallback:false immediately');
+  assert.deepEqual([crashRes2 && crashRes2.busy, crashRes2 && crashRes2.fallback], [true, false], 'second caller also receives fallback:false on early exit');
+  // Next poll must NOT respawn the failed saver during this screen saver session
+  var retryCrash = null;
+  screensavers.videoBusyForSaver(function (r) { retryCrash = r; });
+  assert.strictEqual(spawned.length, 1, 'fallbackFailedId prevents crash loop');
+  assert.strictEqual(retryCrash.fallback, false);
+  // Clearing via busy:false lets a future pause retry
+  pipelines = noBusy;
+  screensavers.videoBusyForSaver(function () {});
+  pipelines = kodiBusy;
+  var retryAfterFree = null;
+  screensavers.videoBusyForSaver(function (r) { retryAfterFree = r; });
+  assert.strictEqual(spawned.length, 2, 'busy:false clears fallbackFailedId');
+  clock.tick(800);
+  assert.strictEqual(retryAfterFree && retryAfterFree.fallback, true, 'surviving confirm window replies fallback:true');
+  // Exiting to Active and changing fallback also reset fallbackFailedId
+  spawned[1].proc.emit('exit', 1);
+  tvState = 'Active';
+  screensavers.onPowerChange(tvState);
+  tvState = 'Screen Saver';
+  screensavers.onPowerChange(tvState);
+  assert.strictEqual(spawned.length, 3, 'leaving Screen Saver clears fallbackFailedId');
+  spawned[2].proc.emit('exit', 1);
+  screensavers.setVideoFallback('starfield', function (r) { assert.strictEqual(r.ok, true); });
+  assert.strictEqual(spawned.length, 4, 'setVideoFallback clears fallbackFailedId');
+
+  // 19. Non-video web savers do NOT trigger fallback; video web savers (createElement('video')) DO
+  stagedMarker = 'user-web-saver';
+  resetScreensavers();
+  screensavers.setVideoFallback('starfield', function (r) { assert.strictEqual(r.ok, true); });
+  assert.strictEqual(screensavers.screensaverList().videoFallbackSupported, false, 'non-video web saver (HTML comment ignored) hides Fallback');
+  pipelines = kodiBusy;
+  tvState = 'Screen Saver';
+  screensavers.onPowerChange(tvState);
+  assert.strictEqual(spawned.length, 0, 'non-video web saver never spawns fallback overlay');
+
+  stagedMarker = 'user-web-video';
+  resetScreensavers();
+  screensavers.setVideoFallback('starfield', function (r) { assert.strictEqual(r.ok, true); });
+  assert.strictEqual(screensavers.screensaverList().videoFallbackSupported, true, 'web saver using createElement(video) sets videoFallbackSupported');
+  pipelines = kodiBusy;
+  tvState = 'Screen Saver';
+  screensavers.onPowerChange(tvState);
+  assert.strictEqual(spawned.length, 1, 'web saver using createElement(video) spawns fallback overlay when busy');
+
+  // 20. wrapper QML stays disabled when web.enabled === false
+  stagedMarker = 'video';
+  resetScreensavers({ config: { allowControl: true, web: { enabled: false } } });
+  screensavers.setVideoFallback('user-calm', function (r) { assert.strictEqual(r.ok, true); });
+  pipelines = kodiBusy;
+  tvState = 'Screen Saver';
+  screensavers.onPowerChange(tvState);
+  assert.strictEqual(spawned.length, 1);
+  assert.ok(spawned[0].qml.indexOf('property string aliveUrl: ""') !== -1, 'no HTTP watchdog URL when web.enabled is false');
 
   cleanup();
   console.log('ALL test-screensaver-video-fallback.js assertions passed!');

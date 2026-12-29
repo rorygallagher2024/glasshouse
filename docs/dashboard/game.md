@@ -2,7 +2,7 @@
 
 See a game's frame rate, and change LG's Game Optimizer settings. The tab shows on TVs that have the Game Optimizer.
 
-![Game tab: live frame rate and VRR type beside the Game Optimizer settings, and the frame rate history below](../screenshots/game.png)
+![Game tab: live frame rate and VRR type beside the frame rate history, with Game Optimizer settings below](../screenshots/game.png)
 
 *With example frame rates.*
 

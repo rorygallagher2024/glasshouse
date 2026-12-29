@@ -43,7 +43,7 @@ Every control and reading the TV adds to Home Assistant. Names start with your T
 | `text` | `text.lg_tv_keyboard_text` | Keyboard Text | Types up to 100 characters into the text field on screen. Home Assistant keeps no record of them |
 | `button` | `button.lg_tv_keyboard_enter` | Keyboard Enter | Presses Enter in the focused text field |
 | `button` | `button.lg_tv_keyboard_backspace` | Keyboard Backspace | Deletes one character in the focused text field |
-| `event` | `event.lg_tv_remote_button` | Remote Button | Fires when a colour, channel, streaming or voice button is pressed. See [Remote buttons](HOME-ASSISTANT-REMOTE-BUTTONS.md) |
+| `event` | `event.lg_tv_remote_button` | Remote Button | Reports button presses and mapped `press`, `hold_start` and `hold_stop` actions. See [Remote buttons](HOME-ASSISTANT-REMOTE-BUTTONS.md) |
 | `event` | `event.lg_tv_question_answer` | Question Answer | Fires with the answer to a [question](ha/messages.md#ask-a-question) |
 | `event` | `event.lg_tv_camera_answer` | Camera Answer | Fires when a [camera card](ha/cameras.md#the-answers) closes |
 | `button` | `button.lg_tv_play` | Play | Resume media playback |
@@ -115,7 +115,7 @@ The HDMI readings appear only on TVs that report them. An HDMI 2.0 TV, such as a
 
 | Domain | Entity ID | Name | Description |
 | :--- | :--- | :--- | :--- |
-| `sensor` | `sensor.lg_tv_remote_battery` | Magic Remote Battery | Magic Remote battery (`%`), read at most once an hour. webOS 4, 9 and 10 only |
+| `sensor` | `sensor.lg_tv_remote_battery` | Magic Remote Battery | Magic Remote battery (`%`), read at most once an hour. webOS 4, 9, 10 and 11 only |
 | `sensor` | `sensor.lg_tv_soc_architecture` | SoC Architecture | Processor platform (e.g. `Alpha 9 Gen 5 (O22)`) |
 | `sensor` | `sensor.lg_tv_oled_cell_type` | OLED Cell ID | Panel silicon cell identification (e.g. `08/00/1/03`) |
 | `sensor` | `sensor.lg_tv_tcon_firmware` | TCON Firmware | Timing Controller FPGA firmware version |

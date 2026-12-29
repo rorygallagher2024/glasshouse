@@ -151,6 +151,7 @@ function renderUpdate(d) {
     });
   }
 
+  q('exp-tilehiding-row').hidden = d.allowTileHiding === null;
   if (typeof d.allowTileHiding === 'boolean') {
     updateToggle('exp-tilehiding', {
       cls: d.allowTileHiding ? 'good' : 'idle',
@@ -229,7 +230,31 @@ function renderUpdate(d) {
     }
   }
 
+  const nkfRow = q('exp-nativekeyfilter-row');
+  if (nkfRow) {
+    nkfRow.hidden = typeof d.allowNativeKeyFilter !== 'boolean';
+    if (!nkfRow.hidden) {
+      updateToggle('exp-nativekeyfilter', {
+        cls: d.allowNativeKeyFilter ? 'good' : 'idle',
+        label: d.allowNativeKeyFilter ? t('common.on', 'On') : t('common.off', 'Off'),
+        on: d.allowNativeKeyFilter,
+        disabled: !d.writable
+      });
+    }
+  }
+
   renderExpFast(d.screen120, d.writable);
+
+  const fullRow = q('exp-fullscreen-row');
+  if (fullRow) {
+    fullRow.hidden = typeof d.fastFullscreen !== 'boolean';
+    if (!fullRow.hidden) updateToggle('exp-fullscreen', {
+      cls: d.fastFullscreen ? 'good' : 'idle',
+      label: d.fastFullscreen ? t('common.on', 'On') : t('common.off', 'Off'),
+      on: d.fastFullscreen,
+      disabled: !d.writable || changingFullscreen
+    });
+  }
 
   const pbRow = q('exp-palmbus-row');
   if (pbRow) {
@@ -331,11 +356,11 @@ function renderWhatsNew(d) {
   const tag = r => r.tag === 'new' ? `<span class="app-badge warn">${esc(t('server.notes.new', 'New'))}</span>`
     : r.tag === 'installed' ? `<span class="app-badge good">${esc(t('community.installed', 'Installed'))}</span>` : '';
   setNotesHtml(box, `<div class="upd-new-h">${esc(t('server.releaseNotes', 'Release notes'))}</div>` +
-    list.map(r => `<div class="upd-new-r${r.tag ? ' ' + r.tag : ''}">
-      <div class="upd-new-top"><span class="upd-new-v">v${esc(r.version)}</span>${tag(r)}</div>
+    list.map((r, i) => `<details class="upd-new-r${r.tag ? ' ' + r.tag : ''}"${i === 0 ? ' open' : ''}>
+      <summary class="upd-new-top"><span class="upd-new-v">v${esc(r.version)}</span>${tag(r)}</summary>
       <p>${esc(r.summary)}</p>
       ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(t('server.fullNotes', 'Full release notes'))}</a>` : ''}
-    </div>`).join('') +
+    </details>`).join('') +
     `<div class="upd-new-more">` + (more ? `<a href="${esc(REPO + '/releases')}" target="_blank" rel="noopener">${esc(more === 1
       ? t('server.whatsNew.moreOne', 'And 1 more release')
       : t('server.whatsNew.more', 'And {n} more releases', { n: more }))}</a>`
@@ -357,14 +382,15 @@ function renderServerHealth(dm) {
     row.hidden = true;
     return;
   }
-  row.hidden = false;
+  row.hidden = !dm.rss && dm.uptime == null;
   const bMem = q('server-badge-mem');
   const bUp = q('server-badge-uptime');
 
   if (bMem) {
     if (dm.rss) {
       const rssMb = Math.round(dm.rss / 1048576);
-      bMem.textContent = t('server.health.memory', '{n} MB of memory', { n: rssMb });
+      q('server-rss').textContent = rssMb + ' MB';
+      q('server-rss').setAttribute('aria-label', t('server.health.memory', '{n} MB of memory', { n: rssMb }));
       bMem.title = t('server.health.memTooltip', 'Memory (RSS)');
       bMem.hidden = false;
     } else {
@@ -379,7 +405,8 @@ function renderServerHealth(dm) {
       const upStr = dd ? t('metrics.uptime.days', '{d}d {h}h {m}m', { d: dd, h: hh, m: mm })
         : (hh ? t('metrics.uptime.hours', '{h}h {m}m', { h: hh, m: mm })
         : t('server.health.uptimeMins', '{m}m', { m: mm || 1 }));
-      bUp.textContent = t('server.health.running', 'Running for {time}', { time: upStr });
+      q('server-uptime').textContent = upStr;
+      q('server-uptime').setAttribute('aria-label', t('server.health.running', 'Running for {time}', { time: upStr }));
       bUp.title = t('server.health.uptimeTooltip', 'Process uptime');
       bUp.hidden = false;
     } else {
@@ -991,6 +1018,7 @@ async function restoreBackupData(b) {
     const apps = d.apps || {};
     if ((apps.toInstall || []).length) text += ' ' + t('server.backup.appsToInstall', '{count} apps from the backup can be installed from the Apps tab.', { count: apps.toInstall.length });
     if ((apps.manual || []).length) text += ' ' + t('server.backup.appsManual', 'Not in the Homebrew Channel catalog, to install by hand: {names}.', { names: apps.manual.map(a => a.title).join(', ') });
+    if (d.logsLeft) text += ' ' + t('server.backup.logsLeft', 'Log forwarding was left as it is here. It is set on the Tools tab.');
     if (d.restart) text += ' ' + t('server.backup.restarting', 'Glasshouse restarts to apply its own settings.');
     backupMessage(text);
   } catch (e) {
@@ -1057,6 +1085,14 @@ async function toggleExpScreensaver() {
   if (r && r.ok) renderUpdate(r); else loadUpdate();
 }
 
+async function toggleExpNativeKeyFilter() {
+  const b = q('exp-nativekeyfilter'), on = !b.dataset.on;
+  if (on && !confirm(t('server.experimental.nativeKeyFilter.confirm', 'Switch on the native remote key filter for webOS 11? It has been tried on one TV so far, and a problem here can affect most of the remote.'))) return;
+  b.disabled = true;
+  const r = await sendCommand('setNativeKeyFilterAllowed', on);
+  if (r && r.ok) renderUpdate(r); else loadUpdate();
+}
+
 // 120 frames a second (lib/fastscreen.js): only on a TV it was found possible on.
 function renderExpFast(fast, writable) {
   const row = q('exp-fast-row'), note = q('exp-fast-note');
@@ -1082,6 +1118,17 @@ async function toggleExpFast() {
   if (on && !confirm(t('server.experimental.fast.confirm', 'Switch on 120 frames a second? It has been tried on few TVs so far. If anything goes wrong, restart the TV.'))) return;
   b.disabled = true;
   const r = await sendCommand('setScreen120Hz', on);
+  if (r && r.ok) renderUpdate(r); else loadUpdate();
+}
+
+let changingFullscreen = false;
+async function toggleFastFullscreen() {
+  const b = q('exp-fullscreen');
+  if (changingFullscreen) return;
+  changingFullscreen = true;
+  b.disabled = true;
+  const r = await sendCommand('setFastFullscreen', !b.dataset.on, b);
+  changingFullscreen = false;
   if (r && r.ok) renderUpdate(r); else loadUpdate();
 }
 

@@ -31,6 +31,12 @@ var CATALOG = [
     bin: 'uploadd',
     title: msg('srv.service.uploadd', 'Telemetry & Diagnostics Uploader'),
     unit: 'uploadd.service',
+    /*
+     * On webOS 10 and 11, com.palm.uploadd.service is Type=dynamic, so ls-hubd
+     * spawns uploadd on demand even with uploadd.service masked. Where
+     * run-service reads LG's block list it is held down on it.
+     */
+    blockedHelpers: ['com.palm.uploadd'],
     upstart: 'uploadd',
     badge: msg('srv.service.badge.telemetry', 'Telemetry'),
     desc: msg('srv.service.uploadd.desc', 'Uploads crash logs, diagnostic traces, and usage telemetry to LG servers.')
@@ -81,12 +87,13 @@ var CATALOG = [
    */
   {
     id: 'livepick',
-    bin: 'livepick',
+    bins: ['livepick', 'livepick-plus'],
     title: msg('srv.service.livepick', 'Live Pick'),
     unit: null,
     upstart: null,
-    stub: '/usr/sbin/livepick',
-    startCall: 'com.webos.service.livepick/wakeup',
+    // webOS 11 ships /usr/sbin/livepick-plus (com.webos.service.livepickplus) in place of /usr/sbin/livepick.
+    stubs: ['/usr/sbin/livepick', '/usr/sbin/livepick-plus'],
+    startCalls: { '/usr/sbin/livepick': 'com.webos.service.livepick/wakeup' },
     badge: msg('srv.service.badge.ram', '{mb} MB RAM', { mb: '6.8' }),
     desc: msg('srv.service.livepick.desc', 'Finds the people, places and products on screen for LG\'s Who.Where.What? Off, that stops working.')
   },
@@ -133,7 +140,7 @@ var CATALOG = [
    * targets (verified on a C2, webOS 9.2.2: 1.2 + 3.6 + 0.5 MB). Stopping them
    * mid-session also stops the Type=dynamic voice helpers they spawn under
    * ls-hubd (voiceinput_sound, voiceinput_preprocessor, voiceinput_hidraw,
-   * voiceinput_network, voiceclick — another ~24.5 MB RSS on C2, including the
+   * voiceinput_network, voiceclick - another ~24.5 MB RSS on C2, including the
    * open /dev/hidraw0 handle). Masks and stops whichever of the three units
    * exist on the TV; shares voiceconductor.service safely with Remote keys'
    * hidden voiceconductor entry on webOS 11 (#1797).
@@ -400,7 +407,26 @@ function syncBlockedHelpers(item, off) {
 }
 
 function stubFile() { return path.join(stateDir, 'service-stub'); }
-function stubTarget(item) { return stubRoot + item.stub; }
+function hasStub(item) { return !!(item && (item.stub || (Array.isArray(item.stubs) && item.stubs.length))); }
+function stubPaths(item) {
+  if (!item) return [];
+  if (Array.isArray(item.stubs)) return item.stubs;
+  return item.stub ? [item.stub] : [];
+}
+// The program path present on this TV, or the first declared when none exists.
+function stubPath(item) {
+  var paths = stubPaths(item);
+  for (var i = 0; i < paths.length; i++) {
+    if (fs.existsSync(stubRoot + paths[i])) return paths[i];
+  }
+  return paths[0] || '';
+}
+function stubTarget(item) { return stubRoot + stubPath(item); }
+function startCallFor(item) {
+  if (!item) return null;
+  if (item.startCalls) return item.startCalls[stubPath(item)] || null;
+  return item.startCall || null;
+}
 
 function isStubbed(item) {
   var text = '';
@@ -567,7 +593,11 @@ function switchStubUnits(item, disabled, cb) {
 
 // For the uninstall: the paths a stub may be mounted on.
 function stubTargets() {
-  return CATALOG.filter(function (item) { return item.stub; }).map(stubTarget);
+  var out = [];
+  CATALOG.forEach(function (item) {
+    stubPaths(item).forEach(function (p) { out.push(stubRoot + p); });
+  });
+  return out;
 }
 
 // The processes running, by program name, from each one's executable.
@@ -598,7 +628,7 @@ function enforce() {
   if (!disabled.length) return;
   var procs = runningPrograms(), systemctl = getSystemctl(), initctl = getInitctl();
   CATALOG.forEach(function (item) {
-    if (item.stub && disabled.indexOf(item.id) !== -1 && fs.existsSync(stubTarget(item)) && !isStubbed(item)) {
+    if (hasStub(item) && disabled.indexOf(item.id) !== -1 && fs.existsSync(stubTarget(item)) && !isStubbed(item)) {
       console.log('services: ' + item.id + ' was not held down while switched off, holding it');
       return stub(item, function () {});
     }
@@ -741,9 +771,11 @@ function syncBootScript(disabledList) {
     '('
   ];
   CATALOG.forEach(function (item) {
-    if (!item.stub || disabledList.indexOf(item.id) === -1) return;
-    var target = stubTarget(item);
-    lines.push('[ -e "' + target + '" ] && [ -x "' + stubFile() + '" ] && ! grep -q " ' + target + ' " /proc/mounts && mount --bind "' + stubFile() + '" "' + target + '"');
+    if (!hasStub(item) || disabledList.indexOf(item.id) === -1) return;
+    stubPaths(item).forEach(function (p) {
+      var target = stubRoot + p;
+      lines.push('[ -e "' + target + '" ] && [ -x "' + stubFile() + '" ] && ! grep -q " ' + target + ' " /proc/mounts && mount --bind "' + stubFile() + '" "' + target + '"');
+    });
     // One already running is ended at once, before the slow reload below.
     if (Array.isArray(item.bins)) lines.push('killall -q ' + item.bins.map(function (b) { return '"' + b + '"'; }).join(' ') + ' 2>/dev/null');
   });
@@ -773,9 +805,7 @@ function syncBootScript(disabledList) {
         // Not waited for: one that ignores SIGTERM held the rest back for systemd's 90 s.
         stops.push('  systemctl stop --no-block "' + units[u] + '" 2>/dev/null');
       }
-      if (Array.isArray(item.bins)) {
-        binList(item).forEach(function (bin) { if (helpers.indexOf(bin) === -1) helpers.push(bin); });
-      }
+      binList(item).forEach(function (bin) { if (helpers.indexOf(bin) === -1) helpers.push(bin); });
       if (item.upstart) {
         upstartJobs.push(item.upstart);
       }
@@ -820,7 +850,7 @@ function syncBootScript(disabledList) {
 }
 
 function serviceExists(item, systemctl, initctl) {
-  if (item.stub) return fs.existsSync(stubTarget(item));
+  if (hasStub(item)) return fs.existsSync(stubTarget(item));
   if (item.blocked) {
     return fs.existsSync(stubRoot + RUN_SERVICE) && fs.existsSync(stubRoot + SERVICE_FILES + item.blocked + '.service');
   }
@@ -863,7 +893,7 @@ function init(options) {
   var disabled = readDisabledList();
   // A stubbed entry no longer offered is put back, as a retired unit is unmasked below.
   CATALOG.forEach(function (item) {
-    if (item.retired && item.stub && (disabled.indexOf(item.id) !== -1 || isStubbed(item))) {
+    if (item.retired && hasStub(item) && (disabled.indexOf(item.id) !== -1 || isStubbed(item))) {
       unstub(item, function (ok) { if (ok) console.log('services: ' + item.id + ' put back, as it is no longer offered'); });
     }
   });
@@ -880,7 +910,7 @@ function init(options) {
   // Written again at each start, so a hook from an earlier release takes this one's form.
   syncBootScript(disabled);
   CATALOG.forEach(function (item) {
-    if (item.stub && disabled.indexOf(item.id) !== -1 && fs.existsSync(stubTarget(item))) stub(item, function () {});
+    if (hasStub(item) && disabled.indexOf(item.id) !== -1 && fs.existsSync(stubTarget(item))) stub(item, function () {});
     // Kept on LG's list, should anything have taken it off.
     if (item.blocked && disabled.indexOf(item.id) !== -1 && serviceExists(item) && !isBlocked(item)) {
       if (setBlocked([item.blocked], true)) stopPrograms(item, function () {});
@@ -937,7 +967,7 @@ function getServices(cb) {
   var systemctl = getSystemctl();
   var initctl = getInitctl();
 
-  var stubbable = CATALOG.some(function (item) { return (item.stub || item.blocked) && !item.hidden && serviceExists(item); });
+  var stubbable = CATALOG.some(function (item) { return (hasStub(item) || item.blocked) && !item.hidden && serviceExists(item); });
   if (!systemctl && !initctl && !stubbable) {
     return cb({ ok: true, supported: false, services: [] });
   }
@@ -953,7 +983,7 @@ function getServices(cb) {
         title: item.title,
         badge: item.badge,
         desc: item.desc,
-        unit: targetUnits(item).join(', ') || item.upstart || binList(item)[0] || '',
+        unit: targetUnits(item).join(', ') || item.upstart || (hasStub(item) ? path.basename(stubPath(item)) : binList(item)[0]) || '',
         disabled: disabledList.indexOf(item.id) !== -1,
         running: false
       });
@@ -1027,7 +1057,7 @@ function switchService(id, disabled, cb, hiddenToo) {
 
   var systemctl = getSystemctl();
   var initctl = getInitctl();
-  if (!systemctl && !initctl && !catItem.stub && !catItem.blocked) {
+  if (!systemctl && !initctl && !hasStub(catItem) && !catItem.blocked) {
     return cb({ ok: false, error: msg('srv.service.unsupported', 'Service management is not supported on this platform') });
   }
 
@@ -1049,12 +1079,13 @@ function switchService(id, disabled, cb, hiddenToo) {
     if (!disabled) return cb({ ok: true, id: id, disabled: false, running: false });
     return stopPrograms(catItem, function () { cb({ ok: true, id: id, disabled: true, running: false }); });
   }
-  if (catItem.stub) {
+  if (hasStub(catItem)) {
     return (disabled ? stub : unstub)(catItem, function (ok) {
       if (!ok) return cb({ ok: false, error: msg('srv.service.stubFailed', 'The TV did not allow the change') });
       switchStubUnits(catItem, !!disabled, function () {
-        if (disabled || !catItem.startCall || !lunaFn) return cb({ ok: true, id: id, disabled: !!disabled, running: false });
-        lunaFn(catItem.startCall, {}, function () { cb({ ok: true, id: id, disabled: false, running: false }); });
+        var call = startCallFor(catItem);
+        if (disabled || !call || !lunaFn) return cb({ ok: true, id: id, disabled: !!disabled, running: false });
+        lunaFn(call, {}, function () { cb({ ok: true, id: id, disabled: false, running: false }); });
       });
     });
   } else if (systemctl && unitList(catItem).length) {
@@ -1130,7 +1161,7 @@ function applyKept(cb, restart) {
   if (!systemctl) return cb();
   var kept = keptUnits(), start = [], stop = [], stopItems = [];
   CATALOG.forEach(function (item) {
-    if (list.indexOf(item.id) === -1 || item.stub || item.blocked || !unitList(item).length) return;
+    if (list.indexOf(item.id) === -1 || hasStub(item) || item.blocked || !unitList(item).length) return;
     presentUnits(item).forEach(function (unit) {
       var mask = path.join(transientDir, unit);
       var masked = false;

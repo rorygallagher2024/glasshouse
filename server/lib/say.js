@@ -31,6 +31,8 @@ var DISPLAY_FIELDS = {
   doneText: 1,
   // Lists of the names above, which a page joins into a sentence.
   sharesWith: 1, agreements: 1, kept: 1, cautions: 1,
+  // What a screen saver calls its dropdown, and the headings in it.
+  choicesLabel: 1, groupLabel: 1,
   // [id, title, note] rows: only the strings msg() made are changed, never an id.
   consentGroups: 1
 };
@@ -131,6 +133,57 @@ function init(dir) {
   }
 }
 
+// Prefixes used only by browser pages (assets/i18n.js), never by the server.
+var BROWSER_ONLY_PREFIXES = {
+  addons: 1, adv: 1, ambient: 1, app: 1, appearance: 1, community: 1, compat: 1,
+  energy: 1, footer: 1, glow: 1, ha: 1, header: 1, lang: 1, metrics: 1, mqtt: 1,
+  nav: 1, offline: 1, oled: 1, phone: 1, pv: 1, remote: 1, rp: 1, search: 1,
+  server: 1, signin: 1, sound: 1, ss: 1, state: 1, svc: 1, theme: 1, tv: 1
+};
+
+// Prefixes shared with the browser where the server only uses a small subset.
+// test/test-say.js checks every literal key in server/ against keepsKey().
+var PARTIAL_PREFIXES = {
+  apps: /^apps\.remoteKeys\.numberPadLocked$/,
+  audio: /^audio\.bt\.connectWait$/,
+  ctl: /^ctl\.(?:down|left|liveTv|right|up)$/,
+  home: /^home\.(?:early\.|folder\.title$|ha\.|lgHome$|news\.(?:noFeeds|none)$|now\.last(?:Opened|Watched)$|recents\.|row\.(?:apps|haHintAdjust|inputs)$|search\.(?:hours|hoursMinutes|minutes)$|tv\.previous$|video\.top(?:Left|Right)$)/,
+  inputs: /^inputs\.(?:bar\.backTo$|kind\.)/,
+  pic: /^pic\.(?:mode\.|(?:aspect|brightness|clarity|colour|motion|readFailed)$)/,
+  setup: /^setup\.rec\./,
+  tools: /^tools\.screenshots\./
+};
+
+function keepsKey(key) {
+  var dot = key.indexOf('.');
+  var prefix = dot === -1 ? key : key.slice(0, dot);
+  if (Object.prototype.hasOwnProperty.call(BROWSER_ONLY_PREFIXES, prefix)) return false;
+  if (Object.prototype.hasOwnProperty.call(PARTIAL_PREFIXES, prefix)) return PARTIAL_PREFIXES[prefix].test(key);
+  return true;
+}
+
+function compactDict(raw) {
+  var out = {};
+  for (var key in raw) {
+    if (!Object.prototype.hasOwnProperty.call(raw, key)) continue;
+    if (!keepsKey(key)) continue;
+    var e = raw[key];
+    if (!e || typeof e.text !== 'string' || !/\S/.test(e.text)) continue;
+    // Hash "from" once here without memoizing in hashes, so uncompacted files
+    // do not keep thousands of English strings in RAM.
+    var h = typeof e.h === 'string' ? e.h : typeof e.from === 'string' ? hashString(e.from) : '';
+    if (!h) continue;
+    /** @type {Object.<string, string>} */
+    var entry = { text: e.text, h: h };
+    for (var f in e) {
+      if (!Object.prototype.hasOwnProperty.call(e, f)) continue;
+      if (f !== 'text' && f !== 'from' && f !== 'h' && typeof e[f] === 'string') entry[f] = e[f];
+    }
+    out[key] = entry;
+  }
+  return out;
+}
+
 // A language's translations, read the first time, or null without a file
 // that parses.
 function dictFor(lang) {
@@ -140,6 +193,7 @@ function dictFor(lang) {
   try { dict = JSON.parse(fs.readFileSync(langFiles[lang], 'utf8')); }
   catch (e) { console.error('strings: ' + lang + '.json did not parse: ' + e.message); }
   if (dict && typeof dict === 'object') {
+    dict = compactDict(dict);
     for (var key in given[lang]) dict[key] = given[lang][key];
   } else {
     dict = null;
@@ -170,15 +224,19 @@ function langOfLocale(locale) {
 
 // A released package's files carry a hash of the English, "h", in place of
 // "from" (scripts/build-ipk.py, and englishHash in assets/i18n.js).
-var hashes = {};
-function englishHash(s) {
-  if (Object.prototype.hasOwnProperty.call(hashes, s)) return hashes[s];
+function hashString(s) {
   var h = 0x811c9dc5;
   for (var i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
     h = (h + (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24)) >>> 0;
   }
-  return (hashes[s] = h.toString(36));
+  return h.toString(36);
+}
+
+var hashes = {};
+function englishHash(s) {
+  if (Object.prototype.hasOwnProperty.call(hashes, s)) return hashes[s];
+  return (hashes[s] = hashString(s));
 }
 
 function madeFrom(entry, english) {
@@ -284,5 +342,7 @@ module.exports = {
   textForLocale: textForLocale,
   translateBody: translateBody,
   DISPLAY_FIELDS: DISPLAY_FIELDS,
+  BROWSER_ONLY_PREFIXES: BROWSER_ONLY_PREFIXES,
+  _keepsKey: keepsKey,
   englishHash: englishHash
 };

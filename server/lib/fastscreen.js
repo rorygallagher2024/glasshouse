@@ -48,6 +48,11 @@ var SCRIPT = path.join(__dirname, 'fastscreen.py');
 var WINDOWS = 'surface-manager-daemon.service';
 var PAGES = 'webapp-mgr.service';
 var FLAG = '--disable-frame-rate-limit';
+var WESTON_ANCHOR = 'WESTON_INI_FILE="/var/luna/preferences/weston.ini"';
+// lg1kdrm reports 60 Hz modes, so Weston schedules each repaint at
+// stamp + 16.67 ms - repaint-window; 16 leaves 7.67 ms per 120 Hz refresh
+// while staying above its -1 ms late-frame skip threshold.
+var REPAINT_WINDOW = 16;
 
 var level = 0;
 // What fastscreen.py found: the number as it is, 0 for a TV it is not for, null until it has been asked.
@@ -71,6 +76,9 @@ var standbyTimer = null;
 function stateFile() { return path.join(dirs.state, STATE_FILE); }
 function dropIn(service) { return path.join(dirs.units, service + '.d', 'glasshouse-120hz.conf'); }
 function startScript() { return path.join(dirs.run, 'glasshouse-webapp-mgr.sh'); }
+function windowsStartScript() { return path.join(dirs.run, 'glasshouse-surface-manager.sh'); }
+function westonRunIni() { return path.join(dirs.run, 'glasshouse-weston.ini'); }
+function isWeston() { return util.existsQuiet(dirs.westonIni) && util.existsQuiet(dirs.windowsScript); }
 // Here once the number was changed, and gone with a restart of the TV as the number is.
 function changedFile() { return path.join(dirs.run, 'glasshouse-120hz'); }
 function keep(timer) { if (timer.unref) timer.unref(); return timer; }
@@ -143,9 +151,47 @@ function writeDropIn(service, text) {
   fs.writeFileSync(dropIn(service), text);
 }
 
+function withRepaintWindow(ini, ms) {
+  var text = String(ini || '');
+  var lines = text.split('\n');
+  var core = -1;
+  var i;
+  for (i = 0; i < lines.length; i++) {
+    if (/^\s*\[core\]\s*$/.test(lines[i])) { core = i; break; }
+  }
+  if (core === -1) return '[core]\nrepaint-window=' + ms + '\n' + text;
+  for (i = core + 1; i < lines.length; i++) {
+    if (/^\s*\[/.test(lines[i])) break;
+    if (/^\s*repaint-window\s*=/.test(lines[i])) {
+      lines[i] = 'repaint-window=' + ms;
+      return lines.join('\n');
+    }
+  }
+  lines.splice(core + 1, 0, 'repaint-window=' + ms);
+  return lines.join('\n');
+}
+
+function prepareWeston() {
+  var script = fs.readFileSync(dirs.windowsScript, 'utf8');
+  if (script.split(WESTON_ANCHOR).length !== 2) {
+    console.error('120hz: LG\'s start script for the window system is not the one known');
+    return false;
+  }
+  var srcIni = util.existsQuiet(dirs.westonUserIni) ? dirs.westonUserIni : dirs.westonIni;
+  fs.writeFileSync(westonRunIni(), withRepaintWindow(fs.readFileSync(srcIni, 'utf8'), REPAINT_WINDOW));
+  fs.writeFileSync(windowsStartScript(), script.replace(WESTON_ANCHOR, 'WESTON_INI_FILE="' + westonRunIni() + '"'));
+  fs.chmodSync(windowsStartScript(), parseInt('755', 8));
+  writeDropIn(WINDOWS, '[Service]\nExecStart=\nExecStart=' + windowsStartScript() + '\n');
+  return true;
+}
+
 function restartWindows(cb) {
   if (windowsReady()) return cb(true);
-  writeDropIn(WINDOWS, '[Service]\nEnvironment=QT_QPA_UPDATE_IDLE_TIME=0\n');
+  if (isWeston()) {
+    if (!prepareWeston()) return cb(false);
+  } else {
+    writeDropIn(WINDOWS, '[Service]\nEnvironment=QT_QPA_UPDATE_IDLE_TIME=0\n');
+  }
   systemctl(['daemon-reload'], function (ok) {
     if (!ok) return cb(false);
     systemctl(['restart', WINDOWS], cb);
@@ -272,7 +318,10 @@ function init(opts) {
     state: opts.stateDir || '/var/lib/tvweb',
     run: opts.runDir || '/run',
     units: opts.unitsDir || '/run/systemd/system',
-    pagesScript: opts.pagesScript || '/etc/systemd/system/scripts/webapp-mgr.sh'
+    pagesScript: opts.pagesScript || '/etc/systemd/system/scripts/webapp-mgr.sh',
+    windowsScript: opts.windowsScript || '/usr/bin/surface-manager.sh',
+    westonIni: opts.westonIni || '/usr/share/weston/weston.ini',
+    westonUserIni: opts.westonUserIni || '/var/luna/preferences/weston.ini'
   };
   times = {
     start: opts.startMs === undefined ? START_MS : opts.startMs,

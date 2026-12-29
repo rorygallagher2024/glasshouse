@@ -115,6 +115,20 @@ var PENDING = require('path').join(require('os').tmpdir(), 'gh-restore-apps-earl
   });
 })();
 
+// 2b. A file, which may be someone else's, does not decide where the logs go
+(function () {
+  function restore(now, syslog) {
+    var wrote = null, reply = null;
+    backup.init({ lgSettings: fakeLg(C4_ROWS), config: { syslog: now }, writeSettings: function (p, cb) { wrote = p; cb(null); } });
+    backup.restore({ format: 'glasshouse-backup', version: 1, glasshouse: { syslog: syslog } }, function (r) { reply = r; });
+    return { wrote: wrote, left: reply.logsLeft };
+  }
+  assert.deepEqual(restore({}, { server: 'logs.example', port: 514, redact: false }), { wrote: { syslog: { port: 514 } }, left: true });
+  assert.deepEqual(restore({ server: 'nas', redact: true }, { server: 'nas', redact: true }), { wrote: null, left: false }, 'its own is no change');
+  assert.deepEqual(restore({ server: 'nas', redact: false }, { server: '', redact: true }), { wrote: { syslog: { server: '', redact: true } }, left: false }, 'it can switch it off');
+  console.log('  ✓ a restore neither sends the logs anywhere new nor shows more in them');
+})();
+
 // 3. Files that are not a backup this TV can take
 (function () {
   var lg = fakeLg(C4_ROWS);

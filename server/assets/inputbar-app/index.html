@@ -7,6 +7,8 @@
 *{margin:0;padding:0;box-sizing:border-box}
 /* The window is an overlay: whatever is on the input shows through. */
 html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font-family:sans-serif;color:#fff;cursor:default}
+/* A TV that is not 4K draws this page at 1280x720 (lib/appsize.js). */
+@media (width:1280px){html{width:1280px;height:720px}body{-webkit-transform:scale(.66667);transform:scale(.66667);-webkit-transform-origin:0 0;transform-origin:0 0}}
 #shade{position:absolute;left:0;right:0;bottom:0;height:420px;opacity:0;
   background:-webkit-linear-gradient(top,rgba(0,0,0,0),rgba(0,0,0,.72));background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.72));
   -webkit-transition:opacity .18s ease-out;transition:opacity .18s ease-out}
@@ -16,6 +18,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .on #bar{-webkit-transform:none;transform:none}
 /* Opening is at once: only closing fades. */
 .on #shade,.on #bar{-webkit-transition:none;transition:none}
+/* Too little to see, but drawn again: drawAgain below. */
+.on.again #bar{opacity:.98}
 #tiles{display:inline-block;white-space:nowrap;font-size:0;padding:14px 16px;border-radius:52px;
   background:linear-gradient(160deg,#303236,#111214 58%,#18191b);box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
 .tile{display:inline-block;vertical-align:top;position:relative;width:322px;height:120px;margin:10px;padding:0 20px;
@@ -501,8 +505,32 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     closing = true;
     if (switching) clearSwitcher();
     clearTimeout(switchTimer);
+    stopDrawingAgain();
     document.body.className = bodyClass(false);
     setTimeout(function () { if (closing) window.close(); }, 160);
+  }
+  /*
+   * On a C1 (webOS 6.5.3), about 1 opening in 16 brought up no window, though
+   * the page was drawn and not hidden: the window came only with the next
+   * change on the page, as it closed. So the bar is activated and drawn again
+   * once it should be up. Not sooner or for longer: a page drawn all the while
+   * its window was opening never got one. Not a hidden page either: activating
+   * one would bring up a bar nobody opened.
+   */
+  var AGAIN_MS = [350, 800], AGAIN_FOR_MS = 40;
+  var againTimers = [], againDue = false;
+  function drawAgain() {
+    if (closing || document.hidden || !/\bon\b/.test(document.body.className)) return;
+    var sys = window.webOSSystem || window.PalmSystem;
+    try { if (sys && sys.activate) sys.activate(); } catch (e) {}
+    document.body.classList.add('again');
+    againTimers.push(setTimeout(function () { document.body.classList.remove('again'); }, AGAIN_FOR_MS));
+  }
+  function stopDrawingAgain() {
+    againTimers.forEach(clearTimeout);
+    againTimers = [];
+    againDue = false;
+    document.body.classList.remove('again');
   }
   function stillThere() {
     clearTimeout(idle);
@@ -614,6 +642,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var d = list[focus];
     if (!d || isSoleOn(d)) return close();
     clearTimeout(idle);
+    stopDrawingAgain();
     launchInput(d, close);
     // The switch happens on the TV whether or not the answer gets back here.
     setTimeout(close, 1200);
@@ -792,6 +821,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     return el && el !== root ? +el.getAttribute('data-i') : null;
   }
   var lastPtrX = -1, lastPtrY = -1;
+  var stepped = window.glasshouseStepped();
   $('tiles').addEventListener('mouseover', function (e) {
     var idx = tileIndex(e.target, this);
     if (idx !== null) setFocus(idx);
@@ -803,8 +833,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var idx = tileIndex(e.target, this);
     if (idx !== null) setFocus(idx);
   });
-  $('tiles').addEventListener('click', function (e) {
-    var idx = tileIndex(e.target, this);
+  // The volume's bar and the voice card share this window, and stay as they are.
+  document.addEventListener('click', function (e) {
+    if (closing || vOpen || osdOpen || levels) return;
+    if (switching) return strip.click(e);
+    if (!/\bon\b/.test(document.body.className)) return;
+    if (stepped.near(e)) return choose();
+    if (!$('tiles').contains(e.target)) return close();
+    var idx = tileIndex(e.target, $('tiles'));
     if (idx === null) return;
     setFocus(idx);
     choose();
@@ -817,6 +853,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     for (var i = 0; i < list.length; i++) if (isLast(list[i])) { focus = i; break; }
   }
   function show(reuse) {
+    stepped.clear();
     lastMove = 0;
     $('tiles').className = '';
     if (!reuse) render();
@@ -826,6 +863,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       $('bar').style.marginRight = -shift + 'px';
     }
     document.body.className = bodyClass(true);
+    // From the first time it is drawn, which can wait for the server.
+    if (againDue) {
+      againDue = false;
+      againTimers = AGAIN_MS.map(function (ms) { return setTimeout(drawAgain, ms); });
+    }
     stillThere();
   }
 
@@ -881,6 +923,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clearTimeout(switchTimer);
     closing = false;
     moved = false;
+    stopDrawingAgain();
+    againDue = true;
     // The kept-alive window already has the most recent row and its icons.
     if (cat && cat.layout && cat.layout.inputBarPrevious) {
       list = [];
@@ -975,7 +1019,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
     // levels: the window is up for the volume, with no bar in it.
     if (levels || idleUntilOpened || closing || document.hidden) { idleUntilOpened = false; start(); }
-    else if (!pressCloses) setFocus(focus + 1, true);
+    else if (!pressCloses) { setFocus(focus + 1, true); stepped.step(); }
     else if (vOpen) return;
     // Nothing drawn and nothing asked for: the level bar is still fading out.
     else if (waiting <= 0 && !/\bon\b/.test(document.body.className)) start();

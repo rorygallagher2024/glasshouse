@@ -72,7 +72,7 @@ Choose **Tuner on your network → Satellite tuner** and enter the receiver's ad
 Glasshouse reads OpenWebif or a Dreambox's DMM WebInterface. TV and radio bouquets become groups, with their channel order, logos and a week of listings.
 
 * Radio stations take about 4 to 6 seconds to start.
-* These channels can't be paused.
+* **Timeshift** can [pause live channels](watching.md#pause-live-tv) in MPEG-TS or Transcoding, from the first **Pause**.
 * **Switch a tuner to the requested channel** lets a channel take over a tuner that is showing live TV. A tuner that is recording, or streaming to someone else, is never touched. It is off to begin with.
 
 ??? note "Stream formats and ports"

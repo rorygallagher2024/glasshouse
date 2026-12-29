@@ -7,7 +7,9 @@ var monotonicMs = require('./util').monotonicMs;
 var listenDualStack = require('./util').listenDualStack;
 var execFile = require('./children').execFile;
 var say = require('./say');
+var keyguard = require('./keyguard');
 var fastscreen = require('./fastscreen');
+var fullscreen = require('./fullscreen');
 var switchOff = require('./switchoff');
 var msg = say.msg;
 var timers = require('./timers');
@@ -19,6 +21,10 @@ var names = require('./names');
 var browsers = require('./browsers');
 var typing = require('./typing');
 var barPress = require('./barpress');
+/** @type {typeof import('./speakerbar') | null} */
+var speakerBar = null;
+/** @type {typeof import('./sonosvolume') | null} */
+var sonosVolume = null;
 var paceVolumeStep;
 
 /*
@@ -85,6 +91,7 @@ var LIST_KEY = 787;
 
 // Whether the paired remote sends its Guide button's press and hold the other way round (lib/remotekeys).
 var guideSwappedFn = function () { return false; };
+var expectEnergySavingFn = function () {};
 
 // What one Keyboard Text entry may insert into the focused field.
 var KEYBOARD_TEXT_MAX = 100;
@@ -170,6 +177,8 @@ var usbPowerModule = null;
 var inputTypeModule = null;
 /** @type {typeof import('./homebar')} */
 var homeBarModule = null;
+/** @type {typeof import('./remotekeys') | null} */
+var remoteKeysModule = null;
 var republishDiscoveryFn = null;
 var deviceNameChangedFn = null;
 var tvAppFn = null;
@@ -248,7 +257,25 @@ function getRcuDevicePath() {
   return rcuDevicePath;
 }
 
-function injectKey(code, cb, delayMs) {
+/*
+ * The keys pressed from here lately, by code: the remote's own device shows
+ * them as its presses, and a screenshot is only for the remote in someone's
+ * hand (tvweb.js onPhysicalKey), not for whatever app asked for the key.
+ */
+var INJECTED_MS = 3000;
+var injectedAt = {};
+function justInjected(code) {
+  return injectedAt[code] !== undefined && monotonicMs() - injectedAt[code] < INJECTED_MS;
+}
+
+function injectKey(code, pressed, delayMs) {
+  // Null while only the remote may press keys (lib/keyguard.js).
+  var gone = keyguard.start();
+  if (!gone) { if (pressed) pressed(false); return; }
+  var cb = function (ok) {
+    gone();
+    if (pressed) pressed(ok);
+  };
   var fd = null;
   var dev = getRcuDevicePath();
   try {
@@ -263,6 +290,7 @@ function injectKey(code, cb, delayMs) {
     }
   }
   var delay = (typeof delayMs === 'number') ? Math.max(10, Math.min(2000, delayMs)) : 50;
+  injectedAt[code] = monotonicMs();
   function makeEv(type, c, val) {
     var b = allocBuffer(16);
     b.writeUInt16LE(type, 8);
@@ -539,6 +567,19 @@ function switchingOff(raw) {
   return false;
 }
 
+// Whether the volume is a paired Sonos's, set over the network rather than by the TV's keys.
+function sonosDirect() {
+  return !!speakerBar && !!sonosVolume && speakerBar.sonosActive();
+}
+
+// A step larger than one write takes is set as a level, once the level is known.
+function stepSonos(step, cb) {
+  var level = speakerBar.level();
+  var answer = function (r) { cb({ ok: r.ok }); };
+  if (Math.abs(step) <= sonosVolume.MAX_STEP || level === null || level < 0) return sonosVolume.step(step, answer);
+  sonosVolume.setVolume(level + step, answer, true);
+}
+
 function saveAudioPreference(action, value, cb) {
   if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
   var preference = {};
@@ -567,12 +608,15 @@ function doControl(action, value, cb, verifyRouting) {
 
   switch (action) {
     case 'volume':
+      var targetVol = Math.max(0, Math.min(100, toInt(value, 10)));
+      if (sonosDirect()) return sonosVolume.setVolume(targetVol, function (r) { cb({ ok: r.ok }); });
       return luna('com.webos.audio/setVolume',
-                  { volume: Math.max(0, Math.min(100, toInt(value, 10))) },
+                  { volume: targetVol },
                   function (r) { cb(volumeAnswer(r)); });
 
     case 'volumeStep':
       var step = Math.max(-100, Math.min(100, toInt(value, 1)));
+      if (sonosDirect()) return stepSonos(step, cb);
       /*
        * A single step is the remote's own volume key, which the TV passes to
        * a receiver on HDMI ARC over CEC. The audio service's volumeUp only
@@ -611,6 +655,7 @@ function doControl(action, value, cb, verifyRouting) {
 
     case 'mute':
       var shouldMute = (value === 'true' || value === true || value === 'ON' || value === '1' || value === 1);
+      if (sonosDirect()) return sonosVolume.setMute(shouldMute, function (r) { cb({ ok: r.ok }); });
       return luna('com.webos.audio/setMuted',
                   { muted: shouldMute },
                   function (r) { cb(volumeAnswer(r)); });
@@ -737,6 +782,7 @@ function doControl(action, value, cb, verifyRouting) {
         return cb({ ok: false, error: 'energy saving must be one of ' + ENERGY_SAVING_VALUES.join(', ') });
       }
       var writeStep = function (done) {
+        expectEnergySavingFn();
         luna('com.webos.service.settings/setSystemSettings', {
           category: 'picture',
           settings: { energySaving: energySaving, energySavingModified: 'true' }
@@ -982,20 +1028,15 @@ function doControl(action, value, cb, verifyRouting) {
       return privacy.clearAdCookies(cb);
 
     /*
-     * Sleep timer. Accepted values are off, 10, 30, 60, 90, 120 - 15 is
-     * rejected by the settings service despite being an obvious guess.
+     * Sleep timer. Accepted values are off, 10, 30, 60, 90, 120.
+     * Arms the real countdown via tvReservationAgent/timer/sleep/add, falling
+     * back to time.sleepTimer in settingsservice on TVs without that service.
      */
     case 'sleepTimer':
-      var st = String(value == null ? 'off' : value).trim();
-      if (SLEEP_TIMER_VALUES.indexOf(st) === -1) {
-        return cb({ ok: false, error: 'sleep timer must be one of ' + SLEEP_TIMER_VALUES.join(', ') });
-      }
-      return luna('com.webos.service.settings/setSystemSettings',
-                  { category: 'time', settings: { sleepTimer: st } },
-                  function (r) {
-                    telemetry.clearCache();
-                    cb({ ok: !!(r && r.returnValue) });
-                  });
+      return timers.setSleepTimer(luna, value, function (r) {
+        if (r && r.ok && telemetry) telemetry.clearCache();
+        cb(r);
+      });
 
     // Front panel LEDs. Both live in the "option" category.
     /*
@@ -1476,6 +1517,13 @@ function doControl(action, value, cb, verifyRouting) {
         cb(r);
       });
 
+    case 'screensaverSettings':
+      if (!screensavers) return cb({ ok: false, error: 'screensavers module not available' });
+      if (!value || typeof value !== 'object' || !value.saver || !value.values) {
+        return cb({ ok: false, error: 'screensaverSettings requires saver and values' });
+      }
+      return screensavers.setSaverSettings(value.saver, value.values, cb);
+
     case 'toast':
       /* Both the payload's sourceId and luna-send's -a have to name an app the
          bus already knows; "tvweb" is rejected as an Unknown Source. */
@@ -1703,6 +1751,11 @@ function doControl(action, value, cb, verifyRouting) {
         cb({ ok: true, on: dimOn });
       });
 
+    // Start after: minutes of inactivity before LG's idle screen saver starts (webOS 10+: 3, 10, 20 or 30).
+    case 'screensaverIdleTimer':
+      if (!screensavers) return cb({ ok: false, error: 'screensavers module not available' });
+      return screensavers.setIdleTimer(value, cb);
+
     // Poweroff after: minutes of screen saver before standby, 0 or blank for off.
     case 'screensaverPowerOff':
       var offMin = saverPowerOff.parseMinutes(value);
@@ -1756,6 +1809,11 @@ function doControl(action, value, cb, verifyRouting) {
         cb(getUpdateSummary());
       });
 
+    case 'setFastFullscreen':
+      return fullscreen.set(value, function (ok) {
+        cb(ok ? getUpdateSummary() : { ok: false });
+      });
+
     // 120 frames a second (lib/fastscreen), pages with the rest.
     case 'setScreen120Hz':
       var fast120 = value === true || value === 'on' || value === 'true' ? 'all' : false;
@@ -1784,20 +1842,41 @@ function doControl(action, value, cb, verifyRouting) {
         cb(getUpdateSummary());
       });
 
+    case 'setNativeKeyFilterAllowed':
+      var allowNativeKf = (value === true || value === 'on' || value === 'true');
+      if (allowNativeKf && !(remoteKeysModule && remoteKeysModule.nativeFilterPossible && remoteKeysModule.nativeFilterPossible())) {
+        return cb({ ok: false, error: 'not offered on this TV' });
+      }
+      if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
+      return writeSettingsFn({ allowNativeKeyFilter: allowNativeKf }, function (err) {
+        if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
+        if (config) config.allowNativeKeyFilter = allowNativeKf;
+        if (!remoteKeysModule || !remoteKeysModule.setNativeKeyFilterAllowed) return cb(getUpdateSummary());
+        remoteKeysModule.setNativeKeyFilterAllowed(allowNativeKf, function (res) {
+          if (allowNativeKf && !(res && res.applied)) {
+            if (config) config.allowNativeKeyFilter = false;
+            return writeSettingsFn({ allowNativeKeyFilter: false }, function () {
+              cb({ ok: false, error: 'could not enable native key filter' });
+            });
+          }
+          cb(getUpdateSummary());
+        });
+      });
+
     // routes.js reads this same config object on every request, so the
     // endpoint starts or stops answering without a restart.
     /*
      * The port the dashboard answers on. The server binds it at start, so the
      * change takes effect with a restart, which the answer announces; the page
-     * then follows to the new port. The handoff and icon servers sit just above
-     * it (port + 1, + 2), and 9998 is the web app debugger. Another service on
+     * then follows to the new port. The handoff and icon servers and the Sonos
+     * events sit just above it (port + 1, + 2, + 3), and 9998 is the web app debugger. Another service on
      * the TV may already hold a port, so a free one is checked for first.
      */
     case 'setDashboardPort':
       if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
       var newPort = /^\d{1,5}$/.test(String(value).trim()) ? parseInt(value, 10) : NaN;
-      if (!(newPort >= 1024 && newPort <= 65533) || (newPort >= 9996 && newPort <= 9998)) {
-        return cb({ ok: false, error: msg('srv.port.invalid', 'The port must be a number from 1024 to 65533, other than 9996 to 9998') });
+      if (!(newPort >= 1024 && newPort <= 65532) || (newPort >= 9995 && newPort <= 9998)) {
+        return cb({ ok: false, error: msg('srv.port.invalid', 'The port must be a number from 1024 to 65532, other than 9995 to 9998') });
       }
       if (config && newPort === config.port) return cb(getUpdateSummary());
       return portIsFree(newPort, function (free) {
@@ -1998,10 +2077,13 @@ function init(opts) {
   if (opts.config) config = opts.config;
   paceVolumeStep = opts.paceVolumeStep;
   if (opts.guideSwapped) guideSwappedFn = opts.guideSwapped;
+  if (opts.expectEnergySaving) expectEnergySavingFn = opts.expectEnergySaving;
   if (opts.writeSettings) writeSettingsFn = opts.writeSettings;
   if (opts.pointerChanged) pointerChangedFn = opts.pointerChanged;
   if (opts.outputPreferenceChanged) outputPreferenceChangedFn = opts.outputPreferenceChanged;
   if (opts.telemetry) telemetry = opts.telemetry;
+  if (opts.speakerBar) speakerBar = opts.speakerBar;
+  if (opts.sonosVolume) sonosVolume = opts.sonosVolume;
   if (opts.oled) oled = opts.oled;
   if (opts.privacy) privacy = opts.privacy;
   if (opts.piccap) piccap = opts.piccap;
@@ -2026,6 +2108,7 @@ function init(opts) {
   if (opts.usbPower) usbPowerModule = opts.usbPower;
   if (opts.inputType) inputTypeModule = opts.inputType;
   if (opts.homeBar) homeBarModule = opts.homeBar;
+  if (opts.remoteKeys) remoteKeysModule = opts.remoteKeys;
   if (opts.republishDiscovery) republishDiscoveryFn = opts.republishDiscovery;
   if (opts.deviceNameChanged) deviceNameChangedFn = opts.deviceNameChanged;
   if (opts.tvApp) tvAppFn = opts.tvApp;
@@ -2056,6 +2139,7 @@ module.exports = {
   appAutoUpdate: appAutoUpdate,
   doControl: doControl,
   injectKey: injectKey,
+  justInjected: justInjected,
   sendMediaKey: sendMediaKey,
   sendPlayPause: sendPlayPause,
   RCU_KEY_CODES: RCU_KEY_CODES,

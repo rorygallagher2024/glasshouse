@@ -59,6 +59,14 @@ read_port() {
   [ -n "$PORT" ] || PORT=$(/usr/bin/node -e 'try{console.log(parseInt(require("/var/lib/tvweb/config.json").port,10)||8080)}catch(e){console.log(8080)}' 2>/dev/null)
   case "$PORT" in ''|*[!0-9]*) PORT=8080 ;; esac
 }
+# The size the TV draws apps at, where it is not the 1920x1080 their appinfo.json
+# asks for: kept by the server (lib/appsize.js) on a TV that is not 4K.
+SIZE=$(cat /var/lib/tvweb/app-size 2>/dev/null)
+sized() {
+  if [ "$SIZE" = 1280x720 ]; then sed 's/"resolution": *"1920x1080"/"resolution": "1280x720"/' "$1"
+  else cat "$1"; fi
+}
+
 ported() { sed "s/\(var PORT = \)[0-9]*\(; *\/\/ tvweb:port\)/\1$PORT\2/" "$1"; }
 
 # Set when the server was put in place by the app the Homebrew Channel installs.
@@ -152,6 +160,8 @@ if [ "$ACTION" = refresh ]; then
     [ -n "$src" ] || continue
     if [ "$f" = index.html ]; then
       want=$(ported "$src" | md5sum)
+    elif [ "$f" = appinfo.json ]; then
+      want=$(sized "$src" | md5sum)
     else
       want=$(md5sum < "$src")
     fi
@@ -195,7 +205,7 @@ trap 'rm -rf "$WORK"' EXIT
 APP="$WORK/data/usr/palm/applications/$ID"
 PKG="$WORK/data/usr/palm/packages/$ID"
 mkdir -p "$APP/assets" "$PKG"
-cp "$SRC/appinfo.json" "$APP/" || exit 0
+sized "$SRC/appinfo.json" > "$APP/appinfo.json" || exit 0
 if [ -f "$SRC/main.qml" ]; then
   cp "$SRC/main.qml" "$APP/main.qml" || exit 0
 else

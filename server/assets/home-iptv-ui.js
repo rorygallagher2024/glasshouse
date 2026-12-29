@@ -82,11 +82,12 @@
       '    <div class="txt">' +
       '      <div id="bdHead"><span id="bdNum"></span><span id="bdName">&mdash;</span></div>' +
       '      <div id="bdLine"><span id="bdNow"></span><span id="bdTime"></span></div>' +
-      '      <div class="bar"><i id="bdBar"></i></div>' +
+      '      <div class="bar"><i id="bdBar"></i><b id="bdDot"><em id="bdDotAt"></em></b></div>' +
       '      <div id="bdNext"></div>' +
       '      <div id="bdDesc"></div>' +
       '      <div id="bdFmt"></div>' +
       '    </div>' +
+      '    <div id="bdLive">' + esc(t('home.tv.toLive', 'Back to live')) + '</div>' +
       '  </div>' +
       '  <div id="chlist">' +
       '    <div id="clHead"><div class="h"><div id="clGroup">&mdash;</div><div id="clCount"></div></div><div id="clClock"></div></div>' +
@@ -95,6 +96,9 @@
       '</section>';
     var banner = $('banner');
     while (holder.firstChild) banner.parentNode.insertBefore(holder.firstChild, banner);
+    var seekBarEl = $('bdBar') && $('bdBar').parentNode, liveEl = $('bdLive');
+    if (seekBarEl && seekBarEl.addEventListener) seekBarEl.addEventListener('mousedown', function (e) { seekDown(e); });
+    if (liveEl && liveEl.addEventListener) liveEl.addEventListener('mousedown', function (e) { liveDown(e); });
 
     // ---------------------------------------------------------------- internet tv
 
@@ -106,15 +110,15 @@
      * provider, which may allow only one.
      */
     var tvGuide = {}, tvGuideTimer = null, tvGuideRead = false;
-    // logo5: judged again since a white one is told apart, for the lists' white row in focus.
-    var LOGO_KEY = 'glasshouse.iptv.logo5.';
-    // What logo4 kept, copies of pictures among it.
+    // logo6: judged again since a colour that shows on black is told from dark lettering.
+    var LOGO_KEY = 'glasshouse.iptv.logo6.';
+    // What logo5 kept, copies of pictures among it.
     function dropLogos(prefix) {
       try {
         Object.keys(window.localStorage).forEach(function (k) { if (k.indexOf(prefix) === 0) window.localStorage.removeItem(k); });
       } catch (e) {}
     }
-    dropLogos('glasshouse.iptv.logo4.');
+    dropLogos('glasshouse.iptv.logo5.');
 
     /*
      * A channel's logo as type. Its look is decided once, from its pixels, and
@@ -223,13 +227,15 @@
       var r = px[i], g = px[i + 1], b = px[i + 2];
       return 0.299 * r + 0.587 * g + 0.114 * b < 100 && Math.max(r, g, b) - Math.min(r, g, b) < 40;
     }
-    /*
-     * Whether its black or grey parts are lettering on nothing, not a box
-     * behind white lettering, as BBC News's: their edges meet the
-     * see-through background far more than they meet white.
-     */
-    function inkOnNothing(px, w, h) {
-      var clear = 0, white = 0;
+    // A colour, not black or grey, that shows on black: at least 3:1 against it.
+    function isSeenColour(px, i) {
+      function part(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+      var r = px[i], g = px[i + 1], b = px[i + 2];
+      return Math.max(r, g, b) - Math.min(r, g, b) >= 60 && 0.2126 * part(r) + 0.7152 * part(g) + 0.0722 * part(b) >= 0.1;
+    }
+    // How much the edges of its black or grey parts meet the see-through background, white and colour.
+    function inkEdges(px, w, h) {
+      var clear = 0, white = 0, colour = 0;
       for (var y = 0; y < h; y++) {
         for (var x = 0; x < w; x++) {
           var i = (y * w + x) * 4;
@@ -240,10 +246,25 @@
             var j = (ny * w + nx) * 4;
             if (px[j + 3] <= 32) clear++;
             else if (0.299 * px[j] + 0.587 * px[j + 1] + 0.114 * px[j + 2] > 200) white++;
+            else if (isSeenColour(px, j)) colour++;
           });
         }
       }
-      return clear > 0 && white < clear * 0.2;
+      return { clear: clear, white: white, colour: colour };
+    }
+    /*
+     * Whether its black or grey parts are lettering on nothing, not a box
+     * behind white lettering, as BBC News's: their edges meet the
+     * see-through background far more than they meet white.
+     */
+    function inkOnNothing(px, w, h) {
+      var edges = inkEdges(px, w, h);
+      return edges.clear > 0 && edges.white < edges.clear * 0.2;
+    }
+    // Coloured lettering on a black backing cut to its shape, as UK Bass Radio's green.
+    function colourOnInk(px, w, h) {
+      var edges = inkEdges(px, w, h);
+      return edges.colour > edges.clear * 0.2;
     }
     // The logo with its black or grey parts in warm white, as a PNG address, or null.
     function litCopy(img) {
@@ -271,7 +292,7 @@
         c.width = w; c.height = h;
         var g = c.getContext('2d');
         g.drawImage(img, 0, 0, w, h);
-        var px = g.getImageData(0, 0, w, h).data, opaque = 0, light = 0, dark = 0, ink = 0;
+        var px = g.getImageData(0, 0, w, h).data, opaque = 0, light = 0, dark = 0, ink = 0, colour = 0, backed = false;
         for (var p = 3; p < px.length; p += 4) {
           if (px[p] <= 32) continue;
           opaque++;
@@ -279,6 +300,7 @@
           if (lum > 200) light++;
           else if (lum < 140) dark++;
           if (isInk(px, p - 3)) ink++;
+          else if (isSeenColour(px, p - 3)) colour++;
         }
         if (opaque / (w * h) > 0.6) look = 'plate';
         /*
@@ -289,7 +311,13 @@
         else if (light > opaque * 0.1 && dark > opaque * 0.1) look = 'plate';
         // Mostly dark: warm white even with logos in their own colours.
         // One found (isFound) only where it is black or grey, not a deep red.
-        else if ((isFound(img.getAttribute('src')) ? ink : dark) > opaque * 0.6) look = 'dark';
+        else if ((isFound(img.getAttribute('src')) ? ink : dark) > opaque * 0.6) {
+          backed = colour > opaque * 0.1 && ink > opaque * 0.1 && colourOnInk(px, w, h);
+          // As one flat colour, the lettering and its backing were one shape: it keeps its own.
+          if (backed) look = 'plate';
+          // Nearly all of it a colour that shows on black, as BBC One's red, is no dark lettering.
+          else if (dark - colour > opaque * 0.25 || ink > opaque * 0.05) look = 'dark';
+        }
         // Nothing drawn: a placeholder, shown as the initials.
         else if (opaque / (w * h) < 0.02) look = 'none';
         /*
@@ -297,7 +325,7 @@
          * "sky" beside its red box: kept as it is, it went into Home's black,
          * so that lettering is drawn warm white and the colour kept.
          */
-        if (look === 'plate' && opaque / (w * h) < 0.95 && ink > opaque * 0.08 && inkOnNothing(px, w, h)) {
+        if (look === 'plate' && !backed && opaque / (w * h) < 0.95 && ink > opaque * 0.08 && inkOnNothing(px, w, h)) {
           lit = litCopy(img);
           if (lit) look = 'lit';
         }
@@ -494,6 +522,10 @@
       checkProtected: checkProtected,
       spare: function (it) { return !!spareFor(it); },
       onReconnect: function () { if (tilePreview.target && tilePreview.target.tv) tilePreview.playing = false; },
+      onPauseChange: function () {
+        if (player.open && !player.list && !guide.open) showBand();
+        if (tvStream.paused) tsPoll();
+      },
       onLease: function (r) { if (typeof r.lineupRevision === 'number') loadLineup(r.lineupRevision); },
       showSubs: showSubs,
       pinToken: function () { return pin.token; }
@@ -522,7 +554,6 @@
     }
     var tvStream = iptvPlayer.state;
     var playTvStream = iptvPlayer.play;
-    var openTvStream = iptvPlayer.open;
     var stopTvStream = iptvPlayer.stop;
     var releaseMse = iptvPlayer.releaseMse;
     var lease = iptvPlayer.lease;
@@ -555,7 +586,7 @@
      * the row would reorder itself.
      */
     var player = { open: false, okDown: false, list: false, items: [], idx: 0, bandTimer: null, bandDetails: null, listTimer: null, group: 0, groups: [], lcol: 0,
-      digits: '', digitTimer: null, failed: false, askLive: false, askTimer: null, askZap: null,
+      digits: '', digitTimer: null, failed: false, askLive: false, askTimer: null, askAction: null,
       // Where Back opens the guide. A fresh entry has no previous guide position.
       fromGuide: null,
       // Opened from a tile of another row than IPTV's: that row, which closing goes back to.
@@ -784,7 +815,7 @@
       guideToLast();
     }
     function guideToLast() {
-      guide.open = false; stopLongTitles();
+      leaveGuide();
       clearGuideDom();
       stageClass();
       openLast();
@@ -846,7 +877,7 @@
       if (prog) player.catchup = { prog: prog, target: null, timer: null, tick: null, resume: 0, presses: 0 };
       var adopt = !prog && tilePreview.target && tilePreview.target.tv && tilePreview.target.item.id === it.id && tilePreview.playing && !tilePreview.blank &&
         // An MPEG-TS preview opens again full screen when live TV may pause: from the recording, which can.
-        !(h.data() && h.data().iptvStatus && h.data().iptvStatus.timeshift && tvStream.format === 'MPEG-TS' && !tvStream.timeshift);
+        !(h.data() && h.data().iptvStatus && h.data().iptvStatus.timeshiftMode === 'always' && tvStream.format === 'MPEG-TS' && !tvStream.timeshift);
       var pv = $('preview'), from = null;
       if (adopt) {
         var rect = pv.getBoundingClientRect(), stage = $('stage').getBoundingClientRect(), scale = stage.width / 1920;
@@ -1019,7 +1050,7 @@
      * The wireframe's and the waveform's drawing stays behind the band, the list and the
      * guide, and from one station to the next: only its words come and go.
      */
-    var RADIO_ROAM_MS = 75000;
+    var RADIO_ROAM_MS = 300000;
     var RADIO_META_MS = 15000;
     var radioRoamTimer = null, radioRoamPos = null;
     var radioClockTimer = null;
@@ -1060,8 +1091,8 @@
       radioScene = drawing.start(canvas, {
         look: canvas.getAttribute('data-look'),
         hidden: function () { return document.hidden; },
-        // Drawn behind the guide, it was choppy itself and slowed scrolling (an OLED65B8SLC).
-        still: function () { return guide.open; }
+        // With a list, the guide, Glasshouse Bar or another window over it: fades out and pauses drawing so menus scroll smoothly at full resolution.
+        covered: function () { return guide.open || !!player.list || !document.hasFocus(); }
       });
     }
     function stopRadioMeta() {
@@ -1268,10 +1299,37 @@
       else $('stage').removeAttribute('data-scene');
     }
 
+    /*
+     * Right over a station: the next radio screen, in the order the dashboard
+     * lists them, named as it shows and kept as that setting is. Not Logo only
+     * for a station with no logo, which would be Station name twice.
+     */
+    var RADIO_SCREENS = ['nowPlaying', 'wireframe', 'waveform', 'logo', 'text', 'black'];
+    function radioScreenName(mode) {
+      return mode === 'wireframe' ? t('home.tv.radioWireframe', 'Wireframe glasshouse')
+        : mode === 'waveform' ? t('home.tv.radioWaveform', 'Scrolling waveform')
+        : mode === 'logo' ? t('home.tv.radioScreenLogo', 'Logo only')
+        : mode === 'text' ? t('home.tv.radioScreenText', 'Station name')
+        : mode === 'black' ? t('home.tv.radioScreenBlack', 'Black screen')
+        : t('ss.np.title', 'Now playing');
+    }
+    function onRadio() { return player.open && !player.catchup && tvStream.radio && tvStream.playing && streaming(playerChannel()); }
+    function nextRadioScreen() {
+      // -1 for one this list does not know, so it starts from the first.
+      var at = RADIO_SCREENS.indexOf(h.layout().radioScreen), next = RADIO_SCREENS[(at + 1) % RADIO_SCREENS.length];
+      if (next === 'logo' && !hasRadioLogo(playerChannel())) next = 'text';
+      navTick();
+      h.saveChoice('radioScreen', next);
+      radioArt();
+      toast(radioScreenName(next), t('home.tv.radioScreen', 'Radio screen'), 'note');
+    }
+
     function playerState(s, why) {
       if (!player.open) return;
       radioArt();
       if (player.catchup) return catchupState(s);
+      if (s === 'reconnecting' || s === 'failed' || s === 'stopped') tsCancelSeek();
+      if (player.askLive && (tvStream.timeshift || tsRecording()) && (s === 'playing' || s === 'reconnecting')) return renderBand();
       if (s !== 'format') endAskLive();
       if (s === 'playing') { player.failed = false; renderPmsg(); renderBand(); }
       else if (s === 'format') renderBand();
@@ -1346,6 +1404,7 @@
     // shrinks back to the preview and goes on playing there.
     function closePlayer(toGuide) {
       if (!player.open) return;
+      tsCancelSeek();
       bandLogo = null;
       var it = playerChannel();
       var back = toGuide ? player.fromGuide : null, elsewhere = !!player.fromRow;
@@ -1376,7 +1435,7 @@
       // A paused picture is not left playing on the row.
       // Nor is a programme from the archive: the row's preview is the channel live.
       // From another row, that row's own tile is previewed again.
-      var keep = !elsewhere && !guide.open && !back && !player.catchup && h.layout().livePreview === true && tvStream.playing && !tvStream.paused && !document.hidden && it &&
+      var keep = !tsRecording() && !elsewhere && !guide.open && !back && !player.catchup && h.layout().livePreview === true && tvStream.playing && !tvStream.paused && !document.hidden && it &&
         // A station is kept only where it is heard.
         !(it.radio && previewMuted());
       endCatchup();
@@ -1409,16 +1468,20 @@
       bandText('bdDesc', '');
     }
 
-    function armBandTimer(stay) {
+    // long: the pointer is on the band, which stays as it does while paused.
+    function armBandTimer(stay, long) {
       clearTimeout(player.bandTimer);
       var details = player.bandDetails, prog = details && details.prog;
-      var idle = stay && (player.failed || tvStream.paused || tvStream.seekTarget !== null);
+      var idle = long || stay && (player.failed || tvStream.paused || tvStream.seekTarget !== null);
       var delay = prog && prog.desc ? BAND_DETAIL_MS : idle ? BAND_IDLE_MS : BAND_MS;
       var boundary = prog && prog.end - Date.now();
       player.bandTimer = setTimeout(function () {
+        // The dot held by the pointer keeps the band.
+        if (seekDrag) return armBandTimer(true, true);
         clearBand();
         if (!player.open || player.list) return;
         if (prog && boundary <= delay) showBand(true);
+        else if (tvStream.seekTarget !== null) showBand(true);
         else $('player').className = '';
       }, prog ? Math.max(0, Math.min(delay, boundary)) : delay);
     }
@@ -1428,6 +1491,7 @@
       renderBand();
       $('player').className = 'band';
       armBandTimer(stay);
+      tsPoll();
     }
 
     function toggleBand() {
@@ -1566,6 +1630,7 @@
       var it = playerChannel();
       radioArt();
       if (!it) return;
+      liveButton();
       if (player.catchup) return renderCatchupBand(it);
       readOwn(it);
       var now = tvNow(it.id), next = tvNext(it.id);
@@ -1577,12 +1642,36 @@
         now = prog;
         bandText('bdDesc', prog.desc);
       }
-      bandChannel(it, !!now);
+      var recording = tsBand(it), target = tvStream.seekTarget, kept = tvStream.kept;
+      var behind = recording ? tsBehind() : 0;
+      bandChannel(it, !!now || recording);
       bandText('bdNow', now ? now.title : (radioNowLine() || it.group || ''));
-      bandText('bdTime', now ? hm(new Date(now.start)) + '\u2013' + hm(new Date(now.end)) : '');
+      var time = now ? hm(new Date(now.start)) + '\u2013' + hm(new Date(now.end)) : '';
+      if (recording) {
+        time = target === null && !tvStream.paused && behind > TS_LIVE_S
+          ? t('home.tv.behind', '{time} behind live. Back goes to live.', { time: tsMinutes(behind) })
+          : t('home.tv.seekTo', '{time} behind live', { time: tsMinutes(behind) });
+        if (target !== null) time += ' \u00b7 ' + t('home.tv.seekJump', 'Jump to {time} behind live', { time: tsMinutes(target) });
+      }
+      bandText('bdTime', time);
       bandHtml('bdNext', next ? '<span class="nx"><b>' + esc(t('home.tv.next', 'Next')) + '</b>' + esc(next.title) + '</span><span class="at">' + esc(hm(new Date(next.start))) + '</span>' : '');
-      $('bdBar').style.width = now ? Math.round(pctOf(now) * 10) / 10 + '%' : '0';
-      $('bdBar').parentNode.style.visibility = now ? '' : 'hidden';
+      var pct = recording ? (kept > 0 ? Math.max(0, 1 - (target === null ? behind : target) / kept) * 100 : 0) : now ? pctOf(now) : 0;
+      $('bdBar').style.width = Math.round(pct * 10) / 10 + '%';
+      $('bdBar').parentNode.style.visibility = (recording ? kept > 0 : now) ? '' : 'hidden';
+      // A channel that can go back: a dot where the picture is, which the pointer drags. On the
+      // recording the bar is what the stick holds, live at its right; elsewhere the programme.
+      var back = null;
+      if (recording) seekDot(kept > 0 ? pct : null);
+      else {
+        back = now && streaming(it) ? rewindBehind() : null;
+        var span = back === null ? null : seekSpan();
+        // Nowhere to go back to in this programme, or the picture behind what can be reached: no dot.
+        var dotAt = span && span.max - span.min >= 0.5 ? (Date.now() - back * 1000 - now.start) / (now.end - now.start) * 100 : null;
+        if (dotAt !== null && dotAt < span.min - 1) dotAt = null;
+        if (dotAt === null) back = null;
+        seekDot(dotAt);
+        if (back !== null && (tvStream.paused || back > TS_LIVE_S)) dotTick();
+      }
       var fmt = formatText();
       if (it.tags && it.tags.length && !fmt.length) fmt = it.tags;
       // What is playing first, then the keys.
@@ -1593,7 +1682,178 @@
       }
       if (fmt.length) details.push(fmt.join('\u2002\u2002'));
       if (streaming(it) && tsText()) details.push(tsText());
-      bandHtml('bdFmt', spans(details.concat(keyHints(it))));
+      var hints = keyHints(it);
+      // Start over is in the menu, which the hints name only for sound and subtitles otherwise.
+      if (canStartOver() && hints.indexOf(t('home.tv.keyMenu', 'Hold OK: Menu')) === -1) hints.push(t('home.tv.keyMenu', 'Hold OK: Menu'));
+      bandHtml('bdFmt', spans(details.concat(hints)));
+    }
+
+    // The position dot at pct of the bar, or none.
+    function seekDot(pct) {
+      var dot = $('bdDot'), bar = $('bdBar').parentNode;
+      if (!dot || !bar) return;
+      if (pct === null || !isFinite(pct)) { seekDrag = null; bar.className = 'bar'; return; }
+      // Being dragged: where the pointer holds it, with the time it would go to.
+      if (seekDrag) pct = seekDrag.pct;
+      dot.style.left = Math.round(Math.max(0, Math.min(100, pct)) * 10) / 10 + '%';
+      bar.className = seekDrag ? 'bar seek drag' : 'bar seek';
+      if (seekDrag) bandText('bdDotAt', seekLabel(pct));
+    }
+    // Paused or behind live, the dot and the time behind move on with the clock while the band shows.
+    function dotTick() {
+      clearTimeout(player.dotTimer);
+      player.dotTimer = setTimeout(function () {
+        player.dotTimer = null;
+        if (player.open && /\bband\b/.test($('player').className)) renderBand();
+      }, 1000);
+    }
+    /*
+     * The Magic Remote on the band: the dot dragged, or the bar clicked, goes to
+     * that moment of the programme, as far as the recording, the archive or the
+     * stream's window reaches; Back to live, shown while behind it, goes live.
+     * Its OK arrives as a key too, acted on at its release (home.html), and held
+     * it would open the menu: the presses on these within SEEK_CLICK_MS are theirs.
+     */
+    var SEEK_CLICK_MS = 1500, seekDrag = null, seekPressAt = 0;
+    function contains(el, target) {
+      for (var n = target; n; n = n.parentNode) if (n === el) return true;
+      return false;
+    }
+    function seekPressed() { return !!seekDrag || Date.now() - seekPressAt < SEEK_CLICK_MS; }
+    function liveButton() {
+      var b = $('bdLive'), it = playerChannel();
+      if (!b) return;
+      var on = !!player.catchup || !!(it && streaming(it) && tvStream.everPlayed && tsBehindLive());
+      b.className = on ? 'on' : '';
+    }
+    function goLive() {
+      endAskLive();
+      renderPmsg();
+      clearTimeout(tvStream.seekTimer);
+      tvStream.seekTimer = null;
+      if (player.catchup) return backToLive();
+      if (tvStream.timeshift || tsRecording()) { tsCancelSeek(); return tsReopen(0, false); }
+      liveAgain();
+    }
+    /*
+     * What the bar spans, in ms, and the part of it the dot can go to, in %:
+     * the programme, from where what can go back starts to now.
+     */
+    function seekSpan() {
+      var it = playerChannel(), now = Date.now();
+      if (!it) return null;
+      if (player.catchup) {
+        var p = player.catchup.prog, plen = p.end - p.start;
+        return { start: p.start, end: p.end, min: 0, max: p.over ? Math.min(100, (now - p.start) / plen * 100) : 100 };
+      }
+      // The USB recording: what the stick holds, to live at the bar's right, as the band draws it.
+      if (tsBand(it)) return tvStream.kept > 0 ? { start: now - tvStream.kept * 1000, end: now, min: 0, max: 100 } : null;
+      var prog = tvNow(it.id);
+      if (!prog || rewindBehind() === null) return null;
+      var len = prog.end - prog.start, back = 0;
+      if (archivePauseOk() || tvStream.livePause) back = (now - prog.start) / 1000;
+      else { var w = dvrWindow(); back = w ? w.end - w.start : 0; }
+      return { start: prog.start, end: prog.end, min: Math.max(0, (now - back * 1000 - prog.start) / len * 100),
+        max: Math.min(100, (now - prog.start) / len * 100) };
+    }
+    function seekClamp(pct) {
+      var s = seekSpan();
+      return s ? Math.max(s.min, Math.min(s.max, pct)) : pct;
+    }
+    function seekLabel(pct) {
+      var s = seekSpan();
+      if (!s) return '';
+      var ms = s.start + pct / 100 * (s.end - s.start);
+      return player.catchup ? playClock((ms - s.start) / 1000) : hm(new Date(ms));
+    }
+    function barPct(e) {
+      var r = $('bdBar').parentNode.getBoundingClientRect();
+      return r.width > 0 ? Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)) : 0;
+    }
+    function seekToPct(pct) {
+      var s = seekSpan();
+      if (!s) return showBand(true);
+      var ms = s.start + Math.max(s.min, Math.min(s.max, pct)) / 100 * (s.end - s.start);
+      if (player.catchup) {
+        var cu = player.catchup, to = (ms - cu.prog.start) / 1000;
+        if (cu.prog.over && to >= (Date.now() - cu.prog.start) / 1000 - LIVE_EDGE_S) return backToLive();
+        clearTimeout(cu.timer);
+        cu.target = null;
+        cu.presses = 0;
+        to = Math.max(0, Math.min((cu.prog.end - cu.prog.start) / 1000 - 5, to));
+        if (player.failed || !tvStream.catchup) startCatchup(to); else iptvPlayer.catchupSeek(to);
+        return showBand(true);
+      }
+      var behind = (Date.now() - ms) / 1000;
+      // The recording: skipping to live plays, elsewhere it keeps paused or playing as it was.
+      if (tvStream.timeshift || tsRecording()) {
+        tsCancelSeek();
+        return behind < TS_LIVE_S ? tsReopen(0, false) : tsReopen(tsClamp(behind), tvStream.paused);
+      }
+      if (behind < TS_LIVE_S) return tsBehindLive() ? goLive() : showBand(true);
+      streamEvent('seek-to', {});
+      if (archivePauseOk() || tvStream.livePause) {
+        clearTimeout(tvStream.seekTimer);
+        tvStream.livePause = tvStream.archiveBehind = 0;
+        tvStream.paused = false;
+        return archiveFrom(ms);
+      }
+      var w = dvrWindow(), v = $('pvVideo');
+      if (w && v) {
+        tvStream.dvr = true;
+        try { v.currentTime = Math.max(w.start + 2, Math.min(w.end, w.end - behind)); } catch (e) {}
+      }
+      showBand(true);
+    }
+    function seekDown(e) {
+      if (e.button !== 0 || h.pointerOff() || !player.open || player.list || player.digits) return;
+      if (!/\bseek\b/.test($('bdBar').parentNode.className)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      seekPressAt = Date.now();
+      seekDrag = { pct: seekClamp(barPct(e)) };
+      document.addEventListener('mousemove', seekMove, true);
+      window.addEventListener('mouseup', seekUp, true);
+      showBand(true);
+    }
+    function seekMove(e) {
+      if (!seekDrag) return;
+      seekDrag.pct = seekClamp(barPct(e));
+      seekPressAt = Date.now();
+      seekDot(seekDrag.pct);
+      armBandTimer(true, true);
+    }
+    function seekUp() {
+      document.removeEventListener('mousemove', seekMove, true);
+      window.removeEventListener('mouseup', seekUp, true);
+      var d = seekDrag;
+      seekDrag = null;
+      seekPressAt = Date.now();
+      if (d && player.open) seekToPct(d.pct);
+    }
+    function liveDown(e) {
+      if (e.button !== 0 || h.pointerOff() || !player.open || !/\bon\b/.test($('bdLive').className)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      seekPressAt = Date.now();
+    }
+
+    /*
+     * Seconds the picture is behind live on a channel that can go back (the USB
+     * recording, the playlist's own archive, the stream's DVR window), or null.
+     */
+    function rewindBehind() {
+      if (!tvStream.everPlayed || player.failed) return null;
+      if (tvStream.timeshift || tsRecording()) return tvStream.seekTarget !== null ? tvStream.seekTarget : tsBehind();
+      if (tvStream.livePause) return (Date.now() - tvStream.livePause) / 1000;
+      if (archivePauseOk()) return tvStream.archiveBehind || 0;
+      // Only with a window the player says it has, and the picture in it: a live stream whose
+      // seekable and currentTime are on different timelines would put the dot at the programme's start.
+      if (tvStream.dvr || dvrOk()) {
+        var w = dvrWindow(), v = $('pvVideo'), at = v ? v.currentTime : NaN;
+        return w && isFinite(at) && at >= w.start - 2 && at <= w.end + 2 ? dvrBehind() : null;
+      }
+      return null;
     }
 
     // Minutes and seconds, or hours too, for how long a pause can last and how far behind live.
@@ -1604,11 +1864,34 @@
       return m >= 60 ? Math.floor(m / 60) + ':' + two(m % 60) + ':' + two(r) + ' h' : m + ':' + two(r) + ' min';
     }
 
+    function tsMinutes(secs) {
+      var s = Math.max(0, Math.round(secs)), m = Math.floor(s / 60), r = s % 60;
+      return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
+    }
+
+    function tsBand(it) {
+      return streaming(it) && (tvStream.timeshift || tsRecording()) &&
+        (tvStream.paused || tvStream.seekTarget !== null || tsBehind() > 0);
+    }
+
+    function tsBandVisible() {
+      return player.open && !guide.open && !player.catchup && /\bband\b/.test($('player').className) && tsBand(playerChannel());
+    }
+
     function tsText() {
-      if (!tvStream.timeshift) return Date.now() - tvStream.noPauseAt < BAND_MS ? t('home.tv.noPause', 'This channel can’t pause now') : '';
+      if (!tvStream.timeshift && !tvStream.pauseJob) {
+        // Paused, or going back, through the playlist's own archive, or in the stream's DVR window.
+        if (tvStream.livePause) return t('home.tv.paused', 'Paused');
+        if (tvStream.archiveBehind > 0) return t('home.tv.seekTo', '{time} behind live', { time: clockText(tvStream.archiveBehind) });
+        if (tvStream.dvr) {
+          if (tvStream.paused) return t('home.tv.paused', 'Paused');
+          var dvrBack = dvrBehind();
+          return dvrBack >= TS_LIVE_S ? t('home.tv.behind', '{time} behind live. Back goes to live.', { time: clockText(dvrBack) }) : '';
+        }
+        return Date.now() - tvStream.noPauseAt < BAND_MS ? t('home.tv.noPause', 'This channel can’t pause now') : '';
+      }
       if (tvStream.seekTarget !== null) return tvStream.seekTarget > 0 ? t('home.tv.seekTo', '{time} behind live', { time: clockText(tvStream.seekTarget) }) : t('home.tv.seekLive', 'Live');
       if (tvStream.paused) return tsLeft() === null ? t('home.tv.paused', 'Paused') : t('home.tv.pausedLeft', 'Paused, {time} left', { time: clockText(tsLeft()) });
-      if (tvStream.behindMs >= 1000) return t('home.tv.behind', '{time} behind live. Back goes to live.', { time: clockText(tvStream.behindMs / 1000) });
       return '';
     }
 
@@ -1622,31 +1905,38 @@
     /*
      * Pause and play, for a channel played from the server's recording on a
      * USB stick (lib/iptv-timeshift). The <video> pauses on a local stream,
-     * which keeps its place while the recording goes on. Left and right move
-     * 30 s back and forward in what the stick holds, and Back, behind live,
-     * asks before going to the live point (a Magic Remote has no Stop): each
-     * opens the recording again at the new place, as a live MPEG-TS stream
-     * cannot seek.
+     * which keeps its place while the recording goes on. Left and Right choose
+     * a new place before reopening, as a live MPEG-TS stream cannot seek.
      */
-    var TS_STEP_S = 30;
+    var TS_STEP_S = 10;
+    var TS_SCRUB_MS = 100, TS_NO_RELEASE_MS = 8000, TS_REPEAT_IDLE_MS = 1200;
+    var tsPress = null, tsRequest = null;
     // Closer to live than this, Back closes the player as ever.
     var TS_LIVE_S = 3;
     var ASK_MS = 10000;
+    var TS_END_WINDOW_MS = 5000;
     // How often a pause asks what the buffer holds at most, and redraws the time
     // left, and how close to the end it plays on rather than lose its place.
     var TS_POLL_MS = 1000;
     var TS_PLAY_ON_S = 15;
     function tsPause() {
       if (tvStream.paused) return;
-      // Into the server's log either way, as whether the key reaches the page differs by remote.
-      streamEvent(tvStream.timeshift && tvStream.playing ? 'pause' : 'no-pause', {});
-      if (!tvStream.timeshift || !tvStream.playing) {
+      if (!tvStream.timeshift && !tvStream.pauseJob && tvStream.playing && (archivePauseOk() || dvrOk())) return livePause();
+      if (tsRecording()) tvStream.pauseJob.endPromptUntil = 0;
+      // Into the server's log either way, as whether the key reaches the page differs by remote; with what
+      // the player says it can seek in, for a stream whose own DVR window was not taken (dvrOk).
+      var fromLive = !tvStream.timeshift && iptvPlayer.startPause();
+      streamEvent(fromLive || (tvStream.timeshift && tvStream.playing) ? 'pause' : 'no-pause', fromLive || tvStream.timeshift ? {} : seekableDetail());
+      if (!fromLive && (!tvStream.timeshift || !tvStream.playing)) {
         tvStream.noPauseAt = Date.now();
         return showBand();
       }
-      try { $('pvVideo').pause(); } catch (e) {}
-      tvStream.paused = true;
-      tvStream.pausedAt = Date.now();
+      if (fromLive) tvStream.kept = null;
+      else {
+        try { $('pvVideo').pause(); } catch (e) {}
+        tvStream.paused = true;
+        tvStream.pausedAt = Date.now();
+      }
       lease(true);
       showBand(true);
       tsPoll();
@@ -1654,105 +1944,300 @@
 
     function tsPlay() {
       if (!tvStream.paused) return;
+      if (tvStream.livePause) return archiveResume();
+      if (tvStream.dvr) {
+        // The window moved on while paused: from its start, the oldest it still has.
+        var w = dvrWindow(), pv = $('pvVideo');
+        if (w && pv && pv.currentTime < w.start) { try { pv.currentTime = w.start + 2; } catch (e) {} }
+      }
+      if (iptvPlayer.resumePause()) return showBand();
       tvStream.behindMs += Date.now() - tvStream.pausedAt;
       tvStream.paused = false;
       tvStream.capacity = null;
       clearTimeout(tvStream.tsTimer);
       tvStream.tsTimer = null;
-      var played = $('pvVideo').play();
-      if (played && played.then) played.then(null, function () {});
+      // A seek still opening will start the decoder itself.
+      if (tvStream.playing) {
+        var played = $('pvVideo').play();
+        if (played && played.then) played.then(null, function () {});
+      }
       lease(true);
       showBand();
     }
 
     // The recording opened again that many seconds behind live, 0 the live point.
-    function tsReopen(behind) {
-      if (!tvStream.timeshift) return;
-      var it = tvStream.item, cb = tvStream.onState, gen = ++tvStream.gen;
-      clearInterval(tvStream.watch);
-      tvStream.watch = null;
-      clearTimeout(tvStream.tsTimer);
-      clearTimeout(tvStream.seekTimer);
-      clearTimeout(tvStream.retryTimer);
-      tvStream.tsTimer = tvStream.seekTimer = tvStream.retryTimer = null;
-      tvStream.seekTarget = null;
-      tvStream.paused = false;
-      tvStream.capacity = null;
-      tvStream.playing = false;
-      releaseVideo();
-      tvStream.item = it;
-      tvStream.onState = cb;
-      tvStream.behindMs = behind * 1000;
-      tvStream.seekTo = behind;
-      streamEvent(behind ? 'seek' : 'live', {});
-      lease(true);
-      openTvStream(gen);
-      showBand();
+    function tsReopen(behind, paused) {
+      // Back to live from the playlist's archive pause or the stream's own window.
+      if (!tvStream.timeshift && !tsRecording()) return behind ? undefined : liveAgain();
+      tsCancelSeek();
+      if (tsRecording()) tvStream.pauseJob.endPromptUntil = 0;
+      if (tvStream.timeshift || tsRecording()) {
+        iptvPlayer.seekRecording(behind, paused);
+        showBand(tvStream.paused);
+      }
     }
 
-    function tsCanSeek() { return tvStream.timeshift && tvStream.everPlayed && !player.failed && streaming(playerChannel()); }
+    function tsCanSeek() {
+      return (tvStream.pauseJob ? tsRecording() : tvStream.timeshift && tvStream.everPlayed) &&
+        !player.failed && streaming(playerChannel());
+    }
 
-    // Left and right: presses within a moment add up, then the recording opens there.
-    function tsSeek(delta) {
-      var from = tvStream.seekTarget !== null ? tvStream.seekTarget : tsBehind();
-      var to = Math.max(0, Math.round(from + delta));
-      if (tvStream.kept !== null) to = Math.min(to, tvStream.kept);
-      // Forward at the live point: nowhere to go.
-      if (delta < 0 && from < TS_LIVE_S && tvStream.seekTarget === null) return showBand();
-      tvStream.seekTarget = to;
-      var it = tvStream.item, gen = tvStream.gen;
-      // How much the stick holds, to stop at; the server stops there too.
-      getJson('/api/iptv/timeshift?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key), function (r) {
-        if (gen !== tvStream.gen) return;
-        tvStream.kept = r && r.ok && typeof r.kept === 'number' ? r.kept : null;
-        if (tvStream.kept !== null && tvStream.seekTarget !== null && tvStream.seekTarget > tvStream.kept) {
-          tvStream.seekTarget = tvStream.kept;
-          if (player.open) renderBand();
-        }
-      });
+    function tsCancelSeek() {
+      clearTimeout(tvStream.seekTimer);
+      tvStream.seekTimer = tvStream.seekTarget = tsPress = null;
+    }
+
+    function tsClamp(behind) {
+      behind = Math.max(0, Math.round(behind));
+      if (tvStream.kept !== null) return Math.min(behind, tvStream.kept);
+      // Before the worker reports its length, the relay held at most eight seconds.
+      if (tsRecording()) return Math.min(behind, 8 + Math.floor((Date.now() - tvStream.pauseJob.startedAt) / 1000));
+      return behind;
+    }
+
+    function tsCommit(gen) {
+      var to = tvStream.seekTarget;
+      tsCancelSeek();
+      if (gen !== tvStream.gen || to === null || !player.open || !tsCanSeek()) return;
+      if (to === 0 && tsBehind() === 0 && !tvStream.paused) return showBand();
+      tsReopen(tsClamp(to), tvStream.paused);
+    }
+
+    function tsScrubTarget(press, heldMs) {
+      var held = heldMs / 1000;
+      var distance = 20 * Math.max(0, Math.min(2, held) - OK_MENU_MS / 1000) +
+        60 * Math.max(0, Math.min(5, held) - 2) + 180 * Math.max(0, held - 5);
+      tvStream.seekTarget = tsClamp(press.tap + press.dir * distance);
+    }
+
+    function tsScrub() {
+      var press = tsPress, now = Date.now();
+      if (!press || press.gen !== tvStream.gen || !tsCanSeek()) return tsCancelSeek();
+      // Repeats only give evidence that the key is still down. With neither a
+      // repeat nor a release, a long hold and a tap with lost keyup look alike.
+      if (press.repeatAt !== null ? now - press.repeatAt >= TS_REPEAT_IDLE_MS : now - press.at >= TS_NO_RELEASE_MS) {
+        if (press.repeatAt === null) tsScrubTarget(press, 0);
+        return tsCommit(press.gen);
+      }
+      tsScrubTarget(press, now - press.at);
+      if (tsBandVisible()) renderBand();
+      tvStream.seekTimer = setTimeout(tsScrub, TS_SCRUB_MS);
+    }
+
+    // Left and Right, and Rewind and Fast Forward on a remote that has them.
+    function skipKey(k) { return k === KEY.left || k === KEY.right || k === KEY.rewind || k === KEY.forward; }
+    function skipsBack(k) { return k === KEY.left || k === KEY.rewind; }
+
+    function tsSeekDown(key, repeat) {
+      var gen = tvStream.gen, now = Date.now();
+      if (repeat) {
+        if (tsPress && tsPress.gen === gen && tsPress.key === key) tsPress.repeatAt = now;
+        return;
+      }
+      var dir = skipsBack(key) ? 1 : -1;
+      var from = tvStream.seekTarget === null ? tsBehind() : tvStream.seekTarget;
+      tsPress = { key: key, gen: gen, at: now, repeatAt: null, dir: dir, tap: Math.round(from) + dir * TS_STEP_S };
+      tvStream.seekTarget = tsClamp(tsPress.tap);
       showBand(true);
       clearTimeout(tvStream.seekTimer);
-      tvStream.seekTimer = setTimeout(function () {
-        tvStream.seekTimer = null;
-        if (gen !== tvStream.gen || tvStream.seekTarget === null) return;
-        tsReopen(tvStream.seekTarget);
-      }, ZAP_DWELL_MS);
+      // As for OK, crossing the hold threshold does not depend on repeats.
+      tvStream.seekTimer = setTimeout(tsScrub, OK_MENU_MS);
     }
 
-    // Back or Stop behind live, and changing channel from there: asked first,
-    // as the place in the recording is lost by it. zap: the channel's index
-    // asked about, or null for going back to live.
-    function askLive(zap) {
+    // Rewind and Fast-forward on a channel that goes back without the stick: its archive or its own DVR window.
+    function canRewind() {
+      return !tsCanSeek() && !tvStream.pauseJob && (archivePauseOk() || tvStream.dvr || dvrOk()) && tvStream.everPlayed && !player.failed && streaming(playerChannel());
+    }
+    function liveSeek(delta) { return archivePauseOk() ? archiveStep(delta) : dvrStep(delta); }
+
+    function tsSeekUp(key) {
+      var press = tsPress;
+      if (!press || press.key !== key || press.gen !== tvStream.gen) return;
+      clearTimeout(tvStream.seekTimer);
+      tsPress = null;
+      var held = Date.now() - press.at;
+      tsScrubTarget(press, held);
+      if (held >= OK_MENU_MS) return tsCommit(press.gen);
+      // As with channel zapping, another tap during the dwell adds to the target.
+      tvStream.seekTimer = setTimeout(function () { tsCommit(press.gen); }, ZAP_DWELL_MS);
+    }
+
+    function askLive(onConfirm, title, detail) {
       if (player.bandDetails) toggleBandDetails();
       player.askLive = true;
-      player.askZap = typeof zap === 'number' ? zap : null;
-      if (player.askZap === null) renderPmsg(t('home.tv.liveAsk', 'Back to live?'), t('home.tv.liveAskDetail', 'OK goes to live. Back stays here.'));
-      else renderPmsg(t('home.tv.zapAsk', 'Change channel?'), t('home.tv.zapAskDetail', 'The recording of this channel is lost. OK changes. Back stays here.'));
+      player.askAction = onConfirm;
+      renderPmsg(title, detail);
       clearTimeout(player.askTimer);
       player.askTimer = setTimeout(function () { if (player.askLive) { endAskLive(); renderPmsg(); } }, ASK_MS);
     }
 
+    function askBackToLive() {
+      tsCancelSeek();
+      askLive(function () {
+        tsReopen(0, false);
+        if (tsRecording()) tvStream.pauseJob.endPromptUntil = Date.now() + TS_END_WINDOW_MS;
+      }, t('home.tv.liveAsk', 'Back to live?'), t('home.tv.liveAskDetail', 'OK goes to live. Back stays here.'));
+    }
+
+    function askChangeChannel(onConfirm) {
+      askLive(onConfirm, t('home.tv.zapAsk', 'Change channel?'),
+        t('home.tv.zapAskDetail', 'The recording of this channel is lost. OK changes. Back stays here.'));
+    }
+
     function endAskLive() {
       player.askLive = false;
-      player.askZap = null;
+      player.askAction = null;
       clearTimeout(player.askTimer);
       player.askTimer = null;
     }
 
-    function tsBehindLive() { return tvStream.timeshift && (tvStream.paused || tvStream.seekTarget !== null || tsBehind() > TS_LIVE_S); }
+    function tsRecording() { return !!(tvStream.pauseJob && !tvStream.pauseJob.returning); }
+
+    function tsEndRecording() {
+      tsCancelSeek();
+      iptvPlayer.returnLive();
+      showBand();
+    }
+
+    function tsBehindLive() {
+      if (!tvStream.timeshift && !tsRecording()) return !!tvStream.livePause || tvStream.archiveBehind > 0 || (tvStream.dvr && (tvStream.paused || dvrBehind() > TS_LIVE_S));
+      return tvStream.paused || tvStream.seekTarget !== null || tsBehind() > TS_LIVE_S;
+    }
+
+    /*
+     * Pausing live TV without the USB stick, two ways (else the channel cannot
+     * pause, as before):
+     * - a channel whose M3U names its own catch-up (lib/iptv-catchup): the
+     *   picture pauses, and Play goes on from the provider's archive at that
+     *   moment, as Start over does; Rewind goes back from live the same way.
+     *   An archive lags live, so it is asked for from at least ARCHIVE_LAG_S back.
+     * - a stream with a DVR window of its own (HLS or
+     *   DASH whose `seekable` spans DVR_MIN_S or more): pause, Rewind and
+     *   Fast-forward stay in it, in the player as it is.
+     */
+    // Ordinary live HLS keeps a minute or so of segments: a DVR window is more.
+    var DVR_MIN_S = 120, ARCHIVE_LAG_S = 30;
+    function archivePauseOk() {
+      var it = playerChannel();
+      return !!(it && it.catchup && it.archive > 0 && !it.radio && !player.catchup && !tvStream.timeshift && streaming(it));
+    }
+    function dvrWindow() {
+      var v = $('pvVideo'), own = iptvPlayer.dvrRange();
+      if (own) return own.end - own.start >= DVR_MIN_S ? own : null;
+      try {
+        var s = v && v.seekable;
+        if (!s || !s.length) return null;
+        var from = s.start(s.length - 1), to = s.end(s.length - 1);
+        return isFinite(from) && isFinite(to) && to - from >= DVR_MIN_S ? { start: from, end: to } : null;
+      } catch (e) { return null; }
+    }
+    // The <video>'s seekable ranges and duration, for the log: "<ranges>/<start>-<end>/<duration>" in whole seconds.
+    function seekableDetail() {
+      var v = $('pvVideo'), out = '0';
+      try {
+        var s = v && v.seekable;
+        if (s && s.length) out = s.length + '/' + Math.round(s.start(s.length - 1)) + '-' + Math.round(s.end(s.length - 1));
+        out += '/' + (v && isFinite(v.duration) ? Math.round(v.duration) : String(v && v.duration));
+      } catch (e) { out = 'error'; }
+      var own = iptvPlayer.dvrRange();
+      if (own) out = 'shaka/' + Math.round(own.start) + '-' + Math.round(own.end) + '/' + out;
+      var d = h.data();
+      return { detail: out.slice(0, 40), engine: tvStream.engine || '', ts: !!(d && d.iptvStatus && d.iptvStatus.timeshift) };
+    }
+    // Whatever Timeshift is set to: that setting is for the USB recording only.
+    function dvrOk() {
+      return !tvStream.timeshift && !archivePauseOk() && !player.catchup &&
+        tvStream.engine !== 'mse' && streaming(playerChannel()) && !!dvrWindow();
+    }
+    function dvrBehind() {
+      var w = dvrWindow(), v = $('pvVideo');
+      return w && v ? Math.max(0, w.end - v.currentTime) : 0;
+    }
+    function livePause() {
+      var archive = archivePauseOk();
+      streamEvent(archive ? 'archive-pause' : 'dvr-pause', {});
+      try { $('pvVideo').pause(); } catch (e) {}
+      tvStream.paused = true;
+      tvStream.pausedAt = Date.now();
+      if (archive) tvStream.livePause = tvStream.pausedAt;
+      else tvStream.dvr = true;
+      lease(true);
+      showBand(true);
+    }
+    function archiveResume() {
+      var at = tvStream.livePause;
+      tvStream.livePause = 0;
+      tvStream.paused = false;
+      archiveFrom(at);
+    }
+    // The channel from its archive, from that moment: the guide's programme then, or an hour from it where the guide has none.
+    function archiveFrom(ms) {
+      var it = playerChannel(), from = Math.min(ms, Date.now() - ARCHIVE_LAG_S * 1000);
+      /** @type {any} */
+      var prog = null;
+      tvShows(it.id).forEach(function (s) { if (s && s.start <= from && s.end > from) prog = s; });
+      var p = prog ? { start: prog.start, end: prog.end, title: prog.title, over: true } :
+        { start: from, end: Math.max(Date.now(), from) + 3600000, title: it.name, over: true };
+      stopTvStream();
+      endAskLive();
+      player.failed = false;
+      player.catchup = { prog: p, target: null, timer: null, tick: null, resume: 0, presses: 0 };
+      startCatchup(Math.max(0, Math.round((from - p.start) / 1000)));
+    }
+    // Rewind from live: presses within a moment add up, then the archive opens that far back.
+    function archiveStep(delta) {
+      if (!(tvStream.archiveBehind > 0) && delta < 0) return showBand();
+      tvStream.archiveBehind = Math.max(0, (tvStream.archiveBehind || 0) + delta);
+      showBand(true);
+      clearTimeout(tvStream.seekTimer);
+      var gen = tvStream.gen;
+      tvStream.seekTimer = setTimeout(function () {
+        tvStream.seekTimer = null;
+        if (gen !== tvStream.gen) return;
+        var back = tvStream.archiveBehind;
+        tvStream.archiveBehind = 0;
+        if (back >= TS_LIVE_S) archiveFrom(Date.now() - back * 1000);
+        else showBand();
+      }, ZAP_DWELL_MS);
+    }
+    function dvrStep(delta) {
+      var w = dvrWindow(), v = $('pvVideo');
+      if (!w || !v) return showBand();
+      tvStream.dvr = true;
+      try { v.currentTime = Math.max(w.start + 2, Math.min(w.end, v.currentTime - delta)); } catch (e) {}
+      showBand(true);
+    }
+    // Back to live from a pause or a step back that did not open the archive, or from the DVR window.
+    function liveAgain() {
+      if (tvStream.dvr) {
+        var w = dvrWindow(), v = $('pvVideo');
+        if (tvStream.paused) tsPlay();
+        if (w && v) { try { v.currentTime = w.end - 1; } catch (e) {} }
+        tvStream.dvr = false;
+        streamEvent('live', {});
+        return showBand();
+      }
+      tvStream.livePause = tvStream.archiveBehind = 0;
+      zapTo(player.idx, true);
+    }
 
     function tsPoll() {
-      clearTimeout(tvStream.tsTimer);
-      tvStream.tsTimer = null;
       var it = tvStream.item, gen = tvStream.gen;
-      if (!tvStream.paused || !it) return;
+      if (!it || tvStream.tsTimer !== null || tsRequest === gen || (!tvStream.paused && !tsBandVisible())) return;
+      tsRequest = gen;
       getJson('/api/iptv/timeshift?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key), function (r) {
-        if (gen !== tvStream.gen || !tvStream.paused) return;
+        if (tsRequest === gen) tsRequest = null;
+        if (gen !== tvStream.gen) return;
+        tvStream.kept = r && r.ok && typeof r.kept === 'number' ? r.kept : null;
+        if (tvStream.seekTarget !== null) tvStream.seekTarget = tsClamp(tvStream.seekTarget);
         tvStream.capacity = r && r.ok && typeof r.capacity === 'number' ? r.capacity : null;
         // The recording is about to reach the pause: play on rather than lose the place.
-        if (tsLeft() !== null && tsLeft() <= TS_PLAY_ON_S) return tsPlay();
-        if (player.open) renderBand();
-        tvStream.tsTimer = setTimeout(tsPoll, TS_POLL_MS);
+        if (tvStream.paused && tsLeft() !== null && tsLeft() <= TS_PLAY_ON_S) return tsPlay();
+        if (tsBandVisible()) renderBand();
+        if (tvStream.paused || tsBandVisible()) tvStream.tsTimer = setTimeout(function () {
+          tvStream.tsTimer = null;
+          tsPoll();
+        }, TS_POLL_MS);
       });
     }
 
@@ -1801,6 +2286,7 @@
     // Wait briefly for another tap after release. Remotes without keyup
     // still tune after the last repeat, even if no release ever arrives.
     function playerKeyUp(key) {
+      tsSeekUp(key);
       if (digitKeysDown[key]) {
         digitKeyUps[key] = true;
         delete digitKeysDown[key];
@@ -1815,8 +2301,13 @@
     function zapTo(idx, confirmed, key) {
       if (!player.items.length) return;
       idx = (idx + player.items.length) % player.items.length;
-      // Behind live, the picture the recording holds goes with the channel.
-      if (!confirmed && idx !== player.idx && tsBehindLive()) { clearDigits(); return askLive(idx); }
+      // The channel already recording plays on; one that failed is tried again.
+      if (tsRecording() && idx === player.idx && !player.failed) return;
+      // An on-demand recording is lost even at its live point.
+      if (!confirmed && idx !== player.idx && (tsRecording() || tsBehindLive())) {
+        clearDigits();
+        return askChangeChannel(function () { zapTo(idx, true); });
+      }
       clearBand();
       if (idx !== player.idx && playerChannel()) player.prevId = playerChannel().id;
       player.idx = idx;
@@ -1888,8 +2379,10 @@
       player.listTimer = setTimeout(function () { if (player.open && player.list) closeList(); }, LIST_IDLE_MS);
     }
 
-    // Eight rows are drawn, the focus on the fourth. At either end of the section the list stops and the focus moves instead.
-    var LIST_ROWS = 8, LIST_MIDDLE = 3;
+    // Nine channels or groups are drawn, the focus on the fifth. At either end of the section the list stops and the focus moves instead.
+    var LIST_ROWS = 9, LIST_MIDDLE = 4;
+    // A menu draws eight, the focus on the fourth: the lines between its parts take the room of a ninth.
+    var MENU_ROWS = 8, MENU_MIDDLE = 3;
 
     /*
      * The panel every list and menu here is drawn in: the player's channels on
@@ -1901,18 +2394,40 @@
      */
     var PANEL_TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     function panelFrom(at, count) { return Math.max(0, Math.min(at - LIST_MIDDLE, count - LIST_ROWS)); }
+    function menuFrom(at, count) { return Math.max(0, Math.min(at - MENU_MIDDLE, count - MENU_ROWS)); }
+    /*
+     * Puts the rows' HTML in a panel, keeping the rows already there: drawing
+     * them all again at each step held up the picture behind them for two or
+     * three frames (an OLED65B8SLC).
+     */
+    function setRows(/** @type {any} */ box, htmls) {
+      var had = box.rows && box.rows.length === box.children.length ? box.rows : null, maker = document.createElement('div');
+      if (!had) { box.innerHTML = ''; had = []; }
+      box.rows = htmls.map(function (html) {
+        for (var i = 0; i < had.length; i++) if (had[i].html === html) return had.splice(i, 1)[0];
+        maker.innerHTML = html;
+        return { html: html, el: maker.removeChild(maker.firstChild) };
+      });
+      had.forEach(function (r) { box.removeChild(r.el); });
+      box.rows.forEach(function (r, n) { if (box.children[n] !== r.el) box.insertBefore(r.el, box.children[n] || null); });
+    }
     function drawPanel(items, rows, attr, at, from) {
       var logos = false;
-      $(items).innerHTML = rows.map(function (r, n) {
-        var i = from + n;
+      setRows($(items), rows.map(function (r, n) {
         logos = logos || !!r.logo;
-        return '<div class="cl' + (r.logo ? '' : ' pk') + (r.part ? ' part' : '') + (i === at ? ' focus' : '') + (r.on ? ' on' : '') + '" ' + attr + '="' + i + '">' +
+        return '<div class="cl' + (r.logo ? '' : ' pk') + (r.part ? ' part' : '') + (from + n === at ? ' focus' : '') + (r.on ? ' on' : '') + '">' +
           '<div class="glyph">' + r.pic + '</div>' + (r.num ? '<div class="n">' + esc(r.num) + '</div>' : '') +
           '<div class="c"><div class="nm">' + esc(r.name) + '</div>' + (r.sub ? '<div class="pg">' + esc(r.sub) + '</div>' : '') +
           (r.pct === undefined ? '' : '<div class="bar"><i style="width:' + r.pct + '%"></i></div>') + '</div>' +
           (r.value ? '<div class="v">' + esc(r.value) + '</div>' : '') + (r.on ? '<div class="tk">' + PANEL_TICK + '</div>' : '') +
           (r.more ? '<div class="go">\u203a</div>' : '') + '</div>';
-      }).join('');
+      }));
+      $(items).rows.forEach(function (r, n) {
+        // The channels, the groups and the menus share a panel, each with its own attribute.
+        if (r.attr && r.attr !== attr) r.el.removeAttribute(r.attr);
+        r.attr = attr;
+        r.el.setAttribute(attr, from + n);
+      });
       if (!logos) return;
       wireGlyphs($(items));
       // Black lettering drawn white for a dark page: as it came, on the white row.
@@ -2003,13 +2518,21 @@
     }
 
     function playerKey(k, repeat) {
+      if (k === KEY.ok && !player.list && seekPressed()) return;
       if (player.catchup && catchupKey(k)) return;
-      if (player.askLive) {
-        // OK goes to live, or changes channel; Back, or any other key, stays.
-        var zap = player.askZap;
+      // A held key neither answers a question nor asks the next one.
+      if (repeat && (player.askLive || (k === KEY.back && (tsRecording() || tsBehindLive())))) return;
+      if (k === KEY.stop && tsRecording()) {
         endAskLive();
         renderPmsg();
-        if (k === KEY.ok) return zap === null ? tsReopen(0) : zapTo(zap, true);
+        return tsEndRecording();
+      }
+      if (player.askLive) {
+        // OK does what was asked; Back, or any other key, stays.
+        var action = player.askAction;
+        endAskLive();
+        renderPmsg();
+        if (k === KEY.ok) return action();
         return;
       }
       if (k === KEY.back) {
@@ -2018,9 +2541,13 @@
         // Back goes back a list, and closes the first one.
         if (player.list && !player.pick && !player.pickGroup && player.fromGroups) { player.pickGroup = true; player.gcol = player.group; listIdle(); return renderList(); }
         if (player.list) return leavePick();
+        if (tsBehindLive()) return askBackToLive();
+        if (tsRecording() && Date.now() < tvStream.pauseJob.endPromptUntil) {
+          return askLive(tsEndRecording, t('home.tv.endRecordingAsk', 'End recording?'),
+            t('home.tv.endRecordingAskDetail', 'OK ends the recording. Back keeps recording.'));
+        }
         // Back closes the band as it closes the list, and leaves for Home only with neither open.
         if (/\bband\b/.test($('player').className)) return toggleBand();
-        if (tsBehindLive()) return askLive();
         if (player.catchup && player.catchup.prog.over) return backToLive();
         if (!player.catchup && backPrevious() && hasPrevious()) return previousChannel();
         if (player.fromGuide && keepBehindGuide() && guideAll().length) return togglePlayerGuide();
@@ -2040,7 +2567,13 @@
       // Pause on the remote is play too, on a remote with one button for both.
       if (k === KEY.pause) return tvStream.paused ? tsPlay() : tsPause();
       if (k === KEY.play) return tsPlay();
-      if (k === KEY.stop) return tsBehindLive() ? askLive() : undefined;
+      if ((k === KEY.rewind || k === KEY.forward) && !player.list && !tsCanSeek()) {
+        if (canRewind()) return liveSeek(k === KEY.rewind ? TS_STEP_S : -TS_STEP_S);
+        streamEvent('no-rewind', seekableDetail());
+        tvStream.noPauseAt = Date.now();
+        return showBand();
+      }
+      if (k === KEY.stop) return tsBehindLive() ? askBackToLive() : undefined;
       if (k === KEY.yellow && !tvStream.switchable && canToggleBandDetails()) return toggleBandDetails();
       if (k === KEY.yellow || k === KEY.green || k === KEY.blue) return openPick(k === KEY.yellow ? 'format' : k === KEY.green ? 'audio' : 'text');
       // A remote's own previous-channel button goes back from a list too, once for a press held.
@@ -2108,8 +2641,9 @@
       if (k === KEY.up) return zapStep(1, k);
       if (k === KEY.down) return zapStep(-1, k);
       // In a recording, left and right go back and forward; OK opens the list.
-      if ((k === KEY.left || k === KEY.right) && tsCanSeek()) return tsSeek(k === KEY.left ? TS_STEP_S : -TS_STEP_S);
+      if (skipKey(k) && tsCanSeek()) return tsSeekDown(k, repeat);
       if (k === KEY.left) { navTick(); return openList(); }
+      if (k === KEY.right && !repeat && onRadio()) return nextRadioScreen();
     }
 
     /*
@@ -2151,7 +2685,8 @@
       if (!player.open) return;
       if (kind === 'audio' || kind === 'text' || kind === 'format') {
         var mine = streaming(playerChannel());
-        if (!mine || (kind !== 'format' && !tvStream.playing)) return;
+        var recordingSound = kind === 'audio' && tvStream.timeshift && tvStream.serverAudio;
+        if (!mine || (kind !== 'format' && !tvStream.playing && !recordingSound)) return;
         if (kind === 'format' && player.catchup) return;
         if (kind === 'format' && !tvStream.switchable) return toast(t('home.tv.streamTitle', 'Stream'), t('home.tv.oneFormat', 'This channel has one kind of stream here'), 'note');
         var tracks = pickRows(kind);
@@ -2216,7 +2751,7 @@
         closeList();
         var at = indexIn(player.items, row.item.id);
         // Outside the group channel up and down went through, as one reached by its number is.
-        if (at !== -1) { player.scope = null; zapTo(at, true); }
+        if (at !== -1) { player.scope = null; zapTo(at, !tsRecording()); }
         return;
       }
       if (kind === 'sport') {
@@ -2226,7 +2761,7 @@
         closeList();
         player.scope = null;
         var to = indexIn(player.items, ev.item.id);
-        if (to !== -1 && (player.catchup || to !== player.idx)) zapTo(to, true);
+        if (to !== -1 && (player.catchup || to !== player.idx)) zapTo(to, !tsRecording());
         return;
       }
       closeList();
@@ -2340,8 +2875,8 @@
           : kind === 'recent' ? t('home.tv.menuRecent', 'Recent channels') : kind === 'sport' ? ROW_TITLES.sport : name;
       var under = kind !== 'menu' ? name : player.catchup ? player.catchup.prog.title : now ? now.title : '';
       player.pcol = Math.max(0, Math.min(player.pcol, rows.length - 1));
-      var from = panelFrom(player.pcol, rows.length);
-      drawList(title, esc(under), rows.slice(from, from + LIST_ROWS).map(function (r) {
+      var from = menuFrom(player.pcol, rows.length);
+      drawList(title, esc(under), rows.slice(from, from + MENU_ROWS).map(function (r) {
         return { pic: pickIcon(kind, r), logo: r.logo, num: r.num, name: r.label, sub: r.sub, value: r.value || r.codec || '', on: r.on, more: r.more, part: r.part };
       }), 'data-lp', player.pcol, from);
     }
@@ -2396,9 +2931,17 @@
       player.failed = false;
       renderConnecting(cu.prog.title);
       clearInterval(cu.tick);
+      cu.from = offset || 0;
       // The time played, on the band while it shows.
       cu.tick = setInterval(function () {
-        if (player.open && player.catchup === cu && /\bband\b/.test($('player').className)) renderBand();
+        if (player.catchup !== cu) return;
+        // An M3U archive that plays on into live (lib/iptv-catchup) ends where the programme does.
+        if (tvStream.catchup && tvStream.catchup.open && !cu.prog.over && tvStream.playing &&
+            iptvPlayer.catchupPosition() >= (cu.prog.end - cu.prog.start) / 1000) {
+          stopTvStream();
+          return catchupState('ended');
+        }
+        if (player.open && /\bband\b/.test($('player').className)) renderBand();
       }, 1000);
       iptvPlayer.playCatchup(it, cu.prog, offset, playerState);
       showBand();
@@ -2447,8 +2990,17 @@
           pr.url = '/api/iptv/recording?rid=' + encodeURIComponent(pr.rid) + '&part=' + pr.part;
           return startCatchup(0);
         }
-        // Started over: the archive has caught up with the channel, which goes on live.
-        if (pr.over) return zapTo(player.idx, true);
+        /*
+         * Started over: the archive has caught up with the channel, which goes on live.
+         * An M3U's archive asked for up to now ends there: the next part is asked for
+         * from where it stopped while that is still well behind live.
+         */
+        if (pr.over) {
+          var overAt = tvStream.catchup ? iptvPlayer.catchupPosition() : 0, overIt = playerChannel();
+          if (overIt && overIt.catchup && overAt - (player.catchup.from || 0) >= ARCHIVE_LAG_S &&
+              Date.now() - (pr.start + overAt * 1000) > ARCHIVE_LAG_S * 1000) return startCatchup(overAt);
+          return zapTo(player.idx, true);
+        }
         player.catchup.resume = 0;
         renderPmsg(t('home.tv.archiveEnded', 'The programme has ended'), t('home.tv.archiveAgain', 'OK plays it again. Back goes to the guide.'));
         player.failed = true;
@@ -2488,8 +3040,10 @@
         (tvStream.paused ? '<b>' + esc(t('home.tv.paused', 'Paused')) + '</b>' : '') +
         '<span class="t">' + esc(playClock(at) + ' / ' + playClock(len)) + '</span>');
       bandText('bdTime', (day ? day + ' ' : '') + hm(new Date(p.start)) + '\u2013' + hm(new Date(p.end)));
-      $('bdBar').style.width = Math.round(at / len * 1000) / 10 + '%';
+      // The bar is what has aired, all of a programme gone by; the dot where the picture is.
+      $('bdBar').style.width = (p.over ? Math.round(Math.min(100, Math.max(0, (Date.now() - p.start) / (p.end - p.start) * 100)) * 10) / 10 : 100) + '%';
       $('bdBar').parentNode.style.visibility = '';
+      seekDot(at / len * 100);
       var fmt = formatText();
       bandHtml('bdFmt', spans((fmt.length ? [fmt.join('\u2002\u2002')] : []).concat(keyHints(null, t('home.tv.archiveKeys', 'Left and right: 30 s back and on')))));
     }
@@ -2529,9 +3083,9 @@
         showBand(true);
         return true;
       }
-      if (k === KEY.left || k === KEY.right) {
+      if (skipKey(k)) {
         cu.presses = (cu.presses || 0) + 1;
-        catchupStep((k === KEY.left ? -1 : 1) * (cu.presses > CU_LONG_AFTER ? CU_STEP_LONG_S : CU_STEP_S));
+        catchupStep((skipsBack(k) ? -1 : 1) * (cu.presses > CU_LONG_AFTER ? CU_STEP_LONG_S : CU_STEP_S));
         return true;
       }
       if (k === KEY.ok) {
@@ -2570,9 +3124,22 @@
       });
     }
 
+    // Where the pointer was when the band last showed, and how far from there it moves to show it again:
+    // OK shakes the remote, and a band shown by that would be hidden by the click that follows.
+    var bandPointer = null, BAND_MOVE_PX = 12;
+
     // The channel list's row under the pointer is the focus.
-    function playerPointer(target) {
-      if (!player.list || player.pickGroup) return;
+    function playerPointer(target, x, y) {
+      var hidden = !player.list && !/\bband\b/.test($('player').className);
+      if (hidden && bandPointer && Math.abs(x - bandPointer.x) <= BAND_MOVE_PX && Math.abs(y - bandPointer.y) <= BAND_MOVE_PX) return;
+      bandPointer = { x: x, y: y };
+      // The pointer moved over the picture: the band, to reach its bar and Back to live.
+      if (!player.list) {
+        if (!player.open || player.digits) return;
+        if (hidden) return showBand(true);
+        return armBandTimer(true, contains($('band'), target));
+      }
+      if (player.pickGroup) return;
       var row = target, attr = player.pick ? 'data-lp' : 'data-l', at = player.pick ? player.pcol : player.lcol;
       while (row && row !== document.body && !(row.className && /\bcl\b/.test(row.className))) row = row.parentNode;
       if (!row || row === document.body || +row.getAttribute(attr) === at) return;
@@ -2586,7 +3153,11 @@
       listIdle();
     }
 
-    function playerClick(target) {
+    // onFocus: the wheel has just moved the focus, so a click is OK on it wherever the pointer rests.
+    function playerClick(target, onFocus) {
+      if (player.list && onFocus) return playerKey(KEY.ok);
+      if (!player.list && contains($('bdLive'), target) && /\bon\b/.test($('bdLive').className)) { seekPressAt = Date.now(); return goLive(); }
+      if (!player.list && (seekPressed() || contains($('bdBar').parentNode, target) && /\bseek\b/.test($('bdBar').parentNode.className))) return;
       var row = target;
       while (row && row !== document.body && !(row.className && /\bcl\b/.test(row.className))) row = row.parentNode;
       if (row && row !== document.body && player.list && player.pick) {
@@ -2601,8 +3172,7 @@
         player.lcol = +row.getAttribute('data-l');
         return playerKey(KEY.ok);
       }
-      // With the list open, a click off its rows is OK on the focused channel: the remote's OK arrives as a click wherever the pointer rests, after the wheel moved the focus.
-      if (player.list) return playerKey(KEY.ok);
+      if (player.list) return within(target, 'chlist') ? undefined : closeList();
       if (player.failed) return startPlayerStream();
       if (canToggleBandDetails()) {
         var band = $('band');
@@ -2977,7 +3547,7 @@
       if (!it) return toast(r.title, t('home.tv.recNoChannel', 'Its channel is no longer in the lineup'), 'bad');
       if (player.open) closePlayer();
       var back = { group: REC_TAB, fromTop: 0, start: guide.start, archive: 0 };
-      guide.open = false; stopLongTitles();
+      leaveGuide();
       clearGuideDom();
       stageClass();
       openPlayer(it, { start: r.start, end: r.end, title: r.title, rid: r.rid, part: 1, parts: r.parts || 1,
@@ -3050,10 +3620,16 @@
       guideInfoClose();
     }
 
+    function leaveGuide() {
+      guide.open = false;
+      stopLongTitles();
+      h.guideGone();
+    }
+
     function closeGuide() {
       if (!guide.open) return;
       var it = guide.list[guide.row];
-      guide.open = false; stopLongTitles();
+      leaveGuide();
       clearGuideDom();
       if (player.open) {
         stageClass();
@@ -3120,7 +3696,10 @@
           if (from.tuner && r.length) tunerListed = true;
           var list = [];
           r.forEach(function (p) {
-            if (p && typeof p[0] === 'number' && typeof p[1] === 'number') list.push({ start: p[0], end: p[1], title: String(p[2] || ''), desc: String(p[3] || '') });
+            if (!p || typeof p[0] !== 'number' || typeof p[1] !== 'number') return;
+            var title = String(p[2] || ''), split = p[4];
+            list.push({ start: p[0], end: p[1], title: title, guideTitle: split ? title.slice(0, split) : title,
+              sub: split ? title.slice(split + 2) : '', desc: String(p[3] || '') });
           });
           (guide.byDay[it.id] = guide.byDay[it.id] || {})[day] = list;
           scheduleReady(it);
@@ -3242,9 +3821,15 @@
         var left = Math.max(0, (p.start - guide.start) * k), right = Math.min(GUIDE_LANE_PX, (p.end - guide.start) * k);
         var cls = 'gc' + (p.gap ? ' none' + (p.end <= now ? ' past' : '') : p.end <= now ? ' past' + (inArchive(it, p) ? ' arch' : '') : p.start <= now ? ' live' : hasReminder(it, p) ? ' rem' : '') +
           (!p.gap && recordingOf(it, p) ? ' recm' : '') + (p === focus ? ' focus' : '');
-        cells += '<div class="' + cls + '" data-s="' + p.start + '" style="left:' + Math.round(left) + 'px;width:' + Math.max(8, Math.round(right - left) - 4) + 'px">' +
+        var width = Math.max(8, Math.round(right - left) - 4), fill = '';
+        if (!p.gap && p.start <= now && now < p.end) {
+          // Measure from the visible edge so clipped programmes line up with the clock too.
+          var elapsed = Math.round((now - guide.start) * k) - Math.round(left);
+          fill = '<span class="elapsed" style="width:' + Math.max(0, Math.min(width, elapsed)) + 'px"></span>';
+        }
+        cells += '<div class="' + cls + '" data-s="' + p.start + '" style="left:' + Math.round(left) + 'px;width:' + width + 'px">' + fill +
           (p.gap ? '<b>' + esc(dayLoading(it, p.start) ? '\u2026' : t('home.tv.noListings', 'No listings')) + '</b>'
-            : '<b>' + esc(p.title) + '</b><i>' + esc(hm(new Date(p.start)) + ' \u2013 ' + hm(new Date(p.end))) + '</i>') + '</div>';
+            : '<b>' + esc(p.guideTitle || p.title) + '</b><i>' + esc(hm(new Date(p.start)) + ' \u2013 ' + hm(new Date(p.end))) + '</i>') + '</div>';
       });
       if (!list.length) {
         cells = '<div class="gc none' + (focusRow ? ' focus' : '') + '" style="left:0;width:' + (GUIDE_LANE_PX - 4) + 'px"><b>' +
@@ -3414,11 +3999,26 @@
         : p && p.start > Date.now() ? (hasReminder(it, p) ? t('home.tv.reminderKind', 'Reminder set: OK takes it off') : t('home.tv.remindKind', 'Still to come: OK sets a reminder'))
         : it && it.radio ? t('home.tvm.bandRadio', 'Radio')
         : guideTitle();
-      setStripTitle(p ? p.title : it ? it.name : ' ');
+      setStripTitle(p ? p.guideTitle || p.title : it ? it.name : ' ');
       var pDay = p ? guideDay(p.start) : '';
       $('srcVia').textContent = it ? (p ? t('home.tv.guideVia', '{name}, {from} to {to}', { name: it.name, from: (pDay ? pDay + ' ' : '') + hm(new Date(p.start)), to: hm(new Date(p.end)) })
         : tvUnplayable(it) || (it.radio && it.group ? it.group : '')) : ' ';
-      $('srcDesc').textContent = p ? p.desc : '';
+      var details = $('srcDesc'), episode = p && p.sub, synopsis = p && p.desc;
+      details.textContent = '';
+      if (episode && (!synopsis || synopsis === episode ||
+          (episode.slice(-1) === '…' && synopsis.indexOf(episode.slice(0, -1)) === 0))) {
+        // Some XMLTV subtitles contain "Episode name: synopsis". Never split the programme title.
+        synopsis = synopsis || episode;
+        var parts = /^([^:!?;]{1,60}): (\S+ +\S+ +.+)$/.exec(synopsis);
+        episode = parts ? parts[1] : '';
+        if (parts) synopsis = parts[2];
+      }
+      if (episode) {
+        var heading = document.createElement('strong');
+        heading.textContent = episode;
+        details.appendChild(heading);
+      }
+      if (synopsis) details.appendChild(document.createTextNode(synopsis));
     }
 
     function guideRowsShown() {
@@ -3485,6 +4085,10 @@
     }
 
     function guideKey(k) {
+      if (player.open && k === KEY.stop && tsRecording()) {
+        closeGuide();
+        return playerKey(k);
+      }
       if (guideInfoClose()) return;
       if (k === KEY.back) return guideBack();
       if (k === KEY.prevChannel) return guidePrevious();
@@ -3542,12 +4146,16 @@
 
     // A programme on now plays its channel, one gone by plays from the archive if it has it; one to come sets a reminder or takes it off.
     // live: the channel itself, whatever programme is in focus.
-    function guideOpen(it, live) {
+    function guideOpen(it, live, confirmed) {
       if (!it) return;
       var p = live ? null : guideFocus(it), now = Date.now();
       if (p && p.start > now) return toggleReminder(it, p);
       var archived = p && p.end <= now && inArchive(it, p);
       if (p && p.end <= now && !archived) return toast(p.title, t('home.tv.finished', 'That has finished'), 'note');
+      if (!confirmed && player.open && tsRecording() && (archived || playerChannel().id !== it.id)) {
+        closeGuide();
+        return askChangeChannel(function () { guideOpen(it, live, true); });
+      }
       // The guide stays as it is behind LG's Live TV, for the way back.
       if (!inPlayer(it)) return openTuner(it);
       if (player.open) {
@@ -3555,7 +4163,7 @@
         closePlayer();
       }
       var back = { group: guide.groups[guide.group], fromTop: guide.row - guide.top, start: guide.start, archive: archived ? p.start : 0 };
-      guide.open = false; stopLongTitles();
+      leaveGuide();
       clearGuideDom();
       stageClass();
       openPlayer(it, archived ? p : null, guide.groups[guide.group] || null);
@@ -3714,7 +4322,7 @@
 
     // OK held in the player: its menu, in the channel list's place (openPick).
     function openPlayerMenu() {
-      if (!player.open) return;
+      if (!player.open || seekPressed()) return;
       openPick('menu');
     }
 
@@ -3843,8 +4451,8 @@
       $('lmTitle').textContent = kind === 'rec' ? lmenu.rec.title : kind === 'groups' ? t('home.tv.groups', 'Groups') : kind === 'sport' ? ROW_TITLES.sport
         : kind === 'same' ? t('home.tv.same', 'Same channel as\u2026') : kind === 'source' ? t('home.tv.source', 'Source') : it.name;
       $('lmSub').textContent = kind === 'rec' || kind === 'groups' || kind === 'sport' ? '' : kind !== 'guide' ? it.name : lmenu.prog ? lmenu.prog.title : '';
-      var from = panelFrom(lmenu.row, rows.length);
-      drawPanel('lmItems', rows.slice(from, from + LIST_ROWS).map(function (r) {
+      var from = menuFrom(lmenu.row, rows.length);
+      drawPanel('lmItems', rows.slice(from, from + MENU_ROWS).map(function (r) {
         // What is switched on or off says so; a tick is for the one of several in use.
         return { pic: listMenuPicture(r), logo: r.logo, name: r.label, sub: r.sub, more: r.more, part: r.part, on: r.on && !r.set,
           value: r.set ? (r.on ? t('common.on', 'On') : t('common.off', 'Off')) : r.value };
@@ -4184,9 +4792,9 @@
             if (guide.open) closeGuide();
             player.scope = null;
             var to = indexIn(player.items, ev.item.id);
-            if (to !== -1 && (player.catchup || to !== player.idx)) zapTo(to, true);
+            if (to !== -1 && (player.catchup || to !== player.idx)) zapTo(to, !tsRecording());
           } else {
-            guide.open = false; stopLongTitles();
+            leaveGuide();
             stageClass();
             openPlayer(ev.item);
           }
@@ -4195,7 +4803,7 @@
         if (row.kind === 'find') {
           finderFrom = lmenu.it.id;
           closeListMenu();
-          guide.open = false; stopLongTitles();
+          leaveGuide();
           clearGuideDom();
           channelFinder.openFind();
           return true;
@@ -4288,6 +4896,7 @@
       formatText: formatText,
       glyphHtml: glyphHtml,
       guide: guide,
+      guideBack: guideBack,
       guideClick: guideClick,
       guideHold: guideHold,
       guideDay: guideDay,

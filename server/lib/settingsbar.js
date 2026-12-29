@@ -27,8 +27,10 @@ var fs = require('fs');
 var path = require('path');
 var compat = require('./compat');
 var util = require('./util');
+var monotonicMs = util.monotonicMs;
 var runningApps = require('./running');
 var barPress = require('./barpress');
+var timers = require('./timers');
 var say = require('./say');
 var msg = say.msg;
 
@@ -74,6 +76,8 @@ var frameCounter = null;
 var gameOffered = null;
 var wantedFn = function () { return false; };
 var onFn = function () { return true; };
+// Whether the Settings key can open Glasshouse Settings through LG's native key handler (webOS 11).
+var nativeFn = function () { return false; };
 var tvInfoFn = null;
 var clockHour12Fn = function () { return false; };
 var inputNamesFn = function () { return {}; };
@@ -104,8 +108,8 @@ function schedule(ms) {
 
 function ensure() {
   timer = null;
-  if (failures >= MAX_FAILURES || running !== false) return;
-  if (!allowed() || !wantedFn() || !onFn() || !lunaFn) return;
+  if (failures >= MAX_FAILURES || running !== false || !compat.loadsAhead(webosVersion)) return;
+  if (!offered() || !wantedFn() || !onFn() || !lunaFn) return;
   lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full' }, function (r) {
     if (r && r.returnValue) { failures = 0; return; }
     failures++;
@@ -133,6 +137,7 @@ function runningChanged(r) {
 function init(opts) {
   opts = opts || {};
   if (opts.luna) lunaFn = opts.luna;
+  relayFn = typeof opts.relay === 'function' ? opts.relay : function () { return false; };
   if (opts.lgsettings) lgSettingsModule = opts.lgsettings;
   if (opts.controls) controlsModule = opts.controls;
   if (opts.home) homeModule = opts.home;
@@ -141,6 +146,7 @@ function init(opts) {
   if ('webosVersion' in opts) webosVersion = opts.webosVersion;
   if (typeof opts.wanted === 'function') wantedFn = opts.wanted;
   if (typeof opts.on === 'function') onFn = opts.on;
+  if (typeof opts.native === 'function') nativeFn = opts.native;
   if (typeof opts.tvInfo === 'function') tvInfoFn = opts.tvInfo;
   if (typeof opts.clockHour12 === 'function') clockHour12Fn = opts.clockHour12;
   if (typeof opts.inputNames === 'function') inputNamesFn = opts.inputNames;
@@ -158,15 +164,23 @@ function standing() {
   return compat.standing('inputBar', webosVersion);
 }
 
+// Whether the Magic Remote's buttons can open it on webOS 2 (lib/remotekeys).
+var relayFn = function () { return false; };
+
 function allowed() {
-  return standing() !== 'unsupported';
+  return standing() !== 'unsupported' || relayFn();
+}
+
+// Offered on webOS 4 to 10, and on webOS 11 where lib/guidepatch can change the Settings key's handler.
+function offered() {
+  return allowed() || nativeFn();
 }
 
 function summary() {
   var tv = tvInfoFn ? tvInfoFn() : {};
   tv.webos = webosVersion;
   var c = compat.info('inputBar', tv, 'Glasshouse Settings');
-  c.allowed = allowed();
+  c.allowed = offered();
   return c;
 }
 
@@ -314,17 +328,22 @@ function morePictureTitle() { return msg('settingsbar.morePicture', 'More pictur
 function signalInfoTitle() { return msg('srv.remoteKeys.signalInfoAction', 'LG signal info (VRR, HDMI)'); }
 
 // What every page's answer carries.
-function answer(view, dims, rows) {
+function panelInfo(dims) {
   return {
-    ok: true,
-    view: view,
     context: formatContext(dims),
-    rows: rows,
     clockHour12: !!clockHour12Fn(),
     transparentBars: !!(homeModule && homeModule.transparentBars && homeModule.transparentBars()),
-    surfaceTone: homeModule && typeof homeModule.surfaceTone === 'function' ? homeModule.surfaceTone() : 'dark',
-    page: pageVersion()
+    surfaceTone: homeModule && typeof homeModule.surfaceTone === 'function' ? homeModule.surfaceTone() : 'dark'
   };
+}
+
+function answer(view, dims, rows) {
+  var result = panelInfo(dims);
+  result.ok = true;
+  result.view = view;
+  result.rows = rows;
+  result.page = pageVersion();
+  return result;
 }
 
 function rowsOf(section) {
@@ -400,11 +419,28 @@ function counterRow(counter) {
 }
 
 /*
+ * webOS 2 loads the page at the press that opens it, and the TV then took 0.6 s
+ * to answer for its settings (a 55EG910V). So they are read from the press on,
+ * and the page's first question takes that answer, once.
+ */
+var AHEAD_MS = 3000;
+var ahead = null;
+function readAhead() {
+  var got = null, waiting = null;
+  ahead = null;
+  state(function (r) { got = r; if (waiting) waiting(r); }, '', 'main');
+  ahead = { at: monotonicMs(), take: function (cb) { if (got) cb(got); else waiting = cb; } };
+}
+
+/*
  * What a page shows: cb(answer). view is main, picture or game, or empty for the
  * one to open on: Game in a game picture mode, where the TV has it. was is the
  * page it opened on last, which is then read first, so neither case reads both.
  */
 function state(cb, view, was) {
+  var early = ahead;
+  ahead = null;
+  if (!view && early && monotonicMs() - early.at < AHEAD_MS) return early.take(cb);
   if (view === 'picture') return pageState('picture', 'picture', pictureIds(), cb);
   if (view === 'game') return gameState(cb);
   // A page still loaded from before an update asks with neither, and knows only this one.
@@ -460,12 +496,8 @@ function mainState(cb) {
   });
 
   if (lunaFn && ids.indexOf('sleepTimer') !== -1) {
-    lunaFn('com.webos.service.settings/getSystemSettings', { category: 'time', keys: ['sleepTimer'] }, function (r) {
-      var v = r && r.settings && r.settings.sleepTimer;
-      if (v !== undefined && v !== null) {
-        var s = String(v).trim();
-        if (SLEEP_VALUES.indexOf(s) !== -1) sleepVal = s;
-      }
+    timers.getSleepTimer(lunaFn, null, function (v) {
+      sleepVal = v;
       finish();
     });
   } else {
@@ -496,7 +528,27 @@ function list(cb) {
         if (now || ids.indexOf(id) !== -1) out.push({ id: id, section: section, title: titles[id] || id, now: now });
       });
     });
-    cb({ ok: true, controls: out, shown: ids, own: hasChoice() });
+    // The picker has already read these values. Only the selected label or
+    // meter is needed for the preview, not every possible choice.
+    var preview = panelInfo(dims);
+    preview.values = {};
+    out.forEach(function (control) {
+      var id = control.id;
+      if (!byId[id]) return;
+      var row = entryOf(id, byId[id]);
+      var value = { label: row.value == null ? '' : String(row.value), greyed: row.greyed };
+      if (row.type === 'number') {
+        value.percent = Math.max(0, Math.min(100, Math.round(100 * (row.value - row.min) / Math.max(1, row.max - row.min))));
+      } else {
+        (row.choices || []).some(function (choice) {
+          if (choice.value !== row.value) return false;
+          value.label = choice.label || value.label;
+          return true;
+        });
+      }
+      preview.values[id] = value;
+    });
+    cb({ ok: true, controls: out, shown: ids, own: hasChoice(), preview: preview });
   });
 }
 
@@ -583,9 +635,11 @@ module.exports = {
   start: start,
   poke: poke,
   allowed: allowed,
+  offered: offered,
   standing: standing,
   summary: summary,
   state: state,
+  readAhead: readAhead,
   live: live,
   list: list,
   chosen: chosen,

@@ -94,7 +94,14 @@ assert.strictEqual(settingsBar.summary().allowed, true);
 settingsBar.init({ webosVersion: '3.9.0' });
 assert.strictEqual(settingsBar.allowed(), false, 'not offered on webOS 3');
 settingsBar.init({ webosVersion: '11.2.0' });
-assert.strictEqual(settingsBar.allowed(), false, 'not offered on webOS 11');
+assert.strictEqual(settingsBar.allowed(), false, 'not offered on webOS 11 without native support');
+assert.strictEqual(settingsBar.offered(), false);
+assert.strictEqual(settingsBar.summary().allowed, false);
+settingsBar.init({ webosVersion: '11.2.0', native: function () { return true; } });
+assert.strictEqual(settingsBar.allowed(), false, 'still not filter-allowed on webOS 11');
+assert.strictEqual(settingsBar.offered(), true, 'offered on webOS 11 when guidepatch supports Settings');
+assert.strictEqual(settingsBar.summary().allowed, true);
+settingsBar.init({ webosVersion: '11.2.0', native: function () { return false; } });
 console.log('  ✓ webOS compatibility gating');
 
 // Restore valid webOS 9 init for state and act tests.
@@ -181,6 +188,31 @@ assert.deepEqual(asked.only, ['pictureMode', 'gamma', 'contrast', 'sharpness'], 
 assert.deepEqual(ids(st), ['pictureMode', 'gamma', 'contrast', 'sharpness']);
 assert.strictEqual(st.rows[2].step, 1, 'by ones, to tune by');
 assert.deepEqual(st.rows.map(function (x) { return x.group; }), [undefined, 'Brightness', undefined, 'Clarity']);
+
+// webOS 2: read from the press that opens the page, and given to its first question once.
+reads = [];
+settingsBar.readAhead();
+assert.strictEqual(reads.length, 1);
+st = null;
+settingsBar.state(function (r) { st = r; }, '', 'main');
+assert.strictEqual(st.view, 'main');
+assert.strictEqual(st.rows.length, 8);
+assert.strictEqual(reads.length, 1, 'the answer already read');
+settingsBar.state(function (r) { st = r; }, '', 'main');
+assert.strictEqual(reads.length, 2, 'then read as usual');
+settingsBar.readAhead();
+settingsBar.state(function (r) { st = r; }, 'picture');
+assert.strictEqual(st.view, 'picture', 'another page is not given it');
+// Asked before the TV has answered: given it when it comes.
+var held = null, collect = fakeLgs.collect;
+fakeLgs.collect = function (sections, cb) { var a = arguments; held = function () { collect.apply(fakeLgs, a); }; };
+settingsBar.readAhead();
+st = null;
+settingsBar.state(function (r) { st = r; }, '', 'main');
+assert.strictEqual(st, null);
+held();
+assert.strictEqual(st.view, 'main');
+fakeLgs.collect = collect;
 
 // A game mode on a TV with no Game Optimizer: tried once, then not read again.
 mode = 'game';
@@ -276,6 +308,10 @@ var listed = null;
 settingsBar.list(function (r) { listed = r; });
 assert.deepEqual(listed.shown, ['screenOff', 'sharpness', 'signalInfo', 'colorTemperature', 'avSync']);
 assert.strictEqual(listed.own, true);
+assert.strictEqual(listed.preview.context, 'Apple TV · HDR');
+assert.deepEqual(listed.preview.values.sharpness, { label: '10', percent: 20, greyed: false });
+assert.strictEqual(listed.preview.values.colorTemperature.greyed, true);
+assert.strictEqual(listed.preview.values.avSync, undefined);
 var now = {};
 listed.controls.forEach(function (c) { now[c.id] = c.now; });
 assert.strictEqual(now.sharpness, true);

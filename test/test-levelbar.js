@@ -10,6 +10,7 @@ require('./fake-clock').install();
 var assert = require('assert');
 var vm = require('vm');
 var levelBar = require('../server/lib/levelbar');
+var voiceCard = require('../server/lib/voicecard');
 
 console.log('Running test-levelbar.js ...');
 
@@ -233,7 +234,7 @@ step('the QML draws the four looks and waits for every one of LG\'s pictures', f
     assert.ok(new RegExp(id + '\\.status === Image\\.Ready').test(qml), id + ' is checked');
   });
   assert.ok(/property bool nativeLook: ready && volumeBar !== null/.test(qml), 'LG\'s pictures need LG\'s volume bar too');
-  assert.ok(/style === "horizontal" \? "h" : style === "vertical" \? "v" : style === "dial" \? "dial" : style === "slim" \? "slim" : \(nativeLook \? "lg" : "lgdrawn"\)/.test(qml), 'the look is chosen by the style and by what loaded');
+  assert.ok(/style === "horizontal" \? "h" : style === "vertical" \? "v" : style === "dial" \? "dial" : style === "slim" \? "slim" : style === "glass" \? "glass" : \(nativeLook \? "lg" : "lgdrawn"\)/.test(qml), 'the look is chosen by the style and by what loaded');
   assert.ok(/function show\(value, style, which, max, isMuted\)/.test(qml));
   assert.ok(/function giveWay\(done\)[\s\S]*?hold\.restart\(\)/.test(qml), 'giveWay keeps hold as a backstop if opened never arrives');
   assert.ok(!/\n\s*Image \{[^}]*visible: bar\.mode === "lgdrawn"/.test(qml), 'the drawn look uses no picture');
@@ -436,7 +437,7 @@ step('over ARC the bar takes the place of LG\'s volume bar, and gives way to it 
   assert.ok(/onOpening: bar\.giveWay\(false\); onOpened: bar\.giveWay\(true\)/.test(qml), 'LG\'s mute icon still makes it give way');
   assert.ok(/source: bar\.img \+ "ic_speaker\.png"; visible: bar\.kind === "volume" && !bar\.muted && status === Image\.Ready/.test(qml), 'a volume shows LG\'s speaker where it loads');
   assert.ok(/visible: bar\.kind === "volume" && \(bar\.muted \|\| speakerImage\.status !== Image\.Ready\)/.test(qml), 'and a drawn one where it does not, or while muted');
-  assert.strictEqual((qml.match(/Canvas \{/g) || []).length, 5, 'the pill and slim bar draw their speaker, and the dial its ring and, muted, a speaker');
+  assert.strictEqual((qml.match(/Canvas \{/g) || []).length, 7, 'the pill, slim bar and glass pill draw their speaker, the dial its ring and, muted, a speaker, and the glass pill its rim');
   assert.ok(!/\bcomponent \w+:/.test(qml), 'no inline component, which needs Qt 5.15');
   done();
 });
@@ -465,7 +466,29 @@ step('the TV\'s own volume: a dial or slim bar in LG\'s bar\'s place only while 
   assert.ok(!/"#ef4444"|"MUTE"|"HDMI ARC"/.test(qml), 'no text of its own to translate, and no colours other than the pill\'s');
   assert.ok(levelBar.isHdr({ hdr_mode: 'hdr10' }) && levelBar.isHdr({ hdr_mode: 'dolby_vision' }) && levelBar.isHdr({ hdr_mode: 'hlg' }));
   assert.ok(!levelBar.isHdr({ hdr_mode: 'sdr' }) && !levelBar.isHdr(null) && !levelBar.isHdr({}), 'SDR or nothing read is not HDR');
-  assert.deepEqual(levelBar.VOLUME_STYLES, ['lg', 'dial', 'slim']);
+  assert.deepEqual(levelBar.VOLUME_STYLES, ['lg', 'dial', 'slim', 'glass']);
+  done();
+});
+
+step('the glass pill sits at the top, without blur, and leaves LG\'s bar to close by itself', function (done) {
+  var qml = levelBar.COMPOSITOR_BAR_QML;
+  var glass = qml.split('objectName: "glasshouseVolumeGlass"')[1].split('id: orchestraBadge')[0];
+  assert.ok(/visible: bar\.mode === "glass"/.test(glass));
+  assert.ok(/width: 500 \* bar\.s/.test(glass) && /height: 72 \* bar\.s/.test(glass) && /y: 40 \* bar\.s/.test(glass), '500 x 72, 40 from the top');
+  assert.ok(/Qt\.rgba\(bar\.face\.r, bar\.face\.g, bar\.face\.b, 0\.35\)/.test(glass), 'a clear tint of the Appearance tab\'s colour');
+  assert.ok((glass.match(/opacity: bar\.mutedFade/g) || []).length === 2, 'the fill and number fade while muted');
+  var edge = new Function('mode', 'return ' + /property bool rightEdge: ([^\n]*)/.exec(qml)[1] + ';');
+  assert.strictEqual(edge('glass'), false);
+  assert.strictEqual(edge('dial'), true);
+  assert.ok(!/ShaderEffectSource|FastBlur|GaussianBlur/.test(qml), 'the video is on a plane of its own');
+  done();
+});
+
+step('compositor canvases clear with clearRect rather than reset, keeping Qt scale transforms on non-1080p panels', function (done) {
+  assert.ok(!/\.reset\(\)/.test(levelBar.COMPOSITOR_BAR_QML), 'levelbar Canvas onPaint avoids c.reset()');
+  assert.ok(!/\.reset\(\)/.test(voiceCard.CARD_QML), 'voicecard Canvas onPaint avoids c.reset()');
+  var dial = levelBar.COMPOSITOR_BAR_QML.split('id: dialRing')[1].split('Text {')[0];
+  assert.ok(/c\.clearRect\(0, 0, width, height\);\s*\n\s*c\.globalAlpha = 1;/.test(dial), 'dialRing clears and restores full alpha before the background ring');
   done();
 });
 
@@ -476,6 +499,8 @@ step('the custom volume looks follow LG\'s WOW Orchestra badge', function (done)
   state.lgBarShowsLevel = function () { return state.volumeBar.volumeBarVisible; };
   assert.strictEqual(vm.runInNewContext(badgeBinding, state), true);
   state.mode = 'slim';
+  assert.strictEqual(vm.runInNewContext(badgeBinding, state), true);
+  state.mode = 'glass';
   assert.strictEqual(vm.runInNewContext(badgeBinding, state), true);
   state.volumeBar.volumeBarVisible = false;
   assert.strictEqual(vm.runInNewContext(badgeBinding, state), false, 'no badge when LG is hiding the level');
@@ -492,7 +517,7 @@ step('the custom volume looks follow LG\'s WOW Orchestra badge', function (done)
   var badge = /\n    Rectangle \{\n        id: orchestraBadge\n([\s\S]*?)\n    \}/.exec(qml);
   assert.ok(badge, 'the badge is drawn directly on the overlay');
   assert.ok(/visible: bar\.showOrchestra/.test(badge[1]), 'the badge follows the stock flag');
-  assert.ok(/color: bar\.mode === "dial" \? dialFace\.color : slimFace\.color/.test(badge[1]), 'the badge uses the selected look\'s background');
+  assert.ok(/color: bar\.mode === "dial" \? dialFace\.color : bar\.mode === "glass" \? glassFace\.color : slimFace\.color/.test(badge[1]), 'the badge uses the selected look\'s background');
   done();
 });
 
@@ -529,6 +554,8 @@ step('the filter reads the volume look and dimming, and finds LG\'s audio servic
   assert.strictEqual(made.filter(function (n) { return n === 'glasshouseAudio'; }).length, 1, 'and found once');
   vm.runInContext('glasshouseHdrChanged({ configs: { "glasshouse.volumeHdr": true } })', sandbox);
   assert.strictEqual(bar.hdr, true, 'HDR from the server reaches the bar');
+  vm.runInContext('cfg({ volumeStyle: "glass" })', sandbox);
+  assert.strictEqual(bar.volumeStyle, 'glass');
   vm.runInContext('cfg({ volumeStyle: "round" })', sandbox);
   assert.strictEqual(vm.runInContext('glasshouseVolumeStyle', sandbox), 'lg', 'an unknown look is LG\'s');
   done();

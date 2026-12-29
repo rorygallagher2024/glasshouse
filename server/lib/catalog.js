@@ -512,7 +512,7 @@ function mergeItems(catalogItems, kindFilter, revokedMap) {
 }
 
 function urlInstallAllowed(via) {
-  return !!(config && config.allowControl && (via || (config.apps && config.apps.sideload === true) || config.token));
+  return !!(config && config.allowControl && (via || (config.apps && config.apps.sideload === true)));
 }
 
 function list(opts, cb) {

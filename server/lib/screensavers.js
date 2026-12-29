@@ -12,6 +12,7 @@ var samrescan = require('./samrescan');
 var say = require('./say');
 var msg = say.msg;
 var fs = require('fs');
+var crypto = require('crypto');
 var mkdirp = require('./util').mkdirp;
 var readTrimmed = require('./util').readTrimmed;
 var unlinkQuiet = require('./util').unlinkQuiet;
@@ -28,6 +29,7 @@ var qmlcheck = require('./qmlcheck');
 var fastscreen = require('./fastscreen');
 var homeWallpapers = require('./home-wallpapers');
 var art = require('./art');
+var saversettings = require('./saversettings');
 
 var SCREENSAVER_APP_ID = 'com.webos.app.screensaver';
 var SCREENSAVER_APP_DIR = '/usr/palm/applications/' + SCREENSAVER_APP_ID;
@@ -41,6 +43,7 @@ var FALLBACK_DIR = path.join(path.dirname(SCREENSAVER_DIR), 'screensaver-fallbac
 var VIDEO_FALLBACK_FILE = path.join(path.dirname(SCREENSAVER_DIR), 'screensaver-video-fallback.json');
 var FALLBACK_PID_FILE = '/var/run/tvweb-screensaver-fallback.pid';
 var VIDEO_FALLBACK_POLL_MS = 15000;
+var FALLBACK_CONFIRM_MS = 800;
 var installPreviewAppFn = null;
 var previewAppRoot = PREVIEW_APP_ROOT;
 var qmlRunnerBin = QML_RUNNER_BIN;
@@ -48,10 +51,12 @@ var fallbackDir = FALLBACK_DIR;
 var videoFallbackFile = VIDEO_FALLBACK_FILE;
 var fallbackPidFile = FALLBACK_PID_FILE;
 var videoFallbackPollMs = VIDEO_FALLBACK_POLL_MS;
+var fallbackConfirmMs = FALLBACK_CONFIRM_MS;
 /** @type {null|function(string, NodeJS.ProcessEnv): any} */
 var spawnFallbackFn = null;
 var fallbackSession = null;
 var fallbackGeneration = 0;
+var fallbackFailedId = null;
 var previewSession = null;
 var previewCleanupPending = 0;
 var SCREENSAVER_MARKER = '.tvweb-screensaver';
@@ -142,6 +147,15 @@ var BTN_LEFT = 272;
 var POINTER_END_GAP_MS = 2000;
 /** @type {function(boolean): void} */
 var watchPointerFn = function () {};
+// LG's idle screen saver timer on webOS 10+ (option.screenSaverTimer, in minutes).
+// screenmanager only accepts these four values; anything else disables the screen saver.
+var IDLE_TIMER_CHOICES = [3, 10, 20, 30];
+var IDLE_TIMER_TTL_MS = 60000;
+var idleTimerVal = null;
+var idleTimerType = 'string';
+var idleTimerUserFlag = false;
+var idleTimerReadAt = 0;
+var idleTimerUnsupported = false;
 var lastPointerEnd = 0;
 
 /*
@@ -309,6 +323,10 @@ function readSaver(root, name) {
   if ((uses.indexOf('choice') !== -1) !== !!e.choices) {
     return problem(msg('srv.saver.choiceUses', '{file}: choices and "choice" in uses go together.', { file: MANIFEST }));
   }
+  if (m.settings !== undefined) {
+    var badSettings = readSettings(m, e);
+    if (badSettings) return problem(badSettings);
+  }
   // A saver's own Home Assistant readings. It is given the address of each, and
   // the server serves those addresses and no others while it is showing.
   if (m.entities !== undefined) {
@@ -341,6 +359,8 @@ function readSaver(root, name) {
     bytes += files[j].size;
     if (files[j].rel === e.main) hasMain = true;
   }
+  if (typeof m.previewPage === 'string' && PREVIEW_PAGE.test(m.previewPage) &&
+      files.some(function (f) { return f.rel === m.previewPage; })) e.previewPage = m.previewPage;
   if (!hasMain) return problem(msg('srv.saver.noMain', '{main} is missing from its folder.', { main: e.main }));
   if (e.uses.indexOf('videos') !== -1 && !homeWallpapers.videoSources().urls.length) {
     return problem(msg('srv.saver.videoSources', 'Add video URLs in Home background settings before choosing this screen saver.'));
@@ -372,20 +392,29 @@ function readSaver(root, name) {
   // added on the TV does past the screen is noted under it, not refused.
   var sources = [];
   for (var k = 0; k < files.length; k++) {
-    if (!/\.qml$/i.test(files[k].rel)) continue;
-    var full = path.join(dir, files[k].rel);
+    var rel = files[k].rel;
+    var isQml = /\.qml$/i.test(rel);
+    var isWebCode = !root.builtin && /\.(?:js|html?)$/i.test(rel);
+    if (!isQml && !isWebCode) continue;
+    var full = path.join(dir, rel);
     var stamp = files[k].size + ':' + files[k].mtime + ':' + (have || 0);
     var seen = qmlChecked[full];
     if (!seen || seen.stamp !== stamp) {
       var src;
       try { src = fs.readFileSync(full, 'utf8'); }
       catch (err4) { return problem(msg('srv.saver.unreadable', 'Its folder could not be read: {error}', { error: err4.message })); }
-      seen = qmlChecked[full] = { stamp: stamp, wrong: qmlcheck.problem(src, files[k].rel, have || 0), src: root.builtin ? '' : src };
+      seen = qmlChecked[full] = { stamp: stamp, wrong: isQml ? qmlcheck.problem(src, rel, have || 0) : '', src: root.builtin ? '' : src };
     }
     if (seen.wrong) return problem(seen.wrong);
     sources.push(seen.src);
   }
-  if (!root.builtin) e.cautions = qmlcheck.reaches(sources.join('\n'));
+  if (!root.builtin) {
+    e.cautions = qmlcheck.reaches(sources.join('\n'));
+    if (e.kind === 'web') {
+      var netNote = msg('srv.saver.reachNetwork', 'It reaches the network.');
+      if (e.cautions.indexOf(netNote) === -1) e.cautions.unshift(netNote);
+    }
+  }
   return e;
 }
 
@@ -418,6 +447,23 @@ function readChoices(c, saverId) {
   }
   if (!out.options.some(function (x) { return x.id === out.def; })) return bad;
   return out;
+}
+
+/*
+ * saver.json's settings, and the values each option starts them at, put on the
+ * entry. They reach the QML with the option's value, so they need choices.
+ * What is wrong with them, or ''. One that cannot be shown is left out, as a
+ * launcher's is.
+ */
+function readSettings(m, e) {
+  if (!e.choices) return msg('srv.saver.settingsChoices', '{file}: settings needs choices, as their values follow the picked option\'s.', { file: MANIFEST });
+  var fields = saversettings.read(m.settings);
+  if (!fields) return '';
+  e.settings = fields;
+  e.choices.options.forEach(function (o, i) {
+    o.start = saversettings.allowed(fields, m.choices.options[i].settings);
+  });
+  return '';
 }
 
 /*
@@ -762,6 +808,28 @@ function validateFolder(dir, name) {
 // Reads the folders again, so one just added on the TV is there.
 function catalog() { return scanSavers().list; }
 
+/*
+ * The page an added screen saver draws itself with beside its settings, named
+ * in saver.json's previewPage, and the files that page loads. It is somebody
+ * else's code in the owner's browser, so routes.js serves it sandboxed, and
+ * only these kinds of file, never the QML or anything outside the folder.
+ */
+var PREVIEW_PAGE = /^[\w-][\w.-]*\.html$/;
+var PREVIEW_PAGE_FILE = /^(?:[\w-][\w.-]*\/)*[\w-][\w.-]*\.(?:html|js|css|png|jpg|jpeg|webp|svg|ttf|woff2)$/;
+
+function previewPage(e) {
+  if (!e.settings || !e.previewPage) return undefined;
+  return { url: '/saver-preview/' + e.id + '/' + e.previewPage, locale: qtLocaleFn(), clock12: !!hour12Fn() };
+}
+
+// The file on disk for a preview page's request, or null.
+function previewPageFile(id, rel) {
+  var e = saverById(id);
+  if (!e || e.problem || !e.previewPage || !PREVIEW_PAGE_FILE.test(rel)) return null;
+  // saverFiles leaves links out, so a folder cannot reach outside itself.
+  return saverFiles(e.dir).some(function (f) { return f.rel === rel; }) ? path.join(e.dir, rel) : null;
+}
+
 var BUILTIN_PREVIEW_DIR = path.join(__dirname, '..', 'assets', 'screensaver-previews');
 // Built-in previews are WebP: the web dashboard shows them, never the TV's QML.
 var BUILTIN_PREVIEW_EXT = '.webp';
@@ -1053,10 +1121,12 @@ function init(opts) {
   videoFallbackFile = opts.videoFallbackFile || VIDEO_FALLBACK_FILE;
   fallbackPidFile = opts.fallbackPidFile || FALLBACK_PID_FILE;
   videoFallbackPollMs = opts.videoFallbackPollMs !== undefined ? opts.videoFallbackPollMs : VIDEO_FALLBACK_POLL_MS;
+  fallbackConfirmMs = opts.fallbackConfirmMs !== undefined ? opts.fallbackConfirmMs : FALLBACK_CONFIRM_MS;
   spawnFallbackFn = opts.spawnFallback || null;
   if (fallbackSession && fallbackSession.timer) clearTimeout(fallbackSession.timer);
   fallbackSession = null;
   fallbackGeneration++;
+  fallbackFailedId = null;
   hour12Fn = opts.hour12 || function () { return false; };
   qtLocaleFn = opts.qtLocale || function () { return ''; };
   newsFeedsFn = opts.newsFeeds || null;
@@ -1069,6 +1139,11 @@ function init(opts) {
   if (opts.inputKey) inputKeyFn = opts.inputKey;
   watchKeysFn = opts.watchKeys || function () {};
   watchPointerFn = opts.watchPointer || function () {};
+  idleTimerVal = null;
+  idleTimerType = 'string';
+  idleTimerUserFlag = false;
+  idleTimerReadAt = 0;
+  idleTimerUnsupported = false;
   lastPointerEnd = 0;
   mediaStateFn = opts.mediaState || function (cb) { cb(null); };
   homeVideoBackgroundFn = opts.homeVideoBackground || function () { return false; };
@@ -1166,8 +1241,8 @@ var NOW_PLAYING_QML = 'GlasshouseNowPlaying.qml';
 
 function nowPlayingUrl() {
   var port = (configObj && configObj.port) || 8080;
-  var token = configObj && configObj.token;
-  return 'http://127.0.0.1:' + port + '/api/nowplaying' + (token ? '?k=' + encodeURIComponent(token) : '');
+  // Without the token: the card is put into added savers too, and loopback is enough.
+  return 'http://127.0.0.1:' + port + '/api/nowplaying';
 }
 
 /*
@@ -1425,6 +1500,7 @@ function onPowerChange(rawState) {
     // Closing a fallback overlay is not a video cut by screenmanager.
     var hadFallback = !!fallbackSession;
     closeFallback();
+    fallbackFailedId = null;
     // Dismissing an idle saver for a preview must not restart its video or
     // pick a different saver for Random.
     var cut = !previewSession && !hadFallback && videoSaverCut(now);
@@ -1459,12 +1535,27 @@ function pointerUsed() {
   if (previewSession && previewSession.shown) return closePreview(function () {});
   if (launchedDirectly) return keyPressed();
   if (!wasInScreenSaver || stagedScreensaver() === 'stock') return;
+  endFromPowerState('the pointer');
+}
+
+function endFromPowerState(by) {
   var now = Date.now();
   if (now - lastPointerEnd < POINTER_END_GAP_MS) return;
   lastPointerEnd = now;
   closeFallback();
-  console.log('screensaver: the pointer ends the screen saver');
+  console.log('screensaver: ' + by + ' ends the screen saver');
   lunaFn('com.webos.service.tvpower/power/turnOnScreen', {}, function () {});
+}
+
+/*
+ * A volume key lib/homerelay took, which the TV never sees: its screen saver, LG's own
+ * too, is ended here. Returns whether that was all the key did, as it is for the TV's own
+ * (a C3 on webOS 11.2.0). With the screen off the TV ignores the key, so nothing is done then.
+ */
+function volumeKeyTaken() {
+  if (!lunaFn || !wasInScreenSaver) return false;
+  endFromPowerState('a volume key');
+  return true;
 }
 
 function detectExternal() {
@@ -1568,6 +1659,61 @@ function setSaverColor(saverId, colorId, cb) {
   cb({ ok: true, color: preset.id });
 }
 
+// values: { key: value } for the option in use, null for the option's own value.
+function setSaverSettings(saverId, values, cb) {
+  var saver = saverById(saverId);
+  if (!saver) return cb({ ok: false, error: 'unknown screen saver: ' + saverId });
+  if (saver.problem || !saver.settings) return cb({ ok: false, error: saverId + ' has no settings' });
+  var staged = stagedScreensaver() === saverId;
+  var wrong = saversettings.save(saver, staged ? screensaverChoice(saver) : saver.choices.def, values);
+  if (wrong) return cb({ ok: false, error: wrong });
+  if (staged) {
+    restageSaverSettings(saver);
+    restartScreensaverApp(function () {});
+  }
+  cb({ ok: true });
+}
+
+/*
+ * Only the main file holds the settings. The rest is left alone where it is
+ * what was staged: a slider would otherwise write megabytes for each step, and
+ * take the pictures from under a saver on screen that is loading one.
+ */
+function restageSaverSettings(saver) {
+  try {
+    if (!stagedFilesCurrent(saver)) return restageScreensaver();
+    stageSaverQml(saver, path.join(SCREENSAVER_DIR, 'qml'), fs.readFileSync(path.join(saver.dir, saver.main), 'utf8'),
+      screensaverBrightness(), screensaverChoice(saver), effectiveFromSpecs(effectiveSaverEntitySpecs(saver)),
+      effectiveSaverEntityList(saver), null);
+  } catch (e) {
+    console.error('screensaver: could not put in the settings of ' + saver.id + ': ' + e.message);
+  }
+}
+
+// By the change time, as an unpacked file keeps the date it was packed with.
+function stagedFilesCurrent(saver) {
+  if (saver.fromApp) return false;
+  var qmlDir = path.join(SCREENSAVER_DIR, 'qml');
+  try {
+    return saverFiles(saver.dir).every(function (f) {
+      if (f.rel === MANIFEST) return true;
+      var staged = path.join(qmlDir, f.rel === saver.main ? 'main.qml' : f.rel);
+      return fs.statSync(path.join(saver.dir, f.rel)).ctime.getTime() <= fs.statSync(staged).mtime.getTime();
+    });
+  } catch (e) { return false; }
+}
+
+/*
+ * What __TVWEB_CHOICE__ would be now, for a saver on screen that asks again as
+ * its settings change; null for one without settings. A preview on the TV of a
+ * saver not in use shows its default option, as preview() does.
+ */
+function currentChoiceValue(id) {
+  var e = saverById(id);
+  if (!e || e.problem || !e.settings) return null;
+  return saversettings.choiceValue(e, stagedScreensaver() === e.id ? screensaverChoice(e) : e.choices.def);
+}
+
 function screensaverList() {
   var cur = screensaverMode();
   var staged = isRandomEnabled() ? stagedScreensaver() : undefined;
@@ -1600,11 +1746,15 @@ function screensaverList() {
       cautions: e.cautions && e.cautions.length ? e.cautions : undefined,
       // The app it comes from, where it is an installed app's.
       fromApp: e.fromApp ? e.appTitle : undefined,
-      // Options to pick from, and the one in use (or its default).
-      choices: e.choices ? e.choices.options.map(function (o) { return { id: o.id, label: o.label, group: o.group }; }) : undefined,
+      // Options to pick from, and the one in use (or its default). groupLabel is
+      // the heading in the page's language; group stays as saver.json has it.
+      choices: e.choices ? e.choices.options.map(function (o) { return { id: o.id, label: o.label, group: o.group, groupLabel: o.group }; }) : undefined,
       choice: e.choices ? (e.id === cur ? screensaverChoice(e) : e.choices.def) : undefined,
       // What the dropdown is called, where the screen saver names it.
       choicesLabel: e.choices ? e.choices.label : undefined,
+      // What its saver.json lets the owner set, with the values in use.
+      settings: e.settings ? saversettings.describe(e, e.id === cur ? screensaverChoice(e) : e.choices.def) : undefined,
+      previewPage: previewPage(e),
       // Optional value color selection for savers declaring "color" in uses.
       color: hasColor ? screensaverColor(e) : undefined,
       colors: hasColor ? screensaverColorOptions() : undefined,
@@ -1684,6 +1834,58 @@ function screensaverList() {
   return res;
 }
 
+function readIdleTimer(cb) {
+  if (!lunaFn || idleTimerUnsupported) return cb(null);
+  if (idleTimerReadAt && Date.now() - idleTimerReadAt < IDLE_TIMER_TTL_MS) return cb(idleTimerVal);
+  lunaFn('com.webos.service.settings/getSystemSettings', {
+    category: 'option',
+    keys: ['screenSaverTimer', 'checkChangedScreenSaverTimerByUser']
+  }, function (r) {
+    if (r && r.returnValue !== false && r.settings && r.settings.screenSaverTimer !== undefined) {
+      var raw = r.settings.screenSaverTimer;
+      var n = parseInt(String(raw), 10);
+      idleTimerType = typeof raw === 'number' ? 'number' : 'string';
+      idleTimerUserFlag = r.settings.checkChangedScreenSaverTimerByUser !== undefined;
+      idleTimerVal = isFinite(n) && n > 0 ? n : null;
+      idleTimerReadAt = Date.now();
+      return cb(idleTimerVal);
+    }
+    if (r && (r.returnValue !== false || /no matched result|not exist|unknown method|does not exist/i.test(String(r.errorText || '')))) {
+      idleTimerUnsupported = true;
+      idleTimerVal = null;
+      idleTimerReadAt = Date.now();
+      return cb(null);
+    }
+    cb(idleTimerVal);
+  });
+}
+
+function setIdleTimer(value, cb) {
+  var s = String(value === undefined || value === null ? '' : value).trim();
+  var n = /^\d+$/.test(s) ? parseInt(s, 10) : NaN;
+  if (IDLE_TIMER_CHOICES.indexOf(n) === -1) {
+    return cb({ ok: false, error: msg('srv.saver.idleTimer.bad', 'Start after takes 3, 10, 20 or 30 minutes') });
+  }
+  if (!lunaFn) return cb({ ok: false, error: 'no luna handler configured' });
+  var formatted = idleTimerType === 'number' ? n : String(n);
+  var settings = { screenSaverTimer: formatted };
+  if (idleTimerUserFlag) settings.checkChangedScreenSaverTimerByUser = 'user';
+  function finish(r) {
+    if (r && r.returnValue !== false) {
+      idleTimerVal = n;
+      idleTimerUnsupported = false;
+      idleTimerReadAt = Date.now();
+      return cb({ ok: true, minutes: n });
+    }
+    cb({ ok: false, error: msg('srv.lgs.refused', 'The TV did not take the change.') });
+  }
+  lunaFn('com.webos.service.settings/setSystemSettings', { category: 'option', settings: settings }, function (r) {
+    if (r && r.returnValue !== false) return finish(r);
+    if (!idleTimerUserFlag) return finish(r);
+    lunaFn('com.webos.service.settings/setSystemSettings', { category: 'option', settings: { screenSaverTimer: formatted } }, finish);
+  });
+}
+
 function stageScreensaverAppinfo(e) {
   var stock = fs.readFileSync(path.join(SCREENSAVER_APP_DIR, 'appinfo.json'), 'utf8');
   // With a saver mounted, the app's manifest is the staged copy, not LG's,
@@ -1760,9 +1962,28 @@ function settleScreensaverApp(cb) {
   });
 }
 
+// The saver's main file, filled in, as the staged folder's main.qml.
+function stageSaverQml(e, qmlDir, mainSource, level, choice, effEnts, entityList, previewId, aliveUrl) {
+  var qml = oldQt(fillSaverQml(e, mainSource, level, choice, effEnts, entityList));
+  if (!previewId && nowPlayingModule && nowPlayingModule.active()) qml = withNowPlaying(qml, qmlDir);
+  if (previewId) {
+    // Fallback runs above com.webos.app.screensaver, which sits higher than
+    // _WEBOS_WINDOW_TYPE_OVERLAY on webOS 11, so keep the screensaver layer.
+    var wt = previewId === FALLBACK_APP_ID ? '_WEBOS_WINDOW_TYPE_SCREENSAVER' : '_WEBOS_WINDOW_TYPE_OVERLAY';
+    qml = rewriteOverlayQml(qml, previewId, wt);
+  }
+  if (previewId === FALLBACK_APP_ID) {
+    fs.writeFileSync(path.join(qmlDir, WRAPPED_SAVER_FILE), qml);
+    fs.writeFileSync(path.join(qmlDir, 'main.qml'), buildFallbackWrapperQml(aliveUrl || ''));
+  } else if (webos2() && !previewId) {
+    fs.writeFileSync(path.join(qmlDir, WRAPPED_SAVER_FILE), qml);
+    fs.writeFileSync(path.join(qmlDir, 'main.qml'), fs.readFileSync(SAVER_FALLBACK_FILE));
+  } else fs.writeFileSync(path.join(qmlDir, 'main.qml'), qml);
+}
+
 // A saver's whole folder into the staged app's qml folder, its main file as
 // main.qml, with what it asked for in uses filled in.
-function stageSaverContent(e, dir, level, choice, effEnts, entityList, previewId) {
+function stageSaverContent(e, dir, level, choice, effEnts, entityList, previewId, aliveUrl) {
   var qmlDir = path.join(dir, 'qml');
   removeTree(qmlDir);
   removeTree(path.join(dir, 'web'));
@@ -1806,18 +2027,7 @@ function stageSaverContent(e, dir, level, choice, effEnts, entityList, previewId
     }
   }
   else {
-    var qml = oldQt(fillSaverQml(e, mainSource, level, choice, effEnts, entityList));
-    if (!previewId && nowPlayingModule && nowPlayingModule.active()) qml = withNowPlaying(qml, qmlDir);
-    if (previewId) {
-      // Fallback runs above com.webos.app.screensaver, which sits higher than
-      // _WEBOS_WINDOW_TYPE_OVERLAY on webOS 11, so keep the screensaver layer.
-      var wt = previewId === FALLBACK_APP_ID ? '_WEBOS_WINDOW_TYPE_SCREENSAVER' : '_WEBOS_WINDOW_TYPE_OVERLAY';
-      qml = rewriteOverlayQml(qml, previewId, wt);
-    }
-    if (webos2() && !previewId) {
-      fs.writeFileSync(path.join(qmlDir, WRAPPED_SAVER_FILE), qml);
-      fs.writeFileSync(path.join(qmlDir, 'main.qml'), fs.readFileSync(SAVER_FALLBACK_FILE));
-    } else fs.writeFileSync(path.join(qmlDir, 'main.qml'), qml);
+    stageSaverQml(e, qmlDir, mainSource, level, choice, effEnts, entityList, previewId, aliveUrl);
   }
   return !previewId && (e.runtime === 'web' || saverPlaysVideo(e, mainSource, files));
 }
@@ -1909,7 +2119,8 @@ function withLayer(qml, opacity) {
 
 function fillSaverWeb(e, html, level) {
   var port = (configObj && configObj.port) || 8080;
-  var token = configObj && configObj.token;
+  // Only a built-in saver is given the token. An added one asks from the TV, which is enough.
+  var token = e.builtin && configObj && configObj.token;
   var videos = JSON.stringify(homeWallpapers.videoSources()).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   var weather = 'http://127.0.0.1:' + port + '/api/home/weather' + (token ? '?k=' + encodeURIComponent(token) : '');
   var busy = 'http://127.0.0.1:' + port + '/api/screensaver/video-busy' + (token ? '?k=' + encodeURIComponent(token) : '');
@@ -1930,19 +2141,18 @@ function fillSaverWeb(e, html, level) {
 
 function fillSaverQml(e, qml, level, choice, effEnts, entityList) {
   var port = (configObj && configObj.port) || 8080;
-  var token = configObj && configObj.token;
+  // Only a built-in saver is given the token. An added one asks from the TV, which is enough.
+  var token = e.builtin && configObj && configObj.token;
   if (e.uses.indexOf('stats') !== -1) {
     qml = qml.replace(/__TVWEB_URL__/g,
       'http://127.0.0.1:' + port + '/api/stats' + (token ? '?k=' + encodeURIComponent(token) : ''));
   }
   if (e.uses.indexOf('audio') !== -1) {
-    // Only built-in savers receive the dashboard token; local requests from
-    // the TV app are authorised by loopback without it.
     qml = qml.replace(/__TVWEB_AUDIO__/g,
-      'http://127.0.0.1:' + port + '/api/audio/levels' + (e.builtin && token ? '?k=' + encodeURIComponent(token) : ''));
+      'http://127.0.0.1:' + port + '/api/audio/levels' + (token ? '?k=' + encodeURIComponent(token) : ''));
   }
   effEnts = effEnts || effectiveSaverEntities(e);
-  // One address per declared entity, carrying the token like any other read.
+  // One address per declared entity.
   if (effEnts) {
     for (var name in effEnts) {
       if (!Object.prototype.hasOwnProperty.call(effEnts, name)) continue;
@@ -1997,8 +2207,12 @@ function fillSaverQml(e, qml, level, choice, effEnts, entityList) {
     qml = qml.replace(/__TVWEB_COLOR__/g, function () { return hex; });
   }
   if (e.choices) {
-    var value = e.choices.options.filter(function (o) { return o.id === choice; })[0].value;
-    qml = qml.replace(/__TVWEB_CHOICE__/g, value);
+    var filled = saversettings.choiceValue(e, choice);
+    qml = qml.replace(/__TVWEB_CHOICE__/g, function () { return filled; });
+  }
+  // Without the token, which an added saver is not given: loopback is enough.
+  if (e.settings) {
+    qml = qml.replace(/__TVWEB_CHOICE_URL__/g, 'http://127.0.0.1:' + port + '/api/screensaver/choice?saver=' + e.id);
   }
   // The hour cycle the clock screen savers draw: the TV's own (lib/clock).
   qml = qml.replace(/__TVWEB_CLOCK12__/g, hour12Fn() ? 'true' : 'false');
@@ -2406,6 +2620,7 @@ function setLaunched(on) {
   } else {
     unlinkQuiet(LAUNCHED_MARKER);
     closeFallback();
+    fallbackFailedId = null;
     if (was && !previewSession && isRandomEnabled()) {
       advanceRandomSaver();
     }
@@ -2525,9 +2740,135 @@ function writeVideoFallbackId(id) {
   writeJsonAtomic(videoFallbackFile, { id: id });
 }
 
+var WEB_VIDEO_TAG = /<video[\s>]/i;
+var WEB_VIDEO_CREATE = /createElement\s*\(\s*['"]video['"]\s*\)/i;
+
+function stripHtmlComments(src) {
+  return String(src).replace(/<!--[\s\S]*?-->/g, '');
+}
+
+function fallbackAliveUrl(token) {
+  if (configObj && configObj.web && configObj.web.enabled === false) return '';
+  var port = (configObj && configObj.port) || 8080;
+  var authToken = configObj && configObj.token;
+  return 'http://127.0.0.1:' + port + '/api/screensaver/fallback-alive?id=' + encodeURIComponent(token) +
+    (authToken ? '&k=' + encodeURIComponent(authToken) : '');
+}
+
+function fallbackAlive(id) {
+  var wanted = typeof id === 'string' ? id : '';
+  var active = !!(wanted && fallbackSession && !fallbackSession.closing && fallbackSession.token === wanted);
+  return { ok: true, active: active };
+}
+
+function buildFallbackWrapperQml(aliveUrl) {
+  return [
+    'import QtQuick 2.0',
+    'import Eos.Window 0.1',
+    '',
+    'WebOSWindow {',
+    '    id: guard',
+    '    width: 1',
+    '    height: 1',
+    '    visible: false',
+    '    color: "transparent"',
+    '    appId: ' + JSON.stringify(FALLBACK_APP_ID),
+    '    windowType: "_WEBOS_WINDOW_TYPE_SCREENSAVER"',
+    '',
+    '    property var saver: null',
+    '    property var component: null',
+    '    property string aliveUrl: ' + JSON.stringify(aliveUrl),
+    '    property int misses: 0',
+    '    property var activeXhr: null',
+    '',
+    '    function finishLoad() {',
+    '        if (!component || component.status === Component.Loading) return;',
+    '        if (component.status === Component.Ready) saver = component.createObject(null);',
+    '        if (!saver) Qt.quit();',
+    '    }',
+    '',
+    '    function recordMiss() {',
+    '        misses++;',
+    '        if (misses >= 4) Qt.quit();',
+    '    }',
+    '',
+    '    Timer {',
+    '        id: reqTimeout',
+    '        interval: 3000',
+    '        repeat: false',
+    '        onTriggered: {',
+    '            if (!guard.activeXhr) return;',
+    '            var stale = guard.activeXhr;',
+    '            guard.activeXhr = null;',
+    '            try { stale.abort(); } catch (e) {}',
+    '            guard.recordMiss();',
+    '        }',
+    '    }',
+    '',
+    '    Timer {',
+    '        interval: 10000',
+    '        repeat: true',
+    '        running: guard.aliveUrl.length > 0',
+    '        onTriggered: {',
+    '            if (guard.activeXhr) return;',
+    '            var x = new XMLHttpRequest();',
+    '            guard.activeXhr = x;',
+    '            x.onreadystatechange = function () {',
+    '                if (x.readyState !== XMLHttpRequest.DONE || guard.activeXhr !== x) return;',
+    '                reqTimeout.stop();',
+    '                guard.activeXhr = null;',
+    '                if (x.status === 200) {',
+    '                    var d = null;',
+    '                    try { d = JSON.parse(x.responseText); } catch (e) {}',
+    '                    if (d && d.active === false) Qt.quit();',
+    '                    else if (d && d.active === true) guard.misses = 0;',
+    '                    else guard.recordMiss();',
+    '                } else {',
+    '                    guard.recordMiss();',
+    '                }',
+    '            };',
+    '            try {',
+    '                x.open("GET", guard.aliveUrl, true);',
+    '                reqTimeout.restart();',
+    '                x.send();',
+    '            } catch (e) {',
+    '                reqTimeout.stop();',
+    '                guard.activeXhr = null;',
+    '                guard.recordMiss();',
+    '            }',
+    '        }',
+    '    }',
+    '',
+    '    Component.onCompleted: {',
+    '        component = Qt.createComponent(' + JSON.stringify(WRAPPED_SAVER_FILE) + ');',
+    '        if (component.status === Component.Loading) component.statusChanged.connect(finishLoad);',
+    '        else finishLoad();',
+    '    }',
+    '}',
+    ''
+  ].join('\n');
+}
+
 function saverEntryPlaysVideo(e, fallbackOnErr) {
   if (!e) return false;
-  if (e.runtime === 'web') return true;
+  if (e.runtime === 'web') {
+    if (e.uses && (e.uses.indexOf('videos') !== -1 || e.uses.indexOf('video-busy') !== -1)) return true;
+    try {
+      var webFiles = saverFiles(e.dir);
+      for (var w = 0; w < webFiles.length; w++) {
+        var rel = webFiles[w].rel;
+        if (rel !== e.main && rel.indexOf('web/') !== 0) continue;
+        if (!/\.(html?|js)$/i.test(rel)) continue;
+        var wsrc = fs.readFileSync(path.join(e.dir, rel), 'utf8');
+        if (/\.html?$/i.test(rel)) wsrc = stripHtmlComments(wsrc);
+        else wsrc = wsrc.replace(/\/\*[\s\S]*?\*\//g, '');
+        if (WEB_VIDEO_TAG.test(wsrc) || WEB_VIDEO_CREATE.test(wsrc)) return true;
+      }
+      return false;
+    } catch (werr) {
+      return fallbackOnErr !== false;
+    }
+  }
   try {
     var mainSource = fs.readFileSync(path.join(e.dir, e.main), 'utf8');
     var files = e.fromApp ? [] : saverFiles(e.dir);
@@ -2553,7 +2894,10 @@ function externalSaverPlaysVideo() {
   for (var i = 0; i < paths.length; i++) {
     try {
       var src = fs.readFileSync(paths[i], 'utf8').slice(0, 65536);
-      if (VIDEO_IMPORT.test(src) || src.indexOf('web-screensaver.html') !== -1 || src.indexOf('__TVWEB_VIDEO_BUSY__') !== -1) {
+      var cleaned = /\.html?$/i.test(paths[i]) ? stripHtmlComments(src) : src;
+      if (VIDEO_IMPORT.test(src) || src.indexOf('web-screensaver.html') !== -1 ||
+          src.indexOf('__TVWEB_VIDEO_BUSY__') !== -1 || src.indexOf('/api/screensaver/video-busy') !== -1 ||
+          WEB_VIDEO_TAG.test(cleaned) || WEB_VIDEO_CREATE.test(cleaned)) {
         return true;
       }
     } catch (e) {}
@@ -2625,6 +2969,16 @@ function restoreSaverWatches() {
   watchPointerFn((wasInScreenSaver && stagedScreensaver() !== 'stock') || !!(previewSession && previewSession.shown));
 }
 
+function flushConfirmWaiters(session, ok) {
+  if (session.confirmTimer) {
+    clearTimeout(session.confirmTimer);
+    session.confirmTimer = null;
+  }
+  var waiters = session.confirmWaiters || [];
+  session.confirmWaiters = [];
+  for (var i = 0; i < waiters.length; i++) waiters[i](!!ok);
+}
+
 function closeFallback() {
   fallbackGeneration++;
   var session = fallbackSession;
@@ -2632,6 +2986,7 @@ function closeFallback() {
   fallbackSession = null;
   session.closing = true;
   if (session.timer) clearTimeout(session.timer);
+  flushConfirmWaiters(session, false);
   unlinkQuiet(fallbackPidFile);
   if (session.child && typeof session.child.kill === 'function') {
     try { session.child.kill('SIGTERM'); } catch (e) {}
@@ -2648,7 +3003,10 @@ function scheduleFallbackPoll(session) {
     if (!wasInScreenSaver && !launchedDirectly) return closeFallback();
     videoBusy(function (r) {
       if (fallbackSession !== session || session.closing) return;
-      if (r && r.busy === false) return closeFallback();
+      if (r && r.busy === false) {
+        fallbackFailedId = null;
+        return closeFallback();
+      }
       scheduleFallbackPoll(session);
     });
   }, videoFallbackPollMs);
@@ -2656,7 +3014,7 @@ function scheduleFallbackPoll(session) {
 }
 
 function startFallback(entry) {
-  if (fallbackSession && !fallbackSession.closing && fallbackSession.saverId === entry.id) return true;
+  if (fallbackSession && !fallbackSession.closing && fallbackSession.saverId === entry.id) return fallbackSession;
   if (fallbackSession) closeFallback();
   try {
     var specs = effectiveSaverEntitySpecs(entry);
@@ -2667,7 +3025,9 @@ function startFallback(entry) {
     if (fs.existsSync(fallbackDir) && !fs.lstatSync(fallbackDir).isDirectory()) {
       throw new Error('unexpected fallback path');
     }
-    stageSaverContent(entry, fallbackDir, screensaverBrightness(), choice, entities, list, FALLBACK_APP_ID);
+    var token = crypto.randomBytes(12).toString('hex');
+    var aliveUrl = fallbackAliveUrl(token);
+    stageSaverContent(entry, fallbackDir, screensaverBrightness(), choice, entities, list, FALLBACK_APP_ID, aliveUrl);
     var mainQml = path.join(fallbackDir, 'qml', 'main.qml');
     var env = qmlRunnerEnv();
     var proc;
@@ -2675,35 +3035,50 @@ function startFallback(entry) {
       proc = spawnFallbackFn(mainQml, env);
     } else {
       if (!qmlRunnerBin || !fs.existsSync(qmlRunnerBin) || !fs.existsSync(mainQml)) {
+        fallbackFailedId = entry.id;
         removeTree(fallbackDir);
-        return false;
+        return null;
       }
       var run = require('./children').withoutInherited(qmlRunnerBin, ['--main', mainQml]);
       proc = spawn(run.cmd, run.args, { stdio: 'ignore', env: env });
     }
     if (!proc) {
+      fallbackFailedId = entry.id;
       removeTree(fallbackDir);
-      return false;
+      return null;
     }
     var session = fallbackSession = {
       saverId: entry.id,
+      token: token,
       child: proc,
       pid: proc.pid,
       timer: null,
+      confirmTimer: null,
+      confirmWaiters: [],
       closing: false,
       content: fallbackDir,
       entities: mergeActiveEntities(activeSaverEntities(entities), list),
       labels: mergeActiveLabels(activeSaverLabels(specs), list)
     };
     writeFallbackPid(proc.pid);
+    if (fallbackConfirmMs > 0) {
+      session.confirmTimer = setTimeout(function () {
+        session.confirmTimer = null;
+        flushConfirmWaiters(session, fallbackSession === session && !session.closing);
+      }, fallbackConfirmMs);
+      if (session.confirmTimer.unref) session.confirmTimer.unref();
+    }
     if (typeof proc.on === 'function') {
       var onGone = function () {
         if (fallbackSession === session && !session.closing) {
+          console.log('screensaver: fallback "' + session.saverId + '" exited unexpectedly; reverting to Video clock');
+          fallbackFailedId = session.saverId;
           if (session.timer) clearTimeout(session.timer);
           unlinkQuiet(fallbackPidFile);
           removeTree(session.content);
           fallbackSession = null;
           restoreSaverWatches();
+          flushConfirmWaiters(session, false);
         }
       };
       proc.on('error', onGone);
@@ -2712,11 +3087,12 @@ function startFallback(entry) {
     watchKeysFn(true);
     watchPointerFn(true);
     scheduleFallbackPoll(session);
-    return true;
+    return session;
   } catch (e) {
     console.error('screensaver: could not start fallback "' + entry.id + '": ' + e.message);
+    fallbackFailedId = entry.id;
     removeTree(fallbackDir);
-    return false;
+    return null;
   }
 }
 
@@ -2735,6 +3111,7 @@ function videoBusyForSaver(cb) {
       if (gen !== fallbackGeneration) {
         return cb({ ok: true, busy: false, apps: apps, fallback: !!(fallbackSession && !fallbackSession.closing) });
       }
+      fallbackFailedId = null;
       if (fallbackSession) closeFallback();
       return cb({ ok: true, busy: false, apps: apps, fallback: false });
     }
@@ -2745,12 +3122,23 @@ function videoBusyForSaver(cb) {
       return cb({ ok: true, busy: true, apps: apps, fallback: !!(fallbackSession && !fallbackSession.closing) });
     }
     if (fallbackSession && !fallbackSession.closing) {
+      if (fallbackSession.confirmTimer) {
+        return fallbackSession.confirmWaiters.push(function (ok) {
+          cb({ ok: true, busy: true, apps: apps, fallback: !!ok });
+        });
+      }
       return cb({ ok: true, busy: true, apps: apps, fallback: true });
     }
     var entry = resolveVideoFallback();
-    if (!entry) return cb({ ok: true, busy: true, apps: apps, fallback: false });
-    var started = startFallback(entry);
-    cb({ ok: true, busy: true, apps: apps, fallback: !!started });
+    if (!entry || entry.id === fallbackFailedId) return cb({ ok: true, busy: true, apps: apps, fallback: false });
+    var session = startFallback(entry);
+    if (!session) return cb({ ok: true, busy: true, apps: apps, fallback: false });
+    if (session.confirmTimer && fallbackSession === session && !session.closing) {
+      return session.confirmWaiters.push(function (ok) {
+        cb({ ok: true, busy: true, apps: apps, fallback: !!ok });
+      });
+    }
+    cb({ ok: true, busy: true, apps: apps, fallback: !!(fallbackSession === session && !session.closing) });
   });
 }
 
@@ -2784,6 +3172,7 @@ function setVideoFallback(id, cb) {
     return cb({ ok: false, error: 'could not save Video fallback: ' + e.message });
   }
   closeFallback();
+  fallbackFailedId = null;
   if ((wasInScreenSaver || launchedDirectly) && !previewSession && stagedSupportsVideoFallback()) {
     videoBusyForSaver(function () {});
   }
@@ -3171,6 +3560,8 @@ function screensaverEntityLabel(entityId) {
 module.exports = {
   videoBusy: videoBusy,
   videoBusyForSaver: videoBusyForSaver,
+  fallbackAlive: fallbackAlive,
+  closeFallback: closeFallback,
   setVideoFallback: setVideoFallback,
   isVideoFallbackEligible: isVideoFallbackEligible,
   videoFallbackOptions: videoFallbackOptions,
@@ -3192,6 +3583,8 @@ module.exports = {
   screensaverMode: screensaverMode,
   screensaverList: screensaverList,
   previewFile: previewFile,
+  previewPageFile: previewPageFile,
+  currentChoiceValue: currentChoiceValue,
   preview: preview,
   closePreview: closePreview,
   clearOldPreviews: clearOldPreviews,
@@ -3206,6 +3599,7 @@ module.exports = {
   setScreensaver: setScreensaver,
   setSaverEntities: setSaverEntities,
   setSaverColor: setSaverColor,
+  setSaverSettings: setSaverSettings,
   screensaverColor: function () {
     var mode = screensaverMode();
     if (mode === 'random') mode = stagedScreensaver();
@@ -3236,6 +3630,10 @@ module.exports = {
   onLaunchedChange: onLaunchedChange,
   keyPressed: keyPressed,
   pointerUsed: pointerUsed,
+  volumeKeyTaken: volumeKeyTaken,
   adoptLaunched: adoptLaunched,
+  IDLE_TIMER_CHOICES: IDLE_TIMER_CHOICES,
+  readIdleTimer: readIdleTimer,
+  setIdleTimer: setIdleTimer,
   trigger: trigger
 };

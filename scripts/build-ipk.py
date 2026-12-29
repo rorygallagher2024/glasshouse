@@ -11,8 +11,8 @@ webOS-Packager-Version). This script lays out the app directory and writes
 the manifest from what the packager produced.
 
 The server files are exactly deploy.sh's FILES, read from deploy.sh so there is
-one list, plus the static helpers compiled from native/ by tvbuild (with
-`pip install ziglang==0.14.1`). Nothing else from server/ goes in - in particular no config.json,
+one list, plus the static helpers not among them, compiled from native/ by tvbuild (with
+`pip install ziglang==0.14.1`). The webOS 11 key filter is committed in `server/bin/` and checked against its source. Nothing else from server/ goes in - in particular no config.json,
 which can hold a broker password.
 
     npm ci                          # Terser for the staged server modules
@@ -42,7 +42,7 @@ REPO = 'https://github.com/rorygallagher2024/glasshouse'
 ICON_URI = ('https://raw.githubusercontent.com/rorygallagher2024/glasshouse/'
             'main/server/assets/dashboard-app/assets/icon130.png')
 
-EXECUTABLE = re.compile(r'(\.sh$|/tvwebctl$|^tvwebctl$)')
+EXECUTABLE = re.compile(r'(\.sh$|/tvwebctl$|^tvwebctl$|^bin/)')
 NATIVE = os.path.join(ROOT, 'native')
 
 
@@ -168,9 +168,11 @@ def stage(app, ver):
                    [os.path.join(lib, f) for f in sorted(os.listdir(lib)) if f.endswith('.js')], check=True)
     sys.path.insert(0, NATIVE)
     import tvbuild
-    for name in tvbuild.SOURCES:
+    # homerelay and the key filter are committed in server/bin and in FILES.
+    built = [name for name in tvbuild.SOURCES if 'bin/' + name not in payload]
+    for name in built:
         tvbuild.build(name, os.path.join(app, 'payload', 'server', 'bin', name))
-    return len(payload) + len(tvbuild.SOURCES)
+    return len(payload) + len(built)
 
 
 def main():

@@ -355,31 +355,39 @@ function newPictureId() {
 // The browser re-encodes uploads as JPEG. Check the format and frame bounds
 // again here; no filename or image metadata becomes a filesystem path.
 function validJpeg(buf, maxWidth, maxHeight) {
+  return buf.length > 1 && buf.readUInt16BE(buf.length - 2) === 65497 && jpegEnd(buf, maxWidth, maxHeight) === buf.length;
+}
+
+/*
+ * Where the JPEG at the start of buf ends, or 0 without a valid one. An HDR
+ * photo has more after it: an ordinary picture, then a gain map as a second JPEG.
+ */
+function jpegEnd(buf, maxWidth, maxHeight) {
   maxWidth = maxWidth || MAX_WIDTH;
   maxHeight = maxHeight || MAX_HEIGHT;
-  if (buf.length < 12 || buf.readUInt16BE(0) !== 65496 || buf.readUInt16BE(buf.length - 2) !== 65497) return false;
+  if (buf.length < 12 || buf.readUInt16BE(0) !== 65496) return 0;
   var at = 2, components = 0, scanned = false, quantised = false, huffman = false;
   while (at + 2 <= buf.length) {
-    if (buf[at++] !== 255) return false;
+    if (buf[at++] !== 255) return 0;
     while (buf[at] === 255) at++;
     var marker = buf[at++];
-    if (marker === 217) return at === buf.length && !!components && scanned && quantised && huffman;
-    if (at + 2 > buf.length) return false;
+    if (marker === 217) return components && scanned && quantised && huffman ? at : 0;
+    if (at + 2 > buf.length) return 0;
     var len = buf.readUInt16BE(at);
-    if (len < 2 || at + len > buf.length) return false;
+    if (len < 2 || at + len > buf.length) return 0;
     if (marker === 192 || marker === 194) {
-      if (len < 8) return false;
+      if (len < 8) return 0;
       var height = buf.readUInt16BE(at + 3), width = buf.readUInt16BE(at + 5);
       var count = buf[at + 7];
       if (components || buf[at + 2] !== 8 || (count !== 1 && count !== 3) || len !== 8 + 3 * count ||
-          !width || !height || width > maxWidth || height > maxHeight) return false;
+          !width || !height || width > maxWidth || height > maxHeight) return 0;
       components = count;
     }
-    if (marker === 219) { if (len < 67) return false; quantised = true; }
-    if (marker === 196) { if (len < 20) return false; huffman = true; }
+    if (marker === 219) { if (len < 67) return 0; quantised = true; }
+    if (marker === 196) { if (len < 20) return 0; huffman = true; }
     if (marker === 218) {
       var scanComponents = buf[at + 2];
-      if (!components || !quantised || !huffman || !scanComponents || scanComponents > components || len !== 6 + 2 * scanComponents) return false;
+      if (!components || !quantised || !huffman || !scanComponents || scanComponents > components || len !== 6 + 2 * scanComponents) return 0;
       at += len;
       var start = at;
       // Entropy data may contain escaped FF bytes and restart markers.
@@ -390,13 +398,13 @@ function validJpeg(buf, maxWidth, maxHeight) {
         if (next === 0 || (next >= 208 && next <= 215)) { at += 2; continue; }
         break;
       }
-      if (at === start) return false;
+      if (at === start) return 0;
       scanned = true;
       continue;
     }
     at += len;
   }
-  return false;
+  return 0;
 }
 
 /*
@@ -559,4 +567,4 @@ function removeSet(name) {
 
 module.exports = { init: init, status: status, image: image, upload: upload, removeUploads: removeUploads,
   removePictures: removePictures, choose: choose, setVideoSources: setVideoSources, setVideoOptions: setVideoOptions, videoSources: videoSources,
-  parseVideoEntries: parseVideoEntries, receiveJpeg: receiveJpeg, saveJpeg: saveJpeg, validJpeg: validJpeg, SETS: SETS, MAX_SHUFFLE: MAX_SHUFFLE, MAX_VIDEO_SOURCES: MAX_VIDEO_SOURCES };
+  parseVideoEntries: parseVideoEntries, receiveJpeg: receiveJpeg, saveJpeg: saveJpeg, validJpeg: validJpeg, jpegEnd: jpegEnd, SETS: SETS, MAX_SHUFFLE: MAX_SHUFFLE, MAX_VIDEO_SOURCES: MAX_VIDEO_SOURCES };

@@ -62,7 +62,7 @@ var FEATURES = {
   // the binding is not there, calls stay with luna-send.
   palmbus: {
     title: 'Faster communication with the TV (palmbus)',
-    tried: [2, 4, 5, 6, 7, 9, 10]
+    tried: [2, 4, 5, 6, 7, 9, 10, 11]
   },
   // LG's HDMI and Live TV apps closed while not on screen (lib/inputapps.js).
   // The module itself asks the TV whether closing them lasts; a C2 (webOS 9) loads them again.
@@ -71,6 +71,13 @@ var FEATURES = {
     tried: [4]
   }
 };
+
+/*
+ * Whether a bar's page can be loaded ahead of its first press. webOS 2 (a
+ * 55EG910V, 2.2.3) puts an overlay app that is only being loaded in front, so
+ * it took Live TV's number buttons, and closed another bar in use.
+ */
+function loadsAhead(version) { return major(version) !== 2; }
 
 function major(version) {
   var m = parseInt(String(version || ''), 10);
@@ -138,4 +145,4 @@ function info(id, tv, part) {
   return out;
 }
 
-module.exports = { FEATURES: FEATURES, standing: standing, info: info, issueUrl: issueUrl, details: details, REPO: REPO };
+module.exports = { FEATURES: FEATURES, standing: standing, info: info, issueUrl: issueUrl, details: details, loadsAhead: loadsAhead, REPO: REPO };

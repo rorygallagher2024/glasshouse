@@ -2,8 +2,9 @@
  * home-iptv.js - IPTV stream and MPEG-TS MSE player for Glasshouse Home.
  *
  * Manages one live stream at a time in Home's preview <video>: native TV
- * playback for HLS, timeshift recordings and fallback streams, and mpegts.js
- * (/assets/vendor/mpegts.js) over /api/iptv/relay for MPEG-TS channels.
+ * playback for HLS, timeshift recordings and fallback streams, mpegts.js
+ * (/assets/vendor/mpegts.js) over /api/iptv/relay for MPEG-TS channels, and
+ * MPEG-DASH with its DRM through home-iptv-dash.js.
  *
  * Strict ES5: the TV's browser on webOS 3 and 4 parses nothing newer.
  */
@@ -346,6 +347,9 @@
   function createHomeIptvPlayer(deps) {
     deps = deps || {};
     var cushionMemo = createCushionMemo(deps.storage);
+    // DASH channels' player (home-iptv-dash.js), loaded before this file; null where it did not load.
+    var rootDash = /** @type {any} */ (root).TVWebHomeIptvDash;
+    var dash = deps.dash || (rootDash ? rootDash.create() : null);
     var tracks = createTracks(deps.storage);
     /*
      * Once a stream plays: the languages chosen before, taken where it has
@@ -488,17 +492,22 @@
       tracks.setAudioPref(next === 0 ? '' : list[next].lang);
       tracks.keepChannel(it.pl + ':' + it.key, next === 0 ? 0 : tvStream.audioPick, next === 0 ? '' : list[next].lang);
       streamEvent('sound', { detail: (list[next].lang || 'und') + '.' + tvStream.audioPick });
+      if (!switchRecordingSound()) reopenLiveSound();
+      return true;
+    }
+
+    function reopenLiveSound() {
+      var it = tvStream.item;
       var cb = tvStream.onState;
       clearInterval(tvStream.watch);
       tvStream.watch = null;
       tvStream.playing = false;
       var gen = ++tvStream.gen;
       if (tvStream.everPlayed) holdFrame();
-      deps.releaseVideo(true);
+      releaseVideo(true);
       tvStream.item = it;
       tvStream.onState = cb;
       openTvStream(gen);
-      return true;
     }
 
     // Which page a lease is from, and how many it has sent: the server tells the later by it.
@@ -513,7 +522,11 @@
     // behindMs: time spent paused since the live point; left: seconds the recording can still hold the pause.
     var tvStream = { gen: 0, claim: -1, item: null, format: '', playing: false, watch: null, onState: null, leaseTimer: null,
       muted: true, retryTimer: null, tries: 0, everPlayed: false, lostAt: 0, openedAt: 0, full: false,
-      timeshift: false, paused: false, pausedAt: 0, behindMs: 0, capacity: null, tsTimer: null, tsUrl: '', noPauseAt: 0,
+      recordingClock: 0, soundResume: null, recordingPlace: null,
+      timeshift: false, liveStream: null, pauseJob: null, paused: false, pausedAt: 0, behindMs: 0, capacity: null, tsTimer: null, tsUrl: '', noPauseAt: 0,
+      // livePause: when live TV was paused to go on from the playlist's own archive (catch-up); archiveBehind: seconds
+      // back Rewind has asked for, from live, before the archive opens; dvr: paused or moved in the stream's own DVR window.
+      livePause: 0, archiveBehind: 0, dvr: false,
       // seekTo: seconds behind live the next open starts at; seekTarget: where left and right are heading; kept: seconds the stick holds.
       seekTo: null, seekTarget: null, seekTimer: null, kept: null,
       // engine: 'mse' (Home's own player, mpegts.js) or 'native' (the TV's); mse: the mpegts.js player.
@@ -577,7 +590,9 @@
       streamEvent('native', { detail: detail });
       return true;
     }
+    // Home's own players let go: mpegts.js, and a DASH channel's Shaka player and DRM client.
     function releaseMse() {
+      if (dash) dash.release();
       var m = tvStream.mse;
       tvStream.mse = null;
       if (!m) return;
@@ -611,7 +626,20 @@
       if (c) c.className = '';
     }
 
+    var openingMute = null;
+    function restoreOpeningMute() {
+      if (openingMute === null) return;
+      deps.videoEl().muted = openingMute;
+      openingMute = null;
+    }
+
+    function releaseVideo(keepWall) {
+      try { deps.releaseVideo(keepWall); }
+      finally { restoreOpeningMute(); }
+    }
+
     function stopTvStream() {
+      stopPauseJob();
       stopSubs();
       releaseHold();
       tvStream.gen++;
@@ -626,7 +654,7 @@
       tvStream.onState = null;
       tvStream.lostAt = 0;
       tsReset();
-      deps.releaseVideo();
+      releaseVideo();
       lease(false);
     }
 
@@ -634,14 +662,19 @@
       clearTimeout(tvStream.tsTimer);
       tvStream.tsTimer = null;
       tvStream.timeshift = false;
+      tvStream.liveStream = null;
       tvStream.paused = false;
       tvStream.behindMs = 0;
       tvStream.capacity = null;
       tvStream.tsUrl = '';
+      tvStream.recordingClock = 0;
+      tvStream.soundResume = tvStream.recordingPlace = null;
       clearTimeout(tvStream.seekTimer);
       tvStream.seekTimer = null;
       tvStream.seekTo = tvStream.seekTarget = tvStream.kept = null;
       tvStream.catchup = null;
+      tvStream.livePause = tvStream.archiveBehind = 0;
+      tvStream.dvr = false;
     }
 
     /*
@@ -675,6 +708,7 @@
       if (v && v.videoWidth) body.size = v.videoWidth + 'x' + v.videoHeight;
       if (q) body.dropped = q.droppedVideoFrames;
       if (tvStream.engine) body.engine = tvStream.engine;
+      if (dash && dash.label()) body.drm = dash.label();
       for (var k in detail) if (detail.hasOwnProperty(k)) body[k] = detail[k];
       deps.postJson('/api/iptv/event', body);
     }
@@ -810,7 +844,7 @@
           if (tries++) return none();
           tvStream.playing = false;
           clearTimeout(tvStream.retryTimer);
-          deps.releaseVideo(true);
+          releaseVideo(true);
           tvStream.retryTimer = setTimeout(function () { open(url); }, TUNER_HANDOFF_MS);
         };
         var s = document.createElement('source'), looking = false;
@@ -834,22 +868,218 @@
         if (!r || !r.ok) return none();
         startedAt = Date.now();
         if (r.tuned) return look();
-        if (media) deps.releaseVideo(true);
+        if (media) releaseVideo(true);
         // The background video may hold the TV's decoder: a moment for it to let go.
         var yielded = deps.wallVideoYield();
         tvStream.claim = gen;
-        if (yielded) tvStream.retryTimer = setTimeout(function () { open(r.url); }, TUNER_HANDOFF_MS);
-        else open(r.url);
+        // After a DASH channel's Shaka player has gone, whose end empties the <video>.
+        var go = function () { if (dash) dash.whenIdle(function () { open(r.url); }); else open(r.url); };
+        if (yielded) tvStream.retryTimer = setTimeout(go, TUNER_HANDOFF_MS);
+        else go();
       });
     }
 
-    function openTvStream(gen) {
+    var pauseSequence = 0;
+
+    function startPause() {
+      var live = tvStream.liveStream, it = tvStream.item, v = deps.videoEl();
+      if (!live || !live.pauseOnDemand || !it || !tvStream.playing || !deps.isFullOpen()) return false;
+      var ahead = bufferedAhead(v).ahead;
+      var job = { attempt: pageId.toString(36) + (++pauseSequence).toString(36), url: '', opening: true, play: false,
+        returning: false, held: false, ahead: ahead, startedAt: Date.now(), endPromptUntil: 0 };
+      tvStream.pauseJob = job;
+      tvStream.paused = true;
+      tvStream.pausedAt = job.startedAt;
+      tvStream.behindMs = ahead * 1000;
+      v.pause();
+      job.held = holdFrame();
+      deps.postJson('/api/iptv/pause', { action: 'start', attempt: job.attempt, pl: it.pl, key: it.key,
+        as: live.output, audio: live.audio, lang: live.lang, ahead: ahead }, function (r) {
+        if (job !== tvStream.pauseJob) {
+          if (r && r.ok) deps.postJson('/api/iptv/pause', { action: 'stop', attempt: job.attempt });
+          return;
+        }
+        if (job.returning) return;
+        if (!r || !r.ok || !r.url) return pauseFailed();
+        job.url = r.url;
+        // Opening bumps the stream generation, so let an active scrub finish first.
+        if (tvStream.seekTarget === null && (job.held || job.play || tvStream.seekTo !== null)) reopenPause();
+      });
+      return true;
+    }
+
+    function stopPauseJob() {
+      var job = tvStream.pauseJob;
+      if (!job) return;
+      tvStream.pauseJob = null;
+      deps.postJson('/api/iptv/pause', { action: 'stop', attempt: job.attempt });
+    }
+
+    function resumePause() {
+      var job = tvStream.pauseJob;
+      if (!job || !job.opening || job.returning || !tvStream.paused) return false;
+      job.play = true;
+      if (job.url && (!tvStream.timeshift || tvStream.seekTo !== null)) reopenPause();
+      return true;
+    }
+
+    function pauseFailed() {
+      tvStream.noPauseAt = Date.now();
+      if (tvStream.timeshift) return returnLive();
+      resumeLiveVideo();
+    }
+
+    function resumeLiveVideo() {
+      var soundChanged = tvStream.pauseJob && tvStream.pauseJob.soundChanged;
+      stopPauseJob();
+      tvStream.paused = false;
+      tvStream.behindMs = 0;
+      tvStream.seekTo = null;
+      tvStream.capacity = null;
+      clearTimeout(tvStream.tsTimer);
+      tvStream.tsTimer = null;
+      releaseHold();
+      if (soundChanged) reopenLiveSound();
+      else {
+        var playing = deps.videoEl().play();
+        if (playing && playing.then) playing.then(null, function () {});
+      }
+      lease(true);
+      if (deps.onPauseChange) deps.onPauseChange();
+    }
+
+    function returnLive() {
+      var job = tvStream.pauseJob;
+      if (!job) return false;
+      if (!job.returning) {
+        if (!tvStream.timeshift) {
+          resumeLiveVideo();
+          return true;
+        }
+        job.returning = true;
+        tvStream.behindMs = 0;
+        tvStream.seekTo = tvStream.soundResume = null;
+        tvStream.paused = false;
+        reopenPause();
+      }
+      return true;
+    }
+
+    function reopenPause() {
+      var job = tvStream.pauseJob;
+      if (!job.held) job.held = holdFrame();
+      reopenRecording();
+    }
+
+    function seekRecording(behind, paused) {
+      if (behind === 0) paused = false;
+      tvStream.paused = paused;
+      tvStream.pausedAt = paused ? Date.now() : 0;
+      tvStream.behindMs = behind * 1000;
+      tvStream.seekTo = behind;
+      tvStream.soundResume = null;
+      streamEvent(behind ? 'seek' : 'live', {});
+      var job = tvStream.pauseJob;
+      if (job && job.opening && !job.returning) {
+        job.play = !paused;
+        if (!job.url) return;
+        return reopenPause();
+      }
+      reopenRecording();
+    }
+
+    function switchRecordingSound() {
+      var job = tvStream.pauseJob;
+      if ((!tvStream.timeshift && !job) || (job && job.returning)) return false;
+      if (!tvStream.timeshift) {
+        job.soundChanged = true;
+        return true;
+      }
+      if (tvStream.playing) {
+        tvStream.recordingPlace = null;
+        tvStream.soundResume = Math.max(0, Math.round(((deps.videoEl().currentTime || 0) - tvStream.recordingClock) * 1000));
+        if (job) job.held = job.held || holdFrame();
+        else holdFrame();
+      } else {
+        var place = tvStream.recordingPlace;
+        if (place && tvStream.seekTo === null && tvStream.soundResume === null) {
+          tvStream.seekTo = place.seekTo;
+          tvStream.soundResume = place.resume;
+        }
+        if (tvStream.seekTo === null && tvStream.soundResume === null) tvStream.soundResume = 0;
+      }
+      reopenRecording(true);
+      return true;
+    }
+
+    /** @param {boolean} [switchingSound] */
+    function reopenRecording(switchingSound) {
+      var gen = ++tvStream.gen;
+      clearTimeout(tvStream.tsTimer);
+      clearTimeout(tvStream.seekTimer);
+      clearTimeout(tvStream.retryTimer);
+      clearInterval(tvStream.watch);
+      tvStream.tsTimer = tvStream.seekTimer = tvStream.retryTimer = tvStream.watch = null;
+      tvStream.seekTarget = tvStream.capacity = null;
+      tvStream.playing = false;
+      releaseVideo(true);
+      lease(true);
+      openTvStream(gen, switchingSound);
+    }
+
+    function finishPauseOpening(job, v, seekTo) {
+      job.opening = false;
+      tvStream.behindMs = seekTo === null ? Math.round(job.ahead * 1000) : seekTo * 1000;
+      if (!job.play) v.pause();
+      else {
+        if (seekTo === null) tvStream.behindMs += Date.now() - tvStream.pausedAt;
+        tvStream.paused = false;
+      }
+      restoreOpeningMute();
+      lease(true);
+      if (deps.onPauseChange) deps.onPauseChange();
+    }
+
+    function showPlayingFrame(v, gen, job, radio) {
+      if (!job || !job.held || radio) return releaseHold();
+      // The native player's playing event can precede picture motion.
+      var firstPictureTime = v.currentTime;
+      v.ontimeupdate = function () {
+        if (gen !== tvStream.gen || tvStream.paused || v.currentTime <= firstPictureTime || v.readyState < 2) return;
+        v.ontimeupdate = null;
+        job.held = false;
+        releaseHold();
+      };
+    }
+
+    function liveWithSound(stream, pid, lang) {
+      if (stream.tracks !== 'relay' || (stream.audio === pid && stream.lang === lang)) return stream;
+      function withSound(url) {
+        var hashAt = url.indexOf('#'), hash = hashAt < 0 ? '' : url.slice(hashAt);
+        var base = hashAt < 0 ? url : url.slice(0, hashAt), queryAt = base.indexOf('?');
+        var args = (queryAt < 0 ? '' : base.slice(queryAt + 1)).split('&').filter(function (arg) {
+          return arg && !/^(?:audio|lang)=/.test(arg);
+        });
+        if (pid) args.push('audio=' + pid);
+        if (lang) args.push('lang=' + encodeURIComponent(lang));
+        return (queryAt < 0 ? base : base.slice(0, queryAt)) + (args.length ? '?' + args.join('&') : '') + hash;
+      }
+      var updated = {};
+      Object.keys(stream).forEach(function (key) { updated[key] = stream[key]; });
+      updated.url = withSound(stream.url);
+      if (stream.relay) updated.relay = withSound(stream.relay);
+      return updated;
+    }
+
+    /** @param {boolean} [switchingSound] */
+    function openTvStream(gen, switchingSound) {
       var it = tvStream.item;
       var say = function (s, d) { if (gen === tvStream.gen && tvStream.onState) tvStream.onState(s, d); };
       // The sound track picked in this visit, else the one kept for the channel, else the language chosen last (lib/iptv-tsaudio).
       var own = tracks.channelPick(it.pl + ':' + it.key), wantPid = tvStream.audioPick || (own ? own.p : 0), wantLang = own ? own.l : tracks.preferredAudio();
       var sound = (wantPid ? '&audio=' + wantPid : '') + (wantLang ? '&lang=' + encodeURIComponent(wantLang) : '');
-      deps.getJson('/api/iptv/stream?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + (tvStream.full ? '&full=1' : '') + (tvStream.as ? '&as=' + tvStream.as : '') + (tvStream.tries ? '&retry=1' : '') + sound, function (r, status, no) {
+      var pauseJob = tvStream.pauseJob;
+      function open(r, status, no) {
         if (gen !== tvStream.gen) return;
         // no: a refusal's body, for its reason.
         if (!r || !r.ok || !r.url) return say('failed', (r || no || {}).error);
@@ -872,15 +1102,28 @@
         if (tvStream.radio) lease(true);
         tvStream.serverTracks = r.tracks === 'relay';
         tvStream.timeshift = r.timeshift === true;
+        if (!tvStream.timeshift) {
+          r.audio = wantPid;
+          r.lang = wantLang;
+          tvStream.liveStream = r;
+          if (pauseJob && !pauseJob.returning) stopPauseJob();
+          if (tvStream.seekTo !== null) tvStream.paused = false;
+        }
         // A new recording starts at the live point.
-        if (!tvStream.timeshift || r.url !== tvStream.tsUrl) tvStream.behindMs = 0;
+        if (!tvStream.timeshift || (tvStream.seekTo === null && !pauseJob && r.url !== tvStream.tsUrl)) tvStream.behindMs = 0;
         tvStream.tsUrl = tvStream.timeshift ? r.url : '';
         var v = deps.videoEl();
-        tvStream.format = r.format === 'hls' ? 'HLS' : r.format === 'ts' ? 'MPEG-TS' : '';
+        var seekTo = tvStream.seekTo, soundResume = tvStream.soundResume;
+        var openingPause = pauseJob && pauseJob.opening && !pauseJob.returning;
+        var pausedSeek = tvStream.timeshift && (seekTo !== null || soundResume !== null) && tvStream.paused;
+        tvStream.format = r.format === 'hls' ? 'HLS' : r.format === 'ts' ? 'MPEG-TS' : r.format === 'dash' ? 'DASH' : '';
         // As shown now: the preview may have become the player while this was asked for.
-        v.muted = tvStream.muted;
+        if (openingPause || pausedSeek) {
+          openingMute = v.muted;
+          v.muted = true;
+        } else v.muted = tvStream.muted;
         v.defaultMuted = tvStream.muted;
-        var startedAt = Date.now(), lastTime = -1, lastMove = 0, steadyFrom = 0, nudged = false, kickedAt = 0, skippedTo = -1;
+        var startedAt = Date.now(), lastTime = -1, lastMove = 0, steadyFrom = 0, nudged = false, kickedAt = 0, skippedTo = -1, begun = false;
         var aheadHeld = false, refillSince = 0, startAsked = false, startAhead = 0, startNeed = 0, grewEnd = 0, grewAt = startedAt, cleanFrom = 0, watchAt = 0, arrivals = [], unpausedAt = 0;
         var chId = it.pl + ':' + it.key;
         // The provider's numbers (cushionMemo): seconds buffered before the start, the refill's base and its most.
@@ -930,16 +1173,34 @@
         }
         v.onplaying = function () {
           if (gen !== tvStream.gen || tvStream.playing) return;
-          if (waitForMotion && !(v.currentTime > 0 && v.readyState >= 2)) {
+          // A native MPEG-TS decoder can still be black at playing.
+          var needPicture = waitForMotion || (pausedSeek && tvStream.paused && !tvStream.radio && !(openingPause && pauseJob.play));
+          if (needPicture && !(v.currentTime > 0 && v.readyState >= 2)) {
             v.ontimeupdate = v.onplaying;
             return;
           }
-          if (waitForMotion) v.ontimeupdate = null;
+          if (waitForMotion || pausedSeek) v.ontimeupdate = null;
           tvStream.playing = true;
+          if (tvStream.timeshift) tvStream.recordingClock = v.currentTime || 0;
+          if (pauseJob && pauseJob === tvStream.pauseJob) {
+            // The replacement live player is reading before the worker drops its subscription.
+            if (pauseJob.returning) stopPauseJob();
+            else if (pauseJob.opening) finishPauseOpening(pauseJob, v, seekTo);
+          }
+          if (pausedSeek) {
+            try { if (!openingPause && tvStream.paused) v.pause(); }
+            catch (e) { return lost(gen, 'error', {}); }
+            restoreOpeningMute();
+            if (pauseJob && tvStream.paused) pauseJob.held = false;
+          }
+          if (switchingSound && tvStream.timeshift) {
+            if (!tvStream.paused) tvStream.behindMs += Date.now() - startedAt;
+            if (deps.onPauseChange) deps.onPauseChange();
+          }
           steadyFrom = lastMove = cleanFrom = Date.now();
           if (tvStream.engine === 'mse' && deps.isFullOpen()) cushionMemo.started(it.pl);
           tvStream.starved = false;
-          releaseHold();
+          showPlayingFrame(v, gen, pauseJob, tvStream.radio);
           // A kind of stream switched to that plays is where the channel starts next time.
           if (tvStream.swapFrom) {
             tvStream.swapFrom = '';
@@ -996,8 +1257,21 @@
         // live=1 starts it at the live point, behind= that many seconds before it.
         var extra = [];
         if (tvStream.pastCache && !tvStream.onBackup) extra.push('gh=' + Date.now());
-        if (tvStream.timeshift && tvStream.seekTo !== null) extra.push(tvStream.seekTo > 0 ? 'behind=' + tvStream.seekTo : 'live=1');
-        tvStream.seekTo = null;
+        if (tvStream.timeshift) {
+          // A pass stream opens with its first track until a choice is made in this visit.
+          if (!tvStream.liveStream || tvStream.liveStream.tracks === 'relay' || tvStream.audioPick) {
+            if (wantPid) extra.push('audio=' + wantPid);
+            if (wantLang) extra.push('lang=' + encodeURIComponent(wantLang));
+          }
+          var place = tvStream.recordingPlace, resumeGen = gen;
+          if (soundResume !== null) {
+            // A replacement before the first picture still targets the same offset.
+            if (place && place.resume === soundResume) resumeGen = place.gen;
+            extra.push('resume=' + soundResume + '.' + resumeGen);
+          } else if (seekTo !== null) extra.push(seekTo > 0 ? 'behind=' + seekTo : 'live=1');
+          tvStream.recordingPlace = { seekTo: seekTo, resume: soundResume, gen: resumeGen };
+        }
+        tvStream.seekTo = tvStream.soundResume = null;
         // Before either player: the background video may hold the TV's decoder, which Home's player uses too.
         deps.wallVideoYield();
         // And it stays away until the visit ends, also while Home's player loads or reconnects with no source.
@@ -1005,13 +1279,45 @@
         var src = extra.length ? r.url + (r.url.indexOf('?') === -1 ? '?' : '&') + extra.join('&') : r.url;
         var playNow = function () {
           var played = v.play();
-          if (played && played.then) played.then(null, function () {});
+          if (played && played.then) played.then(null, function () {
+            if (pausedSeek && gen === tvStream.gen && !tvStream.playing) lost(gen, 'error', {});
+          });
         };
         var openNative = function () {
           tvStream.engine = 'native';
-          v.src = src;
-          v.load();
-          playNow();
+          try {
+            v.src = src;
+            v.load();
+            playNow();
+          } catch (e) {
+            if (!pausedSeek) throw e;
+            lost(gen, 'error', {});
+          }
+        };
+        /*
+         * DASH, with or without DRM (home-iptv-dash.js). Its address as given:
+         * a reconnect's cache-busting parameter could break a signed MPD link,
+         * and a DASH player reads the MPD afresh anyway. A channel whose DRM
+         * this TV cannot play fails at once, and is checked for the lineup.
+         */
+        var openDash = function () {
+          tvStream.engine = 'native';
+          if (!dash) return say('failed');
+          dash.open(v, r.url, r.dash || {}, {
+            engine: function (name) { if (gen === tvStream.gen) tvStream.engine = name; },
+            playNow: function () { if (gen === tvStream.gen) playNow(); },
+            event: function (name, detail) { if (gen === tvStream.gen) streamEvent(name, detail || {}); },
+            failed: function (permanent, detail) {
+              if (gen !== tvStream.gen) return;
+              if (!permanent) return lost(gen, 'error', { detail: String(detail || '').slice(0, 20) });
+              clearInterval(tvStream.watch);
+              tvStream.watch = null;
+              // Not gave-up, after which the server reads the playlist again: a new copy has the same DRM.
+              streamEvent('drm-failed', { detail: String(detail || '').slice(0, 20) });
+              say('failed');
+              deps.checkProtected(it);
+            }
+          });
         };
         var openMse = function () {
           tvStream.engine = 'mse';
@@ -1079,16 +1385,25 @@
           m.load();
           // Played by the watch once the start's seconds are buffered.
         };
-        if (r.relay && !tvStream.timeshift && !nativeOnly[it.pl + ':' + it.key]) {
-          withMpegts(function (ok) {
-            if (gen !== tvStream.gen) return;
-            if (ok && mseUsable()) openMse();
-            else openNative();
-          });
-        } else openNative();
+        var openAny = function () {
+          if (gen !== tvStream.gen) return;
+          if (r.format === 'dash') openDash();
+          else if (r.relay && !tvStream.timeshift && !nativeOnly[it.pl + ':' + it.key]) {
+            withMpegts(function (ok) {
+              if (gen !== tvStream.gen) return;
+              if (ok && mseUsable()) openMse();
+              else openNative();
+            });
+          } else openNative();
+        };
+        // After a DASH channel's Shaka player has gone, whose end empties the <video>.
+        if (dash) dash.whenIdle(openAny);
+        else openAny();
+        if (gen !== tvStream.gen) return;
         clearInterval(tvStream.watch);
         tvStream.watch = setInterval(function () {
-          if (gen !== tvStream.gen) return;
+          if (gen !== tvStream.gen || (tvStream.pauseJob && tvStream.paused &&
+              (!tvStream.pauseJob.opening || !tvStream.timeshift))) return;
           var now = Date.now(), mse = tvStream.engine === 'mse', end = 0;
           // When the end of what is buffered last moved: a hold with nothing arriving is reopened.
           if (mse) {
@@ -1216,6 +1531,7 @@
             }
           }
           if (ct !== lastTime) {
+            if (lastTime !== -1) begun = true;
             lastTime = ct;
             lastMove = now;
             nudged = false;
@@ -1262,9 +1578,26 @@
             }
             if (tvStream.engine === 'mse' && still > FROZEN_MS) return lost(gen, 'frozen', { still: still, ahead: Math.round(buf.ahead * 10) / 10, state: v.readyState });
           }
-          if (still > STALL_MS || (still > STALL_EMPTY_MS && buf.ahead < 0.5)) lost(gen, 'stall', { still: still, ahead: Math.round(buf.ahead * 10) / 10, state: v.readyState, net: v.networkState });
+          /*
+           * webOS 4's player says a radio station is playing, with nothing buffered, 3 to 5 s
+           * before its clock starts: reopened in that time, a slow station never played.
+           */
+          var starting = tvStream.radio && !begun && v.readyState > 2;
+          if (still > STALL_MS || (still > STALL_EMPTY_MS && buf.ahead < 0.5 && !starting)) lost(gen, 'stall', { still: still, ahead: Math.round(buf.ahead * 10) / 10, state: v.readyState, net: v.networkState });
         }, WATCH_MS);
-      });
+      }
+      if (pauseJob && pauseJob.returning && tvStream.liveStream) return open(liveWithSound(tvStream.liveStream, wantPid, wantLang));
+      if (pauseJob && pauseJob.url) {
+        var recorded = {}, live = tvStream.liveStream;
+        Object.keys(live).forEach(function (key) { recorded[key] = live[key]; });
+        recorded.url = pauseJob.url;
+        recorded.timeshift = true;
+        recorded.tracks = 'relay';
+        return open(recorded);
+      }
+      deps.getJson('/api/iptv/stream?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) +
+        (tvStream.full ? '&full=1&page=' + pageId + '&n=' + leases : '') + (tvStream.as ? '&as=' + tvStream.as : '') +
+        (tvStream.tries ? '&retry=1' : '') + sound, open);
     }
 
     /*
@@ -1323,7 +1656,8 @@
      * little longer each time; left stopped once the reconnects run out.
      */
     function lost(gen, why, detail, retryTune) {
-      if (gen !== tvStream.gen) return;
+      if (gen !== tvStream.gen || (tvStream.pauseJob && tvStream.paused && !tvStream.timeshift)) return;
+      if (tvStream.pauseJob && tvStream.pauseJob.opening && !tvStream.pauseJob.returning) return pauseFailed();
       clearInterval(tvStream.watch);
       tvStream.watch = null;
       detail.why = why;
@@ -1337,7 +1671,7 @@
       if (why === 'nopicture' && !tvStream.everPlayed && tvStream.engine === 'mse' && it && !nativeOnly[it.pl + ':' + it.key]) {
         nativeOnly[it.pl + ':' + it.key] = true;
         streamEvent('native', { detail: 'nopicture' });
-        deps.releaseVideo(true);
+        releaseVideo(true);
         var nativeGen = ++tvStream.gen;
         tvStream.item = it;
         tvStream.onState = cb;
@@ -1367,7 +1701,7 @@
         releaseHold();
         tvStream.gen++;
         tvStream.lostAt = 0;
-        deps.releaseVideo();
+        releaseVideo();
         tvStream.item = it;
         if (cb) cb(why === 'nopicture' && !tvStream.everPlayed ? 'nopicture' : 'stopped');
         deps.checkProtected(it);
@@ -1390,6 +1724,9 @@
         clearTimeout(tvStream.tsTimer);
         tvStream.tsTimer = null;
       }
+      // A live pause from the archive or the DVR window ends too: the reconnect opens the channel live.
+      tvStream.livePause = tvStream.archiveBehind = 0;
+      tvStream.dvr = false;
       // Every reconnect asks past a copy of the playlist a CDN may be holding.
       tvStream.pastCache = true;
       // Recovering, a preview is not playing: OK opens the player afresh rather than adopting it.
@@ -1402,7 +1739,7 @@
        * leaving a preview over a video background at "No picture".
        */
       if (tvStream.everPlayed && !tvStream.timeshift) holdFrame();
-      deps.releaseVideo(true);
+      releaseVideo(true);
       tvStream.item = it;
       tvStream.onState = cb;
       if (cb) cb('reconnecting');
@@ -1446,7 +1783,9 @@
         if (gen !== tvStream.gen) return;
         if (!r || !r.ok || !r.url) return say('failed', r && r.error);
         tvStream.account = !!r.account;
-        tvStream.format = r.format === 'ts' ? 'MPEG-TS' : 'HLS';
+        tvStream.format = r.format === 'ts' ? 'MPEG-TS' : r.format === 'dash' ? 'DASH' : 'HLS';
+        // An M3U's archive that plays on into live from its start (lib/iptv-catchup): its programme's end is Home's to find.
+        if (tvStream.catchup) tvStream.catchup.open = r.open === true;
         var v = deps.videoEl();
         v.muted = false;
         v.defaultMuted = false;
@@ -1480,6 +1819,27 @@
         deps.wallVideoYield();
         tvStream.claim = gen;
         tvStream.engine = 'native';
+        if (r.format === 'dash' && dash) {
+          // A Flussonic DASH archive, with the channel's DRM (home-iptv-dash.js).
+          return dash.whenIdle(function () {
+            if (gen !== tvStream.gen) return;
+            dash.open(v, r.url, r.dash || {}, {
+              engine: function (name) { if (gen === tvStream.gen) tvStream.engine = name; },
+              playNow: function () {
+                if (gen !== tvStream.gen) return;
+                var p = v.play();
+                if (p && p.then) p.then(null, function () {});
+              },
+              event: function (name, detail) { if (gen === tvStream.gen) streamEvent(name, detail || {}); },
+              failed: function (permanent, detail) {
+                if (gen !== tvStream.gen) return;
+                tvStream.playing = false;
+                streamEvent('catchup-failed', { detail: String(detail || '').slice(0, 20) });
+                say('failed');
+              }
+            });
+          });
+        }
         v.src = r.url;
         v.load();
         var played = v.play();
@@ -1539,6 +1899,8 @@
       catchupPosition: catchupPosition,
       catchupSeek: catchupSeek,
       catchupPause: catchupPause,
+      // A DASH stream's own window where Shaka plays it (home-iptv-dash.js), or null: the <video>'s seekable is then too short.
+      dvrRange: function () { return tvStream.engine === 'shaka' && dash ? dash.seekRange() : null; },
       tracks: function () {
         var l = /** @type {any} */ (tracks.list(deps.videoEl()));
         if (tvStream.serverTracks) {
@@ -1549,8 +1911,11 @@
       },
       selectAudio: function (i) { return tvStream.serverTracks ? selectServerAudio(i) : tracks.selectAudio(deps.videoEl(), i, tvStream.item ? tvStream.item.pl + ':' + tvStream.item.key : ''); },
       selectText: function (i) { return tvStream.serverTracks ? selectServerText(i) : tracks.selectText(deps.videoEl(), i); },
-      open: openTvStream,
+      seekRecording: seekRecording,
       stop: stopTvStream,
+      startPause: startPause,
+      resumePause: resumePause,
+      returnLive: returnLive,
       holdTuner: holdTuner,
       releaseMse: releaseMse,
       lease: lease,

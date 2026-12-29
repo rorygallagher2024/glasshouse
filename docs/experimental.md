@@ -4,12 +4,25 @@ These are off to begin with. If one goes wrong, the TV may need a restart. Switc
 
 | Feature | Which TVs |
 | :-- | :-- |
-| [Hide LG's apps from Home](#hiding-home-screen-system-apps) | All |
+| [Faster fullscreen switching](#faster-fullscreen-switching) | Verified O20_DVB_EU builds with firmware 04.64.00 |
+| [Hide LG's apps from Home](#hiding-home-screen-system-apps) | webOS 2 to 9 |
 | [Screen savers on webOS 12](#custom-screen-savers-on-webos-12-and-later) | webOS 12 and later |
 | [Change LG's Home layout](#home-screen-layout-on-webos-10) | webOS 10 and 11 |
+| [Full remote keys (webOS 11)](#full-remote-keys-webos-11) | webOS 11 with `libglasshouse-keys.so` |
 | [120 frames a second](#120-frames-a-second) | Some 120 Hz TVs |
 | [60 frames a second behind the radio](#60-frames-a-second-behind-the-radio) | Any, in the settings file |
 | [Faster communication with the TV](#faster-communication-with-the-tv-palmbus) | On already for most |
+
+## Faster fullscreen switching
+
+![Faster fullscreen switching switched off in the web dashboard](screenshots/faster-fullscreen.png)
+
+This shortens the transition for **all fullscreen apps**, including Home.
+It starts off. Switching it on takes a few seconds while Glasshouse checks
+that the TV is responding. Switch it off to restore LG's timing.
+
+The option only appears on a [verified software build](development/details/tv-changes.md#faster-fullscreen-switching).
+It has been tested on one OLED55CX6LA. If anything goes wrong, switch it off and restart the TV.
 
 ## Hide LG's apps from Home {#hiding-home-screen-system-apps}
 
@@ -18,7 +31,7 @@ Takes apps such as Gallery, Music and Sports off the Home screen. Choose them on
 > [!WARNING]
 > On webOS 3 to 6, this restarts part of the TV each time you hide or show an app, and each time the TV starts from cold. On some TVs that left a black picture or no sound until the TV was restarted.
 
-webOS 7 and later don't need that restart, apart from a few on webOS 7. On webOS 2, apps LG lets you remove can be hidden without this switch.
+webOS 7 to 9 don't need that restart, apart from a few on webOS 7. webOS 10 and later don't let these apps be hidden, so it isn't offered there. On webOS 2, apps LG lets you remove can be hidden without this switch.
 
 ??? note "If you lose picture or sound"
 
@@ -39,6 +52,12 @@ Glasshouse's [screen savers](dashboard/screen-savers.md) haven't been tried on w
 Switches off parts of LG's Home screen on webOS 10 and 11. Choose them on the **Home** tab, under **Home screen layout**. LG's own layout can show for a moment when the TV starts.
 
 **Put back LG's Home screen** undoes it. On webOS 9 this works without the switch.
+
+## Full remote keys (webOS 11)
+
+Uses Glasshouse's native key filter on webOS 11 so every button, hold, bar and action on the **Remote** tab works without restarting the screen.
+
+It starts off because it has been tried on one TV so far and a problem affects most of the remote. Switch it off or restart the TV if a button stops working.
 
 ## 120 frames a second
 
@@ -67,7 +86,7 @@ Add this to `/var/lib/tvweb/config.json` and restart Glasshouse:
 
 ## Faster communication with the TV {#faster-communication-with-the-tv-palmbus}
 
-A quicker way for Glasshouse to talk to the TV, called palmbus. It is **on already** on webOS 2, 4, 5, 6, 7, 9 and 10, and not available on webOS 11.
+A quicker way for Glasshouse to talk to the TV, called palmbus. It is **on already** on webOS 2, 4, 5, 6, 7, 9, 10 and 11.
 
 On a B8, Glasshouse's own processor use fell by a third, and Home Assistant got its readings 6 seconds after a start in place of 15.
 

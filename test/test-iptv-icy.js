@@ -23,6 +23,11 @@ assert.deepEqual(p3, { raw: 'BBC Radio 6 Music', artist: '', title: 'BBC Radio 6
 var p4 = icy.parseIcyMeta(util.toBuffer("StreamTitle=' - ';", 'utf8'));
 assert.deepEqual(p4, { raw: '', artist: '', title: '' });
 
+var p6 = icy.parseIcyMeta(util.toBuffer("StreamTitle='DCR621 &#8211; Drumcode Radio Live &#x2013; DJ Rush';", 'utf8'));
+assert.strictEqual(p6.title, 'DCR621 \u2013 Drumcode Radio Live \u2013 DJ Rush');
+var p7 = icy.parseIcyMeta(util.toBuffer("StreamTitle='Guns N&#039; Roses - Don&amp;#8217;t &#0;Cry';", 'utf8'));
+assert.deepEqual(p7, { raw: "Guns N' Roses - Don\u2019t Cry", artist: "Guns N' Roses", title: 'Don\u2019t Cry' });
+
 var p5 = icy.parseIcyMeta(util.toBuffer('', 'utf8'));
 assert.deepEqual(p5, { raw: '', artist: '', title: '' });
 console.log('  ✓ parseIcyMeta handles Artist - Track, apostrophes, entities, and blanks');
@@ -101,12 +106,55 @@ server.listen(0, '127.0.0.1', function () {
             assert.strictEqual(r4.supported, false);
             assert.strictEqual(hits.plain, 1, 'unsupported station stays cached');
             console.log('  ✓ probe extracts ICY StreamTitle, follows redirects, and caches results');
-            server.close(function () {
-              console.log('test-iptv-icy.js: all passed');
-            });
+            server.close(function () { certificates(); });
           });
         });
       });
     });
   });
 });
+
+// 3. The address can hold a login, so a certificate that does not check out is
+// tried once more with Glasshouse's roots, and then not asked at all.
+function certificates() {
+  var https = require('https');
+  var EventEmitter = require('events').EventEmitter;
+  var real = https.request, asked = [];
+  https.request = function (o) {
+    asked.push(o);
+    var req = new EventEmitter();
+    req.abort = function () {};
+    req.end = function () {
+      setTimeout(function () { var e = new Error('self signed certificate'); e.code = 'DEPTH_ZERO_SELF_SIGNED_CERT'; req.emit('error', e); }, 0);
+    };
+    return req;
+  };
+  icy.probe('https://radio.example/live/user/pass/1', function (r) {
+    assert.strictEqual(r.supported, false);
+    assert.strictEqual(asked.length, 2);
+    assert.strictEqual(asked[0].ca, undefined);
+    assert.ok(/BEGIN CERTIFICATE/.test(asked[1].ca), 'the second try brings Glasshouse\'s roots');
+    assert.ok(asked.every(function (o) { return o.rejectUnauthorized !== false; }), 'never unchecked');
+    console.log('  \u2713 a login in the address goes only to a server whose certificate checks out');
+    // The old Node of webOS 2 to 5 knows few of today's roots: a public station keeps its song titles there.
+    var old = Object.create(process.versions, { node: { value: '0.12.2' } });
+    var versions = Object.getOwnPropertyDescriptor(process, 'versions');
+    Object.defineProperty(process, 'versions', { value: old, configurable: true, enumerable: true, writable: false });
+    asked = [];
+    icy.probe('https://radio.example/stream/mp3', function () {
+      assert.strictEqual(asked[0].rejectUnauthorized, false);
+      asked = [];
+      icy.probe('https://radio.example/a/b/c?x=1', function () {
+        assert.strictEqual(asked[0].rejectUnauthorized, false, 'nor does one from the public directory');
+        asked = [];
+        icy.probe('https://radio.example/a?token=1', function () {
+          Object.defineProperty(process, 'versions', versions);
+          https.request = real;
+          assert.ok(asked.length === 2 && asked.every(function (o) { return o.rejectUnauthorized !== false; }));
+          console.log('  \u2713 a public station is asked there as before, a login still only checked');
+          console.log('test-iptv-icy.js: all passed');
+        });
+      }, true);
+    });
+  });
+}

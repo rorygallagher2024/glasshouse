@@ -96,7 +96,7 @@ function loadFilter(broken, extra) {
     genericTimer: { set: function (ms, fn) { timers.push({ ms: ms, fn: fn }); return timers.length; } },
     WebOS: { Key_webOS_Netflix: 1001, Key_webOS_Amazon: 1002, Key_webOS_TVGuide: 1003, Key_webOS_Red: 1004,
              Key_webOS_USP: 1005, Key_webOS_ChannelUp: 1006, Key_webOS_Multikey: 1010, Key_webOS_ScreenRemote: 1011 },
-    Qt: { Key_Super_L: 2001, Key_Video: 2002 },
+    Qt: { Key_Super_L: 2001, Key_Video: 2002, Key_Meta: 2003 },
     KeyPolicy: { NextPolicy: 'next', Accepted: 'accepted', NotAccepted: 'notAccepted' },
     lunaCall: {
       appId: 'com.webos.surfacemanager',
@@ -845,38 +845,183 @@ step(function (next) {
   }));
 });
 
-// #1088: with MQTT on, a key whose presses Home Assistant receives can be set
-// to send them there; the filter keeps it from the TV and opens nothing.
+// Mapped MQTT actions follow the remapper's press/hold decision, including
+// buttons that have no raw evdev event.
 step(function (next) {
-  var mqtt = false;
-  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
-            homeAssistant: function () { return mqtt; } });
+  var mqtt = false, events = [];
+  rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir,
+    homeAssistant: function () { return mqtt; },
+    onHomeAssistantButton: function (button, action) { events.push({ button: button, action: action }); }
+  });
   rk.getRemoteKeys(guard(function (off) {
-    assert.ok(!off.choices.some(function (c) { return c.id === 'action:homeAssistant'; }), 'not without MQTT');
-    assert.ok(!off.keys.some(function (k) { return k.homeAssistant; }));
+    assert.ok(!off.choices.some(function (c) { return c.id === 'action:homeAssistant'; }));
     mqtt = true;
     rk.getRemoteKeys(guard(function (on) {
-      assert.ok(on.choices.some(function (c) { return c.id === 'action:homeAssistant' && c.kind === 'ha'; }));
-      var offered = on.keys.filter(function (k) { return k.homeAssistant; }).map(function (k) { return k.key; });
-      assert.deepEqual(offered, ['netflix', 'amazon', 'movies', 'guide', 'red', 'green', 'yellow', 'blue'], 'the keys Home Assistant receives, not Recent');
-      rk.setRemoteKey('recent', 'open', 'action:homeAssistant', guard(function (refused) {
-        assert.strictEqual(refused.ok, false);
-        assert.ok(/does not receive/.test(refused.error));
-        rk.setRemoteKey('red', 'open', 'action:homeAssistant', guard(function (s) {
-          assert.strictEqual(s.ok, true);
-          var f = loadFilter();
-          assert.strictEqual(f.handle(1004, true, false), 'accepted', 'kept from the TV');
-          assert.strictEqual(f.handle(1004, false, false), 'accepted');
-          assert.strictEqual(f.launched.length, 0, 'nothing opened');
-          assert.strictEqual(f.sent.filter(function (m) { return /turnOffScreen|sendKeyCode/.test(m.uri); }).length, 0);
-          rk.setRemoteKey('red', 'lg', '', guard(function () {
-            console.log('  ✓ with MQTT on, a key Home Assistant receives can be set to send it there, which the TV then ignores');
-            next();
+      assert.ok(on.keys.some(function (k) { return k.key === 'guide' && k.homeAssistant; }));
+      assert.ok(on.choices.some(function (c) { return c.id === 'action:homeAssistant' && !c.pressOnly; }));
+      rk.setRemoteKey('guide', 'open', 'action:homeAssistant', guard(function (press) {
+        assert.strictEqual(press.ok, true);
+        rk.setRemoteKey('guide', 'open', 'action:homeAssistant', guard(function (hold) {
+          assert.strictEqual(hold.ok, true);
+          assert.strictEqual(rk.homeAssistantMapped('guide'), true);
+          var requests = [];
+          var f = loadFilter(null, { XMLHttpRequest: function () {
+            this.open = function (method, url) { assert.ok(/home-assistant$/.test(url)); };
+            this.setRequestHeader = function () {};
+            this.send = function (json) {
+              var body = JSON.parse(json);
+              requests.push({ button: body.button, action: body.action });
+              assert.strictEqual(rk.homeAssistantFromFilter(body.button, body.action, body.hold), true);
+            };
+          } });
+          f.timers.length = 0;
+          f.handle(1003, true, false);
+          assert.strictEqual(requests.length, 0, 'wait for release or hold');
+          f.handle(1003, false, false);
+          assert.deepEqual(requests, [{ button: 'guide', action: 'press' }]);
+          f.handle(1003, true, false);
+          f.expire();
+          f.handle(1003, true, true);
+          assert.deepEqual(requests, [{ button: 'guide', action: 'press' }, { button: 'guide', action: 'hold_start' }], 'hold starts before release');
+          f.handle(1003, false, false);
+          f.handle(1003, false, false);
+          assert.deepEqual(requests, [{ button: 'guide', action: 'press' }, { button: 'guide', action: 'hold_start' }, { button: 'guide', action: 'hold_stop' }]);
+          assert.deepEqual(events, requests);
+          assert.strictEqual(f.launched.length, 0);
+          // Some remotes send a distinct key for the hold itself.
+          requests.length = 0;
+          events.length = 0;
+          var held = loadFilter(null, {
+            WebOS: { Key_webOS_TVGuide: 1003, Key_webOS_ProgramList: 1007 },
+            XMLHttpRequest: function () {
+              this.open = function () {};
+              this.setRequestHeader = function () {};
+              this.send = function (json) {
+                var body = JSON.parse(json);
+                requests.push({ button: body.button, action: body.action });
+                assert.strictEqual(rk.homeAssistantFromFilter(body.button, body.action, body.hold), true);
+              };
+            }
+          });
+          held.handle(1007, true, false);
+          held.handle(1007, true, true);
+          assert.deepEqual(requests, [{ button: 'guide', action: 'hold_start' }]);
+          held.handle(1007, false, false);
+          held.handle(1007, false, false);
+          assert.deepEqual(requests, [{ button: 'guide', action: 'hold_start' }, { button: 'guide', action: 'hold_stop' }]);
+          assert.deepEqual(events, requests);
+          // A fresh physical down recovers if the previous up never arrived.
+          requests.length = 0;
+          events.length = 0;
+          f.handle(1003, true, false);
+          f.expire();
+          f.handle(1003, true, false);
+          f.expire();
+          f.handle(1003, false, false);
+          assert.deepEqual(events.map(function (e) { return e.action; }), ['hold_start', 'hold_stop', 'hold_start', 'hold_stop']);
+          // webOS 4 sends requests without any reply callbacks. Reorder a
+          // quick release ahead of its start, as independent requests can do.
+          var pending = [];
+          var delayed = loadFilter(null, { XMLHttpRequest: function () {
+            this.open = function () {};
+            this.setRequestHeader = function () {};
+            this.send = function (json) { pending.push(JSON.parse(json)); };
+          } });
+          delayed.timers.length = 0;
+          delayed.handle(1003, true, false);
+          delayed.expire();
+          delayed.handle(1003, false, false);
+          assert.strictEqual(pending.length, 2, 'release does not depend on reply callbacks');
+          assert.strictEqual(pending[0].hold, pending[1].hold, 'start and stop share a hold id');
+          events.length = 0;
+          assert.strictEqual(rk.homeAssistantFromFilter('guide', 'hold_stop', pending[1].hold), true);
+          assert.strictEqual(events.length, 0, 'an early stop waits for its paired start');
+          assert.strictEqual(rk.homeAssistantFromFilter('guide', 'hold_start', pending[0].hold), true);
+          assert.deepEqual(events, [{ button: 'guide', action: 'hold_start' }, { button: 'guide', action: 'hold_stop' }]);
+          assert.strictEqual(rk.homeAssistantFromFilter('guide', 'hold_start', pending[0].hold), false, 'no replay of completed holds');
+          events.length = 0;
+          assert.strictEqual(rk.homeAssistantFromFilter('guide', 'hold_start', '1:0:1'), true);
+          assert.strictEqual(rk.homeAssistantFromFilter('guide', 'hold_start', '1:0:2'), true, 'a lost stop cannot suppress the next hold');
+          assert.strictEqual(rk.homeAssistantFromFilter('guide', 'hold_stop', '1:0:1'), false, 'late old stop cannot stop the new hold');
+          assert.strictEqual(rk.homeAssistantFromFilter('guide', 'hold_stop', '1:0:2'), true);
+          assert.deepEqual(events.map(function (e) { return e.action; }), ['hold_start', 'hold_stop', 'hold_start', 'hold_stop']);
+          events.length = 0;
+          assert.strictEqual(rk.homeAssistantFromFilter('guide', 'hold_stop', '2:0:1'), true);
+          assert.strictEqual(rk.homeAssistantFromFilter('guide', 'hold_start', '2:0:2'), true);
+          assert.strictEqual(rk.homeAssistantFromFilter('guide', 'hold_start', '2:0:1'), false, 'a delayed older start cannot terminate a newer hold');
+          assert.deepEqual(events.map(function (e) { return e.action; }), ['hold_start']);
+          assert.strictEqual(rk.homeAssistantFromFilter('guide', 'hold_stop', '2:0:2'), true);
+          assert.deepEqual(events.map(function (e) { return e.action; }), ['hold_start', 'hold_stop']);
+          events.length = 0;
+          assert.strictEqual(rk.homeAssistantFromFilter('guide', 'hold_start', '3:0:1'), true);
+          assert.strictEqual(rk.homeAssistantFromFilter('guide', 'hold_stop', '3:0:2'), true);
+          assert.strictEqual(rk.homeAssistantFromFilter('guide', 'hold_stop', '3:0:1'), true, 'a matching stop still closes an active hold below the watermark');
+          assert.deepEqual(events.map(function (e) { return e.action; }), ['hold_start', 'hold_stop']);
+          assert.strictEqual(rk.homeAssistantFromFilter('red', 'press'), false);
+          assert.strictEqual(rk.homeAssistantFromFilter('guide', 'release'), false);
+          assert.strictEqual(rk.homeAssistantFromFilter('guide', 'hold_stop'), false, 'no second stop');
+          // With only the hold set, a short press still reaches Home Assistant,
+          // beside what the press does on the TV; a hold sends no press.
+          var both = fs.readFileSync(MAP, 'utf8');
+          fs.writeFileSync(MAP, JSON.stringify({ keys: { guide: 'netflix' }, holds: { guide: 'action:homeAssistant', info: 'action:homeAssistant' } }));
+          requests.length = 0;
+          events.length = 0;
+          var holdOnly = loadFilter(null, { XMLHttpRequest: function () {
+            this.open = function () {};
+            this.setRequestHeader = function () {};
+            this.send = function (json) {
+              var body = JSON.parse(json);
+              assert.strictEqual(rk.homeAssistantFromFilter(body.button, body.action, body.hold), true);
+            };
+          } });
+          holdOnly.tell({ keys: { guide: 'netflix' }, holds: { guide: 'action:homeAssistant' } });
+          holdOnly.timers.length = 0;
+          holdOnly.handle(1003, true, false);
+          holdOnly.handle(1003, false, false);
+          assert.deepEqual(events, [{ button: 'guide', action: 'press' }]);
+          assert.strictEqual(holdOnly.launched.length, 1, 'the press keeps its own action');
+          holdOnly.handle(1003, true, false);
+          holdOnly.expire();
+          holdOnly.handle(1003, false, false);
+          assert.deepEqual(events.map(function (e) { return e.action; }), ['press', 'hold_start', 'hold_stop']);
+          assert.strictEqual(rk.homeAssistantFromFilter('info', 'press'), false, 'no press from a button that never reported one');
+          fs.writeFileSync(MAP, both);
+          mqtt = false;
+          assert.strictEqual(rk.homeAssistantFromFilter('guide', 'press'), false);
+          rk.setRemoteKey('guide', 'lg', '', guard(function () {
+            rk.setRemoteKey('guide', 'lg', '', guard(function () { next(); }), true);
           }));
-        }));
+        }), true);
       }));
     }));
   }));
+});
+
+step(function (next) {
+  var savedMap = fs.readFileSync(MAP, 'utf8');
+  var swapped = [];
+  rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir,
+    homeAssistant: function () { return true; },
+    pairedRemote: function () { return { swappedHolds: swapped }; }
+  });
+  function map(keys, holds) { fs.writeFileSync(MAP, JSON.stringify({ keys: keys, holds: holds })); }
+  assert.strictEqual(rk.homeAssistantSupported(), true, 'JavaScript mappings do not need a raw input device');
+  map({}, { input: 'action:homeAssistant' });
+  assert.strictEqual(rk.homeAssistantMapped('homehub'), true, 'held Input arrives as Home Hub');
+  map({ homehub: 'youtube.leanback.v4' }, { input: 'action:homeAssistant' });
+  assert.strictEqual(rk.homeAssistantMapped('homehub'), false, 'an explicitly mapped alias keeps precedence');
+  map({ guide: 'action:homeAssistant' }, {});
+  swapped = ['guide'];
+  assert.strictEqual(rk.homeAssistantMapped('guide'), false, 'the own code is the hold on a swapped remote');
+  assert.strictEqual(rk.homeAssistantMapped('programlist'), true, 'the alias is its mapped short press');
+  map({ guide: 'youtube.leanback.v4' }, { guide: 'action:homeAssistant' });
+  assert.strictEqual(rk.homeAssistantMapped('guide'), true);
+  assert.strictEqual(rk.homeAssistantMapped('programlist'), false, 'the alias opens the press app');
+  swapped = [];
+  map({}, { guide: 'action:homeAssistant' });
+  assert.strictEqual(rk.homeAssistantMapped('programlist'), true, 'a normal held Guide uses List');
+  fs.writeFileSync(MAP, savedMap);
+  next();
 });
 
 // A key can open LG's signal info overlay (tvhotkey, "freesync-info"), once on the press.
@@ -927,11 +1072,33 @@ step(function (next) {
         assert.strictEqual(f.handle(1003, false, false), 'accepted');
         assert.strictEqual(f.launched.length, 1, 'once, on the press');
         assert.strictEqual(f.launched[0].id, 'com.webos.app.home');
-        assert.deepEqual(JSON.parse(f.launched[0].params), { activateType: 'home', launchType: 'homeKey', glasshouse: 'guide' });
+        var first = JSON.parse(f.launched[0].params);
+        assert.ok(first.press, 'the relaunch carries a press ID');
+        assert.strictEqual(first.from, undefined, 'no origin when the foreground is unknown');
+        delete first.press;
+        assert.deepEqual(first, { activateType: 'home', launchType: 'homeKey', glasshouse: 'guide' });
         f.tell({ keys: { guide: 'action:homeGuide' }, home: 'com.tvweb.home' });
         f.handle(1003, true, false);
         assert.equal(f.launched[1].id, 'com.tvweb.home', 'webOS 4 opens the standalone Home app');
         assert.equal(JSON.parse(f.launched[1].params).glasshouse, 'guide');
+        var front = 'com.webos.app.hdmi2';
+        var over = loadFilter(null, { global: { isForegroundApp: function (id) { return id === front; } } });
+        over.tell({ keys: { guide: 'action:homeGuide' } });
+        over.handle(1003, true, false);
+        var opened = JSON.parse(over.launched[0].params);
+        assert.strictEqual(opened.from, front);
+        front = 'com.webos.app.settings';
+        over.handle(1003, true, false);
+        var nextPress = JSON.parse(over.launched[1].params);
+        assert.strictEqual(nextPress.from, undefined, 'an unlisted app is omitted');
+        assert.notStrictEqual(nextPress.press, opened.press);
+        over.tell({ holds: { red: 'action:homeGuide' } });
+        over.handle(1004, true, false);
+        assert.strictEqual(over.launched.length, 2, 'the hold has not fired on key-down');
+        front = 'netflix';
+        over.timers.filter(function (timer) { return timer.ms === 600; })[0].fn();
+        assert.strictEqual(over.launched.length, 3);
+        assert.strictEqual(JSON.parse(over.launched[2].params).from, 'netflix');
         rk.getRemoteKeys(guard(function (after) {
           var guide = after.keys.filter(function (k) { return k.key === 'guide'; })[0];
           assert.strictEqual(guide.opens, 'Glasshouse IPTV guide');
@@ -1393,6 +1560,10 @@ step(function (next) {
     assert.strictEqual(f.handle(2001, true, false), 'accepted');
     assert.strictEqual(f.handle(2001, false, false), 'accepted', 'the release is kept from LG\'s filters too');
     assert.deepEqual(f.launched, []);
+    var remote = f.sent.length;
+    assert.strictEqual(f.handle(2003, true, false), 'accepted', 'nor does a press sent over the network open LG\'s Home');
+    assert.strictEqual(f.handle(2003, false, false), 'accepted');
+    f.sent.length = remote;
     var toast = f.sent.filter(function (c) { return c.uri === 'com.webos.notification/createToast'; });
     assert.strictEqual(toast.length, 1);
     assert.strictEqual(toast[0].payload.message, 'Glasshouse Home is starting.');
@@ -1719,6 +1890,14 @@ step(function (next) {
     var p = JSON.parse(f.launched[0].params);
     assert.strictEqual(p.glasshouse, 'bar');
     assert.strictEqual(p.home, 'com.webos.app.home', 'the app a further press opens');
+    front = '';
+    assert.strictEqual(f.handle(2003, true, false), 'accepted', 'a press sent over the network does the same (#2713)');
+    assert.strictEqual(f.handle(2003, false, false), 'accepted');
+    assert.strictEqual(f.launched.length, 2);
+    assert.strictEqual(f.launched.pop().id, 'com.tvweb.homebar');
+    front = 'com.webos.app.home';
+    assert.strictEqual(f.handle(2003, true, false), 'next', 'and is the TV\'s with Home in front');
+    assert.strictEqual(f.handle(2003, false, false), 'next');
     assert.strictEqual(f.handle(2001, true, false), 'next', 'with Home in front the key is the TV\'s');
     assert.strictEqual(f.handle(2001, false, false), 'next');
     f.tell({ keys: {}, homeBar: true, homeTv: true });

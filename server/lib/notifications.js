@@ -22,8 +22,13 @@ function matchesEnergySaving(alert) {
          /(?:key|settingKey|keys)\s*["']?\s*[:=]\s*(?:\[\s*)?["']?energySaving/i.test(text);
 }
 
+var ENERGY_SAVING_WINDOW_MS = 15000;
+
 function init(opts) {
   opts = opts || {};
+  var nowFn = typeof opts.now === 'function' ? opts.now : Date.now;
+  var windowMs = typeof opts.energySavingWindowMs === 'number' ? opts.energySavingWindowMs : ENERGY_SAVING_WINDOW_MS;
+  var expectEnergyUntil = 0;
   var subscription = new luna.Subscription(
     'com.webos.notification/getAlertNotification',
     { subscribe: true },
@@ -33,6 +38,8 @@ function init(opts) {
 
   subscription.handlers.message = function (alert) {
     if (!matchesEnergySaving(alert)) return;
+    if (nowFn() > expectEnergyUntil) return;
+    expectEnergyUntil = 0;
     console.log('notification: approving energy-saving confirmation popup');
     opts.luna('com.webos.service.networkinput/test/sendKeyCode', { keyCode: 28 }, function (response) {
       if (!response || !response.returnValue) {
@@ -44,6 +51,7 @@ function init(opts) {
   return {
     start: function () { subscription.start(); },
     stop: function () { subscription.stop(); },
+    expectEnergySaving: function () { expectEnergyUntil = nowFn() + windowMs; },
     matchesEnergySaving: matchesEnergySaving
   };
 }
