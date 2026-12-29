@@ -2952,6 +2952,13 @@ it starts the server; on a C2 (webOS 9.2.2) that was 6 s after the hook began.
 Each call has a 5 s timeout (`luna-send -w`), since the C2's preload manager
 never answers `setPreloadPolicy` and `luna-send -n 1` would wait for ever.
 
+The two lists can disagree: on an OLED55B46LA (webOS 11.2.0) configd had
+YouTube, Netflix, LG Channels, the browser and Prime Video `isEnabled` false
+while `getPreloadPolicy` had them true. So an app in configd's list that the
+preload manager has enabled and allowed is offered too. One switched off that
+way is listed under `live` in `preload.json`, so that switching it back enables
+it in the preload manager and leaves configd's value alone.
+
 `/var/preferences/webos-preload-manager-conf.json` is not used: the preload
 manager writes an app back into it about 3 seconds after the app comes to the
 foreground, and preloads it regardless when the file is read-only.
