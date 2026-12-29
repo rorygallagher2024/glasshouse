@@ -1757,7 +1757,11 @@ function pictureOnChanged(raw) {
   var mapped = power.mapState(state);
   var saver = power.isScreenSaver(mapped);
   var on = !!mapped.screenOn && !saver;
-  if (!mapped.screenOn && !saver) pictureOffSince = true;
+  if (!mapped.screenOn && !saver) {
+    pictureOffSince = true;
+    // Started in Active Standby: the picture coming on is a wake, not the server's start.
+    firstPicture = false;
+  }
   if (on && !pictureOn && pictureOffSince) {
     pictureOffSince = false;
     updateAsk.onWake();

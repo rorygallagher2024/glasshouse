@@ -26,18 +26,18 @@ var NOT_SENT = ['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ENETUNREACH', 'EHOSTU
 
 var pending = null; // the sign-in under way: { verifier, state, until }
 
-function base64url(buffer) {
-  return buffer.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function base64url(base64) {
+  return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 // Starts a sign-in, in place of any before it. Returns the address to open.
 function begin() {
-  var verifier = base64url(crypto.randomBytes(32));
-  pending = {verifier: verifier, state: base64url(crypto.randomBytes(16)), until: util.monotonicMs() + LIFETIME_MS};
+  var verifier = base64url(crypto.randomBytes(32).toString('base64'));
+  pending = {verifier: verifier, state: base64url(crypto.randomBytes(16).toString('base64')), until: util.monotonicMs() + LIFETIME_MS};
   return auth.AUTHORIZE_URL + '?' + querystring.stringify({
     client_id: auth.CLIENT_ID, response_type: 'code', redirect_uri: REDIRECT, scope: auth.SCOPE,
     state: pending.state, code_challenge_method: 'S256',
-    code_challenge: base64url(crypto.createHash('sha256').update(verifier).digest())
+    code_challenge: base64url(crypto.createHash('sha256').update(verifier).digest('base64'))
   });
 }
 

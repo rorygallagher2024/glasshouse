@@ -20,26 +20,30 @@ var WAIT_MS = 3000;
 // Wi-Fi drops multicast now and then, so the question is asked again.
 var ASK_AT_MS = [0, 500, 1500];
 var MAX_RECORDS = 64;
+var MAX_SPEAKERS = 16;
+var MAX_TEXT = 64;           // characters of a speaker's name and model
+var MAX_NAME_BYTES = 255;    // of a DNS name, whose labels are up to 63 each
 
 function encodeName(name) {
   return Buffer.concat(name.split('.').map(function (label) {
-    var bytes = util.toBuffer(label, 'utf8'), length = util.allocBuffer(1);
-    length[0] = bytes.length;
-    return Buffer.concat([length, bytes]);
+    var length = util.allocBuffer(1);
+    length[0] = label.length;
+    return Buffer.concat([length, util.toBuffer(label)]);
   }).concat([util.allocBuffer(1)]));
 }
 
-function question(name, type) {
+function question(nameBytes, type) {
   var head = util.allocBuffer(12), tail = util.allocBuffer(4);
   head[5] = 1; // one question
   tail.writeUInt16BE(type, 0);
   tail.writeUInt16BE(1, 2); // class IN
-  return Buffer.concat([head, encodeName(name), tail]);
+  return Buffer.concat([head, nameBytes, tail]);
 }
 
-// The name at an offset, { name, next }, following the pointers that shorten it.
+// The name at an offset, { name, bytes, next }, following the pointers that shorten it.
+// To ask about it, use bytes: a label can hold a dot, as in "St. John", or not be UTF-8.
 function readName(packet, offset) {
-  var labels = [], next = -1;
+  var labels = [], raw = [], length = 1, next = -1;
   for (var hops = 0; hops < 128; hops++) {
     var size = packet[offset];
     if (size === undefined) return null;
@@ -48,9 +52,12 @@ function readName(packet, offset) {
       if (next < 0) next = offset + 2;
       offset = (size & 63) << 8 | packet[offset + 1];
     } else if (!size) {
-      return {name: labels.join('.'), next: next < 0 ? offset + 1 : next};
+      raw.push(packet.slice(offset, offset + 1));
+      return {name: labels.join('.'), bytes: Buffer.concat(raw), next: next < 0 ? offset + 1 : next};
     } else {
-      if (size > 63 || offset + 1 + size > packet.length) return null;
+      length += 1 + size;
+      if (size > 63 || length > MAX_NAME_BYTES || offset + 1 + size > packet.length) return null;
+      raw.push(packet.slice(offset, offset + 1 + size));
       labels.push(packet.toString('utf8', offset + 1, offset + 1 + size));
       offset += 1 + size;
     }
@@ -81,7 +88,7 @@ function parse(packet) {
     var owner = name.name.toLowerCase();
     if (type === TYPE_PTR && owner === SERVICE) {
       var instance = readName(packet, start);
-      if (instance) found.instance = instance.name;
+      if (instance) found.instance = instance.bytes;
     } else if (type === TYPE_TXT && owner.slice(-SERVICE.length - 1) === '.' + SERVICE) {
       var id = null, pname = '';
       while (start < end) {
@@ -93,8 +100,8 @@ function parse(packet) {
       }
       if (id) {
         found.id = id;
-        found.name = name.name.slice(0, -SERVICE.length - 1).trim();
-        found.pname = pname;
+        found.name = name.name.slice(0, -SERVICE.length - 1).trim().slice(0, MAX_TEXT);
+        found.pname = pname.slice(0, MAX_TEXT);
       }
     }
   }
@@ -107,7 +114,7 @@ function parse(packet) {
  * as some networks do not pass multicast on.
  */
 function find(host, done) {
-  var socket, ended = false, timers = [], speakers = [];
+  var socket, ended = false, timers = [], speakers = [], asked = {}, followUps = 0;
   function finish() {
     if (ended) return;
     ended = true;
@@ -119,9 +126,20 @@ function find(host, done) {
     if (!ended) socket.send(packet, 0, packet.length, PORT, to, function () {});
   }
   function ask() {
-    var packet = question(SERVICE, TYPE_PTR);
+    var packet = question(encodeName(SERVICE), TYPE_PTR);
+    asked = {};
+    followUps = 0;
     send(packet, GROUP);
     if (host) send(packet, host);
+  }
+  // Once for each speaker and round: a lost answer is asked for again in the next.
+  function askText(instance, address) {
+    var key = address + ' ' + instance.toString('hex');
+    if (asked[key] || followUps >= MAX_SPEAKERS) return;
+    if (speakers.some(function (s) { return s.host === address; })) return;
+    asked[key] = true;
+    followUps++;
+    send(question(instance, TYPE_TXT), address);
   }
   try { socket = dgram.createSocket('udp4'); } catch (e) { return done(null, speakers); }
   socket.on('error', finish);
@@ -129,8 +147,8 @@ function find(host, done) {
     if (ended || !util.isPrivateIPv4(from.address) || (host && from.address !== host)) return;
     var found = parse(packet);
     // The TXT record usually comes along with the name. Where it does not, it is asked for.
-    if (!found.id) return found.instance && send(question(found.instance, TYPE_TXT), from.address);
-    if (speakers.some(function (s) { return s.id === found.id; })) return;
+    if (!found.id) return found.instance && askText(found.instance, from.address);
+    if (speakers.length >= MAX_SPEAKERS || speakers.some(function (s) { return s.id === found.id; })) return;
     speakers.push({host: from.address, id: found.id, name: found.name, pname: found.pname});
     if (host) finish();
   });

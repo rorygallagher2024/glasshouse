@@ -5,6 +5,7 @@ var crypto = require('crypto');
 var https = require('https');
 var querystring = require('querystring');
 var util = require('./util');
+var trustedCa = require('./trusted-ca');
 
 // The two fixed endpoints and client metadata follow pybose's BoseAuth.
 // Only the identity provider receives the long-lived refresh token.
@@ -44,10 +45,14 @@ function post(host, path, body, headers, done) {
   }
   headers['Content-Length'] = Buffer.byteLength(body);
   headers['User-Agent'] = 'Bose/37362 CFNetwork/3860.200.71 Darwin/25.1.0';
-  var options = {hostname: host, servername: host, port: 443, path: path, method: 'POST',
-    headers: headers, rejectUnauthorized: true, agent: false};
-  if (util.tlsCurves) options.ecdhCurve = util.tlsCurves;
-  try {
+  // Node's own roots first, then the TV's. A refused certificate means nothing was
+  // sent, so a sign-in code that works once is not used up.
+  function attempt(ca) {
+    var options = {hostname: host, servername: host, port: 443, path: path, method: 'POST',
+      headers: headers, rejectUnauthorized: true, agent: false};
+    if (ca) options.ca = ca;
+    if (util.tlsCurves) options.ecdhCurve = util.tlsCurves;
+    var refused = false;
     req = https.request(options, function (res) {
       // Never replay credentials on redirects, even to another Bose host.
       var status = res.statusCode;
@@ -71,9 +76,16 @@ function post(host, path, body, headers, done) {
         finish(null, reply);
       });
     });
-    req.on('error', failed);
+    req.on('error', function (err) {
+      if (ended || refused) return;
+      var roots = !ca && trustedCa.isCertificateRefused(err) && trustedCa.readSystem();
+      if (!roots) return failed(err);
+      refused = true;
+      try { attempt(roots); } catch (e) { failed(); }
+    });
     req.end(body);
-  } catch (e) { failed(); }
+  }
+  try { attempt(); } catch (e) { failed(); }
 }
 
 function requestToken(fields, done) {
@@ -143,6 +155,8 @@ function save(file, config) {
 function start(file, config, opts) {
   opts = opts || {};
   var now = opts.now || Date.now;
+  // For the retry delays, which setting the TV's clock must not stretch.
+  var monotonic = opts.monotonic || util.monotonicMs;
   var schedule = opts.schedule || setTimeout;
   var log = opts.log || function (message) { console.error(message); };
   var address = opts.address || util.localAddress4;
@@ -156,6 +170,7 @@ function start(file, config, opts) {
   var waking = !opts.fresh, waitingForNetwork = false, networkDelay = 1000;
   var busy = false, blocked = false, timer, retryAt = 0, delay = 30000;
   var dirty = false;
+  var wakePending = false;     // the TV woke during a renewal, which may have been cut off by standby
   var savedRefresh = config.azureRefreshToken;
 
   // Renewals can fail for hours, as with no Internet, until the token runs out.
@@ -182,19 +197,24 @@ function start(file, config, opts) {
       if (timer && timer.unref) timer.unref();
       return log('Bose: refresh token rejected. Sign in again.');
     }
+    if (wakePending) return onWake();
     if (!retryAt) log('Bose: token renewal failed (' + reason + '), will retry.');
-    retryAt = now() + delay;
+    retryAt = monotonic() + delay;
     arm(delay);
     delay = Math.min(delay * 2, 15 * 60 * 1000);
+  }
+
+  // Whether the file is still this pairing's, not one replaced during a request.
+  function unchanged() {
+    var stat = fs.lstatSync(file);
+    return stat.isFile() && !(stat.mode & 63) && stat.size <= MAX_PAIRING_BYTES &&
+      JSON.parse(fs.readFileSync(file, 'utf8')).azureRefreshToken === savedRefresh;
   }
 
   function persist() {
     dirty = true;
     try {
-      // A pairing replaced or removed during a request takes precedence.
-      var stat = fs.lstatSync(file);
-      if (!stat.isFile() || (stat.mode & 63) || stat.size > MAX_PAIRING_BYTES ||
-          JSON.parse(fs.readFileSync(file, 'utf8')).azureRefreshToken !== savedRefresh) {
+      if (!unchanged()) {
         blocked = true;
         return false;
       }
@@ -212,11 +232,12 @@ function start(file, config, opts) {
   // Saved with the pairing, unless that was replaced or removed. Whether it was.
   function keep(fields) {
     try {
-      if (stopped || JSON.parse(fs.readFileSync(file, 'utf8')).azureRefreshToken !== savedRefresh) return false;
+      if (stopped || !unchanged()) return false;
       for (var key in fields) config[key] = fields[key];
       save(file, config);
       // It can hold a rotated token persist() could not save.
       savedRefresh = config.azureRefreshToken;
+      dirty = false;
       return true;
     } catch (e) { return false; }
   }
@@ -233,6 +254,7 @@ function start(file, config, opts) {
     waking = false;
     if (!persist()) return;
     busy = false;
+    wakePending = false;
     retryAt = 0;
     delay = 30000;
     arm(expires - now() - EARLY);
@@ -254,7 +276,7 @@ function start(file, config, opts) {
 
   function check() {
     if (blocked || busy) return;
-    var wait = retryAt - now();
+    var wait = retryAt - monotonic();
     if (wait > 0) return arm(wait);
     if (dirty && !persist()) return;
     wait = expires - now() - EARLY;
@@ -277,7 +299,9 @@ function start(file, config, opts) {
   }
 
   function onWake() {
-    if (busy || blocked) return;
+    if (blocked) return;
+    wakePending = busy;
+    if (busy) return;
     waking = true;
     waitingForNetwork = true;
     retryAt = 0;
@@ -287,7 +311,7 @@ function start(file, config, opts) {
   }
 
   function current() {
-    if (!waitingForNetwork && expires - now() <= EARLY && now() >= retryAt) check();
+    if (!waitingForNetwork && expires - now() <= EARLY && monotonic() >= retryAt) check();
     return !waitingForNetwork && expires > now() ? config.token : null;
   }
 

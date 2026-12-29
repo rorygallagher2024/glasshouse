@@ -43,6 +43,7 @@ try {
   assert.strictEqual(opened.protocol + '//' + opened.host, 'https://myboseid.bose.com');
   assert.strictEqual(q.redirect_uri, CALLBACK);
   assert.strictEqual(q.code_challenge_method, 'S256');
+  assert(/^[\w-]{43}$/.test(q.code_challenge), 'a SHA-256 in base64url, on Node 0.10 too');
   assert(/ offline_access /.test(q.scope), 'asks for a refresh token');
 
   // Only the page Bose returns to, and only this sign-in. None of these sends the code or ends the sign-in.

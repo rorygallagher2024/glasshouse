@@ -40,7 +40,7 @@ var pointer = Buffer.concat([util.toBuffer('\x03Bar'), new Uint8Array([192, 12])
 var ptr = record(name(SERVICE), 12, pointer);
 var full = answer([ptr, record(name('Bar.' + SERVICE), 16, txt(['GUID=bar-guid', 'PNAME=Bose Soundbar 700']))]);
 
-assert.deepEqual(finder.parse(full), {id: 'bar-guid', instance: 'Bar.' + SERVICE, name: 'Bar', pname: 'Bose Soundbar 700'});
+assert.deepEqual(finder.parse(full), {id: 'bar-guid', instance: name('Bar.' + SERVICE), name: 'Bar', pname: 'Bose Soundbar 700'});
 assert.strictEqual(finder.parse(answer([record(name('Bar._other._tcp.local'), 16, txt(['GUID=x']))])).id, null);
 for (var cut = 0; cut < full.length; cut++) finder.parse(full.slice(0, cut));
 var loop = answer([ptr]);
@@ -78,6 +78,8 @@ try {
   clock.tick(0);
   assert.strictEqual(sent.length, 1);
   socket.emit('message', answer([ptr]), {address: '192.168.1.7'});
+  socket.emit('message', answer([ptr]), {address: '192.168.1.7'});
+  assert.strictEqual(sent.length, 2, 'asked for once');
   assert.strictEqual(sent[1].to, '192.168.1.7', 'asks for the record that did not come');
   assert(sent[1].packet.toString('binary').indexOf('Bar') !== -1);
   socket.emit('message', full, {address: '192.168.1.7'});
@@ -89,6 +91,44 @@ try {
   clock.tick(3000);
   assert.strictEqual(all.list.length, 2);
   assert.deepEqual(all.list[1], {host: '192.168.1.8', id: 'other', name: 'Cucina', pname: ''});
+
+  // Each round asks again, as an answer can be lost.
+  find(null);
+  clock.tick(0);
+  socket.emit('message', answer([ptr]), {address: '192.168.1.7'});
+  clock.tick(500);
+  socket.emit('message', answer([ptr]), {address: '192.168.1.7'});
+  assert.strictEqual(sent.length, 4);
+  clock.tick(3000);
+
+  // The name goes back byte for byte: a dot in a label does not split it, and it need not be UTF-8.
+  ['St. John', '\xff\xfe\xe9'].forEach(function (label) {
+    var owner = Buffer.concat([util.toBuffer(String.fromCharCode(label.length) + label, 'binary'), name(SERVICE)]);
+    find(null);
+    clock.tick(0);
+    socket.emit('message', answer([record(name(SERVICE), 12, owner)]), {address: '192.168.1.7'});
+    assert.strictEqual(sent[1].packet.slice(12, -4).toString('hex'), owner.toString('hex'));
+    clock.tick(3000);
+  });
+
+  // A name longer than DNS allows, and one device answering for many.
+  var letters = function (n) { return Array(n + 1).join('a'); };
+  var long = [letters(63), letters(63), letters(63), letters(63)].join('.');
+  assert.strictEqual(finder.parse(answer([record(name(SERVICE), 12, name(long + '.' + SERVICE))])).instance, null);
+  var many = find(null);
+  clock.tick(0);
+  for (var i = 0; i < 40; i++) {
+    socket.emit('message', answer([record(name(SERVICE), 12, name('n' + i + '.' + SERVICE))]), {address: '192.168.1.7'});
+  }
+  assert.strictEqual(sent.length, 17);
+  for (i = 0; i < 40; i++) {
+    socket.emit('message', answer([record(name(letters(60) + '.' + letters(60) + '.' + SERVICE), 16,
+      txt(['GUID=g' + i, 'PNAME=' + letters(100)]))]), {address: '192.168.1.7'});
+  }
+  clock.tick(3000);
+  assert.strictEqual(many.list.length, 16);
+  assert.strictEqual(many.list[0].name.length, 64);
+  assert.strictEqual(many.list[0].pname.length, 64);
 
   var none = find(null);
   clock.tick(3000);

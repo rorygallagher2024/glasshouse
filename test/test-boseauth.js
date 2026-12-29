@@ -9,9 +9,10 @@ var EventEmitter = require('events').EventEmitter;
 var util = require('../server/lib/util');
 var auth = require('../server/lib/boseauth');
 var bose = require('../server/lib/bose');
+var trustedCa = require('../server/lib/trusted-ca');
 var dir = path.join(os.tmpdir(), 'boseauth-' + process.pid);
 var file = path.join(dir, 'bose.json');
-var requests = [], logs = [], scheduled, now = 1700000000000;
+var requests = [], logs = [], scheduled, now = 1700000000000, clockSet = 0;
 var original = https.request;
 
 https.request = function (options, receive) {
@@ -50,6 +51,7 @@ function start() {
     address: function () { return address; },
     ready: function () { readings++; if (session) assert(session.current()); },
     now: function () { return now; },
+    monotonic: function () { return now - clockSet; },
     lost: function () { lost++; },
     waiting: function () { waited++; assert.strictEqual(session.current(), null); },
     scheduleExpiry: function (fn, delay) { expiring = {fn: fn, delay: delay}; },
@@ -134,6 +136,65 @@ try {
   respond(boseHost, 200, {access_token: jwt(28800)});
   assert.strictEqual(readings, 5);
 
+  // Woken during a renewal, which standby may have cut off: tried again at once, and once.
+  now += scheduled.delay;
+  scheduled.fn();
+  session.onWake();
+  assert.strictEqual(requests.length, 1);
+  requests.shift().req.emit('error', new Error('cut off'));
+  assert.strictEqual(requests.length, 1, 'without the retry delay');
+  requests.shift().req.emit('error', new Error('offline'));
+  assert.strictEqual(requests.length, 0);
+  assert.strictEqual(scheduled.delay, 30000);
+  // The clock set back by an hour does not put the retry off.
+  now += 30000 - 3600000;
+  clockSet -= 3600000;
+  scheduled.fn();
+  assert.strictEqual(requests.length, 1);
+  session.onWake();
+  respond(azure, 200, {id_token: 'awake'});
+  respond(boseHost, 200, {access_token: jwt(28800)});
+  now += scheduled.delay;
+  scheduled.fn();
+  requests.shift().req.emit('error', new Error('offline'));
+  assert.strictEqual(requests.length, 0, 'a wake before a renewal that worked is over');
+
+  // Node's roots refuse the certificate: once more with the TV's own list, and only then.
+  var readSystem = trustedCa.readSystem, roots = ['pem'], readFile = fs.readFileSync;
+  var pem = '-----BEGIN CERTIFICATE-----\nA\n-----END CERTIFICATE-----';
+  fs.readFileSync = function (name) {
+    if (!/ca-bundle\.crt$/.test(name)) throw new Error('missing');
+    return '# one\n' + pem + '\n# two\n' + pem.replace('\nA', '\nB') + '\n';
+  };
+  try {
+    assert.deepEqual(readSystem(), [pem, pem.replace('\nA', '\nB')], 'one by one, as Node 0.12 reads only the first of a file');
+  } finally {
+    fs.readFileSync = readFile;
+  }
+  trustedCa.readSystem = function () { return roots; };
+  try {
+    [['UNABLE_TO_VERIFY_LEAF_SIGNATURE', true], ['CERT_HAS_EXPIRED', false], ['ENOTFOUND', false]].forEach(function (c) {
+      var got = [], error = new Error('refused');
+      error.code = c[0];
+      auth.redeem('code', 'verifier', 'https://app.example', function (err, reply) { got.push(err || reply.id_token); });
+      var sent = requests.shift();
+      assert.strictEqual(sent.options.ca, undefined);
+      sent.req.emit('error', error);
+      if (!c[1]) {
+        assert.deepEqual(got, [c[0]]);
+        return assert.strictEqual(requests.length, 0);
+      }
+      sent.req.emit('error', error);
+      assert.strictEqual(requests.length, 1);
+      assert.strictEqual(requests[0].options.ca, roots);
+      assert.strictEqual(requests[0].body, sent.body);
+      respond(azure, 200, {id_token: 'trusted'});
+      assert.deepEqual(got, ['trusted']);
+    });
+  } finally {
+    trustedCa.readSystem = readSystem;
+  }
+
   // A new address saved after a rotated token could not be: the token goes with it, and is still renewed.
   session.stop();
   seed(28800);
@@ -154,6 +215,10 @@ try {
   assert(respond(azure, 200, {refresh_token: 'second-secret', id_token: 'identity'}).body.indexOf('refresh_token=unsaved') >= 0);
   respond(boseHost, 200, {access_token: jwt(28800)});
   assert.strictEqual(disk().azureRefreshToken, 'second-secret');
+  fs.chmodSync(file, 420);
+  assert(!session.keep({host: '192.168.1.9'}), 'a file others can read is not taken for the pairing');
+  fs.chmodSync(file, 384);
+  assert.strictEqual(disk().host, '192.168.1.8');
   session.stop();
   readings = 5;
 

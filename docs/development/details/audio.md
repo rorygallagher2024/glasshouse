@@ -367,5 +367,8 @@ Bose rejects renewal, even while the old access token still works, or when
 the soundbar refuses the token. A timeout keeps the pairing.
 The connection is not in settings backups. **Remove** deletes it from the TV.
 
+Bose's certificates are checked against the roots built into the TV's Node, and where
+those refuse them, against the TV's own list in `/etc/ssl/certs`.
+
 Bose publishes no interface for this. Glasshouse signs in as the Bose app does,
 so a change at Bose can stop it working.

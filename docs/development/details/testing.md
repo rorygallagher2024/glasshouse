@@ -251,7 +251,11 @@ across restarts, concurrent reads, retry
 delays, rejected grants, redirects and replacement of a pairing. Short writes finish even
 with multibyte names. Interrupted writes and files over 32 KiB leave the
 previous pairing intact. A new address saved after a renewed sign-in could not be
-stored does not stop the renewals.
+stored does not stop the renewals. A wake during a renewal that then fails tries
+again at once, and setting the clock back does not put a retry off. A certificate
+Node's own roots refuse is checked once more against the TV's. `test-bose-wake.js`
+checks which screen changes renew the sign-in, including a server started in
+Active Standby.
 
 `test-boselogin.js` checks the sign-in on Bose's own page: that only the address
 it ends on is taken, for the sign-in started last, and that its code is sent
@@ -260,7 +264,9 @@ once with the matching verifier. To try it against Bose, run
 never a token, and saves nothing.
 
 `test-bosefind.js` answers the mDNS query with whole, shortened, cut off and
-looping packets, and checks that only the address asked for is taken.
+looping packets, and checks that only the address asked for is taken. A name goes
+back in the next question byte for byte, asked once a round, and the number of
+speakers and the length of their names are bounded.
 It checks names and models from TXT records, including a separate answer
 without a model. `test-soundbar-ui.js` checks the speaker list, the address
 filled in by a choice and that polling leaves the list available.
