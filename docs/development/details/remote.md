@@ -97,7 +97,7 @@ The tab lists the buttons the TV's software knows, which can be more than your r
 On some standard remotes a **TV** button sits with the streaming buttons and opens LG Channels, or LG's store where LG Channels is not installed. That one is **TV (LG Channels)** under **Streaming buttons**. **TV** under **Menu keys** is a different button.
 
 * **Display only buttons for your remote** (on by default) hides the buttons none of your remotes have. It shows where every remote paired with the TV, or used in the last 30 days, is one Glasshouse knows fully ([Remotes](../remotes.md)). Off, those buttons come back under **Buttons on other remotes**. A button you have changed always shows.
-* **Buttons on remotes sold elsewhere** holds buttons only sold on remotes in other countries, such as Hulu in the US or BBC iPlayer in the UK.
+* **Buttons on remotes sold elsewhere** holds buttons only sold on remotes in other countries, such as Hulu in the US or BBC iPlayer in the UK. With **Display only buttons for your remote** on, any of them that none of your remotes have are hidden too, and come back there when switched off.
 * A button goes by the name printed on your remote: with an MR25GA, the microphone key is listed as **AI**.
 * Where none of your remotes has number keys and **Display only buttons for your remote** is on, only the numbers you have set are shown.
 * **… (More actions)** is the button with three dots, which opens LG's on-screen remote.

@@ -971,13 +971,13 @@ function renderRemoteKeys(d) {
     if (qa) qa.keys.forEach(k => { if (k.changed && !locked('num' + k.key)) rkFirst['num' + k.key] = true; });
   }
   const anyFirst = Object.keys(rkFirst).length > 0;
+  const folded = !!(rk && rk.remotes && rk.remotes.mode === 'auto');
   // A key only another country's remotes have waits at the end, folded away,
-  // unless it has been changed.
-  const away = allKeys.filter(k => k.elsewhere && !rkFirst[k.key]);
-  const folded = rk && rk.remotes && rk.remotes.mode === 'auto';
+  // unless it has been changed, or left off the page while folding to a known remote.
+  const away = allKeys.filter(k => k.elsewhere && !rkFirst[k.key] && !(folded && k.offRemote));
   // Keys none of the remotes in use has, where the server knows them all (the catalogue); one that is
   // changed stays in sight whatever the remote.
-  const otherRemotes = allKeys.filter(k => k.offRemote && !k.elsewhere && !rkFirst[k.key] && !(folded && rkSet(k)) && !isFKey(k) && !k.numberKey);
+  const otherRemotes = allKeys.filter(k => k.offRemote && (folded || !k.elsewhere) && !rkFirst[k.key] && !(folded && rkSet(k)) && !isFKey(k) && !k.numberKey);
   const fkeys = RK_FKEYS.map(name => allKeys.find(k => k.key === name)).filter(Boolean);
   const placed = new Set(away.concat(otherRemotes, fkeys).map(k => k.key));
   const fold = (g, html) => {
@@ -1042,7 +1042,8 @@ function renderRemoteKeys(d) {
         <span class="ss-pool-name">${esc(o.title)}</span></label>`).join('')}</div></div></div>`;
   // otherRemotes keys are always left out of the groups above. With Display only buttons for
   // your remote on (mode 'auto'), they are dead on the remote in use and left off the page
-  // entirely; off (mode 'all'), they come back here, apart, in case another remote has them.
+  // entirely; off (mode 'all'), they come back under Buttons on other remotes (and Buttons on
+  // remotes sold elsewhere for other countries' keys), in case another remote has them.
   const other = otherRemotes.length && !folded ? `<details class="rk-more"${rkOtherOpen ? ' open' : ''} ontoggle="rkOtherOpen = this.open">
       <summary class="rk-grp">${esc(t('apps.remoteKeys.otherRemotes', 'Buttons on other remotes ({n})', { n: otherRemotes.length }))}</summary>
       <div class="rk-grid">${otherRemotes.map(box).join('')}</div></details>` : '';
