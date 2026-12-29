@@ -5966,6 +5966,17 @@ held for a moment, as `lib/palmbus.js` does.
 What timed the call out there was the server standing still: timers run before
 sockets are read, so an answer that had come was given up.
 
+- `com.webos.service.tvReservationAgent/timer/sleep/add` and `getRemainTime`
+  (C2, webOS 9.2.2, `#2956`): LG's Settings app (`com.palm.app.settings`) arms
+  the sleep timer via `tvReservationAgent/timer/sleep/add` with
+  `{"sleepTimeMinute": "10"}` (`"0"` for off) and reads the countdown with
+  `getRemainTime` (`{"returnValue":true,"sleepTimeMinute":9,"sleepTimeSecond":58}`).
+  Writing `time.sleepTimer` through `com.webos.service.settings/setSystemSettings`
+  returns `returnValue: true` on the C2 without starting any countdown
+  (`getRemainTime` stays at `sleepTimeSecond: 0`), and `add` does not modify
+  `time.sleepTimer`. `lib/timers.js` now uses `tvReservationAgent` first and
+  falls back to `time.sleepTimer` where that service is absent.
+
 ## An ARC receiver's volume in the CEC log (OLED65C44LA, webOS 10.3.1)
 
 Over ARC, LG's volume view (`StarfishVolume.qml`) is `exterior` while
