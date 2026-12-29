@@ -241,9 +241,10 @@ function curlConfigQuote(s) {
 function download(url, opts, sink, cb) {
   var retried = false;
   function start() {
-    // Node 8 on webOS can abort a child before exec when started from a
-    // child's completion callback. Wait a turn, as lib/devtools does.
-    setImmediate(function () {
+    // LG's node 8.12.0 runs a fork handler that calls uv_close on handles
+    // still closing; a timer runs after libuv's closing phase, whereas
+    // setImmediate runs before it (see lib/children.js drainLaunches).
+    setTimeout(function () {
       downloadOnce(url, opts, sink, function (err, aborted) {
         if (aborted && !retried) {
           retried = true;
@@ -251,7 +252,7 @@ function download(url, opts, sink, cb) {
         }
         cb(err);
       });
-    });
+    }, 0);
   }
   start();
 }
