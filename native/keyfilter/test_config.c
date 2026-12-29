@@ -125,6 +125,11 @@ int main(void) {
   assert(kf_time_before(t0, t1) == 1);
   assert(kf_time_before(t1, t0) == 0);
   assert(kf_time_before(t1, t1) == 0);
+  assert(kf_time_remaining_ms(t0, t1) == 500);
+  assert(kf_time_remaining_ms(t1, t1) == 0);
+  assert(kf_time_remaining_ms(t1, t0) == 0);
+  struct kf_time almost = { 11, 299999999 };
+  assert(kf_time_remaining_ms(almost, t1) == 1);
 
   struct kf_state st;
   memset(&st, 0, sizeof(st));

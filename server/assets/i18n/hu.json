@@ -3870,6 +3870,10 @@
  "compat.reportProblem": {"text": "Probléma jelzése", "from": "Report a problem"},
  "compat.reportWorks": {"text": "Jelezze, hogy működik", "from": "Tell us it works"},
  "home.compat.untriedBoth": {"text": "Még senki nem jelezte, hogy a Glasshouse Home, a Minimal, az egyéni indítók és a Glasshouse Bar működnek webOS {version} alatt. Ha valamelyik rosszul működik, válassza az LG Home-ot, hogy minden visszaálljon.", "from": "Glasshouse Home, Minimal, custom launchers and Glasshouse Bar have not yet been reported working on webOS {version}. If one misbehaves, choose LG Home to put everything back."},
+ "compat.share": {"text": "Kompatibilitási jelentés megosztása", "from": "Share compatibility report"},
+ "compat.notice": {"text": "Az űrlap megnyitásakor ezek az adatok a GitHubra kerülnek. Írd le ott, mit próbáltál ki. A jelentés csak az űrlap elküldésekor válik nyilvánossá.", "from": "Opening the form sends these details to GitHub. Add what you tested there. Nothing is published until you submit the form."},
+ "compat.open": {"text": "GitHub-űrlap megnyitása", "from": "Open GitHub form"},
+ "compat.tested": {"text": "Tesztelt tévék", "from": "Tested TVs"},
  "compat.copyDetails": {"text": "Részletek másolása", "from": "Copy details"},
  "compat.copied": {"text": "Másolva", "from": "Copied"},
  "compat.copyFailed": {"text": "Nem sikerült másolni", "from": "Could not copy"},
@@ -5733,5 +5737,9 @@
  "srv.ha.tokenForUnchecked": {"from": "Enter the token too when you switch the certificate check off.", "text": "A tanúsítvány ellenőrzésének kikapcsolásakor add meg a tokent is."},
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Válaszolj a TV-n látható kérdésre, majd próbáld újra."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Mehetnek a hangkérések ehhez a Home Assistanthoz?"},
- "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "Új cím: {address}. Amit a mikrofon gombbal mondasz, oda kerül, ezért csak akkor engedélyezd, ha te állítottad be."}
+ "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "Új cím: {address}. Amit a mikrofon gombbal mondasz, oda kerül, ezért csak akkor engedélyezd, ha te állítottad be."},
+  "ss.idleTimer": {"from": "Start after", "text": "Indítás ennyi után"},
+  "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Percek a képernyőkímélő indulása előtt"},
+  "ss.idleTimer.desc": {"from": "How long the TV waits with no activity before starting the screen saver.", "text": "Mennyi ideig vár a TV tétlenség esetén a képernyőkímélő elindítása előtt."},
+  "srv.saver.idleTimer.bad": {"from": "Start after takes 3, 10, 20 or 30 minutes", "text": "Az indítási idő 3, 10, 20 vagy 30 perc lehet"}
 }

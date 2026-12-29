@@ -690,6 +690,10 @@
  "community.urlTitle": {"from": "Install from a GitHub link or .zip URL", "text": "Nainstalovat z odkazu GitHub nebo adresy .zip"},
  "community.use": {"from": "Use", "text": "Použít"},
  "compat.copied": {"from": "Copied", "text": "Zkopírováno"},
+ "compat.share": {"text": "Sdílet zprávu o kompatibilitě", "from": "Share compatibility report"},
+ "compat.notice": {"text": "Otevřením formuláře odešlete tyto údaje na GitHub. Doplňte tam, co jste vyzkoušeli. Zpráva se zveřejní až po odeslání formuláře.", "from": "Opening the form sends these details to GitHub. Add what you tested there. Nothing is published until you submit the form."},
+ "compat.open": {"text": "Otevřít formulář na GitHubu", "from": "Open GitHub form"},
+ "compat.tested": {"text": "Otestované televizory", "from": "Tested TVs"},
  "compat.copyDetails": {"from": "Copy details", "text": "Kopírovat podrobnosti"},
  "compat.copyFailed": {"from": "Could not copy", "text": "Kopírování se nezdařilo"},
  "compat.reportProblem": {"from": "Report a problem", "text": "Nahlásit problém"},
@@ -5690,5 +5694,9 @@
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Odpovězte na otázku na televizi a zkuste to znovu."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Posílat hlasové požadavky do tohoto Home Assistant?"},
  "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "Adresa {address} je nová. Odesílá se na ni to, co řeknete s tlačítkem mikrofonu, povolte ji jen pokud jste ji nastavili vy."},
+  "ss.idleTimer": {"from": "Start after", "text": "Spustit po"},
+  "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Minuty před spuštěním spořiče obrazovky"},
+  "ss.idleTimer.desc": {"from": "How long the TV waits with no activity before starting the screen saver.", "text": "Jak dlouho televize čeká bez aktivity před spuštěním spořiče obrazovky."},
+  "srv.saver.idleTimer.bad": {"from": "Start after takes 3, 10, 20 or 30 minutes", "text": "Spustit po přijímá 3, 10, 20 nebo 30 minut"},
  "srv.home.jellyfinBadKey": {"from": "the API key isn’t valid: copy it exactly as the server shows it", "text": "klíč API není platný: zkopírujte jej přesně tak, jak jej zobrazuje server"}
 }

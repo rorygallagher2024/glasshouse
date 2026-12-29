@@ -364,7 +364,133 @@ nkf.setCodes([1037, 362], function (ok) {
                                                     setTimeout(function () {
                                                       assert.strictEqual(hCancels.length, 3, 'mismatched follow-up cancels press');
                                                       console.log('  ✓ held-socket press/release (H -> A), orphan release (N), and onCancel work');
-                                                      cleanup();
+
+                                                      // 11. passThrough keeps bypass active until async injectFn finishes + passMs
+                                                      nkf.passThrough(362, function (done) {
+                                                        setTimeout(function () {
+                                                          assert.deepEqual(readCodes(cfgPath).codes, [1037], 'still bypassed before injectFn completes');
+                                                          done(true);
+                                                        }, 55);
+                                                      }, function (ptAsyncOk) {
+                                                        assert.strictEqual(ptAsyncOk, true);
+                                                        assert.deepEqual(readCodes(cfgPath).codes, [1037], 'still bypassed immediately after injectFn');
+                                                        setTimeout(function () {
+                                                          assert.deepEqual(readCodes(cfgPath).codes, [362, 1037], 'restored after injectFn + passMs');
+
+                                                          // 12. restore() serializes behind in-flight chain update without leaving .so in chain
+                                                          var raceChain = [
+                                                            { handler: 'handleKeyBlockByApp', file: '/usr/lib/libpreProcess.so' },
+                                                            { handler: 'handleHotkeys', file: '/usr/lib/libappLaunch.so' }
+                                                          ];
+                                                          var raceSetCount = 0;
+                                                          function raceLuna(uri, params, cb) {
+                                                            if (uri === 'com.webos.service.config/getConfigs') {
+                                                              var configs = {};
+                                                              configs[nkf.CHAIN_KEY] = JSON.parse(JSON.stringify(raceChain));
+                                                              return setTimeout(function () { cb({ returnValue: true, configs: configs }); }, 20);
+                                                            }
+                                                            if (uri === 'com.webos.service.config/setConfigs') {
+                                                              raceSetCount++;
+                                                              return setTimeout(function () {
+                                                                raceChain = JSON.parse(JSON.stringify(params.configs[nkf.CHAIN_KEY]));
+                                                                cb({ returnValue: true });
+                                                              }, 25);
+                                                            }
+                                                            throw new Error('Unexpected luna call: ' + uri);
+                                                          }
+                                                          nkf.init({ luna: raceLuna, stateDir: dir, binPath: binPath, configPath: cfgPath, sockPath: sockPath, passMs: 40 });
+                                                          var setDone = false;
+                                                          var restoreDone = false;
+                                                          function checkRaceDone() {
+                                                            if (!setDone || !restoreDone) return;
+                                                            assert.strictEqual(nkf.inChain(raceChain), false, 'restore after in-flight setCodes leaves chain clean');
+                                                            assert.strictEqual(nkf.hasRuntimeFiles(), false, 'restore removes runtime .so');
+                                                            assert.strictEqual(nkf.active(), false);
+
+                                                            // 13. setCodes([]) before listen completes cancels pending server cleanly
+                                                            nkf.init({ luna: luna, stateDir: dir, binPath: binPath, configPath: cfgPath, sockPath: sockPath, passMs: 40 });
+                                                            var abortedOk = null;
+                                                            nkf.setCodes([362], function (okAbort) { abortedOk = okAbort; });
+                                                            nkf.setCodes([], function (okClear) {
+                                                              assert.strictEqual(okClear, true);
+                                                              setTimeout(function () {
+                                                                assert.strictEqual(abortedOk, false, 'aborted startServer resolves false');
+                                                                assert.strictEqual(nkf.active(), false, 'server stays stopped after abort before listening');
+                                                                assert.strictEqual(fs.existsSync(sockPath), false, 'socket unlinked after abort');
+
+                                                                // 14. setCodes -> restore -> setCodes with same .so during in-flight ensure ends active in chain
+                                                                raceChain = [
+                                                                  { handler: 'handleKeyBlockByApp', file: '/usr/lib/libpreProcess.so' },
+                                                                  { handler: 'handleHotkeys', file: '/usr/lib/libappLaunch.so' }
+                                                                ];
+                                                                nkf.init({ luna: raceLuna, stateDir: dir, binPath: binPath, configPath: cfgPath, sockPath: sockPath, passMs: 40 });
+                                                                var s1Done = false, r1Done = false, s2Done = false;
+                                                                function checkReEnableDone() {
+                                                                  if (!s1Done || !r1Done || !s2Done) return;
+                                                                  assert.strictEqual(nkf.inChain(raceChain), true, 're-enable after queued restore stays in chain');
+                                                                  assert.strictEqual(nkf.active(), true, 're-enable after queued restore is active');
+
+                                                                  // 15. Peer closing before ACK_HOLD write callback finishes must not dispatch hold press
+                                                                  var lateEvents = [];
+                                                                  nkf.init({
+                                                                    luna: luna, stateDir: dir, binPath: binPath, configPath: cfgPath, sockPath: sockPath, passMs: 40,
+                                                                    needsRelease: function (code) { return code === 362; },
+                                                                    onKey: function (code, ev) { lateEvents.push({ code: code, ev: ev }); }
+                                                                  });
+                                                                  nkf.setCodes([362], function (ok15) {
+                                                                    assert.strictEqual(ok15, true);
+                                                                    var n15 = readCodes(cfgPath).nonce;
+                                                                    var p15 = util.allocBuffer(nkf.KF_EVENT_SIZE);
+                                                                    p15.writeUInt32LE(nkf.KF_MAGIC, 0); p15.writeUInt32LE(n15, 4); p15.writeUInt32LE(362, 8); p15.writeUInt32LE(0, 12);
+                                                                    var origHoldWrite = net.Socket.prototype.write;
+                                                                    net.Socket.prototype.write = function (data, enc, wcb) {
+                                                                      if (data && data.length === 1 && data[0] === nkf.KF_ACK_HOLD) {
+                                                                        var fn = typeof enc === 'function' ? enc : wcb;
+                                                                        if (typeof fn === 'function') setTimeout(function () { fn(null); }, 25);
+                                                                        return true;
+                                                                      }
+                                                                      return origHoldWrite.apply(this, arguments);
+                                                                    };
+                                                                    var c15 = net.connect(sockPath, function () {
+                                                                      c15.write(p15);
+                                                                      setTimeout(function () { c15.destroy(); }, 5);
+                                                                    });
+                                                                    c15.on('error', function () {});
+                                                                    setTimeout(function () {
+                                                                      net.Socket.prototype.write = origHoldWrite;
+                                                                      assert.deepEqual(lateEvents, [], 'closed peer before ACK_HOLD callback must not dispatch press');
+                                                                      console.log('  ✓ passThrough async timing, restore/re-enable serialization, pre-listen abort, and pre-dispatch close guard work');
+                                                                      cleanup();
+                                                                    }, 50);
+                                                                  });
+                                                                }
+                                                                nkf.setCodes([362], function () { s1Done = true; checkReEnableDone(); });
+                                                                setTimeout(function () {
+                                                                  nkf.restore(function (okR1) {
+                                                                    assert.strictEqual(okR1, true);
+                                                                    r1Done = true;
+                                                                    checkReEnableDone();
+                                                                  });
+                                                                  nkf.setCodes([362], function (okS2) {
+                                                                    assert.strictEqual(okS2, true);
+                                                                    s2Done = true;
+                                                                    checkReEnableDone();
+                                                                  });
+                                                                }, 25);
+                                                              }, 30);
+                                                            });
+                                                          }
+                                                          nkf.setCodes([362], function () { setDone = true; checkRaceDone(); });
+                                                          setTimeout(function () {
+                                                            assert.strictEqual(raceSetCount, 1, 'setConfigs is in flight when restore starts');
+                                                            nkf.restore(function (okRest) {
+                                                              assert.strictEqual(okRest, true);
+                                                              restoreDone = true;
+                                                              checkRaceDone();
+                                                            });
+                                                          }, 25);
+                                                        }, 60);
+                                                      });
                                                     }, 15);
                                                   });
                                                 }, 15);

@@ -18,6 +18,7 @@ They are all mostly black and always moving, to protect an OLED panel.
 | Setting | What it does |
 | :-- | :-- |
 | **Brightness** | From 5% to 100% |
+| **Start after** | How long the TV waits with no activity before starting the screen saver: 3, 10, 20 or 30 minutes (webOS 10 and later) |
 | **Power off after** | Switches the TV off once a screen saver has been up for 15 minutes to 4 hours |
 | **Settings** | An added screen saver's own, such as its size and colours, with a preview where it brings one |
 | **Value colour** | The colour of readings, on the Home Assistant and Panel vitals ones |

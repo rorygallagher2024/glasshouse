@@ -97,7 +97,7 @@ function save(body, cb) {
   var url = serverUrl(body.url);
   if (!url) return cb({ ok: false, error: msg('srv.home.jellyfinBadUrl', 'the address must start with http:// or https://') });
   var key = String(body.key || '').replace(/\s+/g, '');
-  if (key && !KEY_RE.test(key)) return cb({ ok: false, error: msg('srv.home.jellyfinBadKey', 'the API key isn’t valid: copy it exactly as the server shows it') });
+  if (key && !KEY_RE.test(key)) return cb({ ok: false, error: msg('srv.home.jellyfinBadKey', 'the API key isn\u2019t valid: copy it exactly as the server shows it') });
   var same = indexOf(servers, url);
   if (!key && same !== -1) key = servers[same].key;
   if (!key) return cb({ ok: false, error: msg('srv.home.jellyfinNoKey', 'an API key is needed') });

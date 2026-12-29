@@ -3856,6 +3856,10 @@
  "compat.reportProblem": {"text": "Сообщить о проблеме", "from": "Report a problem"},
  "compat.reportWorks": {"text": "Сообщить, что работает", "from": "Tell us it works"},
  "home.compat.untriedBoth": {"text": "Пока никто не сообщил, что Glasshouse Home, Minimal, свои лаунчеры и Glasshouse Bar работают на webOS {version}. Если что-то работает не так, выберите LG Home, чтобы всё вернуть.", "from": "Glasshouse Home, Minimal, custom launchers and Glasshouse Bar have not yet been reported working on webOS {version}. If one misbehaves, choose LG Home to put everything back."},
+ "compat.share": {"text": "Поделиться отчётом о совместимости", "from": "Share compatibility report"},
+ "compat.notice": {"text": "При открытии формы эти данные отправляются на GitHub. Укажите там, что вы проверили. Отчёт будет опубликован только после отправки формы.", "from": "Opening the form sends these details to GitHub. Add what you tested there. Nothing is published until you submit the form."},
+ "compat.open": {"text": "Открыть форму на GitHub", "from": "Open GitHub form"},
+ "compat.tested": {"text": "Проверенные телевизоры", "from": "Tested TVs"},
  "compat.copyDetails": {"text": "Скопировать сведения", "from": "Copy details"},
  "compat.copied": {"text": "Скопировано", "from": "Copied"},
  "compat.copyFailed": {"text": "Не удалось скопировать", "from": "Could not copy"},
@@ -5712,5 +5716,9 @@
  "srv.ha.tokenForUnchecked": {"from": "Enter the token too when you switch the certificate check off.", "text": "При отключении проверки сертификата введите и токен."},
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Ответьте на вопрос на телевизоре и попробуйте снова."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Отправлять голосовые запросы в этот Home Assistant?"},
- "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "Адрес {address} новый. Туда отправляется то, что вы говорите с кнопкой микрофона, разрешайте, только если вы сами его настроили."}
+ "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "Адрес {address} новый. Туда отправляется то, что вы говорите с кнопкой микрофона, разрешайте, только если вы сами его настроили."},
+  "ss.idleTimer": {"from": "Start after", "text": "Запуск через"},
+  "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Минуты до запуска заставки"},
+  "ss.idleTimer.desc": {"from": "How long the TV waits with no activity before starting the screen saver.", "text": "Сколько телевизор ждёт бездействия перед запуском заставки."},
+  "srv.saver.idleTimer.bad": {"from": "Start after takes 3, 10, 20 or 30 minutes", "text": "Запуск через принимает 3, 10, 20 или 30 минут"}
 }

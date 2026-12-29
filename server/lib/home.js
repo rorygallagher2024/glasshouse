@@ -1315,7 +1315,7 @@ function readConfig() {
 // And card icons or the own sound added or removed (mediaRevision).
 function layoutVersion() {
   readConfig();
-  return String(configMtime) + (search.blocked() ? '-search-blocked' : '') +
+  return String(configMtime) + (search.unavailable() ? '-search-blocked' : '') +
     (iptvModule ? '-tv' + iptvModule.revision() : '') +
     (listsRevision ? '-lists' + listsRevision : '') +
     (mediaRevision ? '-media' + mediaRevision : '');
@@ -1654,8 +1654,8 @@ function layoutOf(c) {
     surfaceTone: c.surfaceTone,
     wallShuffleMinutes: c.wallShuffleMinutes, shuffleMinutes: SHUFFLE_MINUTES, colours: c.colours,
     tileHighlight: c.tileHighlight,
-    // Not saved: { host, by } while the ad blocker blocks LG's search (lib/home-search).
-    searchBlocked: search.blocked() };
+    // Not saved: { host, by } while the ad blocker leaves nothing to search (lib/home-search).
+    searchBlocked: search.unavailable() };
 }
 
 // ---------------------------------------------------------------- card icons
@@ -4662,12 +4662,21 @@ function openFromInput(cb, asked) {
   if (!homeInputWanted()) return cb({ ok: false, off: true });
   if (compositorTimer || compositorReopenTimer) return cb({ ok: true, wait: true });
   if (startsOnIptv()) return iptvStart.open(cb, asked && asked.at);
-  if (!isHomeInPlace()) return cb({ ok: true, wait: true });
-  launch(isStandalone() ? HOME_APP : LG_HOME, null, function (r) {
-    if (!r || !r.ok) return cb({ ok: true, wait: true });
-    console.log('home: opened from the Glasshouse Home input');
-    cb({ ok: true, opened: true });
+  if (isHomeInPlace()) return openNow();
+  // Hidden while the TV starts on webOS 11, Home is the copy sam started with,
+  // and nothing is mounted. One this TV refuses to open waits for the mount.
+  if (isStandalone() || takeover.startCopyRefused()) return cb({ ok: true, wait: true });
+  takeover.runsStartCopy(function (runsCopy) {
+    if (!runsCopy || bootHook.busy() || !homeInputWanted()) return cb({ ok: true, wait: true });
+    openNow();
   });
+  function openNow() {
+    launch(isStandalone() ? HOME_APP : LG_HOME, null, function (r) {
+      if (!r || !r.ok) return cb({ ok: true, wait: true });
+      console.log('home: opened from the Glasshouse Home input');
+      cb({ ok: true, opened: true });
+    });
+  }
 }
 
 function setHideLgHomeAtStart(body, cb) {

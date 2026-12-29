@@ -1593,6 +1593,13 @@
             <select class="pill-sel ss-sel" id="ss-color" aria-labelledby="ss-color-lbl ss-color" onchange="pickSsColor(this.value)"></select>
           </div>
 
+          <div class="ss-level-row" id="ss-idle-row" hidden>
+            <div class="ss-level-lbl" data-t="ss.idleTimer">Start after</div>
+            <select class="pill-sel ss-sel" id="ss-idle-timer" onchange="saveSsIdleTimer()"
+              aria-label="Minutes before the screen saver starts" data-t-aria-label="ss.idleTimer.input"></select>
+            <div class="pv-sub" id="ss-idle-desc" data-t="ss.idleTimer.desc">How long the TV waits with no activity before starting the screen saver.</div>
+          </div>
+
           <div class="ss-level-row" id="ss-poweroff-row">
             <div class="ss-level-lbl" data-t="ss.powerOff">Power off after</div>
             <select class="pill-sel ss-sel" id="ss-poweroff" onchange="saveSsPowerOff()"
@@ -4094,6 +4101,7 @@
       <p data-t="server.about.support">It&rsquo;s free and open source, developed in spare time alongside community contributions. If you find it useful, a donation is much appreciated and helps cover the cost of the AI tools used for development and webOS research.</p>
       <div class="srv-about-links">
         <a href="https://rorygallagher2024.github.io/glasshouse/" target="_blank" rel="noopener noreferrer" data-t="server.about.docs">Documentation</a>
+        <button type="button" class="link-btn" onclick="openTvReport()" data-t="compat.share">Share compatibility report</button>
         <a href="https://github.com/rorygallagher2024/glasshouse/issues" target="_blank" rel="noopener noreferrer" data-t="compat.reportProblem">Report a problem</a>
         <a href="https://github.com/rorygallagher2024/glasshouse" target="_blank" rel="noopener noreferrer" data-t="server.about.source">Source code</a>
         <a href="https://buymeacoffee.com/rorygallagher2024" target="_blank" rel="noopener noreferrer" data-t="server.about.coffee">Buy me a coffee</a>
@@ -4447,6 +4455,23 @@
       <button type="button" class="pill idle" id="about-modal-close" onclick="closeAbout()" data-t="home.cardIconDoneBtn">Done</button>
     </div>
     <div class="set-modal-body srv-about" id="about-modal-body"></div>
+  </div>
+</div>
+<div id="tv-report" class="modal-backdrop set-modal-backdrop" hidden onclick="if(event.target===this)setModalClose(this)" onkeydown="if(event.key==='Escape')setModalClose(this)">
+  <div class="modal-card set-modal" role="dialog" aria-modal="true" aria-labelledby="tv-report-title" aria-describedby="tv-report-note">
+    <div class="set-modal-head">
+      <h2 class="set-modal-title" id="tv-report-title" data-t="compat.share">Share compatibility report</h2>
+      <button type="button" class="pill idle" id="tv-report-close" onclick="setModalClose(q('tv-report'))" data-t="home.cardIconDoneBtn">Done</button>
+    </div>
+    <div class="set-modal-body">
+      <div class="prot-table" id="tv-report-fields"></div>
+      <p class="set-note" id="tv-report-note" data-t="compat.notice">Opening the form sends these details to GitHub. Add what you tested there. Nothing is published until you submit the form.</p>
+      <div class="set-actions">
+        <button type="button" id="tv-report-open" data-t="compat.open">Open GitHub form</button>
+        <button type="button" id="tv-report-copy" onclick="copyCompatDetails(this)" data-t="compat.copyDetails">Copy details</button>
+      </div>
+      <a class="link-btn" href="https://rorygallagher2024.github.io/glasshouse/tested-tvs/" rel="noopener noreferrer" target="_blank" data-t="compat.tested">Tested TVs</a>
+    </div>
   </div>
 </div>
 

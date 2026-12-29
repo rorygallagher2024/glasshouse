@@ -335,7 +335,7 @@ function renderSettingsPreview(c) {
     return `<div data-control="${esc(id)}" class="sb-sample-row${item.greyed ? ' unavailable' : ''}">
       <div class="sb-sample-line"><i>${icon}</i><span>${esc(name)}</span>
       ${label ? `<b>${meter ? '−' : '‹'}</b><span class="sb-value">${esc(label)}</span>` : ''}
-      <b>${meter ? '+' : '›'}</b></div>
+      ${id === 'screenOff' ? '' : `<b>${meter ? '+' : '›'}</b>`}</div>
       ${meter ? `<div class="sb-meter"><i style="width:${percent}%"></i></div>` : ''}
     </div>`;
   }).join('');

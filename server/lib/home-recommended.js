@@ -24,7 +24,7 @@ var msg = require('./say').msg;
 var SERVICE = 'com.webos.service.applicationmanager/getAllContents';
 var MAX_PER_APP = 12;
 var MAX_TEXT = 200;
-// No quote, bracket or backslash: the view puts the address in a CSS url('…').
+// No quote, bracket or backslash: the view puts the address in a CSS url('...').
 var IMAGE_RE = /^https?:\/\/[^\s"'<>\\]+$/i;
 
 var lunaFn = null;
@@ -83,7 +83,7 @@ function read(cb) {
 
 function open(id, cb) {
   read(function (list) {
-    if (!list) return cb({ ok: false, error: msg('srv.home.recommendedUnavailable', 'the TV did not list its apps’ recommendations') });
+    if (!list) return cb({ ok: false, error: msg('srv.home.recommendedUnavailable', 'the TV did not list its apps\u2019 recommendations') });
     /** @type {any} */
     var hit = null;
     list.forEach(function (c) { if (c.id === id) hit = c; });

@@ -92,7 +92,7 @@ Search for films and series across the apps on your TV, and open one at the righ
 
 Press **Left** from the first tile of any row to reach it. **Search at the top** puts it above the rows instead.
 
-If your ad blocker is set to **Everything**, LG's search is blocked and the switch is greyed out. **Ads & telemetry** allows it.
+If your ad blocker is set to **Everything**, LG's search is blocked and the switch is greyed out. **Ads & telemetry** allows it. With a Jellyfin server added, search stays on and looks only on that server, and nothing is sent to LG.
 
 ??? note "Add your Jellyfin servers"
 

@@ -30,6 +30,7 @@ var util = require('./util');
 var monotonicMs = util.monotonicMs;
 var runningApps = require('./running');
 var barPress = require('./barpress');
+var timers = require('./timers');
 var say = require('./say');
 var msg = say.msg;
 
@@ -495,12 +496,8 @@ function mainState(cb) {
   });
 
   if (lunaFn && ids.indexOf('sleepTimer') !== -1) {
-    lunaFn('com.webos.service.settings/getSystemSettings', { category: 'time', keys: ['sleepTimer'] }, function (r) {
-      var v = r && r.settings && r.settings.sleepTimer;
-      if (v !== undefined && v !== null) {
-        var s = String(v).trim();
-        if (SLEEP_VALUES.indexOf(s) !== -1) sleepVal = s;
-      }
+    timers.getSleepTimer(lunaFn, null, function (v) {
+      sleepVal = v;
       finish();
     });
   } else {

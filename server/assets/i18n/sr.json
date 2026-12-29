@@ -2740,6 +2740,22 @@
     "text": "Kopirano",
     "from": "Copied"
   },
+  "compat.share": {
+    "text": "Podeli izveštaj o kompatibilnosti",
+    "from": "Share compatibility report"
+  },
+  "compat.notice": {
+    "text": "Otvaranjem obrasca ovi podaci se šalju na GitHub. Tamo dodaj šta si isprobao. Ništa se ne objavljuje dok ne pošalješ obrazac.",
+    "from": "Opening the form sends these details to GitHub. Add what you tested there. Nothing is published until you submit the form."
+  },
+  "compat.open": {
+    "text": "Otvori obrazac na GitHub-u",
+    "from": "Open GitHub form"
+  },
+  "compat.tested": {
+    "text": "Testirani televizori",
+    "from": "Tested TVs"
+  },
   "compat.copyDetails": {
     "text": "Kopiraj detalje",
     "from": "Copy details"
@@ -22822,5 +22838,9 @@
   "srv.haVoice.askMessage": {
     "text": "{address} je nova adresa. Tamo se šalje ono što kažete uz taster mikrofona, zato dozvolite samo ako ste je vi podesili.",
     "from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up."
-  }
+  },
+  "ss.idleTimer": {"from": "Start after", "text": "Pokreni posle"},
+  "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Minuti pre pokretanja čuvara ekrana"},
+  "ss.idleTimer.desc": {"from": "How long the TV waits with no activity before starting the screen saver.", "text": "Koliko dugo TV čeka bez aktivnosti pre pokretanja čuvara ekrana."},
+  "srv.saver.idleTimer.bad": {"from": "Start after takes 3, 10, 20 or 30 minutes", "text": "Pokreni posle prihvata 3, 10, 20 ili 30 minuta"}
 }

@@ -72,7 +72,7 @@ LineSplitter.prototype.end = function () {
 
 function clip(s, n) {
   s = String(s || '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').replace(/^ | $/g, '');
-  return s.length > n ? s.slice(0, n - 1) + '…' : s;
+  return s.length > n ? s.slice(0, n - 1) + '\u2026' : s;
 }
 
 // Safe in a tab-separated line.
@@ -455,7 +455,7 @@ function maybeBase64(s) {
   var buf;
   try { buf = toBuffer(t, 'base64'); } catch (e) { return s; }
   var out = buf.toString('utf8');
-  if (out.indexOf('�') !== -1) return s;
+  if (out.indexOf('\ufffd') !== -1) return s;
   if (/[\u0000-\u0008\u000e-\u001f]/.test(out)) return s;
   return out;
 }
@@ -776,11 +776,11 @@ function normalise(s) {
 
 /*
  * The picture quality a provider's name claims: 'uhd', 'fhd', 'hd', 'sd', or
- * '' where it names none. Small capitals (ᴴᴰ, ᶠᴴᴰ) count as their
+ * '' where it names none. Small capitals (HD, FHD) count as their
  * letters; the best of several marks ("HD/4K") is the one taken.
  */
 var QUALITIES = ['uhd', 'fhd', 'hd', 'sd'];
-// Marks that stand beside a quality, or alone: "FHD RAW", "ᴿᴬᵂ".
+// Marks that stand beside a quality, or alone: "FHD RAW", "RAW".
 var EXTRA_MARKS = ['raw', 'hevc', 'hdr'];
 var SMALL_CAPS = { '\u1d30': 'd', '\u1d34': 'h', '\u1d37': 'k', '\u1d41': 'u', '\u1d48': 'd', '\u1da0': 'f', '\u1d4f': 'k', '\u1d58': 'u',
   '\u02b0': 'h', '\u02e2': 's', '\u2074': '4', '\u2078': '8',

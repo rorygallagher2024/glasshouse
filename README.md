@@ -37,11 +37,25 @@ https://github.com/user-attachments/assets/8547263e-c6be-438c-bf39-61deded7a6a2
 ## Quick start
 
 1. Root the TV and install the [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel).
-2. Clone this repository on a computer on the same network as the TV.
-3. Run `./deploy.sh <tv-ip>` from the `server/` directory.
-4. Open `http://<tv-ip>:8080/` in a browser.
+2. **Recommended:** [Reserve the TV's IP address](https://rorygallagher2024.github.io/glasshouse/install/#keep-the-same-ip-address) in your router so the dashboard stays at the same address.
+3. Clone this repository on a computer on the same network as the TV.
+4. Run `./deploy.sh <tv-ip>` from the `server/` directory.
+5. Open `http://<tv-ip>:8080/` in a browser.
+
+<details>
+<summary>Prefer to install with an AI agent?</summary>
+
+After steps 1 and 2, you can use a trusted coding agent on a computer with SSH access to the TV. The agent will have root access. Replace the example IP address in this prompt with your TV's address.
+
+> Install Glasshouse from https://github.com/rorygallagher2024/glasshouse on my rooted LG webOS TV at 192.168.1.50. Follow the installation guide and check that the dashboard opens.
+>
+> Check Tested TVs for my model and software versions. If there's something new to report, draft a TV compatibility report using only what you verified. Leave out private details and ask me before posting anything to GitHub.
+
+</details>
 
 Open **Glasshouse** on the TV to try the recommended settings or keep LG’s for now. See the [installation guide](https://rorygallagher2024.github.io/glasshouse/install/) or [choose a setup](https://rorygallagher2024.github.io/glasshouse/getting-started/) to suit how you watch.
+
+**Tried a new model or software version?** [Share a TV compatibility report](https://github.com/rorygallagher2024/glasshouse/issues/new?template=tv-compatibility.yml). Successful installations help other owners too.
 
 ---
 
