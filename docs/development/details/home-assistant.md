@@ -582,7 +582,7 @@ actions:
 | `options` | Up to four buttons, each an `id` and a `label` (up to 40 characters). None unless given. |
 | `focus` | The button focused at first, counted from 0. Focusing Dismiss keeps a stray OK from unlocking the door. |
 | `position` | `top-right` (unless given), `top-left`, `bottom-right` or `bottom-left`. |
-| `size` | `large` (unless given), the picture over the text, `compact`, a 700 px banner with a 240x180 picture beside the title, the message and the buttons (shrinking to the picture alone when `title`, `message` and `options` are all omitted), or `full`, the picture filling the screen at its own shape with the title, message and buttons over its top. |
+| `size` | `large` (unless given), the picture over the text (a portrait camera's picture is made smaller, so the text and buttons stay on the screen), `compact`, a 700 px banner with a 240x180 picture beside the title, the message and the buttons (shrinking to the picture alone when `title`, `message` and `options` are all omitted), or `full`, the picture filling the screen at its own shape with the title, message and buttons over its top. |
 | `timeout` | Seconds before it closes by itself: 30 unless given, at most 600. |
 | `extend` | `false` leaves out the round arrow button, so the card always closes after `timeout` seconds. `true` unless given. |
 | `polite` | `true` leaves a camera opened on the TV to watch, from Glasshouse Home or the control bar, where it is: this card is not shown, and `failed` fires. A camera left behind another app does not count. `false` unless given. |

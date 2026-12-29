@@ -6,7 +6,8 @@
  * picture until there is something in it. A camera Home Assistant offers
  * WebRTC for plays over WebRTC first, with HLS behind it. A card with a key
  * delay ignores the remote, Back included, until the delay is over. A camera
- * being watched leaves nothing of the card's own still on the panel.
+ * being watched leaves nothing of the card's own still on the panel. A
+ * portrait camera's picture is shrunk to keep the whole card on the screen.
  */
 var fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 
@@ -500,6 +501,31 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     assert.strictEqual(els.card.style.transform, '', 'back in its corner to slide away');
   });
   console.log('  \u2713 a card in a corner moves 2 px every half minute, inwards from its corner');
+
+  // A portrait camera: the card is as tall as its picture and 211 px of text and buttons.
+  function tall(extra, w, h) {
+    var els = page(card(extra));
+    Object.defineProperty(els.card, 'offsetHeight', { configurable: true, get: function () {
+      return parseInt(els.cam.style.height || 510, 10) + 211;
+    } });
+    els.cam.naturalWidth = w;
+    els.cam.naturalHeight = h;
+    els.cam.onload();
+    return els;
+  }
+  ['top-right', 'bottom-right'].forEach(function (place) {
+    var portrait = tall({ size: 'large', position: place }, 1200, 1600);
+    assert.strictEqual(portrait.card.offsetHeight, 1080 - 56 - 72, 'the card fits the screen');
+    ['cam', 'live', 'vid'].forEach(function (id) {
+      assert.strictEqual(portrait[id].style.height, '741px');
+      assert.strictEqual(portrait[id].style.objectFit, 'contain', 'with the whole picture in it');
+    });
+  });
+  var wide = tall({ size: 'large' }, 1920, 1080);
+  assert.strictEqual(wide.cam.style.height, '383px', 'a landscape camera keeps its own shape');
+  assert.strictEqual(wide.cam.style.objectFit, '');
+  assert.strictEqual(tall({ size: 'compact' }, 1200, 1600).cam.style.height, '320px', 'and so does a compact card');
+  console.log('  \u2713 a portrait camera\'s picture leaves the card room on the screen, and is not cropped');
 
   console.log('ALL test-hacamera-page.js assertions passed!');
 }

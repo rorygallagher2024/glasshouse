@@ -184,6 +184,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var liveBadgeActive = false;
   var c = null, focus = 0, deadline = 0, tick = null, check = null, closing = false, answered = false, closeTimer = null;
   var keysFrom = 0;   // when the card starts taking keys
+  // The screen less the space a card in a corner has above it and below it (#card.top-right, #card.bottom-right).
+  var CARD_MAX_H = 1080 - 56 - 72;
   // A card can stay up for a long time, so nothing of its own is left still on
   // an OLED panel. After REST_MS the picture loses its LIVE badge and size
   // button, and a camera watched full screen its name too; an arrow key, or
@@ -693,15 +695,23 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       backToStills(seq, false);
     }, LIVE_WAIT_MS);
   }
-  // The picture's box to the camera's own shape, at the card's width.
+  function pictureBox(height, fit) {
+    ['cam', 'live', 'vid'].forEach(function (id) {
+      $(id).style.height = height;
+      $(id).style.objectFit = fit;
+    });
+  }
+  // The picture's box to the camera's own shape, at the card's width. A portrait
+  // camera's can make the card taller than the screen, so the box is then only as
+  // tall as leaves the card room, and the whole picture is shown inside it.
   function fitPicture(w, h) {
     // Full screen keeps the screen's box, and the picture fits inside it.
     if (!(w > 0 && h > 0) || !c || c.size === 'full') return;
     var width = c.size === 'compact' ? 240 : 680;
-    var height = Math.round(width * h / w) + 'px';
-    $('cam').style.height = height;
-    $('live').style.height = height;
-    $('vid').style.height = height;
+    var height = Math.round(width * h / w);
+    pictureBox(height + 'px', '');
+    var over = $('card').offsetHeight - CARD_MAX_H;
+    if (over > 0 && height > over) pictureBox(height - over + 'px', 'contain');
     if ($('wait').className) showWait();
     placeLiveBadge();
   }
@@ -860,9 +870,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       : (c.position || 'top-right') + (c.size === 'compact' ? ' compact' : '') + (hasText(c) ? '' : ' bare')) +
       (c.watch ? ' watch' : '');
     // A box fitted to an earlier card's camera, or size, starts again.
-    $('cam').style.height = '';
-    $('live').style.height = '';
-    $('vid').style.height = '';
+    pictureBox('', '');
     $('size').className = !canResize() ? '' : (c.size === 'full' ? 'on full-on' : 'on') + (c.keyDelay > 0 ? ' beside' : '');
   }
   function show(j) {
