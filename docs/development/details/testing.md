@@ -245,6 +245,44 @@ receiver naming, escaping and the distinction between device detection,
 unknown live status and negotiated transport. It loads the web Audio
 script directly on Node 8.12 and later.
 
+`test-boseauth.js` simulates Azure and Bose to check delayed networking,
+renewal on startup, wake, before expiry and after days offline, rotation
+across restarts, concurrent reads, retry
+delays, rejected grants, redirects and replacement of a pairing. Short writes finish even
+with multibyte names. Interrupted writes and files over 32 KiB leave the
+previous pairing intact. A new address saved after a renewed sign-in could not be
+stored does not stop the renewals. For a live
+read without installing the server, install
+[pybose](https://github.com/cavefire/pybose#quick-start) on a computer with SSH
+access to the TV and run `python3 scripts/bose-pair.py <tv> <soundbar>
+<certificate SHA-256>`. It transfers only a refresh token and client metadata
+for authentication, so a successful read requires renewal on the TV.
+Expect a renewal message followed by the speaker's level and mute state.
+The five temporary files should extract without timestamp warnings.
+
+`test-boselogin.js` checks the sign-in on Bose's own page: that only the address
+it ends on is taken, for the sign-in started last, and that its code is sent
+once with the matching verifier. To try it against Bose, run
+`node scripts/bose-login.js` on a computer. It prints how long each token lasts,
+never a token, and saves nothing.
+
+`test-bosefind.js` answers the mDNS query with whole, shortened, cut off and
+looping packets, and checks that only the address asked for is taken.
+`test-bosesetup.js` goes through connecting on the Audio tab: no or several
+speakers, a wrong address, no Internet, a soundbar that does not answer, and
+removing it, its status, and a new address. Nothing is saved until the soundbar
+answers. An oversized refresh token leaves the old pairing active and its file
+unchanged. A timeout keeps the previous address. With renewal pending, a
+verified new address is saved. Reconnect and Refresh request renewal immediately,
+while polling leaves the retry schedule alone. A rejected
+renewal allows signing in again while the old token still works.
+No dashboard response contains a token.
+
+`test-bose.js` runs the Bose driver against a simulated soundbar: nothing is sent
+before the certificate is checked, one connection carries every request and the
+soundbar's own changes and is made again when it is lost, and a soundbar that
+refuses a step is read and set instead.
+
 `test-sonos.js` simulates soundbar responses to check local addresses, device
 identity, TV input formats, optional controls and setting readback. It rejects
 speech changes on Arc Ultra and writes to devices with a different identity.

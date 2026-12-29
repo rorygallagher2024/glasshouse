@@ -1,7 +1,7 @@
 'use strict';
 
 var http = require('http');
-var net = require('net');
+var validHost = require('./util').isPrivateIPv4;
 var keepAliveAgent = http.Agent ? new http.Agent({ keepAlive: true, maxSockets: 2 }) : undefined;
 
 // Values obtained from the Arc's DeviceProperties.GetZoneInfo HTAudioIn field.
@@ -72,15 +72,6 @@ function soap(host, service, action, args, done) {
     '">' + args + '</u:' + action + '></s:Body></s:Envelope>';
   read(host, services[service], {'SOAPACTION': '"' + urn + '#' + action + '"',
     'Content-Type': 'text/xml; charset=utf-8', 'Content-Length': Buffer.byteLength(data)}, data, done);
-}
-
-// Take exactly an RFC 1918 literal. No DNS, redirect, user info or custom ports.
-function validHost(host) {
-  if (typeof host !== 'string' || !net.isIPv4(host)) return false;
-  var parts = host.split('.').map(Number);
-  if (parts.join('.') !== host) return false;
-  return parts[0] === 10 || (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
-    (parts[0] === 192 && parts[1] === 168);
 }
 
 function identify(host, done) {
