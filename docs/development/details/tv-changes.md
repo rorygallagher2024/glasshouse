@@ -462,10 +462,12 @@ It keeps the newest completed capture, skips ongoing writes and gives
 unconfirmed files 15 seconds from their last change. Errors are logged and
 retried later.
 
-The screenshot API lists and reads these temporary images on the TV or with a
-dashboard token. Changing the switch, deleting a selected image or clearing
-all images requires the same access, controls enabled and the existing JSON
-and Origin guards. Read access remains
+The TV and dashboard token can list and read screenshots. The remote can
+also approve a browser for one hour or 90 days. Glasshouse stores the hashes
+and expiry times of up to 32 approvals in `screenshot-access.json` under
+`/var/lib/tvweb`. The TV can revoke them all. The ordinary controls switch
+governs enabling capture. Individual deletion and clearing the gallery require
+the TV or token, controls enabled and the existing JSON and Origin guards. Read access remains
 available with controls disabled. Image reads refuse symlinks and keep the
 opened file descriptor through serving, with private, uncached responses.
 The Tools gallery deletes a selected image or clears all listed screenshots

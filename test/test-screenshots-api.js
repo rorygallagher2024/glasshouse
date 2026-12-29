@@ -280,6 +280,97 @@ step(function clearAll(next) {
     });
   });
 });
+var access = require('../server/lib/shotaccess');
+var time = 1000, question, pair = { 'content-type': 'application/json' };
+var opts = { stateDir: directory, now: function () { return time; },
+  ready: function () { return true; }, busy: function () { return false; },
+  ask: function (q, cb, flags) {
+    assert.strictEqual(flags.remoteOnly, true);
+    assert.strictEqual(q.options[q.focus].id, 'deny');
+    question = q;
+    cb({ ok: true });
+  }
+};
+step(function askOnTV(next) {
+  fs.writeFileSync(path.join(directory, manualId), png);
+  access.init(opts);
+  config.token = '';
+  request('POST', '', { action: 'request' }, function (res, result) {
+    assert.strictEqual(res.statusCode, 200);
+    var cookie = res.headers['set-cookie'][0];
+    assert.ok(/HttpOnly; SameSite=Strict/.test(cookie));
+    pair.cookie = cookie.split(';')[0];
+    assert.ok(/^\d{4}$/.test(result.code) && question.message.indexOf(result.code) !== -1);
+    request('GET', '', null, function (other, status) {
+      assert.ok(!status.code && !status.here);
+      request('GET', '', null, function (browser, waiting) {
+        assert.strictEqual(waiting.code, result.code);
+        assert.strictEqual(waiting.here, false);
+        access.onAskEvent({ id: question.id, event_type: 'answer', choice: 'hour' });
+        next();
+      }, pair);
+    }, {});
+  }, pair);
+});
+step(function approvedReadsOnly(next) {
+  request('GET', '', null, function (res, result) {
+    assert.ok(result.here && !result.canDelete && !result.canRevoke);
+    request('GET', '/image?id=' + manualId, null, function (img) {
+      assert.strictEqual(img.statusCode, 200);
+      request('POST', '', { action: 'clear' }, function (clear) {
+        assert.strictEqual(clear.statusCode, 403);
+        request('POST', '', { action: 'revoke' }, function (remote) {
+          assert.strictEqual(remote.statusCode, 403);
+          config.token = 'screenshot-test-token';
+          request('GET', '', null, function (locked) {
+            assert.strictEqual(locked.statusCode, 401);
+            next();
+          }, pair);
+        }, pair);
+      }, pair);
+    }, pair);
+  }, pair);
+});
+step(function lifetime(next) {
+  function allowed() { return access.status({ headers: pair }).allowed; }
+  function ask() {
+    time += 31000;
+    access.request({ headers: {}, connection: {} }, function (err, code, cookie) {
+      assert.ifError(err);
+      pair.cookie = cookie.split(';')[0];
+    });
+  }
+  function answer(choice) { access.onAskEvent({ id: question.id, event_type: 'answer', choice: choice }); }
+  time += 3599999;
+  assert.ok(allowed());
+  time++;
+  assert.ok(!allowed());
+  ask();
+  answer('deny');
+  assert.ok(!allowed());
+  ask();
+  time += 30000;
+  answer('remember');
+  assert.ok(!allowed());
+  ask();
+  answer('remember');
+  access.init(opts);
+  time += 90 * 86400000 - 1;
+  assert.ok(allowed());
+  time++;
+  assert.ok(!allowed());
+  ask();
+  answer('remember');
+  remoteAddress = '127.0.0.1';
+  request('POST', '', { action: 'revoke' }, function (res) {
+    assert.strictEqual(res.statusCode, 200);
+    access.init(opts);
+    assert.ok(!allowed());
+    remoteAddress = '192.0.2.1';
+    next();
+  });
+});
+
 // A tokenless network dashboard may use the switch, which shows nothing, but not see or delete images.
 step(function notHere(next) {
   var token = config.token;

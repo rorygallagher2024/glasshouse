@@ -10,7 +10,7 @@ Save a picture of the TV's screen with a button on the remote.
 2. On the [Remote tab](remote.md#remote-keys), set a button to **Screenshot**.
 3. Press it. Open **System → Screenshots** in the Glasshouse TV app to see the picture.
 
-To see screenshots here on another device, open the dashboard with a Glasshouse [token](../SECURITY.md#the-basics). A password alone won’t show them.
+To view and download screenshots on another device, choose **Request access on TV**. Check that the codes match, then use the remote to allow access for **1 hour** or **90 days**.
 
 ![Screenshots of Pelagia, Fireworks and Starfield in the Tools gallery](../screenshots/tools-gallery.jpg)
 
@@ -21,7 +21,9 @@ Click a picture to enlarge it. Use the arrows or the left and right keys to move
 
 ### Gallery locked on this device
 
-The lock only applies to this dashboard. Screenshots still save on the TV. To unlock the gallery, [set up a dashboard token](../SECURITY.md#a-token) and use it to open Glasshouse in this browser.
+The lock only applies to this browser. Screenshots still save on the TV. A [dashboard token](../SECURITY.md#a-token) also unlocks the gallery and allows deletion with controls enabled.
+
+To remove all browser approvals, open **System → Screenshots** in the Glasshouse TV app and press **OK** twice on **Revoke all browser access to screenshots**.
 
 ![Locked gallery showing where to find screenshots on the TV and how to set up a dashboard token](../screenshots/tools-gallery-locked.png)
 

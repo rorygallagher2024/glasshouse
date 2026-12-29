@@ -482,6 +482,8 @@ function screenshotRows(d) {
   var count = d.screenshots.length;
   r.push({ label: t('tools.screenshots.refresh', 'Refresh'), value: t('tools.screenshots.count', '{n} saved', { n: count }),
     act: 'screenshotRefresh', press: t('tv.press.refresh', 'Press OK to refresh') });
+  if (d.canRevoke) r.push({ label: t('tv.shots.revoke', 'Revoke all browser access to screenshots'),
+    value: '', act: 'screenshotRevoke', press: '' });
   if (!count) {
     r.push({ label: t('tools.screenshots.title', 'Screenshots'), value: '', hint: t('tools.screenshots.empty', 'No screenshots yet. Press a physical remote key assigned to screenshots.') });
   }
@@ -4257,6 +4259,9 @@ function activate() {
   if (r.act.indexOf('iptv') === 0 && iptvTab.act(r)) return;
   if (adjustInFlight && (r.act === 'huesync' || r.act === 'huesyncSetting' || r.act === 'huesyncAdjust')) return;
   switch (r.act) {
+    case 'screenshotRevoke':
+      if (confirmFirst(r, t('tools.screenshots.pressAgain', 'Press again'))) return;
+      return sendPost('/api/screenshots', { action: 'revoke' });
     case 'screenshotSwitch':
       return sendPost('/api/screenshots', { action: 'enable', on: !r.on && !r.pending });
     case 'screenshotRefresh':

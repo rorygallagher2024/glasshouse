@@ -2837,6 +2837,8 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 #screenshots-nothere svg{width:clamp(130px,20%,200px);flex:none;color:var(--w80)}
 #screenshots-nothere h3{font-size:20px;font-weight:500;line-height:1.3;color:var(--w100);margin:0 0 10px}
 #screenshots-nothere p{font-size:15px;line-height:1.5;max-width:58ch;color:var(--w80);margin:4px 0}
+#screenshots-request{margin:14px 16px 0 0}
+#screenshots-nothere #screenshots-approval{color:var(--w100);font-weight:500;margin-top:14px}
 #screenshots-nothere a{display:inline-block;margin-top:10px;font-size:15px;color:var(--w90);text-decoration:underline;text-underline-offset:3px}
 #tools-screenshots .prot-desc{color:var(--w80)}
 @media(max-width:680px){

@@ -137,7 +137,7 @@ assets/screensavers/vitals/saver.json assets/screensavers/vitals-tiles/main.qml 
 assets/screensavers/vitals-tiles/saver.json assets/screensavers/vortex/main.qml \
 lib/preview-mute.js \
 assets/screensavers/vortex/saver.json \
-assets/ui/screenshots.js lib/screenshots.js \
+assets/ui/screenshots.js lib/screenshots.js lib/shotaccess.js \
 lib/iptv-logos.js \
 lib/iptv-timeshift-sound.js \
 lib/iptv-timeshift-text.js \
