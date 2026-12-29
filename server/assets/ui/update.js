@@ -621,7 +621,7 @@ async function toggleTvUpdates() {
 async function toggleTvUpdater() {
   const b = q('upd-lgupdater');
   const stop = !b.dataset.on;
-  if (stop && !confirm(t('server.tvUpdater.confirm', "Stop LG's updater? LG's Software Update page and updates from USB won't work until this is switched off again."))) return;
+  if (stop && !confirm(t('server.tvUpdater.confirm', "Stop LG's updater? LG's Software Update page and updates from USB won't work, and Settings → Sound → Bluetooth may show an empty device list on some TVs, until this is switched off again."))) return;
   b.disabled = true;
   const r = await sendCommand('stopTvUpdater', stop);
   if (r && r.ok) renderUpdate(r); else loadUpdate();
