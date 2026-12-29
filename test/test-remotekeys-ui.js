@@ -10,10 +10,10 @@ source = source.slice(source.indexOf('const RK_GROUPS'), source.indexOf('// Open
 var nodes = {}, document = { activeElement: {} };
 function node(id) {
   return nodes[id] || (nodes[id] = { contains: function () { return false; }, querySelector: function () { return null; },
-    classList: { toggle: function () {} } });
+    dataset: {}, after: function () {}, classList: { toggle: function () {} } });
 }
 var context = vm.createContext({
-  q: node, document: document, renderInputs: function () {},
+  q: node, syncSubtabs: function () {}, document: document, renderInputs: function () {},
   api: function (url) { return url; },
   t: function (key, english, vars) { return english.replace(/\{(\w+)\}/g, function (_, name) { return vars[name]; }); }
 });

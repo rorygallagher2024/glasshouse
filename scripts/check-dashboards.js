@@ -9286,7 +9286,7 @@ async function visitBrightnessKeySettings(browser, base, problems) {
   const remoteKeysPayload = () => ({
     ok: true, supported: true, keys: keysNow(), choices: choicesNow(),
     brightnessStep: state.step, brightnessBar: state.bar, brightnessBarStyle: state.style,
-    ...(state.learning ? { remotes: { learning: true, layout: { labels: state.label ? { custom1: state.label } : {} } } } : {}),
+    ...(state.learning ? { remotes: { learning: true, canLearnExtra: true, layout: { labels: state.label ? { custom1: state.label } : {} } } } : {}),
     ...(state.sound ? { soundOutputs: [['tv_speaker', 'TV Speaker'], ['external_arc', 'HDMI ARC'], ['headphone', 'Headphone / AUX']].map(([id, title]) => ({ id, title, on: state.sound.includes(id) })) } : {})
   });
   try {
@@ -9352,17 +9352,18 @@ async function visitBrightnessKeySettings(browser, base, problems) {
       renderRemoteKeys(appsData);
     });
     const bar = page.locator('#rk-adjust-bar');
-    const adjust = page.getByRole('button', { name: 'Adjust', exact: true });
-    const testButtons = page.getByRole('button', { name: 'Button recognition' });
+    const adjust = page.locator('#rk-layout-tab');
+    const testButtons = page.getByRole('button', { name: 'Identify a button' });
     await adjust.waitFor();
     if (await bar.isVisible() || await page.locator('#rk-adjust-more').isVisible()) fail('the adjust controls show before Adjust');
     await adjust.click();
+    if (await page.locator('#rk-add').isVisible()) fail('extra learning offered without a radio device');
     const inspector = page.locator('#rk-inspector');
     await inspector.locator('.rk-name', { hasText: 'First choose a button' }).waitFor();
     if (await page.locator('#rk-handset [aria-pressed=true], #rk-inspector button').count()) fail('Adjust starts with a button chosen');
     await page.locator('#rk-handset button[data-press="home"]').click();
     await inspector.locator('.rk-name', { hasText: 'Home' }).waitFor();
-    const learnButton = inspector.getByRole('button', { name: 'A different button is here', exact: true });
+    const learnButton = inspector.getByRole('button', { name: 'Change button position', exact: true });
     if (await page.locator('#rk-extra-list button').count()) fail('unlearned extra buttons are visible');
     const diagram = page.locator('#apps-rk-list .rk-diagram');
     const beside = async () => {
@@ -9373,6 +9374,8 @@ async function visitBrightnessKeySettings(browser, base, problems) {
     await page.evaluate(() => renderRemoteKeys(appsData));
     await learnButton.waitFor();
     await page.reload();
+    await page.locator('#rk-buttons-tab[aria-selected=true]').waitFor();
+    await adjust.click();
     await inspector.locator('.rk-name', { hasText: 'First choose a button' }).waitFor();
     await page.locator('#rk-handset button[data-press="home"]').click();
     await learnButton.waitFor();
@@ -9404,8 +9407,8 @@ async function visitBrightnessKeySettings(browser, base, problems) {
     await learnDialog.waitFor({ state: 'hidden' });
 
     await testButtons.click();
-    const testDialog = page.getByRole('dialog', { name: 'Test mode - changes are paused' });
-    await testDialog.getByText('Leave a short pause between presses.').waitFor();
+    const testDialog = page.getByRole('dialog', { name: 'Press a button on your remote' });
+    await testDialog.getByText('Buttons may still trigger actions on the TV.').waitFor();
     const full = await testDialog.boundingBox();
     if (full.width !== 1280 || full.height !== 900) fail('the test dialog does not fill the viewport');
     await page.locator('#rk-test-remote [data-press="ai"].rk-flash').waitFor();
@@ -9420,27 +9423,33 @@ async function visitBrightnessKeySettings(browser, base, problems) {
       if (op === 'reset') { state.extra = false; state.label = ''; }
       return route.fulfill({ json: { ok: true } });
     });
-    page.once('dialog', dialog => dialog.accept('My extra button'));
-    await page.getByRole('button', { name: 'Learn an extra button' }).click();
+    await page.getByRole('button', { name: 'Add a missing button' }).click();
     await page.getByRole('dialog', { name: 'Press and hold the extra button.' }).waitFor();
     finishLearning();
+    await page.locator('#rk-label').fill('My extra button');
+    await page.locator('#rk-accept').click();
     const extra = page.locator('#rk-extra-list').getByRole('button', { name: 'My extra button', exact: true });
     await extra.waitFor();
     await extra.click();
     await inspector.getByText('Remove this extra button and its assignments.').waitFor();
     if (await inspector.locator('[data-map-key]').count()) fail('adjusting shows assignments');
     if (await page.locator('#apps-rk-list .rk-key:visible, #apps-remote-options:visible').count()) fail('adjusting shows assignments');
-    // Done goes back to the assignments, where the extra button has its press and hold.
-    await bar.getByRole('button', { name: 'Done' }).click();
+    // Buttons goes back to the assignments, where the extra button has its press and hold.
+    await page.locator('#rk-buttons-tab').click();
     await adjust.waitFor();
     await page.locator('#apps-rk-list [data-key="custom1"]').waitFor();
     await page.locator('#apps-rk-list [data-key="held:custom1"]').waitFor();
+    presses.push({ key: 'custom1' });
+    await testButtons.click();
+    await page.locator('#rk-test-configure').click();
+    await page.locator('#apps-rk-list .rk-pick').waitFor();
     await adjust.click();
     await extra.click();
     await inspector.getByRole('button', { name: 'Remove', exact: true }).click();
+    await page.locator('#rk-accept').click();
     await extra.waitFor({ state: 'detached' });
     await inspector.locator('.rk-name', { hasText: 'First choose a button' }).waitFor();
-    await bar.getByRole('button', { name: 'Done' }).click();
+    await page.locator('#rk-buttons-tab').click();
     await bar.waitFor({ state: 'hidden' });
 
     // A key that cannot be set still answers a tap, and says why nothing is offered.
@@ -9452,7 +9461,7 @@ async function visitBrightnessKeySettings(browser, base, problems) {
     });
     if (fixed !== 'said') fail('a key that cannot be set: ' + fixed);
 
-    // One recognised button is put back from its own card.
+    // Layout resets stay off the assignments card.
     const forget = await page.evaluate(() => {
       appsData.remoteKeys.remotes.layout.labels = { home: 'Mine' };
       renderRemoteKeys(appsData);
@@ -9462,7 +9471,7 @@ async function visitBrightnessKeySettings(browser, base, problems) {
       renderRemoteKeys(appsData);
       return there;
     });
-    if (!forget) fail('a renamed button offers no reset of its own');
+    if (forget) fail('layout reset appears on the assignments card');
 
     // A key learned at another place is named and marked there, not as that place's own.
     const drawn = await page.evaluate(() => {
@@ -9485,7 +9494,7 @@ async function visitBrightnessKeySettings(browser, base, problems) {
     await heading.waitFor();
     // A recognised press leads straight to that button's assignments.
     presses.push({ key: 'red' });
-    await page.getByRole('button', { name: 'Button recognition', exact: true }).click();
+    await page.getByRole('button', { name: 'Identify a button', exact: true }).click();
     await page.getByRole('button', { name: 'Configure this button' }).click();
     await testDialog.waitFor({ state: 'hidden' });
     await page.locator('#rk-inspector [data-map-key="red"]').waitFor();

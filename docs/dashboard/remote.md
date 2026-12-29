@@ -4,6 +4,8 @@ Choose what the remote's buttons do, and how the Magic Remote's pointer behaves.
 
 ## Remote keys
 
+On **Buttons**, choose **Identify a button** and press it on the remote. **Configure this button** opens its assignments where available. A press can still trigger an action on the TV.
+
 Select a button on the diagram to see its actions. A green dot marks a changed button. The groups below list all available buttons, including those outside the diagram.
 
 Click a button's **Press** or **Hold** row and pick what it should do. The change works straight away and stays after a restart.
@@ -20,19 +22,13 @@ When Glasshouse recognises a single [remote model](../development/remotes.md), t
 
 Changed keys are grouped at the top of the list, under **Changed**, which can be folded away.
 
-### Adjust the drawing
+### Remote layout
 
-Where the drawing does not match the remote, press **Adjust** below it, then select a button:
+If the drawing doesn't match the remote, open **Remote layout** and select a button. **Edit button label** changes its name. **Change button position** asks for a press and shows the proposed swap. A dashed outline marks moved buttons. Return to **Buttons** to change what a press or hold does.
 
-* **A different button is here:** press the button that belongs there.
-* **It is labelled differently:** type the name printed on the remote.
-* **As recognised:** undo both. Assignments stay.
+On supported Magic Remotes, **Add a missing button** learns an extra button the TV ignores. Removing it also clears its assignments.
 
-A button that sits somewhere else on your remote than in the drawing is shown at that spot, with its own symbol and a dashed outline. After a press is recognised, Glasshouse asks what the button is called. A button that cannot be reassigned says so when tapped, and a recognised one has **Reset recognition** on its card.
-
-**Learn an extra button** adds a button missing from the picture. It is assigned like any other, under **Other keys**. Removing it also removes its assignments.
-
-**Button recognition** opens a full-screen view that flashes each recognised button. **Configure this button** jumps to its assignments; **Done** returns to them.
+After correcting the drawing, **Preview report** shows the details that can be shared on GitHub to help other owners. Opening the GitHub form sends the details to GitHub. Only submitting the form publishes them.
 
 ### Press and hold {#hold}
 

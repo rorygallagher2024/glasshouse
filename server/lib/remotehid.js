@@ -103,6 +103,14 @@ function create(opts) {
     } catch (e) { return null; }
   }
 
+  function availableName() {
+    var found = findDevice(true);
+    if (!found) return null;
+    try {
+      return files.statSync(path.join(devices, found.name)).isCharacterDevice() ? found.model : null;
+    } catch (e) { return null; }
+  }
+
   function finish(released) {
     var ended = gesture;
     gesture = null;
@@ -269,7 +277,7 @@ function create(opts) {
   }
 
   return { keys: keys, supports: supports, connected: function () { return !!findDevice(false); }, observe: observe,
-    name: function () { var found = findDevice(true); return found && found.model; }, watch: watch, restart: restart };
+    name: availableName, watch: watch, restart: restart };
 }
 
 module.exports = { create: create };

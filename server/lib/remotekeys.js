@@ -5327,6 +5327,8 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup, isNativeFi
           remotes: {
             mode: choice.mode,
             learning: !!learning,
+            canLearnExtra: !!(learning && learning.canLearnExtra()),
+            otherLayout: !!(learning && learning.backup() && !learning.view()),
             layout: learning ? learning.view() : null,
             canFold: autoOff.length > 0,
             folding: choice.mode !== 'all' && autoOff.length > 0,

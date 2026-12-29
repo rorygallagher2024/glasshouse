@@ -178,7 +178,7 @@ Reported by the TV as `LGE MR24` (measured). The list of keys below is what is k
 | Rakuten TV (`rakutentv`) | measured |
 | Alexa (`alexa`) | measured |
 
-Only the measured buttons are listed.
+Measured on one replacement remote. Original and regional variants may differ.
 
 Where this comes from:
 

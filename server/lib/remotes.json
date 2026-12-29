@@ -194,7 +194,7 @@
       "sources": [
         "LG CX, webOS 5.6 (Germany): Netflix, Disney+, LG Channels, Rakuten TV and Alexa measured on the LGE MR24's hidraw device; the latter four did not reach Linux input or the lginput2 press log"
       ],
-      "notes": "Only the measured buttons are listed."
+      "notes": "Measured on one replacement remote. Original and regional variants may differ."
     },
     {
       "id": "MR24N",

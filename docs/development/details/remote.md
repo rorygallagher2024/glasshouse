@@ -144,15 +144,21 @@ Glasshouse puts its own filter first in the TV's key handling, so a button it ha
 
 ### Test and learn the layout
 
-**Adjust** shows the drawing and its card without the assignments, chooses no button until you tap one, asks before drawing a different key at a place, marks such places with a dashed outline and the moved button's own symbol, puts a single recognised button back from its own card, asks for the name of a button just recognised there and drops the old one, and stays on through redraws and reloads of the same browser tab until **Done**. Leaving the Remote tab cancels a waiting test or learn. **Button recognition** shows the whole diagram and learned extras, and displays the detected key's name even if it is outside the diagram. Digits appear only as **a number**.
+**Buttons** opens by default. **Remote layout** uses the same diagram, with editing controls in place of assignments. Each confirmed edit is saved immediately. **Identify a button** works in either view. It flashes the detected key and shows its name, including for buttons outside the diagram. Digits appear only as **a number**.
 
-The dashboard tests for up to 60 seconds by asking for one press at a time, so leave a short pause between presses. Each request waits up to 20 seconds and stops when the connection closes. **Done** ends a test and **Cancel** ends a learning prompt. During a wait, radio shortcuts rest and LG handles its own buttons as usual.
+The dashboard waits for one press at a time. Each request lasts up to 20 seconds. Identification ends after a minute without a press, on **Done** or when leaving Remote. While listening, the raw radio reader pauses its shortcuts. Ordinary TV actions and other assignments can still run.
 
-Learning a button LG receives moves it to any place on the diagram, leaving its action alone. A radio-only button uses the selected place's existing Glasshouse key. Radio learning recognises 20-byte `0xfd` button reports from a single available LGE Magic Remote. A learned radio code applies on the firmware version it was learned on, including while that remote sleeps. **As recognised** restores the place's name and position, clears the code and reapplies the key's normal handling with its saved assignments. **Reset everything** clears the layout and any extras while keeping the regular keys' assignments. **Copy remote** copies the layout with the TV model, webOS version and country.
+Moving a recognised button changes its position and leaves its action alone. **Restore original button** clears the correction and any learned code for that position. **Restore original layout** also removes extra buttons and their assignments. It keeps regular assignments. Only one layout is saved. A different model cannot overwrite it without an explicit reset.
 
-**Learn an extra button** takes an unrecognised radio-only button held briefly and gives it the first free slot from **Extra button 1** through **Extra button 4**. Name it when prompted, then set its press and hold under **Other keys**. Choosing **Home Assistant** sends the button's stable ID (`custom1` through `custom4`) in its press or hold events. Settings backups include the learned code, name and assignments. **Remove** on an extra button clears all three and makes the slot available again.
+**Preview report** and **Copy details** include the remote model, corrected labels, positions, learned codes, firmware, TV model, webOS version and country where known. They exclude action assignments. Check custom labels before sharing.
+
+**Add a missing button** requires a single visible Magic Remote radio device and a known firmware version. Hold an unrecognised button briefly to give it the first free slot from **Extra button 1** to **Extra button 4**. Under **Buttons**, its press and hold appear in **Other keys**. Home Assistant receives the stable ID (`custom1` through `custom4`). Settings backups include codes, labels and assignments.
+
+After a firmware change, learned codes remain inactive. Learning the same extra code again restores its slot and assignments without activating the other codes. If a code has changed, remove the old slot and assign the new button again.
 
 ### MR24 buttons dropped by firmware
+
+These codes were measured on one replacement remote reporting as LGE MR24 on a CX. Original and regional variants may differ.
 
 On webOS 4–10, Disney+, LG Channels, Rakuten TV and Alexa can appear when Glasshouse finds an **LGE MR24** and the TV's firmware drops the respective button. A button already delivered by LG uses the usual mapping. A paired MR24 keeps its rows while asleep regardless of the TV's country. Saved assignments also stay editable if the remote is absent.
 

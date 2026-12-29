@@ -748,7 +748,6 @@ let rkFromMap = false;
 
 // Adjusting the drawing: the page shows the drawing and what can be changed about it, not the assignments.
 let rkAdjust = false;
-try { rkAdjust = sessionStorage.getItem('rk-adjust') === '1'; } catch (e) { /* storage disabled */ }
 const rkAdjustable = () => !!(rkWritable && rkData && rkData.remotes && rkData.remotes.learning);
 const rkAdjusting = () => rkAdjust && rkAdjustable();
 
@@ -770,20 +769,6 @@ function rkMapSelect(cap) {
     for (const button of q(id).querySelectorAll('button')) button.setAttribute('aria-pressed', button === cap);
   }
   if (rkAdjusting()) return renderRemotePlace(panel, cap);
-  const place = cap.dataset.remotePlace;
-  const layout = (rkData && rkData.remotes && rkData.remotes.layout) || {};
-  if ((layout.labels || {})[place] || (layout.positions || {})[place] || (layout.learned || []).indexOf(place) !== -1) {
-    const reset = document.createElement('button');
-    reset.type = 'button';
-    reset.className = 'pill rk-forget';
-    reset.textContent = t('remote.forget', 'Reset recognition');
-    reset.onclick = () => {
-      if (confirm(t('remote.forgetConfirm', 'Forget what was recognised for this button and its name? What it is set to do stays. A button that had to be recognised does nothing until you recognise it again.'))) {
-        rkEditLayout({ op: 'reset', place });
-      }
-    };
-    panel.append(reset);
-  }
   const box = rkMapBox(cap.dataset.press);
   if (!box) {
     const note = document.createElement('p');
@@ -955,10 +940,7 @@ function renderRemoteMap() {
   q('rk-extras-caption').hidden = !extraList.innerHTML;
   const legend = Object.keys(positions).length ?
     `<p class="sub rk-legend">${esc(t('remote.adjust.legend', 'Dashed: another button sits here on your remote.'))}</p>` : '';
-  const ask = rkAdjustable() && !adjusting ? `<div class="rk-adjust-ask">
-    <p class="sub">${esc(t('remote.adjust.ask', 'Doesn\'t this match your remote?'))}</p>
-    <div><button type="button" class="pill" onclick="rkTestButtons()" aria-haspopup="dialog">${esc(t('remote.learn.start', 'Button recognition'))}</button>
-    <button type="button" class="pill on" id="rk-adjust-start" onclick="rkSetAdjust(true)">${esc(t('remote.adjust.start', 'Adjust'))}</button></div></div>` : '';
+  const ask = rkAdjustable() && !adjusting ? `<button type="button" class="link-btn rk-adjust-ask" onclick="rkSetAdjust(true)">${esc(t('remote.adjust.start', 'Edit remote layout'))}</button>` : '';
   const body = (family ? '<div class="rk-model">' + esc(model.title) + '</div>' : '') +
     `<div class="rk-handset rk-${family || 'generic'}" id="rk-handset" dir="ltr">${layout}</div>`;
   stack.insertAdjacentHTML('beforebegin', `<div class="rk-diagram">${body}${legend}${ask}</div>`);
@@ -992,6 +974,10 @@ function renderRemoteKeys(d) {
   if (!disc) return;
   disc.hidden = !rk && !qa;
   if (disc.hidden) {
+    q('rk-nav').hidden = true;
+    q('remotepane').classList.toggle('rk-editing', false);
+  }
+  if (disc.hidden) {
     if (q('apps-remote-filter')) q('apps-remote-filter').hidden = true;
     return;
   }
@@ -1008,6 +994,24 @@ function renderRemoteKeys(d) {
   qaData = qa;
   rkWritable = !!d.writable;
   const adjusting = rkAdjusting();
+  q('rk-nav').hidden = q('rk-identify').hidden = !rkAdjustable();
+  q('rk-layout-tab').classList.toggle('on', adjusting);
+  q('rk-buttons-tab').classList.toggle('on', !adjusting);
+  syncSubtabs(q('rk-nav'));
+  q('remotepane').classList.toggle('rk-editing', adjusting);
+  q('rk-buttons-hint').hidden = q('apps-rk-summary').hidden = adjusting;
+  const title = q('rk-summary-title');
+  title.dataset.t = adjusting ? 'remote.layout' : 'apps.remoteKeys';
+  title.textContent = adjusting ? t('remote.layout', 'Remote layout') : t('apps.remoteKeys', 'Remote keys');
+  const profile = rk && rk.remotes;
+  const layout = profile && profile.layout;
+  const edited = layout && (Object.keys(layout.labels || {}).length || Object.keys(layout.positions || {}).length || (layout.learned || []).length);
+  q('rk-share').hidden = !edited;
+  q('rk-pending').hidden = !(layout && layout.pending && layout.pending.length);
+  q('rk-other').hidden = !(profile && profile.otherLayout);
+  q('rk-reset-row').hidden = !edited && !(profile && profile.otherLayout);
+  q('rk-add').hidden = !(profile && profile.canLearnExtra);
+  q('rk-additions').hidden = q('rk-add').hidden && !allKeys.some(k => k.extra);
   disc.classList.toggle('rk-adjusting', adjusting);
   q('rk-adjust-bar').hidden = q('rk-adjust-more').hidden = !adjusting;
   renderRemoteChoice(rk);
@@ -1162,9 +1166,13 @@ function renderRemoteKeys(d) {
   // webOS 2 passes the Magic Remote's buttons through Glasshouse, and no other remote's.
   const magicNote = rk && rk.magicOnly
     ? `<p class="sub rk-pad-desc">${esc(t('apps.remoteKeys.magicOnly', 'Only the Magic Remote\u2019s buttons can be changed on this TV. Glasshouse must be running for them to work. Three quick Home presses give every button back to LG for 30 seconds.'))}</p>` : '';
+  // Preserve the editor and its status across redraws of the button list.
+  const editor = q('rk-adjust-more');
+  if (list.contains(editor)) list.after(editor);
   list.innerHTML = '<div class="rk-layout"><div class="rk-stack">' +
     magicNote + holdNote + changedKeys + groups + more + other + keyboard + '</div></div>' + brightness + sound;
   renderRemoteMap();
+  if (adjusting) q('rk-inspector').after(editor);
   rkDirty = false;
   if (rkOpen) {
     const tile = rkPickerTile(list, rkOpen);

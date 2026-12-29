@@ -130,6 +130,28 @@ expectExtra(function () { radio(131, 'custom2'); }, function (r) {
   assert.ok(remote.edit({ op: 'reset', place: 'custom2' }).ok);
   assert.strictEqual(remote.view().labels.custom2, undefined);
 });
+steps.push(function () {
+  var removed = [];
+  opts.clearExtras = function (ids) { removed = removed.concat(ids); };
+  opts.radioName = function () { return null; };
+  assert.strictEqual(remote.canLearnExtra(), false);
+  remote.listen(undefined, function (answer) { assert.strictEqual(answer.error, 'unavailable'); }, true);
+  opts.radioName = function () { return model; };
+  model = 'LGE MR25GA';
+  assert.strictEqual(remote.edit({ op: 'rename', place: 'home', label: 'House' }).error, 'remote');
+  model = 'LGE MR24N';
+  firmware = '05.50.72';
+  assert.ok(remote.edit({ op: 'rename', place: 'home', label: 'House' }).ok);
+  assert.deepEqual(removed, []);
+  remote = learn.create(opts);
+  assert.strictEqual(remote.radio(), null);
+  assert.ok(remote.view().pending.indexOf('custom1') !== -1);
+  next();
+});
+expectExtra(function () { radio(130); }, function (r) {
+  assert.strictEqual(r.key, 'custom1');
+  assert.deepEqual(remote.radio().radio, { custom1: 130 });
+});
 var start;
 expectExtra(function () { radio(134); }, function (r) {
   assert.strictEqual(r.key, 'custom2');

@@ -849,7 +849,7 @@ function onWebos2() { return /^2\./.test(String(telemetry.detectWebosVersion() |
 var remoteFirmware = null;
 if (!CLI_MODE) remoteLearn.init({
   stateDir: __dirname, keys: remoteKeys.KEYS, changed: remoteKeys.refreshRadio, clearExtras: remoteKeys.clearExtras,
-  observeHid: remoteKeys.observeHid, evdevKey: remoteKeys.evdevKey,
+  radioName: remoteKeys.hidName, observeHid: remoteKeys.observeHid, evdevKey: remoteKeys.evdevKey,
   nativeFilter: remoteKeys.nativeFilterActive,
   name: function () {
     var paired = telemetry.remoteInfo();

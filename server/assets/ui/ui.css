@@ -3014,21 +3014,24 @@ button.log-row:focus-visible{outline-offset:-2px}
 .rk-wheel .rk-cap:nth-child(3){bottom:0;left:50%;transform:translateX(-50%)}
 .rk-wheel .rk-cap:nth-child(4){left:0;top:50%;transform:translateY(-50%)}
 .rk-wheel .rk-cap:nth-child(5){right:0;top:50%;transform:translateY(-50%)}
-.rk-moved{outline:2px dashed #a0641e;outline-offset:1px}
+.rk-moved{outline:2px dashed var(--w80);outline-offset:1px}
 .rk-legend{margin:10px 0 0;text-align:center}
-#rk-inspector .rk-forget{margin:10px 0 12px}
+
 /* The card changes height with the chosen button; the browser must not scroll to make up for it. */
 #apps-rk-list{overflow-anchor:none}
 .rk-custom{font-size:16px;line-height:1.04;max-width:100%;overflow-wrap:anywhere}
 .rk-generic .rk-services .rk-cap:has(.rk-custom){height:36px}
 .rk-edit-extras,.rk-extra-controls,.rk-extras,.rk-edit-footer{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
 /* Adjusting leaves the drawing and its card: the assignments under and beside them are not for now. */
-.rk-adjusting :is(.rk-stack>:not(#rk-inspector),#apps-rk-list>:not(.rk-layout),#apps-remote-options){display:none}
-.rk-adjust-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:14px;padding:12px 17px;
-  border:2px solid var(--cand);border-radius:var(--r-lg)}
-.rk-adjust-bar>div{flex:1 1 220px}
-.rk-adjust-bar .sub,.rk-adjust-ask .sub,.rk-edit-extras .sub{margin:0}
-.rk-adjust-ask{display:grid;justify-items:center;gap:8px;margin-top:14px;text-align:center}
+.rk-editing #disc-remotekeys>summary::after{margin-inline-start:auto}
+.rk-editing #disc-remote-pointer,.rk-adjusting :is(.rk-stack>:not(#rk-inspector,#rk-adjust-more),#apps-rk-list>:not(.rk-layout),#apps-remote-options){display:none}
+.rk-adjusting .rk-stack>#rk-inspector{position:static;max-height:none;box-shadow:none}
+.rk-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;margin-top:12px}
+.rk-toolbar .pv-sub{flex:1 1 260px;margin:0}
+.rk-adjust-ask{margin-top:14px;text-align:center;color:var(--w90);font-size:14px}
+#rk-preview{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+#rk-label{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--w25);background:var(--w06);color:var(--w100);border-radius:var(--r-lg);font:inherit}
+#rk-edit .set-actions button{white-space:normal}
 #rk-inspector:empty{display:none}
 .rk-edit-actions,.rk-edit-extras,.rk-edit-footer{border-top:1px solid var(--w12)}
 .rk-edit-action{display:grid;grid-template-columns:18px minmax(0,1fr) 12px;align-items:center;gap:10px;width:100%;
@@ -3042,13 +3045,14 @@ button.log-row:focus-visible{outline-offset:-2px}
 .rk-edit-action .rk-chevron{width:12px}
 [dir="rtl"] .rk-chevron{transform:scaleX(-1)}
 .rk-edit-extras{justify-content:space-between;margin-top:9px;padding:8px 0}
-.rk-edit-extras h3,#rk-test-title{font:450 20px/1.2 'Outfit',sans-serif;margin:0}
+.rk-edit-extras h3,.rk-edit-footer h3,#rk-test-title{font:450 20px/1.2 'Outfit',sans-serif;margin:0}
 .rk-extras{gap:6px}
 .rk-extras .pill{letter-spacing:0;text-transform:none;overflow-wrap:anywhere;white-space:normal}
 .rk-extras .pill[aria-pressed=true]{color:var(--btn-on-fg);background:var(--w100);border-color:var(--w100)}
-.rk-edit-footer{gap:6px 20px;padding-top:5px}
-.rk-edit-footer button{min-height:32px;padding:0;border:0;color:var(--w70);letter-spacing:0;text-transform:none}
-.rk-edit-footer button:hover{color:var(--w100)}
+.rk-edit-footer{justify-content:space-between;padding:18px 0}
+.rk-edit-footer .set-actions{margin:0}
+.rk-edit-footer .link-btn{color:var(--w80);font-size:14px}
+#rk-adjust-more .pill{white-space:normal}
 .rk-learn-message:not(:empty){margin:8px 0}
 #rk-test{padding:0;max-width:min(440px,calc(100% - 24px));border:1px solid var(--w25);border-radius:var(--r-lg);background:var(--bg);color:var(--w100)}
 #rk-test::backdrop{background:#0009}
@@ -3060,7 +3064,7 @@ button.log-row:focus-visible{outline-offset:-2px}
 .rk-test-banner .pill{flex:none}
 #rk-test-status{text-align:center;padding:7px 12px}
 #rk-test-configure{align-self:center;margin-bottom:6px}
-.rk-adjust-ask>div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+
 #rk-test-remote{display:flex;justify-content:center;align-items:center;flex:1;min-height:0;overflow:hidden}
 #rk-test-remote>div{flex:none;display:grid;justify-items:center;gap:8px}
 #rk-test-remote .rk-extras{justify-content:center;max-width:280px}
