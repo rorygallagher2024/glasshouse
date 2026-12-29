@@ -39,41 +39,41 @@ var ctx = {
     return null;
   }
 };
-vm.createContext(ctx);
-vm.runInContext(page.slice(from, to) + '\nthis.wallStrength = wallStrength; this.applyDarkening = applyDarkening;', ctx);
+var sandbox = vm.createContext(ctx);
+vm.runInContext(page.slice(from, to) + '\nthis.wallStrength = wallStrength; this.applyDarkening = applyDarkening;', sandbox);
 
 // Default (100%): keeps the slot's own dimming and full scrim.
-ctx.applyDarkening(100);
+sandbox.applyDarkening(100);
 assert.strictEqual(scrim.style.opacity, '1');
 assert.ok(Math.abs(layers[0].style.opacity - 0.7) < 1e-9, '100% keeps slot strength');
 
 // Halfway (50%): eases both scrim and layer opacity halfway toward full brightness.
-ctx.layout.darkening = 50;
-ctx.applyDarkening(50);
+sandbox.layout.darkening = 50;
+sandbox.applyDarkening(50);
 assert.strictEqual(scrim.style.opacity, '0.5');
 assert.ok(Math.abs(layers[0].style.opacity - 0.85) < 1e-9, '50% eases toward 1.0');
 
 // Off (0%): removes both scrim and layer dimming.
-ctx.layout.darkening = 0;
-ctx.applyDarkening(0);
+sandbox.layout.darkening = 0;
+sandbox.applyDarkening(0);
 assert.strictEqual(scrim.style.opacity, '0');
 assert.strictEqual(layers[0].style.opacity, 1, 'Off shows image wallpaper at full opacity');
 
 // Video wallpaper: Off lifts #wallShade completely, 100% restores slot shade, idle stays untouched.
-ctx.wallShown = null;
-ctx.wallVideoEl = { duration: 60, currentTime: 10 };
-ctx.wallVideoPlaying = true;
-ctx.applyDarkening(0);
+sandbox.wallShown = null;
+sandbox.wallVideoEl = { duration: 60, currentTime: 10 };
+sandbox.wallVideoPlaying = true;
+sandbox.applyDarkening(0);
 assert.strictEqual(shownVideo, 1);
 assert.strictEqual(shade.style.opacity, 0, 'Off removes video wallpaper shade');
 
-ctx.applyDarkening(100);
+sandbox.applyDarkening(100);
 assert.ok(Math.abs(shownVideo - 0.7) < 1e-9);
 assert.ok(Math.abs(shade.style.opacity - 0.3) < 1e-9, '100% restores video wallpaper shade');
 
 shownVideo = null;
-ctx.wallVideoIdle = function () { return true; };
-ctx.applyDarkening(0);
+sandbox.wallVideoIdle = function () { return true; };
+sandbox.applyDarkening(0);
 assert.strictEqual(shownVideo, null, 'idle video fade is not interrupted');
 
 console.log('  ✓ Darkening Off shows image and video wallpapers at full brightness');
