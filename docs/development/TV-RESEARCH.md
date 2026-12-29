@@ -7343,3 +7343,45 @@ Verified on 27 December 2026:
   `com.palm.uploadd` to `blocked-services.json` blocks it.
 - `/usr/sbin/livepick` is absent; webOS 11 ships `/usr/sbin/livepick-plus`
   (`com.webos.service.livepickplus.service`, `Type=dynamic`).
+
+## Process priority (`nice -10`) on the C2 and B8
+
+Measured on 29 December 2026 on an OLED42C24LA (webOS 9.2.2) and an
+OLED65B8SLC (webOS 4.4.3):
+
+- **LG's scheduling hierarchy:**
+  - C2 (webOS 9.2.2): `gal_renderd` runs at `RR 1`; `webos-bluetooth`,
+    `wowplay`, `bootd` and `rmt-uta` at `NI -20`; `com.webos.app.hdmi1..4` and
+    `com.webos.app.livetv` at `NI -19`; `pulseaudio` at `NI -11`.
+    `surface-manager`, `WebAppMgr` (main and renderers) and `tvweb.js` all run
+    at `NI 0`.
+  - B8 (webOS 4.4.3): `se-kadpd` runs at `FF 1`, `qosm` at `RR 2`, `bootd` and
+    `avf` at `NI -19`, `pulseaudio` at `NI -11`. Idle preloaded `WebAppMgr`
+    overlays (`homebar`, `inputbar`, `settingsbar`, `habar`) are placed in
+    `SCHED_IDLE` (`IDL`) while hidden.
+  - Both TVs ship `/bin/nice` and BusyBox `renice`. `NI -10` sits below audio,
+    HDMI/Live TV, Bluetooth and GPU processes, and above normal `NI 0` apps.
+- **Interleaved `NI 0` vs `NI -10` measurements** (4 idle rounds; 3 busy rounds
+  with four `NI 0` CPU loops saturating all 4 cores; overlay times from
+  `NL_APP_LAUNCH_BEGIN` to `NL_VSC visible:true`; `tvweb.js` runqueue wait from
+  `/proc/<pid>/schedstat`):
+  - **Idle TV:** `tvweb.js` runqueue wait across 20 loopback `/api/homebar`
+    calls dropped from `10.14 ms` to `2.08`–`3.61 ms` on C2 and from `5.72 ms`
+    to `0.04`–`1.21 ms` on B8, but wall time was unchanged (`260 ms` on C2;
+    `630` vs `610 ms` on B8) and overlay open times did not improve (C2
+    `inputbar` `219.6` vs `216.0`–`237.6 ms`, `settingsbar` `233.4` vs
+    `230.5`–`250.3 ms`; B8 `homebar` `445.0` vs `432.6`–`450.1 ms`, `inputbar`
+    `352.5` vs `343.5`–`344.6 ms`).
+  - **Busy TV (all 4 cores saturated at `NI 0`):** `tvweb.js` runqueue wait
+    dropped 20–40× (`22.54` → `0.56 ms` on C2; `6.49` → `0.33 ms` on B8),
+    saving about `8 ms` per API call on C2 (`810` → `650 ms` for 20 calls) and
+    `2.5 ms` on B8 (`1360` → `1310 ms`). Overlay open latency on C2 was still
+    unchanged (`inputbar` `374.2` vs `384.4`–`388.4 ms`, `settingsbar` `406.3`
+    vs `408.1`–`412.4 ms`), because `sam`, `WebAppMgr`'s main/GPU process and
+    `surface-manager` remain at `NI 0`.
+- **Decision:** Not adopted. Normal-use latency is unchanged, overlay opens are
+  unaffected even under saturation, and running `tvweb.js` at `NI -10` would
+  propagate `-10` to spawned children (`luna-send`, workers) unless every child
+  explicitly resets its priority (for example `iptv.js`'s relative `nice -n 19`
+  would land at `+9` instead of `+19`).
+
