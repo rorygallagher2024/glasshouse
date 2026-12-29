@@ -226,8 +226,8 @@ async function loadScreenshots(clearMessage = false) {
     screenshotsHere = result.here !== false;
     if (!screenshotsOn || !screenshotsHere) {
       q('screenshots-body').hidden = true;
-      // Only once they are on: while off there are no images to see.
-      q('screenshots-nothere').hidden = screenshotsHere || !screenshotsOn;
+      // Explain gallery access before someone enables capture.
+      q('screenshots-nothere').hidden = screenshotsHere;
       clearScreenshotDelete();
       renderScreenshotsAllowed();
       clearScreenshotGallery();

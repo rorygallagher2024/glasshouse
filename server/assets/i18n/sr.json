@@ -19458,9 +19458,25 @@
     "text": "Snimanje",
     "from": "Capture"
   },
+  "tools.screenshots.locked": {
+    "text": "Galerija je zaključana na ovom uređaju",
+    "from": "Gallery locked on this device"
+  },
+  "tools.screenshots.onTV": {
+    "text": "Na televizoru otvorite Glasshouse → Sistem → Snimci ekrana.",
+    "from": "On the TV, open Glasshouse → System → Screenshots."
+  },
   "tools.screenshots.notHere": {
-    "text": "Snimci ekrana se mogu videti na samom TV-u ili ovde kada kontrolna tabla dobije token.",
-    "from": "Screenshots can be seen on the TV itself, or from here once the dashboard has a token."
+    "text": "Da biste ovde videli snimke ekrana, otvorite kontrolnu tablu pomoću tokena. Sama lozinka ne otključava galeriju.",
+    "from": "To view screenshots here, open the dashboard with a token. A password alone won’t unlock the gallery."
+  },
+  "tools.screenshots.tokenHelp": {
+    "text": "Kako podesiti token",
+    "from": "How to set up a token"
+  },
+  "srv.remoteKeys.screenshotSavedTV": {
+    "text": "Snimak ekrana je sačuvan. Otvorite Glasshouse → Sistem → Snimci ekrana.",
+    "from": "Screenshot saved. Open Glasshouse → System → Screenshots."
   },
   "tools.screenshots.pressAgain": {
     "text": "Pritisnite ponovo",

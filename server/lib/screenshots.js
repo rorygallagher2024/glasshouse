@@ -23,6 +23,7 @@ var writeSettings = null;
 /** @type {typeof import('./luna').call} */
 var luna = null;
 var toast = null;
+var dashboardToken = false;
 var captureService = 'com.webos.service.capture/executeOneShot';
 var capturesInFlight = 0;
 // Skip writes in progress and let confirmed captures bypass the write grace.
@@ -40,6 +41,7 @@ function init(opts) {
   writeSettings = opts.writeSettings || null;
   luna = opts.luna || null;
   toast = opts.toast || null;
+  dashboardToken = !!opts.dashboardToken;
   captureService = 'com.webos.service.capture/executeOneShot';
   captureFiles = {};
   onChange = opts.onChange || unchanged;
@@ -80,6 +82,12 @@ function setEnabled(on, cb) {
   });
 }
 
+function savedNotice() {
+  return dashboardToken
+    ? msg('srv.remoteKeys.screenshotSavedTools', 'Screenshot saved. Open Screenshots in the Glasshouse TV app, or Tools in the web dashboard.')
+    : msg('srv.remoteKeys.screenshotSavedTV', 'Screenshot saved. Open Glasshouse → System → Screenshots.');
+}
+
 function finishSwitchOff() {
   if (capturesInFlight || cleaning || !purgeAfterWrites) return;
   var purge = purgeAfterWrites;
@@ -116,7 +124,7 @@ function take(id) {
       }
       finishSwitchOff();
       if (enabled && toast) toast(saved
-        ? msg('srv.remoteKeys.screenshotSavedTools', 'Screenshot saved. Open Screenshots in the Glasshouse TV app, or Tools in the web dashboard.')
+        ? savedNotice()
         : msg('srv.remoteKeys.screenshotFailed', 'Screenshot failed: {error}', {
           error: (reply && reply.errorText) || msg('srv.remoteKeys.noCaptureResult', 'No capture result')
         }));

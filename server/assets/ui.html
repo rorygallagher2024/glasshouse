@@ -4333,7 +4333,28 @@
       </div>
     </div>
     <div class="sub" id="screenshots-switch-message" role="status" aria-live="polite" hidden></div>
-    <div class="pv-note" id="screenshots-nothere" hidden data-t="tools.screenshots.notHere">Screenshots can be seen on the TV itself, or from here once the dashboard has a token.</div>
+    <div id="screenshots-nothere" hidden>
+      <svg viewBox="0 0 212 134" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="8" y="8" width="176" height="99" rx="5"/>
+        <path d="M75 107l-4 12h50l-4-12M57 119h78"/>
+        <g stroke="var(--w40)">
+          <path d="M19 75l35-33 35 34 21-21 32 31M19 85l35-33 36 34m-6-5 26-16 21 21M19 86h123"/>
+          <circle cx="83" cy="35" r="10"/>
+          <path d="M20 33V20h13m126 0h13v13M20 82v13h13"/>
+        </g>
+        <g fill="var(--bg)">
+          <path d="M163 88V74a14 14 0 0 1 28 0v14h-6V74a8 8 0 0 0-16 0v14z"/>
+          <rect x="152" y="86" width="50" height="39" rx="7"/>
+        </g>
+        <circle cx="177" cy="103" r="3"/><path d="M177 106v6"/>
+      </svg>
+      <div>
+        <h3 data-t="tools.screenshots.locked">Gallery locked on this device</h3>
+        <p data-t="tools.screenshots.onTV">On the TV, open Glasshouse → System → Screenshots.</p>
+        <p data-t="tools.screenshots.notHere">To view screenshots here, open the dashboard with a token. A password alone won’t unlock the gallery.</p>
+        <a href="https://rorygallagher2024.github.io/glasshouse/SECURITY/#a-token" target="_blank" rel="noopener noreferrer" data-t="tools.screenshots.tokenHelp">How to set up a token</a>
+      </div>
+    </div>
     <div id="screenshots-body" hidden>
     <div class="pv-sub" data-t="tools.screenshots.desc">Oldest images are removed automatically to free memory. Images also disappear when the TV restarts.</div>
     <div class="tools-toolbar">

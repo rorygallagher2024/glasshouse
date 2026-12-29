@@ -836,6 +836,7 @@ function pairedSonos() {
 }
 // Set up screenshot settings before the remote keys start following them.
 screenshots.init({
+  dashboardToken: !!CONFIG.token,
   maxMiB: CONFIG.screenshots && CONFIG.screenshots.maxMiB,
   enabled: !!(CONFIG.screenshots && CONFIG.screenshots.enabled === true),
   luna: luna,
