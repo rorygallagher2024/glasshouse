@@ -565,6 +565,66 @@ setTimeout(function () {
     console.log('  ✓ recorded sound switches keep the pause job, picture position and live track choice');
   })();
 
+  // Its subtitles: the TV's list, one picked and kept for the next channel, off where the player is covered.
+  (function () {
+    var posts = [], full = true, covered = false, list = [], own = null, look = { ok: true, picture: true }, timers = [], kept = {};
+    var v = { mediaId: 'abcdef0123456789', appendChild: function () {}, load: function () {}, play: function () {} };
+    var docWas = global.document, timeoutWas = global.setTimeout, clearWas = global.clearTimeout;
+    global.document = { createElement: function () { return { setAttribute: function () {} }; } };
+    global.setTimeout = function (fn) { timers.push(fn); return timers.length; };
+    global.clearTimeout = function (id) { if (id) timers[id - 1] = null; };
+    function runTimers() { var due = timers; timers = []; due.forEach(function (fn) { if (fn) fn(); }); }
+    var p = homeIptv.create({ storage: { getItem: function (k) { return kept[k] || null; }, setItem: function (k, x) { kept[k] = x; } }, videoEl: function () { return v; }, holdEl: function () { return null; },
+      getJson: function (url, cb) { cb(/subs\?media=abcdef0123456789/.test(url) ? { ok: true, text: list, own: /&own=1$/.test(url) ? own : null } : look); },
+      postJson: function (url, body, cb) { if (/subs$/.test(url)) { posts.push(body.id); cb({ ok: body.id !== 9 }); } else if (/tune$/.test(url)) cb({ ok: true, tuned: true }); },
+      isFullOpen: function () { return full; }, tvTextFits: function () { return !covered; }, releaseVideo: function () {}, wallVideoYield: function () {} });
+    var on = function () {}, a = { pl: 'p0', key: 't1', tuner: 'cable' }, b = { pl: 'p0', key: 't2', tuner: 'cable' };
+    p.play(a, false, on);
+    list = [{ id: 1, lang: 'swe', label: 'Svenska', hoh: false }, { id: 4, lang: 'fin', label: 'Suomi', hoh: true }];
+    runTimers();
+    assert.deepEqual(p.tracks().text.map(function (x) { return [x.label, x.on]; }), [['Svenska', false], ['Suomi CC', false]]);
+    assert.deepEqual(posts, [], 'none where the TV\'s settings pick none');
+    assert.strictEqual(p.selectText(1), true);
+    assert.deepEqual(posts, [4]);
+    assert.strictEqual(p.tracks().text[1].on, true);
+    covered = true;
+    p.syncTvText();
+    covered = false;
+    p.syncTvText();
+    assert.deepEqual(posts, [4, null, 4], 'away while the guide is over the player');
+    p.play(b, false, on);
+    assert.deepEqual(p.tracks().text, [], 'the last channel\'s list is not this one\'s');
+    assert.deepEqual(posts, [4, null, 4, null]);
+    list = [];
+    runTimers();
+    list = [{ id: 3, lang: 'swe', label: 'Svenska', hoh: false }];
+    runTimers();
+    list = [{ id: 9, lang: 'fin', label: 'Suomi', hoh: false }];
+    runTimers();
+    assert.deepEqual(posts, [4, null, 4, null, 9], 'the same language on the next, once the TV lists it');
+    assert.strictEqual(p.state.tvTextOn, null, 'refused by the TV');
+    list = [{ id: 1, lang: 'fin', label: 'Suomi', hoh: false }, { id: 2, lang: 'fin', label: 'Suomi', hoh: true }];
+    runTimers();
+    assert.deepEqual(posts, [4, null, 4, null, 9, 2], 'read again, and for the hard of hearing as chosen');
+    runTimers();
+    assert.strictEqual(timers.length, 0, 'found: no more reads');
+    p.selectText(-1);
+    assert.strictEqual(posts.pop(), null);
+    own = 1;
+    p.play(a, false, on);
+    runTimers();
+    assert.strictEqual(p.state.tvTextOn, null, 'Off is kept, whatever the TV\'s settings');
+    kept = { 'gh-iptv-tracks': '{"audio":"fin","text":"off"}' };
+    p.play(b, false, on);
+    runTimers();
+    assert.strictEqual(p.state.tvTextOn, 1, 'before any choice, the one the TV\'s settings pick');
+    p.stop();
+    global.document = docWas;
+    global.setTimeout = timeoutWas;
+    global.clearTimeout = clearWas;
+    console.log('  \u2713 a TV channel\'s subtitles: chosen, kept for the next channel, and off behind the guide');
+  })();
+
   // One of the TV's own channels: opened by its address, then the next tuned on the same stream.
   (function () {
     var asked = [], gets = [], releases = 0, seen = [], answer = null, look = { ok: true, picture: true, width: 1920, height: 1080 };

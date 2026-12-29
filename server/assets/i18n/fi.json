@@ -5634,7 +5634,7 @@
  "home.tv.tunerLogosBusy": {"text": "Haetaan logoja…", "from": "Looking for logos…"},
  "home.tv.tunerLogosFound": {"text": "Löytyi {n}/{total}", "from": "Found {n} of {total}"},
  "home.tv.menuLg": {"text": "Avaa LG:n Live-TV:ssä", "from": "Open in LG’s Live TV"},
- "home.tv.menuLgDesc": {"text": "Tekstityksiä, punaista painiketta ja LG:n valikoita varten", "from": "For subtitles, the red button and LG’s own menus"},
+ "home.tv.menuLgDesc": {"text": "Punaista painiketta ja LG:n valikoita varten", "from": "For the red button and LG’s own menus"},
  "home.tv.sourceNet": {"text": "Internet", "from": "Internet"},
  "home.tv.source": {"text": "Lähde", "from": "Source"},
  "home.tv.sourceSet": {"text": "Toistetaan nyt lähteestä {name}", "from": "Now played from {name}"},

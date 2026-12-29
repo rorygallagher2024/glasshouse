@@ -5658,7 +5658,7 @@
  "home.tv.tunerLogosBusy": {"text": "Logók keresése…", "from": "Looking for logos…"},
  "home.tv.tunerLogosFound": {"text": "{n}/{total} megtalálva", "from": "Found {n} of {total}"},
  "home.tv.menuLg": {"text": "Megnyitás az LG élő TV-ben", "from": "Open in LG’s Live TV"},
- "home.tv.menuLgDesc": {"text": "Felirathoz, a piros gombhoz és az LG menüihez", "from": "For subtitles, the red button and LG’s own menus"},
+ "home.tv.menuLgDesc": {"text": "A piros gombhoz és az LG menüihez", "from": "For the red button and LG’s own menus"},
  "home.tv.sourceNet": {"text": "Internet", "from": "Internet"},
  "home.tv.source": {"text": "Forrás", "from": "Source"},
  "home.tv.sourceSet": {"text": "Mostantól innen: {name}", "from": "Now played from {name}"},

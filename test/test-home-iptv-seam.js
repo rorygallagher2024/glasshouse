@@ -88,7 +88,7 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
     return timer;
   }
   function cancel(timer) { if (timer) timer.cancelled = true; }
-  var fakeStream = { play: function (it) { starts.push(it.id); }, state: { radio: false, seekTarget: null }, stop: function () { stops++; }, release: function () {},
+  var fakeStream = { play: function (it) { starts.push(it.id); }, state: { radio: false, seekTarget: null }, stop: function () { stops++; }, release: function () {}, syncTvText: function () {},
     holdTuner: function (it) { return !!it.tuner && holds; } };
   var win = {
     TVWebHomeIptv: { create: function () { return fakeStream; },

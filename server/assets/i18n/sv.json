@@ -5668,7 +5668,7 @@
  "home.tv.tunerLogosBusy": {"text": "Söker efter logotyper…", "from": "Looking for logos…"},
  "home.tv.tunerLogosFound": {"text": "Hittade {n} av {total}", "from": "Found {n} of {total}"},
  "home.tv.menuLg": {"text": "Öppna i LG:s Live-TV", "from": "Open in LG’s Live TV"},
- "home.tv.menuLgDesc": {"text": "För undertexter, den röda knappen och LG:s egna menyer", "from": "For subtitles, the red button and LG’s own menus"},
+ "home.tv.menuLgDesc": {"text": "För den röda knappen och LG:s egna menyer", "from": "For the red button and LG’s own menus"},
  "home.tv.sourceNet": {"text": "Internet", "from": "Internet"},
  "home.tv.source": {"text": "Källa", "from": "Source"},
  "home.tv.sourceSet": {"text": "Spelas nu från {name}", "from": "Now played from {name}"},

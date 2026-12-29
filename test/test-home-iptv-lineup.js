@@ -52,7 +52,7 @@ function home(keys, numbers, configure) {
   var win = {
     TVWebHomeIptv: { create: function (deps) {
       x.deps = deps;
-      return { state: stream, lease: noop, releaseMse: noop, streamEvent: noop, release: noop, tracks: function () { return x.tracks || { audio: [], text: [] }; },
+      return { state: stream, lease: noop, releaseMse: noop, syncTvText: noop, streamEvent: noop, release: noop, tracks: function () { return x.tracks || { audio: [], text: [] }; },
         startPause: function () {
           stream.pauseJob = { opening: true, startedAt: x.now };
           stream.paused = true;

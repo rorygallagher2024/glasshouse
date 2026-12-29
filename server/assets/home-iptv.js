@@ -265,6 +265,8 @@
     function setPref(kind, lang) {
       var d = prefs();
       d[kind] = lang;
+      // Choosing a sound track stores the default 'off' too, which nobody chose.
+      if (kind === 'text') d.textChosen = true;
       try { var st = getStore(); if (st) st.setItem(TRACKS_KEY, JSON.stringify(d)); } catch (e) {}
     }
     function channelPick(id) {
@@ -312,7 +314,10 @@
       keepChannel: keepChannel,
       // The subtitle language chosen last ('off' for none), and set from a server's list.
       preferredText: function () { return prefs().text || 'off'; },
-      setTextPref: function (lang) { setPref('text', lang); },
+      textChosen: function () { var p = prefs(); return p.textChosen === true || (!!p.text && p.text !== 'off'); },
+      // hoh: the one for the hard of hearing was chosen, where the list tells them apart (a TV channel's).
+      preferredHoh: function () { return prefs().hoh === true; },
+      setTextPref: function (lang, hoh) { setPref('text', lang); if (hoh !== undefined) setPref('hoh', hoh); },
       list: function (v) { return { audio: audioList(v), text: textList(v) }; },
       // A sound track chosen from the list; false where there is no such track.
       selectAudio: function (v, i, id) {
@@ -463,6 +468,89 @@
       if (deps.showSubs) deps.showSubs(show);
     }
 
+    /*
+     * The subtitles of one of the TV's own channels (lib/tuner-subtitles). The TV
+     * draws them, over the whole screen and whatever the page shows, so they are on
+     * only while deps.tvTextFits says the player has the screen to itself.
+     */
+    // The waits before each read of the list after a channel is tuned.
+    var TV_TEXT_MS = [1500, 1500, 2000, 3000, 5000, 8000, 13000];
+    function tvTextUrl() { return '/api/iptv/tune/subs?media=' + encodeURIComponent(tunerMedia()) + (tracks.textChosen() ? '' : '&own=1'); }
+    function tvTextFits() { return !tvStream.radio && deps.isFullOpen() && (!deps.tvTextFits || deps.tvTextFits()); }
+    // Read into tvStream.tvText, then done().
+    function readTvText(done) {
+      var gen = tvStream.gen;
+      if (!tunerMedia()) return done();
+      deps.getJson(tvTextUrl(), function (r) {
+        if (gen !== tvStream.gen) return;
+        tvStream.tvText = r && r.ok && r.text ? r.text : [];
+        tvStream.tvTextOwn = r && typeof r.own === 'number' ? r.own : null;
+        done();
+      });
+    }
+    // A channel just tuned has its list some seconds after its picture, and not always all of it at once.
+    function findTvText(tried) {
+      clearTimeout(tvStream.tvTextTimer);
+      if (tried >= TV_TEXT_MS.length) return;
+      tvStream.tvTextTimer = setTimeout(function () {
+        readTvText(function () {
+          syncTvText();
+          var found = tracks.textChosen() && tracks.preferredText() === 'off' ? tvStream.tvText.length : tvStream.tvTextOn !== null;
+          if (!found) findTvText(tried + 1);
+        });
+      }, TV_TEXT_MS[tried]);
+    }
+    function askTvText(id) {
+      if (tvStream.tvTextOn === id) return;
+      tvStream.tvTextOn = id;
+      var media = tunerMedia(), gen = tvStream.gen;
+      if (!media) return;
+      deps.postJson('/api/iptv/tune/subs', { media: media, id: id }, function (r) {
+        if (id === null || (r && r.ok) || gen !== tvStream.gen || tvStream.tvTextOn !== id) return;
+        // Refused, as one from the channel before is: the list is read again.
+        tvStream.tvTextOn = null;
+        findTvText(1);
+      });
+    }
+    // The one to show: the one picked on this channel, else in the language chosen last, for the hard of hearing or not as
+    // then. Before any choice, the one the TV's own subtitle settings pick, as in LG's Live TV.
+    function wantedTvText() {
+      var want = tracks.preferredText(), hoh = tracks.preferredHoh(), first = null, exact = null;
+      if (!tracks.textChosen()) return tvStream.tvTextOwn;
+      if (want === 'off') return null;
+      for (var i = 0; i < tvStream.tvText.length; i++) {
+        var x = tvStream.tvText[i];
+        if (x.id === tvStream.tvTextPick) return x.id;
+        if (x.lang !== want) continue;
+        if (first === null) first = x.id;
+        if (exact === null && x.hoh === hoh) exact = x.id;
+      }
+      return exact === null ? first : exact;
+    }
+    function syncTvText() {
+      if (tunerMedia()) askTvText(tvTextFits() ? wantedTvText() : null);
+    }
+    function tvTextList() {
+      return tvStream.tvText.map(function (x) {
+        return { label: x.label + (x.hoh ? ' CC' : ''), lang: x.lang, codec: x.txt ? 'TXT' : 'DVB', on: x.id === tvStream.tvTextOn };
+      });
+    }
+    function selectTvText(i) {
+      var x = tvStream.tvText[i];
+      if (i !== -1 && !x) return false;
+      tvStream.tvTextPick = x ? x.id : null;
+      tracks.setTextPref(x ? x.lang : 'off', !!x && x.hoh);
+      syncTvText();
+      return true;
+    }
+    // Before the stream goes to another channel, or ends.
+    function endTvText() {
+      clearTimeout(tvStream.tvTextTimer);
+      askTvText(null);
+      tvStream.tvText = [];
+      tvStream.tvTextOwn = tvStream.tvTextPick = null;
+    }
+
     // A server's sound tracks as the band and menu show them, the one playing on.
     function serverAudioList() {
       var sa = tvStream.serverAudio, out = [];
@@ -547,7 +635,9 @@
        */
       serverTracks: false, serverAudio: null, audioPick: 0,
       // A tuner channel's teletext subtitle pages ([{ page, lang, hoh }]), the one shown, and what is read of it.
-      serverText: [], subsPage: '', subs: null, subsPoll: null, subsDraw: null };
+      serverText: [], subsPage: '', subs: null, subsPoll: null, subsDraw: null,
+      // One of the TV's own channels: its subtitles as the TV lists them, and the ids of the one it draws, the one picked here and the one its settings pick.
+      tvText: [], tvTextOn: null, tvTextOwn: null, tvTextPick: null, tvTextTimer: null };
 
     /*
      * Home's own player for MPEG-TS (mpegts.js, assets/vendor): it reads the
@@ -641,6 +731,7 @@
     function stopTvStream() {
       stopPauseJob();
       stopSubs();
+      endTvText();
       releaseHold();
       tvStream.gen++;
       clearTimeout(tvStream.retryTimer);
@@ -790,6 +881,7 @@
     // Channel up and down between two of them: the picture stays until the next one is tuned. False when it cannot.
     function holdTuner(next) {
       if (!next || !next.tuner || !tunerMedia()) return false;
+      endTvText();
       tvStream.gen++;
       clearTimeout(tvStream.retryTimer);
       tvStream.playing = false;
@@ -818,6 +910,7 @@
         tvStream.size = r && r.width ? { w: r.width, h: r.height } : null;
         if (deps.isFullOpen()) streamEvent('started', { after: Date.now() - startedAt });
         tvStream.onState('playing');
+        if (tvTextFits()) findTvText(0);
       };
       var look = function () {
         if (!mine()) return;
@@ -1894,6 +1987,7 @@
       promote: function () {
         tvStream.full = true;
         tvStream.muted = false;
+        if (tvTextFits()) findTvText(0);
       },
       playCatchup: playCatchup,
       catchupPosition: catchupPosition,
@@ -1906,11 +2000,14 @@
         if (tvStream.serverTracks) {
           l.audio = serverAudioList();
           l.text = serverTextList();
-        }
+        } else if (tvStream.item && tvStream.item.tuner) l.text = tvTextList();
         return l;
       },
       selectAudio: function (i) { return tvStream.serverTracks ? selectServerAudio(i) : tracks.selectAudio(deps.videoEl(), i, tvStream.item ? tvStream.item.pl + ':' + tvStream.item.key : ''); },
-      selectText: function (i) { return tvStream.serverTracks ? selectServerText(i) : tracks.selectText(deps.videoEl(), i); },
+      selectText: function (i) { return tvStream.item && tvStream.item.tuner ? selectTvText(i) : tvStream.serverTracks ? selectServerText(i) : tracks.selectText(deps.videoEl(), i); },
+      // The TV's own channels: their subtitles read again, and shown or hidden as the player's screen comes and goes.
+      readTvText: readTvText,
+      syncTvText: syncTvText,
       seekRecording: seekRecording,
       stop: stopTvStream,
       startPause: startPause,

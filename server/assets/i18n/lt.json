@@ -5659,7 +5659,7 @@
  "home.tv.tunerLogosBusy": {"text": "Ieškoma logotipų…", "from": "Looking for logos…"},
  "home.tv.tunerLogosFound": {"text": "Rasta {n} iš {total}", "from": "Found {n} of {total}"},
  "home.tv.menuLg": {"text": "Atidaryti LG tiesioginėje TV", "from": "Open in LG’s Live TV"},
- "home.tv.menuLgDesc": {"text": "Subtitrams, raudonam mygtukui ir LG meniu", "from": "For subtitles, the red button and LG’s own menus"},
+ "home.tv.menuLgDesc": {"text": "Raudonam mygtukui ir LG meniu", "from": "For the red button and LG’s own menus"},
  "home.tv.sourceNet": {"text": "Internetas", "from": "Internet"},
  "home.tv.source": {"text": "Šaltinis", "from": "Source"},
  "home.tv.sourceSet": {"text": "Dabar leidžiama iš: {name}", "from": "Now played from {name}"},

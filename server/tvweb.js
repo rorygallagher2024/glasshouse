@@ -66,6 +66,7 @@ var fastScreen = require('./lib/fastscreen');
 var fullscreen = require('./lib/fullscreen');
 var evenRate = require('./lib/evenrate');
 var previewMute = require('./lib/preview-mute');
+var tunerSubtitles = require('./lib/tuner-subtitles');
 var inputType = require('./lib/inputtype');
 var signin = require('./lib/signin');
 var iconServer = require('./lib/iconserver');
@@ -1200,6 +1201,7 @@ if (!CLI_MODE) fullscreen.init({ execFile: execFile });
 fastScreen.init({ setting: CONFIG.screen120Hz, stateDir: __dirname, onChanged: function () { screensavers.restageScreensaver(); } });
 evenRate.init({ setting: CONFIG.radio60Hz });
 previewMute.init({ luna: luna });
+tunerSubtitles.init({ luna: luna });
 screensavers.init({
   luna: luna,
   nowPlaying: nowPlaying,

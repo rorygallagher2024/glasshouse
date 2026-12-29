@@ -5499,7 +5499,7 @@
  "home.tv.tunerLogosBusy": {"text": "Đang tìm logo…", "from": "Looking for logos…"},
  "home.tv.tunerLogosFound": {"text": "Đã tìm thấy {n}/{total}", "from": "Found {n} of {total}"},
  "home.tv.menuLg": {"text": "Mở trong Truyền hình trực tiếp của LG", "from": "Open in LG’s Live TV"},
- "home.tv.menuLgDesc": {"text": "Để có phụ đề, nút đỏ và các menu của LG", "from": "For subtitles, the red button and LG’s own menus"},
+ "home.tv.menuLgDesc": {"text": "Để có nút đỏ và các menu của LG", "from": "For the red button and LG’s own menus"},
  "home.tv.sourceNet": {"text": "Internet", "from": "Internet"},
  "home.tv.source": {"text": "Nguồn", "from": "Source"},
  "home.tv.sourceSet": {"text": "Giờ phát từ {name}", "from": "Now played from {name}"},

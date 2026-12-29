@@ -5668,7 +5668,7 @@
  "home.tv.tunerLogosBusy": {"text": "Logo’s zoeken…", "from": "Looking for logos…"},
  "home.tv.tunerLogosFound": {"text": "{n} van {total} gevonden", "from": "Found {n} of {total}"},
  "home.tv.menuLg": {"text": "Openen in LG’s Live-tv", "from": "Open in LG’s Live TV"},
- "home.tv.menuLgDesc": {"text": "Voor ondertiteling, de rode knop en LG’s eigen menu’s", "from": "For subtitles, the red button and LG’s own menus"},
+ "home.tv.menuLgDesc": {"text": "Voor de rode knop en LG’s eigen menu’s", "from": "For the red button and LG’s own menus"},
  "home.tv.sourceNet": {"text": "Internet", "from": "Internet"},
  "home.tv.source": {"text": "Bron", "from": "Source"},
  "home.tv.sourceSet": {"text": "Wordt nu afgespeeld via {name}", "from": "Now played from {name}"},

@@ -5614,7 +5614,7 @@
  "home.tv.tunerLogosBusy": {"text": "Logolar aranıyor…", "from": "Looking for logos…"},
  "home.tv.tunerLogosFound": {"text": "{total} logodan {n} tanesi bulundu", "from": "Found {n} of {total}"},
  "home.tv.menuLg": {"text": "LG Canlı TV’de aç", "from": "Open in LG’s Live TV"},
- "home.tv.menuLgDesc": {"text": "Altyazılar, kırmızı tuş ve LG menüleri için", "from": "For subtitles, the red button and LG’s own menus"},
+ "home.tv.menuLgDesc": {"text": "Kırmızı tuş ve LG menüleri için", "from": "For the red button and LG’s own menus"},
  "home.tv.sourceNet": {"text": "İnternet", "from": "Internet"},
  "home.tv.source": {"text": "Kaynak", "from": "Source"},
  "home.tv.sourceSet": {"text": "Artık buradan oynatılıyor: {name}", "from": "Now played from {name}"},
