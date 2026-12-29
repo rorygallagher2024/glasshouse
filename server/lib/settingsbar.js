@@ -31,6 +31,7 @@ var monotonicMs = util.monotonicMs;
 var runningApps = require('./running');
 var barPress = require('./barpress');
 var timers = require('./timers');
+var names = require('./names');
 var say = require('./say');
 var msg = say.msg;
 
@@ -152,6 +153,10 @@ function init(opts) {
   if (typeof opts.tvInfo === 'function') tvInfoFn = opts.tvInfo;
   if (typeof opts.clockHour12 === 'function') clockHour12Fn = opts.clockHour12;
   if (typeof opts.inputNames === 'function') inputNamesFn = opts.inputNames;
+  else if (opts.inputNames && typeof opts.inputNames === 'object') {
+    var namesMap = opts.inputNames;
+    inputNamesFn = function () { return namesMap; };
+  }
   if (typeof opts.signalInfo === 'function') signalInfoFn = opts.signalInfo;
   if (opts.stateDir) stateDir = opts.stateDir;
   if (opts.pageFile) { pageFile = opts.pageFile; pageHash = null; }
@@ -203,30 +208,24 @@ function formatContext(dims) {
   if (!pic || typeof pic !== 'object') return '';
   var parts = [];
   if (pic.input && pic.input !== 'default') {
+    var raw = String(pic.input);
     var imap = inputNamesFn() || {};
-    var label = imap[pic.input] || imap[String(pic.input).toLowerCase()];
+    var m = /^hdmi[_-]?(\d+)(?:_[a-z0-9]+)?$/i.exec(raw);
+    var key = m ? 'hdmi' + m[1] : raw.toLowerCase();
+    var label = imap[raw] || imap[key];
     if (!label) {
-      var m = /^hdmi[_-]?(\d+)$/i.exec(String(pic.input));
       if (m) label = 'HDMI ' + m[1];
-      else if (/^comp/i.test(String(pic.input))) label = 'Component';
-      else if (/^av/i.test(String(pic.input))) label = 'AV';
-      else if (/^dtv|^atv|^tv/i.test(String(pic.input))) label = 'Live TV';
-      else label = String(pic.input);
+      else if (/^comp/i.test(raw)) label = 'Component';
+      else if (/^av/i.test(raw)) label = 'AV';
+      else if (/^dtv|^atv|^tv/i.test(raw)) label = 'Live TV';
+      else if (/^gallery$/i.test(raw)) label = 'Gallery';
+      else if (/^usb/i.test(raw)) label = 'USB';
+      else label = raw;
     }
     parts.push(label);
   }
   if (pic.dynamicRange) {
-    var dr = String(pic.dynamicRange);
-    var hdrMap = {
-      sdr: 'SDR',
-      hdr: 'HDR',
-      hdr10: 'HDR10',
-      hlg: 'HLG',
-      dolbyHdr: 'Dolby Vision',
-      dolbyVision: 'Dolby Vision',
-      technicolorHdr: 'Technicolor HDR'
-    };
-    var hdr = hdrMap[dr] || dr.toUpperCase();
+    var hdr = names.dynamicRange(String(pic.dynamicRange)).display;
     if (hdr) parts.push(hdr);
   }
   return parts.join(' \u00b7 ');
