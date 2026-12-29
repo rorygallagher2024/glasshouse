@@ -13,8 +13,18 @@
  */
 var crypto = require('crypto');
 var toBuffer = require('./util').toBuffer;
-var drm = require('./iptv-drm');
-var catchup = require('./iptv-catchup');
+/** @type {typeof import('./iptv-drm') | null} */
+var drmMod = null;
+function getDrm() {
+  if (!drmMod) drmMod = require('./iptv-drm');
+  return drmMod;
+}
+/** @type {typeof import('./iptv-catchup') | null} */
+var catchupMod = null;
+function getCatchup() {
+  if (!catchupMod) catchupMod = require('./iptv-catchup');
+  return catchupMod;
+}
 
 // ---------------------------------------------------------------- limits
 
@@ -169,7 +179,7 @@ M3uReader.prototype.line = function (line) {
   if (/^#EXTM3U/i.test(t)) {
     this.seenHeader = true;
     var a = parseAttrs(t.slice(7));
-    this.catchupHeader = catchup.headerOf(a);
+    this.catchupHeader = getCatchup().headerOf(a);
     var guides = [a['url-tvg'], a['x-tvg-url'], a['tvg-url']].filter(Boolean).join(',');
     if (guides) {
       var self = this;
@@ -212,7 +222,7 @@ M3uReader.prototype.line = function (line) {
   }
   if (/^#KODIPROP:/i.test(t)) {
     var to = this.pending ? (this.pending.props = this.pending.props || {}) : (this.props = this.props || {});
-    drm.addProp(to, t);
+    getDrm().addProp(to, t);
     // Any licence setting lib/iptv-drm does not read stays as before: protected, by a system this TV cannot play.
     if (/license_(key|type)|drm/i.test(t)) to.drmish = true;
     // Before #EXTINF as after it, as the DRM properties are.
@@ -264,11 +274,11 @@ function catchupOf(e, url, header) {
   var attrs = e.attrs || {};
   delete e.attrs;
   if (e.drm || e.headers || e.unsupported || e.radio) return;
-  var conf = catchup.fromAttrs(attrs, header, url);
+  var conf = getCatchup().fromAttrs(attrs, header, url);
   if (!conf) return;
   e.catchup = JSON.stringify(conf);
-  e.archive = catchup.daysOf(conf);
-  if (catchup.hasOwn(attrs)) e.catchupOwn = true;
+  e.archive = getCatchup().daysOf(conf);
+  if (getCatchup().hasOwn(attrs)) e.catchupOwn = true;
 }
 
 /*
@@ -279,16 +289,16 @@ function catchupOf(e, url, header) {
  * Kodi's inputstream.adaptive does.
  */
 function dashOf(e, url) {
-  var props = e.props, conf = props ? drm.fromProps(props) : null;
+  var props = e.props, conf = props ? getDrm().fromProps(props) : null;
   delete e.props;
-  var dash = drm.isDash(url, props);
+  var dash = getDrm().isDash(url, props);
   if (!conf) {
     if (props && props.drmish) e.drm = true;
     else if (dash && !/\.mpd(?:[?#]|$)/i.test(url)) e.dash = '{"mpd":1}';
     return;
   }
   // Widevine has no licence address in the stream, as PlayReady and ClearKey can: none set, none to ask.
-  if (conf.drm === 'unsupported' || (conf.drm === 'widevine' && !conf.license) || drm.isHls(url, props) ||
+  if (conf.drm === 'unsupported' || (conf.drm === 'widevine' && !conf.license) || getDrm().isHls(url, props) ||
       (!dash && /\.(ts|mp4|mkv|flv|aac|mp3)(?:[?#]|$)/i.test(url))) {
     e.drm = true;
     return;

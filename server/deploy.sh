@@ -14,12 +14,13 @@
 # Neither needs anything on this computer beyond bash and its standard tools,
 # which Git Bash on Windows has, and neither needs the TV to reach the internet.
 #
-# Usage: ./deploy.sh <tv-ip> [--no-persist] [--telnet] [--app|--no-app]
+# Usage: ./deploy.sh <tv-ip> [--no-persist] [--telnet] [--app|--no-app] [--compact]
 #   --no-persist  skip the boot hook, so the server does not come back after
 #                 the TV restarts
 #   --telnet      use telnet even when SSH works
 #   --app         add the dashboard app to the TV's home screen
 #   --no-app      leave the home screen alone
+#   --compact     compact tvweb.js, lib/*.js and i18n JSONs with Terser (needs npm ci)
 # By default a first install adds the app and an update leaves the home screen
 # as it is, so re-deploying never puts back an app removed from the Server tab.
 
@@ -45,6 +46,7 @@ for a in "$@"; do
     --telnet)     FORCE_TELNET=1 ;;
     --app)        APP_MODE=yes ;;
     --no-app)     APP_MODE=no ;;
+    --compact)    GLASSHOUSE_COMPACT=1 ;;
     -*)           echo "unknown option: $a" >&2; exit 2 ;;
     *)            TV="$a" ;;
   esac
@@ -163,7 +165,7 @@ done
 cp "$DIR/50-tvweb.sh" "$WORK/b/50-tvweb.sh"
 chmod +x "$WORK/b/bin/homerelay" "$WORK/b/bin/libglasshouse-keys.so"
 if [ "${GLASSHOUSE_COMPACT:-0}" = 1 ]; then
-  node "$DIR/../scripts/compact-server.js" "$WORK/b/lib"
+  node "$DIR/../scripts/compact-server.js" "$WORK/b"
 fi
 # From a git clone, the commit the server is built from, which it shows after
 # its version as 0.80.1+55e51e5. Dirty means uncommitted changes under server/
