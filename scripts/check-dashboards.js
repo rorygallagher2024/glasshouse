@@ -7442,14 +7442,41 @@ async function visitHomeInternetTv(browser, base, problems) {
     const bandBefore = await bandUp();
     await page.mouse.click(640, 300);
     await page.waitForSelector(bandBefore ? '#player:not(.band)' : '#player.band', { timeout: 3000 }).catch(() => fail('a click no longer shows or hides the banner'));
-    // The pointer moved shows it, but not the little that pressing OK moves it.
-    if (await bandUp()) await key(13);
-    await page.waitForSelector('#player:not(.band)');
+    // Put away with Back or OK, the banner stays away however far the pointer moves.
+    for (const [code, name] of [[461, 'Back'], [13, 'OK']]) {
+      if (!await bandUp()) await key(13);
+      await page.waitForSelector('#player.band');
+      await key(code);
+      await page.waitForSelector('#player:not(.band)');
+      await page.mouse.move(900, 500);
+      await page.mouse.move(640, 300);
+      await page.waitForTimeout(100);
+      if (await bandUp()) fail('the pointer brought back the banner closed with ' + name);
+    }
+    // Gone by itself, it is shown by the pointer moved, but not by the little that pressing OK moves it.
+    const bandGone = async () => {
+      if (!await bandUp()) await key(13);
+      await page.waitForSelector('#player:not(.band)', { timeout: 8000 });
+    };
+    await bandGone();
     await page.mouse.move(644, 303);
     await page.waitForTimeout(100);
     if (await bandUp()) fail('a shake of the pointer showed the banner');
     await page.mouse.move(760, 300);
     await page.waitForSelector('#player.band', { timeout: 3000 }).catch(() => fail('moving the pointer did not show the banner'));
+    await bandGone();
+    // With Glasshouse Bar over the player the page still hears of the pointer, which is the bar's until it closes.
+    const under = on => page.evaluate(on => {
+      if (on) document.hasFocus = () => false; else delete document.hasFocus;
+      window.dispatchEvent(new Event(on ? 'blur' : 'focus'));
+    }, on);
+    await under(true);
+    await page.mouse.move(900, 300);
+    await page.waitForTimeout(100);
+    if (await bandUp()) fail('the pointer over Glasshouse Bar showed the banner under it');
+    await under(false);
+    await page.mouse.move(1020, 300);
+    await page.waitForSelector('#player.band', { timeout: 3000 }).catch(() => fail('the pointer did not show the banner once Glasshouse Bar had closed'));
     if (await bandUp()) await key(13);
     // The Guide button is the page's to act on under webOS 2 alone.
     await key(458);
