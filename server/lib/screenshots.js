@@ -85,7 +85,7 @@ function setEnabled(on, cb) {
 function savedNotice() {
   return dashboardToken
     ? msg('srv.remoteKeys.screenshotSavedTools', 'Screenshot saved. Open Screenshots in the Glasshouse TV app, or Tools in the web dashboard.')
-    : msg('srv.remoteKeys.screenshotSavedTV', 'Screenshot saved. Open Glasshouse → System → Screenshots.');
+    : msg('srv.remoteKeys.screenshotSavedTV', 'Screenshot saved. Open Glasshouse \u2192 System \u2192 Screenshots.');
 }
 
 function finishSwitchOff() {
