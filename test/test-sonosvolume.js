@@ -92,6 +92,7 @@ var monitor = {
 var events = { onEvent: null, subscribe: function (target, onEvent) { this.onEvent = onEvent; this.target = target; return { stop: function () { events.onEvent = null; }, reconnect: function () { events.again++; events.paused = false; }, pause: function () { events.paused = true; } }; }, again: 0, paused: false, target: null };
 var driver = { volume: sonos.volume, setVolume: sonos.setVolume, setRelativeVolume: sonos.setRelativeVolume, setMute: sonos.setMute,
   subscribe: function (target, onEvent) { return events.subscribe(target, onEvent); }, cecStep: sonos.cecStep };
+var address;
 var levels, first, muted, lost, on, paired; // first: a level read before any key
 function start() {
   bar = { id: ID, volume: 20, mute: 0, delay: 20, gone: false, status: 200 };
@@ -101,7 +102,8 @@ function start() {
   monitor.there = false; monitor.following = false;
   paired = { host: '192.168.1.6', id: ID };
   sonos.forget();
-  speakerBar.init({ cecVolume: cec, device: monitor, networkVolume: networkVolume, subscription: FakeSub, enabled: function () { return on; },
+  address = '192.168.1.5';
+  speakerBar.init({ address: function () { return address; }, cecVolume: cec, device: monitor, networkVolume: networkVolume, subscription: FakeSub, enabled: function () { return on; },
     setLevel: function (l, m, quiet) { (quiet ? first : levels).push(l); }, muted: function (l, sonos) { muted.push(l); assert.strictEqual(sonos, true, 'said to be a Sonos, which LG shows no mute icon for'); }, lost: function () { lost++; } });
   networkVolume.init({ driverFor: function (target) { assert(target && target.host); return driver; }, subscription: FakeSub, target: function () { return paired; } });
   speakerBar.refresh();
@@ -444,7 +446,6 @@ step('without a CEC log the Linux monitor takes over from a soundbar that does n
     setTimeout(function () {
       assert.strictEqual(speakerBar.networkActive(), false);
       assert.strictEqual(monitor.following, true);
-      assert.strictEqual(lost, 0, 'the volume is still followed');
       monitor.onLevel({ level: 19, muted: false });
       assert.strictEqual(speakerBar.level(), 19);
       bar.gone = false;
@@ -458,6 +459,109 @@ step('without a CEC log the Linux monitor takes over from a soundbar that does n
       }, networkVolume.RETRY_MS);
     }, 5000);
   }, 1000);
+});
+
+// Many soundbars take the TV's keys over CEC and report nothing back.
+[true, false].forEach(function (linux) {
+  step('one that says nothing over CEC is taken back at a volume key, from ' + (linux ? 'the Linux monitor' : 'the CEC log'), function (next) {
+    start();
+    if (linux) monitor.there = true;
+    speakerBar.powerChanged('Active');
+    output('external_arc');
+    audioSays({});
+    setTimeout(function () {
+      if (!linux) cec.log = true;
+      bar.gone = true;
+      networkVolume.step(1);
+      setTimeout(function () {
+        assert.strictEqual((linux ? monitor : cec).following, true);
+        assert.strictEqual(lost, linux ? 1 : 0, 'LG\'s bar is back, with no level to draw');
+        audioSays({});
+        setTimeout(function () {
+          audioSays({ cause: 'volumeUp' });
+          setTimeout(function () {
+            assert.strictEqual(speakerBar.networkActive(), false, 'still gone');
+            bar.gone = false;
+            setTimeout(function () {
+              audioSays({ cause: 'volumeUp', volume: 7 });
+              setTimeout(function () {
+                assert.strictEqual(speakerBar.networkActive(), true);
+                assert.strictEqual((linux ? monitor : cec).following, false);
+                audioSays({}); // the state the TV gives a new subscriber
+                setTimeout(function () { assert.strictEqual(speakerBar.level(), 20); next(); }, 500);
+              }, 500);
+            }, networkVolume.RETRY_MS);
+          }, 5000);
+        }, networkVolume.RETRY_MS);
+      }, 5000);
+    }, 1000);
+  });
+});
+
+[true, false].forEach(function (linux) {
+  step('once it can be reached the soundbar is taken back and its level read with no key pressed, from ' + (linux ? 'the Linux monitor' : 'the CEC log'), function (next) {
+    var other = linux ? monitor : cec;
+    start();
+    if (linux) monitor.there = true;
+    else cec.log = true;
+    bar.gone = true;
+    speakerBar.powerChanged('Active');
+    output('external_arc');
+    networkVolume.step(1);
+    setTimeout(function () {
+      assert.strictEqual(other.following, true);
+      asked = [];
+      setTimeout(function () {
+        assert(asked.length >= 3 && asked.length <= 8, 'asked less and less often: ' + asked.length);
+        speakerBar.powerChanged('Suspend');
+        asked = [];
+        setTimeout(function () {
+          assert.deepEqual(asked, [], 'and not in standby');
+          bar.gone = false;
+          bar.volume = 34;
+          speakerBar.powerChanged('Active');
+          setTimeout(function () {
+            assert.strictEqual(speakerBar.networkActive(), true);
+            assert.strictEqual(other.following, false);
+            audioSays({}); // the state the TV gives a new subscriber
+            setTimeout(function () {
+              assert.strictEqual(speakerBar.level(), 34);
+              assert.deepEqual(levels.filter(function (l) { return l >= 0; }), [], 'known, and not drawn');
+              next();
+            }, 500);
+          }, 15000);
+        }, 300000);
+      }, 240000);
+    }, 5000);
+  });
+});
+
+['the Linux monitor', 'the CEC log', 'no CEC at all'].forEach(function (other) {
+  step('the level is read as soon as the TV has its network, with no key pressed and nothing drawn, with ' + other, function (next) {
+    start();
+    if (other === 'the Linux monitor') monitor.there = true;
+    if (other === 'the CEC log') cec.log = true;
+    address = '169.254.3.4';
+    bar.gone = true;
+    speakerBar.powerChanged('Active');
+    output('external_arc');
+    audioSays({});
+    setTimeout(function () {
+      assert.strictEqual(speakerBar.level(), null);
+      bar.gone = false;
+      bar.volume = 42;
+      address = '192.168.1.5';
+      setTimeout(function () {
+        setTimeout(function () {
+          assert.strictEqual(speakerBar.networkActive(), true);
+          assert.strictEqual(speakerBar.level(), 42);
+          assert.deepEqual(levels.filter(function (l) { return l >= 0; }), []);
+          asked = [];
+          setTimeout(function () { assert.deepEqual(asked, [], 'once'); next(); }, 60000);
+        }, 200);
+      }, 2300);
+    }, 5000);
+  });
 });
 
 step('a soundbar given up on is asked at once when told that it can be', function (next) {
@@ -474,6 +578,25 @@ step('a soundbar given up on is asked at once when told that it can be', functio
       setTimeout(function () { assert.deepEqual(first, [33]); next(); }, 500);
     }, 5000);
   }, 1000);
+});
+
+step('a sign-in renewed after the monitor took over gives the volume back without a key', function (next) {
+  start();
+  monitor.there = true;
+  bar.gone = true;
+  speakerBar.powerChanged('Active');
+  output('external_arc');
+  networkVolume.step(1);
+  setTimeout(function () {
+    assert.strictEqual(monitor.following, true);
+    bar.gone = false;
+    speakerBar.retryNetwork();
+    setTimeout(function () {
+      assert.strictEqual(speakerBar.networkActive(), true);
+      assert.strictEqual(monitor.following, false);
+      next();
+    }, 500);
+  }, 5000);
 });
 
 step('opposite steps waiting for a write both get an answer without another write', function (next) {

@@ -834,8 +834,18 @@ function detectRemotes(cb) {
     cb({ auto: remoteDetect.autoSelected(found, Date.now()), detected: found.remotes });
   });
 }
-// The Sonos soundbar connected on the Audio tab, or null.
+/** @type {typeof import('./lib/bose')} */
+var boseDriver = require('./lib/bose');
+/** @type {typeof import('./lib/bosesetup')} */
+var boseSetup = require('./lib/bosesetup');
+if (!CLI_MODE) {
+  boseSetup.init({ file: __dirname + '/bose.json', ready: speakerBar.retryNetwork, waiting: speakerBar.checkNetwork,
+    changed: function () { remoteKeys.soundSystemChanged(); } });
+}
+// The soundbar connected on the Audio tab, a Bose before a Sonos, or null.
 function pairedSoundbar() {
+  var boseBar = boseSetup.target();
+  if (boseBar) return boseBar;
   return CONFIG.sonos && CONFIG.sonos.id ? CONFIG.sonos : null;
 }
 // Set up screenshot settings before the remote keys start following them.
@@ -952,7 +962,7 @@ volumeOverlay.init({ luna: luna, lunaUrgent: lunaTransport.callUrgent, stateDir:
   style: remoteKeys.speakerOverlayStyle,
   surfaceTone: function () { return glasshouseHome ? glasshouseHome.surfaceTone() : 'graphite'; },
   installApp: function (action, cb) { tvApp(action, cb, 'inputbar-app'); } });
-// The remote's volume keys go to a paired Sonos through lib/homerelay. Not on webOS 2 and 3, where it is Home's.
+// The remote's volume keys go to a paired soundbar through lib/homerelay. Not on webOS 2 and 3, where it is Home's.
 var relayTakesVolume = parseInt(String(telemetry.detectWebosVersion() || ''), 10) >= 5;
 /** @type {typeof import('./lib/sonosevents')} */
 var sonosEvents = require('./lib/sonosevents');
@@ -960,8 +970,8 @@ sonosEvents.init({ config: CONFIG });
 var sonos = require('./lib/sonos');
 var sonosDriver = { volume: sonos.volume, setVolume: sonos.setVolume, setRelativeVolume: sonos.setRelativeVolume,
   setMute: sonos.setMute, subscribe: sonosEvents.subscribe, cecStep: sonos.cecStep };
-networkVolume.init({ driverFor: function () { return sonosDriver; }, subscription: lunaTransport.Subscription, target: pairedSoundbar });
-speakerBar.init({ device: cecDevice, cecVolume: cecVolume, networkVolume: networkVolume, subscription: lunaTransport.Subscription,
+networkVolume.init({ driverFor: function (target) { return target.make === 'bose' ? boseDriver : sonosDriver; }, subscription: lunaTransport.Subscription, target: pairedSoundbar });
+speakerBar.init({ address: require('./lib/util').localAddress4, device: cecDevice, cecVolume: cecVolume, networkVolume: networkVolume, subscription: lunaTransport.Subscription,
   setLevel: function (level, muted, quiet, network) {
     remoteKeys.setSpeakerVolume(level, null, muted, quiet);
     homerelay.wantVolume(relayTakesVolume && speakerBar.networkActive());
@@ -1381,7 +1391,11 @@ homerelay.init({
   onVolume: function (dir) {
     // The TV and remotebuttons never see these.
     anyKeyPressed(dir > 0 ? 115 : 114);
-    if (!screensavers.volumeKeyTaken()) networkVolume.step(dir);
+    if (screensavers.volumeKeyTaken()) return;
+    if (speakerBar.networkActive()) return networkVolume.step(dir);
+    // Taken as the soundbar was given up on: back to the TV, which sends it over CEC.
+    speakerBar.checkNetwork();
+    doControl('volumeStep', dir);
   }
 });
 
@@ -1735,6 +1749,7 @@ updater.init({
 var pictureOn = false;
 // Off since the picture was last on: a screen saver ending is not a wake.
 var pictureOffSince = true;
+var firstPicture = true;
 function pictureOnChanged(raw) {
   var state = (raw && typeof raw === 'object') ? (raw.raw || raw.state || raw) : raw;
   var mapped = power.mapState(state);
@@ -1744,7 +1759,13 @@ function pictureOnChanged(raw) {
   if (on && !pictureOn && pictureOffSince) {
     pictureOffSince = false;
     updateAsk.onWake();
+    // Its sign-in first, which the read needs. The server's own start has renewed it already.
+    var bar = pairedSoundbar();
+    if (!firstPicture && bar && bar.onWake) bar.onWake();
+    firstPicture = false;
     networkVolume.woke();
+    // With no network yet, or no Internet to renew the sign-in over, the keys are the TV's from the first.
+    speakerBar.checkNetwork();
   }
   pictureOn = on;
 }

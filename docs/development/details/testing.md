@@ -281,7 +281,11 @@ No dashboard response contains a token.
 `test-bose.js` runs the Bose driver against a simulated soundbar: nothing is sent
 before the certificate is checked, one connection carries every request and the
 soundbar's own changes and is made again when it is lost, and a soundbar that
-refuses a step is read and set instead.
+refuses a step is read and set instead. It also goes through
+`lib/networkvolume.js`, with the sign-in coming late, and with the real
+`lib/cecdevice.js` as on a C1: with no token, with one that runs out and with a
+soundbar out of reach as the TV wakes, the CEC reader runs and the volume keys
+are the TV's before any is pressed.
 
 `test-sonos.js` simulates soundbar responses to check local addresses, device
 identity, TV input formats, optional controls and setting readback. It rejects
@@ -291,9 +295,9 @@ Reads check the soundbar's identity once a minute and a change every time.
 When opposite steps cancel in the queue, both requests finish without another
 write. It is read once at the start, then only after a volume key the TV sent and
 only over ARC, until the level settles. A soundbar that does not answer has its
-level cleared and is left alone for a while, with the CEC log used meanwhile
-where there is one, from the level the soundbar last confirmed, until it answers
-again. `test-cecvolume.js` checks that each key then shows, and that a report
+level cleared and is left alone for a while, with the CEC log or the Linux
+monitor used meanwhile where there is one, from the level the soundbar last
+confirmed, until it answers again, also where it reports nothing over CEC. `test-cecvolume.js` checks that each key then shows, and that a report
 behind the keys does not take the bar back. The first press after the TV wakes is
 retried once if unanswered. Leaving ARC before the failure cancels the retry.
 Home Assistant is given the

@@ -18,6 +18,7 @@ var util = require('../server/lib/util');
 var bose = require('../server/lib/bose');
 var networkVolume = require('../server/lib/networkvolume');
 var speakerBar = require('../server/lib/speakerbar');
+var cecDevice = require('../server/lib/cecdevice');
 
 console.log('Running test-bose.js ...');
 
@@ -305,6 +306,165 @@ step('through the shared volume control: presses, changes in the app, and the si
       next();
     }, 1000);
   }, 200);
+});
+
+/*
+ * The TV as a C1 is: no CEC log, but the Linux monitor (the real lib/cecdevice.js, with its
+ * helper's bytes made up here). state.token: whether the sign-in gives one.
+ */
+function onC1(state, log) {
+  var tv = {level: null, relay: false, readers: 0, child: null};
+  function Subscription(uri, payload, app, handlers) {
+    if (uri.indexOf('getSystemSettings') >= 0) tv.output = handlers.message;
+    else tv.audio = handlers.message;
+  }
+  Subscription.prototype.start = Subscription.prototype.stop = function () {};
+  cecDevice.init({pathsReady: function () { return true; }, probe: function (done) { done('Q'); },
+    changed: speakerBar.refresh, launch: function () {
+      var child = tv.child = new EventEmitter();
+      child.stdout = new EventEmitter();
+      child.stdin = new EventEmitter();
+      child.stdin.end = function () { tv.readers--; };
+      tv.readers++;
+      return child;
+    }});
+  target.accessToken = function () { return state.token ? target.token : null; };
+  networkVolume.init({driverFor: function () { return bose; }, target: function () { return state.unchosen ? null : target; }, subscription: Subscription});
+  speakerBar.init({networkVolume: networkVolume, device: cecDevice, subscription: Subscription,
+    enabled: function () { return true; }, cecVolume: log || {hasLog: function () { return false; }},
+    // As tvweb.js has the volume keys taken from the TV.
+    setLevel: function () { tv.relay = speakerBar.networkActive(); },
+    following: function (on) { tv.relay = on && speakerBar.networkActive(); }});
+  cecDevice.detect();
+  speakerBar.powerChanged('Active');
+  speakerBar.refresh();
+  tv.output({settings: {soundOutput: 'external_arc'}});
+  if (tv.audio) tv.audio({volumeStatus: {volume: 60, soundOutput: 'external_arc'}});
+  tv.reports = function (level) { tv.child.stdout.emit('data', util.toBuffer('L' + String.fromCharCode(level), 'binary')); };
+  tv.byCec = function (why) {
+    assert.strictEqual(tv.readers, 1, why + ': the CEC reader runs');
+    assert.strictEqual(tv.relay, false, why + ': the keys are the TV\'s');
+    assert.strictEqual(speakerBar.networkActive(), false, why);
+  };
+  tv.byNetwork = function (why) {
+    assert.strictEqual(tv.readers, 0, why + ': no CEC reader');
+    assert.strictEqual(tv.relay, true, why + ': the keys are taken');
+    assert.strictEqual(speakerBar.networkActive(), true, why);
+  };
+  tv.done = function () { speakerBar.stop(); cecDevice.stop(); assert.strictEqual(tv.readers, 0); };
+  return tv;
+}
+
+step('the TV on with no token to use: CEC from the first key, and the network once there is one', function (next) {
+  var state = {token: false}, tv = onC1(state);
+  tv.byCec('no network at the start');
+  assert.strictEqual(sockets.length, 0);
+  tv.reports(18);
+  assert.strictEqual(speakerBar.level(), 18);
+  setTimeout(function () {
+    tv.reports(19);
+    tv.byCec('and it stays so');
+    assert.strictEqual(speakerBar.level(), 19);
+    state.token = true;
+    speakerBar.retryNetwork();
+    setTimeout(function () {
+      tv.byNetwork('signed in');
+      assert.strictEqual(speakerBar.level(), 21);
+      tv.done();
+      next();
+    }, 500);
+  }, 60000);
+});
+
+step('a token that runs out with no Internet to renew it goes over to CEC before a key is pressed', function (next) {
+  var state = {token: true}, tv = onC1(state);
+  setTimeout(function () {
+    tv.byNetwork('signed in');
+    state.token = false;
+    speakerBar.checkNetwork();
+    tv.byCec('run out');
+    tv.reports(22);
+    assert.strictEqual(speakerBar.level(), 22);
+    tv.done();
+    next();
+  }, 500);
+});
+
+step('a soundbar out of reach as the TV wakes goes over to CEC before a key is pressed, and comes back', function (next) {
+  var tv = onC1({token: true});
+  setTimeout(function () {
+    tv.byNetwork('at first');
+    speakerBar.powerChanged('Suspend');
+    bar.gone = true;
+    speakerBar.powerChanged('Active');
+    networkVolume.woke();
+    setTimeout(function () {
+      tv.byCec('not reached');
+      bar.gone = false;
+      setTimeout(function () {
+        tv.reports(23); // a key, over CEC
+        setTimeout(function () {
+          tv.byNetwork('reached again');
+          tv.done();
+          next();
+        }, 500);
+      }, networkVolume.RETRY_MS);
+    }, 2000);
+  }, 500);
+});
+
+step('a TV with LG\'s CEC log hands over to it the same way, going on from the level last known', function (next) {
+  var log = {following: 0, hasLog: function () { return true; }, keySeen: function () { return false; },
+    start: function (opts) { this.following++; this.from = opts.from; }, stop: function () { this.following--; }};
+  var state = {token: true}, tv = onC1(state, log);
+  setTimeout(function () {
+    tv.byNetwork('signed in');
+    assert.strictEqual(log.following, 0);
+    state.token = false;
+    speakerBar.checkNetwork();
+    assert.strictEqual(log.following, 1);
+    assert.deepEqual(log.from, {level: 21, step: 1, muted: false});
+    assert.strictEqual(tv.relay, false);
+    assert.strictEqual(tv.readers, 0, 'the Linux monitor is not used beside the log');
+    state.token = true;
+    speakerBar.retryNetwork();
+    setTimeout(function () {
+      tv.byNetwork('signed in again');
+      assert.strictEqual(log.following, 0);
+      tv.done();
+      next();
+    }, 500);
+  }, 500);
+});
+
+step('another make chosen closes the connection, and choosing the Bose again opens one', function (next) {
+  var state = {token: true}, tv = onC1(state);
+  setTimeout(function () {
+    tv.byNetwork('at first');
+    assert.strictEqual(open, 1);
+    state.unchosen = true;
+    speakerBar.refresh();
+    assert.strictEqual(open, 0, 'closed at once');
+    tv.byCec('none to ask');
+    setTimeout(function () {
+      assert.strictEqual(open, 0, 'and not made again');
+      state.unchosen = false;
+      speakerBar.refresh();
+      setTimeout(function () {
+        tv.byNetwork('chosen again');
+        assert.strictEqual(open, 1);
+        // With a request under way it is closed once that is over.
+        bose.volume(target, function () {});
+        state.unchosen = true;
+        speakerBar.refresh();
+        setTimeout(function () {
+          assert.strictEqual(open, 0, 'closed after the last request');
+          tv.done();
+          next();
+        }, 20000);
+      }, 500);
+    }, 120000);
+  }, 500);
 });
 
 (function run() {

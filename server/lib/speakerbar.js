@@ -45,6 +45,16 @@ var learnedWaitFn = function () { return undefined; };
 var sub = null;
 var arc = false;
 var running = false;
+// A soundbar given up on is asked again after RETURN_MS, then after twice as long
+// each time up to RETURN_MAX_MS, while the TV is on. Past lib/networkvolume's own wait.
+var RETURN_MS = 11000;
+var RETURN_MAX_MS = 60000;
+var returnTimer = null;
+var ADDRESS_MS = 2000;
+/** @type {(function(): (string | null)) | null} */
+var addressFn = null;
+var addressTimer = null;
+var lastAddress = '';
 var checking = false;      // a soundbar is being asked whether it answers again
 var lastMuted = false;
 var lastLevel = -1;        // the receiver's level last handed on over ARC, -1 none
@@ -59,25 +69,32 @@ function clearLevel() {
 }
 
 function networkReady() {
-  return !!networkVolumeLib && !!networkVolumeLib.target() && !networkVolumeLib.isQuiet();
+  return !!networkVolumeLib && networkVolumeLib.isReady();
+}
+
+// The TV's own word of the volume over CEC, which needs no network: LG's log or the Linux monitor, or null.
+function cecSource() {
+  if (cecVolumeLib.hasLog && cecVolumeLib.hasLog()) return cecVolumeLib;
+  return device && device.available() ? device : null;
 }
 
 // A network soundbar while it answers, as only it can be set directly. One that does not is waited for where nothing else gives a level.
 function pickSource() {
   if (networkReady()) return networkVolumeLib;
-  if (cecVolumeLib.hasLog && cecVolumeLib.hasLog()) return cecVolumeLib;
-  if (device && device.available()) return device;
+  var cec = cecSource();
+  if (cec) return cec;
   // With no source available, the log reader waits for the file.
   return networkVolumeLib && networkVolumeLib.target() ? networkVolumeLib : cecVolumeLib;
 }
 
 /*
- * Back to a soundbar that was given up on. Asked at a report over CEC, so only
- * as the volume is used, and before the switch: one still gone would take the
+ * Back to a soundbar that was given up on, whose level is then read and known
+ * before the next key. Asked as time passes, and at a volume key or a report over
+ * CEC, as not every soundbar reports there, and before the switch: one still gone would take the
  * next key and do nothing with it.
  */
 function tryReturnToNetwork() {
-  if (checking || source === networkVolumeLib || !networkReady()) return;
+  if (checking || !running || !arc || source === networkVolumeLib || !networkReady()) return;
   var fallback = source;
   checking = true;
   networkVolumeLib.check(function (ok) {
@@ -86,6 +103,58 @@ function tryReturnToNetwork() {
     stopSource();
     startSource();
   });
+}
+
+// The soundbar can be asked now, as once its sign-in is renewed: not left to the end of a wait, nor to the next report over CEC.
+function retryNetwork() {
+  if (!networkVolumeLib) return;
+  networkVolumeLib.retryNow();
+  // From the shortest wait again, where it is not there quite yet.
+  watchNetworkKeys();
+  tryReturnToNetwork();
+}
+
+// The TV's own address, '' while it has none that reaches the soundbar.
+function networkAddress() {
+  var ip = addressFn();
+  return !ip || /^(0\.|169\.254\.)/.test(ip) ? '' : ip;
+}
+
+// The network came up, or came back: the soundbar's level is read then, for the dashboards too, not at the next key.
+function pollAddress() {
+  var before = lastAddress;
+  lastAddress = networkAddress();
+  if (lastAddress && lastAddress !== before && powered) retryNetwork();
+}
+
+/*
+ * The soundbar may no longer be one to ask, as with its sign-in run out or the
+ * TV awake before its network. Over to CEC now, so the next key is not taken
+ * for a soundbar that cannot be told of it.
+ */
+function checkNetwork() {
+  if (!running) return;
+  if (source !== networkVolumeLib) {
+    if (arc) tryReturnToNetwork();
+  } else if (!networkReady()) {
+    var known = lastLevel;
+    if (!cecSource()) {
+      // Left to the network, with the keys the TV's meanwhile.
+      clearLevel();
+      return lostFn();
+    }
+    stopSource();
+    clearLevel();
+    startSource(known);
+    followingFn(arc);
+    // LG's log goes on from the level as it was; the monitor knows none until a report.
+    if (source === device || known < 0) lostFn();
+  }
+}
+
+// The soundbar was found not to answer. With no CEC to take over, it is left to the next key.
+function networkGone() {
+  if (source === networkVolumeLib && cecSource() && networkVolumeLib.giveUp()) checkNetwork();
 }
 
 // Whether the volume is a network soundbar's to set directly now: over ARC, and answering.
@@ -99,6 +168,24 @@ function networkActive() {
 function startSource(fromLevel) {
   source = pickSource();
   if (arc || source === cecVolumeLib) followSource(fromLevel);
+  watchNetworkKeys();
+}
+
+function watchNetworkKeys() {
+  if (!networkVolumeLib) return;
+  var away = running && arc && source && source !== networkVolumeLib && networkVolumeLib.target();
+  networkVolumeLib.watchKeys(away ? tryReturnToNetwork : null);
+  clearTimeout(returnTimer);
+  if (away && powered) returnLater(RETURN_MS);
+}
+
+function returnLater(ms) {
+  clearTimeout(returnTimer);
+  returnTimer = setTimeout(function () {
+    returnLater(Math.min(ms * 2, RETURN_MAX_MS));
+    tryReturnToNetwork();
+  }, ms);
+  if (returnTimer.unref) returnTimer.unref();
 }
 
 /** @param {number} [fromLevel] */
@@ -106,8 +193,8 @@ function followSource(fromLevel) {
   // soundOutput can still be ARC in Active Standby, even at server startup.
   if (source === device && !powered) return;
   var wait = learnedWaitFn();
-  /** @type {{onLevel: function, learnedWaitMs?: number, from?: {level: number, step: number, muted: boolean}}} */
-  var opts = { onLevel: onReport };
+  /** @type {{onLevel: function, onGone?: function, learnedWaitMs?: number, from?: {level: number, step: number, muted: boolean}}} */
+  var opts = { onLevel: onReport, onGone: networkGone };
   if (typeof wait === 'number') opts.learnedWaitMs = wait;
   if (fromLevel >= 0) opts.from = { level: fromLevel, step: networkVolumeLib.cecStep(), muted: lastMuted };
   source.start(opts);
@@ -116,6 +203,7 @@ function followSource(fromLevel) {
 function stopSource() {
   if (source) source.stop();
   source = null;
+  watchNetworkKeys();
 }
 
 function onReport(r) {
@@ -124,7 +212,10 @@ function onReport(r) {
     if (source === networkVolumeLib && pickSource() !== source) {
       stopSource();
       clearLevel();
-      return startSource(r.confirmed);
+      startSource(r.confirmed);
+      // The monitor knows no level until a report, and there may be none: LG's bar until then.
+      if (source === device) lostFn();
+      return;
     }
     clearLevel();
     return lostFn();
@@ -154,6 +245,7 @@ function setArc(now) {
     if (now) followSource();
     else source.stop();
   }
+  watchNetworkKeys();
   followingFn(now);
 }
 
@@ -163,6 +255,7 @@ function powerChanged(raw) {
   if (networkVolumeLib) networkVolumeLib.powerChanged(on);
   if (powered === on) return;
   powered = on;
+  watchNetworkKeys();
   if (!running || !arc || !device || source !== device) return;
   if (on) return followSource();
   device.stop();
@@ -189,7 +282,7 @@ function outputMessage(r) {
  * opts.muteKey(level, muted): the TV's Mute key, from LG's log, opts.lost(): the sound system stopped
  * answering, opts.learnedWaitMs(): how long a
  * key's level waits for a report once the step is learned, where not
- * lib/cecvolume's own.
+ * lib/cecvolume's own, opts.address(): the TV's IPv4 address, or null.
  */
 function init(opts) {
   opts = opts || {};
@@ -198,6 +291,7 @@ function init(opts) {
   cecVolumeLib = opts.cecVolume || null;
   networkVolumeLib = opts.networkVolume || null;
   device = opts.device || null;
+  addressFn = opts.address || null;
   SubscriptionCtor = opts.subscription || null;
   setLevelFn = typeof opts.setLevel === 'function' ? opts.setLevel : function () {};
   enabledFn = typeof opts.enabled === 'function' ? opts.enabled : function () { return false; };
@@ -231,6 +325,11 @@ function start() {
   if (running || !cecVolumeLib) return;
   running = true;
   arc = false;
+  if (addressFn && networkVolumeLib) {
+    lastAddress = networkAddress();
+    addressTimer = setInterval(pollAddress, ADDRESS_MS);
+    if (addressTimer.unref) addressTimer.unref();
+  }
   if (SubscriptionCtor) {
     sub = new SubscriptionCtor('com.webos.service.settings/getSystemSettings',
       { category: 'sound', keys: ['soundOutput'], subscribe: true }, null,
@@ -241,6 +340,7 @@ function start() {
 }
 
 function stop() {
+  clearInterval(addressTimer);
   if (sub) { sub.stop(); sub = null; }
   stopSource();
   running = false;
@@ -268,6 +368,14 @@ function level() {
   return lastLevel >= 0 ? lastLevel : null;
 }
 
+// What sets the volume, for a paired soundbar's section: 'network', 'cec', 'other' where the
+// sound goes elsewhere, or 'off' where this setting is.
+function control() {
+  if (!running) return 'off';
+  if (!arc) return 'other';
+  return networkActive() ? 'network' : 'cec';
+}
+
 // What is set in place of the TV's own volume while a network soundbar is: { level, muted }, the level null
 // until it is known. Null where the TV's own is what is set.
 function directVolume() {
@@ -286,7 +394,10 @@ module.exports = {
   keySeen: keySeen,
   level: level,
   networkActive: networkActive,
+  retryNetwork: retryNetwork,
+  checkNetwork: checkNetwork,
   directVolume: directVolume,
+  control: control,
   refresh: refresh,
   stop: stop,
   shutdown: shutdown,

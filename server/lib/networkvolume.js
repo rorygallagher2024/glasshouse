@@ -7,10 +7,13 @@
  *   setVolume(target, level, done)          done(err, { level })
  *   setRelativeVolume(target, delta, done)  done(err, { level }), null where it is not told
  *   setMute(target, muted, done)            done(err)
- *   subscribe(target, onEvent)              optional: onEvent({ level, muted, initial }) for
+ *   subscribe(target, onEvent, onGone)      optional: onEvent({ level, muted, initial }) for
  *                                           each change, level -1 or muted null where not told,
- *                                           initial for the state as it was. Returns
+ *                                           initial for the state as it was; onGone() where the
+ *                                           soundbar is found not to answer. Returns
  *                                           { reconnect(), pause(), stop() }
+ *   ready(target)                           optional: whether it can be asked at all now, as with a
+ *                                           sign-in; without it, always
  *   cecStep                                 the levels one of the TV's keys moves it by over CEC
  *
  * Every call must answer within two seconds or so. A target is { host, id },
@@ -61,7 +64,8 @@ var KEY_CAUSE = /^(volume|mute|unmute)/i;
  *   setVolume: function(any, number, function(any, any=): void): void,
  *   setRelativeVolume: function(any, number, function(any, any=): void): void,
  *   setMute: function(any, boolean, function(any, any=): void): void,
- *   subscribe?: function(any, function(VolumeEvent): void): {reconnect: function(): void, pause: function(): void, stop: function(): void},
+ *   subscribe?: function(any, function(VolumeEvent): void, function(): void=): {reconnect: function(): void, pause: function(): void, stop: function(): void},
+ *   ready?: function(any): boolean,
  *   cecStep: number
  * }} Driver
  */
@@ -87,6 +91,8 @@ var confirmed = -1;          // the level the soundbar last told of, without the
 var pendingLevel = -1;       // a level to set, and then steps to take from it, not yet sent
 var pendingDelta = 0;
 /** @type {boolean | null} */
+/** @type {(function(): void) | null} */
+var onKey = null;            // told of the TV's volume keys while another source is followed
 var pendingMute = null;      // sent before either
 var writing = false;
 var writeCbs = [];           // told once the next write of the level is answered
@@ -118,8 +124,13 @@ function audioMessage(r) {
   var before = last;
   last = now;
   // The first message is the state as it was, not a key.
-  if (!before) return readFirst();
-  if (isKey(before, now, String(now.cause || r.cause || ''))) keyPressed();
+  if (!before) {
+    if (!onKey) readFirst();
+    return;
+  }
+  if (!isKey(before, now, String(now.cause || r.cause || ''))) return;
+  if (onKey) onKey();
+  else keyPressed();
 }
 
 function wait(fn, ms) {
@@ -150,6 +161,21 @@ function answerWrites(cbs, ok) {
 
 function isQuiet(target) {
   return !!target && target === quietTarget && util.monotonicMs() < quietUntil;
+}
+
+// Whether a paired soundbar can be asked now: signed in, and not given up on.
+function isReady(target) {
+  if (!target || isQuiet(target)) return false;
+  var driver = driverFor(target);
+  return !driver.ready || driver.ready(target);
+}
+
+// Left alone for a while, for another source to take over. False where a write under way is to say so itself.
+function giveUp() {
+  var target = targetFn();
+  if (!target || writing || writesWait()) return false;
+  leaveAlone(target);
+  return true;
 }
 
 function writesWait() {
@@ -301,7 +327,7 @@ function flushWrites(target) {
 // The paired soundbar where a write can go to it now, or null.
 function writable() {
   var target = targetFn();
-  return target && !isQuiet(target) ? target : null;
+  return target && isReady(target) ? target : null;
 }
 
 // The level as it will be, drawn at once. One not known yet waits for the soundbar's answer.
@@ -441,13 +467,32 @@ function target() {
 
 // opts.onLevel({ level, muted }) for each level read; a level of -1 where the soundbar did not answer,
 // with confirmed the level it last told of, or -1.
-function start(opts) {
-  stop();
-  onLevel = opts.onLevel;
-  shown = '';
+function followAudio() {
   sub = new SubscriptionCtor('com.webos.service.audio/master/getVolume', { subscribe: true }, null,
     { message: audioMessage, close: function () { last = null; } });
   sub.start();
+}
+
+/*
+ * cb() for each volume key of the TV's while another source gives the levels,
+ * null to stop. A soundbar that reports nothing over CEC would otherwise never
+ * be asked again.
+ */
+function watchKeys(cb) {
+  if (!cb && !onKey) return;
+  if (cb && onKey) { onKey = cb; return; }
+  stop();
+  if (!cb) return;
+  onKey = cb;
+  followAudio();
+}
+
+function start(opts) {
+  stop();
+  onLevel = opts.onLevel;
+  var onGone = opts.onGone || function () {};
+  shown = '';
+  followAudio();
   var curTarget = targetFn();
   if (!sameSoundbar(followed, curTarget)) forgetLevel();
   followed = curTarget;
@@ -455,6 +500,8 @@ function start(opts) {
   if (driver && driver.subscribe) {
     eventSub = driver.subscribe(curTarget, function (ev) {
       if (sameSoundbar(targetFn(), curTarget)) applyUpdate(ev.level, ev.muted, ev.initial);
+    }, function () {
+      if (onLevel && !asleep && sameSoundbar(targetFn(), curTarget)) onGone();
     });
     if (asleep) eventSub.pause();
   }
@@ -463,6 +510,7 @@ function start(opts) {
 function stop() {
   endReads();
   onLevel = null;
+  onKey = null;
   dropWrites();
   last = null;
   if (sub) { sub.stop(); sub = null; }
@@ -481,6 +529,9 @@ module.exports = {
   setMute: setMute,
   woke: woke,
   retryNow: retryNow,
+  isReady: function () { return isReady(targetFn()); },
+  giveUp: giveUp,
+  watchKeys: watchKeys,
   cecStep: cecStep,
   powerChanged: powerChanged,
   isQuiet: function () { return isQuiet(targetFn()); },
