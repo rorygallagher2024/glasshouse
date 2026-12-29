@@ -281,7 +281,7 @@ function localCheckCard(sim, active, writable, custom=false) {
     picture: `<span class="hm-s hm-s-ab ${sim?'ab-full':'ab-ads'}">${connectionPreview(sim,custom)}</span>`,
     on: active, warn: sim, disabled: !writable,
     name: custom?t('pv.customCheck.custom', 'Custom check'):sim?t('pv.connectivity.sim', 'Simulate internet access'):t('pv.connectivity.lg', 'LG check'),
-    desc: custom?t('pv.customCheck.desc', 'Glasshouse checks a public HTTPS address from the TV and reports the result to webOS. The server sees your public IP address.'):sim?t('pv.connectivity.simDesc', 'The TV looks up the LG server address using DNS. Glasshouse answers the check on the TV itself. Apps see the TV as online even when it has no internet access.'):t('pv.connectivity.lgDesc', 'The TV checks its internet connection with an LG server. If the server does not respond, webOS may report that the TV is offline.')
+    desc: custom?t('pv.customCheck.desc', 'Checks a website you choose instead of LG’s server. That site sees your public IP address.'):sim?t('pv.connectivity.simDesc', 'Glasshouse answers the check on the TV itself so apps see the TV as online, even when your router blocks internet access. Still needs DNS for LG’s check address.'):t('pv.connectivity.lgDesc', 'Default. webOS checks an LG server to decide whether the TV is online.')
   });
 }
 
@@ -403,20 +403,22 @@ async function loadLocalCheck(change) {
     const online=n.state==='online' && reachable===true;
     const local=st.enabled && st.ready && st.last && st.recent!==false && online;
     const active=st.enabled && st.ready && online && st.last && !local;
+    const dnsStandby=st.enabled && !custom && st.ready && st.dnsOnly && !st.last && online && !st.error && !busy;
     const checkFailed=custom && st.result && !st.result.ok;
-    const waiting=st.enabled && !st.error && !checkFailed && !local && !active && (st.starting || retrying || st.probing);
-    const unverified=st.enabled && !local && !active && !waiting && !busy;
+    const waiting=st.enabled && !st.error && !checkFailed && !local && !active && !dnsStandby && (st.starting || retrying || st.probing);
+    const unverified=st.enabled && !local && !active && !dnsStandby && !waiting && !busy;
     const status=custom && checkFailed?t('pv.customCheck.failed', 'Custom check failed'):
-      custom && waiting?t('pv.customCheck.checking', 'Checking URL…'):custom && unverified?t('pv.customCheck.unverified', 'Custom check not confirmed'):
-      custom && local?t('pv.customCheck.success', 'Online · custom check'):custom && active?t('pv.customCheck.active', 'Online · custom check enabled'):waiting?t('pv.connectivity.starting', 'Preparing simulation…'):unverified?t('pv.connectivity.unverified', 'Simulation not confirmed'):busy?t('pv.connectivity.checking', 'Checking…'):retrying?t('pv.connectivity.unconfirmed', 'Connection not confirmed'):active?t('pv.connectivity.active', 'Online · simulation enabled'):local?t('pv.connectivity.simulated', 'Online · simulated'):({
+      custom && waiting?t('pv.customCheck.checking', 'Checking URL…'):custom && unverified?t('pv.customCheck.unverified', 'Waiting for a TV check'):
+      custom && local?t('pv.customCheck.success', 'Online · custom check'):custom && active?t('pv.customCheck.active', 'Online · custom check enabled'):dnsStandby?t('pv.connectivity.active', 'Online · simulation enabled'):waiting?t('pv.connectivity.starting', 'Preparing simulation…'):unverified?t('pv.connectivity.unverified', 'Waiting for a TV check'):busy?t('pv.connectivity.checking', 'Checking…'):retrying?t('pv.connectivity.unconfirmed', 'Connection not confirmed'):active?t('pv.connectivity.active', 'Online · simulation enabled'):local?t('pv.connectivity.simulated', 'Online · simulated'):({
       online:t('pv.connectivity.online', 'Online'), ready:t('pv.connectivity.ready', 'Local network only'), offline:t('pv.connectivity.offline', 'Offline'), idle:t('pv.connectivity.idle', 'Disconnected'),
       association:t('pv.connectivity.association', 'Connecting…'), configuration:t('pv.connectivity.configuration', 'Configuring…'), disconnect:t('pv.connectivity.disconnect', 'Disconnecting…'), failure:t('pv.connectivity.failure', 'Connection error')
     }[n.state] || t('pv.connectivity.unknown', 'No data'));
     const when=st.requestedAt?t('pv.connectivity.last', 'Last manual check at {time}', {time:time(st.requestedAt)}):t('pv.connectivity.hint', 'Check the connection status reported to apps.');
     const detail=checkFailed?urlMessage(st.result):custom && st.error && !st.dnsIssue?t('pv.customCheck.unavailable', 'Check unavailable. Check your network settings.'):st.enabled && st.dnsIssue?t('pv.connectivity.dnsError', 'Unable to resolve the LG test address.'):
       st.enabled && st.error?t('pv.connectivity.error', 'Simulation unavailable. Check your network connection.'):
-      waiting?t('pv.connectivity.waiting', 'Waiting for webOS to confirm the connection…'):unverified?t('pv.connectivity.tryAgain', 'webOS has not confirmed the connection. Select “Check now” to try again.'):background?t('pv.connectivity.background', 'webOS is checking the connection in the background.'):when;
-    const mode=custom && (local || active)?'online':waiting || retrying?'retry':unverified?'failed':busy?'unknown':local?'local':active?'active':online?'online':reachable===false?'failed':'unknown';
+      dnsStandby?t('pv.connectivity.dnsStandby', 'This TV checked via DNS without sending a web request. Simulation is ready if webOS sends one.'):
+      waiting?t('pv.connectivity.waiting', 'Waiting for webOS to confirm the connection…'):unverified?t('pv.connectivity.tryAgain', 'webOS has not sent a check to Glasshouse yet. Select “Check now” to test it.'):background?t('pv.connectivity.background', 'webOS is checking the connection in the background.'):when;
+    const mode=custom && (local || active)?'online':dnsStandby?'active':waiting || retrying?'retry':unverified?'failed':busy?'unknown':local?'local':active?'active':online?'online':reachable===false?'failed':'unknown';
     const success=mode==='local' || mode==='online' || mode==='active';
     const result=success?'<span style="color:var(--green)">OK · '+esc(status)+'</span>':
       waiting || unverified || n.state==='ready'?'<span style="color:var(--cand)">'+esc(status)+'</span>':esc(status);
@@ -436,7 +438,8 @@ async function loadLocalCheck(change) {
       st.enabled && st.last?t('pv.customCheck.localOk', 'HTTP 200 · Local response'):
       retrying?t('pv.connectivity.retry', 'Retrying'):
       waiting?t('pv.connectivity.pending', 'In progress…'):
-      st.enabled?t('pv.customCheck.noLocal', 'No local response'):
+      dnsStandby?t('pv.connectivity.dnsNotRequested', 'Not requested (DNS check only)'):
+      st.enabled?t('pv.customCheck.noLocal', 'No request yet'):
       n.http===true?t('pv.customCheck.accepted', 'Accepted by webOS'):
       n.http===false?t('pv.customCheck.noAck', 'Not confirmed'):t('pv.connectivity.unknown', 'No data');
     const extra=pair(responseLabel,responseValue);

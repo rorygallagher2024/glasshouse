@@ -2447,17 +2447,18 @@ function tvCheckRows() {
   var pending = tvCheckWriting || s.pending || s.probing;
   var failed = s.enabled && (s.error || (s.custom && s.result && !s.result.ok));
   var reachable = n.http == null ? n.internet : n.http;
-  var online = n.state === 'online' && reachable === true && (!s.enabled || (s.ready && s.last));
+  var dnsStandby = s.enabled && !s.custom && s.ready && s.dnsOnly && !s.last && n.state === 'online' && reachable === true;
+  var online = n.state === 'online' && reachable === true && (!s.enabled || (s.ready && (s.last || dnsStandby)));
   var retry = n.checking && reachable === false;
   var wait = pending || (!failed && !online && s.starting);
   var value = t('pv.connectivity.unknown', 'No data'), cls = 'st note';
   if (!tvCheckState || wait) {
     value = t('pv.connectivity.checking', 'Checking…');
   } else if (failed) {
-    value = s.custom ? t('pv.customCheck.failed', 'Custom check failed') : t('pv.connectivity.unverified', 'Simulation not confirmed');
+    value = s.custom ? t('pv.customCheck.failed', 'Custom check failed') : t('pv.connectivity.failure', 'Connection error');
     cls = 'st bad';
   } else if (online) {
-    value = mode === 2 ? t('pv.connectivity.simulated', 'Online · simulated') : t('pv.connectivity.online', 'Online');
+    value = dnsStandby ? t('pv.connectivity.active', 'Online · simulation enabled') : mode === 2 ? t('pv.connectivity.simulated', 'Online · simulated') : t('pv.connectivity.online', 'Online');
     cls = 'st good';
   } else if (retry) {
     value = t('pv.connectivity.retry', 'Retrying');
@@ -2466,7 +2467,7 @@ function tvCheckRows() {
     value = t('pv.connectivity.ready', 'Local network only');
     cls = 'st hold';
   } else if (s.enabled && !s.last) {
-    value = s.custom ? t('pv.customCheck.unverified', 'Custom check not confirmed') : t('pv.connectivity.unverified', 'Simulation not confirmed');
+    value = s.custom ? t('pv.customCheck.unverified', 'Waiting for a TV check') : t('pv.connectivity.unverified', 'Waiting for a TV check');
     cls = 'st hold';
   } else if (reachable === false || n.state === 'offline' || n.state === 'idle') {
     value = t('pv.connectivity.offline', 'Offline');

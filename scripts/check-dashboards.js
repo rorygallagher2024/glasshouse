@@ -10144,6 +10144,10 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
     Object.assign(state, { last: false, network: { state: 'online', http: null, internet: true } });
     await page.evaluate(() => loadLocalCheck());
     assert(!/OK/.test(await page.locator('#local-check-result').innerText()), 'online without a local response is not confirmed');
+    state.dnsOnly = true;
+    await page.evaluate(() => loadLocalCheck());
+    assert(/OK/.test(await page.locator('#local-check-result').innerText()), 'DNS-only TV with online status shows simulation ready');
+    state.dnsOnly = false;
     state.last = true;
     await page.evaluate(() => loadLocalCheck());
     assert(/OK/.test(await page.locator('#local-check-result').innerText()), 'general internet status can confirm a local response');
