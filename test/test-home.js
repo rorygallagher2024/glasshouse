@@ -5270,6 +5270,53 @@ step('webOS 11: where sam keeps the refused copy for the rest of the start, Home
   });
 });
 
+step('webOS 11: the input the TV starts on opens Home where sam runs the start copy, with nothing mounted', function (done) {
+  var sysApps = path.join(dir, 'system-apps');
+  var copyDir = path.join(sysApps, LG_HOME);
+  var refusedFile = path.join(dir, 'home-start-copy-refused');
+  var inputApp = function (action, cb) { cb({ ok: true, supported: true, installed: true }); };
+  start({ hideLgHomeAtStart: true }, { webosVersion: '11.2.0', homeInputApp: inputApp, lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group') });
+  if (!fs.existsSync(sysApps)) fs.mkdirSync(sysApps);
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    home.setStartOnHome({ startOnHome: true }, function (s) {
+      assert.ok(s.ok, s.error);
+      // The TV restarts, and sam starts with the copy.
+      home.stop();
+      fs.unlinkSync(appDir);
+      fs.symlinkSync(lgFiles, appDir);
+      tv.samType = 'web';
+      tv.samCategory = JSON.parse(fs.readFileSync(path.join(copyDir, 'appinfo.json'), 'utf8')).appCategory;
+      tv.samFolder = copyDir;
+      lgRunning(false);
+      home.init(lastInit);
+      home.start(function () {
+        assert.ok(!taken(), 'nothing mounted');
+        tv.launched = [];
+        home.openFromInput(function (o) {
+          assert.deepEqual(o, { ok: true, opened: true });
+          assert.deepEqual(tv.launched, [LG_HOME]);
+          // LG's Home in its own place: the page goes on waiting.
+          tv.samFolder = null;
+          tv.launched = [];
+          home.openFromInput(function (lg) {
+            assert.deepEqual(lg, { ok: true, wait: true });
+            // Nor a copy this TV refuses to open (#2242).
+            tv.samFolder = copyDir;
+            fs.writeFileSync(refusedFile, '11.2.0\n');
+            home.openFromInput(function (refused) {
+              assert.deepEqual(refused, { ok: true, wait: true });
+              assert.deepEqual(tv.launched, []);
+              fs.unlinkSync(refusedFile);
+              done();
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 step('webOS 11: tvwebctl --release retires the start copy even when nothing is mounted', function (done) {
   var copyDir = path.join(dir, 'system-apps', LG_HOME);
   start({ hideLgHomeAtStart: true }, { webosVersion: '11.2.0', lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group') });
