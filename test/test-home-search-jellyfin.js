@@ -242,6 +242,26 @@ var tests = [
     });
   },
 
+  function opensAiostreamsWithALinkToTheItemsOwnServer(done) {
+    setUp(['io.github.viren070.aiostreams']);
+    saved(function () {
+      jellyfin.save({ url: OTHER, key: KEY }, function () {
+        calls.lgFails = true;
+        search.find('Dune', function (r) {
+          var office = r.results.filter(function (t) { return t.title === 'Dune Office Cut'; })[0];
+          search.open({ id: office.id, app: 'io.github.viren070.aiostreams' }, function (o) {
+            assert.ok(o.ok);
+            var payload = calls[calls.length - 1].payload;
+            assert.deepEqual(payload, { id: 'io.github.viren070.aiostreams',
+              params: { link: 'aiostreams://item/11111111111111111111111111111111?server=' + encodeURIComponent(OTHER) } });
+            assert.equal(JSON.stringify(payload).indexOf(KEY), -1);
+            done();
+          });
+        });
+      });
+    });
+  },
+
   function offersTheServersTitlesWhenLgDoesNotAnswer(done) {
     setUp(['amazon', 'org.litefin.app']);
     saved(function () {

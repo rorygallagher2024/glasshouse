@@ -515,7 +515,7 @@ function open(body, cb) {
 function openOnJellyfin(app, title, cb) {
   var itemId = title.apps[app];
   console.log('home: search opens ' + app + ' at Jellyfin item ' + itemId);
-  luna('com.webos.applicationManager/launch', { id: app, params: jellyfin.launchParams(itemId, title.title) }, function (r) {
+  luna('com.webos.applicationManager/launch', { id: app, params: jellyfin.launchParams(app, itemId, title.title) }, function (r) {
     if (!r || !r.returnValue) return cb({ ok: false, error: msg('srv.home.launchRefused', 'the TV would not open it') });
     openedFn(app);
     cb({ ok: true });

@@ -97,7 +97,7 @@ If your ad blocker is set to **Everything**, LG's search is blocked and the swit
 
 ??? note "Add your Jellyfin servers"
 
-    Films and series on up to five Jellyfin servers can be in the results. They open in Litefin, which must be on the TV.
+    Films and series on up to five Jellyfin servers can be in the results. They open in Litefin or AIOStreams, one of which must be on the TV; AIOStreams must be a version that opens links.
 
     1. In Jellyfin's dashboard, make a key under **API keys**.
     2. On the **Home** tab, under **Search → Jellyfin servers**, enter the server's address, such as `http://192.168.1.10:8096`, and the key.

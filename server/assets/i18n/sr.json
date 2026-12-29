@@ -5195,8 +5195,8 @@
     "from": "Checking the server…"
   },
   "home.jellyfinDesc": {
-    "text": "Filmovi i serije sa ovde sačuvanih Jellyfin servera pridružuju se rezultatima i otvaraju u aplikaciji Litefin direktno na tom naslovu, pa je Litefin potreban na TV-u. Napravite API ključ za svaki server u kontrolnoj tabli Jellyfin-a, pod API ključevi.",
-    "from": "Films and series on the Jellyfin servers saved here join the results, opened in Litefin at the title, so Litefin is needed on the TV. Make an API key for each in Jellyfin’s dashboard, under API keys."
+    "text": "Filmovi i serije sa ovde sačuvanih Jellyfin servera pridružuju se rezultatima i otvaraju u aplikaciji Litefin ili AIOStreams direktno na tom naslovu, pa je jedna od njih potrebna na TV-u; AIOStreams mora biti verzija koja otvara linkove. Napravite API ključ za svaki server u kontrolnoj tabli Jellyfin-a, pod API ključevi.",
+    "from": "Films and series on the Jellyfin servers saved here join the results, opened in Litefin or AIOStreams at the title, so one of them is needed on the TV; AIOStreams must be a version that opens links. Make an API key for each in Jellyfin’s dashboard, under API keys."
   },
   "home.jellyfinFull": {
     "text": "Sačuvan je najveći dozvoljeni broj servera. Uklonite jedan da biste dodali drugi.",
@@ -5207,8 +5207,8 @@
     "from": "API key"
   },
   "home.jellyfinNoApp": {
-    "text": "Litefin nije instaliran na ovom TV-u, pa se ništa sa ovih servera ne prikazuje u Pretrazi. Prvo instalirajte Litefin na TV.",
-    "from": "Litefin isn’t installed on this TV, so nothing from these servers shows in Search. Install Litefin on the TV first."
+    "text": "Ni Litefin ni AIOStreams nisu instalirani na ovom TV-u, pa se ništa sa ovih servera ne prikazuje u Pretrazi. Prvo instalirajte jednu od tih aplikacija na TV.",
+    "from": "Neither Litefin nor AIOStreams is installed on this TV, so nothing from these servers shows in Search. Install one of them on the TV first."
   },
   "home.jellyfinNoUrl": {
     "text": "Prvo unesite adresu servera.",

@@ -23,7 +23,7 @@ var util = require('./util');
 var keyed = require('./keyedrequest');
 
 // The Jellyfin apps that open an item from its id, by app id.
-var APPS = { 'org.litefin.app': true };
+var APPS = { 'org.litefin.app': true, 'io.github.viren070.aiostreams': true };
 var MAX_RESULTS = 24;
 var TIMEOUT_MS = 6000;
 var MAX_BODY = 1024 * 1024;
@@ -182,6 +182,7 @@ function entries(base, reply) {
       var copy = {};
       Object.keys(e).forEach(function (k) { copy[k] = e[k]; });
       copy.app = app;
+      if (app === 'io.github.viren070.aiostreams') copy.itemId = 'aiostreams://item/' + e.itemId + '?server=' + encodeURIComponent(base);
       out.push(copy);
     });
   });
@@ -209,7 +210,8 @@ function entry(base, item) {
 function handles(app) { return APPS.hasOwnProperty(app); }
 
 // What the app is launched with to open the item.
-function launchParams(itemId, title) {
+function launchParams(app, itemId, title) {
+  if (app === 'io.github.viren070.aiostreams') return { link: itemId };
   return { itemId: itemId, title: String(title || '') };
 }
 
