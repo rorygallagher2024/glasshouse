@@ -323,7 +323,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
           '<span class="chev" data-step="1">+</span>' +
           '</div>';
         meter = '<div class="meter"><div class="meter-fill" style="width:' + pct + '%"></div></div>';
-      } else {
+      } else if (it.id !== 'screenOff') {
+        // It opens a page or a window of LG's. Screen off acts at once.
         right = '<div class="val-wrap"><span class="chev">\u203a</span></div>';
       }
       html += '<div class="' + cls + '" data-i="' + i + '">' +

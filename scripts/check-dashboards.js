@@ -423,6 +423,9 @@ async function visitSettingsBarLong(browser, base, problems) {
       };
       const all = document.querySelectorAll('.row').length;
       if (all !== 17) out.push('rows: ' + all);
+      // An arrow says that a row opens something: LG Settings does, Screen off acts at once.
+      const arrows = [...document.querySelectorAll('.row')].slice(-2).map(r => r.querySelectorAll('.chev').length).join();
+      if (arrows !== '0,1') out.push('arrows: ' + arrows);
       for (const key of [40, 38]) {
         for (let i = 0; i <= all; i++) {
           document.dispatchEvent(new KeyboardEvent('keydown', { keyCode: key }));
@@ -926,6 +929,8 @@ async function visitSettingsBarControls(browser, base, problems) {
     const preview = page.locator('#sb-sample [data-control]');
     const order = await preview.evaluateAll(rows => rows.map(row => row.dataset.control));
     if (order.join(',') !== 'contrast,screenOff,lgSettings') fail('preview order: ' + order);
+    const arrows = await preview.evaluateAll(rows => rows.map(row => row.querySelectorAll('b').length).join());
+    if (!/,0,1$/.test(arrows)) fail('preview arrows: ' + arrows);
     // As tall as its three controls, over a picture that keeps its own height.
     const sizes = await page.evaluate(() => {
       const list = document.getElementById('sb-sample'), last = list.lastElementChild.getBoundingClientRect();
