@@ -500,6 +500,65 @@ async function visitOverlayAnimations(browser, base, problems) {
   }
 }
 
+// The card of a Home Assistant tile, on the bar and on Glasshouse Home: with Animations on it slides in once, and is not run again as it is redrawn.
+async function visitHaCardAnimations(browser, base, problems) {
+  const tiles = [{ id: 'light.desk', domain: 'light', label: 'Desk Lamp', state: 'on', active: true, adjustable: true, pct: 65, valueText: '65%', subText: '' }];
+  await Promise.all([true, false].flatMap(animate => ['habar', 'home'].map(async view => {
+    const fail = m => problems.push('Animations ' + (animate ? 'on' : 'off') + ', card on ' + view + ': ' + m);
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    page.on('pageerror', e => fail(e.message));
+    const layout = { rows: ['ha'], order: { app: [], ha: [] }, hidden: { app: [], ha: [] }, hiddenRows: [], channels: [], hintSeen: true, searchHintSeen: true, haRow: true, animateOverlays: animate };
+    await page.route('**/api/**', route => {
+      const at = new URL(route.request().url()).pathname, reply = json => route.fulfill({ json });
+      if (at === '/api/ha/bar/state') return reply({ ok: true, configured: true, animate, tiles });
+      if (at.endsWith('/act')) return reply({ ok: true, tile: tiles[0] });
+      if (at === '/api/home/catalogue') return reply({ ok: true, layout, layoutVersion: 1, haBarAvailable: true, haBarCount: 1, apps: [], devices: [], channels: [], sources: { channels: 0 }, order: { app: [], ha: [] } });
+      if (at.startsWith('/api/home/')) return reply({ ok: true, layout, layoutVersion: 1 });
+      return reply({});
+    });
+    await page.addInitScript(() => {
+      window.__runs = 0;
+      document.addEventListener('animationstart', e => { if (e.animationName === 'haCardIn') window.__runs++; });
+    });
+    try {
+      await page.goto(base + '/assets/' + view + '.html');
+      await page.waitForSelector(view === 'home' ? '.tile.ha.focus' : 'body.on #row .tile');
+      if (view === 'home') await page.waitForSelector('#ha-card-look', { state: 'attached' });
+      // Under the card the bar is gone: down off the screen with Animations on, at once without.
+      if (view === 'habar') await page.evaluate(() => {
+        const bar = document.getElementById('bar');
+        window.__bar = [];
+        const look = () => { const c = getComputedStyle(bar); window.__bar.push({ y: Math.round(new DOMMatrix(c.transform).m42), v: c.visibility }); requestAnimationFrame(look); };
+        look();
+      });
+      for (let opened = 1; opened <= 2; opened++) {
+        await page.evaluate(() => { window.__bar = []; });
+        await page.keyboard.down('Enter');
+        await page.waitForSelector('#haCard.open', { timeout: 4000 });
+        await page.keyboard.up('Enter');
+        await page.waitForTimeout(350);
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('ArrowDown');
+        await page.waitForTimeout(100);
+        const seen = await page.evaluate(() => { const r = document.getElementById('haCard').getBoundingClientRect(); return { runs: window.__runs, x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; });
+        if (seen.runs !== (animate ? opened : 0)) fail('it slid in ' + seen.runs + ' times after opening ' + opened);
+        if (seen.x !== 960 || Math.abs(seen.y - 540) > 1) fail('it rests at ' + seen.x + ', ' + seen.y);
+        const barWent = async (what, at) => {
+          const bar = await page.evaluate(() => window.__bar.splice(0)), ys = [...new Set(bar.filter(b => b.v === 'visible').map(b => b.y))], last = bar[bar.length - 1];
+          if (last.v !== at) fail('with the card ' + what + ' the bar is ' + last.v);
+          if (animate ? ys.length < 4 : ys.length > 1) fail('as the card was ' + what + ' the bar went through ' + ys.join());
+        };
+        if (view === 'habar') await barWent('opened', 'hidden');
+        // Let go as well: Home takes no other Back while one is down.
+        await page.evaluate(() => { for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { keyCode: 461, bubbles: true })); });
+        await page.waitForSelector('#haCard.open', { state: 'detached', timeout: 2000 });
+        await page.waitForTimeout(350);
+        if (view === 'habar') await barWent('closed', 'visible');
+      }
+    } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
+  })));
+}
+
 // More controls than the drawer has room for: the one in focus is always wholly on screen.
 async function visitSettingsBarLong(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
@@ -11374,7 +11433,7 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
-    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },

@@ -67,6 +67,16 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 /* The entity card (ha-card.css) over a darker screen, in the bar's place: the panel lets a little of what is behind it through. */
 #shade.card-open{height:1080px;background:rgba(0,0,0,.6)}
 #shade.card-open~#head,#shade.card-open~#bar{visibility:hidden}
+/* With Animations on the bar goes down off the screen as the card comes up, and is back as it closes. A gradient does not fade into a colour, so the two shades are laid over each other. */
+.slides #shade{height:1080px;background:none}
+.slides #shade:before,.slides #shade:after{content:'';position:absolute;left:0;right:0;bottom:0;-webkit-transition:opacity .24s ease-out;transition:opacity .24s ease-out}
+.slides #shade:before{height:460px;background:-webkit-linear-gradient(top,rgba(0,0,0,0),rgba(0,0,0,.82));background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.82))}
+.slides #shade:after{height:1080px;background:rgba(0,0,0,.6);opacity:0}
+.slides #shade.card-open:before{opacity:0}
+.slides #shade.card-open:after{opacity:1}
+.slides #shade.card-open~#head{opacity:0;-webkit-transition:opacity .18s ease-out,visibility 0s .18s;transition:opacity .18s ease-out,visibility 0s .18s}
+.slides #shade.card-open~#bar{-webkit-transform:translateY(330px);transform:translateY(330px);
+  -webkit-transition:-webkit-transform .24s cubic-bezier(.4,0,.2,1),visibility 0s .24s;transition:transform .24s cubic-bezier(.4,0,.2,1),visibility 0s .24s}
 
 /* The dock stays still while the same composited row moves inside it. */
 #bar{overflow:hidden;border-radius:52px;background:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
@@ -122,7 +132,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .tone-black #row .tile.focus.dom-cover .meter-fill{background:#b4adff}
 </style>
 <!-- ?r=2: the card files were once held a day (lib/routes.js), so a new address leaves an old copy behind. -->
-<link rel="stylesheet" href="/assets/ha-card.css?r=2">
+<link rel="stylesheet" href="/assets/ha-card.css?r=3">
 </head>
 <body>
 <div id="shade"></div>
