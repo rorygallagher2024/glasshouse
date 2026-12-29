@@ -12035,10 +12035,6 @@
     "text": "Zaista obrisati kolačiće za reklame?",
     "from": "Really clear ad cookies?"
   },
-  "pv.customCheck.accepted": {
-    "text": "Prihvatio webOS",
-    "from": "Accepted by webOS"
-  },
   "pv.customCheck.active": {
     "text": "Na mreži · prilagođena provera omogućena",
     "from": "Online · custom check enabled"
@@ -12095,10 +12091,6 @@
     "text": "URL za proveru povezanosti",
     "from": "Connectivity check URL"
   },
-  "pv.customCheck.lgHttp": {
-    "text": "HTTP odgovor · LG",
-    "from": "HTTP response · LG"
-  },
   "pv.customCheck.localHttp": {
     "text": "HTTP odgovor · Glasshouse",
     "from": "HTTP response · Glasshouse"
@@ -12110,10 +12102,6 @@
   "pv.customCheck.lookup": {
     "text": "Nije moguće razrešiti prilagođeni domen.",
     "from": "Could not resolve the custom domain."
-  },
-  "pv.customCheck.noAck": {
-    "text": "Nije potvrđeno",
-    "from": "Not confirmed"
   },
   "pv.customCheck.noLocal": {
     "text": "Nema lokalnog odgovora",

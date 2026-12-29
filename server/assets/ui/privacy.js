@@ -429,20 +429,18 @@ async function loadLocalCheck(change) {
       (busy || !st.writable?' disabled':'')+'>'+(busy?esc(t('pv.connectivity.running', 'Check in progress')):esc(t('pv.connectivity.check', 'Check now')))+'</button></div>';
     const info=q('local-check-info');
     const pair=(title,value)=>pvRow(esc(title),'','<span style="font-variant-numeric:tabular-nums">'+esc(value)+'</span>');
+    const showHttp=n.http===true || n.http===false || busy || retrying || waiting;
     const diagnostics=pvRow(esc(t('pv.connectivity.manager', 'Network state')),local && !custom?esc(t('pv.connectivity.local', 'Glasshouse answered locally. This result does not confirm internet access.')):'',badge(n.state?n.state.toUpperCase():t('pv.connectivity.unknown', 'No data'),n.state==='ready'?'warn':n.state==='online'?'good':'idle'))
-      +pair(t('pv.connectivity.http', 'webOS HTTP check'),busy?t('pv.connectivity.pending', 'In progress…'):retrying?t('pv.connectivity.retry', 'Retrying'):waiting?t('pv.connectivity.pending', 'In progress…'):n.http===true?t('pv.connectivity.passed', 'Passed'):n.http===false?t('pv.connectivity.failed', 'Failed'):t('pv.connectivity.unknown', 'No data'));
-    const responseLabel=custom?t('pv.customCheck.https', 'HTTPS response'):
-      st.enabled?t('pv.customCheck.localHttp', 'HTTP response · Glasshouse'):t('pv.customCheck.lgHttp', 'HTTP response · LG');
-    const responseValue=busy || st.probing?t('pv.connectivity.pending', 'In progress…'):
+      +(showHttp?pair(t('pv.connectivity.http', 'webOS HTTP check'),busy?t('pv.connectivity.pending', 'In progress…'):retrying?t('pv.connectivity.retry', 'Retrying'):waiting?t('pv.connectivity.pending', 'In progress…'):n.http===true?t('pv.connectivity.passed', 'Passed'):t('pv.connectivity.failed', 'Failed')):'');
+    const extra=!st.enabled?'':pair(
+      custom?t('pv.customCheck.https', 'HTTPS response'):t('pv.customCheck.localHttp', 'HTTP response · Glasshouse'),
+      busy || st.probing?t('pv.connectivity.pending', 'In progress…'):
       custom?urlMessage(st.result) || (waiting?t('pv.customCheck.checking', 'Checking URL…'):'—'):
-      st.enabled && st.last?t('pv.customCheck.localOk', 'HTTP 200 · Local response'):
+      st.last?t('pv.customCheck.localOk', 'HTTP 200 · Local response'):
       retrying?t('pv.connectivity.retry', 'Retrying'):
       waiting?t('pv.connectivity.pending', 'In progress…'):
       dnsStandby?t('pv.connectivity.dnsNotRequested', 'Not requested (DNS check only)'):
-      st.enabled?t('pv.customCheck.noLocal', 'No request yet'):
-      n.http===true?t('pv.customCheck.accepted', 'Accepted by webOS'):
-      n.http===false?t('pv.customCheck.noAck', 'Not confirmed'):t('pv.connectivity.unknown', 'No data');
-    const extra=pair(responseLabel,responseValue);
+      t('pv.customCheck.noLocal', 'No request yet'));
     refreshConnectionDetails();
     if(info._lastHtml!==diagnostics+extra) {info.innerHTML=diagnostics+extra;info._lastHtml=diagnostics+extra;}
     if(row._lastLocalHtml!==html || write) {
