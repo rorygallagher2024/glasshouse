@@ -513,6 +513,13 @@ function handleAppsAndOverlaysRoute(req, res, u, pathname) {
         send(res, 200, JSON.stringify({ ok: haCameraModule.restart(String(body.token || '')) }));
       });
     }
+    if (pathname === '/api/hacamera/size') {
+      if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));
+      return readJsonBody(req, res, function (body) {
+        var sized = haCameraModule.resize(String(body.token || ''), body.full === true);
+        send(res, 200, JSON.stringify(sized ? { ok: true, video: sized.video } : { ok: false }));
+      });
+    }
     // Asked for by Glasshouse Home, with no card yet and so no token.
     if (pathname === '/api/hacamera/warm') {
       if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));
