@@ -13,6 +13,8 @@ var NOT_HANDLED = null;
 var SETUP_PENDING = null;
 /** @type {typeof import('./appdns') | null} */
 var appDnsModule = null;
+/** @type {typeof import('./network') | null} */
+var networkModule = null;
 var applyHaConfig = null;
 var changesHaConnection = null;
 var madeOnTv = null;
@@ -117,6 +119,7 @@ function init(ctx) {
   if (ctx.NOT_HANDLED !== undefined) NOT_HANDLED = ctx.NOT_HANDLED;
   if (ctx.SETUP_PENDING !== undefined) SETUP_PENDING = ctx.SETUP_PENDING;
   if (ctx.appDnsModule !== undefined) appDnsModule = ctx.appDnsModule;
+  if (ctx.networkModule !== undefined) networkModule = ctx.networkModule;
   if (ctx.applyHaConfig !== undefined) applyHaConfig = ctx.applyHaConfig;
   if (ctx.changesHaConnection !== undefined) changesHaConnection = ctx.changesHaConnection;
   if (ctx.madeOnTv !== undefined) madeOnTv = ctx.madeOnTv;
@@ -820,6 +823,46 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
       appDnsModule.setAppDns(body && body.id, body && body.servers, function (r) {
         send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
       });
+    });
+  }
+
+  // Whole-TV DNS configuration (lib/network.js). Separate from per-app DNS.
+  // Kept off READ_ROUTES: network configuration stays closed to read-only tokens.
+  if (pathname === '/api/network/dns' && req.method === 'GET') {
+    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: msg('srv.dns.unavailable', 'DNS settings are unavailable') }));
+    return networkModule.getStatus(function (r) {
+      r = r || { ok: false };
+      r.writable = !!config.allowControl;
+      send(res, r.ok ? 200 : 500, JSON.stringify(r));
+    });
+  }
+
+  if (pathname === '/api/network/dns/dismiss' && req.method === 'POST') {
+    if (!config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: msg('srv.dns.unavailable', 'DNS settings are unavailable') }));
+    return send(res, 200, JSON.stringify(networkModule.dismissCriticalError()));
+  }
+
+  if ((pathname === '/api/network/dns' || pathname === '/api/network/dns/automatic') && req.method === 'POST') {
+    if (!config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: msg('srv.dns.unavailable', 'DNS settings are unavailable') }));
+    return readJsonBody(req, res, function (body) {
+      body = body || {};
+      var done = function (r) {
+        var code = r && r.ok ? 200 : (r && r.busy ? 409 : 400);
+        send(res, code, JSON.stringify(r));
+      };
+      if (pathname === '/api/network/dns/automatic' || body.mode === 'automatic') {
+        return networkModule.restoreAutomaticDns(done);
+      }
+      if (body.mode === 'custom' || Array.isArray(body.servers) || typeof body.servers === 'string') {
+        return networkModule.setCustomDns(body.servers, done);
+      }
+      send(res, 400, JSON.stringify({ ok: false, error: msg('srv.dns.badMode', 'specify mode automatic or custom with servers') }));
     });
   }
 

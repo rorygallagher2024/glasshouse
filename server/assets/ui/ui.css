@@ -2833,6 +2833,16 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 .tools-term-empty{padding:48px 20px;text-align:center;color:var(--w50);font-family:'Manrope';font-size:14px}
 
 #disc-screenshots>summary{border-top:0;border-bottom:1px solid var(--w25);padding:0 0 12px;margin-bottom:26px}
+#screenshots-nothere:not([hidden]){display:flex;align-items:center;gap:clamp(24px,4vw,52px);margin:22px 0;padding:clamp(22px,4vw,44px);border:1px solid var(--w25);border-radius:var(--r-md)}
+#screenshots-nothere svg{width:clamp(130px,20%,200px);flex:none;color:var(--w80)}
+#screenshots-nothere h3{font-size:20px;font-weight:500;line-height:1.3;color:var(--w100);margin:0 0 10px}
+#screenshots-nothere p{font-size:15px;line-height:1.5;max-width:58ch;color:var(--w80);margin:4px 0}
+#screenshots-nothere a{display:inline-block;margin-top:10px;font-size:15px;color:var(--w90);text-decoration:underline;text-underline-offset:3px}
+#tools-screenshots .prot-desc{color:var(--w80)}
+@media(max-width:680px){
+  #screenshots-nothere:not([hidden]){flex-direction:column;align-items:flex-start;gap:16px}
+  #screenshots-nothere svg{width:116px}
+}
 .screenshot-storage{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 #screenshots-storage{margin:0;white-space:nowrap}
 #screenshots-message{min-height:1.4em}
@@ -4874,7 +4884,7 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 
 /* Privacy tab: Ad & telemetry blocker and Internet connection cards */
 .pv-ab{margin-bottom:clamp(28px,4vw,42px)}
-.pv-adid-sec[open],#local-check-box[open]{padding-bottom:24px}
+.pv-adid-sec[open],#local-check-box[open],#tv-dns-box[open]{padding-bottom:24px}
 .pv-ab .pv-h:first-child{margin-top:0}
 #pv-adv>.pv-d>summary{font-size:clamp(17px,2vw,20px);padding:15px 0;align-items:center;gap:12px}
 #pv-adv .cur,#srv-adv .cur{white-space:normal;text-align:end;color:var(--w80)}
@@ -4882,6 +4892,8 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 #pv-adv .pv-ab>.pv-h{font-size:clamp(19px,2vw,21px)}
 .pv-cards{max-width:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0 0}
 .pv-cards:has(>[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+.pv-cards.hm-grid-2{grid-template-columns:repeat(2,minmax(0,260px));max-width:534px}
+.pv-adid-rows .pv-row{font-size:14px}
 .pv-cards .ss-card{text-align:start;overflow-wrap:anywhere}
 .pv-cards .ss-thumb{height:88px;aspect-ratio:auto;border:0;background:transparent}
 .pv-cards .ss-card-body{width:100%;padding:0 16px 16px}
@@ -4892,12 +4904,15 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 #ab-off.on{border-color:var(--w70);box-shadow:none}
 #ab-off.on .ss-name{color:var(--w100)}
 [data-theme="light"] .pv-cards .hm-ab-svg,[data-theme="light"] .pv-conn-diagram svg{filter:invert(1) hue-rotate(180deg)}
-#custom-box{margin-top:18px;max-width:680px}
-#custom-box label{display:block;margin-bottom:4px}
-#custom-box .toast-form{flex-wrap:wrap}
-#custom-url{flex:1 1 240px;min-width:0}
+#custom-box,#tv-dns-custom-box{margin-top:18px;max-width:680px}
+#custom-box label,#tv-dns-custom-box label{display:block;margin-bottom:4px}
+#custom-box .toast-form,#tv-dns-custom-box .toast-form{flex-wrap:wrap}
+#custom-url,#tv-dns-input{flex:1 1 240px;min-width:0}
 #custom-current{overflow-wrap:anywhere;margin-top:10px;margin-bottom:0}
-#custom-result:not(:empty){margin-top:8px;margin-bottom:0}
+#custom-result:not(:empty),#tv-dns-result:not(:empty){margin-top:10px;margin-bottom:0}
+.tv-dns-presets{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:10px 0 0}
+.tv-dns-presets .link-btn,#tv-dns-dismiss-wrap .link-btn{margin-top:0}
+#tv-dns-details{margin-top:16px}
 #local-check-row{margin-top:16px}
 .pv-row.pv-conn-status{display:flex;align-items:center;flex-wrap:wrap;gap:12px 24px}
 .pv-conn-diagram{flex:none;display:flex;align-items:center;padding:4px 8px;background:var(--w06);border-radius:var(--r-md)}
@@ -4912,7 +4927,7 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 #ab-table th[scope=row]{text-align:start}
 #ab-table .warn{color:var(--cand)}
 @media(max-width:760px){
-  .pv-cards,.pv-cards:has(>[hidden]){grid-template-columns:1fr;gap:10px}
+  .pv-cards,.pv-cards:has(>[hidden]),.pv-cards.hm-grid-2{grid-template-columns:1fr;gap:10px;max-width:none}
   .pv-cards .ss-card{flex-direction:row;align-items:center}
   .pv-cards .ss-thumb{width:22%;max-width:112px;height:66px}
   .pv-cards .hm-ab-svg{width:100%}

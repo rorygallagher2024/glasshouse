@@ -20,6 +20,8 @@ var asked = null;
 var extraRows = [];
 var reads = [];
 var mode = 'cinema';
+var dimInput = 'hdmi2';
+var dimRange = 'hdr';
 var dir = path.join(os.tmpdir(), 'settingsbar-' + process.pid);
 fs.mkdirSync(dir);
 
@@ -47,7 +49,7 @@ var fakeLgs = {
     reads.push(sections.join());
     cb({
       ok: true,
-      dimensions: { picture: { input: 'hdmi2', dynamicRange: 'hdr', pictureMode: mode } },
+      dimensions: { picture: { input: dimInput, dynamicRange: dimRange, pictureMode: mode } },
       rows: extraRows.concat([
         { id: 'pictureMode', title: 'Picture mode', type: 'choice', value: 'cinema',
           choices: [{ value: 'cinema', label: 'Cinema' }, { value: 'filmMaker', label: 'Filmmaker Mode' }] },
@@ -84,7 +86,7 @@ settingsBar.init({
   wanted: function () { return wanted; },
   on: function () { return tvOn; },
   clockHour12: function () { return true; },
-  inputNames: function () { return { hdmi2: 'Apple TV' }; },
+  inputNames: function () { return { hdmi1: 'PC', hdmi2: 'Apple TV' }; },
   delaysMs: 5
 });
 assert.strictEqual(settingsBar.allowed(), true, 'allowed on webOS 9');
@@ -114,7 +116,7 @@ settingsBar.init({
   wanted: function () { return wanted; },
   on: function () { return tvOn; },
   clockHour12: function () { return true; },
-  inputNames: function () { return { hdmi2: 'Apple TV' }; },
+  inputNames: function () { return { hdmi1: 'PC', hdmi2: 'Apple TV' }; },
   stateDir: dir,
   delaysMs: 5
 });
@@ -296,6 +298,26 @@ assert.deepEqual(st.rows.map(function (r) { return r.id; }), ['screenOff', 'shar
 assert.strictEqual(st.rows[1].step, 1, 'a short range by ones');
 assert.strictEqual(st.rows[2].greyed, true);
 assert.strictEqual(st.context, 'Apple TV · HDR', 'the heading stays');
+dimInput = 'hdmi1_pc';
+dimRange = 'hdrALLM';
+settingsBar.state(function (r) { st = r; });
+assert.strictEqual(st.context, 'PC · HDR · Low latency', 'hdmi1_pc resolves input name and hdrALLM formats cleanly');
+dimInput = 'hdmi3_pc';
+dimRange = 'dolbyHdrALLM';
+settingsBar.state(function (r) { st = r; });
+assert.strictEqual(st.context, 'HDMI 3 · Dolby Vision · Low latency', 'unnamed hdmi3_pc falls back to HDMI 3');
+var liveInputs = { hdmi1: 'PC', hdmi2: 'Apple TV' };
+settingsBar.init({ inputNames: liveInputs });
+dimInput = 'hdmi1_pc';
+dimRange = 'hdrALLM';
+settingsBar.state(function (r) { st = r; });
+assert.strictEqual(st.context, 'PC · HDR · Low latency', 'plain inputNameMap object (as tvweb.js passes) is read');
+liveInputs.hdmi1 = 'Gaming PC';
+settingsBar.state(function (r) { st = r; });
+assert.strictEqual(st.context, 'Gaming PC · HDR · Low latency', 'later updates to inputNameMap are seen');
+liveInputs.hdmi1 = 'PC';
+dimInput = 'hdmi2';
+dimRange = 'hdr';
 assert.strictEqual(lunaCalls.length, 0, 'the sleep timer is not read where it is not shown');
 lgsCalls.length = 0;
 settingsBar.act({ id: 'colorTemperature', value: 'cool50' }, function (r) { res = r; });

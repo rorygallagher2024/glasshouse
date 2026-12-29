@@ -31,6 +31,7 @@ var monotonicMs = util.monotonicMs;
 var runningApps = require('./running');
 var barPress = require('./barpress');
 var timers = require('./timers');
+var names = require('./names');
 var say = require('./say');
 var msg = say.msg;
 
@@ -53,9 +54,9 @@ var PICTURE_GROUPS = ['mode', 'brightness', 'colour', 'clarity', 'motion', 'aspe
 // Colour temperature is a list under another name on TVs older than the slider.
 var OLDER = { colorTemperature: 'whiteBalanceColorTemperature' };
 
-// After a close. Short, as the Input bar's: with 1.2 s it was loaded again 1.7 s
-// after a close (an OLED48C31LA), and a press before that waited for the page.
-var AFTER_CLOSE_MS = 300;
+// After a close. Long enough that switching directly to another bar (500-600 ms)
+// does not collide with a cold preload renderer, while still ready well under 1.5 s.
+var AFTER_CLOSE_MS = 700;
 var AFTER_START_MS = 5000;
 var AFTER_SWITCH_ON_MS = 5000;
 var afterCloseMs = AFTER_CLOSE_MS;
@@ -112,6 +113,8 @@ function ensure() {
   timer = null;
   if (failures >= MAX_FAILURES || running !== false || !compat.loadsAhead(webosVersion)) return;
   if (!offered() || !wantedFn() || !onFn() || !lunaFn) return;
+  var defer = barPress.preloadWait(APP);
+  if (defer > 0) { schedule(defer); return; }
   lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full' }, function (r) {
     if (r && r.returnValue) { failures = 0; return; }
     failures++;
@@ -152,6 +155,10 @@ function init(opts) {
   if (typeof opts.tvInfo === 'function') tvInfoFn = opts.tvInfo;
   if (typeof opts.clockHour12 === 'function') clockHour12Fn = opts.clockHour12;
   if (typeof opts.inputNames === 'function') inputNamesFn = opts.inputNames;
+  else if (opts.inputNames && typeof opts.inputNames === 'object') {
+    var namesMap = opts.inputNames;
+    inputNamesFn = function () { return namesMap; };
+  }
   if (typeof opts.signalInfo === 'function') signalInfoFn = opts.signalInfo;
   if (opts.stateDir) stateDir = opts.stateDir;
   if (opts.pageFile) { pageFile = opts.pageFile; pageHash = null; }
@@ -203,30 +210,24 @@ function formatContext(dims) {
   if (!pic || typeof pic !== 'object') return '';
   var parts = [];
   if (pic.input && pic.input !== 'default') {
+    var raw = String(pic.input);
     var imap = inputNamesFn() || {};
-    var label = imap[pic.input] || imap[String(pic.input).toLowerCase()];
+    var m = /^hdmi[_-]?(\d+)(?:_[a-z0-9]+)?$/i.exec(raw);
+    var key = m ? 'hdmi' + m[1] : raw.toLowerCase();
+    var label = imap[raw] || imap[key];
     if (!label) {
-      var m = /^hdmi[_-]?(\d+)$/i.exec(String(pic.input));
       if (m) label = 'HDMI ' + m[1];
-      else if (/^comp/i.test(String(pic.input))) label = 'Component';
-      else if (/^av/i.test(String(pic.input))) label = 'AV';
-      else if (/^dtv|^atv|^tv/i.test(String(pic.input))) label = 'Live TV';
-      else label = String(pic.input);
+      else if (/^comp/i.test(raw)) label = 'Component';
+      else if (/^av/i.test(raw)) label = 'AV';
+      else if (/^dtv|^atv|^tv/i.test(raw)) label = 'Live TV';
+      else if (/^gallery$/i.test(raw)) label = 'Gallery';
+      else if (/^usb/i.test(raw)) label = 'USB';
+      else label = raw;
     }
     parts.push(label);
   }
   if (pic.dynamicRange) {
-    var dr = String(pic.dynamicRange);
-    var hdrMap = {
-      sdr: 'SDR',
-      hdr: 'HDR',
-      hdr10: 'HDR10',
-      hlg: 'HLG',
-      dolbyHdr: 'Dolby Vision',
-      dolbyVision: 'Dolby Vision',
-      technicolorHdr: 'Technicolor HDR'
-    };
-    var hdr = hdrMap[dr] || dr.toUpperCase();
+    var hdr = names.dynamicRange(String(pic.dynamicRange)).display;
     if (hdr) parts.push(hdr);
   }
   return parts.join(' \u00b7 ');

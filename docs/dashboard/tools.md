@@ -8,19 +8,26 @@ Save a picture of the TV's screen with a button on the remote.
 
 1. Switch on **Take screenshots with a remote key**.
 2. On the [Remote tab](remote.md#remote-keys), set a button to **Screenshot**.
-3. Press it. The TV shows a notice, and the picture appears here.
+3. Press it. Open **System → Screenshots** in the Glasshouse TV app to see the picture.
+
+To see screenshots here on another device, open the dashboard with a Glasshouse [token](../SECURITY.md#the-basics). A password alone won’t show them.
 
 ![Screenshots of Pelagia, Fireworks and Starfield in the Tools gallery](../screenshots/tools-gallery.jpg)
 
-Click a picture to enlarge it. Use the arrows or the left and right keys to move between pictures. Press **Download** to save it. You can also see them on the TV, in the Glasshouse app under **System → Screenshots**.
+Click a picture to enlarge it. Use the arrows or the left and right keys to move between pictures. Press **Download** to save it.
 
 > [!NOTE]
 > Screenshots are deleted when the TV restarts, or when you switch this off. Download any you want to keep.
 
+### Gallery locked on this device
+
+The lock only applies to this dashboard. Screenshots still save on the TV. To unlock the gallery, [set up a dashboard token](../SECURITY.md#a-token) and use it to open Glasshouse in this browser.
+
+![Locked gallery showing where to find screenshots on the TV and how to set up a dashboard token](../screenshots/tools-gallery-locked.png)
+
 ??? note "Good to know"
 
     * A screenshot shows whatever was on the TV, perhaps someone else's viewing.
-    * Seeing them from another device needs a Glasshouse [token](../SECURITY.md#the-basics).
     * The oldest are removed once they take up 32 MiB. To change that, set `"screenshots": { "maxMiB": 64 }` in `/var/lib/tvweb/config.json` and restart Glasshouse.
 
 ## System logs

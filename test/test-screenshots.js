@@ -203,6 +203,18 @@ function checkCleanup() {
   });
   steps.push(function (next) {
     reset();
+    var notice;
+    screenshots.init({ directory: directory, enabled: true, dashboardToken: true,
+      writeSettings: function (patch, cb) { cb(null); },
+      luna: function (uri, payload, cb) { cb({ returnValue: true }); },
+      toast: function (message) { notice = message; }
+    });
+    screenshots.take('capture:DISPLAY:1920x1080');
+    assert.ok(/Tools in the web dashboard/.test(notice));
+    screenshots.setEnabled(false, function () { next(); });
+  });
+  steps.push(function (next) {
+    reset();
     var calls = [], notices = [], finished = false;
     screenshots.init({ directory: directory, enabled: true,
       now: function () { return 123; },
@@ -218,7 +230,7 @@ function checkCleanup() {
     assert.strictEqual(calls[1].uri, 'com.webos.service.tv.capture/executeOneShot');
     assert.deepEqual(calls[1].payload, calls[0].payload);
     calls[1].reply({ returnValue: true });
-    assert.ok(/^Screenshot saved\./.test(notices[0]));
+    assert.strictEqual(notices[0], 'Screenshot saved. Open Glasshouse → System → Screenshots.');
     screenshots.take('capture:VIDEO:960x540');
     assert.strictEqual(calls[2].uri, calls[1].uri, 'remember the legacy service');
     calls[2].reply({ returnValue: false, errorText: 'REFUSED_PERMISSION_DENIED' });

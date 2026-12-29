@@ -78,6 +78,7 @@ var nowPlaying = require('./lib/nowplaying');
 var preload = require('./lib/preload');
 var appDns = require('./lib/appdns');
 var appVpn = require('./lib/appvpn');
+var networkManager = require('./lib/network');
 var appHosts = require('./lib/apphosts');
 var localConnectivity = require('./lib/local-connectivity');
 var doh = require('./lib/doh');
@@ -817,6 +818,7 @@ preload.init({ luna: luna, stateDir: __dirname });
 doh.init({});
 appDns.init({ luna: luna, stateDir: __dirname, doh: doh });
 appVpn.init({ luna: luna });
+networkManager.init({ luna: luna, stateDir: __dirname });
 quickAccess.init({
   luna: luna,
   inputNames: telemetry.inputNameMap,
@@ -837,6 +839,7 @@ function pairedSonos() {
 }
 // Set up screenshot settings before the remote keys start following them.
 screenshots.init({
+  dashboardToken: !!CONFIG.token,
   maxMiB: CONFIG.screenshots && CONFIG.screenshots.maxMiB,
   enabled: !!(CONFIG.screenshots && CONFIG.screenshots.enabled === true),
   luna: luna,
@@ -1904,6 +1907,7 @@ routes.init({
   preload: preload,
   appDns: appDns,
   appVpn: appVpn,
+  networkManager: networkManager,
   quickAccess: quickAccess,
   remoteKeys: remoteKeys,
   remoteDetect: remoteDetect,

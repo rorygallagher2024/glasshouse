@@ -233,6 +233,8 @@ function ensure() {
    * press that opens the Bar loads it.
    */
   if (viaRelay()) return;
+  var defer = barPress.preloadWait(APP);
+  if (defer > 0) { schedule(defer); return; }
   lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full' }, function (r) {
     if (r && r.returnValue) { failures = 0; return; }
     failures++;

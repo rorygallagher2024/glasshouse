@@ -55,8 +55,24 @@ function after(ms, fn) { setTimeout(fn, ms); }
   // A press on any bar ends the wait for all of them.
   barPress.pressed('com.tvweb.habar', 1);
   barPress.seen('com.tvweb.habar', 1);
+  barPress.closed('com.tvweb.habar', 1);
   assert.strictEqual(barPress.reloadAfter(input, 300), 300);
   console.log('  ✓ a bar the TV keeps closing unused waits longer each time, until one is used');
+})();
+
+// 0b. Preloads wait while another bar is opening or settling on screen.
+(function () {
+  var home = 'com.tvweb.homebar', settings = 'com.tvweb.settingsbar', input = 'com.tvweb.inputbar';
+  assert.strictEqual(barPress.preloadWait(settings), 0, 'idle: no preload wait');
+  barPress.pressed(home, 90);
+  assert.strictEqual(barPress.preloadWait(settings), 400, 'defers while another bar launch is pending');
+  assert.strictEqual(barPress.preloadWait(input), 400, 'defers inputbar preload while a bar launch is pending');
+  barPress.seen(home, 90);
+  assert.ok(barPress.preloadWait(settings) >= 100, 'defers briefly while the newly opened bar settles');
+  assert.strictEqual(barPress.preloadWait(home), 0, 'does not defer for the bar already shown');
+  barPress.closed(home, 90);
+  assert.strictEqual(barPress.preloadWait(settings), 0, 'clears once the opened bar closes');
+  console.log('  ✓ preloads defer while another bar is opening or settling');
 })();
 
 // 9. A Home press beside Glasshouse Home names the Home a further press opens. Held, it closes the Bar.

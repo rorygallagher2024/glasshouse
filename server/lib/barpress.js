@@ -57,6 +57,11 @@ var CLOSE_GRACE_MS = 300;
 var DROPPED_WITHIN_MS = 30000;
 var DROPPED_WAIT_MS = 5000;
 var DROPPED_WAIT_MAX_MS = 30000;
+// While another bar is mid-launch or just appeared, hold off spawning a cold
+// Chromium preload renderer so it does not stall the bar on screen (on a C2,
+// a preload firing mid-switch stretched opens from ~80 ms to 400-500 ms).
+var PRELOAD_DEFER_MS = 400;
+var PRELOAD_SETTLE_MS = 600;
 
 var lunaFn = null;
 var retryAt = RETRY_AT_MS;
@@ -236,6 +241,19 @@ function anyShown() {
   return Object.keys(shown).length > 0;
 }
 
+// How long a background preload of app should wait so it does not collide with
+// a bar currently opening or still painting its first frames.
+function preloadWait(app) {
+  if (Object.keys(pending).length > 0) return PRELOAD_DEFER_MS;
+  var now = monotonicMs(), best = 0;
+  Object.keys(shown).forEach(function (other) {
+    if (other === app) return;
+    var left = PRELOAD_SETTLE_MS - (now - shown[other].at);
+    if (left > best) best = left;
+  });
+  return best > 0 ? Math.max(100, Math.ceil(best)) : 0;
+}
+
 module.exports = {
   init: init,
   pressed: pressed,
@@ -246,6 +264,7 @@ module.exports = {
   fresh: fresh,
   loaded: loaded,
   reloadAfter: reloadAfter,
+  preloadWait: preloadWait,
   waiting: waiting,
   anyShown: anyShown
 };

@@ -8,7 +8,9 @@
  * Strict ES5 for node 0.12 on webOS 4.
  */
 var SPINNER = 'glasshouseBarSpinner';
-var DELAY_MS = 220;
+// Warm opens take 60-240 ms on webOS 9 and ~350 ms on webOS 4; 400 ms keeps
+// normal opens spinner-free while still showing feedback on cold/slow launches.
+var DELAY_MS = 400;
 var POLL_MS = 60;
 var MAX_MS = 12000;
 
