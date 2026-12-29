@@ -10131,7 +10131,14 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
     assert(!await page.locator('#local-check-box').evaluate(el => el.open), 'Internet connection should start collapsed');
     await page.locator('#local-check-summary').filter({ hasText: /\S/ }).waitFor();
     await page.locator('#local-check-box > summary').click();
+    await page.locator('#local-check-service').filter({ hasText: '0.0.0.0' }).waitFor();
     await page.waitForSelector('#local-check-lg.on');
+    Object.assign(state, { network: { state: 'online', http: null, internet: true, checking: false } });
+    await page.evaluate(() => loadLocalCheck());
+    assert.strictEqual(await page.locator('#local-check-info .pv-row').count(), 1, 'hide empty HTTP check and LG response rows when http is null');
+    Object.assign(state, { network: { state: 'ready', http: false, checking: false } });
+    await page.evaluate(() => loadLocalCheck());
+    assert.strictEqual(await page.locator('#local-check-info .pv-row').count(), 2, 'show HTTP check row when firmware reports http status');
     await page.locator('#local-check-custom').click();
     await page.waitForSelector('#local-check-custom.on');
     assert.deepStrictEqual(writes.shift(), { customUrl: site });
