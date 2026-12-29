@@ -825,7 +825,7 @@ function renderRemoteMap() {
   const digits = () => {
     if (compact || (!family && !stack.querySelector('.rk-box[data-num] button'))) return '';
     const pad = [1,2,3,4,5,6,7,8,9].map(n => cap('num' + n, String(n)));
-    if (family) pad.push(classic ? cap('',glyph('M5 6h14M5 12h14M5 18h14')) : guide());
+    if (family) pad.push(classic ? cap('programlist',glyph('M5 6h14M5 12h14M5 18h14')) : guide());
     pad.push(cap('num0','0'));
     if (family) pad.push(cap('screenremote','•••'));
     return '<div class="rk-hand-row rk-digits">' + pad.join('') + '</div>';

@@ -46,7 +46,7 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | STB Power | yes (incl. webOS 4) | – | – | MR18 |
 | Live Zoom | yes (incl. webOS 4) | – | – | MR18 |
 | AD | yes (incl. webOS 4) | – | – | – |
-| List / Guide | yes (incl. webOS 4) | – | – | – |
+| List / Guide | yes (incl. webOS 4) | – | – | MR18 |
 | 1 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | 2 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | 3 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |

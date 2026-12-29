@@ -417,11 +417,15 @@
         "screenremote": "measured",
         "teletext": "measured",
         "textoption": "measured",
+        "programlist": "measured",
         "stb": "measured",
         "livezoom": "measured"
       },
+      "labels": {
+        "programlist": "List"
+      },
       "sources": [
-        "OLED65B8SLC, webOS 4.4.3, 29 December 2026: seven MR18 STB Power presses logged as KEY_STB_POWER.",
+        "OLED65B8SLC, webOS 4.4.3, 29 December 2026: the MR18 logged STB Power as KEY_STB_POWER and List as KEY_LIST.",
         "49SK8500PLA, webOS 4.4.3, 26 November 2026: the remote already paired with the TV, reported by the TV as LGE MR18, read from lginput2's NL_BUTTON_CLICK lines in /var/log/messages, pressed one at a time: Netflix (KEY_NETFLIX), Prime Video (KEY_AMAZON) and the microphone (KEY_VOICE)",
         "Guide opened Glasshouse Home's guide and Input opened com.tvweb.inputbar, read from the SAM launch lines, not a button_type line; a number key opened LG's own remoteUserList (Quick Access) overlay, read the same way",
         "The owner confirmed channel up and down are handled; not read from the log, since this TV has no tuned channels and Live TV opens LG Channels instead",

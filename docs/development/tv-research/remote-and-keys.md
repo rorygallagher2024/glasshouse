@@ -988,7 +988,7 @@ confirmed live via `config/setConfigs`:
   `NotAccepted` (skip remaining filters, deliver to foreground app), `1` =
   `Accepted` (consume), `2` = `NextPolicy` (pass to next filter).
 
-## MR18 STB Power (OLED65B8SLC, webOS 4.4.3)
+## MR18 STB Power and List (OLED65B8SLC, webOS 4.4.3)
 
 On 29 December 2026, seven presses of the top-right button appeared in
 `lginput2` as `NL_BUTTON_CLICK` with `remote_type` **LGE MR18** and
@@ -997,3 +997,7 @@ at 1040 (Linux 1032) and Qt `Key_webOS_STBPower` at `0x01200019`.
 The WebOS Global plugin exports that symbol. STB Menu and TV power are
 different buttons. A log entry alone does not establish whether an external
 receiver also gets a direct command from the remote.
+
+The button left of 0 logs `KEY_LIST`. The key table names `IR_KEY_PRLIST`
+at 795 (Linux 787), and the plugin exports `Key_webOS_ProgramList`.
+This is distinct from the MR18's separate Guide button.
