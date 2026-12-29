@@ -55,6 +55,7 @@ The icon shapes come from the [Hearth](https://github.com/rudra-avatar/Hearth) l
 | **App labels** | Shows app names under the icons, and above Glasshouse Bar |
 | **App icons fill the tile** | Icons go right to the edge |
 | **Apps as cards** | Wide cards instead of square icons |
+| **IPTV channels as square icons** | IPTV and radio channels use square icons with their names below, like apps, instead of programme cards |
 | **Card transparency** | How see-through the cards are, up to 90% |
 | **Pulse on the app in focus** | The frame around the highlighted app glows gently |
 | **Picture details** | The picture mode, brightness and signal, such as 4K 120 Hz |
