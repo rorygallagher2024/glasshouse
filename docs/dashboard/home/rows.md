@@ -81,6 +81,7 @@ The card has every control the device offers and its last 24 hours. On a sensor'
     * A temperature sensor and a humidity sensor with matching names, such as `sensor.bedroom_temperature` and `sensor.bedroom_humidity`, share one tile.
     * A camera's picture opens faster because its app gets ready when you highlight the tile. It closes itself after 90 seconds unused.
     * Holding **OK** on a camera arranges the row, as **OK** already opens it.
+    * With a camera open, **OK** switches it between its window and full screen, and **Back** closes it.
     * History longer than 24 hours needs a sensor that Home Assistant keeps long-term statistics for.
 
 ## Search

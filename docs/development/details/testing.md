@@ -140,7 +140,9 @@ including `dev-ruc-ngfts.tv.wiselg.com`, wait for clock sync, then enter the
 table on both address families. AirPlay's MFi key check is skipped, through `/tmp/mfi_key_requested`, only while the table blocks the TV's country's time server: with Everything once the clock is set, not with Ads & telemetry or before the clock, a file left by the daemon gives way to the directory, and switching off removes Glasshouse's folder but leaves one still holding another tool's. Other blockers' sinkholes are carried over
 from a file Glasshouse did not write and from under the table's own `# Kept
 from /etc/hosts` header, including with only TV updates blocked, and stay when
-a tier is switched off while the tier's own names go.
+a tier is switched off while the tier's own names go. It also checks that
+`collectPrivacy` starts independent reads in parallel, coalesces concurrent
+calls and drops in-flight batch attachment after `clearCache`.
 
 Content Store interface and recommendation hosts are blocked on both address
 families only in Everything, before and after clock sync. Tests cover bare
@@ -170,6 +172,15 @@ the resolver to TCP, and an address no longer used is closed.
 `test-appdns-ui.js` runs the Apps tab's renderer for it on Node 8 and later:
 hidden without app sandboxes, a row per app with its servers escaped, the
 editor filled in, and a refused address shown beside the field.
+
+`test-appvpn.js` checks the VPN for apps against a stand-in for GlassTunnel's
+Luna service: nothing asked without GlassTunnel, its profiles and errors as the
+dashboard gets them, a choice passed on, only an `http` or `https` address for new
+files let through, and Home waiting for an app's VPN, but not for long.
+`test-appvpn-ui.js` runs its section of the Apps tab on Node 8 and
+later: hidden without GlassTunnel, states and escaping, an app given a profile,
+GlassTunnel's page opened for new files, and any other kind of address not. The TV app's lists are used with
+the remote's keys in `scripts/check-dashboards.js`.
 
 `test-remotebattery.js` checks LG's `mrcu/getDeviceInfo` responses (numeric
 readings taking precedence over Bluetooth, and stepped `"HIGH"` / `"MID"` /
@@ -307,7 +318,9 @@ skip unavailable outputs in Glasshouse Settings. The Audio browser check
 also verifies that a blocked WOWCAST preference can be cleared.
 `test-audio-output-preference.js` covers hiding unpaired outputs, retaining
 saved unavailable choices, refusing blocked writes and reconnecting a
-paired WOWCAST soundbar when restoring its preference.
+paired WOWCAST soundbar when restoring its preference. `test-lgsettings.js`
+also checks that `collect` reads stores in parallel and skips
+`getSystemSettingDesc` when none of a store's returned rows need descriptions.
 
 `test-picture-times.js` checks picture profiles used at a time of day: from one's time to the next, on each input as it comes on screen, after the TV was off, and never over a picture that is not a saved one or one chosen by hand.
 
@@ -504,11 +517,13 @@ controls until the file is repaired and the server restarted.
 `test-config-unreadable.js` checks that a setting saved while `config.json` cannot be read, as after a hand edit left a trailing comma, is refused and leaves the file as it was, where it used to replace the file with that one setting.
 
 <a id="remote-diagram"></a>
+The STB Power tests in `test-remotekeys.js` and `test-notifications.js` check profile changes, matching the physical press to LG’s setup alert and running the assignment only after a successful dismissal.
+
 The Remote browser check covers three handset shapes and the generic diagram for multiple or unknown remotes. The three buttons at the bottom are checked on the MR18, MR19 and MR20, which share a shape. **Remote layout** hides assignments, survives a redraw and returns to **Buttons** on reload. It hides extra learning without a radio device, keeps the selected card beside the diagram and fits a phone. The check cancels learning Home, checks that the full-screen test flashes AI twice for a voice press and names Play when it is off the diagram, then redirects an already known button to its assignments, learns and names an extra button, finds its press and hold rows in **Buttons**, opens its picker through identification and removes it. It also assigns brightness to Red from the card and checks the changed marker, list entry and brightness controls. Closing a picker shows any changes made while it was open.
 
 `test-remotelearn.js` covers native placements, including places without an action row, which reject a radio-only assignment. It also checks allocation, capacity, renaming and reuse of the four extra slots. `test-remotehid.js` checks sleeping MR24s outside Germany, restore for a learned model, immediate reapplication of the native filter after a reset and Home Assistant press and hold events for a learned extra. `test-backup-parts.js` checks that the learned layout restores before the extra button's press and hold assignments.
 
-`test-remotes.js` checks `lib/remotes.json` and `lib/remotes.js`: every key in the catalogue is one the Remote tab can set with known evidence, every named image exists, names find their remote regardless of prefix or spacing, and off-remote keys fold only when every detected remote is catalogued with a finished list. `test-remotedetect.js` checks `lib/remotedetect.js`: reading the paired remote and `lginput2` presses from the tail of `/var/log/messages` (including classic syslog dates), remembering seen names without addresses, the 30 s cache, input device family hints, and the 30-day automatic selection window.
+`test-remotes.js` checks `lib/remotes.json` and `lib/remotes.js`: List and Guide are both available on the MR18, every key in the catalogue is one the Remote tab can set with known evidence, every named image exists, names find their remote regardless of prefix or spacing, and off-remote keys fold only when every detected remote is catalogued with a finished list. `test-remotedetect.js` checks `lib/remotedetect.js`: reading the paired remote and `lginput2` presses from the tail of `/var/log/messages` (including classic syslog dates), remembering seen names without addresses, the 30 s cache, input device family hints, and the 30-day automatic selection window.
 
 `test-remotelearn.js` checks cancellation, the 20-second limit, digit privacy, native placement, firmware changes, reactivation of a single code, protection against a different model overwriting the layout and export. `test-remotehid.js` checks that observation pauses assigned actions and that a learned button on another Magic Remote can run an existing key's action.
 
@@ -1388,7 +1403,7 @@ before closing each page, so pending stats replies cannot outlive the page.
 
 `test-remote-numberpad.js` checks the five navigation keys, arrow repeats, conflicting assignments, stale confirmations, rollback, restart and a settings backup restored with navigation on. It checks that the five keys still navigate until the switch goes off and the restored presses and holds take effect. `test-remotekeys-ui.js` checks the confirmation list, cancel and the switch in read-only mode.
 
-`test-remotekeys-ui.js` checks the Remote tab's number pad (a press and a hold for each number, Quick Access's hold gone once the press is set, a hold of its own in its place where the TV allows one, and which numbers show for a remote without them) and the Audio tab's volume rows. The Remote folding dashboard check sets a hold through the picker's search and resets every button.
+`test-remotekeys-ui.js` checks the Remote tab's number pad (a press and a hold for each number, Quick Access's hold gone once the press is set, a hold of its own in its place where the TV allows one, and which numbers show for a remote without them), that off-remote buttons sold elsewhere stay hidden while folding and reappear when folding is off, unknown or changed, and the Audio tab's volume rows. The Remote folding dashboard check sets a hold through the picker's search and resets every button.
 
 `test-remote-availability.js` checks the lightweight Remote availability route: Quick Access needs one settings read, remote keys are checked only as a fallback, and neither path collects the Apps catalogue or writes settings.
 

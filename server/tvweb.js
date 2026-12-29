@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.199.0';
+var TVWEB_VERSION = '0.200.1';
 
 var http = require('http');
 var fs = require('fs');
@@ -76,6 +76,7 @@ var tvSpeaker = require('./lib/tvspeaker');
 var nowPlaying = require('./lib/nowplaying');
 var preload = require('./lib/preload');
 var appDns = require('./lib/appdns');
+var appVpn = require('./lib/appvpn');
 var appHosts = require('./lib/apphosts');
 var localConnectivity = require('./lib/local-connectivity');
 var doh = require('./lib/doh');
@@ -815,6 +816,7 @@ servicesModule.init({ stateDir: __dirname, luna: luna,
 preload.init({ luna: luna, stateDir: __dirname });
 doh.init({});
 appDns.init({ luna: luna, stateDir: __dirname, doh: doh });
+appVpn.init({ luna: luna });
 quickAccess.init({
   luna: luna,
   inputNames: telemetry.inputNameMap,
@@ -874,6 +876,11 @@ remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativ
   webosVersion: telemetry.detectWebosVersion(),
   hidraw: !CLI_MODE,
   takeScreenshot: screenshots.take,
+  watchStb: function (on) {
+    if (!notificationState || CLI_MODE) return;
+    notificationState.watchStb(on);
+    remotebuttons.want('stb', on);
+  },
   watchScreenshotKeys: function (on) { remotebuttons.want('screenshots', on); },
   lunaUrgent: lunaTransport.callUrgent,
   colorButtonsSupported: function () { return remotebuttons.findRcuDevices().length > 0; },
@@ -1340,7 +1347,8 @@ var huesync = huesyncTransport.init({
   onAvailableChange: function () { huesyncChanged(); }
 });
 
-var notificationState = notifications.init({ luna: luna });
+var notificationState = notifications.init({ luna: luna,
+  stbAction: remoteKeys.stbAction, runStbAction: remoteKeys.runStbAction });
 
 // ---------------------------------------------------------------- controls
 
@@ -1382,7 +1390,11 @@ homerelay.init({
 });
 
 remotebuttons.init({
-  onPhysicalKey: function (code) { if (!controls.justInjected(code)) remoteKeys.handleScreenshotKey(code); },
+  onPhysicalKey: function (code, name) {
+    if (controls.justInjected(code)) return;
+    if (code === 1021 && /^LGE M-RCU - Builtin /.test(name)) notificationState.stbPress();
+    else remoteKeys.handleScreenshotKey(code);
+  },
   relayHolds: homerelay.holds,
   onButton: function (button, code) {
     if (remoteKeys.wasHandedBack(code)) return;
@@ -1906,6 +1918,7 @@ routes.init({
   services: servicesModule,
   preload: preload,
   appDns: appDns,
+  appVpn: appVpn,
   quickAccess: quickAccess,
   remoteKeys: remoteKeys,
   remoteDetect: remoteDetect,
@@ -2009,6 +2022,7 @@ if (!CLI_MODE) {
 
 if (!CLI_MODE) servicesModule.startEnforcing();
 if (!CLI_MODE) appDns.start();
+if (!CLI_MODE) appVpn.start();
 if (!CLI_MODE) appsModule.syncLauncherPort(CONFIG.port);
 if (!CLI_MODE) pushedApps.start();
 // Discovery carries the icons' address once the server is listening.
@@ -2337,6 +2351,7 @@ function startGlasshouseHome() {
   news.init({ fetchFile: function (url, file, cb) { return fetchLib.fetchLimited(url, file, news.FEED_MAX_BYTES, cb); } });
   glasshouseHome.init({
     pageBrowser: function () { return browsers.chosen(CONFIG); },
+    beforeLaunch: appVpn.beforeLaunch,
     // webOS 11 with the Home key changed: LG's Home stays drawn under Glasshouse Bar unless it is closed.
     lgHomeUnderBar: remoteKeys.nativeHomeBarOn,
     dismissBar: function (cb) { barPress.dismiss(homebar.APP, cb); },

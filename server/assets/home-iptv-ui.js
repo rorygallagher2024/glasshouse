@@ -1488,14 +1488,18 @@
 
     function showBand(stay) {
       if (player.list) return;
+      bandClosed = false;
       renderBand();
       $('player').className = 'band';
       armBandTimer(stay);
       tsPoll();
     }
 
+    // Put away by a key, the band stays away until something other than the pointer shows it.
+    var bandClosed = false;
     function toggleBand() {
       if (/\bband\b/.test($('player').className)) {
+        bandClosed = true;
         clearBand();
         $('player').className = '';
       } else showBand(true);
@@ -3136,7 +3140,7 @@
       // The pointer moved over the picture: the band, to reach its bar and Back to live.
       if (!player.list) {
         if (!player.open || player.digits) return;
-        if (hidden) return showBand(true);
+        if (hidden) return bandClosed ? undefined : showBand(true);
         return armBandTimer(true, contains($('band'), target));
       }
       if (player.pickGroup) return;

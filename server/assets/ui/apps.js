@@ -28,6 +28,7 @@ function setAppsSubView(view) {
   }
   if (appsSubView === 'background' && typeof activeTab !== 'undefined' && activeTab === 'apps') loadApps();
   if (appsSubView === 'addons' && typeof loadAddonsView === 'function') loadAddonsView();
+  if (appsSubView === 'network' && typeof vpnWatch === 'function') vpnWatch();
 }
 
 function updateAppsOverview() {
@@ -380,6 +381,7 @@ function renderAppsPanel() {
   renderInputApps(d);
   renderBackgroundServices(d);
   renderAppDns(d);
+  if (typeof renderAppVpn === 'function') renderAppVpn(d);
   updateAppsOverview();
   renderRemoteKeys(d);
   showRemoteTab();
@@ -1076,13 +1078,13 @@ function renderRemoteKeys(d) {
     if (qa) qa.keys.forEach(k => { if (k.changed && !locked('num' + k.key)) rkFirst['num' + k.key] = true; });
   }
   const anyFirst = Object.keys(rkFirst).length > 0;
+  const folded = !!(rk && rk.remotes && rk.remotes.mode === 'auto');
   // A key only another country's remotes have waits at the end, folded away,
-  // unless it has been changed.
-  const away = allKeys.filter(k => k.elsewhere && !rkFirst[k.key]);
-  const folded = rk && rk.remotes && rk.remotes.mode === 'auto';
+  // unless it has been changed, or left off the page while folding to a known remote.
+  const away = allKeys.filter(k => k.elsewhere && !rkFirst[k.key] && !(folded && k.offRemote));
   // Keys none of the remotes in use has, where the server knows them all (the catalogue); one that is
   // changed stays in sight whatever the remote.
-  const otherRemotes = allKeys.filter(k => k.offRemote && !k.elsewhere && !rkFirst[k.key] && !(folded && rkSet(k)) && !isFKey(k) && !k.numberKey);
+  const otherRemotes = allKeys.filter(k => k.offRemote && (folded || !k.elsewhere) && !rkFirst[k.key] && !(folded && rkSet(k)) && !isFKey(k) && !k.numberKey);
   const fkeys = RK_FKEYS.map(name => allKeys.find(k => k.key === name)).filter(Boolean);
   const placed = new Set(away.concat(otherRemotes, fkeys).map(k => k.key));
   const fold = (g, html) => {
@@ -1148,7 +1150,8 @@ function renderRemoteKeys(d) {
         <span class="ss-pool-name">${esc(o.title)}</span></label>`).join('')}</div></div></div>`;
   // otherRemotes keys are always left out of the groups above. With Display only buttons for
   // your remote on (mode 'auto'), they are dead on the remote in use and left off the page
-  // entirely; off (mode 'all'), they come back here, apart, in case another remote has them.
+  // entirely; off (mode 'all'), they come back under Buttons on other remotes (and Buttons on
+  // remotes sold elsewhere for other countries' keys), in case another remote has them.
   const other = otherRemotes.length && !folded ? `<details class="rk-more"${rkOtherOpen ? ' open' : ''} ontoggle="rkOtherOpen = this.open">
       <summary class="rk-grp">${esc(t('apps.remoteKeys.otherRemotes', 'Buttons on other remotes ({n})', { n: otherRemotes.length }))}</summary>
       <div class="rk-grid">${otherRemotes.map(box).join('')}</div></details>` : '';
@@ -1288,7 +1291,7 @@ function rkHoldChoices(k) {
 
 // What pressing a key can do or, with held, what holding it can.
 function rkKeyChoices(k, held) {
-  const all = rkData.choices.filter(c => (!held || !c.pressOnly) && !(k.unavailableChoices || []).includes(c.id));
+  const all = rkData.choices.filter(c => (!held || !c.pressOnly) && (k.key !== 'stb' || c.id !== 'action:haVoice') && !(k.unavailableChoices || []).includes(c.id));
   const cur = held ? k.hold.id || 'lg' : k.action === 'open' ? k.id : k.action;
   const opt = (value, html, extra) => `<button type="button" class="rk-opt${value === cur ? ' on' : ''}${extra || ''}"
       data-value="${esc(value)}" aria-pressed="${value === cur}" onclick="chooseRemoteKey(this)">${html}</button>`;
@@ -2104,11 +2107,11 @@ function renderAppDns(d) {
   const apps = d.appDns;
   if (!disc) return;
   disc.hidden = !apps;
-  if (q('apps-sub-net')) q('apps-sub-net').hidden = !apps;
+  if (q('apps-sub-net')) q('apps-sub-net').hidden = !apps && !d.appVpn;
   if (typeof syncSubtabs === 'function') syncSubtabs(q('apps-subnav'));
   if (q('apps-kpi-net')) q('apps-kpi-net').hidden = !apps;
   if (!apps) {
-    if (appsSubView === 'network') setAppsSubView('installed');
+    if (appsSubView === 'network' && !d.appVpn) setAppsSubView('installed');
     return;
   }
   const own = a => a.servers.length > 0 || !!a.doh;

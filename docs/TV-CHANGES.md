@@ -52,6 +52,7 @@ Glasshouse makes these again each time the TV starts, and only for the features 
     | Feature | What it does |
     | :-- | :-- |
     | **DNS for one app** | Changes the DNS servers that app sees |
+    | **VPN for apps** | With the separate GlassTunnel app installed, tells it which app uses which of its VPNs. GlassTunnel changes the TV's routes and DNS |
     | **Sound system volume** | Asks the sound system for its volume over HDMI-CEC on supported TVs |
     | **Volume buttons for a Sonos** | On webOS 5 and later, takes the remote's volume buttons before the TV does and changes the soundbar's volume over your network. Every other button still goes to the TV |
     | **[Faster fullscreen switching](experimental.md#faster-fullscreen-switching)** | Shortens the transition for all fullscreen apps until switched off or Glasshouse stops |

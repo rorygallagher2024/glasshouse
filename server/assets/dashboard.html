@@ -2018,7 +2018,7 @@ function redrawIptv() {
 var tvm = { lineup: null, sid: null };
 
 // The list each nested list's Back returns to, and where each list's selection was left.
-var SUB_PARENT = { tvSection: 'tvLineup', homeChannels: 'homeCh' };
+var SUB_PARENT = { tvSection: 'tvLineup', homeChannels: 'homeCh', vpnApps: 'vpn', vpnPick: 'vpn' };
 var subSel = {};
 
 function openList(key) {
@@ -2030,6 +2030,7 @@ function openList(key) {
   sel = back && subSel[key] !== undefined && subSel[key] < rows.length ? subSel[key] : nextRow(firstSel());
   render();
   if (key.indexOf('tv') === 0) tvLoad(key);
+  if (key === 'vpn') vpnLoad();
 }
 
 function tvGet(url, cb) {
@@ -2190,6 +2191,13 @@ function appsRows(d) {
     });
   }
 
+  if (d.appVpn) {
+    r.push(head(t('apps.group.net', 'Network')));
+    r.push({ label: t('apps.vpn', 'VPN for apps'), value: t('tv.apps.launch', 'Open'), cls: 'act opens', act: 'vpnList', key: 'vpn',
+             press: t('tv.home.openList', 'Press OK to open'),
+             hint: t('apps.vpn.desc', 'Give an app a VPN profile, and its VPN is on whenever the app is in front. Each app can have a different one. A profile for only your server\'s network leaves the rest of the TV\'s traffic as it is.') });
+  }
+
   var inst = d.installed || [];
   if (inst.length > 0) {
     r.push(head(t('tv.apps.head.uninstallApplications', 'Uninstall Applications')));
@@ -2290,6 +2298,140 @@ function appsRows(d) {
   return r;
 }
 
+/*
+ * The VPN for apps (lib/appvpn.js), with GlassTunnel installed: the apps that
+ * have one, a list to give one to another app, and the profiles. Files are added
+ * from a phone, on a page of GlassTunnel's own that link is the address of.
+ */
+var vpn = { data: null, error: '', app: '', link: '', linkUntil: 0, timer: null };
+
+function vpnAsk(body, done) {
+  fetch('/api/appvpn?lang=' + I18N.lang(), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' })
+    .then(function (x) { return x.json(); }).then(null, function () { return {}; })
+    .then(function (d) {
+      vpn.error = d.profiles ? '' : sentence(d.error || t('tv.failed', 'That did not work'));
+      if (d.profiles) {
+        // The page takes files once.
+        if (vpn.link && (Date.now() > vpn.linkUntil || (vpn.data && d.profiles.length > vpn.data.profiles.length))) vpn.link = '';
+        vpn.data = d;
+      }
+      done(d);
+    });
+}
+
+function vpnOpen() { return !!sub && sub.indexOf('vpn') === 0; }
+
+// Read again every few seconds while one of its lists is open.
+function vpnLoad() {
+  clearTimeout(vpn.timer);
+  vpnAsk(null, function () {
+    if (!vpnOpen()) return;
+    if (!busy) vpnDraw();
+    vpn.timer = setTimeout(vpnLoad, 3000);
+  });
+}
+
+// The open list drawn again, with the selection on the row it was on, or on at.
+function vpnDraw(at) {
+  var was = at || rows[sel] || {}, next = buildRows(T(), data[T().key]);
+  if (!at && JSON.stringify(next) === JSON.stringify(rows)) return;
+  rows = next;
+  sel = Math.min(sel, rows.length - 1);
+  if (rows[sel].head) sel = nextRow(sel);
+  for (var i = 0; was.act && i < rows.length; i++) if (rows[i].act === was.act && rows[i].key === was.key && rows[i].app === was.app) sel = i;
+  render();
+}
+
+function vpnApps() { return (data.apps && data.apps.installed) || []; }
+function vpnAppTitle(id) {
+  if (!id) return t('apps.vpn.rest', 'All other apps');
+  return (vpnApps().filter(function (a) { return a.id === id; })[0] || { title: id }).title;
+}
+function vpnProfileName(id) {
+  if (!id) return t('apps.vpn.none', 'No VPN');
+  return (vpn.data.profiles.filter(function (p) { return p.id === id; })[0] || { name: t('apps.vpn.gone', 'Deleted profile') }).name;
+}
+
+function vpnAppRow(id, profile) {
+  return { label: vpnAppTitle(id), value: vpnProfileName(profile), cls: profile ? 'on' : 'off',
+           act: vpn.data.writable ? 'vpnList' : null, key: 'vpnPick', app: id, press: t('tv.press.change', 'Press OK to change'),
+           hint: t('apps.vpn.shared', 'While the app in front uses a VPN for all traffic, anything other apps load in the background goes through it too.') };
+}
+
+function vpnProfileRow(p) {
+  var states = { waiting: [t('apps.vpn.waiting', 'Waiting for the VPN server'), 'warn'], connected: [t('apps.vpn.connected', 'Connected'), 'on'],
+                 ready: [t('apps.vpn.ready', 'Ready'), 'off'] };
+  var state = states[p.state] || [t('common.off', 'Off'), 'off'];
+  return { label: p.name, value: state[0], cls: p.error ? 'bad' : state[1], warn: p.error, key: p.id,
+           hint: p.networks.length ? t('apps.vpn.only', 'Only {networks}', { networks: p.networks.join(', ') })
+             : p.wide ? t('apps.vpn.all', 'All traffic') : t('apps.vpn.own', 'Only the networks in the file') };
+}
+
+function byTitle(a, b) { return vpnAppTitle(a).localeCompare(vpnAppTitle(b)); }
+
+function vpnRows() {
+  var r = [backRowApps()], d = vpn.data;
+  if (!d) { r.push({ label: vpn.error || t('tv.loading', 'Loading…'), value: '' }); return r; }
+  if (d.profiles.length) {
+    r.push(head(t('apps.vpn', 'VPN for apps')));
+    Object.keys(d.apps).sort(byTitle).forEach(function (id) { r.push(vpnAppRow(id, d.apps[id])); });
+    if (d.writable) {
+      r.push({ label: t('apps.vpn.chooseApp', 'Choose an app'), value: '', cls: 'act opens', act: 'vpnList', key: 'vpnApps', press: t('tv.home.openList', 'Press OK to open'),
+               hint: t('apps.vpn.desc', 'Give an app a VPN profile, and its VPN is on whenever the app is in front. Each app can have a different one. A profile for only your server\'s network leaves the rest of the TV\'s traffic as it is.') });
+    }
+    r.push(vpnAppRow('', d.rest));
+  }
+  r.push(head(t('tv.vpn.profiles', 'VPN profiles')));
+  d.profiles.forEach(function (p) { r.push(vpnProfileRow(p)); });
+  r.push({ label: t('apps.vpn.add', 'Add .conf files'), value: '', cls: 'act', act: d.writable ? 'vpnAdd' : null, key: 'add', link: vpn.link, press: t('tv.home.openList', 'Press OK to open'),
+           hint: (d.profiles.length ? '' : t('apps.vpn.empty', 'No VPN profiles yet. Add the .conf files from your VPN provider or your own server.') + ' ') +
+             t('tv.vpn.page', 'Shows an address to open on a phone or computer on the same network, where you choose the files. It works once, for 10 minutes.') });
+  return r;
+}
+
+// The apps without a VPN of their own.
+function vpnAppsRows() {
+  var r = [tvBackRow('\u2039 ' + t('apps.vpn', 'VPN for apps'))];
+  vpnApps().map(function (a) { return a.id; }).filter(function (id) { return !vpn.data.apps[id]; }).sort(byTitle)
+    .forEach(function (id) { r.push(vpnAppRow(id, '')); });
+  return r;
+}
+
+function vpnPickRows() {
+  var now = (vpn.app ? vpn.data.apps[vpn.app] : vpn.data.rest) || '';
+  var r = [tvBackRow('\u2039 ' + t('apps.vpn', 'VPN for apps')), head(vpnAppTitle(vpn.app))];
+  [''].concat(vpn.data.profiles.map(function (p) { return p.id; })).forEach(function (id) {
+    var p = vpn.data.profiles.filter(function (x) { return x.id === id; })[0];
+    r.push({ label: vpnProfileName(id), value: id === now ? t('ss.inUse', 'In use') : '', cls: 'on', act: 'vpnSet', key: id,
+             press: t('tv.pic.prof.press', 'Press OK to use it'), hint: p ? vpnProfileRow(p).hint : '' });
+  });
+  return r;
+}
+
+function vpnSet(profile) {
+  var app = vpn.app;
+  busy = true;
+  vpnAsk({ action: 'app', id: app, profile: profile }, function () {
+    busy = false;
+    if (vpn.error) return flash(vpn.error);
+    flash(vpnAppTitle(app) + ': ' + vpnProfileName(profile));
+    if (sub !== 'vpnPick') return;
+    openList('vpn');
+    vpnDraw({ act: 'vpnList', key: 'vpnPick', app: app });
+  });
+}
+
+function vpnAdd() {
+  busy = true;
+  vpnAsk({ action: 'add' }, function (d) {
+    busy = false;
+    if (vpn.error || !d.url) return flash(vpn.error || t('tv.failed', 'That did not work'));
+    vpn.link = d.url;
+    vpn.linkUntil = Date.now() + 600000;
+    if (vpnOpen()) vpnDraw();
+  });
+}
+
 // The TV uses the same modes as Privacy on the web. Keep the edit form there.
 var tvCheckState = null, tvCheckTimer = null, tvCheckVersion = 0, tvCheckWriting = false;
 
@@ -2305,17 +2447,18 @@ function tvCheckRows() {
   var pending = tvCheckWriting || s.pending || s.probing;
   var failed = s.enabled && (s.error || (s.custom && s.result && !s.result.ok));
   var reachable = n.http == null ? n.internet : n.http;
-  var online = n.state === 'online' && reachable === true && (!s.enabled || (s.ready && s.last));
+  var dnsStandby = s.enabled && !s.custom && s.ready && s.dnsOnly && !s.last && n.state === 'online' && reachable === true;
+  var online = n.state === 'online' && reachable === true && (!s.enabled || (s.ready && (s.last || dnsStandby)));
   var retry = n.checking && reachable === false;
   var wait = pending || (!failed && !online && s.starting);
   var value = t('pv.connectivity.unknown', 'No data'), cls = 'st note';
   if (!tvCheckState || wait) {
     value = t('pv.connectivity.checking', 'Checking…');
   } else if (failed) {
-    value = s.custom ? t('pv.customCheck.failed', 'Custom check failed') : t('pv.connectivity.unverified', 'Simulation not confirmed');
+    value = s.custom ? t('pv.customCheck.failed', 'Custom check failed') : t('pv.connectivity.failure', 'Connection error');
     cls = 'st bad';
   } else if (online) {
-    value = mode === 2 ? t('pv.connectivity.simulated', 'Online · simulated') : t('pv.connectivity.online', 'Online');
+    value = dnsStandby ? t('pv.connectivity.active', 'Online · simulation enabled') : mode === 2 ? t('pv.connectivity.simulated', 'Online · simulated') : t('pv.connectivity.online', 'Online');
     cls = 'st good';
   } else if (retry) {
     value = t('pv.connectivity.retry', 'Retrying');
@@ -2324,21 +2467,21 @@ function tvCheckRows() {
     value = t('pv.connectivity.ready', 'Local network only');
     cls = 'st hold';
   } else if (s.enabled && !s.last) {
-    value = s.custom ? t('pv.customCheck.unverified', 'Custom check not confirmed') : t('pv.connectivity.unverified', 'Simulation not confirmed');
+    value = s.custom ? t('pv.customCheck.unverified', 'Waiting for a TV check') : t('pv.connectivity.unverified', 'Waiting for a TV check');
     cls = 'st hold';
   } else if (reachable === false || n.state === 'offline' || n.state === 'idle') {
     value = t('pv.connectivity.offline', 'Offline');
     cls = 'st bad';
   }
   var explanation = mode === 2 ? t('tv.connectivity.simulate', 'Glasshouse simulates a reply from the LG server. Apps see the TV as online, so AirPlay can work on your home network even without internet access.')
-    : mode === 1 ? t('tv.connectivity.site', 'Glasshouse checks whether the TV can reach {host} and reports the result to webOS. You can change the website in the web dashboard under Privacy → Advanced.', { host: site })
+    : mode === 1 ? t('tv.connectivity.site', 'Glasshouse checks whether the TV can reach {host} and reports the result to webOS. You can change the website in the web dashboard under Server → Advanced.', { host: site })
     : t('tv.connectivity.normal', 'The TV contacts an LG server to check its internet connection. If the server is blocked, some apps may think the TV is offline.');
   return [
     { tvCheck: true, label: t('tv.connectivity.mode', 'Connection check'),
       value: s.network ? names[mode] : '—', cls: mode === 2 ? 'warn' : '',
       act: can ? 'tvCheckMode' : '', body: next === 1 ? { customUrl: url } : { enabled: next === 2 },
       press: t('tv.connectivity.next', 'Press OK to select “{mode}”', { mode: names[next] + (next === 1 ? ' · ' + site : '') }),
-      hint: explanation, web: mode === 1 ? '/?tab=privacy' : false },
+      hint: explanation, web: mode === 1 ? '/?tab=server&open=advanced' : false },
     { label: t('pv.connectivity.status', 'webOS status'), value: value, cls: cls,
       hint: s.dnsIssue ? t('pv.customCheck.note', 'The TV still needs a DNS response for the LG test domain. A DNS blocker may be preventing the check.')
         : mode === 2 && online ? t('tv.connectivity.simStatus', 'Glasshouse tells apps the TV is online. This does not give the TV internet access.') : explanation },
@@ -2350,7 +2493,7 @@ function tvCheckRows() {
 
 // Only replace these three rows. Preserve the selection and other rows' confirmations.
 function paintTvCheck() {
-  if (T().key !== 'privacy' || sub || document.hidden) return;
+  if (T().key !== 'settings' || sub || document.hidden) return;
   for (var i = 0; i < rows.length; i++) {
     if (!rows[i].tvCheck) continue;
     if (tvCheckState && tvCheckState.supported === false) {
@@ -2368,7 +2511,7 @@ function paintTvCheck() {
   }
 }
 function refreshTvCheck(body) {
-  if (T().key !== 'privacy' || sub || document.hidden || tvCheckWriting) return;
+  if (T().key !== 'settings' || sub || document.hidden || tvCheckWriting) return;
   if (tvCheckTimer !== null) clearTimeout(tvCheckTimer);
   var id = ++tvCheckVersion;
   if (body) { tvCheckWriting = true; paintTvCheck(); }
@@ -2379,7 +2522,7 @@ function refreshTvCheck(body) {
     clearTimeout(watchdog);
     tvCheckWriting = false;
     tvCheckState = state || {};
-    if (T().key !== 'privacy' || document.hidden) return;
+    if (T().key !== 'settings' || document.hidden) return;
     if (!state && body) flash(t('tv.failed', 'That did not work'));
     paintTvCheck();
     if (state && state.supported === false) return;
@@ -2459,11 +2602,6 @@ function privacyRows(d) {
                cls: 'st note',
                hint: t('tv.privacy.custom.hint', 'Changed or removed in the browser dashboard: Privacy, then Advanced.') });
     }
-  }
-
-  if (!tvCheckState || tvCheckState.supported !== false) {
-    r.push(head(t('pv.connectivity.title', 'Internet connection')));
-    r = r.concat(tvCheckRows());
   }
 
   // LG's own settings from lgsettings.js; only those the TV has come back.
@@ -2549,10 +2687,12 @@ function privacyRows(d) {
  */
 var SUBLISTS = { consents: consentRows, services: serviceRows, catalog: catalogRows, homeChannels: homeChannelRows,
   homeApps: homeAppsRows, homeInputs: homeInputsRows, homeCh: homeChRows, homeMotion: homeMotionListRows, homeOrder: homeOrderRows,
-  homeIptv: homeIptvRows, homeRadio: homeRadioRows, tvLineup: tvLineupRows, tvSection: tvSectionRows, language: languageRows };
+  homeIptv: homeIptvRows, homeRadio: homeRadioRows, tvLineup: tvLineupRows, tvSection: tvSectionRows, language: languageRows,
+  vpn: vpnRows, vpnApps: vpnAppsRows, vpnPick: vpnPickRows };
 var SUBTAB = { consents: 'privacy', services: 'privacy', catalog: 'apps', homeChannels: 'home',
   homeApps: 'home', homeInputs: 'home', homeCh: 'home', homeMotion: 'home', homeOrder: 'home',
-  homeIptv: 'home', homeRadio: 'home', tvLineup: 'iptv', tvSection: 'iptv', language: 'settings' };
+  homeIptv: 'home', homeRadio: 'home', tvLineup: 'iptv', tvSection: 'iptv', language: 'settings',
+  vpn: 'apps', vpnApps: 'apps', vpnPick: 'apps' };
 var sub = null, subFrom = 0;
 
 function buildRows(section, d) {
@@ -2591,7 +2731,7 @@ function closeSub() {
   rows = T().build(data[T().key]) || [];
   sel = subFrom < rows.length && !rows[subFrom].head ? subFrom : firstSel();
   render();
-  if (T().key === 'privacy') refreshTvCheck();
+  if (T().key === 'settings') refreshTvCheck();
   if (reread) refetchIptv();
 }
 
@@ -3117,6 +3257,10 @@ function settingsRows(d) {
     r.push({ label: t('server.language.title', 'Language'), value: languageName(I18N.stored()), cls: 'act opens', act: 'open', key: 'language',
              press: t('tv.home.openList', 'Press OK to open'),
              hint: t('tv.settings.language.hint', 'For this app, Glasshouse Home, the bars and Glasshouse’s messages on the TV. LG’s own menus keep theirs.') });
+  }
+  if (!tvCheckState || tvCheckState.supported !== false) {
+    r.push(head(t('pv.connectivity.title', 'Internet connection')));
+    r = r.concat(tvCheckRows());
   }
   return r;
 }
@@ -3782,11 +3926,12 @@ function renderHint() {
    modules; an unreachable address or an over-long URL simply shows nothing. */
 function renderQr(r) {
   var box = document.getElementById('hintQr');
-  if (!r.web || !lanOrigin) { box.className = 'h-qr'; return false; }
-  var url = lanOrigin + (r.web === true ? '/' : r.web);
+  if (!r.link && (!r.web || !lanOrigin)) { box.className = 'h-qr'; return false; }
+  // A link is another program's page, which is never given the token.
+  var url = r.link || lanOrigin + (r.web === true ? '/' : r.web);
   // The code carries the token so the phone can use the page; the address
   // printed beneath it leaves it out.
-  var scan = lanKey ? url + (url.indexOf('?') < 0 ? '?' : '&') + 'k=' + encodeURIComponent(lanKey) : url;
+  var scan = lanKey && !r.link ? url + (url.indexOf('?') < 0 ? '?' : '&') + 'k=' + encodeURIComponent(lanKey) : url;
   if (!qrDraw(document.getElementById('hintQrSvg'), scan)) { box.className = 'h-qr'; return false; }
   document.getElementById('hintUrl').textContent = url.replace(/^https?:\/\//, '');
   box.className = 'h-qr on';
@@ -3966,7 +4111,7 @@ function openTab(i, keepSel) {
   render();
   fetchTab(keepSel || !!cached);
   if (T().poll) timer = setInterval(function () { fetchTab(true); }, T().poll);
-  if (T().key === 'privacy') refreshTvCheck();
+  if (T().key === 'settings') refreshTvCheck();
   if (T().key === 'iptv') iptvFinder.loadLineup(redrawIptv);
   if (T().key === 'update') checkUpdateOnOpen();
   if (T().key === 'options') noteUpdate();
@@ -4492,6 +4637,15 @@ function activate() {
     case 'language':
       // Every string is set once, as the page loads.
       return send({ action: 'tvLanguage', value: r.key === 'auto' ? '' : r.key }, null, reloadPage);
+    case 'vpnList':
+      vpn.app = r.app || '';
+      openList(r.key);
+      if (sub === 'vpnPick') vpnDraw({ act: 'vpnSet', key: (vpn.app ? vpn.data.apps[vpn.app] : vpn.data.rest) || '' });
+      return;
+    case 'vpnSet':
+      return vpnSet(r.key);
+    case 'vpnAdd':
+      return vpnAdd();
     case 'iptvRowChannels':
       openTab(tabIndex('iptv'));
       return iptvFinder.openMine('home');

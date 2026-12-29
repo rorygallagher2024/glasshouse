@@ -377,7 +377,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   // A camera being watched can stay up for a long time: its name goes from a full
   // screen once left alone, and a card in a corner moves a little at a time.
   function pass(els, ms) { clock.now += ms; els._tick(); }
-  function move(els, x) { els._on.mousemove.forEach(function (fn) { fn({ screenX: x, screenY: 5 }); }); }
+  function move(els, x, target) { els._on.mousemove.forEach(function (fn) { fn({ screenX: x, screenY: 5, target: target }); }); }
   var watching = page(card({ size: 'full', watch: true, video: false, timeout: 3600 }), null, clock);
   pass(watching, 20000);
   assert.strictEqual(watching._body.className, 'on', 'the name stays while the picture is awaited');
@@ -397,14 +397,84 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.strictEqual(watching._body.className, 'on', 'and one that has does');
   pass(watching, 600000);
   assert.ok(!watching.card.style.transform, 'the full-screen picture never moves');
-  ['.rest .full.watch #text', '.rest .watch #liveBadge{opacity:0}'].forEach(function (rule) {
+  ['.rest .full.watch #text', '.rest #size,.rest #liveBadge{opacity:0}'].forEach(function (rule) {
     assert.notStrictEqual(html.indexOf(rule), -1, rule);
   });
   var sent = page(card({ size: 'full', video: false, timeout: 600 }), null, clock);
   sent.cam.onload();
   pass(sent, 60000);
-  assert.strictEqual(sent._body.className, 'on', 'a card Home Assistant sent keeps its words');
+  assert.strictEqual(sent._body.className, 'on rest', 'the marks on the picture of a card Home Assistant sent rest too');
+  assert.strictEqual(sent.card.className.indexOf('watch'), -1, 'and it keeps its words, as only a watched camera loses them');
+  move(sent, 1, sent.cam);
+  move(sent, 2, sent.cam);
+  assert.strictEqual(sent._body.className, 'on', 'the pointer over the picture brings the marks back');
   console.log('  \u2713 a camera watched full screen loses its name when left alone, until an arrow key or the pointer');
+
+  // In a window the pointer brings back the LIVE badge and the button over the picture, not beside it.
+  var windowed = page(card({ size: 'large', watch: true, position: 'top-right', timeout: 3600 }), null, clock);
+  windowed.cam.onload();
+  pass(windowed, 5100);
+  assert.strictEqual(windowed._body.className, 'on rest');
+  move(windowed, 1, windowed._body);
+  move(windowed, 2, windowed._body);
+  move(windowed, 3, windowed.title);
+  assert.strictEqual(windowed._body.className, 'on rest', 'a pointer beside the picture leaves them away');
+  move(windowed, 4, windowed.cam);
+  assert.strictEqual(windowed._body.className, 'on', 'one over it brings them back');
+  console.log('  \u2713 beside the picture of a camera in a window the pointer does not bring back what rests');
+
+  // OK goes between the window and the full screen, and Back closes. A held OK is one press.
+  function keyUp(els, code) {
+    (els._on.keyup || []).forEach(function (fn) { fn({ keyCode: code }); });
+  }
+  var sized = page(card({ size: 'large', watch: true, position: 'top-right', timeout: 3600 }), null, clock);
+  sized.cam.onload();
+  assert.strictEqual(sized.size.className, 'on');
+  var icon = sized.size.innerHTML;
+  clock.now += 1000;
+  key(sized, 13);
+  assert.strictEqual(sized.card.className, 'full watch');
+  assert.strictEqual(sized.size.className, 'on full-on', 'the button takes its colour');
+  assert.strictEqual(sized.size.innerHTML, icon, 'and keeps its shape');
+  clock.now += 1000;
+  key(sized, 13);
+  assert.strictEqual(sized.card.className, 'full watch', 'a held OK does not go on switching even past 400 ms');
+  keyUp(sized, 13);
+  sized.size.onclick();
+  assert.strictEqual(sized.card.className, 'top-right watch', 'a click does the same');
+  assert.strictEqual(sized.size.className, 'on');
+  assert.strictEqual(asked(sized, '/api/hacamera/size'), 2);
+  // Out-of-order /api/hacamera/size reply from an earlier resize does not restart a native-video camera.
+  var sizedNative = page(card({ size: 'large', watch: true, position: 'top-right', timeout: 3600 }), legacyWin, clock);
+  key(sizedNative, 13);
+  keyUp(sizedNative, 13);
+  sizedNative.size.onclick();
+  var sizeReqs = sizedNative._xhrs.filter(function (r) { return r.url === '/api/hacamera/size'; });
+  assert.strictEqual(sizeReqs.length, 2);
+  var streamsBefore = asked(sizedNative, '/api/hacamera/stream-types');
+  sizeReqs[0].responseText = JSON.stringify({ ok: true, video: true });
+  sizeReqs[0].onload();
+  assert.strictEqual(asked(sizedNative, '/api/hacamera/stream-types'), streamsBefore, 'stale size reply ignored');
+  sizeReqs[1].responseText = JSON.stringify({ ok: true, video: true });
+  sizeReqs[1].onload();
+  assert.strictEqual(asked(sizedNative, '/api/hacamera/stream-types'), streamsBefore + 1, 'latest size reply restarts native camera');
+  assert.strictEqual(asked(sized, '/api/hacamera/answer'), 0, 'OK does not close it');
+  key(sized, 461);
+  assert.strictEqual(asked(sized, '/api/hacamera/answer'), 1, 'Back does');
+  var fromHa = page(card({ size: 'large', timeout: 600 }), null, clock);
+  assert.strictEqual(fromHa.size.className, 'on');
+  clock.now += 1000;
+  fromHa.size.onclick();
+  assert.strictEqual(fromHa.card.className, 'full', 'the pointer resizes a card Home Assistant sent');
+  key(fromHa, 13);
+  assert.strictEqual(asked(fromHa, '/api/hacamera/answer'), 1, 'which OK still closes');
+  assert.strictEqual(page(card({ size: 'compact' }), null, clock).size.className, '', 'none on a compact card');
+  assert.strictEqual(page(card({ size: 'large', picture: false }), null, clock).size.className, '', 'nor with no picture');
+  var delayed = page(card({ size: 'large', keyDelay: 3 }), null, clock);
+  assert.strictEqual(delayed.size.className, 'on beside', 'it stands beside the ring');
+  delayed.size.onclick();
+  assert.strictEqual(delayed.card.className, 'bottom-right', 'and waits for the key delay as well');
+  console.log('  \u2713 OK makes a camera being watched full screen and puts it back, and Back closes it');
 
   // Where the card is after each half minute: always inwards from its corner, a
   // step of 2 px at most, over the whole of a 26 by 16 px patch.
