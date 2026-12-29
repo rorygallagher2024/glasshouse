@@ -110,6 +110,24 @@ run('loadVpn()').then(function () {
     console.log('  ✓ files are added on GlassTunnel\'s own page, or by a link where the browser opens none');
   });
 }).then(function () {
+  var bad = ['javascript:alert(1)', 'JAVASCRIPT:alert(1)', 'data:text/html,x', 'http://192.0.2.5/a b', 'http://192.0.2.5/\n', '\u0001http://192.0.2.5/', undefined];
+  return bad.reduce(function (before, url) {
+    return before.then(function () {
+      var page = { closed: false, close: function () { page.closed = true; } };
+      context.window.open = function () { return page; };
+      replies = [state({ url: url })];
+      return run('addVpnFiles()').then(function () {
+        assert.strictEqual(page.location, undefined, 'not opened: ' + url);
+        assert.strictEqual(page.closed, true);
+        assert.strictEqual(element('vpn-msg').textContent, 'Action failed');
+        context.window.open = function () { return null; };
+        element('vpn-msg').innerHTML = '';
+        replies = [state({ url: url })];
+        return run('addVpnFiles()');
+      }).then(function () { assert.ok(html('vpn-msg').indexOf('href') < 0, 'no link: ' + url); });
+    });
+  }, Promise.resolve()).then(function () { console.log('  ✓ an address that is not http or https is neither opened nor linked'); });
+}).then(function () {
   replies = [state({ writable: false })];
   return run('loadVpn()');
 }).then(function () {

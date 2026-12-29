@@ -147,15 +147,21 @@ async function setAppVpn(appId, sel) {
   if (vpnData) drawVpn();
 }
 
+// Only a web address is opened: not javascript:, nor one with spaces or control characters.
+function vpnPageUrl(url) {
+  return typeof url === 'string' && /^https?:\/\/[^\s\x00-\x1f\x7f-\x9f]+$/i.test(url) ? url : '';
+}
+
 // GlassTunnel's own page takes the files, so the keys in them never come here.
 // The window is opened before asking, or the browser would block it.
 async function addVpnFiles() {
   const page = window.open('', '_blank');
-  const error = await vpnChange({ action: 'add' });
-  const url = vpnData && vpnData.url;
-  if (page && (error || !url)) page.close();
+  const failed = await vpnChange({ action: 'add' });
+  const url = vpnPageUrl(vpnData && vpnData.url);
+  const error = failed || (url ? '' : t('common.actionFailed', 'Action failed'));
+  if (page && error) page.close();
   vpnSay(error ? [error] : []);
-  if (error || !url) return;
+  if (error) return;
   if (page) page.location = url;
   else q('vpn-msg').innerHTML = `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(t('apps.vpn.add', 'Add .conf files'))}</a>`;
 }

@@ -173,10 +173,11 @@ editor filled in, and a refused address shown beside the field.
 
 `test-appvpn.js` checks the VPN for apps against a stand-in for GlassTunnel's
 Luna service: nothing asked without GlassTunnel, its profiles and errors as the
-dashboard gets them, a choice passed on, and Home waiting for an app's VPN, but
-not for long. `test-appvpn-ui.js` runs its section of the Apps tab on Node 8 and
+dashboard gets them, a choice passed on, only an `http` or `https` address for new
+files let through, and Home waiting for an app's VPN, but not for long.
+`test-appvpn-ui.js` runs its section of the Apps tab on Node 8 and
 later: hidden without GlassTunnel, states and escaping, an app given a profile,
-and GlassTunnel's page opened for new files. The TV app's lists are used with
+GlassTunnel's page opened for new files, and any other kind of address not. The TV app's lists are used with
 the remote's keys in `scripts/check-dashboards.js`.
 
 `test-remotebattery.js` checks LG's `mrcu/getDeviceInfo` responses (numeric

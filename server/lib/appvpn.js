@@ -19,6 +19,8 @@ var SERVICE_DIR = '/media/developer/apps/usr/palm/services/io.github.nougat00.gl
 var LAUNCH_WAIT_MS = 1500;
 var SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/;
 var PROFILE_ID = /^[A-Za-z0-9_-]{1,80}$/;
+// The only kind of address passed on for a browser to open.
+var WEB_URL = /^https?:\/\/[^\s\x00-\x1f\x7f-\x9f]+$/i;
 
 var luna = null;
 var serviceDir = SERVICE_DIR;
@@ -42,12 +44,11 @@ function profile(p) {
     wide: !!p.wide, down: p.down || 0, up: p.up || 0, error: p.problem || '' };
 }
 
+function noAnswer() { return msg('srv.vpn.noAnswer', 'GlassTunnel did not answer. Try again, or restart the TV.'); }
+
 // GlassTunnel's reply as the dashboard gets it; an error is in the language asked for.
 function answer(r) {
-  if (!r || !r.profiles) {
-    return { ok: false, error: (r && r.error) ||
-      msg('srv.vpn.noAnswer', 'GlassTunnel did not answer. Try again, or restart the TV.') };
-  }
+  if (!r || !r.profiles) return { ok: false, error: (r && r.error) || noAnswer() };
   apps = r.apps || {};
   var a = { ok: !r.error, profiles: r.profiles.map(profile), apps: apps, rest: r.active || '' };
   if (r.error) a.error = r.error;
@@ -80,7 +81,12 @@ function change(body, lang, cb) {
   body = body || {};
   if (body.action === 'add') {
     return ask('upload', {}, lang, function (r, a) {
-      if (a.ok) a.url = r.url;
+      if (a.ok && typeof r.url === 'string' && WEB_URL.test(r.url)) {
+        a.url = r.url;
+      } else if (a.ok) {
+        a.ok = false;
+        a.error = noAnswer();
+      }
       cb(a);
     });
   }

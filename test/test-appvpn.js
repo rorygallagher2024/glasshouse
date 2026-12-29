@@ -81,7 +81,20 @@ reply.url = 'http://192.0.2.5:4000/key/';
 appvpn.change({ action: 'add' }, '', note);
 assert.deepEqual(asked.pop(), ['upload', {}]);
 assert.strictEqual(called.url, reply.url);
+reply.url = 'https://192.0.2.5/key/';
+appvpn.change({ action: 'add' }, '', note);
+assert.strictEqual(called.url, reply.url);
 console.log('  ✓ GlassTunnel says where new files go');
+
+['javascript:alert(1)', 'JavaScript:alert(1)//http://x', 'data:text/html,x', 'file:///etc/passwd', '//192.0.2.5/', ' http://192.0.2.5/',
+  'http://192.0.2.5/a b', 'http://192.0.2.5/\n', 'http://192.0.2.5/\u0000', 'java\tscript:alert(1)', 'http://', '', null, undefined, ['http://192.0.2.5/']].forEach(function (url) {
+  reply.url = url;
+  appvpn.change({ action: 'add' }, '', note);
+  assert.strictEqual(called.ok, false, 'refused: ' + url);
+  assert.ok(!('url' in called));
+  assert.ok(/GlassTunnel did not answer/.test(JSON.stringify(called.error)));
+});
+console.log('  ✓ only an http or https address is passed on');
 
 fresh();
 appvpn.start();
