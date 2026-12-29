@@ -1489,43 +1489,6 @@
       <div class="prot-status"><button type="button" class="pill idle" id="btn_devscans" onclick="toggleDeviceScans()">&mdash;</button></div>
     </div>
   </div>
-
-  <div class="pv-sec adv-sec" id="adv-dns" data-t="adv.dns.title">DNS</div>
-  <div class="prot-table">
-    <div class="prot-row">
-      <div class="prot-main">
-        <div class="prot-title" data-t="adv.dns.heading">Whole-TV DNS</div>
-        <div class="prot-desc" data-t="adv.dns.desc">Choose how your TV handles DNS requests when connecting to the internet. Use automatic DNS provided by your network or enter custom DNS servers for system-wide connections. Per-app DNS on the Apps tab is unaffected.</div>
-        <div class="prot-desc dns-current" id="tvdns-current"></div>
-        <div class="prot-desc dns-health" id="tvdns-health" hidden></div>
-        <div class="btns dns-mode-row" role="group" aria-label="DNS mode" data-t-aria-label="adv.dns.modeLabel">
-          <button type="button" id="tvdns-mode-auto" onclick="dnsSetMode('automatic')" data-t="adv.dns.automatic">Automatic</button>
-          <button type="button" id="tvdns-mode-custom" onclick="dnsSetMode('custom')" data-t="adv.dns.custom">Custom</button>
-        </div>
-        <form class="dns-form" id="tvdns-form" hidden onsubmit="event.preventDefault();dnsSaveCustom();">
-          <div class="dns-inputs">
-            <input type="text" id="tvdns-1" inputmode="decimal" maxlength="64" autocomplete="off" spellcheck="false" placeholder="Primary DNS" data-t-placeholder="adv.dns.primary" aria-label="Primary DNS" data-t-aria-label="adv.dns.primary">
-            <input type="text" id="tvdns-2" inputmode="decimal" maxlength="64" autocomplete="off" spellcheck="false" placeholder="Secondary DNS" data-t-placeholder="adv.dns.secondary" aria-label="Secondary DNS" data-t-aria-label="adv.dns.secondary">
-            <input type="text" id="tvdns-3" inputmode="decimal" maxlength="64" autocomplete="off" spellcheck="false" placeholder="Third DNS (optional)" data-t-placeholder="adv.dns.third" aria-label="Third DNS (optional)" data-t-aria-label="adv.dns.third">
-          </div>
-          <div class="cfg-save dns-actions">
-            <button type="submit" id="tvdns-save" data-t="adv.dns.save">Save</button>
-            <button type="button" id="tvdns-cf" class="dns-cf-btn" onclick="dnsApplyCloudflarePreset()">
-              <span data-t="adv.dns.presetCf">Use Cloudflare</span>
-              <small class="dns-cf-sub">1.1.1.1 / 1.0.0.1</small>
-            </button>
-          </div>
-        </form>
-        <div class="cfg-save dns-actions" id="tvdns-auto-actions">
-          <button type="button" id="tvdns-restore" onclick="dnsRestoreAutomatic()" data-t="adv.dns.restoreAuto">Restore automatic DNS</button>
-        </div>
-        <div class="prot-desc dns-status" id="tvdns-status" role="status" hidden></div>
-        <div class="err-note dns-err" id="tvdns-error" role="alert" hidden></div>
-        <div class="prot-desc dns-caps" id="tvdns-caps" hidden></div>
-      </div>
-      <div class="prot-status"><span class="pill idle" id="tvdns-pill">&mdash;</span></div>
-    </div>
-  </div>
   </div>
 
   <div data-adv-sub="updates">
@@ -4202,6 +4165,36 @@
         <div id="local-check-info"></div>
         <div id="local-check-service"></div>
       </div>
+    </details>
+
+    <details class="pv-d" id="tv-dns-box" ontoggle="if(this.open) loadTvDns()">
+      <summary><span id="tv-dns-title" data-t="server.dns.title">DNS servers</span> <span class="cur" id="tv-dns-summary"></span></summary>
+      <div class="pv-sub" data-t="server.dns.intro">Choose the DNS servers the whole TV uses, or leave it on Automatic to use the ones from your router. Per-app DNS on the Apps tab still overrides this for individual apps.</div>
+      <div class="pv-note" id="tv-dns-note" hidden></div>
+      <div class="hm-grid hm-grid-2 pv-cards" id="tv-dns-modes" role="group" aria-label="DNS mode" data-t-aria-label="server.dns.modeLabel">
+        <button type="button" class="ss-card" id="tv-dns-auto" disabled onclick="dnsChooseAutomatic()"></button>
+        <button type="button" class="ss-card" id="tv-dns-custom" disabled onclick="dnsEditCustom()" aria-controls="tv-dns-custom-box"></button>
+      </div>
+      <div id="tv-dns-custom-box" hidden>
+        <label class="prot-title" for="tv-dns-input" data-t="server.dns.addresses">DNS server addresses</label>
+        <div class="pv-sub" id="tv-dns-help" data-t="server.dns.help">Enter up to three IPv4 or IPv6 addresses, separated by commas. Each server is tested before switching, and your previous setting is restored automatically if DNS stops answering.</div>
+        <form class="toast-form" id="tv-dns-form" onsubmit="event.preventDefault();dnsSaveCustom();">
+          <input type="text" id="tv-dns-input" maxlength="200" autocomplete="off" spellcheck="false" translate="no" placeholder="1.1.1.1, 1.0.0.1" aria-label="DNS server addresses" data-t-aria-label="server.dns.addresses" aria-describedby="tv-dns-help" oninput="dnsMarkDirty()">
+          <button type="submit" id="tv-dns-save" data-t="server.dns.save">Save</button>
+          <button type="button" id="tv-dns-cancel" onclick="dnsCancelCustom()" data-t="common.cancel">Cancel</button>
+        </form>
+        <div class="pv-sub tv-dns-presets" id="tv-dns-presets">
+          <span data-t="server.dns.presets">Presets:</span>
+          <button type="button" class="link-btn" id="tv-dns-preset-cf" onclick="dnsApplyPreset('cloudflare')" translate="no">Cloudflare</button>
+          <span aria-hidden="true">&middot;</span>
+          <button type="button" class="link-btn" id="tv-dns-preset-quad9" onclick="dnsApplyPreset('quad9')" translate="no">Quad9</button>
+          <span aria-hidden="true">&middot;</span>
+          <button type="button" class="link-btn" id="tv-dns-preset-google" onclick="dnsApplyPreset('google')" translate="no">Google</button>
+        </div>
+      </div>
+      <div class="pv-sub" id="tv-dns-result" role="status" hidden></div>
+      <div class="pv-sub" id="tv-dns-dismiss-wrap" hidden><button type="button" class="link-btn" id="tv-dns-dismiss" onclick="dnsDismissError()" data-t="server.dns.dismiss">Dismiss</button></div>
+      <div class="pv-adid-rows" id="tv-dns-details"></div>
     </details>
 
     <div id="srv-touchpad" hidden>

@@ -1,158 +1,236 @@
-// System > Whole-TV DNS: automatic or custom DNS with preflight validation,
-// read-back verification, health check, and automatic rollback.
+// Server > Advanced > Network > DNS servers: whole-TV automatic or custom DNS
+// with preflight validation, local-resolver verification, and automatic rollback.
 
 let tvDnsData = null;
-let tvDnsMode = 'automatic';
-let tvDnsModeDirty = false;
 let tvDnsBusy = false;
+let tvDnsRequest = 0;
 
-function dnsSetStatus(text) {
-  const el = q('tvdns-status');
+function dnsPreviewSvg(custom) {
+  const paths = custom
+    ? `<g fill="none" stroke="#30de61" stroke-width="1.8" stroke-linejoin="round">
+        <path d="M50 37h48"/>
+        <rect x="102" y="24" width="32" height="11" rx="2"/>
+        <rect x="102" y="39" width="32" height="11" rx="2"/>
+      </g>
+      <circle cx="109" cy="29.5" r="1.8" fill="#30de61"/>
+      <circle cx="109" cy="44.5" r="1.8" fill="#30de61"/>
+      <path d="M116 29.5h12M116 44.5h12" stroke="rgba(255,255,255,.55)" stroke-width="1.6" stroke-linecap="round"/>`
+    : `<g fill="none" stroke="#30de61" stroke-width="1.8" stroke-linejoin="round">
+        <path d="M50 37h52"/>
+        <rect x="102" y="34" width="32" height="12" rx="2"/>
+        <path d="M110 34v-9M126 34v-9" stroke-linecap="round"/>
+      </g>
+      <circle cx="110" cy="40" r="1.8" fill="#30de61"/>
+      <circle cx="118" cy="40" r="1.8" fill="rgba(255,255,255,.45)"/>
+      <circle cx="126" cy="40" r="1.8" fill="rgba(255,255,255,.45)"/>`;
+  return `<svg class="hm-ab-svg" viewBox="0 0 156 80" aria-hidden="true">${privacyPreviewTV()}${paths}</svg>`;
+}
+
+function dnsMarkDirty() {
+  const input = q('tv-dns-input');
+  const box = q('tv-dns-custom-box');
+  if (input) input.dataset.dirty = '1';
+  if (box) box.dataset.edit = 'yes';
+  dnsSetResult('', '', false);
+}
+
+function dnsClearDirty() {
+  const input = q('tv-dns-input');
+  const box = q('tv-dns-custom-box');
+  if (input) delete input.dataset.dirty;
+  if (box) delete box.dataset.edit;
+}
+
+function dnsSetResult(text, tone, dismissible) {
+  const el = q('tv-dns-result');
+  const wrap = q('tv-dns-dismiss-wrap');
   if (!el) return;
   el.textContent = text || '';
+  el.style.color = tone === 'ok' ? 'var(--green)' : (tone === 'err' ? 'var(--cand)' : '');
   el.hidden = !text;
+  if (wrap) wrap.hidden = !(text && dismissible);
 }
 
-function dnsSetError(text) {
-  const el = q('tvdns-error');
-  if (!el) return;
-  if (!text && tvDnsData && tvDnsData.criticalError && tvDnsData.criticalError.message) {
-    text = t('adv.dns.criticalError', 'Rollback failed: {error}. Restore DNS manually in LG Settings.', { error: tvDnsData.criticalError.message });
-  }
-  el.textContent = text || '';
-  el.hidden = !text;
+function dnsCard(custom, active, enabled) {
+  const b = q(custom ? 'tv-dns-custom' : 'tv-dns-auto');
+  if (!b) return;
+  setPickCard(b, {
+    picture: `<span class="hm-s hm-s-ab ab-ads">${dnsPreviewSvg(custom)}</span>`,
+    on: active,
+    disabled: !enabled,
+    name: custom
+      ? t('server.dns.custom', 'Custom')
+      : t('server.dns.automatic', 'Automatic'),
+    desc: custom
+      ? t('server.dns.customDesc', 'Use up to three DNS server addresses of your choice (IPv4 or IPv6).')
+      : t('server.dns.autoDesc', 'Default. Uses the DNS servers provided by your router.')
+  });
 }
 
-function dnsSetBusy(on) {
-  tvDnsBusy = !!on;
-  for (const id of ['tvdns-mode-auto', 'tvdns-mode-custom', 'tvdns-save', 'tvdns-cf', 'tvdns-restore', 'tvdns-1', 'tvdns-2', 'tvdns-3']) {
-    const el = q(id);
-    if (el) el.disabled = tvDnsBusy;
-  }
-  if (!tvDnsBusy) dnsRenderControls();
+function dnsDescribeCode(code) {
+  if (code === 'timeout') return t('server.dns.errTimeout', 'timed out');
+  if (code === 'unreachable') return t('server.dns.errUnreachable', 'unreachable');
+  if (code === 'no_answer') return t('server.dns.errNoAnswer', 'answered with no records');
+  if (code === 'bad_response') return t('server.dns.errBadResponse', 'unexpected reply');
+  if (code === 'invalid_address') return t('server.dns.errInvalid', 'invalid address');
+  return t('server.dns.errFailed', 'did not respond');
 }
 
-function dnsSetMode(mode, fromUser) {
-  tvDnsMode = mode === 'custom' ? 'custom' : 'automatic';
-  if (fromUser !== false) tvDnsModeDirty = true;
-  const autoBtn = q('tvdns-mode-auto');
-  const customBtn = q('tvdns-mode-custom');
-  const form = q('tvdns-form');
-  const autoActions = q('tvdns-auto-actions');
-  if (autoBtn) {
-    autoBtn.classList.toggle('on', tvDnsMode === 'automatic');
-    autoBtn.setAttribute('aria-pressed', String(tvDnsMode === 'automatic'));
+function dnsFormatChecks(checks) {
+  if (!Array.isArray(checks) || !checks.length) return '';
+  return checks.map(c => {
+    if (c.ok) return c.latencyMs != null ? `${c.server} (${c.latencyMs} ms)` : c.server;
+    return `${c.server} (${dnsDescribeCode(c.code)})`;
+  }).join(', ');
+}
+
+function dnsFormatFailure(data) {
+  let msg = (data && data.error) || t('server.dns.failed', 'Could not update DNS servers.');
+  if (data && Array.isArray(data.checks) && data.checks.length) {
+    msg += ' ' + dnsFormatChecks(data.checks) + '.';
   }
-  if (customBtn) {
-    customBtn.classList.toggle('on', tvDnsMode === 'custom');
-    customBtn.setAttribute('aria-pressed', String(tvDnsMode === 'custom'));
+  if (data && data.rollback) {
+    msg += data.rollback.ok
+      ? ' ' + t('server.dns.rollbackOk', 'Previous DNS settings were restored.')
+      : ' ' + t('server.dns.rollbackFailed', 'Automatic restore failed: {error}', { error: data.rollback.error || t('common.unknownError', 'unknown error') });
   }
-  if (form) form.hidden = tvDnsMode !== 'custom';
-  if (autoActions) autoActions.hidden = tvDnsMode !== 'automatic';
-  dnsRenderControls();
+  return msg;
+}
+
+function dnsCanWrite() {
+  if (!tvDnsData || tvDnsBusy || tvDnsData.busy || !tvDnsData.writable) return false;
+  const st = tvDnsData.state || {};
+  return !!tvDnsData.supported && !!st.connected && st.mode !== 'unknown';
 }
 
 function dnsRenderControls() {
   if (!tvDnsData) return;
-  const caps = tvDnsData.capabilities || {};
-  const writable = !!tvDnsData.writable;
-  const serverBusy = !!tvDnsData.busy;
-  const lockAll = tvDnsBusy || serverBusy || !writable;
-  const customUsable = !!(caps.customDns && caps.customDns.status !== 'unavailable' && caps.customDns.status !== 'unsupported');
-  const autoUsable = !!(caps.automaticDns && caps.automaticDns.status !== 'unavailable' && caps.automaticDns.status !== 'unsupported');
+  const st = tvDnsData.state || {};
+  const canWrite = dnsCanWrite();
+  const isCustom = st.mode === 'custom';
+  const box = q('tv-dns-custom-box');
+  const editing = !!(box && box.dataset.edit);
 
-  const saveBtn = q('tvdns-save');
-  if (saveBtn) {
-    saveBtn.disabled = lockAll || !customUsable;
-    saveBtn.title = (caps.customDns && caps.customDns.reason) || '';
-  }
-  const restoreBtn = q('tvdns-restore');
-  if (restoreBtn) {
-    restoreBtn.disabled = lockAll || !autoUsable;
-    restoreBtn.title = (caps.automaticDns && caps.automaticDns.reason) || '';
-  }
-  const cfBtn = q('tvdns-cf');
-  if (cfBtn) cfBtn.disabled = lockAll || !customUsable;
-  for (const id of ['tvdns-mode-auto', 'tvdns-mode-custom', 'tvdns-1', 'tvdns-2', 'tvdns-3']) {
+  dnsCard(false, st.mode === 'automatic' && !editing, canWrite);
+  dnsCard(true, isCustom || editing, canWrite);
+
+  if (box) box.hidden = !(isCustom || editing);
+  const cancelBtn = q('tv-dns-cancel');
+  if (cancelBtn) cancelBtn.hidden = !editing;
+
+  const input = q('tv-dns-input');
+  if (input) input.disabled = !canWrite;
+  for (const id of ['tv-dns-save', 'tv-dns-preset-cf', 'tv-dns-preset-quad9', 'tv-dns-preset-google']) {
     const el = q(id);
-    if (el) el.disabled = lockAll;
+    if (el) el.disabled = !canWrite;
   }
 }
 
 function dnsRender() {
   if (!tvDnsData) return;
   const st = tvDnsData.state || {};
-  const caps = tvDnsData.capabilities || {};
+  const servers = Array.isArray(st.servers) ? st.servers : [];
 
-  const pill = q('tvdns-pill');
-  if (pill) {
-    if (st.mode === 'custom') {
-      pill.textContent = t('adv.dns.pillCustom', 'Custom');
-      pill.className = 'pill good';
+  const summary = q('tv-dns-summary');
+  if (summary) {
+    if (st.mode === 'custom' && st.configuredServers && st.configuredServers.length) {
+      summary.textContent = st.configuredServers.join(', ');
     } else if (st.mode === 'automatic') {
-      pill.textContent = t('adv.dns.pillAuto', 'Automatic');
-      pill.className = 'pill idle';
+      summary.textContent = t('server.dns.automatic', 'Automatic');
+    } else if (servers.length) {
+      summary.textContent = servers.join(', ');
     } else {
-      pill.textContent = t('adv.dns.pillUnknown', 'Unknown');
-      pill.className = 'pill warn';
+      summary.textContent = t('server.dns.unavailableShort', 'Unavailable');
     }
   }
 
-  const cur = q('tvdns-current');
-  if (cur) {
-    const servers = Array.isArray(st.servers) && st.servers.length ? st.servers.join(', ') : t('adv.dns.none', 'None reported');
-    const modeLabel = st.mode === 'custom'
-      ? t('adv.dns.custom', 'Custom')
-      : (st.mode === 'automatic' ? t('adv.dns.automatic', 'Automatic') : t('adv.dns.pillUnknown', 'Unknown'));
-    const iface = st.interfaceType === 'wired' ? t('adv.dns.wired', 'Ethernet')
-      : (st.interfaceType === 'wifi' ? (st.ssid || 'Wi-Fi') : t('adv.dns.noInterface', 'Disconnected'));
-    cur.textContent = t('adv.dns.currentLine', 'Active: {mode} · {servers} · {iface}', { mode: modeLabel, servers: servers, iface: iface });
+  const note = q('tv-dns-note');
+  if (note) {
+    let text = '';
+    if (!tvDnsData.supported) {
+      text = t('server.dns.unsupportedNote', 'Changing whole-TV DNS is not supported on this TV. You can still view the active DNS servers below, or set per-app DNS on the Apps tab.');
+    } else if (!st.connected) {
+      text = t('server.dns.disconnectedNote', 'No active network connection found.');
+    } else if (!tvDnsData.writable) {
+      text = t('server.dns.readOnly', 'Controls are disabled in server configuration; DNS settings are read-only.');
+    }
+    note.textContent = text;
+    note.hidden = !text;
   }
 
-  const anyDirty = ['tvdns-1', 'tvdns-2', 'tvdns-3'].some(id => {
-    const el = q(id);
-    return el && el.dataset.dirty;
-  });
-  if (!tvDnsModeDirty && !anyDirty) {
-    dnsSetMode(st.mode === 'custom' ? 'custom' : 'automatic', false);
+  const input = q('tv-dns-input');
+  if (input && !input.dataset.dirty) {
+    const list = st.mode === 'custom' && st.configuredServers && st.configuredServers.length
+      ? st.configuredServers
+      : [];
+    input.value = list.join(', ');
   }
-
-  const list = st.mode === 'custom' && st.configuredServers && st.configuredServers.length
-    ? st.configuredServers
-    : (st.servers || []);
-  ['tvdns-1', 'tvdns-2', 'tvdns-3'].forEach((id, idx) => {
-    const el = q(id);
-    if (el && !el.dataset.dirty) el.value = list[idx] || '';
-  });
 
   if (tvDnsData.criticalError && tvDnsData.criticalError.message) {
-    dnsSetError(t('adv.dns.criticalError', 'Rollback failed: {error}. Restore DNS manually in LG Settings.', { error: tvDnsData.criticalError.message }));
+    dnsSetResult(
+      t('server.dns.criticalError', 'Previous DNS restore failed: {error}. Restore DNS in LG Settings if needed.', { error: tvDnsData.criticalError.message }),
+      'err',
+      !!tvDnsData.writable
+    );
   }
 
-  const notes = [];
-  if (!tvDnsData.writable) notes.push(t('adv.dns.readOnly', 'Controls are disabled in config; DNS is read-only.'));
-  if (caps.automaticDns && caps.automaticDns.status === 'unavailable') {
-    notes.push(caps.automaticDns.reason || t('adv.dns.autoUnavailable', 'Restoring automatic DNS requires ConnMan D-Bus on this TV.'));
-  }
-  if ((caps.customDns && caps.customDns.status === 'unknown') || (caps.automaticDns && caps.automaticDns.status === 'unknown')) {
-    notes.push(t('adv.dns.unverified', 'DNS write support has not been verified on this TV yet.'));
-  }
-  const capsEl = q('tvdns-caps');
-  if (capsEl) {
-    capsEl.textContent = notes.join(' ');
-    capsEl.hidden = notes.length === 0;
+  const details = q('tv-dns-details');
+  if (details) {
+    const conn = !st.connected
+      ? t('server.dns.disconnected', 'Disconnected')
+      : st.interfaceType === 'wired'
+        ? t('server.dns.ethernet', 'Ethernet')
+        : st.interfaceType === 'wifi'
+          ? (st.ssid ? `${t('server.dns.wifi', 'Wi-Fi')} · ${st.ssid}` : t('server.dns.wifi', 'Wi-Fi'))
+          : t('server.dns.connected', 'Connected');
+    const activeDns = servers.length ? servers.join(' · ') : t('server.dns.none', 'None reported');
+    details.innerHTML =
+      '<div>' + pvRow(esc(t('server.dns.connection', 'Connection')), '', '<span style="overflow-wrap:anywhere">' + esc(conn) + '</span>') + '</div>' +
+      '<div>' + pvRow(esc(t('server.dns.active', 'Active DNS')), '', '<span style="overflow-wrap:anywhere" translate="no">' + esc(activeDns) + '</span>') + '</div>';
   }
 
   dnsRenderControls();
 }
 
-function dnsApplyCloudflarePreset() {
-  const cf = (tvDnsData && tvDnsData.presets && tvDnsData.presets.cloudflare) || ['1.1.1.1', '1.0.0.1'];
-  const el1 = q('tvdns-1'), el2 = q('tvdns-2'), el3 = q('tvdns-3');
-  if (el1) { el1.value = cf[0] || ''; el1.dataset.dirty = '1'; }
-  if (el2) { el2.value = cf[1] || ''; el2.dataset.dirty = '1'; }
-  if (el3) { el3.value = ''; el3.dataset.dirty = '1'; }
-  dnsSetError('');
+function dnsEditCustom() {
+  if (!dnsCanWrite()) return;
+  const box = q('tv-dns-custom-box');
+  if (!box) return;
+  box.dataset.edit = 'yes';
+  box.hidden = false;
+  dnsSetResult('', '', false);
+  dnsRenderControls();
+  const input = q('tv-dns-input');
+  if (input) input.focus();
+}
+
+function dnsCancelCustom() {
+  dnsClearDirty();
+  dnsSetResult('', '', false);
+  if (tvDnsData) dnsRender();
+  const auto = q('tv-dns-auto');
+  if (auto && tvDnsData && tvDnsData.state && tvDnsData.state.mode === 'automatic') auto.focus();
+}
+
+function dnsApplyPreset(name) {
+  if (!dnsCanWrite()) return;
+  const presets = (tvDnsData && tvDnsData.presets) || {
+    cloudflare: ['1.1.1.1', '1.0.0.1'],
+    quad9: ['9.9.9.9', '149.112.112.112'],
+    google: ['8.8.8.8', '8.8.4.4']
+  };
+  const list = presets[name];
+  if (!Array.isArray(list)) return;
+  const box = q('tv-dns-custom-box');
+  const input = q('tv-dns-input');
+  if (box) box.dataset.edit = 'yes';
+  if (input) {
+    input.value = list.join(', ');
+    input.dataset.dirty = '1';
+    input.focus();
+  }
+  dnsSetResult('', '', false);
+  dnsRenderControls();
 }
 
 async function dnsPost(url, body) {
@@ -167,160 +245,80 @@ async function dnsPost(url, body) {
 }
 
 async function loadTvDns() {
+  const box = q('tv-dns-box'), pane = q('serverpane');
+  if (!box || (!box.open && (!pane || pane.hidden || pane.getAttribute('data-server-view') !== 'advanced'))) return;
+  const id = ++tvDnsRequest;
   try {
     const res = await fetch(api('/api/network/dns'), { cache: 'no-store' });
     const d = await res.json();
+    if (id !== tvDnsRequest) return;
     if (!res.ok || !d || d.ok === false) throw new Error((d && d.error) || t('common.unknownError', 'unknown error'));
     tvDnsData = d;
     dnsRender();
-    loadTvDnsHealth();
   } catch (e) {
-    dnsSetError(e.message);
+    if (id !== tvDnsRequest) return;
+    dnsSetResult(e.message, 'err', false);
   }
 }
 
-function dnsHealthPart(label, obj) {
-  if (!obj) return '';
-  if (obj.status === 'ok') {
-    const ms = obj.latencyMs != null ? ' (' + obj.latencyMs + ' ms)' : '';
-    return label + ': ' + t('adv.dns.healthOk', 'OK') + ms;
+async function dnsChooseAutomatic() {
+  if (!dnsCanWrite()) return;
+  const st = (tvDnsData && tvDnsData.state) || {};
+  if (st.mode === 'automatic') {
+    dnsCancelCustom();
+    return;
   }
-  if (obj.status === 'mismatch') return label + ': ' + t('adv.dns.healthMismatch', 'mismatch');
-  if (obj.status === 'fail') return label + ': ' + t('adv.dns.healthFail', 'failed');
-  return label + ': ' + t('adv.dns.healthUnavailable', 'unavailable');
-}
-
-function dnsRenderHealth(h) {
-  const el = q('tvdns-health');
-  if (!el) return;
-  if (!h || !h.ok) { el.hidden = true; el.textContent = ''; return; }
-  const parts = [];
-  if (h.overall) {
-    const label = h.overall === 'healthy' ? t('adv.dns.overallHealthy', 'Healthy')
-      : (h.overall === 'degraded' ? t('adv.dns.overallDegraded', 'Degraded')
-        : (h.overall === 'offline' ? t('adv.dns.overallOffline', 'Offline') : t('adv.dns.pillUnknown', 'Unknown')));
-    parts.push(label);
-  }
-  if (h.internet) parts.push(dnsHealthPart(t('adv.dns.inetLabel', 'Internet'), h.internet));
-  if (h.resolver) parts.push(dnsHealthPart(t('adv.dns.resolverLabel', 'Resolver'), h.resolver));
-  if (h.dns && Array.isArray(h.dns.servers) && h.dns.servers.length) {
-    parts.push(dnsFormatChecks(h.dns.servers));
-  }
-  el.textContent = parts.join(' · ');
-  el.hidden = parts.length === 0;
-}
-
-async function loadTvDnsHealth() {
-  try {
-    const res = await fetch(api('/api/network/dns/health'), { cache: 'no-store' });
-    const h = await res.json();
-    if (res.ok && h && h.ok) dnsRenderHealth(h);
-  } catch (e) {}
-}
-
-function dnsDescribeCode(code) {
-  if (code === 'timeout') return t('adv.dns.errTimeout', 'timed out (no reply)');
-  if (code === 'unreachable') return t('adv.dns.errUnreachable', 'unreachable (check internet connection or IP)');
-  if (code === 'no_answer') return t('adv.dns.errNoAnswer', 'answered with no records');
-  if (code === 'bad_response') return t('adv.dns.errBadResponse', 'unexpected response');
-  if (code === 'invalid_address') return t('adv.dns.errInvalid', 'invalid address');
-  return t('adv.dns.errFailed', 'did not respond');
-}
-
-function dnsFormatChecks(checks) {
-  if (!Array.isArray(checks) || !checks.length) return '';
-  return checks.map(c => {
-    if (c.ok) {
-      return c.latencyMs != null
-        ? c.server + ' (' + c.latencyMs + ' ms)'
-        : c.server + ' (' + t('adv.dns.ok', 'ok') + ')';
-    }
-    return c.server + ' (' + dnsDescribeCode(c.code) + ')';
-  }).join(', ');
-}
-
-function dnsFormatFailure(data) {
-  let msg = data.error || t('adv.dns.failed', 'DNS update failed.');
-  if (Array.isArray(data.checks) && data.checks.length) {
-    msg += ' ' + dnsFormatChecks(data.checks) + '.';
-  } else if (data.details) {
-    msg += ' (' + data.details + ')';
-  }
-  if (data.rollback) {
-    msg += data.rollback.ok
-      ? ' ' + t('adv.dns.rollbackOk', 'Previous DNS state was restored and verified.')
-      : ' ' + t('adv.dns.rollbackFailed', 'Automatic rollback failed: {error}', { error: data.rollback.error || t('common.unknownError', 'unknown error') });
-  }
-  return msg;
-}
-
-async function dnsSaveCustom() {
-  if (tvDnsBusy) return;
-  const servers = ['tvdns-1', 'tvdns-2', 'tvdns-3']
-    .map(id => q(id) ? q(id).value.trim() : '')
-    .filter(Boolean);
-  if (!servers.length) {
-    return dnsSetError(t('adv.dns.enterOne', 'Enter at least one DNS server address.'));
-  }
-  dnsSetBusy(true);
-  dnsSetError('');
-  dnsSetStatus(t('adv.dns.applying', 'Validating and applying DNS servers…'));
-  try {
-    const r = await dnsPost('/api/network/dns', { mode: 'custom', servers: servers });
-    if (!r.ok) {
-      dnsSetStatus('');
-      dnsSetError(dnsFormatFailure(r.data));
-    } else {
-      tvDnsModeDirty = false;
-      for (const id of ['tvdns-1', 'tvdns-2', 'tvdns-3']) {
-        const el = q(id);
-        if (el) delete el.dataset.dirty;
-      }
-      const checked = dnsFormatChecks(r.data.checks);
-      dnsSetStatus(checked
-        ? t('adv.dns.appliedChecks', 'Custom DNS saved and verified: {checks}', { checks: checked })
-        : t('adv.dns.applied', 'Custom DNS applied and verified.'));
-    }
-  } catch (e) {
-    dnsSetStatus('');
-    dnsSetError(e.message);
-  }
-  dnsSetBusy(false);
-  loadTvDns();
-}
-
-async function dnsRestoreAutomatic() {
-  if (tvDnsBusy) return;
-  dnsSetBusy(true);
-  dnsSetError('');
-  dnsSetStatus(t('adv.dns.restoring', 'Restoring automatic DNS…'));
+  tvDnsBusy = true;
+  dnsRenderControls();
+  dnsSetResult(t('server.dns.restoring', 'Restoring automatic DNS…'), '', false);
   try {
     const r = await dnsPost('/api/network/dns/automatic', {});
     if (!r.ok) {
-      dnsSetStatus('');
-      dnsSetError(dnsFormatFailure(r.data));
+      dnsSetResult(dnsFormatFailure(r.data), 'err', false);
     } else {
-      tvDnsModeDirty = false;
-      for (const id of ['tvdns-1', 'tvdns-2', 'tvdns-3']) {
-        const el = q(id);
-        if (el) delete el.dataset.dirty;
-      }
-      const checked = dnsFormatChecks(r.data.checks);
-      dnsSetStatus(checked
-        ? t('adv.dns.restoredChecks', 'Automatic DNS restored and verified: {checks}', { checks: checked })
-        : t('adv.dns.restored', 'Automatic DNS restored and verified.'));
+      dnsClearDirty();
+      dnsSetResult(t('server.dns.restored', 'Automatic DNS restored.'), 'ok', false);
     }
   } catch (e) {
-    dnsSetStatus('');
-    dnsSetError(e.message);
+    dnsSetResult(e.message, 'err', false);
   }
-  dnsSetBusy(false);
-  loadTvDns();
+  tvDnsBusy = false;
+  await loadTvDns();
 }
 
-(function initTvDnsUi() {
-  for (const id of ['tvdns-1', 'tvdns-2', 'tvdns-3']) {
-    const el = q(id);
-    if (el) el.addEventListener('input', () => { el.dataset.dirty = '1'; });
+async function dnsSaveCustom() {
+  if (!dnsCanWrite()) return;
+  const input = q('tv-dns-input');
+  const raw = input ? input.value.trim() : '';
+  if (!raw) {
+    dnsSetResult(t('server.dns.enterOne', 'Enter at least one DNS server address.'), 'err', false);
+    return;
   }
-})();
+  tvDnsBusy = true;
+  dnsRenderControls();
+  dnsSetResult(t('server.dns.applying', 'Testing and saving DNS servers…'), '', false);
+  try {
+    const r = await dnsPost('/api/network/dns', { mode: 'custom', servers: raw });
+    if (!r.ok) {
+      dnsSetResult(dnsFormatFailure(r.data), 'err', false);
+    } else {
+      dnsClearDirty();
+      dnsSetResult(t('server.dns.applied', 'Custom DNS saved and verified.'), 'ok', false);
+    }
+  } catch (e) {
+    dnsSetResult(e.message, 'err', false);
+  }
+  tvDnsBusy = false;
+  await loadTvDns();
+}
+
+async function dnsDismissError() {
+  if (tvDnsBusy) return;
+  try {
+    await dnsPost('/api/network/dns/dismiss', {});
+    if (tvDnsData) tvDnsData.criticalError = null;
+    dnsSetResult('', '', false);
+  } catch (e) {
+    dnsSetResult(e.message, 'err', false);
+  }
+}

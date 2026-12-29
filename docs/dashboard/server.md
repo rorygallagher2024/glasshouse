@@ -87,6 +87,8 @@ You don't need to change anything here for everyday use.
 
 The last two still need your router to answer DNS for `lgtvonline.lge.com`. Some TVs, such as a C2 on webOS 9.2.2, normally only check DNS without sending a web request, so the dashboard notes this and keeps simulation standing by.
 
+* **DNS servers:** choose **Automatic** (your router's DNS servers) or **Custom** (up to three IPv4 or IPv6 addresses, with quick-fill buttons for Cloudflare, Quad9 and Google) for the whole TV. Per-app DNS on the [Apps tab](apps.md) still overrides this for individual apps.
+
 ### Touchpad
 
 **Pointer input** sets how the [Control tab](control.md)'s touchpad talks to the TV. Leave it at 120 updates a second unless the pointer isn't smooth.

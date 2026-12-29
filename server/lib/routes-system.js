@@ -829,25 +829,27 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
   // Whole-TV DNS configuration (lib/network.js). Separate from per-app DNS.
   // Kept off READ_ROUTES: network configuration stays closed to read-only tokens.
   if (pathname === '/api/network/dns' && req.method === 'GET') {
-    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: 'DNS manager unavailable' }));
+    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: msg('srv.dns.unavailable', 'DNS settings are unavailable') }));
     return networkModule.getStatus(function (r) {
+      r = r || { ok: false };
       r.writable = !!config.allowControl;
-      send(res, r && r.ok ? 200 : 500, JSON.stringify(r));
+      send(res, r.ok ? 200 : 500, JSON.stringify(r));
     });
   }
 
-  if (pathname === '/api/network/dns/health' && req.method === 'GET') {
-    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: 'DNS manager unavailable' }));
-    return networkModule.getHealth(function (r) {
-      send(res, r && r.ok ? 200 : 500, JSON.stringify(r));
-    });
+  if (pathname === '/api/network/dns/dismiss' && req.method === 'POST') {
+    if (!config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: msg('srv.dns.unavailable', 'DNS settings are unavailable') }));
+    return send(res, 200, JSON.stringify(networkModule.dismissCriticalError()));
   }
 
   if ((pathname === '/api/network/dns' || pathname === '/api/network/dns/automatic') && req.method === 'POST') {
     if (!config.allowControl) {
       return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
     }
-    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: 'DNS manager unavailable' }));
+    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: msg('srv.dns.unavailable', 'DNS settings are unavailable') }));
     return readJsonBody(req, res, function (body) {
       body = body || {};
       var done = function (r) {

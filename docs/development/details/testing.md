@@ -173,6 +173,13 @@ the resolver to TCP, and an address no longer used is closed.
 hidden without app sandboxes, a row per app with its servers escaped, the
 editor filled in, and a refused address shown beside the field.
 
+`test-network.js` checks whole-TV DNS validation (rejecting loopback,
+multicast, unspecified and link-local IPv6 addresses), RFC 1035 packet
+encoding and response checks, ConnMan `busctl` and `dbus-send` parsing,
+preflight checks, local loopback proxy verification, DHCP restore settle
+retries, rollback and dismissible error persistence, concurrency locking, and
+route auth/write checks.
+
 `test-appvpn.js` checks the VPN for apps against a stand-in for GlassTunnel's
 Luna service: nothing asked without GlassTunnel, its profiles and errors as the
 dashboard gets them, a choice passed on, only an `http` or `https` address for new

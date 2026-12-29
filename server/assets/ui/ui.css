@@ -698,36 +698,6 @@ html.nav-hidden body.nav-open{overflow:hidden}
 .disc>summary:hover{color:var(--w80)}
 .disc>summary .cur{font-size:14px;font-weight:400;letter-spacing:.02em;text-transform:none;color:var(--w60);margin-left:auto;margin-right:12px}
 .disc .set{margin-top:12px}
-/* System > Whole-TV DNS (mode toggles match .pill; actions reuse .cfg-save) */
-.dns-current{margin-top:8px}
-.dns-health{margin-top:4px;font-variant-numeric:tabular-nums}
-.dns-mode-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.dns-mode-row button{
-  min-width:116px;height:36px;min-height:0;padding:0 12px;line-height:1;
-  font-size:12.5px;letter-spacing:.08em;white-space:nowrap;
-  display:inline-flex;align-items:center;justify-content:center;
-}
-.dns-form{margin-top:12px}
-.dns-inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,190px));gap:8px}
-.dns-inputs input{
-  min-width:0;font-family:'Manrope',sans-serif;font-weight:400;font-size:13px;letter-spacing:.03em;
-  color:var(--w100);background:transparent;border:1px solid var(--edge);border-radius:var(--r-sm);
-  padding:0 10px;height:36px;min-height:0;font-variant-numeric:tabular-nums;outline:none;box-sizing:border-box;
-  transition:border-color .16s ease;
-}
-.dns-inputs input:focus{border-color:var(--w100)}
-.dns-inputs input::placeholder{color:var(--w60)}
-.dns-actions{margin-top:14px}
-.dns-actions .dns-cf-btn{
-  display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:2px;line-height:1.05;
-}
-.dns-cf-sub{
-  font-size:10px;font-weight:400;letter-spacing:.03em;text-transform:none;
-  color:var(--w60);font-variant-numeric:tabular-nums;line-height:1;
-}
-.dns-status,.dns-caps{margin-top:10px}
-.dns-err{margin-top:10px}
 .app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(102px,1fr));gap:7px;margin-top:11px}
 .app-grid button{
   padding:11px 8px;min-height:42px;font-size:12px;letter-spacing:.06em;
@@ -4914,7 +4884,7 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 
 /* Privacy tab: Ad & telemetry blocker and Internet connection cards */
 .pv-ab{margin-bottom:clamp(28px,4vw,42px)}
-.pv-adid-sec[open],#local-check-box[open]{padding-bottom:24px}
+.pv-adid-sec[open],#local-check-box[open],#tv-dns-box[open]{padding-bottom:24px}
 .pv-ab .pv-h:first-child{margin-top:0}
 #pv-adv>.pv-d>summary{font-size:clamp(17px,2vw,20px);padding:15px 0;align-items:center;gap:12px}
 #pv-adv .cur,#srv-adv .cur{white-space:normal;text-align:end;color:var(--w80)}
@@ -4922,6 +4892,8 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 #pv-adv .pv-ab>.pv-h{font-size:clamp(19px,2vw,21px)}
 .pv-cards{max-width:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0 0}
 .pv-cards:has(>[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+.pv-cards.hm-grid-2{grid-template-columns:repeat(2,minmax(0,260px));max-width:534px}
+.pv-adid-rows .pv-row{font-size:14px}
 .pv-cards .ss-card{text-align:start;overflow-wrap:anywhere}
 .pv-cards .ss-thumb{height:88px;aspect-ratio:auto;border:0;background:transparent}
 .pv-cards .ss-card-body{width:100%;padding:0 16px 16px}
@@ -4932,12 +4904,15 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 #ab-off.on{border-color:var(--w70);box-shadow:none}
 #ab-off.on .ss-name{color:var(--w100)}
 [data-theme="light"] .pv-cards .hm-ab-svg,[data-theme="light"] .pv-conn-diagram svg{filter:invert(1) hue-rotate(180deg)}
-#custom-box{margin-top:18px;max-width:680px}
-#custom-box label{display:block;margin-bottom:4px}
-#custom-box .toast-form{flex-wrap:wrap}
-#custom-url{flex:1 1 240px;min-width:0}
+#custom-box,#tv-dns-custom-box{margin-top:18px;max-width:680px}
+#custom-box label,#tv-dns-custom-box label{display:block;margin-bottom:4px}
+#custom-box .toast-form,#tv-dns-custom-box .toast-form{flex-wrap:wrap}
+#custom-url,#tv-dns-input{flex:1 1 240px;min-width:0}
 #custom-current{overflow-wrap:anywhere;margin-top:10px;margin-bottom:0}
-#custom-result:not(:empty){margin-top:8px;margin-bottom:0}
+#custom-result:not(:empty),#tv-dns-result:not(:empty){margin-top:10px;margin-bottom:0}
+.tv-dns-presets{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:10px 0 0}
+.tv-dns-presets .link-btn,#tv-dns-dismiss-wrap .link-btn{margin-top:0}
+#tv-dns-details{margin-top:16px}
 #local-check-row{margin-top:16px}
 .pv-row.pv-conn-status{display:flex;align-items:center;flex-wrap:wrap;gap:12px 24px}
 .pv-conn-diagram{flex:none;display:flex;align-items:center;padding:4px 8px;background:var(--w06);border-radius:var(--r-md)}
@@ -4952,7 +4927,7 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 #ab-table th[scope=row]{text-align:start}
 #ab-table .warn{color:var(--cand)}
 @media(max-width:760px){
-  .pv-cards,.pv-cards:has(>[hidden]){grid-template-columns:1fr;gap:10px}
+  .pv-cards,.pv-cards:has(>[hidden]),.pv-cards.hm-grid-2{grid-template-columns:1fr;gap:10px;max-width:none}
   .pv-cards .ss-card{flex-direction:row;align-items:center}
   .pv-cards .ss-thumb{width:22%;max-width:112px;height:66px}
   .pv-cards .hm-ab-svg{width:100%}

@@ -153,12 +153,6 @@ The last two can be changed only for the input on screen.
 * **Auto device detection:** looks for smart devices on your network.
 * **Network device scans:** stops those searches, which can fill a Pi-hole's log with hundreds of requests. Leave it on if your Magic Remote controls a set-top box.
 
-### Whole-TV DNS
-
-Sets the TV's own DNS servers (**Automatic** or **Custom**, up to three IPv4 or IPv6 addresses, with a Cloudflare `1.1.1.1` / `1.0.0.1` preset). This is separate from per-app DNS and DNS-over-HTTPS on the Apps tab.
-
-Before applying custom DNS, Glasshouse checks that every proposed server answers a DNS query directly over UDP port 53. After applying, it reads the setting back and checks DNS resolution again; if either check fails, it restores the previous state and verifies that too. Both custom DNS updates and restoring **Automatic** require ConnMan D-Bus (`busctl`) so the original mode can be identified and restored reliably; on TVs without ConnMan D-Bus, changes are refused safely. Automatic DNS health checks query the reported DHCP DNS servers directly rather than the TV's libc resolver, which cannot guarantee which server answered or abort cleanly on older Node runtimes.
-
 ## Updates and service
 
 ### System updates
