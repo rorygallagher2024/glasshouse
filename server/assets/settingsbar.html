@@ -164,6 +164,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var text = {};
   var useHour12 = false;
   var closing = false;
+  var closeTimer = null;
   var idleTimer = null;
   var stepTimer = null;
   var pendingStep = null;
@@ -682,7 +683,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
   if (seenPress) took(seenPress);
 
-  var idleUntilOpened = !!(initial.preload || /[?&]preload=1/.test(location.search) ||
+  // A press made while it was loading again is in its launch parameters, though its address still says preload.
+  var idleUntilOpened = !(seenPress && !hidden()) && !!(initial.preload || /[?&]preload=1/.test(location.search) ||
     (!seenPress && initial.glasshouse !== 'settingsbar' && hidden()));
   var SECOND_PRESS_MS = 250;
   var SAME_PRESS_MS = 200;
@@ -702,6 +704,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
   function openWindow() {
     closing = false;
+    // Opened again before the window had gone: it stays.
+    clearTimeout(closeTimer);
     if (document.body.className !== 'on') {
       var shift = careShift();
       $('panel').style.marginTop = shift + 'px';
@@ -723,7 +727,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     document.body.className = '';
     watchRate();
     tellClosed();
-    setTimeout(function () { window.close(); }, 120);
+    closeTimer = setTimeout(function () { window.close(); }, 120);
   }
 
   function openOrRefresh() {
@@ -738,7 +742,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 
   function visibilityChanged() {
     visibleSince = hidden() ? 0 : (visibleSince || Date.now());
-    if (!hidden() && tellPress) { var press = tellPress; tellPress = 0; tell(press); }
+    if (!hidden() && tellPress) {
+      var press = tellPress;
+      tellPress = 0;
+      tell(press);
+      if (idleUntilOpened) { idleUntilOpened = false; openOrRefresh(); }
+    }
     if (hidden() && !idleUntilOpened && document.body.className === 'on') close();
   }
   document.addEventListener('visibilitychange', visibilityChanged);
