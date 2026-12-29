@@ -1,6 +1,6 @@
 # Tested TVs
 
-Glasshouse has been tried on more than 110 TVs, from 2015 to 2026. Any rooted LG TV on webOS 2.2 to 11 should work, even if it is not listed here.
+Glasshouse has been tried on more than 120 TVs, from 2015 to 2026. Any rooted LG TV on webOS 2.2 to 11 should work, even if it is not listed here.
 
 ## Find your TV
 
@@ -100,6 +100,7 @@ Glasshouse has been tried on more than 110 TVs, from 2015 to 2026. Any rooted LG
     | 43SQ700S-WB | 7.0.0 | 03.07.00 | LG Smart Monitor. [Report](https://github.com/rorygallagher2024/glasshouse/issues/1496) |
     | 43UQ7500PSF | 7.6.0 | 04.60.92 | Rooted with flipperbro. No firewall. [Report](https://github.com/rorygallagher2024/glasshouse/pull/1982), [another](https://github.com/rorygallagher2024/glasshouse/issues/1983) |
     | 50UQ8050PSB | 7.6.0 | 04.60.90 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1503), [another](https://github.com/rorygallagher2024/glasshouse/issues/1504) |
+    | 65UQ80006LB | 7.6.0 | 04.60.92 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/2972) |
     | 65UQ801C0SB | 7.6.0 | 04.60.90 | Rooted with SlopBro. |
 
 ??? tvs "**2021** A1, B1, C1, G1, NANO75, NANO85, UP80, UP81"
@@ -107,6 +108,7 @@ Glasshouse has been tried on more than 110 TVs, from 2015 to 2026. Any rooted LG
     | Model | webOS | Firmware | Notes |
     | :---- | :---- | :------- | :---- |
     | OLED55A16LA | 6.5.3 | 03.53.45 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1418) |
+    | OLED55A19LA | 6.6.0 | 03.60.96 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/2973) |
     | OLED55B16LA | 6.5.3 | 03.53.45 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/2142) |
     | OLED48C14LB | 6.5.3 | 03.53.45 | Rooted with SlopBro. [Hardware](development/tv-specs/c1.md) |
     | OLED55C17LB | 6.5.3 | 03.53.45 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1844) |
@@ -126,6 +128,7 @@ Glasshouse has been tried on more than 110 TVs, from 2015 to 2026. Any rooted LG
     | OLED48CX8LC | 5.6.2 | 04.74.00 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1506), [another](https://github.com/rorygallagher2024/glasshouse/issues/1507) |
     | OLED48CXPUB | 5.6.2 | 04.64.00 | Rooted with SlopBro. [Hardware](development/tv-specs/cx.md) |
     | OLED55CX3LA | 5.6.2 | 04.64.00 | Back from an app opens LG's Home. [Report](https://github.com/rorygallagher2024/glasshouse/issues/1500) |
+    | OLED65CX5LB | 5.6.2 | 04.64.00 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/2975) |
     | OLED65CXPUA | 5.6.2 | 04.64.00 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/1857) |
     | OLED77CX6LA | 5.5.0 | 04.50.90 |  |
     | OLED77CXAUA | 5.6.0 | 04.60.65 | Rooted with faultmanager. |

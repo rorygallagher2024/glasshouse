@@ -36,7 +36,41 @@ function init(opts) {
     {}
   );
 
+  // STB Menu can open the same wizard. Require both the physical Power
+  // button and the matching alert, which can arrive in either order.
+  var watching = false, started = false, press = null, wizard = null;
+  function matchStb() {
+    if (!press || !wizard) return;
+    var now = nowFn();
+    if (Math.abs(press.time - wizard.time) > 350 || Math.abs(now - wizard.time) > 350) return;
+    var id = press.id, alertId = wizard.id;
+    press = wizard = null;
+    if (opts.stbAction() !== id) return;
+    opts.luna('com.webos.notification/closeAlert', { alertId: alertId }, function (r) {
+      if (watching && r && r.returnValue) opts.runStbAction(id);
+    });
+  }
+  function stbPress() {
+    if (!watching) return;
+    var id = opts.stbAction();
+    if (id === undefined) return;
+    press = { time: nowFn(), id: id };
+    matchStb();
+  }
+  function stbAlert(alert) {
+    var info = alert && alert.alertInfo;
+    if (!info || alert.alertAction !== 'open' || info.sourceId !== 'com.webos.service.mrcu' ||
+        info.modal !== true || !/^com\.webos\.service\.mrcu-\d+$/.test(info.alertId) ||
+        !Array.isArray(info.buttons) || info.buttons.length !== 2) return;
+    var action = info.buttons[1] && info.buttons[1].action;
+    var params = action && action.launchParams;
+    if (!params || params.id !== 'com.webos.app.connectionwizard' || !params.params ||
+        params.params.type !== 'urcu' || !isFinite(Number(alert.timestamp))) return;
+    wizard = { time: Number(alert.timestamp), id: info.alertId };
+    matchStb();
+  }
   subscription.handlers.message = function (alert) {
+    if (watching) stbAlert(alert);
     if (!matchesEnergySaving(alert)) return;
     if (nowFn() > expectEnergyUntil) return;
     expectEnergyUntil = 0;
@@ -49,8 +83,18 @@ function init(opts) {
   };
 
   return {
-    start: function () { subscription.start(); },
-    stop: function () { subscription.stop(); },
+    stbPress: stbPress,
+    watchStb: function (on) {
+      if (watching === on) return;
+      watching = on;
+      press = wizard = null;
+      if (!started) {
+        if (on) subscription.start();
+        else subscription.stop();
+      }
+    },
+    start: function () { started = true; subscription.start(); },
+    stop: function () { started = false; if (!watching) subscription.stop(); },
     expectEnergySaving: function () { expectEnergyUntil = nowFn() + windowMs; },
     matchesEnergySaving: matchesEnergySaving
   };

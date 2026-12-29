@@ -778,12 +778,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // Between the window and the full screen. OK does it on a camera opened to watch. On a card Home Assistant sent OK has
   // the card's own buttons to press, or closes it, so there it is for the pointer. A compact card is a banner, and stays one.
   function canResize() { return !!(c && c.picture && c.size !== 'compact'); }
-  var RESIZE_MS = 400, resizedAt = 0;
+  var okDown = false, resizeSeq = 0;
   function resize() {
-    // A held OK repeats.
-    if (!canResize() || answered || closing || Date.now() - resizedAt < RESIZE_MS) return;
-    resizedAt = Date.now();
-    var full = c.size !== 'full', seq = c.seq, badge = liveBadgeActive || $('live').style.display === 'block' || $('vid').style.display === 'block';
+    if (!canResize() || answered || closing) return;
+    var full = c.size !== 'full', seq = c.seq, myResize = ++resizeSeq;
+    var badge = liveBadgeActive || $('live').style.display === 'block' || $('vid').style.display === 'block';
     c.size = full ? 'full' : 'large';
     dress();
     drift(0);
@@ -800,7 +799,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     countdown();
     request('POST', '/api/hacamera/size', { token: token, full: full }, function (r) {
       // What a <video> may play depends on the size (startNativeVideo), so it starts again.
-      if (!canvasTv && c && c.seq === seq && !closing) startCamera(r && r.ok ? r.video === false : c.video === false);
+      if (!canvasTv && c && c.seq === seq && myResize === resizeSeq && !closing) {
+        startCamera(r && r.ok ? r.video === false : c.video === false);
+      }
     });
   }
   function press(i) {
@@ -868,6 +869,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     c = j;
     answered = false;
     closing = false;
+    okDown = false;
+    resizeSeq++;
     clearTimeout(closeTimer);
     dress();
     $('title').textContent = c.title || '';
@@ -926,7 +929,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (ignoringKeys(k)) { e.preventDefault(); return; }
     if (k === KEY.left || k === KEY.right || k === KEY.up || k === KEY.down) stir();
     if (k === KEY.back || k === KEY.backspace) report('', 'dismissed');
-    else if (c.watch && canResize() && k === KEY.ok) resize();
+    else if (c.watch && canResize() && k === KEY.ok) { if (!okDown) { okDown = true; resize(); } }
     else if (!c.options.length && k === KEY.ok) report('', 'dismissed');
     else if (k === KEY.right || k === KEY.down) setFocus(focus + 1);
     else if (k === KEY.left || k === KEY.up) setFocus(focus - 1);
@@ -934,6 +937,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     else return;
     e.preventDefault();
   }, true);
+  document.addEventListener('keyup', function (e) { if (e.keyCode === KEY.ok) okDown = false; }, true);
+  if (window.addEventListener) window.addEventListener('blur', function () { okDown = false; });
   function stir() {
     stirredAt = Date.now();
     if (c && !closing) restOrStir();

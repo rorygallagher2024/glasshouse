@@ -97,7 +97,7 @@ The tab lists the buttons the TV's software knows, which can be more than your r
 On some standard remotes a **TV** button sits with the streaming buttons and opens LG Channels, or LG's store where LG Channels is not installed. That one is **TV (LG Channels)** under **Streaming buttons**. **TV** under **Menu keys** is a different button.
 
 * **Display only buttons for your remote** (on by default) hides the buttons none of your remotes have. It shows where every remote paired with the TV, or used in the last 30 days, is one Glasshouse knows fully ([Remotes](../remotes.md)). Off, those buttons come back under **Buttons on other remotes**. A button you have changed always shows.
-* **Buttons on remotes sold elsewhere** holds buttons only sold on remotes in other countries, such as Hulu in the US or BBC iPlayer in the UK.
+* **Buttons on remotes sold elsewhere** holds buttons only sold on remotes in other countries, such as Hulu in the US or BBC iPlayer in the UK. With **Display only buttons for your remote** on, any of them that none of your remotes have are hidden too, and come back there when switched off.
 * A button goes by the name printed on your remote: with an MR25GA, the microphone key is listed as **AI**.
 * Where none of your remotes has number keys and **Display only buttons for your remote** is on, only the numbers you have set are shown.
 * **… (More actions)** is the button with three dots, which opens LG's on-screen remote.
@@ -124,6 +124,7 @@ With a [Preferred sound output](../../dashboard/audio.md) set, the output you ch
 
 * **Microphone:** set to anything else, it no longer starts voice control, for a press or a hold. Set to **Home Assistant voice**, holding it asks Home Assistant instead; the **Voice** switch on the Home Assistant tab sets this too.
 * **?**, **123** (three dots on some remotes) and **Home Hub** on MR25 remotes can be changed where the TV's software names them, as on webOS 10. Once the press is changed, LG's own hold goes too, and you can set another.
+* **STB Power** on the MR18 with webOS 4 supports a single press when LG has no set-top box profile. Glasshouse closes the matching setup prompt before running the action. The prompt may flash briefly. Configuring a box hides the button and suspends the assignment.
 * **Text**, **T.Opt**, **Live Zoom** and **AD**, on remotes sold with a TV tuner such as the MR18, can be changed on webOS 4 to 10. Text and T.Opt are teletext's: outside Live TV, LG only says "This function is not available" for them, so they are good buttons to give a job. The **123** button can be changed on webOS 4 too.
 * **Previous channel**, on universal remotes, can be changed on webOS 4 to 10. Left on **Default**, it goes back a channel in Live TV and in Glasshouse IPTV. No LG Magic Remote has it, so it is among the other remotes' buttons.
 
