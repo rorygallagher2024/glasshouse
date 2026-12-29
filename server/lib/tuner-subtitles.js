@@ -74,7 +74,7 @@ function listWithOwn(media, cb) {
 
 // id: one from the list, or null for none.
 function show(media, id, cb) {
-  if (!lunaFn || !MEDIA_RE.test(media) || (id !== null && typeof id !== 'number')) return cb({ ok: false });
+  if (!lunaFn || !MEDIA_RE.test(media) || (id !== null && (typeof id !== 'number' || !isFinite(id) || id % 1 !== 0 || id < 0))) return cb({ ok: false });
   function done(r) { cb({ ok: !!(r && r.returnValue) }); }
   if (id === null) return lunaFn(SERVICE + 'disableSubtitle', { pipelineId: media }, done);
   lunaFn(SERVICE + 'setSubtitle', { broadcastId: media, subtitleId: id }, function (r) {

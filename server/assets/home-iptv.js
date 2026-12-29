@@ -476,7 +476,7 @@
     // The waits before each read of the list after a channel is tuned.
     var TV_TEXT_MS = [1500, 1500, 2000, 3000, 5000, 8000, 13000];
     function tvTextUrl() { return '/api/iptv/tune/subs?media=' + encodeURIComponent(tunerMedia()) + (tracks.textChosen() ? '' : '&own=1'); }
-    function tvTextFits() { return !tvStream.radio && deps.isFullOpen() && (!deps.tvTextFits || deps.tvTextFits()); }
+    function tvTextFits() { return !!tunerMedia() && !tvStream.radio && deps.isFullOpen() && (!deps.tvTextFits || deps.tvTextFits()); }
     // Read into tvStream.tvText, then done().
     function readTvText(done) {
       var gen = tvStream.gen;
@@ -506,10 +506,15 @@
       var media = tunerMedia(), gen = tvStream.gen;
       if (!media) return;
       deps.postJson('/api/iptv/tune/subs', { media: media, id: id }, function (r) {
-        if (id === null || (r && r.ok) || gen !== tvStream.gen || tvStream.tvTextOn !== id) return;
-        // Refused, as one from the channel before is: the list is read again.
+        if (gen !== tvStream.gen || tvStream.tvTextOn !== id) return;
+        if (id === null || (r && r.ok)) {
+          if (id !== null) tvStream.tvTextFails = 0;
+          return;
+        }
+        // Refused, as one from the channel before is: read the list again with backoff and stop once retries run out.
         tvStream.tvTextOn = null;
-        findTvText(1);
+        tvStream.tvTextFails++;
+        findTvText(tvStream.tvTextFails);
       });
     }
     // The one to show: the one picked on this channel, else in the language chosen last, for the hard of hearing or not as
@@ -549,6 +554,7 @@
       askTvText(null);
       tvStream.tvText = [];
       tvStream.tvTextOwn = tvStream.tvTextPick = null;
+      tvStream.tvTextFails = 0;
     }
 
     // A server's sound tracks as the band and menu show them, the one playing on.
@@ -637,7 +643,7 @@
       // A tuner channel's teletext subtitle pages ([{ page, lang, hoh }]), the one shown, and what is read of it.
       serverText: [], subsPage: '', subs: null, subsPoll: null, subsDraw: null,
       // One of the TV's own channels: its subtitles as the TV lists them, and the ids of the one it draws, the one picked here and the one its settings pick.
-      tvText: [], tvTextOn: null, tvTextOwn: null, tvTextPick: null, tvTextTimer: null };
+      tvText: [], tvTextOn: null, tvTextOwn: null, tvTextPick: null, tvTextTimer: null, tvTextFails: 0 };
 
     /*
      * Home's own player for MPEG-TS (mpegts.js, assets/vendor): it reads the
