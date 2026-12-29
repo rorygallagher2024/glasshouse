@@ -22,7 +22,7 @@ The preview uses the picture and sound values available when the list loads. Ope
 | **Audio** | Sound mode, Dolby Atmos, digital sound output, automatic volume and AV sync |
 | **TV** | LG's signal information |
 
-The list, and the panel, leave out anything that doesn't apply to what is on screen. **Reset** goes back to the original controls.
+The list, and the panel, leave out anything that doesn't apply to what is on screen. The panel is as tall as its controls, and scrolls where they don't all fit. **Reset** goes back to the original controls.
 
 ## More pages
 
