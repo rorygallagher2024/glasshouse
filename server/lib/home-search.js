@@ -122,14 +122,17 @@ function blocked() {
 // The block that takes search away: none while a Jellyfin server is set.
 function unavailable() {
   var b = blocked();
-  return jellyfin.configured() ? null : b;
+  return b && !jellyfin.configured() ? b : null;
 }
 
 function refusal() {
   if (!enabledFn()) return { ok: false, error: msg('srv.home.searchOff', 'search is switched off in Glasshouse Home\'s settings') };
   var b = blocked();
-  if (b) return { ok: false, blocked: b, error: msg('srv.home.searchBlocked', 'the ad blocker blocks {host}, which LG\'s search needs', { host: b.host }) };
-  return null;
+  if (!b) return null;
+  var no = { ok: false, error: msg('srv.home.searchBlocked', 'the ad blocker blocks {host}, which LG\'s search needs', { host: b.host }) };
+  // `blocked` closes Search on the TV, so only where nothing is left to search.
+  if (unavailable()) no.blocked = b;
+  return no;
 }
 
 function luna(uri, payload, cb) {

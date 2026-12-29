@@ -38,6 +38,7 @@ function request(url, headers, ms, cb) {
 
 function FakeSubscription(uri, payload, appId, handlers) {
   this.start = function () {
+    calls.push({ uri: uri });
     process.nextTick(function () {
       if (calls.lgFails) return handlers.message({ returnValue: false, errorText: 'no network' });
       handlers.message(answer);
