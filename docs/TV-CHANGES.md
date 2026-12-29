@@ -67,6 +67,7 @@ Glasshouse makes these again each time the TV starts, and only for the features 
 These are the TV's own settings, as if you had changed them in LG's menus. Uninstalling doesn't put them back.
 
 * Picture, sound, power, timers, pointer and OLED Care settings.
+* Whole-TV DNS servers set under **Server → Advanced → Network → DNS servers**.
 * Privacy agreements and log uploads you switched off. Glasshouse switches them off again if LG turns them back on, for as long as it is installed.
 * Apps you installed or removed.
 * SSH keys you added.
