@@ -160,7 +160,8 @@ function openLink(bar) {
     try { reply = JSON.parse(text); } catch (e) { return end(); }
     var h = reply && reply.header, data = reply && reply.body;
     if (!h || h.device !== bar.id) return;
-    if (h.msgtype === 'NOTIFY') {
+    // The Soundbar 700 omits msgtype on changes. Replies carry a request ID and status.
+    if (h.msgtype === 'NOTIFY' || (h.msgtype === undefined && h.reqID === undefined && h.status === undefined)) {
       if (h.resource === VOLUME && link.listener) link.listener.volume(data);
       return;
     }

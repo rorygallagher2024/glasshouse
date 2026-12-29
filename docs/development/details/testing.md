@@ -285,7 +285,9 @@ and that pairings are kept.
 `test-bose.js` runs the Bose driver against a simulated soundbar: nothing is sent
 before the certificate is checked, one connection carries every request and the
 soundbar's own changes and is made again when it is lost, and a soundbar that
-refuses a step is read and set instead. It also goes through
+refuses a step is read and set instead. It checks both explicit `NOTIFY` events
+and the Soundbar 700’s volume and mute changes without `msgtype`, `reqID` or
+`status`. It also goes through
 `lib/networkvolume.js`, with the sign-in coming late, and with the real
 `lib/cecdevice.js` as on a C1: with no token, with one that runs out and with a
 soundbar out of reach as the TV wakes, the CEC reader runs and the volume keys

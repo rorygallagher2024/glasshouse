@@ -278,6 +278,7 @@ step('through the shared volume control: presses, changes in the app, and the si
     target: function () { return target; }, subscription: Subscription});
   speakerBar.init({networkVolume: networkVolume, subscription: Subscription, enabled: function () { return true; },
     setLevel: function (level, muted, isQuiet) { (isQuiet ? quiet : drawn).push(level); },
+    muted: function () { drawn.push('mute'); },
     cecVolume: {hasLog: function () { return false; }}});
   speakerBar.refresh();
   output({settings: {soundOutput: 'external_arc'}});
@@ -297,10 +298,26 @@ step('through the shared volume control: presses, changes in the app, and the si
         ['PUT /audio/volume/increment {"delta":1}', 'PUT /audio/volume/increment {"delta":3}']);
       drawn = [];
       bar.level = 12;
-      last().tell();
-      assert.deepEqual(drawn, [12], 'a change in the Bose app');
+      // The Soundbar 700 sends volume and mute changes without a message type.
+      var header = {device: 'bar', resource: '/audio/volume'};
+      var event = {header: header, body: {value: bar.level, muted: false}};
+      header.reqID = 3;
+      last().say(event);
+      delete header.reqID;
+      header.status = 200;
+      last().say(event);
+      delete header.status;
+      assert.deepEqual(drawn, [], 'an incomplete reply is not a notification');
+      last().say(event);
+      assert.strictEqual(speakerBar.level(), 12);
+      assert.deepEqual(drawn, [12], 'a change from the Bose remote');
+      event.body.muted = true;
+      last().say(event);
+      event.body.muted = false;
+      last().say(event);
+      assert.deepEqual(drawn, [12, 'mute', 12], 'mute and unmute at the same level');
       networkVolume.step(-1);
-      assert.deepEqual(drawn, [12, 11]);
+      assert.deepEqual(drawn, [12, 'mute', 12, 11]);
       assert.strictEqual(sockets.length, 1);
       speakerBar.stop();
       next();
