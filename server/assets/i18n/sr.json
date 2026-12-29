@@ -22759,6 +22759,8 @@
  "apps.vpn.shared": {"text": "Dok aplikacija u prvom planu koristi VPN za sav saobraćaj, kroz njega ide i ono što druge aplikacije učitavaju u pozadini.", "from": "While the app in front uses a VPN for all traffic, anything other apps load in the background goes through it too."},
  "apps.vpn.waiting": {"text": "Čeka se VPN server", "from": "Waiting for the VPN server"},
  "srv.remoteKeys.badOverlayStyle": {"text": "Prikaz jačine zvuka mora biti vertical, dial ili dial-corner", "from": "The volume display must be vertical, dial or dial-corner"},
+ "tv.vpn.profiles": {"text": "VPN profili", "from": "VPN profiles"},
+ "tv.vpn.page": {"text": "Prikazuje adresu koju otvarate na telefonu ili računaru u istoj mreži i na kojoj birate datoteke. Radi jednom, 10 minuta.", "from": "Shows an address to open on a phone or computer on the same network, where you choose the files. It works once, for 10 minutes."},
  "srv.vpn.noAnswer": {"text": "GlassTunnel ne odgovara. Pokušajte ponovo ili ponovo pokrenite televizor.", "from": "GlassTunnel did not answer. Try again, or restart the TV."},
   "srv.keys.remoteOnly": {
     "text": "TV pita nešto na šta može da se odgovori samo njegovim daljinskim.",

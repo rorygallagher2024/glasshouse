@@ -5751,6 +5751,8 @@
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Atsakykite į klausimą televizoriuje ir bandykite dar kartą."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Siųsti balso užklausas į šį „Home Assistant“?"},
  "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} yra naujas adresas. Tai, ką sakote laikydami mikrofono mygtuką, siunčiama ten, todėl leiskite tik jei patys jį nustatėte."},
+ "tv.vpn.profiles": {"text": "VPN profiliai", "from": "VPN profiles"},
+ "tv.vpn.page": {"text": "Parodo adresą, kurį reikia atidaryti telefone ar kompiuteryje tame pačiame tinkle ir ten pasirinkti failus. Veikia vieną kartą, 10 minučių.", "from": "Shows an address to open on a phone or computer on the same network, where you choose the files. It works once, for 10 minutes."},
  "srv.vpn.noAnswer": {"text": "„GlassTunnel“ neatsako. Bandykite dar kartą arba paleiskite televizorių iš naujo.", "from": "GlassTunnel did not answer. Try again, or restart the TV."},
   "ss.idleTimer": {"from": "Start after", "text": "Paleisti po"},
   "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Minutės iki ekrano užsklandos paleidimo"},

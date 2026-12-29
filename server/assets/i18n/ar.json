@@ -5597,6 +5597,8 @@
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "أجب عن السؤال على التلفاز ثم حاول مرة أخرى."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "هل تريد إرسال الطلبات الصوتية إلى Home Assistant هذا؟"},
  "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "العنوان {address} جديد. ما تقوله بزر الميكروفون يُرسل إليه، فلا تسمح بذلك إلا إذا كنت أنت من أعدّه."},
+ "tv.vpn.profiles": {"text": "ملفات VPN", "from": "VPN profiles"},
+ "tv.vpn.page": {"text": "يعرض عنوانًا تفتحه على هاتف أو كمبيوتر متصل بالشبكة نفسها، وتختار الملفات فيه. يعمل مرة واحدة ولمدة 10 دقائق.", "from": "Shows an address to open on a phone or computer on the same network, where you choose the files. It works once, for 10 minutes."},
  "srv.vpn.noAnswer": {"text": "لا يستجيب GlassTunnel. حاول مرة أخرى أو أعد تشغيل التلفاز.", "from": "GlassTunnel did not answer. Try again, or restart the TV."},
   "ss.idleTimer": {"from": "Start after", "text": "البدء بعد"},
   "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "الدقائق قبل بدء شاشة التوقف"},

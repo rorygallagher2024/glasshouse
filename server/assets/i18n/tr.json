@@ -5706,6 +5706,8 @@
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "TV'deki soruyu yanıtlayıp yeniden deneyin."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Sesli istekler bu Home Assistant'a gönderilsin mi?"},
  "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} yeni. Mikrofon düğmesiyle söyledikleriniz oraya gider; yalnızca siz ayarladıysanız izin verin."},
+ "tv.vpn.profiles": {"text": "VPN profilleri", "from": "VPN profiles"},
+ "tv.vpn.page": {"text": "Aynı ağdaki bir telefonda veya bilgisayarda açıp dosyaları seçeceğiniz bir adres gösterir. Bir kez, 10 dakika boyunca çalışır.", "from": "Shows an address to open on a phone or computer on the same network, where you choose the files. It works once, for 10 minutes."},
  "srv.vpn.noAnswer": {"text": "GlassTunnel yanıt vermedi. Yeniden deneyin veya TV'yi yeniden başlatın.", "from": "GlassTunnel did not answer. Try again, or restart the TV."},
   "ss.idleTimer": {"from": "Start after", "text": "Başlatma süresi"},
   "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Ekran koruyucu başlamadan önceki dakika"},

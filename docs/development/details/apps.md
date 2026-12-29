@@ -93,6 +93,8 @@ The TV looking up every address on the home network, which a network-wide ad blo
 
 `lib/appvpn.js` asks [GlassTunnel](https://github.com/Nougat00/GlassTunnel), a separate app, over its Luna service: `status` for its profiles and which app uses which, `assign` to change that, `prepare` before Glasshouse Home opens an app that has a VPN, and `upload` for the address of its page that takes `.conf` files. GlassTunnel holds the profiles, their keys, the choices and the tunnels, and follows the app on screen itself. Glasshouse stores nothing and runs none of its programs. Errors come from GlassTunnel in the dashboard's language.
 
+The TV app has its own lists for it (`vpnRows` in `dashboard.html`), read again every three seconds while one is open. It shows the address for adding files as a code to scan, without Glasshouse's token.
+
 An app opened from Glasshouse Home waits up to 1.5 seconds for its VPN's server to answer. Which apps have one is remembered from GlassTunnel's last answer, so opening any other app asks nothing.
 
 ### DNS app configuration

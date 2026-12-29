@@ -5750,6 +5750,8 @@
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Válaszolj a TV-n látható kérdésre, majd próbáld újra."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Mehetnek a hangkérések ehhez a Home Assistanthoz?"},
  "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "Új cím: {address}. Amit a mikrofon gombbal mondasz, oda kerül, ezért csak akkor engedélyezd, ha te állítottad be."},
+ "tv.vpn.profiles": {"text": "VPN-profilok", "from": "VPN profiles"},
+ "tv.vpn.page": {"text": "Megjelenít egy címet, amelyet egy ugyanazon a hálózaton lévő telefonon vagy számítógépen kell megnyitni, és ott kiválasztani a fájlokat. Egyszer működik, 10 percig.", "from": "Shows an address to open on a phone or computer on the same network, where you choose the files. It works once, for 10 minutes."},
  "srv.vpn.noAnswer": {"text": "A GlassTunnel nem válaszol. Próbáld újra, vagy indítsd újra a tévét.", "from": "GlassTunnel did not answer. Try again, or restart the TV."},
   "ss.idleTimer": {"from": "Start after", "text": "Indítás ennyi után"},
   "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Percek a képernyőkímélő indulása előtt"},

@@ -91,7 +91,8 @@ Give an app a VPN that is on whenever the app is on screen. YouTube can use one 
 
 1. Press **Add .conf files**. A page of GlassTunnel's opens, where you pick the files from your VPN provider or your own server. You can pick several at once.
 2. Under the profiles, choose an app and its profile. **All other apps** sets one for everything else on the TV.
-3. For a server at home, open GlassTunnel on the TV, choose the profile's **Networks** and enter that network, such as `192.168.50.0/24`. The rest of the TV's traffic then stays outside the VPN.
+3. The TV app has the same under **Apps → VPN for apps**. **Add .conf files** shows a code there to scan with your phone.
+4. For a server at home, open GlassTunnel on the TV, choose the profile's **Networks** and enter that network, such as `192.168.50.0/24`. The rest of the TV's traffic then stays outside the VPN.
 
 ??? note "Good to know about VPNs"
 

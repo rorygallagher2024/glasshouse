@@ -7107,6 +7107,71 @@ async function visitTvScreenshots(browser, base, problems) {
   }
 }
 
+// The TV app's VPN for apps, with the remote's keys: a profile given to an app, and the address for new files.
+async function visitTvAppVpn(browser, base, problems) {
+  const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1920, height: 1080 } });
+  const fail = m => problems.push('TV app VPN for apps: ' + m);
+  page.on('pageerror', e => fail(e.message));
+  const tv = { ok: true, writable: true, rest: '', apps: { netflix: 'home' }, profiles: [
+    { id: 'films', name: 'Fil<b>ms', networks: [], state: 'connected', used: true, wide: true, error: '' },
+    { id: 'home', name: 'Home', networks: ['192.168.50.0/24'], state: 'ready', used: false, wide: false, error: '' }] };
+  let has = false;
+  const posts = [];
+  await page.route('**/api/appvpn*', route => {
+    const asked = route.request().method() === 'POST' ? route.request().postDataJSON() : null;
+    if (asked) posts.push(asked);
+    if (asked && asked.action === 'add') return route.fulfill({ json: Object.assign({ url: 'http://192.0.2.1:43210/a1b2c3d4e5/' }, tv) });
+    if (asked) tv.apps[asked.id] = asked.profile;
+    return route.fulfill({ json: tv });
+  });
+  await page.route('**/api/apps', async route => {
+    const d = await (await route.fetch()).json();
+    d.appVpn = has;
+    d.installed = [{ id: 'netflix', title: 'Netflix' }, { id: 'plex', title: 'Plex' }];
+    return route.fulfill({ json: d });
+  });
+  const press = async (key, times) => { for (let i = 0; i < (times || 1); i++) await page.keyboard.press(key); };
+  const on = (list, label, value) => page.waitForFunction(([l, n, v]) => sub === l && rows[sel].label === n && (v === undefined || rows[sel].value === v), [list, label, value]);
+  try {
+    await page.goto(base + '/assets/dashboard.html?tab=apps');
+    await page.waitForFunction(() => rows.length > 0);
+    if (await page.evaluate(() => rows.some(r => r.key === 'vpn'))) fail('shown without GlassTunnel');
+    has = true;
+    await page.reload();
+    await page.waitForFunction(() => rows.some(r => r.key === 'vpn'));
+    await page.evaluate(() => { sel = rows.findIndex(r => r.key === 'vpn'); render(); });
+    await press('Enter');
+    await on('vpn', 'Netflix', 'Home');
+    if (await page.locator('#rows b').count()) fail('a profile name is drawn as markup');
+    await press('Enter');
+    await on('vpnPick', 'Home', 'In use');
+    await press('ArrowLeft');
+    await on('vpn', 'Netflix', 'Home');
+    await press('ArrowDown');
+    await press('Enter');
+    await on('vpnApps', 'Plex', 'No VPN');
+    await press('Enter');
+    await on('vpnPick', 'No VPN', 'In use');
+    await press('ArrowDown');
+    await press('Enter');
+    await on('vpn', 'Plex', 'Fil<b>ms');
+    await press('ArrowDown', 5);
+    await on('vpn', 'Add .conf files');
+    await press('Enter');
+    await page.locator('#hintQr.on').waitFor();
+    if (await page.locator('#hintUrl').textContent() !== '192.0.2.1:43210/a1b2c3d4e5/') fail('the address is not shown');
+    tv.profiles.push({ id: 'new', name: 'New', networks: [], state: 'off', used: false, wide: true, error: '' });
+    await page.waitForFunction(() => rows.some(r => r.key === 'new'));
+    if (await page.locator('#hintQr.on').count()) fail('the address is still shown once it has been used');
+    await on('vpn', 'Add .conf files');
+    await press('Escape');
+    if (JSON.stringify(posts) !== JSON.stringify([{ action: 'app', id: 'plex', profile: 'films' }, { action: 'add' }])) fail('sent ' + JSON.stringify(posts));
+  } catch (e) { fail(e.message.split('\n')[0] + ' at ' + await page.evaluate(() => sub + ', ' + (rows[sel] || {}).label).catch(() => '')); } finally {
+    await page.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {});
+    await page.close();
+  }
+}
+
 async function visitTvNonOled(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => problems.push('TV non-OLED: ' + e.message));
@@ -10780,7 +10845,7 @@ function groups(web, tv) {
   return [
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
-      visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
+      visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
     { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,

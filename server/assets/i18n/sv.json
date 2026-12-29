@@ -5760,6 +5760,8 @@
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Svara på frågan på TV:n och försök igen."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Skicka röstförfrågningar till denna Home Assistant?"},
  "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} är ny. Det du säger med mikrofonknappen skickas dit, så tillåt det bara om du har ställt in den."},
+ "tv.vpn.profiles": {"text": "VPN-profiler", "from": "VPN profiles"},
+ "tv.vpn.page": {"text": "Visar en adress att öppna på en telefon eller dator i samma nätverk, där du väljer filerna. Den fungerar en gång, i 10 minuter.", "from": "Shows an address to open on a phone or computer on the same network, where you choose the files. It works once, for 10 minutes."},
  "srv.vpn.noAnswer": {"text": "GlassTunnel svarar inte. Försök igen eller starta om tv:n.", "from": "GlassTunnel did not answer. Try again, or restart the TV."},
   "ss.idleTimer": {"from": "Start after", "text": "Starta efter"},
   "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Minuter innan skärmsläckaren startar"},
