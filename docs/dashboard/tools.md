@@ -25,7 +25,9 @@ The lock only applies to this browser. Screenshots still save on the TV. A [dash
 
 To remove all browser approvals, open **System → Screenshots** in the Glasshouse TV app and press **OK** twice on **Revoke all browser access to screenshots**.
 
-![Locked gallery showing where to find screenshots on the TV and how to set up a dashboard token](../screenshots/tools-gallery-locked.png)
+![Request access on TV in the locked gallery](../screenshots/tools-gallery-locked.png)
+
+![TV prompt showing the browser, matching code and both access periods](../screenshots/tools-screenshot-approval.png)
 
 ??? note "Good to know"
 
