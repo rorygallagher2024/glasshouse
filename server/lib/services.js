@@ -140,7 +140,7 @@ var CATALOG = [
    * targets (verified on a C2, webOS 9.2.2: 1.2 + 3.6 + 0.5 MB). Stopping them
    * mid-session also stops the Type=dynamic voice helpers they spawn under
    * ls-hubd (voiceinput_sound, voiceinput_preprocessor, voiceinput_hidraw,
-   * voiceinput_network, voiceclick — another ~24.5 MB RSS on C2, including the
+   * voiceinput_network, voiceclick - another ~24.5 MB RSS on C2, including the
    * open /dev/hidraw0 handle). Masks and stops whichever of the three units
    * exist on the TV; shares voiceconductor.service safely with Remote keys'
    * hidden voiceconductor entry on webOS 11 (#1797).
@@ -805,9 +805,7 @@ function syncBootScript(disabledList) {
         // Not waited for: one that ignores SIGTERM held the rest back for systemd's 90 s.
         stops.push('  systemctl stop --no-block "' + units[u] + '" 2>/dev/null');
       }
-      if (Array.isArray(item.bins)) {
-        binList(item).forEach(function (bin) { if (helpers.indexOf(bin) === -1) helpers.push(bin); });
-      }
+      binList(item).forEach(function (bin) { if (helpers.indexOf(bin) === -1) helpers.push(bin); });
       if (item.upstart) {
         upstartJobs.push(item.upstart);
       }

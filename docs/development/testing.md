@@ -16,6 +16,7 @@ Commit first: one check reads the committed files. `--quick` leaves out the two 
 | **Some of them**, by words in their file names | `node test/run-all.js home luna` |
 | **Live IPTV pause**, with curl and loopback sockets | `node test/run-all.js home-iptv test-iptv.js iptv-timeshift backup-parts` |
 | **Dreambox and OpenWebif reads**, with curl and loopback sockets | `node test/run-all.js iptv-dmm iptv-enigma2` |
+| **Tools** screenshot navigation and downloads | `node test/test-screenshots-ui.js` |
 | **Audio path**, including TVs that report only the selected output | `node test/test-audio-detection-ui.js` |
 | **Metrics Overview** graphs and missing samples | `node test/test-metrics-overview.js` |
 | **[Home benchmark](performance.md#measure-from-a-computer) tests, without a TV** | `python3 -B test/test_benchmark_home.py` |
@@ -27,6 +28,8 @@ Commit first: one check reads the committed files. `--quick` leaves out the two 
 The remote view check tests taps between the arrows, the centre OK button and holding a button to repeat it.
 
 The `home` group includes preloading Home and waking it after the screen saver. These checks advance the browser clock to cover several minutes of inactivity.
+
+The dashboard checks verify that refreshing the launcher gallery preserves focus and the preview image, and that the No Signal gallery marks one screen as selected.
 
 The dashboard checks cover the Settings panel preview, including the order of visible controls and the highlight when a control has keyboard focus.
 
@@ -53,10 +56,12 @@ The Picture tests cover comparisons with LG’s defaults and the saved levels sh
 
 | Workflow | What it checks | When |
 | :-- | :-- | :-- |
-| [`checks.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml) | Code rules, types, translations, the unit tests, the package, and that older versions can update to this one | Every pull request |
+| [`checks.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml) | Code rules, types, translations, entity stability against upstream release tags, the unit tests, the package, and that older versions can update to this one | Every pull request |
 | [`dashboards.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/dashboards.yml) | Every tab and Glasshouse Home, in a real browser against a pretend TV | When the server or its pages change |
 | [`home-assistant.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/home-assistant.yml) | Every entity, with Home Assistant's own code | When the server changes, and weekly |
 | [`docs.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/docs.yml) | This site and its links | When the docs change |
+
+The IPTV test serves a local radio title and checks that repeated reads of the playing station make no further stream requests.
 
 The TV & Radio browser check searches for a different channel and checks that the current programme stays visible above the results. It also filters Settings to Radio and checks that All brings the sources back. In Manage channels it checks that quality filters carry over between TV groups, clear when switching between TV and radio, and that a pending search cannot replace a newly opened group.
 
@@ -64,7 +69,7 @@ The unit tests run on Node 0.10, 0.12, 8, 16, 20 and 24, as TVs come with very d
 
 The browser checks include the [Privacy overview](details/testing.md#privacy-overview) and its shortcuts with voice recognition left on, plus the ad blocker comparison under Advanced.
 
-The Server tab browser check also exercises both states of the optional fullscreen transition on a simulated TV.
+The Server tab browser check also exercises both states of the optional fullscreen transition on a simulated TV. It checks the compatibility report locally without opening GitHub.
 
 The [Remote diagram check](details/testing.md#remote-diagram) checks the handset shapes and generic fallback, changes a mapping and checks the same button in the list.
 
@@ -148,7 +153,9 @@ and forwarding subtitles.
 
 ## Releases
 
-Install `ziglang==0.14.1` with pip and run `npm ci` before `python3 scripts/build-ipk.py`. The package build uses `native/tvbuild.py` to cross-compile the static ARM helpers `bin/homerelay` and `bin/cecvolume`. To build either separately, run `python3 native/homerelay/build.py` or `python3 native/cecvolume/build.py`. The output goes to `dist/`.
+Install `ziglang==0.14.1` with pip and run `npm ci` before `python3 scripts/build-ipk.py`. The package build uses `native/tvbuild.py` to cross-compile the static ARM helper `bin/cecvolume`. The webOS 11 key filter is built by `native/keyfilter/build.py` into `server/bin/libglasshouse-keys.so`, included by source deploys and the package. To build either separately, run `python3 native/cecvolume/build.py` or `python3 native/keyfilter/build.py`; `python3 native/keyfilter/build.py --check` verifies the committed library.
+
+`bin/homerelay` and `bin/libglasshouse-keys.so` are committed in `server/bin/`, so `deploy.sh`, updates from the dashboard and the package include them. After a change in `native/homerelay/` or `native/tvbuild.py`, run `python3 native/homerelay/build.py`; after a change in `native/keyfilter/`, run `python3 native/keyfilter/build.py`. Commit the results. CI fails when either committed binary differs from its source.
 
 Terser removes comments
 and extra spaces from the package's `server/lib/*.js` and escapes non-ASCII
@@ -163,9 +170,10 @@ deployment or source update puts the original files back.
 
 Publishing a release runs [`homebrew-channel.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/homebrew-channel.yml), which checks
 that the tag matches `TVWEB_VERSION`, verifies the release notes have a plain
-summary above `## Details`, builds the `.ipk`, attaches it, its source maps and the Homebrew
-Channel manifest to the release, and records the package's sha256 in the
-manifest.
+summary above `## Details`, builds the `.ipk` in a read-only job, and then in a
+separate publish job generates GitHub build provenance attestations, attaches
+the package, its source maps and the Homebrew Channel manifest to the release,
+and records the package's sha256 in the manifest.
 
 A release's notes open with a short summary for people using Glasshouse, one
 to three plain lines, then a `## Details` heading with the full notes and their

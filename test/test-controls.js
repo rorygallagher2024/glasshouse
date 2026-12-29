@@ -787,6 +787,8 @@ console.log('  \u2713 Screen off among the energy saving steps keeps the step ch
   ['up', 'down', 'left', 'right', 'ok', 'back'].forEach(function (k) {
     controls.doControl('rcu', k, function (r) { answers.push(r); });
   });
+  assert.strictEqual(controls.justInjected(103), true, 'its own press is known, so it takes no screenshot');
+  assert.strictEqual(controls.justInjected(402), false);
   // Guide, for a remote whose Guide button sends List pressed.
   keyboardUp = false;
   controls.doControl('rcu', 'guide', function (r) { answers.push(r); });

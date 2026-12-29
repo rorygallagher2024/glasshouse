@@ -62,6 +62,7 @@ var oledModule = null;
 var perfHistoryModule = null;
 var piccapStatusFn = null;
 var postGuard = null;
+var holdsToken = null;
 /** @type {typeof import('./power') | null} */
 var powerModule = null;
 /** @type {typeof import('./preload') | null} */
@@ -135,6 +136,7 @@ function init(ctx) {
   if (ctx.debugConfigured !== undefined) debugConfigured = ctx.debugConfigured;
   if (ctx.doControl !== undefined) doControl = ctx.doControl;
   if (ctx.fromTV !== undefined) fromTV = ctx.fromTV;
+  if (ctx.holdsToken !== undefined) holdsToken = ctx.holdsToken;
   if (ctx.getSettingsPayload !== undefined) getSettingsPayload = ctx.getSettingsPayload;
   if (ctx.historyModule !== undefined) historyModule = ctx.historyModule;
   if (ctx.hostPort !== undefined) hostPort = ctx.hostPort;
@@ -251,11 +253,11 @@ function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
     var shotsOn = screenshotsModule.isEnabled();
     /*
      * A screenshot shows what was on the TV, perhaps someone else's: it is seen
-     * on the TV itself, or elsewhere only with the dashboard's token set (the
-     * /api/ gate above has checked it). Never by anyone who can reach the port.
+     * on the TV itself, or elsewhere only with the dashboard's token. Never by
+     * anyone who can reach the port, nor with the password alone.
      * The switch itself shows nothing, so it follows controls like any other.
      */
-    var shotsHere = fromTV(req) || !!config.token;
+    var shotsHere = fromTV(req) || holdsToken(req);
     if (pathname === '/api/screenshots' && req.method === 'POST') {
       return readJsonBody(req, res, function (body) {
         if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
@@ -527,13 +529,13 @@ function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
   /*
    * The keys that may log in as root over SSH: GET lists them, POST adds one,
    * removes one or deletes the file. A key is a way in that outlasts this
-   * server, so changing them needs a token, which every /api/ request has
-   * then been checked for. A request from the TV itself is not enough: a page
-   * in its browser reached through a rebinding name, or any app on the TV,
-   * comes from 127.0.0.1 too, and a key added that way is root.
+   * server, so changing them needs the token itself, not only that there is
+   * one: a password opens the rest of the dashboard without it. A request
+   * from the TV itself is refused, with the token too: /api/caps gives it to
+   * any app there, and a key added that way is root.
    */
   if (pathname === '/api/ssh' && sshKeysModule) {
-    var sshNeedsToken = !config.token;
+    var sshNeedsToken = !holdsToken(req) || madeOnTv(req);
     if (req.method !== 'POST') {
       return sshKeysModule.status(function (r) {
         r.writable = !!config.allowControl && !sshNeedsToken;

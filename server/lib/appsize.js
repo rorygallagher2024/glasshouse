@@ -10,7 +10,10 @@
  *
  * The TV's own graphics size does not tell the two apart: that 49LH630V has a
  * 1920x1080 framebuffer, as has a 55EG910V (webOS 2.2.3), which is not 4K
- * either and shows a 1920x1080 app whole. So webOS 2 keeps 1920x1080.
+ * either and shows a 1920x1080 app whole. On webOS 7 (a 32LQ630BPSA, 1366x768,
+ * #2895), 1920x1080 fills the screen while 1280x720 sits in the top-left two
+ * thirds. So only webOS 3 to 6 switch to 1280x720; webOS 2 and webOS 7+ keep
+ * 1920x1080 (removing any stale app-size file from an earlier release).
  *
  * The answer is kept in a file beside the server, which install-app.sh reads
  * as it packages an app. There is no file where 1920x1080 is right.
@@ -32,7 +35,8 @@ function init(opts) {
   opts = opts || {};
   lunaFn = opts.luna || null;
   file = opts.stateDir ? path.join(opts.stateDir, FILE) : null;
-  asks = parseInt(String(opts.webosVersion || ''), 10) >= 3;
+  var major = parseInt(String(opts.webosVersion || ''), 10);
+  asks = major >= 3 && major <= 6;
 }
 
 function size() {
@@ -43,7 +47,14 @@ function size() {
 /* cb(changed): whether the apps now need another size than before. Without a
  * clear answer the size stays as it is. */
 function detect(cb) {
-  if (!asks || !lunaFn || !file) return cb(false);
+  if (!file) return cb(false);
+  if (!asks) {
+    if (size() === FULL) return cb(false);
+    try { fs.unlinkSync(file); } catch (e) { return cb(false); }
+    console.log('apps: drawn at ' + FULL + ' on this TV');
+    return cb(true);
+  }
+  if (!lunaFn) return cb(false);
   lunaFn('com.webos.service.tv.systemproperty/getSystemInfo', { keys: ['UHD'] }, function (r) {
     var uhd = r ? String(r.UHD) : '';
     if (uhd !== 'true' && uhd !== 'false') return cb(false);

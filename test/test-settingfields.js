@@ -49,4 +49,31 @@ assert.deepEqual(one({ type: 'text', group: { en: 'Look', fi: 'Ulkoasu' } }).gro
 });
 console.log('  ✓ a heading without English is left out, and its setting kept');
 
+// 4. A multiselect's value is a list of its options' values, each once, or none.
+var modes = one({ type: 'multiselect', options: [{ value: '5', label: 'Five' }, { value: '8' }, { value: '8' }, { value: 9 }], 'default': ['8'] });
+assert.deepEqual(modes, { key: 'k', type: 'multiselect', label: { en: 'K' },
+  options: [{ value: '5', label: { en: 'Five' } }, { value: '8', label: { en: '8' } }], 'default': ['8'] });
+[undefined, '5', ['6'], ['5', '5'], { 0: '5' }].forEach(function (d) {
+  assert.deepEqual(one({ type: 'multiselect', options: modes.options, 'default': d })['default'], [], JSON.stringify(d));
+});
+[undefined, [], 'x', [{ value: '' }]].forEach(function (options) {
+  assert.strictEqual(one({ type: 'multiselect', options: options }), undefined, JSON.stringify(options));
+});
+[[], ['5'], ['5', '8'], ['8', '5']].forEach(function (v) { assert.strictEqual(sf.value(modes, v), true, JSON.stringify(v)); });
+['5', '5,8', ['6'], ['5', '5'], [5], [['5']], [null], { length: 0 }, null, true].forEach(function (v) {
+  assert.strictEqual(sf.value(modes, v), false, JSON.stringify(v));
+});
+assert.deepEqual(sf.merged([modes], { k: [] })[0].value, []);
+assert.deepEqual(sf.merged([modes], { k: ['6'] })[0].value, ['8']);
+console.log('  ✓ a multiselect takes any of its options, or none');
+
+// 5. Two values are the same whatever order a multiselect's come in.
+assert.strictEqual(sf.same(['5', '8'], ['8', '5']), true);
+assert.strictEqual(sf.same([], []), true);
+[[['5'], ['8']], [['5'], ['5', '8']], [['5'], '5'], [[], ''], [1, true]].forEach(function (pair) {
+  assert.strictEqual(sf.same(pair[0], pair[1]), false, JSON.stringify(pair));
+});
+assert.strictEqual(sf.same('5', '5'), true);
+console.log('  ✓ the order of what is ticked makes no difference');
+
 console.log('ALL test-settingfields.js assertions passed!\n');

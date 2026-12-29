@@ -1643,7 +1643,7 @@ function readMicSwitch(cb, ps) {
       if (st !== 'high' && st !== 'low') return cb(null);
       cb({
         label: msg('srv.privacy.mic', 'Microphone switch'),
-        detail: msg('srv.privacy.mic.detail', 'The switch on the TV itself. With it off, the TV’s hands-free voice stops listening.'),
+        detail: msg('srv.privacy.mic.detail', 'The switch on the TV itself. With it off, the TV\u2019s hands-free voice stops listening.'),
         on: st === 'high'
       });
     });
@@ -1691,7 +1691,7 @@ function collectPrivacy(cb) {
       askIfRunning(acrIdle, 'com.webos.service.acr/getACRSolutionStatus', function (acr) {
         out.acr = {
           label: msg('srv.privacy.acr', 'Screen content recognition'),
-          detail: msg('srv.privacy.acr.detail', 'LG’s ACR captures what is on screen, from apps and HDMI alike, to work out what you watch and target ads at you.'),
+          detail: msg('srv.privacy.acr.detail', 'LG\u2019s ACR captures what is on screen, from apps and HDMI alike, to work out what you watch and target ads at you.'),
           active: !!(acr && acr.ACRSolutionStatus)
         };
         if (acrIdle) out.acr.stopped = true;
@@ -1784,7 +1784,7 @@ function simpleSummary(p) {
     ads.push({ label: msg('srv.privacy.item.lmt', 'Limit ad tracking is off'), action: 'limitAdTracking', value: true });
   }
   if (mode === 'off') {
-    ads.push({ label: msg('srv.privacy.item.adblock', 'LG’s ad and tracking servers can be reached'), action: 'setAdBlock', value: 'ads' });
+    ads.push({ label: msg('srv.privacy.item.adblock', 'LG\u2019s ad and tracking servers can be reached'), action: 'setAdBlock', value: 'ads' });
   }
   var reports = onIn('analytics');
   (p.daemons || []).forEach(function (x) {
@@ -1822,7 +1822,7 @@ function simpleSummary(p) {
 function unlessAdServiceStopped(cb, then) {
   psArgs(function (ps) {
     if (wouldStart('com.webos.service.admanager', ps)) {
-      return cb({ ok: false, error: msg('srv.privacy.adStopped', 'LG’s advertising service is not running, and this would start it.') });
+      return cb({ ok: false, error: msg('srv.privacy.adStopped', 'LG\u2019s advertising service is not running, and this would start it.') });
     }
     then(ps);
   });

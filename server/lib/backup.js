@@ -365,11 +365,16 @@ function restoreHome(layout, cb) {
 function restoreGlasshouse(src, lgResult, cb) {
   var wanted = pickGlasshouse(src);
   var current = pickGlasshouse(config);
-  var patch = {}, changed = [];
+  var patch = {}, changed = [], logsLeft = false;
   for (var section in wanted) {
     for (var key in wanted[section]) {
       var now = current[section] ? current[section][key] : undefined;
       if (same(now, wanted[section][key])) continue;
+      // A file may be someone else's: it does not say where this TV's logs go, nor shows more in them.
+      if (section === 'syslog' && ((key === 'server' && wanted[section][key]) || (key === 'redact' && wanted[section][key] === false))) {
+        logsLeft = true;
+        continue;
+      }
       patch[section] = patch[section] || {};
       patch[section][key] = wanted[section][key];
       changed.push(section + '.' + key);
@@ -378,9 +383,10 @@ function restoreGlasshouse(src, lgResult, cb) {
   function done(err) {
     cb({
       ok: !err,
-      error: err ? msg('srv.backup.saveFailed', 'Could not save Glasshouse’s own settings: {error}', { error: err.message }) : undefined,
+      error: err ? msg('srv.backup.saveFailed', 'Could not save Glasshouse\u2019s own settings: {error}', { error: err.message }) : undefined,
       lg: lgResult,
       glasshouse: err ? [] : changed,
+      logsLeft: logsLeft,
       restart: !err && changed.length > 0
     });
   }

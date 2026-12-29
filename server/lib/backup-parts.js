@@ -506,6 +506,17 @@ var PARTS = [
     write: function (v, cb) { control('muteDim', v, cb); }
   },
   {
+    // Minutes before LG's idle screen saver starts (webOS 10+: 3, 10, 20 or 30).
+    id: 'screensaverIdleTimer',
+    action: 'screensaverIdleTimer',
+    valid: function (v) { return v === 3 || v === 10 || v === 20 || v === 30; },
+    read: function (cb) {
+      if (!screensavers || typeof screensavers.readIdleTimer !== 'function') return cb(undefined);
+      screensavers.readIdleTimer(function (n) { cb(n !== null ? n : undefined); });
+    },
+    write: function (v, cb) { control('screensaverIdleTimer', v, cb); }
+  },
+  {
     // Minutes of screen saver before the TV switches off, 0 for never.
     id: 'screensaverPowerOff',
     action: 'screensaverPowerOff',
@@ -615,7 +626,7 @@ var NOT_CARRIED = {
   plainNoSignal: 'choose',
   // Screen saver entity slots, colors and own settings can be chosen per TV.
   screensaverEntities: 'choose', screensaverColor: 'choose', screensaverSettings: 'choose',
-  setTileHidingAllowed: 'experimental', setWebos10ScreensaversAllowed: 'experimental', setInputBarAllowed: 'experimental', setPointerEnabled: 'experimental', setLunaViaPalmbus: 'experimental', setScreen120Hz: 'experimental', setFastFullscreen: 'experimental', btStandby: 'experimental', usbPower: 'experimental', usbSockets: 'experimental', setPointerSettings: 'experimental',
+  setTileHidingAllowed: 'experimental', setWebos10ScreensaversAllowed: 'experimental', setNativeKeyFilterAllowed: 'experimental', setInputBarAllowed: 'experimental', setPointerEnabled: 'experimental', setLunaViaPalmbus: 'experimental', setScreen120Hz: 'experimental', setFastFullscreen: 'experimental', btStandby: 'experimental', usbPower: 'experimental', usbSockets: 'experimental', setPointerSettings: 'experimental',
   setNetworkDebuggerAllowed: 'access', setDashboardPort: 'access',
   setDeviceName: 'tvName',
   // config.json's, in backup.js's GLASSHOUSE.

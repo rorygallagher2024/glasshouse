@@ -130,6 +130,15 @@ var BTN_LEFT = 272;
 var POINTER_END_GAP_MS = 2000;
 /** @type {function(boolean): void} */
 var watchPointerFn = function () {};
+// LG's idle screen saver timer on webOS 10+ (option.screenSaverTimer, in minutes).
+// screenmanager only accepts these four values; anything else disables the screen saver.
+var IDLE_TIMER_CHOICES = [3, 10, 20, 30];
+var IDLE_TIMER_TTL_MS = 60000;
+var idleTimerVal = null;
+var idleTimerType = 'string';
+var idleTimerUserFlag = false;
+var idleTimerReadAt = 0;
+var idleTimerUnsupported = false;
 var lastPointerEnd = 0;
 
 /*
@@ -366,20 +375,29 @@ function readSaver(root, name) {
   // added on the TV does past the screen is noted under it, not refused.
   var sources = [];
   for (var k = 0; k < files.length; k++) {
-    if (!/\.qml$/i.test(files[k].rel)) continue;
-    var full = path.join(dir, files[k].rel);
+    var rel = files[k].rel;
+    var isQml = /\.qml$/i.test(rel);
+    var isWebCode = !root.builtin && /\.(?:js|html?)$/i.test(rel);
+    if (!isQml && !isWebCode) continue;
+    var full = path.join(dir, rel);
     var stamp = files[k].size + ':' + files[k].mtime + ':' + (have || 0);
     var seen = qmlChecked[full];
     if (!seen || seen.stamp !== stamp) {
       var src;
       try { src = fs.readFileSync(full, 'utf8'); }
       catch (err4) { return problem(msg('srv.saver.unreadable', 'Its folder could not be read: {error}', { error: err4.message })); }
-      seen = qmlChecked[full] = { stamp: stamp, wrong: qmlcheck.problem(src, files[k].rel, have || 0), src: root.builtin ? '' : src };
+      seen = qmlChecked[full] = { stamp: stamp, wrong: isQml ? qmlcheck.problem(src, rel, have || 0) : '', src: root.builtin ? '' : src };
     }
     if (seen.wrong) return problem(seen.wrong);
     sources.push(seen.src);
   }
-  if (!root.builtin) e.cautions = qmlcheck.reaches(sources.join('\n'));
+  if (!root.builtin) {
+    e.cautions = qmlcheck.reaches(sources.join('\n'));
+    if (e.kind === 'web') {
+      var netNote = msg('srv.saver.reachNetwork', 'It reaches the network.');
+      if (e.cautions.indexOf(netNote) === -1) e.cautions.unshift(netNote);
+    }
+  }
   return e;
 }
 
@@ -1094,6 +1112,11 @@ function init(opts) {
   if (opts.inputKey) inputKeyFn = opts.inputKey;
   watchKeysFn = opts.watchKeys || function () {};
   watchPointerFn = opts.watchPointer || function () {};
+  idleTimerVal = null;
+  idleTimerType = 'string';
+  idleTimerUserFlag = false;
+  idleTimerReadAt = 0;
+  idleTimerUnsupported = false;
   lastPointerEnd = 0;
   mediaStateFn = opts.mediaState || function (cb) { cb(null); };
   homeVideoBackgroundFn = opts.homeVideoBackground || function () { return false; };
@@ -1191,8 +1214,8 @@ var NOW_PLAYING_QML = 'GlasshouseNowPlaying.qml';
 
 function nowPlayingUrl() {
   var port = (configObj && configObj.port) || 8080;
-  var token = configObj && configObj.token;
-  return 'http://127.0.0.1:' + port + '/api/nowplaying' + (token ? '?k=' + encodeURIComponent(token) : '');
+  // Without the token: the card is put into added savers too, and loopback is enough.
+  return 'http://127.0.0.1:' + port + '/api/nowplaying';
 }
 
 /*
@@ -1766,6 +1789,58 @@ function screensaverList() {
   return res;
 }
 
+function readIdleTimer(cb) {
+  if (!lunaFn || idleTimerUnsupported) return cb(null);
+  if (idleTimerReadAt && Date.now() - idleTimerReadAt < IDLE_TIMER_TTL_MS) return cb(idleTimerVal);
+  lunaFn('com.webos.service.settings/getSystemSettings', {
+    category: 'option',
+    keys: ['screenSaverTimer', 'checkChangedScreenSaverTimerByUser']
+  }, function (r) {
+    if (r && r.returnValue !== false && r.settings && r.settings.screenSaverTimer !== undefined) {
+      var raw = r.settings.screenSaverTimer;
+      var n = parseInt(String(raw), 10);
+      idleTimerType = typeof raw === 'number' ? 'number' : 'string';
+      idleTimerUserFlag = r.settings.checkChangedScreenSaverTimerByUser !== undefined;
+      idleTimerVal = isFinite(n) && n > 0 ? n : null;
+      idleTimerReadAt = Date.now();
+      return cb(idleTimerVal);
+    }
+    if (r && (r.returnValue !== false || /no matched result|not exist|unknown method|does not exist/i.test(String(r.errorText || '')))) {
+      idleTimerUnsupported = true;
+      idleTimerVal = null;
+      idleTimerReadAt = Date.now();
+      return cb(null);
+    }
+    cb(idleTimerVal);
+  });
+}
+
+function setIdleTimer(value, cb) {
+  var s = String(value === undefined || value === null ? '' : value).trim();
+  var n = /^\d+$/.test(s) ? parseInt(s, 10) : NaN;
+  if (IDLE_TIMER_CHOICES.indexOf(n) === -1) {
+    return cb({ ok: false, error: msg('srv.saver.idleTimer.bad', 'Start after takes 3, 10, 20 or 30 minutes') });
+  }
+  if (!lunaFn) return cb({ ok: false, error: 'no luna handler configured' });
+  var formatted = idleTimerType === 'number' ? n : String(n);
+  var settings = { screenSaverTimer: formatted };
+  if (idleTimerUserFlag) settings.checkChangedScreenSaverTimerByUser = 'user';
+  function finish(r) {
+    if (r && r.returnValue !== false) {
+      idleTimerVal = n;
+      idleTimerUnsupported = false;
+      idleTimerReadAt = Date.now();
+      return cb({ ok: true, minutes: n });
+    }
+    cb({ ok: false, error: msg('srv.lgs.refused', 'The TV did not take the change.') });
+  }
+  lunaFn('com.webos.service.settings/setSystemSettings', { category: 'option', settings: settings }, function (r) {
+    if (r && r.returnValue !== false) return finish(r);
+    if (!idleTimerUserFlag) return finish(r);
+    lunaFn('com.webos.service.settings/setSystemSettings', { category: 'option', settings: { screenSaverTimer: formatted } }, finish);
+  });
+}
+
 function stageScreensaverAppinfo(e) {
   var stock = fs.readFileSync(path.join(SCREENSAVER_APP_DIR, 'appinfo.json'), 'utf8');
   // With a saver mounted, the app's manifest is the staged copy, not LG's,
@@ -1995,7 +2070,8 @@ function withLayer(qml, opacity) {
 
 function fillSaverWeb(e, html, level) {
   var port = (configObj && configObj.port) || 8080;
-  var token = configObj && configObj.token;
+  // Only a built-in saver is given the token. An added one asks from the TV, which is enough.
+  var token = e.builtin && configObj && configObj.token;
   var videos = JSON.stringify(homeWallpapers.videoSources()).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   var weather = 'http://127.0.0.1:' + port + '/api/home/weather' + (token ? '?k=' + encodeURIComponent(token) : '');
   var busy = 'http://127.0.0.1:' + port + '/api/screensaver/video-busy' + (token ? '?k=' + encodeURIComponent(token) : '');
@@ -2016,19 +2092,18 @@ function fillSaverWeb(e, html, level) {
 
 function fillSaverQml(e, qml, level, choice, effEnts, entityList) {
   var port = (configObj && configObj.port) || 8080;
-  var token = configObj && configObj.token;
+  // Only a built-in saver is given the token. An added one asks from the TV, which is enough.
+  var token = e.builtin && configObj && configObj.token;
   if (e.uses.indexOf('stats') !== -1) {
     qml = qml.replace(/__TVWEB_URL__/g,
       'http://127.0.0.1:' + port + '/api/stats' + (token ? '?k=' + encodeURIComponent(token) : ''));
   }
   if (e.uses.indexOf('audio') !== -1) {
-    // Only built-in savers receive the dashboard token; local requests from
-    // the TV app are authorised by loopback without it.
     qml = qml.replace(/__TVWEB_AUDIO__/g,
-      'http://127.0.0.1:' + port + '/api/audio/levels' + (e.builtin && token ? '?k=' + encodeURIComponent(token) : ''));
+      'http://127.0.0.1:' + port + '/api/audio/levels' + (token ? '?k=' + encodeURIComponent(token) : ''));
   }
   effEnts = effEnts || effectiveSaverEntities(e);
-  // One address per declared entity, carrying the token like any other read.
+  // One address per declared entity.
   if (effEnts) {
     for (var name in effEnts) {
       if (!Object.prototype.hasOwnProperty.call(effEnts, name)) continue;
@@ -3013,5 +3088,8 @@ module.exports = {
   pointerUsed: pointerUsed,
   volumeKeyTaken: volumeKeyTaken,
   adoptLaunched: adoptLaunched,
+  IDLE_TIMER_CHOICES: IDLE_TIMER_CHOICES,
+  readIdleTimer: readIdleTimer,
+  setIdleTimer: setIdleTimer,
   trigger: trigger
 };

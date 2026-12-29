@@ -16,9 +16,12 @@ One webOS web app, packaged as an `.ipk`, with:
 
 - the package and the app both named `com.tvweb.addon.<id>`, where `<id>` is
   the add-on's id in the catalog: lowercase letters, digits and `-`, up to 32;
-- an `appinfo.json` that names an `icon` (webOS installs an app without one but
-  never lists or opens it);
+- an `appinfo.json` with `"type": "web"`, a local `.html` start page as `main`,
+  and an `icon` (webOS installs an app without an icon but never lists or opens
+  it);
 - an `addon.json` beside `appinfo.json`, below;
+- all of its scripts packaged inside the `.ipk` (do not load executable code
+  from the internet at run time);
 - nothing else: no background service and no native code anywhere in the
   package. An add-on can never run as root, and does what it does through the
   API, which every owner can read about here.
@@ -57,7 +60,7 @@ that it runs on webOS 4.
   Glasshouse too old for it.
 - `settings`: options the owner sets on the dashboard. They are written as a
   [launcher's settings](WRITING-LAUNCHERS.md#settings) are: `toggle`, `select`,
-  `number`, `color` or `text`, each with a `key`, a `label` (text, or translations by
+  `multiselect`, `number`, `color` or `text`, each with a `key`, a `label` (text, or translations by
   language code with English required) and an optional `help` and `default`.
   Up to 30 are shown. Anything on the TV can read them, so do not ask for
   passwords or other secrets this way.

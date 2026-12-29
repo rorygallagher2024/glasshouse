@@ -13,6 +13,7 @@
 var fs = require('fs');
 var os = require('os');
 var path = require('path');
+var iptvParse = require('./iptv-parse');
 
 var MAX_FEEDS = 3;
 var MAX_ITEMS = 15;
@@ -27,6 +28,7 @@ var RETRY_MS = 2 * 60 * 1000;
 var fetchFile = null;
 var tmpDir = os.tmpdir();
 var nowFn = function () { return Date.now(); };
+var allowLoopback = false;
 
 // By feed address: { at, ok, source, items: [title] }.
 var feeds = {};
@@ -37,6 +39,7 @@ function init(opts) {
   if (typeof opts.fetchFile === 'function') fetchFile = opts.fetchFile;
   if (typeof opts.tmpDir === 'string') tmpDir = opts.tmpDir;
   if (typeof opts.now === 'function') nowFn = opts.now;
+  allowLoopback = opts.allowLoopback === true;
   feeds = {};
   fetching = {};
 }
@@ -52,7 +55,7 @@ function feedsOf(raw) {
     var f = raw[i] || {};
     var url = typeof f === 'string' ? f : f.url;
     url = typeof url === 'string' ? url.trim() : '';
-    if (!/^https?:\/\/[^\s]+$/i.test(url) || url.length > 2048) continue;
+    if (!iptvParse.safeDerivedUrl(url, allowLoopback)) continue;
     var name = typeof f.name === 'string' ? oneLine(f.name).slice(0, SOURCE_MAX) : '';
     out.push({ url: url, name: name });
   }
@@ -61,12 +64,12 @@ function feedsOf(raw) {
 
 function oneLine(s) { return String(s).replace(/\s+/g, ' ').trim(); }
 
-var NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–',
-  mdash: '—', hellip: '…', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”',
+var NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '\u2013',
+  mdash: '\u2014', hellip: '\u2026', lsquo: '\u2018', rsquo: '\u2019', ldquo: '\u201c', rdquo: '\u201d',
   aring: 'å', auml: 'ä', ouml: 'ö', Aring: 'Å', Auml: 'Ä', Ouml: 'Ö', eacute: 'é', uuml: 'ü', Uuml: 'Ü',
   oslash: 'ø', Oslash: 'Ø', aelig: 'æ', AElig: 'Æ', szlig: 'ß', egrave: 'è', agrave: 'à', aacute: 'á',
   iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ', ccedil: 'ç', ecirc: 'ê', copy: '©', reg: '®',
-  trade: '™', euro: '€', laquo: '«', raquo: '»', bull: '•', middot: '·', deg: '°', times: '×' };
+  trade: '\u2122', euro: '\u20ac', laquo: '«', raquo: '»', bull: '\u2022', middot: '·', deg: '°', times: '×' };
 
 function fromCode(n) {
   if (!(n > 0 && n < 0x110000)) return '';
@@ -78,7 +81,8 @@ function fromCode(n) {
 // Text as a feed carries it: CDATA unwrapped, entities decoded, any markup a
 // title holds dropped, on one line.
 function textOf(raw) {
-  var s = String(raw || '');
+  // Far more than any headline, so an endless one is not worked through.
+  var s = String(raw || '').slice(0, 8000);
   var cdata = /^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/.exec(s);
   if (cdata) s = cdata[1];
   else s = s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1');
@@ -96,8 +100,26 @@ function textOf(raw) {
 }
 
 function firstTag(xml, tag) {
-  var m = new RegExp('<' + tag + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + tag + '>', 'i').exec(xml);
-  return m ? m[1] : null;
+  var m = new RegExp('<' + tag + '(?:\\s[^<>]*)?>', 'i').exec(xml);
+  if (!m) return null;
+  // Looked for once, from there: see blocksOf.
+  var rest = xml.slice(m.index + m[0].length), end = rest.search(new RegExp('</' + tag + '>', 'i'));
+  return end === -1 ? null : rest.slice(0, end);
+}
+
+// Every <tag>...</tag>, or null with none. Read once through: one pattern for the
+// pair would search the rest of the feed again for each tag left open.
+function blocksOf(xml, tag) {
+  var open = new RegExp('<' + tag + '[\\s>]', 'gi'), close = new RegExp('<\\/' + tag + '>', 'gi');
+  var out = [], a, b;
+  while ((a = open.exec(xml))) {
+    close.lastIndex = open.lastIndex;
+    b = close.exec(xml);
+    if (!b) break;
+    out.push(xml.slice(a.index, close.lastIndex));
+    open.lastIndex = close.lastIndex;
+  }
+  return out.length ? out : null;
 }
 
 /*
@@ -106,10 +128,10 @@ function firstTag(xml, tag) {
  */
 function parse(xml) {
   if (typeof xml !== 'string') return null;
-  var blocks = xml.match(/<item[\s>][\s\S]*?<\/item>/gi);
+  var blocks = blocksOf(xml, 'item');
   var atom = false;
   if (!blocks) {
-    blocks = xml.match(/<entry[\s>][\s\S]*?<\/entry>/gi);
+    blocks = blocksOf(xml, 'entry');
     atom = !!blocks;
   }
   if (!blocks && !/<(rss|feed|rdf:RDF)[\s>]/i.test(xml)) return null;
@@ -135,7 +157,7 @@ function decodeFeed(buf) {
   var m = /<\?xml[^>]*encoding\s*=\s*["']([^"']+)["']/i.exec(head);
   if (m && /^(iso-?8859-1|latin-?1|windows-1252|cp1252)$/i.test(m[1])) {
     // Windows-1252's own letters (the curly quotes, the dash) sit in 0x80-0x9f.
-    var cp1252 = { 128: '€', 130: '‚', 132: '„', 133: '…', 145: '‘', 146: '’', 147: '“', 148: '”', 149: '•', 150: '–', 151: '—', 153: '™' };
+    var cp1252 = { 128: '\u20ac', 130: '\u201a', 132: '\u201e', 133: '\u2026', 145: '\u2018', 146: '\u2019', 147: '\u201c', 148: '\u201d', 149: '\u2022', 150: '\u2013', 151: '\u2014', 153: '\u2122' };
     return buf.toString('binary').replace(/[\u0080-\u009f]/g, function (c) { return cp1252[c.charCodeAt(0)] || ''; });
   }
   return buf.toString('utf8');

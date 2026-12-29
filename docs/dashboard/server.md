@@ -57,10 +57,13 @@ Forgotten the password? Switch it off on the TV, in the Glasshouse app under **S
     | Saved web pages and add-on settings | The add-ons themselves |
     | | Faster fullscreen switching, which depends on the exact TV software |
     | Logging, time server and daily update check | Password, port, tokens, MQTT and Home Assistant |
+    | | A new address to send logs to |
 
     Settings the other TV doesn't have are skipped, and the dashboard says how many.
 
 ### About Glasshouse {#about}
+
+**[Share compatibility report](metrics.md#system-info)** opens the same preview as Metrics → System info. It’s also available from **About** at the bottom of the dashboard.
 
 What Glasshouse stands for, with links to report a problem, the source code, the [privacy policy](../privacy-policy.md), the [licences](../licences.md) and [Buy me a coffee](https://buymeacoffee.com/rorygallagher2024).
 

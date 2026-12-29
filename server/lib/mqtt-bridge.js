@@ -791,16 +791,25 @@ function setupHomeAssistant() {
     });
   }
 
-  mqttClient.on('message', function(topic, payload) {
+  mqttClient.on('message', function(topic, payload, kept) {
     if (topic.indexOf(mqttTopics.commands) !== 0) return;
+    // One the broker kept comes again at every connection: the TV would switch off or restart each time.
+    if (kept && /^(powerOff|reboot)$/.test(topic.substring(mqttTopics.commands.length))) {
+      return console.log('mqtt: command ignored: a retained ' + topic.substring(mqttTopics.commands.length) + ', kept by the broker. Publish it without retain.');
+    }
     // A command from Home Assistant is someone using the TV.
     idlePowerOff.used();
     var action = topic.substring(mqttTopics.commands.length);
+    // Who can reach the TV is for the dashboard and config.json, not for the broker's other clients.
+    if (/^(setNetworkDebuggerAllowed|setDashboardPort)$/.test(action)) {
+      return console.log('mqtt: command refused: ' + action + ' cannot be sent over MQTT');
+    }
     var val = payload ? payload.trim() : '';
-    // Typed text can be a password, and what an add-on is sent is between it
-    // and Home Assistant, so only their length is logged.
+    // Typed text can be a password, what an add-on is sent is between it and
+    // Home Assistant, and a notification or question can say anything, so only
+    // their length is logged.
     console.log('mqtt: command received: ' + action + ' -> ' +
-                (action === 'keyboardText' || action === 'addon' ? (payload || '').length + ' characters' : val));
+                (/^(keyboardText|addon|toast|ask|notify|notify\/.*)$/.test(action) ? (payload || '').length + ' characters' : val));
     if (action === 'input' && val) {
       pendingInput = { id: val, until: Date.now() + 10000 };
       /*

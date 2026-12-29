@@ -2,7 +2,9 @@
 
 Contributions are welcome. This guide outlines how to propose changes, write compatible code, and review pull requests.
 
-For larger changes, please discuss the scope in an issue first. Ideas on the [roadmap](ROADMAP.md) may change or be dropped, and listing an idea does not guarantee acceptance of a pull request.
+* **Bug fixes, docs, translations, and hardware/webOS compatibility fixes:** pull requests are welcome directly.
+* **New features and large changes:** open an issue or discussion first so I can check it fits before you spend time building it. Glasshouse is maintained by one person, and I'm selective about new features and options to keep it lean, fast, and maintainable, so pull requests for undiscussed features might not be merged. Ideas on the [roadmap](ROADMAP.md) may change or be dropped, and listing an idea does not guarantee acceptance of a pull request.
+* **Niche or specialised features:** consider building an add-on, launcher, screen saver, or No Signal screen for [rorygallagher2024/glasshouse-catalog](https://github.com/rorygallagher2024/glasshouse-catalog) rather than adding it to core Glasshouse.
 
 For interface changes, follow the [Glasshouse design language](development/design-language.md). Start with white, black and graphite. Blue-grey is optional. Use colour for state, artwork or a user choice.
 
@@ -111,6 +113,10 @@ starting set, added to as reviews turn up more.
   without checking that both share the exact origin (scheme, hostname and
   effective port), and keep redirect handling same-origin when carrying them.
   Pair any such path with cross-origin variant and redirect tests.
+* **Avoid vendoring large libraries.** Don't bundle third-party libraries into
+  the package unless they serve a broad set of users and come with an upstream
+  release or reproducible build steps and their licence text (listed in
+  [Licences](licences.md)).
 
 ### Tests
 
@@ -151,9 +157,10 @@ starting set, added to as reviews turn up more.
 * Limits, defaults, fallbacks and special cases go in the feature's page in
   `docs/development/details/`, where it has one, such as
   [TV & Radio in detail](development/details/tv-radio.md).
-* Findings about LG's software go in `docs/development/TV-RESEARCH.md`, and
-  anything the server changes on the TV in
-  [Changes on the TV in detail](development/details/tv-changes.md).
+* Findings about LG's software go in the matching topic file under
+  `docs/development/tv-research/` (indexed from
+  `docs/development/TV-RESEARCH.md`), and anything the server changes on the TV
+  in [Changes on the TV in detail](development/details/tv-changes.md).
 * [Remote keys](development/remote-keys.md) is made from the `KEYS` list in
   `server/lib/remotekeys.js` by `scripts/gen-remote-keys-doc.js`: a key's LG
   button name (`lg`) and logged name (`log`) go there, and the page is

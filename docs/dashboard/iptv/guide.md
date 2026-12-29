@@ -34,7 +34,7 @@ You can have up to 50 reminders. The TV doesn't ask while its screen is off.
 
 ## Catch up
 
-Some Xtream and M3U providers keep an archive, often of one to seven days. Programmes you can still watch have an amber triangle. Press **OK** on one to play it from the start.
+Some Xtream providers keep an archive, often of one to seven days, and so do M3U playlists that declare catch-up (`catchup`, `catchup-source`, `catchup-days`, as Kodi and OTT Navigator read them, or only the days on a Flussonic server). Programmes you can still watch have an amber triangle. Press **OK** on one to play it from the start.
 
 To play what is on now from its beginning, hold **OK** while watching and choose **Start over**.
 
@@ -93,7 +93,6 @@ These are under **Settings → Guide and playback**.
 | Setting | Choices |
 | :-- | :-- |
 | **Guide layout** | **Compact** shows nine channels. **Detailed** shows eight, with more room for the description. |
-| **Programme progress** | **Time line** (default) marks the current time. **Two-tone shading** shades the part of each live programme that has played. |
 | **Guide live preview** | Plays the highlighted channel silently, or waits until you choose it |
 | **Keep the channel playing behind the guide** | Browse over the picture. **Follow Appearance** does this while **Transparency** is on. |
 

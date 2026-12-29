@@ -90,7 +90,9 @@ var LIBRARIES = {
             { at: 0x2fa9c, was: '66ce01', now: 'd64502' },
             // bne to the end of the key when the app to open is already in front: a nop.
             { at: 0x2f2a6, was: '7ff4d1ae', now: 'aff30080' }
-          ]
+          ],
+          // As on the OLED65C35LA below.
+          settings: [{ at: 0x4b9b4, was: SETTINGS_WAS, now: SETTINGS_NOW }]
         },
         picker: { at: 0x4e724, was: '7b226964223a2022636f6d2e7765626f732e6170702e717569636b696e7075747069636b6572227d00' }
       },

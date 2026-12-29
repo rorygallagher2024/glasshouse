@@ -406,8 +406,18 @@ function renderSideload() {
   if (disableBtn) disableBtn.hidden = !installSnap || installSnap.sideloadVia !== 'config';
   const cur = q('apps-sideload-summary');
   if (cur) cur.textContent = installSideload ? t('common.on', 'On') : t('common.off', 'Off');
+  const asking = !!installSnap && installSnap.sideloadAsk === 'waiting';
+  q('btn-sideload-enable').disabled = asking;
+  const said = q('sideload-ask');
+  said.textContent = asking ? t('apps.sideload.ask.waiting', 'Now allow it on the TV, with its remote.')
+    : !sideloadAsked ? ''
+    : installSnap.sideloadAsk === 'refused' ? t('apps.sideload.ask.refused', 'It was not allowed on the TV.')
+    : installSnap.sideloadAsk === 'unanswered' ? t('apps.sideload.ask.unanswered', 'Nobody answered on the TV.') : '';
+  said.hidden = !said.textContent;
   renderOtherCatalogs();
 }
+
+let sideloadAsked = false;   // this page had the TV ask, so it says how that ended
 
 async function toggleSideload(enable) {
   if (enable) {
@@ -424,8 +434,10 @@ async function toggleSideload(enable) {
     const d = await r.json().catch(() => ({}));
     if (!r.ok || !d.ok) throw new Error(d.error || t('apps.sideload.failed', 'Could not update sideload setting'));
     installSideload = !!d.sideload;
-    if (installSnap) installSnap.sideloadVia = d.sideloadVia;
+    sideloadAsked = !!d.asking;
+    installSnap = Object.assign({}, installSnap, { sideloadVia: d.sideloadVia, sideloadAsk: d.asking ? 'waiting' : '' });
     renderSideload();
+    if (d.asking) pollInstall();
   } catch (e) {
     showErr(e.message);
   } finally {
@@ -545,6 +557,7 @@ async function pollInstall() {
   if (INSTALL_BUSY[s.state] || s.state === 'awaiting-confirm') installOwn = true;
   renderInstall();
   if (INSTALL_BUSY[s.state]) installTimer = setTimeout(pollInstall, 1000);
+  else if (s.sideloadAsk === 'waiting') installTimer = setTimeout(pollInstall, 1500);
   else if (s.state === 'awaiting-confirm') installTimer = setTimeout(pollInstall, 5000);   // the preview expires
   const finished = s.state === 'installed' || s.state === 'error' || s.state === 'interrupted' || s.state === 'idle';
   if (installOwn && finished && (!was || was.state !== s.state || was.jobId !== s.jobId)) {

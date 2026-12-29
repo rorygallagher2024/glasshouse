@@ -165,6 +165,13 @@ function checkPackage(info, id) {
   if (!info.apps[0].icon) {
     return bad(msg('srv.addons.noIcon', 'An add-on\'s appinfo.json must name an icon.'));
   }
+  if (String(info.apps[0].type || '').toLowerCase() !== 'web') {
+    return bad(msg('srv.addons.notWeb', 'An add-on must be a web app (type: "web").'));
+  }
+  var mainPage = String(info.apps[0].main || '');
+  if (!mainPage || /^[\/\\]|^[a-z][a-z0-9+.-]*:/i.test(mainPage) || /(^|[\/\\])\.\.([\/\\]|$)/.test(mainPage) || !/\.html?$/i.test(mainPage)) {
+    return bad(msg('srv.addons.badMain', 'An add-on\'s appinfo.json must name a local .html start page.'));
+  }
   if (info.services.length) {
     return bad(msg('srv.addons.hasService', 'An add-on may not include a background service.'));
   }

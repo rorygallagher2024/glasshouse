@@ -8,6 +8,8 @@ var childProcess = require('child_process');
 var execFile = childProcess.execFile;
 var spawn = childProcess.spawn;
 var children = require('./children');
+var keyguard = require('./keyguard');
+var msg = require('./say').msg;
 var monotonicMs = require('./util').monotonicMs;
 var busBinding = require('./palmbus');
 var path = require('path');
@@ -380,9 +382,10 @@ function settle(job, parsed, stdout, startedAt, endedAt, again) {
  */
 var BUS_REFUSED = /denied|not allowed|permission|was not handled/i;
 // Calls that go through luna-send, never palmbus:
-//   - com.webos.service.audio/master/* crashes audiod (libc.so.6 segfault) when
-//     called over palmbus on webOS 7 and 10 (#1874), dropping HDMI ARC back to
-//     TV speakers, and is refused or unanswered on webOS 5, 6, 7, 9 and 10;
+//   - com.webos.service.audio/* crashes audiod (libc.so.6 segfault) when
+//     called over palmbus on webOS 7 and 10 (master/* in #1874, UMI/connect
+//     with "Message status unknown." in #2923), dropping HDMI ARC or blocking
+//     optical audio, and is refused or unanswered on webOS 5, 6, 7, 9 and 10;
 //   - com.webos.service.arccontroller/getARCState restarts that service when
 //     called over palmbus on webOS 5.6 (a CX), dropping ARC the same way;
 //   - changes that went unanswered over palmbus on a tried webOS version. A
@@ -390,7 +393,7 @@ var BUS_REFUSED = /denied|not allowed|permission|was not handled/i;
 //     preloadmanager/setPreloadPolicy (webOS 6.5, 7.3 and 7.6: #1844, #1874,
 //     #2187), applicationManager/launch (webOS 7.3: #1873) and
 //     tvpower/power/powerOff (webOS 10.2: #1871).
-var BUS_NEVER = /^com\.webos\.service\.audio\/master\/|^com\.webos\.service\.preloadmanager\/setPreloadPolicy$|^com\.webos\.applicationManager\/launch$|^com\.webos\.service\.tvpower\/power\/powerOff$|^com\.webos\.service\.arccontroller\/getARCState$/;
+var BUS_NEVER = /^com\.webos\.service\.audio\/|^com\.webos\.service\.preloadmanager\/setPreloadPolicy$|^com\.webos\.applicationManager\/launch$|^com\.webos\.service\.tvpower\/power\/powerOff$|^com\.webos\.service\.arccontroller\/getARCState$/;
 var READ_METHOD = /^(get|list|is|has|query|read|search|check|find|status|describe|count)/i;
 var SILENT_LIMIT = 5;
 var BUS_REST_MS = 10 * 60 * 1000;
@@ -785,7 +788,25 @@ function runBus(job, alias) {
   });
 }
 
+// A key press while only the remote may press keys (lib/keyguard.js).
+function refuseKey(cb) {
+  var reply = { returnValue: false, errorCode: -1, errorText: msg('srv.keys.remoteOnly', 'The TV is asking something that only its own remote can answer.') };
+  var now = monotonicMs();
+  process.nextTick(function () {
+    if (cb) cb(reply, JSON.stringify(reply), { startedAt: now, endedAt: now });
+  });
+}
+
 function queueCall(uri, payload, cb, appId, urgent, first) {
+  if (keyguard.isKeyCall(uri)) {
+    var gone = keyguard.start();
+    if (!gone) return refuseKey(cb);
+    var answer = cb;
+    cb = function (reply, raw, timing) {
+      gone();
+      if (answer) answer(reply, raw, timing);
+    };
+  }
   uri = resolveUri(uri);
   var service = uri.split('/')[0];
   if (absentUntil[service] > monotonicMs()) {

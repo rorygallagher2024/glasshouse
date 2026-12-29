@@ -41,7 +41,9 @@ It needs MQTT and an automation that sends the lines. [Home Assistant](../../ha/
 
 ## News
 
-Headlines along the bottom of Home, from up to three feeds. Switch on **News strip**, then use **Add a feed** with an RSS or Atom address, such as `https://www.svt.se/rss.xml`.
+Headlines along the bottom of Home, from up to three feeds. Switch on **News strip**, then choose an example feed or paste an RSS or Atom address. Press **Add** to start reading it.
+
+![Adding a news feed from an example or an address](../../screenshots/news-feed-editor.png)
 
 * **Headlines** shows them **One at a time** or **Running** across the screen.
 * **Speed** is **Slow** or **Normal**.

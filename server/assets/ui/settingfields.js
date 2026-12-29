@@ -25,7 +25,25 @@ function settingNumber(f, value) {
   return String(value) + (f.unit || '');
 }
 
-// A slider moved with its keys changes many times; one save follows the last.
+// A multiselect's ticks are compared in any order.
+function settingChanged(f) {
+  const plain = v => JSON.stringify(Array.isArray(v) ? [...v].sort() : v);
+  return plain(f.value) !== plain(f.default);
+}
+
+// What is ticked in a multiselect, in the order of its options.
+function settingTicked(box) {
+  return [...box.querySelectorAll('input:checked')].map(el => el.value);
+}
+
+// Settings drawn again after a save, a long list to tick staying where it was scrolled.
+function drawSettings(box, html) {
+  const scrolled = [...box.querySelectorAll('.set-ticks')].map(el => [el.id, el.scrollTop]);
+  box.innerHTML = html;
+  scrolled.forEach(([id, top]) => { if (q(id)) q(id).scrollTop = top; });
+}
+
+// A slider moved with its keys, or a list being ticked, changes many times; one save follows the last.
 const settingTimers = {};
 function settingSoon(el, save) {
   clearTimeout(settingTimers[el.id]);
@@ -47,6 +65,12 @@ function settingControl(f, id, save) {
     return `<select class="pill-sel" ${attrs}${on('onchange', save && save('this.value'))}>${f.options.map(o =>
       `<option value="${esc(o.value)}"${o.value === f.value ? ' selected' : ''}>${esc(launcherText(o.label))}</option>`).join('')}</select>`;
   }
+  if (f.type === 'multiselect') {
+    return `<div class="ss-pool-box set-ticks" role="group" aria-labelledby="${id}:label" ${attrs}${
+      on('onchange', save && `settingSoon(this, () => ${save('settingTicked(this)')})`)}>${f.options.map((o, i) =>
+      `<label class="ss-pool-item"><input type="checkbox" id="${id}:${i}" value="${esc(o.value)}"${
+        f.value.includes(o.value) ? ' checked' : ''}><span class="ss-pool-name">${esc(launcherText(o.label))}</span></label>`).join('')}</div>`;
+  }
   if (f.type === 'color') {
     return `<input type="color" class="set-color" ${attrs} value="${esc(f.value)}"${on('onchange', save && save('this.value'))}>`;
   }
@@ -65,14 +89,20 @@ function settingControl(f, id, save) {
     ph ? ` placeholder="${esc(ph)}"` : ''}${on('onchange', save && save('this.value'))}>`;
 }
 
+// A setting's label: a multiselect is a group of boxes, which a label element cannot name.
+function settingLabel(f, id, cls) {
+  const text = esc(launcherText(f.label));
+  return f.type === 'multiselect' ? `<div class="${cls}" id="${id}:label">${text}</div>` : `<label class="${cls}" for="${id}">${text}</label>`;
+}
+
 // The settings as rows, under their headings: ids are prefix and the place in the list.
 function settingRows(fields, prefix, save) {
   return settingGroups(fields).map(g => (g.label ? `<div class="set-head">${esc(g.label)}</div>` : '') + g.items.map(({ f, i }) => {
     const help = launcherText(f.help);
-    const title = `<label class="prot-title" for="${prefix + i}">${esc(launcherText(f.label))}</label>` +
+    const title = settingLabel(f, prefix + i, 'prot-title') +
       (help ? `<div class="prot-desc">${esc(help)}</div>` : '');
     const control = settingControl(f, prefix + i, value => save(i, value));
-    return f.type === 'text'
+    return f.type === 'text' || f.type === 'multiselect'
       ? `<div class="prot-row"><div class="prot-main">${title}${control}</div></div>`
       : `<div class="prot-row"><div class="prot-main">${title}</div><div class="prot-status">${control}</div></div>`;
   }).join('')).join('');

@@ -23,6 +23,8 @@ var caFile = path.join(__dirname, 'ca-roots.pem');
 var caPem = null;
 var CERT_RE = /CERT|certificate|SELF_SIGNED|UNABLE_TO_(?:VERIFY|GET)|unable to (?:verify|get)/i;
 
+function certificateRefused(e) { return CERT_RE.test(String(e.code || '') + ' ' + String(e.message || '')); }
+
 function bundledRoots() {
   if (caPem === null) {
     try { caPem = fs.readFileSync(caFile, 'utf8'); } catch (e) { caPem = ''; }
@@ -97,11 +99,11 @@ function attempt(o, ca, cb) {
     });
   } catch (e) { return finish(failure('network')); }
   req.on('error', function (/** @type {any} */ e) {
-    finish(failure(CERT_RE.test(String(e.code || '') + ' ' + String(e.message || '')) ? 'certificate' : 'network'));
+    finish(failure(certificateRefused(e) ? 'certificate' : 'network'));
   });
   req.setTimeout(o.ms, function () { finish(failure('network')); });
   deadline = setTimeout(function () { finish(failure('network')); }, o.ms * 3);
   req.end(o.body);
 }
 
-module.exports = { request: request };
+module.exports = { request: request, bundledRoots: bundledRoots, certificateRefused: certificateRefused };

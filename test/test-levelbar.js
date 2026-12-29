@@ -10,6 +10,7 @@ require('./fake-clock').install();
 var assert = require('assert');
 var vm = require('vm');
 var levelBar = require('../server/lib/levelbar');
+var voiceCard = require('../server/lib/voicecard');
 
 console.log('Running test-levelbar.js ...');
 
@@ -480,6 +481,14 @@ step('the glass pill sits at the top, without blur, and leaves LG\'s bar to clos
   assert.strictEqual(edge('glass'), false);
   assert.strictEqual(edge('dial'), true);
   assert.ok(!/ShaderEffectSource|FastBlur|GaussianBlur/.test(qml), 'the video is on a plane of its own');
+  done();
+});
+
+step('compositor canvases clear with clearRect rather than reset, keeping Qt scale transforms on non-1080p panels', function (done) {
+  assert.ok(!/\.reset\(\)/.test(levelBar.COMPOSITOR_BAR_QML), 'levelbar Canvas onPaint avoids c.reset()');
+  assert.ok(!/\.reset\(\)/.test(voiceCard.CARD_QML), 'voicecard Canvas onPaint avoids c.reset()');
+  var dial = levelBar.COMPOSITOR_BAR_QML.split('id: dialRing')[1].split('Text {')[0];
+  assert.ok(/c\.clearRect\(0, 0, width, height\);\s*\n\s*c\.globalAlpha = 1;/.test(dial), 'dialRing clears and restores full alpha before the background ring');
   done();
 });
 

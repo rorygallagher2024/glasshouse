@@ -891,6 +891,7 @@ WebOSWindow {
                     font.pixelSize: Math.round(12 * win.unit)
                     color: win.inkSub
                     text: win.inputLabel
+                    textFormat: Text.PlainText
                 }
             }
 
@@ -1548,6 +1549,7 @@ WebOSWindow {
                 font.pixelSize: Math.round(16 * win.unit)
                 color: win.inkHero
                 text: win.wifiLabel
+                textFormat: Text.PlainText
             }
 
             Text {
@@ -1676,6 +1678,7 @@ WebOSWindow {
                 font.pixelSize: Math.round(36 * win.unit)
                 color: win.inkHero
                 text: win.wifiLabel
+                textFormat: Text.PlainText
             }
 
             Text {
