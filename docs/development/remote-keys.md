@@ -43,8 +43,8 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | 123 button | yes (incl. webOS 4) | – | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | Text | yes (incl. webOS 4) | – | – | MR18 |
 | T.Opt | yes (incl. webOS 4) | – | – | MR18 |
-| STB Power | yes (incl. webOS 4) | – | – | MR18 |
 | Live Zoom | yes (incl. webOS 4) | – | – | MR18 |
+| STB Power | MR18 on webOS 4 without a set-top box | – | – | MR18 |
 | AD | yes (incl. webOS 4) | – | – | – |
 | List / Guide | yes (incl. webOS 4) | – | – | MR18 |
 | 1 | yes | – | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
@@ -137,8 +137,8 @@ LG's codes and Qt keys below are as read on an OLED48C56LB (webOS 10.3.0). "–"
 | `screenremote` | `IR_KEY_SCREEN_REMOTE` | 1002 (994) | `Key_webOS_ScreenRemote` | `KEY_SCREEN_REMOTE` | – |
 | `teletext` | `IR_KEY_TELETEXT` | 787 (779) | `Key_webOS_Teletext` | – | – |
 | `textoption` | `IR_KEY_TEXTOPTION` | 788 (780) | `Key_webOS_TextOption` | – | – |
-| `stb` | `IR_KEY_STB_POWER` | 1040 (1032) | `Key_webOS_STBPower` | `KEY_STB_POWER` | – |
 | `livezoom` | `IR_KEY_LIVE_ZOOM` | 1035 (1027) | `Key_webOS_LiveZoom` | – | – |
+| `stb` | – | – | – | `KEY_STB_POWER` | – |
 | `ad` | `IR_KEY_AD` | 837 (829) | `Key_webOS_AudioDescription` | – | – |
 | `programlist` | `IR_KEY_PRLIST` | 795 (787) | `Key_webOS_ProgramList` | – | – |
 | `num1` | – | – | `Key_1` | – | – |

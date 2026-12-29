@@ -2699,23 +2699,34 @@ step(function (next) {
   }));
 });
 
-// STB Power is independent of TV power and leaves LG's behaviour intact by default.
 step(function (next) {
-  var plugin = path.join(stateDir, 'stb-plugin.so');
-  fs.writeFileSync(plugin, 'Key_webOS_STBPower\x00');
-  rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });
-  rk.setRemoteKey('stb', 'open', 'netflix', guard(function (answer) {
-    assert.ok(answer.ok, answer.error);
-    var f = loadFilter(null, { WebOS: { Key_webOS_STBPower: 18874393 } });
-    assert.strictEqual(f.handle(18874393, true, false), 'accepted');
-    assert.strictEqual(f.handle(18874393, false, false), 'accepted');
-    assert.strictEqual(f.handle(116, true, false), 'next');
-    assert.deepEqual(f.launched.map(function (l) { return l.id; }), ['netflix']);
-    rk.setRemoteKey('stb', 'lg', '', guard(function (reset) {
-      assert.ok(reset.ok);
-      fs.unlinkSync(plugin);
-      rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir });
-      next();
+  var profile = path.join(stateDir, 'oss_setting_info_stb.txt');
+  var capture = 'capture:DISPLAY:1920x1080', captured = [], watching;
+  rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosVersion: '4.4.3',
+    pairedRemote: function () { return { id: 'MR18' }; }, stbSettingsDir: stateDir,
+    watchStb: function (on) { watching = on; }, screenshots: function () { return true; },
+    takeScreenshot: function (id) { captured.push(id); } });
+  rk.setRemoteKey('stb', 'open', capture, guard(function (answer) {
+    assert.ok(answer.ok && watching);
+    assert.strictEqual(rk.stbAction(), capture);
+    rk.handleScreenshotKey(1021);
+    assert.deepEqual(captured, [], 'the button alone must not trigger capture');
+    rk.runStbAction(capture);
+    assert.deepEqual(captured, [capture]);
+    fs.writeFileSync(profile, '');
+    assert.strictEqual(rk.stbAction(), undefined);
+    rk.runStbAction(capture);
+    assert.deepEqual(captured, [capture], 'a new profile disables the mapping immediately');
+    rk.getRemoteKeys(guard(function (result) {
+      assert.ok(!result.keys.some(function (k) { return k.key === 'stb'; }));
+      rk.setRemoteKey('stb', 'open', 'netflix', guard(function (blocked) {
+        assert.strictEqual(blocked.ok, false);
+        fs.unlinkSync(profile);
+        rk.setRemoteKey('stb', 'lg', '', guard(function (reset) {
+          assert.ok(reset.ok && !watching);
+          next();
+        }));
+      }));
     }));
   }));
 });
@@ -2725,13 +2736,13 @@ step(function (next) {
 // them; one that is set is taken and opens what it is set to.
 step(function (next) {
   var plugin = path.join(stateDir, 'libwebosglobalplugin.so');
-  var KEYS_SRC = ['STBPower', 'Teletext', 'TextOption', 'LiveZoom', 'AudioDescription', 'ScreenRemote', 'ProgramList', 'ChannelBack'];
+  var KEYS_SRC = ['Teletext', 'TextOption', 'LiveZoom', 'AudioDescription', 'ScreenRemote', 'ProgramList', 'ChannelBack'];
   fs.writeFileSync(plugin, 'x\u0000' + KEYS_SRC.map(function (n) { return 'Key_webOS_' + n; }).join('\u0000') + '\u0000');
   var numbers = path.join(filtersDir, 'numbers.js');
   rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });
   rk.getRemoteKeys(guard(function (r) {
     var keys = r.keys.map(function (k) { return k.key; });
-    ['stb', 'teletext', 'textoption', 'livezoom', 'ad', 'screenremote', 'programlist', 'previouschannel'].forEach(function (k) { assert.ok(keys.indexOf(k) !== -1, k + ' offered from the module'); });
+    ['teletext', 'textoption', 'livezoom', 'ad', 'screenremote', 'programlist', 'previouschannel'].forEach(function (k) { assert.ok(keys.indexOf(k) !== -1, k + ' offered from the module'); });
     assert.ok(keys.indexOf('num1') === -1, 'no number keys where LG\'s filters do not handle them');
     fs.writeFileSync(numbers, 'if (key >= Qt.Key_1 && key <= Qt.Key_9 || key === Qt.Key_0) {}');
     rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });

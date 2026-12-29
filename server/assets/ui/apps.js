@@ -1176,7 +1176,7 @@ function rkHoldChoices(k) {
 
 // What pressing a key can do or, with held, what holding it can.
 function rkKeyChoices(k, held) {
-  const all = rkData.choices.filter(c => !held || !c.pressOnly);
+  const all = rkData.choices.filter(c => (!held || !c.pressOnly) && (k.key !== 'stb' || c.id !== 'action:haVoice'));
   const cur = held ? k.hold.id || 'lg' : k.action === 'open' ? k.id : k.action;
   const opt = (value, html, extra) => `<button type="button" class="rk-opt${value === cur ? ' on' : ''}${extra || ''}"
       data-value="${esc(value)}" aria-pressed="${value === cur}" onclick="chooseRemoteKey(this)">${html}</button>`;

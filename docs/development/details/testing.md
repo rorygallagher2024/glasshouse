@@ -504,11 +504,11 @@ controls until the file is repaired and the server restarted.
 `test-config-unreadable.js` checks that a setting saved while `config.json` cannot be read, as after a hand edit left a trailing comma, is refused and leaves the file as it was, where it used to replace the file with that one setting.
 
 <a id="remote-diagram"></a>
-`test-remotekeys.js` checks that mapping STB Power takes its press and release while leaving TV power alone.
+The STB Power tests in `test-remotekeys.js` and `test-notifications.js` check profile changes, matching the physical press to LG’s setup alert and running the assignment only after a successful dismissal.
 
 The Remote browser check covers three handset shapes and the generic diagram for multiple or unknown remotes. The three buttons at the bottom are checked on the MR18, MR19 and MR20, which share a shape. It selects Green and then Red on the handset, assigns brightness to Red, and checks the changed marker, the list entry and the layout of the brightness controls. It also checks that closing a picker shows any changes made while it was open.
 
-`test-remotes.js` checks `lib/remotes.json` and `lib/remotes.js`: every key in the catalogue is one the Remote tab can set with known evidence, every named image exists, names find their remote regardless of prefix or spacing, and off-remote keys fold only when every detected remote is catalogued with a finished list. `test-remotedetect.js` checks `lib/remotedetect.js`: reading the paired remote and `lginput2` presses from the tail of `/var/log/messages` (including classic syslog dates), remembering seen names without addresses, the 30 s cache, input device family hints, and the 30-day automatic selection window.
+`test-remotes.js` checks `lib/remotes.json` and `lib/remotes.js`: List and Guide are both available on the MR18, every key in the catalogue is one the Remote tab can set with known evidence, every named image exists, names find their remote regardless of prefix or spacing, and off-remote keys fold only when every detected remote is catalogued with a finished list. `test-remotedetect.js` checks `lib/remotedetect.js`: reading the paired remote and `lginput2` presses from the tail of `/var/log/messages` (including classic syslog dates), remembering seen names without addresses, the 30 s cache, input device family hints, and the 30-day automatic selection window.
 
 `test-boothook.js` runs the boot hook's part that stops LG's Home against a process that is slow to close and one that ignores the request, and checks that Glasshouse Home is opened once, after it has gone (#2310). `test-home.js` checks that a page the app manager has lost track of is ended before Home is opened again.
 

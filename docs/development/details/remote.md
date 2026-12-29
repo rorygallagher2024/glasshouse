@@ -124,7 +124,7 @@ With a [Preferred sound output](../../dashboard/audio.md) set, the output you ch
 
 * **Microphone:** set to anything else, it no longer starts voice control, for a press or a hold. Set to **Home Assistant voice**, holding it asks Home Assistant instead; the **Voice** switch on the Home Assistant tab sets this too.
 * **?**, **123** (three dots on some remotes) and **Home Hub** on MR25 remotes can be changed where the TV's software names them, as on webOS 10. Once the press is changed, LG's own hold goes too, and you can set another.
-* **STB Power** is the set-top box button beside TV power on the MR18. Assigning it changes how the TV responds, not any infrared command sent directly by the remote.
+* **STB Power** on the MR18 with webOS 4 supports a single press when LG has no set-top box profile. Glasshouse closes the matching setup prompt before running the action. The prompt may flash briefly. Configuring a box hides the button and suspends the assignment.
 * **Text**, **T.Opt**, **Live Zoom** and **AD**, on remotes sold with a TV tuner such as the MR18, can be changed on webOS 4 to 10. Text and T.Opt are teletext's: outside Live TV, LG only says "This function is not available" for them, so they are good buttons to give a job. The **123** button can be changed on webOS 4 too.
 * **Previous channel**, on universal remotes, can be changed on webOS 4 to 10. Left on **Default**, it goes back a channel in Live TV and in Glasshouse IPTV. No LG Magic Remote has it, so it is among the other remotes' buttons.
 

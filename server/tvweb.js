@@ -857,6 +857,11 @@ remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativ
   injectKey: controls.injectKey,
   webosVersion: telemetry.detectWebosVersion(),
   takeScreenshot: screenshots.take,
+  watchStb: function (on) {
+    if (!notificationState || CLI_MODE) return;
+    notificationState.watchStb(on);
+    remotebuttons.want('stb', on);
+  },
   watchScreenshotKeys: function (on) { remotebuttons.want('screenshots', on); },
   lunaUrgent: lunaTransport.callUrgent,
   colorButtonsSupported: function () { return remotebuttons.findRcuDevices().length > 0; },
@@ -1323,7 +1328,8 @@ var huesync = huesyncTransport.init({
   onAvailableChange: function () { huesyncChanged(); }
 });
 
-var notificationState = notifications.init({ luna: luna });
+var notificationState = notifications.init({ luna: luna,
+  stbAction: remoteKeys.stbAction, runStbAction: remoteKeys.runStbAction });
 
 // ---------------------------------------------------------------- controls
 
@@ -1365,7 +1371,11 @@ homerelay.init({
 });
 
 remotebuttons.init({
-  onPhysicalKey: function (code) { if (!controls.justInjected(code)) remoteKeys.handleScreenshotKey(code); },
+  onPhysicalKey: function (code, name) {
+    if (controls.justInjected(code)) return;
+    if (code === 1021 && /^LGE M-RCU - Builtin /.test(name)) notificationState.stbPress();
+    else remoteKeys.handleScreenshotKey(code);
+  },
   relayHolds: homerelay.holds,
   onButton: function (button, code) {
     if (remoteKeys.wasHandedBack(code)) return;

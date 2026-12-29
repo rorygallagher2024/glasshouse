@@ -518,8 +518,8 @@ var KEYS = [
   // module defines the key, as LG's filters name only some of them.
   { key: 'teletext', lg: 'IR_KEY_TELETEXT', symbol: 'WebOS.Key_webOS_Teletext', title: 'Text', filterOnly: true, fromPlugin: true },
   { key: 'textoption', lg: 'IR_KEY_TEXTOPTION', symbol: 'WebOS.Key_webOS_TextOption', title: 'T.Opt', filterOnly: true, fromPlugin: true },
-  { key: 'stb', lg: 'IR_KEY_STB_POWER', log: 'KEY_STB_POWER', symbol: 'WebOS.Key_webOS_STBPower', title: 'STB Power', filterOnly: true, fromPlugin: true },
   { key: 'livezoom', lg: 'IR_KEY_LIVE_ZOOM', symbol: 'WebOS.Key_webOS_LiveZoom', title: 'Live Zoom', filterOnly: true, fromPlugin: true },
+  { key: 'stb', log: 'KEY_STB_POWER', title: 'STB Power', filterOnly: true },
   { key: 'ad', lg: 'IR_KEY_AD', symbol: 'WebOS.Key_webOS_AudioDescription', title: 'AD', filterOnly: true, fromPlugin: true },
   // List / Guide beside 0 on remotes such as the MR21GC (Linux 787, XKB 795).
   { key: 'programlist', lg: 'IR_KEY_PRLIST', symbol: 'WebOS.Key_webOS_ProgramList', title: 'List / Guide', filterOnly: true, fromPlugin: true },
@@ -718,6 +718,8 @@ var addonsModule = null;
 var screenshotsOn = function () { return false; };
 var muteDimOn = function () { return false; };
 var takeScreenshot = function (id) {};
+var stbSettingsDir;
+var watchStb = function (on) {};
 /** @type {function(boolean): void} */
 var watchScreenshotKeys = function () {};
 var screenshotCodes = null;
@@ -839,6 +841,8 @@ function init(opts) {
   screenshotsOn = typeof opts.screenshots === 'function' ? opts.screenshots : function () { return false; };
   muteDimOn = typeof opts.muteDim === 'function' ? opts.muteDim : function () { return false; };
   takeScreenshot = opts.takeScreenshot || function () {};
+  stbSettingsDir = opts.stbSettingsDir || '/mnt/lg/cmn_data/irdbmanager/setting';
+  watchStb = opts.watchStb || function () {};
   watchScreenshotKeys = opts.watchScreenshotKeys || function () {};
   screenshotCodes = null;
   screenshotTargets = {};
@@ -994,7 +998,28 @@ function addonChoices() {
   return out;
 }
 
+// The MR18 input service checks this profile before sending infrared power.
+// Only a readable directory with no profile establishes that the button is free.
+function stbAvailable() {
+  if (webosMajor !== 4) return false;
+  var remote = pairedRemoteFn();
+  if (!remote || remote.id !== 'MR18') return false;
+  try { return fs.readdirSync(stbSettingsDir).indexOf('oss_setting_info_stb.txt') === -1; }
+  catch (e) { return false; }
+}
+
+function stbAction() {
+  var id = keyAction('stb');
+  if (id === undefined || !stbAvailable()) return undefined;
+  return inEffect({ stb: id }).stb;
+}
+
+function runStbAction(id) {
+  if (id && id === stbAction()) executeNativeAction('stb', id, 1021);
+}
+
 function canCaptureKey(key) {
+  if (key === 'stb') return true;
   var codes = screenshotKeyCodes();
   return Object.keys(codes).some(function (code) { return codes[code] === key; });
 }
@@ -1017,6 +1042,7 @@ function followNativeScreenshots(map) {
 }
 
 function followScreenshotKeys(map) {
+  watchStb(webosMajor === 4 && map.stb !== undefined);
   screenshotTargets = {};
   if (screenshotsOn() && Object.keys(map).some(function (key) { return isScreenshot(map[key]); })) {
     var codes = screenshotKeyCodes();
@@ -1059,7 +1085,7 @@ function keysOnTv() {
   }
   var table = null;
   tvKeys = KEYS.filter(function (k) {
-    if (k.nativeOnly || k.nativeMapping) return false;
+    if (k.nativeOnly || k.nativeMapping || k.key === 'stb') return false;
     if (k.keyTable) {
       // A plain Qt key: only where this firmware gives it to that button.
       if (src.indexOf(k.symbol) === -1) return false;
@@ -1223,6 +1249,7 @@ function handBackCode(name) {
  * the hold is one of these.
  */
 function canHold(def, press, isNativeFilter) {
+  if (def.key === 'stb') return false;
   if (press === undefined) {
     if (def.replacesVoice || (def.number && def.key !== 'num0')) return false;
     var code = isNativeFilter ? nativeCodeFor(def) : handBackCode(def.key);
@@ -1684,7 +1711,7 @@ function filterSource() {
     '    var codes = {};'
   ];
   KEYS.forEach(function (k) {
-    if (k.nativeOnly || k.nativeMapping) return;
+    if (k.nativeOnly || k.nativeMapping || k.key === 'stb') return;
     lines.push('    try { codes[' + JSON.stringify(k.key) + '] = ' + k.symbol + '; } catch (e) {}');
   });
   lines.push(
@@ -2472,6 +2499,7 @@ function writeKeys(map, cb, home, starting) {
   var configs = {};
   // The whole value is replaced on each write, so leaving one out clears it.
   var value = { keys: inEffect(map) };
+  delete value.keys.stb;
   var holds = inEffect(fittingHolds(activeHolds(), map)), holdNames = Object.keys(holds);
   if (holdNames.length) {
     value.holds = holds;
@@ -3998,7 +4026,7 @@ function lgChanged() {
 function offeredKeys(cb) {
   if (relayOn()) return cb(KEYS.filter(function (k) { return !!RELAY_CODES[k.key]; }), 'relay');
   var onTv = keysOnTv();
-  if (onTv && onTv.length) return cb(onTv, 'filter');
+  if (onTv && onTv.length) return cb(stbAvailable() ? onTv.concat(keyByName('stb')) : onTv, 'filter');
   hasNativeFilters(function (yes) {
     if (!yes) return cb(null);
     if (nativeFilterAvailable()) return cb(nativeFilterKeys(), 'nativeFilter');
@@ -5257,7 +5285,7 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
     listApps(lunaFn, null, function (apps) {
       if (!apps) return cb({ ok: false, error: msg('srv.remoteKeys.noApps', 'Could not read the TV\'s apps. Try again in a moment.') });
       var media = isFull
-        ? actionChoices(isNativeFilter).concat(mediaChoices(), screenshotsOn() && (isNativeFilter ? nativeCodeFor(def) > 0 : canCaptureKey(def.key)) ? captureChoices() : [])
+        ? actionChoices(isNativeFilter || def.key === 'stb').concat(mediaChoices(), screenshotsOn() && (isNativeFilter ? nativeCodeFor(def) > 0 : canCaptureKey(def.key)) ? captureChoices() : [])
         : kind === 'relay' ? relayActionChoices()
         : ((answeredFromLog(def.key) || (def.blockCode && !channelObservedOnly)) ? loggedActionChoices() : [])
           .concat(canCaptureNative(def) ? captureChoices() : []);
@@ -5851,6 +5879,8 @@ module.exports = {
   relayKey: relayKey,
   startRelayKeys: startRelayKeys,
   handleColorButton: handleColorButton,
+  stbAction: stbAction,
+  runStbAction: runStbAction,
   handleScreenshotKey: handleScreenshotKey,
   startChannelButtons: startChannelButtons,
   handleChannelButton: handleChannelButton,

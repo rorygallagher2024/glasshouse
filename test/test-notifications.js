@@ -67,6 +67,44 @@ now += 6000;
 lastSub.handlers.message(energyAlert);
 assert.strictEqual(sentKeys.length, 1, 'expired energy-saving window is ignored');
 
+var closed = [], ran = [], allowed = true;
+var stb = notifications.init({
+  now: function () { return now; },
+  stbAction: function () { return allowed ? 'netflix' : undefined; },
+  runStbAction: function (id) { ran.push(id); },
+  luna: function (uri, payload, cb) {
+    assert.strictEqual(uri, 'com.webos.notification/closeAlert');
+    closed.push(payload.alertId);
+    cb({ returnValue: closed.length !== 2 });
+  }
+});
+var wizard = { alertAction: 'open', timestamp: now, alertInfo: {
+  sourceId: 'com.webos.service.mrcu', modal: true, alertId: 'com.webos.service.mrcu-123',
+  buttons: [{}, { action: { launchParams: { id: 'com.webos.app.connectionwizard', params: { type: 'urcu' } } } }]
+} };
+stb.watchStb(true);
+lastSub.handlers.message(wizard);
+assert.deepEqual(closed, []);
+stb.stbPress();
+assert.deepEqual(closed, ['com.webos.service.mrcu-123']);
+assert.deepEqual(ran, ['netflix']);
+stb.stbPress();
+lastSub.handlers.message(energyAlert);
+assert.strictEqual(closed.length, 1);
+now += 1000;
+wizard.timestamp = now;
+lastSub.handlers.message(wizard);
+assert.strictEqual(closed.length, 1, 'stale press');
+stb.stbPress();
+assert.strictEqual(closed.length, 2);
+assert.strictEqual(ran.length, 1, 'close failed');
+stb.stbPress();
+allowed = false;
+lastSub.handlers.message(wizard);
+assert.strictEqual(closed.length, 2, 'profile changed');
+stb.watchStb(false);
+assert.strictEqual(lastSub.started, false);
+
 // qmlcheck detects JS fetch() as reaching the network.
 var reachesFetch = qmlcheck.reaches('function load() { fetch("/api/something"); }');
 assert.ok(reachesFetch.some(function (m) { return /network/i.test(m); }), 'fetch() flagged as reaching the network');
