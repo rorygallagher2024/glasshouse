@@ -2474,14 +2474,14 @@ function tvCheckRows() {
     cls = 'st bad';
   }
   var explanation = mode === 2 ? t('tv.connectivity.simulate', 'Glasshouse simulates a reply from the LG server. Apps see the TV as online, so AirPlay can work on your home network even without internet access.')
-    : mode === 1 ? t('tv.connectivity.site', 'Glasshouse checks whether the TV can reach {host} and reports the result to webOS. You can change the website in the web dashboard under Privacy → Advanced.', { host: site })
+    : mode === 1 ? t('tv.connectivity.site', 'Glasshouse checks whether the TV can reach {host} and reports the result to webOS. You can change the website in the web dashboard under Server → Advanced.', { host: site })
     : t('tv.connectivity.normal', 'The TV contacts an LG server to check its internet connection. If the server is blocked, some apps may think the TV is offline.');
   return [
     { tvCheck: true, label: t('tv.connectivity.mode', 'Connection check'),
       value: s.network ? names[mode] : '—', cls: mode === 2 ? 'warn' : '',
       act: can ? 'tvCheckMode' : '', body: next === 1 ? { customUrl: url } : { enabled: next === 2 },
       press: t('tv.connectivity.next', 'Press OK to select “{mode}”', { mode: names[next] + (next === 1 ? ' · ' + site : '') }),
-      hint: explanation, web: mode === 1 ? '/?tab=privacy' : false },
+      hint: explanation, web: mode === 1 ? '/?tab=server&open=advanced' : false },
     { label: t('pv.connectivity.status', 'webOS status'), value: value, cls: cls,
       hint: s.dnsIssue ? t('pv.customCheck.note', 'The TV still needs a DNS response for the LG test domain. A DNS blocker may be preventing the check.')
         : mode === 2 && online ? t('tv.connectivity.simStatus', 'Glasshouse tells apps the TV is online. This does not give the TV internet access.') : explanation },
@@ -2493,7 +2493,7 @@ function tvCheckRows() {
 
 // Only replace these three rows. Preserve the selection and other rows' confirmations.
 function paintTvCheck() {
-  if (T().key !== 'privacy' || sub || document.hidden) return;
+  if (T().key !== 'settings' || sub || document.hidden) return;
   for (var i = 0; i < rows.length; i++) {
     if (!rows[i].tvCheck) continue;
     if (tvCheckState && tvCheckState.supported === false) {
@@ -2511,7 +2511,7 @@ function paintTvCheck() {
   }
 }
 function refreshTvCheck(body) {
-  if (T().key !== 'privacy' || sub || document.hidden || tvCheckWriting) return;
+  if (T().key !== 'settings' || sub || document.hidden || tvCheckWriting) return;
   if (tvCheckTimer !== null) clearTimeout(tvCheckTimer);
   var id = ++tvCheckVersion;
   if (body) { tvCheckWriting = true; paintTvCheck(); }
@@ -2522,7 +2522,7 @@ function refreshTvCheck(body) {
     clearTimeout(watchdog);
     tvCheckWriting = false;
     tvCheckState = state || {};
-    if (T().key !== 'privacy' || document.hidden) return;
+    if (T().key !== 'settings' || document.hidden) return;
     if (!state && body) flash(t('tv.failed', 'That did not work'));
     paintTvCheck();
     if (state && state.supported === false) return;
@@ -2602,11 +2602,6 @@ function privacyRows(d) {
                cls: 'st note',
                hint: t('tv.privacy.custom.hint', 'Changed or removed in the browser dashboard: Privacy, then Advanced.') });
     }
-  }
-
-  if (!tvCheckState || tvCheckState.supported !== false) {
-    r.push(head(t('pv.connectivity.title', 'Internet connection')));
-    r = r.concat(tvCheckRows());
   }
 
   // LG's own settings from lgsettings.js; only those the TV has come back.
@@ -2736,7 +2731,7 @@ function closeSub() {
   rows = T().build(data[T().key]) || [];
   sel = subFrom < rows.length && !rows[subFrom].head ? subFrom : firstSel();
   render();
-  if (T().key === 'privacy') refreshTvCheck();
+  if (T().key === 'settings') refreshTvCheck();
   if (reread) refetchIptv();
 }
 
@@ -3262,6 +3257,10 @@ function settingsRows(d) {
     r.push({ label: t('server.language.title', 'Language'), value: languageName(I18N.stored()), cls: 'act opens', act: 'open', key: 'language',
              press: t('tv.home.openList', 'Press OK to open'),
              hint: t('tv.settings.language.hint', 'For this app, Glasshouse Home, the bars and Glasshouse’s messages on the TV. LG’s own menus keep theirs.') });
+  }
+  if (!tvCheckState || tvCheckState.supported !== false) {
+    r.push(head(t('pv.connectivity.title', 'Internet connection')));
+    r = r.concat(tvCheckRows());
   }
   return r;
 }
@@ -4112,7 +4111,7 @@ function openTab(i, keepSel) {
   render();
   fetchTab(keepSel || !!cached);
   if (T().poll) timer = setInterval(function () { fetchTab(true); }, T().poll);
-  if (T().key === 'privacy') refreshTvCheck();
+  if (T().key === 'settings') refreshTvCheck();
   if (T().key === 'iptv') iptvFinder.loadLineup(redrawIptv);
   if (T().key === 'update') checkUpdateOnOpen();
   if (T().key === 'options') noteUpdate();

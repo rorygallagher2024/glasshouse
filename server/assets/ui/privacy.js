@@ -325,8 +325,8 @@ async function refreshConnectionDetails() {
 
 let localCheckTimer, localCheckRequest = 0;
 async function loadLocalCheck(change) {
-  const box=q('local-check-box'), row=q('local-check-row');
-  if (!box || !row || (change===undefined && !q('pv-adv').open)) return;
+  const box=q('local-check-box'), row=q('local-check-row'), pane=q('serverpane');
+  if (!box || !row || (change===undefined && (!pane || pane.hidden || pane.getAttribute('data-server-view')!=='advanced'))) return;
   const id=++localCheckRequest;
   clearTimeout(localCheckTimer);
   const cards=[q('local-check-lg'),q('local-check-sim')];
@@ -476,7 +476,6 @@ async function loadLocalCheck(change) {
 }
 
 async function loadPrivacy() {
-  loadLocalCheck();
   try {
     const r = await fetch(api('/api/privacy'), { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
