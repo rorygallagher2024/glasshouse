@@ -1504,6 +1504,8 @@ test('collectPrivacy starts independent reads in parallel and deduplicates in-fl
     assert.strictEqual(lgCalls, 2, 'batch 2 populated cache');
     assert.strictEqual(cached, results2[0]);
   } finally {
+    privacy._setPs(null);
+    privacy.init({ luna: null, lunaCached: null, lgSettings: null });
     privacy.clearCache();
   }
 });

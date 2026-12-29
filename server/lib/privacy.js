@@ -1751,41 +1751,46 @@ function collectPrivacy(cb) {
     for (var i = 0; i < batch.cbs.length; i++) batch.cbs[i](out);
   }
 
-  runningDaemons(function (daemons, ps) {
-    got.daemons = daemons;
-    got.acrIdle = wouldStart('com.webos.service.acr', ps);
-    got.adIdle = wouldStart('com.webos.service.admanager', ps);
-    var psSub = 4;
-    function subDone() { if (--psSub === 0) partDone(); }
+  try {
+    runningDaemons(function (daemons, ps) {
+      got.daemons = daemons;
+      got.acrIdle = wouldStart('com.webos.service.acr', ps);
+      got.adIdle = wouldStart('com.webos.service.admanager', ps);
+      var psSub = 4;
+      function subDone() { if (--psSub === 0) partDone(); }
 
-    askIfRunning(got.acrIdle, 'com.webos.service.acr/getACRSolutionStatus', function (r) {
-      got.acrRes = r;
-      subDone();
+      askIfRunning(got.acrIdle, 'com.webos.service.acr/getACRSolutionStatus', function (r) {
+        got.acrRes = r;
+        subDone();
+      });
+      askIfRunning(got.acrIdle, 'com.webos.service.acr/getVideoCaptureStatus', function (r) {
+        got.capRes = r;
+        subDone();
+      });
+      if (got.adIdle) {
+        readLmt(function (setting) { got.lmtSetting = setting; subDone(); });
+      } else {
+        askIfRunning(false, 'com.webos.service.admanager/getAdid', function (r) { got.adRes = r; subDone(); });
+      }
+      readMicSwitch(function (mic) { got.mic = mic; subDone(); }, ps);
     });
-    askIfRunning(got.acrIdle, 'com.webos.service.acr/getVideoCaptureStatus', function (r) {
-      got.capRes = r;
-      subDone();
+
+    lunaFn('com.webos.settingsservice/getSystemSettings', { keys: ['eulaInfoNetwork'] }, 60000,
+           function (elnRes) { got.elnRes = elnRes; partDone(); });
+
+    acrConsentKeys(function (keys) { got.acrKeys = keys; partDone(); });
+
+    luna('com.webos.settingsservice/getSystemSettings', { category: 'option', keys: ['livePlus'] },
+         function (r) { got.livePlusRes = r; partDone(); });
+
+    lgSettingsModule.collect(['promotions', 'uploads', 'hbbtv'], function (ls) {
+      got.lgSettings = ls.rows;
+      partDone();
     });
-    if (got.adIdle) {
-      readLmt(function (setting) { got.lmtSetting = setting; subDone(); });
-    } else {
-      askIfRunning(false, 'com.webos.service.admanager/getAdid', function (r) { got.adRes = r; subDone(); });
-    }
-    readMicSwitch(function (mic) { got.mic = mic; subDone(); }, ps);
-  });
-
-  lunaFn('com.webos.settingsservice/getSystemSettings', { keys: ['eulaInfoNetwork'] }, 60000,
-         function (elnRes) { got.elnRes = elnRes; partDone(); });
-
-  acrConsentKeys(function (keys) { got.acrKeys = keys; partDone(); });
-
-  luna('com.webos.settingsservice/getSystemSettings', { category: 'option', keys: ['livePlus'] },
-       function (r) { got.livePlusRes = r; partDone(); });
-
-  lgSettingsModule.collect(['promotions', 'uploads', 'hbbtv'], function (ls) {
-    got.lgSettings = ls.rows;
-    partDone();
-  });
+  } catch (e) {
+    if (privacyInFlight === batch) privacyInFlight = null;
+    throw e;
+  }
 }
 
 /*

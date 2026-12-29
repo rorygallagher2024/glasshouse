@@ -173,6 +173,15 @@ the resolver to TCP, and an address no longer used is closed.
 hidden without app sandboxes, a row per app with its servers escaped, the
 editor filled in, and a refused address shown beside the field.
 
+`test-appvpn.js` checks the VPN for apps against a stand-in for GlassTunnel's
+Luna service: nothing asked without GlassTunnel, its profiles and errors as the
+dashboard gets them, a choice passed on, only an `http` or `https` address for new
+files let through, and Home waiting for an app's VPN, but not for long.
+`test-appvpn-ui.js` runs its section of the Apps tab on Node 8 and
+later: hidden without GlassTunnel, states and escaping, an app given a profile,
+GlassTunnel's page opened for new files, and any other kind of address not. The TV app's lists are used with
+the remote's keys in `scripts/check-dashboards.js`.
+
 `test-remotebattery.js` checks LG's `mrcu/getDeviceInfo` responses (numeric
 readings taking precedence over Bluetooth, and stepped `"HIGH"` / `"MID"` /
 `"LOW"` readings on older stacks or as a fallback when GATT fails),
@@ -508,9 +517,11 @@ controls until the file is repaired and the server restarted.
 `test-config-unreadable.js` checks that a setting saved while `config.json` cannot be read, as after a hand edit left a trailing comma, is refused and leaves the file as it was, where it used to replace the file with that one setting.
 
 <a id="remote-diagram"></a>
+The STB Power tests in `test-remotekeys.js` and `test-notifications.js` check profile changes, matching the physical press to LG’s setup alert and running the assignment only after a successful dismissal.
+
 The Remote browser check covers three handset shapes and the generic diagram for multiple or unknown remotes. The three buttons at the bottom are checked on the MR18, MR19 and MR20, which share a shape. It selects Green and then Red on the handset, assigns brightness to Red, and checks the changed marker, the list entry and the layout of the brightness controls. It also checks that closing a picker shows any changes made while it was open.
 
-`test-remotes.js` checks `lib/remotes.json` and `lib/remotes.js`: every key in the catalogue is one the Remote tab can set with known evidence, every named image exists, names find their remote regardless of prefix or spacing, and off-remote keys fold only when every detected remote is catalogued with a finished list. `test-remotedetect.js` checks `lib/remotedetect.js`: reading the paired remote and `lginput2` presses from the tail of `/var/log/messages` (including classic syslog dates), remembering seen names without addresses, the 30 s cache, input device family hints, and the 30-day automatic selection window.
+`test-remotes.js` checks `lib/remotes.json` and `lib/remotes.js`: List and Guide are both available on the MR18, every key in the catalogue is one the Remote tab can set with known evidence, every named image exists, names find their remote regardless of prefix or spacing, and off-remote keys fold only when every detected remote is catalogued with a finished list. `test-remotedetect.js` checks `lib/remotedetect.js`: reading the paired remote and `lginput2` presses from the tail of `/var/log/messages` (including classic syslog dates), remembering seen names without addresses, the 30 s cache, input device family hints, and the 30-day automatic selection window.
 
 `test-boothook.js` runs the boot hook's part that stops LG's Home against a process that is slow to close and one that ignores the request, and checks that Glasshouse Home is opened once, after it has gone (#2310). `test-home.js` checks that a page the app manager has lost track of is ended before Home is opened again.
 
@@ -1388,7 +1399,7 @@ before closing each page, so pending stats replies cannot outlive the page.
 
 `test-remote-numberpad.js` checks the five navigation keys, arrow repeats, conflicting assignments, stale confirmations, rollback, restart and a settings backup restored with navigation on. It checks that the five keys still navigate until the switch goes off and the restored presses and holds take effect. `test-remotekeys-ui.js` checks the confirmation list, cancel and the switch in read-only mode.
 
-`test-remotekeys-ui.js` checks the Remote tab's number pad (a press and a hold for each number, Quick Access's hold gone once the press is set, a hold of its own in its place where the TV allows one, and which numbers show for a remote without them) and the Audio tab's volume rows. The Remote folding dashboard check sets a hold through the picker's search and resets every button.
+`test-remotekeys-ui.js` checks the Remote tab's number pad (a press and a hold for each number, Quick Access's hold gone once the press is set, a hold of its own in its place where the TV allows one, and which numbers show for a remote without them), that off-remote buttons sold elsewhere stay hidden while folding and reappear when folding is off, unknown or changed, and the Audio tab's volume rows. The Remote folding dashboard check sets a hold through the picker's search and resets every button.
 
 `test-remote-availability.js` checks the lightweight Remote availability route: Quick Access needs one settings read, remote keys are checked only as a fallback, and neither path collects the Apps catalogue or writes settings.
 

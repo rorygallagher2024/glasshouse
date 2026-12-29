@@ -529,9 +529,10 @@ lgs.collect(['sound'], function (r) {
   r.rows.forEach(function (x) { by[x.id] = x; });
   assert.strictEqual(by.soundOutputDigital.value, 'passThrough');
   assert.strictEqual(by.soundMode.value, 'standard', 'a key the named read leaves out keeps its whole-category value');
-  assert.strictEqual(named.length, 1);
-  assert.deepEqual(named[0].slice().sort(), ['soundMode', 'soundOutput', 'soundOutputDigital'],
-    'only keys the whole read returned are named, so an older TV is not asked for one it lacks');
+  assert.strictEqual(named.length, 2);
+  var sortedBatches = named.map(function (b) { return b.slice().sort(); }).sort(function (a, b) { return b.length - a.length; });
+  assert.deepEqual(sortedBatches, [['soundMode', 'soundOutput'], ['soundOutputDigital']],
+    'soundOutputDigital is read alone (#1118), and only keys the whole read returned are named');
 });
 // A failed named read leaves the whole-category values.
 lgs.init({
