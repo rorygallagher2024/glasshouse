@@ -715,7 +715,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
   // Animations: a transition runs its time out in a window that is not up yet, so it is drawn out of place until it is.
   // Where the TV does not say that it is up, it comes in all the same.
-  var HOLD_MS = 150, holdTimer = null;
+  var SLIDE_HOLD_MS = 150, holdTimer = null;
   // On its way in, at most this long, and what waits for its end.
   var SLID_BY_MS = 600, sliding = false, slideTimer = null, afterSlide = null;
   function hold() {
@@ -730,7 +730,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     void $('panel').offsetWidth;
     if (!hidden()) return letGo();
     root.classList.add('held');
-    holdTimer = setTimeout(letGo, HOLD_MS);
+    holdTimer = setTimeout(letGo, SLIDE_HOLD_MS);
   }
   function letGo() {
     clearTimeout(holdTimer);

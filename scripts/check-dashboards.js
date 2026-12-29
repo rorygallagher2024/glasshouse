@@ -490,6 +490,10 @@ async function visitOverlayAnimations(browser, base, problems) {
       await page.waitForSelector(open, { state: 'attached', timeout: 1000 });
       const held = await page.evaluate(id => { const o = getComputedStyle(document.getElementById(id)).opacity; window.__from = true; return o; }, id);
       if (held !== (animate ? '0' : '1')) fail('before its window is up its opacity is ' + held);
+      if (name === 'Glasshouse Bar') {
+        const over = await page.evaluate(() => ['clock', 'caption'].map(id => getComputedStyle(document.getElementById(id))).map(c => c.display + ' ' + c.opacity).join());
+        if (over !== (animate ? 'block 0,block 0' : 'block 1,block 1')) fail('before its window is up the time and the name over it are ' + over);
+      }
       await show(true);
       await page.waitForTimeout(600);
       const at = await page.evaluate(() => window.__at), xs = at.map(p => p.x), last = at[at.length - 1];

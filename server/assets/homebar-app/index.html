@@ -21,10 +21,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .on #bar{-webkit-transform:none;transform:none}
 /* Opening is at once: only closing fades. */
 .on #shade,.on #bar{-webkit-transition:none;transition:none}
-/* With Animations on, on the Appearance tab, it comes up as it goes, once its window is up (hold). */
-.slides .on #shade{-webkit-transition:opacity .18s ease-out;transition:opacity .18s ease-out}
+/* With Animations on, on the Appearance tab, it comes up as it goes, once its window is up (hold). The time and the name over it fade in with it. */
+.slides .on #shade,.slides .on #clock,.slides .on #caption{-webkit-transition:opacity .18s ease-out;transition:opacity .18s ease-out}
 .slides .on #bar{-webkit-transition:opacity .18s ease-out,-webkit-transform .24s cubic-bezier(.4,0,.2,1);transition:opacity .18s ease-out,transform .24s cubic-bezier(.4,0,.2,1)}
-.held .on #shade,.held .on #bar{opacity:0}
+.held .on #shade,.held .on #bar,.held .on #clock,.held .on #caption{opacity:0}
 .held .on #bar{-webkit-transform:translateY(24px);transform:translateY(24px)}
 #clock{position:absolute;right:96px;bottom:278px;font-family:'Manrope',sans-serif;font-size:36px;font-weight:400;color:#fff;opacity:0;text-shadow:0 2px 5px #000}
 #clock.off{display:none}
