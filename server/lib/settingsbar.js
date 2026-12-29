@@ -153,6 +153,10 @@ function init(opts) {
   if (typeof opts.tvInfo === 'function') tvInfoFn = opts.tvInfo;
   if (typeof opts.clockHour12 === 'function') clockHour12Fn = opts.clockHour12;
   if (typeof opts.inputNames === 'function') inputNamesFn = opts.inputNames;
+  else if (opts.inputNames && typeof opts.inputNames === 'object') {
+    var namesMap = opts.inputNames;
+    inputNamesFn = function () { return namesMap; };
+  }
   if (typeof opts.signalInfo === 'function') signalInfoFn = opts.signalInfo;
   if (opts.stateDir) stateDir = opts.stateDir;
   if (opts.pageFile) { pageFile = opts.pageFile; pageHash = null; }
