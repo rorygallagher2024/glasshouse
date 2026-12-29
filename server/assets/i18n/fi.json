@@ -1,4 +1,5 @@
 {
+ "remote.learn.unsupported": {"text": "TV havaitsi painalluksen, mutta Glasshouse ei vielä tue tämän painikkeen määritystä.", "from": "The TV received this button, but Glasshouse cannot assign it yet."},
  "remote.layout": {"text": "Kaukosäätimen asettelu", "from": "Remote layout"},
  "remote.adjust.start": {"text": "Muokkaa asettelua", "from": "Edit remote layout"},
  "remote.learn.start": {"text": "Tunnista painike", "from": "Identify a button"},

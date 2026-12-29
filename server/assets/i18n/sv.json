@@ -1,4 +1,5 @@
 {
+ "remote.learn.unsupported": {"text": "TV:n registrerade knapptryckningen, men Glasshouse kan ännu inte tilldela knappen en funktion.", "from": "The TV received this button, but Glasshouse cannot assign it yet."},
  "remote.layout": {"text": "Fjärrkontrollens layout", "from": "Remote layout"},
  "remote.adjust.start": {"text": "Ändra layout", "from": "Edit remote layout"},
  "remote.learn.start": {"text": "Identifiera en knapp", "from": "Identify a button"},

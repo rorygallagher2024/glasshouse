@@ -9384,11 +9384,16 @@ async function visitBrightnessKeySettings(browser, base, problems) {
     await page.setViewportSize({ width: 1280, height: 900 });
 
     const presses = [{ key: 'voice' }, { key: 'play', title: 'Play' }];
+    let knownExtra = true;
     let finishLearning;
     const showLearning = new Promise(resolve => { finishLearning = resolve; });
     await page.route('**/api/remotekeys/observe', async route => {
       const body = route.request().postDataJSON();
       if (body.extra) {
+        if (knownExtra) {
+          knownExtra = false;
+          return route.fulfill({ json: { ok: true, key: 'red' } });
+        }
         await showLearning;
         state.extra = true;
         return route.fulfill({ json: { ok: true, key: 'custom1', layout: {} } });
@@ -9423,7 +9428,12 @@ async function visitBrightnessKeySettings(browser, base, problems) {
       if (op === 'reset') { state.extra = false; state.label = ''; }
       return route.fulfill({ json: { ok: true } });
     });
-    await page.getByRole('button', { name: 'Add a missing button' }).click();
+    const addMissing = page.getByRole('button', { name: 'Add a missing button' });
+    await addMissing.click();
+    await page.locator('#rk-edit').getByRole('button', { name: 'Configure this button' }).click();
+    await inspector.locator('[data-map-key="red"]').waitFor();
+    await adjust.click();
+    await addMissing.click();
     await page.getByRole('dialog', { name: 'Press and hold the extra button.' }).waitFor();
     finishLearning();
     await page.locator('#rk-label').fill('My extra button');

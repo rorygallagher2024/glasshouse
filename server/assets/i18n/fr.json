@@ -1,4 +1,5 @@
 {
+ "remote.learn.unsupported": {"text": "Le téléviseur a reçu l’appui, mais Glasshouse ne peut pas encore attribuer d’action à cette touche.", "from": "The TV received this button, but Glasshouse cannot assign it yet."},
  "remote.layout": {"text": "Disposition des touches", "from": "Remote layout"},
  "remote.adjust.start": {"text": "Modifier la disposition", "from": "Edit remote layout"},
  "remote.learn.start": {"text": "Identifier une touche", "from": "Identify a button"},

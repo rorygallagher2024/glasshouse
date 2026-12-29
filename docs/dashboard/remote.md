@@ -26,7 +26,7 @@ Changed keys are grouped at the top of the list, under **Changed**, which can be
 
 If the drawing doesn't match the remote, open **Remote layout** and select a button. **Edit button label** changes its name. **Change button position** asks for a press and shows the proposed swap. A dashed outline marks moved buttons. Return to **Buttons** to change what a press or hold does.
 
-On supported Magic Remotes, **Add a missing button** learns an extra button the TV ignores. Removing it also clears its assignments.
+On supported Magic Remotes, **Add a missing button** learns an extra button the TV ignores. If the button is already available, choose **Configure this button** instead. Removing an extra button also removes its assignments.
 
 After correcting the drawing, **Preview report** shows the details that can be shared on GitHub to help other owners. Opening the GitHub form sends the details to GitHub. Only submitting the form publishes them.
 

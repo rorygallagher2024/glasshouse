@@ -1,4 +1,5 @@
 {
+ "remote.learn.unsupported": {"text": "Der Fernseher hat den Tastendruck erkannt, aber Glasshouse kann die Taste noch nicht belegen.", "from": "The TV received this button, but Glasshouse cannot assign it yet."},
  "remote.layout": {"text": "Tastenlayout", "from": "Remote layout"},
  "remote.adjust.start": {"text": "Tastenlayout bearbeiten", "from": "Edit remote layout"},
  "remote.learn.start": {"text": "Taste erkennen", "from": "Identify a button"},

@@ -1,4 +1,5 @@
 {
+ "remote.learn.unsupported": {"text": "TV đã nhận tín hiệu nhưng Glasshouse chưa thể gán thao tác cho nút này.", "from": "The TV received this button, but Glasshouse cannot assign it yet."},
  "remote.layout": {"text": "Bố cục điều khiển", "from": "Remote layout"},
  "remote.adjust.start": {"text": "Sửa bố cục điều khiển", "from": "Edit remote layout"},
  "remote.learn.start": {"text": "Nhận diện nút", "from": "Identify a button"},

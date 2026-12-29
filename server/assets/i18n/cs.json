@@ -1,4 +1,5 @@
 {
+ "remote.learn.unsupported": {"text": "Televizor tlačítko zaznamenal, ale Glasshouse mu zatím neumí přiřadit akci.", "from": "The TV received this button, but Glasshouse cannot assign it yet."},
  "remote.layout": {"text": "Rozložení ovladače", "from": "Remote layout"},
  "remote.adjust.start": {"text": "Upravit rozložení ovladače", "from": "Edit remote layout"},
  "remote.learn.start": {"text": "Rozpoznat tlačítko", "from": "Identify a button"},

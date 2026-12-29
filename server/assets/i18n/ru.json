@@ -1,4 +1,5 @@
 {
+ "remote.learn.unsupported": {"text": "Телевизор получил сигнал, но Glasshouse пока не может назначить действие этой кнопке.", "from": "The TV received this button, but Glasshouse cannot assign it yet."},
  "remote.layout": {"text": "Раскладка пульта", "from": "Remote layout"},
  "remote.adjust.start": {"text": "Изменить раскладку", "from": "Edit remote layout"},
  "remote.learn.start": {"text": "Определить кнопку", "from": "Identify a button"},

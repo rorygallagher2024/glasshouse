@@ -1,4 +1,5 @@
 {
+ "remote.learn.unsupported": {"text": "تلقّى التلفاز إشارة الزر، لكن لا يمكن لـ Glasshouse تعيين وظيفة له بعد.", "from": "The TV received this button, but Glasshouse cannot assign it yet."},
  "remote.layout": {"text": "تخطيط جهاز التحكم", "from": "Remote layout"},
  "remote.adjust.start": {"text": "تعديل تخطيط جهاز التحكم", "from": "Edit remote layout"},
  "remote.learn.start": {"text": "التعرّف على زر", "from": "Identify a button"},

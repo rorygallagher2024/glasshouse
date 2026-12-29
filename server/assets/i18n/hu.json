@@ -1,4 +1,5 @@
 {
+ "remote.learn.unsupported": {"text": "A tévé érzékelte a gombnyomást, de a Glasshouse még nem tud műveletet rendelni hozzá.", "from": "The TV received this button, but Glasshouse cannot assign it yet."},
  "remote.layout": {"text": "Távirányító kiosztása", "from": "Remote layout"},
  "remote.adjust.start": {"text": "Kiosztás szerkesztése", "from": "Edit remote layout"},
  "remote.learn.start": {"text": "Gomb azonosítása", "from": "Identify a button"},

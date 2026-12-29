@@ -18,7 +18,7 @@ var EVDEV = {
   158: 'back', 412: 'back', 164: 'pause', 207: 'play', 272: 'ok', 352: 'ok', 773: 'home'
 };
 var LOG_NAMES = {
-  PREVIOUS: 'back', ENTER: 'ok', ADVANCE_SETTING: 'settings', INPUT_HUB: 'homehub',
+  STB_POWER: 'stb', PREVIOUS: 'back', ENTER: 'ok', ADVANCE_SETTING: 'settings', INPUT_HUB: 'homehub',
   VOLUME_UP: 'volumeup', VOLUME_DOWN: 'volumedown', RAKUTEN: 'rakutentv',
   LIST: 'programlist', USP: 'movies'
 };
@@ -208,6 +208,8 @@ function create(opts) {
       var signal = native && native !== '?' ? native : !native && received && received.key;
       // webOS 11 offers the microphone as its AI key, unless the native key filter offers it as itself.
       if (signal === 'voice' && parseInt(opts.about().webos, 10) >= 11 && !(opts.nativeFilter && opts.nativeFilter())) signal = 'ai';
+      // webOS also handles this press. Adding a radio action would run both.
+      if (native === '?') return finish({ ok: true, unsupported: true });
       if (key === undefined && (!addExtra || signal)) return finish({ ok: true, key: signal || undefined, unknown: !signal,
         title: keys[signal] ? keys[signal].title : BASIC[signal] });
       var model = (received && received.model) || reportedModel || selected;

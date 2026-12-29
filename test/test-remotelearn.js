@@ -107,6 +107,14 @@ expectPress('alexa', function () { remote.edit({ op: 'rename', place: 'alexa', l
   assert.strictEqual(remote.backup(), null);
 });
 function expectExtra(press, check) { expectPress(undefined, press, check, true); }
+expectExtra(function () { click('STB_POWER'); radio(131); }, function (r) {
+  assert.strictEqual(r.key, 'stb');
+  assert.strictEqual(remote.backup(), null, 'a native key must not get a second action');
+});
+expectExtra(function () { click('UNLISTED'); radio(132); }, function (r) {
+  assert.strictEqual(r.unsupported, true);
+  assert.strictEqual(remote.backup(), null);
+});
 function onlyNumber(r) { assert.deepEqual(r, { ok: true, number: true }); }
 expectExtra(function () { radio(130); click('NUMERIC_5'); }, onlyNumber);
 expectExtra(function () { radio(130); onNative(512); }, onlyNumber);

@@ -1,4 +1,5 @@
 {
+ "remote.learn.unsupported": {"text": "TV je registrovao pritisak, ali Glasshouse još ne može da dodeli radnju ovom dugmetu.", "from": "The TV received this button, but Glasshouse cannot assign it yet."},
  "remote.layout": {"text": "Raspored daljinskog", "from": "Remote layout"},
  "remote.adjust.start": {"text": "Izmeni raspored", "from": "Edit remote layout"},
  "remote.learn.start": {"text": "Prepoznaj dugme", "from": "Identify a button"},

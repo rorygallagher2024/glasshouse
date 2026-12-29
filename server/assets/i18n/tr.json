@@ -1,4 +1,5 @@
 {
+ "remote.learn.unsupported": {"text": "TV tuşa basıldığını algıladı ancak Glasshouse henüz bu tuşa işlev atayamıyor.", "from": "The TV received this button, but Glasshouse cannot assign it yet."},
  "remote.layout": {"text": "Kumanda düzeni", "from": "Remote layout"},
  "remote.adjust.start": {"text": "Kumanda düzenini değiştir", "from": "Edit remote layout"},
  "remote.learn.start": {"text": "Tuşu tanı", "from": "Identify a button"},

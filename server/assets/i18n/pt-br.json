@@ -1,4 +1,5 @@
 {
+ "remote.learn.unsupported": {"text": "A TV detectou o botão, mas o Glasshouse ainda não pode atribuir uma ação a ele.", "from": "The TV received this button, but Glasshouse cannot assign it yet."},
  "remote.layout": {"text": "Layout do controle", "from": "Remote layout"},
  "remote.adjust.start": {"text": "Editar layout do controle", "from": "Edit remote layout"},
  "remote.learn.start": {"text": "Identificar botão", "from": "Identify a button"},

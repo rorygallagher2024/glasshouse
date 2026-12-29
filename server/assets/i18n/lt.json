@@ -1,4 +1,5 @@
 {
+ "remote.learn.unsupported": {"text": "Televizorius aptiko paspaudimą, bet „Glasshouse“ dar negali priskirti veiksmo šiam mygtukui.", "from": "The TV received this button, but Glasshouse cannot assign it yet."},
  "remote.layout": {"text": "Pultelio išdėstymas", "from": "Remote layout"},
  "remote.adjust.start": {"text": "Keisti pultelio išdėstymą", "from": "Edit remote layout"},
  "remote.learn.start": {"text": "Atpažinti mygtuką", "from": "Identify a button"},

@@ -1,4 +1,5 @@
 {
+ "remote.learn.unsupported": {"text": "Il TV ha ricevuto la pressione, ma Glasshouse non può ancora assegnare un’azione a questo tasto.", "from": "The TV received this button, but Glasshouse cannot assign it yet."},
  "remote.layout": {"text": "Disposizione tasti", "from": "Remote layout"},
  "remote.adjust.start": {"text": "Modifica disposizione tasti", "from": "Edit remote layout"},
  "remote.learn.start": {"text": "Identifica un tasto", "from": "Identify a button"},

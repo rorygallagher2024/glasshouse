@@ -158,6 +158,7 @@ function rkWaitForPress(body, onReply) {
 
 function rkPressMessage(data) {
   if (data.number) return t('remote.learn.number', 'a number');
+  if (data.unsupported) return t('remote.learn.unsupported', 'The TV received this button, but Glasshouse cannot assign it yet.');
   if (data.unknown) return t('remote.learn.unknown', 'Button not identified.');
   return '';
 }
@@ -183,6 +184,12 @@ function rkLearnPlace(extra = false) {
       return;
     }
     if (!('layout' in data)) {
+      if (extra && data.key && rkMapBox(data.key)) {
+        const name = (rkDrawnKey(data.key) || {}).title || data.title || rkKeyName(data.key);
+        rkDialog(t('remote.learn.recognised', 'Recognised: {key}', { key: name }),
+          t('remote.learn.configure', 'Configure this button'), () => rkConfigure(data.key));
+        return;
+      }
       status.textContent = rkPressMessage(data) || (data.key ? t('remote.learn.extraKnown', 'This button is already known.') :
         t('remote.timeout', 'No button press received.'));
       status.scrollIntoView({block:'nearest'});
@@ -276,7 +283,7 @@ function rkTestButtons() {
 
   function next(data) {
     // A minute without a press ends the test, not a minute after opening it.
-    if (data.key || data.number || data.unknown) {
+    if (data.key || data.number || data.unknown || data.unsupported) {
       clearTimeout(rkDeadline);
       rkDeadline = setTimeout(rkStopListening, 60000);
     }
@@ -287,7 +294,7 @@ function rkTestButtons() {
     status.textContent = rkPressMessage(data) || (at ?
       t('remote.learn.moved', 'Recognised: {key}. It sits where the drawing shows {place}.', { key: rkKeyName(key), place: at }) :
       t('remote.learn.recognised', 'Recognised: {key}', { key: name }));
-    if (key || data.number || data.unknown) {
+    if (key || data.number || data.unknown || data.unsupported) {
       const configure = q('rk-test-configure');
       configure.hidden = !key || !!data.number || !rkMapBox(key);
       configure.onclick = () => rkConfigure(key);
