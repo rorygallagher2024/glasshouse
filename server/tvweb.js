@@ -194,6 +194,7 @@ var backupParts = require('./lib/backup-parts');
 var resettime = require('./lib/resettime');
 var power = require('./lib/power');
 var names = require('./lib/names');
+var shotAccess = require('./lib/shotaccess');
 var screenshots = require('./lib/screenshots');
 var msg = say.msg;
 var luna = lunaTransport.call;
@@ -1005,6 +1006,7 @@ askQuestion.init({
     console.log('ask: ' + ev.id + ' ' + ev.event_type + (ev.choice ? ' ' + ev.choice : ''));
     // Glasshouse's own question about a release is not Home Assistant's.
     if (updateAsk.onAskEvent(ev)) return;
+    if (shotAccess.onAskEvent(ev)) return;
     if (sideload.onAskEvent(ev)) return;
     if (haVoice.onAskEvent(ev)) return;
     if (onReminderAnswer(ev)) return;
@@ -1749,6 +1751,15 @@ updateAsk.init({
     });
   },
   screenOn: function () { return pictureOn; }
+});
+shotAccess.init({
+  stateDir: __dirname,
+  ask: askQuestion.ask,
+  ready: function () {
+    var p = liveState && liveState.state.snapshot().power;
+    return screenshots.isEnabled() && !!p && p.systemOn === true && p.screenOn !== false;
+  },
+  busy: function () { return askQuestion.busy() || haCamera.busy(); }
 });
 // Packages from anywhere, allowed on the TV's own screen (Apps tab).
 sideload.init({

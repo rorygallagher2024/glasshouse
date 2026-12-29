@@ -19467,8 +19467,48 @@
     "from": "On the TV, open Glasshouse → System → Screenshots."
   },
   "tools.screenshots.notHere": {
-    "text": "Da biste ovde videli snimke ekrana, otvorite kontrolnu tablu pomoću tokena. Sama lozinka ne otključava galeriju.",
-    "from": "To view screenshots here, open the dashboard with a token. A password alone won’t unlock the gallery."
+    "text": "Odobrite ovaj pregledač daljinskim upravljačem ili koristite token kontrolne table.",
+    "from": "Approve this browser with the TV remote or use a dashboard token."
+  },
+  "tools.screenshots.request": {
+    "text": "Zatraži pristup na TV-u",
+    "from": "Request access on TV"
+  },
+  "tools.screenshots.match": {
+    "text": "Proverite da li TV prikazuje {code}, pa potvrdite daljinskim upravljačem.",
+    "from": "Check that the TV shows {code}, then approve with the remote."
+  },
+  "tools.screenshots.denied": {
+    "text": "Pristup nije odobren.",
+    "from": "Access was not granted."
+  },
+  "srv.shots.busy": {
+    "text": "Sačekajte pre ponovnog zahteva.",
+    "from": "Please wait before requesting access again."
+  },
+  "srv.shots.failed": {
+    "text": "Nije moguće opozvati pristup.",
+    "from": "Could not revoke access."
+  },
+  "srv.shots.title": {
+    "text": "Dozvoliti pristup snimcima ekrana?",
+    "from": "Allow access to screenshots?"
+  },
+  "srv.shots.match": {
+    "text": "{device}. Dozvolite samo ako pregledač prikazuje {code}.",
+    "from": "{device}. Allow only if your browser shows {code}."
+  },
+  "srv.shots.hour": {
+    "text": "Dozvoli na 1 sat",
+    "from": "Allow for 1 hour"
+  },
+  "srv.shots.remember": {
+    "text": "Dozvoli na 90 dana",
+    "from": "Allow for 90 days"
+  },
+  "tv.shots.revoke": {
+    "text": "Opozovi pristup snimcima svim pregledačima",
+    "from": "Revoke all browser access to screenshots"
   },
   "tools.screenshots.tokenHelp": {
     "text": "Kako podesiti token",

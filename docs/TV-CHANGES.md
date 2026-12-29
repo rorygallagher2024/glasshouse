@@ -14,7 +14,7 @@ Glasshouse leaves LG's own files alone. It keeps its files in a folder of its ow
 
 | What | Where |
 | :-- | :-- |
-| **Glasshouse, its settings and its data** | `/var/lib/tvweb` |
+| **Glasshouse, its settings, screenshot approvals and other data** | `/var/lib/tvweb` |
 | **What starts it with the TV** | `/var/lib/webosbrew/init.d/50-tvweb` |
 | **A log of the last start** | `/var/lib/webosbrew/tvweb-boot.log` |
 | **Apps** | The Glasshouse app, and one each for the bars, IPTV and add-ons you use |

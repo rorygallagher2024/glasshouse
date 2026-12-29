@@ -4381,7 +4381,9 @@
       <div>
         <h3 data-t="tools.screenshots.locked">Gallery locked on this device</h3>
         <p data-t="tools.screenshots.onTV">On the TV, open Glasshouse → System → Screenshots.</p>
-        <p data-t="tools.screenshots.notHere">To view screenshots here, open the dashboard with a token. A password alone won’t unlock the gallery.</p>
+        <p data-t="tools.screenshots.notHere">Approve this browser with the TV remote or use a dashboard token.</p>
+        <p id="screenshots-approval" role="status" hidden></p>
+        <button type="button" class="pill" id="screenshots-request" hidden onclick="requestScreenshots()" data-t="tools.screenshots.request">Request access on TV</button>
         <a href="https://rorygallagher2024.github.io/glasshouse/SECURITY/#a-token" target="_blank" rel="noopener noreferrer" data-t="tools.screenshots.tokenHelp">How to set up a token</a>
       </div>
     </div>
