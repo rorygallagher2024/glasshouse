@@ -660,20 +660,20 @@ lgs.reapply(function () {
     lunaCached: function (uri, payload, ttl, cb) {
       var kind = /Desc$/.test(uri) ? 'desc' : 'value';
       (ttls[kind] = ttls[kind] || []).push(ttl);
-      if (kind === 'desc') return cb({ returnValue: true, results: [{ key: 'homePromotion', ui: { active: true, visible: true } }] });
-      cb({ returnValue: true, settings: { homePromotion: 'on' } });
+      if (kind === 'desc') return cb({ returnValue: true, results: [{ key: 'hbbTV', ui: { active: true, visible: true } }] });
+      cb({ returnValue: true, settings: { hbbTV: 'on' } });
     },
     luna: function (uri, payload, cb) { cb({ returnValue: true }); },
     clearLunaCache: function () {}
   });
-  fresh.collect('promotions', function () {}, 0, 600000);
+  fresh.collect('hbbtv', function () {}, 0, 600000);
   assert.ok(ttls.value.every(function (t) { return t === 30000; }));
   assert.ok(ttls.desc.length && ttls.desc.every(function (t) { return t === 600000; }));
   ttls = {};
-  fresh.collect('promotions', function () {}, 45000, 10000);
+  fresh.collect('hbbtv', function () {}, 45000, 10000);
   assert.ok(ttls.desc.every(function (t) { return t === 45000; }));
   ttls = {};
-  fresh.collect('promotions', function () {});
+  fresh.collect('hbbtv', function () {});
   assert.ok(ttls.desc.every(function (t) { return t === 30000; }));
   console.log('  ✓ descriptions are kept as long as asked, and never less than the values');
 })();
@@ -1315,6 +1315,48 @@ lgs.reapply(function () {
   delete kept.sound.userEqualizerValues;
   assert.deepEqual(rows('equaliser'), [], 'a TV without an equaliser');
   console.log('  \u2713 subtitles, HbbTV and the equaliser are kept as LG\u2019s menus keep them');
+})();
+
+// Stores are read in parallel, and getSystemSettingDesc is skipped when none of
+// a store's returned rows need descriptions.
+(function () {
+  delete require.cache[require.resolve('../server/lib/lgsettings')];
+  var fresh = require('../server/lib/lgsettings');
+  function runCollect(includeHbbtv) {
+    var pending = [];
+    var descCats = [];
+    var done = null;
+    fresh.init({
+      lunaCached: function (uri, payload, ttl, cb) {
+        if (/Desc$/.test(uri)) {
+          descCats.push(payload.category);
+          return cb({ returnValue: true, results: [{ key: 'hbbTV', ui: { active: true, visible: true } }] });
+        }
+        pending.push({ cat: payload.category, cb: cb });
+      },
+      luna: function (uri, payload, cb) { cb({ returnValue: true }); },
+      clearLunaCache: function () {}
+    });
+    fresh.collect(['promotions', 'uploads', 'hbbtv'], function (res) { done = res; });
+    assert.deepEqual(pending.map(function (p) { return p.cat; }).sort(), ['general', 'option', 'other']);
+    assert.strictEqual(done, null);
+    while (pending.length) {
+      var item = pending.shift();
+      var settings = {};
+      if (item.cat === 'general') settings.homePromotion = 'on';
+      if (item.cat === 'other') settings.contentRecommendation = 'on';
+      if (item.cat === 'option') {
+        settings.dbgLogUpload = false;
+        if (includeHbbtv) settings.hbbTV = 'on';
+      }
+      item.cb({ returnValue: true, settings: settings });
+    }
+    assert.ok(done && done.ok);
+    return descCats;
+  }
+  assert.deepEqual(runCollect(false), []);
+  assert.deepEqual(runCollect(true), ['option']);
+  console.log('  \u2713 stores read in parallel and descriptions skipped when not needed');
 })();
 
 console.log('ALL test-lgsettings.js assertions passed!\n');

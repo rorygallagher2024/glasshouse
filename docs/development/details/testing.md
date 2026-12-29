@@ -140,7 +140,9 @@ including `dev-ruc-ngfts.tv.wiselg.com`, wait for clock sync, then enter the
 table on both address families. AirPlay's MFi key check is skipped, through `/tmp/mfi_key_requested`, only while the table blocks the TV's country's time server: with Everything once the clock is set, not with Ads & telemetry or before the clock, a file left by the daemon gives way to the directory, and switching off removes Glasshouse's folder but leaves one still holding another tool's. Other blockers' sinkholes are carried over
 from a file Glasshouse did not write and from under the table's own `# Kept
 from /etc/hosts` header, including with only TV updates blocked, and stay when
-a tier is switched off while the tier's own names go.
+a tier is switched off while the tier's own names go. It also checks that
+`collectPrivacy` starts independent reads in parallel, coalesces concurrent
+calls and drops in-flight batch attachment after `clearCache`.
 
 Content Store interface and recommendation hosts are blocked on both address
 families only in Everything, before and after clock sync. Tests cover bare
@@ -316,7 +318,9 @@ skip unavailable outputs in Glasshouse Settings. The Audio browser check
 also verifies that a blocked WOWCAST preference can be cleared.
 `test-audio-output-preference.js` covers hiding unpaired outputs, retaining
 saved unavailable choices, refusing blocked writes and reconnecting a
-paired WOWCAST soundbar when restoring its preference.
+paired WOWCAST soundbar when restoring its preference. `test-lgsettings.js`
+also checks that `collect` reads stores in parallel and skips
+`getSystemSettingDesc` when none of a store's returned rows need descriptions.
 
 `test-picture-times.js` checks picture profiles used at a time of day: from one's time to the next, on each input as it comes on screen, after the TV was off, and never over a picture that is not a saved one or one chosen by hand.
 
