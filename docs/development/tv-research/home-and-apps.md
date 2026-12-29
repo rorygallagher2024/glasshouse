@@ -1245,6 +1245,13 @@ and others' work on webOS 10
   account picker where it shows one. The cards are listed with no account signed
   in to YouTube, Prime Video or Disney+.
 
+### On webOS 11.2.0 (OLED65C45LA, firmware 43.21.96)
+
+Verified on 27 December 2026: `com.webos.service.applicationmanager/getAllContents`
+works natively (`netflix_default`, `pl.cda_default`, `com.webos.app.browser_default`),
+and apps such as `pl.cda_default` include `image_4k: { url, width, height }`
+(960×540) alongside `image` (444×250).
+
 ## Home's snapshot (webOS 5.6.2, CX)
 
 The webOS 9 entries above describe the home app's CRIU checkpoint. On a CX:
