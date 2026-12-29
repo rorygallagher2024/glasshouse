@@ -3251,7 +3251,7 @@ button.log-row:focus-visible{outline-offset:-2px}
 .soundbar-head{justify-content:space-between;margin:12px 0 16px}
 .soundbar-name{flex:1;min-width:0;color:var(--w100)}
 .soundbar-name .sub{margin:0}
-#audio-bar-status{margin:0;flex:1;overflow-wrap:anywhere}
+#audio-bar .soundbar-name{overflow-wrap:anywhere}
 .soundbar-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,286px),1fr))}
 #audio-bar-rows{display:contents}
 .soundbar-group{min-width:0;padding:16px 18px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.025)}

@@ -4700,7 +4700,6 @@
  "home.row.haHintAdjust": {"from": "CH Up/Down to adjust", "text": "CH Fel/Le az állításhoz"},
  "ha.bar.showHints": {"from": "Button hints", "text": "Gomb súgók"},
  "srv.habar.badOptions": {"from": "invalid options", "text": "érvénytelen beállítások"},
- "audio.bar.title": {"from": "LG Wi-Fi soundbar", "text": "LG Wi-Fi-s hangprojektor"},
  "audio.bar.address": {"from": "Soundbar IP address", "text": "A hangprojektor IP-címe"},
  "audio.bar.night": {"from": "Night mode", "text": "Éjszakai mód"},
  "audio.bar.woofer": {"from": "Subwoofer", "text": "Mélynyomó"},

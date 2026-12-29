@@ -4744,7 +4744,6 @@
  "home.row.haHintAdjust": {"from": "CH Up/Down to adjust", "text": "CH أعلى/أسفل للضبط"},
  "ha.bar.showHints": {"from": "Button hints", "text": "تلميحات الأزرار"},
  "srv.habar.badOptions": {"from": "invalid options", "text": "خيارات غير صالحة"},
- "audio.bar.title": {"from": "LG Wi-Fi soundbar", "text": "مكبر صوت LG عبر Wi-Fi"},
  "audio.bar.address": {"from": "Soundbar IP address", "text": "عنوان IP لمكبر الصوت"},
  "audio.bar.night": {"from": "Night mode", "text": "الوضع الليلي"},
  "audio.bar.woofer": {"from": "Subwoofer", "text": "مضخم الجهير"},

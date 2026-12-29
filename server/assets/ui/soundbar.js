@@ -216,8 +216,9 @@ function soundbarRender() {
   soundbarConnectLabel('audio-bar-connect', soundbarSelection);
   q('audio-bar-refresh').disabled = soundbarBusy;
   q('audio-bar-forget').hidden = !soundbarSelection;
-  const status = [soundbarDevice?.name, soundbarDevice?.model, soundbarMessage ||
-    (soundbarHost !== null && !soundbarWritable && soundbarReason('disabled'))].filter(Boolean).join(' · ');
+  const name = [soundbarDevice?.name, soundbarDevice?.model].filter(Boolean).join(' · ') || 'LG';
+  if (q('audio-bar-name').textContent !== name) q('audio-bar-name').textContent = name;
+  const status = soundbarMessage || (soundbarHost !== null && !soundbarWritable ? soundbarReason('disabled') : '');
   if (q('audio-bar-status').textContent !== status) q('audio-bar-status').textContent = status;
 }
 

@@ -514,7 +514,6 @@
   "audio.bar.rear": {"text": "Achterniveau", "from": "Rear level"},
   "audio.bar.saveError": {"text": "Kon de verbinding met de soundbar niet opslaan.", "from": "Could not save the soundbar connection."},
   "audio.bar.side": {"text": "Zijniveau", "from": "Side level"},
-  "audio.bar.title": {"text": "LG wifi-soundbar", "from": "LG Wi-Fi soundbar"},
   "audio.bar.tone": {"text": "Toonregeling", "from": "Tone controls"},
   "audio.bar.treble": {"text": "Hoge tonen", "from": "Treble"},
   "audio.bar.tvVolume": {"text": "Door tv gemeld volume: {value}", "from": "TV-reported volume: {value}"},

@@ -131,7 +131,7 @@ supports, are only on the web dashboard.
 ## Network soundbar
 
 **Network soundbar** under Audio in the web dashboard holds one choice: **None**,
-**Bose**, **LG Wi-Fi soundbar** or **Sonos**, with only the chosen one's section
+**Bose**, **LG** or **Sonos**, with only the chosen one's section
 below. The TV app shows a Sonos's settings only while it is chosen. The volume is
 set over the network for a Bose or a Sonos, and over HDMI-CEC with an LG, with none, or while the chosen one
 cannot be asked. Another make paired earlier is never used in its place.
@@ -151,7 +151,7 @@ the one chosen: a Bose, then a Sonos, then an LG.
 
 ## LG Wi-Fi soundbar
 
-On the web dashboard, choose **LG Wi-Fi soundbar** under **Network soundbar**, enter the local IPv4 address of the soundbar and choose **Connect**. The bar can keep playing over HDMI eARC. **Playback** holds input, volume, mute and audio delay. **Sound processing** holds the listening mode, Night mode and volume processing. **Speaker levels** adjusts individual channels and **Tone controls** adjusts bass, midrange and treble. **Device settings** holds power, display and voice feedback. The slider and mute switch use the bar’s own readings. On HDMI ARC/eARC, **TV-reported volume** appears below the slider label when the TV reports a different numeric level. It updates with the regular Glasshouse remote every two seconds. A setting the bar does not confirm returns to its last reported value. **Remove** forgets the saved connection. Use ThinQ for AI Room Calibration.
+On the web dashboard, choose **LG** under **Network soundbar**, enter the local IPv4 address of the soundbar and choose **Connect**. The bar can keep playing over HDMI eARC. **Playback** holds input, volume, mute and audio delay. **Sound processing** holds the listening mode, Night mode and volume processing. **Speaker levels** adjusts individual channels and **Tone controls** adjusts bass, midrange and treble. **Device settings** holds power, display and voice feedback. The slider and mute switch use the bar’s own readings. On HDMI ARC/eARC, **TV-reported volume** appears below the slider label when the TV reports a different numeric level. It updates with the regular Glasshouse remote every two seconds. A setting the bar does not confirm returns to its last reported value. **Remove** forgets the saved connection. Use ThinQ for AI Room Calibration.
 
 When the soundbar is playing TV audio over WOWCAST, **Input** shows
 **LG WOWCAST**. Choose the wireless route under the TV's **Sound output**.

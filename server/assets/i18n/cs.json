@@ -522,7 +522,6 @@
  "audio.bar.rear": {"from": "Rear level", "text": "Úroveň zadních kanálů"},
  "audio.bar.saveError": {"from": "Could not save the soundbar connection.", "text": "Připojení k soundbaru se nepodařilo uložit."},
  "audio.bar.side": {"from": "Side level", "text": "Úroveň bočních kanálů"},
- "audio.bar.title": {"from": "LG Wi-Fi soundbar", "text": "Soundbar LG s Wi-Fi"},
  "audio.bar.tone": {"from": "Tone controls", "text": "Korekce zvuku"},
  "audio.bar.treble": {"from": "Treble", "text": "Výšky"},
  "audio.bar.tvVolume": {"from": "TV-reported volume: {value}", "text": "Hlasitost podle televize: {value}"},

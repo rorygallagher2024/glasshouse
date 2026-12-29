@@ -880,7 +880,7 @@
         <div class="prot-status"><select id="audio-system-make" class="pill-sel" disabled onchange="soundSystemRequest(this.value)">
           <option value="none" data-t="audio.system.none">None</option>
           <option value="bose" translate="no">Bose</option>
-          <option value="lg" data-t="audio.bar.title">LG Wi-Fi soundbar</option>
+          <option value="lg" translate="no">LG</option>
           <option value="sonos" translate="no">Sonos</option>
         </select></div>
       </div>
@@ -889,7 +889,7 @@
 
     <div id="audio-bar" hidden>
       <div class="soundbar-head">
-        <p class="sub" id="audio-bar-status" role="status"></p>
+        <div class="soundbar-name"><b id="audio-bar-name" translate="no">LG</b><p class="sub" id="audio-bar-status" role="status"></p></div>
         <button type="button" class="pill idle" id="audio-bar-refresh" onclick="soundbarRequest()" data-t="audio.refresh">Refresh</button>
       </div>
       <div class="soundbar-grid">

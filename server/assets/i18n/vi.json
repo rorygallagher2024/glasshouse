@@ -4738,7 +4738,6 @@
  "home.row.haHintAdjust": {"from": "CH Up/Down to adjust", "text": "CH Lên/Xuống để chỉnh"},
  "ha.bar.showHints": {"from": "Button hints", "text": "Gợi ý nút bấm"},
  "srv.habar.badOptions": {"from": "invalid options", "text": "tùy chọn không hợp lệ"},
- "audio.bar.title": {"from": "LG Wi-Fi soundbar", "text": "Loa thanh LG dùng Wi-Fi"},
  "audio.bar.address": {"from": "Soundbar IP address", "text": "Địa chỉ IP của loa thanh"},
  "audio.bar.night": {"from": "Night mode", "text": "Chế độ ban đêm"},
  "audio.bar.woofer": {"from": "Subwoofer", "text": "Loa siêu trầm"},

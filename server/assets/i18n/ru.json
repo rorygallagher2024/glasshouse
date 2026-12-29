@@ -4700,7 +4700,6 @@
  "home.row.haHintAdjust": {"from": "CH Up/Down to adjust", "text": "CH вверх/вниз — изменить"},
  "ha.bar.showHints": {"from": "Button hints", "text": "Подсказки кнопок"},
  "srv.habar.badOptions": {"from": "invalid options", "text": "недопустимые параметры"},
- "audio.bar.title": {"from": "LG Wi-Fi soundbar", "text": "Саундбар LG с Wi-Fi"},
  "audio.bar.address": {"from": "Soundbar IP address", "text": "IP-адрес саундбара"},
  "audio.bar.night": {"from": "Night mode", "text": "Ночной режим"},
  "audio.bar.woofer": {"from": "Subwoofer", "text": "Сабвуфер"},

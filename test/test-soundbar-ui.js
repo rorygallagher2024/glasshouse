@@ -22,6 +22,14 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, '../server/assets/ui/sounds
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../server/assets/ui/soundbar.js'), 'utf8'), context);
 // The same controls stay mounted throughout the test.
 vm.runInContext('soundbarRows = () => {}; soundbarOnline = true; soundbarWritable = true;', context);
+context.soundbarRender();
+assert.strictEqual(element('audio-bar-name').textContent, 'LG');
+context.soundbarReceiveDevice({ name: 'Living room', model: 'DS90TR', rows: [] });
+vm.runInContext("soundbarMessage = 'Offline';", context);
+context.soundbarRender();
+assert.strictEqual(element('audio-bar-name').textContent, 'Living room · DS90TR');
+assert.strictEqual(element('audio-bar-status').textContent, 'Offline');
+vm.runInContext("soundbarMessage = '';", context);
 function speaker(volume, mute, input) {
   context.soundbarReceiveDevice({ rows: [
     { key: 'i_curr_func', value: input, options: [1, 20] }, { key: 'i_vol', value: volume, min: 0, max: 100, step: 1 },

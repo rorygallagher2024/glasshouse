@@ -101,7 +101,7 @@ Find out why Dolby Atmos or DTS isn't coming through. This is on the web dashboa
 
 ## Network soundbar
 
-Under **Network soundbar**, choose the make of the soundbar connected to the TV: [Bose](#bose-soundbars), [LG Wi-Fi](#lg-wi-fi-soundbar), [Sonos](#sonos-soundbars) or **None**. Its own settings then show below.
+Under **Network soundbar**, choose the make of the soundbar connected to the TV: [Bose](#bose-soundbars), [LG](#lg-wi-fi-soundbar), [Sonos](#sonos-soundbars) or **None**. Its own settings then show below.
 
 After pairing, **Connect** becomes **Reconnect**. Use it to try again or to connect at a new IP address.
 
@@ -109,7 +109,7 @@ Only the one chosen is used. If it doesn't answer, the volume buttons go over HD
 
 ### LG Wi-Fi soundbar
 
-Control an LG soundbar from the web dashboard: volume, listening mode, speaker levels, tone and more. Choose **LG Wi-Fi soundbar**, enter its IP address and press **Connect**. It can stay on HDMI eARC.
+Control an LG soundbar from the web dashboard: volume, listening mode, speaker levels, tone and more. Choose **LG**, enter its IP address and press **Connect**. It can stay on HDMI eARC.
 
 ![LG Wi-Fi soundbar settings on a DS90TR](../screenshots/audio-ds90tr.png)
 

@@ -523,7 +523,6 @@
  "audio.bar.rear": {"from": "Rear level", "text": "Galinių garsiakalbių lygis"},
  "audio.bar.saveError": {"from": "Could not save the soundbar connection.", "text": "Nepavyko išsaugoti garso juostos ryšio."},
  "audio.bar.side": {"from": "Side level", "text": "Šoninių garsiakalbių lygis"},
- "audio.bar.title": {"from": "LG Wi-Fi soundbar", "text": "LG Wi-Fi garso juosta"},
  "audio.bar.tone": {"from": "Tone controls", "text": "Tembro valdymas"},
  "audio.bar.treble": {"from": "Treble", "text": "Aukštieji dažniai"},
  "audio.bar.tvVolume": {"from": "TV-reported volume: {value}", "text": "Televizoriaus nurodytas garsumas: {value}"},

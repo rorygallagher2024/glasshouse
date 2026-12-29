@@ -4744,7 +4744,6 @@
  "home.row.haHintAdjust": {"from": "CH Up/Down to adjust", "text": "CH Haut/Bas pour ajuster"},
  "ha.bar.showHints": {"from": "Button hints", "text": "Indications des touches"},
  "srv.habar.badOptions": {"from": "invalid options", "text": "options non valides"},
- "audio.bar.title": {"from": "LG Wi-Fi soundbar", "text": "Barre de son Wi-Fi LG"},
  "audio.bar.address": {"from": "Soundbar IP address", "text": "Adresse IP de la barre de son"},
  "audio.bar.night": {"from": "Night mode", "text": "Mode nuit"},
  "audio.bar.woofer": {"from": "Subwoofer", "text": "Caisson de basses"},
