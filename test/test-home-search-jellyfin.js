@@ -122,7 +122,7 @@ var tests = [
     setUp([]);
     jellyfin.save({ url: 'ftp://nas', key: KEY }, function (bad) {
       assert.ok(!bad.ok);
-      jellyfin.save({ url: SERVER, key: 'not-a-key' }, function (badKey) {
+      jellyfin.save({ url: SERVER, key: 'not"a-key' }, function (badKey) {
         assert.ok(!badKey.ok);
         server.info = null;
         jellyfin.save({ url: SERVER, key: KEY }, function (silent) {
@@ -136,6 +136,24 @@ var tests = [
             done();
           });
         });
+      });
+    });
+  },
+
+  function savesALongKeyFromACompatibleServer(done) {
+    setUp([]);
+    var longKey = new Array(33).join('eyJ_a-b.c+/=~:$x');
+    saved(function () {
+      jellyfin.save({ url: OTHER, key: longKey }, function (r) {
+        assert.ok(r.ok, JSON.stringify(r));
+        assert.ok(requests[0].headers.Authorization.indexOf('Token="' + longKey + '"') !== -1, 'the whole key is sent');
+        setUp([]);
+        assert.deepEqual(jellyfin.settings().servers.map(function (x) { return x.url; }), [SERVER, OTHER], 'kept after a restart');
+        ['a\'b', 'a\\b', 'a\u00e9b', new Array(2050).join('a')].forEach(function (bad) {
+          jellyfin.save({ url: OTHER, key: bad }, function (refused) { assert.ok(!refused.ok, bad.slice(0, 10)); });
+        });
+        assert.equal(requests.length, 0, 'a refused key is never sent');
+        done();
       });
     });
   },

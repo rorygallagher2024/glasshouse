@@ -3869,7 +3869,7 @@
   "srv.home.hdmiDevices": {"text": "{devices} — {port}", "from": "{devices} — {port}"},
   "srv.home.hideAtStartVersions": {"text": "LG-startscherm kan alleen bij het opstarten worden verborgen op webOS 9 en 11.", "from": "LG's Home can be hidden at start on webOS 9 and 11 only."},
   "srv.home.installFailed": {"text": "Kon de Glasshouse Home-app niet installeren", "from": "could not install Glasshouse Home app"},
-  "srv.home.jellyfinBadKey": {"text": "een API-sleutel bestaat uit 32 letters en cijfers, zoals Jellyfin deze toont", "from": "an API key is 32 letters and digits, as Jellyfin shows it"},
+  "srv.home.jellyfinBadKey": {"text": "de API-sleutel is ongeldig: kopieer deze precies zoals de server deze toont", "from": "the API key isn’t valid: copy it exactly as the server shows it"},
   "srv.home.jellyfinBadUrl": {"text": "het adres moet beginnen met http:// of https://", "from": "the address must start with http:// or https://"},
   "srv.home.jellyfinCert": {"text": "het HTTPS-certificaat van de server is niet geaccepteerd: een zelfondertekend certificaat kan niet worden gecontroleerd. Gebruik daarom http:// of een certificaat van een publieke instantie zoals Let’s Encrypt", "from": "the server’s HTTPS certificate was not accepted: one it signed itself cannot be checked, so use http:// or a certificate from a public authority such as Let’s Encrypt"},
   "srv.home.jellyfinFull": {"text": "er kunnen maximaal {n} servers worden opgeslagen", "from": "at most {n} servers can be saved"},
