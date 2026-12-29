@@ -825,7 +825,7 @@ function renderRemoteMap() {
   const digits = () => {
     if (compact || (!family && !stack.querySelector('.rk-box[data-num] button'))) return '';
     const pad = [1,2,3,4,5,6,7,8,9].map(n => cap('num' + n, String(n)));
-    if (family) pad.push(classic ? cap('',glyph('M5 6h14M5 12h14M5 18h14')) : guide());
+    if (family) pad.push(classic ? cap('programlist',glyph('M5 6h14M5 12h14M5 18h14')) : guide());
     pad.push(cap('num0','0'));
     if (family) pad.push(cap('screenremote','•••'));
     return '<div class="rk-hand-row rk-digits">' + pad.join('') + '</div>';
@@ -855,7 +855,7 @@ function renderRemoteMap() {
     const shell = `<svg class="rk-shell" aria-hidden="true" viewBox="0 0 168 638"><path d="${outline}"/><path d="M6 397C12 521 49 603 84 603S156 521 162 397"/></svg>`;
     const zoom = glyph('M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M15 15l6 6M7 10h6M10 7v6');
     const movies = cap('movies',glyph('M3 5h18v14H3ZM3 10h18M6 5l3 5m3-5 3 5'));
-    layout = shell + band('top',power,cap('','STB')) + digits() + rockers(mute + mic()) +
+    layout = shell + band('top',power,cap('stb','STB')) + digits() + rockers(mute + mic()) +
       band('lower',home,settings()) + wheel + band('back',back,guide()) +
       band('shortcuts',cap('netflix','Netflix'),input(),cap('amazon','Prime')) + colours() +
       band('media',...(model.id === 'MR18' ? [cap('teletext','Text'),cap('textoption','T.Opt'),cap('livezoom',zoom)] :
@@ -1177,7 +1177,7 @@ function rkHoldChoices(k) {
 
 // What pressing a key can do or, with held, what holding it can.
 function rkKeyChoices(k, held) {
-  const all = rkData.choices.filter(c => !held || !c.pressOnly);
+  const all = rkData.choices.filter(c => (!held || !c.pressOnly) && (k.key !== 'stb' || c.id !== 'action:haVoice'));
   const cur = held ? k.hold.id || 'lg' : k.action === 'open' ? k.id : k.action;
   const opt = (value, html, extra) => `<button type="button" class="rk-opt${value === cur ? ' on' : ''}${extra || ''}"
       data-value="${esc(value)}" aria-pressed="${value === cur}" onclick="chooseRemoteKey(this)">${html}</button>`;
