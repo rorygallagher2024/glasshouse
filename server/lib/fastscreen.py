@@ -18,6 +18,10 @@ import time
 
 NAME = 'FBDEV_SyncWithVsync'
 WORDS = 32
+# Linux 6.12 drops /dev/mem; LG's /dev/lg/sys0 maps physical memory instead.
+DEVICES = ('/dev/mem', '/dev/lg/sys0')
+# Linux 5.4 starts Kernel code one page before _stext; Linux 6.12 starts it at _stext.
+TEXT_GAPS = (4096, 0)
 
 
 def signed(value, bits):
@@ -49,21 +53,35 @@ def places(words, start):
     return None
 
 
-def main(want):
+def open_memory(want, devices=DEVICES):
+    flags = os.O_RDWR if want else os.O_RDONLY
+    for path in devices:
+        try:
+            return os.open(path, flags)
+        except OSError:
+            pass
+    return None
+
+
+def main(want, kallsyms='/proc/kallsyms', iomem='/proc/iomem', devices=DEVICES, sleep=time.sleep):
     names = {}
-    for line in open('/proc/kallsyms'):
-        part = line.split()
-        if len(part) == 3 and part[2] in (NAME, '_stext'):
-            names.setdefault(part[2], []).append(int(part[0], 16))
+    with open(kallsyms) as f:
+        for line in f:
+            part = line.split()
+            if len(part) == 3 and part[2] in (NAME, '_stext'):
+                names.setdefault(part[2], []).append(int(part[0], 16))
     if sorted(names) != sorted([NAME, '_stext']) or len(names[NAME]) != 1 or not names[NAME][0]:
         return 'not this driver'
     ram = {}
-    for line in open('/proc/iomem'):
-        span, what = line.strip().split(' : ', 1)
-        ram.setdefault(what, [int(a, 16) for a in span.split('-')])
+    with open(iomem) as f:
+        for line in f:
+            span, what = line.strip().split(' : ', 1)
+            ram.setdefault(what, [int(a, 16) for a in span.split('-')])
     if 'Kernel code' not in ram or 'Kernel data' not in ram:
         return 'no kernel in the memory map'
-    fd = os.open('/dev/mem', os.O_RDWR if want else os.O_RDONLY)
+    fd = open_memory(want, devices)
+    if fd is None:
+        return 'no memory device'
 
     def page(place, prot):
         return mmap.mmap(fd, 4096, mmap.MAP_SHARED, prot, offset=place & ~4095), place & 4095
@@ -71,36 +89,58 @@ def main(want):
     def read(m, at):
         return struct.unpack('<I', m[at:at + 4])[0]
 
-    # The kernel's text starts one page before _stext.
-    offset = names['_stext'][0] - 4096 - ram['Kernel code'][0]
-    begin, end = names[NAME][0] - offset, names[NAME][0] - offset + 4 * WORDS
-    if not ram['Kernel code'][0] <= begin < end <= ram['Kernel code'][1]:
-        return 'the driver is not where it should be'
-    words = []
-    for place in range(begin, end, 4):
-        m, at = page(place, mmap.PROT_READ)
-        words.append(read(m, at))
-        m.close()
-    found = places(words, names[NAME][0])
-    if not found:
-        return 'another driver'
-    count, number = [a - offset for a in found]
-    for place in (count, number):
-        if place & 3 or not ram['Kernel data'][0] <= place <= ram['Kernel data'][1] - 4:
-            return 'not in the kernel\'s data'
-    cm, cat = page(count, mmap.PROT_READ)
-    nm, nat = page(number, mmap.PROT_READ | (mmap.PROT_WRITE if want else 0))
-    if read(nm, nat) not in (1, 2):
-        return 'the number is neither 1 nor 2'
-    if want and read(nm, nat) != want:
-        first = read(cm, cat)
-        time.sleep(1)
-        if not 45 <= (read(cm, cat) - first) & 0xffffffff <= 130:
-            return 'the refreshes are not counted there'
-        # One write of all four bytes.
-        memoryview(nm).cast('I')[nat // 4] = want
-    print('number %d' % read(nm, nat))
-    return None
+    cm = nm = None
+    try:
+        count = number = None
+        in_code = out_of_data = False
+        for gap in TEXT_GAPS:
+            offset = names['_stext'][0] - gap - ram['Kernel code'][0]
+            begin, end = names[NAME][0] - offset, names[NAME][0] - offset + 4 * WORDS
+            if not ram['Kernel code'][0] <= begin < end <= ram['Kernel code'][1]:
+                continue
+            in_code = True
+            words = []
+            for place in range(begin, end, 4):
+                m, at = page(place, mmap.PROT_READ)
+                try:
+                    words.append(read(m, at))
+                finally:
+                    m.close()
+            found = places(words, names[NAME][0])
+            if not found:
+                continue
+            cand_count, cand_number = [a - offset for a in found]
+            if all(not (p & 3) and ram['Kernel data'][0] <= p <= ram['Kernel data'][1] - 4
+                   for p in (cand_count, cand_number)):
+                count, number = cand_count, cand_number
+                break
+            out_of_data = True
+        if count is None:
+            if out_of_data:
+                return 'not in the kernel\'s data'
+            if in_code:
+                return 'another driver'
+            return 'the driver is not where it should be'
+        cm, cat = page(count, mmap.PROT_READ)
+        nm, nat = page(number, mmap.PROT_READ | (mmap.PROT_WRITE if want else 0))
+        if read(nm, nat) not in (1, 2):
+            return 'the number is neither 1 nor 2'
+        if want and read(nm, nat) != want:
+            first = read(cm, cat)
+            sleep(1)
+            # Covers 48-165 Hz panels (including 144 Hz C4 / 165 Hz G5).
+            if not 45 <= (read(cm, cat) - first) & 0xffffffff <= 175:
+                return 'the refreshes are not counted there'
+            # One write of all four bytes.
+            memoryview(nm).cast('I')[nat // 4] = want
+        print('number %d' % read(nm, nat))
+        return None
+    finally:
+        if cm is not None:
+            cm.close()
+        if nm is not None:
+            nm.close()
+        os.close(fd)
 
 
 if __name__ == '__main__':

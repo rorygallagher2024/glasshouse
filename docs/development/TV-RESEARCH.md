@@ -6895,15 +6895,34 @@ them were changed in memory or under `/run`, so a restart puts them back.
   each costs is on the [120 frames a second](../120hz.md) page.
 - On the B8, Pelagia moved the same way got about 40 a second over the radio
   screen, so 120 is out of its reach though the driver allows it.
-- On an OLED65C45LA (webOS 11.2.0, firmware 43.21.96, Linux 6.12.44-352),
-  `FBDEV_SyncWithVsync` is still in `/proc/kallsyms` and `Kernel code`/`Kernel
-  data` in `/proc/iomem`, and `/proc/lg/fbdev/fb0/flip_cnt` and `osd_irq` work,
-  but `/dev/mem` and `/dev/kmem` do not exist, so the kernel-memory divider
-  patch is not available there. `/proc/lg/fbdev/chip/diag` reports `vsync_clk:
-  120Hz`, `disp.path: bosd`, and `fb0` `1920x1080`, and neither
-  `/proc/lg/fbdev/` nor its `chip` / `drm-helper` subdirectories expose a
-  refresh-divider knob (`syncctrl` toggles VSync itself; `vsync_debug` and
-  `fps_mon` are debug monitors).
+- On an OLED65C45LA (webOS 11.2.0, firmware 43.21.96, Linux 6.12.44-352,
+  Weston 10, Chromium 132), `/dev/mem` and `/dev/kmem` are absent
+  (`memory_open`'s `devlist` has null entries for minors 1 and 2), but
+  `/dev/lg/sys0` (`SYS_Mmap`, `remap_pfn_range` with cached `vm_page_prot`) maps
+  physical kernel memory without range checks, and `ekp=on` does not protect the
+  divider in `.data`. `/proc/iomem`'s `Kernel code` starts at `_stext` (no
+  4096-byte page gap as on Linux 5.4). `FBDEV_SyncWithVsync` matches the same
+  ARM64 pattern, and writing `1` to the divider doubles `drmWaitVBlank`
+  immediately (`49.96` → `99.92` Hz at 100 Hz `osd_irq`).
+- `lg1k_connector_get_modes` exposes hardcoded 60.000 Hz modes, and
+  `libweston-10`'s `weston_output_finish_frame` schedules each repaint at
+  `stamp + 16.667 ms - repaint-window` (default 7 ms → `stamp + 9.67 ms`,
+  capping flips at 50/60 fps even with divider 1) and skips ahead by 16.667 ms
+  if `next_repaint - now < -1 ms`. Setting `repaint-window=16` under `[core]` in
+  a `/run` copy of `weston.ini`, loaded via a `/run` copy of
+  `/usr/bin/surface-manager.sh` and a systemd drop-in for
+  `surface-manager-daemon.service`, unlocks 1:1 flips with `osd_irq`: Pelagia,
+  Tesseract and Fireworks reached 119.9 fps at 120 Hz `osd_irq` (Pelagia
+  119.5 fps at `repaint-window=15`; all three 99.9–100.0 fps at 100 Hz
+  `osd_irq`). `QT_QPA_UPDATE_IDLE_TIME=0` is not needed there.
+- `WebAppMgr` (Chromium 132, Ozone Wayland) stays running across a
+  `surface-manager-daemon` restart and caps web pages (JS
+  `requestAnimationFrame` and CSS `@keyframes`) at 60 fps (`59.2`–`59.6` fps)
+  with divider 1 and `repaint-window=16` until `--disable-frame-rate-limit` is
+  added to `WAM_EXTRA_FLAGS`; with it, a `transform: translate3d` page reached
+  112.8 fps (58–61 flips per 0.5 s steady-state, `rAF` ~551 Hz) and a CSS
+  `@keyframes` animation 117.3 fps (adding `--disable-gpu-vsync` gave no gain:
+  108.0–113.1 fps).
 
 ### 60 instead of 50
 
