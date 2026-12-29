@@ -6,7 +6,7 @@ Back to the [TV research index](../TV-RESEARCH.md).
 
 ## Node ecdhCurve limits on webOS TVs (OLED48C11LB, webOS 6.5.3)
 
-The [tv-specs](tv-specs/index.md) table documents the node version per webOS
+The [tv-specs](../tv-specs/index.md) table documents the node version per webOS
 series. It lists node 12.x for C1 and G1. This C1 runs node v8.12.0 on
 webOS 6.5.3, firmware 03.53.45. The observation differs from the table.
 
@@ -154,7 +154,7 @@ block switched off for it.
 ## What works on webOS 2.2.3 (55EG910V-ZB, firmware 04.06.75)
 
 Measured on 25 December 2026. The hardware is on its
-[own page](tv-specs/eg910v.md).
+[own page](../tv-specs/eg910v.md).
 
 **Web engine (WebKit 538.2)**
 
