@@ -5689,5 +5689,6 @@
  "srv.ha.tokenForUnchecked": {"from": "Enter the token too when you switch the certificate check off.", "text": "Při vypnutí ověřování certifikátu zadejte také token."},
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Odpovězte na otázku na televizi a zkuste to znovu."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Posílat hlasové požadavky do tohoto Home Assistant?"},
- "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "Adresa {address} je nová. Odesílá se na ni to, co řeknete s tlačítkem mikrofonu, povolte ji jen pokud jste ji nastavili vy."}
+ "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "Adresa {address} je nová. Odesílá se na ni to, co řeknete s tlačítkem mikrofonu, povolte ji jen pokud jste ji nastavili vy."},
+ "srv.home.jellyfinBadKey": {"from": "the API key isn’t valid: copy it exactly as the server shows it", "text": "klíč API není platný: zkopírujte jej přesně tak, jak jej zobrazuje server"}
 }

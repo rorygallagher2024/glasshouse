@@ -5574,5 +5574,6 @@
  "srv.ha.tokenForUnchecked": {"from": "Enter the token too when you switch the certificate check off.", "text": "Hãy nhập cả token khi bạn tắt kiểm tra chứng chỉ."},
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Hãy trả lời câu hỏi trên TV rồi thử lại."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Gửi yêu cầu bằng giọng nói đến Home Assistant này?"},
- "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} là địa chỉ mới. Những gì bạn nói với nút micrô sẽ được gửi đến đó, chỉ cho phép nếu chính bạn đã thiết lập."}
+ "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} là địa chỉ mới. Những gì bạn nói với nút micrô sẽ được gửi đến đó, chỉ cho phép nếu chính bạn đã thiết lập."},
+ "srv.home.jellyfinBadKey": {"from": "the API key isn’t valid: copy it exactly as the server shows it", "text": "khóa API không hợp lệ: hãy sao chép chính xác như máy chủ hiển thị"}
 }

@@ -5689,5 +5689,6 @@
  "srv.ha.tokenForUnchecked": {"from": "Enter the token too when you switch the certificate check off.", "text": "Sertifika denetimini kapatırken belirteci de girin."},
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "TV'deki soruyu yanıtlayıp yeniden deneyin."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Sesli istekler bu Home Assistant'a gönderilsin mi?"},
- "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} yeni. Mikrofon düğmesiyle söyledikleriniz oraya gider; yalnızca siz ayarladıysanız izin verin."}
+ "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} yeni. Mikrofon düğmesiyle söyledikleriniz oraya gider; yalnızca siz ayarladıysanız izin verin."},
+ "srv.home.jellyfinBadKey": {"from": "the API key isn’t valid: copy it exactly as the server shows it", "text": "API anahtarı geçerli değil: sunucunun gösterdiği gibi tam olarak kopyalayın"}
 }
