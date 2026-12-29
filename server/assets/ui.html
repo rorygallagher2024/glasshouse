@@ -3281,12 +3281,12 @@
     <div class="pv-note" id="ps-keep" hidden></div>
   </div>
 
-  <details class="pv-d" id="pv-adv" ontoggle="if(this.open) loadLocalCheck()">
+  <details class="pv-d" id="pv-adv">
   <summary><span data-t="tab.advanced">Advanced</span></summary>
 
   <div class="pv-ab">
     <div class="pv-h" data-t="pv.adblock">Ad &amp; telemetry blocker</div>
-    <div class="hm-grid hm-grid-3" id="ab-cards">
+    <div class="hm-grid hm-grid-3 pv-cards" id="ab-cards">
       <button type="button" class="ss-card" id="ab-off" onclick="setAdBlockMode('off')">&mdash;</button>
       <button type="button" class="ss-card" id="ab-ads" onclick="setAdBlockMode('ads')">&mdash;</button>
       <button type="button" class="ss-card" id="ab-full" onclick="setAdBlockMode('full')">&mdash;</button>
@@ -3345,37 +3345,6 @@
   <input type="file" id="abc-file" accept=".txt,.hosts,text/plain" hidden onchange="uploadCustomHosts(this)">
   <div class="sub" id="abc-detail" role="status" aria-live="polite"></div>
   </details>
-
-  <section class="pv-ab" id="local-check-box" aria-labelledby="local-check-title">
-    <div class="pv-h" id="local-check-title" data-t="pv.connectivity.title">Internet connection</div>
-    <div class="pv-sub" data-t="pv.connectivity.intro">AirPlay may refuse to connect if your router blocks internet access for the TV. Glasshouse can make webOS think the TV is online. Your router settings stay the same.</div>
-    <div class="pv-note" id="local-check-dns-only" hidden data-t="pv.connectivity.dnsOnly">This TV’s config lists DNS-only checks, though some firmware still sends an HTTP check. If AirPlay won’t connect, make sure your router answers DNS lookups or use Simulate internet access.</div>
-    <div class="hm-grid hm-grid-3" id="local-check-modes" role="group" aria-label="Internet check mode" data-t-aria-label="pv.connectivity.mode">
-      <button type="button" class="ss-card" id="local-check-lg" disabled onclick="loadLocalCheck(false)"></button>
-      <button type="button" class="ss-card" id="local-check-custom" disabled onclick="editCustom()" aria-controls="custom-box"></button>
-      <button type="button" class="ss-card" id="local-check-sim" disabled onclick="loadLocalCheck(true)"></button>
-    </div>
-    <div id="custom-box" hidden>
-      <label class="pv-h" for="custom-url" data-t="pv.customCheck.label">Connectivity check URL</label>
-      <div class="pv-sub" id="custom-help" data-t="pv.customCheck.help">Enter a public HTTPS URL without credentials or query parameters. The TV sends a HEAD request and accepts 2xx responses. Redirects are not followed.</div>
-      <form class="toast-form" style="flex-wrap:wrap" onsubmit="event.preventDefault();submitCustom(false)">
-        <input id="custom-url" type="text" inputmode="url" required maxlength="1024" translate="no" placeholder="https://…" aria-describedby="custom-help" autocomplete="off" spellcheck="false" style="flex:1 1 240px;min-width:0" oninput="q('custom-box').dataset.edit='yes';q('custom-cancel').hidden=false;customResult(null)">
-        <button id="custom-test" type="submit" data-t="pv.customCheck.test">Test URL</button>
-        <button id="custom-apply" type="button" onclick="submitCustom(true)" data-t="pv.customCheck.apply">Enable</button>
-        <button id="custom-cancel" type="button" onclick="cancelCustom()" data-t="pv.customCheck.cancel">Cancel</button>
-      </form>
-      <div id="custom-current" class="pv-sub" style="overflow-wrap:anywhere" hidden></div>
-      <div id="custom-result" class="pv-sub" role="status"></div>
-    </div>
-    <div class="pv-note" id="custom-dns-warning" hidden data-t="pv.customCheck.note">The TV still needs a DNS response for the LG test domain. A DNS blocker may be preventing the check.</div>
-    <div class="pv-note" id="local-check-dns-warning" hidden data-t="pv.connectivity.dnsWarning">If Pi-hole or another DNS filter blocks lgtvonline.lge.com, allow DNS lookups for this domain so simulation can work. You can keep internet access blocked on your router.</div>
-    <div id="local-check-row" aria-live="polite"></div>
-    <details class="pv-d" id="local-check-details" ontoggle="refreshConnectionDetails()">
-      <summary><span data-t="pv.connectivity.details">Test details</span><span class="cur" translate="no">ConnMan</span></summary>
-      <div id="local-check-info"></div>
-      <div id="local-check-service"></div>
-    </details>
-  </section>
 
   <details class="pv-d pv-adid-sec">
     <summary><span data-t="pv.adid">Advertising identifier</span> <span class="cur" id="pv-adid-cur"></span></summary>
@@ -4167,6 +4136,36 @@
         <div class="prot-status"><button type="button" class="pill idle" id="ntp-toggle" onclick="toggleNtp()">&mdash;</button></div>
       </div>
     </div>
+
+    <details class="pv-d" id="local-check-box" ontoggle="if(this.open) loadLocalCheck()">
+      <summary><span id="local-check-title" data-t="pv.connectivity.title">Internet connection</span> <span class="cur" id="local-check-summary"></span></summary>
+      <div class="pv-sub" data-t="pv.connectivity.intro">webOS checks an LG server to decide whether the TV is online. If your router blocks the TV from the internet, some apps and local features such as AirPlay can stop working. Choose how that check works here, without changing your router.</div>
+      <div class="pv-note" id="local-check-dns-only" hidden data-t="pv.connectivity.dnsOnly">This TV normally checks only that lgtvonline.lge.com resolves via DNS, without loading a web page. If your apps already work with internet access blocked, you can leave this on LG check. Some firmware still sends a web check after a reboot, where Simulate internet access can help.</div>
+      <div class="hm-grid hm-grid-3 pv-cards" id="local-check-modes" role="group" aria-label="Internet check mode" data-t-aria-label="pv.connectivity.mode">
+        <button type="button" class="ss-card" id="local-check-lg" disabled onclick="loadLocalCheck(false)"></button>
+        <button type="button" class="ss-card" id="local-check-custom" disabled onclick="editCustom()" aria-controls="custom-box"></button>
+        <button type="button" class="ss-card" id="local-check-sim" disabled onclick="loadLocalCheck(true)"></button>
+      </div>
+      <div id="custom-box" hidden>
+        <label class="prot-title" for="custom-url" data-t="pv.customCheck.label">Connectivity check URL</label>
+        <div class="pv-sub" id="custom-help" data-t="pv.customCheck.help">Enter a public HTTPS URL without credentials or query parameters. The TV sends a HEAD request and accepts 2xx responses. Redirects are not followed.</div>
+        <form class="toast-form" onsubmit="event.preventDefault();submitCustom(false)">
+          <input id="custom-url" type="text" inputmode="url" required maxlength="1024" translate="no" placeholder="https://…" aria-describedby="custom-help" autocomplete="off" spellcheck="false" oninput="q('custom-box').dataset.edit='yes';q('custom-cancel').hidden=false;customResult(null)">
+          <button id="custom-test" type="submit" data-t="pv.customCheck.test">Test URL</button>
+          <button id="custom-apply" type="button" onclick="submitCustom(true)" data-t="pv.customCheck.apply">Enable</button>
+          <button id="custom-cancel" type="button" onclick="cancelCustom()" data-t="pv.customCheck.cancel">Cancel</button>
+        </form>
+        <div id="custom-current" class="pv-sub" hidden></div>
+        <div id="custom-result" class="pv-sub" role="status"></div>
+      </div>
+      <div class="pv-note" id="custom-dns-warning" hidden data-t="pv.customCheck.note">The TV still needs a DNS response for the LG test domain. A DNS blocker may be preventing the check.</div>
+      <div class="pv-note" id="local-check-dns-warning" hidden data-t="pv.connectivity.dnsWarning">If Pi-hole or another DNS filter blocks lgtvonline.lge.com, allow DNS lookups for this domain so simulation can work. You can keep internet access blocked on your router.</div>
+      <div id="local-check-row" aria-live="polite"></div>
+      <div class="pv-adid-rows" id="local-check-details">
+        <div id="local-check-info"></div>
+        <div id="local-check-service"></div>
+      </div>
+    </details>
 
     <div id="srv-touchpad" hidden>
     <div class="pv-g" data-t="rp.touchpad">Touchpad</div>

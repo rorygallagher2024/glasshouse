@@ -10123,8 +10123,14 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
       }
       await route.fulfill({ json: state });
     });
-    await page.goto(base + '/?tab=privacy&lang=' + lang);
-    await page.locator('#pv-adv > summary').click();
+    await page.route('**/api/setup', async route => {
+      const setup = await (await route.fetch()).json();
+      await route.fulfill({ json: Object.assign(setup, { ok: true, writable: true }) });
+    });
+    await page.goto(base + '/?tab=server&open=advanced&lang=' + lang);
+    assert(!await page.locator('#local-check-box').evaluate(el => el.open), 'Internet connection should start collapsed');
+    await page.locator('#local-check-summary').filter({ hasText: /\S/ }).waitFor();
+    await page.locator('#local-check-box > summary').click();
     await page.waitForSelector('#local-check-lg.on');
     await page.locator('#local-check-custom').click();
     await page.waitForSelector('#local-check-custom.on');
@@ -10132,7 +10138,6 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
     await page.locator('#custom-test').click();
     await page.locator('#custom-result').filter({ hasText: '301' }).waitFor();
     assert.deepStrictEqual(writes.shift(), { testUrl: site });
-    await page.locator('#local-check-details summary').click();
     await page.locator('#local-check-info').filter({ hasText: 'HTTP 204' }).waitFor();
     await page.locator('#local-check-service').filter({ hasText: '0.0.0.0' }).waitFor();
     await page.locator('#local-check-sim').click();
@@ -10142,6 +10147,10 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
     Object.assign(state, { last: false, network: { state: 'online', http: null, internet: true } });
     await page.evaluate(() => loadLocalCheck());
     assert(!/OK/.test(await page.locator('#local-check-result').innerText()), 'online without a local response is not confirmed');
+    state.dnsOnly = true;
+    await page.evaluate(() => loadLocalCheck());
+    assert(/OK/.test(await page.locator('#local-check-result').innerText()), 'DNS-only TV with online status shows simulation ready');
+    state.dnsOnly = false;
     state.last = true;
     await page.evaluate(() => loadLocalCheck());
     assert(/OK/.test(await page.locator('#local-check-result').innerText()), 'general internet status can confirm a local response');
@@ -10158,7 +10167,7 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
     assert(await page.locator('#local-check-dns-warning').isVisible());
     assert(!/OK/.test(await page.locator('#local-check-result').innerText()));
     Object.assign(state, { dnsIssue: false, error: '', ready: true, last: true, network: { state: 'online', http: true } });
-    await page.goto(base + '/assets/dashboard.html?tab=privacy&lang=' + lang);
+    await page.goto(base + '/assets/dashboard.html?tab=settings&lang=' + lang);
     const select = async act => {
       await page.waitForFunction(a => rows.some(r => r.act === a), act);
       await page.evaluate(a => { sel = rows.findIndex(r => r.act === a); render(); }, act);
@@ -10194,8 +10203,7 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
     state.supported = false;
     await page.evaluate(() => refreshTvCheck());
     assert(!await page.evaluate(() => rows.some(r => r.tvCheck)));
-    await page.goto(base + '/?tab=privacy&lang=' + lang);
-    await page.locator('#pv-adv > summary').click();
+    await page.goto(base + '/?tab=server&open=advanced&lang=' + lang);
     await page.waitForSelector('#local-check-box[hidden]', { state: 'attached' });
     assert(!await page.locator('#local-check-box').isVisible());
     assert.strictEqual(writes.length, 0);

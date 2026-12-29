@@ -2200,7 +2200,6 @@
  "pv.connectivity.checkError": {"text": "Không thể bắt đầu kiểm tra.", "from": "Could not start the check."},
  "pv.connectivity.checking": {"text": "Đang kiểm tra…", "from": "Checking…"},
  "pv.connectivity.configuration": {"text": "Đang thiết lập…", "from": "Configuring…"},
- "pv.connectivity.details": {"text": "Chi tiết kiểm tra", "from": "Test details"},
  "pv.connectivity.disconnect": {"text": "Đang ngắt kết nối…", "from": "Disconnecting…"},
  "pv.connectivity.dns": {"text": "Máy chủ DNS", "from": "DNS servers"},
  "pv.connectivity.dnsError": {"text": "Không tìm được địa chỉ máy chủ kiểm tra của LG.", "from": "Unable to resolve the LG test address."},

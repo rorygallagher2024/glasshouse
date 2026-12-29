@@ -875,7 +875,6 @@
  "pv.connectivity.checkError": {"text": "Nem sikerült elindítani az ellenőrzést.", "from": "Could not start the check."},
  "pv.connectivity.checking": {"text": "Ellenőrzés…", "from": "Checking…"},
  "pv.connectivity.configuration": {"text": "Beállítás…", "from": "Configuring…"},
- "pv.connectivity.details": {"text": "A teszt részletei", "from": "Test details"},
  "pv.connectivity.disconnect": {"text": "Kapcsolat bontása…", "from": "Disconnecting…"},
  "pv.connectivity.dns": {"text": "DNS-kiszolgálók", "from": "DNS servers"},
  "pv.connectivity.dnsError": {"text": "Nem sikerült lekérni az LG tesztkiszolgálójának címét.", "from": "Unable to resolve the LG test address."},

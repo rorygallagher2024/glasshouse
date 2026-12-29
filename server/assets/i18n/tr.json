@@ -2679,7 +2679,6 @@
  "pv.connectivity.checkError": {"text": "Kontrol başlatılamadı.", "from": "Could not start the check."},
  "pv.connectivity.checking": {"text": "Kontrol ediliyor…", "from": "Checking…"},
  "pv.connectivity.configuration": {"text": "Yapılandırılıyor…", "from": "Configuring…"},
- "pv.connectivity.details": {"text": "Test ayrıntıları", "from": "Test details"},
  "pv.connectivity.disconnect": {"text": "Bağlantı kesiliyor…", "from": "Disconnecting…"},
  "pv.connectivity.dns": {"text": "DNS sunucuları", "from": "DNS servers"},
  "pv.connectivity.dnsError": {"text": "LG test sunucusunun adresi çözümlenemedi.", "from": "Unable to resolve the LG test address."},

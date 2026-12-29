@@ -2203,7 +2203,6 @@
  "pv.connectivity.checkError": {"text": "Det gick inte att starta kontrollen.", "from": "Could not start the check."},
  "pv.connectivity.checking": {"text": "Kontrollerar…", "from": "Checking…"},
  "pv.connectivity.configuration": {"text": "Konfigurerar…", "from": "Configuring…"},
- "pv.connectivity.details": {"text": "Testinformation", "from": "Test details"},
  "pv.connectivity.disconnect": {"text": "Kopplar från…", "from": "Disconnecting…"},
  "pv.connectivity.dns": {"text": "DNS-servrar", "from": "DNS servers"},
  "pv.connectivity.dnsError": {"text": "Det gick inte att hitta adressen till LG:s testserver.", "from": "Unable to resolve the LG test address."},

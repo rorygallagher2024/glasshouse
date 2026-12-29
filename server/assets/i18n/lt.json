@@ -2980,7 +2980,6 @@
  "pv.connectivity.checkError": {"from": "Could not start the check.", "text": "Nepavyko pradėti patikros."},
  "pv.connectivity.checking": {"from": "Checking…", "text": "Tikrinama…"},
  "pv.connectivity.configuration": {"from": "Configuring…", "text": "Konfigūruojama…"},
- "pv.connectivity.details": {"from": "Test details", "text": "Patikros informacija"},
  "pv.connectivity.disconnect": {"from": "Disconnecting…", "text": "Atsijungiama…"},
  "pv.connectivity.dns": {"from": "DNS servers", "text": "DNS serveriai"},
  "pv.connectivity.dnsError": {"from": "Unable to resolve the LG test address.", "text": "Nepavyko išspręsti LG bandomojo adreso."},

@@ -875,7 +875,6 @@
  "pv.connectivity.checkError": {"text": "Не удалось запустить проверку.", "from": "Could not start the check."},
  "pv.connectivity.checking": {"text": "Проверка…", "from": "Checking…"},
  "pv.connectivity.configuration": {"text": "Настройка…", "from": "Configuring…"},
- "pv.connectivity.details": {"text": "Подробности проверки", "from": "Test details"},
  "pv.connectivity.disconnect": {"text": "Отключение…", "from": "Disconnecting…"},
  "pv.connectivity.dns": {"text": "DNS-серверы", "from": "DNS servers"},
  "pv.connectivity.dnsError": {"text": "Не удалось определить адрес тестового сервера LG.", "from": "Unable to resolve the LG test address."},

@@ -11835,10 +11835,6 @@
     "text": "Podešavanje…",
     "from": "Configuring…"
   },
-  "pv.connectivity.details": {
-    "text": "Detalji testa",
-    "from": "Test details"
-  },
   "pv.connectivity.disconnect": {
     "text": "Prekidanje veze…",
     "from": "Disconnecting…"

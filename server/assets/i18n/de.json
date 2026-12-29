@@ -3986,7 +3986,6 @@
  "pv.connectivity.checkError": {"text": "Die Prüfung konnte nicht gestartet werden.", "from": "Could not start the check."},
  "pv.connectivity.checking": {"text": "Wird geprüft…", "from": "Checking…"},
  "pv.connectivity.configuration": {"text": "Wird konfiguriert…", "from": "Configuring…"},
- "pv.connectivity.details": {"text": "Testdetails", "from": "Test details"},
  "pv.connectivity.disconnect": {"text": "Wird getrennt…", "from": "Disconnecting…"},
  "pv.connectivity.dns": {"text": "DNS-Server", "from": "DNS servers"},
  "pv.connectivity.dnsError": {"text": "Die LG-Testadresse konnte nicht aufgelöst werden.", "from": "Unable to resolve the LG test address."},

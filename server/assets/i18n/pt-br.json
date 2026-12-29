@@ -1219,7 +1219,6 @@
  "pv.connectivity.checkError": {"text": "Não foi possível iniciar a verificação.", "from": "Could not start the check."},
  "pv.connectivity.checking": {"text": "Verificando…", "from": "Checking…"},
  "pv.connectivity.configuration": {"text": "Configurando…", "from": "Configuring…"},
- "pv.connectivity.details": {"text": "Detalhes do teste", "from": "Test details"},
  "pv.connectivity.disconnect": {"text": "Desconectando…", "from": "Disconnecting…"},
  "pv.connectivity.dns": {"text": "Servidores DNS", "from": "DNS servers"},
  "pv.connectivity.dnsError": {"text": "Não foi possível obter o endereço do servidor de teste da LG.", "from": "Unable to resolve the LG test address."},
