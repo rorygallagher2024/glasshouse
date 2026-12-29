@@ -352,20 +352,23 @@ step(function (next) {
   }, 'com.webos.surfacemanager');
 });
 
-// 9b. com.webos.service.audio/master/* never touches palmbus (crashes audiod on webOS 7/10).
+// 9b. com.webos.service.audio/* never touches palmbus (crashes audiod on webOS 7/10).
 step(function (next) {
-  var getVol = 'com.webos.service.audio/master/getVolume';
-  var setVol = 'com.webos.service.audio/master/setVolume';
-  luna.call(getVol, {}, function (r1) {
-    assert.strictEqual(r1.via, 'luna-send');
-    assert.strictEqual(busTo(getVol), 0, 'getVolume never touches palmbus');
-    assert.strictEqual(sentTo(getVol), 1, 'getVolume goes straight to luna-send');
-    assert.strictEqual(state().lunaSend[getVol], undefined, 'not recorded in palmbus.json');
-    luna.call(setVol, { volume: 10 }, function (r2) {
-      assert.strictEqual(r2.via, 'luna-send');
-      assert.strictEqual(busTo(setVol), 0, 'setVolume never touches palmbus');
-      assert.strictEqual(sentTo(setVol), 1, 'setVolume goes straight to luna-send');
-      console.log('  ✓ com.webos.service.audio/master/* always goes through luna-send without touching palmbus');
+  var calls = [
+    'com.webos.service.audio/master/getVolume',
+    'com.webos.service.audio/master/setVolume',
+    'com.webos.service.audio/UMI/connect',
+    'com.webos.service.audio/tv/getAudioInputProperty'
+  ];
+  var left = calls.length;
+  calls.forEach(function (uri) {
+    luna.call(uri, {}, function (r) {
+      assert.strictEqual(r.via, 'luna-send', uri);
+      assert.strictEqual(busTo(uri), 0, uri + ' never touches palmbus');
+      assert.strictEqual(sentTo(uri), 1, uri + ' goes straight to luna-send');
+      assert.strictEqual(state().lunaSend[uri], undefined, uri + ' not recorded in palmbus.json');
+      if (--left) return;
+      console.log('  ✓ com.webos.service.audio/* always goes through luna-send without touching palmbus');
       next();
     });
   });
