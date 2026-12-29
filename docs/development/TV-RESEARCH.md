@@ -3931,6 +3931,13 @@ about:blank`) in front.
   1800; the `tvoverlay` layer sets 130 for OLED, and the screen saver came on
   123 s after the blank page opened. Whether a value written there is used
   was not tried on the CX.
+- **C2 (webOS 9.2.2):** `option.screenSaverTimer` is absent (`There is no
+  matched result from DB`). `com.webos.service.nop.screenSaverTimeout` reads
+  `180`, and `screenmanager` queries it once via `config/getConfigs` without
+  `subscribe`. Writing `30` via `com.webos.service.config/setConfigs` returned
+  `returnValue: true` and read back `30`, but with `com.tvweb.dashboard` in
+  front no screen saver started within 40 s either live or after
+  `systemctl restart screenmanager`.
 - **C5:** screenmanager does not read that key (its value there is 180, and
   60 written to it changed nothing, live or after a reboot). It subscribes to
   settings `option.screenSaverTimer`, in minutes, with
@@ -5934,13 +5941,14 @@ Reports collected from the Server tab's compatibility prompts:
 - **webOS 10.2.2 (OLED55CS6LA, `#1871`):** ran 24 hours without issues with 5 fallbacks (`audio/master/getVolume`, `panelcontroller/getPanelUsageTime` and `admanager/getAdid` refused; `tvpower/power/powerOff` and `settings/getSystemSettings` unanswered).
 - **webOS 10.3.0 / 10.3.1 (OLED42C34LA, 65UT81006LA, `#1999`):** worked cleanly on both TVs (`audio/master/getVolume` and `panelcontroller/getPanelUsageTime` refused on both, plus `admanager/getAdid` and `oledepl/getGlobalStressReduction` on C3).
 - **webOS 10.3.1 (OLED55C24LA, `#1874`):** `crashd` logged `audiod__Linux Crash: audiod crashes at location libc.so.6(+0x21ca6)` on the first `com.webos.service.audio/master/getVolume` call over palmbus; `audiod` respawned ~0.5 s later on `tv_speaker`, dropping HDMI ARC.
+- **webOS 10 (OLED65B33LA, firmware 33.31.61, `#2923`):** `com.webos.service.audio/UMI/connect` over palmbus returned `Message status unknown.` when IPTV radio started on Glasshouse Home, leaving optical audio silent after switching to HDMI (`com.webos.service.audiooutput/audio/getStatus` answered `{"returnValue":true,"audio":[]}` while the HDMI input held `MAIN_SOUND`). `lib/luna.js` now routes all `com.webos.service.audio/*` calls through `luna-send` rather than only `master/*`.
 - **webOS 5.6.2 (OLED65CX9LA):** every `com.webos.service.arccontroller/getARCState` over palmbus restarted `arccontroller` (a new bus connection in `ls-monitor`, followed by `terminateARC`), so audiod left HDMI ARC for `tv_speaker` for a few seconds: once per read of the Audio tab, every 8 s while it was open. Through `luna-send` the call is harmless, but answers only with `{"subscribe":true}`; without it nothing comes back. `lib/luna.js` routes it through `luna-send`.
 - **webOS 11.2.0 (55QNED72B6B, `#1869`):** palmbus binding was unavailable on the TV.
 - **webOS 11.2.0 (OLED65C45LA, firmware 43.21.96):** `/usr/lib/nodejs/palmbus.js` (`webos-sysbus.node`, Node v20.12.2) loads, but the legacy two-argument `new Handle(name, public)` constructor was removed (logging `legacy type was called` and throwing an empty `LSErrorWrapper`, which surfaces as `basic_string::_S_construct null not valid`). The one-argument constructor skips `LS2Handle::findMyAppId()` only for `"com.webos.service.jsserver"`, and otherwise looks up the caller's script directory in `fRegisteredServices`, populated by `setAppId()`. `checkCallerScriptPermissions()` checks V8's `StackFrame::GetScriptName()` against `/usr/palm/services/jsservicelauncher/bootstrap-node.js` and `/usr/palm/nodejs/unified_service_server.js` (`SetAppId: Incorrect execution context` outside them). When registered via `vm.runInThisContext` with that filename and opened with `new Handle("")`, `ls-hubd` answered `audio/getVolume` (5 ms), `tvpower/power/getPowerState` (7 ms), `tv.systemproperty/getSystemInfo`, `applicationManager/getForegroundAppInfo`, `applicationManager/running`, `eim/getAllInputStatus`, `mrcu/getConnectionStatus`, and `bluetooth2/device/getStatus` (41–44 ms), while `settings/getSystemSettings` answered `Access denied` (as on webOS 4–10).
 
 - **webOS 11.2.0 (OLED65G33LA, firmware 43.21.71):** the same holds on a G3. `new Handle('', false)` throws `basic_string::_S_construct null not valid`; built inside `vm.runInThisContext` under either `/usr/palm/services/jsservicelauncher/bootstrap-node.js` or `/usr/palm/nodejs/unified_service_server.js`, `new Handle("")` opens and `ls-hubd` answered `tvpower/power/getPowerState`, `tv.systemproperty/getSystemInfo`, `applicationManager/getForegroundAppInfo` and `running`, `eim/getAllInputStatus`, `mrcu/getConnectionStatus` and `bluetooth2/device/getStatus` in 3–8 ms, with `settings/getSystemSettings` again `Access denied`. In `ls-monitor` the connection is an anonymous client on the Node process's own PID (`(null)`, client only), not `com.webos.service.jsserver`, so it does not take a service name or clash with LG's jsserver or `sam`; it holds ordinary client rights, like `luna-send`. `audiod` and `arccontroller` did not restart across the reads. In a separate script with the same unregister code, forcing a call's timeout so `unregister()` runs with the socket still live, 30 times with other descriptors opening beside it, did not abort Node (the `uv__io_stop` assertion seen on a C1 with Node 8 does not reproduce on Node 20), the renewed handle still answered, and an idle handle used no measurable CPU. `lib/palmbus.js` constructs the handle this way when the legacy constructor throws. `settings/getSystemSettings` moves to `luna-send` once refused, as on webOS 4–10; `com.webos.service.audio/master/*` was not tried over palmbus and is never sent that way.
 
-Across webOS 5, 6, 7 and 10, `com.webos.service.audio/master/getVolume` was consistently refused with `Message status unknown.` (and went unanswered on webOS 7.6 and 9.2), because calling `audiod`'s `master/*` endpoint over palmbus segfaults `audiod`. `lib/luna.js` now routes `com.webos.service.audio/master/*` straight through `luna-send` without touching palmbus. `panelcontroller/getPanelUsageTime` and `settings/getSystemSettings` fall back cleanly across webOS 6, 7 and 10.
+Across webOS 5, 6, 7 and 10, `com.webos.service.audio/master/getVolume` was consistently refused with `Message status unknown.` (and went unanswered on webOS 7.6 and 9.2), and on webOS 10 `com.webos.service.audio/UMI/connect` returned the same error (`#2923`), because calling `audiod` over palmbus segfaults `audiod`. `lib/luna.js` now routes all `com.webos.service.audio/*` calls straight through `luna-send` without touching palmbus. `panelcontroller/getPanelUsageTime` and `settings/getSystemSettings` fall back cleanly across webOS 6, 7 and 10.
 
 webOS 7 and 10 were added to `tried` once the only failures on either (`#1868`, `#1874`, `#2088`) were all traced to `master/*`, and a webOS 7.6 TV with the bypass ran cleanly (`#2187`). Three changes that went unanswered on a tried version also go straight to `luna-send`, since a change is not sent a second time and the first would be lost: `preloadmanager/setPreloadPolicy` (webOS 6.5, 7.3, 7.6), `applicationManager/launch` (webOS 7.3) and `tvpower/power/powerOff` (webOS 10.2).
 
@@ -5958,6 +5966,17 @@ held for a moment, as `lib/palmbus.js` does.
 
 What timed the call out there was the server standing still: timers run before
 sockets are read, so an answer that had come was given up.
+
+- `com.webos.service.tvReservationAgent/timer/sleep/add` and `getRemainTime`
+  (C2, webOS 9.2.2, `#2956`): LG's Settings app (`com.palm.app.settings`) arms
+  the sleep timer via `tvReservationAgent/timer/sleep/add` with
+  `{"sleepTimeMinute": "10"}` (`"0"` for off) and reads the countdown with
+  `getRemainTime` (`{"returnValue":true,"sleepTimeMinute":9,"sleepTimeSecond":58}`).
+  Writing `time.sleepTimer` through `com.webos.service.settings/setSystemSettings`
+  returns `returnValue: true` on the C2 without starting any countdown
+  (`getRemainTime` stays at `sleepTimeSecond: 0`), and `add` does not modify
+  `time.sleepTimer`. `lib/timers.js` now uses `tvReservationAgent` first and
+  falls back to `time.sleepTimer` where that service is absent.
 
 ## An ARC receiver's volume in the CEC log (OLED65C44LA, webOS 10.3.1)
 
@@ -6943,6 +6962,11 @@ the clip is gone.
   [#1675](https://github.com/rorygallagher2024/glasshouse/issues/1675); a 28MT49S,
   webOS 3.9.3, [free-my-tv#402](https://github.com/simbasjungles/free-my-tv/issues/402)).
 - A 55EG910V (webOS 2.2.3) is Full HD too and shows a 1920x1080 app whole.
+- A 32LQ630BPSA (webOS 7, 1366x768, `UHD: "false"`, `#2895`) scales 1920x1080
+  apps to fill the screen; asking for `"resolution": "1280x720"` puts overlay
+  apps (Quick Settings, Glasshouse Bar) in the top-left two thirds instead. So
+  `lib/appsize.js` switches non-4K TVs to 1280x720 only on webOS 3 to 6, and
+  removes any stale `app-size` file on webOS 7 and later.
 - **The framebuffer does not tell them apart.** Both have a `virtual_size` of
   `1920,2160` and a 1920x1080 mode in `/sys/class/graphics/fb0`.
 - `com.webos.service.tv.systemproperty/getSystemInfo` with `{"keys":["UHD"]}`

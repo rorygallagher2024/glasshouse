@@ -5597,5 +5597,9 @@
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Responda à pergunta na TV e tente de novo."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Enviar os pedidos de voz para este Home Assistant?"},
  "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} é novo. O que você disser com o botão do microfone vai para lá, então permita só se foi você que configurou."},
- "srv.vpn.noAnswer": {"text": "O GlassTunnel não respondeu. Tente novamente ou reinicie a TV.", "from": "GlassTunnel did not answer. Try again, or restart the TV."}
+ "srv.vpn.noAnswer": {"text": "O GlassTunnel não respondeu. Tente novamente ou reinicie a TV.", "from": "GlassTunnel did not answer. Try again, or restart the TV."},
+  "ss.idleTimer": {"from": "Start after", "text": "Iniciar após"},
+  "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Minutos antes de iniciar o protetor de tela"},
+  "ss.idleTimer.desc": {"from": "How long the TV waits with no activity before starting the screen saver.", "text": "Quanto tempo a TV aguarda sem atividade antes de iniciar o protetor de tela."},
+  "srv.saver.idleTimer.bad": {"from": "Start after takes 3, 10, 20 or 30 minutes", "text": "Iniciar após aceita 3, 10, 20 ou 30 minutos"}
 }

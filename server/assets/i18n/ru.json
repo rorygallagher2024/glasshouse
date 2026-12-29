@@ -5729,5 +5729,9 @@
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Ответьте на вопрос на телевизоре и попробуйте снова."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Отправлять голосовые запросы в этот Home Assistant?"},
  "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "Адрес {address} новый. Туда отправляется то, что вы говорите с кнопкой микрофона, разрешайте, только если вы сами его настроили."},
- "srv.vpn.noAnswer": {"text": "GlassTunnel не отвечает. Попробуйте ещё раз или перезагрузите телевизор.", "from": "GlassTunnel did not answer. Try again, or restart the TV."}
+ "srv.vpn.noAnswer": {"text": "GlassTunnel не отвечает. Попробуйте ещё раз или перезагрузите телевизор.", "from": "GlassTunnel did not answer. Try again, or restart the TV."},
+  "ss.idleTimer": {"from": "Start after", "text": "Запуск через"},
+  "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Минуты до запуска заставки"},
+  "ss.idleTimer.desc": {"from": "How long the TV waits with no activity before starting the screen saver.", "text": "Сколько телевизор ждёт бездействия перед запуском заставки."},
+  "srv.saver.idleTimer.bad": {"from": "Start after takes 3, 10, 20 or 30 minutes", "text": "Запуск через принимает 3, 10, 20 или 30 минут"}
 }

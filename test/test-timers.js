@@ -94,4 +94,59 @@ console.log('  ✓ an input already chosen is kept');
 });
 console.log('  ✓ bad times, days and timers are refused');
 
+// Sleep timer: tvReservationAgent/timer/sleep/add + getRemainTime, with settingsservice fallback.
+assert.strictEqual(timers.sleepFromRemain({ returnValue: true, sleepTimeSecond: 0 }), 'off');
+assert.strictEqual(timers.sleepFromRemain({ returnValue: true, sleepTimeMinute: 0, sleepTimeSecond: 0 }), 'off');
+assert.strictEqual(timers.sleepFromRemain({ returnValue: true, sleepTimeMinute: 0, sleepTimeSecond: 45 }), '10');
+assert.strictEqual(timers.sleepFromRemain({ returnValue: true, sleepTimeMinute: 9, sleepTimeSecond: 58 }), '10');
+assert.strictEqual(timers.sleepFromRemain({ returnValue: true, sleepTimeMinute: 28, sleepTimeSecond: 0 }), '30');
+assert.strictEqual(timers.sleepFromRemain({ returnValue: true, sleepTimeMinute: 59, sleepTimeSecond: 59 }), '60');
+assert.strictEqual(timers.sleepFromRemain({ returnValue: true, sleepTimeMinute: 180, sleepTimeSecond: 0 }), '120');
+assert.strictEqual(timers.sleepFromRemain({ returnValue: false }), null);
+assert.strictEqual(timers.sleepFromRemain(null), null);
+
+var sleepCalls = [];
+function sleepLuna(agentOk, remainReply, fallbackVal) {
+  sleepCalls = [];
+  return function (uri, params, cb) {
+    sleepCalls.push({ uri: uri, params: params });
+    if (uri === timers.SLEEP_ADD) return cb({ returnValue: !!agentOk });
+    if (uri === timers.SLEEP_REMAIN) return cb(remainReply);
+    if (/getSystemSettings$/.test(uri)) return cb({ returnValue: true, settings: { sleepTimer: fallbackVal || 'off' } });
+    if (/setSystemSettings$/.test(uri)) return cb({ returnValue: true });
+    cb({ returnValue: false });
+  };
+}
+
+timers.setSleepTimer(sleepLuna(true), '30', function (r) { assert.strictEqual(r.ok, true); });
+assert.deepEqual(sleepCalls, [{ uri: timers.SLEEP_ADD, params: { sleepTimeMinute: '30' } }]);
+
+timers.setSleepTimer(sleepLuna(true), 'off', function (r) { assert.strictEqual(r.ok, true); });
+assert.deepEqual(sleepCalls, [{ uri: timers.SLEEP_ADD, params: { sleepTimeMinute: '0' } }]);
+
+timers.setSleepTimer(sleepLuna(false), '60', function (r) { assert.strictEqual(r.ok, true); });
+assert.deepEqual(sleepCalls, [
+  { uri: timers.SLEEP_ADD, params: { sleepTimeMinute: '60' } },
+  { uri: 'com.webos.service.settings/setSystemSettings', params: { category: 'time', settings: { sleepTimer: '60' } } }
+]);
+
+timers.setSleepTimer(sleepLuna(true), '15', function (r) {
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(sleepCalls.length, 0);
+});
+
+timers.getSleepTimer(sleepLuna(true, { returnValue: true, sleepTimeMinute: 29, sleepTimeSecond: 40 }), null, function (v) {
+  assert.strictEqual(v, '30');
+  assert.strictEqual(sleepCalls.length, 1);
+});
+timers.getSleepTimer(sleepLuna(false, { returnValue: false }, '60'), null, function (v) {
+  assert.strictEqual(v, '60');
+  assert.strictEqual(sleepCalls.length, 2);
+});
+timers.getSleepTimer(sleepLuna(false, { returnValue: false }), { sleepTimer: '90' }, function (v) {
+  assert.strictEqual(v, '90');
+  assert.strictEqual(sleepCalls.length, 1, 'uses pre-read fallback settings without another Luna call');
+});
+console.log('  ✓ sleep timer uses tvReservationAgent with settingsservice fallback');
+
 console.log('ALL test-timers.js assertions passed!\n');

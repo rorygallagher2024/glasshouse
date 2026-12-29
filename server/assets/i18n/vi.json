@@ -5591,5 +5591,9 @@
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Hãy trả lời câu hỏi trên TV rồi thử lại."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Gửi yêu cầu bằng giọng nói đến Home Assistant này?"},
  "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} là địa chỉ mới. Những gì bạn nói với nút micrô sẽ được gửi đến đó, chỉ cho phép nếu chính bạn đã thiết lập."},
- "srv.vpn.noAnswer": {"text": "GlassTunnel không phản hồi. Hãy thử lại hoặc khởi động lại TV.", "from": "GlassTunnel did not answer. Try again, or restart the TV."}
+ "srv.vpn.noAnswer": {"text": "GlassTunnel không phản hồi. Hãy thử lại hoặc khởi động lại TV.", "from": "GlassTunnel did not answer. Try again, or restart the TV."},
+  "ss.idleTimer": {"from": "Start after", "text": "Bắt đầu sau"},
+  "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Số phút trước khi trình bảo vệ màn hình bắt đầu"},
+  "ss.idleTimer.desc": {"from": "How long the TV waits with no activity before starting the screen saver.", "text": "Thời gian TV chờ không có hoạt động trước khi bật trình bảo vệ màn hình."},
+  "srv.saver.idleTimer.bad": {"from": "Start after takes 3, 10, 20 or 30 minutes", "text": "Bắt đầu sau chỉ nhận 3, 10, 20 hoặc 30 phút"}
 }

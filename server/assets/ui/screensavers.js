@@ -283,6 +283,7 @@ async function loadScreensavers() {
     : d.slowSwitch ? t('ss.slowSwitch', 'On this TV, switching to or from the LG default takes about a minute, and the screen goes dark while it does.') : '');
   // Only while LG's updates are allowed, and one of ours is there to lose.
   q('ss-updates').hidden = d.tvUpdatesBlocked !== false || d.current === 'stock' || !d.writable;
+  renderSsIdleTimer(d);
   renderSsPowerOff(d);
   loadSsNowPlaying();
   ssWritable = d.writable;
@@ -1475,6 +1476,36 @@ async function ssPoolSelectAll(selectAll) {
   const ids = selectAll ? candidates.map(m => m.id) : [];
   await sendCommand('screensaverRandomPool', ids);
   loadScreensavers();
+}
+
+/*
+ * Start after: LG's idle screen saver timer on webOS 10+ (3, 10, 20 or 30 min).
+ * Hidden where the TV does not expose option.screenSaverTimer.
+ */
+function renderSsIdleTimer(d) {
+  const row = q('ss-idle-row'), sel = q('ss-idle-timer');
+  if (!row || !sel) return;
+  const n = d.idleTimerMinutes;
+  const choices = Array.isArray(d.idleTimerChoices) && d.idleTimerChoices.length ? d.idleTimerChoices : null;
+  row.hidden = !(n > 0 && choices);
+  if (row.hidden) return;
+  const list = choices.includes(n) ? choices : choices.concat(n).sort((x, y) => x - y);
+  const html = list.map(m => '<option value="' + m + '"' + (m === n ? ' selected' : '') + '>' +
+    esc(t('ctl.sleep.minutes', '{n} min', { n: m })) + '</option>').join('');
+  if (sel.innerHTML !== html) sel.innerHTML = html;
+  sel.value = String(n);
+  sel.disabled = !d.writable;
+}
+
+async function saveSsIdleTimer() {
+  const sel = q('ss-idle-timer');
+  sel.disabled = true;
+  try {
+    await sendCommand('screensaverIdleTimer', sel.value);
+  } finally {
+    sel.disabled = false;
+    loadScreensavers();
+  }
 }
 
 /*

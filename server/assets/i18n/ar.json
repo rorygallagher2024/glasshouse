@@ -5597,5 +5597,9 @@
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "أجب عن السؤال على التلفاز ثم حاول مرة أخرى."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "هل تريد إرسال الطلبات الصوتية إلى Home Assistant هذا؟"},
  "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "العنوان {address} جديد. ما تقوله بزر الميكروفون يُرسل إليه، فلا تسمح بذلك إلا إذا كنت أنت من أعدّه."},
- "srv.vpn.noAnswer": {"text": "لا يستجيب GlassTunnel. حاول مرة أخرى أو أعد تشغيل التلفاز.", "from": "GlassTunnel did not answer. Try again, or restart the TV."}
+ "srv.vpn.noAnswer": {"text": "لا يستجيب GlassTunnel. حاول مرة أخرى أو أعد تشغيل التلفاز.", "from": "GlassTunnel did not answer. Try again, or restart the TV."},
+  "ss.idleTimer": {"from": "Start after", "text": "البدء بعد"},
+  "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "الدقائق قبل بدء شاشة التوقف"},
+  "ss.idleTimer.desc": {"from": "How long the TV waits with no activity before starting the screen saver.", "text": "المدة التي ينتظرها التلفاز دون نشاط قبل تشغيل شاشة التوقف."},
+  "srv.saver.idleTimer.bad": {"from": "Start after takes 3, 10, 20 or 30 minutes", "text": "تقبل ميزة البدء بعد 3 أو 10 أو 20 أو 30 دقيقة"}
 }
