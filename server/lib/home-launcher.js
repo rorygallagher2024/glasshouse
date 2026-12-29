@@ -658,7 +658,7 @@ function unpackIpk(file, into, cb) {
 function readAppinfo(root) {
   var raw = null;
   try { raw = fs.readFileSync(path.join(root, 'appinfo.json'), 'utf8'); } catch (e) { return null; }
-  try { return JSON.parse(raw.replace(/^﻿/, '')) || {}; } catch (e) { return {}; }
+  try { return JSON.parse(raw.replace(/^\ufeff/, '')) || {}; } catch (e) { return {}; }
 }
 
 function readHead(file) {
@@ -704,7 +704,7 @@ function kindOf(head) {
   if (head.length >= 4 && head.readUInt32LE(0) === 0x04034b50) return 'zip';
   // A zip with nothing in it: the end record alone.
   if (head.length >= 4 && head.readUInt32LE(0) === 0x06054b50) return 'zip';
-  if (/^(﻿)?\s*</.test(head.toString('utf8'))) return 'html';
+  if (/^(\ufeff)?\s*</.test(head.toString('utf8'))) return 'html';
   return null;
 }
 
@@ -841,7 +841,7 @@ function withKit(html, accent) {
   if (head) return html.slice(0, head.index + head[0].length) + tags + html.slice(head.index + head[0].length);
   var top = /<html(\s[^>]*)?>/i.exec(html);
   if (top) return html.slice(0, top.index + top[0].length) + tags + html.slice(top.index + top[0].length);
-  var doctype = /^(﻿)?\s*<!doctype[^>]*>/i.exec(html);
+  var doctype = /^(\ufeff)?\s*<!doctype[^>]*>/i.exec(html);
   if (doctype) return doctype[0] + tags + html.slice(doctype[0].length);
   return tags + html;
 }

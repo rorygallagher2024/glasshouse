@@ -61,7 +61,7 @@ function after(ids, id, steps) {
 function press() {
   var ids = ticked();
   if (!luna || !control || !config.allowControl) return;
-  if (ids.length < 2) return toastFn(msg('srv.soundKey.pick', 'Tick at least two sound outputs on Glasshouse’s Remote tab first.'));
+  if (ids.length < 2) return toastFn(msg('srv.soundKey.pick', 'Tick at least two sound outputs on Glasshouse\u2019s Remote tab first.'));
   if (busy) {
     if (!target) { waiting++; return; }
     target = after(ids, target, 1);
