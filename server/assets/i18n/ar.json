@@ -994,7 +994,6 @@
  "pv.connectivity.checkError": {"text": "تعذّر بدء الفحص.", "from": "Could not start the check."},
  "pv.connectivity.checking": {"text": "جارٍ الفحص…", "from": "Checking…"},
  "pv.connectivity.configuration": {"text": "جارٍ الإعداد…", "from": "Configuring…"},
- "pv.connectivity.details": {"text": "تفاصيل الفحص", "from": "Test details"},
  "pv.connectivity.disconnect": {"text": "جارٍ قطع الاتصال…", "from": "Disconnecting…"},
  "pv.connectivity.dns": {"text": "خوادم DNS", "from": "DNS servers"},
  "pv.connectivity.dnsError": {"text": "تعذّر تحديد عنوان خادم الفحص الخاص بشركة LG.", "from": "Unable to resolve the LG test address."},

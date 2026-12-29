@@ -10125,6 +10125,9 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
     });
     await page.goto(base + '/?tab=privacy&lang=' + lang);
     await page.locator('#pv-adv > summary').click();
+    assert(!await page.locator('#local-check-box').evaluate(el => el.open), 'Internet connection should start collapsed');
+    await page.locator('#local-check-summary').filter({ hasText: /\S/ }).waitFor();
+    await page.locator('#local-check-box > summary').click();
     await page.waitForSelector('#local-check-lg.on');
     await page.locator('#local-check-custom').click();
     await page.waitForSelector('#local-check-custom.on');
@@ -10132,7 +10135,6 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
     await page.locator('#custom-test').click();
     await page.locator('#custom-result').filter({ hasText: '301' }).waitFor();
     assert.deepStrictEqual(writes.shift(), { testUrl: site });
-    await page.locator('#local-check-details summary').click();
     await page.locator('#local-check-info').filter({ hasText: 'HTTP 204' }).waitFor();
     await page.locator('#local-check-service').filter({ hasText: '0.0.0.0' }).waitFor();
     await page.locator('#local-check-sim').click();

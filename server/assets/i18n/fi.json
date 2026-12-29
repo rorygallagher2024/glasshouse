@@ -2572,7 +2572,6 @@
  "pv.connectivity.checkError": {"text": "Testin käynnistäminen epäonnistui.", "from": "Could not start the check."},
  "pv.connectivity.checking": {"text": "Tarkistetaan…", "from": "Checking…"},
  "pv.connectivity.configuration": {"text": "Määritetään asetuksia…", "from": "Configuring…"},
- "pv.connectivity.details": {"text": "Testin tiedot", "from": "Test details"},
  "pv.connectivity.disconnect": {"text": "Katkaistaan yhteyttä…", "from": "Disconnecting…"},
  "pv.connectivity.dns": {"text": "DNS-palvelimet", "from": "DNS servers"},
  "pv.connectivity.dnsError": {"text": "LG:n testipalvelimen osoitetta ei saatu selville.", "from": "Unable to resolve the LG test address."},

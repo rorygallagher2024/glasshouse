@@ -2679,7 +2679,6 @@
  "pv.connectivity.checkError": {"text": "Test se nepodařilo spustit.", "from": "Could not start the check."},
  "pv.connectivity.checking": {"text": "Ověřování…", "from": "Checking…"},
  "pv.connectivity.configuration": {"text": "Nastavování…", "from": "Configuring…"},
- "pv.connectivity.details": {"text": "Podrobnosti testu", "from": "Test details"},
  "pv.connectivity.disconnect": {"text": "Odpojování…", "from": "Disconnecting…"},
  "pv.connectivity.dns": {"text": "Servery DNS", "from": "DNS servers"},
  "pv.connectivity.dnsError": {"text": "Nepodařilo se zjistit adresu testovacího serveru LG.", "from": "Unable to resolve the LG test address."},

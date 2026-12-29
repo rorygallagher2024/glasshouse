@@ -3015,7 +3015,6 @@
   "pv.connectivity.checkError": {"text": "Kon de controle niet starten.", "from": "Could not start the check."},
   "pv.connectivity.checking": {"text": "Controleren…", "from": "Checking…"},
   "pv.connectivity.configuration": {"text": "Configureren…", "from": "Configuring…"},
-  "pv.connectivity.details": {"text": "Testdetails", "from": "Test details"},
   "pv.connectivity.disconnect": {"text": "Verbinding verbreken…", "from": "Disconnecting…"},
   "pv.connectivity.dns": {"text": "DNS-servers", "from": "DNS servers"},
   "pv.connectivity.dnsError": {"text": "Kan het LG-testadres niet via DNS opzoeken.", "from": "Unable to resolve the LG test address."},

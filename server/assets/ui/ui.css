@@ -1591,8 +1591,9 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
 .pv-d>summary::-webkit-details-marker{display:none}
 .pv-d>summary::after{content:'+';font-family:'Manrope';font-size:20px;line-height:1;color:var(--w60)}
 .pv-d[open]>summary::after{content:'\2212'}
-.pv-d>summary .cur{margin-left:auto;font-family:'Manrope';font-weight:400;font-size:14px;
+.pv-d>summary .cur{margin-inline-start:auto;font-family:'Manrope';font-weight:400;font-size:14px;
   letter-spacing:.02em;text-transform:none;color:var(--w60);white-space:nowrap}
+.pv-d>summary:not(:has(.cur))::after{margin-inline-start:auto}
 .ps{margin:0}
 #ps[hidden],#ps-actions[hidden]{display:none}
 .ps-hero{display:flex;align-items:center;gap:24px}
@@ -4871,27 +4872,36 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 /* Brightness is numeric, rather than a list of choices. */
 #huesync-brightness{background-image:none;padding-right:10px;width:116px}
 
-/* Privacy tab: Ad & telemetry blocker cards */
+/* Privacy tab: Ad & telemetry blocker and Internet connection cards */
 .pv-ab{margin-bottom:clamp(28px,4vw,42px)}
-.pv-adid-sec[open]{padding-bottom:24px}
+.pv-adid-sec[open],#local-check-box[open]{padding-bottom:24px}
 .pv-ab .pv-h:first-child{margin-top:0}
-#pv-adv>summary::after,#ab-compare>summary::after{margin-inline-start:auto}
 #pv-adv>.pv-d>summary{font-size:clamp(17px,2vw,20px);padding:15px 0;align-items:center;gap:12px}
 #pv-adv .cur{white-space:normal;text-align:end;color:var(--w80)}
 #pv-adv>.pv-ab:first-of-type{margin:0}
 #pv-adv .pv-ab>.pv-h{font-size:clamp(19px,2vw,21px)}
-#ab-cards{max-width:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0 0}
-#ab-cards .ss-card{text-align:start;overflow-wrap:anywhere}
-#ab-cards .ss-thumb{height:88px;aspect-ratio:auto;border:0;background:transparent}
-#ab-cards .hm-s-ab{background:transparent}
-#ab-cards .ss-card-body{width:100%;padding:0 16px 16px}
-#ab-cards .ss-desc{color:var(--w80);line-height:1.5}
-#ab-cards .ss-name{display:flex;justify-content:space-between;gap:6px}
-#ab-cards .on .ss-name::after{content:'';flex:none;width:6px;height:11px;transform:rotate(45deg);border:solid currentColor;border-width:0 2px 2px 0}
-#ab-cards .in-use{display:none}
+.pv-cards{max-width:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0 0}
+.pv-cards:has(>[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+.pv-cards .ss-card{text-align:start;overflow-wrap:anywhere}
+.pv-cards .ss-thumb{height:88px;aspect-ratio:auto;border:0;background:transparent}
+.pv-cards .ss-card-body{width:100%;padding:0 16px 16px}
+.pv-cards .ss-desc{color:var(--w80);line-height:1.5}
+.pv-cards .ss-name{display:flex;justify-content:space-between;gap:6px}
+.pv-cards .on .ss-name::after{content:'';flex:none;width:6px;height:11px;transform:rotate(45deg);border:solid currentColor;border-width:0 2px 2px 0}
+.pv-cards .in-use{display:none}
 #ab-off.on{border-color:var(--w70);box-shadow:none}
 #ab-off.on .ss-name{color:var(--w100)}
-[data-theme="light"] #ab-cards .hm-ab-svg{filter:invert(1) hue-rotate(180deg)}
+[data-theme="light"] .pv-cards .hm-ab-svg,[data-theme="light"] .pv-conn-diagram svg{filter:invert(1) hue-rotate(180deg)}
+#custom-box{margin-top:18px;max-width:680px}
+#custom-box label{display:block;margin-bottom:4px}
+#custom-box .toast-form{flex-wrap:wrap}
+#custom-url{flex:1 1 240px;min-width:0}
+#custom-current{overflow-wrap:anywhere;margin-top:10px;margin-bottom:0}
+#custom-result:not(:empty){margin-top:8px;margin-bottom:0}
+#local-check-row{margin-top:16px}
+.pv-row.pv-conn-status{display:flex;align-items:center;flex-wrap:wrap;gap:12px 24px}
+.pv-conn-diagram{flex:none;display:flex;align-items:center;padding:4px 8px;background:var(--w06);border-radius:var(--r-md)}
+.pv-conn-copy{flex:0 1 auto;max-width:52ch;min-width:0}
 #ab-compare>summary{border:0;padding:15px 0;font:400 14px/1.5 Manrope;color:var(--w80)}
 #ab-compare>summary:hover{color:var(--w100)}
 #ab-compare .pv-note{max-width:none;color:var(--w80)}
@@ -4902,11 +4912,11 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 #ab-table th[scope=row]{text-align:start}
 #ab-table .warn{color:var(--cand)}
 @media(max-width:760px){
-  #ab-cards{grid-template-columns:1fr;gap:10px}
-  #ab-cards .ss-card{flex-direction:row;align-items:center}
-  #ab-cards .ss-thumb{width:22%;max-width:112px;height:66px}
-  #ab-cards .hm-ab-svg{width:100%}
-  #ab-cards .ss-card-body{padding:12px 14px 12px 6px}
+  .pv-cards,.pv-cards:has(>[hidden]){grid-template-columns:1fr;gap:10px}
+  .pv-cards .ss-card{flex-direction:row;align-items:center}
+  .pv-cards .ss-thumb{width:22%;max-width:112px;height:66px}
+  .pv-cards .hm-ab-svg{width:100%}
+  .pv-cards .ss-card-body{padding:12px 14px 12px 6px}
   #pv-adv>.pv-d>summary{gap:8px}
 }
 @media(max-width:560px){
@@ -4915,9 +4925,7 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
   #ab-table thead td{display:none}
   #ab-table th[scope=row]{grid-column:1/-1;text-align:center;padding-bottom:0}
 }
-.hm-s-ab{padding:0;background:#000;align-items:center;justify-content:center}
-.hm-s-ab.ab-ads{background:radial-gradient(circle at 74% 62%,rgba(48,222,97,.12),transparent 58%),#000}
-.hm-s-ab.ab-full{background:radial-gradient(circle at 58% 50%,rgba(255,176,79,.13),transparent 58%),#000}
+.hm-s-ab{padding:0;background:transparent;align-items:center;justify-content:center}
 .hm-ab-svg{width:86%;height:78%;display:block}
 /* The remote on its own (?view=remote, #1586): the Control tab's playback,
    volume, D-pad, pointer and keyboard in one column, with nothing around them. */

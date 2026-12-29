@@ -223,7 +223,7 @@ function editCustom() {
 function customResult(result) {
   const label=q('custom-result');
   label.textContent=urlMessage(result);
-  label.style.color=result?.ok?'#30de61':'var(--cand)';
+  label.style.color=result?.ok?'var(--green)':'var(--cand)';
 }
 function renderCustomCheck(st) {
   const panel=q('custom-box');
@@ -306,7 +306,7 @@ function connectionDiagram(mode, simulated) {
 }
 
 async function refreshConnectionDetails() {
-  const panel=q('local-check-details'), target=q('local-check-service');
+  const panel=q('local-check-box'), target=q('local-check-service');
   if(!panel?.open || !target || target.loading) return;
   target.loading=true;
   try {
@@ -381,6 +381,8 @@ async function loadLocalCheck(change) {
     const custom=!!st.custom;
     localCheckCard(true,st.enabled && !custom,st.writable);
     localCheckCard(false,custom,st.writable,true);
+    const summary=q('local-check-summary');
+    if(summary) summary.textContent=custom?t('pv.customCheck.custom', 'Custom check'):st.enabled?t('pv.connectivity.sim', 'Simulate internet access'):t('pv.connectivity.lg', 'LG check');
     const panel=q('custom-box');
     if(panel && (customWrite || typeof change==='boolean')) {
       delete panel.dataset.edit;
@@ -416,16 +418,16 @@ async function loadLocalCheck(change) {
       waiting?t('pv.connectivity.waiting', 'Waiting for webOS to confirm the connection…'):unverified?t('pv.connectivity.tryAgain', 'webOS has not confirmed the connection. Select “Check now” to try again.'):background?t('pv.connectivity.background', 'webOS is checking the connection in the background.'):when;
     const mode=custom && (local || active)?'online':waiting || retrying?'retry':unverified?'failed':busy?'unknown':local?'local':active?'active':online?'online':reachable===false?'failed':'unknown';
     const success=mode==='local' || mode==='online' || mode==='active';
-    const result=success?'<span style="color:#30de61">OK · '+esc(status)+'</span>':
+    const result=success?'<span style="color:var(--green)">OK · '+esc(status)+'</span>':
       waiting || unverified || n.state==='ready'?'<span style="color:var(--cand)">'+esc(status)+'</span>':esc(status);
-    const html='<div style="display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap">'+
-      '<span id="local-check-diagram" style="display:flex;align-items:center;padding:4px 8px;background:#090909;border-radius:var(--r-md)">'+connectionDiagram(mode,st.enabled && !custom)+'</span>'+
-      '<div style="flex:1 1 300px;min-width:0">'+pvRow(esc(t('pv.connectivity.status', 'webOS status'))+' · <span id="local-check-result">'+result+'</span>',esc(detail),
-        '<button type="button" class="pill pill-toggle" id="local-check-now" onclick="loadLocalCheck(\'check\')"'+
-        (busy || !st.writable?' disabled':'')+'>'+(busy?esc(t('pv.connectivity.running', 'Check in progress')):esc(t('pv.connectivity.check', 'Check now')))+'</button>')+'</div></div>';
+    const html='<div class="pv-row pv-conn-status">'+
+      '<span id="local-check-diagram" class="pv-conn-diagram">'+connectionDiagram(mode,st.enabled && !custom)+'</span>'+
+      '<div class="pv-conn-copy"><div class="n">'+esc(t('pv.connectivity.status', 'webOS status'))+' · <span id="local-check-result">'+result+'</span></div><div class="d">'+esc(detail)+'</div></div>'+
+      '<button type="button" class="pill" id="local-check-now" onclick="loadLocalCheck(\'check\')"'+
+      (busy || !st.writable?' disabled':'')+'>'+(busy?esc(t('pv.connectivity.running', 'Check in progress')):esc(t('pv.connectivity.check', 'Check now')))+'</button></div>';
     const info=q('local-check-info');
     const pair=(title,value)=>pvRow(esc(title),'','<span style="font-variant-numeric:tabular-nums">'+esc(value)+'</span>');
-    const diagnostics=pvRow(esc(t('pv.connectivity.manager', 'ConnMan state')),local && !custom?esc(t('pv.connectivity.local', 'Glasshouse answered locally. This result does not confirm internet access.')):'',badge(n.state?n.state.toUpperCase():t('pv.connectivity.unknown', 'No data'),n.state==='ready'?'warn':n.state==='online'?'good':'idle'))
+    const diagnostics=pvRow(esc(t('pv.connectivity.manager', 'Network state')),local && !custom?esc(t('pv.connectivity.local', 'Glasshouse answered locally. This result does not confirm internet access.')):'',badge(n.state?n.state.toUpperCase():t('pv.connectivity.unknown', 'No data'),n.state==='ready'?'warn':n.state==='online'?'good':'idle'))
       +pair(t('pv.connectivity.http', 'webOS HTTP check'),busy?t('pv.connectivity.pending', 'In progress…'):retrying?t('pv.connectivity.retry', 'Retrying'):waiting?t('pv.connectivity.pending', 'In progress…'):n.http===true?t('pv.connectivity.passed', 'Passed'):n.http===false?t('pv.connectivity.failed', 'Failed'):t('pv.connectivity.unknown', 'No data'));
     const responseLabel=custom?t('pv.customCheck.https', 'HTTPS response'):
       st.enabled?t('pv.customCheck.localHttp', 'HTTP response · Glasshouse'):t('pv.customCheck.lgHttp', 'HTTP response · LG');
@@ -463,7 +465,7 @@ async function loadLocalCheck(change) {
   }
   function schedule(ms) {
     localCheckTimer=setTimeout(()=>{
-      if (!box.getClientRects().length) return;
+      if (!box.open || !box.getClientRects().length) return;
       if (document.hidden) schedule(10000);
       else loadLocalCheck();
     },ms);
