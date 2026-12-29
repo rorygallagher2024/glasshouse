@@ -119,7 +119,8 @@
   background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97))}
 .see-through #chlist{background:rgba(17,18,20,.72)}
 .blue-grey.see-through #chlist{background:rgba(12,18,27,.72)}
-#chlist{left:56px;opacity:0;visibility:hidden;-webkit-transform:translateX(-36px);transform:translateX(-36px);
+/* Nine rows, with the same room above and below. */
+#chlist{top:44px;left:56px;opacity:0;visibility:hidden;-webkit-transform:translateX(-36px);transform:translateX(-36px);
   -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out,visibility 0s .18s;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s .18s}
 #player.list #chlist{opacity:1;visibility:visible;-webkit-transform:none;transform:none;-webkit-transition-delay:0s;transition-delay:0s}
 #clHead,#lmHead{display:-webkit-flex;display:flex;-webkit-align-items:flex-start;align-items:flex-start;padding:0 6px 18px;border-bottom:1px solid rgba(255,255,255,.1);white-space:nowrap}

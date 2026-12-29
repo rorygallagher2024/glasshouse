@@ -157,9 +157,10 @@ starting set, added to as reviews turn up more.
 * Limits, defaults, fallbacks and special cases go in the feature's page in
   `docs/development/details/`, where it has one, such as
   [TV & Radio in detail](development/details/tv-radio.md).
-* Findings about LG's software go in `docs/development/TV-RESEARCH.md`, and
-  anything the server changes on the TV in
-  [Changes on the TV in detail](development/details/tv-changes.md).
+* Findings about LG's software go in the matching topic file under
+  `docs/development/tv-research/` (indexed from
+  `docs/development/TV-RESEARCH.md`), and anything the server changes on the TV
+  in [Changes on the TV in detail](development/details/tv-changes.md).
 * [Remote keys](development/remote-keys.md) is made from the `KEYS` list in
   `server/lib/remotekeys.js` by `scripts/gen-remote-keys-doc.js`: a key's LG
   button name (`lg`) and logged name (`log`) go there, and the page is

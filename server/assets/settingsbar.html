@@ -15,7 +15,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   background:linear-gradient(to right,rgba(0,0,0,0) 45%,rgba(0,0,0,.62));
   -webkit-transition:opacity .16s ease-out;transition:opacity .16s ease-out}
 .on #shade{opacity:1}
-#panel{position:absolute;top:56px;right:56px;bottom:56px;width:540px;opacity:0;
+/* As tall as its controls, up to 56px from the foot of the screen, where they scroll. */
+#panel{position:absolute;top:56px;right:56px;max-height:968px;width:540px;opacity:0;
   -webkit-transform:translateX(36px);transform:translateX(36px);
   -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out;
   transition:opacity .18s ease-out,transform .18s ease-out;
@@ -29,13 +30,15 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .on #panel{opacity:1;-webkit-transform:none;transform:none}
 .on #shade,.on #panel{-webkit-transition:none;transition:none}
 #head{display:-webkit-flex;display:flex;-webkit-align-items:flex-start;align-items:flex-start;-webkit-justify-content:space-between;justify-content:space-between;padding:0 6px 18px;border-bottom:1px solid rgba(255,255,255,.1)}
+/* Only the controls give way where they do not all fit. */
+#head,#live,#status,#edge{-webkit-flex-shrink:0;flex-shrink:0}
 #title{font-size:32px;font-weight:600;letter-spacing:-.01em;line-height:1.15}
 #ctx{font-size:19px;color:#b7c3d3;margin-top:5px;min-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:360px}
 #clock{font-size:28px;font-weight:400;color:#dce4ef;white-space:nowrap;margin-left:16px}
 #status{font-size:20px;color:#ffb4a9;min-height:22px;padding:8px 6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #status:empty{display:none}
 /* Rows moved up go under the line above them, with a shadow from it. */
-#list{position:relative;flex:1;-webkit-flex:1;overflow:hidden;margin:0 -24px;padding:14px 24px 6px}
+#list{position:relative;-webkit-flex:0 1 auto;flex:0 1 auto;min-height:0;overflow:hidden;margin:0 -24px;padding:14px 24px 6px}
 #list.moved:after{content:'';position:absolute;left:0;right:0;top:0;height:30px;z-index:1;pointer-events:none;
   background:-webkit-linear-gradient(top,rgba(0,0,0,.5),rgba(0,0,0,0));background:linear-gradient(to bottom,rgba(0,0,0,.5),rgba(0,0,0,0))}
 #rows{position:relative}
@@ -320,7 +323,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
           '<span class="chev" data-step="1">+</span>' +
           '</div>';
         meter = '<div class="meter"><div class="meter-fill" style="width:' + pct + '%"></div></div>';
-      } else {
+      } else if (it.id !== 'screenOff') {
+        // It opens a page or a window of LG's. Screen off acts at once.
         right = '<div class="val-wrap"><span class="chev">\u203a</span></div>';
       }
       html += '<div class="' + cls + '" data-i="' + i + '">' +
@@ -358,7 +362,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var row = rowNodes[focus];
     if (!row) return;
     var room = $('list').clientHeight - LIST_PADDING;
-    var most = Math.max(0, $('rows').offsetHeight - room);
+    var most = $('rows').offsetHeight - room;
+    // All of them fit, a rounded pixel aside.
+    if (most < 2) most = 0;
     var top = row.offsetTop, bottom = top + row.offsetHeight, up = rowsUp;
     if (focus === 0) up = 0;
     else if (focus === rowNodes.length - 1) up = most;
