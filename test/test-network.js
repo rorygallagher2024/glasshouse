@@ -1,8 +1,30 @@
 'use strict';
 var assert = require('assert');
-var EventEmitter = require('events');
+var EventEmitter = require('events').EventEmitter;
+var fs = require('fs');
+var os = require('os');
+var path = require('path');
+var util = require('../server/lib/util');
+var allocBuffer = util.allocBuffer;
+var toBuffer = util.toBuffer;
 var network = require('../server/lib/network');
 var routes = require('../server/lib/routes');
+
+function assertStrictArrayEqual(actual, expected) {
+  assert.strictEqual(Array.isArray(actual), true, 'expected array');
+  assert.strictEqual(actual.length, expected.length, 'array length mismatch: ' + actual.length + ' !== ' + expected.length);
+  for (var i = 0; i < expected.length; i++) {
+    assert.strictEqual(actual[i], expected[i], 'element mismatch at index ' + i);
+  }
+}
+
+function makeTempDir(prefix) {
+  var base = path.join(os.tmpdir(), prefix);
+  if (typeof fs.mkdtempSync === 'function') return fs.mkdtempSync(base);
+  var dir = base + process.pid + '-' + Date.now() + '-' + Math.floor(Math.random() * 100000);
+  fs.mkdirSync(dir);
+  return dir;
+}
 
 var passed = 0;
 var failed = 0;
@@ -85,7 +107,7 @@ function makeCmReply(opts) {
 }
 
 function makeValidDnsReply(txId, rcode, ancount) {
-  var buf = Buffer.alloc(12);
+  var buf = allocBuffer(12);
   buf[0] = (txId >> 8) & 0xff;
   buf[1] = txId & 0xff;
   buf[2] = 0x81; // QR=1, RD=1
@@ -105,7 +127,7 @@ function httpReq(method, url, headers, body) {
   req.setEncoding = function () {};
   setImmediate(function () {
     if (body !== undefined) {
-      req.emit('data', Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)));
+      req.emit('data', toBuffer(typeof body === 'string' ? body : JSON.stringify(body)));
     }
     req.emit('end');
   });
@@ -152,14 +174,14 @@ test('exports expose only DNS-only APIs', function () {
     'setCustomDns',
     'validateDnsServers'
   ];
-  assert.deepStrictEqual(Object.keys(network).sort(), expected);
+  assertStrictArrayEqual(Object.keys(network).sort(), expected);
 });
 
 // 2. Input validation
 test('validateDnsServers accepts valid IPv4/IPv6 and deduplicates', function () {
   var r = network.validateDnsServers([' 1.1.1.1 ', '1.0.0.1', '1.1.1.1', '2606:4700:4700::1111']);
   assert.strictEqual(r.ok, true);
-  assert.deepStrictEqual(r.servers, ['1.1.1.1', '1.0.0.1', '2606:4700:4700::1111']);
+  assertStrictArrayEqual(r.servers, ['1.1.1.1', '1.0.0.1', '2606:4700:4700::1111']);
 });
 
 test('validateDnsServers rejects invalid, unspecified, multicast and >3 servers', function () {
@@ -189,7 +211,7 @@ test('buildDnsQueryPacket encodes header and QNAME', function () {
 
 test('parseDnsResponse validates txId, QR, RCODE and ANCOUNT', function () {
   assert.strictEqual(network.parseDnsResponse(makeValidDnsReply(0x42, 0, 1), 0x42).ok, true);
-  assert.strictEqual(network.parseDnsResponse(Buffer.alloc(4), 0x42).ok, false);
+  assert.strictEqual(network.parseDnsResponse(allocBuffer(4), 0x42).ok, false);
   assert.strictEqual(network.parseDnsResponse(makeValidDnsReply(0x43, 0, 1), 0x42).ok, false);
   assert.strictEqual(network.parseDnsResponse(makeValidDnsReply(0x42, 2, 1), 0x42).ok, false);
   assert.strictEqual(network.parseDnsResponse(makeValidDnsReply(0x42, 0, 0), 0x42).ok, false);
@@ -221,8 +243,8 @@ test('getStatus distinguishes automatic, custom and unknown DNS modes', function
   });
   network.getStatus(function (r1) {
     assert.strictEqual(r1.state.mode, 'automatic');
-    assert.deepStrictEqual(r1.state.configuredServers, []);
-    assert.deepStrictEqual(r1.state.servers, ['192.168.1.1']);
+    assertStrictArrayEqual(r1.state.configuredServers, []);
+    assertStrictArrayEqual(r1.state.servers, ['192.168.1.1']);
     assert.strictEqual(r1.state.source, 'connman');
 
     // Unknown (Luna fallback with DNS present, ConnMan unavailable)
@@ -232,7 +254,7 @@ test('getStatus distinguishes automatic, custom and unknown DNS modes', function
     });
     network.getStatus(function (r2) {
       assert.strictEqual(r2.state.mode, 'unknown');
-      assert.deepStrictEqual(r2.state.servers, ['192.168.1.1']);
+      assertStrictArrayEqual(r2.state.servers, ['192.168.1.1']);
       assert.strictEqual(r2.state.source, 'luna');
       assert.strictEqual(r2.capabilities.automaticDns.status, 'unavailable');
 
@@ -301,7 +323,7 @@ test('setCustomDns applies, reads back and health-checks via ConnMan', function 
     assert.strictEqual(r.verified, true);
     assert.strictEqual(r.mode, 'custom');
     assert.strictEqual(writes.length, 1);
-    assert.deepStrictEqual(currentConfig, ['1.1.1.1', '1.0.0.1']);
+    assertStrictArrayEqual(currentConfig, ['1.1.1.1', '1.0.0.1']);
     done();
   });
 });
@@ -335,7 +357,7 @@ test('setCustomDns rolls back to automatic when read-back mismatches', function 
     assert.strictEqual(r.rollback.ok, true);
     assert.strictEqual(r.rollback.configVerified, true);
     assert.strictEqual(r.rollback.dnsVerified, true);
-    assert.deepStrictEqual(currentConfig, []);
+    assertStrictArrayEqual(currentConfig, []);
     done();
   });
 });
@@ -367,7 +389,7 @@ test('setCustomDns rolls back to exact original custom servers when post-apply h
     assert.strictEqual(r.ok, false);
     assert.strictEqual(r.stage, 'health');
     assert.strictEqual(r.rollback.ok, true);
-    assert.deepStrictEqual(currentConfig, ['9.9.9.9']);
+    assertStrictArrayEqual(currentConfig, ['9.9.9.9']);
     done();
   });
 });
@@ -437,7 +459,7 @@ test('restoreAutomaticDns sets empty Nameservers.Configuration and verifies DHCP
     assert.strictEqual(r.ok, true);
     assert.strictEqual(r.mode, 'automatic');
     assert.strictEqual(r.verified, true);
-    assert.deepStrictEqual(currentConfig, []);
+    assertStrictArrayEqual(currentConfig, []);
     done();
   });
 });
@@ -649,7 +671,7 @@ test('criticalError persists to disk across init() and survives resetLearned()',
   var fs = require('fs');
   var os = require('os');
   var path = require('path');
-  var tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gh-dns-crit-'));
+  var tmpDir = makeTempDir('gh-dns-crit-');
   var writes = 0;
   network.init({
     stateDir: tmpDir,
@@ -731,7 +753,7 @@ test('timeout after applyStarted records criticalError and keeps write lock unti
 
 // 20. Regression: structured check results report latencyMs and failure codes
 test('DNS probe returns latencyMs and classified error codes for UI feedback', function (done) {
-  assert.strictEqual(network.parseDnsResponse(Buffer.alloc(4), 1).code, 'bad_response');
+  assert.strictEqual(network.parseDnsResponse(allocBuffer(4), 1).code, 'bad_response');
   assert.strictEqual(network.parseDnsResponse(makeValidDnsReply(1, 2, 1), 1).code, 'no_answer');
   assert.strictEqual(network.parseDnsResponse(makeValidDnsReply(1, 0, 0), 1).code, 'no_answer');
 
@@ -764,7 +786,7 @@ test('DNS probe returns latencyMs and classified error codes for UI feedback', f
 // 21. parseResolvConf extracts valid unique IPv4/IPv6 servers and ignores comments
 test('parseResolvConf parses nameserver entries cleanly', function () {
   var txt = '# generated by connman\nnameserver 1.1.1.1\nnameserver 1.0.0.1 # backup\nnameserver 1.1.1.1\nnameserver 0.0.0.0\nnameserver 2606:4700:4700::1111\n';
-  assert.deepStrictEqual(network.parseResolvConf(txt), ['1.1.1.1', '1.0.0.1', '2606:4700:4700::1111']);
+  assertStrictArrayEqual(network.parseResolvConf(txt), ['1.1.1.1', '1.0.0.1', '2606:4700:4700::1111']);
 });
 
 // 22. getHealth separates network, resolver, internet and DNS checks
@@ -935,14 +957,14 @@ test('dbus-send transport parses ConnMan 1.12, applies custom DNS and restores a
   network.setCustomDns(['1.1.1.1', '1.0.0.1'], function (r1) {
     assert.strictEqual(r1.ok, true);
     assert.strictEqual(r1.verified, true);
-    assert.deepStrictEqual(currentConfig, ['1.1.1.1', '1.0.0.1']);
+    assertStrictArrayEqual(currentConfig, ['1.1.1.1', '1.0.0.1']);
     var setCall = calls.filter(function (c) { return c.args.indexOf('net.connman.Service.SetProperty') !== -1; })[0];
     assert.strictEqual(setCall.args[setCall.args.length - 1], 'variant:array:string:1.1.1.1,1.0.0.1');
 
     network.restoreAutomaticDns(function (r2) {
       assert.strictEqual(r2.ok, true);
       assert.strictEqual(r2.mode, 'automatic');
-      assert.deepStrictEqual(currentConfig, []);
+      assertStrictArrayEqual(currentConfig, []);
       var autoCall = calls.filter(function (c) { return c.args.indexOf('net.connman.Service.SetProperty') !== -1; })[1];
       assert.strictEqual(autoCall.args[autoCall.args.length - 1], 'variant:array:string:');
       done();
@@ -1131,7 +1153,7 @@ test('validateDnsServers rejects loopback, IPv6 multicast, zone IDs, URLs, ports
   // Ordering preserved for mixed IPv4/IPv6
   var ok = network.validateDnsServers(['9.9.9.9', '2606:4700:4700::1111', '1.0.0.1']);
   assert.strictEqual(ok.ok, true);
-  assert.deepStrictEqual(ok.servers, ['9.9.9.9', '2606:4700:4700::1111', '1.0.0.1']);
+  assertStrictArrayEqual(ok.servers, ['9.9.9.9', '2606:4700:4700::1111', '1.0.0.1']);
 });
 
 // 32. dbus-send parser rejects truncated/unbalanced output and handles escaped quotes in SSID
@@ -1144,7 +1166,7 @@ test('parseDbusSendServices rejects truncated output and parses escaped quotes',
   var truncated = valid.slice(0, Math.floor(valid.length / 2));
   assert.strictEqual(network.parseDbusSendServices(truncated), null);
   assert.strictEqual(network.parseDbusSendServices(''), null);
-  assert.deepStrictEqual(network.parseDbusSendServices('method return\n   array [\n   ]\n'), []);
+  assertStrictArrayEqual(network.parseDbusSendServices('method return\n   array [\n   ]\n'), []);
 });
 
 // 33. Exact ordered multi-server rollback and original error preservation when rollback fails
@@ -1178,7 +1200,7 @@ test('exact ordered multi-server list is restored and original error preserved o
     assert.strictEqual(r.rollback.ok, false);
     assert.ok(lastRollbackArgs);
     var countIdx = lastRollbackArgs.indexOf('as') + 1;
-    assert.deepStrictEqual(lastRollbackArgs.slice(countIdx + 1), ['9.9.9.9', '1.1.1.1', '8.8.8.8']);
+    assertStrictArrayEqual(lastRollbackArgs.slice(countIdx + 1), ['9.9.9.9', '1.1.1.1', '8.8.8.8']);
     done();
   });
 });
@@ -1188,7 +1210,7 @@ test('corrupt network-dns-critical.json is safely ignored on init()', function (
   var fs = require('fs');
   var os = require('os');
   var path = require('path');
-  var tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gh-dns-corrupt-'));
+  var tmpDir = makeTempDir('gh-dns-corrupt-');
   var file = path.join(tmpDir, 'network-dns-critical.json');
   fs.writeFileSync(file, '{corrupt json', 'utf8');
   network.init({ stateDir: tmpDir, hasBusctl: false });
@@ -1228,9 +1250,10 @@ test('scoped link-local IPv6 DNS probe uses interface scope and validates source
         var txId = ((pkt[0] << 8) | pkt[1]) & 0xffff;
         if (cb) cb(null);
         setImmediate(function () {
-          // First send a spoofed reply from fe80::2%wlan0 (must be ignored), then genuine fe80::1%wlan0.
+          // First send a spoofed SERVFAIL from fe80::2%wlan0 (must be ignored; accepting it would fail),
+          // then the genuine OK answer from fe80::1%wlan0.
           if (dest === 'fe80::1%wlan0') {
-            sock.emit('message', makeValidDnsReply(txId, 0, 1), { address: 'fe80::2%wlan0' });
+            sock.emit('message', makeValidDnsReply(txId, 2, 0), { address: 'fe80::2%wlan0' });
             sock.emit('message', makeValidDnsReply(txId, 0, 1), { address: 'fe80::1%wlan0' });
           } else {
             sock.emit('message', makeValidDnsReply(txId, 0, 1), { address: dest });
@@ -1243,6 +1266,7 @@ test('scoped link-local IPv6 DNS probe uses interface scope and validates source
   network.init({
     hasBusctl: true,
     dgram: fakeDgram,
+    now: function () { return 1000; },
     readFileSync: function () { return 'nameserver 127.0.0.1\n'; },
     probeInternet: function (cb) { cb({ status: 'ok', latencyMs: 10, error: null }); },
     luna: function (uri, payload, cb) { cb(makeCmReply({ iface: 'wlan0' })); },
