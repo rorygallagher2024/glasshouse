@@ -987,3 +987,13 @@ confirmed live via `config/setConfigs`:
 - Return values match `libpreProcess.so.1`'s `handleKeyBlockByApp`: `0` =
   `NotAccepted` (skip remaining filters, deliver to foreground app), `1` =
   `Accepted` (consume), `2` = `NextPolicy` (pass to next filter).
+
+## MR18 STB Power (OLED65B8SLC, webOS 4.4.3)
+
+On 29 December 2026, seven presses of the top-right button appeared in
+`lginput2` as `NL_BUTTON_CLICK` with `remote_type` **LGE MR18** and
+`button_type` **KEY_STB_POWER**. LG's XKB table names `IR_KEY_STB_POWER`
+at 1040 (Linux 1032) and Qt `Key_webOS_STBPower` at `0x01200019`.
+The WebOS Global plugin exports that symbol. STB Menu and TV power are
+different buttons. A log entry alone does not establish whether an external
+receiver also gets a direct command from the remote.

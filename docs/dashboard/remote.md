@@ -12,7 +12,7 @@ Click a button's **Press** or **Hold** row and pick what it should do. The chang
 
 * **Default** gives a button back to LG.
 * **Reset all buttons** does that for every button.
-* Home, Back, volume, mute and power can't be changed.
+* Home, Back, volume, mute and TV power can't be changed. On supported remotes, **STB Power** is a separate button under **Other keys**.
 
 When Glasshouse recognises a single [remote model](../development/remotes.md), the diagram follows its shape. Shortcut labels and positions can vary by country. If the model is unknown or several remotes are in use, a generic diagram appears.
 

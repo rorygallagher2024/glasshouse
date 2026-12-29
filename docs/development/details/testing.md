@@ -504,6 +504,8 @@ controls until the file is repaired and the server restarted.
 `test-config-unreadable.js` checks that a setting saved while `config.json` cannot be read, as after a hand edit left a trailing comma, is refused and leaves the file as it was, where it used to replace the file with that one setting.
 
 <a id="remote-diagram"></a>
+`test-remotekeys.js` checks that mapping STB Power takes its press and release while leaving TV power alone.
+
 The Remote browser check covers three handset shapes and the generic diagram for multiple or unknown remotes. The three buttons at the bottom are checked on the MR18, MR19 and MR20, which share a shape. It selects Green and then Red on the handset, assigns brightness to Red, and checks the changed marker, the list entry and the layout of the brightness controls. It also checks that closing a picker shows any changes made while it was open.
 
 `test-remotes.js` checks `lib/remotes.json` and `lib/remotes.js`: every key in the catalogue is one the Remote tab can set with known evidence, every named image exists, names find their remote regardless of prefix or spacing, and off-remote keys fold only when every detected remote is catalogued with a finished list. `test-remotedetect.js` checks `lib/remotedetect.js`: reading the paired remote and `lginput2` presses from the tail of `/var/log/messages` (including classic syslog dates), remembering seen names without addresses, the 30 s cache, input device family hints, and the 30-day automatic selection window.

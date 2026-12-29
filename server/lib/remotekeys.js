@@ -518,6 +518,7 @@ var KEYS = [
   // module defines the key, as LG's filters name only some of them.
   { key: 'teletext', lg: 'IR_KEY_TELETEXT', symbol: 'WebOS.Key_webOS_Teletext', title: 'Text', filterOnly: true, fromPlugin: true },
   { key: 'textoption', lg: 'IR_KEY_TEXTOPTION', symbol: 'WebOS.Key_webOS_TextOption', title: 'T.Opt', filterOnly: true, fromPlugin: true },
+  { key: 'stb', lg: 'IR_KEY_STB_POWER', log: 'KEY_STB_POWER', symbol: 'WebOS.Key_webOS_STBPower', title: 'STB Power', filterOnly: true, fromPlugin: true },
   { key: 'livezoom', lg: 'IR_KEY_LIVE_ZOOM', symbol: 'WebOS.Key_webOS_LiveZoom', title: 'Live Zoom', filterOnly: true, fromPlugin: true },
   { key: 'ad', lg: 'IR_KEY_AD', symbol: 'WebOS.Key_webOS_AudioDescription', title: 'AD', filterOnly: true, fromPlugin: true },
   // List / Guide beside 0 on remotes such as the MR21GC (Linux 787, XKB 795).

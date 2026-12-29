@@ -855,7 +855,7 @@ function renderRemoteMap() {
     const shell = `<svg class="rk-shell" aria-hidden="true" viewBox="0 0 168 638"><path d="${outline}"/><path d="M6 397C12 521 49 603 84 603S156 521 162 397"/></svg>`;
     const zoom = glyph('M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M15 15l6 6M7 10h6M10 7v6');
     const movies = cap('movies',glyph('M3 5h18v14H3ZM3 10h18M6 5l3 5m3-5 3 5'));
-    layout = shell + band('top',power,cap('','STB')) + digits() + rockers(mute + mic()) +
+    layout = shell + band('top',power,cap('stb','STB')) + digits() + rockers(mute + mic()) +
       band('lower',home,settings()) + wheel + band('back',back,guide()) +
       band('shortcuts',cap('netflix','Netflix'),input(),cap('amazon','Prime')) + colours() +
       band('media',...(model.id === 'MR18' ? [cap('teletext','Text'),cap('textoption','T.Opt'),cap('livezoom',zoom)] :
