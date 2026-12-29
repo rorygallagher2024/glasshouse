@@ -52,6 +52,9 @@ var CEIL = {
   guideInfoBytes: 3 * MB,
   resultBytes: 96 * 1024,
   streamBytes: 4 * 1024,
+  // A DASH channel's DRM settings (lib/iptv-drm): a licence address, its headers and PlayReady's custom data.
+  dashBytes: 12 * 1024,
+  catchupBytes: 4 * 1024,
   logoBytes: 256 * 1024,
   logosTotal: 32 * MB
 };
@@ -238,9 +241,10 @@ function curlConfigQuote(s) {
 function download(url, opts, sink, cb) {
   var retried = false;
   function start() {
-    // Node 8 on webOS can abort a child before exec when started from a
-    // child's completion callback. Wait a turn, as lib/devtools does.
-    setImmediate(function () {
+    // LG's node 8.12.0 runs a fork handler that calls uv_close on handles
+    // still closing; a timer runs after libuv's closing phase, whereas
+    // setImmediate runs before it (see lib/children.js drainLaunches).
+    setTimeout(function () {
       downloadOnce(url, opts, sink, function (err, aborted) {
         if (aborted && !retried) {
           retried = true;
@@ -248,7 +252,7 @@ function download(url, opts, sink, cb) {
         }
         cb(err);
       });
-    });
+    }, 0);
   }
   start();
 }
@@ -261,23 +265,37 @@ function downloadOnce(url, opts, sink, cb) {
   var ua = job.ua || 'Glasshouse';
   /*
    * A login for this one request (an Enigma2 receiver's OpenWebif asks for
-   * HTTP Basic). curl reads it from its stdin so the password is on no
-   * command line, where every process on the TV can read it; wget has no
-   * such way and gets it as arguments.
+   * HTTP Basic). curl reads it from its stdin and wget from a private 0600
+   * wgetrc so the password is on no command line, where every process can read it.
    */
   var auth = opts.auth && opts.auth.user ? opts.auth : null;
   var viaStdin = !isWget(bin) && (!!auth || opts.post !== undefined);
+  var wgetRc = null, spawnEnv = null;
+  if (isWget(bin) && auth) {
+    wgetRc = path.join(job.tmp || '/tmp', 'w-' + process.pid + '-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+    var wu = String(auth.user).replace(/[\r\n]/g, ''), wp = String(auth.pass || '').replace(/[\r\n]/g, '');
+    try {
+      fs.writeFileSync(wgetRc, 'http_user = ' + wu + '\nhttp_password = ' + wp + '\nauth_no_challenge = on\n', { mode: 384 });
+    } catch (e) { return cb(fail('no-client')); }
+    /** @type {Object<string, string | undefined>} */
+    var env = {};
+    for (var ek in process.env) env[ek] = process.env[ek];
+    env.WGETRC = wgetRc;
+    spawnEnv = env;
+  }
   // Disable curlrc for DMM so it cannot re-enable redirects or verbose output.
   var curlStart = opts.dmm ? ['-q', '-sS', '-f'] : ['-sS', '-f', '-L', '--max-redirs', opts.noRedirect ? '0' : '5'];
   var args = isWget(bin)
-    ? ['-q', '-T', '60', '-U', ua].concat(auth ? ['--user=' + auth.user, '--password=' + (auth.pass || ''), '--auth-no-challenge'] : [])
-        .concat(['-O', '-', '--', url])
+    ? ['-q', '-T', '60', '-U', ua, '-O', '-', '--', url]
     : curlStart.concat(['--proto', '=http,https', '--proto-redir', '=http,https',
        '--connect-timeout', '20', '--speed-limit', '256', '--speed-time', '60',
        '--max-time', String(opts.timeoutS || 600), '-A', ua, '-D', hdrFile],
       auth ? ['--basic'] : [], viaStdin ? ['-K', '-'] : [], ['--', url]);
   var child;
-  try { child = spawn(bin, args, { stdio: [viaStdin ? 'pipe' : 'ignore', 'pipe', 'pipe'] }); } catch (e) { return cb(fail('no-client')); }
+  try { child = spawn(bin, args, { stdio: [viaStdin ? 'pipe' : 'ignore', 'pipe', 'pipe'], env: spawnEnv || process.env }); } catch (e) {
+    if (wgetRc) { try { fs.unlinkSync(wgetRc); } catch (e2) {} }
+    return cb(fail('no-client'));
+  }
   if (viaStdin) {
     var config = auth ? 'user = "' + curlConfigQuote(auth.user + ':' + (auth.pass || '')) + '"\n' : '';
     if (opts.post !== undefined) config += 'data = "' + curlConfigQuote(opts.post) + '"\n';
@@ -294,6 +312,7 @@ function downloadOnce(url, opts, sink, cb) {
     done = true;
     children = children.filter(function (c) { return c !== child; });
     try { fs.unlinkSync(hdrFile); } catch (e) {}
+    if (wgetRc) { try { fs.unlinkSync(wgetRc); } catch (e) {} }
     cb(err, aborted);
   }
   function feed(chunk) {
@@ -428,15 +447,15 @@ function xtreamStreamUrl(src, id, ext) {
 /*
  * index.tsv, one live channel a line:
  *   key group name number epgId logo flags dupe shift archive bitrate codec
- * flags: h needs headers, d DRM, u not http(s), r a radio station. dupe: "2/3" where entries
+ * flags: h needs headers, d DRM, u not http(s), r a radio station, c an M3U's own catch-up. dupe: "2/3" where entries
  * share name, group and tvg-id. archive: days of past programmes the
- * provider keeps (catch-up), on Xtream and M3U. bitrate (kbps) and codec: a radio
+ * provider keeps (catch-up), on Xtream or as an M3U declares it. bitrate (kbps) and codec: a radio
  * station's, on Radio Browser.
  */
 function indexLine(e) {
-  var flags = (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : '');
+  var flags = (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : '') + (e.catchup ? 'c' : '');
   return [e.key, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
-    parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', flags, e.dupe || '', e.shift || '', e.archive || '', e.bitrate || '', e.codec || ''].join('\t');
+    parse.safeDerivedUrl(e.logo, !!job.allowLoopback) ? e.logo.replace(/\t/g, '') : '', flags, e.dupe || '', e.shift || '', e.archive || '', e.bitrate || '', e.codec || ''].join('\t');
 }
 
 function readIndexLine(line) {
@@ -598,6 +617,8 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
   var dupeCount = {};
   var guides = [];
   var count = 0, dropped = 0, sawHeader = false, nextFeed = 0;
+  // A channel naming its own catch-up ends the header's for every channel that does not (lib/iptv-catchup).
+  var ownCatchup = false;
 
   function readFeed() {
     if (nextFeed >= feeds.length) return finishFeeds();
@@ -610,12 +631,14 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       var digest = parse.urlDigest(feed.identity ? feed.identity(e) : e.url);
       var hint = feed.identity ? digest : parse.entryHint(e);
       fresh.push({ digest: digest, hint: hint });
+      if (e.catchupOwn) ownCatchup = true;
       w.line([digest, hint, dupeId, ord, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
-        parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : ''),
-        e.shift || '', e.url.replace(/[\t\n]/g, ''), e.fallback || '', e.archive || ''].join('\t'));
+        parse.safeDerivedUrl(e.logo, !!job.allowLoopback) ? e.logo.replace(/\t/g, '') : '', (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : ''),
+        e.shift || '', e.url.replace(/[\t\n]/g, ''), e.fallback || '', e.dash || '',
+        e.catchup ? e.archive : '', e.catchup || '', e.catchupOwn ? 'o' : ''].join('\t'));
       if (++count % 20000 === 0) say({ progress: { entries: count } });
     }, feed.load ? undefined : function (u) {
-      if (parse.safeDerivedUrl(u) && guides.length < 4 && guides.indexOf(u) === -1) guides.push(u);
+      if (parse.safeDerivedUrl(u, !!job.allowLoopback) && guides.length < 4 && guides.indexOf(u) === -1) guides.push(u);
     });
     if (feed.text !== undefined) {
       reader.push(feed.text);
@@ -659,13 +682,19 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       var total = dupeCount[p[2]];
       var e = { key: key, group: p[4], name: p[5], number: p[6], tvgId: p[7], logo: p[8],
         headers: p[9].indexOf('h') !== -1, drm: p[9].indexOf('d') !== -1, unsupported: p[9].indexOf('u') !== -1, radio: p[9].indexOf('r') !== -1, mpeg2: p[9].indexOf('2') !== -1,
-        dupe: total > 1 ? p[3] + '/' + total : '', shift: p[10], archive: p[13] };
+        dupe: total > 1 ? p[3] + '/' + total : '', shift: p[10] };
+      var withCatchup = p[15] && (p[16] === 'o' || !ownCatchup);
+      if (withCatchup) { e.archive = p[14]; e.catchup = true; }
       if (e.headers) flagged.headers++;
       if (e.drm) flagged.drm++;
       groups.add(e.group, e.radio);
       index.line(indexLine(e));
       // The backup is private too. Put it before its channel so selection can stop at the last primary.
       if (p[12]) urls.line(key + '.fallback\t' + p[12]);
+      // A DASH channel's DRM (lib/iptv-drm), private as its link is: a licence's headers can carry a token.
+      if (p[13]) urls.line(key + '.dash\t' + p[13]);
+      // The playlist's own catch-up (lib/iptv-catchup), private too: a template can carry a token.
+      if (withCatchup) urls.line(key + '.catchup\t' + p[15]);
       urls.line(key + '\t' + p[11]);
       keyFile.line(key + '\t' + p[0] + '\t' + p[1]);
     });
@@ -1104,9 +1133,19 @@ function selectJob(cb) {
       var k = l.slice(0, tab);
       if (/\.fallback$/.test(k) && streamsLeft[k.slice(0, -9)]) {
         var backup = l.slice(tab + 1);
-        if (parse.safeDerivedUrl(backup) && Buffer.byteLength(backup, 'utf8') < CEIL.streamBytes) {
+        if (parse.safeDerivedUrl(backup, !!job.allowLoopback) && Buffer.byteLength(backup, 'utf8') < CEIL.streamBytes) {
           links.add(k.slice(0, -9), 'fallback', backup);
         }
+        return;
+      }
+      if (/\.catchup$/.test(k) && streamsLeft[k.slice(0, -8)]) {
+        var conf = l.slice(tab + 1);
+        if (Buffer.byteLength(conf, 'utf8') < CEIL.catchupBytes) links.add(k.slice(0, -8), 'catchup', conf);
+        return;
+      }
+      if (/\.dash$/.test(k) && streamsLeft[k.slice(0, -5)]) {
+        var dash = l.slice(tab + 1);
+        if (Buffer.byteLength(dash, 'utf8') < CEIL.dashBytes) links.add(k.slice(0, -5), 'dash', dash);
         return;
       }
       if (!streamsLeft[k]) return;
@@ -1139,6 +1178,8 @@ function selectJob(cb) {
     if (e.bitrate) channels[k].bitrate = e.bitrate;
     if (e.codec) channels[k].codec = e.codec;
     if (e.flags.indexOf('2') !== -1) channels[k].mpeg2 = true;
+    // Its archive is the playlist's own (lib/iptv-catchup): Home pauses through it.
+    if (e.archive && e.flags.indexOf('c') !== -1) channels[k].catchup = true;
   });
   (job.favs || []).forEach(logoFor);
   (job.keys || []).forEach(function (w) { logoFor(rematch[w.key] || w.key); });
@@ -1502,7 +1543,7 @@ function guideJob(cb) {
    * the address is asked for without it. A link found in a playlist never
    * has one: iptv.js leaves those out.
    */
-  var urls = (job.urls || []).map(guideLogin).filter(function (g) { return parse.safeDerivedUrl(g.url); }).slice(0, 4);
+  var urls = (job.urls || []).map(guideLogin).filter(function (g) { return parse.safeDerivedUrl(g.url, !!job.allowLoopback); }).slice(0, 4);
   if (!urls.length) return cb(fail('no-guide'));
   var feedIds = urls.map(function (g) { return guidesLib.feedOf(g.url); }), matched = {}, choices = {};
   /*
@@ -1699,7 +1740,7 @@ function guideJob(cb) {
     }, function (id) {
       if (dirty) resolve();
       return !!(byGuide[id] || byVariant[id]);
-    });
+    }, !!job.allowLoopback);
     download(g.url, { maxBytes: CEIL.downloadBytes, timeoutS: 1200, auth: g.auth }, reader, function (err) {
       if (err) {
         spill.close();

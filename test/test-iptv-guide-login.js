@@ -117,7 +117,7 @@ provider.listen(0, '127.0.0.1', function () {
     });
   });
   var url = 'http://' + USER + ':' + encodeURIComponent(PASS) + '@127.0.0.1:' + port + '/guide.xml';
-  worker.stdin.write(JSON.stringify({ type: 'guide', tmp: candidate, clients: [client], ua: 'test',
+  worker.stdin.write(JSON.stringify({ type: 'guide', tmp: candidate, clients: [client], ua: 'test', allowLoopback: true,
     urls: [url], channels: [{ key: 'c1', epgId: 'ch1', name: 'One', fav: true },
       { key: 'c2', epgId: 'ch2', name: 'Two' }, { key: 'c3', name: 'Shared name' }, { key: 'c4', name: 'U&Dave' }] }) + '\n');
 });

@@ -317,9 +317,33 @@ for page in PAGES:
         if parser.keyed_ids or uses_in(page):
             problems.append('%s: uses keys but does not load /assets/i18n.js' % page)
         continue
+    class InlineScripts(html.parser.HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=False)
+            self.scripts = []
+            self.buf = None
+            self.start_line = 0
+
+        def handle_starttag(self, tag, attrs):
+            if tag.lower() == 'script' and not attrs:
+                self.buf = []
+                self.start_line = self.getpos()[0]
+
+        def handle_data(self, data):
+            if self.buf is not None:
+                self.buf.append(data)
+
+        def handle_endtag(self, tag):
+            if tag.lower() == 'script' and self.buf is not None:
+                self.scripts.append((''.join(self.buf), self.start_line))
+                self.buf = None
+
+    inline = InlineScripts()
+    inline.feed(src)
+    inline.close()
     code = ''
-    for m in re.finditer(r'<script>([\s\S]*?)</script>', src):
-        code += scan_script(page, m.group(1), src.count('\n', 0, m.start(1)) + 1)
+    for body, start_line in inline.scripts:
+        code += scan_script(page, body, start_line)
     # The scripts a page loads from assets/ui/, which the server puts back inline.
     for rel in re.findall(r'<script src="/assets/(ui/[\w-]+\.js)"></script>', src):
         code += scan_script(rel, (ASSETS / rel).read_text(encoding='utf-8'), 1)

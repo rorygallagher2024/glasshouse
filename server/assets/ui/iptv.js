@@ -23,15 +23,84 @@ const IPTV_ORG_COUNTRIES = [
   ['br', 'Brazil'], ['se', 'Sweden']
 ];
 const RADIO_BROWSER_COUNTRIES = [
-  ['GB', 'United Kingdom'], ['IE', 'Ireland'], ['US', 'United States'], ['CA', 'Canada'],
-  ['AU', 'Australia'], ['DE', 'Germany'], ['FR', 'France'], ['ES', 'Spain'],
-  ['IT', 'Italy'], ['NL', 'Netherlands'], ['PL', 'Poland'], ['PT', 'Portugal'],
-  ['BR', 'Brazil'], ['SE', 'Sweden'], ['FI', 'Finland'], ['', 'Worldwide (top 200)']
+  ['', 'Worldwide (top 200)'],
+  ['AF', 'Afghanistan'], ['AL', 'Albania'], ['DZ', 'Algeria'], ['AS', 'American Samoa'],
+  ['AD', 'Andorra'], ['AO', 'Angola'], ['AI', 'Anguilla'], ['AG', 'Antigua and Barbuda'],
+  ['AR', 'Argentina'], ['AM', 'Armenia'], ['AW', 'Aruba'], ['AU', 'Australia'],
+  ['AT', 'Austria'], ['AZ', 'Azerbaijan'], ['BS', 'Bahamas'], ['BH', 'Bahrain'],
+  ['BD', 'Bangladesh'], ['BB', 'Barbados'], ['BY', 'Belarus'], ['BE', 'Belgium'],
+  ['BZ', 'Belize'], ['BJ', 'Benin'], ['BM', 'Bermuda'], ['BT', 'Bhutan'],
+  ['BO', 'Bolivia'], ['BQ', 'Bonaire'], ['BA', 'Bosnia and Herzegovina'], ['BW', 'Botswana'],
+  ['BR', 'Brazil'], ['VG', 'British Virgin Islands'], ['BN', 'Brunei'], ['BG', 'Bulgaria'],
+  ['BF', 'Burkina Faso'], ['BI', 'Burundi'], ['CV', 'Cabo Verde'], ['KH', 'Cambodia'],
+  ['CM', 'Cameroon'], ['CA', 'Canada'], ['KY', 'Cayman Islands'], ['CF', 'Central African Republic'],
+  ['TD', 'Chad'], ['CL', 'Chile'], ['CN', 'China'], ['CO', 'Colombia'],
+  ['KM', 'Comoros'], ['CG', 'Congo'], ['CD', 'Congo (DRC)'], ['CK', 'Cook Islands'],
+  ['CR', 'Costa Rica'], ['CI', 'Côte d’Ivoire'], ['HR', 'Croatia'], ['CU', 'Cuba'],
+  ['CW', 'Curaçao'], ['CY', 'Cyprus'], ['CZ', 'Czechia'], ['DK', 'Denmark'],
+  ['DJ', 'Djibouti'], ['DM', 'Dominica'], ['DO', 'Dominican Republic'], ['EC', 'Ecuador'],
+  ['EG', 'Egypt'], ['SV', 'El Salvador'], ['GQ', 'Equatorial Guinea'], ['ER', 'Eritrea'],
+  ['EE', 'Estonia'], ['SZ', 'Eswatini'], ['ET', 'Ethiopia'], ['FK', 'Falkland Islands'],
+  ['FO', 'Faroe Islands'], ['FJ', 'Fiji'], ['FI', 'Finland'], ['FR', 'France'],
+  ['GF', 'French Guiana'], ['PF', 'French Polynesia'], ['GA', 'Gabon'], ['GM', 'Gambia'],
+  ['GE', 'Georgia'], ['DE', 'Germany'], ['GH', 'Ghana'], ['GI', 'Gibraltar'],
+  ['GR', 'Greece'], ['GL', 'Greenland'], ['GD', 'Grenada'], ['GP', 'Guadeloupe'],
+  ['GU', 'Guam'], ['GT', 'Guatemala'], ['GG', 'Guernsey'], ['GN', 'Guinea'],
+  ['GW', 'Guinea-Bissau'], ['GY', 'Guyana'], ['HT', 'Haiti'], ['HN', 'Honduras'],
+  ['HK', 'Hong Kong'], ['HU', 'Hungary'], ['IS', 'Iceland'], ['IN', 'India'],
+  ['ID', 'Indonesia'], ['IR', 'Iran'], ['IQ', 'Iraq'], ['IE', 'Ireland'],
+  ['IM', 'Isle of Man'], ['IL', 'Israel'], ['IT', 'Italy'], ['JM', 'Jamaica'],
+  ['JP', 'Japan'], ['JE', 'Jersey'], ['JO', 'Jordan'], ['KZ', 'Kazakhstan'],
+  ['KE', 'Kenya'], ['KI', 'Kiribati'], ['XK', 'Kosovo'], ['KW', 'Kuwait'],
+  ['KG', 'Kyrgyzstan'], ['LA', 'Laos'], ['LV', 'Latvia'], ['LB', 'Lebanon'],
+  ['LS', 'Lesotho'], ['LR', 'Liberia'], ['LY', 'Libya'], ['LI', 'Liechtenstein'],
+  ['LT', 'Lithuania'], ['LU', 'Luxembourg'], ['MO', 'Macao'], ['MG', 'Madagascar'],
+  ['MW', 'Malawi'], ['MY', 'Malaysia'], ['MV', 'Maldives'], ['ML', 'Mali'],
+  ['MT', 'Malta'], ['MH', 'Marshall Islands'], ['MQ', 'Martinique'], ['MR', 'Mauritania'],
+  ['MU', 'Mauritius'], ['YT', 'Mayotte'], ['MX', 'Mexico'], ['MD', 'Moldova'],
+  ['MC', 'Monaco'], ['MN', 'Mongolia'], ['ME', 'Montenegro'], ['MS', 'Montserrat'],
+  ['MA', 'Morocco'], ['MZ', 'Mozambique'], ['MM', 'Myanmar'], ['NA', 'Namibia'],
+  ['NR', 'Nauru'], ['NP', 'Nepal'], ['NL', 'Netherlands'], ['NC', 'New Caledonia'],
+  ['NZ', 'New Zealand'], ['NI', 'Nicaragua'], ['NE', 'Niger'], ['NG', 'Nigeria'],
+  ['NU', 'Niue'], ['KP', 'North Korea'], ['MK', 'North Macedonia'], ['NO', 'Norway'],
+  ['OM', 'Oman'], ['PK', 'Pakistan'], ['PW', 'Palau'], ['PS', 'Palestine'],
+  ['PA', 'Panama'], ['PG', 'Papua New Guinea'], ['PY', 'Paraguay'], ['PE', 'Peru'],
+  ['PH', 'Philippines'], ['PL', 'Poland'], ['PT', 'Portugal'], ['PR', 'Puerto Rico'],
+  ['QA', 'Qatar'], ['RE', 'Réunion'], ['RO', 'Romania'], ['RU', 'Russia'],
+  ['RW', 'Rwanda'], ['KN', 'Saint Kitts and Nevis'], ['LC', 'Saint Lucia'],
+  ['PM', 'Saint Pierre and Miquelon'], ['VC', 'Saint Vincent and the Grenadines'],
+  ['WS', 'Samoa'], ['SM', 'San Marino'], ['SA', 'Saudi Arabia'], ['SN', 'Senegal'],
+  ['RS', 'Serbia'], ['SC', 'Seychelles'], ['SL', 'Sierra Leone'], ['SG', 'Singapore'],
+  ['SX', 'Sint Maarten'], ['SK', 'Slovakia'], ['SI', 'Slovenia'], ['SO', 'Somalia'],
+  ['ZA', 'South Africa'], ['KR', 'South Korea'], ['SS', 'South Sudan'], ['ES', 'Spain'],
+  ['LK', 'Sri Lanka'], ['SD', 'Sudan'], ['SR', 'Suriname'], ['SE', 'Sweden'],
+  ['CH', 'Switzerland'], ['SY', 'Syria'], ['TW', 'Taiwan'], ['TJ', 'Tajikistan'],
+  ['TZ', 'Tanzania'], ['TH', 'Thailand'], ['TG', 'Togo'], ['TO', 'Tonga'],
+  ['TT', 'Trinidad and Tobago'], ['TN', 'Tunisia'], ['TR', 'Türkiye'], ['TM', 'Turkmenistan'],
+  ['TC', 'Turks and Caicos Islands'], ['TV', 'Tuvalu'], ['UG', 'Uganda'], ['UA', 'Ukraine'],
+  ['AE', 'United Arab Emirates'], ['GB', 'United Kingdom'], ['US', 'United States'],
+  ['UY', 'Uruguay'], ['VI', 'US Virgin Islands'], ['UZ', 'Uzbekistan'], ['VU', 'Vanuatu'],
+  ['VA', 'Vatican City'], ['VE', 'Venezuela'], ['VN', 'Vietnam'], ['WF', 'Wallis and Futuna'],
+  ['YE', 'Yemen'], ['ZM', 'Zambia'], ['ZW', 'Zimbabwe']
 ];
 let iptvFreeBusy = false;
 let iptvOrgCountry = 'uk';
+let iptvOrgCountryPicked = false;
 let radioBrowserCountry = 'GB';
+let radioBrowserCountryPicked = false;
 let iptvHealthPoll = null;
+
+function defaultIptvOrgCountry(tvCountry) {
+  const cc = String(tvCountry || '').trim().toLowerCase();
+  const mapped = cc === 'gb' ? 'uk' : cc;
+  return IPTV_ORG_COUNTRIES.some(([code]) => code === mapped) ? mapped : 'uk';
+}
+
+function defaultRadioBrowserCountry(tvCountry) {
+  const cc = String(tvCountry || '').trim().toUpperCase();
+  const mapped = cc === 'UK' ? 'GB' : cc;
+  return RADIO_BROWSER_COUNTRIES.some(([code]) => code && code === mapped) ? mapped : 'GB';
+}
 
 let homeGuideKey = null;   // the remote's Guide key as lib/remotekeys has it, with the choices
 let homeTvPause = null;    // /api/iptv/timeshift: whether live TV may pause, and the USB stick for it
@@ -416,6 +485,34 @@ function iptvTvNowPaint(channels) {
   });
 }
 
+// The player checks the station every 15 seconds. Only read the TV's copy.
+let iptvTrackTimer = null;
+function scheduleIptvTrack() {
+  if (iptvTrackTimer || activeTab !== 'iptv') return;
+  iptvTrackTimer = setTimeout(async () => {
+    const visible = () => activeTab === 'iptv' && homeTv && !iptvTvStandby() &&
+      q('iptvpane').dataset.iptvView === 'radio' && q('iptv-playing') && !q('iptv-playing').hidden;
+    const previous = homeTv && homeTv.nowPlaying;
+    try {
+      if (!visible() || document.hidden || tvm.open) return;
+      const state = await homeGet('/api/iptv/nowplaying');
+      if (!visible() || homeTv.nowPlaying !== previous) return;
+      homeTv.nowPlaying = state.nowPlaying;
+      if (!state.nowPlaying || !previous || previous.id !== state.nowPlaying.id) renderIptvWatchGrid();
+      else renderIptvPlaying(Date.now());
+    } catch (e) {
+      // Do not keep an old song on screen if the server is unreachable.
+      if (visible() && previous && previous === homeTv.nowPlaying && previous.track) {
+        delete homeTv.nowPlaying.track;
+        renderIptvPlaying(Date.now());
+      }
+    } finally {
+      iptvTrackTimer = null;
+      if (visible()) scheduleIptvTrack();
+    }
+  }, 15000);
+}
+
 // The channel on the TV stays in view even when a search hides its card.
 function renderIptvPlaying(now) {
   const panel = q('iptv-playing');
@@ -432,6 +529,8 @@ function renderIptvPlaying(now) {
   const { html, progNow } = iptvCardProgramme(channel, now, '');
   const showLogo = channel.logo && (!homeLayout || homeLayout.showTvLogos !== false);
   const title = [channel.number, channel.name].filter(Boolean).join(' · ');
+  if (radio) scheduleIptvTrack();
+  const track = radio && live.track && live.track.title !== channel.name ? live.track : null;
   const indicator = radio
     ? '<span class="iptv-radio-playing" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'
     : '<span class="iptv-dot ok" aria-hidden="true"></span>';
@@ -440,9 +539,11 @@ function renderIptvPlaying(now) {
     <div class="iptv-ch-body">
       <div class="iptv-ch-head">
         <span class="iptv-ch-st on">${indicator}${esc(t('home.tv.watchPlaying', 'Playing'))}</span>
-        ${progNow ? `<span class="iptv-ch-name" translate="no">${esc(title)}</span>` : ''}
+        ${progNow || track ? `<span class="iptv-ch-name" translate="no">${esc(title)}</span>` : ''}
       </div>
-      ${progNow ? '' : `<div class="iptv-hero-title" translate="no">${esc(title)}</div>`}
+      ${track ? `<div class="iptv-hero-title" translate="no">${esc(track.title)}</div>
+        ${track.artist ? `<div class="iptv-track-artist" translate="no">${esc(track.artist)}</div>` : ''}`
+        : progNow ? '' : `<div class="iptv-hero-title" translate="no">${esc(title)}</div>`}
       ${html}
     </div>`;
   if (content !== panel.playingHtml) panel.innerHTML = panel.playingHtml = content;
@@ -770,6 +871,10 @@ async function homeSetRadioScreen(val) {
 
 async function homeTvLoad() {
   try { homeTv = await homeGet('/api/iptv/playlists'); } catch (e) { homeTv = null; }
+  if (homeTv && homeTv.country) {
+    if (!iptvOrgCountryPicked) iptvOrgCountry = defaultIptvOrgCountry(homeTv.country);
+    if (!radioBrowserCountryPicked && !homeTvForm) radioBrowserCountry = defaultRadioBrowserCountry(homeTv.country);
+  }
   try { iptvApp = await homeGet('/api/iptv/app'); } catch (e) { iptvApp = null; }
   try { homeTvPause = await homeGet('/api/iptv/timeshift'); } catch (e) { homeTvPause = null; }
   try { homeTvPin = await homePost('/api/iptv/pin', { action: 'status' }); } catch (e) { homeTvPin = null; }
@@ -866,8 +971,6 @@ function iptvPlaybackChoices() {
   }
   return row('guideView', t('home.tv.guideView', 'Guide layout'), [
     ['compact', t('home.tv.compact', 'Compact')], ['detailed', t('home.tv.detailed', 'Detailed')]
-  ]) + row('guideProgress', t('home.tv.guideProgress', 'Programme progress'), [
-    ['line', t('home.tv.progressLine', 'Time line')], ['fill', t('home.tv.progressFill', 'Two-tone shading')]
   ]) + row('guidePreview', t('home.tv.guidePreview', 'Guide live preview'), [
     ['off', t('common.off', 'Off')], ['on', t('common.on', 'On')]
   ]);
@@ -1165,7 +1268,7 @@ function renderHomeTv() {
         <div class="iptv-free-acts">
           <button type="button" class="pill iptv-primary" ${usable && !iptvFreeBusy ? '' : 'disabled'} onclick="iptvAddFree()">${esc(iptvFreeBusy ? t('home.tv.freeAdding', 'Adding…') : t('home.tv.freeAdd', 'Add Free-TV'))}</button>
           <div class="iptv-free-org">
-            <select id="iptv-org-country" class="pill-sel" aria-label="${esc(t('home.tv.orgCountry', 'iptv-org country'))}" ${usable && !iptvFreeBusy ? '' : 'disabled'} onchange="iptvOrgCountry=this.value">
+            <select id="iptv-org-country" class="pill-sel" aria-label="${esc(t('home.tv.orgCountry', 'iptv-org country'))}" ${usable && !iptvFreeBusy ? '' : 'disabled'} onchange="iptvOrgCountry=this.value;iptvOrgCountryPicked=true">
               ${IPTV_ORG_COUNTRIES.map(([cc, name]) => `<option value="${cc}"${iptvOrgCountry === cc ? ' selected' : ''}>${esc(name)}</option>`).join('')}
             </select>
             <button type="button" class="pill idle" ${usable && !iptvFreeBusy ? '' : 'disabled'} onclick="iptvAddIptvOrg()">${esc(t('home.tv.orgAdd', 'Add iptv-org'))}</button>
@@ -1330,7 +1433,7 @@ function homeTvPauseHtml() {
   ];
   return `<div class="prot-row">
     <div class="prot-main"><label for="iptv-pause-mode" class="prot-title">${esc(t('home.tv.pauseTitle', 'Timeshift'))}</label>
-      <div class="prot-desc">${esc(t('home.tv.pauseModeDesc', 'On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only.'))}</div>
+      <div class="prot-desc">${esc(t('home.tv.pauseModeDesc', 'Only for pausing from a USB stick: channels whose M3U declares catch-up, or whose stream keeps its own past, pause without this setting. On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only.'))}</div>
       <div class="prot-desc iptv-stick ${p.stick ? 'ok' : mode !== 'off' ? 'warn' : ''}">${esc(stick)}</div></div>
     <div class="prot-status"><select id="iptv-pause-mode" class="pill-sel" ${iptvWritable() ? '' : 'disabled'} onchange="homeTvSetPause(this.value)">
       ${choices.map(([value, label]) => `<option value="${value}" ${mode === value ? 'selected' : ''}>${esc(label)}</option>`).join('')}
@@ -1622,7 +1725,7 @@ function homeTvFormHtml() {
         field('home-tv-pass', t('home.tv.pass', 'Password'), 'password', keep)
       : f.kind === 'radiobrowser'
       ? `<label class="home-tv-field"><span>${esc(t('home.tv.radioCountry', 'Country'))}</span>
-          <select id="home-tv-radio-country" class="pill-sel" onchange="radioBrowserCountry=this.value">
+          <select id="home-tv-radio-country" class="pill-sel" onchange="radioBrowserCountry=this.value;radioBrowserCountryPicked=true">
             ${RADIO_BROWSER_COUNTRIES.map(([cc, name]) => `<option value="${cc}"${radioBrowserCountry === cc ? ' selected' : ''}>${esc(cc ? name : t('home.tv.radioWorldwide', 'Worldwide (top 200)'))}</option>`).join('')}
           </select></label>
         <div class="sub">${esc(t('home.tv.radioBrowserNote', 'Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre.'))}</div>`
@@ -1669,6 +1772,7 @@ function homeTvOpenForm(kind, id) {
   // Editing starts from the saved source's country, so saving keeps its stations.
   const saved = id && kind === 'radiobrowser' ? homeTv.playlists.find(x => x.id === id) : null;
   if (saved && typeof saved.country === 'string') radioBrowserCountry = saved.country;
+  else if (!id && kind === 'radiobrowser' && !radioBrowserCountryPicked) radioBrowserCountry = defaultRadioBrowserCountry(homeTv && homeTv.country);
   iptvSubView = 'settings';
   renderHomeTv();
   const first = kind === 'tuner' ? document.querySelector('.home-tv-tuners .chip')

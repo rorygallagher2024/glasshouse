@@ -8,6 +8,7 @@ These are off to begin with. If one goes wrong, the TV may need a restart. Switc
 | [Hide LG's apps from Home](#hiding-home-screen-system-apps) | webOS 2 to 9 |
 | [Screen savers on webOS 12](#custom-screen-savers-on-webos-12-and-later) | webOS 12 and later |
 | [Change LG's Home layout](#home-screen-layout-on-webos-10) | webOS 10 and 11 |
+| [Full remote keys (webOS 11)](#full-remote-keys-webos-11) | webOS 11 with `libglasshouse-keys.so` |
 | [120 frames a second](#120-frames-a-second) | Some 120 Hz TVs |
 | [60 frames a second behind the radio](#60-frames-a-second-behind-the-radio) | Any, in the settings file |
 | [Faster communication with the TV](#faster-communication-with-the-tv-palmbus) | On already for most |
@@ -51,6 +52,12 @@ Glasshouse's [screen savers](dashboard/screen-savers.md) haven't been tried on w
 Switches off parts of LG's Home screen on webOS 10 and 11. Choose them on the **Home** tab, under **Home screen layout**. LG's own layout can show for a moment when the TV starts.
 
 **Put back LG's Home screen** undoes it. On webOS 9 this works without the switch.
+
+## Full remote keys (webOS 11)
+
+Uses Glasshouse's native key filter on webOS 11 so every button, hold, bar and action on the **Remote** tab works without restarting the screen.
+
+It starts off because it has been tried on one TV so far and a problem affects most of the remote. Switch it off or restart the TV if a button stops working.
 
 ## 120 frames a second
 

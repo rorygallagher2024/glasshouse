@@ -5,6 +5,7 @@
 
 var assert = require('assert');
 var parse = require('../server/lib/iptv-parse');
+var iptvCatchup = require('../server/lib/iptv-catchup');
 var toBuffer = require('../server/lib/util').toBuffer;
 
 console.log('Running test-iptv-parse.js ...');
@@ -67,6 +68,32 @@ var M3U = '﻿#EXTM3U url-tvg="http://g.example/a.xml,http://g.example/b.xml.gz"
   assert.deepEqual(m.guides, ['http://g.example/a.xml', 'http://g.example/b.xml.gz', 'http://g.example/c.xml']);
 });
 console.log('  ✓ M3U: a BOM, CRLF, quoted commas, #EXTGRP, headers, DRM, films and series, in chunks of any size');
+
+// Kodi's stream and manifest headers before #EXTINF, as its DRM properties can be: the entry after them needs them.
+(function () {
+  var m = readM3u('#EXTM3U\n#KODIPROP:inputstream.adaptive.stream_headers=User-Agent=X\n#EXTINF:-1,Ahead\nhttp://s.example/1.mpd\n' +
+    '#EXTINF:-1,Plain\nhttp://s.example/2.m3u8\n#KODIPROP:inputstream.adaptive.manifest_headers=Referer=http://r\nhttp://s.example/3.mpd\n', 16);
+  assert.deepEqual(m.entries.map(function (e) { return [e.name, e.headers]; }), [['Ahead', true], ['Plain', false], ['Channel 3', true]]);
+  console.log('  ✓ M3U: Kodi\'s stream and manifest headers count before #EXTINF too, and only for the entry after them');
+})();
+
+// DASH with a licence the TV can use plays (lib/iptv-drm), also with its Kodi properties before #EXTINF; DRM on HLS does not.
+(function () {
+  var m = readM3u('#EXTM3U\n#EXTINF:-1,Licensed\n#KODIPROP:inputstream.adaptive.license_type=com.widevine.alpha\n' +
+    '#KODIPROP:inputstream.adaptive.license_key=https://l.example/wv\nhttps://s.example/4.mpd\n' +
+    '#KODIPROP:inputstream.adaptive.license_type=com.microsoft.playready\n#EXTINF:-1,Before\nhttps://s.example/live?id=5\n' +
+    '#EXTINF:-1,On HLS\n#KODIPROP:inputstream.adaptive.license_type=com.microsoft.playready\nhttps://s.example/6.m3u8\n' +
+    '#EXTINF:-1,Plain\nhttps://s.example/7.m3u8\n' +
+    '#EXTINF:-1,Plain DASH\nhttps://s.example/xmpd\n', 5);
+  assert.deepEqual(m.entries.map(function (e) { return [e.name, e.drm, e.dash]; }), [
+    ['Licensed', false, '{"drm":"widevine","license":"https://l.example/wv"}'],
+    ['Before', false, '{"drm":"playready"}'],
+    ['On HLS', true, undefined],
+    ['Plain', false, undefined],
+    ['Plain DASH', false, undefined]]);
+  assert.equal(m.entries[0].props, undefined, 'only what is kept for the link');
+})();
+console.log('  ✓ M3U: DASH channels keep the DRM the TV can play, and DRM on HLS is marked');
 
 var radio = readM3u('#EXTM3U\n' +
   '#EXTINF:-1 radio="true",Kodi Radio\nhttp://r.example/1.mp3\n' +
@@ -134,24 +161,33 @@ assert.equal(parse.xtreamArchiveUrl('http://p.test', 'u', 'p', '7', Date.UTC(202
   'http://p.test/timeshift/u/p/60/2026-01-02:03-04/7.ts');
 console.log('  ✓ an archive address names its start in the panel\'s own time, from its clock');
 
-function archiveOf(attrs, url, header) {
-  return readM3u('#EXTM3U ' + (header || '') + '\n#EXTINF:0 ' + attrs + ',Harbour TV\n' + (url || 'http://f.test/hs1/index.m3u8?token=T') + '\n').entries[0].archive;
+function catchupOf(attrs, url, header) {
+  var e = readM3u('#EXTM3U ' + (header || '') + '\n#EXTINF:0 ' + attrs + ',Harbour TV\n' + (url || 'http://f.test/hs1/index.m3u8?token=T') + '\n').entries[0];
+  return { days: e.archive || 0, type: e.catchup ? JSON.parse(e.catchup).type : '' };
 }
-assert.equal(archiveOf('timeshift="7"'), 7);
-assert.equal(archiveOf('tvg-rec="3"'), 3);
-assert.equal(archiveOf('catchup="flussonic" catchup-days="5" tvg-rec="3"'), 5);
-assert.equal(archiveOf('timeshift="7"', 'https://f.test/a/hs1/video.m3u8'), 7);
-assert.equal(archiveOf('tvg-rec="2" catchup="fs"', '', 'catchup="shift"'), 2, 'the entry\'s own kind goes first');
-[archiveOf('timeshift="0"'), archiveOf(''), archiveOf('timeshift="-2"'), archiveOf('catchup="shift" catchup-days="5"'),
-  archiveOf('tvg-rec="2"', '', 'catchup="append"'), archiveOf('timeshift="7" radio="true"'),
-  archiveOf('timeshift="7"', 'http://f.test/index.m3u8'), archiveOf('timeshift="7"', 'http://f.test/live/1.m3u8'),
-  archiveOf('timeshift="7"', 'http://f.test/hs1/mpegts')].forEach(function (days) { assert.strictEqual(days, 0); });
-var programme = Date.UTC(2026, 10, 18, 23, 30);
-assert.equal(parse.flussonicArchiveUrl('http://f.test:81/hs1/index.m3u8?token=T%2F1&nostub=1', programme + 900, 44.5),
+// Days alone on a Flussonic address are its archive; elsewhere they are a shift.
+assert.deepEqual(catchupOf('timeshift="7"'), { days: 7, type: 'flussonic' });
+assert.deepEqual(catchupOf('tvg-rec="3"'), { days: 3, type: 'flussonic' });
+assert.deepEqual(catchupOf('catchup="flussonic" catchup-days="5" tvg-rec="3"'), { days: 5, type: 'flussonic' });
+assert.deepEqual(catchupOf('timeshift="7"', 'https://f.test/a/hs1/video.m3u8'), { days: 7, type: 'flussonic' });
+assert.deepEqual(catchupOf('tvg-rec="2" catchup="fs"', '', 'catchup="shift"'), { days: 2, type: 'fs' }, 'the entry\'s own kind goes first');
+assert.deepEqual(catchupOf('catchup="shift" catchup-days="5"'), { days: 5, type: 'shift' });
+['http://f.test/index.m3u8', 'http://f.test/live/1.m3u8', 'http://f.test/hs1/mpegts'].forEach(function (url) {
+  assert.deepEqual(catchupOf('timeshift="7"', url), { days: 7, type: 'shift' }, url);
+});
+[catchupOf('timeshift="0"'), catchupOf(''), catchupOf('timeshift="-2"'), catchupOf('tvg-rec="2"', '', 'catchup="append"'),
+  catchupOf('timeshift="7" radio="true"')].forEach(function (c) { assert.deepEqual(c, { days: 0, type: '' }); });
+var programme = Date.UTC(2026, 10, 18, 23, 30), flussonic = { type: 'flussonic', seconds: 7 * 86400 };
+function flussonicArchive(url, startMs, minutes) {
+  var r = iptvCatchup.archiveUrl(flussonic, url, startMs, startMs + minutes * 60000, startMs + 86400000, { offsetMin: 0 });
+  return r && r.url;
+}
+assert.equal(flussonicArchive('http://f.test:81/hs1/index.m3u8?token=T%2F1&nostub=1', programme, 45),
   'http://f.test:81/hs1/index-1795044600-2700.m3u8?token=T%2F1&nostub=1');
-assert.equal(parse.flussonicArchiveUrl('https://f.test/a/hs1/mono.m3u8', programme, 60), 'https://f.test/a/hs1/mono-1795044600-3600.m3u8');
-['http://f.test/hs1/mpegts', 'http://f.test/1.m3u8', 'http://f.test/?u=http://o.test/hs1/index.m3u8', 'rtmp://f.test/hs1/index.m3u8', '', null].forEach(function (url) {
-  assert.strictEqual(parse.flussonicArchiveUrl(url, programme, 60), null);
+assert.equal(flussonicArchive('https://f.test/a/hs1/mono.m3u8', programme, 60), 'https://f.test/a/hs1/mono-1795044600-3600.m3u8');
+['http://f.test/1', 'rtmp://f.test/hs1/index.m3u8'].forEach(function (url) {
+  var conf = iptvCatchup.fromAttrs({ timeshift: '7' }, null, url);
+  assert.notEqual(conf && conf.type, 'flussonic', url);
 });
 console.log('  ✓ M3U: days of archive on a Flussonic address, and a programme\'s own address on the same host with the same query');
 
@@ -302,9 +338,15 @@ console.log('  ✓ keys: the full URL first, a unique hint for a rotated token, 
 assert.equal(parse.imageType(toBuffer([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0, 0, 0, 0, 0])), 'image/png');
 assert.equal(parse.imageType(toBuffer('<html><body></body></html>')), null);
 assert.equal(parse.safeDerivedUrl('https://l.example/a.png'), true);
+assert.equal(parse.safeDerivedUrl('http://192.168.1.10:8001/logo.png'), true, 'private LAN addresses stay allowed');
 assert.equal(parse.safeDerivedUrl('http://user:pw@l.example/a.png'), false);
 assert.equal(parse.safeDerivedUrl('file:///etc/passwd'), false);
-console.log('  ✓ initials, logo types by their bytes, and derived links without credentials');
+['http://127.0.0.1:8080/api/caps', 'http://localhost:8080/x', 'http://sub.localhost/x',
+  'http://[::1]:8080/x', 'http://0.0.0.0:8080/x', 'http://2130706433:8080/x',
+  'http://0x7f000001/x', 'http://0177.0.0.1/x'].forEach(function (u) {
+  assert.equal(parse.safeDerivedUrl(u), false, 'loopback refused: ' + u);
+});
+console.log('  ✓ initials, logo types by their bytes, and derived links without credentials or loopback');
 
 // Event channels: the start and the title out of a channel's name.
 (function () {

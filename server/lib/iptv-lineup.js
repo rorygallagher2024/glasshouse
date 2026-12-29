@@ -540,6 +540,8 @@ function compute(sel, ctx) {
     if (a && a.logo) c.logo = a.logo;
     if (a && a.dupe) c.dupe = a.dupe;
     if (a && a.archive > 0) c.archive = a.archive;
+    // The archive is the playlist's own catch-up, which Home also pauses live TV through.
+    if (a && a.archive > 0 && a.catchup) c.catchup = true;
     if (a && a.radio) c.radio = true;
     // Found by the TV's own tuner: it keeps the number the TV gave it, and says where it comes from.
     if (a && a.tuner) c.tuner = a.tuner;

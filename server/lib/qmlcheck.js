@@ -129,8 +129,8 @@ function localXhrOnly(src, code) {
 // What in it reaches past the screen, as notes: [] for none.
 function reaches(src) {
   var code = codeOnly(src), out = [];
-  // A quoted web address, such as an Image's source, loads from the network.
-  var hasNetImportOrUrl = /\bWebSocket\b|^\s*import\s+Qt(WebSockets|WebEngine|WebKit|Network)\b/m.test(code) ||
+  // A quoted web address, such as an Image's source, or fetch()/WebSocket loads from the network.
+  var hasNetImportOrUrl = /\bWebSocket\b|\bfetch\s*\(|^\s*import\s+Qt(WebSockets|WebEngine|WebKit|Network)\b/m.test(code) ||
     /["']https?:\/\//.test(src);
   var hasXhr = /\bXMLHttpRequest\b/.test(code);
   if (hasNetImportOrUrl || (hasXhr && !localXhrOnly(src, code))) {

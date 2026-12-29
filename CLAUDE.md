@@ -28,7 +28,8 @@ Update the docs that describe a change in the same PR, before pushing:
 - What the server changes on the TV: docs/development/details/tv-changes.md,
   and docs/TV-CHANGES.md, which sums it up, for a new kind of change.
 - What contributors must do differently: docs/CONTRIBUTING.md.
-- How LG's software works: docs/development/TV-RESEARCH.md.
+- How LG's software works: docs/development/TV-RESEARCH.md (index) and the
+  topic files under docs/development/tv-research/.
 
 # Code map
 
@@ -50,7 +51,8 @@ JavaScript.
   `home` (Glasshouse Home), `homeinput` and `iptvstart` (the TV starting on it or on Glasshouse IPTV), `iptvreturn` (an app that closes going back to an IPTV channel), `home-launcher` (an owner's own launcher),
   `lgsettings` (LG's settings as rows), `mutedim` (panel brightness lowered while muted), `game`, `apps` (tiles, uninstall, saved pages), `browsers`,
   `installer` and `repo` (.ipk installs, the Homebrew Channel catalog),
-  `services`, `appdns` (an app's own DNS servers) and `doh` (DNS over HTTPS for
+  `services`, `appvpn` (each app's VPN, through the separate GlassTunnel app),
+  `appdns` (an app's own DNS servers) and `doh` (DNS over HTTPS for
   it), `screensavers`, `idlesaver` (LG's idle screen saver), `updater` and `fetch` (self-update), `piccap`,
   `say` (server strings), `names` (raw values as display strings and Prometheus
   labels), `util`.
@@ -111,8 +113,9 @@ right),
 docs/HOME-ASSISTANT.md and docs/HOME-ASSISTANT-ENTITIES.md,
 docs/development/details/tv-changes.md,
 docs/development/tv-specs/index.md (tested TVs' hardware),
-docs/development/TV-RESEARCH.md (read before investigating LG's software, and
-add findings), docs/ACR.md, docs/SECURITY.md and docs/STRINGS.md.
+docs/development/TV-RESEARCH.md (index to topic files under
+docs/development/tv-research/; read the matching topic before investigating
+LG's software, and add findings there), docs/ACR.md, docs/SECURITY.md and docs/STRINGS.md.
 
 # Writing conventions
 

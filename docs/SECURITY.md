@@ -89,6 +89,10 @@ topic write  homeassistant/+/lg_tv/#
 
     A VLAN that reaches only the broker adds some protection. Limit the TV's login as well, as the TV can still reach the broker.
 
+??? note "If the dashboard says it does not answer to a name"
+
+    Without a password, it opens by the TV's IP address and by home network names such as `lgtv.local`. That keeps websites from posing as the TV. To use another name, such as your own domain, set a password first, or add the name to [`apps.hosts`](ha/advanced.md).
+
 ## A token, for scripts {#a-token}
 
 For scripts and other programs, add a long secret to `config.json`:
@@ -113,7 +117,7 @@ Every request then needs it, as `?k=something-long` or an `Authorization: Bearer
 ## Installing apps and add-ons
 
 * **From the catalogues**, a download is checked against the fingerprint the catalogue lists.
-* **From a link or a file**, nothing vouches for it, so it is off until you allow it.
+* **From a link or a file**, nothing vouches for it, so it is off until you allow it on the TV, with its remote.
 * **Any app you install can do a lot on a rooted TV**, and some run with full access. Install only what you trust.
 * **Until you set a password or token**, anyone on your network can install apps too.
 

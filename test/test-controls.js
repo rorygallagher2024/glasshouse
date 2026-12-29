@@ -787,6 +787,8 @@ console.log('  \u2713 Screen off among the energy saving steps keeps the step ch
   ['up', 'down', 'left', 'right', 'ok', 'back'].forEach(function (k) {
     controls.doControl('rcu', k, function (r) { answers.push(r); });
   });
+  assert.strictEqual(controls.justInjected(103), true, 'its own press is known, so it takes no screenshot');
+  assert.strictEqual(controls.justInjected(402), false);
   // Guide, for a remote whose Guide button sends List pressed.
   keyboardUp = false;
   controls.doControl('rcu', 'guide', function (r) { answers.push(r); });
@@ -849,6 +851,32 @@ console.log('  \u2713 Screen off among the energy saving steps keeps the step ch
     'com.webos.service.ime/insertText {"text":"d"}'
   ], 'deleting through the input method, in one call, then typing, on the urgent path; nothing over the cap');
   console.log('  ✓ the keyboard box deletes and types through the input method, and refuses more than ' + controls.SEND_TEXT_MAX + ' characters at a time');
+})();
+
+(function testLaunchAppParams() {
+  var sent = [];
+  controls.init({
+    config: { allowControl: true },
+    telemetry: {
+      clearCache: function () {},
+      getInstalledApps: function () { return [{ id: 'youtube.leanback.v4', title: 'YouTube' }]; }
+    },
+    luna: function (uri, payload, cb) { sent.push({ uri: uri, payload: payload }); cb({ returnValue: true }); }
+  });
+  controls.doControl('launch_app', 'youtube.leanback.v4', function (r) { assert.strictEqual(r.ok, true); });
+  controls.doControl('launch_app', { id: 'youtube.leanback.v4', params: { contentTarget: 'v=dQw4w9WgXcQ' } }, function (r) { assert.strictEqual(r.ok, true); });
+  controls.doControl('launch_app', { id: 'YouTube', params: { contentTarget: 'v=abc' } }, function (r) { assert.strictEqual(r.ok, true); });
+  controls.doControl('launchApp', { id: 'youtube.leanback.v4', params: { page: 'home' } }, function (r) { assert.strictEqual(r.ok, true); });
+  controls.doControl('launch_app', { id: 'youtube.leanback.v4', params: ['bad'] }, function (r) { assert.strictEqual(r.ok, true); });
+  controls.doControl('launch_app', { id: '' }, function (r) { assert.strictEqual(r.ok, false); });
+  assert.deepEqual(sent, [
+    { uri: 'com.webos.applicationManager/launch', payload: { id: 'youtube.leanback.v4' } },
+    { uri: 'com.webos.applicationManager/launch', payload: { id: 'youtube.leanback.v4', params: { contentTarget: 'v=dQw4w9WgXcQ' } } },
+    { uri: 'com.webos.applicationManager/launch', payload: { id: 'youtube.leanback.v4', params: { contentTarget: 'v=abc' } } },
+    { uri: 'com.webos.applicationManager/launch', payload: { id: 'youtube.leanback.v4', params: { page: 'home' } } },
+    { uri: 'com.webos.applicationManager/launch', payload: { id: 'youtube.leanback.v4' } }
+  ]);
+  console.log('  ✓ launch_app accepts string ids or { id, params } objects');
 })();
 
 // Play / Pause picks the key from what the foreground app's media reports

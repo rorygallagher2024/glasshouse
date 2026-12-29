@@ -23,6 +23,7 @@ var config = null;
 /** @type {typeof import('./fetch') | null} */
 var fetchLib = null;
 var fromTV = null;
+var holdsToken = null;
 var handleUpload = null;
 /** @type {typeof import('./home-launcher') | null} */
 var homeLauncherModule = null;
@@ -51,6 +52,8 @@ var send = null;
 var sendIconFile = null;
 var sideloadRefused = null;
 var sideloadVia = null;
+/** @type {typeof import('./sideload') | null} */
+var sideloadModule = null;
 var tileHidingAvailable = null;
 // Only the TV's Home page needs a wheel stream when webOS hides its cursor.
 var wheelStream = null;
@@ -71,6 +74,7 @@ function init(ctx) {
   if (ctx.config !== undefined) config = ctx.config;
   if (ctx.fetchLib !== undefined) fetchLib = ctx.fetchLib;
   if (ctx.fromTV !== undefined) fromTV = ctx.fromTV;
+  if (ctx.holdsToken !== undefined) holdsToken = ctx.holdsToken;
   if (ctx.handleUpload !== undefined) handleUpload = ctx.handleUpload;
   if (ctx.homeLauncherModule !== undefined) homeLauncherModule = ctx.homeLauncherModule;
   if (ctx.homeModule !== undefined) homeModule = ctx.homeModule;
@@ -91,6 +95,7 @@ function init(ctx) {
   if (ctx.sendIconFile !== undefined) sendIconFile = ctx.sendIconFile;
   if (ctx.sideloadRefused !== undefined) sideloadRefused = ctx.sideloadRefused;
   if (ctx.sideloadVia !== undefined) sideloadVia = ctx.sideloadVia;
+  if (ctx.sideloadModule !== undefined) sideloadModule = ctx.sideloadModule;
   if (ctx.tileHidingAvailable !== undefined) tileHidingAvailable = ctx.tileHidingAvailable;
   if (ctx.writeSettings !== undefined) writeSettings = ctx.writeSettings;
 }
@@ -110,6 +115,7 @@ function handleInstallRoute(req, res, u, pathname) {
     var via = sideloadVia(req);
     st.sideload = via !== null;
     st.sideloadVia = via;
+    st.sideloadAsk = sideloadModule ? sideloadModule.state() : '';
     return send(res, 200, JSON.stringify(st));
   }
   if (req.method !== 'POST') return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
@@ -196,15 +202,16 @@ function handleInstallRoute(req, res, u, pathname) {
   if (pathname === '/api/apps/install/sideload') {
     return readJsonBody(req, res, function (body) {
       var enable = body.enabled === true;
-      config.apps = config.apps || {};
-      config.apps.sideload = enable;
-      writeSettings({ apps: { sideload: enable } }, function (err) {
+      if (!sideloadModule) return installError(res, 'not available', 503);
+      // Not on the word of whoever can reach the port: the TV asks (lib/sideload.js).
+      if (enable && !sideloadVia(req)) {
+        return sideloadModule.request(String((req.connection && req.connection.remoteAddress) || ''), function (why) {
+          if (why) return installError(res, why, 409);
+          send(res, 200, JSON.stringify({ ok: true, asking: true, sideload: false, sideloadVia: null }));
+        });
+      }
+      sideloadModule.save(enable, function (err) {
         if (err) return installError(res, err.message);
-        if (enable) {
-          console.warn('security: apps.sideload enabled from dashboard; arbitrary IPK installations allowed');
-        } else {
-          console.log('apps: apps.sideload disabled');
-        }
         send(res, 200, JSON.stringify({ ok: true, sideload: enable, sideloadVia: sideloadVia(req) }));
       });
     });
@@ -346,6 +353,10 @@ function handleHomeRoute(req, res, u, pathname) {
       return sendIconFile(req, res, picture, function (status, error) {
         send(res, status, JSON.stringify({ ok: false, error: error }));
       }, 'image/png', 'no-store');
+    }
+    // What was on screen in each app, so held to what screenshots are.
+    if (pathname.indexOf('/api/home/recents') === 0 && !fromTV(req) && !holdsToken(req)) {
+      return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     }
     if (pathname === '/api/home/recents') return homeModule.recentApps.list(reply);
     if (pathname === '/api/home/recents/image') {
@@ -498,7 +509,10 @@ function handleHomeRoute(req, res, u, pathname) {
         if (body.accent !== undefined) return homeLauncherModule.setAccent(body.revision, body.accent, reply);
         if (body.settings !== undefined) return homeLauncherModule.setSettings(body.revision, body.settings, reply);
         if (typeof body.restoreWallpaper === 'string') return homeLauncherModule.setWallpaper(body.restoreWallpaper, null, reply);
-        if (typeof body.address === 'string') return homeLauncherModule.setAddress(body.address, reply);
+        if (typeof body.address === 'string') {
+          if (!sideloadVia(req)) return sideloadRefused(res);
+          return homeLauncherModule.setAddress(body.address, reply);
+        }
         if (typeof body.remove === 'string') return homeLauncherModule.remove(body.remove, reply);
         if (typeof body.choose === 'string' || body.choose === false) return homeLauncherModule.choose(body.choose, reply);
         return reply({ ok: false, error: 'address, remove or choose expected' });
@@ -573,6 +587,8 @@ function handleIptvRoute(req, res, u, pathname) {
   function reply(r) { send(res, r && r.ok === false ? 400 : 200, JSON.stringify(r)); }
   var qs = u.query || {};
   if (req.method === 'GET' || req.method === 'HEAD') {
+    // Dashboard reads must never call radioMeta, which can open a station connection.
+    if (pathname === '/api/iptv/nowplaying') return reply({ ok: true, nowPlaying: iptvModule.nowPlaying() });
     if (pathname === '/api/iptv/playlists') {
       var st = iptvModule.status();
       // Whether this page may change anything: the POSTs below say the same.
@@ -656,7 +672,9 @@ function handleIptvRoute(req, res, u, pathname) {
         if (stream.error) return res.end(JSON.stringify({ ok: false, error: stream.error }));
         res.end(JSON.stringify({ ok: true, url: stream.url, fallback: stream.fallback, format: stream.format, hdhomerun: stream.hdhomerun, account: stream.account, maxConnections: stream.maxConnections,
           switchable: stream.switchable, timeshift: stream.timeshift === true, pauseOnDemand: stream.pauseOnDemand === true, relay: stream.relay || null, tracks: stream.tracks || null,
-          output: stream.output || null, outputs: stream.outputs || null, radio: stream.radio === true, bitrate: stream.bitrate || 0, codec: stream.codec || '' }));
+          output: stream.output || null, outputs: stream.outputs || null, radio: stream.radio === true, bitrate: stream.bitrate || 0, codec: stream.codec || '',
+          // A DASH channel's DRM (lib/iptv-drm): its licence address, headers and keys go to the TV's own page only, as its link does.
+          dash: stream.dash || null }));
       }, qs.as === 'hls' || qs.as === 'ts' || qs.as === 'transcode' ? qs.as : '', { audio: qs.audio, lang: qs.lang }, qs.retry === '1', { page: Number(qs.page), n: Number(qs.n) });
     }
     if (pathname === '/api/iptv/tune') {
@@ -692,7 +710,8 @@ function handleIptvRoute(req, res, u, pathname) {
       return iptvModule.catchupUrl(String(qs.pl || ''), String(qs.key || ''), Number(qs.start), Number(qs.end), function (stream) {
         if (!stream) return send(res, 404, JSON.stringify({ ok: false, error: 'no-archive' }));
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-        res.end(JSON.stringify({ ok: true, url: stream.url, format: stream.format, account: stream.account, maxConnections: stream.maxConnections }));
+        res.end(JSON.stringify({ ok: true, url: stream.url, format: stream.format, account: stream.account, maxConnections: stream.maxConnections,
+          dash: stream.dash || null, open: stream.open === true }));
       });
     }
     if (pathname === '/api/iptv/relay') {

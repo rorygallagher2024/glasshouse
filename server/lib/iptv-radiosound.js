@@ -17,12 +17,17 @@
 
 var HOME = 'com.webos.app.home';
 // The pipeline has its decoder about a second after the page opens the stream.
-var TRY_MS = 500, TRIES = 10;
+// Wait SETTLE_MS after an unconnected decoder first appears so TVs that connect
+// Home's radio sound themselves (such as webOS 10) finish before UMI/connect.
+var TRY_MS = 500, SETTLE_MS = 1500, TRIES = 10;
 
 var luna = null, timer = null, run = 0, refused = false;
+var tryMs = TRY_MS, settleMs = SETTLE_MS;
 
 function init(opts) {
   luna = opts.luna || null;
+  tryMs = typeof opts.tryMs === 'number' ? opts.tryMs : TRY_MS;
+  settleMs = typeof opts.settleMs === 'number' ? opts.settleMs : SETTLE_MS;
   refused = false;
 }
 
@@ -60,11 +65,14 @@ function stop() {
 function start() {
   stop();
   if (!luna || refused) return;
-  var mine = run, left = TRIES;
-  function again() {
-    if (mine !== run || --left <= 0) return;
-    timer = setTimeout(look, TRY_MS);
+  var mine = run, left = TRIES, settledId = null;
+  function schedule(delay) {
+    timer = setTimeout(look, delay);
     if (timer.unref) timer.unref();
+  }
+  function again(delay) {
+    if (mine !== run || --left <= 0) return;
+    schedule(typeof delay === 'number' ? delay : tryMs);
   }
   function look() {
     luna('com.webos.media/getActivePipelines', {}, function (list) {
@@ -74,9 +82,16 @@ function start() {
       luna('com.webos.service.audiooutput/audio/getStatus', {}, function (st) {
         if (mine !== run) return;
         if (!st || st.returnValue === false || connected(st)) return;
+        if (settleMs > 0 && settledId !== p.id) {
+          var firstSettle = settledId === null;
+          settledId = p.id;
+          if (firstSettle) return schedule(settleMs);
+          return again(settleMs);
+        }
         luna('com.webos.service.audio/UMI/connect', { source: 'ADEC', sourcePort: p.port, sink: 'MAIN', activate: true,
           pipelineId: p.id, streamType: 'umimedia',
           pipelineAttribute: { playFormatType: 'media', sourceType: 'MEDIA', sourceAttribute: 'MEDIA' } }, function (r) {
+          if (mine !== run) return;
           if (r && r.returnValue !== false && r.connectStatus !== false) return console.log('iptv: connected the radio station\'s sound, which the TV leaves out on Home');
           var why = String(r && (r.errorText || r.errorMessage || r.errorCode) || 'no answer').slice(0, 120);
           console.log('iptv: the TV would not connect the radio station\'s sound: ' + why);

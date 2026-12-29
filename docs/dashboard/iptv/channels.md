@@ -49,7 +49,7 @@ The desktop header shows how many channels and groups the source offers, how man
 
 **Check channels**, under **Settings → Channels → Channel health**, tries every channel in your lineup that comes over the internet. Ones that don't work are hidden from the guide, and **Manage channels** says why. A temporary fault clears by itself after a day, or when the playlist is next read.
 
-Channels protected with DRM can't be played, and are marked.
+MPEG-DASH channels protected with PlayReady, Widevine or ClearKey play, with the licence set in the playlist as Kodi writes it (`#KODIPROP`). For Widevine and ClearKey, the stream and its licence server must allow Glasshouse Home with a CORS header (`Access-Control-Allow-Origin`). Other channels protected with DRM can't be played, and are marked.
 
 ## On the TV
 

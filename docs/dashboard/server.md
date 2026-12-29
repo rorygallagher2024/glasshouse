@@ -57,10 +57,13 @@ Forgotten the password? Switch it off on the TV, in the Glasshouse app under **S
     | Saved web pages and add-on settings | The add-ons themselves |
     | | Faster fullscreen switching, which depends on the exact TV software |
     | Logging, time server and daily update check | Password, port, tokens, MQTT and Home Assistant |
+    | | A new address to send logs to |
 
     Settings the other TV doesn't have are skipped, and the dashboard says how many.
 
 ### About Glasshouse {#about}
+
+**[Share compatibility report](metrics.md#system-info)** opens the same preview as Metrics → System info. It’s also available from **About** at the bottom of the dashboard.
 
 What Glasshouse stands for, with links to report a problem, the source code, the [privacy policy](../privacy-policy.md), the [licences](../licences.md) and [Buy me a coffee](https://buymeacoffee.com/rorygallagher2024).
 
@@ -74,6 +77,15 @@ You don't need to change anything here for everyday use.
 
 * **Dashboard port:** change it from 8080 if another app needs that port, as Stremio does.
 * **Set the clock from a time server:** use [a time server](../ntp.md) on your own network.
+* **Internet connection:** choose how webOS checks whether the TV is online when your router blocks internet access or LG's servers.
+
+| Choice | What it does |
+| :-- | :-- |
+| **LG check** | Leaves it to LG |
+| **Custom check** | Checks a website you choose. That site sees your public IP address. |
+| **Simulate internet access** | Tells apps the TV is online. It doesn't give them internet access. |
+
+The last two still need your router to answer DNS for `lgtvonline.lge.com`. Some TVs, such as a C2 on webOS 9.2.2, normally only check DNS without sending a web request, so the dashboard notes this and keeps simulation standing by.
 
 ### Touchpad
 

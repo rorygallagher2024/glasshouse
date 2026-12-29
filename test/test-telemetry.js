@@ -126,9 +126,14 @@ console.log('Running test-telemetry.js ...');
   var c4 = telemetry.parseRemoteInfo('Name = LGE MR24\nBDAddr = 00:00:5e:00:53:02\n' +
     'fwVer = 23.63(H).04.1.0.192.7.1.0.62.1\nBattery = 52(M) 35(L)\nhidraw = /dev/hidraw0');
   assert.strictEqual(c4.battery, null, 'the thresholds are no battery level');
+  assert.strictEqual(c4.batteryMid, 52, 'Mid threshold is parsed');
+  assert.strictEqual(c4.batteryLow, 35, 'Low threshold is parsed');
   assert.strictEqual(c4.model, 'LGE MR24');
   assert.strictEqual(c4.firmware, '23.63(H).04.1.0.192.7.1.0.62.1');
-  assert.strictEqual(telemetry.parseRemoteInfo('Name = LGE MR20\nBattery = 80').battery, 80, 'a plain level is read');
+  var mr20 = telemetry.parseRemoteInfo('Name = LGE MR20\nBattery = 80');
+  assert.strictEqual(mr20.battery, 80, 'a plain level is read');
+  assert.strictEqual(mr20.batteryMid, null);
+  assert.strictEqual(mr20.batteryLow, null);
   assert.strictEqual(telemetry.parseRemoteInfo('Battery = 80').battery, 80, 'with no name');
   assert.strictEqual(telemetry.parseRemoteInfo('hidraw = /dev/hidraw0'), null);
   assert.strictEqual(telemetry.parseRemoteInfo(null), null);

@@ -51,17 +51,3 @@ To block only TV updates, use [Block TV software updates](advanced.md#system-upd
 ### Your own list
 
 Upload a hosts file or a list of domains under **Custom ad blocking**, up to 10,000 domains. Use it with Glasshouse's list or in place of it. Switch **Block its names** off to test whether it is breaking an app.
-
-## Internet connection
-
-Some apps, such as AirPlay, won't start if your router blocks the TV from the internet. **Privacy → Advanced → Internet connection** can help.
-
-![Internet connection modes in the web dashboard](../screenshots/privacy-connection.png)
-
-| Choice | What it does |
-| :-- | :-- |
-| **LG check** | Leaves it to LG |
-| **Custom check** | Checks a website you choose. That site sees your public IP address. |
-| **Simulate internet access** | Tells apps the TV is online. It doesn't give them internet access. |
-
-The last two still need your router to answer DNS for `lgtvonline.lge.com`. Some TVs, such as a C2 on webOS 9.2.2, need only that, so the dashboard says so and doesn't offer the choices.

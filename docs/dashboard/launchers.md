@@ -1,6 +1,6 @@
 # Launchers
 
-Choose what opens when you press **Home** on the remote. Go to **Home → Launchers** and click a card.
+Choose what opens when you press **Home** on the remote. Go to **Home → Launchers** and click a card. **In use** marks the current launcher.
 
 ![Official launcher downloads under Choose your launcher](../screenshots/official-launchers.jpg)
 

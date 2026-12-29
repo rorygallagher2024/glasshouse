@@ -31,7 +31,7 @@ WebOSWindow {
     property string digitFamily: ""
 
     function chooseDigitFamily(px) {
-        var cands = [misoFace, lgLight, lgRegular, thinFace];
+        var cands = [lgLight, lgRegular, misoFace, thinFace];
         metric.font.pixelSize = px;
         for (var i = 0; i < cands.length; i++) {
             if (cands[i].status !== FontLoader.Ready) continue;
@@ -43,8 +43,8 @@ WebOSWindow {
 
     property real unit: win.height / 1080
     property int level: __TVWEB_LEVEL__
-    property color inkBright: level > 0 ? "#ffffff" : "#a8aeb6"
-    property color inkDim:    level > 0 ? "#c2c8d0" : "#5c6066"
+    property color inkBright: level > 0 ? "#f5f6f7" : "#9fa0a1"
+    property color inkDim:    level > 0 ? "#b4b5b7" : "#757677"
     property color inkAccent: "__TVWEB_COLOR__"
     property int stepMs: __TVWEB_CHOICE__
     property var items: __TVWEB_HA_LIST__
@@ -61,6 +61,17 @@ WebOSWindow {
     property string shownLabel: ""
     property string shownValue: ""
     property string shownUnit: ""
+    property string shownKind: ""
+    property bool numeric: /^-?\d+(\.\d+)?$/.test(shownValue)
+    property real fraction: numeric && shownUnit === "%" && Number(shownValue) >= 0 && Number(shownValue) <= 100 ? Number(shownValue) / 100 : -1
+    property string icon: {
+        if (!numeric) return "state";
+        if (shownKind === "temperature" || /^°[CF]$/.test(shownUnit)) return "temperature";
+        if (shownKind === "battery") return "battery";
+        if (shownKind === "humidity" || shownKind === "moisture") return "water";
+        if (shownKind === "power" || shownKind === "energy" || /^[kM]?Wh?$/.test(shownUnit)) return "power";
+        return "reading";
+    }
 
     property var cache: ({})
 
@@ -111,6 +122,7 @@ WebOSWindow {
                             ok: true,
                             label: lbl,
                             value: formatNumeric(d.state),
+                            kind: attrs.device_class || "",
                             unit: attrs.unit_of_measurement || ""
                         };
                     }
@@ -126,9 +138,7 @@ WebOSWindow {
                 win.pendingIndex = idx;
                 swapAnim.restart();
             } else if (idx === win.currentIndex && !win.allDown) {
-                win.shownLabel = cache[idx].label;
-                win.shownValue = cache[idx].value;
-                win.shownUnit = cache[idx].unit;
+                displayEntry(cache[idx]);
             }
             if (done) done();
         };
@@ -154,6 +164,13 @@ WebOSWindow {
         return (win.currentIndex + 1) % items.length;
     }
 
+    function displayEntry(entry) {
+        win.shownLabel = entry.label;
+        win.shownValue = entry.value;
+        win.shownUnit = entry.unit;
+        win.shownKind = entry.kind || "";
+    }
+
     function showIndex(idx) {
         if (!items || items.length < 2) {
             win.allDown = false;
@@ -174,9 +191,7 @@ WebOSWindow {
         win.currentIndex = idx;
         var entry = cache[idx];
         if (entry) {
-            win.shownLabel = entry.label;
-            win.shownValue = entry.value;
-            win.shownUnit = entry.unit;
+            displayEntry(entry);
         } else {
             var item = items[idx];
             win.shownLabel = (item && (item.label || item.entity)) || "";
@@ -193,10 +208,11 @@ WebOSWindow {
     }
 
     function moveAnchor() {
-        var marginX = Math.round(180 * win.unit);
+        var marginX = Math.round(90 * win.unit);
         var marginY = Math.round(160 * win.unit);
-        var maxW = Math.max(block.width, Math.round(640 * win.unit));
-        var maxH = Math.max(block.height, Math.round(240 * win.unit));
+        // A later reading can be wider than the first one at this position.
+        var maxW = block.width;
+        var maxH = block.height;
         var spanX = Math.max(0, win.width - maxW - marginX * 2);
         var spanY = Math.max(0, win.height - maxH - marginY * 2);
         var nx = marginX + Math.random() * spanX;
@@ -215,63 +231,144 @@ WebOSWindow {
 
         x: win.baseX
         y: win.baseY
-        width: col.width
-        height: col.height
+        width: 1180
+        height: 360
 
-        Column {
-            id: col
-            spacing: Math.round(14 * win.unit)
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 48
 
-            property real contentWidth: Math.min(Math.round(1320 * win.unit), Math.max(labelText.implicitWidth, valRow.width, Math.round(420 * win.unit)))
-
-            Text {
-                id: labelText
-                width: col.contentWidth
-                horizontalAlignment: Text.AlignHCenter
-                font.pixelSize: Math.round(44 * win.unit)
-                fontSizeMode: Text.Fit
-                minimumPixelSize: Math.round(26 * win.unit)
-                elide: Text.ElideRight
-                maximumLineCount: 1
-                color: win.inkDim
-                text: win.shownLabel
+            Canvas {
+                id: emblem
+                y: 44
+                width: 214
+                height: 214
+                property real portion: win.fraction
+                property string symbol: win.icon
+                onPortionChanged: requestPaint()
+                onSymbolChanged: requestPaint()
+                onPaint: {
+                    var c = getContext("2d");
+                    c.clearRect(0, 0, width, height);
+                    c.lineCap = "round";
+                    c.lineJoin = "round";
+                    c.lineWidth = portion < 0 ? 2 : 6;
+                    c.strokeStyle = win.level ? "#48494b" : "#303134";
+                    c.beginPath();
+                    c.arc(107,107,100,0,2*Math.PI);
+                    c.stroke();
+                    c.strokeStyle = win.inkAccent;
+                    if (portion > 0) {
+                        c.beginPath();
+                        c.arc(107,107,100,-Math.PI/2,(2*portion-0.5)*Math.PI);
+                        c.stroke();
+                    }
+                    c.lineWidth = 5;
+                    c.beginPath();
+                    if (symbol === "power") {
+                        c.moveTo(117,49); c.lineTo(64,117); c.lineTo(103,117);
+                        c.lineTo(96,165); c.lineTo(150,96); c.lineTo(111,96); c.closePath();
+                    } else if (symbol === "temperature") {
+                        c.moveTo(91,108); c.lineTo(91,67); c.arc(107,67,16,Math.PI,2*Math.PI);
+                        c.lineTo(123,108); c.arc(107,130,27.2,-0.942,4.084);
+                        c.moveTo(107,130); c.lineTo(107,82);
+                        c.moveTo(115,130); c.arc(107,130,8,0,2*Math.PI);
+                    } else if (symbol === "water") {
+                        c.moveTo(107,52); c.bezierCurveTo(97,73,67,95,67,118);
+                        c.bezierCurveTo(67,172,147,172,147,118);
+                        c.bezierCurveTo(147,95,117,73,107,52);
+                        c.moveTo(84,118); c.quadraticCurveTo(84,137,103,141);
+                    } else if (symbol === "battery") {
+                        c.rect(55,79,94,56); c.moveTo(159,98); c.lineTo(159,116);
+                        if (portion > 0) {
+                            c.fillStyle = win.inkAccent;
+                            c.fillRect(65,89,74*portion,36);
+                        }
+                    } else if (symbol === "state") {
+                        c.arc(107,107,42,0,2*Math.PI);
+                        c.moveTo(107,102); c.lineTo(107,128);
+                        c.moveTo(107,85); c.lineTo(107,86);
+                    } else {
+                        c.moveTo(49,110); c.lineTo(78,110); c.lineTo(95,62);
+                        c.lineTo(120,152); c.lineTo(137,110); c.lineTo(165,110);
+                    }
+                    c.stroke();
+                }
             }
-
             Item {
-                width: col.contentWidth
-                height: valRow.height
-
+                width: Math.max(labelText.width, valRow.width)
+                height: block.height
+                Text {
+                    id: labelText
+                    width: Math.min(implicitWidth, 910)
+                    font.pixelSize: 48
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: 32
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                    color: win.inkDim
+                    text: win.shownLabel
+                    textFormat: Text.PlainText
+                }
                 Row {
                     id: valRow
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: Math.round(18 * win.unit)
-
+                    y: 62
+                    height: 214
+                    spacing: 22
                     Text {
                         id: valText
-                        width: Math.min(implicitWidth, Math.round(1120 * win.unit))
-                        horizontalAlignment: Text.AlignHCenter
-                        font.family: win.digitFamily
-                        font.pixelSize: Math.round(156 * win.unit)
-                        fontSizeMode: Text.Fit
-                        minimumPixelSize: Math.round(64 * win.unit)
+                        property real room: 910 - (unitText.visible ? unitText.width + valRow.spacing : 0)
+                        width: Math.min(implicitWidth, room)
+                        height: parent.height
+                        verticalAlignment: Text.AlignVCenter
+                        font.family: win.numeric ? win.digitFamily : labelText.font.family
+                        // Qt can elide a two-line state before trying a smaller font.
+                        // Allow about half an em per character across both lines.
+                        font.pixelSize: win.numeric ? 204 : Math.min(112, Math.max(48,
+                            Math.floor(3.6 * room / Math.max(1, text.length))))
+                        wrapMode: win.numeric ? Text.NoWrap : Text.Wrap
+                        fontSizeMode: win.numeric ? Text.HorizontalFit : Text.Fit
+                        minimumPixelSize: 48
                         elide: Text.ElideRight
-                        maximumLineCount: 1
+                        maximumLineCount: win.numeric ? 1 : 2
                         color: win.allDown ? win.inkDim : win.inkAccent
                         text: win.shownValue
+                        textFormat: Text.PlainText
                     }
-
-                    Item {
+                    Text {
+                        id: unitText
                         visible: win.shownUnit.length > 0
-                        width: unitText.width
-                        height: valText.height
-
-                        Text {
-                            id: unitText
-                            y: parent.height - height - Math.round(20 * win.unit)
-                            font.pixelSize: Math.round(58 * win.unit)
-                            color: win.inkBright
-                            text: win.shownUnit
+                        y: valText.baselineOffset - baselineOffset
+                        width: Math.min(implicitWidth, 300)
+                        font.pixelSize: 78
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: 36
+                        maximumLineCount: 1
+                        elide: Text.ElideRight
+                        color: win.inkBright
+                        text: win.shownUnit
+                        textFormat: Text.PlainText
+                    }
+                }
+                Row {
+                    y: 304
+                    spacing: 10
+                    visible: !win.allDown && win.items.length >= 2
+                    Repeater {
+                        model: win.items.length <= 10 ? win.items.length : 0
+                        Rectangle {
+                            height: 6
+                            radius: 3
+                            width: index === win.currentIndex ? 40 : 12
+                            color: index === win.currentIndex ? win.inkAccent : win.inkDim
+                            opacity: index === win.currentIndex ? 1 : 0.4
                         }
+                    }
+                    Text {
+                        visible: win.items.length > 10
+                        text: (win.currentIndex + 1) + " / " + win.items.length
+                        font.pixelSize: 32
+                        color: win.inkDim
                     }
                 }
             }
@@ -308,7 +405,7 @@ WebOSWindow {
     }
 
     Component.onCompleted: {
-        digitFamily = chooseDigitFamily(Math.round(156 * win.unit));
+        digitFamily = chooseDigitFamily(204);
         moveAnchor();
         showIndex(0);
     }

@@ -59,8 +59,10 @@ function connect(p) {
   sockets.push(s);
   return s;
 }
+// A remote with its microphone button set to voice.
+var onKey = { haVoiceKeyable: function () { return true; }, haVoiceKeys: function () { return ['voice']; }, keyAction: function () {} };
 function init() {
-  haVoice.init({ luna: luna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, micRetryMs: 30 });
+  haVoice.init({ luna: luna, subscription: Subscription, ha: ha, remoteKeys: onKey, voiceInputBin: bin, connect: connect, micRetryMs: 30 });
 }
 // 16-bit samples of one value.
 function pcm(n, value) {
@@ -100,6 +102,11 @@ step(function (done) {
     assert.strictEqual(r.ok, false, 'and a press is refused');
     configured = true;
     assert.strictEqual(haVoice.available(), true);
+    haVoice.init({ luna: luna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect,
+      remoteKeys: { haVoiceKeyable: function () { return true; }, haVoiceKeys: function () { return []; } } });
+    haVoice.press(2, function (off) { assert.strictEqual(off.ok, false, 'nor for an app that asks with no button set to voice'); });
+    assert.strictEqual(subs.length, 0, 'the microphone stays closed');
+    init();
     console.log('  ✓ the level follows a voice, and it is there only with LG\'s voice input and Home Assistant');
     done();
   });
@@ -221,7 +228,7 @@ step(function (done) {
 });
 
 step(function (done) {
-  haVoice.init({ luna: luna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, micWaitMs: 100, micRetryMs: 30 });
+  haVoice.init({ luna: luna, subscription: Subscription, ha: ha, remoteKeys: onKey, voiceInputBin: bin, connect: connect, micWaitMs: 100, micRetryMs: 30 });
   haVoice.press(11, function () {
     (function refuse() {
       var sub = subs[subs.length - 1];
@@ -375,7 +382,8 @@ step(function (done) {
 // then sendCommand 0; each "sending" is read from the buffer, the release
 // sends sendCommand 1, and "free" is never sent, as the buffer is nlp's too.
 function initMrcu(extra) {
-  var o = { luna: luna, subscription: Subscription, ha: ha, voiceInputBin: path.join(dir, 'none'), mrcuBin: mrcuBin, shmDir: shmDir, mrcuStartDelayMs: 0, connect: connect, micRetryMs: 30 };
+  var o = { luna: luna, subscription: Subscription, ha: ha, voiceInputBin: path.join(dir, 'none'), mrcuBin: mrcuBin, shmDir: shmDir, mrcuStartDelayMs: 0, connect: connect, micRetryMs: 30,
+    remoteKeys: onKey };
   Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; });
   haVoice.init(o);
   answers['com.webos.service.mrcu/voice/setSharedMemory'] = { returnValue: true, shm_name: 'libMRCU-shm-0', shm_size: 3072 };
@@ -472,7 +480,7 @@ step(function (done) {
     cb({ ok: true });
   };
   ha.resolveUrl = function (u) { return /^https?:/.test(u) ? u : 'http://ha.local:8123' + u; };
-  haVoice.init({ luna: luna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, stateDir: dir });
+  haVoice.init({ luna: luna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, remoteKeys: onKey, stateDir: dir });
   haVoice.setMediaPlayer('light.kitchen', function (bad) {
     assert.strictEqual(bad.ok, false, 'non-media_player entity is rejected');
     haVoice.setMediaPlayer('media_player.sonos_living', function (ok1) {
@@ -535,7 +543,7 @@ step(function (done) {
   };
   ha.ttsAudio = function (rel, cb) { fetched.push(rel); setTimeout(function () { cb({ ok: true, body: new Buffer('mp3') }); }, 0); };
   ha.callService = function () { throw new Error('no Home Assistant speaker is asked'); };
-  haVoice.init({ luna: luna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, stateDir: dir, tvSpeaker: speaker });
+  haVoice.init({ luna: luna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, remoteKeys: onKey, stateDir: dir, tvSpeaker: speaker });
   haVoice.status(function (st0) {
     assert.strictEqual(st0.tvSpeaker, true, 'the TV is offered where it can speak');
     haVoice.setMediaPlayer(haVoice.THIS_TV, function (r) {
@@ -559,7 +567,7 @@ step(function (done) {
                 settle(function () {
                   assert.strictEqual(played.length, 1, 'a reply fetched after the next press is left unspoken');
                   canSpeak = false;
-                  haVoice.init({ luna: luna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, stateDir: dir, tvSpeaker: speaker });
+                  haVoice.init({ luna: luna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, remoteKeys: onKey, stateDir: dir, tvSpeaker: speaker });
                   haVoice.status(function (st2) {
                     assert.strictEqual(st2.tvSpeaker, false, 'not offered where the TV cannot speak');
                     delete ha.ttsAudio;
@@ -582,7 +590,7 @@ step(function (done) {
   // A question asked back is answered in the same conversation, for a while.
   reset();
   fs.writeFileSync(path.join(dir, 'havoice.json'), JSON.stringify({ on: true, pipeline: 'p1' }), 'utf8');
-  function start(ms) { haVoice.init({ luna: luna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, stateDir: dir, followUpMs: ms }); }
+  function start(ms) { haVoice.init({ luna: luna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, remoteKeys: onKey, stateDir: dir, followUpMs: ms }); }
   function answer(run, id) {
     var out = { response: { speech: { plain: { speech: 'Which lamp?' } } } };
     if (id) out.conversation_id = id;
@@ -619,6 +627,63 @@ step(function (done) {
       });
     });
   });
+});
+
+step(function (done) {
+  // A new Home Assistant address is allowed on the TV before voice goes there.
+  reset();
+  var file = path.join(dir, 'havoice.json');
+  var where = 'https://ha.home:8123', questions = [];
+  var asker = { busy: function () { return false; }, ask: function (q, cb, o) { questions.push({ q: q, o: o }); cb({ ok: true }); } };
+  function boot() {
+    haVoice.init({ luna: luna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, remoteKeys: onKey, stateDir: dir, ask: asker, clearMs: 40 });
+    haVoice.start();
+  }
+  function press(n) { var r = null; haVoice.press(n, function (x) { r = x; }); return r; }
+  function saved() { return JSON.parse(fs.readFileSync(file, 'utf8')); }
+  ha.address = function () { return where; };
+  fs.writeFileSync(file, JSON.stringify({ pipeline: 'p1' }), 'utf8');
+  boot();
+  assert.strictEqual(saved().address, where, 'the address already set up goes on');
+  assert.strictEqual(saved().pipeline, 'p1');
+  assert.ok(press(61).ok);
+  assert.strictEqual(questions.length, 0, 'with no question');
+  haVoice._stop();
+  var ran = runs.length;
+
+  where = 'https://user:secret@other.home:8123/x';
+  assert.strictEqual(press(62).ok, false);
+  assert.strictEqual(runs.length, ran, 'nothing is sent to the new one');
+  assert.strictEqual(questions.length, 1);
+  var first = questions[0];
+  assert.ok(first.o.remoteOnly, 'only the remote can answer');
+  assert.strictEqual(first.q.options[first.q.focus].id, 'refuse');
+  assert.ok(/^other\.home:8123 /.test(first.q.message), first.q.message);
+  assert.strictEqual(press(63).ok, false);
+  assert.strictEqual(questions.length, 1, 'one question at a time');
+  assert.strictEqual(haVoice.onAskEvent({ id: 'another', event_type: 'answer', choice: 'allow' }), false);
+  assert.strictEqual(haVoice.onAskEvent({ id: first.q.id, event_type: 'answer', choice: 'refuse' }), true);
+  assert.strictEqual(press(64).ok, false);
+  assert.strictEqual(questions.length, 2, 'asked again after a no');
+  // Changed again while the question is up: the answer is for the address it named.
+  where = 'https://third.home';
+  haVoice.onAskEvent({ id: questions[1].q.id, event_type: 'answer', choice: 'allow' });
+  assert.strictEqual(press(65).ok, false, 'an answer about another address does not count');
+  haVoice.onAskEvent({ id: questions[2].q.id, event_type: 'answer', choice: 'allow' });
+  assert.ok(press(66).ok, 'allowed, it goes there');
+  haVoice._stop();
+  boot();
+  assert.ok(press(67).ok, 'also after a restart');
+  runs[runs.length - 1].onEvent({ type: 'stt-end', data: { stt_output: { text: 'what I said' } } });
+  haVoice._stop();
+  console.log('  \u2713 a new Home Assistant address is allowed on the TV first');
+  setTimeout(function () {
+    assert.strictEqual(haVoice.cardState().card, null, 'what was said does not stay');
+    console.log('  \u2713 the last request and answer are cleared');
+    delete ha.address;
+    fs.unlinkSync(file);
+    done();
+  }, 120);
 });
 
 next();

@@ -241,11 +241,24 @@ assert.strictEqual(watching.watch, true, 'the page shows no countdown');
 assert.strictEqual(haCamera.answer(watchToken, '', 'dismissed'), true);
 haCamera.watch('camera.street', 'Street', false, function () {});
 assert.strictEqual(haCamera.current(launches[1].params.token).size, 'large');
+// The page makes it full screen, and puts it back in its window.
+assert.deepEqual(haCamera.resize(launches[1].params.token, true), { video: true });
+assert.strictEqual(haCamera.current(launches[1].params.token).size, 'full');
+assert.deepEqual(haCamera.resize(launches[1].params.token, false), { video: true });
+assert.strictEqual(haCamera.current(launches[1].params.token).size, 'large');
+assert.strictEqual(haCamera.resize('other', true), null, 'not with another token');
 // A doorbell's card in its place is Home Assistant's, and told as usual.
 haCamera.show({ id: 'door', camera: 'camera.a' });
 assert.strictEqual(haCamera.close('door'), true);
 assert.deepEqual(events, [{ event_type: 'closed', id: 'door' }], 'the watched cards were not published');
 console.log('  \u2713 a camera watched from the bar opens large or full screen, and Home Assistant hears nothing of it');
+
+// The page's button makes a card Home Assistant sent full screen as well.
+haCamera.show({ camera: 'camera.a', size: 'compact' });
+assert.strictEqual(haCamera.resize(launches[launches.length - 1].params.token, true), null, 'a compact card stays a banner');
+haCamera.show({ camera: 'camera.a' });
+assert.deepEqual(haCamera.resize(launches[launches.length - 1].params.token, true), { video: true }, 'a large one Home Assistant sent can fill the screen');
+haCamera.close();
 
 // A polite card never takes the place of a camera the viewer is watching.
 events = [];

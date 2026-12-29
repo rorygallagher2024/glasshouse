@@ -22,6 +22,7 @@ var KEY_TABLE = path.join(ROOT, 'test', 'fixtures', 'lg-keytable-oled48c56lb-web
 var KEY_TABLE_TV = 'an OLED48C56LB (webOS 10.3.0)';
 
 function webos10Summary(def, none) {
+  if (def.key === 'stb') return 'MR18 on webOS 4 without a set-top box';
   if (def.nativeOnly || def.nativeMapping) return none;
   if (def.keyTable) return 'yes (key table checked)';
   if (def.fromPlugin) return 'yes (incl. webOS 4)';

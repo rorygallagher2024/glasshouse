@@ -258,6 +258,8 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     if (!config.allowControl) {
       return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
     }
+    // The bar works only what is listed, so an app on the TV may not write the list.
+    if (madeOnTv(req)) return refuseHaOnTv(res);
     return readJsonBody(req, res, function (body) {
       var saved;
       if (body && body.entities !== undefined) {

@@ -1,10 +1,12 @@
 /**
  * lib/settingfields.js - settings a launcher, an add-on or a screen saver
- * declares, which the dashboard draws as a form: toggles, choices, numbers,
- * colors and short text, each with a label in English and any other languages.
+ * declares, which the dashboard draws as a form: toggles, choices, lists to
+ * tick, numbers, colors and short text, each with a label in English and any
+ * other languages.
  *
  * fields(list) checks what was declared and keeps what can be drawn; value(f,
- * v) says whether v is a value field f takes.
+ * v) says whether v is a value field f takes, and same(a, b) whether two
+ * values are one.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -14,7 +16,7 @@ var MAX_OPTIONS = 64;
 var MAX_UNIT = 8;
 var MAX_SETTING_TEXT = 500;
 var SETTING_KEY = /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/;
-var SETTING_TYPES = { toggle: true, select: true, number: true, color: true, text: true };
+var SETTING_TYPES = { toggle: true, select: true, multiselect: true, number: true, color: true, text: true };
 var COLOR = /^#[0-9a-f]{6}$/;
 var LANG_CODE = /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/;
 
@@ -31,6 +33,28 @@ function text(v, max, needed) {
   return out;
 }
 
+function hasOption(options, v) {
+  return options.some(function (o) { return o.value === v; });
+}
+
+// The options of a select or a multiselect that can be shown, each value once.
+function optionList(list) {
+  var out = [];
+  if (!Array.isArray(list)) return out;
+  list.forEach(function (o) {
+    if (out.length >= MAX_OPTIONS || !o || typeof o !== 'object') return;
+    if (typeof o.value !== 'string' || !o.value || o.value.length > 100 || hasOption(out, o.value)) return;
+    var label = text(o.label === undefined ? o.value : o.label, 80, true);
+    if (label) out.push({ value: o.value, label: label });
+  });
+  return out;
+}
+
+// Whether v is a list of the options' values, each once at most.
+function ticked(options, v) {
+  return Array.isArray(v) && v.every(function (x, i) { return hasOption(options, x) && v.indexOf(x) === i; });
+}
+
 // One declared setting, checked, or null to leave it out.
 function field(raw, seen) {
   if (!raw || typeof raw !== 'object' || !SETTING_TYPES[raw.type]) return null;
@@ -45,19 +69,13 @@ function field(raw, seen) {
   if (raw.type === 'toggle') {
     f.default = raw.default === true;
   } else if (raw.type === 'select') {
-    if (!Array.isArray(raw.options)) return null;
-    var values = {};
-    f.options = [];
-    raw.options.forEach(function (o) {
-      if (f.options.length >= MAX_OPTIONS || !o || typeof o !== 'object') return;
-      if (typeof o.value !== 'string' || !o.value || o.value.length > 100 || values[o.value]) return;
-      var optLabel = text(o.label === undefined ? o.value : o.label, 80, true);
-      if (!optLabel) return;
-      values[o.value] = true;
-      f.options.push({ value: o.value, label: optLabel });
-    });
+    f.options = optionList(raw.options);
     if (!f.options.length) return null;
-    f.default = typeof raw.default === 'string' && values[raw.default] ? raw.default : f.options[0].value;
+    f.default = hasOption(f.options, raw.default) ? raw.default : f.options[0].value;
+  } else if (raw.type === 'multiselect') {
+    f.options = optionList(raw.options);
+    if (!f.options.length) return null;
+    f.default = ticked(f.options, raw.default) ? raw.default : [];
   } else if (raw.type === 'number') {
     var num = function (v) { return typeof v === 'number' && isFinite(v) ? v : null; };
     var min = num(raw.min), max = num(raw.max), step = num(raw.step);
@@ -105,7 +123,8 @@ function fields(list) {
 // Whether v is a value field f takes.
 function value(f, v) {
   if (f.type === 'toggle') return typeof v === 'boolean';
-  if (f.type === 'select') return f.options.some(function (o) { return o.value === v; });
+  if (f.type === 'select') return hasOption(f.options, v);
+  if (f.type === 'multiselect') return ticked(f.options, v);
   if (f.type === 'color') return typeof v === 'string' && COLOR.test(v);
   if (f.type === 'number') {
     if (typeof v !== 'number' || !isFinite(v)) return false;
@@ -118,6 +137,12 @@ function value(f, v) {
     return true;
   }
   return typeof v === 'string' && v.length <= f.maxLength && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(v);
+}
+
+// Whether two values a field takes are the same: a multiselect's in any order.
+function same(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b)) return a === b;
+  return a.length === b.length && a.every(function (x) { return b.indexOf(x) !== -1; });
 }
 
 // Each field's saved value where it is one the field takes, else its default.
@@ -136,6 +161,7 @@ module.exports = {
   field: field,
   fields: fields,
   value: value,
+  same: same,
   merged: merged,
   LANG_CODE: LANG_CODE
 };

@@ -32,9 +32,9 @@ On webOS 4 to 10, most buttons can do one thing when pressed and another when he
 
 * A press left on **Default** still does what LG has it do, such as opening Netflix. LG's own hold, where a button has one, is replaced: holding Settings opens LG's Settings, and on some remotes holding Guide opens LG's guide, until you choose something else.
 * A remote with **List** printed on the button and Guide beside it (MR21N) has one box for it, **List / Guide**: Press is a short press and Hold a long one.
-* **Brightness**, **Volume**, **Up**, **Down**, **Left**, **Right**, **Home Assistant voice**, **Home Assistant** and **Screenshot** can only be set to a press. A button pressed for one of them has no Hold row. Nor does the microphone while LG has it, as LG listens while it is held.
+* **Brightness**, **Volume**, **Up**, **Down**, **Left**, **Right**, **Home Assistant voice** and **Screenshot** can only be set to a press. **Home Assistant** is press-only on webOS 4 to 10; with **Full remote keys (webOS 11)** enabled, it can also be set to a hold on webOS 11. A button pressed for a press-only action has no Hold row. Nor does the microphone while LG has it, as LG listens while it is held.
 
-On webOS 11, only the number keys and the **?** button have a Hold row.
+Without **Full remote keys (webOS 11)**, only the number keys and the **?** button have a Hold row on webOS 11. With that experimental option enabled, the native key filter supports holds for the other offered keys too.
 
 ### Number keys
 
@@ -78,7 +78,7 @@ Each number has two settings as well: what a **Press** does, and what a **Hold**
 
 Home Assistant hears the streaming buttons, the color keys, the microphone and Google Assistant as [remote button events](../../HOME-ASSISTANT-REMOTE-BUTTONS.md) whatever they are set to, while MQTT is on.
 
-On webOS 11 fewer choices are offered: see [webOS 11](#webos-11).
+On webOS 11 fewer choices are offered without the native key filter: see [webOS 11](#webos-11).
 
 On TVs with the JavaScript key filter, select **Guide only in Glasshouse IPTV** for the Guide button to open the guide inside the standalone IPTV app. Everywhere else, LG handles the button as usual. This option is unavailable on TVs with native key handling, including webOS 11.
 
@@ -97,7 +97,7 @@ The tab lists the buttons the TV's software knows, which can be more than your r
 On some standard remotes a **TV** button sits with the streaming buttons and opens LG Channels, or LG's store where LG Channels is not installed. That one is **TV (LG Channels)** under **Streaming buttons**. **TV** under **Menu keys** is a different button.
 
 * **Display only buttons for your remote** (on by default) hides the buttons none of your remotes have. It shows where every remote paired with the TV, or used in the last 30 days, is one Glasshouse knows fully ([Remotes](../remotes.md)). Off, those buttons come back under **Buttons on other remotes**. A button you have changed always shows.
-* **Buttons on remotes sold elsewhere** holds buttons only sold on remotes in other countries, such as Hulu in the US or BBC iPlayer in the UK.
+* **Buttons on remotes sold elsewhere** holds buttons only sold on remotes in other countries, such as Hulu in the US or BBC iPlayer in the UK. With **Display only buttons for your remote** on, any of them that none of your remotes have are hidden too, and come back there when switched off.
 * A button goes by the name printed on your remote: with an MR25GA, the microphone key is listed as **AI**.
 * Where none of your remotes has number keys and **Display only buttons for your remote** is on, only the numbers you have set are shown.
 * **… (More actions)** is the button with three dots, which opens LG's on-screen remote.
@@ -124,6 +124,7 @@ With a [Preferred sound output](../../dashboard/audio.md) set, the output you ch
 
 * **Microphone:** set to anything else, it no longer starts voice control, for a press or a hold. Set to **Home Assistant voice**, holding it asks Home Assistant instead; the **Voice** switch on the Home Assistant tab sets this too.
 * **?**, **123** (three dots on some remotes) and **Home Hub** on MR25 remotes can be changed where the TV's software names them, as on webOS 10. Once the press is changed, LG's own hold goes too, and you can set another.
+* **STB Power** on the MR18 with webOS 4 supports a single press when LG has no set-top box profile. Glasshouse closes the matching setup prompt before running the action. The prompt may flash briefly. Configuring a box hides the button and suspends the assignment.
 * **Text**, **T.Opt**, **Live Zoom** and **AD**, on remotes sold with a TV tuner such as the MR18, can be changed on webOS 4 to 10. Text and T.Opt are teletext's: outside Live TV, LG only says "This function is not available" for them, so they are good buttons to give a job. The **123** button can be changed on webOS 4 too.
 * **Previous channel**, on universal remotes, can be changed on webOS 4 to 10. Left on **Default**, it goes back a channel in Live TV and in Glasshouse IPTV. No LG Magic Remote has it, so it is among the other remotes' buttons.
 
@@ -157,10 +158,10 @@ webOS 2 has no remote key filters. `bin/homerelay`, which takes Home for Glassho
 
 ## webOS 11
 
-On webOS 11 (LG's webOS 26), LG keeps the button settings itself, and allows less:
+Without **Full remote keys (webOS 11)**, LG keeps the button settings itself and allows less:
 
 * **Can be changed:** the streaming buttons, Apps, Guide, Home Hub (MR25 remotes), AI, Alexa and **?** (press and hold separately). On some TVs also **Input**, **Channel up** and **Channel down**. Search, Info, Home and 123 cannot.
-* **Choices:** mostly opening an app or an input. **Screen off**, **Brightness**, **Sound output**, **Ambient light**, and **Red** / **Green** / **Yellow** / **Blue** are offered on AI, Alexa, Home Hub, most streaming buttons and, where they can be changed, the channel keys. So is **Screenshot**, once screenshots are switched on in [Tools](../../dashboard/tools.md#screenshots), and on the color keys too. **Nothing** shows LG's "This function is not supported" notice. **OK**, the media buttons, **Power off** and **Home Assistant** are not offered.
+* **Choices:** mostly opening an app or an input. **Screen off**, **Brightness**, **Sound output**, **Ambient light**, and **Red** / **Green** / **Yellow** / **Blue** are offered on AI, Alexa, Home Hub, most streaming buttons and, where they can be changed, the channel keys. So is **Screenshot**, once screenshots are switched on in [Tools](../../dashboard/tools.md#screenshots), and on the color keys too. **Nothing** shows LG's "This function is not supported" notice. **OK**, the media buttons, **Power off** and **Home Assistant** are not offered on this fallback path.
 * **Add-ons** can be opened from any of these buttons. **Guide**, **Home Hub**, **Input** and **?** open an add-on itself but not one of its other ways to open, and **Input** only one with a short name.
 * **Screenshot** on a streaming button can have LG's "This function is not supported" notice in the picture, unless it is set to **Video only**. AI, Home Hub and the color keys show no such notice.
 * **Color keys** can open an app, an input or the input switcher, or take a screenshot, while Glasshouse runs. The key still reaches the app on screen too, so **Nothing** is not offered.
@@ -169,5 +170,7 @@ On webOS 11 (LG's webOS 26), LG keeps the button settings itself, and allows les
 * **AI:** changing it turns off LG's voice assistant until it is set back to **Default**.
 * **Alexa:** changing it stops Alexa opening. Where Alexa has a tile on LG's Home, the tile goes too, and comes back when the button is set back to **Default**. Some TVs refuse; the button is then no longer offered.
 * **AI**, **Alexa** and **Home Hub** can also open the [input bar](../../dashboard/inputs.md#glasshouse-input-bar), on any webOS 11 TV.
+
+With the experimental native key filter enabled, webOS 11 offers the full set of Remote tab choices, including **Home Assistant** press and hold when MQTT is connected. The option is off by default; see the [Remote tab](../../dashboard/remote.md#webos-11).
 
 The details for each button and TV are in [webOS 11 remote keys in detail](../../IMPLEMENTATION.md#webos-11-remote-keys-in-detail).

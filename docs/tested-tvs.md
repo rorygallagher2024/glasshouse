@@ -1,6 +1,6 @@
 # Tested TVs
 
-Glasshouse has been tried on more than 110 TVs, from 2015 to 2026. Any rooted LG TV on webOS 2.2 to 11 should work, even if it is not listed here.
+Glasshouse has been tried on more than 120 TVs, from 2015 to 2026. Any rooted LG TV on webOS 2.2 to 11 should work, even if it is not listed here.
 
 ## Find your TV
 
@@ -29,7 +29,7 @@ Glasshouse has been tried on more than 110 TVs, from 2015 to 2026. Any rooted LG
     | OLED65C54LA | 10.1.0 | 33.11.35 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1868) |
     | OLED77C57LA | 10.3.1 | 33.31.68 |  |
     | OLED77C5PUA | 11.2.0 | 43.21.31 |  |
-    | OLED65G59LS | 10.3.0 | 33.30.92 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1801) |
+    | OLED65G59LS | 10.3.1 | 33.31.68 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/1801), [another](https://github.com/rorygallagher2024/glasshouse/issues/2971) |
     | OLED65G5WUA | 10 | 33.30.69 | No screen saver tab. Volume stuck at +10 on optical output. |
     | OLED83G5WUA | 11.2.0 | 43.21.71 | Rooted with DualBro. |
     | OLED65M59LA | 11.2.0 | 43.21.96 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/2245) |
@@ -100,6 +100,7 @@ Glasshouse has been tried on more than 110 TVs, from 2015 to 2026. Any rooted LG
     | 43SQ700S-WB | 7.0.0 | 03.07.00 | LG Smart Monitor. [Report](https://github.com/rorygallagher2024/glasshouse/issues/1496) |
     | 43UQ7500PSF | 7.6.0 | 04.60.92 | Rooted with flipperbro. No firewall. [Report](https://github.com/rorygallagher2024/glasshouse/pull/1982), [another](https://github.com/rorygallagher2024/glasshouse/issues/1983) |
     | 50UQ8050PSB | 7.6.0 | 04.60.90 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1503), [another](https://github.com/rorygallagher2024/glasshouse/issues/1504) |
+    | 65UQ80006LB | 7.6.0 | 04.60.92 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/2972) |
     | 65UQ801C0SB | 7.6.0 | 04.60.90 | Rooted with SlopBro. |
 
 ??? tvs "**2021** A1, B1, C1, G1, NANO75, NANO85, UP80, UP81"
@@ -107,6 +108,7 @@ Glasshouse has been tried on more than 110 TVs, from 2015 to 2026. Any rooted LG
     | Model | webOS | Firmware | Notes |
     | :---- | :---- | :------- | :---- |
     | OLED55A16LA | 6.5.3 | 03.53.45 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1418) |
+    | OLED55A19LA | 6.6.0 | 03.60.96 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/2973) |
     | OLED55B16LA | 6.5.3 | 03.53.45 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/2142) |
     | OLED48C14LB | 6.5.3 | 03.53.45 | Rooted with SlopBro. [Hardware](development/tv-specs/c1.md) |
     | OLED55C17LB | 6.5.3 | 03.53.45 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1844) |
@@ -126,6 +128,7 @@ Glasshouse has been tried on more than 110 TVs, from 2015 to 2026. Any rooted LG
     | OLED48CX8LC | 5.6.2 | 04.74.00 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1506), [another](https://github.com/rorygallagher2024/glasshouse/issues/1507) |
     | OLED48CXPUB | 5.6.2 | 04.64.00 | Rooted with SlopBro. [Hardware](development/tv-specs/cx.md) |
     | OLED55CX3LA | 5.6.2 | 04.64.00 | Back from an app opens LG's Home. [Report](https://github.com/rorygallagher2024/glasshouse/issues/1500) |
+    | OLED65CX5LB | 5.6.2 | 04.64.00 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/2975) |
     | OLED65CXPUA | 5.6.2 | 04.64.00 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/1857) |
     | OLED77CX6LA | 5.5.0 | 04.50.90 |  |
     | OLED77CXAUA | 5.6.0 | 04.60.65 | Rooted with faultmanager. |
@@ -192,7 +195,7 @@ Glasshouse has been tried on more than 110 TVs, from 2015 to 2026. Any rooted LG
 * **No firewall** means the TV cannot block connections, so LG's web app debugger [stays open to your network](SECURITY.md).
 
 > [!TIP]
-> **Using Glasshouse on another model?** Please [tell me about it](https://github.com/rorygallagher2024/glasshouse/issues/new) with the model, the webOS version and anything that did not work, and I'll add it.
+> **Tried a new model, software version or feature?** [Share a TV compatibility report](https://github.com/rorygallagher2024/glasshouse/issues/new?template=tv-compatibility.yml), even if everything worked.
 
 [Features by webOS version](features-by-version.md) shows what to expect from each version.
 

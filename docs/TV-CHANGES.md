@@ -25,6 +25,8 @@ These are kept in Glasshouse's folder only while you use the feature:
 * **Watch time**, for 13 months. **Clear history** on the Server tab deletes it.
 * **Daily backups**, for the last seven days.
 
+The Radio dashboard reads the current song from the TV’s memory. Opening the dashboard makes no extra connection to the station.
+
 [Temporary IPTV pause recordings](dashboard/iptv/watching.md#pause-live-tv)
 go on the USB stick and are cleared when the recording ends.
 
@@ -48,6 +50,7 @@ Glasshouse makes these again each time the TV starts, and only for the features 
     | Feature | What it does |
     | :-- | :-- |
     | **DNS for one app** | Changes the DNS servers that app sees |
+    | **VPN for apps** | With the separate GlassTunnel app installed, tells it which app uses which of its VPNs. GlassTunnel changes the TV's routes and DNS |
     | **Sound system volume** | Asks the sound system for its volume over HDMI-CEC on supported TVs |
     | **Volume buttons for a Sonos** | On webOS 5 and later, takes the remote's volume buttons before the TV does and changes the soundbar's volume over your network. Every other button still goes to the TV |
     | **[Faster fullscreen switching](experimental.md#faster-fullscreen-switching)** | Shortens the transition for all fullscreen apps until switched off or Glasshouse stops |
@@ -57,7 +60,7 @@ Glasshouse makes these again each time the TV starts, and only for the features 
     | **Switch-off picture** | Shows Glasshouse's picture in place of LG's logo |
     | **Hidden input banner** | Stops LG's banner showing when you change input |
     | **120 frames a second** | [Experimental](120hz.md). Changes the running system's memory. |
-    | **Remote buttons on webOS 11** | On a few TVs, uses a changed copy of an LG library |
+    | **Remote buttons on webOS 11** | When **Full remote keys (webOS 11)** is switched on, uses Glasshouse's native key filter plugin with its config and socket in `/run/tvweb/keyfilter` (otherwise, a changed copy of an LG library on a few TVs) |
 
 ## Settings you change
 

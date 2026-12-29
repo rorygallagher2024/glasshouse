@@ -196,7 +196,9 @@ function region(track, d) {
   r.objects = {};
   for (var k = 10; k + 6 <= d.length;) {
     var object = (d[k] << 8) | d[k + 1], type = d[k + 2] >> 6;
-    (r.objects[object] = r.objects[object] || []).push({ x: ((d[k + 2] & 0x0f) << 8) | d[k + 3], y: ((d[k + 4] & 0x0f) << 8) | d[k + 5] });
+    r.objects[object] = r.objects[object] || [];
+    // No real page has so many, and each one is drawn.
+    if (r.objects[object].length < 64) r.objects[object].push({ x: ((d[k + 2] & 0x0f) << 8) | d[k + 3], y: ((d[k + 4] & 0x0f) << 8) | d[k + 5] });
     k += type === 1 || type === 2 ? 8 : 6;
   }
 }

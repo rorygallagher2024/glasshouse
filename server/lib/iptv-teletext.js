@@ -39,14 +39,14 @@ var REVERSED = (function () {
 // The 13 places of the Latin G0 set a national subset changes, and each subset's characters for them.
 var NATIONAL_AT = [0x23, 0x24, 0x40, 0x5b, 0x5c, 0x5d, 0x5e, 0x5f, 0x60, 0x7b, 0x7c, 0x7d, 0x7e];
 var NATIONAL = {
-  en: '£$@←½→↑#—¼‖¾÷',
-  pl: '#ńąƵŚŁćóężśłź',
+  en: '£$@\u2190½\u2192\u2191#\u2014¼\u2016¾÷',
+  pl: '#\u0144\u0105\u01b5\u015a\u0141\u0107ó\u0119\u017c\u015b\u0142\u017a',
   de: '#$§ÄÖÜ^_°äöüß',
   fr: 'éïàëêùî#èâôûç',
   sv: '#¤ÉÄÖÅÜ_éäöåü',
-  it: '£$é°ç→↑#ùàòèì',
+  it: '£$é°ç\u2192\u2191#ùàòèì',
   es: 'ç$¡áéíóú¿üñèà',
-  cs: '#ůčťžýířéáěúš'
+  cs: '#\u016f\u010d\u0165\u017eýí\u0159éá\u011bú\u0161'
 };
 // ISO 639 codes, both forms, to the subset; any other language gets English's.
 var SUBSET_OF = { pol: 'pl', ger: 'de', deu: 'de', fre: 'fr', fra: 'fr', swe: 'sv', fin: 'sv', hun: 'sv', ita: 'it',

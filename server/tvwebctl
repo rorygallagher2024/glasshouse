@@ -89,16 +89,24 @@ stop_app() {
   clear_local_connectivity
 }
 
-# Node 0.x keeps its heap at its peak: on a B8 (webOS 4, node 0.12.2) the
-# server's live objects were 18-24 MB but its heap grew to 57 MB and stayed,
-# 73 MB resident after 14 minutes. With these flags it rises from about 30 MB
-# to 67 MB over some 25 minutes and its full collection hands the heap back,
-# 47 MB on average, for the same CPU time (21 s in 14.5 minutes either way).
-# Newer node is unmeasured and left as it is.
+# Node keeps freed heap space unless told to favour size: on a B8 (webOS 4,
+# node 0.12.2) live objects were 18-24 MB while the heap grew to 57 MB (73 MB
+# RSS); with these flags it averaged 47 MB for the same CPU time. Newer V8
+# prints the same flags with hyphens (--optimize-for-size,
+# --max-semi-space-size), so check either spelling.
 node_flags() {
-  case "$("$NODE" --version 2>/dev/null)" in v0.*) ;; *) return 0 ;; esac
-  "$NODE" --v8-options 2>/dev/null | grep -q max_semi_space_size || return 0
-  echo "--optimize_for_size --max_semi_space_size=1 "
+  opts=$("$NODE" --v8-options 2>/dev/null) || return 0
+  case "$("$NODE" --version 2>/dev/null)" in
+    v0.*)
+      printf '%s\n' "$opts" | grep -q max_semi_space_size || return 0
+      echo "--optimize_for_size --max_semi_space_size=1 "
+      ;;
+    *)
+      printf '%s\n' "$opts" | grep -qE 'max[-_]semi[-_]space[-_]size' || return 0
+      printf '%s\n' "$opts" | grep -qE 'optimize[-_]for[-_]size' || return 0
+      echo "--optimize-for-size --max-semi-space-size=1 "
+      ;;
+  esac
 }
 
 start_app() {
@@ -302,6 +310,12 @@ release_fullscreen() {
   /bin/sh "$(dirname "$SELF")/lib/fullscreen.sh" stop
 }
 
+# Runtime config and socket for the webOS 11 native key filter (plus the old /tmp path).
+release_keyfilter() {
+  [ -n "$TVWEB_APP" ] && return 0
+  rm -rf /run/tvweb/keyfilter /tmp/glasshouse-keyfilter.bin 2>/dev/null || true
+}
+
 # Power back to the USB sockets the server turned off (lib/usbpower), which
 # would otherwise stay off until the TV restarts. The file says there are some.
 release_usb() {
@@ -468,7 +482,7 @@ case "$1" in
   start)   start_app; start_watch ;;
   # Glasshouse Home's page is only a wait for the server, so a server stopped
   # on purpose gives LG's Home its place back; its next start takes it again.
-  stop)    stop_watch; stop_app; release_home; release_home_input; release_volume_bar; release_usb; release_fullscreen ;;
+  stop)    stop_watch; stop_app; release_keyfilter; release_home; release_home_input; release_volume_bar; release_usb; release_fullscreen ;;
   restart) stop_watch; stop_app; sleep 1; start_app; start_watch ;;
   watch)   watch_loop ;;
   update)  update_app "$2" ;;

@@ -30,6 +30,7 @@ var util = require('./util');
 var monotonicMs = util.monotonicMs;
 var runningApps = require('./running');
 var barPress = require('./barpress');
+var timers = require('./timers');
 var say = require('./say');
 var msg = say.msg;
 
@@ -52,7 +53,9 @@ var PICTURE_GROUPS = ['mode', 'brightness', 'colour', 'clarity', 'motion', 'aspe
 // Colour temperature is a list under another name on TVs older than the slider.
 var OLDER = { colorTemperature: 'whiteBalanceColorTemperature' };
 
-var AFTER_CLOSE_MS = 1200;
+// After a close. Short, as the Input bar's: with 1.2 s it was loaded again 1.7 s
+// after a close (an OLED48C31LA), and a press before that waited for the page.
+var AFTER_CLOSE_MS = 300;
 var AFTER_START_MS = 5000;
 var AFTER_SWITCH_ON_MS = 5000;
 var afterCloseMs = AFTER_CLOSE_MS;
@@ -495,12 +498,8 @@ function mainState(cb) {
   });
 
   if (lunaFn && ids.indexOf('sleepTimer') !== -1) {
-    lunaFn('com.webos.service.settings/getSystemSettings', { category: 'time', keys: ['sleepTimer'] }, function (r) {
-      var v = r && r.settings && r.settings.sleepTimer;
-      if (v !== undefined && v !== null) {
-        var s = String(v).trim();
-        if (SLEEP_VALUES.indexOf(s) !== -1) sleepVal = s;
-      }
+    timers.getSleepTimer(lunaFn, null, function (v) {
+      sleepVal = v;
       finish();
     });
   } else {

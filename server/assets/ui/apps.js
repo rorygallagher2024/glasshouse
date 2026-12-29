@@ -28,6 +28,7 @@ function setAppsSubView(view) {
   }
   if (appsSubView === 'background' && typeof activeTab !== 'undefined' && activeTab === 'apps') loadApps();
   if (appsSubView === 'addons' && typeof loadAddonsView === 'function') loadAddonsView();
+  if (appsSubView === 'network' && typeof vpnWatch === 'function') vpnWatch();
 }
 
 function updateAppsOverview() {
@@ -380,6 +381,7 @@ function renderAppsPanel() {
   renderInputApps(d);
   renderBackgroundServices(d);
   renderAppDns(d);
+  if (typeof renderAppVpn === 'function') renderAppVpn(d);
   updateAppsOverview();
   renderRemoteKeys(d);
   showRemoteTab();
@@ -801,7 +803,7 @@ function renderRemoteMap() {
   const paired = remotes && (remotes.selected && remotes.selected.length ? remotes.selected : remotes.detected);
   const model = paired && paired.length === 1 && !remotes.unknown && paired[0];
   const family = model && ({
-    MR18: 'classic', MR20: 'classic', MR21N: 'pad', MR22N: 'pad', MR23: 'pad', MR24N: 'pad',
+    MR18: 'classic', MR19: 'classic', MR20: 'classic', MR21N: 'pad', MR22N: 'pad', MR23: 'pad', MR24N: 'pad',
     MR25GA: 'compact', MR26GA: 'compact', MR26GABR: 'compact', MR26GC: 'compact'
   })[model.id];
   const compact = family === 'compact', classic = family === 'classic';
@@ -825,7 +827,7 @@ function renderRemoteMap() {
   const digits = () => {
     if (compact || (!family && !stack.querySelector('.rk-box[data-num] button'))) return '';
     const pad = [1,2,3,4,5,6,7,8,9].map(n => cap('num' + n, String(n)));
-    if (family) pad.push(classic ? cap('',glyph('M5 6h14M5 12h14M5 18h14')) : guide());
+    if (family) pad.push(classic ? cap('programlist',glyph('M5 6h14M5 12h14M5 18h14')) : guide());
     pad.push(cap('num0','0'));
     if (family) pad.push(cap('screenremote','•••'));
     return '<div class="rk-hand-row rk-digits">' + pad.join('') + '</div>';
@@ -854,11 +856,12 @@ function renderRemoteMap() {
     const outline = 'M84 1C50 1 27 21 22 49C-7 245 -6 457 26 631Q27 637 32 637H136Q141 637 142 631C174 457 175 245 146 49C141 21 118 1 84 1Z';
     const shell = `<svg class="rk-shell" aria-hidden="true" viewBox="0 0 168 638"><path d="${outline}"/><path d="M6 397C12 521 49 603 84 603S156 521 162 397"/></svg>`;
     const zoom = glyph('M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M15 15l6 6M7 10h6M10 7v6');
-    layout = shell + band('top',power,cap('','STB')) + digits() + rockers(mute + mic()) +
+    const movies = cap('movies',glyph('M3 5h18v14H3ZM3 10h18M6 5l3 5m3-5 3 5'));
+    layout = shell + band('top',power,cap('stb','STB')) + digits() + rockers(mute + mic()) +
       band('lower',home,settings()) + wheel + band('back',back,guide()) +
       band('shortcuts',cap('netflix','Netflix'),input(),cap('amazon','Prime')) + colours() +
-      band('media',cap('', '▷'),cap('', 'Ⅱ'),model.id === 'MR18' ? cap('livezoom',zoom) :
-        cap('movies',glyph('M3 5h18v14H3ZM3 10h18M6 5l3 5m3-5 3 5')));
+      band('media',...(model.id === 'MR18' ? [cap('teletext','Text'),cap('textoption','T.Opt'),cap('livezoom',zoom)] :
+        model.id === 'MR19' ? [movies,cap('', '▷'),cap('', 'Ⅱ')] : [cap('', '▷'),cap('', 'Ⅱ'),movies]));
   } else if (family) {
     const grid = glyph('M4 4h3v3H4ZM11 4h3v3h-3ZM18 4h3v3h-3ZM4 11h3v3H4ZM11 11h3v3h-3ZM18 11h3v3h-3ZM4 18h3v3H4ZM11 18h3v3h-3ZM18 18h3v3h-3Z');
     layout = band('top',power) + digits() + rockers(mute) +
@@ -968,13 +971,13 @@ function renderRemoteKeys(d) {
     if (qa) qa.keys.forEach(k => { if (k.changed && !locked('num' + k.key)) rkFirst['num' + k.key] = true; });
   }
   const anyFirst = Object.keys(rkFirst).length > 0;
+  const folded = !!(rk && rk.remotes && rk.remotes.mode === 'auto');
   // A key only another country's remotes have waits at the end, folded away,
-  // unless it has been changed.
-  const away = allKeys.filter(k => k.elsewhere && !rkFirst[k.key]);
-  const folded = rk && rk.remotes && rk.remotes.mode === 'auto';
+  // unless it has been changed, or left off the page while folding to a known remote.
+  const away = allKeys.filter(k => k.elsewhere && !rkFirst[k.key] && !(folded && k.offRemote));
   // Keys none of the remotes in use has, where the server knows them all (the catalogue); one that is
   // changed stays in sight whatever the remote.
-  const otherRemotes = allKeys.filter(k => k.offRemote && !k.elsewhere && !rkFirst[k.key] && !(folded && rkSet(k)) && !isFKey(k) && !k.numberKey);
+  const otherRemotes = allKeys.filter(k => k.offRemote && (folded || !k.elsewhere) && !rkFirst[k.key] && !(folded && rkSet(k)) && !isFKey(k) && !k.numberKey);
   const fkeys = RK_FKEYS.map(name => allKeys.find(k => k.key === name)).filter(Boolean);
   const placed = new Set(away.concat(otherRemotes, fkeys).map(k => k.key));
   const fold = (g, html) => {
@@ -1039,7 +1042,8 @@ function renderRemoteKeys(d) {
         <span class="ss-pool-name">${esc(o.title)}</span></label>`).join('')}</div></div></div>`;
   // otherRemotes keys are always left out of the groups above. With Display only buttons for
   // your remote on (mode 'auto'), they are dead on the remote in use and left off the page
-  // entirely; off (mode 'all'), they come back here, apart, in case another remote has them.
+  // entirely; off (mode 'all'), they come back under Buttons on other remotes (and Buttons on
+  // remotes sold elsewhere for other countries' keys), in case another remote has them.
   const other = otherRemotes.length && !folded ? `<details class="rk-more"${rkOtherOpen ? ' open' : ''} ontoggle="rkOtherOpen = this.open">
       <summary class="rk-grp">${esc(t('apps.remoteKeys.otherRemotes', 'Buttons on other remotes ({n})', { n: otherRemotes.length }))}</summary>
       <div class="rk-grid">${otherRemotes.map(box).join('')}</div></details>` : '';
@@ -1175,7 +1179,7 @@ function rkHoldChoices(k) {
 
 // What pressing a key can do or, with held, what holding it can.
 function rkKeyChoices(k, held) {
-  const all = rkData.choices.filter(c => !held || !c.pressOnly);
+  const all = rkData.choices.filter(c => (!held || !c.pressOnly) && (k.key !== 'stb' || c.id !== 'action:haVoice'));
   const cur = held ? k.hold.id || 'lg' : k.action === 'open' ? k.id : k.action;
   const opt = (value, html, extra) => `<button type="button" class="rk-opt${value === cur ? ' on' : ''}${extra || ''}"
       data-value="${esc(value)}" aria-pressed="${value === cur}" onclick="chooseRemoteKey(this)">${html}</button>`;
@@ -1991,11 +1995,11 @@ function renderAppDns(d) {
   const apps = d.appDns;
   if (!disc) return;
   disc.hidden = !apps;
-  if (q('apps-sub-net')) q('apps-sub-net').hidden = !apps;
+  if (q('apps-sub-net')) q('apps-sub-net').hidden = !apps && !d.appVpn;
   if (typeof syncSubtabs === 'function') syncSubtabs(q('apps-subnav'));
   if (q('apps-kpi-net')) q('apps-kpi-net').hidden = !apps;
   if (!apps) {
-    if (appsSubView === 'network') setAppsSubView('installed');
+    if (appsSubView === 'network' && !d.appVpn) setAppsSubView('installed');
     return;
   }
   const own = a => a.servers.length > 0 || !!a.doh;

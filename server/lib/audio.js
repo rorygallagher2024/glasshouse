@@ -136,21 +136,49 @@ function hdmiDecoding(adecs) {
  * bypass and gain blocks after it outlive the app, so they are not read. Its
  * channels and rate are the carrier's, and its atmos flag is only the app's word.
  * Not read while HDMI plays: it takes about 23 ms on a C2.
+ *
+ * Reading it holds up the sound: read every two seconds while an app played
+ * DD+ over eARC, each read made a frame late, and once 200 ms had built up the
+ * TV dropped sound to catch up (a G6, webOS 11.2, #2891). So it is read once
+ * for a stream, and the answer kept until audiod names another or none. A
+ * stream that has only just started may have passed nothing yet, so it is read
+ * again then, a few times at most.
  */
+var MAT_READS = 3;
+var matStream = { key: '', reads: 0, known: false, mat: false };
+
 function appSendsMat(reply) {
   var list = reply && reply.returnValue !== false && reply.audioSignalExist !== false && reply.audioInputProperty;
   var declared = Array.isArray(list) && list.length === 1 && list[0] ? String(list[0].codec).trim().toLowerCase() : '';
-  if (declared !== 'eac3' && declared !== 'pcm') return false;
-  if (hdmiDecoding(readAdecs())) return false;
+  if ((declared !== 'eac3' && declared !== 'pcm') || hdmiDecoding(readAdecs())) {
+    matStream.key = '';
+    return false;
+  }
+  var key = [declared, list[0].channels, list[0].samplingRate, list[0].immersive].join(' ');
+  if (matStream.key !== key) matStream = { key: key, reads: 0, known: false, mat: false };
+  if (!matStream.known && matStream.reads < MAT_READS) {
+    matStream.reads++;
+    var sent = appRendererFormat();
+    if (sent) {
+      matStream.known = true;
+      matStream.mat = sent === 'mat';
+    }
+  }
+  return matStream.mat;
+}
+
+// What an app's compressed stream enters the renderer as: 'mat', 'other', or
+// '' where none has passed anything.
+function appRendererFormat() {
   var text = util.readTrimmed('/proc/aaudio/dsp2/dot_registry');
-  if (!text) return false;
+  if (!text) return '';
   var ports = /\bgluepr_\w+_out0\s+\[label="out0([^"]*)"/g;
-  var found = false;
+  var found = '';
   var m;
   while ((m = ports.exec(text)) !== null) {
     if (!/\bes=\(bool\)true/.test(m[1]) || !/from-appsrc=\(int\)1\b/.test(m[1]) || !/\bpassed:[1-9]\d*/.test(m[1])) continue;
-    if (!/\bcodec=\(str\)mat\b/.test(m[1])) return false;
-    found = true;
+    if (!/\bcodec=\(str\)mat\b/.test(m[1])) return 'other';
+    found = 'mat';
   }
   return found;
 }
