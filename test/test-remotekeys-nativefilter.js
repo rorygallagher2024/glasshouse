@@ -63,6 +63,9 @@ function resetTv() {
     homeInFront: false,
     homeTv: false,
     failHomeBarOnce: false,
+    failChainSet: false,
+    asyncBacklight: false,
+    screenshots: [],
     adjustCalls: [],
     allowNativeKf: false
   };
@@ -77,6 +80,9 @@ function luna(uri, params, cb) {
       if (tv.configs[n] !== undefined) r.configs[n] = JSON.parse(JSON.stringify(tv.configs[n]));
     });
   } else if (uri === 'com.webos.service.config/setConfigs') {
+    if (tv.failChainSet && params.configs && params.configs['com.webos.surfacemanager.keyFiltersCpp'] !== undefined) {
+      return cb({ returnValue: false, errorText: 'refused' });
+    }
     Object.keys(params.configs).forEach(function (n) {
       tv.configs[n] = JSON.parse(JSON.stringify(params.configs[n]));
     });
@@ -106,8 +112,17 @@ function luna(uri, params, cb) {
   } else if (uri === 'com.webos.service.tvpower/power/powerOff') {
     tv.powerOffCalls++;
   } else if (uri === 'com.webos.service.settings/getSystemSettings') {
+    if (tv.asyncBacklight) {
+      return setTimeout(function () { cb({ returnValue: true, settings: { backlight: String(tv.backlight) } }); }, 15);
+    }
     r.settings = { backlight: String(tv.backlight) };
   } else if (uri === 'com.webos.service.settings/setSystemSettings') {
+    if (tv.asyncBacklight) {
+      return setTimeout(function () {
+        tv.backlight = Number(params.settings.backlight);
+        cb({ returnValue: true });
+      }, 15);
+    }
     tv.backlight = Number(params.settings.backlight);
   } else if (uri === 'com.webos.applicationManager/releaseBlockSystemApp') {
     tv.releasedBlocks.push(params.id);
@@ -235,6 +250,8 @@ function initRk(opts) {
       isDisabled: function () { return false; },
       switchHidden: function (id, off, cb) { if (!off) tv.servicesTurnedOn.push(id); cb({ ok: true }); }
     },
+    screenshots: function () { return true; },
+    takeScreenshot: function (id) { tv.screenshots.push(id); },
     homeAdjustStep: function (id, dirStep, cb) { tv.adjustCalls.push({ id: id, dir: dirStep }); cb({ id: id }); }
   });
 }
@@ -289,10 +306,14 @@ rk.ensure(function (offOk) {
     assert.strictEqual(offRes.native, true, 'reports native: true while experimental switch is off');
     console.log('  ✓ default-off leaves keyFiltersCpp untouched and reports allowNativeKeyFilter=false');
 
-    // Unavailable .so -> updateSummary().allowNativeKeyFilter === null
+    // Unavailable .so -> updateSummary().allowNativeKeyFilter === null and control refuses enable
     initRk({ binPath: path.join(dir, 'missing.so') });
     assert.strictEqual(rk.nativeFilterPossible(), false);
     assert.strictEqual(routes.updateSummary().allowNativeKeyFilter, null, 'updateSummary reports null when .so missing');
+    var refusedMissing = null;
+    controls.doControl('setNativeKeyFilterAllowed', true, function (rMissing) { refusedMissing = rMissing; });
+    assert.strictEqual(refusedMissing && refusedMissing.ok, false, 'control refuses enable when .so missing');
+    assert.strictEqual(savedCfg.allowNativeKeyFilter, false);
 
     // Enable live through controls.doControl('setNativeKeyFilterAllowed', true)
     initRk();
@@ -545,19 +566,75 @@ rk.ensure(function (offOk) {
                                                                                                                                   assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false, 'disabled removes from chain');
                                                                                                                                   assert.strictEqual(nkf.hasRuntimeFiles(), false, 'disabled removes runtime .so');
                                                                                                                                   assert.strictEqual(fs.existsSync(cfgPath), false, 'disabled removes config.bin');
-                                                                                                                                  // Re-enable briefly so restore() verifies full cleanup including remotekeys.json
-                                                                                                                                  controls.doControl('setNativeKeyFilterAllowed', true, function (sumReOn) {
-                                                                                                                                    assert.strictEqual(sumReOn.ok, true);
-                                                                                                                                    assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), true);
 
-                                                                                                                                    // Restore cleans up keyFiltersCpp, config, runtime .so, and remotekeys.json
-                                                                                                                                    rk.restore(function (okR) {
-                                                                                                                                      assert.strictEqual(okR, true);
-                                                                                                                                      assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
-                                                                                                                                      assert.strictEqual(nkf.hasRuntimeFiles(), false);
-                                                                                                                                      assert.strictEqual(fs.existsSync(cfgPath), false);
-                                                                                                                                      assert.strictEqual(fs.existsSync(path.join(stateDir, 'remotekeys.json')), false);
-                                                                                                                                      cleanup();
+                                                                                                                                  // Failed enable reverts allowNativeKeyFilter to false and returns ok: false
+                                                                                                                                  tv.failChainSet = true;
+                                                                                                                                  controls.doControl('setNativeKeyFilterAllowed', true, function (sumFail) {
+                                                                                                                                    tv.failChainSet = false;
+                                                                                                                                    assert.strictEqual(sumFail.ok, false, 'failed chain install fails control');
+                                                                                                                                    assert.strictEqual(savedCfg.allowNativeKeyFilter, false, 'config reverted on failed install');
+                                                                                                                                    assert.strictEqual(tv.allowNativeKf, false);
+
+                                                                                                                                    // Re-enable and verify fallback screenshot, recheckNative chain repair, active hold preservation, and brightness queue
+                                                                                                                                    controls.doControl('setNativeKeyFilterAllowed', true, function (sumReOn) {
+                                                                                                                                      assert.strictEqual(sumReOn.ok, true);
+                                                                                                                                      assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), true);
+
+                                                                                                                                      // Fallback-only key (netflix, 1037) captures screenshots even without xkb table, and disables LG wake mapping
+                                                                                                                                      rk.setRemoteKey('netflix', 'open', 'capture:DISPLAY:1920x1080', function (rShot) {
+                                                                                                                                        assert.strictEqual(rShot.ok, true);
+                                                                                                                                        var nfMap = tv.mapping.filter(function (e) { return e && e.netflix; })[0].netflix;
+                                                                                                                                        assert.strictEqual(nfMap.isActive, false, 'screenshot disables streaming button wake mapping');
+                                                                                                                                        assert.notStrictEqual(nfMap.app_id, 'capture:DISPLAY:1920x1080', 'capture id never written as app_id');
+                                                                                                                                        sendEv(1037, 0, function () {
+                                                                                                                                          assert.deepEqual(tv.screenshots, ['capture:DISPLAY:1920x1080'], 'fallback code captures screenshot');
+
+                                                                                                                                          // recheckNative restores keyFiltersCpp if cleared externally
+                                                                                                                                          tv.configs['com.webos.surfacemanager.keyFiltersCpp'] = [
+                                                                                                                                            { handler: 'handleKeyBlockByApp', file: '/usr/lib/libpreProcess.so' }
+                                                                                                                                          ];
+                                                                                                                                          rk.recheckNative(function (okRecheck) {
+                                                                                                                                            assert.strictEqual(okRecheck, true);
+                                                                                                                                            assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), true, 'recheckNative repairs chain');
+
+                                                                                                                                            // Unchanged HA hold survives recheckNative
+                                                                                                                                            var haHoldIdx = tv.haEvents.length;
+                                                                                                                                            sendEv(398, 0, function () {
+                                                                                                                                              setTimeout(function () {
+                                                                                                                                                assert.strictEqual(tv.haEvents[haHoldIdx], 'red:hold_start');
+                                                                                                                                                rk.recheckNative(function () {
+                                                                                                                                                  sendEv(398, 1, function () {
+                                                                                                                                                    assert.strictEqual(tv.haEvents[haHoldIdx + 1], 'red:hold_stop', 'hold survives recheckNative');
+
+                                                                                                                                                    // Queued native brightness steps do not overwrite each other
+                                                                                                                                                    tv.asyncBacklight = true;
+                                                                                                                                                    tv.backlight = 50;
+                                                                                                                                                    sendEv(402, 0, function () {
+                                                                                                                                                      sendEv(402, 2, function () {
+                                                                                                                                                        setTimeout(function () {
+                                                                                                                                                          tv.asyncBacklight = false;
+                                                                                                                                                          assert.strictEqual(tv.backlight, 70, 'queued async brightness steps sum cleanly');
+                                                                                                                                                          console.log('  ✓ failed enable reverts, fallback screenshots work, recheckNative repairs chain, and brightness queues');
+
+                                                                                                                                                          // Restore cleans up keyFiltersCpp, config, runtime .so, and remotekeys.json
+                                                                                                                                                          rk.restore(function (okR) {
+                                                                                                                                                            assert.strictEqual(okR, true);
+                                                                                                                                                            assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
+                                                                                                                                                            assert.strictEqual(nkf.hasRuntimeFiles(), false);
+                                                                                                                                                            assert.strictEqual(fs.existsSync(cfgPath), false);
+                                                                                                                                                            assert.strictEqual(fs.existsSync(path.join(stateDir, 'remotekeys.json')), false);
+                                                                                                                                                            cleanup();
+                                                                                                                                                          });
+                                                                                                                                                        }, 90);
+                                                                                                                                                      });
+                                                                                                                                                    });
+                                                                                                                                                  });
+                                                                                                                                                });
+                                                                                                                                              }, 150);
+                                                                                                                                            });
+                                                                                                                                          });
+                                                                                                                                        });
+                                                                                                                                      });
                                                                                                                                     });
                                                                                                                                   });
                                                                                                                                 });

@@ -16,6 +16,55 @@ var path = require('path');
 
 console.log('Running test-tvwebctl.js ...');
 
+var CTL = path.join(__dirname, '..', 'server', 'tvwebctl');
+
+// Portable node_flags() check (runs on macOS and Linux, Node 0.10+).
+function testNodeFlags(done) {
+  var fdir = path.join(os.tmpdir(), 'tvwebctl-flags-' + process.pid);
+  fs.mkdirSync(fdir);
+  var cases = [
+    { name: 'node0', ver: 'v0.12.2', opts: '  --max_semi_space_size\n', want: '--optimize_for_size --max_semi_space_size=1 ' },
+    { name: 'node20', ver: 'v20.12.2', opts: '  --optimize-for-size\n  --max-semi-space-size\n', want: '--optimize-for-size --max-semi-space-size=1 ' },
+    { name: 'node20-no-opts', ver: 'v20.12.2', opts: '', want: '' }
+  ];
+  var ctlSrc = fs.readFileSync(CTL, 'utf8');
+  var fnMatch = ctlSrc.match(/node_flags\(\) \{[\s\S]*?\n\}/);
+  if (!fnMatch) {
+    console.error('  ✗ node_flags() not found in server/tvwebctl');
+    process.exit(1);
+  }
+  var fnSrc = fnMatch[0];
+  var i = 0;
+  function cleanupFlags() {
+    cases.forEach(function (c) { try { fs.unlinkSync(path.join(fdir, c.name)); } catch (e) {} });
+    try { fs.rmdirSync(fdir); } catch (e) {}
+  }
+  function next() {
+    if (i >= cases.length) {
+      cleanupFlags();
+      console.log('  ✓ node_flags() emits V8 heap flags for Node 0.x and newer Node when supported');
+      return done();
+    }
+    var c = cases[i++];
+    var mockNode = path.join(fdir, c.name);
+    var optsEsc = c.opts.replace(/'/g, "'\\''");
+    fs.writeFileSync(mockNode, '#!/bin/sh\nif [ "$1" = "--version" ]; then echo ' + c.ver + '; else printf \'%s\' \'' + optsEsc + '\'; fi\n');
+    fs.chmodSync(mockNode, 493);
+    child.execFile('sh', ['-c', fnSrc + '\nNODE="$1"; node_flags', 'sh', mockNode], { encoding: 'utf8' }, function (err, stdout) {
+      if (err) { cleanupFlags(); console.error('  ✗ node_flags ' + c.name + ' failed: ' + err.message); process.exit(1); }
+      var got = String(stdout || '').replace(/\n$/, '');
+      if (got !== c.want) {
+        cleanupFlags();
+        console.error('  ✗ node_flags ' + c.name + ': expected ' + JSON.stringify(c.want) + ', got ' + JSON.stringify(got));
+        process.exit(1);
+      }
+      next();
+    });
+  }
+  next();
+}
+
+testNodeFlags(function () {
 var hasDaemon = false;
 try { child.execSync('command -v start-stop-daemon', { stdio: 'ignore' }); hasDaemon = true; } catch (e) {}
 if (process.platform !== 'linux' || !hasDaemon) {
@@ -26,7 +75,6 @@ if (process.platform !== 'linux' || !hasDaemon) {
 
 var dir = path.join(os.tmpdir(), 'tvwebctl-' + process.pid);
 fs.mkdirSync(dir);
-var CTL = path.join(__dirname, '..', 'server', 'tvwebctl');
 var APP = path.join(dir, 'tvweb.js');
 fs.writeFileSync(APP, fs.readFileSync(path.join(__dirname, 'mocks', 'fake-server.js')));
 var MODE = path.join(dir, 'mode');
@@ -259,4 +307,5 @@ waitFor('the server and its heartbeat', function () { return alive(serverPid()) 
       });
     });
   });
+});
 });

@@ -31,8 +31,14 @@ console.log('Running test-fastscreen.js ...');
 
 var root = path.join(os.tmpdir(), 'fastscreen-' + process.pid + '-' + Date.now());
 var run = path.join(root, 'run'), units = path.join(run, 'units'), script = path.join(root, 'webapp-mgr.sh'), state = path.join(root, 'screen-120hz.json');
+var winScript = path.join(root, 'surface-manager.sh');
+var westonIni = path.join(root, 'weston.ini');
+var westonUserIni = path.join(root, 'user-weston.ini');
 var windows = path.join(units, 'surface-manager-daemon.service.d', 'glasshouse-120hz.conf');
 var pages = path.join(units, 'webapp-mgr.service.d', 'glasshouse-120hz.conf');
+var runWestonIni = path.join(run, 'glasshouse-weston.ini');
+var runWinScript = path.join(run, 'glasshouse-surface-manager.sh');
+var WESTON_SH = '#!/bin/sh\nWESTON_INI_FILE="/var/luna/preferences/weston.ini"\nexec /usr/bin/surface-manager -c${WESTON_INI_FILE}\n';
 var PELAGIA = '    NumberAnimation on elapsed { from: 0; to: 628.31853; duration: 628319; loops: Animation.Infinite }\n';
 // number: what the driver divides by. refuses: fastscreen.py does not know the driver.
 var calls = [], number = 2, refuses = false, restaged = 0;
@@ -52,7 +58,8 @@ function fresh() {
   restaged = 0;
 }
 function start(setting, more) {
-  var o = { setting: setting, stateDir: root, runDir: run, unitsDir: units, pagesScript: script, python: script, startId: 'one', onChanged: function () { restaged++; },
+  var o = { setting: setting, stateDir: root, runDir: run, unitsDir: units, pagesScript: script,
+    windowsScript: winScript, westonIni: westonIni, westonUserIni: westonUserIni, python: script, startId: 'one', onChanged: function () { restaged++; },
     startMs: 5, trialMs: 10000, standbyMs: 5, betweenMs: 5,
     exec: function (file, args, opts, cb) {
       var n = Number(args[1]);
@@ -147,7 +154,70 @@ var steps = [
   ['Glasshouse alone starting again is not a freeze', function () {
     fresh(); fs.writeFileSync(state, JSON.stringify({ trying: 'one' })); start(true);
   }, function () { assert.deepEqual(calls, ['number 1']); }],
-  ['the trial ends once the TV has lived with it', function () { fresh(); start(true, { trialMs: 20 }); }, function () { assert.deepEqual(kept(), {}); }]
+  ['the trial ends once the TV has lived with it', function () { fresh(); start(true, { trialMs: 20 }); }, function () { assert.deepEqual(kept(), {}); }],
+  ['on Weston, writes repaint-window=16 to a /run copy of weston.ini and restarts the compositor', function () {
+    fresh();
+    fs.writeFileSync(winScript, WESTON_SH);
+    fs.writeFileSync(westonIni, '[core]\nidle-time=0\n\n[shell]\nname=starfish\n');
+    start(true);
+    setTimeout(function () { fast.powerChanged('Active Standby'); }, 20);
+  }, function () {
+    assert.deepEqual(calls, ['number 1', 'daemon-reload', 'restart surface-manager-daemon.service']);
+    assert(!fs.existsSync(pages));
+    var ini = fs.readFileSync(runWestonIni, 'utf8');
+    assert.strictEqual(ini, '[core]\nrepaint-window=16\nidle-time=0\n\n[shell]\nname=starfish\n');
+    var sh = fs.readFileSync(runWinScript, 'utf8');
+    assert(sh.indexOf('WESTON_INI_FILE="' + runWestonIni + '"') !== -1, sh);
+    assert((fs.statSync(runWinScript).mode & parseInt('100', 8)) !== 0);
+    assert(/ExecStart=\nExecStart=.*glasshouse-surface-manager\.sh\n/.test(fs.readFileSync(windows, 'utf8')));
+  }],
+  ['on Weston, prefers the user weston.ini and replaces its repaint-window without touching it', function () {
+    fresh();
+    var userOrig = '[core]\nrepaint-window=7\ncustom=1\n\n[shell]\nname=starfish\n';
+    fs.writeFileSync(winScript, WESTON_SH);
+    fs.writeFileSync(westonIni, '[core]\nidle-time=0\n');
+    fs.writeFileSync(westonUserIni, userOrig);
+    start(true);
+    setTimeout(function () { fast.powerChanged('Active Standby'); }, 20);
+  }, function () {
+    var ini = fs.readFileSync(runWestonIni, 'utf8');
+    assert.strictEqual(ini, '[core]\nrepaint-window=16\ncustom=1\n\n[shell]\nname=starfish\n');
+    assert.strictEqual(ini.match(/repaint-window=/g).length, 1);
+    assert.strictEqual(fs.readFileSync(westonUserIni, 'utf8'), '[core]\nrepaint-window=7\ncustom=1\n\n[shell]\nname=starfish\n');
+  }],
+  ['on Weston, prepends a [core] section when weston.ini has none', function () {
+    fresh();
+    fs.writeFileSync(winScript, WESTON_SH);
+    fs.writeFileSync(westonIni, '[shell]\nname=starfish\n');
+    start(true);
+    setTimeout(function () { fast.powerChanged('Active Standby'); }, 20);
+  }, function () {
+    assert.strictEqual(fs.readFileSync(runWestonIni, 'utf8'), '[core]\nrepaint-window=16\n[shell]\nname=starfish\n');
+  }],
+  ['on Weston with "all", the web engine follows the compositor', function () {
+    fresh();
+    fs.writeFileSync(winScript, WESTON_SH);
+    fs.writeFileSync(westonIni, '[core]\nidle-time=0\n');
+    start('all');
+    setTimeout(function () { fast.powerChanged('Active Standby'); }, 20);
+  }, function () {
+    assert.deepEqual(calls, ['number 1', 'daemon-reload', 'restart surface-manager-daemon.service', 'daemon-reload', 'restart webapp-mgr.service']);
+    assert(/ExecStart=\nExecStart=.*glasshouse-surface-manager\.sh\n/.test(fs.readFileSync(windows, 'utf8')));
+    assert(/ExecStart=\nExecStart=.*glasshouse-webapp-mgr\.sh\n/.test(fs.readFileSync(pages, 'utf8')));
+    assert(/WAM_EXTRA_FLAGS="--disable-frame-rate-limit"/.test(fs.readFileSync(path.join(run, 'glasshouse-webapp-mgr.sh'), 'utf8')));
+  }],
+  ['on Weston, an unrecognized surface-manager.sh is not used', function () {
+    fresh();
+    fs.writeFileSync(winScript, '#!/bin/sh\nexec /usr/bin/surface-manager\n');
+    fs.writeFileSync(westonIni, '[core]\nidle-time=0\n');
+    start('all');
+    setTimeout(function () { fast.powerChanged('Active Standby'); }, 20);
+  }, function () {
+    assert(!fs.existsSync(windows));
+    assert(!fs.existsSync(pages));
+    assert.strictEqual(calls.indexOf('restart surface-manager-daemon.service'), -1);
+    assert.strictEqual(calls.indexOf('restart webapp-mgr.service'), -1);
+  }]
 ];
 
 steps.forEach(function (step) {

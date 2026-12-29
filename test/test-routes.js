@@ -1947,5 +1947,125 @@ function createMockRes(cb) {
   console.log('  ✓ the wheel\'s steps reach the stream Home opened');
 })();
 
+(function testAssetCacheBoundedWithoutRaw() {
+  var zlib = require('zlib');
+  if (typeof zlib.gzipSync !== 'function') {
+    console.log('ALL test-routes.js assertions passed!');
+    process.exit(0);
+  }
+  var tmpDir = path.join(os.tmpdir(), 'routes-asset-cache-' + process.pid);
+  if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir);
+  var bodyA = '';
+  var bodyB = '';
+  for (var i = 0; i < 400; i++) {
+    bodyA += 'var alpha_' + i + ' = "aaaaaaaaaaaaaaaaaaaa";\n';
+    bodyB += 'var beta_' + i + ' = "bbbbbbbbbbbbbbbbbbbb";\n';
+  }
+  var fileA = path.join(tmpDir, 'a.js');
+  var fileB = path.join(tmpDir, 'b.js');
+  fs.writeFileSync(fileA, bodyA, 'utf8');
+  fs.writeFileSync(fileB, bodyB, 'utf8');
+  var gzSizeA = zlib.gzipSync(toBuffer(bodyA)).length;
+  var gzSizeB = zlib.gzipSync(toBuffer(bodyB)).length;
+  var maxGz = Math.max(gzSizeA, gzSizeB);
+
+  var reads = [];
+  var origReadFile = fs.readFile;
+  fs.readFile = function (p) {
+    var cb = arguments[arguments.length - 1];
+    if (String(p) === fileA || String(p) === fileB) {
+      reads.push(String(p));
+      return cb(null, fs.readFileSync(p));
+    }
+    return origReadFile.apply(fs, arguments);
+  };
+  function cleanup() {
+    fs.readFile = origReadFile;
+    try { fs.unlinkSync(fileA); } catch (e) {}
+    try { fs.unlinkSync(fileB); } catch (e) {}
+    try { fs.rmdirSync(tmpDir); } catch (e) {}
+  }
+
+  try {
+    routes.init({
+      config: { allowControl: false, token: '', web: { enabled: true } },
+      assetGzMaxBytes: maxGz,
+      assetPath: function (sub) {
+        var p = path.join(tmpDir, sub);
+        return fs.existsSync(p) ? p : null;
+      }
+    });
+
+    // 1. TV (non-gzip) request caches only ETag, zero gzBytes, and 304 skips disk read.
+    var etagA = null;
+    routes.handleRequest(createMockReq({ url: '/assets/a.js', remoteAddress: '127.0.0.1' }), createMockRes(function (r) {
+      assert.strictEqual(r.statusCode, 200);
+      assert.strictEqual(r.body, bodyA);
+      etagA = r.headers.ETag;
+    }));
+    function cacheCounts() {
+      var s = routes._assetCacheStats();
+      return { entries: s.entries, gzEntries: s.gzEntries, gzBytes: s.gzBytes };
+    }
+    assert.ok(etagA !== null, 'TV asset read returned ETag');
+    assert.deepEqual(cacheCounts(), { entries: 1, gzEntries: 0, gzBytes: 0 });
+    var readsBefore304 = reads.length;
+    var code304 = 0;
+    routes.handleRequest(createMockReq({
+      url: '/assets/a.js',
+      remoteAddress: '127.0.0.1',
+      headers: { 'if-none-match': etagA }
+    }), createMockRes(function (r) { code304 = r.statusCode; }));
+    assert.strictEqual(code304, 304);
+    assert.strictEqual(reads.length, readsBefore304, '304 must not re-read disk');
+
+    // 2. Network gzip request caches gz and serves repeat gzip without re-reading disk.
+    var gzReply1 = null;
+    routes.handleRequest(createMockReq({
+      url: '/assets/a.js',
+      remoteAddress: '192.168.1.50',
+      headers: { 'accept-encoding': 'gzip' }
+    }), createMockRes(function (r) { gzReply1 = r; }));
+    assert.ok(gzReply1 !== null && gzReply1.statusCode === 200);
+    assert.strictEqual(gzReply1.headers['Content-Encoding'], 'gzip');
+    assert.deepEqual(cacheCounts(), { entries: 1, gzEntries: 1, gzBytes: gzSizeA });
+
+    var readsBeforeHit = reads.length;
+    var gzHit = null;
+    routes.handleRequest(createMockReq({
+      url: '/assets/a.js',
+      remoteAddress: '192.168.1.50',
+      headers: { 'accept-encoding': 'gzip' }
+    }), createMockRes(function (r) { gzHit = r; }));
+    assert.strictEqual(gzHit.statusCode, 200);
+    assert.strictEqual(gzHit.headers['Content-Encoding'], 'gzip');
+    assert.strictEqual(reads.length, readsBeforeHit, 'repeat network gzip request uses cached gz');
+
+    // 3. Second asset exceeding maxGz evicts oldest gz while keeping its ETag for 304.
+    var gzReplyB = null;
+    routes.handleRequest(createMockReq({
+      url: '/assets/b.js',
+      remoteAddress: '192.168.1.50',
+      headers: { 'accept-encoding': 'gzip' }
+    }), createMockRes(function (r) { gzReplyB = r; }));
+    assert.ok(gzReplyB !== null && gzReplyB.statusCode === 200);
+    assert.strictEqual(gzReplyB.headers['Content-Encoding'], 'gzip');
+    assert.deepEqual(cacheCounts(), { entries: 2, gzEntries: 1, gzBytes: gzSizeB });
+
+    var readsBeforeEvicted304 = reads.length;
+    var evicted304 = 0;
+    routes.handleRequest(createMockReq({
+      url: '/assets/a.js',
+      remoteAddress: '192.168.1.50',
+      headers: { 'if-none-match': etagA, 'accept-encoding': 'gzip' }
+    }), createMockRes(function (r) { evicted304 = r.statusCode; }));
+    assert.strictEqual(evicted304, 304);
+    assert.strictEqual(reads.length, readsBeforeEvicted304, 'evicted gz keeps ETag for 304');
+    console.log('  ✓ asset cache stores ETags and a bounded gzip LRU without pinning raw buffers');
+  } finally {
+    cleanup();
+  }
+})();
+
 console.log('ALL test-routes.js assertions passed!');
 process.exit(0);

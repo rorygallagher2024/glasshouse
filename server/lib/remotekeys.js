@@ -308,9 +308,15 @@ var nativeHoldMs = KEY_HOLD_MS;
 var nativeHomeHoldMs = HOME_BAR_HOLD_MS;
 var nativeInfoPress = 0;
 var nativeHomeBarRepairing = false;
+var nativeBrightnessBusy = false;
+var nativeBrightnessPending = 0;
 
 function clearNativeTimers() {
   Object.keys(nativeHoldTimers).forEach(function (c) { clearTimeout(nativeHoldTimers[c]); });
+  Object.keys(nativeHaHoldActive).forEach(function (c) {
+    var tHa = Object.prototype.hasOwnProperty.call(nativeTargets, c) ? nativeTargets[c] : null;
+    if (tHa) onHomeAssistantButton(tHa.key, 'hold_stop');
+  });
   nativeHoldTimers = {};
   nativeKeyDown = {};
   nativePressState = {};
@@ -319,6 +325,8 @@ function clearNativeTimers() {
   nativeRepeatCount = {};
   nativeScreenOffArm = {};
   nativePowerOffArm = {};
+  nativeBrightnessBusy = false;
+  nativeBrightnessPending = 0;
   if (nativeHomeHoldTimer) { clearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
   nativeHomeDown = false;
   nativeHomePressSeq++;
@@ -332,7 +340,7 @@ function nativeFilterPossible() {
 }
 
 function nativeFilterAvailable() {
-  return nativeKeyFilterAllowedFn() && nativeKeyFilter.installed() &&
+  return nativeKeyFilterAllowedFn() && nativeKeyFilter.installed() && !relayOn() && !keysOnTv() &&
     (nativeFilters === true || (nativeFilters === null && webosMajor >= 11));
 }
 
@@ -462,7 +470,7 @@ var KEYS = [
   // Verified in an OLED48C6PSA's webOS 11 mapping_info (#1738); older Qt key symbols are unverified.
   { key: 'stan', title: 'Stan', nativeMapping: true },
   { key: 'youtube', title: 'YouTube', nativeMapping: true },
-  // Verified in an OLED55C6RLA's webOS 11 mapping_info, with the MR26GA's Видео and Премьеры buttons.
+  // Verified in an OLED55C6RLA's webOS 11 mapping_info, with the MR26GA's Video and Premier buttons.
   { key: 'vkvideo', title: 'VK Video', nativeMapping: true },
   { key: 'premier', title: 'Premier', nativeMapping: true },
   // The voice assistants' own buttons on recent Magic Remotes: LG's filters
@@ -2552,7 +2560,7 @@ function writeKeys(map, cb, home, starting) {
  * would only open Home, and an Ambient light key is left alone when PicCap is
  * removed. The choice stays saved, and acts again once it is back (availabilityChanged).
  */
-function inEffect(map) {
+function inEffect(map, isNativeFilter) {
   var out = {}, on = null, piccap = null;
   for (var k in map) {
     if (!Object.prototype.hasOwnProperty.call(map, k)) continue;
@@ -2564,7 +2572,7 @@ function inEffect(map) {
       if (piccap === null) piccap = piccapOn();
       if (!piccap) continue;
     }
-    if (isScreenshot(map[k]) && (!screenshotsOn() || !canCaptureKey(k))) continue;
+    if (isScreenshot(map[k]) && (!screenshotsOn() || !(isNativeFilter ? nativeCodeFor(keyByName(k)) > 0 : canCaptureKey(k)))) continue;
     if (isAddon(map[k]) && !addonUsable(map[k])) continue;
     out[k] = map[k];
   }
@@ -2900,8 +2908,8 @@ function mappingWanted(map, key, lgEntry) {
  */
 function opensApp(id) {
   if (!id) return false;
-  if (id.indexOf('action:') === 0 || id.indexOf(MEDIA_PREFIX) === 0 || isAddon(id)) return false;
-  return id !== INPUT_BAR && id !== HOME_BAR && id !== INPUT_SWITCHER;
+  if (id.indexOf('action:') === 0 || id.indexOf(MEDIA_PREFIX) === 0 || isAddon(id) || isScreenshot(id)) return false;
+  return id !== INPUT_BAR && id !== HOME_BAR && id !== HA_BAR && id !== SETTINGS_BAR && id !== INPUT_SWITCHER;
 }
 
 function filterMappingWanted(map, key, lgEntry) {
@@ -3245,8 +3253,8 @@ function applyNativeMap(cb, map, refresh) {
  * reads the list and writes it whole. cb(ok, wrote).
  */
 var tableQueue = [];
-function applyFilterTable(cb, mapOverride) {
-  tableQueue.push({ cb: cb, map: mapOverride });
+function applyFilterTable(cb, mapOverride, refresh) {
+  tableQueue.push({ cb: cb, map: mapOverride, refresh: !!refresh });
   if (tableQueue.length === 1) applyFilterTableNext();
 }
 
@@ -3257,10 +3265,10 @@ function applyFilterTableNext() {
     tableQueue.shift();
     applyFilterTableNext();
     job.cb(ok, !!wrote);
-  }, job.map);
+  }, job.map, job.refresh);
 }
 
-function applyFilterTableNow(cb, mapOverride) {
+function applyFilterTableNow(cb, mapOverride, refresh) {
   var map = filterAssignments(mapOverride || readMap());
   var lg = readLg();
   if (!Object.keys(map).length && !Object.keys(lg.mapping).length) {
@@ -3280,18 +3288,33 @@ function applyFilterTableNow(cb, mapOverride) {
         if (v !== undefined) { entry[name] = v; changed.push(name); }
       });
     });
+    var nudged = refresh && !changed.length && nativeFilters === true ? nudgedList(nextList, lg) : null;
     var finish = function (ok) {
-      if (!ok) return cb(false, changed.length > 0);
+      if (!ok) return cb(false, changed.length > 0 || !!nudged);
       try {
         writeLg(lg);
       } catch (e) {
         console.log('remotekeys: could not write ' + lgFile() + ': ' + e.message);
-        return cb(false, changed.length > 0);
+        return cb(false, changed.length > 0 || !!nudged);
       }
       watchLg(lgHolds(lg, ['mapping']));
       if (changed.length) console.log('remotekeys: LG\'s list of streaming buttons changed for ' + changed.join(', ') + ', which it opens an app from while the screen is off');
-      cb(true, changed.length > 0);
+      cb(true, changed.length > 0 || !!nudged);
     };
+    if (nudged) {
+      var both = {};
+      both[MAPPING_KEY] = nudged;
+      return writeSettings(both, function (ok) {
+        if (!ok) return cb(false, false);
+        var settings = {};
+        settings[MAPPING_KEY] = nextList;
+        writeSettings(settings, function (ok2) {
+          if (!ok2) return cb(false, true);
+          refreshed = true;
+          finish(true);
+        });
+      });
+    }
     if (!changed.length) return finish(true);
     var settings = {};
     settings[MAPPING_KEY] = nextList;
@@ -4145,29 +4168,47 @@ function cleanupLegacyLg(cb) {
     var settings = {};
     Object.keys(lg.settings).forEach(function (name) {
       settings[name] = copyValue(lg.settings[name]);
-      delete lg.settings[name];
-      delete lg.settingsWritten[name];
     });
-    writeSettings(settings, function () { restoreServicesAndBlocks(); });
+    writeSettings(settings, function (ok) {
+      if (ok) {
+        Object.keys(settings).forEach(function (name) {
+          delete lg.settings[name];
+          delete lg.settingsWritten[name];
+        });
+      }
+      restoreServicesAndBlocks();
+    });
   }
   if (!hasActions) return restoreSettingsStep();
   var configs = {};
-  Object.keys(lg.actions).forEach(function (name) {
+  var actionNames = Object.keys(lg.actions);
+  actionNames.forEach(function (name) {
     configs[KEY_ACTION_PREFIX + name] = copyValue(lg.actions[name]);
-    delete lg.actions[name];
-    delete lg.actionsWritten[name];
   });
-  lunaFn('com.webos.service.config/setConfigs', { configs: configs }, function () { restoreSettingsStep(); });
+  lunaFn('com.webos.service.config/setConfigs', { configs: configs }, function (r) {
+    if (r && r.returnValue) {
+      actionNames.forEach(function (name) {
+        delete lg.actions[name];
+        delete lg.actionsWritten[name];
+      });
+    }
+    restoreSettingsStep();
+  });
 }
 
-function applyNativeFilter(cb, mapOverride) {
+function sameNativeTarget(a, b) {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  return a.key === b.key && a.id === b.id && a.holdId === b.holdId;
+}
+
+function applyNativeFilter(cb, mapOverride, refresh) {
   cb = cb || function () {};
   if (!mapOverride) migrateLegacyAi();
-  clearNativeTimers();
-  // Buttons read from the remote itself never reach the compositor; hidraw answers them.
-  var map = inEffect(filterAssignments(mapOverride || activeMap()));
+  // The radio reader handles buttons the compositor never sees.
+  var map = inEffect(filterAssignments(mapOverride || activeMap()), true);
   var holds = fittingHolds(filterAssignments(mapOverride ? {} : activeHolds()), map, true);
-  nativeTargets = {};
+  var nextTargets = {};
   var codes = [];
   KEYS.forEach(function (def) {
     var hasPress = Object.prototype.hasOwnProperty.call(map, def.key);
@@ -4175,25 +4216,32 @@ function applyNativeFilter(cb, mapOverride) {
     if (!hasPress && !hasHold) return;
     var code = nativeCodeFor(def);
     if (!code) return;
-    nativeTargets[code] = {
+    nextTargets[code] = {
       key: def.key,
       id: hasPress ? map[def.key] : undefined,
       holdId: hasHold ? holds[def.key] : ''
     };
     if (codes.indexOf(code) === -1) codes.push(code);
   });
-  if (!mapOverride && (homeBarLauncherFn() || homeToBar()) && codes.indexOf(HOME_KEY_CODE) === -1) {
+  var wantHome = !mapOverride && (homeBarLauncherFn() || homeToBar());
+  if (wantHome && codes.indexOf(HOME_KEY_CODE) === -1) {
     codes.push(HOME_KEY_CODE);
   }
-  followPresses({});
-  followColorButtons({});
-  followChannelButtons({});
-  followScreenshotKeys({});
+  Object.keys(nativeTargets).forEach(function (c) {
+    var code = Number(c);
+    if (!sameNativeTarget(nativeTargets[code], nextTargets[code])) cancelNativeFilterPress(code);
+  });
+  if (!wantHome) cancelNativeFilterPress(HOME_KEY_CODE);
+  nativeTargets = nextTargets;
   nativeKeyFilter.setCodes(codes, function (ok) {
-    if (!ok) return cb(false);
+    if (!ok) return cb(false, false);
+    followPresses({});
+    followColorButtons({});
+    followChannelButtons({});
+    followScreenshotKeys({});
     cleanupLegacyLg(function () {
       clearGuidePatchForNativeFilter(!!mapOverride, function () {
-        applyFilterTable(function () { cb(true); }, mapOverride ? {} : map);
+        applyFilterTable(function (tOk, wrote) { cb(true, wrote); }, mapOverride ? {} : map, refresh);
       });
     });
   });
@@ -4225,20 +4273,40 @@ function triggerNativePowerOff() {
   lunaFn('com.webos.service.tvpower/power/powerOff', { reason: 'remoteKey' }, function () {});
 }
 
+function runNativeBrightnessStep(step) {
+  if (nativeBrightnessBusy) {
+    nativeBrightnessPending = Math.max(-100, Math.min(100, nativeBrightnessPending + step));
+    return;
+  }
+  nativeBrightnessBusy = true;
+  function next() {
+    nativeBrightnessBusy = false;
+    var more = nativeBrightnessPending;
+    nativeBrightnessPending = 0;
+    if (more) runNativeBrightnessStep(more);
+  }
+  lunaFn('com.webos.service.settings/getSystemSettings', { category: 'picture', keys: ['backlight'] }, function (r) {
+    var current = r && r.settings ? parseFloat(r.settings.backlight) : NaN;
+    if (isNaN(current)) return next();
+    var level = Math.max(0, Math.min(100, Math.round(current) + step));
+    if (level !== Math.round(current)) {
+      lunaFn('com.webos.service.settings/setSystemSettings', { category: 'picture', settings: { backlight: String(level) } }, function () {
+        (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: INPUT_BAR, params: brightnessParams(level) }, function () {});
+        next();
+      });
+      return;
+    }
+    (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: INPUT_BAR, params: brightnessParams(level) }, function () {});
+    next();
+  });
+}
+
 function stepNativeBrightness(key, delta) {
   if (homeAdjustPress(CHANNEL_BUTTONS[key], delta)) return;
   var step = delta * brightnessStep();
   if (!lunaFn) return;
   if (!levelBarShown() || !barAppFn) return stepBrightness(step);
-  lunaFn('com.webos.service.settings/getSystemSettings', { category: 'picture', keys: ['backlight'] }, function (r) {
-    var current = r && r.settings ? parseFloat(r.settings.backlight) : NaN;
-    if (isNaN(current)) return;
-    var level = Math.max(0, Math.min(100, Math.round(current) + step));
-    if (level !== Math.round(current)) {
-      lunaFn('com.webos.service.settings/setSystemSettings', { category: 'picture', settings: { backlight: String(level) } }, function () {});
-    }
-    (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: INPUT_BAR, params: brightnessParams(level) }, function () {});
-  });
+  runNativeBrightnessStep(step);
 }
 
 function executeNativeAction(key, id, code) {
@@ -4314,6 +4382,7 @@ function cancelNativeFilterPress(code, pressState) {
   delete nativePowerOffArm[code];
   if (code === HOME_KEY_CODE) {
     nativeHomeDown = false;
+    nativeHomePressSeq++;
     if (nativeHomeHoldTimer) { clearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
     return;
   }
@@ -4424,6 +4493,10 @@ function handleNativeFilterEvent(code, ev, pressState) {
   if (t.holdId) {
     if (ev === 0) {
       if (nativeHoldTimers[code]) clearTimeout(nativeHoldTimers[code]);
+      if (nativeHaHoldActive[code]) {
+        delete nativeHaHoldActive[code];
+        onHomeAssistantButton(t.key, 'hold_stop');
+      }
       nativeKeyDown[code] = true;
       nativePressState[code] = pressState || null;
       nativeHoldFired[code] = false;
@@ -4432,6 +4505,7 @@ function handleNativeFilterEvent(code, ev, pressState) {
         delete nativeHoldTimers[code];
         function fire() {
           if (!nativeKeyDown[code]) return;
+          if (holdState && nativePressState[code] !== holdState) return;
           if (holdState && (holdState.cancelled || holdState.releasing || holdState.released)) return;
           nativeHoldFired[code] = true;
           if (t.holdId === HOME_ASSISTANT) {
@@ -4535,6 +4609,10 @@ function handleNativeFilterEvent(code, ev, pressState) {
   if (id === HOME_ASSISTANT) {
     if (ev === 0) {
       if (nativeHoldTimers[code]) clearTimeout(nativeHoldTimers[code]);
+      if (nativeHaHoldActive[code]) {
+        delete nativeHaHoldActive[code];
+        onHomeAssistantButton(t.key, 'hold_stop');
+      }
       nativeKeyDown[code] = true;
       nativePressState[code] = pressState || null;
       nativeHoldFired[code] = false;
@@ -4543,6 +4621,7 @@ function handleNativeFilterEvent(code, ev, pressState) {
         delete nativeHoldTimers[code];
         function fireHa() {
           if (!nativeKeyDown[code]) return;
+          if (haHoldState && nativePressState[code] !== haHoldState) return;
           if (haHoldState && (haHoldState.cancelled || haHoldState.releasing || haHoldState.released)) return;
           nativeHoldFired[code] = true;
           nativeHaHoldActive[code] = true;
@@ -5016,7 +5095,7 @@ function followColorButtons(map) {
 function startColorButtons() {
   if (!lunaFn || keysOnTv()) return;
   hasNativeFilters(function (yes) {
-    if (!yes) return;
+    if (!yes || nativeFilterAvailable()) return;
     followColorButtons(nativeMap());
     followNativeScreenshots(nativeMap());
   });
@@ -5048,7 +5127,7 @@ function followChannelButtons(map) {
 
 function startChannelButtons() {
   if (!lunaFn || keysOnTv()) return;
-  hasNativeFilters(function (yes) { if (yes) followChannelButtons(nativeMap()); });
+  hasNativeFilters(function (yes) { if (yes && !nativeFilterAvailable()) followChannelButtons(nativeMap()); });
 }
 
 function handleChannelButton(key, code) {
@@ -5755,11 +5834,7 @@ function recheckNative(cb, refresh) {
   if (keysOnTv()) return applyFilterTable(cb);
   hasNativeFilters(function (yes) {
     if (!yes) return cb(false);
-    if (nativeFilterAvailable()) {
-      return clearGuidePatchForNativeFilter(false, function () {
-        applyFilterTable(cb);
-      });
-    }
+    if (nativeFilterAvailable()) return applyNativeFilter(cb, undefined, refresh);
     applyNative(cb, undefined, refresh);
   });
 }

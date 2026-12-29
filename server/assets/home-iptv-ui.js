@@ -2379,8 +2379,10 @@
       player.listTimer = setTimeout(function () { if (player.open && player.list) closeList(); }, LIST_IDLE_MS);
     }
 
-    // Eight rows are drawn, the focus on the fourth. At either end of the section the list stops and the focus moves instead.
-    var LIST_ROWS = 8, LIST_MIDDLE = 3;
+    // Nine channels or groups are drawn, the focus on the fifth. At either end of the section the list stops and the focus moves instead.
+    var LIST_ROWS = 9, LIST_MIDDLE = 4;
+    // A menu draws eight, the focus on the fourth: the lines between its parts take the room of a ninth.
+    var MENU_ROWS = 8, MENU_MIDDLE = 3;
 
     /*
      * The panel every list and menu here is drawn in: the player's channels on
@@ -2392,9 +2394,10 @@
      */
     var PANEL_TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     function panelFrom(at, count) { return Math.max(0, Math.min(at - LIST_MIDDLE, count - LIST_ROWS)); }
+    function menuFrom(at, count) { return Math.max(0, Math.min(at - MENU_MIDDLE, count - MENU_ROWS)); }
     /*
      * Puts the rows' HTML in a panel, keeping the rows already there: drawing
-     * all eight again at each step held up the picture behind them for two or
+     * them all again at each step held up the picture behind them for two or
      * three frames (an OLED65B8SLC).
      */
     function setRows(/** @type {any} */ box, htmls) {
@@ -2872,8 +2875,8 @@
           : kind === 'recent' ? t('home.tv.menuRecent', 'Recent channels') : kind === 'sport' ? ROW_TITLES.sport : name;
       var under = kind !== 'menu' ? name : player.catchup ? player.catchup.prog.title : now ? now.title : '';
       player.pcol = Math.max(0, Math.min(player.pcol, rows.length - 1));
-      var from = panelFrom(player.pcol, rows.length);
-      drawList(title, esc(under), rows.slice(from, from + LIST_ROWS).map(function (r) {
+      var from = menuFrom(player.pcol, rows.length);
+      drawList(title, esc(under), rows.slice(from, from + MENU_ROWS).map(function (r) {
         return { pic: pickIcon(kind, r), logo: r.logo, num: r.num, name: r.label, sub: r.sub, value: r.value || r.codec || '', on: r.on, more: r.more, part: r.part };
       }), 'data-lp', player.pcol, from);
     }
@@ -4448,8 +4451,8 @@
       $('lmTitle').textContent = kind === 'rec' ? lmenu.rec.title : kind === 'groups' ? t('home.tv.groups', 'Groups') : kind === 'sport' ? ROW_TITLES.sport
         : kind === 'same' ? t('home.tv.same', 'Same channel as\u2026') : kind === 'source' ? t('home.tv.source', 'Source') : it.name;
       $('lmSub').textContent = kind === 'rec' || kind === 'groups' || kind === 'sport' ? '' : kind !== 'guide' ? it.name : lmenu.prog ? lmenu.prog.title : '';
-      var from = panelFrom(lmenu.row, rows.length);
-      drawPanel('lmItems', rows.slice(from, from + LIST_ROWS).map(function (r) {
+      var from = menuFrom(lmenu.row, rows.length);
+      drawPanel('lmItems', rows.slice(from, from + MENU_ROWS).map(function (r) {
         // What is switched on or off says so; a tick is for the one of several in use.
         return { pic: listMenuPicture(r), logo: r.logo, name: r.label, sub: r.sub, more: r.more, part: r.part, on: r.on && !r.set,
           value: r.set ? (r.on ? t('common.on', 'On') : t('common.off', 'Off')) : r.value };

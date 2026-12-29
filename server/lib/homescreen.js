@@ -81,7 +81,7 @@ function cecInputTitle(id, device) {
   // one beyond the port's ("Mac" while a Mac is connected).
   var label = typeof device.label === 'string' ? device.label.trim() : '';
   if (!names.length && label && label !== port && label !== device.id) names.push(label);
-  if (names.length) return msg('srv.home.hdmiDevices', '{devices} — {port}', { port: port, devices: names.join(' / ') });
+  if (names.length) return msg('srv.home.hdmiDevices', '{devices} \u2014 {port}', { port: port, devices: names.join(' / ') });
   return port;
 }
 
