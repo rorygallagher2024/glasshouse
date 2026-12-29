@@ -1488,18 +1488,14 @@
 
     function showBand(stay) {
       if (player.list) return;
-      bandClosed = false;
       renderBand();
       $('player').className = 'band';
       armBandTimer(stay);
       tsPoll();
     }
 
-    // Put away by a key, the band stays away until something other than the pointer shows it.
-    var bandClosed = false;
     function toggleBand() {
       if (/\bband\b/.test($('player').className)) {
-        bandClosed = true;
         clearBand();
         $('player').className = '';
       } else showBand(true);
@@ -3128,20 +3124,13 @@
       });
     }
 
-    // Where the pointer was when the band last showed, and how far from there it moves to show it again:
-    // OK shakes the remote, and a band shown by that would be hidden by the click that follows.
-    var bandPointer = null, BAND_MOVE_PX = 12;
-
     // The channel list's row under the pointer is the focus.
-    function playerPointer(target, x, y) {
-      var hidden = !player.list && !/\bband\b/.test($('player').className);
-      if (hidden && bandPointer && Math.abs(x - bandPointer.x) <= BAND_MOVE_PX && Math.abs(y - bandPointer.y) <= BAND_MOVE_PX) return;
-      bandPointer = { x: x, y: y };
-      // The pointer moved over the picture: the band, to reach its bar and Back to live.
+    function playerPointer(target) {
+      // Over the picture the pointer keeps the band up, to reach its bar and Back to live, but never shows it: the remote
+      // always moves a little in the hand. A click on the picture is OK, which does.
       if (!player.list) {
-        if (!player.open || player.digits) return;
-        if (hidden) return bandClosed ? undefined : showBand(true);
-        return armBandTimer(true, contains($('band'), target));
+        if (player.open && !player.digits && /\bband\b/.test($('player').className)) armBandTimer(true, contains($('band'), target));
+        return;
       }
       if (player.pickGroup) return;
       var row = target, attr = player.pick ? 'data-lp' : 'data-l', at = player.pick ? player.pcol : player.lcol;
