@@ -2448,12 +2448,16 @@ function probeLightSensor(out, next) {
 // One call at a time so background stats leave luna.js's second PARALLEL slot
 // free for control commands and never overlap /bin/df with luna-send.
 function readSystemAndDisplayStats(out, done) {
-  // The whole category, for the sleep timer and LG's On and Off Timers.
+  // The whole category, for LG's On and Off Timers and the sleep timer fallback.
   lunaCachedFn('com.webos.service.settings/getSystemSettings',
        { category: 'time' }, 30000, function (tm) {
-    out.sleepTimer = (tm && tm.settings && tm.settings.sleepTimer) || 'off';
+    var fallbackSleep = (tm && tm.settings && tm.settings.sleepTimer) || 'off';
     out.powerTimers = timers.fromSettings(tm && tm.returnValue !== false ? tm.settings : null);
     if (tm && tm.returnValue !== false) powerTimersSeen = out.powerTimers || {};
+
+    lunaCachedFn(timers.SLEEP_REMAIN, {}, 15000, function (sr) {
+      var remain = timers.sleepFromRemain(sr);
+      out.sleepTimer = remain !== null ? remain : fallbackSleep;
 
     lunaCachedFn('com.webos.service.settings/getSystemSettings',
          { category: 'option', keys: ['standByLight', 'logoLight', 'powerOnLight', 'quickStartMode'] }, 60000, function (op) {
@@ -2506,6 +2510,7 @@ function readSystemAndDisplayStats(out, done) {
           });
         });
       });
+    });
     });
   });
 }
