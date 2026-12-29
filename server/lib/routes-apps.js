@@ -9,6 +9,8 @@ var url = require('url');
 var NOT_HANDLED = null;
 /** @type {typeof import('./appdns') | null} */
 var appDnsModule = null;
+/** @type {typeof import('./appvpn') | null} */
+var appVpnModule = null;
 var appsChangedFn = null;
 /** @type {typeof import('./apps') | null} */
 var appsModule = null;
@@ -59,6 +61,7 @@ function init(ctx) {
   ctx = ctx || {};
   if (ctx.NOT_HANDLED !== undefined) NOT_HANDLED = ctx.NOT_HANDLED;
   if (ctx.appDnsModule !== undefined) appDnsModule = ctx.appDnsModule;
+  if (ctx.appVpnModule !== undefined) appVpnModule = ctx.appVpnModule;
   if (ctx.appsChangedFn !== undefined) appsChangedFn = ctx.appsChangedFn;
   if (ctx.appsModule !== undefined) appsModule = ctx.appsModule;
   if (ctx.askModule !== undefined) askModule = ctx.askModule;
@@ -97,11 +100,30 @@ function withInputApps(d, cb) {
   inputAppsModule.summary(function (s) { d.inputApps = s; cb(); });
 }
 
+// GlassTunnel's VPN profiles and the apps that use them (lib/appvpn.js).
+function handleAppVpn(req, res) {
+  if (!appVpnModule || !appVpnModule.installed()) return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
+  function answer(r) {
+    if (r) r.writable = !!config.allowControl;
+    send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
+  }
+  var lang = String(url.parse(req.url, true).query.lang || '');
+  if (req.method === 'GET') return appVpnModule.status(lang, answer);
+  if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'method not allowed' }));
+  if (!config.allowControl) {
+    return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+  }
+  readJsonBody(req, res, function (body) { appVpnModule.change(body, lang, answer); });
+}
+
 function handleAppsAndOverlaysRoute(req, res, u, pathname) {
+  if (pathname === '/api/appvpn') return handleAppVpn(req, res);
+
   if (pathname === '/api/apps' && req.method === 'GET') {
     return appsModule.getApps(function (d, snapshot) {
       d.tileHidingAvailable = tileHidingAvailable();
       if (!d.tileHidingAvailable) { d.systemTiles = []; d.tileHidingEnabled = false; d.hiddenCount = 0; }
+      d.appVpn = !!(appVpnModule && appVpnModule.installed());
       d.tileHidingHeld = false;
       d.tileHidingOverridden = false;
       d.pushedApps = pushedAppsModule ? pushedAppsModule.status() : null;
