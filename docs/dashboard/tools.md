@@ -12,9 +12,11 @@ Save a picture of the TV's screen with a button on the remote.
 
 To see screenshots here on another device, open the dashboard with a Glasshouse [token](../SECURITY.md#a-token). A password alone won’t show them.
 
-![Screenshots of Pelagia, Fireworks and Starfield in the Tools gallery](../screenshots/tools-gallery.jpg)
+![Locked gallery showing where to find screenshots on the TV and how to set up a dashboard token](../screenshots/tools-gallery-locked.png)
 
 Click a picture to enlarge it. Use the arrows or the left and right keys to move between pictures. Press **Download** to save it.
+
+![Screenshots of Pelagia, Fireworks and Starfield in the Tools gallery](../screenshots/tools-gallery.jpg)
 
 > [!NOTE]
 > Screenshots are deleted when the TV restarts, or when you switch this off. Download any you want to keep.
