@@ -721,7 +721,7 @@ and from a real one:
 ## Platform constraints
 
 - **Node.js v0.12 (2015)**: webOS 4.x ships Node v0.12.2. All code in `tvweb.js` is written in strict ES5 (no `let`/`const`, no arrow functions, no template literals, no `async`/`await`).
-- **Node 0.x can retain unused heap space.** On a B8 the server's live objects are about 20 MB, but its heap grew to 57 MB and stayed there, 73 MB resident. `tvwebctl` starts node 0.x with `--optimize_for_size --max_semi_space_size=1`, with which it rises from about 30 MB to 67 MB and falls back after each full collection, 47 MB on average, for the same CPU time. The [B8 memory tests](development/TV-RESEARCH.md#node-memory-reclamation-on-the-b8-oled65b8slc-webos-443) compare these flags with compaction on every full collection.
+- **Node can retain unused heap space.** On a B8 the server's live objects are about 20 MB, but its heap grew to 57 MB and stayed there, 73 MB resident. `tvwebctl` starts node 0.x with `--optimize_for_size --max_semi_space_size=1`, with which it rises from about 30 MB to 67 MB and falls back after each full collection, 47 MB on average, for the same CPU time. Newer Node versions receive `--optimize-for-size --max-semi-space-size=1` when `--v8-options` advertises both flags. The [B8 memory tests](development/tv-research/performance.md#node-memory-reclamation-on-the-b8-oled65b8slc-webos-443) compare these flags with compaction on every full collection.
 - **BusyBox `run-parts` Hook Naming**: The webosbrew startup system invokes user hooks with `run-parts /var/lib/webosbrew/init.d`. BusyBox `run-parts` strictly ignores any filename containing a dot (`.`), so the boot hook must be named `50-tvweb` without `.sh`.
 - **Luna Bus Introspection**: Control commands interact with webOS via native `luna-send` calls (`com.webos.audio`, `com.webos.service.tvpower`, `com.webos.applicationManager`, `com.webos.notification`, `com.webos.service.settings`, `com.webos.service.eim`).
 
@@ -1691,7 +1691,7 @@ from `applicationManager/running` with `subscribe`. A preloaded page sees
 the press, which reaches it as a relaunch. A refused launch is tried again
 with a growing wait, five times at most until the server starts again. The
 measurements behind each choice are in
-[TV-RESEARCH.md](development/TV-RESEARCH.md#overlay-web-apps-and-the-input-bar-webos-653-c1).
+[TV-RESEARCH.md](development/tv-research/home-and-apps.md#overlay-web-apps-and-the-input-bar-webos-653-c1).
 
 The Home Assistant bar's app (`assets/habar-app/`) carries no page of its
 own: it loads `assets/habar.html` from the server once, as it starts, and a
@@ -1827,7 +1827,7 @@ is learned, the existing fallback countries are used. ThinQ Connect uses
 `aic-`, `eic-` and `kic-` instead. This covers reported names such as
 `de.ibs.nextlgsdp.com` and `eic-connect-client.lgthinq.com`; it is still an exact
 hosts list, not wildcard DNS blocking. Sources and the limits of the evidence
-are in [TV research](development/TV-RESEARCH.md#regional-service-coverage).
+are in [TV research](development/tv-research/privacy-and-services.md#regional-service-coverage).
 
 The Content Store's `app.lgwebostv.com` and `lgrecommends.lgappstv.com` families
 use only the bare host and the TV's country, with the same fallback countries
@@ -1845,7 +1845,7 @@ app's `/dashboard` and `/gnb` calls fail and it shows NH501
 ([#1662](https://github.com/rorygallagher2024/glasshouse/issues/1662)). Its
 beacons, `cdpbeacon` and `cdpbeacon2`, stay on Ads & telemetry. Existing country/region generation is used
 instead of importing every country's names. Classification and unobserved
-variants are [documented as upstream evidence](development/TV-RESEARCH.md#additional-categorized-domain-coverage).
+variants are [documented as upstream evidence](development/tv-research/privacy-and-services.md#additional-categorized-domain-coverage).
 
 The ad hosts take the same macro-regions as prefixes, beside `aic`, `eic`, `kic`,
 `eu` and the country: a C1 on webOS 6.5 looked up `eu7.info.lgsmartad.com`,
@@ -2379,7 +2379,7 @@ run in CI alongside `shellcheck`; `check-entities.py` needs a live
 
 | Check | What it catches |
 | :--- | :--- |
-| `check-es5.py` | An ES6 construct in `tvweb.js`. Node 0.12 treats one as a parse error, so the server never starts and logs nothing. |
+| `check-es5.py` | An ES6 construct in `tvweb.js`, or a character above `U+00FF` in server JS files (which forces V8 to keep the module source as 2-byte UTF-16). Node 0.12 treats ES6 as a parse error, so the server never starts and logs nothing. |
 | `check-ui-ids.py` | An id the dashboard reaches for that no element defines. |
 | `check-screensavers.py` | QML newer than the `import QtQuick` line it declares, and each screen saver folder's `saver.json`. |
 | `check-drift.py` | A documented entity count the code has moved past, and an asset `deploy.sh` would never install. |
@@ -2628,7 +2628,7 @@ the nudge nor a block and release: an A2 (webOS 7.3.0) took Glasshouse Home only
 way, as every release before 0.145.0 did it (#1412). On webOS 10 the Home
 button opens the default app of the `home` category, which sam takes from that
 `appCategory`; without it the button does nothing
-([research](development/TV-RESEARCH.md#glasshouse-home-on-webos-10-g5-webos-1031)).
+([research](development/tv-research/home-and-apps.md#glasshouse-home-on-webos-10-g5-webos-1031)).
 A server finding it mounted with a manifest sam has not read, as after an
 upgrade or an interrupted reread, checks sam's copy and has it read again. If sam
 does not report the home category, LG's Home is put back and the switch fails.
@@ -2636,7 +2636,7 @@ Everything on the TV that means Home opens that id: the
 Home button (surface-manager, `hotKey`), Back out of the last app (sam's
 `last_input_handler`), waking on Home (`bootManager`), so all of them open
 Glasshouse Home, with nothing to correct afterwards and no setting changed
-([research](development/TV-RESEARCH.md#replacing-lgs-home-under-its-id-webos-922-g3)).
+([research](development/tv-research/home-and-apps.md#replacing-lgs-home-under-its-id-webos-922-g3)).
 The staged files are rewritten at every server start, so a new release reaches
 the page without a remount; the view reloads itself when the server's build
 changes.
@@ -2807,7 +2807,7 @@ webOS 9.2 but not on webOS 10.3, so Glasshouse first stops the selected apps:
 that they have left `running` before removing their cards with `removeRecent`;
 a refused or unconfirmed stop keeps the cards for retry. Close all acts only
 on the offered list, leaving Home and any newer cards alone
-([TV-RESEARCH](development/TV-RESEARCH.md#lg-homes-recent-apps-g3-webos-922)).
+([TV-RESEARCH](development/tv-research/home-and-apps.md#lg-homes-recent-apps-g3-webos-922)).
 A card shows the app's snapshot, or its splash where the TV has none since it
 restarted. Pictures are served only from the paths the last list named, and an
 app is opened or closed only while it is on the list. Snapshot responses use
@@ -2828,7 +2828,7 @@ Opening one asks `com.webos.service.sdx/send` for the item's detail, whose
 `exec_id` is the id the app knows the title by, and launches the app with
 `replaceParams.deeplinkingParams`, which applicationManager puts into the
 app's own `deeplinkingParams` template in its `appinfo.json`
-([TV-RESEARCH](development/TV-RESEARCH.md#lgs-search-and-deep-links-g3-webos-922)).
+([TV-RESEARCH](development/tv-research/home-and-apps.md#lgs-search-and-deep-links-g3-webos-922)).
 For a series, item detail names the latest episode, so
 the start is found instead: the `advanced` detail lists the seasons
 (`season_list`) and a season's lists its episodes (`tab_episode`). Prime
@@ -2855,7 +2855,8 @@ against the names the ad blocker's table holds, not the tier: the SDP clock
 wait leaves it reachable on Everything, and an uploaded list can block it on
 Ads & telemetry. While it is blocked the layout carries `searchBlocked`
 (`{ host, by: 'level' | 'list' }`, not saved), the view hides the rail, both
-dashboards grey the switch with a note, and both routes refuse. The state is
+dashboards grey the switch with a note, and both routes refuse. With a Jellyfin server
+saved, `unavailable` returns null instead and `find` asks only the servers. The state is
 part of `layoutVersion`, so a view already showing reloads within a
 heartbeat when the blocker changes. The view searches 0.4 s after
 typing stops. Back on the TV's keyboard closes it without the page seeing the
@@ -2951,6 +2952,13 @@ in the background, all at once as soon as the preload manager answers, before
 it starts the server; on a C2 (webOS 9.2.2) that was 6 s after the hook began.
 Each call has a 5 s timeout (`luna-send -w`), since the C2's preload manager
 never answers `setPreloadPolicy` and `luna-send -n 1` would wait for ever.
+
+The two lists can disagree: on an OLED55B46LA (webOS 11.2.0) configd had
+YouTube, Netflix, LG Channels, the browser and Prime Video `isEnabled` false
+while `getPreloadPolicy` had them true. So an app in configd's list that the
+preload manager has enabled and allowed is offered too. One switched off that
+way is listed under `live` in `preload.json`, so that switching it back enables
+it in the preload manager and leaves configd's value alone.
 
 `/var/preferences/webos-preload-manager-conf.json` is not used: the preload
 manager writes an app back into it about 3 seconds after the app comes to the

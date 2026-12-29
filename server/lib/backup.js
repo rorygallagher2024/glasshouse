@@ -383,7 +383,7 @@ function restoreGlasshouse(src, lgResult, cb) {
   function done(err) {
     cb({
       ok: !err,
-      error: err ? msg('srv.backup.saveFailed', 'Could not save Glasshouse’s own settings: {error}', { error: err.message }) : undefined,
+      error: err ? msg('srv.backup.saveFailed', 'Could not save Glasshouse\u2019s own settings: {error}', { error: err.message }) : undefined,
       lg: lgResult,
       glasshouse: err ? [] : changed,
       logsLeft: logsLeft,

@@ -89,16 +89,24 @@ stop_app() {
   clear_local_connectivity
 }
 
-# Node 0.x keeps its heap at its peak: on a B8 (webOS 4, node 0.12.2) the
-# server's live objects were 18-24 MB but its heap grew to 57 MB and stayed,
-# 73 MB resident after 14 minutes. With these flags it rises from about 30 MB
-# to 67 MB over some 25 minutes and its full collection hands the heap back,
-# 47 MB on average, for the same CPU time (21 s in 14.5 minutes either way).
-# Newer node is unmeasured and left as it is.
+# Node keeps freed heap space unless told to favour size: on a B8 (webOS 4,
+# node 0.12.2) live objects were 18-24 MB while the heap grew to 57 MB (73 MB
+# RSS); with these flags it averaged 47 MB for the same CPU time. Newer V8
+# prints the same flags with hyphens (--optimize-for-size,
+# --max-semi-space-size), so check either spelling.
 node_flags() {
-  case "$("$NODE" --version 2>/dev/null)" in v0.*) ;; *) return 0 ;; esac
-  "$NODE" --v8-options 2>/dev/null | grep -q max_semi_space_size || return 0
-  echo "--optimize_for_size --max_semi_space_size=1 "
+  opts=$("$NODE" --v8-options 2>/dev/null) || return 0
+  case "$("$NODE" --version 2>/dev/null)" in
+    v0.*)
+      printf '%s\n' "$opts" | grep -q max_semi_space_size || return 0
+      echo "--optimize_for_size --max_semi_space_size=1 "
+      ;;
+    *)
+      printf '%s\n' "$opts" | grep -qE 'max[-_]semi[-_]space[-_]size' || return 0
+      printf '%s\n' "$opts" | grep -qE 'optimize[-_]for[-_]size' || return 0
+      echo "--optimize-for-size --max-semi-space-size=1 "
+      ;;
+  esac
 }
 
 start_app() {

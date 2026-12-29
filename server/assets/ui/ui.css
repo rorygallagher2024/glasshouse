@@ -1393,6 +1393,12 @@ button.ha-pk-more:where(:enabled):hover{color:var(--w100);border-color:var(--w60
 .set-modal-body.srv-about{max-width:none}
 .srv-about-links{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:14px}
 .srv-about-links a{display:inline-block;padding:3px 0;color:var(--w80);text-decoration:underline;text-underline-offset:3px}
+.srv-about-links .link-btn,.si-cols .grp .link-btn{margin:0;min-height:28px;white-space:normal}
+.si-cols .grp .link-btn{text-align:end;overflow-wrap:anywhere}
+#tv-report .set-modal-title{overflow-wrap:anywhere}
+#tv-report .set-note{color:var(--w80)}
+#tv-report .set-actions button{white-space:normal;height:auto;padding:10px 16px}
+#tv-report .link-btn{display:inline-block;margin-top:20px}
 .srv-about-links a:hover{color:var(--w100)}
 #srv-adv>.pv-g:first-child{margin-top:26px}
 #srv-adv>div>.pv-g,#srv-adv>.pv-g:not(:first-child){margin-top:clamp(30px,4vw,42px)}
@@ -2091,7 +2097,10 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .sb-preview-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 body:has(#tab-btn-appearance[hidden]) .sb-preview-top a{display:none}
 .sb-preview-top a{font-size:14px;color:var(--w80);text-underline-offset:3px}
-.sb-scene{position:relative;overflow:hidden;border-radius:16px;padding:clamp(14px,2vw,26px);isolation:isolate;background:#182536;box-shadow:inset 0 0 0 1px #ffffff20}
+/* The picture keeps its height, with room for the panel at its tallest: the panel is as tall as its controls, as on the TV.
+   --sb-rows: the most its controls take before they scroll. --sb-rest: the panel without them. */
+.sb-scene{--sb-pad:clamp(14px,2vw,26px);--sb-rows:clamp(300px,53vh,510px);--sb-rest:96px;min-height:calc(var(--sb-rows) + var(--sb-rest) + 2 * var(--sb-pad));
+  position:relative;overflow:hidden;border-radius:16px;padding:var(--sb-pad);isolation:isolate;background:#182536;box-shadow:inset 0 0 0 1px #ffffff20}
 .sb-peaks{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .sb-drawer{width:min(100%,320px);margin-left:auto;color:white;padding:16px 14px 12px;border-radius:21px;
   background:linear-gradient(160deg,#303236f7,#111214f5 58%,#18191bf7);box-shadow:inset 0 0 0 1px #ffffff38,0 14px 34px #0008}
@@ -2104,7 +2113,7 @@ body:has(#tab-btn-appearance[hidden]) .sb-preview-top a{display:none}
 #sb-context,#sb-clock{color:#dce4ef;white-space:nowrap}
 #sb-context{margin-top:3px;font-size:14px;overflow:hidden;text-overflow:ellipsis}
 #sb-clock{font-size:16px}
-#sb-sample{position:relative;overflow-y:auto;scrollbar-width:none;height:clamp(300px,53vh,510px);padding:0 1px}
+#sb-sample{position:relative;overflow-y:auto;scrollbar-width:none;max-height:var(--sb-rows);padding:0 1px}
 #sb-sample::-webkit-scrollbar{display:none}
 .sb-sample-row{padding:10px 11px;background:#232528;border:1px solid #ffffff15;border-radius:13px;font-size:14px;line-height:1.3;font-weight:600}
 .sb-sample-row+.sb-sample-row{margin-top:7px}
@@ -2130,13 +2139,12 @@ body:has(#tab-btn-appearance[hidden]) .sb-preview-top a{display:none}
   #sb-preview{grid-column:2;grid-row:1/3;position:sticky;top:12px}
 }
 @media(max-width:1049px){
-  .sb-scene{max-width:640px}
-  #sb-sample{height:310px}
+  .sb-scene{max-width:640px;--sb-rows:310px}
   #settings-bar-controls{min-width:0}
   #sb-preview,.sb-picker{min-width:0}
 }
 @media(max-width:550px){
-  .sb-scene{padding:12px}
+  .sb-scene{--sb-pad:12px;--sb-rest:92px}
   .sb-ctl-row{gap:6px}
   .sb-ctl-name{overflow-wrap:anywhere}
   .sb-drawer{padding:12px 9px}
@@ -2145,7 +2153,7 @@ body:has(#tab-btn-appearance[hidden]) .sb-preview-top a{display:none}
 @media(max-width:1049px) and (min-height:700px){
   #sb-preview{position:sticky;top:0;z-index:2;background:var(--bg);padding-bottom:8px}
   #settingspane .sb-preview-top .pv-g{margin:10px 0}
-  #sb-sample{height:clamp(114px,18vh,196px)}
+  .sb-scene{--sb-rows:clamp(114px,18vh,196px)}
   #settings-bar-controls :is(button,select){scroll-margin-top:calc(18vh + 170px)}
 }
 .sb-ctl-sub{font-size:14px;margin-bottom:10px}
@@ -3057,8 +3065,10 @@ button.log-row:focus-visible{outline-offset:-2px}
 .rk-lg{color:var(--w70)}
 .rk-none{font-size:17px;line-height:1}
 .rk-ico{width:24px;height:24px;border-radius:var(--r-sm);object-fit:contain;background:var(--w06);flex:none}
-.rk-ico-svg{display:inline-grid;place-items:center;padding:4px;border:1px solid var(--w12);color:var(--w90)}
-.rk-ico-svg .dico,.rk-ico-svg svg{display:block;width:100%;height:100%}
+.rk-ico-svg{display:inline-grid;place-items:center;padding:4px;border:1px solid var(--w12);color:var(--w90);overflow:hidden}
+.rk-ico-svg .dico,.rk-ico-svg svg,.rk-ico-svg .dico img{display:block;width:100%;height:100%;min-width:0;min-height:0}
+.rk-ico-svg .dico img{object-fit:contain}
+.rk-ico-svg:has(.dico.pic){padding:0;border:none;background:none}
 /* An app's card icon on the Home tab, on the dark card it is drawn for. */
 /* An app's card in its row, in its icon's place: a button that opens its card icon dialog. */
 .home-card-btn{position:relative;width:36px;height:36px;min-height:0;padding:0;border-radius:7px;background:#000;border:1px solid var(--w25);
@@ -3534,7 +3544,7 @@ span.pic-tick{cursor:default}
 .hmv-cards .hmv-icon{width:100%;height:100%;line-height:8.78cqw;background:none;border-radius:inherit}
 .hmv-cards .hmv-icon img{object-fit:contain;background:none}
 .hmv-cards .hmv-icon:has(img){font-size:0}
-.hmv-input .dico,.hmv-input .dico svg{width:3cqw;height:3cqw;flex:none}
+.hmv-input .dico,.hmv-input .dico svg,.hmv-input .dico img{display:block;width:3cqw;height:3cqw;flex:none;object-fit:contain}
 .hmv-row:first-child .hmv-strip>span:first-child{outline:.16cqw solid var(--hmv-accent);background-color:var(--hmv-highlight)}
 #home-hero+#home-studio{margin-top:clamp(34px,4.5vw,48px)}
 #home-hero+#home-launcher{margin-top:clamp(34px,4.5vw,48px)}
@@ -3854,7 +3864,7 @@ span.pic-tick{cursor:default}
 .inp-ico .dico{display:block;width:24px;height:24px}
 .inp-ico .dico svg,.inp-ico .dico img{display:block;width:100%;height:100%}
 .inp-ico .dico.pic{width:36px;height:36px}
-.dico.pic img{border-radius:22%;background:#15171a}
+.dico.pic img{display:block;width:100%;height:100%;object-fit:contain;border-radius:22%;background:#15171a}
 button.inp-ico{position:relative;min-height:0;padding:0;cursor:pointer}
 button.inp-ico:disabled{cursor:default}
 button.inp-ico:where(:not(:disabled)):hover,button.inp-ico:focus-visible{border-color:var(--w80)}

@@ -38,6 +38,7 @@ function request(url, headers, ms, cb) {
 
 function FakeSubscription(uri, payload, appId, handlers) {
   this.start = function () {
+    calls.push({ uri: uri });
     process.nextTick(function () {
       if (calls.lgFails) return handlers.message({ returnValue: false, errorText: 'no network' });
       handlers.message(answer);
@@ -55,12 +56,13 @@ function luna(uri, payload, cb) {
   process.nextTick(function () { cb({ returnValue: true }); });
 }
 
-function setUp(installed) {
+function setUp(installed, blockedBy) {
   calls = [];
   requests = [];
   server = { info: { ServerName: 'Living room' }, items: ITEMS, otherInfo: { ServerName: 'Office' },
     otherItems: { Items: [{ Name: 'Dune Office Cut', Id: '11111111111111111111111111111111', Type: 'Movie' }] } };
   search.init({
+    blockedBy: blockedBy,
     luna: luna,
     Subscription: FakeSubscription,
     apps: function (cb) { cb(installed.map(function (id) { return { id: id, title: id }; })); },
@@ -81,6 +83,31 @@ function saved(cb) {
 }
 
 var tests = [
+  function searchesOnlyTheServerWhereLgIsBlocked(done) {
+    setUp(['amazon', 'org.litefin.app'], function () { return 'level'; });
+    saved(function () {
+      // LG's host is read when search starts.
+      setImmediate(function () {
+        assert.ok(search.blocked());
+        assert.equal(search.unavailable(), null);
+        search.find('Dune', function (r) {
+          assert.ok(r.ok, JSON.stringify(r));
+          assert.ok(r.results.length);
+          r.results.forEach(function (t) { assert.deepEqual(t.apps.map(function (a) { return a.id; }), ['org.litefin.app']); });
+          assert.equal(calls.length, 0, 'nothing went to LG');
+          search.open({ id: r.results[0].id, app: 'org.litefin.app' }, function (opened) {
+            assert.ok(opened.ok, JSON.stringify(opened));
+            assert.deepEqual(calls.map(function (c) { return c.uri; }), ['com.webos.applicationManager/launch']);
+            jellyfin.save({ remove: SERVER }, function () {
+              assert.ok(search.unavailable(), 'with no server the block stands');
+              done();
+            });
+          });
+        });
+      });
+    });
+  },
+
   function asksNoServerUntilOneIsSet(done) {
     setUp(['amazon', 'org.litefin.app']);
     search.find('Dune', function (r) {
@@ -95,7 +122,7 @@ var tests = [
     setUp([]);
     jellyfin.save({ url: 'ftp://nas', key: KEY }, function (bad) {
       assert.ok(!bad.ok);
-      jellyfin.save({ url: SERVER, key: 'not-a-key' }, function (badKey) {
+      jellyfin.save({ url: SERVER, key: 'not"a-key' }, function (badKey) {
         assert.ok(!badKey.ok);
         server.info = null;
         jellyfin.save({ url: SERVER, key: KEY }, function (silent) {
@@ -109,6 +136,24 @@ var tests = [
             done();
           });
         });
+      });
+    });
+  },
+
+  function savesALongKeyFromACompatibleServer(done) {
+    setUp([]);
+    var longKey = new Array(33).join('eyJ_a-b.c+/=~:$x');
+    saved(function () {
+      jellyfin.save({ url: OTHER, key: longKey }, function (r) {
+        assert.ok(r.ok, JSON.stringify(r));
+        assert.ok(requests[0].headers.Authorization.indexOf('Token="' + longKey + '"') !== -1, 'the whole key is sent');
+        setUp([]);
+        assert.deepEqual(jellyfin.settings().servers.map(function (x) { return x.url; }), [SERVER, OTHER], 'kept after a restart');
+        ['a\'b', 'a\\b', 'a\u00e9b', new Array(2050).join('a')].forEach(function (bad) {
+          jellyfin.save({ url: OTHER, key: bad }, function (refused) { assert.ok(!refused.ok, bad.slice(0, 10)); });
+        });
+        assert.equal(requests.length, 0, 'a refused key is never sent');
+        done();
       });
     });
   },

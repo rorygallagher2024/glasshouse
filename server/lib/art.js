@@ -600,7 +600,7 @@ function image(id) {
   return null;
 }
 
-// "Claude Monet (French, 1840–1926)" as "Claude Monet".
+// "Claude Monet (French, 1840-1926)" as "Claude Monet".
 function artistName(creators) {
   if (!Array.isArray(creators) || !creators.length) return '';
   var d = String((creators[0] && creators[0].description) || '');

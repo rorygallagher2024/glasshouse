@@ -334,7 +334,7 @@ shows the Picture tab.
 
 | Check | What it catches |
 | :--- | :--- |
-| [`check-es5.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L30-L31) | Newer JavaScript in the on-TV server or the TV app. webOS 2 runs node 0.10 and webOS 4 (the B8) 0.12, where it is a parse error and the server never starts. |
+| [`check-es5.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L30-L31) | Newer JavaScript in the on-TV server or the TV app, and characters above `U+00FF` in server JS files (which force V8 to keep module sources as 2-byte UTF-16). webOS 2 runs node 0.10 and webOS 4 (the B8) 0.12, where ES6 is a parse error and the server never starts. |
 | [`Modules parse`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L33-L34) | A syntax error in `tvweb.js` or a server module. |
 | [`check-ui-ids.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L36-L37) | An element the dashboard's script reaches for that the page no longer has. |
 | [`check-module-calls.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L41-L42) | A call to something a server module no longer exports, such as a caller left behind by a rename. TypeScript reads it as `any` in JavaScript, so only this finds it. |
@@ -459,7 +459,7 @@ compositor replacement and retrying removal after a failed check.
 The Server tab check hides the switch on an unknown build and exercises both
 directions on a simulated supported build.
 
-The dashboard checks open the Server tab: **Ask on the TV** follows the daily check, Advanced keeps its groups, an SSH key with no comment is numbered, and About's links are there once.
+The dashboard checks open the Server tab: **Ask on the TV** follows the daily check, Advanced keeps its groups, an SSH key with no comment is numbered, and About's links are there once. The compatibility report check compares the preview and copy text with the GitHub form fields, skips unknown versions and checks that a stats refresh cannot change what gets shared.
 
 The dashboard checks exercise **Colour** and **Transparency** on the Appearance tab and in the TV app: each saved with its key alone, drawn in the preview, drawn back when the TV refuses it, and the tab left out where Glasshouse Home cannot run. They also cover cached Glasshouse Bar tiles and active Home Assistant devices. `test-home.js` checks that the previous Input bar preference survives colour changes. `test-settingsbar.js` checks that the drawer receives it.
 
@@ -477,9 +477,11 @@ With Apps as cards off, upload, replace and remove an app icon in Home → Rows 
 
 `test-home-preview-handoff.js` checks that a moving row positions the preview once per frame and an instant jump positions it immediately.
 
+`test-home-darkening.js` checks that Home's **Darkening** setting eases both the scrim and the wallpaper's time-of-day dimming, so **Off** (0%) shows image and video wallpapers at full brightness while 100% keeps the slot dimming and idle video fade-outs are left untouched.
+
 `test-home-video-idle.js` checks that Home's video background fades out and lets the video go after two minutes without a key, that a key plays it again, and that with the TV's screen saver time known it plays until that time and then asks for the screen saver; `test-home.js` that the heartbeat brings that time from LG's settings and that the screen saver is started only with the view in front and the TV awake.
 
-`test-home.js` also checks the lines and the board beside the clock: lines from entities chosen on the dashboard are read through Home Assistant at most every 30 seconds, or at each heartbeat while Home Assistant pushes changes, and kept when a read fails, they are read again too where webOS 11 runs Home from the start copy with nothing mounted, and lines and a board Home Assistant pushes are capped, cleared by an empty push and not shown without MQTT. `test-news.js` checks the news feeds: titles read from RSS 2.0, RSS 1.0 and Atom, decoded and stripped of markup; feeds kept to three http or https addresses; each read every 10 minutes at most, 2 after a failure, keeping its last headlines; and the feeds' headlines taking turns.
+`test-home.js` also checks the lines and the board beside the clock: lines from entities chosen on the dashboard are read through Home Assistant at most every 30 seconds, or at each heartbeat while Home Assistant pushes changes, and kept when a read fails, they are read again too where webOS 11 runs Home from the start copy with nothing mounted, and lines and a board Home Assistant pushes are capped, cleared by an empty push and not shown without MQTT. It checks too that the input the TV starts on opens Home where webOS 11 runs it from the start copy, and goes on waiting while LG's Home is in its own place or the TV refuses the copy. `test-news.js` checks the news feeds: titles read from RSS 2.0, RSS 1.0 and Atom, decoded and stripped of markup; feeds kept to three http or https addresses; each read every 10 minutes at most, 2 after a failure, keeping its last headlines; and the feeds' headlines taking turns.
 
 `test-updateask.js` checks **Ask on the TV**: a release the update check finds is asked about after a wake, with Later focused and its summary cut at a sentence to fit, not over another question, which it waits for; Update now installs it, followed on the card a step at a time from the updater's state (or with a notice where the card cannot), and a failed install says so on the card and in a notice; an answer is remembered so the release is not asked about again, a question left unanswered is asked again, and nothing is asked with the switch, the daily check or controls off.
 

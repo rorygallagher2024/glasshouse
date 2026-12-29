@@ -29,7 +29,7 @@ Glasshouse has been tried on more than 110 TVs, from 2015 to 2026. Any rooted LG
     | OLED65C54LA | 10.1.0 | 33.11.35 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1868) |
     | OLED77C57LA | 10.3.1 | 33.31.68 |  |
     | OLED77C5PUA | 11.2.0 | 43.21.31 |  |
-    | OLED65G59LS | 10.3.0 | 33.30.92 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1801) |
+    | OLED65G59LS | 10.3.1 | 33.31.68 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/1801), [another](https://github.com/rorygallagher2024/glasshouse/issues/2971) |
     | OLED65G5WUA | 10 | 33.30.69 | No screen saver tab. Volume stuck at +10 on optical output. |
     | OLED83G5WUA | 11.2.0 | 43.21.71 | Rooted with DualBro. |
     | OLED65M59LA | 11.2.0 | 43.21.96 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/2245) |
@@ -192,7 +192,7 @@ Glasshouse has been tried on more than 110 TVs, from 2015 to 2026. Any rooted LG
 * **No firewall** means the TV cannot block connections, so LG's web app debugger [stays open to your network](SECURITY.md).
 
 > [!TIP]
-> **Using Glasshouse on another model?** Please [tell me about it](https://github.com/rorygallagher2024/glasshouse/issues/new) with the model, the webOS version and anything that did not work, and I'll add it.
+> **Tried a new model, software version or feature?** [Share a TV compatibility report](https://github.com/rorygallagher2024/glasshouse/issues/new?template=tv-compatibility.yml), even if everything worked.
 
 [Features by webOS version](features-by-version.md) shows what to expect from each version.
 
