@@ -2885,11 +2885,16 @@ function pictureRows(d) {
   if (d.ok === false) return [{ label: t('tv.pic.readFailed', 'Picture settings unavailable'), value: '',
     hint: t('pic.readFailed', 'The TV’s picture settings could not be read.') + (d.error ? ' ' + sentence(d.error) : '') }];
   var r = [], ls = d.rows || [], dim = d.dimension || {};
-  var port = /^hdmi(\d)$/.exec(dim.input || '');
-  var input = port ? ((d.inputs || {})[dim.input] || 'HDMI ' + port[1])
+  var port = /^hdmi[_-]?(\d+)(?:_[a-z0-9]+)?$/i.exec(dim.input || '');
+  var portKey = port ? 'hdmi' + port[1] : '';
+  var input = port ? ((d.inputs || {})[dim.input] || (d.inputs || {})[portKey] || 'HDMI ' + port[1])
     : dim.input === 'default' ? t('pic.input.apps', 'apps')
     : dim.input === 'dtv' || dim.input === 'atv' || dim.input === 'tv' ? t('pic.input.tv', 'TV channels') : (dim.input || t('pic.input.unknown', 'this input'));
-  var range = ({ sdr: 'SDR', hdr: 'HDR', hlg: 'HLG', dolbyHdr: 'Dolby Vision', technicolorHdr: 'Technicolor HDR' })[dim.dynamicRange] || dim.dynamicRange || '';
+  var rawRange = dim.dynamicRange || '';
+  var lowLatency = /ALLM$/.test(rawRange);
+  var baseRange = lowLatency ? rawRange.slice(0, -4) : rawRange;
+  var rangeName = ({ sdr: 'SDR', hdr: 'HDR', hdr10: 'HDR10', hlg: 'HLG', dolbyHdr: 'Dolby Vision', technicolorHdr: 'Technicolor HDR' })[baseRange] || baseRange;
+  var range = rangeName ? (lowLatency ? t('metrics.stream.lowLatency', '{format} \u00b7 Low latency', { format: rangeName }) : rangeName) : '';
   ls.forEach(function (g) {
     if (g.id !== 'pictureMode') return;
     var row = lgRow(g);
