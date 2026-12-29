@@ -7189,9 +7189,35 @@ async function visitHomeInternetTv(browser, base, problems) {
   await page.addInitScript(() => {
     window.played = [];
     window.released = 0;
-    HTMLMediaElement.prototype.load = function () { if (!this.getAttribute('src')) { window.released++; window.traceTv('release'); } };
-    HTMLMediaElement.prototype.pause = function () {};
-    HTMLMediaElement.prototype.play = function () { window.played.push(this.getAttribute('src')); window.traceTv('play ' + this.getAttribute('src')); return Promise.resolve(); };
+    const clocks = new WeakMap();
+    const clock = el => {
+      let c = clocks.get(el);
+      if (!c) { c = { at: 0, running: false, since: 0 }; clocks.set(el, c); }
+      return c;
+    };
+    // The player's stall watchdog reads currentTime; a fake stream must appear to advance.
+    Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', {
+      configurable: true,
+      get() { const c = clock(this); return c.running ? c.at + (performance.now() - c.since) / 1000 : c.at; },
+      set(v) { const c = clock(this); c.at = Number(v) || 0; c.since = performance.now(); }
+    });
+    HTMLMediaElement.prototype.load = function () {
+      const c = clock(this);
+      c.at = 0;
+      c.running = false;
+      if (!this.getAttribute('src')) { window.released++; window.traceTv('release'); }
+    };
+    HTMLMediaElement.prototype.pause = function () {
+      const c = clock(this);
+      if (c.running) { c.at += (performance.now() - c.since) / 1000; c.running = false; }
+    };
+    HTMLMediaElement.prototype.play = function () {
+      const c = clock(this);
+      if (!c.running) { c.since = performance.now(); c.running = true; }
+      window.played.push(this.getAttribute('src'));
+      window.traceTv('play ' + this.getAttribute('src'));
+      return Promise.resolve();
+    };
     // Chrome fails the made-up stream URLs, and Home would rightly retry once;
     // the stalls and retries are not what this checks.
     Object.defineProperty(HTMLMediaElement.prototype, 'onerror', { set: function () {}, get: function () { return null; } });
