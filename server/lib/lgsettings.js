@@ -1223,12 +1223,21 @@ function collect(section, cb, ttl, descTtl, only) {
       if (cat !== 'sound' || perApp) return describeStore(store, cat, perApp, keys);
       // The sound category read whole can lag a change: a G5 on webOS 10.3
       // reported Digital Sound Output as auto there and passThrough when the
-      // key was named. Only keys the whole read returned are named, so no TV
-      // is asked for one it lacks.
-      lunaCached('com.webos.service.settings/getSystemSettings', { category: cat, keys: keys }, ttl, function (now) {
-        var current = (now && now.returnValue !== false && now.settings) || {};
-        keys.forEach(function (k) { if (current[k] !== undefined) values[store][k] = current[k]; });
-        describeStore(store, cat, perApp, keys);
+      // key was named. On a C2 (webOS 10.3.1, #1118), naming soundOutputDigital
+      // alongside other sound keys disagreed with LG's menu (passThrough vs
+      // pcm), while naming it alone matched the menu. Only keys the whole read
+      // returned are named, so no TV is asked for one it lacks.
+      var batches = [];
+      var sharedKeys = keys.filter(function (k) { return k !== 'soundOutputDigital'; });
+      if (sharedKeys.length) batches.push(sharedKeys);
+      if (keys.indexOf('soundOutputDigital') !== -1) batches.push(['soundOutputDigital']);
+      var left = batches.length;
+      batches.forEach(function (batch) {
+        lunaCached('com.webos.service.settings/getSystemSettings', { category: cat, keys: batch }, ttl, function (now) {
+          var current = (now && now.returnValue !== false && now.settings) || {};
+          batch.forEach(function (k) { if (current[k] !== undefined) values[store][k] = current[k]; });
+          if (--left === 0) describeStore(store, cat, perApp, keys);
+        });
       });
     });
   }
