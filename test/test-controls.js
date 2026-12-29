@@ -424,6 +424,13 @@ console.log('  \u2713 Screen off among the energy saving steps keeps the step ch
   ask('volumeStep', '1');
   assert.strictEqual(luna.length, 1);
   assert.strictEqual(sent.length, 5);
+  // A slider drawn from the soundbar's level a moment ago.
+  ask('soundSystemVolume', 40);
+  assert.strictEqual(results.pop(), false);
+  assert.strictEqual(luna.length, 1, 'never sets the TV\'s own volume');
+  active = true; works = true;
+  ask('soundSystemVolume', 40);
+  assert.deepEqual(sent.pop(), ['level', 40]);
   // Over ARC with no level known yet (null): stepped, never set from a guess.
   active = true; works = true; level = null; sent = [];
   ask('volumeStep', 10);

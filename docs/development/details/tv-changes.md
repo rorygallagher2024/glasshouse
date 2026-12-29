@@ -245,7 +245,7 @@ menus. Uninstalling the dashboard leaves them as they are.
 | WOW Orchestra badge | The Dial, Slim bar and Glass pill read the stock volume view's live `harmony` flag and draw a badge with the current volume display's colours. |
 | Frame rate on screen | While it is on, the filter above is in the TV's list of key filters even with no key set, and `frameCounter` is in `glasshouse.remoteKeys`. The text is drawn by the TV's compositor from memory and goes when the setting is switched off. |
 | Sound system volume on webOS 11 | While **Show the sound system's volume** is on and the sound goes out over ARC, the configd value `com.webos.surfacemanager.volumeOSD` is set `false`, which hides LG's volume bar and mute icon, and the input bar's app (`com.tvweb.inputbar`) is installed to draw the level; its window, a floating one, stays open meanwhile, transparent and taking no keys, until the TV goes off. The value is set `true` when the sound leaves ARC, the setting is switched off or the server stops; `/var/lib/tvweb/volume-osd-hidden` marks it hidden, so the next start, `tvwebctl stop` or `tvwebctl restore-keys` puts it back, also after a server that was killed. |
-| Volume buttons for a Sonos soundbar | On webOS 5 and later, with **Show the sound system's volume** on: while a paired Sonos soundbar answers, `bin/homerelay` holds the Magic Remote's input device (`LGE M-RCU - Builtin [0]`), and the standard remote's (`LGE RCU`) where the TV has `LGE Simple Premium`, and takes Volume Up and Down (`KEY_VOLUMEUP` 115, `KEY_VOLUMEDOWN` 114), which step the soundbar over the network; Home and every other key go on to the TV. While a screen saver shows, a volume key ends it instead, through `com.webos.service.tvpower/power/turnOnScreen`. It lets go when the soundbar stops answering, the sound leaves ARC, the setting is switched off or the server stops. |
+| Volume buttons for a Sonos or Bose soundbar | On webOS 5 and later, with **Show the sound system's volume** on: while a paired Sonos or Bose soundbar answers, `bin/homerelay` holds the Magic Remote's input device (`LGE M-RCU - Builtin [0]`), and the standard remote's (`LGE RCU`) where the TV has `LGE Simple Premium`, and takes Volume Up and Down (`KEY_VOLUMEUP` 115, `KEY_VOLUMEDOWN` 114), which step the soundbar over the network; Home and every other key go on to the TV. While a screen saver shows, a volume key ends it instead, through `com.webos.service.tvpower/power/turnOnScreen`. It lets go when the soundbar stops answering, the sound leaves ARC, the setting is switched off or the server stops. |
 | LG's blocked-app list | Where hidden tiles or a screen saver switch use it, it is put back with LG's value but saved as a changed setting, which the TV has no way to remove. It keeps that value if LG's own list later changes with a firmware update or a new country. Not undone by uninstalling |
 | LG's blocked system app list | On webOS 10 and later, hidden home-screen tiles, a screen saver switch, and Glasshouse Home block each affected app and release it at once, so that sam reads its manifest again. The block is written to `/var/preferences/com.webos.applicationManager/blockedSystemAppList/<country>.json` and the release takes it out; the file was byte-identical afterwards on a C5. The release is sent even when the block's answer did not come back. Only a run cut short between the two calls leaves the app blocked, and on these TVs the boot hook releases the screen saver and LG's Home at every boot |
 
@@ -517,9 +517,15 @@ Color assignments are kept with the other keys in `/var/lib/tvweb/remotekeys.jso
 
 ### Native CEC volume
 
-The Homebrew Channel package installs `/var/lib/tvweb/bin/cecvolume`. On TVs without LG's CEC log, Glasshouse checks whether it can monitor `/dev/cec0`. The reader waits for the TV to be on, stops in standby and starts again on wake. It listens over ARC while **Show the sound system's volume** is on and no Sonos is paired. On adapters that can transmit, it asks the audio system for its level once each time the monitor starts on ARC. This is the only CEC message it sends. It never sets the volume or mute state.
+The Homebrew Channel package installs `/var/lib/tvweb/bin/cecvolume`. On TVs without LG's CEC log, Glasshouse checks whether it can monitor `/dev/cec0`. The reader waits for the TV to be on, stops in standby and starts again on wake. It listens over ARC while **Show the sound system's volume** is on and no Sonos or Bose is paired, or the paired one does not answer. On adapters that can transmit, it asks the audio system for its level once each time the monitor starts on ARC. This is the only CEC message it sends. It never sets the volume or mute state.
 
 While that reader reports key releases, the server spaces successive volume steps so the TV can release each key before the next. Leaving ARC discards waiting steps.
+
+### Network soundbar
+
+The make chosen on the Audio tab is saved as `soundSystem` in `config.json`. Only that
+soundbar's volume is read or set over the network. The others stay paired until
+**Remove**, and a paired Bose sign-in goes on being renewed.
 
 ### Sonos soundbars
 
@@ -530,6 +536,24 @@ Enhancement or Loudness on request. While **Show the sound system's volume** is 
 and the sound goes out over ARC, its volume and mute are read and set there too, and
 followed through its events, which it sends to port 8083 on the TV (the dashboard's
 port plus three, or one the system picks where that is taken). **Remove** clears the saved pairing.
+
+### Bose soundbars
+
+Pairing looks for the soundbar over mDNS and saves its private
+IPv4 address, device ID, name, certificate fingerprint, control token, Azure
+refresh token and the Bose app's public client key in `/var/lib/tvweb/bose.json`,
+which only root can read. The tokens are never shown on a dashboard and are not
+in backups. Treat this file as a secret.
+
+The password is entered on Bose's website and never reaches the TV. The server
+contacts `myboseid.bose.com` and `id.api.bose.io` over HTTPS to sign in and to
+renew, saving each rotated token before the second request. While **Show the sound
+system's volume** is on and the sound goes out over ARC, it keeps a TLS connection
+to port 8082 on the soundbar, over which its volume and mute are read, set and
+followed. The soundbar signs its own certificate: the one seen when it is paired is
+trusted, and any other is refused from then on. A soundbar that does not answer is
+looked for over mDNS again, and a new address saved. Once Bose has ended the sign-in,
+the TV shows one toast after a wake. **Remove** deletes the file.
 
 ## Faster fullscreen switching
 

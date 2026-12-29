@@ -17,6 +17,8 @@ element('soundbar-i_vol').type = 'range';
 var context = { q: element, t: function (key, fallback, args) { return args ? fallback.replace('{value}', args.value) : fallback; },
   document: { addEventListener: function () {}, getElementById: element }, window: { addEventListener: function () {} } };
 vm.createContext(context);
+element('audio-bar-host').value = '';
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../server/assets/ui/soundsystem.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../server/assets/ui/soundbar.js'), 'utf8'), context);
 // The same controls stay mounted throughout the test.
 vm.runInContext('soundbarRows = () => {}; soundbarOnline = true; soundbarWritable = true;', context);
@@ -66,4 +68,59 @@ assert.strictEqual(context.soundbarChoice('i_curr_eq', 12), 'Adaptive Sound Cont
 assert.strictEqual(context.soundbarChoice('i_curr_eq', 13), 'Movie');
 assert.strictEqual(context.soundbarChoice('i_curr_func', 2), 'Portable');
 assert.strictEqual(context.soundbarChoice('i_curr_func', 21), 'LG WOWCAST');
-console.log('test-soundbar-ui.js passed');
+
+// The action stays in the same place, including when a paired soundbar stops answering.
+context.soundbarConnectLabel('field', false);
+assert.strictEqual(element('field').textContent, 'Connect');
+context.soundbarConnectLabel('field', true);
+assert.strictEqual(element('field').textContent, 'Reconnect');
+context.soundbarFieldError('field', 'Not found');
+assert.strictEqual(element('field')['aria-invalid'], 'true');
+assert.strictEqual(element('field-error').textContent, 'Not found');
+assert.strictEqual(element('field-error').hidden, false);
+context.soundbarFieldError('field', '');
+assert.strictEqual(element('field')['aria-invalid'], 'false');
+assert.strictEqual(element('field-error').hidden, true);
+// The timer may have fired while the page was hidden. Returning starts just one poll.
+var visibility, poll;
+context.document.addEventListener = function (event, fn) { if (event === 'visibilitychange') visibility = fn; };
+context.setTimeout = function (fn) { assert(!poll); poll = fn; return 1; };
+context.clearTimeout = function () { poll = null; };
+context.activeTab = 'audio';
+element('audio-system').open = true;
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../server/assets/ui/bose.js'), 'utf8'), context);
+var request = context.boseRequest;
+vm.runInContext("soundSystemData = {make:'bose'}; boseRequest = () => {}; boseViewChanged()", context);
+assert.strictEqual(poll, context.boseReadAgain);
+context.document.hidden = true;
+visibility();
+assert(!poll);
+context.document.hidden = false;
+visibility();
+assert.strictEqual(poll, context.boseReadAgain);
+element('audio-system').open = false;
+visibility();
+assert(!poll);
+// The poll reports the saved soundbar, not the address that just failed.
+var host = element('audio-bose-host');
+host.value = '192.168.1.77';
+element('audio-bose-link').removeAttribute = function () {};
+element('audio-system').open = true;
+context.api = function (url) { return url; };
+context.fetch = function (url, opts) {
+  return {json: function () {
+    return {ok: !opts.method, reason: opts.method ? 'noAnswer' : null,
+      writable: true, paired: true, host: '192.168.1.6',
+      current: {state: opts.method ? 'noAnswer' : 'connected'}};
+  }};
+};
+request({action: 'connect', host: host.value}).then(function () {
+  assert.strictEqual(host['aria-invalid'], 'true');
+  return context.boseReadAgain();
+}).then(function () {
+  assert.strictEqual(element('audio-bose-answer').textContent, 'Connected');
+  assert.strictEqual(host.value, '192.168.1.77');
+  assert.strictEqual(host['aria-invalid'], 'true');
+  assert.strictEqual(element('audio-bose-host-error').textContent, 'Not answering');
+  console.log('test-soundbar-ui.js passed');
+}).catch(function (err) { console.error(err); process.exitCode = 1; });

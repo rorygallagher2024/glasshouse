@@ -614,6 +614,11 @@ function doControl(action, value, cb, verifyRouting) {
                   { volume: targetVol },
                   function (r) { cb(volumeAnswer(r)); });
 
+    // The dashboards' slider for the sound system's own level. Never the TV's, whose level it was not drawn from.
+    case 'soundSystemVolume':
+      if (!networkDirect()) return cb({ ok: false });
+      return networkVolume.setVolume(Math.max(0, Math.min(100, toInt(value, 10))), function (r) { cb({ ok: r.ok }); });
+
     case 'volumeStep':
       var step = Math.max(-100, Math.min(100, toInt(value, 1)));
       if (networkDirect()) return stepNetwork(step, cb);

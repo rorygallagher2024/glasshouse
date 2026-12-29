@@ -133,8 +133,8 @@ function showTab(name) {
   if (name === 'control') { loadControlBluetooth(); loadControlChannels(); }
   if (name === 'audio') { loadAudio(); loadAudioVolume(); }
   audioPolling(name === 'audio');
-  soundbarViewChanged();
-  sonosViewChanged();
+  if (name === 'audio') soundSystemRequest();
+  soundSystemViewChanged();
   if (name === 'picture') loadPicture();
   picturePolling(name === 'picture');
   gamePolling(name === 'game');

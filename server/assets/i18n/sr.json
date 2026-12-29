@@ -2028,6 +2028,10 @@
     "text": "{action}: {name}",
     "from": "{action}: {name}"
   },
+  "audio.bar.reconnect": {
+    "text": "Ponovo poveži",
+    "from": "Reconnect"
+  },
   "audio.bt.connect": {
     "text": "Poveži",
     "from": "Connect"
@@ -2464,6 +2468,36 @@
     "text": "Ova adresa nije identifikovala podržani Sonos soundbar.",
     "from": "This address did not identify a supported Sonos soundbar."
   },
+  "audio.bose.about": {"from": "Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.", "text": "Приказује стварну јачину звука саундбара. Пријава се обавља на Bose веб-сајту, па Glasshouse никада не види лозинку."},
+  "audio.bose.auto": {"from": "Found automatically", "text": "Проналази се аутоматски"},
+  "audio.bose.open": {"from": "Sign in at Bose", "text": "Пријави се на Bose"},
+  "audio.bose.paste": {"from": "After signing in, copy the whole address of the page it ends on, even if it shows an error, and paste it here:", "text": "Након пријаве копирајте целу адресу последње странице, чак и ако приказује грешку, и налепите је овде:"},
+  "audio.bose.finish": {"from": "Finish", "text": "Заврши"},
+  "audio.bose.signedOut": {"from": "Bose has ended the sign-in. Connect again to sign in.", "text": "Bose је прекинуо пријаву. Повежите поново да бисте се пријавили."},
+  "audio.bose.several": {"from": "More than one Bose speaker was found ({list}). Enter the address of the soundbar.", "text": "Пронађено је више Bose звучника ({list}). Унесите адресу саундбара."},
+  "audio.bose.badPaste": {"from": "This is not the address the sign-in ended on. It starts with {start}", "text": "Ово није адреса на којој се пријава завршила. Почиње са {start}"},
+  "audio.bose.expired": {"from": "This sign-in can no longer be used. Connect again.", "text": "Ова пријава више не може да се користи. Повежите поново."},
+  "audio.bose.cloud": {"from": "The TV could not reach Bose. Check its Internet connection and try again.", "text": "ТВ није успео да приступи Bose-у. Проверите интернет везу и покушајте поново."},
+  "audio.bose.speaker": {"from": "The soundbar did not answer. Connect again with the Bose account it is set up with.", "text": "Саундбар није одговорио. Повежите поново са Bose налогом са којим је подешен."},
+  "audio.bose.notFound": {"from": "No Bose soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "Bose саундбар није пронађен. Проверите да ли је укључен и на истој мрежи или унесите његову адресу."},
+  "audio.bose.status": {"from": "Status", "text": "Stanje"},
+  "audio.bose.bar": {"from": "Soundbar", "text": "Soundbar"},
+  "audio.bose.control": {"from": "Volume set over", "text": "Jačina se podešava preko"},
+  "audio.bose.signIn": {"from": "Sign-in", "text": "Prijava"},
+  "audio.bose.noAnswer": {"from": "Not answering", "text": "Ne odgovara"},
+  "audio.bose.denied": {"from": "Refused", "text": "Odbijena"},
+  "audio.bose.ended": {"from": "Ended", "text": "Istekla"},
+  "audio.bose.renewing": {"from": "Waiting for Bose", "text": "Čeka se Bose"},
+  "audio.bose.valid": {"from": "Valid", "text": "Važeća"},
+  "audio.bose.deniedHint": {"from": "The soundbar does not take this sign-in. Connect again with the Bose account it is set up with.", "text": "Soundbar ne prihvata ovu prijavu. Povežite ga ponovo pomoću Bose naloga sa kojim je podešen."},
+  "audio.bose.noAnswerHint": {"from": "Check that the soundbar is on and on the same network as the TV. Glasshouse tries again by itself, also at a new address.", "text": "Proverite da li je soundbar uključen i na istoj mreži kao televizor. Glasshouse sam pokušava ponovo, i na novoj adresi."},
+  "audio.bose.renewingHint": {"from": "The TV has not reached Bose to renew the sign-in, and tries again by itself. Check its Internet connection.", "text": "Televizor nije uspeo da kontaktira Bose radi obnove prijave i sam pokušava ponovo. Proverite njegovu internet vezu."},
+  "audio.bose.off": {"from": "Switch on “{setting}” to set the soundbar’s volume over the network.", "text": "Uključite „{setting}“ da biste jačinu soundbara podešavali preko mreže."},
+  "audio.bose.other": {"from": "The TV’s sound is not going out over HDMI ARC, so the volume buttons are not the soundbar’s.", "text": "Zvuk televizora ne ide preko HDMI ARC-a, pa dugmad za jačinu ne upravljaju soundbarom."},
+  "srv.bose.signIn": {"from": "The Bose soundbar’s sign-in has ended. To sign in again, open Audio, then Network soundbar, on the Glasshouse web dashboard.", "text": "Prijava za Bose soundbar je istekla. Da biste se ponovo prijavili, otvorite Zvuk, pa Mrežni soundbar na Glasshouse veb-tabli."},
+  "audio.system.title": {"from": "Network soundbar", "text": "Mrežni soundbar"},
+  "audio.system.desc": {"from": "For a soundbar that Glasshouse can also reach over the network. Choose the one connected to the TV.", "text": "Za soundbar kojem Glasshouse može da pristupi i preko mreže. Izaberite onaj koji je povezan sa televizorom."},
+  "audio.system.none": {"from": "None", "text": "Nijedan"},
   "audio.soundGoesTo": {
     "text": "Zvuk ide na: {output}",
     "from": "Sound goes to {output}"

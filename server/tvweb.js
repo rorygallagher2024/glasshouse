@@ -839,14 +839,16 @@ var boseDriver = require('./lib/bose');
 /** @type {typeof import('./lib/bosesetup')} */
 var boseSetup = require('./lib/bosesetup');
 if (!CLI_MODE) {
-  boseSetup.init({ file: __dirname + '/bose.json', ready: speakerBar.retryNetwork, waiting: speakerBar.checkNetwork,
+  boseSetup.init({ file: __dirname + '/bose.json', ready: speakerBar.retryNetwork, waiting: speakerBar.checkNetwork, control: speakerBar.control,
     changed: function () { remoteKeys.soundSystemChanged(); } });
 }
-// The soundbar connected on the Audio tab, a Bose before a Sonos, or null.
+/** @type {typeof import('./lib/bosenotice')} */
+var boseNotice = require('./lib/bosenotice');
+/** @type {typeof import('./lib/soundsystem')} */
+var soundSystem = require('./lib/soundsystem');
+// The soundbar chosen on the Audio tab whose volume is set over the network, or null.
 function pairedSoundbar() {
-  var boseBar = boseSetup.target();
-  if (boseBar) return boseBar;
-  return CONFIG.sonos && CONFIG.sonos.id ? CONFIG.sonos : null;
+  return soundSystem.volumeTarget(CONFIG);
 }
 // Set up screenshot settings before the remote keys start following them.
 screenshots.init({
@@ -1759,8 +1761,10 @@ function pictureOnChanged(raw) {
   if (on && !pictureOn && pictureOffSince) {
     pictureOffSince = false;
     updateAsk.onWake();
+    boseNotice.onWake();
     // Its sign-in first, which the read needs. The server's own start has renewed it already.
-    var bar = pairedSoundbar();
+    // Also while another make is chosen, or it would run out.
+    var bar = boseSetup.target();
     if (!firstPicture && bar && bar.onWake) bar.onWake();
     firstPicture = false;
     networkVolume.woke();
@@ -1792,6 +1796,15 @@ shotAccess.init({
     return screenshots.isEnabled() && !!p && p.systemOn === true && p.screenOn !== false;
   },
   busy: function () { return askQuestion.busy() || haCamera.busy(); }
+});
+// A Bose sign-in that ran out, said on the TV after a wake.
+boseNotice.init({
+  setup: {
+    untold: function () { return soundSystem.chosen(CONFIG) === 'bose' && boseSetup.untold(); },
+    told: boseSetup.told
+  },
+  toast: function (text, cb) { doControl('toast', say.forLocale(text, clockFormat.qtLocale()), cb); },
+  screenOn: function () { return pictureOn; }
 });
 // Packages from anywhere, allowed on the TV's own screen (Apps tab).
 sideload.init({

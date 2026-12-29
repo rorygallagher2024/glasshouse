@@ -213,6 +213,7 @@ function soundbarRender() {
   }
   q('audio-bar-host').disabled = !soundbarWritable;
   q('audio-bar-connect').disabled = q('audio-bar-forget').disabled = !soundbarWritable || soundbarBusy;
+  soundbarConnectLabel('audio-bar-connect', soundbarSelection);
   q('audio-bar-refresh').disabled = soundbarBusy;
   q('audio-bar-forget').hidden = !soundbarSelection;
   const status = [soundbarDevice?.name, soundbarDevice?.model, soundbarMessage ||
@@ -243,7 +244,7 @@ function soundbarClose() {
 }
 
 function soundbarViewChanged() {
-  if (activeTab !== 'audio' || !q('audio-bar').open || document.hidden) return soundbarClose();
+  if (!soundSystemShows('lg')) return soundbarClose();
   if (soundbarStream || soundbarRetry || soundbarHalted) return;
   const stream = new EventSource(api('/api/audio/soundbar/events'));
   soundbarStream = stream;
@@ -323,6 +324,8 @@ async function soundbarRequest(body) {
       soundbarReceiveDevice(result.device);
       if (result.ok || !soundbarStream) soundbarOnline = true;
     }
+    const atHost = body?.action === 'connect' && !response.ok && !['save', 'busy', 'disabled'].includes(result.reason);
+    if (body) soundbarFieldError('audio-bar-host', atHost ? soundbarReason(result.reason) : '');
     if (!response.ok || !result.ok) throw new Error(result.error || soundbarReason(result.reason));
     soundbarMessage = '';
     // The bar answered, so a stream held back after a fault can open now.
@@ -332,7 +335,8 @@ async function soundbarRequest(body) {
     if (body?.action === 'connect' || body?.action === 'forget') soundbarClose();
     if (soundbarSelection) soundbarViewChanged();
   } catch (err) {
-    soundbarMessage = err.message;
+    // Under the address, where that is what is wrong.
+    soundbarMessage = q('audio-bar-host-error').hidden ? err.message : '';
   } finally {
     soundbarBusy = false;
     soundbarPendingKey = '';

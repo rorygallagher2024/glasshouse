@@ -90,13 +90,13 @@ If the soundbar stops answering, presses do nothing for about two seconds, and t
 
 #### With a Bose soundbar
 
-With a Bose pairing saved on the TV, switch on **Show the sound system's volume**. It works as with a Sonos: the volume buttons on the TV's remote and on the dashboards step the soundbar over the network, by 1, and a level or mute changed in the Bose app shows as the soundbar tells of it. That comes over the connection the TV opens to it, so no port has to be let through a firewall. The connection is kept while the sound goes out over ARC and closed in standby.
+Connect the soundbar under [**Bose**](#bose-soundbars) and switch on **Show the sound system's volume**. It works as with a Sonos: the volume buttons on the TV's remote and on the dashboards step the soundbar over the network, by 1, and a level or mute changed in the Bose app shows as the soundbar tells of it. That comes over the connection the TV opens to it, so no port has to be let through a firewall. The connection is kept while the sound goes out over ARC and closed in standby.
 
-The volume goes over HDMI-CEC, as with no soundbar connected here, whenever the soundbar cannot be asked: after the TV switches on until its network is up, with no Internet to renew a sign-in that has run out, and once the soundbar is found not to answer, which takes up to a second and a half. The volume buttons are then the TV's own, and the level is what the soundbar reports over CEC. Glasshouse goes back to the network by itself, as the sign-in is renewed or once the soundbar answers again. This is the same on a TV with LG's record of the reports and on one read directly. With the sign-in still valid, no Internet is needed. A press made in the second and a half before a soundbar is found not to answer is lost. With both makes connected, the Bose is used.
+The volume goes over HDMI-CEC, as with no soundbar connected here, whenever the soundbar cannot be asked: after the TV switches on until its network is up, with no Internet to renew a sign-in that has run out, and once the soundbar is found not to answer, which takes up to a second and a half. The volume buttons are then the TV's own, and the level is what the soundbar reports over CEC. Glasshouse goes back to the network by itself, as the sign-in is renewed or once the soundbar answers again. This is the same on a TV with LG's record of the reports and on one read directly. With the sign-in still valid, no Internet is needed. A press made in the second and a half before a soundbar is found not to answer is lost. With another make connected too, only the [one chosen](#network-soundbar) is used.
 
 #### On the dashboards
 
-While the setting follows a sound system over ARC, on any webOS, the volume on the dashboards is the sound system's own level rather than the TV's count of its keys, which moves one for each press whatever the sound system moves (a Sonos Beam moves two). Until the sound system has reported its level, a dash shows instead: after the TV switches on, or its sound comes back to ARC, some report it by themselves and others at the next press of a volume button. The level comes with **−** and **+** to step it in place of the slider, which would set the TV's count instead. With a sound system that never reports its level, switch the setting off to see the TV's count and its slider. Home Assistant's volume shows the TV's count, except with a Sonos or Bose connected this way: there it shows and sets the soundbar's level, and mute the soundbar's.
+While the setting follows a sound system over ARC, on any webOS, the volume on the dashboards is the sound system's own level rather than the TV's count of its keys, which moves one for each press whatever the sound system moves (a Sonos Beam moves two). Until the sound system has reported its level, a dash shows instead: after the TV switches on, or its sound comes back to ARC, some report it by themselves and others at the next press of a volume button. The level comes with **−** and **+** to step it in place of the slider, which would set the TV's count instead. A Sonos or Bose connected this way has the slider too, as its own level can be set; one that has stopped answering since the slider was drawn is not set, and neither is the TV. With a sound system that never reports its level, switch the setting off to see the TV's count and its slider. Home Assistant's volume shows the TV's count, except with a Sonos or Bose connected this way: there it shows and sets the soundbar's level, and mute the soundbar's.
 
 ### Dim the picture while muted
 
@@ -128,9 +128,30 @@ The TV app's **Audio** page has the settings, the sound test and DTS forwarding.
 The readings on this page, such as the incoming format and what the receiver
 supports, are only on the web dashboard.
 
+## Network soundbar
+
+**Network soundbar** under Audio in the web dashboard holds one choice: **None**,
+**Bose**, **LG Wi-Fi soundbar** or **Sonos**, with only the chosen one's section
+below. The TV app shows a Sonos's settings only while it is chosen. The volume is
+set over the network for a Bose or a Sonos, and over HDMI-CEC with an LG, with none, or while the chosen one
+cannot be asked. Another make paired earlier is never used in its place.
+
+**Connect** becomes **Reconnect** while a pairing is saved. An address that is refused is marked, with the
+reason under it, and the soundbar connected before stays.
+
+With the soundbar removed, or **None** chosen, **Show the sound system's volume** goes
+on over HDMI-CEC only where the TV keeps LG's record of the reports or has the
+[reader](#on-a-tv-read-directly). `deploy.sh` does not install the reader
+([how to build it](../native-cec.md)): without either, the setting goes away and the
+dashboards show the TV's own count.
+
+Changing the choice keeps every pairing, and a Bose sign-in is still renewed while
+another is chosen. Until a choice is made, a soundbar already connected is
+the one chosen: a Bose, then a Sonos, then an LG.
+
 ## LG Wi-Fi soundbar
 
-On the web dashboard, open **LG Wi-Fi soundbar**, enter the local IPv4 address of the soundbar and choose **Connect**. The bar can keep playing over HDMI eARC. **Playback** holds input, volume, mute and audio delay. **Sound processing** holds the listening mode, Night mode and volume processing. **Speaker levels** adjusts individual channels and **Tone controls** adjusts bass, midrange and treble. **Device settings** holds power, display and voice feedback. The slider and mute switch use the bar’s own readings. On HDMI ARC/eARC, **TV-reported volume** appears below the slider label when the TV reports a different numeric level. It updates with the regular Glasshouse remote every two seconds. A setting the bar does not confirm returns to its last reported value. **Remove** forgets the saved connection. Use ThinQ for AI Room Calibration.
+On the web dashboard, choose **LG Wi-Fi soundbar** under **Network soundbar**, enter the local IPv4 address of the soundbar and choose **Connect**. The bar can keep playing over HDMI eARC. **Playback** holds input, volume, mute and audio delay. **Sound processing** holds the listening mode, Night mode and volume processing. **Speaker levels** adjusts individual channels and **Tone controls** adjusts bass, midrange and treble. **Device settings** holds power, display and voice feedback. The slider and mute switch use the bar’s own readings. On HDMI ARC/eARC, **TV-reported volume** appears below the slider label when the TV reports a different numeric level. It updates with the regular Glasshouse remote every two seconds. A setting the bar does not confirm returns to its last reported value. **Remove** forgets the saved connection. Use ThinQ for AI Room Calibration.
 
 When the soundbar is playing TV audio over WOWCAST, **Input** shows
 **LG WOWCAST**. Choose the wireless route under the TV's **Sound output**.
@@ -283,7 +304,7 @@ Readings started before a forwarding change cannot replace its result.
 
 ## Sonos soundbars
 
-Open **Sonos** under Audio in the web dashboard and enter the soundbar's
+Choose **Sonos** under [**Network soundbar**](#network-soundbar) and enter the soundbar's
 private IPv4 address. Local UPnP access must be enabled on the soundbar.
 Glasshouse recognizes the Arc, Arc SL, Arc Ultra, Beam and Ray. It saves the
 address and checks the device identity before each command.
@@ -296,4 +317,49 @@ With the soundbar connected, [**Show the sound system's volume**](#show-the-soun
 can show its level on the TV as the
 volume buttons are pressed, also where the TV itself is not told the level.
 
-Use **Connect** again if the address changes. **Remove** forgets the connection.
+Use **Reconnect** if the address changes. **Remove** forgets the connection.
+
+## Bose soundbars
+
+For a soundbar set up in the Bose app, such as the Soundbar 700. SoundTouch
+models use another protocol and do not work.
+
+1. Choose **Bose** under [**Network soundbar**](#network-soundbar), then **Connect**. The
+   soundbar is found on the network by itself. If it is not, or there is more
+   than one Bose speaker, enter its IP address first.
+2. Choose **Sign in at Bose** and sign in with the account the soundbar is set
+   up with. This is Bose's own website: Glasshouse never sees the password.
+3. The sign-in ends on a page that can be blank or show an error. Copy its whole
+   address, paste it in the Bose section and choose **Finish**. A sign-in has to
+   be finished within 15 minutes.
+
+The sign-in is done once. The TV renews it as it starts, as it wakes and every
+few hours while it is on. Bose ends it after 90 days without a renewal, as when
+the TV is off or offline that long, and can end it sooner, such as after a
+password change. The section then asks to connect again, and the
+TV shows a message, once for each sign-in and only between 20 seconds and two
+minutes after a wake. A sign-in is taken to have ended only where Bose refuses
+it, not while Bose cannot be reached.
+
+**Status** asks the soundbar as the section opens, every five seconds while it
+shows and at **Refresh**. It tells
+apart a soundbar that does not answer, one that refuses the sign-in, a sign-in
+that Bose has ended and one that is waiting to be renewed, and says when the
+volume is not set over the network because **Show the sound system's volume** is
+off or the sound does not go out over ARC.
+
+A soundbar unplugged from the network is noticed within about 20 seconds, or at the
+next press, and tried again after 5 seconds, then 10, 20 and so on up to once a
+minute, or from 11 seconds up where HDMI-CEC has taken over. One that is not reached is also looked for by its ID over mDNS, at most every
+15 seconds, and followed to a new address. Its certificate still has to match.
+**Refresh** and **Reconnect** bring a delayed sign-in renewal forward. Status
+polls leave the retry schedule alone. While renewal is pending, **Reconnect**
+saves a new address once the device ID and certificate match. If a volume
+probe at a new address fails, the field stays marked even if the saved address
+answers the next poll. **Reconnect** asks for a new sign-in when
+Bose rejects renewal, even while the old access token still works, or when
+the soundbar refuses the token. A timeout keeps the pairing.
+The connection is not in settings backups. **Remove** deletes it from the TV.
+
+Bose publishes no interface for this. Glasshouse signs in as the Bose app does,
+so a change at Bose can stop it working.
