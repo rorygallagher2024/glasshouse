@@ -3053,8 +3053,10 @@ button.log-row:focus-visible{outline-offset:-2px}
 .rk-lg{color:var(--w70)}
 .rk-none{font-size:17px;line-height:1}
 .rk-ico{width:24px;height:24px;border-radius:var(--r-sm);object-fit:contain;background:var(--w06);flex:none}
-.rk-ico-svg{display:inline-grid;place-items:center;padding:4px;border:1px solid var(--w12);color:var(--w90)}
-.rk-ico-svg .dico,.rk-ico-svg svg{display:block;width:100%;height:100%}
+.rk-ico-svg{display:inline-grid;place-items:center;padding:4px;border:1px solid var(--w12);color:var(--w90);overflow:hidden}
+.rk-ico-svg .dico,.rk-ico-svg svg,.rk-ico-svg .dico img{display:block;width:100%;height:100%;min-width:0;min-height:0}
+.rk-ico-svg .dico img{object-fit:contain}
+.rk-ico-svg:has(.dico.pic){padding:0;border:none;background:none}
 /* An app's card icon on the Home tab, on the dark card it is drawn for. */
 /* An app's card in its row, in its icon's place: a button that opens its card icon dialog. */
 .home-card-btn{position:relative;width:36px;height:36px;min-height:0;padding:0;border-radius:7px;background:#000;border:1px solid var(--w25);
@@ -3530,7 +3532,7 @@ span.pic-tick{cursor:default}
 .hmv-cards .hmv-icon{width:100%;height:100%;line-height:8.78cqw;background:none;border-radius:inherit}
 .hmv-cards .hmv-icon img{object-fit:contain;background:none}
 .hmv-cards .hmv-icon:has(img){font-size:0}
-.hmv-input .dico,.hmv-input .dico svg{width:3cqw;height:3cqw;flex:none}
+.hmv-input .dico,.hmv-input .dico svg,.hmv-input .dico img{display:block;width:3cqw;height:3cqw;flex:none;object-fit:contain}
 .hmv-row:first-child .hmv-strip>span:first-child{outline:.16cqw solid var(--hmv-accent);background-color:var(--hmv-highlight)}
 #home-hero+#home-studio{margin-top:clamp(34px,4.5vw,48px)}
 #home-hero+#home-launcher{margin-top:clamp(34px,4.5vw,48px)}
@@ -3850,7 +3852,7 @@ span.pic-tick{cursor:default}
 .inp-ico .dico{display:block;width:24px;height:24px}
 .inp-ico .dico svg,.inp-ico .dico img{display:block;width:100%;height:100%}
 .inp-ico .dico.pic{width:36px;height:36px}
-.dico.pic img{border-radius:22%;background:#15171a}
+.dico.pic img{display:block;width:100%;height:100%;object-fit:contain;border-radius:22%;background:#15171a}
 button.inp-ico{position:relative;min-height:0;padding:0;cursor:pointer}
 button.inp-ico:disabled{cursor:default}
 button.inp-ico:where(:not(:disabled)):hover,button.inp-ico:focus-visible{border-color:var(--w80)}
