@@ -33,7 +33,7 @@ var ctx = {
     pctOf: function () { return 50; }
   }
 };
-vm.createContext(ctx);
+ctx = vm.createContext(ctx);
 vm.runInContext(page.slice(from, to) + '\nthis.TILE = TILE;', ctx);
 
 var channel = { id: 'pl:news', name: 'News Channel', group: 'News' };
