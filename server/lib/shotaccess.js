@@ -75,7 +75,7 @@ function request(req, cb) {
   var secret = crypto.randomBytes(32).toString('hex');
   var item = pending = {
     id: 'shots-' + crypto.randomBytes(12).toString('hex'), hash: digest(secret),
-    code: String(1000 + crypto.randomBytes(2).readUInt16BE(0) % 9000), until: now() + 30000
+    code: String(crypto.randomInt(1000, 10000)), until: now() + 30000
   };
   options.ask({
     id: item.id, timeout: 30, focus: 0, keyDelay: 2,
