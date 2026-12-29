@@ -49,7 +49,20 @@ function digest(secret) {
   return crypto.createHash('sha256').update(secret).digest('hex');
 }
 
+function clearExpiredPending() {
+  if (pending && pending.until <= now()) pending = null;
+}
+
+function randomCode() {
+  // Rejection sampling over 0..62999 (7 * 9000) avoids modulo bias and works on Node 0.10+.
+  for (;;) {
+    var n = crypto.randomBytes(2).readUInt16BE(0);
+    if (n < 63000) return String(1000 + (n % 9000));
+  }
+}
+
 function status(req) {
+  clearExpiredPending();
   var match = /(?:^|;\s*)ghShots=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie || '');
   var hash = match && digest(match[1]);
   return {
@@ -69,13 +82,14 @@ function device(req) {
 }
 
 function request(req, cb) {
+  clearExpiredPending();
   if (!options || !options.ready()) return cb(msg('srv.sideload.tvOff', 'Switch the TV on first. This has to be allowed on its screen.'));
   if (pending || options.busy() || now() < nextAsk) return cb(msg('srv.shots.busy', 'Please wait before requesting access again.'));
   nextAsk = now() + 30000;
   var secret = crypto.randomBytes(32).toString('hex');
   var item = pending = {
     id: 'shots-' + crypto.randomBytes(12).toString('hex'), hash: digest(secret),
-    code: String(crypto.randomInt(1000, 10000)), until: now() + 30000
+    code: randomCode(), until: now() + 30000
   };
   options.ask({
     id: item.id, timeout: 30, focus: 0, keyDelay: 2,
@@ -91,6 +105,7 @@ function request(req, cb) {
       if (pending === item) pending = null;
       return cb(msg('srv.sideload.notShown', 'The question could not be shown on the TV.'));
     }
+    item.until = now() + 30000;
     cb(null, item.code, 'ghShots=' + secret + '; Path=/api/screenshots; HttpOnly; SameSite=Strict; Max-Age=7776030');
   }, { remoteOnly: true });
 }

@@ -352,6 +352,10 @@ step(function lifetime(next) {
   time += 30000;
   answer('remember');
   assert.ok(!allowed());
+  // An expired pending request with no TV event must not block a later request.
+  ask();
+  time += 30000;
+  assert.strictEqual(access.status({ headers: pair }).active, false);
   ask();
   answer('remember');
   access.init(opts);
