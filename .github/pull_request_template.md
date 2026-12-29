@@ -1,17 +1,18 @@
 <!--
 Bug fixes, docs, translations, and hardware/webOS compatibility fixes are welcome directly.
-For new features or large changes, please open an issue or discussion first to check it fits before spending time building it.
+For new features or large changes, open an issue or discussion and wait for maintainer feedback on scope before building it.
 -->
 
 ## Summary
 
 <!-- Plain-English summary of what changes for people using Glasshouse. -->
 
-Closes #
+<!-- Link the relevant issue or discussion, including any agreement on scope for substantial features. -->
 
 ## Technical details
 
-<!-- Optional for small changes: code details, config keys, trade-offs, or anything left out. -->
+<!-- Optional for small changes. For substantial changes, mention additional background work,
+dependencies, memory use or costs to owners who won't use the feature. Include measurements where relevant. -->
 
 ## Testing
 

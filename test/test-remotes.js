@@ -72,6 +72,9 @@ all.forEach(function (r) {
 });
 console.log('  ✓ every picture named exists, and a remote without one shows the generic outline');
 
+assert.deepEqual(remotes.keysOffRemotes([remotes.find('LGE MR18')], ['stb', 'programlist', 'guide']), [],
+  'the MR18 has separate STB Power, List and Guide buttons');
+
 // 4. A name the TV reports finds its remote
 assert.strictEqual(remotes.find('LGE MR25GA').id, 'MR25GA');
 assert.strictEqual(remotes.find('lge  mr25ga').id, 'MR25GA', 'case and spacing do not matter');

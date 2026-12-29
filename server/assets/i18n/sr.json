@@ -11835,10 +11835,6 @@
     "text": "Podešavanje…",
     "from": "Configuring…"
   },
-  "pv.connectivity.details": {
-    "text": "Detalji testa",
-    "from": "Test details"
-  },
   "pv.connectivity.disconnect": {
     "text": "Prekidanje veze…",
     "from": "Disconnecting…"
@@ -12039,10 +12035,6 @@
     "text": "Zaista obrisati kolačiće za reklame?",
     "from": "Really clear ad cookies?"
   },
-  "pv.customCheck.accepted": {
-    "text": "Prihvatio webOS",
-    "from": "Accepted by webOS"
-  },
   "pv.customCheck.active": {
     "text": "Na mreži · prilagođena provera omogućena",
     "from": "Online · custom check enabled"
@@ -12099,10 +12091,6 @@
     "text": "URL za proveru povezanosti",
     "from": "Connectivity check URL"
   },
-  "pv.customCheck.lgHttp": {
-    "text": "HTTP odgovor · LG",
-    "from": "HTTP response · LG"
-  },
   "pv.customCheck.localHttp": {
     "text": "HTTP odgovor · Glasshouse",
     "from": "HTTP response · Glasshouse"
@@ -12114,10 +12102,6 @@
   "pv.customCheck.lookup": {
     "text": "Nije moguće razrešiti prilagođeni domen.",
     "from": "Could not resolve the custom domain."
-  },
-  "pv.customCheck.noAck": {
-    "text": "Nije potvrđeno",
-    "from": "Not confirmed"
   },
   "pv.customCheck.noLocal": {
     "text": "Nema lokalnog odgovora",
@@ -19474,9 +19458,25 @@
     "text": "Snimanje",
     "from": "Capture"
   },
+  "tools.screenshots.locked": {
+    "text": "Galerija je zaključana na ovom uređaju",
+    "from": "Gallery locked on this device"
+  },
+  "tools.screenshots.onTV": {
+    "text": "Na televizoru otvorite Glasshouse → Sistem → Snimci ekrana.",
+    "from": "On the TV, open Glasshouse → System → Screenshots."
+  },
   "tools.screenshots.notHere": {
-    "text": "Snimci ekrana se mogu videti na samom TV-u ili ovde kada kontrolna tabla dobije token.",
-    "from": "Screenshots can be seen on the TV itself, or from here once the dashboard has a token."
+    "text": "Da biste ovde videli snimke ekrana, otvorite kontrolnu tablu pomoću tokena. Sama lozinka ne otključava galeriju.",
+    "from": "To view screenshots here, open the dashboard with a token. A password alone won’t unlock the gallery."
+  },
+  "tools.screenshots.tokenHelp": {
+    "text": "Kako podesiti token",
+    "from": "How to set up a token"
+  },
+  "srv.remoteKeys.screenshotSavedTV": {
+    "text": "Snimak ekrana je sačuvan. Otvorite Glasshouse → Sistem → Snimci ekrana.",
+    "from": "Screenshot saved. Open Glasshouse → System → Screenshots."
   },
   "tools.screenshots.pressAgain": {
     "text": "Pritisnite ponovo",
@@ -22758,7 +22758,26 @@
  "apps.remoteKeys.overlayStyleDesc": {"text": "Kako se jačina zvuka audio sistema prikazuje na ekranu: uspravna pilula ili kružni indikator uz desnu ivicu, ili kružni indikator dole desno.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
  "apps.remoteKeys.overlayStylePill": {"text": "Pilula", "from": "Pill"},
  "apps.remoteKeys.overlayStyleDialCorner": {"text": "Kružni indikator, dole desno", "from": "Dial, bottom right"},
+ "apps.vpn": {"text": "VPN za aplikacije", "from": "VPN for apps"},
+ "apps.vpn.add": {"text": "Dodaj .conf datoteke", "from": "Add .conf files"},
+ "apps.vpn.all": {"text": "Sav saobraćaj", "from": "All traffic"},
+ "apps.vpn.chooseApp": {"text": "Izaberite aplikaciju", "from": "Choose an app"},
+ "apps.vpn.connected": {"text": "Povezano", "from": "Connected"},
+ "apps.vpn.desc": {"text": "Dodelite aplikaciji VPN profil i njen VPN je uključen kad god je aplikacija u prvom planu. Svaka može imati drugi. Profil samo za mrežu vašeg servera ne menja ostali saobraćaj televizora.", "from": "Give an app a VPN profile, and its VPN is on whenever the app is in front. Each app can have a different one. A profile for only your server's network leaves the rest of the TV's traffic as it is."},
+ "apps.vpn.empty": {"text": "Još nema VPN profila. Dodajte .conf datoteke od svog VPN provajdera ili sa sopstvenog servera.", "from": "No VPN profiles yet. Add the .conf files from your VPN provider or your own server."},
+ "apps.vpn.gone": {"text": "Obrisan profil", "from": "Deleted profile"},
+ "apps.vpn.none": {"text": "Bez VPN-a", "from": "No VPN"},
+ "apps.vpn.only": {"text": "Samo {networks}", "from": "Only {networks}"},
+ "apps.vpn.own": {"text": "Samo mreže iz datoteke", "from": "Only the networks in the file"},
+ "apps.vpn.profile": {"text": "VPN za {name}", "from": "VPN for {name}"},
+ "apps.vpn.ready": {"text": "Spremno", "from": "Ready"},
+ "apps.vpn.rest": {"text": "Све остале апликације", "from": "All other apps"},
+ "apps.vpn.shared": {"text": "Dok aplikacija u prvom planu koristi VPN za sav saobraćaj, kroz njega ide i ono što druge aplikacije učitavaju u pozadini.", "from": "While the app in front uses a VPN for all traffic, anything other apps load in the background goes through it too."},
+ "apps.vpn.waiting": {"text": "Čeka se VPN server", "from": "Waiting for the VPN server"},
  "srv.remoteKeys.badOverlayStyle": {"text": "Prikaz jačine zvuka mora biti vertical, dial ili dial-corner", "from": "The volume display must be vertical, dial or dial-corner"},
+ "tv.vpn.profiles": {"text": "VPN profili", "from": "VPN profiles"},
+ "tv.vpn.page": {"text": "Prikazuje adresu koju otvarate na telefonu ili računaru u istoj mreži i na kojoj birate datoteke. Radi jednom, 10 minuta.", "from": "Shows an address to open on a phone or computer on the same network, where you choose the files. It works once, for 10 minutes."},
+ "srv.vpn.noAnswer": {"text": "GlassTunnel ne odgovara. Pokušajte ponovo ili ponovo pokrenite televizor.", "from": "GlassTunnel did not answer. Try again, or restart the TV."},
   "srv.keys.remoteOnly": {
     "text": "TV pita nešto na šta može da se odgovori samo njegovim daljinskim.",
     "from": "The TV is asking something that only its own remote can answer."

@@ -140,7 +140,9 @@ including `dev-ruc-ngfts.tv.wiselg.com`, wait for clock sync, then enter the
 table on both address families. AirPlay's MFi key check is skipped, through `/tmp/mfi_key_requested`, only while the table blocks the TV's country's time server: with Everything once the clock is set, not with Ads & telemetry or before the clock, a file left by the daemon gives way to the directory, and switching off removes Glasshouse's folder but leaves one still holding another tool's. Other blockers' sinkholes are carried over
 from a file Glasshouse did not write and from under the table's own `# Kept
 from /etc/hosts` header, including with only TV updates blocked, and stay when
-a tier is switched off while the tier's own names go.
+a tier is switched off while the tier's own names go. It also checks that
+`collectPrivacy` starts independent reads in parallel, coalesces concurrent
+calls and drops in-flight batch attachment after `clearCache`.
 
 Content Store interface and recommendation hosts are blocked on both address
 families only in Everything, before and after clock sync. Tests cover bare
@@ -170,6 +172,15 @@ the resolver to TCP, and an address no longer used is closed.
 `test-appdns-ui.js` runs the Apps tab's renderer for it on Node 8 and later:
 hidden without app sandboxes, a row per app with its servers escaped, the
 editor filled in, and a refused address shown beside the field.
+
+`test-appvpn.js` checks the VPN for apps against a stand-in for GlassTunnel's
+Luna service: nothing asked without GlassTunnel, its profiles and errors as the
+dashboard gets them, a choice passed on, only an `http` or `https` address for new
+files let through, and Home waiting for an app's VPN, but not for long.
+`test-appvpn-ui.js` runs its section of the Apps tab on Node 8 and
+later: hidden without GlassTunnel, states and escaping, an app given a profile,
+GlassTunnel's page opened for new files, and any other kind of address not. The TV app's lists are used with
+the remote's keys in `scripts/check-dashboards.js`.
 
 `test-remotebattery.js` checks LG's `mrcu/getDeviceInfo` responses (numeric
 readings taking precedence over Bluetooth, and stepped `"HIGH"` / `"MID"` /
@@ -307,7 +318,9 @@ skip unavailable outputs in Glasshouse Settings. The Audio browser check
 also verifies that a blocked WOWCAST preference can be cleared.
 `test-audio-output-preference.js` covers hiding unpaired outputs, retaining
 saved unavailable choices, refusing blocked writes and reconnecting a
-paired WOWCAST soundbar when restoring its preference.
+paired WOWCAST soundbar when restoring its preference. `test-lgsettings.js`
+also checks that `collect` reads stores in parallel and skips
+`getSystemSettingDesc` when none of a store's returned rows need descriptions.
 
 `test-picture-times.js` checks picture profiles used at a time of day: from one's time to the next, on each input as it comes on screen, after the TV was off, and never over a picture that is not a saved one or one chosen by hand.
 
@@ -372,6 +385,8 @@ out of the app lists and that Glasshouse refuses to uninstall either one.
 It also checks that another section can retry a missing app list and that a
 refresh reads it again. `test-apps-route.js` checks that all four sections
 share the list without sending the raw app metadata to the dashboard.
+`test-home-recommended.js` checks the Recommended row's cards, preferring valid
+`image` artwork with fallback to `image_4k`.
 
 For temporary debug logging, `test-logs.js` checks expiry, early stop and
 the service log rate limit. `test-routes.js` checks write permissions and
@@ -504,9 +519,11 @@ controls until the file is repaired and the server restarted.
 `test-config-unreadable.js` checks that a setting saved while `config.json` cannot be read, as after a hand edit left a trailing comma, is refused and leaves the file as it was, where it used to replace the file with that one setting.
 
 <a id="remote-diagram"></a>
+The STB Power tests in `test-remotekeys.js` and `test-notifications.js` check profile changes, matching the physical press to LG’s setup alert and running the assignment only after a successful dismissal.
+
 The Remote browser check covers three handset shapes and the generic diagram for multiple or unknown remotes. The three buttons at the bottom are checked on the MR18, MR19 and MR20, which share a shape. It selects Green and then Red on the handset, assigns brightness to Red, and checks the changed marker, the list entry and the layout of the brightness controls. It also checks that closing a picker shows any changes made while it was open.
 
-`test-remotes.js` checks `lib/remotes.json` and `lib/remotes.js`: every key in the catalogue is one the Remote tab can set with known evidence, every named image exists, names find their remote regardless of prefix or spacing, and off-remote keys fold only when every detected remote is catalogued with a finished list. `test-remotedetect.js` checks `lib/remotedetect.js`: reading the paired remote and `lginput2` presses from the tail of `/var/log/messages` (including classic syslog dates), remembering seen names without addresses, the 30 s cache, input device family hints, and the 30-day automatic selection window.
+`test-remotes.js` checks `lib/remotes.json` and `lib/remotes.js`: List and Guide are both available on the MR18, every key in the catalogue is one the Remote tab can set with known evidence, every named image exists, names find their remote regardless of prefix or spacing, and off-remote keys fold only when every detected remote is catalogued with a finished list. `test-remotedetect.js` checks `lib/remotedetect.js`: reading the paired remote and `lginput2` presses from the tail of `/var/log/messages` (including classic syslog dates), remembering seen names without addresses, the 30 s cache, input device family hints, and the 30-day automatic selection window.
 
 `test-boothook.js` runs the boot hook's part that stops LG's Home against a process that is slow to close and one that ignores the request, and checks that Glasshouse Home is opened once, after it has gone (#2310). `test-home.js` checks that a page the app manager has lost track of is ended before Home is opened again.
 
@@ -1384,11 +1401,11 @@ before closing each page, so pending stats replies cannot outlive the page.
 
 `test-remote-numberpad.js` checks the five navigation keys, arrow repeats, conflicting assignments, stale confirmations, rollback, restart and a settings backup restored with navigation on. It checks that the five keys still navigate until the switch goes off and the restored presses and holds take effect. `test-remotekeys-ui.js` checks the confirmation list, cancel and the switch in read-only mode.
 
-`test-remotekeys-ui.js` checks the Remote tab's number pad (a press and a hold for each number, Quick Access's hold gone once the press is set, a hold of its own in its place where the TV allows one, and which numbers show for a remote without them) and the Audio tab's volume rows. The Remote folding dashboard check sets a hold through the picker's search and resets every button.
+`test-remotekeys-ui.js` checks the Remote tab's number pad (a press and a hold for each number, Quick Access's hold gone once the press is set, a hold of its own in its place where the TV allows one, and which numbers show for a remote without them), that off-remote buttons sold elsewhere stay hidden while folding and reappear when folding is off, unknown or changed, and the Audio tab's volume rows. The Remote folding dashboard check sets a hold through the picker's search and resets every button.
 
 `test-remote-availability.js` checks the lightweight Remote availability route: Quick Access needs one settings read, remote keys are checked only as a fallback, and neither path collects the Apps catalogue or writes settings.
 
-`test-screenshots.js` checks the capture payload, timestamp filename, notices, legacy-service fallback and clearing images after an in-flight capture. Retention checks cover immediate oldest-first deletion after a capture, overlapping writes and scans, budget fallback, keeping the newest capture even above the budget, and preservation of unrelated files.
+`test-screenshots.js` checks the capture payload, timestamp filename, save notices with and without a dashboard token, legacy-service fallback and clearing images after an in-flight capture. Retention checks cover immediate oldest-first deletion after a capture, overlapping writes and scans, budget fallback, keeping the newest capture even above the budget, and preservation of unrelated files.
 
 `test-remotekeys.js` checks stored screenshot assignments, lookup from the existing evdev codes and LG key table, and removal when switched off. The remote-button tests feed the same Blue code from IR, Magic Remote and paired network devices and check that only the physical key-downs reach capture. `test-remotekeys-ui.js` checks the visible and accessible labels, including an add-on action's label in the page's language, and that Dim the picture while muted shows with or without Volume display and sends the other state.
 
@@ -1400,7 +1417,7 @@ before closing each page, so pending stats replies cannot outlive the page.
 
 `test-screenshots-api.js` exercises the HTTP routes with header authentication, listing order, private PNG reads, refused capture requests, individual deletion, clearing all and read-only access. It checks the JSON and Origin guards, unauthenticated network requests, traversal, symlinks, directories and empty files. Replacing a pathname after opening still serves the original bytes; disconnecting before streaming closes the descriptor. Clear-all checks cover partial failure, retry, an empty gallery and preservation of unrelated files, symlinks and directories. The server boot test confirms that the screenshot module is wired into the running process. The fake TV redirects `/tmp` under its fixture root so cleanup cannot delete host files.
 
-`test-screenshots-ui.js` runs the complete gallery script with one DOM fixture and a controlled clock. It checks header-authenticated downloads with the original PNG filename, URL cleanup, invalid image replies, failed-preview retries, unchanged polling and keyboard focus after previews load. Refreshing, adding a capture and returning to the page reuse unchanged PNGs and blob URLs; removed or changed captures release their previous URLs. Storage totals follow the list, show zero when empty and use the server's effective budget, including on unchanged polls. Viewer checks cover loaded-URL reuse, close/outside/Escape behavior, focus, polling pause/resume, late replies and closing before URL cleanup.
+`test-screenshots-ui.js` runs the complete gallery script with one DOM fixture and a controlled clock. It checks the locked gallery before and after enabling screenshots, header-authenticated downloads with the original PNG filename, URL cleanup, invalid image replies, failed-preview retries, unchanged polling and keyboard focus after previews load. Refreshing, adding a capture and returning to the page reuse unchanged PNGs and blob URLs; removed or changed captures release their previous URLs. Storage totals follow the list, show zero when empty and use the server's effective budget, including on unchanged polls. Viewer checks cover loaded-URL reuse, close/outside/Escape behavior, focus, polling pause/resume, late replies and closing before URL cleanup.
 
 Deletion checks cover two-press confirmation, five-second expiry, switching targets, cancellation on hide, read-only state or disappearance, feedback, refreshed lists and serialized writes. Surviving preview and image elements, their source assignments and focus are preserved through deletion and unchanged Refresh. Clear all shares that confirmation, survives polling, needs fresh confirmation after failure and is disabled when empty. Switching off shares the same confirmation, while switching on and Retry each take one press. These VM checks do not verify browser layout or completed downloads.
 

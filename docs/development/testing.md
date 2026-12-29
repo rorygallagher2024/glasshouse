@@ -71,6 +71,8 @@ The browser checks include the [Privacy overview](details/testing.md#privacy-ove
 
 The Server tab browser check also exercises both states of the optional fullscreen transition on a simulated TV. It checks the compatibility report locally without opening GitHub.
 
+Run `node scripts/gen-remote-keys-doc.js --check` to verify the [remote key table](remote-keys.md), including the MR18 restriction on STB Power.
+
 The [Remote diagram check](details/testing.md#remote-diagram) checks the handset shapes and generic fallback, changes a mapping and checks the same button in the list.
 
 ## Writing a test
