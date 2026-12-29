@@ -1,14 +1,29 @@
 /*
- * lib/sonosvolume.js - a paired Sonos soundbar's volume, set and followed over the network
+ * lib/networkvolume.js - a paired soundbar's volume, set and followed over the network
+ *
+ * Each make has a driver, which speaks its protocol and no more:
+ *
+ *   volume(target, done)                    done(err, { level: 0 to 100, muted })
+ *   setVolume(target, level, done)          done(err, { level })
+ *   setRelativeVolume(target, delta, done)  done(err, { level }), null where it is not told
+ *   setMute(target, muted, done)            done(err)
+ *   subscribe(target, onEvent)              optional: onEvent({ level, muted, initial }) for
+ *                                           each change, level -1 or muted null where not told,
+ *                                           initial for the state as it was. Returns
+ *                                           { reconnect(), pause(), stop() }
+ *   cecStep                                 the levels one of the TV's keys moves it by over CEC
+ *
+ * Every call must answer within two seconds or so. A target is { host, id },
+ * with pairing as well where the same soundbar can be paired afresh.
  *
  * A volume key sent over CEC moves a Sonos by two, so where the key can be taken
- * before the TV sends it (lib/remotekeys.js, lib/homerelay.js), and for the
+ * before the TV sends it (lib/homerelay.js), and for the
  * dashboards, the soundbar is stepped by one from here. One write runs at a
  * time, and the presses that come meanwhile go together in the next. The level
  * is shown as it will be, and reads and events are left out until DIRECT_BUSY_MS
  * after the last press, as they can still tell of the level before it.
  *
- * Changes made elsewhere come from lib/sonosevents.js, and a key that did go
+ * Changes made elsewhere come from the driver's subscribe, and a key that did go
  * over CEC is followed by reading. The TV tells of such a key: LG's own volume bar shows its plus and minus from
  * the audio service's master/getVolume subscription, whose messages name the
  * key in `cause`. The same subscription starts the reads here. The soundbar is
@@ -38,13 +53,23 @@ var MAX_STEP = 5;
 // The `cause` of a message for a volume or mute key.
 var KEY_CAUSE = /^(volume|mute|unmute)/i;
 
-/** @type {typeof import('./sonos') | null} */
-var sonos = null;
+/**
+ * @typedef {{host: string, id: string, pairing?: number}} Target
+ * @typedef {{level: number, muted: boolean | null, initial?: boolean}} VolumeEvent
+ * @typedef {{
+ *   volume: function(any, function(any, any=): void): void,
+ *   setVolume: function(any, number, function(any, any=): void): void,
+ *   setRelativeVolume: function(any, number, function(any, any=): void): void,
+ *   setMute: function(any, boolean, function(any, any=): void): void,
+ *   subscribe?: function(any, function(VolumeEvent): void): {reconnect: function(): void, pause: function(): void, stop: function(): void},
+ *   cecStep: number
+ * }} Driver
+ */
+/** @type {function(any): Driver} */
+var driverFor = function () { throw new Error('no soundbar driver'); };
 var SubscriptionCtor = null; // luna.Subscription
-/** @type {function(): ({host: string, id: string} | null)} */
+/** @type {function(): (Target | null)} */
 var targetFn = function () { return null; };
-/** @type {typeof import('./sonosevents') | null} */
-var sonosEvents = null;
 var sub = null;
 var eventSub = null;
 var onLevel = null;
@@ -169,7 +194,7 @@ function readQuietly() {
   if (!target || burst) return;
   var mine = ++gen;
   var commandAt = lastDirectCmdMs;
-  sonos.volume(target, function (err, r) {
+  driverFor(target).volume(target, function (err, r) {
     // A press since makes it a level from before that press.
     if (mine !== gen || err || commandAt !== lastDirectCmdMs || target !== targetFn() || !onLevel) return;
     applyUpdate(r.level, r.muted, true);
@@ -199,7 +224,7 @@ function read() {
   if (!target) return endReads();
   var mine = ++gen;
   wait(function () { noAnswer(target); }, ANSWER_MS);
-  sonos.volume(target, function (err, r) {
+  driverFor(target).volume(target, function (err, r) {
     if (mine !== gen) return;
     if (err) return noAnswer(target);
     // Another soundbar was paired meanwhile: the next read asks that one.
@@ -214,7 +239,7 @@ function read() {
 function check(cb) {
   var target = targetFn();
   if (!target || isQuiet(target)) return cb(false);
-  sonos.volume(target, function (err) {
+  driverFor(target).volume(target, function (err) {
     if (err) leaveAlone(target);
     cb(!err && target === targetFn());
   });
@@ -222,9 +247,10 @@ function check(cb) {
 
 // The first write after the TV wakes can go before its network is back: made once more.
 // Where the first did arrive, only its answer lost, a step counts twice: by MAX_STEP at most.
-function retried(send, done) {
+function retried(target, send, done) {
+  var mine = writeGen;
   send(function (err, r) {
-    if (!err || !justWoke) return done(err, r);
+    if (!err || !justWoke || mine !== writeGen || target !== targetFn()) return done(err, r);
     justWoke = false;
     send(done);
   });
@@ -235,16 +261,16 @@ function sendNext(target, done) {
   if (pendingMute !== null) {
     var muted = pendingMute;
     pendingMute = null;
-    return retried(function (cb) { sonos.setMute(target, muted, cb); }, done);
+    return retried(target, function (cb) { driverFor(target).setMute(target, muted, cb); }, done);
   }
   if (pendingLevel >= 0) {
     var level = pendingLevel;
     pendingLevel = -1;
-    return retried(function (cb) { sonos.setVolume(target, level, cb); }, done);
+    return retried(target, function (cb) { driverFor(target).setVolume(target, level, cb); }, done);
   }
   var batch = Math.max(-MAX_STEP, Math.min(MAX_STEP, pendingDelta));
   pendingDelta -= batch;
-  retried(function (cb) { sonos.setRelativeVolume(target, batch, cb); }, done);
+  retried(target, function (cb) { driverFor(target).setRelativeVolume(target, batch, cb); }, done);
 }
 
 function flushWrites(target) {
@@ -265,6 +291,8 @@ function flushWrites(target) {
       lastLevel = r.level;
       handOn({ level: lastLevel, muted: lastMuted });
     }
+    // Opposite queued steps can cancel out, leaving no next write to answer them.
+    if (!writesWait() && writeCbs.length) cbs = cbs.concat(writeCbs.splice(0));
     answerWrites(cbs, true);
     flushWrites(target);
   });
@@ -273,7 +301,7 @@ function flushWrites(target) {
 // The paired soundbar where a write can go to it now, or null.
 function writable() {
   var target = targetFn();
-  return target && sonos && !isQuiet(target) ? target : null;
+  return target && !isQuiet(target) ? target : null;
 }
 
 // The level as it will be, drawn at once. One not known yet waits for the soundbar's answer.
@@ -342,14 +370,13 @@ function handOn(r) {
   if (onLevel) onLevel(r);
 }
 
-// opts.sonos: lib/sonos.js, opts.events: lib/sonosevents.js, where changes made elsewhere are followed,
+// opts.driverFor(target): the driver of the soundbar's make,
 // opts.subscription: luna.Subscription, opts.target(): the paired soundbar, or null.
 function init(opts) {
   stop();
-  sonos = opts.sonos;
+  driverFor = opts.driverFor;
   SubscriptionCtor = opts.subscription;
   targetFn = opts.target;
-  sonosEvents = opts.events || null;
   quietUntil = 0;
   quietTarget = null;
   followed = null;
@@ -375,6 +402,20 @@ function woke() {
   readQuietly();
 }
 
+// The soundbar can be asked again before the wait is out, as once its sign-in is renewed.
+function retryNow() {
+  quietUntil = 0;
+  if (!onLevel || asleep) return;
+  if (eventSub) eventSub.reconnect();
+  readQuietly();
+}
+
+// What one of the TV's keys moves the soundbar by over CEC.
+function cecStep() {
+  var target = targetFn();
+  return target ? driverFor(target).cecStep : 1;
+}
+
 // Whether the TV is on. In standby the soundbar cannot reach it, so the events are given up until it is on again.
 function powerChanged(on) {
   if (asleep === !on) return;
@@ -385,7 +426,7 @@ function powerChanged(on) {
 }
 
 function sameSoundbar(a, b) {
-  return !!a && !!b && a.host === b.host && a.id === b.id;
+  return !!a && !!b && a.host === b.host && a.id === b.id && a.pairing === b.pairing;
 }
 
 // Whether another soundbar was paired since start().
@@ -410,8 +451,9 @@ function start(opts) {
   var curTarget = targetFn();
   if (!sameSoundbar(followed, curTarget)) forgetLevel();
   followed = curTarget;
-  if (sonosEvents && curTarget) {
-    eventSub = sonosEvents.subscribe(curTarget, function (ev) {
+  var driver = curTarget && driverFor(curTarget);
+  if (driver && driver.subscribe) {
+    eventSub = driver.subscribe(curTarget, function (ev) {
       if (sameSoundbar(targetFn(), curTarget)) applyUpdate(ev.level, ev.muted, ev.initial);
     });
     if (asleep) eventSub.pause();
@@ -438,6 +480,8 @@ module.exports = {
   setVolume: setVolume,
   setMute: setMute,
   woke: woke,
+  retryNow: retryNow,
+  cecStep: cecStep,
   powerChanged: powerChanged,
   isQuiet: function () { return isQuiet(targetFn()); },
   MAX_STEP: MAX_STEP,

@@ -126,7 +126,7 @@ function getMode(host, mode, done) {
   });
 }
 
-// The soundbar's own volume, { level: 0 to 100, muted }, for lib/sonosvolume.js.
+// The soundbar's own volume, { level: 0 to 100, muted }, for lib/networkvolume.js.
 function getVolume(config, done) {
   resolve(config, false, function (error, device) {
     if (error) return done(error);
@@ -272,6 +272,8 @@ exports.volume = getVolume;
 exports.setRelativeVolume = setRelativeVolume;
 exports.setVolume = setVolume;
 exports.setMute = setMute;
+// What it moves by for one of the TV's keys over CEC (a Beam Gen 2).
+exports.cecStep = 2;
 // The soundbar at a paired address, checked to be the one paired, for lib/sonosevents.js.
 exports.resolve = function (target, done) { resolve(target, false, done); };
 // Drops the identities checked so far, for the tests' simulated bars.

@@ -406,8 +406,8 @@ console.log('  \u2713 Screen off among the energy saving steps keeps the step ch
     config: { allowControl: true },
     telemetry: { clearCache: function () {} },
     luna: function (uri, payload, cb) { luna.push(uri); cb({ returnValue: true }); },
-    speakerBar: { sonosActive: function () { return active; }, level: function () { return level; } },
-    sonosVolume: { MAX_STEP: 5, step: record('step'), setVolume: function (value, cb, unmute) { sent.push([unmute ? 'level, heard' : 'level', value]); cb({ ok: works }); }, setMute: record('mute') }
+    speakerBar: { networkActive: function () { return active; }, level: function () { return level; } },
+    networkVolume: { MAX_STEP: 5, step: record('step'), setVolume: function (value, cb, unmute) { sent.push([unmute ? 'level, heard' : 'level', value]); cb({ ok: works }); }, setMute: record('mute') }
   });
   var results = [];
   function ask(action, value) { controls.doControl(action, value, function (r) { results.push(r.ok); }); }

@@ -87,7 +87,7 @@ var remoteKeys = require('./lib/remotekeys');
 var cecVolume = require('./lib/cecvolume');
 var cecDevice = require('./lib/cecdevice');
 var speakerBar = require('./lib/speakerbar');
-var sonosVolume = require('./lib/sonosvolume');
+var networkVolume = require('./lib/networkvolume');
 var volumeOverlay = require('./lib/volumeoverlay');
 var inputBar = require('./lib/inputbar');
 var askQuestion = require('./lib/ask');
@@ -835,7 +835,7 @@ function detectRemotes(cb) {
   });
 }
 // The Sonos soundbar connected on the Audio tab, or null.
-function pairedSonos() {
+function pairedSoundbar() {
   return CONFIG.sonos && CONFIG.sonos.id ? CONFIG.sonos : null;
 }
 // Set up screenshot settings before the remote keys start following them.
@@ -852,7 +852,7 @@ screenshots.init({
 });
 cecDevice.init({ changed: function () { remoteKeys.soundSystemChanged(); } });
 function onWebos2() { return /^2\./.test(String(telemetry.detectWebosVersion() || '')); }
-remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativeKeyFilter === true; }, cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, sonosPaired: function () { return !!pairedSonos(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
+remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativeKeyFilter === true; }, cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, soundbarPaired: function () { return !!pairedSoundbar(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   // Whether the picture is HDR, for Glasshouse's volume looks to be dimmed.
   readPicture: telemetry.getPictureEngineInfo,
   // The Appearance tab's colour, for the volume and Brightness displays.
@@ -957,23 +957,26 @@ var relayTakesVolume = parseInt(String(telemetry.detectWebosVersion() || ''), 10
 /** @type {typeof import('./lib/sonosevents')} */
 var sonosEvents = require('./lib/sonosevents');
 sonosEvents.init({ config: CONFIG });
-sonosVolume.init({ sonos: require('./lib/sonos'), subscription: lunaTransport.Subscription, target: pairedSonos, events: sonosEvents });
-speakerBar.init({ device: cecDevice, cecVolume: cecVolume, sonosVolume: sonosVolume, subscription: lunaTransport.Subscription,
-  setLevel: function (level, muted, quiet, sonos) {
+var sonos = require('./lib/sonos');
+var sonosDriver = { volume: sonos.volume, setVolume: sonos.setVolume, setRelativeVolume: sonos.setRelativeVolume,
+  setMute: sonos.setMute, subscribe: sonosEvents.subscribe, cecStep: sonos.cecStep };
+networkVolume.init({ driverFor: function () { return sonosDriver; }, subscription: lunaTransport.Subscription, target: pairedSoundbar });
+speakerBar.init({ device: cecDevice, cecVolume: cecVolume, networkVolume: networkVolume, subscription: lunaTransport.Subscription,
+  setLevel: function (level, muted, quiet, network) {
     remoteKeys.setSpeakerVolume(level, null, muted, quiet);
-    homerelay.wantVolume(relayTakesVolume && speakerBar.sonosActive());
-    // Home Assistant shows a Sonos's level, or the TV's again.
-    if (sonos || level < 0) tvChanged({ group: 'audio' });
+    homerelay.wantVolume(relayTakesVolume && speakerBar.networkActive());
+    // Home Assistant shows the soundbar's level, or the TV's again.
+    if (network || level < 0) tvChanged({ group: 'audio' });
   },
   enabled: remoteKeys.speakerBarWanted,
   following: function (on) {
     volumeOverlay.following(on && remoteKeys.speakerOverlayOn());
-    homerelay.wantVolume(relayTakesVolume && on && speakerBar.sonosActive());
+    homerelay.wantVolume(relayTakesVolume && on && speakerBar.networkActive());
   },
-  muted: function (level, sonos) {
-    if (sonos) tvChanged({ group: 'audio' });
+  muted: function (level, network) {
+    if (network) tvChanged({ group: 'audio' });
     if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true);
-    else if (sonos) remoteKeys.setSpeakerVolume(level, null, true);
+    else if (network) remoteKeys.setSpeakerVolume(level, null, true);
   },
   muteKey: function (level, muted) { if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, muted); },
   lost: volumeOverlay.lost,
@@ -1378,7 +1381,7 @@ homerelay.init({
   onVolume: function (dir) {
     // The TV and remotebuttons never see these.
     anyKeyPressed(dir > 0 ? 115 : 114);
-    if (!screensavers.volumeKeyTaken()) sonosVolume.step(dir);
+    if (!screensavers.volumeKeyTaken()) networkVolume.step(dir);
   }
 });
 
@@ -1435,7 +1438,7 @@ controls.init({
   outputPreferenceChanged: audioCapabilities.refreshOutputPreference,
   telemetry: telemetry,
   speakerBar: speakerBar,
-  sonosVolume: sonosVolume,
+  networkVolume: networkVolume,
   oled: oled,
   privacy: privacy,
   services: servicesModule,
@@ -1741,7 +1744,7 @@ function pictureOnChanged(raw) {
   if (on && !pictureOn && pictureOffSince) {
     pictureOffSince = false;
     updateAsk.onWake();
-    sonosVolume.woke();
+    networkVolume.woke();
   }
   pictureOn = on;
 }

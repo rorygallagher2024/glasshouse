@@ -42,7 +42,7 @@ device.init({
   probe: function (done) { probes++; done(mode); },
   changed: bar.refresh, launch: launch
 });
-bar.init({cecVolume: lg, sonosVolume: sonos, device: device, subscription: Subscription,
+bar.init({cecVolume: lg, networkVolume: sonos, device: device, subscription: Subscription,
   setLevel: function (level, mute, quiet) { if (level >= 0) readings.push([level, !!mute, !!quiet]); },
   muted: function (level) { muted.push(level); },
   enabled: function () { return enabled && (log || paired || device.available()); }});
