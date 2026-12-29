@@ -1218,6 +1218,7 @@
  "home.tv.archiveFailed": {"from": "This programme isn’t playing from the archive", "text": "Cette émission ne se lit pas depuis l'archive"},
  "home.tv.archive": {"from": "Archive", "text": "Archive"},
  "home.tv.archiveKeys": {"from": "Left and right: 30 s back and on", "text": "Gauche et droite : 30 s en arrière et en avant"},
+ "home.tv.toLive": {"text": "Revenir au direct", "from": "Back to live"},
  "home.tv.format": {"from": "A stream this TV can’t open", "text": "Un flux que cette TV ne peut pas ouvrir"},
  "home.tv.formatShort": {"from": "Can’t play", "text": "Ne peut pas être lu"},
  "home.tv.full": {"from": "The row holds {max} channels; remove one first", "text": "La rangée contient {max} chaînes ; retirez-en une d'abord"},
@@ -3669,7 +3670,7 @@
  "home.tv.pauseTitle": {"text": "Timeshift", "from": "Timeshift"},
  "home.tv.pauseOnDemand": {"text": "À la demande", "from": "On demand"},
  "home.tv.pauseAlways": {"text": "Toujours", "from": "Always"},
- "home.tv.pauseModeDesc": {"text": "À la demande lance l’enregistrement sur USB lorsque vous appuyez sur Pause. Toujours enregistre dès le début de la lecture. Chaînes MPEG-TS uniquement.", "from": "On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only."},
+ "home.tv.pauseModeDesc": {"text": "Uniquement pour la pause depuis une clé USB : les chaînes dont la M3U déclare un replay (catch-up), ou dont le flux garde son propre passé, se mettent en pause sans ce réglage. À la demande lance l’enregistrement sur USB lorsque vous appuyez sur Pause. Toujours enregistre dès le début de la lecture. Chaînes MPEG-TS uniquement.", "from": "Only for pausing from a USB stick: channels whose M3U declares catch-up, or whose stream keeps its own past, pause without this setting. On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only."},
  "home.tv.pauseStick": {"text": "Clé USB trouvée, {gb} Go libres.", "from": "USB stick found, {gb} GB free."},
  "home.tv.pauseNoStick": {"text": "Aucune clé USB avec assez de place : branchez-en une, formatée en FAT32 ou exFAT, avec au moins 512 Mo libres.", "from": "No USB stick with room found: plug one in, formatted FAT32 or exFAT, with at least 512 MB free."},
  "home.tv.noPause": {"text": "Cette chaîne ne peut pas être mise en pause maintenant", "from": "This channel can’t pause now"},
@@ -3855,6 +3856,10 @@
  "pv.adblock.state.allowed": {"text": "Autorisé", "from": "Allowed"},
  "pv.adblock.state.blocked": {"text": "Bloqué", "from": "Blocked"},
  "pv.adblock.state.works": {"text": "Fonctionne", "from": "Works"},
+ "compat.share": {"text": "Partager un rapport de compatibilité", "from": "Share compatibility report"},
+ "compat.notice": {"text": "L’ouverture du formulaire envoie ces informations à GitHub. Précisez ensuite ce que vous avez testé. Rien ne sera publié avant l’envoi du formulaire.", "from": "Opening the form sends these details to GitHub. Add what you tested there. Nothing is published until you submit the form."},
+ "compat.open": {"text": "Ouvrir le formulaire GitHub", "from": "Open GitHub form"},
+ "compat.tested": {"text": "Téléviseurs testés", "from": "Tested TVs"},
  "compat.copyDetails": {"text": "Copier les détails", "from": "Copy details"},
  "compat.copied": {"text": "Copié", "from": "Copied"},
  "compat.copyFailed": {"text": "Copie impossible", "from": "Could not copy"},
@@ -5579,5 +5584,9 @@
  "srv.ha.tokenForUnchecked": {"from": "Enter the token too when you switch the certificate check off.", "text": "Saisissez aussi le jeton lorsque vous désactivez la vérification du certificat."},
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Répondez à la question sur la TV, puis réessayez."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Envoyer les demandes vocales à ce Home Assistant ?"},
- "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} est nouvelle. Ce que vous dites avec le bouton du micro y est envoyé : n'autorisez que si vous l'avez configurée."}
+ "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} est nouvelle. Ce que vous dites avec le bouton du micro y est envoyé : n'autorisez que si vous l'avez configurée."},
+  "ss.idleTimer": {"from": "Start after", "text": "Démarrer après"},
+  "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Minutes avant le démarrage de l'écran de veille"},
+  "ss.idleTimer.desc": {"from": "How long the TV waits with no activity before starting the screen saver.", "text": "Durée d'inactivité avant que la TV lance l'écran de veille."},
+  "srv.saver.idleTimer.bad": {"from": "Start after takes 3, 10, 20 or 30 minutes", "text": "Démarrer après accepte 3, 10, 20 ou 30 minutes"}
 }

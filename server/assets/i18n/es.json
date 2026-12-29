@@ -3211,6 +3211,7 @@
  "home.tv.archiveFailed": {"from": "This programme isn’t playing from the archive", "text": "Este programa no se reproduce desde el archivo"},
  "home.tv.archive": {"from": "Archive", "text": "Archivo"},
  "home.tv.archiveKeys": {"from": "Left and right: 30 s back and on", "text": "Izquierda y derecha: 30 s atrás y adelante"},
+ "home.tv.toLive": {"text": "Volver al directo", "from": "Back to live"},
  "home.tv.format": {"text": "Una emisión que esta TV no puede abrir", "from": "A stream this TV can’t open"},
  "home.tv.formatShort": {"text": "No se puede reproducir", "from": "Can’t play"},
  "home.tv.full": {"text": "La fila admite {max} canales; quita uno primero", "from": "The row holds {max} channels; remove one first"},
@@ -3669,7 +3670,7 @@
  "home.tv.pauseTitle": {"text": "Timeshift", "from": "Timeshift"},
  "home.tv.pauseOnDemand": {"text": "A demanda", "from": "On demand"},
  "home.tv.pauseAlways": {"text": "Siempre", "from": "Always"},
- "home.tv.pauseModeDesc": {"text": "A demanda empieza a grabar en USB al pulsar Pausa. Siempre graba desde el inicio de la reproducción. Solo para canales MPEG-TS.", "from": "On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only."},
+ "home.tv.pauseModeDesc": {"text": "Solo para pausar desde una memoria USB: los canales cuya M3U declara archivo (catch-up), o cuya emisión guarda su propio pasado, se pausan sin este ajuste. A demanda empieza a grabar en USB al pulsar Pausa. Siempre graba desde el inicio de la reproducción. Solo para canales MPEG-TS.", "from": "Only for pausing from a USB stick: channels whose M3U declares catch-up, or whose stream keeps its own past, pause without this setting. On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only."},
  "home.tv.pauseStick": {"text": "Memoria USB encontrada, {gb} GB libres.", "from": "USB stick found, {gb} GB free."},
  "home.tv.pauseNoStick": {"text": "No se encontró una memoria USB con espacio: conecta una, formateada en FAT32 o exFAT, con al menos 512 MB libres.", "from": "No USB stick with room found: plug one in, formatted FAT32 or exFAT, with at least 512 MB free."},
  "home.tv.noPause": {"text": "Este canal no se puede pausar ahora", "from": "This channel can’t pause now"},
@@ -3855,6 +3856,10 @@
  "compat.reportProblem": {"text": "Informar de un problema", "from": "Report a problem"},
  "compat.reportWorks": {"text": "Avisar de que funciona", "from": "Tell us it works"},
  "home.compat.untriedBoth": {"text": "Aún nadie ha informado de que Glasshouse Home, Minimal, los lanzadores personalizados y Glasshouse Bar funcionen en webOS {version}. Si alguno falla, elija LG Home para dejarlo todo como estaba.", "from": "Glasshouse Home, Minimal, custom launchers and Glasshouse Bar have not yet been reported working on webOS {version}. If one misbehaves, choose LG Home to put everything back."},
+ "compat.share": {"text": "Compartir informe de compatibilidad", "from": "Share compatibility report"},
+ "compat.notice": {"text": "Al abrir el formulario, se envían estos datos a GitHub. Añade allí lo que has probado. No se publicará nada hasta que envíes el formulario.", "from": "Opening the form sends these details to GitHub. Add what you tested there. Nothing is published until you submit the form."},
+ "compat.open": {"text": "Abrir formulario en GitHub", "from": "Open GitHub form"},
+ "compat.tested": {"text": "Televisores probados", "from": "Tested TVs"},
  "compat.copyDetails": {"text": "Copiar detalles", "from": "Copy details"},
  "compat.copied": {"text": "Copiado", "from": "Copied"},
  "compat.copyFailed": {"text": "No se pudo copiar", "from": "Could not copy"},
@@ -5579,5 +5584,9 @@
  "srv.ha.tokenForUnchecked": {"from": "Enter the token too when you switch the certificate check off.", "text": "Introduce también el token al desactivar la comprobación del certificado."},
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Responde a la pregunta en la TV e inténtalo de nuevo."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "¿Enviar las peticiones de voz a este Home Assistant?"},
- "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} es nueva. Lo que digas con el botón del micrófono se envía allí: permítelo solo si la has configurado tú."}
+ "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} es nueva. Lo que digas con el botón del micrófono se envía allí: permítelo solo si la has configurado tú."},
+  "ss.idleTimer": {"from": "Start after", "text": "Iniciar después de"},
+  "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Minutos antes de que empiece el salvapantallas"},
+  "ss.idleTimer.desc": {"from": "How long the TV waits with no activity before starting the screen saver.", "text": "Cuánto tiempo espera el televisor sin actividad antes de iniciar el salvapantallas."},
+  "srv.saver.idleTimer.bad": {"from": "Start after takes 3, 10, 20 or 30 minutes", "text": "Iniciar después de admite 3, 10, 20 o 30 minutos"}
 }

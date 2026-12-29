@@ -377,6 +377,34 @@ async function visitSettingsBarSoundOutput(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+// The drawer is as tall as its controls, with nothing to scroll, up to the height of the screen less its margins.
+async function visitSettingsBarHeight(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const fail = m => problems.push('Glasshouse Settings, height: ' + m);
+  page.on('pageerror', e => fail(e.message));
+  let count = 4;
+  await page.route('**/api/settingsbar/state**', route => route.fulfill({ json: { ok: true,
+    rows: Array.from({ length: count }, (_, i) => ({ id: 'n' + i, section: 'picture', title: 'Control ' + i, type: 'number', value: 5, min: 0, max: 50, step: 1 })) } }));
+  const measure = () => page.evaluate(() => {
+    document.getElementById('panel').style.margin = 0;
+    // The last control, which shows how far the list moves.
+    document.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 38 }));
+    const box = id => document.getElementById(id).getBoundingClientRect(), last = [...document.querySelectorAll('.row')].pop().getBoundingClientRect();
+    return { top: box('panel').top, bottom: box('panel').bottom, head: box('head').height, last: last.bottom, moved: document.getElementById('list').className === 'moved' };
+  });
+  try {
+    await page.goto(base + '/assets/settingsbar.html');
+    await page.waitForSelector('.row.focus');
+    const few = await measure();
+    if (few.top !== 56 || few.bottom - few.last > 40 || few.bottom - few.last < 20 || few.moved) fail('not fitted to four controls: ' + JSON.stringify(few));
+    count = 20;
+    await page.goto(base + '/assets/settingsbar.html');
+    await page.waitForSelector('.row.focus');
+    const many = await measure();
+    if (many.top !== 56 || Math.abs(many.bottom - 1024) > 1 || !many.moved || many.last > many.bottom || many.head !== few.head) fail('not full height with twenty: ' + JSON.stringify(many));
+  } finally { await page.close(); }
+}
+
 // More controls than the drawer has room for: the one in focus is always wholly on screen.
 async function visitSettingsBarLong(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
@@ -395,6 +423,9 @@ async function visitSettingsBarLong(browser, base, problems) {
       };
       const all = document.querySelectorAll('.row').length;
       if (all !== 17) out.push('rows: ' + all);
+      // An arrow says that a row opens something: LG Settings does, Screen off acts at once.
+      const arrows = [...document.querySelectorAll('.row')].slice(-2).map(r => r.querySelectorAll('.chev').length).join();
+      if (arrows !== '0,1') out.push('arrows: ' + arrows);
       for (const key of [40, 38]) {
         for (let i = 0; i <= all; i++) {
           document.dispatchEvent(new KeyboardEvent('keydown', { keyCode: key }));
@@ -607,6 +638,37 @@ async function visitServerTab(browser, base, problems) {
     const same = await page.evaluate(() => q('about-modal-body').innerText === q('srv-about').innerText && q('about-modal').contains(document.activeElement));
     await page.keyboard.press('Escape');
     if (!same || !await page.locator('#about-modal').isHidden() || await page.locator('.srv-about-logo').count() !== 1) fail('the footer\'s About');
+    // Only the values reviewed locally may leave the dashboard, even after a stats refresh.
+    const report = await page.evaluate(() => {
+      const saved = sysLastStats, open = window.open;
+      const urls = [];
+      try {
+        window.open = url => urls.push(url);
+        sysLastStats = { device: { model: 'OLED65B8SLC', name: 'Private', firmware: '05.50.70' },
+          hardware: { webos: '4.4.3' }, tvwebVersion: '1.0.0+abc', mac: 'Private', address: 'Private', serial: 'Private' };
+        q('srv-about').querySelector('.link-btn').click();
+        const preview = q('tv-report-fields').textContent;
+        const copy = q('tv-report-copy').dataset.details;
+        sysLastStats = { device: { model: 'webOS TV' }, tvwebVersion: '0.0.0' };
+        q('tv-report-open').click();
+        q('tv-report-close').click();
+        openTvReport();
+        const empty = q('tv-report-copy').disabled;
+        return { urls, preview, copy, empty };
+      } finally {
+        q('tv-report-close').click();
+        window.open = open;
+        sysLastStats = saved;
+      }
+    });
+    const dest = new URL(report.urls[0]);
+    const expected = { template: 'tv-compatibility.yml', model: 'OLED65B8SLC', webos: '4.4.3',
+      firmware: '05.50.70', glasshouse: '1.0.0+abc', title: 'TV compatibility report: OLED65B8SLC' };
+    if (report.urls.length !== 1 || dest.origin + dest.pathname !== 'https://github.com/rorygallagher2024/glasshouse/issues/new' ||
+        [...dest.searchParams].length !== Object.keys(expected).length ||
+        Object.keys(expected).some(k => dest.searchParams.get(k) !== expected[k]) || !report.empty ||
+        /Private/.test(report.preview + report.copy) || ['model', 'webos', 'firmware', 'glasshouse'].some(k =>
+          !report.preview.includes(expected[k]) || !report.copy.includes(expected[k]))) fail('TV compatibility report');
     for (const daily of [true, false]) {
       await page.evaluate(d => renderUpdate({ ok: true, version: '1.0.0', state: 'current', writable: true, autoCheck: d, askOnTv: true }), daily);
       if (await page.locator('#upd-asktv').isVisible() !== daily) fail('Ask on the TV does not follow the daily check (' + daily + ')');
@@ -867,6 +929,14 @@ async function visitSettingsBarControls(browser, base, problems) {
     const preview = page.locator('#sb-sample [data-control]');
     const order = await preview.evaluateAll(rows => rows.map(row => row.dataset.control));
     if (order.join(',') !== 'contrast,screenOff,lgSettings') fail('preview order: ' + order);
+    const arrows = await preview.evaluateAll(rows => rows.map(row => row.querySelectorAll('b').length).join());
+    if (!/,0,1$/.test(arrows)) fail('preview arrows: ' + arrows);
+    // As tall as its three controls, over a picture that keeps its own height.
+    const sizes = await page.evaluate(() => {
+      const list = document.getElementById('sb-sample'), last = list.lastElementChild.getBoundingClientRect();
+      return { under: list.getBoundingClientRect().bottom - last.bottom, spare: document.querySelector('.sb-scene').clientHeight - document.querySelector('.sb-drawer').offsetHeight };
+    });
+    if (sizes.under > 2 || sizes.spare < 100) fail('preview height: ' + JSON.stringify(sizes));
     await page.locator('#settings-bar-list .sb-ctl-row').nth(1).locator('button').first().focus();
     if (await page.locator('#sb-sample .selected').getAttribute('data-control') !== 'screenOff') fail('preview focus');
     if (list.length !== 3 || list[0] !== 'contrast' || list[1] !== 'screenOff') fail('list: ' + JSON.stringify(list));
@@ -7372,6 +7442,14 @@ async function visitHomeInternetTv(browser, base, problems) {
     const bandBefore = await bandUp();
     await page.mouse.click(640, 300);
     await page.waitForSelector(bandBefore ? '#player:not(.band)' : '#player.band', { timeout: 3000 }).catch(() => fail('a click no longer shows or hides the banner'));
+    // The pointer moved shows it, but not the little that pressing OK moves it.
+    if (await bandUp()) await key(13);
+    await page.waitForSelector('#player:not(.band)');
+    await page.mouse.move(644, 303);
+    await page.waitForTimeout(100);
+    if (await bandUp()) fail('a shake of the pointer showed the banner');
+    await page.mouse.move(760, 300);
+    await page.waitForSelector('#player.band', { timeout: 3000 }).catch(() => fail('moving the pointer did not show the banner'));
     if (await bandUp()) await key(13);
     // The Guide button is the page's to act on under webOS 2 alone.
     await key(458);
@@ -7640,9 +7718,10 @@ async function visitHomeInternetTv(browser, base, problems) {
       await page.evaluate(() => {
         const gl = WebGLRenderingContext.prototype;
         window.wires = 0;
+        window.lastWire = 0;
         for (const how of ['drawArrays', 'drawElements']) {
           const draw = gl[how];
-          gl[how] = function (...of) { window.wires++; return draw.apply(this, of); };
+          gl[how] = function (...of) { window.wires++; window.lastWire = performance.now(); return draw.apply(this, of); };
         }
       });
       const wiresSince = seen => page.waitForFunction(seen => window.wires > seen, seen, { timeout: 4000 }).catch(() => fail('the drawing did not move'));
@@ -7651,12 +7730,23 @@ async function visitHomeInternetTv(browser, base, problems) {
       await page.waitForSelector('#stage.playing.guiding .gr.focus', { timeout: 4000 });
       if (await page.locator('.rscene').count() !== 1 || !await page.locator('.rscene').isVisible() || await page.locator('#preview').isVisible()) fail('the drawing did not stay behind the guide');
       if (await page.locator('#radioArt .rnp').isVisible()) fail('the radio screen\'s words stayed behind the guide');
-      // Behind the guide, a list, Glasshouse Bar or another window it goes on at half size, and at full size after.
-      const sized = (width, when) => page.waitForFunction(width => document.querySelector('#radioArt .rscene').width === width, width, { timeout: 4000 })
-        .catch(() => fail('the drawing was not ' + width + ' wide ' + when));
-      const goesOn = async () => wiresSince(await page.evaluate(() => window.wires));
-      await sized(960, 'behind the guide');
-      await goesOn();
+      // Behind the guide, a list, Glasshouse Bar or another window it fades out and pauses at full size, then resumes after.
+      const fullSize = async when => {
+        if (await page.evaluate(() => document.querySelector('#radioArt .rscene').width) !== 1920) fail('the drawing left full size ' + when);
+      };
+      const paused = async when => {
+        await page.waitForFunction(() => {
+          const c = document.querySelector('#radioArt .rscene');
+          return c && c.style.opacity === '0' && performance.now() - window.lastWire > 220;
+        }, null, { timeout: 4000 }).catch(() => fail('the drawing did not pause ' + when));
+        await fullSize(when);
+      };
+      const goesOn = async when => {
+        await wiresSince(await page.evaluate(() => window.wires));
+        if (await page.evaluate(() => document.querySelector('#radioArt .rscene').style.opacity) !== '') fail('the drawing stayed dimmed ' + when);
+        await fullSize(when);
+      };
+      await paused('behind the guide');
       if (!await page.evaluate(() => document.documentElement.classList.contains('see-through'))) fail('the banner and menus\' own transparency was not on');
       const header = await page.evaluate(() => {
         const clock = document.getElementById('gClock'), body = document.getElementById('gBody');
@@ -7667,18 +7757,16 @@ async function visitHomeInternetTv(browser, base, problems) {
       if (!header.visible || header.rows !== (view === 'compact' ? 9 : 8)) fail('wrong guide header over radio in ' + view);
       await key(461);
       if (await page.locator('#gClock').isVisible()) fail('the guide clock remained over playback');
-      await sized(1920, 'after the guide');
+      await goesOn('after the guide');
       await key(37);
       await page.waitForSelector('#player.list', { timeout: 4000 });
-      await sized(960, 'behind the channel list');
-      await goesOn();
+      await paused('behind the channel list');
       await key(461);
-      await sized(1920, 'after the channel list');
-      await page.evaluate(() => { document.hasFocus = () => false; });
-      await sized(960, 'behind another window');
-      await goesOn();
-      await page.evaluate(() => { delete document.hasFocus; });
-      await sized(1920, 'with nothing over it');
+      await goesOn('after the channel list');
+      await page.evaluate(() => { document.hasFocus = () => false; window.dispatchEvent(new Event('blur')); });
+      await paused('behind another window');
+      await page.evaluate(() => { delete document.hasFocus; window.dispatchEvent(new Event('focus')); });
+      await goesOn('with nothing over it');
       // Right goes through the radio screens and saves each; Left still opens the channel list.
       const all = ['nowPlaying', 'wireframe', 'waveform', 'logo', 'text', 'black'], from = all.indexOf(view === 'detailed' ? 'waveform' : 'wireframe');
       const logo = await page.locator('#radioArt .rnp-logo').count() === 1;
@@ -10763,7 +10851,7 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
-    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarHeight, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },

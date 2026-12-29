@@ -69,7 +69,7 @@ The unit tests run on Node 0.10, 0.12, 8, 16, 20 and 24, as TVs come with very d
 
 The browser checks include the [Privacy overview](details/testing.md#privacy-overview) and its shortcuts with voice recognition left on, plus the ad blocker comparison under Advanced.
 
-The Server tab browser check also exercises both states of the optional fullscreen transition on a simulated TV.
+The Server tab browser check also exercises both states of the optional fullscreen transition on a simulated TV. It checks the compatibility report locally without opening GitHub.
 
 The [Remote diagram check](details/testing.md#remote-diagram) checks the handset shapes and generic fallback, changes a mapping and checks the same button in the list.
 

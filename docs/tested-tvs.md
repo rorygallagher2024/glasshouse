@@ -192,7 +192,7 @@ Glasshouse has been tried on more than 110 TVs, from 2015 to 2026. Any rooted LG
 * **No firewall** means the TV cannot block connections, so LG's web app debugger [stays open to your network](SECURITY.md).
 
 > [!TIP]
-> **Using Glasshouse on another model?** Please [tell me about it](https://github.com/rorygallagher2024/glasshouse/issues/new) with the model, the webOS version and anything that did not work, and I'll add it.
+> **Tried a new model, software version or feature?** [Share a TV compatibility report](https://github.com/rorygallagher2024/glasshouse/issues/new?template=tv-compatibility.yml), even if everything worked.
 
 [Features by webOS version](features-by-version.md) shows what to expect from each version.
 

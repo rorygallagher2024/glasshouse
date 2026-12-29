@@ -1211,6 +1211,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       openSearch: openSearch,
       pad: pad,
       parkPreview: parkPreview,
+      pointerOff: pointerOff,
       postJson: postJson,
       previewMuted: previewMuted,
       previewState: previewState,
@@ -5518,7 +5519,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // Focuses the tile under the pointer, without moving its row.
   function hoverTile(target) {
     if (layoutBusy || !data || !layout) return;
-    if (iptv.player.open && !iptv.guide.open) return iptv.playerPointer(target);
+    if (iptv.player.open && !iptv.guide.open) return iptv.playerPointer(target, pointerX, pointerY);
     if (iptv.guide.open) return iptv.guidePointer(target);
     if (haCard.isOpen()) return haCard.hover(target);
     if (iptv.adder.open) return iptv.adderHover(target, pointerX, pointerY);
@@ -5948,7 +5949,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function updateWall() {
     if (iptvAppMode) return;
     syncAnim();
-    var slot = wallSlot(), shuffled = wallChoice === 'shuffle';
+    var slot = wallSlot(), strength = wallStrength(slot), shuffled = wallChoice === 'shuffle';
     if ($('wallShade')) $('wallShade').style.display = wallChoice === 'video' && anim.style === 'off' ? 'block' : 'none';
     if (wallChoice === 'video') {
       var videoLayers = $('wall').querySelectorAll('.layer');
@@ -5965,16 +5966,16 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         wallVideoIndex = -1;
         wallVideoOrder = [];
         wallVideoOrderAt = 0;
-        playWallVideo(nextWallVideoIndex(), slot.strength);
+        playWallVideo(nextWallVideoIndex(), strength);
       } else if (wallVideoEl) {
         // The strength follows the time of day, but not into a clip still
         // loading or fading out at its end.
         var fadingOut = wallVideoEl.duration && wallVideoEl.duration - (wallVideoEl.currentTime || 0) < WALL_VIDEO_FADE_S;
-        if (wallVideoPlaying && !fadingOut) wallVideoShow(slot.strength);
+        if (wallVideoPlaying && !fadingOut) wallVideoShow(strength);
         // Back from the screen saver, its player can still have the decoder: a
         // play refused or a picture that never comes is tried again here, at
         // the heartbeat, rather than leaving Home black.
-        if (wallVideoNeedsRestart || (!wallVideoPlaying && Date.now() - wallVideoLoadedAt > WALL_VIDEO_START_MS)) restartWallVideo(slot.strength);
+        if (wallVideoNeedsRestart || (!wallVideoPlaying && Date.now() - wallVideoLoadedAt > WALL_VIDEO_START_MS)) restartWallVideo(strength);
         else if (wallVideoEl.paused) {
           var resumed = wallVideoEl.play();
           if (resumed && typeof resumed.catch === 'function') resumed.catch(function () {});
@@ -5994,9 +5995,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       return;
     }
     // A shuffled picture's name never changes, so it needs no revision.
-    var revision = wallRevision, id = (shuffled ? 'p:' + picture : slot.key + '@' + revision) + '@' + slot.strength;
-    if (id === wallShown) return;
+    var revision = wallRevision, id = shuffled ? 'p:' + picture : slot.key + '@' + revision;
     var layers = $('wall').querySelectorAll('.layer');
+    if (id === wallShown) {
+      if (layers[wallFront]) layers[wallFront].style.opacity = strength;
+      return;
+    }
     var next = layers[1 - wallFront], prev = layers[wallFront];
     var src = shuffled ? '/api/home/wallpaper?slot=shuffle&id=' + encodeURIComponent(picture)
       : '/api/home/wallpaper?slot=' + slot.key + '&v=' + encodeURIComponent(revision);
@@ -6007,7 +6011,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         : wallChoice === 'shuffle' || wallRevision !== revision || wallSlot().key !== slot.key) return;
       wallShown = id;
       next.style.backgroundImage = 'url(' + src + ')';
-      next.style.opacity = slot.strength;
+      next.style.opacity = wallStrength();
       prev.style.opacity = 0;
       wallFront = 1 - wallFront;
     };
@@ -6194,7 +6198,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       var playing = video.play();
       if (playing && typeof playing.catch === 'function') playing.catch(wallVideoHide);
     };
-    video.onended = function () { playWallVideo(nextWallVideoIndex(), wallSlot().strength); };
+    video.onended = function () { playWallVideo(nextWallVideoIndex(), wallStrength()); };
     video.ontimeupdate = function () {
       var points = item.pointsOfInterest || [], caption = item.title || '', time = video.currentTime || 0;
       for (var p = 0; p < points.length; p++) {
@@ -6901,13 +6905,28 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     placeDrift();
   }
 
-  // The wallpaper's darkening, as a share of the scrim's own: 0 leaves the picture as it is.
+  // The wallpaper's darkening, as a share of the scrim's own and the slot's
+  // time-of-day dimming: 0 leaves the picture or video at full strength.
   // The moving backgrounds are dark already, so under one the scrim made for
   // photographs is eased to this share of it.
   var ANIM_SCRIM = 0.42;
+  function wallStrength(slot, pct) {
+    var base = (slot || wallSlot()).strength;
+    var n = typeof pct === 'number' ? pct : (layout && typeof layout.darkening === 'number' ? layout.darkening : 100);
+    return 1 - (1 - base) * (n / 100);
+  }
   function applyDarkening(pct) {
     var n = typeof pct === 'number' ? pct : 100;
     $('scrim').style.opacity = String(n / 100 * (anim.style === 'off' ? 1 : ANIM_SCRIM));
+    var strength = wallStrength(null, n);
+    if (wallShown) {
+      var layers = $('wall').querySelectorAll('.layer');
+      if (layers[wallFront]) layers[wallFront].style.opacity = strength;
+    }
+    if (wallVideoEl && wallVideoPlaying && anim.style === 'off' && !wallVideoIdle()) {
+      var fadingOut = wallVideoEl.duration && wallVideoEl.duration - (wallVideoEl.currentTime || 0) < WALL_VIDEO_FADE_S;
+      if (!fadingOut) wallVideoShow(strength);
+    }
   }
 
   /*

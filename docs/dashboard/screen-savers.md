@@ -18,6 +18,7 @@ They are all mostly black and always moving, to protect an OLED panel.
 | Setting | What it does |
 | :-- | :-- |
 | **Brightness** | From 5% to 100% |
+| **Start after** | How long the TV waits with no activity before starting the screen saver: 3, 10, 20 or 30 minutes (webOS 10 and later) |
 | **Power off after** | Switches the TV off once a screen saver has been up for 15 minutes to 4 hours |
 | **Settings** | An added screen saver's own, such as its size and colours, with a preview where it brings one |
 | **Value colour** | The colour of readings, on the Home Assistant and Panel vitals ones |
@@ -36,9 +37,9 @@ Fireworks, Pelagia and Tesseract need webOS 3 or later. A screen saver your TV c
 
 <div class="grid cards" markdown>
 
--   ![Starfield screen saver: drifting cosmic starscape with meteors](../screenshots/screensaver-starfield.png)
+-   ![Starfield screen saver: stars against a blue and pink band of cosmic dust](../screenshots/screensaver-starfield.png)
 
-    <span id="starfield"></span>**Starfield**<br>Drifting stars and the odd meteor
+    <span id="starfield"></span>**Starfield**<br>Stars drifting across a band of cosmic dust, with the occasional meteor
 
 -   ![Fireworks screen saver: a blue and violet burst beside tilted golden rings](../screenshots/screensaver-fireworks.png)
 
@@ -48,9 +49,9 @@ Fireworks, Pelagia and Tesseract need webOS 3 or later. A screen saver your TV c
 
     <span id="pelagia"></span>**Pelagia**<br>Four jellyfish in dark water
 
--   ![Bokeh screen saver: soft circles of light](../screenshots/screensaver-bokeh.png)
+-   ![Bokeh screen saver: blue, gold and red lights at different depths](../screenshots/screensaver-bokeh.png)
 
-    <span id="bokeh"></span>**Bokeh**<br>Soft circles of light, drifting in and out
+    <span id="bokeh"></span>**Bokeh**<br>City lights drifting in and out of focus
 
 -   ![Filament screen saver: swarms of light circling and trailing across black](../screenshots/screensaver-filament.png)
 

@@ -123,11 +123,11 @@ Want to try one of these on your TV? [Open an issue](https://github.com/rorygall
     * Holding Home still opens LG's Home. Three quick presses give the remotes back to LG for a while.
     * It was tried on a 60UJ6519-ZA (webOS 3.9.3, [#1222](https://github.com/rorygallagher2024/glasshouse/issues/1222)) and a 55EG910V (webOS 2.2.3). The program is adapted from [Home Helper](https://github.com/TheoGal/lg-homehelper).
 
-    More in TV research: [webOS 3](development/TV-RESEARCH.md#no-remote-key-filters-on-webos-3-60uj6519-za-webos-393) and [webOS 2](development/TV-RESEARCH.md#what-works-on-webos-223-55eg910v-zb-firmware-040675).
+    More in TV research: [webOS 3](development/tv-research/remote-and-keys.md#no-remote-key-filters-on-webos-3-60uj6519-za-webos-393) and [webOS 2](development/tv-research/platform-and-webos.md#what-works-on-webos-223-55eg910v-zb-firmware-040675).
 
 ??? note "How the buttons are changed on webOS 11"
 
     * LG's handling of the buttons is compiled into two of its libraries. Glasshouse changes a few bytes in a copy and mounts it over the original, only where it recognises the exact file.
     * Glasshouse Home needs none of this, because it takes the place of LG's Home app itself.
 
-    More in TV research: [what a C5 showed](development/TV-RESEARCH.md#native-key-filters-c5-webos-1120) and [how the buttons were changed](development/TV-RESEARCH.md#the-input-keys-launch-native-key-filters-oled48c31la-webos-1120-firmware-440092).
+    More in TV research: [what a C5 showed](development/tv-research/remote-and-keys.md#native-key-filters-c5-webos-1120) and [how the buttons were changed](development/tv-research/remote-and-keys.md#the-input-keys-launch-native-key-filters-oled48c31la-webos-1120-firmware-440092).

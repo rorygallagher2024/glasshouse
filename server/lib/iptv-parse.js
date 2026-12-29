@@ -14,6 +14,7 @@
 var crypto = require('crypto');
 var toBuffer = require('./util').toBuffer;
 var drm = require('./iptv-drm');
+var catchup = require('./iptv-catchup');
 
 // ---------------------------------------------------------------- limits
 
@@ -139,7 +140,7 @@ var NOT_LIVE_EXT = /\.(mp4|mkv|avi|mov|wmv|m4v)(\?|$)/i;
 
 /*
  * An M3U reader. onEntry gets { name, group, tvgId, tvgName, logo, number,
- * shift, url, headers, drm, dash, radio }; radio marks a radio station; headers and drm mark channels a <video> cannot
+ * shift, url, headers, drm, dash, catchup, archive, radio }; radio marks a radio station; headers and drm mark channels a <video> cannot
  * play (it sends no User-Agent or Referer of its own, and only DASH has a
  * licence path here). dash: a DASH channel's Kodi DRM and manifest type, as
  * JSON (lib/iptv-drm), where it has either. Films and series in the live list
@@ -154,6 +155,8 @@ function M3uReader(onEntry, onGuide) {
   // Kodi properties seen before an entry's #EXTINF, which some playlists put first.
   this.props = null;
   this.headersAhead = false;
+  // The #EXTM3U line's catch-up attributes, every channel's defaults (lib/iptv-catchup).
+  this.catchupHeader = null;
   this.onEntry = onEntry;
   this.onGuide = onGuide || function () {};
   this.lines = new LineSplitter(function (line) { self.line(line); });
@@ -166,7 +169,7 @@ M3uReader.prototype.line = function (line) {
   if (/^#EXTM3U/i.test(t)) {
     this.seenHeader = true;
     var a = parseAttrs(t.slice(7));
-    this.catchup = a.catchup || a['catchup-type'] || '';
+    this.catchupHeader = catchup.headerOf(a);
     var guides = [a['url-tvg'], a['x-tvg-url'], a['tvg-url']].filter(Boolean).join(',');
     if (guides) {
       var self = this;
@@ -188,12 +191,12 @@ M3uReader.prototype.line = function (line) {
       logo: p.attrs['tvg-logo'] || p.attrs.logo || '',
       number: p.attrs['tvg-chno'] || p.attrs['channel-number'] || p.attrs['tvg-num'] || '',
       shift: parseFloat(p.attrs['tvg-shift']) || 0,
-      archive: archiveDays(p.attrs, this.catchup),
       headers: !!this.headersAhead,
       drm: false,
       radio: isRadio(p.attrs),
       notRadio: isExplicitNotRadio(p.attrs),
-      props: this.props
+      props: this.props,
+      attrs: p.attrs
     };
     this.props = null;
     this.headersAhead = false;
@@ -240,8 +243,8 @@ M3uReader.prototype.line = function (line) {
   if (++this.count > LIMITS.entries) throw LimitError('limit-entries');
   if (!e.name) e.name = e.tvgName || 'Channel ' + (e.number || this.count);
   if (detectRadio(e)) e.radio = true;
-  if (e.radio || !FLUSSONIC_LIVE.test(url)) e.archive = 0;
   dashOf(e, url);
+  catchupOf(e, url, this.catchupHeader);
   // Only explicit, independent HTTPS HLS links. Never copy login or headers from the primary.
   if (!e.fallback || e.radio || e.headers || e.drm || e.unsupported || e.fallback === url ||
       !/\.m3u8(?:\?|$)/i.test(url) || !safeDerivedUrl(e.fallback) ||
@@ -250,6 +253,23 @@ M3uReader.prototype.line = function (line) {
   delete e.notRadio;
   this.onEntry(e);
 };
+
+/*
+ * A channel's catch-up from its playlist (lib/iptv-catchup): e.catchup, JSON
+ * kept as private as its link, as a template can carry the account's token;
+ * e.archive its days, for the guide; e.catchupOwn where the #EXTINF names it
+ * itself, which ends the header's for channels that do not (the worker).
+ */
+function catchupOf(e, url, header) {
+  var attrs = e.attrs || {};
+  delete e.attrs;
+  if (e.drm || e.headers || e.unsupported || e.radio) return;
+  var conf = catchup.fromAttrs(attrs, header, url);
+  if (!conf) return;
+  e.catchup = JSON.stringify(conf);
+  e.archive = catchup.daysOf(conf);
+  if (catchup.hasOwn(attrs)) e.catchupOwn = true;
+}
 
 /*
  * A DASH channel's DRM from its Kodi properties: e.dash, JSON for its play
@@ -415,32 +435,6 @@ function xtreamArchiveUrl(server, user, pass, streamId, startMs, minutes, utcOff
   var at = d.getUTCFullYear() + '-' + two(d.getUTCMonth() + 1) + '-' + two(d.getUTCDate()) + ':' + two(d.getUTCHours()) + '-' + two(d.getUTCMinutes());
   return String(server).replace(/\/+$/, '') + '/timeshift/' + encodeURIComponent(user) + '/' + encodeURIComponent(pass) + '/' +
     Math.max(1, Math.ceil(minutes)) + '/' + at + '/' + streamId + '.' + (ext === 'ts' ? 'ts' : 'm3u8');
-}
-
-/*
- * Days of archive an M3U entry names: catchup-days, tvg-rec or timeshift. A
- * playlist naming another kind of catch-up than Flussonic's (its header's
- * kind, unless the entry has its own) counts as none, as its addresses differ.
- */
-function archiveDays(attrs, headerKind) {
-  var kind = attrs.catchup || attrs['catchup-type'] || headerKind || '';
-  if (kind && !/^(flussonic|flussonic-hls|fs)$/i.test(kind)) return 0;
-  return Math.max(0, parseInt(attrs['catchup-days'] || attrs['tvg-rec'] || attrs.timeshift, 10) || 0);
-}
-
-// A Flussonic server's live HLS address: /channel/index.m3u8, or its video and mono variants.
-var FLUSSONIC_LIVE = /^(https?:\/\/[^\/?#]+\/[^?#]+\/(?:index|video|mono))\.m3u8(\?[^#]*)?$/i;
-
-/*
- * A programme from a Flussonic channel's archive, from its live address:
- * index.m3u8 becomes index-START-LENGTH.m3u8, both in seconds, the start in
- * UTC. The host and the query (its token) stay as they are. null for another
- * kind of address.
- */
-function flussonicArchiveUrl(url, startMs, minutes) {
-  var m = FLUSSONIC_LIVE.exec(String(url || ''));
-  if (!m) return null;
-  return m[1] + '-' + Math.floor(startMs / 1000) + '-' + Math.max(1, Math.ceil(minutes)) * 60 + '.m3u8' + (m[2] || '');
 }
 
 // The output a <video> can take: HLS where the panel allows it.
@@ -1072,7 +1066,6 @@ module.exports = {
   xtreamExtension: xtreamExtension,
   xtreamUtcOffset: xtreamUtcOffset,
   xtreamArchiveUrl: xtreamArchiveUrl,
-  flussonicArchiveUrl: flussonicArchiveUrl,
   maybeBase64: maybeBase64,
   unescapeXml: unescapeXml,
   xmltvTime: xmltvTime,

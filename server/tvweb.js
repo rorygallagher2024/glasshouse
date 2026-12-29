@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.198.2';
+var TVWEB_VERSION = '0.199.0';
 
 var http = require('http');
 var fs = require('fs');
@@ -2302,6 +2302,12 @@ function startGlasshouseHome() {
     onFront: function () { iptvFrontChanged(); },
     radioSaver: function () { return !!(glasshouseHome && glasshouseHome.layout().radioSaver); },
     onReminder: askReminder,
+    // The TV's local time against UTC, in minutes, for a catch-up address naming the date and hour: the TV's
+    // own clock where the history has read it, as node's time zone on the TV can be UTC.
+    catchupOffset: function (ms) {
+      var local = history.localNow();
+      return local === null ? -new Date(ms).getTimezoneOffset() : Math.round((local - Date.now()) / 900000) * 15;
+    },
     // How long after a start or a wake overdue jobs wait. Longer on webOS 2, where
     // reading a guide kept a 55EG910V busy for eight minutes. In the file, for the emulator.
     catchupMs: CONFIG.iptv && typeof CONFIG.iptv.catchupMs === 'number' ? CONFIG.iptv.catchupMs

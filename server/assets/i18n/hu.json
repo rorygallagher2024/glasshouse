@@ -3211,6 +3211,7 @@
  "home.tv.archiveFailed": {"from": "This programme isn’t playing from the archive", "text": "Ez a műsor nem játszható le az archívumból"},
  "home.tv.archive": {"from": "Archive", "text": "Archívum"},
  "home.tv.archiveKeys": {"from": "Left and right: 30 s back and on", "text": "Balra és jobbra: 30 mp vissza és előre"},
+ "home.tv.toLive": {"text": "Vissza az élő adáshoz", "from": "Back to live"},
  "home.tv.format": {"text": "A TV által nem támogatott adatfolyam", "from": "A stream this TV can’t open"},
  "home.tv.formatShort": {"text": "Nem játszható le", "from": "Can’t play"},
  "home.tv.full": {"text": "A sor legfeljebb {max} csatornát tartalmazhat; előbb távolítson el egyet", "from": "The row holds {max} channels; remove one first"},
@@ -3669,7 +3670,7 @@
  "home.tv.pauseTitle": {"text": "Timeshift", "from": "Timeshift"},
  "home.tv.pauseOnDemand": {"text": "Igény szerint", "from": "On demand"},
  "home.tv.pauseAlways": {"text": "Mindig", "from": "Always"},
- "home.tv.pauseModeDesc": {"text": "Az Igény szerint mód a Szünet gomb megnyomásakor kezd USB-re rögzíteni. A Mindig mód a lejátszás kezdetétől rögzít. Csak MPEG-TS-csatornákhoz.", "from": "On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only."},
+ "home.tv.pauseModeDesc": {"text": "Csak az USB-meghajtóról való szüneteltetéshez: azok a csatornák, amelyek M3U-ja archívumot (catch-up) ad meg, vagy amelyek adása megőrzi a saját múltját, e beállítás nélkül is szüneteltethetők. Az Igény szerint mód a Szünet gomb megnyomásakor kezd USB-re rögzíteni. A Mindig mód a lejátszás kezdetétől rögzít. Csak MPEG-TS-csatornákhoz.", "from": "Only for pausing from a USB stick: channels whose M3U declares catch-up, or whose stream keeps its own past, pause without this setting. On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only."},
  "home.tv.pauseStick": {"text": "USB-meghajtó megtalálva, {gb} GB szabad.", "from": "USB stick found, {gb} GB free."},
  "home.tv.pauseNoStick": {"text": "Nincs elég helyet kínáló USB-meghajtó: csatlakoztasson egyet, FAT32 vagy exFAT formátumút, legalább 512 MB szabad hellyel.", "from": "No USB stick with room found: plug one in, formatted FAT32 or exFAT, with at least 512 MB free."},
  "home.tv.noPause": {"text": "Ez a csatorna most nem szüneteltethető", "from": "This channel can’t pause now"},
@@ -3869,6 +3870,10 @@
  "compat.reportProblem": {"text": "Probléma jelzése", "from": "Report a problem"},
  "compat.reportWorks": {"text": "Jelezze, hogy működik", "from": "Tell us it works"},
  "home.compat.untriedBoth": {"text": "Még senki nem jelezte, hogy a Glasshouse Home, a Minimal, az egyéni indítók és a Glasshouse Bar működnek webOS {version} alatt. Ha valamelyik rosszul működik, válassza az LG Home-ot, hogy minden visszaálljon.", "from": "Glasshouse Home, Minimal, custom launchers and Glasshouse Bar have not yet been reported working on webOS {version}. If one misbehaves, choose LG Home to put everything back."},
+ "compat.share": {"text": "Kompatibilitási jelentés megosztása", "from": "Share compatibility report"},
+ "compat.notice": {"text": "Az űrlap megnyitásakor ezek az adatok a GitHubra kerülnek. Írd le ott, mit próbáltál ki. A jelentés csak az űrlap elküldésekor válik nyilvánossá.", "from": "Opening the form sends these details to GitHub. Add what you tested there. Nothing is published until you submit the form."},
+ "compat.open": {"text": "GitHub-űrlap megnyitása", "from": "Open GitHub form"},
+ "compat.tested": {"text": "Tesztelt tévék", "from": "Tested TVs"},
  "compat.copyDetails": {"text": "Részletek másolása", "from": "Copy details"},
  "compat.copied": {"text": "Másolva", "from": "Copied"},
  "compat.copyFailed": {"text": "Nem sikerült másolni", "from": "Could not copy"},
@@ -5732,5 +5737,9 @@
  "srv.ha.tokenForUnchecked": {"from": "Enter the token too when you switch the certificate check off.", "text": "A tanúsítvány ellenőrzésének kikapcsolásakor add meg a tokent is."},
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Válaszolj a TV-n látható kérdésre, majd próbáld újra."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Mehetnek a hangkérések ehhez a Home Assistanthoz?"},
- "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "Új cím: {address}. Amit a mikrofon gombbal mondasz, oda kerül, ezért csak akkor engedélyezd, ha te állítottad be."}
+ "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "Új cím: {address}. Amit a mikrofon gombbal mondasz, oda kerül, ezért csak akkor engedélyezd, ha te állítottad be."},
+  "ss.idleTimer": {"from": "Start after", "text": "Indítás ennyi után"},
+  "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Percek a képernyőkímélő indulása előtt"},
+  "ss.idleTimer.desc": {"from": "How long the TV waits with no activity before starting the screen saver.", "text": "Mennyi ideig vár a TV tétlenség esetén a képernyőkímélő elindítása előtt."},
+  "srv.saver.idleTimer.bad": {"from": "Start after takes 3, 10, 20 or 30 minutes", "text": "Az indítási idő 3, 10, 20 vagy 30 perc lehet"}
 }

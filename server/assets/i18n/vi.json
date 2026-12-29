@@ -569,6 +569,10 @@
  "common.unknownError": {"text": "lỗi không xác định", "from": "unknown error"},
  "common.unreachable": {"text": "Không thể kết nối tới TV", "from": "Can’t reach the TV"},
  "compat.copied": {"text": "Đã sao chép", "from": "Copied"},
+ "compat.share": {"text": "Chia sẻ báo cáo tương thích", "from": "Share compatibility report"},
+ "compat.notice": {"text": "Khi bạn mở biểu mẫu, các thông tin này sẽ được gửi tới GitHub. Hãy ghi lại những gì bạn đã thử. Báo cáo chỉ được công khai khi bạn gửi biểu mẫu.", "from": "Opening the form sends these details to GitHub. Add what you tested there. Nothing is published until you submit the form."},
+ "compat.open": {"text": "Mở biểu mẫu GitHub", "from": "Open GitHub form"},
+ "compat.tested": {"text": "TV đã thử nghiệm", "from": "Tested TVs"},
  "compat.copyDetails": {"text": "Sao chép chi tiết", "from": "Copy details"},
  "compat.copyFailed": {"text": "Không thể sao chép", "from": "Could not copy"},
  "compat.reportProblem": {"text": "Báo cáo sự cố", "from": "Report a problem"},
@@ -1310,6 +1314,7 @@
  "home.tv.archiveFailed": {"from": "This programme isn’t playing from the archive", "text": "Chương trình này không phát được từ kho lưu trữ"},
  "home.tv.archive": {"from": "Archive", "text": "Lưu trữ"},
  "home.tv.archiveKeys": {"from": "Left and right: 30 s back and on", "text": "Trái và phải: lùi và tiến 30 giây"},
+ "home.tv.toLive": {"text": "Quay lại trực tiếp", "from": "Back to live"},
  "home.tv.format": {"text": "Luồng phát mà TV này không thể mở", "from": "A stream this TV can’t open"},
  "home.tv.formatShort": {"text": "Không phát được", "from": "Can’t play"},
  "home.tv.full": {"text": "Hàng chỉ chứa tối đa {max} kênh; hãy xóa bớt một kênh trước", "from": "The row holds {max} channels; remove one first"},
@@ -1366,7 +1371,7 @@
  "home.tv.pass": {"text": "Mật khẩu", "from": "Password"},
  "home.tv.pauseOnDemand": {"text": "Theo yêu cầu", "from": "On demand"},
  "home.tv.pauseAlways": {"text": "Luôn luôn", "from": "Always"},
- "home.tv.pauseModeDesc": {"text": "Chế độ Theo yêu cầu bắt đầu ghi vào USB khi bạn nhấn Tạm dừng. Chế độ Luôn luôn ghi ngay khi bắt đầu phát. Chỉ áp dụng cho kênh MPEG-TS.", "from": "On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only."},
+ "home.tv.pauseModeDesc": {"text": "Chỉ dành cho tạm dừng từ USB: các kênh có M3U khai báo lưu trữ (catch-up), hoặc có luồng tự giữ phần đã phát, vẫn tạm dừng được mà không cần cài đặt này. Chế độ Theo yêu cầu bắt đầu ghi vào USB khi bạn nhấn Tạm dừng. Chế độ Luôn luôn ghi ngay khi bắt đầu phát. Chỉ áp dụng cho kênh MPEG-TS.", "from": "Only for pausing from a USB stick: channels whose M3U declares catch-up, or whose stream keeps its own past, pause without this setting. On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only."},
  "home.tv.pauseNoStick": {"text": "Không tìm thấy ổ USB còn chỗ trống: hãy cắm một ổ USB định dạng FAT32 hoặc exFAT còn trống ít nhất 512 MB.", "from": "No USB stick with room found: plug one in, formatted FAT32 or exFAT, with at least 512 MB free."},
  "home.tv.pauseStick": {"text": "Đã tìm thấy ổ USB, còn trống {gb} GB.", "from": "USB stick found, {gb} GB free."},
  "home.tv.pauseTitle": {"text": "Timeshift", "from": "Timeshift"},
@@ -5573,5 +5578,9 @@
  "srv.ha.tokenForUnchecked": {"from": "Enter the token too when you switch the certificate check off.", "text": "Hãy nhập cả token khi bạn tắt kiểm tra chứng chỉ."},
  "srv.haVoice.askFirst": {"from": "Answer the question on the TV, then try again.", "text": "Hãy trả lời câu hỏi trên TV rồi thử lại."},
  "srv.haVoice.askTitle": {"from": "Send voice requests to this Home Assistant?", "text": "Gửi yêu cầu bằng giọng nói đến Home Assistant này?"},
- "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} là địa chỉ mới. Những gì bạn nói với nút micrô sẽ được gửi đến đó, chỉ cho phép nếu chính bạn đã thiết lập."}
+ "srv.haVoice.askMessage": {"from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.", "text": "{address} là địa chỉ mới. Những gì bạn nói với nút micrô sẽ được gửi đến đó, chỉ cho phép nếu chính bạn đã thiết lập."},
+  "ss.idleTimer": {"from": "Start after", "text": "Bắt đầu sau"},
+  "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Số phút trước khi trình bảo vệ màn hình bắt đầu"},
+  "ss.idleTimer.desc": {"from": "How long the TV waits with no activity before starting the screen saver.", "text": "Thời gian TV chờ không có hoạt động trước khi bật trình bảo vệ màn hình."},
+  "srv.saver.idleTimer.bad": {"from": "Start after takes 3, 10, 20 or 30 minutes", "text": "Bắt đầu sau chỉ nhận 3, 10, 20 hoặc 30 phút"}
 }

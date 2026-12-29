@@ -29,6 +29,7 @@
 #define MSG_NOSIGNAL    0x4000
 #define POLLIN          1
 #define CLOCK_MONOTONIC 1
+#define EINTR           4
 
 #define SYS_read          3
 #define SYS_open          5
@@ -111,11 +112,35 @@ static inline int kf_send_and_poll(long sfd, uint32_t nonce, uint32_t code, uint
                   MSG_DONTWAIT | MSG_NOSIGNAL, 0, 0);
   if (sent != (long)sizeof(struct kf_event)) return 0;
 
+  struct kf_time now;
+  struct kf_time deadline;
+  int have_deadline = kf_now(&now);
+  if (have_deadline) deadline = kf_time_add_ms(now, KF_ACK_TIMEOUT_MS);
+
   struct pollfd_min pfd;
   pfd.fd = (int32_t)sfd;
   pfd.events = POLLIN;
-  pfd.revents = 0;
-  long pr = sc3(SYS_poll, (long)&pfd, 1, KF_ACK_TIMEOUT_MS);
+  long pr = 0;
+  int32_t wait_ms = KF_ACK_TIMEOUT_MS;
+  int retries = 0;
+  for (;;) {
+    pfd.revents = 0;
+    pr = sc3(SYS_poll, (long)&pfd, 1, wait_ms);
+    if (pr != -EINTR) break;
+    if (++retries >= 8) {
+      pr = 0;
+      break;
+    }
+    if (have_deadline && kf_now(&now)) {
+      wait_ms = kf_time_remaining_ms(now, deadline);
+      if (wait_ms <= 0) {
+        pr = 0;
+        break;
+      }
+    } else {
+      wait_ms = 10;
+    }
+  }
   if (pr == 0) {
     if (timed_out_out) *timed_out_out = 1;
     return 0;
@@ -145,7 +170,7 @@ int handleGlasshouseKeys(void *keyEvent) {
   uint32_t code = *(const uint32_t *)(raw + 0x24);
   uint32_t ev = *(const uint32_t *)(raw + 0x28);
 
-  if (kf_code_protected(code)) return KF_RESULT_NEXT_POLICY;
+  if (kf_code_protected(code) || ev > KF_EV_REPEAT) return KF_RESULT_NEXT_POLICY;
 
   if (g_state.cooldown_active) {
     struct kf_time now;
@@ -175,11 +200,10 @@ int handleGlasshouseKeys(void *keyEvent) {
     kf_close_all_held();
     return KF_RESULT_NEXT_POLICY;
   }
-  if (!kf_config_matches(&cfg, code)) return KF_RESULT_NEXT_POLICY;
 
   int held_idx = kf_held_find(&g_state, code);
   if (ev == KF_EV_RELEASE && held_idx >= 0) {
-    if (g_state.held[held_idx].nonce != cfg.nonce) {
+    if (g_state.held[held_idx].nonce != cfg.nonce || !kf_config_matches(&cfg, code)) {
       kf_close_slot(held_idx);
       return KF_RESULT_NEXT_POLICY;
     }
@@ -193,6 +217,19 @@ int handleGlasshouseKeys(void *keyEvent) {
       return KF_RESULT_NEXT_POLICY;
     }
     return (ok && ack == KF_ACK_ACCEPT) ? KF_RESULT_ACCEPTED : KF_RESULT_NEXT_POLICY;
+  }
+
+  if (!kf_config_matches(&cfg, code)) {
+    if (held_idx >= 0) kf_close_slot(held_idx);
+    return KF_RESULT_NEXT_POLICY;
+  }
+
+  if (ev == KF_EV_REPEAT && held_idx >= 0) {
+    if (g_state.held[held_idx].nonce == cfg.nonce) {
+      return KF_RESULT_ACCEPTED;
+    }
+    kf_close_slot(held_idx);
+    return KF_RESULT_NEXT_POLICY;
   }
 
   if (ev == KF_EV_PRESS && held_idx >= 0) {
