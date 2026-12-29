@@ -405,6 +405,32 @@ async function visitSettingsBarHeight(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+// Presses in quick succession: one just after a close keeps the window, and one made as the page was loading again opens it.
+async function visitSettingsBarPresses(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const fail = m => problems.push('Glasshouse Settings, quick presses: ' + m);
+  page.on('pageerror', e => fail(e.message));
+  await page.route('**/api/settingsbar/state**', route => route.fulfill({ json: { ok: true, rows: [{ id: 'screenOff', section: 'tv', type: 'action' }] } }));
+  await page.route('**/api/bar/**', route => route.fulfill({ json: { ok: true } }));
+  const on = () => page.evaluate(() => document.body.className === 'on');
+  try {
+    await page.addInitScript(() => {
+      window.__closed = 0;
+      window.close = () => { window.__closed++; };
+      window.PalmSystem = { launchParams: JSON.stringify({ glasshouse: 'bar', press: 5 }), activate() {} };
+      window.__press = n => document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: { glasshouse: 'bar', press: n } }));
+    });
+    await page.goto(base + '/assets/settingsbar.html?preload=1');
+    await page.waitForSelector('body.on .row', { timeout: 3000 }).catch(() => fail('a press made as it loaded did not open it'));
+    if (!await on()) await page.evaluate(() => window.__press(6));
+    await page.evaluate(() => { window.__press(7); window.__press(8); });
+    await page.waitForTimeout(400);
+    if (!await on() || await page.evaluate(() => window.__closed)) fail('opened again just after a close, it closed by itself');
+    await page.evaluate(() => window.__press(9));
+    await page.waitForFunction(() => window.__closed === 1, null, { timeout: 3000 }).catch(() => fail('a press did not close it'));
+  } finally { await page.close(); }
+}
+
 // More controls than the drawer has room for: the one in focus is always wholly on screen.
 async function visitSettingsBarLong(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
@@ -10851,7 +10877,7 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
-    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarHeight, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarHeight, visitSettingsBarPresses, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
