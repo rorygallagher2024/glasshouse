@@ -131,7 +131,7 @@ You can then change **Night Sound**, **Speech Enhancement** and **Loudness**, an
 
 For a soundbar set up in the Bose app, such as the Soundbar 700. SoundTouch models do not work.
 
-1. Choose **Bose** and press **Connect**. If the soundbar isn't found, or you have more than one Bose speaker, enter its IP address first.
+1. Choose **Bose** and press **Connect**. If several speakers appear, choose the soundbar by name, model and IP address, then press **Connect** again. You can also enter its IP address manually.
 2. Press **Sign in at Bose** and use the account the soundbar is set up with. This is Bose's own website, so Glasshouse never sees the password.
 3. The page the sign-in ends on can be blank or show an error. Copy its whole address, paste it in the Bose section and press **Finish**, within 15 minutes.
 
@@ -139,7 +139,7 @@ Then switch on [**Show the sound system's volume**](#show-the-sound-systems-volu
 
 You sign in once. If the TV is off or offline for 90 days, or the password changes, you may have to connect again. The TV then shows a message once, after it switches on, and the volume goes on over HDMI-CEC.
 
-**Status** shows whether the soundbar answers, its volume, what sets it and whether the sign-in is valid, with what to do when something is wrong. It keeps up by itself while it shows. A soundbar that was unplugged comes back without signing in again, also at a new address; **Refresh** tries at once. If the TV is waiting to renew the Bose sign-in, **Refresh** and **Reconnect** both retry the renewal immediately.
+**Status** shows the model, whether the soundbar answers, how the volume is controlled and whether the sign-in is valid. If the model is missing, press **Reconnect** to read it. It keeps up by itself while it shows. A soundbar that was unplugged comes back without signing in again, also at a new address; **Refresh** tries at once. If the TV is waiting to renew the Bose sign-in, **Refresh** and **Reconnect** both retry the renewal immediately.
 
 ## Experimental DTS forwarding
 

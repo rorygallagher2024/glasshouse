@@ -540,7 +540,7 @@ port plus three, or one the system picks where that is taken). **Remove** clears
 ### Bose soundbars
 
 Pairing looks for the soundbar over mDNS and saves its private
-IPv4 address, device ID, name, certificate fingerprint, control token, Azure
+IPv4 address, device ID, name, model, certificate fingerprint, control token, Azure
 refresh token and the Bose app's public client key in `/var/lib/tvweb/bose.json`,
 which only root can read. The tokens are never shown on a dashboard and are not
 in backups. Treat this file as a secret.

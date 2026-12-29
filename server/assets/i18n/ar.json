@@ -5226,7 +5226,7 @@
  "audio.bose.paste": {"from": "After signing in, copy the whole address of the page it ends on, even if it shows an error, and paste it here:", "text": "بعد تسجيل الدخول، انسخ العنوان الكامل للصفحة الأخيرة، حتى لو ظهر فيها خطأ، والصقه هنا:"},
  "audio.bose.finish": {"from": "Finish", "text": "إنهاء"},
  "audio.bose.signedOut": {"from": "Bose has ended the sign-in. Connect again to sign in.", "text": "أنهت Bose تسجيل الدخول. اتصل مجددًا لتسجيل الدخول."},
- "audio.bose.several": {"from": "More than one Bose speaker was found ({list}). Enter the address of the soundbar.", "text": "عُثر على أكثر من مكبر صوت Bose ({list}). أدخل عنوان مكبر الصوت الشريطي."},
+ "audio.bose.several": {"from": "Choose a Bose speaker", "text": "اختر مكبر صوت Bose"},
  "audio.bose.badPaste": {"from": "This is not the address the sign-in ended on. It starts with {start}", "text": "هذا ليس العنوان الذي انتهى إليه تسجيل الدخول. يبدأ العنوان بـ {start}"},
  "audio.bose.expired": {"from": "This sign-in can no longer be used. Connect again.", "text": "لم يعد من الممكن استخدام تسجيل الدخول هذا. اتصل مجددًا."},
  "audio.bose.cloud": {"from": "The TV could not reach Bose. Check its Internet connection and try again.", "text": "تعذر على التلفزيون الوصول إلى Bose. تحقق من اتصال الإنترنت وحاول مرة أخرى."},

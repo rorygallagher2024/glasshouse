@@ -90,9 +90,9 @@ var lastMuted = false;
 var confirmed = -1;          // the level the soundbar last told of, without the presses it has yet to answer
 var pendingLevel = -1;       // a level to set, and then steps to take from it, not yet sent
 var pendingDelta = 0;
-/** @type {boolean | null} */
 /** @type {(function(): void) | null} */
 var onKey = null;            // told of the TV's volume keys while another source is followed
+/** @type {boolean | null} */
 var pendingMute = null;      // sent before either
 var writing = false;
 var writeCbs = [];           // told once the next write of the level is answered
@@ -465,8 +465,6 @@ function target() {
   return targetFn();
 }
 
-// opts.onLevel({ level, muted }) for each level read; a level of -1 where the soundbar did not answer,
-// with confirmed the level it last told of, or -1.
 function followAudio() {
   sub = new SubscriptionCtor('com.webos.service.audio/master/getVolume', { subscribe: true }, null,
     { message: audioMessage, close: function () { last = null; } });
@@ -487,6 +485,8 @@ function watchKeys(cb) {
   followAudio();
 }
 
+// opts.onLevel({ level, muted }) for each level read; a level of -1 where the soundbar did not answer,
+// with confirmed the level it last told of, or -1.
 function start(opts) {
   stop();
   onLevel = opts.onLevel;

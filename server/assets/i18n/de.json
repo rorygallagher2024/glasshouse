@@ -2012,7 +2012,7 @@
  "audio.bose.paste": {"from": "After signing in, copy the whole address of the page it ends on, even if it shows an error, and paste it here:", "text": "Nach der Anmeldung die gesamte Adresse der letzten Seite kopieren, auch wenn sie einen Fehler zeigt, und hier einfügen:"},
  "audio.bose.finish": {"from": "Finish", "text": "Fertig"},
  "audio.bose.signedOut": {"from": "Bose has ended the sign-in. Connect again to sign in.", "text": "Bose hat die Anmeldung beendet. Zum Anmelden erneut verbinden."},
- "audio.bose.several": {"from": "More than one Bose speaker was found ({list}). Enter the address of the soundbar.", "text": "Es wurde mehr als ein Bose-Lautsprecher gefunden ({list}). Die Adresse der Soundbar eingeben."},
+ "audio.bose.several": {"from": "Choose a Bose speaker", "text": "Bose-Lautsprecher auswählen"},
  "audio.bose.badPaste": {"from": "This is not the address the sign-in ended on. It starts with {start}", "text": "Das ist nicht die Adresse, auf der die Anmeldung endete. Sie beginnt mit {start}"},
  "audio.bose.expired": {"from": "This sign-in can no longer be used. Connect again.", "text": "Diese Anmeldung kann nicht mehr verwendet werden. Erneut verbinden."},
  "audio.bose.cloud": {"from": "The TV could not reach Bose. Check its Internet connection and try again.", "text": "Der TV konnte Bose nicht erreichen. Internetverbindung prüfen und erneut versuchen."},

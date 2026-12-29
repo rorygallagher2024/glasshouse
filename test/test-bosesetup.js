@@ -18,7 +18,9 @@ function jwt(seconds) {
   return 'h.' + new Buffer(JSON.stringify({exp: Math.floor(Date.now() / 1000) + seconds})).toString('base64') + '.s';
 }
 var found = [], pending = false, loginError = null, volumeErrors = 0, changes = 0, exchanged = 0;
-finder.find = function (host, done) { done(null, found); };
+finder.find = function (host, done) {
+  done(null, found.filter(function (s) { return !host || s.host === host; }));
+};
 bose.fingerprint = function (host, done) { done(null, new Array(65).join('a')); };
 var volumeError = 'unavailable', control = 'network', readies = 0;
 bose.volume = function (bar, done) { done(volumeErrors-- > 0 ? volumeError : null, {level: 5, muted: false}); };
@@ -60,11 +62,13 @@ var steps = [
   [{action: 'connect', host: '8.8.8.8'}, function (r) { assert.strictEqual(r.reason, 'address'); }],
   [{action: 'connect', host: ''}, function (r) {
     assert.strictEqual(r.reason, 'notFound');
-    found = [{host: '192.168.1.7', id: 'a'}, {host: '192.168.1.8', id: 'b'}];
+    found = [{host: '192.168.1.7', id: 'a', name: 'Bar', pname: 'Bose Soundbar 700'}, {host: '192.168.1.8', id: 'b'}];
   }],
   [{action: 'connect', host: ''}, function (r) {
     assert.strictEqual(r.reason, 'several');
-    assert.deepEqual(r.list, ['192.168.1.7', '192.168.1.8']);
+    assert.deepEqual(r.list, [{host: '192.168.1.7', name: 'Bar', pname: 'Bose Soundbar 700'},
+      {host: '192.168.1.8', name: '', pname: ''}]);
+    assert(!r.login && !pending);
     found = [found[0]];
   }],
   [{action: 'finish', address: 'x'}, function (r) { assert.strictEqual(r.reason, 'expired'); }],
@@ -87,6 +91,8 @@ var steps = [
   [{action: 'finish', address: 'x'}, function (r) {
     assert(r.ok && r.paired && !r.login && !r.signedOut);
     assert.strictEqual(r.name, 'Living room');
+    assert.strictEqual(r.model, 'Bose Soundbar 700');
+    assert.strictEqual(JSON.parse(fs.readFileSync(file, 'utf8')).model, r.model);
     assert.strictEqual(changes, 1);
     assert.strictEqual(fs.statSync(file).mode & 511, 384, 'only the owner can read the tokens');
     assert.strictEqual(setup.target().id, 'a');
@@ -131,6 +137,29 @@ var steps = [
     assert.strictEqual(r.current.state, 'connected');
     assert(readies >= 1, 'the volume goes back to the network');
     assert.strictEqual(JSON.parse(fs.readFileSync(file, 'utf8')).host, '192.168.1.5');
+    assert.strictEqual(r.model, 'Bose Soundbar 700', 'a missing PNAME does not clear the model');
+    // Simulate a pairing from before the model was saved.
+    delete previous.model;
+    found = [{host: '192.168.1.5', id: 'a', pname: 'Bose Soundbar 700'}];
+  }],
+  [{action: 'connect', host: '192.168.1.5'}, function (r) {
+    assert(r.ok && !r.login);
+    assert.strictEqual(r.model, 'Bose Soundbar 700', 'Reconnect fills in the model at the same address');
+    saved = fs.readFileSync(file, 'utf8');
+    found = [{host: '192.168.1.5', id: 'b'}];
+  }],
+  // Reconnect must follow the paired ID even if another Bose answers at the old address.
+  [{action: 'connect', host: '192.168.1.5'}, function (r) {
+    assert.strictEqual(r.reason, 'notFound');
+    assert(!r.login && !pending && r.paired);
+    assert.strictEqual(fs.readFileSync(file, 'utf8'), saved);
+    found.push({host: '192.168.1.9', id: 'a'});
+  }],
+  [{action: 'connect', host: '192.168.1.5'}, function (r) {
+    assert(r.ok && !r.login && r.paired);
+    assert.strictEqual(r.host, '192.168.1.9');
+    assert.strictEqual(setup.target(), previous);
+    assert.strictEqual(JSON.parse(fs.readFileSync(file, 'utf8')).host, r.host);
     found = [{host: '192.168.1.6', id: 'a'}];
     volumeErrors = 1;
   }],

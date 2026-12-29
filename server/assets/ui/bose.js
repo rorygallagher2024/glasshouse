@@ -11,6 +11,7 @@ function boseRender() {
   q('audio-bose-status').textContent = boseError;
   boseStatusRender();
   q('audio-bose-connect').disabled = !ready;
+  q('audio-bose-picker').disabled = !ready;
   soundbarConnectLabel('audio-bose-connect', boseData?.paired);
   q('audio-bose-forget').hidden = !boseData?.paired;
   q('audio-bose-forget').disabled = !ready;
@@ -32,7 +33,7 @@ function boseStatusRender() {
   if (!paired) return;
   q('audio-bose-answer').textContent = answers ? t('audio.bt.connected', 'Connected')
     : now.state === 'noAnswer' ? t('audio.bose.noAnswer', 'Not answering') : '—';
-  q('audio-bose-level').textContent = !answers ? '—' : now.muted ? t('ctl.muted', 'MUTED') : now.level;
+  q('audio-bose-model').textContent = boseData.model || '—';
   q('audio-bose-control').textContent = now.control === 'network' ? t('metrics.network', 'Network')
     : now.control === 'cec' ? 'HDMI-CEC' : '—';
   q('audio-bose-signin').textContent = boseData.signedOut ? t('audio.bose.ended', 'Ended')
@@ -50,10 +51,26 @@ function boseHint(now) {
   return '';
 }
 
-function boseErrorText(reason, list) {
+// Keep choices across status polls. Only an explicit Connect starts pairing.
+function boseChoices(speakers) {
+  const picker = q('audio-bose-picker');
+  picker.options.length = 1;
+  for (const { name, pname, host } of speakers) {
+    const label = [name, pname].filter(Boolean).join(' — ');
+    picker.add(new Option(label ? label + ' (' + host + ')' : host, host));
+  }
+  q('audio-bose-choices').hidden = !speakers.length;
+}
+
+function boseChoose(host) {
+  q('audio-bose-host').value = host;
+  soundbarFieldError('audio-bose-host', '');
+}
+
+function boseErrorText(reason) {
+  if (reason === 'several') return '';
   if (reason === 'address') return t('audio.bar.badAddress', 'Enter the local IPv4 address of the soundbar.');
   if (reason === 'save') return t('audio.bar.saveError', 'Could not save the soundbar connection.');
-  if (reason === 'several') return t('audio.bose.several', 'More than one Bose speaker was found ({list}). Enter the address of the soundbar.', { list: list.join(', ') });
   if (reason === 'paste') return t('audio.bose.badPaste', 'This is not the address the sign-in ended on. It starts with {start}', { start: 'https://app.bose.com/auth/callback?' });
   if (reason === 'expired') return t('audio.bose.expired', 'This sign-in can no longer be used. Connect again.');
   if (reason === 'cloud') return t('audio.bose.cloud', 'The TV could not reach Bose. Check its Internet connection and try again.');
@@ -78,11 +95,13 @@ async function boseRequest(action) {
     const response = await fetch(api('/api/audio/bose'), options);
     const result = await response.json();
     if (typeof result.writable === 'boolean') boseData = result;
-    const error = result.ok ? '' : boseErrorText(result.reason, result.list || []);
+    if (result.reason === 'several') boseChoices(result.list);
+    else if (result.ok && ['connect', 'forget'].includes(action?.action)) boseChoices([]);
+    const error = result.ok ? '' : boseErrorText(result.reason);
     const host = q('audio-bose-host');
     // A later poll can reach the saved address while the one just tried is still wrong.
     const otherHost = result.reason === 'noAnswer' && action?.host && action.host !== result.host && action.host === host.value.trim();
-    const atHost = ['address', 'notFound', 'several'].includes(result.reason) || otherHost;
+    const atHost = ['address', 'notFound'].includes(result.reason) || otherHost;
     const atAddress = result.reason === 'paste';
     boseError = atHost || atAddress || result.reason === 'noAnswer' ? '' : error;
     if (action && action.action !== 'retry') {

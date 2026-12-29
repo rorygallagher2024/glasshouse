@@ -28,7 +28,7 @@ var MAX_BODY = 20000;
 
 var file = '';
 var bar = null;        // the paired soundbar, as lib/bose loads it
-var candidate = null;  // the one being paired: { host, id, sha256, url }
+var candidate = null;  // the one being paired: { host, id, model, sha256, url }
 var pairings = 0;
 var searchedAt = null;
 var silent = false;     // it did not answer when last asked for its status
@@ -89,14 +89,18 @@ function searchAgain() {
   finder.find(null, function (err, speakers) {
     var found = speakers.filter(function (s) { return s.id === lostBar.id; })[0];
     if (!found || bar !== lostBar || found.host === lostBar.host) return;
-    moved(found.host);
+    rememberSpeaker(found);
     ready();
   });
 }
 
-function moved(host) {
-  bar.host = host;
-  if (!bar.keep({host: host})) console.error('Bose: the new address could not be saved.');
+// Reconnect can fill in the model for an older pairing at the same address.
+function rememberSpeaker(speaker) {
+  var model = speaker.pname || bar.model;
+  if (bar.host === speaker.host && bar.model === model) return;
+  bar.host = speaker.host;
+  bar.model = model;
+  if (!bar.keep({host: bar.host, model: model})) console.error('Bose: the soundbar details could not be saved.');
 }
 
 // Whether Bose has refused the sign-in and the TV has not said so yet.
@@ -146,24 +150,28 @@ function connect(host, done) {
   candidate = null;
   findFor(host, function (speakers) {
     if (!speakers.length) return done('notFound');
-    if (speakers.length > 1) return done('several', speakers.map(function (s) { return s.host; }));
+    if (speakers.length > 1) return done('several', speakers.map(function (s) {
+      return {host: s.host, name: s.name || '', pname: s.pname || ''};
+    }));
     bose.fingerprint(speakers[0].host, function (failed, sha256) {
       if (failed) return done('notFound');
       reachPaired(speakers[0], sha256, function (reason) {
         if (reason && reason !== 'login') return done(reason);
-        if (reason) candidate = {host: speakers[0].host, id: speakers[0].id, sha256: sha256, url: login.begin()};
+        if (reason) candidate = {host: speakers[0].host, id: speakers[0].id, model: speakers[0].pname,
+          sha256: sha256, url: login.begin()};
         done(null);
       });
     });
   });
 }
 
-// done(speakers) at an address, or anywhere without one. The paired soundbar's own can be one it has left.
+// A router can give the saved address to another Bose. Reconnect follows the paired ID.
 function findFor(host, done) {
+  var id = bar && host === bar.host ? bar.id : null;
   finder.find(host || null, function (err, speakers) {
-    if (speakers.length || !bar || host !== bar.host) return done(speakers);
+    if (!id || (speakers.length && speakers[0].id === id)) return done(speakers);
     finder.find(null, function (failed, all) {
-      done(all.filter(function (s) { return bar && s.id === bar.id; }));
+      done(all.filter(function (s) { return s.id === id; }));
     });
   });
 }
@@ -176,7 +184,7 @@ function reachPaired(speaker, sha256, done) {
       known.signedOut()) return done('login');
   if (!bose.ready(known)) {
     // The device ID and certificate already match, even without a control token.
-    if (speaker.host !== known.host) moved(speaker.host);
+    rememberSpeaker(speaker);
     return done(null);
   }
   // A socket belongs to the pairing object. Test a new address on its own socket.
@@ -185,7 +193,7 @@ function reachPaired(speaker, sha256, done) {
   retrying(function (next) { bose.volume(probe, next); }, function (err) {
     if (bar !== known) return done('noAnswer');
     if (err) return done(err === 'denied' ? 'login' : 'noAnswer');
-    if (speaker.host !== known.host) moved(speaker.host);
+    rememberSpeaker(speaker);
     ready();
     done(null);
   });
@@ -207,7 +215,7 @@ function retry(done) {
     finder.find(null, function (failed, all) {
       var found = all.filter(function (s) { return s.id === known.id; })[0];
       if (bar !== known) return done(null);
-      if (found && found.host !== known.host) moved(found.host);
+      if (found && found.host !== known.host) rememberSpeaker(found);
       ready();
       done(null);
     });
@@ -226,7 +234,7 @@ function finish(address, done) {
     retrying(function (next) { auth.exchange(tokens.id_token, auth.API_KEY, next); }, function (failed, access) {
       if (failed || !access || typeof access.access_token !== 'string') return done('cloud');
       var paired = {host: chosen.host, id: chosen.id, sha256: chosen.sha256, token: access.access_token,
-        azureRefreshToken: tokens.refresh_token, apiKey: auth.API_KEY, name: ''};
+        azureRefreshToken: tokens.refresh_token, apiKey: auth.API_KEY, name: '', model: chosen.model};
       retrying(function (next) { bose.volume(paired, next); }, function (silent) {
         if (silent) return done('speaker');
         bose.name(paired, function (unnamed, name) {
@@ -260,7 +268,8 @@ function handle(req, res, ctx) {
     function sendStatus(now) {
       ctx.send(res, status, JSON.stringify({ok: !reason, reason: reason || null, list: list || [],
         writable: ctx.writable, paired: !!bar, host: candidate ? candidate.host : bar ? bar.host : '',
-        name: bar && bar.name || '', signedOut: !!(bar && bar.signedOut && bar.signedOut()),
+        name: bar && bar.name || '', model: bar && bar.model || '',
+        signedOut: !!(bar && bar.signedOut && bar.signedOut()),
         renewing: !!(bar && bar.renewing && bar.renewing()), current: now,
         login: candidate ? candidate.url : ''}));
     }

@@ -325,8 +325,10 @@ For a soundbar set up in the Bose app, such as the Soundbar 700. SoundTouch
 models use another protocol and do not work.
 
 1. Choose **Bose** under [**Network soundbar**](#network-soundbar), then **Connect**. The
-   soundbar is found on the network by itself. If it is not, or there is more
-   than one Bose speaker, enter its IP address first.
+   TV looks for speakers over mDNS. If several answer, choose one and press
+   **Connect** again. The list shows the service instance name and the model
+   (`PNAME`) when available, plus the IP address. Choosing a speaker fills in
+   the address. It can also be entered manually.
 2. Choose **Sign in at Bose** and sign in with the account the soundbar is set
    up with. This is Bose's own website: Glasshouse never sees the password.
 3. The sign-in ends on a page that can be blank or show an error. Copy its whole
@@ -340,6 +342,10 @@ password change. The section then asks to connect again, and the
 TV shows a message, once for each sign-in and only between 20 seconds and two
 minutes after a wake. A sign-in is taken to have ended only where Bose refuses
 it, not while Bose cannot be reached.
+
+The model in **Status** comes from the mDNS `PNAME` saved at pairing.
+**Reconnect** can add it to an older pairing. The heading keeps the name
+chosen in the Bose app.
 
 **Status** asks the soundbar as the section opens, every five seconds while it
 shows and at **Refresh**. It tells

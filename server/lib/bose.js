@@ -31,7 +31,7 @@ function load(file, opts) {
     bar.make = 'bose';
     if (!bar.azureRefreshToken) return bar;
     var session = auth.start(file, bar, opts);
-    return {make: 'bose', host: bar.host, id: bar.id, sha256: bar.sha256, name: bar.name,
+    return {make: 'bose', host: bar.host, id: bar.id, sha256: bar.sha256, name: bar.name, model: bar.model,
       accessToken: session.current, onWake: session.onWake, stop: session.stop,
       signedOut: session.signedOut, usable: session.usable, renewing: session.renewing,
       told: session.told, keep: session.keep};

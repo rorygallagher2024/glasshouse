@@ -38,9 +38,9 @@ var pointer = Buffer.concat([util.toBuffer('\x03Bar'), new Uint8Array([192, 12])
   var out = util.allocBuffer(b.length); out[0] = b[0]; out[1] = b[1]; return out;
 }));
 var ptr = record(name(SERVICE), 12, pointer);
-var full = answer([ptr, record(name('Bar.' + SERVICE), 16, txt(['MODEL=x', 'GUID=bar-guid']))]);
+var full = answer([ptr, record(name('Bar.' + SERVICE), 16, txt(['GUID=bar-guid', 'PNAME=Bose Soundbar 700']))]);
 
-assert.deepEqual(finder.parse(full), {id: 'bar-guid', instance: 'Bar.' + SERVICE});
+assert.deepEqual(finder.parse(full), {id: 'bar-guid', instance: 'Bar.' + SERVICE, name: 'Bar', pname: 'Bose Soundbar 700'});
 assert.strictEqual(finder.parse(answer([record(name('Bar._other._tcp.local'), 16, txt(['GUID=x']))])).id, null);
 for (var cut = 0; cut < full.length; cut++) finder.parse(full.slice(0, cut));
 var loop = answer([ptr]);
@@ -71,7 +71,7 @@ try {
   socket.emit('message', full, {address: '192.168.1.8'});
   assert.strictEqual(one.list, null, 'another speaker');
   socket.emit('message', full, {address: '192.168.1.7'});
-  assert.deepEqual(one.list, [{host: '192.168.1.7', id: 'bar-guid'}]);
+  assert.deepEqual(one.list, [{host: '192.168.1.7', id: 'bar-guid', name: 'Bar', pname: 'Bose Soundbar 700'}]);
   assert(closed);
 
   var all = find(null);
@@ -83,9 +83,12 @@ try {
   socket.emit('message', full, {address: '192.168.1.7'});
   socket.emit('message', full, {address: '192.168.1.7'});
   socket.emit('message', full, {address: '203.0.113.7'});
+  // A separate TXT answer still names its owner. No model is required.
+  socket.emit('message', answer([record(name('Cucina.' + SERVICE), 16, txt(['GUID=other']))]), {address: '192.168.1.8'});
   assert.strictEqual(all.list, null);
   clock.tick(3000);
-  assert.strictEqual(all.list.length, 1);
+  assert.strictEqual(all.list.length, 2);
+  assert.deepEqual(all.list[1], {host: '192.168.1.8', id: 'other', name: 'Cucina', pname: ''});
 
   var none = find(null);
   clock.tick(3000);

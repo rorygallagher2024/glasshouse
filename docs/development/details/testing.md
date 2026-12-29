@@ -251,14 +251,7 @@ across restarts, concurrent reads, retry
 delays, rejected grants, redirects and replacement of a pairing. Short writes finish even
 with multibyte names. Interrupted writes and files over 32 KiB leave the
 previous pairing intact. A new address saved after a renewed sign-in could not be
-stored does not stop the renewals. For a live
-read without installing the server, install
-[pybose](https://github.com/cavefire/pybose#quick-start) on a computer with SSH
-access to the TV and run `python3 scripts/bose-pair.py <tv> <soundbar>
-<certificate SHA-256>`. It transfers only a refresh token and client metadata
-for authentication, so a successful read requires renewal on the TV.
-Expect a renewal message followed by the speaker's level and mute state.
-The five temporary files should extract without timestamp warnings.
+stored does not stop the renewals.
 
 `test-boselogin.js` checks the sign-in on Bose's own page: that only the address
 it ends on is taken, for the sign-in started last, and that its code is sent
@@ -268,10 +261,16 @@ never a token, and saves nothing.
 
 `test-bosefind.js` answers the mDNS query with whole, shortened, cut off and
 looping packets, and checks that only the address asked for is taken.
+It checks names and models from TXT records, including a separate answer
+without a model. `test-soundbar-ui.js` checks the speaker list, the address
+filled in by a choice and that polling leaves the list available.
 `test-bosesetup.js` goes through connecting on the Audio tab: no or several
 speakers, a wrong address, no Internet, a soundbar that does not answer, and
-removing it, its status, and a new address. Nothing is saved until the soundbar
-answers. An oversized refresh token leaves the old pairing active and its file
+removing it, its status, and a new address. It checks that the model is saved
+separately from the speaker name and added to an older pairing on reconnect.
+If another Bose takes the saved address, Reconnect finds the paired speaker by ID
+or reports it missing without starting a new sign-in. Nothing is saved until the
+soundbar answers. An oversized refresh token leaves the old pairing active and its file
 unchanged. A timeout keeps the previous address. With renewal pending, a
 verified new address is saved. Reconnect and Refresh request renewal immediately,
 while polling leaves the retry schedule alone. A rejected

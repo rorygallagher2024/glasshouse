@@ -5373,7 +5373,7 @@
  "audio.bose.paste": {"from": "After signing in, copy the whole address of the page it ends on, even if it shows an error, and paste it here:", "text": "Po zalogowaniu skopiuj cały adres ostatniej strony, nawet jeśli pokazuje błąd, i wklej go tutaj:"},
  "audio.bose.finish": {"from": "Finish", "text": "Zakończ"},
  "audio.bose.signedOut": {"from": "Bose has ended the sign-in. Connect again to sign in.", "text": "Bose zakończyło sesję. Połącz ponownie, aby się zalogować."},
- "audio.bose.several": {"from": "More than one Bose speaker was found ({list}). Enter the address of the soundbar.", "text": "Znaleziono więcej niż jeden głośnik Bose ({list}). Wpisz adres soundbara."},
+ "audio.bose.several": {"from": "Choose a Bose speaker", "text": "Wybierz głośnik Bose"},
  "audio.bose.badPaste": {"from": "This is not the address the sign-in ended on. It starts with {start}", "text": "To nie jest adres, na którym zakończyło się logowanie. Zaczyna się od {start}"},
  "audio.bose.expired": {"from": "This sign-in can no longer be used. Connect again.", "text": "Tego logowania nie można już użyć. Połącz ponownie."},
  "audio.bose.cloud": {"from": "The TV could not reach Bose. Check its Internet connection and try again.", "text": "Telewizor nie mógł połączyć się z Bose. Sprawdź połączenie z internetem i spróbuj ponownie."},

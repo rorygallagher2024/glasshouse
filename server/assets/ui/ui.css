@@ -3270,6 +3270,9 @@ button.log-row:focus-visible{outline-offset:-2px}
 #audio-bose-link{justify-self:start;text-decoration:none}
 #audio-bar-host,#audio-sonos-host,#audio-bose-host,#audio-bose-address{min-width:0;width:100%;padding:9px 12px;font:inherit;color:var(--w100);background:var(--bg);border:1px solid var(--edge);border-radius:var(--r-sm)}
 #audio-system input[aria-invalid="true"]{border-color:var(--red)}
+#audio-bose-model{min-width:0;overflow-wrap:anywhere;text-align:end}
+#audio-bose-choices{min-width:0}
+#audio-bose-picker{display:block;width:100%;margin-top:8px;text-overflow:ellipsis}
 .soundbar-connect .err-note{margin:0}
 .soundbar-actions{margin-top:4px}
 .soundbar-actions .pill,.soundbar-head .pill{min-width:0;padding-inline:16px;min-height:36px}

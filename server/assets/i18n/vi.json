@@ -5220,7 +5220,7 @@
  "audio.bose.paste": {"from": "After signing in, copy the whole address of the page it ends on, even if it shows an error, and paste it here:", "text": "Sau khi đăng nhập, hãy sao chép toàn bộ địa chỉ của trang cuối cùng, kể cả khi trang báo lỗi, rồi dán vào đây:"},
  "audio.bose.finish": {"from": "Finish", "text": "Hoàn tất"},
  "audio.bose.signedOut": {"from": "Bose has ended the sign-in. Connect again to sign in.", "text": "Bose đã kết thúc phiên đăng nhập. Hãy kết nối lại để đăng nhập."},
- "audio.bose.several": {"from": "More than one Bose speaker was found ({list}). Enter the address of the soundbar.", "text": "Tìm thấy nhiều loa Bose ({list}). Hãy nhập địa chỉ của loa thanh."},
+ "audio.bose.several": {"from": "Choose a Bose speaker", "text": "Chọn loa Bose"},
  "audio.bose.badPaste": {"from": "This is not the address the sign-in ended on. It starts with {start}", "text": "Đây không phải địa chỉ mà việc đăng nhập kết thúc. Địa chỉ đó bắt đầu bằng {start}"},
  "audio.bose.expired": {"from": "This sign-in can no longer be used. Connect again.", "text": "Không thể dùng lần đăng nhập này nữa. Hãy kết nối lại."},
  "audio.bose.cloud": {"from": "The TV could not reach Bose. Check its Internet connection and try again.", "text": "TV không thể kết nối tới Bose. Hãy kiểm tra kết nối Internet rồi thử lại."},

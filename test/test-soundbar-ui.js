@@ -101,24 +101,45 @@ assert.strictEqual(poll, context.boseReadAgain);
 element('audio-system').open = false;
 visibility();
 assert(!poll);
-// The poll reports the saved soundbar, not the address that just failed.
+// Choose one of several speakers before signing in.
 var host = element('audio-bose-host');
-host.value = '192.168.1.77';
+var picker = element('audio-bose-picker');
+picker.options = [{}];
+picker.add = function (option) { this.options.push(option); };
+context.Option = function (text, value) { this.text = text; this.value = value; };
+var speakers = [{name: 'Sala', pname: 'Bose Soundbar 700', host: '192.168.1.77'},
+  {name: 'Sala', pname: '', host: '192.168.1.8'}, {host: '192.168.1.9'}];
 element('audio-bose-link').removeAttribute = function () {};
 element('audio-system').open = true;
 context.api = function (url) { return url; };
 context.fetch = function (url, opts) {
   return {json: function () {
+    if (opts.method && !JSON.parse(opts.body).host) {
+      return {ok: false, reason: 'several', list: speakers, writable: true, host: ''};
+    }
     return {ok: !opts.method, reason: opts.method ? 'noAnswer' : null,
-      writable: true, paired: true, host: '192.168.1.6',
+      writable: true, paired: true, host: '192.168.1.6', name: 'Sala', model: 'Bose Soundbar 700',
       current: {state: opts.method ? 'noAnswer' : 'connected'}};
   }};
 };
-request({action: 'connect', host: host.value}).then(function () {
+request({action: 'connect', host: ''}).then(function () {
+  assert.strictEqual(element('audio-bose-choices').hidden, false);
+  assert.strictEqual(host['aria-invalid'], 'false');
+  assert.strictEqual(picker.options[1].text, 'Sala — Bose Soundbar 700 (192.168.1.77)');
+  assert.strictEqual(picker.options[2].text, 'Sala (192.168.1.8)');
+  assert.strictEqual(picker.options[3].text, '192.168.1.9');
+  context.boseChoose(picker.options[1].value);
+  assert.strictEqual(host.value, '192.168.1.77');
+  return request({action: 'connect', host: host.value});
+}).then(function () {
+  // The poll reports the saved soundbar, not the address that just failed.
   assert.strictEqual(host['aria-invalid'], 'true');
   return context.boseReadAgain();
 }).then(function () {
   assert.strictEqual(element('audio-bose-answer').textContent, 'Connected');
+  assert.strictEqual(element('audio-bose-name').textContent, 'Sala');
+  assert.strictEqual(element('audio-bose-model').textContent, 'Bose Soundbar 700');
+  assert.strictEqual(picker.options.length, 4, 'polling preserves the choices');
   assert.strictEqual(host.value, '192.168.1.77');
   assert.strictEqual(host['aria-invalid'], 'true');
   assert.strictEqual(element('audio-bose-host-error').textContent, 'Not answering');

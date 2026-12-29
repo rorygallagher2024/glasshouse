@@ -5355,7 +5355,7 @@
  "audio.bose.paste": {"from": "After signing in, copy the whole address of the page it ends on, even if it shows an error, and paste it here:", "text": "Kopioi kirjautumisen jälkeen viimeisen sivun koko osoite, vaikka sivu näyttäisi virheen, ja liitä se tähän:"},
  "audio.bose.finish": {"from": "Finish", "text": "Valmis"},
  "audio.bose.signedOut": {"from": "Bose has ended the sign-in. Connect again to sign in.", "text": "Bose on päättänyt kirjautumisen. Kirjaudu yhdistämällä uudelleen."},
- "audio.bose.several": {"from": "More than one Bose speaker was found ({list}). Enter the address of the soundbar.", "text": "Löytyi useampi kuin yksi Bose-kaiutin ({list}). Anna soundbarin osoite."},
+ "audio.bose.several": {"from": "Choose a Bose speaker", "text": "Valitse Bose-kaiutin"},
  "audio.bose.badPaste": {"from": "This is not the address the sign-in ended on. It starts with {start}", "text": "Tämä ei ole osoite, johon kirjautuminen päättyi. Se alkaa {start}"},
  "audio.bose.expired": {"from": "This sign-in can no longer be used. Connect again.", "text": "Tätä kirjautumista ei voi enää käyttää. Yhdistä uudelleen."},
  "audio.bose.cloud": {"from": "The TV could not reach Bose. Check its Internet connection and try again.", "text": "TV ei saanut yhteyttä Boseen. Tarkista internetyhteys ja yritä uudelleen."},

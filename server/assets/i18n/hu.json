@@ -5379,7 +5379,7 @@
  "audio.bose.paste": {"from": "After signing in, copy the whole address of the page it ends on, even if it shows an error, and paste it here:", "text": "Bejelentkezés után másolja ki az utolsó oldal teljes címét, még ha hibát mutat is, és illessze be ide:"},
  "audio.bose.finish": {"from": "Finish", "text": "Befejezés"},
  "audio.bose.signedOut": {"from": "Bose has ended the sign-in. Connect again to sign in.", "text": "A Bose megszüntette a bejelentkezést. A bejelentkezéshez csatlakoztassa újra."},
- "audio.bose.several": {"from": "More than one Bose speaker was found ({list}). Enter the address of the soundbar.", "text": "Több Bose hangszóró található ({list}). Adja meg a hangprojektor címét."},
+ "audio.bose.several": {"from": "Choose a Bose speaker", "text": "Válassz Bose hangszórót"},
  "audio.bose.badPaste": {"from": "This is not the address the sign-in ended on. It starts with {start}", "text": "Ez nem az a cím, ahol a bejelentkezés véget ért. Így kezdődik: {start}"},
  "audio.bose.expired": {"from": "This sign-in can no longer be used. Connect again.", "text": "Ez a bejelentkezés már nem használható. Csatlakoztassa újra."},
  "audio.bose.cloud": {"from": "The TV could not reach Bose. Check its Internet connection and try again.", "text": "A TV nem érte el a Bose-t. Ellenőrizze az internetkapcsolatot, és próbálja újra."},

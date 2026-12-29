@@ -58,7 +58,7 @@ function readName(packet, offset) {
   return null;
 }
 
-// What an answer says of the service: { id } its GUID, or { instance } to ask for it by.
+// The TXT owner gives the user-assigned name even when the PTR came separately.
 function parse(packet) {
   var found = {id: null, instance: null};
   if (packet.length < 12 || !(packet[2] & 128)) return found;
@@ -83,11 +83,18 @@ function parse(packet) {
       var instance = readName(packet, start);
       if (instance) found.instance = instance.name;
     } else if (type === TYPE_TXT && owner.slice(-SERVICE.length - 1) === '.' + SERVICE) {
+      var id = null, pname = '';
       while (start < end) {
         var text = packet.toString('utf8', start + 1, Math.min(end, start + 1 + packet[start]));
         var guid = /^GUID=([\w-]{1,128})$/i.exec(text);
-        if (guid) found.id = guid[1];
+        if (guid) id = guid[1];
+        if (/^PNAME=/i.test(text)) pname = text.slice(6).trim();
         start += 1 + packet[start];
+      }
+      if (id) {
+        found.id = id;
+        found.name = name.name.slice(0, -SERVICE.length - 1).trim();
+        found.pname = pname;
       }
     }
   }
@@ -95,7 +102,7 @@ function parse(packet) {
 }
 
 /*
- * done(null, [{ host, id }]) with the speakers that answered, none among them.
+ * done(null, [{ host, id, name, pname }]) with the speakers that answered, none among them.
  * With a host, only that one, as soon as it answers; it is asked directly too,
  * as some networks do not pass multicast on.
  */
@@ -124,7 +131,7 @@ function find(host, done) {
     // The TXT record usually comes along with the name. Where it does not, it is asked for.
     if (!found.id) return found.instance && send(question(found.instance, TYPE_TXT), from.address);
     if (speakers.some(function (s) { return s.id === found.id; })) return;
-    speakers.push({host: from.address, id: found.id});
+    speakers.push({host: from.address, id: found.id, name: found.name, pname: found.pname});
     if (host) finish();
   });
   socket.bind(0, function () {

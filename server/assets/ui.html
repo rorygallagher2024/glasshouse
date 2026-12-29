@@ -919,7 +919,7 @@
         <section class="soundbar-group" id="audio-bose-readings" aria-labelledby="audio-bose-state" hidden>
           <h3 id="audio-bose-state" data-t="audio.bose.status">Status</h3>
           <div class="soundbar-row"><span data-t="audio.bose.bar">Soundbar</span><b id="audio-bose-answer"></b></div>
-          <div class="soundbar-row"><span data-t="ctl.volume">Volume</span><b id="audio-bose-level"></b></div>
+          <div class="soundbar-row"><span data-t="metrics.sys.model">Model</span><b id="audio-bose-model" translate="no"></b></div>
           <div class="soundbar-row"><span data-t="audio.bose.control">Volume set over</span><b id="audio-bose-control"></b></div>
           <div class="soundbar-row"><span data-t="audio.bose.signIn">Sign-in</span><b id="audio-bose-signin"></b></div>
         </section>
@@ -927,8 +927,14 @@
           <h3 id="audio-bose-connection" data-t="ctl.pointer.transport">Connection</h3>
           <p class="sub" data-t="audio.bose.about">Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.</p>
           <form class="soundbar-connect" onsubmit="event.preventDefault(); boseConnect()">
+            <label id="audio-bose-choices" for="audio-bose-picker" hidden>
+              <span data-t="audio.bose.several">Choose a Bose speaker</span>
+              <select id="audio-bose-picker" class="pill-sel" translate="no" onchange="boseChoose(this.value)">
+                <option value="">—</option>
+              </select>
+            </label>
             <label for="audio-bose-host" data-t="audio.bar.address">Soundbar IP address</label>
-            <input id="audio-bose-host" type="text" inputmode="decimal" autocomplete="off" maxlength="15" placeholder="Found automatically" data-t-placeholder="audio.bose.auto" aria-describedby="audio-bose-host-error" oninput="soundbarFieldError(this.id, '')">
+            <input id="audio-bose-host" type="text" inputmode="decimal" autocomplete="off" maxlength="15" placeholder="Found automatically" data-t-placeholder="audio.bose.auto" aria-describedby="audio-bose-host-error" oninput="q('audio-bose-picker').value = ''; soundbarFieldError(this.id, '')">
             <p class="err-note" id="audio-bose-host-error" role="alert" hidden></p>
             <div class="soundbar-actions">
               <button type="submit" class="pill good" id="audio-bose-connect" disabled data-t="audio.bt.connect">Connect</button>
