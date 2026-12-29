@@ -534,12 +534,16 @@ var lgSettingsModule = null;
 /** @type {typeof import('./apphosts')} */
 var appHostsModule = null;
 var lastPrivacyCheck = 0;
+var privacyGeneration = 0;
+var privacyInFlight = null;
 var consentGroups = null;
 var consentMapFound = false;
 
 function clearCache() {
   cachedPrivacy = null;
   cachedAdBlockActive = null;
+  privacyGeneration++;
+  privacyInFlight = null;
 }
 
 function syncAppHosts() {
@@ -1657,96 +1661,130 @@ function readMicSwitch(cb, ps) {
  * 15 hours after boot, yet one status query started it and it ran, idle,
  * until stopped. livePlus is null where the TV has no such setting.
  */
-function acrSwitch(acr, consent, daemons, cb) {
-  acr.running = (daemons || []).some(function (d) { return d.name === 'acr2' && d.running; });
-  var flags = consent ? (consent.known || []).concat(consent.other || []) : [];
-  acrConsentKeys(function (keys) {
-    acr.consents = flags.filter(function (f) { return keys.indexOf(f.key) !== -1; })
-      .map(function (f) { return { key: f.key, label: f.label || f.key, on: !!f.enabled }; });
-    luna('com.webos.settingsservice/getSystemSettings', { category: 'option', keys: ['livePlus'] }, function (r) {
-      var v = r && r.settings && r.settings.livePlus;
-      acr.livePlus = v === undefined || v === null ? null : String(v).toLowerCase() === 'on';
-      acr.consentOn = acr.livePlus === true || acr.consents.some(function (c) { return c.on; });
-      cb();
-    });
-  });
-}
-
 function collectPrivacy(cb) {
   var now = Date.now();
   if (cachedPrivacy && (now - lastPrivacyCheck < 20000)) return cb(cachedPrivacy);
+  if (privacyInFlight && privacyInFlight.gen === privacyGeneration) {
+    privacyInFlight.cbs.push(cb);
+    return;
+  }
+  var gen = privacyGeneration;
+  var batch = { gen: gen, cbs: [cb] };
+  privacyInFlight = batch;
 
   var out = { ok: true, consent: readConsentFlags(), consentWritable: config.allowControl,
               consentGroups: CONSENT_GROUPS };
+  var lunaFn = lunaCached || function (uri, params, ttl, done) { luna(uri, params, done); };
+  var got = {
+    daemons: null, acrIdle: false, adIdle: false,
+    elnRes: null, acrRes: null, capRes: null, adRes: null, lmtSetting: undefined,
+    acrKeys: null, livePlusRes: null, mic: null, lgSettings: null
+  };
+  // 5 independent top-level branches: daemons (+ its ps-dependent calls),
+  // eulaInfoNetwork, acrConsentKeys, livePlus, lgSettings.
+  var pending = 5;
+  function partDone() {
+    if (--pending > 0) return;
+    finish();
+  }
+
+  function finish() {
+    var eln = got.elnRes && got.elnRes.settings && got.elnRes.settings.eulaInfoNetwork;
+    if (eln && Array.isArray(eln.eulaList)) annotateConsent(out.consent, eln);
+
+    out.daemons = got.daemons;
+    var acr = got.acrRes;
+    var cap = got.capRes;
+    out.acr = {
+      label: msg('srv.privacy.acr', 'Screen content recognition'),
+      detail: msg('srv.privacy.acr.detail', 'LG\u2019s ACR captures what is on screen, from apps and HDMI alike, to work out what you watch and target ads at you.'),
+      active: !!(acr && acr.ACRSolutionStatus),
+      capturing: !!(cap && cap.status && cap.status !== 'stopped'),
+      captureState: got.acrIdle ? 'stopped' : (cap && cap.status) ? cap.status : 'unknown'
+    };
+    if (got.acrIdle) out.acr.stopped = true;
+    out.acr.running = (got.daemons || []).some(function (d) { return d.name === 'acr2' && d.running; });
+    var flags = out.consent ? (out.consent.known || []).concat(out.consent.other || []) : [];
+    out.acr.consents = flags.filter(function (f) { return got.acrKeys.indexOf(f.key) !== -1; })
+      .map(function (f) { return { key: f.key, label: f.label || f.key, on: !!f.enabled }; });
+    var lp = got.livePlusRes && got.livePlusRes.settings && got.livePlusRes.settings.livePlus;
+    out.acr.livePlus = lp === undefined || lp === null ? null : String(lp).toLowerCase() === 'on';
+    out.acr.consentOn = out.acr.livePlus === true || out.acr.consents.some(function (c) { return c.on; });
+
+    var ad = got.adRes;
+    var adOk = !!(ad && ad.returnValue !== false && ad.IFA !== undefined);
+    var id = (adOk && ad.IFA) ? String(ad.IFA) : null;
+    out.advertisingId = {
+      available: adOk,
+      label: msg('srv.privacy.adid', 'Advertising identifier'),
+      detail: msg('srv.privacy.adid.detail', 'A unique ID your TV hands to advertisers so they can target ads at you. Resetting it breaks the link to your past activity.'),
+      present: !!id,
+      limitTracking: !!(ad && String(ad.LMT).toLowerCase() === 'on'),
+      lmtKnown: adOk,
+      limitTrackingLabel: msg('srv.privacy.lmt', 'Limit ad tracking'),
+      limitTrackingDetail: msg('srv.privacy.lmt.detail', 'When on, apps are asked not to use this ID to profile you.')
+    };
+    if (got.adIdle) {
+      out.advertisingId.stopped = true;
+      if (got.lmtSetting !== null && got.lmtSetting !== undefined) {
+        out.advertisingId.limitTracking = got.lmtSetting;
+        out.advertisingId.lmtKnown = true;
+      }
+    }
+
+    out.adblock = {
+      enabled: isAdBlockActive(),
+      mode: adBlockMode(),
+      count: ownBlockList('full').length,
+      adCount: adBlockAds().length,
+      platform: adBlockPlatform(),
+      custom: customSummary()
+    };
+    if (got.mic) out.microphone = got.mic;
+    out.lgSettings = got.lgSettings;
+    out.simple = simpleSummary(out);
+    if (gen === privacyGeneration) {
+      cachedPrivacy = out;
+      lastPrivacyCheck = Date.now();
+    }
+    if (privacyInFlight === batch) privacyInFlight = null;
+    for (var i = 0; i < batch.cbs.length; i++) batch.cbs[i](out);
+  }
 
   runningDaemons(function (daemons, ps) {
-    out.daemons = daemons;
-    var acrIdle = wouldStart('com.webos.service.acr', ps);
-    var adIdle = wouldStart('com.webos.service.admanager', ps);
-    var lunaFn = lunaCached || luna;
-    lunaFn('com.webos.settingsservice/getSystemSettings', { keys: ['eulaInfoNetwork'] }, 60000,
-           function (elnRes) {
-      var eln = elnRes && elnRes.settings && elnRes.settings.eulaInfoNetwork;
-      if (eln && Array.isArray(eln.eulaList)) annotateConsent(out.consent, eln);
-      askIfRunning(acrIdle, 'com.webos.service.acr/getACRSolutionStatus', function (acr) {
-        out.acr = {
-          label: msg('srv.privacy.acr', 'Screen content recognition'),
-          detail: msg('srv.privacy.acr.detail', 'LG\u2019s ACR captures what is on screen, from apps and HDMI alike, to work out what you watch and target ads at you.'),
-          active: !!(acr && acr.ACRSolutionStatus)
-        };
-        if (acrIdle) out.acr.stopped = true;
-        askIfRunning(acrIdle, 'com.webos.service.acr/getVideoCaptureStatus', function (cap) {
-          out.acr.capturing = !!(cap && cap.status && cap.status !== 'stopped');
-          out.acr.captureState = acrIdle ? 'stopped' : (cap && cap.status) ? cap.status : 'unknown';
-          askIfRunning(adIdle, 'com.webos.service.admanager/getAdid', function (ad) {
-            var adOk = !!(ad && ad.returnValue !== false && ad.IFA !== undefined);
-            var id = (adOk && ad.IFA) ? String(ad.IFA) : null;
-            out.advertisingId = {
-              available: adOk,
-              label: msg('srv.privacy.adid', 'Advertising identifier'),
-              detail: msg('srv.privacy.adid.detail', 'A unique ID your TV hands to advertisers so they can target ads at you. Resetting it breaks the link to your past activity.'),
-              present: !!id,
-              limitTracking: !!(ad && String(ad.LMT).toLowerCase() === 'on'),
-              lmtKnown: adOk,
-              limitTrackingLabel: msg('srv.privacy.lmt', 'Limit ad tracking'),
-              limitTrackingDetail: msg('srv.privacy.lmt.detail', 'When on, apps are asked not to use this ID to profile you.')
-            };
-            out.adblock = {
-              enabled: isAdBlockActive(),
-              mode: adBlockMode(),
-              count: ownBlockList('full').length,
-              adCount: adBlockAds().length,
-              platform: adBlockPlatform(),
-              custom: customSummary()
-            };
-            // With the ad service stopped, Limit ad tracking is read from the
-            // TV's setting, which the service reads when it starts.
-            var lmt = adIdle ? readLmt : function (done) { done(undefined); };
-            lmt(function (setting) {
-              if (adIdle) {
-                out.advertisingId.stopped = true;
-                if (setting !== null) {
-                  out.advertisingId.limitTracking = setting;
-                  out.advertisingId.lmtKnown = true;
-                }
-              }
-              acrSwitch(out.acr, out.consent, daemons, function () {
-                readMicSwitch(function (mic) {
-                  if (mic) out.microphone = mic;
-                  lgSettingsModule.collect(['promotions', 'uploads', 'hbbtv'], function (ls) {
-                    out.lgSettings = ls.rows;
-                    out.simple = simpleSummary(out);
-                    cachedPrivacy = out;
-                    lastPrivacyCheck = Date.now();
-                    cb(out);
-                  });
-                }, ps);
-              });
-            });
-          });
-        });
-      });
+    got.daemons = daemons;
+    got.acrIdle = wouldStart('com.webos.service.acr', ps);
+    got.adIdle = wouldStart('com.webos.service.admanager', ps);
+    var psSub = 4;
+    function subDone() { if (--psSub === 0) partDone(); }
+
+    askIfRunning(got.acrIdle, 'com.webos.service.acr/getACRSolutionStatus', function (r) {
+      got.acrRes = r;
+      subDone();
     });
+    askIfRunning(got.acrIdle, 'com.webos.service.acr/getVideoCaptureStatus', function (r) {
+      got.capRes = r;
+      subDone();
+    });
+    if (got.adIdle) {
+      readLmt(function (setting) { got.lmtSetting = setting; subDone(); });
+    } else {
+      askIfRunning(false, 'com.webos.service.admanager/getAdid', function (r) { got.adRes = r; subDone(); });
+    }
+    readMicSwitch(function (mic) { got.mic = mic; subDone(); }, ps);
+  });
+
+  lunaFn('com.webos.settingsservice/getSystemSettings', { keys: ['eulaInfoNetwork'] }, 60000,
+         function (elnRes) { got.elnRes = elnRes; partDone(); });
+
+  acrConsentKeys(function (keys) { got.acrKeys = keys; partDone(); });
+
+  luna('com.webos.settingsservice/getSystemSettings', { category: 'option', keys: ['livePlus'] },
+       function (r) { got.livePlusRes = r; partDone(); });
+
+  lgSettingsModule.collect(['promotions', 'uploads', 'hbbtv'], function (ls) {
+    got.lgSettings = ls.rows;
+    partDone();
   });
 }
 

@@ -1148,27 +1148,34 @@ function collect(section, cb, ttl, descTtl, only) {
   var colourSystem = null;
   var codes = null;
   var appId = null;
-  var i = 0;
-  if (rows.some(function (r) { return r.perApp; })) foregroundApp(ttl, function (id) { appId = id; next(); });
-  else next();
-  function next() {
-    if (!only && i >= stores.length && sections.indexOf('picture') !== -1 && codes === null) {
+  if (rows.some(function (r) { return r.perApp; })) foregroundApp(ttl, function (id) { appId = id; startStores(); });
+  else startStores();
+
+  function startStores() {
+    if (!stores.length) return afterStores();
+    var remaining = stores.length;
+    stores.forEach(function (store) {
+      readStore(store, function () {
+        if (--remaining === 0) afterStores();
+      });
+    });
+  }
+
+  function afterStores() {
+    if (!only && sections.indexOf('picture') !== -1 && codes === null) {
       // A code value method's points are listed for the mastering level.
       var method = values.picture && values.picture.whiteBalanceMethod;
       if (WB_POINTS[method] && WB_POINTS[method].code) {
-        return codeLevels(WB_POINTS[method], ttl, function (list) { codes = list || false; next(); });
+        return codeLevels(WB_POINTS[method], ttl, function (list) { codes = list || false; afterStores(); });
       }
     }
-    if (i >= stores.length) {
-      // Video Range kept for each colour system needs the one on screen.
-      var split = rows.some(function (r) {
-        var v = (values[storeOf(r)] || {})[r.key];
-        return r.perColourSystem && v && typeof v === 'object';
-      });
-      if (!split) return finish();
-      return colourSystemNow(ttl, function (cs) { colourSystem = cs; finish(); });
-    }
-    readStore();
+    // Video Range kept for each colour system needs the one on screen.
+    var split = rows.some(function (r) {
+      var v = (values[storeOf(r)] || {})[r.key];
+      return r.perColourSystem && v && typeof v === 'object';
+    });
+    if (!split) return finish();
+    return colourSystemNow(ttl, function (cs) { colourSystem = cs; finish(); });
   }
 
   function finish() {
@@ -1205,12 +1212,11 @@ function collect(section, cb, ttl, descTtl, only) {
     enrichSoundOutput(out, function () { cb({ ok: true, rows: out, dimensions: dims }); });
   }
 
-  function readStore() {
-    var store = stores[i++];
+  function readStore(store, done) {
     var own = rows.filter(function (r) { return storeOf(r) === store; });
     var cat = own[0].category;
     var perApp = own[0].perApp;
-    if (perApp && !appId) return next();
+    if (perApp && !appId) return done();
     // LG's own Settings app asks for a perApp key by name, with the app; a
     // key the TV lacks fails the call but leaves the others in its answer.
     var ask = perApp ? { category: cat, app_id: appId, keys: own.map(function (r) { return r.key; }) } : { category: cat };
@@ -1219,8 +1225,8 @@ function collect(section, cb, ttl, descTtl, only) {
       if (res && res.dimension && !perApp) dims[cat] = res.dimension;
       var keys = own.map(function (r) { return r.key; })
                     .filter(function (k) { return values[store][k] !== undefined; });
-      if (!keys.length) return next();
-      if (cat !== 'sound' || perApp) return describeStore(store, cat, perApp, keys);
+      if (!keys.length) return done();
+      if (cat !== 'sound' || perApp) return maybeDescribe(store, cat, perApp, own, keys, done);
       // The sound category read whole can lag a change: a G5 on webOS 10.3
       // reported Digital Sound Output as auto there and passThrough when the
       // key was named. Only keys the whole read returned are named, so no TV
@@ -1228,21 +1234,29 @@ function collect(section, cb, ttl, descTtl, only) {
       lunaCached('com.webos.service.settings/getSystemSettings', { category: cat, keys: keys }, ttl, function (now) {
         var current = (now && now.returnValue !== false && now.settings) || {};
         keys.forEach(function (k) { if (current[k] !== undefined) values[store][k] = current[k]; });
-        describeStore(store, cat, perApp, keys);
+        maybeDescribe(store, cat, perApp, own, keys, done);
       });
     });
   }
 
+  function maybeDescribe(store, cat, perApp, own, keys, done) {
+    var present = own.filter(function (r) { return values[store][r.key] !== undefined; });
+    var needsDesc = (store === 'picture' && sections.indexOf('picture') !== -1) ||
+      present.some(function (r) { return r.hideable || r.greyable || r.choices || r.type === 'number'; });
+    if (!needsDesc) return done();
+    describeStore(store, cat, perApp, keys, done);
+  }
+
   // The values a choice or number may take on this TV, and whether it can
   // be changed now, which follows the input on screen.
-  function describeStore(store, cat, perApp, keys) {
+  function describeStore(store, cat, perApp, keys, done) {
     var describeAsk = { category: cat, keys: keys };
     if (perApp) describeAsk.app_id = appId;
     lunaCached('com.webos.service.settings/getSystemSettingDesc', describeAsk, descTtl, function (d) {
       descs[store] = {};
       ((d && d.results) || []).forEach(function (x) { descs[store][x.key] = describe(x); });
-      if (store !== 'picture' || only) return next();
-      readFactory(keys);
+      if (store !== 'picture' || only) return done();
+      readFactory(keys, done);
     });
   }
 
@@ -1253,15 +1267,15 @@ function collect(section, cb, ttl, descTtl, only) {
    * default for come back in errorKey, with returnValue false and the others
    * still in settings, so the answer is used whatever returnValue says.
    */
-  function readFactory(keys) {
+  function readFactory(keys, done) {
     var own = keys.filter(function (k) {
       return ROWS.some(function (r) { return r.key === k && r.section === 'picture' && r.modified && !r.perApp; });
     });
-    if (!own.length) return next();
+    if (!own.length) return done();
     lunaCached('com.webos.service.settings/getSystemSettingFactoryValue', { category: 'picture', keys: own }, descTtl, function (f) {
       var got = f && f.settings && typeof f.settings === 'object' ? f.settings : {};
       own.forEach(function (k) { if (got[k] !== undefined) factory[k] = got[k]; });
-      next();
+      done();
     });
   }
 }
