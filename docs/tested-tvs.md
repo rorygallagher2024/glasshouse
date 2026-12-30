@@ -6,10 +6,11 @@ Glasshouse has been tried on more than 130 TV models, from 2015 to 2026. Any roo
 
 <div class="tv-list" markdown>
 
-??? tvs "**2026** C6, G6, MRGB87, NU80, QNED72, QNED84"
+??? tvs "**2026** B6, C6, G6, MRGB87, NU80, QNED72, QNED84"
 
     | Model | webOS | Firmware | Notes |
     | :---- | :---- | :------- | :---- |
+    | OLED65B6EUA | 11.2.0 | 43.21.88 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3076) |
     | OLED55C61LA | 11.2.0 | 43.21.79 | Rooted with DualBro. |
     | OLED55C6PSA | 11.2.0 | 43.22.54 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3025) |
     | OLED65C6AUA | 11.2.0 | 43.22.38 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3016) |
