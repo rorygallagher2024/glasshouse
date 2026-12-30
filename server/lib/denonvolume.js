@@ -12,8 +12,8 @@ var children = require('./children');
 var fs = require('fs');
 
 var STATUS_PATH = '/goform/formMainZone_MainZoneXmlStatusLite.xml';
-var FIRST_MS = 150;
-var READ_MS = 250;
+var FIRST_MS = 0;
+var READ_MS = 10;
 var SETTLE_MS = 1200;
 var KEY_CAUSE = /^(volume|mute|unmute)/i;
 var execFile = children.execFile;

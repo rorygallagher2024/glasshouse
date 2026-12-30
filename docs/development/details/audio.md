@@ -84,7 +84,7 @@ When the Linux reader can see key releases, rapid taps on **+** or **−** wait 
 
 #### With a Denon receiver
 
-Where the TV has no CEC log or monitor and no Sonos is connected, the Audio tab offers the receiver's local IP address or hostname as a volume source. Glasshouse accepts the address only after `formMainZone_MainZoneXmlStatusLite.xml` answers on HTTP port 8080. While ARC is active it reads the main-zone `MasterVolume` value, adds 80 to turn Denon's dB value into the 0–100 display level, and reads `Mute` with it. Volume-key messages make it read again until the level settles. The TV must still send the buttons to the receiver over CEC; this source reads the level but does not control it. The connection is stored in the settings backup as `denon.host`.
+Where the TV has no CEC log or monitor and no Sonos is connected, the Audio tab offers the receiver's local IP address or hostname as a volume source. Glasshouse accepts the address only after `formMainZone_MainZoneXmlStatusLite.xml` answers on HTTP port 8080. While ARC is active it reads the main-zone `MasterVolume` value, adds 80 to turn Denon's dB value into the 0–100 display level, and reads `Mute` with it. A volume-key message starts another read immediately, then keeps reading every 10 milliseconds after each completed request until 1.2 seconds after the last key. Only one request runs at a time. The TV must still send the buttons to the receiver over CEC; this source reads the level but does not control it. The connection is stored in the settings backup as `denon.host`.
 
 #### With a Sonos soundbar
 
