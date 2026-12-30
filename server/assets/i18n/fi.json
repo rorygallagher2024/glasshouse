@@ -904,6 +904,8 @@
  "home.animTheme.silver": {"from": "Silver", "text": "Hopea"},
  "home.animTheme.sunset": {"from": "Sunset", "text": "Auringonlasku"},
  "home.appCards": {"from": "Apps as cards", "text": "Sovellukset kortteina"},
+ "home.squareChannels": {"from": "IPTV channels as square icons", "text": "IPTV-kanavat neliömäisinä kuvakkeina"},
+ "home.squareChannelsDesc": {"from": "Shows IPTV and radio channels as square icons with their names below, like apps, rather than cards with what is on now and next.", "text": "Näyttää IPTV- ja radiokanavat neliömäisinä kuvakkeina ja nimet niiden alla sovellusten tapaan sen sijaan, että ne näkyisivät kortteina, joissa on nyt ja seuraavaksi ohjelmassa oleva."},
  "home.appIconFillDesc": {"text": "Näyttää sovelluskuvakkeet reunasta reunaan ilman väliä. Ei käytössä, kun sovellukset näytetään kortteina.", "from": "Shows app icons edge to edge, with no space around them. Not used with Apps as cards."},
  "home.appIconFill": {"text": "Kuvakkeet täyttävät ruudun", "from": "App icons fill the tile"},
  "home.appCardsDesc": {"from": "Wide black cards with a logo on each, rather than square icons. To add or change an app’s logo, click its card under Rows and tiles; an app without one shows its own icon on the card.", "text": "Leveät mustat kortit, joissa kussakin on logo, neliön muotoisten kuvakkeiden sijaan. Lisätäksesi tai vaihtaaksesi sovelluksen logon napsauta sen korttia kohdassa Rivit ja ruudut; sovellus, jolla ei ole logoa, näyttää kortilla oman kuvakkeensa."},

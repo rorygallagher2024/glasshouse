@@ -4100,6 +4100,14 @@
     "text": "Aplikacije kao kartice",
     "from": "Apps as cards"
   },
+  "home.squareChannels": {
+    "text": "IPTV kanali kao kvadratne ikonice",
+    "from": "IPTV channels as square icons"
+  },
+  "home.squareChannelsDesc": {
+    "text": "Prikazuje IPTV i radio kanale kao kvadratne ikonice sa nazivima ispod, kao aplikacije, umesto kartica sa onim što je sada i sledeće na programu.",
+    "from": "Shows IPTV and radio channels as square icons with their names below, like apps, rather than cards with what is on now and next."
+  },
   "home.appIconFillDesc": {
     "text": "Prikazuje ikone aplikacija od ivice do ivice, bez razmaka. Ne važi kada su aplikacije prikazane kao kartice.",
     "from": "Shows app icons edge to edge, with no space around them. Not used with Apps as cards."

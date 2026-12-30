@@ -43,6 +43,10 @@ Select the preview to enlarge it, or collapse **Preview** to give the controls m
 
     ![Glasshouse Home with app icons filling their tiles](../../screenshots/home-icons-fill.jpg)
 
+=== "IPTV channels as square icons"
+
+    ![Glasshouse Home with app icons and IPTV channels filling their square tiles](../../screenshots/home-square-channels.jpg)
+
 The icon shapes come from the [Hearth](https://github.com/rudra-avatar/Hearth) launcher ([MIT](../../licenses/hearth-MIT.txt)).
 
 ## Shown on Home
