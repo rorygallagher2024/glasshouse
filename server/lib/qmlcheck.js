@@ -103,46 +103,99 @@ function noComments(src) {
 var LOCAL_URL_PH = '__TVWEB_(?:AUDIO|CHOICE_URL|URL|HA_ALL|HA_[a-z0-9_]+|HOME_WEATHER|NEWS|ART)__';
 var LOCAL_PROP_RE = new RegExp('\\bproperty\\s+(?:string|var|url)\\s+([A-Za-z_$][\\w$]*)\\s*:\\s*["\']' + LOCAL_URL_PH + '["\']', 'g');
 var LOCAL_OPEN_RE = new RegExp('^\\.open\\s*\\(\\s*["\'](?:GET|HEAD)["\']\\s*,\\s*(?:["\']' + LOCAL_URL_PH + '["\']|(?:[A-Za-z_$][\\w$]*\\.)?([A-Za-z_$][\\w$]*))\\s*(?:,\\s*(?:true|false))?\\s*\\)$');
+// Fast pre-check so large non-code assets (e.g. bundled base64 preview data) do
+// not get copied through codeOnly() when none of the caution tokens appear.
+var MAY_REACH_RE = /\b(?:WebSocket|fetch|XMLHttpRequest|Audio|SoundEffect|MediaPlayer|Video|LunaService)\b|Qt(?:WebSockets|WebEngine|WebKit|Network|Multimedia)|WebOSServices|WebOS\.Service|openUrlExternally|https?:\/\//;
+var OPEN_CALL_RE = /\.open\s*\(/;
 
-// True when every XHR opens a declared Glasshouse local-server placeholder via GET/HEAD.
-function localXhrOnly(src, code) {
-  var xhrs = code.match(/\bnew\s+XMLHttpRequest\b/g) || [];
-  var allOpens = code.match(/\.open\s*\(/g) || [];
-  if (!allOpens.length || allOpens.length < xhrs.length) return false;
-  var safeProps = {}, m;
-  LOCAL_PROP_RE.lastIndex = 0;
-  while ((m = LOCAL_PROP_RE.exec(src)) !== null) safeProps[m[1]] = true;
-  Object.keys(safeProps).forEach(function (name) {
-    if (new RegExp('\\b' + name + '\\s*(?:[-+*/]?=[^=])').test(code)) delete safeProps[name];
-  });
-  var clean = noComments(src);
-  var openRe = /\.open\s*\([^;()\n]*\)/g, openCount = 0;
-  while ((m = openRe.exec(clean)) !== null) {
-    openCount++;
-    var parsed = LOCAL_OPEN_RE.exec(m[0]);
-    if (!parsed) return false;
-    if (parsed[1] && !Object.prototype.hasOwnProperty.call(safeProps, parsed[1])) return false;
+// True when every XHR across the saver's files opens a declared Glasshouse
+// local-server placeholder via GET/HEAD.
+function localXhrOnlyFiles(sources, codes) {
+  var xhrs = 0, allOpens = 0, i, s, code, m;
+  for (i = 0; i < sources.length; i++) {
+    s = sources[i];
+    if (codes[i] !== undefined) {
+      code = codes[i];
+    } else if (OPEN_CALL_RE.test(s)) {
+      code = codes[i] = codeOnly(s);
+    } else {
+      continue;
+    }
+    xhrs += (code.match(/\bnew\s+XMLHttpRequest\b/g) || []).length;
+    allOpens += (code.match(/\.open\s*\(/g) || []).length;
   }
-  return openCount === allOpens.length;
+  if (!allOpens || allOpens < xhrs) return false;
+  var safeProps = {};
+  for (i = 0; i < sources.length; i++) {
+    s = sources[i];
+    if (s.indexOf('__TVWEB_') === -1) continue;
+    LOCAL_PROP_RE.lastIndex = 0;
+    while ((m = LOCAL_PROP_RE.exec(s)) !== null) safeProps[m[1]] = true;
+  }
+  var propNames = Object.keys(safeProps);
+  for (var pIdx = 0; pIdx < propNames.length; pIdx++) {
+    var propName = propNames[pIdx];
+    var assignRe = new RegExp('\\b' + propName + '\\s*(?:[-+*/]?=[^=])');
+    for (i = 0; i < sources.length; i++) {
+      s = sources[i];
+      if (s.indexOf(propName) === -1) continue;
+      code = codes[i] !== undefined ? codes[i] : (codes[i] = codeOnly(s));
+      if (assignRe.test(code)) { delete safeProps[propName]; break; }
+    }
+  }
+  var openCount = 0;
+  for (i = 0; i < sources.length; i++) {
+    s = sources[i];
+    if (!OPEN_CALL_RE.test(s)) continue;
+    var clean = noComments(s);
+    var openRe = /\.open\s*\([^;()\n]*\)/g;
+    while ((m = openRe.exec(clean)) !== null) {
+      openCount++;
+      var parsed = LOCAL_OPEN_RE.exec(m[0]);
+      if (!parsed) return false;
+      if (parsed[1] && !Object.prototype.hasOwnProperty.call(safeProps, parsed[1])) return false;
+    }
+  }
+  return openCount === allOpens;
 }
 
-// What in it reaches past the screen, as notes: [] for none.
-function reaches(src) {
-  var code = codeOnly(src), out = [];
-  // A quoted web address, such as an Image's source, or fetch()/WebSocket loads from the network.
-  var hasNetImportOrUrl = /\bWebSocket\b|\bfetch\s*\(|^\s*import\s+Qt(WebSockets|WebEngine|WebKit|Network)\b/m.test(code) ||
-    /["']https?:\/\//.test(src);
-  var hasXhr = /\bXMLHttpRequest\b/.test(code);
-  if (hasNetImportOrUrl || (hasXhr && !localXhrOnly(src, code))) {
+// What across a saver's files reaches past the screen, as notes: [] for none.
+// Scans each file individually to avoid joining large files into a single
+// concatenated UTF-16 string in V8's large object space.
+function reachesFiles(sources) {
+  var codes = [], hasNetImportOrUrl = false, hasXhr = false, hasSound = false, hasApps = false;
+  for (var i = 0; i < sources.length; i++) {
+    var s = sources[i];
+    if (!s || !MAY_REACH_RE.test(s)) continue;
+    var code = codes[i] = codeOnly(s);
+    if (!hasNetImportOrUrl && (/\bWebSocket\b|\bfetch\s*\(|^\s*import\s+Qt(WebSockets|WebEngine|WebKit|Network)\b/m.test(code) ||
+        /["']https?:\/\//.test(s))) {
+      hasNetImportOrUrl = true;
+    }
+    if (!hasXhr && /\bXMLHttpRequest\b/.test(code)) hasXhr = true;
+    if (!hasSound && (/^\s*import\s+QtMultimedia\b/m.test(code) || /\b(Audio|SoundEffect|MediaPlayer|Video)\s*\{/.test(code))) {
+      hasSound = true;
+    }
+    if (!hasApps && (/\bQt\.openUrlExternally\b|\bLunaService\b|^\s*import\s+(WebOSServices|WebOS\.Service)\b/m.test(code))) {
+      hasApps = true;
+    }
+  }
+  var out = [];
+  if (hasNetImportOrUrl || (hasXhr && !localXhrOnlyFiles(sources, codes))) {
     out.push(msg('srv.saver.reachNetwork', 'It reaches the network.'));
   }
-  if (/^\s*import\s+QtMultimedia\b/m.test(code) || /\b(Audio|SoundEffect|MediaPlayer|Video)\s*\{/.test(code)) {
+  if (hasSound) {
     out.push(msg('srv.saver.reachSound', 'It can play sound.'));
   }
-  if (/\bQt\.openUrlExternally\b|\bLunaService\b|^\s*import\s+(WebOSServices|WebOS\.Service)\b/m.test(code)) {
+  if (hasApps) {
     out.push(msg('srv.saver.reachApps', 'It can open apps or use the TV\'s services.'));
   }
   return out;
 }
 
-module.exports = { problem: problem, reaches: reaches, QTQUICK_BY_WEBOS: QTQUICK_BY_WEBOS };
+// What in a single source string reaches past the screen, as notes: [] for none.
+function reaches(src) {
+  return reachesFiles([src]);
+}
+
+module.exports = { problem: problem, reaches: reaches, reachesFiles: reachesFiles, QTQUICK_BY_WEBOS: QTQUICK_BY_WEBOS };
