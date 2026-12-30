@@ -172,6 +172,7 @@ The last two can be changed only for the input on screen.
 
     * LG's own Software Update page stays on checking.
     * The TV can't be updated from a USB stick.
+    * LG's **Settings → Sound → Bluetooth** device list may appear empty on some TVs (pairing and connecting from Glasshouse still work).
     * The message may still appear once as the TV starts.
 
 ### Service menu
