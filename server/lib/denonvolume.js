@@ -82,6 +82,7 @@ function element(xml, name) {
   return match ? match[1] : null;
 }
 
+/** @returns {{level?: number, muted?: boolean} | null} */
 function parseEvent(line) {
   var volume = /^MV(\d{2,3})$/.exec(String(line).trim());
   if (volume) {
@@ -230,6 +231,7 @@ function streamLines(socket, text) {
       if (lastLevel >= 0) apply({ level: lastLevel, muted: lastMuted }, initialMute);
       return;
     }
+    if (typeof event.level !== 'number') return;
     clearTimeout(streamQuery);
     streamQuery = null;
     var initialVolume = streamVolumeInitial;

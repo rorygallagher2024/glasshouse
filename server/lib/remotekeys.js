@@ -622,8 +622,8 @@ var lunaFn = null;
 var keySetFn = null;
 /** @type {function(boolean): void} */
 var speakerBarChangedFn = function () {}; // told when the speaker bar is switched on or off
-/** @type {function(number, function(Object): void): void} */
-var speakerOverlayFn = function (level, cb) { cb({ ok: false }); }; // draws a level in the overlay (webOS 11)
+/** @type {function(number, boolean, function(Object): void, boolean): void} */
+var speakerOverlayFn = function (level, muted, cb) { cb({ ok: false }); }; // draws a level in the overlay (webOS 11)
 var haVoiceAvailableFn = function () { return false; };
 // Whether the TV's hotkey app has the signal info overlay (util.signalInfoSupported).
 var signalInfoFn = function () { return false; };
@@ -761,7 +761,7 @@ function init(opts) {
   refusedBlocks = {};
   keySetFn = typeof opts.onInputBarKey === 'function' ? opts.onInputBarKey : null;
   speakerBarChangedFn = typeof opts.speakerBarChanged === 'function' ? opts.speakerBarChanged : function () {};
-  speakerOverlayFn = typeof opts.speakerOverlay === 'function' ? opts.speakerOverlay : function (level, cb) { cb({ ok: false }); };
+  speakerOverlayFn = typeof opts.speakerOverlay === 'function' ? opts.speakerOverlay : function (level, muted, cb) { cb({ ok: false }); };
   haVoiceAvailableFn = typeof opts.haVoiceAvailable === 'function' ? opts.haVoiceAvailable : function () { return false; };
   signalInfoFn = typeof opts.signalInfo === 'function' ? opts.signalInfo : function () { return signalInfoSupported(); };
   cecLogFn = typeof opts.cecLog === 'function' ? opts.cecLog : function () { return true; };
@@ -1496,7 +1496,7 @@ function followHdr() {
 // quiet: true hands it on for the next key, without drawing it.
 function setSpeakerVolume(level, cb, muted, quiet, precise) {
   if (speakerOverlayOn() && quiet) return (cb || function () {})({ ok: false });
-  if (speakerOverlayOn()) return speakerOverlayFn(level, cb || function () {}, precise === true);
+  if (speakerOverlayOn()) return speakerOverlayFn(level, muted === true, cb || function () {}, precise === true);
   if (!speakerBarOn()) return (cb || function () {})({ ok: false });
   levelBar.setSpeakerVolume(level, cb, muted, quiet, precise);
 }
