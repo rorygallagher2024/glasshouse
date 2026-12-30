@@ -96,14 +96,26 @@ apps.setTileHidingEnabled(true, function (res) {
           assert.strictEqual(d.tileHidingOverridden, false);
           console.log('  ✓ /api/apps completely omits tile hiding when disabled in config');
 
-          // 4. Enabled when allowTileHiding: true, but not on webOS 10 and later, where sam refuses it (#366)
+          // 4. Enabled when allowTileHiding: true on webOS 9, left out on webOS 10 (#366),
+          // and allowed on webOS 11 without the experimental switch (updateLaunchPoint).
           config.allowTileHiding = true;
-          ['10.3.1', '11.2.0', '9.2.2'].forEach(function (version) {
-            apps.init({ luna: env.mockLuna, config: config, webosVersion: version });
-            assert.strictEqual(apps.tileHidingPossible(), version === '9.2.2', version);
-            assert.strictEqual(apps.tileHidingAllowed(), version === '9.2.2', version);
-          });
-          console.log('  \u2713 webOS 10 and later leave tile hiding out');
+          apps.init({ luna: env.mockLuna, config: config, webosVersion: '10.3.1' });
+          assert.strictEqual(apps.tileHidingPossible(), false, '10.3.1');
+          assert.strictEqual(apps.tileHidingAllowed(), false, '10.3.1');
+          assert.strictEqual(apps.tileHidingExperimental(), false, '10.3.1');
+
+          config.allowTileHiding = false;
+          apps.init({ luna: env.mockLuna, config: config, webosVersion: '11.2.0' });
+          assert.strictEqual(apps.tileHidingPossible(), true, '11.2.0');
+          assert.strictEqual(apps.tileHidingAllowed(), true, '11.2.0');
+          assert.strictEqual(apps.tileHidingExperimental(), false, '11.2.0');
+
+          config.allowTileHiding = true;
+          apps.init({ luna: env.mockLuna, config: config, webosVersion: '9.2.2' });
+          assert.strictEqual(apps.tileHidingPossible(), true, '9.2.2');
+          assert.strictEqual(apps.tileHidingAllowed(), true, '9.2.2');
+          assert.strictEqual(apps.tileHidingExperimental(), true, '9.2.2');
+          console.log('  \u2713 webOS 10 leaves tile hiding out; webOS 11 needs no experimental switch');
           assert.strictEqual(apps.tileHidingAllowed(), true, 'allowTileHiding: true enables tile hiding');
 
           var req2 = new events.EventEmitter();
@@ -207,6 +219,9 @@ apps.setTileHidingEnabled(true, function (res) {
                     assert.strictEqual(config.allowExperimentalScreensavers, true);
                     assert.strictEqual(summarySs.allowExperimentalScreensavers, true);
                     assert.strictEqual(summarySs.isWebos10, true);
+                    // On webOS 11 the Server tab omits the experimental switch (allowTileHiding: null)
+                    apps.init({ luna: env.mockLuna, config: config, webosVersion: '11.2.0' });
+                    assert.strictEqual(routes.updateSummary().allowTileHiding, null, 'webOS 11 omits the experimental switch');
                     console.log('  ✓ controls toggle experimental features and update config and summary');
 
                     console.log('ALL test-tile-hiding-gate.js assertions passed!\n');

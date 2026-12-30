@@ -77,6 +77,17 @@ You don't need to change anything here for everyday use.
 
 * **Dashboard port:** change it from 8080 if another app needs that port, as Stremio does.
 * **Set the clock from a time server:** use [a time server](../ntp.md) on your own network.
+* **Internet connection:** choose how webOS checks whether the TV is online when your router blocks internet access or LG's servers.
+
+| Choice | What it does |
+| :-- | :-- |
+| **LG check** | Leaves it to LG |
+| **Custom check** | Checks a website you choose. That site sees your public IP address. |
+| **Simulate internet access** | Tells apps the TV is online. It doesn't give them internet access. |
+
+The last two still need your router to answer DNS for `lgtvonline.lge.com`. Some TVs, such as a C2 on webOS 9.2.2, normally only check DNS without sending a web request, so the dashboard notes this and keeps simulation standing by.
+
+* **DNS servers:** choose **Automatic** (your router's DNS servers) or **Custom** (up to three IPv4 or IPv6 addresses, with quick-fill buttons for Cloudflare, Quad9 and Google) for the whole TV. Per-app DNS on the [Apps tab](apps.md) still overrides this for individual apps.
 
 ### Touchpad
 
@@ -88,13 +99,17 @@ You don't need to change anything here for everyday use.
 | :-- | :-- |
 | **Prometheus metrics** | Turns on the [Prometheus endpoint](../PROMETHEUS.md) |
 | **Read-only token** | Lets a monitoring tool read the TV's state but change nothing |
-| **Web app debugger** | Opens or closes LG's Developer Mode debugger to your network. Keep it closed unless you need it. |
+| **Web app debugger** | Allows passwordless network access to the TV’s web apps. Leave it off. Expand the status to see whether IPv4 and IPv6 are blocked or the debugger is listening for connections. |
 | **SSH keys** | Adds and removes the keys that can log in to the TV |
 
 The read-only token and SSH keys need a [token](../SECURITY.md#the-basics) set in `config.json`.
 
 > [!CAUTION]
 > **Delete the key file** stops every SSH key at once. From the next restart, SSH then uses the password `alpine`, which everyone knows.
+
+**No network exposure detected** describes the last check. On this TV, the firewall blocks IPv4 and the debugger isn’t listening on IPv6. Reopen the details to check again.
+
+![Web app debugger with network access off, IPv4 blocked and IPv6 not listening](../screenshots/server-debugger.png){ width="350" }
 
 ### Experimental features
 

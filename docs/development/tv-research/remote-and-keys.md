@@ -987,3 +987,32 @@ confirmed live via `config/setConfigs`:
 - Return values match `libpreProcess.so.1`'s `handleKeyBlockByApp`: `0` =
   `NotAccepted` (skip remaining filters, deliver to foreground app), `1` =
   `Accepted` (consume), `2` = `NextPolicy` (pass to next filter).
+
+## MR18 STB Power and List (OLED65B8SLC, webOS 4.4.3)
+
+The MR18 sends **STB Power** as Linux **1021** on the B8 (firmware
+05.50.70). All three key maps in `lginput2` agree. The built-in Magic
+Remote device reported 1021 down and up 200 ms apart. The XKB entry
+`IR_KEY_STB_POWER` instead gives 1040 (Linux 1032), absent from both
+built-in Magic Remote devices. The only JavaScript case for
+`Key_webOS_STBPower` is in `handleEasyTvHotkeys`, outside the active chain.
+
+In `m4_process`, `lginput2` requests the setup alert before sending
+the button to Linux input. With a set-top box profile it can send power
+by infrared instead. Neither an input listener nor the compositor filter
+can prevent that decision. Reading the raw remote in parallel leaves LG’s
+reader running too.
+
+With no set-top box configured, a one-shot test paired 1021 down with
+an opening modal from `com.webos.service.mrcu` on
+`com.webos.notification/getAlertNotification`. The affirmative action
+launches `com.webos.app.connectionwizard` with `type: "urcu"`. Closing
+only that alert by its returned `alertId` with
+`com.webos.notification/closeAlert` succeeded. The viewer saw no prompt,
+though the compositor marked it visible for 237 ms. Back did not dismiss
+it manually. The wizard action alone cannot identify STB Power, since
+STB Menu shares the setup path. This test did not run a mapped action.
+
+The button left of 0 logs `KEY_LIST`. Both built-in Magic Remote devices
+advertise Linux 787 (`IR_KEY_PRLIST` at 795). The active `appLaunch.js`
+handles `Key_webOS_ProgramList` separately from Guide.

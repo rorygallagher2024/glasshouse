@@ -4191,10 +4191,6 @@
     "text": "Configurazione…",
     "from": "Configuring…"
   },
-  "pv.connectivity.details": {
-    "text": "Dettagli della verifica",
-    "from": "Test details"
-  },
   "pv.connectivity.disconnect": {
     "text": "Disconnessione…",
     "from": "Disconnecting…"
@@ -4359,10 +4355,6 @@
     "text": "In attesa che webOS confermi la connessione…",
     "from": "Waiting for webOS to confirm the connection…"
   },
-  "pv.customCheck.accepted": {
-    "text": "Accettata da webOS",
-    "from": "Accepted by webOS"
-  },
   "pv.customCheck.active": {
     "text": "Online · Verifica personalizzata attiva",
     "from": "Online · custom check enabled"
@@ -4419,10 +4411,6 @@
     "text": "URL per la verifica della connessione",
     "from": "Connectivity check URL"
   },
-  "pv.customCheck.lgHttp": {
-    "text": "Risposta HTTP · LG",
-    "from": "HTTP response · LG"
-  },
   "pv.customCheck.localHttp": {
     "text": "Risposta HTTP · Glasshouse",
     "from": "HTTP response · Glasshouse"
@@ -4434,10 +4422,6 @@
   "pv.customCheck.lookup": {
     "text": "Impossibile risolvere il nome del dominio scelto.",
     "from": "Could not resolve the custom domain."
-  },
-  "pv.customCheck.noAck": {
-    "text": "Nessuna conferma",
-    "from": "Not confirmed"
   },
   "pv.customCheck.noLocal": {
     "text": "Nessuna risposta locale",
@@ -5175,25 +5159,65 @@
     "text": "Controlla ora",
     "from": "Check now"
   },
-  "server.devtools.closed": {
-    "text": "Chiuso",
-    "from": "Closed"
+  "server.devtools.clear": {
+    "from": "No network exposure detected",
+    "text": "Nessuna esposizione alla rete rilevata"
   },
-  "server.devtools.noFirewall": {
-    "text": "Questa TV non ha un firewall, quindi il debugger resta aperto alla rete finché la Modalità sviluppatore è attiva.",
-    "from": "This TV has no firewall, so the debugger stays open to the network while Developer Mode is on."
+  "server.devtools.incomplete": {
+    "from": "Protection incomplete",
+    "text": "Protezione incompleta"
+  },
+  "server.devtools.none": {
+    "from": "Not listening",
+    "text": "Non in ascolto"
+  },
+  "server.devtools.local": {
+    "from": "Local only",
+    "text": "Solo locale"
+  },
+  "server.devtools.exposed": {
+    "from": "Potentially exposed",
+    "text": "Possibile esposizione"
+  },
+  "server.devtools.missing": {
+    "from": "This TV lacks {family} firewall support.",
+    "text": "Questo TV non supporta il firewall {family}."
+  },
+  "server.devtools.risk": {
+    "from": "The debugger is listening and blocking is unconfirmed. Devices on the network may be able to connect without a password.",
+    "text": "Il debugger è in ascolto e il blocco non è confermato. I dispositivi in rete potrebbero connettersi senza password."
+  },
+  "server.devtools.quiet": {
+    "from": "The debugger is not currently listening for network connections over {family}.",
+    "text": "Il debugger al momento non è in ascolto di connessioni di rete tramite {family}."
   },
   "server.devtools.off": {
     "text": "Non in esecuzione",
     "from": "Not running"
   },
-  "server.devtools.open": {
-    "text": "Aperto",
-    "from": "Open"
-  },
   "server.devtools.short": {
-    "text": "In Modalità sviluppatore, permette agli strumenti per sviluppatori in rete di ispezionare le web app della TV senza un tunnel SSH. webOS lo lascia aperto senza password, quindi tienilo chiuso se non serve.",
-    "from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed."
+    "text": "Consente ai dispositivi in rete di ispezionare le app web del TV senza password. Attiva solo se necessario.",
+    "from": "Allow devices on the network to inspect the TV’s web apps without a password. Keep this off unless needed."
+  },
+  "server.devtools.allowed": {
+    "text": "Accesso dalla rete consentito",
+    "from": "Network access allowed"
+  },
+  "server.devtools.protected": {
+    "text": "Protezione del firewall confermata",
+    "from": "Firewall protection confirmed"
+  },
+  "server.devtools.partial": {
+    "text": "Protezione del firewall confermata in parte",
+    "from": "Firewall protection partially confirmed"
+  },
+  "server.devtools.unknown": {
+    "text": "Protezione del firewall non confermata",
+    "from": "Firewall protection unconfirmed"
+  },
+  "server.devtools.unconfirmed": {
+    "text": "Non confermato",
+    "from": "Unconfirmed"
   },
   "server.devtools.short.title": {
     "text": "Debugger delle web app",
@@ -6016,8 +6040,8 @@
     "from": "Glasshouse Home hides apps itself: arrange them there"
   },
   "srv.apps.tilesHeld": {
-    "text": "Per ora l'occultamento delle app di sistema è disattivato su questa TV. Su webOS 10 e successivi può lasciare immagine, audio e controllo HDMI spenti finché la TV non viene scollegata dalla corrente. Le app già nascoste ricompaiono al prossimo riavvio completo della TV.",
-    "from": "Hiding system apps is turned off on this TV for now. On webOS 10 and later it can leave the picture, the sound and HDMI control off until the TV is unplugged. Apps already hidden come back after the TV is next fully restarted."
+    "text": "Per ora l'occultamento delle app di sistema è disattivato su questa TV. Su webOS 10 può lasciare immagine, audio e controllo HDMI spenti finché la TV non viene scollegata dalla corrente. Le app già nascoste ricompaiono al prossimo riavvio completo della TV.",
+    "from": "Hiding system apps is turned off on this TV for now. On webOS 10 it can leave the picture, the sound and HDMI control off until the TV is unplugged. Apps already hidden come back after the TV is next fully restarted."
   },
   "srv.apps.tilesNotTaken": {
     "text": "La TV non ha applicato la modifica alle sue app, quindi è stata annullata.",
@@ -8663,9 +8687,65 @@
     "text": "Cattura",
     "from": "Capture"
   },
+  "tools.screenshots.locked": {
+    "text": "Galleria bloccata su questo dispositivo",
+    "from": "Gallery locked on this device"
+  },
+  "tools.screenshots.onTV": {
+    "text": "Sul televisore apri Glasshouse → Sistema → Catture dello schermo.",
+    "from": "On the TV, open Glasshouse → System → Screenshots."
+  },
   "tools.screenshots.notHere": {
-    "text": "Le schermate si possono vedere sulla TV o qui dopo aver impostato un token per il pannello.",
-    "from": "Screenshots can be seen on the TV itself, or from here once the dashboard has a token."
+    "text": "Autorizza questo browser con il telecomando o usa un token del pannello.",
+    "from": "Approve this browser with the TV remote or use a dashboard token."
+  },
+  "tools.screenshots.request": {
+    "text": "Richiedi accesso sulla TV",
+    "from": "Request access on TV"
+  },
+  "tools.screenshots.match": {
+    "text": "Verifica che la TV mostri {code}, poi conferma con il telecomando.",
+    "from": "Check that the TV shows {code}, then approve with the remote."
+  },
+  "tools.screenshots.denied": {
+    "text": "Accesso non concesso.",
+    "from": "Access was not granted."
+  },
+  "srv.shots.busy": {
+    "text": "Attendi prima di richiedere nuovamente l’accesso.",
+    "from": "Please wait before requesting access again."
+  },
+  "srv.shots.failed": {
+    "text": "Impossibile revocare l’accesso.",
+    "from": "Could not revoke access."
+  },
+  "srv.shots.title": {
+    "text": "Consentire l’accesso alle schermate?",
+    "from": "Allow access to screenshots?"
+  },
+  "srv.shots.match": {
+    "text": "{device}. Consenti solo se il browser mostra {code}.",
+    "from": "{device}. Allow only if your browser shows {code}."
+  },
+  "srv.shots.hour": {
+    "text": "Consenti per 1 ora",
+    "from": "Allow for 1 hour"
+  },
+  "srv.shots.remember": {
+    "text": "Consenti per 90 giorni",
+    "from": "Allow for 90 days"
+  },
+  "tv.shots.revoke": {
+    "text": "Revoca l’accesso alle schermate a tutti i browser",
+    "from": "Revoke all browser access to screenshots"
+  },
+  "tools.screenshots.tokenHelp": {
+    "text": "Come configurare un token",
+    "from": "How to set up a token"
+  },
+  "srv.remoteKeys.screenshotSavedTV": {
+    "text": "Cattura salvata. Apri Glasshouse → Sistema → Catture dello schermo.",
+    "from": "Screenshot saved. Open Glasshouse → System → Screenshots."
   },
   "tools.screenshots.pressAgain": {
     "text": "Premi di nuovo",
@@ -15392,8 +15472,8 @@
     "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."
   },
   "appearance.colourTv": {
-    "text": "La usano anche la guida, la barra di riproduzione e i menu di TV e radio.",
-    "from": "TV & Radio’s guide, playback banner and menus use it as well."
+    "text": "Si applica anche alle notifiche di Glasshouse e alla guida, al banner di riproduzione e ai menu di TV e radio.",
+    "from": "Also used for Glasshouse notifications and TV & Radio’s guide, playback banner and menus."
   },
   "appearance.transparency": {
     "text": "Trasparenza",
@@ -22096,8 +22176,8 @@
     "from": "Open in LG’s Live TV"
   },
   "home.tv.menuLgDesc": {
-    "text": "Per i sottotitoli, il tasto rosso e i menu di LG",
-    "from": "For subtitles, the red button and LG’s own menus"
+    "text": "Per il tasto rosso e i menu di LG",
+    "from": "For the red button and LG’s own menus"
   },
   "home.tv.sourceNet": {
     "text": "Internet",
@@ -22371,6 +22451,70 @@
     "from": "Nobody answered on the TV.",
     "text": "Nessuno ha risposto sulla TV."
   },
+  "apps.vpn": {
+    "text": "VPN per le app",
+    "from": "VPN for apps"
+  },
+  "apps.vpn.add": {
+    "text": "Aggiungi file .conf",
+    "from": "Add .conf files"
+  },
+  "apps.vpn.all": {
+    "text": "Tutto il traffico",
+    "from": "All traffic"
+  },
+  "apps.vpn.chooseApp": {
+    "text": "Scegli un’app",
+    "from": "Choose an app"
+  },
+  "apps.vpn.connected": {
+    "text": "Connesso",
+    "from": "Connected"
+  },
+  "apps.vpn.desc": {
+    "text": "Assegna a un’app un profilo VPN: la sua VPN è attiva finché l’app è in primo piano. Ogni app può averne uno diverso. Un profilo solo per la rete del tuo server lascia invariato il resto del traffico del TV.",
+    "from": "Give an app a VPN profile, and its VPN is on whenever the app is in front. Each app can have a different one. A profile for only your server's network leaves the rest of the TV's traffic as it is."
+  },
+  "apps.vpn.empty": {
+    "text": "Ancora nessun profilo VPN. Aggiungi i file .conf del tuo fornitore VPN o del tuo server.",
+    "from": "No VPN profiles yet. Add the .conf files from your VPN provider or your own server."
+  },
+  "apps.vpn.gone": {
+    "text": "Profilo eliminato",
+    "from": "Deleted profile"
+  },
+  "apps.vpn.none": {
+    "text": "Nessuna VPN",
+    "from": "No VPN"
+  },
+  "apps.vpn.only": {
+    "text": "Solo {networks}",
+    "from": "Only {networks}"
+  },
+  "apps.vpn.own": {
+    "text": "Solo le reti nel file",
+    "from": "Only the networks in the file"
+  },
+  "apps.vpn.profile": {
+    "text": "VPN per {name}",
+    "from": "VPN for {name}"
+  },
+  "apps.vpn.ready": {
+    "text": "Pronto",
+    "from": "Ready"
+  },
+  "apps.vpn.rest": {
+    "text": "Tutte le altre app",
+    "from": "All other apps"
+  },
+  "apps.vpn.shared": {
+    "text": "Mentre l’app in primo piano usa una VPN per tutto il traffico, vi passa anche ciò che le altre app caricano in background.",
+    "from": "While the app in front uses a VPN for all traffic, anything other apps load in the background goes through it too."
+  },
+  "apps.vpn.waiting": {
+    "text": "In attesa del server VPN",
+    "from": "Waiting for the VPN server"
+  },
   "srv.sideload.messageTv": {
     "from": "Such apps can run anything on this TV, so allow it only if this was you.",
     "text": "Queste app possono eseguire qualsiasi cosa su questa TV: consenti solo se sei stato tu."
@@ -22399,6 +22543,18 @@
     "from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.",
     "text": "{address} è nuovo. Ciò che dici con il tasto del microfono viene inviato lì: consenti solo se l'hai configurato tu."
   },
+  "tv.vpn.profiles": {
+    "text": "Profili VPN",
+    "from": "VPN profiles"
+  },
+  "tv.vpn.page": {
+    "text": "Mostra un indirizzo da aprire su un telefono o un computer della stessa rete, dove scegliere i file. Funziona una sola volta, per 10 minuti.",
+    "from": "Shows an address to open on a phone or computer on the same network, where you choose the files. It works once, for 10 minutes."
+  },
+  "srv.vpn.noAnswer": {
+    "text": "GlassTunnel non risponde. Riprova o riavvia il televisore.",
+    "from": "GlassTunnel did not answer. Try again, or restart the TV."
+  },
   "ss.idleTimer": {
     "from": "Start after",
     "text": "Avvia dopo"
@@ -22414,5 +22570,257 @@
   "srv.saver.idleTimer.bad": {
     "from": "Start after takes 3, 10, 20 or 30 minutes",
     "text": "Avvia dopo accetta 3, 10, 20 o 30 minuti"
+  },
+  "server.dns.active": {
+    "text": "DNS attivo",
+    "from": "Active DNS"
+  },
+  "server.dns.addresses": {
+    "text": "Indirizzi server DNS",
+    "from": "DNS server addresses"
+  },
+  "server.dns.applied": {
+    "text": "DNS personalizzato salvato e verificato.",
+    "from": "Custom DNS saved and verified."
+  },
+  "server.dns.applying": {
+    "text": "Test e salvataggio dei server DNS…",
+    "from": "Testing and saving DNS servers…"
+  },
+  "server.dns.autoDesc": {
+    "text": "Predefinito. Usa i server DNS forniti dal router.",
+    "from": "Default. Uses the DNS servers provided by your router."
+  },
+  "server.dns.automatic": {
+    "text": "Automatico",
+    "from": "Automatic"
+  },
+  "server.dns.connected": {
+    "text": "Connesso",
+    "from": "Connected"
+  },
+  "server.dns.connection": {
+    "text": "Connessione",
+    "from": "Connection"
+  },
+  "server.dns.criticalError": {
+    "text": "Ripristino DNS precedente non riuscito: {error}. Ripristina il DNS nelle Impostazioni LG se necessario.",
+    "from": "Previous DNS restore failed: {error}. Restore DNS in LG Settings if needed."
+  },
+  "server.dns.custom": {
+    "text": "Personalizzato",
+    "from": "Custom"
+  },
+  "server.dns.customDesc": {
+    "text": "Usa fino a tre indirizzi di server DNS a scelta (IPv4 o IPv6).",
+    "from": "Use up to three DNS server addresses of your choice (IPv4 or IPv6)."
+  },
+  "server.dns.disconnected": {
+    "text": "Disconnesso",
+    "from": "Disconnected"
+  },
+  "server.dns.disconnectedNote": {
+    "text": "Nessuna connessione di rete attiva trovata.",
+    "from": "No active network connection found."
+  },
+  "server.dns.dismiss": {
+    "text": "Chiudi",
+    "from": "Dismiss"
+  },
+  "server.dns.enterOne": {
+    "text": "Inserisci almeno un indirizzo di server DNS.",
+    "from": "Enter at least one DNS server address."
+  },
+  "server.dns.errBadResponse": {
+    "text": "risposta inattesa",
+    "from": "unexpected reply"
+  },
+  "server.dns.errFailed": {
+    "text": "nessuna risposta",
+    "from": "did not respond"
+  },
+  "server.dns.errInvalid": {
+    "text": "indirizzo non valido",
+    "from": "invalid address"
+  },
+  "server.dns.errNoAnswer": {
+    "text": "risposta senza record",
+    "from": "answered with no records"
+  },
+  "server.dns.errTimeout": {
+    "text": "timeout scaduto",
+    "from": "timed out"
+  },
+  "server.dns.errUnreachable": {
+    "text": "irraggiungibile",
+    "from": "unreachable"
+  },
+  "server.dns.ethernet": {
+    "text": "Ethernet",
+    "from": "Ethernet"
+  },
+  "server.dns.failed": {
+    "text": "Impossibile aggiornare i server DNS.",
+    "from": "Could not update DNS servers."
+  },
+  "server.dns.help": {
+    "text": "Inserisci fino a tre indirizzi IPv4 o IPv6 separati da virgole. Ogni server viene testato prima del cambio e l’impostazione precedente viene ripristinata automaticamente se il DNS smette di rispondere.",
+    "from": "Enter up to three IPv4 or IPv6 addresses, separated by commas. Each server is tested before switching, and your previous setting is restored automatically if DNS stops answering."
+  },
+  "server.dns.intro": {
+    "text": "Scegli i server DNS usati dall’intera TV oppure lascia Automatico per usare quelli del router. Il DNS per singola app nella scheda App continua ad avere priorità.",
+    "from": "Choose the DNS servers the whole TV uses, or leave it on Automatic to use the ones from your router. Per-app DNS on the Apps tab still overrides this for individual apps."
+  },
+  "server.dns.modeLabel": {
+    "text": "Modalità DNS",
+    "from": "DNS mode"
+  },
+  "server.dns.none": {
+    "text": "Nessuno segnalato",
+    "from": "None reported"
+  },
+  "server.dns.presets": {
+    "text": "Predefiniti:",
+    "from": "Presets:"
+  },
+  "server.dns.readOnly": {
+    "text": "I controlli sono disabilitati nella configurazione del server; le impostazioni DNS sono in sola lettura.",
+    "from": "Controls are disabled in server configuration; DNS settings are read-only."
+  },
+  "server.dns.restored": {
+    "text": "DNS automatico ripristinato.",
+    "from": "Automatic DNS restored."
+  },
+  "server.dns.restoring": {
+    "text": "Ripristino del DNS automatico…",
+    "from": "Restoring automatic DNS…"
+  },
+  "server.dns.rollbackFailed": {
+    "text": "Ripristino automatico non riuscito: {error}",
+    "from": "Automatic restore failed: {error}"
+  },
+  "server.dns.rollbackOk": {
+    "text": "Impostazioni DNS precedenti ripristinate.",
+    "from": "Previous DNS settings were restored."
+  },
+  "server.dns.save": {
+    "text": "Salva",
+    "from": "Save"
+  },
+  "server.dns.title": {
+    "text": "Server DNS",
+    "from": "DNS servers"
+  },
+  "server.dns.unavailableShort": {
+    "text": "Non disponibile",
+    "from": "Unavailable"
+  },
+  "server.dns.unsupportedNote": {
+    "text": "La modifica del DNS globale non è supportata su questa TV. Puoi comunque vedere i server DNS attivi sotto o impostare il DNS per app nella scheda App.",
+    "from": "Changing whole-TV DNS is not supported on this TV. You can still view the active DNS servers below, or set per-app DNS on the Apps tab."
+  },
+  "server.dns.wifi": {
+    "text": "Wi-Fi",
+    "from": "Wi-Fi"
+  },
+  "srv.dns.applyFailed": {
+    "text": "La TV ha rifiutato le impostazioni DNS",
+    "from": "The TV rejected the DNS settings"
+  },
+  "srv.dns.autoFailed": {
+    "text": "La TV ha rifiutato il ripristino del DNS automatico",
+    "from": "The TV rejected restoring automatic DNS"
+  },
+  "srv.dns.badAddress": {
+    "text": "indirizzo server DNS non valido: {address}",
+    "from": "invalid DNS server address: {address}"
+  },
+  "srv.dns.badInput": {
+    "text": "inserisci da uno a tre indirizzi di server DNS",
+    "from": "enter one to three DNS server addresses"
+  },
+  "srv.dns.badMode": {
+    "text": "specifica la modalità automatic o custom con i server",
+    "from": "specify mode automatic or custom with servers"
+  },
+  "srv.dns.busy": {
+    "text": "è già in corso un’altra modifica DNS",
+    "from": "another DNS change is already in progress"
+  },
+  "srv.dns.cannotRollback": {
+    "text": "le impostazioni DNS precedenti erano sconosciute e non sono state ripristinate automaticamente",
+    "from": "previous DNS settings were unknown and could not be restored automatically"
+  },
+  "srv.dns.empty": {
+    "text": "inserisci almeno un indirizzo di server DNS",
+    "from": "enter at least one DNS server address"
+  },
+  "srv.dns.healthFailed": {
+    "text": "verifica della risoluzione DNS non riuscita dopo l’applicazione",
+    "from": "DNS resolution check failed after applying settings"
+  },
+  "srv.dns.noConnection": {
+    "text": "nessuna connessione di rete attiva disponibile per le impostazioni DNS",
+    "from": "no active network connection available for DNS settings"
+  },
+  "srv.dns.noServersToProbe": {
+    "text": "nessun server DNS disponibile da verificare",
+    "from": "no DNS servers available to verify"
+  },
+  "srv.dns.preflightFailed": {
+    "text": "il server DNS proposto non ha risposto a una query DNS",
+    "from": "proposed DNS server did not answer a DNS query"
+  },
+  "srv.dns.readUnavailable": {
+    "text": "Stato di rete non disponibile",
+    "from": "Network status is unavailable"
+  },
+  "srv.dns.rollbackDnsFailed": {
+    "text": "impostazioni DNS precedenti ripristinate, ma la verifica DNS fallisce ancora",
+    "from": "previous DNS settings were restored, but DNS check still failed"
+  },
+  "srv.dns.rollbackVerifyFailed": {
+    "text": "le impostazioni DNS ripristinate non corrispondono alla configurazione precedente",
+    "from": "restored DNS settings did not match the previous configuration"
+  },
+  "srv.dns.rollbackWriteFailed": {
+    "text": "impossibile ripristinare le impostazioni DNS precedenti",
+    "from": "could not restore the previous DNS settings"
+  },
+  "srv.dns.timeout": {
+    "text": "modifica DNS scaduta prima del completamento",
+    "from": "DNS change timed out before completion"
+  },
+  "srv.dns.tooMany": {
+    "text": "è possibile impostare al massimo {n} server DNS",
+    "from": "at most {n} DNS servers can be set"
+  },
+  "srv.dns.unavailable": {
+    "text": "le impostazioni DNS non sono disponibili",
+    "from": "DNS settings are unavailable"
+  },
+  "srv.dns.unknownState": {
+    "text": "impossibile leggere in modo sicuro la modalità DNS attuale; modifica DNS rifiutata",
+    "from": "current DNS mode could not be read safely; refusing to change DNS"
+  },
+  "srv.dns.unsupportedTv": {
+    "text": "La modifica del DNS globale non è supportata su questa TV.",
+    "from": "Whole-TV DNS changes are not supported on this TV."
+  },
+  "srv.dns.verifyMismatch": {
+    "text": "le impostazioni DNS applicate non corrispondono a quanto richiesto",
+    "from": "applied DNS settings did not match what was requested"
+  },
+  "ss.video.fallback": {
+    "text": "Salvaschermo alternativo",
+    "from": "Fallback screen saver"
+  },
+  "ss.video.fallbackClock": {
+    "text": "Orologio (predefinito)",
+    "from": "Clock (default)"
+  },
+  "ss.video.fallbackDesc": {
+    "text": "Usato quando un'altra app occupa il video (come un film in pausa).",
+    "from": "Used when another app holds the video (like a paused movie)."
   }
 }

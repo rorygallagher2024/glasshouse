@@ -1,3 +1,4 @@
+let screenshotCanDelete = false, screenshotCode = '';
 let screenshotWritable = false, screenshotBusy = false;
 // Whether screenshots are switched on, and whether this dashboard may see them.
 let screenshotsOn = false, screenshotsHere = true;
@@ -39,7 +40,7 @@ function screenshotControls() {
     const all = button.dataset.id === '*';
     const armed = button.dataset.id === screenshotDeleteId;
     const label = all ? t('tools.screenshots.clearAll', 'Clear all') : t('tools.screenshots.delete', 'Delete');
-    button.hidden = !screenshotWritable;
+    button.hidden = !screenshotCanDelete;
     button.disabled = screenshotBusy || (all && !deletes.length);
     button.className = 'pill screenshot-delete ' + (armed ? 'warn' : 'bad') + (screenshotBusy && (!all || deletes.length) ? ' screenshot-pending' : '');
     button.textContent = armed ? t('tools.screenshots.pressAgain', 'Press again') : label;
@@ -209,6 +210,42 @@ async function renderScreenshots(images) {
   }
 }
 
+function showScreenshotRequest(code, error = '') {
+  const status = q('screenshots-approval');
+  const button = q('screenshots-request');
+  button.hidden = !screenshotsOn || !screenshotWritable || !!code;
+  if (code) status.textContent = t('tools.screenshots.match', 'Check that the TV shows {code}, then approve with the remote.', { code });
+  else if (error || screenshotCode) status.textContent = error || t('tools.screenshots.denied', 'Access was not granted.');
+  status.hidden = !screenshotsOn || !status.textContent;
+  screenshotCode = code;
+}
+
+async function requestScreenshots() {
+  if (screenshotBusy || screenshotCode || !screenshotsVisible()) return;
+  screenshotBusy = true;
+  clearTimeout(screenshotTimer);
+  if (screenshotListController) screenshotListController.abort();
+  screenshotListController = null;
+  q('screenshots-request').disabled = true;
+  screenshotControls();
+  try {
+    const response = await fetch(api('/api/screenshots'), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'request' })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.code) throw new Error(result.error || t('tools.screenshots.denied', 'Access was not granted.'));
+    showScreenshotRequest(result.code);
+  } catch (error) {
+    showScreenshotRequest('', error.message);
+  } finally {
+    screenshotBusy = false;
+    q('screenshots-request').disabled = false;
+    screenshotControls();
+    updateScreenshots();
+  }
+}
+
 async function loadScreenshots(clearMessage = false) {
   if (!screenshotsVisible() || screenshotBusy || !q('screenshot-viewer').hidden) return;
   clearTimeout(screenshotTimer);
@@ -221,13 +258,19 @@ async function loadScreenshots(clearMessage = false) {
     if (screenshotListController !== controller || !screenshotsVisible()) return;
     if (!response.ok || !result.ok) throw new Error(result.error || t('tools.screenshots.loadFailed', 'Could not load screenshots'));
     screenshotWritable = !!result.writable;
+    screenshotCanDelete = screenshotWritable && result.canDelete !== false;
     screenshotsOn = !!result.enabled;
     screenshotsDisablePending = !!result.disablePending;
     screenshotsHere = result.here !== false;
+    if (screenshotsHere || !screenshotsOn) {
+      screenshotCode = '';
+      q('screenshots-approval').textContent = '';
+    }
+    showScreenshotRequest(result.code || '');
     if (!screenshotsOn || !screenshotsHere) {
       q('screenshots-body').hidden = true;
-      // Only once they are on: while off there are no images to see.
-      q('screenshots-nothere').hidden = screenshotsHere || !screenshotsOn;
+      // Explain gallery access before someone enables capture.
+      q('screenshots-nothere').hidden = screenshotsHere;
       clearScreenshotDelete();
       renderScreenshotsAllowed();
       clearScreenshotGallery();
@@ -248,7 +291,7 @@ async function loadScreenshots(clearMessage = false) {
   } finally {
     if (screenshotListController === controller) {
       screenshotListController = null;
-      if (screenshotsVisible() && !screenshotBusy) screenshotTimer = setTimeout(loadScreenshots, 3000);
+      if (screenshotsVisible() && !screenshotBusy) screenshotTimer = setTimeout(loadScreenshots, screenshotCode ? 1000 : 3000);
     }
   }
 }
@@ -318,7 +361,7 @@ async function changeScreenshot(body, success, failure) {
 }
 
 function deleteScreenshot(button) {
-  if (!screenshotWritable || screenshotBusy || !screenshotsVisible() || !button.isConnected || button.disabled) return;
+  if (!screenshotCanDelete || screenshotBusy || !screenshotsVisible() || !button.isConnected || button.disabled) return;
   const id = button.dataset.id;
   if (!confirmScreenshotDelete(id)) return;
   if (id === '*') return changeScreenshot({ action: 'clear' }, t('tools.screenshots.cleared', 'Screenshots cleared.'),

@@ -138,11 +138,11 @@ The **Inputs** row displays the TV's tuner, HDMI ports, and connected media/cast
 
 The **Recommended** row surfaces content cards provided by installed streaming apps:
 
-* **Content cards:** Displays titles that apps put on LG's Home, such as Netflix's *Continue watching*, Prime Video picks, Disney+, HBO Max, and YouTube, with each app's artwork, title, and category. Pressing **OK** opens the app directly at that title.
+* **Content cards:** Displays titles that apps put on LG's Home, such as Netflix's *Continue watching*, Prime Video picks, Disney+, HBO Max, and YouTube, with each app's artwork (`image` when valid, otherwise `image_4k`), title, and category. Pressing **OK** opens the app directly at that title.
 * **App-specific filtering:** When an app is focused in the Apps row (via remote keys or pointer), the Recommended row filters to show only cards from that service (*From Netflix*), accessible by pressing **Down**. When focusing a tile with no recommendations (such as an input or LG Home), cards from all apps are shown in the Apps row's order. Hidden apps show no recommendations.
 * **Row positioning:** The row appears under Apps by default and can be reordered like other rows, though individual cards within it are ordered by the respective streaming apps.
 * **Privacy:** Artwork is loaded directly from each app's own servers, as on LG's Home; no extra telemetry is sent.
-* **Availability:** Switched off by default in the Recommended row settings on the dashboard or TV app. Supported on webOS 10 and webOS 4.10; on TVs where the system reports no app recommendations (such as a C2 on webOS 9.2), the row remains hidden and the switch indicates none are available.
+* **Availability:** Switched off by default in the Recommended row settings on the dashboard or TV app. Supported on webOS 10, webOS 11 (verified on an OLED65C45LA, 11.2.0) and webOS 4.10; on TVs where the system reports no app recommendations (such as a C2 on webOS 9.2), the row remains hidden and the switch indicates none are available.
 
 ## Home Assistant row
 
@@ -525,7 +525,7 @@ For LG's own Home screen, whichever launcher is chosen.
 
 Hides built-in LG apps that can't be uninstalled, such as Gallery, Music, Sports, Alexa and the User Guide, from the Home screen ribbon. Each app is a tile, dimmed and marked **Hidden** while hidden; choosing one hides or shows it. The apps themselves stay on the TV, and switching the feature off brings every one back. The Web Browser is not offered: hidden, it no longer opens, and saved web pages and links from other apps open in it. A TV that had it hidden shows it again.
 
-It is not offered on webOS 10 and later, where the app manager refuses it for any app with a tile. On webOS 7 and 9, hidden apps come back hidden at each cold boot without restarting the app manager. On webOS 3 to 6 the app manager is restarted to read them, when a tile is hidden and at each cold boot, which can blank the screen for a moment before the active input returns, and the section says so.
+It is not offered on webOS 10, where the app manager refuses it for any app with a tile. On webOS 11, Glasshouse toggles each launch point's `hidden` flag directly through `com.webos.applicationManager/updateLaunchPoint` (verified on an OLED65C45LA, 11.2.0), with no bind mounts, no app manager restart and no experimental switch; system launch points LG itself marks `hidden: true` are left out. On webOS 7 and 9, hidden apps come back hidden at each cold boot without restarting the app manager. On webOS 3 to 6 the app manager is restarted to read them, when a tile is hidden and at each cold boot, which can blank the screen for a moment before the active input returns, and the section says so.
 
 On webOS 2, the TV's own delete hides the app, as LG's Home does for apps that can be deleted there, so only those can be hidden: the preinstalled store apps such as Netflix, Amazon and BBC iPlayer, and not LG's built-in apps. It needs no restart, stays at every boot, and is offered without turning on the experimental feature. An app shown again comes back after the TV next restarts, or straight away with the experimental feature on, which restarts the app manager. Showing all brings back only the apps Glasshouse hid: apps deleted with LG's own menu stay deleted.
 

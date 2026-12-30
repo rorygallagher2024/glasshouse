@@ -443,6 +443,9 @@ var SAVER_APP = 'com.webos.app.screensaver';
 var switchingOffAt = 0;
 var SWITCH_OFF_MS = 10000;
 var SWITCH_OFF_STEPS = ['Request Power Off', 'Request Active Standby', 'Request Suspend', 'Prepare Suspend'];
+// While tvpower is starting a screen saver, its state is still Active.
+var saverStartingAt = 0;
+var SAVER_STEPS = ['Request Screen Saver', 'Screen Saver Ready'];
 /*
  * A short Home press has the view in front within 0.1 s (a G3, webOS 9.2.2; a
  * G5, webOS 10.3.1), and it beats as it shows. No beat this long after, and
@@ -725,7 +728,13 @@ var homePreloadTimer = null;
 var homePreloadFailures = 0;
 
 function shouldPreloadHome() {
-  return isStandalone() && readConfig().enabled && powerActive && !appRefreshPending && !appRefreshing;
+  return isStandalone() && readConfig().enabled && powerActive && powerState !== 'Screen Saver' && !appRefreshPending && !appRefreshing;
+}
+
+function saverBusy() {
+  if (powerState === 'Screen Saver') return true;
+  if (screensaversModule && screensaversModule.launchedShowing()) return true;
+  return saverStartingAt > 0 && nowMs() - saverStartingAt < SWITCH_OFF_MS;
 }
 
 function stopHomePreload() {
@@ -746,11 +755,16 @@ function ensureHomePreload() {
   /*
    * The TV closes Home 0.2 to 0.5 s into switching off and suspends at 1.7 s, its
    * state Active until then (a C1, webOS 6.5.3): loaded after that close, it would
-   * be starting as the TV suspends. Asked again later, for a TV that stays on.
+   * be starting as the TV suspends. Same while a screen saver is starting or
+   * showing: preloading Home then competes with com.webos.app.screensaver.
+   * Asked again later, for a TV that stays on.
    */
-  if (switchingOff()) return scheduleHomePreload(homePreloadAfterSwitchOnMs);
+  if (switchingOff() || saverBusy()) return scheduleHomePreload(homePreloadAfterSwitchOnMs);
+  var wait = runningApps.beginPreload(HOME_APP);
+  if (wait) return scheduleHomePreload(wait);
   luna('com.webos.applicationManager/launch', { id: HOME_APP, preload: 'full', params: { preload: true } }, function (r) {
     if (r && r.returnValue) { homePreloadFailures = 0; return; }
+    runningApps.resetPreload(HOME_APP);
     homePreloadFailures++;
     console.log('home: preload refused: ' + ((r && (r.errorText || r.errorCode)) || 'no answer') +
       (homePreloadFailures >= HOME_PRELOAD_MAX_FAILURES ? '; not trying again' : ''));
@@ -766,7 +780,10 @@ function homeRunningChanged(r) {
   if (now) {
     stopHomePreload();
   } else if (was !== false) {
-    scheduleHomePreload(homePreloadAfterCloseMs);
+    // Power changes, screen savers and app refreshes can close Home deliberately.
+    if (switchingOff() || !shouldPreloadHome() || powerState === 'Screen Saver' ||
+        (screensaversModule && screensaversModule.launchedShowing())) runningApps.resetPreload(HOME_APP);
+    scheduleHomePreload(was ? runningApps.reloadAfter(HOME_APP, homePreloadAfterCloseMs) : homePreloadAfterCloseMs);
   }
 }
 
@@ -3538,10 +3555,17 @@ function launch(id, params, cb) {
   launchAnswered(id, params, function (result) { cb(result); });
 }
 
+// Calls back once an app may open: an app with a VPN waits for it (lib/appvpn).
+var beforeLaunchFn = function (id, cb) { cb(); };
+
 // launch, with the TV's own answer after the result, for a caller that acts on its errorCode.
 function launchAnswered(id, params, cb) {
   var payload = { id: id };
   if (params) payload.params = params;
+  beforeLaunchFn(id, function () { launchNow(id, payload, cb); });
+}
+
+function launchNow(id, payload, cb) {
   luna('com.webos.applicationManager/launch', payload, function (r) {
     if (r && r.returnValue) return cb({ ok: true }, r);
     // The TV's own reason, as an app waiting for an update in LG's store may be
@@ -4397,6 +4421,7 @@ function enable(cb) {
     syncHomeInput();
     syncLastAppFn(function () {});
     if (isStandalone()) {
+      runningApps.resetPreload(HOME_APP);
       homePreloadFailures = 0;
       watchHomeRunning();
       scheduleHomePreload(homePreloadAfterStartMs);
@@ -5639,6 +5664,7 @@ function channelLast() {
 function foregroundChanged(id) {
   var was = foreground;
   foreground = id;
+  if (id === HOME_APP) runningApps.resetPreload(HOME_APP);
   if (id !== was) {
     closeCoveredIptv(was);
     var consumed = nativeGuideOrigin && nativeGuideOrigin.consumed && nativeGuideOrigin.id === was &&
@@ -6062,6 +6088,7 @@ function powerStateChanged(raw) {
   var was = powerState;
   powerState = String(raw || '');
   if (was === powerState) return;
+  if (powerState === 'Screen Saver') stopHomePreload();
   if (was === 'Screen Saver') {
     saverEndedAt = nowMs();
     /*
@@ -6070,6 +6097,7 @@ function powerStateChanged(raw) {
      * and LG's Home took over (#1549). It is given the wait of a first beat.
      */
     if (viewInFront() && powerActive && beatTimer) watchBeat(firstBeatGraceMs);
+    if (homeRunning === false && shouldPreloadHome()) scheduleHomePreload(homePreloadAfterCloseMs);
   }
   cancelWake('power state changed');
   if (!names.powerState(powerState).systemOn) {
@@ -6461,6 +6489,7 @@ function powerChanged(active) {
   if (was && !active) stopBeatWatch();
   if (!active) stopHomePreload();
   else if (!was && isStandalone() && readConfig().enabled) {
+    runningApps.resetPreload(HOME_APP);
     homePreloadFailures = 0;
     watchHomeRunning();
     scheduleHomePreload(homePreloadAfterSwitchOnMs);
@@ -6595,6 +6624,7 @@ function init(opts) {
   channelWantedFn = opts.channelWanted || function () { return false; };
   channelChangedFn = opts.channelChanged || function () {};
   pageBrowserFn = typeof opts.pageBrowser === 'function' ? opts.pageBrowser : function () { return browsers.LG_BROWSER; };
+  beforeLaunchFn = typeof opts.beforeLaunch === 'function' ? opts.beforeLaunch : function (id, cb) { cb(); };
   if (opts.stateDir) stateDir = opts.stateDir;
   if (opts.homeHubMain) homeHubMain = opts.homeHubMain;
   hubGuideKnown = null;
@@ -6812,6 +6842,7 @@ function init(opts) {
   appRefreshTimer = null;
   appRefreshRetryMs = opts.appRefreshRetryMs || APP_REFRESH_RETRY_MS;
   stopHomePreload();
+  runningApps.resetPreload(HOME_APP);
   homeRunning = null;
   homeRunningSub = null;
   homePreloadFailures = 0;
@@ -6846,6 +6877,7 @@ function init(opts) {
   clearTimeout(reopenTimer);
   reopenMs = typeof opts.iptvReopenMs === 'number' ? opts.iptvReopenMs : REOPEN_MS;
   switchingOffAt = 0;
+  saverStartingAt = 0;
   if (opts.Subscription && isStandalone() && lgHomeOpensOnClose()) {
     lifeSub = new opts.Subscription('com.webos.applicationManager/getAppLifeEvents', { subscribe: true }, null, {});
     lifeSub.handlers.message = appLifeEvent;
@@ -7040,11 +7072,20 @@ function switchingOff() {
 
 // Every reply of tvpower's power state subscription, "processing" steps included.
 function powerReply(r) {
-  if (!r || r.state !== 'Active') return;
+  if (!r) return;
+  if (r.state !== 'Active') {
+    saverStartingAt = 0;
+    return;
+  }
   if (r.onOff === 'off' || SWITCH_OFF_STEPS.indexOf(r.processing) !== -1) {
     if (!switchingOffAt) switchingOffAt = nowMs();
   } else {
     switchingOffAt = 0;
+  }
+  if (SAVER_STEPS.indexOf(r.processing) !== -1) {
+    if (!saverStartingAt) saverStartingAt = nowMs();
+  } else {
+    saverStartingAt = 0;
   }
 }
 

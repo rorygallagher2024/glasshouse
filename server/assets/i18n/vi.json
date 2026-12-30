@@ -6836,8 +6836,8 @@
     "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."
   },
   "appearance.colourTv": {
-    "text": "Lịch phát sóng, thanh phát và menu của TV và radio cũng dùng màu này.",
-    "from": "TV & Radio’s guide, playback banner and menus use it as well."
+    "text": "Cũng áp dụng cho thông báo của Glasshouse và lịch phát sóng, thanh phát và menu của TV và radio.",
+    "from": "Also used for Glasshouse notifications and TV & Radio’s guide, playback banner and menus."
   },
   "appearance.transparency": {
     "text": "Độ trong suốt",
@@ -8803,10 +8803,6 @@
     "text": "Đang thiết lập…",
     "from": "Configuring…"
   },
-  "pv.connectivity.details": {
-    "text": "Chi tiết kiểm tra",
-    "from": "Test details"
-  },
   "pv.connectivity.disconnect": {
     "text": "Đang ngắt kết nối…",
     "from": "Disconnecting…"
@@ -8971,10 +8967,6 @@
     "text": "Đang chờ webOS xác nhận kết nối…",
     "from": "Waiting for webOS to confirm the connection…"
   },
-  "pv.customCheck.accepted": {
-    "text": "webOS đã chấp nhận",
-    "from": "Accepted by webOS"
-  },
   "pv.customCheck.active": {
     "text": "Trực tuyến · Đã bật kiểm tra tùy chỉnh",
     "from": "Online · custom check enabled"
@@ -9031,10 +9023,6 @@
     "text": "URL kiểm tra kết nối",
     "from": "Connectivity check URL"
   },
-  "pv.customCheck.lgHttp": {
-    "text": "Phản hồi HTTP · LG",
-    "from": "HTTP response · LG"
-  },
   "pv.customCheck.localHttp": {
     "text": "Phản hồi HTTP · Glasshouse",
     "from": "HTTP response · Glasshouse"
@@ -9046,10 +9034,6 @@
   "pv.customCheck.lookup": {
     "text": "Không phân giải được tên miền đã chọn.",
     "from": "Could not resolve the custom domain."
-  },
-  "pv.customCheck.noAck": {
-    "text": "Chưa xác nhận",
-    "from": "Not confirmed"
   },
   "pv.customCheck.noLocal": {
     "text": "Không có phản hồi cục bộ",
@@ -9875,25 +9859,65 @@
     "text": "Kiểm tra ngay",
     "from": "Check now"
   },
-  "server.devtools.closed": {
-    "text": "Đã đóng",
-    "from": "Closed"
+  "server.devtools.clear": {
+    "from": "No network exposure detected",
+    "text": "Không phát hiện nguy cơ truy cập từ mạng"
   },
-  "server.devtools.noFirewall": {
-    "text": "TV này không có tường lửa nên trình gỡ lỗi vẫn mở với mạng khi Chế độ nhà phát triển đang bật.",
-    "from": "This TV has no firewall, so the debugger stays open to the network while Developer Mode is on."
+  "server.devtools.incomplete": {
+    "from": "Protection incomplete",
+    "text": "Bảo vệ chưa đầy đủ"
+  },
+  "server.devtools.none": {
+    "from": "Not listening",
+    "text": "Không lắng nghe"
+  },
+  "server.devtools.local": {
+    "from": "Local only",
+    "text": "Chỉ cục bộ"
+  },
+  "server.devtools.exposed": {
+    "from": "Potentially exposed",
+    "text": "Có thể truy cập được"
+  },
+  "server.devtools.missing": {
+    "from": "This TV lacks {family} firewall support.",
+    "text": "TV này không hỗ trợ tường lửa {family}."
+  },
+  "server.devtools.risk": {
+    "from": "The debugger is listening and blocking is unconfirmed. Devices on the network may be able to connect without a password.",
+    "text": "Trình gỡ lỗi đang lắng nghe và chưa xác nhận được việc chặn. Các thiết bị trong mạng có thể kết nối mà không cần mật khẩu."
+  },
+  "server.devtools.quiet": {
+    "from": "The debugger is not currently listening for network connections over {family}.",
+    "text": "Trình gỡ lỗi hiện không lắng nghe kết nối mạng qua {family}."
   },
   "server.devtools.off": {
     "text": "Không chạy",
     "from": "Not running"
   },
-  "server.devtools.open": {
-    "text": "Đang mở",
-    "from": "Open"
-  },
   "server.devtools.short": {
-    "text": "Khi bật Chế độ nhà phát triển, cho phép các công cụ lập trình trên mạng kiểm tra ứng dụng web của TV mà không cần đường hầm SSH. webOS mặc định để mở mà không có mật khẩu, vì vậy hãy đóng lại trừ khi cần dùng.",
-    "from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed."
+    "text": "Cho phép thiết bị trong mạng kiểm tra ứng dụng web của TV mà không cần mật khẩu. Chỉ bật khi cần.",
+    "from": "Allow devices on the network to inspect the TV’s web apps without a password. Keep this off unless needed."
+  },
+  "server.devtools.allowed": {
+    "text": "Đã cho phép truy cập qua mạng",
+    "from": "Network access allowed"
+  },
+  "server.devtools.protected": {
+    "text": "Đã xác nhận bảo vệ bằng tường lửa",
+    "from": "Firewall protection confirmed"
+  },
+  "server.devtools.partial": {
+    "text": "Đã xác nhận một phần bảo vệ bằng tường lửa",
+    "from": "Firewall protection partially confirmed"
+  },
+  "server.devtools.unknown": {
+    "text": "Chưa xác nhận bảo vệ bằng tường lửa",
+    "from": "Firewall protection unconfirmed"
+  },
+  "server.devtools.unconfirmed": {
+    "text": "Chưa xác nhận",
+    "from": "Unconfirmed"
   },
   "server.devtools.short.title": {
     "text": "Trình gỡ lỗi ứng dụng web",
@@ -10788,8 +10812,8 @@
     "from": "Glasshouse Home hides apps itself: arrange them there"
   },
   "srv.apps.tilesHeld": {
-    "text": "Tính năng ẩn ứng dụng hệ thống tạm thời được tắt trên TV này. Trên webOS 10 trở lên, thao tác này có thể làm mất hình ảnh, âm thanh và điều khiển HDMI cho đến khi rút phích cắm TV. Các ứng dụng đã ẩn sẽ hiện lại sau lần khởi động lại hoàn toàn tiếp theo của TV.",
-    "from": "Hiding system apps is turned off on this TV for now. On webOS 10 and later it can leave the picture, the sound and HDMI control off until the TV is unplugged. Apps already hidden come back after the TV is next fully restarted."
+    "text": "Tính năng ẩn ứng dụng hệ thống tạm thời được tắt trên TV này. Trên webOS 10, thao tác này có thể làm mất hình ảnh, âm thanh và điều khiển HDMI cho đến khi rút phích cắm TV. Các ứng dụng đã ẩn sẽ hiện lại sau lần khởi động lại hoàn toàn tiếp theo của TV.",
+    "from": "Hiding system apps is turned off on this TV for now. On webOS 10 it can leave the picture, the sound and HDMI control off until the TV is unplugged. Apps already hidden come back after the TV is next fully restarted."
   },
   "srv.apps.tilesNotTaken": {
     "text": "TV không áp dụng thay đổi đối với ứng dụng, nên thay đổi đã được hoàn tác.",
@@ -14675,9 +14699,65 @@
     "text": "Nội dung chụp",
     "from": "Capture"
   },
+  "tools.screenshots.locked": {
+    "text": "Thư viện bị khóa trên thiết bị này",
+    "from": "Gallery locked on this device"
+  },
+  "tools.screenshots.onTV": {
+    "text": "Trên TV, hãy mở Glasshouse → Hệ thống → Ảnh chụp màn hình.",
+    "from": "On the TV, open Glasshouse → System → Screenshots."
+  },
   "tools.screenshots.notHere": {
-    "text": "Có thể xem ảnh chụp ngay trên TV hoặc ở đây sau khi thiết lập mã truy cập cho bảng điều khiển.",
-    "from": "Screenshots can be seen on the TV itself, or from here once the dashboard has a token."
+    "text": "Dùng điều khiển TV để cho phép trình duyệt này hoặc dùng mã truy cập bảng điều khiển.",
+    "from": "Approve this browser with the TV remote or use a dashboard token."
+  },
+  "tools.screenshots.request": {
+    "text": "Yêu cầu quyền truy cập trên TV",
+    "from": "Request access on TV"
+  },
+  "tools.screenshots.match": {
+    "text": "Kiểm tra xem TV có hiển thị {code} rồi xác nhận bằng điều khiển.",
+    "from": "Check that the TV shows {code}, then approve with the remote."
+  },
+  "tools.screenshots.denied": {
+    "text": "Chưa cấp quyền truy cập.",
+    "from": "Access was not granted."
+  },
+  "srv.shots.busy": {
+    "text": "Vui lòng đợi trước khi yêu cầu lại.",
+    "from": "Please wait before requesting access again."
+  },
+  "srv.shots.failed": {
+    "text": "Không thể thu hồi quyền truy cập.",
+    "from": "Could not revoke access."
+  },
+  "srv.shots.title": {
+    "text": "Cho phép xem ảnh chụp màn hình?",
+    "from": "Allow access to screenshots?"
+  },
+  "srv.shots.match": {
+    "text": "{device}. Chỉ cho phép nếu trình duyệt hiển thị {code}.",
+    "from": "{device}. Allow only if your browser shows {code}."
+  },
+  "srv.shots.hour": {
+    "text": "Cho phép trong 1 giờ",
+    "from": "Allow for 1 hour"
+  },
+  "srv.shots.remember": {
+    "text": "Cho phép trong 90 ngày",
+    "from": "Allow for 90 days"
+  },
+  "tv.shots.revoke": {
+    "text": "Thu hồi quyền xem ảnh chụp của mọi trình duyệt",
+    "from": "Revoke all browser access to screenshots"
+  },
+  "tools.screenshots.tokenHelp": {
+    "text": "Cách thiết lập mã truy cập",
+    "from": "How to set up a token"
+  },
+  "srv.remoteKeys.screenshotSavedTV": {
+    "text": "Đã lưu ảnh chụp màn hình. Mở Glasshouse → Hệ thống → Ảnh chụp màn hình.",
+    "from": "Screenshot saved. Open Glasshouse → System → Screenshots."
   },
   "tools.screenshots.pressAgain": {
     "text": "Nhấn lại",
@@ -22016,8 +22096,8 @@
     "from": "Open in LG’s Live TV"
   },
   "home.tv.menuLgDesc": {
-    "text": "Để có phụ đề, nút đỏ và các menu của LG",
-    "from": "For subtitles, the red button and LG’s own menus"
+    "text": "Để có nút đỏ và các menu của LG",
+    "from": "For the red button and LG’s own menus"
   },
   "home.tv.sourceNet": {
     "text": "Internet",
@@ -22291,6 +22371,70 @@
     "from": "Nobody answered on the TV.",
     "text": "Không có ai trả lời trên TV."
   },
+  "apps.vpn": {
+    "text": "VPN cho ứng dụng",
+    "from": "VPN for apps"
+  },
+  "apps.vpn.add": {
+    "text": "Thêm tệp .conf",
+    "from": "Add .conf files"
+  },
+  "apps.vpn.all": {
+    "text": "Toàn bộ lưu lượng",
+    "from": "All traffic"
+  },
+  "apps.vpn.chooseApp": {
+    "text": "Chọn ứng dụng",
+    "from": "Choose an app"
+  },
+  "apps.vpn.connected": {
+    "text": "Đã kết nối",
+    "from": "Connected"
+  },
+  "apps.vpn.desc": {
+    "text": "Gán cho ứng dụng một hồ sơ VPN, VPN của nó sẽ bật mỗi khi ứng dụng hiển thị. Mỗi ứng dụng có thể dùng một hồ sơ khác nhau. Hồ sơ chỉ dành cho mạng của máy chủ bạn sẽ giữ nguyên phần lưu lượng còn lại của TV.",
+    "from": "Give an app a VPN profile, and its VPN is on whenever the app is in front. Each app can have a different one. A profile for only your server's network leaves the rest of the TV's traffic as it is."
+  },
+  "apps.vpn.empty": {
+    "text": "Chưa có hồ sơ VPN nào. Hãy thêm các tệp .conf từ nhà cung cấp VPN hoặc máy chủ của bạn.",
+    "from": "No VPN profiles yet. Add the .conf files from your VPN provider or your own server."
+  },
+  "apps.vpn.gone": {
+    "text": "Hồ sơ đã xóa",
+    "from": "Deleted profile"
+  },
+  "apps.vpn.none": {
+    "text": "Không dùng VPN",
+    "from": "No VPN"
+  },
+  "apps.vpn.only": {
+    "text": "Chỉ {networks}",
+    "from": "Only {networks}"
+  },
+  "apps.vpn.own": {
+    "text": "Chỉ các mạng trong tệp",
+    "from": "Only the networks in the file"
+  },
+  "apps.vpn.profile": {
+    "text": "VPN cho {name}",
+    "from": "VPN for {name}"
+  },
+  "apps.vpn.ready": {
+    "text": "Sẵn sàng",
+    "from": "Ready"
+  },
+  "apps.vpn.rest": {
+    "text": "Tất cả ứng dụng khác",
+    "from": "All other apps"
+  },
+  "apps.vpn.shared": {
+    "text": "Khi ứng dụng đang hiển thị dùng VPN cho toàn bộ lưu lượng, những gì ứng dụng khác tải trong nền cũng đi qua VPN đó.",
+    "from": "While the app in front uses a VPN for all traffic, anything other apps load in the background goes through it too."
+  },
+  "apps.vpn.waiting": {
+    "text": "Đang chờ máy chủ VPN",
+    "from": "Waiting for the VPN server"
+  },
   "srv.sideload.messageTv": {
     "from": "Such apps can run anything on this TV, so allow it only if this was you.",
     "text": "Những ứng dụng này có thể chạy bất cứ thứ gì trên TV này, chỉ cho phép nếu chính bạn yêu cầu."
@@ -22319,6 +22463,18 @@
     "from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.",
     "text": "{address} là địa chỉ mới. Những gì bạn nói với nút micrô sẽ được gửi đến đó, chỉ cho phép nếu chính bạn đã thiết lập."
   },
+  "tv.vpn.profiles": {
+    "text": "Hồ sơ VPN",
+    "from": "VPN profiles"
+  },
+  "tv.vpn.page": {
+    "text": "Hiển thị một địa chỉ để mở trên điện thoại hoặc máy tính cùng mạng, nơi bạn chọn tệp. Địa chỉ dùng được một lần, trong 10 phút.",
+    "from": "Shows an address to open on a phone or computer on the same network, where you choose the files. It works once, for 10 minutes."
+  },
+  "srv.vpn.noAnswer": {
+    "text": "GlassTunnel không phản hồi. Hãy thử lại hoặc khởi động lại TV.",
+    "from": "GlassTunnel did not answer. Try again, or restart the TV."
+  },
   "ss.idleTimer": {
     "from": "Start after",
     "text": "Bắt đầu sau"
@@ -22338,5 +22494,257 @@
   "srv.home.jellyfinBadKey": {
     "from": "the API key isn’t valid: copy it exactly as the server shows it",
     "text": "khóa API không hợp lệ: hãy sao chép chính xác như máy chủ hiển thị"
+  },
+  "server.dns.active": {
+    "text": "DNS đang hoạt động",
+    "from": "Active DNS"
+  },
+  "server.dns.addresses": {
+    "text": "Địa chỉ máy chủ DNS",
+    "from": "DNS server addresses"
+  },
+  "server.dns.applied": {
+    "text": "Đã lưu và xác minh DNS tùy chỉnh.",
+    "from": "Custom DNS saved and verified."
+  },
+  "server.dns.applying": {
+    "text": "Đang kiểm tra và lưu máy chủ DNS…",
+    "from": "Testing and saving DNS servers…"
+  },
+  "server.dns.autoDesc": {
+    "text": "Mặc định. Dùng máy chủ DNS do bộ định tuyến cung cấp.",
+    "from": "Default. Uses the DNS servers provided by your router."
+  },
+  "server.dns.automatic": {
+    "text": "Tự động",
+    "from": "Automatic"
+  },
+  "server.dns.connected": {
+    "text": "Đã kết nối",
+    "from": "Connected"
+  },
+  "server.dns.connection": {
+    "text": "Kết nối",
+    "from": "Connection"
+  },
+  "server.dns.criticalError": {
+    "text": "Khôi phục DNS trước đó thất bại: {error}. Hãy khôi phục DNS trong Cài đặt LG nếu cần.",
+    "from": "Previous DNS restore failed: {error}. Restore DNS in LG Settings if needed."
+  },
+  "server.dns.custom": {
+    "text": "Tùy chỉnh",
+    "from": "Custom"
+  },
+  "server.dns.customDesc": {
+    "text": "Dùng tối đa ba địa chỉ máy chủ DNS bạn chọn (IPv4 hoặc IPv6).",
+    "from": "Use up to three DNS server addresses of your choice (IPv4 or IPv6)."
+  },
+  "server.dns.disconnected": {
+    "text": "Đã ngắt kết nối",
+    "from": "Disconnected"
+  },
+  "server.dns.disconnectedNote": {
+    "text": "Không tìm thấy kết nối mạng đang hoạt động.",
+    "from": "No active network connection found."
+  },
+  "server.dns.dismiss": {
+    "text": "Đóng",
+    "from": "Dismiss"
+  },
+  "server.dns.enterOne": {
+    "text": "Nhập ít nhất một địa chỉ máy chủ DNS.",
+    "from": "Enter at least one DNS server address."
+  },
+  "server.dns.errBadResponse": {
+    "text": "phản hồi không hợp lệ",
+    "from": "unexpected reply"
+  },
+  "server.dns.errFailed": {
+    "text": "không phản hồi",
+    "from": "did not respond"
+  },
+  "server.dns.errInvalid": {
+    "text": "địa chỉ không hợp lệ",
+    "from": "invalid address"
+  },
+  "server.dns.errNoAnswer": {
+    "text": "phản hồi không có bản ghi",
+    "from": "answered with no records"
+  },
+  "server.dns.errTimeout": {
+    "text": "hết thời gian chờ",
+    "from": "timed out"
+  },
+  "server.dns.errUnreachable": {
+    "text": "không thể truy cập",
+    "from": "unreachable"
+  },
+  "server.dns.ethernet": {
+    "text": "Ethernet",
+    "from": "Ethernet"
+  },
+  "server.dns.failed": {
+    "text": "Không thể cập nhật máy chủ DNS.",
+    "from": "Could not update DNS servers."
+  },
+  "server.dns.help": {
+    "text": "Nhập tối đa ba địa chỉ IPv4 hoặc IPv6, cách nhau bằng dấu phẩy. Mỗi máy chủ được kiểm tra trước khi chuyển và cài đặt trước sẽ tự khôi phục nếu DNS ngừng phản hồi.",
+    "from": "Enter up to three IPv4 or IPv6 addresses, separated by commas. Each server is tested before switching, and your previous setting is restored automatically if DNS stops answering."
+  },
+  "server.dns.intro": {
+    "text": "Chọn máy chủ DNS cho toàn bộ TV hoặc để Tự động để dùng DNS của bộ định tuyến. DNS theo từng ứng dụng trong tab Ứng dụng vẫn được ưu tiên cho từng ứng dụng.",
+    "from": "Choose the DNS servers the whole TV uses, or leave it on Automatic to use the ones from your router. Per-app DNS on the Apps tab still overrides this for individual apps."
+  },
+  "server.dns.modeLabel": {
+    "text": "Chế độ DNS",
+    "from": "DNS mode"
+  },
+  "server.dns.none": {
+    "text": "Không có dữ liệu",
+    "from": "None reported"
+  },
+  "server.dns.presets": {
+    "text": "Mẫu có sẵn:",
+    "from": "Presets:"
+  },
+  "server.dns.readOnly": {
+    "text": "Điều khiển bị tắt trong cấu hình máy chủ; cài đặt DNS chỉ có thể xem.",
+    "from": "Controls are disabled in server configuration; DNS settings are read-only."
+  },
+  "server.dns.restored": {
+    "text": "Đã khôi phục DNS tự động.",
+    "from": "Automatic DNS restored."
+  },
+  "server.dns.restoring": {
+    "text": "Đang khôi phục DNS tự động…",
+    "from": "Restoring automatic DNS…"
+  },
+  "server.dns.rollbackFailed": {
+    "text": "Khôi phục tự động thất bại: {error}",
+    "from": "Automatic restore failed: {error}"
+  },
+  "server.dns.rollbackOk": {
+    "text": "Đã khôi phục cài đặt DNS trước đó.",
+    "from": "Previous DNS settings were restored."
+  },
+  "server.dns.save": {
+    "text": "Lưu",
+    "from": "Save"
+  },
+  "server.dns.title": {
+    "text": "Máy chủ DNS",
+    "from": "DNS servers"
+  },
+  "server.dns.unavailableShort": {
+    "text": "Không khả dụng",
+    "from": "Unavailable"
+  },
+  "server.dns.unsupportedNote": {
+    "text": "TV này không hỗ trợ thay đổi DNS toàn hệ thống. Bạn vẫn có thể xem máy chủ DNS đang hoạt động bên dưới hoặc đặt DNS cho từng ứng dụng trong tab Ứng dụng.",
+    "from": "Changing whole-TV DNS is not supported on this TV. You can still view the active DNS servers below, or set per-app DNS on the Apps tab."
+  },
+  "server.dns.wifi": {
+    "text": "Wi-Fi",
+    "from": "Wi-Fi"
+  },
+  "srv.dns.applyFailed": {
+    "text": "TV đã từ chối cài đặt DNS",
+    "from": "The TV rejected the DNS settings"
+  },
+  "srv.dns.autoFailed": {
+    "text": "TV đã từ chối khôi phục DNS tự động",
+    "from": "The TV rejected restoring automatic DNS"
+  },
+  "srv.dns.badAddress": {
+    "text": "địa chỉ máy chủ DNS không hợp lệ: {address}",
+    "from": "invalid DNS server address: {address}"
+  },
+  "srv.dns.badInput": {
+    "text": "nhập từ một đến ba địa chỉ máy chủ DNS",
+    "from": "enter one to three DNS server addresses"
+  },
+  "srv.dns.badMode": {
+    "text": "chỉ định chế độ automatic hoặc custom kèm máy chủ",
+    "from": "specify mode automatic or custom with servers"
+  },
+  "srv.dns.busy": {
+    "text": "một thay đổi DNS khác đang diễn ra",
+    "from": "another DNS change is already in progress"
+  },
+  "srv.dns.cannotRollback": {
+    "text": "không rõ cài đặt DNS trước đó nên không thể tự khôi phục",
+    "from": "previous DNS settings were unknown and could not be restored automatically"
+  },
+  "srv.dns.empty": {
+    "text": "nhập ít nhất một địa chỉ máy chủ DNS",
+    "from": "enter at least one DNS server address"
+  },
+  "srv.dns.healthFailed": {
+    "text": "kiểm tra phân giải DNS thất bại sau khi áp dụng",
+    "from": "DNS resolution check failed after applying settings"
+  },
+  "srv.dns.noConnection": {
+    "text": "không có kết nối mạng hoạt động cho cài đặt DNS",
+    "from": "no active network connection available for DNS settings"
+  },
+  "srv.dns.noServersToProbe": {
+    "text": "không có máy chủ DNS nào để xác minh",
+    "from": "no DNS servers available to verify"
+  },
+  "srv.dns.preflightFailed": {
+    "text": "máy chủ DNS đề xuất không phản hồi truy vấn DNS",
+    "from": "proposed DNS server did not answer a DNS query"
+  },
+  "srv.dns.readUnavailable": {
+    "text": "Trạng thái mạng không khả dụng",
+    "from": "Network status is unavailable"
+  },
+  "srv.dns.rollbackDnsFailed": {
+    "text": "đã khôi phục cài đặt DNS trước đó nhưng kiểm tra DNS vẫn thất bại",
+    "from": "previous DNS settings were restored, but DNS check still failed"
+  },
+  "srv.dns.rollbackVerifyFailed": {
+    "text": "cài đặt DNS đã khôi phục không khớp với cấu hình trước đó",
+    "from": "restored DNS settings did not match the previous configuration"
+  },
+  "srv.dns.rollbackWriteFailed": {
+    "text": "không thể khôi phục cài đặt DNS trước đó",
+    "from": "could not restore the previous DNS settings"
+  },
+  "srv.dns.timeout": {
+    "text": "thay đổi DNS quá thời gian trước khi hoàn tất",
+    "from": "DNS change timed out before completion"
+  },
+  "srv.dns.tooMany": {
+    "text": "chỉ có thể đặt tối đa {n} máy chủ DNS",
+    "from": "at most {n} DNS servers can be set"
+  },
+  "srv.dns.unavailable": {
+    "text": "cài đặt DNS không khả dụng",
+    "from": "DNS settings are unavailable"
+  },
+  "srv.dns.unknownState": {
+    "text": "không thể đọc an toàn chế độ DNS hiện tại; từ chối thay đổi DNS",
+    "from": "current DNS mode could not be read safely; refusing to change DNS"
+  },
+  "srv.dns.unsupportedTv": {
+    "text": "TV này không hỗ trợ thay đổi DNS toàn hệ thống.",
+    "from": "Whole-TV DNS changes are not supported on this TV."
+  },
+  "srv.dns.verifyMismatch": {
+    "text": "cài đặt DNS đã áp dụng không khớp với yêu cầu",
+    "from": "applied DNS settings did not match what was requested"
+  },
+  "ss.video.fallback": {
+    "text": "Trình bảo vệ màn hình dự phòng",
+    "from": "Fallback screen saver"
+  },
+  "ss.video.fallbackClock": {
+    "text": "Đồng hồ (mặc định)",
+    "from": "Clock (default)"
+  },
+  "ss.video.fallbackDesc": {
+    "text": "Dùng khi một ứng dụng khác đang giữ video (như phim đang tạm dừng).",
+    "from": "Used when another app holds the video (like a paused movie)."
   }
 }

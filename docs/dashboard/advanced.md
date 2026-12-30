@@ -120,7 +120,7 @@ It needs [watch time](metrics.md#watch-time) switched on, on the **Server** tab.
 
 ### Subtitles
 
-Choose whether TV channels show subtitles, and in which languages. Streaming apps and [internet TV](iptv/index.md) have their own.
+Choose whether TV channels show subtitles, and in which languages. [Glasshouse's player](iptv/watching.md#sound-and-subtitles) follows this until you choose there. Streaming apps and [internet TV](iptv/index.md) have their own.
 
 ![Subtitles: a switch, hard of hearing, and the first and second language](../screenshots/advanced-subtitles.png)
 

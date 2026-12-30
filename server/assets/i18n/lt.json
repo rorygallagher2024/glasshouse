@@ -9028,8 +9028,8 @@
     "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."
   },
   "appearance.colourTv": {
-    "text": "Ją taip pat naudoja TV ir radijo programų gidas, atkūrimo juosta ir meniu.",
-    "from": "TV & Radio’s guide, playback banner and menus use it as well."
+    "text": "Taip pat naudojama „Glasshouse“ pranešimams, TV ir radijo programų gidui, atkūrimo juostai ir meniu.",
+    "from": "Also used for Glasshouse notifications and TV & Radio’s guide, playback banner and menus."
   },
   "appearance.transparency": {
     "text": "Permatomumas",
@@ -11923,10 +11923,6 @@
     "from": "Configuring…",
     "text": "Konfigūruojama…"
   },
-  "pv.connectivity.details": {
-    "from": "Test details",
-    "text": "Patikros informacija"
-  },
   "pv.connectivity.disconnect": {
     "from": "Disconnecting…",
     "text": "Atsijungiama…"
@@ -12127,10 +12123,6 @@
     "from": "Really clear ad cookies?",
     "text": "Tikrai išvalyti reklamos slapukus?"
   },
-  "pv.customCheck.accepted": {
-    "from": "Accepted by webOS",
-    "text": "webOS priėmė"
-  },
   "pv.customCheck.active": {
     "from": "Online · custom check enabled",
     "text": "Prisijungta · sava patikra įjungta"
@@ -12187,10 +12179,6 @@
     "from": "Connectivity check URL",
     "text": "Ryšio patikros URL"
   },
-  "pv.customCheck.lgHttp": {
-    "from": "HTTP response · LG",
-    "text": "HTTP atsakymas · LG"
-  },
   "pv.customCheck.localHttp": {
     "from": "HTTP response · Glasshouse",
     "text": "HTTP atsakymas · Glasshouse"
@@ -12202,10 +12190,6 @@
   "pv.customCheck.lookup": {
     "from": "Could not resolve the custom domain.",
     "text": "Nepavyko išspręsti savo domeno."
-  },
-  "pv.customCheck.noAck": {
-    "from": "Not confirmed",
-    "text": "Nepatvirtinta"
   },
   "pv.customCheck.noLocal": {
     "from": "No local response",
@@ -12719,25 +12703,65 @@
     "from": "Check now",
     "text": "Tikrinti dabar"
   },
-  "server.devtools.closed": {
-    "text": "Uždaryta",
-    "from": "Closed"
+  "server.devtools.clear": {
+    "from": "No network exposure detected",
+    "text": "Prieigos iš tinklo neaptikta"
   },
-  "server.devtools.noFirewall": {
-    "from": "This TV has no firewall, so the debugger stays open to the network while Developer Mode is on.",
-    "text": "Šis televizorius neturi užkardos, todėl, kol įjungtas kūrėjo režimas, derintuvė lieka atvira tinklui."
+  "server.devtools.incomplete": {
+    "from": "Protection incomplete",
+    "text": "Apsauga nevisiška"
+  },
+  "server.devtools.none": {
+    "from": "Not listening",
+    "text": "Nesiklausoma"
+  },
+  "server.devtools.local": {
+    "from": "Local only",
+    "text": "Tik vietinė prieiga"
+  },
+  "server.devtools.exposed": {
+    "from": "Potentially exposed",
+    "text": "Galimai pasiekiama"
+  },
+  "server.devtools.missing": {
+    "from": "This TV lacks {family} firewall support.",
+    "text": "Šis televizorius nepalaiko {family} ugniasienės."
+  },
+  "server.devtools.risk": {
+    "from": "The debugger is listening and blocking is unconfirmed. Devices on the network may be able to connect without a password.",
+    "text": "Derintuvė klausosi, o blokavimas nepatvirtintas. Tinklo įrenginiams gali pavykti prisijungti be slaptažodžio."
+  },
+  "server.devtools.quiet": {
+    "from": "The debugger is not currently listening for network connections over {family}.",
+    "text": "Derintuvė šiuo metu nesiklauso tinklo ryšių per {family}."
   },
   "server.devtools.off": {
     "from": "Not running",
     "text": "Neveikia"
   },
-  "server.devtools.open": {
-    "text": "Atvira",
-    "from": "Open"
-  },
   "server.devtools.short": {
-    "from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed.",
-    "text": "Kūrėjo režime leidžia tinklo kūrėjo įrankiams tikrinti televizoriaus žiniatinklio programas be SSH tunelio. webOS ją palieka atvirą be slaptažodžio, todėl laikykite uždarytą, kol neprireiks."
+    "text": "Leisti tinklo įrenginiams tikrinti televizoriaus žiniatinklio programas be slaptažodžio. Įjunkite tik prireikus.",
+    "from": "Allow devices on the network to inspect the TV’s web apps without a password. Keep this off unless needed."
+  },
+  "server.devtools.allowed": {
+    "text": "Prieiga per tinklą leidžiama",
+    "from": "Network access allowed"
+  },
+  "server.devtools.protected": {
+    "text": "Ugniasienės apsauga patvirtinta",
+    "from": "Firewall protection confirmed"
+  },
+  "server.devtools.partial": {
+    "text": "Ugniasienės apsauga iš dalies patvirtinta",
+    "from": "Firewall protection partially confirmed"
+  },
+  "server.devtools.unknown": {
+    "text": "Ugniasienės apsauga nepatvirtinta",
+    "from": "Firewall protection unconfirmed"
+  },
+  "server.devtools.unconfirmed": {
+    "text": "Nepatvirtinta",
+    "from": "Unconfirmed"
   },
   "server.devtools.short.title": {
     "from": "Web app debugger",
@@ -13712,8 +13736,8 @@
     "text": "Glasshouse Home pati slepia programas: tvarkykite jas ten"
   },
   "srv.apps.tilesHeld": {
-    "from": "Hiding system apps is turned off on this TV for now. On webOS 10 and later it can leave the picture, the sound and HDMI control off until the TV is unplugged. Apps already hidden come back after the TV is next fully restarted.",
-    "text": "Sistemos programų slėpimas šiame televizoriuje kol kas išjungtas. webOS 10 ir naujesnėse versijose jis gali palikti vaizdą, garsą ir HDMI valdymą išjungtus, kol televizorius bus atjungtas nuo maitinimo. Jau paslėptos programos sugrįžta po kito visiško televizoriaus paleidimo iš naujo."
+    "from": "Hiding system apps is turned off on this TV for now. On webOS 10 it can leave the picture, the sound and HDMI control off until the TV is unplugged. Apps already hidden come back after the TV is next fully restarted.",
+    "text": "Sistemos programų slėpimas šiame televizoriuje kol kas išjungtas. webOS 10 versijoje jis gali palikti vaizdą, garsą ir HDMI valdymą išjungtus, kol televizorius bus atjungtas nuo maitinimo. Jau paslėptos programos sugrįžta po kito visiško televizoriaus paleidimo iš naujo."
   },
   "srv.apps.tilesNotTaken": {
     "from": "The TV did not take the change to its apps, so it was undone.",
@@ -19579,9 +19603,65 @@
     "from": "Capture",
     "text": "Fiksavimas"
   },
+  "tools.screenshots.locked": {
+    "from": "Gallery locked on this device",
+    "text": "Šiame įrenginyje galerija užrakinta"
+  },
+  "tools.screenshots.onTV": {
+    "from": "On the TV, open Glasshouse → System → Screenshots.",
+    "text": "Televizoriuje atidarykite Glasshouse → Sistema → Ekrano kopijos."
+  },
   "tools.screenshots.notHere": {
-    "from": "Screenshots can be seen on the TV itself, or from here once the dashboard has a token.",
-    "text": "Ekrano kopijas galima peržiūrėti pačiame televizoriuje arba čia, kai valdymo skydelis turės prieigos raktą."
+    "from": "Approve this browser with the TV remote or use a dashboard token.",
+    "text": "Patvirtinkite šią naršyklę televizoriaus pulteliu arba naudokite skydelio prieigos raktą."
+  },
+  "tools.screenshots.request": {
+    "from": "Request access on TV",
+    "text": "Prašyti prieigos televizoriuje"
+  },
+  "tools.screenshots.match": {
+    "from": "Check that the TV shows {code}, then approve with the remote.",
+    "text": "Patikrinkite, ar televizorius rodo {code}, ir patvirtinkite pulteliu."
+  },
+  "tools.screenshots.denied": {
+    "from": "Access was not granted.",
+    "text": "Prieiga nesuteikta."
+  },
+  "srv.shots.busy": {
+    "from": "Please wait before requesting access again.",
+    "text": "Prieš prašydami dar kartą palaukite."
+  },
+  "srv.shots.failed": {
+    "from": "Could not revoke access.",
+    "text": "Nepavyko atšaukti prieigos."
+  },
+  "srv.shots.title": {
+    "from": "Allow access to screenshots?",
+    "text": "Leisti pasiekti ekrano kopijas?"
+  },
+  "srv.shots.match": {
+    "from": "{device}. Allow only if your browser shows {code}.",
+    "text": "{device}. Leiskite tik jei naršyklė rodo {code}."
+  },
+  "srv.shots.hour": {
+    "from": "Allow for 1 hour",
+    "text": "Leisti 1 valandai"
+  },
+  "srv.shots.remember": {
+    "from": "Allow for 90 days",
+    "text": "Leisti 90 dienų"
+  },
+  "tv.shots.revoke": {
+    "from": "Revoke all browser access to screenshots",
+    "text": "Atšaukti visų naršyklių prieigą prie ekrano kopijų"
+  },
+  "tools.screenshots.tokenHelp": {
+    "from": "How to set up a token",
+    "text": "Kaip nustatyti prieigos raktą"
+  },
+  "srv.remoteKeys.screenshotSavedTV": {
+    "from": "Screenshot saved. Open Glasshouse → System → Screenshots.",
+    "text": "Ekrano kopija išsaugota. Atidarykite Glasshouse → Sistema → Ekrano kopijos."
   },
   "tools.screenshots.pressAgain": {
     "from": "Press again",
@@ -22656,8 +22736,8 @@
     "from": "Open in LG’s Live TV"
   },
   "home.tv.menuLgDesc": {
-    "text": "Subtitrams, raudonam mygtukui ir LG meniu",
-    "from": "For subtitles, the red button and LG’s own menus"
+    "text": "Raudonam mygtukui ir LG meniu",
+    "from": "For the red button and LG’s own menus"
   },
   "home.tv.sourceNet": {
     "text": "Internetas",
@@ -22931,6 +23011,70 @@
     "from": "Nobody answered on the TV.",
     "text": "Televizoriuje niekas neatsakė."
   },
+  "apps.vpn": {
+    "text": "VPN programoms",
+    "from": "VPN for apps"
+  },
+  "apps.vpn.add": {
+    "text": "Pridėti .conf failus",
+    "from": "Add .conf files"
+  },
+  "apps.vpn.all": {
+    "text": "Visas srautas",
+    "from": "All traffic"
+  },
+  "apps.vpn.chooseApp": {
+    "text": "Pasirinkite programą",
+    "from": "Choose an app"
+  },
+  "apps.vpn.connected": {
+    "text": "Prisijungta",
+    "from": "Connected"
+  },
+  "apps.vpn.desc": {
+    "text": "Priskirkite programai VPN profilį ir jos VPN veiks visada, kai programa yra priekyje. Kiekviena gali turėti kitą. Profilis, skirtas tik jūsų serverio tinklui, kito televizoriaus srauto nekeičia.",
+    "from": "Give an app a VPN profile, and its VPN is on whenever the app is in front. Each app can have a different one. A profile for only your server's network leaves the rest of the TV's traffic as it is."
+  },
+  "apps.vpn.empty": {
+    "text": "VPN profilių dar nėra. Pridėkite .conf failus iš savo VPN teikėjo arba savo serverio.",
+    "from": "No VPN profiles yet. Add the .conf files from your VPN provider or your own server."
+  },
+  "apps.vpn.gone": {
+    "text": "Ištrintas profilis",
+    "from": "Deleted profile"
+  },
+  "apps.vpn.none": {
+    "text": "Be VPN",
+    "from": "No VPN"
+  },
+  "apps.vpn.only": {
+    "text": "Tik {networks}",
+    "from": "Only {networks}"
+  },
+  "apps.vpn.own": {
+    "text": "Tik faile nurodyti tinklai",
+    "from": "Only the networks in the file"
+  },
+  "apps.vpn.profile": {
+    "text": "VPN programai {name}",
+    "from": "VPN for {name}"
+  },
+  "apps.vpn.ready": {
+    "text": "Paruošta",
+    "from": "Ready"
+  },
+  "apps.vpn.rest": {
+    "text": "Visos kitos programos",
+    "from": "All other apps"
+  },
+  "apps.vpn.shared": {
+    "text": "Kol priekyje esanti programa naudoja VPN visam srautui, per jį eina ir tai, ką kitos programos įkelia fone.",
+    "from": "While the app in front uses a VPN for all traffic, anything other apps load in the background goes through it too."
+  },
+  "apps.vpn.waiting": {
+    "text": "Laukiama VPN serverio",
+    "from": "Waiting for the VPN server"
+  },
   "srv.sideload.messageTv": {
     "from": "Such apps can run anything on this TV, so allow it only if this was you.",
     "text": "Tokios programėlės šiame televizoriuje gali vykdyti bet ką, todėl leiskite tik jei tai buvote jūs."
@@ -22959,6 +23103,18 @@
     "from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.",
     "text": "{address} yra naujas adresas. Tai, ką sakote laikydami mikrofono mygtuką, siunčiama ten, todėl leiskite tik jei patys jį nustatėte."
   },
+  "tv.vpn.profiles": {
+    "text": "VPN profiliai",
+    "from": "VPN profiles"
+  },
+  "tv.vpn.page": {
+    "text": "Parodo adresą, kurį reikia atidaryti telefone ar kompiuteryje tame pačiame tinkle ir ten pasirinkti failus. Veikia vieną kartą, 10 minučių.",
+    "from": "Shows an address to open on a phone or computer on the same network, where you choose the files. It works once, for 10 minutes."
+  },
+  "srv.vpn.noAnswer": {
+    "text": "„GlassTunnel“ neatsako. Bandykite dar kartą arba paleiskite televizorių iš naujo.",
+    "from": "GlassTunnel did not answer. Try again, or restart the TV."
+  },
   "ss.idleTimer": {
     "from": "Start after",
     "text": "Paleisti po"
@@ -22974,5 +23130,257 @@
   "srv.saver.idleTimer.bad": {
     "from": "Start after takes 3, 10, 20 or 30 minutes",
     "text": "Paleisti po priima 3, 10, 20 arba 30 minučių"
+  },
+  "server.dns.active": {
+    "text": "Aktyvus DNS",
+    "from": "Active DNS"
+  },
+  "server.dns.addresses": {
+    "text": "DNS serverių adresai",
+    "from": "DNS server addresses"
+  },
+  "server.dns.applied": {
+    "text": "Pasirinktinis DNS išsaugotas ir patikrintas.",
+    "from": "Custom DNS saved and verified."
+  },
+  "server.dns.applying": {
+    "text": "Tikrinami ir saugomi DNS serveriai…",
+    "from": "Testing and saving DNS servers…"
+  },
+  "server.dns.autoDesc": {
+    "text": "Numatyta. Naudoja jūsų maršrutizatoriaus pateiktus DNS serverius.",
+    "from": "Default. Uses the DNS servers provided by your router."
+  },
+  "server.dns.automatic": {
+    "text": "Automatinis",
+    "from": "Automatic"
+  },
+  "server.dns.connected": {
+    "text": "Prisijungta",
+    "from": "Connected"
+  },
+  "server.dns.connection": {
+    "text": "Ryšys",
+    "from": "Connection"
+  },
+  "server.dns.criticalError": {
+    "text": "Ankstesnis DNS atkūrimas nepavyko: {error}. Prireikus atkurkite DNS LG nustatymuose.",
+    "from": "Previous DNS restore failed: {error}. Restore DNS in LG Settings if needed."
+  },
+  "server.dns.custom": {
+    "text": "Pasirinktinis",
+    "from": "Custom"
+  },
+  "server.dns.customDesc": {
+    "text": "Naudokite iki trijų pasirinktų DNS serverių adresų (IPv4 arba IPv6).",
+    "from": "Use up to three DNS server addresses of your choice (IPv4 or IPv6)."
+  },
+  "server.dns.disconnected": {
+    "text": "Atsijungta",
+    "from": "Disconnected"
+  },
+  "server.dns.disconnectedNote": {
+    "text": "Aktyvaus tinklo ryšio nerasta.",
+    "from": "No active network connection found."
+  },
+  "server.dns.dismiss": {
+    "text": "Uždaryti",
+    "from": "Dismiss"
+  },
+  "server.dns.enterOne": {
+    "text": "Įveskite bent vieną DNS serverio adresą.",
+    "from": "Enter at least one DNS server address."
+  },
+  "server.dns.errBadResponse": {
+    "text": "netikėtas atsakymas",
+    "from": "unexpected reply"
+  },
+  "server.dns.errFailed": {
+    "text": "neatsakė",
+    "from": "did not respond"
+  },
+  "server.dns.errInvalid": {
+    "text": "neteisingas adresas",
+    "from": "invalid address"
+  },
+  "server.dns.errNoAnswer": {
+    "text": "atsakė be įrašų",
+    "from": "answered with no records"
+  },
+  "server.dns.errTimeout": {
+    "text": "baigėsi laikas",
+    "from": "timed out"
+  },
+  "server.dns.errUnreachable": {
+    "text": "nepasiekiamas",
+    "from": "unreachable"
+  },
+  "server.dns.ethernet": {
+    "text": "Ethernet",
+    "from": "Ethernet"
+  },
+  "server.dns.failed": {
+    "text": "Nepavyko atnaujinti DNS serverių.",
+    "from": "Could not update DNS servers."
+  },
+  "server.dns.help": {
+    "text": "Įveskite iki trijų IPv4 arba IPv6 adresų, atskirtų kableliais. Prieš perjungiant kiekvienas serveris patikrinamas, o DNS nustojus atsakyti ankstesnis nustatymas atkuriamas automatiškai.",
+    "from": "Enter up to three IPv4 or IPv6 addresses, separated by commas. Each server is tested before switching, and your previous setting is restored automatically if DNS stops answering."
+  },
+  "server.dns.intro": {
+    "text": "Pasirinkite viso televizoriaus naudojamus DNS serverius arba palikite Automatinis, kad būtų naudojami maršrutizatoriaus serveriai. Atskirų programų DNS kortelėje Programos vis tiek turi pirmenybę.",
+    "from": "Choose the DNS servers the whole TV uses, or leave it on Automatic to use the ones from your router. Per-app DNS on the Apps tab still overrides this for individual apps."
+  },
+  "server.dns.modeLabel": {
+    "text": "DNS režimas",
+    "from": "DNS mode"
+  },
+  "server.dns.none": {
+    "text": "Nenurodyta",
+    "from": "None reported"
+  },
+  "server.dns.presets": {
+    "text": "Šablonai:",
+    "from": "Presets:"
+  },
+  "server.dns.readOnly": {
+    "text": "Valdymas išjungtas serverio konfigūracijoje; DNS nustatymai tik skaitymui.",
+    "from": "Controls are disabled in server configuration; DNS settings are read-only."
+  },
+  "server.dns.restored": {
+    "text": "Automatinis DNS atkurtas.",
+    "from": "Automatic DNS restored."
+  },
+  "server.dns.restoring": {
+    "text": "Atkuriamas automatinis DNS…",
+    "from": "Restoring automatic DNS…"
+  },
+  "server.dns.rollbackFailed": {
+    "text": "Automatinis atkūrimas nepavyko: {error}",
+    "from": "Automatic restore failed: {error}"
+  },
+  "server.dns.rollbackOk": {
+    "text": "Ankstesni DNS nustatymai atkurti.",
+    "from": "Previous DNS settings were restored."
+  },
+  "server.dns.save": {
+    "text": "Išsaugoti",
+    "from": "Save"
+  },
+  "server.dns.title": {
+    "text": "DNS serveriai",
+    "from": "DNS servers"
+  },
+  "server.dns.unavailableShort": {
+    "text": "Nepasiekiama",
+    "from": "Unavailable"
+  },
+  "server.dns.unsupportedNote": {
+    "text": "Viso televizoriaus DNS keitimas šiame televizoriuje nepalaikomas. Žemiau vis tiek galite matyti aktyvius DNS serverius arba nustatyti DNS atskiroms programoms kortelėje Programos.",
+    "from": "Changing whole-TV DNS is not supported on this TV. You can still view the active DNS servers below, or set per-app DNS on the Apps tab."
+  },
+  "server.dns.wifi": {
+    "text": "Wi-Fi",
+    "from": "Wi-Fi"
+  },
+  "srv.dns.applyFailed": {
+    "text": "Televizorius atmetė DNS nustatymus",
+    "from": "The TV rejected the DNS settings"
+  },
+  "srv.dns.autoFailed": {
+    "text": "Televizorius atmetė automatinio DNS atkūrimą",
+    "from": "The TV rejected restoring automatic DNS"
+  },
+  "srv.dns.badAddress": {
+    "text": "neteisingas DNS serverio adresas: {address}",
+    "from": "invalid DNS server address: {address}"
+  },
+  "srv.dns.badInput": {
+    "text": "įveskite nuo vieno iki trijų DNS serverių adresų",
+    "from": "enter one to three DNS server addresses"
+  },
+  "srv.dns.badMode": {
+    "text": "nurodykite režimą automatic arba custom su serveriais",
+    "from": "specify mode automatic or custom with servers"
+  },
+  "srv.dns.busy": {
+    "text": "jau vyksta kitas DNS keitimas",
+    "from": "another DNS change is already in progress"
+  },
+  "srv.dns.cannotRollback": {
+    "text": "ankstesni DNS nustatymai buvo nežinomi ir negalėjo būti automatiškai atkurti",
+    "from": "previous DNS settings were unknown and could not be restored automatically"
+  },
+  "srv.dns.empty": {
+    "text": "įveskite bent vieną DNS serverio adresą",
+    "from": "enter at least one DNS server address"
+  },
+  "srv.dns.healthFailed": {
+    "text": "pritaikius nustatymus DNS tikrinimas nepavyko",
+    "from": "DNS resolution check failed after applying settings"
+  },
+  "srv.dns.noConnection": {
+    "text": "nėra aktyvaus tinklo ryšio DNS nustatymams",
+    "from": "no active network connection available for DNS settings"
+  },
+  "srv.dns.noServersToProbe": {
+    "text": "nėra DNS serverių patikrinimui",
+    "from": "no DNS servers available to verify"
+  },
+  "srv.dns.preflightFailed": {
+    "text": "nurodytas DNS serveris neatsakė į DNS užklausą",
+    "from": "proposed DNS server did not answer a DNS query"
+  },
+  "srv.dns.readUnavailable": {
+    "text": "Tinklo būsena nepasiekiama",
+    "from": "Network status is unavailable"
+  },
+  "srv.dns.rollbackDnsFailed": {
+    "text": "ankstesni DNS nustatymai atkurti, bet DNS patikrinimas vis tiek nepavyko",
+    "from": "previous DNS settings were restored, but DNS check still failed"
+  },
+  "srv.dns.rollbackVerifyFailed": {
+    "text": "atkurti DNS nustatymai neatitiko ankstesnės konfigūracijos",
+    "from": "restored DNS settings did not match the previous configuration"
+  },
+  "srv.dns.rollbackWriteFailed": {
+    "text": "nepavyko atkurti ankstesnių DNS nustatymų",
+    "from": "could not restore the previous DNS settings"
+  },
+  "srv.dns.timeout": {
+    "text": "DNS keitimo laikas baigėsi nebaigus",
+    "from": "DNS change timed out before completion"
+  },
+  "srv.dns.tooMany": {
+    "text": "galima nustatyti ne daugiau kaip {n} DNS serverius",
+    "from": "at most {n} DNS servers can be set"
+  },
+  "srv.dns.unavailable": {
+    "text": "DNS nustatymai nepasiekiami",
+    "from": "DNS settings are unavailable"
+  },
+  "srv.dns.unknownState": {
+    "text": "nepavyko saugiai nuskaityti esamo DNS režimo; keitimas atmestas",
+    "from": "current DNS mode could not be read safely; refusing to change DNS"
+  },
+  "srv.dns.unsupportedTv": {
+    "text": "Viso televizoriaus DNS keitimas šiame televizoriuje nepalaikomas.",
+    "from": "Whole-TV DNS changes are not supported on this TV."
+  },
+  "srv.dns.verifyMismatch": {
+    "text": "pritaikyti DNS nustatymai neatitiko užklausos",
+    "from": "applied DNS settings did not match what was requested"
+  },
+  "ss.video.fallback": {
+    "from": "Fallback screen saver",
+    "text": "Atsarginė ekrano užsklanda"
+  },
+  "ss.video.fallbackClock": {
+    "from": "Clock (default)",
+    "text": "Laikrodis (numatytoji)"
+  },
+  "ss.video.fallbackDesc": {
+    "from": "Used when another app holds the video (like a paused movie).",
+    "text": "Naudojama, kai kita programa laiko vaizdo įrašą (pavyzdžiui, pristabdytas filmas)."
   }
 }

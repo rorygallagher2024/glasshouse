@@ -784,6 +784,25 @@ so a webOS 8 TV may read the same layout file; that has not been tried.
   launch point on the G5, on an app shown on LG's Home, and whether LG's Home
   then leaves the tile out.
 
+## Hiding system tiles via `updateLaunchPoint` on webOS 11.2.0 (OLED65C45LA, firmware 43.21.96)
+
+Verified on 27 December 2026:
+
+- `com.webos.applicationManager/updateLaunchPoint` accepts
+  `{"launchPointId":"<id>_default","hidden":true}` and `false`, returning
+  `{"returnValue":true}` and updating `hidden` immediately in
+  `listLaunchPoints` without bind-mounting `appinfo.json` or restarting `sam`.
+- `listLaunchPoints` also includes internal `systemApp: true` entries that LG
+  ships with `hidden: true` already (such as `com.webos.app.camera`,
+  `com.webos.app.lgchannels`, `com.webos.app.sportsteamsettings`,
+  `com.webos.app.storagemanager`).
+
+Verified on 28 December 2026:
+
+- After hiding Multi View (`com.webos.app.multiviewsettings`) and rebooting,
+  its launch point remained `hidden: true` and `/var/lib/tvweb/hidden_apps`
+  retained the ID, so uninstalling Glasshouse must restore hidden tiles.
+
 ## LG's blocked-app list on webOS 10 (C2, webOS 10.3.1)
 
 On a C2 updated to webOS 10.3.1, adding an app on the Home screen
@@ -1244,6 +1263,13 @@ and others' work on webOS 10
   opens that title's page and a YouTube card plays that video, after YouTube's
   account picker where it shows one. The cards are listed with no account signed
   in to YouTube, Prime Video or Disney+.
+
+### On webOS 11.2.0 (OLED65C45LA, firmware 43.21.96)
+
+Verified on 27 December 2026: `com.webos.service.applicationmanager/getAllContents`
+works natively (`netflix_default`, `pl.cda_default`, `com.webos.app.browser_default`),
+and apps such as `pl.cda_default` include `image_4k: { url, width, height }`
+(960×540) alongside `image` (444×250).
 
 ## Home's snapshot (webOS 5.6.2, CX)
 

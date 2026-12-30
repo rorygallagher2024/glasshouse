@@ -6836,8 +6836,8 @@
     "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."
   },
   "appearance.colourTv": {
-    "text": "Guiden, uppspelningsfältet och menyerna i TV och radio använder den också.",
-    "from": "TV & Radio’s guide, playback banner and menus use it as well."
+    "text": "Används även för Glasshouse-aviseringar samt programguide, uppspelningsfält och menyer i TV och radio.",
+    "from": "Also used for Glasshouse notifications and TV & Radio’s guide, playback banner and menus."
   },
   "appearance.transparency": {
     "text": "Genomskinlighet",
@@ -8815,10 +8815,6 @@
     "text": "Konfigurerar…",
     "from": "Configuring…"
   },
-  "pv.connectivity.details": {
-    "text": "Testinformation",
-    "from": "Test details"
-  },
   "pv.connectivity.disconnect": {
     "text": "Kopplar från…",
     "from": "Disconnecting…"
@@ -8983,10 +8979,6 @@
     "text": "Väntar på att webOS ska bekräfta anslutningen…",
     "from": "Waiting for webOS to confirm the connection…"
   },
-  "pv.customCheck.accepted": {
-    "text": "Godkänt av webOS",
-    "from": "Accepted by webOS"
-  },
   "pv.customCheck.active": {
     "text": "Online · Egen kontroll aktiverad",
     "from": "Online · custom check enabled"
@@ -9043,10 +9035,6 @@
     "text": "Webbadress för anslutningskontroll",
     "from": "Connectivity check URL"
   },
-  "pv.customCheck.lgHttp": {
-    "text": "HTTP-svar · LG",
-    "from": "HTTP response · LG"
-  },
   "pv.customCheck.localHttp": {
     "text": "HTTP-svar · Glasshouse",
     "from": "HTTP response · Glasshouse"
@@ -9058,10 +9046,6 @@
   "pv.customCheck.lookup": {
     "text": "Det gick inte att hitta den valda domänens IP-adress.",
     "from": "Could not resolve the custom domain."
-  },
-  "pv.customCheck.noAck": {
-    "text": "Ej bekräftat",
-    "from": "Not confirmed"
   },
   "pv.customCheck.noLocal": {
     "text": "Inget lokalt svar",
@@ -9887,25 +9871,65 @@
     "from": "Check now",
     "text": "Kontrollera nu"
   },
-  "server.devtools.closed": {
-    "text": "Stängd",
-    "from": "Closed"
+  "server.devtools.clear": {
+    "from": "No network exposure detected",
+    "text": "Ingen nätverksexponering upptäckt"
   },
-  "server.devtools.noFirewall": {
-    "from": "This TV has no firewall, so the debugger stays open to the network while Developer Mode is on.",
-    "text": "Den här TV:n har ingen brandvägg, så felsökaren är öppen mot nätverket medan utvecklarläget är på."
+  "server.devtools.incomplete": {
+    "from": "Protection incomplete",
+    "text": "Ofullständigt skydd"
+  },
+  "server.devtools.none": {
+    "from": "Not listening",
+    "text": "Lyssnar inte"
+  },
+  "server.devtools.local": {
+    "from": "Local only",
+    "text": "Endast lokalt"
+  },
+  "server.devtools.exposed": {
+    "from": "Potentially exposed",
+    "text": "Möjligen åtkomlig"
+  },
+  "server.devtools.missing": {
+    "from": "This TV lacks {family} firewall support.",
+    "text": "Den här tv:n saknar brandväggsstöd för {family}."
+  },
+  "server.devtools.risk": {
+    "from": "The debugger is listening and blocking is unconfirmed. Devices on the network may be able to connect without a password.",
+    "text": "Felsökaren lyssnar och blockeringen är inte bekräftad. Enheter på nätverket kan eventuellt ansluta utan lösenord."
+  },
+  "server.devtools.quiet": {
+    "from": "The debugger is not currently listening for network connections over {family}.",
+    "text": "Felsökaren lyssnar för närvarande inte efter nätverksanslutningar via {family}."
   },
   "server.devtools.off": {
     "from": "Not running",
     "text": "Körs inte"
   },
-  "server.devtools.open": {
-    "text": "Öppen",
-    "from": "Open"
-  },
   "server.devtools.short": {
-    "from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed.",
-    "text": "I utvecklarläge kan utvecklarverktyg i nätverket inspektera TV:ns webbappar utan en SSH-tunnel. webOS lämnar den öppen utan lösenord, så håll den stängd om den inte behövs."
+    "text": "Tillåt enheter i nätverket att granska tv:ns webbappar utan lösenord. Aktivera bara vid behov.",
+    "from": "Allow devices on the network to inspect the TV’s web apps without a password. Keep this off unless needed."
+  },
+  "server.devtools.allowed": {
+    "text": "Nätverksåtkomst tillåten",
+    "from": "Network access allowed"
+  },
+  "server.devtools.protected": {
+    "text": "Brandväggsskydd bekräftat",
+    "from": "Firewall protection confirmed"
+  },
+  "server.devtools.partial": {
+    "text": "Brandväggsskydd delvis bekräftat",
+    "from": "Firewall protection partially confirmed"
+  },
+  "server.devtools.unknown": {
+    "text": "Brandväggsskydd ej bekräftat",
+    "from": "Firewall protection unconfirmed"
+  },
+  "server.devtools.unconfirmed": {
+    "text": "Ej bekräftat",
+    "from": "Unconfirmed"
   },
   "server.devtools.short.title": {
     "from": "Web app debugger",
@@ -10800,8 +10824,8 @@
     "text": "Glasshouse Home döljer appar själv: ordna dem där"
   },
   "srv.apps.tilesHeld": {
-    "from": "Hiding system apps is turned off on this TV for now. On webOS 10 and later it can leave the picture, the sound and HDMI control off until the TV is unplugged. Apps already hidden come back after the TV is next fully restarted.",
-    "text": "Att dölja systemappar är avstängt på den här TV:n tills vidare. På webOS 10 och senare kan det lämna bilden, ljudet och HDMI-styrningen avstängda tills TV:n kopplas ur. Appar som redan är dolda kommer tillbaka nästa gång TV:n startas om helt."
+    "from": "Hiding system apps is turned off on this TV for now. On webOS 10 it can leave the picture, the sound and HDMI control off until the TV is unplugged. Apps already hidden come back after the TV is next fully restarted.",
+    "text": "Att dölja systemappar är avstängt på den här TV:n tills vidare. På webOS 10 kan det lämna bilden, ljudet och HDMI-styrningen avstängda tills TV:n kopplas ur. Appar som redan är dolda kommer tillbaka nästa gång TV:n startas om helt."
   },
   "srv.apps.tilesNotTaken": {
     "from": "The TV did not take the change to its apps, so it was undone.",
@@ -15215,9 +15239,65 @@
     "text": "Bildinnehåll",
     "from": "Capture"
   },
+  "tools.screenshots.locked": {
+    "text": "Galleriet är låst på den här enheten",
+    "from": "Gallery locked on this device"
+  },
+  "tools.screenshots.onTV": {
+    "text": "Öppna följande på tv:n: Glasshouse → System → Skärmbilder.",
+    "from": "On the TV, open Glasshouse → System → Screenshots."
+  },
   "tools.screenshots.notHere": {
-    "text": "Skärmbilder kan visas på tv:n eller här när en åtkomsttoken har ställts in för panelen.",
-    "from": "Screenshots can be seen on the TV itself, or from here once the dashboard has a token."
+    "text": "Godkänn webbläsaren med fjärrkontrollen eller använd en token för kontrollpanelen.",
+    "from": "Approve this browser with the TV remote or use a dashboard token."
+  },
+  "tools.screenshots.request": {
+    "text": "Begär åtkomst på tv:n",
+    "from": "Request access on TV"
+  },
+  "tools.screenshots.match": {
+    "text": "Kontrollera att tv:n visar {code} och bekräfta med fjärrkontrollen.",
+    "from": "Check that the TV shows {code}, then approve with the remote."
+  },
+  "tools.screenshots.denied": {
+    "text": "Åtkomst beviljades inte.",
+    "from": "Access was not granted."
+  },
+  "srv.shots.busy": {
+    "text": "Vänta innan du begär åtkomst igen.",
+    "from": "Please wait before requesting access again."
+  },
+  "srv.shots.failed": {
+    "text": "Det gick inte att återkalla åtkomsten.",
+    "from": "Could not revoke access."
+  },
+  "srv.shots.title": {
+    "text": "Tillåt åtkomst till skärmbilder?",
+    "from": "Allow access to screenshots?"
+  },
+  "srv.shots.match": {
+    "text": "{device}. Tillåt bara om webbläsaren visar {code}.",
+    "from": "{device}. Allow only if your browser shows {code}."
+  },
+  "srv.shots.hour": {
+    "text": "Tillåt i 1 timme",
+    "from": "Allow for 1 hour"
+  },
+  "srv.shots.remember": {
+    "text": "Tillåt i 90 dagar",
+    "from": "Allow for 90 days"
+  },
+  "tv.shots.revoke": {
+    "text": "Återkalla alla webbläsares åtkomst till skärmbilder",
+    "from": "Revoke all browser access to screenshots"
+  },
+  "tools.screenshots.tokenHelp": {
+    "text": "Så ställer du in en token",
+    "from": "How to set up a token"
+  },
+  "srv.remoteKeys.screenshotSavedTV": {
+    "text": "Skärmbilden har sparats. Öppna Glasshouse → System → Skärmbilder.",
+    "from": "Screenshot saved. Open Glasshouse → System → Screenshots."
   },
   "tools.screenshots.pressAgain": {
     "text": "Tryck igen",
@@ -22692,8 +22772,8 @@
     "from": "Open in LG’s Live TV"
   },
   "home.tv.menuLgDesc": {
-    "text": "För undertexter, den röda knappen och LG:s egna menyer",
-    "from": "For subtitles, the red button and LG’s own menus"
+    "text": "För den röda knappen och LG:s egna menyer",
+    "from": "For the red button and LG’s own menus"
   },
   "home.tv.sourceNet": {
     "text": "Internet",
@@ -22967,6 +23047,70 @@
     "from": "Nobody answered on the TV.",
     "text": "Ingen svarade på TV:n."
   },
+  "apps.vpn": {
+    "text": "VPN för appar",
+    "from": "VPN for apps"
+  },
+  "apps.vpn.add": {
+    "text": "Lägg till .conf-filer",
+    "from": "Add .conf files"
+  },
+  "apps.vpn.all": {
+    "text": "All trafik",
+    "from": "All traffic"
+  },
+  "apps.vpn.chooseApp": {
+    "text": "Välj en app",
+    "from": "Choose an app"
+  },
+  "apps.vpn.connected": {
+    "text": "Ansluten",
+    "from": "Connected"
+  },
+  "apps.vpn.desc": {
+    "text": "Ge en app en VPN-profil så är dess VPN på när appen är i förgrunden. Varje app kan ha en egen. En profil för bara din servers nätverk lämnar resten av tv:ns trafik som den är.",
+    "from": "Give an app a VPN profile, and its VPN is on whenever the app is in front. Each app can have a different one. A profile for only your server's network leaves the rest of the TV's traffic as it is."
+  },
+  "apps.vpn.empty": {
+    "text": "Inga VPN-profiler ännu. Lägg till .conf-filerna från din VPN-leverantör eller din egen server.",
+    "from": "No VPN profiles yet. Add the .conf files from your VPN provider or your own server."
+  },
+  "apps.vpn.gone": {
+    "text": "Borttagen profil",
+    "from": "Deleted profile"
+  },
+  "apps.vpn.none": {
+    "text": "Inget VPN",
+    "from": "No VPN"
+  },
+  "apps.vpn.only": {
+    "text": "Endast {networks}",
+    "from": "Only {networks}"
+  },
+  "apps.vpn.own": {
+    "text": "Bara nätverken i filen",
+    "from": "Only the networks in the file"
+  },
+  "apps.vpn.profile": {
+    "text": "VPN för {name}",
+    "from": "VPN for {name}"
+  },
+  "apps.vpn.ready": {
+    "text": "Redo",
+    "from": "Ready"
+  },
+  "apps.vpn.rest": {
+    "text": "Alla andra appar",
+    "from": "All other apps"
+  },
+  "apps.vpn.shared": {
+    "text": "När appen i förgrunden använder ett VPN för all trafik går även det som andra appar läser in i bakgrunden genom det.",
+    "from": "While the app in front uses a VPN for all traffic, anything other apps load in the background goes through it too."
+  },
+  "apps.vpn.waiting": {
+    "text": "Väntar på VPN-servern",
+    "from": "Waiting for the VPN server"
+  },
   "srv.sideload.messageTv": {
     "from": "Such apps can run anything on this TV, so allow it only if this was you.",
     "text": "Sådana appar kan köra vad som helst på den här TV:n, så tillåt det bara om det var du."
@@ -22995,6 +23139,18 @@
     "from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.",
     "text": "{address} är ny. Det du säger med mikrofonknappen skickas dit, så tillåt det bara om du har ställt in den."
   },
+  "tv.vpn.profiles": {
+    "text": "VPN-profiler",
+    "from": "VPN profiles"
+  },
+  "tv.vpn.page": {
+    "text": "Visar en adress att öppna på en telefon eller dator i samma nätverk, där du väljer filerna. Den fungerar en gång, i 10 minuter.",
+    "from": "Shows an address to open on a phone or computer on the same network, where you choose the files. It works once, for 10 minutes."
+  },
+  "srv.vpn.noAnswer": {
+    "text": "GlassTunnel svarar inte. Försök igen eller starta om tv:n.",
+    "from": "GlassTunnel did not answer. Try again, or restart the TV."
+  },
   "ss.idleTimer": {
     "from": "Start after",
     "text": "Starta efter"
@@ -23010,5 +23166,257 @@
   "srv.saver.idleTimer.bad": {
     "from": "Start after takes 3, 10, 20 or 30 minutes",
     "text": "Starta efter godtar 3, 10, 20 eller 30 minuter"
+  },
+  "server.dns.active": {
+    "text": "Aktiv DNS",
+    "from": "Active DNS"
+  },
+  "server.dns.addresses": {
+    "text": "DNS-serveradresser",
+    "from": "DNS server addresses"
+  },
+  "server.dns.applied": {
+    "text": "Anpassad DNS sparad och verifierad.",
+    "from": "Custom DNS saved and verified."
+  },
+  "server.dns.applying": {
+    "text": "Testar och sparar DNS-servrar…",
+    "from": "Testing and saving DNS servers…"
+  },
+  "server.dns.autoDesc": {
+    "text": "Standard. Använder DNS-servrarna från din router.",
+    "from": "Default. Uses the DNS servers provided by your router."
+  },
+  "server.dns.automatic": {
+    "text": "Automatisk",
+    "from": "Automatic"
+  },
+  "server.dns.connected": {
+    "text": "Ansluten",
+    "from": "Connected"
+  },
+  "server.dns.connection": {
+    "text": "Anslutning",
+    "from": "Connection"
+  },
+  "server.dns.criticalError": {
+    "text": "Tidigare DNS-återställning misslyckades: {error}. Återställ DNS i LG:s inställningar vid behov.",
+    "from": "Previous DNS restore failed: {error}. Restore DNS in LG Settings if needed."
+  },
+  "server.dns.custom": {
+    "text": "Anpassad",
+    "from": "Custom"
+  },
+  "server.dns.customDesc": {
+    "text": "Använd upp till tre egna DNS-serveradresser (IPv4 eller IPv6).",
+    "from": "Use up to three DNS server addresses of your choice (IPv4 or IPv6)."
+  },
+  "server.dns.disconnected": {
+    "text": "Frånkopplad",
+    "from": "Disconnected"
+  },
+  "server.dns.disconnectedNote": {
+    "text": "Ingen aktiv nätverksanslutning hittades.",
+    "from": "No active network connection found."
+  },
+  "server.dns.dismiss": {
+    "text": "Stäng",
+    "from": "Dismiss"
+  },
+  "server.dns.enterOne": {
+    "text": "Ange minst en DNS-serveradress.",
+    "from": "Enter at least one DNS server address."
+  },
+  "server.dns.errBadResponse": {
+    "text": "oväntat svar",
+    "from": "unexpected reply"
+  },
+  "server.dns.errFailed": {
+    "text": "svarade inte",
+    "from": "did not respond"
+  },
+  "server.dns.errInvalid": {
+    "text": "ogiltig adress",
+    "from": "invalid address"
+  },
+  "server.dns.errNoAnswer": {
+    "text": "svarade utan poster",
+    "from": "answered with no records"
+  },
+  "server.dns.errTimeout": {
+    "text": "tidsgränsen överskreds",
+    "from": "timed out"
+  },
+  "server.dns.errUnreachable": {
+    "text": "onåbar",
+    "from": "unreachable"
+  },
+  "server.dns.ethernet": {
+    "text": "Ethernet",
+    "from": "Ethernet"
+  },
+  "server.dns.failed": {
+    "text": "Det gick inte att uppdatera DNS-servrarna.",
+    "from": "Could not update DNS servers."
+  },
+  "server.dns.help": {
+    "text": "Ange upp till tre IPv4- eller IPv6-adresser separerade med kommatecken. Varje server testas före byte, och föregående inställning återställs automatiskt om DNS slutar svara.",
+    "from": "Enter up to three IPv4 or IPv6 addresses, separated by commas. Each server is tested before switching, and your previous setting is restored automatically if DNS stops answering."
+  },
+  "server.dns.intro": {
+    "text": "Välj vilka DNS-servrar hela tv:n använder, eller lämna på Automatisk för routerns servrar. DNS per app under fliken Appar gäller fortfarande för enskilda appar.",
+    "from": "Choose the DNS servers the whole TV uses, or leave it on Automatic to use the ones from your router. Per-app DNS on the Apps tab still overrides this for individual apps."
+  },
+  "server.dns.modeLabel": {
+    "text": "DNS-läge",
+    "from": "DNS mode"
+  },
+  "server.dns.none": {
+    "text": "Ingen rapporterad",
+    "from": "None reported"
+  },
+  "server.dns.presets": {
+    "text": "Förval:",
+    "from": "Presets:"
+  },
+  "server.dns.readOnly": {
+    "text": "Styrning är avstängd i serverkonfigurationen; DNS-inställningarna är skrivskyddade.",
+    "from": "Controls are disabled in server configuration; DNS settings are read-only."
+  },
+  "server.dns.restored": {
+    "text": "Automatisk DNS återställd.",
+    "from": "Automatic DNS restored."
+  },
+  "server.dns.restoring": {
+    "text": "Återställer automatisk DNS…",
+    "from": "Restoring automatic DNS…"
+  },
+  "server.dns.rollbackFailed": {
+    "text": "Automatisk återställning misslyckades: {error}",
+    "from": "Automatic restore failed: {error}"
+  },
+  "server.dns.rollbackOk": {
+    "text": "Föregående DNS-inställningar återställdes.",
+    "from": "Previous DNS settings were restored."
+  },
+  "server.dns.save": {
+    "text": "Spara",
+    "from": "Save"
+  },
+  "server.dns.title": {
+    "text": "DNS-servrar",
+    "from": "DNS servers"
+  },
+  "server.dns.unavailableShort": {
+    "text": "Ej tillgänglig",
+    "from": "Unavailable"
+  },
+  "server.dns.unsupportedNote": {
+    "text": "Ändring av DNS för hela tv:n stöds inte på den här tv:n. Du kan fortfarande se aktiva DNS-servrar nedan eller ställa in DNS per app på fliken Appar.",
+    "from": "Changing whole-TV DNS is not supported on this TV. You can still view the active DNS servers below, or set per-app DNS on the Apps tab."
+  },
+  "server.dns.wifi": {
+    "text": "Wi-Fi",
+    "from": "Wi-Fi"
+  },
+  "srv.dns.applyFailed": {
+    "text": "Tv:n avvisade DNS-inställningarna",
+    "from": "The TV rejected the DNS settings"
+  },
+  "srv.dns.autoFailed": {
+    "text": "Tv:n avvisade återställning av automatisk DNS",
+    "from": "The TV rejected restoring automatic DNS"
+  },
+  "srv.dns.badAddress": {
+    "text": "ogiltig DNS-serveradress: {address}",
+    "from": "invalid DNS server address: {address}"
+  },
+  "srv.dns.badInput": {
+    "text": "ange en till tre DNS-serveradresser",
+    "from": "enter one to three DNS server addresses"
+  },
+  "srv.dns.badMode": {
+    "text": "ange läget automatic eller custom med servrar",
+    "from": "specify mode automatic or custom with servers"
+  },
+  "srv.dns.busy": {
+    "text": "en annan DNS-ändring pågår redan",
+    "from": "another DNS change is already in progress"
+  },
+  "srv.dns.cannotRollback": {
+    "text": "föregående DNS-inställningar var okända och kunde inte återställas automatiskt",
+    "from": "previous DNS settings were unknown and could not be restored automatically"
+  },
+  "srv.dns.empty": {
+    "text": "ange minst en DNS-serveradress",
+    "from": "enter at least one DNS server address"
+  },
+  "srv.dns.healthFailed": {
+    "text": "DNS-uppslagskontrollen misslyckades efter tillämpning",
+    "from": "DNS resolution check failed after applying settings"
+  },
+  "srv.dns.noConnection": {
+    "text": "ingen aktiv nätverksanslutning tillgänglig för DNS-inställningar",
+    "from": "no active network connection available for DNS settings"
+  },
+  "srv.dns.noServersToProbe": {
+    "text": "inga DNS-servrar tillgängliga att verifiera",
+    "from": "no DNS servers available to verify"
+  },
+  "srv.dns.preflightFailed": {
+    "text": "den angivna DNS-servern svarade inte på en DNS-fråga",
+    "from": "proposed DNS server did not answer a DNS query"
+  },
+  "srv.dns.readUnavailable": {
+    "text": "Nätverksstatus är inte tillgänglig",
+    "from": "Network status is unavailable"
+  },
+  "srv.dns.rollbackDnsFailed": {
+    "text": "föregående DNS-inställningar återställdes, men DNS-kontrollen misslyckades ändå",
+    "from": "previous DNS settings were restored, but DNS check still failed"
+  },
+  "srv.dns.rollbackVerifyFailed": {
+    "text": "återställda DNS-inställningar stämde inte med föregående konfiguration",
+    "from": "restored DNS settings did not match the previous configuration"
+  },
+  "srv.dns.rollbackWriteFailed": {
+    "text": "det gick inte att återställa föregående DNS-inställningar",
+    "from": "could not restore the previous DNS settings"
+  },
+  "srv.dns.timeout": {
+    "text": "DNS-ändringen överskred tidsgränsen",
+    "from": "DNS change timed out before completion"
+  },
+  "srv.dns.tooMany": {
+    "text": "högst {n} DNS-servrar kan anges",
+    "from": "at most {n} DNS servers can be set"
+  },
+  "srv.dns.unavailable": {
+    "text": "DNS-inställningar är inte tillgängliga",
+    "from": "DNS settings are unavailable"
+  },
+  "srv.dns.unknownState": {
+    "text": "nuvarande DNS-läge kunde inte läsas säkert; ändring nekas",
+    "from": "current DNS mode could not be read safely; refusing to change DNS"
+  },
+  "srv.dns.unsupportedTv": {
+    "text": "Ändring av DNS för hela tv:n stöds inte på den här tv:n.",
+    "from": "Whole-TV DNS changes are not supported on this TV."
+  },
+  "srv.dns.verifyMismatch": {
+    "text": "tillämpade DNS-inställningar stämde inte med begäran",
+    "from": "applied DNS settings did not match what was requested"
+  },
+  "ss.video.fallback": {
+    "from": "Fallback screen saver",
+    "text": "Reservskärmsläckare"
+  },
+  "ss.video.fallbackClock": {
+    "from": "Clock (default)",
+    "text": "Klocka (standard)"
+  },
+  "ss.video.fallbackDesc": {
+    "from": "Used when another app holds the video (like a paused movie).",
+    "text": "Används när en annan app håller videon (som en pausad film)."
   }
 }

@@ -2,6 +2,8 @@
 
 Glasshouse leaves LG's own files alone. It keeps its files in a folder of its own, and lays its changes over LG's, so most of them end when the TV restarts without it.
 
+On webOS 11, LG keeps the hidden state of system tiles across restarts. Glasshouse restores the tiles it hid before uninstalling, rather than leaving them hidden after its files are removed.
+
 | | What happens when you uninstall |
 | :-- | :-- |
 | **[Its own files](#its-own-files)** | Removed |
@@ -14,7 +16,7 @@ Glasshouse leaves LG's own files alone. It keeps its files in a folder of its ow
 
 | What | Where |
 | :-- | :-- |
-| **Glasshouse, its settings and its data** | `/var/lib/tvweb` |
+| **Glasshouse, its settings, screenshot approvals and other data** | `/var/lib/tvweb` |
 | **What starts it with the TV** | `/var/lib/webosbrew/init.d/50-tvweb` |
 | **A log of the last start** | `/var/lib/webosbrew/tvweb-boot.log` |
 | **Apps** | The Glasshouse app, and one each for the bars, IPTV and add-ons you use |
@@ -43,13 +45,14 @@ Glasshouse makes these again each time the TV starts, and only for the features 
 | **Remote buttons** | Are read by Glasshouse before LG. A Home Assistant mapping consumes the button and sends press or hold start/stop events over MQTT |
 | **Background services you switch off** | Are stopped, and stopped again if they come back |
 | **LG's updates, when blocked** | Can't reach LG, or start |
-| **Port 9998** | Is closed to your network. LG's developer mode leaves it open. |
+| **Port 9998** | Glasshouse tries to block network access to the web app debugger over IPv4 and IPv6. The Server tab shows which rules it confirmed. |
 
 ??? note "Smaller ones"
 
     | Feature | What it does |
     | :-- | :-- |
     | **DNS for one app** | Changes the DNS servers that app sees |
+    | **VPN for apps** | With the separate GlassTunnel app installed, tells it which app uses which of its VPNs. GlassTunnel changes the TV's routes and DNS |
     | **Sound system volume** | Asks the sound system for its volume over HDMI-CEC on supported TVs |
     | **Volume buttons for a Sonos** | On webOS 5 and later, takes the remote's volume buttons before the TV does and changes the soundbar's volume over your network. Every other button still goes to the TV |
     | **[Faster fullscreen switching](experimental.md#faster-fullscreen-switching)** | Shortens the transition for all fullscreen apps until switched off or Glasshouse stops |
@@ -66,6 +69,7 @@ Glasshouse makes these again each time the TV starts, and only for the features 
 These are the TV's own settings, as if you had changed them in LG's menus. Uninstalling doesn't put them back.
 
 * Picture, sound, power, timers, pointer and OLED Care settings.
+* Whole-TV DNS servers set under **Server → Advanced → Network → DNS servers**.
 * Privacy agreements and log uploads you switched off. Glasshouse switches them off again if LG turns them back on, for as long as it is installed.
 * Apps you installed or removed.
 * SSH keys you added.

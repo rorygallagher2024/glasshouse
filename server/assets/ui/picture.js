@@ -25,10 +25,11 @@ const CMS_COLOURS = ['red', 'green', 'blue', 'cyan', 'magenta', 'yellow'];
 // The input LG keeps these settings for, as the TV names it.
 function pictureInput(dim, inputs) {
   const input = dim && dim.input;
-  const port = /^hdmi(\d)$/.exec(input || '');
+  const port = /^hdmi[_-]?(\d+)(?:_[a-z0-9]+)?$/i.exec(input || '');
   if (port) {
-    const name = (inputs || {})[input];
-    return name && name.replace(/\s/g, '').toLowerCase() !== input ? name : 'HDMI ' + port[1];
+    const key = 'hdmi' + port[1];
+    const name = (inputs || {})[input] || (inputs || {})[key];
+    return name && name.replace(/\s/g, '').toLowerCase() !== key ? name : 'HDMI ' + port[1];
   }
   if (input === 'default') return t('pic.input.apps', 'apps');
   if (input === 'dtv' || input === 'atv' || input === 'tv') return t('pic.input.tv', 'TV channels');
@@ -36,7 +37,11 @@ function pictureInput(dim, inputs) {
 }
 
 function pictureRange(range) {
-  return ({ sdr: 'SDR', hdr: 'HDR', hlg: 'HLG', dolbyHdr: 'Dolby Vision', technicolorHdr: 'Technicolor HDR' })[range] || range || '';
+  if (!range) return '';
+  const lowLatency = /ALLM$/.test(range);
+  const raw = lowLatency ? range.slice(0, -4) : range;
+  const base = ({ sdr: 'SDR', hdr: 'HDR', hdr10: 'HDR10', hlg: 'HLG', dolbyHdr: 'Dolby Vision', technicolorHdr: 'Technicolor HDR' })[raw] || raw;
+  return lowLatency ? t('metrics.stream.lowLatency', '{format} \u00b7 Low latency', { format: base }) : base;
 }
 
 async function loadPicture(fromPoll) {
@@ -134,7 +139,7 @@ function renderPicture(d, fromPoll) {
     q('pic-mode').textContent = name;
     const range = pictureRange(dim.dynamicRange);
     const input = pictureInput(dim, d.inputs);
-    const port = /^hdmi(\d+)$/i.exec(dim.input || '');
+    const port = /^hdmi[_-]?(\d+)(?:_[a-z0-9]+)?$/i.exec(dim.input || '');
     const hdmi = port ? 'HDMI ' + port[1] : '';
     q('pic-source').innerHTML = [input, hdmi !== input && hdmi, range].filter(Boolean)
       .map(part => '<span>' + esc(part) + '</span>').join('');

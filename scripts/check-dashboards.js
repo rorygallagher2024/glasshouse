@@ -405,6 +405,32 @@ async function visitSettingsBarHeight(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+// Presses in quick succession: one just after a close keeps the window, and one made as the page was loading again opens it.
+async function visitSettingsBarPresses(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const fail = m => problems.push('Glasshouse Settings, quick presses: ' + m);
+  page.on('pageerror', e => fail(e.message));
+  await page.route('**/api/settingsbar/state**', route => route.fulfill({ json: { ok: true, rows: [{ id: 'screenOff', section: 'tv', type: 'action' }] } }));
+  await page.route('**/api/bar/**', route => route.fulfill({ json: { ok: true } }));
+  const on = () => page.evaluate(() => document.body.className === 'on');
+  try {
+    await page.addInitScript(() => {
+      window.__closed = 0;
+      window.close = () => { window.__closed++; };
+      window.PalmSystem = { launchParams: JSON.stringify({ glasshouse: 'bar', press: 5 }), activate() {} };
+      window.__press = n => document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: { glasshouse: 'bar', press: n } }));
+    });
+    await page.goto(base + '/assets/settingsbar.html?preload=1');
+    await page.waitForSelector('body.on .row', { timeout: 3000 }).catch(() => fail('a press made as it loaded did not open it'));
+    if (!await on()) await page.evaluate(() => window.__press(6));
+    await page.evaluate(() => { window.__press(7); window.__press(8); });
+    await page.waitForTimeout(400);
+    if (!await on() || await page.evaluate(() => window.__closed)) fail('opened again just after a close, it closed by itself');
+    await page.evaluate(() => window.__press(9));
+    await page.waitForFunction(() => window.__closed === 1, null, { timeout: 3000 }).catch(() => fail('a press did not close it'));
+  } finally { await page.close(); }
+}
+
 // More controls than the drawer has room for: the one in focus is always wholly on screen.
 async function visitSettingsBarLong(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
@@ -679,6 +705,49 @@ async function visitServerTab(browser, base, problems) {
     if (names[0] === 'ssh-ed25519' || !/1/.test(names[0]) || names[1] !== 'laptop') fail('key names: ' + names.join());
     const groups = await page.locator('#srv-adv .pv-g').evaluateAll(gs => gs.map(g => g.getAttribute('data-t')));
     if (groups.join() !== 'server.network,rp.touchpad,server.developer,server.experimental') fail('groups: ' + groups.join());
+    const debuggerCheck = await page.evaluate(async () => {
+      const send = sendCommand, check = checkDebugger, sent = [];
+      const button = q('srv-devtools'), rules = q('debug-rules');
+      const draw = (devtools, allowNetworkDebugger = false, debuggerListeners = {}) =>
+        renderDebugger({ devtools, allowNetworkDebugger, debuggerListeners, writable: true });
+      try {
+        checkDebugger = async () => {};
+        draw(null);
+        if (!button.disabled || !rules.hidden) return 'pending check looks complete';
+        draw('closed4');
+        const v4 = q('debug-v4').textContent, v6 = q('debug-v6').textContent;
+        if (!v4 || !v6 || v4 === v6 || rules.hidden || button.dataset.on || q('debug-retry').hidden) return 'partial coverage';
+        draw('closed4', false, { v6: 'none', missing: 'IPv6' });
+        const result = q('debug-result'), explain = q('debug-explain');
+        if (!result.classList.contains('good') || !explain.textContent.includes('IPv6') ||
+            !q('debug-retry').hidden || q('debug-v6').textContent === v6) return 'IPv6 not listening';
+        draw('closed4', false, { v6: 'network' });
+        if (!result.classList.contains('warn') || !q('debug-v6').classList.contains('bad') ||
+            q('debug-retry').hidden || explain.hidden) return 'listener without a block';
+        draw('closed4', false, { v6: 'unknown' });
+        if (result.classList.contains('good') || q('debug-v6').textContent !== v6) return 'unreadable table';
+        draw('closed6');
+        if (q('debug-v4').textContent !== v6 || q('debug-v6').textContent !== v4) return 'wrong protocol';
+        sendCommand = async (action, value) => {
+          sent.push([action, value]);
+          return { ok: true, writable: true, devtools: 'closed6', allowNetworkDebugger: false };
+        };
+        rules.open = true;
+        q('debug-retry').click();
+        await Promise.resolve();
+        if (sent.length !== 1 || sent[0][0] !== 'setNetworkDebuggerAllowed' || sent[0][1] !== 'retry') return 'retry changed access';
+        draw('closed4', true);
+        if (!button.dataset.on || !q('debug-retry').hidden) return 'rule overrides saved preference';
+        draw('closed');
+        if (!q('debug-result').classList.contains('good') || !q('debug-retry').hidden) return 'both rules confirmed';
+      } finally {
+        sendCommand = send;
+        checkDebugger = check;
+        rules.open = false;
+        draw('off');
+      }
+    });
+    if (debuggerCheck) fail('web app debugger: ' + debuggerCheck);
     const full = page.locator('#exp-fullscreen');
     if (!await full.isHidden()) fail('fullscreen offered without a verified build');
     const summary = { ok: true, state: 'current', writable: true, fastFullscreen: false };
@@ -1162,47 +1231,49 @@ async function visitVolumeLevels(browser, base, problems) {
   try {
     await page.goto(base + '/assets/inputbar-app/index.html');
     const state = () => page.evaluate(() => ({ number: document.querySelector('#onum').textContent, up: /\bosdon\b/.test(document.body.className),
+      dot: getComputedStyle(document.querySelector('#dot')).display,
       closed: window.closed_, streams: window.streams.length, shut: !!window.streams[window.streams.length - 1]?.shut, focus: window.set.needFocus, type: String(window.set._WEBOS_WINDOW_TYPE).slice(19) }));
     const params = (level, seq) => ({ glasshouse: 'osd', what: 'volume', style: 'vertical', level, seq });
     const launch = p => page.evaluate(p => { document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: p })); }, p);
     const send = p => page.evaluate(p => window.streams[window.streams.length - 1].onmessage({ data: JSON.stringify(p) }), p);
     const expect = async (what, wanted) => { const seen = await state(); for (const k in wanted) if (seen[k] !== wanted[k]) fail(what + ', ' + k + ' is ' + seen[k] + ', not ' + wanted[k]); };
+    await expect('preloaded', { dot: 'none' });
     await launch({ glasshouse: 'osd', what: 'volume', ready: true, seq: 7 });
-    await expect('opened ahead', { up: false, closed: 0, streams: 1, focus: 'false', type: 'FLOATING' });
+    await expect('opened ahead', { up: false, dot: 'block', closed: 0, streams: 1, focus: 'false', type: 'FLOATING' });
     await send(params(19, 7));
-    await expect('the last level again', { up: false });
+    await expect('the last level again', { up: false, dot: 'block' });
     await page.evaluate(() => window.streams.pop().on.close());
-    await expect('closed unseen', { closed: 1 });
+    await expect('closed unseen', { closed: 1, dot: 'none' });
     await page.evaluate(() => { window.closed_ = 0; });
     await launch(params(20, 1));
-    await expect('launched', { number: '20', up: true, streams: 1, focus: 'false' });
+    await expect('launched', { number: '20', up: true, dot: 'block', streams: 1, focus: 'false' });
     await send(params(22, 3));
     await launch(params(21, 2));
     await expect('an earlier level arriving late', { number: '22', up: true, streams: 1 });
     await page.clock.runFor(3000);
-    await expect('between presses', { up: false, closed: 0, shut: false });
+    await expect('between presses', { up: false, dot: 'block', closed: 0, shut: false });
     await send(params(23, 4));
     await expect('the next press', { number: '23', up: true, closed: 0 });
     await page.clock.runFor(3000);
     await page.evaluate(() => window.streams[0].on.close());
-    await expect('told to close', { closed: 1, shut: true });
+    await expect('told to close', { closed: 1, shut: true, dot: 'none' });
     await launch(params(24, 5));
     await launch({ glasshouse: 'voice' });
-    await expect('opened for something else', { up: false, streams: 2, shut: true, focus: 'true', type: 'FLOATING' });
+    await expect('opened for something else', { up: false, dot: 'none', streams: 2, shut: true, focus: 'true', type: 'FLOATING' });
     await page.evaluate(() => { document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: { glasshouse: 'osd', what: 'volume', style: 'vertical', level: 25, seq: 6 } })); });
     await page.clock.runFor(1000);
     const sent = page.waitForRequest(r => /volumeoverlay\/key$/.test(r.url()));
     await page.keyboard.press('ArrowRight');
     const key = (await sent).postDataJSON();
     if (key.keyCode !== 39 || key.unexpected !== true) fail('a key taken was sent as ' + JSON.stringify(key));
-    await expect('a key taken', { up: false, shut: true });
+    await expect('a key taken', { up: false, dot: 'none', shut: true });
     await page.clock.runFor(1000);
     const ready = { glasshouse: 'osd', what: 'volume', ready: true, seq: 6 };
     await launch(ready);
-    await expect('opened ahead again', { shut: false, focus: 'false' });
+    await expect('opened ahead again', { shut: false, dot: 'block', focus: 'false' });
     // Both in one go: the input bar is still waiting for its row when the volume's window is asked for.
     await page.evaluate(ready => { for (const detail of [{}, ready]) document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail })); }, ready);
-    await expect('the input bar opened over it', { shut: true, focus: 'true', type: 'FLOATING' });
+    await expect('the input bar opened over it', { shut: true, dot: 'none', focus: 'true', type: 'FLOATING' });
   } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
 }
 
@@ -7177,6 +7248,71 @@ async function visitTvScreenshots(browser, base, problems) {
   }
 }
 
+// The TV app's VPN for apps, with the remote's keys: a profile given to an app, and the address for new files.
+async function visitTvAppVpn(browser, base, problems) {
+  const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1920, height: 1080 } });
+  const fail = m => problems.push('TV app VPN for apps: ' + m);
+  page.on('pageerror', e => fail(e.message));
+  const tv = { ok: true, writable: true, rest: '', apps: { netflix: 'home' }, profiles: [
+    { id: 'films', name: 'Fil<b>ms', networks: [], state: 'connected', used: true, wide: true, error: '' },
+    { id: 'home', name: 'Home', networks: ['192.168.50.0/24'], state: 'ready', used: false, wide: false, error: '' }] };
+  let has = false;
+  const posts = [];
+  await page.route('**/api/appvpn*', route => {
+    const asked = route.request().method() === 'POST' ? route.request().postDataJSON() : null;
+    if (asked) posts.push(asked);
+    if (asked && asked.action === 'add') return route.fulfill({ json: Object.assign({ url: 'http://192.0.2.1:43210/a1b2c3d4e5/' }, tv) });
+    if (asked) tv.apps[asked.id] = asked.profile;
+    return route.fulfill({ json: tv });
+  });
+  await page.route('**/api/apps', async route => {
+    const d = await (await route.fetch()).json();
+    d.appVpn = has;
+    d.installed = [{ id: 'netflix', title: 'Netflix' }, { id: 'plex', title: 'Plex' }];
+    return route.fulfill({ json: d });
+  });
+  const press = async (key, times) => { for (let i = 0; i < (times || 1); i++) await page.keyboard.press(key); };
+  const on = (list, label, value) => page.waitForFunction(([l, n, v]) => sub === l && rows[sel].label === n && (v === undefined || rows[sel].value === v), [list, label, value]);
+  try {
+    await page.goto(base + '/assets/dashboard.html?tab=apps');
+    await page.waitForFunction(() => rows.length > 0);
+    if (await page.evaluate(() => rows.some(r => r.key === 'vpn'))) fail('shown without GlassTunnel');
+    has = true;
+    await page.reload();
+    await page.waitForFunction(() => rows.some(r => r.key === 'vpn'));
+    await page.evaluate(() => { sel = rows.findIndex(r => r.key === 'vpn'); render(); });
+    await press('Enter');
+    await on('vpn', 'Netflix', 'Home');
+    if (await page.locator('#rows b').count()) fail('a profile name is drawn as markup');
+    await press('Enter');
+    await on('vpnPick', 'Home', 'In use');
+    await press('ArrowLeft');
+    await on('vpn', 'Netflix', 'Home');
+    await press('ArrowDown');
+    await press('Enter');
+    await on('vpnApps', 'Plex', 'No VPN');
+    await press('Enter');
+    await on('vpnPick', 'No VPN', 'In use');
+    await press('ArrowDown');
+    await press('Enter');
+    await on('vpn', 'Plex', 'Fil<b>ms');
+    await press('ArrowDown', 5);
+    await on('vpn', 'Add .conf files');
+    await press('Enter');
+    await page.locator('#hintQr.on').waitFor();
+    if (await page.locator('#hintUrl').textContent() !== '192.0.2.1:43210/a1b2c3d4e5/') fail('the address is not shown');
+    tv.profiles.push({ id: 'new', name: 'New', networks: [], state: 'off', used: false, wide: true, error: '' });
+    await page.waitForFunction(() => rows.some(r => r.key === 'new'));
+    if (await page.locator('#hintQr.on').count()) fail('the address is still shown once it has been used');
+    await on('vpn', 'Add .conf files');
+    await press('Escape');
+    if (JSON.stringify(posts) !== JSON.stringify([{ action: 'app', id: 'plex', profile: 'films' }, { action: 'add' }])) fail('sent ' + JSON.stringify(posts));
+  } catch (e) { fail(e.message.split('\n')[0] + ' at ' + await page.evaluate(() => sub + ', ' + (rows[sel] || {}).label).catch(() => '')); } finally {
+    await page.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {});
+    await page.close();
+  }
+}
+
 async function visitTvNonOled(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => problems.push('TV non-OLED: ' + e.message));
@@ -7442,15 +7578,40 @@ async function visitHomeInternetTv(browser, base, problems) {
     const bandBefore = await bandUp();
     await page.mouse.click(640, 300);
     await page.waitForSelector(bandBefore ? '#player:not(.band)' : '#player.band', { timeout: 3000 }).catch(() => fail('a click no longer shows or hides the banner'));
-    // The pointer moved shows it, but not the little that pressing OK moves it.
-    if (await bandUp()) await key(13);
+    // Moving the pointer never shows the banner: not once a key has put it away, nor once it has gone by itself, nor under
+    // or after one of Glasshouse's bars, which leaves the page hearing of the pointer.
+    const away = async when => {
+      for (const [x, y] of [[900, 500], [640, 300], [1020, 320]]) await page.mouse.move(x, y);
+      await page.waitForTimeout(100);
+      if (await bandUp()) fail('moving the pointer showed the banner ' + when);
+    };
+    for (const [code, name] of [[461, 'Back'], [13, 'OK']]) {
+      if (!await bandUp()) await key(13);
+      await page.waitForSelector('#player.band');
+      await key(code);
+      await page.waitForSelector('#player:not(.band)');
+      await away('closed with ' + name);
+    }
+    await key(13);
+    await page.waitForSelector('#player.band');
+    await page.waitForSelector('#player:not(.band)', { timeout: 8000 });
+    await away('gone by itself');
+    const under = on => page.evaluate(on => {
+      if (on) document.hasFocus = () => false; else delete document.hasFocus;
+      window.dispatchEvent(new Event(on ? 'blur' : 'focus'));
+    }, on);
+    await under(true);
+    await away('under Glasshouse Bar');
+    await under(false);
+    await away('after Glasshouse Bar had closed');
+    // A click shows it, also where its own bar would be, and the pointer moving over it then keeps it up.
+    const seek = await page.evaluate(() => { const r = document.getElementById('bdBar').parentNode.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await page.mouse.click(seek[0] || 640, seek[1] || 900);
+    await page.waitForSelector('#player.band', { timeout: 3000 }).catch(() => fail('a click where the banner would be did not show it'));
+    for (let n = 0; n < 13; n++) { await page.mouse.move(640 + n % 2 * 40, 300); await page.waitForTimeout(500); }
+    if (!await bandUp()) fail('the banner went while the pointer was moving');
+    await key(13);
     await page.waitForSelector('#player:not(.band)');
-    await page.mouse.move(644, 303);
-    await page.waitForTimeout(100);
-    if (await bandUp()) fail('a shake of the pointer showed the banner');
-    await page.mouse.move(760, 300);
-    await page.waitForSelector('#player.band', { timeout: 3000 }).catch(() => fail('moving the pointer did not show the banner'));
-    if (await bandUp()) await key(13);
     // The Guide button is the page's to act on under webOS 2 alone.
     await key(458);
     if (/guiding/.test(await page.locator('#stage').getAttribute('class'))) fail('Guide reached the page and opened the guide where the key filter does');
@@ -10005,16 +10166,28 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
       }
       await route.fulfill({ json: state });
     });
-    await page.goto(base + '/?tab=privacy&lang=' + lang);
-    await page.locator('#pv-adv > summary').click();
+    await page.route('**/api/setup', async route => {
+      const setup = await (await route.fetch()).json();
+      await route.fulfill({ json: Object.assign(setup, { ok: true, writable: true }) });
+    });
+    await page.goto(base + '/?tab=server&open=advanced&lang=' + lang);
+    assert(!await page.locator('#local-check-box').evaluate(el => el.open), 'Internet connection should start collapsed');
+    await page.locator('#local-check-summary').filter({ hasText: /\S/ }).waitFor();
+    await page.locator('#local-check-box > summary').click();
+    await page.locator('#local-check-service').filter({ hasText: '0.0.0.0' }).waitFor();
     await page.waitForSelector('#local-check-lg.on');
+    Object.assign(state, { network: { state: 'online', http: null, internet: true, checking: false } });
+    await page.evaluate(() => loadLocalCheck());
+    assert.strictEqual(await page.locator('#local-check-info .pv-row').count(), 1, 'hide empty HTTP check and LG response rows when http is null');
+    Object.assign(state, { network: { state: 'ready', http: false, checking: false } });
+    await page.evaluate(() => loadLocalCheck());
+    assert.strictEqual(await page.locator('#local-check-info .pv-row').count(), 2, 'show HTTP check row when firmware reports http status');
     await page.locator('#local-check-custom').click();
     await page.waitForSelector('#local-check-custom.on');
     assert.deepStrictEqual(writes.shift(), { customUrl: site });
     await page.locator('#custom-test').click();
     await page.locator('#custom-result').filter({ hasText: '301' }).waitFor();
     assert.deepStrictEqual(writes.shift(), { testUrl: site });
-    await page.locator('#local-check-details summary').click();
     await page.locator('#local-check-info').filter({ hasText: 'HTTP 204' }).waitFor();
     await page.locator('#local-check-service').filter({ hasText: '0.0.0.0' }).waitFor();
     await page.locator('#local-check-sim').click();
@@ -10024,6 +10197,10 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
     Object.assign(state, { last: false, network: { state: 'online', http: null, internet: true } });
     await page.evaluate(() => loadLocalCheck());
     assert(!/OK/.test(await page.locator('#local-check-result').innerText()), 'online without a local response is not confirmed');
+    state.dnsOnly = true;
+    await page.evaluate(() => loadLocalCheck());
+    assert(/OK/.test(await page.locator('#local-check-result').innerText()), 'DNS-only TV with online status shows simulation ready');
+    state.dnsOnly = false;
     state.last = true;
     await page.evaluate(() => loadLocalCheck());
     assert(/OK/.test(await page.locator('#local-check-result').innerText()), 'general internet status can confirm a local response');
@@ -10040,7 +10217,7 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
     assert(await page.locator('#local-check-dns-warning').isVisible());
     assert(!/OK/.test(await page.locator('#local-check-result').innerText()));
     Object.assign(state, { dnsIssue: false, error: '', ready: true, last: true, network: { state: 'online', http: true } });
-    await page.goto(base + '/assets/dashboard.html?tab=privacy&lang=' + lang);
+    await page.goto(base + '/assets/dashboard.html?tab=settings&lang=' + lang);
     const select = async act => {
       await page.waitForFunction(a => rows.some(r => r.act === a), act);
       await page.evaluate(a => { sel = rows.findIndex(r => r.act === a); render(); }, act);
@@ -10076,8 +10253,7 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
     state.supported = false;
     await page.evaluate(() => refreshTvCheck());
     assert(!await page.evaluate(() => rows.some(r => r.tvCheck)));
-    await page.goto(base + '/?tab=privacy&lang=' + lang);
-    await page.locator('#pv-adv > summary').click();
+    await page.goto(base + '/?tab=server&open=advanced&lang=' + lang);
     await page.waitForSelector('#local-check-box[hidden]', { state: 'attached' });
     assert(!await page.locator('#local-check-box').isVisible());
     assert.strictEqual(writes.length, 0);
@@ -10850,8 +11026,8 @@ function groups(web, tv) {
   return [
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
-      visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
-    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarHeight, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+      visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
+    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarHeight, visitSettingsBarPresses, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },

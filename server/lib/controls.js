@@ -722,7 +722,11 @@ function doControl(action, value, cb, verifyRouting) {
 
     case 'launch_app':
     case 'launchApp':
-      var appId = String(value || '').trim();
+      var rawApp = value && typeof value === 'object' ? value.id : value;
+      var appParams = value && typeof value === 'object' && value.params && typeof value.params === 'object' && !Array.isArray(value.params)
+        ? value.params
+        : null;
+      var appId = String(rawApp || '').trim();
       if (!appId) return cb({ ok: false, error: 'missing app id' });
       // Home Assistant sends ids, but a name is accepted too, matched loosely.
       var apps = telemetry.getInstalledApps() || [];
@@ -733,7 +737,8 @@ function doControl(action, value, cb, verifyRouting) {
           if (String(apps[ai].title || '').toLowerCase() === want) { appId = apps[ai].id; break; }
         }
       }
-      return luna('com.webos.applicationManager/launch', { id: appId }, function (r) {
+      var launchPayload = appParams ? { id: appId, params: appParams } : { id: appId };
+      return luna('com.webos.applicationManager/launch', launchPayload, function (r) {
         cb({ ok: !!(r && r.returnValue) });
       });
 
@@ -1510,6 +1515,13 @@ function doControl(action, value, cb, verifyRouting) {
       }
       return screensavers.setSaverColor(value.saver, value.color, cb);
 
+    case 'screensaverVideoFallback':
+      if (!screensavers) return cb({ ok: false, error: 'screensavers module not available' });
+      return screensavers.setVideoFallback(value, function (r) {
+        telemetry.clearCache();
+        cb(r);
+      });
+
     case 'screensaverSettings':
       if (!screensavers) return cb({ ok: false, error: 'screensavers module not available' });
       if (!value || typeof value !== 'object' || !value.saver || !value.values) {
@@ -1992,6 +2004,13 @@ function doControl(action, value, cb, verifyRouting) {
       return cb(getUpdateSummary());
 
     case 'setNetworkDebuggerAllowed':
+      // Retry only the block. Another dashboard may have changed the preference.
+      if (value === 'retry') {
+        if (!devtoolsModule || !config || config.allowNetworkDebugger || devtoolsModule.status() === null) {
+          return cb(getUpdateSummary());
+        }
+        return devtoolsModule.blockFromNetwork(function () { cb(getUpdateSummary()); });
+      }
       var allowDbg = (value === true || value === 'on' || value === 'true');
       if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
       return writeSettingsFn({ allowNetworkDebugger: allowDbg }, function (err) {

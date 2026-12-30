@@ -590,7 +590,8 @@ if [ -f /etc/palm/schemas/sam/deletedSystemAppList.schema ] &&
   # (lib/apps.js), so there is nothing to mount at boot.
   :
 elif [ "${webos_major:-0}" -ge 10 ] 2>/dev/null; then
-  # sam refuses the only reread there is, for any app with a tile (lib/apps.js).
+  # webOS 10: sam refuses the only reread there is; webOS 11: sam stores hidden
+  # on each launch point directly via updateLaunchPoint (lib/apps.js).
   :
 elif [ "$tile_hiding_allowed" -ne 1 ] && [ "$(cat /var/lib/tvweb/tile_hiding_enabled 2>/dev/null)" = "1" ]; then
   echo "$(date): tile hiding disabled in config (allowTileHiding not true)"

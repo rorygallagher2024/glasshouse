@@ -1,6 +1,6 @@
 # Appearance
 
-Choose the colour and transparency of everything Glasshouse shows over the picture: its bars, menus, TV guide and settings panel.
+Choose the colour and transparency of everything Glasshouse shows over the picture: its bars, menus, TV guide and settings panel. Update prompts, Home Assistant camera alerts and Now playing cards follow the same settings.
 
 ![The Appearance tab with pictures of a bar and Glasshouse Settings above the Colour, Transparency and Magic Remote pointer settings](../screenshots/appearance.png)
 

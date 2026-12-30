@@ -8196,8 +8196,8 @@
     "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."
   },
   "appearance.colourTv": {
-    "text": "Myös TV:n ja radion ohjelmaopas, toistopalkki ja valikot käyttävät sitä.",
-    "from": "TV & Radio’s guide, playback banner and menus use it as well."
+    "text": "Väriä käyttävät myös Glasshousen ilmoitukset sekä TV:n ja radion ohjelmaopas, toistopalkki ja valikot.",
+    "from": "Also used for Glasshouse notifications and TV & Radio’s guide, playback banner and menus."
   },
   "appearance.transparency": {
     "text": "Läpinäkyvyys",
@@ -10291,10 +10291,6 @@
     "text": "Määritetään asetuksia…",
     "from": "Configuring…"
   },
-  "pv.connectivity.details": {
-    "text": "Testin tiedot",
-    "from": "Test details"
-  },
   "pv.connectivity.disconnect": {
     "text": "Katkaistaan yhteyttä…",
     "from": "Disconnecting…"
@@ -10459,10 +10455,6 @@
     "text": "Odotetaan, että webOS vahvistaa yhteyden…",
     "from": "Waiting for webOS to confirm the connection…"
   },
-  "pv.customCheck.accepted": {
-    "text": "webOS hyväksyi vastauksen",
-    "from": "Accepted by webOS"
-  },
   "pv.customCheck.active": {
     "text": "Verkossa · Oma testi käytössä",
     "from": "Online · custom check enabled"
@@ -10519,10 +10511,6 @@
     "text": "Yhteystestin verkko-osoite",
     "from": "Connectivity check URL"
   },
-  "pv.customCheck.lgHttp": {
-    "text": "HTTP-vastaus · LG",
-    "from": "HTTP response · LG"
-  },
   "pv.customCheck.localHttp": {
     "text": "HTTP-vastaus · Glasshouse",
     "from": "HTTP response · Glasshouse"
@@ -10534,10 +10522,6 @@
   "pv.customCheck.lookup": {
     "text": "Valitun verkkotunnuksen IP-osoitetta ei saatu selville.",
     "from": "Could not resolve the custom domain."
-  },
-  "pv.customCheck.noAck": {
-    "text": "Ei vahvistusta",
-    "from": "Not confirmed"
   },
   "pv.customCheck.noLocal": {
     "text": "Ei paikallista vastausta",
@@ -11435,25 +11419,65 @@
     "from": "Check now",
     "text": "Tarkista nyt"
   },
-  "server.devtools.closed": {
-    "text": "Suljettu",
-    "from": "Closed"
+  "server.devtools.clear": {
+    "from": "No network exposure detected",
+    "text": "Verkosta ei havaittu pääsyä"
   },
-  "server.devtools.noFirewall": {
-    "from": "This TV has no firewall, so the debugger stays open to the network while Developer Mode is on.",
-    "text": "Tässä TV:ssä ei ole palomuuria, joten virheenjäljitin pysyy avoinna verkkoon niin kauan kuin kehittäjätila on päällä."
+  "server.devtools.incomplete": {
+    "from": "Protection incomplete",
+    "text": "Suojaus puutteellinen"
+  },
+  "server.devtools.none": {
+    "from": "Not listening",
+    "text": "Ei kuuntele"
+  },
+  "server.devtools.local": {
+    "from": "Local only",
+    "text": "Vain paikallisesti"
+  },
+  "server.devtools.exposed": {
+    "from": "Potentially exposed",
+    "text": "Mahdollisesti tavoitettavissa"
+  },
+  "server.devtools.missing": {
+    "from": "This TV lacks {family} firewall support.",
+    "text": "Televisio ei tue {family}-palomuuria."
+  },
+  "server.devtools.risk": {
+    "from": "The debugger is listening and blocking is unconfirmed. Devices on the network may be able to connect without a password.",
+    "text": "Virheenkorjain kuuntelee, mutta estoa ei voitu vahvistaa. Verkon laitteet voivat ehkä muodostaa yhteyden ilman salasanaa."
+  },
+  "server.devtools.quiet": {
+    "from": "The debugger is not currently listening for network connections over {family}.",
+    "text": "Virheenkorjain ei nyt kuuntele {family}-verkkoyhteyksiä."
   },
   "server.devtools.off": {
     "from": "Not running",
     "text": "Ei käynnissä"
   },
-  "server.devtools.open": {
-    "text": "Avoinna",
-    "from": "Open"
-  },
   "server.devtools.short": {
-    "from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed.",
-    "text": "Kehittäjätilassa antaa verkossa olevien kehittäjätyökalujen tutkia TV:n verkkosovelluksia ilman SSH-tunnelia. webOS jättää sen avoimeksi ilman salasanaa, joten pidä se suljettuna, ellei sitä tarvita."
+    "text": "Salli verkon laitteiden tutkia television verkkosovelluksia ilman salasanaa. Ota käyttöön vain tarvittaessa.",
+    "from": "Allow devices on the network to inspect the TV’s web apps without a password. Keep this off unless needed."
+  },
+  "server.devtools.allowed": {
+    "text": "Verkkokäyttö sallittu",
+    "from": "Network access allowed"
+  },
+  "server.devtools.protected": {
+    "text": "Palomuurisuojaus vahvistettu",
+    "from": "Firewall protection confirmed"
+  },
+  "server.devtools.partial": {
+    "text": "Palomuurisuojaus vahvistettu osittain",
+    "from": "Firewall protection partially confirmed"
+  },
+  "server.devtools.unknown": {
+    "text": "Palomuurisuojausta ei vahvistettu",
+    "from": "Firewall protection unconfirmed"
+  },
+  "server.devtools.unconfirmed": {
+    "text": "Ei vahvistettu",
+    "from": "Unconfirmed"
   },
   "server.devtools.short.title": {
     "from": "Web app debugger",
@@ -12348,8 +12372,8 @@
     "text": "Glasshouse Home piilottaa sovellukset itse: järjestä ne siellä"
   },
   "srv.apps.tilesHeld": {
-    "from": "Hiding system apps is turned off on this TV for now. On webOS 10 and later it can leave the picture, the sound and HDMI control off until the TV is unplugged. Apps already hidden come back after the TV is next fully restarted.",
-    "text": "Järjestelmäsovellusten piilottaminen on toistaiseksi poistettu käytöstä tässä TV:ssä. webOS 10:ssä ja uudemmissa se voi jättää kuvan, äänen ja HDMI-ohjauksen pois päältä, kunnes TV irrotetaan sähköverkosta. Jo piilotetut sovellukset palaavat, kun TV seuraavan kerran käynnistetään kokonaan uudelleen."
+    "from": "Hiding system apps is turned off on this TV for now. On webOS 10 it can leave the picture, the sound and HDMI control off until the TV is unplugged. Apps already hidden come back after the TV is next fully restarted.",
+    "text": "Järjestelmäsovellusten piilottaminen on toistaiseksi poistettu käytöstä tässä TV:ssä. webOS 10:ssä se voi jättää kuvan, äänen ja HDMI-ohjauksen pois päältä, kunnes TV irrotetaan sähköverkosta. Jo piilotetut sovellukset palaavat, kun TV seuraavan kerran käynnistetään kokonaan uudelleen."
   },
   "srv.apps.tilesNotTaken": {
     "from": "The TV did not take the change to its apps, so it was undone.",
@@ -17015,9 +17039,65 @@
     "from": "Capture",
     "text": "Kaappaus"
   },
+  "tools.screenshots.locked": {
+    "from": "Gallery locked on this device",
+    "text": "Galleria on lukittu tällä laitteella"
+  },
+  "tools.screenshots.onTV": {
+    "from": "On the TV, open Glasshouse → System → Screenshots.",
+    "text": "Avaa televisiossa Glasshouse → Järjestelmä → Kuvakaappaukset."
+  },
   "tools.screenshots.notHere": {
-    "from": "Screenshots can be seen on the TV itself, or from here once the dashboard has a token.",
-    "text": "Kuvakaappauksia voi katsella televisiossa tai täällä, kun hallintapaneelille on asetettu käyttöavain."
+    "from": "Approve this browser with the TV remote or use a dashboard token.",
+    "text": "Hyväksy tämä selain kaukosäätimellä tai käytä hallintapaneelin tunnusta."
+  },
+  "tools.screenshots.request": {
+    "from": "Request access on TV",
+    "text": "Pyydä lupaa TV:ssä"
+  },
+  "tools.screenshots.match": {
+    "from": "Check that the TV shows {code}, then approve with the remote.",
+    "text": "Tarkista, että TV:ssä näkyy {code}, ja hyväksy kaukosäätimellä."
+  },
+  "tools.screenshots.denied": {
+    "from": "Access was not granted.",
+    "text": "Lupaa ei myönnetty."
+  },
+  "srv.shots.busy": {
+    "from": "Please wait before requesting access again.",
+    "text": "Odota ennen uutta pyyntöä."
+  },
+  "srv.shots.failed": {
+    "from": "Could not revoke access.",
+    "text": "Luvan peruminen epäonnistui."
+  },
+  "srv.shots.title": {
+    "from": "Allow access to screenshots?",
+    "text": "Sallitaanko pääsy kuvakaappauksiin?"
+  },
+  "srv.shots.match": {
+    "from": "{device}. Allow only if your browser shows {code}.",
+    "text": "{device}. Salli vain, jos selaimessa näkyy {code}."
+  },
+  "srv.shots.hour": {
+    "from": "Allow for 1 hour",
+    "text": "Salli tunniksi"
+  },
+  "srv.shots.remember": {
+    "from": "Allow for 90 days",
+    "text": "Salli 90 päiväksi"
+  },
+  "tv.shots.revoke": {
+    "from": "Revoke all browser access to screenshots",
+    "text": "Peru kaikkien selainten pääsy kuvakaappauksiin"
+  },
+  "tools.screenshots.tokenHelp": {
+    "from": "How to set up a token",
+    "text": "Tunnisteen määrittäminen"
+  },
+  "srv.remoteKeys.screenshotSavedTV": {
+    "from": "Screenshot saved. Open Glasshouse → System → Screenshots.",
+    "text": "Kuvakaappaus tallennettu. Avaa Glasshouse → Järjestelmä → Kuvakaappaukset."
   },
   "tools.screenshots.pressAgain": {
     "from": "Press again",
@@ -22556,8 +22636,8 @@
     "from": "Open in LG’s Live TV"
   },
   "home.tv.menuLgDesc": {
-    "text": "Tekstityksiä, punaista painiketta ja LG:n valikoita varten",
-    "from": "For subtitles, the red button and LG’s own menus"
+    "text": "Punaista painiketta ja LG:n valikoita varten",
+    "from": "For the red button and LG’s own menus"
   },
   "home.tv.sourceNet": {
     "text": "Internet",
@@ -23019,6 +23099,70 @@
     "from": "Nobody answered on the TV.",
     "text": "Kukaan ei vastannut TV:ssä."
   },
+  "apps.vpn": {
+    "text": "VPN sovelluksille",
+    "from": "VPN for apps"
+  },
+  "apps.vpn.add": {
+    "text": "Lisää .conf-tiedostoja",
+    "from": "Add .conf files"
+  },
+  "apps.vpn.all": {
+    "text": "Kaikki liikenne",
+    "from": "All traffic"
+  },
+  "apps.vpn.chooseApp": {
+    "text": "Valitse sovellus",
+    "from": "Choose an app"
+  },
+  "apps.vpn.connected": {
+    "text": "Yhdistetty",
+    "from": "Connected"
+  },
+  "apps.vpn.desc": {
+    "text": "Anna sovellukselle VPN-profiili, niin sen VPN on päällä aina, kun sovellus on etualalla. Jokaisella voi olla omansa. Vain palvelimesi verkkoa koskeva profiili jättää television muun liikenteen ennalleen.",
+    "from": "Give an app a VPN profile, and its VPN is on whenever the app is in front. Each app can have a different one. A profile for only your server's network leaves the rest of the TV's traffic as it is."
+  },
+  "apps.vpn.empty": {
+    "text": "Ei vielä VPN-profiileja. Lisää VPN-palveluntarjoajasi tai oman palvelimesi .conf-tiedostot.",
+    "from": "No VPN profiles yet. Add the .conf files from your VPN provider or your own server."
+  },
+  "apps.vpn.gone": {
+    "text": "Poistettu profiili",
+    "from": "Deleted profile"
+  },
+  "apps.vpn.none": {
+    "text": "Ei VPN:ää",
+    "from": "No VPN"
+  },
+  "apps.vpn.only": {
+    "text": "Vain {networks}",
+    "from": "Only {networks}"
+  },
+  "apps.vpn.own": {
+    "text": "Vain tiedoston verkot",
+    "from": "Only the networks in the file"
+  },
+  "apps.vpn.profile": {
+    "text": "VPN: {name}",
+    "from": "VPN for {name}"
+  },
+  "apps.vpn.ready": {
+    "text": "Valmis",
+    "from": "Ready"
+  },
+  "apps.vpn.rest": {
+    "text": "Kaikki muut sovellukset",
+    "from": "All other apps"
+  },
+  "apps.vpn.shared": {
+    "text": "Kun etualalla oleva sovellus käyttää VPN:ää kaikkeen liikenteeseen, sen kautta kulkee myös se, mitä muut sovellukset lataavat taustalla.",
+    "from": "While the app in front uses a VPN for all traffic, anything other apps load in the background goes through it too."
+  },
+  "apps.vpn.waiting": {
+    "text": "Odotetaan VPN-palvelinta",
+    "from": "Waiting for the VPN server"
+  },
   "srv.sideload.messageTv": {
     "from": "Such apps can run anything on this TV, so allow it only if this was you.",
     "text": "Tällaiset sovellukset voivat ajaa TV:ssä mitä tahansa, joten salli vain, jos pyysit tätä itse."
@@ -23047,6 +23191,18 @@
     "from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.",
     "text": "{address} on uusi. Mikrofonipainikkeella puhumasi lähetetään sinne, joten salli vain, jos määritit sen itse."
   },
+  "tv.vpn.profiles": {
+    "text": "VPN-profiilit",
+    "from": "VPN profiles"
+  },
+  "tv.vpn.page": {
+    "text": "Näyttää osoitteen, jonka avaat samassa verkossa olevalla puhelimella tai tietokoneella ja jossa valitset tiedostot. Se toimii kerran, 10 minuutin ajan.",
+    "from": "Shows an address to open on a phone or computer on the same network, where you choose the files. It works once, for 10 minutes."
+  },
+  "srv.vpn.noAnswer": {
+    "text": "GlassTunnel ei vastaa. Yritä uudelleen tai käynnistä televisio uudelleen.",
+    "from": "GlassTunnel did not answer. Try again, or restart the TV."
+  },
   "ss.idleTimer": {
     "from": "Start after",
     "text": "Käynnistä ajan kuluttua"
@@ -23062,5 +23218,257 @@
   "srv.saver.idleTimer.bad": {
     "from": "Start after takes 3, 10, 20 or 30 minutes",
     "text": "Käynnistysaika voi olla 3, 10, 20 tai 30 minuuttia"
+  },
+  "server.dns.active": {
+    "text": "Aktiivinen DNS",
+    "from": "Active DNS"
+  },
+  "server.dns.addresses": {
+    "text": "DNS-palvelinten osoitteet",
+    "from": "DNS server addresses"
+  },
+  "server.dns.applied": {
+    "text": "Mukautettu DNS tallennettu ja tarkistettu.",
+    "from": "Custom DNS saved and verified."
+  },
+  "server.dns.applying": {
+    "text": "Testataan ja tallennetaan DNS-palvelimia…",
+    "from": "Testing and saving DNS servers…"
+  },
+  "server.dns.autoDesc": {
+    "text": "Oletus. Käyttää reitittimen tarjoamia DNS-palvelimia.",
+    "from": "Default. Uses the DNS servers provided by your router."
+  },
+  "server.dns.automatic": {
+    "text": "Automaattinen",
+    "from": "Automatic"
+  },
+  "server.dns.connected": {
+    "text": "Yhdistetty",
+    "from": "Connected"
+  },
+  "server.dns.connection": {
+    "text": "Yhteys",
+    "from": "Connection"
+  },
+  "server.dns.criticalError": {
+    "text": "Aiempi DNS-palautus epäonnistui: {error}. Palauta DNS tarvittaessa LG:n asetuksista.",
+    "from": "Previous DNS restore failed: {error}. Restore DNS in LG Settings if needed."
+  },
+  "server.dns.custom": {
+    "text": "Mukautettu",
+    "from": "Custom"
+  },
+  "server.dns.customDesc": {
+    "text": "Käytä enintään kolmea valitsemaasi DNS-palvelinosoitetta (IPv4 tai IPv6).",
+    "from": "Use up to three DNS server addresses of your choice (IPv4 or IPv6)."
+  },
+  "server.dns.disconnected": {
+    "text": "Ei yhteyttä",
+    "from": "Disconnected"
+  },
+  "server.dns.disconnectedNote": {
+    "text": "Aktiivista verkkoyhteyttä ei löytynyt.",
+    "from": "No active network connection found."
+  },
+  "server.dns.dismiss": {
+    "text": "Sulje",
+    "from": "Dismiss"
+  },
+  "server.dns.enterOne": {
+    "text": "Anna vähintään yksi DNS-palvelimen osoite.",
+    "from": "Enter at least one DNS server address."
+  },
+  "server.dns.errBadResponse": {
+    "text": "odottamaton vastaus",
+    "from": "unexpected reply"
+  },
+  "server.dns.errFailed": {
+    "text": "ei vastannut",
+    "from": "did not respond"
+  },
+  "server.dns.errInvalid": {
+    "text": "virheellinen osoite",
+    "from": "invalid address"
+  },
+  "server.dns.errNoAnswer": {
+    "text": "vastasi ilman tietueita",
+    "from": "answered with no records"
+  },
+  "server.dns.errTimeout": {
+    "text": "aikakatkaisu",
+    "from": "timed out"
+  },
+  "server.dns.errUnreachable": {
+    "text": "ei tavoitettavissa",
+    "from": "unreachable"
+  },
+  "server.dns.ethernet": {
+    "text": "Ethernet",
+    "from": "Ethernet"
+  },
+  "server.dns.failed": {
+    "text": "DNS-palvelimia ei voitu päivittää.",
+    "from": "Could not update DNS servers."
+  },
+  "server.dns.help": {
+    "text": "Anna enintään kolme IPv4- tai IPv6-osoitetta pilkulla erotettuna. Jokainen palvelin testataan ennen vaihtoa, ja edellinen asetus palautetaan automaattisesti, jos DNS lakkaa vastaamasta.",
+    "from": "Enter up to three IPv4 or IPv6 addresses, separated by commas. Each server is tested before switching, and your previous setting is restored automatically if DNS stops answering."
+  },
+  "server.dns.intro": {
+    "text": "Valitse koko television käyttämät DNS-palvelimet tai jätä Automaattinen-tilaan käyttääksesi reitittimen palvelimia. Sovelluskohtainen DNS Sovellukset-välilehdellä ohittaa tämän yksittäisissä sovelluksissa.",
+    "from": "Choose the DNS servers the whole TV uses, or leave it on Automatic to use the ones from your router. Per-app DNS on the Apps tab still overrides this for individual apps."
+  },
+  "server.dns.modeLabel": {
+    "text": "DNS-tila",
+    "from": "DNS mode"
+  },
+  "server.dns.none": {
+    "text": "Ei ilmoitettu",
+    "from": "None reported"
+  },
+  "server.dns.presets": {
+    "text": "Esiasetukset:",
+    "from": "Presets:"
+  },
+  "server.dns.readOnly": {
+    "text": "Ohjaus on pois käytöstä palvelimen asetuksissa; DNS-asetukset ovat vain luku -tilassa.",
+    "from": "Controls are disabled in server configuration; DNS settings are read-only."
+  },
+  "server.dns.restored": {
+    "text": "Automaattinen DNS palautettu.",
+    "from": "Automatic DNS restored."
+  },
+  "server.dns.restoring": {
+    "text": "Palautetaan automaattista DNS:ää…",
+    "from": "Restoring automatic DNS…"
+  },
+  "server.dns.rollbackFailed": {
+    "text": "Automaattinen palautus epäonnistui: {error}",
+    "from": "Automatic restore failed: {error}"
+  },
+  "server.dns.rollbackOk": {
+    "text": "Aiemmat DNS-asetukset palautettiin.",
+    "from": "Previous DNS settings were restored."
+  },
+  "server.dns.save": {
+    "text": "Tallenna",
+    "from": "Save"
+  },
+  "server.dns.title": {
+    "text": "DNS-palvelimet",
+    "from": "DNS servers"
+  },
+  "server.dns.unavailableShort": {
+    "text": "Ei käytettävissä",
+    "from": "Unavailable"
+  },
+  "server.dns.unsupportedNote": {
+    "text": "Koko television DNS:n vaihtamista ei tueta tässä televisiossa. Voit silti tarkastella aktiivisia DNS-palvelimia alla tai asettaa sovelluskohtaisen DNS:n Sovellukset-välilehdellä.",
+    "from": "Changing whole-TV DNS is not supported on this TV. You can still view the active DNS servers below, or set per-app DNS on the Apps tab."
+  },
+  "server.dns.wifi": {
+    "text": "Wi-Fi",
+    "from": "Wi-Fi"
+  },
+  "srv.dns.applyFailed": {
+    "text": "Televisio hylkäsi DNS-asetukset",
+    "from": "The TV rejected the DNS settings"
+  },
+  "srv.dns.autoFailed": {
+    "text": "Televisio hylkäsi automaattisen DNS:n palauttamisen",
+    "from": "The TV rejected restoring automatic DNS"
+  },
+  "srv.dns.badAddress": {
+    "text": "virheellinen DNS-palvelimen osoite: {address}",
+    "from": "invalid DNS server address: {address}"
+  },
+  "srv.dns.badInput": {
+    "text": "anna 1–3 DNS-palvelimen osoitetta",
+    "from": "enter one to three DNS server addresses"
+  },
+  "srv.dns.badMode": {
+    "text": "määritä tilaksi automatic tai custom palvelimineen",
+    "from": "specify mode automatic or custom with servers"
+  },
+  "srv.dns.busy": {
+    "text": "toinen DNS-muutos on jo käynnissä",
+    "from": "another DNS change is already in progress"
+  },
+  "srv.dns.cannotRollback": {
+    "text": "aiempia DNS-asetuksia ei tunnettu eikä niitä voitu palauttaa automaattisesti",
+    "from": "previous DNS settings were unknown and could not be restored automatically"
+  },
+  "srv.dns.empty": {
+    "text": "anna vähintään yksi DNS-palvelimen osoite",
+    "from": "enter at least one DNS server address"
+  },
+  "srv.dns.healthFailed": {
+    "text": "DNS-nimenselvityksen tarkistus epäonnistui asetusten käyttöönoton jälkeen",
+    "from": "DNS resolution check failed after applying settings"
+  },
+  "srv.dns.noConnection": {
+    "text": "ei aktiivista verkkoyhteyttä DNS-asetuksille",
+    "from": "no active network connection available for DNS settings"
+  },
+  "srv.dns.noServersToProbe": {
+    "text": "ei tarkistettavia DNS-palvelimia",
+    "from": "no DNS servers available to verify"
+  },
+  "srv.dns.preflightFailed": {
+    "text": "ehdotettu DNS-palvelin ei vastannut DNS-kyselyyn",
+    "from": "proposed DNS server did not answer a DNS query"
+  },
+  "srv.dns.readUnavailable": {
+    "text": "Verkon tila ei ole käytettävissä",
+    "from": "Network status is unavailable"
+  },
+  "srv.dns.rollbackDnsFailed": {
+    "text": "aiemmat DNS-asetukset palautettiin, mutta DNS-tarkistus epäonnistui silti",
+    "from": "previous DNS settings were restored, but DNS check still failed"
+  },
+  "srv.dns.rollbackVerifyFailed": {
+    "text": "palautetut DNS-asetukset eivät vastanneet aiempaa määritystä",
+    "from": "restored DNS settings did not match the previous configuration"
+  },
+  "srv.dns.rollbackWriteFailed": {
+    "text": "aiempia DNS-asetuksia ei voitu palauttaa",
+    "from": "could not restore the previous DNS settings"
+  },
+  "srv.dns.timeout": {
+    "text": "DNS-muutos aikakatkaistiin ennen valmistumista",
+    "from": "DNS change timed out before completion"
+  },
+  "srv.dns.tooMany": {
+    "text": "enintään {n} DNS-palvelinta voidaan asettaa",
+    "from": "at most {n} DNS servers can be set"
+  },
+  "srv.dns.unavailable": {
+    "text": "DNS-asetukset eivät ole käytettävissä",
+    "from": "DNS settings are unavailable"
+  },
+  "srv.dns.unknownState": {
+    "text": "nykyistä DNS-tilaa ei voitu lukea turvallisesti; DNS:ää ei muuteta",
+    "from": "current DNS mode could not be read safely; refusing to change DNS"
+  },
+  "srv.dns.unsupportedTv": {
+    "text": "Koko television DNS-muutoksia ei tueta tässä televisiossa.",
+    "from": "Whole-TV DNS changes are not supported on this TV."
+  },
+  "srv.dns.verifyMismatch": {
+    "text": "käyttöön otetut DNS-asetukset eivät vastanneet pyydettyjä",
+    "from": "applied DNS settings did not match what was requested"
+  },
+  "ss.video.fallback": {
+    "from": "Fallback screen saver",
+    "text": "Varanäytönsäästäjä"
+  },
+  "ss.video.fallbackClock": {
+    "from": "Clock (default)",
+    "text": "Kello (oletus)"
+  },
+  "ss.video.fallbackDesc": {
+    "from": "Used when another app holds the video (like a paused movie).",
+    "text": "Käytetään, kun toinen sovellus pitää videota varattuna (esimerkiksi keskeytetty elokuva)."
   }
 }

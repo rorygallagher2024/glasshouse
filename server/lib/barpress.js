@@ -31,14 +31,10 @@
  * took, such as the Input bar, which the app manager is asked for first: on a
  * B8, Inputs pressed soon after Home had the bar come back over the Input bar.
  *
- * It also says how long to leave a bar the TV closed unused before loading it
- * again. Short of memory, the TV closes what is preloaded before anything
- * else, and one loaded again at once went the same way: on a B8, up to 44
- * loads in a minute.
- *
  * Strict ES5: runs on node 0.12.
  */
 
+var runningApps = require('./running');
 var monotonicMs = require('./util').monotonicMs;
 
 var APPS = { 'com.tvweb.homebar': true, 'com.tvweb.habar': true, 'com.tvweb.settingsbar': true };
@@ -52,11 +48,11 @@ var RETRY_AT_MS = [700, 1500, 2500];
 var UP_MS = 3000;
 // A page's word that it closed itself can come a moment after the app has gone.
 var CLOSE_GRACE_MS = 300;
-// Closed unused this soon after loading, a bar counts as dropped by the TV.
-// The first is loaded again as usual, the next after 5 s, then 10, 20 and 30.
-var DROPPED_WITHIN_MS = 30000;
-var DROPPED_WAIT_MS = 5000;
-var DROPPED_WAIT_MAX_MS = 30000;
+// While another bar is mid-launch or just appeared, hold off spawning a cold
+// Chromium preload renderer so it does not stall the bar on screen (on a C2,
+// a preload firing mid-switch stretched opens from ~80 ms to 400-500 ms).
+var PRELOAD_DEFER_MS = 400;
+var PRELOAD_SETTLE_MS = 600;
 
 var lunaFn = null;
 var retryAt = RETRY_AT_MS;
@@ -73,12 +69,6 @@ var pending = {};
 // app id -> the last press its page took. A page can say so before the key
 // filter has told of the press: on a B8 the page had it 140 ms after the key.
 var taken = {};
-// app id -> when it was last seen running, whether it has been opened since,
-// and how many times in a row the TV has dropped it.
-var loadedAt = {};
-var used = {};
-var drops = {};
-
 function init(opts) {
   opts = opts || {};
   if (opts.luna) lunaFn = opts.luna;
@@ -124,9 +114,7 @@ function pressed(app, n, home) {
   if (!valid(app, n)) return false;
   // Opening another bar replaces whichever one was on screen: its exit is expected.
   clearOtherShown(app);
-  used[app] = true;
-  // Someone is using the bars: none waits longer than usual.
-  drops = {};
+  runningApps.resetPreload(app);
   if (taken[app] === n) return true;
   var was = pending[app];
   if (was) clearTimeout(was.timer);
@@ -137,9 +125,12 @@ function pressed(app, n, home) {
 
 // app's page took press number n, with its window up.
 function seen(app, n) {
+  // The Input bar also hosts the switcher, voice and level displays. It has
+  // no numbered press to retry, but its preload was used.
+  if (app === 'com.tvweb.inputbar') { runningApps.resetPreload(app); return true; }
   if (!valid(app, n)) return false;
   clearOtherShown(app);
-  used[app] = true;
+  runningApps.resetPreload(app);
   taken[app] = n;
   if (closedOn[app] !== n) shown[app] = { press: n, at: monotonicMs(), under: foregroundFn() };
   var p = own(pending, app) ? pending[app] : null;
@@ -152,7 +143,7 @@ function seen(app, n) {
 // app's page closed itself, last having taken press n.
 function closed(app, n) {
   if (!own(APPS, app)) return false;
-  used[app] = true;
+  runningApps.resetPreload(app);
   if (typeof n === 'number' && n > 0) closedOn[app] = n;
   delete shown[app];
   return true;
@@ -200,40 +191,25 @@ function exited(app) {
   return true;
 }
 
-// The TV switched on, or app was chosen or had a key set to it: counted afresh.
-function fresh(app) { delete drops[app]; }
-
-// app has started running.
-function loaded(app) {
-  loadedAt[app] = monotonicMs();
-  used[app] = false;
-}
-
-function dropWait(app) {
-  var n = own(drops, app) ? drops[app] : 0;
-  return n < 2 ? 0 : Math.min(DROPPED_WAIT_MAX_MS, DROPPED_WAIT_MS * Math.pow(2, n - 2));
-}
-
-/*
- * How long to leave app, which has stopped running, before loading it again:
- * usualMs, or longer where the TV keeps dropping it. The input bar's page does
- * not say when it is opened or closed, so it waits as long as the others do.
- */
-function reloadAfter(app, usualMs) {
-  if (!own(APPS, app)) {
-    return Object.keys(APPS).reduce(function (ms, a) { return Math.max(ms, dropWait(a)); }, usualMs);
-  }
-  var dropped = own(loadedAt, app) && !used[app] && monotonicMs() - loadedAt[app] < DROPPED_WITHIN_MS;
-  drops[app] = dropped ? (drops[app] || 0) + 1 : 0;
-  return Math.max(usualMs, dropWait(app));
-}
-
 function waiting(app) {
   return own(pending, app) ? pending[app].press : null;
 }
 
 function anyShown() {
   return Object.keys(shown).length > 0;
+}
+
+// How long a background preload of app should wait so it does not collide with
+// a bar currently opening or still painting its first frames.
+function preloadWait(app) {
+  if (Object.keys(pending).length > 0) return PRELOAD_DEFER_MS;
+  var now = monotonicMs(), best = 0;
+  Object.keys(shown).forEach(function (other) {
+    if (other === app) return;
+    var left = PRELOAD_SETTLE_MS - (now - shown[other].at);
+    if (left > best) best = left;
+  });
+  return best > 0 ? Math.max(100, Math.ceil(best)) : 0;
 }
 
 module.exports = {
@@ -243,9 +219,7 @@ module.exports = {
   closed: closed,
   dismiss: dismiss,
   exited: exited,
-  fresh: fresh,
-  loaded: loaded,
-  reloadAfter: reloadAfter,
+  preloadWait: preloadWait,
   waiting: waiting,
   anyShown: anyShown
 };

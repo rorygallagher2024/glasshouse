@@ -9024,8 +9024,8 @@
     "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."
   },
   "appearance.colourTv": {
-    "text": "Koriste je i vodič, traka reprodukcije i meniji za TV i radio.",
-    "from": "TV & Radio’s guide, playback banner and menus use it as well."
+    "text": "Koriste je i Glasshouse obaveštenja, vodič, traka reprodukcije i meniji za TV i radio.",
+    "from": "Also used for Glasshouse notifications and TV & Radio’s guide, playback banner and menus."
   },
   "appearance.transparency": {
     "text": "Providnost",
@@ -11919,10 +11919,6 @@
     "text": "Podešavanje…",
     "from": "Configuring…"
   },
-  "pv.connectivity.details": {
-    "text": "Detalji testa",
-    "from": "Test details"
-  },
   "pv.connectivity.disconnect": {
     "text": "Prekidanje veze…",
     "from": "Disconnecting…"
@@ -12123,10 +12119,6 @@
     "text": "Zaista obrisati kolačiće za reklame?",
     "from": "Really clear ad cookies?"
   },
-  "pv.customCheck.accepted": {
-    "text": "Prihvatio webOS",
-    "from": "Accepted by webOS"
-  },
   "pv.customCheck.active": {
     "text": "Na mreži · prilagođena provera omogućena",
     "from": "Online · custom check enabled"
@@ -12183,10 +12175,6 @@
     "text": "URL za proveru povezanosti",
     "from": "Connectivity check URL"
   },
-  "pv.customCheck.lgHttp": {
-    "text": "HTTP odgovor · LG",
-    "from": "HTTP response · LG"
-  },
   "pv.customCheck.localHttp": {
     "text": "HTTP odgovor · Glasshouse",
     "from": "HTTP response · Glasshouse"
@@ -12198,10 +12186,6 @@
   "pv.customCheck.lookup": {
     "text": "Nije moguće razrešiti prilagođeni domen.",
     "from": "Could not resolve the custom domain."
-  },
-  "pv.customCheck.noAck": {
-    "text": "Nije potvrđeno",
-    "from": "Not confirmed"
   },
   "pv.customCheck.noLocal": {
     "text": "Nema lokalnog odgovora",
@@ -12715,25 +12699,65 @@
     "text": "Proveri sada",
     "from": "Check now"
   },
-  "server.devtools.closed": {
-    "text": "Zatvoreno",
-    "from": "Closed"
+  "server.devtools.clear": {
+    "from": "No network exposure detected",
+    "text": "Nije utvrđena izloženost na mreži"
   },
-  "server.devtools.noFirewall": {
-    "text": "Ovaj TV nema zaštitni zid (firewall), pa alat za otklanjanje grešaka ostaje otvoren za mrežu dok je uključen Režim za programere.",
-    "from": "This TV has no firewall, so the debugger stays open to the network while Developer Mode is on."
+  "server.devtools.incomplete": {
+    "from": "Protection incomplete",
+    "text": "Nepotpuna zaštita"
+  },
+  "server.devtools.none": {
+    "from": "Not listening",
+    "text": "Ne osluškuje"
+  },
+  "server.devtools.local": {
+    "from": "Local only",
+    "text": "Samo lokalno"
+  },
+  "server.devtools.exposed": {
+    "from": "Potentially exposed",
+    "text": "Moguć pristup sa mreže"
+  },
+  "server.devtools.missing": {
+    "from": "This TV lacks {family} firewall support.",
+    "text": "Ovaj TV ne podržava zaštitni zid za {family}."
+  },
+  "server.devtools.risk": {
+    "from": "The debugger is listening and blocking is unconfirmed. Devices on the network may be able to connect without a password.",
+    "text": "Alat za otklanjanje grešaka osluškuje veze, a blokiranje nije potvrđeno. Uređaji na mreži možda mogu da se povežu bez lozinke."
+  },
+  "server.devtools.quiet": {
+    "from": "The debugger is not currently listening for network connections over {family}.",
+    "text": "Alat za otklanjanje grešaka trenutno ne osluškuje mrežne veze preko protokola {family}."
   },
   "server.devtools.off": {
     "text": "Nije pokrenuto",
     "from": "Not running"
   },
-  "server.devtools.open": {
-    "text": "Otvoreno",
-    "from": "Open"
-  },
   "server.devtools.short": {
-    "text": "U Režimu za programere, omogućava alatima za programere na mreži da ispituju veb-aplikacije TV-a bez SSH tunela. webOS ga ostavlja otvorenim bez lozinke, pa ga držite zatvorenim osim kada vam je potreban.",
-    "from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed."
+    "text": "Dozvoli uređajima na mreži da pregledaju veb-aplikacije TV-a bez lozinke. Uključite samo po potrebi.",
+    "from": "Allow devices on the network to inspect the TV’s web apps without a password. Keep this off unless needed."
+  },
+  "server.devtools.allowed": {
+    "text": "Mrežni pristup je dozvoljen",
+    "from": "Network access allowed"
+  },
+  "server.devtools.protected": {
+    "text": "Zaštita zaštitnim zidom je potvrđena",
+    "from": "Firewall protection confirmed"
+  },
+  "server.devtools.partial": {
+    "text": "Zaštita zaštitnim zidom je delimično potvrđena",
+    "from": "Firewall protection partially confirmed"
+  },
+  "server.devtools.unknown": {
+    "text": "Zaštita zaštitnim zidom nije potvrđena",
+    "from": "Firewall protection unconfirmed"
+  },
+  "server.devtools.unconfirmed": {
+    "text": "Nije potvrđeno",
+    "from": "Unconfirmed"
   },
   "server.devtools.short.title": {
     "text": "Alat za otklanjanje grešaka u veb-aplikacijama",
@@ -13708,8 +13732,8 @@
     "from": "Glasshouse Home hides apps itself: arrange them there"
   },
   "srv.apps.tilesHeld": {
-    "text": "Sakrivanje sistemskih aplikacija je za sada isključeno na ovom TV-u. Na sistemu webOS 10 i novijim verzijama može ostaviti sliku, zvuk i HDMI kontrolu isključenim dok se TV ne isključi iz struje. Već sakrivene aplikacije se vraćaju nakon sledećeg potpunog ponovnog pokretanja TV-a.",
-    "from": "Hiding system apps is turned off on this TV for now. On webOS 10 and later it can leave the picture, the sound and HDMI control off until the TV is unplugged. Apps already hidden come back after the TV is next fully restarted."
+    "text": "Sakrivanje sistemskih aplikacija je za sada isključeno na ovom TV-u. Na sistemu webOS 10 može ostaviti sliku, zvuk i HDMI kontrolu isključenim dok se TV ne isključi iz struje. Već sakrivene aplikacije se vraćaju nakon sledećeg potpunog ponovnog pokretanja TV-a.",
+    "from": "Hiding system apps is turned off on this TV for now. On webOS 10 it can leave the picture, the sound and HDMI control off until the TV is unplugged. Apps already hidden come back after the TV is next fully restarted."
   },
   "srv.apps.tilesNotTaken": {
     "text": "TV nije prihvatio promenu svojih aplikacija, pa je ona opozvana.",
@@ -19579,9 +19603,65 @@
     "text": "Snimanje",
     "from": "Capture"
   },
+  "tools.screenshots.locked": {
+    "text": "Galerija je zaključana na ovom uređaju",
+    "from": "Gallery locked on this device"
+  },
+  "tools.screenshots.onTV": {
+    "text": "Na televizoru otvorite Glasshouse → Sistem → Snimci ekrana.",
+    "from": "On the TV, open Glasshouse → System → Screenshots."
+  },
   "tools.screenshots.notHere": {
-    "text": "Snimci ekrana se mogu videti na samom TV-u ili ovde kada kontrolna tabla dobije token.",
-    "from": "Screenshots can be seen on the TV itself, or from here once the dashboard has a token."
+    "text": "Odobrite ovaj pregledač daljinskim upravljačem ili koristite token kontrolne table.",
+    "from": "Approve this browser with the TV remote or use a dashboard token."
+  },
+  "tools.screenshots.request": {
+    "text": "Zatraži pristup na TV-u",
+    "from": "Request access on TV"
+  },
+  "tools.screenshots.match": {
+    "text": "Proverite da li TV prikazuje {code}, pa potvrdite daljinskim upravljačem.",
+    "from": "Check that the TV shows {code}, then approve with the remote."
+  },
+  "tools.screenshots.denied": {
+    "text": "Pristup nije odobren.",
+    "from": "Access was not granted."
+  },
+  "srv.shots.busy": {
+    "text": "Sačekajte pre ponovnog zahteva.",
+    "from": "Please wait before requesting access again."
+  },
+  "srv.shots.failed": {
+    "text": "Nije moguće opozvati pristup.",
+    "from": "Could not revoke access."
+  },
+  "srv.shots.title": {
+    "text": "Dozvoliti pristup snimcima ekrana?",
+    "from": "Allow access to screenshots?"
+  },
+  "srv.shots.match": {
+    "text": "{device}. Dozvolite samo ako pregledač prikazuje {code}.",
+    "from": "{device}. Allow only if your browser shows {code}."
+  },
+  "srv.shots.hour": {
+    "text": "Dozvoli na 1 sat",
+    "from": "Allow for 1 hour"
+  },
+  "srv.shots.remember": {
+    "text": "Dozvoli na 90 dana",
+    "from": "Allow for 90 days"
+  },
+  "tv.shots.revoke": {
+    "text": "Opozovi pristup snimcima svim pregledačima",
+    "from": "Revoke all browser access to screenshots"
+  },
+  "tools.screenshots.tokenHelp": {
+    "text": "Kako podesiti token",
+    "from": "How to set up a token"
+  },
+  "srv.remoteKeys.screenshotSavedTV": {
+    "text": "Snimak ekrana je sačuvan. Otvorite Glasshouse → Sistem → Snimci ekrana.",
+    "from": "Screenshot saved. Open Glasshouse → System → Screenshots."
   },
   "tools.screenshots.pressAgain": {
     "text": "Pritisnite ponovo",
@@ -22656,8 +22736,8 @@
     "from": "Open in LG’s Live TV"
   },
   "home.tv.menuLgDesc": {
-    "text": "Za titlove, crveno dugme i LG menije",
-    "from": "For subtitles, the red button and LG’s own menus"
+    "text": "Za crveno dugme i LG menije",
+    "from": "For the red button and LG’s own menus"
   },
   "home.tv.sourceNet": {
     "text": "Internet",
@@ -22875,9 +22955,85 @@
     "text": "Kružni indikator, dole desno",
     "from": "Dial, bottom right"
   },
+  "apps.vpn": {
+    "text": "VPN za aplikacije",
+    "from": "VPN for apps"
+  },
+  "apps.vpn.add": {
+    "text": "Dodaj .conf datoteke",
+    "from": "Add .conf files"
+  },
+  "apps.vpn.all": {
+    "text": "Sav saobraćaj",
+    "from": "All traffic"
+  },
+  "apps.vpn.chooseApp": {
+    "text": "Izaberite aplikaciju",
+    "from": "Choose an app"
+  },
+  "apps.vpn.connected": {
+    "text": "Povezano",
+    "from": "Connected"
+  },
+  "apps.vpn.desc": {
+    "text": "Dodelite aplikaciji VPN profil i njen VPN je uključen kad god je aplikacija u prvom planu. Svaka može imati drugi. Profil samo za mrežu vašeg servera ne menja ostali saobraćaj televizora.",
+    "from": "Give an app a VPN profile, and its VPN is on whenever the app is in front. Each app can have a different one. A profile for only your server's network leaves the rest of the TV's traffic as it is."
+  },
+  "apps.vpn.empty": {
+    "text": "Još nema VPN profila. Dodajte .conf datoteke od svog VPN provajdera ili sa sopstvenog servera.",
+    "from": "No VPN profiles yet. Add the .conf files from your VPN provider or your own server."
+  },
+  "apps.vpn.gone": {
+    "text": "Obrisan profil",
+    "from": "Deleted profile"
+  },
+  "apps.vpn.none": {
+    "text": "Bez VPN-a",
+    "from": "No VPN"
+  },
+  "apps.vpn.only": {
+    "text": "Samo {networks}",
+    "from": "Only {networks}"
+  },
+  "apps.vpn.own": {
+    "text": "Samo mreže iz datoteke",
+    "from": "Only the networks in the file"
+  },
+  "apps.vpn.profile": {
+    "text": "VPN za {name}",
+    "from": "VPN for {name}"
+  },
+  "apps.vpn.ready": {
+    "text": "Spremno",
+    "from": "Ready"
+  },
+  "apps.vpn.rest": {
+    "text": "Све остале апликације",
+    "from": "All other apps"
+  },
+  "apps.vpn.shared": {
+    "text": "Dok aplikacija u prvom planu koristi VPN za sav saobraćaj, kroz njega ide i ono što druge aplikacije učitavaju u pozadini.",
+    "from": "While the app in front uses a VPN for all traffic, anything other apps load in the background goes through it too."
+  },
+  "apps.vpn.waiting": {
+    "text": "Čeka se VPN server",
+    "from": "Waiting for the VPN server"
+  },
   "srv.remoteKeys.badOverlayStyle": {
     "text": "Prikaz jačine zvuka mora biti vertical, dial ili dial-corner",
     "from": "The volume display must be vertical, dial or dial-corner"
+  },
+  "tv.vpn.profiles": {
+    "text": "VPN profili",
+    "from": "VPN profiles"
+  },
+  "tv.vpn.page": {
+    "text": "Prikazuje adresu koju otvarate na telefonu ili računaru u istoj mreži i na kojoj birate datoteke. Radi jednom, 10 minuta.",
+    "from": "Shows an address to open on a phone or computer on the same network, where you choose the files. It works once, for 10 minutes."
+  },
+  "srv.vpn.noAnswer": {
+    "text": "GlassTunnel ne odgovara. Pokušajte ponovo ili ponovo pokrenite televizor.",
+    "from": "GlassTunnel did not answer. Try again, or restart the TV."
   },
   "srv.keys.remoteOnly": {
     "text": "TV pita nešto na šta može da se odgovori samo njegovim daljinskim.",
@@ -22974,5 +23130,257 @@
   "srv.saver.idleTimer.bad": {
     "from": "Start after takes 3, 10, 20 or 30 minutes",
     "text": "Pokreni posle prihvata 3, 10, 20 ili 30 minuta"
+  },
+  "server.dns.active": {
+    "text": "Aktivni DNS",
+    "from": "Active DNS"
+  },
+  "server.dns.addresses": {
+    "text": "Adrese DNS servera",
+    "from": "DNS server addresses"
+  },
+  "server.dns.applied": {
+    "text": "Prilagođeni DNS sačuvan i proveren.",
+    "from": "Custom DNS saved and verified."
+  },
+  "server.dns.applying": {
+    "text": "Testiranje i čuvanje DNS servera…",
+    "from": "Testing and saving DNS servers…"
+  },
+  "server.dns.autoDesc": {
+    "text": "Podrazumevano. Koristi DNS servere vašeg rutera.",
+    "from": "Default. Uses the DNS servers provided by your router."
+  },
+  "server.dns.automatic": {
+    "text": "Automatski",
+    "from": "Automatic"
+  },
+  "server.dns.connected": {
+    "text": "Povezano",
+    "from": "Connected"
+  },
+  "server.dns.connection": {
+    "text": "Veza",
+    "from": "Connection"
+  },
+  "server.dns.criticalError": {
+    "text": "Prethodno vraćanje DNS-a nije uspelo: {error}. Po potrebi vratite DNS u LG podešavanjima.",
+    "from": "Previous DNS restore failed: {error}. Restore DNS in LG Settings if needed."
+  },
+  "server.dns.custom": {
+    "text": "Prilagođeno",
+    "from": "Custom"
+  },
+  "server.dns.customDesc": {
+    "text": "Koristite do tri adrese DNS servera po izboru (IPv4 ili IPv6).",
+    "from": "Use up to three DNS server addresses of your choice (IPv4 or IPv6)."
+  },
+  "server.dns.disconnected": {
+    "text": "Nije povezano",
+    "from": "Disconnected"
+  },
+  "server.dns.disconnectedNote": {
+    "text": "Nije pronađena aktivna mrežna veza.",
+    "from": "No active network connection found."
+  },
+  "server.dns.dismiss": {
+    "text": "Zatvori",
+    "from": "Dismiss"
+  },
+  "server.dns.enterOne": {
+    "text": "Unesite bar jednu adresu DNS servera.",
+    "from": "Enter at least one DNS server address."
+  },
+  "server.dns.errBadResponse": {
+    "text": "neočekivan odgovor",
+    "from": "unexpected reply"
+  },
+  "server.dns.errFailed": {
+    "text": "nije odgovorio",
+    "from": "did not respond"
+  },
+  "server.dns.errInvalid": {
+    "text": "neispravna adresa",
+    "from": "invalid address"
+  },
+  "server.dns.errNoAnswer": {
+    "text": "odgovorio bez zapisa",
+    "from": "answered with no records"
+  },
+  "server.dns.errTimeout": {
+    "text": "isteklo vreme",
+    "from": "timed out"
+  },
+  "server.dns.errUnreachable": {
+    "text": "nedostupan",
+    "from": "unreachable"
+  },
+  "server.dns.ethernet": {
+    "text": "Ethernet",
+    "from": "Ethernet"
+  },
+  "server.dns.failed": {
+    "text": "Ažuriranje DNS servera nije uspelo.",
+    "from": "Could not update DNS servers."
+  },
+  "server.dns.help": {
+    "text": "Unesite do tri IPv4 ili IPv6 adrese odvojene zarezima. Svaki server se testira pre promene, a prethodno podešavanje se automatski vraća ako DNS prestane da odgovara.",
+    "from": "Enter up to three IPv4 or IPv6 addresses, separated by commas. Each server is tested before switching, and your previous setting is restored automatically if DNS stops answering."
+  },
+  "server.dns.intro": {
+    "text": "Izaberite DNS servere za ceo televizor ili ostavite Automatski za servere rutera. DNS po aplikaciji na kartici Aplikacije i dalje ima prednost za pojedinačne aplikacije.",
+    "from": "Choose the DNS servers the whole TV uses, or leave it on Automatic to use the ones from your router. Per-app DNS on the Apps tab still overrides this for individual apps."
+  },
+  "server.dns.modeLabel": {
+    "text": "DNS režim",
+    "from": "DNS mode"
+  },
+  "server.dns.none": {
+    "text": "Nije prijavljeno",
+    "from": "None reported"
+  },
+  "server.dns.presets": {
+    "text": "Unapred podešeno:",
+    "from": "Presets:"
+  },
+  "server.dns.readOnly": {
+    "text": "Kontrole su onemogućene u konfiguraciji servera; DNS podešavanja su samo za čitanje.",
+    "from": "Controls are disabled in server configuration; DNS settings are read-only."
+  },
+  "server.dns.restored": {
+    "text": "Automatski DNS vraćen.",
+    "from": "Automatic DNS restored."
+  },
+  "server.dns.restoring": {
+    "text": "Vraćanje automatskog DNS-a…",
+    "from": "Restoring automatic DNS…"
+  },
+  "server.dns.rollbackFailed": {
+    "text": "Automatsko vraćanje nije uspelo: {error}",
+    "from": "Automatic restore failed: {error}"
+  },
+  "server.dns.rollbackOk": {
+    "text": "Prethodna DNS podešavanja su vraćena.",
+    "from": "Previous DNS settings were restored."
+  },
+  "server.dns.save": {
+    "text": "Sačuvaj",
+    "from": "Save"
+  },
+  "server.dns.title": {
+    "text": "DNS serveri",
+    "from": "DNS servers"
+  },
+  "server.dns.unavailableShort": {
+    "text": "Nedostupno",
+    "from": "Unavailable"
+  },
+  "server.dns.unsupportedNote": {
+    "text": "Promena DNS-a za ceo televizor nije podržana na ovom televizoru. Ispod možete videti aktivne DNS servere ili podesiti DNS po aplikaciji na kartici Aplikacije.",
+    "from": "Changing whole-TV DNS is not supported on this TV. You can still view the active DNS servers below, or set per-app DNS on the Apps tab."
+  },
+  "server.dns.wifi": {
+    "text": "Wi-Fi",
+    "from": "Wi-Fi"
+  },
+  "srv.dns.applyFailed": {
+    "text": "Televizor je odbio DNS podešavanja",
+    "from": "The TV rejected the DNS settings"
+  },
+  "srv.dns.autoFailed": {
+    "text": "Televizor je odbio vraćanje automatskog DNS-a",
+    "from": "The TV rejected restoring automatic DNS"
+  },
+  "srv.dns.badAddress": {
+    "text": "neispravna adresa DNS servera: {address}",
+    "from": "invalid DNS server address: {address}"
+  },
+  "srv.dns.badInput": {
+    "text": "unesite jednu do tri adrese DNS servera",
+    "from": "enter one to three DNS server addresses"
+  },
+  "srv.dns.badMode": {
+    "text": "navedite režim automatic ili custom sa serverima",
+    "from": "specify mode automatic or custom with servers"
+  },
+  "srv.dns.busy": {
+    "text": "druga promena DNS-a je već u toku",
+    "from": "another DNS change is already in progress"
+  },
+  "srv.dns.cannotRollback": {
+    "text": "prethodna DNS podešavanja su bila nepoznata i nisu mogla automatski da se vrate",
+    "from": "previous DNS settings were unknown and could not be restored automatically"
+  },
+  "srv.dns.empty": {
+    "text": "unesite bar jednu adresu DNS servera",
+    "from": "enter at least one DNS server address"
+  },
+  "srv.dns.healthFailed": {
+    "text": "provera DNS razrešavanja nije uspela nakon primene podešavanja",
+    "from": "DNS resolution check failed after applying settings"
+  },
+  "srv.dns.noConnection": {
+    "text": "nema aktivne mrežne veze za DNS podešavanja",
+    "from": "no active network connection available for DNS settings"
+  },
+  "srv.dns.noServersToProbe": {
+    "text": "nema dostupnih DNS servera za proveru",
+    "from": "no DNS servers available to verify"
+  },
+  "srv.dns.preflightFailed": {
+    "text": "predloženi DNS server nije odgovorio na DNS upit",
+    "from": "proposed DNS server did not answer a DNS query"
+  },
+  "srv.dns.readUnavailable": {
+    "text": "Status mreže nije dostupan",
+    "from": "Network status is unavailable"
+  },
+  "srv.dns.rollbackDnsFailed": {
+    "text": "prethodna DNS podešavanja su vraćena, ali DNS provera i dalje ne uspeva",
+    "from": "previous DNS settings were restored, but DNS check still failed"
+  },
+  "srv.dns.rollbackVerifyFailed": {
+    "text": "vraćena DNS podešavanja se ne poklapaju sa prethodnom konfiguracijom",
+    "from": "restored DNS settings did not match the previous configuration"
+  },
+  "srv.dns.rollbackWriteFailed": {
+    "text": "nije moguće vratiti prethodna DNS podešavanja",
+    "from": "could not restore the previous DNS settings"
+  },
+  "srv.dns.timeout": {
+    "text": "promena DNS-a je istekla pre završetka",
+    "from": "DNS change timed out before completion"
+  },
+  "srv.dns.tooMany": {
+    "text": "može se podesiti najviše {n} DNS servera",
+    "from": "at most {n} DNS servers can be set"
+  },
+  "srv.dns.unavailable": {
+    "text": "DNS podešavanja nisu dostupna",
+    "from": "DNS settings are unavailable"
+  },
+  "srv.dns.unknownState": {
+    "text": "trenutni DNS režim nije mogao bezbedno da se očita; promena odbijena",
+    "from": "current DNS mode could not be read safely; refusing to change DNS"
+  },
+  "srv.dns.unsupportedTv": {
+    "text": "Promena DNS-a za ceo televizor nije podržana na ovom televizoru.",
+    "from": "Whole-TV DNS changes are not supported on this TV."
+  },
+  "srv.dns.verifyMismatch": {
+    "text": "primenjena DNS podešavanja se ne poklapaju sa traženim",
+    "from": "applied DNS settings did not match what was requested"
+  },
+  "ss.video.fallback": {
+    "text": "Rezervni čuvar ekrana",
+    "from": "Fallback screen saver"
+  },
+  "ss.video.fallbackClock": {
+    "text": "Sat (podrazumevano)",
+    "from": "Clock (default)"
+  },
+  "ss.video.fallbackDesc": {
+    "text": "Koristi se kada druga aplikacija zauzima video (npr. pauziran film).",
+    "from": "Used when another app holds the video (like a paused movie)."
   }
 }

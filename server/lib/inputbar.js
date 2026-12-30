@@ -31,9 +31,9 @@ var runningApps = require('./running');
 var barPress = require('./barpress');
 
 var APP = 'com.tvweb.inputbar';
-// After a close. Short: a press 1.5 s after a close found it not yet loaded
-// again and took 1.1 s, and a hidden preload never gets in the way.
-var AFTER_CLOSE_MS = 300;
+// After a close. Long enough that switching straight to another bar (500-600 ms)
+// finishes before a cold preload renderer spawns, while still ready for a reopen.
+var AFTER_CLOSE_MS = 700;
 var AFTER_START_MS = 5000;
 var AFTER_SWITCH_ON_MS = 5000;
 // A launch refused this many times in a row (the app removed, say) stops the
@@ -65,11 +65,14 @@ function ensure() {
   timer = null;
   if (failures >= MAX_FAILURES || running !== false || !compat.loadsAhead(webosVersion)) return;
   if (!((offered() && wantedFn()) || voiceFn()) || !onFn()) return;
+  var defer = barPress.preloadWait(APP) || runningApps.beginPreload(APP);
+  if (defer > 0) { schedule(defer); return; }
   lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full' }, function (r) {
     if (r && r.returnValue) {
       failures = 0;
       return;
     }
+    runningApps.resetPreload(APP);
     failures++;
     console.log('inputbar: preload refused: ' + ((r && (r.errorText || r.errorCode)) || 'no answer') +
       (failures >= MAX_FAILURES ? '; not trying again' : ''));
@@ -82,7 +85,7 @@ function runningChanged(r) {
   var now = r.running.some(function (a) { return a && a.id === APP; });
   var was = running;
   running = now;
-  if (!now && was !== false) schedule(was ? barPress.reloadAfter(APP, AFTER_CLOSE_MS) : AFTER_CLOSE_MS);
+  if (!now && was !== false) schedule(was ? runningApps.reloadAfter(APP, AFTER_CLOSE_MS) : AFTER_CLOSE_MS);
 }
 
 /*
@@ -137,11 +140,13 @@ function start() {
 
 // The TV switched on, a key was set to open the bar, or, after ms, a screen saver ended.
 function poke(ms) {
+  if (!ms) runningApps.resetPreload(APP);
   schedule(ms || AFTER_SWITCH_ON_MS);
 }
 
 // The app was put on the TV: loaded now, though it was refused while it was missing.
 function appInstalled() {
+  runningApps.resetPreload(APP);
   failures = 0;
   schedule(AFTER_CLOSE_MS);
 }

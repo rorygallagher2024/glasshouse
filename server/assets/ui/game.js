@@ -37,9 +37,11 @@ async function saveGameCounter(control) {
 
 // An input by the name it was given, or its port when it has none.
 function inputName(port) {
-  const name = lastInputNames[port];
-  const bare = port.toUpperCase().replace(/(\d)$/, ' $1');
-  return name && name.replace(/\s/g, '').toLowerCase() !== port ? name + ' (' + bare + ')' : bare;
+  const m = /^hdmi[_-]?(\d+)(?:_[a-z0-9]+)?$/i.exec(port || '');
+  const key = m ? 'hdmi' + m[1] : port;
+  const name = lastInputNames[port] || lastInputNames[key];
+  const bare = m ? 'HDMI ' + m[1] : port.toUpperCase().replace(/(\d)$/, ' $1');
+  return name && name.replace(/\s/g, '').toLowerCase() !== key ? name + ' (' + bare + ')' : bare;
 }
 
 async function loadGame() {

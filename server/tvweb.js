@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.199.0';
+var TVWEB_VERSION = '0.201.0';
 
 var http = require('http');
 var fs = require('fs');
@@ -66,6 +66,7 @@ var fastScreen = require('./lib/fastscreen');
 var fullscreen = require('./lib/fullscreen');
 var evenRate = require('./lib/evenrate');
 var previewMute = require('./lib/preview-mute');
+var tunerSubtitles = require('./lib/tuner-subtitles');
 var inputType = require('./lib/inputtype');
 var signin = require('./lib/signin');
 var iconServer = require('./lib/iconserver');
@@ -76,6 +77,8 @@ var tvSpeaker = require('./lib/tvspeaker');
 var nowPlaying = require('./lib/nowplaying');
 var preload = require('./lib/preload');
 var appDns = require('./lib/appdns');
+var appVpn = require('./lib/appvpn');
+var networkManager = require('./lib/network');
 var appHosts = require('./lib/apphosts');
 var localConnectivity = require('./lib/local-connectivity');
 var doh = require('./lib/doh');
@@ -192,6 +195,7 @@ var backupParts = require('./lib/backup-parts');
 var resettime = require('./lib/resettime');
 var power = require('./lib/power');
 var names = require('./lib/names');
+var shotAccess = require('./lib/shotaccess');
 var screenshots = require('./lib/screenshots');
 var msg = say.msg;
 var luna = lunaTransport.call;
@@ -814,6 +818,8 @@ servicesModule.init({ stateDir: __dirname, luna: luna,
 preload.init({ luna: luna, stateDir: __dirname });
 doh.init({});
 appDns.init({ luna: luna, stateDir: __dirname, doh: doh });
+appVpn.init({ luna: luna });
+networkManager.init({ luna: luna, stateDir: __dirname });
 quickAccess.init({
   luna: luna,
   inputNames: telemetry.inputNameMap,
@@ -834,6 +840,7 @@ function pairedSonos() {
 }
 // Set up screenshot settings before the remote keys start following them.
 screenshots.init({
+  dashboardToken: !!CONFIG.token,
   maxMiB: CONFIG.screenshots && CONFIG.screenshots.maxMiB,
   enabled: !!(CONFIG.screenshots && CONFIG.screenshots.enabled === true),
   luna: luna,
@@ -857,6 +864,11 @@ remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativ
   injectKey: controls.injectKey,
   webosVersion: telemetry.detectWebosVersion(),
   takeScreenshot: screenshots.take,
+  watchStb: function (on) {
+    if (!notificationState || CLI_MODE) return;
+    notificationState.watchStb(on);
+    remotebuttons.want('stb', on);
+  },
   watchScreenshotKeys: function (on) { remotebuttons.want('screenshots', on); },
   lunaUrgent: lunaTransport.callUrgent,
   colorButtonsSupported: function () { return remotebuttons.findRcuDevices().length > 0; },
@@ -995,6 +1007,7 @@ askQuestion.init({
     console.log('ask: ' + ev.id + ' ' + ev.event_type + (ev.choice ? ' ' + ev.choice : ''));
     // Glasshouse's own question about a release is not Home Assistant's.
     if (updateAsk.onAskEvent(ev)) return;
+    if (shotAccess.onAskEvent(ev)) return;
     if (sideload.onAskEvent(ev)) return;
     if (haVoice.onAskEvent(ev)) return;
     if (onReminderAnswer(ev)) return;
@@ -1193,6 +1206,7 @@ if (!CLI_MODE) fullscreen.init({ execFile: execFile });
 fastScreen.init({ setting: CONFIG.screen120Hz, stateDir: __dirname, onChanged: function () { screensavers.restageScreensaver(); } });
 evenRate.init({ setting: CONFIG.radio60Hz });
 previewMute.init({ luna: luna });
+tunerSubtitles.init({ luna: luna });
 screensavers.init({
   luna: luna,
   nowPlaying: nowPlaying,
@@ -1323,7 +1337,8 @@ var huesync = huesyncTransport.init({
   onAvailableChange: function () { huesyncChanged(); }
 });
 
-var notificationState = notifications.init({ luna: luna });
+var notificationState = notifications.init({ luna: luna,
+  stbAction: remoteKeys.stbAction, runStbAction: remoteKeys.runStbAction });
 
 // ---------------------------------------------------------------- controls
 
@@ -1365,7 +1380,11 @@ homerelay.init({
 });
 
 remotebuttons.init({
-  onPhysicalKey: function (code) { if (!controls.justInjected(code)) remoteKeys.handleScreenshotKey(code); },
+  onPhysicalKey: function (code, name) {
+    if (controls.justInjected(code)) return;
+    if (code === 1021 && /^LGE M-RCU - Builtin /.test(name)) notificationState.stbPress();
+    else remoteKeys.handleScreenshotKey(code);
+  },
   relayHolds: homerelay.holds,
   onButton: function (button, code) {
     if (remoteKeys.wasHandedBack(code)) return;
@@ -1588,26 +1607,29 @@ function checkHomebrewChannelApp() {
       // The live owner stops the guard and verifies recovery before any file disappears.
       remoteKeys.restore(function (keys) {
         if (!keys) return console.error('uninstall: remote key restore failed; server kept for retry');
-        fullscreen.uninstall(function (released) {
-        if (!released) return console.error('uninstall: fullscreen restore failed; server kept for retry');
-        mqttBridge.forget(function () {
-        // Add-ons work only through this server, so they go with it.
-        addons.removeAll(function (gone, kept) {
-          if (kept.length) console.error('uninstall: could not remove add-ons ' + kept.join(', '));
-          // LG's block list outlives the server, so its entries come off it first.
-          localConnectivity.stop();
-          servicesModule.releaseBlocked();
-          // A stub stays mounted over LG's program, even with its file deleted, until unmounted.
-          var unstub = servicesModule.stubTargets().map(function (t) { return 'umount ' + JSON.stringify(t) + ' 2>/dev/null; '; }).join('');
-          child_process.spawn('/bin/sh', ['-c',
-            '/var/lib/tvweb/tvwebctl stop >/dev/null 2>&1; ' + unstub +
-            'rm -rf /var/lib/tvweb /media/developer/temp/glasshouse-install; ' +
-            'PATH=/usr/sbin:/sbin:$PATH; iptables -D ' + rule + ' 2>/dev/null; ip6tables -D ' + rule + ' 2>/dev/null; ' +
-            'cd /var/lib/webosbrew/init.d && rm -f 50-tvweb 20-services.sh 20-tvweb-services; ' +
-            'rm -f /var/lib/webosbrew/tvweb-boot.log /var/lib/webosbrew/tvweb-boot.log.old'
-          ], { detached: true, stdio: 'ignore' }).unref();
-        });
-        });
+        appsModule.restoreTilesForUninstall(function (tiles) {
+          if (!tiles || !tiles.ok) return console.error('uninstall: system tile restore failed: ' + ((tiles && tiles.error) || 'unknown error') + '; server kept for retry');
+          fullscreen.uninstall(function (released) {
+            if (!released) return console.error('uninstall: fullscreen restore failed; server kept for retry');
+            mqttBridge.forget(function () {
+              // Add-ons work only through this server, so they go with it.
+              addons.removeAll(function (gone, kept) {
+                if (kept.length) console.error('uninstall: could not remove add-ons ' + kept.join(', '));
+                // LG's block list outlives the server, so its entries come off it first.
+                localConnectivity.stop();
+                servicesModule.releaseBlocked();
+                // A stub stays mounted over LG's program, even with its file deleted, until unmounted.
+                var unstub = servicesModule.stubTargets().map(function (t) { return 'umount ' + JSON.stringify(t) + ' 2>/dev/null; '; }).join('');
+                child_process.spawn('/bin/sh', ['-c',
+                  '/var/lib/tvweb/tvwebctl stop >/dev/null 2>&1; ' + unstub +
+                  'rm -rf /var/lib/tvweb /media/developer/temp/glasshouse-install; ' +
+                  'PATH=/usr/sbin:/sbin:$PATH; iptables -D ' + rule + ' 2>/dev/null; ip6tables -D ' + rule + ' 2>/dev/null; ' +
+                  'cd /var/lib/webosbrew/init.d && rm -f 50-tvweb 20-services.sh 20-tvweb-services; ' +
+                  'rm -f /var/lib/webosbrew/tvweb-boot.log /var/lib/webosbrew/tvweb-boot.log.old'
+                ], { detached: true, stdio: 'ignore' }).unref();
+              });
+            });
+          });
         });
       });
       });
@@ -1734,6 +1756,15 @@ updateAsk.init({
     });
   },
   screenOn: function () { return pictureOn; }
+});
+shotAccess.init({
+  stateDir: __dirname,
+  ask: askQuestion.ask,
+  ready: function () {
+    var p = liveState && liveState.state.snapshot().power;
+    return screenshots.isEnabled() && !!p && p.systemOn === true && p.screenOn !== false;
+  },
+  busy: function () { return askQuestion.busy() || haCamera.busy(); }
 });
 // Packages from anywhere, allowed on the TV's own screen (Apps tab).
 sideload.init({
@@ -1889,6 +1920,8 @@ routes.init({
   services: servicesModule,
   preload: preload,
   appDns: appDns,
+  appVpn: appVpn,
+  networkManager: networkManager,
   quickAccess: quickAccess,
   remoteKeys: remoteKeys,
   remoteDetect: remoteDetect,
@@ -1992,6 +2025,7 @@ if (!CLI_MODE) {
 
 if (!CLI_MODE) servicesModule.startEnforcing();
 if (!CLI_MODE) appDns.start();
+if (!CLI_MODE) appVpn.start();
 if (!CLI_MODE) appsModule.syncLauncherPort(CONFIG.port);
 if (!CLI_MODE) pushedApps.start();
 // Discovery carries the icons' address once the server is listening.
@@ -2320,6 +2354,7 @@ function startGlasshouseHome() {
   news.init({ fetchFile: function (url, file, cb) { return fetchLib.fetchLimited(url, file, news.FEED_MAX_BYTES, cb); } });
   glasshouseHome.init({
     pageBrowser: function () { return browsers.chosen(CONFIG); },
+    beforeLaunch: appVpn.beforeLaunch,
     // webOS 11 with the Home key changed: LG's Home stays drawn under Glasshouse Bar unless it is closed.
     lgHomeUnderBar: remoteKeys.nativeHomeBarOn,
     dismissBar: function (cb) { barPress.dismiss(homebar.APP, cb); },
@@ -2513,6 +2548,7 @@ if (!CLI_MODE) {
     if (iptv) iptv.stop();
     pushedApps.stop();
     remoteKeys.stopNativeFilter();
+    if (screensavers && screensavers.closeFallback) screensavers.closeFallback();
     speakerBar.shutdown();
     if (process.listeners('SIGTERM').length === 1) process.exit(0);
   });
@@ -2522,6 +2558,7 @@ if (!CLI_MODE) {
     if (iptv) iptv.stop();
     pushedApps.stop();
     remoteKeys.stopNativeFilter();
+    if (screensavers && screensavers.closeFallback) screensavers.closeFallback();
     speakerBar.shutdown();
     if (process.listeners('SIGINT').length === 1) process.exit(0);
   });

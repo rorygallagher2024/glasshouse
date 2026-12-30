@@ -77,6 +77,22 @@ clear_local_connectivity() {
   } | /usr/sbin/iptables-restore -w 1 --noflush 2>/dev/null || true
 }
 
+stop_fallback() {
+  if [ -n "$TVWEB_APP" ] && [ -z "$TVWEB_FALLBACK_PIDFILE" ]; then return 0; fi
+  fp_file=${TVWEB_FALLBACK_PIDFILE:-/var/run/tvweb-screensaver-fallback.pid}
+  fp=$(cat "$fp_file" 2>/dev/null)
+  case "$fp" in
+    ''|*[!0-9]*) rm -f "$fp_file"; return 0 ;;
+  esac
+  if [ "$fp" -gt 1 ]; then
+    fcmd=$(tr '\0' ' ' < "/proc/$fp/cmdline" 2>/dev/null)
+    case "$fcmd" in
+      *qml-runner*screensaver-fallback*|*screensaver-fallback*qml-runner*) kill -TERM "$fp" 2>/dev/null ;;
+    esac
+  fi
+  rm -f "$fp_file"
+}
+
 stop_app() {
   start-stop-daemon -K -q -p "$PIDFILE" 2>/dev/null
   # Catch instances started before this script existed.
@@ -85,6 +101,7 @@ stop_app() {
     [ "$p" = "$$" ] && continue
     kill -9 "$p" 2>/dev/null
   done
+  stop_fallback
   rm -f "$PIDFILE" "$BEAT"
   clear_local_connectivity
 }
@@ -495,6 +512,8 @@ case "$1" in
     "$NODE" "$(dirname "$SELF")/lib/homebar.js" --restore
     "$NODE" "$(dirname "$SELF")/lib/quickaccess.js" --restore
     "$NODE" "$(dirname "$SELF")/lib/remotekeys.js" --restore ;;
+  # Before uninstalling: restore system tiles hidden by Glasshouse.
+  restore-tiles) "$NODE" "$(dirname "$SELF")/lib/apps.js" --restore-tiles ;;
   # LG's Home as the TV's Home again, and Glasshouse Home switched off.
   restore-glasshouse-home) "$NODE" "$(dirname "$SELF")/lib/home.js" --restore ;;
   # Before uninstalling: every add-on from the catalog, and its settings.
@@ -517,5 +536,5 @@ case "$1" in
       echo "watchdog not running"
     fi
     [ -s "$RESTARTS" ] && echo "last restart: $(tail -1 "$RESTARTS")" ;;
-  *) echo "usage: $0 {start|stop|restart|status|watch|update [--check|--force]|rollback [--force]|restore-home|restore-keys|restore-glasshouse-home|remove-addons|install-addon <file.ipk>}"; exit 2 ;;
+  *) echo "usage: $0 {start|stop|restart|status|watch|update [--check|--force]|rollback [--force]|restore-home|restore-keys|restore-tiles|restore-glasshouse-home|remove-addons|install-addon <file.ipk>}"; exit 2 ;;
 esac
