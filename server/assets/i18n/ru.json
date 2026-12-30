@@ -5809,5 +5809,8 @@
  "srv.dns.unavailable": {"text": "настройки DNS недоступны", "from": "DNS settings are unavailable"},
  "srv.dns.unknownState": {"text": "не удалось безопасно определить текущий режим DNS; изменение отменено", "from": "current DNS mode could not be read safely; refusing to change DNS"},
  "srv.dns.unsupportedTv": {"text": "Изменение общего DNS не поддерживается на этом телевизоре.", "from": "Whole-TV DNS changes are not supported on this TV."},
- "srv.dns.verifyMismatch": {"text": "применённые настройки DNS не совпадают с запрошенными", "from": "applied DNS settings did not match what was requested"}
+ "srv.dns.verifyMismatch": {"text": "применённые настройки DNS не совпадают с запрошенными", "from": "applied DNS settings did not match what was requested"},
+ "ss.video.fallback": {"text": "Запасная заставка", "from": "Fallback screen saver"},
+ "ss.video.fallbackClock": {"text": "Часы (по умолчанию)", "from": "Clock (default)"},
+ "ss.video.fallbackDesc": {"text": "Используется, когда другое приложение удерживает видео (например, фильм на паузе).", "from": "Used when another app holds the video (like a paused movie)."}
 }

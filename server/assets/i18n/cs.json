@@ -5787,5 +5787,8 @@
  "srv.dns.unavailable": {"text": "nastavení DNS není dostupné", "from": "DNS settings are unavailable"},
  "srv.dns.unknownState": {"text": "aktuální režim DNS se nepodařilo bezpečně přečíst; změna byla odmítnuta", "from": "current DNS mode could not be read safely; refusing to change DNS"},
  "srv.dns.unsupportedTv": {"text": "Změna DNS pro celý televizor není na tomto televizoru podporována.", "from": "Whole-TV DNS changes are not supported on this TV."},
- "srv.dns.verifyMismatch": {"text": "použité nastavení DNS neodpovídá požadavku", "from": "applied DNS settings did not match what was requested"}
+ "srv.dns.verifyMismatch": {"text": "použité nastavení DNS neodpovídá požadavku", "from": "applied DNS settings did not match what was requested"},
+ "ss.video.fallback": {"from": "Fallback screen saver", "text": "Náhradní spořič obrazovky"},
+ "ss.video.fallbackClock": {"from": "Clock (default)", "text": "Hodiny (výchozí)"},
+ "ss.video.fallbackDesc": {"from": "Used when another app holds the video (like a paused movie).", "text": "Použije se, když jiná aplikace drží video (například pozastavený film)."}
 }

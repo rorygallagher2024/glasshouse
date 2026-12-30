@@ -724,7 +724,7 @@ html.nav-hidden body.nav-open{overflow:hidden}
 #port-input{flex:0 0 84px;width:84px;font-variant-numeric:tabular-nums}
 #ss-poweroff-form{max-width:340px}
 #ss-poweroff,#ss-idle-timer{font-variant-numeric:tabular-nums}
-#ss-poweroff-desc,#ss-idle-desc{margin-top:8px}
+#ss-poweroff-desc,#ss-idle-desc,#ss-video-fallback-desc{margin-top:8px}
 button{
   font-family:'Manrope';font-weight:500;font-size:14px;letter-spacing:.08em;text-transform:uppercase;
   color:var(--w80);background:transparent;border:1px solid var(--edge);border-radius:var(--r-sm);

@@ -2543,6 +2543,7 @@ if (!CLI_MODE) {
     if (iptv) iptv.stop();
     pushedApps.stop();
     remoteKeys.stopNativeFilter();
+    if (screensavers && screensavers.closeFallback) screensavers.closeFallback();
     speakerBar.shutdown();
     if (process.listeners('SIGTERM').length === 1) process.exit(0);
   });
@@ -2552,6 +2553,7 @@ if (!CLI_MODE) {
     if (iptv) iptv.stop();
     pushedApps.stop();
     remoteKeys.stopNativeFilter();
+    if (screensavers && screensavers.closeFallback) screensavers.closeFallback();
     speakerBar.shutdown();
     if (process.listeners('SIGINT').length === 1) process.exit(0);
   });

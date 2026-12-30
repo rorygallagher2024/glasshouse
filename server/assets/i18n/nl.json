@@ -5840,5 +5840,8 @@
  "srv.dns.unavailable": {"text": "DNS-instellingen zijn niet beschikbaar", "from": "DNS settings are unavailable"},
  "srv.dns.unknownState": {"text": "huidige DNS-modus kon niet veilig worden gelezen; DNS wordt niet gewijzigd", "from": "current DNS mode could not be read safely; refusing to change DNS"},
  "srv.dns.unsupportedTv": {"text": "DNS-wijzigingen voor de hele tv worden op deze tv niet ondersteund.", "from": "Whole-TV DNS changes are not supported on this TV."},
- "srv.dns.verifyMismatch": {"text": "toegepaste DNS-instellingen komen niet overeen met het verzoek", "from": "applied DNS settings did not match what was requested"}
+ "srv.dns.verifyMismatch": {"text": "toegepaste DNS-instellingen komen niet overeen met het verzoek", "from": "applied DNS settings did not match what was requested"},
+  "ss.video.fallback": {"text": "Reserveschermbeveiliging", "from": "Fallback screen saver"},
+  "ss.video.fallbackClock": {"text": "Klok (standaard)", "from": "Clock (default)"},
+  "ss.video.fallbackDesc": {"text": "Wordt gebruikt wanneer een andere app de video vasthoudt (zoals een gepauzeerde film).", "from": "Used when another app holds the video (like a paused movie)."}
 }

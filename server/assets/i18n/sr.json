@@ -22961,5 +22961,17 @@
  "srv.dns.unavailable": {"text": "DNS podešavanja nisu dostupna", "from": "DNS settings are unavailable"},
  "srv.dns.unknownState": {"text": "trenutni DNS režim nije mogao bezbedno da se očita; promena odbijena", "from": "current DNS mode could not be read safely; refusing to change DNS"},
  "srv.dns.unsupportedTv": {"text": "Promena DNS-a za ceo televizor nije podržana na ovom televizoru.", "from": "Whole-TV DNS changes are not supported on this TV."},
- "srv.dns.verifyMismatch": {"text": "primenjena DNS podešavanja se ne poklapaju sa traženim", "from": "applied DNS settings did not match what was requested"}
+ "srv.dns.verifyMismatch": {"text": "primenjena DNS podešavanja se ne poklapaju sa traženim", "from": "applied DNS settings did not match what was requested"},
+  "ss.video.fallback": {
+    "text": "Rezervni čuvar ekrana",
+    "from": "Fallback screen saver"
+  },
+  "ss.video.fallbackClock": {
+    "text": "Sat (podrazumevano)",
+    "from": "Clock (default)"
+  },
+  "ss.video.fallbackDesc": {
+    "text": "Koristi se kada druga aplikacija zauzima video (npr. pauziran film).",
+    "from": "Used when another app holds the video (like a paused movie)."
+  }
 }

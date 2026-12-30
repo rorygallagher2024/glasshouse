@@ -5830,5 +5830,8 @@
  "srv.dns.unavailable": {"text": "a DNS-beállítások nem érhetők el", "from": "DNS settings are unavailable"},
  "srv.dns.unknownState": {"text": "az aktuális DNS-mód nem olvasható biztonságosan; a módosítás elutasítva", "from": "current DNS mode could not be read safely; refusing to change DNS"},
  "srv.dns.unsupportedTv": {"text": "Az egész tévére kiterjedő DNS-módosítás nem támogatott ezen a tévén.", "from": "Whole-TV DNS changes are not supported on this TV."},
- "srv.dns.verifyMismatch": {"text": "az alkalmazott DNS-beállítások nem egyeznek a kérttel", "from": "applied DNS settings did not match what was requested"}
+ "srv.dns.verifyMismatch": {"text": "az alkalmazott DNS-beállítások nem egyeznek a kérttel", "from": "applied DNS settings did not match what was requested"},
+ "ss.video.fallback": {"text": "Tartalék képernyővédő", "from": "Fallback screen saver"},
+ "ss.video.fallbackClock": {"text": "Óra (alapértelmezett)", "from": "Clock (default)"},
+ "ss.video.fallbackDesc": {"text": "Akkor használatos, ha egy másik alkalmazás foglalja a videót (például egy szüneteltetett film).", "from": "Used when another app holds the video (like a paused movie)."}
 }

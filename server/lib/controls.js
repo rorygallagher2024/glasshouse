@@ -1515,6 +1515,13 @@ function doControl(action, value, cb, verifyRouting) {
       }
       return screensavers.setSaverColor(value.saver, value.color, cb);
 
+    case 'screensaverVideoFallback':
+      if (!screensavers) return cb({ ok: false, error: 'screensavers module not available' });
+      return screensavers.setVideoFallback(value, function (r) {
+        telemetry.clearCache();
+        cb(r);
+      });
+
     case 'screensaverSettings':
       if (!screensavers) return cb({ ok: false, error: 'screensavers module not available' });
       if (!value || typeof value !== 'object' || !value.saver || !value.values) {
