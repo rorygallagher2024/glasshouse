@@ -706,16 +706,26 @@ async function visitServerTab(browser, base, problems) {
     const groups = await page.locator('#srv-adv .pv-g').evaluateAll(gs => gs.map(g => g.getAttribute('data-t')));
     if (groups.join() !== 'server.network,rp.touchpad,server.developer,server.experimental') fail('groups: ' + groups.join());
     const debuggerCheck = await page.evaluate(async () => {
-      const send = sendCommand, sent = [];
+      const send = sendCommand, check = checkDebugger, sent = [];
       const button = q('srv-devtools'), rules = q('debug-rules');
-      const draw = (devtools, allowNetworkDebugger = false) =>
-        renderDebugger({ devtools, allowNetworkDebugger, writable: true });
+      const draw = (devtools, allowNetworkDebugger = false, debuggerListeners = {}) =>
+        renderDebugger({ devtools, allowNetworkDebugger, debuggerListeners, writable: true });
       try {
+        checkDebugger = async () => {};
         draw(null);
         if (!button.disabled || !rules.hidden) return 'pending check looks complete';
         draw('closed4');
         const v4 = q('debug-v4').textContent, v6 = q('debug-v6').textContent;
         if (!v4 || !v6 || v4 === v6 || rules.hidden || button.dataset.on || q('debug-retry').hidden) return 'partial coverage';
+        draw('closed4', false, { v6: 'none', missing: 'IPv6' });
+        const result = q('debug-result'), explain = q('debug-explain');
+        if (!result.classList.contains('good') || !explain.textContent.includes('IPv6') ||
+            !q('debug-retry').hidden || q('debug-v6').textContent === v6) return 'IPv6 not listening';
+        draw('closed4', false, { v6: 'network' });
+        if (!result.classList.contains('warn') || !q('debug-v6').classList.contains('bad') ||
+            q('debug-retry').hidden || explain.hidden) return 'listener without a block';
+        draw('closed4', false, { v6: 'unknown' });
+        if (result.classList.contains('good') || q('debug-v6').textContent !== v6) return 'unreadable table';
         draw('closed6');
         if (q('debug-v4').textContent !== v6 || q('debug-v6').textContent !== v4) return 'wrong protocol';
         sendCommand = async (action, value) => {
@@ -732,6 +742,7 @@ async function visitServerTab(browser, base, problems) {
         if (!q('debug-result').classList.contains('good') || !q('debug-retry').hidden) return 'both rules confirmed';
       } finally {
         sendCommand = send;
+        checkDebugger = check;
         rules.open = false;
         draw('off');
       }

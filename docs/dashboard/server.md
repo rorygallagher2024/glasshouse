@@ -99,7 +99,7 @@ The last two still need your router to answer DNS for `lgtvonline.lge.com`. Some
 | :-- | :-- |
 | **Prometheus metrics** | Turns on the [Prometheus endpoint](../PROMETHEUS.md) |
 | **Read-only token** | Lets a monitoring tool read the TV's state but change nothing |
-| **Web app debugger** | Allows passwordless network access to the TV’s web apps. Leave it off. Expand the firewall status to check IPv4 and IPv6 separately or retry blocking. |
+| **Web app debugger** | Allows passwordless network access to the TV’s web apps. Leave it off. Expand the status to see whether IPv4 and IPv6 are blocked or the debugger is listening for connections. |
 | **SSH keys** | Adds and removes the keys that can log in to the TV |
 
 The read-only token and SSH keys need a [token](../SECURITY.md#the-basics) set in `config.json`.

@@ -42,6 +42,7 @@ var FILTER_TABLES = '/proc/net/ip_tables_names';
 // allowNetworkDebugger) or 'off' (Developer Mode is off, so webOS does not
 // open the port).
 var state = null;
+var missingFilter = null;
 
 function findTool(name) {
   for (var i = 0; i < DIRS.length; i++) {
@@ -62,11 +63,11 @@ function findTool(name) {
  */
 function iptables(tool, args, cb, retried) {
   children.launch(function () {
-    execFile(tool, args.concat(RULE), { timeout: 5000 }, function (err) {
+    execFile(tool, args.concat(RULE), { timeout: 5000 }, function (err, stdout, stderr) {
       if (children.diedEarly(err) && !retried) {
         return setTimeout(function () { iptables(tool, args, cb, true); }, 200);
       }
-      cb(err);
+      cb(err, stderr);
     });
   });
 }
@@ -77,7 +78,13 @@ function iptables(tool, args, cb, retried) {
 function blockWith(tool, cb) {
   iptables(tool, ['-C'], function (err) {
     if (!err) return cb(true);
-    iptables(tool, ['-I'], function (err2) { cb(!err2); });
+    iptables(tool, ['-I'], function (err2, stderr) {
+      // Permission errors and timeouts are not evidence of a missing filter.
+      if (err2 && /Table does not exist|module ip6?_tables not found/i.test(stderr || '')) {
+        missingFilter = /ip6tables$/.test(tool) ? 'IPv6' : 'IPv4';
+      }
+      cb(!err2);
+    });
   });
 }
 
@@ -92,6 +99,7 @@ function coverage(held) {
 function blockFromNetwork(cb) {
   cb = cb || function () {};
   if (!fs.existsSync(DEVMODE_FLAG)) { state = 'off'; return cb([]); }
+  missingFilter = null;
   state = null;
   var tools = ['iptables', 'ip6tables'].map(findTool).filter(Boolean);
   var held = [];
@@ -100,10 +108,10 @@ function blockFromNetwork(cb) {
       if (held.length) {
         state = coverage(held);
         if (state === 'closed') console.log('devtools: port 9998 bound to TV only');
-        else console.warn('devtools: port 9998 blocked only on ' + (state === 'closed4' ? 'IPv4' : 'IPv6'));
+        else console.warn('devtools: port 9998 block confirmed only on ' + (state === 'closed4' ? 'IPv4' : 'IPv6'));
       } else if (!tools.length || !fs.existsSync(FILTER_TABLES)) {
         state = 'unsupported';
-        console.warn('devtools: port 9998 stays open to the network: this TV has no firewall' +
+        console.warn('devtools: port 9998 block unconfirmed: firewall unavailable' +
           (tools.length ? ' (its kernel has no ip_tables)' : ' (no iptables)'));
       } else {
         state = 'open';
@@ -130,6 +138,7 @@ function unblockWith(tool, cb) {
 function leaveOpen(cb) {
   cb = cb || function () {};
   if (!fs.existsSync(DEVMODE_FLAG)) { state = 'off'; return cb([]); }
+  missingFilter = null;
   state = null;
   var tools = ['iptables', 'ip6tables'].map(findTool).filter(Boolean);
   var held = [];
@@ -147,6 +156,45 @@ function leaveOpen(cb) {
   })(0);
 }
 
+// /proc/net/tcp{,6} on webOS lists addresses as little-endian 32-bit
+// words. Only a complete read with a recognised header can show no listener.
+function listener(text, ipv6) {
+  var lines = text.trim().split(/\n/);
+  if (!/^sl\s+local_address\s+(?:rem|remote)_address\s+st\s/.test(lines[0])) return 'unknown';
+  var result = 'none';
+  for (var i = 1; i < lines.length; i++) {
+    var fields = lines[i].trim().split(/\s+/);
+    var local = /^([\da-f]+):([\da-f]{4})$/i.exec(fields[1]);
+    if (!local || local[1].length !== (ipv6 ? 32 : 8) || !/^[\da-f]{2}$/i.test(fields[3])) return 'unknown';
+    if (parseInt(local[2], 16) !== 9998 || fields[3].toUpperCase() !== '0A') continue;
+    var addr = local[1].toUpperCase();
+    if (ipv6 ? addr === '00000000000000000000000001000000' : addr.slice(-2) === '7F') {
+      result = 'local';
+    } else {
+      if (ipv6 && (/^0+$/.test(addr) || /^0{16}FFFF0000/.test(addr))) return 'dual';
+      result = 'network';
+    }
+  }
+  return result;
+}
+
+// Read only when requested by the dashboard. Never send addresses or other
+// sockets to a client. An IPv6 wildcard may also accept IPv4 connections.
+function inspect(cb) {
+  var result = { missing: missingFilter, v4: 'unknown', v6: 'unknown' };
+  fs.readFile('/proc/net/tcp6', 'utf8', function (err, text) {
+    var v6 = err ? 'unknown' : listener(text, true);
+    result.v6 = v6 === 'dual' ? 'network' : v6;
+    fs.readFile('/proc/net/tcp', 'utf8', function (err4, text4) {
+      var v4 = err4 ? 'unknown' : listener(text4, false);
+      if (v6 === 'dual') v4 = 'network';
+      if (v6 === 'unknown' && v4 !== 'network') v4 = 'unknown';
+      result.v4 = v4;
+      cb(result);
+    });
+  });
+}
+
 function status() { return state; }
 
-module.exports = { blockFromNetwork: blockFromNetwork, leaveOpen: leaveOpen, status: status, RULE: RULE };
+module.exports = { inspect: inspect, blockFromNetwork: blockFromNetwork, leaveOpen: leaveOpen, status: status, RULE: RULE };

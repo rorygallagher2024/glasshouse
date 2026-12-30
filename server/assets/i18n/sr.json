@@ -12615,9 +12615,37 @@
     "text": "Proveri sada",
     "from": "Check now"
   },
-  "server.devtools.noFirewall": {
-    "text": "Ovaj TV nema zaštitni zid (firewall), pa alat za otklanjanje grešaka ostaje otvoren za mrežu dok je uključen Režim za programere.",
-    "from": "This TV has no firewall, so the debugger stays open to the network while Developer Mode is on."
+  "server.devtools.clear": {
+    "from": "No network exposure detected",
+    "text": "Nije utvrđena izloženost na mreži"
+  },
+  "server.devtools.incomplete": {
+    "from": "Protection incomplete",
+    "text": "Nepotpuna zaštita"
+  },
+  "server.devtools.none": {
+    "from": "Not listening",
+    "text": "Ne osluškuje"
+  },
+  "server.devtools.local": {
+    "from": "Local only",
+    "text": "Samo lokalno"
+  },
+  "server.devtools.exposed": {
+    "from": "Potentially exposed",
+    "text": "Moguć pristup sa mreže"
+  },
+  "server.devtools.missing": {
+    "from": "This TV lacks {family} firewall support.",
+    "text": "Ovaj TV ne podržava zaštitni zid za {family}."
+  },
+  "server.devtools.risk": {
+    "from": "The debugger is listening and blocking is unconfirmed. Devices on the network may be able to connect without a password.",
+    "text": "Alat za otklanjanje grešaka osluškuje veze, a blokiranje nije potvrđeno. Uređaji na mreži možda mogu da se povežu bez lozinke."
+  },
+  "server.devtools.quiet": {
+    "from": "The debugger is not currently listening for network connections over {family}.",
+    "text": "Alat za otklanjanje grešaka trenutno ne osluškuje mrežne veze preko protokola {family}."
   },
   "server.devtools.off": {
     "text": "Nije pokrenuto",

@@ -3,6 +3,7 @@
  */
 
 var assert = require('assert');
+var fs = require('fs');
 var childProcess = require('child_process');
 var mockEnv = require('./mocks/mock-env').createMockEnv();
 mockEnv.install();
@@ -13,7 +14,8 @@ var calls = [];
 var answer = function () { return null; };
 childProcess.execFile = function (file, args, opts, cb) {
   calls.push(file.split('/').pop() + ' ' + args[0]);
-  cb(answer(file, args));
+  var err = answer(file, args);
+  cb(err, '', err && err.message);
 };
 
 // Each call's turn (lib/children) comes at once, so the tests stay synchronous;
@@ -54,6 +56,46 @@ function test(name, fn) { tests.push([name, fn]); }
 
 test('the initial check is pending', function () {
   assert.strictEqual(devtools.status(), null);
+});
+
+function snapshot(v4, v6) {
+  var read = fs.readFile, result;
+  fs.readFile = function (file, encoding, cb) {
+    var text = file === '/proc/net/tcp6' ? v6 : v4;
+    if (text === null) return cb(new Error('unavailable'));
+    cb(null, text);
+  };
+  try { devtools.inspect(function (data) { result = data; }); }
+  finally { fs.readFile = read; }
+  return result;
+}
+
+var table = '  sl  local_address rem_address st tx_queue rx_queue\n';
+var table6 = table.replace('rem_address', 'remote_address');
+var wildcard = '   0: 00000000:270E 00000000:0000 0A 0:0\n';
+var dual = '   0: 00000000000000000000000000000000:270E 00000000000000000000000000000000:0000 0A 0:0\n';
+
+test('only listeners on the debugger port count, including dual-stack sockets', function () {
+  var info = snapshot(table + wildcard, table6);
+  assert.equal(info.v4, 'network');
+  assert.equal(info.v6, 'none');
+  info = snapshot(table + wildcard.replace('270E', '270F'), table6 + dual.replace('0A', '01'));
+  assert.equal(info.v4, 'none');
+  assert.equal(info.v6, 'none');
+  info = snapshot(table, table6 + dual);
+  assert.equal(info.v4, 'network');
+  assert.equal(info.v6, 'network');
+  info = snapshot(table + wildcard.replace('00000000', '0100007F'), table6 + dual.replace('00000000:', '01000000:'));
+  assert.equal(info.v4, 'local');
+  assert.equal(info.v6, 'local');
+});
+
+test('a missing or unreadable socket table cannot confirm a quiet port', function () {
+  assert.equal(snapshot(null, table6).v4, 'unknown');
+  assert.equal(snapshot(table, null).v4, 'unknown');
+  assert.equal(snapshot(table, '').v6, 'unknown');
+  assert.equal(snapshot(table, table6 + 'bad line').v6, 'unknown');
+  assert.equal(snapshot(table + wildcard, null).v4, 'network');
 });
 
 test('without Developer Mode nothing is touched', function () {
@@ -112,10 +154,15 @@ test('a call that hits its timeout is not tried again', function () {
 test('a kernel without ip6_tables still gets the IPv4 rule', function () {
   tv([FLAG, '/usr/sbin/iptables', '/usr/sbin/ip6tables'], function () {
     answer = function (file, args) {
-      return (/ip6tables$/.test(file) || args[0] === '-C') ? new Error('no table') : null;
+      if (/ip6tables$/.test(file)) return new Error('Table does not exist');
+      return args[0] === '-C' ? new Error('no rule') : null;
     };
     assert.deepEqual(run(), ['/usr/sbin/iptables']);
     assert.equal(devtools.status(), 'closed4');
+    assert.equal(snapshot(table, table6).missing, 'IPv6');
+    answer = function () { return new Error('permission denied'); };
+    run();
+    assert.strictEqual(snapshot(table, table6).missing, null);
   });
 });
 

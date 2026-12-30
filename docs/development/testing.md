@@ -69,7 +69,7 @@ The unit tests run on Node 0.10, 0.12, 8, 16, 20 and 24, as TVs come with very d
 
 The browser checks include the [Privacy overview](details/testing.md#privacy-overview) and its shortcuts with voice recognition left on, plus the ad blocker comparison under Advanced.
 
-The Server tab browser check covers the debugger firewall status and both states of the optional fullscreen transition on a simulated TV. It checks the compatibility report locally without opening GitHub.
+The Server tab browser check covers the debugger firewall and listener status and both states of the optional fullscreen transition on a simulated TV. It checks the compatibility report locally without opening GitHub.
 
 Run `node scripts/gen-remote-keys-doc.js --check` to verify the [remote key table](remote-keys.md), including the MR18 restriction on STB Power.
 
