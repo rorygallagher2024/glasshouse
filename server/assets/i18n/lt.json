@@ -1030,6 +1030,8 @@
  "home.animTheme.silver": {"from": "Silver", "text": "Sidabras"},
  "home.animTheme.sunset": {"from": "Sunset", "text": "Saulėlydis"},
  "home.appCards": {"from": "Apps as cards", "text": "Programos kortelėmis"},
+ "home.squareChannels": {"from": "IPTV channels as square icons", "text": "IPTV kanalai kaip kvadratinės piktogramos"},
+ "home.squareChannelsDesc": {"from": "Shows IPTV and radio channels as square icons with their names below, like apps, rather than cards with what is on now and next.", "text": "Rodo IPTV ir radijo kanalus kaip kvadratines piktogramas su pavadinimais po jomis, kaip programas, o ne korteles su tuo, kas rodoma dabar ir toliau."},
  "home.appIconFillDesc": {"text": "Rodo programėlių piktogramas nuo krašto iki krašto, be tarpo aplink. Nenaudojama, kai programėlės rodomos kortelėmis.", "from": "Shows app icons edge to edge, with no space around them. Not used with Apps as cards."},
  "home.appIconFill": {"text": "Programėlių piktogramos užpildo plytelę", "from": "App icons fill the tile"},
  "home.appCardsDesc": {"from": "Wide black cards with a logo on each, rather than square icons. To add or change an app’s logo, click its card under Rows and tiles; an app without one shows its own icon on the card.", "text": "Plačios juodos kortelės su logotipu vietoj kvadratinių piktogramų. Norėdami pridėti ar pakeisti programos logotipą, spustelėkite jos kortelę skiltyje „Eilutės ir plytelės“; programa be logotipo kortelėje rodo savo piktogramą."},

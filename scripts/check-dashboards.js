@@ -7392,6 +7392,74 @@ async function visitHomeRadioRow(browser, base, problems) {
   }
 }
 
+// IPTV channels can use the Apps row's square-icon shape, including filled square logos.
+async function visitHomeSquareChannels(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const fail = m => problems.push('Home square channel tiles: ' + m);
+  page.on('pageerror', e => fail(e.message));
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.load = function () {};
+    HTMLMediaElement.prototype.pause = function () {};
+    HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
+  });
+  const channels = [
+    { id: 'p1:x1', pl: 'p1', key: 'x1', name: 'Harbour TV', group: 'TV', number: '1', logo: 'http://s.test/logo.svg?look=plate' },
+    { id: 'p1:x2', pl: 'p1', key: 'x2', name: 'North TV', group: 'TV', number: '2' }
+  ];
+  const layout = {
+    rows: ['iptv'], order: { iptv: ['p1:x1', 'p1:x2'] }, sort: {}, hidden: {}, channels: [], hintSeen: true, searchHintSeen: true,
+    livePreview: false, squareChannels: false, appIconFill: false, view: 'standard', showAppLabels: true
+  };
+  await page.route('**/logo.svg*', route => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800"><rect width="800" height="800" fill="#111"/><rect x="160" y="160" width="480" height="480" fill="#ece7df"/></svg>'
+  }));
+  await page.route('**/api/home/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/catalogue')) return route.fulfill({ json: { ok: true, layoutVersion: 1, layout,
+      apps: [], devices: [], channels: [], iptv: channels, iptvStatus: { count: 2, lineup: 2, lineupRevision: 1 },
+      sources: { iptv: true }, order: { iptv: ['p1:x1', 'p1:x2'] } } });
+    return route.fulfill({ json: { ok: true, layoutVersion: 1 } });
+  });
+  await page.route('**/api/iptv/**', route => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/lineup')) return route.fulfill({ json: { ok: true, revision: 1, channels, sections: [], favourites: ['p1:x1', 'p1:x2'] } });
+    return route.fulfill({ json: { ok: true, guide: {} } });
+  });
+  const row = '.row[data-key="iptv"]';
+  const tileNames = () => page.locator(row + ' .tile .nm').allTextContents();
+  const fillDelta = async selector => page.locator(selector).first().evaluate(img => {
+    const a = img.getBoundingClientRect(), b = img.parentNode.getBoundingClientRect();
+    return { width: Math.abs(a.width - b.width), height: Math.abs(a.height - b.height) };
+  });
+  try {
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector(row + ' .tile');
+    if (await page.locator(row + ' .ch.square').count()) fail('ordinary channel cards started as square tiles');
+
+    layout.squareChannels = true;
+    layout.appIconFill = true;
+    await page.reload();
+    await page.waitForSelector(row + ' .ch.square');
+    if ((await tileNames()).join() !== 'Harbour TV,North TV,IPTV Guide') fail('the row holds ' + JSON.stringify(await tileNames()));
+    if (await page.locator(row + ' .ch.square .prog,' + row + ' .ch.square .bar,' + row + ' .ch.square .next').count()) fail('programme-card content stayed in a square tile');
+    if (!await page.locator(row + ' .ch.square .glyph[data-initial="N"]').count()) fail('a channel without a logo lost its initial');
+
+    const filled = await fillDelta(row + ' .ch.square .glyph img.plate');
+    if (filled.width > 1 || filled.height > 1) fail('a filled square logo did not fill its 140 px glyph (' + JSON.stringify(filled) + ')');
+
+    layout.view = 'alternative';
+    await page.reload();
+    await page.waitForSelector(row + ' .ch.square');
+    const alternative = await fillDelta(row + ' .ch.square .glyph img.plate');
+    if (alternative.width > 1 || alternative.height > 1) fail('the Alternative View logo did not fill its glyph (' + JSON.stringify(alternative) + ')');
+  } catch (e) {
+    fail(e.message);
+  } finally {
+    await page.close();
+  }
+}
+
 /*
  * IPTV on Glasshouse Home, its API answered here: the row with names
  * tidied, a stream previewed after its dwell with the lease taken, the
@@ -11230,7 +11298,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
-    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitRadioCountry, visitIptvAppSearch, visitIptvOpenLast, visitGuideOpeningTab, visitGuideLeft, visitTvChannels, visitHomeChannelLogos, visitChannelLogoColours, visitTvGuideTile, visitRadioScreenSetting] },
+    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeSquareChannels, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitRadioCountry, visitIptvAppSearch, visitIptvOpenLast, visitGuideOpeningTab, visitGuideLeft, visitTvChannels, visitHomeChannelLogos, visitChannelLogoColours, visitTvGuideTile, visitRadioScreenSetting] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs

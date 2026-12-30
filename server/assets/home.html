@@ -604,6 +604,33 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 .ch.focus .bar i{background:#ece7df}
 .ch .next{font-size:17px;color:#bbb7b1;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+/* IPTV and radio channels can use the Apps row's square-icon shape. The
+   programme and progress lines stay out of these tiles; the channel's logo
+   is fitted to the square and its name sits below it. */
+.ch.square{width:168px;height:auto;padding:14px;text-align:center}
+.ch.square .glyph{display:-webkit-flex;display:flex;width:112px;height:112px;margin:0 auto;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;
+  border-radius:14px;background:#2a2825;overflow:hidden;white-space:normal}
+.ch.square .glyph img{max-width:88px;max-height:64px;border-radius:8px}
+.ch.square .glyph img.plate,.ch.square .glyph img.lit{max-width:96px;max-height:96px;border-radius:12px;opacity:1}
+.ch.square .glyph:empty:after{content:attr(data-initial);display:block;font-family:'Outfit',sans-serif;font-size:44px;font-weight:300;line-height:112px;color:#ece7df}
+.ch.square .glyph .mono{font-size:44px;line-height:112px}
+.ch.square .nm{font-size:21px;font-weight:600;color:inherit;margin-top:12px}
+.ch.square .prog,.ch.square .bar,.ch.square .next{display:none}
+.ch.square.nologo .nm{display:block}
+.alternative .ch.square{width:160px;padding:12px}
+.alternative .ch.square .glyph{width:100px;height:100px;border-radius:20px}
+.alternative .ch.square .glyph:empty:after,.alternative .ch.square .glyph .mono{font-size:40px;line-height:100px}
+.alternative .ch.square .nm{font-size:20px;line-height:24px;margin-top:6px}
+.no-app-labels .ch.square{width:140px}
+.no-app-labels.alternative .ch.square{width:124px}
+.no-app-labels .ch.square .nm{display:none}
+.shape-square .ch.square .glyph{border-radius:4%}
+.shape-squircle .ch.square .glyph{border-radius:34%}
+.shape-circle .ch.square .glyph{border-radius:50%}
+.shape-leaf .ch.square .glyph{border-radius:50% 8%}
+.shape-arch .ch.square .glyph{border-radius:50% 50% 12% 12%}
+.shape-drop .ch.square .glyph{border-radius:50% 50% 50% 6%}
+
 /* The apps' recommendations: each app's own picture, 16:9 */
 /* border-box: the 240px picture and 10px each side, so the focus outline frames all of it */
 .rec{width:260px;padding:10px}
@@ -753,6 +780,13 @@ body:not(.no-slide) .recents #switcher.visible{-webkit-animation:switchIn .25s e
 .fill-icons .app img,.fill-icons .app .mono,.fill-icons .app .fold{width:140px;height:140px}
 .fill-icons:not(.shaped) .app img,.fill-icons:not(.shaped) .app .mono,.fill-icons:not(.shaped) .app .fold{border-radius:16px}
 .fill-icons .app .mono{line-height:140px;font-size:54px}
+.fill-icons .ch.square{width:140px;margin-right:12px;padding:0 0 8px}
+.fill-icons .ch.square .glyph{width:140px;height:140px}
+.fill-icons:not(.shaped) .ch.square .glyph{border-radius:16px}
+.fill-icons .ch.square .glyph img{max-width:112px;max-height:90px}
+.fill-icons .ch.square .glyph img.plate,.fill-icons .ch.square .glyph img.lit{max-width:140px;max-height:140px}
+.fill-icons .ch.square .glyph:empty:after,.fill-icons .ch.square .glyph .mono{font-size:54px;line-height:140px}
+.fill-icons .ch.square .nm{margin-top:8px;padding:0 6px}
 .fill-icons .app .fold{padding:12px}
 .fill-icons .app .fold i,.fill-icons .app .fold i img{width:54px;height:54px;border-radius:9px}
 .fill-icons .app .fold i{line-height:54px}
@@ -762,6 +796,11 @@ body:not(.no-slide) .recents #switcher.visible{-webkit-animation:switchIn .25s e
 .alternative.fill-icons .app{width:124px;padding:0 0 6px}
 .alternative.fill-icons .app img,.alternative.fill-icons .app .mono,.alternative.fill-icons .app .fold{width:124px;height:124px}
 .alternative.fill-icons .app .mono{line-height:124px}
+.alternative.fill-icons .ch.square{width:124px;padding:0 0 6px}
+.alternative.fill-icons .ch.square .glyph{width:124px;height:124px}
+.alternative.fill-icons .ch.square .glyph img{max-width:100px;max-height:80px}
+.alternative.fill-icons .ch.square .glyph img.plate,.alternative.fill-icons .ch.square .glyph img.lit{max-width:124px;max-height:124px}
+.alternative.fill-icons .ch.square .glyph:empty:after,.alternative.fill-icons .ch.square .glyph .mono{font-size:48px;line-height:124px}
 .alternative.fill-icons .app .fold i,.alternative.fill-icons .app .fold i img{width:46px;height:46px}
 .alternative.fill-icons .app .fold i{line-height:46px}
 .alternative.fill-icons .app .nm{margin-top:6px}
@@ -1927,18 +1966,21 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     },
     radio: function (c, i) { return TILE.iptv(c, i); },
     iptv: function (c, i) {
+      var square = !!(layout && layout.squareChannels);
       if (c.guide) {
-        return '<div class="tile ch tv add" data-c="' + i + '"><div class="glyph"><svg viewBox="0 0 48 36" width="48" height="36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' +
+        return '<div class="tile ch tv add' + (square ? ' square' : '') + '" data-c="' + i + '"><div class="glyph"><svg viewBox="0 0 48 36" width="48" height="36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' +
           '<path d="M2 6h10M18 6h28M2 18h22M30 18h16M2 30h6M14 30h32"/></svg></div>' +
           '<div class="nm">' + esc(c.name) + '</div></div>';
       }
       if (c.add) {
-        return '<div class="tile ch tv add" data-c="' + i + '"><div class="glyph"><span class="mono">+</span></div>' +
-          '<div class="nm">' + esc(c.name) + '</div><div class="prog quiet">' + esc(t('home.tv.addDesc', 'From your playlist')) + '</div></div>';
+        return '<div class="tile ch tv add' + (square ? ' square' : '') + '" data-c="' + i + '"><div class="glyph"><span class="mono">+</span></div>' +
+          '<div class="nm">' + esc(c.name) + '</div>' + (square ? '' : '<div class="prog quiet">' + esc(t('home.tv.addDesc', 'From your playlist')) + '</div>') + '</div>';
       }
       var bad = iptv.tvUnplayable(c), on = bad ? null : iptv.tvNow(c.id);
-      var cls = 'tile ch tv' + (bad ? ' gone' : '') + (iptv.hasLogo(c) ? '' : ' nologo');
-      var body = '<div class="glyph">' + iptv.glyphHtml(c, true) + '</div><div class="nm">' + esc(c.name) + '</div>';
+      var cls = 'tile ch tv' + (square ? ' square' : '') + (bad ? ' gone' : '') + (iptv.hasLogo(c) ? '' : ' nologo');
+      var body = '<div class="glyph" data-initial="' + esc(String(c.name || '').charAt(0)) + '">' +
+        iptv.glyphHtml(c, !square) + '</div><div class="nm">' + esc(c.name) + '</div>';
+      if (square) return '<div class="' + cls + '" data-c="' + i + '">' + body + '</div>';
       if (on) {
         body += '<div class="prog">' + esc(on.title) + '</div><div class="bar"><i></i></div>';
         barWidths.push(Math.round(iptv.pctOf(on) * 10) / 10 + '%');
