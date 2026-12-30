@@ -1,15 +1,16 @@
 # Tested TVs
 
-Glasshouse has been tried on more than 140 TVs, from 2015 to 2026. Any rooted LG TV on webOS 2.2 to 11 should work, even if it is not listed here.
+Glasshouse has been tried on more than 130 TV models, from 2015 to 2026. Any rooted LG TV on webOS 2.2 to 11 should work, even if it is not listed here.
 
 ## Find your TV
 
 <div class="tv-list" markdown>
 
-??? tvs "**2026** C6, G6, MRGB87, NU80, QNED72, QNED84"
+??? tvs "**2026** B6, C6, G6, MRGB87, NU80, QNED72, QNED84"
 
     | Model | webOS | Firmware | Notes |
     | :---- | :---- | :------- | :---- |
+    | OLED65B6EUA | 11.2.0 | 43.21.88 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3076) |
     | OLED55C61LA | 11.2.0 | 43.21.79 | Rooted with DualBro. |
     | OLED55C6PSA | 11.2.0 | 43.22.54 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3025) |
     | OLED65C6AUA | 11.2.0 | 43.22.38 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3016) |
@@ -51,6 +52,7 @@ Glasshouse has been tried on more than 140 TVs, from 2015 to 2026. Any rooted LG
     | OLED55C4PUA | 9.2.0 | 23.20.35 | Rooted with faultmanager. |
     | OLED65C41LA | 10.3.0 | 33.31.24 | Rooted with Dangbro. |
     | OLED65C45LA | 11.2.0 | 43.21.96 | [Hardware](development/tv-specs/c4.md) |
+    | OLED48C46LA | 9.2.4 | 23.23.30 | Rooted with DangBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3069) |
     | OLED65C4PSA | 10.3.1 | 33.31.6 |  |
     | OLED77C4PSA | 10.3.1 | 33.31.68 | Rooted with Dangbro. Resolution shown as 1920x1081. |
     | OLED55G42LW | 10 | 33.31.68 | Rooted with SlopBro. |
@@ -75,6 +77,7 @@ Glasshouse has been tried on more than 140 TVs, from 2015 to 2026. Any rooted LG
     | OLED65C34LA | 11.2.0 | 43.22.04 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3053) |
     | OLED65C3PUA | 10.3.1 | 33.31.68 |  |
     | OLED77C3AUA | 9.2.2 |  | Rooted with DualBro. Glasshouse Home occasionally dims until switching to LG Home and back. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3041) |
+    | OLED77C3PUA | 11.2.0 | 43.22.04 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3073) |
     | OLED65G33LA | 11.2.0 | 43.21.71 | Glasshouse Bar works. [Report](https://github.com/rorygallagher2024/glasshouse/pull/2732) |
     | OLED65G36LA | 11.2.0 | 43.21.71 | Rooted with DualBro. |
     | OLED77G36LA | 11.2.0 | 43.22.04 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3036) |
@@ -132,7 +135,7 @@ Glasshouse has been tried on more than 140 TVs, from 2015 to 2026. Any rooted LG
     | 43UP80006LA | 6.5.3 | 03.53.45 |  |
     | 50UP81006LR | 6.5.0 | 03.51.16 |  |
 
-??? tvs "**2020** CX, GX, UN70, UN73"
+??? tvs "**2020** CX, GX, NANO79, UN70, UN73"
 
     | Model | webOS | Firmware | Notes |
     | :---- | :---- | :------- | :---- |
@@ -143,6 +146,7 @@ Glasshouse has been tried on more than 140 TVs, from 2015 to 2026. Any rooted LG
     | OLED65CXPUA | 5.6.2 | 04.64.00 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/1857) |
     | OLED77CX6LA | 5.5.0 | 04.50.90 |  |
     | OLED77CXAUA | 5.6.0 | 04.60.65 | Rooted with faultmanager. |
+    | 43NANO793NE | 5.6.2 | 04.64.00 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3083) |
     | OLED55GX6LA | 5.6.2 | 04.64.00 |  |
     | 75UN7070PUC | 5.6.1 | 04.63.25 | Rooted with SlopBro. |
     | 43UN73003LC | 5.6.2 | 04.64.00 | [Report](https://github.com/rorygallagher2024/glasshouse/pull/931) |

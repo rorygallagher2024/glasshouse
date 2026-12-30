@@ -1283,7 +1283,7 @@ function barLookRows(d) {
   // Black is always solid.
   var black = at === 2, transparent = d.layout.inputBarTransparent === true && !black;
   var about = t('appearance.desc', 'How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture.');
-  return [
+  var list = [
     { label: t('appearance.colour', 'Colour'), value: tones[at][1], cls: 'act',
       act: can ? 'appearanceColour' : null, key: next[0],
       press: t('tv.home.colours.press', 'Press OK for {name}', { name: next[1] }),
@@ -1297,6 +1297,10 @@ function barLookRows(d) {
       t('home.showPointerDesc', 'With the pointer off, use the arrows or wheel to move and OK to open the highlighted tile.') +
         ' ' + t('appearance.pointerWhere', 'For Glasshouse Home and TV & Radio. The bars always show it.'), 'homeShow', d.layout.showPointer !== false)
   ];
+  // Not offered on a TV where they are not smooth (compat.animates).
+  if (typeof d.layout.animateOverlays === 'boolean') list.splice(2, 0, homeSwitchRow(d, 'animateOverlays', t('home.group.motion', 'Animations'),
+      t('appearance.animateDesc', 'The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once.'), 'homeShow', d.layout.animateOverlays === true));
+  return list;
 }
 
 function homeRows(d) {

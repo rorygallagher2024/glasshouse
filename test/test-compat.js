@@ -75,4 +75,6 @@ Object.keys(rows).forEach(function (id) {
   }
 });
 console.log('  ✓ the docs\' table says the same as lib/compat');
+assert.deepEqual([null, '', '4.4.3', '9.2.2', '10.1.0', '11.0.0', '12.0.0'].map(compat.animates), [false, false, false, false, false, true, true]);
+console.log('  ✓ Animations are offered from webOS 11');
 console.log('test-compat.js passed');

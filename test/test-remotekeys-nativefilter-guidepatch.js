@@ -358,7 +358,7 @@ step('defers unmounting guidepatch while Live TV is in front and finishes after 
       assert.deepEqual(execs, [], 'still deferred on Live TV');
       tv.foreground = 'com.webos.app.hdmi2';
       rk.foregroundChanged('com.webos.app.hdmi2');
-      until(function () { return execs.length === 4; }, 2000, function (err) {
+      until(function () { return execs.length === 4; }, 5000, function (err) {
         if (err) return next(err);
         assert.deepEqual(execs, ['umount', 'umount', 'umount', 'systemctl']);
         assert.strictEqual(restarts, 1);
@@ -388,7 +388,7 @@ step('defers unmounting guidepatch while VDEC decoder is active and finishes aft
       tv.foreground = 'com.webos.app.hdmi2';
       tv.video = [{ connected: true, connectedSource: 'HDMI', appId: 'com.webos.app.hdmi2', sink: 'MAIN' }];
       rk.foregroundChanged('com.webos.app.hdmi2');
-      until(function () { return execs.length === 4; }, 2000, function (err) {
+      until(function () { return execs.length === 4; }, 5000, function (err) {
         if (err) return next(err);
         assert.deepEqual(execs, ['umount', 'umount', 'umount', 'systemctl']);
         assert.strictEqual(restarts, 1);

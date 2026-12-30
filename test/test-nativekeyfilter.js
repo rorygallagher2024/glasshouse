@@ -12,6 +12,16 @@ var net = require('net');
 var path = require('path');
 var nkf = require('../server/lib/nativekeyfilter');
 var util = require('../server/lib/util');
+var waitFor = require('./wait-for').waitFor;
+
+// Three setImmediate turns finish strictly after socket close/EOF processing.
+function afterDefer(cb) {
+  setImmediate(function () {
+    setImmediate(function () {
+      setImmediate(cb);
+    });
+  });
+}
 
 console.log('Running test-nativekeyfilter.js ...');
 
@@ -76,7 +86,7 @@ function sendPacket(magic, nonce, code, ev, extra, cb) {
     if (chunk.length > 0 && ack === null) ack = chunk[0];
   });
   c.on('error', function () {});
-  c.on('close', function () { setTimeout(finish, 10); });
+  c.on('close', function () { setImmediate(finish); });
 }
 
 function cleanup(err) {
@@ -198,19 +208,23 @@ nkf.setCodes([1037, 362], function (ok) {
 
                         // 6. passThrough omits code temporarily, returns 'N' if seen during bypass, then restores it
                         var injected = false;
+                        var bypassChecked = false;
                         nkf.passThrough(362, function (done) {
                           injected = true;
                           assert.deepEqual(readCodes(cfgPath).codes, [402, 1037], '362 omitted during passThrough');
-                          done(true);
-                        }, function (ptOk) {
-                          assert.strictEqual(ptOk, true);
-                          assert.strictEqual(injected, true);
                           sendPacket(nkf.KF_MAGIC, parsed.nonce, 362, 0, 0, function (ackBypass) {
                             assert.strictEqual(ackBypass, nkf.KF_ACK_NEXT, 'bypassed code returns N');
                             assert.strictEqual(events.length, 3, 'bypassed code not dispatched');
-                            setTimeout(function () {
-                              assert.deepEqual(readCodes(cfgPath).codes, [362, 402, 1037], '362 restored after passMs');
-                              console.log('  ✓ passThrough temporarily bypasses a single code and replies N');
+                            bypassChecked = true;
+                            done(true);
+                          });
+                        }, function (ptOk) {
+                          assert.strictEqual(ptOk, true);
+                          assert.strictEqual(injected, true);
+                          assert.strictEqual(bypassChecked, true);
+                          waitFor(function () { return readCodes(cfgPath).codes.indexOf(362) !== -1; }, function () {
+                            assert.deepEqual(readCodes(cfgPath).codes, [362, 402, 1037], '362 restored after passMs');
+                            console.log('  ✓ passThrough temporarily bypasses a single code and replies N');
 
                               // 7. setCodes([]) unlinks config and stops server (fail-open)
                               nkf.setCodes([], function (ok4) {
@@ -308,10 +322,12 @@ nkf.setCodes([1037, 362], function (ok) {
                                           var hc2 = net.connect(sockPath, function () { hc2.write(pkt0); });
                                           hc2.on('data', function (chunk) {
                                             assert.strictEqual(chunk[0], nkf.KF_ACK_HOLD);
-                                            setTimeout(function () { hc2.destroy(); }, 10);
+                                            waitFor(function () { return hEvents.length === 3; }, function () {
+                                              hc2.destroy();
+                                            }, 'hc2 press dispatched');
                                           });
                                           hc2.on('close', function () {
-                                            setTimeout(function () {
+                                            waitFor(function () { return hCancels.length === 1; }, function () {
                                               assert.strictEqual(hCancels.length, 1, 'dropped held socket cancels press');
                                               assert.strictEqual(hCancels[0].code, 362);
                                               assert.strictEqual(hCancels[0].cancelled, true);
@@ -333,11 +349,13 @@ nkf.setCodes([1037, 362], function (ok) {
                                               var hcFailedRelease = net.connect(sockPath, function () { hcFailedRelease.write(pkt0); });
                                               hcFailedRelease.on('data', function (chunk) {
                                                 assert.strictEqual(chunk[0], nkf.KF_ACK_HOLD);
-                                                hcFailedRelease.write(pkt1);
+                                                waitFor(function () { return hEvents.length === 4; }, function () {
+                                                  hcFailedRelease.write(pkt1);
+                                                }, 'hcFailedRelease press dispatched');
                                               });
                                               hcFailedRelease.on('close', function () {
                                                 net.Socket.prototype.write = origReleaseWrite;
-                                                setTimeout(function () {
+                                                waitFor(function () { return hCancels.length === 2; }, function () {
                                                   assert.strictEqual(failedReleaseAck, true, 'failed release ACK write was exercised');
                                                   assert.strictEqual(hEvents.length, 4, 'failed release is not dispatched');
                                                   assert.deepEqual(hEvents[3], { code: 362, ev: 0 });
@@ -355,13 +373,15 @@ nkf.setCodes([1037, 362], function (ok) {
                                                     if (!gotBadAck) {
                                                       gotBadAck = true;
                                                       assert.strictEqual(chunk[0], nkf.KF_ACK_HOLD);
-                                                      hc3.write(pktBad);
+                                                      waitFor(function () { return hEvents.length === 5; }, function () {
+                                                        hc3.write(pktBad);
+                                                      }, 'hc3 press dispatched');
                                                     } else {
                                                       assert.fail('must not ACK mismatched follow-up');
                                                     }
                                                   });
                                                   hc3.on('close', function () {
-                                                    setTimeout(function () {
+                                                    waitFor(function () { return hCancels.length === 3; }, function () {
                                                       assert.strictEqual(hCancels.length, 3, 'mismatched follow-up cancels press');
                                                       console.log('  ✓ held-socket press/release (H -> A), orphan release (N), and onCancel work');
 
@@ -374,7 +394,7 @@ nkf.setCodes([1037, 362], function (ok) {
                                                       }, function (ptAsyncOk) {
                                                         assert.strictEqual(ptAsyncOk, true);
                                                         assert.deepEqual(readCodes(cfgPath).codes, [1037], 'still bypassed immediately after injectFn');
-                                                        setTimeout(function () {
+                                                        waitFor(function () { return readCodes(cfgPath).codes.indexOf(362) !== -1; }, function () {
                                                           assert.deepEqual(readCodes(cfgPath).codes, [362, 1037], 'restored after injectFn + passMs');
 
                                                           // 12. restore() serializes behind in-flight chain update without leaving .so in chain
@@ -419,7 +439,8 @@ nkf.setCodes([1037, 362], function (ok) {
                                                             nkf.setCodes([362], function (okAbort) { abortedOk = okAbort; });
                                                             nkf.setCodes([], function (okClear) {
                                                               assert.strictEqual(okClear, true);
-                                                              setTimeout(function () {
+                                                              afterDefer(function () {
+                                                                waitFor(function () { return abortedOk === false; }, function () {
                                                                 assert.strictEqual(abortedOk, false, 'aborted startServer resolves false');
                                                                 assert.strictEqual(nkf.active(), false, 'server stays stopped after abort before listening');
                                                                 assert.strictEqual(fs.existsSync(sockPath), false, 'socket unlinked after abort');
@@ -449,25 +470,35 @@ nkf.setCodes([1037, 362], function (ok) {
                                                                     var p15 = util.allocBuffer(nkf.KF_EVENT_SIZE);
                                                                     p15.writeUInt32LE(nkf.KF_MAGIC, 0); p15.writeUInt32LE(n15, 4); p15.writeUInt32LE(362, 8); p15.writeUInt32LE(0, 12);
                                                                     var origHoldWrite = net.Socket.prototype.write;
+                                                                    var releaseHoldWrite = null;
                                                                     net.Socket.prototype.write = function (data, enc, wcb) {
                                                                       if (data && data.length === 1 && data[0] === nkf.KF_ACK_HOLD) {
                                                                         var fn = typeof enc === 'function' ? enc : wcb;
-                                                                        if (typeof fn === 'function') setTimeout(function () { fn(null); }, 25);
+                                                                        if (typeof fn === 'function') releaseHoldWrite = fn;
                                                                         return true;
                                                                       }
                                                                       return origHoldWrite.apply(this, arguments);
                                                                     };
                                                                     var c15 = net.connect(sockPath, function () {
                                                                       c15.write(p15);
-                                                                      setTimeout(function () { c15.destroy(); }, 5);
                                                                     });
                                                                     c15.on('error', function () {});
-                                                                    setTimeout(function () {
-                                                                      net.Socket.prototype.write = origHoldWrite;
-                                                                      assert.deepEqual(lateEvents, [], 'closed peer before ACK_HOLD callback must not dispatch press');
-                                                                      console.log('  ✓ passThrough async timing, restore/re-enable serialization, pre-listen abort, and pre-dispatch close guard work');
-                                                                      cleanup();
-                                                                    }, 50);
+                                                                    waitFor(function () { return !!releaseHoldWrite; }, function () {
+                                                                      c15.once('close', function () {
+                                                                        afterDefer(function () {
+                                                                          var finishHoldWrite = releaseHoldWrite;
+                                                                          releaseHoldWrite = null;
+                                                                          net.Socket.prototype.write = origHoldWrite;
+                                                                          finishHoldWrite(null);
+                                                                          afterDefer(function () {
+                                                                            assert.deepEqual(lateEvents, [], 'closed peer before ACK_HOLD callback must not dispatch press');
+                                                                            console.log('  ✓ passThrough async timing, restore/re-enable serialization, pre-listen abort, and pre-dispatch close guard work');
+                                                                            cleanup();
+                                                                          });
+                                                                        });
+                                                                      });
+                                                                      c15.destroy();
+                                                                    }, 'ACK_HOLD write intercepted');
                                                                   });
                                                                 }
                                                                 onRaceSetConfigs = function () {
@@ -483,7 +514,8 @@ nkf.setCodes([1037, 362], function (ok) {
                                                                   });
                                                                 };
                                                                 nkf.setCodes([362], function () { s1Done = true; checkReEnableDone(); });
-                                                              }, 30);
+                                                                }, 'aborted startServer');
+                                                              });
                                                             });
                                                           }
                                                           onRaceSetConfigs = function () {
@@ -495,13 +527,13 @@ nkf.setCodes([1037, 362], function (ok) {
                                                             });
                                                           };
                                                           nkf.setCodes([362], function () { setDone = true; checkRaceDone(); });
-                                                        }, 60);
+                                                        }, '362 restored after async passThrough');
                                                       });
-                                                    }, 15);
+                                                    }, 'hc3 onCancel');
                                                   });
-                                                }, 15);
+                                                }, 'hcFailedRelease onCancel');
                                               });
-                                            }, 15);
+                                            }, 'hc2 onCancel');
                                           });
                                         });
                                       });
@@ -511,8 +543,7 @@ nkf.setCodes([1037, 362], function (ok) {
                                   nkf.setCodes([362, 1037], onCoalesced);
                                 });
                               });
-                            }, 70);
-                          });
+                            }, '362 restored after passMs');
                         });
                       });
                     });

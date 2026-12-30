@@ -1133,6 +1133,13 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="appearance-transparent" disabled aria-labelledby="appearance-transparent-title appearance-transparent" onclick="toggleAppearanceTransparent()">&mdash;</button></div>
     </div>
+    <div class="prot-row" id="appearance-animate-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" id="appearance-animate-title" data-t="home.group.motion">Animations</div>
+        <div class="prot-desc" data-t="appearance.animateDesc">The bars, Glasshouse Settings, and TV &amp; Radio’s channel list, info banner and menus slide in. When off, they appear at once.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="appearance-animate" disabled aria-labelledby="appearance-animate-title appearance-animate" onclick="toggleAppearanceAnimate()">&mdash;</button></div>
+    </div>
     <div class="prot-row">
       <div class="prot-main">
         <div class="prot-title" id="appearance-pointer-title" data-t="home.showPointer">Magic Remote pointer</div>
@@ -2822,6 +2829,13 @@
         <div class="prot-desc" data-t="home.appCardsDesc">Wide black cards with a logo on each, rather than square icons. To add or change an app’s logo, click its card under Rows and tiles; an app without one shows its own icon on the card.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-app-cards" onclick="homeOptIn('appCards')">&mdash;</button></div>
+    </div>
+    <div class="prot-row home-gh-row home-show-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.squareChannels">IPTV channels as square icons</div>
+        <div class="prot-desc" data-t="home.squareChannelsDesc">Shows IPTV and radio channels as square icons with their names below, like apps, rather than cards with what is on now and next.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-square-channels" onclick="homeOptIn('squareChannels')">&mdash;</button></div>
     </div>
     <div class="prot-row home-gh-row home-show-row" hidden>
       <div class="prot-main">

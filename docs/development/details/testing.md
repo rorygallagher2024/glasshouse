@@ -1526,6 +1526,8 @@ The TV dashboard browser check switches screenshots on, verifies the saved count
 
 `test-remotekeys-nativefilter-guidepatch.js` checks that enabling the native key filter unmounts active `lib/guidepatch.js` bind-mounts and deletes its channel override file only after installing the plugin (skipping compositor restarts when nothing is mounted or only the override file remains), defers unmounting while Live TV or a `VDEC` decoder is active (`#2422`) and finishes via `foregroundChanged`, leaves `guidepatch` alone if installing the plugin fails, and re-applies `guidepatch` when disabled.
 
+`test-remotekeys-nativefilter-actions.js` checks webOS 11 native key filter action edge cases: `setBrightnessBarStyle` reinstalling `com.tvweb.inputbar` on webOS 11, `PROGRAMME_INFO` handing back on HDMI and opening info only on Glasshouse IPTV or Glasshouse Home, leaving buttons that cannot be replayed with LG, `media:playpause` sending OK on HDMI and querying `com.webos.media/getForegroundAppInfo` for pause/play in webOS apps with multiple players, `action:screenOff` reapplying `mapping_info` after blanking, `applyNativeFilter` propagating `applyFilterTable` failures, and `restore()` preserving the bars and `remotekeys.json` on `setConfigs` failure while still removing `keyFiltersCpp` when the runtime `.so` is already absent.
+
 `test-externalpq-route.js` exercises the stored calibration POST route: missing
 and wrong bearer tokens are refused before reading files, malformed JSON is
 rejected, and authenticated DPG and cube replies preserve the stored bytes and
