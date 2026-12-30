@@ -3,26 +3,12 @@
  * ES5 only: runs on webOS TV Node runtime.
  */
 var msg = require('./say').msg;
-var fs = require('fs');
 var net = require('net');
-var path = require('path');
 var tls = require('tls');
 var toBuffer = require('./util').toBuffer;
 var hostPort = require('./util').hostPort;
 var tlsCurves = require('./util').tlsCurves;
-
-// Node 0.12's built-in root list predates ISRG Root X1 (2015), so a broker
-// with a Let's Encrypt certificate fails with "unable to get local issuer
-// certificate". A PEM file here replaces the built-in list for the broker.
-var BROKER_CA_FILE = path.join(__dirname, '..', 'mqtt-ca.pem');
-
-function readBrokerCa() {
-  try {
-    return fs.readFileSync(BROKER_CA_FILE);
-  } catch (e) {
-    return undefined;
-  }
-}
+var readTrustedCa = require('./trusted-ca').read;
 
 var CONNACK_ERRORS = {
   1: 'unacceptable protocol version',
@@ -107,9 +93,9 @@ MiniMQTT.prototype.on = function(event, fn) {
   this.listeners[event].push(fn);
 };
 
-MiniMQTT.prototype.emit = function(event, a, b) {
+MiniMQTT.prototype.emit = function(event, a, b, c) {
   var list = this.listeners[event] || [];
-  for (var i = 0; i < list.length; i++) list[i](a, b);
+  for (var i = 0; i < list.length; i++) list[i](a, b, c);
 };
 
 MiniMQTT.prototype.connect = function() {
@@ -139,7 +125,7 @@ MiniMQTT.prototype.connect = function() {
       host: this.opts.host,
       port: this.opts.port || 8883,
       servername: this.opts.host,
-      ca: readBrokerCa(),
+      ca: readTrustedCa(),
       // Self-signed broker certs are common on home networks. Turning this
       // off keeps the traffic encrypted but stops authenticating the broker,
       // so only do it on a network you trust.
@@ -272,7 +258,8 @@ MiniMQTT.prototype._parse = function() {
         pOffset += 2;   // past the packet identifier
       }
       var payload = packetBody.slice(pOffset).toString('utf8');
-      this.emit('message', topic, payload);
+      // The third: kept by the broker from before this connection, not sent just now.
+      this.emit('message', topic, payload, !!(flags & 0x01));
     }
   }
 };
@@ -392,7 +379,7 @@ MiniMQTT.testConnection = function(opts, cb) {
         host: host,
         port: port,
         servername: host,
-        ca: readBrokerCa(),
+        ca: readTrustedCa(),
         rejectUnauthorized: opts.tlsRejectUnauthorized !== false
       };
       if (tlsCurves) tlsOpts.ecdhCurve = tlsCurves;

@@ -37,14 +37,13 @@ var lastState = null;
  * moment in it the TV came on, which a restart of Glasshouse does not change.
  */
 var historyFile = null;
-function readBootId() { return util.readTrimmed('/proc/sys/kernel/random/boot_id'); }
 function wallNow() { return Date.now(); }
 function readUptime() {
   var n = parseFloat(util.readTrimmed('/proc/uptime') || '');
   return isFinite(n) ? n : null;
 }
 var uptimeFn = readUptime;
-var bootIdFn = readBootId;
+var bootIdFn = util.tvStartId;
 var wallFn = wallNow;
 var history = null;
 // Before the clock syncs it can read years ago; such a time is not kept.
@@ -111,9 +110,12 @@ function countPowerOn(why) {
   // Seconds after boot the TV came on; the two readings differ by the read.
   var at = timed ? Math.round((onTime.uptime - onTime.ontime) * 10) / 10 : Math.round(up || 0);
   var changed = seed(h, boot, at);
+  var sameStart = !!h.last && util.sameTvStart(h.last.boot, boot);
+  // Kept by a version that had only the boot id: this start's from now on.
+  if (sameStart && h.last.boot !== boot) { h.last.boot = boot; changed = true; }
   var isNew;
-  if (timed) isNew = !(h.last && h.last.boot === boot && Math.abs(h.last.at - at) < 10);
-  else isNew = why === 'on' || (why === 'start' && up !== null && up <= 300 && !(h.last && h.last.boot === boot));
+  if (timed) isNew = !(sameStart && Math.abs(h.last.at - at) < 10);
+  else isNew = why === 'on' || (why === 'start' && up !== null && up <= 300 && !sameStart);
   if (isNew) {
     h.counts[onReason] = (h.counts[onReason] || 0) + 1;
     h.last = { boot: boot, at: at, reason: onReason };
@@ -281,7 +283,7 @@ function isScreenSaver(ps) {
  * @param {string} [opts.historyFile] where the power-on counts are kept
  * @param {Array<string>} [opts.seedFrom] Glasshouse's logs, oldest first, to
  *   start the counts from when there are none
- * @param {function(): ?string} [opts.bootId] this boot's id, for tests
+ * @param {function(): ?string} [opts.bootId] this start of the TV's id, for tests
  * @param {function(): number} [opts.wall] the wall clock, for tests
  * @param {function(): ?number} [opts.uptime] seconds since boot, for tests
  */
@@ -295,7 +297,7 @@ function init(opts) {
   lastState = null;
   historyFile = opts.historyFile || null;
   seedFiles = opts.seedFrom || [];
-  bootIdFn = opts.bootId || readBootId;
+  bootIdFn = opts.bootId || util.tvStartId;
   wallFn = opts.wall || wallNow;
   uptimeFn = opts.uptime || readUptime;
   history = null;

@@ -13,21 +13,42 @@
  * LG's own volume bar would show over it, without the level over ARC, so the
  * configd value com.webos.surfacemanager.volumeOSD is set false while the
  * sound goes out over ARC with the setting on, and true again when either
- * ends. It is hidden only once the sound system has reported a level: an LG
- * SC9S soundbar on a C2 (webOS 11.2) sent none, and with LG's bar hidden no
- * bar showed at all (#2251). A file beside the config marks it hidden, so a server that was killed,
+ * ends. It is hidden, and a level drawn, only once the sound system has
+ * reported one and the TV has logged sending it a volume key: with an LG SC9S
+ * soundbar on a C2 (webOS 11.2) the TV logs no keys and the soundbar reports
+ * only some presses, so LG's bar is left to show alone (#2251, #2296). A file beside the config marks it hidden, so a server that was killed,
  * or the restore before uninstalling, puts LG's bar back.
+ *
+ * The launch is slow, on a C3 (webOS 11.2) about 40 ms of LG's launcher for
+ * each level and 120 ms where the window has to come up, so the window is
+ * opened before any key, drawing nothing and taking no keys, and its page
+ * connects here (attach). Levels go down that connection, drawn 8 to 37 ms
+ * after the command. It stays up while the sound goes out over ARC and the TV
+ * is on, and the page never ends it, so no level is sent to a window about to
+ * close. One the TV closed is opened again. Without the connection, each level
+ * is a launch and the page closes itself: so too on a TV where the window took
+ * a key all the same (keyTaken), as one always up would take them all.
  *
  * Strict ES5: runs on node 0.12.
  */
 var fs = require('fs');
 var path = require('path');
+var names = require('./names');
 
 var APP = 'com.tvweb.inputbar';
 var OSD_KEY = 'com.webos.surfacemanager.volumeOSD';
 var MARKER = 'volume-osd-hidden';
 // The app closes 1.8 s after its last level; loaded again once it has.
-var PRELOAD_AFTER_MS = 2600;
+var OPEN_AFTER_MS = 2600;
+// Once the page's connection has ended: its window is gone 170 ms later.
+var OPEN_AFTER_END_MS = 500;
+// After the TV is on again, or its screen saver has ended.
+var OPEN_AFTER_ON_MS = 300;
+// A window opened whose page did not connect, as while the app shows Home
+// Assistant voice's card, is opened again this long after, OPEN_TRIES times.
+var OPEN_AGAIN_MS = 8000;
+var OPEN_TRIES = 4;
+var CLOSE_EVENT = 'event: close\ndata: {}\n\n';
 var INSTALL_RETRY_MS = 15000;
 /*
  * A key pressed while the bar is up reaches the bar's window, not the app
@@ -42,17 +63,29 @@ var INSTALL_TRIES = 4;
 var BUSY_TRIES = 40;
 
 var lunaFn = null;
+var launchFn = null;       // luna, ahead of the calls waiting: someone pressed a key
 var installFn = null;      // (action, cb): the input bar app's install script
 var stateDir = null;
 var onFn = function () { return true; };
+var surfaceToneFn = function () { return 'graphite'; }; // the Appearance tab's colour
+var styleFn = function () { return 'vertical'; };
 var setTimer = setTimeout;
 var active = false;        // the sound goes out over ARC with the setting on
-var heard = false;         // the sound system has reported a level since then, and LG's bar is hidden
+var keySeenFn = function () { return true; }; // volume keys are known to reach the sound system (lib/speakerbar.js)
+var heard = false;         // a level has come since then with keys logged, and LG's bar is hidden
 var installed = false;
 var installing = false;
 var installTries = 0;
 var busyTries = 0;
 var timer = null;
+var page = null;           // the response the page with its window up is listening on
+var takesKeys = false;     // the window took a key it was set not to, so it is not kept up
+var opened = 0;            // windows opened since a page last connected
+var tvOn = true;
+var picture = true;        // on, with its picture and no screen saver
+// Counts the levels: one launched and also sent on the connection is drawn once, and never after a later one.
+var seq = 0;
+var lastParams = null;
 
 function markerFile(dir) {
   return path.join(dir || stateDir || '.', MARKER);
@@ -92,15 +125,27 @@ function showLgBar(cb) {
   restoreLgBar(lunaFn, stateDir, cb);
 }
 
-function preload() {
+/*
+ * The window opened ahead of the first key, drawing nothing. Not while the
+ * picture is off or a screen saver shows, which a launch could end. seq is the
+ * last level's, so that attach's copy of it is not drawn. Only loaded, with no
+ * window, then, where volume keys may not reach the sound system, where the
+ * window takes keys, and where no page connects.
+ */
+function open() {
   timer = null;
-  if (!active || !installed || !onFn()) return;
-  lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full' }, function () {});
+  if (!active || !installed || !onFn() || !tvOn || page) return;
+  if (!picture || takesKeys || !keySeenFn() || opened >= OPEN_TRIES) {
+    return lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full' }, function () {});
+  }
+  opened++;
+  lunaFn('com.webos.applicationManager/launch', { id: APP, params: { glasshouse: 'osd', what: 'volume', ready: true, seq: seq } }, function () {});
+  openIn(OPEN_AGAIN_MS);
 }
 
-function preloadIn(ms) {
+function openIn(ms) {
   clearTimeout(timer);
-  timer = setTimer(preload, ms);
+  timer = setTimer(open, ms);
   if (timer && timer.unref) timer.unref();
 }
 
@@ -127,7 +172,7 @@ function ensureApp() {
     if (ok) {
       installTries = 0;
       busyTries = 0;
-      if (active) preloadIn(PRELOAD_AFTER_MS);
+      if (active) openIn(OPEN_AFTER_MS);
       return;
     }
     if (never) return console.log('volumeoverlay: the app cannot be put on this TV');
@@ -150,15 +195,75 @@ function following(on) {
   console.log('volumeoverlay: ' + (on ? 'following the sound system over ARC' : 'LG\'s volume bar back'));
   heard = false;
   if (on) {
+    // Left hidden by a server that was killed: back until it is hidden afresh.
+    showLgBar();
     installTries = 0;
     busyTries = 0;
     ensureApp();
-    if (installed) preloadIn(PRELOAD_AFTER_MS);
+    if (installed) openIn(OPEN_AFTER_MS);
   } else {
+    endPage();
     clearTimeout(timer);
     timer = null;
     showLgBar();
   }
+}
+
+// The page told to close its window.
+function endPage() {
+  if (!page) return;
+  var res = page;
+  page = null;
+  res.end(CLOSE_EVENT);
+  if (active) openIn(OPEN_AFTER_END_MS);
+}
+
+function sendLevel(res) {
+  res.write('data: ' + JSON.stringify(lastParams) + '\n\n');
+}
+
+/*
+ * The page, its window now up, listening for the next levels on res, an open
+ * event stream. It is sent the last level at once: one shown while it was
+ * connecting may still be on its way through LG's launcher.
+ */
+function attach(res) {
+  if (!active || takesKeys || !tvOn) return res.end(CLOSE_EVENT);
+  if (page) page.end();
+  page = res;
+  opened = 0;
+  res.on('close', function () {
+    if (page !== res) return;
+    page = null;
+    if (active) openIn(OPEN_AFTER_END_MS);
+  });
+  if (lastParams) sendLevel(res);
+}
+
+// The page's window took a key though it was set to take none.
+function keyTaken() {
+  if (takesKeys) return;
+  takesKeys = true;
+  console.log('volumeoverlay: the window takes the remote\'s keys on this TV; opened only for each change');
+  endPage();
+}
+
+// The TV's power state, as LG names it (lib/names.js).
+function powerChanged(raw) {
+  var state = names.powerState(raw);
+  var now = state === names.POWER_STATES.active || state === names.POWER_STATES.on;
+  tvOn = state.systemOn;
+  if (!tvOn) endPage();
+  if (now === picture) return;
+  picture = now;
+  if (now && active) openIn(OPEN_AFTER_ON_MS);
+}
+
+// The sound system stopped answering: LG's bar is back until it does again.
+function lost() {
+  if (!heard) return;
+  heard = false;
+  if (lunaFn) showLgBar();
 }
 
 // A key the bar's window took, by its DOM key code, sent on to what is under it. cb({ ok }).
@@ -176,37 +281,64 @@ function passKey(domCode, cb) {
 function show(level, muted, cb) {
   cb = cb || function () {};
   if (!active || !lunaFn || !onFn() || !(level >= 0)) return cb({ ok: false });
+  // LG's bar is showing until then: a second one beside it, for the few presses
+  // the sound system reports, only came and went (#2296).
+  if (!heard && !keySeenFn()) return cb({ ok: false });
   if (!heard) {
     heard = true;
     console.log('volumeoverlay: the sound system reports its level; LG\'s volume bar hidden');
     hideLgBar();
   }
-  var params = { glasshouse: 'osd', what: 'volume', level: level, style: 'vertical' };
+  var params = { glasshouse: 'osd', what: 'volume', level: level, style: styleFn() };
   if (muted) params.muted = true;
+  var tone = surfaceToneFn();
+  if (tone === 'blue-grey') params.blueGrey = true;
+  else if (tone === 'black') params.black = true;
+  params.seq = ++seq;
+  lastParams = params;
+  if (page) {
+    sendLevel(page);
+    return cb({ ok: true });
+  }
+  if (opened >= OPEN_TRIES) opened = OPEN_TRIES - 1;
   // Tried even before the app is known to be there, as it usually is from before;
   // a launch it refuses has it put on the TV.
-  lunaFn('com.webos.applicationManager/launch', { id: APP, params: params }, function (r) {
+  launchFn('com.webos.applicationManager/launch', { id: APP, params: params }, function (r) {
     var ok = !!(r && r.returnValue);
     if (ok) installed = true;
     else { installed = false; ensureApp(); }
     cb({ ok: ok });
   });
-  preloadIn(PRELOAD_AFTER_MS);
+  openIn(OPEN_AFTER_MS);
 }
 
 /*
- * opts.luna (call), opts.installApp(action, cb) the input bar app's install
- * script, opts.stateDir where the marker is kept, opts.on() whether the TV is
- * on, opts.setTimeout for the tests.
+ * opts.luna (call), opts.lunaUrgent (the same ahead of the queue),
+ * opts.installApp(action, cb) the input bar app's install script,
+ * opts.stateDir where the marker is kept, opts.on() whether the TV is on,
+ * opts.keySeen() whether the TV logs the volume keys it sends the sound
+ * system, opts.surfaceTone() the Appearance tab's colour, opts.setTimeout for
+ * the tests.
  */
 function init(opts) {
   opts = opts || {};
   clearTimeout(timer);
   timer = null;
   lunaFn = opts.luna || null;
+  launchFn = opts.lunaUrgent || lunaFn;
+  page = null;
+  opened = 0;
+  takesKeys = false;
+  tvOn = true;
+  picture = true;
+  seq = 0;
+  lastParams = null;
   installFn = opts.installApp || null;
   stateDir = opts.stateDir || null;
   onFn = typeof opts.on === 'function' ? opts.on : function () { return true; };
+  keySeenFn = typeof opts.keySeen === 'function' ? opts.keySeen : function () { return true; };
+  surfaceToneFn = typeof opts.surfaceTone === 'function' ? opts.surfaceTone : function () { return 'graphite'; };
+  styleFn = typeof opts.style === 'function' ? opts.style : function () { return 'vertical'; };
   setTimer = opts.setTimeout || setTimeout;
   active = false;
   heard = false;
@@ -220,7 +352,11 @@ module.exports = {
   init: init,
   following: following,
   show: show,
+  lost: lost,
   passKey: passKey,
+  attach: attach,
+  keyTaken: keyTaken,
+  powerChanged: powerChanged,
   showLgBar: showLgBar,
   isActive: function () { return active; },
   restoreLgBar: restoreLgBar,

@@ -15,7 +15,13 @@
 .tv .glyph img{max-width:160px;max-height:32px}
 .tv .gname{display:block;max-width:100%;font-family:'Outfit',sans-serif;font-size:32px;line-height:32px;font-weight:400;overflow:hidden;text-overflow:ellipsis}
 .tv.nologo .nm{display:none}
+/* One of the TV's own channels in the Channels row: its logo across from its number. */
+.ch .top{display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;-webkit-align-items:center;align-items:center;height:40px}
+.ch .top .glyph{-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:12px}
+.ch .top .glyph img{max-width:100px;max-height:36px}
 .glyph img.mark,.glyph img.dark{-webkit-filter:brightness(0) invert(.93) sepia(.08);filter:brightness(0) invert(.93) sepia(.08)}
+/* Over the lists' own rule for their logos. */
+.glyph.glyph img.inked{display:none}
 .glyph img.plate,.glyph img.lit{border-radius:6px;opacity:.85}
 .glyph .mono{font-family:'Outfit',sans-serif;font-size:48px;line-height:.9;font-weight:300;letter-spacing:-.5px}
 .tv .prog.quiet{font-weight:400;color:#6b665e}
@@ -46,7 +52,11 @@
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);opacity:0;visibility:hidden;
   -webkit-transition:opacity .2s,visibility 0s .2s;transition:opacity .2s,visibility 0s .2s}
 .blue-grey #band{background:#181f29}
-#band.black{background:#000;box-shadow:none}
+/* As dark as Glasshouse Settings', with its dimmer lines lighter: the picture behind can be white. */
+.see-through #band{background:rgba(17,18,20,.72)}
+.blue-grey.see-through #band{background:rgba(12,18,27,.72)}
+.see-through #bdNext b,.see-through #bdFmt{color:#ddd9d3}
+.on-black #band#band{background:#000;box-shadow:none}
 #player.band #band{opacity:1;visibility:visible;-webkit-transition-delay:0s;transition-delay:0s}
 #band .txt{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
 #bdHead,#bdLine,#bdNext{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;white-space:nowrap}
@@ -59,10 +69,28 @@
 #bdLine,#band.station #bdHead{font-family:'Outfit',sans-serif;font-size:47px;line-height:62px;letter-spacing:-.6px;color:#ece7df}
 #band.station #bdLine,#bdNext{font:inherit;font-size:26px;line-height:36px;letter-spacing:0;color:#ddd9d3}
 #bdTime,#bdNext .at{-webkit-flex:0 0 auto;flex:0 0 auto;padding-left:32px;letter-spacing:0;font-size:26px;line-height:36px;color:#ddd9d3}
-#band .bar{height:6px;border-radius:3px;overflow:hidden;background:rgba(255,255,255,.18);margin:10px 0 12px}
+#band .bar{position:relative;height:6px;border-radius:3px;background:rgba(255,255,255,.18);margin:10px 0 12px}
 #band.station .bar{display:none}
-#band .bar i{display:block;height:100%;border-radius:3px;background:#e9ad55}
+#band .bar i{display:block;max-width:100%;height:100%;border-radius:3px;background:#e9ad55}
+/* Where the picture is, on a channel that can go back: the bar is what has aired. */
+#band .bar b{display:none;position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#ece7df;box-shadow:0 0 0 3px rgba(0,0,0,.35)}
+#band .bar.seek b{display:block}
+/* The Magic Remote's reach: the bar is 6 px, the zone it takes a press in more. */
+#band .bar.seek:before{content:'';position:absolute;left:-14px;right:-14px;top:-20px;bottom:-20px}
+#band .bar.seek:hover b,#band .bar.drag b{width:26px;height:26px;margin:-13px 0 0 -13px}
+#band .bar b em{display:none;position:absolute;bottom:34px;left:50%;-webkit-transform:translateX(-50%);transform:translateX(-50%);padding:0 12px;border-radius:8px;
+  background:#ece7df;color:#18191b;font-style:normal;font-size:23px;line-height:34px;font-weight:600;white-space:nowrap}
+#band .bar.drag b em{display:block}
+/* Shown and hidden without moving anything: the head keeps its room whether or not it shows. */
+#bdHead{padding-right:260px}
+#bdLive{visibility:hidden;position:absolute;right:40px;top:24px;padding:0 24px;border-radius:22px;background:rgba(255,255,255,.14);
+  color:#ece7df;font-size:23px;line-height:44px;font-weight:600;white-space:nowrap}
+#bdLive.on{visibility:visible}
+#bdLive:hover{background:#ece7df;color:#18191b}
 #bdNext b{font-size:21px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#bfc3ca;margin-right:16px}
+#bdDesc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden;
+  max-height:170px;margin-top:12px;font-size:26px;line-height:34px;color:#ece7df;overflow-wrap:break-word;word-wrap:break-word}
+#bdDesc:empty{display:none}
 #bdFmt{font-size:21px;line-height:30px;color:#bfc3ca;margin-top:12px}
 #bdFmt span{display:inline-block;max-width:100%;margin-right:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
 /* A dark band behind it: the picture under it can be light. */
@@ -78,42 +106,75 @@
 #digits.show{display:block}
 #digits small{display:block;font-family:'Manrope',sans-serif;font-size:23px;color:#a39d93;text-align:right;margin-top:8px}
 
-#chlist{position:absolute;left:0;top:0;bottom:0;width:760px;padding:84px 56px 0 112px;
-  background:linear-gradient(90deg,rgba(0,0,0,.94) 0,rgba(0,0,0,.9) 78%,rgba(0,0,0,0) 100%);
-  -webkit-transform:translateX(-100%);transform:translateX(-100%);visibility:hidden;
-  -webkit-transition:-webkit-transform .24s cubic-bezier(.2,.7,.2,1),visibility 0s .24s;transition:transform .24s cubic-bezier(.2,.7,.2,1),visibility 0s .24s}
-#player.list #chlist{-webkit-transform:none;transform:none;visibility:visible;-webkit-transition-delay:0s;transition-delay:0s}
-#clHead{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;margin-bottom:26px;white-space:nowrap}
-#clGroup{font-family:'Outfit',sans-serif;font-size:44px;font-weight:300;letter-spacing:-.4px;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#clCount{margin-left:22px;font-size:23px;color:#a39d93;-webkit-flex:0 0 auto;flex:0 0 auto}
-#clCount i{font-style:normal;color:#6b665e;margin:0 10px}
-#clWrap{position:absolute;left:100px;right:44px;top:170px;bottom:70px;overflow:hidden;padding:6px 12px}
-#clItems{-webkit-transition:-webkit-transform .2s cubic-bezier(.2,.7,.2,1);transition:transform .2s cubic-bezier(.2,.7,.2,1)}
-.cl{position:relative;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:112px;padding:0 20px;margin-bottom:6px;
-  border-radius:6px;opacity:.72}
-/* The frame is drawn apart so it can fade to the right, as the list's own background does. */
-.cl:after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:6px;outline:2px solid transparent;outline-offset:-2px;pointer-events:none;
-  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 55%,transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 55%,transparent 100%);
-  -webkit-transition:outline-color .12s;transition:outline-color .12s}
-.cl.focus{opacity:1}
-.cl.focus:after{outline-color:#ece7df}
-.cl .glyph{-webkit-flex:0 0 auto;flex:0 0 auto;width:104px;height:46px;margin-right:2px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;overflow:hidden}
+/* The panel of the player's channel list and menu, and of the guide's menu:
+   Glasshouse Settings' (settingsbar.html), its colours and rows. In the
+   player the channels and every menu are on the left, where Left opens them:
+   only one is open at a time, so a menu opened from another takes its place.
+   The guide's menu is on the right, clear of the guide's channels. */
+#chlist,#lmenu{position:absolute;top:56px;width:600px;padding:30px 26px 14px;border-radius:36px;color:#fff;
+  background:-webkit-linear-gradient(290deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
+  background:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.55)}
+.blue-grey #chlist,.blue-grey #lmenu{background:-webkit-linear-gradient(290deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97));
+  background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97))}
+.see-through #chlist{background:rgba(17,18,20,.72)}
+.blue-grey.see-through #chlist{background:rgba(12,18,27,.72)}
+/* Nine rows, with the same room above and below. */
+#chlist{top:44px;left:56px;opacity:0;visibility:hidden;-webkit-transform:translateX(-36px);transform:translateX(-36px);
+  -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out,visibility 0s .18s;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s .18s}
+#player.list #chlist{opacity:1;visibility:visible;-webkit-transform:none;transform:none;-webkit-transition-delay:0s;transition-delay:0s}
+#clHead,#lmHead{display:-webkit-flex;display:flex;-webkit-align-items:flex-start;align-items:flex-start;padding:0 6px 18px;border-bottom:1px solid rgba(255,255,255,.1);white-space:nowrap}
+#clHead .h,#lmHead .h{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
+#clGroup,#lmTitle{font-size:32px;font-weight:600;letter-spacing:-.01em;line-height:38px;overflow:hidden;text-overflow:ellipsis}
+#clCount,#lmSub{font-size:20px;line-height:26px;color:#b7c3d3;margin-top:4px;overflow:hidden;text-overflow:ellipsis}
+#clCount:empty,#lmSub:empty{display:none}
+#clCount i{font-style:normal;margin:0 10px 0 0}
+#clCount i+i{margin:0 0 0 10px}
+#clClock{-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:16px;font-size:28px;line-height:38px;color:#dce4ef}
+#clWrap,#lmWrap{position:relative;overflow:hidden;margin:0 -24px;padding:14px 24px 0}
+.cl{position:relative;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:84px;padding:0 20px;margin-bottom:10px;
+  border-radius:22px;background:#232528;border:2px solid rgba(255,255,255,.08)}
+.blue-grey .cl{background:#252e39}
+.cl.focus,.blue-grey .cl.focus{background:#fafbfd;color:#101820;border-color:#fff}
+/* The Appearance tab's Black: only the words, and an outline in focus. */
+.on-black #chlist#chlist,.on-black #lmenu#lmenu{background:#000;box-shadow:none}
+/* The guide behind its menu is black as well. */
+.on-black #lmenu#lmenu{box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
+.on-black .cl.cl{background:none;border-color:transparent}
+.on-black .cl.cl.focus{color:#fff;border-color:#ece7df}
+/* The menu's parts: a line between them. */
+.cl.part{margin-top:29px}
+.cl.part:first-child{margin-top:0}
+.cl.part:not(:first-child):before{content:"";position:absolute;left:4px;right:4px;top:-17px;height:1px;background:rgba(255,255,255,.14)}
+/* A channel's logo straight on the row. On the white row in focus, one drawn white is drawn dark. */
+.cl .glyph{-webkit-flex:0 0 auto;flex:0 0 auto;width:104px;height:56px;margin-right:16px;
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;overflow:hidden}
 .cl .glyph img{display:block;max-width:92px;max-height:46px}
-.cl .n{-webkit-flex:0 0 auto;flex:0 0 auto;width:56px;font-family:'Outfit',sans-serif;font-size:30px;font-weight:300;color:#a39d93}
+html:not(.on-black) .cl.focus .glyph img{opacity:1}
+/* A white one in its own colours is turned over, so dark lettering in it still shows. */
+html:not(.on-black) .cl.focus .glyph img.pale{-webkit-filter:invert(1) hue-rotate(180deg);filter:invert(1) hue-rotate(180deg)}
+html:not(.on-black) .cl.focus .glyph img.paired{display:none}
+html:not(.on-black) .cl.focus .glyph img.inked{display:block}
+html:not(.on-black) .cl.focus .glyph img.mark,html:not(.on-black) .cl.focus .glyph img.dark{-webkit-filter:brightness(0);filter:brightness(0);opacity:.85}
+.cl.pk .glyph{width:42px;height:42px;border-radius:21px;margin-right:16px;background:rgba(255,255,255,.08);color:#dae2ee}
+html:not(.on-black) .cl.pk.focus .glyph{background:#243143;color:#fff}
+.cl.pk .glyph svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cl .n{-webkit-flex:0 0 auto;flex:0 0 auto;min-width:40px;padding-right:12px;font-size:22px;color:#b7c3d3}
 .cl .c{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
-.cl .nm{font-size:25px;line-height:30px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cl .pg{font-size:21px;line-height:25px;color:#a39d93;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cl .bar{height:2px;background:#2a2825;margin-top:10px}
-.cl .bar i{display:block;height:100%;background:#a39d93}
-.cl.focus .bar i{background:#ece7df}
-.cl.on .n:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#e9ad55;margin:0 10px 0 -18px;vertical-align:6px}
-/* A pick's picture (sound, subtitles, stream), in a channel's logo place. */
-/* The size of a 5:3 logo in a channel's row (92 by 46 at most): 77 by 46. */
-.cl.pk .glyph svg{display:block;width:77px;height:46px;fill:none;stroke:#a39d93;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.cl.pk .glyph .bd{display:block;box-sizing:border-box;width:77px;height:46px;border:2px solid #a39d93;border-radius:6px;text-align:center;
-  font-family:'Outfit',sans-serif;font-size:20px;line-height:42px;font-weight:600;color:#a39d93;white-space:nowrap;overflow:hidden}
-.cl.pk.focus .glyph svg{stroke:#ece7df}
-.cl.pk.focus .glyph .bd{border-color:#ece7df;color:#ece7df}
+.cl .nm{font-size:23px;line-height:29px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl .pg{font-size:19px;line-height:24px;color:#aebacc;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not(.on-black) .cl.focus .pg,html:not(.on-black) .cl.focus .n{color:#4f6071}
+.cl .bar{height:4px;border-radius:2px;overflow:hidden;background:rgba(255,255,255,.16);margin-top:5px}
+.cl .bar i{display:block;height:100%;background:rgba(255,255,255,.85)}
+html:not(.on-black) .cl.focus .bar{background:rgba(16,24,32,.16)}
+html:not(.on-black) .cl.focus .bar i{background:#101820}
+.cl .v{-webkit-flex:0 0 auto;flex:0 0 auto;max-width:210px;margin-left:14px;font-size:21px;font-weight:600;color:#dbe4f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not(.on-black) .cl.focus .v{color:#101820}
+.cl .go{-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:12px;font-size:26px;line-height:26px;font-weight:600;color:rgba(255,255,255,.45)}
+html:not(.on-black) .cl.focus .go{color:#3c4f66}
+.cl .tk{-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:14px;color:#e9ad55}
+.cl .tk svg{display:block;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+html:not(.on-black) .cl.focus .tk{color:#925710}
 
 /* The guide shares the preview with Home. Its own clock sits beside the timeline. */
 #guide{position:absolute;left:0;right:0;top:282px;bottom:0;padding:0 112px;background:#000;display:none}
@@ -134,8 +195,8 @@
   background:linear-gradient(90deg,rgba(0,0,0,.86),rgba(0,0,0,.68) 52%,rgba(0,0,0,.56))}
 .playing.guide-compact #now:after{height:202px}
 .playing.guiding #source:not(.none){visibility:visible;z-index:3}
-.playing.guiding #guide .gc:not(.focus),.playing.guiding #guide.plain .gr:not(.focus){background:rgba(24,25,27,.55)}
-.blue-grey .playing.guiding #guide .gc:not(.focus),.blue-grey .playing.guiding #guide.plain .gr:not(.focus){background:rgba(24,31,41,.55)}
+.playing.guiding #guide:not(.heard) .gc:not(.focus),.playing.guiding #guide:not(.heard).plain .gr:not(.focus){background:rgba(24,25,27,.55)}
+.blue-grey .playing.guiding #guide:not(.heard) .gc:not(.focus),.blue-grey .playing.guiding #guide:not(.heard).plain .gr:not(.focus){background:rgba(24,31,41,.55)}
 .guiding #rows,.guiding #rail{visibility:hidden}
 /* Positioned: its tabs' offsetLeft, which keeps the chosen one in view, counts from here, not from #guide's padding. */
 #gTabs{position:relative;display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;height:58px;border-bottom:1px solid #303236;white-space:nowrap;overflow:hidden;margin-right:390px}
@@ -149,6 +210,13 @@
 #gBody{position:absolute;left:112px;right:112px;top:108px;bottom:24px;overflow:hidden}
 /* A tab with no listings at all (guideIsPlainList): its channels as a list, without the hours. */
 #guide.plain #gTimes,#guide.plain #gNow{display:none}
+#gInfo{box-sizing:border-box;word-wrap:break-word;position:absolute;left:112px;right:112px;top:0;max-height:100%;overflow:hidden;z-index:5;padding:30px 36px;border-radius:16px;background:#18191b;box-shadow:0 20px 60px #000,inset 0 0 0 2px #303236}
+#gInfo[hidden]{display:none}
+#giMeta{font-size:22px;color:#aeb1b7}
+#giTitle{margin:10px 0 16px;font-size:36px;font-weight:600}
+.blue-grey #gInfo{background:#181f29}
+.on-black #gInfo{background:#000;box-shadow:inset 0 0 0 2px #303236}
+#giDesc{margin:0;font-size:26px;line-height:1.45;color:#d6d8dc;white-space:pre-line}
 #guide.plain .gr{border-top:0;margin:4px 0;padding:0 18px;border-radius:12px;background:#18191b}
 #guide.plain .gr.focus{background:#303236;box-shadow:inset 0 0 0 2px #e9ad55}
 #guide.plain .gr .gch{width:100%;padding:0;margin:0}
@@ -185,11 +253,19 @@
 /* A programme to come with a reminder set: an amber dot after its title. */
 .gc.rem b:after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#e9ad55;margin-left:10px;vertical-align:3px}
 .gc.live{background:#303236}
-.blue-grey .gc{background:#181f29}
-.blue-grey .gc.live,.blue-grey #guide:not(.plain) .gr.focus .gch{background:#303c49}
+/* How much of a programme on now has gone. */
+.gc .elapsed{position:absolute;top:0;bottom:0;left:0;background:rgba(255,255,255,.14);pointer-events:none}
+.gc.focus .elapsed{top:2px;bottom:2px;border-radius:8px 0 0 8px}
+#guide.light-fill .gc.focus .elapsed{background:rgba(27,44,68,.2)}
+.blue-grey .gc,.blue-grey #guide.plain .gr{background:#181f29}
+.blue-grey .gc.live,.blue-grey #guide.plain .gr.focus,.blue-grey #guide:not(.plain) .gr.focus .gch{background:#303c49}
 .blue-grey .gc.past{background:#10151b}
-/* Keep the time line behind the selection, including short programmes. */
-#guide .gc.focus{z-index:1;background:#f5f6f7;color:#111214;box-shadow:inset 0 0 0 2px #e9ad55}
+.tone-black #guide .gc,.tone-black #guide.plain .gr{background:#000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.tone-black #guide .gc.live{box-shadow:inset 0 0 0 1px rgba(255,255,255,.42)}
+.tone-black #guide .gc.past{box-shadow:none}
+.tone-black #guide.plain .gr.focus,.tone-black #guide .gc.focus,.tone-black #guide:not(.plain) .gr.focus .gch{background:#000}
+.tone-black #guide.plain .gr.focus,.tone-black #guide .gc.focus{color:#ece7df;box-shadow:inset 0 0 0 2px #e9ad55}
+#guide .gc.focus{background:#f5f6f7;color:#111214;box-shadow:inset 0 0 0 2px #e9ad55}
 #guide.light-fill .gc.focus b{color:#111214}
 #guide.light-fill .gc.focus i,#guide.light-fill .gc.focus i em{color:#404349}
 #guide.light-fill .gc.focus.rcd.live i em{color:#a62320}
@@ -199,6 +275,8 @@
 #guide.custom-fill .gc.focus i{color:#ddd9d3}
 .gc b{position:relative;z-index:1;display:block;font-size:21px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gc i{position:relative;z-index:1;display:block;font-style:normal;font-size:18px;color:#aeb1b7;margin-top:3px;overflow:hidden;text-overflow:ellipsis}
+/* Lighter, to read on the shading too. */
+.gc.live i{color:#d6d9de}
 .gc.none b{line-height:50px;font-weight:400;color:#aeb1b7}
 /* A title running along (runLongTitle): no ellipsis at the edge it runs under. */
 .gc b.running,#srcTitle.running{text-overflow:clip}
@@ -213,45 +291,35 @@
 #ppDigits span.focus{outline-color:#ece7df}
 #ppHint{font-size:24px;color:#a39d93;margin-top:44px}
 #ppHint.bad{color:#e9ad55}
-/* The guide's menu for a channel, over its right: the player's channel list
-   mirrored, its rows the same .cl ones with the picture and number on the right.
-   Solid behind its rows: over the guide's own text, the list's 90% let the
-   programme titles show through the menu's. */
-#lmenu{position:absolute;right:0;top:0;bottom:0;width:760px;padding:84px 112px 0 56px;z-index:9;
-  background:linear-gradient(270deg,#000 0,#000 90%,rgba(0,0,0,0) 100%);display:none}
+/* The guide's menu for a channel, over its right, in the player's panel. Never
+   see-through: the guide's own text is behind it. */
+#lmenu{right:56px;z-index:9;display:none}
 #lmenu.on{display:block}
-#lmHead{display:-webkit-flex;display:flex;-webkit-justify-content:flex-end;justify-content:flex-end;margin-bottom:26px;white-space:nowrap}
-#lmTitle{font-family:'Outfit',sans-serif;font-size:44px;font-weight:300;letter-spacing:-.4px;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#lmWrap{position:absolute;left:44px;right:100px;top:170px;bottom:70px;overflow:hidden;padding:6px 12px}
-#lmenu .cl{-webkit-flex-direction:row-reverse;flex-direction:row-reverse;text-align:right}
-#lmenu .cl:after{-webkit-mask-image:linear-gradient(270deg,#000 0,#000 55%,transparent 100%);mask-image:linear-gradient(270deg,#000 0,#000 55%,transparent 100%)}
-#lmenu .cl .glyph{margin:0 0 0 2px;-webkit-justify-content:flex-end;justify-content:flex-end}
-#lmenu .cl .n{text-align:right}
-#lmenu .cl.on .n:before{display:none}
-#lmenu .cl.on .n:after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#e9ad55;margin:0 -18px 0 10px;vertical-align:6px}
-#lmAsk{display:none;position:absolute;left:56px;right:112px;top:176px;border-bottom:2px solid #ece7df}
+#lmAsk{display:none;margin:20px 0 12px;padding:0 20px;border-radius:22px;background:#fafbfd}
 #lmenu.typing #lmAsk{display:block}
 #lmenu.typing #lmWrap{display:none}
-#lmName{width:100%;height:84px;border:0;outline:0;background:transparent;padding:0;font-family:'Outfit',sans-serif;font-size:44px;font-weight:300;color:#ece7df;caret-color:#ece7df}
-/* Behind the titles so the marker never obscures a letter. */
-#gNow{position:absolute;top:96px;bottom:24px;width:2px;margin-left:-1px;background:#e9ad55;opacity:.7;pointer-events:none;display:none}
-#gNow:before{content:"";position:absolute;left:-5px;top:-6px;width:12px;height:12px;border-radius:50%;background:#e9ad55}
+#lmName{width:100%;height:84px;border:0;outline:0;background:transparent;padding:0;font-family:'Manrope',sans-serif;font-size:28px;font-weight:600;color:#101820;caret-color:#101820}
+/* The current time, on the line under the hours. */
+#gNow{position:absolute;top:102px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#e9ad55;pointer-events:none;display:none}
 #srcDesc{font-size:22px;color:#bbb7b1;margin-top:8px;max-height:58px;overflow:hidden;display:none;max-width:680px;line-height:1.3}
 .guiding #source{position:relative;padding:0;border:0}
 .guiding #srcDesc:not(:empty){display:block;max-width:none;font-size:23px;line-height:30px;max-height:90px;color:#d5d5d5}
+.guiding #srcDesc strong{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .guiding #srcTitle{font-size:64px;line-height:70px}
 .guide-detailed #preview:not(.full){width:416px;height:234px;margin-left:52px}
 .guide-detailed #preview:not(.full) #pvNote{line-height:234px}
 .guide-compact #now{height:184px}
 .guide-compact #srcTitle{font-size:54px;line-height:60px;font-weight:500}
 .guide-compact #srcTitle,.guide-compact #srcKind,.guide-compact #srcVia{max-width:49%}
-.guide-compact #srcDesc:not(:empty){position:absolute;right:0;top:12px;line-height:34px;font-size:25px;max-height:102px;width:48%}
+.guide-compact #srcDesc:not(:empty){position:absolute;right:0;top:12px;line-height:34px;font-size:25px;max-height:136px;width:48%}
 .guide-compact #preview:not(.full){width:256px;height:144px;margin-left:40px}
 .guide-compact #preview:not(.full) #pvNote{line-height:144px}
 .guiding #srcVia{font-size:24px;color:#ddd9d3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .guiding #srcKind{font-size:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .guiding #source.on-air #srcKind:before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#5af4ac;margin-right:12px;vertical-align:2px}
 .guiding #preview.info #pvInfo{display:none}
+/* A station heard from the guide: hidden rather than taken out, as its sound plays on. */
+.guiding #preview.heard:not(.full){visibility:hidden}
 
 /* Adding channels: the channel finder (iptv-finder.css) over the whole of Home, in Home's colours. */
 #adder{position:absolute;left:0;top:0;right:0;bottom:0;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;
@@ -269,8 +337,16 @@
 #radioArt{position:absolute;left:0;right:0;top:0;bottom:0;display:none;overflow:hidden;pointer-events:none;z-index:1;background:#000}
 #radioArt.on{display:block}
 #player.band #radioArt.on,#player.list #radioArt.on{display:none}
+/* The wireframe or the waveform stays, and its words make way. */
+#player.band #radioArt.on.wire,#player.list #radioArt.on.wire{display:block}
+#player.band #radioArt.wire .rnp,#player.list #radioArt.wire .rnp,.guiding #radioArt.wire .rnp{visibility:hidden}
+#radioArt.wire~#pmsg,#radioArt.wire~#digits,#radioArt.wire~#chlist{z-index:2}
+[data-scene].playing.guiding #player{display:block;z-index:0}
+[data-scene].playing.guiding #player>:not(#radioArt){display:none}
+/* The station's empty picture would cover it. */
+[data-scene].playing.guiding #preview{visibility:hidden}
 #radioArt .soft{position:absolute;left:50%;top:50%;width:520px;margin:-140px 0 0 -260px;text-align:center;
-  -webkit-transition:-webkit-transform 75s ease-in-out;transition:transform 75s ease-in-out}
+  -webkit-transition:-webkit-transform 300s ease-in-out;transition:transform 300s ease-in-out}
 #radioArt .rlogo-wrap{height:204px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
 #radioArt .rlogo-wrap img{display:block;max-width:340px;max-height:204px;width:auto;height:auto;opacity:.92}
 #radioArt .rtxt-name{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:56px;line-height:1.15;letter-spacing:-.01em;
@@ -280,6 +356,11 @@
 /* Architectural two-column Now Playing (clock + live radio) composition */
 #radioArt .soft.rnp{width:1180px;margin:-170px 0 0 -590px;text-align:left;
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
+/* The wireframe and waveform radio screens (radio-scene.js): the drawing, with the words along the bottom.
+   No moving bars beside the station: they had the whole screen redrawn 60 times a second, twice the drawing's own rate. */
+#radioArt .rscene{position:absolute;left:0;top:0;width:100%;height:100%;
+  -webkit-transition:opacity .3s ease-out;transition:opacity .3s ease-out}
+#radioArt .soft.rnp.low{margin-top:190px}
 #radioArt .rnp-time{-webkit-flex:0 0 auto;flex:0 0 auto;min-width:360px;padding-right:56px;text-align:right}
 #radioArt .rnp-clock{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:144px;line-height:.88;letter-spacing:-4px;
   font-variant-numeric:tabular-nums;-webkit-font-feature-settings:"tnum";font-feature-settings:"tnum";color:#ece7df;white-space:nowrap}
@@ -312,6 +393,8 @@
 #radioArt .rnp-meta:empty{display:none}
 #tvsubs{position:absolute;left:0;right:0;bottom:84px;text-align:center;pointer-events:none;display:none;z-index:2}
 #tvsubs.on{display:block}
+#tvsubpics{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:2}
+#tvsubpics img{position:absolute;display:block}
 #tvsubs span{display:inline-block;margin-top:6px;padding:2px 18px;border-radius:6px;background:rgba(0,0,0,.72);color:#fff;
   font-size:42px;line-height:56px;font-weight:500;text-shadow:0 1px 2px #000}
 

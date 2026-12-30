@@ -7,6 +7,8 @@
 *{margin:0;padding:0;box-sizing:border-box}
 /* The window is an overlay: whatever is on screen shows through above the bar. */
 html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font-family:sans-serif;color:#fff;cursor:default}
+/* A TV that is not 4K draws this page at 1280x720 (lib/appsize.js). */
+@media (width:1280px){html{width:1280px;height:720px}body{-webkit-transform:scale(.66667);transform:scale(.66667);-webkit-transform-origin:0 0;transform-origin:0 0}}
 /* Over LG's Home, which webOS 11 keeps drawn under an overlay: black, as webOS 5 leaves behind it. */
 #backdrop{display:none;position:absolute;left:0;top:0;width:1920px;height:1080px;background:#000}
 #backdrop.on{display:block}
@@ -23,9 +25,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #clock.off{display:none}
 .on #clock{opacity:1}
 /*
- * Moving is drawn by the compositor alone: the row slides, on a layer of its
- * own, and the tile in focus scales. A layer for each tile cost a B8 (webOS
- * 4.4.3) more than it saved. Nothing that has to be painted
+ * Moving is drawn by the compositor alone: the row slides and the tile in
+ * focus scales, each tile on a layer of its own so that the focus moving on
+ * paints none of them again. Over a moving radio screen that left a B8 (webOS
+ * 4.4.3) half the late frames. Nothing that has to be painted
  * again (a shadow, a blur, opacity over the picture) changes as it moves,
  * which on a C2 (webOS 9.2.2) made each step visibly slower.
  */
@@ -35,10 +38,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
  * scrolling on looked no different from off (#1558). A key pressed again
  * mid-glide starts the next from where the row is.
  */
-#row{position:absolute;left:32px;top:26px;white-space:nowrap;font-size:0;will-change:transform;
+#row{position:absolute;left:26px;top:26px;white-space:nowrap;font-size:0;will-change:transform;
   -webkit-transition:-webkit-transform .36s cubic-bezier(.25,.25,.15,1);transition:transform .36s cubic-bezier(.25,.25,.15,1)}
 .tile{display:inline-block;vertical-align:top;position:relative;width:142px;height:142px;margin-right:24px;border-radius:32px;
-  text-align:center;background:#303236;color:#fff;
+  text-align:center;background:#303236;color:#fff;will-change:transform;
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
 #row.fast .tile{-webkit-transition:none;transition:none}
 .blue-grey .tile{background:#303944}
@@ -57,7 +60,8 @@ img.ico{object-fit:contain}
 .fico.dark{-webkit-filter:invert(1) brightness(.88);filter:invert(1) brightness(.88)}
 .cap-dir{color:rgba(255,255,255,.58)}
 .input .head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:100%}
-.dico svg{display:block;width:100%;height:100%}
+.dico svg,.dico img{display:block;width:100%;height:100%}
+.dico img{border-radius:22%}
 /* The input on screen now. */
 .tile.now:after{content:"";position:absolute;left:50%;bottom:12px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#5af4ac}
 
@@ -77,6 +81,10 @@ img.ico{object-fit:contain}
   box-shadow:0 0 0 4px #18191b,0 0 0 9px white}
 .blue-grey #caption{background:rgba(8,14,23,.86)}
 .blue-grey .tile.focus{box-shadow:0 0 0 4px #151e29,0 0 0 9px white}
+/* The Appearance tab's Black. */
+.tone-black #bar,.tone-black #caption,.tone-black .tile{background:#000}
+.tone-black .fico{background:#1a1a1a}
+.tone-black .tile.focus{box-shadow:0 0 0 4px #000,0 0 0 9px white}
 .tile.dark .ico{-webkit-filter:invert(1) brightness(.88);filter:invert(1) brightness(.88)}
 .input .head{-webkit-justify-content:center;justify-content:center}
 .dico{margin:0;width:66px;height:66px;-webkit-flex-basis:66px;flex-basis:66px}
@@ -112,6 +120,7 @@ img.ico{object-fit:contain}
   })();
   var KEY = { left: 37, right: 39, ok: 13, back: 461, backspace: 8 };
   var LG_HOME = 'com.webos.app.home';
+  var LIVE_TV = 'com.webos.app.livetv';
   var LG_HOME_TILE = 'lg-home';
   var list = [], mainList = [], folderOpen = false, folderReturnFocus = 0, folderName = 'More apps';
   var focus = 0, onPort = null, closing = false, clockTimer = null, closeTimer = null, useHour12 = false, showClock = true;
@@ -145,7 +154,13 @@ img.ico{object-fit:contain}
 
   // What a tile opens, as Glasshouse Home's tile opens it (lib/home.js open).
   function open(e, cb) {
-    if (e.kind === 'lg') return launch(LG_HOME, null, cb);
+    if (e.kind === 'lg') {
+      return launch(LG_HOME, null, function (r) {
+        // webOS 2 has no app of LG's Home: the server opens its ribbon.
+        if (r && r.returnValue === false) return getJson(BASE + '/api/bar/lghome', function () { cb(); });
+        cb(r);
+      });
+    }
     if (e.kind === 'habar') return launch('com.tvweb.habar', { glasshouse: 'habar', t: Date.now() }, cb);
     if (e.kind === 'airplay') {
       return call('luna://airplay.service/showAirplayPage', {}, function (r) {
@@ -153,7 +168,14 @@ img.ico{object-fit:contain}
         launch('airplay', null, cb);
       });
     }
-    if (e.kind === 'tuner') return launch('com.webos.app.livetv', null, cb);
+    if (e.kind === 'tuner') {
+      if (!e.opens) return launch(LIVE_TV, null, cb);
+      // Live TV where Glasshouse's own app is not on the TV: not for one being updated (-102) or already starting (-203).
+      return launch(e.opens, { glasshouse: 'tv' }, function (r) {
+        if (!r || r.returnValue || r.errorCode === -102 || r.errorCode === -203) return cb(r);
+        launch(LIVE_TV, null, cb);
+      });
+    }
     if (e.appId) return launch(e.appId, e.params || (e.deviceId ? { requestDevice: e.deviceId } : null), cb);
     if (e.kind === 'input') {
       var params = typeof e.uniqueId === 'number' && e.uniqueId > 0 && e.uniqueId < 15 ?
@@ -163,10 +185,23 @@ img.ico{object-fit:contain}
     launch(e.id, null, cb);
   }
 
+  // Glasshouse Home, as the Home key opens it.
+  function openHome(id, cb) { launch(id, { activateType: 'home', launchType: 'homeKey' }, cb); }
+  // The Home key pressed again with the Bar up, where it opens the Bar beside Glasshouse Home.
+  function goHome(id) {
+    if (closing) return;
+    opening = false;
+    seq++;
+    tellClosed();
+    openHome(id, close);
+    setTimeout(close, 1200);
+  }
+
   function close() {
     stopEdge();
     if (closing) return;
     closing = true;
+    opening = false;
     // Closed here, not by the TV, which the server opens again (lib/barpress.js).
     tellClosed();
     visibleSince = 0;
@@ -229,7 +264,7 @@ img.ico{object-fit:contain}
     // server (#1268), and its POSTs, which open one, refuse this page.
     if (!a || id.indexOf('page:') === 0) return null;
     var kind = id === 'airplay' ? 'airplay' : 'app';
-    return { kind: kind, id: id, name: a.title, icon: a.icon ? BASE + a.icon : '',
+    return { kind: kind, id: id, name: a.title, icon: a.icon ? BASE + a.icon : '', color: a.color || '',
              letter: String(a.title || id).charAt(0).toUpperCase() };
   }
 
@@ -237,8 +272,9 @@ img.ico{object-fit:contain}
    * The row: the apps of Glasshouse Home's Apps row, less those hidden or in
    * its More apps folder (with a More apps folder tile after the apps when
    * the folder is non-empty), LG's Home where that row has its tile, then
-   * the inputs as its Inputs row has them, Live TV among them, and optionally
-   * the Home Assistant bar shortcut at the end.
+   * the inputs as its Inputs row has them, Live TV among them, unless Inputs
+   * is off for the bar, and optionally the Home Assistant bar shortcut at the
+   * end.
    */
   function tilesFrom(cat) {
     var out = [], folderApps = [], byId = {}, layout = cat.layout || {};
@@ -267,11 +303,11 @@ img.ico{object-fit:contain}
       // it, its app tile is the one shown or hidden; the input is not shown
       // as well, whichever way it was set (#1500, #1502).
       if (!d || hiddenDevs.indexOf(id) !== -1 || byId[id]) return;
-      if (d.unused && layout.hideUnused === true) return;
+      if (layout.homeBarInputs === false || d.unused && layout.hideUnused === true) return;
       var name = !d.defaultName && (d.kind === 'allinputs' && words.allInputs || d.kind === 'screenshare' && words.screenShare) || d.name;
       out.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: name, port: d.port, input: d.input,
-                 uniqueId: d.uniqueId, appId: d.appId || null, params: d.params || null, deviceId: d.deviceId || null,
-                 dicon: window.glasshouseDevIcon ? window.glasshouseDevIcon(d) : '' });
+                 uniqueId: d.uniqueId, appId: d.appId || null, opens: d.opens || null, params: d.params || null, deviceId: d.deviceId || null,
+                 dicon: window.glasshouseDevIcon ? window.glasshouseDevIcon(d, BASE) : '' });
     });
     if (cat.haBar) {
       out.push({ kind: 'habar', id: 'com.tvweb.habar', name: 'Home Assistant', habar: true });
@@ -282,7 +318,7 @@ img.ico{object-fit:contain}
   function tileHtml(e, i) {
     // Every input, AirPlay's among them, as an input, with its icon.
     var isDev = !!e.dev;
-    var cls = 'tile' + (isDev ? ' input' : '') + (e.habar ? ' habar' : '') + (!isDev && e.icon && iconTone[e.icon] ? ' ' + iconTone[e.icon] : '') + (i === focus ? ' focus' : '') +
+    var cls = 'tile' + (isDev ? ' input' : '') + (e.habar ? ' habar' : '') + (!isDev && toneOf(e) ? ' ' + toneOf(e) : '') + (i === focus ? ' focus' : '') +
       (e.kind === 'input' && e.port && e.port === onPort ? ' now' : '');
     var start = '<div class="' + cls + '" data-i="' + i + '" aria-label="' + esc(e.name) + '">';
     if (e.habar) return start + '<span class="ico habar">' + HA_SVG + '</span></div>';
@@ -291,8 +327,8 @@ img.ico{object-fit:contain}
       for (var k = 0; k < 4 && k < apps.length; k++) {
         var a = apps[k];
         if (a.icon) {
-          var tcls = iconTone[a.icon] === 'dark' ? ' dark' : '';
-          grid += '<img class="fico' + tcls + '" src="' + esc(iconSrc(a.icon)) + '" decoding="sync" alt="">';
+          var tcls = toneOf(a) === 'dark' ? ' dark' : '';
+          grid += '<img class="fico' + tcls + '"' + plateStyle(a) + ' src="' + esc(iconSrc(a.icon)) + '" decoding="sync" alt="">';
         } else {
           grid += '<span class="fico letter">' + esc(a.letter || '?') + '</span>';
         }
@@ -306,7 +342,7 @@ img.ico{object-fit:contain}
     // An image, decoded in the frame that draws it: a CSS background is decoded
     // after, so a C2 (webOS 9.2.2) showed the tiles first and the icons a
     // moment later.
-    var ico = e.icon ? '<img class="ico" src="' + esc(iconSrc(e.icon)) + '" decoding="sync" alt="">'
+    var ico = e.icon ? '<img class="ico"' + plateStyle(e) + ' src="' + esc(iconSrc(e.icon)) + '" decoding="sync" alt="">'
       : '<span class="ico letter">' + esc(e.letter) + '</span>';
     return start + ico + '</div>';
   }
@@ -324,14 +360,19 @@ img.ico{object-fit:contain}
   }
   // The row slides so the tile in focus stays on screen.
   var ROOM = 1920 - 96 * 2;
+  // Between the bar's edge and its tiles, on every side: #row's left and top.
+  var PAD = 26;
   var shift = 0;
   /*
    * Glasshouse Home's Smooth scrolling (Home tab, Motion): off, the row jumps
    * to where a key, the wheel or the pointer sends it rather than gliding.
    */
   function applyBarLook(layout) {
-    document.documentElement.classList.toggle('blue-grey', !!layout && layout.surfaceTone === 'blue-grey');
-    document.documentElement.classList.toggle('transparent', !!layout && layout.inputBarTransparent === true);
+    var tone = layout && layout.surfaceTone;
+    document.documentElement.classList.toggle('blue-grey', tone === 'blue-grey');
+    document.documentElement.classList.toggle('tone-black', tone === 'black');
+    // Black is always solid.
+    document.documentElement.classList.toggle('transparent', !!layout && layout.inputBarTransparent === true && tone !== 'black');
     var t = layout && layout.smoothScroll === false ? 'none' : '';
     var row = $('row');
     if (row.style.transition !== t) row.style.webkitTransition = row.style.transition = t;
@@ -365,9 +406,9 @@ img.ico{object-fit:contain}
     tileStep = tiles.length > 1 ? tiles[1].offsetLeft - tiles[0].offsetLeft : total;
     maxShift = Math.max(0, total - ROOM);
     var left = total <= ROOM ? Math.round((1920 - total) / 2) : 96;
-    $('bar').style.left = $('bar').style.right = (left - 32) + 'px';
+    $('bar').style.left = $('bar').style.right = (left - PAD) + 'px';
     // Leave room for both a long input name and a 12-hour clock on short rows.
-    var inset = Math.min(560, Math.max(96, left - 20));
+    var inset = Math.min(560, Math.max(96, left - PAD + 12));
     $('caption').style.left = $('clock').style.right = inset + 'px';
     $('caption').style.maxWidth = (1920 - 2 * inset - 230) + 'px';
     caption();
@@ -414,10 +455,12 @@ img.ico{object-fit:contain}
   });
   document.addEventListener('mousemove', function (ev) {
     if (document.body.className.indexOf('on') === -1) return stopEdge();
-    if (ev.clientX >= EDGE && ev.clientX <= 1920 - EDGE) return stopEdge();
+    // The pointer is in screen pixels, 1280 across where the page is drawn at that size.
+    var x = window.innerWidth === 1280 ? ev.clientX * 1.5 : ev.clientX;
+    if (x >= EDGE && x <= 1920 - EDGE) return stopEdge();
     var r = $('bar').getBoundingClientRect();
     var over = ev.clientY >= r.top && ev.clientY <= r.bottom;
-    var dir = !over ? 0 : ev.clientX < EDGE ? -1 : ev.clientX > 1920 - EDGE ? 1 : 0;
+    var dir = !over ? 0 : x < EDGE ? -1 : x > 1920 - EDGE ? 1 : 0;
     if (!dir) return stopEdge();
     edgeDir = dir;
     if (edgeTimer) return;
@@ -427,15 +470,17 @@ img.ico{object-fit:contain}
   // Only the tile left and the tile reached change, so the rest are not styled again.
   // byPointer: the row is not slid under the pointer, which would put another
   // tile beneath it and move the focus on again.
-  // If focus moves again inside the 100 ms scale transition, stop animating
-  // individual tiles. The row still glides and the selected tile stays enlarged.
+  // While focus moves on step after step, as the wheel turned does, tiles are
+  // enlarged at once: growing over 100 ms cost a B8 (webOS 4.4.3) late frames.
+  // The row still glides.
   var lastMove = 0;
   function setFocus(i, byPointer) {
     if (!list.length) return;
     var next = ((i % list.length) + list.length) % list.length;
     if (next === focus && moved) return;
     var at = Date.now();
-    var motion = lastMove && at - lastMove < 100 ? 'fast' : '';
+    var gap = lastMove ? at - lastMove : 1000;
+    var motion = gap < 250 ? 'fast' : '';
     lastMove = at;
     if ($('row').className !== motion) $('row').className = motion;
     var was = tiles[focus];
@@ -445,7 +490,7 @@ img.ico{object-fit:contain}
     if (now && now.className.indexOf(' focus') === -1) now.className += ' focus';
     moved = true;
     clearTimeout(captionTimer);
-    if (motion) captionTimer = setTimeout(caption, 100);
+    if (gap < 100) captionTimer = setTimeout(caption, 100);
     else caption();
     if (!byPointer) scrollTo();
   }
@@ -510,6 +555,8 @@ img.ico{object-fit:contain}
   $('row').addEventListener('click', function () { choose(); });
 
   var CACHE = 'glasshouse.homebar';
+  // From a press until the Bar is drawn: Home pressed again by then goes on to Home as well.
+  var opening = false;
   var moved = false, waiting = 0, now = null, cat = null, labelsOff = false;
   var renderedJson = '', warmed = {}, iconScript = null, iconCallbacks = [], seq = 0;
 
@@ -532,48 +579,113 @@ img.ico{object-fit:contain}
   }
   /*
    * Each kept icon's tone, kept beside the icons: 'lite' for a light symbol
-   * on a clear ground, 'dark' for a dark one, where most of a 24 px copy is
-   * clear and what is not is near white or near black. '' for any other,
-   * such as an icon that fills its square.
+   * on a clear ground, 'dark' for a dark near-neutral one, where most of a
+   * 24 px copy is clear and what is not is near white or near black. Saturated
+   * dark logos (such as Netflix red, Homebrew Channel magenta or Disney+ blue)
+   * stay '' so they are not inverted.
    */
-  var TONE_CACHE = 'glasshouse.homebar.iconTones';
+  var TONE_CACHE = 'glasshouse.homebar.iconTones.v3';
   var iconTone = {};
+  // By address: { tone, lum }, lum the brightness of a logo alone (bareLum), else null.
+  try {
+    window.localStorage.removeItem('glasshouse.homebar.iconTones');
+    window.localStorage.removeItem('glasshouse.homebar.iconTones.v2');
+  } catch (e) {}
   try { iconTone = JSON.parse(window.localStorage.getItem(TONE_CACHE) || '{}') || {}; } catch (e) { iconTone = {}; }
   function saveTones() {
     try { window.localStorage.setItem(TONE_CACHE, JSON.stringify(iconTone)); } catch (e) {}
   }
+  function classifyIconPixels(d) {
+    var clear = 0, n = 0, lum = 0, chroma = 0;
+    for (var i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 128) { clear++; continue; }
+      var r = d[i], gr = d[i + 1], b = d[i + 2];
+      n++;
+      lum += 0.2126 * r + 0.7152 * gr + 0.0722 * b;
+      chroma += Math.max(r, gr, b) - Math.min(r, gr, b);
+    }
+    if (clear < (d.length / 4) * 0.3 || !n) return '';
+    var avgLum = lum / n;
+    if (avgLum > 200) return 'lite';
+    return avgLum < 60 && chroma / n < 30 ? 'dark' : '';
+  }
+  // The brightness, 0 to 1, of an icon that is a logo alone, with no
+  // background of its own; null for any other. As isBareLogo in home.html:
+  // going in from its sides, a third of the way at most, too few lines meet it.
+  function bareLum(d) {
+    var px = 24, met = 0, n = 0, lum = 0;
+    for (var side = 0; side < 4; side++) {
+      for (var line = 0; line < px; line++) {
+        for (var deep = 0; deep < px / 3; deep++) {
+          var along = side % 2 ? px - 1 - deep : deep;
+          var at = side < 2 ? along * px + line : line * px + along;
+          if (d[at * 4 + 3] > 200) { met++; break; }
+        }
+      }
+    }
+    if (met >= px * 3) return null;
+    for (var i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 64) continue;
+      n++;
+      lum += brightness(d[i], d[i + 1], d[i + 2]);
+    }
+    return n ? lum / n : null;
+  }
+  function brightness(r, g, b) { return (0.299 * r + 0.587 * g + 0.114 * b) / 255; }
+  // The colour an app gives, behind a logo alone that stands out from it.
+  function plateOf(a) {
+    var look = iconTone[a.icon];
+    if (!look || look.lum === null || !/^#[0-9a-f]{6}$/.test(a.color || '')) return '';
+    var n = parseInt(a.color.slice(1), 16);
+    return Math.abs(brightness(n >> 16, (n >> 8) & 255, n & 255) - look.lum) > 0.15 ? a.color : '';
+  }
+  function plateStyle(a) {
+    var plate = plateOf(a);
+    return plate ? ' style="background:' + plate + '"' : '';
+  }
+  // A logo on its app's colour is drawn as it is, not inverted.
+  function toneOf(a) {
+    var look = a.icon && iconTone[a.icon];
+    return look && !plateOf(a) ? look.tone : '';
+  }
   function toneIcon(url, data) {
     var img = new Image();
     img.onload = function () {
-      var tone;
+      var look;
       try {
         var c = document.createElement('canvas');
         c.width = c.height = 24;
         var g = c.getContext('2d');
         g.drawImage(img, 0, 0, 24, 24);
-        var d = g.getImageData(0, 0, 24, 24).data, clear = 0, n = 0, lum = 0;
-        for (var i = 0; i < d.length; i += 4) {
-          if (d[i + 3] < 128) { clear++; continue; }
-          n++;
-          lum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
-        }
-        tone = clear < 24 * 24 * 0.3 || !n ? '' : lum / n > 200 ? 'lite' : lum / n < 60 ? 'dark' : '';
+        var d = g.getImageData(0, 0, 24, 24).data;
+        look = { tone: classifyIconPixels(d), lum: bareLum(d) };
       } catch (e) { return; }
-      if (iconTone[url] === tone) return;
-      iconTone[url] = tone;
+      if (JSON.stringify(iconTone[url]) === JSON.stringify(look)) return;
+      iconTone[url] = look;
       saveTones();
-      markTone(url, tone);
+      markTone(url);
     };
     img.src = data;
   }
   // The tiles showing an icon, once its tone is known.
-  function markTone(url, tone) {
+  function markTone(url) {
     for (var k = 0; k < tiles.length; k++) {
       var e = list[+tiles[k].getAttribute('data-i')];
+      if (e && e.kind === 'folder') markFolder(tiles[k], e.apps, url);
       if (!e || e.dev || e.icon !== url) continue;
+      var tone = toneOf(e), ico = tiles[k].querySelector('.ico');
+      if (ico) ico.style.background = plateOf(e);
       var cls = tiles[k].className.replace(/ (lite|dark)\b/g, '');
       if (tone) cls = cls.replace(/^tile/, 'tile ' + tone);
       if (tiles[k].className !== cls) tiles[k].className = cls;
+    }
+  }
+  function markFolder(tile, apps, url) {
+    var icons = tile.querySelectorAll('.fico');
+    for (var k = 0; k < icons.length; k++) {
+      if (apps[k].icon !== url) continue;
+      icons[k].className = 'fico' + (toneOf(apps[k]) === 'dark' ? ' dark' : '');
+      icons[k].style.background = plateOf(apps[k]);
     }
   }
   function keepIcon(url) {
@@ -690,12 +802,20 @@ img.ico{object-fit:contain}
     }
     if (labelsChanged) caption();
   }
+  // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
+  // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
+  function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
   function openWindow() {
     // Where LG's Home stays drawn under the bar (webOS 11), the server says so and the bar covers it.
     if (document.body.className !== 'on') {
+      var shift = careShift();
+      $('bar').style.marginLeft = shift + 'px';
+      $('bar').style.marginRight = -shift + 'px';
+      $('clock').style.marginRight = -shift + 'px';
       getJson(BASE + '/api/home/bar-open', function (j) {
         if (!j) return;
         if (j.lgHomeUnder === true) $('backdrop').className = 'on';
+        if (typeof j.barHome === 'string') keepBarHome(j.barHome);
         applyHour12(j.clockHour12);
         applyShowClock(j.showClock);
       });
@@ -708,12 +828,14 @@ img.ico{object-fit:contain}
       clockTimer = setInterval(tick, 10000);
     }
     document.body.className = 'on';
+    opening = false;
   }
   function hydrateFromCache() {
     try {
       var kept = JSON.parse(window.localStorage.getItem(CACHE) || 'null');
       if (kept && kept.list && kept.list.length) {
         document.documentElement.classList.toggle('blue-grey', kept.blueGrey === true);
+        document.documentElement.classList.toggle('tone-black', kept.black === true);
         document.documentElement.classList.toggle('transparent', kept.transparent === true);
         applyHour12(kept.hour12);
         applyShowClock(kept.showClock !== false);
@@ -727,7 +849,7 @@ img.ico{object-fit:contain}
     return j && j.kind === 'input' && j.behindHome !== true ? j.port : null;
   }
   function saveCache(fresh, port, nextLabelsOff, nextHour12, nextShowClock) {
-    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, blueGrey: document.documentElement.classList.contains('blue-grey'),
+    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, blueGrey: document.documentElement.classList.contains('blue-grey'), black: document.documentElement.classList.contains('tone-black'),
       transparent: document.documentElement.classList.contains('transparent'), labelsOff: nextLabelsOff, hour12: !!nextHour12, showClock: nextShowClock !== false })); } catch (e) {}
   }
 
@@ -738,27 +860,52 @@ img.ico{object-fit:contain}
    * TV's app manager (getForegroundAppInfo is denied it on a B8, webOS 4.4.3).
    */
   var HOME_KEPT = 'glasshouse.homebar.home';
+  var BAR_HOME_KEPT = 'glasshouse.homebar.barhome';
+  function keepBarHome(id) {
+    try { window.localStorage.setItem(BAR_HOME_KEPT, typeof id === 'string' ? id : ''); } catch (e) {}
+  }
+  function keptBarHome() {
+    try { return window.localStorage.getItem(BAR_HOME_KEPT) || ''; } catch (e) { return ''; }
+  }
   function keepHome(c) {
     if (!c) return;
     try { window.localStorage.setItem(HOME_KEPT, c.enabled ? '1' : ''); } catch (e) {}
+    if (typeof c.barHome === 'string') keepBarHome(c.barHome);
   }
   function keptHome() {
     try { return window.localStorage.getItem(HOME_KEPT) === '1'; } catch (e) { return false; }
   }
-  // cb(true) where Glasshouse Home is in front.
-  function overHome(cb) {
+  // Glasshouse Home's id when a Home press opens the Bar beside it: from the key filter
+  // (detail.home) on webOS 4 to 10, or kept from the server on webOS 11's native Home launch.
+  function homeTarget(d) {
+    if (d && d.home) return d.home;
+    return d && d.glasshouse === 'bar' && !d.press ? keptBarHome() : '';
+  }
+  // cb(true) where Glasshouse Home is in front, for its own key (home) only with its rows up, not TV & Radio.
+  function overHome(home, cb) {
     if (!keptHome()) return cb(false);
     var answered = false;
     var done = function (yes) { if (!answered) { answered = true; cb(yes); } };
     // Never held up for long: a press with no answer opens the Bar.
     setTimeout(function () { done(false); }, 500);
-    getJson(BASE + '/api/home/now', function (j) { done(!!(j && j.homeInFront === true)); });
+    getJson(BASE + '/api/home/now', function (j) {
+      if (j && typeof j.barHome === 'string') keepBarHome(j.barHome);
+      done(!!(j && j.homeInFront === true) && !(home && j.homeTv === true));
+    });
   }
   // A press: the Bar opened, unless Glasshouse Home is in front, where it closes unseen.
-  function pressed() {
-    overHome(function (yes) {
+  // home: Glasshouse Home's id where the press was the Home key's, which does
+  // over Home what it does without the Bar: opens it again, out of a folder or the guide.
+  function pressed(home) {
+    var mine = ++seq;
+    opening = true;
+    overHome(home, function (yes) {
+      // Pressed again meanwhile, and gone to Home.
+      if (mine !== seq) return;
       if (!yes) return start();
+      opening = false;
       idleUntilOpened = false;
+      if (home) openHome(home, function () {});
       // Closed unseen, as it should be: nothing to send again or open again.
       if (tellPress) { tell(tellPress); tellPress = 0; }
       tellClosed();
@@ -905,11 +1052,19 @@ img.ico{object-fit:contain}
   document.addEventListener('visibilitychange', visibilityChanged);
   document.addEventListener('webkitvisibilitychange', visibilityChanged);
   var SAME_PRESS_MS = 200;
-  var lastRelaunch = 0;
+  var lastRelaunch = idleUntilOpened ? 0 : Date.now();
   document.addEventListener('webOSRelaunch', function (ev) {
     var detail = (ev && ev.detail) || {};
     if (detail.preload) return;
+    if (detail.close) {
+      // The Home key held, on its way to LG's Home (lib/barpress.js dismiss).
+      seq++;
+      if (opening || document.body.className === 'on') close();
+      return;
+    }
     var at = Date.now();
+    var home = homeTarget(detail);
+    var again = !!home && (detail.press ? detail.press !== seenPress : at - lastRelaunch >= SAME_PRESS_MS);
     if (detail.press) {
       if (detail.press === seenPress) {
         // The same press sent again by the server: taken only where it never
@@ -923,23 +1078,28 @@ img.ico{object-fit:contain}
     } else {
       if (at - lastRelaunch < SAME_PRESS_MS) return;
       var shownFor = visibleSince ? at - visibleSince : 0;
-      if (!idleUntilOpened && !closing && document.body.className === 'on' && shownFor < SECOND_PRESS_MS) {
+      if (!home && !idleUntilOpened && !closing && document.body.className === 'on' && shownFor < SECOND_PRESS_MS) {
         lastRelaunch = at;
         start();
         return;
       }
     }
     lastRelaunch = at;
-    if (idleUntilOpened || closing || document.body.className !== 'on') {
+    if (again && opening) return goHome(home);
+    if (idleUntilOpened || closing || hidden() || document.body.className !== 'on') {
       idleUntilOpened = false;
       visibleSince = visibleSince || at;
-      pressed();
+      var sys = window.webOSSystem || window.PalmSystem;
+      try { if (sys && sys.activate) sys.activate(); } catch (e) {}
+      pressed(home);
+    } else if (home) {
+      goHome(home);
     } else {
       close();
     }
   });
   if (idleUntilOpened) prewarm();
-  else pressed();
+  else pressed(homeTarget(initial));
 })();
 </script>
 </body>

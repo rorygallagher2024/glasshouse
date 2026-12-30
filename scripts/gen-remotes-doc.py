@@ -80,6 +80,10 @@ def render():
                 printed = ', printed as %s' % labels[key] if key in labels else ''
                 w('| %s (`%s`)%s | %s |' % (titles.get(key, key), key, printed, ev))
             w('')
+        if r.get('swappedHolds'):
+            w('Sends press and hold the other way round for: %s.' % ', '.join(
+                '%s (`%s`)' % (titles.get(k, k), k) for k in r['swappedHolds']))
+            w('')
         if r['notes']:
             w(r['notes'])
             w('')
@@ -99,6 +103,8 @@ def render():
     w('* `keys`: the Remote tab key ids (the `KEYS` list in `server/lib/remotekeys.js`) with how sure the fact is.')
     w('* `labels` (optional): the name printed on the remote for a key, where it differs from the Remote tab\'s, such as'
       ' `{"voice": "AI"}`. The Remote tab then shows the key under that name while the remote is selected.')
+    w('* `swappedHolds` (optional): the buttons that send their own key when held and the other when pressed, such as'
+      ' `["guide"]` for a remote whose button sends List pressed and Guide held. Only for keys with a `heldSymbol` in `KEYS`.')
     w('* `complete`: `true` only when the list is every button the remote has. Only a complete list lets the Remote tab'
       ' treat a key as not on that remote.')
     w('* `sources`: which TV and webOS version each fact came from.')

@@ -42,6 +42,7 @@ function setUp(files, Subscription, channel) {
     telemetry: {
       hdmiReceiverMap: function (cb) { cb({ 1: 3, 2: 2, 3: 1, 4: 0 }); },
       getHdmiSignal: telemetry.getHdmiSignal,
+      measuredRate: telemetry.measuredRate,
       readHdmiStatus: function () { throw new Error('reads every receiver'); }
     },
     oled: { detectOled: function (cb) { cb(true); } },
@@ -178,10 +179,6 @@ assert.equal(homePicture.sourceHdr(status, FILES['/proc/lg/hdmi20/port2/pkt']), 
 assert.equal(homePicture.sourceHdr(status.replace('Dolby HDR Info[0]', 'Dolby HDR Info[1]'), pkt), 'dolby_vision');
 assert.equal(homePicture.sourceHdr(status, null), null, 'no pkt file');
 console.log('  ✓ HDR from the receiver: PQ, HLG, none, Dolby Vision');
-
-assert.equal(homePicture.refreshHz(status.replace('cvi_vfreq[2400]', 'cvi_vfreq[2397]'), 23), 23.97);
-assert.equal(homePicture.refreshHz('', 60), 60);
-console.log('  ✓ the rate in hundredths of a hertz, not the rounded Sig rate');
 
 setUp(FILES);
 var signals = [];

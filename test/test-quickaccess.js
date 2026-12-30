@@ -63,6 +63,7 @@ function checked(fn) {
 
 qa.getQuickAccess(checked(function (r) {
   assert.strictEqual(r.supported, true);
+  assert.strictEqual(r.keys[1].channel, '101');
   assert.deepEqual(r.keys.map(function (k) { return k.title; }),
     ['BBC iPlayer', 'Live TV, channel 101', 'Apple TV', 'App not installed', '', '', '', '', 'Self Diagnosis']);
   assert.strictEqual(r.keys[3].installed, false);

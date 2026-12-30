@@ -7,13 +7,18 @@
  * OLED55A19LA, webOS 6.5.3, hw:0,10, Spotify included); PulseAudio's
  * pcm_output monitor stayed silent there. arecord reads it only while
  * someone asks: capture stops IDLE_MS after the last read, and no audio is
- * kept past the window being analysed.
+ * kept past the window being analysed. webOS 4 lists no capture device, and
+ * is read through soundcapture.py instead.
  */
 var fs = require('fs');
+var path = require('path');
 var child_process = require('child_process');
 var children = require('./children');
 var beattrack = require('./beattrack');
 
+var OWN_DEVICE = '/dev/lg/acap0';
+// Set once a TV's driver has refused the calls soundcapture.py knows: not asked again.
+var ownRefused = false;
 var IDLE_MS = 3000;
 var RETRY_MS = 10000;
 
@@ -22,15 +27,17 @@ var opts = {
   now: function () { return Date.now(); },
   launch: children.launch,
   spawn: child_process.spawn,
+  exists: fs.existsSync,
   readPcmList: function () { return fs.readFileSync('/proc/asound/pcm', 'utf8'); },
+  webos: '',
   idleMs: IDLE_MS,
   retryMs: RETRY_MS
 };
 // 48 kHz stereo in, every four frames averaged to 12 kHz mono: enough for
-// the bands below and a quarter of the work.
+// the bands below and a quarter of the work. webOS 4's reader gives the
+// decoder's own rate, 44.1 kHz for most music: about as many frames each.
 var IN_RATE = 48000;
-var DECIMATE = 4;
-var RATE = IN_RATE / DECIMATE;
+var RATE = 12000;
 var FFT_SIZE = 512;
 var HOP = 256;
 var BAND_EDGES_HZ = [30, 80, 160, 320, 640, 1280, 2560, 4200, 6000];
@@ -45,6 +52,15 @@ var SILENT_FRAMES = 47;
 var BEAT_GAP_MS = 250;
 var HIT_GAP_MS = 300;
 var HISTORY = 43;
+// webOS 4's sound comes this long before it is heard (EARLY_S in soundcapture.py).
+var EARLY_MS = 200;
+var PAST_MS = 1000;
+// Frames between two looks at where the music is, kept for later.
+var MUSIC_EVERY = 4;
+// The waveform radio screen's history: a column of WAVE_SAMPLES each 5 ms, kept while it is asked for.
+var WAVE_SAMPLES = 60;
+var WAVE_MS = WAVE_SAMPLES / RATE * 1000;
+var WAVE_KEEP = 600;
 
 var proc = null;
 var idleTimer = null;
@@ -57,6 +73,8 @@ var ringPos = 0;
 var sinceHop = 0;
 var decimAcc = 0;
 var decimCount = 0;
+var decimPhase = 0;
+var inRate = IN_RATE;
 var leftover = null;
 
 var re = new Float64Array(FFT_SIZE);
@@ -85,6 +103,15 @@ var fluxHistory = [];
 var quietFrames = 0;
 var lastBeatAt = 0;
 var lastHitAt = 0;
+var early = 0;
+var past = [];
+var musicIn = 0;
+
+var waveOn = false;
+var waveCols = [];
+var waveMade = 0;
+var waveGain = 0.02;
+var wavePeak = 0, waveCount = 0;
 
 var state = { ok: true, silent: true, level: 0, bands: [0, 0, 0, 0, 0, 0, 0, 0], beats: 0, hits: 0 };
 
@@ -229,10 +256,68 @@ function analyse() {
   state.silent = quietFrames >= SILENT_FRAMES;
   state.level = Math.round(Math.min(1, rms / levelPeak) * 100) / 100;
   state.bands = bands;
+  if (early) keep();
+}
+
+// What was just read, for when it is heard.
+function keep() {
+  var at = audioStartAt + (samplesIn - FFT_SIZE / 2) / RATE * 1000;
+  var before = past[past.length - 1];
+  if (!before || musicIn-- <= 0) musicIn = MUSIC_EVERY - 1;
+  past.push({
+    at: at, silent: state.silent, level: state.level, bands: state.bands, beats: state.beats, hits: state.hits,
+    music: !before || musicIn === MUSIC_EVERY - 1 ? tracker.snapshot(at) : before.music
+  });
+  while (past[0].at < at - PAST_MS) past.shift();
+}
+
+// What is heard now: the last kept at least that long ago. With what is heard next, for a page that draws it.
+function heard(withNext) {
+  var now = opts.now(), i = past.length - 1, next = [];
+  while (i >= 0 && past[i].at + early > now) {
+    var n = past[i--];
+    next.unshift([Math.round(n.at + early), n.silent ? 0 : n.level, n.beats].concat(n.bands));
+  }
+  if (i < 0) {
+    return { ok: state.ok, silent: true, level: 0, bands: [0, 0, 0, 0, 0, 0, 0, 0],
+      beats: past.length ? past[0].beats : state.beats, hits: past.length ? past[0].hits : state.hits, music: { locked: false, confidence: 0 }, next: withNext ? next : undefined };
+  }
+  var p = past[i], music = p.music;
+  if (music.locked) {
+    var later = {};
+    for (var k in music) later[k] = music[k];
+    later.beatAt = Math.round(music.beatAt + early);
+    later.lastDropAt = music.lastDropAt ? Math.round(music.lastDropAt + early) : 0;
+    music = later;
+  }
+  return { ok: state.ok, silent: p.silent, level: p.level, bands: p.bands, beats: p.beats, hits: p.hits, music: music, next: withNext ? next : undefined };
+}
+
+/*
+ * A waveform's history: for each 5 ms the furthest its sound goes from the
+ * middle, against how loud the music is.
+ */
+function startWave() {
+  waveOn = true;
+  waveCols = [];
+  wavePeak = waveCount = 0;
+}
+function waveSample(v) {
+  if (v < 0) v = -v;
+  if (v > wavePeak) wavePeak = v;
+  if (++waveCount < WAVE_SAMPLES) return;
+  // Quick to turn down, and slow to turn up: a quiet part stays smaller than the loud one before it.
+  waveGain = wavePeak > waveGain ? waveGain + (wavePeak - waveGain) * 0.3 : Math.max(waveGain * 0.99986, 0.02);
+  var h = Math.round(Math.min(1, wavePeak / waveGain * 0.85) * 255);
+  waveCols.push((h < 16 ? '0' : '') + h.toString(16));
+  waveMade++;
+  if (waveCols.length > WAVE_KEEP) waveCols.shift();
+  wavePeak = waveCount = 0;
 }
 
 function takeSample(value) {
   samplesIn++;
+  if (waveOn) waveSample(value);
   ring[ringPos] = value;
   ringPos = (ringPos + 1) % FFT_SIZE;
   if (++sinceHop >= HOP) {
@@ -245,18 +330,31 @@ function onData(chunk) {
   var buf = leftover ? Buffer.concat([leftover, chunk]) : chunk;
   var usable = buf.length - (buf.length % 4);
   var now = opts.now();
-  var chunkMs = usable / 4 / IN_RATE * 1000;
-  var bound = now - (samplesIn + (decimCount + usable / 4) / DECIMATE) / RATE * 1000;
+  var chunkMs = usable / 4 / inRate * 1000;
+  var bound = now - (samplesIn / RATE + (decimCount + usable / 4) / inRate) * 1000;
   audioStartAt = audioStartAt === null ? bound : Math.min(audioStartAt + chunkMs * 0.001, bound);
   for (var off = 0; off < usable; off += 4) {
     decimAcc += buf.readInt16LE(off) + buf.readInt16LE(off + 2);
-    if (++decimCount >= DECIMATE) {
-      takeSample(decimAcc / (DECIMATE * 2 * 32768));
+    decimCount++;
+    decimPhase += RATE;
+    if (decimPhase >= inRate) {
+      takeSample(decimAcc / (decimCount * 2 * 32768));
+      decimPhase -= inRate;
       decimAcc = 0;
       decimCount = 0;
     }
   }
   leftover = usable < buf.length ? buf.slice(usable) : null;
+}
+
+// The rate soundcapture.py measured. The clock starts afresh: what came before was timed by another.
+function setRate(rate) {
+  if (!(rate >= 8000) || rate === inRate) return;
+  inRate = rate;
+  samplesIn = 0;
+  waveOn = false;
+  audioStartAt = null;
+  tracker.reset();
 }
 
 // The capture device carrying the mix, from /proc/asound/pcm: LG's "App"
@@ -267,7 +365,8 @@ function onData(chunk) {
 // OLED65C49LA (webOS 25) that first one, hw:0,10, carried both the TV's apps
 // (Spotify) and an HDMI source; an OLED42C24LA (webOS 9.2) lists the same.
 // The other card's capture devices (a microphone, speaker feedback) are
-// never taken.
+// never taken. A webOS 4 TV lists none: its driver's own is read through
+// soundcapture.py (an OLED65B8SLC, webOS 4.4.3).
 function findDevice() {
   var text;
   try { text = opts.readPcmList(); } catch (e) { return null; }
@@ -279,6 +378,7 @@ function findDevice() {
     var n = /^(\d+)-(\d+): lg115x\.\d+ .*: capture \d/.exec(lines[i]);
     if (n && first === null) first = 'hw:' + parseInt(n[1], 10) + ',' + parseInt(n[2], 10);
   }
+  if (first === null && parseInt(opts.webos, 10) === 4 && !ownRefused && opts.exists(OWN_DEVICE)) return OWN_DEVICE;
   return first;
 }
 
@@ -287,6 +387,7 @@ function stop() {
   if (!proc) return;
   var p = proc;
   proc = null;
+  waveOn = false;
   try { p.kill('SIGTERM'); } catch (e) { }
 }
 
@@ -304,30 +405,41 @@ function start() {
     if (proc !== placeholder) return;
     var child;
     try {
-      var run = children.withoutInherited('arecord', ['-q', '-D', device, '-f', 'S16_LE', '-c', '2',
-        '-r', String(IN_RATE), '-t', 'raw']);
+      var run = device === OWN_DEVICE
+        ? children.withoutInherited(opts.exists('/usr/bin/python3') ? 'python3' : 'python', [path.join(__dirname, 'soundcapture.py')])
+        : children.withoutInherited('arecord', ['-q', '-D', device, '-f', 'S16_LE', '-c', '2', '-r', String(IN_RATE), '-t', 'raw']);
       child = opts.spawn(run.cmd, run.args, { stdio: ['ignore', 'pipe', 'pipe'] });
     } catch (e) {
       proc = null;
-      lastError = 'arecord did not start: ' + e.message;
+      lastError = 'the sound reader did not start: ' + e.message;
       failedAt = opts.now();
       return;
     }
     proc = child;
     var errText = '';
+    inRate = IN_RATE;
+    decimAcc = decimCount = decimPhase = 0;
     leftover = null;
     samplesIn = 0;
+    waveOn = false;
     audioStartAt = null;
+    past = [];
+    early = device === OWN_DEVICE ? EARLY_MS : 0;
     tracker.reset();
     child.stdout.on('data', onData);
     child.stdout.on('error', function () { });
-    child.stderr.on('data', function (d) { if (errText.length < 400) errText += d.toString('utf8'); });
+    child.stderr.on('data', function (d) {
+      var said = d.toString('utf8'), rate = /^rate (\d+)$/m.exec(said);
+      if (rate) return setRate(parseInt(rate[1], 10));
+      if (errText.length < 400) errText += said;
+    });
     child.on('error', function (e) { errText = errText || e.message; });
     child.on('exit', function () {
       if (proc !== child) return;
       proc = null;
       lastError = 'capture stopped' + (errText ? ': ' + errText.trim() : '');
       failedAt = opts.now();
+      if (/audio driver refused/.test(errText)) { ownRefused = true; device = null; }
       console.log('audiolevels: ' + lastError);
     });
   });
@@ -336,9 +448,11 @@ function start() {
 /**
  * The latest levels, starting capture when it is not running. Capture stops
  * once nobody has asked for IDLE_MS.
+ * @param {boolean} [withNext] with next, where it is known: what is heard in the coming
+ *   EARLY_MS, as [when, level, beats, each band]
  * @returns {object}
  */
-function read() {
+function read(withNext) {
   if (idleTimer) clearTimeout(idleTimer);
   idleTimer = setTimeout(stop, opts.idleMs);
   if (!proc && (failedAt === 0 || opts.now() - failedAt >= opts.retryMs)) {
@@ -346,6 +460,7 @@ function read() {
     start();
   }
   if (!proc && lastError) return { ok: false, error: lastError, silent: true, level: 0, bands: state.bands, beats: state.beats, hits: state.hits };
+  if (early) return heard(withNext);
   return {
     ok: state.ok,
     silent: state.silent,
@@ -358,8 +473,26 @@ function read() {
 }
 
 /**
+ * The waveform's columns after number since, starting capture as read() does.
+ * @param {number} since
+ * @returns {object} ok, silent, and once there are any: from, the number of the first, at, when
+ *   it is heard, ms, the time each lasts, and cols, how high each is in two hex digits
+ */
+function wave(since) {
+  var now = read();
+  if (!now.ok || !proc) return { ok: now.ok, error: now.error, silent: true };
+  if (!waveOn) startWave();
+  var first = waveMade - waveCols.length, from = since >= first && since <= waveMade ? since : first;
+  if (audioStartAt === null || from === waveMade) return { ok: true, silent: now.silent };
+  // The column being filled began waveCount samples ago.
+  var at = audioStartAt + early + (samplesIn - waveCount) / RATE * 1000 - (waveMade - from) * WAVE_MS;
+  return { ok: true, silent: now.silent, from: from, at: Math.round(at * 10) / 10, ms: WAVE_MS, cols: waveCols.slice(from - first).join('') };
+}
+
+/**
  * Replaces what capture runs with: now, launch (a child start's turn), spawn,
- * readPcmList, idleMs and retryMs. Only the tests need to.
+ * readPcmList, idleMs and retryMs, which only the tests need to, and webos,
+ * the TV's version.
  * @param {object} o
  */
 function init(o) {
@@ -367,6 +500,7 @@ function init(o) {
     if (Object.prototype.hasOwnProperty.call(o, k)) opts[k] = o[k];
   }
   device = null;
+  ownRefused = false;
 }
 
 function available() {
@@ -378,5 +512,6 @@ module.exports = {
   init: init,
   available: available,
   read: read,
+  wave: wave,
   stop: stop
 };

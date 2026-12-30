@@ -31,6 +31,8 @@ var mediaStateFn = function (cb) { cb(null); };
 // TV's media state, which reads stopped while a stream plays there.
 /** @type {function(): boolean} */
 var watchingFn = function () { return false; };
+// Radio playing where the owner lets the screen saver come over it.
+var radioFn = function () { return false; };
 var homeVideoBackgroundFn = function () { return false; };
 var requestSeenAt = 0;
 var ownRequestAt = 0;
@@ -59,6 +61,7 @@ function init(opts) {
   lunaFn = opts.luna;
   mediaStateFn = opts.mediaState || function (cb) { cb(null); };
   watchingFn = opts.watching || function () { return false; };
+  radioFn = opts.radio || function () { return false; };
   homeVideoBackgroundFn = opts.homeVideoBackground || function () { return false; };
   liftedApp = readTrimmed(LIFTED_MARKER) || '';
   recovering = !!liftedApp;
@@ -191,6 +194,8 @@ function appVideoShowing(cb) {
 
 function idleRequestRefused() {
   var generation = powerGeneration;
+  // Its sound reads as playing, as a video's would.
+  if (radioFn()) return lastState === 'Active' ? liftIdle(generation) : undefined;
   mediaStateFn(function (media) {
     var homeVideo = homeVideoBackgroundFn();
     if ((!media && !homeVideo) || (media && media.state === 'playing' && !homeVideo) || watchingFn() || lastState !== 'Active' || generation !== powerGeneration) return;

@@ -100,6 +100,20 @@ assert.notStrictEqual(changed.headers.ETag, etag);
 assert.ok(/two/.test(changed.body));
 console.log('  ✓ a changed page of the same version and size gets a new ETag');
 
+// Node 0.10 cannot keep it between starts: put together at the first request, not at the start.
+var gzipSync = zlib.gzipSync;
+zlib.gzipSync = undefined;
+var pageReads = 0, readFile = fs.readFileSync;
+fs.readFileSync = function (f) { if (/ui\.html$/.test(String(f))) pageReads++; return readFile.apply(fs, arguments); };
+routes.loadUI();
+assert.strictEqual(pageReads, 0, 'not read as the server starts');
+assert.ok(/two/.test(request().body) && request().headers.ETag === changed.headers.ETag);
+assert.strictEqual(pageReads, 1, 'read once');
+fs.readFileSync = readFile;
+if (gzipSync) zlib.gzipSync = gzipSync; else delete zlib.gzipSync;
+routes.loadUI();
+console.log('  ✓ without gzipSync the page is put together at the first request');
+
 // The gzipped page is kept between starts, for the files it was made from.
 if (canGzip) {
   fs.writeFileSync(path.join(dir, 'ui.html'), '<!doctype html>\n<link rel="stylesheet" href="/assets/ui/ui.css">\n' +
@@ -109,6 +123,7 @@ if (canGzip) {
   fs.writeFileSync(path.join(dir, 'ui', 'b.js'), 'var b = "\u00e9t\u00e9";\n');
   routes.init({ stateDir: stateDir });
   routes.loadUI();
+  assert.strictEqual(routes._assetCacheStats().uiBytes, 0, 'ui-page.gz is served from disk instead of pinned in RAM');
   var made = request({ 'accept-encoding': 'gzip' });
   var madeText = zlib.gunzipSync(made.raw).toString('utf8');
   assert.ok(fs.existsSync(path.join(stateDir, 'ui-page.gz')) && fs.existsSync(path.join(stateDir, 'ui-page.json')), 'kept on disk');
@@ -202,7 +217,31 @@ requestAsset('/assets/sample.json', { 'accept-encoding': 'gzip' }, function (tvR
               assert.strictEqual(tinyRes.headers['Content-Encoding'], undefined);
               assert.strictEqual(tinyRes.buf.toString('utf8'), '{"x":1}');
               console.log('  ✓ assets are compressed only when accepted and smaller');
-              console.log('ALL test-ui-etag.js assertions passed!');
+              if (!canGzip) {
+                console.log('ALL test-ui-etag.js assertions passed!');
+                return;
+              }
+              var waitFor = require('./wait-for').waitFor;
+              routes.init({ stateDir: stateDir, assetGzTtlMs: 25 });
+              requestAsset('/assets/sample.json', { 'accept-encoding': 'gzip' }, function (ttlRes) {
+                assert.strictEqual(ttlRes.code, 200);
+                assert.strictEqual(ttlRes.headers['Content-Encoding'], 'gzip');
+                var ttlEtag = ttlRes.headers.ETag;
+                assert.ok(routes._assetCacheStats().gzBytes > 0, 'gzipped asset cached before idle expiry');
+                waitFor(function () { return routes._assetCacheStats().gzBytes === 0; }, function () {
+                  assert.strictEqual(routes._assetCacheStats().entries, 1, 'ETag entry stays cached');
+                  var readsBefore = 0;
+                  var origReadFile = fs.readFile;
+                  fs.readFile = function () { readsBefore++; return origReadFile.apply(fs, arguments); };
+                  requestAsset('/assets/sample.json', { 'if-none-match': ttlEtag, 'accept-encoding': 'gzip' }, function (reval) {
+                    fs.readFile = origReadFile;
+                    assert.strictEqual(reval.code, 304);
+                    assert.strictEqual(readsBefore, 0, 'expired gz keeps ETag for 304 without disk read');
+                    console.log('  ✓ idle gzip asset buffers expire while keeping ETags for 304');
+                    console.log('ALL test-ui-etag.js assertions passed!');
+                  });
+                }, 'idle asset gz expiry', 2000);
+              });
             });
           });
         });

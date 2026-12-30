@@ -500,7 +500,7 @@ test('logs.redact scrubs sensitive network and device data while preserving safe
 
   // Postcodes and coordinates, as a C2's picture report carries them
   assert.strictEqual(
-    logs.redact('pqcontroller NL_PICTURE_PERIODIC_REPORT {"backlight":186,"zip_code":"bt155at","app_id":"com.webos.app.hdmi2"}'),
+    logs.redact('pqcontroller NL_PICTURE_PERIODIC_REPORT {"backlight":186,"zip_code":"sw1a1aa","app_id":"com.webos.app.hdmi2"}'),
     'pqcontroller NL_PICTURE_PERIODIC_REPORT {"backlight":186,"zip_code":"<LOCATION>","app_id":"com.webos.app.hdmi2"}'
   );
   assert.strictEqual(

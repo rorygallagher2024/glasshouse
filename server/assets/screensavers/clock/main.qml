@@ -38,6 +38,7 @@ WebOSWindow {
     Text { id: metric; visible: false; text: "0" }
 
     property string digitFamily: ""
+    property int digitSize: Math.round(248 * unit)
 
     /*
      * Pick a face by measuring it at the size it will actually be drawn.
@@ -49,7 +50,7 @@ WebOSWindow {
      * that is plausible for a digit.
      */
     function chooseDigitFamily(px) {
-        var cands = [misoFace, lgLight, lgRegular, thinFace];
+        var cands = [lgLight, lgRegular, misoFace, thinFace];
         metric.font.pixelSize = px;
         for (var i = 0; i < cands.length; i++) {
             if (cands[i].status !== FontLoader.Ready) continue;
@@ -69,14 +70,9 @@ WebOSWindow {
      * a bright room, and is the reason the position still changes every minute.
      */
     property int level: __TVWEB_LEVEL__
-    property color inkBright: level > 0 ? "#ffffff" : "#a8aeb6"
-    property color inkDim:    level > 0 ? "#c2c8d0" : "#5c6066"
+    property color inkBright: level > 0 ? "#f5f6f7" : "#9fa0a1"
+    property color inkDim:    level > 0 ? "#b4b5b7" : "#757677"
 
-    /*
-     * 12-hour or 24-hour, written in when the screen saver is staged like the
-     * level above. With nothing at all in 24-hour, so the block keeps its
-     * width and the 24-hour clock draws exactly as it always has.
-     */
     property bool hour12: __TVWEB_CLOCK12__
     // The TV's menu language, such as sv_SE: LG's screen saver app keeps en_US.
     property string tvLocale: "__TVWEB_LOCALE__"
@@ -90,8 +86,6 @@ WebOSWindow {
     }
 
     // The option picked: the seconds and the date line, or the time alone.
-    // Hidden items take no room in a Row or Column, so the time alone lays
-    // out as it did before there was a choice.
     property bool withDate: __TVWEB_CHOICE__
 
     function two(n) { return n < 10 ? "0" + n : "" + n }
@@ -107,218 +101,133 @@ WebOSWindow {
         Behavior on x { NumberAnimation { duration: 2600; easing.type: Easing.InOutQuad } }
         Behavior on y { NumberAnimation { duration: 2600; easing.type: Easing.InOutQuad } }
 
-        Column {
+        Item {
             id: stack
-            // Negative: the digits' Text box carries the font's descender, none
-            // of which is drawn, so a plain gap reads as a much larger one.
-            spacing: -Math.round(28 * win.unit)
+            width: timeRow.width
+            height: win.withDate ? dateLine.y + dateLine.height : timeRow.height
 
             Row {
                 id: timeRow
-                spacing: 0
-
-                // One Text per digit, each boxed to the width of a "0", so the
-                // clock does not shift as the time changes - these figures are
-                // proportional, and a "1" is half the width of a "0".
+                // Proportional figures need fixed cells to keep the time still.
                 Text {
                     id: gauge
                     visible: false
                     font.family: win.digitFamily
-                    font.pixelSize: Math.round(232 * win.unit)
+                    font.pixelSize: win.digitSize
                     text: "0"
                 }
-
-                Text {
-                    id: hourTens
-                    width: gauge.width
-                    horizontalAlignment: Text.AlignHCenter
-                    font.family: win.digitFamily
-                    font.pixelSize: Math.round(232 * win.unit)
-                    color: win.inkBright
-                    text: "0"
-                }
-                Text {
-                    id: hourUnits
-                    width: gauge.width
-                    horizontalAlignment: Text.AlignHCenter
-                    font.family: win.digitFamily
-                    font.pixelSize: Math.round(232 * win.unit)
-                    color: win.inkBright
-                    text: "0"
-                }
-                // Drawn rather than set as a ":" so the gap either side and the
-                // pulse are ours to set, whichever face the measuring picks.
                 Item {
-                    id: colon
-                    width: Math.round(74 * win.unit)
+                    property int gap: Math.round(58 * win.unit)
+                    width: gauge.width * 4 + gap
                     height: gauge.height
+                    Repeater {
+                        model: 4
+                        Text {
+                            x: index * gauge.width + (index >= 2 ? parent.gap : 0)
+                            width: gauge.width
+                            horizontalAlignment: Text.AlignHCenter
+                            font.family: win.digitFamily
+                            font.pixelSize: win.digitSize
+                            color: win.inkBright
+                            text: win.timeText.charAt(index)
+                        }
+                    }
+                    Repeater {
+                        model: 2
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: Math.round(parent.height * (index ? 0.60 : 0.37))
+                            width: Math.round(15 * win.unit); height: width; radius: width / 2
+                            color: win.inkDim
+                        }
+                    }
+                }
 
-                    // A second of fade each way, so it reads as a pulse rather
-                    // than a flash.
-                    SequentialAnimation on opacity {
-                        loops: Animation.Infinite
-                        running: true
-                        NumberAnimation { from: 1.0; to: 0.25; duration: 1000; easing.type: Easing.InOutSine }
-                        NumberAnimation { from: 0.25; to: 1.0; duration: 1000; easing.type: Easing.InOutSine }
-                    }
-
-                    Rectangle {
-                        width: Math.round(19 * win.unit)
-                        height: width
-                        radius: width / 2
-                        color: win.inkBright
-                        x: (colon.width - width) / 2
-                        y: Math.round(colon.height * 0.36)
-                    }
-                    Rectangle {
-                        width: Math.round(19 * win.unit)
-                        height: width
-                        radius: width / 2
-                        color: win.inkBright
-                        x: (colon.width - width) / 2
-                        y: Math.round(colon.height * 0.63)
-                    }
-                }
-                Text {
-                    id: minTens
-                    width: gauge.width
-                    horizontalAlignment: Text.AlignHCenter
-                    font.family: win.digitFamily
-                    font.pixelSize: Math.round(232 * win.unit)
-                    color: win.inkBright
-                    text: "0"
-                }
-                Text {
-                    id: minUnits
-                    width: gauge.width
-                    horizontalAlignment: Text.AlignHCenter
-                    font.family: win.digitFamily
-                    font.pixelSize: Math.round(232 * win.unit)
-                    color: win.inkBright
-                    text: "0"
-                }
-                // The same colon again before the seconds. It starts with the
-                // one above, so the two pulse together.
                 Item {
-                    id: colonSec
-                    visible: win.withDate
-                    width: Math.round(74 * win.unit)
+                    visible: win.withDate || win.hour12
+                    width: Math.round(28 * win.unit) + Math.max(seconds.width, merText.width)
                     height: gauge.height
-
-                    SequentialAnimation on opacity {
-                        loops: Animation.Infinite
-                        running: true
-                        NumberAnimation { from: 1.0; to: 0.25; duration: 1000; easing.type: Easing.InOutSine }
-                        NumberAnimation { from: 0.25; to: 1.0; duration: 1000; easing.type: Easing.InOutSine }
-                    }
-
-                    Rectangle {
-                        width: Math.round(19 * win.unit)
-                        height: width
-                        radius: width / 2
-                        color: win.inkBright
-                        x: (colonSec.width - width) / 2
-                        y: Math.round(colonSec.height * 0.36)
-                    }
-                    Rectangle {
-                        width: Math.round(19 * win.unit)
-                        height: width
-                        radius: width / 2
-                        color: win.inkBright
-                        x: (colonSec.width - width) / 2
-                        y: Math.round(colonSec.height * 0.63)
-                    }
-                }
-                Text {
-                    id: secTens
-                    visible: win.withDate
-                    width: gauge.width
-                    horizontalAlignment: Text.AlignHCenter
-                    font.family: win.digitFamily
-                    font.pixelSize: Math.round(232 * win.unit)
-                    color: win.inkBright
-                    text: "0"
-                }
-                Text {
-                    id: secUnits
-                    visible: win.withDate
-                    width: gauge.width
-                    horizontalAlignment: Text.AlignHCenter
-                    font.family: win.digitFamily
-                    font.pixelSize: Math.round(232 * win.unit)
-                    color: win.inkBright
-                    text: "0"
-                }
-                // Wrapped so its own box matches the digits' height: Row places
-                // its children, and the small type wants the digits' baseline.
-                Item {
-                    visible: win.hour12
-                    width: merText.x + merText.width
-                    height: gauge.height
-
                     Text {
                         id: merText
-                        x: Math.round(34 * win.unit)
-                        y: parent.height - height - Math.round(14 * win.unit)
-                        font.family: win.digitFamily
-                        font.pixelSize: Math.round(76 * win.unit)
-                        color: win.inkBright
-                        text: ""
+                        visible: win.hour12
+                        anchors.horizontalCenter: seconds.horizontalCenter
+                        y: win.withDate ? Math.round(parent.height * 0.22) : gauge.baselineOffset - baselineOffset
+                        font.pixelSize: Math.round(36 * win.unit)
+                        font.letterSpacing: 2
+                        color: win.inkDim
+                    }
+                    Row {
+                        id: seconds
+                        visible: win.withDate
+                        anchors.right: parent.right
+                        y: gauge.baselineOffset - secondGauge.baselineOffset
+                        Text {
+                            id: secondGauge
+                            visible: false
+                            text: "0"
+                            font.family: win.digitFamily
+                            font.pixelSize: Math.round(86 * win.unit)
+                        }
+                        Repeater {
+                            model: 2
+                            Text {
+                                width: secondGauge.width
+                                horizontalAlignment: Text.AlignHCenter
+                                font.family: win.digitFamily
+                                font.pixelSize: secondGauge.font.pixelSize
+                                color: win.inkDim
+                                text: win.two(win.shownSecond).charAt(index)
+                            }
+                        }
                     }
                 }
             }
 
-            /*
-             * Day and date beneath the time, in the dimmer ink so the clock
-             * stays the thing read from across a room.
-             *
-             * Left to the platform's own face: the weekday is the TV's own word
-             * for it, in whatever script its language uses. Fit keeps a long
-             * one inside the clock's width rather than clipping it.
-             */
+            Rectangle {
+                id: minute
+                visible: win.withDate
+                width: parent.width
+                height: Math.max(2, Math.round(3 * win.unit))
+                y: gauge.baselineOffset + Math.round(42 * win.unit)
+                color: win.level ? "#303236" : "#202124"
+                Rectangle {
+                    height: parent.height
+                    width: Math.round(parent.width * win.shownSecond / 60)
+                    color: win.inkDim
+                }
+            }
+
+            // Let the platform choose a face with the TV language's glyphs.
             Text {
                 id: dateLine
                 visible: win.withDate
-                width: timeRow.width
-                height: Math.round(90 * win.unit)
+                y: minute.y + Math.round(24 * win.unit)
+                width: parent.width
+                height: Math.round(60 * win.unit)
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
-                font.pixelSize: Math.round(66 * win.unit)
+                font.pixelSize: Math.round(44 * win.unit)
                 fontSizeMode: Text.Fit
-                minimumPixelSize: Math.round(38 * win.unit)
+                minimumPixelSize: Math.round(22 * win.unit)
                 color: win.inkDim
-                text: ""
             }
         }
     }
 
-    property int shownSecond: -1
+    property string timeText: ""
+    property int shownSecond: 0
     property int shownDay: -1
 
-    /*
-     * Called four times a second, and does nothing on most of them: the
-     * seconds are written only when they change, and the date is formatted
-     * only when the day does. Formatting the date and refitting it every
-     * second was enough to lose every other tick on a slower set.
-     */
     function refresh() {
         var now = new Date();
-        var s = now.getSeconds();
-        if (s !== win.shownSecond) {
-            win.shownSecond = s;
-            var hour = now.getHours();
-            if (win.hour12) merText.text = hour < 12 ? "AM" : "PM";
-            var h = win.two(win.hour12 ? (hour % 12) || 12 : hour);
-            var m = win.two(now.getMinutes());
-            var ss = win.two(s);
-            hourTens.text = h.charAt(0);
-            hourUnits.text = h.charAt(1);
-            minTens.text = m.charAt(0);
-            minUnits.text = m.charAt(1);
-            secTens.text = ss.charAt(0);
-            secUnits.text = ss.charAt(1);
-        }
+        var hour = now.getHours();
+        if (win.hour12) merText.text = hour < 12 ? "AM" : "PM";
+        win.timeText = win.two(win.hour12 ? (hour % 12) || 12 : hour) + win.two(now.getMinutes());
+        // Resynchronise at wall-clock boundaries, including after a slow frame.
+        tick.interval = (win.withDate ? 1000 : (60 - now.getSeconds()) * 1000) - now.getMilliseconds();
+        tick.restart();
         if (!win.withDate) return;
+        win.shownSecond = now.getSeconds();
         var day = now.getFullYear() * 1000 + now.getMonth() * 40 + now.getDate();
         if (day !== win.shownDay) {
             win.shownDay = day;
@@ -345,13 +254,11 @@ WebOSWindow {
         block.y = ny;
     }
 
-    // Four checks a second, so every second lands even if a tick is late or
-    // dropped. refresh() writes only what changed.
-    Timer { interval: 250; running: true; repeat: true; onTriggered: win.refresh() }
+    Timer { id: tick; onTriggered: win.refresh() }
     Timer { interval: 60000; running: true; repeat: true; onTriggered: win.move() }
 
     Component.onCompleted: {
-        digitFamily = chooseDigitFamily(Math.round(232 * win.unit));
+        digitFamily = chooseDigitFamily(win.digitSize);
         refresh();
         move();
     }

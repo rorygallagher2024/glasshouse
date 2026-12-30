@@ -52,7 +52,7 @@
  */
 var fs = require('fs');
 var path = require('path');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var BLOCK_SCHEMA = '/etc/palm/schemas/sam/applicationManager.blockSystemApp.schema';
 var SAM_BIN = '/usr/sbin/sam';
 var COUNTRY_LISTS = '/var/preferences/com.webos.applicationManager/blockedAppList';
@@ -379,20 +379,6 @@ function readsList() {
   return samReadsKey;
 }
 
-function rereadApps(ids, makeCheck, cb) {
-  if (!Array.isArray(ids) || !ids.length) return cb(false);
-  var i = 0;
-  (function next() {
-    if (i >= ids.length) return cb(true);
-    var id = ids[i++];
-    var check = makeCheck ? makeCheck(id) : null;
-    rereadApp(id, check, function (ok) {
-      if (!ok) return cb(false);
-      next();
-    });
-  })();
-}
-
 /*
  * Restarts sam, and cb(true) once check(done) says sam has read the apps
  * again. Only for Glasshouse Home on webOS 7 where sam took neither the nudge
@@ -477,7 +463,6 @@ module.exports = {
   canRereadApp: canRereadApp,
   readsList: readsList,
   rereadApp: rereadApp,
-  rereadApps: rereadApps,
   restart: restart,
   hasHdmiSignal: hasHdmiSignal,
   RESUBSCRIBE_HDMI_INPUTS: RESUBSCRIBE_HDMI_INPUTS,

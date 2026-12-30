@@ -1,18 +1,13 @@
 // The readouts, the app launcher and tick(), the 2s telemetry poll that fills them.
 
-/* Level is carried by fill and opacity, never by hue - so "hi" is a state
-   class that brightens the row rather than turning it red. */
 const ROWS = [
-  { k: 'cpu',   label: t('metrics.processor', 'Processor'), warn: 85 },
-  { k: 'mem',   label: t('metrics.memory', 'Memory'),       warn: 90 },
-  { k: 'swap',  label: t('metrics.swap', 'Swap'),           warn: 70 },
-  /* Throughput has no threshold to cross - warn: 101 was the tell. A level
-     hue on it would be a lie, and the fixed blue it used to carry read as
-     level anyway, sitting in a column where every other bar meant exactly
-     that. Its domain shows on the unit instead. */
-  { k: 'net',   label: t('metrics.network', 'Network'),    warn: 101, flat: true }
+  { k: 'cpu', label: t('metrics.processor', 'Processor') },
+  { k: 'mem', label: t('metrics.memory', 'Memory') },
+  // Compressed swap is often full in normal use. Neither it nor network
+  // throughput has a warning threshold.
+  { k: 'swap', label: t('metrics.swap', 'Swap') },
+  { k: 'net', label: t('metrics.network', 'Network') }
 ];
-const FLAT = Object.fromEntries(ROWS.map(r => [r.k, !!r.flat]));
 
 /*
  * The hero stays white through the whole normal operating band, and only takes
@@ -76,11 +71,14 @@ if (typeof document !== 'undefined') {
 
 q('readouts').innerHTML = ROWS.map(r =>
   `<div class="r" id="row-${r.k}">
-     <div><div class="lbl">${r.label}</div><div class="sub" id="sub-${r.k}"></div></div>
-     <div class="track"><b id="bar-${r.k}" style="width:0%"></b></div>
+     <div class="lbl">${r.label}</div>
      <div class="v num" id="val-${r.k}">—</div>
+     <svg id="trend-${r.k}" viewBox="0 0 244 52" preserveAspectRatio="none" aria-hidden="true"></svg>
+     <div class="sub" id="sub-${r.k}"></div>
    </div>`).join('');
 
+// The sound system followed over ARC has not reported its level, so none is shown.
+let volumeUnknown = false;
 let hist = [], lastOk = 0, muted = false, installedApps = [], lastAppId = '', lastMemTotalMb = 0;
 
 const POPULAR_APPS = [
@@ -131,6 +129,40 @@ function renderApps(currentAppId) {
     const isCur = currentAppId && (a.id === currentAppId || a.id === ('com.webos.app.' + currentAppId));
     return `<button id="${btnId}" class="${isCur ? 'on' : ''}" title="${esc(a.title)}" onclick="sendCommand('launchApp','${jsq(a.id)}')">${esc(clean)}</button>`;
   }).join('');
+  renderRemoteApps(sorted, currentAppId);
+}
+
+// Keep the port visible beside a device name. The Apps summary also reads
+// the button's textContent, so the port is a separate visual label.
+function controlSourceButton(id, name, center) {
+  const match = /^hdmi[_-]?(\d+)$/i.exec(id);
+  const port = match && 'HDMI ' + match[1];
+  const named = port && String(name).replace(/\s/g, '').toUpperCase() !== port.replace(' ', '');
+  const label = named ? name + ' · ' + port : name;
+  const icon = match
+    ? '<path d="M2 6.5h20v7l-3 3.5H5l-3-3.5zM6 11h12M8 11v2m4-2v2m4-2v2"/>'
+    : '<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/>';
+  return `<button type="button" id="in_${esc(id)}"${center ? ' class="span-center"' : ''} aria-label="${esc(label)}"
+    onclick="sendCommand('input','${jsq(id)}')"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><span class="lbl" title="${esc(label)}"${named ? ' data-port="' + port + '"' : ''}>${esc(name)}</span></button>`;
+}
+
+// The apps along the foot of the remote. Drawn again only when the list changes, so the icons are not fetched over and over.
+let remoteAppsHtml = '';
+function renderRemoteApps(sorted, currentAppId) {
+  const row = q('rp-apps');
+  if (!row) return;
+  const html = sorted.map(a => {
+    const name = cleanAppTitle(a.title, a.id);
+    return `<button type="button" class="rp-app" data-app="${esc(a.id)}" title="${esc(a.title)}" onclick="sendCommand('launchApp','${jsq(a.id)}')"><span class="rp-app-ico"><b aria-hidden="true">${esc(name.charAt(0))}</b><img src="${esc(api('/api/apps/icon?id=' + encodeURIComponent(a.id)))}" alt="" loading="lazy" onload="this.previousElementSibling.hidden=true" onerror="this.remove()"></span><span class="rp-app-name">${esc(name)}</span></button>`;
+  }).join('');
+  if (html !== remoteAppsHtml) {
+    row.innerHTML = remoteAppsHtml = html;
+    row.hidden = !sorted.length;
+  }
+  row.querySelectorAll('.rp-app').forEach(b => {
+    b.classList.toggle('on', !!currentAppId && (b.dataset.app === currentAppId || b.dataset.app === 'com.webos.app.' + currentAppId));
+    b.disabled = remoteAsleep();
+  });
 }
 
 const SLOTS = 56;
@@ -171,13 +203,60 @@ function trace(vals) {
   q('trace').innerHTML = out;
 }
 
+// Keep the last minute in this browser. A suspended page or a missed poll
+// leaves a gap instead of drawing a trend through a period with no readings.
+const overviewSamples = [];
+function recordOverview(now, cpu, mem, swap, net) {
+  const previous = overviewSamples[overviewSamples.length - 1];
+  if (previous && now < previous.time) overviewSamples.length = 0;
+  while (overviewSamples.length && now - overviewSamples[0].time > 60000) overviewSamples.shift();
+  overviewSamples.push({ time: now, cpu, mem, swap, net });
+  if (overviewSamples.length > 120) overviewSamples.shift();
+}
+
+function overviewTrend(key) {
+  const latest = overviewSamples[overviewSamples.length - 1];
+  if (!latest || !Number.isFinite(latest[key])) return '';
+  // Percentages share the same scale. Network traffic has no known ceiling.
+  const max = key === 'net' ? Math.max(1, ...overviewSamples.map(s => s.net || 0)) : 100;
+  let path = '', area = '', last = null, start, x, y;
+  for (const sample of overviewSamples) {
+    if (!Number.isFinite(sample[key])) {
+      if (last) area += ` L${x} 52H${start}Z`;
+      last = null;
+      continue;
+    }
+    const gap = !last || sample.time - last.time > 6000;
+    if (gap && last) area += ` L${x} 52H${start}Z`;
+    x = Math.round(240 - (latest.time - sample.time) / 250);
+    y = Math.round(49 - 46 * Math.max(0, Math.min(1, sample[key] / max)));
+    if (gap) start = x;
+    const point = (gap ? 'M' : 'L') + x + ' ' + y;
+    path += point;
+    area += point;
+    last = sample;
+  }
+  return `<path d="${area} L240 52H${start}Z" fill="currentColor" opacity=".09"/>
+    <path d="${path}" vector-effect="non-scaling-stroke" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    <circle cx="240" cy="${y}" r="3" fill="currentColor"/>`;
+}
+
+function drawOverview() {
+  if (activeTab !== 'metrics' || metricsSubView !== 'overview') return;
+  for (const { k } of ROWS) {
+    const chart = q('trend-' + k);
+    const html = overviewTrend(k);
+    if (chart.lastDrawing !== html) {
+      chart.innerHTML = html;
+      chart.lastDrawing = html;
+    }
+  }
+}
+
 function row(k, val, pct, sub, warn) {
-  q('val-' + k).innerHTML = val;
-  const bar = q('bar-' + k);
-  bar.style.width = Math.max(0, Math.min(100, pct)) + '%';
-  bar.style.background = FLAT[k] ? 'var(--w60)' : headroom(pct, warn);
+  q('val-' + k).innerHTML = Number.isFinite(pct) ? val : '—';
+  q('trend-' + k).style.color = !warn || !Number.isFinite(pct) ? 'var(--w80)' : headroom(pct, warn);
   q('sub-' + k).textContent = sub || '';
-  q('row-' + k).classList.toggle('hi', pct >= warn);
 }
 
 // For the Game tab, which names inputs as the TV does.
@@ -311,7 +390,7 @@ async function tick() {
     renderKeyboardHint(d);
     glowNoteStats(d);
     const hk = hdmiKey(d);
-    if (lastHdmiKey !== null && hk !== lastHdmiKey && hdmiLoaded) loadHdmi();
+    if (lastHdmiKey !== null && hk !== lastHdmiKey && hdmiViewOpen()) loadHdmi();
     lastHdmiKey = hk;
 
     const model = (d.device && d.device.model) || '';
@@ -331,12 +410,11 @@ async function tick() {
     const ps = d.powerState || {};
     const o = d.oled || {};
     pwStandby = ps.raw === 'Active Standby';
-    if (q('poff')) q('poff').textContent = pwStandby ? t('ctl.powerOn', 'Power on') : t('ctl.powerOff', 'Power off');
     const isComp = (o.comp_status === 'Running');
     const isStandby = !isComp && (ps.systemOn === false || ps.raw === 'Standby' || ps.raw === 'Active Standby');
     const isScreenOff = !isComp && !isStandby && ps.screenOn === false;
     const isOn = !isComp && !isStandby && !isScreenOff && ps.screenOn !== false && (ps.systemOn === true || ps.label === 'On');
-    const stEl = q('state');
+    const stEl = q('state'), srcEl = q('source').closest('.src');
     stEl.classList.toggle('comp', isComp);
     stEl.classList.toggle('standby', isStandby);
     stEl.classList.toggle('off', isScreenOff);
@@ -348,7 +426,7 @@ async function tick() {
       stEl.querySelector('span').textContent = ps.label || '—';
       q('source').textContent = d.display_title || d.app_name || d.app || '—';
     }
-    q('source').parentElement.classList.toggle('dim', ps.screenOn === false && !isComp);
+    srcEl.classList.toggle('dim', ps.screenOn === false && !isComp);
     // In standby the source and picture lines are the last ones seen, not what
     // the TV is doing, so they are labelled as such. With only the screen off
     // it is still playing them.
@@ -357,13 +435,16 @@ async function tick() {
     // started, the headline is the TV's own name.
     const nothingSeen = asleep && q('source').textContent === '—';
     if (nothingSeen) q('source').textContent = deviceName || '—';
-    q('source').parentElement.classList.toggle('last', asleep && !nothingSeen);
-    q('source').parentElement.classList.toggle('blank', nothingSeen);
+    srcEl.classList.toggle('last', asleep && !nothingSeen);
+    srcEl.classList.toggle('blank', nothingSeen);
     const sleepEl = q('hdr-sleep');
     if (sleepEl) {
       const sl = d.sleepTimer && d.sleepTimer !== 'off' ? d.sleepTimer : '';
       sleepEl.hidden = asleep || !sl;
-      if (sl) sleepEl.textContent = t('header.sleep', 'Sleep timer {n} min', { n: sl });
+      if (sl) {
+        sleepEl.title = t('header.sleep', 'Sleep timer {n} min', { n: sl });
+        sleepEl.querySelector('span').textContent = t('ctl.sleep.minutes', '{n} min', { n: sl });
+      }
     }
     const pic = d.picture || {};
 
@@ -385,6 +466,9 @@ async function tick() {
       advPill('quickboot', 'btn_quickboot', qbVal !== undefined ? qbVal : d.quickBoot);
       const btsVal = getLease('btStandby', d.btStandby);
       advPill('btstandby', 'btn_btstandby', btsVal !== undefined ? btsVal : d.btStandby);
+      const usbVal = getLease('usbPower', d.usbPower);
+      renderUsbPower(usbVal !== undefined ? usbVal : d.usbPower);
+      usbPicksTick(d);
       const halVal = getLease('homeAutoLaunch', d.homeAutoLaunch);
       const halNow = halVal !== undefined ? halVal : d.homeAutoLaunch;
       if (typeof halNow === 'boolean' && typeof homeStatus === 'object' && homeStatus && homeStatus.homeAutoLaunch !== halNow) {
@@ -392,13 +476,18 @@ async function tick() {
         const hb = q('home-autolaunch');
         if (hb) updateToggle(hb, { cls: halNow ? 'good' : 'idle', label: halNow ? t('common.on', 'On') : t('common.off', 'Off'), on: halNow });
       }
-      lastArOff = d.alwaysReadyOff;
+      // Before the times below, which are shown by it.
+      const clock12Val = getLease('clockHour12', d.clockHour12);
+      const clock12Now = clock12Val !== undefined ? clock12Val : d.clockHour12;
+      setClock12(clock12Now === true);
+      const pendingStart = getLease('alwaysReadyOffStart', d.alwaysReadyOff?.start);
+      lastArOff = pendingStart ? standbyWindow(parseInt(pendingStart, 10)) : d.alwaysReadyOff;
       const arLeased = getLease('alwaysReady', d.alwaysReady);
       const arVal = arLeased !== undefined ? arLeased : d.alwaysReady;
       advPill('ar', 'btn_ar', arVal);
       const arsVal = getLease('alwaysReadyScreen', d.alwaysReadyScreen);
       advPill('ars', 'btn_ars', arsVal !== undefined ? arsVal : d.alwaysReadyScreen);
-      arOffRow(arVal ? d.alwaysReadyOff : undefined);
+      arOffRow(arVal ? lastArOff : undefined);
       const nrRow = q('row-nightlyrefresh');
       if (nrRow) {
         const nrSupported = typeof d.nightlyRefresh === 'boolean';
@@ -411,15 +500,18 @@ async function tick() {
       powerTimerRows(d.powerTimers);
       const wolVal = getLease('wakeOnLan', d.wakeOnLan);
       advPill('wol', 'btn_wol', wolVal !== undefined ? wolVal : d.wakeOnLan);
-      const clock12Val = getLease('clockHour12', d.clockHour12);
-      const clock12Now = clock12Val !== undefined ? clock12Val : d.clockHour12;
+      renderStandbyPreview();
       advPill('clock12', 'btn_clock12', clock12Now);
       if (typeof clock12Now === 'boolean' && typeof homeStatus === 'object' && homeStatus && homeStatus.clockHour12 !== clock12Now) {
         homeStatus.clockHour12 = clock12Now;
         if (typeof renderHomeColours === 'function') renderHomeColours();
       }
       const logoVal = getLease('lgLogo', d.lgLogo);
-      advPill('lglogo', 'btn_lglogo', logoVal !== undefined ? logoVal : d.lgLogo);
+      // One choice in its place where the TV's own switch-off picture can be changed.
+      const offPicture = d.switchOffPicture;
+      advPill('lglogo', 'btn_lglogo', offPicture ? undefined : logoVal !== undefined ? logoVal : d.lgLogo);
+      q('row-switchoff').hidden = !offPicture;
+      if (offPicture) q('switchoff-sel').value = getLease('switchOffPicture', offPicture) || offPicture;
       const sbVal = getLease('standbyLight', lights.standby);
       advPill('standby', 'lt_standby', sbVal !== undefined ? sbVal : lights.standby);
       const ltLogoVal = getLease('logoLight', lights.logo);
@@ -443,8 +535,10 @@ async function tick() {
       const scanVal = getLease('deviceScans', d.deviceScans);
       advPill('devscans', 'btn_devscans', scanVal !== undefined ? scanVal : d.deviceScans);
       if (q('adv-devices')) q('adv-devices').hidden = d.deviceDetection === undefined && d.deviceScans === undefined && !advLgsDevices;
+      if (typeof syncAdvSubTabs === 'function') syncAdvSubTabs();
       if (q('tl-cur')) {
         q('tl-cur').textContent = st === 'off' ? t('common.off', 'Off') : t('ctl.sleep.minutes', '{n} min', { n: st });
+        if (activeTab === 'settingspanel' && settingsBarChoice) refreshSettingsPreviewTime();
       }
 
       q('ds-cur').textContent = picModeName(pic);
@@ -471,12 +565,13 @@ async function tick() {
     }
     const drBadge = dr ? `<span class="stream-tag ${drClass}">${esc(dr)}</span>` : '';
     const modeName = picModeName(pic);
-    const modeBadge = modeName ? `<span class="stream-mode">${esc(modeName)}</span>` : '';
-    const resStr = d.signal ? esc(d.signal) : '';
+    const modeBadge = modeName ? `<span class="stream-mode stream-pic">${esc(modeName)}</span>` : '';
+    const resStr = d.signal ? `<span class="stream-mode">${esc(d.signal)}</span>` : '';
     lastInputNames = d.inputs || {};
+    if (typeof inputsPortStats === 'function') inputsPortStats(d);
 
-    const primList = [resStr, drBadge, modeBadge].filter(Boolean);
-    q('stream-primary').innerHTML = primList.length ? primList.join('  ') : '&mdash;';
+    const primList = [drBadge, resStr, modeBadge].filter(Boolean);
+    q('stream-primary').innerHTML = primList.length ? primList.join('') : '';
 
     if (typeof hdmiStats === 'function') hdmiStats(d);
     renderHdmiDiag(d.hdmi_diag, d.colorimetry || (d.picture_engine && d.picture_engine.colorimetry) || '');
@@ -518,18 +613,20 @@ async function tick() {
     row('cpu', d.load + '<small>%</small>', d.load, cores, 85);
 
     lastMemTotalMb = d.mem.total ? d.mem.total / 1024 : 0;
-    const mu = d.mem.total ? 100 * (d.mem.total - d.mem.avail) / d.mem.total : 0;
+    const mu = d.mem.total ? 100 * (d.mem.total - d.mem.avail) / d.mem.total : NaN;
+    q('row-mem').hidden = !d.mem.total;
     row('mem', mu.toFixed(0) + '<small>%</small>', mu,
         mb(d.mem.total - d.mem.avail) + ' / ' + mb(d.mem.total) + ' MB', 90);
 
-    const su = d.swap.total ? 100 * (d.swap.total - d.swap.free) / d.swap.total : 0;
+    const su = d.swap.total ? 100 * (d.swap.total - d.swap.free) / d.swap.total : NaN;
+    q('row-swap').hidden = !d.swap.total;
     row('swap', su.toFixed(0) + '<small>%</small>', su,
         mb(d.swap.total - d.swap.free) + ' / ' + mb(d.swap.total) + ' MB' +
-        (d.swap.backing ? ' ' + d.swap.backing : ''), 70);
+        (d.swap.backing ? ' ' + d.swap.backing : ''));
 
     // Wired sets report no wlan0; hide rather than showing a blank signal.
     q('row-net').hidden = !(d.wifi || d.net);
-    const rx = d.net ? (d.net.rx / 1024) : 0, tx = d.net ? (d.net.tx / 1024) : 0;
+    const rx = d.net && Number.isFinite(d.net.rx) ? d.net.rx / 1024 : NaN, tx = d.net ? (d.net.tx / 1024) : 0;
     /* Totals are per-interface and come from whichever link the rate was
        measured on, so a Wi-Fi set reads its own counters, not a dormant eth0. */
     const nt = d.netTotal;
@@ -537,19 +634,32 @@ async function tick() {
     // row() writes the sub-line as textContent, so the SSID goes in unescaped.
     if (d.ssid) netParts.push(d.ssid);
     if (d.wifi && d.wifi.level) netParts.push(d.wifi.level + ' dBm');
+    else if (d.wifiPercent) netParts.push(t('metrics.sys.signalPercent', 'Signal {percent}%', { percent: d.wifiPercent }));
     if (tx > 0) netParts.push(t('metrics.net.up', '{rate} kB/s up', { rate: tx.toFixed(0) }));
     if (nt) netParts.push('↓ ' + bytes(nt.rx) + ' ↑ ' + bytes(nt.tx));
-    row('net', rx.toFixed(0) + '<small>kB/s</small>', Math.min(100, rx / 20),
-        netParts.join('  ·  ') || t('metrics.net.connected', 'Connected'), 101);
+    row('net', rx.toFixed(0) + '<small>kB/s</small>', rx,
+        netParts.join('  ·  ') || t('metrics.net.connected', 'Connected'));
+    recordOverview(lastOk, d.load, mu, su, rx);
+    drawOverview();
 
     // System info: what the TV is, what it runs and how it is connected.
     if (typeof sysinfoStats === 'function') sysinfoStats(d);
 
     /* The ambient sensor is a reading rather than panel wear, so it stays on
        the System tab while the panel figures live with the protections. */
+    if (q('refreshblock')) q('refreshblock').hidden = !d.screen_refresh_hz;
+    if (d.screen_refresh_hz && q('refresh-hz')) q('refresh-hz').textContent = d.screen_refresh_hz;
     const lux = d.lightSensor;
     if (q('luxblock')) q('luxblock').hidden = !lux;
-    if (lux && q('lux')) q('lux').textContent = Math.round(lux.lux);
+    if (lux && q('lux')) {
+      const level = Math.max(0, Math.round(lux.lux));
+      q('lux').textContent = level;
+      // By tenfold steps, as eyes take light, up to a sunlit room's 1000 lux.
+      q('lux-fill').style.width = Math.min(100, Math.log10(level + 1) / 3 * 100).toFixed(0) + '%';
+      q('lux-sub').textContent = (level < 10 ? t('metrics.light.dark', 'Dark') : level < 50 ? t('metrics.light.dim', 'Dim')
+        : level < 200 ? t('metrics.light.moderate', 'Moderate') : t('metrics.light.bright', 'Bright')) +
+        ' \u00b7 ' + t('metrics.light.from', 'approximate, from the TV\u2019s light sensor');
+    }
 
     const st_ = d.appStorage;
     q('appstore-cell').hidden = !st_;
@@ -559,8 +669,10 @@ async function tick() {
     }
     /* Flash wear is independent of panel type, but the counters do not exist
        on webOS 3.x - drop the cells rather than print "unknown" twice. */
-    const wear_ = !(d.capabilities && d.capabilities.emmcWear === false) && !(d.emmc && d.emmc.wear === 'unknown');
+    const wear_ = !(d.capabilities && d.capabilities.emmcWear === false) &&
+      !!(d.emmc && d.emmc.wear && d.emmc.wear !== 'unknown');
     q('flash-row').hidden = !wear_;
+    q('meter-storage').hidden = !st_ && !wear_;
     if (wear_) {
       const wear = (d.emmc && d.emmc.wear) || '';
       q('flash-wear').textContent = wear.replace('-', '–') || '—';
@@ -590,12 +702,15 @@ async function tick() {
     if (!volDragging) {
       // A sound system's own level over ARC (Show the sound system's volume): shown in
       // place of the TV's count, which setting a level would move instead, so it is stepped.
+      // It is null until the sound system reports one: no level is shown then.
+      const followed = d.sound_system_volume !== undefined;
       const system = typeof d.sound_system_volume === 'number' ? d.sound_system_volume : null;
-      const vLeased = system !== null ? undefined : getLease('volume', d.volume);
-      const v = system !== null ? system : vLeased !== undefined ? vLeased : (typeof d.volume === 'number' ? d.volume : 0);
+      volumeUnknown = followed && system === null;
+      const vLeased = followed ? undefined : getLease('volume', d.volume);
+      const v = followed ? system || 0 : vLeased !== undefined ? vLeased : (typeof d.volume === 'number' ? d.volume : 0);
       // The server says how the volume can be changed: set, stepped (a
       // receiver on HDMI ARC/eARC takes only up and down), or not at all.
-      const ctl = system !== null && d.volume_control === 'level' ? 'steps' : d.volume_control || (d.volume === null ? 'none' : 'level');
+      const ctl = followed && d.volume_control === 'level' ? 'steps' : d.volume_control || (d.volume === null ? 'none' : 'level');
       const level = ctl === 'level';
       const settling = Date.now() < volSettleUntil;
       /* On HDMI ARC the slider sets the TV's own level, which a receiver that
@@ -625,13 +740,13 @@ async function tick() {
       if (q('vol-wrap')) q('vol-wrap').classList.toggle('muted', muted);
       const hdrVol = q('hdr-vol'), hdrVolVal = q('hdr-vol-val'), hdrVolFill = q('hdr-vol-fill');
       if (hdrVol && hdrVolVal) {
-        const showHdrVol = !asleep && ctl !== 'none' && (level || muted || system !== null);
+        const showHdrVol = !asleep && ctl !== 'none' && (level || muted || followed);
         hdrVol.hidden = !showHdrVol;
         hdrVol.classList.toggle('muted', muted);
         hdrVol.classList.toggle('can-slide', level && !settling);
         hdrVol.disabled = settling;
         hdrVol.setAttribute('aria-pressed', String(muted));
-        hdrVolVal.textContent = muted ? t('ctl.muted', 'MUTED') : String(v);
+        hdrVolVal.textContent = muted ? t('ctl.muted', 'MUTED') : volumeUnknown ? '—' : String(v);
         if (hdrVolFill) hdrVolFill.style.width = (level || system !== null ? v : 0) + '%';
       }
     }
@@ -639,11 +754,8 @@ async function tick() {
 
     if (d.inputs && !q('inputs').dataset.built) {
       const inKeys = Object.keys(d.inputs);
-      const totalInputs = inKeys.length + 1;
-      const liveTvClass = (totalInputs % 2 !== 0) ? ' class="span-center"' : '';
-      q('inputs').innerHTML = inKeys.map(k =>
-        `<button id="in_${esc(k)}" onclick="sendCommand('input','${jsq(k)}')"><span class="lbl" title="${esc(d.inputs[k])}">${esc(d.inputs[k])}</span></button>`).join('') +
-        `<button id="in_livetv"${liveTvClass} onclick="sendCommand('input','livetv')"><span class="lbl" title="${esc(t('ctl.liveTv', 'Live TV'))}">${esc(t('ctl.liveTv', 'Live TV'))}</span></button>`;
+      q('inputs').innerHTML = inKeys.map(k => controlSourceButton(k, d.inputs[k], false)).join('') +
+        controlSourceButton('livetv', t('ctl.liveTv', 'Live TV'), inKeys.length % 2 === 0);
       q('inputs').dataset.built = '1';
     }
 
@@ -673,6 +785,7 @@ async function tick() {
       for (let b of inBtns) {
         const isCur = b.id === 'in_' + activeApp;
         b.classList.toggle('on', isCur);
+        if (b.getAttribute('aria-pressed') !== String(isCur)) b.setAttribute('aria-pressed', String(isCur));
         if (isCur) {
           if (q('currapp-lbl')) q('currapp-lbl').textContent = b.textContent;
           foundInBtn = true;
@@ -687,6 +800,7 @@ async function tick() {
       const inBtns = q('inputs') ? q('inputs').querySelectorAll('button') : [];
       for (let b of inBtns) {
         b.classList.toggle('on', false);
+        b.setAttribute('aria-pressed', 'false');
       }
     }
 

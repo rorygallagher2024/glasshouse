@@ -6,29 +6,37 @@ Glasshouse aims to give owners more control over how their TV works and make eve
 
 Keeping Glasshouse lightweight matters more than completing this list. A shortcut that saves a second on one TV may cost another TV enough memory to reload a streaming app. Sometimes the best answer is a smaller change to an existing feature, an optional add-on or leaving things as they are.
 
-**Thinking of contributing?** A roadmap entry doesn't guarantee that a pull request will be accepted. Before investing time in a substantial change, please discuss the approach and scope in an existing issue or [open a new one](https://github.com/rorygallagher2024/glasshouse/issues/new). Each proposal is reviewed on its own merits, including its impact on owners who won't use it. See the [contributing guide](CONTRIBUTING.md).
+**Thinking of contributing?** For a new feature or large change, [open an issue](https://github.com/rorygallagher2024/glasshouse/issues/new) or start a discussion and wait for maintainer feedback on the scope and approach. A roadmap entry doesn't guarantee a merge. See [What belongs in Glasshouse?](CONTRIBUTING.md#what-belongs-in-glasshouse).
 
-## Where to start
+## Current priorities
 
-* **Smoother controls.** Start with Glasshouse Settings and the Input Bar. Try moving the highlight without rebuilding the settings list. Compare sustained scrolling with Glasshouse Bar on older TVs.
-* **Switch between apps and inputs.** Start with a [Back to… tile](https://github.com/rorygallagher2024/glasshouse/issues/1829) that names the previous destination. Explore a remote shortcut to jump straight back and a recent apps, inputs and IPTV channels list that works with any launcher.
-* **Personalise Glasshouse Settings.** Let owners choose and order the controls they use most. Explore shortcuts that depend on what's playing, such as motion controls during a film or signal information while gaming.
+The emphasis is on making everyday tasks faster and more reliable, keeping Glasshouse lightweight and supporting older TVs. Improvements to existing features are particularly welcome.
 
-## Startup and efficiency
+### Performance and efficiency
 
-* **Make Home usable earlier.** After a [cold boot](https://github.com/rorygallagher2024/glasshouse/issues/2353), could a saved list of apps and inputs accept remote commands while the server starts? Check which TVs can launch a selection safely at that point.
-* **Keep frequently used controls ready.** Measure the memory cost of preloading Home and each bar. Find out when releasing a rarely used view helps a streaming app stay in memory.
-* **Reduce background work.** Look for polling, timers, animations and disk writes that can stop while watching HDMI, streaming, playing IPTV or in Active Standby.
-* **Speed up input changes.** Remove redundant queries and intermediate screens. Measure the delay before Glasshouse requests the switch separately from the wait for the first picture.
+* **Keep streaming apps in memory.** Measure how much memory Glasshouse uses at startup and after opening the dashboard. Check whether [streaming apps keep their place](development/performance.md#streaming-app-retention) after a visit to Home.
+* **Speed up input changes behind a receiver.** Home already [opens other inputs without checking them first](development/performance.md#opening-an-input-from-home). Find a safe way to do the same where several devices share one input.
+* **Make Home usable earlier.** After a [cold boot](https://github.com/rorygallagher2024/glasshouse/issues/2353), a list of apps and inputs works before the server on webOS 2 to 6 and with **Start on Glasshouse Home**. Find a safe way to offer it on webOS 7 and later without that option.
+* **Reduce background work.** [Little is left to cut](development/performance.md#what-glasshouse-does-while-you-watch) while watching HDMI. Look at IPTV and Active Standby in the same way.
 
-## More of the everyday TV experience
+### Reliability and compatibility
 
 * **Consistent startup and app exits.** Investigate where LG Home appears unexpectedly on wake, after closing an app or when a device disconnects. Return to the owner's chosen launcher or input where possible.
-* **Notifications.** Explore [consistent styling](https://github.com/rorygallagher2024/glasshouse/issues/1635), history and quiet hours for LG and Home Assistant messages. Keep important safety and panel care warnings visible.
-* **One programme guide.** Explore browsing tuner channels, IPTV and radio together, with shared favourites, channel controls and programme information.
-* **Local search.** Find an app, input, channel, programme or setting from any launcher. Start with information already on the TV.
-* **HDMI devices and gaming.** Make connected devices easier to identify and switch between, including [devices behind a receiver](https://github.com/rorygallagher2024/glasshouse/issues/1420). Explore a compact game bar for signal details and commonly used game settings.
-* **Picture and sound profiles.** Recall a group of settings with one button, or apply it when opening a particular app or input. A late-night profile might lower panel brightness and switch to headphones.
+* **Catch regressions on older TVs.** Expand automated tests with examples from more webOS versions, including the TV app's layout and remote navigation on older browsers.
+
+### Everyday usability
+
+* **Simplify first use.** Help owners get from [installation](install.md) to their first task, such as choosing a Home screen or blocking ads. Look for settings that could be combined or replaced with sensible defaults.
+* **Local search.** [Search on Home](dashboard/home/rows.md#search) finds films, series, and IPTV channels and programmes. Add apps, inputs and settings, and make it work from any launcher. Start with information already on the TV.
+
+### Owner control
+
+* **Devices behind a receiver.** Each has its own tile on Home and the input bar. Explore [grouping them by HDMI port](https://github.com/rorygallagher2024/glasshouse/issues/1420) on the input bar.
+* **More from profiles.** Picture profiles can be applied by hand, at a time of day or from Home Assistant. Explore adding sound, such as headphones late at night, and applying a profile when a particular app or input opens.
+
+### Extensibility
+
+* **Help specialised features live independently.** Where several [add-ons](development/WRITING-ADDONS.md) need the same TV capability, explore a small, reusable API extension.
 
 ## How to tell whether a change helps
 

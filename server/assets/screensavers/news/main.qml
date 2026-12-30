@@ -40,7 +40,7 @@ WebOSWindow {
     // The first face whose "0" comes out a plausible digit width at this size:
     // Museo Sans lays digits out far too wide at clock sizes on a B8.
     function chooseDigitFamily(px) {
-        var cands = [misoFace, lgLight, lgRegular, thinFace];
+        var cands = [lgLight, lgRegular, misoFace, thinFace];
         metric.font.pixelSize = px;
         for (var i = 0; i < cands.length; i++) {
             if (cands[i].status !== FontLoader.Ready) continue;
@@ -53,8 +53,8 @@ WebOSWindow {
     property real unit: win.height / 1080
 
     property int level: __TVWEB_LEVEL__
-    property color inkBright: level > 0 ? "#ffffff" : "#a8aeb6"
-    property color inkDim:    level > 0 ? "#aab0b8" : "#5c6066"
+    property color inkBright: level > 0 ? "#f5f6f7" : "#9fa0a1"
+    property color inkDim:    level > 0 ? "#b4b5b7" : "#757677"
 
     property bool hour12: __TVWEB_CLOCK12__
     property string tvLocale: "__TVWEB_LOCALE__"
@@ -78,8 +78,8 @@ WebOSWindow {
     // strip shows them unless set to running: 0 runs them right to left.
     property int flipMs: 8000
     // The headlines' size, and the smallest one too long for its line is shown at.
-    property int tickerPx: Math.round(42 * win.unit)
-    property int tickerMinPx: Math.round(30 * win.unit)
+    property int tickerPx: Math.round(48 * win.unit)
+    property int tickerMinPx: Math.round(34 * win.unit)
     property var flipPart: []
     property int flipAt: 0
     property bool flipShown: false
@@ -152,6 +152,7 @@ WebOSWindow {
             win.nextFlip();
             return;
         }
+        sourceLine.text = "";
         ticker.elide = Text.ElideNone;
         ticker.font.pixelSize = win.tickerPx;
         ticker.wrapMode = Text.NoWrap;
@@ -190,60 +191,100 @@ WebOSWindow {
             win.flipShown = false;
             ticker.opacity = 0;
             flipTimer.interval = 400;
-            flipTimer.start();
+            flipTimer.restart();
             return;
         }
         if (win.flipAt >= win.flipPart.length) { win.startRun(); return; }
-        win.fitHeadline(win.runOf([win.flipPart[win.flipAt]]));
+        var story = win.flipPart[win.flipAt];
+        sourceLine.text = story.source || "";
+        win.fitHeadline(win.escaped(story.title || ""));
         win.flipAt = win.flipAt + 1;
         ticker.opacity = 1;
         win.flipShown = true;
         flipTimer.interval = 400 + win.flipMs;
-        flipTimer.start();
+        flipTimer.restart();
     }
 
     Timer { id: flipTimer; repeat: false; onTriggered: win.nextFlip() }
 
+    property string timeText: ""
+    property int digitSize: 222
+
     Item {
         id: block
-
-        width: stack.width
-        height: stack.height
-
+        width: win.withClock ? 1200 : 900
+        height: dateLine.y + dateLine.height + (noteLine.visible ? 84 : 0)
         Behavior on x { NumberAnimation { duration: 2600; easing.type: Easing.InOutQuad } }
         Behavior on y { NumberAnimation { duration: 2600; easing.type: Easing.InOutQuad } }
 
-        Column {
-            id: stack
-            spacing: Math.round(10 * win.unit)
-
+        Item {
+            id: timeRow
+            anchors.horizontalCenter: parent.horizontalCenter
+            property int gap: 52
+            width: gauge.width * 4 + gap + (win.hour12 ? merText.width + 24 : 0)
+            height: gauge.height
             Text {
-                id: timeText
-                width: Math.round(900 * win.unit)
-                horizontalAlignment: Text.AlignHCenter
+                id: gauge
+                visible: false
                 font.family: win.digitFamily
-                font.pixelSize: Math.round(190 * win.unit)
-                color: win.inkBright
-                text: ""
+                font.pixelSize: win.digitSize
+                text: "0"
             }
-
+            Repeater {
+                model: 4
+                Text {
+                    x: index * gauge.width + (index >= 2 ? timeRow.gap : 0)
+                    width: gauge.width
+                    horizontalAlignment: Text.AlignHCenter
+                    font.family: win.digitFamily
+                    font.pixelSize: win.digitSize
+                    color: win.inkBright
+                    text: win.timeText.charAt(index)
+                }
+            }
+            Repeater {
+                model: 2
+                Rectangle {
+                    x: Math.round(2 * gauge.width + (timeRow.gap - width) / 2)
+                    y: Math.round(parent.height * (index ? 0.60 : 0.37))
+                    width: 14; height: width; radius: 7
+                    color: win.inkDim
+                }
+            }
             Text {
-                id: dateLine
-                width: timeText.width
-                horizontalAlignment: Text.AlignHCenter
-                font.pixelSize: Math.round(52 * win.unit)
+                id: merText
+                visible: win.hour12
+                anchors.right: parent.right
+                y: gauge.baselineOffset - baselineOffset
+                font.pixelSize: 36
                 color: win.inkDim
-                text: ""
             }
+        }
+        Text {
+            id: dateLine
+            y: gauge.baselineOffset + 34
+            width: parent.width
+            height: 60
+            horizontalAlignment: Text.AlignHCenter
+            font.pixelSize: 44
+            fontSizeMode: Text.Fit
+            minimumPixelSize: 24
+            color: win.inkDim
+        }
 
-            Text {
-                width: timeText.width
-                horizontalAlignment: Text.AlignHCenter
-                font.pixelSize: Math.round(36 * win.unit)
-                color: win.inkDim
-                visible: win.note !== "" && ticker.text === ""
-                text: win.note
-            }
+        Text {
+            id: noteLine
+            y: dateLine.y + dateLine.height + 12
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            font.pixelSize: 34
+            color: win.inkDim
+            visible: win.note !== "" && ticker.text === ""
+            text: win.note
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
         }
     }
 
@@ -254,16 +295,49 @@ WebOSWindow {
         id: strip
         x: win.withClock ? Math.max(0, Math.min(win.width - width, block.x + (block.width - width) / 2)) : 0
         width: win.withClock ? Math.round(1200 * win.unit) : win.width
-        // Room for two lines of the smallest size; one line sits at its middle.
-        height: Math.round(104 * win.unit)
+        // Reserve two lines and a source so changing stories never shifts the clock.
+        height: 192
         y: win.height - height - Math.round(43 * win.unit)
         clip: true
 
         Behavior on y { NumberAnimation { duration: 2600; easing.type: Easing.InOutQuad } }
 
+        Item {
+            id: byline
+            x: ticker.x
+            y: 16
+            width: ticker.width
+            height: 38
+            opacity: ticker.opacity
+            visible: sourceLine.text !== ""
+            Text {
+                id: sourceLine
+                width: Math.min(implicitWidth, parent.width - 144)
+                x: ticker.horizontalAlignment === Text.AlignHCenter ? (parent.width-width)/2
+                   : ticker.horizontalAlignment === Text.AlignRight ? parent.width-width : 0
+                font.pixelSize: 30
+                font.letterSpacing: 1.5
+                color: win.inkDim
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                maximumLineCount: 1
+            }
+            Repeater {
+                model: 2
+                Rectangle {
+                    visible: index ? ticker.horizontalAlignment !== Text.AlignRight : ticker.horizontalAlignment !== Text.AlignLeft
+                    x: index ? sourceLine.x + sourceLine.width + 20 : sourceLine.x - 72
+                    y: 18
+                    width: 52
+                    height: 2
+                    color: win.inkDim
+                    opacity: 0.55
+                }
+            }
+        }
         Text {
             id: ticker
-            anchors.verticalCenter: parent.verticalCenter
+            y: byline.visible ? 66 : (parent.height - height) / 2
             textFormat: Text.StyledText
             font.pixelSize: win.tickerPx
             color: win.inkBright
@@ -281,23 +355,14 @@ WebOSWindow {
         }
     }
 
-    property int shownMinute: -1
-    property int shownDay: -1
-
     function refresh() {
         var now = new Date();
-        var minute = now.getHours() * 60 + now.getMinutes();
-        if (minute !== win.shownMinute) {
-            win.shownMinute = minute;
-            var hour = now.getHours();
-            var h = win.hour12 ? "" + ((hour % 12) || 12) : win.two(hour);
-            timeText.text = h + ":" + win.two(now.getMinutes()) + (win.hour12 ? (hour < 12 ? " AM" : " PM") : "");
-        }
-        var day = now.getFullYear() * 1000 + now.getMonth() * 40 + now.getDate();
-        if (day !== win.shownDay) {
-            win.shownDay = day;
-            dateLine.text = win.dateText(now);
-        }
+        var hour = now.getHours();
+        if (win.hour12) merText.text = hour < 12 ? "AM" : "PM";
+        win.timeText = win.two(win.hour12 ? (hour % 12) || 12 : hour) + win.two(now.getMinutes());
+        dateLine.text = win.dateText(now);
+        tick.interval = (60 - now.getSeconds()) * 1000 - now.getMilliseconds();
+        tick.restart();
     }
 
     // The clock somewhere new every minute, above the strip, never touching
@@ -306,8 +371,8 @@ WebOSWindow {
         var margin = Math.round(40 * win.unit);
         var spanX = Math.max(0, win.width - block.width - margin * 2);
         if (win.withClock) {
-            // The strip is taller than a line by 34: its one line stays 20 under the clock.
-            var gap = Math.round(3 * win.unit);
+
+            var gap = 32;
             var spanUnder = Math.max(0, win.height - block.height - gap - strip.height - margin * 2);
             // From the new place, not block.y, which its Behavior is still moving.
             var underY = margin + Math.random() * spanUnder;
@@ -316,17 +381,17 @@ WebOSWindow {
             strip.y = underY + block.height + gap;
             return;
         }
-        var spanY = Math.max(0, strip.y - block.height - margin * 2);
+        var spanY = Math.max(0, win.height - strip.height - 63 - block.height - margin * 2);
         block.x = margin + Math.random() * spanX;
         block.y = margin + Math.random() * spanY;
         strip.y = win.height - strip.height - Math.round((23 + Math.random() * 40) * win.unit);
     }
 
-    Timer { interval: 1000; running: true; repeat: true; onTriggered: win.refresh() }
+    Timer { id: tick; onTriggered: win.refresh() }
     Timer { interval: 60000; running: true; repeat: true; onTriggered: { win.move(); win.fetchNews(); } }
 
     Component.onCompleted: {
-        digitFamily = chooseDigitFamily(Math.round(190 * win.unit));
+        digitFamily = chooseDigitFamily(win.digitSize);
         refresh();
         move();
         fetchNews();

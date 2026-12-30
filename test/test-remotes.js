@@ -53,6 +53,9 @@ all.forEach(function (r) {
     assert.ok(keyNames.indexOf(key) !== -1, r.id + ': ' + key + ' is not a key the Remote tab can set');
     assert.ok(EVIDENCE.indexOf(r.keys[key]) !== -1, r.id + ': ' + key + ' has evidence ' + r.keys[key]);
   });
+  (r.swappedHolds || []).forEach(function (key) {
+    assert.ok(remotes.hasKey(r, key), r.id + ': swappedHolds names ' + key + ', which it does not list');
+  });
   if (r.complete) assert.ok(remotes.keysOf(r).length > 0, r.id + ' is complete with no keys');
   Object.keys(r.labels || {}).forEach(function (key) {
     assert.ok(remotes.hasKey(r, key), r.id + ': a label for ' + key + ', which it does not list');
@@ -68,6 +71,9 @@ all.forEach(function (r) {
   assert.ok(/\.png$/.test(remotes.imageFile(r)));
 });
 console.log('  ✓ every picture named exists, and a remote without one shows the generic outline');
+
+assert.deepEqual(remotes.keysOffRemotes([remotes.find('LGE MR18')], ['stb', 'programlist', 'guide']), [],
+  'the MR18 has separate STB Power, List and Guide buttons');
 
 // 4. A name the TV reports finds its remote
 assert.strictEqual(remotes.find('LGE MR25GA').id, 'MR25GA');

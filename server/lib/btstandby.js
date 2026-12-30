@@ -16,7 +16,7 @@
  */
 var fs = require('fs');
 var path = require('path');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 
 var UNITS = ['webos-bluetooth-service', 'asc'];
 var STATE_FILE = 'bt-standby.json';

@@ -19,8 +19,9 @@ function retries(done) {
     (function () { var d = path.join(os.tmpdir(), 'fetch-ip-' + process.pid); fs.mkdirSync(d); return d; })();
   var log = path.join(dir, 'log');
   var cfg = {};
-  function install(name, body) {
-    fs.writeFileSync(path.join(dir, name), '#!/bin/sh\necho "$*" >> "' + log + '"\n' + body);
+  function install(name, body, busybox) {
+    fs.writeFileSync(path.join(dir, name), '#!/bin/sh\n[ "$1" = "--version" ] && { echo "' + (busybox ? 'BusyBox v1.24.1' : 'GNU Wget 1.21') + '"; exit 0; }\n' +
+      'echo "$*" >> "' + log + '"\n' + body);
     fs.chmodSync(path.join(dir, name), parseInt('755', 8));
   }
   // The family flag of each call, '' for none.
@@ -84,7 +85,7 @@ function retries(done) {
               var lines = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n') : [];
               assert.strictEqual(lines.length, 2, 'tried once with the TV\'s roots and once with Glasshouse\'s, and wget never');
               assert.strictEqual(lines[0].indexOf('--cacert'), -1);
-              assert.ok(/--cacert \S*ca-roots\.pem/.test(lines[1]), 'the retry names Glasshouse\'s roots: ' + lines[1]);
+              assert.ok(lines[1].indexOf('--cacert ' + path.join(__dirname, '../server/lib/ca-roots.pem') + ' ') !== -1, 'the retry names Glasshouse\'s roots: ' + lines[1]);
               assert.deepEqual(calls(), ['', ''], 'not retried across address families');
               console.log('  ✓ a certificate failure (60) is tried once more with Glasshouse\'s roots, then fails without other clients');
 
@@ -159,6 +160,24 @@ function retries(done) {
   }
 
   function wgetCase() {
+    // curl's handshake is cut, and BusyBox's wget would take any certificate: it is asked only over http.
+    reset();
+    init();
+    install('curl', 'echo "curl: (35) SSL connect error" >&2\nexit 35\n');
+    install('wget', 'echo \'{"ok":2}\'\nexit 0\n', true);
+    fetch.getJson('https://example.org/a.json', function (err) {
+      assert.ok(err && /curl/.test(err.message), 'the error is curl\'s: ' + (err && err.message));
+      assert.strictEqual(calls().length, 1, 'BusyBox\'s wget is not asked over https');
+      fetch.probeFetch('http://example.org/a.json', null, function (err2) {
+        assert.ifError(err2);
+        console.log('  ✓ BusyBox\'s wget is not used for https');
+        gnuCase();
+      });
+    });
+  }
+
+  function gnuCase() {
+    init();
     // busybox wget has no -4 or -6, so it gets one attempt.
     fs.unlinkSync(path.join(dir, 'curl'));
     reset();

@@ -71,16 +71,29 @@ function search(name, lang, cb) {
   });
 }
 
-// The weather now at a place, as { condition, temp, unit }.
+function firstNumber(list) {
+  var n = Array.isArray(list) ? list[0] : null;
+  return typeof n === 'number' && isFinite(n) ? n : null;
+}
+
+/*
+ * The weather now at a place, as { condition, temp, unit, high, low, rain }:
+ * high and low are today's there, rain today's highest chance of it in
+ * percent, each null where the reply has none.
+ */
 function current(place, cb) {
   var f = fahrenheit(place);
   var url = FORECAST_URL + '?latitude=' + place.lat + '&longitude=' + place.lon +
-    '&current=temperature_2m,weather_code,is_day&timezone=auto' + (f ? '&temperature_unit=fahrenheit' : '');
+    '&current=temperature_2m,weather_code,is_day' +
+    '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=1&timezone=auto' + (f ? '&temperature_unit=fahrenheit' : '');
   getJson(url, function (err, doc) {
     if (err) return cb(err);
     var now = doc && doc.current;
     if (!now || typeof now.temperature_2m !== 'number') return cb(new Error('no current weather in the reply'));
-    cb(null, { condition: condition(now.weather_code, now.is_day !== 0), temp: now.temperature_2m, unit: f ? 'F' : 'C' });
+    var day = doc.daily || {};
+    cb(null, { condition: condition(now.weather_code, now.is_day !== 0), temp: now.temperature_2m, unit: f ? 'F' : 'C',
+               high: firstNumber(day.temperature_2m_max), low: firstNumber(day.temperature_2m_min),
+               rain: firstNumber(day.precipitation_probability_max) });
   });
 }
 

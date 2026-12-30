@@ -182,6 +182,23 @@ function checkGallery() {
     assert.strictEqual(ui.revoked.length, 3, 'a failed PNG releases its URL');
   });
 }
+function checkNavigation() {
+  var ui = createUI();
+  return load(ui).then(function () {
+    loaded(ui);
+    var before = ui.requests.length;
+    ui.context.openScreenshotViewer(button(ui, 'view'));
+    assert.strictEqual(ui.q('screenshot-nav').hidden, false);
+    ui.listeners.keydown({ key: 'ArrowLeft', preventDefault: function () {} });
+    assert.strictEqual(ui.q('screenshot-viewer-image').src, ui.images[1].src);
+    assert.strictEqual(ui.q('screenshot-position').textContent, '2 / 2');
+    ui.listeners.keydown({ key: 'ArrowRight', preventDefault: function () {} });
+    assert.strictEqual(ui.q('screenshot-viewer-image').src, ui.images[0].src);
+    assert.strictEqual(ui.requests.length, before, 'navigation uses loaded images');
+    ui.context.closeScreenshotViewer();
+  });
+}
+
 function checkViewer() {
   var ui = createUI(), preview, image, before, renderCount, resolveList, loading, listReply;
   ui.listed = [ui.listed[0]];
@@ -379,7 +396,13 @@ function checkSwitch() {
     assert.strictEqual(ui.q('screenshots-body').hidden, true);
     assert.strictEqual(ui.q('btn_screenshots').textContent, 'Off');
     assert.strictEqual(ui.images.length, 0);
-    ui.enabled = true; ui.here = false;
+    assert.strictEqual(ui.q('screenshots-nothere').hidden, true);
+    ui.here = false;
+    return load(ui);
+  }).then(function () {
+    assert.strictEqual(ui.q('screenshots-nothere').hidden, false, 'access explained before enabling capture');
+    assert.strictEqual(ui.images.length, 0);
+    ui.enabled = true;
     return load(ui);
   }).then(function () {
     assert.strictEqual(ui.q('screenshots-body').hidden, true);
@@ -389,6 +412,7 @@ function checkSwitch() {
     ui.here = true;
     return load(ui);
   }).then(function () {
+    assert.strictEqual(ui.q('screenshots-nothere').hidden, true, 'authorised gallery replaces the lock');
     assert.strictEqual(switchButton.textContent, 'On');
     var done = toggle();
     assert.deepEqual(ui.writes[0].body, { action: 'enable', on: false }, 'one press switches off');
@@ -420,6 +444,6 @@ function checkSwitch() {
     console.log('  ✓ one press switches off; the switch shows errors and can retry switching off');
   });
 }
-checkSwitch().then(checkGallery).then(checkViewer).then(checkDeletion).then(checkDownloads).then(function () {
+checkSwitch().then(checkGallery).then(checkNavigation).then(checkViewer).then(checkDeletion).then(checkDownloads).then(function () {
   clearTimeout(guard); console.log('test-screenshots-ui.js passed');
 }).catch(function (error) { console.error(error.stack || error); process.exit(1); });

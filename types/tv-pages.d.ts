@@ -7,4 +7,5 @@ declare function t(key: string, english: string, vars?: { [name: string]: unknow
 declare var I18N: { lang(): string } | undefined;
 
 // ha-card.js: the entity card Glasshouse Home and the Home Assistant bar open on a tile.
-interface Window { HaCard: { create(o: any): any } }
+interface Window { HaCard: { create(o: any): any, valueText(h: any): string } }
+declare var HaCard: Window['HaCard'];

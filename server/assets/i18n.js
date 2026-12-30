@@ -31,7 +31,7 @@
    * Following the browser's language, one is used only on those pages, so no
    * page mixes it with English; elsewhere it is used only once chosen.
    */
-  var PARTIAL = { de: ['home'] };
+  var PARTIAL = {};
   /*
    * Languages written right to left. The page is laid out that way only where
    * it is used with a pointer: on the TV app, Glasshouse Home and the TV's setup
@@ -42,10 +42,15 @@
 
   var dict = {};
   var lang = 'en';
+  var requestedLang;
 
   // The choice made on this browser's Server tab: 'en', one of LANGS, or
   // 'auto' (as when nothing is stored) to follow the browser's own language.
   function stored() {
+    // Chosen on the TV app, for all the TV shows, '' for the TV's own: the server
+    // puts it in front of this script, for the TV only. Never the one saved in
+    // the TV's browser, which is for the web dashboard opened there.
+    if (typeof root.GLASSHOUSE_LANG === 'string' && !/^\/(index\.html)?$/.test(location.pathname)) return root.GLASSHOUSE_LANG || 'auto';
     var v = null;
     try { v = localStorage.getItem('lang'); } catch (e) { /* private window */ }
     return v === 'en' || LANGS.indexOf(v) >= 0 ? v : 'auto';
@@ -58,18 +63,32 @@
     } catch (e) { /* private window */ }
   }
 
-  function pick() {
+  function pick(menuLocale) {
     var m = /[?&]lang=([a-z]{2}(?:-[a-z]{2})?)/i.exec(location.search);
     var chosen = stored();
     var auto = !m && chosen === 'auto';
+    var menu = page() === 'home' && (menuLocale || (/[?&]menuLang=([a-z-]+)/i.exec(location.search) || [])[1]);
     var want = m ? m[1] : !auto ? chosen
-             : ((navigator.languages && navigator.languages[0]) || navigator.language || 'en');
+             : menu || (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
     want = String(want).toLowerCase();
     // A code with its region, pt-br, is a language of its own; any other
     // region, es-MX, is the language.
     if (LANGS.indexOf(want) < 0) want = want.slice(0, 2);
     if (LANGS.indexOf(want) < 0) return 'en';
     return auto && !covers(want, page()) ? 'en' : want;
+  }
+
+  // A resident Home can keep the old navigator.language even across a reload.
+  // Compare the requested languages, so a missing translation file cannot loop.
+  function homeLanguageUrl(locale) {
+    if (!locale || page() !== 'home') return '';
+    var next = pick(locale.replace(/_/g, '-'));
+    if (next === requestedLang) return '';
+    var query = location.search;
+    var param = 'menuLang=' + next;
+    query = /[?&]menuLang=/.test(query) ? query.replace(/([?&])menuLang=[^&]*/, '$1' + param)
+      : query + (query ? '&' : '?') + param;
+    return location.pathname + query + (location.hash || '');
   }
 
   // Which of the pages this is, for PARTIAL.
@@ -90,7 +109,8 @@
    * page to start over once it arrived.
    */
   function load() {
-    lang = pick();
+    requestedLang = pick();
+    lang = requestedLang;
     if (lang === 'en') return;
     try {
       var x = new XMLHttpRequest();
@@ -145,11 +165,42 @@
     return typeof entry.h === 'string' && entry.h === englishHash(String(english));
   }
 
+  /*
+   * A count takes a different form of the words after it in some languages: 2
+   * kanały but 5 kanałów. A translation of a string with {n} can hold those
+   * forms beside "text", which serves every other number:
+   *
+   *   { "text": "{n} kanałów", "few": "{n} kanały", "one": "{n} kanał", "from": "{n} channels" }
+   *
+   * The names and the numbers are those of Unicode's plural rules, for whole
+   * numbers: d is the last digit, h the last two. Intl.PluralRules has them,
+   * but not on the older TVs. The same as in server/lib/say.js.
+   */
+  function pluralForm(code, n) {
+    var d = n % 10, h = n % 100;
+    var few = d >= 2 && d <= 4 && !(h >= 12 && h <= 14);
+    if (code === 'pl') return n === 1 ? 'one' : few ? 'few' : 'text';
+    if (code === 'cs') return n === 1 ? 'one' : n >= 2 && n <= 4 ? 'few' : 'text';
+    if (code === 'ru' || code === 'sr') return d === 1 && h !== 11 ? 'one' : few ? 'few' : 'text';
+    if (code === 'lt') return h >= 11 && h <= 19 || d === 0 ? 'text' : d === 1 ? 'one' : 'few';
+    if (code === 'ar') return n === 0 ? 'zero' : n === 1 ? 'one' : n === 2 ? 'two' : h >= 3 && h <= 10 ? 'few' : h >= 11 ? 'many' : 'text';
+    return 'text';
+  }
+
+  // The words for the count in vars.n, which can come written out for reading, 1,234.
+  function wordsFor(entry, code, vars) {
+    if (!vars || vars.n === undefined) return entry.text;
+    var n = String(vars.n).replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x660); })
+      .replace(/\D(?=\d{3}(\D|$))/g, '');
+    var form = /^\d+$/.test(n) ? entry[pluralForm(code, Number(n))] : null;
+    return typeof form === 'string' ? form : entry.text;
+  }
+
   // The key is what a translation is looked up by; the English is shown when
   // there is none, or when the one there was made from different words.
   function t(key, english, vars) {
     var entry = Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : null;
-    return fill(madeFrom(entry, english) ? entry.text : english, vars);
+    return fill(madeFrom(entry, english) ? wordsFor(entry, lang, vars) : english, vars);
   }
 
   // Markup text is written across lines like any other; compare it as it reads.
@@ -208,7 +259,7 @@
   }
 
   root.t = t;
-  root.I18N = { t: t, apply: apply, lang: function () { return lang; }, languages: LANGS, names: NAMES, stored: stored, choose: choose,
+  root.I18N = { homeLanguageUrl: homeLanguageUrl, t: t, apply: apply, lang: function () { return lang; }, languages: LANGS, names: NAMES, stored: stored, choose: choose,
     // Whether a language covers this page in full: one that does not is
     // only used here once chosen.
     complete: function (code) { return covers(code, page()); } };

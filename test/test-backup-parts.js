@@ -6,8 +6,10 @@
 var assert = require('assert');
 var fs = require('fs');
 var path = require('path');
+var os = require('os');
 var parts = require('../server/lib/backup-parts');
 var backup = require('../server/lib/backup');
+var iptv = require('../server/lib/iptv');
 
 console.log('Running test-backup-parts.js ...');
 
@@ -71,6 +73,7 @@ function fakeTv(opts) {
     control: control,
     config: tv.config,
     alwaysOnSupported: function (cb) { cb(tv.alwaysOn); },
+    iptv: iptv,
     home: { autoLaunchHeld: function () { return false; } },
     privacy: {
       collectPrivacy: function (cb) { cb({ acr: tv.acr === undefined ? undefined : { consentOn: tv.acr } }); },
@@ -99,9 +102,12 @@ function fakeTv(opts) {
       getRemoteKeys: function (cb) {
         cb({ ok: true, supported: true, brightnessStep: tv.step, brightnessBarStyle: tv.barStyle, keys: Object.keys(tv.keys).map(function (k) {
           var v = tv.keys[k];
-          return { key: k, action: v === null ? 'lg' : v === '' ? 'nothing' : 'open', id: v || '' };
+          var key = { key: k, action: v === null ? 'lg' : v === '' ? 'nothing' : 'open', id: v || '' };
+          if (tv.holds && tv.holds.hasOwnProperty(k)) key.hold = { id: tv.holds[k] || '', opens: '' };
+          return key;
         }), remotes: { mode: tv.selection.mode } });
       },
+      getVolumeSettings: function (cb) { cb({ ok: true, speakerBarOffered: false, speakerVolumeBar: false }); },
       setRemoteSelection: function (mode, cb) {
         tv.controls.push(['remoteSelection', mode]);
         tv.selection = { mode: mode };
@@ -109,7 +115,8 @@ function fakeTv(opts) {
       },
       setBrightnessStep: function (n, cb) { tv.controls.push(['brightnessStep', n]); tv.step = n; cb({ ok: true }); },
       setBrightnessBarStyle: function (v, cb) { tv.controls.push(['brightnessBarStyle', v]); tv.barStyle = v; cb({ ok: true }); },
-      setRemoteKey: function (key, action, id, cb) {
+      setRemoteKey: function (key, action, id, cb, hold) {
+        if (hold) { tv.controls.push(['remoteHold', key, action, id]); tv.holds[key] = action === 'lg' ? null : id; return cb({ ok: true }); }
         tv.controls.push(['remoteKey', key, action, id]);
         if (id === 'missing.app') return cb({ ok: false, error: 'not installed' });
         tv.keys[key] = action === 'lg' ? null : action === 'nothing' ? '' : id;
@@ -152,11 +159,18 @@ var C2 = {
   savers: ['stock', 'aquarium'], alwaysOn: true, scans: false
 };
 
-var steps = [];
+var steps = [], finished = false;
+// A failed check inside a part's read is caught and logged by backup.js, and
+// the steps after it never run: that is a failure, not a pass.
+process.on('exit', function (code) {
+  if (code || finished) return;
+  console.error('test-backup-parts.js stopped before its last step');
+  process.exit(1);
+});
 function step(name, fn) { steps.push({ name: name, fn: fn }); }
 function next() {
   var s = steps.shift();
-  if (!s) return console.log('All backup parts tests passed.');
+  if (!s) { finished = true; return console.log('All backup parts tests passed.'); }
   s.fn(function () { console.log('  ✓ ' + s.name); next(); });
 }
 
@@ -172,6 +186,7 @@ step('a backup holds LG\'s own switches, privacy, apps, keys and the screen save
   backup.create(function (b) {
     saved = b;
     assert.deepEqual(b.settings, {
+      iptvTimeshift: 'off',
       lgLogo: false, quickBoot: true, wakeOnLan: true, deviceDetection: false, standbyLight: false,
       alwaysOn: false, alwaysOnOffStart: 2, alwaysReadyScreen: false, homeAutoLaunch: false, clockHour12: true,
       limitAdTracking: true, acr: true, adBlock: 'ads',
@@ -186,10 +201,31 @@ step('a backup holds LG\'s own switches, privacy, apps, keys and the screen save
       quickAccess: { 1: 'netflix', 2: '' },
       screensaver: { mode: 'aquarium', level: 'bright' },
       screensaverPowerOff: 120,
+      audioPauseHeadphones: false,
+      muteDim: false,
       haBar: []
     });
     done();
   });
+});
+
+step('the controls chosen for Glasshouse Settings are carried once chosen, and only ones it has', function (done) {
+  var part = parts.PARTS.filter(function (p) { return p.id === 'settingsBarControls'; })[0];
+  var own = null;
+  fakeTv(C2).use();
+  assert.strictEqual(part.refuse(), 'absent');
+  parts.init({ settingsBar: {
+    hasChoice: function () { return !!own; }, chosen: function () { return own; },
+    validControls: require('../server/lib/settingsbar').validControls,
+    choose: function (v) { own = v; return { ok: true }; }
+  } });
+  part.read(function (v) { assert.strictEqual(v, undefined, 'none chosen'); });
+  assert.strictEqual(part.valid(['contrast', 'nosuch']), false);
+  assert.strictEqual(part.valid(['contrast', 'screenOff']), true);
+  part.write(['contrast', 'screenOff'], function (r) { assert.ok(r.ok); });
+  part.read(function (v) { assert.deepEqual(v, ['contrast', 'screenOff']); });
+  own = null;
+  done();
 });
 
 step('a TV without a setting leaves it out of its backup', function (done) {
@@ -244,6 +280,22 @@ step('a restore sets each through its control, only where this TV has it', funct
   });
 });
 
+step('what holding a button does comes back, for the buttons this TV can hold', function (done) {
+  var tv = fakeTv(C2);
+  tv.keys = { netflix: 'youtube.leanback.v4', red: '' };
+  tv.holds = { netflix: 'com.webos.app.hdmi1', red: null };
+  tv.use();
+  backup.create(function (b) {
+    assert.deepEqual((b.settings || b).remoteHolds, { netflix: 'com.webos.app.hdmi1', red: null });
+    tv.holds = { netflix: null };
+    backup.restore({ format: 'glasshouse-backup', version: 1, settings: { remoteHolds: { netflix: 'com.webos.app.hdmi1', red: 'netflix' } } }, function (r) {
+      assert.deepEqual(r.lg.applied, ['remoteHolds']);
+      assert.deepEqual(tv.holds, { netflix: 'com.webos.app.hdmi1' });
+      done();
+    });
+  });
+});
+
 step('the same settings restored again change nothing', function (done) {
   var tv = fakeTv(C2);
   tv.saver = { mode: 'aquarium', level: 'bright' };
@@ -272,6 +324,31 @@ step('a value the setting cannot take is skipped, and ACR switches off', functio
     assert.deepEqual(tv.controls, [['acr', false]]);
     done();
   });
+});
+
+step('the IPTV pause mode restores from a choice or a legacy boolean', function (done) {
+  fakeTv(C2).use();
+  var dir = path.join(os.tmpdir(), 'glasshouse-pause-backup-' + process.pid + '-' + Date.now());
+  fs.mkdirSync(dir);
+  fs.mkdirSync(path.join(dir, 'iptv'));
+  iptv.init({ stateDir: dir });
+  var choices = [['demand', 'demand'], [true, 'always'], [false, 'off']];
+  function restore(i) {
+    if (i === choices.length) {
+      fs.unlinkSync(path.join(dir, 'iptv', 'config.json'));
+      fs.rmdirSync(path.join(dir, 'iptv'));
+      fs.rmdirSync(dir);
+      return done();
+    }
+    backup.restore({ format: 'glasshouse-backup', version: 1, settings: { iptvTimeshift: choices[i][0] } }, function (r) {
+      assert.deepEqual(r.lg.applied, ['iptvTimeshift']);
+      backup.create(function (b) {
+        assert.equal(b.settings.iptvTimeshift, choices[i][1]);
+        restore(i + 1);
+      });
+    });
+  }
+  restore(0);
 });
 
 step('every control is carried by a backup or left out for a reason', function (done) {

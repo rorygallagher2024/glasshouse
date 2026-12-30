@@ -101,6 +101,88 @@ function amstSections(text) {
   return sections;
 }
 
+// Native PCM can arrive without a count. Only the app converter input
+// describes the source here. Its output may be an internal working format.
+function appPcmInput() {
+  var text = util.readTrimmed('/proc/aaudio/dsp2/dot_registry');
+  if (!text) return null;
+  var blocks = /subgraph\s+cluster_pcmcvt_\w+\s*\{([\s\S]*?)\n\s*\}/g;
+  var found = null;
+  var m;
+  while ((m = blocks.exec(text)) !== null) {
+    var port = /_in0\s+\[label="in0([^"]*)"/.exec(m[1]);
+    if (!port || !/from-appsrc=\(int\)1\b/.test(port[1]) || !/\bpassed:[1-9]\d*/.test(port[1])) continue;
+    if (found || /(?:es=\(bool\)true|codec=\(str\)\w)/.test(port[1])) return null;
+    var channels = /\s+channels=\(int\)(\d+)/.exec(port[1]);
+    var rate = /\s+rate=\(int\)(\d+)/.exec(port[1]);
+    if (!channels || !validChannels(channels[1]) || !rate || !normaliseRate(rate[1])) return null;
+    found = { channels: validChannels(channels[1]), sampleRate: normaliseRate(rate[1]) };
+  }
+  return found;
+}
+
+function readAdecs() {
+  return [0, 1].map(function (n) { return sectionValues(util.readTrimmed('/proc/lgtv-driver/audio/adec.p' + n))['']; });
+}
+
+function hdmiDecoding(adecs) {
+  return adecs.some(function (a) { return a.Start === '1' && /^HDMI(?:_PORT)?\d/.test(a.Connect || ''); });
+}
+
+/*
+ * An app can send TrueHD as MAT while audiod still names what the app declared
+ * when it opened the pipeline: eac3 or pcm (Plyn on a G3, webOS 11.2). The
+ * compressed stream's entry to the renderer has the format really sent. The
+ * bypass and gain blocks after it outlive the app, so they are not read. Its
+ * channels and rate are the carrier's, and its atmos flag is only the app's word.
+ * Not read while HDMI plays: it takes about 23 ms on a C2.
+ *
+ * Reading it holds up the sound: read every two seconds while an app played
+ * DD+ over eARC, each read made a frame late, and once 200 ms had built up the
+ * TV dropped sound to catch up (a G6, webOS 11.2, #2891). So it is read once
+ * for a stream, and the answer kept until audiod names another or none. A
+ * stream that has only just started may have passed nothing yet, so it is read
+ * again then, a few times at most.
+ */
+var MAT_READS = 3;
+var matStream = { key: '', reads: 0, known: false, mat: false };
+
+function appSendsMat(reply) {
+  var list = reply && reply.returnValue !== false && reply.audioSignalExist !== false && reply.audioInputProperty;
+  var declared = Array.isArray(list) && list.length === 1 && list[0] ? String(list[0].codec).trim().toLowerCase() : '';
+  if ((declared !== 'eac3' && declared !== 'pcm') || hdmiDecoding(readAdecs())) {
+    matStream.key = '';
+    return false;
+  }
+  var key = [declared, list[0].channels, list[0].samplingRate, list[0].immersive].join(' ');
+  if (matStream.key !== key) matStream = { key: key, reads: 0, known: false, mat: false };
+  if (!matStream.known && matStream.reads < MAT_READS) {
+    matStream.reads++;
+    var sent = appRendererFormat();
+    if (sent) {
+      matStream.known = true;
+      matStream.mat = sent === 'mat';
+    }
+  }
+  return matStream.mat;
+}
+
+// What an app's compressed stream enters the renderer as: 'mat', 'other', or
+// '' where none has passed anything.
+function appRendererFormat() {
+  var text = util.readTrimmed('/proc/aaudio/dsp2/dot_registry');
+  if (!text) return '';
+  var ports = /\bgluepr_\w+_out0\s+\[label="out0([^"]*)"/g;
+  var found = '';
+  var m;
+  while ((m = ports.exec(text)) !== null) {
+    if (!/\bes=\(bool\)true/.test(m[1]) || !/from-appsrc=\(int\)1\b/.test(m[1]) || !/\bpassed:[1-9]\d*/.test(m[1])) continue;
+    if (!/\bcodec=\(str\)mat\b/.test(m[1])) return 'other';
+    found = 'mat';
+  }
+  return found;
+}
+
 function normaliseRate(raw) {
   var rate = Number(raw);
   return rate > 0 ? (rate < 1000 ? rate * 1000 : rate) : 0;
@@ -607,17 +689,9 @@ function soundTestAvailable() {
 function build(replies, decoder) {
   var cfg = replies.config && replies.config.returnValue !== false && replies.config.configs || {};
   var info = replies.identity && replies.identity.returnValue !== false && replies.identity || {};
-  var sr = replies.settings && replies.settings.returnValue !== false && replies.settings || {};
-  var settings = {};
-  var categorySettings = sr.settings && typeof sr.settings === 'object' ? sr.settings : {};
-  Object.keys(categorySettings).forEach(function (key) { settings[key] = categorySettings[key]; });
-  var current = replies.outputSettings && replies.outputSettings.returnValue === true && replies.outputSettings.settings;
-  ['soundOutput', 'soundOutputDigital'].forEach(function (key) {
-    if (current && typeof current[key] === 'string') settings[key] = current[key];
-  });
   var arc = replies.arc && replies.arc.returnValue !== false ? replies.arc : null;
   var edid = replies.edid && replies.edid.returnValue !== false ? replies.edid : null;
-  var port = currentInputPort(sr);
+  var port = currentInputPort(replies.settings);
   var hawk2 = cfg['tv.model.hdmiSwitchType'] === 'HAWK2';
   var edids = records(edid && edid.edidInfo);
   var chosen = edids.filter(function (x) { return x.inputType === 'hdmi' && x.port === port; })[0];
@@ -644,7 +718,9 @@ function build(replies, decoder) {
   var receiverComplete = true;
   var details = records(arc && arc.advancedEarcCapability);
   if (arc && Array.isArray(arc.advancedEarcCapability) && details.length !== arc.advancedEarcCapability.length) receiverComplete = false;
-  var arcActive = arc ? /^(e?arc)$/i.test(String(arc.arcActivation || '')) : false;
+  var hdmiMeta = hawk2 ? hdmiChannelInfo(port, replies.receiverMap) : null;
+  var active = liveAudio(replies, hdmiMeta, true);
+  var arcActive = active.receiver.connected;
   if (arcActive && details.length) {
     receiverFormats = {};
     details.forEach(function (x) {
@@ -675,63 +751,6 @@ function build(replies, decoder) {
       playback: declarations ? declared.length > 0 : null,
       playbackChannels: declared.length ? declared[0].channels || null : null };
   });
-  var sound = sectionValues(util.readTrimmed('/proc/lgtv-driver/audio/sndout'));
-  var hdmi = sectionValues(util.readTrimmed('/proc/lgtv-driver/audio/hdmi'))[''];
-  var adecs = [0, 1].map(function (n) { return sectionValues(util.readTrimmed('/proc/lgtv-driver/audio/adec.p' + n))['']; });
-  var audio = replies.input && replies.input.returnValue !== false && replies.input.audioInputProperty;
-  var activeRaw = Array.isArray(audio) && audio[0] ? audio[0] : null;
-  var activeCodec = activeRaw ? names.audioCodec(activeRaw.codec) : null;
-  var activeInput = activeCodec ? activeRaw : null;
-  var started = adecs.some(function (a) { return a.Start === '1' && /^HDMI(?:_PORT)?\d/.test(a.Connect || ''); });
-  var amst = amstAudioInput();
-  // Whether the TV can say what audio comes in at all: newer TVs report
-  // getAudioInputProperty or /proc/lgtv-driver/audio, and webOS 4 (B8) exposes
-  // DSP decoder state under /proc/lg/amst0.
-  var inputReadable = Array.isArray(audio) || Object.keys(hdmi).length > 0 || amst.readable;
-  // LG's driver writes SamplingRate in Hz (48000), while Realtek writes kHz (48).
-  var rawRate = Number(hdmi.SamplingRate);
-  var sampleRate = rawRate > 0 ? (rawRate < 1000 ? rawRate * 1000 : rawRate) : 0;
-  var hdmiCodec = !activeInput && started && hdmi.AudioData === '1' && sampleRate > 0 ? names.audioCodec(hdmi.Codec) : null;
-  var fromHdmiDriver = !!hdmiCodec;
-  var aaudio = !hdmiCodec ? aaudioDecoderInput(true) : null;
-  var activeImmersive = activeInput && activeInput.immersive ? names.audioImmersive(activeInput.immersive) : null;
-  var liveInput = activeInput && activeCodec ? { codec: activeCodec.display,
-    immersive: activeImmersive ? activeImmersive.display : null } :
-    hdmiCodec ?
-      { codec: hdmiCodec.display, sampleRate: sampleRate } :
-      aaudio ? aaudio.input : amst.input;
-  // An active audio pipeline whose codec audiod reported as "(null)"/"unknown"
-  // rather than "none", and no driver/DSP fallback resolved it.
-  var rawCodecLower = activeRaw && typeof activeRaw.codec === 'string' ? activeRaw.codec.trim().toLowerCase() : '';
-  var inputActive = !liveInput && !!activeRaw && !!rawCodecLower && rawCodecLower !== 'none';
-  // getARCEDIDInfo.eARC describes EDID policy, not the negotiated link. The
-  // G3 returned true there while getARCState and its driver reported ARC.
-  var earc = sound.EARC && sound.EARC.EArcOnOff === 'On';
-  var link = earc ? 'eARC' : arcActive ? 'ARC' : arc ? 'inactive' : 'unknown';
-  var hdmiMeta = hawk2 ? hdmiChannelInfo(port, replies.receiverMap) : null;
-  // The decoder slot that reported the HDMI audio above, read only when the
-  // reading came from it: which port it names is not used, as LG counts
-  // HDMI_PORT from 0 and Realtek's HDMI0 was not matched to a port.
-  var hdmiAdec = fromHdmiDriver
-    ? adecs.filter(function (a) { return a.Start === '1' && /^HDMI(?:_PORT)?\d/.test(a.Connect || ''); })[0] || null : null;
-  var signal = null;
-  if (liveInput) {
-    var sig = {};
-    var sigCh = (activeInput && validChannels(activeInput.channels)) || (hdmiAdec && validChannels(hdmiAdec.SrcChannel)) ||
-      (aaudio ? aaudio.channels : 0) ||
-      (liveInput === amst.input ? amst.channels : 0);
-    var sigRate = liveInput.sampleRate || (activeInput && normaliseRate(activeInput.samplingRate)) ||
-      (aaudio && aaudio.input.sampleRate) || 0;
-    if (sigRate && !liveInput.sampleRate) sig.sampleRate = sigRate;
-    if (sigCh) sig.channels = sigCh;
-    if (aaudio && aaudio.bitrateKbps > 0) sig.bitrateKbps = aaudio.bitrateKbps;
-    // Speakers are drawn only where the source's InfoFrame names them and
-    // agrees with the live channel count; a count alone does not say which.
-    var speakers = hdmiMeta && sigCh === hdmiMeta.channels ? SPEAKER_ALLOCATIONS[hdmiMeta.channelAllocation] : null;
-    if (speakers && speakers.length === sigCh) sig.speakers = speakers.slice();
-    if (Object.keys(sig).length) signal = sig;
-  }
-  var tvDelayMs = tvAudioDelay(settings, amst, !!liveInput);
   var detected = detectedReceiver(replies.devices);
   var arcPort = edid && Number(edid.arcHDMIPort) || (detected ? detected.port : null);
   var devices = records(replies.devices && replies.devices.devices);
@@ -750,15 +769,129 @@ function build(replies, decoder) {
     tv: { edidType: edidType, input: port, dtsDecoder: decoder, formats: rows,
       playbackDeclarations: declarations ? declarations.map(function (x) { return { name: String(x.name), channels: x.channels || null }; }) : null },
     receiver: { name: receiverName, detected: detectedMatches ? true : null,
-      connected: arc ? arcActive : null, link: link, port: arcPort,
+      connected: arcActive, link: active.receiver.link, port: arcPort,
       formatsKnown: receiverFormats !== null },
+    settings: active.settings, outputName: active.outputName, live: active.live,
+    soundTestAvailable: soundTestAvailable()
+  };
+}
+
+// The add-on and the full Audio tab use the same decoder and link evidence.
+// Only the dashboard needs the speakers, delay and bitrate history.
+function liveAudio(replies, hdmiMeta, full) {
+  var sr = replies.settings && replies.settings.returnValue !== false && replies.settings || {};
+  var settings = {};
+  var categorySettings = sr.settings && typeof sr.settings === 'object' ? sr.settings : {};
+  Object.keys(categorySettings).forEach(function (key) { settings[key] = categorySettings[key]; });
+  var current = replies.outputSettings && replies.outputSettings.returnValue === true && replies.outputSettings.settings;
+  ['soundOutput', 'soundOutputDigital'].forEach(function (key) {
+    if (current && typeof current[key] === 'string') settings[key] = current[key];
+  });
+  var arc = replies.arc && replies.arc.returnValue !== false ? replies.arc : null;
+  var arcActive = arc ? /^(e?arc)$/i.test(String(arc.arcActivation || '')) : false;
+  var sound = sectionValues(util.readTrimmed('/proc/lgtv-driver/audio/sndout'));
+  var hdmi = sectionValues(util.readTrimmed('/proc/lgtv-driver/audio/hdmi'))[''];
+  var adecs = readAdecs();
+  var audio = replies.input && replies.input.returnValue !== false && replies.input.audioInputProperty;
+  var activeRaw = Array.isArray(audio) && audio[0] ? audio[0] : null;
+  var activeCodec = activeRaw ? names.audioCodec(activeRaw.codec) : null;
+  var activeInput = activeCodec ? activeRaw : null;
+  var started = hdmiDecoding(adecs);
+  var amst = amstAudioInput();
+  // Whether the TV can say what audio comes in at all: newer TVs report
+  // getAudioInputProperty or /proc/lgtv-driver/audio, and webOS 4 (B8) exposes
+  // DSP decoder state under /proc/lg/amst0.
+  var inputReadable = Array.isArray(audio) || Object.keys(hdmi).length > 0 || amst.readable;
+  // LG's driver writes SamplingRate in Hz (48000), while Realtek writes kHz (48).
+  var rawRate = Number(hdmi.SamplingRate);
+  var sampleRate = rawRate > 0 ? (rawRate < 1000 ? rawRate * 1000 : rawRate) : 0;
+  var hdmiCodec = !activeInput && started && hdmi.AudioData === '1' && sampleRate > 0 ? names.audioCodec(hdmi.Codec) : null;
+  var fromHdmiDriver = !!hdmiCodec;
+  var nativePcm = !started && activeCodec &&
+    (activeCodec.display === 'RAW' || activeCodec.display === 'PRIVATE-TS-LPCM');
+  var pcm = nativePcm && audio.length === 1 && replies.input.audioSignalExist !== false
+    ? appPcmInput() : null;
+  var appMat = appSendsMat(replies.input);
+  var aaudio = !nativePcm && !hdmiCodec && !appMat ? aaudioDecoderInput(full) : null;
+  // A stopped HDMI PCM decoder can remain visible after switching to an app or live TV.
+  if (aaudio && activeCodec && aaudio.input.codec === 'PCM' && activeCodec.display !== 'PCM') aaudio = null;
+  var activeImmersive = activeInput && activeInput.immersive ? names.audioImmersive(activeInput.immersive) : null;
+  var liveInput = appMat ? { codec: names.audioCodec('mat').display, immersive: null } :
+    pcm ? { codec: 'PCM', immersive: null } : activeInput && activeCodec ? { codec: activeCodec.display,
+    immersive: activeImmersive ? activeImmersive.display : null } :
+    hdmiCodec ?
+      { codec: hdmiCodec.display, sampleRate: sampleRate } :
+      aaudio ? aaudio.input : amst.input;
+  // An active audio pipeline whose codec audiod reported as "(null)"/"unknown"
+  // rather than "none", and no driver/DSP fallback resolved it.
+  var rawCodecLower = activeRaw && typeof activeRaw.codec === 'string' ? activeRaw.codec.trim().toLowerCase() : '';
+  var inputActive = !liveInput && !!activeRaw && !!rawCodecLower && rawCodecLower !== 'none';
+  // getARCEDIDInfo.eARC describes EDID policy, not the negotiated link. The
+  // G3 returned true there while getARCState and its driver reported ARC.
+  var earc = sound.EARC && sound.EARC.EArcOnOff === 'On';
+  var link = earc ? 'eARC' : arcActive ? 'ARC' : arc ? 'inactive' : 'unknown';
+  // The decoder slot that reported the HDMI audio above, read only when the
+  // reading came from it: which port it names is not used, as LG counts
+  // HDMI_PORT from 0 and Realtek's HDMI0 was not matched to a port.
+  var hdmiAdec = fromHdmiDriver
+    ? adecs.filter(function (a) { return a.Start === '1' && /^HDMI(?:_PORT)?\d/.test(a.Connect || ''); })[0] || null : null;
+  var signal = null;
+  if (liveInput) {
+    var sig = {};
+    var sigCh = (activeInput && !appMat && validChannels(activeInput.channels)) || (pcm && pcm.channels) ||
+      (hdmiAdec && validChannels(hdmiAdec.SrcChannel)) ||
+      (aaudio ? aaudio.channels : 0) ||
+      (liveInput === amst.input ? amst.channels : 0);
+    var sigRate = liveInput.sampleRate || (activeInput && !appMat && normaliseRate(activeInput.samplingRate)) ||
+      (pcm && pcm.sampleRate) ||
+      (aaudio && aaudio.input.sampleRate) || 0;
+    if (sigRate && !liveInput.sampleRate) sig.sampleRate = sigRate;
+    if (sigCh) sig.channels = sigCh;
+    if (aaudio && aaudio.bitrateKbps > 0) sig.bitrateKbps = aaudio.bitrateKbps;
+    // Speakers are drawn only where the source's InfoFrame names them and
+    // agrees with the live channel count; a count alone does not say which.
+    var speakers = !pcm && hdmiMeta && sigCh === hdmiMeta.channels ? SPEAKER_ALLOCATIONS[hdmiMeta.channelAllocation] : null;
+    if (speakers && speakers.length === sigCh) sig.speakers = speakers.slice();
+    if (Object.keys(sig).length) signal = sig;
+  }
+  var tvDelayMs = full ? tvAudioDelay(settings, amst, !!liveInput) : null;
+  return {
+    ok: true,
+    receiver: { connected: arc ? arcActive : null, link: link },
     settings: settings,
     outputName: settings.soundOutput ? names.soundOutput(settings.soundOutput).display : null,
     live: { input: liveInput, inputActive: inputActive, inputReadable: inputReadable, signal: signal, hdmi: hdmiMeta,
       output: liveInput && settings.soundOutput === 'external_arc' && link !== 'inactive' && link !== 'unknown' && sound.ARC && Number(sound.ARC.OutputChannel) > 0 ? sound.ARC.OutputCodec : null,
-      tvDelayMs: tvDelayMs },
-    soundTestAvailable: soundTestAvailable()
+      tvDelayMs: tvDelayMs }
   };
+}
+
+function askLive(ask) {
+  // Unsubscribed, a CX (webOS 5.6.2) answers luna-send nothing.
+  ask('arc', 'com.webos.service.arccontroller/getARCState', { subscribe: true }, 3000);
+  // The whole category, as lgsettings asks: webOS 4.4 answers nothing when a
+  // named key it lacks, such as eArcSupport, is in the list.
+  ask('settings', 'com.webos.service.settings/getSystemSettings', { category: 'sound' }, 3000);
+  // G5 33.31.68 returned auto for the whole category while a named query
+  // returned the actual Pass Through setting. A failed named query keeps the
+  // category values and dimension metadata used by older TVs.
+  ask('outputSettings', 'com.webos.service.settings/getSystemSettings',
+    { category: 'sound', keys: ['soundOutput', 'soundOutputDigital'] }, 3000);
+  ask('input', 'com.webos.service.audio/tv/getAudioInputProperty', {}, 3000);
+}
+
+// A visible add-on can refresh every few seconds. Leave EDID, device
+// inventory, decoder discovery and helper verification to the Audio tab.
+function now(cb) {
+  /** @type {Object.<string, any>} */
+  var replies = {};
+  var left = 4;
+  askLive(function (key, uri, params, ttl) {
+    cached(uri, params, ttl, function (r) {
+      replies[key] = r;
+      if (!--left) cb(summary(liveAudio(replies, null, false)));
+    });
+  });
 }
 
 function status(cb, force) {
@@ -788,18 +921,9 @@ function status(cb, force) {
   }
   ask('config', 'com.webos.service.config/getConfigs', { configNames: ['tv.model.edidType', 'tv.model.modelname', 'tv.model.hdmiSwitchType'] }, 300000);
   ask('identity', 'com.webos.service.tv.systemproperty/getSystemInfo', { keys: ['modelName', 'firmwareVersion', 'sdkVersion'] }, 300000);
-  ask('arc', 'com.webos.service.arccontroller/getARCState', {}, 3000);
   ask('edid', 'com.webos.service.arccontroller/getARCEDIDInfo', {}, 3000);
   ask('devices', 'com.webos.service.eim/getAllInputStatus', {}, 10000);
-  // The whole category, as lgsettings asks: webOS 4.4 answers nothing when a
-  // named key it lacks, such as eArcSupport, is in the list.
-  ask('settings', 'com.webos.service.settings/getSystemSettings', { category: 'sound' }, 3000);
-  // G5 33.31.68 returned auto for the whole category while a named query
-  // returned the actual Pass Through setting. A failed named query keeps the
-  // category values and dimension metadata used by older TVs.
-  ask('outputSettings', 'com.webos.service.settings/getSystemSettings',
-    { category: 'sound', keys: ['soundOutput', 'soundOutputDigital'] }, 3000);
-  ask('input', 'com.webos.service.audio/tv/getAudioInputProperty', {}, 3000);
+  askLive(ask);
   inspectDts(function (value) { decoder = value; done(); });
   if (receiverMap) receiverMap(function (map) { replies.receiverMap = map; done(); });
   else done();
@@ -856,6 +980,8 @@ var outputApplying = false;
 var outputRetries = 0;
 var outputLastAttempt = 0;
 var outputCooldownUntil = 0;
+// The output a remote key chose (lib/soundkey.js), left alone until the TV leaves it or goes off.
+var outputChosen = '';
 
 function resetOutputBackoff() {
   outputRetries = 0;
@@ -870,6 +996,7 @@ function preferredMismatch() {
   var snap = o.state.state.snapshot();
   var current = snap.audio && snap.audio.output;
   if (!snap.power || snap.power.systemOn !== true || !current || /^(unknown|unavailable|null|undefined)$/i.test(current)) return null;
+  if (outputChosen && current === outputChosen) return null;
   if (o.config.audioPauseHeadphones === true && names.headphoneOutput(current)) return null;
   return current === target || current === names.soundOutput(target).display ? null : { from: current, target: target };
 }
@@ -886,6 +1013,7 @@ function schedulePreferredOutput() {
     if (!mismatch) return;
     var target = mismatch.target;
     outputApplying = true;
+    outputChosen = '';
     outputPreference.control('soundOutput', target, function (result) {
       outputApplying = false;
       var doneAt = Date.now();
@@ -916,6 +1044,8 @@ function schedulePreferredOutput() {
   if (outputTimer.unref) outputTimer.unref();
 }
 
+function chooseOutput(id) { outputChosen = names.soundOutput(id).display; }
+
 function refreshOutputPreference() {
   resetOutputBackoff();
   if (outputPreference.config.audioOutputPreference) outputPreference.state.startGroup('audio');
@@ -927,6 +1057,7 @@ function initOutputPreference(opts) {
   resetOutputBackoff();
   opts.state.state.onChange(function (ev) {
     if (ev.group === 'power' && ev.key === 'systemOn') {
+      outputChosen = '';
       resetOutputBackoff();
       schedulePreferredOutput();
     } else if (ev.group === 'audio' && ev.key === 'output') {
@@ -967,4 +1098,4 @@ function summary(r) {
   };
 }
 
-module.exports = { summary: summary, init: init, initOutputPreference: initOutputPreference, refreshOutputPreference: refreshOutputPreference, soundTestAvailable: soundTestAvailable, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput, aaudioDecoderInput: aaudioDecoderInput };
+module.exports = { now: now, summary: summary, init: init, initOutputPreference: initOutputPreference, refreshOutputPreference: refreshOutputPreference, chooseOutput: chooseOutput, soundTestAvailable: soundTestAvailable, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput, aaudioDecoderInput: aaudioDecoderInput, appSendsMat: appSendsMat };

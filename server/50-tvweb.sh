@@ -21,6 +21,16 @@ BOOTLOG=/var/lib/webosbrew/tvweb-boot.log
 exec >>"$BOOTLOG" 2>&1
 echo "$(date): starting"
 
+# webOS 2, with Glasshouse Bar, Glasshouse Home or a launcher in its place: the
+# Magic Remote's Home taken now rather than once the server is up, 20 to 40 s
+# from here on a 55EG910V (2.2.3).
+early_home=0
+if [ -f /var/lib/tvweb/early-home.sh ] && grep -q 'webOS TV 2\.' /etc/issue 2>/dev/null &&
+   grep -q '"enabled"[[:space:]]*:[[:space:]]*true' /var/lib/tvweb/homebar.json /var/lib/tvweb/home.json 2>/dev/null; then
+  early_home=1
+  setsid sh /var/lib/tvweb/early-home.sh run </dev/null >/dev/null 2>&1 &
+fi
+
 # DNS for one app (lib/appdns.js). The jailer copies the TV's resolv.conf into
 # an app's jail at each launch, and the server writes the owner's servers back
 # over it, but only once it is up: on a 50NANO753PR (webOS 6.5.3) this hook ran
@@ -294,8 +304,18 @@ webos_major=$(sed -n 's/.*webOS[^0-9]*\([0-9][0-9]*\)\..*/\1/p' /etc/issue 2>/de
 # webOS 7 and later, as lib/home.js offers it there (lib/compat).
 homeapp=/usr/palm/applications/com.webos.app.home
 homestage=/var/lib/tvweb/home-takeover
+# On webOS 2 to 6, and on webOS 8 from 8.4, Glasshouse Home is an app of its own
+# instead (lib/home.js isStandalone), and nothing is laid over LG's.
+webos_minor=$(sed -n 's/.*webOS[^0-9]*[0-9][0-9]*\.\([0-9][0-9]*\).*/\1/p' /etc/issue 2>/dev/null | head -n 1)
+[ -n "$webos_minor" ] ||
+  webos_minor=$(sed -n 's/.*release[^0-9]*[0-9][0-9]*\.\([0-9][0-9]*\).*/\1/p' /etc/starfish-release 2>/dev/null | head -n 1)
+home_own=0
+case "$webos_major" in
+  2|3|4|5|6) home_own=1 ;;
+  8) [ "${webos_minor:-0}" -ge 4 ] 2>/dev/null && home_own=1 ;;
+esac
 home_os=0
-[ "${webos_major:-0}" -ge 7 ] 2>/dev/null && home_os=1
+[ "$home_own" -eq 0 ] && [ "${webos_major:-0}" -ge 7 ] 2>/dev/null && home_os=1
 # Only Glasshouse Home's own staged copy, told by device and inode as
 # lib/home-takeover.js does: another launcher, such as CleanYourTV, may be
 # mounted here by a hook that ran before this one.
@@ -310,11 +330,38 @@ if [ "${webos_major:-0}" -ge 10 ] 2>/dev/null; then
 fi
 lg_home_pids() {
   pidof com.webos.app.home
-  for cmd in /proc/[0-9]*/cmdline; do
+  # One grep over every process first: two commands for each took 3.8 s here on
+  # a C2 (webOS 9.2.2), in the busiest part of its boot.
+  grep -l '^/usr/bin/flutter-client' /proc/[0-9]*/cmdline 2>/dev/null | while read -r cmd; do
     { tr '\0' ' ' < "$cmd"; } 2>/dev/null | grep -q '^/usr/bin/flutter-client .*-i com\.webos\.app\.home ' || continue
     pid=${cmd#/proc/}
     echo "${pid%/cmdline}"
   done
+}
+app_in_front() {
+  luna-send -n 1 luna://com.webos.applicationManager/getForegroundAppInfo '{}' 2>/dev/null |
+    sed -n 's/.*"appId": *"\([^"]*\)".*/\1/p'
+}
+# Stops LG's Home and waits for it to have gone, 4 s at most. Both Homes have
+# one app id: on a 55QNED82B (webOS 11.0.0) LG's took 1.3 s to close, and sam
+# then marked the Glasshouse Home opened meanwhile as closed, with the screen
+# black (#2310). home_front keeps what was in front before, as sam can name
+# nothing once LG's Home has gone.
+home_front=
+stop_lg_home() {
+  home_front=$(app_in_front)
+  lg_pids=$(lg_home_pids)
+  [ -n "$lg_pids" ] || return 0
+  for pid in $lg_pids; do kill "$pid" 2>/dev/null; done
+  waited=0
+  while [ "$waited" -lt 20 ]; do
+    lg_left=
+    for pid in $lg_pids; do kill -0 "$pid" 2>/dev/null && lg_left="$lg_left $pid"; done
+    [ -n "$lg_left" ] || return 0
+    if usleep 200000 2>/dev/null; then waited=$((waited + 1)); else sleep 1; waited=$((waited + 5)); fi
+  done
+  for pid in $lg_left; do kill -9 "$pid" 2>/dev/null; done
+  sleep 1
 }
 # The server switches LG's Home auto launch off, so the TV starts on its last
 # input rather than on LG's Home, and keeps the owner's value as lgAutoLaunch in
@@ -346,8 +393,8 @@ home_open_at_boot() {
     *) echo "$(date): Glasshouse Home not opened: power-on reason ${reason:-unknown}"; return 0 ;;
   esac
   boot_app=$(sed -n "s/.*BootSequencer) '\([^']*\)' is foreground.*/\1/p" /var/log/bootd.log 2>/dev/null | head -n 1)
-  front=$(luna-send -n 1 luna://com.webos.applicationManager/getForegroundAppInfo '{}' 2>/dev/null |
-    sed -n 's/.*"appId": *"\([^"]*\)".*/\1/p')
+  front=$(app_in_front)
+  front=${front:-$home_front}
   case "$boot_app" in
     com.webos.app.livetv|com.webos.app.hdmi[0-9]|com.webos.app.av[0-9]|com.webos.app.comp[0-9]) ;;
     *) echo "$(date): Glasshouse Home not opened: the TV started on ${boot_app:-nothing logged}"; return 0 ;;
@@ -359,7 +406,7 @@ home_open_at_boot() {
     return 0
   fi
   target_home=com.webos.app.home
-  case "$webos_major" in 2|3|4|5|6) target_home=com.tvweb.home ;; esac
+  [ "$home_own" -eq 1 ] && target_home=com.tvweb.home
   luna-send -n 1 luna://com.webos.applicationManager/launch "{\"id\":\"$target_home\"}" 2>/dev/null |
     grep -q '"returnValue": *true' || return 0
   # The server watches for the view from its start and opens LG's Home if it
@@ -369,6 +416,47 @@ home_open_at_boot() {
 }
 home_on=0
 grep -q '"enabled"[[:space:]]*:[[:space:]]*true' /var/lib/tvweb/home.json 2>/dev/null && home_on=1
+
+# Detach fully so upstart/webosbrew startup is never held up by this.
+# Prefer tvwebctl: it starts the watchdog alongside the server. The direct
+# line stays as a fallback for installs that predate that script.
+start_server() {
+(
+  # A short buffer so the server does not contend with the busiest part of boot,
+  # then start: the sooner it is up, the sooner Home Assistant has the TV's state
+  # after a power-on (and the sooner the launcher, if it is the home, can load).
+  # The server retries MQTT, so it is fine to start before the network settles.
+  # Not while Glasshouse Home is on: its page shows the Glasshouse mark until
+  # the server answers, about 12 s after the open with the buffer (a G5,
+  # webOS 10.3.1), and on webOS 4 the Home key opens it before this hook runs
+  # (25 s and 41 s into a B8's boot).
+  # Nor where a press of Home may be waiting for it already.
+  [ "$home_on" -eq 1 ] || [ "$early_home" -eq 1 ] || sleep 5
+  /usr/bin/pkill -9 -f tvweb.js 2>/dev/null && sleep 1
+  if [ -f /var/lib/tvweb/services_stopped ]; then
+    while read -r job; do
+      [ -n "$job" ] && /sbin/initctl stop "$job" >/dev/null 2>&1
+    done < /var/lib/tvweb/services_stopped
+  fi
+
+  if [ -x /var/lib/tvweb/tvwebctl ]; then
+    /var/lib/tvweb/tvwebctl start
+  else
+    setsid /usr/bin/node /var/lib/tvweb/tvweb.js \
+      > /var/lib/tvweb/tvweb.log 2>&1 &
+  fi
+) &
+}
+# With Glasshouse Home on, the server starts now rather than after what follows,
+# which took 4 to 9 s on a C2 (webOS 9.2.2): Home's page waits for it. While this
+# file is there, the server leaves Home, the screen saver and the hidden tiles
+# to this script (lib/boothook.js).
+hook_busy=/tmp/glasshouse-boot-hook
+if [ "$home_on" -eq 1 ]; then
+  : > "$hook_busy"
+  start_server
+fi
+
 # On webOS 11, with LG's Home hidden while the TV starts, sam has started
 # Glasshouse Home's app from LG's system-app folder in its place
 # (lib/home-takeover.js): nothing to mount, and sam would refuse the reread.
@@ -388,7 +476,7 @@ elif [ "$home_os" -eq 1 ] && [ -f "$homestage/appinfo.json" ] &&
     home_reread() { sam_reread_app com.webos.app.home; }
   fi
   if home_reread && sam_reports com.webos.app.home '"type": *"web"'; then
-    for pid in $(lg_home_pids); do kill "$pid" 2>/dev/null; done
+    stop_lg_home
     echo "$(date): Glasshouse Home is in LG's Home's place"
     home_open_at_boot
   else
@@ -398,7 +486,7 @@ elif [ "$home_os" -eq 1 ] && [ -f "$homestage/appinfo.json" ] &&
     for pid in $(lg_home_pids); do kill "$pid" 2>/dev/null; done
     echo "$(date): sam did not take Glasshouse Home - LG's Home kept"
   fi
-elif { [ "$webos_major" = "2" ] || [ "$webos_major" = "3" ] || [ "$webos_major" = "4" ] || [ "$webos_major" = "5" ] || [ "$webos_major" = "6" ]; } && grep -q '"enabled"[[:space:]]*:[[:space:]]*true' /var/lib/tvweb/home.json 2>/dev/null; then
+elif [ "$home_own" -eq 1 ] && grep -q '"enabled"[[:space:]]*:[[:space:]]*true' /var/lib/tvweb/home.json 2>/dev/null; then
   home_open_at_boot
 fi
 
@@ -501,6 +589,9 @@ if [ -f /etc/palm/schemas/sam/deletedSystemAppList.schema ] &&
   # webOS 2: sam keeps hidden tiles in its own deletedSystemAppList.json
   # (lib/apps.js), so there is nothing to mount at boot.
   :
+elif [ "${webos_major:-0}" -ge 10 ] 2>/dev/null; then
+  # sam refuses the only reread there is, for any app with a tile (lib/apps.js).
+  :
 elif [ "$tile_hiding_allowed" -ne 1 ] && [ "$(cat /var/lib/tvweb/tile_hiding_enabled 2>/dev/null)" = "1" ]; then
   echo "$(date): tile hiding disabled in config (allowTileHiding not true)"
 elif [ "$tile_hiding_allowed" -eq 1 ] && [ ! -f /var/lib/tvweb/.from-homebrew-channel ] && [ -f /var/lib/tvweb/tile_hiding_enabled ] && [ "$(cat /var/lib/tvweb/tile_hiding_enabled 2>/dev/null)" = "1" ] && [ -f /var/lib/tvweb/hidden_apps ]; then
@@ -519,19 +610,7 @@ elif [ "$tile_hiding_allowed" -eq 1 ] && [ ! -f /var/lib/tvweb/.from-homebrew-ch
   done < /var/lib/tvweb/hidden_apps
   if [ "$mounted" -eq 1 ]; then
     reread_tiles=0
-    if [ -f /etc/palm/schemas/sam/applicationManager.blockSystemApp.schema ]; then
-      reread_tiles=1
-      while read -r app; do
-        [ -z "$app" ] && continue
-        [ -f "/var/lib/tvweb/appinfo-overrides/$app.json" ] || continue
-        sam_reread_app "$app" || { reread_tiles=0; break; }
-      done < /var/lib/tvweb/hidden_apps
-      if [ "$reread_tiles" -eq 1 ] && sam_reports "$first_hidden" '"visible": *false'; then
-        echo "$(date): sam read the hidden tiles app by app, without a restart"
-      else
-        reread_tiles=0
-      fi
-    elif sam_nudge && sam_reports "$first_hidden" '"visible": *false'; then
+    if sam_nudge && sam_reports "$first_hidden" '"visible": *false'; then
       reread_tiles=1
       echo "$(date): sam read the hidden tiles, without a restart"
     else
@@ -582,32 +661,7 @@ elif [ "$tile_hiding_allowed" -eq 1 ] && [ ! -f /var/lib/tvweb/.from-homebrew-ch
   fi
 fi
 
-# Detach fully so upstart/webosbrew startup is never held up by this.
-# Prefer tvwebctl: it starts the watchdog alongside the server. The direct
-# line stays as a fallback for installs that predate that script.
-(
-  # A short buffer so the server does not contend with the busiest part of boot,
-  # then start: the sooner it is up, the sooner Home Assistant has the TV's state
-  # after a power-on (and the sooner the launcher, if it is the home, can load).
-  # The server retries MQTT, so it is fine to start before the network settles.
-  # Not while Glasshouse Home is on: its page shows the Glasshouse mark until
-  # the server answers, about 12 s after the open with the buffer (a G5,
-  # webOS 10.3.1), and on webOS 4 the Home key opens it before this hook runs
-  # (25 s and 41 s into a B8's boot).
-  [ "$home_on" -eq 1 ] || sleep 5
-  /usr/bin/pkill -9 -f tvweb.js 2>/dev/null && sleep 1
-  if [ -f /var/lib/tvweb/services_stopped ]; then
-    while read -r job; do
-      [ -n "$job" ] && /sbin/initctl stop "$job" >/dev/null 2>&1
-    done < /var/lib/tvweb/services_stopped
-  fi
-
-  if [ -x /var/lib/tvweb/tvwebctl ]; then
-    /var/lib/tvweb/tvwebctl start
-  else
-    setsid /usr/bin/node /var/lib/tvweb/tvweb.js \
-      > /var/lib/tvweb/tvweb.log 2>&1 &
-  fi
-) &
+rm -f "$hook_busy"
+[ "$home_on" -eq 1 ] || start_server
 
 exit 0

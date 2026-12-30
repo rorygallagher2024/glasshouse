@@ -141,6 +141,7 @@
         "disneyplus": "measured",
         "lgchannels": "measured",
         "rakutentv": "measured",
+        "slingtv": "measured",
         "alexa": "measured",
         "channelup": "measured",
         "channeldown": "measured",
@@ -159,11 +160,52 @@
         "OLED48C56LB, webOS 10.3.0, 17 November 2026: CH+ and CH- received by the key filter",
         "OLED48C56LB, webOS 10.3.0, 21 November 2026: every key but Power pressed and read from the remote's input device (LGE M-RCU - Builtin [0]): Netflix, Prime Video, Disney+, LG Channels, Alexa, the key in Sling TV's place (sent as IR_KEY_RAKUTENTV), CH+ and CH-, Guide, the house in a circle (IR_KEY_INPUT_HUB), ? (IR_KEY_MULTIKEY, held as the same code), 123 (IR_KEY_SCREEN_REMOTE), and the AI key (RF_KEY_VOICE, the microphone's code); also Home, Back, Settings, the arrows, the wheel and volume, which the Remote tab does not offer",
         "OLED48C56LB, webOS 10.3.0, 22 November 2026: the TV reports the remote as LGE MR25GA in its Bluetooth device list, its pairing file and lginput2's press log; the remote's label says MR25GA",
+        "OLED77C5AUA (US), 26 December 2026: the remote, reported by lginput2 as LGE MR25GA, logs the bottom-left pill button as KEY_SLINGTV (slingtv), alongside KEY_NETFLIX, KEY_AMAZON, KEY_DISNEY, KEY_LGCHANNELS, KEY_ALEXAVOICE, KEY_VOICE, KEY_GUIDE, KEY_HOMEDASHBOARD, KEY_MULTIKEY, KEY_SCREEN_REMOTE and KEY_SETTINGS",
         "The AI key as its own key (ai) is from webOS 11's native mapping; on webOS 10 it arrives as the microphone key (voice), so the Remote tab names that key AI for this remote",
         "No number keys, no red, green, yellow or blue keys, and no Info or Input key",
         "123 (screenremote) was pressed on 21 November 2026 above but left out until the Remote tab offered it (#1709)"
       ],
       "notes": "Every button on the remote was pressed except Power, and the owner confirmed on 22 November 2026 that the list is every button it has."
+    },
+    {
+      "id": "MR24N",
+      "title": "Magic Remote MR24N",
+      "names": [
+        "LGE MR24N"
+      ],
+      "nameEvidence": "measured",
+      "year": null,
+      "numberKeys": true,
+      "complete": true,
+      "keys": {
+        "netflix": "measured",
+        "amazon": "measured",
+        "disneyplus": "measured",
+        "lgchannels": "measured",
+        "rakutentv": "measured",
+        "alexa": "measured",
+        "channelup": "measured",
+        "channeldown": "measured",
+        "guide": "measured",
+        "voice": "measured",
+        "ai": "documented",
+        "input": "measured",
+        "screenremote": "measured",
+        "red": "measured",
+        "green": "measured",
+        "yellow": "measured",
+        "blue": "measured"
+      },
+      "labels": {
+        "screenremote": "…"
+      },
+      "sources": [
+        "OLED65C45LA (Poland), webOS 11.2.0, firmware 43.21.96, 25 December 2026: the remote, labelled MR24GN (remote firmware 23.52(H).04.1.0.192.7.1.0.62.1), reported by the TV as LGE MR24N in mrcu1.info, mrcu_info and every lginput2 press; each button pressed and read from lginput2's NL_BUTTON_CLICK and NL_NON_LIST_BUTTON_CLICK lines in /var/log/messages: a number key (KEY_5), Guide (KEY_GUIDE, pressed and held; LIST printed under it), the … button under which AD/SAP is printed (KEY_SCREEN_REMOTE), Input (KEY_INPUT), channel up and down (KEY_CHANNELUP, KEY_CHANNELDOWN), the microphone (KEY_VOICE), Netflix (KEY_NETFLIX), Prime Video (KEY_AMAZON), Disney+ (KEY_DISNEY), Rakuten TV (KEY_RAKUTEN), LG Channels (KEY_LGCHANNELS), Alexa (KEY_ALEXAVOICE), and Red, Green, Yellow and Blue (KEY_RED, KEY_GREEN, KEY_YELLOW, KEY_BLUE); also Home (KEY_HOME), Back (KEY_PREVIOUS), Settings (KEY_SETTINGS), OK (KEY_OK) and the arrows, which the Remote tab does not offer",
+        "The owner confirmed on 25 December 2026 that the remote also has Power, the number keys 0 to 9 (Quick Access printed under 0), volume, mute and the Magic Remote wheel, and no Home Hub, ? button, Apps, Movies or Info key",
+        "The same TV's other.mapping_info lists netflix, amazon, disneyplus, lgchannels and rakutentv as active",
+        "As for the MR25GA: the microphone arrives as the AI key (ai) on webOS 11's native mapping, which does not depend on the remote's model, rather than the microphone key (voice) that lginput2 logs"
+      ],
+      "notes": "Every Remote tab key on the remote was pressed and read from the log on 25 December 2026."
     },
     {
       "id": "MR23",
@@ -242,6 +284,47 @@
       "notes": "Every button was pressed and read except Power, Home, Input, the microphone and OK; Input and the microphone are listed from the owner's account."
     },
     {
+      "id": "MR21N",
+      "title": "Magic Remote MR21N",
+      "names": [
+        "LGE MR21N"
+      ],
+      "nameEvidence": "measured",
+      "year": null,
+      "numberKeys": true,
+      "complete": true,
+      "keys": {
+        "netflix": "documented",
+        "amazon": "documented",
+        "disneyplus": "documented",
+        "rakutentv": "measured",
+        "googleassistant": "documented",
+        "alexa": "documented",
+        "channelup": "measured",
+        "channeldown": "measured",
+        "guide": "measured",
+        "screenremote": "measured",
+        "voice": "documented",
+        "input": "measured",
+        "red": "documented",
+        "green": "documented",
+        "yellow": "documented",
+        "blue": "documented"
+      },
+      "labels": {
+        "guide": "List / Guide",
+        "screenremote": "…"
+      },
+      "swappedHolds": [
+        "guide"
+      ],
+      "sources": [
+        "OLED65C17LB, webOS 6.5.3, 23 December 2026: the remote paired with the TV, reported by the TV as LGE MR21N in mrcu1.info and as remote_type, read from lginput2's button_type lines in /var/log/messages: List / Guide pressed (KEY_LIST) and held (KEY_GUIDE), Input (KEY_INPUT), Settings (KEY_SETTINGS), Home (KEY_HOME), channel up and down (KEY_CHANNELUP, KEY_CHANNELDOWN), Rakuten TV (KEY_RAKUTEN) and KEY_SCREEN_REMOTE",
+        "A photo of the same remote from its owner, 23 December 2026, shows every button: Power, the number keys, List with Guide beside it, the … button with AD/SAP beside it, volume, mute, channel up and down, Home, the microphone, Input, the wheel with OK, Back, Settings, the four colour keys, Netflix, Prime Video, Disney+, Rakuten TV, Google Assistant and Alexa"
+      ],
+      "notes": "List is printed on the button, with Guide in grey beside it: pressed it sends List and held it sends Guide, the other way round from the MR22N. The buttons marked documented are listed from the photo, not from a press."
+    },
+    {
       "id": "MR20",
       "title": "Magic Remote MR20",
       "names": [
@@ -278,6 +361,38 @@
       "notes": "Every Remote tab key the owner could identify was pressed and read from the log, except channel up and down (confirmed by what they do instead) and the colour keys (assumed, universal on LG remotes)."
     },
     {
+      "id": "MR19",
+      "title": "Magic Remote MR19",
+      "names": [
+        "LGE MR19"
+      ],
+      "nameEvidence": "measured",
+      "year": null,
+      "numberKeys": true,
+      "complete": true,
+      "keys": {
+        "netflix": "documented",
+        "amazon": "documented",
+        "movies": "measured",
+        "voice": "documented",
+        "guide": "documented",
+        "input": "documented",
+        "screenremote": "documented",
+        "channelup": "documented",
+        "channeldown": "documented",
+        "red": "documented",
+        "green": "documented",
+        "yellow": "documented",
+        "blue": "documented"
+      },
+      "sources": [
+        "65UM7660PLA, webOS 4.5, 27 December 2026 (#2889): an AN-MR19BA, reported by the TV as LGE MR19, its three bottom buttons read from lginput2's NL_BUTTON_CLICK lines in /var/log/messages, from left to right: Movies (KEY_MOVIES), Play (KEY_PLAY) and Pause (KEY_PAUSE). The Remote tab does not offer Play and Pause",
+        "The owner's photo of the remote beside an MR18: the same body, with number keys, List, the … button, the microphone, Settings, Guide, Netflix, Input, Prime Video and the four colour keys, and no Text, T.Opt, Live Zoom, Disney+, LG Channels, Rakuten TV, Alexa, Home Hub, ? button, Apps or Info key",
+        "The owner reports that the white button at the bottom left opens Rakuten TV as LG has it, and follows the Remote tab's Movies key rather than its Rakuten TV key"
+      ],
+      "notes": "Movies was read from the log. The other keys are taken from the photo and were not pressed one at a time."
+    },
+    {
       "id": "MR18",
       "title": "Magic Remote MR18",
       "names": [
@@ -302,9 +417,15 @@
         "screenremote": "measured",
         "teletext": "measured",
         "textoption": "measured",
+        "programlist": "measured",
+        "stb": "measured",
         "livezoom": "measured"
       },
+      "labels": {
+        "programlist": "List"
+      },
       "sources": [
+        "OLED65B8SLC, webOS 4.4.3, 29 December 2026: the MR18 logged STB Power as KEY_STB_POWER and List as KEY_LIST.",
         "49SK8500PLA, webOS 4.4.3, 26 November 2026: the remote already paired with the TV, reported by the TV as LGE MR18, read from lginput2's NL_BUTTON_CLICK lines in /var/log/messages, pressed one at a time: Netflix (KEY_NETFLIX), Prime Video (KEY_AMAZON) and the microphone (KEY_VOICE)",
         "Guide opened Glasshouse Home's guide and Input opened com.tvweb.inputbar, read from the SAM launch lines, not a button_type line; a number key opened LG's own remoteUserList (Quick Access) overlay, read the same way",
         "The owner confirmed channel up and down are handled; not read from the log, since this TV has no tuned channels and Live TV opens LG Channels instead",

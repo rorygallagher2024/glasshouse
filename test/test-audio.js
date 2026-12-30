@@ -19,6 +19,7 @@ var responses;
 var launches = 0;
 var reads = 0;
 var calls = [];
+var mapReads = 0;
 var before;
 var cases = [];
 function refuseLaunch() { launches++; throw new Error('A refused override must not start a process'); }
@@ -30,11 +31,11 @@ function call(uri, params, cb) {
   cb(typeof response === 'function' ? response(params) : response || null);
 }
 audio.init({ luna: call, lunaCached: function (uri, params, ttl, cb) { call(uri, params, cb); },
-  hdmiReceiverMap: function (cb) { cb({ 1: 3, 2: 2, 3: 1, 4: 0 }); } });
+  hdmiReceiverMap: function (cb) { mapReads++; cb({ 1: 3, 2: 2, 3: 1, 4: 0 }); } });
 
-function request(method, body, headers, callback) {
+function request(method, body, headers, callback, url) {
   var req = new PassThrough();
-  req.url = '/api/audio'; req.method = method;
+  req.url = url || '/api/audio'; req.method = method;
   req.headers = headers || { host: '127.0.0.1', 'content-type': 'application/json' };
   req.connection = { remoteAddress: '127.0.0.1' };
   var code;
@@ -786,6 +787,97 @@ add('getAudioInputProperty glibc "(null)" marks inputActive true when no DSP dec
   assert.strictEqual(st.live.inputReadable, true);
 });
 
+function pcmGraph(input, output, app) {
+  return ' subgraph cluster_pcmcvt_1 {\n' +
+    '  pcmcvt_1_in0 [label="in0\npassed:4128768\n first(1), prop 00000003,\\l channels=(int)' + input +
+    ',\\l bits-per-sample=(int)16,\\l rate=(int)48000,\\l ' + (app ? 'from-appsrc=(int)1,\\l ' : '') + 'codec=(str)\\l"];\n' +
+    '  pcmcvt_1_out0 [label="out0\npassed:2721792\n channels=(int)' + output + ',\\l rate=(int)48000,\\l"];\n }\n';
+}
+function rawPcm(ch) {
+  responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+    returnValue: true, audioSignalExist: true, audioInputProperty: [{ codec: 'raw', immersive: 'none' }]
+  };
+  mock.files['/proc/aaudio/dsp2/dot_registry'] = pcmGraph(ch, 2, true);
+}
+add('native six-channel RAW enters a stereo converter', function () { rawPcm(6); }, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'PCM');
+  assert.deepEqual(st.live.signal, { channels: 6, sampleRate: 48000 });
+});
+add('RAW with no signal field ignores the previous HDMI path', function () {
+  rawPcm(6);
+  delete responses['com.webos.service.audio/tv/getAudioInputProperty'].audioSignalExist;
+  mock.files['/proc/lgtv-driver/audio/adec.p1'] = 'Start=0\nConnect=HDMI_PORT0\nSrcChannel=2\n';
+  mock.files['/proc/aaudio/dsp0/dot_registry'] = ' old_in0 [label="in0\ncodec=(str)pcm, channels=(int)2, rate=(int)48000"];';
+  mock.files['/proc/aaudio/dsp2/dot_registry'] += pcmGraph(2, 8, false);
+}, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'PCM');
+  assert.deepEqual(st.live.signal, { channels: 6, sampleRate: 48000 });
+});
+add('explicitly absent signal does not pick up a retained decoder or converter', function () {
+  rawPcm(6);
+  responses['com.webos.service.audio/tv/getAudioInputProperty'].audioSignalExist = false;
+  mock.files['/proc/aaudio/dsp0/dot_registry'] = ' old_in0 [label="in0\ncodec=(str)pcm, channels=(int)2, rate=(int)48000"];';
+}, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'RAW');
+  assert.strictEqual(st.live.signal, null);
+});
+add('transport-stream LPCM uses the app input count', function () {
+  rawPcm(6);
+  responses['com.webos.service.audio/tv/getAudioInputProperty'].audioInputProperty[0].codec = 'private-ts-lpcm';
+}, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'PCM');
+  assert.deepEqual(st.live.signal, { channels: 6, sampleRate: 48000 });
+});
+['opus', 'mpeg'].forEach(function (codec) {
+  add(codec + ' does not inherit PCM channels or rate after HDMI', function () {
+    responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+      returnValue: true, audioInputProperty: [{ codec: codec }]
+    };
+    mock.files['/proc/lgtv-driver/audio/adec.p1'] = 'Start=0\nConnect=HDMI_PORT0\nSrcChannel=2\n';
+    mock.files['/proc/aaudio/dsp0/dot_registry'] =
+      ' subgraph cluster_dec_pcm_1 {\n  dec_pcm_1_in0 [label="in0\npassed:0\ncodec=(str)pcm, channels=(int)2, rate=(int)48000"];\n }\n';
+  }, function (code, st) {
+    assert.strictEqual(st.live.input.codec, codec === 'opus' ? 'Opus' : 'MPEG audio');
+    assert.strictEqual(st.live.signal, null);
+  });
+});
+add('native stereo remains stereo', function () { rawPcm(2); }, function (code, st) {
+  assert.deepEqual(st.live.signal, { channels: 2, sampleRate: 48000 });
+});
+add('HDMI stereo keeps the decoder count when the TV expands it to eight channels', function () {
+  responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+    returnValue: true, audioInputProperty: [{ codec: 'pcm', immersive: 'none' }]
+  };
+  mock.files['/proc/lgtv-driver/audio/adec.p1'] = 'Start=1\nConnect=HDMI_PORT0\nSrcChannel=2\n';
+  mock.files['/proc/aaudio/dsp0/dot_registry'] =
+    ' subgraph cluster_dec_pcm_1 {\n  dec_pcm_1_in0 [label="in0\ncodec=(str)pcm, channels=(int)2, rate=(int)48000"];\n }\n';
+  mock.files['/proc/aaudio/dsp2/dot_registry'] = pcmGraph(2, 8, false);
+}, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'PCM');
+  assert.deepEqual(st.live.signal, { channels: 2, sampleRate: 48000 });
+});
+add('a stale converter with no input traffic leaves RAW alone', function () {
+  rawPcm(6);
+  var path = '/proc/aaudio/dsp2/dot_registry';
+  mock.files[path] = mock.files[path].replace('passed:4128768', 'passed:0');
+}, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'RAW');
+});
+add('RAW without an app source stays RAW', function () {
+  rawPcm(6);
+  mock.files['/proc/aaudio/dsp2/dot_registry'] = pcmGraph(6, 2, false);
+}, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'RAW');
+});
+add('ambiguous converters leave RAW alone', function () {
+  rawPcm(6);
+  var path = '/proc/aaudio/dsp2/dot_registry';
+  mock.files[path] += mock.files[path];
+}, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'RAW');
+  assert.strictEqual(st.live.signal, null);
+});
+
 add('getAudioInputProperty "(null)" falls back to /proc/aaudio/dsp0/dot_registry with live bitrate', function () {
   responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
     returnValue: true,
@@ -888,6 +980,92 @@ add('getAudioInputProperty exposes codec and immersive display strings when play
   assert.strictEqual(st.live.inputReadable, true);
 });
 
+// The ports of an OLED65G33LA (webOS 11.2, 43.21.71) while Plyn sent each format.
+function rendererGraph(es, passed) {
+  function port(name, out, fields) {
+    return ' subgraph cluster_' + name + ' {\n  ' + name + '_' + out + ' [label="' + out + '\npassed:' + passed +
+      '\nlast_ms:16206340.875\n\nfirst(1), prop 00000003,\\l ' + fields + '\\l"];\n }\n';
+  }
+  var mat = 'channels=(int)8,\\l rate=(int)192000,\\l from-appsrc=(int)1,\\l codec=(str)mat,\\l atmos=(bool)false,\\l es=(bool)true,\\l data-rate=(int)192000';
+  return port('gluepr_0410002a_1', 'out0', 'channels=(int)8,\\l rate=(int)48000,\\l from-appsrc=(int)1,\\l codec=(str)eac3') +
+    port('gluepr_0410002b_2', 'out0', es === 'mat' ? mat : 'channels=(int)2,\\l rate=(int)48000,\\l from-appsrc=(int)1,\\l codec=(str)eac3,\\l atmos=(bool)true,\\l es=(bool)true,\\l data-rate=(int)192000') +
+    // The bypass block outlives the app and can keep its last format.
+    port('bypass_04160001_3', 'in0', mat);
+}
+function declaredByApp(codec, es, passed) {
+  // The stream before has ended.
+  audio.appSendsMat({ returnValue: true, audioInputProperty: [{ codec: 'none' }] });
+  responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+    returnValue: true, audioSignalExist: true, audioInputProperty: [{ codec: codec, immersive: 'none', channels: 8, samplingRate: 48000 }]
+  };
+  mock.files['/proc/lgtv-driver/audio/adec.p1'] = 'Start=0\nConnect=HDMI_PORT0\nSrcChannel=2\n';
+  mock.files['/proc/aaudio/dsp2/dot_registry'] = rendererGraph(es, passed);
+}
+['eac3', 'pcm'].forEach(function (codec) {
+  add('TrueHD an app sends as MAT is named though it declared ' + codec, function () { declaredByApp(codec, 'mat', 716328960); }, function (code, st) {
+    assert.deepEqual(st.live.input, { codec: 'Dolby TrueHD / MAT', immersive: null });
+    assert.strictEqual(st.live.signal, null, 'the carrier\'s channels and rate are not the source\'s');
+  });
+});
+add('DD+ from an app stays DD+ after the bypass block kept MAT', function () { declaredByApp('eac3', 'eac3', 17104896); }, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'Dolby Digital Plus');
+});
+add('a MAT port nothing has passed through is not what plays', function () { declaredByApp('eac3', 'mat', 0); }, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'Dolby Digital Plus');
+});
+add('HDMI PCM is not renamed by an app\'s MAT port', function () {
+  declaredByApp('pcm', 'mat', 716328960);
+  mock.files['/proc/lgtv-driver/audio/adec.p1'] = 'Start=1\nConnect=HDMI_PORT0\nSrcChannel=2\n';
+}, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'PCM');
+  // Home Assistant and Prometheus ask appSendsMat itself, through the stats.
+  var reply = responses['com.webos.service.audio/tv/getAudioInputProperty'];
+  assert.strictEqual(audio.appSendsMat(reply), false);
+  var playing = mock.files['/proc/lgtv-driver/audio/adec.p1'];
+  mock.files['/proc/lgtv-driver/audio/adec.p1'] = playing.replace('Start=1', 'Start=0');
+  assert.strictEqual(audio.appSendsMat(reply), true);
+  mock.files['/proc/lgtv-driver/audio/adec.p1'] = playing;
+});
+// Each read of the renderer's graph holds the sound up (#2891).
+add('the graph is read once for a stream, and again for the next', function () { declaredByApp('eac3', 'eac3', 17104896); }, function () {
+  var graph = '/proc/aaudio/dsp2/dot_registry', reads = 0;
+  var text = mock.files[graph];
+  Object.defineProperty(mock.files, graph, { configurable: true, enumerable: true, get: function () { reads++; return text; } });
+  function ask(codec, times) {
+    reads = 0;
+    var reply = { returnValue: true, audioSignalExist: true, audioInputProperty: [{ codec: codec, immersive: 'none', channels: 6, samplingRate: 48000 }] };
+    var answer;
+    for (var i = 0; i < times; i++) answer = audio.appSendsMat(reply);
+    return answer;
+  }
+  ask('eac3', 1);
+  var once = reads;
+  assert.ok(once > 0, 'read as the stream starts');
+  assert.strictEqual(ask('eac3', 50), false);
+  assert.strictEqual(reads, 0, 'not read again while it plays');
+  ask('none', 1);
+  text = rendererGraph('mat', 716328960);
+  assert.strictEqual(ask('eac3', 50), true, 'the next stream is looked at afresh');
+  assert.strictEqual(reads, once, 'and once');
+  ask('none', 1);
+  // Nothing passed yet: looked at again, but not for ever.
+  text = rendererGraph('mat', 0);
+  assert.strictEqual(ask('eac3', 1), false);
+  text = rendererGraph('mat', 716328960);
+  assert.strictEqual(ask('eac3', 1), true, 'found once the sound has started');
+  ask('none', 1);
+  text = rendererGraph('mat', 0);
+  assert.strictEqual(ask('eac3', 50), false);
+  assert.strictEqual(reads, once * 3, 'given up after three');
+  delete mock.files[graph];
+});
+
+function checkArcRequest(route) {
+  var arc = calls.filter(function (c) { return c.uri === 'com.webos.service.arccontroller/getARCState'; });
+  assert.strictEqual(arc.length, 1, route + ' asks for ARC state once');
+  assert.strictEqual(arc[0].params && arc[0].params.subscribe, true, route + ' needs subscribe for a CX to reply');
+}
+
 function restore() {
   os.release = originalRelease; child.execFile = originalExec; crypto.createHash = originalHash; fs.statSync = originalStat; mock.restore();
 }
@@ -911,7 +1089,20 @@ function next() {
   request(task.body === undefined ? 'GET' : 'POST', task.body, task.headers, function (code, st) {
     try { task.check(code, st); console.log('  audio: ' + task.name); }
     catch (e) { clearTimeout(guard); restore(); throw e; }
-    next();
+    if (task.body !== undefined || !st.ok) return next();
+    checkArcRequest('/api/audio');
+    var expected = audio.summary(st), maps = mapReads, processes = launches;
+    calls = [];
+    request('GET', undefined, null, function (status, result) {
+      assert.strictEqual(status, 200);
+      assert.deepEqual(result, expected, task.name);
+      checkArcRequest('/api/audio/now');
+      assert.deepEqual(calls.map(function (c) { return c.uri.split('/').pop(); }).sort(),
+        ['getARCState', 'getAudioInputProperty', 'getSystemSettings', 'getSystemSettings']);
+      assert.strictEqual(mapReads, maps);
+      assert.strictEqual(launches, processes);
+      process.nextTick(next);
+    }, '/api/audio/now');
   });
 }
 next();

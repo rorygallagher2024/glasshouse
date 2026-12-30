@@ -27,6 +27,8 @@ var liveState = null;
 var notificationState = null;
 var oled = null;
 var game = null;
+/** @type {typeof import('./saved-pictures') | null} */
+var savedPictures = null;
 var lgSettings = null;
 var history = null;
 var idlePowerOff = null;
@@ -35,10 +37,17 @@ var piccap = null;
 var huesync = null;
 var pointer = null;
 var remotebuttons = null;
+/** @type {typeof import('./remotekeys') | null} */
+var remoteKeys = null;
 var iconServer = null;
 var updater = null;
 var askQuestion = null;
 var haCamera = null;
+var tvChannels = require('./tvchannels');
+// Says which of the TV's own channels is on; does nothing until the bridge starts.
+/** @type {function(): void} */
+var tvChannelChanged = function () {};
+var addons = null;
 var glasshouseHome = null;
 var iptv = null;
 var playingChannel = function (_c) { return null; };
@@ -50,12 +59,14 @@ var hostPort = function (h, p) { return h + ':' + p; };
 var piccapChanged = function () {};
 var huesyncChanged = function () {};
 var republishDiscovery = function () {};
-var onRemoteButton = function (_button, _code) {};
+var onRemoteButton = function (_button, _code, _action) {};
 var onAskAnswer = null;
 var onCameraEvent = null;
 var iptvFrontChanged = function () {};
 var iptvLineupChanged = function () {};
 var tvChanged = function (_ev) {};
+/** @type {function(): ({level: number | null, muted: boolean} | null)} */
+var directVolumeFn = function () { return null; };
 var publishNow = function () {};
 
 var MQTT_STATUS = {
@@ -135,12 +146,13 @@ function setupHomeAssistant() {
   republishDiscovery = function () {
     requestDiscoveryRepublish('configuration');
   };
-  onRemoteButton = function (button, code) {
+  onRemoteButton = function (button, code, action) {
     console.log('remotebuttons: ' + button + ' button pressed (code ' + code + ')');
     if (!mqttClient || !mqttClient.connected) return;
     var payload = JSON.stringify({
-      event_type: button,
-      button: button
+      event_type: action && action !== 'press' ? button + '_' + action : button,
+      button: button,
+      action: action || 'press'
     });
     mqttClient.publish(mqttTopics.eventsButton, payload, false);
   };
@@ -213,6 +225,21 @@ function setupHomeAssistant() {
     channelsSig = JSON.stringify(list);
     return list;
   }
+  // The TV's own channels, for the Channel select. Its state is sent when it changes, not with each telemetry.
+  var lastTvChannel = null;
+  function publishTvChannel(always) {
+    if (!mqttClient.connected || !tvChannels.options().length) return;
+    var now = tvChannels.state();
+    if (!always && now === lastTvChannel) return;
+    lastTvChannel = now;
+    mqttClient.publish(mqttTopics.state('tv_channel'), now, true);
+  }
+  tvChannelChanged = function () { publishTvChannel(false); };
+  tvChannels.init({ home: glasshouseHome, iptv: iptv, onList: function () {
+    requestDiscoveryRepublish('TV channels');
+    publishTvChannel(true);
+  } });
+
   // IPTV coming to the front or leaving it affects the channel sensors and media player.
   iptvFrontChanged = function () { setTimeout(publishTelemetry, 300); };
   iptvLineupChanged = function () {
@@ -241,8 +268,11 @@ function setupHomeAssistant() {
       pfx: pfx,
       installedApps: telemetry.getInstalledApps(),
       channels: playableChannels(),
+      tvChannels: tvChannels.options(),
+      usbPower: usbPowerSeen,
       inputNames: telemetry.inputNameMap,
       pictureModes: telemetry.getPictureModes(),
+      pictureProfiles: savedPictures ? savedPictures.all() : [],
       soundOutputs: telemetry.getSoundOutputs(),
       lgRows: lgsRows,
       allowPower: CONFIG.allowPower,
@@ -266,10 +296,23 @@ function setupHomeAssistant() {
         updateCheck: !!(CONFIG.update && CONFIG.update.check),
         isOled: oled.getIsOled(),
         hasRemoteButtons: remotebuttons.isSupported(),
+        hasMappedRemoteButtons: !!(remoteKeys && remoteKeys.homeAssistantSupported()),
         watchHistory: history.status().running,
         userEntities: (CONFIG.mqtt && CONFIG.mqtt.entities) || {}
       })
     });
+
+    // Once the last profile is deleted.
+    if (capsSettled && !entities.some(function (e) { return e.id === 'picture_profile'; })) {
+      mqttClient.publish(discPfx + '/select/' + devId + '/picture_profile/config', '', true);
+    }
+
+    // A TV whose channels were all removed.
+    if (tvChannels.known() && !tvChannels.options().length) {
+      ['select/' + devId + '/channel', 'button/' + devId + '/channel_up', 'button/' + devId + '/channel_down'].forEach(function (path) {
+        mqttClient.publish(discPfx + '/' + path + '/config', '', true);
+      });
+    }
 
     // Settings unsupported after an upgrade/removal must not leave retained controls.
     ha.HA_ENTITIES.forEach(function (entry) {
@@ -358,6 +401,7 @@ function setupHomeAssistant() {
 
   var lastPicSig = '';
   var lastSoundSig = '';
+  var lastProfileSig = null;
   var lastSoundFormatCap = false;
   publishNow = function () { publishTelemetry(); };
 
@@ -390,6 +434,8 @@ function setupHomeAssistant() {
    * as Sound Format on a C2 (webOS 9.2), was taken away and put back 2 s later.
    */
   var capsSettled = false;
+  // Set by the first reading that has it, as the TV is asked for its switches only then.
+  var usbPowerSeen = false;
 
   /*
    * Switched off is a state of the TV, not a loss of it. While the TV is off
@@ -458,13 +504,28 @@ function setupHomeAssistant() {
   }
 
   /*
-   * LG's own settings for Home Assistant, from lgsettings.js. An HDMI input's
-   * are not published (see ha.js). The rows decide which entities exist and
-   * a select's options, so a change in them means republishing discovery.
+   * LG's own settings for Home Assistant, from lgsettings.js. The rows decide
+   * which entities exist and a select's options, so a change in them means
+   * republishing discovery. The off-by-default categories' sections are
+   * collected only while their category is on: pointer and uploads with
+   * other_settings, HDMI inputs with input_settings (see ha.js).
    */
   var LGS_SECTIONS = ['sound', 'devices', 'game', 'promotions', 'picture'];
+  function lgsSections() {
+    var ents = (CONFIG.mqtt && CONFIG.mqtt.entities) || {};
+    var out = LGS_SECTIONS.slice();
+    if (ents.other_settings === true) out.push('pointer', 'uploads');
+    if (ents.input_settings === true) out.push('hdmi');
+    return out;
+  }
   var lgsRows = [];
   var lastLgsSig = '';
+
+  // The picture profile in use, read only where any are saved.
+  function currentProfile(cb) {
+    if (!savedPictures) return cb(null);
+    savedPictures.current(cb);
+  }
 
   function publishTelemetry() {
     if (!mqttClient.connected) return;
@@ -479,7 +540,8 @@ function setupHomeAssistant() {
     if (!statusOnReconnect.pending()) mqttClient.publish(mqttTopics.status, statusPayload(), true);
     // The descriptions for ten minutes: re-read with the values, they were
     // a fifth of the luna-send processes an idle TV with MQTT started.
-    lgSettings.collect(LGS_SECTIONS, function (ls) {
+    lgSettings.collect(lgsSections(), function (ls) {
+    currentProfile(function (profile) {
     telemetry.collectStats(function(s) {
       // No collection has finished yet, as when the first after a cold boot
       // runs past its limit. Retained, the stand-in would replace every
@@ -505,7 +567,19 @@ function setupHomeAssistant() {
           requestDiscoveryRepublish('LG settings');
         }
       }
+      if (s.usbPower !== undefined && !usbPowerSeen) {
+        usbPowerSeen = true;
+        requestDiscoveryRepublish('USB power');
+      }
+      s.picture_profile = profile;
       liveState.reconcile(s);
+      // A Sonos set in the TV's place is what Home Assistant's volume and mute set, so its level is what they show.
+      var direct = directVolumeFn();
+      if (direct) {
+        s.volume = direct.level;
+        s.muted = direct.muted;
+        s.volume_control = 'level';
+      }
       s.tvOff = tvOff;
       s.watch = history.summary();
       /*
@@ -552,6 +626,7 @@ function setupHomeAssistant() {
       pub.tvActivity = ha.tvActivityState(s, currentChannel);
       lastPub = pub;
       mqttClient.publish(mqttTopics.telemetry, JSON.stringify(pub), true);
+      publishTvChannel(false);
       if (CONFIG.mqtt.universalMediaPlayer) {
         mqttClient.publish(mqttTopics.state('media_player'), JSON.stringify(ha.mediaPlayerState(pub, iconServer.baseUrl(), playingChannel(currentChannel))), true);
       }
@@ -570,6 +645,13 @@ function setupHomeAssistant() {
       if (sig && sig !== lastPicSig) {
         lastPicSig = sig;
         requestDiscoveryRepublish('picture modes');
+      }
+      // Picture Profile's options are the names of the profiles saved.
+      var profileSig = savedPictures ? JSON.stringify(savedPictures.all()) : '';
+      if (profileSig !== lastProfileSig) {
+        var firstProfiles = lastProfileSig === null;
+        lastProfileSig = profileSig;
+        if (!firstProfiles) requestDiscoveryRepublish('picture profiles');
       }
       // The Sound Output select's options are the outputs the TV offers, also
       // in discovery: the first answer replaces the list of every output.
@@ -627,6 +709,7 @@ function setupHomeAssistant() {
         requestDiscoveryRepublish('capabilities');
       }
     });
+    });
     }, 0, 600000);
   }
 
@@ -663,6 +746,11 @@ function setupHomeAssistant() {
     piccap.refreshAndPublishState(true);
     huesync.refreshAndPublishState(true);
     publishUpdate();
+    if (wantsTvChannel()) {
+      tvChannels.read();
+      glasshouseHome.followChannel();
+      publishTvChannel(true);
+    }
   });
 
   /*
@@ -703,15 +791,25 @@ function setupHomeAssistant() {
     });
   }
 
-  mqttClient.on('message', function(topic, payload) {
+  mqttClient.on('message', function(topic, payload, kept) {
     if (topic.indexOf(mqttTopics.commands) !== 0) return;
+    // One the broker kept comes again at every connection: the TV would switch off or restart each time.
+    if (kept && /^(powerOff|reboot)$/.test(topic.substring(mqttTopics.commands.length))) {
+      return console.log('mqtt: command ignored: a retained ' + topic.substring(mqttTopics.commands.length) + ', kept by the broker. Publish it without retain.');
+    }
     // A command from Home Assistant is someone using the TV.
     idlePowerOff.used();
     var action = topic.substring(mqttTopics.commands.length);
+    // Who can reach the TV is for the dashboard and config.json, not for the broker's other clients.
+    if (/^(setNetworkDebuggerAllowed|setDashboardPort)$/.test(action)) {
+      return console.log('mqtt: command refused: ' + action + ' cannot be sent over MQTT');
+    }
     var val = payload ? payload.trim() : '';
-    // Typed text can be a password, so only its length is logged.
+    // Typed text can be a password, what an add-on is sent is between it and
+    // Home Assistant, and a notification or question can say anything, so only
+    // their length is logged.
     console.log('mqtt: command received: ' + action + ' -> ' +
-                (action === 'keyboardText' ? (payload || '').length + ' characters' : val));
+                (/^(keyboardText|addon|toast|ask|notify|notify\/.*)$/.test(action) ? (payload || '').length + ' characters' : val));
     if (action === 'input' && val) {
       pendingInput = { id: val, until: Date.now() + 10000 };
       /*
@@ -881,8 +979,28 @@ function setupHomeAssistant() {
       });
       return;
     }
+    // One of the TV's own channels, by its option in the select, its number or its name.
+    if (action === 'tvChannel') {
+      if (!CONFIG.allowControl) return console.error('mqtt: tvChannel failed: ' + msg('srv.controlsOff', 'controls disabled in config'));
+      tvChannels.tune(val, function (id, cb) { doControl('openChannel', id, cb); }, function (r) {
+        if (!r || r.ok === false) console.error('mqtt: tvChannel failed: ' + ((r && r.error) || 'unknown error'));
+        // Said again either way: Home Assistant has moved the select already, and a refused channel puts it back.
+        setTimeout(function () { publishTvChannel(true); }, r && r.ok ? 4000 : 0);
+      });
+      return;
+    }
     if (action === 'haCameraClose') {
       haCamera.close(val);
+      return;
+    }
+
+    // A message to an add-on (lib/addons.js). Refused with controls off, as
+    // ask is: it can open one.
+    if (action === 'addon') {
+      if (!CONFIG.allowControl) return console.error('mqtt: addon failed: ' + msg('srv.controlsOff', 'controls disabled in config'));
+      addons.receive(val, function (r) {
+        if (!r || !r.ok) console.error('mqtt: addon failed: ' + ((r && r.error) || 'unknown error'));
+      });
       return;
     }
 
@@ -908,6 +1026,19 @@ function setupHomeAssistant() {
         } else {
           console.log('mqtt: update initiated');
         }
+      });
+      return;
+    }
+
+    // A profile's id, from the select, or its name as an automation may write it.
+    if (action === 'picture_profile') {
+      var profiles = savedPictures ? savedPictures.all() : [];
+      var wantedProfile = profiles.filter(function (p) { return p.id === val; })[0] ||
+        profiles.filter(function (p) { return p.called.toLowerCase() === val.toLowerCase(); })[0];
+      if (!wantedProfile) return console.error('mqtt: there is no picture profile called ' + val);
+      doControl('pictureApply', wantedProfile.id, function (r) {
+        if (!r || !r.ok) console.error('mqtt: picture profile ' + wantedProfile.called + ' not used: ' + ((r && r.error) || 'unknown error'));
+        setTimeout(publishTelemetry, 400);
       });
       return;
     }
@@ -1000,6 +1131,7 @@ function setupHomeAssistant() {
 
 function init(deps) {
   deps = deps || {};
+  if (typeof deps.directVolume === 'function') directVolumeFn = deps.directVolume;
   CONFIG = deps.config || {};
   TVWEB_VERSION = deps.version || '';
   luna = deps.luna || null;
@@ -1010,6 +1142,7 @@ function init(deps) {
   notificationState = deps.notificationState || null;
   oled = deps.oled || null;
   game = deps.game || null;
+  savedPictures = deps.savedPictures || null;
   lgSettings = deps.lgSettings || null;
   history = deps.history || null;
   idlePowerOff = deps.idlePowerOff || null;
@@ -1018,10 +1151,12 @@ function init(deps) {
   huesync = deps.huesync || null;
   pointer = deps.pointer || null;
   remotebuttons = deps.remotebuttons || null;
+  remoteKeys = deps.remoteKeys || null;
   iconServer = deps.iconServer || null;
   updater = deps.updater || null;
   askQuestion = deps.askQuestion || null;
   haCamera = deps.haCamera || null;
+  addons = deps.addons || null;
   glasshouseHome = deps.glasshouseHome || null;
   iptv = deps.iptv || null;
   if (deps.playingChannel) playingChannel = deps.playingChannel;
@@ -1064,8 +1199,17 @@ function mqttTry(kind, cb) {
   cb({ ok: true });
 }
 
+// Whether Home Assistant is shown the TV's channels: with MQTT on, and neither the select nor the Controls switched off.
+function wantsTvChannel() {
+  var m = CONFIG && CONFIG.mqtt, ents = (m && m.entities) || {}, off = ents.disabled || [];
+  return !!(m && m.enabled && m.host && glasshouseHome) && ents.controls !== false &&
+    off.indexOf('channel') === -1 && off.indexOf('select.channel') === -1;
+}
+
 module.exports = {
   init: init,
+  wantsTvChannel: wantsTvChannel,
+  onTvChannelChanged: function () { tvChannelChanged(); },
   start: setupHomeAssistant,
   getStatus: getStatus,
   publishSoundOutputRestored: publishSoundOutputRestored,
@@ -1074,7 +1218,7 @@ module.exports = {
   republishDiscovery: function () { republishDiscovery(); },
   onPiccapChanged: function () { piccapChanged(); },
   onHuesyncChanged: function () { huesyncChanged(); },
-  onRemoteButton: function (button, code) { onRemoteButton(button, code); },
+  onRemoteButton: function (button, code, action) { onRemoteButton(button, code, action); },
   onAskAnswer: function (ev) { if (onAskAnswer) onAskAnswer(ev); },
   onCameraEvent: function (ev) { if (onCameraEvent) onCameraEvent(ev); },
   onIptvFrontChanged: function () { iptvFrontChanged(); },

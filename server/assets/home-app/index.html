@@ -18,6 +18,10 @@ html,body{height:100%;background:#000;color:#ece7df;overflow:hidden;font-family:
   <svg viewBox="0 0 512 512"><path d="M358 214 L256 134 L154 214 V342 A34 34 0 0 0 188 376 H324 A34 34 0 0 0 358 342 V286 H272" fill="none" stroke="#ece7df" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>
   <div id="status"></div>
 </div>
+<!-- What Home last showed, kept beside this page by the server (lib/home-early.js). Not there until Home has been opened once. -->
+<script src="early/devicons.js"></script>
+<script src="early/list.js"></script>
+<script src="early/home-early.js"></script>
 <script>
 /*
  * Glasshouse Home's app, which the TV opens as its Home: mounted over LG's
@@ -25,7 +29,8 @@ html,body{height:100%;background:#000;color:#ece7df;overflow:hidden;font-family:
  * Glasshouse server on this TV; this page opens it once the server answers.
  * After a cold start the boot hook mounts it about 25 s in and the server
  * answers some 10 s later (a G3, webOS 9.2), so the page shows the Glasshouse
- * mark on black in between, and fades it out before the view opens. Being LG's
+ * mark on black in between. As an app of its own, up to webOS 6, it offers the
+ * apps and inputs Home last showed meanwhile (home-early.js). Being LG's
  * Home's app, it cannot open LG's Home: a server that does not come back is the
  * watchdog's to undo (tvwebctl), which puts LG's Home back in its place.
  */
@@ -38,6 +43,7 @@ html,body{height:100%;background:#000;color:#ece7df;overflow:hidden;font-family:
   var SLOW_TEXT = 'Glasshouse is not answering yet. LG\u2019s Home comes back if it stays silent.'; // tvweb:slow
   var started = Date.now();
   var done = false;
+  var early = window.glasshouseEarlyHome || null;
 
   // Launched with { preload } it stays idle until shown; { wall } or { hour }
   // previews a wallpaper slot on the panel.
@@ -53,6 +59,8 @@ html,body{height:100%;background:#000;color:#ece7df;overflow:hidden;font-family:
 
   function openView() {
     if (done) return;
+    var wait = early ? early.wait() : 0;
+    if (wait) return setTimeout(openView, wait);
     done = true;
     location.replace(BASE + '/assets/home.html?t=' + Date.now() + preview());
   }
@@ -68,13 +76,15 @@ html,body{height:100%;background:#000;color:#ece7df;overflow:hidden;font-family:
     if (done) return;
     var x = new XMLHttpRequest();
     // from=home tells the server this page is running (lib/home.js watchStart).
-    x.open('GET', BASE + '/api/caps?from=home&t=' + Date.now(), true);
+    // opened=1: something was opened from here, so Home is not to be put back over it.
+    x.open('GET', BASE + '/api/caps?from=home' + (early && early.opened() ? '&opened=1' : '') + '&t=' + Date.now(), true);
     x.timeout = 1500;
     x.onload = function () { if (x.status >= 200 && x.status < 400) openView(); else retry(); };
     x.onerror = x.ontimeout = retry;
     x.send();
   }
 
+  if (early && preview().indexOf('preload') === -1) setTimeout(function () { if (!done) early.show(); }, early.LATE_MS);
   probe();
 })();
 </script>

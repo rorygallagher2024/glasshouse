@@ -30,7 +30,7 @@ app showed its header and no rows for want of fetch.
 
 Exits non-zero if anything is flagged.
 """
-import re, sys, pathlib
+import html.parser, re, sys, pathlib
 
 # Constructs node 0.12 cannot parse, and what to say about each.
 RULES = [
@@ -73,7 +73,7 @@ TV_CSS_RULES = [
 ]
 # Pages the TV's own browser runs, and the scripts they load.
 TV_PAGES = {'dashboard.html', 'setup.html', 'home.html', 'index.html', 'i18n.js', 'qr.js',
-            'home-iptv.js', 'home-iptv-ui.js', 'home-iptv.css', 'iptv-names.js', 'iptv-finder.js', 'iptv-finder.css', 'dashboard-iptv.js', 'home-kit.js', 'switcher.js', 'devicons.js', 'ha-card.js', 'ha-card.css', 'home-web.html', 'home-minimal.html', 'example-launcher.html'}
+            'media-events.js', 'home-iptv-dash.js', 'home-iptv.js', 'home-iptv-ui.js', 'radio-scene.js', 'home-iptv.css', 'iptv-names.js', 'iptv-logo-copies.js', 'iptv-finder.js', 'iptv-finder.css', 'dashboard-iptv.js', 'home-kit.js', 'home-early.js', 'switcher.js', 'devicons.js', 'ha-card.js', 'ha-card.css', 'home-web.html', 'home-minimal.html', 'example-launcher.html'}
 
 
 def blank(src):
@@ -198,6 +198,47 @@ def blank(src):
     return ''.join(out), templates
 
 
+class ScriptBlanker(html.parser.HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.out = []
+        self.in_script = False
+
+    def handle_starttag(self, tag, attrs):
+        text = self.get_starttag_text() or ''
+        if tag.lower() == 'script':
+            self.in_script = True
+            self.out.append('\n' * text.count('\n'))
+        else:
+            self.out.append(text)
+
+    def handle_endtag(self, tag):
+        if tag.lower() == 'script':
+            self.in_script = False
+        else:
+            self.out.append('</%s>' % tag)
+
+    def handle_data(self, data):
+        self.out.append('\n' * data.count('\n') if self.in_script else data)
+
+    def handle_startendtag(self, tag, attrs):
+        text = self.get_starttag_text() or ''
+        self.out.append('\n' * text.count('\n') if tag.lower() == 'script' else text)
+
+    def handle_comment(self, data):
+        self.out.append('\n' * data.count('\n') if self.in_script else '<!--%s-->' % data)
+
+    def handle_decl(self, decl):
+        self.out.append('<!%s>' % decl)
+
+
+def blank_scripts(src):
+    p = ScriptBlanker()
+    p.feed(src)
+    p.close()
+    return ''.join(p.out)
+
+
 def check(path):
     src = path.read_text(encoding='utf-8')
     raw = src
@@ -219,10 +260,14 @@ def check(path):
             hits.append((code[:m.start()].count('\n') + 1, why))
     if path.name in TV_PAGES and path.suffix in ('.html', '.css'):
         # Style blocks and attributes, or a style sheet; scripts become blank lines.
-        css = re.sub(r'(?s)<script.*?</script>', lambda m: '\n' * m.group(0).count('\n'), raw)
+        css = blank_scripts(raw) if path.suffix == '.html' else raw
         for pattern, why in TV_CSS_RULES:
             for m in re.finditer(pattern, css):
                 hits.append((css[:m.start()].count('\n') + 1, why))
+    if path.suffix == '.js' and (path.name == 'tvweb.js' or path.parent.name == 'lib'):
+        for ln, line in enumerate(raw.splitlines(), 1):
+            if any(ord(ch) > 0xFF for ch in line):
+                hits.append((ln, 'character > U+00FF forces V8 to store this file as 2-byte UTF-16 - use ASCII in comments or \\uXXXX in literals'))
     for ln, why in sorted(hits):
         print('%s:%d: %s' % (path, ln, why))
     print('%s: %d line%s, %d ES6 construct%s'
@@ -244,9 +289,9 @@ else:
     # browser.
     assets = root / 'server' / 'assets'
     targets += [assets / 'i18n.js', assets / 'qr.js', assets / 'dashboard.html', assets / 'setup.html',
-                assets / 'setup-phone.html', assets / 'home.html', assets / 'home-iptv.js', assets / 'home-iptv-ui.js', assets / 'home-iptv.css', assets / 'iptv-names.js', assets / 'iptv-finder.js', assets / 'iptv-finder.css', assets / 'dashboard-iptv.js', assets / 'home-app' / 'index.html', assets / 'home-input-app' / 'index.html',
+                assets / 'setup-phone.html', assets / 'home.html', assets / 'media-events.js', assets / 'home-iptv-dash.js', assets / 'home-iptv.js', assets / 'home-iptv-ui.js', assets / 'radio-scene.js', assets / 'home-iptv.css', assets / 'iptv-names.js', assets / 'iptv-logo-copies.js', assets / 'iptv-finder.js', assets / 'iptv-finder.css', assets / 'dashboard-iptv.js', assets / 'home-app' / 'index.html', assets / 'home-input-app' / 'index.html',
                 assets / 'home-kit.js', assets / 'home-web.html', assets / 'home-minimal.html',
-                assets / 'devicons.js', assets / 'inputbar-app' / 'index.html', assets / 'inputbar-app' / 'switcher.js', assets / 'homebar-app' / 'index.html', assets / 'ask-app' / 'index.html', assets / 'ask.html',
+                assets / 'devicons.js', assets / 'home-early.js', assets / 'inputbar-app' / 'index.html', assets / 'inputbar-app' / 'switcher.js', assets / 'homebar-app' / 'index.html', assets / 'ask-app' / 'index.html', assets / 'ask.html',
                 assets / 'hacamera-app' / 'index.html', assets / 'hacamera.html', assets / 'hacamera-live.js', assets / 'hacamera-webrtc.js',
                 assets / 'habar-app' / 'index.html', assets / 'habar.html', assets / 'settingsbar-app' / 'index.html', assets / 'settingsbar.html', assets / 'ha-card.js', assets / 'ha-card.css', assets / 'iptv-app' / 'index.html',
                 assets / 'wakefocus-app' / 'index.html',

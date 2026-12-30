@@ -32,10 +32,10 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   }
 
   // The page with its question loaded, on a clock the test moves.
-  function page(question, clock) {
+  function page(question, clock, tone) {
     var xhrs = [], els = {}, on = {}, ticks = [];
     var document = {
-      body: element(),
+      documentElement: element(), body: element(),
       getElementById: function (id) { return els[id] || (els[id] = element()); },
       addEventListener: function (type, fn) { (on[type] = on[type] || []).push(fn); }
     };
@@ -58,10 +58,10 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     });
     var request = xhrs.filter(function (x) { return x.url.indexOf('/api/ask/current') === 0; })[0];
     assert.ok(request, 'the page asks for its question');
-    request.responseText = JSON.stringify({ ok: true, question: question });
+    request.responseText = JSON.stringify({ ok: true, question: question, surfaceTone: tone });
     request.onload();
     return {
-      els: els,
+      root: document.documentElement, els: els,
       tick: function () { ticks.slice().forEach(function (fn) { fn(); }); },
       key: function (code) {
         var ev = { keyCode: code, prevented: false, preventDefault: function () { this.prevented = true; } };
@@ -82,6 +82,8 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   }
 
   var clock = { now: 1000000 };
+  assert.strictEqual(page(question({ look: 'corner' }), clock, 'black').root.className, 'corner tone-black');
+  assert.strictEqual(page(question({ look: 'corner' }), clock, 'blue-grey').root.className, 'corner blue-grey');
   var delayed = page(question({ keyDelay: 2 }), clock);
   assert.ok(delayed.key(13).prevented, 'OK is swallowed while the card ignores the remote');
   assert.ok(delayed.key(461).prevented, 'and Back, so the app stays open');

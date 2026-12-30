@@ -23,7 +23,7 @@ try { child.execSync('python3 --version', { stdio: 'ignore' }); } catch (e) {
 }
 
 try {
-  child.execSync('python3 -B "' + path.join(__dirname, 'test_remote_buttons.py') + '"', {
+  child.execSync('python3 -B -S "' + path.join(__dirname, 'test_remote_buttons.py') + '"', {
     stdio: 'pipe', timeout: 10000
   });
 } catch (e) {

@@ -159,6 +159,106 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.notStrictEqual(preloaded.document.body.className, 'on', 'a preload waits to be opened');
   console.log('  \u2713 a bar the server opens shows even when its page is hidden as it loads');
 
+  ['body', 'documentElement'].forEach(function (target) {
+    var above = page('?t=14', { glasshouse: 'habar', t: 14 });
+    assert.ok(above.answer('/api/ha/bar/state', state('aaa')));
+    above.fire('click', { target: above.document.getElementById('row') });
+    assert.strictEqual(above.document.body.className, 'on', 'a click on the bar leaves it open');
+    above.fire('click', { target: above.document[target] });
+    assert.notStrictEqual(above.document.body.className, 'on', 'a click on ' + target + ' closes the bar');
+  });
+  console.log('  \u2713 a click above the shade closes the bar');
+
+  // LG's Quick Access launches with no parameters: the page can be hidden as it
+  // loads and then shown with no relaunch, and being shown opens it.
+  function shownWithNoRelaunch(search) {
+    var bar = page(search);
+    bar.answer('/api/ha/bar/state', state('aaa'));
+    bar.advance(1000);
+    assert.notStrictEqual(bar.document.body.className, 'on', 'nothing is drawn while hidden');
+    bar.document.hidden = false;
+    bar.fire('visibilitychange');
+    bar.advance(400);
+    return bar;
+  }
+  var quick = shownWithNoRelaunch('?t=8');
+  assert.strictEqual(quick.document.body.className, 'on', 'a bar shown with no relaunch opens');
+  assert.ok(quick.answer('/api/ha/bar/state', state('aaa')), 'opening reads the state');
+  quick.advance(1000);
+  quick.fire('webOSRelaunch', { detail: {} });
+  assert.notStrictEqual(quick.document.body.className, 'on', 'the next launch closes it');
+
+  // A remote key's press the page never had is sent again: it must not close
+  // the bar it showed, and the next press does.
+  var again = shownWithNoRelaunch('?t=9');
+  again.advance(300);
+  again.fire('webOSRelaunch', { detail: { press: 5, repeat: true } });
+  assert.strictEqual(again.document.body.className, 'on', 'the press sent again leaves the bar open');
+  assert.ok(again.answer('/api/bar/seen?app=com.tvweb.habar&press=5', {}), 'and the server is told of it');
+  again.advance(300);
+  again.fire('webOSRelaunch', { detail: { press: 6 } });
+  assert.notStrictEqual(again.document.body.className, 'on', 'the next press closes it');
+
+  var fresh = shownWithNoRelaunch('?t=11');
+  fresh.advance(300);
+  fresh.fire('webOSRelaunch', { detail: { press: 6 } });
+  assert.notStrictEqual(fresh.document.body.className, 'on', 'a new press within the retry window closes the bar');
+
+  // A relaunch that does arrive opens the bar, and the wait then changes nothing.
+  var both = page('?t=10&preload=1');
+  both.answer('/api/ha/bar/state', state('aaa'));
+  both.document.hidden = false;
+  both.fire('visibilitychange');
+  both.fire('webOSRelaunch', { detail: { press: 5 } });
+  assert.strictEqual(both.document.body.className, 'on', 'the relaunch opens it at once');
+  assert.ok(both.answer('/api/ha/bar/state', state('aaa')));
+  both.advance(400);
+  assert.strictEqual(both.document.body.className, 'on', 'the bar stays open');
+  assert.ok(!both.answer('/api/ha/bar/state', state('aaa')), 'and is not opened a second time');
+  console.log('  \u2713 a bar shown with no relaunch opens, and a press sent again does not close it');
+
+  // A number key on a closing page (Quick Access being held) keeps the page. A
+  // relaunch opens it again, and with none it still goes.
+  function closingWithNumber() {
+    var v = page('?t=12', { glasshouse: 'habar' });
+    v.answer('/api/ha/bar/state', state('aaa'));
+    v.advance(1000);
+    v.fire('keydown', { keyCode: 461, preventDefault: function () {} });
+    v.advance(60);
+    v.fire('keydown', { keyCode: 56, preventDefault: function () {} });
+    v.advance(600);
+    assert.strictEqual(v.closedCount(), 0, 'the page waits');
+    return v;
+  }
+  var held8 = closingWithNumber();
+  held8.fire('webOSRelaunch', { detail: {} });
+  assert.strictEqual(held8.document.body.className, 'on', 'the relaunch opens it again');
+  held8.advance(2000);
+  assert.strictEqual(held8.closedCount(), 0, 'and it stays');
+  var tapped8 = closingWithNumber();
+  tapped8.advance(1000);
+  assert.strictEqual(tapped8.closedCount(), 1, 'with no relaunch it closes after the wait');
+
+  // A brief showing must not open the bar before the next relaunch arrives.
+  var shownAgain = page('?t=90&preload=1');
+  shownAgain.answer('/api/ha/bar/state', state('aaa'));
+  shownAgain.advance(1000);
+  shownAgain.document.hidden = false;
+  shownAgain.fire('visibilitychange');
+  shownAgain.fire('webkitvisibilitychange');
+  shownAgain.advance(100);
+  shownAgain.document.hidden = true;
+  shownAgain.fire('visibilitychange');
+  shownAgain.fire('webkitvisibilitychange');
+  shownAgain.advance(250);
+  shownAgain.document.hidden = false;
+  shownAgain.fire('visibilitychange');
+  shownAgain.fire('webkitvisibilitychange');
+  shownAgain.advance(350);
+  shownAgain.fire('webOSRelaunch', { detail: {} });
+  shownAgain.advance(100);
+  assert.strictEqual(shownAgain.document.body.className, 'on', 'the relaunch after a brief hiding leaves the bar open');
+
   var live = page('?t=6', { glasshouse: 'habar' });
   live.answer('/api/ha/bar/state', state('aaa'));
   var row = live.document.getElementById('row');
@@ -202,6 +302,104 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.ok(held.answer('/api/ha/bar/state', state('aaa')));
   assert.ok(/>On</.test(held.document.getElementById('row').innerHTML), 'the next poll can restore the previous state');
   console.log('  \u2713 OK held on a tile opens its card, and Back closes only the card');
+
+  // A short OK on a reading opens its card. Left and right change the time,
+  // up and down go between a temperature and the humidity beside it.
+  var humid = { id: 'sensor.hall_humidity', domain: 'sensor', label: 'Hall', state: '45', valueText: '45 %', readOnly: true, hasMeans: true };
+  var readings = state('aaa');
+  readings.tiles = [{ id: 'sensor.hall_temperature', domain: 'sensor', label: 'Hall', state: '21.3', valueText: '21.3 \u00b0C',
+    readOnly: true, hasMeans: true, deviceClass: 'temperature', also: humid }];
+  var r = page('?t=7', { glasshouse: 'habar', t: 7 });
+  readings.locale = 'fr-FR';
+  r.answer('/api/ha/bar/state', readings);
+  assert.strictEqual(r.document.documentElement.lang, 'fr-FR', 'the graph\'s dates follow the TV\'s language');
+  assert.ok(/21\.3 \u00b0C \u00b7 45 %/.test(r.document.getElementById('row').innerHTML), 'the tile shows both');
+  assert.ok(/OK for its history/.test(r.document.getElementById('hint').textContent));
+  r.fire('keydown', keyEv(13));
+  r.fire('keyup', keyEv(13));
+  var card = r.document.getElementById('haCard');
+  assert.ok(/\bopen\b.*\bhc-tall\b/.test(card.className), 'a short press opens it: ' + card.className);
+  var none = { ok: true, numeric: true, since: 0, until: 1, points: [] };
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=24', none));
+  var heading = function () { return (/<span class="hl-lbl">(.*?)<\/span>(?:<span class="hc-legend"|<\/div>)/.exec(card.innerHTML) || [])[1].replace(/<[^>]*>/g, ''); };
+  assert.strictEqual(heading(), 'Temperature \u00b7 \u2039 Last 24 hours \u203a', 'the heading names what and how long');
+  assert.ok(/Left\/Right for time range.*Up\/Down for humidity/.test(card.innerHTML), 'the hint names the keys');
+  r.fire('keydown', keyEv(39));
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=72', none), 'right: longer');
+  r.fire('keydown', keyEv(40));
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_humidity&hours=72', none), 'down: the humidity');
+  assert.ok(/^Humidity \u00b7 /.test(heading()) && /Up\/Down for temperature/.test(card.innerHTML));
+  r.fire('keydown', keyEv(38));
+  r.fire('keydown', keyEv(37));
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=24', none), 'up and back, then shorter');
+  r.fire('keydown', keyEv(13));
+  r.fire('keyup', keyEv(13));
+  assert.ok(!/\bopen\b/.test(card.className), 'OK closes it');
+  console.log('  \u2713 a reading\'s card opens at a press, and the arrows choose its graph');
+
+  // The pointer clicks the arrows beside the time range, and what is not one leaves the card as it is.
+  var clickOn = function (attrs) {
+    r.fire('click', { target: { parentNode: null, hasAttribute: function (n) { return n in attrs; }, getAttribute: function (n) { return attrs[n]; } } });
+  };
+  var nothingAsked = function (why) { assert.ok(!r.answer('/api/ha/bar/history', none), why); };
+  while (r.answer('/api/ha/bar/history', none));
+  r.fire('keydown', keyEv(13));
+  r.fire('keyup', keyEv(13));
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=24', none));
+  assert.ok(/data-hcrange="-1"/.test(card.innerHTML) && /data-hcrange="1"/.test(card.innerHTML), 'both arrows can be clicked');
+  clickOn({ 'data-hcrange': '1' });
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=72', none), 'a click on the right arrow: longer');
+
+  // An answer that comes after the graph was changed again is not drawn.
+  var drawn = function (from) { return { ok: true, numeric: true, since: 0, until: 4000, points: [[0, from], [2000, from + 5], [4000, from + 1]] }; };
+  r.fire('keydown', keyEv(39));
+  r.fire('keydown', keyEv(37));
+  r.fire('keydown', keyEv(39));
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=168', drawn(10)));
+  var week = card.innerHTML;
+  assert.ok(/<path|<polyline/.test(week), 'the week is drawn');
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=72', drawn(70)));
+  assert.strictEqual(card.innerHTML, week, 'not another span');
+  r.fire('keydown', keyEv(40));
+  r.fire('keydown', keyEv(38));
+  while (r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=168', drawn(10)));
+  week = card.innerHTML;
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_humidity&hours=168', drawn(70)));
+  assert.strictEqual(card.innerHTML, week, 'nor the other reading');
+  r.fire('keydown', keyEv(37));
+  while (r.answer('/api/ha/bar/history', none));
+
+  // The humidity goes while its graph is up.
+  r.fire('keydown', keyEv(40));
+  while (r.answer('/api/ha/bar/history', none));
+  delete readings.tiles[0].also;
+  r.advance(1000);
+  r.answer('/api/ha/bar/state', readings);
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=72', none), 'back to the temperature');
+  readings.tiles[0].also = humid;
+  r.advance(1000);
+  r.answer('/api/ha/bar/state', readings);
+
+  // A humidity Home Assistant keeps no means of has a day at most.
+  delete humid.hasMeans;
+  r.advance(1000);
+  r.answer('/api/ha/bar/state', readings);
+  r.fire('keydown', keyEv(40));
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_humidity&hours=24', none), 'the day, not the three asked for beside it');
+  assert.strictEqual(heading(), 'Humidity \u00b7 \u2039 Last 24 hours', 'and no arrow to go further');
+  r.fire('keydown', keyEv(39));
+  nothingAsked('nor does Right');
+  clickOn({ 'data-hcrange': '-1' });
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_humidity&hours=6', none), 'a click on the left arrow: shorter');
+  assert.strictEqual(heading(), 'Humidity \u00b7 Last 6 hours \u203a');
+  clickOn({ 'data-hcrange': '1' });
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_humidity&hours=24', none), 'and back to the day');
+  assert.ok(/\bopen\b/.test(card.className), 'the card is still up');
+  console.log('  \u2713 the pointer clicks the arrows, and a reading without statistics stops at a day');
+
+  r.fire('click', { target: r.document.body });
+  assert.ok(!/\bopen\b/.test(card.className), 'a click outside the card closes it');
+  assert.strictEqual(r.document.body.className, 'on', 'and leaves the bar open');
 
   console.log('ALL test-habar-page.js assertions passed!');
 }

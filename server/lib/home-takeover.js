@@ -64,11 +64,12 @@
  */
 var fs = require('fs');
 var path = require('path');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var mkdirp = require('./util').mkdirp;
 var toBuffer = require('./util').toBuffer;
 var allocBuffer = require('./util').allocBuffer;
 var say = require('./say');
+var appsize = require('./appsize');
 var msg = say.msg;
 var clock = require('./clock');
 
@@ -171,7 +172,7 @@ function manifest() {
     largeIcon: 'assets/icon130.png',
     iconColor: '#000000',
     bgColor: '#000000',
-    resolution: '1920x1080',
+    resolution: appsize.size(),
     visible: false,
     disableBackHistoryAPI: true,
     appCategory: ['home']

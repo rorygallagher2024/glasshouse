@@ -13,6 +13,8 @@
  *
  * Only display fields are touched, so a raw value that happens to read the same
  * as a message - a TV state such as "Running" - is never changed.
+ * Neither is the name of an app or an input, though it may be one of ours too:
+ * an app called Play stays Play.
  *
  * Strict ES5 for node 0.12 on webOS 4.
  */
@@ -29,9 +31,23 @@ var DISPLAY_FIELDS = {
   doneText: 1,
   // Lists of the names above, which a page joins into a sentence.
   sharesWith: 1, agreements: 1, kept: 1, cautions: 1,
+  // What a screen saver calls its dropdown, and the headings in it.
+  choicesLabel: 1, groupLabel: 1,
   // [id, title, note] rows: only the strings msg() made are changed, never an id.
   consentGroups: 1
 };
+
+// An app's id, com.example.app, and the few whose names here are Glasshouse's
+// own words: its own apps, though not the add-ons, LG's Home and Live TV. An id
+// with no dot in it (airplay, spotify-beehive) is not told from other ids.
+var APP_ID = /^[\w-]+(\.[\w-]+)+$/;
+var NAMED_HERE = /^com\.(tvweb\.(?!addon\.)|webos\.app\.(home|livetv)$)/;
+
+// A remote button's row, which has a key, has the id of what it opens beside
+// the button's own name.
+function hasOwnName(o) {
+  return typeof o.id === 'string' && !o.key && APP_ID.test(o.id) && !NAMED_HERE.test(o.id);
+}
 
 // Filled English -> { key, en, vars }. A fixed message, such as a screen
 // saver's name, is remembered for good: it is made once, at load. One with
@@ -117,6 +133,57 @@ function init(dir) {
   }
 }
 
+// Prefixes used only by browser pages (assets/i18n.js), never by the server.
+var BROWSER_ONLY_PREFIXES = {
+  addons: 1, adv: 1, ambient: 1, app: 1, appearance: 1, community: 1, compat: 1,
+  energy: 1, footer: 1, glow: 1, ha: 1, header: 1, lang: 1, metrics: 1, mqtt: 1,
+  nav: 1, offline: 1, oled: 1, phone: 1, pv: 1, remote: 1, rp: 1, search: 1,
+  server: 1, signin: 1, sound: 1, ss: 1, state: 1, svc: 1, theme: 1, tv: 1
+};
+
+// Prefixes shared with the browser where the server only uses a small subset.
+// test/test-say.js checks every literal key in server/ against keepsKey().
+var PARTIAL_PREFIXES = {
+  apps: /^apps\.remoteKeys\.numberPadLocked$/,
+  audio: /^audio\.bt\.connectWait$/,
+  ctl: /^ctl\.(?:down|left|liveTv|right|up)$/,
+  home: /^home\.(?:early\.|folder\.title$|ha\.|lgHome$|news\.(?:noFeeds|none)$|now\.last(?:Opened|Watched)$|recents\.|row\.(?:apps|haHintAdjust|inputs)$|search\.(?:hours|hoursMinutes|minutes)$|tv\.previous$|video\.top(?:Left|Right)$)/,
+  inputs: /^inputs\.(?:bar\.backTo$|kind\.)/,
+  pic: /^pic\.(?:mode\.|(?:aspect|brightness|clarity|colour|motion|readFailed)$)/,
+  setup: /^setup\.rec\./,
+  tools: /^tools\.screenshots\./
+};
+
+function keepsKey(key) {
+  var dot = key.indexOf('.');
+  var prefix = dot === -1 ? key : key.slice(0, dot);
+  if (Object.prototype.hasOwnProperty.call(BROWSER_ONLY_PREFIXES, prefix)) return false;
+  if (Object.prototype.hasOwnProperty.call(PARTIAL_PREFIXES, prefix)) return PARTIAL_PREFIXES[prefix].test(key);
+  return true;
+}
+
+function compactDict(raw) {
+  var out = {};
+  for (var key in raw) {
+    if (!Object.prototype.hasOwnProperty.call(raw, key)) continue;
+    if (!keepsKey(key)) continue;
+    var e = raw[key];
+    if (!e || typeof e.text !== 'string' || !/\S/.test(e.text)) continue;
+    // Hash "from" once here without memoizing in hashes, so uncompacted files
+    // do not keep thousands of English strings in RAM.
+    var h = typeof e.h === 'string' ? e.h : typeof e.from === 'string' ? hashString(e.from) : '';
+    if (!h) continue;
+    /** @type {Object.<string, string>} */
+    var entry = { text: e.text, h: h };
+    for (var f in e) {
+      if (!Object.prototype.hasOwnProperty.call(e, f)) continue;
+      if (f !== 'text' && f !== 'from' && f !== 'h' && typeof e[f] === 'string') entry[f] = e[f];
+    }
+    out[key] = entry;
+  }
+  return out;
+}
+
 // A language's translations, read the first time, or null without a file
 // that parses.
 function dictFor(lang) {
@@ -126,6 +193,7 @@ function dictFor(lang) {
   try { dict = JSON.parse(fs.readFileSync(langFiles[lang], 'utf8')); }
   catch (e) { console.error('strings: ' + lang + '.json did not parse: ' + e.message); }
   if (dict && typeof dict === 'object') {
+    dict = compactDict(dict);
     for (var key in given[lang]) dict[key] = given[lang][key];
   } else {
     dict = null;
@@ -140,6 +208,9 @@ function langOf(req) {
   return LANG_CODE.test(want) && want !== 'en' && dictFor(want) ? want : null;
 }
 
+// Whether there is a language file for a code (sv, pt-br).
+function hasLanguage(code) { return Object.prototype.hasOwnProperty.call(langFiles, code); }
+
 // The language file for a locale as Qt or LG names it (sv_SE, pt-BR), or
 // null without one: for what the TV shows, which follows the TV's language.
 function langOfLocale(locale) {
@@ -153,15 +224,19 @@ function langOfLocale(locale) {
 
 // A released package's files carry a hash of the English, "h", in place of
 // "from" (scripts/build-ipk.py, and englishHash in assets/i18n.js).
-var hashes = {};
-function englishHash(s) {
-  if (Object.prototype.hasOwnProperty.call(hashes, s)) return hashes[s];
+function hashString(s) {
   var h = 0x811c9dc5;
   for (var i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
     h = (h + (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24)) >>> 0;
   }
-  return (hashes[s] = h.toString(36));
+  return h.toString(36);
+}
+
+var hashes = {};
+function englishHash(s) {
+  if (Object.prototype.hasOwnProperty.call(hashes, s)) return hashes[s];
+  return (hashes[s] = hashString(s));
 }
 
 function madeFrom(entry, english) {
@@ -170,7 +245,28 @@ function madeFrom(entry, english) {
   return typeof entry.h === 'string' && entry.h === englishHash(String(english));
 }
 
-function translateText(text, dict) {
+// The form of a translation a count takes, as in assets/i18n.js, which explains it.
+function pluralForm(code, n) {
+  var d = n % 10, h = n % 100;
+  var few = d >= 2 && d <= 4 && !(h >= 12 && h <= 14);
+  if (code === 'pl') return n === 1 ? 'one' : few ? 'few' : 'text';
+  if (code === 'cs') return n === 1 ? 'one' : n >= 2 && n <= 4 ? 'few' : 'text';
+  if (code === 'ru' || code === 'sr') return d === 1 && h !== 11 ? 'one' : few ? 'few' : 'text';
+  if (code === 'lt') return h >= 11 && h <= 19 || d === 0 ? 'text' : d === 1 ? 'one' : 'few';
+  if (code === 'ar') return n === 0 ? 'zero' : n === 1 ? 'one' : n === 2 ? 'two' : h >= 3 && h <= 10 ? 'few' : h >= 11 ? 'many' : 'text';
+  return 'text';
+}
+
+// The words for the count in vars.n, which can come written out for reading, 1,234.
+function wordsFor(entry, code, vars) {
+  if (!vars || vars.n === undefined) return entry.text;
+  var n = String(vars.n).replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x660); })
+    .replace(/\D(?=\d{3}(\D|$))/g, '');
+  var form = /^\d+$/.test(n) ? entry[pluralForm(code, Number(n))] : null;
+  return typeof form === 'string' ? form : entry.text;
+}
+
+function translateText(text, dict, lang) {
   var has = Object.prototype.hasOwnProperty;
   var m = has.call(fixed, text) ? fixed[text] : has.call(filled, text) ? filled[text] : null;
   if (!m) return text;
@@ -182,22 +278,25 @@ function translateText(text, dict) {
   if (m.vars) {
     vars = {};
     for (var k in m.vars) {
-      if (has.call(m.vars, k)) vars[k] = typeof m.vars[k] === 'string' ? translateText(m.vars[k], dict) : m.vars[k];
+      if (has.call(m.vars, k)) vars[k] = typeof m.vars[k] === 'string' ? translateText(m.vars[k], dict, lang) : m.vars[k];
     }
   }
-  return fill(entry.text, vars);
+  return fill(wordsFor(entry, lang, vars), vars);
 }
 
-function walk(v, dict, field) {
-  if (typeof v === 'string') return field && DISPLAY_FIELDS[field] ? translateText(v, dict) : v;
+function walk(v, dict, lang, field) {
+  if (typeof v === 'string') return field && DISPLAY_FIELDS[field] ? translateText(v, dict, lang) : v;
   if (Array.isArray(v)) {
     // An array of strings in a display field, such as a list of names.
-    for (var i = 0; i < v.length; i++) v[i] = walk(v[i], dict, field);
+    for (var i = 0; i < v.length; i++) v[i] = walk(v[i], dict, lang, field);
     return v;
   }
   if (v && typeof v === 'object') {
+    var named = hasOwnName(v);
     for (var k in v) {
-      if (Object.prototype.hasOwnProperty.call(v, k)) v[k] = walk(v[k], dict, k);
+      if (!Object.prototype.hasOwnProperty.call(v, k)) continue;
+      if (named && (k === 'title' || k === 'name') && typeof v[k] === 'string') continue;
+      v[k] = walk(v[k], dict, lang, k);
     }
   }
   return v;
@@ -207,7 +306,7 @@ function walk(v, dict, field) {
 // page to translate it, such as a toast. English without a file for it.
 function forLocale(text, locale) {
   var lang = langOfLocale(locale);
-  return lang ? translateText(text, dictFor(lang)) : text;
+  return lang ? translateText(text, dictFor(lang), lang) : text;
 }
 
 // A string by its key in the language of a locale, for words a page on the TV
@@ -228,7 +327,7 @@ function translateBody(body, lang) {
   if (!dict) return body;
   var obj;
   try { obj = JSON.parse(body); } catch (e) { return body; }
-  return JSON.stringify(walk(obj, dict, null));
+  return JSON.stringify(walk(obj, dict, lang, null));
 }
 
 module.exports = {
@@ -236,11 +335,14 @@ module.exports = {
   define: define,
   list: list,
   init: init,
+  hasLanguage: hasLanguage,
   langOf: langOf,
   langOfLocale: langOfLocale,
   forLocale: forLocale,
   textForLocale: textForLocale,
   translateBody: translateBody,
   DISPLAY_FIELDS: DISPLAY_FIELDS,
+  BROWSER_ONLY_PREFIXES: BROWSER_ONLY_PREFIXES,
+  _keepsKey: keepsKey,
   englishHash: englishHash
 };

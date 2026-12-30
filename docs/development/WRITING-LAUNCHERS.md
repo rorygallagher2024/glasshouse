@@ -55,6 +55,14 @@ later Glasshouse gives LG's Home its place back (on webOS 3 and 4 it
 opens the launcher again from its start page first). Show other content in an
 `<iframe>`, or open it as an app.
 
+**Draw for 1920x1080.** LG draws web apps at 1920x1080 or 1280x720, on 4K TVs
+too; 4K is for video
+([LG's page](https://webostv.developer.lge.com/develop/specifications/app-resolution)).
+Another `resolution` in an app's `appinfo.json` does not change that.
+On a TV that is not 4K, on webOS 3 to 6, Glasshouse opens your page at 1280x720.
+Sizes in `vw` and `vh` fit both; a page in fixed pixels needs scaling to
+`window.innerWidth`.
+
 **Write for the oldest browser it should run on.** The page runs in the TV's
 own browser engine: Chromium 38 on webOS 3 and 4 (53 from webOS 4.10), 68 on
 webOS 5, and newer after that
@@ -152,8 +160,12 @@ the address of a helper on the owner's network.
     { "key": "units", "type": "select", "label": { "en": "Temperature", "fr": "Température" },
       "options": [ { "value": "c", "label": "Celsius" }, { "value": "f", "label": "Fahrenheit" } ],
       "default": "c" },
+    { "key": "shown", "type": "multiselect", "label": "On the first page", "default": ["apps", "inputs"],
+      "options": [ { "value": "apps", "label": "Apps" }, { "value": "inputs", "label": "Inputs" }, { "value": "news", "label": "News" } ] },
     { "key": "clock24", "type": "toggle", "label": "24-hour clock", "default": true },
-    { "key": "rows", "type": "number", "label": "Rows of apps", "min": 1, "max": 4, "step": 1, "default": 2 }
+    { "key": "rows", "type": "number", "label": "Rows of apps", "min": 1, "max": 4, "step": 1, "default": 2 },
+    { "key": "size", "type": "number", "slider": true, "label": "Tile size", "group": "Tiles", "min": 80, "max": 120, "step": 5, "unit": "%", "default": 100 },
+    { "key": "edge", "type": "color", "label": "Tile outline", "group": "Tiles", "default": "#c9a227" }
   ]
 }
 ```
@@ -163,17 +175,30 @@ Each setting has:
 * `key`: a letter, then up to 63 letters, digits, `_`, `.` or `-`. It is the
   key the value is kept under.
 * `type`: `toggle` (true or false), `select` (one of `options`, each
-  `{ value, label }` with a string `value`), `number` (with optional `min`,
-  `max` and `step`) or `text` (with optional `maxLength`, up to 500 and 200
-  if left out, and `placeholder`).
+  `{ value, label }` with a string `value`), `multiselect` (any of `options`,
+  as a list of their values, empty with none ticked), `number` (with optional `min`,
+  `max`, `step` and `unit`, up to 8 characters shown after it), `color`
+  (`#` and six lowercase hex digits) or `text` (with optional `maxLength`, up
+  to 500 and 200 if left out, and `placeholder`).
+* `slider`: `true` shows a `number` with a `min` and a `max` as a slider.
+* `group`: a heading to put it under, as text or translations. Those without
+  one come first.
 * `label`, and optionally `help`: text, or an object of translations by
   language code with English (`en`) required. The dashboard uses the one for
   its own language where there is one, and English otherwise.
 * `default`: used until the owner changes it. Left out, it is false, the first
-  option, `min` or 0, or empty text.
+  option, none ticked, `min` or 0, white, or empty text.
 
 Up to 30 settings are shown. One that does not follow these rules is left
 out, so check the dashboard after adding one.
+
+`color`, `slider`, `unit` and `group` came after Glasshouse 0.196. An older one
+leaves a `color` out, so have a color to fall back on, and shows a slider as a
+box to type in. `multiselect` came after 0.198, and an older one leaves it out
+too.
+
+What none ticked means is the launcher's to decide, as everything or nothing:
+say it in the `help`.
 
 Read the values with `Glasshouse.storage.get` or `.all`: a setting the owner
 has not changed reads as its default. `Glasshouse.storage.onChange` says when
@@ -258,7 +283,7 @@ behind them may change.
     app, which asks for the PIN first where the channel is locked.
 
 `Glasshouse.iptv.channels(cb)`, `.favourites(cb)`
-:   The IPTV channels set up on the dashboard's IPTV tab, as
+:   The IPTV channels set up on the dashboard's TV & Radio tab, as
     `{ id, number, title, group, logo, favourite, radio, locked, playable }`.
     `channels` gives the whole lineup in its numbered order, and `favourites`
     the starred channels in the order of Glasshouse Home's IPTV row. `number`
@@ -319,8 +344,7 @@ behind them may change.
 
     * `covered`, `saver` and `screenOff`: true while something is over the
       launcher, while the screen saver is showing, and while the screen is off.
-    * `weather`: `{ condition, temp, city }` as `Glasshouse.weather` gives it,
-      or `null`.
+    * `weather`: what `Glasshouse.weather` gives, or `null`.
     * `info`: the Home Info lines the owner set up, as a list of
       `{ icon, label, value, unit, before }`. `icon` is a Material Design Icons
       name without its `mdi:` prefix, or empty. `value` is the text as Home
@@ -344,8 +368,12 @@ behind them may change.
 
 `Glasshouse.weather(cb)`
 :   The TV's cached weather from Glasshouse Home's weather setting, as
-    `{ condition, temp, city }`, or `null` when weather is not configured or has
-    not been fetched yet.
+    `{ condition, temp, city, unit, high, low, rain }`, or `null` when weather is
+    not configured or has not been fetched yet. `unit` is `'C'` or `'F'`, as the owner chose. `high`
+    and `low` are today's highest and lowest temperature in that unit, and `rain`
+    is today's highest chance of rain in percent. The last three are
+    `null` when the weather comes from Home Assistant, and `unit` is where the
+    automation does not send it. All four are missing on versions before 8.
 
 `Glasshouse.ha.entities(cb)`
 :   The Home Assistant entities the owner added to the Home Assistant bar, as a
@@ -403,11 +431,12 @@ behind them may change.
     check for it before registering.
 
 `Glasshouse.version`
-:   7. Version 2 added `storage`, version 3 added `weather` and `ha`, version 4
+:   8. Version 2 added `storage`, version 3 added `weather` and `ha`, version 4
     added `onWheel`, version 5 added `onBeat`, `setIptv`, `iptv`, opening
     IPTV channels with `open`, and `storage.onChange`, version 6 added
     media players' `media` and their `play`, `pause`, `play_pause`, `next`
-    and `previous` actions, and version 7 added `setHidden` and `setOrder`.
+    and `previous` actions, version 7 added `setHidden` and `setOrder`, and
+    version 8 added the unit, high, low and chance of rain to `weather`.
     Raised if a call is added.
 
 The page runs as a webOS app, so `window.PalmSystem` and `PalmServiceBridge`

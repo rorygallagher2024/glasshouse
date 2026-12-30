@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000">
+<title data-t="signin.title">Sign in to Glasshouse</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="apple-touch-icon" href="/assets/dashboard-app/assets/icon130.png">
+<style>
+/* Sent in the dashboard's place until this browser signs in (lib/routes sendSignInPage). */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000;color:#fff;min-height:100%}
+body{font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  padding:max(14vh,env(safe-area-inset-top)) 22px 40px;max-width:420px;margin:0 auto}
+h1{font-weight:400;font-size:26px;line-height:1.2;margin:0 0 8px}
+.mark{display:block;height:34px;width:auto;color:#fff;margin:0 0 22px}
+label{display:block;font-size:14px;color:rgba(255,255,255,.7);margin:22px 0 6px}
+input{width:100%;font:inherit;color:#fff;background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.4);border-radius:8px;padding:12px 14px}
+input:focus{outline:none;border-color:#1ec15f}
+.user{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
+button{width:100%;margin-top:20px;font:inherit;font-weight:500;color:#000;background:#1ec15f;
+  border:0;border-radius:8px;padding:14px;cursor:pointer}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button:disabled{opacity:.5}
+#msg{margin-top:16px;font-size:15px;min-height:1.5em;color:#ff8a80}
+.note{font-size:14px;color:rgba(255,255,255,.65);margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+  <!-- docs/logo/glasshouse.svg without its tile. -->
+  <svg class="mark" viewBox="124 104 264 302" role="img" aria-label="Glasshouse" translate="no"><path d="M358 214 L256 134 L154 214 V342 A34 34 0 0 0 188 376 H324 A34 34 0 0 0 358 342 V286 H272" fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h1 data-t="signin.title">Sign in to Glasshouse</h1>
+  <form id="form" method="post">
+    <!-- One password and no names: a fixed one for password managers to save it under. -->
+    <input class="user" type="text" name="username" autocomplete="username" value="Glasshouse" readonly tabindex="-1" aria-hidden="true">
+    <label for="pass" data-t="mqtt.password">Password</label>
+    <input id="pass" name="password" type="password" autocomplete="current-password" maxlength="200" required autofocus>
+    <button id="go" type="submit" data-t="signin.go">Sign in</button>
+    <p id="msg" role="alert"></p>
+  </form>
+  <p class="note" data-t="signin.forgot">Forgotten it? Open the Glasshouse app on the TV and turn the password off under Settings.</p>
+</main>
+<script src="/assets/i18n.js"></script>
+<script>
+// English if i18n.js did not load, so signing in still works.
+if (!window.t) window.t = function (key, english) { return english; };
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var q = new URLSearchParams(location.search), kept = null;
+  // A token from config.json still opens the dashboard: one kept by this browser is tried once, and dropped where it is no longer right.
+  try { kept = localStorage.getItem('tvweb_k'); } catch (e) {}
+  if (q.has('k')) {
+    try { localStorage.removeItem('tvweb_k'); } catch (e) {}
+    q.delete('k');
+    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+  } else if (kept) {
+    q.set('k', kept);
+    return location.replace(location.pathname + '?' + q + location.hash);
+  }
+
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var btn = $('go'), pass = $('pass');
+    btn.disabled = true;
+    $('msg').textContent = '';
+    fetch('/api/signin', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'in', password: pass.value.normalize('NFC') })
+    }).then(function (r) { return r.json(); }).then(function (r) {
+      if (r.ok) return location.reload();
+      btn.disabled = false;
+      $('msg').textContent = r.error === 'wrong' ? t('signin.wrong', 'That password is not right.')
+        : r.error === 'wait' ? t('signin.wait', 'Too many wrong tries. Wait a minute, then try again.')
+        : t('phone.failed', 'That did not work. Try again.');
+      pass.select();
+    }).catch(function () {
+      btn.disabled = false;
+      $('msg').textContent = t('common.unreachable', 'Can’t reach the TV');
+    });
+  });
+})();
+</script>
+</body>
+</html>

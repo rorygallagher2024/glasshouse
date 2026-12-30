@@ -218,9 +218,23 @@ test('setNetworkDebuggerAllowed toggles the firewall rule and writes config', fu
       assert.strictEqual(devtools.status(), 'allowed');
     });
 
+    written = null;
+    calls = [];
+    controls.doControl('setNetworkDebuggerAllowed', 'retry', function (res) {
+      assert.equal(res.devtools, 'allowed', 'a stale retry must respect the saved preference');
+      assert.deepEqual(calls, []);
+      assert.strictEqual(written, null);
+    });
     controls.doControl('setNetworkDebuggerAllowed', false, function (res) {
       assert.strictEqual(res.ok, true);
       assert.strictEqual(written.allowNetworkDebugger, false);
+      written = null;
+      calls = [];
+      controls.doControl('setNetworkDebuggerAllowed', 'retry', function (result) {
+        assert.equal(result.devtools, 'closed4');
+        assert.deepEqual(calls, ['iptables -C']);
+        assert.strictEqual(written, null);
+      });
       assert.strictEqual(devtools.status(), 'closed4');
     });
   });

@@ -1,4 +1,4 @@
-# homerelay: the remote's Home before LG's ribbon
+# homerelay: the remote's Home before LG's ribbon, and its volume keys
 
 webOS 2 and 3 have no remote key filters, so every Home press opens LG's
 ribbon before Glasshouse Home, which reads the press from the remote alongside
@@ -17,8 +17,26 @@ except Home into `[1]`, so the pointer, keys and wheel work as before. Home
 going down and coming up is printed on stdout, and `server/lib/homerelay.js`
 hands it to Glasshouse Home, which opens on a short press and opens LG's ribbon
 on a held one, as it does for the presses it only reads. It runs whenever
-Glasshouse Home is on, on webOS 2 and 3, where the package has the relay and
-the TV has both devices; there is nothing to switch on.
+Glasshouse Home is on, on webOS 2 and 3, where the TV has both
+devices; there is nothing to switch on.
+
+On webOS 2 it also holds back other buttons, for the ones changed on the Remote
+tab. `K`, their Linux codes with commas between and a newline on stdin replaces
+the list, and `KEY <code> 1` and `KEY <code> 0` on stdout say when one goes down
+and up. A button's release goes where its press went, whatever the list says by
+then. `filter_hold` refuses OK, the arrows, Back, Exit, volume, mute, power and
+the pointer's codes. `h` lets Home go on to LG, for when only other buttons are
+wanted, and `H` takes it again.
+
+On webOS 5 and later it is started as `homerelay volume` while a paired Sonos soundbar over ARC is stepped by
+`server/lib/sonosvolume.js`, as one press moves it by two over CEC. webOS 11 has no
+JavaScript key filters, and before it the TV takes the volume keys ahead of them. It then takes
+Volume Up and Down instead, and Home goes on like any other key. Each press and
+repeat is printed as `VOL 1` or `VOL -1`.
+
+Started this way it prints `MODE volume` before `READY`. A relay from before the
+volume keys does not, and takes Home whatever it is asked, so the server stops
+it.
 
 It lets go of the remote:
 
@@ -27,14 +45,16 @@ It lets go of the remote:
   from Quick Start+ suspend, a jump of more than 1 s in `CLOCK_BOOTTIME` gives
   the server 10 seconds to resume keepalives),
 - on `Q`, `SIGTERM` or `SIGINT`,
-- on three quick Home presses within 2 seconds, so the remote can always be
+- on three quick Home presses within 2 seconds, where it takes Home, so the remote can always be
   given back to LG from the remote itself,
 - when the kernel reports lost events, or the remote goes away (standby).
 
 Before letting go it lifts any key still down in each sibling. Whatever way it
 ends, the kernel drops the grab when the process exits. Before the grab it
 checks that both Magic Remote devices have the same capabilities and pointer
-axes, and waits until no key is down on either.
+axes, and waits until no key is down on either. The IR receiver leaves Power down
+after it wakes the TV (a C3, webOS 11.2.0), so after 5 seconds Power alone on
+`LGE RCU` no longer holds it back.
 
 Where the standard IR remote (`LGE RCU`) and `LGE Simple Premium` are also
 present, `homerelay` holds `LGE RCU` the same way and writes every event except
@@ -48,12 +68,14 @@ only the Magic Remote is relayed.
 ## Building
 
 A static 32-bit ARM binary with no TV library to match, so one build runs on
-every webOS version. `scripts/build-ipk.py` builds it into the package as
-`bin/homerelay`:
+every webOS version. It is committed as `server/bin/homerelay`, so that the package,
+`server/deploy.sh` and updates from the dashboard all include it. Build and commit it
+again after a change here:
 
 ```
 pip install ziglang==0.14.1
-native/homerelay/build.py [output]    # default dist/homerelay
+native/homerelay/build.py [output]    # default server/bin/homerelay
+native/homerelay/build.py --check     # the committed one is what this builds; run by CI
 native/homerelay/build.py --test      # the filter test, with the host's cc
 ```
 

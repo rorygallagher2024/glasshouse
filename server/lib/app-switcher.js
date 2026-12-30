@@ -12,8 +12,9 @@ var omitted = [];
 var current = '';
 var limit = 10;
 
-function configure(keys) {
-  mapped = Object.keys(keys).some(function (key) { return keys[key] === action; });
+// ids: what the remote's keys are set to, pressed or held.
+function configure(ids) {
+  mapped = ids.indexOf(action) !== -1;
   if (mapped && !history.length && current) history.push(current);
   if (!mapped) {
     history = [];
@@ -50,7 +51,7 @@ function legacyPictures(dir, known) {
 
 function list(opts, cb) {
   var apps = Object.create(null), inputs = Object.create(null), running = Object.create(null);
-  var layout = opts.layout;
+  var layout = opts.layout, fromHome = !!opts.fromHome;
   (opts.apps || []).forEach(function (a) {
     if (!a.overlay && !a.page && !opts.skip[a.id] && layout.hidden.app.indexOf(a.id) < 0 &&
         layout.excludedRecents.indexOf(a.id) < 0) apps[a.id] = a;
@@ -80,23 +81,58 @@ function list(opts, cb) {
       if (a && (!a.defaultWindowType || a.defaultWindowType === 'card')) running[a.id] = a;
     });
     var ids = history.concat(recents.map(function (r) { return r.id; }), Object.keys(running));
+    var channel = opts.channel, times = opts.cardTimes || {};
+    var showChannel = !!channel && layout.switcherChannel === true;
+    // Its own app would only say the same, unless opened again since, for its guide.
+    if (showChannel && !(times[opts.channelApp] > channel.at)) seen[opts.channelApp] = true;
+    var room = showChannel ? limit - 1 : limit;
+    // The app or input left last, whether or not the settings give it a card.
+    /** @type {any} */
+    var newest = null;
     ids.forEach(function (id) {
-      if (cards.length >= limit || seen[id] || id === opts.front || omitted.indexOf(id) >= 0) return;
-      seen[id] = true;
+      if (seen[id] || id === opts.front || omitted.indexOf(id) >= 0) return;
       var app = apps[id], input = inputs[id];
+      /** @type {any} */
+      var card = null;
       if (input) {
-        cards.push({ id: id, name: input.name, deviceId: input.id, input: true, port: input.port || 0, tuner: !!input.tuner });
+        card = { id: id, name: input.name, deviceId: input.id, input: true, port: input.port || 0, tuner: !!input.tuner };
+        if (input.picture) card.picture = input.picture;
+      } else if (app) {
+        card = { id: id, name: layout.appNames[id] || app.title, image: '',
+          icon: app.icon ? '/api/home/icon?id=' + encodeURIComponent(id) : '', canClose: false };
+      }
+      if (card && id === history[0]) newest = card;
+      if (cards.length >= room) return;
+      seen[id] = true;
+      if (input) {
+        if (layout.switcherInputs !== false) cards.push(card);
       } else if (app) {
         if (legacy[id]) snapshots[id] = legacy[id];
-        var image = snapshots[id] ? '/api/home/switcher/image?id=' + encodeURIComponent(id) : shots[id];
+        card.image = snapshots[id] ? '/api/home/switcher/image?id=' + encodeURIComponent(id) : shots[id] || '';
         // webOS can retain a recent card after unloading its app.
-        var canClose = !!(running[id] || (service && listed[id])) && opts.canClose(running[id] || { id: id });
-        if (canClose) closable[id] = service ? 'remove' : 'stop';
-        cards.push({ id: id, name: layout.appNames[id] || app.title, image: image || '',
-          icon: app.icon ? '/api/home/icon?id=' + encodeURIComponent(id) : '', canClose: canClose });
+        card.canClose = !!(running[id] || (service && listed[id])) && opts.canClose(running[id] || { id: id });
+        if (card.canClose) closable[id] = service ? 'remove' : 'stop';
+        cards.push(card);
       }
     });
-    cb({ ok: true, cards: cards, surfaceTone: layout.surfaceTone, transparent: layout.inputBarTransparent,
+    var channelCard = channel && { id: 'channel', channel: channel.id, name: channel.name, image: '', icon: channel.logo, canClose: false };
+    if (showChannel) {
+      // By time among the others: behind whatever came to the front since.
+      var at = 0;
+      while (at < cards.length && times[cards[at].id] > channel.at) at++;
+      cards.splice(at, 0, /** @type {any} */ (channelCard));
+    }
+    // What was left last: the channel, unless an app or input came to the front after it.
+    var target = fromHome ? (channel && !(newest && times[newest.id] > channel.at) ? channelCard : newest) : null;
+    var first = /** @type {any} */ (cards[0]);
+    // Said only where the first card is in fact what was left last.
+    if (layout.switcherChannel === true && target && first && first.id === target.id) {
+      first.last = first.channel || first.input ? say.textForLocale('home.now.lastWatched', 'Last watched', locale) :
+        say.textForLocale('home.now.lastOpened', 'Last opened', locale);
+    }
+    cb({ ok: true, cards: cards, target: target || null,
+      backTo: target ? say.textForLocale('home.recents.backTo', 'Back to {name}', locale).replace('{name}', function () { return target.name; }) : '',
+     surfaceTone: layout.surfaceTone, transparent: layout.inputBarTransparent && layout.surfaceTone !== 'black',
       title: say.textForLocale('srv.remoteKeys.appSwitcher', 'App switcher', locale),
       empty: say.textForLocale('home.recents.none', 'Nothing is open', locale),
       closeAll: say.textForLocale('home.recents.closeAll', 'Close all', locale),

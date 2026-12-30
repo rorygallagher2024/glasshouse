@@ -145,7 +145,9 @@ var free = 1024 * 1024 * 1024;
 home.init({ stateDir: dir, webosVersion: '9.2.2', port: 8080 });
 var launcherOpts = { stateDir: dir, version: '1.2.3', df: function (target, cb) { cb(free); } };
 launcher.init(launcherOpts);
-routes.init({ config: { allowControl: true }, home: home, homeLauncher: launcher,
+var cfg = { allowControl: true, apps: { sideload: true } };
+routes.init({ config: cfg, home: home, homeLauncher: launcher,
+  clock: { hour12: function () { return false; }, qtLocale: function () { return 'de_DE'; } },
   assetPath: function (rel) { var f = path.join(__dirname, '..', 'server', 'assets', rel); return fs.existsSync(f) ? f : null; } });
 var server = http.createServer(routes.handleRequest), port;
 
@@ -308,6 +310,7 @@ test('only a launcher kept can be chosen, and Home\'s page follows the choice', 
         assert.strictEqual(cIptv, 200, 'the Glasshouse IPTV app keeps its page while a launcher is chosen');
         request('POST', '/api/home/beat', buf('{}'), 'application/json', function (c2, beat) {
           assert.strictEqual(JSON.parse(beat).launcher, launcher.revision());
+          assert.strictEqual(JSON.parse(beat).menuLocale, 'de_DE');
           assert.ok(/^custom-own-\d+$/.test(launcher.revision()));
           post({ choose: false }, function (c3, r3) {
             assert.strictEqual(r3.launchers.chosen, null);
@@ -336,8 +339,17 @@ test('a web address replaces the owner\'s own upload, escaped in the frame, and 
       get('/home/launcher/', function (c2, page) {
         assert.strictEqual(c2, 200);
         assert.ok(page.indexOf('src="http://ha.local:8123/lovelace/tv?kiosk&amp;x=&quot;y&quot;" data-launcher') !== -1, page);
+        assert.ok(page.indexOf('sandbox="allow-scripts allow-same-origin allow-forms"') !== -1, 'web launcher frame is sandboxed');
+        assert.strictEqual(page.indexOf('allow-top-navigation'), -1, 'frame cannot navigate the outer Home page');
         assert.ok(page.indexOf('/assets/home-kit.js?v=1.2.3') !== -1, 'the kit, at this release\'s address');
-        done();
+        cfg.apps.sideload = false;
+        post({ address: 'http://blocked.example/' }, function (c3, r3) {
+          cfg.apps.sideload = true;
+          assert.strictEqual(c3, 403, 'setting a web address needs sideloading or the token');
+          assert.strictEqual(r3.ok, false);
+          assert.strictEqual(own().title, 'ha.local:8123');
+          done();
+        });
       });
     });
   });

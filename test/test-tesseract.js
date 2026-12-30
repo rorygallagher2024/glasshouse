@@ -1,7 +1,8 @@
 /**
- * test/test-tesseract.js - The tesseract screen saver's geometry: the 16
- * corners and 32 edges of a 4D cube, turned and projected, every motion on a
- * six-hour clock that loops without a jump, and always on screen
+ * test/test-tesseract.js - The tesseract screen saver's shader: every motion
+ * comes round within the clock it runs on, so it loops without a jump, the 48
+ * strips of its mesh are the 32 edges and 16 corners of a 4D cube, and the
+ * figure stays on screen
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -11,83 +12,78 @@ var path = require('path');
 
 console.log('Running test-tesseract.js ...');
 
-// The file is imported by tesseract/main.qml, not required: its names are read here.
-var src = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'screensavers', 'tesseract', 'tesseract.js'), 'utf8');
-var T = {};
-/* jshint evil: true */
-new Function('exports', src + '\nexports.frame = frame; exports.rotate = rotate; exports.tint = tint;' +
-  'exports.VERTICES = VERTICES; exports.EDGES = EDGES; exports.CYCLE = CYCLE;')(T);
+var qml = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'screensavers', 'tesseract', 'main.qml'), 'utf8');
+function one(re, what) {
+  var m = re.exec(qml);
+  assert.ok(m, what + ' is in the shader');
+  return m.slice(1).map(Number);
+}
 
-// 16 corners at every combination of -1 and 1; 32 edges, each between
-// corners that differ in exactly one coordinate, none twice.
+// The clock is a whole number of every period.
+var clock = one(/from: 0; to: (\d+); duration: (\d+);/, 'the clock');
 (function () {
-  assert.strictEqual(T.VERTICES.length, 16);
-  assert.strictEqual(T.EDGES.length, 32);
-  var seen = {};
-  T.EDGES.forEach(function (e) {
-    var a = T.VERTICES[e[0]], b = T.VERTICES[e[1]], differ = 0;
-    for (var k = 0; k < 4; k++) if (a[k] !== b[k]) differ++;
-    assert.strictEqual(differ, 1, 'edge ' + e + ' joins corners that differ in one coordinate');
-    var key = Math.min(e[0], e[1]) + '-' + Math.max(e[0], e[1]);
-    assert.ok(!seen[key], 'edge ' + key + ' once');
-    seen[key] = true;
-  });
-  // Each corner meets four edges, one per axis.
-  var degree = [];
-  T.EDGES.forEach(function (e) { degree[e[0]] = (degree[e[0]] || 0) + 1; degree[e[1]] = (degree[e[1]] || 0) + 1; });
-  for (var i = 0; i < 16; i++) assert.strictEqual(degree[i], 4);
-  console.log('  ✓ 16 corners and 32 edges, four at each corner, each along one axis');
+  assert.strictEqual(clock[1], clock[0] * 1000, 'the clock runs in seconds');
+  var periods = [], re = /phase\((\d+)\.0\)/g, m;
+  while ((m = re.exec(qml))) periods.push(+m[1]);
+  assert.ok(periods.length >= 7, 'every motion has its period: ' + periods);
+  periods.forEach(function (p) { assert.strictEqual(clock[0] % p, 0, clock[0] + ' s is not a whole number of ' + p + ' s'); });
+  console.log('  ✓ all ' + periods.length + ' motions come round within the ' + clock[0] / 3600 + '-hour clock');
 })();
 
-// A rotation in a plane keeps the point's distance from the centre and
-// leaves the other two coordinates alone.
+// The corners each strip joins, numbered as the vertex shader numbers them.
 (function () {
-  var p = [1, -1, 1, 1];
-  T.rotate(p, 0, 3, 0.7);
-  T.rotate(p, 2, 3, 2.1);
-  var norm = Math.sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2] + p[3] * p[3]);
-  assert.ok(Math.abs(norm - 2) < 1e-9, 'norm kept: ' + norm);
-  assert.strictEqual(p[1], -1);
-  console.log('  ✓ a 4D rotation keeps distances and turns only its own plane');
-})();
-
-// The clock starts again with nothing moving more than a frame would.
-(function () {
-  var end = T.frame(T.CYCLE - 1 / 60), start = T.frame(0), step = T.frame(1 / 60), most = 0, first = 0;
-  for (var i = 0; i < 16; i++) {
-    most = Math.max(most, Math.abs(end.vertices[i].x - start.vertices[i].x), Math.abs(end.vertices[i].y - start.vertices[i].y));
-    first = Math.max(first, Math.abs(step.vertices[i].x - start.vertices[i].x), Math.abs(step.vertices[i].y - start.vertices[i].y));
+  assert.deepEqual(one(/resolution: Qt\.size\((\d+), (\d+)\)/, 'the mesh'), [1, 48 * 4 - 1]);
+  assert.ok(qml.indexOf('from = vec4(-1.0, bits.xyz)') > 0 && qml.indexOf('from = vec4(bits.x, -1.0, bits.yz)') > 0 &&
+    qml.indexOf('from = vec4(bits.xy, -1.0, bits.z)') > 0 && qml.indexOf('from = vec4(bits.xyz, -1.0)') > 0);
+  var seen = {}, degree = {};
+  for (var id = 0; id < 32; id++) {
+    var axis = Math.floor(id / 8), n = id - axis * 8, bits = [n % 2, Math.floor(n / 2) % 2, Math.floor(n / 4) % 2];
+    var a = bits.slice(), b = bits.slice();
+    a.splice(axis, 0, 0);
+    b.splice(axis, 0, 1);
+    assert.ok(!seen[a + '-' + b], 'edge ' + a + ' to ' + b + ' once');
+    seen[a + '-' + b] = true;
+    degree[a] = (degree[a] || 0) + 1;
+    degree[b] = (degree[b] || 0) + 1;
   }
-  assert.ok(most <= first * 1.5 + 1e-6, 'the loop moves ' + most.toFixed(3) + ' px, a frame ' + first.toFixed(3));
-  assert.ok(Math.abs(end.driftX - start.driftX) < 0.1 && Math.abs(end.driftY - start.driftY) < 0.1);
-  console.log('  ✓ the six-hour clock starts again without a jump');
+  var corners = Object.keys(degree);
+  assert.strictEqual(corners.length, 16);
+  corners.forEach(function (c) { assert.strictEqual(degree[c], 4); });
+  console.log('  ✓ 32 edges between 16 corners, four at each');
 })();
 
-// Over the whole cycle the figure, drift and glow included, stays on a
-// 1920x1080 screen, and every depth is between 0 and 1.
+// The same turns and projections here, with the shader's own numbers.
 (function () {
+  var xw = one(/p\.xw = turn\(phase\((\d+)\.0\)\)/, 'the XW turn'), zw = one(/p\.zw = turn\(phase\((\d+)\.0\) \+ ([\d.]+)\)/, 'the ZW turn');
+  var yw = one(/p\.yw = turn\(([\d.]+) \* sin\(phase\((\d+)\.0\)\)\)/, 'the YW turn'), view = one(/p\.xyz \/ \(([\d.]+) - p\.w\)/, 'the 4D view');
+  var yaw = one(/q\.xz = turn\(phase\((\d+)\.0\)\)/, 'the yaw'), pitch = one(/q\.yz = turn\(([\d.]+) \+ ([\d.]+) \* sin\(phase\((\d+)\.0\)\)\)/, 'the pitch');
+  var flat = one(/\* ([\d.]+) \/ \(([\d.]+) - q\.z\)/, 'the 3D view');
+  var drift = one(/960\.0 \+ ([\d.]+) \* sin\(phase\((\d+)\.0\)\), 540\.0 \+ ([\d.]+) \* sin\(phase\((\d+)\.0\) \+ ([\d.]+)\)/, 'the drift');
+  function phase(t, period) { return (t % period) * 2 * Math.PI / period; }
+  function turn(p, i, j, a) {
+    var c = Math.cos(a), s = Math.sin(a), x = p[i], y = p[j];
+    p[i] = c * x - s * y;
+    p[j] = s * x + c * y;
+  }
   var reachX = 0, reachY = 0;
-  for (var t = 0; t < T.CYCLE; t += 2) {
-    var f = T.frame(t);
-    f.vertices.forEach(function (v) {
-      assert.ok(v.depth >= 0 && v.depth <= 1);
-      reachX = Math.max(reachX, Math.abs(v.x + f.driftX));
-      reachY = Math.max(reachY, Math.abs(v.y + f.driftY));
-    });
+  for (var t = 0; t < clock[0]; t += 2) {
+    for (var n = 0; n < 16; n++) {
+      var p = [n & 1 ? 1 : -1, n & 2 ? 1 : -1, n & 4 ? 1 : -1, n & 8 ? 1 : -1];
+      turn(p, 0, 3, phase(t, xw[0]));
+      turn(p, 2, 3, phase(t, zw[0]) + zw[1]);
+      turn(p, 1, 3, yw[0] * Math.sin(phase(t, yw[1])));
+      var q = [p[0] / (view[0] - p[3]), p[1] / (view[0] - p[3]), p[2] / (view[0] - p[3])];
+      turn(q, 0, 2, phase(t, yaw[0]));
+      turn(q, 1, 2, pitch[0] + pitch[1] * Math.sin(phase(t, pitch[2])));
+      assert.ok(q[2] < flat[1] - 1, 'always in front of the eye');
+      reachX = Math.max(reachX, Math.abs(q[0] * flat[0] / (flat[1] - q[2]) + drift[0] * Math.sin(phase(t, drift[1]))));
+      reachY = Math.max(reachY, Math.abs(-q[1] * flat[0] / (flat[1] - q[2]) + drift[2] * Math.sin(phase(t, drift[3]) + drift[4])));
+    }
   }
-  var glow = 13;  // half the widest halo, at 1080 lines
+  var glow = 14;  // half the widest halo, with its soft edge
   assert.ok(reachX + glow < 960, 'x reaches ' + reachX.toFixed(0));
   assert.ok(reachY + glow < 540, 'y reaches ' + reachY.toFixed(0));
   console.log('  ✓ always on screen: at most ' + Math.round(reachX) + ' of 960 px across and ' + Math.round(reachY) + ' of 540 down from the middle');
-})();
-
-// Near is brighter than far in every channel, and no channel goes past 1.
-(function () {
-  var far = T.tint(0), near = T.tint(1);
-  for (var k = 0; k < 3; k++) {
-    assert.ok(near[k] >= far[k] && near[k] <= 1 && far[k] >= 0);
-  }
-  console.log('  ✓ the colour runs from violet far to ice-blue near, within range');
 })();
 
 console.log('test-tesseract.js passed');

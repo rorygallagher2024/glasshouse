@@ -14,6 +14,46 @@
  * Strict ES5: runs on node 0.12.
  */
 var luna = require('./luna');
+var monotonicMs = require('./util').monotonicMs;
+
+// A successful launch can still be evicted immediately. Counting only refusals
+// lets the TV and the preloader fight indefinitely (#3034). Track each app
+// separately so a press on one bar does not wake all the others.
+var SHORT_LIFE_MS = 60000;
+var PAUSES_MS = [0, 5000, 30000, 120000, 600000];
+var preloads = Object.create(null);
+
+// Only background launches pass through here. Check at launch time too:
+// a screen saver ending or an app refresh may have replaced the original timer.
+function beginPreload(app) {
+  var now = monotonicMs();
+  var state = preloads[app];
+  if (state && state.retryAt > now) return Math.ceil(state.retryAt - now);
+  preloads[app] = { started: now, drops: state ? state.drops : 0, retryAt: 0 };
+  return 0;
+}
+
+function resetPreload(app) {
+  delete preloads[app];
+}
+
+// Called on a transition from running to absent, never on the initial list.
+function reloadAfter(app, usualMs) {
+  var state = preloads[app];
+  if (!state || state.started === null) return usualMs;
+  var now = monotonicMs();
+  if (now - state.started >= SHORT_LIFE_MS) {
+    resetPreload(app);
+    return usualMs;
+  }
+  state.started = null;
+  var wait = PAUSES_MS[Math.min(state.drops++, PAUSES_MS.length - 1)];
+  state.retryAt = now + wait;
+  if (wait && state.drops <= PAUSES_MS.length) {
+    console.log('preload: ' + app + ' closed unused ' + state.drops + ' times; waiting ' + wait / 1000 + ' s');
+  }
+  return Math.max(usualMs, wait);
+}
 
 var URI = 'com.webos.applicationManager/running';
 var watchers = [];
@@ -49,9 +89,11 @@ function watch(fn, Subscription) {
 
 // For the tests: no subscription, no one watching.
 function reset() {
+  preloads = Object.create(null);
   watchers = [];
   sub = null;
   last = null;
 }
 
-module.exports = { watch: watch, reset: reset, URI: URI };
+module.exports = { watch: watch, reset: reset,
+  beginPreload: beginPreload, resetPreload: resetPreload, reloadAfter: reloadAfter, URI: URI };

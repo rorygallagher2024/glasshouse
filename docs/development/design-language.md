@@ -12,7 +12,7 @@ Reuse the surrounding rows, controls and dividers. Keep each label close to its 
 
 ## TV
 
-Use graphite for Home and the bars. The bar gradient runs from `#303236` through `#111214` to `#18191b`. Neutral device tiles use `#232528`. Blue-grey is an optional surface colour. Keep the owner's accent and tile highlight independent of it. Amber belongs to a chosen preset or a meaningful state such as a light being on.
+Use graphite for Home and the bars. The bar gradient runs from `#303236` through `#111214` to `#18191b`. Neutral device tiles use `#232528`. Blue-grey and Black are optional surface colours. In Black, surfaces are `#000`, always solid, and the selected item has an outline, not a fill. Keep the owner's accent and tile highlight independent of it. Amber belongs to a chosen preset or a meaningful state such as a light being on.
 
 Keep artwork in its own colours. Give focused artwork a light ring that follows its corners. Check icons and secondary text when focus changes the fill. Align titles across a row even when some details are missing.
 

@@ -106,8 +106,9 @@ curl -X POST http://<tv-ip>:8080/api/control -H 'Content-Type: application/json'
 
 `user-my-saver` is the id Glasshouse gives the folder `my-saver`. Where
 Glasshouse has a token set, add `-H 'Authorization: Bearer <token>'`; control
-has to be allowed (`allowControl`). The second call starts the screen saver, or
-closes it if it is showing.
+has to be allowed (`allowControl`). The second call starts the screen saver, and
+leaves one that is showing alone. Without `value`, it closes one that is
+showing.
 
 Try it at 100%, 65% and 5% brightness, and on a TV nobody is watching.
 
@@ -168,8 +169,9 @@ a=$(cut -d' ' -f14,15 /proc/$pid/stat); sleep 20; b=$(cut -d' ' -f14,15 /proc/$p
 echo $a $b | awk '{printf "%.1f%% of one core\n", (($3+$4)-($1+$2))/20}'
 ```
 
-The reasons for each, with what was measured, are in the
-[design principles](SCREENSAVER-DESIGN.md).
+The reasons for each are in the [design principles](SCREENSAVER-DESIGN.md), and
+what Glasshouse's own take is in [Screen saver
+performance](screensaver-performance.md).
 
 ## What Glasshouse gives it
 
@@ -182,7 +184,9 @@ A screen saver names in `uses` what Glasshouse should fill in:
   5%. One without `level` is drawn as it is at 100%, under the layer below
   that.
 * `choice` - `__TVWEB_CHOICE__` becomes the value of the option picked from
-  the screen saver's `choices`, which the dashboard offers as a dropdown.
+  the screen saver's `choices`, which the dashboard offers as a dropdown. With
+  `settings` in `saver.json`, what the owner changed follows it: see
+  [Settings of its own](SCREENSAVER-DESIGN.md#settings-of-its-own).
 * `audio` - `__TVWEB_AUDIO__` becomes the address of the TV's sound output
   levels and beat while the screen saver is showing.
 
@@ -249,6 +253,8 @@ A screen saver listed but greyed out shows the reason under it:
 | saver.json needs a name, a description and a version | Add the missing field. |
 | main must name a .qml file in the folder | `main` is a file name such as `main.qml`, in the folder itself. |
 | choices needs options ... / choices and "choice" in uses go together | Give `choices` a `default` and `options`, each with `id`, `name` and `value`, and add `"choice"` to `uses`. |
+| settings needs choices | Add `choices`, even with one option: see [Settings of its own](SCREENSAVER-DESIGN.md#settings-of-its-own). |
+| A setting is not on the tab | It was left out. Run `check-screensavers.py`, which says what is wrong with it. |
 | uses has "..." / uses must be a list | `uses` is a list of `level`. |
 | It asks for the TV's readings | Take `stats` out of `uses`. |
 | It needs webOS ... or later | The TV is older than `requires.webos` allows. |

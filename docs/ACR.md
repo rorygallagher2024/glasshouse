@@ -1,97 +1,65 @@
 # What LG's ACR does
 
-Automatic content recognition (ACR) is how an LG TV works out what is being
-watched on it. This page sets out what LG and its advertising arm say the data
-is for, what the firmware on the tested TVs shows, and which Glasshouse
-controls act on it. Claims are LG's own unless marked otherwise.
+Automatic content recognition (ACR) is how an LG TV works out what you are watching. LG's advertising company uses it to choose and measure adverts.
 
-## Who receives it
-
-LG Ad Solutions, formerly Alphonso, is LG's majority-owned advertising
-business. Alphonso ran ACR for LG before the takeover, and its servers
-(`prov-lg.alphonso.tv`, `eulacheck.alphonso.tv`) are still the ones the
-firmware contacts to set ACR up. LG Ad Solutions advertises reach across
-49 million addressable TVs in the US and 216 million worldwide
-([factsheet](https://lgads.tv/exclusive-factsheet/)).
+**To switch it off**, open the [Privacy tab](dashboard/privacy.md). To stop the TV contacting its servers too, switch on **Ads & telemetry** there.
 
 ## What it recognises
 
-LG Ad Solutions describes its ACR as measuring viewing "at the glass level":
-programmes, films, ads, games and streaming apps as they appear on the TV,
-across broadcast and streaming ([technology](https://lgads.tv/technology/)).
+LG [says](https://www.lg.com/us/newsroom/corporate/statement-understanding-privacy-on-lg-smart-tvs) it listens to live TV, HDMI inputs and LG Channels, but not to apps such as Netflix or YouTube, and that it takes no screenshots or recordings.
 
-LG's own statement of 12 September 2026 is narrower. It says ACR uses audio
-fingerprinting, collects no screenshots or recordings, and runs on live TV,
-HDMI inputs and LG Channels but not inside third-party apps such as Netflix
-or YouTube
-([statement](https://www.lg.com/us/newsroom/corporate/statement-understanding-privacy-on-lg-smart-tvs)).
-The statement followed an investigation by Gamers Nexus and Level1Techs,
-which reported ACR fingerprinting both audio and video, including HDMI
-sources ([summary](https://tbreak.com/lg-smart-tv-privacy-gamers-nexus/)).
+LG's advertising company [describes it more broadly](https://lgads.tv/technology/): programmes, films, adverts, games and streaming apps, as they appear on the TV.
 
-On the B8 (webOS 4.4, firmware 05.50.70) the ACR client, `acr2`, contains
-both an audio capture path and a video capture path that can read the
-displayed picture or the incoming source, and its service reports a video
-capture status and speed. The statement does not say which models or
-firmware its description covers.
+On a B8 (webOS 4.4), the software that does it can read the picture as well as the sound. LG's statement doesn't say which TVs it covers.
 
 ## What it is used for
 
-LG Ad Solutions lists the audiences advertisers can buy from ACR data
-([technology](https://lgads.tv/technology/)):
+LG's advertising company [offers advertisers](https://lgads.tv/technology/) people grouped by:
 
-* viewers of particular shows, networks, apps, services and genres;
-* the devices and pay-TV or streaming services a household uses, loyalty to
-  them, and when it subscribes or cancels;
-* which games consoles and titles are played;
-* how much TV is watched, including light and heavy viewers, cord cutters and
-  ad skippers;
-* region, city and ZIP code;
-* which ads have already been seen, and how often.
+* the programmes, apps and genres they watch, and how much
+* the devices, consoles and streaming services in the home
+* region, city and ZIP code
+* the adverts they have already seen
 
-It also offers to reach "the connected LG household beyond the TV" on phones,
-tablets and computers, and to measure campaigns by reach, frequency,
-attribution and brand lift ([solutions](https://lgads.tv/solutions/)). Neither
-page says how a TV is linked to other devices. Industry practice is to match
-on the shared home IP address
-([AdExchanger](https://www.adexchanger.com/ad-exchange-news/the-marketers-guide-to-acr-tech-in-smart-tvs/)).
-LG's statement says that sharing for interest-based and cross-device
-advertising needs consent beyond the Viewing Information Agreement.
+It also offers to [reach the same home](https://lgads.tv/solutions/) on phones, tablets and computers. LG says this needs a separate agreement.
 
-## What controls it
+## What one TV contacted {#what-one-tv-contacted}
 
-LG says ACR is off until the Viewing Information Agreement is accepted. A
-packet capture of a factory-reset LG OLED (model and firmware not given)
-showed the TV contacting `eu-acr86.alphonso.tv` on port 4433, and looking up
-`FI.info.lgsmartad.com`, while its setup was still showing the agreements
-with nothing accepted. That shows the connection, not whether recognition
-was running
-([Huttunen, Fabricati Diem](https://fabricati-diem.inform.social/post/deshittification-as-a-service-part4-the-factory-reset-privacy-trap/)).
+A B8 in the UK was watched on 23 December 2026, for about 12 minutes from a restart in each run.
 
-Several agreement flags decide whether ACR runs and what its data may be used
-for; the Privacy tab lists each under a descriptive name:
+| | Recognition servers | Advertising servers |
+| :-- | :-- | :-- |
+| **LG's software, everything accepted, recognition running** | Yes | Yes |
+| **LG's software, optional agreements declined** | None | Yes |
+| **Glasshouse, blocking Ads & telemetry** | None | None |
 
-| Flag in the Privacy tab | Controls |
-| --- | --- |
-| Screen content recognition | ACR itself, where the ACR client reads it |
-| Screen recognition (GDPR consent) | the EU consent record for ACR |
-| Screen recognition (master consent) | ACR on webOS 4.10; on firmware with a service that places ads over live TV, read by it with personalised advertising |
-| Ads based on what you watch | using recognised content to choose ads |
-| Sharing viewing data with data partners | LG and Alphonso passing viewing and device data to other companies |
-| Personalised advertising | interest-based ads |
+* **Declining LG's agreements stopped recognition, but not the advertising servers.** The TV contacted those when LG's Content Store opened.
+* **While recognition ran**, the TV sent about 30 KB in each run.
+* **With Glasshouse**, the TV still reached LG for its clock, apps and updates.
 
-Which flag the ACR client, `acr2`, reads differs by firmware. On a C9
-(webOS 4.10.2, firmware 05.50.00) it names `acrOnAllowed`, the master
-consent, and not `acrAllowed`
-([#629](https://github.com/rorygallagher2024/glasshouse/issues/629)).
-Glasshouse's ACR switch sets the TV's Live Plus setting and whichever of the
-two flags the client on the TV names, or `acrAllowed` where it names
-neither. Withdrawing the master consent withdraws the agreements it rests on,
-and with them any other flag resting on those agreements. Which flag starts
-ACR has not been confirmed: on that C9 none of them did while the ad
-blocker kept the TV from authenticating with LG.
+This is one TV over a few runs. The connections are encrypted, so it shows who was contacted, not what was sent.
 
-Switching the flags off stops the TV acting on them. The ad blocker's **Ads &
-telemetry** mode also blocks the Alphonso servers LG Ad Solutions runs ACR through, so a TV
-that still has a flag on, or re-enables one after a firmware update, has
-nowhere to send the data.
+??? note "The servers and the runs"
+
+    | | Runs | Recognition servers | Advertising servers |
+    | --- | ---: | --- | --- |
+    | LG's software, everything accepted, recognition running | 2 | `prov-lg`, `eu-acr21` or `eu-acr111`, `eu-bl-server`, `eu-clockskew` (all `.alphonso.tv`) | `gb.ad.lgsmartad.com`, `eu-ssp-pix.adstk.io` |
+    | LG's software, everything accepted, recognition not running | 2 | `prov-lg.alphonso.tv` in one, which the home network blocked | `gb.ad.lgsmartad.com`, `eu-ssp-pix.adstk.io` |
+    | LG's software, optional agreements declined | 2 | None | `gb.ad.lgsmartad.com`, `eu-ssp-pix.adstk.io`, and a lookup of `media.bidr.io` |
+    | Glasshouse, blocking Ads & telemetry | 4 | None | None |
+
+    `gb.ad.lgsmartad.com` is LG's. The others belong to other advertising companies. LG's setting to limit ad tracking was off in all six runs on LG's software. Recognition did not start in one of the three runs meant to include it, and why is not known.
+
+## The settings that control it
+
+LG says ACR stays off until you accept its **Viewing Information Agreement**. The Privacy tab lists the agreements behind it:
+
+| On the Privacy tab | What it covers |
+| :-- | :-- |
+| **Screen content recognition** | ACR itself |
+| **Screen recognition** | The consent for it. Which one the TV reads depends on its software. |
+| **Ads based on what you watch** | Choosing adverts from it |
+| **Sharing viewing data with data partners** | Passing it to other companies |
+| **Personalised advertising** | Adverts based on your interests |
+
+[ACR in detail](development/details/acr.md) has the sources, and how it differs between TVs.

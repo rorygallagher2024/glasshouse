@@ -5,10 +5,15 @@ the TV's to match, so one build runs on every webOS version.
 Needs the pinned Zig toolchain from PyPI, as Home Helper builds its relay:
 
     pip install ziglang==0.14.1
-    native/homerelay/build.py [output]     (default: dist/homerelay)
+    native/homerelay/build.py [output]     (default: server/bin/homerelay)
+
+The result is committed, for installs and updates made from the source. The
+same source gives the same file on any computer, and --check, which CI runs,
+fails if the committed one is not what the source builds.
 
 --test compiles the filter test with the host's cc and runs it.
 """
+import filecmp
 import os
 import shutil
 import subprocess
@@ -16,29 +21,18 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
-SOURCES = ['relay.c', 'filter.c']
-FLAGS = ['-target', 'arm-linux-musleabi', '-std=c99', '-Os', '-static', '-s',
-         '-Wall', '-Wextra', '-Werror']
+sys.path.insert(0, os.path.dirname(HERE))
+import tvbuild
+
+COMMITTED = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'server', 'bin', 'homerelay')
 
 
-def zig():
-    try:
-        import ziglang
-    except ImportError:
-        sys.exit('homerelay needs Zig to build: pip install ziglang==0.14.1')
-    return os.path.join(os.path.dirname(ziglang.__file__), 'zig')
-
-
-def build(out):
-    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-    with tempfile.TemporaryDirectory() as cache:
-        env = dict(os.environ, ZIG_GLOBAL_CACHE_DIR=os.path.join(cache, 'global'),
-                   ZIG_LOCAL_CACHE_DIR=os.path.join(cache, 'local'))
-        subprocess.run([zig(), 'cc'] + FLAGS + ['-o', out] + [os.path.join(HERE, s) for s in SOURCES],
-                       check=True, env=env)
-    os.chmod(out, 0o755)
-    return out
+def check():
+    with tempfile.TemporaryDirectory() as tmp:
+        built = tvbuild.build('homerelay', os.path.join(tmp, 'homerelay'))
+        if not filecmp.cmp(built, COMMITTED, shallow=False):
+            sys.exit('server/bin/homerelay is not what its source builds: run native/homerelay/build.py and commit it')
+    print('server/bin/homerelay is what its source builds')
 
 
 def test():
@@ -55,6 +49,7 @@ def test():
 if __name__ == '__main__':
     if sys.argv[1:] == ['--test']:
         test()
+    elif sys.argv[1:] == ['--check']:
+        check()
     else:
-        out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'dist', 'homerelay')
-        print(build(out))
+        print(tvbuild.build('homerelay', sys.argv[1] if len(sys.argv) > 1 else COMMITTED))

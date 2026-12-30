@@ -25,10 +25,11 @@ const CMS_COLOURS = ['red', 'green', 'blue', 'cyan', 'magenta', 'yellow'];
 // The input LG keeps these settings for, as the TV names it.
 function pictureInput(dim, inputs) {
   const input = dim && dim.input;
-  const port = /^hdmi(\d)$/.exec(input || '');
+  const port = /^hdmi[_-]?(\d+)(?:_[a-z0-9]+)?$/i.exec(input || '');
   if (port) {
-    const name = (inputs || {})[input];
-    return name && name.replace(/\s/g, '').toLowerCase() !== input ? name : 'HDMI ' + port[1];
+    const key = 'hdmi' + port[1];
+    const name = (inputs || {})[input] || (inputs || {})[key];
+    return name && name.replace(/\s/g, '').toLowerCase() !== key ? name : 'HDMI ' + port[1];
   }
   if (input === 'default') return t('pic.input.apps', 'apps');
   if (input === 'dtv' || input === 'atv' || input === 'tv') return t('pic.input.tv', 'TV channels');
@@ -36,7 +37,11 @@ function pictureInput(dim, inputs) {
 }
 
 function pictureRange(range) {
-  return ({ sdr: 'SDR', hdr: 'HDR', hlg: 'HLG', dolbyHdr: 'Dolby Vision', technicolorHdr: 'Technicolor HDR' })[range] || range || '';
+  if (!range) return '';
+  const lowLatency = /ALLM$/.test(range);
+  const raw = lowLatency ? range.slice(0, -4) : range;
+  const base = ({ sdr: 'SDR', hdr: 'HDR', hdr10: 'HDR10', hlg: 'HLG', dolbyHdr: 'Dolby Vision', technicolorHdr: 'Technicolor HDR' })[raw] || raw;
+  return lowLatency ? t('metrics.stream.lowLatency', '{format} \u00b7 Low latency', { format: base }) : base;
 }
 
 async function loadPicture(fromPoll) {
@@ -112,13 +117,14 @@ function renderPicture(d, fromPoll) {
   if (d.available === false) return;
   // A poll that finds nothing new leaves the page alone, and one that does
   // waits while a control is in use, so a slider is not redrawn under a drag.
-  const shown = JSON.stringify([d.rows, d.dimension, d.writable]);
+  const shown = JSON.stringify([d.rows, d.dimension, d.inputs, d.writable, d.saved]);
   if (fromPoll && shown === pictureShown) return;
   if (fromPoll && document.activeElement && document.activeElement.closest('#picpane select, #picpane input')) return;
   pictureShown = shown;
   pictureWritable = !!d.writable;
   lastPictureDim = d.dimension || {};
   lastPictureInputs = d.inputs || null;
+  pictureSaved = d.saved || {};
 
   const rows = d.rows || [];
   // Shown once the settings are on the page, not alone while they load.
@@ -132,11 +138,19 @@ function renderPicture(d, fromPoll) {
     const name = (mode.choices.find(c => c.value === mode.value) || {}).label || mode.value;
     q('pic-mode').textContent = name;
     const range = pictureRange(dim.dynamicRange);
+    const input = pictureInput(dim, d.inputs);
+    const port = /^hdmi[_-]?(\d+)(?:_[a-z0-9]+)?$/i.exec(dim.input || '');
+    const hdmi = port ? 'HDMI ' + port[1] : '';
+    q('pic-source').innerHTML = [input, hdmi !== input && hdmi, range].filter(Boolean)
+      .map(part => '<span>' + esc(part) + '</span>').join('');
     q('pic-scope').textContent = range
       ? t('pic.scope', 'For {input}, in {range}. The TV keeps these settings for each input and picture mode, so they change with what is on screen.', { input: pictureInput(dim, d.inputs), range })
       : t('pic.scopeNoRange', 'For {input}. The TV keeps these settings for each input and picture mode, so they change with what is on screen.', { input: pictureInput(dim, d.inputs) });
     q('pic-mode-ctl').innerHTML = lgsControl(mode).replace(/<select\b/, '<select aria-label="' + esc(mode.title) + '"');
   }
+
+  pictureDifferences(rows);
+  q('pic-saved').innerHTML = rows.length ? savedPictures(d) : '';
 
   // Options of the mode itself, such as Filmmaker Mode's auto start, under it.
   const extra = rows.filter(r => r.group === 'mode' && r.id !== 'pictureMode');
@@ -151,6 +165,8 @@ function renderPicture(d, fromPoll) {
       (off ? '<div class="sub pic-off-note">' + esc(t('pic.offNote', 'Greyed out: not available in the current picture mode, or for what is on screen.')) + '</div>' : '') +
       '<div class="prot-table">' + list.map(pictureRow).join('') + '</div>';
   });
+  const ai = rows.filter(r => r.section === 'aiPicture');
+  if (ai.length) html += '<div class="pv-sec pic-sec">' + esc(t('pic.ai', 'AI')) + '</div><div class="prot-table">' + ai.map(pictureRow).join('') + '</div>';
   const wb = rows.filter(r => r.group === 'whiteBalance' && r.type !== 'points');
   const points = rows.find(r => r.type === 'points');
   if (wb.length) {
@@ -167,6 +183,101 @@ function renderPicture(d, fromPoll) {
   open.forEach(f => { const x = q('pic-groups').querySelector('details[data-fold="' + f + '"]'); if (x) x.open = true; });
   if (!d.writable) q('picpane').querySelectorAll('button[data-lgs],select[data-lgs],input[data-lgs]').forEach(el => { el.disabled = true; });
 }
+
+/*
+ * Picture profiles (lib/saved-pictures.js): the settings on screen kept under a
+ * name, and switched to with one press.
+ */
+// Compare only scalar settings whose default LG supplies for this mode.
+function pictureDifferences(rows) {
+  const changes = [];
+  for (const r of rows) {
+    if (r.def == null || !['number', 'choice', 'switch'].includes(r.type)) continue;
+    const value = r.type === 'switch' ? r.on : r.value;
+    if (value == null || String(value) === String(r.def)) continue;
+    const current = pictureDefaultShown(Object.assign({}, r, {def: value}));
+    changes.push(`<div><span>${esc(r.title)}</span><span>${esc(pictureDefaultShown(r))} → <b>${esc(current)}</b></span></div>`);
+  }
+  const box = q('pic-diffs');
+  box.hidden = !changes.length;
+  box.querySelector('summary span').textContent = String(changes.length);
+  box.querySelector('.pic-diff-list').innerHTML = changes.join('');
+}
+
+const pictureLevels = ['backlight', 'contrast', 'color', 'sharpness'];
+function profileLevels(d, profile) {
+  if (!profile.levels) return '';
+  const values = [];
+  for (const id of pictureLevels) {
+    const row = (d.rows || []).find(r => r.id === id);
+    const value = profile.levels[id];
+    if (!row || value == null) continue;
+    values.push(`<div><dt>${esc(row.title)}</dt><dd>${esc(String(value))}</dd></div>`);
+  }
+  return values.length ? '<dl class="pic-levels">' + values.join('') + '</dl>' : '';
+}
+
+function savedPictures(d) {
+  const saved = d.saved || { pictures: [], undo: null };
+  if (!d.writable && !saved.pictures.length) return '';
+  const rows = saved.pictures.map(p => {
+    const range = pictureRange(p.range) || 'SDR';
+    const use = p.on ? '<span class="pic-prof-on">' + inUseBadge() + '</span>'
+      : p.fits ? '<button type="button" class="pill" data-pic-apply="' + esc(p.id) + '" aria-label="' + esc(t('pic.prof.use', 'Use') + ': ' + p.called) + '">' + esc(t('pic.prof.use', 'Use')) + '</button>'
+      : '<span class="pic-prof-off">' + esc(t('pic.prof.fits', 'Only for {range}', { range })) + '</span>';
+    const forget = '<button type="button" class="pill idle" data-pic-forget="' + esc(p.id) + '" data-called="' + esc(p.called) + '" aria-label="' + esc(t('pic.prof.delete', 'Delete') + ': ' + p.called) + '">' + esc(t('pic.prof.delete', 'Delete')) + '</button>';
+    return `<div class="pic-profile">
+      <div class="pic-profile-head"><div><div class="prot-title" translate="no">${esc(p.called)}</div>
+      <div class="prot-desc">${esc(p.detail)} · ${esc(range)}</div></div>${p.on || !p.fits || d.writable ? use : ''}</div>
+      ${profileLevels(d, p)}
+      <div class="pic-profile-foot">${pictureTime(d, p)}${d.writable ? forget : ''}</div>
+    </div>`;
+  });
+  return '<div class="pv-sec pic-sec">' + esc(t('pic.prof', 'Picture profiles')) + '</div>' +
+    '<div class="sub pic-saved-note">' + esc(t('pic.prof.desc', 'Save your picture settings as a profile, such as Day or Night, and switch between them.')) + '</div>' +
+    (rows.length ? '<div class="pic-saved">' + rows.join('') + '</div>' : '') +
+    (saved.pictures.some(p => p.at) ? '<div class="sub pic-at-note">' + esc(t('pic.prof.atNote', 'At its time, a profile is used on every input that is already on one of your profiles. Inputs with other settings are left as they are. If the TV is off, it happens when you next watch.')) + '</div>' : '') +
+    (d.writable ? '<div class="pic-save"><button type="button" class="pill" id="pic-save">' + esc(t('pic.prof.save', 'Save current settings')) + '</button>' +
+      (saved.undo ? '<button type="button" class="pill idle" id="pic-undo">' + esc(t('pic.prof.undo', 'Undo last change')) + '</button>' : '') + '</div>' : '');
+}
+
+// The time of day a profile is used at, under its name.
+function pictureTime(d, p) {
+  const label = t('pic.prof.at', 'Use every day at');
+  if (!d.writable) return p.at ? '<div class="prot-desc">' + esc(label + ' ' + clockTime(p.at)) + '</div>' : '';
+  return '<div class="pic-at timer-ctl"><span id="pic-at-' + esc(p.id) + '">' + esc(label) + '</span>' +
+    '<time-box optional aria-labelledby="pic-at-' + esc(p.id) + '" data-pic-at="' + esc(p.id) + '" value="' + esc(p.at || '') + '"></time-box>' +
+    (p.at ? '<button type="button" class="link-btn" data-pic-untime="' + esc(p.id) + '">' + esc(t('adv.screenTime.remove', 'Remove')) + '</button>' : '') + '</div>';
+}
+
+// Sent as it is typed, and the page redrawn once the field is left.
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset && el.dataset.picAt) sendCommand('pictureTime', { id: el.dataset.picAt, at: el.value });
+});
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('#pic-saved button[data-pic-apply],#pic-saved button[data-pic-forget],#pic-saved button[data-pic-untime],#pic-undo');
+  if (!b || b.disabled) return;
+  if (b.dataset.picForget && !confirm(t('pic.prof.deleteConfirm', 'Delete the profile {name}? Your picture stays as it is.', { name: b.dataset.called }))) return;
+  b.disabled = true;
+  if (b.dataset.picApply) await sendCommand('pictureApply', b.dataset.picApply);
+  else if (b.dataset.picForget) await sendCommand('pictureForget', b.dataset.picForget);
+  else if (b.dataset.picUntime) await sendCommand('pictureTime', { id: b.dataset.picUntime, at: '' });
+  else await sendCommand('pictureUndo');
+  pictureShown = '';
+  loadPicture();
+});
+document.addEventListener('click', async e => {
+  if (!e.target.closest('#pic-save')) return;
+  const name = (prompt(t('pic.prof.name', 'Name for this profile, such as Night')) || '').trim();
+  if (!name) return;
+  const old = (pictureSaved.pictures || []).find(p => p.called.toLowerCase() === name.toLowerCase());
+  if (old && !confirm(t('pic.prof.replace', 'Replace the profile {name} with the current settings?', { name: old.called }))) return;
+  await sendCommand('pictureSave', name);
+  loadPicture();
+});
+let pictureSaved = {};
 
 // Greyed out for the mode or what is on screen, with no reason of its own.
 function pictureOff(r) {
