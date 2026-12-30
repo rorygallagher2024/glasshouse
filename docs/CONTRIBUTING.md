@@ -6,7 +6,7 @@ Contributions are welcome. This guide outlines how to propose changes, write com
 * **New features and large changes:** open an issue or discussion and wait for maintainer feedback on the approach and scope before building it. Glasshouse has one maintainer. Checking first can save you time, even for an idea on the [roadmap](ROADMAP.md). A discussion doesn't guarantee a merge.
 * **Specialised features:** consider an [add-on](development/WRITING-ADDONS.md) or another [catalog contribution](#contributing-add-ons-to-the-catalog).
 
-For interface changes, follow the [Glasshouse design language](development/design-language.md). Start with white, black and graphite. Blue-grey is optional. Use colour for state, artwork or a user choice.
+For dashboard changes, start with [Dashboard design and live examples](development/dashboard-design.md). For interface changes, follow the [Glasshouse design language](development/design-language.md). Start with white, black and graphite. Blue-grey is optional. Use colour for state, artwork or a user choice.
 
 ## Core principles
 
@@ -124,9 +124,9 @@ Some supported TVs are more than a decade old. Improvements that simplify code o
 * **Keep the design language.** Spacing, type sizes and lines between rows
   follow the sections around a change. Check it in the dark and light themes
   and at phone width.
-* **Colour means something.** Green is for the action that turns something on
-  or connects it, and red (`pill bad`) only for removing something. Other
-  buttons stay neutral.
+* **Colour means something.** Use green for enabled toggles and positive status.
+  Connect, Sign in, Save and other actions stay neutral. Reserve red buttons
+  for removal or deletion.
 * **Every press gets an answer.** A button responds when pressed, and every
   state says what is happening: loading, empty, in progress, failed. A button
   is never greyed out without a visible reason.

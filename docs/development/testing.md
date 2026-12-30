@@ -90,6 +90,10 @@ This runs the web dashboard, the TV app and Glasshouse Home without a TV:
 npm run emulate
 ```
 
+The emulator also prints a **Dashboard components** link at `/assets/components.html`.
+Try the [dashboard controls](dashboard-design.md) in both themes without changing TV settings.
+Restart after editing `scripts/dashboard-components.html`. The page stays out of the TV package.
+
 To choose the model and more:
 
 ```bash
