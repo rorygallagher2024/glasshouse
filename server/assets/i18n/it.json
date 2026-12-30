@@ -3857,7 +3857,7 @@
  "appearance.bars": {"text": "Le barre", "from": "The bars"},
  "appearance.colour": {"text": "Colore", "from": "Colour"},
  "appearance.colourDesc": {"text": "Lo usano anche gli indicatori di volume e luminosità, a meno che non siano quelli di LG. Così pure Glasshouse Home, per la riga Home Assistant e i riquadri della vista alternativa.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
- "appearance.colourTv": {"text": "La usano anche la guida, la barra di riproduzione e i menu di TV e radio.", "from": "TV & Radio’s guide, playback banner and menus use it as well."},
+ "appearance.colourTv": {"text": "Si applica anche alle notifiche di Glasshouse e alla guida, al banner di riproduzione e ai menu di TV e radio.", "from": "Also used for Glasshouse notifications and TV & Radio’s guide, playback banner and menus."},
  "appearance.transparency": {"text": "Trasparenza", "from": "Transparency"},
  "appearance.blackSolid": {"text": "Il nero è sempre opaco.", "from": "Black is always solid."},
  "appearance.dashboard": {"text": "Questa dashboard", "from": "This dashboard"},

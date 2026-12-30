@@ -2056,7 +2056,7 @@
  "appearance.bars": {"text": "Çubuklar", "from": "The bars"},
  "appearance.colour": {"text": "Renk", "from": "Colour"},
  "appearance.colourDesc": {"text": "LG’nin kendi göstergeleri olmadıkça ses ve parlaklık göstergeleri de bunu kullanır. Glasshouse Home da Home Assistant satırı ve Alternatif Görünüm kutucukları için kullanır.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
- "appearance.colourTv": {"text": "TV ve radyonun rehberi, oynatma çubuğu ve menüleri de bunu kullanır.", "from": "TV & Radio’s guide, playback banner and menus use it as well."},
+ "appearance.colourTv": {"text": "Glasshouse bildirimlerinde ve TV ve Radyo rehberinde, oynatma çubuğunda ve menülerinde de kullanılır.", "from": "Also used for Glasshouse notifications and TV & Radio’s guide, playback banner and menus."},
  "appearance.transparency": {"text": "Saydamlık", "from": "Transparency"},
  "appearance.blackSolid": {"text": "Siyah her zaman opaktır.", "from": "Black is always solid."},
  "appearance.dashboard": {"text": "Bu kontrol paneli", "from": "This dashboard"},

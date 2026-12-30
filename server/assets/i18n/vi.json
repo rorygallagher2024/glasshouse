@@ -1708,7 +1708,7 @@
  "appearance.bars": {"text": "Các thanh", "from": "The bars"},
  "appearance.colour": {"text": "Màu", "from": "Colour"},
  "appearance.colourDesc": {"text": "Phần hiển thị âm lượng và độ sáng cũng dùng màu này, trừ khi là của LG. Glasshouse Home cũng vậy, cho hàng Home Assistant và các ô trong chế độ xem thay thế.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
- "appearance.colourTv": {"text": "Lịch phát sóng, thanh phát và menu của TV và radio cũng dùng màu này.", "from": "TV & Radio’s guide, playback banner and menus use it as well."},
+ "appearance.colourTv": {"text": "Cũng áp dụng cho thông báo của Glasshouse và lịch phát sóng, thanh phát và menu của TV và radio.", "from": "Also used for Glasshouse notifications and TV & Radio’s guide, playback banner and menus."},
  "appearance.transparency": {"text": "Độ trong suốt", "from": "Transparency"},
  "appearance.blackSolid": {"text": "Màu đen luôn không trong suốt.", "from": "Black is always solid."},
  "appearance.dashboard": {"text": "Bảng điều khiển này", "from": "This dashboard"},

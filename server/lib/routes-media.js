@@ -295,7 +295,13 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
      started, its cover, and the Screensaver tab's settings for it. */
   if (pathname === '/api/nowplaying' && req.method === 'GET') {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
-    return nowPlayingModule.poll(function (r) { send(res, 200, JSON.stringify(r)); });
+    return nowPlayingModule.poll(function (r) {
+      if (r.item && homeModule && homeModule.surfaceTone) {
+        r.surfaceTone = homeModule.surfaceTone();
+        r.transparent = homeModule.transparentBars && homeModule.transparentBars();
+      }
+      send(res, 200, JSON.stringify(r));
+    });
   }
   if (pathname === '/api/nowplaying/cover' && req.method === 'GET') {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));

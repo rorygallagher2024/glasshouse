@@ -12,7 +12,7 @@
   css.textContent =
     '#gh-np{position:fixed;right:3.4vw;bottom:6vh;z-index:2147483647;display:flex;align-items:center;' +
     'min-width:28vw;max-width:46vw;height:7.1vw;padding:0 1.35vw 0 .95vw;border-radius:1vw;box-sizing:border-box;' +
-    'background:rgba(22,22,24,.8);border:1px solid rgba(255,255,255,.08);color:#f4f4f6;' +
+    'background:#191a1d;border:1px solid rgba(255,255,255,.14);color:#f4f4f6;' +
     'font-family:Manrope,"LG Smart UI",sans-serif;opacity:0;transform:translateY(1.15vw);pointer-events:none;' +
     'transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}' +
     '#gh-np.on{opacity:1;transform:none}' +
@@ -24,7 +24,7 @@
     '#gh-np .t{font-size:1.36vw;font-weight:600}' +
     '#gh-np .a{color:#c9c9cf;font-size:1.1vw}' +
     '#gh-np .b{height:.17vw;border-radius:1vw;background:rgba(255,255,255,.12);margin-top:.55vw;overflow:hidden}' +
-    '#gh-np .b i{display:block;height:100%;background:#e9ad55;width:0}';
+    '#gh-np .b i{display:block;height:100%;background:#ece7df;width:0}';
   document.head.appendChild(css);
   var card = document.createElement('div');
   card.id = 'gh-np';
@@ -39,7 +39,10 @@
     return (at === -1 ? feed : feed.slice(0, at)) + '/cover?id=' + id + (at === -1 ? '' : '&' + feed.slice(at + 1));
   }
 
-  function show(it) {
+  function show(it, look) {
+    var blue = look.surfaceTone === 'blue-grey';
+    card.style.backgroundColor = look.surfaceTone === 'black' ? '#000' :
+      look.transparent ? (blue ? 'rgba(12,18,27,.82)' : 'rgba(17,18,20,.82)') : (blue ? '#101923' : '#191a1d');
     title.textContent = it.title;
     artist.textContent = it.artist || it.album || '';
     where.textContent = it.where || '';
@@ -72,7 +75,7 @@
         if (typeof r.seconds === 'number') holdMs = r.seconds * 1000;
         var it = r.item;
         if (!primed) { primed = true; if (it) shownId = it.id; }
-        else if (it && it.id !== shownId && it.age <= 10000) { shownId = it.id; show(it); }
+        else if (it && it.id !== shownId && it.age <= 10000) { shownId = it.id; show(it, r); }
       }
       timer = setTimeout(ask, wait);
     };

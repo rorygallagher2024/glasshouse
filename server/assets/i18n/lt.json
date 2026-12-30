@@ -2256,7 +2256,7 @@
  "appearance.bars": {"text": "Juostos", "from": "The bars"},
  "appearance.colour": {"text": "Spalva", "from": "Colour"},
  "appearance.colourDesc": {"text": "Ją naudoja ir garsumo bei ryškumo rodiniai, nebent jie yra LG. Taip pat „Glasshouse Home“: „Home Assistant“ eilutei ir alternatyvaus rodinio plytelėms.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
- "appearance.colourTv": {"text": "Ją taip pat naudoja TV ir radijo programų gidas, atkūrimo juosta ir meniu.", "from": "TV & Radio’s guide, playback banner and menus use it as well."},
+ "appearance.colourTv": {"text": "Taip pat naudojama „Glasshouse“ pranešimams, TV ir radijo programų gidui, atkūrimo juostai ir meniu.", "from": "Also used for Glasshouse notifications and TV & Radio’s guide, playback banner and menus."},
  "appearance.transparency": {"text": "Permatomumas", "from": "Transparency"},
  "appearance.blackSolid": {"text": "Juoda visada nepermatoma.", "from": "Black is always solid."},
  "appearance.dashboard": {"text": "Šis skydelis", "from": "This dashboard"},

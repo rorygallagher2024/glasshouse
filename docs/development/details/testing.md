@@ -921,6 +921,8 @@ unchanged one keeps its address and is answered with a 304. The browser
 check covers held OK acting once on release, close errors above the panel,
 and Back or a Home relaunch cancelling a delayed panel reply.
 
+`test-ask-page.js` and `test-hacamera-page.js` check that corner prompts and camera cards use the chosen appearance, including solid black.
+
 `test-hacamera-app.js` runs the camera app's page started ahead of a card, which waits, takes a card's token on relaunch and closes itself where none comes, and Glasshouse Home's asking for it: once as a camera's tile takes focus, and not for another tile, under the screen saver or while the page is away.
 
 `test-habar.js` also checks that a temperature sensor brings the humidity named beside it, but not one with a tile of its own, and that history covers only the spans the card offers, past a day only for a sensor with statistics. `test-habar-page.js` opens a reading's card with a press and drives it with the arrows and the pointer.

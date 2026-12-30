@@ -8949,8 +8949,8 @@
     "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."
   },
   "appearance.colourTv": {
-    "text": "Koriste je i vodič, traka reprodukcije i meniji za TV i radio.",
-    "from": "TV & Radio’s guide, playback banner and menus use it as well."
+    "text": "Koriste je i Glasshouse obaveštenja, vodič, traka reprodukcije i meniji za TV i radio.",
+    "from": "Also used for Glasshouse notifications and TV & Radio’s guide, playback banner and menus."
   },
   "appearance.transparency": {
     "text": "Providnost",

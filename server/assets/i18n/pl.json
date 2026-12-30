@@ -3846,7 +3846,7 @@
  "appearance.bars": {"text": "Paski", "from": "The bars"},
  "appearance.colour": {"text": "Kolor", "from": "Colour"},
  "appearance.colourDesc": {"text": "Używają go też wskaźniki głośności i jasności, chyba że są to wskaźniki LG. Korzysta z niego także Glasshouse Home — w rzędzie Home Assistant i kafelkach w widoku alternatywnym.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
- "appearance.colourTv": {"text": "Używają go też przewodnik, pasek odtwarzania i menu w sekcji TV i radio.", "from": "TV & Radio’s guide, playback banner and menus use it as well."},
+ "appearance.colourTv": {"text": "Dotyczy też powiadomień Glasshouse oraz przewodnika, paska odtwarzania i menu telewizji i radia.", "from": "Also used for Glasshouse notifications and TV & Radio’s guide, playback banner and menus."},
  "appearance.transparency": {"text": "Przezroczystość", "from": "Transparency"},
  "appearance.blackSolid": {"text": "Czarny jest zawsze nieprzezroczysty.", "from": "Black is always solid."},
  "appearance.dashboard": {"text": "Ten panel", "from": "This dashboard"},
