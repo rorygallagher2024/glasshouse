@@ -2,6 +2,8 @@
 
 Glasshouse leaves LG's own files alone. It keeps its files in a folder of its own, and lays its changes over LG's, so most of them end when the TV restarts without it.
 
+On webOS 11, LG keeps the hidden state of system tiles across restarts. Glasshouse restores the tiles it hid before uninstalling, rather than leaving them hidden after its files are removed.
+
 | | What happens when you uninstall |
 | :-- | :-- |
 | **[Its own files](#its-own-files)** | Removed |

@@ -1605,26 +1605,29 @@ function checkHomebrewChannelApp() {
       // The live owner stops the guard and verifies recovery before any file disappears.
       remoteKeys.restore(function (keys) {
         if (!keys) return console.error('uninstall: remote key restore failed; server kept for retry');
-        fullscreen.uninstall(function (released) {
-        if (!released) return console.error('uninstall: fullscreen restore failed; server kept for retry');
-        mqttBridge.forget(function () {
-        // Add-ons work only through this server, so they go with it.
-        addons.removeAll(function (gone, kept) {
-          if (kept.length) console.error('uninstall: could not remove add-ons ' + kept.join(', '));
-          // LG's block list outlives the server, so its entries come off it first.
-          localConnectivity.stop();
-          servicesModule.releaseBlocked();
-          // A stub stays mounted over LG's program, even with its file deleted, until unmounted.
-          var unstub = servicesModule.stubTargets().map(function (t) { return 'umount ' + JSON.stringify(t) + ' 2>/dev/null; '; }).join('');
-          child_process.spawn('/bin/sh', ['-c',
-            '/var/lib/tvweb/tvwebctl stop >/dev/null 2>&1; ' + unstub +
-            'rm -rf /var/lib/tvweb /media/developer/temp/glasshouse-install; ' +
-            'PATH=/usr/sbin:/sbin:$PATH; iptables -D ' + rule + ' 2>/dev/null; ip6tables -D ' + rule + ' 2>/dev/null; ' +
-            'cd /var/lib/webosbrew/init.d && rm -f 50-tvweb 20-services.sh 20-tvweb-services; ' +
-            'rm -f /var/lib/webosbrew/tvweb-boot.log /var/lib/webosbrew/tvweb-boot.log.old'
-          ], { detached: true, stdio: 'ignore' }).unref();
-        });
-        });
+        appsModule.restoreTilesForUninstall(function (tiles) {
+          if (!tiles || !tiles.ok) return console.error('uninstall: system tile restore failed: ' + ((tiles && tiles.error) || 'unknown error') + '; server kept for retry');
+          fullscreen.uninstall(function (released) {
+            if (!released) return console.error('uninstall: fullscreen restore failed; server kept for retry');
+            mqttBridge.forget(function () {
+              // Add-ons work only through this server, so they go with it.
+              addons.removeAll(function (gone, kept) {
+                if (kept.length) console.error('uninstall: could not remove add-ons ' + kept.join(', '));
+                // LG's block list outlives the server, so its entries come off it first.
+                localConnectivity.stop();
+                servicesModule.releaseBlocked();
+                // A stub stays mounted over LG's program, even with its file deleted, until unmounted.
+                var unstub = servicesModule.stubTargets().map(function (t) { return 'umount ' + JSON.stringify(t) + ' 2>/dev/null; '; }).join('');
+                child_process.spawn('/bin/sh', ['-c',
+                  '/var/lib/tvweb/tvwebctl stop >/dev/null 2>&1; ' + unstub +
+                  'rm -rf /var/lib/tvweb /media/developer/temp/glasshouse-install; ' +
+                  'PATH=/usr/sbin:/sbin:$PATH; iptables -D ' + rule + ' 2>/dev/null; ip6tables -D ' + rule + ' 2>/dev/null; ' +
+                  'cd /var/lib/webosbrew/init.d && rm -f 50-tvweb 20-services.sh 20-tvweb-services; ' +
+                  'rm -f /var/lib/webosbrew/tvweb-boot.log /var/lib/webosbrew/tvweb-boot.log.old'
+                ], { detached: true, stdio: 'ignore' }).unref();
+              });
+            });
+          });
         });
       });
       });
