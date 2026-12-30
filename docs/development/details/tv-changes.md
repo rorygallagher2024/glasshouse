@@ -525,7 +525,7 @@ While that reader reports key releases, the server spaces successive volume step
 
 The make chosen on the Audio tab is saved as `soundSystem` in `config.json`. Only that
 soundbar's volume is read or set over the network. The others stay paired until
-**Remove**, and a paired Bose sign-in goes on being renewed.
+**Remove**. Choosing **None** or another make pauses Bose sign-in renewal.
 
 ### Sonos soundbars
 
@@ -545,7 +545,7 @@ refresh token and the Bose app's public client key in `/var/lib/tvweb/bose.json`
 which only root can read. The tokens are never shown on a dashboard and are not
 in backups. Treat this file as a secret.
 
-The password is entered on Bose's website and never reaches the TV. The server
+The password is entered on Bose's website and never reaches the TV. While Bose is selected, the server
 contacts `myboseid.bose.com` and `id.api.bose.io` over HTTPS to sign in and to
 renew, saving each rotated token before the second request. While **Show the sound
 system's volume** is on and the sound goes out over ARC, it keeps a TLS connection

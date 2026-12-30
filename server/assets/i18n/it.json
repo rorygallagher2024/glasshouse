@@ -5236,6 +5236,7 @@
  "audio.sonos.loudness": {"from": "Loudness", "text": "Loudness"},
  "audio.sonos.other": {"from": "Another source", "text": "Altra sorgente"},
  "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "A questo indirizzo non è stata rilevata una soundbar Sonos supportata."},
+ "audio.bose.internet": {"from": "Volume control is local. While Bose is selected, the TV contacts Bose over the internet to sign in and renew the session. Choose None to stop renewal or Remove to delete the saved sign-in.", "text": "Il volume si regola in locale. Quando è selezionato Bose, il televisore contatta Bose via Internet per accedere e rinnovare la sessione. Scegli Nessuna per interrompere il rinnovo o Rimuovi per cancellare le credenziali salvate."},
  "audio.bose.about": {"from": "Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.", "text": "Mostra il volume reale della soundbar. L’accesso avviene sul sito di Bose, quindi Glasshouse non vede mai la password."},
  "audio.bose.auto": {"from": "Found automatically", "text": "Trovato automaticamente"},
  "audio.bose.open": {"from": "Sign in at Bose", "text": "Accedi su Bose"},

@@ -247,7 +247,9 @@ receiver naming, escaping and the distinction between device detection,
 unknown live status and negotiated transport. It loads the web Audio
 script directly on Node 8.12 and later.
 
-`test-boseauth.js` simulates Azure and Bose to check delayed networking,
+`test-boseauth.js` checks that deselecting Bose pauses renewal, including
+during a request, and that reselecting it uses the latest saved credentials.
+It simulates Azure and Bose to check delayed networking,
 renewal on startup, wake, before expiry and after days offline, rotation
 across restarts, concurrent reads, retry
 delays, rejected grants, redirects and replacement of a pairing. Short writes finish even

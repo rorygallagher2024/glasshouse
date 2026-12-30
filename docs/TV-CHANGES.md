@@ -93,7 +93,7 @@ Glasshouse answers on your own network, on port 8080. It connects out only for t
 | **Home Assistant** | Your broker and your Home Assistant | All the time |
 | **IPTV** | Your provider | Every night, and every six hours for the guide |
 | **Missing logos for the TV's own channels** | GitHub | When you switch it on, and for new channels |
-| **Bose soundbar** | Bose, for the sign-in | As the TV starts and wakes, and every few hours |
+| **Bose soundbar** | Bose, for the sign-in | Only while Bose is selected, at startup, on wake and every few hours |
 | **Weather from the internet** | Open-Meteo, with your place's coordinates | Every 30 minutes, while the screen is on |
 | **News** | The feeds you add | Every 10 minutes, while they show |
 | **Picture frame** | The museum or archive you pick, or your Immich server | While it shows |

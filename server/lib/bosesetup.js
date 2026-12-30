@@ -30,6 +30,16 @@ var file = '';
 var bar = null;        // the paired soundbar, as lib/bose loads it
 var candidate = null;  // the one being paired: { host, id, model, sha256, url }
 var pairings = 0;
+var selected = true;
+
+function setSelected(on) {
+  if (on === selected) return;
+  selected = on;
+  if (!on) {
+    login.cancel();
+    candidate = null;
+  } else if (bar && bar.onWake) bar.onWake();
+}
 var searchedAt = null;
 var silent = false;     // it did not answer when last asked for its status
 /** @type {function(): string} */
@@ -42,7 +52,7 @@ var retryMs = TRY_AGAIN_MS;
 
 function load(fresh) {
   if (bar && bar.stop) bar.stop();
-  bar = bose.load(file, {fresh: fresh, ready: ready, waiting: waiting, lost: function () { changed(); }});
+  bar = bose.load(file, {fresh: fresh, selected: function () { return selected; }, ready: ready, waiting: waiting, lost: function () { changed(); }});
   // The same soundbar paired afresh has a session of its own, so it is followed anew.
   if (bar) {
     bar.pairing = ++pairings;
@@ -57,6 +67,7 @@ function load(fresh) {
  */
 function init(opts) {
   file = opts.file;
+  selected = opts.selected !== false;
   ready = opts.ready || function () {};
   waiting = opts.waiting || function () {};
   changed = opts.changed || function () {};
@@ -70,7 +81,7 @@ function init(opts) {
 
 // The soundbar to ask, the same object until another is paired; null once its sign-in has run out.
 function target() {
-  return bar && (!bar.usable || bar.usable()) ? bar : null;
+  return selected && bar && (!bar.usable || bar.usable()) ? bar : null;
 }
 
 // Whether one is paired, also with its sign-in run out.
@@ -136,6 +147,7 @@ function readStatus(done) {
 function retrying(work, done) {
   var left = TRIES;
   function attempt() {
+    if (!selected) return done('disabled');
     work(function (err, result) {
       if (!err || --left === 0) return done(err, result);
       setTimeout(attempt, retryMs);
@@ -156,6 +168,7 @@ function connect(host, done) {
     bose.fingerprint(speakers[0].host, function (failed, sha256) {
       if (failed) return done('notFound');
       reachPaired(speakers[0], sha256, function (reason) {
+        if (!selected) return done('disabled');
         if (reason && reason !== 'login') return done(reason);
         if (reason) candidate = {host: speakers[0].host, id: speakers[0].id, model: speakers[0].pname,
           sha256: sha256, url: login.begin()};
@@ -238,6 +251,7 @@ function finish(address, done) {
       retrying(function (next) { bose.volume(paired, next); }, function (silent) {
         if (silent) return done('speaker');
         bose.name(paired, function (unnamed, name) {
+          if (!selected) return done('disabled');
           paired.name = unnamed ? '' : name;
           try { auth.save(file, paired); } catch (e) { return done('save'); }
           load(true);
@@ -453,10 +467,12 @@ function handle(req, res, ctx) {
       }, view[1] === 'live');
     });
   }
+  if (!selected) return ctx.send(res, 409, JSON.stringify({ok: false, writable: false, reason: 'disabled'}));
   if (req.method === 'GET') return reply(200);
   if (req.method !== 'POST') return reply(405, 'method');
   if (!ctx.writable || !ctx.hostAllowed(req)) return reply(403, 'disabled');
   ctx.readJsonBody(req, res, function (body) {
+    if (!selected) return reply(409, 'disabled');
     if (busy) return reply(409, 'busy');
     function done(reason, list) {
       busy = false;
@@ -479,4 +495,4 @@ function handle(req, res, ctx) {
   }, MAX_BODY);
 }
 
-module.exports = {init: init, target: target, paired: paired, handle: handle, untold: untold, told: told};
+module.exports = {setSelected: setSelected, init: init, target: target, paired: paired, handle: handle, untold: untold, told: told};

@@ -838,14 +838,16 @@ function detectRemotes(cb) {
 var boseDriver = require('./lib/bose');
 /** @type {typeof import('./lib/bosesetup')} */
 var boseSetup = require('./lib/bosesetup');
+/** @type {typeof import('./lib/soundsystem')} */
+var soundSystem = require('./lib/soundsystem');
 if (!CLI_MODE) {
-  boseSetup.init({ file: __dirname + '/bose.json', ready: speakerBar.retryNetwork, waiting: speakerBar.checkNetwork, control: speakerBar.control,
+  // Before there was a selector, a saved Bose pairing took precedence.
+  boseSetup.init({ selected: !soundSystem.valid(CONFIG.soundSystem) || CONFIG.soundSystem === 'bose',
+    file: __dirname + '/bose.json', ready: speakerBar.retryNetwork, waiting: speakerBar.checkNetwork, control: speakerBar.control,
     changed: function () { remoteKeys.soundSystemChanged(); } });
 }
 /** @type {typeof import('./lib/bosenotice')} */
 var boseNotice = require('./lib/bosenotice');
-/** @type {typeof import('./lib/soundsystem')} */
-var soundSystem = require('./lib/soundsystem');
 // The soundbar chosen on the Audio tab whose volume is set over the network, or null.
 function pairedSoundbar() {
   return soundSystem.volumeTarget(CONFIG);
@@ -1767,7 +1769,6 @@ function pictureOnChanged(raw) {
     updateAsk.onWake();
     boseNotice.onWake();
     // Its sign-in first, which the read needs. The server's own start has renewed it already.
-    // Also while another make is chosen, or it would run out.
     var bar = boseSetup.target();
     if (!firstPicture && bar && bar.onWake) bar.onWake();
     firstPicture = false;

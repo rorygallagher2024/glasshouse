@@ -45,7 +45,8 @@ var dir = fs.mkdtempSync ? fs.mkdtempSync(path.join(os.tmpdir(), 'soundsystem-')
 if (!fs.existsSync(dir)) fs.mkdirSync(dir);
 var file = path.join(dir, 'config.json');
 var config = { allowControl: true, token: '', port: 8080, sonos: sonos };
-var changes = 0;
+var changes = 0, selections = [];
+bose.setSelected = function (on) { selections.push(on); };
 fs.writeFileSync(file, JSON.stringify({ sonos: sonos }));
 routes.init({ config: config, configFile: file, remoteKeys: { soundSystemChanged: function () { changes++; } } });
 
@@ -75,6 +76,7 @@ ask(null, null, function (code, r) {
       ask({ make: 'none' }, 'http://127.0.0.1', function (ok, chosen) {
         assert.strictEqual(ok, 200);
         assert.strictEqual(chosen.make, 'none');
+        assert.deepEqual(selections, [false], 'only a saved change stops Bose renewal');
         assert.strictEqual(changes, 1, 'the volume keys follow at once');
         assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { sonos: sonos, soundSystem: 'none' }, 'the pairing is kept');
         config.allowControl = false;

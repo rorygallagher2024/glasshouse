@@ -131,6 +131,8 @@ You can then change **Night Sound**, **Speech Enhancement** and **Loudness**, an
 
 For a soundbar set up in the Bose app, such as the Soundbar 700. SoundTouch models do not work.
 
+**Internet access.** Volume control stays on your network. While Bose is selected, the TV contacts Bose to sign in and renew the session. Choose **None** or another make to pause renewal. Choose **Remove** under Bose to delete the saved sign-in from the TV.
+
 Under the speaker’s name, **Status** shows the model, input, audio format and how many paired speakers are available. **Sound settings** shows the controls the soundbar and its accessories support. Press **Refresh** after changing the setup in the Bose app.
 
 1. Choose **Bose** and press **Connect**. If several speakers appear, choose the soundbar by name, model and IP address, then press **Connect** again. You can also enter its IP address manually.
@@ -139,7 +141,7 @@ Under the speaker’s name, **Status** shows the model, input, audio format and 
 
 Then switch on [**Show the sound system's volume**](#show-the-sound-systems-volume).
 
-You sign in once. If the TV is off or offline for 90 days, or the password changes, you may have to connect again. The TV then shows a message once, after it switches on, and the volume goes on over HDMI-CEC.
+You sign in once. If the sign-in goes 90 days without renewal, or the password changes, you may have to connect again. The TV then shows a message once, after it switches on, and the volume goes on over HDMI-CEC.
 
 **Status** shows the model, whether the soundbar answers, how the volume is controlled and whether the sign-in is valid. If the model is missing, press **Reconnect** to read it. It keeps up by itself while it shows. A soundbar that was unplugged comes back without signing in again, also at a new address; **Refresh** tries at once. If the TV is waiting to renew the Bose sign-in, **Refresh** and **Reconnect** both retry the renewal immediately.
 

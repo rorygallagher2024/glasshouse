@@ -100,6 +100,9 @@ process.on('exit', function () {
   fs.rmdirSync(dir);
 });
 
+setup.setSelected(false);
+call({action: 'connect', host: ''}, function (r) { assert.strictEqual(r.status, 409); });
+setup.setSelected(true);
 var steps = [
   [null, function (r) { assert(r.ok && !r.paired && !r.login); assert.strictEqual(setup.target(), null); }],
   [{action: 'connect', host: '8.8.8.8'}, function (r) { assert.strictEqual(r.reason, 'address'); }],

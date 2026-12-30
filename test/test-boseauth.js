@@ -68,6 +68,30 @@ function seed(seconds) {
 
 fs.mkdirSync(dir, 448);
 try {
+  // An inactive pairing must not use the internet, even after expiry or wake.
+  var selected = false;
+  fs.writeFileSync(file, JSON.stringify({host: '192.168.1.7', id: 'bar', sha256: Array(65).join('a'),
+    apiKey: 'example', token: jwt(-60), azureRefreshToken: 'saved'}), {mode: 384});
+  var inactive = bose.load(file, {
+    selected: function () { return selected; },
+    address: function () { return address; },
+    now: function () { return now; }
+  });
+  inactive.onWake();
+  assert.strictEqual(inactive.accessToken(), null);
+  assert.strictEqual(requests.length, 0, 'no renewal for an unselected soundbar');
+  selected = true;
+  inactive.onWake();
+  assert.strictEqual(requests.length, 1);
+  selected = false;
+  respond(azure, 200, {refresh_token: 'rotated', id_token: 'identity'});
+  assert.strictEqual(disk().azureRefreshToken, 'rotated');
+  assert.strictEqual(requests.length, 0, 'no exchange after switching away');
+  selected = true;
+  inactive.onWake();
+  assert(requests[0].body.indexOf('rotated') !== -1);
+  inactive.stop();
+  respond(azure, 200, {id_token: 'ignored'});
   address = null;
   var current = seed(28800);
   var originalWrite = fs.writeSync, before = disk(), changed = disk();

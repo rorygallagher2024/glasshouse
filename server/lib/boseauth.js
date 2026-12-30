@@ -154,6 +154,7 @@ function save(file, config) {
 // opts.lost(): the sign-in was refused and the last token has run out.
 function start(file, config, opts) {
   opts = opts || {};
+  var selected = opts.selected || function () { return true; };
   var now = opts.now || Date.now;
   // For the retry delays, which setting the TV's clock must not stretch.
   var monotonic = opts.monotonic || util.monotonicMs;
@@ -270,12 +271,15 @@ function start(file, config, opts) {
       config.azureRefreshToken = reply.refresh_token;
       if (!persist()) return;
     }
+    // Keep a rotated refresh token if the owner switched away during renewal,
+    // but do not start the second request until Bose is selected again.
+    if (!selected()) { busy = false; return; }
     if (typeof reply.id_token !== 'string' || !reply.id_token) return retry('identity');
     exchange(reply.id_token, config.apiKey, receivedAccess);
   }
 
   function check() {
-    if (blocked || busy) return;
+    if (blocked || busy || !selected()) return;
     var wait = retryAt - monotonic();
     if (wait > 0) return arm(wait);
     if (dirty && !persist()) return;
@@ -299,7 +303,7 @@ function start(file, config, opts) {
   }
 
   function onWake() {
-    if (blocked) return;
+    if (blocked || !selected()) return;
     wakePending = busy;
     if (busy) return;
     waking = true;

@@ -145,8 +145,10 @@ on over HDMI-CEC only where the TV keeps LG's record of the reports or has the
 ([how to build it](../native-cec.md)): without either, the setting goes away and the
 dashboards show the TV's own count.
 
-Changing the choice keeps every pairing, and a Bose sign-in is still renewed while
-another is chosen. Until a choice is made, a soundbar already connected is
+Changing the choice keeps every pairing. Choosing **None** or another make
+stops Bose renewal, including at startup and wake. If Bose has already
+returned a replacement refresh token, the TV saves it for next time.
+Selecting Bose again resumes renewal. Until a choice is made, a soundbar already connected is
 the one chosen: a Bose, then a Sonos, then an LG.
 
 The Audio tab reads the selected soundbar once, even with **Network soundbar** collapsed. Opening it during that read shares the request. Collapsing the section stops the dashboard polls or LG event stream but keeps the last readings until the make changes or the user leaves Audio. Reopening shows those readings immediately and resumes updates.
@@ -337,7 +339,7 @@ models use another protocol and do not work.
    address, paste it in the Bose section and choose **Finish**. A sign-in has to
    be finished within 15 minutes.
 
-The sign-in is done once. The TV renews it as it starts, as it wakes and every
+The sign-in is done once. While Bose is selected, the TV renews it as it starts, as it wakes and every
 few hours while it is on. Bose ends it after 90 days without a renewal, as when
 the TV is off or offline that long, and can end it sooner, such as after a
 password change. The section then asks to connect again, and the

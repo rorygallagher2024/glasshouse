@@ -562,6 +562,7 @@ function handleSoundSystem(req, res) {
     writeSettings({ soundSystem: body.make }, function (err) {
       if (err) return reply(500, 'save');
       config.soundSystem = body.make;
+      boseSetup.setSelected(body.make === 'bose');
       if (remoteKeysModule) remoteKeysModule.soundSystemChanged();
       reply(200);
     });

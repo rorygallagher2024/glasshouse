@@ -641,6 +641,7 @@
  "audio.sonos.signal": {"from": "Audio format reported by Sonos", "text": "Sonos praneštas garso formatas"},
  "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Kalbos ryškinimas"},
  "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Šiuo adresu nerasta palaikomos Sonos garso juostos."},
+ "audio.bose.internet": {"from": "Volume control is local. While Bose is selected, the TV contacts Bose over the internet to sign in and renew the session. Choose None to stop renewal or Remove to delete the saved sign-in.", "text": "Garsumas valdomas vietiniame tinkle. Pasirinkus „Bose“, televizorius internetu jungiasi prie „Bose“, kad prisijungtų ir atnaujintų seansą. Pasirinkite „Nėra“, kad sustabdytumėte atnaujinimą, arba „Pašalinti“, kad ištrintumėte išsaugotą prisijungimą."},
  "audio.bose.about": {"from": "Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.", "text": "Rodo tikrąjį garso juostos garsumą. Prisijungiama „Bose“ svetainėje, todėl „Glasshouse“ niekada nemato slaptažodžio."},
  "audio.bose.auto": {"from": "Found automatically", "text": "Randama automatiškai"},
  "audio.bose.open": {"from": "Sign in at Bose", "text": "Prisijungti prie „Bose“"},

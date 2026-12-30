@@ -5327,6 +5327,7 @@
  "audio.sonos.loudness": {"from": "Loudness", "text": "Fyziologická korekce hlasitosti"},
  "audio.sonos.other": {"from": "Another source", "text": "Jiný zdroj"},
  "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Na této adrese nebyl rozpoznán podporovaný soundbar Sonos."},
+ "audio.bose.internet": {"from": "Volume control is local. While Bose is selected, the TV contacts Bose over the internet to sign in and renew the session. Choose None to stop renewal or Remove to delete the saved sign-in.", "text": "Hlasitost se ovládá místně. Při výběru Bose se televizor přes internet přihlašuje k Bose a obnovuje přihlášení. Volbou Žádný obnovování zastavíte, volbou Odebrat smažete uložené přihlášení."},
  "audio.bose.about": {"from": "Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.", "text": "Zobrazuje skutečnou hlasitost soundbaru. Přihlášení probíhá na webu Bose, takže Glasshouse heslo nikdy nevidí."},
  "audio.bose.auto": {"from": "Found automatically", "text": "Najde se automaticky"},
  "audio.bose.open": {"from": "Sign in at Bose", "text": "Přihlásit se u Bose"},

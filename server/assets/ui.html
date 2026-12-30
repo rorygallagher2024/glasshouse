@@ -904,12 +904,12 @@
         <div id="audio-bar-rows"></div>
         <section class="soundbar-group" aria-labelledby="audio-bar-connection">
           <h3 id="audio-bar-connection" data-t="ctl.pointer.transport">Connection</h3>
-          <form class="soundbar-connect" onsubmit="event.preventDefault(); soundbarConnect()">
+          <form class="soundbar-connect home-info-input" onsubmit="event.preventDefault(); soundbarConnect()">
             <label for="audio-bar-host" data-t="audio.bar.address">Soundbar IP address</label>
             <input id="audio-bar-host" type="text" inputmode="decimal" autocomplete="off" required aria-describedby="audio-bar-host-error" oninput="soundbarFieldError(this.id, '')">
             <p class="err-note" id="audio-bar-host-error" role="alert" hidden></p>
             <div class="soundbar-actions">
-              <button type="submit" class="pill good" id="audio-bar-connect" data-t="audio.bt.connect">Connect</button>
+              <button type="submit" class="pill idle" id="audio-bar-connect" data-t="audio.bt.connect">Connect</button>
               <button type="button" class="pill bad" id="audio-bar-forget" onclick="soundbarForget()" data-t="audio.bt.remove" hidden>Remove</button>
             </div>
           </form>
@@ -922,6 +922,7 @@
         <div class="soundbar-name"><b id="audio-bose-name" translate="no">Bose</b><p class="sub" id="audio-bose-status" role="status"></p></div>
         <button type="button" class="pill idle" onclick="boseRefresh()" data-t="audio.refresh">Refresh</button>
       </div>
+      <p class="pv-note" id="audio-bose-internet" data-t="audio.bose.internet">Volume control is local. While Bose is selected, the TV contacts Bose over the internet to sign in and renew the session. Choose None to stop renewal or Remove to delete the saved sign-in.</p>
       <p class="err-note audio-error" id="audio-bose-hint" role="status" hidden></p>
       <div class="soundbar-grid">
         <section class="soundbar-group" id="audio-bose-readings" aria-labelledby="audio-bose-state" hidden>
@@ -939,30 +940,32 @@
         <section class="soundbar-group" aria-labelledby="audio-bose-connection">
           <h3 id="audio-bose-connection" data-t="ctl.pointer.transport">Connection</h3>
           <p class="sub" id="audio-bose-about" data-t="audio.bose.about">Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.</p>
-          <form class="soundbar-connect" onsubmit="event.preventDefault(); boseConnect()">
-            <label id="audio-bose-choices" for="audio-bose-picker" hidden>
-              <span data-t="audio.bose.several">Choose a Bose speaker</span>
-              <select id="audio-bose-picker" class="pill-sel" translate="no" onchange="boseChoose(this.value)">
-                <option value="">—</option>
-              </select>
-            </label>
-            <label for="audio-bose-host" data-t="audio.bar.address">Soundbar IP address</label>
-            <input id="audio-bose-host" type="text" inputmode="decimal" autocomplete="off" maxlength="15" placeholder="Found automatically" data-t-placeholder="audio.bose.auto" aria-describedby="audio-bose-host-error" oninput="q('audio-bose-picker').value = ''; soundbarFieldError(this.id, '')">
-            <p class="err-note" id="audio-bose-host-error" role="alert" hidden></p>
-            <div class="soundbar-actions">
-              <button type="submit" class="pill good" id="audio-bose-connect" disabled data-t="audio.bt.connect">Connect</button>
-              <button type="button" class="pill bad" id="audio-bose-forget" onclick="boseRequest({ action: 'forget' })" data-t="audio.bt.remove" hidden>Remove</button>
-            </div>
-          </form>
-          <form class="soundbar-connect" id="audio-bose-login" onsubmit="event.preventDefault(); boseFinish()" hidden>
-            <a class="pill good" id="audio-bose-link" target="_blank" rel="noopener noreferrer" data-t="audio.bose.open">Sign in at Bose</a>
-            <label for="audio-bose-address" data-t="audio.bose.paste">After signing in, copy the whole address of the page it ends on, even if it shows an error, and paste it here:</label>
-            <input id="audio-bose-address" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-describedby="audio-bose-address-error" oninput="soundbarFieldError(this.id, '')">
-            <p class="err-note" id="audio-bose-address-error" role="alert" hidden></p>
-            <div class="soundbar-actions">
-              <button type="submit" class="pill good" id="audio-bose-finish" data-t="audio.bose.finish">Finish</button>
-            </div>
-          </form>
+          <div class="soundbar-steps">
+            <form class="soundbar-connect home-info-input" onsubmit="event.preventDefault(); boseConnect()">
+              <label id="audio-bose-choices" for="audio-bose-picker" hidden>
+                <span data-t="audio.bose.several">Choose a Bose speaker</span>
+                <select id="audio-bose-picker" class="pill-sel" translate="no" onchange="boseChoose(this.value)">
+                  <option value="">—</option>
+                </select>
+              </label>
+              <label for="audio-bose-host" data-t="audio.bar.address">Soundbar IP address</label>
+              <input id="audio-bose-host" type="text" inputmode="decimal" autocomplete="off" maxlength="15" placeholder="Found automatically" data-t-placeholder="audio.bose.auto" aria-describedby="audio-bose-host-error" oninput="q('audio-bose-picker').value = ''; soundbarFieldError(this.id, '')">
+              <p class="err-note" id="audio-bose-host-error" role="alert" hidden></p>
+              <div class="soundbar-actions">
+                <button type="submit" class="pill idle" id="audio-bose-connect" aria-describedby="audio-bose-internet" disabled data-t="audio.bt.connect">Connect</button>
+                <button type="button" class="pill bad" id="audio-bose-forget" onclick="boseRequest({ action: 'forget' })" data-t="audio.bt.remove" hidden>Remove</button>
+              </div>
+            </form>
+            <form class="soundbar-connect home-info-input" id="audio-bose-login" onsubmit="event.preventDefault(); boseFinish()" hidden>
+              <a class="pill idle" id="audio-bose-link" aria-describedby="audio-bose-internet" target="_blank" rel="noopener noreferrer" data-t="audio.bose.open">Sign in at Bose</a>
+              <label for="audio-bose-address" data-t="audio.bose.paste">After signing in, copy the whole address of the page it ends on, even if it shows an error, and paste it here:</label>
+              <input id="audio-bose-address" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-describedby="audio-bose-address-error" oninput="soundbarFieldError(this.id, '')">
+              <p class="err-note" id="audio-bose-address-error" role="alert" hidden></p>
+              <div class="soundbar-actions">
+                <button type="submit" class="pill idle" id="audio-bose-finish" data-t="audio.bose.finish">Finish</button>
+              </div>
+            </form>
+          </div>
         </section>
       </div>
     </div>
@@ -991,12 +994,12 @@
         </section>
         <section class="soundbar-group" aria-labelledby="audio-sonos-connection">
           <h3 id="audio-sonos-connection" data-t="ctl.pointer.transport">Connection</h3>
-          <form class="soundbar-connect" onsubmit="event.preventDefault(); sonosConnect()">
+          <form class="soundbar-connect home-info-input" onsubmit="event.preventDefault(); sonosConnect()">
             <label for="audio-sonos-host" data-t="audio.bar.address">Soundbar IP address</label>
             <input id="audio-sonos-host" type="text" inputmode="decimal" autocomplete="off" maxlength="15" required aria-describedby="audio-sonos-host-error" oninput="soundbarFieldError(this.id, '')">
             <p class="err-note" id="audio-sonos-host-error" role="alert" hidden></p>
             <div class="soundbar-actions">
-              <button type="submit" class="pill good" id="audio-sonos-connect" disabled data-t="audio.bt.connect">Connect</button>
+              <button type="submit" class="pill idle" id="audio-sonos-connect" disabled data-t="audio.bt.connect">Connect</button>
               <button type="button" class="pill bad" id="audio-sonos-forget" onclick="sonosRequest({ action: 'forget' })" data-t="audio.bt.remove" hidden>Remove</button>
             </div>
           </form>

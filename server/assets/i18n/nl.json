@@ -632,6 +632,7 @@
   "audio.sonos.signal": {"text": "Audioformaat gemeld door Sonos", "from": "Audio format reported by Sonos"},
   "audio.sonos.speech": {"text": "Spraakverbetering", "from": "Speech Enhancement"},
   "audio.sonos.unsupported": {"text": "Dit adres heeft geen ondersteunde Sonos-soundbar geïdentificeerd.", "from": "This address did not identify a supported Sonos soundbar."},
+  "audio.bose.internet": {"from": "Volume control is local. While Bose is selected, the TV contacts Bose over the internet to sign in and renew the session. Choose None to stop renewal or Remove to delete the saved sign-in.", "text": "Het volume wordt lokaal geregeld. Zolang Bose is geselecteerd, maakt de tv via internet verbinding met Bose om in te loggen en de sessie te vernieuwen. Kies Geen om het vernieuwen te stoppen of Verwijderen om de opgeslagen aanmelding te wissen."},
   "audio.bose.about": {"from": "Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.", "text": "Toont het eigen volume van de soundbar. Inloggen gebeurt op de website van Bose, dus Glasshouse ziet het wachtwoord nooit."},
   "audio.bose.auto": {"from": "Found automatically", "text": "Automatisch gevonden"},
   "audio.bose.open": {"from": "Sign in at Bose", "text": "Inloggen bij Bose"},
