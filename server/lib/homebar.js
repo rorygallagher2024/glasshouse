@@ -233,10 +233,11 @@ function ensure() {
    * press that opens the Bar loads it.
    */
   if (viaRelay()) return;
-  var defer = barPress.preloadWait(APP);
+  var defer = barPress.preloadWait(APP) || runningApps.beginPreload(APP);
   if (defer > 0) { schedule(defer); return; }
   lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full' }, function (r) {
     if (r && r.returnValue) { failures = 0; return; }
+    runningApps.resetPreload(APP);
     failures++;
     console.log('homebar: preload refused: ' + ((r && (r.errorText || r.errorCode)) || 'no answer') +
       (failures >= MAX_FAILURES ? '; not trying again' : ''));
@@ -252,11 +253,10 @@ function runningChanged(r) {
   // Closed by the TV just as it showed: lib/barpress opens it again.
   if (was === true && !now) barPress.exited(APP);
   if (now) {
-    if (was !== true) barPress.loaded(APP);
     clearTimeout(timer);
     timer = null;
   } else if (was !== false) {
-    schedule(was ? barPress.reloadAfter(APP, afterCloseMs) : afterCloseMs);
+    schedule(was ? runningApps.reloadAfter(APP, afterCloseMs) : afterCloseMs);
   }
 }
 
@@ -491,7 +491,7 @@ function watch() {
 
 // The TV switched on, a key was set to open it, or, after ms, a screen saver ended.
 function poke(ms) {
-  if (!ms) barPress.fresh(APP);
+  if (!ms) runningApps.resetPreload(APP);
   if (!wanted()) return;
   if (!sub) return watch();
   schedule(ms || afterSwitchOnMs);

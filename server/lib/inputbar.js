@@ -65,13 +65,14 @@ function ensure() {
   timer = null;
   if (failures >= MAX_FAILURES || running !== false || !compat.loadsAhead(webosVersion)) return;
   if (!((offered() && wantedFn()) || voiceFn()) || !onFn()) return;
-  var defer = barPress.preloadWait(APP);
+  var defer = barPress.preloadWait(APP) || runningApps.beginPreload(APP);
   if (defer > 0) { schedule(defer); return; }
   lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full' }, function (r) {
     if (r && r.returnValue) {
       failures = 0;
       return;
     }
+    runningApps.resetPreload(APP);
     failures++;
     console.log('inputbar: preload refused: ' + ((r && (r.errorText || r.errorCode)) || 'no answer') +
       (failures >= MAX_FAILURES ? '; not trying again' : ''));
@@ -84,7 +85,7 @@ function runningChanged(r) {
   var now = r.running.some(function (a) { return a && a.id === APP; });
   var was = running;
   running = now;
-  if (!now && was !== false) schedule(was ? barPress.reloadAfter(APP, AFTER_CLOSE_MS) : AFTER_CLOSE_MS);
+  if (!now && was !== false) schedule(was ? runningApps.reloadAfter(APP, AFTER_CLOSE_MS) : AFTER_CLOSE_MS);
 }
 
 /*
@@ -139,11 +140,13 @@ function start() {
 
 // The TV switched on, a key was set to open the bar, or, after ms, a screen saver ended.
 function poke(ms) {
+  if (!ms) runningApps.resetPreload(APP);
   schedule(ms || AFTER_SWITCH_ON_MS);
 }
 
 // The app was put on the TV: loaded now, though it was refused while it was missing.
 function appInstalled() {
+  runningApps.resetPreload(APP);
   failures = 0;
   schedule(AFTER_CLOSE_MS);
 }

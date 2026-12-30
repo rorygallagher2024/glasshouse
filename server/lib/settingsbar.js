@@ -113,10 +113,11 @@ function ensure() {
   timer = null;
   if (failures >= MAX_FAILURES || running !== false || !compat.loadsAhead(webosVersion)) return;
   if (!offered() || !wantedFn() || !onFn() || !lunaFn) return;
-  var defer = barPress.preloadWait(APP);
+  var defer = barPress.preloadWait(APP) || runningApps.beginPreload(APP);
   if (defer > 0) { schedule(defer); return; }
   lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full' }, function (r) {
     if (r && r.returnValue) { failures = 0; return; }
+    runningApps.resetPreload(APP);
     failures++;
     console.log('settingsbar: preload refused: ' + ((r && (r.errorText || r.errorCode)) || 'no answer') +
       (failures >= MAX_FAILURES ? '; not trying again' : ''));
@@ -131,11 +132,10 @@ function runningChanged(r) {
   running = now;
   if (was === true && !now) barPress.exited(APP);
   if (now) {
-    if (was !== true) barPress.loaded(APP);
     clearTimeout(timer);
     timer = null;
   } else if (was !== false) {
-    schedule(was ? barPress.reloadAfter(APP, afterCloseMs) : afterCloseMs);
+    schedule(was ? runningApps.reloadAfter(APP, afterCloseMs) : afterCloseMs);
   }
 }
 
@@ -200,7 +200,7 @@ function start() {
 }
 
 function poke(ms) {
-  if (!ms) barPress.fresh(APP);
+  if (!ms) runningApps.resetPreload(APP);
   failures = 0;
   schedule(ms || afterSwitchOnMs);
 }

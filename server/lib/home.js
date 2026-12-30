@@ -760,8 +760,11 @@ function ensureHomePreload() {
    * Asked again later, for a TV that stays on.
    */
   if (switchingOff() || saverBusy()) return scheduleHomePreload(homePreloadAfterSwitchOnMs);
+  var wait = runningApps.beginPreload(HOME_APP);
+  if (wait) return scheduleHomePreload(wait);
   luna('com.webos.applicationManager/launch', { id: HOME_APP, preload: 'full', params: { preload: true } }, function (r) {
     if (r && r.returnValue) { homePreloadFailures = 0; return; }
+    runningApps.resetPreload(HOME_APP);
     homePreloadFailures++;
     console.log('home: preload refused: ' + ((r && (r.errorText || r.errorCode)) || 'no answer') +
       (homePreloadFailures >= HOME_PRELOAD_MAX_FAILURES ? '; not trying again' : ''));
@@ -777,7 +780,10 @@ function homeRunningChanged(r) {
   if (now) {
     stopHomePreload();
   } else if (was !== false) {
-    scheduleHomePreload(homePreloadAfterCloseMs);
+    // Power changes, screen savers and app refreshes can close Home deliberately.
+    if (switchingOff() || !shouldPreloadHome() || powerState === 'Screen Saver' ||
+        (screensaversModule && screensaversModule.launchedShowing())) runningApps.resetPreload(HOME_APP);
+    scheduleHomePreload(was ? runningApps.reloadAfter(HOME_APP, homePreloadAfterCloseMs) : homePreloadAfterCloseMs);
   }
 }
 
@@ -4415,6 +4421,7 @@ function enable(cb) {
     syncHomeInput();
     syncLastAppFn(function () {});
     if (isStandalone()) {
+      runningApps.resetPreload(HOME_APP);
       homePreloadFailures = 0;
       watchHomeRunning();
       scheduleHomePreload(homePreloadAfterStartMs);
@@ -5657,6 +5664,7 @@ function channelLast() {
 function foregroundChanged(id) {
   var was = foreground;
   foreground = id;
+  if (id === HOME_APP) runningApps.resetPreload(HOME_APP);
   if (id !== was) {
     closeCoveredIptv(was);
     var consumed = nativeGuideOrigin && nativeGuideOrigin.consumed && nativeGuideOrigin.id === was &&
@@ -6481,6 +6489,7 @@ function powerChanged(active) {
   if (was && !active) stopBeatWatch();
   if (!active) stopHomePreload();
   else if (!was && isStandalone() && readConfig().enabled) {
+    runningApps.resetPreload(HOME_APP);
     homePreloadFailures = 0;
     watchHomeRunning();
     scheduleHomePreload(homePreloadAfterSwitchOnMs);
@@ -6833,6 +6842,7 @@ function init(opts) {
   appRefreshTimer = null;
   appRefreshRetryMs = opts.appRefreshRetryMs || APP_REFRESH_RETRY_MS;
   stopHomePreload();
+  runningApps.resetPreload(HOME_APP);
   homeRunning = null;
   homeRunningSub = null;
   homePreloadFailures = 0;
