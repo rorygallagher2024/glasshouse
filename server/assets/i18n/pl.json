@@ -5676,7 +5676,7 @@
  "home.tv.tunerLogosBusy": {"text": "Szukanie logo…", "from": "Looking for logos…"},
  "home.tv.tunerLogosFound": {"text": "Znaleziono {n} z {total}", "from": "Found {n} of {total}"},
  "home.tv.menuLg": {"text": "Otwórz w telewizji na żywo LG", "from": "Open in LG’s Live TV"},
- "home.tv.menuLgDesc": {"text": "Napisy, czerwony przycisk i menu LG", "from": "For subtitles, the red button and LG’s own menus"},
+ "home.tv.menuLgDesc": {"text": "Czerwony przycisk i menu LG", "from": "For the red button and LG’s own menus"},
  "home.tv.sourceNet": {"text": "Internet", "from": "Internet"},
  "home.tv.source": {"text": "Źródło", "from": "Source"},
  "home.tv.sourceSet": {"text": "Teraz odtwarzany z: {name}", "from": "Now played from {name}"},

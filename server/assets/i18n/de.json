@@ -2348,7 +2348,7 @@
  "home.tv.tunerLogosBusy": {"text": "Logos werden gesucht…", "from": "Looking for logos…"},
  "home.tv.tunerLogosFound": {"text": "{n} von {total} gefunden", "from": "Found {n} of {total}"},
  "home.tv.menuLg": {"text": "In LGs Live-TV öffnen", "from": "Open in LG’s Live TV"},
- "home.tv.menuLgDesc": {"text": "Für Untertitel, die rote Taste und LGs eigene Menüs", "from": "For subtitles, the red button and LG’s own menus"},
+ "home.tv.menuLgDesc": {"text": "Für die rote Taste und LGs eigene Menüs", "from": "For the red button and LG’s own menus"},
  "home.tv.sourceNet": {"text": "Internet", "from": "Internet"},
  "home.tv.source": {"text": "Quelle", "from": "Source"},
  "home.tv.sourceSet": {"text": "Läuft jetzt über {name}", "from": "Now played from {name}"},

@@ -611,6 +611,10 @@ off and save. Preview sound also rejects non-boolean values. `test-preview-mute.
 channel's or input's preview on webOS 4: muted by the TV once it plays, and
 heard again full screen or with Preview sound on.
 
+`test-tuner-subtitles.js` covers the TV's own subtitles for a channel in
+Glasshouse's player: its list, the one the TV's settings pick, one switched on and off, and ids
+it refuses.
+
 `test-hostname.js` checks that stats include the cached local name without
 waiting for a reverse lookup. It uses real timers because stats collection
 also waits for `df`; a simulated clock can reach the collection's timeout
@@ -1129,7 +1133,7 @@ checks what the relay draws: both fields, the colours sent and the standard
 ones, the place on the screen, the PTS, a cleared screen as an empty cue, and a
 damaged set passed over.
 
-`test-home-iptv.js` checks Home's IPTV player module (`assets/home-iptv.js`): buffer depth and next-gap calculations, provider prebuffer levels and persisted per-channel cushion/format settings, sound and subtitle tracks chosen from a list with the chosen languages taken by the next stream, wiring of play, native playback, stream events, leases and stop, and that `home.html` loads `home-iptv.css` into `#iptv-look` and swaps the chosen text and accent colours into the guide and player styles.
+`test-home-iptv.js` checks Home's IPTV player module (`assets/home-iptv.js`): buffer depth and next-gap calculations, provider prebuffer levels and persisted per-channel cushion/format settings, sound and subtitle tracks chosen from a list with the chosen languages taken by the next stream, a TV channel's subtitles switched off for the guide and on channel change, wiring of play, native playback, stream events, leases and stop, and that `home.html` loads `home-iptv.css` into `#iptv-look` and swaps the chosen text and accent colours into the guide and player styles.
 
 The player test checks immediate freezing on Pause, sending the buffered
 lead, queuing Play during recorder startup and holding the old frame until

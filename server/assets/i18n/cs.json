@@ -5638,7 +5638,7 @@
  "home.tv.tunerLogosBusy": {"text": "Hledání log…", "from": "Looking for logos…"},
  "home.tv.tunerLogosFound": {"text": "Nalezeno {n} z {total}", "from": "Found {n} of {total}"},
  "home.tv.menuLg": {"text": "Otevřít v živém vysílání LG", "from": "Open in LG’s Live TV"},
- "home.tv.menuLgDesc": {"text": "Pro titulky, červené tlačítko a nabídky LG", "from": "For subtitles, the red button and LG’s own menus"},
+ "home.tv.menuLgDesc": {"text": "Pro červené tlačítko a nabídky LG", "from": "For the red button and LG’s own menus"},
  "home.tv.sourceNet": {"text": "Internet", "from": "Internet"},
  "home.tv.source": {"text": "Zdroj", "from": "Source"},
  "home.tv.sourceSet": {"text": "Nyní se přehrává z: {name}", "from": "Now played from {name}"},

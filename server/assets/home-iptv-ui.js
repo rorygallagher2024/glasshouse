@@ -515,6 +515,7 @@
       getJson: getJson,
       postJson: postJson,
       isFullOpen: function () { return !!player.open; },
+      tvTextFits: function () { return !guide.open; },
       // Start Xtream channels as MPEG-TS: the player does not switch one to HLS by itself.
       tsFirst: function () { var d = h.data(); return !!(d && d.iptvStatus && d.iptvStatus.tsFirst); },
       releaseVideo: releaseVideo,
@@ -1447,6 +1448,7 @@
         tilePreview.playing = true;
         tilePreview.blank = false;
         tvStream.onState = previewState(tilePreview.gen);
+        iptvPlayer.syncTvText();
         lease(true);
         renderTvPreviewInfo();
       } else {
@@ -2681,7 +2683,7 @@
      * Left goes back to it; Right goes on from a row that opens another. Sound and subtitles where the TV's own player lists
      * them, or a tuner's relay read them (lib/home-iptv).
      */
-    function openPick(kind) {
+    function openPick(kind, reread) {
       if (!player.open) return;
       if (kind === 'audio' || kind === 'text' || kind === 'format') {
         var mine = streaming(playerChannel());
@@ -2691,6 +2693,13 @@
         if (kind === 'format' && !tvStream.switchable) return toast(t('home.tv.streamTitle', 'Stream'), t('home.tv.oneFormat', 'This channel has one kind of stream here'), 'note');
         var tracks = pickRows(kind);
         if (kind === 'audio' && tracks.length < 2) return toast(t('home.tv.sound', 'Sound'), t('home.tv.oneSound', 'This channel has one sound track here'), 'note');
+        // One of the TV's own channels may have got its subtitles, or the language wanted, since it was tuned.
+        if (kind === 'text' && tvStream.item.tuner && tvStream.tvTextOn === null && !reread) {
+          return iptvPlayer.readTvText(function () {
+            iptvPlayer.syncTvText();
+            openPick(kind, true);
+          });
+        }
         if (kind === 'text' && tracks.length < 2) return toast(t('home.tv.subtitles', 'Subtitles'), t('home.tv.noSubtitles', 'This channel has no subtitles here'), 'note');
       }
       // Where Left and Back go back to: the list showing now, the channels, or nothing.
@@ -2820,8 +2829,8 @@
       if (had && had.text.length && !radio) rows.push({ act: 'text', more: true, label: t('home.tv.subtitles', 'Subtitles'), value: trackNow('text') });
       if (!player.catchup && it && it.sources) rows.push({ act: 'source', more: true, label: t('home.tv.source', 'Source'), value: sourceNow(it) });
       if (!player.catchup && tvStream.switchable && streaming(it)) rows.push({ act: 'format', more: true, label: t('home.tv.streamTitle', 'Stream'), value: outputLabel(currentOutput()) });
-      // A TV channel in the player has the TV's first sound track and no list of subtitles, and LG's app has both.
-      if (tvStream.item && tvStream.item.tuner) rows.push({ act: 'lg', label: t('home.tv.menuLg', 'Open in LG\u2019s Live TV'), sub: t('home.tv.menuLgDesc', 'For subtitles, the red button and LG\u2019s own menus') });
+      // A TV channel in the player has the TV's first sound track, and subtitles only where the TV lists them. LG's app has both.
+      if (tvStream.item && tvStream.item.tuner) rows.push({ act: 'lg', label: t('home.tv.menuLg', 'Open in LG\u2019s Live TV'), sub: t('home.tv.menuLgDesc', 'For the red button and LG\u2019s own menus') });
       if (own && rows[own]) rows[own].part = true;
       return rows;
     }
@@ -3342,6 +3351,7 @@
       }
       stopPreview();
       guide.open = true;
+      iptvPlayer.syncTvText();
       guide.tabs = false;
       var tabs = guideTabsOf(all);
       guide.groups = tabs.groups;
@@ -3615,6 +3625,7 @@
 
     function leaveGuide() {
       guide.open = false;
+      iptvPlayer.syncTvText();
       stopLongTitles();
       h.guideGone();
     }

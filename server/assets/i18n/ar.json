@@ -5529,7 +5529,7 @@
  "home.tv.tunerLogosBusy": {"text": "جارٍ البحث عن الشعارات…", "from": "Looking for logos…"},
  "home.tv.tunerLogosFound": {"text": "عُثر على {n} من {total}", "from": "Found {n} of {total}"},
  "home.tv.menuLg": {"text": "فتح في التلفزيون المباشر من LG", "from": "Open in LG’s Live TV"},
- "home.tv.menuLgDesc": {"text": "للترجمة والزر الأحمر وقوائم LG", "from": "For subtitles, the red button and LG’s own menus"},
+ "home.tv.menuLgDesc": {"text": "للزر الأحمر وقوائم LG", "from": "For the red button and LG’s own menus"},
  "home.tv.sourceNet": {"text": "الإنترنت", "from": "Internet"},
  "home.tv.source": {"text": "المصدر", "from": "Source"},
  "home.tv.sourceSet": {"text": "تُشغَّل الآن من {name}", "from": "Now played from {name}"},
