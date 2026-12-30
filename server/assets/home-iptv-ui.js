@@ -784,9 +784,11 @@
       openPlayer(it);
       // The one before it, from before the app was last closed.
       if (!onTvOnly && !player.prevId && recent.length > 1) player.prevId = recent[1];
-      player.fromGuide = { group: '', fromTop: 0, start: 0, archive: 0, fresh: true };
+      backToGuide();
       return true;
     }
+    // Back from the channel playing shows the guide on it, though it was not picked there.
+    function backToGuide() { player.fromGuide = { group: '', fromTop: 0, start: 0, archive: 0, fresh: true }; }
     function lastWatched() {
       var items = lineupItems(), i = recent.length ? indexIn(items, recent[0]) : -1;
       return i === -1 ? null : items[i];
@@ -803,7 +805,8 @@
      * Back in the Glasshouse IPTV app as on a television, where that is switched
      * on (layout.iptvBackPrevious): between the last two channels, and from the
      * guide to the channel last watched. Home leaves the app. With no channel
-     * to go to, Back does what it does otherwise.
+     * to go to, Back does what it does otherwise: the guide goes back to the
+     * app or input it was opened over, as on a second press of its button.
      */
     function backPrevious() {
       return h.iptvApp() && !!(h.layout() && h.layout().iptvBackPrevious);
@@ -812,8 +815,8 @@
       return !!player.prevId && indexIn(player.items, player.prevId) !== -1;
     }
     function guideBack() {
-      if (player.open || !backPrevious() || !lastWatched()) return closeGuide();
-      guideToLast();
+      if (!player.open && backPrevious() && lastWatched()) return guideToLast();
+      if (player.open || !h.guideToOrigin()) closeGuide();
     }
     function guideToLast() {
       leaveGuide();
@@ -830,7 +833,7 @@
     // The guide from the player's menu, for a remote with no Guide key once Back no longer shows it.
     function playerToGuide() {
       if (keepBehindGuide()) return togglePlayerGuide();
-      if (!player.fromGuide) player.fromGuide = { group: '', fromTop: 0, start: 0, archive: 0, fresh: true };
+      if (!player.fromGuide) backToGuide();
       closePlayer(true);
     }
 
@@ -1519,6 +1522,7 @@
 
     // In the guide it is the programme in focus, in a window over the rows.
     function guideInfo() {
+      guide.fromBack = false;
       if (guideInfoClose()) return;
       var it = guide.list[guide.row], p = it && !guide.tabs && !onRecTab() ? guideFocus(it) : null;
       if (!p) return;
@@ -2552,7 +2556,7 @@
         if (/\bband\b/.test($('player').className)) return toggleBand();
         if (player.catchup && player.catchup.prog.over) return backToLive();
         if (!player.catchup && backPrevious() && hasPrevious()) return previousChannel();
-        if (player.fromGuide && keepBehindGuide() && guideAll().length) return togglePlayerGuide();
+        if (player.fromGuide && keepBehindGuide() && guideAll().length) return togglePlayerGuide(true);
         return closePlayer(true);
       }
       if (k >= 48 && k <= 57) return digit(k - 48, k, repeat);
@@ -3202,7 +3206,8 @@
     // byDay[id][day]: a channel's programmes from one day file. days[id@day]:
     // 'loading', 'done', or the time a request failed, to try again a minute on.
     var GUIDE_CACHE_MS = 10 * 60000;
-    var guide = { open: false, info: false, okDown: false, tabs: false, groups: [], group: 0, list: [], row: 0, top: 0, at: 0, start: 0, byDay: {}, days: {},
+    // fromBack: Back brought it up over the channel, and nothing has been pressed in it since. Moving the pointer doesn't count: it moves with the hand.
+    var guide = { open: false, fromBack: false, info: false, okDown: false, tabs: false, groups: [], group: 0, list: [], row: 0, top: 0, at: 0, start: 0, byDay: {}, days: {},
       loadedAt: 0 };
 
     function guideAll() { return lineupItems(); }
@@ -3304,8 +3309,8 @@
     }
 
     // The player keeps the full-screen video and its lease. Only the
-    // controls change while the guide has focus.
-    function togglePlayerGuide() {
+    // controls change while the guide has focus. byBack: Back brings it up, not the Guide button.
+    function togglePlayerGuide(byBack) {
       if (guide.open) return closeGuide();
       if (player.askLive || !guideAll().length) return;
       if (player.list) closeList();
@@ -3314,6 +3319,7 @@
       $('player').className = '';
       if (player.fromGuide) guideReturn(player.fromGuide, playerChannel());
       else openGuide(playerChannel().id, false, true);
+      guide.fromBack = !!byBack;
       radioArt();
     }
 
@@ -3624,7 +3630,7 @@
     }
 
     function leaveGuide() {
-      guide.open = false;
+      guide.open = guide.fromBack = false;
       iptvPlayer.syncTvText();
       stopLongTitles();
       h.guideGone();
@@ -3632,7 +3638,6 @@
 
     function closeGuide() {
       if (!guide.open) return;
-      var it = guide.list[guide.row];
       leaveGuide();
       clearGuideDom();
       if (player.open) {
@@ -3645,13 +3650,6 @@
       // A fresh open discards these listings anyway. Drop them now and
       // invalidate replies still in flight. Playback above can reuse them.
       clearGuideCache();
-      var on = it ? rowOf(it) : 'iptv', ri = h.layout().rows.indexOf(on);
-      // A TV with only its own channels has no IPTV row: Home stays on the row it was on.
-      if (ri !== -1 && it && items(on).length) {
-        state.row = ri;
-        var c = indexIn(items(on), it.id);
-        if (c !== -1) state.col[on] = c;
-      }
       stageClass();
       render();
       renderNow();
@@ -4093,8 +4091,17 @@
         closeGuide();
         return playerKey(k);
       }
+      // The pointer showing or hiding reaches the page as a key.
+      if (k === 1536 || k === 1537) return;
       if (guideInfoClose()) return;
-      if (k === KEY.back) return guideBack();
+      var again = guide.fromBack;
+      guide.fromBack = false;
+      if (k === KEY.back) {
+        // Straight after the Back that brought the guide up, it leaves the channel too, or the two would only take turns.
+        if (!again || backPrevious()) return guideBack();
+        closeGuide();
+        return closePlayer();
+      }
       if (k === KEY.prevChannel) return guidePrevious();
       var placed = guidePlace(), start = guide.start;
       if (k === KEY.chUp || k === KEY.chDown) {
@@ -4203,6 +4210,12 @@
       renderGuide();
     }
 
+    // Back from the search opened in the guide, where there are no rows to go to.
+    function guideAgain() {
+      guideReturn({ group: guide.groups[guide.group], fromTop: guide.row - guide.top, start: guide.start, archive: 0 }, guide.list[guide.row]);
+      if (!guide.open) openGuide(null);
+    }
+
     // The row under the pointer, and the programme in it, are the focus.
     function guidePointer(target) {
       if (guide.info) return;
@@ -4228,6 +4241,7 @@
     }
 
     function guideClick(target) {
+      guide.fromBack = false;
       if (guideInfoClose()) return;
       if (!within(target, 'guide')) return closeGuide();
       var tab = guideTabAt(target);
@@ -4900,6 +4914,8 @@
       formatText: formatText,
       glyphHtml: glyphHtml,
       guide: guide,
+      backToGuide: backToGuide,
+      guideAgain: guideAgain,
       guideBack: guideBack,
       guideClick: guideClick,
       guideHold: guideHold,

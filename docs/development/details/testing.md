@@ -911,7 +911,11 @@ It compares the video edges with the Home screen after opening a preview
 with the clock on the left and after opening a channel with the clock
 centred and live previews off (#2104). With the guide over the player,
 it counts stream requests and video releases while browsing, returning with
-Back, selecting the current channel and tuning to another channel.
+Back, selecting the current channel and tuning to another channel. After
+tuning, Back brings the guide up over the channel, the Guide button closes
+only the guide, Back in a guide browsed since returns to the channel, and Back
+twice in a row leaves both. `test-home-iptv-lineup.js` covers the pointer, the
+programme window and **Back goes to the previous channel**.
 
 `test-home.js` also checks LG's native CEC launch contract: a receiver and a
 console on the same port select their own device IDs, a direct source selects
@@ -1439,7 +1443,9 @@ before closing each page, so pending stats replies cannot outlive the page.
 
 `test-remotekeys-holds.js` checks what holding a button does: which buttons can have a hold, a long press doing it once, a short press done on the way up or handed back to LG by either route, a button without a hold acting as it goes down, a setting changed while a button is down, a bar's app kept while only a hold opens it, and Reset all buttons.
 
-`test-remotekeys.js` checks that guide presses and holds carry a press ID and pass the foreground app only when it is on the return list. `test-home-iptv-seam.js` checks that duplicate launches leave the guide alone, a distinct press closes it without a playing channel, a press made over another source or an opening from a dashboard without a playing channel keeps it, and Back clears the source. `test-home.js` checks the return list, launching by app ID and the foreground handoff when the native key opens Home.
+`test-remotekeys.js` checks that guide presses and holds carry a press ID and pass the foreground app only when it is on the return list. `test-home-iptv-seam.js` checks that duplicate launches leave the guide alone, a distinct press closes it without a playing channel, a press made over another source or an opening from a dashboard without a playing channel keeps it, and Back returns to the source, except over a playing channel. `visitGuideLeft` checks in the browser that Back and the button return to the input, and from a guide opened over Home to the tile chosen before. `test-home.js` checks the return list, launching by app ID and the foreground handoff when the native key opens Home.
+
+`visitIptvAppSearch` checks the guide's search in the Glasshouse IPTV app: it shows, stays through a heartbeat and a new catalogue with Home's own search off, keeps what was found when the TV's keyboard closes, and is left for the guide as it was or for the channel found.
 
 `test-remotekeys-addons.js` checks the Open add-on choice: each installed add-on and each declared action offered, and the add-on's app not offered on its own; the filter launching the app with the action as its parameters once per press; an add-on not installed, an undeclared action or the bare app refused; and a key set to a revoked or removed add-on left to LG, read back as not set, and acting again once the add-on is back.
 
