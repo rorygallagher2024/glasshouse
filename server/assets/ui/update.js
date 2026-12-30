@@ -131,27 +131,8 @@ function renderUpdate(d) {
     }
   }
 
-  // null until the server's first attempt ends; absent from older servers.
-  const dt = q('srv-devtools');
-  if (dt && d.devtools !== undefined) {
-    const isOff = (d.devtools === 'off');
-    // A TV with no firewall cannot close the port: no switch, and a line saying why.
-    const noFirewall = (d.devtools === 'unsupported');
-    dt.hidden = noFirewall;
-    const note = q('srv-devtools-nofw');
-    if (note) note.hidden = !noFirewall;
-    const isOpen = (d.devtools === 'open' || d.devtools === 'allowed');
-    updateToggle('srv-devtools', {
-      cls: isOff ? 'idle' : isOpen ? (d.devtools === 'open' ? 'bad' : 'warn') : 'good',
-      label: isOff ? t('server.devtools.off', 'Not running')
-        : isOpen ? t('server.devtools.open', 'Open')
-        : t('server.devtools.closed', 'Closed'),
-      on: isOpen,
-      disabled: !d.writable || isOff
-    });
-  }
+  renderDebugger(d);
 
-  q('exp-tilehiding-row').hidden = d.allowTileHiding === null;
   if (typeof d.allowTileHiding === 'boolean') {
     updateToggle('exp-tilehiding', {
       cls: d.allowTileHiding ? 'good' : 'idle',
@@ -546,7 +527,7 @@ async function awaitRestart(version, doneLabel, param, confirmed, oldVersion, pr
  * Check now is the way to look again sooner.
  */
 async function checkOnOpen() {
-  const d = await fetchJson(api('/api/update'), {}, 5000);
+  const d = await fetchJson(api(serverSubView === 'advanced' ? '/api/update?debugger=1' : '/api/update'), {}, 5000);
   if (!d || !d.ok) return;
   renderUpdate(d);
   noteArrival(d);
@@ -912,6 +893,7 @@ function setServerSubView(view, keep) {
   });
   if (typeof syncSubtabs === 'function') syncSubtabs(q('server-subnav'));
   if (serverSubView === 'advanced') {
+    if (keep !== false || pane?.getClientRects().length) checkDebugger();
     if (typeof loadLocalCheck === 'function') loadLocalCheck();
     if (typeof loadTvDns === 'function') loadTvDns();
   }
@@ -1163,11 +1145,100 @@ async function savePointerSettings() {
 q('exp-pointer-transport').addEventListener('change', savePointerSettings);
 q('exp-pointer-rate').addEventListener('change', savePointerSettings);
 
-async function toggleNetworkDebugger() {
+// The switch is the saved preference. A failed firewall change must never
+// reverse the next click or turn a retry into permission to open the port.
+let debuggerBusy = false, debuggerTimer, debuggerChecks = 0, debuggerRequest = 0;
+let debuggerSnapshot, debuggerStatus;
+async function checkDebugger() {
+  if (debuggerBusy) return;
+  const request = ++debuggerRequest;
+  const d = await fetchJson(api('/api/update?debugger=1'), {}, 5000);
+  if (request !== debuggerRequest || debuggerBusy) return;
+  if (d && d.ok) renderDebugger({ ...d, debuggerListeners: d.debuggerListeners || {} });
+  else if (debuggerStatus) renderDebugger({ ...debuggerStatus, debuggerListeners: {} });
+}
+function renderDebugger(d) {
+  const status = d.devtools, button = q('srv-devtools');
+  if (!button || status === undefined || debuggerBusy) return;
+  clearTimeout(debuggerTimer);
+  const allowed = d.allowNetworkDebugger === true;
+  const pending = status === null, off = status === 'off', unsupported = status === 'unsupported';
+  const rules = q('debug-rules'), note = q('debug-note'), retry = q('debug-retry');
+  if (!debuggerStatus || debuggerStatus.devtools !== status || debuggerStatus.allowNetworkDebugger !== allowed) {
+    debuggerSnapshot = null;
+  }
+  debuggerStatus = { devtools: status, writable: d.writable, allowNetworkDebugger: allowed };
+  if (d.debuggerListeners) debuggerSnapshot = d.debuggerListeners;
+  button.hidden = unsupported;
+  updateToggle(button, {
+    cls: allowed ? 'warn' : 'idle',
+    label: allowed ? t('common.on', 'On') : t('common.off', 'Off'),
+    on: allowed, disabled: !d.writable || off || pending || unsupported
+  });
+  button.setAttribute('aria-pressed', String(allowed));
+  const message = pending ? t('pv.connectivity.checking', 'Checking…')
+    : off ? t('server.devtools.off', 'Not running')
+    : status === 'allowed' ? t('server.devtools.allowed', 'Network access allowed') : '';
+  note.hidden = !message;
+  note.textContent = message;
+  rules.hidden = !!message;
+  if (!pending) debuggerChecks = 0;
+  // Only refresh a pending result while the owner is looking at Advanced.
+  if (pending && debuggerChecks < 4 && button.getClientRects().length) {
+    debuggerTimer = setTimeout(() => {
+      if (!document.hidden && button.getClientRects().length) checkDebugger();
+    }, 1000 * Math.pow(2, debuggerChecks++));
+  }
+  if (rules.hidden) {
+    retry.hidden = true;
+    return;
+  }
+  const both = status === 'closed', v4 = both || status === 'closed4', v6 = both || status === 'closed6';
+  const info = debuggerSnapshot || {};
+  const family4 = v4 ? 'blocked' : info.v4, family6 = v6 ? 'blocked' : info.v6;
+  const exposed = family4 === 'network' || family6 === 'network';
+  const safe = family => ['blocked', 'none', 'local'].includes(family);
+  const clear = safe(family4) && safe(family6);
+  const result = q('debug-result');
+  result.className = 'pill ' + (clear ? 'good' : 'warn');
+  result.textContent = both ? t('server.devtools.protected', 'Firewall protection confirmed')
+    : clear ? t('server.devtools.clear', 'No network exposure detected')
+    : exposed ? t('server.devtools.incomplete', 'Protection incomplete')
+    : v4 || v6 ? t('server.devtools.partial', 'Firewall protection partially confirmed')
+    : t('server.devtools.unknown', 'Firewall protection unconfirmed');
+  function showFamily(id, family) {
+    const el = q(id);
+    el.className = family === 'network' ? 'pill bad' : family === 'blocked' ? 'pill good' : '';
+    el.textContent = family === 'blocked' ? t('pv.adblock.state.blocked', 'Blocked')
+      : family === 'none' ? t('server.devtools.none', 'Not listening')
+      : family === 'local' ? t('server.devtools.local', 'Local only')
+      : family === 'network' ? t('server.devtools.exposed', 'Potentially exposed')
+      : t('server.devtools.unconfirmed', 'Unconfirmed');
+  }
+  showFamily('debug-v4', family4);
+  showFamily('debug-v6', family6);
+  const reasons = [];
+  if (info.missing && !both) reasons.push(t('server.devtools.missing', 'This TV lacks {family} firewall support.', { family: info.missing }));
+  if (exposed) reasons.push(t('server.devtools.risk', 'The debugger is listening and blocking is unconfirmed. Devices on the network may be able to connect without a password.'));
+  else if (clear && !both) reasons.push(t('server.devtools.quiet', 'The debugger is not currently listening for network connections over {family}.', { family: v4 ? 'IPv6' : v6 ? 'IPv4' : 'IPv4 / IPv6' }));
+  const explanation = q('debug-explain');
+  explanation.textContent = reasons.join(' ');
+  explanation.hidden = !reasons.length;
+  retry.hidden = !d.writable || clear || allowed || unsupported;
+  retry.disabled = retry.hidden;
+}
+
+async function toggleNetworkDebugger(retry) {
   const b = q('srv-devtools');
-  b.disabled = true;
-  const r = await sendCommand('setNetworkDebuggerAllowed', !b.dataset.on);
-  if (r && r.ok) renderUpdate(r); else loadUpdate();
+  if (debuggerBusy || b.disabled || (retry && q('debug-retry').hidden)) return;
+  ++debuggerRequest;
+  debuggerSnapshot = null;
+  debuggerBusy = b.disabled = q('debug-retry').disabled = true;
+  clearTimeout(debuggerTimer);
+  const r = await sendCommand('setNetworkDebuggerAllowed', retry ? 'retry' : !b.dataset.on);
+  debuggerBusy = false;
+  if (r && r.ok) renderUpdate(r);
+  await checkDebugger();
 }
 
 // ---- the app on the TV's home screen ----

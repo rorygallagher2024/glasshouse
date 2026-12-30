@@ -1889,6 +1889,19 @@ button.ps-area:is(:hover,:focus-visible) .ps-st::after{border-color:var(--w100)}
 /* The same on the Server tab, so a switch on its own, such as Pointer input,
    stays beside its text. */
 #serverpane .prot-table{container-type:inline-size}
+#debug-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 16px}
+#debug-row .prot-main{display:contents}
+#debug-row .prot-status{grid-area:1/2}
+#debug-title{align-self:center}
+#debug-row .prot-desc,#debug-rules{grid-column:1/-1}
+#srv-devtools.idle{color:var(--w80)}
+#debug-rules{margin-top:8px;color:var(--w80);font-size:14px}
+#debug-rules summary{cursor:pointer}
+#debug-rules .pill{height:auto;white-space:normal;display:inline;line-height:1.5;font-size:14px;text-transform:none;letter-spacing:normal}
+#debug-rules .pill::before{display:none}
+#debug-rules>div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--w10)}
+#debug-explain{margin-bottom:0}
+#debug-retry{font-size:14px;color:var(--w90)}
 @container (min-width:732px){#serverpane .prot-table>.row-alone{padding-right:calc((100% + clamp(30px,4vw,52px)) / 2)}}
 #advpane .prot-row,#serverpane .prot-row,#inputspane .prot-row,#remotepane .prot-row,#audiopane .prot-row,#ambientpane .prot-row,#privpane .prot-row,#appspane .prot-table:not(.catalog-grid):not(.apps-surface) .prot-row,.home-custom-table .prot-row,#iptvpane .prot-row{align-items:flex-start;padding:16px 0}
 #advpane .prot-title,#serverpane .prot-title,#inputspane .prot-title,#remotepane .prot-title,#privpane .prot-title,#homepane .prot-title,#iptvpane .prot-title{font-size:var(--h-row);font-weight:600;letter-spacing:.02em;color:var(--w90)}

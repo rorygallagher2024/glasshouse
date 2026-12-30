@@ -148,7 +148,7 @@ IPTV playlists and passwords stay on the TV, in a folder only its administrator 
 
 ??? note "The web app inspector"
 
-    LG's developer mode opens an inspector on port 9998, with no login. Glasshouse closes it to the network each time it starts. A few TVs, such as a 50QNED80A6A, can't do this, and the Server tab says so.
+    LG's Developer Mode opens an inspector on port 9998 without a password. At startup, Glasshouse normally tries to block network access over both IPv4 and IPv6. Check **Server → Advanced → Web app debugger** for the result. Expand the result for each protocol. **No network exposure detected** means each protocol had a confirmed block or no network listener at the last check. A listener without a confirmed block may allow passwordless access. Closing and reopening the details refreshes the check.
 
 ## If the settings file has a mistake
 

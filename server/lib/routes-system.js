@@ -9,6 +9,7 @@ var shotAccess = require('./shotaccess');
 var switchOff = require('./switchoff');
 var path = require('path');
 var url = require('url');
+var devtools = require('./devtools');
 
 var NOT_HANDLED = null;
 var SETUP_PENDING = null;
@@ -948,6 +949,13 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
   /* Reports what is known, and never checks on its own: the dashboard polls
      this, and a poll that reached GitHub would be a request per viewer. */
   if (pathname === '/api/update') {
+    if (u.query.debugger === '1') {
+      return devtools.inspect(function (listeners) {
+        var summary = updateSummary();
+        summary.debuggerListeners = listeners;
+        send(res, 200, JSON.stringify(summary));
+      });
+    }
     return send(res, 200, JSON.stringify(updateSummary()));
   }
 

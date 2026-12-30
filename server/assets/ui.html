@@ -4259,13 +4259,20 @@
           <button type="button" class="pill bad" id="rt-remove" hidden onclick="removeReadToken()" data-t="server.ssh.remove">Remove</button>
         </div>
       </div>
-      <div class="prot-row">
+      <div class="prot-row" id="debug-row">
         <div class="prot-main">
-          <div class="prot-title" data-t="server.devtools.short.title">Web app debugger</div>
-          <div class="prot-desc" data-t="server.devtools.short">In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed.</div>
-          <div class="prot-desc" id="srv-devtools-nofw" hidden data-t="server.devtools.noFirewall">This TV has no firewall, so the debugger stays open to the network while Developer Mode is on.</div>
+          <div class="prot-title" id="debug-title" data-t="server.devtools.short.title">Web app debugger</div>
+          <div class="prot-desc" id="debug-desc" data-t="server.devtools.short">Allow devices on the network to inspect the TV’s web apps without a password. Keep this off unless needed.</div>
+          <div class="prot-desc" id="debug-note" role="status"></div>
+          <details id="debug-rules" hidden ontoggle="if (this.open) checkDebugger()">
+            <summary><span id="debug-result"></span></summary>
+            <div><bdi translate="no">IPv4</bdi><span id="debug-v4"></span></div>
+            <div><bdi translate="no">IPv6</bdi><span id="debug-v6"></span></div>
+            <p class="prot-desc" id="debug-explain" aria-live="polite"></p>
+            <button type="button" class="link-btn" id="debug-retry" data-t="tv.apps.install.retry" onclick="toggleNetworkDebugger(true)">Retry</button>
+          </details>
         </div>
-        <div class="prot-status"><button type="button" class="pill idle" id="srv-devtools" onclick="toggleNetworkDebugger()">&mdash;</button></div>
+        <div class="prot-status"><button type="button" class="pill idle" disabled aria-labelledby="debug-title" aria-describedby="debug-desc" id="srv-devtools" onclick="toggleNetworkDebugger()">&mdash;</button></div>
       </div>
       <div class="prot-row" id="ssh-row">
         <div class="prot-main">

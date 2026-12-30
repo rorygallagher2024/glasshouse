@@ -43,7 +43,7 @@ Glasshouse makes these again each time the TV starts, and only for the features 
 | **Remote buttons** | Are read by Glasshouse before LG. A Home Assistant mapping consumes the button and sends press or hold start/stop events over MQTT |
 | **Background services you switch off** | Are stopped, and stopped again if they come back |
 | **LG's updates, when blocked** | Can't reach LG, or start |
-| **Port 9998** | Is closed to your network. LG's developer mode leaves it open. |
+| **Port 9998** | Glasshouse tries to block network access to the web app debugger over IPv4 and IPv6. The Server tab shows which rules it confirmed. |
 
 ??? note "Smaller ones"
 
