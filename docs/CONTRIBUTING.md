@@ -73,7 +73,14 @@ and mark it ready for review once they are. Not every rule applies to every
 change: a docs-only change needs no TV testing or translation.
 
 * **Tried on a real TV,** with a [Testing section](#testing-details-in-the-pull-request)
-  in the description and a screenshot of anything that shows on a screen.
+  in the description.
+* **Screenshots for UI changes.** Any change to something visible on screen
+  needs screenshots in the pull request description so it can be reviewed
+  without building locally: dark theme, light theme and phone width for web
+  dashboard changes; a TV capture (`scripts/tv.sh <tv-ip> capture out.jpg`) or
+  emulator screenshot for the TV app, Glasshouse Home, overlays or TV screen.
+  Pull requests with UI changes and no screenshots will be asked for them
+  before review.
 * **All checks pass:** `scripts/check-all.sh`.
 * **Translated.** Every new or changed string has its translation in each
   language file in `server/assets/i18n/` that covers the page it is on: Arabic,
@@ -323,7 +330,7 @@ Add a short **Testing** section to the pull request description:
 * the TV's model and webOS version, for example "OLED42C24LA, webOS 9.2";
 * what you did and what you saw;
 * what you didn't test, such as other webOS versions or something that needs hardware you don't have;
-* where the change shows on a screen, a screenshot of it: the dashboard, the TV app, Glasshouse Home or the TV's own screen. `scripts/tv.sh <tv-ip> capture out.jpg` takes one from the TV.
+* where the change shows on a screen, screenshots of it: dark theme, light theme and phone width for web dashboard changes, or a TV capture (`scripts/tv.sh <tv-ip> capture out.jpg`) or emulator screenshot for the TV app, Glasshouse Home, overlays or TV screen.
 
 For example:
 
