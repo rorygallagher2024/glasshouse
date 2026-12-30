@@ -20,13 +20,14 @@ var APP_ID_RE = require('./iconserver').APP_ID_RE;
 // [id, name] pairs, a name made unique with its id where two are the same.
 function ssChoices() {
   var seen = {};
-  var list = screensavers.catalog().filter(function (e) { return !e.problem; });
+  var all = screensavers.catalog();
+  var list = all.filter(function (e) { return !e.problem; });
   if (screensavers.RANDOM) list.splice(1, 0, screensavers.RANDOM);
   return list.map(function (e) {
     var name = seen[e.label] ? e.label + ' (' + e.id + ')' : e.label;
     seen[name] = true;
     return [e.id, name];
-  }).concat(renamedChoices());
+  }).concat(renamedChoices(all));
 }
 /*
  * A screen saver now one of another's options stays in the list under its old
@@ -34,10 +35,11 @@ function ssChoices() {
  * which the server takes as the other with that option, and is shown while
  * that option is in use.
  */
-function renamedChoices() {
+function renamedChoices(all) {
   var out = [];
+  var list = all || screensavers.catalog();
   Object.keys(screensavers.RENAMED).forEach(function (id) {
-    var r = screensavers.RENAMED[id], to = screensavers.catalog().filter(function (e) { return e.id === r.mode && !e.problem; })[0];
+    var r = screensavers.RENAMED[id], to = list.filter(function (e) { return e.id === r.mode && !e.problem; })[0];
     if (to) out.push([id, r.label, r.mode + '/' + r.choice]);
   });
   return out;
@@ -1838,7 +1840,7 @@ function buildEntities(opts) {
           // Home Assistant ignores an event type discovery does not name.
           event_types: remotebuttons.buttonNames().concat(remoteKeys.KEYS.reduce(function (types, key) {
             return types.concat([key.key, key.key + '_hold_start', key.key + '_hold_stop']);
-          }, [])).filter(function (name, index, types) { return types.indexOf(name) === index; }),
+          }, []), ['volume_up', 'volume_down', 'mute']).filter(function (name, index, types) { return types.indexOf(name) === index; }),
           icon: 'mdi:remote'
         }
       },

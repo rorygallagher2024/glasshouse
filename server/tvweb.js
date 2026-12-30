@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.201.0';
+var TVWEB_VERSION = '0.202.0';
 
 var http = require('http');
 var fs = require('fs');
@@ -66,6 +66,7 @@ var fastScreen = require('./lib/fastscreen');
 var fullscreen = require('./lib/fullscreen');
 var evenRate = require('./lib/evenrate');
 var previewMute = require('./lib/preview-mute');
+var tunerSubtitles = require('./lib/tuner-subtitles');
 var inputType = require('./lib/inputtype');
 var signin = require('./lib/signin');
 var iconServer = require('./lib/iconserver');
@@ -1205,6 +1206,7 @@ if (!CLI_MODE) fullscreen.init({ execFile: execFile });
 fastScreen.init({ setting: CONFIG.screen120Hz, stateDir: __dirname, onChanged: function () { screensavers.restageScreensaver(); } });
 evenRate.init({ setting: CONFIG.radio60Hz });
 previewMute.init({ luna: luna });
+tunerSubtitles.init({ luna: luna });
 screensavers.init({
   luna: luna,
   nowPlaying: nowPlaying,
@@ -1354,6 +1356,9 @@ function anyKeyPressed(code) {
   screensavers.keyPressed(code);
   require('./lib/art').keyPressed(code);
   idlePowerOff.keyPressed(code);
+  if (code === 115) mqttBridge.onRemoteButton('volume_up', code, 'press');
+  else if (code === 114) mqttBridge.onRemoteButton('volume_down', code, 'press');
+  else if (code === 113) mqttBridge.onRemoteButton('mute', code, 'press');
 }
 
 // The Magic Remote's Home on webOS 2 and 3, taken before LG's ribbon (#1522), and the volume keys for a Sonos.

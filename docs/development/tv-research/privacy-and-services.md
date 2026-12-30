@@ -111,7 +111,9 @@ switch: without a firewall, only leaving out the port switch, which needs
 WebAppMgr restarted, or turning Developer Mode off closes it.
 
 A 50NANO753PR on firmware 03.53.45 (webOS 6.5.3, kernel 4.4.84) has no
-`ip_tables` either, and no `tcpdump` or `strace`.
+`ip_tables` either, and no `tcpdump` or `strace`. A 50QNED87A6D on firmware
+43.22.74 (webOS 11.2.0, #3048) also lacks `ip_tables` in its kernel, leaving
+port 9998 open to the network.
 
 ## LG's device scans (webOS 9.2.2, C2; #244)
 

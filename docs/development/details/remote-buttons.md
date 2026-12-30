@@ -9,7 +9,7 @@ How this part of Glasshouse behaves, in full: limits, defaults, fallbacks and sp
 
 ## Overview
 
-Capture presses of the four colored buttons (**Red**, **Green**, **Yellow**, and **Blue**), the streaming buttons (**Netflix**, **Prime Video**, **Disney+**, **LG Channels**, **Rakuten TV**, **Movies** and **Alexa**), the **Google Assistant** button, the **microphone** and **Channel up** / **Channel down** on an LG Magic Remote or IR remote to trigger automations in Home Assistant.
+Capture presses of the four colored buttons (**Red**, **Green**, **Yellow**, and **Blue**), the streaming buttons (**Netflix**, **Prime Video**, **Disney+**, **LG Channels**, **Rakuten TV**, **Movies** and **Alexa**), the **Google Assistant** button, the **microphone**, **Channel up** / **Channel down**, and **Volume up**, **Volume down** and **Mute** on an LG Magic Remote or IR remote to trigger automations in Home Assistant.
 
 ---
 
@@ -35,7 +35,7 @@ Presses always reach Home Assistant, whatever the button is set to under [Remote
 
 | Entity | Type | Event Types | Topic |
 |---|---|---|---|
-| `event.lg_tv_remote_button` | `event` | `red`, `green`, `yellow`, `blue`, `channelup`, `channeldown`, `netflix`, `amazon` (Prime Video), `disneyplus`, `lgchannels`, `rakutentv`, `slingtv`, `movies`, `alexa`, `googleassistant`, `voice` (the microphone), `homehub` (Home Hub / Input), `guide`, `multikey` (`?`), `screenremote` (`123`) | `lgtv/events/button` |
+| `event.lg_tv_remote_button` | `event` | `red`, `green`, `yellow`, `blue`, `channelup`, `channeldown`, `netflix`, `amazon` (Prime Video), `disneyplus`, `lgchannels`, `rakutentv`, `slingtv`, `movies`, `alexa`, `googleassistant`, `voice` (the microphone), `homehub` (Home Hub / Input), `guide`, `multikey` (`?`), `screenremote` (`123`), `volume_up`, `volume_down`, `mute` | `lgtv/events/button` |
 
 When a button is pressed, the server publishes a JSON payload to the event topic:
 
@@ -60,10 +60,14 @@ Its form asks for the TV's Remote Button entity, the button, what it controls an
 
 1. Go to **Settings** → **Automations & Scenes** → **Create Automation**.
 2. Under **When** (Triggers), choose **Entity** → **State**, select entity **Remote Button** (`event.lg_tv_remote_button`), and leave the attribute and the from and to states empty, so every press triggers it.
-3. Under **And if** (Conditions), add **Template** with `{{ trigger.to_state.attributes.event_type == 'red' }}`, using the button wanted: a color (`red`, `green`, `yellow`, `blue`), a channel key (`channelup`, `channeldown`), a streaming button (`netflix`, `amazon`, `disneyplus`, `lgchannels`, `rakutentv`, `slingtv`, `movies`, `alexa`), a menu/utility key (`homehub`, `guide`, `multikey`, `screenremote`), `googleassistant` or the microphone, `voice`.
+3. Under **And if** (Conditions), add **Template** with `{{ trigger.to_state.attributes.event_type == 'red' }}`, using the button wanted: a color (`red`, `green`, `yellow`, `blue`), a channel key (`channelup`, `channeldown`), a streaming button (`netflix`, `amazon`, `disneyplus`, `lgchannels`, `rakutentv`, `slingtv`, `movies`, `alexa`), a menu/utility key (`homehub`, `guide`, `multikey`, `screenremote`), `googleassistant` or the microphone, `voice`, or a volume or mute key (`volume_up`, `volume_down`, `mute`).
 4. Under **Then do** (Actions), add any action you want (e.g. toggle lights, run a script, set a scene).
 
 The button is checked in a condition rather than in the trigger's **Attribute** and **To** fields: a trigger on the attribute fires only when it changes, so pressing the same button twice in a row would run the automation once.
+
+### Volume and mute keys
+
+`volume_up`, `volume_down` and `mute` are published from raw evdev key-downs forwarded by `lib/remotebuttons.js` (`onAnyKey` → `anyKeyPressed` in `tvweb.js`, Linux key codes 115, 114 and 113) through `mqttBridge.onRemoteButton`. They do not come from the remapper's `BUTTON_CODES` / `KEYS` lists, so they are always reported regardless of how the keys are mapped, and `ha.js` names them explicitly in `event_types` so Home Assistant accepts them. Only the initial press is reported: held-key evdev repeats (value `2`) are ignored by `remotebuttons.js`. They do not change the TV's own level; over Optical the TV refuses volume and mute changes itself, so the events are meant for automations controlling an external amplifier or soundbar.
 
 ---
 

@@ -1506,7 +1506,7 @@
     <div class="prot-row" id="upd-lgupdater-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="server.tvUpdater">Stop LG's updater (experimental)</div>
-        <div class="prot-desc" data-t="server.tvUpdater.desc">For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts.</div>
+        <div class="prot-desc" data-t="server.tvUpdater.desc">For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work, the TV can't be updated from USB, and Settings → Sound → Bluetooth may show an empty device list on some TVs (pairing and connecting from Glasshouse still work). The message may still appear once as the TV starts.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="upd-lgupdater" onclick="toggleTvUpdater()">&mdash;</button></div>
     </div>
@@ -4299,7 +4299,7 @@
 
     <div class="pv-g" data-t="server.experimental">Experimental features</div>
     <div class="prot-table">
-      <div class="prot-row" id="exp-tilehiding-row">
+      <div class="prot-row" id="exp-tilehiding-row" hidden>
         <div class="prot-main">
           <div class="prot-title" data-t="server.experimental.tileHiding">Home screen tile hiding</div>
           <div class="prot-desc" data-t="server.experimental.tileHiding.short">Allows hiding built-in apps from the Home screen, on the Home tab.</div>

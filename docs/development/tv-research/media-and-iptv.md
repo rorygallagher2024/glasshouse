@@ -394,8 +394,12 @@ Glasshouse IPTV app.
 - **Picture settings.** In the page the TV uses those for apps (`input:
   default`), not Live TV's (`input: dtv`).
 - **Subtitles.** `com.webos.service.utp.subtitle/getSubtitleList
-  { broadcastId }` lists the channel's. Whether `enableSubtitle` draws them over
-  a page was not tried. The element gives one unnamed audio track and no text
+  { broadcastId }` lists the channel's. On an OLED55C8 (webOS 4.4.3, cable)
+  `enableSubtitle { pipelineId }`, with the same `mediaId`, had the TV draw
+  them over the page on its graphics plane within 10 s, and `disableSubtitle
+  { pipelineId }` took them away. LG's own code picks a language with
+  `setSubtitle { broadcastId, subtitleId }` first. The id
+  `com.webos.media/getActivePipelines` gives is refused. The element gives one unnamed audio track and no text
   tracks.
 - **Channel state.** `utp.broadcast/getChannelState { broadcastId }` answers
   `videoSignalState: "good"` on a channel with a picture.

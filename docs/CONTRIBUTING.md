@@ -28,6 +28,10 @@ Glasshouse aims to make LG TVs better to use while staying fast and compatible w
 
 Even a feature that's off by default can add to package size, memory use, dashboard complexity, translation work and long-term maintenance. A well-implemented feature may still be declined to keep Glasshouse focused and maintainable.
 
+### Third-party device and manufacturer integrations
+
+Glasshouse does not accept further built-in integrations for external device manufacturers (such as additional soundbar, AVR, lighting or smart-home brands). Brand-specific protocols and cloud APIs add substantial code that cannot be tested across hardware by the maintainer. Use Home Assistant (which already maintains integrations for most devices) or an independent [add-on](development/WRITING-ADDONS.md) instead.
+
 ## Contributing add-ons to the catalog
 
 A specialist tool can often run as a separate webOS app. Glasshouse provides a local HTTP API, dashboard settings and backup support. See [Writing an add-on](development/WRITING-ADDONS.md) and the [example app](https://github.com/rorygallagher2024/glasshouse/tree/main/docs/development/example-addon). If the API is missing something, [propose a small extension](development/WRITING-ADDONS.md#asking-for-something-new) that other add-ons could use too.

@@ -120,7 +120,7 @@ It needs [watch time](metrics.md#watch-time) switched on, on the **Server** tab.
 
 ### Subtitles
 
-Choose whether TV channels show subtitles, and in which languages. Streaming apps and [internet TV](iptv/index.md) have their own.
+Choose whether TV channels show subtitles, and in which languages. [Glasshouse's player](iptv/watching.md#sound-and-subtitles) follows this until you choose there. Streaming apps and [internet TV](iptv/index.md) have their own.
 
 ![Subtitles: a switch, hard of hearing, and the first and second language](../screenshots/advanced-subtitles.png)
 
@@ -172,6 +172,7 @@ The last two can be changed only for the input on screen.
 
     * LG's own Software Update page stays on checking.
     * The TV can't be updated from a USB stick.
+    * LG's **Settings → Sound → Bluetooth** device list may appear empty on some TVs (pairing and connecting from Glasshouse still work).
     * The message may still appear once as the TV starts.
 
 ### Service menu

@@ -443,7 +443,7 @@ before its first read.
 keeps its place when the TV refreshes the readings and skips missing sensors. It also checks that
 Panel vitals (tiles) never shows one reading on two tiles, whichever sensors the TV has.
 
-`test-saver-manifests.js` reads screen saver folders, checks that brightness keeps the Bright and Dim levels at 100% and 65% with a layer between and below, the order and ids, a folder with something wrong listed with the reason, staging, the stats and audio addresses (with tokens kept to built-ins), translated names, migrating retired built-ins like Music highway, and what one added on the TV does past the screen. An installed homebrew app's screen saver is listed from its app, by either file name, with the same checks, an app without one is left out, only its QML is staged, and one whose app has gone counts as LG's.
+`test-saver-manifests.js` reads screen saver folders, checks that brightness keeps the Bright and Dim levels at 100% and 65% with a layer between and below, the order and ids, a folder with something wrong listed with the reason, staging, the stats and audio addresses (with tokens kept to built-ins), translated names, migrating retired built-ins like Music highway, what one added on the TV does past the screen, and that folder cautions are cached without retaining source text and invalidate when a file changes. An installed homebrew app's screen saver is listed from its app, by either file name, with the same checks, an app without one is left out, only its QML is staged, and one whose app has gone counts as LG's.
 
 `test-addon-events.js` feeds app and power changes to the state subscriptions and checks that only a settled selection reaches add-ons. It covers reconnects, standby, disabled controls and avoiding loops. `test-addons.js` checks package rules (`type: "web"`, local `.html` `main`, icon, no services or native code), the permission prompt, background launch parameters, revocation and removal with a simulated application manager. `test-notifications.js` checks that LG's energy-saving confirmation popup is approved only inside the window opened when Glasshouse changes the setting, and that `qmlcheck.reaches` flags JS `fetch()`.
 
@@ -486,7 +486,7 @@ compositor replacement and retrying removal after a failed check.
 The Server tab check hides the switch on an unknown build and exercises both
 directions on a simulated supported build.
 
-The Server tab check simulates pending, partial and complete debugger protection, including missing and potentially exposed listeners, and checks that Retry never requests network access.
+The Server tab check simulates pending, partial and complete debugger protection, including missing and potentially exposed listeners, and checks that Retry never requests network access. It and `test-tile-hiding-gate.js` also verify that `#exp-tilehiding-row` starts hidden, stays hidden when `allowTileHiding` is `null`, and is shown and toggled when `allowTileHiding` is boolean.
 
 The dashboard checks open the Server tab: **Ask on the TV** follows the daily check, Advanced keeps its groups, an SSH key with no comment is numbered, and About's links are there once. The compatibility report check compares the preview and copy text with the GitHub form fields, skips unknown versions and checks that a stats refresh cannot change what gets shared.
 
@@ -610,6 +610,10 @@ and that Keep the preview on, Preview in the tile and Preview sound default to
 off and save. Preview sound also rejects non-boolean values. `test-preview-mute.js` covers a
 channel's or input's preview on webOS 4: muted by the TV once it plays, and
 heard again full screen or with Preview sound on.
+
+`test-tuner-subtitles.js` covers the TV's own subtitles for a channel in
+Glasshouse's player: its list, the one the TV's settings pick, one switched on and off, and ids
+it refuses.
 
 `test-hostname.js` checks that stats include the cached local name without
 waiting for a reverse lookup. It uses real timers because stats collection
@@ -907,7 +911,11 @@ It compares the video edges with the Home screen after opening a preview
 with the clock on the left and after opening a channel with the clock
 centred and live previews off (#2104). With the guide over the player,
 it counts stream requests and video releases while browsing, returning with
-Back, selecting the current channel and tuning to another channel.
+Back, selecting the current channel and tuning to another channel. After
+tuning, Back brings the guide up over the channel, the Guide button closes
+only the guide, Back in a guide browsed since returns to the channel, and Back
+twice in a row leaves both. `test-home-iptv-lineup.js` covers the pointer, the
+programme window and **Back goes to the previous channel**.
 
 `test-home.js` also checks LG's native CEC launch contract: a receiver and a
 console on the same port select their own device IDs, a direct source selects
@@ -1129,7 +1137,7 @@ checks what the relay draws: both fields, the colours sent and the standard
 ones, the place on the screen, the PTS, a cleared screen as an empty cue, and a
 damaged set passed over.
 
-`test-home-iptv.js` checks Home's IPTV player module (`assets/home-iptv.js`): buffer depth and next-gap calculations, provider prebuffer levels and persisted per-channel cushion/format settings, sound and subtitle tracks chosen from a list with the chosen languages taken by the next stream, wiring of play, native playback, stream events, leases and stop, and that `home.html` loads `home-iptv.css` into `#iptv-look` and swaps the chosen text and accent colours into the guide and player styles.
+`test-home-iptv.js` checks Home's IPTV player module (`assets/home-iptv.js`): buffer depth and next-gap calculations, provider prebuffer levels and persisted per-channel cushion/format settings, sound and subtitle tracks chosen from a list with the chosen languages taken by the next stream, a TV channel's subtitles switched off for the guide and on channel change, wiring of play, native playback, stream events, leases and stop, and that `home.html` loads `home-iptv.css` into `#iptv-look` and swaps the chosen text and accent colours into the guide and player styles.
 
 The player test checks immediate freezing on Pause, sending the buffered
 lead, queuing Play during recorder startup and holding the old frame until
@@ -1435,7 +1443,9 @@ before closing each page, so pending stats replies cannot outlive the page.
 
 `test-remotekeys-holds.js` checks what holding a button does: which buttons can have a hold, a long press doing it once, a short press done on the way up or handed back to LG by either route, a button without a hold acting as it goes down, a setting changed while a button is down, a bar's app kept while only a hold opens it, and Reset all buttons.
 
-`test-remotekeys.js` checks that guide presses and holds carry a press ID and pass the foreground app only when it is on the return list. `test-home-iptv-seam.js` checks that duplicate launches leave the guide alone, a distinct press closes it without a playing channel, a press made over another source or an opening from a dashboard without a playing channel keeps it, and Back clears the source. `test-home.js` checks the return list, launching by app ID and the foreground handoff when the native key opens Home.
+`test-remotekeys.js` checks that guide presses and holds carry a press ID and pass the foreground app only when it is on the return list. `test-home-iptv-seam.js` checks that duplicate launches leave the guide alone, a distinct press closes it without a playing channel, a press made over another source or an opening from a dashboard without a playing channel keeps it, and Back returns to the source, except over a playing channel. `visitGuideLeft` checks in the browser that Back and the button return to the input, and from a guide opened over Home to the tile chosen before. `test-home.js` checks the return list, launching by app ID and the foreground handoff when the native key opens Home.
+
+`visitIptvAppSearch` checks the guide's search in the Glasshouse IPTV app: it shows, stays through a heartbeat and a new catalogue with Home's own search off, keeps what was found when the TV's keyboard closes, and is left for the guide as it was or for the channel found.
 
 `test-remotekeys-addons.js` checks the Open add-on choice: each installed add-on and each declared action offered, and the add-on's app not offered on its own; the filter launching the app with the action as its parameters once per press; an add-on not installed, an undeclared action or the bare app refused; and a key set to a revoked or removed add-on left to LG, read back as not set, and acting again once the add-on is back.
 

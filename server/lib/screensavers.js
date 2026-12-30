@@ -231,8 +231,12 @@ var catalogCache = null;  // { list: [entries, stock first], byId: {} }
 var stagedEntities = null;
 var stagedEntityLabels = null;
 // What qmlcheck found in each QML file, kept while the file is unchanged, as
-// the list is read each time the tab asks: path -> { stamp, wrong, src }.
+// the list is read each time the tab asks: path -> { stamp, wrong } (plus
+// cautions for single-file app savers). Source text is never retained so
+// large unused savers do not stay pinned in Node's heap.
 var qmlChecked = {};
+// Folder-level caution results for non-builtin savers: dir -> { stamp, cautions }.
+var cautionsChecked = {};
 
 // A name or description: a string, or { en: ..., es: ... } with en.
 function manifestText(v) {
@@ -390,7 +394,8 @@ function readSaver(root, name) {
   }
   // A mistake that would leave it black, in any of its QML files. What one
   // added on the TV does past the screen is noted under it, not refused.
-  var sources = [];
+  var codeFiles = [];
+  var stampParts = [];
   for (var k = 0; k < files.length; k++) {
     var rel = files[k].rel;
     var isQml = /\.qml$/i.test(rel);
@@ -398,18 +403,39 @@ function readSaver(root, name) {
     if (!isQml && !isWebCode) continue;
     var full = path.join(dir, rel);
     var stamp = files[k].size + ':' + files[k].mtime + ':' + (have || 0);
-    var seen = qmlChecked[full];
-    if (!seen || seen.stamp !== stamp) {
+    codeFiles.push({ rel: rel, full: full, isQml: isQml, stamp: stamp });
+    if (!root.builtin) stampParts.push(rel + '=' + stamp);
+  }
+  var folderStamp = '';
+  if (!root.builtin) {
+    stampParts.sort();
+    folderStamp = stampParts.join('|');
+  }
+  var cachedCautions = !root.builtin ? cautionsChecked[dir] : null;
+  var needCautions = !root.builtin && (!cachedCautions || cachedCautions.stamp !== folderStamp);
+  var sources = needCautions ? [] : null;
+  for (var ci = 0; ci < codeFiles.length; ci++) {
+    var cf = codeFiles[ci];
+    var seen = cf.isQml ? qmlChecked[cf.full] : null;
+    var needProblem = cf.isQml && (!seen || seen.stamp !== cf.stamp);
+    if (needProblem || needCautions) {
       var src;
-      try { src = fs.readFileSync(full, 'utf8'); }
+      try { src = fs.readFileSync(cf.full, 'utf8'); }
       catch (err4) { return problem(msg('srv.saver.unreadable', 'Its folder could not be read: {error}', { error: err4.message })); }
-      seen = qmlChecked[full] = { stamp: stamp, wrong: isQml ? qmlcheck.problem(src, rel, have || 0) : '', src: root.builtin ? '' : src };
+      if (needProblem) {
+        seen = qmlChecked[cf.full] = { stamp: cf.stamp, wrong: qmlcheck.problem(src, cf.rel, have || 0) };
+      }
+      if (seen && seen.wrong) return problem(seen.wrong);
+      if (needCautions) sources.push(src);
+    } else if (seen && seen.wrong) {
+      return problem(seen.wrong);
     }
-    if (seen.wrong) return problem(seen.wrong);
-    sources.push(seen.src);
   }
   if (!root.builtin) {
-    e.cautions = qmlcheck.reaches(sources.join('\n'));
+    if (needCautions) {
+      cachedCautions = cautionsChecked[dir] = { stamp: folderStamp, cautions: qmlcheck.reachesFiles(sources) };
+    }
+    e.cautions = cachedCautions.cautions.slice();
     if (e.kind === 'web') {
       var netNote = msg('srv.saver.reachNetwork', 'It reaches the network.');
       if (e.cautions.indexOf(netNote) === -1) e.cautions.unshift(netNote);
@@ -739,10 +765,11 @@ function readAppSaver(root, appId) {
     var seen = qmlChecked[full];
     if (!seen || seen.stamp !== stamp) {
       src = fs.readFileSync(full, 'utf8');
-      seen = qmlChecked[full] = { stamp: stamp, wrong: qmlcheck.problem(src, path.basename(main), have || 0), src: src };
+      var wrong = qmlcheck.problem(src, path.basename(main), have || 0);
+      seen = qmlChecked[full] = { stamp: stamp, wrong: wrong, cautions: wrong ? [] : qmlcheck.reaches(src) };
     }
     if (seen.wrong) e.problem = seen.wrong;
-    else e.cautions = qmlcheck.reaches(seen.src);
+    else e.cautions = seen.cautions.slice();
   } catch (err) {
     e.problem = msg('srv.saver.unreadable', 'Its folder could not be read: {error}', { error: err.message });
   }
@@ -793,14 +820,18 @@ function savers() { return catalogCache || scanSavers(); }
 function invalidateCatalog() {
   catalogCache = null;
   qmlChecked = {};
+  cautionsChecked = {};
 }
 
 // Validate a candidate folder outside saverRoots without mutating catalogCache.
 function validateFolder(dir, name) {
   var savedCache = qmlChecked;
+  var savedCautions = cautionsChecked;
   qmlChecked = {};
+  cautionsChecked = {};
   var e = readSaver({ dir: path.dirname(dir), builtin: false }, name);
   qmlChecked = savedCache;
+  cautionsChecked = savedCautions;
   return { ok: !e.problem, saver: e, error: e.problem || null };
 }
 
