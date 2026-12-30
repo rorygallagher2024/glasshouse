@@ -754,3 +754,21 @@ Verified on 27 December 2026:
   `com.palm.uploadd` to `blocked-services.json` blocks it.
 - `/usr/sbin/livepick` is absent; webOS 11 ships `/usr/sbin/livepick-plus`
   (`com.webos.service.livepickplus.service`, `Type=dynamic`).
+
+Verified on 30 December 2026 (same TV):
+
+- Luna `.service` files (`com.webos.service.acr`, `com.webos.service.admanager`,
+  `com.webos.service.camera2`, the voice helpers and triggers) live under
+  `/usr/share/luna-service2/services.d/`; `/usr/share/dbus-1/system-services/`
+  holds only 4 unrelated D-Bus files (including `pacrunner.service`).
+- `com.webos.service.camera2.service` is `Type=dynamic`, so masking
+  `com.webos.service.camera.service` alone does not prevent `ls-hubd` from
+  starting it on demand.
+- `/usr/bin/run-service` strips `;`-separated secondary names with
+  `cut -d';' -f1` before matching `blocked-services.json`, so entries like
+  `com.webos.service.voiceinput.preprocessor;com.webos.service.voiceinput.preprocessor.sync;`
+  are blocked by their first name.
+- Calling the six newly blocked services (`voiceinput.sound`, `.hidraw`,
+  `.preprocessor`, `.network`, `voiceclick`, `camera2`) returned
+  `errorCode: -1` ("is not running") immediately via `run-service`, with no
+  process spawned.

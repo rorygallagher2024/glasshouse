@@ -943,6 +943,16 @@ on a C2 (webOS 9.2.2), where all three answer `getDevices`. Ending LG's voice
 app (`com.webos.app.voice`), which logged `interactor/register` `ServiceDown`
 when `voiceconductor` stopped, did not help on its own.
 
+On an OLED65C45LA (webOS 11.2.0, firmware 43.21.96; verified 30 December 2026), `voiceinput.service`,
+`voiceconductor.service` and `com.webos.service.microphone.service` remain
+`Type=static` systemd units, while `com.webos.service.voiceinput.sound`,
+`.preprocessor`, `.hidraw`, `.network` and `com.webos.service.voiceclick` are
+`Type=dynamic` in `/usr/share/luna-service2/services.d/`. Two ActivityManager
+definitions start helpers independently of `voiceinput.service`:
+`activity-com.webos.service.voiceinput.hidraw.start.json` (on MRCU pairing) and
+`activity-com.webos.service.voiceclick.start.json` (when configd's
+`com.webos.service.voiceinput.supportVoiceLongDistance` is `true`).
+
 ## Magic Remote wheel on Glasshouse Home (B8, webOS 4.4.3)
 
 On an OLED65B8SLC with the pointer off, the Magic Remote sent 237

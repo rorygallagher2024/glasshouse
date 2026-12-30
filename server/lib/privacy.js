@@ -458,26 +458,36 @@ var servicesModule = null;
  * Type=dynamic, and ls-hubd runs the program the first time anything calls
  * one. com.webos.service.acr (acr2) and com.webos.service.admanager are such
  * on a CX (webOS 5.6.2) and a C5 (webOS 10.3.1), so a status query would start
- * either one again after it was stopped. Such a service is asked only while it
- * runs. Read once: the files are on the read-only rootfs.
+ * either one again after it was stopped. On webOS 11, Luna's Type=dynamic
+ * service files (acr2, admanager, voiceinput_sound) live under
+ * /usr/share/luna-service2/services.d while /usr/share/dbus-1/system-services
+ * holds only a few non-Luna D-Bus services. Such a service is asked only while
+ * it runs. Read once: the files are on the read-only rootfs.
  */
-var BUS_DIR = '/usr/share/dbus-1/system-services';
+var BUS_DIRS = [
+  '/usr/share/luna-service2/services.d',
+  '/usr/share/dbus-1/system-services',
+  '/mnt/otycabi/usr/share/luna-service2/services.d',
+  '/mnt/otncabi/usr/share/luna-service2/services.d'
+];
 var onDemand = null;
 
 function onDemandPrograms() {
   if (onDemand) return onDemand;
   onDemand = {};
-  var files = [];
-  try { files = fs.readdirSync(BUS_DIR); } catch (e) {}
-  files.forEach(function (f) {
-    if (!/\.service$/.test(f)) return;
-    var text = readTrimmed(BUS_DIR + '/' + f) || '';
-    if (!/^Type\s*=\s*dynamic\s*$/m.test(text)) return;
-    var exec = /^Exec\s*=\s*(\S+)/m.exec(text), names = /^Name\s*=\s*(.+)$/m.exec(text);
-    if (!exec || !names) return;
-    names[1].split(';').forEach(function (n) {
-      n = n.trim();
-      if (n) onDemand[n] = exec[1];
+  BUS_DIRS.forEach(function (dir) {
+    var files = [];
+    try { files = fs.readdirSync(dir); } catch (e) {}
+    files.forEach(function (f) {
+      if (!/\.service$/.test(f)) return;
+      var text = readTrimmed(dir + '/' + f) || '';
+      if (!/^Type\s*=\s*dynamic\s*$/m.test(text)) return;
+      var exec = /^Exec\s*=\s*(\S+)/m.exec(text), names = /^Name\s*=\s*(.+)$/m.exec(text);
+      if (!exec || !names) return;
+      names[1].split(';').forEach(function (n) {
+        n = n.trim();
+        if (n && !onDemand[n]) onDemand[n] = exec[1];
+      });
     });
   });
   return onDemand;
@@ -2107,7 +2117,7 @@ module.exports = {
   collectPrivacy: collectPrivacy,
   readMicSwitch: readMicSwitch,
   wouldStart: wouldStart,
-  _setBusDir: function (dir) { BUS_DIR = dir; onDemand = null; },
+  _setBusDir: function (dir) { BUS_DIRS = Array.isArray(dir) ? dir.slice() : [dir]; onDemand = null; },
   _setPs: function (fn) { psArgs = fn; },
   simpleSummary: simpleSummary,
   setConsent: setConsent,
