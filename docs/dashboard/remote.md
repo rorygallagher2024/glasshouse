@@ -117,6 +117,8 @@ On webOS 2, the Magic Remote's buttons can be changed where Glasshouse was insta
 
 Where Glasshouse ships its native key filter library (`libglasshouse-keys.so`) and **Full remote keys (webOS 11)** is switched on under **Server → Advanced → Experimental features**, webOS 11 (LG's webOS 26) supports the full Remote tab—streaming buttons, Guide, Input, Settings, channel and colour buttons, number keys, F1–F12, bars, actions (including Home Assistant press and hold when MQTT is configured), and media keys—with no compositor restart and no firmware patches. It is off by default and fails open if Glasshouse stops or hangs.
 
+With Full remote keys enabled, **Programme info** appears only for buttons the TV can pass back to LG outside Glasshouse Home and IPTV. Try **Info** or a colour button.
+
 Without that library, or while the experimental switch is off, LG allows less on webOS 11:
 
 | Button | What you can do |
