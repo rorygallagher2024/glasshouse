@@ -40,6 +40,8 @@ var soundbarChanging = false;
 /** @type {typeof import('./sonos')} */
 var sonos = require('./sonos');
 var sonosChanging = false;
+var denonVolume = require('./denonvolume');
+var denonChanging = false;
 // The Sonos part of the TV's Audio page, from the last read. A poll answers
 // with it at once and starts the next read, so a bar that is off the network
 // never holds up the TV's readings.
@@ -550,6 +552,7 @@ function handleSonos(req, res) {
     send(res, status, JSON.stringify({ ok: !reason, reason: reason || null,
       host: paired.host || '', id: paired.id || '', writable: !!config.allowControl, device: device || null }));
   }
+
   function status(target) {
     if (!target.id) return reply(200);
     sonos.status(target, function (err, device) {
@@ -589,6 +592,53 @@ function handleSonos(req, res) {
       sonosChanging = false;
       if (err) return reply(err === 'invalid' ? 400 : 502, err);
       status(target);
+    });
+  }, 512);
+}
+
+function handleDenon(req, res) {
+  function reply(status, reason) {
+    var receiver = config.denon || {};
+    send(res, status, JSON.stringify({ ok: !reason, reason: reason || null,
+      host: receiver.host || '', writable: !!config.allowControl }));
+  }
+  if (req.method === 'GET') return reply(200);
+  if (req.method !== 'POST') return reply(405, 'method');
+  if (!config.allowControl) return reply(403, 'disabled');
+  if (!hostTrusted(req)) return reply(403, 'host');
+  return readJsonBody(req, res, function (body) {
+    if (denonChanging) return reply(409, 'busy');
+    var current = config.denon || {};
+    function save(next) {
+      denonChanging = true;
+      writeSettings({ denon: next }, function (err) {
+        denonChanging = false;
+        if (err) return reply(500, 'save');
+        config.denon = next;
+        if (remoteKeysModule) remoteKeysModule.soundSystemChanged();
+        reply(200);
+      });
+    }
+    if (body && body.action === 'forget') return save(null);
+    if (!body || body.action !== 'connect') return reply(400, 'invalid');
+    denonChanging = true;
+    var host = typeof body.host === 'string' ? body.host.trim() : '';
+    if (!denonVolume.validHost(host)) {
+      denonChanging = false;
+      return reply(400, 'address');
+    }
+    denonVolume.identify(host, function (err) {
+      if (err) {
+        denonChanging = false;
+        console.error('denonvolume: ' + host + ' returned ' + err);
+        return reply(err === 'address' || err === 'invalid' ? 400 : 502, err);
+      }
+      if (current.host === host) {
+        denonChanging = false;
+        return reply(200);
+      }
+      denonChanging = false;
+      save({ host: host });
     });
   }, 512);
 }
@@ -2504,6 +2554,7 @@ function init(opts) {
     haEntityModule: haEntityModule,
     haVoiceModule: haVoiceModule,
     handleSonos: handleSonos,
+    handleDenon: handleDenon,
     handleSoundbar: handleSoundbar,
     handleUpload: handleUpload,
     historyModule: historyModule,

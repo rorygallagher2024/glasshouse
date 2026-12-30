@@ -2,8 +2,8 @@
  * lib/speakerbar.js - an ARC receiver's volume drawn as the TV's volume bar
  *
  * While the setting is on (the Audio tab, kept by lib/remotekeys.js), the
- * receiver's levels come from a paired Sonos while it answers, LG's CEC log or
- * the Linux monitor, in that order. The levels are handed
+ * receiver's levels come from a paired Sonos while it answers, a configured
+ * Denon receiver, LG's CEC log or the Linux monitor, in that order. The levels are handed
  * to the remote key filter's bar (lib/levelbar.js), only while the TV's sound
  * goes out over ARC or eARC: optical, Bluetooth and the like are exterior to
  * LG's volume bar too, but no CEC report is theirs. The sound output is
@@ -27,6 +27,7 @@ var SONOS_CEC_STEP = 2;
 
 var cecVolumeLib = null;  // lib/cecvolume.js
 var sonosVolumeLib = null; // lib/sonosvolume.js
+var denonVolumeLib = null; // lib/denonvolume.js
 /** @type {typeof import('./cecdevice')} */
 var device = null;
 var source = null;        // the one of them the levels come from while running
@@ -64,9 +65,11 @@ function sonosReady() {
   return !!sonosVolumeLib && !!sonosVolumeLib.target() && !sonosVolumeLib.isQuiet();
 }
 
-// A Sonos while it answers, as only it can be stepped by one. One that does not is waited for where there is no log.
+// A Sonos while it answers, as only it can be stepped by one. A configured
+// receiver is a fallback for TVs whose CEC volume source is missing.
 function pickSource() {
   if (sonosReady()) return sonosVolumeLib;
+  if (denonVolumeLib && denonVolumeLib.target()) return denonVolumeLib;
   if (cecVolumeLib.hasLog && cecVolumeLib.hasLog()) return cecVolumeLib;
   if (sonosVolumeLib && sonosVolumeLib.target()) return sonosVolumeLib;
   // With neither source available, the log reader waits for the file.
@@ -151,7 +154,7 @@ function setArc(now) {
   if (!now) lastLevel = -1;
   if (was === now) return;
   // A monitor session only follows the current ARC output.
-  if (running && source && (source === sonosVolumeLib || source === device)) {
+  if (running && source && (source === sonosVolumeLib || source === denonVolumeLib || source === device)) {
     if (now) followSource();
     else source.stop();
   }
@@ -162,6 +165,7 @@ function powerChanged(raw) {
   var state = names.powerState(raw);
   var on = state.systemOn && state !== names.POWER_STATES.prepared;
   if (sonosVolumeLib) sonosVolumeLib.powerChanged(on);
+  if (denonVolumeLib) denonVolumeLib.powerChanged(on);
   if (powered === on) return;
   powered = on;
   if (!running || !arc || !device || source !== device) return;
@@ -180,6 +184,7 @@ function outputMessage(r) {
 
 /*
  * opts.cecVolume: lib/cecvolume.js, opts.sonosVolume: lib/sonosvolume.js,
+ * opts.denonVolume: lib/denonvolume.js,
  * where there is one, opts.subscription: luna.Subscription,
  * opts.setLevel(level, muted, quiet, sonos): hands a level (-1 to clear) to the filter's bar,
  * quiet not to draw it yet, sonos that a Sonos gave it,
@@ -198,6 +203,7 @@ function init(opts) {
   powered = false;
   cecVolumeLib = opts.cecVolume || null;
   sonosVolumeLib = opts.sonosVolume || null;
+  denonVolumeLib = opts.denonVolume || null;
   device = opts.device || null;
   SubscriptionCtor = opts.subscription || null;
   setLevelFn = typeof opts.setLevel === 'function' ? opts.setLevel : function () {};
@@ -212,7 +218,9 @@ function init(opts) {
 // Starts or stops following, as the setting is. Called at start and at each switch.
 function refresh() {
   if (enabledFn()) {
-    if (running && (pickSource() !== source || (source === sonosVolumeLib && sonosVolumeLib.targetChanged()))) {
+    if (running && (pickSource() !== source ||
+      (source === sonosVolumeLib && sonosVolumeLib.targetChanged()) ||
+      (source === denonVolumeLib && denonVolumeLib.targetChanged()))) {
       stopSource();
       clearLevel();
       startSource();

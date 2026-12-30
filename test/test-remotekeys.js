@@ -2146,6 +2146,34 @@ step(function (next) {
 step(function (next) {
   freshTv();
   bar.allowed = true;
+  var host = '';
+  var view = path.join(dir, 'DenonStarfishVolume.qml');
+  fs.writeFileSync(view, 'text: LS.audioService.volume');
+  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
+    cecLog: function () { return false; }, denonHost: function () { return host; }, starfishVolume: view,
+    inputBarAllowed: function () { return bar.allowed; },
+    inputBarApp: function (action, cb) { process.nextTick(function () { cb({ ok: true }); }); },
+    onInputBarKey: function () {} });
+  rk.getVolumeSettings(guard(function (before) {
+    assert.strictEqual(before.denonVolumeOffered, true, 'the fallback is offered where no source is present');
+    assert.strictEqual(before.speakerBarOffered, false, 'not the display before a receiver is connected');
+    host = 'Denon-AVR-S750H.local';
+    rk.getVolumeSettings(guard(function (configured) {
+      assert.strictEqual(configured.denonVolumeHost, host);
+      assert.strictEqual(configured.speakerBarOffered, true);
+      rk.setSpeakerVolumeBar(true, guard(function (on) {
+        assert.ok(on.ok, on.error);
+        fs.unlinkSync(view);
+        console.log('  ✓ a Denon receiver address is offered only without another source and makes its volume display available');
+        next();
+      }));
+    }));
+  }));
+});
+
+step(function (next) {
+  freshTv();
+  bar.allowed = true;
   var paired = true, told = [];
   var view = path.join(dir, 'SonosStarfishVolume.qml');
   fs.writeFileSync(view, 'text: LS.audioService.volume');

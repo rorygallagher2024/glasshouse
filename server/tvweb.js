@@ -87,6 +87,7 @@ var cecVolume = require('./lib/cecvolume');
 var cecDevice = require('./lib/cecdevice');
 var speakerBar = require('./lib/speakerbar');
 var sonosVolume = require('./lib/sonosvolume');
+var denonVolume = require('./lib/denonvolume');
 var volumeOverlay = require('./lib/volumeoverlay');
 var inputBar = require('./lib/inputbar');
 var askQuestion = require('./lib/ask');
@@ -837,6 +838,9 @@ function detectRemotes(cb) {
 function pairedSonos() {
   return CONFIG.sonos && CONFIG.sonos.id ? CONFIG.sonos : null;
 }
+function pairedDenon() {
+  return CONFIG.denon && denonVolume.validHost(CONFIG.denon.host) ? CONFIG.denon : null;
+}
 // Set up screenshot settings before the remote keys start following them.
 screenshots.init({
   dashboardToken: !!CONFIG.token,
@@ -851,7 +855,7 @@ screenshots.init({
 });
 cecDevice.init({ changed: function () { remoteKeys.soundSystemChanged(); } });
 function onWebos2() { return /^2\./.test(String(telemetry.detectWebosVersion() || '')); }
-remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativeKeyFilter === true; }, cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, sonosPaired: function () { return !!pairedSonos(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
+remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativeKeyFilter === true; }, cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, sonosPaired: function () { return !!pairedSonos(); }, denonHost: function () { var target = pairedDenon(); return target ? target.host : ''; }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   // Whether the picture is HDR, for Glasshouse's volume looks to be dimmed.
   readPicture: telemetry.getPictureEngineInfo,
   // The Appearance tab's colour, for the volume and Brightness displays.
@@ -957,7 +961,8 @@ var relayTakesVolume = parseInt(String(telemetry.detectWebosVersion() || ''), 10
 var sonosEvents = require('./lib/sonosevents');
 sonosEvents.init({ config: CONFIG });
 sonosVolume.init({ sonos: require('./lib/sonos'), subscription: lunaTransport.Subscription, target: pairedSonos, events: sonosEvents });
-speakerBar.init({ device: cecDevice, cecVolume: cecVolume, sonosVolume: sonosVolume, subscription: lunaTransport.Subscription,
+denonVolume.init({ subscription: lunaTransport.Subscription, target: pairedDenon });
+speakerBar.init({ device: cecDevice, cecVolume: cecVolume, sonosVolume: sonosVolume, denonVolume: denonVolume, subscription: lunaTransport.Subscription,
   setLevel: function (level, muted, quiet, sonos) {
     remoteKeys.setSpeakerVolume(level, null, muted, quiet);
     homerelay.wantVolume(relayTakesVolume && speakerBar.sonosActive());

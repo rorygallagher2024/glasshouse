@@ -178,6 +178,20 @@ function renderAudioVolume(d) {
         toggle(title, d.volumeHdrDim !== false, 'saveAudioVolume({ volumeHdrDim: this.dataset.on !== \'1\' }, this)'));
     }
   }
+  if (d.denonVolumeOffered) {
+    const title = t('apps.remoteKeys.denonVolume', 'Denon receiver volume');
+    const connected = !!d.denonVolumeHost;
+    rows += row(title,
+        t('apps.remoteKeys.denonVolumeDesc', 'This TV does not expose the HDMI ARC volume level. Connect a Denon receiver on the local network to read its main-zone volume instead.'),
+        `<span class="audio-denon-volume"><input id="audio-denon-volume-host" type="text" maxlength="253"
+          autocomplete="off" value="${esc(d.denonVolumeHost || '')}" placeholder="Denon-AVR-S750H.local" ${d.writable ? '' : 'disabled'}
+          aria-label="${esc(t('apps.remoteKeys.denonVolumeAddress', 'Receiver IP address or hostname'))}">
+          <button type="button" class="pill good" ${d.writable ? '' : 'disabled'}
+            onclick="saveDenonVolume(q('audio-denon-volume-host').value.trim(), false)">${esc(t('audio.bt.connect', 'Connect'))}</button>
+          ${connected ? `<button type="button" class="pill bad" ${d.writable ? '' : 'disabled'}
+            onclick="saveDenonVolume('', true)">${esc(t('audio.bt.remove', 'Remove'))}</button>` : ''}</span>`,
+        'audio-denon-volume-host');
+  }
   // A receiver's or soundbar's volume over HDMI ARC as the TV's volume bar, where the filter's bar can draw it.
   if (d.speakerBarOffered) {
     const title = t('apps.remoteKeys.speakerBar', 'Show the sound system\'s volume');
@@ -225,6 +239,32 @@ async function saveAudioVolume(body, control) {
   }
   if (error) alert(t('apps.remoteKeys.failed', 'Could not change it: {error}', { error }));
   await loadAudioVolume();
+}
+
+async function saveDenonVolume(host, forget) {
+  try {
+    const res = await fetch(api('/api/audio/denon'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: forget ? 'forget' : 'connect', host })
+    });
+    const result = await res.json();
+    if (!res.ok || !result.ok) {
+      const reason = result && result.reason === 'address'
+        ? t('apps.remoteKeys.denonVolumeBadAddress', 'Enter a local IP address or hostname without a port.')
+        : result && result.reason === 'host'
+          ? t('apps.remoteKeys.denonVolumeHost', 'Open Glasshouse by its IP address or a trusted local hostname.')
+        : result && result.reason === 'invalid'
+          ? t('apps.remoteKeys.denonVolumeInvalid', 'The receiver answered, but its status did not contain a valid main-zone volume.')
+          : result && result.reason === 'disabled'
+            ? t('apps.remoteKeys.denonVolumeDisabled', 'TV controls are disabled in the Server settings.')
+            : t('apps.remoteKeys.denonVolumeFailed', 'The TV could not connect to the receiver on local port 8080. Try its IP address.');
+      throw new Error(reason);
+    }
+    await loadAudioVolume();
+  } catch (e) {
+    alert(t('apps.remoteKeys.failed', 'Could not change it: {error}', { error: e.message }));
+  }
 }
 
 async function saveAudioMuteDim(btn) {

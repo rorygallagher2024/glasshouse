@@ -29,6 +29,7 @@ var fromTV = null;
 /** @type {typeof import('./game') | null} */
 var gameModule = null;
 var getSonosLast = null;
+var handleDenon = null;
 var handleSonos = null;
 var handleSoundbar = null;
 /** @type {typeof import('./home') | null} */
@@ -96,6 +97,7 @@ function init(ctx) {
   if (ctx.fromTV !== undefined) fromTV = ctx.fromTV;
   if (ctx.gameModule !== undefined) gameModule = ctx.gameModule;
   if (ctx.getSonosLast !== undefined) getSonosLast = ctx.getSonosLast;
+  if (ctx.handleDenon !== undefined) handleDenon = ctx.handleDenon;
   if (ctx.handleSonos !== undefined) handleSonos = ctx.handleSonos;
   if (ctx.handleSoundbar !== undefined) handleSoundbar = ctx.handleSoundbar;
   if (ctx.homeModule !== undefined) homeModule = ctx.homeModule;
@@ -149,6 +151,7 @@ function preferredOutputChoices(ids, rows, current) {
 
 function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
   if (pathname === '/api/audio/sonos') return handleSonos(req, res);
+  if (pathname === '/api/audio/denon') return handleDenon(req, res);
   if (pathname === '/api/audio/soundbar') return handleSoundbar(req, res);
   if (pathname === '/api/audio/soundbar/events') return soundbarEvents(req, res);
 

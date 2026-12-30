@@ -632,6 +632,8 @@ var signalInfoFn = function () { return false; };
 var cecLogFn = function () { return true; };
 // Whether a Sonos is paired, which gives its own level where there is no log (lib/sonosvolume).
 var sonosPairedFn = function () { return false; };
+// A Denon receiver configured as a fallback for TVs without a volume source.
+var denonHostFn = function () { return ''; };
 // Whether the Linux CEC monitor works, which reads the level where there is neither (lib/cecdevice).
 var cecMonitorFn = function () { return false; };
 var haVoiceChangedFn = function (on) { return on; }; // told whether a key is set to Home Assistant voice, after each save
@@ -764,6 +766,7 @@ function init(opts) {
   signalInfoFn = typeof opts.signalInfo === 'function' ? opts.signalInfo : function () { return signalInfoSupported(); };
   cecLogFn = typeof opts.cecLog === 'function' ? opts.cecLog : function () { return true; };
   sonosPairedFn = typeof opts.sonosPaired === 'function' ? opts.sonosPaired : function () { return false; };
+  denonHostFn = typeof opts.denonHost === 'function' ? opts.denonHost : function () { return ''; };
   cecMonitorFn = typeof opts.cecMonitor === 'function' ? opts.cecMonitor : function () { return false; };
   haVoiceChangedFn = typeof opts.haVoiceChanged === 'function' ? opts.haVoiceChanged : function (on) { return on; };
   starfishVolume = opts.starfishVolume || STARFISH_VOLUME;
@@ -1325,7 +1328,8 @@ function readStoredSpeakerBar() {
  * so that is checked for.
  */
 function speakerBarOffered() {
-  return barAvailable() && (cecLogFn() || ((sonosPairedFn() || cecMonitorFn()) && volumeViewFound()));
+  return barAvailable() && (cecLogFn() ||
+    ((sonosPairedFn() || cecMonitorFn() || !!denonHostFn()) && volumeViewFound()));
 }
 
 // On, and where the filter's bar can draw it (the filter in the compositor, not webOS 11's native filters).
@@ -1336,7 +1340,13 @@ function speakerBarOn() {
 // Where webOS 11's native filters leave that bar nowhere to be drawn, the
 // bar's app draws the level in an overlay instead (lib/volumeoverlay.js).
 function speakerOverlayOffered() {
-  return nativeFilters === true && !!barAppFn && (cecLogFn() || sonosPairedFn() || cecMonitorFn());
+  return nativeFilters === true && !!barAppFn &&
+    (cecLogFn() || sonosPairedFn() || cecMonitorFn() || !!denonHostFn());
+}
+
+function denonVolumeOffered(keys, native) {
+  if (!keys || cecLogFn() || sonosPairedFn() || cecMonitorFn()) return false;
+  return native ? nativeFilters === true && !!barAppFn : barAvailable() && volumeViewFound();
 }
 
 function speakerOverlayOn() {
@@ -4958,6 +4968,8 @@ function getVolumeSettings(cb) {
       speakerBarOffered: !!keys && (native ? speakerOverlayOffered() : speakerBarOffered()),
       // Drawn in an overlay of its own (webOS 11) rather than in the TV's volume bar.
       speakerBarOverlay: native && speakerOverlayOffered(),
+      denonVolumeHost: denonHostFn(),
+      denonVolumeOffered: denonVolumeOffered(keys, native),
       overlayStyle: speakerOverlayStyle(),
       overlayStyleOffered: !!keys && native && speakerOverlayOffered(),
       // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for.

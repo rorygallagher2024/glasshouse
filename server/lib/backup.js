@@ -65,6 +65,7 @@ var GLASSHOUSE = {
   inputs: { closeBanner: isBool, hideBanner: isBool },
   screenTime: screentime.VALID,
   idlePowerOff: idlePowerOff.VALID,
+  denon: { host: isString },
   prometheus: { enabled: isBool },
   update: { check: isBool, askOnTv: isBool },
   screenshots: { maxMiB: function (v) { return typeof v === 'number' && v > 0 && isFinite(v * 1024 * 1024); } }
