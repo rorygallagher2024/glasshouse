@@ -32,32 +32,33 @@ barPress.init({
 
 function after(ms, fn) { setTimeout(fn, ms); }
 
-// 0. A bar the TV keeps closing unused is left longer each time before it is loaded again.
+// A real press clears only its own app's wait, including an unnumbered
+// activation of the Input bar's shared overlay.
 (function () {
+  var running = require('../server/lib/running');
+  var clock = require('./fake-clock');
   var home = 'com.tvweb.homebar', input = 'com.tvweb.inputbar';
-  function dropped() { barPress.loaded(home); return barPress.reloadAfter(home, 1200); }
-  assert.deepEqual([dropped(), dropped(), dropped(), dropped(), dropped(), dropped()], [1200, 5000, 10000, 20000, 30000, 30000]);
-  assert.strictEqual(barPress.reloadAfter(input, 300), 30000, 'the input bar waits as long as the others');
-  assert.strictEqual(barPress.reloadAfter('com.tvweb.habar', 1200), 1200, 'one that was not dropped does not wait');
-
-  // Opened since it loaded: closing it is not the TV dropping it.
-  barPress.loaded(home);
+  [home, input].forEach(function (app) {
+    assert.strictEqual(running.beginPreload(app), 0);
+    assert.strictEqual(running.reloadAfter(app, 300), 300);
+    assert.strictEqual(running.beginPreload(app), 0);
+    assert.strictEqual(running.reloadAfter(app, 300), 5000);
+  });
+  barPress.pressed(home, 1);
   barPress.seen(home, 1);
   barPress.closed(home, 1);
-  assert.strictEqual(barPress.reloadAfter(home, 1200), 1200);
-  assert.strictEqual(barPress.reloadAfter(input, 300), 300);
-  assert.deepEqual([dropped(), dropped()], [1200, 5000], 'counted from the start again');
-
-  // The TV switched on, or a key set to it: counted afresh.
-  barPress.fresh(home);
-  assert.deepEqual([dropped(), dropped()], [1200, 5000]);
-
-  // A press on any bar ends the wait for all of them.
-  barPress.pressed('com.tvweb.habar', 1);
-  barPress.seen('com.tvweb.habar', 1);
-  barPress.closed('com.tvweb.habar', 1);
-  assert.strictEqual(barPress.reloadAfter(input, 300), 300);
-  console.log('  ✓ a bar the TV keeps closing unused waits longer each time, until one is used');
+  assert.strictEqual(running.beginPreload(home), 0);
+  assert.strictEqual(running.beginPreload(input), 5000);
+  clock.block(5000);
+  assert.strictEqual(running.beginPreload(input), 0);
+  barPress.seen(input, 0);
+  assert.strictEqual(running.reloadAfter(input, 300), 300);
+  assert.strictEqual(barPress.waiting(input), null);
+  assert.strictEqual(running.reloadAfter(home, 700), 700);
+  assert.strictEqual(running.beginPreload(home), 0);
+  clock.block(60000);
+  assert.strictEqual(running.reloadAfter(home, 700), 700, 'a stable preload ends the streak');
+  running.reset();
 })();
 
 // 0b. Preloads wait while another bar is opening or settling on screen.

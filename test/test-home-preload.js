@@ -3,6 +3,7 @@
  * Tests preloading of Glasshouse Home's standalone app (com.tvweb.home) on
  * webOS 2-6 and webOS 7/10 TVs that run Home as its own app (#1698).
  */
+require('./fake-clock').install();
 var assert = require('assert');
 var fs = require('fs');
 var os = require('os');
@@ -209,8 +210,7 @@ home.start(function () {
             assert.ok(homeHtml.indexOf('if (detail.preload) return;') !== -1, 'home.html ignores preload relaunch');
             console.log('  ✓ home-app/index.html forwards preload=1 and home.html stays idle until shown');
 
-            rmrf(tmp);
-            console.log('test-home-preload.js passed');
+            playback();
           }, 60);
         });
       }, 60);
@@ -218,3 +218,54 @@ home.start(function () {
     });
   });
 });
+
+// A B7 (#3034): successful background launches repeatedly disappear during
+// playback. Drive the real timers on a fake clock, including the 10 min cap.
+function playback() {
+  runningApps.reset();
+  subs = [];
+  launched = [];
+  stateListeners = [];
+  var app = 'com.tvweb.home';
+  function front(id) {
+    stateListeners.forEach(function (fn) { fn({ group: 'application', key: 'app_id', value: id }); });
+  }
+  var delays = [1200, 1200, 5000, 30000, 120000, 600000, 600000, 1200];
+  var start, guard;
+  function launch(uri, params, cb) {
+    if (uri !== 'com.webos.applicationManager/launch') return luna(uri, params, cb);
+    assert.strictEqual(params.id, app);
+    assert.strictEqual(params.preload, 'full');
+    assert.strictEqual(Date.now() - start, delays.shift());
+    cb({ returnValue: true });
+    emitRunning(['netflix', app]);
+    if (!delays.length) {
+      clearTimeout(guard);
+      rmrf(tmp);
+      console.log('test-home-preload.js passed');
+      return;
+    }
+    if (delays.length === 1) {
+      // Home used normally: the next close should preload at the usual speed.
+      front(app);
+      front('netflix');
+    }
+    setTimeout(disappear, 25000);
+  }
+  function disappear() {
+    start = Date.now();
+    emitRunning(['netflix']);
+    emitRunning(['netflix']);
+  }
+  home.init({
+    stateDir: tmp, webosVersion: '3.9.0', readsHomeKey: function () { return true; },
+    luna: launch, liveState: liveState, Subscription: FakeSub,
+    install: function (action, cb) { cb({ ok: true }); }
+  });
+  emitPower(true);
+  home.start(function () {
+    front('netflix');
+    guard = setTimeout(function () { assert.fail('preload probes must resume'); }, 1800000);
+    disappear();
+  });
+}
