@@ -89,6 +89,14 @@ The TV looking up every address on the home network, which a network-wide ad blo
 
 ## Network
 
+### VPN for apps
+
+`lib/appvpn.js` asks [GlassTunnel](https://github.com/Nougat00/GlassTunnel), a separate app, over its Luna service: `status` for its profiles and which app uses which, `assign` to change that, `prepare` before Glasshouse Home opens an app that has a VPN, and `upload` for the address of its page that takes `.conf` files. That address must be `http://` or `https://`, with no spaces or control characters: `lib/appvpn.js` checks it, and the dashboard again before it opens it. GlassTunnel holds the profiles, their keys, the choices and the tunnels, and follows the app on screen itself. Glasshouse stores nothing and runs none of its programs. Errors come from GlassTunnel in the dashboard's language.
+
+The TV app has its own lists for it (`vpnRows` in `dashboard.html`), read again every three seconds while one is open. It shows the address for adding files as a code to scan, without Glasshouse's token.
+
+An app opened from Glasshouse Home waits up to 1.5 seconds for its VPN's server to answer. Which apps have one is remembered from GlassTunnel's last answer, so opening any other app asks nothing.
+
 ### DNS app configuration
 
 An app LG runs in a sandbox of its own, such as YouTube, can look names up with DNS servers of its own: 1.1.1.1, say, or a Pi-hole on the home network, while everything else on the TV keeps using the TV's. **Change** takes up to three IPv4 or IPv6 addresses, separated by commas or spaces, and **Use the TV's DNS** puts the app back; an app without its own shows **Using TV's DNS**.

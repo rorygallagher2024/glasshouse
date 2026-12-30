@@ -105,6 +105,12 @@ Every request then needs it, as `?k=something-long` or an `Authorization: Bearer
 
 **To only watch the TV**, such as from Prometheus, use a **Read-only token**. It can't change anything, and leaves out the TV's network details. Open the dashboard with your token, and create one on the **Server** tab under **Advanced**. With a password instead of a token, add `"readToken"` to `config.json`, with at least 16 characters.
 
+## Screenshot access
+
+A dashboard password alone does not unlock [screenshots](dashboard/tools.md#screenshots). Approve only requests you started, and check the code on both screens. Approval covers existing and future images for the chosen period. Use the shorter option on a shared computer.
+
+Revoking access on the TV stops future reads by approved browsers. It cannot recall images already loaded or downloaded. A dashboard token still works separately.
+
 ## Close it further
 
 | Setting in `config.json` | On your network | On the TV | Home Assistant |

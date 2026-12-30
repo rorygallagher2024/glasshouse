@@ -77,6 +77,17 @@ You don't need to change anything here for everyday use.
 
 * **Dashboard port:** change it from 8080 if another app needs that port, as Stremio does.
 * **Set the clock from a time server:** use [a time server](../ntp.md) on your own network.
+* **Internet connection:** choose how webOS checks whether the TV is online when your router blocks internet access or LG's servers.
+
+| Choice | What it does |
+| :-- | :-- |
+| **LG check** | Leaves it to LG |
+| **Custom check** | Checks a website you choose. That site sees your public IP address. |
+| **Simulate internet access** | Tells apps the TV is online. It doesn't give them internet access. |
+
+The last two still need your router to answer DNS for `lgtvonline.lge.com`. Some TVs, such as a C2 on webOS 9.2.2, normally only check DNS without sending a web request, so the dashboard notes this and keeps simulation standing by.
+
+* **DNS servers:** choose **Automatic** (your router's DNS servers) or **Custom** (up to three IPv4 or IPv6 addresses, with quick-fill buttons for Cloudflare, Quad9 and Google) for the whole TV. Per-app DNS on the [Apps tab](apps.md) still overrides this for individual apps.
 
 ### Touchpad
 

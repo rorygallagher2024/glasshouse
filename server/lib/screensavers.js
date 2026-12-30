@@ -1534,7 +1534,7 @@ function pointerUsed() {
   if (!lunaFn) return;
   if (previewSession && previewSession.shown) return closePreview(function () {});
   if (launchedDirectly) return keyPressed();
-  if (!wasInScreenSaver || stagedScreensaver() === 'stock') return;
+  if (!wasInScreenSaver || (stagedScreensaver() === 'stock' && !fallbackSession)) return;
   endFromPowerState('the pointer');
 }
 
@@ -2750,9 +2750,7 @@ function stripHtmlComments(src) {
 function fallbackAliveUrl(token) {
   if (configObj && configObj.web && configObj.web.enabled === false) return '';
   var port = (configObj && configObj.port) || 8080;
-  var authToken = configObj && configObj.token;
-  return 'http://127.0.0.1:' + port + '/api/screensaver/fallback-alive?id=' + encodeURIComponent(token) +
-    (authToken ? '&k=' + encodeURIComponent(authToken) : '');
+  return 'http://127.0.0.1:' + port + '/api/screensaver/fallback-alive?id=' + encodeURIComponent(token);
 }
 
 function fallbackAlive(id) {
@@ -2781,15 +2779,27 @@ function buildFallbackWrapperQml(aliveUrl) {
     '    property int misses: 0',
     '    property var activeXhr: null',
     '',
+    '    Timer {',
+    '        id: quitTimer',
+    '        interval: 0',
+    '        repeat: false',
+    '        onTriggered: Qt.quit()',
+    '    }',
+    '',
+    '    function quitNow() {',
+    '        Qt.quit();',
+    '        quitTimer.start();',
+    '    }',
+    '',
     '    function finishLoad() {',
     '        if (!component || component.status === Component.Loading) return;',
     '        if (component.status === Component.Ready) saver = component.createObject(null);',
-    '        if (!saver) Qt.quit();',
+    '        if (!saver) quitNow();',
     '    }',
     '',
     '    function recordMiss() {',
     '        misses++;',
-    '        if (misses >= 4) Qt.quit();',
+    '        if (misses >= 4) quitNow();',
     '    }',
     '',
     '    Timer {',
@@ -2820,7 +2830,7 @@ function buildFallbackWrapperQml(aliveUrl) {
     '                if (x.status === 200) {',
     '                    var d = null;',
     '                    try { d = JSON.parse(x.responseText); } catch (e) {}',
-    '                    if (d && d.active === false) Qt.quit();',
+    '                    if (d && d.active === false) guard.quitNow();',
     '                    else if (d && d.active === true) guard.misses = 0;',
     '                    else guard.recordMiss();',
     '                } else {',
@@ -2948,6 +2958,7 @@ function writeFallbackPid(pid) {
 }
 
 function clearOldFallback() {
+  if (fallbackSession) return;
   var raw = readTrimmed(fallbackPidFile);
   if (/^\d+$/.test(raw)) {
     var pid = parseInt(raw, 10);

@@ -71,6 +71,8 @@ The browser checks include the [Privacy overview](details/testing.md#privacy-ove
 
 The Server tab browser check also exercises both states of the optional fullscreen transition on a simulated TV. It checks the compatibility report locally without opening GitHub.
 
+Run `node scripts/gen-remote-keys-doc.js --check` to verify the [remote key table](remote-keys.md), including the MR18 restriction on STB Power.
+
 The [Remote diagram check](details/testing.md#remote-diagram) checks the handset shapes and generic fallback, changes a mapping and checks the same button in the list.
 
 ## Writing a test
@@ -158,22 +160,28 @@ Install `ziglang==0.14.1` with pip and run `npm ci` before `python3 scripts/buil
 `bin/homerelay` and `bin/libglasshouse-keys.so` are committed in `server/bin/`, so `deploy.sh`, updates from the dashboard and the package include them. After a change in `native/homerelay/` or `native/tvbuild.py`, run `python3 native/homerelay/build.py`; after a change in `native/keyfilter/`, run `python3 native/keyfilter/build.py`. Commit the results. CI fails when either committed binary differs from its source.
 
 Terser removes comments
-and extra spaces from the package's `server/lib/*.js` and escapes non-ASCII
-characters so the TV can keep the source in less memory. The build checks
-that the result is ES5. It keeps function names and leaves the version line
-in `tvweb.js` intact. To look up a stack trace from a TV, use the source maps
-for its version: `server-maps-v<version>.tar.gz` on the release, or
-`dist/server-maps/` after building the same revision. They stay off the TV.
-To try the same formatting over SSH, run
-`GLASSHOUSE_COMPACT=1 server/deploy.sh <tv-ip>` after `npm ci`. A normal
-deployment or source update puts the original files back.
+and extra spaces from the package's `tvweb.js` (keeping `TVWEB_VERSION` on
+line 1 via `format.preamble` so source maps stay aligned) and `lib/*.js`,
+escapes non-ASCII characters so the TV can keep the source in less memory, and
+compacts `assets/i18n/*.json` by replacing `"from"` strings with `"h"` hashes.
+The build checks that the result is ES5 and keeps function names. To look up a
+stack trace from a TV, use the source maps for its version:
+`server-maps-v<version>.tar.gz` on the release, or `dist/server-maps/` after
+building the same revision. They stay off the TV. Releases also attach
+`glasshouse-server-<version>.tar.gz` and `glasshouse-server-<version>.json` so
+non-Homebrew-Channel self-updates install the compacted server bundle and fall
+back to the source tarball if missing or mismatched. To try the same formatting
+over SSH, run `server/deploy.sh --compact <tv-ip>` (or
+`GLASSHOUSE_COMPACT=1 server/deploy.sh <tv-ip>`) after `npm ci`. A normal
+deployment puts the original files back.
 
 Publishing a release runs [`homebrew-channel.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/homebrew-channel.yml), which checks
 that the tag matches `TVWEB_VERSION`, verifies the release notes have a plain
 summary above `## Details`, builds the `.ipk` in a read-only job, and then in a
 separate publish job generates GitHub build provenance attestations, attaches
-the package, its source maps and the Homebrew Channel manifest to the release,
-and records the package's sha256 in the manifest.
+the package, the compacted server bundle and its manifest, its source maps and
+the Homebrew Channel manifest to the release, and records the package's sha256
+in the manifest.
 
 A release's notes open with a short summary for people using Glasshouse, one
 to three plain lines, then a `## Details` heading with the full notes and their

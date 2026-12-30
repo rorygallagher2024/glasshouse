@@ -24,6 +24,9 @@ function reset() {
       { type: 'title', titleText: '', onClick: { targetAppId: 'netflix', contentId: '' } },
       card('netflix', 'm=1', '  Lupin  '),
       card('netflix', 'm=2', 'Perfeito!', { image: { url: 'javascript:alert(1)' } }),
+      card('netflix', 'm=3', 'High Res', { image_4k: { url: 'https://img.example/m=3_4k.jpg', width: 960, height: 540 } }),
+      card('netflix', 'm=4', 'Bad 4K', { image_4k: { url: 'javascript:alert(2)' } }),
+      card('netflix', 'm=5', '4K only', { image: null, image_4k: { url: 'https://img.example/m=5_4k.jpg', width: 960, height: 540 } }),
       card('netflix', 'm=1', 'Lupin again'),
       card('netflix', '', 'No content id')
     ] },
@@ -49,11 +52,14 @@ var steps = [
     reset();
     recommended.cards(function (list) {
       var netflix = list.filter(function (c) { return c.app === 'netflix'; });
-      assert.equal(netflix.length, 2, 'headings, repeats and cards without a content id are left out');
+      assert.equal(netflix.length, 5, 'headings, repeats and cards without a content id are left out');
       assert.equal(netflix[0].title, 'Lupin');
       assert.equal(netflix[0].category, 'Top picks');
       assert.equal(netflix[0].image, 'https://img.example/m=1.jpg');
       assert.equal(netflix[1].image, null, 'only an http(s) picture is passed on');
+      assert.equal(netflix[2].image, 'https://img.example/m=3.jpg', 'image is preferred when both sizes are valid');
+      assert.equal(netflix[3].image, 'https://img.example/m=4.jpg', 'invalid image_4k falls back to image');
+      assert.equal(netflix[4].image, 'https://img.example/m=5_4k.jpg', 'image_4k is used when image is missing');
       assert.equal(netflix[0].contentId, undefined, 'the launch parameter stays on the server');
       assert.equal(list.filter(function (c) { return c.app === 'youtube.leanback.v4'; }).length, 12, 'at most 12 an app');
       recommended.cards(function (again) {

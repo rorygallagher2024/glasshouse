@@ -137,6 +137,31 @@ assert.ok(pad([], { choices: [], keys: [{ key: 9, id: 'help', title: 'Help', ins
 assert.ok(pad([], holds, { mode: 'all', folding: false, selected: [] }).indexOf('data-key="hold:2"') >= 0);
 // Remotes print only three dots on this button.
 assert.ok(pad([{ key: 'screenremote', title: '\u2026', action: 'lg' }], null).indexOf('\u2026 (More actions)') >= 0);
+// Off-remote buttons sold elsewhere stay hidden while folding, and come back when off, unknown or changed.
+function huluKey(action, offRemote, holdId) {
+  var k = { key: 'hulu', title: 'Hulu', action: action, id: '', opens: '', elsewhere: true };
+  if (offRemote) k.offRemote = true;
+  if (holdId !== undefined) k.hold = { id: holdId, opens: holdId };
+  return k;
+}
+context.rkStartOver();
+html = pad([huluKey('lg', true)], null, { mode: 'auto', folding: true, selected: [] });
+assert.ok(html.indexOf('Buttons on remotes sold elsewhere') < 0 && html.indexOf('data-key="hulu"') < 0, html);
+context.rkStartOver();
+html = pad([huluKey('lg', true)], null, { mode: 'all', folding: false, selected: [] });
+assert.ok(html.indexOf('Buttons on remotes sold elsewhere (1)') >= 0 && html.indexOf('data-key="hulu"') >= 0, html);
+assert.ok(html.indexOf('Buttons on other remotes') < 0, html);
+context.rkStartOver();
+html = pad([huluKey('lg', false)], null, { mode: 'auto', folding: false, selected: [] });
+assert.ok(html.indexOf('Buttons on remotes sold elsewhere (1)') >= 0 && html.indexOf('data-key="hulu"') >= 0, html);
+context.rkStartOver();
+html = pad([huluKey('nothing', true)], null, { mode: 'auto', folding: true, selected: [] });
+assert.ok(html.indexOf('data-key="hulu"') >= 0 && html.indexOf('Buttons on remotes sold elsewhere') < 0, html);
+context.rkStartOver();
+html = pad([huluKey('lg', true, '')], null, { mode: 'auto', folding: true, selected: [] });
+assert.ok(html.indexOf('data-key="hulu"') < 0, html);
+html = pad([huluKey('lg', true, 'youtube')], null, { mode: 'auto', folding: true, selected: [] });
+assert.ok(html.indexOf('data-key="held:hulu"') >= 0 && html.indexOf('Buttons on remotes sold elsewhere') < 0, html);
 
 // The Audio tab's volume rows: dimming while muted under Volume display, and on its own where a TV has none (webOS 4 and 11).
 var audio = fs.readFileSync(path.join(__dirname, '../server/assets/ui/audio.js'), 'utf8');

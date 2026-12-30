@@ -68,7 +68,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #mark{display:none}
 .corner #shade{display:none}
 .corner #card{left:auto;right:65px;bottom:65px;width:auto;min-width:640px;max-width:880px;margin-left:0;
-  padding:26px 30px 30px 138px;border-radius:19px;text-align:left;background:rgba(22,22,24,.86);
+  padding:26px 30px 30px 138px;border-radius:19px;text-align:left;
   border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 40px rgba(0,0,0,.45);
   -webkit-transition:opacity .9s cubic-bezier(.2,.7,.2,1),-webkit-transform .9s cubic-bezier(.2,.7,.2,1);
   transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
@@ -82,7 +82,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .corner #bar{left:26px;right:26px;bottom:12px;height:3px;background:rgba(255,255,255,.1)}
 .corner #left{background:rgba(255,255,255,.35)}
 .corner #progress{margin-top:20px;height:6px;border-radius:3px;background:rgba(255,255,255,.12)}
-.corner #fill{border-radius:3px;background:#e9ad55}
+.corner #fill{border-radius:3px;background:#ece7df}
+.corner.tone-black .btn{background:none;border-color:transparent}
+.corner.tone-black .btn.focus{color:#fff;border-color:#ece7df;box-shadow:inset 0 0 0 1px #ece7df}
 .corner #card.delayed #title{padding:0 64px 0 0}
 @-webkit-keyframes pulse{from{opacity:1}to{opacity:.35}}
 @keyframes pulse{from{opacity:1}to{opacity:.35}}
@@ -253,8 +255,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (following) { clearInterval(following.timer); following = null; }
     q = j;
     corner = q.look === 'corner';
-    if (document.documentElement) document.documentElement.className = corner ? 'corner'
-      : (look.surfaceTone === 'blue-grey' ? 'blue-grey' : look.surfaceTone === 'black' ? 'tone-black' : '') + (look.transparent ? ' transparent' : '');
+    if (document.documentElement) document.documentElement.className = (corner ? 'corner ' : '') +
+      (look.surfaceTone === 'blue-grey' ? 'blue-grey' : look.surfaceTone === 'black' ? 'tone-black' : '') + (look.transparent ? ' transparent' : '');
     answered = false;
     closing = false;
     clearTimeout(closeTimer);

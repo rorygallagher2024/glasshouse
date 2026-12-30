@@ -911,6 +911,10 @@ function setServerSubView(view, keep) {
     b.classList.toggle('on', b.getAttribute('data-server-view') === serverSubView);
   });
   if (typeof syncSubtabs === 'function') syncSubtabs(q('server-subnav'));
+  if (serverSubView === 'advanced') {
+    if (typeof loadLocalCheck === 'function') loadLocalCheck();
+    if (typeof loadTvDns === 'function') loadTvDns();
+  }
   if (keep === false) return;
   try { localStorage.setItem('serverView', serverSubView); } catch (e) {}
 }

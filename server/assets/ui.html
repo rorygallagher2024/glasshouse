@@ -1043,7 +1043,7 @@
       <div class="prot-main">
         <div class="prot-title" id="appearance-colour-title" data-t="appearance.colour">Colour</div>
         <div class="prot-desc" data-t="appearance.colourDesc">The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View.</div>
-        <div class="prot-desc" data-t="appearance.colourTv">TV &amp; Radio’s guide, playback banner and menus use it as well.</div>
+        <div class="prot-desc" data-t="appearance.colourTv">Also used for Glasshouse notifications and TV &amp; Radio’s guide, playback banner and menus.</div>
       </div>
       <div class="prot-status"><select class="pill-sel" id="appearance-colour" disabled aria-labelledby="appearance-colour-title" onchange="saveAppearance({ surfaceTone: this.value })">
         <option value="graphite" data-t="home.surface.graphite">Graphite</option>
@@ -1610,7 +1610,7 @@
           <div class="ss-level-row" id="ss-video-fallback-row" hidden>
             <div class="ss-level-lbl" id="ss-video-fallback-lbl" data-t="ss.video.fallback">Fallback screen saver</div>
             <select class="pill-sel ss-sel" id="ss-video-fallback" aria-labelledby="ss-video-fallback-lbl ss-video-fallback" onchange="ssVideoFallbackSave(this.value)"></select>
-            <div class="pv-sub" data-t="ss.video.fallbackDesc">Used when another app holds the video (like a paused movie).</div>
+            <div class="pv-sub" id="ss-video-fallback-desc" data-t="ss.video.fallbackDesc">Used when another app holds the video (like a paused movie).</div>
           </div>
 
           <!-- The Now playing card over any screen saver (lib/nowplaying) -->
@@ -2095,6 +2095,26 @@
   </div>
 
   <div class="apps-view" data-apps-sub="network">
+    <div class="apps-sec" id="disc-appvpn" hidden>
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" data-t="apps.vpn">VPN for apps</div>
+          <span class="apps-sec-count" id="vpn-state" role="status" translate="no"></span>
+        </div>
+        <div class="apps-sec-acts">
+          <button type="button" class="pill idle" id="vpn-add" onclick="addVpnFiles()" data-t="apps.vpn.add">Add .conf files</button>
+        </div>
+      </div>
+      <div class="apps-dns-notes">
+        <div class="pv-note" data-t="apps.vpn.desc">Give an app a VPN profile, and its VPN is on whenever the app is in front. Each app can
+          have a different one. A profile for only your server's network leaves the rest of the TV's traffic as it is.</div>
+        <div class="pv-note" data-t="apps.vpn.shared">While the app in front uses a VPN for all traffic, anything other apps load in the
+          background goes through it too.</div>
+      </div>
+      <div class="err-note vpn-msg" id="vpn-msg" role="alert"></div>
+      <div class="prot-table apps-surface" id="vpn-profiles"></div>
+      <div class="prot-table apps-surface" id="vpn-apps"></div>
+    </div>
     <div class="apps-sec" id="disc-appdns" hidden>
       <div class="apps-sec-head">
         <div class="apps-sec-title-wrap">
@@ -3267,12 +3287,12 @@
     <div class="pv-note" id="ps-keep" hidden></div>
   </div>
 
-  <details class="pv-d" id="pv-adv" ontoggle="if(this.open) loadLocalCheck()">
+  <details class="pv-d" id="pv-adv">
   <summary><span data-t="tab.advanced">Advanced</span></summary>
 
   <div class="pv-ab">
     <div class="pv-h" data-t="pv.adblock">Ad &amp; telemetry blocker</div>
-    <div class="hm-grid hm-grid-3" id="ab-cards">
+    <div class="hm-grid hm-grid-3 pv-cards" id="ab-cards">
       <button type="button" class="ss-card" id="ab-off" onclick="setAdBlockMode('off')">&mdash;</button>
       <button type="button" class="ss-card" id="ab-ads" onclick="setAdBlockMode('ads')">&mdash;</button>
       <button type="button" class="ss-card" id="ab-full" onclick="setAdBlockMode('full')">&mdash;</button>
@@ -3331,37 +3351,6 @@
   <input type="file" id="abc-file" accept=".txt,.hosts,text/plain" hidden onchange="uploadCustomHosts(this)">
   <div class="sub" id="abc-detail" role="status" aria-live="polite"></div>
   </details>
-
-  <section class="pv-ab" id="local-check-box" aria-labelledby="local-check-title">
-    <div class="pv-h" id="local-check-title" data-t="pv.connectivity.title">Internet connection</div>
-    <div class="pv-sub" data-t="pv.connectivity.intro">AirPlay may refuse to connect if your router blocks internet access for the TV. Glasshouse can make webOS think the TV is online. Your router settings stay the same.</div>
-    <div class="pv-note" id="local-check-dns-only" hidden data-t="pv.connectivity.dnsOnly">This TV’s config lists DNS-only checks, though some firmware still sends an HTTP check. If AirPlay won’t connect, make sure your router answers DNS lookups or use Simulate internet access.</div>
-    <div class="hm-grid hm-grid-3" id="local-check-modes" role="group" aria-label="Internet check mode" data-t-aria-label="pv.connectivity.mode">
-      <button type="button" class="ss-card" id="local-check-lg" disabled onclick="loadLocalCheck(false)"></button>
-      <button type="button" class="ss-card" id="local-check-custom" disabled onclick="editCustom()" aria-controls="custom-box"></button>
-      <button type="button" class="ss-card" id="local-check-sim" disabled onclick="loadLocalCheck(true)"></button>
-    </div>
-    <div id="custom-box" hidden>
-      <label class="pv-h" for="custom-url" data-t="pv.customCheck.label">Connectivity check URL</label>
-      <div class="pv-sub" id="custom-help" data-t="pv.customCheck.help">Enter a public HTTPS URL without credentials or query parameters. The TV sends a HEAD request and accepts 2xx responses. Redirects are not followed.</div>
-      <form class="toast-form" style="flex-wrap:wrap" onsubmit="event.preventDefault();submitCustom(false)">
-        <input id="custom-url" type="text" inputmode="url" required maxlength="1024" translate="no" placeholder="https://…" aria-describedby="custom-help" autocomplete="off" spellcheck="false" style="flex:1 1 240px;min-width:0" oninput="q('custom-box').dataset.edit='yes';q('custom-cancel').hidden=false;customResult(null)">
-        <button id="custom-test" type="submit" data-t="pv.customCheck.test">Test URL</button>
-        <button id="custom-apply" type="button" onclick="submitCustom(true)" data-t="pv.customCheck.apply">Enable</button>
-        <button id="custom-cancel" type="button" onclick="cancelCustom()" data-t="pv.customCheck.cancel">Cancel</button>
-      </form>
-      <div id="custom-current" class="pv-sub" style="overflow-wrap:anywhere" hidden></div>
-      <div id="custom-result" class="pv-sub" role="status"></div>
-    </div>
-    <div class="pv-note" id="custom-dns-warning" hidden data-t="pv.customCheck.note">The TV still needs a DNS response for the LG test domain. A DNS blocker may be preventing the check.</div>
-    <div class="pv-note" id="local-check-dns-warning" hidden data-t="pv.connectivity.dnsWarning">If Pi-hole or another DNS filter blocks lgtvonline.lge.com, allow DNS lookups for this domain so simulation can work. You can keep internet access blocked on your router.</div>
-    <div id="local-check-row" aria-live="polite"></div>
-    <details class="pv-d" id="local-check-details" ontoggle="refreshConnectionDetails()">
-      <summary><span data-t="pv.connectivity.details">Test details</span><span class="cur" translate="no">ConnMan</span></summary>
-      <div id="local-check-info"></div>
-      <div id="local-check-service"></div>
-    </details>
-  </section>
 
   <details class="pv-d pv-adid-sec">
     <summary><span data-t="pv.adid">Advertising identifier</span> <span class="cur" id="pv-adid-cur"></span></summary>
@@ -4154,6 +4143,66 @@
       </div>
     </div>
 
+    <details class="pv-d" id="local-check-box" ontoggle="if(this.open) loadLocalCheck()">
+      <summary><span id="local-check-title" data-t="pv.connectivity.title">Internet connection</span> <span class="cur" id="local-check-summary"></span></summary>
+      <div class="pv-sub" data-t="pv.connectivity.intro">webOS checks an LG server to decide whether the TV is online. If your router blocks the TV from the internet, some apps and local features such as AirPlay can stop working. Choose how that check works here, without changing your router.</div>
+      <div class="pv-note" id="local-check-dns-only" hidden data-t="pv.connectivity.dnsOnly">This TV normally checks only that lgtvonline.lge.com resolves via DNS, without loading a web page. If your apps already work with internet access blocked, you can leave this on LG check. Some firmware still sends a web check after a reboot, where Simulate internet access can help.</div>
+      <div class="hm-grid hm-grid-3 pv-cards" id="local-check-modes" role="group" aria-label="Internet check mode" data-t-aria-label="pv.connectivity.mode">
+        <button type="button" class="ss-card" id="local-check-lg" disabled onclick="loadLocalCheck(false)"></button>
+        <button type="button" class="ss-card" id="local-check-custom" disabled onclick="editCustom()" aria-controls="custom-box"></button>
+        <button type="button" class="ss-card" id="local-check-sim" disabled onclick="loadLocalCheck(true)"></button>
+      </div>
+      <div id="custom-box" hidden>
+        <label class="prot-title" for="custom-url" data-t="pv.customCheck.label">Connectivity check URL</label>
+        <div class="pv-sub" id="custom-help" data-t="pv.customCheck.help">Enter a public HTTPS URL without credentials or query parameters. The TV sends a HEAD request and accepts 2xx responses. Redirects are not followed.</div>
+        <form class="toast-form" onsubmit="event.preventDefault();submitCustom(false)">
+          <input id="custom-url" type="text" inputmode="url" required maxlength="1024" translate="no" placeholder="https://…" aria-describedby="custom-help" autocomplete="off" spellcheck="false" oninput="q('custom-box').dataset.edit='yes';q('custom-cancel').hidden=false;customResult(null)">
+          <button id="custom-test" type="submit" data-t="pv.customCheck.test">Test URL</button>
+          <button id="custom-apply" type="button" onclick="submitCustom(true)" data-t="pv.customCheck.apply">Enable</button>
+          <button id="custom-cancel" type="button" onclick="cancelCustom()" data-t="pv.customCheck.cancel">Cancel</button>
+        </form>
+        <div id="custom-current" class="pv-sub" hidden></div>
+        <div id="custom-result" class="pv-sub" role="status"></div>
+      </div>
+      <div class="pv-note" id="custom-dns-warning" hidden data-t="pv.customCheck.note">The TV still needs a DNS response for the LG test domain. A DNS blocker may be preventing the check.</div>
+      <div class="pv-note" id="local-check-dns-warning" hidden data-t="pv.connectivity.dnsWarning">If Pi-hole or another DNS filter blocks lgtvonline.lge.com, allow DNS lookups for this domain so simulation can work. You can keep internet access blocked on your router.</div>
+      <div id="local-check-row" aria-live="polite"></div>
+      <div class="pv-adid-rows" id="local-check-details">
+        <div id="local-check-info"></div>
+        <div id="local-check-service"></div>
+      </div>
+    </details>
+
+    <details class="pv-d" id="tv-dns-box" ontoggle="if(this.open) loadTvDns()">
+      <summary><span id="tv-dns-title" data-t="server.dns.title">DNS servers</span> <span class="cur" id="tv-dns-summary"></span></summary>
+      <div class="pv-sub" data-t="server.dns.intro">Choose the DNS servers the whole TV uses, or leave it on Automatic to use the ones from your router. Per-app DNS on the Apps tab still overrides this for individual apps.</div>
+      <div class="pv-note" id="tv-dns-note" hidden></div>
+      <div class="hm-grid hm-grid-2 pv-cards" id="tv-dns-modes" role="group" aria-label="DNS mode" data-t-aria-label="server.dns.modeLabel">
+        <button type="button" class="ss-card" id="tv-dns-auto" disabled onclick="dnsChooseAutomatic()"></button>
+        <button type="button" class="ss-card" id="tv-dns-custom" disabled onclick="dnsEditCustom()" aria-controls="tv-dns-custom-box"></button>
+      </div>
+      <div id="tv-dns-custom-box" hidden>
+        <label class="prot-title" for="tv-dns-input" data-t="server.dns.addresses">DNS server addresses</label>
+        <div class="pv-sub" id="tv-dns-help" data-t="server.dns.help">Enter up to three IPv4 or IPv6 addresses, separated by commas. Each server is tested before switching, and your previous setting is restored automatically if DNS stops answering.</div>
+        <form class="toast-form" id="tv-dns-form" onsubmit="event.preventDefault();dnsSaveCustom();">
+          <input type="text" id="tv-dns-input" maxlength="200" autocomplete="off" spellcheck="false" translate="no" placeholder="1.1.1.1, 1.0.0.1" aria-label="DNS server addresses" data-t-aria-label="server.dns.addresses" aria-describedby="tv-dns-help" oninput="dnsMarkDirty()">
+          <button type="submit" id="tv-dns-save" data-t="server.dns.save">Save</button>
+          <button type="button" id="tv-dns-cancel" onclick="dnsCancelCustom()" data-t="common.cancel">Cancel</button>
+        </form>
+        <div class="pv-sub tv-dns-presets" id="tv-dns-presets">
+          <span data-t="server.dns.presets">Presets:</span>
+          <button type="button" class="link-btn" id="tv-dns-preset-cf" onclick="dnsApplyPreset('cloudflare')" translate="no">Cloudflare</button>
+          <span aria-hidden="true">&middot;</span>
+          <button type="button" class="link-btn" id="tv-dns-preset-quad9" onclick="dnsApplyPreset('quad9')" translate="no">Quad9</button>
+          <span aria-hidden="true">&middot;</span>
+          <button type="button" class="link-btn" id="tv-dns-preset-google" onclick="dnsApplyPreset('google')" translate="no">Google</button>
+        </div>
+      </div>
+      <div class="pv-sub" id="tv-dns-result" role="status" hidden></div>
+      <div class="pv-sub" id="tv-dns-dismiss-wrap" hidden><button type="button" class="link-btn" id="tv-dns-dismiss" onclick="dnsDismissError()" data-t="server.dns.dismiss">Dismiss</button></div>
+      <div class="pv-adid-rows" id="tv-dns-details"></div>
+    </details>
+
     <div id="srv-touchpad" hidden>
     <div class="pv-g" data-t="rp.touchpad">Touchpad</div>
     <div class="prot-table">
@@ -4320,7 +4369,30 @@
       </div>
     </div>
     <div class="sub" id="screenshots-switch-message" role="status" aria-live="polite" hidden></div>
-    <div class="pv-note" id="screenshots-nothere" hidden data-t="tools.screenshots.notHere">Screenshots can be seen on the TV itself, or from here once the dashboard has a token.</div>
+    <div id="screenshots-nothere" hidden>
+      <svg viewBox="0 0 212 134" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="8" y="8" width="176" height="99" rx="5"/>
+        <path d="M75 107l-4 12h50l-4-12M57 119h78"/>
+        <g stroke="var(--w40)">
+          <path d="M19 75l35-33 35 34 21-21 32 31M19 85l35-33 36 34m-6-5 26-16 21 21M19 86h123"/>
+          <circle cx="83" cy="35" r="10"/>
+          <path d="M20 33V20h13m126 0h13v13M20 82v13h13"/>
+        </g>
+        <g fill="var(--bg)">
+          <path d="M163 88V74a14 14 0 0 1 28 0v14h-6V74a8 8 0 0 0-16 0v14z"/>
+          <rect x="152" y="86" width="50" height="39" rx="7"/>
+        </g>
+        <circle cx="177" cy="103" r="3"/><path d="M177 106v6"/>
+      </svg>
+      <div>
+        <h3 data-t="tools.screenshots.locked">Gallery locked on this device</h3>
+        <p data-t="tools.screenshots.onTV">On the TV, open Glasshouse → System → Screenshots.</p>
+        <p data-t="tools.screenshots.notHere">Approve this browser with the TV remote or use a dashboard token.</p>
+        <p id="screenshots-approval" role="status" hidden></p>
+        <button type="button" class="pill" id="screenshots-request" hidden onclick="requestScreenshots()" data-t="tools.screenshots.request">Request access on TV</button>
+        <a href="https://rorygallagher2024.github.io/glasshouse/SECURITY/#a-token" target="_blank" rel="noopener noreferrer" data-t="tools.screenshots.tokenHelp">How to set up a token</a>
+      </div>
+    </div>
     <div id="screenshots-body" hidden>
     <div class="pv-sub" data-t="tools.screenshots.desc">Oldest images are removed automatically to free memory. Images also disappear when the TV restarts.</div>
     <div class="tools-toolbar">
@@ -4748,6 +4820,7 @@
 <script src="/assets/ui/readtoken.js"></script>
 <script src="/assets/ui/screentime.js"></script>
 <script src="/assets/ui/apps.js"></script>
+<script src="/assets/ui/appvpn.js"></script>
 <script src="/assets/ui/install.js"></script>
 <script src="/assets/ui/inputs.js"></script>
 <script src="/assets/ui/ha-picker.js"></script>
@@ -4760,6 +4833,7 @@
 <script src="/assets/ui/soundbar.js"></script>
 <script src="/assets/ui/sonos.js"></script>
 <script src="/assets/ui/bluetooth.js"></script>
+<script src="/assets/ui/network.js"></script>
 <script src="/assets/ui/picture.js"></script>
 <script src="/assets/ui/servicemenu.js"></script>
 <script src="/assets/ui/perf.js"></script>

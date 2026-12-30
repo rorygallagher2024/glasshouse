@@ -722,7 +722,11 @@ function doControl(action, value, cb, verifyRouting) {
 
     case 'launch_app':
     case 'launchApp':
-      var appId = String(value || '').trim();
+      var rawApp = value && typeof value === 'object' ? value.id : value;
+      var appParams = value && typeof value === 'object' && value.params && typeof value.params === 'object' && !Array.isArray(value.params)
+        ? value.params
+        : null;
+      var appId = String(rawApp || '').trim();
       if (!appId) return cb({ ok: false, error: 'missing app id' });
       // Home Assistant sends ids, but a name is accepted too, matched loosely.
       var apps = telemetry.getInstalledApps() || [];
@@ -733,7 +737,8 @@ function doControl(action, value, cb, verifyRouting) {
           if (String(apps[ai].title || '').toLowerCase() === want) { appId = apps[ai].id; break; }
         }
       }
-      return luna('com.webos.applicationManager/launch', { id: appId }, function (r) {
+      var launchPayload = appParams ? { id: appId, params: appParams } : { id: appId };
+      return luna('com.webos.applicationManager/launch', launchPayload, function (r) {
         cb({ ok: !!(r && r.returnValue) });
       });
 

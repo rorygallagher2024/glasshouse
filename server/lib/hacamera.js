@@ -291,6 +291,7 @@ function show(raw, cb, quiet) {
   finish('replaced');
   var c = parsed.card;
   if (quiet) c.quiet = true;
+  c.wantsVideo = c.video;
   if (watched(c) && blackouts() >= BLACKOUTS) c.video = false;
   c.seq = ++seq;
   c.token = crypto.randomBytes(16).toString('hex');
@@ -418,6 +419,7 @@ function watchPicture(c, rtc) {
 function blackedOut(c, context) {
   console.log('hacamera: ' + c.camera + ': the video blacked out the TV\'s picture; back to stills');
   c.video = false;
+  c.tookPicture = true;
   // The page hears its session has ended, and shows the stills.
   stopWebRtc(c);
   var until = Date.now() + BACK_MS;
@@ -536,6 +538,19 @@ function restart(token) {
 }
 
 /*
+ * From the page: a card made full screen, or put back in its window. Returns
+ * whether it may play video at that size, or null for a card that keeps its
+ * size: a compact one, or one with no camera.
+ */
+function resize(token, full) {
+  if (!tokenMatches(token) || !pending.camera || pending.size === 'compact') return null;
+  pending.size = full ? 'full' : 'large';
+  pending.video = pending.wantsVideo;
+  if (watched(pending) && (pending.tookPicture || blackouts() >= BLACKOUTS)) pending.video = false;
+  return { video: pending.video };
+}
+
+/*
  * From the page: choice is an option's id, or empty with how it ended
  * ('dismissed' or 'timeout'). A token that is not the card waiting's is an
  * answer to one already replaced, or not from the app, and is dropped.
@@ -585,6 +600,7 @@ module.exports = {
   parse: parse,
   show: show,
   watch: watch,
+  resize: resize,
   warm: warm,
   videoOnTv: videoOnTv,
   canvasVideoOnTv: canvasVideoOnTv,
