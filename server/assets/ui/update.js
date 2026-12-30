@@ -133,6 +133,8 @@ function renderUpdate(d) {
 
   renderDebugger(d);
 
+  // null where the TV cannot hide them, or needs no switch for it: the row goes with its switch.
+  if (d.allowTileHiding !== undefined) q('exp-tilehiding-row').hidden = d.allowTileHiding === null;
   if (typeof d.allowTileHiding === 'boolean') {
     updateToggle('exp-tilehiding', {
       cls: d.allowTileHiding ? 'good' : 'idle',
