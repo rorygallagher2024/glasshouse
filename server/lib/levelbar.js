@@ -251,48 +251,42 @@ function getBrightness(cb) {
  */
 var COMPOSITOR_BAR = 'glasshouseBrightnessBar';
 
-/*
- * A speaker drawn as a cone and two waves in a square of the given width, for
- * where this webOS has no ic_speaker.png, and for the pill's white icons. A
- * plain Canvas, written out where it is used: inline components need Qt 5.15.
- * While muted a cross takes the place of the waves.
- */
-// clearRect keeps QtQuick Canvas's scale transform on non-1080p panels; Context2D.reset() wipes it.
+// Draw the speaker in 38-unit coordinates. Clip the waves without rotating
+// their clip items. Qt on the B8 exits when rendering rotated wave clips.
 function drawnSpeaker(indent, width, color, visible) {
+  function wave(radius) {
+    var half = Math.round(radius * 0.68);
+    return '    Item { visible: !bar.muted; x: ' + (21 + radius - half) + '; y: 19 - height / 2; ' +
+      'width: ' + half + '; height: 2 * width; clip: true; ' +
+      'Rectangle { x: parent.width - width; y: (parent.height - height) / 2; width: ' + (2 * radius) + '; height: width; ' +
+      'radius: width / 2; color: "transparent"; border.width: 3; border.color: ' + color + '; antialiasing: true } }';
+  }
+  function cross(angle) {
+    return '    Rectangle { visible: bar.muted; x: 23; y: 17.5; width: 14; height: 3; radius: 1.5; ' +
+      'color: ' + color + '; rotation: ' + angle + '; antialiasing: true }';
+  }
   return [
-    'Canvas {',
+    'Item {',
     '    anchors.centerIn: parent',
-    '    width: ' + width,
-    '    height: width',
+    '    width: 38; height: 38; scale: (' + width + ') / 38',
     '    visible: ' + visible,
-    '    property color ink: ' + color,
-    '    property bool crossed: bar.muted',
-    '    onInkChanged: requestPaint()',
-    '    onCrossedChanged: requestPaint()',
-    '    onWidthChanged: requestPaint()',
-    '    onPaint: {',
-    '        var c = getContext("2d"), u = width / 38;',
-    '        c.clearRect(0, 0, width, height);',
-    '        c.fillStyle = ink;',
-    '        c.beginPath(); c.moveTo(4 * u, 14 * u); c.lineTo(11 * u, 14 * u); c.lineTo(20 * u, 6 * u);',
-    '        c.lineTo(20 * u, 32 * u); c.lineTo(11 * u, 24 * u); c.lineTo(4 * u, 24 * u); c.closePath(); c.fill();',
-    '        c.strokeStyle = ink; c.lineWidth = 3 * u; c.lineCap = "round";',
-    '        if (crossed) {',
-    '            c.beginPath(); c.moveTo(25 * u, 14 * u); c.lineTo(35 * u, 24 * u); c.moveTo(35 * u, 14 * u); c.lineTo(25 * u, 24 * u); c.stroke();',
-    '            return;',
-    '        }',
-    '        c.beginPath(); c.arc(21 * u, 19 * u, 7 * u, -Math.PI / 4, Math.PI / 4); c.stroke();',
-    '        c.beginPath(); c.arc(21 * u, 19 * u, 13 * u, -Math.PI / 4, Math.PI / 4); c.stroke();',
+    '    Rectangle { x: 4; y: 14; width: 9; height: 10; color: ' + color + '; antialiasing: true }',
+    '    Item {',
+    '        x: 7; y: 6; width: 13; height: 26; clip: true',
+    '        Rectangle { x: 4; y: 4; width: 18; height: 18; rotation: 45; color: ' + color + '; antialiasing: true }',
     '    }',
+    wave(9),
+    wave(15),
+    cross(45),
+    cross(-45),
     '}'
   ].map(function (line) { return indent + line; });
 }
 
 /*
  * The glass pill's backing: a clear tint of the Colour setting, a sheen over the
- * top half and a 1.5 px rim, bright at the top and faint at the bottom. There is
- * no blur: on LG's TVs the video is on a hardware plane of its own, which a
- * ShaderEffectSource in the compositor cannot read.
+ * top half and a thin rim. LG draws video on a separate hardware plane
+ * which a ShaderEffectSource in the compositor cannot read for blur.
  */
 function glassBack(indent) {
   return [
@@ -306,26 +300,10 @@ function glassBack(indent) {
     '        GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0) }',
     '    }',
     '}',
-    'Canvas {',
-    '    anchors.fill: parent',
-    '    property real tone: bar.tone',
-    '    onToneChanged: requestPaint()',
-    '    onWidthChanged: requestPaint()',
-    '    onHeightChanged: requestPaint()',
-    '    onVisibleChanged: if (visible) requestPaint()',
-    '    onPaint: {',
-    '        var c = getContext("2d"), edge = 1.5 * bar.s, x = edge / 2, w = width - edge, h = height - edge, r = h / 2;',
-    '        var g = c.createLinearGradient(0, 0, 0, height);',
-    '        g.addColorStop(0, "rgba(255, 255, 255, " + 0.55 * tone + ")");',
-    '        g.addColorStop(1, "rgba(255, 255, 255, " + 0.12 * tone + ")");',
-    '        c.clearRect(0, 0, width, height);',
-    '        c.lineWidth = edge;',
-    '        c.strokeStyle = g;',
-    '        c.beginPath();',
-    '        c.moveTo(x + r, x); c.lineTo(x + w - r, x); c.arc(x + w - r, x + r, r, -Math.PI / 2, Math.PI / 2, false);',
-    '        c.lineTo(x + r, x + h); c.arc(x + r, x + r, r, Math.PI / 2, 3 * Math.PI / 2, false);',
-    '        c.closePath(); c.stroke();',
-    '    }',
+    'Rectangle {',
+    '    anchors.fill: parent; radius: height / 2; color: "transparent"; antialiasing: true',
+    '    border.width: Math.max(1, Math.round(1.5 * bar.s))',
+    '    border.color: Qt.rgba(1, 1, 1, 0.32 * bar.tone)',
     '}'
   ].map(function (line) { return indent + line; });
 }
@@ -768,35 +746,17 @@ var COMPOSITOR_BAR_QML = [
   '        x: bar.width - width - 60 * bar.s',
   '        y: (bar.height - height) / 2',
   '        Rectangle { id: dialFace; anchors.fill: parent; radius: width / 2; color: bar.face; antialiasing: true }',
-  '        Canvas {',
-  '            id: dialRing',
-  '            anchors.fill: parent',
-  '            property real fill: bar.fill',
-  '            property color ink: bar.ink',
-  '            property color faint: bar.faint',
-  '            property real dimmed: bar.mutedFade',
-  '            onFillChanged: requestPaint()',
-  '            onDimmedChanged: requestPaint()',
-  '            onInkChanged: requestPaint()',
-  '            onWidthChanged: requestPaint()',
-  '            onVisibleChanged: if (visible) requestPaint()',
-  '            onPaint: {',
-  '                var c = getContext("2d"), r = width / 2, line = 9 * bar.s, ring = r - 16 * bar.s - line / 2;',
-  '                var top = -Math.PI / 2;',
-  '                c.clearRect(0, 0, width, height);',
-  '                c.globalAlpha = 1;',
-  '                c.lineWidth = line;',
-  '                c.lineCap = "round";',
-  '                c.strokeStyle = faint;',
-  '                c.beginPath(); c.arc(r, r, ring, 0, 2 * Math.PI, false); c.stroke();',
-  '                if (fill <= 0) return;',
-  '                c.strokeStyle = ink;',
-  '                c.globalAlpha = dimmed;',
-  '                c.beginPath();',
-  '                if (fill >= 1) c.arc(r, r, ring, 0, 2 * Math.PI, false);',
-  '                else c.arc(r, r, ring, top, top + 2 * Math.PI * fill, false);',
-  '                c.stroke();',
-  '            }',
+  '        Item {',
+  '            id: ring',
+  '            anchors.centerIn: parent',
+  '            width: 2 * Math.round(58 * bar.s); height: width',
+  '            property real progress: bar.fill',
+  '            property int line: Math.max(1, Math.round(9 * bar.s))',
+  // Blend once so the round ends overlap the arc without bright spots on mute.
+  '            property color baseColor: Qt.tint(Qt.rgba(bar.face.r, bar.face.g, bar.face.b, 1), track)',
+  '            property color ink: bar.muted ? Qt.tint(baseColor, Qt.rgba(bar.tone, bar.tone, bar.tone, bar.mutedFade)) : bar.ink',
+  '            property color track: bar.faint',
+  require('./overlayring'),
   '        }',
   '        Text {',
   '            visible: !bar.muted',
