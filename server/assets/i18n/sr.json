@@ -8988,6 +8988,10 @@
     "text": "Slika se vidi kroz njih. Izabrana stavka ostaje neprovidna.",
     "from": "Lets the picture show through. What is highlighted stays solid."
   },
+  "appearance.animateDesc": {
+    "from": "The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once.",
+    "text": "Trake, Glasshouse podešavanja i lista kanala, informativna traka i meniji u delu TV i radio klize u prikaz. Kada je isključeno, pojavljuju se odmah."
+  },
   "inputs.compat.untried": {
     "text": "Još uvek nije potvrđeno da traka ulaza radi na sistemu webOS {version}. Ako se ponaša neispravno, vratite taster Input na LG-jevu listu.",
     "from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list."

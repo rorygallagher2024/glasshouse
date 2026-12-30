@@ -295,6 +295,14 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
    see-through: the guide's own text is behind it. */
 #lmenu{right:56px;z-index:9;display:none}
 #lmenu.on{display:block}
+/* Animations, on the Appearance tab. On, the banner and this menu slide in as the channel list always has. Off, none of them does. */
+.slides #band{-webkit-transform:translateY(36px);transform:translateY(36px);
+  -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out,visibility 0s .18s;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s .18s}
+.slides #lmenu{display:block;opacity:0;visibility:hidden;-webkit-transform:translateX(36px);transform:translateX(36px);
+  -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out,visibility 0s .18s;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s .18s}
+.slides #player.band #band,.slides #lmenu.on{opacity:1;visibility:visible;-webkit-transform:none;transform:none;-webkit-transition-delay:0s;transition-delay:0s}
+.tv-still #band,.tv-still #chlist{-webkit-transition:none;transition:none}
+@media (prefers-reduced-motion:reduce){.slides #band,.slides #lmenu{-webkit-transition:none;transition:none}}
 #lmAsk{display:none;margin:20px 0 12px;padding:0 20px;border-radius:22px;background:#fafbfd}
 #lmenu.typing #lmAsk{display:block}
 #lmenu.typing #lmWrap{display:none}

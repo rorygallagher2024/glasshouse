@@ -4020,6 +4020,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // TV & Radio's banner, channel list and menus (home-iptv.css): their own choice, or the Appearance tab's Transparency. Black is always solid.
     var seen = !!layout && (typeof layout.menuOverlay === 'boolean' ? layout.menuOverlay : layout.inputBarTransparent === true);
     document.documentElement.classList.toggle('see-through', seen && !black);
+    // Animations: on, these and the entity card (ha-card.css) slide in. Off, they are there at once. Not offered on this TV, they move as they always have.
+    var slides = layout ? layout.animateOverlays : null;
+    document.documentElement.classList.toggle('tv-still', slides === false);
+    document.documentElement.classList.toggle('slides', slides === true);
     // TV & Radio's banner and menus on black (home-iptv.css), also where they were set to it on their own, before 0.193.0.
     document.documentElement.classList.toggle('on-black', black || !!layout && layout.playbackBanner === 'black');
     $('stage').className = (state.arranging ? 'arranging' : '') + (recents.open ? ' recents' : '') +
@@ -7077,7 +7081,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // Its own id: card-look is the Cards view's style, made above.
   (function loadHaCardLook() {
     var req = new XMLHttpRequest();
-    req.open('GET', '/assets/ha-card.css?r=2', true);
+    req.open('GET', '/assets/ha-card.css?r=3', true);
     req.onload = function () {
       if (req.status < 200 || req.status >= 300) return;
       var st = document.createElement('style');

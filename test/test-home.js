@@ -6833,6 +6833,21 @@ step('the Home Assistant bar is told of Smooth scrolling, on unless switched off
   });
 });
 
+step('Animations are offered from webOS 11, and off as they come', function (done) {
+  start({ animateOverlays: true });
+  assert.strictEqual(home.layout().animateOverlays, null, 'not offered on webOS 9');
+  assert.strictEqual(home.animateOverlays(), false, 'nor run there, whatever the file says');
+  start({}, { webosVersion: '11.2.0' });
+  assert.strictEqual(home.layout().animateOverlays, false, 'no animations as it comes');
+  home.setLayout({ animateOverlays: 'yes' }, function (r) { assert.strictEqual(r.layout.animateOverlays, false, 'only true or false is taken'); });
+  home.setLayout({ animateOverlays: true }, function (r) {
+    assert.strictEqual(r.layout.animateOverlays, true);
+    assert.strictEqual(home.animateOverlays(), true);
+    assert.strictEqual(home.normalise(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8'))).animateOverlays, true, 'saved');
+    done();
+  });
+});
+
 step('black is always solid, and keeps the transparency chosen for the other colours', function (done) {
   start({ inputBarTransparent: true, surfaceTone: 'black' });
   assert.strictEqual(home.surfaceTone(), 'black');
