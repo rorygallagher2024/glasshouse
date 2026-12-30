@@ -8,7 +8,7 @@
  * Strict ES5: runs on node 0.12.
  */
 var net = require('net');
-var childProcess = require('child_process');
+var children = require('./children');
 var fs = require('fs');
 
 var STATUS_PATH = '/goform/formMainZone_MainZoneXmlStatusLite.xml';
@@ -16,7 +16,7 @@ var FIRST_MS = 150;
 var READ_MS = 250;
 var SETTLE_MS = 1200;
 var KEY_CAUSE = /^(volume|mute|unmute)/i;
-var execFile = childProcess.execFile;
+var execFile = children.execFile;
 
 /** @type {function(): ({host: string} | null)} */
 var targetFn = function () { return null; };
@@ -36,10 +36,13 @@ var powered = true;
 var generation = 0;
 var followedHost = '';
 
-function curlCandidates() {
+function curl() {
   var paths = ['/usr/bin/curl', '/bin/curl', '/usr/local/bin/curl', '/opt/bin/curl',
-    '/var/lib/webosbrew/bin/curl', '/media/developer/bin/curl', '/home/root/bin/curl', 'curl'];
-  return paths.filter(function (file) { return file === 'curl' || fs.existsSync(file); });
+    '/var/lib/webosbrew/bin/curl', '/media/developer/bin/curl', '/home/root/bin/curl'];
+  for (var i = 0; i < paths.length; i++) {
+    if (fs.existsSync(paths[i])) return paths[i];
+  }
+  return 'curl';
 }
 
 function validHost(host) {
@@ -54,6 +57,9 @@ function validHost(host) {
   var lower = host.toLowerCase();
   if (lower !== host && /[A-Z]/.test(host)) host = lower;
   if (host[host.length - 1] === '.') host = host.slice(0, -1);
+  if (host.indexOf('.') !== -1 && !/\.(local|lan|home|internal|intranet|localdomain|home\.arpa|fritz\.box|ts\.net)$/.test(host)) {
+    return false;
+  }
   return host.indexOf(':') === -1 && host.indexOf('/') === -1 &&
     host.split('.').every(function (label) {
       return !!label && label.length <= 63 && /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(label);
@@ -85,25 +91,19 @@ function parseStatus(xml) {
 function request(host, done) {
   if (!validHost(host)) return done('address');
   var url = 'http://' + host + ':8080' + STATUS_PATH;
-  var clients = curlCandidates();
-  var index = 0;
-  function attempt() {
-    if (index >= clients.length) return done('unreachable');
-    var file = clients[index++];
-    execFile(file, ['-4', '-sS', '--max-time', '3', '--max-filesize', '65536', '--', url],
-      { timeout: 4000, maxBuffer: 65536 }, function (error, stdout, stderr) {
-      if (error) {
-        console.error('denonvolume: ' + file + ' failed for ' + host + ': ' +
-          (error.code || error.signal || error.message) + (stderr ? ' - ' + String(stderr).trim() : ''));
-        return attempt();
-      }
-      var result = parseStatus(String(stdout));
-      if (result) return done(null, result);
-      console.error('denonvolume: ' + file + ' returned invalid status XML for ' + host);
-      done('invalid');
-    });
-  }
-  attempt();
+  var file = curl();
+  execFile(file, ['-4', '-sS', '--max-time', '3', '--max-filesize', '65536', '--', url],
+    { timeout: 4000, maxBuffer: 65536 }, function (error, stdout, stderr) {
+    if (error) {
+      console.error('denonvolume: ' + file + ' failed for ' + host + ': ' +
+        (error.code || error.signal || error.message) + (stderr ? ' - ' + String(stderr).trim() : ''));
+      return done('unreachable');
+    }
+    var result = parseStatus(String(stdout));
+    if (result) return done(null, result);
+    console.error('denonvolume: ' + file + ' returned invalid status XML for ' + host);
+    done('invalid');
+  });
 }
 
 function clearTimer() {
@@ -224,7 +224,7 @@ function init(opts) {
   SubscriptionCtor = opts.subscription || null;
   targetFn = typeof opts.target === 'function' ? opts.target : function () { return null; };
   if (opts.execFile) execFile = opts.execFile;
-  else execFile = childProcess.execFile;
+  else execFile = children.execFile;
   powered = true;
 }
 

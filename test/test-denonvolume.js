@@ -15,7 +15,7 @@ assert(denon.validHost('192.168.1.8'));
 assert(denon.validHost('10.0.0.4'));
 assert(denon.validHost('Denon-AVR-S750H.local'));
 assert(denon.validHost('living-room-receiver'));
-['127.0.0.1', '8.8.8.8', '192.168.01.8', 'http://receiver.local', 'receiver.local:8080',
+['127.0.0.1', '8.8.8.8', '192.168.01.8', 'http://receiver.local', 'receiver.local:8080', 'receiver.example',
   'bad host', null].forEach(function (host) { assert(!denon.validHost(host)); });
 assert.deepEqual(denon.parseStatus(
   '<MainZone><MasterVolume><value>-38.5</value></MasterVolume><Mute><value>off</value></Mute></MainZone>'),
@@ -29,10 +29,7 @@ var xml = '<MasterVolume><value>-35</value></MasterVolume><Mute><value>off</valu
 var calls = [];
 function execFile(file, args, opts, cb) {
   calls.push({ file: file, args: args, opts: opts });
-  process.nextTick(function () {
-    if (file === '/usr/bin/curl') return cb({ code: 7 }, '', 'could not connect');
-    cb(null, xml);
-  });
+  process.nextTick(function () { cb(null, xml); });
 }
 denon.init({ execFile: execFile });
 

@@ -630,7 +630,6 @@ function handleDenon(req, res) {
     denonVolume.identify(host, function (err) {
       if (err) {
         denonChanging = false;
-        console.error('denonvolume: ' + host + ' returned ' + err);
         return reply(err === 'address' || err === 'invalid' ? 400 : 502, err);
       }
       if (current.host === host) {
