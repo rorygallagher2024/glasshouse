@@ -1193,7 +1193,8 @@ function rkKeyChoices(k, held) {
   const media = nativeSettings ? [] : all.filter(c => c.kind === 'media');
   const inputs = nativeSettings ? [] : all.filter(c => c.kind === 'input' && fits(c));
   const offered = c => c.id === 'action:iptvGuideOnly' ? k.key === 'guide' : c.kind === 'app' || (c.kind === 'action' && !k.noScreenOff) || (c.kind === 'guide' && k.homeGuide);
-  const ghs = nativeSettings ? [] : rkGlasshouseFirst(all.filter(c => offered(c) && rkIsGlasshouse(c) && fits(c)));
+  const ghs = nativeSettings ? [] : rkGlasshouseFirst(all.filter(c =>
+    offered(c) && rkIsGlasshouse(c) && fits(c) && !(k.noProgrammeInfo && c.id === 'action:programmeInfo')));
   const apps = nativeSettings ? [] : all.filter(c => c.kind === 'app' && !rkIsGlasshouse(c) && fits(c));
   // Installed add-ons, and each way one can be opened: an action (with a label) not on webOS 11's keys that open an app alone.
   const addons = nativeSettings ? [] : all.filter(c => c.kind === 'addon' && !(k.noAddonActions && c.label) && (!nativeInput || c.app.length <= k.maxIdLength));

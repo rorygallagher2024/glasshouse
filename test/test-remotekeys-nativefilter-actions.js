@@ -89,7 +89,7 @@ function luna(uri, params, cb) {
   } else if (uri === 'com.webos.applicationManager/getForegroundAppInfo') {
     r.appId = tv.foreground;
   } else if (uri === 'com.webos.media/getForegroundAppInfo') {
-    r.foregroundAppInfo = tv.playState ? [{ playState: tv.playState }] : [];
+    r.foregroundAppInfo = tv.players || (tv.playState ? [{ playState: tv.playState }] : []);
   } else if (uri === 'com.webos.applicationManager/launch') {
     tv.launches.push(params);
   } else if (uri === 'com.webos.service.networkinput/test/sendKeyCode') {
@@ -215,8 +215,46 @@ function netflixEntry() {
   return null;
 }
 
+// A previous build could save Programme info on a key LG cannot replay.
+function checkProgrammeInfo(next) {
+  var file = path.join(stateDir, 'remotekeys.json');
+  var info = 'action:programmeInfo';
+  fs.writeFileSync(file, JSON.stringify({ keys: { netflix: info } }));
+  rk.ensure(function (ok) {
+    assert.strictEqual(ok, true);
+    assert.strictEqual(nkf.inChain(tv.configs[nkf.CHAIN_KEY]), false, 'no intercept for a saved Netflix shortcut');
+    assert.strictEqual(netflixEntry().isActive, true, 'Netflix still wakes its app');
+    assert.strictEqual(JSON.parse(fs.readFileSync(file, 'utf8')).keys.netflix, info);
+    rk.getRemoteKeys(function (res) {
+      var keys = {};
+      res.keys.forEach(function (k) { keys[k.key] = k; });
+      assert.strictEqual(keys.netflix.noProgrammeInfo, true);
+      assert.strictEqual(keys.netflix.action, 'lg');
+      assert.strictEqual(keys.info.noProgrammeInfo, undefined);
+      rk.setRemoteKey('netflix', 'open', info, function (press) {
+        assert.strictEqual(press.ok, false);
+        rk.setRemoteKey('netflix', 'open', info, function (hold) {
+          assert.strictEqual(hold.ok, false);
+          fs.unlinkSync(file);
+          next();
+        }, true);
+      });
+    });
+  });
+}
+
+function restoreWithBar(cb) {
+  rk.setRemoteKey('input', 'open', 'com.tvweb.inputbar', function (result) {
+    assert.strictEqual(result.ok, true);
+    tv.bars = [];
+    tv.failRemoveChain = true;
+    rk.restore(cb);
+  });
+}
+
 initRk();
-rk.ensure(function (ok) {
+checkProgrammeInfo(function () { rk.ensure(afterEnsure); });
+function afterEnsure(ok) {
   assert.strictEqual(ok, true);
   assert.strictEqual(nkf.inChain(tv.configs[nkf.CHAIN_KEY]), false, 'no key set yet, so plugin stays out of chain');
 
@@ -270,11 +308,11 @@ rk.ensure(function (ok) {
                             waitFor(function () { return tv.sentKeys.length === 1; }, function () {
                               assert.strictEqual(tv.sentKeys[0], 28, 'playpause sends OK on HDMI');
                               tv.foreground = 'youtube.leanback.v4';
-                              tv.playState = 'playing';
+                              tv.players = [{ playState: 'paused' }, { playState: 'playing' }];
                               sendEv(399, 0, function () {
                                 waitFor(function () { return tv.sentKeys.length === 2; }, function () {
-                                  assert.strictEqual(tv.sentKeys[1], 119, 'playpause sends pause when player is playing');
-                                  tv.playState = 'paused';
+                                  assert.strictEqual(tv.sentKeys[1], 119, 'playpause sends pause when the second session is playing');
+                                  tv.players = [{ playState: 'paused' }];
                                   sendEv(399, 0, function () {
                                     waitFor(function () { return tv.sentKeys.length === 3; }, function () {
                                       assert.strictEqual(tv.sentKeys[2], 207, 'playpause sends play when player is paused');
@@ -319,10 +357,10 @@ rk.ensure(function (ok) {
                                                                 console.log('  ✓ applyNativeFilter propagates applyFilterTable failure');
 
                                                                 // 6a. restore() preserves remotekeys.json when setConfigs fails
-                                                                tv.failRemoveChain = true;
-                                                                rk.restore(function (okFail) {
+                                                                restoreWithBar(function (okFail) {
                                                                   tv.failRemoveChain = false;
                                                                   assert.strictEqual(okFail, false, 'failed chain removal reports false');
+                                                                  assert.deepEqual(tv.bars, [], 'failed restore leaves the Input Bar installed');
                                                                   assert.strictEqual(fs.existsSync(path.join(stateDir, 'remotekeys.json')), true, 'remotekeys.json preserved when restore fails');
 
                                                                   // 6b. restore() still strips keyFiltersCpp if runtime .so vanished while nativeFilterInChain is true
@@ -347,6 +385,7 @@ rk.ensure(function (ok) {
                                                                   });
                                                                   rk.restore(function (okClean) {
                                                                     assert.strictEqual(okClean, true);
+                                                                    assert.ok(tv.bars.indexOf('devremove:com.tvweb.inputbar') !== -1, 'successful restore removes the bar');
                                                                     assert.strictEqual(nkf.inChain(tv.configs[nkf.CHAIN_KEY]), false, 'restore strips keyFiltersCpp even without runtime .so on disk');
                                                                     assert.strictEqual(fs.existsSync(path.join(stateDir, 'remotekeys.json')), false);
                                                                     console.log('  ✓ restore() preserves map on failure and strips keyFiltersCpp without runtime .so');
@@ -385,4 +424,4 @@ rk.ensure(function (ok) {
       });
     });
   });
-});
+}

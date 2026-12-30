@@ -382,6 +382,20 @@ function nativeCodeFor(def) {
   return NATIVE_FALLBACK_CODES[def.key] || 0;
 }
 
+// Programme info is local to IPTV and Home. Elsewhere LG must be able
+// to replay the original button, including when it was assigned as a hold.
+function canReplayNativeKey(def) {
+  var code = nativeCodeFor(def);
+  return code > 0 && code <= SEND_KEY_MAX;
+}
+
+// Keep older assignments on disk, but leave unsupported buttons with LG.
+function omitUnreplayableInfo(map) {
+  Object.keys(map).forEach(function (key) {
+    if (map[key] === PROGRAMME_INFO && !canReplayNativeKey(keyByName(key))) delete map[key];
+  });
+}
+
 function nativeFilterKeys() {
   return KEYS.filter(function (k) { return !k.nativeOnly && nativeCodeFor(k) > 0; });
 }
@@ -1277,8 +1291,7 @@ function canHold(def, press, isNativeFilter) {
   if (def.key === 'stb') return false;
   if (press === undefined) {
     if (def.replacesVoice || (def.number && def.key !== 'num0')) return false;
-    var code = isNativeFilter ? nativeCodeFor(def) : handBackCode(def.key);
-    return isNativeFilter ? (code > 0 && code <= SEND_KEY_MAX) : code > 0;
+    return isNativeFilter ? canReplayNativeKey(def) : handBackCode(def.key) > 0;
   }
   return !usesHold(press);
 }
@@ -3283,6 +3296,7 @@ function applyFilterTableNext() {
 
 function applyFilterTableNow(cb, mapOverride, refresh) {
   var map = mapOverride || readMap();
+  if (!mapOverride && nativeFilterAvailable()) omitUnreplayableInfo(map);
   var lg = readLg();
   if (!Object.keys(map).length && !Object.keys(lg.mapping).length) {
     watchLg(false);
@@ -4158,7 +4172,9 @@ function applyNativeFilter(cb, mapOverride, refresh) {
   cb = cb || function () {};
   if (!mapOverride) migrateLegacyAi();
   var map = inEffect(mapOverride || activeMap(), true);
+  omitUnreplayableInfo(map);
   var holds = fittingHolds(mapOverride ? {} : activeHolds(), map, true);
+  omitUnreplayableInfo(holds);
   var nextTargets = {};
   var codes = [];
   KEYS.forEach(function (def) {
@@ -4292,9 +4308,9 @@ function executeNativeAction(key, id, code) {
       return withForeground(function (fg) {
         if (/^com\.webos\.app\.hdmi[1-4]$/.test(fg)) return sendMediaCode(MEDIA_CODES.ok);
         lunaFn('com.webos.media/getForegroundAppInfo', {}, function (m) {
-          var info = m && Array.isArray(m.foregroundAppInfo) && m.foregroundAppInfo[0];
-          var playState = info && info.playState ? String(info.playState) : '';
-          sendMediaCode(playState === 'playing' ? MEDIA_CODES.pause : MEDIA_CODES.play);
+          var playing = m && m.returnValue !== false && Array.isArray(m.foregroundAppInfo) &&
+            m.foregroundAppInfo.some(function (player) { return player && player.playState === 'playing'; });
+          sendMediaCode(playing ? MEDIA_CODES.pause : MEDIA_CODES.play);
         });
       });
     }
@@ -5149,7 +5165,9 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup, isNativeFi
       var pad = !native && !forBackup && numberPadOffered();
       var on = pad && numberPadOn();
       var map = on ? activeMap() : readMap();
+      if (nf && !forBackup) omitUnreplayableInfo(map);
       var holds = native ? {} : fittingHolds(on ? activeHolds() : readHolds(), map, nf);
+      if (nf && !forBackup) omitUnreplayableInfo(holds);
       var guide = nativeChoices({ key: 'guide' }, native).concat(nativeChoices({ key: 'input' }, native), nativeChoices({ key: 'settings' }, native));
       var loggedBar = loggedBarChoices({ key: 'ai' }, native);
       if (loggedBar.length && !guide.some(function (c) { return c.id === INPUT_BAR; })) guide = guide.concat(loggedBar);
@@ -5189,6 +5207,7 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup, isNativeFi
           if (isAddon(held) && !titles[held]) held = '';
           key.hold = { id: held, opens: held ? (titles[held] || held) : '' };
         }
+        if (nf && !canReplayNativeKey(k)) key.noProgrammeInfo = true;
         if (k.noNothing && native) key.noNothing = true;
         if (native && !relayed && opensPlain(k.key)) key.noAddonActions = true;
         if (k.turnsOffVoice) key.turnsOffVoice = true;
@@ -5360,6 +5379,7 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
       }
       var allowed = switchers.concat(media, nativeChoices(def, !isFull), loggedBarChoices(def, !isFull), inputChoices(), homeChoices(!isFull), barChoices(!isFull, isNativeFilter), addonChoices(), appChoices(apps))
         .some(function (c) { return c.id === id; });
+      if (id === PROGRAMME_INFO && isNativeFilter && !canReplayNativeKey(def)) allowed = false;
       if (id === IPTV_ONLY && (kind !== 'filter' || def.key !== 'guide')) allowed = false;
       if (!allowed && isAddon(id)) {
         // An add-on a key can open, asked for with an action its addon.json does not declare.
@@ -5776,11 +5796,11 @@ function restoreKeys(done, native) {
   var haBarGoes = opensHaBar() && !haBarKeptFn();
   var settingsBarGoes = opensSettingsBar();
   function cb(ok) {
-    if (ok) {
-      followColorButtons({});
-      followChannelButtons({});
-      followScreenshotKeys({});
-    }
+    // The saved shortcuts still need their bars if LG refused the restore.
+    if (!ok) return done(false);
+    followColorButtons({});
+    followChannelButtons({});
+    followScreenshotKeys({});
     if (!lunaFn || (!barThere && !homeBarGoes && !haBarGoes && !settingsBarGoes)) return done(ok);
     var left = (barThere ? 1 : 0) + (homeBarGoes ? 1 : 0) + (haBarGoes ? 1 : 0) + (settingsBarGoes ? 1 : 0);
     var one = function () { if (--left === 0) done(ok); };
