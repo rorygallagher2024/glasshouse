@@ -5,6 +5,7 @@
 var fs = require('fs');
 var http = require('http');
 var msg = require('./say').msg;
+var shotAccess = require('./shotaccess');
 var switchOff = require('./switchoff');
 var path = require('path');
 var url = require('url');
@@ -13,6 +14,8 @@ var NOT_HANDLED = null;
 var SETUP_PENDING = null;
 /** @type {typeof import('./appdns') | null} */
 var appDnsModule = null;
+/** @type {typeof import('./network') | null} */
+var networkModule = null;
 var applyHaConfig = null;
 var changesHaConnection = null;
 var madeOnTv = null;
@@ -117,6 +120,7 @@ function init(ctx) {
   if (ctx.NOT_HANDLED !== undefined) NOT_HANDLED = ctx.NOT_HANDLED;
   if (ctx.SETUP_PENDING !== undefined) SETUP_PENDING = ctx.SETUP_PENDING;
   if (ctx.appDnsModule !== undefined) appDnsModule = ctx.appDnsModule;
+  if (ctx.networkModule !== undefined) networkModule = ctx.networkModule;
   if (ctx.applyHaConfig !== undefined) applyHaConfig = ctx.applyHaConfig;
   if (ctx.changesHaConnection !== undefined) changesHaConnection = ctx.changesHaConnection;
   if (ctx.madeOnTv !== undefined) madeOnTv = ctx.madeOnTv;
@@ -250,18 +254,33 @@ function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
     var shotsOn = screenshotsModule.isEnabled();
     /*
      * A screenshot shows what was on the TV, perhaps someone else's: it is seen
-     * on the TV itself, or elsewhere only with the dashboard's token. Never by
+     * on the TV itself, with a token or with explicit remote approval. Never by
      * anyone who can reach the port, nor with the password alone.
      * The switch itself shows nothing, so it follows controls like any other.
      */
-    var shotsHere = fromTV(req) || holdsToken(req);
+    var localShots = fromTV(req);
+    var manageShots = localShots || holdsToken(req);
+    var approval = shotAccess.status(req);
+    var shotsHere = manageShots || approval.allowed;
     if (pathname === '/api/screenshots' && req.method === 'POST') {
       return readJsonBody(req, res, function (body) {
+        if (body && body.action === 'revoke' && localShots) {
+          return done(shotAccess.revoke() ? { ok: true } : { ok: false, error: msg('srv.shots.failed', 'Could not revoke access.') });
+        }
         if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
         function done(r) { send(res, r.ok ? 200 : 400, JSON.stringify(r)); }
         // The switch shows nothing, so any dashboard with controls may change it.
-        if (body && body.action === 'enable') return screenshotsModule.setEnabled(body.on === true, done);
-        if (!shotsHere) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.screenshots.notHere', 'Screenshots can be seen on the TV itself, or from here once the dashboard has a token') }));
+        if (body && body.action === 'enable') {
+          if (body.on !== true && !shotAccess.revoke()) return done({ ok: false, error: msg('srv.shots.failed', 'Could not revoke access.') });
+          return screenshotsModule.setEnabled(body.on === true, done);
+        }
+        if (body && body.action === 'request' && !shotsHere && screenshotsModule.isEnabled()) {
+          return shotAccess.request(req, function (err, code, cookie) {
+            if (err) return done({ ok: false, error: err });
+            send(res, 200, JSON.stringify({ ok: true, code: code }), null, cookie);
+          });
+        }
+        if (!manageShots) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.screenshots.notHere', 'Screenshots can be seen on the TV itself, or from here once the dashboard has a token') }));
         if (!screenshotsModule.isEnabled()) return done({ ok: false, error: msg('srv.screenshots.off', 'Screenshots are switched off') });
         if (body && body.action === 'delete') return screenshotsModule.remove(body.id, done);
         if (body && body.action === 'clear') return screenshotsModule.clear(done);
@@ -270,7 +289,7 @@ function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
     }
     if (pathname === '/api/screenshots' && req.method === 'GET' && (!shotsOn || !shotsHere)) {
       return send(res, 200, JSON.stringify({ ok: true, enabled: shotsOn, supported: true, here: shotsHere,
-        disablePending: screenshotsModule.isDisablePending(), writable: !!config.allowControl, screenshots: [] }));
+        code: approval.code, disablePending: screenshotsModule.isDisablePending(), writable: !!config.allowControl, screenshots: [] }));
     }
     if (!shotsOn || !shotsHere) return send(res, shotsOn ? 403 : 404, JSON.stringify({ ok: false, error: shotsOn ? msg('srv.screenshots.notHere', 'Screenshots can be seen on the TV itself, or from here once the dashboard has a token') : msg('srv.screenshots.off', 'Screenshots are switched off') }));
     if (pathname === '/api/screenshots/image' && (req.method === 'GET' || req.method === 'HEAD')) {
@@ -296,6 +315,8 @@ function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
         r.enabled = true;
         r.supported = true;
         r.here = true;
+        r.canDelete = manageShots && !!config.allowControl;
+        r.canRevoke = localShots && approval.active;
         send(res, r.ok ? 200 : 500, JSON.stringify(r));
       });
     }
@@ -820,6 +841,46 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
       appDnsModule.setAppDns(body && body.id, body && body.servers, function (r) {
         send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
       });
+    });
+  }
+
+  // Whole-TV DNS configuration (lib/network.js). Separate from per-app DNS.
+  // Kept off READ_ROUTES: network configuration stays closed to read-only tokens.
+  if (pathname === '/api/network/dns' && req.method === 'GET') {
+    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: msg('srv.dns.unavailable', 'DNS settings are unavailable') }));
+    return networkModule.getStatus(function (r) {
+      r = r || { ok: false };
+      r.writable = !!config.allowControl;
+      send(res, r.ok ? 200 : 500, JSON.stringify(r));
+    });
+  }
+
+  if (pathname === '/api/network/dns/dismiss' && req.method === 'POST') {
+    if (!config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: msg('srv.dns.unavailable', 'DNS settings are unavailable') }));
+    return send(res, 200, JSON.stringify(networkModule.dismissCriticalError()));
+  }
+
+  if ((pathname === '/api/network/dns' || pathname === '/api/network/dns/automatic') && req.method === 'POST') {
+    if (!config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: msg('srv.dns.unavailable', 'DNS settings are unavailable') }));
+    return readJsonBody(req, res, function (body) {
+      body = body || {};
+      var done = function (r) {
+        var code = r && r.ok ? 200 : (r && r.busy ? 409 : 400);
+        send(res, code, JSON.stringify(r));
+      };
+      if (pathname === '/api/network/dns/automatic' || body.mode === 'automatic') {
+        return networkModule.restoreAutomaticDns(done);
+      }
+      if (body.mode === 'custom' || Array.isArray(body.servers) || typeof body.servers === 'string') {
+        return networkModule.setCustomDns(body.servers, done);
+      }
+      send(res, 400, JSON.stringify({ ok: false, error: msg('srv.dns.badMode', 'specify mode automatic or custom with servers') }));
     });
   }
 

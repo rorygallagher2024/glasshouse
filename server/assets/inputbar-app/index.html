@@ -992,6 +992,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   document.addEventListener('webOSRelaunch', function (e) {
     var p = launchParamsNow(e);
     if (p.preload) return;
+    if (idleUntilOpened) getJson(BASE + '/api/bar/seen?app=com.tvweb.inputbar', function () {});
     if (p.pressCloses === true && p.press) {
       if (p.press === seenPress) return;
       seenPress = p.press;

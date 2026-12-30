@@ -4,12 +4,13 @@
  *
  * Netflix, Prime Video, Disney+, HBO Max and YouTube each hand the TV's
  * application manager a list of titles - Netflix's Continue watching and Top
- * picks, Prime Video's own row - which LG's Home on webOS 10 shows as cards.
- * applicationmanager/getAllContents answers with every app's list, read on
- * the TV: { allContents: [{ launchPointId, contents: [{ type: 'content',
- * titleText, category, image: { url }, onClick: { targetAppId, contentId } }] }] }.
- * A 'title' entry heads each list and carries nothing. The pictures are the
- * apps' own, on their servers.
+ * picks, Prime Video's own row - which LG's Home on webOS 10 and 11 shows as
+ * cards. applicationmanager/getAllContents answers with every app's list, read
+ * on the TV: { allContents: [{ launchPointId, contents: [{ type: 'content',
+ * titleText, category, image: { url }, image_4k: { url }, onClick: {
+ * targetAppId, contentId } }] }] }. A 'title' entry heads each list and carries
+ * nothing. The pictures are the apps' own, on their servers; image is preferred
+ * when valid, with image_4k as fallback.
  *
  * A card opens its app at the title the way LG's Home does: contentId is the
  * app's contentTarget launch parameter. Only a card on the list now can be
@@ -72,9 +73,11 @@ function read(cb) {
         if (seen[id]) return;
         seen[id] = true;
         count[app] = (count[app] || 0) + 1;
-        var url = c.image && typeof c.image.url === 'string' ? c.image.url : '';
+        var standardUrl = c.image && typeof c.image.url === 'string' && IMAGE_RE.test(c.image.url) ? c.image.url : '';
+        var url4k = c.image_4k && typeof c.image_4k.url === 'string' && IMAGE_RE.test(c.image_4k.url) ? c.image_4k.url : '';
+        var url = standardUrl || url4k;
         out.push({ id: id, app: app, title: title, category: text(c.category),
-          image: IMAGE_RE.test(url) ? url : null, contentId: contentId });
+          image: url || null, contentId: contentId });
       });
     });
     cb(out);

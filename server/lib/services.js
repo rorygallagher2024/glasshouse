@@ -1183,7 +1183,14 @@ function applyKept(cb, restart) {
   if (!start.length && !stop.length) return cb();
   // A unit another needs running as it starts (keepStartWith), started first and stopped again after.
   var helpers = [];
+  var wakeNames = [];
   CATALOG.forEach(function (item) {
+    var units = unitList(item);
+    if (item.wakeAfterStart && start.some(function (u) { return units.indexOf(u) !== -1; })) {
+      item.wakeAfterStart.forEach(function (name) {
+        if (wakeNames.indexOf(name) === -1) wakeNames.push(name);
+      });
+    }
     if (!item.keepStartWith) return;
     start.forEach(function (unit) {
       var helper = item.keepStartWith[unit];
@@ -1207,6 +1214,7 @@ function applyKept(cb, restart) {
         });
       });
     }
+    if (wakeNames.length) steps.push(function (next) { wakeServices(wakeNames, next); });
     if (stop.length) {
       steps.push(function (next) { run(systemctl, ['stop', '--no-block'].concat(stop), function () { next(); }); });
       stopItems.forEach(function (item) { steps.push(function (next) { stopPrograms(item, next); }); });

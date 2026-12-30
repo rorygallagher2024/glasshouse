@@ -396,7 +396,13 @@ function checkSwitch() {
     assert.strictEqual(ui.q('screenshots-body').hidden, true);
     assert.strictEqual(ui.q('btn_screenshots').textContent, 'Off');
     assert.strictEqual(ui.images.length, 0);
-    ui.enabled = true; ui.here = false;
+    assert.strictEqual(ui.q('screenshots-nothere').hidden, true);
+    ui.here = false;
+    return load(ui);
+  }).then(function () {
+    assert.strictEqual(ui.q('screenshots-nothere').hidden, false, 'access explained before enabling capture');
+    assert.strictEqual(ui.images.length, 0);
+    ui.enabled = true;
     return load(ui);
   }).then(function () {
     assert.strictEqual(ui.q('screenshots-body').hidden, true);
@@ -406,6 +412,7 @@ function checkSwitch() {
     ui.here = true;
     return load(ui);
   }).then(function () {
+    assert.strictEqual(ui.q('screenshots-nothere').hidden, true, 'authorised gallery replaces the lock');
     assert.strictEqual(switchButton.textContent, 'On');
     var done = toggle();
     assert.deepEqual(ui.writes[0].body, { action: 'enable', on: false }, 'one press switches off');

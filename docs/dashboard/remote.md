@@ -12,7 +12,7 @@ Click a button's **Press** or **Hold** row and pick what it should do. The chang
 
 * **Default** gives a button back to LG.
 * **Reset all buttons** does that for every button.
-* Home, Back, volume, mute and power can't be changed.
+* Home, Back, volume, mute and power can't be changed. On webOS 4 the MR18’s **STB Power** button is available only without a configured set-top box. On the MR18, **List** beside 0 and **Guide** below the wheel have separate assignments.
 
 When Glasshouse recognises a single [remote model](../development/remotes.md), the diagram follows its shape. Shortcut labels and positions can vary by country. If the model is unknown or several remotes are in use, a generic diagram appears.
 

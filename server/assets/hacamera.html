@@ -11,9 +11,13 @@
 html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font-family:'Manrope',sans-serif;color:#fff;cursor:default}
 /* A TV that is not 4K draws this page at 1280x720 (lib/appsize.js). */
 @media (width:1280px){html{width:1280px;height:720px}body{-webkit-transform:scale(.66667);transform:scale(.66667);-webkit-transform-origin:0 0;transform-origin:0 0}}
-#card{position:absolute;width:720px;padding:20px 20px 46px;border-radius:28px;
-  background:#1c1c1e;border:2px solid #333;box-shadow:0 18px 60px rgba(0,0,0,.6);opacity:0;
+#card{position:absolute;width:720px;padding:19px 19px 38px;border-radius:26px;
+  background:#191a1d;border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 40px rgba(0,0,0,.45);opacity:0;
   -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out;transition:opacity .18s ease-out,transform .18s ease-out}
+.blue-grey #card{background:#101923}
+.transparent #card{background:rgba(17,18,20,.82)}
+.blue-grey.transparent #card{background:rgba(12,18,27,.82)}
+.tone-black #card{background:#000}
 #card.top-right{right:64px;top:56px;-webkit-transform:translateX(40px);transform:translateX(40px)}
 #card.top-left{left:64px;top:56px;-webkit-transform:translateX(-40px);transform:translateX(-40px)}
 #card.bottom-right{right:64px;bottom:72px;-webkit-transform:translateX(40px);transform:translateX(40px)}
@@ -36,20 +40,19 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .compact #wait i{width:30px;height:30px;border-width:4px}
 @-webkit-keyframes spin{to{-webkit-transform:rotate(360deg)}}
 @keyframes spin{to{transform:rotate(360deg)}}
-#title{font-size:36px;font-weight:600;line-height:1.2;padding:0 8px}
+#title{font-size:34px;font-weight:600;letter-spacing:-.01em;line-height:1.2;padding:0 8px}
 #title:empty{display:none}
-#message{font-size:26px;color:#c8c8c8;margin-top:8px;line-height:1.3;padding:0 8px}
+#message{font-size:25px;color:#d2d4d8;margin-top:6px;line-height:1.3;padding:0 8px}
 #message:empty{display:none}
-#buttons{margin-top:24px;padding:0 8px;font-size:0;white-space:nowrap;text-align:center}
+#buttons{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;margin:22px 2px 0;font-size:0;white-space:nowrap}
 #buttons:empty{display:none}
-.btn{display:inline-block;max-width:320px;margin:0 10px;padding:16px 30px;border-radius:18px;font-size:28px;
-  background:#2c2c2e;color:#e0e0e0;border:2px solid #3a3a3c;overflow:hidden;text-overflow:ellipsis;
-  -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
-.btn.focus{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.08);transform:scale(1.08)}
-.btn.again{padding:16px 22px;vertical-align:top}
+.btn{display:inline-block;-webkit-flex:1;flex:1;min-width:0;margin:0 5px;padding:13px 10px;border-radius:32px;font-size:24px;line-height:32px;font-weight:600;
+  text-align:center;background:rgba(255,255,255,.09);color:#f4f4f6;border:2px solid transparent;overflow:hidden;text-overflow:ellipsis}
+.btn.focus{background:#fafbfd;color:#101820;border-color:#fff}
+.btn.again{-webkit-flex:none;flex:none;padding:12px 14px;vertical-align:top}
 .btn.again svg{display:block;width:30px;height:30px;margin:2px 0}
-#bar{position:absolute;left:20px;right:20px;bottom:12px;height:6px;border-radius:3px;background:#333;overflow:hidden}
-#left{height:100%;width:100%;background:#8e8e93}
+#bar{position:absolute;left:27px;right:27px;bottom:15px;height:3px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+#left{height:100%;width:100%;background:rgba(255,255,255,.54)}
 #card.compact{width:700px;padding:16px 28px 26px 16px;border-radius:24px;
   display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end}
 .compact #cam,.compact #live,.compact #vid{-webkit-flex:none;flex:none;width:240px;height:180px;margin:0 26px 0 0;border-radius:14px}
@@ -59,20 +62,23 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .compact #title:empty,.compact #message:empty{display:none}
 .compact #title{font-size:28px}
 .compact #message{font-size:21px;margin-top:4px}
-.compact #buttons{margin-top:auto;padding:6px 0 0;white-space:normal;text-align:right}
+.compact #buttons{display:block;margin:auto 0 0;padding:6px 0 0;white-space:normal;text-align:right}
 .compact .btn{min-width:88px;max-width:calc(100% - 10px);margin:8px 0 0 10px;padding:0 22px;height:40px;line-height:40px;border:0;border-radius:20px;
   font-size:18px;font-weight:600;text-align:center;white-space:nowrap;background:rgba(255,255,255,.1);color:#e6e6e6}
 .compact .btn.again{min-width:0;padding:0 12px}
 .compact .btn.again svg{width:20px;height:20px;margin:10px 0}
 .compact .btn.focus{background:#fff;color:#111;-webkit-transform:none;transform:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}
-.compact #bar{left:16px;right:16px;bottom:10px;height:4px}
+.tone-black .btn{background:none;box-shadow:none}
+.tone-black .btn.focus{background:none;color:#fff;border-color:#ece7df}
+.tone-black .compact .btn.focus{box-shadow:inset 0 0 0 2px #ece7df}
+.compact #bar{left:20px;right:20px;bottom:11px;height:3px}
 #card.bare{padding-bottom:32px}
 .bare #cam,.bare #live,.bare #vid{margin-bottom:0}
 .bare #text{display:none}
 #card.compact.bare{width:auto;padding:16px 16px 26px}
 .compact.bare #cam,.compact.bare #live,.compact.bare #vid{margin:0}
 /* Full screen: the picture fills it at its own shape, the title over its top. */
-#card.full{left:0;top:0;width:1920px;height:1080px;padding:0;border:0;border-radius:0;background:#000;box-shadow:none;
+#card.full,.blue-grey.transparent #card.full{left:0;top:0;width:1920px;height:1080px;padding:0;border:0;border-radius:0;background:#000;box-shadow:none;
   -webkit-transform:none;transform:none}
 .full #cam,.full #live,.full #vid{position:absolute;left:0;top:0;width:1920px;height:1080px;margin:0;border-radius:0;object-fit:contain;background:#000}
 .full #vid{z-index:0}
@@ -82,7 +88,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   background:-webkit-linear-gradient(top,rgba(0,0,0,.7),rgba(0,0,0,0));background:linear-gradient(rgba(0,0,0,.7),rgba(0,0,0,0))}
 .full #title{padding:0;font-size:40px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
 .full #message{padding:0}
-.full #buttons{text-align:left;padding:0}
+.full #buttons{text-align:left;padding:0;max-width:1000px}
+.full .btn{background:rgba(0,0,0,.72)}
+.full .btn.focus{background:#fff;color:#111}
+.tone-black .full .btn,.tone-black .full .btn.focus{background:#000;color:#fff}
 .full #wait i{width:80px;height:80px;border-width:6px}
 .full #bar{left:0;right:0;bottom:0;height:5px;border-radius:0;background:rgba(255,255,255,.15)}
 .full #left{background:rgba(255,255,255,.5)}
@@ -109,9 +118,17 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .watch #bar{display:none}
 #card.watch{padding-bottom:30px}
 #card.full.watch{padding-bottom:0}
-/* Left alone, a camera being watched loses what would sit still on the panel (restOrStir below). */
-.watch #text,.watch #liveBadge{-webkit-transition:opacity .6s ease-out;transition:opacity .6s ease-out}
-.rest .full.watch #text,.rest .watch #liveBadge{opacity:0}
+/* Left alone, a card loses the marks on its picture, and a camera watched full screen its name (restOrStir below). */
+.watch #text,#liveBadge,#size{-webkit-transition:opacity .6s ease-out;transition:opacity .6s ease-out}
+.rest .full.watch #text,.rest #size,.rest #liveBadge{opacity:0}
+/* Full screen and back: in the picture's top right corner, beside the ring of a card with a key delay. */
+#size{position:absolute;right:28px;top:25px;display:none;width:48px;height:48px;color:#a8a8ac;z-index:4;cursor:pointer}
+#size.on{display:block}
+#size.full-on{color:#fff}
+#size.beside{right:92px}
+#size svg{display:block;width:32px;height:32px;margin:8px;-webkit-filter:drop-shadow(0 1px 3px rgba(0,0,0,.9));filter:drop-shadow(0 1px 3px rgba(0,0,0,.9))}
+.full #size{right:56px;top:44px}
+.full #size.beside{right:92px;top:26px}
 </style>
 </head>
 <body>
@@ -127,6 +144,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     <div id="message"></div>
     <div id="buttons"></div>
   </div>
+  <div id="size"></div>
   <div id="bar"><div id="left"></div></div>
 </div>
 <script>if (!('onplaying' in document.createElement('video'))) document.write('<script src="/assets/media-events.js"><\/script>');</script>
@@ -155,6 +173,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // A circular arrow: the card's time starts again.
   var AGAIN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
+  // The dashboard's full screen button for a camera (assets/ui/habar.js): its shape stays, and its colour says it is on.
+  var SIZE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
   // Home Assistant starts a camera's HLS stream in a few seconds; one that
   // has not played by then leaves the stills up.
   var LIVE_WAIT_MS = 30000;
@@ -172,10 +193,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var liveBadgeActive = false;
   var c = null, focus = 0, deadline = 0, tick = null, check = null, closing = false, answered = false, closeTimer = null;
   var keysFrom = 0;   // when the card starts taking keys
+  // The screen less the space a card in a corner has above it and below it (#card.top-right, #card.bottom-right).
+  var CARD_MAX_H = 1080 - 56 - 72;
   // A card can stay up for a long time, so nothing of its own is left still on
-  // an OLED panel. A camera being watched full screen loses its name after
-  // REST_MS, and one in a corner its LIVE badge; an arrow key or the pointer
-  // brings them back. A card in a corner moves DRIFT_PX at a time, over a
+  // an OLED panel. After REST_MS the picture loses its LIVE badge and size
+  // button, and a camera watched full screen its name too; an arrow key, or
+  // the pointer over the picture, brings them back. A card in a corner moves DRIFT_PX at a time, over a
   // patch of DRIFT_X by DRIFT_Y steps on the inside of its place.
   var REST_MS = 5000, DRIFT_MS = 30000, DRIFT_PX = 2, DRIFT_X = 13, DRIFT_Y = 8;
   var stirredAt = 0, shownAt = 0, drifted = 0, pointer = '';
@@ -625,6 +648,23 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       img.src = copy.toDataURL('image/jpeg', 0.9);
     } catch (e) {}
   }
+  // The canvas at the size it is shown at. The players draw each frame to its size of the moment.
+  var videoSize = null;
+  function sizeCanvas() {
+    var canvas = $('live');
+    if (!videoSize) return;
+    var w = videoSize[0], h = videoSize[1];
+    // Full screen: the video's own size, up to the screen's; CSS fits it.
+    if (c && c.size === 'full') {
+      var scale = Math.min(1, 1920 / w, 1080 / h);
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+      return;
+    }
+    var width = c && c.size === 'compact' ? 240 : 680;
+    canvas.width = width;
+    canvas.height = Math.round(width * h / w);
+  }
   /*
    * A video player (HLS or WebRTC) in the stills' place once it draws a
    * frame. orElse: tried instead of going back to the stills, should this
@@ -632,18 +672,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
    */
   function playLive(seq, Player, opts, orElse) {
     var canvas = $('live');
+    videoSize = null;
     opts.canvas = canvas;
     opts.onSize = function (w, h) {
-      // Full screen: the video's own size, up to the screen's; CSS fits it.
-      if (c && c.size === 'full') {
-        var scale = Math.min(1, 1920 / w, 1080 / h);
-        canvas.width = Math.round(w * scale);
-        canvas.height = Math.round(h * scale);
-        return;
-      }
-      var width = c && c.size === 'compact' ? 240 : 680;
-      canvas.width = width;
-      canvas.height = Math.round(width * h / w);
+      videoSize = [w, h];
+      sizeCanvas();
     };
     opts.onFirstFrame = function () {
       if (closing || !c || c.seq !== seq) return;
@@ -671,15 +704,23 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       backToStills(seq, false);
     }, LIVE_WAIT_MS);
   }
-  // The picture's box to the camera's own shape, at the card's width.
+  function pictureBox(height, fit) {
+    ['cam', 'live', 'vid'].forEach(function (id) {
+      $(id).style.height = height;
+      $(id).style.objectFit = fit;
+    });
+  }
+  // The picture's box to the camera's own shape, at the card's width. A portrait
+  // camera's can make the card taller than the screen, so the box is then only as
+  // tall as leaves the card room, and the whole picture is shown inside it.
   function fitPicture(w, h) {
     // Full screen keeps the screen's box, and the picture fits inside it.
     if (!(w > 0 && h > 0) || !c || c.size === 'full') return;
     var width = c.size === 'compact' ? 240 : 680;
-    var height = Math.round(width * h / w) + 'px';
-    $('cam').style.height = height;
-    $('live').style.height = height;
-    $('vid').style.height = height;
+    var height = Math.round(width * h / w);
+    pictureBox(height + 'px', '');
+    var over = $('card').offsetHeight - CARD_MAX_H;
+    if (over > 0 && height > over) pictureBox(height - over + 'px', 'contain');
     if ($('wait').className) showWait();
     placeLiveBadge();
   }
@@ -753,6 +794,35 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     countdown();
     request('POST', '/api/hacamera/restart', { token: token }, function () {});
   }
+  // Between the window and the full screen. OK does it on a camera opened to watch. On a card Home Assistant sent OK has
+  // the card's own buttons to press, or closes it, so there it is for the pointer. A compact card is a banner, and stays one.
+  function canResize() { return !!(c && c.picture && c.size !== 'compact'); }
+  var okDown = false, resizeSeq = 0;
+  function resize() {
+    if (!canResize() || answered || closing) return;
+    var full = c.size !== 'full', seq = c.seq, myResize = ++resizeSeq;
+    var badge = liveBadgeActive || $('live').style.display === 'block' || $('vid').style.display === 'block';
+    c.size = full ? 'full' : 'large';
+    dress();
+    drift(0);
+    stirredAt = Date.now();
+    var canvasTv = !!(window.CameraLive && window.CameraLive.available() || window.CameraWebRtc && window.CameraWebRtc.available());
+    if (canvasTv) {
+      if (live && videoSize) sizeCanvas();
+      var img = $('cam');
+      if ($('live').style.display === 'block') fitPicture($('live').width, $('live').height);
+      else if (img.naturalWidth > 0) fitPicture(img.naturalWidth, img.naturalHeight);
+      setLiveBadge(badge);
+      if ($('wait').className) showWait();
+    }
+    countdown();
+    request('POST', '/api/hacamera/size', { token: token, full: full }, function (r) {
+      // What a <video> may play depends on the size (startNativeVideo), so it starts again.
+      if (!canvasTv && c && c.seq === seq && myResize === resizeSeq && !closing) {
+        startCamera(r && r.ok ? r.video === false : c.video === false);
+      }
+    });
+  }
   function press(i) {
     if (i === -1) return restartTime();
     report(c.options[i].id);
@@ -777,7 +847,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function restOrStir() {
     // Not while the spinner is up: the name says which camera is coming.
     if ($('wait').className) stirredAt = Date.now();
-    var name = c.watch && Date.now() - stirredAt >= REST_MS ? 'on rest' : 'on';
+    var name = Date.now() - stirredAt >= REST_MS ? 'on rest' : 'on';
     if (document.body.className !== name) document.body.className = name;
   }
   // There and back: 0, 1, ... span, ... 1, 0, 1 ...
@@ -803,18 +873,25 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     keysBadge();
     if (left <= 0) report('', 'timeout');
   }
-  function show(j) {
-    c = j;
-    answered = false;
-    closing = false;
-    clearTimeout(closeTimer);
+  // The card's look at its size.
+  function dress() {
     $('card').className = (c.size === 'full' ? 'full' + (hasText(c) ? '' : ' bare')
       : (c.position || 'top-right') + (c.size === 'compact' ? ' compact' : '') + (hasText(c) ? '' : ' bare')) +
       (c.watch ? ' watch' : '');
     // A box fitted to an earlier card's camera, or size, starts again.
-    $('cam').style.height = '';
-    $('live').style.height = '';
-    $('vid').style.height = '';
+    pictureBox('', '');
+    $('size').className = !canResize() ? '' : (c.size === 'full' ? 'on full-on' : 'on') + (c.keyDelay > 0 ? ' beside' : '');
+  }
+  function show(reply) {
+    if (document.documentElement) document.documentElement.className = reply.surfaceTone === 'black' ? 'tone-black'
+      : (reply.surfaceTone === 'blue-grey' ? 'blue-grey' : '') + (reply.transparent ? ' transparent' : '');
+    c = reply.card;
+    answered = false;
+    closing = false;
+    okDown = false;
+    resizeSeq++;
+    clearTimeout(closeTimer);
+    dress();
     $('title').textContent = c.title || '';
     $('message').textContent = c.message || '';
     var html = hasRestart(c) ? '<div class="btn again" data-i="-1">' + AGAIN_ICON + '</div>' : '';
@@ -841,7 +918,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     current(function (j) {
       if (answered || closing || !j) return;
       if (!j.card) return close();
-      if (j.card.seq !== c.seq) return show(j.card);
+      if (j.card.seq !== c.seq) return show(j);
       if ($('live').style.display !== 'block' && $('vid').style.display !== 'block') {
         setLiveBadge(!!j.card.live);
       }
@@ -852,7 +929,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (!j || !j.card) return close();
       // The same card opened again: left as it is.
       if (c && c.seq === j.card.seq && !closing) return;
-      show(j.card);
+      show(j);
     });
   }
 
@@ -871,6 +948,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (ignoringKeys(k)) { e.preventDefault(); return; }
     if (k === KEY.left || k === KEY.right || k === KEY.up || k === KEY.down) stir();
     if (k === KEY.back || k === KEY.backspace) report('', 'dismissed');
+    else if (c.watch && canResize() && k === KEY.ok) { if (!okDown) { okDown = true; resize(); } }
     else if (!c.options.length && k === KEY.ok) report('', 'dismissed');
     else if (k === KEY.right || k === KEY.down) setFocus(focus + 1);
     else if (k === KEY.left || k === KEY.up) setFocus(focus - 1);
@@ -878,14 +956,25 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     else return;
     e.preventDefault();
   }, true);
+  document.addEventListener('keyup', function (e) { if (e.keyCode === KEY.ok) okDown = false; }, true);
+  if (window.addEventListener) window.addEventListener('blur', function () { okDown = false; });
   function stir() {
     stirredAt = Date.now();
     if (c && !closing) restOrStir();
   }
+  // Beside the window the pointer is on something else: only over the picture does it bring back what rests.
+  function overPicture(el) {
+    if (c && c.size === 'full') return true;
+    while (el && el !== document.body) {
+      if (el === $('cam') || el === $('live') || el === $('vid') || el === $('size')) return true;
+      el = el.parentNode;
+    }
+    return false;
+  }
   // The browser sends a move of its own when the page changes under a still pointer.
   document.addEventListener('mousemove', function (e) {
     var at = e.screenX + ',' + e.screenY;
-    if (at !== pointer && pointer) stir();
+    if (at !== pointer && pointer && overPicture(e.target)) stir();
     pointer = at;
   });
   $('buttons').addEventListener('mouseover', function (e) {
@@ -898,6 +987,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     while (el && el !== this && !el.getAttribute('data-i')) el = el.parentNode;
     if (el && el !== this && c && Date.now() >= keysFrom) press(+el.getAttribute('data-i'));
   });
+  $('size').innerHTML = SIZE_ICON;
+  $('size').onclick = function () { if (c && Date.now() >= keysFrom) resize(); };
   // The X closes the card with the pointer, as Back does.
   $('keys').onclick = function () {
     if (c && c.keyDelay > 0 && Date.now() >= keysFrom) report('', 'dismissed');

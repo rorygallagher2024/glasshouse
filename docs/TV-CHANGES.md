@@ -14,7 +14,7 @@ Glasshouse leaves LG's own files alone. It keeps its files in a folder of its ow
 
 | What | Where |
 | :-- | :-- |
-| **Glasshouse, its settings and its data** | `/var/lib/tvweb` |
+| **Glasshouse, its settings, screenshot approvals and other data** | `/var/lib/tvweb` |
 | **What starts it with the TV** | `/var/lib/webosbrew/init.d/50-tvweb` |
 | **A log of the last start** | `/var/lib/webosbrew/tvweb-boot.log` |
 | **Apps** | The Glasshouse app, and one each for the bars, IPTV and add-ons you use |
@@ -50,6 +50,7 @@ Glasshouse makes these again each time the TV starts, and only for the features 
     | Feature | What it does |
     | :-- | :-- |
     | **DNS for one app** | Changes the DNS servers that app sees |
+    | **VPN for apps** | With the separate GlassTunnel app installed, tells it which app uses which of its VPNs. GlassTunnel changes the TV's routes and DNS |
     | **Sound system volume** | Asks the sound system for its volume over HDMI-CEC on supported TVs |
     | **Volume buttons for a Sonos** | On webOS 5 and later, takes the remote's volume buttons before the TV does and changes the soundbar's volume over your network. Every other button still goes to the TV |
     | **[Faster fullscreen switching](experimental.md#faster-fullscreen-switching)** | Shortens the transition for all fullscreen apps until switched off or Glasshouse stops |
@@ -66,6 +67,7 @@ Glasshouse makes these again each time the TV starts, and only for the features 
 These are the TV's own settings, as if you had changed them in LG's menus. Uninstalling doesn't put them back.
 
 * Picture, sound, power, timers, pointer and OLED Care settings.
+* Whole-TV DNS servers set under **Server → Advanced → Network → DNS servers**.
 * Privacy agreements and log uploads you switched off. Glasshouse switches them off again if LG turns them back on, for as long as it is installed.
 * Apps you installed or removed.
 * SSH keys you added.
