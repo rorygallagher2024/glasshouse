@@ -784,9 +784,11 @@
       openPlayer(it);
       // The one before it, from before the app was last closed.
       if (!onTvOnly && !player.prevId && recent.length > 1) player.prevId = recent[1];
-      player.fromGuide = { group: '', fromTop: 0, start: 0, archive: 0, fresh: true };
+      backToGuide();
       return true;
     }
+    // Back from the channel playing shows the guide on it, though it was not picked there.
+    function backToGuide() { player.fromGuide = { group: '', fromTop: 0, start: 0, archive: 0, fresh: true }; }
     function lastWatched() {
       var items = lineupItems(), i = recent.length ? indexIn(items, recent[0]) : -1;
       return i === -1 ? null : items[i];
@@ -831,7 +833,7 @@
     // The guide from the player's menu, for a remote with no Guide key once Back no longer shows it.
     function playerToGuide() {
       if (keepBehindGuide()) return togglePlayerGuide();
-      if (!player.fromGuide) player.fromGuide = { group: '', fromTop: 0, start: 0, archive: 0, fresh: true };
+      if (!player.fromGuide) backToGuide();
       closePlayer(true);
     }
 
@@ -4208,6 +4210,12 @@
       renderGuide();
     }
 
+    // Back from the search opened in the guide, where there are no rows to go to.
+    function guideAgain() {
+      guideReturn({ group: guide.groups[guide.group], fromTop: guide.row - guide.top, start: guide.start, archive: 0 }, guide.list[guide.row]);
+      if (!guide.open) openGuide(null);
+    }
+
     // The row under the pointer, and the programme in it, are the focus.
     function guidePointer(target) {
       if (guide.info) return;
@@ -4906,6 +4914,8 @@
       formatText: formatText,
       glyphHtml: glyphHtml,
       guide: guide,
+      backToGuide: backToGuide,
+      guideAgain: guideAgain,
       guideBack: guideBack,
       guideClick: guideClick,
       guideHold: guideHold,

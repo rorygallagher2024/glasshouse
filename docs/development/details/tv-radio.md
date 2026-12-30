@@ -418,7 +418,7 @@ The **TV & Radio** tab lists what was made on the TV: the lists, which can be re
 
 ### Search
 
-**Blue** in the guide opens a search of IPTV, typed on the TV's keyboard: the lineup's channels by name, and the guide's programmes by title or description, accents aside (so "malmo" finds Malmö). Programmes on now come first, then the channels, then programmes to come and those gone by that a channel's archive still has. **OK** on a channel or a programme on now plays the channel, on one from the archive plays it from its start, and on one to come sets a reminder. With [Search](../../dashboard/home/rows.md#search) switched on, Home's own search panel lists the same hits above LG's films and series. The search runs on the TV and nothing typed leaves it for IPTV.
+**Blue** in the guide opens a search of IPTV, typed on the TV's keyboard: the lineup's channels by name, and the guide's programmes by title or description, accents aside (so "malmo" finds Malmö). Programmes on now come first, then the channels, then programmes to come and those gone by that a channel's archive still has. **OK** on a channel or a programme on now plays the channel, on one from the archive plays it from its start, and on one to come sets a reminder. **Back** goes to Glasshouse Home's rows. Where the view is open for the guide alone, as in the Glasshouse IPTV app, it goes to the guide, from the search and from a channel found by it. With [Search](../../dashboard/home/rows.md#search) switched on, Home's own search panel lists the same hits above LG's films and series. The search runs on the TV and nothing typed leaves it for IPTV.
 
 ### Remote Guide button mapping
 

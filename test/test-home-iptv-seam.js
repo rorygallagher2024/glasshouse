@@ -365,7 +365,7 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   win.PalmSystem = {};
   win.close = function () { closeCount++; };
   var guideKeys = new Function('iptv', 'window', 'document', 'Date', 'setTimeout', 'postJson', 'iptvAppMode',
-    'var guideOnly = iptvAppMode, hiddenGen = 0, returnedGen = -1, returnedBy = "", returnedAt = 0, keyAt = 0, iptvEmptyOpen = false, GUIDE_WAIT_MS = 5000, location = { search: "?mode=iptv" };\n' +
+    'var guideOnly = iptvAppMode, hiddenGen = 0, returnedGen = -1, returnedBy = "", returnedAt = 0, keyAt = 0, iptvEmptyOpen = false, GUIDE_WAIT_MS = 5000, finder = { open: false }, location = { search: "?mode=iptv" };\n' +
     block(page, '  var guideAsked = ', '  /*\n   * Opened by the Guide key while') +
     block(page, '  function guideOnlyLeft()', '  function reloadPage()') +
     block(page, '  function launchParams()', '  function clearForPlayer()') +

@@ -883,7 +883,7 @@ html.faded #stage{opacity:0}
 /* Opened for the guide: the rows are not drawn before it, only black (guideLaunch). */
 html.guidewait #stage>*:not(#guide){visibility:hidden}
 /* The Glasshouse IPTV app: the guide's header (the clock, the programme in focus and its preview) without Home's weather, notes and board. */
-html.iptvapp #stage>*:not(#guide):not(#player):not(#adder):not(#pinpad):not(#lmenu):not(#iptvEmpty):not(#toast):not(#fault):not(#now){visibility:hidden}
+html.iptvapp #stage>*:not(#guide):not(#player):not(#adder):not(#finder):not(#pinpad):not(#lmenu):not(#iptvEmpty):not(#toast):not(#fault):not(#now){visibility:hidden}
 html.iptvapp #weather,html.iptvapp #info,html.iptvapp #board,html.iptvapp #plate{visibility:hidden}
 #iptvEmpty{position:absolute;top:0;left:0;right:0;bottom:0;display:none;background:#000;z-index:40;text-align:center;padding:38vh 10vw 0}
 #iptvEmpty.show{display:block}
@@ -1046,6 +1046,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     inPlayer: function () { return false; },
     glyphHtml: function () { return ''; },
     guide: { open: false, list: [], loadedAt: 0, okDown: false, row: 0 },
+    backToGuide: noop,
+    guideAgain: noop,
     guideBack: noop,
     guideClick: noop,
     guideHold: noop,
@@ -1194,7 +1196,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       finder: finder,
       followPreview: function () { return followPreview.apply(null, arguments); },
       getJson: getJson,
-      guideGone: function () { guideOrigin = null; },
+      guideGone: function () { leftOrigin = guideOrigin; guideOrigin = null; },
       guideToOrigin: function () { return guideToOrigin(); },
       hm: hm,
       items: items,
@@ -4728,6 +4730,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     stageClass();
     applyFocus();
   }
+  // Search left for what is behind it: the guide again in a view open for it alone, which has no rows.
+  function leaveSearch() {
+    closeSearch();
+    if (!guideOnly) return;
+    iptv.guideAgain();
+    guideOrigin = leftOrigin;
+  }
 
   /*
    * Coming back to the view: the panel stays only for a return from its app.
@@ -4906,9 +4915,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (h.prog && h.prog.start > now) return iptv.toggleReminder(h.it, h.prog);
     var archived = h.prog && h.prog.end <= now;
     if (archived && !iptv.inArchive(h.it, h.prog)) return toast(h.prog.title, t('home.tv.finished', 'That has finished'), 'note');
-    closeSearch();
+    // LG's Live TV opens over the view, as from the guide.
+    if (iptv.inPlayer(h.it)) closeSearch(); else leaveSearch();
     state.rail = false;
     iptv.openPlayer(h.it, archived ? h.prog : null);
+    if (guideOnly) iptv.backToGuide();
   }
 
   function minutesText(m) {
@@ -5003,7 +5014,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (backDown) return true;
       backDown = true;
       if (finder.typing && rowCount()) stopTyping();
-      else closeSearch();
+      else leaveSearch();
       return true;
     }
     if (finder.opening) return true;
@@ -5061,11 +5072,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   function finderClick(target) {
     // A click on Home, dimmed beside the panel, closes it.
-    if (!within(target, 'finder')) return closeSearch();
+    if (!within(target, 'finder')) return leaveSearch();
     if (finder.opening) return;
     if (within(target, 'ask')) return finder.typing ? null : startTyping();
     var el = chipAt(target);
-    if (!el || !/\bchip\b/.test(el.className)) return;
+    if (!el || !/\b(chip|tvhit)\b/.test(el.className)) return;
     finderPointer(target);
     if (finder.typing) { stopTyping(); finderPointer(target); }
     openHit();
@@ -5640,7 +5651,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * finds the last launch's parameters still there.
    */
   var guideAsked = false, guideTilePending = '', playPending = '', LAST_TV = 'last-tv';
-  var guideOrigin = null, guideReturning = false;
+  // leftOrigin: the guide's when it was last closed, for the search opened from it.
+  var guideOrigin = null, leftOrigin = null, guideReturning = false;
   /*
    * Opened by the Guide key while Glasshouse Home is switched off (webOS 4,
    * lib/remotekeys) or by the standalone Glasshouse IPTV app (?mode=iptv): the
@@ -5673,7 +5685,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     $('iptvEmpty').className = '';
   }
   function guideOnlyLeft() {
-    return guideOnly && !guideReturning && !guideAsked && !playAsked && !iptvEmptyOpen && !iptv.guide.open && !iptv.player.open && !iptv.adder.open;
+    return guideOnly && !guideReturning && !guideAsked && !playAsked && !iptvEmptyOpen && !iptv.guide.open && !iptv.player.open && !iptv.adder.open && !finder.open;
   }
   // A channel Home Assistant or the IPTV tab asked to play: { pl, key, at }, opened once the lineup has it.
   var playAsked = null;
@@ -7113,7 +7125,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (lastBoard) renderBoard(lastBoard);
       if (newsShown && (runSpeed !== newsSpeed() || runFlips !== newsFlips())) { newsAt = runAt; startNewsRun(); }
       preloadNavSounds();
-      if (!searchOn()) { closeSearch(); state.rail = false; }
+      // The guide's own search doesn't depend on Home's.
+      if (!searchOn()) { if (!finder.tvOnly) closeSearch(); state.rail = false; }
       setFadeOn(layout.fade === true);
       applyMotion(layout);
       applyColours(layout.colours, layout.tileHighlight);
@@ -7610,7 +7623,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    */
   document.addEventListener('keyboardStateChange', function (e) {
     if (!finder.typing || !e.detail || e.detail.visibility !== false) return;
-    if (finder.results.length) stopTyping(); else closeSearch();
+    if (rowCount()) stopTyping(); else leaveSearch();
   });
   document.addEventListener('onwheel' in document ? 'wheel' : 'mousewheel', onWheel);
   // webOS says when the pointer hides, after a few still seconds or a key.

@@ -8973,6 +8973,110 @@ async function visitRadioCountry(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+/*
+ * The guide's search in the Glasshouse IPTV app: shown, still there after a
+ * heartbeat and a new catalogue, and left for the guide as it was, still
+ * knowing the input it was opened over, or for the channel found.
+ */
+async function visitIptvAppSearch(browser, base, problems) {
+  const fail = m => problems.push('search in the IPTV app: ' + m);
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => fail(e.message));
+  page.setDefaultTimeout(4000);
+  await page.addInitScript(() => {
+    window.closes = 0;
+    window.close = () => { window.closes++; };
+    HTMLMediaElement.prototype.load = HTMLMediaElement.prototype.pause = function () {};
+  });
+  const own = [1, 2, 3].map(n => ({ id: 'p1:x' + n, pl: 'p1', key: 'x' + n, sid: 's0000000a', number: String(n), name: 'Harbour ' + n, group: 'News', fav: true }));
+  // One of the TV's own channels, which opens in LG's Live TV once the PIN is given.
+  own.push({ id: 'p0000000000:t1', pl: 'p0000000000', key: 't1', sid: 's0000000a', number: '4', name: 'Hill 1', group: 'satellite', tuner: 'satellite', locked: true });
+  const layout = { rows: ['app', 'iptv'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
+    channels: [], hintSeen: true, searchHintSeen: true, livePreview: false };
+  let version = 1, read = 0, found = 'p1:x3';
+  const opens = [];
+  page.on('request', q => { if (/\/api\/home\/open$/.test(q.url()) && q.postDataJSON().kind === 'back') opens.push(q.postDataJSON().id); });
+  await page.route('**/api/iptv/**', r => r.fulfill({ json: /\/lineup/.test(r.request().url())
+    ? { ok: true, revision: 1, channels: own, favourites: own.map(c => c.id), lists: [{ id: 'mine', name: 'Mine', ids: own.map(c => c.id) }], max: 4000, maxFavourites: 60,
+      sections: [{ id: 's0000000a', kind: 'picks', pl: 'p1', name: '', start: 1, end: 4, count: 4, state: 'ready' }] }
+    : /\/schedule/.test(r.request().url()) ? [] : { ok: true, guide: {}, reminders: [], recordings: [], series: [], events: [], programmes: [], channels: [found] } }));
+  await page.route('**/api/home/**', r => {
+    if (!/\/catalogue/.test(r.request().url())) return r.fulfill({ json: { ok: true, build: 'tv', layoutVersion: version, kind: null, front: true } });
+    read = version;
+    return r.fulfill({ json: { ok: true, rev: 'a' + version, layoutVersion: version, layout, apps: [{ id: 'app0', title: 'App 0' }], channels: [], devices: [], iptv: own,
+      iptvStatus: { count: 3, lineup: 3, lineupRevision: 1 }, sources: { apps: true, devices: true, channels: 1, iptv: true },
+      order: { app: ['app0'], dev: [], ch: [], iptv: own.map(c => c.id) } } });
+  });
+  const press = keyCode => page.evaluate(keyCode => {
+    for (const type of ['keydown', 'keyup']) (document.activeElement || document).dispatchEvent(new KeyboardEvent(type, { keyCode, bubbles: true }));
+  }, keyCode);
+  const shown = () => page.evaluate(() => /\bfinding\b/.test(document.getElementById('stage').className) && getComputedStyle(document.getElementById('query')).visibility === 'visible' && !window.closes);
+  const search = async () => {
+    await press(406);
+    if (!await waitUntil(page, shown)) throw new Error('Blue did not show it, or closed the app');
+  };
+  try {
+    await page.goto(base + '/assets/home.html?mode=iptv');
+    await page.waitForSelector('#stage.guiding #gBody .gr.focus[data-g="0"]');
+    // Another tab than the first, and its second channel.
+    for (const k of [38, 39, 40, 40]) await press(k);
+    await page.waitForSelector('#gBody .gr.focus[data-g="1"]');
+    const tab = () => page.evaluate(() => (document.querySelector('#gTabs [data-gt].on') || {}).textContent);
+    const from = await tab();
+    if (from === 'All') fail('the guide has no second tab');
+    version = 2;
+    await search();
+    if (!await waitUntil(page, () => read === 2, 8000)) fail('no heartbeat came');
+    await page.waitForTimeout(200);
+    if (!await shown()) fail('it was gone after a heartbeat and a new catalogue');
+    const guideAgain = async what => {
+      await page.waitForSelector('#stage.guiding #gBody .gr.focus[data-g="1"]', { timeout: 3000 }).catch(() => fail(what + ' did not go back to the guide, on its channel'));
+      if (await tab() !== from) fail(what + ' went to the tab "' + await tab() + '", not "' + from + '"');
+    };
+    const keyboardGone = () => page.evaluate(() => document.dispatchEvent(new CustomEvent('keyboardStateChange', { detail: { visibility: false } })));
+    await press(461);
+    await guideAgain('Back');
+    await search();
+    await keyboardGone();
+    await guideAgain('closing the keyboard with nothing found');
+    // What was found stays as the TV's keyboard closes with its own Back.
+    const find = async () => {
+      await search();
+      await page.fill('#query', 'harbour or hill');
+      await page.waitForSelector('#hits .hit').catch(() => fail('no hit for what was typed'));
+      await keyboardGone();
+      if (!await shown() || !await page.locator('#hits .hit').count()) fail('closing the keyboard took what was found away');
+    };
+    const plays = what => page.waitForSelector('#stage.playing', { timeout: 3000 }).catch(() => fail(what + ' did not play the channel found'));
+    await find();
+    await press(13);
+    await plays('OK');
+    await page.evaluate(() => { document.getElementById('player').className = ''; });
+    await press(461);
+    await page.waitForSelector('#stage.guiding #gBody .gr.focus[data-g="2"]', { timeout: 3000 }).catch(() => fail('Back from the channel found did not show the guide on it'));
+    await find();
+    await page.click('#hits .hit .ttl');
+    await plays('a click');
+    if (await page.evaluate(() => window.closes)) fail('the app was closed');
+    // Opened again over an input, and searched: the PIN pad over the guide, and Back still goes to the input.
+    found = 'p0000000000:t1';
+    await page.goto(base + '/assets/home.html?mode=iptv');
+    await page.waitForSelector('#stage.guiding #gBody .gr.focus');
+    await page.evaluate(() => {
+      window.PalmSystem = { launchParams: '{"glasshouse":"guide","press":"1","from":"com.webos.app.hdmi1"}' };
+      document.dispatchEvent(new Event('webOSRelaunch'));
+    });
+    await find();
+    await press(13);
+    await page.waitForSelector('#stage.guiding #pinpad.on', { timeout: 3000 }).catch(() => fail('a locked channel of the TV\'s did not ask for the PIN over the guide'));
+    await press(461);
+    if (await page.evaluate(() => window.closes)) fail('the app was closed with a locked channel chosen');
+    await press(461);
+    if (!await waitUntil(page, () => opens.length) || opens.join() !== 'com.webos.app.hdmi1') fail('after a search Back asked for "' + opens.join() + '", not the input');
+  } catch (e) { fail(e.message.split('\n')[0]); }
+  await page.close();
+}
+
 // The Glasshouse IPTV app's settings are offered only with it on the TV, and are saved.
 async function visitIptvOpenLast(browser, base, problems) {
   const fail = m => problems.push('IPTV open on the last channel: ' + m);
@@ -11118,7 +11222,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
-    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitRadioCountry, visitIptvOpenLast, visitGuideOpeningTab, visitGuideLeft, visitTvChannels, visitHomeChannelLogos, visitChannelLogoColours, visitTvGuideTile, visitRadioScreenSetting] },
+    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitRadioCountry, visitIptvAppSearch, visitIptvOpenLast, visitGuideOpeningTab, visitGuideLeft, visitTvChannels, visitHomeChannelLogos, visitChannelLogoColours, visitTvGuideTile, visitRadioScreenSetting] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs
