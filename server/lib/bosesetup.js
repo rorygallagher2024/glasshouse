@@ -354,7 +354,7 @@ function settings(device, change, done, live) {
           var item = data.container && data.container.contentItem || {};
           var account = item.sourceAccount;
           // A streaming account can be personal. Only expose local input names.
-          var input = typeof account === 'string' && /^(TV|AUX|HDMI|HDMI_ARC|ARC|EARC|OPTICAL|BLUETOOTH|BT|USB|LINE_IN)$/i.test(account)
+          var input = typeof account === 'string' && /^(TV|AUX|HDMI|HDMI_ARC|HDMI_EARC|ARC|EARC|OPTICAL|BLUETOOTH|BT|USB|LINE_IN)$/i.test(account)
             ? account : item.source || data.input || (data.source && data.source.sourceID) || data.source;
           if (scalar(input)) rows.push({key: 'input', value: input});
         });
@@ -408,8 +408,16 @@ function settings(device, change, done, live) {
     if ((!change || key === 'surround' || key === 'subwooferGain') && supports(caps, '/accessories', 'GET')) get('/accessories', discover);
     else discover({});
   }
-  if (live) return loadRows(['/content/nowPlaying', '/audio/format']);
-  get('/system/capabilities', loadRows);
+  // Keep only the readable status paths for this pairing. Writes always
+  // check fresh capabilities, and a failed discovery can be retried.
+  if (live && device.livePaths) return loadRows(device.livePaths);
+  bose.settingRequest(device, 'GET', '/system/capabilities', {}, function (err, caps) {
+    if (err || !caps) return loadRows([]);
+    device.livePaths = ['/content/nowPlaying', '/audio/format'].filter(function (path) {
+      return supports(caps, path, 'GET');
+    });
+    loadRows(live ? device.livePaths : caps);
+  });
 }
 
 // GET and POST /api/audio/bose. No token is ever in an answer.

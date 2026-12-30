@@ -5231,6 +5231,8 @@
  "audio.bose.cloud": {"from": "The TV could not reach Bose. Check its Internet connection and try again.", "text": "El televisor no pudo conectar con Bose. Comprueba su conexión a Internet e inténtalo de nuevo."},
  "audio.bose.speaker": {"from": "The soundbar did not answer. Connect again with the Bose account it is set up with.", "text": "La barra de sonido no respondió. Conéctala de nuevo con la cuenta de Bose con la que está configurada."},
  "audio.bose.notFound": {"from": "No Bose soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "No se encontró ninguna barra de sonido Bose. Comprueba que esté encendida y en la misma red, o introduce su dirección."},
+ "audio.bose.lineIn": {"from": "Line in", "text": "Entrada de línea"},
+ "audio.bose.optical": {"from": "Optical", "text": "Óptica"},
  "audio.bose.dialog": {"from": "Dialogue mode", "text": "Modo de diálogo"},
  "audio.bose.rears": {"from": "Rear speakers", "text": "Altavoces traseros"},
  "audio.bose.status": {"from": "Status", "text": "Estado"},

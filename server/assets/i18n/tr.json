@@ -5336,6 +5336,8 @@
  "audio.bose.cloud": {"from": "The TV could not reach Bose. Check its Internet connection and try again.", "text": "TV Bose’a ulaşamadı. İnternet bağlantısını denetleyip yeniden deneyin."},
  "audio.bose.speaker": {"from": "The soundbar did not answer. Connect again with the Bose account it is set up with.", "text": "Soundbar yanıt vermedi. Kurulu olduğu Bose hesabıyla yeniden bağlanın."},
  "audio.bose.notFound": {"from": "No Bose soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "Bose soundbar bulunamadı. Açık ve aynı ağda olduğunu denetleyin ya da adresini girin."},
+ "audio.bose.lineIn": {"from": "Line in", "text": "Hat girişi"},
+ "audio.bose.optical": {"from": "Optical", "text": "Optik"},
  "audio.bose.dialog": {"from": "Dialogue mode", "text": "Diyalog modu"},
  "audio.bose.rears": {"from": "Rear speakers", "text": "Arka hoparlörler"},
  "audio.bose.status": {"from": "Status", "text": "Durum"},

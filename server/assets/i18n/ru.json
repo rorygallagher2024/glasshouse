@@ -5363,6 +5363,8 @@
  "audio.bose.cloud": {"from": "The TV could not reach Bose. Check its Internet connection and try again.", "text": "Телевизор не смог связаться с Bose. Проверьте подключение к интернету и повторите попытку."},
  "audio.bose.speaker": {"from": "The soundbar did not answer. Connect again with the Bose account it is set up with.", "text": "Саундбар не ответил. Подключите снова с той учётной записью Bose, с которой он настроен."},
  "audio.bose.notFound": {"from": "No Bose soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "Саундбар Bose не найден. Проверьте, что он включён и находится в той же сети, или введите его адрес."},
+ "audio.bose.lineIn": {"from": "Line in", "text": "Линейный вход"},
+ "audio.bose.optical": {"from": "Optical", "text": "Оптический вход"},
  "audio.bose.dialog": {"from": "Dialogue mode", "text": "Режим диалога"},
  "audio.bose.rears": {"from": "Rear speakers", "text": "Тыловые колонки"},
  "audio.bose.status": {"from": "Status", "text": "Состояние"},

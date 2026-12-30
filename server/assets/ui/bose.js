@@ -85,6 +85,9 @@ function boseErrorText(reason) {
 
 async function boseRequest(action) {
   if (boseBusy) return;
+  const setting = action?.action === 'setting';
+  const focusId = setting ? 'audio-bose-' + action.key : '';
+  const restoreFocus = focusId && document.activeElement?.id === focusId;
   boseBusy = true;
   const before = boseData?.host;
   boseRender();
@@ -95,7 +98,6 @@ async function boseRequest(action) {
       options.headers = { 'Content-Type': 'application/json' };
       options.body = JSON.stringify(action);
     }
-    const setting = action?.action === 'setting';
     const response = await fetch(api(setting ? '/api/audio/bose' : '/api/audio/bose?settings=1'), options);
     const result = await response.json();
     if (setting && boseData?.current?.rows && result.current?.state === 'connected' && result.host === before && !result.login) {
@@ -130,6 +132,9 @@ async function boseRequest(action) {
   } finally {
     boseBusy = false;
     boseRender();
+    if (restoreFocus && document.activeElement === document.body) {
+      document.getElementById(focusId)?.focus({ preventScroll: true });
+    }
   }
 }
 
@@ -182,9 +187,20 @@ function bosePollLater() {
 }
 
 function boseViewChanged() {
-  if (soundSystemShows('bose') && !bosePoll && Date.now() - soundSystemPreview?.updated >= BOSE_POLL_MS) {
+  if (soundSystemShows('bose') && !bosePoll && Date.now() - (soundSystemPreview?.updated || 0) >= BOSE_POLL_MS) {
     boseReadAgain();
   } else bosePollLater();
+}
+
+function boseInputLabel(value) {
+  switch (String(value).toUpperCase()) {
+    case 'ARC': case 'HDMI_ARC': return 'HDMI ARC';
+    case 'EARC': case 'HDMI_EARC': return 'HDMI eARC';
+    case 'BT': case 'BLUETOOTH': return 'Bluetooth';
+    case 'LINE_IN': return t('audio.bose.lineIn', 'Line in');
+    case 'OPTICAL': return t('audio.bose.optical', 'Optical');
+    default: return String(value);
+  }
 }
 
 function boseSettingsRender(statusOnly = false) {
@@ -218,7 +234,7 @@ function boseSettingsRender(statusOnly = false) {
     const text = row.options ? soundbarChoice(key, enabled) : display(row.value);
     if (!writable) {
       const reading = document.createElement('b');
-      reading.textContent = text;
+      reading.textContent = key === 'input' ? boseInputLabel(row.value) : text;
       item.append(reading);
       readings.push(item);
       continue;

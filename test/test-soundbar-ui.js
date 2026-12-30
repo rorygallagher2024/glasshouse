@@ -98,6 +98,10 @@ context.activeTab = 'audio';
 element('audio-system').open = true;
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../server/assets/ui/bose.js'), 'utf8'), context);
 var request = context.boseRequest;
+assert.strictEqual(context.boseInputLabel('HDMI_ARC'), 'HDMI ARC');
+assert.strictEqual(context.boseInputLabel('LINE_IN'), 'Line in');
+assert.strictEqual(context.boseInputLabel('optical'), 'Optical');
+assert.strictEqual(context.boseInputLabel('Spotify'), 'Spotify');
 vm.runInContext("soundSystemData = {make:'bose'}; soundSystemPreview = {make:'bose', updated:Date.now()}; sonosViewChanged = () => {}; boseRequest = () => {}; boseViewChanged()", context);
 assert.strictEqual(poll, context.boseReadAgain);
 context.document.hidden = true;
@@ -187,6 +191,23 @@ request({action: 'connect', host: ''}).then(function () {
   return context.boseReadAgain().then(function () {
     assert.strictEqual(readings[0].children[1].textContent, 'LPCM 5.1');
     assert.strictEqual(rendered[1].querySelector(), rear, 'a status update leaves the slider mounted');
+  });
+}).then(function () {
+  var doc = context.document;
+  doc.body = {};
+  doc.activeElement = rendered[1].querySelector();
+  element('audio-bose-surround').focus = function () { doc.activeElement = this; };
+  context.fetch = function () {
+    doc.activeElement = doc.body;
+    return {json: function () { return {ok: true, writable: true, paired: true,
+      host: '192.168.1.6', current: {state: 'connected'}}; }};
+  };
+  return request(sent).then(function () {
+    assert.strictEqual(doc.activeElement, element('audio-bose-surround'));
+    doc.activeElement = rendered[1].querySelector();
+    var pending = request(sent);
+    doc.activeElement = host;
+    return pending.then(function () { assert.strictEqual(doc.activeElement, host); });
   });
 }).then(function () {
   vm.runInContext('boseData.writable = false; boseSettingsRender()', context);

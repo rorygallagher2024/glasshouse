@@ -5225,6 +5225,8 @@
  "audio.bose.cloud": {"from": "The TV could not reach Bose. Check its Internet connection and try again.", "text": "TV không thể kết nối tới Bose. Hãy kiểm tra kết nối Internet rồi thử lại."},
  "audio.bose.speaker": {"from": "The soundbar did not answer. Connect again with the Bose account it is set up with.", "text": "Loa thanh không phản hồi. Hãy kết nối lại bằng tài khoản Bose đã dùng để thiết lập loa."},
  "audio.bose.notFound": {"from": "No Bose soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "Không tìm thấy loa thanh Bose. Hãy kiểm tra loa đã bật và ở cùng mạng, hoặc nhập địa chỉ của loa."},
+ "audio.bose.lineIn": {"from": "Line in", "text": "Đầu vào đường dây"},
+ "audio.bose.optical": {"from": "Optical", "text": "Quang"},
  "audio.bose.dialog": {"from": "Dialogue mode", "text": "Chế độ hội thoại"},
  "audio.bose.rears": {"from": "Rear speakers", "text": "Loa sau"},
  "audio.bose.status": {"from": "Status", "text": "Trạng thái"},

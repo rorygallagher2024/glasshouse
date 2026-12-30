@@ -5384,6 +5384,8 @@
  "audio.bose.cloud": {"from": "The TV could not reach Bose. Check its Internet connection and try again.", "text": "A TV nem érte el a Bose-t. Ellenőrizze az internetkapcsolatot, és próbálja újra."},
  "audio.bose.speaker": {"from": "The soundbar did not answer. Connect again with the Bose account it is set up with.", "text": "A hangprojektor nem válaszolt. Csatlakoztassa újra azzal a Bose-fiókkal, amellyel be van állítva."},
  "audio.bose.notFound": {"from": "No Bose soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "Nem található Bose hangprojektor. Ellenőrizze, hogy be van-e kapcsolva és ugyanazon a hálózaton van-e, vagy adja meg a címét."},
+ "audio.bose.lineIn": {"from": "Line in", "text": "Vonalbemenet"},
+ "audio.bose.optical": {"from": "Optical", "text": "Optikai"},
  "audio.bose.dialog": {"from": "Dialogue mode", "text": "Párbeszéd mód"},
  "audio.bose.rears": {"from": "Rear speakers", "text": "Hátsó hangszórók"},
  "audio.bose.status": {"from": "Status", "text": "Állapot"},

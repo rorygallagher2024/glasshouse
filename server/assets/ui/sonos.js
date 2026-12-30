@@ -82,6 +82,6 @@ function sonosToggle(mode) {
 function sonosViewChanged() {
   clearInterval(sonosTimer);
   if (!soundSystemShows('sonos')) return;
-  if (Date.now() - soundSystemPreview?.updated >= 10000) sonosRequest();
+  if (Date.now() - (soundSystemPreview?.updated || 0) >= 10000) sonosRequest();
   sonosTimer = setInterval(() => { if (sonosData?.id) sonosRequest(); }, 10000);
 }

@@ -5360,6 +5360,8 @@
  "audio.bose.cloud": {"from": "The TV could not reach Bose. Check its Internet connection and try again.", "text": "TV ei saanut yhteyttä Boseen. Tarkista internetyhteys ja yritä uudelleen."},
  "audio.bose.speaker": {"from": "The soundbar did not answer. Connect again with the Bose account it is set up with.", "text": "Soundbar ei vastannut. Yhdistä uudelleen sillä Bose-tilillä, jolla se on määritetty."},
  "audio.bose.notFound": {"from": "No Bose soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "Bose-soundbaria ei löytynyt. Tarkista, että se on päällä ja samassa verkossa, tai anna sen osoite."},
+ "audio.bose.lineIn": {"from": "Line in", "text": "Linjatulo"},
+ "audio.bose.optical": {"from": "Optical", "text": "Optinen"},
  "audio.bose.dialog": {"from": "Dialogue mode", "text": "Puhetila"},
  "audio.bose.rears": {"from": "Rear speakers", "text": "Takakaiuttimet"},
  "audio.bose.status": {"from": "Status", "text": "Tila"},

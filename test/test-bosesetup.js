@@ -37,6 +37,7 @@ login.finish = function (text, done) {
 auth.exchange = function (id, key, done) { exchanged++; done(null, {access_token: jwt(28800)}); };
 
 var writable = true, sameHost = true, previous, saved, access, renewals = 0;
+var advertised;
 var showSettings = false, writes = 0, requests = [];
 var accessories = {controllable: {rears: true, subs: false}, enabled: {rears: true},
   rears: [{available: true, configurationStatus: 'VALID'}], subs: []};
@@ -51,6 +52,7 @@ var resources = {
 };
 bose.settingRequest = function (device, method, path, body, done) {
   requests.push(path);
+  if (path === '/system/capabilities' && advertised) return done(null, advertised);
   if (path === '/system/capabilities') return done(null, {group: [
     {apiGroup: 'system', endpoints: [{endpoint: '/accessories'}, {endpoint: '/content/nowPlaying'}]},
     {apiGroup: 'audio', endpoints: Object.keys(resources).filter(function (name) {
@@ -152,6 +154,27 @@ var steps = [
   [null, function (r) {
     assert.deepEqual(requests, ['/content/nowPlaying', '/audio/format']);
     assert.strictEqual(r.current.rows.length, 2);
+    advertised = ['/content/nowPlaying', {path: '/audio/format', methods: ['POST']}];
+    showSettings = true;
+  }],
+  [null, function () {
+    requests = [];
+    showSettings = 'live';
+  }],
+  [null, function (r) {
+    assert.deepEqual(requests, ['/content/nowPlaying']);
+    assert.deepEqual(r.current.rows, [{key: 'input', value: 'TV'}]);
+    advertised = [];
+    showSettings = true;
+  }],
+  [null, function () {
+    requests = [];
+    showSettings = 'live';
+  }],
+  [null, function (r) {
+    assert.deepEqual(requests, []);
+    assert.deepEqual(r.current.rows, []);
+    advertised = null;
     showSettings = true;
   }],
   [setting('eqSelect', 'EQ_RETAIL_A'), rejected],
