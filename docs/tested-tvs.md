@@ -52,6 +52,7 @@ Glasshouse has been tried on more than 130 TV models, from 2015 to 2026. Any roo
     | OLED55C4PUA | 9.2.0 | 23.20.35 | Rooted with faultmanager. |
     | OLED65C41LA | 10.3.0 | 33.31.24 | Rooted with Dangbro. |
     | OLED65C45LA | 11.2.0 | 43.21.96 | [Hardware](development/tv-specs/c4.md) |
+    | OLED48C46LA | 9.2.4 | 23.23.30 | Rooted with DangBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3069) |
     | OLED65C4PSA | 10.3.1 | 33.31.6 |  |
     | OLED77C4PSA | 10.3.1 | 33.31.68 | Rooted with Dangbro. Resolution shown as 1920x1081. |
     | OLED55G42LW | 10 | 33.31.68 | Rooted with SlopBro. |
@@ -134,7 +135,7 @@ Glasshouse has been tried on more than 130 TV models, from 2015 to 2026. Any roo
     | 43UP80006LA | 6.5.3 | 03.53.45 |  |
     | 50UP81006LR | 6.5.0 | 03.51.16 |  |
 
-??? tvs "**2020** CX, GX, UN70, UN73"
+??? tvs "**2020** CX, GX, NANO79, UN70, UN73"
 
     | Model | webOS | Firmware | Notes |
     | :---- | :---- | :------- | :---- |
@@ -145,6 +146,7 @@ Glasshouse has been tried on more than 130 TV models, from 2015 to 2026. Any roo
     | OLED65CXPUA | 5.6.2 | 04.64.00 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/1857) |
     | OLED77CX6LA | 5.5.0 | 04.50.90 |  |
     | OLED77CXAUA | 5.6.0 | 04.60.65 | Rooted with faultmanager. |
+    | 43NANO793NE | 5.6.2 | 04.64.00 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3083) |
     | OLED55GX6LA | 5.6.2 | 04.64.00 |  |
     | 75UN7070PUC | 5.6.1 | 04.63.25 | Rooted with SlopBro. |
     | 43UN73003LC | 5.6.2 | 04.64.00 | [Report](https://github.com/rorygallagher2024/glasshouse/pull/931) |
