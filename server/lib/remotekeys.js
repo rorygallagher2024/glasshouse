@@ -306,13 +306,28 @@ var nativeHomeDown = false;
 var nativeHomePressSeq = 0;
 var nativeHoldMs = KEY_HOLD_MS;
 var nativeHomeHoldMs = HOME_BAR_HOLD_MS;
+/** @type {function(function(): void, number): any} */
+var nativeHoldSetTimeout = function (fn, ms) { return setTimeout(fn, ms); };
+/** @type {function(any): void} */
+var nativeHoldClearTimeout = function (t) { clearTimeout(t); };
 var nativeInfoPress = 0;
 var nativeHomeBarRepairing = false;
 var nativeBrightnessBusy = false;
 var nativeBrightnessPending = 0;
 
+// Defer a hold-timer firing past the loop's poll and close phases so a queued
+// release or socket EOF/close cancels the hold first. Two setImmediate turns
+// guarantee poll + close have run on every Node/libuv version without relying
+// on setTimeout(fn, 0) + unref(), which in Node 0.10-8.12 can compute a 0 ms
+// delay across a millisecond tick and fire in the same uv__run_timers pass.
+function deferNativeHold(fn) {
+  setImmediate(function () {
+    setImmediate(fn);
+  });
+}
+
 function clearNativeTimers() {
-  Object.keys(nativeHoldTimers).forEach(function (c) { clearTimeout(nativeHoldTimers[c]); });
+  Object.keys(nativeHoldTimers).forEach(function (c) { nativeHoldClearTimeout(nativeHoldTimers[c]); });
   Object.keys(nativeHaHoldActive).forEach(function (c) {
     var tHa = Object.prototype.hasOwnProperty.call(nativeTargets, c) ? nativeTargets[c] : null;
     if (tHa) onHomeAssistantButton(tHa.key, 'hold_stop');
@@ -327,7 +342,7 @@ function clearNativeTimers() {
   nativePowerOffArm = {};
   nativeBrightnessBusy = false;
   nativeBrightnessPending = 0;
-  if (nativeHomeHoldTimer) { clearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
+  if (nativeHomeHoldTimer) { nativeHoldClearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
   nativeHomeDown = false;
   nativeHomePressSeq++;
 }
@@ -796,6 +811,12 @@ function init(opts) {
   clearNativeTimers();
   nativeHoldMs = opts.nativeHoldMs || KEY_HOLD_MS;
   nativeHomeHoldMs = opts.nativeHomeHoldMs || HOME_BAR_HOLD_MS;
+  nativeHoldSetTimeout = typeof opts.nativeHoldSetTimeout === 'function'
+    ? opts.nativeHoldSetTimeout
+    : function (fn, ms) { return setTimeout(fn, ms); };
+  nativeHoldClearTimeout = typeof opts.nativeHoldClearTimeout === 'function'
+    ? opts.nativeHoldClearTimeout
+    : function (t) { clearTimeout(t); };
   nativeInfoPress = 0;
   nativeHomeBarRepairing = false;
   handBackFn = opts.injectKey || null;
@@ -4287,11 +4308,11 @@ function cancelNativeFilterPress(code, pressState) {
   if (code === HOME_KEY_CODE) {
     nativeHomeDown = false;
     nativeHomePressSeq++;
-    if (nativeHomeHoldTimer) { clearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
+    if (nativeHomeHoldTimer) { nativeHoldClearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
     return;
   }
   if (nativeHoldTimers[code]) {
-    clearTimeout(nativeHoldTimers[code]);
+    nativeHoldClearTimeout(nativeHoldTimers[code]);
     delete nativeHoldTimers[code];
   }
   if (nativeHaHoldActive[code]) {
@@ -4319,32 +4340,25 @@ function launchNativeHomeBar(homeArg) {
     });
   });
   barPress.pressed(HOME_BAR, press, homeArg);
-  if (nativeHomeHoldTimer) clearTimeout(nativeHomeHoldTimer);
+  if (nativeHomeHoldTimer) nativeHoldClearTimeout(nativeHomeHoldTimer);
   if (!nativeHomeDown) return;
   var holdSeq = nativeHomePressSeq;
   var holdState = nativePressState[HOME_KEY_CODE] || null;
-  nativeHomeHoldTimer = setTimeout(function () {
+  nativeHomeHoldTimer = nativeHoldSetTimeout(function () {
     nativeHomeHoldTimer = null;
     function fire() {
       if (!nativeHomeDown || holdSeq !== nativeHomePressSeq) return;
-      // Wait one loop turn after I/O poll when pressState exists so a queued
-      // release or socket EOF from a lost release cancels the hold first.
+      // Wait past poll and close via deferNativeHold when pressState exists so
+      // a queued release or socket EOF from a lost release cancels the hold first.
       if (holdState && (holdState.cancelled || holdState.releasing || holdState.released)) return;
       barPress.dismiss(HOME_BAR, function () {
         (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: HOME_APP, params: { activateType: 'home', launchType: 'homeKey' } }, function () {});
       });
     }
-    // Wait until after the loop's poll and close phases when pressState exists
-    // so a queued release or socket EOF/close from a lost release cancels the
-    // hold first (setImmediate runs before close on older Node/libuv).
-    if (holdState) {
-      var homeDefer = setTimeout(fire, 0);
-      if (homeDefer.unref) homeDefer.unref();
-    } else {
-      fire();
-    }
+    if (holdState) deferNativeHold(fire);
+    else fire();
   }, nativeHomeHoldMs);
-  if (nativeHomeHoldTimer.unref) nativeHomeHoldTimer.unref();
+  if (nativeHomeHoldTimer && nativeHomeHoldTimer.unref) nativeHomeHoldTimer.unref();
 }
 
 function nativeHomeOnlyInFront(fg) {
@@ -4373,7 +4387,7 @@ function handleNativeHomeEvent(ev, pressState) {
       var list = fg && Array.isArray(fg.foregroundAppInfo) ? fg.foregroundAppInfo : [];
       var barOpen = barPress.anyShown() || list.some(function (w) { return w && w.appId === HOME_BAR; });
       if (!barOpen && !homeTvFn() && nativeHomeOnlyInFront(fg)) {
-        if (nativeHomeHoldTimer) { clearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
+        if (nativeHomeHoldTimer) { nativeHoldClearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
         (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: HOME_APP, params: { activateType: 'home', launchType: 'homeKey' } }, function () {});
         return;
       }
@@ -4383,7 +4397,7 @@ function handleNativeHomeEvent(ev, pressState) {
     if (!nativeHomeDown) return;
     nativeHomeDown = false;
     delete nativePressState[HOME_KEY_CODE];
-    if (nativeHomeHoldTimer) { clearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
+    if (nativeHomeHoldTimer) { nativeHoldClearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
   }
 }
 
@@ -4396,7 +4410,7 @@ function handleNativeFilterEvent(code, ev, pressState) {
   if (!t) return;
   if (t.holdId) {
     if (ev === 0) {
-      if (nativeHoldTimers[code]) clearTimeout(nativeHoldTimers[code]);
+      if (nativeHoldTimers[code]) nativeHoldClearTimeout(nativeHoldTimers[code]);
       if (nativeHaHoldActive[code]) {
         delete nativeHaHoldActive[code];
         onHomeAssistantButton(t.key, 'hold_stop');
@@ -4405,7 +4419,7 @@ function handleNativeFilterEvent(code, ev, pressState) {
       nativePressState[code] = pressState || null;
       nativeHoldFired[code] = false;
       var holdState = pressState || null;
-      nativeHoldTimers[code] = setTimeout(function () {
+      nativeHoldTimers[code] = nativeHoldSetTimeout(function () {
         delete nativeHoldTimers[code];
         function fire() {
           if (!nativeKeyDown[code]) return;
@@ -4419,20 +4433,16 @@ function handleNativeFilterEvent(code, ev, pressState) {
             executeNativeAction(t.key, t.holdId, code);
           }
         }
-        if (holdState) {
-          var holdDefer = setTimeout(fire, 0);
-          if (holdDefer.unref) holdDefer.unref();
-        } else {
-          fire();
-        }
+        if (holdState) deferNativeHold(fire);
+        else fire();
       }, nativeHoldMs);
-      if (nativeHoldTimers[code].unref) nativeHoldTimers[code].unref();
+      if (nativeHoldTimers[code] && nativeHoldTimers[code].unref) nativeHoldTimers[code].unref();
     } else if (ev === 1) {
       if (!nativeKeyDown[code]) return;
       delete nativeKeyDown[code];
       delete nativePressState[code];
       if (nativeHoldTimers[code]) {
-        clearTimeout(nativeHoldTimers[code]);
+        nativeHoldClearTimeout(nativeHoldTimers[code]);
         delete nativeHoldTimers[code];
       }
       if (nativeHoldFired[code]) {
@@ -4512,7 +4522,7 @@ function handleNativeFilterEvent(code, ev, pressState) {
   }
   if (id === HOME_ASSISTANT) {
     if (ev === 0) {
-      if (nativeHoldTimers[code]) clearTimeout(nativeHoldTimers[code]);
+      if (nativeHoldTimers[code]) nativeHoldClearTimeout(nativeHoldTimers[code]);
       if (nativeHaHoldActive[code]) {
         delete nativeHaHoldActive[code];
         onHomeAssistantButton(t.key, 'hold_stop');
@@ -4521,7 +4531,7 @@ function handleNativeFilterEvent(code, ev, pressState) {
       nativePressState[code] = pressState || null;
       nativeHoldFired[code] = false;
       var haHoldState = pressState || null;
-      nativeHoldTimers[code] = setTimeout(function () {
+      nativeHoldTimers[code] = nativeHoldSetTimeout(function () {
         delete nativeHoldTimers[code];
         function fireHa() {
           if (!nativeKeyDown[code]) return;
@@ -4531,20 +4541,16 @@ function handleNativeFilterEvent(code, ev, pressState) {
           nativeHaHoldActive[code] = true;
           onHomeAssistantButton(t.key, 'hold_start');
         }
-        if (haHoldState) {
-          var haDefer = setTimeout(fireHa, 0);
-          if (haDefer.unref) haDefer.unref();
-        } else {
-          fireHa();
-        }
+        if (haHoldState) deferNativeHold(fireHa);
+        else fireHa();
       }, nativeHoldMs);
-      if (nativeHoldTimers[code].unref) nativeHoldTimers[code].unref();
+      if (nativeHoldTimers[code] && nativeHoldTimers[code].unref) nativeHoldTimers[code].unref();
     } else if (ev === 1) {
       if (!nativeKeyDown[code]) return;
       delete nativeKeyDown[code];
       delete nativePressState[code];
       if (nativeHoldTimers[code]) {
-        clearTimeout(nativeHoldTimers[code]);
+        nativeHoldClearTimeout(nativeHoldTimers[code]);
         delete nativeHoldTimers[code];
       }
       if (nativeHaHoldActive[code]) {
