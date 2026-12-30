@@ -86,6 +86,10 @@ var liveState = {
 function emitPower(on) {
   stateListeners.slice().forEach(function (fn) { fn({ group: 'power', key: 'screenOn', value: on }); });
 }
+function emitPowerState(state) {
+  stateListeners.slice().forEach(function (fn) { fn({ group: 'power', key: 'state', value: state }); });
+}
+var saverLaunched = false;
 fs.writeFileSync(path.join(tmp, 'home.json'), JSON.stringify({ enabled: true }));
 
 home.init({
@@ -95,6 +99,7 @@ home.init({
   liveState: liveState,
   Subscription: FakeSub,
   preloadDelayMs: 15,
+  screensavers: { launchedShowing: function () { return saverLaunched; } },
   install: function (action, cb) { cb({ ok: true }); },
   setHomeKey: function (id, cb) { cb({ ok: true }); }
 });
@@ -131,6 +136,41 @@ home.start(function () {
       }, 100);
 
       function afterSwitchOff() {
+      // Starting or showing a screen saver defers preload until the TV is Active again (#3017).
+      home.powerReply({ state: 'Active', processing: 'Request Screen Saver' });
+      emitRunning(['com.webos.app.livetv', 'com.tvweb.home']);
+      emitRunning(['com.webos.app.livetv']);
+      setTimeout(function () {
+        assert.strictEqual(launched.length, 2, 'no preload while a screen saver is starting');
+        emitPowerState('Screen Saver');
+        home.powerReply({ state: 'Screen Saver' });
+        setTimeout(function () {
+          assert.strictEqual(launched.length, 2, 'no preload while a screen saver is showing');
+          emitPowerState('Active');
+          home.powerReply({ state: 'Active' });
+          until(function () { return launched.length === 3; }, 1000, function () {
+            console.log('  ✓ standalone Home skips preload while a screen saver starts or shows, and resumes after');
+            launched.pop();
+
+            // Directly launched screen saver (tvpower stays Active) also defers preload.
+            saverLaunched = true;
+            emitRunning(['com.webos.app.livetv', 'com.tvweb.home']);
+            emitRunning(['com.webos.app.livetv']);
+            setTimeout(function () {
+              assert.strictEqual(launched.length, 2, 'no preload while a directly launched screen saver shows');
+              saverLaunched = false;
+              until(function () { return launched.length === 3; }, 1000, function () {
+                console.log('  ✓ standalone Home defers preload while a directly launched screen saver shows');
+                launched.pop();
+                afterSaver();
+              });
+            }, 60);
+          });
+        }, 60);
+      }, 60);
+      }
+
+      function afterSaver() {
       // Power off stops preloading; power back on resumes.
       emitPower(false);
       emitRunning(['com.webos.app.livetv', 'com.tvweb.home']);
