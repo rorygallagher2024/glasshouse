@@ -108,6 +108,10 @@ denon.read('192.168.1.8', function (err, result) {
         live.emit('data', 'MV4');
         live.emit('data', '55\rMUON\rMUOFF\rMV460\r');
         assert.deepEqual(levels[levels.length - 1], { level: 46, muted: false, quiet: false });
+        var httpCalls = calls.length;
+        subs[2].handlers.message({ returnValue: true, volumeStatus: {
+          soundOutput: 'external_arc', volume: 7, muteStatus: false, cause: 'volumeUp' } });
+        assert.strictEqual(calls.length, httpCalls, 'Telnet streaming does not queue HTTP reads for volume keys');
         speakerBar.shutdown();
         var PassThrough = require('stream').PassThrough;
         var req = new PassThrough(), code;

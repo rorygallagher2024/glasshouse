@@ -152,7 +152,7 @@ function apply(result, quiet) {
 }
 
 function readQuietly() {
-  if (streamReady) return;
+  if (stream) return;
   var target = targetFn();
   if (!target || !powered || burst) return;
   var mine = ++generation;
@@ -175,6 +175,7 @@ function noAnswer() {
 }
 
 function read() {
+  if (stream) return;
   var target = targetFn();
   if (!target || !powered) return noAnswer();
   var mine = ++generation;
@@ -209,7 +210,7 @@ function streamEnded(socket) {
   streamReady = false;
   streamBuffer = '';
   if (!onLevel) return;
-  if (wasReady) readQuietly();
+  readQuietly();
   retryStream();
 }
 
@@ -286,7 +287,7 @@ function keyPressed() {
   keyWasSeen = true;
   keyAt = Date.now();
   unshown = true;
-  if (streamReady) return;
+  if (stream) return;
   if (burst) return;
   burst = true;
   wait(read, FIRST_MS);
@@ -319,8 +320,8 @@ function start(opts) {
   sub = new SubscriptionCtor('com.webos.service.audio/master/getVolume', { subscribe: true }, null,
     { message: audioMessage, close: function () { last = null; } });
   sub.start();
-  readQuietly();
   startStream();
+  readQuietly();
 }
 
 function stop() {
