@@ -512,6 +512,8 @@ case "$1" in
     "$NODE" "$(dirname "$SELF")/lib/homebar.js" --restore
     "$NODE" "$(dirname "$SELF")/lib/quickaccess.js" --restore
     "$NODE" "$(dirname "$SELF")/lib/remotekeys.js" --restore ;;
+  # Before uninstalling: restore system tiles hidden by Glasshouse.
+  restore-tiles) "$NODE" "$(dirname "$SELF")/lib/apps.js" --restore-tiles ;;
   # LG's Home as the TV's Home again, and Glasshouse Home switched off.
   restore-glasshouse-home) "$NODE" "$(dirname "$SELF")/lib/home.js" --restore ;;
   # Before uninstalling: every add-on from the catalog, and its settings.
@@ -534,5 +536,5 @@ case "$1" in
       echo "watchdog not running"
     fi
     [ -s "$RESTARTS" ] && echo "last restart: $(tail -1 "$RESTARTS")" ;;
-  *) echo "usage: $0 {start|stop|restart|status|watch|update [--check|--force]|rollback [--force]|restore-home|restore-keys|restore-glasshouse-home|remove-addons|install-addon <file.ipk>}"; exit 2 ;;
+  *) echo "usage: $0 {start|stop|restart|status|watch|update [--check|--force]|rollback [--force]|restore-home|restore-keys|restore-tiles|restore-glasshouse-home|remove-addons|install-addon <file.ipk>}"; exit 2 ;;
 esac

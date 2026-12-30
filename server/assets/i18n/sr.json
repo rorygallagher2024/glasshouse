@@ -13627,8 +13627,8 @@
     "from": "Glasshouse Home hides apps itself: arrange them there"
   },
   "srv.apps.tilesHeld": {
-    "text": "Sakrivanje sistemskih aplikacija je za sada isključeno na ovom TV-u. Na sistemu webOS 10 i novijim verzijama može ostaviti sliku, zvuk i HDMI kontrolu isključenim dok se TV ne isključi iz struje. Već sakrivene aplikacije se vraćaju nakon sledećeg potpunog ponovnog pokretanja TV-a.",
-    "from": "Hiding system apps is turned off on this TV for now. On webOS 10 and later it can leave the picture, the sound and HDMI control off until the TV is unplugged. Apps already hidden come back after the TV is next fully restarted."
+    "text": "Sakrivanje sistemskih aplikacija je za sada isključeno na ovom TV-u. Na sistemu webOS 10 može ostaviti sliku, zvuk i HDMI kontrolu isključenim dok se TV ne isključi iz struje. Već sakrivene aplikacije se vraćaju nakon sledećeg potpunog ponovnog pokretanja TV-a.",
+    "from": "Hiding system apps is turned off on this TV for now. On webOS 10 it can leave the picture, the sound and HDMI control off until the TV is unplugged. Apps already hidden come back after the TV is next fully restarted."
   },
   "srv.apps.tilesNotTaken": {
     "text": "TV nije prihvatio promenu svojih aplikacija, pa je ona opozvana.",

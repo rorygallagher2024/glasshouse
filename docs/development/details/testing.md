@@ -392,7 +392,18 @@ fits that size. `test-install-app.js` checks that an installed app asks for it.
 `test-apps.js` checks that the QML and web screen saver preview helpers stay
 out of the app lists and that Glasshouse refuses to uninstall either one.
 It also checks that another section can retry a missing app list and that a
-refresh reads it again. `test-apps-route.js` checks that all four sections
+refresh reads it again, and that webOS 11 hides and restores built-in system
+tiles via `updateLaunchPoint` without bind mounts, `sam` restarts, or the
+experimental switch while leaving LG's own pre-hidden system launch points out,
+and that restoring all of them keeps a tile the TV refuses on the hidden list
+and reports it. It also checks that partial failures in webOS 11
+`setTileHidingEnabled(true)` and `setTileHidingEnabled(false)` return `ok: false`
+without flipping the flag (rolling back tiles hidden during a failed enable),
+that the uninstall restore path shows a tile with remote controls disabled,
+keeps failed IDs and the flag on partial failure for retry, and clears both once
+restored, and that `tvwebctl restore-tiles` initializes `apps` and `samrescan`
+for webOS 7/9 restores without running startup housekeeping.
+`test-apps-route.js` checks that all four sections
 share the list without sending the raw app metadata to the dashboard.
 `test-home-recommended.js` checks the Recommended row's cards, preferring valid
 `image` artwork with fallback to `image_4k`.

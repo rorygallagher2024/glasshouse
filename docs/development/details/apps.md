@@ -27,6 +27,10 @@ Lists the web pages on the Home screen, each of which opens in the TV's browser.
 
 With the [Chromium browser](https://github.com/sarahahzub/WebOS-Chromium) installed, **Open pages in** chooses the browser that Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in. LG's own Home screen opens each tile in the app it belongs to, which is LG's Web Browser for pages added here or saved from it. If the chosen browser won't open, as after Chromium is uninstalled, the page opens in the tile's own browser. A browser that is slow to start is waited for, not replaced by the other. While the chosen browser is updating, the page doesn't open, and Glasshouse says to try again in a moment.
 
+### Hide LG system tiles
+
+On webOS 11, hiding a built-in tile updates its launch point directly; LG keeps that `hidden` flag across TV restarts. Glasshouse records the tiles it hid and restores them automatically before removing its server on Homebrew Channel uninstall. For a manual uninstall, run `tvwebctl restore-tiles` first; if LG refuses a restore, the tile stays recorded and automatic uninstall keeps Glasshouse installed so restoration can be retried.
+
 ## Catalog
 
 ### Install homebrew apps
