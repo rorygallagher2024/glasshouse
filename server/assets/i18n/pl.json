@@ -5864,5 +5864,8 @@
  "srv.dns.unavailable": {"text": "ustawienia DNS są niedostępne", "from": "DNS settings are unavailable"},
  "srv.dns.unknownState": {"text": "nie udało się bezpiecznie odczytać bieżącego trybu DNS; odmowa zmiany DNS", "from": "current DNS mode could not be read safely; refusing to change DNS"},
  "srv.dns.unsupportedTv": {"text": "Zmiana DNS dla całego telewizora nie jest obsługiwana na tym telewizorze.", "from": "Whole-TV DNS changes are not supported on this TV."},
- "srv.dns.verifyMismatch": {"text": "zastosowane ustawienia DNS nie zgadzają się z żądanymi", "from": "applied DNS settings did not match what was requested"}
+ "srv.dns.verifyMismatch": {"text": "zastosowane ustawienia DNS nie zgadzają się z żądanymi", "from": "applied DNS settings did not match what was requested"},
+ "ss.video.fallback": {"text": "Zastępczy wygaszacz ekranu", "from": "Fallback screen saver"},
+ "ss.video.fallbackClock": {"text": "Zegar (domyślny)", "from": "Clock (default)"},
+ "ss.video.fallbackDesc": {"text": "Używany, gdy inna aplikacja zajmuje wideo (np. wstrzymany film).", "from": "Used when another app holds the video (like a paused movie)."}
 }

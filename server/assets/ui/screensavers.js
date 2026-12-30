@@ -229,8 +229,18 @@ async function loadScreensavers() {
 
   renderSsSettings(active, locked);
 
+  const fbRow = q('ss-video-fallback-row');
+  if (fbRow) {
+    fbRow.hidden = !d.videoFallbackSupported;
+    if (d.videoFallbackSupported) {
+      renderSsVideoFallback(d.videoFallback || '', d.videoFallbackOptions || [], locked);
+    }
+  }
+
   q('ss-video-row').hidden = !(active && active.videoStyle);
-  if (active && active.videoStyle) renderSsVideo(active.videoStyle, locked);
+  if (active && active.videoStyle) {
+    renderSsVideo(active.videoStyle, locked);
+  }
 
   q('ss-art-row').hidden = !(active && active.art);
   if (active && active.art) { ssArtState = Object.assign({}, ssArtState || {}, active.art, { writable: d.writable }); frameShowNow(ssArtState); }
@@ -777,6 +787,35 @@ function ssVideoStyle(key, value) {
 function ssVideoReset() {
   const { showClock, showDate, showWeather, infoPosition, infoSize, clockFont, textFont, textColor } = HOME_VIDEO_STYLE;
   ssVideoSave({ showClock, showDate, showWeather, infoPosition, infoSize, clockFont, textFont, textColor });
+}
+
+function renderSsVideoFallback(value, options, locked) {
+  const sel = q('ss-video-fallback');
+  if (!sel) return;
+  const list = Array.isArray(options) ? options : [];
+  const valid = list.some(o => o && o.id === value) ? value : '';
+  if (document.activeElement !== sel) {
+    const items = [{ id: '', label: t('ss.video.fallbackClock', 'Clock (default)') }].concat(list);
+    const html = items.map(o => `<option value="${esc(o.id)}">${esc(o.label || o.id)}</option>`).join('');
+    if (sel.innerHTML !== html) sel.innerHTML = html;
+    sel.value = valid;
+  }
+  sel.disabled = locked;
+}
+
+async function ssVideoFallbackSave(value) {
+  const sel = q('ss-video-fallback');
+  if (sel) sel.disabled = true;
+  let r;
+  try {
+    r = await sendCommand('screensaverVideoFallback', value || '');
+  } finally {
+    if (sel) {
+      if (!r || !r.ok) sel.value = (ssLastData_ && ssLastData_.videoFallback) || '';
+      sel.disabled = false;
+    }
+    loadScreensavers();
+  }
 }
 
 /*

@@ -5687,5 +5687,8 @@
  "srv.dns.unavailable": {"text": "إعدادات DNS غير متوفرة", "from": "DNS settings are unavailable"},
  "srv.dns.unknownState": {"text": "تعذرت قراءة وضع DNS الحالي بأمان؛ تم رفض التغيير", "from": "current DNS mode could not be read safely; refusing to change DNS"},
  "srv.dns.unsupportedTv": {"text": "تغيير DNS للتلفاز بالكامل غير مدعوم على هذا التلفاز.", "from": "Whole-TV DNS changes are not supported on this TV."},
- "srv.dns.verifyMismatch": {"text": "إعدادات DNS المطبّقة لا تطابق المطلوب", "from": "applied DNS settings did not match what was requested"}
+ "srv.dns.verifyMismatch": {"text": "إعدادات DNS المطبّقة لا تطابق المطلوب", "from": "applied DNS settings did not match what was requested"},
+ "ss.video.fallback": {"text": "شاشة التوقف البديلة", "from": "Fallback screen saver"},
+ "ss.video.fallbackClock": {"text": "الساعة (افتراضي)", "from": "Clock (default)"},
+ "ss.video.fallbackDesc": {"text": "تُستخدم عندما يشغل تطبيق آخر الفيديو (مثل فيلم متوقف مؤقتًا).", "from": "Used when another app holds the video (like a paused movie)."}
 }

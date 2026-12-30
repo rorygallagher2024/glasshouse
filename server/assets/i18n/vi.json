@@ -5682,5 +5682,8 @@
  "srv.dns.unavailable": {"text": "cài đặt DNS không khả dụng", "from": "DNS settings are unavailable"},
  "srv.dns.unknownState": {"text": "không thể đọc an toàn chế độ DNS hiện tại; từ chối thay đổi DNS", "from": "current DNS mode could not be read safely; refusing to change DNS"},
  "srv.dns.unsupportedTv": {"text": "TV này không hỗ trợ thay đổi DNS toàn hệ thống.", "from": "Whole-TV DNS changes are not supported on this TV."},
- "srv.dns.verifyMismatch": {"text": "cài đặt DNS đã áp dụng không khớp với yêu cầu", "from": "applied DNS settings did not match what was requested"}
+ "srv.dns.verifyMismatch": {"text": "cài đặt DNS đã áp dụng không khớp với yêu cầu", "from": "applied DNS settings did not match what was requested"},
+ "ss.video.fallback": {"text": "Trình bảo vệ màn hình dự phòng", "from": "Fallback screen saver"},
+ "ss.video.fallbackClock": {"text": "Đồng hồ (mặc định)", "from": "Clock (default)"},
+ "ss.video.fallbackDesc": {"text": "Dùng khi một ứng dụng khác đang giữ video (như phim đang tạm dừng).", "from": "Used when another app holds the video (like a paused movie)."}
 }

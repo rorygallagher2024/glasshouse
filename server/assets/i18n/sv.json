@@ -5850,5 +5850,8 @@
  "srv.dns.unavailable": {"text": "DNS-inställningar är inte tillgängliga", "from": "DNS settings are unavailable"},
  "srv.dns.unknownState": {"text": "nuvarande DNS-läge kunde inte läsas säkert; ändring nekas", "from": "current DNS mode could not be read safely; refusing to change DNS"},
  "srv.dns.unsupportedTv": {"text": "Ändring av DNS för hela tv:n stöds inte på den här tv:n.", "from": "Whole-TV DNS changes are not supported on this TV."},
- "srv.dns.verifyMismatch": {"text": "tillämpade DNS-inställningar stämde inte med begäran", "from": "applied DNS settings did not match what was requested"}
+ "srv.dns.verifyMismatch": {"text": "tillämpade DNS-inställningar stämde inte med begäran", "from": "applied DNS settings did not match what was requested"},
+ "ss.video.fallback": {"from": "Fallback screen saver", "text": "Reservskärmsläckare"},
+ "ss.video.fallbackClock": {"from": "Clock (default)", "text": "Klocka (standard)"},
+ "ss.video.fallbackDesc": {"from": "Used when another app holds the video (like a paused movie).", "text": "Används när en annan app håller videon (som en pausad film)."}
 }

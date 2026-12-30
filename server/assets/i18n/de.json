@@ -5863,5 +5863,8 @@
  "srv.dns.unavailable": {"text": "DNS-Einstellungen nicht verfügbar", "from": "DNS settings are unavailable"},
  "srv.dns.unknownState": {"text": "aktueller DNS-Modus konnte nicht sicher gelesen werden; DNS wird nicht geändert", "from": "current DNS mode could not be read safely; refusing to change DNS"},
  "srv.dns.unsupportedTv": {"text": "Systemweite DNS-Änderungen werden auf diesem Fernseher nicht unterstützt.", "from": "Whole-TV DNS changes are not supported on this TV."},
- "srv.dns.verifyMismatch": {"text": "angewendete DNS-Einstellungen entsprachen nicht der Anfrage", "from": "applied DNS settings did not match what was requested"}
+ "srv.dns.verifyMismatch": {"text": "angewendete DNS-Einstellungen entsprachen nicht der Anfrage", "from": "applied DNS settings did not match what was requested"},
+ "ss.video.fallback": {"text": "Ersatz-Bildschirmschoner", "from": "Fallback screen saver"},
+ "ss.video.fallbackClock": {"text": "Uhr (Standard)", "from": "Clock (default)"},
+ "ss.video.fallbackDesc": {"text": "Wird verwendet, wenn eine andere App das Video belegt (z. B. ein pausierter Film).", "from": "Used when another app holds the video (like a paused movie)."}
 }

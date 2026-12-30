@@ -1607,6 +1607,12 @@
             <div class="pv-sub" id="ss-poweroff-desc"></div>
           </div>
 
+          <div class="ss-level-row" id="ss-video-fallback-row" hidden>
+            <div class="ss-level-lbl" id="ss-video-fallback-lbl" data-t="ss.video.fallback">Fallback screen saver</div>
+            <select class="pill-sel ss-sel" id="ss-video-fallback" aria-labelledby="ss-video-fallback-lbl ss-video-fallback" onchange="ssVideoFallbackSave(this.value)"></select>
+            <div class="pv-sub" id="ss-video-fallback-desc" data-t="ss.video.fallbackDesc">Used when another app holds the video (like a paused movie).</div>
+          </div>
+
           <!-- The Now playing card over any screen saver (lib/nowplaying) -->
           <div class="ss-level-row ss-control-wide" id="ss-np-row" hidden>
             <div class="ss-np-head">

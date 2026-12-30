@@ -5863,5 +5863,8 @@
  "srv.dns.unavailable": {"text": "DNS-asetukset eivät ole käytettävissä", "from": "DNS settings are unavailable"},
  "srv.dns.unknownState": {"text": "nykyistä DNS-tilaa ei voitu lukea turvallisesti; DNS:ää ei muuteta", "from": "current DNS mode could not be read safely; refusing to change DNS"},
  "srv.dns.unsupportedTv": {"text": "Koko television DNS-muutoksia ei tueta tässä televisiossa.", "from": "Whole-TV DNS changes are not supported on this TV."},
- "srv.dns.verifyMismatch": {"text": "käyttöön otetut DNS-asetukset eivät vastanneet pyydettyjä", "from": "applied DNS settings did not match what was requested"}
+ "srv.dns.verifyMismatch": {"text": "käyttöön otetut DNS-asetukset eivät vastanneet pyydettyjä", "from": "applied DNS settings did not match what was requested"},
+ "ss.video.fallback": {"from": "Fallback screen saver", "text": "Varanäytönsäästäjä"},
+ "ss.video.fallbackClock": {"from": "Clock (default)", "text": "Kello (oletus)"},
+ "ss.video.fallbackDesc": {"from": "Used when another app holds the video (like a paused movie).", "text": "Käytetään, kun toinen sovellus pitää videota varattuna (esimerkiksi keskeytetty elokuva)."}
 }

@@ -5841,5 +5841,8 @@
  "srv.dns.unavailable": {"text": "DNS nustatymai nepasiekiami", "from": "DNS settings are unavailable"},
  "srv.dns.unknownState": {"text": "nepavyko saugiai nuskaityti esamo DNS režimo; keitimas atmestas", "from": "current DNS mode could not be read safely; refusing to change DNS"},
  "srv.dns.unsupportedTv": {"text": "Viso televizoriaus DNS keitimas šiame televizoriuje nepalaikomas.", "from": "Whole-TV DNS changes are not supported on this TV."},
- "srv.dns.verifyMismatch": {"text": "pritaikyti DNS nustatymai neatitiko užklausos", "from": "applied DNS settings did not match what was requested"}
+ "srv.dns.verifyMismatch": {"text": "pritaikyti DNS nustatymai neatitiko užklausos", "from": "applied DNS settings did not match what was requested"},
+ "ss.video.fallback": {"from": "Fallback screen saver", "text": "Atsarginė ekrano užsklanda"},
+ "ss.video.fallbackClock": {"from": "Clock (default)", "text": "Laikrodis (numatytoji)"},
+ "ss.video.fallbackDesc": {"from": "Used when another app holds the video (like a paused movie).", "text": "Naudojama, kai kita programa laiko vaizdo įrašą (pavyzdžiui, pristabdytas filmas)."}
 }

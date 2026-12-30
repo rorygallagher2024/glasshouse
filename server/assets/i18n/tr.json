@@ -5797,5 +5797,8 @@
  "srv.dns.unavailable": {"text": "DNS ayarları kullanılamıyor", "from": "DNS settings are unavailable"},
  "srv.dns.unknownState": {"text": "geçerli DNS modu güvenli biçimde okunamadı; değişiklik reddedildi", "from": "current DNS mode could not be read safely; refusing to change DNS"},
  "srv.dns.unsupportedTv": {"text": "Bu TV’de tüm TV için DNS değişikliği desteklenmiyor.", "from": "Whole-TV DNS changes are not supported on this TV."},
- "srv.dns.verifyMismatch": {"text": "uygulanan DNS ayarları istenenle eşleşmedi", "from": "applied DNS settings did not match what was requested"}
+ "srv.dns.verifyMismatch": {"text": "uygulanan DNS ayarları istenenle eşleşmedi", "from": "applied DNS settings did not match what was requested"},
+ "ss.video.fallback": {"from": "Fallback screen saver", "text": "Yedek ekran koruyucu"},
+ "ss.video.fallbackClock": {"from": "Clock (default)", "text": "Saat (varsayılan)"},
+ "ss.video.fallbackDesc": {"from": "Used when another app holds the video (like a paused movie).", "text": "Başka bir uygulama videoyu tuttuğunda kullanılır (duraklatılmış bir film gibi)."}
 }
