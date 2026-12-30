@@ -92,10 +92,10 @@ step('a level launches the app with it, a muted one says so, and it is loaded ag
   start();
   installed = true;
   overlay.following(true);
-  overlay.show(24, false, function (r) { assert.strictEqual(r.ok, true); });
+  overlay.show(24.5, false, function (r) { assert.strictEqual(r.ok, true); });
   overlay.show(24, true);
   var shown = launches();
-  assert.deepEqual(shown[0], { id: overlay.APP, params: { glasshouse: 'osd', what: 'volume', level: 24, style: 'vertical', seq: 1 } });
+  assert.deepEqual(shown[0], { id: overlay.APP, params: { glasshouse: 'osd', what: 'volume', level: 24.5, style: 'vertical', precise: true, seq: 1 } });
   assert.strictEqual(shown[1].params.muted, true);
   tone = 'blue-grey';
   overlay.show(25, false);

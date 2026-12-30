@@ -459,7 +459,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (p.ready) return osdReady(p);
     // A level over the voice card takes its place.
     if (vOpen) { clearInterval(vPoll); vPoll = null; clearTimeout(vTimer); vOpen = false; }
-    var level = Math.max(0, Math.min(100, Math.round(Number(p.level))));
+    var level = Number(p.level);
+    if (p.precise === true) level = Math.round(level * 10) / 10;
+    else level = Math.round(level);
+    level = Math.max(0, Math.min(100, level));
     if (isNaN(level)) return osdClose();
     if (p.what === 'volume') {
       // Drawn already, or a later one is: it came both ways.

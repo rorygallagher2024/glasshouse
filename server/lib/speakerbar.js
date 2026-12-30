@@ -32,14 +32,14 @@ var denonVolumeLib = null; // lib/denonvolume.js
 var device = null;
 var source = null;        // the one of them the levels come from while running
 var SubscriptionCtor = null; // luna.Subscription
-/** @type {function(number, boolean=, boolean=, boolean=): void} */
+/** @type {function(number, boolean=, boolean=, boolean=, boolean=): void} */
 var setLevelFn = function () {};
 var enabledFn = function () { return false; };
 /** @type {function(boolean): void} */
 var followingFn = function () {};
-/** @type {function(number, boolean=): void} */
+/** @type {function(number, boolean=, boolean=): void} */
 var mutedFn = function () {};
-/** @type {function(number, boolean): void} */
+/** @type {function(number, boolean, boolean=): void} */
 var muteKeyFn = function () {};
 /** @type {function(): void} */
 var lostFn = function () {};
@@ -141,10 +141,11 @@ function onReport(r) {
   lastMuted = !!r.muted;
   // The level as it was before any key: known to the bar, so that the first key's bar is not LG's.
   var isSonos = source === sonosVolumeLib;
-  if (r.quiet) return setLevelFn(r.level, r.muted, true, isSonos);
-  if (r.muteKey) return muteKeyFn(r.level, r.muted);
-  if (r.muted) return mutedFn(r.level, isSonos);
-  setLevelFn(r.level, false, false, isSonos);
+  var isDenon = source === denonVolumeLib;
+  if (r.quiet) return setLevelFn(r.level, r.muted, true, isSonos, isDenon);
+  if (r.muteKey) return muteKeyFn(r.level, r.muted, isDenon);
+  if (r.muted) return mutedFn(r.level, isSonos, isDenon);
+  setLevelFn(r.level, false, false, isSonos, isDenon);
   tryReturnToSonos();
 }
 

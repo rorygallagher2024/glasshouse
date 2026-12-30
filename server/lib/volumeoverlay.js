@@ -278,7 +278,7 @@ function passKey(domCode, cb) {
 }
 
 // A level to draw, 0 to 100, muted or not. cb({ ok }).
-function show(level, muted, cb) {
+function show(level, muted, cb, precise) {
   cb = cb || function () {};
   if (!active || !lunaFn || !onFn() || !(level >= 0)) return cb({ ok: false });
   // LG's bar is showing until then: a second one beside it, for the few presses
@@ -290,6 +290,7 @@ function show(level, muted, cb) {
     hideLgBar();
   }
   var params = { glasshouse: 'osd', what: 'volume', level: level, style: styleFn() };
+  if (precise === true || Math.abs(level % 1) === 0.5) params.precise = true;
   if (muted) params.muted = true;
   var tone = surfaceToneFn();
   if (tone === 'blue-grey') params.blueGrey = true;

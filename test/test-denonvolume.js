@@ -67,7 +67,7 @@ denon.read('192.168.1.8', function (err, result) {
   FakeSub.prototype.stop = function () { this.running = false; };
   var cec = { hasLog: function () { return false; }, start: function () {}, stop: function () {} };
   var receiver = { host: 'receiver.local' };
-  var levels = [];
+  var levels = [], denonLevel = null;
   denon.init({ subscription: FakeSub, target: function () { return receiver; }, execFile: execFile,
     connect: function () {
       var socket = fakeSocket();
@@ -76,7 +76,10 @@ denon.read('192.168.1.8', function (err, result) {
     } });
   speakerBar.init({ cecVolume: cec, denonVolume: denon, subscription: FakeSub,
     enabled: function () { return true; },
-    setLevel: function (level, muted, quiet) { levels.push({ level: level, muted: muted, quiet: !!quiet }); } });
+    setLevel: function (level, muted, quiet, sonos, isDenon) {
+      levels.push({ level: level, muted: muted, quiet: !!quiet });
+      if (isDenon) denonLevel = level;
+    } });
   speakerBar.refresh();
   subs[0].handlers.message({ returnValue: true, settings: { soundOutput: 'external_arc' } });
 
@@ -90,6 +93,7 @@ denon.read('192.168.1.8', function (err, result) {
       soundOutput: 'external_arc', volume: 6, muteStatus: false, cause: 'volumeUp' } });
     setTimeout(function () {
       assert.deepEqual(levels[levels.length - 1], { level: 45.5, muted: false, quiet: false });
+      assert.strictEqual(denonLevel, 45.5, 'Denon levels retain their fractional display precision');
       assert.strictEqual(speakerBar.keySeen(), true);
       speakerBar.shutdown();
       var live = fakeSocket();
@@ -98,7 +102,10 @@ denon.read('192.168.1.8', function (err, result) {
         connect: function (opts) { connected = opts; return live; } });
       speakerBar.init({ cecVolume: cec, denonVolume: denon, subscription: FakeSub,
         enabled: function () { return true; },
-        setLevel: function (level, muted, quiet) { levels.push({ level: level, muted: muted, quiet: !!quiet }); } });
+        setLevel: function (level, muted, quiet, sonos, isDenon) {
+          levels.push({ level: level, muted: muted, quiet: !!quiet });
+          if (isDenon) denonLevel = level;
+        } });
       speakerBar.refresh();
       subs[2].handlers.message({ returnValue: true, settings: { soundOutput: 'external_arc' } });
       process.nextTick(function () {
@@ -108,6 +115,7 @@ denon.read('192.168.1.8', function (err, result) {
         live.emit('data', 'MV4');
         live.emit('data', '55\rMUON\rMUOFF\rMV460\r');
         assert.deepEqual(levels[levels.length - 1], { level: 46, muted: false, quiet: false });
+        assert.strictEqual(denonLevel, 46, 'Telnet stream events retain Denon precision metadata');
         var httpCalls = calls.length;
         subs[2].handlers.message({ returnValue: true, volumeStatus: {
           soundOutput: 'external_arc', volume: 7, muteStatus: false, cause: 'volumeUp' } });

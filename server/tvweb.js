@@ -939,7 +939,7 @@ remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativ
   settingsBarReadAhead: function () { settingsBar.readAhead(); },
   // The receiver's volume bar switched on or off on the Audio tab.
   speakerBarChanged: function () { speakerBar.refresh(); },
-  speakerOverlay: function (level, cb) { volumeOverlay.show(level, false, cb); },
+  speakerOverlay: function (level, cb, precise) { volumeOverlay.show(level, false, cb, precise); },
   // Home Assistant voice: offered where it can work, and the microphone kept on while a key is set to it.
   haVoiceAvailable: function () { return haVoice.available(); },
   haVoiceChanged: function (on) { servicesModule.applyKept(); return on; },
@@ -963,8 +963,8 @@ sonosEvents.init({ config: CONFIG });
 sonosVolume.init({ sonos: require('./lib/sonos'), subscription: lunaTransport.Subscription, target: pairedSonos, events: sonosEvents });
 denonVolume.init({ subscription: lunaTransport.Subscription, target: pairedDenon });
 speakerBar.init({ device: cecDevice, cecVolume: cecVolume, sonosVolume: sonosVolume, denonVolume: denonVolume, subscription: lunaTransport.Subscription,
-  setLevel: function (level, muted, quiet, sonos) {
-    remoteKeys.setSpeakerVolume(level, null, muted, quiet);
+  setLevel: function (level, muted, quiet, sonos, denon) {
+    remoteKeys.setSpeakerVolume(level, null, muted, quiet, denon);
     homerelay.wantVolume(relayTakesVolume && speakerBar.sonosActive());
     // Home Assistant shows a Sonos's level, or the TV's again.
     if (sonos || level < 0) tvChanged({ group: 'audio' });
@@ -974,12 +974,12 @@ speakerBar.init({ device: cecDevice, cecVolume: cecVolume, sonosVolume: sonosVol
     volumeOverlay.following(on && remoteKeys.speakerOverlayOn());
     homerelay.wantVolume(relayTakesVolume && on && speakerBar.sonosActive());
   },
-  muted: function (level, sonos) {
+  muted: function (level, sonos, denon) {
     if (sonos) tvChanged({ group: 'audio' });
-    if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true);
-    else if (sonos) remoteKeys.setSpeakerVolume(level, null, true);
+    if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true, null, denon);
+    else if (sonos) remoteKeys.setSpeakerVolume(level, null, true, false, denon);
   },
-  muteKey: function (level, muted) { if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, muted); },
+  muteKey: function (level, muted, denon) { if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, muted, null, denon); },
   lost: volumeOverlay.lost,
   // The overlay shows a key at once when the step is known: a Sonos Beam reports 0.3 to 0.5 s after it.
   learnedWaitMs: function () { return remoteKeys.speakerOverlayOn() ? 0 : undefined; } });

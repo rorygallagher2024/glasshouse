@@ -235,7 +235,8 @@ step('the QML draws the four looks and waits for every one of LG\'s pictures', f
   });
   assert.ok(/property bool nativeLook: ready && volumeBar !== null/.test(qml), 'LG\'s pictures need LG\'s volume bar too');
   assert.ok(/style === "horizontal" \? "h" : style === "vertical" \? "v" : style === "dial" \? "dial" : style === "slim" \? "slim" : style === "glass" \? "glass" : \(nativeLook \? "lg" : "lgdrawn"\)/.test(qml), 'the look is chosen by the style and by what loaded');
-  assert.ok(/function show\(value, style, which, max, isMuted\)/.test(qml));
+  assert.ok(/function show\(value, style, which, max, isMuted, isPrecise\)/.test(qml));
+  assert.ok(/digits = precise \? Number\(level\)\.toFixed\(1\) : String\(level\)/.test(qml), 'Denon levels show one decimal place');
   assert.ok(/function giveWay\(done\)[\s\S]*?hold\.restart\(\)/.test(qml), 'giveWay keeps hold as a backstop if opened never arrives');
   assert.ok(!/\n\s*Image \{[^}]*visible: bar\.mode === "lgdrawn"/.test(qml), 'the drawn look uses no picture');
   done();
@@ -316,6 +317,12 @@ step('a speaker level is written to configd one at a time, only the latest waiti
   levelBar.setSpeakerVolume(22);
   assert.ok(writes[5].at > 0, 'and the next is drawn');
   answers[5]({ returnValue: true });
+  levelBar.setSpeakerVolume(45.5);
+  assert.deepEqual([writes[6].level, writes[6].precise], [45.5, true], 'Denon levels retain their half steps');
+  answers[6]({ returnValue: true });
+  levelBar.setSpeakerVolume(45.4);
+  assert.strictEqual(writes[7].level, 45, 'other fractional levels still use whole levels');
+  answers[7]({ returnValue: true });
   levelBar.init({});
   levelBar.setSpeakerVolume(10, function (r) { assert.strictEqual(r.ok, false, 'no luna, no write'); done(); });
 });
@@ -428,7 +435,7 @@ step('over ARC the bar takes the place of LG\'s volume bar, and gives way to it 
   assert.ok(/onOpening: \{ bar\.lgOpen = true; bar\.lgVolume\(false\); \} onOpened: bar\.lgVolume\(true\)/.test(qml), 'LG\'s volume bar goes through lgVolume');
   assert.ok(/onClosed: \{ bar\.lgOpen = false; bar\.hideLg\(false\); bar\.endTv\(\); \}/.test(qml), 'LG\'s bar gets its content back as it closes, and the TV\'s own volume look goes with it');
   var flat = qml.replace(/\n/g, ' ');
-  assert.ok(/if \(!done\) \{ hideLg\(true\); show\(speakerLevel, speakerStyle, "volume", 100, speakerMuted\); \}/.test(flat), 'as LG\'s opens, its content is hidden and this one drawn');
+  assert.ok(/if \(!done\) \{ hideLg\(true\); show\(speakerLevel, speakerStyle, "volume", 100, speakerMuted, speakerPrecise\); \}/.test(flat), 'as LG\'s opens, its content is hidden and this one drawn');
   assert.ok(!/volumeBar\.closeView\(\); \}\s*'?,?\s*'?\s*else show\(speakerLevel/.test(flat), 'LG\'s bar is no longer closed against its own reopening');
   assert.ok(/if \(which === "volume" && speakerOwns && lgOpen\) hideLg\(true\);/.test(flat), 'a first level that comes with LG\'s bar open hides it then');
   assert.ok(/volumeBar\.isOpen && !lgHidden\) volumeBar\.closeView\(\)/.test(flat), 'a hidden LG bar is left to close by itself');

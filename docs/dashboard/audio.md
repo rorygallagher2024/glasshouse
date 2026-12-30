@@ -62,7 +62,7 @@ It works where your sound system tells the TV its level, or with a [Sonos soundb
     * On webOS 11, Glasshouse shows a display of its own, and hides LG's. **Look** makes it an upright **Pill** or a **Dial** at the right edge, or a **Dial, bottom right**.
     * On webOS 4, the TV's bar can't be changed, but the dashboard shows the right level.
     * With a [Sonos](#sonos-soundbars), the volume buttons move the soundbar by 1 instead of 2, and changes made in the Sonos app show too. If a firewall is between them, let the soundbar reach port 8083 on the TV. Set the firewall to reject the soundbar's other connections to the TV, not just drop (silently block) them. A rejected connection fails at once, but with a dropped one the soundbar waits about 15 seconds for an answer, and changes show late. The remote's buttons need the Homebrew Channel package.
-    * A connected Denon receiver is read over HTTP on its local port 8080 when ARC starts and after volume buttons.
+    * A connected Denon receiver is read from its Telnet volume stream and shown to one decimal place; HTTP on local port 8080 is used if the stream is unavailable.
     * If a Sonos stops answering, presses do nothing for about two seconds, and then work as they did before.
     * The dashboard shows a dash until the first reading, and **−** and **+** in place of the slider.
     * Home Assistant's volume shows the TV's own count, except with a Sonos, where it shows the soundbar's level.
