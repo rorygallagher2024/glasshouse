@@ -101,7 +101,7 @@ Find out why Dolby Atmos or DTS isn't coming through. This is on the web dashboa
 
 ## Network soundbar
 
-Under **Network soundbar**, choose the make of the soundbar connected to the TV: [Bose](#bose-soundbars), [LG](#lg-wi-fi-soundbar), [Sonos](#sonos-soundbars) or **None**. Its own settings then show below.
+Under **Network soundbar**, choose the make of the soundbar connected to the TV: [Bose](#bose-soundbars), [LG](#lg-wi-fi-soundbar), [Sonos](#sonos-soundbars) or **None**. The Audio tab loads the selected soundbar’s settings before you expand the section. Live updates run while the section is open.
 
 After pairing, **Connect** becomes **Reconnect**. Use it to try again or to connect at a new IP address.
 
@@ -128,6 +128,8 @@ Works with the Arc, Arc SL, Arc Ultra, Beam and Ray. Choose **Sonos**, enter the
 You can then change **Night Sound**, **Speech Enhancement** and **Loudness**, and see the format it is playing. Local UPnP access must be switched on for the soundbar.
 
 ### Bose soundbars
+
+Under the speaker’s name, **Status** shows the model, input, audio format and how many paired speakers are available. **Sound settings** shows the controls the soundbar and its accessories support. Press **Refresh** after changing the setup in the Bose app.
 
 For a soundbar set up in the Bose app, such as the Soundbar 700. SoundTouch models do not work.
 

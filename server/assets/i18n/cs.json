@@ -5336,6 +5336,8 @@
  "audio.bose.cloud": {"from": "The TV could not reach Bose. Check its Internet connection and try again.", "text": "Televizor se nemohl spojit s Bose. Zkontrolujte připojení k internetu a zkuste to znovu."},
  "audio.bose.speaker": {"from": "The soundbar did not answer. Connect again with the Bose account it is set up with.", "text": "Soundbar neodpověděl. Připojte ho znovu s účtem Bose, se kterým je nastaven."},
  "audio.bose.notFound": {"from": "No Bose soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "Nebyl nalezen žádný soundbar Bose. Zkontrolujte, zda je zapnutý a ve stejné síti, nebo zadejte jeho adresu."},
+ "audio.bose.dialog": {"from": "Dialogue mode", "text": "Režim dialogů"},
+ "audio.bose.rears": {"from": "Rear speakers", "text": "Zadní reproduktory"},
  "audio.bose.status": {"from": "Status", "text": "Stav"},
  "audio.bose.bar": {"from": "Soundbar", "text": "Soundbar"},
  "audio.bose.control": {"from": "Volume set over", "text": "Hlasitost se nastavuje přes"},

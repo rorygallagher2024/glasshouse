@@ -17,6 +17,8 @@ element('soundbar-i_vol').type = 'range';
 var context = { q: element, t: function (key, fallback, args) { return args ? fallback.replace('{value}', args.value) : fallback; },
   document: { addEventListener: function () {}, getElementById: element }, window: { addEventListener: function () {} } };
 vm.createContext(context);
+var visibility, poll;
+context.document.addEventListener = function (event, fn) { if (event === 'visibilitychange') visibility = fn; };
 element('audio-bar-host').value = '';
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../server/assets/ui/soundsystem.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../server/assets/ui/soundbar.js'), 'utf8'), context);
@@ -90,15 +92,13 @@ context.soundbarFieldError('field', '');
 assert.strictEqual(element('field')['aria-invalid'], 'false');
 assert.strictEqual(element('field-error').hidden, true);
 // The timer may have fired while the page was hidden. Returning starts just one poll.
-var visibility, poll;
-context.document.addEventListener = function (event, fn) { if (event === 'visibilitychange') visibility = fn; };
 context.setTimeout = function (fn) { assert(!poll); poll = fn; return 1; };
 context.clearTimeout = function () { poll = null; };
 context.activeTab = 'audio';
 element('audio-system').open = true;
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../server/assets/ui/bose.js'), 'utf8'), context);
 var request = context.boseRequest;
-vm.runInContext("soundSystemData = {make:'bose'}; boseRequest = () => {}; boseViewChanged()", context);
+vm.runInContext("soundSystemData = {make:'bose'}; soundSystemPreview = {make:'bose', updated:Date.now()}; sonosViewChanged = () => {}; boseRequest = () => {}; boseViewChanged()", context);
 assert.strictEqual(poll, context.boseReadAgain);
 context.document.hidden = true;
 visibility();
@@ -110,6 +110,14 @@ element('audio-system').open = false;
 visibility();
 assert(!poll);
 // Choose one of several speakers before signing in.
+context.document.createElement = function (tag) {
+  return {tag: tag, children: [], append: function () { this.children.push.apply(this.children, arguments); },
+    add: function (option) { this.children.push(option); }, setAttribute: function () {},
+    querySelector: function () { return this.children[1].tag === 'span' ? this.children[1].children[0] : this.children[1]; }};
+};
+var rendered, readings, sent;
+element('audio-bose-details').replaceChildren = function () { readings = Array.prototype.slice.call(arguments); };
+element('audio-bose-rows').replaceChildren = function () { rendered = Array.prototype.slice.call(arguments); };
 var host = element('audio-bose-host');
 var picker = element('audio-bose-picker');
 picker.options = [{}];
@@ -151,5 +159,40 @@ request({action: 'connect', host: ''}).then(function () {
   assert.strictEqual(host.value, '192.168.1.77');
   assert.strictEqual(host['aria-invalid'], 'true');
   assert.strictEqual(element('audio-bose-host-error').textContent, 'Not answering');
+  context.boseRequest = function (action) { sent = action; };
+  context.rows = [{key: 'format', value: 'LPCM 2.0'}, {key: 'mode', value: 'NORMAL',
+    options: ['NORMAL', 'DIALOG'], writable: true}, {key: 'surround', value: 20, min: -100, max: 100, step: 10, writable: true}];
+  vm.runInContext('boseData.current.rows = rows; boseSettingsRender()', context);
+  assert.strictEqual(rendered.length, 2);
+  assert.strictEqual(readings[0].children[1].textContent, 'LPCM 2.0');
+  var mode = rendered[0].children[1];
+  assert.strictEqual(mode.textContent, 'Off');
+  mode.onclick();
+  assert.strictEqual(sent.value, 'DIALOG');
+  assert.strictEqual(rendered[1].children[1].children[1].textContent, '+20');
+  var rear = rendered[1].querySelector();
+  assert.strictEqual(rear.step, 10);
+  rear.value = '30';
+  rear.onchange();
+  assert.strictEqual(sent.key, 'surround');
+  assert.strictEqual(sent.value, 30);
+  assert.strictEqual(sent.host, '192.168.1.6');
+  context.fetch = function (url) {
+    assert.strictEqual(url, '/api/audio/bose?settings=live');
+    return {json: function () {
+      return {ok: true, paired: true, writable: true, host: '192.168.1.6', name: 'Sala',
+        current: {state: 'connected', rows: [{key: 'format', value: 'LPCM 5.1'}]}};
+    }};
+  };
+  return context.boseReadAgain().then(function () {
+    assert.strictEqual(readings[0].children[1].textContent, 'LPCM 5.1');
+    assert.strictEqual(rendered[1].querySelector(), rear, 'a status update leaves the slider mounted');
+  });
+}).then(function () {
+  vm.runInContext('boseData.writable = false; boseSettingsRender()', context);
+  assert.strictEqual(readings[2].children[1].tag, 'b');
+  assert(element('audio-bose-settings').hidden);
+  vm.runInContext('boseData.current = {}; boseSettingsRender()', context);
+  assert(element('audio-bose-settings').hidden);
   console.log('test-soundbar-ui.js passed');
 }).catch(function (err) { console.error(err); process.exitCode = 1; });

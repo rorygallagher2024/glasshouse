@@ -96,7 +96,10 @@ function openLink(bar) {
   // ask: { method, resource, body, version, read }. read(body) gives the result, null for a body that is not one.
   function request(ask, done) {
     var id = nextId++;
-    var timer = setTimeout(end, ANSWER_MS);
+    var timer = setTimeout(function () {
+      if (ask.optional && link.ready) link.asked[id].finish('unavailable');
+      else end();
+    }, ANSWER_MS);
     clearTimeout(idle);
     link.waiting++;
     link.asked[id] = {ask: ask, finish: function (err, result) {
@@ -407,3 +410,10 @@ exports.subscribe = subscribe;
 exports.ready = function (bar) { return !!controlToken(bar); };
 // A Soundbar 700 (a C1).
 exports.cecStep = 1;
+
+// Optional dashboard reads share the volume link. A missing setting must not
+// tear down the subscription or discard another command in flight.
+exports.settingRequest = function (bar, method, resource, body, done) {
+  request(bar, {method: method, resource: resource, body: body, optional: true,
+    read: method === 'GET' ? function (data) { return data; } : null}, done);
+};

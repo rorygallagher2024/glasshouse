@@ -2476,6 +2476,8 @@
   "audio.bose.cloud": {"from": "The TV could not reach Bose. Check its Internet connection and try again.", "text": "ТВ није успео да приступи Bose-у. Проверите интернет везу и покушајте поново."},
   "audio.bose.speaker": {"from": "The soundbar did not answer. Connect again with the Bose account it is set up with.", "text": "Саундбар није одговорио. Повежите поново са Bose налогом са којим је подешен."},
   "audio.bose.notFound": {"from": "No Bose soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "Bose саундбар није пронађен. Проверите да ли је укључен и на истој мрежи или унесите његову адресу."},
+  "audio.bose.dialog": {"from": "Dialogue mode", "text": "Režim dijaloga"},
+  "audio.bose.rears": {"from": "Rear speakers", "text": "Zadnji zvučnici"},
   "audio.bose.status": {"from": "Status", "text": "Stanje"},
   "audio.bose.bar": {"from": "Soundbar", "text": "Soundbar"},
   "audio.bose.control": {"from": "Volume set over", "text": "Jačina se podešava preko"},

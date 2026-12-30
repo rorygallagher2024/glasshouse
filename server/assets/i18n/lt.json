@@ -653,6 +653,8 @@
  "audio.bose.cloud": {"from": "The TV could not reach Bose. Check its Internet connection and try again.", "text": "Televizoriui nepavyko pasiekti „Bose“. Patikrinkite interneto ryšį ir bandykite dar kartą."},
  "audio.bose.speaker": {"from": "The soundbar did not answer. Connect again with the Bose account it is set up with.", "text": "Garso juosta neatsakė. Prijunkite iš naujo su „Bose“ paskyra, su kuria ji nustatyta."},
  "audio.bose.notFound": {"from": "No Bose soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "„Bose“ garso juosta nerasta. Patikrinkite, ar ji įjungta ir tame pačiame tinkle, arba įveskite jos adresą."},
+ "audio.bose.dialog": {"from": "Dialogue mode", "text": "Dialogo režimas"},
+ "audio.bose.rears": {"from": "Rear speakers", "text": "Galiniai garsiakalbiai"},
  "audio.bose.status": {"from": "Status", "text": "Būsena"},
  "audio.bose.bar": {"from": "Soundbar", "text": "Garso juosta"},
  "audio.bose.control": {"from": "Volume set over", "text": "Garsumas valdomas per"},

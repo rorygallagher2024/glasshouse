@@ -261,6 +261,157 @@ function forget(done) {
   done(null);
 }
 
+// The same allowlist drives discovery and writes. A resource can be present
+// even on a bar with no matching speakers attached.
+var audioKeys = ['mode', 'eqSelect', 'bass', 'treble', 'center', 'surround', 'subwooferGain', 'avSync'];
+
+function settingMethod(key) {
+  return key === 'eqSelect' ? 'PUT' : 'POST';
+}
+
+function supports(caps, path, method) {
+  var list = caps.resources || caps.capabilities || caps;
+  function matches(entry) {
+    var methods = entry.methods || entry.supportedMethods;
+    return !methods || (Array.isArray(methods) ? methods.indexOf(method) >= 0 : methods[method] === true);
+  }
+  if (Array.isArray(caps.group)) {
+    return caps.group.some(function (group) {
+      return group && Array.isArray(group.endpoints) && group.endpoints.some(function (entry) {
+        return entry && entry.endpoint === path && matches(entry);
+      });
+    });
+  }
+  if (!Array.isArray(list)) return !!list[path] && matches(list[path]);
+  return list.some(function (entry) {
+    return entry === path || (entry && (entry.resource || entry.path || entry.name) === path && matches(entry));
+  });
+}
+
+function availableSpeaker(speaker) {
+  return speaker && speaker.available === true && (!speaker.configurationStatus || speaker.configurationStatus === 'VALID');
+}
+
+function attached(accessories, key) {
+  var group = key === 'surround' ? 'rears' : key === 'subwooferGain' ? 'subs' : '';
+  if (!group) return true;
+  return accessories.controllable && accessories.controllable[group] === true &&
+    (!accessories.enabled || accessories.enabled[group] !== false) &&
+    Array.isArray(accessories[group]) && accessories[group].some(availableSpeaker);
+}
+
+function scalar(value) {
+  return typeof value === 'string' && value.length > 0 && value.length <= 80 ||
+    typeof value === 'number' && isFinite(value) || typeof value === 'boolean';
+}
+
+function allowed(row, value) {
+  if (row.options) return row.options.indexOf(value) !== -1;
+  return typeof value === 'number' && value >= row.min && value <= row.max &&
+    (value - row.min) % row.step === 0;
+}
+
+function settingRow(key, data, writable) {
+  var props = data.properties || data;
+  var row = {key: key, value: key === 'eqSelect' ? data.mode : data.value, writable: writable};
+  if (!scalar(row.value)) return null;
+  if (key === 'mode' || key === 'eqSelect') {
+    var choices = key === 'eqSelect' ? props.supportedModes : props.supportedValues;
+    row.options = key === 'eqSelect' ? ['EQ_OFF', 'EQ_AIQ_A'] : ['NORMAL', 'DIALOG'];
+    if (!Array.isArray(choices) || !row.options.every(function (option) {
+      return choices.indexOf(option) >= 0;
+    })) return null;
+  } else {
+    row.min = props.min;
+    row.max = props.max;
+    row.step = props.step;
+    if (![row.min, row.max, row.step].every(function (n) {
+      return typeof n === 'number' && isFinite(n);
+    }) || row.min >= row.max || row.step <= 0) return null;
+  }
+  return allowed(row, row.value) ? row : null;
+}
+
+function settings(device, change, done, live) {
+  function get(path, next) {
+    bose.settingRequest(device, 'GET', path, {}, function (err, data) {
+      next(err ? {} : data || {});
+    });
+  }
+  var key = change && change.key;
+  if (change && audioKeys.indexOf(key) < 0) return done('setting');
+  function loadRows(caps) {
+    function discover(accessories) {
+      var jobs = [];
+      var rows = [];
+      function read(path, receive) {
+        if (supports(caps, path, 'GET')) jobs.push(function (next) {
+          get(path, function (data) { receive(data); next(); });
+        });
+      }
+      if (!change) {
+        read('/content/nowPlaying', function (data) {
+          var item = data.container && data.container.contentItem || {};
+          var account = item.sourceAccount;
+          // A streaming account can be personal. Only expose local input names.
+          var input = typeof account === 'string' && /^(TV|AUX|HDMI|HDMI_ARC|ARC|EARC|OPTICAL|BLUETOOTH|BT|USB|LINE_IN)$/i.test(account)
+            ? account : item.source || data.input || (data.source && data.source.sourceID) || data.source;
+          if (scalar(input)) rows.push({key: 'input', value: input});
+        });
+        read('/audio/format', function (data) {
+          var format = data.format || data.type;
+          if (scalar(format)) rows.push({key: 'format', value: [format, data.channels].filter(scalar).join(' ')});
+        });
+      }
+      (change ? [key] : audioKeys).forEach(function (name) {
+        if (!attached(accessories, name)) return;
+        var path = '/audio/' + name;
+        read(path, function (data) {
+          var row = settingRow(name, data, supports(caps, path, settingMethod(name)));
+          if (row) rows.push(row);
+        });
+      });
+      // Limit outstanding requests on older bars.
+      var index = 0, pending = jobs.length;
+      function next() {
+        if (index < jobs.length) jobs[index++](function () {
+          if (--pending === 0) finish();
+          else next();
+        });
+      }
+      function finish() {
+        if (device !== target()) return done('setting');
+        if (!change) {
+          ['rears', 'subs'].forEach(function (group) {
+            var speakers = accessories[group];
+            if (Array.isArray(speakers) && speakers.length) {
+              rows.push({key: group, value: speakers.filter(availableSpeaker).length + ' / ' + speakers.length});
+            }
+          });
+          return done(null, rows);
+        }
+        var row = rows[0], path = '/audio/' + key;
+        if (!row || !row.writable || !allowed(row, change.value)) return done('setting');
+        var field = key === 'eqSelect' ? 'mode' : 'value';
+        var payload = {};
+        payload[field] = change.value;
+        bose.settingRequest(device, settingMethod(key), path, payload, function (err) {
+          if (err) return done('setting');
+          get(path, function (data) { done(data[field] === change.value ? null : 'setting'); });
+        });
+      }
+      if (!pending) return finish();
+      next();
+      next();
+      next();
+    }
+    if ((!change || key === 'surround' || key === 'subwooferGain') && supports(caps, '/accessories', 'GET')) get('/accessories', discover);
+    else discover({});
+  }
+  if (live) return loadRows(['/content/nowPlaying', '/audio/format']);
+  get('/system/capabilities', loadRows);
+}
+
 // GET and POST /api/audio/bose. No token is ever in an answer.
 function handle(req, res, ctx) {
   function reply(status, reason, list) {
@@ -277,7 +428,16 @@ function handle(req, res, ctx) {
       silent = true;
       return sendStatus({state: 'noAnswer', control: controlFn()});
     }
-    readStatus(sendStatus);
+    var device = target();
+    readStatus(function (now) {
+      var view = /[?&]settings=(1|live)(&|$)/.exec(req.url);
+      if (!device || device !== target() || now.state !== 'connected' || candidate ||
+          status !== 200 || !view) return sendStatus(now);
+      settings(device, null, function (err, rows) {
+        if (!err) now.rows = rows;
+        sendStatus(now);
+      }, view[1] === 'live');
+    });
   }
   if (req.method === 'GET') return reply(200);
   if (req.method !== 'POST') return reply(405, 'method');
@@ -291,6 +451,11 @@ function handle(req, res, ctx) {
     busy = true;
     // Only an explicit retry can bring a delayed renewal forward. A status poll cannot.
     if ((body.action === 'connect' || body.action === 'retry') && bar && bar.renewing && bar.renewing()) bar.onWake();
+    if (body.action === 'setting') {
+      var device = target();
+      if (!device || candidate || !bose.ready(device) || body.host !== device.host) return done('setting');
+      return settings(device, body, done);
+    }
     if (body.action === 'connect') return connect(String(body.host || '').trim(), done);
     if (body.action === 'finish') return finish(body.address, done);
     if (body.action === 'retry') return retry(done);

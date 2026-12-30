@@ -95,6 +95,10 @@ function soundbarControl(row, label) {
     button.onclick = () => change(button.getAttribute('aria-pressed') !== 'true');
     return button;
   }
+  return soundbarRange(row, id, change);
+}
+
+function soundbarRange(row, id, change, format = String) {
   const range = document.createElement('span');
   range.className = 'lgs-range soundbar-range';
   const slider = document.createElement('input');
@@ -102,8 +106,8 @@ function soundbarControl(row, label) {
   const value = document.createElement('span');
   value.className = 'num';
   value.setAttribute('aria-hidden', 'true');
-  value.textContent = slider.value;
-  slider.oninput = () => { value.textContent = slider.value; };
+  value.textContent = format(slider.value);
+  slider.oninput = () => { value.textContent = format(slider.value); };
   slider.onchange = () => change(Number(slider.value));
   range.append(slider, value);
   return range;
@@ -245,11 +249,15 @@ function soundbarClose() {
 }
 
 function soundbarViewChanged() {
-  if (!soundSystemShows('lg')) return soundbarClose();
+  if (!soundSystemShows('lg')) {
+    clearTimeout(soundbarRetry);
+    soundbarRetry = null;
+    return soundbarClose();
+  }
   if (soundbarStream || soundbarRetry || soundbarHalted) return;
   const stream = new EventSource(api('/api/audio/soundbar/events'));
   soundbarStream = stream;
-  soundbarMessage = t('tv.loading', 'Loading…');
+  soundbarMessage = soundbarDevice ? '' : t('tv.loading', 'Loading…');
   soundbarRender();
   stream.addEventListener('selection', event => {
     if (stream !== soundbarStream) return;
@@ -296,7 +304,6 @@ function soundbarViewChanged() {
   stream.onerror = () => { if (soundbarOnline || !soundbarMessage || soundbarMessage === t('tv.loading', 'Loading…')) lost('offline'); };
 }
 
-document.addEventListener('visibilitychange', soundbarViewChanged);
 window.addEventListener('pagehide', soundbarClose);
 window.addEventListener('pageshow', soundbarViewChanged);
 

@@ -887,6 +887,14 @@
     </div>
     <p class="err-note audio-error" id="audio-system-error" role="alert" hidden></p>
 
+    <div id="audio-system-loading" role="status" hidden>
+      <p class="sub" data-t="tv.loading">Loading…</p>
+      <div class="soundbar-grid" aria-hidden="true">
+        <div class="soundbar-group"></div>
+        <div class="soundbar-group"></div>
+        <div class="soundbar-group"></div>
+      </div>
+    </div>
     <div id="audio-bar" hidden>
       <div class="soundbar-head">
         <div class="soundbar-name"><b id="audio-bar-name" translate="no">LG</b><p class="sub" id="audio-bar-status" role="status"></p></div>
@@ -920,12 +928,17 @@
           <h3 id="audio-bose-state" data-t="audio.bose.status">Status</h3>
           <div class="soundbar-row"><span data-t="audio.bose.bar">Soundbar</span><b id="audio-bose-answer"></b></div>
           <div class="soundbar-row"><span data-t="metrics.sys.model">Model</span><b id="audio-bose-model" translate="no"></b></div>
+          <div id="audio-bose-details"></div>
           <div class="soundbar-row"><span data-t="audio.bose.control">Volume set over</span><b id="audio-bose-control"></b></div>
           <div class="soundbar-row"><span data-t="audio.bose.signIn">Sign-in</span><b id="audio-bose-signin"></b></div>
         </section>
+        <section class="soundbar-group" id="audio-bose-settings" aria-labelledby="audio-bose-title" hidden>
+          <h3 id="audio-bose-title" data-t="srv.ha.cat.soundSettings">Sound settings</h3>
+          <div id="audio-bose-rows"></div>
+        </section>
         <section class="soundbar-group" aria-labelledby="audio-bose-connection">
           <h3 id="audio-bose-connection" data-t="ctl.pointer.transport">Connection</h3>
-          <p class="sub" data-t="audio.bose.about">Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.</p>
+          <p class="sub" id="audio-bose-about" data-t="audio.bose.about">Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.</p>
           <form class="soundbar-connect" onsubmit="event.preventDefault(); boseConnect()">
             <label id="audio-bose-choices" for="audio-bose-picker" hidden>
               <span data-t="audio.bose.several">Choose a Bose speaker</span>

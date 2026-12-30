@@ -79,6 +79,7 @@ tls.connect = function (options, connected) {
     var message = JSON.parse(body.toString()), h = message.header;
     assert.strictEqual(h.token, target.token);
     assert.strictEqual(h.device, target.id);
+    if (h.resource === '/audio/bass') return;
     asked.push(h.method + ' ' + h.resource + (h.method === 'PUT' && h.resource !== '/subscription' ? ' ' + JSON.stringify(message.body) : ''));
     setTimeout(function () {
       var status = bar.status, step = /\/(in|de)crement$/.exec(h.resource);
@@ -105,6 +106,18 @@ tls.connect = function (options, connected) {
 var steps = [];
 function step(name, fn) { steps.push({name: name, fn: fn}); }
 function last() { return sockets[sockets.length - 1]; }
+
+step('an optional setting that times out leaves the volume link open', function (next) {
+  bose.settingRequest(target, 'GET', '/audio/bass', {}, function (err) {
+    assert.strictEqual(err, 'unavailable');
+    bose.volume(target, function (failed, result) {
+      assert.ifError(failed);
+      assert.strictEqual(result.level, bar.level);
+      assert.strictEqual(sockets.length, 1);
+      next();
+    });
+  });
+});
 
 step('nothing is sent to a soundbar with another certificate, nor without a token', function (next) {
   target.sha256 = target.sha256.replace(/^./, function (c) { return c === '0' ? '1' : '0'; });

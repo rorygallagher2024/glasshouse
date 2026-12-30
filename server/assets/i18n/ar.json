@@ -5231,6 +5231,8 @@
  "audio.bose.cloud": {"from": "The TV could not reach Bose. Check its Internet connection and try again.", "text": "تعذر على التلفزيون الوصول إلى Bose. تحقق من اتصال الإنترنت وحاول مرة أخرى."},
  "audio.bose.speaker": {"from": "The soundbar did not answer. Connect again with the Bose account it is set up with.", "text": "لم يستجب مكبر الصوت الشريطي. اتصل مجددًا بحساب Bose الذي أُعدّ به."},
  "audio.bose.notFound": {"from": "No Bose soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "لم يُعثر على مكبر صوت شريطي من Bose. تحقق من أنه يعمل وعلى الشبكة نفسها، أو أدخل عنوانه."},
+ "audio.bose.dialog": {"from": "Dialogue mode", "text": "وضع الحوار"},
+ "audio.bose.rears": {"from": "Rear speakers", "text": "مكبرات الصوت الخلفية"},
  "audio.bose.status": {"from": "Status", "text": "الحالة"},
  "audio.bose.bar": {"from": "Soundbar", "text": "مكبر الصوت"},
  "audio.bose.control": {"from": "Volume set over", "text": "ضبط الصوت عبر"},

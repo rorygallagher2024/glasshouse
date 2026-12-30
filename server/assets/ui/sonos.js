@@ -51,6 +51,7 @@ async function sonosRequest(action) {
     }
     const response = await fetch(api('/api/audio/sonos'), options);
     const result = await response.json();
+    if (soundSystemPreview?.make === 'sonos') soundSystemPreview.updated = Date.now();
     if (typeof result.writable === 'boolean') sonosData = result;
     const error = result.ok ? '' : sonosErrorText(result.reason);
     const atHost = action?.action === 'connect' && !['save', 'busy', 'disabled'].includes(result.reason);
@@ -81,8 +82,6 @@ function sonosToggle(mode) {
 function sonosViewChanged() {
   clearInterval(sonosTimer);
   if (!soundSystemShows('sonos')) return;
-  sonosRequest();
+  if (Date.now() - soundSystemPreview?.updated >= 10000) sonosRequest();
   sonosTimer = setInterval(() => { if (sonosData?.id) sonosRequest(); }, 10000);
 }
-
-document.addEventListener('visibilitychange', sonosViewChanged);

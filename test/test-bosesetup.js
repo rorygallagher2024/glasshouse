@@ -37,8 +37,48 @@ login.finish = function (text, done) {
 auth.exchange = function (id, key, done) { exchanged++; done(null, {access_token: jwt(28800)}); };
 
 var writable = true, sameHost = true, previous, saved, access, renewals = 0;
+var showSettings = false, writes = 0, requests = [];
+var accessories = {controllable: {rears: true, subs: false}, enabled: {rears: true},
+  rears: [{available: true, configurationStatus: 'VALID'}], subs: []};
+var resources = {
+  '/accessories': accessories,
+  '/content/nowPlaying': {source: {sourceID: 'PRODUCT'}, container: {contentItem: {source: 'PRODUCT', sourceAccount: 'TV'}}},
+  '/audio/eqSelect': {mode: 'EQ_OFF', properties: {supportedModes: ['EQ_OFF', 'EQ_RETAIL_A', 'EQ_AIQ_A']}},
+  '/audio/format': {format: 'LPCM', channels: '2.0'},
+  '/audio/mode': {value: 'NORMAL', properties: {supportedValues: ['NORMAL', 'DIALOG']}},
+  '/audio/surround': {value: 0, properties: {min: -100, max: 100, step: 10}},
+  '/audio/subwooferGain': {value: 0, properties: {min: -100, max: 100, step: 10}}
+};
+bose.settingRequest = function (device, method, path, body, done) {
+  requests.push(path);
+  if (path === '/system/capabilities') return done(null, {group: [
+    {apiGroup: 'system', endpoints: [{endpoint: '/accessories'}, {endpoint: '/content/nowPlaying'}]},
+    {apiGroup: 'audio', endpoints: Object.keys(resources).filter(function (name) {
+      return name.indexOf('/audio/') === 0;
+    }).map(function (name) { return {endpoint: name}; })}
+  ]});
+  assert(resources[path] && path !== '/audio/subwooferGain');
+  if (method !== 'GET') {
+    writes++;
+    if (path === '/audio/eqSelect') {
+      assert.strictEqual(method, 'PUT');
+      assert.deepEqual(body, {mode: 'EQ_AIQ_A'});
+      resources[path].mode = body.mode;
+    } else {
+      assert.strictEqual(method, 'POST');
+      resources[path].value = body.value;
+    }
+  }
+  done(null, resources[path]);
+};
+function setting(key, value) { return {action: 'setting', host: '192.168.1.7', key: key, value: value}; }
+function rejected(r) {
+  assert.strictEqual(r.reason, 'setting');
+  assert.strictEqual(writes, 0);
+}
+
 function call(body, next) {
-  setup.handle({method: body ? 'POST' : 'GET'}, {}, {
+  setup.handle({url: showSettings === 'live' ? '/?settings=live' : showSettings ? '/?settings=1' : '/', method: body ? 'POST' : 'GET'}, {}, {
     writable: writable,
     hostAllowed: function () { return sameHost; },
     readJsonBody: function (req, res, cb) { cb(body); },
@@ -98,6 +138,47 @@ var steps = [
     assert.strictEqual(setup.target().id, 'a');
     assert.strictEqual(exchanged, 2, 'a token just issued is not renewed at once');
     assert.deepEqual(r.current, {state: 'connected', level: 5, muted: false, control: 'network'});
+    showSettings = true;
+  }],
+  [null, function (r) {
+    assert.deepEqual(r.current.rows.map(function (row) { return row.key; }), ['input', 'format', 'mode', 'eqSelect', 'surround', 'rears']);
+    assert.strictEqual(r.current.rows[0].value, 'TV');
+    assert.strictEqual(r.current.rows[1].value, 'LPCM 2.0');
+    assert.strictEqual(r.current.rows[5].value, '1 / 1');
+    assert.deepEqual(r.current.rows[3].options, ['EQ_OFF', 'EQ_AIQ_A']);
+    requests = [];
+    showSettings = 'live';
+  }],
+  [null, function (r) {
+    assert.deepEqual(requests, ['/content/nowPlaying', '/audio/format']);
+    assert.strictEqual(r.current.rows.length, 2);
+    showSettings = true;
+  }],
+  [setting('eqSelect', 'EQ_RETAIL_A'), rejected],
+  [setting('contentType', 'VIDEO'), rejected],
+  [setting('surround', 15), rejected],
+  [setting('mode', 'MOVIE'), rejected],
+  [setting('subwooferGain', 10), rejected],
+  [setting('../system', 0), rejected],
+  [setting('surround', 20), function (r) {
+    assert(r.ok);
+    assert.strictEqual(writes, 1);
+    assert.strictEqual(r.current.rows[4].value, 20);
+    accessories.controllable.rears = false;
+  }],
+  [setting('surround', 30), function (r) {
+    assert.strictEqual(r.reason, 'setting');
+    assert.strictEqual(writes, 1);
+    assert.strictEqual(r.current.rows.length, 5);
+  }],
+  [setting('eqSelect', 'EQ_AIQ_A'), function (r) {
+    assert(r.ok);
+    assert.strictEqual(r.current.rows[3].value, 'EQ_AIQ_A');
+  }],
+  [setting('mode', 'DIALOG'), function (r) {
+    assert(r.ok);
+    assert.strictEqual(r.current.rows[2].value, 'DIALOG');
+    showSettings = false;
     volumeErrors = 1;
     control = 'cec';
   }],

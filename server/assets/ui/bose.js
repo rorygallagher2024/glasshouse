@@ -4,12 +4,14 @@ let boseError = '';
 let bosePoll = null;
 const BOSE_POLL_MS = 5000;
 
-function boseRender() {
+function boseRender(statusOnly = false) {
   const ready = !!boseData?.writable && !boseBusy;
   const signingIn = !!boseData?.login;
+  q('audio-bose-about').hidden = !!boseData?.paired && !signingIn && !boseData.signedOut;
   q('audio-bose-name').textContent = boseData?.name || 'Bose';
   q('audio-bose-status').textContent = boseError;
   boseStatusRender();
+  boseSettingsRender(statusOnly);
   q('audio-bose-connect').disabled = !ready;
   q('audio-bose-picker').disabled = !ready;
   soundbarConnectLabel('audio-bose-connect', boseData?.paired);
@@ -68,6 +70,7 @@ function boseChoose(host) {
 }
 
 function boseErrorText(reason) {
+  if (reason === 'setting') return t('audio.bar.check', 'The soundbar could not confirm this setting.');
   if (reason === 'several') return '';
   if (reason === 'address') return t('audio.bar.badAddress', 'Enter the local IPv4 address of the soundbar.');
   if (reason === 'save') return t('audio.bar.saveError', 'Could not save the soundbar connection.');
@@ -92,9 +95,18 @@ async function boseRequest(action) {
       options.headers = { 'Content-Type': 'application/json' };
       options.body = JSON.stringify(action);
     }
-    const response = await fetch(api('/api/audio/bose'), options);
+    const setting = action?.action === 'setting';
+    const response = await fetch(api(setting ? '/api/audio/bose' : '/api/audio/bose?settings=1'), options);
     const result = await response.json();
-    if (typeof result.writable === 'boolean') boseData = result;
+    if (setting && boseData?.current?.rows && result.current?.state === 'connected' && result.host === before && !result.login) {
+      // The server confirms a change by reading the setting back.
+      result.current.rows = boseData.current.rows.map(row =>
+        result.ok && row.key === action.key ? { ...row, value: action.value } : row);
+    }
+    if (typeof result.writable === 'boolean') {
+      boseData = result;
+      if (soundSystemPreview?.make === 'bose') soundSystemPreview.updated = Date.now();
+    }
     if (result.reason === 'several') boseChoices(result.list);
     else if (result.ok && ['connect', 'forget'].includes(action?.action)) boseChoices([]);
     const error = result.ok ? '' : boseErrorText(result.reason);
@@ -104,13 +116,13 @@ async function boseRequest(action) {
     const atHost = ['address', 'notFound'].includes(result.reason) || otherHost;
     const atAddress = result.reason === 'paste';
     boseError = atHost || atAddress || result.reason === 'noAnswer' ? '' : error;
-    if (action && action.action !== 'retry') {
+    if (action && !['retry', 'setting'].includes(action.action)) {
       soundbarFieldError('audio-bose-host', atHost ? error : '');
       soundbarFieldError('audio-bose-address', atAddress ? error : '');
     }
-    if (result.ok && ((action && action.action !== 'retry') || host.value.trim() === before || (!host.value && document.activeElement !== host))) host.value = result.host || '';
+    if (result.ok && ((action && !['retry', 'setting'].includes(action.action)) || host.value.trim() === before || (!host.value && document.activeElement !== host))) host.value = result.host || '';
     // The address holds a sign-in code: it does not stay on the page once used.
-    if (!result.login) q('audio-bose-address').value = '';
+    if (!result.login && action?.action !== 'setting') q('audio-bose-address').value = '';
     // Pairing or removing one decides whether the sound system's volume is offered.
     if (result.ok && action && ['finish', 'forget'].includes(action.action)) loadAudioVolume();
   } catch (error) {
@@ -138,20 +150,30 @@ function boseFinish() {
 async function boseReadAgain() {
   if (!soundSystemShows('bose')) return;
   const before = boseData;
+  const preview = soundSystemPreview;
+  if (preview?.reading) return;
   if (!boseBusy) {
+    if (preview) preview.reading = true;
     try {
-      const result = await (await fetch(api('/api/audio/bose'), { cache: 'no-store' })).json();
+      const previous = before?.current?.rows;
+      const view = previous ? 'live' : '1';
+      const result = await (await fetch(api('/api/audio/bose?settings=' + view), { cache: 'no-store' })).json();
       // Not over what a button did meanwhile.
-      if (!boseBusy && boseData === before && typeof result.writable === 'boolean') {
+      if (preview === soundSystemPreview && !boseBusy && boseData === before && typeof result.writable === 'boolean') {
         const host = q('audio-bose-host');
         // Its address can be a new one. One being typed stays.
         if (host.value.trim() === before?.host && document.activeElement !== host) host.value = result.host || '';
+        const live = previous && result.current?.rows && result.host === before.host && result.name === before.name;
+        if (live) result.current.rows.push(...previous.filter(row => row.key !== 'input' && row.key !== 'format'));
+        else if (previous && result.current) delete result.current.rows;
         boseData = result;
-        boseRender();
+        if (preview) preview.updated = Date.now();
+        boseRender(live && result.writable === before.writable);
       }
     } catch (error) { /* asked again below */ }
+    finally { if (preview) preview.reading = false; }
   }
-  bosePollLater();
+  if (preview === soundSystemPreview) bosePollLater();
 }
 
 function bosePollLater() {
@@ -160,8 +182,65 @@ function bosePollLater() {
 }
 
 function boseViewChanged() {
-  if (soundSystemShows('bose')) boseRequest();
-  bosePollLater();
+  if (soundSystemShows('bose') && !bosePoll && Date.now() - soundSystemPreview?.updated >= BOSE_POLL_MS) {
+    boseReadAgain();
+  } else bosePollLater();
 }
 
-document.addEventListener('visibilitychange', boseViewChanged);
+function boseSettingsRender(statusOnly = false) {
+  const panel = q('audio-bose-settings');
+  const details = q('audio-bose-details');
+  const rows = boseData?.current?.rows || [];
+  const labels = {
+    input: t('game.input', 'Input'), format: t('audio.format', 'Format'),
+    rears: t('audio.bose.rears', 'Rear speakers'), subs: t('audio.bar.woofer', 'Subwoofer'),
+    mode: t('audio.bose.dialog', 'Dialogue mode'), eqSelect: 'ADAPTiQ',
+    bass: t('audio.bar.bass', 'Bass'), treble: t('audio.bar.treble', 'Treble'),
+    center: t('audio.bar.center', 'Center level'), surround: t('audio.bar.rear', 'Rear level'),
+    subwooferGain: t('audio.bar.woofer', 'Subwoofer'), avSync: t('audio.bar.delay', 'Audio delay (ms)')
+  };
+  const byKey = new Map(rows.map(row => [row.key, row]));
+  const host = boseData?.host;
+  const readings = [], controls = [];
+  for (const [key, caption] of Object.entries(labels)) {
+    const row = byKey.get(key);
+    if (!row || (statusOnly && row.writable && boseData.writable)) continue;
+    const id = 'audio-bose-' + key;
+    const writable = row.writable && boseData.writable;
+    const item = document.createElement('div');
+    item.className = 'soundbar-row';
+    const label = document.createElement(writable ? 'label' : 'span');
+    label.textContent = caption;
+    item.append(label);
+    const change = value => boseRequest({ action: 'setting', host, key, value });
+    const display = value => row.min < 0 && value > 0 ? '+' + value : String(value);
+    const enabled = row.value === 'DIALOG' || row.value === 'EQ_AIQ_A';
+    const text = row.options ? soundbarChoice(key, enabled) : display(row.value);
+    if (!writable) {
+      const reading = document.createElement('b');
+      reading.textContent = text;
+      item.append(reading);
+      readings.push(item);
+      continue;
+    }
+    label.htmlFor = id;
+    if (row.options) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.id = id;
+      button.className = 'pill pill-toggle ' + (enabled ? 'good' : 'idle');
+      button.setAttribute('aria-pressed', String(enabled));
+      button.setAttribute('aria-label', caption);
+      button.textContent = text;
+      button.onclick = () => change(row.options[enabled ? 0 : 1]);
+      item.append(button);
+    } else item.append(soundbarRange(row, id, change, display));
+    item.querySelector('input,button').disabled = boseBusy;
+    controls.push(item);
+  }
+  details.replaceChildren(...readings);
+  if (statusOnly) return;
+  panel.hidden = !controls.length;
+  if (!boseBusy && panel.matches(':focus-within, :active')) return;
+  q('audio-bose-rows').replaceChildren(...controls);
+}

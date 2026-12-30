@@ -2,9 +2,11 @@
 let soundSystemData = null;
 let soundSystemBusy = false;
 let soundSystemError = '';
+let soundSystemPreview = null;
+const soundSystemReads = new Map();
 
 function soundSystemShows(make) {
-  return activeTab === 'audio' && !document.hidden && q('audio-system').open && soundSystemData?.make === make;
+  return !soundSystemBusy && !soundSystemPreview?.loading && activeTab === 'audio' && !document.hidden && q('audio-system').open && soundSystemData?.make === make;
 }
 
 // What is wrong with an address typed, shown under it until it is changed. '' for nothing.
@@ -25,21 +27,74 @@ function soundSystemRender() {
   select.value = make;
   select.disabled = !soundSystemData?.writable || soundSystemBusy;
   q('audio-system-current').textContent = soundSystemData && make !== 'none' ? select.selectedOptions[0].textContent : '';
-  for (const [name, id] of [['bose', 'audio-bose'], ['lg', 'audio-bar'], ['sonos', 'audio-sonos']]) q(id).hidden = make !== name;
+  const loading = soundSystemPreview?.loading || (soundSystemBusy && !soundSystemData);
+  const placeholder = q('audio-system-loading');
+  placeholder.hidden = !loading;
+  placeholder.classList.toggle('sonos', make === 'sonos');
+  for (const [name, id] of [['bose', 'audio-bose'], ['lg', 'audio-bar'], ['sonos', 'audio-sonos']]) q(id).hidden = loading || make !== name;
   q('audio-system-error').textContent = soundSystemError;
   q('audio-system-error').hidden = !soundSystemError;
 }
 
+// Keep the first read separate from live updates. Opening the section during
+// that read, or returning to Audio before it finishes, shares the request.
+async function soundSystemPreload(make) {
+  const preview = { make, loading: true };
+  soundSystemPreview = preview;
+  soundSystemRender();
+  let read = soundSystemReads.get(make);
+  if (!read) {
+    read = make === 'bose' ? boseRequest() : make === 'sonos' ? sonosRequest() : soundbarRequest();
+    soundSystemReads.set(make, read);
+  }
+  try {
+    await read;
+  } finally {
+    soundSystemReads.delete(make);
+    if (soundSystemPreview === preview) {
+      preview.loading = false;
+      preview.updated = Date.now();
+      soundSystemRender();
+      soundSystemViewChanged();
+    } else if (soundSystemPreview?.make !== make) soundSystemRelease(make);
+  }
+}
+
+function soundSystemRelease(make) {
+  if (make === 'bose') boseData = null;
+  if (make === 'sonos') sonosData = null;
+  if (make === 'lg') {
+    soundbarDevice = null;
+    soundbarTVVolume = null;
+    soundbarHalted = false;
+    soundbarRetryDelay = 0;
+  }
+}
+
 function soundSystemViewChanged() {
+  const make = activeTab === 'audio' ? soundSystemData?.make : null;
+  if (soundSystemPreview && soundSystemPreview.make !== make) {
+    soundSystemRelease(soundSystemPreview.make);
+    soundSystemPreview = null;
+  }
+  if (activeTab !== 'audio') soundSystemData = null;
+  if (!soundSystemBusy && !document.hidden && make && make !== 'none' && !soundSystemPreview) {
+    soundSystemPreload(make);
+  }
   soundbarViewChanged();
   sonosViewChanged();
   boseViewChanged();
 }
 
+document.addEventListener('visibilitychange', soundSystemViewChanged);
+
 async function soundSystemRequest(make) {
   if (soundSystemBusy) return;
   soundSystemBusy = true;
-  q('audio-system-make').disabled = true;
+  if (make) {
+    q('audio-system-make').disabled = true;
+    soundSystemViewChanged();
+  } else soundSystemRender();
   try {
     const response = await fetch(api('/api/audio/system'), make ? {
       method: 'POST',

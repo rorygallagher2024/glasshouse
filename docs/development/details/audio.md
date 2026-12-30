@@ -149,6 +149,8 @@ Changing the choice keeps every pairing, and a Bose sign-in is still renewed whi
 another is chosen. Until a choice is made, a soundbar already connected is
 the one chosen: a Bose, then a Sonos, then an LG.
 
+The Audio tab reads the selected soundbar once, even with **Network soundbar** collapsed. Opening it during that read shares the request. Collapsing the section stops the dashboard polls or LG event stream but keeps the last readings until the make changes or the user leaves Audio. Reopening shows those readings immediately and resumes updates.
+
 ## LG Wi-Fi soundbar
 
 On the web dashboard, choose **LG** under **Network soundbar**, enter the local IPv4 address of the soundbar and choose **Connect**. The bar can keep playing over HDMI eARC. **Playback** holds input, volume, mute and audio delay. **Sound processing** holds the listening mode, Night mode and volume processing. **Speaker levels** adjusts individual channels and **Tone controls** adjusts bass, midrange and treble. **Device settings** holds power, display and voice feedback. The slider and mute switch use the bar’s own readings. On HDMI ARC/eARC, **TV-reported volume** appears below the slider label when the TV reports a different numeric level. It updates with the regular Glasshouse remote every two seconds. A setting the bar does not confirm returns to its last reported value. **Remove** forgets the saved connection. Use ThinQ for AI Room Calibration.
@@ -347,7 +349,7 @@ The model in **Status** comes from the mDNS `PNAME` saved at pairing.
 **Reconnect** can add it to an older pairing. The heading keeps the name
 chosen in the Bose app.
 
-**Status** asks the soundbar as the section opens, every five seconds while it
+**Status** asks the soundbar when the Audio tab opens, every five seconds while it
 shows and at **Refresh**. It tells
 apart a soundbar that does not answer, one that refuses the sign-in, a sign-in
 that Bose has ended and one that is waiting to be renewed, and says when the
@@ -365,6 +367,8 @@ probe at a new address fails, the field stays marked even if the saved address
 answers the next poll. **Reconnect** asks for a new sign-in when
 Bose rejects renewal, even while the old access token still works, or when
 the soundbar refuses the token. A timeout keeps the pairing.
+Opening Audio with Bose selected, refreshing or connecting reads capabilities, accessories and supported settings. The dashboard keeps the displayed values. The TV does not cache the capability list. Every five seconds while visible, the panel checks the connection, current input and audio format. A change rechecks the capability, the setting’s choices or range and any required speakers, then reads back the value. The EQ switch is available only for bars offering both EQ_OFF and EQ_AIQ_A. Retail profiles are excluded.
+
 The connection is not in settings backups. **Remove** deletes it from the TV.
 
 Bose's certificates are checked against the roots built into the TV's Node, and where
