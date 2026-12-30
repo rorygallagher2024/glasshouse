@@ -107,6 +107,10 @@ The read-only token and SSH keys need a [token](../SECURITY.md#the-basics) set i
 > [!CAUTION]
 > **Delete the key file** stops every SSH key at once. From the next restart, SSH then uses the password `alpine`, which everyone knows.
 
+**No network exposure detected** describes the last check. On this TV, the firewall blocks IPv4 and the debugger isn’t listening on IPv6. Reopen the details to check again.
+
+![Web app debugger with network access off, IPv4 blocked and IPv6 not listening](../screenshots/server-debugger.png){ width="350" }
+
 ### Experimental features
 
 On TVs with verified software, **Faster fullscreen switching** lets the remote respond sooner when opening Home or changing apps.
