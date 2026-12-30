@@ -8,7 +8,7 @@ Choose the colour, transparency and motion of everything Glasshouse shows over t
 | :-- | :-- |
 | **Colour** | **Graphite**, **Blue-grey** or **Black** |
 | **Transparency** | Lets the picture show through. Works with Graphite and Blue-grey. |
-| **Animations** | The bars, Glasshouse Settings, the card of a Home Assistant tile, and the channel list, info banner and menus in TV & Radio slide in. Off by default, so they appear at once, which is lighter on an older TV. |
+| **Animations** | The bars, Glasshouse Settings, the card of a Home Assistant tile, and the channel list, info banner and menus in TV & Radio slide in. Off by default, so they appear at once. Only on webOS 11 and newer. |
 | **Magic Remote pointer** | Switch it off to use only the arrows and wheel on Glasshouse Home and in TV & Radio. The bars always show the pointer. |
 | **Screen glow** | Lights this dashboard with the [colours on the TV](index.md#screen-glow) |
 

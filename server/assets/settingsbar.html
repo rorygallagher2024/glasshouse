@@ -35,6 +35,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .slides .on #panel{-webkit-transition:opacity .16s ease-out,-webkit-transform .24s cubic-bezier(.4,0,.2,1);transition:opacity .16s ease-out,transform .24s cubic-bezier(.4,0,.2,1)}
 .held .on #shade,.held .on #panel{opacity:0}
 .held .on #panel{-webkit-transform:translateX(36px);transform:translateX(36px)}
+/* Not seen, but the TV holds a new window back until its page has drawn text or a picture. */
+#dot{display:none;position:absolute;left:0;top:0;font-size:10px;line-height:10px;color:rgba(0,0,0,.01)}
+.sliding #dot{display:block}
 #head{display:-webkit-flex;display:flex;-webkit-align-items:flex-start;align-items:flex-start;-webkit-justify-content:space-between;justify-content:space-between;padding:0 6px 18px;border-bottom:1px solid rgba(255,255,255,.1)}
 /* Only the controls give way where they do not all fit. */
 #head,#live,#status,#edge{-webkit-flex-shrink:0;flex-shrink:0}
@@ -115,6 +118,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 </style>
 </head>
 <body>
+<div id="dot">.</div>
 <div id="shade"></div>
 <aside id="panel" role="dialog" aria-modal="true" aria-label="Glasshouse Settings">
   <div id="head">
@@ -151,6 +155,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var GAME_IDLE_MS = 120000;
   var STEP_DEBOUNCE_MS = 180;
   var APP_ID = 'com.tvweb.settingsbar';
+  var SLIDES = 'settingsbar.slides';
   var ICONS = {
     picture: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg>',
     contrast: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>',
@@ -387,6 +392,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     document.documentElement.classList.toggle('tone-black', state.surfaceTone === 'black');
     document.documentElement.classList.toggle('transparent', state.transparentBars === true);
     document.documentElement.classList.toggle('slides', state.animate === true);
+    // For an opening the page was not loaded ahead for, which comes before the server's answer.
+    try { window.localStorage.setItem(SLIDES, state.animate === true ? '1' : ''); } catch (e) {}
   }
 
   function loadState(silent) {
@@ -915,6 +922,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (e.target === this) close();
   });
 
+  try { document.documentElement.classList.toggle('slides', window.localStorage.getItem(SLIDES) === '1'); } catch (e) {}
   if (idleUntilOpened) loadState(true);
   else openOrRefresh();
 })();

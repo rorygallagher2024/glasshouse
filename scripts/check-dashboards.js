@@ -438,6 +438,7 @@ async function visitOverlayAnimations(browser, base, problems) {
     ['app switcher', '/assets/inputbar-app/index.html', 'switcher'], ['Home Assistant bar', '/assets/habar.html?preload=1', 'bar'], ['Glasshouse Settings', '/assets/settingsbar.html?preload=1', 'panel']];
   for (const animate of [true, false]) for (const [name, path, id] of overlays) {
     const fail = m => problems.push('Animations ' + (animate ? 'on' : 'off') + ', ' + name + ': ' + m);
+    let silent = false;
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
     page.on('pageerror', e => fail(e.message));
     await page.addInitScript(() => {
@@ -455,7 +456,8 @@ async function visitOverlayAnimations(browser, base, problems) {
       if (at === '/api/home/catalogue') return reply({ ok: true, layout: { animateOverlays: animate, inputBarPressCloses: true }, order: { app: [], dev: ['hdmi1', 'hdmi2'] }, apps: [], devices });
       if (at === '/api/home/switcher') return reply({ ok: true, animate, title: 'App switcher', cards: [{ id: 'video', name: 'Films' }, { id: 'photos', name: 'Photos' }] });
       if (at === '/api/ha/bar/state') return reply({ ok: true, configured: true, animate, tiles: [{ id: 'light.desk', domain: 'light', label: 'Desk Lamp', state: 'on', valueText: '50%' }] });
-      if (at === '/api/settingsbar/state') return reply({ ok: true, animate, rows: [{ id: 'screenOff', section: 'tv', type: 'action' }] });
+      if (at === '/api/settingsbar/page') return undefined;
+      if (at === '/api/settingsbar/state') return silent ? undefined : reply({ ok: true, animate, rows: [{ id: 'screenOff', section: 'tv', type: 'action' }] });
       return reply({});
     });
     const press = n => page.evaluate(([n, id]) => document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: id === 'switcher' ? { glasshouse: 'switcher' } : { glasshouse: 'bar', press: n, pressCloses: true } })), [n, id]);
@@ -490,16 +492,33 @@ async function visitOverlayAnimations(browser, base, problems) {
       await page.waitForSelector(open, { state: 'attached', timeout: 1000 });
       const held = await page.evaluate(id => { const o = getComputedStyle(document.getElementById(id)).opacity; window.__from = true; return o; }, id);
       if (held !== (animate ? '0' : '1')) fail('before its window is up its opacity is ' + held);
+      // The TV may keep a window back while its page draws nothing.
+      if (/inputbar-app|settingsbar/.test(path) && await page.locator('#dot').evaluate(el => getComputedStyle(el).display) !== (animate ? 'block' : 'none')) fail('before its window is up the dot is wrong');
       if (name === 'Glasshouse Bar') {
         const over = await page.evaluate(() => ['clock', 'caption'].map(id => getComputedStyle(document.getElementById(id))).map(c => c.display + ' ' + c.opacity).join());
         if (over !== (animate ? 'block 0,block 0' : 'block 1,block 1')) fail('before its window is up the time and the name over it are ' + over);
       }
       await show(true);
       await page.waitForTimeout(600);
-      const at = await page.evaluate(() => window.__at), xs = at.map(p => p.x), last = at[at.length - 1];
+      // Where it waits is not seen.
+      const at = await page.evaluate(() => window.__at), xs = at.filter(p => p.o > 0).map(p => p.x), last = at[at.length - 1];
       if (last.o !== 1 || last.x !== 0) fail('it ended at ' + JSON.stringify(last));
       const steps = new Set(xs).size;
       if (animate ? steps < 4 || xs.some((x, i) => i && x > xs[i - 1]) : steps !== 1) fail('it came in through ' + [...new Set(xs)].join());
+      if (name === 'Glasshouse Settings') {
+        // Pressed before it was loaded again: it knows of the choice without the server's answer.
+        silent = true;
+        await page.addInitScript(() => { window.PalmSystem.launchParams = '{"glasshouse":"settingsbar","press":50}'; });
+        await page.goto(base + '/assets/settingsbar.html');
+        await page.waitForSelector(open, { state: 'attached', timeout: 3000 });
+        if (await page.evaluate(() => document.documentElement.classList.contains('slides')) !== animate) fail('opened as it was loading, it did not know of the choice');
+        // Its app's own page, which comes first: something drawn at once, so that the TV brings the window up, but not in a page loaded ahead.
+        for (const preload of [false, true]) {
+          await page.addInitScript(p => { window.PalmSystem.launchParams = p ? '{"preload":"full"}' : '{"press":51}'; }, preload);
+          await page.goto(base + '/assets/settingsbar-app/index.html');
+          if (await page.evaluate(() => document.body.innerText.trim()) !== (preload ? '' : '.')) fail('its app ' + (preload ? 'draws while it is loaded ahead' : 'draws nothing at once'));
+        }
+      }
     } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
   }
 }
@@ -1021,6 +1040,10 @@ async function visitAppearance(browser, base, problems) {
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (over > 0) fail(over + 'px too wide on a phone');
     const moves = page.locator('#appearance-animate');
+    // Offered only where the TV says so, with true or false.
+    if (await moves.isVisible()) fail('Animations is offered where the TV has none');
+    layout.animateOverlays = false;
+    await page.evaluate(() => loadAppearance()); await ready();
     if (await moves.textContent() !== 'Off') fail('the animations read ' + await moves.textContent() + ' by default');
     await moves.click(); await page.locator('#appearance-animate.good').waitFor(); await ready();
     if (JSON.stringify(saved[saved.length - 1]) !== '{"animateOverlays":true}') fail('animations saved ' + JSON.stringify(saved[saved.length - 1]));
@@ -1058,6 +1081,9 @@ async function visitAppearance(browser, base, problems) {
     if (JSON.stringify(saved) !== JSON.stringify([{ surfaceTone: 'black' }, { surfaceTone: 'graphite' }, { inputBarTransparent: false }, { animateOverlays: false }, { showPointer: true }])) fail('TV app: saved ' + JSON.stringify(saved));
     // Settings keeps the dashboard's own light and dark theme.
     if (!await tv.evaluate(() => settingsRows({ ok: false }).some(r => r.act === 'toggleTheme'))) fail('TV app: no Theme in Settings');
+    layout.animateOverlays = null;
+    await tv.goto(base + '/assets/dashboard.html?tab=appearance');
+    await tv.waitForFunction(() => T().key === 'appearance' && rows.length === 3, null, { timeout: 5000 }).catch(() => fail('TV app: Animations is offered where the TV has none'));
     runs = false;
     await tv.goto(base + '/assets/dashboard.html?tab=apps');
     await tv.waitForFunction(() => tabIndex('appearance') === -1);
@@ -7634,13 +7660,13 @@ async function visitHomeInternetTv(browser, base, problems) {
   const leases = [], streams = [], outputs = {}, looks = [];
   let refuseOutput = false, holdOutput = false, finishOutput = null;
   let guidePreview = 'home', guideView = 'compact';
-  let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, menuOverlay = 'appearance', transparent = false, iptvOpenLast = false, iptvBackPrevious = false, clockPosition = 'left';
+  let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, menuOverlay = 'appearance', transparent = false, iptvOpenLast = false, iptvBackPrevious = false, clockPosition = 'left', animateOverlays = null;
   await page.route('**/api/home/**', route => {
     const url = new URL(route.request().url());
     const reply = body => route.fulfill({ json: body });
     if (url.pathname.endsWith('/catalogue')) return reply({ ok: true, layoutVersion: 1,
       layout: { search: !favourites, rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
-        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, animateOverlays: guideView !== 'detailed' || undefined, radioScreen: !tv[0].radio ? 'nowPlaying' : guideView === 'detailed' ? 'waveform' : 'wireframe', guideOverlay, menuOverlay, inputBarTransparent: transparent, surfaceTone: 'blue-grey', iptvOpenLast, iptvBackPrevious, guideView, guidePreview, previewSize: 'large', picture: true },
+        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, animateOverlays, radioScreen: !tv[0].radio ? 'nowPlaying' : guideView === 'detailed' ? 'waveform' : 'wireframe', guideOverlay, menuOverlay, inputBarTransparent: transparent, surfaceTone: 'blue-grey', iptvOpenLast, iptvBackPrevious, guideView, guidePreview, previewSize: 'large', picture: true },
       apps: [], devices: [], channels: [], iptv: favourites ? tv : [], iptvStatus: { count: favourites ? 2 : 0, lineup: 2, lineupRevision: 1, label: 'Home IPTV' },
       sources: { channels: 0, iptv: true }, order: { app: ['lg-home'], dev: [], ch: [], iptv: favourites ? ['p1:x1', 'p1:x2'] : [] } });
     if (url.pathname.endsWith('/search')) return reply({ ok: true, results: [] });
@@ -8080,6 +8106,13 @@ async function visitHomeInternetTv(browser, base, problems) {
     await keys([461, 461]);
     if (await shows()) fail('Back twice in a row did not leave the channel');
 
+    // Animations: not offered on this TV, off and on. The banner's and the guide menu's place while away, and which of the windows move or fade.
+    const windows = () => page.evaluate(() => ['band', 'chlist', 'lmenu'].map(id => {
+      const c = getComputedStyle(document.getElementById(id));
+      return id + ' ' + (c.display === 'none' ? 'none' : parseFloat(c.transitionDuration) > 0 ? /transform/.test(c.transitionProperty) ? 'slides' : 'fades' : 'still');
+    }).join());
+    if (await windows() !== 'band fades,chlist slides,lmenu none') fail('without the Animations switch: ' + await windows());
+
     // The standalone app also draws the guide over radio with the TV overlay off.
     // A hidden Home clock must not hide an independent guide clock.
     guideOverlay = false;
@@ -8090,14 +8123,14 @@ async function visitHomeInternetTv(browser, base, problems) {
     tv.forEach(station => { station.radio = true; });
     for (const view of ['compact', 'detailed']) {
       guideView = view;
+      animateOverlays = view === 'compact';
       await page.goto(base + '/assets/home.html?mode=iptv');
       await page.waitForSelector('#stage.guiding .gr.focus', { timeout: 4000 });
       await key(13);
       await page.waitForSelector('#stage.playing:not(.guiding)', { timeout: 4000 });
       await playing();
-      // The Appearance tab's Animations, switched on for one of the two.
-      const eased = await page.evaluate(() => ['band', 'chlist', 'lmenu'].map(id => parseFloat(getComputedStyle(document.getElementById(id)).transitionDuration) > 0).join());
-      if (eased !== (view === 'detailed' ? 'false,false,false' : 'true,true,true')) fail('the windows\' animation in the ' + view + ' guide: ' + eased);
+      // Switched on for one of the two.
+      if (await windows() !== (animateOverlays ? 'band slides,chlist slides,lmenu slides' : 'band still,chlist still,lmenu none')) fail('with Animations ' + (animateOverlays ? 'on: ' : 'off: ') + await windows());
       // The wireframe and waveform radio screens: their drawing's script comes only now, and goes with the screen.
       await page.waitForFunction(() => window.RadioScene, null, { timeout: 4000 });
       if (await page.locator('#radioArt .rscene[data-look="' + (view === 'detailed' ? 'waveform' : 'wireframe') + '"] + .rnp.low .rnp-clock').count() !== 1) fail('no drawing behind the radio screen\'s words');

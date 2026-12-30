@@ -41,6 +41,8 @@ function renderAppearance() {
   updateToggle(btn, { cls: transparent ? 'good' : 'idle', label: transparent ? t('common.on', 'On') : t('common.off', 'Off'), on: transparent });
   btn.disabled = locked || black;
   q('appearance-black-note').hidden = !black;
+  // Not offered on a TV where they are not smooth (compat.animates).
+  q('appearance-animate-row').hidden = typeof st.layout.animateOverlays !== 'boolean';
   const animate = st.layout.animateOverlays === true, animateBtn = q('appearance-animate');
   updateToggle(animateBtn, { cls: animate ? 'good' : 'idle', label: animate ? t('common.on', 'On') : t('common.off', 'Off'), on: animate });
   animateBtn.disabled = locked;

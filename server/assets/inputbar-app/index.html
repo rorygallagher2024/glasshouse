@@ -186,9 +186,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .switching #bar{display:none}
 .switching #shade{opacity:1;height:580px}
 /* Not seen, but the TV holds a new window back 8 s until its page has drawn text or a picture.
-   Shown only while the volume overlay waits with nothing on screen, so Input Bar does not paint (0, 0). */
+   Shown only while there is nothing else on screen: the volume overlay waiting, and a bar or the switcher held for Animations. */
 #dot{display:none;position:absolute;left:0;top:0;font-size:10px;line-height:10px;color:rgba(0,0,0,.01)}
-.volready #dot{display:block}
+.volready #dot,.held #dot{display:block}
 </style>
 <link rel="stylesheet" href="switcher.css">
 </head>

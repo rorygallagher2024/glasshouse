@@ -2301,7 +2301,7 @@
   "appearance.glowOff": {"text": "Uitgeschakeld voor elke browser op het tabblad Server.", "from": "Switched off for every browser on the Server tab."},
   "appearance.pointerWhere": {"text": "Voor Glasshouse Home en Tv en radio. Op de balken is hij altijd te zien.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
   "appearance.transparencyDesc": {"text": "Laat het beeld doorschijnen. Wat geselecteerd is, blijft dekkend.", "from": "Lets the picture show through. What is highlighted stays solid."},
-  "appearance.animateDesc": {"from": "The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once, which is lighter on an older TV.", "text": "De balken, Glasshouse-instellingen en de zenderlijst, infobalk en menu’s van Tv en radio schuiven in beeld. Uitgeschakeld verschijnen ze meteen, wat een oudere tv minder belast."},
+  "appearance.animateDesc": {"from": "The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once.", "text": "De balken, Glasshouse-instellingen en de zenderlijst, infobalk en menu’s van Tv en radio schuiven in beeld. Uitgeschakeld verschijnen ze meteen."},
   "inputs.compat.untried": {"text": "De ingangsbalk is nog niet als werkend gemeld op webOS {version}. Als deze zich vreemd gedraagt, zet je de Ingang-toets terug op de lijst van LG.", "from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list."},
  "inputs.kind.guide": {"text": "Alleen op Glasshouse Home", "from": "On Glasshouse Home only"},
   "inputs.kind.allinputs": {"text": "Alle ingangen", "from": "All inputs"},

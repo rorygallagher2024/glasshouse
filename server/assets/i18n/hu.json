@@ -3875,7 +3875,7 @@
  "appearance.glowOff": {"text": "Minden böngészőben kikapcsolva a Szerver lapon.", "from": "Switched off for every browser on the Server tab."},
  "appearance.pointerWhere": {"text": "A Glasshouse Home, valamint a TV és rádió felületére vonatkozik. A sávokon mindig látszik.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "A kép átlátszik rajtuk. A kijelölt elem nem lesz átlátszó.", "from": "Lets the picture show through. What is highlighted stays solid."},
- "appearance.animateDesc": {"from": "The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once, which is lighter on an older TV.", "text": "A sávok, a Glasshouse Beállítások, valamint a TV és rádió csatornalistája, információs sávja és menüi becsúsznak. Kikapcsolva azonnal megjelennek, ami kevésbé terheli a régebbi tévét."},
+ "appearance.animateDesc": {"from": "The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once.", "text": "A sávok, a Glasshouse Beállítások, valamint a TV és rádió csatornalistája, információs sávja és menüi becsúsznak. Kikapcsolva azonnal megjelennek."},
  "pv.adblock.row.ads": {"text": "Főképernyő-reklámok és ACR", "from": "Home ads & ACR"},
  "pv.adblock.row.diag": {"text": "Diagnosztika és naplók", "from": "Diagnostics & logs"},
  "pv.adblock.row.lg": {"text": "Áruház, ThinQ és Channels", "from": "Store, ThinQ & Channels"},
