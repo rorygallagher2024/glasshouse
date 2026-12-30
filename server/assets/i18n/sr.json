@@ -1091,7 +1091,10 @@
     "text": "Upravljanje aplikacijama",
     "from": "Manage applications"
   },
-  "apps.largest": {"text": "Prvo najveće", "from": "Largest first"},
+  "apps.largest": {
+    "text": "Prvo najveće",
+    "from": "Largest first"
+  },
   "apps.pages": {
     "text": "Sačuvane veb-stranice",
     "from": "Saved web pages"
@@ -4500,8 +4503,14 @@
     "text": "Izaberite svoj pokretač",
     "from": "Choose your launcher"
   },
- "home.clockGap": {"text": "Prostor ispod sata", "from": "Space under the clock"},
- "home.clockGapDesc": {"text": "Kada svi redovi ne staju na ekran, prvi red počinje malo ispod sata umesto odmah ispod njega, a poslednji redovi čekaju ispod ekrana. Nema efekta uz „Redovi duž donje ivice”.", "from": "With more rows than fit on the screen, the first row starts a little below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."},
+  "home.clockGap": {
+    "text": "Prostor ispod sata",
+    "from": "Space under the clock"
+  },
+  "home.clockGapDesc": {
+    "text": "Kada svi redovi ne staju na ekran, prvi red počinje malo ispod sata umesto odmah ispod njega, a poslednji redovi čekaju ispod ekrana. Nema efekta uz „Redovi duž donje ivice”.",
+    "from": "With more rows than fit on the screen, the first row starts a little below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."
+  },
   "home.clockPosition": {
     "text": "Položaj sata",
     "from": "Clock position"
@@ -5862,19 +5871,58 @@
     "text": "Ništa nije otvoreno",
     "from": "Nothing is open"
   },
-  "home.group.switcher": {"text": "Prebacivanje između aplikacija", "from": "App switcher"},
-  "home.recents.actLast": {"text": "Pravo na poslednje", "from": "Straight to the last one"},
-  "home.recents.actNone": {"text": "Ništa", "from": "Nothing"},
-  "home.recents.actSwitcher": {"text": "Prebacivanje između aplikacija", "from": "App switcher"},
-  "home.recents.ask": {"text": "Prvo pitaj", "from": "Ask first"},
-  "home.recents.askDesc": {"text": "Pokazuje kuda prelazi. OK prebacuje, Nazad ostaje na Home.", "from": "Shows where it would go. OK switches, Back stays on Home."},
-  "home.recents.backAction": {"text": "Nazad na Glasshouse Home", "from": "Back on Glasshouse Home"},
-  "home.recents.backActionDesc": {"text": "Šta tu radi dugme Nazad. Dugme daljinskog podešeno na prebacivanje aplikacija radi u svakom slučaju.", "from": "What the Back button does there. A remote button set to App switcher works either way."},
-  "home.recents.backTo": {"text": "Nazad na {name}", "from": "Back to {name}"},
-  "home.recents.channel": {"text": "Poslednji kanal u prebacivanju aplikacija", "from": "Last channel in the app switcher"},
-  "home.recents.channelDesc": {"text": "Poslednji gledani IPTV kanal dobija svoju karticu.", "from": "The IPTV channel watched last gets a card of its own."},
-  "home.recents.inputs": {"text": "Ulazi u prebacivanju aplikacija", "from": "Inputs in the app switcher"},
-  "home.recents.inputsDesc": {"text": "HDMI ulazi i TV uživo kao kartice.", "from": "HDMI inputs and Live TV as cards."},
+  "home.group.switcher": {
+    "text": "Prebacivanje između aplikacija",
+    "from": "App switcher"
+  },
+  "home.recents.actLast": {
+    "text": "Pravo na poslednje",
+    "from": "Straight to the last one"
+  },
+  "home.recents.actNone": {
+    "text": "Ništa",
+    "from": "Nothing"
+  },
+  "home.recents.actSwitcher": {
+    "text": "Prebacivanje između aplikacija",
+    "from": "App switcher"
+  },
+  "home.recents.ask": {
+    "text": "Prvo pitaj",
+    "from": "Ask first"
+  },
+  "home.recents.askDesc": {
+    "text": "Pokazuje kuda prelazi. OK prebacuje, Nazad ostaje na Home.",
+    "from": "Shows where it would go. OK switches, Back stays on Home."
+  },
+  "home.recents.backAction": {
+    "text": "Nazad na Glasshouse Home",
+    "from": "Back on Glasshouse Home"
+  },
+  "home.recents.backActionDesc": {
+    "text": "Šta tu radi dugme Nazad. Dugme daljinskog podešeno na prebacivanje aplikacija radi u svakom slučaju.",
+    "from": "What the Back button does there. A remote button set to App switcher works either way."
+  },
+  "home.recents.backTo": {
+    "text": "Nazad na {name}",
+    "from": "Back to {name}"
+  },
+  "home.recents.channel": {
+    "text": "Poslednji kanal u prebacivanju aplikacija",
+    "from": "Last channel in the app switcher"
+  },
+  "home.recents.channelDesc": {
+    "text": "Poslednji gledani IPTV kanal dobija svoju karticu.",
+    "from": "The IPTV channel watched last gets a card of its own."
+  },
+  "home.recents.inputs": {
+    "text": "Ulazi u prebacivanju aplikacija",
+    "from": "Inputs in the app switcher"
+  },
+  "home.recents.inputsDesc": {
+    "text": "HDMI ulazi i TV uživo kao kartice.",
+    "from": "HDMI inputs and Live TV as cards."
+  },
   "home.recents.title": {
     "text": "Nedavne aplikacije",
     "from": "Recent apps"
@@ -6707,12 +6755,30 @@
     "text": "IPTV vodič",
     "from": "IPTV Guide"
   },
-  "home.tv.guideTabs": {"text": "Filteri TV vodiča", "from": "Guide filters"},
-  "home.tv.guideTabsDesc": {"text": "Izaberite na kojoj se kartici otvara TV vodič. Promenite redosled ili sakrijte kartice filtera na vrhu vodiča.", "from": "Choose where the TV guide opens. Reorder or hide the filter tabs at the top of the TV guide."},
-  "home.tv.guideTabsReset": {"text": "Vrati podrazumevana podešavanja", "from": "Reset to default"},
-  "home.tv.guideOpensOn": {"text": "Vodič se otvara na", "from": "Guide opens on"},
-  "home.tv.guideOpensPlaying": {"text": "Lista kanala koji se reprodukuje", "from": "The playing channel’s list"},
-  "home.tv.guideOpensAlways": {"text": "Uvek: {name}", "from": "Always: {name}"},
+  "home.tv.guideTabs": {
+    "text": "Filteri TV vodiča",
+    "from": "Guide filters"
+  },
+  "home.tv.guideTabsDesc": {
+    "text": "Izaberite na kojoj se kartici otvara TV vodič. Promenite redosled ili sakrijte kartice filtera na vrhu vodiča.",
+    "from": "Choose where the TV guide opens. Reorder or hide the filter tabs at the top of the TV guide."
+  },
+  "home.tv.guideTabsReset": {
+    "text": "Vrati podrazumevana podešavanja",
+    "from": "Reset to default"
+  },
+  "home.tv.guideOpensOn": {
+    "text": "Vodič se otvara na",
+    "from": "Guide opens on"
+  },
+  "home.tv.guideOpensPlaying": {
+    "text": "Lista kanala koji se reprodukuje",
+    "from": "The playing channel’s list"
+  },
+  "home.tv.guideOpensAlways": {
+    "text": "Uvek: {name}",
+    "from": "Always: {name}"
+  },
   "home.tv.guideAll": {
     "text": "Svi",
     "from": "All"
@@ -7177,9 +7243,18 @@
     "text": "Lozinka",
     "from": "Password"
   },
-  "home.tv.pauseOnDemand": {"text": "Na zahtev", "from": "On demand"},
-  "home.tv.pauseAlways": {"text": "Uvek", "from": "Always"},
-  "home.tv.pauseModeDesc": {"text": "Samo za pauziranje sa USB memorije: kanali čiji M3U navodi arhivu (catch-up), ili čiji prenos čuva sopstvenu prošlost, pauziraju se i bez ovog podešavanja. Režim Na zahtev počinje snimanje na USB kada pritisnete Pauzu. Režim Uvek snima od početka reprodukcije. Samo za MPEG-TS kanale.", "from": "Only for pausing from a USB stick: channels whose M3U declares catch-up, or whose stream keeps its own past, pause without this setting. On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only."},
+  "home.tv.pauseOnDemand": {
+    "text": "Na zahtev",
+    "from": "On demand"
+  },
+  "home.tv.pauseAlways": {
+    "text": "Uvek",
+    "from": "Always"
+  },
+  "home.tv.pauseModeDesc": {
+    "text": "Samo za pauziranje sa USB memorije: kanali čiji M3U navodi arhivu (catch-up), ili čiji prenos čuva sopstvenu prošlost, pauziraju se i bez ovog podešavanja. Režim Na zahtev počinje snimanje na USB kada pritisnete Pauzu. Režim Uvek snima od početka reprodukcije. Samo za MPEG-TS kanale.",
+    "from": "Only for pausing from a USB stick: channels whose M3U declares catch-up, or whose stream keeps its own past, pause without this setting. On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only."
+  },
   "home.tv.pauseNoStick": {
     "text": "Nije pronađena USB memorija sa dovoljno prostora: priključite jednu, formatiranu kao FAT32 ili exFAT, sa najmanje 512 MB slobodnog prostora.",
     "from": "No USB stick with room found: plug one in, formatted FAT32 or exFAT, with at least 512 MB free."
@@ -10316,7 +10391,10 @@
     "text": "Uključuje se putem mrežnog paketa",
     "from": "Turns on from a packet on the network"
   },
-  "metrics.lastMinute": {"text": "Poslednji minut", "from": "Last minute"},
+  "metrics.lastMinute": {
+    "text": "Poslednji minut",
+    "from": "Last minute"
+  },
   "metrics.system": {
     "text": "Sistem",
     "from": "System"
@@ -10365,7 +10443,10 @@
     "text": "Vreme gledanja",
     "from": "Watch time"
   },
-  "metrics.watch.previous": {"text": "Prethodni period", "from": "Previous period"},
+  "metrics.watch.previous": {
+    "text": "Prethodni period",
+    "from": "Previous period"
+  },
   "metrics.watch.clockUnset": {
     "text": "Sat TV-a još nije podešen, pa će vreme od njegovog pokretanja biti dodato čim se podesi.",
     "from": "The TV’s clock is not set yet, so the time since it started is added once it is."
@@ -10890,7 +10971,10 @@
     "text": "Lokalno zatamnjivanje",
     "from": "Local dimming"
   },
-  "oled.preview": {"text": "Pregled", "from": "Preview"},
+  "oled.preview": {
+    "text": "Pregled",
+    "from": "Preview"
+  },
   "oled.panelLife": {
     "text": "Radni vek panela",
     "from": "Panel life"
@@ -12432,12 +12516,12 @@
     "from": "Stop LG's updater (experimental)"
   },
   "server.tvUpdater.desc": {
-    "text": "Za televizor koji i posle pokretanja nudi ažuriranje. Dok je ovo uključeno, LG-ova stranica za ažuriranje softvera ne radi i televizor ne može da se ažurira sa USB-a. Poruka se i dalje može pojaviti jednom pri pokretanju.",
-    "from": "For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts."
+    "text": "Za televizor koji i posle pokretanja nudi ažuriranje. Dok je ovo uključeno, LG-ova stranica za ažuriranje softvera ne radi, televizor ne može da se ažurira sa USB-a, a Podešavanja → Zvuk → Bluetooth na nekim televizorima može prikazati praznu listu uređaja (uparivanje i povezivanje iz Glasshouse-a i dalje rade). Poruka se i dalje može pojaviti jednom pri pokretanju.",
+    "from": "For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work, the TV can't be updated from USB, and Settings → Sound → Bluetooth may show an empty device list on some TVs (pairing and connecting from Glasshouse still work). The message may still appear once as the TV starts."
   },
   "server.tvUpdater.confirm": {
-    "text": "Zaustaviti LG-ov program za ažuriranje? LG-ova stranica za ažuriranje softvera i ažuriranja sa USB-a neće raditi dok se ovo ponovo ne isključi.",
-    "from": "Stop LG's updater? LG's Software Update page and updates from USB won't work until this is switched off again."
+    "text": "Zaustaviti LG-ov program za ažuriranje? LG-ova stranica za ažuriranje softvera i ažuriranja sa USB-a neće raditi, a Podešavanja → Zvuk → Bluetooth na nekim televizorima može prikazati praznu listu uređaja, dok se ovo ponovo ne isključi.",
+    "from": "Stop LG's updater? LG's Software Update page and updates from USB won't work, and Settings → Sound → Bluetooth may show an empty device list on some TVs, until this is switched off again."
   },
   "server.arrived.rolledBack": {
     "text": "Vraćeno na v{version}.",
@@ -12659,9 +12743,18 @@
     "text": "Eksperimentalne funkcije",
     "from": "Experimental features"
   },
-  "server.experimental.fullscreen": {"text": "Brže prebacivanje preko celog ekrana", "from": "Faster fullscreen switching"},
-  "server.experimental.fullscreen.short": {"text": "Televizor brže reaguje na daljinski upravljač pri otvaranju početnog ekrana i prelasku između aplikacija preko celog ekrana. Važi za sve aplikacije preko celog ekrana.", "from": "Shortens the wait for the remote to respond when opening Home or switching between fullscreen apps. Affects all fullscreen apps."},
-  "server.experimental.fullscreen.warning": {"text": "Isprobano na jednom televizoru. Ako dođe do problema, isključite ovu opciju i ponovo pokrenite televizor.", "from": "Tested on one TV. If anything goes wrong, switch this off and restart the TV."},
+  "server.experimental.fullscreen": {
+    "text": "Brže prebacivanje preko celog ekrana",
+    "from": "Faster fullscreen switching"
+  },
+  "server.experimental.fullscreen.short": {
+    "text": "Televizor brže reaguje na daljinski upravljač pri otvaranju početnog ekrana i prelasku između aplikacija preko celog ekrana. Važi za sve aplikacije preko celog ekrana.",
+    "from": "Shortens the wait for the remote to respond when opening Home or switching between fullscreen apps. Affects all fullscreen apps."
+  },
+  "server.experimental.fullscreen.warning": {
+    "text": "Isprobano na jednom televizoru. Ako dođe do problema, isključite ovu opciju i ponovo pokrenite televizor.",
+    "from": "Tested on one TV. If anything goes wrong, switch this off and restart the TV."
+  },
   "server.experimental.homeLayout": {
     "text": "Raspored početnog ekrana (webOS 10 i 11)",
     "from": "Home screen layout (webOS 10 and 11)"
@@ -12770,10 +12863,22 @@
     "text": "Omogućava sopstvene čuvare ekrana kontrolne table na sistemu webOS 12 i novijim verzijama, na kartici Čuvar ekrana.",
     "from": "Allows the dashboard's own screen savers on webOS 12 and later, on the Screensaver tab."
   },
-  "server.experimental.nativeKeyFilter": {"text": "Сви тастери даљинског (webOS 11)", "from": "Full remote keys (webOS 11)"},
-  "server.experimental.nativeKeyFilter.short": {"text": "Користи Glasshouse-ов изворни филтер тастера на webOS 11 тако да сваки тастер, задржавање, трака и радња раде без поновног покретања екрана.", "from": "Uses Glasshouse's native key filter on webOS 11 so every button, hold, bar and action works without restarting the screen."},
-  "server.experimental.nativeKeyFilter.warn": {"text": "До сада испробано само на једном ТВ-у. Проблем овде утиче на већину даљинског; искључите опцију или поново покрените ТВ ако неки тастер престане да ради.", "from": "Tried on one TV so far. A problem here affects most of the remote; switch it off or restart the TV if a button stops working."},
-  "server.experimental.nativeKeyFilter.confirm": {"text": "Укључити изворни филтер тастера даљинског за webOS 11? До сада је испробан само на једном ТВ-у и проблем овде може утицати на већину даљинског.", "from": "Switch on the native remote key filter for webOS 11? It has been tried on one TV so far, and a problem here can affect most of the remote."},
+  "server.experimental.nativeKeyFilter": {
+    "text": "Сви тастери даљинског (webOS 11)",
+    "from": "Full remote keys (webOS 11)"
+  },
+  "server.experimental.nativeKeyFilter.short": {
+    "text": "Користи Glasshouse-ов изворни филтер тастера на webOS 11 тако да сваки тастер, задржавање, трака и радња раде без поновног покретања екрана.",
+    "from": "Uses Glasshouse's native key filter on webOS 11 so every button, hold, bar and action works without restarting the screen."
+  },
+  "server.experimental.nativeKeyFilter.warn": {
+    "text": "До сада испробано само на једном ТВ-у. Проблем овде утиче на већину даљинског; искључите опцију или поново покрените ТВ ако неки тастер престане да ради.",
+    "from": "Tried on one TV so far. A problem here affects most of the remote; switch it off or restart the TV if a button stops working."
+  },
+  "server.experimental.nativeKeyFilter.confirm": {
+    "text": "Укључити изворни филтер тастера даљинског за webOS 11? До сада је испробан само на једном ТВ-у и проблем овде може утицати на већину даљинског.",
+    "from": "Switch on the native remote key filter for webOS 11? It has been tried on one TV so far, and a problem here can affect most of the remote."
+  },
   "server.experimental.tileHiding": {
     "text": "Sakrivanje pločica na početnom ekranu",
     "from": "Home screen tile hiding"
@@ -22134,7 +22239,10 @@
     "from": "LG signal info (VRR, HDMI)",
     "text": "LG info o signalu (VRR, HDMI)"
   },
-  "srv.remoteKeys.programmeInfo": {"from": "Programme info", "text": "Informacije o emisiji"},
+  "srv.remoteKeys.programmeInfo": {
+    "from": "Programme info",
+    "text": "Informacije o emisiji"
+  },
   "adv.settingsBar.desc": {
     "from": "A simple settings panel over the picture, with the controls you choose and a button for LG’s Settings. Hold the Settings key at any time to open LG’s Settings directly.",
     "text": "Jednostavna tabla podešavanja preko slike, sa kontrolama koje izaberete i dugmetom za LG podešavanja. Držite taster Podešavanja u bilo kom trenutku da direktno otvorite LG podešavanja."
@@ -22755,10 +22863,22 @@
     "text": "Stranica preko celog ekrana levo od glavnog početnog ekrana.",
     "from": "The full-screen page to the left of the main Home screen."
   },
- "apps.remoteKeys.overlayStyleDesc": {"text": "Kako se jačina zvuka audio sistema prikazuje na ekranu: uspravna pilula ili kružni indikator uz desnu ivicu, ili kružni indikator dole desno.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
- "apps.remoteKeys.overlayStylePill": {"text": "Pilula", "from": "Pill"},
- "apps.remoteKeys.overlayStyleDialCorner": {"text": "Kružni indikator, dole desno", "from": "Dial, bottom right"},
- "srv.remoteKeys.badOverlayStyle": {"text": "Prikaz jačine zvuka mora biti vertical, dial ili dial-corner", "from": "The volume display must be vertical, dial or dial-corner"},
+  "apps.remoteKeys.overlayStyleDesc": {
+    "text": "Kako se jačina zvuka audio sistema prikazuje na ekranu: uspravna pilula ili kružni indikator uz desnu ivicu, ili kružni indikator dole desno.",
+    "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."
+  },
+  "apps.remoteKeys.overlayStylePill": {
+    "text": "Pilula",
+    "from": "Pill"
+  },
+  "apps.remoteKeys.overlayStyleDialCorner": {
+    "text": "Kružni indikator, dole desno",
+    "from": "Dial, bottom right"
+  },
+  "srv.remoteKeys.badOverlayStyle": {
+    "text": "Prikaz jačine zvuka mora biti vertical, dial ili dial-corner",
+    "from": "The volume display must be vertical, dial or dial-corner"
+  },
   "srv.keys.remoteOnly": {
     "text": "TV pita nešto na šta može da se odgovori samo njegovim daljinskim.",
     "from": "The TV is asking something that only its own remote can answer."
@@ -22839,8 +22959,20 @@
     "text": "{address} je nova adresa. Tamo se šalje ono što kažete uz taster mikrofona, zato dozvolite samo ako ste je vi podesili.",
     "from": "{address} is new. What you say with the microphone button goes there, so allow it only if you set it up."
   },
-  "ss.idleTimer": {"from": "Start after", "text": "Pokreni posle"},
-  "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Minuti pre pokretanja čuvara ekrana"},
-  "ss.idleTimer.desc": {"from": "How long the TV waits with no activity before starting the screen saver.", "text": "Koliko dugo TV čeka bez aktivnosti pre pokretanja čuvara ekrana."},
-  "srv.saver.idleTimer.bad": {"from": "Start after takes 3, 10, 20 or 30 minutes", "text": "Pokreni posle prihvata 3, 10, 20 ili 30 minuta"}
+  "ss.idleTimer": {
+    "from": "Start after",
+    "text": "Pokreni posle"
+  },
+  "ss.idleTimer.input": {
+    "from": "Minutes before the screen saver starts",
+    "text": "Minuti pre pokretanja čuvara ekrana"
+  },
+  "ss.idleTimer.desc": {
+    "from": "How long the TV waits with no activity before starting the screen saver.",
+    "text": "Koliko dugo TV čeka bez aktivnosti pre pokretanja čuvara ekrana."
+  },
+  "srv.saver.idleTimer.bad": {
+    "from": "Start after takes 3, 10, 20 or 30 minutes",
+    "text": "Pokreni posle prihvata 3, 10, 20 ili 30 minuta"
+  }
 }
