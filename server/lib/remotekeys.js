@@ -678,6 +678,7 @@ var tvKeys = null;      // the symbols this TV's filters name, read once
 var LG_KEY_TABLE = '/usr/share/X11/xkb/keycodes/lg';
 var keyTablePath = LG_KEY_TABLE;
 var nativeFilters = null; // whether configd names native filters, once answered
+var nativeFilterInChain = false; // whether configd's keyFiltersCpp includes our handler
 // LG's own volume view in the compositor. Glasshouse's volume looks stand in for
 // it and read the level from the same audio service, so they are offered only
 // where this file is and reads LS.audioService.volume (webOS 4 builds its views
@@ -814,6 +815,9 @@ function init(opts) {
   webosPlugin = opts.webosPlugin || WEBOS_PLUGIN;
   tvKeys = null;
   nativeFilters = null;
+  nativeFilterInChain = false;
+  screenOffReapplyMs = Array.isArray(opts.screenOffReapplyMs) ? opts.screenOffReapplyMs : SCREEN_OFF_REAPPLY_MS;
+  clearScreenOffReapply();
   switcherFound = null;
   watchLg(false);
   reapplied = [];
@@ -2701,7 +2705,10 @@ function hasNativeFilters(cb) {
     var list = r && r.configs && r.configs[NATIVE_FILTERS_KEY];
     var found = Array.isArray(list) && list.length > 0;
     // A failed call is asked again; an answer without the value is kept.
-    if (r && r.returnValue) nativeFilters = found;
+    if (r && r.returnValue) {
+      nativeFilters = found;
+      nativeFilterInChain = found && nativeKeyFilter.inChain(list);
+    }
     cb(found);
   });
 }
@@ -3937,7 +3944,28 @@ var SCREEN_OFF_RETRY_MS = 400;
 var FAST_REAPPLY_MS = 100;
 var FAST_REAPPLY_WINDOW_MS = 15000;
 var SCREEN_OFF_REAPPLY_MS = [300, 1500];
+var screenOffReapplyMs = SCREEN_OFF_REAPPLY_MS;
+var screenOffReapplyTimers = [];
 var screenOffAt = 0;
+
+function clearScreenOffReapply() {
+  screenOffReapplyTimers.forEach(function (t) { clearTimeout(t); });
+  screenOffReapplyTimers = [];
+}
+
+function scheduleScreenOffReapply() {
+  clearScreenOffReapply();
+  if (nativeFilters !== true) return;
+  screenOffReapplyMs.forEach(function (ms) {
+    var t = setTimeout(function () {
+      var idx = screenOffReapplyTimers.indexOf(t);
+      if (idx !== -1) screenOffReapplyTimers.splice(idx, 1);
+      (nativeFilterAvailable() ? applyFilterTable : applyNative)(function () {});
+    }, ms);
+    if (t.unref) t.unref();
+    screenOffReapplyTimers.push(t);
+  });
+}
 
 // again: the second try after a release woke the screen, which is not checked for once more.
 function screenOffFromPress(button, tries, again) {
@@ -3957,9 +3985,7 @@ function screenOff(button, again) {
   lunaFn('com.webos.service.tvpower/power/turnOffScreen', {}, function (r) {
     if (!(r && r.returnValue)) return console.log('remotekeys: ' + button + ' could not turn the screen off');
     screenOffAt = Date.now();
-    if (nativeFilters === true) SCREEN_OFF_REAPPLY_MS.forEach(function (ms) {
-      setTimeout(function () { (nativeFilterAvailable() ? applyFilterTable : applyNative)(function () {}); }, ms);
-    });
+    scheduleScreenOffReapply();
     if (again) return;
     var pressedAt = lastPress[button];
     setTimeout(function () {
@@ -4145,7 +4171,7 @@ function applyNativeFilter(cb, mapOverride, refresh) {
     followScreenshotKeys({});
     cleanupLegacyLg(function () {
       clearGuidePatchForNativeFilter(!!mapOverride, function () {
-        applyFilterTable(function (tOk, wrote) { cb(true, wrote); }, mapOverride ? {} : map, refresh);
+        applyFilterTable(function (tOk, wrote) { cb(!!tOk, wrote); }, mapOverride ? {} : map, refresh);
       });
     });
   });
@@ -4168,7 +4194,9 @@ function sendMediaCode(mediaCode) {
 function triggerNativeScreenOff(key) {
   if (!lunaFn) return;
   lunaFn('com.webos.service.tvpower/power/turnOffScreen', {}, function (r) {
-    if (!(r && r.returnValue)) console.log('remotekeys: ' + key + ' could not turn the screen off');
+    if (!(r && r.returnValue)) return console.log('remotekeys: ' + key + ' could not turn the screen off');
+    screenOffAt = Date.now();
+    scheduleScreenOffReapply();
   });
 }
 
@@ -4217,7 +4245,10 @@ function executeNativeAction(key, id, code) {
   if (!id || !lunaFn) return;
   var send = colorLaunch || lunaFn;
   var press = Date.now();
-  if (id === SCREEN_OFF) return screenOffFromPress(key);
+  if (id === SCREEN_OFF) {
+    lastPress[key] = press;
+    return screenOffFromPress(key);
+  }
   if (id === POWER_OFF) {
     return lunaFn('com.webos.service.tvpower/power/getPowerState', {}, function (pw) {
       var st = pw && pw.state;
@@ -4238,7 +4269,12 @@ function executeNativeAction(key, id, code) {
     var mediaName = id.slice(MEDIA_PREFIX.length);
     if (mediaName === 'playpause') {
       return withForeground(function (fg) {
-        sendMediaCode(/^com\.webos\.app\.hdmi[1-4]$/.test(fg) ? MEDIA_CODES.ok : MEDIA_CODES.play);
+        if (/^com\.webos\.app\.hdmi[1-4]$/.test(fg)) return sendMediaCode(MEDIA_CODES.ok);
+        lunaFn('com.webos.media/getForegroundAppInfo', {}, function (m) {
+          var info = m && Array.isArray(m.foregroundAppInfo) && m.foregroundAppInfo[0];
+          var playState = info && info.playState ? String(info.playState) : '';
+          sendMediaCode(playState === 'playing' ? MEDIA_CODES.pause : MEDIA_CODES.play);
+        });
       });
     }
     return sendMediaCode(MEDIA_CODES[mediaName]);
@@ -4255,8 +4291,28 @@ function executeNativeAction(key, id, code) {
   } else if (id === HOME_GUIDE) {
     launch = { id: homeGuideAppFn() || HOME_APP, params: { activateType: 'home', launchType: 'homeKey', glasshouse: 'guide' } };
   } else if (id === PROGRAMME_INFO) {
-    nativeInfoPress = Math.max(press, nativeInfoPress + 1);
-    launch = { id: homeGuideAppFn() || HOME_APP, params: { activateType: 'home', launchType: 'homeKey', glasshouse: 'info', press: nativeInfoPress } };
+    return withForeground(function (fg) {
+      var guideApp = homeGuideAppFn();
+      var target = '';
+      if (fg === 'com.tvweb.iptv' || (guideApp && fg === guideApp)) target = fg;
+      else if (fg === LEGACY_HOME_APP) target = LEGACY_HOME_APP;
+      else if (homeIsGlasshouseFn() && (fg === HOME_APP || (!fg && homeInFrontFn()))) target = HOME_APP;
+      if (!target) {
+        if (code && code <= SEND_KEY_MAX) {
+          nativeKeyFilter.passThrough(code, function (done) {
+            send('com.webos.service.networkinput/test/sendKeyCode', { keyCode: code }, function (r) {
+              done(!!(r && r.returnValue));
+            });
+          });
+        }
+        return;
+      }
+      nativeInfoPress = Math.max(press, nativeInfoPress + 1);
+      var infoLaunch = { id: target, params: { activateType: 'home', launchType: 'homeKey', glasshouse: 'info', press: nativeInfoPress } };
+      send('com.webos.applicationManager/launch', infoLaunch, function (r) {
+        if (!(r && r.returnValue)) console.log('remotekeys: ' + key + ' (' + code + ') could not open ' + infoLaunch.id);
+      });
+    });
   } else if (id === HOME_APP) {
     launch = { id: HOME_APP, params: { activateType: 'home', launchType: 'homeKey' } };
   } else if (id === SIGNAL_INFO_ACTION) {
@@ -4394,6 +4450,7 @@ function handleNativeFilterEvent(code, ev, pressState) {
   }
   var t = Object.prototype.hasOwnProperty.call(nativeTargets, code) ? nativeTargets[code] : null;
   if (!t) return;
+  if (ev === 0) lastPress[t.key] = Date.now();
   if (t.holdId) {
     if (ev === 0) {
       if (nativeHoldTimers[code]) clearTimeout(nativeHoldTimers[code]);
@@ -5531,6 +5588,7 @@ function setBrightnessBarStyle(value, cb) {
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
   var wasShown = levelBarShown();
   var willShow = value !== 'none';
+  var canInstallBar = barAvailable() || (nativeFilterAvailable() && !!barAppFn);
   function save() {
     try {
       writeMap(readMap(), readHome(), readStarting(), undefined, value === 'lg' ? '' : value);
@@ -5539,11 +5597,11 @@ function setBrightnessBarStyle(value, cb) {
     }
     applyAny(function (ok) {
       if (ok && wasShown && !willShow) dropBarIfUnused(true);
-      if (ok && !wasShown && willShow && keySetFn && barAvailable() && brightnessKeySet()) keySetFn();
+      if (ok && !wasShown && willShow && keySetFn && canInstallBar && brightnessKeySet()) keySetFn();
       cb(ok ? { ok: true } : { ok: false, error: msg('srv.remoteKeys.chainFailed', 'The TV did not take the change') });
     });
   }
-  if (!wasShown && willShow && barAppFn && barAvailable() && brightnessKeySet()) {
+  if (!wasShown && willShow && barAppFn && canInstallBar && brightnessKeySet()) {
     return barAppFn('install', function (r) {
       if (!r || !r.ok) return cb({ ok: false, error: msg('srv.remoteKeys.inputBarInstall', 'The input bar could not be put on the TV. Try again in a moment.') });
       save();
@@ -5730,14 +5788,17 @@ function restoreKeys(done, native) {
     appSwitcher.configure([]);
     return applyRelay(cb, {});
   }
-  if (nativeFilterAvailable() || nativeKeyFilter.hasRuntimeFiles()) {
+  if (nativeFilterAvailable() || nativeKeyFilter.hasRuntimeFiles() || nativeFilterInChain) {
     clearNativeTimers();
+    clearScreenOffReapply();
     return nativeKeyFilter.restore(function (kfOk) {
+      if (kfOk) nativeFilterInChain = false;
       function finishNativeRestore(ok) {
+        if (!(kfOk && ok)) return cb(false);
         try { fs.unlinkSync(mapFile()); } catch (e) { if (e.code !== 'ENOENT') return cb(false); }
         appSwitcher.configure([]);
-        if (fs.existsSync(filterFile())) return restoreFilter(function (fOk) { cb(kfOk && ok && fOk); });
-        cb(kfOk && ok);
+        if (fs.existsSync(filterFile())) return restoreFilter(function (fOk) { cb(fOk); });
+        cb(true);
       }
       function finishGuide(tOk) {
         var plainGuide = plainGuideWant();
@@ -5848,6 +5909,7 @@ function setNativeKeyFilterAllowed(on, cb) {
 
 function stopNativeFilter() {
   clearNativeTimers();
+  clearScreenOffReapply();
   nativeKeyFilter.stop();
 }
 
