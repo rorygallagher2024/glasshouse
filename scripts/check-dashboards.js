@@ -765,6 +765,14 @@ async function visitServerTab(browser, base, problems) {
       await page.waitForFunction(v => !!document.getElementById('exp-fullscreen').dataset.on === v, on);
     }
     await page.unroute('**/api/control', respondFullscreen);
+    const tileRow = page.locator('#exp-tilehiding-row');
+    const tileBtn = page.locator('#exp-tilehiding');
+    await page.evaluate(d => renderUpdate(d), { ...summary, allowTileHiding: null });
+    if (!await tileRow.isHidden()) fail('tile hiding offered when allowTileHiding is null');
+    await page.evaluate(d => renderUpdate(d), { ...summary, allowTileHiding: false });
+    if (await tileRow.isHidden() || await tileBtn.getAttribute('data-on')) fail('tile hiding off state not shown');
+    await page.evaluate(d => renderUpdate(d), { ...summary, allowTileHiding: true });
+    if (await tileRow.isHidden() || !await tileBtn.getAttribute('data-on')) fail('tile hiding on state not shown');
     // The read-only token: shown whole once it is generated, masked once the tab is opened again, and removed.
     await page.locator('#rt-generate').click();
     await page.locator('#rt-remove').waitFor();

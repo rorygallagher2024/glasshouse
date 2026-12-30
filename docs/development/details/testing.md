@@ -486,7 +486,7 @@ compositor replacement and retrying removal after a failed check.
 The Server tab check hides the switch on an unknown build and exercises both
 directions on a simulated supported build.
 
-The Server tab check simulates pending, partial and complete debugger protection, including missing and potentially exposed listeners, and checks that Retry never requests network access.
+The Server tab check simulates pending, partial and complete debugger protection, including missing and potentially exposed listeners, and checks that Retry never requests network access. It and `test-tile-hiding-gate.js` also verify that `#exp-tilehiding-row` starts hidden, stays hidden when `allowTileHiding` is `null`, and is shown and toggled when `allowTileHiding` is boolean.
 
 The dashboard checks open the Server tab: **Ask on the TV** follows the daily check, Advanced keeps its groups, an SSH key with no comment is numbered, and About's links are there once. The compatibility report check compares the preview and copy text with the GitHub form fields, skips unknown versions and checks that a stats refresh cannot change what gets shared.
 

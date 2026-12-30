@@ -133,13 +133,17 @@ function renderUpdate(d) {
 
   renderDebugger(d);
 
-  if (typeof d.allowTileHiding === 'boolean') {
-    updateToggle('exp-tilehiding', {
-      cls: d.allowTileHiding ? 'good' : 'idle',
-      label: d.allowTileHiding ? t('common.on', 'On') : t('common.off', 'Off'),
-      on: d.allowTileHiding,
-      disabled: !d.writable
-    });
+  const tileRow = q('exp-tilehiding-row');
+  if (tileRow && d.allowTileHiding !== undefined) {
+    tileRow.hidden = typeof d.allowTileHiding !== 'boolean';
+    if (!tileRow.hidden) {
+      updateToggle('exp-tilehiding', {
+        cls: d.allowTileHiding ? 'good' : 'idle',
+        label: d.allowTileHiding ? t('common.on', 'On') : t('common.off', 'Off'),
+        on: d.allowTileHiding,
+        disabled: !d.writable
+      });
+    }
   }
 
   if (typeof d.prometheusEnabled === 'boolean') {
