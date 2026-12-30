@@ -284,8 +284,10 @@ verified new address is saved. Reconnect and Refresh request renewal immediately
 while polling leaves the retry schedule alone. A rejected
 renewal allows signing in again while the old token still works.
 No dashboard response contains a token. The settings tests check the advertised
-choices and steps, missing or disabled speakers, read-back after a write and that periodic updates skip capability and accessory discovery.
-The dashboard test checks the format, sound mode, rear slider and read-only view.
+choices and steps, missing or disabled speakers, read-back after a write, that an unanswered read is reported and a refused one is not, and that periodic updates skip capability and accessory discovery.
+The dashboard test checks the format, sound mode, rear slider and read-only view,
+that an incomplete read is repeated three times at most, and that controls are
+enabled again after a change while the card is pressed.
 A simulated setting timeout in `test-bose.js` leaves the volume connection open.
 
 `test-bosenotice.js` checks that a sign-in that ended is said on the TV once, only

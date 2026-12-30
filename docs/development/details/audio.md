@@ -367,7 +367,7 @@ probe at a new address fails, the field stays marked even if the saved address
 answers the next poll. **Reconnect** asks for a new sign-in when
 Bose rejects renewal, even while the old access token still works, or when
 the soundbar refuses the token. A timeout keeps the pairing.
-Opening Audio with Bose selected, refreshing or connecting reads capabilities, accessories and supported settings. The dashboard keeps the displayed values. The TV remembers only which input and format endpoints the paired bar supports. Every five seconds while visible, the panel checks the connection and reads only those supported endpoints. A change rechecks the capability, the setting’s choices or range and any required speakers, then reads back the value. The EQ switch is available only for bars offering both EQ_OFF and EQ_AIQ_A. Retail profiles are excluded.
+Opening Audio with Bose selected, refreshing or connecting reads capabilities, accessories and supported settings. The dashboard keeps the displayed values. The TV remembers only which input and format endpoints the paired bar supports. Every five seconds while visible, the panel checks the connection and reads only those supported endpoints. If the soundbar left part of the full read unanswered, up to three of those checks repeat it, and settings already read stay. A change rechecks the capability, the setting’s choices or range and any required speakers, then reads back the value. The EQ switch is available only for bars offering both EQ_OFF and EQ_AIQ_A. Retail profiles are excluded.
 
 The connection is not in settings backups. **Remove** deletes it from the TV.
 

@@ -332,9 +332,13 @@ function settingRow(key, data, writable) {
   return allowed(row, row.value) ? row : null;
 }
 
+// done(err, rows, partial): partial where something did not answer, so a setting can be missing from rows.
 function settings(device, change, done, live) {
+  var partial = false;
   function get(path, next) {
     bose.settingRequest(device, 'GET', path, {}, function (err, data) {
+      // Refused is an answer: asking again would not bring the setting.
+      if (err === 'unavailable') partial = true;
       next(err ? {} : data || {});
     });
   }
@@ -388,7 +392,7 @@ function settings(device, change, done, live) {
               rows.push({key: group, value: speakers.filter(availableSpeaker).length + ' / ' + speakers.length});
             }
           });
-          return done(null, rows);
+          return done(null, rows, partial);
         }
         var row = rows[0], path = '/audio/' + key;
         if (!row || !row.writable || !allowed(row, change.value)) return done('setting');
@@ -412,6 +416,7 @@ function settings(device, change, done, live) {
   // check fresh capabilities, and a failed discovery can be retried.
   if (live && device.livePaths) return loadRows(device.livePaths);
   bose.settingRequest(device, 'GET', '/system/capabilities', {}, function (err, caps) {
+    if (err === 'unavailable') partial = true;
     if (err || !caps) return loadRows([]);
     device.livePaths = ['/content/nowPlaying', '/audio/format'].filter(function (path) {
       return supports(caps, path, 'GET');
@@ -441,8 +446,9 @@ function handle(req, res, ctx) {
       var view = /[?&]settings=(1|live)(&|$)/.exec(req.url);
       if (!device || device !== target() || now.state !== 'connected' || candidate ||
           status !== 200 || !view) return sendStatus(now);
-      settings(device, null, function (err, rows) {
+      settings(device, null, function (err, rows, partial) {
         if (!err) now.rows = rows;
+        if (partial && view[1] !== 'live') now.partial = true;
         sendStatus(now);
       }, view[1] === 'live');
     });

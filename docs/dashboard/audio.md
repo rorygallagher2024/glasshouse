@@ -129,9 +129,9 @@ You can then change **Night Sound**, **Speech Enhancement** and **Loudness**, an
 
 ### Bose soundbars
 
-Under the speaker’s name, **Status** shows the model, input, audio format and how many paired speakers are available. **Sound settings** shows the controls the soundbar and its accessories support. Press **Refresh** after changing the setup in the Bose app.
-
 For a soundbar set up in the Bose app, such as the Soundbar 700. SoundTouch models do not work.
+
+Under the speaker’s name, **Status** shows the model, input, audio format and how many paired speakers are available. **Sound settings** shows the controls the soundbar and its accessories support. Press **Refresh** after changing the setup in the Bose app.
 
 1. Choose **Bose** and press **Connect**. If several speakers appear, choose the soundbar by name, model and IP address, then press **Connect** again. You can also enter its IP address manually.
 2. Press **Sign in at Bose** and use the account the soundbar is set up with. This is Bose's own website, so Glasshouse never sees the password.

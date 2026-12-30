@@ -550,7 +550,10 @@ contacts `myboseid.bose.com` and `id.api.bose.io` over HTTPS to sign in and to
 renew, saving each rotated token before the second request. While **Show the sound
 system's volume** is on and the sound goes out over ARC, it keeps a TLS connection
 to port 8082 on the soundbar, over which its volume and mute are read, set and
-followed. The soundbar signs its own certificate: the one seen when it is paired is
+followed. The Audio tab uses the same connection to read the soundbar's input, audio
+format, accessories and sound settings, and to change its dialogue mode, ADAPTiQ, bass,
+treble, center, rear and subwoofer levels and audio delay on request. The soundbar keeps
+these changes. It signs its own certificate: the one seen when it is paired is
 trusted, and any other is refused from then on. A soundbar that does not answer is
 looked for over mDNS again, and a new address saved. Once Bose has ended the sign-in,
 the TV shows one toast after a wake. **Remove** deletes the file.

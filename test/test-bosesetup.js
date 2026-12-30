@@ -38,7 +38,7 @@ auth.exchange = function (id, key, done) { exchanged++; done(null, {access_token
 
 var writable = true, sameHost = true, previous, saved, access, renewals = 0;
 var advertised;
-var showSettings = false, writes = 0, requests = [];
+var showSettings = false, writes = 0, requests = [], failing = {};
 var accessories = {controllable: {rears: true, subs: false}, enabled: {rears: true},
   rears: [{available: true, configurationStatus: 'VALID'}], subs: []};
 var resources = {
@@ -52,6 +52,7 @@ var resources = {
 };
 bose.settingRequest = function (device, method, path, body, done) {
   requests.push(path);
+  if (failing[path]) return done(failing[path]);
   if (path === '/system/capabilities' && advertised) return done(null, advertised);
   if (path === '/system/capabilities') return done(null, {group: [
     {apiGroup: 'system', endpoints: [{endpoint: '/accessories'}, {endpoint: '/content/nowPlaying'}]},
@@ -176,6 +177,22 @@ var steps = [
     assert.deepEqual(r.current.rows, []);
     advertised = null;
     showSettings = true;
+    failing = {'/system/capabilities': 'unavailable'};
+  }],
+  [null, function (r) {
+    assert.deepEqual(r.current.rows, []);
+    assert.strictEqual(r.current.partial, true, 'no answer about what it supports');
+    failing = {'/audio/mode': 'unavailable'};
+  }],
+  [null, function (r) {
+    assert.strictEqual(r.current.rows.length, 5);
+    assert.strictEqual(r.current.partial, true, 'nor about one setting');
+    failing = {'/audio/mode': 'refused'};
+  }],
+  [null, function (r) {
+    assert.strictEqual(r.current.rows.length, 5);
+    assert.strictEqual(r.current.partial, undefined, 'a refusal is an answer');
+    failing = {};
   }],
   [setting('eqSelect', 'EQ_RETAIL_A'), rejected],
   [setting('contentType', 'VIDEO'), rejected],

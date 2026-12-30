@@ -3,6 +3,10 @@ let boseBusy = false;
 let boseError = '';
 let bosePoll = null;
 const BOSE_POLL_MS = 5000;
+// Full reads again after one the soundbar answered in part. One that never answers is not asked for ever.
+const BOSE_SETTING_RETRIES = 3;
+let boseSettingRetries = 0;
+let boseControlsStale = false;
 
 function boseRender(statusOnly = false) {
   const ready = !!boseData?.writable && !boseBusy;
@@ -89,6 +93,7 @@ async function boseRequest(action) {
   const focusId = setting ? 'audio-bose-' + action.key : '';
   const restoreFocus = focusId && document.activeElement?.id === focusId;
   boseBusy = true;
+  if (!setting) boseSettingRetries = 0;
   const before = boseData?.host;
   boseRender();
   try {
@@ -104,6 +109,7 @@ async function boseRequest(action) {
       // The server confirms a change by reading the setting back.
       result.current.rows = boseData.current.rows.map(row =>
         result.ok && row.key === action.key ? { ...row, value: action.value } : row);
+      result.current.partial = boseData.current.partial;
     }
     if (typeof result.writable === 'boolean') {
       boseData = result;
@@ -161,16 +167,26 @@ async function boseReadAgain() {
     if (preview) preview.reading = true;
     try {
       const previous = before?.current?.rows;
-      const view = previous ? 'live' : '1';
+      if (!previous) boseSettingRetries = 0;
+      const again = !!previous && !!before.current.partial && boseSettingRetries < BOSE_SETTING_RETRIES;
+      if (again) boseSettingRetries++;
+      const view = previous && !again ? 'live' : '1';
       const result = await (await fetch(api('/api/audio/bose?settings=' + view), { cache: 'no-store' })).json();
       // Not over what a button did meanwhile.
       if (preview === soundSystemPreview && !boseBusy && boseData === before && typeof result.writable === 'boolean') {
         const host = q('audio-bose-host');
         // Its address can be a new one. One being typed stays.
         if (host.value.trim() === before?.host && document.activeElement !== host) host.value = result.host || '';
-        const live = previous && result.current?.rows && result.host === before.host && result.name === before.name;
-        if (live) result.current.rows.push(...previous.filter(row => row.key !== 'input' && row.key !== 'format'));
-        else if (previous && result.current) delete result.current.rows;
+        const same = previous && result.current?.rows && result.host === before.host && result.name === before.name;
+        const live = same && !again;
+        if (live) {
+          result.current.rows.push(...previous.filter(row => row.key !== 'input' && row.key !== 'format'));
+          result.current.partial = before.current.partial;
+        } else if (same && result.current.partial) {
+          // Another setting can go unanswered this time: what was read before stays.
+          const read = result.current.rows.map(row => row.key);
+          result.current.rows.push(...previous.filter(row => !read.includes(row.key)));
+        } else if (previous && !same && result.current) delete result.current.rows;
         boseData = result;
         if (preview) preview.updated = Date.now();
         boseRender(live && result.writable === before.writable);
@@ -204,6 +220,7 @@ function boseInputLabel(value) {
 }
 
 function boseSettingsRender(statusOnly = false) {
+  if (boseControlsStale) statusOnly = false;
   const panel = q('audio-bose-settings');
   const details = q('audio-bose-details');
   const rows = boseData?.current?.rows || [];
@@ -257,6 +274,7 @@ function boseSettingsRender(statusOnly = false) {
   details.replaceChildren(...readings);
   if (statusOnly) return;
   panel.hidden = !controls.length;
-  if (!boseBusy && panel.matches(':focus-within, :active')) return;
-  q('audio-bose-rows').replaceChildren(...controls);
+  // Not under a control in use. Disabled ones are not, and would stay disabled.
+  boseControlsStale = !boseBusy && panel.matches(':focus-within, :active') && !panel.querySelector(':disabled');
+  if (!boseControlsStale) q('audio-bose-rows').replaceChildren(...controls);
 }

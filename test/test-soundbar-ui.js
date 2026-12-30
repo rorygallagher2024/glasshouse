@@ -210,6 +210,46 @@ request({action: 'connect', host: ''}).then(function () {
     return pending.then(function () { assert.strictEqual(doc.activeElement, host); });
   });
 }).then(function () {
+  // Pressed while a change ends: the disabled controls are drawn again. One in use is left until a later poll.
+  var panel = element('audio-bose-settings'), drawn = rendered, disabled = true;
+  panel.matches = function () { return true; };
+  panel.querySelector = function () { return disabled ? {} : null; };
+  vm.runInContext('boseData.current.rows = rows; boseSettingsRender()', context);
+  assert.notStrictEqual(rendered, drawn);
+  disabled = false;
+  drawn = rendered;
+  context.boseSettingsRender();
+  assert.strictEqual(rendered, drawn);
+  panel.matches = function () { return false; };
+  context.boseSettingsRender(true);
+  assert.notStrictEqual(rendered, drawn);
+}).then(function () {
+  // An incomplete read is repeated, three times at most, and keeps what was read before.
+  var urls = [];
+  context.partialData = {ok: true, writable: true, paired: true, host: '192.168.1.6', name: 'Sala',
+    current: {state: 'connected', partial: true, rows: [context.rows[1]]}};
+  vm.runInContext('boseData = partialData; boseSettingRetries = 0', context);
+  context.fetch = function (url) {
+    urls.push(url.replace(/.*=/, ''));
+    var live = /live$/.test(url), current = {state: 'connected', rows: live ? [context.rows[0]] : [context.rows[2]]};
+    if (!live) current.partial = true;
+    return {json: function () { return {ok: true, writable: true, paired: true, host: '192.168.1.6', name: 'Sala', current: current}; }};
+  };
+  function times(n) { return n ? context.boseReadAgain().then(function () { return times(n - 1); }) : null; }
+  return times(5).then(function () {
+    assert.deepEqual(urls, ['1', '1', '1', 'live', 'live']);
+    assert.strictEqual(rendered.length, 2, 'the mode from before and the rear level');
+    vm.runInContext('boseSettingRetries = 0', context);
+    context.fetch = function () {
+      return {json: function () { return {ok: true, writable: true, paired: true, host: '192.168.1.6', name: 'Sala',
+        current: {state: 'connected', rows: context.rows}}; }};
+    };
+    return times(1);
+  }).then(function () {
+    assert.strictEqual(vm.runInContext('boseData.current.partial', context), undefined);
+    assert.strictEqual(rendered.length, 2);
+  });
+}).then(function () {
   vm.runInContext('boseData.writable = false; boseSettingsRender()', context);
   assert.strictEqual(readings[2].children[1].tag, 'b');
   assert(element('audio-bose-settings').hidden);
