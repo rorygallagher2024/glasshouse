@@ -2048,7 +2048,7 @@
  "appearance.bars": {"text": "Palkit", "from": "The bars"},
  "appearance.colour": {"text": "Väri", "from": "Colour"},
  "appearance.colourDesc": {"text": "Myös äänenvoimakkuuden ja kirkkauden näytöt käyttävät sitä, elleivät ne ole LG:n omia. Samoin Glasshouse Home Home Assistant -rivillä ja vaihtoehtoisen näkymän ruuduissa.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
- "appearance.colourTv": {"text": "Myös TV:n ja radion ohjelmaopas, toistopalkki ja valikot käyttävät sitä.", "from": "TV & Radio’s guide, playback banner and menus use it as well."},
+ "appearance.colourTv": {"text": "Väriä käyttävät myös Glasshousen ilmoitukset sekä TV:n ja radion ohjelmaopas, toistopalkki ja valikot.", "from": "Also used for Glasshouse notifications and TV & Radio’s guide, playback banner and menus."},
  "appearance.transparency": {"text": "Läpinäkyvyys", "from": "Transparency"},
  "appearance.blackSolid": {"text": "Musta on aina läpinäkymätön.", "from": "Black is always solid."},
  "appearance.dashboard": {"text": "Tämä hallintapaneeli", "from": "This dashboard"},

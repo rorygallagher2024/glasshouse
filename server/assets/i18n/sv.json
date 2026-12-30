@@ -1708,7 +1708,7 @@
  "appearance.bars": {"text": "Fälten", "from": "The bars"},
  "appearance.colour": {"text": "Färg", "from": "Colour"},
  "appearance.colourDesc": {"text": "Volym- och ljusstyrkevisningen använder den också, om de inte är LG:s egna. Det gör även Glasshouse Home, för Home Assistant-raden och brickorna i den alternativa vyn.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
- "appearance.colourTv": {"text": "Guiden, uppspelningsfältet och menyerna i TV och radio använder den också.", "from": "TV & Radio’s guide, playback banner and menus use it as well."},
+ "appearance.colourTv": {"text": "Används även för Glasshouse-aviseringar samt programguide, uppspelningsfält och menyer i TV och radio.", "from": "Also used for Glasshouse notifications and TV & Radio’s guide, playback banner and menus."},
  "appearance.transparency": {"text": "Genomskinlighet", "from": "Transparency"},
  "appearance.blackSolid": {"text": "Svart är alltid ogenomskinlig.", "from": "Black is always solid."},
  "appearance.dashboard": {"text": "Den här kontrollpanelen", "from": "This dashboard"},

@@ -3843,7 +3843,7 @@
  "appearance.bars": {"text": "Панели", "from": "The bars"},
  "appearance.colour": {"text": "Цвет", "from": "Colour"},
  "appearance.colourDesc": {"text": "Его используют и индикаторы громкости и яркости, если это не индикаторы LG. А также Glasshouse Home: для строки Home Assistant и плиток в альтернативном виде.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
- "appearance.colourTv": {"text": "Его также используют телегид, панель воспроизведения и меню раздела «ТВ и радио».", "from": "TV & Radio’s guide, playback banner and menus use it as well."},
+ "appearance.colourTv": {"text": "Также используется для уведомлений Glasshouse, телепрограммы, панели воспроизведения и меню ТВ и радио.", "from": "Also used for Glasshouse notifications and TV & Radio’s guide, playback banner and menus."},
  "appearance.transparency": {"text": "Прозрачность", "from": "Transparency"},
  "appearance.blackSolid": {"text": "Чёрный всегда непрозрачный.", "from": "Black is always solid."},
  "appearance.dashboard": {"text": "Эта панель", "from": "This dashboard"},

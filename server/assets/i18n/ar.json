@@ -3844,7 +3844,7 @@
  "appearance.bars": {"text": "الأشرطة", "from": "The bars"},
  "appearance.colour": {"text": "اللون", "from": "Colour"},
  "appearance.colourDesc": {"text": "يستخدمه أيضًا عرض مستوى الصوت والسطوع، ما لم يكن العرض الخاص بـ LG. وكذلك Glasshouse Home، لصف Home Assistant والمربعات في العرض البديل.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
- "appearance.colourTv": {"text": "ويستخدمه أيضًا دليل البرامج وشريط التشغيل والقوائم في التلفزيون والراديو.", "from": "TV & Radio’s guide, playback banner and menus use it as well."},
+ "appearance.colourTv": {"text": "يُستخدم أيضًا لإشعارات Glasshouse ودليل التلفزيون والراديو وشريط التشغيل والقوائم.", "from": "Also used for Glasshouse notifications and TV & Radio’s guide, playback banner and menus."},
  "appearance.transparency": {"text": "الشفافية", "from": "Transparency"},
  "appearance.blackSolid": {"text": "الأسود معتم دائمًا.", "from": "Black is always solid."},
  "appearance.dashboard": {"text": "لوحة التحكم هذه", "from": "This dashboard"},

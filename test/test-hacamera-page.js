@@ -36,10 +36,10 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     });
   }
 
-  function page(card, win, clock) {
+  function page(card, win, clock, tone) {
     var xhrs = [], els = {}, on = {}, ticks = [], timers = {}, timerId = 0;
     var document = {
-      body: element(),
+      documentElement: element(), body: element(),
       getElementById: function (id) { return els[id] || (els[id] = element()); },
       addEventListener: function (type, fn) { (on[type] = on[type] || []).push(fn); }
     };
@@ -61,11 +61,12 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     };
     vm.runInNewContext(script, context);
     var request = xhrs.filter(function (x) { return x.url.indexOf('/api/hacamera/current') === 0; })[0];
-    request.responseText = JSON.stringify({ ok: true, card: card });
+    request.responseText = JSON.stringify({ ok: true, card: card, surfaceTone: tone, transparent: !!tone });
     request.onload();
     els._xhrs = xhrs;
     els._on = on;
     els._body = document.body;
+    els._root = document.documentElement;
     // Runs the timers of this many milliseconds, and says how many there were.
     els._run = function (ms) {
       var due = Object.keys(timers).filter(function (id) { return timers[id].ms === ms; });
@@ -83,6 +84,8 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     return c;
   }
 
+  assert.strictEqual(page(card({}), null, null, 'black')._root.className, 'tone-black');
+  assert.strictEqual(page(card({}), null, null, 'blue-grey')._root.className, 'blue-grey transparent');
   var compact = page(card({ size: 'compact' }));
   assert.strictEqual(compact.card.className, 'bottom-right compact');
   compact.cam.onerror();

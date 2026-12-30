@@ -2291,7 +2291,7 @@
   "appearance.bars": {"text": "De balken", "from": "The bars"},
   "appearance.colour": {"text": "Kleur", "from": "Colour"},
   "appearance.colourDesc": {"text": "De volume- en helderheidsweergave gebruiken hem ook, tenzij het die van LG zijn. Net als Glasshouse Home, voor de Home Assistant-rij en de tegels in de alternatieve weergave.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
-  "appearance.colourTv": {"text": "De gids, de afspeelbanner en de menu’s van TV en radio gebruiken deze ook.", "from": "TV & Radio’s guide, playback banner and menus use it as well."},
+  "appearance.colourTv": {"text": "Geldt ook voor Glasshouse-meldingen en de gids, afspeelbalk en menu’s van TV en radio.", "from": "Also used for Glasshouse notifications and TV & Radio’s guide, playback banner and menus."},
   "appearance.transparency": {"text": "Transparantie", "from": "Transparency"},
   "appearance.blackSolid": {"text": "Zwart is altijd ondoorzichtig.", "from": "Black is always solid."},
   "appearance.dashboard": {"text": "Dit dashboard", "from": "This dashboard"},

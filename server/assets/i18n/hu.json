@@ -3857,7 +3857,7 @@
  "appearance.bars": {"text": "A sávok", "from": "The bars"},
  "appearance.colour": {"text": "Szín", "from": "Colour"},
  "appearance.colourDesc": {"text": "A hangerő és a fényerő kijelzése is ezt használja, hacsak nem az LG sajátja. Ugyanígy a Glasshouse Home a Home Assistant sorhoz és az alternatív nézet csempéihez.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
- "appearance.colourTv": {"text": "A TV és rádió műsorújsága, lejátszási sávja és menüi is ezt használják.", "from": "TV & Radio’s guide, playback banner and menus use it as well."},
+ "appearance.colourTv": {"text": "A Glasshouse értesítései, valamint a TV és rádió műsorújságja, lejátszási sávja és menüi is ezt használják.", "from": "Also used for Glasshouse notifications and TV & Radio’s guide, playback banner and menus."},
  "appearance.transparency": {"text": "Átlátszóság", "from": "Transparency"},
  "appearance.blackSolid": {"text": "A fekete mindig átlátszatlan.", "from": "Black is always solid."},
  "appearance.dashboard": {"text": "Ez a vezérlőpult", "from": "This dashboard"},

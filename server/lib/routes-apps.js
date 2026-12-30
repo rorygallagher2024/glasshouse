@@ -412,7 +412,9 @@ function handleAppsAndOverlaysRoute(req, res, u, pathname) {
     }
     var camToken = String((u.query || {}).token || '');
     if (pathname === '/api/hacamera/current') {
-      return send(res, 200, JSON.stringify({ ok: true, card: haCameraModule.current(camToken) }));
+      return send(res, 200, JSON.stringify({ ok: true, card: haCameraModule.current(camToken),
+        surfaceTone: homeModule && homeModule.surfaceTone ? homeModule.surfaceTone() : undefined,
+        transparent: homeModule && homeModule.transparentBars ? homeModule.transparentBars() : undefined }));
     }
     if (pathname === '/api/hacamera/stream') {
       var camEntity = haCameraModule.cameraFor(camToken);
