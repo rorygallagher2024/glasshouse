@@ -96,14 +96,26 @@ apps.setTileHidingEnabled(true, function (res) {
           assert.strictEqual(d.tileHidingOverridden, false);
           console.log('  ✓ /api/apps completely omits tile hiding when disabled in config');
 
-          // 4. Enabled when allowTileHiding: true, but not on webOS 10 and later, where sam refuses it (#366)
+          // 4. Enabled when allowTileHiding: true on webOS 9, left out on webOS 10 (#366),
+          // and allowed on webOS 11 without the experimental switch (updateLaunchPoint).
           config.allowTileHiding = true;
-          ['10.3.1', '11.2.0', '9.2.2'].forEach(function (version) {
-            apps.init({ luna: env.mockLuna, config: config, webosVersion: version });
-            assert.strictEqual(apps.tileHidingPossible(), version === '9.2.2', version);
-            assert.strictEqual(apps.tileHidingAllowed(), version === '9.2.2', version);
-          });
-          console.log('  \u2713 webOS 10 and later leave tile hiding out');
+          apps.init({ luna: env.mockLuna, config: config, webosVersion: '10.3.1' });
+          assert.strictEqual(apps.tileHidingPossible(), false, '10.3.1');
+          assert.strictEqual(apps.tileHidingAllowed(), false, '10.3.1');
+          assert.strictEqual(apps.tileHidingExperimental(), false, '10.3.1');
+
+          config.allowTileHiding = false;
+          apps.init({ luna: env.mockLuna, config: config, webosVersion: '11.2.0' });
+          assert.strictEqual(apps.tileHidingPossible(), true, '11.2.0');
+          assert.strictEqual(apps.tileHidingAllowed(), true, '11.2.0');
+          assert.strictEqual(apps.tileHidingExperimental(), false, '11.2.0');
+
+          config.allowTileHiding = true;
+          apps.init({ luna: env.mockLuna, config: config, webosVersion: '9.2.2' });
+          assert.strictEqual(apps.tileHidingPossible(), true, '9.2.2');
+          assert.strictEqual(apps.tileHidingAllowed(), true, '9.2.2');
+          assert.strictEqual(apps.tileHidingExperimental(), true, '9.2.2');
+          console.log('  \u2713 webOS 10 leaves tile hiding out; webOS 11 needs no experimental switch');
           assert.strictEqual(apps.tileHidingAllowed(), true, 'allowTileHiding: true enables tile hiding');
 
           var req2 = new events.EventEmitter();
@@ -207,10 +219,102 @@ apps.setTileHidingEnabled(true, function (res) {
                     assert.strictEqual(config.allowExperimentalScreensavers, true);
                     assert.strictEqual(summarySs.allowExperimentalScreensavers, true);
                     assert.strictEqual(summarySs.isWebos10, true);
+                    // On webOS 11 the Server tab omits the experimental switch (allowTileHiding: null)
+                    apps.init({ luna: env.mockLuna, config: config, webosVersion: '11.2.0' });
+                    assert.strictEqual(routes.updateSummary().allowTileHiding, null, 'webOS 11 omits the experimental switch');
                     console.log('  ✓ controls toggle experimental features and update config and summary');
 
-                    console.log('ALL test-tile-hiding-gate.js assertions passed!\n');
                     env.restore();
+
+                    // 7. Verify ui.html and renderUpdate hide exp-tilehiding-row when allowTileHiding is null
+                    var realFs = require('fs');
+                    var path = require('path');
+                    var uiHtml = realFs.readFileSync(path.join(__dirname, '../server/assets/ui.html'), 'utf8');
+                    var tileRowTag = uiHtml.match(/<[^>]*\bid="exp-tilehiding-row"[^>]*>/);
+                    assert.ok(tileRowTag && /\bhidden\b/.test(tileRowTag[0]), 'exp-tilehiding-row starts hidden in ui.html');
+                    if (Number(process.versions.node.split('.')[0]) >= 16) {
+                      var vm = require('vm');
+                      var els = {};
+                      var toggleCalls = [];
+                      function makeEl(isHidden) {
+                        var classes = {};
+                        var el = {
+                          hidden: !!isHidden,
+                          disabled: false,
+                          textContent: '',
+                          innerHTML: '',
+                          className: '',
+                          value: '',
+                          href: '',
+                          dataset: {},
+                          style: {},
+                          options: [],
+                          add: function (opt) { el.options.push(opt); },
+                          appendChild: function () {},
+                          addEventListener: function () {},
+                          setAttribute: function () {},
+                          getClientRects: function () { return []; },
+                          querySelector: function () { return makeEl(false); },
+                          querySelectorAll: function () { return []; },
+                          classList: {
+                            toggle: function (c, on) { classes[c] = on === undefined ? !classes[c] : !!on; },
+                            add: function (c) { classes[c] = true; },
+                            remove: function (c) { delete classes[c]; },
+                            contains: function (c) { return !!classes[c]; }
+                          }
+                        };
+                        return el;
+                      }
+                      var tagRe = /<[A-Za-z][^>]*\bid="([^"]+)"[^>]*>/g;
+                      var match;
+                      while ((match = tagRe.exec(uiHtml))) {
+                        els[match[1]] = makeEl(/(?:^|\s)hidden(?:\s|=|\/|>)/.test(match[0]));
+                      }
+                      var ctx = {
+                        q: function (id) { return els[id] || null; },
+                        t: function (key, english) { return english; },
+                        api: function (u) { return u; },
+                        sentence: function (s) { return s; },
+                        aboutHouse: function () {},
+                        updateToggle: function (id, opts) { toggleCalls.push({ id: id, opts: opts }); },
+                        localStorage: { getItem: function () { return null; }, setItem: function () {}, removeItem: function () {} },
+                        document: { hidden: false, activeElement: null, querySelectorAll: function () { return []; }, createElement: function () { return makeEl(false); } },
+                        setTimeout: function () { return 0; },
+                        clearTimeout: function () {}
+                      };
+                      vm.createContext(ctx);
+                      vm.runInContext(realFs.readFileSync(path.join(__dirname, '../server/assets/ui/update.js'), 'utf8'), ctx);
+                      assert.strictEqual(els['exp-tilehiding-row'].hidden, true, 'row starts hidden before renderUpdate');
+
+                      toggleCalls = [];
+                      ctx.renderUpdate({ ok: true, installed: '0.202.0', state: 'current', writable: true, allowTileHiding: null });
+                      assert.strictEqual(els['exp-tilehiding-row'].hidden, true, 'null keeps exp-tilehiding-row hidden');
+                      assert.strictEqual(toggleCalls.filter(function (c) { return c.id === 'exp-tilehiding'; }).length, 0, 'null does not update exp-tilehiding toggle');
+
+                      toggleCalls = [];
+                      ctx.renderUpdate({ ok: true, installed: '0.202.0', state: 'current', writable: true, allowTileHiding: false });
+                      assert.strictEqual(els['exp-tilehiding-row'].hidden, false, 'false shows exp-tilehiding-row');
+                      var offCalls = toggleCalls.filter(function (c) { return c.id === 'exp-tilehiding'; });
+                      assert.strictEqual(offCalls.length, 1);
+                      assert.strictEqual(offCalls[0].opts.on, false);
+                      assert.strictEqual(offCalls[0].opts.cls, 'idle');
+
+                      toggleCalls = [];
+                      ctx.renderUpdate({ ok: true, installed: '0.202.0', state: 'current', writable: true, allowTileHiding: true });
+                      assert.strictEqual(els['exp-tilehiding-row'].hidden, false, 'true keeps exp-tilehiding-row visible');
+                      var onCalls = toggleCalls.filter(function (c) { return c.id === 'exp-tilehiding'; });
+                      assert.strictEqual(onCalls.length, 1);
+                      assert.strictEqual(onCalls[0].opts.on, true);
+                      assert.strictEqual(onCalls[0].opts.cls, 'good');
+
+                      ctx.renderUpdate({ ok: true, installed: '0.202.0', state: 'current', writable: true });
+                      assert.strictEqual(els['exp-tilehiding-row'].hidden, false, 'undefined preserves exp-tilehiding-row visibility');
+
+                      ctx.renderUpdate({ ok: true, installed: '0.202.0', state: 'current', writable: true, allowTileHiding: null });
+                      assert.strictEqual(els['exp-tilehiding-row'].hidden, true, 'null hides exp-tilehiding-row again');
+                      console.log('  ✓ Server tab hides exp-tilehiding-row when allowTileHiding is null and toggles when boolean');
+                    }
+                    console.log('ALL test-tile-hiding-gate.js assertions passed!\n');
                   });
                 });
               });

@@ -118,6 +118,9 @@ def setting_allows(s, v):
         return isinstance(v, str) and bool(re.match(r'^#[0-9a-f]{6}\Z', v))
     if s['type'] == 'select':
         return isinstance(v, str) and any(o['value'] == v for o in s['options'])
+    if s['type'] == 'multiselect':
+        values = [o['value'] for o in s['options']]
+        return isinstance(v, list) and all(x in values for x in v) and all(v.count(x) == 1 for x in v)
     if not is_number(v) or v < s.get('min', v) or v > s.get('max', v):
         return False
     steps = (v - s.get('min', 0)) / s['step'] if s.get('step') else 0
@@ -135,9 +138,9 @@ def setting_problem(s):
         return 'needs a key: a letter, then up to 63 letters, digits, _, . or -'
     if not is_name(s.get('label')) or any(k in s and not is_name(s[k]) for k in ('group', 'help')):
         return 'needs a label in English, and a group and help in English where it has them'
-    if s.get('type') not in ('toggle', 'select', 'number', 'color'):
-        return 'needs a type of toggle, select, number or color'
-    if s['type'] == 'select':
+    if s.get('type') not in ('toggle', 'select', 'multiselect', 'number', 'color'):
+        return 'needs a type of toggle, select, multiselect, number or color'
+    if s['type'] in ('select', 'multiselect'):
         options = s.get('options')
         if not isinstance(options, list) or not 1 <= len(options) <= 64 or not all(
                 isinstance(o, dict) and is_name(o.get('label', o.get('value'))) and
@@ -174,7 +177,7 @@ def check_settings(m, check_text):
             continue
         for field in ('label', 'group', 'help'):
             check_text('settings[%d].%s' % (i, field), s.get(field))
-        for o in s['options'] if s['type'] == 'select' else []:
+        for o in s.get('options', []) if s['type'] in ('select', 'multiselect') else []:
             check_text('settings[%d].options.%s' % (i, o['value']), o.get('label'))
     if bad:
         return bad

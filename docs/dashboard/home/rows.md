@@ -56,7 +56,7 @@ This row shows what your streaming apps put on LG's Home, such as Netflix's *Con
 
 With an app highlighted, press **Down** to see that app's titles only. The pictures come straight from each app's own servers, as on LG's Home.
 
-It is off to begin with, and works on webOS 10 and 4.10. Other TVs may have no recommendations to show.
+It is off to begin with, and works on webOS 10, 11 and 4.10. Other TVs may have no recommendations to show.
 
 ## Home Assistant
 
@@ -81,6 +81,7 @@ The card has every control the device offers and its last 24 hours. On a sensor'
     * A temperature sensor and a humidity sensor with matching names, such as `sensor.bedroom_temperature` and `sensor.bedroom_humidity`, share one tile.
     * A camera's picture opens faster because its app gets ready when you highlight the tile. It closes itself after 90 seconds unused.
     * Holding **OK** on a camera arranges the row, as **OK** already opens it.
+    * With a camera open, **OK** switches it between its window and full screen, and **Back** closes it.
     * History longer than 24 hours needs a sensor that Home Assistant keeps long-term statistics for.
 
 ## Search
@@ -92,7 +93,7 @@ Search for films and series across the apps on your TV, and open one at the righ
 
 Press **Left** from the first tile of any row to reach it. **Search at the top** puts it above the rows instead.
 
-If your ad blocker is set to **Everything**, LG's search is blocked and the switch is greyed out. **Ads & telemetry** allows it.
+If your ad blocker is set to **Everything**, LG's search is blocked and the switch is greyed out. **Ads & telemetry** allows it. With a Jellyfin server added, search stays on and looks only on that server, and nothing is sent to LG.
 
 ??? note "Add your Jellyfin servers"
 
@@ -100,6 +101,8 @@ If your ad blocker is set to **Everything**, LG's search is blocked and the swit
 
     1. In Jellyfin's dashboard, make a key under **API keys**.
     2. On the **Home** tab, under **Search → Jellyfin servers**, enter the server's address, such as `http://192.168.1.10:8096`, and the key.
+
+    Servers that work with Jellyfin apps, such as AIOStreams, can be added the same way, with the key they give.
 
     The key stays on the TV and is never shown again. What you type is also sent to these servers. An `https://` server needs a certificate from a public authority, such as Let's Encrypt.
 

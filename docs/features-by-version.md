@@ -20,14 +20,14 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 | [Glasshouse Bar](dashboard/launchers.md#glasshouse-bar) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ |
 | [Input bar](dashboard/inputs.md#glasshouse-input-bar) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ⚠️ |
 | [Glasshouse Settings](dashboard/settings-panel.md) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ⚠️ |
-| [Hide apps from LG's Home](dashboard/home/lg-home.md#hide-home-screen-system-apps) | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
+| [Hide apps from LG's Home](dashboard/home/lg-home.md#hide-home-screen-system-apps) | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ➖ | ✅ |
 | [Switch off parts of LG's Home](dashboard/home/lg-home.md#home-screen-layout) | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ⚠️ | ⚠️ |
 
 * **Glasshouse Home on webOS 2** can be slow. Glasshouse Bar and Glasshouse Minimal are quicker.
 * **On webOS 8**, Glasshouse Home and other full-screen launchers open as a separate app from version 8.4. This behaviour is still unconfirmed on a TV running 8.4.
 * **The bars on webOS 2** open from the Magic Remote only: Glasshouse Bar from Home, and the others from a [button you choose](dashboard/remote.md#webos-2). A standard remote's buttons stay as LG has them.
 * **On webOS 11**, replacing the Home, Input or Settings button depends on the [TV and firmware](#why-some-versions-are-not-offered).
-* **Hiding apps from LG's Home** is [experimental](experimental.md#hiding-home-screen-system-apps) on webOS 3 to 9, and isn't offered on webOS 10 and later. On webOS 2 it needs no switch, but only store apps such as Netflix can be hidden.
+* **Hiding apps from LG's Home** is [experimental](experimental.md#hiding-home-screen-system-apps) on webOS 3 to 9 and isn't offered on webOS 10. On webOS 2 it needs no switch, but only store apps such as Netflix can be hidden. On webOS 11 it updates each launch point's hidden flag directly without the experimental switch or restarting the app manager.
 * **Switching off parts of LG's Home** is [experimental](experimental.md#home-screen-layout-on-webos-10) on webOS 10 and 11.
 
 ## Remote
@@ -123,11 +123,11 @@ Want to try one of these on your TV? [Open an issue](https://github.com/rorygall
     * Holding Home still opens LG's Home. Three quick presses give the remotes back to LG for a while.
     * It was tried on a 60UJ6519-ZA (webOS 3.9.3, [#1222](https://github.com/rorygallagher2024/glasshouse/issues/1222)) and a 55EG910V (webOS 2.2.3). The program is adapted from [Home Helper](https://github.com/TheoGal/lg-homehelper).
 
-    More in TV research: [webOS 3](development/TV-RESEARCH.md#no-remote-key-filters-on-webos-3-60uj6519-za-webos-393) and [webOS 2](development/TV-RESEARCH.md#what-works-on-webos-223-55eg910v-zb-firmware-040675).
+    More in TV research: [webOS 3](development/tv-research/remote-and-keys.md#no-remote-key-filters-on-webos-3-60uj6519-za-webos-393) and [webOS 2](development/tv-research/platform-and-webos.md#what-works-on-webos-223-55eg910v-zb-firmware-040675).
 
 ??? note "How the buttons are changed on webOS 11"
 
     * LG's handling of the buttons is compiled into two of its libraries. Glasshouse changes a few bytes in a copy and mounts it over the original, only where it recognises the exact file.
     * Glasshouse Home needs none of this, because it takes the place of LG's Home app itself.
 
-    More in TV research: [what a C5 showed](development/TV-RESEARCH.md#native-key-filters-c5-webos-1120) and [how the buttons were changed](development/TV-RESEARCH.md#the-input-keys-launch-native-key-filters-oled48c31la-webos-1120-firmware-440092).
+    More in TV research: [what a C5 showed](development/tv-research/remote-and-keys.md#native-key-filters-c5-webos-1120) and [how the buttons were changed](development/tv-research/remote-and-keys.md#the-input-keys-launch-native-key-filters-oled48c31la-webos-1120-firmware-440092).

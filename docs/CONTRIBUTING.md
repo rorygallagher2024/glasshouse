@@ -2,7 +2,9 @@
 
 Contributions are welcome. This guide outlines how to propose changes, write compatible code, and review pull requests.
 
-For larger changes, please discuss the scope in an issue first. Ideas on the [roadmap](ROADMAP.md) may change or be dropped, and listing an idea does not guarantee acceptance of a pull request.
+* **Bug fixes, docs, translations, and hardware/webOS compatibility fixes:** pull requests are welcome directly.
+* **New features and large changes:** open an issue or discussion and wait for maintainer feedback on the approach and scope before building it. Glasshouse has one maintainer. Checking first can save you time, even for an idea on the [roadmap](ROADMAP.md). A discussion doesn't guarantee a merge.
+* **Specialised features:** consider an [add-on](development/WRITING-ADDONS.md) or another [catalog contribution](#contributing-add-ons-to-the-catalog).
 
 For interface changes, follow the [Glasshouse design language](development/design-language.md). Start with white, black and graphite. Blue-grey is optional. Use colour for state, artwork or a user choice.
 
@@ -11,11 +13,30 @@ For interface changes, follow the [Glasshouse design language](development/desig
 * **You own the glass:** The project exists to give owners direct control over their TV without vendor lock-in, cloud dependencies, or tracking. No telemetry or analytics are collected.
 * **Keep the TV lightweight:** The TV's onboard CPU and RAM are shared with video decoding and system processes. Code running on the TV must remain fast, lean, and free of unnecessary background work.
 * **Zero runtime dependencies:** The on-TV server runs with no npm packages installed on the device.
-* **Community add-ons live in the catalog:** New community screen savers, No Signal screens, and custom launchers belong in their own repositories registered with [rorygallagher2024/glasshouse-catalog](https://github.com/rorygallagher2024/glasshouse-catalog) rather than bundled into core Glasshouse. See [Contributing add-ons to the catalog](#contributing-add-ons-to-the-catalog).
+* **Community add-ons live in the catalog.** Authors maintain their own repositories. Owners choose what to install from the [Glasshouse catalog](https://github.com/rorygallagher2024/glasshouse-catalog).
+
+## What belongs in Glasshouse?
+
+Glasshouse aims to make LG TVs better to use while staying fast and compatible with older hardware.
+
+* Who would benefit, and how often would they use it?
+* How would it improve everyday use of the TV?
+* Could a change to an existing feature solve the problem?
+* What would it cost owners who never use it?
+* Could it work as an independent add-on?
+* What would it take to maintain across TV models and generations of webOS?
+
+Even a feature that's off by default can add to package size, memory use, dashboard complexity, translation work and long-term maintenance. A well-implemented feature may still be declined to keep Glasshouse focused and maintainable.
+
+### Third-party device and manufacturer integrations
+
+Glasshouse does not accept further built-in integrations for external device manufacturers (such as additional soundbar, AVR, lighting or smart-home brands). Brand-specific protocols and cloud APIs add substantial code that cannot be tested across hardware by the maintainer. Use Home Assistant (which already maintains integrations for most devices) or an independent [add-on](development/WRITING-ADDONS.md) instead.
 
 ## Contributing add-ons to the catalog
 
-Community screen savers, No Signal screens, and custom launchers live in their authors' own GitHub repositories and appear in Glasshouse through [rorygallagher2024/glasshouse-catalog](https://github.com/rorygallagher2024/glasshouse-catalog).
+A specialist tool can often run as a separate webOS app. Glasshouse provides a local HTTP API, dashboard settings and backup support. See [Writing an add-on](development/WRITING-ADDONS.md) and the [example app](https://github.com/rorygallagher2024/glasshouse/tree/main/docs/development/example-addon). If the API is missing something, [propose a small extension](development/WRITING-ADDONS.md#asking-for-something-new) that other add-ons could use too.
+
+### Screen savers, No Signal screens and launchers
 
 * **Guides:** [Writing a screen saver](development/WRITING-SCREENSAVERS.md) and [Screen saver design principles](development/SCREENSAVER-DESIGN.md) cover QML screen savers; [Writing a No Signal screen](development/WRITING-NOSIGNAL.md) covers No Signal screens; [Writing a launcher](development/WRITING-LAUNCHERS.md) covers custom Home launchers.
 
@@ -56,7 +77,14 @@ and mark it ready for review once they are. Not every rule applies to every
 change: a docs-only change needs no TV testing or translation.
 
 * **Tried on a real TV,** with a [Testing section](#testing-details-in-the-pull-request)
-  in the description and a screenshot of anything that shows on a screen.
+  in the description.
+* **Screenshots for UI changes.** Any change to something visible on screen
+  needs screenshots in the pull request description so it can be reviewed
+  without building locally: dark theme, light theme and phone width for web
+  dashboard changes; a TV capture (`scripts/tv.sh <tv-ip> capture out.jpg`) or
+  emulator screenshot for the TV app, Glasshouse Home, overlays or TV screen.
+  Pull requests with UI changes and no screenshots will be asked for them
+  before review.
 * **All checks pass:** `scripts/check-all.sh`.
 * **Translated.** Every new or changed string has its translation in each
   language file in `server/assets/i18n/` that covers the page it is on: Arabic,
@@ -73,6 +101,19 @@ change: a docs-only change needs no TV testing or translation.
 What reviews look for. Unlike the rules, these leave room for judgement: a
 pull request that departs from one says why in its description. This is a
 starting set, added to as reviews turn up more.
+
+### Scope
+
+* **Prefer sensible defaults.** Before adding a setting, consider whether the TV can choose the right behaviour automatically or an existing setting already covers it.
+* **Keep changes focused.** Start with the smallest useful version of a feature. Discuss additions separately and keep unrelated improvements in their own pull requests.
+
+### Performance and resource usage
+
+Some supported TVs are more than a decade old. Improvements that simplify code or reduce resource use are particularly welcome.
+
+* Reuse existing subscriptions, cached data and shared code. Avoid extra polling, recurring timers and background processes where possible.
+* Load optional functionality when needed. Consider the impact on startup, package size, memory and dashboard loading time, including when the feature is off.
+* If a change could noticeably affect performance, include before-and-after measurements where practical. See the [performance baseline](development/performance.md).
 
 ### The dashboards' design
 
@@ -155,9 +196,10 @@ starting set, added to as reviews turn up more.
 * Limits, defaults, fallbacks and special cases go in the feature's page in
   `docs/development/details/`, where it has one, such as
   [TV & Radio in detail](development/details/tv-radio.md).
-* Findings about LG's software go in `docs/development/TV-RESEARCH.md`, and
-  anything the server changes on the TV in
-  [Changes on the TV in detail](development/details/tv-changes.md).
+* Findings about LG's software go in the matching topic file under
+  `docs/development/tv-research/` (indexed from
+  `docs/development/TV-RESEARCH.md`), and anything the server changes on the TV
+  in [Changes on the TV in detail](development/details/tv-changes.md).
 * [Remote keys](development/remote-keys.md) is made from the `KEYS` list in
   `server/lib/remotekeys.js` by `scripts/gen-remote-keys-doc.js`: a key's LG
   button name (`lg`) and logged name (`log`) go there, and the page is
@@ -292,7 +334,7 @@ Add a short **Testing** section to the pull request description:
 * the TV's model and webOS version, for example "OLED42C24LA, webOS 9.2";
 * what you did and what you saw;
 * what you didn't test, such as other webOS versions or something that needs hardware you don't have;
-* where the change shows on a screen, a screenshot of it: the dashboard, the TV app, Glasshouse Home or the TV's own screen. `scripts/tv.sh <tv-ip> capture out.jpg` takes one from the TV.
+* where the change shows on a screen, screenshots of it: dark theme, light theme and phone width for web dashboard changes, or a TV capture (`scripts/tv.sh <tv-ip> capture out.jpg`) or emulator screenshot for the TV app, Glasshouse Home, overlays or TV screen.
 
 For example:
 

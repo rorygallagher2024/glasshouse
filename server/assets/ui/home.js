@@ -962,7 +962,10 @@ function renderHome() {
   const modeGrid = q('home-mode-btns');
   const customBtn = q('home-mode-launcher');
   if (modeGrid && customBtn) {
-    modeGrid.querySelectorAll('.home-comm-card').forEach(n => n.remove());
+    // Keep the same button and its decoded picture across status refreshes.
+    const previous = new Map(Array.from(modeGrid.querySelectorAll('.home-comm-card'),
+      card => [card.dataset.homeLauncher || 'community-' + card.dataset.homeDownload, card]));
+    let anchor = previous.values().next().value || customBtn;
     const commLaunchers = unavailable ? [] : homeLaunchersKept().filter(l => l.id.indexOf('community-') === 0);
     const official = [
       { id: 'community-prism-3d', title: 'Prism 3D', description: t('home.prismDesc', 'A 3D gallery of glass tiles. Requires WebGL 1.') },
@@ -980,6 +983,7 @@ function renderHome() {
       }
     });
     installed.forEach(l => addCard(l));
+    previous.forEach(card => card.remove());
 
     function addCard(local, officialInfo) {
       const l = officialInfo || local;
@@ -994,12 +998,15 @@ function renderHome() {
       else if (l.author) metaParts.push(t('ss.by', 'by {author}', { author: l.author }));
       if (local && local.version) metaParts.push('v' + local.version);
       const on = chosenId === l.id;
-      const card = document.createElement('button');
+      const card = previous.get(l.id) || document.createElement('button');
+      previous.delete(l.id);
       card.type = 'button';
       if (download) {
+        delete card.dataset.homeLauncher;
         card.dataset.homeDownload = slug;
         card.onclick = () => communityInstall('launcher', slug, true);
       } else {
+        delete card.dataset.homeDownload;
         card.dataset.homeLauncher = l.id;
         card.onclick = () => homeLauncherUse(l.id);
       }
@@ -1009,7 +1016,8 @@ function renderHome() {
         meta: metaParts.length ? `<span class="ss-meta">${esc(metaParts.join(' · '))}
             ${action ? `<strong><span aria-hidden="true">↓</span> ${esc(action)}</strong>` : ''}</span>` : '' });
       card.classList.add('home-comm-card');
-      modeGrid.insertBefore(card, customBtn);
+      if (card === anchor) anchor = card.nextElementSibling;
+      else modeGrid.insertBefore(card, anchor);
     }
     if (!homeCommAutoChecked && commLaunchers.length > 0 && typeof commState === 'object' && commState.launcher && !commState.launcher.loaded && !commState.launcher.busy && typeof loadCommunity === 'function') {
       homeCommAutoChecked = true;
@@ -2107,7 +2115,7 @@ function renderHomeInfo(st) {
     note.textContent = homeHaList.error;
     note.className = 'set-note warn';
   } else {
-    note.textContent = t('home.info.entitiesDesc', 'Each line shows one Home Assistant entity, read every 30 seconds while Home is on screen. A date reads as today, tomorrow or a weekday, and a number has its unit.');
+    note.textContent = t('home.info.entitiesDesc', 'Each line shows one Home Assistant entity, read while Home is on screen. A date reads as today, tomorrow or a weekday, and a number has its unit.');
     note.className = 'sub';
   }
   if (!homeInfoList || !homeSaving) homeInfoList = ((st.layout && st.layout.infoLines) || []).map(l => Object.assign({}, l));
@@ -2310,6 +2318,14 @@ function homeTopOrderMove(i, d) {
  * takes what is being typed.
  */
 const NEWS_SLOTS = 3;
+const NEWS_EXAMPLES = [
+  ['BBC News', 'https://feeds.bbci.co.uk/news/world/rss.xml'],
+  ['NASA', 'https://www.nasa.gov/news-release/feed/'],
+  ['The Verge', 'https://www.theverge.com/rss/index.xml'],
+  ['Ars Technica', 'https://feeds.arstechnica.com/arstechnica/index'],
+  ['Hackaday', 'https://hackaday.com/feed/'],
+  ['Hacker News', 'https://news.ycombinator.com/rss']
+];
 const newsLists = {};
 const newsMsgTimers = {};
 
@@ -2330,17 +2346,28 @@ function newsForm(prefix, box) {
         <label for="${prefix}-add">${esc(t('home.news.add', 'Add a feed'))}</label>
         <span class="ss-li-count num" id="${prefix}-count"></span>
       </div>
-      <div class="ss-li-add">
-        <input type="url" id="${prefix}-add" maxlength="2048" autocomplete="off" spellcheck="false"
+      <div class="ss-li-add home-info-input">
+        <input type="url" dir="ltr" translate="no" id="${prefix}-add" maxlength="2048" autocomplete="off" spellcheck="false"
           aria-describedby="${prefix}-hint ${prefix}-msg" onkeydown="if(event.key==='Enter'){event.preventDefault();newsAdd('${prefix}');}">
         <button type="button" class="ss-li-add-btn" id="${prefix}-add-btn" onclick="newsAdd('${prefix}')">${esc(t('ss.entityList.addBtn', 'Add'))}</button>
       </div>
       <div class="home-info-hint" id="${prefix}-hint"></div>
+      <div class="chips news-examples" id="${prefix}-examples">
+        <span>${esc(t('home.news.examples', 'Example feeds'))}</span>
+        ${NEWS_EXAMPLES.map(([name, url]) => `<button type="button" class="chip" translate="no" value="${esc(url)}" title="${esc(url)}" onclick="newsExample('${prefix}', this.value)">${esc(name)}</button>`).join('')}
+      </div>
       <div class="home-info-msg" id="${prefix}-msg" role="status" aria-live="polite"></div>
     </div>
     <div id="${prefix}-list"></div>`;
   // An address, the same in every language.
   q(prefix + '-add').placeholder = 'https://';
+}
+
+function newsExample(prefix, url) {
+  const input = q(prefix + '-add');
+  input.value = url;
+  newsSay(prefix, '');
+  input.focus();
 }
 
 function renderNewsFeeds(prefix, feeds, writable) {
@@ -2358,6 +2385,11 @@ function newsDraw(prefix, writable) {
   q(prefix + '-count').textContent = lines.length + ' / ' + NEWS_SLOTS;
   q(prefix + '-add').disabled = locked || full;
   q(prefix + '-add-btn').disabled = locked || full;
+  const examples = q(prefix + '-examples');
+  examples.hidden = locked || full;
+  examples.querySelectorAll('button').forEach(btn => {
+    btn.hidden = lines.some(f => f.url === btn.value);
+  });
   q(prefix + '-hint').textContent = full ? t('home.news.full', 'Three feeds at most: remove one to add another.')
     : t('home.news.addHint', 'The address of an RSS or Atom feed, such as a news site\'s.');
   const list = q(prefix + '-list');
@@ -3462,12 +3494,12 @@ function renderLauncherSettings(launcher) {
   if (box.dataset.drawn !== drawn && !box.contains(document.activeElement)) {
     box.dataset.drawn = drawn;
     box.dataset.revision = settings.revision;
-    box.innerHTML = settingRows(settings.fields, 'home-ls-', (i, value) => `homeSaveLauncherSetting(${i}, ${value})`);
+    drawSettings(box, settingRows(settings.fields, 'home-ls-', (i, value) => `homeSaveLauncherSetting(${i}, ${value})`));
   }
   box.querySelectorAll('button,input,select').forEach(el => { el.disabled = !can; });
   end.hidden = false;
   const reset = q('home-launcher-settings-reset');
-  reset.disabled = !can || settings.fields.every(f => f.value === f.default);
+  reset.disabled = !can || !settings.fields.some(settingChanged);
 }
 
 async function homeSaveLauncherSettings(values) {
@@ -3497,7 +3529,7 @@ function homeSaveLauncherSetting(i, value) {
 function homeLauncherSettingsReset() {
   const fields = homeLauncherChosen()?.settings?.fields || [];
   const values = {};
-  fields.forEach(f => { if (f.value !== f.default) values[f.key] = null; });
+  fields.forEach(f => { if (settingChanged(f)) values[f.key] = null; });
   if (Object.keys(values).length) homeSaveLauncherSettings(values);
 }
 

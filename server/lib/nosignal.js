@@ -640,7 +640,7 @@ function readCustomDir(dir, id) {
     if (wrong) return problem(wrong);
     sources.push(src);
   }
-  entry.cautions = qmlcheck.reaches(sources.join('\n'));
+  entry.cautions = qmlcheck.reachesFiles(sources);
   return entry;
 }
 

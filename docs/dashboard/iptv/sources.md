@@ -105,7 +105,8 @@ They keep the TV's own numbers, and have a **Satellite**, **Aerial**, **Cable** 
 | :-- | :-: | :-: |
 | Channel up and down goes through all your channels | ➖ | ✅ |
 | Preview in the guide | ➖ | ✅ |
-| Subtitles and a choice of sound track | ✅ | ➖ |
+| Subtitles | ✅ | ✅ |
+| A choice of sound track | ✅ | ➖ |
 | Red button | ✅ | ➖ |
 | Your picture settings for TV channels | ✅ | ➖ |
 

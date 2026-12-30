@@ -54,6 +54,7 @@ var CEIL = {
   streamBytes: 4 * 1024,
   // A DASH channel's DRM settings (lib/iptv-drm): a licence address, its headers and PlayReady's custom data.
   dashBytes: 12 * 1024,
+  catchupBytes: 4 * 1024,
   logoBytes: 256 * 1024,
   logosTotal: 32 * MB
 };
@@ -240,9 +241,10 @@ function curlConfigQuote(s) {
 function download(url, opts, sink, cb) {
   var retried = false;
   function start() {
-    // Node 8 on webOS can abort a child before exec when started from a
-    // child's completion callback. Wait a turn, as lib/devtools does.
-    setImmediate(function () {
+    // LG's node 8.12.0 runs a fork handler that calls uv_close on handles
+    // still closing; a timer runs after libuv's closing phase, whereas
+    // setImmediate runs before it (see lib/children.js drainLaunches).
+    setTimeout(function () {
       downloadOnce(url, opts, sink, function (err, aborted) {
         if (aborted && !retried) {
           retried = true;
@@ -250,7 +252,7 @@ function download(url, opts, sink, cb) {
         }
         cb(err);
       });
-    });
+    }, 0);
   }
   start();
 }
@@ -445,13 +447,13 @@ function xtreamStreamUrl(src, id, ext) {
 /*
  * index.tsv, one live channel a line:
  *   key group name number epgId logo flags dupe shift archive bitrate codec
- * flags: h needs headers, d DRM, u not http(s), r a radio station. dupe: "2/3" where entries
+ * flags: h needs headers, d DRM, u not http(s), r a radio station, c an M3U's own catch-up. dupe: "2/3" where entries
  * share name, group and tvg-id. archive: days of past programmes the
- * provider keeps (catch-up), on Xtream and M3U. bitrate (kbps) and codec: a radio
+ * provider keeps (catch-up), on Xtream or as an M3U declares it. bitrate (kbps) and codec: a radio
  * station's, on Radio Browser.
  */
 function indexLine(e) {
-  var flags = (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : '');
+  var flags = (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : '') + (e.catchup ? 'c' : '');
   return [e.key, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
     parse.safeDerivedUrl(e.logo, !!job.allowLoopback) ? e.logo.replace(/\t/g, '') : '', flags, e.dupe || '', e.shift || '', e.archive || '', e.bitrate || '', e.codec || ''].join('\t');
 }
@@ -615,6 +617,8 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
   var dupeCount = {};
   var guides = [];
   var count = 0, dropped = 0, sawHeader = false, nextFeed = 0;
+  // A channel naming its own catch-up ends the header's for every channel that does not (lib/iptv-catchup).
+  var ownCatchup = false;
 
   function readFeed() {
     if (nextFeed >= feeds.length) return finishFeeds();
@@ -627,9 +631,11 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       var digest = parse.urlDigest(feed.identity ? feed.identity(e) : e.url);
       var hint = feed.identity ? digest : parse.entryHint(e);
       fresh.push({ digest: digest, hint: hint });
+      if (e.catchupOwn) ownCatchup = true;
       w.line([digest, hint, dupeId, ord, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
         parse.safeDerivedUrl(e.logo, !!job.allowLoopback) ? e.logo.replace(/\t/g, '') : '', (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : ''),
-        e.shift || '', e.url.replace(/[\t\n]/g, ''), e.fallback || '', e.archive || '', e.dash || ''].join('\t'));
+        e.shift || '', e.url.replace(/[\t\n]/g, ''), e.fallback || '', e.dash || '',
+        e.catchup ? e.archive : '', e.catchup || '', e.catchupOwn ? 'o' : ''].join('\t'));
       if (++count % 20000 === 0) say({ progress: { entries: count } });
     }, feed.load ? undefined : function (u) {
       if (parse.safeDerivedUrl(u, !!job.allowLoopback) && guides.length < 4 && guides.indexOf(u) === -1) guides.push(u);
@@ -676,7 +682,9 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       var total = dupeCount[p[2]];
       var e = { key: key, group: p[4], name: p[5], number: p[6], tvgId: p[7], logo: p[8],
         headers: p[9].indexOf('h') !== -1, drm: p[9].indexOf('d') !== -1, unsupported: p[9].indexOf('u') !== -1, radio: p[9].indexOf('r') !== -1, mpeg2: p[9].indexOf('2') !== -1,
-        dupe: total > 1 ? p[3] + '/' + total : '', shift: p[10], archive: p[13] };
+        dupe: total > 1 ? p[3] + '/' + total : '', shift: p[10] };
+      var withCatchup = p[15] && (p[16] === 'o' || !ownCatchup);
+      if (withCatchup) { e.archive = p[14]; e.catchup = true; }
       if (e.headers) flagged.headers++;
       if (e.drm) flagged.drm++;
       groups.add(e.group, e.radio);
@@ -684,7 +692,9 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       // The backup is private too. Put it before its channel so selection can stop at the last primary.
       if (p[12]) urls.line(key + '.fallback\t' + p[12]);
       // A DASH channel's DRM (lib/iptv-drm), private as its link is: a licence's headers can carry a token.
-      if (p[14]) urls.line(key + '.dash\t' + p[14]);
+      if (p[13]) urls.line(key + '.dash\t' + p[13]);
+      // The playlist's own catch-up (lib/iptv-catchup), private too: a template can carry a token.
+      if (withCatchup) urls.line(key + '.catchup\t' + p[15]);
       urls.line(key + '\t' + p[11]);
       keyFile.line(key + '\t' + p[0] + '\t' + p[1]);
     });
@@ -1128,6 +1138,11 @@ function selectJob(cb) {
         }
         return;
       }
+      if (/\.catchup$/.test(k) && streamsLeft[k.slice(0, -8)]) {
+        var conf = l.slice(tab + 1);
+        if (Buffer.byteLength(conf, 'utf8') < CEIL.catchupBytes) links.add(k.slice(0, -8), 'catchup', conf);
+        return;
+      }
       if (/\.dash$/.test(k) && streamsLeft[k.slice(0, -5)]) {
         var dash = l.slice(tab + 1);
         if (Buffer.byteLength(dash, 'utf8') < CEIL.dashBytes) links.add(k.slice(0, -5), 'dash', dash);
@@ -1163,6 +1178,8 @@ function selectJob(cb) {
     if (e.bitrate) channels[k].bitrate = e.bitrate;
     if (e.codec) channels[k].codec = e.codec;
     if (e.flags.indexOf('2') !== -1) channels[k].mpeg2 = true;
+    // Its archive is the playlist's own (lib/iptv-catchup): Home pauses through it.
+    if (e.archive && e.flags.indexOf('c') !== -1) channels[k].catchup = true;
   });
   (job.favs || []).forEach(logoFor);
   (job.keys || []).forEach(function (w) { logoFor(rematch[w.key] || w.key); });

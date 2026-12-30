@@ -45,7 +45,7 @@ function normalizeName(name) {
 /*
  * The remote a name the TV reports belongs to, or null. LG gives one name to
  * remotes with different buttons in different countries: the MR26GA is ivi,
- * Okko and Премьеры in Russia and Netflix, Globoplay and YouTube in Brazil
+ * Okko and Premier in Russia and Netflix, Globoplay and YouTube in Brazil
  * (#2279). Such entries list their countries (smartServiceCountryCode2, as
  * country is given), and the one for the TV's country is taken; where none
  * is, or the country is not known, the remote is not known either.

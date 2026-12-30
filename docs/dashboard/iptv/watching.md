@@ -67,6 +67,13 @@ With a USB stick, **Timeshift** can record from **Pause** (**On demand**) or fro
 
 [Supported streams and remote controls](../../development/details/tv-radio.md#timeshift)
 
+**Timeshift** and the stick are only for the recording. Two kinds of channel pause and rewind without them:
+
+* **Channels with an archive** from an M3U playlist's catch-up: **Play** carries on from the archive.
+* **Streams that keep their own past**, two minutes or more (a DVR window).
+
+On these, **Rewind** and **Fast-forward** jump 10 seconds, while **Left** still opens the channel list. With the Magic Remote, drag the dot on the band's progress bar, or click the bar, to go to that moment of the programme, and **Back to live** returns to live.
+
 ## Record
 
 In the guide, press **Yellow** on a programme and choose **Record**. For a whole series, choose **Record every episode**. A red dot marks what will be recorded.

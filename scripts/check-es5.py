@@ -264,6 +264,10 @@ def check(path):
         for pattern, why in TV_CSS_RULES:
             for m in re.finditer(pattern, css):
                 hits.append((css[:m.start()].count('\n') + 1, why))
+    if path.suffix == '.js' and (path.name == 'tvweb.js' or path.parent.name == 'lib'):
+        for ln, line in enumerate(raw.splitlines(), 1):
+            if any(ord(ch) > 0xFF for ch in line):
+                hits.append((ln, 'character > U+00FF forces V8 to store this file as 2-byte UTF-16 - use ASCII in comments or \\uXXXX in literals'))
     for ln, why in sorted(hits):
         print('%s:%d: %s' % (path, ln, why))
     print('%s: %d line%s, %d ES6 construct%s'

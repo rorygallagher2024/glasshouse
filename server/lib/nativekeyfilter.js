@@ -60,6 +60,8 @@ var passMs = DEFAULT_PASS_MS;
 
 /** @type {import('net').Server | null} */
 var server = null;
+/** @type {import('net').Server | null} */
+var pendingServer = null;
 var heldConns = [];
 var starting = false;
 var startWaiters = [];
@@ -67,12 +69,15 @@ var nonce = 0;
 var wantedCodes = [];
 var bypassed = {};
 var bypassTimers = [];
+var bypassGen = 0;
 var isActive = false;
 var generation = 0;
+var codesGen = 0;
 var chainBusy = false;
 var chainInFlightSo = '';
 var chainInFlightWaiters = [];
 var chainNextWaiters = [];
+var chainRestoreQueue = [];
 
 function defaultSockPath(dir) {
   return path.join(dir || DEFAULT_RUN_DIR, 'keys-' + process.pid + '.sock');
@@ -110,6 +115,7 @@ function cleanStaleSockets(dir) {
 }
 
 function clearBypassTimers() {
+  bypassGen++;
   bypassTimers.forEach(function (t) { clearTimeout(t); });
   bypassTimers = [];
   bypassed = {};
@@ -129,11 +135,16 @@ function stopServer() {
   });
   var srv = server;
   server = null;
+  var pend = pendingServer;
+  pendingServer = null;
   starting = false;
   var waiters = startWaiters;
   startWaiters = [];
   if (srv) {
     try { srv.close(); } catch (e) {}
+  }
+  if (pend && pend !== srv) {
+    try { pend.close(); } catch (e) {}
   }
   if (sockPath) util.unlinkQuiet(sockPath);
   waiters.forEach(function (fn) { fn(false); });
@@ -141,18 +152,22 @@ function stopServer() {
 
 function stop() {
   generation++;
+  codesGen++;
   isActive = false;
   var inFlight = chainInFlightWaiters;
   var queued = chainNextWaiters;
+  var restoreQueued = chainRestoreQueue;
   chainBusy = false;
   chainInFlightSo = '';
   chainInFlightWaiters = [];
   chainNextWaiters = [];
+  chainRestoreQueue = [];
   stopServer();
   util.unlinkQuiet(configPath);
   util.unlinkQuiet(LEGACY_CONFIG_PATH);
   inFlight.forEach(function (fn) { fn(false); });
   queued.forEach(function (w) { w.cb(false); });
+  restoreQueued.forEach(function (fn) { fn(false); });
 }
 
 /**
@@ -279,19 +294,28 @@ function handleConn(conn) {
   var overflow = false;
   var closing = false;
   var writeFailed = false;
+  var peerClosed = false;
   var heldState = null;
   try { conn.setTimeout(200, function () { conn.destroy(); }); } catch (e) {}
   conn.on('error', function () {
     writeFailed = true;
   });
   function cancelHeld(skipReleasing) {
+    if (heldState && !heldState.dispatched) {
+      heldState.cancelled = true;
+      return;
+    }
     if (heldState && heldState.dispatched && !heldState.released && !(skipReleasing && heldState.releasing) && !heldState.cancelled) {
       heldState.cancelled = true;
       onCancelFn(heldState.code, heldState);
     }
   }
-  conn.on('end', function () { cancelHeld(true); });
+  conn.on('end', function () {
+    peerClosed = true;
+    cancelHeld(true);
+  });
   conn.on('close', function () {
+    peerClosed = true;
     removeHeldConn(conn);
     cancelHeld(false);
   });
@@ -362,7 +386,7 @@ function handleConn(conn) {
       var st = heldState;
       try {
         conn.write(ACK_HOLD_BUF, function (err) {
-          if (st.dispatched || err || writeFailed || st.cancelled) return;
+          if (st.dispatched || err || writeFailed || st.cancelled || peerClosed) return;
           st.dispatched = true;
           onKeyFn(code, 0, st);
         });
@@ -396,24 +420,32 @@ function startServer(cb) {
   starting = true;
   nonce = crypto.randomBytes(4).readUInt32LE(0);
   var srv = net.createServer(handleConn);
+  pendingServer = srv;
   var settled = false;
   function settle(ok) {
     if (settled) return;
     settled = true;
+    if (pendingServer === srv) pendingServer = null;
     starting = false;
     var waiters = startWaiters;
     startWaiters = [];
     waiters.forEach(function (fn) { fn(ok); });
   }
   srv.on('error', function (err) {
+    if (pendingServer !== srv && server !== srv) return;
     if (!settled) {
       console.log('nativekeyfilter: socket error on ' + sockPath + ': ' + err.message);
-      server = null;
+      if (server === srv) server = null;
       util.unlinkQuiet(sockPath);
       settle(false);
     }
   });
   srv.on('listening', function () {
+    if (pendingServer !== srv) {
+      try { srv.close(); } catch (e) {}
+      return;
+    }
+    pendingServer = null;
     server = srv;
     try { fs.chmodSync(sockPath, parseInt('600', 8)); } catch (e) {}
     settle(true);
@@ -451,6 +483,21 @@ function ensureRuntimeSo() {
   }
 }
 
+function flushChainNext() {
+  if (chainRestoreQueue.length > 0) {
+    var restoreWaiters = chainRestoreQueue;
+    chainRestoreQueue = [];
+    runChainRestore(restoreWaiters);
+    return;
+  }
+  if (chainNextWaiters.length > 0) {
+    var next = chainNextWaiters;
+    chainNextWaiters = [];
+    var nextSo = next[next.length - 1].so;
+    runChainEnsure(nextSo, next.map(function (w) { return w.cb; }));
+  }
+}
+
 function runChainEnsure(targetSo, waiters) {
   chainBusy = true;
   chainInFlightSo = targetSo;
@@ -459,16 +506,11 @@ function runChainEnsure(targetSo, waiters) {
   function done(ok) {
     if (gen !== generation) return;
     var settled = chainInFlightWaiters;
-    var next = chainNextWaiters;
     chainBusy = false;
     chainInFlightSo = '';
     chainInFlightWaiters = [];
-    chainNextWaiters = [];
-    if (ok && wantedCodes.length > 0 && server) isActive = true;
-    if (next.length > 0) {
-      var nextSo = next[next.length - 1].so;
-      runChainEnsure(nextSo, next.map(function (w) { return w.cb; }));
-    }
+    if (ok && chainRestoreQueue.length === 0 && wantedCodes.length > 0 && server) isActive = true;
+    flushChainNext();
     settled.forEach(function (fn) { fn(ok); });
   }
   lunaFn('com.webos.service.config/getConfigs', { configNames: [CHAIN_KEY] }, function (r) {
@@ -476,7 +518,7 @@ function runChainEnsure(targetSo, waiters) {
     var list = r && r.configs && r.configs[CHAIN_KEY];
     if (!Array.isArray(list)) return done(false);
     if (list.length > 0 && isOurs(list[0]) && list[0].file === targetSo && !list.slice(1).some(isOurs)) {
-      dropOldRuntimeCopies(targetSo);
+      if (chainRestoreQueue.length === 0) dropOldRuntimeCopies(targetSo);
       return done(true);
     }
     var nextList = [{ handler: HANDLER, file: targetSo }].concat(list.filter(function (e) { return !isOurs(e); }));
@@ -485,9 +527,53 @@ function runChainEnsure(targetSo, waiters) {
     lunaFn('com.webos.service.config/setConfigs', { configs: configs }, function (w) {
       if (gen !== generation) return;
       if (!(w && w.returnValue)) return done(false);
-      dropOldRuntimeCopies(targetSo);
+      if (chainRestoreQueue.length === 0) dropOldRuntimeCopies(targetSo);
       console.log('nativekeyfilter: loaded ' + path.basename(targetSo) + ' into ' + CHAIN_KEY);
       done(true);
+    });
+  });
+}
+
+function runChainRestore(waiters) {
+  chainBusy = true;
+  chainInFlightSo = '';
+  chainInFlightWaiters = waiters;
+  var gen = generation;
+  function done(ok) {
+    if (gen !== generation) return;
+    var settled = chainInFlightWaiters;
+    chainBusy = false;
+    chainInFlightSo = '';
+    chainInFlightWaiters = [];
+    flushChainNext();
+    settled.forEach(function (fn) { fn(ok); });
+  }
+  if (!lunaFn) {
+    if (chainNextWaiters.length === 0) dropOldRuntimeCopies(null);
+    return done(false);
+  }
+  lunaFn('com.webos.service.config/getConfigs', { configNames: [CHAIN_KEY] }, function (r) {
+    if (gen !== generation) return;
+    var list = r && r.configs && r.configs[CHAIN_KEY];
+    if (!Array.isArray(list)) {
+      if (chainNextWaiters.length === 0) dropOldRuntimeCopies(null);
+      return done(false);
+    }
+    if (!inChain(list)) {
+      if (chainNextWaiters.length === 0) dropOldRuntimeCopies(null);
+      return done(true);
+    }
+    var rest = list.filter(function (e) { return !isOurs(e); });
+    var configs = {};
+    configs[CHAIN_KEY] = rest;
+    lunaFn('com.webos.service.config/setConfigs', { configs: configs }, function (w) {
+      if (gen !== generation) return;
+      var ok = !!(w && w.returnValue);
+      if (ok) {
+        if (chainNextWaiters.length === 0) dropOldRuntimeCopies(null);
+        console.log('nativekeyfilter: removed from ' + CHAIN_KEY);
+      }
+      done(ok);
     });
   });
 }
@@ -497,7 +583,7 @@ function ensureInChain(cb) {
   var runtimeSo = ensureRuntimeSo();
   if (!runtimeSo) return cb(false);
   if (chainBusy) {
-    if (runtimeSo === chainInFlightSo) chainInFlightWaiters.push(cb);
+    if (runtimeSo === chainInFlightSo && chainRestoreQueue.length === 0) chainInFlightWaiters.push(cb);
     else chainNextWaiters.push({ so: runtimeSo, cb: cb });
     return;
   }
@@ -506,26 +592,34 @@ function ensureInChain(cb) {
 
 function setCodes(codes, cb) {
   cb = cb || function () {};
+  var myCodesGen = ++codesGen;
   wantedCodes = normalCodes(codes);
   if (wantedCodes.length === 0) {
     isActive = false;
     util.unlinkQuiet(configPath);
     stopServer();
+    var staleEnsures = chainNextWaiters;
+    chainNextWaiters = [];
+    staleEnsures.forEach(function (w) { w.cb(false); });
     return cb(true);
   }
   startServer(function (ok) {
-    if (!ok) {
-      isActive = false;
-      util.unlinkQuiet(configPath);
+    if (!ok || wantedCodes.length === 0) {
+      if (myCodesGen === codesGen) {
+        isActive = false;
+        util.unlinkQuiet(configPath);
+      }
       return cb(false);
     }
     if (!writeConfig()) {
-      isActive = false;
-      stopServer();
+      if (myCodesGen === codesGen) {
+        isActive = false;
+        stopServer();
+      }
       return cb(false);
     }
     ensureInChain(function (chainOk) {
-      if (!chainOk) {
+      if (!chainOk && myCodesGen === codesGen) {
         isActive = false;
         util.unlinkQuiet(configPath);
         stopServer();
@@ -538,61 +632,59 @@ function setCodes(codes, cb) {
 function passThrough(code, injectFn, cb) {
   cb = cb || function () {};
   if (typeof injectFn !== 'function') return cb(false);
+  var myBypassGen = bypassGen;
   bypassed[code] = (bypassed[code] || 0) + 1;
   writeConfig();
   var restored = false;
   function release() {
-    if (restored) return;
+    if (restored || myBypassGen !== bypassGen) return;
     restored = true;
     if (bypassed[code] > 1) bypassed[code]--;
     else delete bypassed[code];
     writeConfig();
   }
-  var timer = setTimeout(function () {
-    var idx = bypassTimers.indexOf(timer);
+  function removeTimer(t) {
+    var idx = bypassTimers.indexOf(t);
     if (idx !== -1) bypassTimers.splice(idx, 1);
+  }
+  function armTimer() {
+    var timer = setTimeout(function () {
+      removeTimer(timer);
+      release();
+    }, passMs);
+    if (timer.unref) timer.unref();
+    bypassTimers.push(timer);
+  }
+  var fallback = setTimeout(function () {
+    removeTimer(fallback);
     release();
-  }, passMs);
-  if (timer.unref) timer.unref();
-  bypassTimers.push(timer);
+  }, Math.max(passMs * 4, 2000));
+  if (fallback.unref) fallback.unref();
+  bypassTimers.push(fallback);
   injectFn(function (ok) {
+    removeTimer(fallback);
+    clearTimeout(fallback);
+    if (!restored && myBypassGen === bypassGen) armTimer();
     cb(!!ok);
   });
 }
 
 function restore(cb) {
   cb = cb || function () {};
+  codesGen++;
   wantedCodes = [];
   isActive = false;
   util.unlinkQuiet(configPath);
   util.unlinkQuiet(LEGACY_CONFIG_PATH);
   stopServer();
-  if (!lunaFn) {
-    dropOldRuntimeCopies(null);
-    return cb(false);
+  var staleEnsures = chainNextWaiters;
+  chainNextWaiters = [];
+  staleEnsures.forEach(function (w) { w.cb(false); });
+  if (chainBusy) {
+    chainRestoreQueue.push(cb);
+    return;
   }
-  lunaFn('com.webos.service.config/getConfigs', { configNames: [CHAIN_KEY] }, function (r) {
-    var list = r && r.configs && r.configs[CHAIN_KEY];
-    if (!Array.isArray(list)) {
-      dropOldRuntimeCopies(null);
-      return cb(false);
-    }
-    if (!inChain(list)) {
-      dropOldRuntimeCopies(null);
-      return cb(true);
-    }
-    var rest = list.filter(function (e) { return !isOurs(e); });
-    var configs = {};
-    configs[CHAIN_KEY] = rest;
-    lunaFn('com.webos.service.config/setConfigs', { configs: configs }, function (w) {
-      var ok = !!(w && w.returnValue);
-      if (ok) {
-        dropOldRuntimeCopies(null);
-        console.log('nativekeyfilter: removed from ' + CHAIN_KEY);
-      }
-      cb(ok);
-    });
-  });
+  runChainRestore([cb]);
 }
 
 module.exports = {

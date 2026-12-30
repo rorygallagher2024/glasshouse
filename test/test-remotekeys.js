@@ -2699,6 +2699,38 @@ step(function (next) {
   }));
 });
 
+step(function (next) {
+  var profile = path.join(stateDir, 'oss_setting_info_stb.txt');
+  var capture = 'capture:DISPLAY:1920x1080', captured = [], watching;
+  rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosVersion: '4.4.3',
+    pairedRemote: function () { return { id: 'MR18' }; }, stbSettingsDir: stateDir,
+    watchStb: function (on) { watching = on; }, screenshots: function () { return true; },
+    takeScreenshot: function (id) { captured.push(id); } });
+  rk.setRemoteKey('stb', 'open', capture, guard(function (answer) {
+    assert.ok(answer.ok && watching);
+    assert.strictEqual(rk.stbAction(), capture);
+    rk.handleScreenshotKey(1021);
+    assert.deepEqual(captured, [], 'the button alone must not trigger capture');
+    rk.runStbAction(capture);
+    assert.deepEqual(captured, [capture]);
+    fs.writeFileSync(profile, '');
+    assert.strictEqual(rk.stbAction(), undefined);
+    rk.runStbAction(capture);
+    assert.deepEqual(captured, [capture], 'a new profile disables the mapping immediately');
+    rk.getRemoteKeys(guard(function (result) {
+      assert.ok(!result.keys.some(function (k) { return k.key === 'stb'; }));
+      rk.setRemoteKey('stb', 'open', 'netflix', guard(function (blocked) {
+        assert.strictEqual(blocked.ok, false);
+        fs.unlinkSync(profile);
+        rk.setRemoteKey('stb', 'lg', '', guard(function (reset) {
+          assert.ok(reset.ok && !watching);
+          next();
+        }));
+      }));
+    }));
+  }));
+});
+
 // A B8's MR18 (webOS 4.4.3): Text, T.Opt, Live Zoom, AD and the 123 button are
 // offered from the WebOS module, and the number keys where LG's filters handle
 // them; one that is set is taken and opens what it is set to.

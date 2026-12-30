@@ -57,6 +57,7 @@ console.log('Running test-services.js ...');
   assert.strictEqual(lines[2], '(', 'the work is in a subshell');
   assert.ok(/^\) <\/dev\/null >\/dev\/null 2>&1 &$/.test(lines[lines.length - 2]), 'run in the background');
   assert.ok(text.indexOf('systemctl stop --no-block "uploadd.service"') !== -1);
+  assert.ok(text.indexOf('killall -q "uploadd" 2>/dev/null') !== -1, 'boot hook kills uploadd outside its unit');
   console.log('  ✓ an older boot hook is rewritten at start, its work in the background');
 
   var old = new Date(2020, 0, 1);
@@ -418,13 +419,14 @@ function testKeptForHaVoice() {
   [dir, root, root + '/etc', root + '/etc/systemd', root + '/etc/systemd/system', tDir, initDir].forEach(function (d) { fs.mkdirSync(d); });
   fs.writeFileSync(root + '/etc/systemd/system/voiceinput.service', '[Unit]\n');
   fs.writeFileSync(root + '/etc/systemd/system/voiceconductor.service', '[Unit]\n');
-  var cmds = [], kept = [], procs = { voiceinput: [], voiceconductor: [] };
+  var cmds = [], woken = [], kept = [], procs = { voiceinput: [], voiceconductor: [] };
   // applyKept's settle timer is unref'd, so that alone would let node exit mid-test.
   var hold = setTimeout(function () { assert.fail('applyKept never answered'); }, 5000);
   services.init({
     stateDir: dir, initDir: initDir, stubRoot: root, transientDir: tDir,
     systemctl: '/fake/systemctl', stopWaitMs: 5, keepSettleMs: 5,
     run: function (cmd, args, cb) { cmds.push([cmd].concat(args).join(' ')); setImmediate(function () { cb(null, '', ''); }); },
+    luna: function (uri, payload, cb) { woken.push(uri); setImmediate(function () { cb({ returnValue: true }); }); },
     running: function () { return procs; },
     kill: function () {},
     kept: function () { return kept; }
@@ -443,6 +445,11 @@ function testKeptForHaVoice() {
       assert.ok(order.indexOf('start voiceconductor.service') !== -1, order);
       assert.ok(order.indexOf('start voiceconductor.service') < order.indexOf('restart voiceinput.service'), 'voiceconductor first: ' + order);
       assert.ok(order.indexOf('restart voiceinput.service') < order.indexOf('stop --no-block voiceconductor.service'), 'then stopped: ' + order);
+      assert.deepEqual(woken, [
+        'com.webos.service.voiceinput.sound/getDevices',
+        'com.webos.service.voiceinput.preprocessor/getDevices',
+        'com.webos.service.voiceinput.hidraw/getDevices'
+      ], 'kept voiceinput wakes its audio helpers');
       var hook = fs.readFileSync(path.join(initDir, '20-tvweb-services'), 'utf8');
       assert.strictEqual(hook.indexOf('"/run/systemd/transient/voiceinput.service"'), -1, 'the boot hook leaves a kept unit alone');
       assert.strictEqual(/killall -q [^\n]*"voiceinput_sound"/.test(hook), false, 'nor ends its helpers');

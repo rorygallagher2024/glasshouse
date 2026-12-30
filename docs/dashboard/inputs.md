@@ -64,7 +64,11 @@ USB shows the devices the TV recognises, their speed and how much current they c
 
 ## No Signal screen
 
-Choose what shows on an input with nothing playing. Tried on a B8 (webOS 4.4.3) and a C2 (webOS 9.2.2), and offered only on TVs where it can work.
+Open **Inputs → No Signal screen** and choose a card. **In use** marks the screen shown when the input loses its signal.
+
+![No Signal gallery with five choices and LG’s screen selected](../screenshots/no-signal-gallery.png)
+
+This option appears on supported TVs, including the B8 (webOS 4.4.3) and C2 (webOS 9.2.2).
 
 | Screen | What you see |
 | :-- | :-- |

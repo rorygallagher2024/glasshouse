@@ -147,7 +147,8 @@ function setupHomeAssistant() {
     requestDiscoveryRepublish('configuration');
   };
   onRemoteButton = function (button, code, action) {
-    console.log('remotebuttons: ' + button + ' button pressed (code ' + code + ')');
+    if (['volume_up', 'volume_down', 'mute'].indexOf(button) === -1)
+      console.log('remotebuttons: ' + button + ' button pressed (code ' + code + ')');
     if (!mqttClient || !mqttClient.connected) return;
     var payload = JSON.stringify({
       event_type: action && action !== 'press' ? button + '_' + action : button,

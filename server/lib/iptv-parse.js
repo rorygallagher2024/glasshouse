@@ -13,7 +13,18 @@
  */
 var crypto = require('crypto');
 var toBuffer = require('./util').toBuffer;
-var drm = require('./iptv-drm');
+/** @type {typeof import('./iptv-drm') | null} */
+var drmMod = null;
+function getDrm() {
+  if (!drmMod) drmMod = require('./iptv-drm');
+  return drmMod;
+}
+/** @type {typeof import('./iptv-catchup') | null} */
+var catchupMod = null;
+function getCatchup() {
+  if (!catchupMod) catchupMod = require('./iptv-catchup');
+  return catchupMod;
+}
 
 // ---------------------------------------------------------------- limits
 
@@ -71,7 +82,7 @@ LineSplitter.prototype.end = function () {
 
 function clip(s, n) {
   s = String(s || '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').replace(/^ | $/g, '');
-  return s.length > n ? s.slice(0, n - 1) + '…' : s;
+  return s.length > n ? s.slice(0, n - 1) + '\u2026' : s;
 }
 
 // Safe in a tab-separated line.
@@ -139,7 +150,7 @@ var NOT_LIVE_EXT = /\.(mp4|mkv|avi|mov|wmv|m4v)(\?|$)/i;
 
 /*
  * An M3U reader. onEntry gets { name, group, tvgId, tvgName, logo, number,
- * shift, url, headers, drm, dash, radio }; radio marks a radio station; headers and drm mark channels a <video> cannot
+ * shift, url, headers, drm, dash, catchup, archive, radio }; radio marks a radio station; headers and drm mark channels a <video> cannot
  * play (it sends no User-Agent or Referer of its own, and only DASH has a
  * licence path here). dash: a DASH channel's Kodi DRM and manifest type, as
  * JSON (lib/iptv-drm), where it has either. Films and series in the live list
@@ -154,6 +165,8 @@ function M3uReader(onEntry, onGuide) {
   // Kodi properties seen before an entry's #EXTINF, which some playlists put first.
   this.props = null;
   this.headersAhead = false;
+  // The #EXTM3U line's catch-up attributes, every channel's defaults (lib/iptv-catchup).
+  this.catchupHeader = null;
   this.onEntry = onEntry;
   this.onGuide = onGuide || function () {};
   this.lines = new LineSplitter(function (line) { self.line(line); });
@@ -166,7 +179,7 @@ M3uReader.prototype.line = function (line) {
   if (/^#EXTM3U/i.test(t)) {
     this.seenHeader = true;
     var a = parseAttrs(t.slice(7));
-    this.catchup = a.catchup || a['catchup-type'] || '';
+    this.catchupHeader = getCatchup().headerOf(a);
     var guides = [a['url-tvg'], a['x-tvg-url'], a['tvg-url']].filter(Boolean).join(',');
     if (guides) {
       var self = this;
@@ -188,12 +201,12 @@ M3uReader.prototype.line = function (line) {
       logo: p.attrs['tvg-logo'] || p.attrs.logo || '',
       number: p.attrs['tvg-chno'] || p.attrs['channel-number'] || p.attrs['tvg-num'] || '',
       shift: parseFloat(p.attrs['tvg-shift']) || 0,
-      archive: archiveDays(p.attrs, this.catchup),
       headers: !!this.headersAhead,
       drm: false,
       radio: isRadio(p.attrs),
       notRadio: isExplicitNotRadio(p.attrs),
-      props: this.props
+      props: this.props,
+      attrs: p.attrs
     };
     this.props = null;
     this.headersAhead = false;
@@ -209,7 +222,7 @@ M3uReader.prototype.line = function (line) {
   }
   if (/^#KODIPROP:/i.test(t)) {
     var to = this.pending ? (this.pending.props = this.pending.props || {}) : (this.props = this.props || {});
-    drm.addProp(to, t);
+    getDrm().addProp(to, t);
     // Any licence setting lib/iptv-drm does not read stays as before: protected, by a system this TV cannot play.
     if (/license_(key|type)|drm/i.test(t)) to.drmish = true;
     // Before #EXTINF as after it, as the DRM properties are.
@@ -240,8 +253,8 @@ M3uReader.prototype.line = function (line) {
   if (++this.count > LIMITS.entries) throw LimitError('limit-entries');
   if (!e.name) e.name = e.tvgName || 'Channel ' + (e.number || this.count);
   if (detectRadio(e)) e.radio = true;
-  if (e.radio || !FLUSSONIC_LIVE.test(url)) e.archive = 0;
   dashOf(e, url);
+  catchupOf(e, url, this.catchupHeader);
   // Only explicit, independent HTTPS HLS links. Never copy login or headers from the primary.
   if (!e.fallback || e.radio || e.headers || e.drm || e.unsupported || e.fallback === url ||
       !/\.m3u8(?:\?|$)/i.test(url) || !safeDerivedUrl(e.fallback) ||
@@ -252,6 +265,23 @@ M3uReader.prototype.line = function (line) {
 };
 
 /*
+ * A channel's catch-up from its playlist (lib/iptv-catchup): e.catchup, JSON
+ * kept as private as its link, as a template can carry the account's token;
+ * e.archive its days, for the guide; e.catchupOwn where the #EXTINF names it
+ * itself, which ends the header's for channels that do not (the worker).
+ */
+function catchupOf(e, url, header) {
+  var attrs = e.attrs || {};
+  delete e.attrs;
+  if (e.drm || e.headers || e.unsupported || e.radio) return;
+  var conf = getCatchup().fromAttrs(attrs, header, url);
+  if (!conf) return;
+  e.catchup = JSON.stringify(conf);
+  e.archive = getCatchup().daysOf(conf);
+  if (getCatchup().hasOwn(attrs)) e.catchupOwn = true;
+}
+
+/*
  * A DASH channel's DRM from its Kodi properties: e.dash, JSON for its play
  * link (lib/iptv-drm), where the TV can play it; e.drm where it cannot, as
  * for any licence setting on a stream that is not DASH (HLS, MPEG-TS). One
@@ -259,16 +289,16 @@ M3uReader.prototype.line = function (line) {
  * Kodi's inputstream.adaptive does.
  */
 function dashOf(e, url) {
-  var props = e.props, conf = props ? drm.fromProps(props) : null;
+  var props = e.props, conf = props ? getDrm().fromProps(props) : null;
   delete e.props;
-  var dash = drm.isDash(url, props);
+  var dash = getDrm().isDash(url, props);
   if (!conf) {
     if (props && props.drmish) e.drm = true;
     else if (dash && !/\.mpd(?:[?#]|$)/i.test(url)) e.dash = '{"mpd":1}';
     return;
   }
   // Widevine has no licence address in the stream, as PlayReady and ClearKey can: none set, none to ask.
-  if (conf.drm === 'unsupported' || (conf.drm === 'widevine' && !conf.license) || drm.isHls(url, props) ||
+  if (conf.drm === 'unsupported' || (conf.drm === 'widevine' && !conf.license) || getDrm().isHls(url, props) ||
       (!dash && /\.(ts|mp4|mkv|flv|aac|mp3)(?:[?#]|$)/i.test(url))) {
     e.drm = true;
     return;
@@ -417,32 +447,6 @@ function xtreamArchiveUrl(server, user, pass, streamId, startMs, minutes, utcOff
     Math.max(1, Math.ceil(minutes)) + '/' + at + '/' + streamId + '.' + (ext === 'ts' ? 'ts' : 'm3u8');
 }
 
-/*
- * Days of archive an M3U entry names: catchup-days, tvg-rec or timeshift. A
- * playlist naming another kind of catch-up than Flussonic's (its header's
- * kind, unless the entry has its own) counts as none, as its addresses differ.
- */
-function archiveDays(attrs, headerKind) {
-  var kind = attrs.catchup || attrs['catchup-type'] || headerKind || '';
-  if (kind && !/^(flussonic|flussonic-hls|fs)$/i.test(kind)) return 0;
-  return Math.max(0, parseInt(attrs['catchup-days'] || attrs['tvg-rec'] || attrs.timeshift, 10) || 0);
-}
-
-// A Flussonic server's live HLS address: /channel/index.m3u8, or its video and mono variants.
-var FLUSSONIC_LIVE = /^(https?:\/\/[^\/?#]+\/[^?#]+\/(?:index|video|mono))\.m3u8(\?[^#]*)?$/i;
-
-/*
- * A programme from a Flussonic channel's archive, from its live address:
- * index.m3u8 becomes index-START-LENGTH.m3u8, both in seconds, the start in
- * UTC. The host and the query (its token) stay as they are. null for another
- * kind of address.
- */
-function flussonicArchiveUrl(url, startMs, minutes) {
-  var m = FLUSSONIC_LIVE.exec(String(url || ''));
-  if (!m) return null;
-  return m[1] + '-' + Math.floor(startMs / 1000) + '-' + Math.max(1, Math.ceil(minutes)) * 60 + '.m3u8' + (m[2] || '');
-}
-
 // The output a <video> can take: HLS where the panel allows it.
 function xtreamExtension(formats) {
   if (!formats || !formats.length || formats.indexOf('m3u8') !== -1) return 'm3u8';
@@ -461,7 +465,7 @@ function maybeBase64(s) {
   var buf;
   try { buf = toBuffer(t, 'base64'); } catch (e) { return s; }
   var out = buf.toString('utf8');
-  if (out.indexOf('�') !== -1) return s;
+  if (out.indexOf('\ufffd') !== -1) return s;
   if (/[\u0000-\u0008\u000e-\u001f]/.test(out)) return s;
   return out;
 }
@@ -782,11 +786,11 @@ function normalise(s) {
 
 /*
  * The picture quality a provider's name claims: 'uhd', 'fhd', 'hd', 'sd', or
- * '' where it names none. Small capitals (ᴴᴰ, ᶠᴴᴰ) count as their
+ * '' where it names none. Small capitals (HD, FHD) count as their
  * letters; the best of several marks ("HD/4K") is the one taken.
  */
 var QUALITIES = ['uhd', 'fhd', 'hd', 'sd'];
-// Marks that stand beside a quality, or alone: "FHD RAW", "ᴿᴬᵂ".
+// Marks that stand beside a quality, or alone: "FHD RAW", "RAW".
 var EXTRA_MARKS = ['raw', 'hevc', 'hdr'];
 var SMALL_CAPS = { '\u1d30': 'd', '\u1d34': 'h', '\u1d37': 'k', '\u1d41': 'u', '\u1d48': 'd', '\u1da0': 'f', '\u1d4f': 'k', '\u1d58': 'u',
   '\u02b0': 'h', '\u02e2': 's', '\u2074': '4', '\u2078': '8',
@@ -1072,7 +1076,6 @@ module.exports = {
   xtreamExtension: xtreamExtension,
   xtreamUtcOffset: xtreamUtcOffset,
   xtreamArchiveUrl: xtreamArchiveUrl,
-  flussonicArchiveUrl: flussonicArchiveUrl,
   maybeBase64: maybeBase64,
   unescapeXml: unescapeXml,
   xmltvTime: xmltvTime,

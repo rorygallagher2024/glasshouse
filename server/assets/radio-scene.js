@@ -12,7 +12,8 @@
  *
  * RadioScene.start(canvas, { look: 'wireframe' or 'waveform', hidden, covered: functions }) gives { stop },
  * or null where the TV cannot draw it. Nothing is drawn or asked for while
- * hidden() is true. While covered() is, it is drawn at half size.
+ * hidden() is true. While covered() is, WebGL drawing stops at once and CSS
+ * fades the canvas out to black, keeping audio synced so it fades back in on time.
  */
 (function () {
   'use strict';
@@ -288,9 +289,6 @@
     var sound = listener(), bands = new Float32Array(BAYS), rings = new Float32Array(RINGS), past = new Float32Array(RINGS + 1);
     var seconds = 0, ringAt = 0, base = 0, level = 0, pulse = 0;
 
-    // As on the page. The canvas itself is smaller while something covers it.
-    var size = { width: canvas.width, height: canvas.height };
-
     function common(i) {
       var turn = 0.62 + seconds * 0.07;
       gl.uniform2f(spots['uTurn' + i], Math.sin(turn), Math.cos(turn));
@@ -315,7 +313,7 @@
       gl.useProgram(lines);
       common(0);
       gl.uniform1fv(spots.uRing0, rings);
-      gl.uniform2f(spots.uSize0, size.width, size.height); // lines as thick at half size
+      gl.uniform2f(spots.uSize0, canvas.width, canvas.height);
       gl.bindBuffer(gl.ARRAY_BUFFER, ends);
       gl.enableVertexAttribArray(1);
       gl.enableVertexAttribArray(2);
@@ -536,50 +534,71 @@
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE); // light on black
     gl.clearColor(0, 0, 0, 1);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT);
     for (var a = 0; a < 3; a++) gl.enableVertexAttribArray(a);
     var sound = scene.sound, frame = 0, timer = null, last = 0, stopped = false, drawn = 0;
-    // Every second refresh is let go: found too slow, or asked to be light. Frames and time counted towards the first.
+    var dimmed = !!(opts.covered && opts.covered());
+    if (dimmed) canvas.style.opacity = '0';
+    // Every second refresh is let go: found too slow. Frames and time counted towards that.
     var half = false, odd = false, counted = 0, took = 0, slow = 0;
     // The usual time between frames, and how far the movement is behind the clock.
     var step = 0, behind = 0;
     // When the next frame may be drawn: with screen120Hz (lib/fastscreen.js) the web engine asks for hundreds a second.
     var due = 0;
-    var width = canvas.width, height = canvas.height;
 
-    // Setting a canvas's size clears it, so only in a frame that is then drawn.
-    function fit() {
-      var by = opts.covered && opts.covered() ? 0.5 : 1;
-      if (canvas.width === width * by) return;
-      canvas.width = width * by;
-      canvas.height = height * by;
+    function pause(ms) {
+      last = counted = took = 0;
+      if (!opts.hidden()) sound.ask(Date.now());
+      sound.reach(Date.now() + SHOW_MS);
+      timer = setTimeout(function () { timer = null; frame = requestAnimationFrame(next); }, ms);
+    }
+    // Stop WebGL immediately so the shared WebAppMgr/GPU is free while the menu opens;
+    // CSS opacity fades the last composited canvas frame to black behind it.
+    function cover() {
+      if (stopped) return;
+      if (!dimmed) {
+        dimmed = true;
+        canvas.style.opacity = '0';
+      }
+      cancelAnimationFrame(frame);
+      frame = 0;
+      if (!timer) pause(100);
+    }
+    function onBlur() {
+      if (opts.covered && opts.covered()) cover();
+    }
+    function wake() {
+      if (stopped || frame || !timer) return;
+      if (opts.hidden() || sound.covered() || (opts.covered && opts.covered())) return;
+      clearTimeout(timer);
+      timer = null;
+      frame = requestAnimationFrame(next);
     }
     function next(now) {
       frame = 0;
       if (stopped) return;
-      if (opts.hidden() || sound.covered()) {
-        last = counted = took = 0;
-        if (!opts.hidden()) sound.ask(Date.now());
-        sound.reach(Date.now() + SHOW_MS);
-        timer = setTimeout(function () { frame = requestAnimationFrame(next); }, 300);
-        return;
-      }
-      frame = requestAnimationFrame(next);
+      if (opts.hidden() || sound.covered()) return pause(300);
+      if (opts.covered && opts.covered()) return cover();
       var clock = performance.now();
-      if (clock < due) return;
+      if (clock < due) { frame = requestAnimationFrame(next); return; }
       due = Math.max(due + 1000 / 120, clock - 4);
       odd = !odd;
-      if (odd && half) return;
+      if (odd && half) { frame = requestAnimationFrame(next); return; }
       var gone = last ? now - last : 16;
       last = now;
       if (!half) watchPace(gone);
       sound.ask(Date.now());
       sound.reach(Date.now() + SHOW_MS);
       scene.move(even(gone));
-      fit();
-      gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT);
       scene.draw();
       drawn++;
+      if (dimmed) {
+        dimmed = false;
+        canvas.style.opacity = '';
+      }
+      frame = requestAnimationFrame(next);
     }
     /*
      * The same movement for every frame. A panel at 50 Hz takes an even 50 frames
@@ -609,13 +628,17 @@
       cancelAnimationFrame(frame);
       clearTimeout(timer);
       canvas.removeEventListener('webglcontextlost', lost);
+      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('focus', wake);
       // Its memory goes back at once, not when the page is next tidied.
       var end = gl.getExtension('WEBGL_lose_context');
       if (end) end.loseContext();
     }
     canvas.addEventListener('webglcontextlost', lost);
+    window.addEventListener('blur', onBlur);
+    window.addEventListener('focus', wake);
     frame = requestAnimationFrame(next);
-    return { stop: stop, state: function () { return { drawn: drawn, heard: sound.heard(), half: half }; } };
+    return { stop: stop, state: function () { return { drawn: drawn, heard: sound.heard(), half: half, dimmed: dimmed }; } };
   }
 
   /** @type {any} */ (window).RadioScene = { start: start };

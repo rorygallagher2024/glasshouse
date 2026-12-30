@@ -44,8 +44,11 @@ waits up to 100 ms (`SYS_poll`) for a 1-byte acknowledgement:
 - `'H'` (`0x48`): press accepted for a release-tracked key (hold actions,
   Home Bar hold, Home Assistant, Screen off, Power off) — keep the socket
   open in a small `.bss` table (`KF_MAX_HELD = 8`, evicting the oldest slot if
-  full) and return `1` (`Accepted`). The matching release (`ev = 1`) is sent
-  on that same socket.
+  full) and return `1` (`Accepted`). Repeats (`ev = 2`) for an active slot with
+  the same session nonce return `1` (`Accepted`) directly without opening a new
+  socket, and the matching release (`ev = 1`) is sent on that same socket. If a
+  held key leaves `config.bin` before its release arrives, the slot is closed
+  and the event returns `2` (`NextPolicy`).
 - `'N'` (`0x4E`), timeout, EOF, error, or any other byte: fail open — close
   the socket and return `2` (`NextPolicy`) so LG's filters handle the press.
 
@@ -79,6 +82,7 @@ Needs `ziglang==0.14.1` (used by `scripts/build-ipk.py`) or `clang` with the
 ARM backend, plus Python 3:
 
 ```sh
-python3 native/keyfilter/build.py          # writes dist/libglasshouse-keys.so
+python3 native/keyfilter/build.py          # writes server/bin/libglasshouse-keys.so
+python3 native/keyfilter/build.py --check  # verify the committed library
 python3 native/keyfilter/build.py --test   # host C unit tests + ELF check
 ```

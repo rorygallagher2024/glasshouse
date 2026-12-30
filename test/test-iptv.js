@@ -179,6 +179,20 @@ var provider = http.createServer(function (req, res) {
       return '#EXTINF:-1 group-title="General",' + n + '\nhttp://s.test/q' + i + '.m3u8\n';
     }).join(''));
   }
+  // An M3U's own catch-up: the header's, ended by channels naming their own; and a playlist naming none.
+  if (u === '/catchup.m3u') {
+    res.writeHead(200);
+    return res.end('#EXTM3U catchup="shift" catchup-days="2"\n' +
+      '#EXTINF:-1 group-title="Archive",Header Only\nhttp://s.test/a.m3u8\n' +
+      '#EXTINF:-1 group-title="Archive" catchup="flussonic" catchup-days="3",Own Fluss\nhttp://s.test/b/index.m3u8?token=t1\n' +
+      '#EXTINF:-1 group-title="Archive" catchup="default" catchup-source="http://s.test/c/{utc}-{duration}.ts?tok=hidden",Templated\nhttp://s.test/c.ts\n' +
+      '#EXTINF:-1 group-title="Archive" catchup="vod",Vod Only\nhttp://s.test/d.m3u8\n' +
+      '#EXTINF:-1 group-title="Archive" catchup="default" catchup-source="http://127.0.0.1:8080/{utc}.ts",On The TV\nhttp://s.test/e.ts\n');
+  }
+  if (u === '/catchup-header.m3u') {
+    res.writeHead(200);
+    return res.end('#EXTM3U catchup="shift" catchup-days="1"\n#EXTINF:-1 group-title="Hdr",Hdr One\nhttp://s.test/h1.m3u8\n');
+  }
   // MPEG-DASH with Kodi's DRM properties, in each way Kodi has written them, one before its #EXTINF.
   if (u === '/dash.m3u') {
     res.writeHead(200);
@@ -2108,6 +2122,67 @@ step('DASH channels play with the DRM their playlist or MPD names, and DRM on HL
           });
         });
       }, 200);
+    });
+  });
+});
+
+step('an M3U\'s own catch-up gives its channels an archive, and one naming none keeps the behaviour it had', function (done) {
+  function lineupOf(url, group, cb) {
+    iptv.playlistsAction({ action: 'add', kind: 'm3u', url: base + url }, function (r) {
+      assert.equal(r.ok, true);
+      var pl = r.id;
+      wait(function () { return playlistOf(pl).ready && idle(); }, function () {
+        iptv.browse(pl, group, 0, function (b) {
+          iptv.setLineup({ action: 'add', channels: b.channels }, function (added) {
+            assert.equal(added.ok, true);
+            wait(idle, function () {
+              var byName = {};
+              iptv.lineup().channels.filter(function (c) { return c.pl === pl; }).forEach(function (c) { byName[c.name] = c; });
+              cb(pl, byName);
+            });
+          });
+        }, 200);
+      });
+    });
+  }
+  lineupOf('/catchup.m3u', 'Archive', function (pl, byName) {
+    assert.deepEqual([byName['Own Fluss'].archive, byName['Own Fluss'].catchup], [3, true]);
+    assert.deepEqual([byName.Templated.archive, byName.Templated.catchup], [2, true], 'its own source, the header\'s days');
+    assert.deepEqual([byName['Header Only'].archive, byName['Header Only'].catchup], [undefined, undefined],
+      'a channel naming its own ends the header\'s for those that do not');
+    assert.equal(byName['Vod Only'].archive, undefined, 'vod is left out');
+    assert.equal(JSON.stringify(iptv.lineup()).indexOf('hidden'), -1, 'a template stays private, as a link does');
+    var hour = 3600000, start = Date.now() - 2 * hour;
+    var onTv = [];
+    [false, true].forEach(function (allow) {
+      iptv.init({ allowLoopback: allow, relayRetryMs: [] });
+      iptv.catchupUrl(pl, byName['On The TV'].key, start, start + hour, function (stream) { onTv.push(stream && stream.url); });
+    });
+    assert.deepEqual(onTv, [null, 'http://127.0.0.1:8080/' + Math.floor(start / 1000) + '.ts'], 'an archive on the TV itself only with allowLoopback');
+    iptv.catchupUrl(pl, byName['Own Fluss'].key, start, start + hour, function (fluss) {
+      assert.deepEqual([fluss.url, fluss.format, fluss.open], ['http://s.test/b/index-' + Math.floor(start / 1000) + '-3900.m3u8?token=t1', 'hls', false],
+        'five minutes past the guide\'s end, as on Xtream');
+      iptv.catchupUrl(pl, byName.Templated.key, start, start + 4 * hour, function (tpl) {
+        var to = /\/c\/(\d+)-(\d+)\.ts\?tok=hidden$/.exec(tpl.url);
+        assert.ok(to && +to[1] === Math.floor(start / 1000), tpl.url);
+        assert.ok(Math.abs(+to[2] - 2 * 3600) <= 2, 'a programme still on ends at now');
+        assert.equal(tpl.format, 'ts');
+        iptv.catchupUrl(pl, byName['Header Only'].key, start, start + hour, function (none) {
+          assert.equal(none, null, 'no archive: none is asked for');
+          iptv.catchupUrl(pl, byName['Own Fluss'].key, Date.now() - 4 * 24 * hour, Date.now() - 4 * 24 * hour + hour, function (old) {
+            assert.equal(old, null, 'older than the archive');
+            iptv.catchupUrl(pl, byName['Own Fluss'].key, Date.now() + hour, Date.now() + 2 * hour, function (ahead) {
+              assert.equal(ahead, null, 'not yet aired');
+              lineupOf('/catchup-header.m3u', 'Hdr', function (hpl, hdr) {
+                assert.deepEqual([hdr['Hdr One'].archive, hdr['Hdr One'].catchup], [1, true], 'with no channel of its own, the header\'s for all');
+                iptv.playlistsAction({ action: 'remove', id: hpl }, function () {
+                  iptv.playlistsAction({ action: 'remove', id: pl }, function () { done(); });
+                });
+              });
+            });
+          });
+        });
+      });
     });
   });
 });

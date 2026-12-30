@@ -146,7 +146,7 @@ Deep Colour and 4:4:4 pass through can be changed only for the input on screen, 
 * **SIMPLINK (HDMI-CEC):** Enables CEC control and auto power synchronization with connected devices over HDMI.
 * **IP control:** Enables external IP control protocol support.
 * **Auto device detection:** LG's own setting. Finds devices the TV can show on its Home Dashboard and control, from set-top boxes to smart lights, plugs, and switches. To do it, the TV looks up every address on the home network, which a network-wide ad blocker such as Pi-hole records as hundreds of requests. On some TVs, webOS 11 among them, those lookups carry on with this off.
-* **Network device scans:** Glasshouse's own switch for those lookups. Off, Glasshouse replaces the scanner's program with a script that exits, and the TV cannot use it to find new devices for the Home Hub or LG's device setup. Off also stops the Magic Remote controlling a set-top box through LG's universal control. Leave it on if you use one. The preference stays off across restarts. The switch shows the saved preference, not a live verification that scanning has stopped; a C4 owner reports periodic scans with it off on webOS 10.3.1, which remains unresolved ([research](../TV-RESEARCH.md#lgs-device-scans-webos-922-c2-244)).
+* **Network device scans:** Glasshouse's own switch for those lookups. Off, Glasshouse replaces the scanner's program with a script that exits, and the TV cannot use it to find new devices for the Home Hub or LG's device setup. Off also stops the Magic Remote controlling a set-top box through LG's universal control. Leave it on if you use one. The preference stays off across restarts. The switch shows the saved preference, not a live verification that scanning has stopped; a C4 owner reports periodic scans with it off on webOS 10.3.1, which remains unresolved ([research](../tv-research/privacy-and-services.md#lgs-device-scans-webos-922-c2-244)).
 
 ## Updates and service
 
@@ -156,6 +156,7 @@ Deep Colour and 4:4:4 pass through can be changed only for the input on screen, 
 * **Stop LG's updater (experimental):** Off by default, and shown while updates are blocked. Some TVs still offer an update they already know about after starting from cold, before the block is in place ([#2506](https://github.com/rorygallagher2024/glasshouse/issues/2506)). This stops LG's updater itself, so nobody can accept one by accident. While it is on:
     * LG's own Software Update page stays on checking, and may show the version as 00.00.00.
     * The TV can't be updated from a USB stick.
+    * LG's **Settings → Sound → Bluetooth** device list may appear empty on some TVs while pairing and connecting from Glasshouse still work ([#2982](https://github.com/rorygallagher2024/glasshouse/issues/2982)).
     * The message may still appear once as the TV starts, as LG's updater can start before Glasshouse does.
 
     Switching it off, or allowing updates again, starts LG's updater again. Nothing in LG's software is changed.

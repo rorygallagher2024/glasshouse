@@ -85,6 +85,22 @@ Stop services most people don't need, such as LG's voice control, usage reports 
 
 ## Network
 
+### VPN for apps
+
+Give an app a VPN that is on whenever the app is on screen. YouTube can use one VPN and Jellyfin another. This needs [GlassTunnel VPN](https://github.com/Nougat00/GlassTunnel-VPN), a separate app for WireGuard and AmneziaWG. The section appears once it is installed.
+
+1. Press **Add .conf files**. A page of GlassTunnel VPN's opens, where you pick the files from your VPN provider or your own server. You can pick several at once.
+2. Under the profiles, choose an app and its profile. **All other apps** sets one for everything else on the TV.
+3. The TV app has the same under **Apps → VPN for apps**. **Add .conf files** shows a code there to scan with your phone.
+4. For a server at home, open GlassTunnel VPN on the TV, choose the profile's **Only these addresses** and enter the server's address, such as `192.168.50.10`, or its network, `192.168.50.0/24`. That VPN is then on for every app, without choosing one here, and the rest of the TV's traffic stays outside it. Before GlassTunnel VPN 1.2.0 this was called **Networks**, and the profile still had to be chosen for an app.
+
+??? note "Good to know about VPNs"
+
+    - One VPN for all traffic is used at a time, that of the app on screen. Anything other apps load in the background goes through it too.
+    - VPNs limited to some addresses work beside each other and beside one for all traffic, so one app can reach servers in several homes. The homes need different addresses. Each can be disconnected in GlassTunnel VPN.
+    - A VPN for all traffic stays on for five minutes after you go back to the Home screen. It goes off at once when you open an app without one. In standby every VPN is off.
+    - GlassTunnel VPN keeps the files and the keys in them. Glasshouse never sees them, and they aren't in its backup.
+
 ### DNS app configuration
 
 Give an app its own DNS server, such as a Pi-hole. Press **Change** and enter up to three addresses, or one `https://` address for DNS over HTTPS. It takes effect the next time the app starts.

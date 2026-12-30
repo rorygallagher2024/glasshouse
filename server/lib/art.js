@@ -30,8 +30,25 @@ var installer = require('./installer');
 var msg = require('./say').msg;
 var fetchMod = require('./fetch');
 var wallpapers = require('./home-wallpapers');
-var dlna = require('./dlna');
-var immich = require('./immich');
+/** @type {typeof import('./dlna') | null} */
+var dlnaMod = null;
+function getDlna() {
+  if (!dlnaMod) dlnaMod = require('./dlna');
+  return dlnaMod;
+}
+/** @type {typeof import('./immich') | null} */
+var immichMod = null;
+var immichInitOpts = null;
+function getImmich() {
+  if (!immichMod) {
+    immichMod = require('./immich');
+    immichMod.init(immichInitOpts || { stateDir: stateDir });
+  }
+  return immichMod;
+}
+function immichPresent() {
+  return !!immichMod || fs.existsSync(path.join(stateDir, 'art-immich.json'));
+}
 
 var stateDir = '/var/lib/tvweb';
 var uploadsDir, cacheDir, settingsFile, queueFile;
@@ -244,7 +261,9 @@ function init(opts) {
   watchTimer = null; watching = false;
   filling = false; lastError = ''; uploading = false; turn = 0;
   servers = {}; listings = {};
-  immich.init({ stateDir: stateDir, request: opts.immichRequest, lookup: opts.immichLookup });
+  immichInitOpts = { stateDir: stateDir, request: opts.immichRequest, lookup: opts.immichLookup };
+  if (immichMod) immichMod.init(immichInitOpts);
+  else if (fs.existsSync(path.join(stateDir, 'art-immich.json'))) getImmich();
   var raw = null;
   try { raw = JSON.parse(fs.readFileSync(settingsFile, 'utf8')); } catch (e) {}
   settings = readSettings(raw);
@@ -367,7 +386,7 @@ function status() {
     }),
     folders: settings.folders.map(function (f) { return { key: f.key, server: f.server, title: f.title }; }),
     maxFolders: MAX_FOLDERS,
-    immich: immich.status(),
+    immich: immichPresent() ? getImmich().status() : null,
     fetching: filling,
     error: lastError || undefined
   };
@@ -390,7 +409,7 @@ function save(patch, cb) {
 
 // The collections, network folders and Immich albums pictures are fetched from.
 function sources() {
-  return settings.collections.concat(settings.folders.map(function (f) { return f.key; }), immich.sources());
+  return settings.collections.concat(settings.folders.map(function (f) { return f.key; }), immichPresent() ? getImmich().sources() : []);
 }
 
 /*
@@ -439,11 +458,11 @@ function setImmich(body, cb) {
     if (r.albums) st.albums = r.albums;
     cb(st);
   }
-  if (body.connect && typeof body.connect === 'object') return immich.connect(body.connect, done);
-  if (body.list === true) return immich.list(done);
-  if (Array.isArray(body.albums)) return immich.choose(body.albums, done);
+  if (body.connect && typeof body.connect === 'object') return getImmich().connect(body.connect, done);
+  if (body.list === true) return getImmich().list(done);
+  if (Array.isArray(body.albums)) return getImmich().choose(body.albums, done);
   if (body.forget === true) {
-    return done(immich.forget() ? { ok: true } : { ok: false, error: msg('srv.immich.save', 'Immich could not be saved on the TV.') });
+    return done(getImmich().forget() ? { ok: true } : { ok: false, error: msg('srv.immich.save', 'Immich could not be saved on the TV.') });
   }
   cb({ ok: false, error: 'nothing to do' });
 }
@@ -454,7 +473,7 @@ function setImmich(body, cb) {
  */
 var servers = {};
 function findServers(cb) {
-  dlna.discover(function (err, list) {
+  getDlna().discover(function (err, list) {
     (list || []).forEach(function (sv) { servers[sv.udn] = sv; });
     cb({ ok: true, servers: (list || []).map(function (sv) { return { udn: sv.udn, name: sv.name }; }) });
   });
@@ -466,7 +485,7 @@ function findServers(cb) {
 function browseFolder(udn, id, cb) {
   var sv = servers[udn];
   if (!sv) return cb({ ok: false, error: msg('srv.art.serverGone', 'Look for media servers again: this one was not found.') });
-  dlna.browse(sv.control, id || '0', MAX_FETCH_SIDE, function (err, r) {
+  getDlna().browse(sv.control, id || '0', MAX_FETCH_SIDE, function (err, r) {
     if (err) return cb({ ok: false, error: msg('srv.art.browseFailed', 'Could not open the folder: {error}', { error: err.message }) });
     cb({ ok: true, folders: r.folders, pictures: r.pictures.length, total: r.total });
   });
@@ -600,7 +619,7 @@ function image(id) {
   return null;
 }
 
-// "Claude Monet (French, 1840–1926)" as "Claude Monet".
+// "Claude Monet (French, 1840-1926)" as "Claude Monet".
 function artistName(creators) {
   if (!Array.isArray(creators) || !creators.length) return '';
   var d = String((creators[0] && creators[0].description) || '');
@@ -797,13 +816,13 @@ function folderPictures(f, cb) {
   var l = listings[f.key];
   if (l && Date.now() - l.at < LISTING_MS) return cb(null, l.pictures);
   function list(control, again) {
-    dlna.browse(control, f.id, MAX_FETCH_SIDE, function (err, r) {
+    getDlna().browse(control, f.id, MAX_FETCH_SIDE, function (err, r) {
       if (!err) {
         listings[f.key] = { at: Date.now(), pictures: r.pictures };
         return cb(null, r.pictures);
       }
       if (!again) return cb(err);
-      dlna.discover(function (e2, found) {
+      getDlna().discover(function (e2, found) {
         var sv = (found || []).filter(function (o) { return o.udn === f.udn; })[0];
         if (!sv) return cb(err);
         servers[sv.udn] = sv;
@@ -813,7 +832,7 @@ function folderPictures(f, cb) {
       });
     });
   }
-  dlna.describe(f.location, function (err, d) {
+  getDlna().describe(f.location, function (err, d) {
     if (err || d.udn !== f.udn) return list(null, true);
     list(d.control, true);
   });
@@ -1065,13 +1084,13 @@ function pickFrom(source, cb) {
   if (c) return c.museum === 'rijks' ? pickRijks(c, cb) : pickCleveland(c, cb);
   var f = folderByKey(source);
   if (f) return pickFolder(f, cb);
-  if (immich.has(source)) return immich.pick(source, shownRank, cb);
+  if (immichPresent() && getImmich().has(source)) return getImmich().pick(source, shownRank, cb);
   cb(null, null);
 }
 
 function fetchTo(pick, part, cb) {
   if (pick.immich) {
-    return immich.fetch(pick.immich, function (err, buf) {
+    return getImmich().fetch(pick.immich, function (err, buf) {
       if (err) return cb(err);
       // The owner's own photo: for root alone.
       fs.writeFile(part, buf, { mode: 384 }, cb);
@@ -1087,7 +1106,7 @@ function fetchTo(pick, part, cb) {
       });
     })(0, null);
   }
-  dlna.fetchFile(pick.url, MAX_FETCH, function (err, buf) {
+  getDlna().fetchFile(pick.url, MAX_FETCH, function (err, buf) {
     if (err) return cb(err);
     fs.writeFile(part, buf, cb);
   });

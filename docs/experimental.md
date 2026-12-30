@@ -31,7 +31,7 @@ Takes apps such as Gallery, Music and Sports off the Home screen. Choose them on
 > [!WARNING]
 > On webOS 3 to 6, this restarts part of the TV each time you hide or show an app, and each time the TV starts from cold. On some TVs that left a black picture or no sound until the TV was restarted.
 
-webOS 7 to 9 don't need that restart, apart from a few on webOS 7. webOS 10 and later don't let these apps be hidden, so it isn't offered there. On webOS 2, apps LG lets you remove can be hidden without this switch.
+webOS 7 to 9 don't need that restart, apart from a few on webOS 7. webOS 10 doesn't let these apps be hidden, so it isn't offered there. On webOS 2, apps LG lets you remove can be hidden without this switch, and on webOS 11 built-in apps are hidden directly on their launch points without this switch or restarting the app manager.
 
 ??? note "If you lose picture or sound"
 

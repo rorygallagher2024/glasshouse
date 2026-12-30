@@ -270,7 +270,8 @@ files 600), and they stay there:
   unless it moves the source to another server, which needs the login again.
 - The play link is given only to a request from the TV itself, Glasshouse
   Home's page, which plays it; the same request from the network gets 403.
-  So are a DASH channel's licence server, licence headers and keys.
+  So are a DASH channel's licence server, licence headers and keys, and an
+  M3U's catch-up template, which can carry the account's token.
 - A licence server on the TV itself (`localhost`, `127.0.0.0/8`, `::1` and
   their other spellings) is dropped from a playlist, whatever
   `allowLoopback` says: Glasshouse Home runs on `http://127.0.0.1:8080`, so
@@ -278,6 +279,9 @@ files 600), and they stay there:
   refuses a licence request to the TV itself or its own origin, such as one
   an MPD names, and the server does not read an MPD there unless
   `allowLoopback` is on.
+- An M3U's catch-up address on the TV itself is never given to Home either,
+  unless `allowLoopback` is on. The finished address is checked, and one whose
+  host is not plain ASCII is refused, as a browser may read it as loopback.
 - Licence headers go only to the origin (scheme, host and port) of the
   licence server they were set for. The browser follows a redirect itself,
   headers and all, so a page cannot stop one; Home refuses a licence or keys

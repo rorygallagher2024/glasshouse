@@ -18,7 +18,7 @@ Open it with the remote's **Guide** button [once that is set up](index.md#on-the
 | Pointer: click, or hold | A click on a row, its channel name included, is **OK**; holding it opens the channel's menu |
 | **Blue** | Search |
 | **Red / Green** | A day back or forward |
-| **Back** | Return to the channel or close the guide |
+| **Back** | Return to where the guide was opened: the channel, app, input or Glasshouse Home. On a channel chosen from the guide, **Back** twice in a row closes both. |
 | A **previous channel** button | The channel you watched before |
 | A button set to **Programme info** | The highlighted programme's description in a window |
 
@@ -34,7 +34,7 @@ You can have up to 50 reminders. The TV doesn't ask while its screen is off.
 
 ## Catch up
 
-Some Xtream and M3U providers keep an archive, often of one to seven days. Programmes you can still watch have an amber triangle. Press **OK** on one to play it from the start.
+Some Xtream providers keep an archive, often of one to seven days, and so do M3U playlists that declare catch-up (`catchup`, `catchup-source`, `catchup-days`, as Kodi and OTT Navigator read them, or only the days on a Flussonic server). Programmes you can still watch have an amber triangle. Press **OK** on one to play it from the start.
 
 To play what is on now from its beginning, hold **OK** while watching and choose **Start over**.
 

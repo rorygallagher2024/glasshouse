@@ -29,6 +29,8 @@ The remote view check tests taps between the arrows, the centre OK button and ho
 
 The `home` group includes preloading Home and waking it after the screen saver. These checks advance the browser clock to cover several minutes of inactivity.
 
+The dashboard checks verify that refreshing the launcher gallery preserves focus and the preview image, and that the No Signal gallery marks one screen as selected.
+
 The dashboard checks cover the Settings panel preview, including the order of visible controls and the highlight when a control has keyboard focus.
 
 The Picture tests cover comparisons with LG’s defaults and the saved levels shown on profile cards. Run `node test/test-picture-reset-ui.js` and `node test/test-saved-pictures.js` to check them separately.
@@ -54,7 +56,7 @@ The Picture tests cover comparisons with LG’s defaults and the saved levels sh
 
 | Workflow | What it checks | When |
 | :-- | :-- | :-- |
-| [`checks.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml) | Code rules, types, translations, the unit tests, the package, and that older versions can update to this one | Every pull request |
+| [`checks.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml) | Code rules, types, translations, entity stability against upstream release tags, the unit tests, the package, and that older versions can update to this one | Every pull request |
 | [`dashboards.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/dashboards.yml) | Every tab and Glasshouse Home, in a real browser against a pretend TV | When the server or its pages change |
 | [`home-assistant.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/home-assistant.yml) | Every entity, with Home Assistant's own code | When the server changes, and weekly |
 | [`docs.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/docs.yml) | This site and its links | When the docs change |
@@ -67,7 +69,9 @@ The unit tests run on Node 0.10, 0.12, 8, 16, 20 and 24, as TVs come with very d
 
 The browser checks include the [Privacy overview](details/testing.md#privacy-overview) and its shortcuts with voice recognition left on, plus the ad blocker comparison under Advanced.
 
-The Server tab browser check also exercises both states of the optional fullscreen transition on a simulated TV.
+The Server tab browser check covers the debugger firewall and listener status and both states of the optional fullscreen transition on a simulated TV. It checks the compatibility report locally without opening GitHub.
+
+Run `node scripts/gen-remote-keys-doc.js --check` to verify the [remote key table](remote-keys.md), including the MR18 restriction on STB Power.
 
 The [Remote diagram check](details/testing.md#remote-diagram) checks the handset shapes and generic fallback, changes a mapping and checks the same button in the list.
 
@@ -151,27 +155,33 @@ and forwarding subtitles.
 
 ## Releases
 
-Install `ziglang==0.14.1` with pip and run `npm ci` before `python3 scripts/build-ipk.py`. The package build uses `native/tvbuild.py` to cross-compile the static ARM helper `bin/cecvolume`, and `native/keyfilter/build.py` to build the webOS 11 native key filter `bin/libglasshouse-keys.so`. To build either separately, run `python3 native/cecvolume/build.py` or `python3 native/keyfilter/build.py`. The output goes to `dist/`.
+Install `ziglang==0.14.1` with pip and run `npm ci` before `python3 scripts/build-ipk.py`. The package build uses `native/tvbuild.py` to cross-compile the static ARM helper `bin/cecvolume`. The webOS 11 key filter is built by `native/keyfilter/build.py` into `server/bin/libglasshouse-keys.so`, included by source deploys and the package. To build either separately, run `python3 native/cecvolume/build.py` or `python3 native/keyfilter/build.py`; `python3 native/keyfilter/build.py --check` verifies the committed library.
 
-`bin/homerelay` is committed in `server/bin/`, so that `deploy.sh` and updates from the dashboard include it. After a change in `native/homerelay/` or `native/tvbuild.py`, run `python3 native/homerelay/build.py` and commit the result. The build is the same on any computer, and CI fails when the committed file differs from it.
+`bin/homerelay` and `bin/libglasshouse-keys.so` are committed in `server/bin/`, so `deploy.sh`, updates from the dashboard and the package include them. After a change in `native/homerelay/` or `native/tvbuild.py`, run `python3 native/homerelay/build.py`; after a change in `native/keyfilter/`, run `python3 native/keyfilter/build.py`. Commit the results. CI fails when either committed binary differs from its source.
 
 Terser removes comments
-and extra spaces from the package's `server/lib/*.js` and escapes non-ASCII
-characters so the TV can keep the source in less memory. The build checks
-that the result is ES5. It keeps function names and leaves the version line
-in `tvweb.js` intact. To look up a stack trace from a TV, use the source maps
-for its version: `server-maps-v<version>.tar.gz` on the release, or
-`dist/server-maps/` after building the same revision. They stay off the TV.
-To try the same formatting over SSH, run
-`GLASSHOUSE_COMPACT=1 server/deploy.sh <tv-ip>` after `npm ci`. A normal
-deployment or source update puts the original files back.
+and extra spaces from the package's `tvweb.js` (keeping `TVWEB_VERSION` on
+line 1 via `format.preamble` so source maps stay aligned) and `lib/*.js`,
+escapes non-ASCII characters so the TV can keep the source in less memory, and
+compacts `assets/i18n/*.json` by replacing `"from"` strings with `"h"` hashes.
+The build checks that the result is ES5 and keeps function names. To look up a
+stack trace from a TV, use the source maps for its version:
+`server-maps-v<version>.tar.gz` on the release, or `dist/server-maps/` after
+building the same revision. They stay off the TV. Releases also attach
+`glasshouse-server-<version>.tar.gz` and `glasshouse-server-<version>.json` so
+non-Homebrew-Channel self-updates install the compacted server bundle and fall
+back to the source tarball if missing or mismatched. To try the same formatting
+over SSH, run `server/deploy.sh --compact <tv-ip>` (or
+`GLASSHOUSE_COMPACT=1 server/deploy.sh <tv-ip>`) after `npm ci`. A normal
+deployment puts the original files back.
 
 Publishing a release runs [`homebrew-channel.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/homebrew-channel.yml), which checks
 that the tag matches `TVWEB_VERSION`, verifies the release notes have a plain
 summary above `## Details`, builds the `.ipk` in a read-only job, and then in a
 separate publish job generates GitHub build provenance attestations, attaches
-the package, its source maps and the Homebrew Channel manifest to the release,
-and records the package's sha256 in the manifest.
+the package, the compacted server bundle and its manifest, its source maps and
+the Homebrew Channel manifest to the release, and records the package's sha256
+in the manifest.
 
 A release's notes open with a short summary for people using Glasshouse, one
 to three plain lines, then a `## Details` heading with the full notes and their
