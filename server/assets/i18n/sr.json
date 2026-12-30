@@ -4943,8 +4943,8 @@
     "from": "Block TV updates"
   },
   "home.hideLgDesc": {
-    "text": "LG-jev početni ekran se tada otvara samo kada izaberete LG početni ekran. TV se pokreće na Glasshouse Home ili izabranom pokretaču, pa se uređaj na HDMI ulazu više ne uključuje zajedno s njim. Držanje tastera Home ne radi ništa, a ako Glasshouse Home prestane da odgovara, ponovo se otvara. Ako se sam Glasshouse ne pokrene, LG-jev početni ekran se otvara posle dva minuta.",
-    "from": "LG’s Home then opens only when you choose LG Home. The TV starts on Glasshouse Home, or the chosen launcher, so a device on an HDMI input is no longer switched on with it. Holding Home does nothing, and if Glasshouse Home stops answering, it is opened again. If Glasshouse itself does not start, LG’s Home opens after two minutes."
+    "text": "LG-jev početni ekran se tada otvara samo kada izaberete LG početni ekran. Držanje tastera Home ne radi ništa, a ako Glasshouse Home prestane da odgovara, ponovo se otvara.",
+    "from": "LG’s Home then opens only when you choose LG Home. Holding Home does nothing, and if Glasshouse Home stops answering, it is opened again."
   },
   "home.hideUnused": {
     "text": "Sakrij ulaze na koje ništa nije povezano",

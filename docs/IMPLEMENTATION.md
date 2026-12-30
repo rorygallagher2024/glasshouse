@@ -2684,15 +2684,16 @@ held off all the same; Quick Start+ is read at server start and at each switch o
 and an unreadable value, as just after a wake, changes nothing. A C4 (webOS
 10.3.1) started on its last input with auto launch on, so where nothing is
 held the hook and the wake path read LG's value instead, with the same checks. Where the owner chooses **Hide LG's Home**
-(`hideLgHome` in `home.json`, off by default), the TV starts on the Glasshouse
-Home input (`lib/homeinput.js`), as with Start on Glasshouse Home, unless it
-starts on Glasshouse IPTV, and auto launch is held off with Quick Start+ on too
-once the TV lists that input, as bootd would otherwise open LG's Home at a cold
-start. A held Home is then ignored, and `reopenView` closes and opens a view
-that does not answer, three times at most, where `recoverView` would give LG's
-Home the place. The input's app opens the TV's Home itself after two minutes
+(`hideLgHome` in `home.json`, off by default), auto launch is held off with
+Quick Start+ on too, as such a TV still makes a cold start now and then, at
+which bootd would open LG's Home; the hook and the wake path open Glasshouse
+Home where the owner's value is on. What the TV starts on stays with
+`startOnHome` and `startOnIptv`. A held Home is then ignored, and `reopenView`
+closes and opens a view that does not answer, three times at most, where
+`recoverView` would give LG's Home the place. With Start on Glasshouse Home, the
+input's app (`lib/homeinput.js`) opens the TV's Home itself after two minutes
 without an answer from the server, for a TV where Glasshouse no longer runs.
-Releases up to 0.197.0 hid LG's Home at start by changing what it starts with:
+Releases up to 0.202.0 hid LG's Home at start by changing what it starts with:
 an empty layout in `/mnt/lg/cmn_data/manifest` on webOS 9, and a copy of
 Glasshouse Home's app in LG's system-app folder on webOS 11. Where one is
 found, `clearStartChanges` in `lib/home-takeover.js` puts LG's layout back from

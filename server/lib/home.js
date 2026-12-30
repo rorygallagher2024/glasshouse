@@ -1222,7 +1222,7 @@ function normalise(raw) {
   // null, saved, is the view's own look; none saved keeps the default.
   if (Object.prototype.hasOwnProperty.call(raw, 'colours')) d.colours = validColours(raw.colours);
   d.tileHighlight = validHexColour(raw.tileHighlight);
-  // Up to 0.197.0 a choice for the TV's start alone, hideLgHomeAtStart.
+  // Up to 0.202.0 a choice for the TV's start alone, hideLgHomeAtStart.
   var hideLg = raw.hideLgHome === undefined ? raw.hideLgHomeAtStart : raw.hideLgHome;
   if (typeof hideLg === 'boolean') d.hideLgHome = hideLg;
   if (typeof raw.keepLgAutoLaunch === 'boolean') d.keepLgAutoLaunch = raw.keepLgAutoLaunch;
@@ -4499,13 +4499,13 @@ function startOnIptvOffered() {
 }
 
 /*
- * Hide LG's Home: LG's Home opens only when chosen. The TV starts on Glasshouse
- * Home (as with Start on Glasshouse Home) unless it starts on Glasshouse IPTV,
- * holding Home does nothing, and a view that is not answering is opened again
- * (reopenView). Not offered where Glasshouse Home runs beside LG's: the TV
- * itself opens LG's there.
+ * Hide LG's Home: LG's Home opens only when chosen. Its auto launch is held off
+ * (alwaysHoldsLgAutoLaunch), holding Home does nothing, and a view that is not
+ * answering is opened again (reopenView). What the TV starts on is a choice of
+ * its own (homeInputTarget). Not offered where Glasshouse Home runs beside
+ * LG's: the TV itself opens LG's there.
  */
-function hideLgHomeOffered() { return startOnHomeOffered() && !isStandalone(); }
+function hideLgHomeOffered() { return supported().ok && !isStandalone(); }
 function lgHomeHidden() {
   var c = readConfig();
   return c.enabled === true && c.hideLgHome === true && hideLgHomeOffered();
@@ -4519,8 +4519,7 @@ function homeInputTarget() {
   if (removing) return '';
   // Both on, as before one switched the other off: Home, which it then was with Home on.
   if (c.enabled === true && c.startOnHome === true && startOnHomeOffered()) return 'home';
-  if (c.startOnIptv === true && startOnIptvOffered()) return 'iptv';
-  return lgHomeHidden() ? 'home' : '';
+  return c.startOnIptv === true && startOnIptvOffered() ? 'iptv' : '';
 }
 
 function homeInputWanted() { return homeInputTarget() !== ''; }
@@ -4529,8 +4528,6 @@ function startsOnIptv() { return homeInputTarget() === 'iptv'; }
 function syncHomeInput(cb) {
   homeInput.sync(homeInputWanted(), function (r) {
     if (!r.ok) console.error('home: the TV\'s input: ' + r.error);
-    // Held off with Quick Start+ on too, once the TV has the input to start on.
-    else if (lgHomeHidden()) syncLgAutoLaunch();
     iptvStart.synced();
     if (cb) cb(r);
   });
@@ -4687,9 +4684,9 @@ function openFromInput(cb, asked) {
   if (compositorTimer || compositorReopenTimer) return cb({ ok: true, wait: true });
   if (startsOnIptv()) return iptvStart.open(cb, asked && asked.at);
   if (isHomeInPlace()) return openNow();
-  // Hidden while the TV starts on webOS 11, Home is the copy sam started with,
-  // and nothing is mounted. One this TV refuses to open waits for the mount.
-  if (isStandalone() || takeover.startCopyRefused()) return cb({ ok: true, wait: true });
+  // At the first start after an update on webOS 11, sam may still run the copy
+  // an earlier release left (lib/home-takeover), and nothing is mounted.
+  if (isStandalone()) return cb({ ok: true, wait: true });
   takeover.runsStartCopy(function (runsCopy) {
     if (!runsCopy || bootHook.busy() || !homeInputWanted()) return cb({ ok: true, wait: true });
     openNow();
@@ -4713,17 +4710,11 @@ function setHideLgHome(body, cb) {
     c.hideLgHome = before;
     return cb({ ok: false, error: msg('srv.home.saveFailed', 'could not save the layout') });
   }
-  syncHomeInput(function (r) {
-    if (!r.ok && body.hideLgHome) {
-      readConfig().hideLgHome = false;
-      saveConfig();
-      syncHomeInput();
-      startChanged();
-      return cb({ ok: false, error: msg('srv.home.startOnHomeFailed', 'the TV would not take Glasshouse Home as an input') });
-    }
-    console.log('home: LG\'s Home ' + (body.hideLgHome ? 'hidden' : 'no longer hidden'));
+  console.log('home: LG\'s Home ' + (body.hideLgHome ? 'hidden' : 'no longer hidden'));
+  syncLgAutoLaunch(function (ok) {
     syncWakeHome();
-    syncLgAutoLaunch(function () { cb({ ok: true }); });
+    if (!ok) return cb({ ok: false, error: msg('srv.home.autoLaunchFailed', 'the TV would not change Open Home at power-on') });
+    cb({ ok: true });
   });
 }
 
@@ -4754,16 +4745,18 @@ function setHideLgHome(body, cb) {
  * LG's own value, as with Quick Start+ on.
  *
  * With Start on Glasshouse IPTV, or LG's Home hidden, it is held whatever
- * Quick Start+ and keepLgAutoLaunch say, or bootd opens Home rather than the
- * TV's last input.
+ * Quick Start+ and keepLgAutoLaunch say. bootd would open Home over IPTV, and
+ * a TV with Quick Start+ on still makes a cold start now and then, at which
+ * the Home it opens is LG's. Where the owner has Home open at power-on, the
+ * boot hook and the wake path open Glasshouse Home, as with Quick Start+ off.
  */
 function alwaysHoldsLgAutoLaunch() {
-  return startsOnIptv() || (lgHomeHidden() && homeInput.added());
+  return startsOnIptv() || lgHomeHidden();
 }
 
 function holdsLgAutoLaunch(quickStart) {
   return alwaysHoldsLgAutoLaunch() ||
-    (quickStart === 'off' && (lgHomeHidden() || !readConfig().keepLgAutoLaunch));
+    (quickStart === 'off' && !readConfig().keepLgAutoLaunch);
 }
 
 function syncLgAutoLaunch(cb) {
@@ -6582,8 +6575,7 @@ function statusNow(cb) {
         // The choice matters only with Quick Start+ off, so the dashboards offer it only then.
         keepLgAutoLaunchAvailable: quickStart === 'off' && !lgHomeHidden(),
         startOnHome: c.startOnHome === true,
-        // Hidden, the TV starts on Glasshouse Home whatever this says.
-        startOnHomeAvailable: startOnHomeOffered() && !lgHomeHidden(),
+        startOnHomeAvailable: startOnHomeOffered(),
         closeToLastInput: c.closeToLastInput === true,
         closeToLastInputAvailable: closeToLastInputOffered(),
         // webOS 2 and 3 with a Magic Remote: its Home taken before LG's ribbon (lib/homerelay).

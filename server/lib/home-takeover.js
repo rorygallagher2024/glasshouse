@@ -26,7 +26,7 @@
  * way. Until then the TV shows LG's Home for anything that opens it. Hide LG's
  * Home has the TV start on the Glasshouse Home input instead (lib/homeinput.js).
  *
- * Releases up to 0.197.0 could hide LG's Home while the TV started by changing
+ * Releases up to 0.202.0 could hide LG's Home while the TV started by changing
  * what it starts with: an empty layout in /mnt/lg/cmn_data/manifest on webOS 9,
  * and on webOS 11 a copy of this app in LG's writable system-app folder, which
  * sam starts in LG's Home's place. Both outlived Glasshouse, so a TV where it

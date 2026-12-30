@@ -47,7 +47,7 @@ One setting is for particular TVs:
 
 ??? failure "Home is blank after removing Glasshouse"
 
-    This can happen with 0.197.0 and earlier, if **Hide LG's Home while the TV starts** was on. Later versions put LG's Home back when they first start.
+    This can happen with 0.202.0 and earlier, if **Hide LG's Home while the TV starts** was on. Later versions put LG's Home back when they first start.
 
     If Glasshouse no longer runs, connect over SSH and run the command for your version.
 

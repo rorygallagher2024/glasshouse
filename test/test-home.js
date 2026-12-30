@@ -4836,7 +4836,7 @@ step('webOS 10 is offered without the setting, with LG\'s Flutter Home stopped a
   home.status(function (st0) {
   assert.strictEqual(st0.supported.ok, true, 'tried there, on a G5');
   assert.strictEqual(st0.supported.experimental, true);
-  start({ hideLgHome: true }, { webosVersion: '10.3.1', homeInputApp: homeInputApp });
+  start({ hideLgHome: true }, { webosVersion: '10.3.1' });
   tv.nudgeIgnored = true;
   // LG's Home as a C2 (webOS 10.3.1) runs it: the Flutter runner given its id.
   lgRunning(false);
@@ -4913,14 +4913,14 @@ step('an upgrade sam refuses restores LG\'s Home and reports failure', function 
   });
 });
 
-// The Home input's app, which Hide LG's Home has the TV start on.
+// The Home input's app, which Start on Glasshouse Home has the TV start on.
 function homeInputApp(action, cb) {
   if (action === 'status') return cb({ ok: true, supported: true, installed: tv.inputAppInstalled === true });
   tv.inputAppInstalled = action !== 'remove';
   cb({ ok: true });
 }
 
-// LG's Home hidden at start as releases up to 0.197.0 did it on webOS 9: an
+// LG's Home hidden at start as releases up to 0.202.0 did it on webOS 9: an
 // empty layout, with LG's own kept aside.
 function oldBlankLayout() {
   var kept = path.join(dir, 'home-takeover-lg-layout');
@@ -4956,26 +4956,29 @@ step('an empty layout an earlier release hid LG\'s Home with is undone, and LG\'
   });
 });
 
-step('Hide LG\'s Home: the TV starts on the Home input, with LG\'s auto launch held off also with Quick Start+ on', function (done) {
+step('Hide LG\'s Home holds LG\'s auto launch off, also with Quick Start+ on, and leaves what the TV starts on alone', function (done) {
   start(null, { homeInputApp: homeInputApp });
   tv.settings.homeAutoLaunch = 'on';
   tv.settings.quickStartMode = 'on';
   home.enable(function (r) {
     assert.ok(r.ok, r.error);
+    assert.strictEqual(tv.settings.homeAutoLaunch, 'on', 'left on with Quick Start+ on');
+    var lastInput = copy(tv.lastInput || null);
     home.setHideLgHome({ hideLgHome: true }, function (h) {
       assert.ok(h.ok, h.error);
-      assert.strictEqual(tv.lastInput.lastSourceAppId, 'com.tvweb.homeinput', 'the TV starts on the Home input');
-      assert.strictEqual(tv.settings.homeAutoLaunch, 'off', 'and does not open LG\'s Home');
+      assert.strictEqual(tv.settings.homeAutoLaunch, 'off', 'the TV does not open LG\'s Home');
+      assert.ok(!tv.homeInput, 'and gets no input to start on');
+      assert.deepEqual(tv.lastInput || null, lastInput, 'its last input stands');
       assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')).hideLgHome, true, 'saved');
       home.status(function (st) {
         assert.strictEqual(st.hideLgHome, true);
+        assert.strictEqual(st.startOnHome, false);
         assert.strictEqual(st.homeAutoLaunch, true, 'the owner\'s own choice still shows');
-        assert.strictEqual(st.startOnHomeAvailable, false, 'the choices it includes are not offered');
+        assert.strictEqual(st.startOnHomeAvailable, true, 'Start on Glasshouse Home stays a choice of its own');
         assert.strictEqual(st.keepLgAutoLaunchAvailable, false);
         home.setHideLgHome({ hideLgHome: false }, function (off) {
           assert.ok(off.ok, off.error);
-          assert.strictEqual(tv.homeInput, null, 'the input is taken away');
-          assert.strictEqual(tv.settings.homeAutoLaunch, 'on', 'and the owner\'s value is back');
+          assert.strictEqual(tv.settings.homeAutoLaunch, 'on', 'the owner\'s value is back');
           home.setHideLgHome({}, function (bad) {
             assert.strictEqual(bad.ok, false);
             home.disable(function () { done(); });
@@ -4986,7 +4989,7 @@ step('Hide LG\'s Home: the TV starts on the Home input, with LG\'s auto launch h
   });
 });
 
-step('Hide LG\'s Home with Start on Glasshouse IPTV: the TV starts on IPTV, and on Glasshouse Home once that is off', function (done) {
+step('Hide LG\'s Home with Start on Glasshouse Home or IPTV: each is switched without the other', function (done) {
   start({ enabled: true, startOnIptv: true, hideLgHome: true }, { homeInputApp: homeInputApp, iptvApp: homeInputApp });
   tv.settings.homeAutoLaunch = 'on';
   tv.settings.quickStartMode = 'on';
@@ -4996,23 +4999,60 @@ step('Hide LG\'s Home with Start on Glasshouse IPTV: the TV starts on IPTV, and 
       assert.strictEqual(tv.settings.homeAutoLaunch, 'off', 'with LG\'s Home not opened');
       home.setStartOnIptv({ startOnIptv: false }, function (off) {
         assert.ok(off.ok, off.error);
-        assert.ok(tv.homeInput, 'the input stays');
-        assert.strictEqual(tv.lastInput.lastSourceAppId, 'com.tvweb.homeinput', 'for Glasshouse Home');
+        assert.ok(!tv.homeInput, 'the TV starts on its last input again');
         assert.strictEqual(tv.settings.homeAutoLaunch, 'off', 'and LG\'s Home is still not opened');
-        home.disable(function () { done(); });
+        home.setStartOnHome({ startOnHome: true }, function (on) {
+          assert.ok(on.ok, on.error);
+          assert.strictEqual(tv.lastInput.lastSourceAppId, 'com.tvweb.homeinput', 'it starts on Glasshouse Home');
+          home.setHideLgHome({ hideLgHome: false }, function (shown) {
+            assert.ok(shown.ok, shown.error);
+            assert.ok(tv.homeInput, 'and still does with LG\'s Home no longer hidden');
+            home.disable(function () { done(); });
+          });
+        });
       });
     });
   });
 });
 
-step('Hide LG\'s Home is refused where the TV will not take the Home input, and where LG\'s runs beside it', function (done) {
-  start(null, { homeInputApp: function (action, cb) { cb({ ok: false }); } });
+step('Hide LG\'s Home: after a wake with Quick Start+ on, Glasshouse Home opens over the last input only where the owner has Home open at power-on', function (done) {
+  function wake(autoLaunch, launched, then) {
+    start(null, { wakeSettleMs: 20 });
+    tv.settings.homeAutoLaunch = autoLaunch;
+    tv.settings.quickStartMode = 'on';
+    tv.powerOnReason = 'remoteKey';
+    home.enable(function (r) {
+      assert.ok(r.ok, r.error);
+      home.setHideLgHome({ hideLgHome: true }, function (h) {
+        assert.ok(h.ok, h.error);
+        assert.strictEqual(tv.settings.homeAutoLaunch, 'off');
+        foreground('com.webos.app.hdmi1');
+        powerState('Active');
+        powerState('Active Standby');
+        tv.launched = [];
+        powerState('Active');
+        wait(200, function () {
+          assert.deepEqual(tv.launched, launched, 'auto launch ' + autoLaunch);
+          home.disable(function () { then(); });
+        });
+      });
+    });
+  }
+  wake('on', [LG_HOME], function () { wake('off', [], done); });
+});
+
+step('Hide LG\'s Home needs no input app, and is refused where LG\'s runs beside Glasshouse Home', function (done) {
+  start(null);
+  tv.settings.homeAutoLaunch = 'on';
   home.enable(function (r) {
     assert.ok(r.ok, r.error);
-    home.setHideLgHome({ hideLgHome: true }, function (refused) {
-      assert.strictEqual(refused.ok, false);
-      home.status(function (st) {
-        assert.strictEqual(st.hideLgHome, false, 'and left off');
+    home.setHideLgHome({ hideLgHome: true }, function (hidden) {
+      assert.ok(hidden.ok, hidden.error);
+      tv.settingsWriteFails = true;
+      tv.settings.homeAutoLaunch = 'on';
+      home.setHideLgHome({ hideLgHome: true }, function (failed) {
+        assert.strictEqual(failed.ok, false, 'an auto launch the TV will not change is reported');
+        tv.settingsWriteFails = false;
         home.disable(function () {
           start(null, { webosVersion: '5.5.0', homeInputApp: homeInputApp, allowExperimental: function () { return true; } });
           home.setHideLgHome({ hideLgHome: true }, function (standalone) {
@@ -5026,7 +5066,7 @@ step('Hide LG\'s Home is refused where the TV will not take the Home input, and 
 });
 
 /*
- * webOS 11: releases up to 0.197.0 put a copy of Glasshouse Home's app in LG's
+ * webOS 11: releases up to 0.202.0 put a copy of Glasshouse Home's app in LG's
  * system-app folder, which sam started as Home. With it running, sam calls
  * Home no system app and refuses a block and release (a G4, webOS 11.2).
  */
@@ -5063,13 +5103,10 @@ step('webOS 11: a copy an earlier release had sam start as Home is retired, and 
   });
 });
 
-step('webOS 11: the input the TV starts on opens Home where sam runs the start copy, with nothing mounted', function (done) {
-  var sysApps = path.join(dir, 'system-apps');
-  var copyDir = path.join(sysApps, LG_HOME);
-  var refusedFile = path.join(dir, 'home-start-copy-refused');
+step('webOS 11: the input the TV starts on opens Home where sam runs an earlier release\'s start copy, with nothing mounted', function (done) {
+  var copyDir = path.join(dir, 'system-apps', LG_HOME);
   var inputApp = function (action, cb) { cb({ ok: true, supported: true, installed: true }); };
-  start({ hideLgHomeAtStart: true }, { webosVersion: '11.2.0', homeInputApp: inputApp, lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group') });
-  if (!fs.existsSync(sysApps)) fs.mkdirSync(sysApps);
+  start({ hideLgHomeAtStart: true }, { webosVersion: '11.2.0', homeInputApp: inputApp, lgSysAppDir: copyDir });
   home.enable(function (r) {
     assert.ok(r.ok, r.error);
     home.setStartOnHome({ startOnHome: true }, function (s) {
@@ -5078,8 +5115,9 @@ step('webOS 11: the input the TV starts on opens Home where sam runs the start c
       home.stop();
       fs.unlinkSync(appDir);
       fs.symlinkSync(lgFiles, appDir);
+      oldStartCopy(copyDir);
       tv.samType = 'web';
-      tv.samCategory = JSON.parse(fs.readFileSync(path.join(copyDir, 'appinfo.json'), 'utf8')).appCategory;
+      tv.samCategory = ['home'];
       tv.samFolder = copyDir;
       lgRunning(false);
       home.init(lastInit);
@@ -5094,15 +5132,8 @@ step('webOS 11: the input the TV starts on opens Home where sam runs the start c
           tv.launched = [];
           home.openFromInput(function (lg) {
             assert.deepEqual(lg, { ok: true, wait: true });
-            // Nor a copy this TV refuses to open (#2242).
-            tv.samFolder = copyDir;
-            fs.writeFileSync(refusedFile, '11.2.0\n');
-            home.openFromInput(function (refused) {
-              assert.deepEqual(refused, { ok: true, wait: true });
-              assert.deepEqual(tv.launched, []);
-              fs.unlinkSync(refusedFile);
-              done();
-            });
+            assert.deepEqual(tv.launched, []);
+            done();
           });
         });
       });
@@ -5315,7 +5346,7 @@ step('switching on is refused where it cannot run, changing nothing', function (
 });
 
 step('the LG Home tile gives LG\'s Home its place until something else is in front, also with it hidden', function (done) {
-  start({ enabled: true, hideLgHome: true }, { homeInputApp: homeInputApp });
+  start({ enabled: true, hideLgHome: true });
   home.start(function () {
     assert.ok(taken(), 'taken at start');
     foreground(LG_HOME);
@@ -5648,7 +5679,7 @@ step('with WebAppMgr running, a short Home press that brings no heartbeat gives 
 });
 
 step('with LG\'s Home hidden, a view that does not answer is opened again three times, and LG\'s Home never', function (done) {
-  start({ enabled: true, hideLgHome: true }, { homeInputApp: homeInputApp, systemctl: '/bin/systemctl', beatGraceMs: 1000, firstBeatGraceMs: 1000, slowOpenMs: 1000 });
+  start({ enabled: true, hideLgHome: true }, { systemctl: '/bin/systemctl', beatGraceMs: 1000, firstBeatGraceMs: 1000, slowOpenMs: 1000 });
   home.start(function () {
     foreground(LG_HOME);
     tv.windows = [HOME_CARD];
@@ -5671,7 +5702,7 @@ step('with LG\'s Home hidden, a view that does not answer is opened again three 
 });
 
 step('with LG\'s Home hidden and WebAppMgr stopped, WebAppMgr is started and the view opened again', function (done) {
-  start({ enabled: true, hideLgHome: true }, { homeInputApp: homeInputApp, systemctl: '/bin/systemctl' });
+  start({ enabled: true, hideLgHome: true }, { systemctl: '/bin/systemctl' });
   wamRunning(false);
   home.start(function () {
     foreground(LG_HOME);
@@ -5688,7 +5719,8 @@ step('with LG\'s Home hidden and WebAppMgr stopped, WebAppMgr is started and the
 });
 
 step('Hide LG\'s Home: a held Home and the page\'s escape leave LG\'s Home closed, and its tile opens it', function (done) {
-  start(null, { homeInputApp: homeInputApp, holdMs: 40 });
+  start(null, { holdMs: 40 });
+  tv.settings.homeAutoLaunch = 'on';
   home.enable(function (r) {
     assert.ok(r.ok, r.error);
     home.setHideLgHome({ hideLgHome: true }, function (saved) {

@@ -457,7 +457,7 @@ if [ "$home_on" -eq 1 ]; then
   start_server
 fi
 
-# On webOS 11, a release up to 0.197.0 may have left a copy of Glasshouse Home's
+# On webOS 11, a release up to 0.202.0 may have left a copy of Glasshouse Home's
 # app in LG's system-app folder, which sam starts in LG's Home's place until the
 # server has retired it (lib/home-takeover.js): nothing to mount, and sam would
 # refuse the reread.

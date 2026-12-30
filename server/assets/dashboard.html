@@ -1498,7 +1498,7 @@ function glasshouseHomeRows(d) {
   }
   if (d.enabled && d.supported.ok && d.hideLgHomeAvailable === true) {
     r.push(homeSwitchRow(d, 'hideLgHome', t('home.hideLg', 'Hide LG’s Home'),
-      t('home.hideLgDesc', 'LG’s Home then opens only when you choose LG Home. The TV starts on Glasshouse Home, or the chosen launcher, so a device on an HDMI input is no longer switched on with it. Holding Home does nothing, and if Glasshouse Home stops answering, it is opened again. If Glasshouse itself does not start, LG’s Home opens after two minutes.'), 'homeHideLg', d.hideLgHome === true));
+      t('home.hideLgDesc', 'LG’s Home then opens only when you choose LG Home. Holding Home does nothing, and if Glasshouse Home stops answering, it is opened again.'), 'homeHideLg', d.hideLgHome === true));
   }
   if (d.enabled && d.supported.ok && d.keepLgAutoLaunchAvailable === true) {
     r.push({ label: t('home.letLgHome', 'Let LG’s Home open at power-on'),
