@@ -6833,7 +6833,7 @@ step('the Home Assistant bar is told of Smooth scrolling, on unless switched off
   });
 });
 
-step('Animations are offered from webOS 11, and off as they come', function (done) {
+step('Animations are offered where they are smooth, and off as they come', function (done) {
   start({ animateOverlays: true });
   assert.strictEqual(home.layout().animateOverlays, null, 'not offered on webOS 9');
   assert.strictEqual(home.animateOverlays(), false, 'nor run there, whatever the file says');
