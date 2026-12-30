@@ -73,6 +73,8 @@ The Server tab browser check covers the debugger firewall and listener status an
 
 Run `node scripts/gen-remote-keys-doc.js --check` to verify the [remote key table](remote-keys.md), including the MR18 restriction on STB Power.
 
+The Home IPTV browser check covers the programme guide at all three text sizes in both layouts.
+
 The [Remote diagram check](details/testing.md#remote-diagram) checks the handset shapes and generic fallback, changes a mapping and checks the same button in the list.
 
 ## Writing a test

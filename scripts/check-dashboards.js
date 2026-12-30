@@ -7659,14 +7659,14 @@ async function visitHomeInternetTv(browser, base, problems) {
   let combinedEpisode = false;
   const leases = [], streams = [], outputs = {}, looks = [];
   let refuseOutput = false, holdOutput = false, finishOutput = null;
-  let guidePreview = 'home', guideView = 'compact';
+  let guidePreview = 'home', guideView = 'compact', guideTextSize = 'standard';
   let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, menuOverlay = 'appearance', transparent = false, iptvOpenLast = false, iptvBackPrevious = false, clockPosition = 'left', animateOverlays = null;
   await page.route('**/api/home/**', route => {
     const url = new URL(route.request().url());
     const reply = body => route.fulfill({ json: body });
     if (url.pathname.endsWith('/catalogue')) return reply({ ok: true, layoutVersion: 1,
       layout: { search: !favourites, rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
-        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, animateOverlays, radioScreen: !tv[0].radio ? 'nowPlaying' : guideView === 'detailed' ? 'waveform' : 'wireframe', guideOverlay, menuOverlay, inputBarTransparent: transparent, surfaceTone: 'blue-grey', iptvOpenLast, iptvBackPrevious, guideView, guidePreview, previewSize: 'large', picture: true },
+        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, animateOverlays, radioScreen: !tv[0].radio ? 'nowPlaying' : guideView === 'detailed' ? 'waveform' : 'wireframe', guideOverlay, menuOverlay, inputBarTransparent: transparent, surfaceTone: 'blue-grey', iptvOpenLast, iptvBackPrevious, guideView, guideTextSize, guidePreview, previewSize: 'large', picture: true },
       apps: [], devices: [], channels: [], iptv: favourites ? tv : [], iptvStatus: { count: favourites ? 2 : 0, lineup: 2, lineupRevision: 1, label: 'Home IPTV' },
       sources: { channels: 0, iptv: true }, order: { app: ['lg-home'], dev: [], ch: [], iptv: favourites ? ['p1:x1', 'p1:x2'] : [] } });
     if (url.pathname.endsWith('/search')) return reply({ ok: true, results: [] });
@@ -7742,6 +7742,39 @@ async function visitHomeInternetTv(browser, base, problems) {
     return ['left', 'top', 'width', 'height'].every(k => Math.abs(a[k] - b[k]) < 2);
   });
   try {
+    // Page through more than two screens of listings, with the preview off.
+    livePreview = false;
+    for (let n = 3; n <= 24; n++) tv.push({ id: 'p1:x' + n, pl: 'p1', key: 'x' + n, name: 'News ' + n, number: String(n) });
+    for (const [size, font, ticks, compact, detailed] of [
+      ['standard', 21, 5, 9, 8], ['large', 25, 4, 8, 7], ['extraLarge', 29, 3, 7, 6]
+    ]) {
+      guideTextSize = size;
+      for (guideView of ['compact', 'detailed']) {
+        const shown = guideView === 'compact' ? compact : detailed;
+        await page.goto(base + '/assets/home.html');
+        await page.waitForSelector('.row[data-key="iptv"] .tile.focus');
+        await key(457);
+        await page.waitForSelector('#guide .gc.live b');
+        const fits = await page.evaluate(({ font, ticks, shown }) => {
+          const rect = sel => document.querySelector(sel).getBoundingClientRect();
+          return document.querySelectorAll('#gTimes span').length === ticks &&
+            document.querySelectorAll('#gBody .gr').length === shown &&
+            getComputedStyle(document.querySelector('.gc.live b')).fontSize === font + 'px' &&
+            rect('.gr:last-child').bottom <= rect('#gBody').bottom &&
+            rect('.gc.live i').bottom <= rect('.gc.live').bottom &&
+            Math.abs(rect('#gTimes').left - rect('.gr .lane').left) < 1;
+        }, { font, ticks, shown });
+        if (!fits) fail('guide grid does not fit at ' + size + ' in ' + guideView);
+        await key(34);
+        await page.waitForSelector('#gBody .gr.focus[data-g="' + shown + '"]');
+        await key(33);
+        await page.waitForSelector('#gBody .gr.focus[data-g="0"]');
+      }
+    }
+    tv.length = 2;
+    guideTextSize = 'standard';
+    guideView = 'compact';
+    livePreview = true;
     await page.goto(base + '/assets/home.html');
     await page.waitForSelector('.row[data-key="iptv"] .tile');
     const names = await page.locator('.row[data-key="iptv"] .tile .nm').allTextContents();

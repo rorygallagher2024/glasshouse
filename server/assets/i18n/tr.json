@@ -36,6 +36,8 @@
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "Glasshouse Home ayarını kullan"},
  "home.tv.compact": {"from": "Compact", "text": "Kompakt"},
  "home.tv.detailed": {"from": "Detailed", "text": "Ayrıntılı"},
+ "home.tv.guideTextSize": {"from": "Guide text size", "text": "Rehber metin boyutu"},
+ "home.tv.guideStandard": {"from": "Standard", "text": "Standart"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Rehber düzeni"},
  "home.tv.guidePreview": {"from": "Guide live preview", "text": "Rehberde canlı önizleme"},
  "home.tv.backPrevious": {"from": "Back goes to the previous channel", "text": "Geri tuşu önceki kanala geçer"},

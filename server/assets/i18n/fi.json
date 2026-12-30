@@ -36,6 +36,8 @@
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "Kuten Glasshouse Homessa"},
  "home.tv.compact": {"from": "Compact", "text": "Tiivis"},
  "home.tv.detailed": {"from": "Detailed", "text": "Yksityiskohtainen"},
+ "home.tv.guideTextSize": {"from": "Guide text size", "text": "Ohjelmaoppaan tekstikoko"},
+ "home.tv.guideStandard": {"from": "Standard", "text": "Vakio"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Ohjelmaoppaan asettelu"},
  "home.tv.guidePreview": {"from": "Guide live preview", "text": "Suora esikatselu ohjelmaoppaassa"},
  "home.tv.backPrevious": {"from": "Back goes to the previous channel", "text": "Takaisin vaihtaa edelliselle kanavalle"},

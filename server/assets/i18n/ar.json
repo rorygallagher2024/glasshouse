@@ -36,6 +36,8 @@
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "اتباع Glasshouse Home"},
  "home.tv.compact": {"from": "Compact", "text": "مضغوط"},
  "home.tv.detailed": {"from": "Detailed", "text": "مفصّل"},
+ "home.tv.guideTextSize": {"from": "Guide text size", "text": "حجم نص دليل البرامج"},
+ "home.tv.guideStandard": {"from": "Standard", "text": "قياسي"},
  "home.tv.guideView": {"from": "Guide layout", "text": "تخطيط الدليل"},
  "home.tv.guidePreview": {"from": "Guide live preview", "text": "المعاينة المباشرة في الدليل"},
  "home.tv.backPrevious": {"from": "Back goes to the previous channel", "text": "زر الرجوع ينتقل إلى القناة السابقة"},

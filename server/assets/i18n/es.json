@@ -36,6 +36,8 @@
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "Usar los ajustes de Glasshouse Home"},
  "home.tv.compact": {"from": "Compact", "text": "Compacta"},
  "home.tv.detailed": {"from": "Detailed", "text": "Detallada"},
+ "home.tv.guideTextSize": {"from": "Guide text size", "text": "Tamaño del texto de la guía"},
+ "home.tv.guideStandard": {"from": "Standard", "text": "Estándar"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Diseño de la guía"},
  "home.tv.guidePreview": {"from": "Guide live preview", "text": "Vista previa en directo en la guía"},
  "home.tv.backPrevious": {"from": "Back goes to the previous channel", "text": "Atrás va al canal anterior"},

@@ -36,6 +36,8 @@
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "Как в Glasshouse Home"},
  "home.tv.compact": {"from": "Compact", "text": "Компактный"},
  "home.tv.detailed": {"from": "Detailed", "text": "Подробный"},
+ "home.tv.guideTextSize": {"from": "Guide text size", "text": "Размер текста в телепрограмме"},
+ "home.tv.guideStandard": {"from": "Standard", "text": "Стандартный"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Вид телегида"},
  "home.tv.guidePreview": {"from": "Guide live preview", "text": "Прямой эфир в телегиде"},
  "home.tv.backPrevious": {"from": "Back goes to the previous channel", "text": "«Назад» включает предыдущий канал"},
