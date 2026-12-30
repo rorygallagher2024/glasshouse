@@ -8333,6 +8333,85 @@ async function visitGuideOpeningTab(browser, base, problems) {
   await page.close();
 }
 
+/*
+ * The guide left again: Back and the Guide button go to the input it was
+ * opened over, and from a guide opened over Home to the tile chosen before.
+ */
+async function visitGuideLeft(browser, base, problems) {
+  const fail = m => problems.push('leaving the guide: ' + m);
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => fail(e.message));
+  await page.addInitScript(() => { HTMLMediaElement.prototype.load = HTMLMediaElement.prototype.pause = function () {}; });
+  let answer = () => {};
+  const own = [1, 2, 3].map(n => ({ id: 'p1:x' + n, pl: 'p1', key: 'x' + n, sid: 's0000000a', number: String(n), name: 'Harbour ' + n, group: 'News', fav: true }));
+  const layout = { rows: ['app', 'dev', 'iptv'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
+    channels: [], hintSeen: true, searchHintSeen: true, livePreview: false };
+  const opens = [];
+  page.on('request', r => { if (/\/api\/home\/open$/.test(r.url())) opens.push(r.postDataJSON()); });
+  await page.route('**/api/iptv/**', r => r.fulfill({ json: /\/lineup/.test(r.request().url())
+    ? { ok: true, revision: 1, channels: own, favourites: own.map(c => c.id), lists: [], max: 4000, maxFavourites: 60,
+      sections: [{ id: 's0000000a', kind: 'picks', pl: 'p1', name: '', start: 1, end: 3, count: 3, state: 'ready' }] }
+    : /\/schedule/.test(r.request().url()) ? [] : { ok: true, guide: {}, reminders: [], recordings: [], series: [], events: [] } }));
+  await page.route('**/api/home/**', r => r.fulfill({ json: !/\/catalogue/.test(r.request().url()) ? { ok: true, build: 'tv', layoutVersion: 1, kind: null }
+    : { ok: true, rev: 'a' + layout.livePreview, layoutVersion: 1, layout, apps: [{ id: 'app0', title: 'App 0' }], channels: [], iptv: own,
+      devices: [1, 2].map(n => ({ id: 'hdmi' + n, name: 'Console ' + n, input: 'hdmi' + n, port: n })),
+      iptvStatus: { count: 3, lineup: 3, lineupRevision: 1 }, sources: { apps: true, devices: true, channels: 1, iptv: true },
+      order: { app: ['app0'], dev: ['hdmi1', 'hdmi2'], ch: [], iptv: own.map(c => c.id) } } }));
+  const focused = () => page.evaluate(() => (document.querySelector('.tile.focus .nm') || {}).textContent || '');
+  const press = keyCode => page.evaluate(keyCode => {
+    for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { keyCode, bubbles: true }));
+  }, keyCode);
+  let presses = 0;
+  const guideButton = from => page.evaluate(params => {
+    window.PalmSystem = Object.assign(window.PalmSystem || {}, { launchParams: JSON.stringify(params) });
+    document.dispatchEvent(new Event('webOSRelaunch'));
+  }, { glasshouse: 'guide', press: String(++presses), from });
+  // Opened, and on another channel than the one it opened on.
+  const browsed = async from => {
+    await guideButton(from);
+    await page.waitForSelector('#stage.guiding #gBody .gr.focus[data-g="0"]', { timeout: 4000 });
+    await press(40);
+    await page.waitForSelector('#gBody .gr.focus[data-g="1"]', { timeout: 4000 });
+  };
+  const left = () => page.waitForSelector('#stage:not(.guiding)', { timeout: 4000 });
+  try {
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('.row[data-key="iptv"] .tile');
+    await press(40);
+    await press(39);
+    if (await focused() !== 'Console 2') fail('Down and Right chose "' + await focused() + '"');
+    for (const [name, leave] of [['Back', () => press(461)], ['the Guide button', () => guideButton()]]) {
+      await browsed();
+      await leave();
+      await left();
+      if (!await waitUntil(page, async () => await focused() === 'Console 2')) fail(name + ' went to "' + await focused() + '", not the tile chosen before');
+      if (opens.length) fail(name + ' opened ' + JSON.stringify(opens) + ' from a guide opened over Home');
+      await browsed('com.webos.app.hdmi1');
+      await leave();
+      await left();
+      if (!await waitUntil(page, () => opens.length) || JSON.stringify(opens) !== '[{"kind":"back","id":"com.webos.app.hdmi1"}]') fail(name + ' over an input asked for ' + JSON.stringify(opens));
+      if (await focused() !== 'Console 2') fail(name + ' over an input moved Home to "' + await focused() + '"');
+      opens.length = 0;
+    }
+    // Live preview leaves the input alone while its app is still opening, and has it again should that fail.
+    layout.livePreview = true;
+    await page.route('**/api/home/open', r => { answer = () => r.fulfill({ json: { ok: false } }); });
+    await page.reload();
+    await page.waitForSelector('.row[data-key="iptv"] .tile');
+    const previewed = () => page.evaluate(() => { const s = document.querySelector('#pvVideo source'); return s ? s.getAttribute('src') : ''; });
+    await press(40);
+    if (!await waitUntil(page, async () => await previewed() === 'ext://hdmi:1')) fail('Live preview showed "' + await previewed() + '", not the input');
+    await browsed('com.webos.app.hdmi1');
+    await press(461);
+    await left();
+    await page.waitForTimeout(700);
+    if (await previewed()) fail('Live preview opened "' + await previewed() + '" while the input itself was opening');
+    await answer();
+    if (!await waitUntil(page, async () => await previewed() === 'ext://hdmi:1')) fail('Live preview did not come back after the input could not be opened');
+  } catch (e) { fail(e.message.split('\n')[0]); }
+  await page.close();
+}
+
 // Home's Channels row: IPTV's files come for its logos only while Find missing logos is on.
 async function visitHomeChannelLogos(browser, base, problems) {
   const fail = m => problems.push('the Channels row\'s logos: ' + m);
@@ -11039,7 +11118,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
-    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitRadioCountry, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitHomeChannelLogos, visitChannelLogoColours, visitTvGuideTile, visitRadioScreenSetting] },
+    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitRadioCountry, visitIptvOpenLast, visitGuideOpeningTab, visitGuideLeft, visitTvChannels, visitHomeChannelLogos, visitChannelLogoColours, visitTvGuideTile, visitRadioScreenSetting] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs

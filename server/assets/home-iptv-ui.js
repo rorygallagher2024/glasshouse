@@ -803,7 +803,8 @@
      * Back in the Glasshouse IPTV app as on a television, where that is switched
      * on (layout.iptvBackPrevious): between the last two channels, and from the
      * guide to the channel last watched. Home leaves the app. With no channel
-     * to go to, Back does what it does otherwise.
+     * to go to, Back does what it does otherwise: the guide goes back to the
+     * app or input it was opened over, as on a second press of its button.
      */
     function backPrevious() {
       return h.iptvApp() && !!(h.layout() && h.layout().iptvBackPrevious);
@@ -812,8 +813,8 @@
       return !!player.prevId && indexIn(player.items, player.prevId) !== -1;
     }
     function guideBack() {
-      if (player.open || !backPrevious() || !lastWatched()) return closeGuide();
-      guideToLast();
+      if (!player.open && backPrevious() && lastWatched()) return guideToLast();
+      if (player.open || !h.guideToOrigin()) closeGuide();
     }
     function guideToLast() {
       leaveGuide();
@@ -3627,7 +3628,7 @@
     }
 
     function leaveGuide() {
-      guide.open = false;
+      guide.open = guide.fromBack = false;
       iptvPlayer.syncTvText();
       stopLongTitles();
       h.guideGone();
@@ -3635,7 +3636,6 @@
 
     function closeGuide() {
       if (!guide.open) return;
-      var it = guide.list[guide.row];
       leaveGuide();
       clearGuideDom();
       if (player.open) {
@@ -3648,13 +3648,6 @@
       // A fresh open discards these listings anyway. Drop them now and
       // invalidate replies still in flight. Playback above can reuse them.
       clearGuideCache();
-      var on = it ? rowOf(it) : 'iptv', ri = h.layout().rows.indexOf(on);
-      // A TV with only its own channels has no IPTV row: Home stays on the row it was on.
-      if (ri !== -1 && it && items(on).length) {
-        state.row = ri;
-        var c = indexIn(items(on), it.id);
-        if (c !== -1) state.col[on] = c;
-      }
       stageClass();
       render();
       renderNow();

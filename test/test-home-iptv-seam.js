@@ -373,12 +373,13 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
     'function guideShown() {} function wakeFromPreload() {}\n' +
     'function relaunched() { if (guideAsked) { iptv.guide.open = true; guideAsked = false; } }\n' +
     'return { cold: function () { guideLaunch(launchParams(), true); relaunched(); },\n' +
-    '  gone: function () { guideOrigin = null; } };');
+    '  gone: function () { guideOrigin = null; }, toOrigin: guideToOrigin };');
   function guidePage(iptvApp) {
     var page = guideKeys(api, win, doc, clock, schedule, function (url, body, cb) {
       posts.push({ url: url, body: body, reply: cb });
     }, iptvApp);
     h.guideGone = page.gone;
+    h.guideToOrigin = page.toOrigin;
     return page;
   }
   var keyPage = guidePage(true);
@@ -403,14 +404,22 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   posts[0].reply({ ok: true });
   assert.strictEqual(closeCount, 1);
 
+  // Back had brought the guide up over a channel, and Home was pressed in it.
+  guide.open = guide.fromBack = true;
+  api.closeGuide();
   launchGuide('3', 'netflix');
   api.guideKey(h.KEY.back);
-  assert.ok(!guide.open, 'Back closes the guide as before');
-  assert.strictEqual(posts.length, 1, 'Back makes no return request');
+  assert.ok(!guide.open, 'Back closes the guide');
+  assert.strictEqual(posts.length, 2);
+  assert.deepEqual(posts[1].body, { kind: 'back', id: 'netflix' }, 'Back goes where the button does');
+  assert.strictEqual(closeCount, 1, 'Back waits for the answer too');
+  posts[1].reply({ ok: true });
+  assert.strictEqual(closeCount, 2);
   guide.open = true; // Opened again from its tile, without new launch parameters.
   launchGuide('4');
   assert.ok(!guide.open);
-  assert.strictEqual(posts.length, 1, 'a later guide cannot reuse the source cleared by Back');
+  assert.strictEqual(posts.length, 2, 'a later guide cannot reuse the source cleared by Back');
+  posts.pop();
   launchGuide('3', 'netflix');
   assert.ok(!guide.open, 'a duplicate can arrive after the next press');
   // A dashboard or Home Assistant asking for the guide carries no press ID.
@@ -426,7 +435,12 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   launchGuide('6', 'com.webos.app.livetv');
   assert.ok(guide.open, 'a press made over another source keeps the guide');
   assert.strictEqual(posts.length, 1);
+  // Over a channel playing, Back is that channel, whatever the guide was opened over.
+  api.player.open = true;
   api.guideKey(h.KEY.back);
+  assert.ok(!guide.open);
+  assert.strictEqual(posts.length, 1, 'Back returns to the channel playing');
+  api.player.open = false;
 
   // webOS 11's native launch carries only the request, and only reaches Home.
   keyPage = guidePage(false);
@@ -440,7 +454,7 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   assert.ok(!guide.open, 'a subsequent native press closes the guide');
   launchGuide(undefined);
   assert.ok(!guide.open);
-  console.log('  ✓ Guide closes once per press, returns to its origin, and Back clears that origin');
+  console.log('  ✓ Guide closes once per press, and it and Back return to its origin');
 
   // Radio always keeps playing behind the guide; TV follows layout.guideOverlay.
   var lay = { guideOverlay: false };

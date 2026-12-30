@@ -18,7 +18,7 @@ Open it with the remote's **Guide** button [once that is set up](index.md#on-the
 | Pointer: click, or hold | A click on a row, its channel name included, is **OK**; holding it opens the channel's menu |
 | **Blue** | Search |
 | **Red / Green** | A day back or forward |
-| **Back** | Return to the channel or close the guide. On a channel chosen from the guide, **Back** twice in a row closes both. |
+| **Back** | Return to where the guide was opened: the channel, app, input or Glasshouse Home. On a channel chosen from the guide, **Back** twice in a row closes both. |
 | A **previous channel** button | The channel you watched before |
 | A button set to **Programme info** | The highlighted programme's description in a window |
 

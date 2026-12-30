@@ -1195,6 +1195,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       followPreview: function () { return followPreview.apply(null, arguments); },
       getJson: getJson,
       guideGone: function () { guideOrigin = null; },
+      guideToOrigin: function () { return guideToOrigin(); },
       hm: hm,
       items: items,
       load: function () { return load.apply(null, arguments); },
@@ -4080,7 +4081,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // What the tile in focus would preview: a connected input or a TV channel.
   // Devices on one input share its key, so moving between them keeps the picture.
   function previewTarget() {
-    if (!layout || document.hidden || opening) return null;
+    if (!layout || document.hidden || opening || guideReturning) return null;
     if (iptv.guide.open && (layout.guidePreview === 'on' || layout.guidePreview === 'off')) {
       if (layout.guidePreview === 'off') return null;
     } else if (layout.livePreview !== true) return null;
@@ -5822,11 +5823,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptv.adder.open) iptv.closeAdder();
     // Asked for the guide: a search panel kept for a return from its app goes.
     if (finder.open) { closeSearch(); state.rail = false; }
-    if (!iptv.guide.open) {
-      var ri = layout.rows.indexOf(guideRow());
-      if (shown(ri)) state.row = ri;
-      iptv.openGuide(null);
-    }
+    if (!iptv.guide.open) iptv.openGuide(null);
     guideShown();
   }
   function readLaunchParams() {
@@ -7706,17 +7703,22 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     keysAtToggle = keysPressed;
     return false;
   }
+  // The guide closed for the app or input it was opened over; false where that isn't known.
+  function guideToOrigin() {
+    var from = guideOrigin && guideOrigin.id;
+    if (!from) return false;
+    guideReturning = true;
+    iptv.closeGuide();
+    postJson('/api/home/open', { kind: 'back', id: from }, function (r) {
+      guideReturning = false;
+      if (guideOnlyLeft()) window.close();
+      else if (!r || !r.ok) followPreview();
+    });
+    return true;
+  }
   function leaveGuideFromKey() {
     if (iptv.pinpad.open || iptv.lmenu.open) return;
-    var from = guideOrigin && guideOrigin.id;
-    if (from) {
-      guideReturning = true;
-      iptv.closeGuide();
-      return postJson('/api/home/open', { kind: 'back', id: from }, function () {
-        guideReturning = false;
-        if (guideOnlyLeft()) window.close();
-      });
-    }
+    if (guideToOrigin()) return;
     iptv.guideBack();
     if (guideOnlyLeft()) window.close();
   }
