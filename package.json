@@ -12,5 +12,8 @@
     "test": "node test/run-all.js",
     "typecheck": "tsc",
     "emulate": "node scripts/emulate-tv.js --open"
+  },
+  "optionalDependencies": {
+    "longmemory": "^2.1.6"
   }
 }
