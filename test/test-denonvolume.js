@@ -3,6 +3,7 @@
  * Strict ES5: runs on node 0.12.
  */
 var assert = require('assert');
+var EventEmitter = require('events').EventEmitter;
 var clock = require('./fake-clock');
 clock.install();
 var denon = require('../server/lib/denonvolume');
@@ -24,6 +25,21 @@ assert.deepEqual(denon.parseStatus(
   '<MainZone><MasterVolume><value>-20.0</value></MasterVolume><Mute><value>on</value></Mute></MainZone>'),
   { level: 60, muted: true });
 assert.strictEqual(denon.parseStatus('<MasterVolume><value>loud</value></MasterVolume>'), null);
+assert.deepEqual(denon.parseEvent('MV45'), { level: 45 });
+assert.deepEqual(denon.parseEvent('MV455'), { level: 45.5 });
+assert.deepEqual(denon.parseEvent('MUON'), { muted: true });
+assert.deepEqual(denon.parseEvent('MVMAX 98'), null);
+
+function fakeSocket() {
+  var socket = new EventEmitter();
+  socket.writes = [];
+  socket.setEncoding = function () {};
+  socket.setTimeout = function () {};
+  socket.setNoDelay = function () {};
+  socket.write = function (text) { socket.writes.push(text); };
+  socket.destroy = function () { socket.emit('close'); };
+  return socket;
+}
 
 var xml = '<MasterVolume><value>-35</value></MasterVolume><Mute><value>off</value></Mute>';
 var calls = [];
@@ -52,7 +68,12 @@ denon.read('192.168.1.8', function (err, result) {
   var cec = { hasLog: function () { return false; }, start: function () {}, stop: function () {} };
   var receiver = { host: 'receiver.local' };
   var levels = [];
-  denon.init({ subscription: FakeSub, target: function () { return receiver; }, execFile: execFile });
+  denon.init({ subscription: FakeSub, target: function () { return receiver; }, execFile: execFile,
+    connect: function () {
+      var socket = fakeSocket();
+      process.nextTick(function () { socket.emit('error', new Error('refused')); });
+      return socket;
+    } });
   speakerBar.init({ cecVolume: cec, denonVolume: denon, subscription: FakeSub,
     enabled: function () { return true; },
     setLevel: function (level, muted, quiet) { levels.push({ level: level, muted: muted, quiet: !!quiet }); } });
@@ -71,23 +92,41 @@ denon.read('192.168.1.8', function (err, result) {
       assert.deepEqual(levels[levels.length - 1], { level: 45.5, muted: false, quiet: false });
       assert.strictEqual(speakerBar.keySeen(), true);
       speakerBar.shutdown();
-      var PassThrough = require('stream').PassThrough;
-      var req = new PassThrough(), code;
-      routes.init({ config: { allowControl: true, token: '', port: 8080 } });
-      req.url = '/api/audio/denon';
-      req.method = 'POST';
-      req.headers = { host: 'lgwebostv.local:8080', origin: 'http://lgwebostv.local:8080',
-        'content-type': 'application/json' };
-      req.connection = { remoteAddress: '192.168.1.5' };
-      routes.handleRequest(req, {
-        writeHead: function (status) { code = status; },
-        end: function () {
-          assert.strictEqual(code, 500, 'the trusted local hostname passes the host guard; saving is unconfigured in this unit test');
-          console.log('  ✓ valid local addresses, status parsing, trusted dashboard hosts, the fixed HTTP request and key-followed levels');
-          console.log('test-denonvolume.js passed');
-        }
+      var live = fakeSocket();
+      var connected;
+      denon.init({ subscription: FakeSub, target: function () { return receiver; }, execFile: execFile,
+        connect: function (opts) { connected = opts; return live; } });
+      speakerBar.init({ cecVolume: cec, denonVolume: denon, subscription: FakeSub,
+        enabled: function () { return true; },
+        setLevel: function (level, muted, quiet) { levels.push({ level: level, muted: muted, quiet: !!quiet }); } });
+      speakerBar.refresh();
+      subs[2].handlers.message({ returnValue: true, settings: { soundOutput: 'external_arc' } });
+      process.nextTick(function () {
+        assert.deepEqual(connected, { host: 'receiver.local', port: 23 });
+        live.emit('connect');
+        assert.deepEqual(live.writes, ['MV?\rMU?\r']);
+        live.emit('data', 'MV4');
+        live.emit('data', '55\rMUON\rMUOFF\rMV460\r');
+        assert.deepEqual(levels[levels.length - 1], { level: 46, muted: false, quiet: false });
+        speakerBar.shutdown();
+        var PassThrough = require('stream').PassThrough;
+        var req = new PassThrough(), code;
+        routes.init({ config: { allowControl: true, token: '', port: 8080 } });
+        req.url = '/api/audio/denon';
+        req.method = 'POST';
+        req.headers = { host: 'lgwebostv.local:8080', origin: 'http://lgwebostv.local:8080',
+          'content-type': 'application/json' };
+        req.connection = { remoteAddress: '192.168.1.5' };
+        routes.handleRequest(req, {
+          writeHead: function (status) { code = status; },
+          end: function () {
+            assert.strictEqual(code, 500, 'the trusted local hostname passes the host guard; saving is unconfigured in this unit test');
+            console.log('  ✓ valid local addresses, HTTP status, Telnet events, trusted dashboard hosts and key-followed levels');
+            console.log('test-denonvolume.js passed');
+          }
+        });
+        req.end(JSON.stringify({ action: 'connect', host: '192.168.1.8' }));
       });
-      req.end(JSON.stringify({ action: 'connect', host: '192.168.1.8' }));
     }, 200);
   });
 });

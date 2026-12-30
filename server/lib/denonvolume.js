@@ -1,9 +1,10 @@
 /*
- * lib/denonvolume.js - a Denon AVR's volume read over its local HTTP status API
+ * lib/denonvolume.js - a Denon AVR's volume over Telnet, with an HTTP fallback
  *
  * Some TVs do not make the HDMI-CEC volume reports available. A configured
- * receiver supplies the level instead, reading once when ARC becomes active and
- * again after each TV volume-key message until its change has settled.
+ * receiver supplies the level instead. Its Telnet subscription reports volume
+ * and mute changes as they happen; where that socket is unavailable, HTTP
+ * reads once when ARC becomes active and after each TV volume-key message.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -15,8 +16,11 @@ var STATUS_PATH = '/goform/formMainZone_MainZoneXmlStatusLite.xml';
 var FIRST_MS = 0;
 var READ_MS = 10;
 var SETTLE_MS = 1200;
+var TELNET_CONNECT_MS = 2000;
+var TELNET_RETRY_MS = 30000;
 var KEY_CAUSE = /^(volume|mute|unmute)/i;
 var execFile = children.execFile;
+var connect = net.createConnection;
 
 /** @type {function(): ({host: string} | null)} */
 var targetFn = function () { return null; };
@@ -35,6 +39,13 @@ var keyWasSeen = false;
 var powered = true;
 var generation = 0;
 var followedHost = '';
+var stream = null;
+var streamReady = false;
+var streamRetry = null;
+var streamQuery = null;
+var streamBuffer = '';
+var streamVolumeInitial = true;
+var streamMuteInitial = true;
 
 function curl() {
   var paths = ['/usr/bin/curl', '/bin/curl', '/usr/local/bin/curl', '/opt/bin/curl',
@@ -71,6 +82,17 @@ function element(xml, name) {
   return match ? match[1] : null;
 }
 
+function parseEvent(line) {
+  var volume = /^MV(\d{2,3})$/.exec(String(line).trim());
+  if (volume) {
+    var raw = volume[1].length === 3 ? Number(volume[1]) / 10 : Number(volume[1]);
+    return { level: Math.max(0, Math.min(100, raw)) };
+  }
+  if (/^MUON$/i.test(String(line).trim())) return { muted: true };
+  if (/^MUOFF$/i.test(String(line).trim())) return { muted: false };
+  return null;
+}
+
 function parseStatus(xml) {
   var volumeXml = element(xml, 'MasterVolume');
   var valueXml = volumeXml === null ? '' : element(volumeXml, 'value');
@@ -78,6 +100,7 @@ function parseStatus(xml) {
   if (!/^-?\d+(?:\.\d+)?$/.test(String(valueXml).trim()) || !isFinite(value) || value < -80 || value > 20) {
     return null;
   }
+
   var mute = element(xml, 'Mute');
   mute = mute === null ? element(xml, 'MuteZone1') : mute;
   var muteValue = mute === null ? '' : String(element(mute, 'value') || '').trim().toLowerCase();
@@ -129,6 +152,7 @@ function apply(result, quiet) {
 }
 
 function readQuietly() {
+  if (streamReady) return;
   var target = targetFn();
   if (!target || !powered || burst) return;
   var mine = ++generation;
@@ -168,12 +192,101 @@ function read() {
   });
 }
 
+function retryStream() {
+  clearTimeout(streamRetry);
+  streamRetry = null;
+  if (!onLevel || !powered || !targetFn()) return;
+  streamRetry = setTimeout(startStream, TELNET_RETRY_MS);
+  if (streamRetry.unref) streamRetry.unref();
+}
+
+function streamEnded(socket) {
+  if (socket !== stream) return;
+  var wasReady = streamReady;
+  clearTimeout(streamQuery);
+  streamQuery = null;
+  stream = null;
+  streamReady = false;
+  streamBuffer = '';
+  if (!onLevel) return;
+  if (wasReady) readQuietly();
+  retryStream();
+}
+
+function streamLines(socket, text) {
+  if (socket !== stream) return;
+  streamBuffer += text;
+  var parts = streamBuffer.split(/\r|\n/);
+  streamBuffer = parts.pop();
+  if (streamBuffer.length > 1024) streamBuffer = '';
+  parts.forEach(function (line) {
+    var event = parseEvent(line);
+    if (!event || socket !== stream) return;
+    if (typeof event.muted === 'boolean') {
+      var initialMute = streamMuteInitial;
+      streamMuteInitial = false;
+      lastMuted = event.muted;
+      if (lastLevel >= 0) apply({ level: lastLevel, muted: lastMuted }, initialMute);
+      return;
+    }
+    clearTimeout(streamQuery);
+    streamQuery = null;
+    var initialVolume = streamVolumeInitial;
+    streamVolumeInitial = false;
+    apply({ level: event.level, muted: lastMuted }, initialVolume);
+  });
+}
+
+function startStream() {
+  clearTimeout(streamRetry);
+  streamRetry = null;
+  var target = targetFn();
+  if (!target || !powered || !onLevel || stream) return;
+  var socket;
+  try {
+    socket = connect({ host: target.host, port: 23 });
+  } catch (e) {
+    readQuietly();
+    return retryStream();
+  }
+  stream = socket;
+  streamReady = false;
+  streamBuffer = '';
+  streamVolumeInitial = true;
+  streamMuteInitial = true;
+  var failed = false;
+  function fail() {
+    if (failed || socket !== stream) return;
+    failed = true;
+    socket.destroy();
+    streamEnded(socket);
+  }
+  socket.setEncoding('utf8');
+  socket.setTimeout(TELNET_CONNECT_MS);
+  socket.on('connect', function () {
+    if (socket !== stream || !targetFn() || target.host !== targetFn().host) return socket.destroy();
+    streamReady = true;
+    socket.setTimeout(0);
+    if (socket.setNoDelay) socket.setNoDelay(true);
+    clearTimer();
+    burst = false;
+    streamQuery = setTimeout(fail, TELNET_CONNECT_MS);
+    if (streamQuery.unref) streamQuery.unref();
+    socket.write('MV?\rMU?\r');
+  });
+  socket.on('data', function (data) { streamLines(socket, String(data)); });
+  socket.on('timeout', fail);
+  socket.on('error', fail);
+  socket.on('close', function () { streamEnded(socket); });
+}
+
 function keyPressed() {
   var target = targetFn();
   if (!target || !powered) return;
   keyWasSeen = true;
   keyAt = Date.now();
   unshown = true;
+  if (streamReady) return;
   if (burst) return;
   burst = true;
   wait(read, FIRST_MS);
@@ -207,10 +320,20 @@ function start(opts) {
     { message: audioMessage, close: function () { last = null; } });
   sub.start();
   readQuietly();
+  startStream();
 }
 
 function stop() {
   clearTimer();
+  clearTimeout(streamRetry);
+  streamRetry = null;
+  clearTimeout(streamQuery);
+  streamQuery = null;
+  var old = stream;
+  stream = null;
+  streamReady = false;
+  streamBuffer = '';
+  if (old) old.destroy();
   burst = false;
   unshown = false;
   onLevel = null;
@@ -225,6 +348,8 @@ function init(opts) {
   targetFn = typeof opts.target === 'function' ? opts.target : function () { return null; };
   if (opts.execFile) execFile = opts.execFile;
   else execFile = children.execFile;
+  if (opts.connect) connect = opts.connect;
+  else connect = net.createConnection;
   powered = true;
 }
 
@@ -232,10 +357,21 @@ function powerChanged(on) {
   powered = !!on;
   if (!powered) {
     clearTimer();
+    clearTimeout(streamRetry);
+    streamRetry = null;
+    clearTimeout(streamQuery);
+    streamQuery = null;
+    var old = stream;
+    stream = null;
+    streamReady = false;
+    if (old) old.destroy();
     burst = false;
     unshown = false;
   }
-  else if (onLevel) readQuietly();
+  else if (onLevel) {
+    readQuietly();
+    startStream();
+  }
 }
 
 module.exports = {
@@ -245,6 +381,7 @@ module.exports = {
   read: request,
   validHost: validHost,
   parseStatus: parseStatus,
+  parseEvent: parseEvent,
   identify: request,
   target: function () { return targetFn(); },
   targetChanged: function () {
