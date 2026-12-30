@@ -1356,6 +1356,9 @@ function anyKeyPressed(code) {
   screensavers.keyPressed(code);
   require('./lib/art').keyPressed(code);
   idlePowerOff.keyPressed(code);
+  if (code === 115) mqttBridge.onRemoteButton('volume_up', code, 'press');
+  else if (code === 114) mqttBridge.onRemoteButton('volume_down', code, 'press');
+  else if (code === 113) mqttBridge.onRemoteButton('mute', code, 'press');
 }
 
 // The Magic Remote's Home on webOS 2 and 3, taken before LG's ribbon (#1522), and the volume keys for a Sonos.

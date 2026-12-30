@@ -49,7 +49,7 @@ Every entity the TV publishes, by category. Which categories are published is se
 | `text` | `text.lg_tv_keyboard_text` | Keyboard Text | Types up to 100 characters into the focused text field, as LG's phone app does. Its state is always empty, so what is typed stays out of Home Assistant's history |
 | `button` | `button.lg_tv_keyboard_enter` | Keyboard Enter | Presses Enter in the focused text field |
 | `button` | `button.lg_tv_keyboard_backspace` | Keyboard Backspace | Deletes one character in the focused text field |
-| `event` | `event.lg_tv_remote_button` | Remote Button | Fires when a colored button (red, green, yellow, blue) or a streaming button (Netflix, Prime Video, Disney+, LG Channels, Rakuten TV, Alexa) is pressed on the remote |
+| `event` | `event.lg_tv_remote_button` | Remote Button | Fires when a colored button (red, green, yellow, blue), a streaming button (Netflix, Prime Video, Disney+, LG Channels, Rakuten TV, Alexa), or Volume up, Volume down or Mute (`volume_up`, `volume_down`, `mute`) is pressed on the remote |
 | `event` | `event.lg_tv_question_answer` | Question Answer | Fires with the answer to a question sent to `command/ask`: `answer` with the option in `choice`, or `dismissed`, `timeout`, `replaced`, `closed` or `failed` ([how to ask](../../HOME-ASSISTANT.md#8-ask-a-question-on-the-tv)) |
 | `event` | `event.lg_tv_camera_answer` | Camera Answer | Fires when a camera card sent to `command/haCamera` ends: `answer` with the button in `choice`, or `dismissed`, `timeout`, `replaced`, `closed` or `failed` ([a doorbell camera on the TV](../../HOME-ASSISTANT.md#10-a-doorbell-camera-on-the-tv)) |
 | `button` | `button.lg_tv_play` | Play | Resume media playback |
