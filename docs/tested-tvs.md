@@ -1,6 +1,6 @@
 # Tested TVs
 
-Glasshouse has been tried on more than 130 TV models, from 2015 to 2026. Any rooted LG TV on webOS 2.2 to 11 should work, even if it is not listed here.
+Glasshouse has been tried on more than 140 TV models, from 2015 to 2026. Any rooted LG TV on webOS 2.2 to 11 should work, even if it is not listed here.
 
 ## Find your TV
 
