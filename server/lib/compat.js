@@ -87,6 +87,13 @@ function loadsAhead(version) { return major(version) !== 2; }
  */
 function animates(version) { var m = major(version); return m === 4 || m === 5 || m >= 11; }
 
+/*
+ * Whether LG's notices can take the bars' look (lib/levelbar.js). webOS 4 has
+ * no such style in its toast view, and webOS 11's key filters run outside the
+ * compositor. Tried on a C2 (9.2.2).
+ */
+function stylesNotices(version) { var m = major(version); return m >= 5 && m <= 10; }
+
 function major(version) {
   var m = parseInt(String(version || ''), 10);
   return isNaN(m) ? null : m;
@@ -153,4 +160,4 @@ function info(id, tv, part) {
   return out;
 }
 
-module.exports = { FEATURES: FEATURES, standing: standing, info: info, issueUrl: issueUrl, details: details, loadsAhead: loadsAhead, animates: animates, REPO: REPO };
+module.exports = { FEATURES: FEATURES, standing: standing, info: info, issueUrl: issueUrl, details: details, loadsAhead: loadsAhead, animates: animates, stylesNotices: stylesNotices, REPO: REPO };

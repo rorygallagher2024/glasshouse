@@ -549,6 +549,7 @@ var handOverFn = function () {};
 /** @type {function(): void} */
 var onDeviceNamesFn = function () {};
 var onSurfaceToneFn = function () {};
+var onNoticesFn = function () {};
 // Told when a further press starts or stops closing the input bar: the key filter is given it.
 var onInputBarPressFn = function () {};
 var onHomeOpensBarFn = function () {};
@@ -1022,6 +1023,8 @@ function defaults() {
     inputBarTransparent: false,
     // The bars, Glasshouse Settings and TV & Radio's banner, channel list and menus slide in. Off as it comes, and null in the layout sent out where it is not offered (compat.animates).
     animateOverlays: false,
+    // LG's own notices in the bars' look, offered as above (compat.stylesNotices).
+    styleNotices: false,
     // Stepping through the input bar only picks an input, and OK switches to
     // it, rather than the TV switching a second after the last step (#1532).
     inputBarSwitchOnOk: false,
@@ -1219,6 +1222,7 @@ function normalise(raw) {
   d.appIcons = validAppIcons(raw.appIcons);
   d.inputBarTransparent = raw.inputBarTransparent === true;
   d.animateOverlays = raw.animateOverlays === true;
+  d.styleNotices = raw.styleNotices === true;
   d.inputBarSwitchOnOk = raw.inputBarSwitchOnOk === true;
   d.inputBarPressCloses = raw.inputBarPressCloses === true;
   d.inputBarPrevious = raw.inputBarPrevious === true;
@@ -1538,6 +1542,7 @@ function setLayout(body, cb) {
     appIcons: body.appIcons !== undefined ? validAppIcons(body.appIcons, c.appIcons) : c.appIcons,
     inputBarTransparent: typeof body.inputBarTransparent === 'boolean' ? body.inputBarTransparent : c.inputBarTransparent,
     animateOverlays: typeof body.animateOverlays === 'boolean' ? body.animateOverlays : c.animateOverlays,
+    styleNotices: typeof body.styleNotices === 'boolean' ? body.styleNotices : c.styleNotices,
     inputBarPrevious: typeof body.inputBarPrevious === 'boolean' ? body.inputBarPrevious : c.inputBarPrevious,
     inputBarSwitchOnOk: typeof body.inputBarSwitchOnOk === 'boolean' ? body.inputBarSwitchOnOk : c.inputBarSwitchOnOk,
     inputBarPressCloses: typeof body.inputBarPressCloses === 'boolean' ? body.inputBarPressCloses : c.inputBarPressCloses,
@@ -1568,6 +1573,7 @@ function setLayout(body, cb) {
   if (c.picture !== config.picture) pictureDetailsFn(config.picture);
   if (JSON.stringify(c.deviceNames) !== JSON.stringify(config.deviceNames)) onDeviceNamesFn();
   if (c.surfaceTone !== config.surfaceTone) onSurfaceToneFn();
+  if (c.styleNotices !== config.styleNotices) onNoticesFn();
   if (c.inputBarPressCloses !== config.inputBarPressCloses) onInputBarPressFn();
   if (c.enabled && c.homeOpensBar !== config.homeOpensBar) onHomeOpensBarFn();
   if (config.weather === 'internet') setTimeout(internetWeatherTick, 0);
@@ -1674,7 +1680,7 @@ function layoutOf(c) {
     searchHintSeen: c.searchHintSeen, backAction: c.backAction, backAsk: c.backAsk, switcherInputs: c.switcherInputs, switcherChannel: c.switcherChannel, picture: c.picture, livePreview: c.livePreview, search: c.search, searchTop: c.searchTop, recommended: c.recommended,
     haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false, homeBarInputs: c.homeBarInputs !== false, homeBarInputsFirst: c.homeBarInputsFirst === true, homeOpensBar: c.homeOpensBar === true,
     fade: c.fade, snow: c.snow, snowSettle: c.snowSettle, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
-    darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, appIconFill: c.appIconFill, focusPulse: c.focusPulse, squareChannels: c.squareChannels, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, animateOverlays: compat.animates(webosVersion) ? c.animateOverlays : null, inputBarPressCloses: c.inputBarPressCloses, inputBarSwitchOnOk: c.inputBarSwitchOnOk, inputBarPrevious: c.inputBarPrevious, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
+    darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, appIconFill: c.appIconFill, focusPulse: c.focusPulse, squareChannels: c.squareChannels, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, animateOverlays: compat.animates(webosVersion) ? c.animateOverlays : null, styleNotices: compat.stylesNotices(webosVersion) ? c.styleNotices : null, inputBarPressCloses: c.inputBarPressCloses, inputBarSwitchOnOk: c.inputBarSwitchOnOk, inputBarPrevious: c.inputBarPrevious, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
     showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, tvLogoColours: c.tvLogoColours, guideOverlay: c.guideOverlay, menuOverlay: c.menuOverlay, iptvOpenLast: c.iptvOpenLast, iptvBackPrevious: c.iptvBackPrevious, guideTabOrder: c.guideTabOrder, guideTabHidden: c.guideTabHidden, guideOpenTab: c.guideOpenTab, radioScreen: c.radioScreen, radioSaver: c.radioSaver, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, weatherUnit: c.weatherUnit, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
     remoteBattery: c.remoteBattery,
     clockGap: c.clockGap,
@@ -6768,6 +6774,7 @@ function init(opts) {
   pictureDetailsFn = opts.pictureDetails || function () {};
   onDeviceNamesFn = opts.onDeviceNames || function () {};
   onSurfaceToneFn = opts.onSurfaceTone || function () {};
+  onNoticesFn = opts.onNotices || function () {};
   onInputBarPressFn = opts.onInputBarPress || function () {};
   onHomeOpensBarFn = opts.onHomeOpensBar || function () {};
   onTvUpFn = opts.onTvUp || function () {};
@@ -7462,6 +7469,7 @@ module.exports = {
   smoothScroll: function () { return (config || readConfig()).smoothScroll !== false; },
   transparentBars: function () { var c = config || readConfig(); return c.inputBarTransparent && c.surfaceTone !== 'black'; },
   surfaceTone: function () { return (config || readConfig()).surfaceTone; },
+  styleNotices: function () { return compat.stylesNotices(webosVersion) && (config || readConfig()).styleNotices; },
   animateOverlays: function () { return compat.animates(webosVersion) && (config || readConfig()).animateOverlays; },
   inputBarPressCloses: function () { return (config || readConfig()).inputBarPressCloses; },
   opensBar: opensBar,

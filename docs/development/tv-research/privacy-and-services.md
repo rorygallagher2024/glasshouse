@@ -58,7 +58,8 @@ with its icon. A C2 (webOS 9.2.2) shows all three.
 
 ## Silencing or restyling LG's notifications (C2, webOS 9.2.2)
 
-Neither is worth building on what LG offers. Tried on an OLED42C24LA.
+Silencing is not worth building on what LG offers. Restyling works from inside
+the compositor (below). Tried on an OLED42C24LA.
 
 - **`notification/disable` is not a switch for LG's messages.** It stops
   toasts, alerts (the dialogs with buttons, warnings among them), PIN prompts
@@ -80,8 +81,22 @@ Neither is worth building on what LG offers. Tried on an OLED42C24LA.
 - **The look is read once.** The colours, corners and sizes are in
   `SystemUI/Notification/NotificationStyle.qml`. With a changed copy
   bind-mounted over it, a new toast still had LG's colours: the compositor had
-  the file loaded. A theme would need the compositor restarted at every start
-  of the TV, which closes what is on screen.
+  the file loaded. A theme made that way would need the compositor restarted at
+  every start of the TV, which closes what is on screen.
+- **The loaded style can be changed in place.** The key filter runs inside the
+  compositor. From `views.starfishVolume` it can go up to the top item and down
+  to the one with `objectName` `toastView`, whose `style.toast` holds LG's
+  values as writable properties: `lightBackgroundColor`, `backgroundColor`,
+  `lightOpacity`, `backgroundRadius`, `lightIconSize`, `lightTextColor` and the
+  rest. Set there, the next toast of each type had the new colours, corners and
+  icon size, with nothing restarted. `Toast.qml` fixes the thin border's colour
+  and the slide, so those stay LG's. Not tried after a restart of the TV, on
+  webOS 4, or on webOS 11, whose key filters are native.
+- **The HDR and Dolby Vision notices look like ordinary light toasts.**
+  `/usr/sbin/pqcontroller` names `createToast` and `light_toast_icon_hdr.png`,
+  and `/usr/share/pqcontroller/images` has that picture and
+  `light_toast_icon_dolby.png`. Light toasts sent with those pictures took the
+  changed style. A notice set off by a real HDR source has not been watched.
 
 What Glasshouse sends itself, such as messages from Home Assistant, it could
 draw in a window of its own instead of as a toast.

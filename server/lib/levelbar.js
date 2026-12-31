@@ -252,6 +252,14 @@ function getBrightness(cb) {
  */
 var COMPOSITOR_BAR = 'glasshouseBrightnessBar';
 
+// The values of LG's notices (style.toast of its toast view) that the Appearance tab's look replaces.
+var NOTICE_VALUES = ['lightBackgroundColor', 'backgroundColor', 'lightOpacity', 'opacity', 'lightTextColor', 'textColor',
+  'backgroundRadius', 'lightIconSize', 'lightIconLeftMargins'];
+// Holds them as LG had them, and tries again for a minute where LG's view is not there yet.
+var NOTICE_KEEP_QML = 'import QtQuick 2.0; Item { id: keep; objectName: "glasshouseNotices"; visible: false; property string lg: ""; ' +
+  'property int tries: 0; signal again(); function retry() { if (tries < 20) { tries++; wait.restart(); } } ' +
+  'Timer { id: wait; interval: 3000; onTriggered: keep.again() } }';
+
 // Draw the speaker in 38-unit coordinates. Clip the waves without rotating
 // their clip items. Qt on the B8 exits when rendering rotated wave clips.
 function drawnSpeaker(indent, width, color, visible) {
@@ -874,6 +882,8 @@ function filterConfig() {
     '        glasshouseVolumeDim = value.volumeHdrDim !== false;',
     '        glasshouseBlueGrey = value.blueGrey === true;',
     '        glasshouseBlack = value.black === true;',
+    '        glasshouseNoticesOn = value.notices === true;',
+    '        try { glasshouseNotices(); } catch (e) { console.warn("glasshouse notices: " + e); }',
     '        if (!glasshouseSpeaker) glasshouseSpeakerClear();',
     '        else if (glasshouseSpeakerLast) glasshouseSpeakerApply(glasshouseSpeakerLast);',
     '        if (glasshouseOsd || glasshouseSpeakerLevel >= 0 || glasshouseVolumeStyle !== "lg") glasshouseVolumeSync(glasshouseCompositorBar());',
@@ -901,6 +911,51 @@ function filterInit() {
 
 function filterShow(inputBarId) {
   return [
+    'function glasshouseFind(item, name, depth) {',
+    '    if (!item || depth > 14) return null;',
+    '    if (item.objectName === name) return item;',
+    '    var kids = item.children || [];',
+    '    for (var i = 0; i < kids.length; i++) { var f = glasshouseFind(kids[i], name, depth + 1); if (f) return f; }',
+    '    return null;',
+    '}',
+    // LG's own values are kept on an item of the compositor's, as this copy of the filter is dropped whenever configd hands it a new chain.
+    'var glasshouseNoticesOn = false;',
+    'var glasshouseNoticeKeep = null;',
+    'function glasshouseNotices() {',
+    '    var host = typeof views !== "undefined" && views && views.starfishVolume ? views.starfishVolume.parent : null;',
+    '    if (!host || typeof Qt === "undefined" || typeof Qt.createQmlObject !== "function") return;',
+    '    if (!glasshouseNoticeKeep) {',
+    '        var kids = host.children || [], was = "";',
+    '        for (var i = kids.length - 1; i >= 0; i--) {',
+    '            if (kids[i] && kids[i].objectName === "glasshouseNotices") { was = kids[i].lg; kids[i].destroy(); }',
+    '        }',
+    '        if (!glasshouseNoticesOn && !was) return;',
+    '        glasshouseNoticeKeep = Qt.createQmlObject(' + JSON.stringify(NOTICE_KEEP_QML) + ', host, "glasshouseNotices");',
+    '        glasshouseNoticeKeep.lg = was;',
+    '        glasshouseNoticeKeep.again.connect(glasshouseNotices);',
+    '    }',
+    '    var keep = glasshouseNoticeKeep, top = host;',
+    '    while (top.parent) top = top.parent;',
+    '    var view = glasshouseFind(top, "toastView", 0), look = view && view.style && view.style.toast;',
+    // As the TV starts, LG's view may come after the filter.
+    '    if (!look) { if (glasshouseNoticesOn) keep.retry(); return; }',
+    '    var names = ' + JSON.stringify(NOTICE_VALUES) + ', lg = keep.lg ? JSON.parse(keep.lg) : null;',
+    '    if (!lg) {',
+    '        if (!glasshouseNoticesOn) return;',
+    '        lg = {};',
+    // A colour is kept as its text: the value itself would go on following the property.
+    '        names.forEach(function (n) { lg[n] = typeof look[n] === "number" ? look[n] : String(look[n]); });',
+    '        keep.lg = JSON.stringify(lg);',
+    '    }',
+    '    if (!glasshouseNoticesOn) return names.forEach(function (n) { look[n] = lg[n]; });',
+    '    var s = view.width / 1920;',
+    '    look.lightBackgroundColor = look.backgroundColor = glasshouseBlack ? "#000000" : glasshouseBlueGrey ? "#F01B242E" : "#F0222224";',
+    '    look.lightOpacity = look.opacity = 1;',
+    '    look.lightTextColor = look.textColor = "#ffffff";',
+    '    look.backgroundRadius = 26 * s;',
+    '    look.lightIconSize = 44 * s;',
+    '    look.lightIconLeftMargins = 22 * s;',
+    '}',
     'var glasshouseOsd = false;',
     'var glasshouseOsdStyle = "lg";',
     'var glasshouseOsdPress = 0;',

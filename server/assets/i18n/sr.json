@@ -8998,6 +8998,8 @@
     "text": "Slika se vidi kroz njih. Izabrana stavka ostaje neprovidna.",
     "from": "Lets the picture show through. What is highlighted stays solid."
   },
+  "appearance.notices": {"from": "LG’s notifications in this look", "text": "LG obaveštenja u ovom izgledu"},
+  "appearance.noticesDesc": {"from": "LG’s own messages, such as HDR and Dolby Vision, use the colour above.", "text": "LG-jeve poruke, kao što su HDR i Dolby Vision, koriste gore izabranu boju."},
   "appearance.animateDesc": {
     "from": "The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once.",
     "text": "Trake, Glasshouse podešavanja i lista kanala, informativna traka i meniji u delu TV i radio klize u prikaz. Kada je isključeno, pojavljuju se odmah."

@@ -3864,6 +3864,8 @@
  "appearance.glowOff": {"text": "مُعطَّل لكل المتصفحات في علامة تبويب الخادم.", "from": "Switched off for every browser on the Server tab."},
  "appearance.pointerWhere": {"text": "ينطبق على Glasshouse Home والتلفزيون والراديو. تُظهره الأشرطة دائمًا.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "تظهر الصورة من خلالها. يبقى العنصر المحدد معتمًا.", "from": "Lets the picture show through. What is highlighted stays solid."},
+ "appearance.notices": {"from": "LG’s notifications in this look", "text": "إشعارات LG بهذا المظهر"},
+ "appearance.noticesDesc": {"from": "LG’s own messages, such as HDR and Dolby Vision, use the colour above.", "text": "رسائل LG نفسها، مثل HDR وDolby Vision، تستخدم اللون أعلاه."},
  "appearance.animateDesc": {"from": "The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once.", "text": "تنزلق الأشرطة وإعدادات Glasshouse وقائمة القنوات وشريط المعلومات والقوائم في التلفزيون والراديو عند ظهورها. وعند الإيقاف تظهر فورًا."},
  "pv.adblock.row.ads": {"text": "إعلانات الرئيسية وACR", "from": "Home ads & ACR"},
  "pv.adblock.row.diag": {"text": "التشخيص والسجلات", "from": "Diagnostics & logs"},

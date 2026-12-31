@@ -6894,6 +6894,23 @@ step('Animations are offered where they run well, and off as they come', functio
   });
 });
 
+step('LG\'s notices in the bars\' look: offered where they can be changed, and off as it comes', function (done) {
+  start({ styleNotices: true }, { webosVersion: '11.2.0' });
+  assert.strictEqual(home.layout().styleNotices, null, 'not offered on webOS 11');
+  assert.strictEqual(home.styleNotices(), false, 'nor used there, whatever the file says');
+  var told = 0;
+  start({}, { onNotices: function () { told++; } });
+  assert.strictEqual(home.layout().styleNotices, false, 'LG\'s own look as it comes');
+  home.setLayout({ styleNotices: 'yes' }, function (r) { assert.strictEqual(r.layout.styleNotices, false, 'only true or false is taken'); });
+  home.setLayout({ styleNotices: true }, function (r) {
+    assert.strictEqual(r.layout.styleNotices, true);
+    assert.strictEqual(home.styleNotices(), true);
+    assert.strictEqual(told, 1, 'and the filter is told once');
+    assert.strictEqual(home.normalise(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8'))).styleNotices, true, 'saved');
+    done();
+  });
+});
+
 step('black is always solid, and keeps the transparency chosen for the other colours', function (done) {
   start({ inputBarTransparent: true, surfaceTone: 'black' });
   assert.strictEqual(home.surfaceTone(), 'black');

@@ -2270,6 +2270,8 @@
  "appearance.glowOff": {"text": "Išjungta visoms naršyklėms skirtuke „Serveris“.", "from": "Switched off for every browser on the Server tab."},
  "appearance.pointerWhere": {"text": "Taikoma „Glasshouse Home“ ir „TV ir radijas“. Juostose jis visada rodomas.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "Vaizdas matomas kiaurai. Pažymėtas elementas lieka nepermatomas.", "from": "Lets the picture show through. What is highlighted stays solid."},
+ "appearance.notices": {"from": "LG’s notifications in this look", "text": "LG pranešimai šia išvaizda"},
+ "appearance.noticesDesc": {"from": "LG’s own messages, such as HDR and Dolby Vision, use the colour above.", "text": "Pačios LG pranešimai, pvz., apie HDR ir Dolby Vision, naudoja aukščiau pasirinktą spalvą."},
  "appearance.animateDesc": {"from": "The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once.", "text": "Juostos, „Glasshouse nustatymai“ ir TV bei radijo kanalų sąrašas, informacijos juosta ir meniu įslenka. Išjungus jie pasirodo iš karto."},
  "inputs.compat.untried": {"from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list.", "text": "Kol kas nepranešta, kad įvesčių juosta veiktų su webOS {version}. Jei ji veikia netinkamai, mygtukui Input grąžinkite LG sąrašą."},
  "inputs.kind.guide": {"text": "Tik „Glasshouse Home“", "from": "On Glasshouse Home only"},

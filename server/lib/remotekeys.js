@@ -717,6 +717,7 @@ var starfishVolume = STARFISH_VOLUME;
 var starfishVolumeFound = null;
 var readPictureFn = null;   // lib/telemetry's getPictureEngineInfo, for HDR
 var surfaceToneFn = function () { return 'graphite'; }; // the Appearance tab's colour
+var noticesFn = function () { return false; }; // whether LG's notices take the bars' look
 var switcherFound = null; // whether the TV has INPUT_SWITCHER, once answered
 var SubscriptionCtor = null; // luna.Subscription, to follow LG's settings
 /** @type {typeof import('./services') | null} */
@@ -800,6 +801,7 @@ function init(opts) {
   starfishVolumeFound = null;
   readPictureFn = typeof opts.readPicture === 'function' ? opts.readPicture : null;
   surfaceToneFn = typeof opts.surfaceTone === 'function' ? opts.surfaceTone : function () { return 'graphite'; };
+  noticesFn = typeof opts.notices === 'function' ? opts.notices : function () { return false; };
   barAppFn = typeof opts.inputBarApp === 'function' ? opts.inputBarApp : null;
   barAllowedFn = typeof opts.inputBarAllowed === 'function' ? opts.inputBarAllowed : function () { return false; };
   inputBarPressClosesFn = typeof opts.inputBarPressCloses === 'function' ? opts.inputBarPressCloses : function () { return false; };
@@ -1485,17 +1487,26 @@ function addTone(to) {
 /*
  * The Appearance tab's colour changed: the filter's level bar takes it from
  * the next time it shows. Only the configd value is written, and only where
- * something draws that bar; webOS 11's is given the colour at each launch.
+ * something draws that bar, or LG's notices take it too; webOS 11's is given
+ * the colour at each launch.
  */
 function surfaceToneChanged() {
   if (!lunaFn) return;
   var map = readMap();
-  if (!volumeDisplayOn() && !speakerBarOn() && !Object.keys(map).some(function (k) { return isBrightnessAction(map[k]); })) return;
+  if (!volumeDisplayOn() && !speakerBarOn() && !noticesFn() && !Object.keys(map).some(function (k) { return isBrightnessAction(map[k]); })) return;
   hasNativeFilters(function (yes) {
     if (yes) return;
     writeKeys(activeMap(), function (ok) {
       if (!ok) console.log('remotekeys: the TV did not take the volume display\'s colour');
     }, readHome(), readStarting());
+  });
+}
+
+// The Appearance tab's switch for LG's notices: the filter goes in for it even with no key set.
+function noticesChanged() {
+  if (!lunaFn) return;
+  applyAny(function (ok) {
+    if (!ok) console.log('remotekeys: the TV did not take the look of its notices');
   });
 }
 
@@ -2566,6 +2577,7 @@ function writeKeys(map, cb, home, starting) {
   if (barStyle === 'horizontal' || barStyle === 'vertical') value.osdStyle = barStyle;
   if (speakerBarOn()) value.speakerBar = true;
   if (volumeDisplayOn()) value.volumeStyle = volumeStyle();
+  if (noticesFn()) value.notices = true;
   if (!readStoredVolume().hdrDim) value.volumeHdrDim = false;
   addTone(value);
   if (inputBarPressClosesFn()) value.inputBarPressCloses = true;
@@ -2676,7 +2688,7 @@ function apply(cb) {
     var inChain = list.some(ours);
     // Nothing set and nothing installed: configd is not written, as it can
     // never forget the value again, and a TV that never sets a key keeps none.
-    if (!Object.keys(map).length && !Object.keys(readHolds()).length && !home && !starting && !inChain && !homeToBar() && !speakerBarOn() && !volumeDisplayOn() && !counterOn()) {
+    if (!Object.keys(map).length && !Object.keys(readHolds()).length && !home && !starting && !inChain && !homeToBar() && !speakerBarOn() && !volumeDisplayOn() && !noticesFn() && !counterOn()) {
       followScreenshotKeys(map);
       return applyFilterTable(function () { cb(true); });
     }
@@ -6004,6 +6016,7 @@ module.exports = {
   setFrameCounter: setFrameCounter,
   volumeDisplayOn: volumeDisplayOn,
   surfaceToneChanged: surfaceToneChanged,
+  noticesChanged: noticesChanged,
   inputBarPressChanged: inputBarPressChanged,
   speakerBarOn: speakerBarOn,
   speakerOverlayOn: speakerOverlayOn,
