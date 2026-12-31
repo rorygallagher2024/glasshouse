@@ -227,6 +227,8 @@ On the TV, a capsule drops in at the top with a level meter while the button is 
 
 It needs a TV where Glasshouse can read the remote's microphone. On webOS 9 (an OLED42C24LA) and webOS 11 (a C6, webOS 11.1) that is LG's voice input service, and on webOS 4 (an OLED65B8SLC), which has no such service, LG's remote service, `lginput2`. Where the TV cannot do it, the **Voice** section and the **Home Assistant voice** choice stay hidden. While it is on, the voice input service keeps running even with **Voice Control & Microphone** switched off under [background services](../../dashboard/apps.md#turn-off-background-services); LG's voice assistant stays off.
 
+Some voices, such as ElevenLabs', read directions from the reply, for example `[laughs]` or `[speaks softly]`. The card leaves out one to three lower-case words in square brackets; the spoken reply still gets them.
+
 ---
 
 ## Entities

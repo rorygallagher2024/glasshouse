@@ -4305,6 +4305,12 @@ function lastOnScreen() {
  * the owner lets the screen saver come over radio.
  */
 var radioSaver = require('./saverhold').create('glasshouse-radio');
+/*
+ * The same for the TV's own channels in Glasshouse's player: tvpower took a C1
+ * (webOS 6.3.3) for idle about two minutes into one, where LG's Live TV held
+ * the screen saver back (#3071).
+ */
+var tunerSaver = require('./saverhold').create('glasshouse-tv');
 /** @type {null | function(string, Object, function(*): void): void} */
 var lunaFn = null;
 var radioUntil = 0;
@@ -4344,6 +4350,7 @@ function lease(on, full, open, radio, channel, turn) {
   var holdRadio = !!(on && full && radio);
   radioUntil = holdRadio ? leaseUntil : 0;
   if (holdRadio && !radioSaverFn()) radioSaver.hold(LEASE_MS); else radioSaver.release();
+  if (on && full && !radio && isChannelId(channel) && channel.indexOf(tuner.ID + ':') === 0) tunerSaver.hold(LEASE_MS); else tunerSaver.release();
   if (holdRadio) radioSound.start(); else radioSound.stop();
   // Always plays on into the row's preview from its recording; On demand ends with the player.
   timeshift.leased(shown || timeshiftMode() === 'always' ? leaseUntil : 0);
@@ -4621,6 +4628,7 @@ function init(opts) {
   if (opts.radioSaver) radioSaverFn = opts.radioSaver;
   if (opts.luna !== undefined) { lunaFn = opts.luna; radioSound.init({ luna: lunaFn }); }
   radioSaver.init(opts);
+  tunerSaver.init(opts);
   if (opts.nowMs) nowMs = opts.nowMs;
   if (opts.allowLoopback !== undefined) allowLoopback = opts.allowLoopback === true;
   if (opts.probeFn !== undefined) probeFn = opts.probeFn;
@@ -4713,6 +4721,7 @@ function stop() {
   healthJob.cancel = true;
   healthJob.running = false;
   radioUntil = 0;
+  tunerSaver.release();
   radioTrack = null;
   radioSaver.release();
 }

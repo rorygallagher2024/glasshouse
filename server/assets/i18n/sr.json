@@ -8914,6 +8914,22 @@
     "text": "Nazad na",
     "from": "Back to"
   },
+  "inputs.bar.eject": {
+    "text": "Izbaci",
+    "from": "Eject"
+  },
+  "inputs.bar.ejecting": {
+    "text": "Izbacivanje…",
+    "from": "Ejecting…"
+  },
+  "inputs.bar.ejected": {
+    "text": "Može se bezbedno ukloniti",
+    "from": "Safe to remove"
+  },
+  "inputs.bar.ejectFailed": {
+    "text": "Izbacivanje nije uspelo",
+    "from": "Could not eject"
+  },
   "inputs.bar.previous": {
     "text": "Nazad na prethodnu aplikaciju ili ulaz",
     "from": "Back to previous app or input"
