@@ -127,6 +127,21 @@ function act(action, address) {
   console.log('  ✓ Remove unpairs a paired device and reads it back as gone');
 })();
 
+(function () {
+  function has(reply) {
+    var got;
+    btaudio.init({ luna: function (uri, payload, cb) { cb(reply); } });
+    btaudio.device(function (r) { got = r; });
+    return got;
+  }
+  assert.strictEqual(has({ returnValue: true, devices: [] }), 'none');
+  assert.strictEqual(has({ returnValue: true, devices: [{ state: 'disconnected', type: 'bt_audio' }] }), 'paired');
+  assert.strictEqual(has({ returnValue: true, devices: [{ state: 'disconnected' }, { state: 'connected', type: 'other' }] }), 'connected', 'of any type');
+  assert.strictEqual(has({ returnValue: false, errorText: 'Service does not exist' }), null, 'not known on a TV without the service');
+  assert.strictEqual(has(null), null, 'nor with no answer');
+  console.log('  ✓ Whether there is a device to play through');
+})();
+
 global.setTimeout = realSetTimeout;
 global.clearTimeout = realClearTimeout;
 console.log('ALL test-btaudio.js assertions passed!\n');

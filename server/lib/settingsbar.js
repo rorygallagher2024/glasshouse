@@ -598,6 +598,15 @@ function act(body, cb) {
   var id = String(body.id || '');
   if (CONTROLS.picture.indexOf(id) !== -1 || CONTROLS.sound.indexOf(id) !== -1) {
     if (!lgSettingsModule) return cb({ ok: false, error: 'unavailable' });
+    // With no device connected a C2 (webOS 9.2.2) switched to Bluetooth and back, with LG's notification,
+    // and changed the picture mode. Connecting a device switches the sound to it. TV Speaker + Bluetooth
+    // can be for surround speakers, which are not among the paired devices.
+    if (id === 'soundOutput' && btAudioModule && body.value === 'bt_soundbar') {
+      return btAudioModule.device(function (has) {
+        if (has === 'none' || has === 'paired') return cb({ ok: true, noDevice: true });
+        set(id);
+      });
+    }
     if (!OLDER[id]) return set(id);
     return readRows([id], 30000, function (byId) { set(byId[id] ? byId[id].id : id); });
   }
@@ -684,7 +693,7 @@ function barText(locale) {
     'audio.bt.pairing': say.textForLocale('audio.bt.pairing', 'Pairing\u2026', locale),
     'audio.bt.finding': say.textForLocale('audio.bt.finding', 'Searching\u2026', locale),
     'audio.bt.searching': say.textForLocale('audio.bt.searching', 'Looking for speakers and headphones in pairing mode\u2026', locale),
-    'audio.bt.none': say.textForLocale('audio.bt.none', 'No paired Bluetooth audio devices.', locale),
+    'settingsbar.btAdd': say.textForLocale('settingsbar.btAdd', 'To add speakers or headphones, put them in pairing mode, then press Find devices.', locale),
     'audio.bt.noneFound': say.textForLocale('audio.bt.noneFound', 'No new devices found. Put the speaker or headphones in pairing mode, then find devices again.', locale),
     'audio.bt.failed': say.textForLocale('audio.bt.failed', 'The Bluetooth request did not work.', locale),
     'audio.bt.connectFailed': say.textForLocale('audio.bt.connectFailed', 'Couldn\u2019t connect to {name}. Check it is switched on and nearby.', locale),
