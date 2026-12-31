@@ -416,9 +416,9 @@ No limit was found on either TV, and neither slowed down when warm.
 
 - `/sys/class/thermal` has no zones on either, so no trip points. `/proc/lg/pm`
   has the temperature and nothing that looks like a limit for it.
-- With every core busy for 70 seconds in an ordinary room, the C2 went from 49 to
-  55 °C and the B8 from 46 to 48 °C. The clock stayed at 1,400 MHz and 1,008 MHz,
-  and both brought their fourth core online.
+- With every core busy for 70 seconds, the C2 went from 49 to 55 °C and the B8
+  from 46 to 48 °C. The clock stayed at 1,400 MHz and 1,008 MHz, with all four
+  cores running. Longer or hotter than that has not been tried.
 - The C2 offers only one clock speed, 1,400 MHz, so it can't slow its processor
   that way. The B8 has 600 and 1,008 MHz.
 - The C2's `fancontroller` service logs the temperature every hour. It can take
