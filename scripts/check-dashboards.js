@@ -1462,6 +1462,8 @@ async function visitVolumeDial(browser, base, problems) {
     const shot = async name => { if (process.env.SHOTDIR) await page.screenshot({ path: process.env.SHOTDIR + '/dial-' + name + '.png' }); };
     if (process.env.SHOTDIR) await page.addStyleTag({ content: 'html{background:linear-gradient(120deg,#89b4d8,#e8d9b0 45%,#7a9a5b 60%,#3e5b2f)!important}' });
     const on = { number: '24', filled: 24, dim: '1 1', crossed: false, waves: true };
+    expect('half step', await show(99.5, false), { number: '99.5' });
+    expect('other fraction', await show(29.4, false), { number: '29' });
     expect('shown', await show(24, false), { ...on, right: 60, middle: 540 });
     await shot('on');
     expect('muted', await show(24, true), { number: '24', filled: 24, dim: '0.4 0.4', crossed: true, waves: false });

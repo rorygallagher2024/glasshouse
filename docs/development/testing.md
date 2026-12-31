@@ -29,6 +29,8 @@ The remote view check tests taps between the arrows, the centre OK button and ho
 
 The `home` group includes preloading Home and waking it after the screen saver. These checks advance the browser clock to cover several minutes of inactivity.
 
+The volume dial browser check covers half steps and rounding.
+
 The dashboard checks verify that refreshing the launcher gallery preserves focus and the preview image, and that the No Signal gallery marks one screen as selected.
 
 The dashboard checks cover the Settings panel preview, including the order of visible controls and the highlight when a control has keyboard focus.
