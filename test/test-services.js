@@ -234,7 +234,7 @@ function testUpdaterHeldDown() {
   var dir = path.join(os.tmpdir(), 'tvweb-services-updater-' + process.pid);
   var root = path.join(dir, 'root'), initDir = path.join(dir, 'init.d'), mounts = path.join(dir, 'mounts'), tDir = path.join(dir, 'transient');
   [dir, initDir, root, root + '/usr', root + '/usr/sbin', root + '/etc', root + '/etc/systemd', root + '/etc/systemd/system'].forEach(function (d) { fs.mkdirSync(d); });
-  var target = root + '/usr/sbin/update', mask = path.join(tDir, 'update.service'), cmds = [], pids = [77];
+  var target = root + '/usr/sbin/update', mask = path.join(tDir, 'update.service'), cmds = [], pids = [77], killed = [];
   var standin = path.join(dir, 'service-standin'), answers = path.join(dir, 'standin-update.conf');
   fs.writeFileSync(target, 'lg');
   fs.writeFileSync(path.join(dir, 'standin-bin'), 'answers');
@@ -243,7 +243,7 @@ function testUpdaterHeldDown() {
   services.init({
     stateDir: dir, initDir: initDir, stubRoot: root, mounts: mounts, transientDir: tDir,
     lsmUnitPaths: [], reloadFlag: path.join(dir, 'reload'), systemctl: '/fake/systemctl', stopWaitMs: 5,
-    standinBin: path.join(dir, 'standin-bin'),
+    standinBin: path.join(dir, 'standin-bin'), procRoot: path.join(dir, 'proc'),
     luna: function (uri, params, cb) { cb({ returnValue: true, firmwareVersion: '05.50.70' }); },
     run: function (cmd, args, cb) {
       cmds.push([cmd].concat(args).join(' '));
@@ -257,7 +257,7 @@ function testUpdaterHeldDown() {
       setImmediate(function () { cb(null, '', ''); });
     },
     running: function () { return pids.length ? { update: pids.slice() } : {}; },
-    kill: function () { pids = []; }
+    kill: function (pid) { killed.push(pid); pids = []; }
   });
   services.toggleService('lgupdater', true, function (listed) {
     assert.strictEqual(listed.ok, false, 'not one of the listed services');
@@ -279,9 +279,15 @@ function testUpdaterHeldDown() {
       assert.ok(hook.indexOf('mount --bind "' + standin + '" "' + target) === held && hook.indexOf('mount --bind "' + path.join(dir, 'service-stub')) > held, 'the stand-in first, the plain stub if it is missing');
       assert.ok(held !== -1 && ended > held && ended < hook.indexOf('daemon-reload'), 'at boot held first, then ended, before the slow reload: ' + hook);
       assert.ok(hook.indexOf('systemctl stop --no-block "update.service"') !== -1 && hook.indexOf('initctl stop "update"') !== -1, 'on systemd and on upstart');
+      // The stand-in running as pid 88, and something else as 99.
+      ['', '/88', '/99'].forEach(function (p) { fs.mkdirSync(path.join(dir, 'proc') + p); });
+      fs.linkSync(standin, path.join(dir, 'proc', '88', 'exe'));
+      fs.writeFileSync(path.join(dir, 'proc', '99', 'exe'), 'other');
       cmds = [];
+      killed = [];
       services.switchHidden('lgupdater', false, function (on) {
         assert.strictEqual(on.ok, true);
+        assert.deepEqual(killed, [88], 'the stand-in is ended, so LG\'s own updater answers again');
         assert.deepEqual(cmds, ['umount -l ' + target, '/fake/systemctl daemon-reload', '/fake/systemctl start --no-block update.service']);
         assert.strictEqual(fs.existsSync(mask), false, 'unmasked');
         assert.strictEqual(fs.existsSync(path.join(initDir, '20-tvweb-services')), false, 'nothing left at boot');

@@ -431,6 +431,7 @@ function stubTarget(item) { return stubRoot + stubPath(item); }
  * starts for a call and which answers from standinAnswers()'s file. Mounted
  * from a copy, as an update cannot write over a program that is running.
  */
+var procRoot = '/proc';
 var standinBin = path.join(__dirname, '..', 'bin', 'standin');
 function standinFile() { return path.join(stateDir, 'service-standin'); }
 function answersFile() { return path.join(stateDir, 'standin-update.conf'); }
@@ -487,7 +488,17 @@ function fillAnswers() {
 }
 
 // Whether a process is the stand-in, which is left to run, and not LG's program.
-function isStandin(pid) { return sameFile('/proc/' + pid + '/exe', standinFile()); }
+function isStandin(pid) { return sameFile(procRoot + '/' + pid + '/exe', standinFile()); }
+
+// By file: with its mount gone the TV no longer calls it by the name of LG's program, and it would go on answering.
+function stopStandins() {
+  var pids = [];
+  try { pids = fs.readdirSync(procRoot); } catch (e) { return; }
+  pids.forEach(function (pid) {
+    if (!/^\d+$/.test(pid) || !isStandin(pid)) return;
+    try { sendSignal(parseInt(pid, 10), 'SIGTERM'); } catch (e2) {}
+  });
+}
 function startCallFor(item) {
   if (!item) return null;
   if (item.startCalls) return item.startCalls[stubPath(item)] || null;
@@ -596,7 +607,7 @@ function wakeServices(names, cb) {
 }
 
 // Answers once they have gone, so the list read straight after the switch shows it stopped.
-function stopPrograms(item, cb, all) {
+function stopPrograms(item, cb) {
   var bins = binList(item);
   if (!bins.length) return cb();
   var tries = 0;
@@ -606,7 +617,7 @@ function stopPrograms(item, cb, all) {
       var list = procs[bins[i]];
       if (list && list.length) pids = pids.concat(list);
     }
-    if (item.standin && !all) pids = pids.filter(function (pid) { return !isStandin(pid); });
+    if (item.standin) pids = pids.filter(function (pid) { return !isStandin(pid); });
     if (!pids.length || tries > 6) return cb();
     pids.forEach(function (pid) {
       try { sendSignal(pid, tries === 6 ? 'SIGKILL' : 'SIGTERM'); } catch (e) {}
@@ -638,8 +649,8 @@ function unstub(item, cb) {
   // A stand-in may be running, which keeps its mount busy: it is let go and then ended.
   run('umount', (item.standin ? ['-l'] : []).concat(stubTarget(item)), function (err) {
     if (err) console.error('services: could not put ' + item.id + ' back: ' + err.message);
-    if (err || !item.standin) return cb(!err);
-    stopPrograms(item, function () { cb(true); }, true);
+    if (!err && item.standin) stopStandins();
+    cb(!err);
   });
 }
 
@@ -961,6 +972,7 @@ function init(options) {
   lunaFn = options && options.luna ? options.luna : null;
   keepSettleMs = options && typeof options.keepSettleMs === 'number' ? options.keepSettleMs : 3000;
   if (options && options.standinBin) standinBin = options.standinBin;
+  procRoot = options && options.procRoot || '/proc';
   if (options && options.lsmUnitPaths) lsmUnitPaths = options.lsmUnitPaths;
   if (options && options.lsmDropInDir) lsmDropInDir = options.lsmDropInDir;
   if (options && options.reloadFlag) reloadFlag = options.reloadFlag;
