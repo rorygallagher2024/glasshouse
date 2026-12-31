@@ -634,6 +634,18 @@ wake-word listening does not run in standby.
   `com.webos.service.update.service`; `update.service`, wanted by
   `webos-mbd.target`, only pings it once. On a B8 (webOS 4.4.3) the upstart job
   `update` runs it at `minimal-boot-done`, with no respawn.
+- **Holding a hub service down leaves its callers waiting.** For a
+  `Type=dynamic` service the hub starts its program at a call and sends no error
+  when that exits, so with a stub over `/usr/sbin/update` a call to
+  `com.webos.service.update` is never answered (over 5 s on a B8, webOS 4.4.3).
+  LG's Settings waits for `getExpertMode`, needing a success and not only an
+  error, before its Bluetooth list (webOS 5.6.2), and Home Assistant's
+  `webostv` for `getCurrentSWInformation` before it connects (#2982). A program
+  of ours mounted there can answer: the role files tie the name to the path, and
+  `/proc/<pid>/exe` of a bind-mounted program is the path it is mounted on. A
+  script cannot, as its `exe` is the shell. `native/standin` answers in 0.02 s
+  and takes 1.4 MB while it runs. `getVersion` gives the firmware as hex digits
+  and `01`: 05.50.70 is `0x05507001`.
 - **Automatic standby.** `time.automaticStandBy` in the settings service, in
   hours: `0`, `2`, `4`, `6` or `8`. `nopd` counts it from
   `/etc/palm/nop-conf.json`, with a message 5 minutes before and an alert 1

@@ -1623,7 +1623,7 @@ function checkHomebrewChannelApp() {
                 localConnectivity.stop();
                 servicesModule.releaseBlocked();
                 // A stub stays mounted over LG's program, even with its file deleted, until unmounted.
-                var unstub = servicesModule.stubTargets().map(function (t) { return 'umount ' + JSON.stringify(t) + ' 2>/dev/null; '; }).join('');
+                var unstub = servicesModule.stubTargets().map(function (t) { return 'umount -l ' + JSON.stringify(t) + ' 2>/dev/null; '; }).join('');
                 child_process.spawn('/bin/sh', ['-c',
                   '/var/lib/tvweb/tvwebctl stop >/dev/null 2>&1; ' + unstub +
                   'rm -rf /var/lib/tvweb /media/developer/temp/glasshouse-install; ' +
