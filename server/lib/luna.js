@@ -391,9 +391,12 @@ var BUS_REFUSED = /denied|not allowed|permission|was not handled/i;
 //   - changes that went unanswered over palmbus on a tried webOS version. A
 //     change is not sent twice, so the first on each TV would be lost:
 //     preloadmanager/setPreloadPolicy (webOS 6.5, 7.3 and 7.6: #1844, #1874,
-//     #2187), applicationManager/launch (webOS 7.3: #1873) and
-//     tvpower/power/powerOff (webOS 10.2: #1871).
-var BUS_NEVER = /^com\.webos\.service\.audio\/|^com\.webos\.service\.preloadmanager\/setPreloadPolicy$|^com\.webos\.applicationManager\/launch$|^com\.webos\.service\.tvpower\/power\/powerOff$|^com\.webos\.service\.arccontroller\/getARCState$/;
+//     #2187), applicationManager/launch (webOS 7.3: #1873),
+//     tvpower/power/powerOff (webOS 10.2: #1871) and voiceinput/stopStreaming
+//     (webOS 5.6, a CX: while a stream runs it went unanswered over palmbus,
+//     which dropped the stop and left the remote's microphone on; the timeout
+//     also held up the first press).
+var BUS_NEVER = /^com\.webos\.service\.audio\/|^com\.webos\.service\.preloadmanager\/setPreloadPolicy$|^com\.webos\.applicationManager\/launch$|^com\.webos\.service\.tvpower\/power\/powerOff$|^com\.webos\.service\.arccontroller\/getARCState$|^com\.webos\.service\.voiceinput\/stopStreaming$/;
 var READ_METHOD = /^(get|list|is|has|query|read|search|check|find|status|describe|count)/i;
 var SILENT_LIMIT = 5;
 var BUS_REST_MS = 10 * 60 * 1000;
@@ -797,7 +800,7 @@ function refuseKey(cb) {
   });
 }
 
-function queueCall(uri, payload, cb, appId, urgent, first) {
+function queueCall(uri, payload, cb, appId, urgent, first, serviceName) {
   if (keyguard.isKeyCall(uri)) {
     var gone = keyguard.start();
     if (!gone) return refuseKey(cb);
@@ -824,6 +827,7 @@ function queueCall(uri, payload, cb, appId, urgent, first) {
     });
   }
   var args = appId ? ['-a', appId] : [];
+  if (serviceName) args = args.concat(['-m', serviceName]);
   var slow = SLOW_CALLS[uri] === true;
   args = args.concat(['-n', '1', '-w', String(slow ? SLOW_WAIT_MS : WAIT_MS)], slow ? [] : ['-f'],
                      ['luna://' + uri, JSON.stringify(payload || {})]);
@@ -849,8 +853,8 @@ function callHeld(uri, payload, waitMs, cb) {
     });
 }
 
-function call(uri, payload, cb, appId) {
-  queueCall(uri, payload, cb, appId, false);
+function call(uri, payload, cb, appId, serviceName) {
+  queueCall(uri, payload, cb, appId, false, false, serviceName);
 }
 
 // The same, ahead of the queue: for a remote key press, which someone is waiting on.
@@ -868,10 +872,11 @@ function callFirst(uri, payload, cb, appId) {
   queueCall(uri, payload, cb, appId, false, true);
 }
 
-function Subscription(uri, payload, appId, handlers) {
+function Subscription(uri, payload, appId, handlers, serviceName) {
   this.uri = uri;
   this.payload = payload || {};
   this.appId = appId;
+  this.serviceName = serviceName || '';
   this.handlers = handlers || {};
   this.child = null;
   this.buffer = '';
@@ -916,6 +921,7 @@ Subscription.prototype._spawn = function () {
   if (self.stopped || self.child) return;
 
   var args = self.appId ? ['-a', self.appId] : [];
+  if (self.serviceName) args = args.concat(['-m', self.serviceName]);
   // Prefer compact output; some services still send formatted JSON.
   args = args.concat(['-i', 'luna://' + resolveUri(self.uri), JSON.stringify(self.payload)]);
   self.buffer = '';

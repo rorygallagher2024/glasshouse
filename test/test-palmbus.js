@@ -21,7 +21,12 @@ var sent = [];
 var lsAnswers = {};
 child.execFile = function (file, args, opts, cb) {
   var uri = args[args.length - 2].replace('luna://', '');
-  sent.push({ uri: uri, appId: args[0] === '-a' ? args[1] : null });
+  var appId = null, serviceName = null;
+  for (var i = 0; i < args.length; i++) {
+    if (args[i] === '-a') appId = args[i + 1];
+    if (args[i] === '-m') serviceName = args[i + 1];
+  }
+  sent.push({ uri: uri, appId: appId, serviceName: serviceName });
   var answer = lsAnswers[uri] || { returnValue: true, via: 'luna-send', n: JSON.parse(args[args.length - 1]).n || 0 };
   setTimeout(function () { cb(null, JSON.stringify(answer)); }, 5);
   return { on: function () {} };
@@ -388,7 +393,7 @@ step(function (next) {
 // 9c. Changes palmbus left unanswered on a tried version never touch it: the first would be lost.
 step(function (next) {
   var changes = ['com.webos.service.preloadmanager/setPreloadPolicy', 'com.webos.applicationManager/launch',
-    'com.webos.service.tvpower/power/powerOff'];
+    'com.webos.service.tvpower/power/powerOff', 'com.webos.service.voiceinput/stopStreaming'];
   var left = changes.length;
   changes.forEach(function (uri) {
     luna.call(uri, {}, function (r) {
@@ -396,10 +401,22 @@ step(function (next) {
       assert.strictEqual(busTo(uri), 0, uri + ' never touches palmbus');
       assert.strictEqual(sentTo(uri), 1, uri + ' goes straight to luna-send');
       if (--left) return;
-      console.log('  ✓ setPreloadPolicy, launch and powerOff always go through luna-send');
+      console.log('  ✓ setPreloadPolicy, launch, powerOff and stopStreaming always go through luna-send');
       next();
     });
   });
+});
+
+// 9d. A call can name its luna-send service name, so start and stop share it.
+step(function (next) {
+  var u = 'com.webos.service.voiceinput/stopStreaming';
+  luna.call(u, { deviceType: 'remote' }, function (r) {
+    assert.strictEqual(r.via, 'luna-send');
+    var made = sent.filter(function (s) { return s.uri === u; }).pop();
+    assert.strictEqual(made.serviceName, 'com.webos.lunasend-havoice');
+    console.log('  ✓ a call can use a fixed luna-send service name');
+    next();
+  }, null, 'com.webos.lunasend-havoice');
 });
 
 // 10. Key presses keep their order when one goes through luna-send.

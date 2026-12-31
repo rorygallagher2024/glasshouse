@@ -27,14 +27,14 @@ var states, lunaCalls, subs, runs, sockets, configured, answers;
 function reset() {
   states = []; lunaCalls = []; subs = []; runs = []; sockets = []; configured = true; answers = {};
 }
-function luna(uri, params, cb) {
-  lunaCalls.push({ uri: uri, params: params });
+function luna(uri, params, cb, appId, serviceName) {
+  lunaCalls.push({ uri: uri, params: params, appId: appId, serviceName: serviceName });
   if (uri === 'com.webos.service.config/setConfigs') states.push(JSON.parse(JSON.stringify(params.configs[haVoice.VOICE_KEY])));
   var answer = answers[uri] || { returnValue: true };
   setTimeout(function () { cb(answer); }, 0);
 }
-function Subscription(uri, payload, appId, handlers) {
-  this.uri = uri; this.payload = payload; this.handlers = handlers; this.started = false; this.stopped = false;
+function Subscription(uri, payload, appId, handlers, serviceName) {
+  this.uri = uri; this.payload = payload; this.appId = appId; this.serviceName = serviceName; this.handlers = handlers; this.started = false; this.stopped = false;
   subs.push(this);
 }
 Subscription.prototype.start = function () { this.started = true; };
@@ -119,8 +119,10 @@ step(function (done) {
     assert.strictEqual(states[0].state, 'listening', 'listening at once');
     var stopFirst = lunaCalls.map(function (c) { return c.uri; }).indexOf('com.webos.service.voiceinput/stopStreaming');
     assert.ok(stopFirst !== -1, 'a stop before the start clears a stream left open');
+    assert.strictEqual(lunaCalls[stopFirst].serviceName, 'com.webos.lunasend-havoice', 'the stop and start share a service name');
     assert.strictEqual(subs[0].uri, 'com.webos.service.voiceinput/startStreaming');
     assert.deepEqual(subs[0].payload, { deviceType: 'remote', subscribe: true });
+    assert.strictEqual(subs[0].serviceName, 'com.webos.lunasend-havoice', 'the stream is owned by that name');
     assert.ok(subs[0].started);
     assert.strictEqual(runs[0].opts.sampleRate, 16000);
     subs[0].handlers.message({ returnValue: true, subscribed: true, socketPath: '/tmp/voiceinput_remote1.soc' });
