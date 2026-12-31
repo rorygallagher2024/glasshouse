@@ -1075,6 +1075,14 @@ async function visitBlack(browser, base, problems) {
         await page.screenshot({ path: process.env.SHOTDIR + '/black-' + name.replace(/ /g, '-') + '.png' });
       }
       if (seen.panel !== 'rgb(0, 0, 0) none') fail('the background is ' + seen.panel);
+      // The tiles slide under the bar's line: a border and, for webOS 4's browser, a layer to round them off.
+      if (panel === '#bar') {
+        const edge = await page.evaluate(() => {
+          const c = getComputedStyle(document.querySelector('#bar'));
+          return [c.borderLeftWidth, c.borderRightWidth, c.overflowX, c.willChange, c.boxShadow].join(' ');
+        });
+        if (edge !== '2px 2px hidden transform none') fail('tiles can cross the line round it: ' + edge);
+      }
       if (chosen && !/^(rgb\(0, 0, 0\)|rgba\(0, 0, 0, 0\)) none$/.test(seen.chosen)) fail('what is chosen is filled: ' + seen.chosen);
     } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
   }));
@@ -2801,7 +2809,7 @@ async function visitHaBar(browser, base, problems) {
     await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 16);
     const scroll = await page.evaluate(() => {
       const row = document.getElementById('row');
-      if (row.offsetLeft !== 32) return false;
+      if (row.offsetLeft + document.getElementById('bar').clientLeft !== 32) return false;
       const last = row.lastElementChild;
       const limit = last.offsetLeft + last.offsetWidth - 1728;
       const step = row.children[1].offsetLeft - row.children[0].offsetLeft;
