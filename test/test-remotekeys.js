@@ -2081,6 +2081,7 @@ step(function (next) {
 });
 
 step(function (next) {
+  fs.writeFileSync(MAP, JSON.stringify({ keys: { red: 'netflix' } }));
   var before = JSON.parse(fs.readFileSync(MAP, 'utf8'));
   rk.setSpeakerVolumeEntity('not-an-entity', guard(function (bad) {
     assert.strictEqual(bad.ok, false, 'invalid entity IDs are rejected');
