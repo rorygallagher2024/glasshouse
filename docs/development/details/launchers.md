@@ -90,7 +90,7 @@ On Glasshouse Bar and the Home Assistant bar, moving quickly through tiles skips
 
 **Clock**, under **Glasshouse Bar** on the Home tab and in the TV app, switches the time above the right end of Glasshouse Bar and the Home Assistant bar on or off (on by default). When the Home Assistant control bar has at least one entity, **Home Assistant bar tile**, under **Glasshouse Bar** on the Home tab and in the TV app, adds a **Home Assistant** tile at the end of Glasshouse Bar that opens the [Home Assistant control bar](../../HOME-ASSISTANT.md#home-assistant-control-bar).
 
-**Inputs**, beside it, takes the inputs off Glasshouse Bar (on by default), for a bar of apps alone, as where a remote button opens the Input bar. Glasshouse Home and the Input bar keep theirs. Single inputs are hidden with the Inputs row on the Home tab.
+**Inputs**, beside it, takes the inputs off Glasshouse Bar (on by default), for a bar of apps alone, as where a remote button opens the Input bar. Glasshouse Home and the Input bar keep theirs. Single inputs are hidden with the Inputs row on the Home tab. **Inputs first**, shown while **Inputs** is on, puts the inputs before the apps (off by default), so the bar opens with the first input highlighted. The Home Assistant tile stays at the end.
 
 Point at an app or move the highlight with the arrow keys to see its name above the bar. Turn off **App labels** beside **Clock** to hide app names here and on Glasshouse Home. Input names stay visible. Switch it off to return to the original bars.
 
