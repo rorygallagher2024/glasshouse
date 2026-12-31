@@ -90,8 +90,9 @@ the compositor (below). Tried on an OLED42C24LA.
   `lightOpacity`, `backgroundRadius`, `lightIconSize`, `lightTextColor` and the
   rest. Set there, the next toast of each type had the new colours, corners and
   icon size, with nothing restarted. `Toast.qml` fixes the thin border's colour
-  and the slide, so those stay LG's. Not tried after a restart of the TV, on
-  webOS 4, or on webOS 11, whose key filters are native.
+  and the slide, so those stay LG's. The Appearance tab offers this
+  as a switch. Not tried after a restart of the TV, on webOS 4, or on webOS 11,
+  whose key filters are native.
 - **The HDR and Dolby Vision notices look like ordinary light toasts.**
   `/usr/sbin/pqcontroller` names `createToast` and `light_toast_icon_hdr.png`,
   and `/usr/share/pqcontroller/images` has that picture and
