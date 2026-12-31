@@ -88,17 +88,26 @@ A row of apps and inputs along the bottom, while the picture stays on screen. Pr
 | --- | --- |
 | ![Glasshouse Bar with YouTube selected and a green dot under the current input](../screenshots/home-bar-floating.jpg) | ![Glasshouse Bar with the picture visible through the background](../screenshots/home-bar-transparent.jpg) |
 
-It has the same apps and order as Glasshouse Home's Apps row, without saved web pages.
+It starts with the same apps and order as Glasshouse Home's Apps row, without saved web pages.
 
 | Setting | What it does |
 | :-- | :-- |
 | **Clock** | Shows the time above the bar |
 | **App labels** | Shows the highlighted app's name |
 | **Inputs** | Shows your inputs after the apps |
-| **Inputs first** | Puts your inputs before the apps |
 | **Home Assistant bar tile** | Adds a tile that opens the [Home Assistant bar](../HOME-ASSISTANT.md#home-assistant-control-bar) |
 
 Its colour and transparency are on the [Appearance tab](appearance.md).
+
+### Put the Bar in your own order
+
+Open **Order on Glasshouse Bar** on the Home tab. Drag apps and inputs into any order, or hide the ones you don't want on the Bar.
+
+![Order on Glasshouse Bar, with three inputs first, then YouTube and Netflix, and the web browser hidden](../screenshots/home-bar-order.png)
+
+* Until you change something there, the Bar follows the Apps row and the Inputs tab.
+* Glasshouse Home and the Input bar keep their own order.
+* **Use the usual order** puts it back.
 
 ### Use the Bar with Glasshouse Home
 

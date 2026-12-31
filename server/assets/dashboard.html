@@ -1489,11 +1489,6 @@ function glasshouseHomeRows(d) {
       r.push(homeSwitchRow(d, 'homeBarInputs', t('home.bar.inputs', 'Inputs'),
         t('home.bar.inputsDesc', 'Shows your inputs on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.'),
         'homeBarInputs', d.layout.homeBarInputs !== false));
-      if (d.layout.homeBarInputs !== false) {
-        r.push(homeSwitchRow(d, 'homeBarInputsFirst', t('home.bar.inputsFirst', 'Inputs first'),
-          t('home.bar.inputsFirstDesc', 'Puts your inputs before the apps on Glasshouse Bar, with the first one highlighted when it opens.'),
-          'homeBarInputsFirst', d.layout.homeBarInputsFirst === true));
-      }
     }
     if (barOn && d.haBarAvailable && d.layout) {
       r.push(homeSwitchRow(d, 'haBarInHomeBar', t('home.bar.haTile', 'Home Assistant bar tile'),
@@ -4485,8 +4480,6 @@ function activate() {
       return homeLayout({ homeBarClock: !r.on });
     case 'homeBarInputs':
       return homeLayout({ homeBarInputs: !r.on });
-    case 'homeBarInputsFirst':
-      return homeLayout({ homeBarInputsFirst: !r.on });
     case 'homeBarHaTile':
       return homeLayout({ haBarInHomeBar: !r.on });
     case 'homeHideUnused':

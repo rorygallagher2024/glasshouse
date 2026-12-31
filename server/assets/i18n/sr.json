@@ -4301,17 +4301,13 @@
     "from": "Inputs",
     "text": "Ulazi"
   },
+  "home.bar.order": {"from": "Order on Glasshouse Bar", "text": "Redosled na Glasshouse Bar-u"},
+  "home.bar.orderDesc": {"from": "Drag apps and inputs into any order, or hide them from the Bar. Until you do, it follows the Apps row and the Inputs tab.", "text": "Prevucite aplikacije i ulaze u bilo koji redosled ili ih sakrijte sa trake. Do tada ona prati red Aplikacije i karticu Ulazi."},
+  "home.bar.orderOwn": {"from": "Glasshouse Bar has its own order. Glasshouse Home and the Input bar keep theirs.", "text": "Glasshouse Bar ima svoj redosled. Glasshouse Home i traka ulaza zadržavaju svoj."},
+  "home.bar.orderReset": {"from": "Use the usual order", "text": "Koristi uobičajeni redosled"},
   "home.bar.inputsDesc": {
     "from": "Shows your inputs on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.",
     "text": "Prikazuje ulaze na Glasshouse Bar-u. Glasshouse Home i traka ulaza zadržavaju svoje."
-  },
-  "home.bar.inputsFirst": {
-    "from": "Inputs first",
-    "text": "Prvo ulazi"
-  },
-  "home.bar.inputsFirstDesc": {
-    "from": "Puts your inputs before the apps on Glasshouse Bar, with the first one highlighted when it opens.",
-    "text": "Stavlja ulaze ispred aplikacija na Glasshouse Bar-u. Pri otvaranju je istaknut prvi."
   },
   "home.bar.haTile": {
     "text": "Pločica Home Assistant trake",
@@ -9133,6 +9129,7 @@
     "text": "Vaši ulazi",
     "from": "Your inputs"
   },
+  "inputs.barOrder": {"from": "Glasshouse Bar has its own order, set on the Home tab.", "text": "Glasshouse Bar ima svoj redosled, koji se podešava na kartici Početna."},
   "inputs.yours.desc": {
     "text": "Ulazi koje prikazuju Glasshouse traka ulaza i Glasshouse pokretači, kao i njihov redosled. Sakrivanje ulaza ovde sakriva ga na oba mesta.",
     "from": "The inputs Glasshouse Input bar and Glasshouse launchers offer, and their order. Hiding one here hides it on both."
