@@ -362,7 +362,9 @@ late response cannot overwrite a newer change.
 inactive choices, alongside locked rows and values outside the TV's range, and
 that a TV which describes none of its picture settings is offered none, and
 that colour management follows Colour adjustment where the TV offers User
-Selection and is greyed out in Game mode. Sound settings read again by name
+Selection and is greyed out in Game mode. Colour temperature is checked as a
+list or a slider by picture mode on webOS 4 and 5, and as the slider alone on
+newer TVs and in modes LG does not list. Sound settings read again by name
 win over the whole category's, only keys the whole read returned are named,
 and a failed named read leaves the category's values. The ARC soundbar's
 AI Sound Pro uses LG's own value and can be selected only when LG lists it

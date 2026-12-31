@@ -268,6 +268,7 @@ var LG_SETTING_ENTITIES = [
   { type: 'number', id: 'color_depth', row: 'color', enabled: true, cat: 'picture_settings', name: 'Colour Depth', icon: 'mdi:palette' },
   { type: 'number', id: 'tint', row: 'tint', enabled: true, cat: 'picture_settings', name: 'Tint', icon: 'mdi:palette-swatch' },
   { type: 'number', id: 'color_temperature', row: 'colorTemperature', enabled: true, cat: 'picture_settings', name: 'Colour Temperature', icon: 'mdi:thermometer' },
+  { type: 'select', id: 'white_balance_color_temperature', row: 'whiteBalanceColorTemperature', enabled: true, cat: 'picture_settings', name: 'White Balance Colour Temperature', icon: 'mdi:thermometer' },
   { type: 'select', id: 'color_gamut', row: 'colorGamut', enabled: true, cat: 'picture_settings', name: 'Colour Gamut', icon: 'mdi:palette' },
   { type: 'select', id: 'color_adjustment', row: 'dynamicColor', enabled: true, cat: 'picture_settings', name: 'Colour Adjustment', icon: 'mdi:palette' },
   { type: 'number', id: 'skin_color', row: 'skinColor', enabled: true, cat: 'picture_settings', name: 'Skin Colour', icon: 'mdi:account' },

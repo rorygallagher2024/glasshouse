@@ -54,7 +54,8 @@ var SECTIONS = ['picture', 'sound', 'tv'];
 var BLUETOOTH_OUT = /^(bt_soundbar|tv_speaker_bluetooth)$/;
 // The Picture page's groups, as lib/lgsettings.js names them, in order.
 var PICTURE_GROUPS = ['mode', 'brightness', 'colour', 'clarity', 'motion', 'aspect'];
-// Colour temperature is a list under another name on TVs older than the slider.
+// Colour temperature is a list under another name on older TVs: in some picture
+// modes, or in all where there is no slider.
 var OLDER = { colorTemperature: 'whiteBalanceColorTemperature' };
 
 // After a close. Long enough that switching directly to another bar (500-600 ms)
