@@ -218,6 +218,11 @@ var PICCAP_TOGGLE = 'action:piccap';
  * (lib/soundkey.js). The filter only tells the server of the press.
  */
 var SOUND_OUTPUT = 'action:soundOutput';
+/*
+ * AirPlay's page, opened by the server as LG's Home Hub does (openAirPlay in
+ * lib/home.js); launching its app can leave a blank screen (#3099). The filter
+ * only tells the server of the press, as on webOS 4 it hears no answer.
+ */
 var AIRPLAY_ACTION = 'action:airplay';
 var AIRPLAY_APP = 'airplay';
 // The actions webOS 11 answers from the log: LG's own action for the key is off.
@@ -2311,9 +2316,7 @@ function filterSource() {
     '    } else if (id === ' + JSON.stringify(AIRPLAY_ACTION) + ') {',
     '        if (pressed && !autoRepeat) {',
     '            console.info("glasshouse keyfilter: key", key, "opens AirPlay");',
-    '            lunaCall.send("airplay.service", "/showAirplayPage", "{}", function (r) {',
-    '                if (!r || r.returnValue === false) applicationManager.launch(' + JSON.stringify(AIRPLAY_APP) + ', "{}");',
-    '            });',
+    '            glasshouseTell("/api/remotekeys/airplay", {});',
     '        }',
     '    } else if (id === ' + JSON.stringify(SOUND_OUTPUT) + ') {',
     '        if (pressed && !autoRepeat) {',
@@ -3691,6 +3694,7 @@ function buttonPressed(button) {
   answer(button, id);
 }
 
+// An AirPlay key's press, from the filter (routes-ha.js) or the log.
 function openAirPlayFromPress() {
   if (!lunaFn) return;
   lunaFn('airplay.service/showAirplayPage', {}, function (r) {
@@ -4748,14 +4752,19 @@ function mediaChoices() {
   return MEDIA_ACTIONS.map(function (a) { return { id: MEDIA_PREFIX + a, title: titles[a], kind: 'media' }; });
 }
 
+// AirPlay, only where the TV has it. LG's app lists leave it out, but the TV's own names it.
+function airPlayChoices(apps) {
+  return (apps || []).some(function (a) { return a && a.id === AIRPLAY_APP; }) ?
+    [{ id: AIRPLAY_ACTION, title: 'AirPlay', kind: 'action' }] : [];
+}
+
 // Power, screen off and brightness where the JavaScript filter runs, and Home Assistant with MQTT on too.
 function actionChoices(isNativeFilter) {
   var out = [
     { id: SCREEN_OFF, title: msg('srv.remoteKeys.screenOff', 'Screen off'), kind: 'action' },
     { id: POWER_OFF, title: msg('srv.remoteKeys.powerOff', 'Power off'), kind: 'action' },
     { id: BRIGHTNESS_UP, title: msg('srv.remoteKeys.brightnessUp', 'Brightness up'), kind: 'action' },
-    { id: BRIGHTNESS_DOWN, title: msg('srv.remoteKeys.brightnessDown', 'Brightness down'), kind: 'action' },
-    { id: AIRPLAY_ACTION, title: msg('srv.remoteKeys.airplay', 'AirPlay'), kind: 'action' }
+    { id: BRIGHTNESS_DOWN, title: msg('srv.remoteKeys.brightnessDown', 'Brightness down'), kind: 'action' }
   ];
   if (soundKey) out.push({ id: SOUND_OUTPUT, title: msg('srv.lgs.soundOutput', 'Sound output'), kind: 'action' });
   if (piccapOn()) out.push({ id: PICCAP_TOGGLE, title: msg('srv.remoteKeys.piccap', 'Ambient light'), kind: 'action' });
@@ -4773,8 +4782,7 @@ function relayActionChoices() {
   var out = [
     { id: SCREEN_OFF, title: msg('srv.remoteKeys.screenOff', 'Screen off'), kind: 'action' },
     { id: BRIGHTNESS_UP, title: msg('srv.remoteKeys.brightnessUp', 'Brightness up'), kind: 'action' },
-    { id: BRIGHTNESS_DOWN, title: msg('srv.remoteKeys.brightnessDown', 'Brightness down'), kind: 'action' },
-    { id: AIRPLAY_ACTION, title: msg('srv.remoteKeys.airplay', 'AirPlay'), kind: 'action' }
+    { id: BRIGHTNESS_DOWN, title: msg('srv.remoteKeys.brightnessDown', 'Brightness down'), kind: 'action' }
   ];
   if (homeGuideOn() && homeGuideAppFn()) out.push({ id: HOME_GUIDE, title: msg('srv.remoteKeys.homeGuide', 'Glasshouse IPTV guide'), kind: 'action' });
   return out;
@@ -4785,8 +4793,7 @@ function loggedActionChoices() {
   var out = [
     { id: SCREEN_OFF, title: msg('srv.remoteKeys.screenOff', 'Screen off'), kind: 'action' },
     { id: BRIGHTNESS_UP, title: msg('srv.remoteKeys.brightnessUp', 'Brightness up'), kind: 'action' },
-    { id: BRIGHTNESS_DOWN, title: msg('srv.remoteKeys.brightnessDown', 'Brightness down'), kind: 'action' },
-    { id: AIRPLAY_ACTION, title: msg('srv.remoteKeys.airplay', 'AirPlay'), kind: 'action' }
+    { id: BRIGHTNESS_DOWN, title: msg('srv.remoteKeys.brightnessDown', 'Brightness down'), kind: 'action' }
   ];
   if (soundKey) out.push({ id: SOUND_OUTPUT, title: msg('srv.lgs.soundOutput', 'Sound output'), kind: 'action' });
   if (piccapOn()) out.push({ id: PICCAP_TOGGLE, title: msg('srv.remoteKeys.piccap', 'Ambient light'), kind: 'action' });
@@ -5199,7 +5206,7 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup, isNativeFi
       (apps || []).forEach(function (a) { if (a && a.id) titles[a.id] = a.title || a.id; });
       appChoices(apps).forEach(function (c) { titles[c.id] = c.title; });
       var inputs = inputChoices();
-      var media = relayed ? relayActionChoices() : (native ? loggedActionChoices() : actionChoices(nf).concat(mediaChoices())).concat(captureChoices());
+      var media = relayed ? relayActionChoices() : (native ? loggedActionChoices().concat(airPlayChoices(apps)) : actionChoices(nf).concat(airPlayChoices(apps), mediaChoices())).concat(captureChoices());
       var cc = country();
       titles[HOME_ASSISTANT] = msg('srv.remoteKeys.homeAssistant', 'Home Assistant');
       titles[IPTV_ONLY] = msg('srv.remoteKeys.iptvOnly', 'Guide only in Glasshouse IPTV');
@@ -5209,6 +5216,7 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup, isNativeFi
       titles[INPUT_BAR] = msg('srv.remoteKeys.inputBar', 'Input bar');
       titles[SETTINGS_BAR] = msg('srv.remoteKeys.settingsBar', 'Glasshouse Settings');
       titles[PICCAP_TOGGLE] = msg('srv.remoteKeys.piccap', 'Ambient light');
+      titles[AIRPLAY_ACTION] = 'AirPlay';
       var addons = addonChoices();
       switchers.concat(inputs, actionChoices(false), loggedActionChoices(), mediaChoices(), captureChoices(), homeChoices(false), barChoices(false, nf), addons).forEach(function (c) { titles[c.id] = c.title; });
       var swaps = native ? [] : pairedSwaps();
@@ -5391,9 +5399,9 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
     listApps(lunaFn, null, function (apps) {
       if (!apps) return cb({ ok: false, error: msg('srv.remoteKeys.noApps', 'Could not read the TV\'s apps. Try again in a moment.') });
       var media = isFull
-        ? actionChoices(isNativeFilter || def.key === 'stb').concat(mediaChoices(), screenshotsOn() && (isNativeFilter ? nativeCodeFor(def) > 0 : canCaptureKey(def.key)) ? captureChoices() : [])
+        ? actionChoices(isNativeFilter || def.key === 'stb').concat(airPlayChoices(apps), mediaChoices(), screenshotsOn() && (isNativeFilter ? nativeCodeFor(def) > 0 : canCaptureKey(def.key)) ? captureChoices() : [])
         : kind === 'relay' ? relayActionChoices()
-        : ((answeredFromLog(def.key) || (def.blockCode && !channelObservedOnly)) ? loggedActionChoices() : [])
+        : ((answeredFromLog(def.key) || (def.blockCode && !channelObservedOnly)) ? loggedActionChoices().concat(airPlayChoices(apps)) : [])
           .concat(canCaptureNative(def) ? captureChoices() : []);
       // On webOS 11 the Input key opens an app, an input or the input bar, by an id its launch can hold.
       var nativeInputOk = nativeInput && guidePatch.validId(addonLaunch(id).id) &&
@@ -6006,6 +6014,7 @@ module.exports = {
   setHomeAdjust: setHomeAdjust,
   piccapFromFilter: piccapFromFilter,
   soundOutputFromPress: soundOutputFromPress,
+  openAirPlayFromPress: openAirPlayFromPress,
   homeAssistantFromFilter: homeAssistantFromFilter,
   homeAssistantMapped: homeAssistantMapped,
   homeAssistantSupported: homeAssistantSupported,

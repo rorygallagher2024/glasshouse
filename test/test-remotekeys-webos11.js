@@ -1689,6 +1689,9 @@ step('AirPlay is offered as a dedicated action calling showAirplayPage with an e
       launches++;
       return cb && cb({ returnValue: true });
     }
+    if (uri === 'com.webos.applicationManager/listApps') {
+      return luna(uri, params, function (r) { cb({ returnValue: true, apps: r.apps.concat([{ id: 'airplay', title: 'AirPlay', visible: false }]) }); });
+    }
     return luna(uri, params, cb);
   };
   rk.init(opts);
