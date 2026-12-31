@@ -935,6 +935,11 @@ var switchingSince = 0;
 // True while a screen saver started by launching its app may be showing:
 // tvpower stays Active under one started that way, so it cannot tell.
 var launchedDirectly = false;
+var directHold = require('./saverhold').create('glasshouse-direct-saver');
+// Bound the hold if the app disappears without a close event. Renew only
+// after sam has confirmed the same launch is still running.
+var DIRECT_HOLD_MS = 5 * 60 * 1000;
+var checkHoldAt = 0;
 var launchGeneration = 0;
 var closeCallbacks = [];
 /** @type {function(boolean): void} */
@@ -1185,6 +1190,8 @@ function init(opts) {
   mediaStateFn = opts.mediaState || function (cb) { cb(null); };
   homeVideoBackgroundFn = opts.homeVideoBackground || function () { return false; };
   radioFn = opts.radio || function () { return false; };
+  directHold.release();
+  directHold.init({ busSubscribe: opts.busSubscribe || null });
   launchedDirectly = false;
   launchGeneration++;
   closeCallbacks = [];
@@ -2631,6 +2638,11 @@ function stopFrontWatch() {
   frontUnder = null;
 }
 
+function holdDuplicateStart() {
+  directHold.hold(DIRECT_HOLD_MS);
+  checkHoldAt = Date.now() + DIRECT_HOLD_MS / 2;
+}
+
 function startFrontWatch() {
   stopFrontWatch();
   var generation = launchGeneration;
@@ -2649,7 +2661,15 @@ function startFrontWatch() {
             return closeLaunched(function () {});
           }
         }
-        look(frontPollMs);
+        if (Date.now() >= checkHoldAt) {
+          checkHoldAt = Date.now() + DIRECT_HOLD_MS / 2;
+          screensaverRunning(function (running) {
+            if (!launchedDirectly || generation !== launchGeneration) return;
+            if (running) holdDuplicateStart();
+            else if (running === false) setLaunched(false);
+          });
+        }
+        if (generation === launchGeneration) look(frontPollMs);
       });
     }, delay);
     // Not what keeps the server, or a test, running.
@@ -2675,8 +2695,15 @@ function setLaunched(on, handedToTv) {
   if (on) launchedAt = Date.now();
   launchGeneration++;
   watchKeysFn(on || !!(previewSession && previewSession.shown));
-  if (on) startFrontWatch();
-  else stopFrontWatch();
+  if (on) {
+    // On a C1 the idle request can stall before LG reports Screen Saver
+    // when the same app is already showing after a manual start.
+    holdDuplicateStart();
+    startFrontWatch();
+  } else {
+    directHold.release();
+    stopFrontWatch();
+  }
   for (var i = 0; i < launchedListeners.length; i++) launchedListeners[i](on);
 }
 
@@ -3711,6 +3738,7 @@ module.exports = {
   restageScreensaver: restageScreensaver,
   screensaverEntities: screensaverEntities,
   screensaverEntityLabel: screensaverEntityLabel,
+  directActive: function () { return launchedDirectly; },
   launchedShowing: launchedShowing,
   launchedRunning: launchedRunning,
   onLaunchedChange: onLaunchedChange,

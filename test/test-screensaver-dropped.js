@@ -49,7 +49,7 @@ function tv(options) {
     throw new Error('Unexpected luna call: ' + uri);
   };
   state.initialise = function () {
-    screensavers.init({ luna: state.luna, config: {}, frontPollMs: 5, launchSettleMs: options.launchSettleMs || 0, injectKey: function (k, cb) { cb(true); }, KEY_BACK: 412,
+    screensavers.init({ luna: state.luna, busSubscribe: options.busSubscribe, config: {}, frontPollMs: 5, launchSettleMs: options.launchSettleMs || 0, injectKey: function (k, cb) { cb(true); }, KEY_BACK: 412,
       inputKey: require('../server/lib/names').shortAppId,
       watchKeys: function (on) { state.watches.push(on); },
       watchPointer: function (on) { state.pointerWatches.push(on); },
@@ -107,6 +107,37 @@ test('a dropped request launches, survives a server restart and closes on a key'
     assert.strictEqual(screensavers.launchedShowing(), false);
     assert.strictEqual(state.watches[state.watches.length - 1], false);
     done();
+  });
+});
+
+test('a direct saver refuses a second idle start until it closes or LG takes over', function (done) {
+  var request, stops = 0;
+  var state = tv({ invalidState: true, busSubscribe: function (uri, params, message) {
+    assert.ok(/registerScreenSaverRequest$/.test(uri));
+    request = message;
+    return { stop: function () { stops++; } };
+  } });
+  assert.strictEqual(request, undefined);
+  screensavers.trigger(function (r) {
+    assert.ok(r.ok);
+    var reply;
+    request({ timestamp: 123 }, function (uri, payload) {
+      assert.ok(/responseScreenSaverRequest$/.test(uri));
+      reply = payload;
+    });
+    assert.strictEqual(reply.ack, false);
+    assert.strictEqual(reply.timestamp, 123);
+    assert.strictEqual(stops, 0);
+    screensavers.keyPressed(412);
+    assert.strictEqual(stops, 1);
+    assert.strictEqual(state.closed, 1);
+    screensavers.trigger(function (again) {
+      assert.ok(again.ok);
+      screensavers.onPowerChange('Screen Saver');
+      assert.strictEqual(stops, 2);
+      screensavers.onPowerChange('Active');
+      done();
+    });
   });
 });
 

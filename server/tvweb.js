@@ -1227,7 +1227,7 @@ evenRate.init({ setting: CONFIG.radio60Hz });
 previewMute.init({ luna: luna });
 tunerSubtitles.init({ luna: luna });
 screensavers.init({
-  luna: luna,
+  luna: luna, busSubscribe: lunaTransport.busSubscribe,
   nowPlaying: nowPlaying,
   hour12: clockFormat.hour12,
   qtLocale: clockFormat.qtLocale,
@@ -1246,7 +1246,7 @@ screensavers.init({
   // The News saver's feeds are those on the Home tab.
   newsFeeds: glasshouseHome ? function () { return glasshouseHome.newsFeeds(); } : undefined
 });
-idlesaver.init({ luna: luna, mediaState: telemetry.readMediaState,
+idlesaver.init({ luna: luna, directActive: screensavers.directActive, mediaState: telemetry.readMediaState,
   homeVideoBackground: function () { return !!(glasshouseHome && glasshouseHome.videoBackgroundActive()); },
   watching: function () { return !!(iptv && iptv.watching()); },
   radio: function () { return !!(iptv && iptv.radioUnderSaver()); } });
