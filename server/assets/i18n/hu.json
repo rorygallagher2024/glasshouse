@@ -2556,6 +2556,7 @@
  "audio.channels": {"text": "{count} csatorna", "from": "{count} channels"},
  "audio.decoderAbsent": {"text": "Az LG DTS-core dekóder nincs regisztrálva", "from": "LG DTS-core decoder not registered"},
  "audio.decoderPresent": {"text": "Az LG DTS dekóder megvan", "from": "LG DTS decoder present"},
+ "audio.dtsEnablerInstalled": {"from": "DTS Enabler installed", "text": "A DTS Enabler telepítve van"},
  "audio.dtsAdvertised": {"text": "Ez a TV DTS-t jelez", "from": "This TV advertises DTS"},
  "audio.dtsNotAdvertised": {"text": "Ez a TV nem jelez DTS-t", "from": "This TV does not advertise DTS"},
  "audio.dtsUnknown": {"text": "Nem ismert, hogy jelez-e DTS-t", "from": "DTS advertisement is unknown"},

@@ -503,6 +503,7 @@
  "audio.confirm": {"from": "Press again to enable", "text": "Tryck igen för att aktivera"},
  "audio.decoderAbsent": {"from": "LG DTS-core decoder not registered", "text": "LG:s DTS-core-avkodare är inte registrerad"},
  "audio.decoderPresent": {"from": "LG DTS decoder present", "text": "LG:s DTS-avkodare finns"},
+ "audio.dtsEnablerInstalled": {"from": "DTS Enabler installed", "text": "DTS Enabler är installerat"},
  "audio.deviceDetected": {"from": "HDMI audio device detected", "text": "HDMI-ljudenhet hittad"},
  "audio.disable": {"from": "Disable override", "text": "Stäng av åsidosättning"},
  "audio.dtsAdvertised": {"from": "This TV advertises DTS", "text": "Den här TV:n annonserar DTS"},

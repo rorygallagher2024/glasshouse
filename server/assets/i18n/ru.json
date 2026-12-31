@@ -2556,6 +2556,7 @@
  "audio.channels": {"text": "Каналов: {count}", "from": "{count} channels"},
  "audio.decoderAbsent": {"text": "Декодер LG DTS-core не зарегистрирован", "from": "LG DTS-core decoder not registered"},
  "audio.decoderPresent": {"text": "Декодер LG DTS есть", "from": "LG DTS decoder present"},
+ "audio.dtsEnablerInstalled": {"from": "DTS Enabler installed", "text": "DTS Enabler установлен"},
  "audio.dtsAdvertised": {"text": "Телевизор заявляет DTS", "from": "This TV advertises DTS"},
  "audio.dtsNotAdvertised": {"text": "Телевизор не заявляет DTS", "from": "This TV does not advertise DTS"},
  "audio.dtsUnknown": {"text": "Неизвестно, заявлен ли DTS", "from": "DTS advertisement is unknown"},

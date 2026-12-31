@@ -489,6 +489,7 @@
  "audio.confirm": {"from": "Press again to enable", "text": "Appuyez à nouveau pour activer"},
  "audio.decoderAbsent": {"from": "LG DTS-core decoder not registered", "text": "Décodeur DTS-core de LG non enregistré"},
  "audio.decoderPresent": {"from": "LG DTS decoder present", "text": "Décodeur DTS de LG présent"},
+ "audio.dtsEnablerInstalled": {"from": "DTS Enabler installed", "text": "DTS Enabler installé"},
  "audio.deviceDetected": {"from": "HDMI audio device detected", "text": "Appareil audio HDMI détecté"},
  "audio.disable": {"from": "Disable override", "text": "Désactiver le forçage"},
  "audio.dtsAdvertised": {"from": "This TV advertises DTS", "text": "Cette TV annonce le DTS"},

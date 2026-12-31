@@ -565,6 +565,7 @@
  "audio.confirm": {"from": "Press again to enable", "text": "Paina uudelleen ottaaksesi käyttöön"},
  "audio.decoderAbsent": {"from": "LG DTS-core decoder not registered", "text": "LG:n DTS-core-dekooderia ei ole rekisteröity"},
  "audio.decoderPresent": {"from": "LG DTS decoder present", "text": "LG:n DTS-dekooderi on mukana"},
+ "audio.dtsEnablerInstalled": {"from": "DTS Enabler installed", "text": "DTS Enabler on asennettu"},
  "audio.deviceDetected": {"from": "HDMI audio device detected", "text": "HDMI-äänilaite tunnistettu"},
  "audio.disable": {"from": "Disable override", "text": "Poista ohitus käytöstä"},
  "audio.dtsAdvertised": {"from": "This TV advertises DTS", "text": "Tämä TV ilmoittaa tukevansa DTS:ää"},

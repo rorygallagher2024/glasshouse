@@ -573,6 +573,7 @@
  "audio.confirm": {"from": "Press again to enable", "text": "Etkinleştirmek için yeniden basın"},
  "audio.decoderAbsent": {"from": "LG DTS-core decoder not registered", "text": "LG DTS-core kod çözücü kayıtlı değil"},
  "audio.decoderPresent": {"from": "LG DTS decoder present", "text": "LG DTS kod çözücü mevcut"},
+ "audio.dtsEnablerInstalled": {"from": "DTS Enabler installed", "text": "DTS Enabler yüklü"},
  "audio.deviceDetected": {"from": "HDMI audio device detected", "text": "HDMI ses cihazı algılandı"},
  "audio.disable": {"from": "Disable override", "text": "Geçersiz kılmayı kapat"},
  "audio.dtsAdvertised": {"from": "This TV advertises DTS", "text": "Bu TV DTS desteği bildiriyor"},

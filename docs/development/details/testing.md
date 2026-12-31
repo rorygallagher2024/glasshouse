@@ -543,7 +543,7 @@ Panel vitals (tiles) never shows one reading on two tiles, whichever sensors the
 
 `test-home.js` also checks that a port whose tile changes once a CEC device on it is listed has the view draw its tiles again, and that the tile drawn before still opens that port, and only that port.
 
-`test-audio-detection-ui.js` verifies the Audio tab's live signal path, including `Live audio status unavailable` vs `No audio`, CEC detection vs `ARC`/`eARC`, a channel count given as a number, speakers drawn and named only from the ones the source lists (left, centre and right is 3.0, not 2.1), and the TV audio delay.
+`test-audio-detection-ui.js` verifies the Audio tab's live signal path, including `Live audio status unavailable` vs `No audio`, CEC detection vs `ARC`/`eARC`, a channel count given as a number, speakers drawn and named only from the ones the source lists (left, centre and right is 3.0, not 2.1), DTS Enabler named beside the TV's model with the formats left as they are, and the TV audio delay.
 
 The dashboard checks measure the sliders, links and buttons on six tabs at phone width: each is at least 24px to press, or has that much room to itself, as WCAG 2.2 (2.5.8) asks.
 

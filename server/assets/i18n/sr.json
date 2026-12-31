@@ -2188,6 +2188,10 @@
     "text": "LG DTS dekoder je prisutan",
     "from": "LG DTS decoder present"
   },
+  "audio.dtsEnablerInstalled": {
+    "from": "DTS Enabler installed",
+    "text": "DTS Enabler je instaliran"
+  },
   "audio.deviceDetected": {
     "text": "Otkriven je HDMI audio uređaj",
     "from": "HDMI audio device detected"

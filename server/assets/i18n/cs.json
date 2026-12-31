@@ -573,6 +573,7 @@
  "audio.confirm": {"from": "Press again to enable", "text": "Zapnutí potvrďte dalším stisknutím"},
  "audio.decoderAbsent": {"from": "LG DTS-core decoder not registered", "text": "Dekodér základní vrstvy DTS od LG není zaregistrován"},
  "audio.decoderPresent": {"from": "LG DTS decoder present", "text": "Dekodér DTS od LG je k dispozici"},
+ "audio.dtsEnablerInstalled": {"from": "DTS Enabler installed", "text": "Nástroj DTS Enabler je nainstalovaný"},
  "audio.deviceDetected": {"from": "HDMI audio device detected", "text": "Zjištěno zvukové zařízení HDMI"},
  "audio.disable": {"from": "Disable override", "text": "Vypnout předávání"},
  "audio.dtsAdvertised": {"from": "This TV advertises DTS", "text": "Televize uvádí podporu DTS"},
