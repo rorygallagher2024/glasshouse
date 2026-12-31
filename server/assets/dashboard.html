@@ -1297,6 +1297,8 @@ function barLookRows(d) {
       t('home.showPointerDesc', 'With the pointer off, use the arrows or wheel to move and OK to open the highlighted tile.') +
         ' ' + t('appearance.pointerWhere', 'For Glasshouse Home and TV & Radio. The bars always show it.'), 'homeShow', d.layout.showPointer !== false)
   ];
+  if (typeof d.layout.styleNotices === 'boolean') list.splice(2, 0, homeSwitchRow(d, 'styleNotices', t('appearance.notices', 'LG’s notifications in this look'),
+      t('appearance.noticesDesc', 'LG’s own messages, such as HDR and Dolby Vision, use the colour above.'), 'homeShow', d.layout.styleNotices === true));
   // Not offered on a TV where they are not smooth (compat.animates).
   if (typeof d.layout.animateOverlays === 'boolean') list.splice(2, 0, homeSwitchRow(d, 'animateOverlays', t('home.group.motion', 'Animations'),
       t('appearance.animateDesc', 'The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once.'), 'homeShow', d.layout.animateOverlays === true));
@@ -1489,11 +1491,6 @@ function glasshouseHomeRows(d) {
       r.push(homeSwitchRow(d, 'homeBarInputs', t('home.bar.inputs', 'Inputs'),
         t('home.bar.inputsDesc', 'Shows your inputs on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.'),
         'homeBarInputs', d.layout.homeBarInputs !== false));
-      if (d.layout.homeBarInputs !== false) {
-        r.push(homeSwitchRow(d, 'homeBarInputsFirst', t('home.bar.inputsFirst', 'Inputs first'),
-          t('home.bar.inputsFirstDesc', 'Puts your inputs before the apps on Glasshouse Bar, with the first one highlighted when it opens.'),
-          'homeBarInputsFirst', d.layout.homeBarInputsFirst === true));
-      }
     }
     if (barOn && d.haBarAvailable && d.layout) {
       r.push(homeSwitchRow(d, 'haBarInHomeBar', t('home.bar.haTile', 'Home Assistant bar tile'),
@@ -4485,8 +4482,6 @@ function activate() {
       return homeLayout({ homeBarClock: !r.on });
     case 'homeBarInputs':
       return homeLayout({ homeBarInputs: !r.on });
-    case 'homeBarInputsFirst':
-      return homeLayout({ homeBarInputsFirst: !r.on });
     case 'homeBarHaTile':
       return homeLayout({ haBarInHomeBar: !r.on });
     case 'homeHideUnused':

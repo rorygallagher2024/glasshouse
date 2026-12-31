@@ -284,7 +284,7 @@ img.ico{object-fit:contain}
    * the folder is non-empty), LG's Home where that row has its tile, then
    * the inputs as its Inputs row has them, Live TV among them, unless Inputs
    * is off for the bar, and optionally the Home Assistant bar shortcut at the
-   * end. With Inputs first on, the inputs come before the apps.
+   * end. With an order of the bar's own, the server has worked it out (cat.bar).
    */
   function tilesFrom(cat) {
     var out = [], devs = [], folderApps = [], byId = {}, layout = cat.layout || {};
@@ -319,9 +319,14 @@ img.ico{object-fit:contain}
                  uniqueId: d.uniqueId, appId: d.appId || null, opens: d.opens || null, params: d.params || null, deviceId: d.deviceId || null,
                  dicon: window.glasshouseDevIcon ? window.glasshouseDevIcon(d, BASE) : '' });
     });
-    out = layout.homeBarInputsFirst === true ? devs.concat(out) : out.concat(devs);
+    out = out.concat(devs);
     if (cat.haBar) {
       out.push({ kind: 'habar', id: 'com.tvweb.habar', name: 'Home Assistant', habar: true });
+    }
+    var left = layout.barHidden || [];
+    if (left.length) out = out.filter(function (e) { return left.indexOf(e.id) === -1; });
+    if (cat.bar && layout.barOrder && layout.barOrder.length) {
+      out.sort(function (a, b) { return cat.bar.indexOf(a.id) - cat.bar.indexOf(b.id); });
     }
     return out;
   }
@@ -357,11 +362,21 @@ img.ico{object-fit:contain}
       : '<span class="ico letter">' + esc(e.letter) + '</span>';
     return start + ico + '</div>';
   }
+  function groupOf(e) { return e.dev ? 'dev' : (e.habar ? 'habar' : 'app'); }
+  // Apps and inputs mixed in an order of the bar's own have no groups to set apart.
+  function grouped() {
+    var seen = {}, prev = '';
+    return list.every(function (e) {
+      var group = groupOf(e), again = group !== prev && seen[group];
+      seen[prev = group] = true;
+      return !again;
+    });
+  }
   function render() {
-    var html = '', prevGroup = '';
+    var html = '', prevGroup = '', gaps = grouped();
     list.forEach(function (e, i) {
-      var group = e.dev ? 'dev' : (e.habar ? 'habar' : 'app');
-      if (i > 0 && prevGroup && prevGroup !== group) html += '<span class="gap"></span>';
+      var group = groupOf(e);
+      if (gaps && i > 0 && prevGroup && prevGroup !== group) html += '<span class="gap"></span>';
       prevGroup = group;
       html += tileHtml(e, i);
     });

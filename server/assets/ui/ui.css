@@ -3610,7 +3610,7 @@ span.pic-tick{cursor:default}
 #home-more:not(.for-launcher) .home-launcher-only{display:none}
 #home-more.for-bar .home-launcher-only{display:none}
 #home-more:not(.for-bar) .home-bar-only{display:none}
-#home-more.for-launcher .home-row:not([data-kind="app"]),
+#home-more.for-launcher .home-row:not([data-kind="app"]):not([data-kind="bar"]),
 #home-more.for-launcher .home-row-move{display:none}
 #home-custom.lg-home .home-gh-row:not(.home-bar-row),
 #home-custom.lg-home:not(.for-bar) .home-bar-row{display:none}

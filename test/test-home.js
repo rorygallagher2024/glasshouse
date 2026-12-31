@@ -552,6 +552,32 @@ step('after a start the rows come from the lists last read, and a change read be
   });
 });
 
+step('Glasshouse Bar follows the apps and inputs until it has an order of its own, and a new tile goes after its neighbour', function (done) {
+  start({ hideUnused: true, folder: ['youtube.leanback.v4'] });
+  home.catalogue(function (c) {
+    assert.deepEqual(c.bar, ['netflix', 'cdp-30', 'lg-home', 'more-apps', 'hdmi2:stereo-70s', 'hdmi2:playstation-5'], 'apps, More apps, then inputs in use');
+    home.setLayout({ barOrder: ['hdmi2:playstation-5', 'netflix', 'gone.app', 'hdmi2:stereo-70s'], barHidden: ['cdp-30'] }, function (r) {
+      assert.strictEqual(r.ok, true);
+      assert.deepEqual(r.layout.barHidden, ['cdp-30']);
+      home.catalogue(function (own) {
+        assert.deepEqual(own.bar, ['hdmi2:playstation-5', 'netflix', 'cdp-30', 'lg-home', 'more-apps', 'hdmi2:stereo-70s'],
+          'inputs and apps mixed; those not moved stay after the tile they follow');
+        assert.deepEqual(own.order.app, c.order.app, 'Glasshouse Home keeps its own');
+        assert.deepEqual(own.order.dev, c.order.dev, 'and so do the inputs');
+        home.setLayout({ homeBarInputs: false }, function () {
+          home.catalogue(function (apps) {
+            assert.deepEqual(apps.bar, ['netflix', 'cdp-30', 'lg-home', 'more-apps'], 'no inputs with those off');
+            home.setLayout({ reset: true }, function (back) {
+              assert.deepEqual([back.layout.barOrder, back.layout.barHidden], [[], []], 'a reset layout takes them with it');
+              done();
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 step('an app has the colour it gives for behind its icon', function (done) {
   start(null);
   tv.colours = true;
@@ -6784,6 +6810,23 @@ step('Animations are offered where they run well, and off as they come', functio
   });
 });
 
+step('LG\'s notices in the bars\' look: offered where they can be changed, and off as it comes', function (done) {
+  start({ styleNotices: true }, { webosVersion: '11.2.0' });
+  assert.strictEqual(home.layout().styleNotices, null, 'not offered on webOS 11');
+  assert.strictEqual(home.styleNotices(), false, 'nor used there, whatever the file says');
+  var told = 0;
+  start({}, { onNotices: function () { told++; } });
+  assert.strictEqual(home.layout().styleNotices, false, 'LG\'s own look as it comes');
+  home.setLayout({ styleNotices: 'yes' }, function (r) { assert.strictEqual(r.layout.styleNotices, false, 'only true or false is taken'); });
+  home.setLayout({ styleNotices: true }, function (r) {
+    assert.strictEqual(r.layout.styleNotices, true);
+    assert.strictEqual(home.styleNotices(), true);
+    assert.strictEqual(told, 1, 'and the filter is told once');
+    assert.strictEqual(home.normalise(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8'))).styleNotices, true, 'saved');
+    done();
+  });
+});
+
 step('black is always solid, and keeps the transparency chosen for the other colours', function (done) {
   start({ inputBarTransparent: true, surfaceTone: 'black' });
   assert.strictEqual(home.surfaceTone(), 'black');
@@ -8317,7 +8360,7 @@ step('Home Assistant bar shortcut and Home row stay opt-in and follow HA bar ava
   assert.strictEqual(home.layout().homeBarClock, true);
   assert.strictEqual(home.barClock(), true);
   assert.strictEqual(home.layout().homeBarInputs, true);
-  assert.strictEqual(home.layout().homeBarInputsFirst, false);
+  assert.deepEqual([home.layout().barOrder, home.layout().barHidden], [[], []]);
   assert.strictEqual(home.haBarInHomeBar(), false);
   home.status(function (stOff) {
     assert.strictEqual(stOff.haBarAvailable, false);
@@ -8333,13 +8376,12 @@ step('Home Assistant bar shortcut and Home row stay opt-in and follow HA bar ava
       home.status(function (stOn) {
         assert.strictEqual(stOn.haBarAvailable, true);
         assert.strictEqual(stOn.haBarCount, 1);
-        home.setLayout({ hiddenRows: ['ha'], haRow: true, haBarInHomeBar: true, homeBarClock: false, homeBarInputs: false, homeBarInputsFirst: true }, function (r) {
+        home.setLayout({ hiddenRows: ['ha'], haRow: true, haBarInHomeBar: true, homeBarClock: false, homeBarInputs: false }, function (r) {
           assert.strictEqual(r.ok, true);
           assert.strictEqual(r.layout.haRow, true);
           assert.strictEqual(r.layout.haBarInHomeBar, true);
           assert.strictEqual(r.layout.homeBarClock, false);
           assert.strictEqual(r.layout.homeBarInputs, false);
-          assert.strictEqual(r.layout.homeBarInputsFirst, true);
           assert.deepEqual(r.layout.hiddenRows, []);
           assert.strictEqual(home.haBarInHomeBar(), true);
           assert.strictEqual(haAppInstalls, 1, 'enabling shortcut installs habar-app');
@@ -8348,7 +8390,6 @@ step('Home Assistant bar shortcut and Home row stay opt-in and follow HA bar ava
             assert.strictEqual(home.layout().homeBarClock, false);
             assert.strictEqual(home.barClock(), false);
             assert.strictEqual(home.layout().homeBarInputs, false);
-            assert.strictEqual(home.layout().homeBarInputsFirst, true);
             assert.strictEqual(cOn.haBarAvailable, true);
             assert.strictEqual(cOn.haBarCount, 1);
             assert.strictEqual(cOn.haBar, true);

@@ -1143,6 +1143,13 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="appearance-animate" disabled aria-labelledby="appearance-animate-title appearance-animate" onclick="toggleAppearanceAnimate()">&mdash;</button></div>
     </div>
+    <div class="prot-row" id="appearance-notices-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" id="appearance-notices-title" data-t="appearance.notices">LG’s notifications in this look</div>
+        <div class="prot-desc" data-t="appearance.noticesDesc">LG’s own messages, such as HDR and Dolby Vision, use the colour above.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="appearance-notices" disabled aria-labelledby="appearance-notices-title appearance-notices" onclick="toggleAppearanceNotices()">&mdash;</button></div>
+    </div>
     <div class="prot-row">
       <div class="prot-main">
         <div class="prot-title" id="appearance-pointer-title" data-t="home.showPointer">Magic Remote pointer</div>
@@ -1590,7 +1597,7 @@
     <div class="prot-row" id="upd-lgupdater-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="server.tvUpdater">Stop LG's updater (experimental)</div>
-        <div class="prot-desc" data-t="server.tvUpdater.desc">For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work, the TV can't be updated from USB, and Settings → Sound → Bluetooth may show an empty device list on some TVs (pairing and connecting from Glasshouse still work). The message may still appear once as the TV starts.</div>
+        <div class="prot-desc" data-t="server.tvUpdater.desc">For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="upd-lgupdater" onclick="toggleTvUpdater()">&mdash;</button></div>
     </div>
@@ -2258,6 +2265,7 @@
   <div class="tab-grp" id="inputs-grp-list" hidden>
     <div class="pv-sec" data-t="inputs.yours">Your inputs</div>
     <div class="pv-sub apps-grp-d" data-t="inputs.yours.desc">The inputs Glasshouse Input bar and Glasshouse launchers offer, and their order. Hiding one here hides it on both.</div>
+    <div class="pv-sub apps-grp-d" id="inputs-bar-order" hidden data-t="inputs.barOrder">Glasshouse Bar has its own order, set on the Home tab.</div>
     <div id="inputs-list"></div>
   </div>
 
@@ -2563,13 +2571,6 @@
         <div class="prot-desc" data-t="home.bar.inputsDesc">Shows your inputs on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-bar-inputs" onclick="homeToggleBarInputs()">&mdash;</button></div>
-    </div>
-    <div class="prot-row home-gh-row home-bar-row" id="home-bar-inputs-first-row" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="home.bar.inputsFirst">Inputs first</div>
-        <div class="prot-desc" data-t="home.bar.inputsFirstDesc">Puts your inputs before the apps on Glasshouse Bar, with the first one highlighted when it opens.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="home-bar-inputs-first" onclick="homeToggleBarInputsFirst()">&mdash;</button></div>
     </div>
     <div class="prot-row home-gh-row home-bar-row" id="home-bar-habar-row" hidden>
       <div class="prot-main">

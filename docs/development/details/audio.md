@@ -173,6 +173,9 @@ audio formats the TV and the receiver say they support: useful when Dolby Atmos
 or DTS doesn't come through. On the web tab, the live audio signal path sits
 above **Soundbar and receiver**, below sound settings and Bluetooth audio.
 Open **Soundbar and receiver** for the format support table and DTS status.
+**DTS Enabler installed** beside the TV's model means that tool is on the TV and
+has run since the TV started. It does not check that DTS plays, and the table
+still shows what the TV advertises over HDMI.
 The audio coming in, where the TV sends it, and the return channel it has
 negotiated with the receiver (ARC, eARC or none). The negotiated link is
 separate from the eARC setting.

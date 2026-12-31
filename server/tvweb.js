@@ -874,6 +874,7 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, sou
   readPicture: telemetry.getPictureEngineInfo,
   // The Appearance tab's colour, for the volume and Brightness displays.
   surfaceTone: function () { return glasshouseHome ? glasshouseHome.surfaceTone() : 'graphite'; },
+  notices: function () { return !!glasshouseHome && glasshouseHome.styleNotices(); },
   port: CONFIG.port,
   // webOS 2: the Magic Remote's buttons, held back by the program its Home button goes through.
   relay: { offered: function () { return onWebos2() && homerelay.canHoldKeys(); }, hold: homerelay.holdKeys,
@@ -1639,7 +1640,7 @@ function checkHomebrewChannelApp() {
                 localConnectivity.stop();
                 servicesModule.releaseBlocked();
                 // A stub stays mounted over LG's program, even with its file deleted, until unmounted.
-                var unstub = servicesModule.stubTargets().map(function (t) { return 'umount ' + JSON.stringify(t) + ' 2>/dev/null; '; }).join('');
+                var unstub = servicesModule.stubTargets().map(function (t) { return 'umount -l ' + JSON.stringify(t) + ' 2>/dev/null; '; }).join('');
                 child_process.spawn('/bin/sh', ['-c',
                   '/var/lib/tvweb/tvwebctl stop >/dev/null 2>&1; ' + unstub +
                   'rm -rf /var/lib/tvweb /media/developer/temp/glasshouse-install; ' +
@@ -2465,6 +2466,7 @@ function startGlasshouseHome() {
     pictureDetails: function (on) { homePicture.want('details', on); },
     onDeviceNames: function () { telemetry.expireInputNames(); },
     onSurfaceTone: remoteKeys.surfaceToneChanged,
+    onNotices: remoteKeys.noticesChanged,
     onInputBarPress: remoteKeys.inputBarPressChanged,
     onHomeOpensBar: remoteKeys.homeOpensBarChanged,
     onTvUp: remoteKeys.homeTvChanged,

@@ -573,4 +573,63 @@ step('the filter reads the volume look and dimming, and finds LG\'s audio servic
   done();
 });
 
+step('LG\'s notices take the bars\' look, and get LG\'s own values back, even from another copy of the filter', function (done) {
+  function lgLook() {
+    return { lightBackgroundColor: '#000000', backgroundColor: '#787f86', lightOpacity: 0.5, opacity: 1, lightTextColor: '#e6e6e6',
+      textColor: '#ffffff', backgroundRadius: 24, lightIconSize: 72, lightIconLeftMargins: 36 };
+  }
+  var toast = lgLook(), kept = [], searched = 0;
+  var view = { objectName: 'toastView', width: 3840, style: { toast: toast } };
+  var top = { get children() { searched++; return [{ children: [view] }, host]; } };
+  var host = { children: [], parent: top };
+  function filter() {
+    var sandbox = vm.createContext({
+      console: console, JSON: JSON, Date: Date, Math: Math,
+      views: { starfishVolume: { parent: host, children: [] } },
+      Qt: { createQmlObject: function (qml, parent, name) {
+        assert.strictEqual(name, 'glasshouseNotices', 'nothing else is made for them');
+        assert.ok(qml.indexOf('import QtQuick 2.0; Item {') === 0);
+        var item = { objectName: name, lg: '', retries: 0, retry: function () { this.retries++; },
+          again: { connect: function (f) { item.run = f; } },
+          destroy: function () { host.children.splice(host.children.indexOf(item), 1); } };
+        kept.push(item);
+        host.children.push(item);
+        return item;
+      } },
+      lunaCall: { subscribe: function () {} }, applicationManager: { launch: function () {} }
+    });
+    vm.runInContext(levelBar.filterShow('com.tvweb.inputbar'), sandbox);
+    vm.runInContext('function cfg(value) {\n' + levelBar.filterConfig() + '\n}', sandbox);
+    return function (value) { vm.runInContext('cfg(' + JSON.stringify(value) + ')', sandbox); };
+  }
+  var cfg = filter();
+  cfg({});
+  assert.ok(!searched && !kept.length, 'switched off, nothing is looked for or made');
+  cfg({ notices: true });
+  assert.strictEqual(toast.lightBackgroundColor, '#F0222224', 'graphite');
+  assert.strictEqual(toast.lightOpacity, 1);
+  assert.strictEqual(toast.backgroundRadius, 52, 'sized for the screen');
+  cfg({ notices: true, black: true });
+  assert.strictEqual(toast.backgroundColor, '#000000', 'the colour chosen on the Appearance tab');
+  // configd hands the compositor a new copy of the filter.
+  cfg = filter();
+  cfg({ notices: true, blueGrey: true });
+  assert.strictEqual(toast.lightBackgroundColor, '#F01B242E');
+  assert.strictEqual(host.children.length, 1, 'one item holds LG\'s values');
+  cfg = filter();
+  cfg({});
+  assert.deepEqual(toast, lgLook(), 'LG\'s own values are back');
+  // The TV starting: LG's view comes after the filter.
+  host.children = [];
+  view.objectName = '';
+  cfg = filter();
+  cfg({ notices: true });
+  assert.strictEqual(kept[kept.length - 1].retries, 1, 'tried again later');
+  assert.deepEqual(toast, lgLook());
+  view.objectName = 'toastView';
+  kept[kept.length - 1].run();
+  assert.strictEqual(toast.lightBackgroundColor, '#F0222224', 'and found then');
+  done();
+});
+
 next();

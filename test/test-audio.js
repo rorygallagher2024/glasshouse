@@ -1077,7 +1077,7 @@ function next() {
   calls = [];
   Object.keys(fixture.files).forEach(function (key) { mock.files[key] = fixture.files[key]; });
   Object.keys(mock.files).forEach(function (key) {
-    if (/^\/(var\/lib\/lg-dts-|sys\/module\/gh_dts_native|proc\/aaudio\/|proc\/lg\/amst0\/|run\/systemd\/|proc\/lgtv-driver\/hdmi_status\/|usr\/palm\/applications\/)/.test(key)) delete mock.files[key];
+    if (/^\/(var\/lib\/lg-dts-|var\/lib\/webosbrew\/|run\/dts25\/|tmp\/dts_restore\.log|sys\/module\/(gh_dts_native|earc_route)|proc\/aaudio\/|proc\/lg\/amst0\/|run\/systemd\/|proc\/lgtv-driver\/hdmi_status\/|usr\/palm\/applications\/|media\/developer\/apps\/)/.test(key)) delete mock.files[key];
   });
   child.execFile = refuseLaunch;
   crypto.createHash = originalHash;
@@ -1105,4 +1105,37 @@ function next() {
     }, '/api/audio/now');
   });
 }
+add('DTS Enabler is reported separately without changing HDMI DTS advertisement', function () {
+  mock.files['/proc/lg/hdmi20/port2/edid'] = null;
+  responses['com.webos.service.settings/getSystemSettings'].dimension = { audioInput: 'hdmi2' };
+  responses['com.webos.service.arccontroller/getARCEDIDInfo'] = {
+    returnValue: true,
+    edidInfo: [{ inputType: 'hdmi', port: 2, SADs: '2c0f7f07570603150750670407' }]
+  };
+  mock.files['/var/lib/webosbrew/dts_restore'] = '';
+  mock.files['/run/dts25/home'] = '/var/lib/webosbrew';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.tv.dtsEnabler, true);
+  assert.strictEqual(format(st, 'dts').advertised, false, 'HDMI DTS advertisement stays unchanged');
+});
+
+add('DTS Enabler disabled flag is not reported', function () {
+  mock.files['/var/lib/webosbrew/dts_restore'] = '';
+  mock.files['/var/lib/webosbrew/dts_restore/disabled'] = '';
+  mock.files['/run/dts25/home'] = '/var/lib/webosbrew';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.tv.dtsEnabler, false);
+});
+
+add('DTS Enabler init stub with its log from this start is reported', function () {
+  mock.files['/var/lib/webosbrew/init.d/restore_dts'] = '#!/bin/sh\n';
+  mock.files['/tmp/dts_restore.log'] = '[dts_restore] active\n';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.tv.dtsEnabler, true);
+});
+
+// Keep task setup isolated from earlier test runs.
 next();

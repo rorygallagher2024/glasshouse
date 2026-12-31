@@ -2220,6 +2220,32 @@ step(function (next) {
   }));
 });
 
+// LG's notices in the bars' look: the filter goes in with no key set, and is told the colour.
+step(function (next) {
+  freshTv();
+  var on = true, tone = 'black';
+  var ours = function () { return tv.chain.some(function (e) { return e && e.handler === rk.HANDLER; }); };
+  rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, notices: function () { return on; }, surfaceTone: function () { return tone; } });
+  rk.noticesChanged();
+  setTimeout(guard(function () {
+    assert.ok(ours(), 'the filter goes in with no key set');
+    assert.strictEqual(tv.keys.notices, true);
+    assert.strictEqual(tv.keys.black, true, 'in the colour chosen');
+    tone = 'blue-grey';
+    rk.surfaceToneChanged();
+    setTimeout(guard(function () {
+      assert.strictEqual(tv.keys.blueGrey, true, 'and another as it is chosen');
+      on = false;
+      rk.noticesChanged();
+      setTimeout(guard(function () {
+        assert.strictEqual(tv.keys.notices, undefined, 'switched off, the filter puts LG\'s look back');
+        console.log('  \u2713 LG\'s notices take the bars\' look with no key set, follow the colour, and go back');
+        next();
+      }), 50);
+    }), 50);
+  }), 50);
+});
+
 // The TV's own volume in a look of Glasshouse's: offered only where LG's volume view is a file
 // reading LS.audioService, puts the filter in with no key set, and has the server follow HDR.
 step(function (next) {
