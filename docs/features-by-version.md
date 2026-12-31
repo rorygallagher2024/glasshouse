@@ -20,7 +20,7 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 | [Glasshouse Bar](dashboard/launchers.md#glasshouse-bar) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ |
 | [Input bar](dashboard/inputs.md#glasshouse-input-bar) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ⚠️ |
 | [Glasshouse Settings](dashboard/settings-panel.md) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ⚠️ |
-| [Animations](dashboard/appearance.md) for the bars and Glasshouse Settings | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ |
+| [Animations](dashboard/appearance.md) for the bars and Glasshouse Settings | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ |
 | [Hide apps from LG's Home](dashboard/home/lg-home.md#hide-home-screen-system-apps) | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ➖ | ✅ |
 | [Switch off parts of LG's Home](dashboard/home/lg-home.md#home-screen-layout) | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ⚠️ | ⚠️ |
 
