@@ -305,9 +305,18 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   `lib/iptv-hls.js` gives the player the master playlist with the chosen
   `EXT-X-MEDIA` track alone, at `/api/iptv/hls/<number>`; everything else in it
   still comes from the provider. Without a playlist that lists the tracks, in
-  an archive or while paused, Home switches through `audioTracks`. The log's
-  `sound` line says which (`reopen`, `in-place`, or `refused` where the player
-  would not play that playlist), and `sound-ready` how long it took.
+  an archive or while paused, Home switches through `audioTracks`. Reading the
+  playlist adds 0.8 s to a channel's start on a B8, and up to 4 s from a slow
+  server, so Home remembers a channel whose playlist has no choice of track
+  (`soleSound` in `assets/home-iptv.js`) and does not ask again until the TV's
+  player lists more tracks than it did, or for 30 days. Paused in a channel
+  opened in one track, the player has no other to switch to: where Play goes on
+  from the archive, the pause is kept and the archive opens in the new track;
+  in the stream's own window, the channel opens again at live. webOS 11 lists
+  the sound inside the video as well as the playlist's entry for it, one as
+  `hin` and the other as `hi`: Home shows one of them (`eachSoundOnce`). The log's
+  `sound` line says which (`reopen`, `in-place`, `archive`, or `refused` where
+  the player would not play that playlist), and `sound-ready` how long it took.
 - **MPEG-TS instead of HLS**, a channel at a time: an Xtream panel serves a
   live channel either way by the URL's extension. Yellow in Home's player
   posts `/api/iptv/output`, which keeps the channel's key in the playlist's

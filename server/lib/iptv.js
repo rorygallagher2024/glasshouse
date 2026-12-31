@@ -3903,7 +3903,7 @@ function forPlayer(cb) {
  * An HLS channel in the sound track chosen for it (lib/iptv-hls pickSound):
  * its address becomes ours, with sounds, the tracks its playlist lists, and
  * sound, the place of that one. Where the playlist does not list the tracks
- * the channel stays as it is, and Home switches in the player.
+ * (sounds empty) the channel stays as it is, and Home switches in the player.
  */
 function inSound(q, cb) {
   if (!q || !q.sounds || !(q.lang || q.name)) return cb;

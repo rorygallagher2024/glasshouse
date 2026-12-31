@@ -1472,7 +1472,7 @@ step('an HLS channel opens in the sound track chosen for it, and as it is where 
   var plain = base + '/live/canary-user/canary-pass/101.m3u8';
   iptv.playUrl(xc, 'x101', false, function (stream) {
     assert.ok(/^\/api\/iptv\/hls\/\d+\.m3u8$/.test(stream.url), stream.url);
-    assert.deepEqual([stream.format, stream.sounds, stream.sound], ['hls', [{ name: 'English', lang: 'en' }, { name: 'Svenska', lang: 'sv' }], 1]);
+    assert.deepEqual([stream.format, stream.sounds, stream.sound], ['hls', [{ name: 'English', lang: 'en', short: 'en' }, { name: 'Svenska', lang: 'sv', short: 'sv' }], 1]);
     iptv.playUrl(xc, 'x101', false, function (other) {
       assert.deepEqual([other.url, other.sounds], [plain, undefined]);
       iptv.playUrl(xc, 'x101', false, function (unasked) {

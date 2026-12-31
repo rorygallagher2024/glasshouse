@@ -249,24 +249,6 @@ audio layer II at 192 kbit/s, 48 kHz, its PCR on the sound's PID):
 - The TV's web browser plays no MPEG-TS in a `<video>` at all, with video or
   without, so it cannot stand in for Home's page in such tests.
 
-## Sound tracks of an HLS channel (G2, webOS 11.2.0)
-
-Found on 31 December 2026 on an OLED65G2PSA (webOS 11.2.0, Chrome 132), with a
-live 1080p channel whose master playlist lists four `EXT-X-MEDIA` sound tracks:
-
-- `audioTracks` had five: the sound inside the video's own pieces first, then
-  the playlist's. Labels were empty, and the playlist's first track, `eng`, was
-  listed as `en`.
-- The tracks differed in kind: English was AC-3 5.1, Hindi and Tamil MP2 stereo,
-  so a change of track is a change of decoder. The pieces themselves started
-  within 30 ms of the picture's.
-- After a change through `audioTracks`, `currentTime` ran on at normal speed
-  with 24 s or more buffered: the page is told nothing of how the new sound
-  lines up with the picture.
-- Given a master playlist with one track alone, the player had that track on
-  from its first moment, with the one inside the video second and off, and
-  played 1.4 to 2.6 s after the choice.
-
 ## Video in an overlay window, and WebCodecs frames (C3, webOS 11.2.0)
 
 Found while putting a Home Assistant camera's HLS stream in the camera card, an overlay web app (`defaultWindowType: overlay`, `transparent: true`), on an OLED65C31LA. The browser is Chrome 132.
@@ -276,6 +258,25 @@ Found while putting a Home Assistant camera's HLS stream in the camera card, an 
 - **Hardware-decoded frames cannot be read.** With the default or `prefer-hardware`, frames come out as `NV12`, 1920x1080, `colorSpace` matrix `null`, with `copyTo` reporting planes at offset 0 and 2,073,600, stride 1920. A raw `copyTo` of one shows the decoded picture at other places in the buffer: the top of the picture at the end of the luma plane, its bottom at the start, bands of another row width between. `drawImage` and a `copyTo` into WebGL textures both show green and magenta streaks. Annex B samples with no `description`, in place of avcC, make no difference.
 - **Software-decoded frames are fine.** `I420`, coded 1920x1088, visible 1920x1080, `bt470bg` full range. Copied out with `copyTo` and drawn through WebGL they show the camera as it is, over Live TV or IPTV with nothing turning black, at about 1.2 cores of `WebAppMgr` for 1080p at 25 frames a second.
 - **Home Assistant's HLS** gzips its playlists whether `Accept-Encoding` asked for it or not, and holds `master_playlist.m3u8` until the stream's first segment exists: 8.2 s for a camera with a 2 s keyframe interval. Its parts are about a second (`#EXT-X-PART`, `segment/<msn>.<part>.m4s`).
+
+## Sound tracks of an HLS channel (G2, webOS 11.2.0)
+
+Found on 31 December 2026 on an OLED65G2PSA (webOS 11.2.0, Chrome 132), with a
+live 1080p channel whose master playlist lists four `EXT-X-MEDIA` sound tracks:
+
+- `audioTracks` had five: the sound inside the video's own pieces first, then
+  the playlist's. Labels were empty, and the playlist's first track, `eng`, was
+  listed as `en`. On a channel with Hindi inside the video and first in the
+  playlist, it was therefore listed twice, as `hin` and `hi`.
+- The tracks differed in kind: English was AC-3 5.1, Hindi and Tamil MP2 stereo,
+  so a change of track is a change of decoder. The pieces themselves started
+  within 30 ms of the picture's.
+- After a change through `audioTracks`, `currentTime` ran on at normal speed
+  with 24 s or more buffered: the page is told nothing of how the new sound
+  lines up with the picture.
+- Given a master playlist with one track alone, the player had that track on
+  from its first moment, with the one inside the video second and off, and
+  played 1.4 to 2.6 s after the choice.
 
 ## WebRTC in the camera card (C2, webOS 9.2.2; B8, webOS 4.4.3)
 

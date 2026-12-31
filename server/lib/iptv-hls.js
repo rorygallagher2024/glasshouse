@@ -265,8 +265,10 @@ function hostName(link) { return urlLib.parse(String(link || '')).hostname || ''
 /*
  * cb({ url, sounds, chosen }): the address the player opens the channel at to
  * have the sound wanted, the tracks its playlist lists and the place of that
- * one; or cb(null), for the channel as it is: one track, tracks inside the
- * video's own pieces, none that is wanted, or a playlist that did not come.
+ * one. short: a track's language in two letters, as webOS 11 lists it. For the
+ * channel as it is: no sounds and its own address where the playlist has no
+ * choice of track (one, or those inside the video's own pieces), which Home
+ * remembers; cb(null) for none that is wanted, or a playlist that did not come.
  * through: the player is webOS 2's, which needs secure addresses given it.
  */
 function pickSound(link, want, through, cb) {
@@ -275,9 +277,11 @@ function pickSound(link, want, through, cb) {
   function got(body, from) {
     if (!body || (isLoopbackHost(hostName(from)) && !isLoopbackHost(hostName(link)))) return cb(null);
     var sounds = soundsIn(body), chosen = chooseSound(sounds, want);
-    var kept = sounds.length > 1 && chosen !== -1 ? keepSound(body, sounds[chosen]) : null;
+    if (sounds.length < 2) return cb({ url: link, sounds: [], chosen: -1 });
+    var kept = chosen !== -1 ? keepSound(body, sounds[chosen]) : null;
     if (!kept) return cb(null);
-    cb({ url: give(link, 'm3u8', { want: sounds[chosen], through: !!through, body: kept, from: from, readAt: Date.now() }), sounds: sounds, chosen: chosen });
+    cb({ url: give(link, 'm3u8', { want: sounds[chosen], through: !!through, body: kept, from: from, readAt: Date.now() }), chosen: chosen,
+      sounds: sounds.map(function (s) { return { name: s.name, lang: s.lang, short: baseLang(s.lang.toLowerCase()) }; }) });
   }
   try { readList(bin, link, SOUND_S, got); } catch (e) { cb(null); }
 }

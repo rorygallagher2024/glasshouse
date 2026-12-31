@@ -124,7 +124,7 @@ server.listen(0, '127.0.0.1', function () {
                 hls.pickSound('https://a.test/sounds.m3u8', { lang: 'fr' }, false, function (other) {
                 assert.strictEqual(other, null, 'a language it has not');
                 hls.pickSound('https://a.test/master.m3u8', { lang: 'hi' }, false, function (single) {
-                assert.strictEqual(single, null, 'no tracks listed');
+                assert.deepEqual(single, { url: 'https://a.test/master.m3u8', sounds: [], chosen: -1 }, 'no tracks listed');
                 hls.pickSound('https://a.test/nothing', { lang: 'hi' }, false, function (failed) {
                 assert.strictEqual(failed, null, 'no playlist');
                 fs.writeFileSync(dir + '/sounds', MASTER + '\nhttp://127.0.0.1:8080/sounds.m3u8');

@@ -118,6 +118,9 @@ assert.strictEqual(memo.prebuffer('pl1'), 6);
 
 memo.setBoost('pl1:ch1', 3.44);
 memo.setFormat('pl1:ch1', 'hls');
+assert.strictEqual(memo.soleSound('pl1:ch1'), -1);
+memo.setSoleSound('pl1:ch1', 0);
+memo.setSoleSound('pl1:ch2', 1);
 assert.strictEqual(memo.boost('pl1:ch1'), 3.4);
 assert.strictEqual(memo.format('pl1:ch1'), 'hls');
 
@@ -126,7 +129,11 @@ setTimeout(function () {
   assert.strictEqual(reloaded.prebuffer('pl1'), 6, 'provider stats survive reload');
   assert.strictEqual(reloaded.boost('pl1:ch1'), 3.4, 'channel boost survives reload');
   assert.strictEqual(reloaded.format('pl1:ch1'), 'hls', 'channel format survives reload');
+  assert.deepEqual([reloaded.soleSound('pl1:ch1'), reloaded.soleSound('pl1:ch2')], [0, 1]);
+  reloaded.setSoleSound('pl1:ch2', -1);
+  assert.strictEqual(reloaded.soleSound('pl1:ch2'), -1);
   reloaded.setFormat('pl1:ch1', '');
+  assert.strictEqual(reloaded.soleSound('pl1:ch1'), 0, 'kept as the others change');
   assert.strictEqual(reloaded.format('pl1:ch1'), '', 'format clears cleanly');
   console.log('  \u2713 createCushionMemo scores providers and persists channel boost/format');
 
@@ -602,7 +609,7 @@ setTimeout(function () {
       assert.strictEqual(v.src, '/api/iptv/hls/one1.m3u8');
       assert.deepEqual(enabled(), [true, false, false], 'nothing is switched under the picture');
       play();
-      assert.deepEqual(p.tracks().audio.map(function (x) { return [x.label, x.on]; }), [['English', false], ['Hindi', true], ['Tamil', false]], 'still every track to choose from');
+      assert.deepEqual(p.tracks().audio.map(function (x) { return [x.label, x.on]; }), [['EN', false], ['HI', true], ['TA', false]], 'still every track to choose from');
       assert.deepEqual(sounds(), ['reopen hi.2']);
       assert.ok(events.some(function (e) { return e.event === 'sound-ready' && e.why === 'playlist' && e.after >= 0; }));
       assert.strictEqual(events.pop().detail, 'playlist-3');
@@ -662,6 +669,103 @@ setTimeout(function () {
       global.clearInterval = clearIntervalWas;
     }
     console.log('  \u2713 an HLS channel opens again in the sound track picked, or is switched where it cannot be');
+  })();
+
+  // An HLS channel with no choice of sound track is not asked again, names no more than "stream_5" are not shown, and a pause is kept.
+  (function () {
+    var kept = {}, urls = [], events = [], reply = null, tvLists = [], paused = 0;
+    var intervalWas = global.setInterval, clearIntervalWas = global.clearInterval, timeoutWas = global.setTimeout;
+    global.setInterval = function () { return 0; };
+    global.clearInterval = function () {};
+    // What the player learns is stored after a moment, which this need not wait for.
+    global.setTimeout = function () { return 0; };
+    var v = { videoWidth: 1920, videoHeight: 1080, readyState: 4, currentTime: 5, buffered: makeRanges([[0, 40]]), load: function () {}, play: function () {}, pause: function () {} };
+    var p = homeIptv.create({ storage: { getItem: function (k) { return kept[k] || null; }, setItem: function (k, x) { kept[k] = x; } },
+      videoEl: function () { return v; }, holdEl: function () { return null; },
+      getJson: function (url, cb) {
+        urls.push(url);
+        var r = /&sounds=1/.test(url) && reply || {};
+        cb({ ok: true, format: 'hls', url: r.url || 'http://cdn.example/all.m3u8', sounds: r.sounds || null, sound: r.sound });
+      },
+      postJson: function (url, body) { if (url === '/api/iptv/event') events.push(body); },
+      isFullOpen: function () { return true; }, releaseVideo: function () {}, wallVideoYield: function () {}, checkProtected: function () {},
+      onPauseChange: function () { paused++; } });
+    // Plays a channel whose tracks the TV lists so; whether its playlist was asked for a track.
+    function visit(key, langs) {
+      p.play({ pl: 'pl1', key: key }, false, function () {});
+      played(langs);
+      return /&sounds=1/.test(urls[urls.length - 1]);
+    }
+    function played(langs) {
+      tvLists = v.audioTracks = langs.map(function (l, i) { return { label: '', language: l, enabled: i === 0 }; });
+      v.onplaying();
+    }
+    try {
+      kept['gh-iptv-tracks'] = '{"audio":"hin","text":"off"}';
+      // The playlist did not come in time, and the TV's player lists one track.
+      assert.deepEqual([visit('slow', ['en']), visit('slow', ['en'])], [true, false]);
+      assert.strictEqual(visit('other', ['en', 'hi']), true, 'another channel is asked still');
+      assert.strictEqual(visit('other', ['en', 'hi']), true, 'and one that has more, each time');
+      // The playlist lists none, though the TV's player has two: the sound inside the video and the playlist's one.
+      reply = { sounds: [] };
+      assert.deepEqual([visit('single', ['en', 'en']), visit('single', ['en', 'en']), visit('single', ['en', 'en'])], [true, false, false]);
+      var asked = urls.length;
+      assert.strictEqual(p.selectAudio(1), true);
+      assert.deepEqual([urls.length, tvLists[1].enabled], [asked, true], 'switched in the player at once');
+      // It has gained a track: asked again from the next visit.
+      assert.deepEqual([visit('single', ['en', 'en', 'hi']), visit('single', ['en', 'en', 'hi'])], [false, true]);
+
+      // Names of the encoder's, two tracks in one language and one with none.
+      var LIST = [{ name: 'stream_4', lang: 'eng', short: 'en' }, { name: 'stream_5', lang: 'hin', short: 'hi' }, { name: 'stream_6', lang: 'hin', short: 'hi' }, { name: 'Commentary', lang: '' }, { name: 'stream_8', lang: 'und', short: 'und' }];
+      reply = { url: '/api/iptv/hls/1.m3u8', sounds: LIST, sound: 1 };
+      visit('many', ['hi']);
+      assert.deepEqual(p.tracks().audio.map(function (x) { return x.label; }), ['ENG', 'HIN \u00b7 stream_5', 'HIN \u00b7 stream_6', 'Commentary', 'stream_8']);
+      assert.strictEqual(visit('many', ['hi']), true, 'opened in one track, the TV lists one: the channel still has more');
+
+      // The sound inside the video listed beside the playlist's own entry for it, as webOS 11 does.
+      function shown() { return p.tracks().audio.map(function (x) { return x.lang + (x.on ? ' on' : ''); }); }
+      reply = { sounds: [] };
+      visit('twice', ['hin', 'hi', 'ben', 'eng']);
+      assert.deepEqual(shown(), ['hin on', 'ben', 'eng']);
+      assert.strictEqual(p.selectAudio(2), true);
+      assert.deepEqual(tvLists.map(function (x) { return x.enabled; }), [false, false, false, true], 'the one shown in that place');
+      tvLists[3].enabled = false;
+      tvLists[1].enabled = true;
+      assert.deepEqual(shown(), ['hi on', 'ben', 'eng'], 'the one playing');
+      visit('twice', ['hin', 'hin', 'eng']);
+      assert.strictEqual(shown().length, 3, 'two with one code may be different sounds');
+      reply = { url: '/api/iptv/hls/1.m3u8', sounds: LIST, sound: 1 };
+      kept['gh-iptv-tracks'] = '{"audio":"hin","text":"off"}';
+      visit('many', ['hi']);
+
+      // Paused to go on from the archive: the pause is kept, and the archive opens in the track picked.
+      p.state.paused = true;
+      p.state.livePause = 1234;
+      asked = urls.length;
+      assert.strictEqual(p.selectAudio(0), true);
+      assert.deepEqual([p.state.paused, p.state.livePause, urls.length, paused], [true, 1234, asked, 0]);
+      assert.strictEqual(p.tracks().audio[0].on, true);
+      assert.strictEqual(events.pop().why, 'archive');
+      assert.deepEqual(JSON.parse(kept['gh-iptv-tracks']).ch[0], { id: 'pl1:many', p: 0, l: 'eng', n: 'stream_4', s: 'en' });
+      p.playCatchup({ pl: 'pl1', key: 'many' }, { start: 1, end: 2 }, 0, function () {});
+      played(['hi', 'en']);
+      assert.deepEqual(tvLists.map(function (x) { return x.enabled; }), [false, true], 'though the TV names the language in two letters');
+
+      // Paused in the stream's own window: live again in the track picked.
+      visit('many', ['hi']);
+      p.state.paused = p.state.dvr = true;
+      asked = urls.length;
+      reply.sound = 1;
+      p.state.sounds.chosen = 0;
+      assert.strictEqual(p.selectAudio(1), true);
+      assert.deepEqual([p.state.paused, p.state.dvr, urls.length, paused], [false, false, asked + 1, 1]);
+      p.stop();
+    } finally {
+      global.setInterval = intervalWas;
+      global.clearInterval = clearIntervalWas;
+      global.setTimeout = timeoutWas;
+    }
+    console.log('  \u2713 a channel with one sound track is not asked again, tracks go by language, and a pause is kept');
   })();
 
   // Its subtitles: the TV's list, one picked and kept for the next channel, off where the player is covered.
