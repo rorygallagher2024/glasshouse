@@ -1029,6 +1029,8 @@ An event channel's name gives its start and title in each shape providers
 write it, in the zone the name gives, the owner's where it gives none, with
 North America's summer time, and ordinary channels whose names hold a time,
 a date or a number ("BBC One 18:00", "Sky Sports 24/7") give none.
+`test-iptv.js` checks that LG's screen saver is refused while one of the TV's own channels plays full screen in Glasshouse, and not once it is paused or closed.
+
 `test-iptv.js` checks the Sport row's list from a lineup: an event that is on,
 ended by the guide's programme on its channel, never a link, and the zone
 setting kept and refused when it is no zone.
