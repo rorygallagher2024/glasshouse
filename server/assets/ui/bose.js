@@ -57,22 +57,6 @@ function boseHint(now) {
   return '';
 }
 
-// Keep choices across status polls. Only an explicit Connect starts pairing.
-function boseChoices(speakers) {
-  const picker = q('audio-bose-picker');
-  picker.options.length = 1;
-  for (const { name, pname, host } of speakers) {
-    const label = [name, pname].filter(Boolean).join(' — ');
-    picker.add(new Option(label ? label + ' (' + host + ')' : host, host));
-  }
-  q('audio-bose-choices').hidden = !speakers.length;
-}
-
-function boseChoose(host) {
-  q('audio-bose-host').value = host;
-  soundbarFieldError('audio-bose-host', '');
-}
-
 function boseErrorText(reason) {
   if (reason === 'setting') return t('audio.bar.check', 'The soundbar could not confirm this setting.');
   if (reason === 'several') return '';
@@ -115,8 +99,8 @@ async function boseRequest(action) {
       boseData = result;
       if (soundSystemPreview?.make === 'bose') soundSystemPreview.updated = Date.now();
     }
-    if (result.reason === 'several') boseChoices(result.list);
-    else if (result.ok && ['connect', 'forget'].includes(action?.action)) boseChoices([]);
+    if (result.reason === 'several') soundbarChoices('bose', result.list);
+    else if (result.ok && ['connect', 'forget'].includes(action?.action)) soundbarChoices('bose', []);
     const error = result.ok ? '' : boseErrorText(result.reason);
     const host = q('audio-bose-host');
     // A later poll can reach the saved address while the one just tried is still wrong.

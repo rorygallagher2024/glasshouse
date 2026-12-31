@@ -2464,6 +2464,8 @@
     "text": "Poboljšanje govora",
     "from": "Speech Enhancement"
   },
+  "audio.sonos.several": {"from": "Choose a Sonos speaker", "text": "Изаберите Sonos звучник"},
+  "audio.sonos.notFound": {"from": "No Sonos soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "Sonos саундбар није пронађен. Проверите да ли је укључен и на истој мрежи или унесите његову адресу."},
   "audio.sonos.unsupported": {
     "text": "Ova adresa nije identifikovala podržani Sonos soundbar.",
     "from": "This address did not identify a supported Sonos soundbar."

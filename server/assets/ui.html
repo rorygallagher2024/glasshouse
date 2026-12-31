@@ -944,7 +944,7 @@
             <form class="soundbar-connect home-info-input" onsubmit="event.preventDefault(); boseConnect()">
               <label id="audio-bose-choices" for="audio-bose-picker" hidden>
                 <span data-t="audio.bose.several">Choose a Bose speaker</span>
-                <select id="audio-bose-picker" class="pill-sel" translate="no" onchange="boseChoose(this.value)">
+                <select id="audio-bose-picker" class="pill-sel" translate="no" onchange="soundbarChoose('bose', this.value)">
                   <option value="">—</option>
                 </select>
               </label>
@@ -995,8 +995,14 @@
         <section class="soundbar-group" aria-labelledby="audio-sonos-connection">
           <h3 id="audio-sonos-connection" data-t="ctl.pointer.transport">Connection</h3>
           <form class="soundbar-connect home-info-input" onsubmit="event.preventDefault(); sonosConnect()">
+            <label id="audio-sonos-choices" for="audio-sonos-picker" hidden>
+              <span data-t="audio.sonos.several">Choose a Sonos speaker</span>
+              <select id="audio-sonos-picker" class="pill-sel" translate="no" onchange="soundbarChoose('sonos', this.value)">
+                <option value="" hidden disabled selected>—</option>
+              </select>
+            </label>
             <label for="audio-sonos-host" data-t="audio.bar.address">Soundbar IP address</label>
-            <input id="audio-sonos-host" type="text" inputmode="decimal" autocomplete="off" maxlength="15" required aria-describedby="audio-sonos-host-error" oninput="soundbarFieldError(this.id, '')">
+            <input id="audio-sonos-host" type="text" inputmode="decimal" autocomplete="off" maxlength="15" placeholder="Found automatically" data-t-placeholder="audio.bose.auto" aria-describedby="audio-sonos-host-error" oninput="q('audio-sonos-picker').value = ''; soundbarFieldError(this.id, '')">
             <p class="err-note" id="audio-sonos-host-error" role="alert" hidden></p>
             <div class="soundbar-actions">
               <button type="submit" class="pill idle" id="audio-sonos-connect" disabled data-t="audio.bt.connect">Connect</button>

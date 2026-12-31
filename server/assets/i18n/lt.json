@@ -643,6 +643,8 @@
  "audio.sonos.other": {"from": "Another source", "text": "Kitas šaltinis"},
  "audio.sonos.signal": {"from": "Audio format reported by Sonos", "text": "Sonos praneštas garso formatas"},
  "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Kalbos ryškinimas"},
+ "audio.sonos.several": {"from": "Choose a Sonos speaker", "text": "Pasirinkite „Sonos“ garsiakalbį"},
+ "audio.sonos.notFound": {"from": "No Sonos soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "„Sonos“ garso juosta nerasta. Patikrinkite, ar ji įjungta ir tame pačiame tinkle, arba įveskite jos adresą."},
  "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Šiuo adresu nerasta palaikomos Sonos garso juostos."},
  "audio.bose.internet": {"from": "Volume control is local. While Bose is selected, the TV contacts Bose over the internet to sign in and renew the session. Choose None to stop renewal or Remove to delete the saved sign-in.", "text": "Garsumas valdomas vietiniame tinkle. Pasirinkus „Bose“, televizorius internetu jungiasi prie „Bose“, kad prisijungtų ir atnaujintų seansą. Pasirinkite „Nėra“, kad sustabdytumėte atnaujinimą, arba „Pašalinti“, kad ištrintumėte išsaugotą prisijungimą."},
  "audio.bose.about": {"from": "Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.", "text": "Rodo tikrąjį garso juostos garsumą. Prisijungiama „Bose“ svetainėje, todėl „Glasshouse“ niekada nemato slaptažodžio."},

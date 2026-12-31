@@ -5328,6 +5328,8 @@
  "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Konuşma İyileştirme"},
  "audio.sonos.loudness": {"from": "Loudness", "text": "Ses Yüksekliği"},
  "audio.sonos.other": {"from": "Another source", "text": "Başka bir kaynak"},
+ "audio.sonos.several": {"from": "Choose a Sonos speaker", "text": "Bir Sonos hoparlör seçin"},
+ "audio.sonos.notFound": {"from": "No Sonos soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "Sonos soundbar bulunamadı. Açık ve aynı ağda olduğunu denetleyin ya da adresini girin."},
  "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Bu adreste desteklenen bir Sonos soundbar algılanmadı."},
  "audio.bose.internet": {"from": "Volume control is local. While Bose is selected, the TV contacts Bose over the internet to sign in and renew the session. Choose None to stop renewal or Remove to delete the saved sign-in.", "text": "Ses düzeyi yerel olarak kontrol edilir. Bose seçiliyken TV, oturum açmak ve oturumu yenilemek için internet üzerinden Bose’a bağlanır. Yenilemeyi durdurmak için Yok, kayıtlı oturumu silmek için Kaldır seçeneğini seçin."},
  "audio.bose.about": {"from": "Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.", "text": "Soundbar’ın kendi ses düzeyini gösterir. Oturum Bose’un kendi sitesinde açılır, bu yüzden Glasshouse parolayı hiçbir zaman görmez."},
