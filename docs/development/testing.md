@@ -18,6 +18,7 @@ Commit first: one check reads the committed files. `--quick` leaves out the two 
 | **Dreambox and OpenWebif reads**, with curl and loopback sockets | `node test/run-all.js iptv-dmm iptv-enigma2` |
 | **Tools** screenshot navigation and downloads | `node test/test-screenshots-ui.js` |
 | **Audio path**, including TVs that report only the selected output | `node test/test-audio-detection-ui.js` |
+| **MR24 buttons dropped by firmware**, with a simulated hidraw device | `node test/test-remotehid.js` |
 | **Metrics Overview** graphs and missing samples | `node test/test-metrics-overview.js` |
 | **[Home benchmark](performance.md#measure-from-a-computer) tests, without a TV** | `python3 -B test/test_benchmark_home.py` |
 | **The slowest ones, listed** | `node test/run-all.js --times` |
@@ -34,6 +35,7 @@ The volume dial browser check covers half steps and rounding.
 The dashboard checks verify that refreshing the launcher gallery preserves focus and the preview image, and that the No Signal gallery marks one screen as selected.
 
 The dashboard checks cover the Settings panel preview, including the order of visible controls and the highlight when a control has keyboard focus.
+The `tabs` group exercises the [remote drawing adjustments, test mode and learning](details/testing.md#remote-diagram).
 
 The Picture tests cover comparisons with LG’s defaults and the saved levels shown on profile cards. Run `node test/test-picture-reset-ui.js` and `node test/test-saved-pictures.js` to check them separately.
 

@@ -513,6 +513,12 @@ custom URL stays saved. `tvwebctl stop` also removes `GH_LG_ONLINE` if the
 server was killed before exiting cleanly. No mode changes router or DNS
 settings.
 
+### MR24 buttons dropped by firmware
+
+Assignments are saved in `/var/lib/tvweb/remotekeys.json` with the other Remote keys. While a shortcut has an action, the server opens the verified MR24's hidraw node read-only and runs the action itself. These shortcuts require no changes to LG's button mappings or key filters.
+
+The local diagram, labels and firmware-scoped radio codes are saved in `/var/lib/tvweb/remote-layout.json`. Backups restore this entry before press and hold assignments. Clearing a learned code for a key on the diagram reapplies its assignment through the TV's normal key handling. Resetting a learned extra button also clears its press and hold assignments from `remotekeys.json`. The button test reads evdev, LG's button log and supported hidraw reports. Report buffers are wiped after each read.
+
 ### Color shortcuts on webOS 11
 
 Color assignments are kept with the other keys in `/var/lib/tvweb/remotekeys.json`, included in settings backups and retained by the updater. While a color is assigned, the existing remote-button worker reads the physical key and the server launches the saved app or input. No native library, LG mapping or filter chain is changed. The original key still reaches LG and the foreground app. **As LG has it** removes that shortcut; `tvwebctl restore-keys` clears all shortcuts and releases the reader when no other feature needs it.

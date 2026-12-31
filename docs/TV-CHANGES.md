@@ -43,6 +43,8 @@ Glasshouse makes these again each time the TV starts, and only for the features 
 | **Screen savers and No Signal screens** | Show in place of LG's |
 | **Hidden apps** | Are left out of the TV's list of apps |
 | **Remote buttons** | Are read by Glasshouse before LG. A Home Assistant mapping consumes the button and sends press or hold start/stop events over MQTT |
+| **Remote layout** | Saves local diagram edits and learned radio codes, including extra buttons, in `remote-layout.json` |
+| **MR24 buttons dropped by firmware** | Glasshouse reads the remote's HID device while a shortcut is assigned |
 | **Background services you switch off** | Are stopped, and stopped again if they come back |
 | **LG's updates, when blocked** | Can't reach LG, or start |
 | **Port 9998** | Glasshouse tries to block network access to the web app debugger over IPv4 and IPv6. The Server tab shows which rules it confirmed. |

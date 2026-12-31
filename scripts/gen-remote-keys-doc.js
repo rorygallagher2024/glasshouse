@@ -22,6 +22,7 @@ var KEY_TABLE = path.join(ROOT, 'test', 'fixtures', 'lg-keytable-oled48c56lb-web
 var KEY_TABLE_TV = 'an OLED48C56LB (webOS 10.3.0)';
 
 function webos10Summary(def, none) {
+  if (def.radioOnly) return 'learned';
   if (def.key === 'stb') return 'MR18 on webOS 4 without a set-top box';
   if (def.nativeOnly || def.nativeMapping) return none;
   if (def.keyTable) return 'yes (key table checked)';
@@ -30,6 +31,7 @@ function webos10Summary(def, none) {
 }
 
 function webos11Summary(rk, def, none) {
+  if (def.radioOnly) return 'learned';
   // A keyboard's F-keys: only the JavaScript filter takes them, which webOS 11 has none of.
   if (def.qtKey) return none;
   if (def.blockCode && rk.CHANNEL_EVDEV_CODES[def.key]) return 'yes (key handler patch, or observes presses)';
@@ -43,6 +45,7 @@ function webos11Summary(rk, def, none) {
 }
 
 function webos11Mechanism(rk, def, none) {
+  if (def.radioOnly) return 'learned hidraw code';
   if (def.qtKey) return none;
   if (def.blockCode && rk.CHANNEL_EVDEV_CODES[def.key]) return 'key handler (`lib/guidepatch`), or observed evdev press';
   if (def.key === 'input' || def.blockCode) return 'key handler (`lib/guidepatch`)';
@@ -85,10 +88,12 @@ function render() {
       k.title,
       webos10Summary(k, none),
       webos11Summary(rk, k, none),
-      reported.indexOf(k.key) !== -1 ? 'yes' : none,
+      k.radioOnly ? 'assignable' : reported.indexOf(k.key) !== -1 ? 'yes' : none,
       haveIt.length ? haveIt.map(function (r) { return r.id; }).join(', ') : none
     ].join(' | ') + ' |');
   });
+  w('');
+  w('See [Remote in detail](details/remote.md#mr24-buttons-dropped-by-firmware) for the MR24 radio fallback.');
   w('');
   w('## Technical reference');
   w('');

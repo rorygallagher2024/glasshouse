@@ -2952,15 +2952,15 @@ button.log-row:focus-visible{outline-offset:-2px}
   border-radius:46% 46% 42% 42% / 8% 8% 13% 13%;border:1px solid var(--w60);
   box-shadow:inset 0 0 0 4px var(--bg),inset 0 0 0 5px var(--w12),0 12px 30px rgba(0,0,0,.16)}
 .rk-hand-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:center;justify-items:center}
-.rk-handset .rk-cap{position:relative;display:grid;place-items:center;width:42px;height:40px;min-height:0;padding:0;
+:is(.rk-handset,.rk-extras) .rk-cap{position:relative;display:grid;place-items:center;width:42px;height:40px;min-height:0;padding:0;
   font:500 14px 'Manrope',sans-serif;letter-spacing:0;text-transform:none;color:var(--w90);
   border:1px solid var(--w35);border-radius:22px;background:var(--w06)}
 .rk-cap svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .rk-handset .ghost{color:var(--w35);border-color:var(--w12);background:none}
-.rk-handset button.assigned{border-color:var(--w80)}
+:is(.rk-handset,.rk-extras) button.assigned{border-color:var(--w80)}
 .rk-cap.assigned::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--green);position:absolute;right:1px;top:0;box-shadow:0 0 0 2px var(--bg)}
-.rk-handset button:hover,.rk-handset button:focus-visible{border-color:var(--w100);background:var(--w12)}
-.rk-handset button[aria-pressed=true]{background:var(--w100);color:var(--bg);box-shadow:0 0 0 3px var(--w12)}
+:is(.rk-handset,.rk-extras) button:hover,:is(.rk-handset,.rk-extras) button:focus-visible{border-color:var(--w100);background:var(--w12)}
+:is(.rk-handset,.rk-extras) button[aria-pressed=true]{background:var(--w100);color:var(--bg);box-shadow:0 0 0 3px var(--w12)}
 .rk-crown i{width:5px;height:5px;background:var(--w35);border-radius:50%}
 .rk-rocker,.rk-pair{display:grid;gap:6px}
 .rk-rocker .rk-cap:first-child{border-radius:22px 22px 6px 6px}
@@ -2970,7 +2970,6 @@ button.log-row:focus-visible{outline-offset:-2px}
 .rk-wheel{width:128px;height:128px;display:grid;place-items:center;justify-self:center;border-radius:50%;border:1px solid var(--w25);
   background:radial-gradient(circle,transparent 60%,var(--w06));position:relative}
 .rk-wheel::before{content:"";position:absolute;inset:24%;border-radius:50%;border:1px solid var(--w25);box-shadow:0 0 0 4px var(--w06)}
-.rk-wheel::after{content:"";width:5px;height:5px;position:absolute;border-radius:50%;box-shadow:0 -49px var(--w40),0 49px var(--w40),49px 0 var(--w40),-49px 0 var(--w40)}
 .rk-wheel i{width:22px;height:42px;border-radius:8px;border:1px solid var(--w40);background:repeating-linear-gradient(transparent 0 3px,var(--w25) 3px 4px)}
 .rk-colours{grid-template-columns:repeat(4,1fr);gap:4px}
 .rk-colours .rk-cap{width:100%;height:30px}
@@ -2988,7 +2987,6 @@ button.log-row:focus-visible{outline-offset:-2px}
 .rk-handset:not(.rk-generic) .rk-cap{width:34px;height:34px}
 .rk-handset:not(.rk-generic) .rk-cap svg{width:18px;height:18px}
 .rk-handset:not(.rk-generic) .rk-top .rk-cap:first-child{color:var(--w80);border-color:var(--w25)}
-.rk-handset:not(.rk-generic) .rk-wheel::after{display:none}
 .rk-handset:not(.rk-generic) .rk-wheel::before{inset:27%}
 .rk-handset:not(.rk-generic) .rk-colours .rk-cap{width:90%;height:24px;border-radius:14px}
 .rk-handset:not(.rk-generic) .rk-colours i{width:76%;height:8px;border-radius:8px}
@@ -3042,17 +3040,91 @@ button.log-row:focus-visible{outline-offset:-2px}
 .rk-compact .rk-lower{top:132px}
 .rk-compact .rk-wheel{width:134px;height:134px;top:165px}
 .rk-compact .rk-back{top:295px}
-.rk-handset.rk-compact .rk-bar{top:331px;display:flex;flex-direction:column;align-items:end}
-.rk-bar::before,.rk-bar::after{content:"+";position:absolute;left:0;width:50%;text-align:center;line-height:24px;color:var(--w60)}
-.rk-bar::after{content:"−";bottom:0}
-.rk-handset.rk-compact .rk-bar .rk-cap{width:50%;height:25px;border:0}
-.rk-bar i{width:100%;height:14px;border-radius:9px;border:1px solid var(--w35);box-shadow:inset 0 0 0 2px var(--bg);
+.rk-handset.rk-compact .rk-bar{top:331px;display:grid;grid-template-columns:repeat(2,1fr)}
+.rk-handset.rk-compact .rk-bar .rk-cap{width:100%;height:25px;border:0}
+.rk-bar i{grid-column:1/-1;width:100%;height:14px;border-radius:9px;border:1px solid var(--w35);box-shadow:inset 0 0 0 2px var(--bg);
   background:linear-gradient(var(--w35),var(--w35)) center/1px 100% no-repeat,var(--w12)}
 .rk-handset.rk-compact .rk-services{top:398px;row-gap:7px}
 .rk-compact .rk-services .rk-cap:nth-child(odd){border-radius:20px 0 0 20px}
 .rk-compact .rk-services .rk-cap:nth-child(even){border-radius:0 20px 20px 0}
+.rk-wheel .rk-cap{position:absolute;font-size:12px}
+.rk-wheel .rk-cap:nth-child(2){top:0;left:50%;transform:translateX(-50%)}
+.rk-wheel .rk-cap:nth-child(3){bottom:0;left:50%;transform:translateX(-50%)}
+.rk-wheel .rk-cap:nth-child(4){left:0;top:50%;transform:translateY(-50%)}
+.rk-wheel .rk-cap:nth-child(5){right:0;top:50%;transform:translateY(-50%)}
+.rk-moved{outline:2px dashed var(--w80);outline-offset:1px}
+.rk-legend{margin:10px 0 0;text-align:center}
+
+/* The card changes height with the chosen button; the browser must not scroll to make up for it. */
+#apps-rk-list{overflow-anchor:none}
+.rk-custom{font-size:16px;line-height:1.04;max-width:100%;overflow-wrap:anywhere}
+.rk-generic .rk-services .rk-cap:has(.rk-custom){height:36px}
+.rk-edit-extras,.rk-extra-controls,.rk-extras,.rk-edit-footer{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+/* Adjusting leaves the drawing and its card: the assignments under and beside them are not for now. */
+.rk-editing #disc-remotekeys>summary::after{margin-inline-start:auto}
+.rk-editing #disc-remote-pointer,.rk-adjusting :is(.rk-stack>:not(#rk-inspector,#rk-adjust-more),#apps-rk-list>:not(.rk-layout),#apps-remote-options){display:none}
+.rk-adjusting .rk-stack>#rk-inspector{position:static;max-height:none;box-shadow:none}
+.rk-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;margin-top:12px}
+.rk-toolbar .pv-sub{flex:1 1 260px;margin:0}
+.rk-adjust-ask{margin-top:14px;text-align:center;color:var(--w90);font-size:14px}
+#rk-preview{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+#rk-label{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--w25);background:var(--w06);color:var(--w100);border-radius:var(--r-lg);font:inherit}
+#rk-edit .set-actions button{white-space:normal}
+#rk-inspector:empty{display:none}
+.rk-edit-actions,.rk-edit-extras,.rk-edit-footer{border-top:1px solid var(--w12)}
+.rk-edit-action{display:grid;grid-template-columns:18px minmax(0,1fr) 12px;align-items:center;gap:10px;width:100%;
+  padding:8px 0;text-align:start;border:0;border-bottom:1px solid var(--w12);color:var(--w100)}
+.rk-edit-action:last-child{border-bottom:0}
+.rk-edit-action:hover{background:var(--w06)}
+.rk-edit-action strong,.rk-edit-action .sub{display:block;margin:0;text-transform:none;letter-spacing:0;overflow-wrap:anywhere}
+.rk-edit-action .sub{color:var(--w70)}
+:is(.rk-extra-controls,.rk-edit-action) svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;
+  stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.rk-edit-action .rk-chevron{width:12px}
+[dir="rtl"] .rk-chevron{transform:scaleX(-1)}
+.rk-edit-extras{justify-content:space-between;margin-top:9px;padding:8px 0}
+.rk-edit-extras h3,.rk-edit-footer h3,#rk-test-title{font:450 20px/1.2 'Outfit',sans-serif;margin:0}
+.rk-extras{gap:6px}
+.rk-extras .pill{letter-spacing:0;text-transform:none;overflow-wrap:anywhere;white-space:normal}
+.rk-extras .pill[aria-pressed=true]{color:var(--btn-on-fg);background:var(--w100);border-color:var(--w100)}
+.rk-edit-footer{justify-content:space-between;padding:18px 0}
+.rk-edit-footer .set-actions{margin:0}
+.rk-edit-footer .link-btn{color:var(--w80);font-size:14px}
+#rk-adjust-more .pill{white-space:normal}
+.rk-learn-message:not(:empty){margin:8px 0}
+#rk-test{padding:0;max-width:min(440px,calc(100% - 24px));border:1px solid var(--w25);border-radius:var(--r-lg);background:var(--bg);color:var(--w100)}
+#rk-test::backdrop{background:#0009}
+#rk-test.rk-testing[open]{display:flex;flex-direction:column;max-width:none;max-height:none;width:100%;height:100%;margin:0;border:0;border-radius:0}
+.rk-test-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px clamp(12px,4vw,36px);background:var(--w06)}
+.rk-testing .rk-test-banner{border-bottom:1px solid var(--w25)}
+#rk-test-title{font-size:clamp(20px,3vw,26px)}
+.rk-test-banner .sub{margin:3px 0 0}
+.rk-test-banner .pill{flex:none}
+#rk-test-status{text-align:center;padding:7px 12px}
+#rk-test-configure{align-self:center;margin-bottom:6px}
+
+#rk-test-remote{display:flex;justify-content:center;align-items:center;flex:1;min-height:0;overflow:hidden}
+#rk-test-remote>div{flex:none;display:grid;justify-items:center;gap:8px}
+#rk-test-remote .rk-extras{justify-content:center;max-width:280px}
+#rk-test-remote .rk-flash{animation:rk-flash .42s steps(1,end) 2}
+@keyframes rk-flash{
+  0%{background:#bd1528;color:white;box-shadow:0 0 0 3px #f04452}
+  50%,100%{box-shadow:none}
+}
+@media(prefers-reduced-motion:reduce){
+  #rk-test-remote .rk-flash{animation:none;background:#bd1528;color:white}
+}
 #rk-inspector{padding:18px;border:1px solid var(--w25);border-radius:var(--r-lg);background:linear-gradient(110deg,var(--w06),transparent);margin-bottom:22px}
 #rk-inspector>.rk-name{font:400 24px 'Outfit',sans-serif;text-transform:none;letter-spacing:0;color:var(--w100);margin-bottom:14px}
+/* Stays beside the drawing while the drawing is scrolled along. */
+.rk-stack>#rk-inspector{position:sticky;top:22px;z-index:2;max-height:calc(100vh - 44px);overflow:auto;box-shadow:0 -22px 0 var(--bg);
+  background:linear-gradient(110deg,var(--w06),transparent),var(--bg)}
+.rk-first{border:1px solid var(--w12);border-radius:var(--r-lg);padding:0 12px;margin-top:14px}
+.rk-first[open]{padding-bottom:12px}
+.rk-first>summary{margin:0;padding:12px 0}
+.rk-first-on{border-color:var(--green);background:var(--w06)}
+.rk-first-on>summary{color:var(--w100)}
+.rk-first-count{min-width:22px;padding:0 6px;border:1px solid var(--green);border-radius:11px;text-align:center;letter-spacing:0}
 .rk-map-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:10px}
 .rk-map-actions .rk-row{display:flex;align-items:center;gap:14px;min-height:54px;padding:10px 14px;white-space:normal;
   border:1px solid var(--w25);border-radius:var(--r-md);background:var(--bg);text-transform:none;text-align:start;letter-spacing:0}
@@ -3065,6 +3137,7 @@ button.log-row:focus-visible{outline-offset:-2px}
 @media(max-width:800px){
   .rk-layout:has(.rk-diagram){grid-template-columns:minmax(0,1fr)}
   .rk-diagram{position:static}
+  .rk-stack>#rk-inspector{position:static;max-height:none}
   .rk-map-actions{grid-template-columns:1fr}
 }
 

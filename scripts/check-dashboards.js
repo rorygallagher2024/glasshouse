@@ -10077,7 +10077,8 @@ async function visitBrightnessKeySettings(browser, base, problems) {
   const writes = [];
   const keysNow = () => [
     { key: 'red', title: 'Red', action: state.brightnessKey ? 'open' : 'lg', id: state.brightnessKey ? 'action:brightnessUp' : '', opens: state.brightnessKey ? 'Brightness up' : '' },
-    { key: 'green', title: 'Green', action: 'lg' }
+    { key: 'green', title: 'Green', action: 'lg' },
+    ...(state.extra ? [{ key: 'custom1', title: 'Extra button 1', extra: true, action: 'lg', hold: { id: '' } }] : [])
   ];
   const choicesNow = () => [
     { id: 'action:brightnessUp', title: 'Brightness up', kind: 'action' }
@@ -10085,6 +10086,7 @@ async function visitBrightnessKeySettings(browser, base, problems) {
   const remoteKeysPayload = () => ({
     ok: true, supported: true, keys: keysNow(), choices: choicesNow(),
     brightnessStep: state.step, brightnessBar: state.bar, brightnessBarStyle: state.style,
+    ...(state.learning ? { remotes: { learning: true, canLearnExtra: true, layout: { labels: state.label ? { custom1: state.label } : {} } } } : {}),
     ...(state.sound ? { soundOutputs: [['tv_speaker', 'TV Speaker'], ['external_arc', 'HDMI ARC'], ['headphone', 'Headphone / AUX']].map(([id, title]) => ({ id, title, on: state.sound.includes(id) })) } : {})
   });
   try {
@@ -10140,25 +10142,200 @@ async function visitBrightnessKeySettings(browser, base, problems) {
         appsData.remoteKeys.keys.push(...added);
         renderRemoteKeys(appsData);
         appsData.remoteKeys.keys.splice(-added.length);
-        return [...document.querySelectorAll('#rk-handset .rk-media .rk-cap')].map(c => c.dataset.remoteKey || '-').join();
+        return [...document.querySelectorAll('#rk-handset .rk-media .rk-cap')].map(c => c.matches('button:not([data-fixed])') ? c.dataset.press : '-').join();
       }, id);
       if (drawn !== row) fail('the bottom row of an ' + id + ' is ' + drawn + ', not ' + row);
     }
-    await open();
+    state.learning = true;
+    await page.evaluate(() => {
+      appsData.remoteKeys = { keys: [], choices: [], remotes: { learning: true } };
+      renderRemoteKeys(appsData);
+    });
+    const bar = page.locator('#rk-adjust-bar');
+    const adjust = page.locator('#rk-layout-tab');
+    const testButtons = page.getByRole('button', { name: 'Identify a button' });
+    await adjust.waitFor();
+    if (await bar.isVisible() || await page.locator('#rk-adjust-more').isVisible()) fail('the adjust controls show before Adjust');
+    await adjust.click();
+    if (await page.locator('#rk-add').isVisible()) fail('extra learning offered without a radio device');
+    const inspector = page.locator('#rk-inspector');
+    await inspector.locator('.rk-name', { hasText: 'First choose a button' }).waitFor();
+    if (await page.locator('#rk-handset [aria-pressed=true], #rk-inspector button').count()) fail('Adjust starts with a button chosen');
+    await page.locator('#rk-handset button[data-press="home"]').click();
+    await inspector.locator('.rk-name', { hasText: 'Home' }).waitFor();
+    const learnButton = inspector.getByRole('button', { name: 'Change button position', exact: true });
+    if (await page.locator('#rk-extra-list button').count()) fail('unlearned extra buttons are visible');
+    const diagram = page.locator('#apps-rk-list .rk-diagram');
+    const beside = async () => {
+      const [left, right] = await Promise.all([diagram.boundingBox(), inspector.boundingBox()]);
+      if (!left || !right || left.x + left.width > right.x) fail('the selected button card is not beside the drawing');
+    };
+    await beside();
+    await page.evaluate(() => renderRemoteKeys(appsData));
+    await learnButton.waitFor();
+    await page.reload();
+    await page.locator('#rk-buttons-tab[aria-selected=true]').waitFor();
+    await adjust.click();
+    await inspector.locator('.rk-name', { hasText: 'First choose a button' }).waitFor();
+    await page.locator('#rk-handset button[data-press="home"]').click();
+    await learnButton.waitFor();
+    await page.setViewportSize({ width: 390, height: 844 });
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) fail('adjusting scrolls sideways on a phone');
+    await page.setViewportSize({ width: 1280, height: 900 });
+
+    const presses = [{ key: 'voice' }, { key: 'play', title: 'Play' }];
+    let knownExtra = true;
+    let finishLearning;
+    const showLearning = new Promise(resolve => { finishLearning = resolve; });
+    await page.route('**/api/remotekeys/observe', async route => {
+      const body = route.request().postDataJSON();
+      if (body.extra) {
+        if (knownExtra) {
+          knownExtra = false;
+          return route.fulfill({ json: { ok: true, key: 'red' } });
+        }
+        await showLearning;
+        state.extra = true;
+        return route.fulfill({ json: { ok: true, key: 'custom1', layout: {} } });
+      }
+      if (!body.place && presses.length) return route.fulfill({ json: { ok: true, ...presses.shift() } });
+    });
+    const observe = request => request.url().endsWith('/api/remotekeys/observe') && request.postDataJSON().place === 'home';
+    const learningRequest = page.waitForRequest(observe);
+    await learnButton.click();
+    await learningRequest;
+    const learnDialog = page.getByRole('dialog', { name: 'Press the button on your remote that should trigger “Home”.' });
+    await learnDialog.waitFor();
+    const cancelled = page.waitForEvent('requestfailed', { predicate: observe });
+    await learnDialog.getByRole('button', { name: 'Cancel' }).click();
+    await cancelled;
+    await learnDialog.waitFor({ state: 'hidden' });
+
+    await testButtons.click();
+    const testDialog = page.getByRole('dialog', { name: 'Press a button on your remote' });
+    await testDialog.getByText('Buttons may still trigger actions on the TV.').waitFor();
+    const full = await testDialog.boundingBox();
+    if (full.width !== 1280 || full.height !== 900) fail('the test dialog does not fill the viewport');
+    await page.locator('#rk-test-remote [data-press="ai"].rk-flash').waitFor();
+    await page.locator('#rk-test-status', { hasText: 'Play' }).waitFor();
+    const blinks = await testDialog.locator('.rk-flash').evaluate(el => getComputedStyle(el).animationIterationCount);
+    if (blinks !== '2') fail('the test uses ' + blinks + ' blinks');
+    await testDialog.getByRole('button', { name: 'Done' }).click();
+    await page.route('**/api/remotekeys/layout', route => {
+      const { op, place, label } = route.request().postDataJSON();
+      if (place !== 'custom1') fail('the layout operation targeted the wrong button');
+      if (op === 'rename') state.label = label;
+      if (op === 'reset') { state.extra = false; state.label = ''; }
+      return route.fulfill({ json: { ok: true } });
+    });
+    const addMissing = page.getByRole('button', { name: 'Add a missing button' });
+    await addMissing.click();
+    await page.locator('#rk-edit').getByRole('button', { name: 'Configure this button' }).click();
+    await inspector.locator('[data-map-key="red"]').waitFor();
+    await adjust.click();
+    await addMissing.click();
+    await page.getByRole('dialog', { name: 'Press and hold the extra button.' }).waitFor();
+    finishLearning();
+    await page.locator('#rk-label').fill('My extra button');
+    await page.locator('#rk-accept').click();
+    const extra = page.locator('#rk-extra-list').getByRole('button', { name: 'My extra button', exact: true });
+    await extra.waitFor();
+    await extra.click();
+    await inspector.getByText('Remove this extra button and its assignments.').waitFor();
+    if (await inspector.locator('[data-map-key]').count()) fail('adjusting shows assignments');
+    if (await page.locator('#apps-rk-list .rk-key:visible, #apps-remote-options:visible').count()) fail('adjusting shows assignments');
+    // Buttons goes back to the assignments, where the extra button has its press and hold.
+    await page.locator('#rk-buttons-tab').click();
+    await adjust.waitFor();
+    await page.locator('#apps-rk-list [data-key="custom1"]').waitFor();
+    await page.locator('#apps-rk-list [data-key="held:custom1"]').waitFor();
+    presses.push({ key: 'custom1' });
+    await testButtons.click();
+    await page.locator('#rk-test-configure').click();
+    await page.locator('#apps-rk-list .rk-pick').waitFor();
+    await adjust.click();
+    await extra.click();
+    await inspector.getByRole('button', { name: 'Remove', exact: true }).click();
+    await page.locator('#rk-accept').click();
+    await extra.waitFor({ state: 'detached' });
+    await inspector.locator('.rk-name', { hasText: 'First choose a button' }).waitFor();
+    await page.locator('#rk-buttons-tab').click();
+    await bar.waitFor({ state: 'hidden' });
+
+    // A key that cannot be set still answers a tap, and says why nothing is offered.
+    const fixed = await page.evaluate(() => {
+      const cap = [...document.querySelectorAll('#rk-handset button[data-press]')].find(c => !rkMapBox(c.dataset.press));
+      if (!cap) return 'no such button';
+      cap.click();
+      return document.querySelector('#rk-inspector .rk-fixed') ? 'said' : 'silent';
+    });
+    if (fixed !== 'said') fail('a key that cannot be set: ' + fixed);
+
+    // Layout resets stay off the assignments card.
+    const forget = await page.evaluate(() => {
+      appsData.remoteKeys.remotes.layout.labels = { home: 'Mine' };
+      renderRemoteKeys(appsData);
+      document.querySelector('#rk-handset button[data-press="home"]').click();
+      const there = !!document.querySelector('#rk-inspector .rk-forget');
+      delete appsData.remoteKeys.remotes.layout.labels;
+      renderRemoteKeys(appsData);
+      return there;
+    });
+    if (forget) fail('layout reset appears on the assignments card');
+
+    // A key learned at another place is named and marked there, not as that place's own.
+    const drawn = await page.evaluate(() => {
+      appsData.remoteKeys.remotes.layout.positions = { home: 'ok' };
+      renderRemoteKeys(appsData);
+      const at = document.querySelector('#rk-handset [data-press="ok"]');
+      const moved = [at.textContent.trim(), at.dataset.moved, at.classList.contains('rk-moved'), !!document.querySelector('.rk-legend')].join();
+      delete appsData.remoteKeys.remotes.layout.positions;
+      renderRemoteKeys(appsData);
+      return moved;
+    });
+    if (drawn !== 'OK,Home,true,true') fail('a key learned at another place shows as ' + drawn);
 
     // Both entry points use the same picker and reflect the saved mapping.
-    await page.locator('#rk-handset [data-remote-key="green"]').click();
+    await page.locator('#rk-handset button[data-press="green"]').click();
     await page.locator('#rk-inspector [data-map-key="green"]').waitFor();
-    await page.locator('#rk-handset [data-remote-key="red"]').click();
+    await page.locator('#rk-handset button[data-press="red"]').click();
     await page.locator('#rk-inspector [data-map-key="red"]').click();
     await page.locator('#apps-rk-list .rk-pick [data-value="action:brightnessUp"]').click();
     await heading.waitFor();
-    if (!await page.locator('#rk-handset [data-remote-key="red"].assigned').isVisible()) fail('the handset did not mark the changed key');
+    // A recognised press leads straight to that button's assignments.
+    presses.push({ key: 'red' });
+    await page.getByRole('button', { name: 'Identify a button', exact: true }).click();
+    await page.getByRole('button', { name: 'Configure this button' }).click();
+    await testDialog.waitFor({ state: 'hidden' });
+    await page.locator('#rk-inspector [data-map-key="red"]').waitFor();
+    state.learning = false;
+    await open();
+    if (!await page.locator('#rk-handset [data-press="red"].assigned').isVisible()) fail('the handset did not mark the changed key');
+    // Choosing a button low on the drawing leaves the page where it is, with the card still in sight.
+    await page.setViewportSize({ width: 1280, height: 600 });
+    const low = page.locator('#rk-handset button[data-press="red"]');
+    await low.scrollIntoViewIfNeeded();
+    const scrolled = await page.evaluate(() => window.scrollY);
+    await low.click();
+    if (await page.evaluate(() => window.scrollY) !== scrolled) fail('choosing a button on the drawing moved the page');
+    const card = await page.locator('#apps-rk-list #rk-inspector').boundingBox();
+    if (!card || card.y < 0 || card.y >= 600) fail('the selected button card scrolled out of sight');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const changedGroup = page.locator('#apps-rk-list details.rk-first-on');
+    await changedGroup.locator('summary').click();
+    await page.locator('#apps-rk-changed').waitFor({ state: 'hidden' });
+    // The toggle event comes after the group has closed.
+    await page.waitForFunction(() => !rkChangedOpen);
+    await page.evaluate(() => renderRemoteKeys(appsData));
+    if (await page.locator('#apps-rk-changed').isVisible()) fail('a redraw opened the changed keys again');
+    await changedGroup.locator('summary').click();
     if (!await page.locator('#apps-rk-list .rk-key[data-key="red"] .rk-does', { hasText: 'Brightness up' }).isVisible()) {
       fail('setting a key did not refresh its tile without a reload');
     }
 
     // A deferred redraw while another key's picker is open flushes when the picker closes.
+    // With Red changed, Green waits in a folded group.
+    await page.locator('#apps-rk-list details.rk-more:has([data-key="green"]) > summary').click();
     await page.locator('#apps-rk-list .rk-key[data-key="green"]').click();
     await page.locator('#apps-rk-list .rk-pick .rk-opt').first().focus();
     await page.evaluate(() => {

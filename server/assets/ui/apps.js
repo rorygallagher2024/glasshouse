@@ -536,6 +536,7 @@ let rkWritable = false;
 let rkFirst = null;    // the keys listed first, as changed: those that were when the tab was opened, so none moves as it is set
 let rkGroupOpen = {};  // the groups opened or closed by hand; otherwise open only where nothing is changed
 let rkMoreOpen = false;  // the other countries' keys, folded until opened
+let rkChangedOpen = true;
 let rkOtherOpen = false; // the other remotes' keys, folded until opened
 // The keyboard's F-keys: null follows whether one is set (open if so), true or
 // false once opened or closed by hand.
@@ -606,6 +607,7 @@ function renderRemoteChoice(rk) {
 
 // A key's name as its tile shows it. Remotes print only three dots on the button LG calls More actions.
 function rkTitle(k) {
+  if (k.extra) return (((rkData && rkData.remotes && rkData.remotes.layout) || {}).labels || {})[k.key] || k.title;
   return k.title === '\u2026' ? t('apps.remoteKeys.moreButton', '\u2026 (More actions)') : k.title;
 }
 
@@ -614,7 +616,7 @@ const rkSet = k => k.action !== 'lg' || !!(k.hold && k.hold.id);
 
 // Works out afresh which keys are listed first.
 function rkStartOver() {
-  rkSelected = '';
+  rkPlace = '';
   rkFromMap = false;
   rkFirst = null;
   rkGroupOpen = {};
@@ -743,8 +745,13 @@ function rkPressLabel(name) {
 
 // The list already accounts for the TV's key filter, Quick Access and locked number pad.
 // Use its rows as the source of truth for both the diagram and the action picker.
-let rkSelected = '';
+let rkPlace = '';
 let rkFromMap = false;
+
+// Adjusting the drawing: the page shows the drawing and what can be changed about it, not the assignments.
+let rkAdjust = false;
+const rkAdjustable = () => !!(rkWritable && rkData && rkData.remotes && rkData.remotes.learning);
+const rkAdjusting = () => rkAdjust && rkAdjustable();
 
 function rkMapBox(key) {
   const list = q('apps-rk-list');
@@ -753,12 +760,25 @@ function rkMapBox(key) {
   return row && row.closest('.rk-box');
 }
 
-function rkMapSelect(key) {
-  const box = rkMapBox(key);
-  if (!box) return;
-  rkSelected = key;
+function rkMapSelect(cap) {
   const panel = q('rk-inspector');
-  panel.replaceChildren(box.querySelector('.rk-name').cloneNode(true));
+  const title = document.createElement('span');
+  title.className = 'rk-name';
+  title.setAttribute('aria-live', 'polite');
+  title.textContent = cap.title;
+  panel.replaceChildren(title);
+  for (const id of ['rk-handset', 'rk-extra-list']) {
+    for (const button of q(id).querySelectorAll('button')) button.setAttribute('aria-pressed', button === cap);
+  }
+  if (rkAdjusting()) return renderRemotePlace(panel, cap);
+  const box = rkMapBox(cap.dataset.press);
+  if (!box) {
+    const note = document.createElement('p');
+    note.className = 'sub rk-fixed';
+    note.textContent = t('remote.fixed', 'This button cannot be reassigned.');
+    panel.append(note);
+    return;
+  }
   const actions = document.createElement('div');
   actions.className = 'rk-map-actions';
   for (const row of box.querySelectorAll('.rk-row')) {
@@ -772,62 +792,105 @@ function rkMapSelect(key) {
     actions.append(proxy);
   }
   panel.append(actions);
-  for (const cap of q('rk-handset').querySelectorAll('button')) {
-    cap.setAttribute('aria-pressed', cap.dataset.remoteKey === key);
+}
+
+function rkMapClick(cap) {
+  rkCancelLearning();
+  rkPlace = cap.dataset.remotePlace;
+  // Closing a picker can flush a redraw, which replaces the selected button.
+  closeRemoteKeyPicker();
+  if (cap.isConnected) rkMapSelect(cap);
+  // Beside the drawing the card is in view already. It is off screen only below the drawing
+  // on a narrow screen, or above the extra buttons.
+  if (cap.hasAttribute('data-extra') || matchMedia('(max-width:800px)').matches) {
+    q('rk-inspector').querySelector('.rk-name').scrollIntoView({block:'nearest'});
   }
 }
 
-function rkMapClick(key) {
-  closeRemoteKeyPicker();
-  rkMapSelect(key);
-  q('rk-inspector').scrollIntoView({block:'nearest'});
+// An explicit placement wins. Move the displaced key into the vacated place.
+function rkPlacedKey(place, positions) {
+  if (positions[place]) return positions[place];
+  let key = place;
+  let previous;
+  while ((previous = Object.keys(positions).find(id => positions[id] === key))) key = previous;
+  return key;
+}
+
+// What a key is called, whatever place of the drawing it sits at.
+function rkKeyName(key) {
+  const basic = {
+    power: () => t('ctl.powerOff', 'Power off'), home: () => t('ctl.home', 'Home'), back: () => t('ctl.back', 'Back'),
+    up: () => t('ctl.up', 'Up'), down: () => t('ctl.down', 'Down'), left: () => t('ctl.left', 'Left'), right: () => t('ctl.right', 'Right'),
+    volumeup: () => t('ctl.volumeUp', 'Volume up'), volumedown: () => t('ctl.volumeDown', 'Volume down'), mute: () => t('ctl.mute', 'Mute')
+  }[key];
+  if (basic) return basic();
+  if (key === 'ok') return 'OK';
+  const known = rkData && rkData.keys.find(k => k.key === key);
+  return (known && known.title) || (/^num\d$/.test(key) ? key.slice(3) : key);
 }
 
 function renderRemoteMap() {
   const stack = q('apps-rk-list').querySelector('.rk-stack');
-  if (!stack || !stack.querySelector('.rk-box')) return;
+  if (!stack) return;
+  const extraList = q('rk-extra-list');
+  extraList.innerHTML = '';
+  const adjusting = rkAdjusting();
   const glyph = path => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
-  const drawn = [];
-  const cap = (key, face, cls = '') => {
-    const box = key && rkMapBox(key);
-    if (!box || !box.querySelector('button.rk-row')) return `<span class="rk-cap ghost ${cls}" aria-hidden="true">${face || ''}</span>`;
-    const name = esc(box.querySelector('.rk-name').textContent.trim());
-    const changed = !!box.querySelector('.rk-changed');
-    drawn.push({key, changed});
-    return `<button type="button" class="rk-cap ${cls}${changed ? ' assigned' : ''}" data-remote-key="${key}"
-      title="${name}" aria-label="${name}" aria-controls="rk-inspector" onclick="rkMapClick(this.dataset.remoteKey)">${face || name}</button>`;
-  };
-  // A Bluetooth name identifies a family, not the printed shortcut order.
-  // Keep ambiguous sets on the generic map and never invent an action.
   const remotes = rkData && rkData.remotes;
+  if (!rkAdjustable() && !stack.querySelector('.rk-box')) return;
+  const layoutEdit = (remotes && remotes.layout) || {};
+  const positions = layoutEdit.positions || {};
+  const labels = layoutEdit.labels || {};
+  const faces = {}; // what each key looks like on the drawing, to show it wherever it was learned
+  const cap = (place, face, label = '', extra = false) => {
+    faces[place] = face;
+    const key = rkPlacedKey(place, positions);
+    const box = rkMapBox(key);
+    const own = labels[place];
+    // Another key learned here: show and name that key, and mark the place.
+    const moved = !extra && key !== place;
+    const title = esc(own || (moved ? rkKeyName(key) : (box && box.querySelector('.rk-name').textContent.trim()) || label || key));
+    const changed = !adjusting && !!(box && box.querySelector('.rk-changed'));
+    const attr = `class="${extra ? 'pill' : 'rk-cap'}${changed ? ' assigned' : ''}${moved ? ' rk-moved' : ''}" data-press="${key}"${
+      moved ? ` data-moved="${esc(rkKeyName(place))}"` : ''}`;
+    const content = own && !extra ? `<span class="rk-custom">${esc(own)}</span>` :
+      moved ? `<span class="rk-custom">${esc(rkKeyName(key))}</span>` : face || title;
+    return `<button type="button" ${attr} data-remote-place="${place}"${extra ? ' data-extra' : ''}${box || adjusting ? '' : ' data-fixed'} title="${title}" aria-label="${title}"
+      aria-controls="rk-inspector" onclick="rkMapClick(this)">${content}</button>`;
+  };
+  // A Bluetooth name identifies a family, but can leave the shortcut order ambiguous.
   const paired = remotes && (remotes.selected && remotes.selected.length ? remotes.selected : remotes.detected);
   const model = paired && paired.length === 1 && !remotes.unknown && paired[0];
   const family = model && ({
-    MR18: 'classic', MR19: 'classic', MR20: 'classic', MR21N: 'pad', MR22N: 'pad', MR23: 'pad', MR24N: 'pad',
+    MR18: 'classic', MR19: 'classic', MR20: 'classic', MR21N: 'pad', MR22N: 'pad', MR23: 'pad', MR24: 'pad', MR24N: 'pad',
     MR25GA: 'compact', MR26GA: 'compact', MR26GABR: 'compact', MR26GADE: 'compact', MR26GC: 'compact'
   })[model.id];
   const compact = family === 'compact', classic = family === 'classic';
   const row = (...items) => '<div class="rk-hand-row">' + items.join('') + '</div>';
   const pair = (left, right) => row(left, '<i></i>', right);
   const band = (name, ...items) => `<div class="rk-hand-row rk-${name}">${items.join('')}</div>`;
-  const power = cap('',glyph('M12 2v9M7 5a9 9 0 1 0 10 0'));
+  const power = cap('power',glyph('M12 2v9M7 5a9 9 0 1 0 10 0'),t('ctl.powerOff', 'Power off'));
   const input = () => cap('input',glyph('M4 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4M2 12h12m-4-4 4 4-4 4'));
-  const home = cap('',glyph('M3 11l9-8 9 8v10h-7v-6h-4v6H3Z'));
-  const back = cap('',glyph('M9 4 3 10l6 6M3 10h11q7 0 7 9'));
+  const home = cap('home',glyph('M3 11l9-8 9 8v10h-7v-6h-4v6H3Z'),t('ctl.home', 'Home'));
+  const back = cap('back',glyph('M9 4 3 10l6 6M3 10h11q7 0 7 9'),t('ctl.back', 'Back'));
   const guide = () => cap('guide',glyph('M3 4h18v16H3ZM3 9h18M3 14h18M9 9v5m6 0v6'));
   const settings = () => cap('settings',glyph('M10 2h4l1 3 3 1 3 4-2 2 2 2-3 4-3 1-1 3h-4l-1-3-3-1-3-4 2-2-2-2 3-4 3-1ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0'));
   const mic = () => cap(rkMapBox('voice') ? 'voice' : 'ai',compact ? 'AI' : glyph('M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10a7 7 0 0 0 14 0M12 17v4M9 21h6'));
-  const mute = cap('',glyph('M3 9h4l5-5v16l-5-5H3ZM16 10l5 5m0-5-5 5'));
+  const mute = cap('mute',glyph('M3 9h4l5-5v16l-5-5H3ZM16 10l5 5m0-5-5 5'),t('ctl.mute', 'Mute'));
   const multi = () => cap('multikey',model && (model.id === 'MR26GA' || model.id === 'MR26GADE') ? '♡' : '?');
-  const wheel = '<div class="rk-wheel" aria-hidden="true"><i></i></div>';
+  const wheel = '<div class="rk-wheel">' + cap('ok', '<i></i>', 'OK') +
+    cap('up', '↑', t('ctl.up', 'Up')) + cap('down', '↓', t('ctl.down', 'Down')) +
+    cap('left', '←', t('ctl.left', 'Left')) + cap('right', '→', t('ctl.right', 'Right')) + '</div>';
+  const louder = cap('volumeup', '+', t('ctl.volumeUp','Volume up'));
+  const quieter = cap('volumedown', '−', t('ctl.volumeDown','Volume down'));
   const rockers = middle => band('levels',
-    '<div class="rk-rocker">' + cap('',glyph('M5 12h14M12 5v14')) + cap('',glyph('M5 12h14')) + '</div>',
+    '<div class="rk-rocker">' + louder + quieter + '</div>',
     '<div class="rk-pair">' + middle + '</div>',
     '<div class="rk-rocker">' + cap('channelup',glyph('M6 15l6-6 6 6')) + cap('channeldown',glyph('M6 9l6 6 6-6')) + '</div>');
   const digits = () => {
-    if (compact || (!family && !stack.querySelector('.rk-box[data-num] button'))) return '';
+    if (compact || (!family && !adjusting && !stack.querySelector('.rk-box[data-num] button'))) return '';
     const pad = [1,2,3,4,5,6,7,8,9].map(n => cap('num' + n, String(n)));
-    if (family) pad.push(classic ? cap('programlist',glyph('M5 6h14M5 12h14M5 18h14')) : guide());
+    if (family) pad.push(classic ? cap('programlist',glyph('M5 6h14M5 12h14M5 18h14'), 'List') : guide());
     pad.push(cap('num0','0'));
     if (family) pad.push(cap('screenremote','•••'));
     return '<div class="rk-hand-row rk-digits">' + pad.join('') + '</div>';
@@ -838,11 +901,13 @@ function renderRemoteMap() {
   const services = () => {
     const order = !compact ? [] : model.id === 'MR26GA' ? ['ivi','okko','shop','lgchannels','premier','vkvideo'] :
       ['netflix','amazon','disneyplus','stan','globoplay','lgchannels','slingtv','rakutentv','youtube'];
-    const keys = [...new Set(order.concat(streaming))].concat(['googleassistant','alexa']).filter(k =>
-      rkMapBox(k) && (!family || rkData.keys.some(b => b.key === k && !b.offRemote && !b.elsewhere)));
+    const known = (model && remotes.diagramKeys) || [];
+    const keys = [...new Set(order.concat(streaming, ['googleassistant','alexa']))].filter(k =>
+      (adjusting && known.includes(k)) || (rkMapBox(k) && (!family || rkData.keys.some(b => b.key === k && !b.offRemote && !b.elsewhere))));
     // The MR25 catalogue includes both regional alternatives for the same slot.
     if (compact && keys.includes('slingtv') && keys.includes('rakutentv')) keys.splice(keys.indexOf('rakutentv'),1);
-    const short = {lgchannels:'LG<br>Channels',amazon:'Prime',googleassistant:'Google',rakutentv:'Rakuten',slingtv:'Sling'};
+    if (adjusting && !keys.length && !family) keys.push('netflix', 'amazon', 'disneyplus', 'lgchannels', 'rakutentv', 'alexa');
+    const short = {netflix:'Netflix',disneyplus:'Disney+',alexa:'Alexa',lgchannels:'LG<br>Channels',amazon:'Prime',googleassistant:'Google',rakutentv:'Rakuten',slingtv:'Sling'};
     return keys.length ? '<div class="rk-hand-row rk-services">' +
       keys.slice(0,6).map(k => cap(k,short[k])).join('') + '</div>' : '';
   };
@@ -851,7 +916,7 @@ function renderRemoteMap() {
     const hub = cap('homehub',glyph('M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M7 12l5-5 5 5v4H7Z'));
     layout = band('top',power,multi()) + band('upper',hub,guide()) + band('centre',mic()) +
       band('lower',home,cap('screenremote','123')) + wheel + band('back',back,settings()) +
-      band('bar',cap('channelup',glyph('M6 15l6-6 6 6')),'<i aria-hidden="true"></i>',cap('channeldown',glyph('M6 9l6 6 6-6'))) + services();
+      band('bar',louder,cap('channelup', '⌃'),'<i aria-hidden="true"></i>',quieter,cap('channeldown', '⌄')) + services();
   } else if (classic) {
     const outline = 'M84 1C50 1 27 21 22 49C-7 245 -6 457 26 631Q27 637 32 637H136Q141 637 142 631C174 457 175 245 146 49C141 21 118 1 84 1Z';
     const shell = `<svg class="rk-shell" aria-hidden="true" viewBox="0 0 168 638"><path d="${outline}"/><path d="M6 397C12 521 49 603 84 603S156 521 162 397"/></svg>`;
@@ -861,7 +926,7 @@ function renderRemoteMap() {
       band('lower',home,settings()) + wheel + band('back',back,guide()) +
       band('shortcuts',cap('netflix','Netflix'),input(),cap('amazon','Prime')) + colours() +
       band('media',...(model.id === 'MR18' ? [cap('teletext','Text'),cap('textoption','T.Opt'),cap('livezoom',zoom)] :
-        model.id === 'MR19' ? [movies,cap('', '▷'),cap('', 'Ⅱ')] : [cap('', '▷'),cap('', 'Ⅱ'),movies]));
+        model.id === 'MR19' ? [movies,cap('play', '▷'),cap('pause', 'Ⅱ')] : [cap('play', '▷'),cap('pause', 'Ⅱ'),movies]));
   } else if (family) {
     const grid = glyph('M4 4h3v3H4ZM11 4h3v3h-3ZM18 4h3v3h-3ZM4 11h3v3H4ZM11 11h3v3h-3ZM18 11h3v3h-3ZM4 18h3v3H4ZM11 18h3v3h-3ZM18 18h3v3h-3Z');
     layout = band('top',power) + digits() + rockers(mute) +
@@ -873,13 +938,30 @@ function renderRemoteMap() {
         rkMapBox('multikey') ? multi() : cap('info',glyph('M12 11v6M12 7v.5M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0'))) +
       colours() + services();
   }
+  if (adjusting) extraList.innerHTML = rkData.keys.filter(k => k.extra).map(k => cap(k.key, '', k.title, true)).join('');
+  q('rk-extras-caption').hidden = !extraList.innerHTML;
+  const legend = Object.keys(positions).length ?
+    `<p class="sub rk-legend">${esc(t('remote.adjust.legend', 'Dashed: another button sits here on your remote.'))}</p>` : '';
+  const ask = rkAdjustable() && !adjusting ? `<button type="button" class="link-btn rk-adjust-ask" onclick="rkSetAdjust(true)">${esc(t('remote.adjust.start', 'Edit remote layout'))}</button>` : '';
   const body = (family ? '<div class="rk-model">' + esc(model.title) + '</div>' : '') +
     `<div class="rk-handset rk-${family || 'generic'}" id="rk-handset" dir="ltr">${layout}</div>`;
-  if (!drawn.length) return;
-  stack.insertAdjacentHTML('beforebegin', `<div class="rk-diagram">${body}</div>`);
-  stack.insertAdjacentHTML('afterbegin','<div id="rk-inspector" aria-live="polite"></div>');
-  const selected = drawn.find(d => d.key === rkSelected) || drawn.find(d => d.changed) || drawn[0];
-  rkMapSelect(selected.key);
+  stack.insertAdjacentHTML('beforebegin', `<div class="rk-diagram">${body}${legend}${ask}</div>`);
+  stack.insertAdjacentHTML('afterbegin', '<div id="rk-inspector"></div>');
+  const handset = q('rk-handset');
+  // A moved key wears its own symbol; one that has none, or a name of its own, keeps the text.
+  for (const moved of handset.querySelectorAll('.rk-moved')) {
+    const face = faces[moved.dataset.press];
+    if (!labels[moved.dataset.remotePlace] && face && face !== '<i></i>') moved.innerHTML = face;
+  }
+  const caps = [...handset.querySelectorAll('button'), ...extraList.querySelectorAll('button')];
+  const selected = caps.find(cap => cap.dataset.remotePlace === rkPlace);
+  // Nothing is chosen until the person chooses it.
+  if (selected) rkMapSelect(selected);
+  else q('rk-inspector').innerHTML = `<span class="rk-name">${esc(t('remote.adjust.choose', 'First choose a button'))}</span>
+    <p class="sub">${esc(adjusting ?
+      t('remote.adjust.chooseHint', 'Tap the button on the drawing that you want to change. Then say what is wrong with it.') :
+      t('remote.chooseHint', 'Tap a button on the drawing to see what it does.'))}</p>`;
+  fitRemoteLabels(handset);
 }
 
 function rkPickerTile(list, key) {
@@ -893,6 +975,10 @@ function renderRemoteKeys(d) {
   const qa = d.quickAccess || null;
   if (!disc) return;
   disc.hidden = !rk && !qa;
+  if (disc.hidden) {
+    q('rk-nav').hidden = true;
+    q('remotepane').classList.toggle('rk-editing', false);
+  }
   if (disc.hidden) {
     if (q('apps-remote-filter')) q('apps-remote-filter').hidden = true;
     return;
@@ -909,6 +995,27 @@ function renderRemoteKeys(d) {
   rkData = rk || null;
   qaData = qa;
   rkWritable = !!d.writable;
+  const adjusting = rkAdjusting();
+  q('rk-nav').hidden = q('rk-identify').hidden = !rkAdjustable();
+  q('rk-layout-tab').classList.toggle('on', adjusting);
+  q('rk-buttons-tab').classList.toggle('on', !adjusting);
+  syncSubtabs(q('rk-nav'));
+  q('remotepane').classList.toggle('rk-editing', adjusting);
+  q('rk-buttons-hint').hidden = q('apps-rk-summary').hidden = adjusting;
+  const title = q('rk-summary-title');
+  title.dataset.t = adjusting ? 'remote.layout' : 'apps.remoteKeys';
+  title.textContent = adjusting ? t('remote.layout', 'Remote layout') : t('apps.remoteKeys', 'Remote keys');
+  const profile = rk && rk.remotes;
+  const layout = profile && profile.layout;
+  const edited = layout && (Object.keys(layout.labels || {}).length || Object.keys(layout.positions || {}).length || (layout.learned || []).length);
+  q('rk-share').hidden = !edited;
+  q('rk-pending').hidden = !(layout && layout.pending && layout.pending.length);
+  q('rk-other').hidden = !(profile && profile.otherLayout);
+  q('rk-reset-row').hidden = !edited && !(profile && profile.otherLayout);
+  q('rk-add').hidden = !(profile && profile.canLearnExtra);
+  q('rk-additions').hidden = q('rk-add').hidden && !allKeys.some(k => k.extra);
+  disc.classList.toggle('rk-adjusting', adjusting);
+  q('rk-adjust-bar').hidden = q('rk-adjust-more').hidden = !adjusting;
   renderRemoteChoice(rk);
   const reset = q('apps-remote-reset');
   if (reset) {
@@ -1002,8 +1109,9 @@ function renderRemoteKeys(d) {
     const rest = keys.filter(k => !rkFirst[k.key]).map(box).join('');
     return rest && fold(g, `<div class="rk-grid">${rest}</div>`);
   }).join('');
-  const changedKeys = first.join('') ? `<div class="rk-grp">${esc(t('apps.remoteKeys.changed', 'Changed'))}</div>
-    <div class="rk-grid" id="apps-rk-changed">${first.join('')}</div>` : '';
+  const changedKeys = first.join('') ? `<details class="rk-more rk-first${changed ? ' rk-first-on' : ''}"${rkChangedOpen ? ' open' : ''} ontoggle="rkChangedOpen = this.open">
+      <summary class="rk-grp">${esc(t('apps.remoteKeys.changed', 'Changed'))}${changed ? ` <span class="rk-first-count">${changed}</span>` : ''}</summary>
+      <div class="rk-grid" id="apps-rk-changed">${first.join('')}</div></details>` : '';
   const more = away.length ? `<details class="rk-more"${rkMoreOpen ? ' open' : ''} ontoggle="rkMoreOpen = this.open">
       <summary class="rk-grp">${esc(t('apps.remoteKeys.elsewhere', 'Buttons on remotes sold elsewhere ({n})', { n: away.length }))}</summary>
       <div class="rk-grid">${away.map(box).join('')}</div></details>` : '';
@@ -1061,9 +1169,13 @@ function renderRemoteKeys(d) {
   // webOS 2 passes the Magic Remote's buttons through Glasshouse, and no other remote's.
   const magicNote = rk && rk.magicOnly
     ? `<p class="sub rk-pad-desc">${esc(t('apps.remoteKeys.magicOnly', 'Only the Magic Remote\u2019s buttons can be changed on this TV. Glasshouse must be running for them to work. Three quick Home presses give every button back to LG for 30 seconds.'))}</p>` : '';
+  // Preserve the editor and its status across redraws of the button list.
+  const editor = q('rk-adjust-more');
+  if (list.contains(editor)) list.after(editor);
   list.innerHTML = '<div class="rk-layout"><div class="rk-stack">' +
     magicNote + holdNote + changedKeys + groups + more + other + keyboard + '</div></div>' + brightness + sound;
   renderRemoteMap();
+  if (adjusting) q('rk-inspector').after(editor);
   rkDirty = false;
   if (rkOpen) {
     const tile = rkPickerTile(list, rkOpen);
@@ -1179,7 +1291,7 @@ function rkHoldChoices(k) {
 
 // What pressing a key can do or, with held, what holding it can.
 function rkKeyChoices(k, held) {
-  const all = rkData.choices.filter(c => (!held || !c.pressOnly) && (k.key !== 'stb' || c.id !== 'action:haVoice'));
+  const all = rkData.choices.filter(c => (!held || !c.pressOnly) && (k.key !== 'stb' || c.id !== 'action:haVoice') && !(k.unavailableChoices || []).includes(c.id));
   const cur = held ? k.hold.id || 'lg' : k.action === 'open' ? k.id : k.action;
   const opt = (value, html, extra) => `<button type="button" class="rk-opt${value === cur ? ' on' : ''}${extra || ''}"
       data-value="${esc(value)}" aria-pressed="${value === cur}" onclick="chooseRemoteKey(this)">${html}</button>`;

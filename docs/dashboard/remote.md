@@ -4,6 +4,8 @@ Choose what the remote's buttons do, and how the Magic Remote's pointer behaves.
 
 ## Remote keys
 
+On **Buttons**, choose **Identify a button** and press it on the remote. **Configure this button** opens its assignments where available. A press can still trigger an action on the TV.
+
 Select a button on the diagram to see its actions. A green dot marks a changed button. The groups below list all available buttons, including those outside the diagram.
 
 Click a button's **Press** or **Hold** row and pick what it should do. The change works straight away and stays after a restart.
@@ -17,6 +19,16 @@ Click a button's **Press** or **Hold** row and pick what it should do. The chang
 When Glasshouse recognises a single [remote model](../development/remotes.md), the diagram follows its shape. Shortcut labels and positions can vary by country. If the model is unknown or several remotes are in use, a generic diagram appears.
 
 ![Magic Remote layouts for MR18, MR19, MR20, MR22N, MR24N, MR25GA and the Russian MR26GA](../screenshots/remote-models.png)
+
+Changed keys are grouped at the top of the list, under **Changed**, which can be folded away.
+
+### Remote layout
+
+If the drawing doesn't match the remote, open **Remote layout** and select a button. **Edit button label** changes its name. **Change button position** asks for a press and shows the proposed swap. A dashed outline marks moved buttons. Return to **Buttons** to change what a press or hold does.
+
+On supported Magic Remotes, **Add a missing button** learns an extra button the TV ignores. If the button is already available, choose **Configure this button** instead. Removing an extra button also removes its assignments.
+
+After correcting the drawing, **Preview report** shows the details that can be shared on GitHub to help other owners. Opening the GitHub form sends the details to GitHub. Only submitting the form publishes them.
 
 ### Press and hold {#hold}
 
@@ -77,6 +89,8 @@ Tick the outputs to go through under **Sound output key settings**. Each press m
 ### Which buttons are listed
 
 You see the buttons on your own remotes, under the names printed on them. Switch off **Display only buttons for your remote** to see the others.
+
+Some TVs also offer MR24 buttons their firmware drops. Wake the Magic Remote if these [shortcuts](../development/details/remote.md#mr24-buttons-dropped-by-firmware) are missing.
 
 ??? note "About particular buttons"
 

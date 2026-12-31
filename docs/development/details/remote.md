@@ -125,6 +125,9 @@ With a [Preferred sound output](../../dashboard/audio.md) set, the output you ch
 * **Microphone:** set to anything else, it no longer starts voice control, for a press or a hold. Set to **Home Assistant voice**, holding it asks Home Assistant instead; the **Voice** switch on the Home Assistant tab sets this too.
 * **?**, **123** (three dots on some remotes) and **Home Hub** on MR25 remotes can be changed where the TV's software names them, as on webOS 10. Once the press is changed, LG's own hold goes too, and you can set another.
 * **STB Power** on the MR18 with webOS 4 supports a single press when LG has no set-top box profile. Glasshouse closes the matching setup prompt before running the action. The prompt may flash briefly. Configuring a box hides the button and suspends the assignment.
+
+  ![MR18 STB Power assigned to a full-screen screenshot](../../screenshots/remote-stb.png)
+
 * **Text**, **T.Opt**, **Live Zoom** and **AD**, on remotes sold with a TV tuner such as the MR18, can be changed on webOS 4 to 10. Text and T.Opt are teletext's: outside Live TV, LG only says "This function is not available" for them, so they are good buttons to give a job. The **123** button can be changed on webOS 4 too.
 * **Previous channel**, on universal remotes, can be changed on webOS 4 to 10. Left on **Default**, it goes back a channel in Live TV and in Glasshouse IPTV. No LG Magic Remote has it, so it is among the other remotes' buttons.
 
@@ -142,6 +145,28 @@ Glasshouse puts its own filter first in the TV's key handling, so a button it ha
 
 > [!WARNING]
 > **LG Input Hook:** if [LG Input Hook](https://repo.webosbrew.org/apps/org.webosbrew.inputhook/) is installed from the Homebrew Channel, it takes the streaming buttons first, and Glasshouse cannot change them. Uninstall it and restart the TV.
+
+### Test and learn the layout
+
+**Buttons** opens by default. **Remote layout** uses the same diagram, with editing controls in place of assignments. Each confirmed edit is saved immediately. **Identify a button** works in either view. It flashes the detected key and shows its name, including for buttons outside the diagram. Digits appear only as **a number**.
+
+The dashboard waits for one press at a time. Each request lasts up to 20 seconds. Identification ends after a minute without a press, on **Done** or when leaving Remote. While listening, the raw radio reader pauses its shortcuts. Ordinary TV actions and other assignments can still run.
+
+Moving a recognised button changes its position and leaves its action alone. **Restore original button** clears the correction and any learned code for that position. **Restore original layout** also removes extra buttons and their assignments. It keeps regular assignments. Only one layout is saved. A different model cannot overwrite it without an explicit reset.
+
+**Preview report** and **Copy details** include the remote model, corrected labels, positions, learned codes, firmware, TV model, webOS version and country where known. They exclude action assignments. Check custom labels before sharing.
+
+**Add a missing button** requires a single visible Magic Remote radio device and a known firmware version. A recognised button keeps its own assignment. STB Power cannot become a radio shortcut, even when its usual action is unavailable. Hold an unrecognised button briefly to give it the first free slot from **Extra button 1** to **Extra button 4**. Under **Buttons**, its press and hold appear in **Other keys**. Home Assistant receives the stable ID (`custom1` through `custom4`). Settings backups include codes, labels and assignments.
+
+After a firmware change, learned codes remain inactive. Learning the same extra code again restores its slot and assignments without activating the other codes. If a code has changed, remove the old slot and assign the new button again.
+
+### MR24 buttons dropped by firmware
+
+These codes were measured on one replacement remote reporting as LGE MR24 on a CX. Original and regional variants may differ.
+
+On webOS 4–10, Disney+, LG Channels, Rakuten TV and Alexa can appear when Glasshouse finds an **LGE MR24** and the TV's firmware drops the respective button. A button already delivered by LG uses the usual mapping. A paired MR24 keeps its rows while asleep regardless of the TV's country. Saved assignments also stay editable if the remote is absent.
+
+The server reads the confirmed buttons while an action is assigned. A short press acts on release and a hold acts once after 600 ms. Brief taps can be ignored to avoid triggering a shortcut when the pointer wakes. **Default** clears the assignment. The Buttons and Home Assistant voice choices are unavailable for these shortcuts. Brightness changes one step per press.
 
 ## Pointer
 

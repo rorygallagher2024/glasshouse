@@ -9,10 +9,11 @@ var source = fs.readFileSync(path.join(__dirname, '../server/assets/ui/apps.js')
 source = source.slice(source.indexOf('const RK_GROUPS'), source.indexOf('// Opens a key\'s picker'));
 var nodes = {}, document = { activeElement: {} };
 function node(id) {
-  return nodes[id] || (nodes[id] = { contains: function () { return false; }, querySelector: function () { return null; } });
+  return nodes[id] || (nodes[id] = { contains: function () { return false; }, querySelector: function () { return null; },
+    dataset: {}, after: function () {}, classList: { toggle: function () {} } });
 }
 var context = vm.createContext({
-  q: node, document: document, renderInputs: function () {},
+  q: node, syncSubtabs: function () {}, document: document, renderInputs: function () {},
   api: function (url) { return url; },
   t: function (key, english, vars) { return english.replace(/\{(\w+)\}/g, function (_, name) { return vars[name]; }); }
 });
@@ -110,6 +111,25 @@ assert.ok(pad([button('lg')], null).indexOf('aria-label="Netflix key, Hold: Defa
 assert.ok(pad([button('nothing')], null).indexOf('aria-label="Netflix key, Hold: None"') >= 0);
 html = pad([{ key: 'netflix', title: 'Netflix', action: 'lg' }], null);
 assert.ok(html.indexOf('data-key="netflix"') >= 0 && html.indexOf('Hold') < 0, 'no hold, and no row for one');
+var disney = {
+  key: 'disneyplus', title: 'Disney+', action: 'lg', id: '', hold: { id: '', opens: '' },
+  unavailableChoices: ['media:play']
+};
+vm.runInContext(full.slice(full.indexOf('const RK_GLASSHOUSE_ORDER'), full.indexOf('function rkAddonTitle')) +
+  full.slice(full.indexOf('function rkSection'), full.indexOf('function rkColumns')), context);
+context.renderRemoteKeys({ writable: true, remoteKeys: {
+  keys: [disney, button('lg')], choices: [
+    { id: 'media:play', kind: 'media', title: 'Play' },
+    { id: 'youtube', kind: 'app', title: 'YouTube' }
+  ]
+} });
+assert.ok(node('apps-rk-list').innerHTML.indexOf('data-key="held:disneyplus"') >= 0);
+[false, true].forEach(function (held) {
+  var choices = context.rkKeyChoices(disney, held);
+  assert.ok(choices.indexOf('data-value="youtube"') >= 0);
+  assert.ok(choices.indexOf('data-value="media:play"') === -1);
+});
+assert.ok(context.rkKeyChoices(button('lg'), false).indexOf('data-value="media:play"') >= 0);
 // A button of another remote stays in sight once its hold is set.
 var away = button('lg', 'youtube');
 away.offRemote = true;
@@ -162,6 +182,46 @@ html = pad([huluKey('lg', true, '')], null, { mode: 'auto', folding: true, selec
 assert.ok(html.indexOf('data-key="hulu"') < 0, html);
 html = pad([huluKey('lg', true, 'youtube')], null, { mode: 'auto', folding: true, selected: [] });
 assert.ok(html.indexOf('data-key="held:hulu"') >= 0 && html.indexOf('Buttons on remotes sold elsewhere') < 0, html);
+
+// Adjusting draws every place, also with no action rows, and keeps the assignments out of the card.
+var list = node('apps-rk-list'), inspector = node('rk-inspector'), extras = node('rk-extra-list'), caps = [];
+var stack = node('rk-stack');
+list.querySelector = function (selector) { return selector === '.rk-stack' ? stack : null; };
+stack.insertAdjacentHTML = function (where, markup) {
+  if (where !== 'beforebegin') return;
+  stack.diagram = markup;
+  caps = (markup.match(/<button[^>]*data-press="(?:power|home)"[^>]*>/g) || []).map(function (tag) {
+    var key = /data-press="([^"]+)"/.exec(tag)[1];
+    return { title: /title="([^"]+)"/.exec(tag)[1], dataset: { press: key, remotePlace: key }, isConnected: true,
+      classList: { contains: function () { return false; } }, setAttribute: function () {}, hasAttribute: function () { return false; } };
+  });
+};
+node('rk-handset').querySelectorAll = function () { return caps; };
+extras.querySelectorAll = function () { return []; };
+context.CSS = { escape: function (key) { return key; } };
+context.matchMedia = function () { return { matches: false }; };
+document.createElement = function () { return { setAttribute: function () {} }; };
+inspector.append = function () {};
+inspector.replaceChildren = function (title) { this.title = title.textContent; this.place = ''; };
+context.fitRemoteLabels = context.rkCancelLearning = function () {};
+context.renderRemotePlace = function (panel, cap) { panel.place = cap.dataset.remotePlace; };
+var learning = { writable: true, remoteKeys: { keys: [], choices: [], remotes: { learning: true } } };
+context.renderRemoteKeys(learning);
+assert.ok(stack.diagram.indexOf('rkSetAdjust(true)') >= 0, 'the drawing offers to be adjusted');
+assert.strictEqual(node('rk-adjust-bar').hidden, true);
+vm.runInContext('rkAdjust = true', context);
+context.renderRemoteKeys(learning);
+assert.ok(stack.diagram.indexOf('rkSetAdjust(true)') < 0);
+assert.strictEqual(node('rk-adjust-bar').hidden, false);
+assert.ok(inspector.innerHTML.indexOf('choose') >= 0, 'adjusting asks for a button before anything else');
+assert.ok(!inspector.place, 'adjusting starts with no button chosen');
+context.rkMapClick(caps[0]);
+context.renderRemoteKeys(learning);
+assert.strictEqual(inspector.place, 'power');
+assert.strictEqual(inspector.title, 'Power off');
+// A TV that cannot learn is never adjusting.
+context.renderRemoteKeys({ writable: true, remoteKeys: { keys: [], choices: [] } });
+assert.strictEqual(node('rk-adjust-bar').hidden, true);
 
 // The Audio tab's volume rows: dimming while muted under Volume display, and on its own where a TV has none (webOS 4 and 11).
 var audio = fs.readFileSync(path.join(__dirname, '../server/assets/ui/audio.js'), 'utf8');

@@ -91,6 +91,9 @@ assert.ok(remotes.hasKey(remotes.find('LGE MR26GA', 'de'), 'youtube') && !remote
 assert.strictEqual(remotes.find('LGE MR26GA', 'gb'), null, 'another country: not known, so no button is folded away');
 assert.strictEqual(remotes.find('LGE MR26GA'), null, 'nor before the country is known');
 assert.strictEqual(remotes.find('LGE MR25GA', 'br').id, 'MR25GA', 'a remote with one set of buttons is found in any country');
+assert.strictEqual(remotes.find('LGE MR24', 'DE').id, 'MR24');
+assert.strictEqual(remotes.find('LGE MR24', 'pl').id, 'MR24');
+assert.strictEqual(remotes.find('LGE MR24N', 'DE').id, 'MR24N');
 assert.strictEqual(remotes.find(''), null);
 assert.strictEqual(remotes.find(null), null);
 assert.ok(remotes.hasKey(remotes.find('MR25GA'), 'channelup'));

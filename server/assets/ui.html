@@ -2374,12 +2374,46 @@
 </section>
 
 <section class="priv panel" id="remotepane" role="tabpanel" hidden>
-  <div class="lbl" data-t="tab.remote">Remote</div>
-
+  <div class="subtabs home-top-subnav" id="rk-nav" role="tablist" aria-label="Remote" data-t-aria-label="tab.remote" hidden>
+    <button type="button" class="subtab on" role="tab" id="rk-buttons-tab" aria-selected="true" onclick="rkSetAdjust(false)" data-t="apps.remoteKeys.buttons">Buttons</button>
+    <button type="button" class="subtab" role="tab" id="rk-layout-tab" aria-selected="false" tabindex="-1" onclick="rkSetAdjust(true)" data-t="remote.layout">Remote layout</button>
+  </div>
   <details class="pv-d" id="disc-remotekeys" open hidden>
-    <summary><span data-t="apps.remoteKeys">Remote keys</span> <span class="cur" id="apps-rk-summary"></span></summary>
-    <div class="pv-sub" data-t="apps.remoteKeys.desc">What a key on the remote does: as LG has it, nothing, or opening an app or input instead.</div>
+    <summary><span id="rk-summary-title" data-t="apps.remoteKeys">Remote keys</span> <span class="cur" id="apps-rk-summary"></span></summary>
+    <div class="rk-toolbar">
+      <div class="pv-sub" id="rk-buttons-hint" data-t="apps.remoteKeys.desc">What a key on the remote does: as LG has it, nothing, or opening an app or input instead.</div>
+      <div class="pv-sub" id="rk-adjust-bar" data-t="remote.adjust.hint" hidden>Tap a button that does not match your remote.</div>
+      <button type="button" class="pill" id="rk-identify" onclick="rkTestButtons()" aria-haspopup="dialog" data-t="remote.learn.start">Identify a button</button>
+    </div>
     <div id="apps-rk-list"></div>
+    <div id="rk-adjust-more" hidden>
+      <p class="sub" id="rk-pending" data-t="remote.pending" hidden>Firmware changed. Learn missing buttons again to reactivate their shortcuts.</p>
+      <p class="sub" id="rk-other" data-t="remote.other" hidden>A different remote has a saved layout. Restore the original layout before editing this one.</p>
+      <div class="rk-edit-extras" id="rk-additions">
+        <div>
+          <h3 data-t="remote.learn.missing">Button missing from the picture?</h3>
+          <p class="sub" id="rk-extras-caption" data-t="remote.learn.extras" hidden>Learned extra buttons</p>
+        </div>
+        <div class="rk-extra-controls">
+          <button type="button" class="pill" id="rk-add" onclick="rkLearnPlace(true)" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span data-t="remote.learn.addExtra">Add a missing button</span>
+          </button>
+          <div class="rk-extras" id="rk-extra-list" aria-labelledby="rk-extras-caption"></div>
+        </div>
+      </div>
+      <div id="rk-share" class="rk-edit-footer" hidden>
+        <h3 data-t="remote.share">Share remote layout</h3>
+        <div class="set-actions">
+          <button type="button" class="pill" onclick="rkEditLayout({op:'copy'}, true)" data-t="remote.preview">Preview report</button>
+          <button type="button" class="pill" onclick="rkEditLayout({op:'copy'})" data-t="compat.copyDetails">Copy details</button>
+        </div>
+      </div>
+      <div class="rk-edit-footer" id="rk-reset-row" hidden>
+        <button type="button" class="link-btn" onclick="rkResetLayout()" data-t="remote.profile.resetAll">Restore original layout</button>
+      </div>
+      <div class="rk-learn-message" role="status" id="rk-learn-status"></div>
+    </div>
     <div class="prot-table" id="apps-remote-options">
       <div class="prot-row" id="apps-remote-filter" hidden>
         <div class="prot-main">
@@ -4599,6 +4633,37 @@
 </section>
 </main>
 
+<div id="rk-edit" class="modal-backdrop set-modal-backdrop" hidden onclick="if(event.target===this)setModalClose(this)" onkeydown="if(event.key==='Escape')setModalClose(this)">
+  <form class="modal-card set-modal" role="dialog" aria-modal="true" aria-labelledby="rk-edit-title" id="rk-form">
+    <div class="set-modal-head"><h2 class="set-modal-title" id="rk-edit-title"></h2></div>
+    <div class="set-modal-body">
+      <input type="text" class="pill-input" id="rk-label" aria-labelledby="rk-edit-title" maxlength="48" autocomplete="off">
+      <div id="rk-report" hidden>
+        <pre id="rk-preview" dir="ltr"></pre>
+        <p class="set-note" data-t="compat.notice">Opening the form sends these details to GitHub. Add what you tested there. Nothing is published until you submit the form.</p>
+      </div>
+      <div class="set-actions">
+        <button type="submit" id="rk-accept"></button>
+        <button type="button" id="rk-copy" onclick="copyCompatDetails(this)" data-t="compat.copyDetails">Copy details</button>
+        <button type="button" id="rk-dismiss" onclick="setModalClose(q('rk-edit'))" data-t="common.cancel">Cancel</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<dialog id="rk-test" aria-labelledby="rk-test-title" oncancel="event.preventDefault();rkStopListening()">
+  <div class="rk-test-banner">
+    <div>
+      <h2 id="rk-test-title"></h2>
+      <p id="rk-test-pause" class="sub" data-t="remote.learn.pause">Buttons may still trigger actions on the TV.</p>
+    </div>
+    <button type="button" class="pill" id="rk-test-end" onclick="rkStopListening()"></button>
+  </div>
+  <div role="status" id="rk-test-status" hidden></div>
+  <button type="button" class="pill on" id="rk-test-configure" data-t="remote.learn.configure" hidden>Configure this button</button>
+  <div id="rk-test-remote" aria-hidden="true" inert hidden></div>
+</dialog>
+
 <!-- The remote over any tab (#1586): the remote view in a frame, the page faded behind
      it. A sheet from the foot on a phone, a panel in the middle on a computer. -->
 <div class="remote-modal" id="remote-modal" hidden>
@@ -4908,6 +4973,7 @@
 <script src="/assets/ui/readtoken.js"></script>
 <script src="/assets/ui/screentime.js"></script>
 <script src="/assets/ui/apps.js"></script>
+<script src="/assets/ui/remotelearn.js"></script>
 <script src="/assets/ui/appvpn.js"></script>
 <script src="/assets/ui/install.js"></script>
 <script src="/assets/ui/inputs.js"></script>

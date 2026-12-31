@@ -597,6 +597,10 @@ var KEYS = [
   { key: 'green', lg: 'IR_KEY_GREEN', symbol: 'WebOS.Key_webOS_Green', title: 'Green', color: true },
   { key: 'yellow', lg: 'IR_KEY_YELLOW', symbol: 'WebOS.Key_webOS_Yellow', title: 'Yellow', color: true },
   { key: 'blue', lg: 'IR_KEY_BLUE', symbol: 'WebOS.Key_webOS_Blue', title: 'Blue', color: true },
+  { key: 'custom1', title: 'Extra button 1', radioOnly: true },
+  { key: 'custom2', title: 'Extra button 2', radioOnly: true },
+  { key: 'custom3', title: 'Extra button 3', radioOnly: true },
+  { key: 'custom4', title: 'Extra button 4', radioOnly: true },
   /*
    * A USB keyboard's F-keys: the top row's own keys on a full-size keyboard, or
    * held with Fn on a compact one whose top row sends media keys. The TV hands
@@ -645,6 +649,24 @@ var relay = null;
 var relayTargets = {};
 
 function relayOn() { return !!relay && !!relay.offered(); }
+
+/** @type {ReturnType<typeof import('./remotehid').create>} */
+var remoteHid = null;
+var remoteHidModule = require('./remotehid');
+var remoteLearn = require('./remotelearn');
+
+function hidrawKeys() { return remoteHid ? remoteHid.keys() : []; }
+function learnedRadio() { var feature = remoteLearn.feature(); return feature && feature.radio(); }
+
+function filterAssignments(assignments) {
+  var raw = hidrawKeys();
+  var filtered = {};
+  Object.keys(assignments).forEach(function (key) {
+    var def = keyByName(key);
+    if (raw.indexOf(key) === -1 && !(def && def.radioOnly)) filtered[key] = assignments[key];
+  });
+  return filtered;
+}
 
 var lunaFn = null;
 // Told when a key is set to open the input bar (lib/inputbar.js preloads it).
@@ -786,6 +808,12 @@ function init(opts) {
   lunaFn = opts.luna || null;
   relay = opts.relay || null;
   relayTargets = {};
+  if (remoteHid) remoteHid.watch({}, hidrawAction);
+  radioApplied = '';
+  remoteHid = opts.remoteHid || (opts.hidraw ? remoteHidModule.create({
+    webosVersion: opts.webosVersion, keyTable: opts.keyTablePath, holdMs: KEY_HOLD_MS,
+    learned: learnedRadio
+  }) : null);
   refusedBlocks = {};
   keySetFn = typeof opts.onInputBarKey === 'function' ? opts.onInputBarKey : null;
   speakerBarChangedFn = typeof opts.speakerBarChanged === 'function' ? opts.speakerBarChanged : function () {};
@@ -1124,7 +1152,7 @@ function keysOnTv() {
   }
   var table = null;
   tvKeys = KEYS.filter(function (k) {
-    if (k.nativeOnly || k.nativeMapping || k.key === 'stb') return false;
+    if (k.nativeOnly || k.nativeMapping || k.radioOnly || k.key === 'stb') return false;
     if (k.keyTable) {
       // A plain Qt key: only where this firmware gives it to that button.
       if (src.indexOf(k.symbol) === -1) return false;
@@ -1290,6 +1318,7 @@ function handBackCode(name) {
 function canHold(def, press, isNativeFilter) {
   if (def.key === 'stb') return false;
   if (press === undefined) {
+    if (hidrawKeys().indexOf(def.key) !== -1) return true;
     if (def.replacesVoice || (def.number && def.key !== 'num0')) return false;
     return isNativeFilter ? canReplayNativeKey(def) : handBackCode(def.key) > 0;
   }
@@ -1683,6 +1712,15 @@ function writeMap(map, home, starting, step, style, selection, speakerBar, volum
   appSwitcher.configure(idsInUse());
 }
 
+function clearExtras(keys) {
+  if (!keys.length) return;
+  var map = readMap(), holds = readHolds();
+  if (!keys.some(function (key) { return map[key] !== undefined || holds[key]; })) return;
+  keys.forEach(function (key) { delete map[key]; delete holds[key]; });
+  writeMap(map, readHome(), readStarting(), undefined, undefined, undefined, undefined, undefined, undefined, holds);
+  followHidrawKeys();
+}
+
 /*
  * The filter the compositor loads. The same file whatever is set: it names
  * every key that can be set, and learns which are set, and to what, from
@@ -1749,7 +1787,7 @@ function filterSource() {
     '    var codes = {};'
   ];
   KEYS.forEach(function (k) {
-    if (k.nativeOnly || k.nativeMapping || k.key === 'stb') return;
+    if (k.nativeOnly || k.nativeMapping || k.radioOnly || k.key === 'stb') return;
     lines.push('    try { codes[' + JSON.stringify(k.key) + '] = ' + k.symbol + '; } catch (e) {}');
   });
   lines.push(
@@ -2536,9 +2574,10 @@ function coveredBySwap(k, swaps, map, holds) {
 function writeKeys(map, cb, home, starting) {
   var configs = {};
   // The whole value is replaced on each write, so leaving one out clears it.
+  map = filterAssignments(map);
   var value = { keys: inEffect(map) };
   delete value.keys.stb;
-  var holds = inEffect(fittingHolds(activeHolds(), map)), holdNames = Object.keys(holds);
+  var holds = inEffect(fittingHolds(filterAssignments(activeHolds()), map)), holdNames = Object.keys(holds);
   if (holdNames.length) {
     value.holds = holds;
     value.holdCodes = {};
@@ -2615,7 +2654,13 @@ var lastHomeGuideApp = null;
 var lastSwaps = null;
 var lastPiccap = null;
 var lastAddons = null;
+// The buttons read from the remote itself, when last looked: the webOS 11 filter leaves those out.
+var lastRaw = '';
 function availabilityChanged() {
+  followHidrawKeys();
+  var fromRemote = hidrawKeys().slice().sort().join(',');
+  if (fromRemote !== lastRaw && nativeFilterAvailable()) applyNativeFilter();
+  lastRaw = fromRemote;
   // A remote that sends its buttons another way round was paired, or gave way to one that does not.
   var swaps = pairedSwaps().join(','), swapsChanged = lastSwaps !== null && swaps !== lastSwaps && nativeFilters !== true;
   lastSwaps = swaps;
@@ -2668,7 +2713,7 @@ function withoutOurs(list) {
  * filter not in the chain, it is not put in. cb(ok).
  */
 function apply(cb) {
-  var map = activeMap();
+  var map = filterAssignments(activeMap());
   var home = readHome();
   var starting = readStarting();
   readChain(function (list) {
@@ -2676,7 +2721,7 @@ function apply(cb) {
     var inChain = list.some(ours);
     // Nothing set and nothing installed: configd is not written, as it can
     // never forget the value again, and a TV that never sets a key keeps none.
-    if (!Object.keys(map).length && !Object.keys(readHolds()).length && !home && !starting && !inChain && !homeToBar() && !speakerBarOn() && !volumeDisplayOn() && !counterOn()) {
+    if (!Object.keys(map).length && !Object.keys(filterAssignments(readHolds())).length && !home && !starting && !inChain && !homeToBar() && !speakerBarOn() && !volumeDisplayOn() && !counterOn()) {
       followScreenshotKeys(map);
       return applyFilterTable(function () { cb(true); });
     }
@@ -2708,7 +2753,7 @@ function apply(cb) {
       // LG's list of streaming buttons follows; a failure there is logged, and does not undo the filter.
       var withTable = function (ok2) {
         // Start evdev capture only once the old capture code is out of the chain.
-        if (ok2) followScreenshotKeys(activeMap());
+        if (ok2) followScreenshotKeys(filterAssignments(activeMap()));
         applyFilterTable(function (okTable) {
           if (!okTable) console.log('remotekeys: LG\'s list of streaming buttons could not be set');
           cb(ok2);
@@ -2888,7 +2933,7 @@ function nativeKeys(tv, lg) {
       return !!((tv.apps && tv.apps[appId]) || lg.blocks[appId]);
     }
     if (COLOR_CODES[k.key]) return colorsAvailable;
-    if (k.nativeOnly || k.filterOnly) return false;
+    if (k.nativeOnly || k.filterOnly || k.radioOnly) return false;
     var entry = lg.mapping[k.key] || mappingEntry(tv.list, k.key);
     return !!(entry && typeof entry === 'object' && entry.isActive !== false);
   });
@@ -2896,7 +2941,7 @@ function nativeKeys(tv, lg) {
 
 // The map as webOS 11 acts on it: a key set to an add-on since removed or revoked is left to LG.
 function nativeMap() {
-  var map = readMap();
+  var map = filterAssignments(readMap());
   Object.keys(map).forEach(function (k) {
     if ((isAddon(map[k]) && !addonUsable(map[k])) || (isScreenshot(map[k]) && !screenshotsOn())) delete map[k];
   });
@@ -3295,7 +3340,7 @@ function applyFilterTableNext() {
 }
 
 function applyFilterTableNow(cb, mapOverride, refresh) {
-  var map = mapOverride || readMap();
+  var map = filterAssignments(mapOverride || readMap());
   if (!mapOverride && nativeFilterAvailable()) omitUnreplayableInfo(map);
   var lg = readLg();
   if (!Object.keys(map).length && !Object.keys(lg.mapping).length) {
@@ -3710,27 +3755,108 @@ function answer(button, id) {
  */
 function relayKey(code, down) {
   var t = Object.prototype.hasOwnProperty.call(relayTargets, code) ? relayTargets[code] : null;
-  if (!t || !down || !t.id || !lunaFn) return;
+  if (t && down) answerRelayed(t.key, t.id);
+}
+
+function answerRelayed(key, id) {
+  if (!id || !lunaFn) return;
   var press = Date.now(), launch = null;
-  if (t.id === INPUT_BAR) {
+  if (id === INPUT_BAR) {
     launch = { id: INPUT_BAR, params: { press: press } };
     if (inputBarPressClosesFn()) launch.params.pressCloses = true;
-  } else if (t.id === HOME_BAR || t.id === HA_BAR || t.id === SETTINGS_BAR) {
-    launch = { id: t.id, params: { glasshouse: 'bar', press: press } };
-    if (t.id === SETTINGS_BAR && relay.opensSettings) relay.opensSettings();
-  } else if (t.id === HOME_GUIDE) {
+  } else if (id === HOME_BAR || id === HA_BAR || id === SETTINGS_BAR) {
+    launch = { id: id, params: { glasshouse: 'bar', press: press } };
+    if (id === SETTINGS_BAR && relay && relay.opensSettings) relay.opensSettings();
+  } else if (id === HOME_GUIDE) {
     launch = { id: homeGuideAppFn(), params: { activateType: 'home', launchType: 'homeKey', glasshouse: 'guide' } };
   }
-  if (!launch) return answer(t.key, t.id);
+  if (!launch) return answer(key, id);
   (colorLaunch || lunaFn)('com.webos.applicationManager/launch', launch, function (r) {
-    if (!(r && r.returnValue)) console.log('remotekeys: ' + t.key + ' could not open ' + launch.id);
+    if (!(r && r.returnValue)) console.log('remotekeys: ' + key + ' could not open ' + launch.id);
   });
   if (launch.params.glasshouse === 'bar') barPress.pressed(launch.id, press);
 }
 
+function hidrawChoice(id) {
+  return id.indexOf(MEDIA_PREFIX) !== 0 && id !== HA_VOICE && id !== IPTV_ONLY;
+}
+
+function hidrawAction(key, id, action) {
+  if (id === HOME_ASSISTANT) {
+    if (homeAssistantOn() || action === 'hold_stop') onHomeAssistantButton(key, action);
+    return;
+  }
+  if (action === 'hold_stop') return;
+  if (id === POWER_OFF) {
+    return lunaFn('com.webos.service.tvpower/power/getPowerState', {}, function (r) {
+      if (r && /^(Active|Screen Off|Screen Saver)$/.test(r.state) && !r.processing) {
+        lunaFn('com.webos.service.tvpower/power/powerOff', { reason: 'remoteKey' }, function () {});
+      }
+    });
+  }
+  if (id === SIGNAL_INFO_ACTION) {
+    return lunaFn('com.webos.applicationManager/launch', { id: SIGNAL_INFO_APP, params: { activateType: 'freesync-info' } }, function () {});
+  }
+  if (id === appSwitcher.action) {
+    return lunaFn('com.webos.applicationManager/launch', { id: INPUT_BAR, params: { glasshouse: 'switcher' } }, function () {});
+  }
+  if (id === PROGRAMME_INFO) {
+    if (guidePatchFront !== 'com.tvweb.iptv' && guidePatchFront !== LEGACY_HOME_APP &&
+        !(guidePatchFront === HOME_APP && homeIsGlasshouseFn())) return;
+    return lunaFn('com.webos.applicationManager/launch', { id: guidePatchFront, params: {
+      activateType: 'home', launchType: 'homeKey', glasshouse: 'info', press: Date.now()
+    } }, function () {});
+  }
+  if (id === HOME_GUIDE && !homeGuideAppFn()) {
+    return lunaFn('com.webos.applicationManager/launch', { id: readHome() || HOME_APP, params: {
+      activateType: 'home', launchType: 'homeKey', glasshouse: 'guide', press: String(Date.now()), from: guidePatchFront
+    } }, function () {});
+  }
+  answerRelayed(key, id);
+}
+
+// The buttons set here that are read from the remote's radio link, and their
+// codes, as last put to use; '' for none, as on most TVs.
+var radioApplied = '';
+function radioInUse() {
+  var raw = hidrawKeys();
+  var used = Object.keys(readMap()).concat(Object.keys(readHolds())).filter(function (key) {
+    var def = keyByName(key);
+    return raw.indexOf(key) !== -1 || !!(def && def.radioOnly);
+  });
+  return used.length ? JSON.stringify([used.sort(), learnedRadio()]) : '';
+}
+
+/*
+ * The remote's layout has changed, or the TV's firmware, which a layout is only
+ * good for, has just been read. The keys are set up again only where that
+ * changes a button set here: they are otherwise set up a minute into a start,
+ * once LG's own services have settled.
+ */
+function refreshRadio(cb) {
+  if (radioInUse() === radioApplied) return cb && cb(true);
+  applyAny(cb);
+}
+
+function followHidrawKeys() {
+  if (!remoteHid) return;
+  radioApplied = radioInUse();
+  var raw = hidrawKeys(), assignments = {};
+  if (raw.length) {
+    var map = readMap(), holds = fittingHolds(readHolds(), map);
+    var press = inEffect(map), held = inEffect(holds);
+    raw.forEach(function (key) {
+      // Screenshots normally require an evdev code. These presses already come from the remote.
+      var id = screenshotsOn() && isScreenshot(map[key]) ? map[key] : press[key];
+      assignments[key] = { key: key, press: id && hidrawChoice(id) ? id : '', hold: held[key] && hidrawChoice(held[key]) ? held[key] : '' };
+    });
+  }
+  remoteHid.watch(assignments, hidrawAction);
+}
+
 // The buttons set here held back, and no others. cb(true).
 function applyRelay(cb, mapOverride) {
-  var map = inEffect(mapOverride || activeMap());
+  var map = inEffect(filterAssignments(mapOverride || activeMap()));
   relayTargets = {};
   Object.keys(RELAY_CODES).forEach(function (k) {
     if (Object.prototype.hasOwnProperty.call(map, k)) relayTargets[RELAY_CODES[k]] = { key: k, id: map[k] };
@@ -3740,7 +3866,9 @@ function applyRelay(cb, mapOverride) {
 }
 
 function startRelayKeys() {
-  if (lunaFn && relayOn()) applyRelay(function () {});
+  if (!lunaFn) return;
+  if (relayOn()) applyRelay(function () {});
+  followHidrawKeys();
 }
 
 /*
@@ -4085,14 +4213,33 @@ function lgChanged() {
  * where it can change none.
  */
 function offeredKeys(cb) {
-  if (relayOn()) return cb(KEYS.filter(function (k) { return !!RELAY_CODES[k.key]; }), 'relay');
-  var onTv = keysOnTv();
-  if (onTv && onTv.length) return cb(stbAvailable() ? onTv.concat(keyByName('stb')) : onTv, 'filter');
+  var relayed = relayOn();
+  var onTv = relayed ? null : keysOnTv();
+  var raw = hidrawKeys();
+  var rawOffered = [];
+  if (raw.length) {
+    // A sleeping remote has no hidraw node, but stays paired.
+    var paired = pairedRemoteFn(), learned = learnedRadio();
+    var connected = remoteHid.connected() || !!(paired && (paired.names || ['LGE ' + paired.id]).some(remoteHid.supports));
+    // Keep saved rows editable and available to backups while the remote sleeps.
+    var saved = connected ? {} : readMap(), holds = connected ? {} : readHolds();
+    onTv = (onTv || []).filter(function (k) { return raw.indexOf(k.key) === -1; });
+    rawOffered = KEYS.filter(function (k) {
+      return raw.indexOf(k.key) !== -1 && (connected || !!(learned && learned.radio[k.key]) || saved[k.key] !== undefined || !!holds[k.key]);
+    });
+  }
+  if (relayed) return cb(KEYS.filter(function (key) {
+    return RELAY_CODES[key.key] && raw.indexOf(key.key) === -1;
+  }).concat(rawOffered), 'relay');
+  if (onTv && onTv.length && stbAvailable()) onTv = onTv.concat(keyByName('stb'));
+  if (onTv && onTv.length) return cb(onTv.concat(rawOffered), 'filter');
   hasNativeFilters(function (yes) {
-    if (!yes) return cb(null);
-    if (nativeFilterAvailable()) return cb(nativeFilterKeys(), 'nativeFilter');
+    if (!yes) return rawOffered.length ? cb(rawOffered, 'filter') : cb(null);
+    if (nativeFilterAvailable()) return cb(nativeFilterKeys().filter(function (def) {
+      return raw.indexOf(def.key) === -1;
+    }).concat(rawOffered), 'nativeFilter');
     readNative(function (tv) {
-      var keys = nativeKeys(tv, readLg());
+      var keys = nativeKeys(tv, readLg()).filter(function (def) { return raw.indexOf(def.key) === -1; }).concat(rawOffered);
       cb(keys.length ? keys : null, 'native');
     });
   });
@@ -4102,6 +4249,9 @@ function offeredKeys(cb) {
 function migrateLegacyAi() {
   var map = readMap();
   if (!Object.prototype.hasOwnProperty.call(map, 'ai') || Object.prototype.hasOwnProperty.call(map, 'voice')) return;
+  // An AI button read from the remote itself stays where it was recognised.
+  var learned = learnedRadio();
+  if (hidrawKeys().indexOf('ai') !== -1 || (learned && learned.radio.ai)) return;
   map.voice = map.ai;
   delete map.ai;
   try {
@@ -4171,9 +4321,10 @@ function sameNativeTarget(a, b) {
 function applyNativeFilter(cb, mapOverride, refresh) {
   cb = cb || function () {};
   if (!mapOverride) migrateLegacyAi();
-  var map = inEffect(mapOverride || activeMap(), true);
+  // The radio reader handles buttons the compositor never sees.
+  var map = inEffect(filterAssignments(mapOverride || activeMap()), true);
   omitUnreplayableInfo(map);
-  var holds = fittingHolds(mapOverride ? {} : activeHolds(), map, true);
+  var holds = fittingHolds(filterAssignments(mapOverride ? {} : activeHolds()), map, true);
   omitUnreplayableInfo(holds);
   var nextTargets = {};
   var codes = [];
@@ -4994,9 +5145,13 @@ function appChoices(apps) {
     .sort(function (x, y) { return x.title.toLowerCase() < y.title.toLowerCase() ? -1 : 1; });
 }
 
+function canLearnWithoutKeys() {
+  return !!(remoteLearn.feature() && (pairedRemoteFn() || (remoteHid && remoteHid.name())));
+}
+
 function isSupported(cb) {
   if (!lunaFn) return cb(false);
-  offeredKeys(function (keys) { cb(!!(keys && keys.length)); });
+  offeredKeys(function (keys) { cb(!!(keys && keys.length) || canLearnWithoutKeys()); });
 }
 
 /*
@@ -5006,18 +5161,23 @@ function isSupported(cb) {
  */
 function getRemoteKeys(cb, snapshot, forBackup) {
   if (!lunaFn) return cb({ ok: true, supported: false });
+  function learningOnly() {
+    if (!forBackup && canLearnWithoutKeys()) return describeKeys([], false, cb, snapshot, true);
+    cb({ ok: true, supported: false });
+  }
   offeredKeys(function (keys, kind) {
-    if (!keys) return cb({ ok: true, supported: false });
+    if (!keys) return learningOnly();
     if (kind === 'nativeFilter') {
       return lunaFn('com.webos.service.config/getConfigs', { configNames: [nativeKeyFilter.CHAIN_KEY] }, function (r) {
         var list = r && r.configs && r.configs[nativeKeyFilter.CHAIN_KEY];
         describeKeys(keys, nativeKeyFilter.inChain(list), cb, snapshot, false, forBackup, true);
       });
     }
-    if (kind !== 'filter') return describeKeys(keys, false, cb, snapshot, true);
+    if (kind !== 'filter') return describeKeys(keys, false, cb, snapshot, true, forBackup);
     readChain(function (list) {
-      if (!list) return cb({ ok: true, supported: false });
-      describeKeys(keys, list.some(ours), cb, snapshot, false, forBackup);
+      if (!list) keys = keys.filter(function (def) { return hidrawKeys().indexOf(def.key) !== -1; });
+      if (!keys.length) return learningOnly();
+      describeKeys(keys, !!list && list.some(ours), cb, snapshot, false, forBackup);
     });
   });
 }
@@ -5166,7 +5326,7 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup, isNativeFi
       var on = pad && numberPadOn();
       var map = on ? activeMap() : readMap();
       if (nf && !forBackup) omitUnreplayableInfo(map);
-      var holds = native ? {} : fittingHolds(on ? activeHolds() : readHolds(), map, nf);
+      var holds = fittingHolds(on ? activeHolds() : readHolds(), map, nf);
       if (nf && !forBackup) omitUnreplayableInfo(holds);
       var guide = nativeChoices({ key: 'guide' }, native).concat(nativeChoices({ key: 'input' }, native), nativeChoices({ key: 'settings' }, native));
       var loggedBar = loggedBarChoices({ key: 'ai' }, native);
@@ -5188,13 +5348,24 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup, isNativeFi
       var addons = addonChoices();
       switchers.concat(inputs, actionChoices(false), loggedActionChoices(), mediaChoices(), captureChoices(), homeChoices(false), barChoices(false, nf), addons).forEach(function (c) { titles[c.id] = c.title; });
       var swaps = native ? [] : pairedSwaps();
+      var raw = hidrawKeys();
+      // Actions only a button read from the remote can do; the TV's own keys beside it do not offer them.
+      var rawOnly = [];
+      if (native && keys.some(function (k) { return raw.indexOf(k.key) !== -1; })) {
+        var more = actionChoices().filter(function (a) {
+          return !media.some(function (choice) { return choice.id === a.id; });
+        });
+        rawOnly = more.map(function (a) { return a.id; });
+        media = media.concat(more);
+      }
       var out = keys.filter(function (k) { return !coveredBySwap(k, swaps, map, holds); }).map(function (k) {
         // A key set to an add-on since removed or revoked is left to LG (inEffect), and shows so.
         var set = Object.prototype.hasOwnProperty.call(map, k.key) && !(isAddon(map[k.key]) && !titles[map[k.key]]);
         var id = set ? map[k.key] : null;
         var key = {
           key: k.key,
-          title: k.key === 'recent' ? msg('srv.remoteKeys.recent', 'Recent') :
+          title: k.radioOnly ? msg('srv.remoteKeys.extra', 'Extra button {n}', { n: Number(k.key.slice(6)) }) :
+            k.key === 'recent' ? msg('srv.remoteKeys.recent', 'Recent') :
             k.key === 'previouschannel' ? msg('home.tv.previous', 'Previous channel') : k.title,
           action: !set ? 'lg' : (id ? 'open' : 'nothing'),
           id: id || '',
@@ -5202,7 +5373,7 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup, isNativeFi
           elsewhere: !!(cc && k.regions && k.regions.indexOf(cc) === -1)
         };
         // What holding it does, where it can be given a hold: '' for none of its own.
-        if (!native && canHold(k, set ? map[k.key] : undefined, nf)) {
+        if ((!native || raw.indexOf(k.key) !== -1) && canHold(k, set ? map[k.key] : undefined, nf)) {
           var held = holds[k.key] || '';
           if (isAddon(held) && !titles[held]) held = '';
           key.hold = { id: held, opens: held ? (titles[held] || held) : '' };
@@ -5236,16 +5407,34 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup, isNativeFi
         if (key.nativeSettings) key.noNothing = true;
         if (!native && homeAssistantOn()) key.homeAssistant = true;
         if (screenshotsOn() && !(native ? canCaptureNative(k) : (nf ? nativeCodeFor(k) > 0 : canCaptureKey(k.key)))) key.noCapture = true;
+        if (rawOnly.length && raw.indexOf(k.key) === -1) key.unavailableChoices = (key.unavailableChoices || []).concat(rawOnly);
+        if (raw.indexOf(k.key) !== -1) {
+          if (k.radioOnly) key.extra = true;
+          if (homeAssistantOn()) key.homeAssistant = true;
+          key.unavailableChoices = media.filter(function (c) { return !hidrawChoice(c.id); }).map(function (c) { return c.id; });
+          delete key.noCapture;
+          delete key.noScreenOff;
+          delete key.noNothing;
+          delete key.noAddonActions;
+          delete key.nativeInput;
+          delete key.nativeSettings;
+        }
         return key;
       });
       withDetectedRemotes(function (found) {
+        var learning = remoteLearn.feature();
         var choice = readRemoteSelection();
-        // A keyboard's F-keys are on no remote, and never folded away as off one.
-        var keyNames = out.filter(function (k) { var def = keyByName(k.key); return !(def && def.qtKey); })
+        // F-keys are on no remote. The hidraw rows already require evidence of the handset.
+        var keyNames = out.filter(function (k) {
+          var def = keyByName(k.key);
+          return !(def && def.qtKey) && raw.indexOf(k.key) === -1;
+        })
           .map(function (k) { return k.key; });
         var autoOff = remotes.keysOffRemotes(found.auto, keyNames);
         // The remotes in use; all buttons is no remote, which folds nothing.
         var selected = choice.mode === 'all' ? [] : found.auto;
+        var diagram = selected.length === 1 ? selected[0] : !selected.length && found.detected.length === 1
+          ? remotes.find(found.detected[0].name, cc) : null;
         // Keys on none of the remotes in use, only where every one is known: left off the page
         // entirely while folding (mode 'auto'), or shown apart under Buttons on other remotes
         // while it is off (mode 'all'), so a button a different remote might have stays reachable.
@@ -5274,6 +5463,10 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup, isNativeFi
           inChain: inChain,
           remotes: {
             mode: choice.mode,
+            learning: !!learning,
+            canLearnExtra: !!(learning && learning.canLearnExtra()),
+            otherLayout: !!(learning && learning.backup() && !learning.view()),
+            layout: learning ? learning.view() : null,
             canFold: autoOff.length > 0,
             folding: choice.mode !== 'all' && autoOff.length > 0,
             // Why nothing is folded where it is not (for the page to say): 'none' no remote is known to be in use,
@@ -5286,6 +5479,7 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup, isNativeFi
             }),
             unknown: selected.filter(function (r) { return !r; }).length,
             // What is in use, for the page to show beside the switch.
+            diagramKeys: learning ? remotes.keysOf(diagram) : undefined,
             detected: found.detected.map(function (d) {
               return { name: d.name, id: d.id, title: d.title, image: d.image, current: !!d.current };
             })
@@ -5326,6 +5520,9 @@ function setRemoteKey(key, action, id, cb, hold, source) {
 
 function setOfferedKey(def, action, id, kind, cb, hold) {
   var map = readMap(), holds = readHolds();
+  var raw = hidrawKeys().indexOf(def.key) !== -1;
+  var learned = def.radioOnly ? learnedRadio() : null;
+  if (raw) kind = 'filter';
   var isNativeFilter = kind === 'nativeFilter';
   var isFull = kind === 'filter' || isNativeFilter;
   // What is being set: the presses, or the holds.
@@ -5342,7 +5539,7 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
   }
   if (action === 'lg') {
     delete target[def.key];
-    return save(map, saved, undefined, undefined, holds);
+    return save(map, saved, undefined, undefined, holds, undefined, raw);
   }
   if (hold && (action !== 'open' || usesHold(id))) {
     return cb({ ok: false, error: msg('srv.remoteKeys.notOnHold', 'Holding a button cannot do that') });
@@ -5357,7 +5554,7 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
       return cb({ ok: false, error: msg('srv.remoteKeys.noNothing', 'This key cannot be set to do nothing') });
     }
     map[def.key] = '';
-    return save(map, saved);
+    return save(map, saved, undefined, undefined, holds, undefined, raw);
   }
   if (action !== 'open' || !id) return cb({ ok: false, error: 'lg, nothing or open expected' });
   if (nativeSettings && id !== SETTINGS_BAR) {
@@ -5367,7 +5564,7 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
     listApps(lunaFn, null, function (apps) {
       if (!apps) return cb({ ok: false, error: msg('srv.remoteKeys.noApps', 'Could not read the TV\'s apps. Try again in a moment.') });
       var media = isFull
-        ? actionChoices(isNativeFilter || def.key === 'stb').concat(mediaChoices(), screenshotsOn() && (isNativeFilter ? nativeCodeFor(def) > 0 : canCaptureKey(def.key)) ? captureChoices() : [])
+        ? actionChoices(isNativeFilter || def.key === 'stb').concat(mediaChoices(), screenshotsOn() && (raw || (isNativeFilter ? nativeCodeFor(def) > 0 : canCaptureKey(def.key))) ? captureChoices() : [])
         : kind === 'relay' ? relayActionChoices()
         : ((answeredFromLog(def.key) || (def.blockCode && !channelObservedOnly)) ? loggedActionChoices() : [])
           .concat(canCaptureNative(def) ? captureChoices() : []);
@@ -5381,6 +5578,7 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
         .some(function (c) { return c.id === id; });
       if (id === PROGRAMME_INFO && isNativeFilter && !canReplayNativeKey(def)) allowed = false;
       if (id === IPTV_ONLY && (kind !== 'filter' || def.key !== 'guide')) allowed = false;
+      if (raw && !hidrawChoice(id)) allowed = false;
       if (!allowed && isAddon(id)) {
         // An add-on a key can open, asked for with an action its addon.json does not declare.
         var wanted = addonParts(id);
@@ -5394,8 +5592,21 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
       }
       if (!allowed) return cb({ ok: false, error: msg('srv.remoteKeys.unknownApp', 'That app is not on this TV') });
       // The bar's app also shows the level a Brightness key has set, where the filter can open it.
-      var wantsBar = id === INPUT_BAR || id === appSwitcher.action || (isBrightnessAction(id) && isFull && (barAvailable() || (isNativeFilter && !!barAppFn)) && levelBarShown());
+      var wantsBar = id === INPUT_BAR || id === appSwitcher.action || (!raw && isBrightnessAction(id) && isFull && (barAvailable() || (isNativeFilter && !!barAppFn)) && levelBarShown());
       function store() {
+        if (def.radioOnly) {
+          var current = learnedRadio();
+          if (!learned || !current || current.names[0] !== learned.names[0] ||
+              current.firmware !== learned.firmware || current.radio[def.key] !== learned.radio[def.key]) {
+            return cb({ ok: false, error: msg('srv.remoteKeys.badKey', 'This TV does not have that key') });
+          }
+        }
+        map = readMap();
+        holds = readHolds();
+        target = hold ? holds : map;
+        if (hold && !canHold(def, map[def.key], isNativeFilter)) {
+          return cb({ ok: false, error: msg('srv.remoteKeys.noHold', 'Holding this button cannot be set') });
+        }
         target[def.key] = id;
         save(map, function (r) {
           if (r && r.ok && wantsBar && keySetFn) keySetFn();
@@ -5407,7 +5618,7 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
           if (id === HA_BAR) { if (r && r.ok) { dropBarIfUnused(hadBar); dropHomeBarIfUnused(hadHomeBar); dropSettingsBarIfUnused(hadSettingsBar); } return cb(r); }
           if (id === SETTINGS_BAR) { if (r && r.ok) { dropBarIfUnused(hadBar); dropHomeBarIfUnused(hadHomeBar); dropHaBarIfUnused(hadHaBar); } return cb(r); }
           saved(r);
-        }, undefined, undefined, holds);
+        }, undefined, undefined, holds, undefined, raw);
       }
       // A bar's app goes on first, so a key is never set to an app that is not there.
       if (wantsBar) {
@@ -5462,18 +5673,23 @@ function resetKeys(cb) {
   }, undefined, undefined, {}, false);
 }
 
-function save(map, cb, home, starting, holds, numberPad) {
+function save(map, cb, home, starting, holds, numberPad, rawOnly) {
   try {
     writeMap(map, home === undefined ? readHome() : home, starting === undefined ? readStarting() : starting,
       undefined, undefined, undefined, undefined, undefined, undefined, holds, numberPad);
   } catch (e) {
     return cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
   }
-  applyAny(function (ok) {
+  function applied(ok) {
     haVoiceChangedFn(haVoiceOn());
     if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.chainFailed', 'The TV did not take the change') });
     cb({ ok: true });
-  });
+  }
+  if (rawOnly) {
+    followHidrawKeys();
+    return applied(true);
+  }
+  applyAny(applied);
 }
 
 /*
@@ -5525,6 +5741,8 @@ function haVoiceOn() {
 
 // apply() where this TV's filters are JavaScript, applyNativeFilter() with the native .so on webOS 11, else applyNative().
 function applyAny(cb) {
+  cb = cb || function () {};
+  followHidrawKeys();
   if (relayOn()) return applyRelay(cb);
   if (keysOnTv()) return apply(cb);
   hasNativeFilters(function (yes) {
@@ -5725,6 +5943,7 @@ var refreshed = false;
  */
 function powerChanged(state) {
   var woke = state === 'Active' && !!lastPowerState && lastPowerState !== 'Active' && lastPowerState !== 'Screen Saver';
+  if (woke && remoteHid) remoteHid.restart();
   if (state) lastPowerState = state;
   powerTimers.forEach(function (t) { clearTimeout(t); });
   var logged = false;
@@ -5798,6 +6017,7 @@ function restoreKeys(done, native) {
   function cb(ok) {
     // The saved shortcuts still need their bars if LG refused the restore.
     if (!ok) return done(false);
+    if (remoteHid) remoteHid.watch({}, hidrawAction);
     followColorButtons({});
     followChannelButtons({});
     followScreenshotKeys({});
@@ -5962,6 +6182,17 @@ module.exports = {
   pressSwapped: pressSwapped,
   getRemoteKeys: getRemoteKeys,
   keyTitles: keyTitles,
+  refreshRadio: refreshRadio,
+  nativeFilterActive: nativeFilterAvailable,
+  clearExtras: clearExtras,
+  observeHid: function (fn) { if (remoteHid) remoteHid.observe(fn); },
+  hidName: function () { return remoteHid && remoteHid.name(); },
+  stbAvailable: stbAvailable,
+  evdevKey: function (code) {
+    if (code === 1021 && webosMajor === 4) return 'stb';
+    return screenshotKeyCodes()[code];
+  },
+  country: country,
   startColorButtons: startColorButtons,
   relayOn: relayOn,
   relayKey: relayKey,

@@ -211,6 +211,35 @@
       "notes": "Every button on the remote was pressed except Power, and the owner confirmed on 22 November 2026 that the list is every button it has."
     },
     {
+      "id": "MR24",
+      "title": "Magic Remote MR24",
+      "names": [
+        "LGE MR24"
+      ],
+      "nameEvidence": "measured",
+      "year": null,
+      "numberKeys": null,
+      "complete": false,
+      "keys": {
+        "netflix": "measured",
+        "disneyplus": "measured",
+        "lgchannels": "measured",
+        "rakutentv": "measured",
+        "alexa": "measured"
+      },
+      "radio": {
+        "disneyplus": 49,
+        "lgchannels": 72,
+        "rakutentv": 73,
+        "alexa": 12,
+        "netflix": 86
+      },
+      "sources": [
+        "LG CX, webOS 5.6 (Germany): Netflix, Disney+, LG Channels, Rakuten TV and Alexa measured on the LGE MR24's hidraw device; the latter four did not reach Linux input or the lginput2 press log"
+      ],
+      "notes": "Measured on one replacement remote. Original and regional variants may differ."
+    },
+    {
       "id": "MR24N",
       "title": "Magic Remote MR24N",
       "names": [

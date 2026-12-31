@@ -34,6 +34,8 @@ Mapped actions use the same `<topicPrefix>/events/button` MQTT topic and **Remot
 
 Event names use the actual button in place of `guide`. Hold events mark the start and stop; repeats from the remote do not publish extra events. Messages are not retained. Raw events keep the button name as `event_type` and include `action: "press"`.
 
+[Learned extra buttons](development/details/remote.md#test-and-learn-the-layout) send mapped events wherever the TV supports learning. Use `custom1` through `custom4` in automations. Renaming a button on the dashboard keeps its event ID.
+
 For example, this automation brightens a light while Guide is held (replace `lgtv` with the configured topic prefix and `light.living_room` with the light). `mode: restart` cancels the running loop when the stop event arrives. The count also limits it to about 30 seconds if the TV or connection disappears before release:
 
 ```yaml

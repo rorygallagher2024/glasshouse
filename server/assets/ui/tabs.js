@@ -89,6 +89,7 @@ function showTab(name) {
   if (name === 'home' && homeAvailable === false) name = 'control';
   if (name === 'iptv' && iptvAvailable === false) name = 'control';
   if (name === 'ambient' && ambientAvailable === false) name = 'control';
+  if (activeTab === 'remote' && name !== 'remote') rkCancelLearning();
   activeTab = name;
   for (const [key, id] of Object.entries(TABS)) {
     const el = q(id);

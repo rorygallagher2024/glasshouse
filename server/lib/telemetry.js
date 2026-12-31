@@ -2090,7 +2090,7 @@ function detectDeviceInfo(cb, triesLeft) {
         if (!configObj.device.model) configObj.device.model = 'webOS TV';
       }
       detectHardwareInfo((res && res.sdkVersion) || null, function () {
-        if (cb) cb();
+        if (cb) cb(res && res.returnValue !== false && res.firmwareVersion);
       });
     }
   );

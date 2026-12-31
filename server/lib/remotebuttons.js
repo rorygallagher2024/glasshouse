@@ -81,6 +81,7 @@ var onHomeKeyFn = null;
 var onMicKeyFn = null;
 // Every key going down, for closing a screen saver tvpower does not know of.
 var onAnyKeyFn = null;
+var observeKeyFn = null;
 // The Magic Remote's pointer moving, at most once a second (the Python worker only).
 var onPointerFn = null;
 var onWheelFn = null;
@@ -133,7 +134,9 @@ function handlePhysicalKey(code, name) {
 }
 
 function reportKey(code) {
-  if (onAnyKeyFn && code !== CURSOR_HIDE_CODE) onAnyKeyFn(code);
+  if (code === CURSOR_HIDE_CODE) return;
+  if (observeKeyFn && code !== 1198) observeKeyFn(code);
+  if (onAnyKeyFn) onAnyKeyFn(code);
 }
 
 function handleParsedEvent(type, code, val, deviceName) {
@@ -457,6 +460,11 @@ function buttonNames() {
   return out;
 }
 
+function observe(onKey) {
+  observeKeyFn = onKey;
+  want('remoteLearn', !!onKey);
+}
+
 module.exports = {
   BUTTON_CODES: BUTTON_CODES,
   buttonNames: buttonNames,
@@ -466,6 +474,7 @@ module.exports = {
   MIC_CODE: MIC_CODE,
   init: init,
   want: want,
+  observe: observe,
   start: start,
   stop: stop,
   isSupported: isSupported,
