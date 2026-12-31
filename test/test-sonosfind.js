@@ -133,9 +133,14 @@ steps.push(function (next) {
     assert.deepEqual(r.list, [{host: '192.168.1.5', name: 'Kid\'s & TV', pname: 'Sonos Beam'},
       {host: '192.168.1.7', name: 'Den', pname: 'Sonos Arc'}]);
     assert.strictEqual(saved(), null);
-    request({action: 'connect', host: '192.168.1.7', id: ''}, function () {
-      assert.strictEqual(saved().id, uuid(3));
-      next();
+    request({action: 'find', id: ''}, function (found) {
+      assert.strictEqual(found.ok, true);
+      assert.deepEqual(found.list, r.list);
+      assert.strictEqual(saved(), null, 'looking pairs none');
+      request({action: 'connect', host: '192.168.1.7', id: ''}, function () {
+        assert.strictEqual(saved().id, uuid(3));
+        next();
+      });
     });
   });
 });

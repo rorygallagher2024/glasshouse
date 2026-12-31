@@ -629,6 +629,11 @@ function handleSonos(req, res) {
       });
     }
     if (body.action === 'forget') return save(null);
+    if (body.action === 'find') {
+      return sonosFind.soundbars(function (found) {
+        reply(200, found.length ? null : 'notFound', null, found.map(sonosChoice));
+      });
+    }
     if (body.action === 'connect') {
       sonosChanging = true;
       return sonosFind.choose(String(body.host || '').trim(), target, function (err, found) {

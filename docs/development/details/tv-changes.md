@@ -532,7 +532,7 @@ soundbar's volume is read or set over the network. The others stay paired until
 
 ### Sonos soundbars
 
-Pairing without an address sends an SSDP search for Sonos speakers on the local
+With **Sonos** chosen and none paired, the Audio tab sends an SSDP search for Sonos speakers on the local
 network and reads the description of each one that answers. It saves the soundbar's private IPv4 address and device identity in
 Glasshouse's configuration. A soundbar that does not answer is searched for again, and a new address saved. The Audio tab uses the soundbar's local UPnP
 interface to read its TV audio format and to change Night Sound, Speech

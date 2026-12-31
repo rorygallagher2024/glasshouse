@@ -998,7 +998,7 @@
             <label id="audio-sonos-choices" for="audio-sonos-picker" hidden>
               <span data-t="audio.sonos.several">Choose a Sonos speaker</span>
               <select id="audio-sonos-picker" class="pill-sel" translate="no" onchange="soundbarChoose('sonos', this.value)">
-                <option value="">—</option>
+                <option value="" hidden disabled selected>—</option>
               </select>
             </label>
             <label for="audio-sonos-host" data-t="audio.bar.address">Soundbar IP address</label>

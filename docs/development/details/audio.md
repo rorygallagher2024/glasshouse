@@ -315,9 +315,11 @@ Readings started before a forwarding change cannot replace its result.
 
 ## Sonos soundbars
 
-Choose **Sonos** under [**Network soundbar**](#network-soundbar) and press **Connect** with the
-address left empty. Glasshouse searches the network for three seconds. One soundbar is connected at
-once. Several are listed with their room, model and IP address, and other Sonos speakers are left out.
+Choose **Sonos** under [**Network soundbar**](#network-soundbar). With none connected, Glasshouse
+searches the network for three seconds each time the section is opened and after **Remove**. The only one found is
+named and its address filled in. Several are listed with their room, model and IP address. Other Sonos
+speakers are left out, and none is connected before **Connect** is pressed. **Connect** with the address left empty
+searches too, and connects the only one found at once.
 Where the network does not pass the search on, enter the soundbar's
 private IPv4 address instead. Local UPnP access must be enabled on the soundbar.
 Glasshouse recognizes the Arc, Arc SL, Arc Ultra, Beam and Ray. It saves the

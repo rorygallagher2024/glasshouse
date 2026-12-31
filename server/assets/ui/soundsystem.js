@@ -21,14 +21,16 @@ function soundbarConnectLabel(id, paired) {
   q(id).textContent = paired ? t('audio.bar.reconnect', 'Reconnect') : t('audio.bt.connect', 'Connect');
 }
 
+function soundbarLabel({ name, pname, host }) {
+  const label = [name, pname].filter(Boolean).join(' — ');
+  return label ? label + ' (' + host + ')' : host;
+}
+
 // The speakers a search found. Kept across status polls: only an explicit Connect starts pairing.
 function soundbarChoices(make, speakers) {
   const picker = q('audio-' + make + '-picker');
   picker.options.length = 1;
-  for (const { name, pname, host } of speakers) {
-    const label = [name, pname].filter(Boolean).join(' — ');
-    picker.add(new Option(label ? label + ' (' + host + ')' : host, host));
-  }
+  for (const speaker of speakers) picker.add(new Option(soundbarLabel(speaker), speaker.host));
   q('audio-' + make + '-choices').hidden = !speakers.length;
 }
 

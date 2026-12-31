@@ -182,7 +182,7 @@ function getStatus(config, done) {
   resolve(config, false, function (error, device) {
     if (error) return done(error);
     var host = device.host;
-    var result = {model: device.model, modes: {night: null, speech: null, loudness: null},
+    var result = {model: device.model, room: device.room, modes: {night: null, speech: null, loudness: null},
       format: null, formatCode: null, source: null};
     var available = modes.filter(function (mode) { return supportsMode(device.model, mode); });
     var left = 1 + available.length;
