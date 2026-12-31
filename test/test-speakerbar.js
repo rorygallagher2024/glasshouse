@@ -205,5 +205,29 @@ step('a refresh while following tells again whether the sound goes out over ARC'
   assert.strictEqual(subs.length, 1, 'without starting again');
 });
 
+step('a configured Home Assistant media player takes priority and its reports are labeled', function () {
+  var ha = {
+    following: false,
+    onLevel: null,
+    target: function () { return true; },
+    targetChanged: function () { return false; },
+    start: function (opts) { this.following = true; this.onLevel = opts.onLevel; },
+    stop: function () { this.following = false; }
+  };
+  var received = [];
+  subs = []; levels = []; on = true;
+  speakerBar.init({ cecVolume: cec, haVolume: ha, subscription: FakeSub,
+    setLevel: function (level, muted, quiet, sonos, homeAssistant) {
+      received.push([level, muted, sonos, homeAssistant]);
+    }, enabled: function () { return on; } });
+  speakerBar.refresh();
+  assert.strictEqual(cec.following, false, 'the competing CEC source stays stopped');
+  output('external_arc');
+  assert.strictEqual(ha.following, true);
+  ha.onLevel({ level: 42.5, muted: false });
+  assert.deepEqual(received, [[42.5, false, false, true]]);
+  speakerBar.shutdown();
+});
+
 steps.forEach(function (s) { s.fn(); console.log('  ✓ ' + s.name); });
 console.log('test-speakerbar.js passed');

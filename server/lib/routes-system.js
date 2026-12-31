@@ -805,6 +805,11 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
         });
       }
+      if (body && body.speakerVolumeEntity !== undefined) {
+        return remoteKeysModule.setSpeakerVolumeEntity(body.speakerVolumeEntity, function (r) {
+          send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
+        });
+      }
       if (body && body.reset === true) {
         return remoteKeysModule.resetKeys(function (r) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));

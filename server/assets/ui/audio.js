@@ -185,6 +185,15 @@ function renderAudioVolume(d) {
       ? t('apps.remoteKeys.speakerBarOverlayDesc', 'With a receiver or soundbar on HDMI ARC, shows its volume as it changes, in a bar of Glasshouse\'s own at the right edge. The TV\'s own volume bar is hidden for as long as the sound goes out over ARC.')
       : t('apps.remoteKeys.speakerBarDesc', 'With a receiver or soundbar on HDMI ARC, shows its volume in the TV\'s volume bar as it changes. The TV\'s own bar may keep showing an old level.'),
     toggle(title, !!d.speakerVolumeBar, 'saveAudioVolume({ speakerVolumeBar: this.dataset.on !== \'1\' }, this)'));
+    if (d.haVolumeAvailable) {
+      const entityTitle = t('apps.remoteKeys.haVolumeEntity', 'Home Assistant media player');
+      rows += row(entityTitle,
+        t('apps.remoteKeys.haVolumeEntityDesc', 'Read the sound system volume from a Home Assistant media_player entity. Updates are read-only.'),
+        `<input type="text" id="audio-ha-volume-entity" class="inp-name inp-name-in" maxlength="100" autocomplete="off" spellcheck="false"
+          placeholder="media_player.denon" value="${esc(d.speakerVolumeEntity || '')}" aria-label="${esc(entityTitle)}"
+          ${d.writable ? '' : 'disabled'} onchange="saveAudioVolume({ speakerVolumeEntity: this.value }, this)">`,
+        'audio-ha-volume-entity');
+    }
     if (d.overlayStyleOffered && d.speakerVolumeBar) {
       const style = d.overlayStyle || 'vertical';
       rows += row(t('apps.remoteKeys.volumeStyle', 'Look'),
