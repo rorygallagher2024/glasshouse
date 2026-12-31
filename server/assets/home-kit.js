@@ -222,7 +222,7 @@
     },
 
     /*
-     * cb(err, { wheelDirection, apps: [{ id, title, icon, hidden, folder }],
+     * cb(err, { wheelDirection, clockHour12, apps: [{ id, title, icon, hidden, folder }],
      *           inputs: [{ id, title, port, tuner, unused, hidden }] }), in the
      * order arranged on the Home tab. hidden: hidden there, or an input with
      * nothing plugged in where the Home tab leaves those out. folder: put in
@@ -263,7 +263,7 @@
             hidden: inputsOff || hiddenInputs.indexOf(d.id) !== -1 || (unused && layout.hideUnused === true) });
         }
         wheelDirection = layout.wheelDirection || 'horizontal';
-        cb(null, { apps: apps, inputs: inputs, wheelDirection: wheelDirection });
+        cb(null, { apps: apps, inputs: inputs, wheelDirection: wheelDirection, clockHour12: c.clockHour12 === true });
       });
     },
 

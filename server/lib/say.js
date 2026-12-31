@@ -145,10 +145,10 @@ var BROWSER_ONLY_PREFIXES = {
 // test/test-say.js checks every literal key in server/ against keepsKey().
 var PARTIAL_PREFIXES = {
   apps: /^apps\.remoteKeys\.numberPadLocked$/,
-  audio: /^audio\.bt\.connectWait$/,
+  audio: /^audio\.bt\./,
   ctl: /^ctl\.(?:down|left|liveTv|right|up)$/,
   home: /^home\.(?:early\.|folder\.title$|ha\.|lgHome$|news\.(?:noFeeds|none)$|now\.last(?:Opened|Watched)$|recents\.|row\.(?:apps|haHintAdjust|inputs)$|search\.(?:hours|hoursMinutes|minutes)$|tv\.previous$|video\.top(?:Left|Right)$)/,
-  inputs: /^inputs\.(?:bar\.backTo$|kind\.)/,
+  inputs: /^inputs\.(?:bar\.(?:backTo|eject|ejecting|ejected|ejectFailed)$|kind\.)/,
   pic: /^pic\.(?:mode\.|(?:aspect|brightness|clarity|colour|motion|readFailed)$)/,
   setup: /^setup\.rec\./,
   tools: /^tools\.screenshots\./

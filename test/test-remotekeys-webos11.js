@@ -1673,6 +1673,46 @@ step('an add-on opens from a streaming button with its action, from Guide on its
   }
 });
 
+step('AirPlay is offered as a dedicated action calling showAirplayPage with an empty object', function (next) {
+  freshTv();
+  var airplayCalls = 0;
+  var launches = 0;
+  var opts = {};
+  Object.keys(initOpts).forEach(function (k) { opts[k] = initOpts[k]; });
+  opts.luna = function (uri, params, cb) {
+    if (uri === 'airplay.service/showAirplayPage') {
+      airplayCalls++;
+      assert.deepEqual(params, {});
+      return cb && cb({ returnValue: true });
+    }
+    if (uri === 'com.webos.applicationManager/launch' && params && params.id === 'airplay') {
+      launches++;
+      return cb && cb({ returnValue: true });
+    }
+    if (uri === 'com.webos.applicationManager/listApps') {
+      return luna(uri, params, function (r) { cb({ returnValue: true, apps: r.apps.concat([{ id: 'airplay', title: 'AirPlay', visible: false }]) }); });
+    }
+    return luna(uri, params, cb);
+  };
+  rk.init(opts);
+  rk.getRemoteKeys(function (r) {
+    assert.ok(r.choices.some(function (c) { return c.id === 'action:airplay' && c.kind === 'action' && c.title === 'AirPlay'; }), 'AirPlay action is offered');
+    set('netflix', 'open', 'action:airplay', function () { afterWatching(function () {
+      assert.strictEqual(entry('netflix').isActive, false, 'LG streaming entry is turned off');
+      assert.ok(rk.isFollowingLog());
+      logLine(NETFLIX_LINE);
+      until(function () { return airplayCalls >= 1; }, 5000, function () {
+        assert.strictEqual(airplayCalls, 1, 'showAirplayPage is called');
+        assert.strictEqual(launches, 0, 'does not fall back to raw airplay app launch on success');
+        set('netflix', 'lg', '', function () {
+          rk.init(initOpts);
+          next();
+        });
+      });
+    }); });
+  });
+});
+
 step('with no key ever set, the start and the recheck write nothing', function (next) {
   freshTv();
   rk.ensure(function (ok) {

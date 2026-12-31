@@ -815,11 +815,16 @@ function stopListening(s) {
 }
 
 // The answer Home Assistant gives, as its own Assist would say it.
+/*
+ * The reply for the card, less the directions some voices read from it, such
+ * as ElevenLabs' [laughs] or [speaks softly]: one to three lower-case words in
+ * square brackets. The speech is made by Home Assistant and keeps them.
+ */
 function speechOf(data) {
   var r = data && data.intent_output && data.intent_output.response;
   var speech = r && r.speech;
   var text = speech && ((speech.plain && speech.plain.speech) || (speech.ssml && speech.ssml.speech));
-  return typeof text === 'string' ? text.trim() : '';
+  return typeof text === 'string' ? text.replace(/\[[a-z]+(?: [a-z]+){0,2}\]\s*/g, '').trim() : '';
 }
 
 function pipelineEvent(s, ev) {

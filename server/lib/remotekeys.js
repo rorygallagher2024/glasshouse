@@ -218,9 +218,16 @@ var PICCAP_TOGGLE = 'action:piccap';
  * (lib/soundkey.js). The filter only tells the server of the press.
  */
 var SOUND_OUTPUT = 'action:soundOutput';
+/*
+ * AirPlay's page, opened by the server as LG's Home Hub does (openAirPlay in
+ * lib/home.js); launching its app can leave a blank screen (#3099). The filter
+ * only tells the server of the press, as on webOS 4 it hears no answer.
+ */
+var AIRPLAY_ACTION = 'action:airplay';
+var AIRPLAY_APP = 'airplay';
 // The actions webOS 11 answers from the log: LG's own action for the key is off.
 function isLoggedAction(id) {
-  return id === SCREEN_OFF || id === PICCAP_TOGGLE || id === SOUND_OUTPUT || Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id) || isColorMedia(id) || isScreenshot(id);
+  return id === SCREEN_OFF || id === PICCAP_TOGGLE || id === SOUND_OUTPUT || id === AIRPLAY_ACTION || Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id) || isColorMedia(id) || isScreenshot(id);
 }
 // Wait for release to avoid sending more key events as standby starts.
 var POWER_OFF = 'action:powerOff';
@@ -288,7 +295,7 @@ var NATIVE_FALLBACK_CODES = {
   screenremote: 994, teletext: 779, textoption: 780, livezoom: 1027, ad: 829, programlist: 787,
   channelup: 402, channeldown: 403, previouschannel: 772, guide: 362, input: 241, settings: 139,
   livetv: 377, search: 217, info: 358, help: 934, red: 398, green: 399, yellow: 400, blue: 401,
-  vkvideo: 1125, premier: 1126
+  vkvideo: 1125, premier: 1126, youtube: 1137
 };
 var settingsBarReadAheadFn = function () {};
 var nativeRawTable = null;
@@ -659,8 +666,8 @@ var signalInfoFn = function () { return false; };
 // Whether the TV keeps LG's CEC log, where a sound system's level is read
 // (lib/cecvolume): not on webOS 4 (a B8) or 5 (a CX).
 var cecLogFn = function () { return true; };
-// Whether a Sonos is paired, which gives its own level where there is no log (lib/sonosvolume).
-var sonosPairedFn = function () { return false; };
+// Whether a network soundbar is paired, which gives its own level where there is no log (lib/networkvolume).
+var soundbarPairedFn = function () { return false; };
 // Whether the Linux CEC monitor works, which reads the level where there is neither (lib/cecdevice).
 var cecMonitorFn = function () { return false; };
 var haVoiceChangedFn = function (on) { return on; }; // told whether a key is set to Home Assistant voice, after each save
@@ -717,6 +724,7 @@ var starfishVolume = STARFISH_VOLUME;
 var starfishVolumeFound = null;
 var readPictureFn = null;   // lib/telemetry's getPictureEngineInfo, for HDR
 var surfaceToneFn = function () { return 'graphite'; }; // the Appearance tab's colour
+var noticesFn = function () { return false; }; // whether LG's notices take the bars' look
 var switcherFound = null; // whether the TV has INPUT_SWITCHER, once answered
 var SubscriptionCtor = null; // luna.Subscription, to follow LG's settings
 /** @type {typeof import('./services') | null} */
@@ -793,13 +801,14 @@ function init(opts) {
   haVoiceAvailableFn = typeof opts.haVoiceAvailable === 'function' ? opts.haVoiceAvailable : function () { return false; };
   signalInfoFn = typeof opts.signalInfo === 'function' ? opts.signalInfo : function () { return signalInfoSupported(); };
   cecLogFn = typeof opts.cecLog === 'function' ? opts.cecLog : function () { return true; };
-  sonosPairedFn = typeof opts.sonosPaired === 'function' ? opts.sonosPaired : function () { return false; };
+  soundbarPairedFn = typeof opts.soundbarPaired === 'function' ? opts.soundbarPaired : function () { return false; };
   cecMonitorFn = typeof opts.cecMonitor === 'function' ? opts.cecMonitor : function () { return false; };
   haVoiceChangedFn = typeof opts.haVoiceChanged === 'function' ? opts.haVoiceChanged : function (on) { return on; };
   starfishVolume = opts.starfishVolume || STARFISH_VOLUME;
   starfishVolumeFound = null;
   readPictureFn = typeof opts.readPicture === 'function' ? opts.readPicture : null;
   surfaceToneFn = typeof opts.surfaceTone === 'function' ? opts.surfaceTone : function () { return 'graphite'; };
+  noticesFn = typeof opts.notices === 'function' ? opts.notices : function () { return false; };
   barAppFn = typeof opts.inputBarApp === 'function' ? opts.inputBarApp : null;
   barAllowedFn = typeof opts.inputBarAllowed === 'function' ? opts.inputBarAllowed : function () { return false; };
   inputBarPressClosesFn = typeof opts.inputBarPressCloses === 'function' ? opts.inputBarPressCloses : function () { return false; };
@@ -1363,7 +1372,7 @@ function readStoredSpeakerBar() {
  * so that is checked for.
  */
 function speakerBarOffered() {
-  return barAvailable() && (cecLogFn() || ((sonosPairedFn() || cecMonitorFn()) && volumeViewFound()));
+  return barAvailable() && (cecLogFn() || ((soundbarPairedFn() || cecMonitorFn()) && volumeViewFound()));
 }
 
 // On, and where the filter's bar can draw it (the filter in the compositor, not webOS 11's native filters).
@@ -1374,7 +1383,7 @@ function speakerBarOn() {
 // Where webOS 11's native filters leave that bar nowhere to be drawn, the
 // bar's app draws the level in an overlay instead (lib/volumeoverlay.js).
 function speakerOverlayOffered() {
-  return nativeFilters === true && !!barAppFn && (cecLogFn() || sonosPairedFn() || cecMonitorFn());
+  return nativeFilters === true && !!barAppFn && (cecLogFn() || soundbarPairedFn() || cecMonitorFn());
 }
 
 function speakerOverlayOn() {
@@ -1485,17 +1494,26 @@ function addTone(to) {
 /*
  * The Appearance tab's colour changed: the filter's level bar takes it from
  * the next time it shows. Only the configd value is written, and only where
- * something draws that bar; webOS 11's is given the colour at each launch.
+ * something draws that bar, or LG's notices take it too; webOS 11's is given
+ * the colour at each launch.
  */
 function surfaceToneChanged() {
   if (!lunaFn) return;
   var map = readMap();
-  if (!volumeDisplayOn() && !speakerBarOn() && !Object.keys(map).some(function (k) { return isBrightnessAction(map[k]); })) return;
+  if (!volumeDisplayOn() && !speakerBarOn() && !noticesFn() && !Object.keys(map).some(function (k) { return isBrightnessAction(map[k]); })) return;
   hasNativeFilters(function (yes) {
     if (yes) return;
     writeKeys(activeMap(), function (ok) {
       if (!ok) console.log('remotekeys: the TV did not take the volume display\'s colour');
     }, readHome(), readStarting());
+  });
+}
+
+// The Appearance tab's switch for LG's notices: the filter goes in for it even with no key set.
+function noticesChanged() {
+  if (!lunaFn) return;
+  applyAny(function (ok) {
+    if (!ok) console.log('remotekeys: the TV did not take the look of its notices');
   });
 }
 
@@ -2306,6 +2324,11 @@ function filterSource() {
     '            return KeyPolicy.NextPolicy;',
     '        }',
     '        glasshouseBrightnessKey(id === ' + JSON.stringify(BRIGHTNESS_UP) + ' ? 1 : -1, pressed, autoRepeat);',
+    '    } else if (id === ' + JSON.stringify(AIRPLAY_ACTION) + ') {',
+    '        if (pressed && !autoRepeat) {',
+    '            console.info("glasshouse keyfilter: key", key, "opens AirPlay");',
+    '            glasshouseTell("/api/remotekeys/airplay", {});',
+    '        }',
     '    } else if (id === ' + JSON.stringify(SOUND_OUTPUT) + ') {',
     '        if (pressed && !autoRepeat) {',
     '            console.info("glasshouse keyfilter: key", key, "changes the sound output");',
@@ -2566,6 +2589,7 @@ function writeKeys(map, cb, home, starting) {
   if (barStyle === 'horizontal' || barStyle === 'vertical') value.osdStyle = barStyle;
   if (speakerBarOn()) value.speakerBar = true;
   if (volumeDisplayOn()) value.volumeStyle = volumeStyle();
+  if (noticesFn()) value.notices = true;
   if (!readStoredVolume().hdrDim) value.volumeHdrDim = false;
   addTone(value);
   if (inputBarPressClosesFn()) value.inputBarPressCloses = true;
@@ -2676,7 +2700,7 @@ function apply(cb) {
     var inChain = list.some(ours);
     // Nothing set and nothing installed: configd is not written, as it can
     // never forget the value again, and a TV that never sets a key keeps none.
-    if (!Object.keys(map).length && !Object.keys(readHolds()).length && !home && !starting && !inChain && !homeToBar() && !speakerBarOn() && !volumeDisplayOn() && !counterOn()) {
+    if (!Object.keys(map).length && !Object.keys(readHolds()).length && !home && !starting && !inChain && !homeToBar() && !speakerBarOn() && !volumeDisplayOn() && !noticesFn() && !counterOn()) {
       followScreenshotKeys(map);
       return applyFilterTable(function () { cb(true); });
     }
@@ -3682,12 +3706,24 @@ function buttonPressed(button) {
   answer(button, id);
 }
 
+// An AirPlay key's press, from the filter (routes-ha.js) or the log.
+function openAirPlayFromPress() {
+  if (!lunaFn) return;
+  lunaFn('airplay.service/showAirplayPage', {}, function (r) {
+    if (r && r.returnValue) return;
+    lunaFn('com.webos.applicationManager/launch', { id: AIRPLAY_APP }, function (lr) {
+      if (!(lr && lr.returnValue)) console.log('remotekeys: could not open AirPlay');
+    });
+  });
+}
+
 // Does what a pressed button is set to.
 function answer(button, id) {
   if (!id || !lunaFn) return;
   if (id === SCREEN_OFF) return screenOffFromPress(button);
   if (id === PICCAP_TOGGLE) return togglePiccapFromPress();
   if (id === SOUND_OUTPUT) return soundOutputFromPress();
+  if (id === AIRPLAY_ACTION) return openAirPlayFromPress();
   if (isScreenshot(id)) return takeScreenshot(id);
   if (Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id)) {
     if (homeAdjustPress(button, BRIGHTNESS_DELTAS[id])) return;
@@ -4298,6 +4334,7 @@ function executeNativeAction(key, id, code) {
   }
   if (id === PICCAP_TOGGLE) return togglePiccapFromPress();
   if (id === SOUND_OUTPUT) return soundOutputFromPress();
+  if (id === AIRPLAY_ACTION) return openAirPlayFromPress();
   if (isScreenshot(id)) return takeScreenshot(id);
   if (Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id)) {
     return stepNativeBrightness(key, BRIGHTNESS_DELTAS[id]);
@@ -4725,6 +4762,12 @@ function mediaChoices() {
     blue: colorTitles.blue
   };
   return MEDIA_ACTIONS.map(function (a) { return { id: MEDIA_PREFIX + a, title: titles[a], kind: 'media' }; });
+}
+
+// AirPlay, only where the TV has it. LG's app lists leave it out, but the TV's own names it.
+function airPlayChoices(apps) {
+  return (apps || []).some(function (a) { return a && a.id === AIRPLAY_APP; }) ?
+    [{ id: AIRPLAY_ACTION, title: 'AirPlay', kind: 'action' }] : [];
 }
 
 // Power, screen off and brightness where the JavaScript filter runs, and Home Assistant with MQTT on too.
@@ -5175,7 +5218,7 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup, isNativeFi
       (apps || []).forEach(function (a) { if (a && a.id) titles[a.id] = a.title || a.id; });
       appChoices(apps).forEach(function (c) { titles[c.id] = c.title; });
       var inputs = inputChoices();
-      var media = relayed ? relayActionChoices() : (native ? loggedActionChoices() : actionChoices(nf).concat(mediaChoices())).concat(captureChoices());
+      var media = relayed ? relayActionChoices() : (native ? loggedActionChoices().concat(airPlayChoices(apps)) : actionChoices(nf).concat(airPlayChoices(apps), mediaChoices())).concat(captureChoices());
       var cc = country();
       titles[HOME_ASSISTANT] = msg('srv.remoteKeys.homeAssistant', 'Home Assistant');
       titles[IPTV_ONLY] = msg('srv.remoteKeys.iptvOnly', 'Guide only in Glasshouse IPTV');
@@ -5185,6 +5228,7 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup, isNativeFi
       titles[INPUT_BAR] = msg('srv.remoteKeys.inputBar', 'Input bar');
       titles[SETTINGS_BAR] = msg('srv.remoteKeys.settingsBar', 'Glasshouse Settings');
       titles[PICCAP_TOGGLE] = msg('srv.remoteKeys.piccap', 'Ambient light');
+      titles[AIRPLAY_ACTION] = 'AirPlay';
       var addons = addonChoices();
       switchers.concat(inputs, actionChoices(false), loggedActionChoices(), mediaChoices(), captureChoices(), homeChoices(false), barChoices(false, nf), addons).forEach(function (c) { titles[c.id] = c.title; });
       var swaps = native ? [] : pairedSwaps();
@@ -5367,9 +5411,9 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
     listApps(lunaFn, null, function (apps) {
       if (!apps) return cb({ ok: false, error: msg('srv.remoteKeys.noApps', 'Could not read the TV\'s apps. Try again in a moment.') });
       var media = isFull
-        ? actionChoices(isNativeFilter || def.key === 'stb').concat(mediaChoices(), screenshotsOn() && (isNativeFilter ? nativeCodeFor(def) > 0 : canCaptureKey(def.key)) ? captureChoices() : [])
+        ? actionChoices(isNativeFilter || def.key === 'stb').concat(airPlayChoices(apps), mediaChoices(), screenshotsOn() && (isNativeFilter ? nativeCodeFor(def) > 0 : canCaptureKey(def.key)) ? captureChoices() : [])
         : kind === 'relay' ? relayActionChoices()
-        : ((answeredFromLog(def.key) || (def.blockCode && !channelObservedOnly)) ? loggedActionChoices() : [])
+        : ((answeredFromLog(def.key) || (def.blockCode && !channelObservedOnly)) ? loggedActionChoices().concat(airPlayChoices(apps)) : [])
           .concat(canCaptureNative(def) ? captureChoices() : []);
       // On webOS 11 the Input key opens an app, an input or the input bar, by an id its launch can hold.
       var nativeInputOk = nativeInput && guidePatch.validId(addonLaunch(id).id) &&
@@ -5982,6 +6026,7 @@ module.exports = {
   setHomeAdjust: setHomeAdjust,
   piccapFromFilter: piccapFromFilter,
   soundOutputFromPress: soundOutputFromPress,
+  openAirPlayFromPress: openAirPlayFromPress,
   homeAssistantFromFilter: homeAssistantFromFilter,
   homeAssistantMapped: homeAssistantMapped,
   homeAssistantSupported: homeAssistantSupported,
@@ -6004,6 +6049,7 @@ module.exports = {
   setFrameCounter: setFrameCounter,
   volumeDisplayOn: volumeDisplayOn,
   surfaceToneChanged: surfaceToneChanged,
+  noticesChanged: noticesChanged,
   inputBarPressChanged: inputBarPressChanged,
   speakerBarOn: speakerBarOn,
   speakerOverlayOn: speakerOverlayOn,

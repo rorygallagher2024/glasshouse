@@ -307,8 +307,8 @@ step('a speaker level is written to configd one at a time, only the latest waiti
   assert.strictEqual(writes[2].level, -1, 'below 0 clears it');
   assert.ok(!('muted' in writes[2]), 'mute and all');
   answers[2]({ returnValue: true });
-  levelBar.setSpeakerVolume(20, null, true);
-  assert.deepEqual([writes[3].level, writes[3].muted], [20, true], 'a muted one says so');
+  levelBar.setSpeakerVolume(20.5, null, true);
+  assert.deepEqual([writes[3].level, writes[3].muted], [20.5, true], 'a muted speaker keeps its half step');
   answers[3]({ returnValue: true });
   levelBar.setSpeakerVolume(21, null, false, true);
   assert.deepEqual([writes[4].level, writes[4].at], [21, 0], 'one for the next key is written as long ago, so it is not drawn');
@@ -345,9 +345,9 @@ step('switched on, the filter draws a speaker level written just now, keeps an o
   assert.deepEqual(shown, [], 'an old level is kept, not drawn');
   assert.strictEqual(vm.runInContext('glasshouseOsdBar.speakerLevel', sandbox), 30);
   assert.strictEqual(vm.runInContext('glasshouseOsdBar.volumeBar', sandbox), volumeBar, 'told LG\'s volume bar, whose exterior says the sound goes out over ARC');
-  sandbox.p = payload(28, Date.now());
+  sandbox.p = payload(28.5, Date.now());
   vm.runInContext('glasshouseSpeakerChanged(p);', sandbox);
-  assert.deepEqual(shown, [[28, 'lg', 'volume']], 'a level written just now is drawn as a volume');
+  assert.deepEqual(shown, [[28.5, 'lg', 'volume']], 'a level written just now is drawn as a volume');
   vm.runInContext('var value = { speakerBar: true };\n' + levelBar.filterConfig(), sandbox);
   assert.strictEqual(vm.runInContext('glasshouseOsdBar', sandbox) !== null, true, 'clearing the keys keeps the bar while a speaker level is known');
   var before = shown.length;
@@ -570,6 +570,65 @@ step('the filter reads the volume look and dimming, and finds LG\'s audio servic
   assert.strictEqual(bar.volumeStyle, 'glass');
   vm.runInContext('cfg({ volumeStyle: "round" })', sandbox);
   assert.strictEqual(vm.runInContext('glasshouseVolumeStyle', sandbox), 'lg', 'an unknown look is LG\'s');
+  done();
+});
+
+step('LG\'s notices take the bars\' look, and get LG\'s own values back, even from another copy of the filter', function (done) {
+  function lgLook() {
+    return { lightBackgroundColor: '#000000', backgroundColor: '#787f86', lightOpacity: 0.5, opacity: 1, lightTextColor: '#e6e6e6',
+      textColor: '#ffffff', backgroundRadius: 24, lightIconSize: 72, lightIconLeftMargins: 36 };
+  }
+  var toast = lgLook(), kept = [], searched = 0;
+  var view = { objectName: 'toastView', width: 3840, style: { toast: toast } };
+  var top = { get children() { searched++; return [{ children: [view] }, host]; } };
+  var host = { children: [], parent: top };
+  function filter() {
+    var sandbox = vm.createContext({
+      console: console, JSON: JSON, Date: Date, Math: Math,
+      views: { starfishVolume: { parent: host, children: [] } },
+      Qt: { createQmlObject: function (qml, parent, name) {
+        assert.strictEqual(name, 'glasshouseNotices', 'nothing else is made for them');
+        assert.ok(qml.indexOf('import QtQuick 2.0; Item {') === 0);
+        var item = { objectName: name, lg: '', retries: 0, retry: function () { this.retries++; },
+          again: { connect: function (f) { item.run = f; } },
+          destroy: function () { host.children.splice(host.children.indexOf(item), 1); } };
+        kept.push(item);
+        host.children.push(item);
+        return item;
+      } },
+      lunaCall: { subscribe: function () {} }, applicationManager: { launch: function () {} }
+    });
+    vm.runInContext(levelBar.filterShow('com.tvweb.inputbar'), sandbox);
+    vm.runInContext('function cfg(value) {\n' + levelBar.filterConfig() + '\n}', sandbox);
+    return function (value) { vm.runInContext('cfg(' + JSON.stringify(value) + ')', sandbox); };
+  }
+  var cfg = filter();
+  cfg({});
+  assert.ok(!searched && !kept.length, 'switched off, nothing is looked for or made');
+  cfg({ notices: true });
+  assert.strictEqual(toast.lightBackgroundColor, '#F0222224', 'graphite');
+  assert.strictEqual(toast.lightOpacity, 1);
+  assert.strictEqual(toast.backgroundRadius, 52, 'sized for the screen');
+  cfg({ notices: true, black: true });
+  assert.strictEqual(toast.backgroundColor, '#000000', 'the colour chosen on the Appearance tab');
+  // configd hands the compositor a new copy of the filter.
+  cfg = filter();
+  cfg({ notices: true, blueGrey: true });
+  assert.strictEqual(toast.lightBackgroundColor, '#F01B242E');
+  assert.strictEqual(host.children.length, 1, 'one item holds LG\'s values');
+  cfg = filter();
+  cfg({});
+  assert.deepEqual(toast, lgLook(), 'LG\'s own values are back');
+  // The TV starting: LG's view comes after the filter.
+  host.children = [];
+  view.objectName = '';
+  cfg = filter();
+  cfg({ notices: true });
+  assert.strictEqual(kept[kept.length - 1].retries, 1, 'tried again later');
+  assert.deepEqual(toast, lgLook());
+  view.objectName = 'toastView';
+  kept[kept.length - 1].run();
+  assert.strictEqual(toast.lightBackgroundColor, '#F0222224', 'and found then');
   done();
 });
 

@@ -137,11 +137,11 @@ step(function (done) {
           assert.ok(subs[0].stopped && sockets[0].destroyed, 'and the microphone');
           assert.ok(lunaCalls.some(function (c) { return c.uri === 'com.webos.service.voiceinput/stopStreaming'; }));
           runs[0].onEvent({ type: 'stt-end', data: { stt_output: { text: ' turn on the kitchen light ' } } });
-          runs[0].onEvent({ type: 'intent-end', data: { intent_output: { response: { speech: { plain: { speech: 'Turned on the light' } } } } } });
+          runs[0].onEvent({ type: 'intent-end', data: { intent_output: { response: { speech: { plain: { speech: '[laughs] Turned on [speaks very softly] the light [2] [chuckles]' } } } } } });
           settle(function () {
             assert.strictEqual(last().state, 'done');
             assert.strictEqual(last().heard, 'turn on the kitchen light');
-            assert.strictEqual(last().reply, 'Turned on the light');
+            assert.strictEqual(last().reply, 'Turned on the light [2]', 'without the directions for the voice');
             assert.ok(states.some(function (s) { return s.state === 'thinking'; }), 'thinking between');
             assert.ok(states.every(function (s) { return s.session === states[0].session; }), 'all one session');
             console.log('  ✓ a press listens, the release ends it, and what was heard and the answer reach the card');

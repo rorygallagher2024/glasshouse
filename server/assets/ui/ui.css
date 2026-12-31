@@ -2359,7 +2359,7 @@ body:has(#tab-btn-appearance[hidden]) .sb-preview-top a{display:none}
 /* HDMI view: the ports, then each input's link in detail. */
 .hdmi-ports-sec{margin:0 0 18px}
 .usb-ports-sec{margin:26px 0 0}
-.usb-ports-sec .ports,.usb-note{margin-top:14px}
+.usb-ports-sec .ports,.usb-note,#usb-drives:not(:empty){margin-top:14px}
 
 /* USB power: a tile for each socket. Its jack is lit while the socket has power. */
 .usb-row{flex-wrap:wrap}
@@ -3249,24 +3249,53 @@ button.log-row:focus-visible{outline-offset:-2px}
 #audiopane .pv-d>summary{justify-content:space-between}
 .soundbar-head,.soundbar-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .soundbar-head{justify-content:space-between;margin:12px 0 16px}
-#audio-bar-status{margin:0;flex:1;overflow-wrap:anywhere}
+.soundbar-name{flex:1;min-width:0;color:var(--w100)}
+.soundbar-name .sub{margin:0}
+#audio-bar .soundbar-name{overflow-wrap:anywhere}
 .soundbar-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,286px),1fr))}
+#audio-system-loading .sub{display:flex;align-items:center;margin:12px 0 16px;min-height:40px}
+#audio-system-loading .soundbar-grid{align-items:start}
+#audio-system-loading .soundbar-group{height:clamp(240px,32vw,370px)}
+#audio-system-loading .soundbar-group:last-child{height:216px}
+#audio-system-loading.sonos .soundbar-group:first-child{display:none}
+#audio-system-loading .soundbar-group::before,#audio-system-loading .soundbar-group::after{content:"";display:block;border-radius:4px}
+#audio-system-loading .soundbar-group::before{width:44%;height:20px;background:var(--w12);margin:4px 0 20px}
+#audio-system-loading .soundbar-group::after{height:calc(100% - 44px);background:repeating-linear-gradient(var(--w10) 0 12px,transparent 12px 46px)}
 #audio-bar-rows{display:contents}
 .soundbar-group{min-width:0;padding:16px 18px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.025)}
+[data-theme="light"] .soundbar-group{background:#fff}
 .soundbar-group h3{font:500 20px/1.25 'Outfit','Onest',sans-serif;letter-spacing:.01em;color:var(--w100);margin:0 0 6px}
 .soundbar-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:5px 0}
 .soundbar-row+.soundbar-row{border-top:1px solid var(--w10)}
 .soundbar-row label,.soundbar-connect label{font-size:14px;font-weight:500;color:var(--w90);overflow-wrap:anywhere}
-.soundbar-row small:not([hidden]){display:block;color:var(--w70);font-size:12px}
+.soundbar-row small:not([hidden]){display:block;color:var(--w70);font-size:14px}
 .soundbar-row .pill-sel{max-width:58%;min-width:0}
-.soundbar-row .pill-toggle{min-width:76px}
+.soundbar-row:has(.pill-toggle){flex-wrap:wrap}
 .soundbar-range{gap:8px;flex:0 1 46%;min-width:84px}
 .soundbar-range input{width:100%;min-width:0;margin:0;height:28px}
 .soundbar-range .num{min-width:3ch;font-variant-numeric:tabular-nums}
 .soundbar-connect{display:grid;gap:8px;max-width:24rem;padding:8px 0 2px}
-#audio-bar-host,#audio-sonos-host{min-width:0;width:100%;padding:9px 12px;font:inherit;color:var(--w100);background:var(--bg);border:1px solid var(--edge);border-radius:var(--r-sm)}
+.soundbar-connect[hidden]{display:none}
+#audio-bose .soundbar-grid{align-items:start}
+#audio-bose .soundbar-name,#audio-bose-details b{overflow-wrap:anywhere}
+#audio-bose-details b{text-align:end}
+#audio-bose-details:empty{display:none}
+#audio-bose-details:not(:empty),#audio-bose-details+.soundbar-row{border-top:1px solid var(--w10)}
+#audio-bose .soundbar-range .num{min-width:4ch;text-align:end}
+#audio-bose-link{justify-self:start;text-decoration:none}
+#audio-bose-link::after{content:"↗";margin-inline-start:8px}
+#audio-bose-internet{color:var(--w90);max-width:72ch}
+.soundbar-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;align-items:start}
+.soundbar-steps:has(#audio-bose-login:not([hidden])) .soundbar-connect{max-width:none}
+#audio-bose-login{padding-inline-start:16px;border-inline-start:1px solid var(--w10)}
+@media(max-width:700px){#audio-bose-login{border:0;padding-inline-start:0;border-top:1px solid var(--w10);padding-top:16px}}
+.soundbar-connect .pill{max-width:100%;white-space:normal;height:auto;min-height:32px;padding-block:6px}
+#audio-system input[aria-invalid="true"]{border-color:var(--red)}
+#audio-bose-model{min-width:0;overflow-wrap:anywhere;text-align:end}
+#audio-bose-choices{min-width:0}
+#audio-bose-picker{display:block;width:100%;margin-top:8px;text-overflow:ellipsis}
+.soundbar-connect .err-note{margin:0}
 .soundbar-actions{margin-top:4px}
-.soundbar-actions .pill,.soundbar-head .pill{min-width:0;padding-inline:16px;min-height:36px}
 .audio-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:0 0 18px}
 .audio-head .pill{flex-shrink:0;min-height:36px}
 .audio-bt-btns{display:flex;gap:8px;flex-shrink:0}
@@ -3581,7 +3610,7 @@ span.pic-tick{cursor:default}
 #home-more:not(.for-launcher) .home-launcher-only{display:none}
 #home-more.for-bar .home-launcher-only{display:none}
 #home-more:not(.for-bar) .home-bar-only{display:none}
-#home-more.for-launcher .home-row:not([data-kind="app"]),
+#home-more.for-launcher .home-row:not([data-kind="app"]):not([data-kind="bar"]),
 #home-more.for-launcher .home-row-move{display:none}
 #home-custom.lg-home .home-gh-row:not(.home-bar-row),
 #home-custom.lg-home:not(.for-bar) .home-bar-row{display:none}

@@ -184,7 +184,8 @@ function watch() {
 // quiet: kept for the next key, and not drawn now.
 function setSpeakerVolume(value, cb, muted, quiet) {
   cb = cb || function () {};
-  var n = Math.round(parseFloat(value));
+  var n = parseFloat(value);
+  if (n % 1 !== 0.5) n = Math.round(n);
   if (!lunaFn || !isFinite(n)) return cb({ ok: false });
   /** @type {{level: number, at: number, muted?: boolean}} */
   var next = { level: n < 0 ? -1 : Math.min(100, n), at: 0 };
@@ -250,6 +251,14 @@ function getBrightness(cb) {
  * at the next volume change.
  */
 var COMPOSITOR_BAR = 'glasshouseBrightnessBar';
+
+// The values of LG's notices (style.toast of its toast view) that the Appearance tab's look replaces.
+var NOTICE_VALUES = ['lightBackgroundColor', 'backgroundColor', 'lightOpacity', 'opacity', 'lightTextColor', 'textColor',
+  'backgroundRadius', 'lightIconSize', 'lightIconLeftMargins'];
+// Holds them as LG had them, and tries again for a minute where LG's view is not there yet.
+var NOTICE_KEEP_QML = 'import QtQuick 2.0; Item { id: keep; objectName: "glasshouseNotices"; visible: false; property string lg: ""; ' +
+  'property int tries: 0; signal again(); function retry() { if (tries < 20) { tries++; wait.restart(); } } ' +
+  'Timer { id: wait; interval: 3000; onTriggered: keep.again() } }';
 
 // Draw the speaker in 38-unit coordinates. Clip the waves without rotating
 // their clip items. Qt on the B8 exits when rendering rotated wave clips.
@@ -357,7 +366,7 @@ function glassLook() {
     '            width: glassWidest.implicitWidth',
     '            horizontalAlignment: Text.AlignRight',
     '            font.family: bar.family',
-    '            font.pixelSize: 28 * bar.s',
+    '            font.pixelSize: (bar.digits.length > 3 ? 23 : 28) * bar.s',
     '            font.weight: Font.DemiBold',
     '            color: bar.ink',
     '            x: glass.width - glass.pad - width',
@@ -382,13 +391,13 @@ var COMPOSITOR_BAR_QML = [
   '    property real s: width > 0 ? width / 1920 : 1',
   '    // LG\'s imagePath: its 4k and qhd pictures at exactly 2 and 4/3, the 1080p ones otherwise.',
   '    property string img: "file:///usr/lib/qml/WebOSCompositor/images/" + (Math.abs(s - 2) < 0.000001 ? "4k/" : Math.abs(s - 4 / 3) < 0.000001 ? "qhd/" : "")',
-  '    property int level: 0',
+  '    property real level: 0',
   '    // lg: LG\'s own pictures; lgdrawn: the same layout drawn; h and v: the pill, low on the screen and upright at the right edge;',
   '    // dial: a ring at the right edge; slim: a thin bar low on the screen; glass: a glass pill at the top.',
   '    property string mode: "lg"',
   '    property string digits: String(level)',
   '    property var digitWidths: [51, 39, 48, 49, 50, 48, 51, 45, 51, 51]',
-  '    property var iconMargins: [18, 81, 131, 171]',
+  '    property var iconMargins: [18, 81, 131, 171, 192]',
   '    property string family: "\\"LG Smart UI\\",\\"LG Smart UI Dingbat\\""',
   '    // LG\'s volume bar and mute icon (StarfishVolume, StarfishVolumeMute), set by the filter.',
   '    property Item volumeBar: null',
@@ -397,7 +406,7 @@ var COMPOSITOR_BAR_QML = [
   '    property string kind: "brightness"',
   '    // The external speaker\'s last level pushed (-1: none) and its style. LG\'s volume bar (not its',
   '    // view, which has no such property) is exterior while the sound goes out over ARC or optical.',
-  '    property int speakerLevel: -1',
+  '    property real speakerLevel: -1',
   '    property string speakerStyle: "lg"',
   '    property bool speakerMuted: false',
   '    // The volume shown is muted: the speaker is crossed, and the fill and number are fainter.',
@@ -440,7 +449,7 @@ var COMPOSITOR_BAR_QML = [
   '        kind = which === "volume" || which === "tv" ? "volume" : "brightness";',
   '        muted = isMuted === true;',
   '        full = typeof max === "number" && max > 0 ? max : 100;',
-  '        level = Math.max(0, Math.min(full, Math.round(value)));',
+  '        level = Math.max(0, Math.min(full, which === "volume" && value % 1 === 0.5 ? value : Math.round(value)));',
   '        if (which !== "tv") tvOwns = false;',
   '        fade.stop();',
   '        opacity = 1;',
@@ -653,7 +662,7 @@ var COMPOSITOR_BAR_QML = [
   '                model: bar.digits.length',
   '                Text {',
   '                    text: bar.digits.charAt(index)',
-  '                    width: bar.digitWidths[Number(text)] * bar.s',
+  '                    width: (text === "." ? 18 : bar.digitWidths[Number(text)]) * bar.s',
   '                    horizontalAlignment: Text.AlignHCenter',
   '                    font.family: bar.family',
   '                    font.pixelSize: 85 * bar.s',
@@ -727,7 +736,7 @@ var COMPOSITOR_BAR_QML = [
   '            width: widest.implicitWidth',
   '            horizontalAlignment: pill.horizontal ? Text.AlignRight : Text.AlignHCenter',
   '            font.family: bar.family',
-  '            font.pixelSize: 36 * bar.s',
+  '            font.pixelSize: (bar.digits.length > 3 ? 29 : 36) * bar.s',
   '            font.weight: Font.Medium',
   '            color: bar.ink',
   '            x: pill.horizontal ? pill.after : (pill.width - width) / 2',
@@ -763,7 +772,7 @@ var COMPOSITOR_BAR_QML = [
   '            anchors.centerIn: parent',
   '            text: bar.digits',
   '            font.family: bar.family',
-  '            font.pixelSize: 40 * bar.s',
+  '            font.pixelSize: (bar.digits.length > 3 ? 34 : 40) * bar.s',
   '            font.weight: Font.Medium',
   '            color: bar.ink',
   '        }',
@@ -818,7 +827,7 @@ var COMPOSITOR_BAR_QML = [
   '            width: slimWidest.implicitWidth',
   '            horizontalAlignment: Text.AlignRight',
   '            font.family: bar.family',
-  '            font.pixelSize: 26 * bar.s',
+  '            font.pixelSize: (bar.digits.length > 3 ? 21 : 26) * bar.s',
   '            font.weight: Font.Medium',
   '            color: bar.ink',
   '            x: slim.pad + slim.ico + slim.gap + slim.len + slim.gap',
@@ -873,6 +882,8 @@ function filterConfig() {
     '        glasshouseVolumeDim = value.volumeHdrDim !== false;',
     '        glasshouseBlueGrey = value.blueGrey === true;',
     '        glasshouseBlack = value.black === true;',
+    '        glasshouseNoticesOn = value.notices === true;',
+    '        try { glasshouseNotices(); } catch (e) { console.warn("glasshouse notices: " + e); }',
     '        if (!glasshouseSpeaker) glasshouseSpeakerClear();',
     '        else if (glasshouseSpeakerLast) glasshouseSpeakerApply(glasshouseSpeakerLast);',
     '        if (glasshouseOsd || glasshouseSpeakerLevel >= 0 || glasshouseVolumeStyle !== "lg") glasshouseVolumeSync(glasshouseCompositorBar());',
@@ -900,6 +911,51 @@ function filterInit() {
 
 function filterShow(inputBarId) {
   return [
+    'function glasshouseFind(item, name, depth) {',
+    '    if (!item || depth > 14) return null;',
+    '    if (item.objectName === name) return item;',
+    '    var kids = item.children || [];',
+    '    for (var i = 0; i < kids.length; i++) { var f = glasshouseFind(kids[i], name, depth + 1); if (f) return f; }',
+    '    return null;',
+    '}',
+    // LG's own values are kept on an item of the compositor's, as this copy of the filter is dropped whenever configd hands it a new chain.
+    'var glasshouseNoticesOn = false;',
+    'var glasshouseNoticeKeep = null;',
+    'function glasshouseNotices() {',
+    '    var host = typeof views !== "undefined" && views && views.starfishVolume ? views.starfishVolume.parent : null;',
+    '    if (!host || typeof Qt === "undefined" || typeof Qt.createQmlObject !== "function") return;',
+    '    if (!glasshouseNoticeKeep) {',
+    '        var kids = host.children || [], was = "";',
+    '        for (var i = kids.length - 1; i >= 0; i--) {',
+    '            if (kids[i] && kids[i].objectName === "glasshouseNotices") { was = kids[i].lg; kids[i].destroy(); }',
+    '        }',
+    '        if (!glasshouseNoticesOn && !was) return;',
+    '        glasshouseNoticeKeep = Qt.createQmlObject(' + JSON.stringify(NOTICE_KEEP_QML) + ', host, "glasshouseNotices");',
+    '        glasshouseNoticeKeep.lg = was;',
+    '        glasshouseNoticeKeep.again.connect(glasshouseNotices);',
+    '    }',
+    '    var keep = glasshouseNoticeKeep, top = host;',
+    '    while (top.parent) top = top.parent;',
+    '    var view = glasshouseFind(top, "toastView", 0), look = view && view.style && view.style.toast;',
+    // As the TV starts, LG's view may come after the filter.
+    '    if (!look) { if (glasshouseNoticesOn) keep.retry(); return; }',
+    '    var names = ' + JSON.stringify(NOTICE_VALUES) + ', lg = keep.lg ? JSON.parse(keep.lg) : null;',
+    '    if (!lg) {',
+    '        if (!glasshouseNoticesOn) return;',
+    '        lg = {};',
+    // A colour is kept as its text: the value itself would go on following the property.
+    '        names.forEach(function (n) { lg[n] = typeof look[n] === "number" ? look[n] : String(look[n]); });',
+    '        keep.lg = JSON.stringify(lg);',
+    '    }',
+    '    if (!glasshouseNoticesOn) return names.forEach(function (n) { look[n] = lg[n]; });',
+    '    var s = view.width / 1920;',
+    '    look.lightBackgroundColor = look.backgroundColor = glasshouseBlack ? "#000000" : glasshouseBlueGrey ? "#F01B242E" : "#F0222224";',
+    '    look.lightOpacity = look.opacity = 1;',
+    '    look.lightTextColor = look.textColor = "#ffffff";',
+    '    look.backgroundRadius = 26 * s;',
+    '    look.lightIconSize = 44 * s;',
+    '    look.lightIconLeftMargins = 22 * s;',
+    '}',
     'var glasshouseOsd = false;',
     'var glasshouseOsdStyle = "lg";',
     'var glasshouseOsdPress = 0;',
@@ -1012,7 +1068,7 @@ function filterShow(inputBarId) {
     'function glasshouseSpeakerApply(v) {',
     '    try {',
     '        if (!glasshouseSpeaker || v.level < 0) return glasshouseSpeakerClear();',
-    '        glasshouseSpeakerLevel = Math.min(100, Math.round(v.level));',
+    '        glasshouseSpeakerLevel = Math.min(100, v.level % 1 === 0.5 ? v.level : Math.round(v.level));',
     '        var bar = glasshouseCompositorBar();',
     '        if (!bar) return;',
     '        bar.speakerLevel = glasshouseSpeakerLevel;',

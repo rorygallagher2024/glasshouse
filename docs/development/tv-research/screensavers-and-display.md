@@ -47,6 +47,12 @@ does not send it. Whether the mode outlasts a reboot was not seen: Glasshouse
 sent it again 43 s after each of two boots, and the screen saver stayed up
 after both.
 
+webOS 9.2.2 does the same, with LG's screen saver still QML. A C3 went back to
+`Active` 0.5 to 0.9 s after Aerial started (#3068), and an OLED42C24LA 0.3 to
+0.4 s after a test screen saver looping a 1080p HEVC clip, twice in two starts.
+With `manual` sent at staging both starts on the C2 were still up after 12 s,
+and no pipeline of the screen saver's was left once the screen was woken.
+
 ## Broadcast HDR and preview metadata (G3, webOS 9.2.2)
 
 Read on 29 October 2026 from the office OLED55G36LA, during an existing
@@ -196,6 +202,25 @@ describes them as visible and active and keeps written values, yet green at
 +30 on all three changed nothing on screen with User Selection on; in ISF
 Expert the same adjustment did. A B8 (webOS 4.4.3) offers `dynamicColor` only
 `off` to `high`.
+
+### The two colour temperatures (B8, webOS 4.4.3; C2, webOS 9.2.2; CX, webOS 5)
+
+The `picture` category has `colorTemperature`, the slider (-50 to 50), and
+`whiteBalanceColorTemperature`, a list (`cool`, `medium`, `warm1`, `warm2`,
+`warm3`). Both TVs here report both keys, described as visible and active in
+every mode, so the flags do not say which one LG's menu shows.
+
+- **B8:** LG's Settings app hides the slider by picture mode, from a list in
+  its own code: `expert1`, `expert2`, `cinema`, `photo`, `hdrExternal`,
+  `hdrCinema`, `dolbyHdrCinema`, `dolbyHdrDarkAmazon`, `dolbyHdrCinemaBright`,
+  `technicolorHdrCinema`, `technicolor`, `hdrTechnicolor` and
+  `technicolorHdrTechnicolor`. The list is under White Balance in Expert
+  Controls, which these modes have instead of Advanced Controls. In Expert
+  (Dark Room) the slider read 0 while the list read `warm2`.
+- **C2:** its Settings app draws only the slider; nothing in it draws the list.
+- **CX:** LG's menu has the list in Game too (issue #3133, and a published CX
+  settings guide for SDR and HDR Game). Its other modes, Filmmaker included,
+  have not been checked, and neither has webOS 6 to 8.
 
 ### Picture mode Reset and LG's defaults (C2, webOS 9.2.2; B8, webOS 4.4.3)
 

@@ -83,6 +83,10 @@ routes['GET /api/home/catalogue'] = { body: { ok: true, layout: { wheelDirection
 var wheelDirection;
 G.catalogue(function (err, cat) { wheelDirection = cat.wheelDirection; });
 assert.strictEqual(wheelDirection, 'vertical');
+[true, false].forEach(function (is12) {
+  routes['GET /api/home/catalogue'].body.clockHour12 = is12;
+  G.catalogue(function (err, cat) { assert.strictEqual(cat.clockHour12, is12, 'the owner\'s clock format'); });
+});
 G.onWheel(function (step, direction) { steps.push([step, direction]); });
 stream.onmessage({ data: '1' });
 listeners.mousewheel({ wheelDelta: -120, preventDefault: function () {} });

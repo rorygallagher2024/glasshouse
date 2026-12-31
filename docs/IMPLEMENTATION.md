@@ -2194,7 +2194,11 @@ and a count from before Glasshouse started without a time. The driver's
 `GET /api/usb` (`server/lib/usbpower.js`) is the USB part of the same view: each
 socket with its power, whether USB power is for it (`chosen`), whether the TV
 is using it and its devices, and any device that is in none of them. It is
-read from `/sys/bus/usb/devices` at each request, without serial numbers.
+read from `/sys/bus/usb/devices` at each request, without serial numbers. With a
+drive in, `drives` adds those the TV's storage service lists, each with the TV's
+name for it and a hash of its id, which can hold a serial number. They are not
+matched to the sockets, as nothing seen in both lists is sure to be the same.
+`POST /api/usb/eject` with that `id` ejects one, as the Input bar's **Eject** does.
 
 ---
 
@@ -2683,19 +2687,25 @@ put back, unless the TV starts on Glasshouse IPTV (`startOnIptv`), for which it 
 held off all the same; Quick Start+ is read at server start and at each switch on or off,
 and an unreadable value, as just after a wake, changes nothing. A C4 (webOS
 10.3.1) started on its last input with auto launch on, so where nothing is
-held the hook and the wake path read LG's value instead, with the same checks. Where the owner chooses **Hide LG's Home while the TV
-starts** (`hideLgHomeAtStart` in `home.json`, off by default, since it outlives
-Glasshouse), LG's layout files in `/mnt/lg/cmn_data/manifest` hold an empty
-layout while Glasshouse Home has the place, which LG's Home reads when it
-starts 5 s into boot and draws as a black screen. A home.json without the key
-takes it as chosen where an earlier build left that layout. The files
-there before, LG's or the Home screen layout feature's, are kept in
-`/var/lib/tvweb/home-takeover-lg-layout` and put back, with LG's Home's
-checkpoints deleted so it starts fresh on them, before LG's Home gets its
-place back by any route or the option is switched off; `lib/homescreen-webos9.js`
-refuses to change the layout while the empty one is in place. With the option
-off, a layout that cannot be put back stays kept aside and the place is still
-taken. The Home key itself is answered
+held the hook and the wake path read LG's value instead, with the same checks. Where the owner chooses **Hide LG's Home**
+(`hideLgHome` in `home.json`, off by default), auto launch is held off with
+Quick Start+ on too, as such a TV still makes a cold start now and then, at
+which bootd would open LG's Home; the hook and the wake path open Glasshouse
+Home where the owner's value is on. What the TV starts on stays with
+`startOnHome` and `startOnIptv`. A held Home is then ignored, and `reopenView`
+closes and opens a view that does not answer, three times at most, where
+`recoverView` would give LG's Home the place. With Start on Glasshouse Home, the
+input's app (`lib/homeinput.js`) opens the TV's Home itself after two minutes
+without an answer from the server, for a TV where Glasshouse no longer runs.
+Releases up to 0.202.0 hid LG's Home at start by changing what it starts with:
+an empty layout in `/mnt/lg/cmn_data/manifest` on webOS 9, and a copy of
+Glasshouse Home's app in LG's system-app folder on webOS 11. Where one is
+found, `clearStartChanges` in `lib/home-takeover.js` puts LG's layout back from
+`/var/lib/tvweb/home-takeover-lg-layout`, with LG's Home's checkpoints deleted
+so it starts fresh on it, and versions the copy below LG's Home. The earlier
+`hideLgHomeAtStart` is read as `hideLgHome`, and a home.json with neither takes
+it as chosen where the empty layout is found. `lib/homescreen-webos9.js`
+refuses to change the layout while the empty one is in place. The Home key itself is answered
 earlier still, by the remote key filter (`lib/remotekeys.js`), which the
 compositor loads from configd before any startup hook: while
 `glasshouse.remoteKeys` carries `starting`, a Home press is kept from LG's
@@ -3005,7 +3015,7 @@ Custom QML screensavers are staged in `/var/lib/tvweb/screensaver` and bind-moun
 
 * **Homebrew apps' screen savers**: an installed app in `/media/developer/apps/usr/palm/applications` with `assets/screensaver-main.qml` (Custom Screensaver, both Aerial apps) or `assets/screensaver.qml` (Idlegif) is listed as `app-` and its app id, named after the app, its QML checked like an added one's. These apps bind-mount that file over LG's `qml/main.qml` themselves, which does nothing where LG's screen saver is Flutter (webOS 10 and later), and picking anything here unmounts it (#1067). Picked here, only the QML is staged: each loads its other files by their full path in its own folder or `/var/lib/webosbrew`. A marker naming one whose app has gone puts LG's back at the next restage, at start or after an app is removed from the Apps tab.
 
-* **Screen savers that play video**: where LG's screen saver is Flutter (webOS 10 and later), screenmanager ends a screen saver as soon as it sees full-screen video, within a second of an Aerial video starting on a G5 (webOS 11.2), unless the app is in its manual mode. Each staging, which includes the one at the server's start, sends `com.webos.service.screenmanager/setScreenSaverMode` for `com.webos.app.screensaver`: `manual` where a QML file of the screen saver imports `QtMultimedia`, `auto` otherwise and for LG's own. An app's other QML files are read for this, though only its main one is staged: not its `node_modules`, and no further than 1000 entries of its folder, which is the app's to fill (Aerial's 552 are listed in 13 ms on a G5). Every staging rather than once, as Aerial's own page for these TVs sends it at every start, its source saying that screenmanager keeps it in memory until it restarts. screenmanager may not be up when the server starts at boot, so `manual` is asked for up to six times, 10 seconds apart. A G3 (webOS 10.3) ended one tvpower started all the same, 2.4 to 2.6 s after the start, as its first clip reached the decoder, with `manual` set just before. So where LG's screen saver is Flutter, while a screen saver that plays video shows (a web one, or a QML one that plays video), the remote's keys are watched, and if tvpower leaves Screen Saver within 6 s with no key or pointer since it started, the app is launched again directly, as for a refused request: tvpower stays Active under it, so nothing ends it, and a key closes it.
+* **Screen savers that play video**: where LG's screen saver is Flutter (webOS 10 and later), screenmanager ends a screen saver as soon as it sees full-screen video, within a second of an Aerial video starting on a G5 (webOS 11.2), unless the app is in its manual mode. webOS 9 does it too, 0.5 to 0.9 s after Aerial started on a C3 (webOS 9.2.2), so it is handled the same way there. Each staging, which includes the one at the server's start, sends `com.webos.service.screenmanager/setScreenSaverMode` for `com.webos.app.screensaver`: `manual` where a QML file of the screen saver imports `QtMultimedia`, `auto` otherwise and for LG's own. An app's other QML files are read for this, though only its main one is staged: not its `node_modules`, and no further than 1000 entries of its folder, which is the app's to fill (Aerial's 552 are listed in 13 ms on a G5). Every staging rather than once, as Aerial's own page for these TVs sends it at every start, its source saying that screenmanager keeps it in memory until it restarts. screenmanager may not be up when the server starts at boot, so `manual` is asked for up to six times, 10 seconds apart. A G3 (webOS 10.3) ended one tvpower started all the same, 2.4 to 2.6 s after the start, as its first clip reached the decoder, with `manual` set just before. So where LG's screen saver is Flutter, while a screen saver that plays video shows (a web one, or a QML one that plays video), the remote's keys are watched, and if tvpower leaves Screen Saver within 6 s with no key or pointer since it started, the app is launched again directly, as for a refused request: tvpower stays Active under it, so nothing ends it, and a key closes it.
 
 * **Now playing card**: `lib/nowplaying.js` keeps the Screensaver tab's settings (`/var/lib/tvweb/nowplaying.json`: on, the media players, seconds). While it is on with a player picked, staging puts `assets/nowplaying/GlasshouseNowPlaying.qml` beside the saver's `main.qml` and the card as the last child of its root, above the brightness layer (`withNowPlaying` in `lib/screensavers.js`), or `assets/nowplaying/nowplaying-web.js` before a web saver's `</body>`; switching it on or off stages the screen saver again. The card asks `GET /api/nowplaying` every 2.5 s, which reads the players through `lib/haentity` (its socket keeps them current) and calls a song news only when a player's title and artist change between two polls; polls more than 20 s apart start over, so a song already playing as the screen saver starts is learnt, not shown. A new song must stay playing for 2 s (the next poll) before it is news, and is held back again whenever the player reports a new `media_position_updated_at` with `media_position` no further on: a Sonos speaker says `playing` at position 0 while Spotify Connect hands a song over, before anything plays. The answer gives the position counted on to the moment it is sent, not to when the song was announced. The same song from another player within 15 s is not news again (a Sonos group). The cover is fetched once, through Home Assistant's `/api/media_player_proxy/<entity>` with the token, held for that song and served at `/api/nowplaying/cover`; the answer waits up to 4 s for it so the card fades in whole. A player that is paused, plays the TV's own sound (`source: TV`) or has no title shows nothing.
 * **Cold Boot vs Quick Start+**: On Quick Start+ suspend-to-RAM, active bind-mounts persist in memory. On a cold boot (such as after the 4-hour OLED Pixel Cleaning cycle or extended standby on webOS 9 and 10), `/var/lib/webosbrew/init.d/50-tvweb` re-applies the bind-mount if `/var/lib/tvweb/screensaver/.tvweb-screensaver` is present.
