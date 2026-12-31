@@ -864,6 +864,19 @@ with QMS on. `QMSMode[1]` and the QMS target followed each step; the video code
   ports, whose `PHY Lock` is 0.
 - How it behaves with VRR on, and whether webOS 5 writes it, is not known.
 
+## Volume and loading rings on smaller panels
+
+On a 32LQ630BPSA (webOS 7, 1366×768, [#2895](https://github.com/rorygallagher2024/glasshouse/issues/2895)),
+the volume pill's outline, dial and spinner drawn with Qt Quick Canvas were
+offset from the native items behind them. Restoring the web app size fixed
+Quick Settings and Glasshouse Bar. It left these compositor items offset.
+
+In a standalone Qt Quick preview on an OLED65B8SLC (webOS 4.4.3), rotating
+the speaker's clipped wave items 45 degrees around their bottom left corner
+terminated `qml-runner` with signal 11. Keep those clips axis-aligned.
+The OLED42C24LA (webOS 9.2.2) drew both versions. A preview sized to
+1366×768 on these TVs checks geometry but still uses their own pixel ratio.
+
 ## The size a TV draws web apps at (49LH630V, webOS 3.0; 55EG910V, webOS 2.2.3)
 
 - LG gives web apps a 1280x720 surface on Full HD models and 1920x1080 on 4K ones

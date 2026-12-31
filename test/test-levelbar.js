@@ -437,7 +437,7 @@ step('over ARC the bar takes the place of LG\'s volume bar, and gives way to it 
   assert.ok(/onOpening: bar\.giveWay\(false\); onOpened: bar\.giveWay\(true\)/.test(qml), 'LG\'s mute icon still makes it give way');
   assert.ok(/source: bar\.img \+ "ic_speaker\.png"; visible: bar\.kind === "volume" && !bar\.muted && status === Image\.Ready/.test(qml), 'a volume shows LG\'s speaker where it loads');
   assert.ok(/visible: bar\.kind === "volume" && \(bar\.muted \|\| speakerImage\.status !== Image\.Ready\)/.test(qml), 'and a drawn one where it does not, or while muted');
-  assert.strictEqual((qml.match(/Canvas \{/g) || []).length, 7, 'the pill, slim bar and glass pill draw their speaker, the dial its ring and, muted, a speaker, and the glass pill its rim');
+  assert.ok(!/Canvas\s*\{/.test(qml), 'all speaker icons, the glass rim and the dial stay in Qt Quick coordinates');
   assert.ok(!/\bcomponent \w+:/.test(qml), 'no inline component, which needs Qt 5.15');
   done();
 });
@@ -484,11 +484,23 @@ step('the glass pill sits at the top, without blur, and leaves LG\'s bar to clos
   done();
 });
 
-step('compositor canvases clear with clearRect rather than reset, keeping Qt scale transforms on non-1080p panels', function (done) {
-  assert.ok(!/\.reset\(\)/.test(levelBar.COMPOSITOR_BAR_QML), 'levelbar Canvas onPaint avoids c.reset()');
+step('the dial tracks the volume in two halves at each display size', function (done) {
+  var qml = levelBar.COMPOSITOR_BAR_QML;
+  var dial = qml.split('id: ring')[1].split('Text {')[0];
+  var sweep = new Function('ring', 'rotation', 'return ' + /property real sweep: (.*)/.exec(dial)[1]);
+  var size = new Function('bar', 'return ' + /width: ([^;]+); height: width/.exec(dial)[1]);
+  assert.ok(/property real progress: bar\.fill/.test(dial));
+  [1280, 1366, 1920].forEach(function (width) {
+    var s = width / 1920;
+    var diameter = size({ s: s });
+    assert.strictEqual(diameter % 2, 0, 'aligned seam');
+    assert.ok(Math.abs(diameter - 116 * s) <= 1, 'diameter scales with the face');
+  });
+  [0, 0.25, 0.5, 0.75, 1].forEach(function (progress) {
+    var ring = { progress: progress };
+    assert.strictEqual(Math.max(0, sweep(ring, 0)) + Math.max(0, sweep(ring, 180)), 360 * progress);
+  });
   assert.ok(!/\.reset\(\)/.test(voiceCard.CARD_QML), 'voicecard Canvas onPaint avoids c.reset()');
-  var dial = levelBar.COMPOSITOR_BAR_QML.split('id: dialRing')[1].split('Text {')[0];
-  assert.ok(/c\.clearRect\(0, 0, width, height\);\s*\n\s*c\.globalAlpha = 1;/.test(dial), 'dialRing clears and restores full alpha before the background ring');
   done();
 });
 
