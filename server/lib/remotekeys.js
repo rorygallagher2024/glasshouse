@@ -663,6 +663,7 @@ var cecLogFn = function () { return true; };
 var sonosPairedFn = function () { return false; };
 // Whether the Linux CEC monitor works, which reads the level where there is neither (lib/cecdevice).
 var cecMonitorFn = function () { return false; };
+var haVolumeAvailableFn = function () { return false; };
 var haVoiceChangedFn = function (on) { return on; }; // told whether a key is set to Home Assistant voice, after each save
 // Installs or removes the input bar's app, (action, cb) as tvweb.js's tvApp;
 // null where this server cannot.
@@ -795,6 +796,7 @@ function init(opts) {
   cecLogFn = typeof opts.cecLog === 'function' ? opts.cecLog : function () { return true; };
   sonosPairedFn = typeof opts.sonosPaired === 'function' ? opts.sonosPaired : function () { return false; };
   cecMonitorFn = typeof opts.cecMonitor === 'function' ? opts.cecMonitor : function () { return false; };
+  haVolumeAvailableFn = typeof opts.haVolumeAvailable === 'function' ? opts.haVolumeAvailable : function () { return false; };
   haVoiceChangedFn = typeof opts.haVoiceChanged === 'function' ? opts.haVoiceChanged : function (on) { return on; };
   starfishVolume = opts.starfishVolume || STARFISH_VOLUME;
   starfishVolumeFound = null;
@@ -1356,6 +1358,16 @@ function readStoredSpeakerBar() {
   }
 }
 
+function readStoredSpeakerVolumeEntity() {
+  try {
+    var j = JSON.parse(fs.readFileSync(mapFile(), 'utf8'));
+    return j && typeof j.speakerVolumeEntity === 'string' &&
+      /^media_player\.[a-z0-9_]+$/.test(j.speakerVolumeEntity) ? j.speakerVolumeEntity : '';
+  } catch (e) {
+    return '';
+  }
+}
+
 /*
  * Where the filter's bar can draw a sound system's level and there is a source
  * for it. A webOS 4 TV can have a Sonos paired or a CEC adapter to monitor, but
@@ -1363,7 +1375,8 @@ function readStoredSpeakerBar() {
  * so that is checked for.
  */
 function speakerBarOffered() {
-  return barAvailable() && (cecLogFn() || ((sonosPairedFn() || cecMonitorFn()) && volumeViewFound()));
+  return barAvailable() && (cecLogFn() ||
+    ((sonosPairedFn() || cecMonitorFn() || haVolumeAvailableFn()) && volumeViewFound()));
 }
 
 // On, and where the filter's bar can draw it (the filter in the compositor, not webOS 11's native filters).
@@ -1374,7 +1387,8 @@ function speakerBarOn() {
 // Where webOS 11's native filters leave that bar nowhere to be drawn, the
 // bar's app draws the level in an overlay instead (lib/volumeoverlay.js).
 function speakerOverlayOffered() {
-  return nativeFilters === true && !!barAppFn && (cecLogFn() || sonosPairedFn() || cecMonitorFn());
+  return nativeFilters === true && !!barAppFn && (cecLogFn() || sonosPairedFn() || cecMonitorFn() ||
+    haVolumeAvailableFn());
 }
 
 function speakerOverlayOn() {
@@ -1405,7 +1419,8 @@ function readStoredVolume() {
     return {
       style: j && (j.volumeStyle === 'dial' || j.volumeStyle === 'slim' || j.volumeStyle === 'glass') ? j.volumeStyle : '',
       overlayStyle: j && OVERLAY_STYLES.indexOf(j.overlayStyle) !== -1 ? j.overlayStyle : '',
-      hdrDim: !(j && j.volumeHdrDim === false)
+      hdrDim: !(j && j.volumeHdrDim === false),
+      speakerDecimals: !!(j && j.speakerVolumeDecimals === true)
     };
   } catch (e) {
     return { style: '', overlayStyle: '', hdrDim: true };
@@ -1526,8 +1541,10 @@ function setSpeakerVolume(level, cb, muted, quiet) {
   if (speakerOverlayOn() && quiet) return (cb || function () {})({ ok: false });
   if (speakerOverlayOn()) return speakerOverlayFn(level, cb || function () {});
   if (!speakerBarOn()) return (cb || function () {})({ ok: false });
-  levelBar.setSpeakerVolume(level, cb, muted, quiet);
+  levelBar.setSpeakerVolume(level, cb, muted, quiet, readStoredVolume().speakerDecimals);
 }
+
+function speakerVolumeDecimals() { return readStoredVolume().speakerDecimals; }
 
 // What the bar's app is launched with to show a Brightness key's level.
 function brightnessParams(level) {
@@ -1572,6 +1589,24 @@ function setSpeakerVolumeBar(on, cb) {
   });
 }
 
+function setSpeakerVolumeEntity(entity, cb) {
+  if (typeof entity !== 'string') {
+    return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerVolumeEntity', 'Use a media_player entity ID, such as media_player.denon') });
+  }
+  entity = entity.trim();
+  if (entity && !/^media_player\.[a-z0-9_]+$/.test(entity)) {
+    return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerVolumeEntity', 'Use a media_player entity ID, such as media_player.denon') });
+  }
+  try {
+    writeMap(readMap(), readHome(), readStarting(), undefined, undefined, undefined, undefined,
+      undefined, undefined, undefined, undefined, entity);
+  } catch (e) {
+    return cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
+  }
+  speakerBarChangedFn(speakerBarWanted());
+  cb({ ok: true });
+}
+
 // Reapply a stored choice when the log, monitor or paired receiver changes.
 function soundSystemChanged() {
   if (!lunaFn || !readStoredSpeakerBar()) return;
@@ -1594,7 +1629,7 @@ function setOverlayStyle(value, cb) {
   var cur = readStoredVolume();
   try {
     writeMap(readMap(), readHome(), readStarting(), undefined, undefined, undefined, undefined,
-      { style: cur.style, overlayStyle: value === 'vertical' ? '' : value, hdrDim: cur.hdrDim });
+      { style: cur.style, overlayStyle: value === 'vertical' ? '' : value, hdrDim: cur.hdrDim, speakerDecimals: cur.speakerDecimals });
     cb({ ok: true });
   } catch (e) {
     cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
@@ -1611,7 +1646,7 @@ function setVolumeStyle(value, cb) {
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
   if (value !== 'lg' && !volumeStyleOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noVolumeStyle', 'This TV cannot show it') });
   var cur = readStoredVolume();
-  saveVolume({ style: value === 'lg' ? '' : value, overlayStyle: cur.overlayStyle, hdrDim: cur.hdrDim }, cb);
+  saveVolume({ style: value === 'lg' ? '' : value, overlayStyle: cur.overlayStyle, hdrDim: cur.hdrDim, speakerDecimals: cur.speakerDecimals }, cb);
 }
 
 // Whether Glasshouse's volume looks are dimmed in HDR. cb({ ok, error }).
@@ -1619,7 +1654,13 @@ function setVolumeHdrDim(on, cb) {
   if (typeof on !== 'boolean') return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBar', 'On or off expected') });
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
   var cur = readStoredVolume();
-  saveVolume({ style: cur.style, overlayStyle: cur.overlayStyle, hdrDim: on }, cb);
+  saveVolume({ style: cur.style, overlayStyle: cur.overlayStyle, hdrDim: on, speakerDecimals: cur.speakerDecimals }, cb);
+}
+
+function setSpeakerVolumeDecimals(on, cb) {
+  if (typeof on !== 'boolean') return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBar', 'On or off expected') });
+  var cur = readStoredVolume();
+  saveVolume({ style: cur.style, overlayStyle: cur.overlayStyle, hdrDim: cur.hdrDim, speakerDecimals: on }, cb);
 }
 
 function saveVolume(volume, cb) {
@@ -1650,7 +1691,7 @@ function readRemoteSelection() {
 }
 
 // step, style, selection, speakerBar, volume ({ style, hdrDim }) and counter are kept as they were in the file unless one is given ('' for the default step or style).
-function writeMap(map, home, starting, step, style, selection, speakerBar, volume, counter, holds, numberPad) {
+function writeMap(map, home, starting, step, style, selection, speakerBar, volume, counter, holds, numberPad, speakerVolumeEntity) {
   if (numberPad === undefined) numberPad = numberPadOn();
   holds = fittingHolds(holds || readHolds(), map, nativeFilterAvailable());
   levelBar.forgetStyle();
@@ -1658,9 +1699,10 @@ function writeMap(map, home, starting, step, style, selection, speakerBar, volum
   if (style === undefined) style = readStoredBarStyle();
   if (selection === undefined) selection = readRemoteSelection();
   if (speakerBar === undefined) speakerBar = readStoredSpeakerBar();
+  if (speakerVolumeEntity === undefined) speakerVolumeEntity = readStoredSpeakerVolumeEntity();
   if (volume === undefined) volume = readStoredVolume();
   if (counter === undefined) counter = readStoredCounter();
-  if (!numberPad && !Object.keys(map).length && !Object.keys(holds).length && !home && !starting && !step && !style && selection.mode === 'auto' && !speakerBar &&
+  if (!numberPad && !Object.keys(map).length && !Object.keys(holds).length && !home && !starting && !step && !style && selection.mode === 'auto' && !speakerBar && !speakerVolumeEntity &&
       !volume.style && !volume.overlayStyle && volume.hdrDim && !counter) {
     try { fs.unlinkSync(mapFile()); } catch (e) { if (e.code !== 'ENOENT') throw e; }
     appSwitcher.configure([]);
@@ -1675,9 +1717,11 @@ function writeMap(map, home, starting, step, style, selection, speakerBar, volum
   if (style) j.brightnessBarStyle = style;
   if (selection.mode !== 'auto') j.remotes = selection;
   if (speakerBar) j.speakerVolumeBar = true;
+  if (speakerVolumeEntity) j.speakerVolumeEntity = speakerVolumeEntity;
   if (volume.style) j.volumeStyle = volume.style;
   if (volume.overlayStyle) j.overlayStyle = volume.overlayStyle;
   if (!volume.hdrDim) j.volumeHdrDim = false;
+  if (volume.speakerDecimals) j.speakerVolumeDecimals = true;
   if (counter) j.frameCounter = counter;
   writeJsonAtomic(mapFile(), j);
   appSwitcher.configure(idsInUse());
@@ -5034,6 +5078,8 @@ function getVolumeSettings(cb) {
       ok: true,
       // The receiver's volume as the volume bar: offered where the same bar can draw it.
       speakerVolumeBar: readStoredSpeakerBar(),
+      speakerVolumeEntity: readStoredSpeakerVolumeEntity(),
+      haVolumeAvailable: haVolumeAvailableFn(),
       speakerBarOffered: !!keys && (native ? speakerOverlayOffered() : speakerBarOffered()),
       // Drawn in an overlay of its own (webOS 11) rather than in the TV's volume bar.
       speakerBarOverlay: native && speakerOverlayOffered(),
@@ -5042,6 +5088,7 @@ function getVolumeSettings(cb) {
       // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for.
       volumeStyle: volumeStyle(),
       volumeHdrDim: readStoredVolume().hdrDim,
+      speakerVolumeDecimals: readStoredVolume().speakerDecimals,
       volumeStyleOffered: !!keys && !native && volumeStyleOffered(),
       // Set through /api/control.
       muteDim: muteDimOn()
@@ -5990,6 +6037,8 @@ module.exports = {
   homeAdjustLast: homeAdjustLast,
   setBrightnessBarStyle: setBrightnessBarStyle,
   setSpeakerVolumeBar: setSpeakerVolumeBar,
+  setSpeakerVolumeEntity: setSpeakerVolumeEntity,
+  speakerVolumeEntity: readStoredSpeakerVolumeEntity,
   soundSystemChanged: soundSystemChanged,
   setVolumeStyle: setVolumeStyle,
   speakerOverlayStyle: speakerOverlayStyle,
@@ -6000,6 +6049,7 @@ module.exports = {
   keyAction: keyAction,
   HA_VOICE: HA_VOICE,
   setVolumeHdrDim: setVolumeHdrDim,
+  setSpeakerVolumeDecimals: setSpeakerVolumeDecimals,
   getFrameCounter: getFrameCounter,
   setFrameCounter: setFrameCounter,
   volumeDisplayOn: volumeDisplayOn,
@@ -6013,6 +6063,7 @@ module.exports = {
   nativeFiltersKnown: function () { return nativeFilters !== null; },
   getBrightness: levelBar.getBrightness,
   setSpeakerVolume: setSpeakerVolume,
+  speakerVolumeDecimals: speakerVolumeDecimals,
   brightnessFromFilter: brightnessFromFilter,
   brightnessHoldFromFilter: brightnessHoldFromFilter,
   setRemoteSelection: setRemoteSelection,

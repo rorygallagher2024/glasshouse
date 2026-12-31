@@ -54,7 +54,10 @@ var devtools = require('./lib/devtools');
 var oled = require('./lib/oled');
 var screensavers = require('./lib/screensavers');
 var audioLevels = require('./lib/audiolevels');
+/** @type {typeof import('./lib/haentity')} */
 var haEntity = require('./lib/haentity');
+/** @type {typeof import('./lib/havolume')} */
+var haVolume = require('./lib/havolume');
 var idlesaver = require('./lib/idlesaver');
 var nosignal = require('./lib/nosignal');
 var appsModule = require('./lib/apps');
@@ -852,7 +855,7 @@ screenshots.init({
 });
 cecDevice.init({ changed: function () { remoteKeys.soundSystemChanged(); } });
 function onWebos2() { return /^2\./.test(String(telemetry.detectWebosVersion() || '')); }
-remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativeKeyFilter === true; }, cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, sonosPaired: function () { return !!pairedSonos(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
+remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativeKeyFilter === true; }, cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, sonosPaired: function () { return !!pairedSonos(); }, haVolumeAvailable: function () { return haEntity.configured(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   // Whether the picture is HDR, for Glasshouse's volume looks to be dimmed.
   readPicture: telemetry.getPictureEngineInfo,
   // The Appearance tab's colour, for the volume and Brightness displays.
@@ -958,22 +961,23 @@ var relayTakesVolume = parseInt(String(telemetry.detectWebosVersion() || ''), 10
 var sonosEvents = require('./lib/sonosevents');
 sonosEvents.init({ config: CONFIG });
 sonosVolume.init({ sonos: require('./lib/sonos'), subscription: lunaTransport.Subscription, target: pairedSonos, events: sonosEvents });
-speakerBar.init({ device: cecDevice, cecVolume: cecVolume, sonosVolume: sonosVolume, subscription: lunaTransport.Subscription,
-  setLevel: function (level, muted, quiet, sonos) {
+haVolume.init({ haEntity: haEntity, entity: remoteKeys.speakerVolumeEntity });
+speakerBar.init({ device: cecDevice, cecVolume: cecVolume, sonosVolume: sonosVolume, haVolume: haVolume, subscription: lunaTransport.Subscription,
+  setLevel: function (level, muted, quiet, sonos, homeAssistant) {
     remoteKeys.setSpeakerVolume(level, null, muted, quiet);
     homerelay.wantVolume(relayTakesVolume && speakerBar.sonosActive());
     // Home Assistant shows a Sonos's level, or the TV's again.
-    if (sonos || level < 0) tvChanged({ group: 'audio' });
+    if (sonos || homeAssistant || level < 0) tvChanged({ group: 'audio' });
   },
   enabled: remoteKeys.speakerBarWanted,
   following: function (on) {
     volumeOverlay.following(on && remoteKeys.speakerOverlayOn());
     homerelay.wantVolume(relayTakesVolume && on && speakerBar.sonosActive());
   },
-  muted: function (level, sonos) {
-    if (sonos) tvChanged({ group: 'audio' });
+  muted: function (level, sonos, homeAssistant) {
+    if (sonos || homeAssistant) tvChanged({ group: 'audio' });
     if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true);
-    else if (sonos) remoteKeys.setSpeakerVolume(level, null, true);
+    else if (sonos || homeAssistant) remoteKeys.setSpeakerVolume(level, null, true);
   },
   muteKey: function (level, muted) { if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, muted); },
   lost: volumeOverlay.lost,
@@ -1157,6 +1161,7 @@ clockFormat.init({ language: CONFIG.tvLanguage, luna: luna, onChange: function (
 // config.json, and the saver only ever sees this server's address.
 haEntity.init({ config: CONFIG, stateDir: __dirname,
   tvMqttId: function () { return (remoteKeys.haVoiceOn() || haVoice.micOn()) && CONFIG.mqtt && CONFIG.mqtt.enabled ? CONFIG.device && CONFIG.device.id : ''; } });
+speakerBar.refresh();
 haVoice.init({ luna: luna, subscription: lunaTransport.Subscription, ha: haEntity, remoteKeys: remoteKeys, stateDir: __dirname, ask: askQuestion,
   tvSpeaker: tvSpeaker,
   // webOS 11, with no JS key filter: the microphone button from the remote's

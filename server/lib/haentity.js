@@ -70,6 +70,7 @@ var lastReadAt = 0;
  */
 var watchedAt = {};
 var cache = {};
+var stateListeners = {};
 var wsBackoffMs = WS_BACKOFF_MS;
 var ws = null;
 var wsAttempt = null;
@@ -129,6 +130,7 @@ function init(opts) {
   lastReadAt = 0;
   watchedAt = {};
   cache = {};
+  stateListeners = {};
   wsBackoffMs = typeof opts.wsBackoffMs === 'number' ? opts.wsBackoffMs : WS_BACKOFF_MS;
   tvMqttId = opts.tvMqttId || null;
   wsStop();
@@ -847,6 +849,30 @@ function cacheIsLive(entityId) {
   return cfg.updateMode === 'websocket' && wsAuthed && wsSubscribed[entityId] === true;
 }
 
+function stateSignature(result) {
+  if (!result || !result.ok) return 'error:' + ((result && result.error) || 'unknown');
+  return JSON.stringify([result.state, result.attributes || {}, result.updated || '', result.changed || '']);
+}
+
+function notifyStateListener(entityId, watcher, result) {
+  var signature = stateSignature(result);
+  if (watcher.signature === signature) return;
+  watcher.signature = signature;
+  try {
+    watcher.onState(result);
+  } catch (e) {
+    console.error('haentity: state listener for ' + entityId + ' failed: ' + e.message);
+  }
+}
+
+function notifyState(entityId, result) {
+  var listeners = stateListeners[entityId];
+  if (!listeners) return;
+  listeners.slice().forEach(function (watcher) {
+    notifyStateListener(entityId, watcher, result);
+  });
+}
+
 /*
  * Fetches entityId from Home Assistant directly, bypassing the cache, and
  * caches a successful answer. Shared by read()'s cache miss and the seed
@@ -858,6 +884,7 @@ function fetchAndCache(entityId, cb) {
       if (!/^no entity /.test(r.error || '')) {
         lastStatus = { ok: false, message: '', error: r.error || 'Error', checkedAt: Date.now() };
       }
+      notifyState(entityId, r);
       return cb(r);
     }
     lastStatus = { ok: true, message: lastStatus.message || 'Connected to Home Assistant', error: '', checkedAt: Date.now() };
@@ -878,6 +905,7 @@ function fetchAndCache(entityId, cb) {
     var held = cache[entityId];
     if (held && held.updated && entity.updated && held.updated > entity.updated) return cb(fromCache(entityId));
     cache[entityId] = { state: entity.state, attributes: entity.attributes, updated: entity.updated, changed: entity.changed };
+    notifyState(entityId, entity);
     cb(entity);
   });
 }
@@ -904,11 +932,40 @@ function read(entityId, cb) {
     var hit = fromCache(entityId);
     if (hit) {
       lastReadAt = Date.now();
+      notifyState(entityId, hit);
       return cb(hit);
     }
   }
   if (!known || (wsAuthed && !wsSubscribed[entityId])) wsScheduleResubscribe();
   fetchAndCache(entityId, cb);
+}
+
+/*
+ * Watches one entity's state and attributes. The initial read and later
+ * WebSocket pushes use the same callback; read() keeps the watch current when
+ * the WebSocket is unavailable or polling mode is selected.
+ */
+function watchState(entityId, onState) {
+  var id = String(entityId || '');
+  if (typeof onState !== 'function') throw new TypeError('a state listener is required');
+  if (!/^[a-z0-9_]+\.[a-z0-9_]+$/.test(id)) {
+    onState({ ok: false, error: 'not an entity id' });
+    return function () {};
+  }
+  var watcher = { onState: onState, signature: null };
+  if (!stateListeners[id]) stateListeners[id] = [];
+  stateListeners[id].push(watcher);
+  watchedAt[id] = Date.now();
+  read(id, function (result) {
+    notifyStateListener(id, watcher, result);
+  });
+  return function () {
+    var listeners = stateListeners[id];
+    if (!listeners) return;
+    var index = listeners.indexOf(watcher);
+    if (index !== -1) listeners.splice(index, 1);
+    if (!listeners.length) delete stateListeners[id];
+  };
 }
 
 function update(ha) {
@@ -935,6 +992,7 @@ function forgetStaleWatches() {
   var cutoff = Date.now() - WATCH_TTL_MS;
   var dropped = false;
   for (var id in watchedAt) {
+    if (stateListeners[id] && stateListeners[id].length) continue;
     if (watchedAt[id] < cutoff) {
       delete watchedAt[id];
       delete cache[id];
@@ -1213,13 +1271,26 @@ function wsHandleEvent(message) {
     newState = ev.data.new_state;
   }
   if (typeof entityId !== 'string' || !Object.prototype.hasOwnProperty.call(watchedAt, entityId)) return;
-  if (!newState || typeof newState.state !== 'string') { delete cache[entityId]; return; }
-  cache[entityId] = {
+  if (!newState || typeof newState.state !== 'string') {
+    delete cache[entityId];
+    notifyState(entityId, { ok: false, error: 'Home Assistant returned no state for ' + entityId });
+    return;
+  }
+  var result = {
+    ok: true,
+    entity: entityId,
     state: newState.state,
     attributes: newState.attributes && typeof newState.attributes === 'object' ? newState.attributes : {},
     updated: typeof newState.last_updated === 'string' ? newState.last_updated : '',
     changed: typeof newState.last_changed === 'string' ? newState.last_changed : ''
   };
+  cache[entityId] = {
+    state: newState.state,
+    attributes: result.attributes,
+    updated: result.updated,
+    changed: result.changed
+  };
+  notifyState(entityId, result);
 }
 
 function wsConnect() {
@@ -1706,6 +1777,7 @@ module.exports = {
   WsFrameReader: WsFrameReader,
   init: init,
   read: read,
+  watchState: watchState,
   history: history,
   statistics: statistics,
   readMany: readMany,

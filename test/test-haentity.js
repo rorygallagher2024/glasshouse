@@ -264,6 +264,10 @@ function testWebSocket(done) {
     // Behind a proxy at /ha: REST and the socket both keep the path.
     var base = 'http://127.0.0.1:' + httpServer.address().port + '/ha';
     haEntity.init({ config: { homeAssistant: { url: base, token: 'tok' } }, wsBackoffMs: 20 });
+    var observedStates = [];
+    var unwatch = haEntity.watchState('light.pushed', function (result) {
+      if (result.ok) observedStates.push(result.state);
+    });
 
     // Before the socket has authenticated, read() falls back to a direct request.
     haEntity.read('light.pushed', function (r1) {
@@ -274,6 +278,7 @@ function testWebSocket(done) {
         assert.deepEqual(upgradePaths, ['/ha/api/websocket'], 'the socket keeps the URL\'s path');
         assert.deepEqual(lastSub().ids, ['light.pushed'], 'only the watched entity is subscribed to');
         assert.strictEqual(lastSub().platform, 'state');
+        assert.ok(observedStates.indexOf('on') !== -1, 'watchState reports the initial state');
         console.log('  ✓ the socket is on by default, at the URL\'s path, subscribed to the watched entities only');
         waitFor(function () { return pendingPing !== null; }, function () {
         // Held 40 ms, far longer than the local seed read, so a response
@@ -284,9 +289,11 @@ function testWebSocket(done) {
         var beforeEvent = restHits;
         pushEvent('light.pushed', 'off');
         (function checkPushed() {
+          if (observedStates.indexOf('off') === -1) return setTimeout(checkPushed, 5);
           haEntity.read('light.pushed', function (r2) {
             if (r2.state !== 'off') return setTimeout(checkPushed, 5);
             assert.strictEqual(restHits, beforeEvent, 'the pushed state came from the socket, not a fresh request');
+            assert.ok(observedStates.indexOf('off') !== -1, 'watchState reports pushed updates');
             console.log('  ✓ a pushed change is served without a fresh request');
 
             // A second entity: subscribed to with the first, the old subscription dropped after.
@@ -312,6 +319,7 @@ function testWebSocket(done) {
                           assert.strictEqual(r5.state, 'on', 'the state from before the drop is not served after it');
                           console.log('  ✓ a dropped socket reconnects, with REST answering meanwhile and nothing cached before it trusted after');
                           assert.ok(restHits >= afterReconnect);
+                          unwatch();
                           haEntity.init({ config: {} });
                           // close() would wait on the server's side of the socket
                           // init() just dropped, which need not end before the

@@ -235,7 +235,10 @@ step('the QML draws the four looks and waits for every one of LG\'s pictures', f
   });
   assert.ok(/property bool nativeLook: ready && volumeBar !== null/.test(qml), 'LG\'s pictures need LG\'s volume bar too');
   assert.ok(/style === "horizontal" \? "h" : style === "vertical" \? "v" : style === "dial" \? "dial" : style === "slim" \? "slim" : style === "glass" \? "glass" : \(nativeLook \? "lg" : "lgdrawn"\)/.test(qml), 'the look is chosen by the style and by what loaded');
-  assert.ok(/function show\(value, style, which, max, isMuted\)/.test(qml));
+  assert.ok(/function show\(value, style, which, max, isMuted, isPrecise\)/.test(qml));
+  assert.ok(qml.indexOf('anchors.rightMargin: bar.iconMargins[bar.digits.length] * bar.s') !== -1 &&
+    qml.indexOf('bar.speakerOwns && bar.speakerPrecise ? 0.75 : 1') !== -1,
+    'the LG look keeps its original position and scales decimal text down only when precision is enabled');
   assert.ok(/function giveWay\(done\)[\s\S]*?hold\.restart\(\)/.test(qml), 'giveWay keeps hold as a backstop if opened never arrives');
   assert.ok(!/\n\s*Image \{[^}]*visible: bar\.mode === "lgdrawn"/.test(qml), 'the drawn look uses no picture');
   done();
@@ -428,7 +431,7 @@ step('over ARC the bar takes the place of LG\'s volume bar, and gives way to it 
   assert.ok(/onOpening: \{ bar\.lgOpen = true; bar\.lgVolume\(false\); \} onOpened: bar\.lgVolume\(true\)/.test(qml), 'LG\'s volume bar goes through lgVolume');
   assert.ok(/onClosed: \{ bar\.lgOpen = false; bar\.hideLg\(false\); bar\.endTv\(\); \}/.test(qml), 'LG\'s bar gets its content back as it closes, and the TV\'s own volume look goes with it');
   var flat = qml.replace(/\n/g, ' ');
-  assert.ok(/if \(!done\) \{ hideLg\(true\); show\(speakerLevel, speakerStyle, "volume", 100, speakerMuted\); \}/.test(flat), 'as LG\'s opens, its content is hidden and this one drawn');
+  assert.ok(/if \(!done\) \{ hideLg\(true\); show\(speakerLevel, speakerStyle, "volume", 100, speakerMuted, speakerPrecise\); \}/.test(flat), 'as LG\'s opens, its content is hidden and this one drawn');
   assert.ok(!/volumeBar\.closeView\(\); \}\s*'?,?\s*'?\s*else show\(speakerLevel/.test(flat), 'LG\'s bar is no longer closed against its own reopening');
   assert.ok(/if \(which === "volume" && speakerOwns && lgOpen\) hideLg\(true\);/.test(flat), 'a first level that comes with LG\'s bar open hides it then');
   assert.ok(/volumeBar\.isOpen && !lgHidden\) volumeBar\.closeView\(\)/.test(flat), 'a hidden LG bar is left to close by itself');

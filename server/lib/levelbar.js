@@ -182,12 +182,14 @@ function watch() {
  * a held key's levels cannot queue up. muted: true draws it as muted. cb({ ok }).
  */
 // quiet: kept for the next key, and not drawn now.
-function setSpeakerVolume(value, cb, muted, quiet) {
+function setSpeakerVolume(value, cb, muted, quiet, decimals) {
   cb = cb || function () {};
-  var n = Math.round(parseFloat(value));
+  var n = parseFloat(value);
   if (!lunaFn || !isFinite(n)) return cb({ ok: false });
-  /** @type {{level: number, at: number, muted?: boolean}} */
+  if (decimals !== true) n = Math.round(n);
+  /** @type {{level: number, at: number, muted?: boolean, precise?: boolean}} */
   var next = { level: n < 0 ? -1 : Math.min(100, n), at: 0 };
+  if (decimals === true && n >= 0) next.precise = true;
   if (muted === true && n >= 0) next.muted = true;
   speakerQuiet = quiet === true;
   speakerNext = next;
@@ -404,7 +406,7 @@ var COMPOSITOR_BAR_QML = [
   '    property real s: width > 0 ? width / 1920 : 1',
   '    // LG\'s imagePath: its 4k and qhd pictures at exactly 2 and 4/3, the 1080p ones otherwise.',
   '    property string img: "file:///usr/lib/qml/WebOSCompositor/images/" + (Math.abs(s - 2) < 0.000001 ? "4k/" : Math.abs(s - 4 / 3) < 0.000001 ? "qhd/" : "")',
-  '    property int level: 0',
+  '    property real level: 0',
   '    // lg: LG\'s own pictures; lgdrawn: the same layout drawn; h and v: the pill, low on the screen and upright at the right edge;',
   '    // dial: a ring at the right edge; slim: a thin bar low on the screen; glass: a glass pill at the top.',
   '    property string mode: "lg"',
@@ -419,7 +421,8 @@ var COMPOSITOR_BAR_QML = [
   '    property string kind: "brightness"',
   '    // The external speaker\'s last level pushed (-1: none) and its style. LG\'s volume bar (not its',
   '    // view, which has no such property) is exterior while the sound goes out over ARC or optical.',
-  '    property int speakerLevel: -1',
+  '    property real speakerLevel: -1',
+  '    property bool speakerPrecise: false',
   '    property string speakerStyle: "lg"',
   '    property bool speakerMuted: false',
   '    // The volume shown is muted: the speaker is crossed, and the fill and number are fainter.',
@@ -457,12 +460,13 @@ var COMPOSITOR_BAR_QML = [
   '    property bool nativeLook: ready && volumeBar !== null',
   '    // The pill low on the screen and the looks at the top or bottom do not meet LG\'s volume bar; the others are at its place.',
   '    property bool rightEdge: mode !== "h" && mode !== "slim" && mode !== "glass"',
-  '    function show(value, style, which, max, isMuted) {',
+  '    function show(value, style, which, max, isMuted, isPrecise) {',
   '        mode = style === "horizontal" ? "h" : style === "vertical" ? "v" : style === "dial" ? "dial" : style === "slim" ? "slim" : style === "glass" ? "glass" : (nativeLook ? "lg" : "lgdrawn");',
   '        kind = which === "volume" || which === "tv" ? "volume" : "brightness";',
   '        muted = isMuted === true;',
   '        full = typeof max === "number" && max > 0 ? max : 100;',
-  '        level = Math.max(0, Math.min(full, Math.round(value)));',
+  '        level = Math.max(0, Math.min(full, isPrecise === true ? value : Math.round(value)));',
+  '        digits = isPrecise === true ? Number(level).toFixed(1) : String(level);',
   '        if (which !== "tv") tvOwns = false;',
   '        fade.stop();',
   '        opacity = 1;',
@@ -498,7 +502,7 @@ var COMPOSITOR_BAR_QML = [
   '        lgHidden = hide;',
   '    }',
   '    function lgVolume(done) {',
-  '        if (speakerOwns) { if (!done) { hideLg(true); show(speakerLevel, speakerStyle, "volume", 100, speakerMuted); } return; }',
+  '        if (speakerOwns) { if (!done) { hideLg(true); show(speakerLevel, speakerStyle, "volume", 100, speakerMuted, speakerPrecise); } return; }',
   '        if (tvLevelShown()) { if (!done) showTv(); return; }',
   '        giveWay(done);',
   '    }',
@@ -675,10 +679,10 @@ var COMPOSITOR_BAR_QML = [
   '                model: bar.digits.length',
   '                Text {',
   '                    text: bar.digits.charAt(index)',
-  '                    width: bar.digitWidths[Number(text)] * bar.s',
+  '                    width: (text === "." ? 16 : bar.digitWidths[Number(text)]) * (bar.speakerOwns && bar.speakerPrecise ? 0.75 : 1) * bar.s',
   '                    horizontalAlignment: Text.AlignHCenter',
   '                    font.family: bar.family',
-  '                    font.pixelSize: 85 * bar.s',
+  '                    font.pixelSize: 85 * (bar.speakerOwns && bar.speakerPrecise ? 0.75 : 1) * bar.s',
   '                    color: "#E6E5E5"',
   '                    layer.enabled: true',
   '                    layer.effect: DropShadow { transparentBorder: true; verticalOffset: Math.ceil(2.5 * bar.s); color: "#b3000000"; radius: 8; samples: 17 }',
@@ -1052,16 +1056,17 @@ function filterShow(inputBarId) {
     'function glasshouseSpeakerApply(v) {',
     '    try {',
     '        if (!glasshouseSpeaker || v.level < 0) return glasshouseSpeakerClear();',
-    '        glasshouseSpeakerLevel = Math.min(100, Math.round(v.level));',
+    '        glasshouseSpeakerLevel = Math.min(100, v.precise === true ? v.level : Math.round(v.level));',
     '        var bar = glasshouseCompositorBar();',
     '        if (!bar) return;',
+    '        bar.speakerPrecise = v.precise === true;',
     '        bar.speakerLevel = glasshouseSpeakerLevel;',
     // A receiver\'s level is drawn as the TV\'s own would be: in Glasshouse\'s volume look where one is chosen, else as the Brightness bar.
     '        var style = glasshouseVolumeStyle !== "lg" ? glasshouseVolumeStyle : glasshouseOsdStyle;',
     '        bar.speakerStyle = style;',
     '        bar.speakerMuted = v.muted === true;',
     '        var age = Date.now() - (typeof v.at === "number" ? v.at : 0);',
-    '        if (age >= 0 && age < ' + SPEAKER_FRESH_MS + ') bar.show(glasshouseSpeakerLevel, style, "volume", 100, v.muted === true);',
+    '        if (age >= 0 && age < ' + SPEAKER_FRESH_MS + ') bar.show(glasshouseSpeakerLevel, style, "volume", 100, v.muted === true, v.precise === true);',
     '    } catch (e) {',
     '        console.warn("glasshouse keyfilter: " + e + "; speaker level not drawn");',
     '    }',

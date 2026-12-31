@@ -2080,6 +2080,27 @@ step(function (next) {
   }));
 });
 
+step(function (next) {
+  fs.writeFileSync(MAP, JSON.stringify({ keys: { red: 'netflix' } }));
+  var before = JSON.parse(fs.readFileSync(MAP, 'utf8'));
+  rk.setSpeakerVolumeEntity('not-an-entity', guard(function (bad) {
+    assert.strictEqual(bad.ok, false, 'invalid entity IDs are rejected');
+    rk.setSpeakerVolumeEntity(' media_player.denon ', guard(function (saved) {
+      assert.ok(saved.ok, saved.error);
+      var stored = JSON.parse(fs.readFileSync(MAP, 'utf8'));
+      assert.strictEqual(stored.speakerVolumeEntity, 'media_player.denon');
+      assert.deepEqual(stored.keys, before.keys, 'unrelated remote-key settings are preserved');
+      assert.strictEqual(rk.speakerVolumeEntity(), 'media_player.denon');
+      rk.setSpeakerVolumeEntity('', guard(function (cleared) {
+        assert.ok(cleared.ok, cleared.error);
+        assert.strictEqual(rk.speakerVolumeEntity(), '');
+        console.log('  ✓ the Home Assistant volume entity is validated, persisted and cleared without changing remote keys');
+        next();
+      }));
+    }));
+  }));
+});
+
 // Every key back at once: one save, the filter told, the apps only a key opened removed, and what else is kept left alone.
 step(function (next) {
   freshTv();

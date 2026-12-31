@@ -403,6 +403,16 @@ var PARTS = [
     write: function (v, cb) { remoteKeys.setSpeakerVolumeBar(v, cb); }
   },
   {
+    id: 'speakerVolumeEntity',
+    valid: function (v) { return typeof v === 'string' && (!v || /^media_player\.[a-z0-9_]+$/.test(v)); },
+    read: function (cb) {
+      remoteKeys.getVolumeSettings(function (r) {
+        cb(r && r.speakerVolumeEntity ? r.speakerVolumeEntity : undefined);
+      });
+    },
+    write: function (v, cb) { remoteKeys.setSpeakerVolumeEntity(v, cb); }
+  },
+  {
     // The sound system's overlay look on webOS 11 (the pill or the dial), kept with the remote keys.
     id: 'overlayStyle',
     valid: function (v) { return v === 'vertical' || v === 'dial' || v === 'dial-corner'; },
