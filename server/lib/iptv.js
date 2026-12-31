@@ -45,14 +45,46 @@ var timeshift = require('./iptv-timeshift');
 var iptvReminders = require('./iptv-reminders');
 var iptvRecordings = require('./iptv-recordings');
 var radioSound = require('./iptv-radiosound');
-var secureHls = require('./iptv-hls');
-var iptvIcy = require('./iptv-icy');
-var Splice = require('./iptv-splice').Splice;
-var timeshiftSound = require('./iptv-timeshift-sound');
-var timeshiftText = require('./iptv-timeshift-text');
-var TsAudio = require('./iptv-tsaudio').TsAudio;
-var RadioMux = require('./iptv-tsaudio').RadioMux;
-var TS_NULLS = require('./iptv-tsaudio').NULLS;
+/** @type {typeof import('./iptv-hls') | null} */
+var secureHlsMod = null;
+var secureHlsInitOpts = null;
+function getSecureHls() {
+  if (!secureHlsMod) {
+    secureHlsMod = require('./iptv-hls');
+    if (secureHlsInitOpts) secureHlsMod.init(secureHlsInitOpts);
+  }
+  return secureHlsMod;
+}
+/** @type {typeof import('./iptv-icy') | null} */
+var iptvIcyMod = null;
+function getIptvIcy() {
+  if (!iptvIcyMod) iptvIcyMod = require('./iptv-icy');
+  return iptvIcyMod;
+}
+/** @type {typeof import('./iptv-splice') | null} */
+var iptvSpliceMod = null;
+function getSplice() {
+  if (!iptvSpliceMod) iptvSpliceMod = require('./iptv-splice');
+  return iptvSpliceMod;
+}
+/** @type {typeof import('./iptv-timeshift-sound') | null} */
+var timeshiftSoundMod = null;
+function getTimeshiftSound() {
+  if (!timeshiftSoundMod) timeshiftSoundMod = require('./iptv-timeshift-sound');
+  return timeshiftSoundMod;
+}
+/** @type {typeof import('./iptv-timeshift-text') | null} */
+var timeshiftTextMod = null;
+function getTimeshiftText() {
+  if (!timeshiftTextMod) timeshiftTextMod = require('./iptv-timeshift-text');
+  return timeshiftTextMod;
+}
+/** @type {typeof import('./iptv-tsaudio') | null} */
+var tsAudioMod = null;
+function getTsAudio() {
+  if (!tsAudioMod) tsAudioMod = require('./iptv-tsaudio');
+  return tsAudioMod;
+}
 var tuner = require('./iptv-tuner');
 var iptvLogos = require('./iptv-logos');
 /*
@@ -62,12 +94,32 @@ var iptvLogos = require('./iptv-logos');
  * silent for 3 s and asked again, never getting a burst in time.
  */
 var RADIO_IDLE_MS = 100;
-var Teletext = require('./iptv-teletext').Teletext;
-var dvbSub = require('./iptv-dvbsub');
+/** @type {typeof import('./iptv-teletext') | null} */
+var teletextMod = null;
+function getTeletext() {
+  if (!teletextMod) teletextMod = require('./iptv-teletext');
+  return teletextMod;
+}
+/** @type {typeof import('./iptv-dvbsub') | null} */
+var dvbSubMod = null;
+function getDvbSub() {
+  if (!dvbSubMod) dvbSubMod = require('./iptv-dvbsub');
+  return dvbSubMod;
+}
 var iptvParse = require('./iptv-parse');
 var guidesLib = require('./iptv-guides');
-var iptvDrm = require('./iptv-drm');
-var iptvCatchup = require('./iptv-catchup');
+/** @type {typeof import('./iptv-drm') | null} */
+var iptvDrmMod = null;
+function getIptvDrm() {
+  if (!iptvDrmMod) iptvDrmMod = require('./iptv-drm');
+  return iptvDrmMod;
+}
+/** @type {typeof import('./iptv-catchup') | null} */
+var iptvCatchupMod = null;
+function getIptvCatchup() {
+  if (!iptvCatchupMod) iptvCatchupMod = require('./iptv-catchup');
+  return iptvCatchupMod;
+}
 var xtreamArchiveUrl = iptvParse.xtreamArchiveUrl;
 var http = require('http');
 var EventEmitter = require('events').EventEmitter;
@@ -2363,7 +2415,7 @@ function dashOf(id, sel, key, url) {
   /** @type {any} */
   var conf = null;
   try { conf = kept ? JSON.parse(kept) : null; } catch (e) { conf = null; }
-  if (!conf && !iptvDrm.isDash(url)) return null;
+  if (!conf && !getIptvDrm().isDash(url)) return null;
   conf = conf || {};
   delete conf.mpd;
   return conf;
@@ -2383,8 +2435,8 @@ function dashProtection(s, cb) {
   // Not the TV itself, as for a playlist's other addresses (allowLoopback).
   if (!allowLoopback && isLoopbackHost(urlLib.parse(s.url).hostname)) return cb();
   (probeFn || defaultProbeUrl)(s.url, function (res) {
-    if (!res || res.status < 200 || res.status >= 300 || !iptvDrm.looksLikeMpd(res.body)) return cb();
-    var found = iptvDrm.mpdProtection(res.body);
+    if (!res || res.status < 200 || res.status >= 300 || !getIptvDrm().looksLikeMpd(res.body)) return cb();
+    var found = getIptvDrm().mpdProtection(res.body);
     if (!d.drm) d.drm = found.drm;
     if (found.keyIds.length) d.keyIds = found.keyIds;
     if (found.clearKey) d.clearKey = true;
@@ -2718,7 +2770,7 @@ function probeStream(targetUrl, cb) {
     if (kind !== 'ok') return cb({ reason: kind, status: res ? res.status : 0 });
     var body = stripBom(res.body);
     // An MPD protected by a system the TV cannot play; PlayReady, Widevine and ClearKey play (lib/iptv-drm).
-    if (iptvDrm.looksLikeMpd(body)) return cb({ reason: iptvDrm.mpdProtection(body).drm === 'unsupported' ? 'drm' : 'ok', status: res.status });
+    if (getIptvDrm().looksLikeMpd(body)) return cb({ reason: getIptvDrm().mpdProtection(body).drm === 'unsupported' ? 'drm' : 'ok', status: res.status });
     if (body.indexOf('#EXTM3U') === -1) return cb({ reason: 'ok', status: res.status });
     if (hlsProtected(body)) return cb({ reason: 'drm', status: res.status });
     var base = res.url || targetUrl;
@@ -3098,7 +3150,7 @@ var soundTracks = {};
 function tracksOf(id, key) {
   var at = id + ':' + key, t = soundTracks[at];
   if (!t && timeshift.recording() === at) mirrorAsked(at, false, null);
-  return timeshiftSound.tracksFor(timeshift.sound(at), t ? { audio: t.audio, chosen: t.chosen, text: t.text } : null);
+  return getTimeshiftSound().tracksFor(timeshift.sound(at), t ? { audio: t.audio, chosen: t.chosen, text: t.text } : null);
 }
 
 /*
@@ -3119,11 +3171,11 @@ function relayTracks(at, sound) {
   (subtitleReaders[at] = subtitleReaders[at] || []).push(reader);
   sound.onTracks = function (tracks, chosen, subs) {
     reader.ready = true;
-    soundTracks[at] = { run: reader.run, audio: tracks, chosen: chosen, text: timeshiftText.listed(subs).map(function (x) {
+    soundTracks[at] = { run: reader.run, audio: tracks, chosen: chosen, text: getTimeshiftText().listed(subs).map(function (x) {
       return x.dvb ? { page: x.id, lang: x.lang, hoh: x.hoh, dvb: true } : { page: x.id, lang: x.lang, hoh: x.hoh };
     }) };
     var pages = subs.filter(function (x) { return !x.dvb; }), pictures = subs.filter(function (x) { return x.dvb; });
-    if (pages.length && !reader.tele) reader.tele = new Teletext(pages);
+    if (pages.length && !reader.tele) reader.tele = new (getTeletext().Teletext)(pages);
     // Its pictures are drawn only once Home asks for them (subtitlesOf).
     if (JSON.stringify(pictures) !== JSON.stringify(reader.pictures || [])) { reader.pictures = pictures; reader.dvb = null; }
   };
@@ -3221,9 +3273,9 @@ function timeshiftSubs(at, m) {
     open.push(reader);
     subtitleReaders[at] = open;
   }
-  if (m.c) timeshiftText.restart(reader, ++subtitleRuns);
+  if (m.c) getTimeshiftText().restart(reader, ++subtitleRuns);
   if (m.t) {
-    timeshiftText.setTracks(reader, m.t, mirrorPages[at]);
+    getTimeshiftText().setTracks(reader, m.t, mirrorPages[at]);
     soundTracks[at] = { mirror: true, run: reader.run, audio: [], chosen: -1,
       text: m.t.map(function (x) { return { page: x.id, lang: x.lang, hoh: x.hoh, dvb: !!x.dvb }; }) };
   }
@@ -3258,9 +3310,9 @@ function subtitlesOf(id, key, page, since) {
   mirrorAsked(at, true, page);
   var dvb = /^D\d{1,4}-\d{1,5}$/.test(page);
   function matchingPictures(reader) {
-    return (reader.pictures || []).filter(function (x) { return dvbSub.idOf(x) === page; });
+    return (reader.pictures || []).filter(function (x) { return getDvbSub().idOf(x) === page; });
   }
-  var reader = timeshiftText.readerFor(subtitleReaders[at] || [], function (candidate) {
+  var reader = getTimeshiftText().readerFor(subtitleReaders[at] || [], function (candidate) {
     if (dvb) return matchingPictures(candidate).length > 0;
     if (!candidate.tele) return false;
     var pages = candidate.mirror ? candidate.pages : candidate.tele.pages;
@@ -3268,7 +3320,7 @@ function subtitlesOf(id, key, page, since) {
   });
   if (reader && dvb) {
     var asked = matchingPictures(reader);
-    if (!reader.dvb || !reader.dvb.tracks[page]) reader.dvb = new dvbSub.DvbSub(asked);
+    if (!reader.dvb || !reader.dvb.tracks[page]) reader.dvb = new (getDvbSub().DvbSub)(asked);
     return { cues: reader.dvb.cues(page, since > 0 ? since : 0), base: reader.base, latest: reader.latest, run: reader.run };
   }
   if (!reader || !/^[1-8][0-9A-F]{2}$/.test(page)) return null;
@@ -3399,7 +3451,7 @@ function pauseBacklog(feed, ahead, program) {
   if (!chunks.length) return [];
   var ms = typeof ahead === 'number' && isFinite(ahead) ? Math.max(0, ahead * 1000) : 0;
   var target = chunks[chunks.length - 1].at - ms, start = 0, pat = -1, tables = -1, access = -1, from;
-  var parser = new TsAudio(null, program);
+  var parser = new (getTsAudio().TsAudio)(null, program);
   parser.wants = function (pid, begins) { return begins && (pid === 0 || pid === parser.videoPid); };
   parser.onPacket = function (packet, pid) {
     if (pid === 0 && (packet[1] & 0x40)) pat = from;
@@ -3575,11 +3627,11 @@ function relayStream(id, key, req, res, as, pick, joinLive) {
   var login = tvheadendLogin(p, s.url);
   // native=1: the TV's own player reads it (deliverStream), the stream as it comes; it reconnects itself.
   var forNative = /[?&]native=1(&|$)/.test(String(req && req.url || ''));
-  var splice = tuner || login || forNative ? null : new Splice();
+  var splice = tuner || login || forNative ? null : new (getSplice().Splice)();
   // Its sound tracks read, and the one chosen kept (lib/iptv-tsaudio). A satellite tuner sends every
   // channel of the transponder in the list of programs, where its encoder, and any other source, has one.
   var program = relayProgram(p, s);
-  var sound = login ? null : new TsAudio(pick, program);
+  var sound = login ? null : new (getTsAudio().TsAudio)(pick, program);
   // The **On demand** feed writes the recording ahead of the picture.
   var reader = sound && !joinLive ? relayTracks(id + ':' + key, sound) : null;
   // One bounded log entry per tune. Separate waiting for HTTP, transport
@@ -3595,7 +3647,7 @@ function relayStream(id, key, req, res, as, pick, joinLive) {
     tune = null;
   }
   // A radio station goes out with a black picture, which the TV's player takes where it refuses one with no video.
-  var radio = !joinLive && tuner && s.radio ? new RadioMux(sound) : null;
+  var radio = !joinLive && tuner && s.radio ? new (getTsAudio().RadioMux)(sound) : null;
   var sentAt = 0, keepAlive = null;
   function stopKeepAlive() { clearInterval(keepAlive); keepAlive = null; }
   var feedKey = relayFeedKey(p, key, s);
@@ -3713,7 +3765,7 @@ function relayStream(id, key, req, res, as, pick, joinLive) {
           if (closed || res.finished) return stopKeepAlive();
           if (nowMs() - sentAt < RADIO_IDLE_MS) return;
           sentAt = nowMs();
-          res.write(TS_NULLS);
+          res.write(getTsAudio().NULLS);
         }, RADIO_IDLE_MS);
       }
       lostAt = 0;
@@ -3839,10 +3891,10 @@ function forPlayer(cb) {
   if (!throughTv) return cb;
   return function (s) {
     if (!s || s.format !== 'hls') return cb(s);
-    secureHls.open(s.url, function (url) {
+    getSecureHls().open(s.url, function (url) {
       s.url = url;
       if (!s.fallback) return cb(s);
-      secureHls.open(s.fallback, function (backup) { s.fallback = backup; cb(s); });
+      getSecureHls().open(s.fallback, function (backup) { s.fallback = backup; cb(s); });
     });
   };
 }
@@ -3940,12 +3992,12 @@ function m3uCatchupUrl(id, key, start, end, cb) {
   if (!(start > 0) || !(end > start) || start > t || start < t - conf.seconds * 1000) return cb(null);
   // As on Xtream, a few minutes past the guide's end and no more than ARCHIVE_MAX_MIN; one still on, up to now.
   var until = Math.min(t, end + ARCHIVE_TAIL_MIN * 60000, start + ARCHIVE_MAX_MIN * 60000);
-  var built = iptvCatchup.archiveUrl(conf, live, start, until, t, { offsetMin: catchupOffsetFn(start), channel: a.epgId || a.name, allowLoopback: allowLoopback });
+  var built = getIptvCatchup().archiveUrl(conf, live, start, until, t, { offsetMin: catchupOffsetFn(start), channel: a.epgId || a.name, allowLoopback: allowLoopback });
   if (!built) return cb(null);
   var at = id + ':' + key;
   playing = at;
   timeshift.release(null);
-  var format = iptvCatchup.formatOf(built.url);
+  var format = getIptvCatchup().formatOf(built.url);
   var dash = format === 'dash' ? dashOf(id, cur.sel, key, built.url) || {} : null;
   cb({ url: built.url, format: format, dash: dash || undefined, open: built.open, account: false, maxConnections: null, switchable: false });
 }
@@ -4253,6 +4305,12 @@ function lastOnScreen() {
  * the owner lets the screen saver come over radio.
  */
 var radioSaver = require('./saverhold').create('glasshouse-radio');
+/*
+ * The same for the TV's own channels in Glasshouse's player: tvpower took a C1
+ * (webOS 6.3.3) for idle about two minutes into one, where LG's Live TV held
+ * the screen saver back (#3071).
+ */
+var tunerSaver = require('./saverhold').create('glasshouse-tv');
 /** @type {null | function(string, Object, function(*): void): void} */
 var lunaFn = null;
 var radioUntil = 0;
@@ -4292,6 +4350,7 @@ function lease(on, full, open, radio, channel, turn) {
   var holdRadio = !!(on && full && radio);
   radioUntil = holdRadio ? leaseUntil : 0;
   if (holdRadio && !radioSaverFn()) radioSaver.hold(LEASE_MS); else radioSaver.release();
+  if (on && full && !radio && isChannelId(channel) && channel.indexOf(tuner.ID + ':') === 0) tunerSaver.hold(LEASE_MS); else tunerSaver.release();
   if (holdRadio) radioSound.start(); else radioSound.stop();
   // Always plays on into the row's preview from its recording; On demand ends with the player.
   timeshift.leased(shown || timeshiftMode() === 'always' ? leaseUntil : 0);
@@ -4564,10 +4623,12 @@ function init(opts) {
   if (opts.clients) clientsFn = opts.clients;
   if (opts.version) version = opts.version;
   throughTv = opts.oldPlayer === true;
-  secureHls.init({ clients: function () { return clientsFn(); }, ua: timeshift.UA });
+  secureHlsInitOpts = { clients: function () { return clientsFn(); }, ua: timeshift.UA };
+  if (secureHlsMod) secureHlsMod.init(secureHlsInitOpts);
   if (opts.radioSaver) radioSaverFn = opts.radioSaver;
   if (opts.luna !== undefined) { lunaFn = opts.luna; radioSound.init({ luna: lunaFn }); }
   radioSaver.init(opts);
+  tunerSaver.init(opts);
   if (opts.nowMs) nowMs = opts.nowMs;
   if (opts.allowLoopback !== undefined) allowLoopback = opts.allowLoopback === true;
   if (opts.probeFn !== undefined) probeFn = opts.probeFn;
@@ -4660,6 +4721,7 @@ function stop() {
   healthJob.cancel = true;
   healthJob.running = false;
   radioUntil = 0;
+  tunerSaver.release();
   radioTrack = null;
   radioSaver.release();
 }
@@ -4675,7 +4737,7 @@ function radioMeta(id, key, cb) {
   var s = streamUrl(id, key);
   if (!s || !s.radio || !s.url) return cb({ ok: true, supported: false, raw: '', artist: '', title: '', bitrate: 0 });
   var station = id + ':' + key;
-  iptvIcy.probe(s.url, function (meta) {
+  getIptvIcy().probe(s.url, function (meta) {
     // A slow reply from the last station must not replace the current song.
     // An ICY block can be empty between updates. Keep the last song until
     // its original deadline without extending it for blank replies.
@@ -4742,7 +4804,7 @@ module.exports = {
   stopRecording: iptvRecordings.stopNow,
   recordingFile: iptvRecordings.filePath,
   relay: relayStream,
-  secureHls: secureHls.serve,
+  secureHls: function () { var m = getSecureHls(); return m.serve.apply(m, arguments); },
   tracks: tracksOf,
   subtitles: subtitlesOf,
   radioMeta: radioMeta,

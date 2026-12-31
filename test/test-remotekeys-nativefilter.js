@@ -136,7 +136,57 @@ function appStub(name) {
   return function (action, cb) { tv.bars.push(action + ':' + name); cb({ ok: true }); };
 }
 
+var holdTimers = [];
+function fakeHoldSetTimeout(fn, ms) {
+  var entry = { fn: fn, ms: ms, cleared: false, fired: false };
+  holdTimers.push(entry);
+  return entry;
+}
+function fakeHoldClearTimeout(entry) {
+  if (entry) entry.cleared = true;
+}
+function activeHoldTimers() {
+  return holdTimers.filter(function (t) { return !t.cleared && !t.fired; });
+}
+function fireHoldTimer(label, cb) {
+  waitFor(function () { return activeHoldTimers().length > 0; }, 5000, label, function () {
+    var t = activeHoldTimers()[0];
+    t.fired = true;
+    t.fn();
+    cb(t);
+  });
+}
+// Three setImmediate turns finish strictly after deferNativeHold's two turns.
+function afterDefer(cb) {
+  setImmediate(function () {
+    setImmediate(function () {
+      setImmediate(cb);
+    });
+  });
+}
 var heldSockets = {};
+
+function waitFor(pred, timeoutMs, label, cb) {
+  var deadline = Date.now() + timeoutMs;
+  function check() {
+    if (pred()) return cb();
+    if (Date.now() >= deadline) throw new Error('timed out waiting for ' + label);
+    setTimeout(check, 10);
+  }
+  check();
+}
+
+function configHasCode(code) {
+  var buf;
+  try { buf = fs.readFileSync(cfgPath); } catch (e) { return false; }
+  if (buf.length < nkf.KF_HEADER_SIZE) return false;
+  var count = buf.readUInt32LE(12);
+  for (var i = 0; i < count; i++) {
+    var off = nkf.KF_HEADER_SIZE + i * 4;
+    if (off + 4 <= buf.length && buf.readUInt32LE(off) === code) return true;
+  }
+  return false;
+}
 function makeEventBuf(nonce, code, ev) {
   var pkt = util.allocBuffer(nkf.KF_EVENT_SIZE);
   pkt.writeUInt32LE(nkf.KF_MAGIC, 0);
@@ -157,7 +207,7 @@ function sendEv(code, ev, cb) {
     hc.on('data', function (chunk) { if (chunk.length > 0 && relAck === null) relAck = chunk[0]; });
     hc.once('close', function () {
       assert.strictEqual(relAck, nkf.KF_ACK_ACCEPT, 'expected A ack for held release ' + code);
-      setTimeout(cb, 25);
+      setImmediate(cb);
     });
     hc.write(pkt);
     return;
@@ -169,7 +219,7 @@ function sendEv(code, ev, cb) {
     done = true;
     assert.ok(ack === nkf.KF_ACK_ACCEPT || (ev === 0 && ack === nkf.KF_ACK_HOLD),
       'expected A or H ack for code ' + code + ' ev ' + ev + ', got ' + ack);
-    setTimeout(cb, 25);
+    setImmediate(cb);
   }
   var c = net.connect(sockPath, function () { c.write(pkt); });
   c.on('data', function (chunk) {
@@ -196,7 +246,7 @@ function sendExpectNext(code, ev, cb) {
   c.on('error', function () {});
   c.on('close', function () {
     assert.strictEqual(ack, nkf.KF_ACK_NEXT, 'expected N ack for code ' + code + ' ev ' + ev);
-    setTimeout(cb, 25);
+    setImmediate(cb);
   });
 }
 
@@ -224,8 +274,8 @@ function initRk(opts) {
     nativeKeyFilterSock: sockPath,
     nativeKeyFilterPassMs: 40,
     nativeKeyFilterAllowed: opts.omitAllowed ? undefined : function () { return tv.allowNativeKf === true; },
-    nativeHoldMs: 120,
-    nativeHomeHoldMs: 120,
+    nativeHoldSetTimeout: fakeHoldSetTimeout,
+    nativeHoldClearTimeout: fakeHoldClearTimeout,
     webosVersion: '11.2.0',
     inputNames: { hdmi1: 'HDMI 1' },
     inputBarApp: appStub('input'),
@@ -254,6 +304,7 @@ function initRk(opts) {
     takeScreenshot: function (id) { tv.screenshots.push(id); },
     homeAdjustStep: function (id, dirStep, cb) { tv.adjustCalls.push({ id: id, dir: dirStep }); cb({ id: id }); }
   });
+  holdTimers = [];
 }
 
 function cleanup(err) {
@@ -425,9 +476,12 @@ rk.ensure(function (offOk) {
                                         sendEv(362, 1, function () {
                                           assert.deepEqual(tv.sentKeys, [362], 'short press handed back');
                                           // Wait for nativeKeyFilterPassMs (40 ms) bypass to end before sending hold press.
-                                          setTimeout(function () {
+                                          waitFor(function () { return configHasCode(362); }, 5000, 'Guide passThrough bypass expiry', function () {
+                                          var launchesBeforeGuideHold = tv.launches.length;
                                           sendEv(362, 0, function () {
-                                            setTimeout(function () {
+                                            fireHoldTimer('Guide hold timer armed', function (tGuide) {
+                                            assert.strictEqual(tGuide.ms, 600);
+                                            waitFor(function () { return tv.launches.length > launchesBeforeGuideHold; }, 5000, 'Guide hold launch', function () {
                                               sendEv(362, 1, function () {
                                                 assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'youtube.leanback.v4');
 
@@ -448,21 +502,26 @@ rk.ensure(function (offOk) {
                                                             sendEv(398, 1, function () {
                                                               assert.deepEqual(tv.haEvents, ['red:press']);
                                                               sendEv(398, 0, function () {
-                                                                setTimeout(function () {
+                                                                fireHoldTimer('HA hold timer armed', function (tHa) {
+                                                                assert.strictEqual(tHa.ms, 600);
+                                                                waitFor(function () { return tv.haEvents.length >= 2; }, 5000, 'HA hold_start', function () {
                                                                   sendEv(398, 1, function () {
                                                                     assert.deepEqual(tv.haEvents, ['red:press', 'red:hold_start', 'red:hold_stop']);
 
                                                                     // Home key (773) opens Glasshouse Bar and hold opens Home
                                                                     tv.homeOpensBar = true;
                                                                     rk.homeOpensBarChanged();
-                                                                    setTimeout(function () {
+                                                                    waitFor(function () { return rk.nativeHomeBar() && rk.nativeHomeBarOn(); }, 5000, 'native Home Bar enabled', function () {
                                                                       assert.strictEqual(rk.nativeHomeBar(), true);
                                                                       assert.strictEqual(rk.nativeHomeBarOn(), true);
                                                                       sendEv(773, 0, function () {
                                                                         var homeBarLaunch = tv.launches[tv.launches.length - 1];
                                                                         assert.strictEqual(homeBarLaunch.id, 'com.tvweb.homebar');
                                                                         assert.strictEqual(homeBarLaunch.params.home, 'com.webos.app.home');
-                                                                        setTimeout(function () {
+                                                                        var launchesBeforeHomeHold = tv.launches.length;
+                                                                        fireHoldTimer('Home hold timer armed', function (tHome) {
+                                                                        assert.strictEqual(tHome.ms, 800);
+                                                                        waitFor(function () { return tv.launches.length > launchesBeforeHomeHold; }, 5000, 'Home hold launch', function () {
                                                                           sendEv(773, 1, function () {
                                                                             assert.strictEqual(tv.launches[tv.launches.length - 1].id, 'com.webos.app.home');
 
@@ -521,40 +580,46 @@ rk.ensure(function (offOk) {
                                                                                                           assert.strictEqual(tv.backlight, blBeforeOrphan, 'orphan Brightness repeat must not step');
                                                                                                           console.log('  ✓ orphan releases return N and orphan repeats are ignored');
 
-                                                                                                          // Lost release cancels pending Guide hold (even when timer is overdue via stall)
+                                                                                                          // Lost release cancels pending Guide hold (even when timer fires before poll reads EOF)
                                                                                                           var launchesBeforeLost = tv.launches.length;
                                                                                                           sendEv(362, 0, function () {
-                                                                                                            dropHeldSocket(362);
-                                                                                                            var stallEnd = Date.now() + 140;
-                                                                                                            while (Date.now() < stallEnd) {}
-                                                                                                            setTimeout(function () {
-                                                                                                              assert.strictEqual(tv.launches.length, launchesBeforeLost, 'lost Guide release must not fire overdue hold');
-                                                                                                              assert.strictEqual(tv.sentKeys.length, sentBeforeOrphan, 'lost Guide release must not fire short press');
+                                                                                                            waitFor(function () { return activeHoldTimers().length > 0; }, 5000, 'Guide hold timer armed', function () {
+                                                                                                              var overdueTimer = activeHoldTimers()[0];
+                                                                                                              overdueTimer.fired = true;
+                                                                                                              dropHeldSocket(362);
+                                                                                                              overdueTimer.fn();
+                                                                                                              afterDefer(function () {
+                                                                                                                assert.strictEqual(tv.launches.length, launchesBeforeLost, 'lost Guide release must not fire overdue hold');
+                                                                                                                assert.strictEqual(tv.sentKeys.length, sentBeforeOrphan, 'lost Guide release must not fire short press');
 
-                                                                                                              // Lost release cancels Home 800 ms (120 ms in test) hold
-                                                                                                              sendEv(773, 0, function () {
-                                                                                                                var launchesAfterHomeDown = tv.launches.length;
-                                                                                                                dropHeldSocket(773);
-                                                                                                                setTimeout(function () {
-                                                                                                                  assert.strictEqual(tv.launches.length, launchesAfterHomeDown, 'lost Home release must not launch Home hold');
+                                                                                                                // Lost release cancels Home 800 ms hold
+                                                                                                                sendEv(773, 0, function () {
+                                                                                                                  var launchesAfterHomeDown = tv.launches.length;
+                                                                                                                  waitFor(function () { return activeHoldTimers().length > 0; }, 5000, 'Home hold timer armed before drop', function () {
+                                                                                                                    assert.strictEqual(activeHoldTimers()[0].ms, 800);
+                                                                                                                    dropHeldSocket(773);
+                                                                                                                    waitFor(function () { return activeHoldTimers().length === 0; }, 5000, 'Home hold timer cleared on drop', function () {
+                                                                                                                      afterDefer(function () {
+                                                                                                                        assert.strictEqual(tv.launches.length, launchesAfterHomeDown, 'lost Home release must not launch Home hold');
 
-                                                                                                                  // Lost release after HA hold_start emits hold_stop
-                                                                                                                  var haBeforeHoldDrop = tv.haEvents.length;
-                                                                                                                  sendEv(398, 0, function () {
-                                                                                                                    setTimeout(function () {
-                                                                                                                      assert.strictEqual(tv.haEvents[haBeforeHoldDrop], 'red:hold_start');
-                                                                                                                      dropHeldSocket(398);
-                                                                                                                      setTimeout(function () {
-                                                                                                                        assert.strictEqual(tv.haEvents[haBeforeHoldDrop + 1], 'red:hold_stop', 'dropped HA hold sends hold_stop');
+                                                                                                                        // Lost release after HA hold_start emits hold_stop
+                                                                                                                        var haBeforeHoldDrop = tv.haEvents.length;
+                                                                                                                        sendEv(398, 0, function () {
+                                                                                                                          fireHoldTimer('HA hold timer armed before drop', function () {
+                                                                                                                          waitFor(function () { return tv.haEvents.length > haBeforeHoldDrop; }, 5000, 'HA hold_start before drop', function () {
+                                                                                                                            assert.strictEqual(tv.haEvents[haBeforeHoldDrop], 'red:hold_start');
+                                                                                                                            dropHeldSocket(398);
+                                                                                                                            waitFor(function () { return tv.haEvents.length > haBeforeHoldDrop + 1; }, 5000, 'HA hold_stop after drop', function () {
+                                                                                                                              assert.strictEqual(tv.haEvents[haBeforeHoldDrop + 1], 'red:hold_stop', 'dropped HA hold sends hold_stop');
 
-                                                                                                                        // Stale socket close after a second press must not cancel the second press
-                                                                                                                        sendEv(362, 0, function () {
-                                                                                                                          var staleConn = heldSockets[362];
-                                                                                                                          delete heldSockets[362];
-                                                                                                                          sendEv(362, 0, function () {
-                                                                                                                            staleConn.destroy();
-                                                                                                                            setTimeout(function () {
-                                                                                                                              sendEv(362, 1, function () {
+                                                                                                                              // Stale socket close after a second press must not cancel the second press
+                                                                                                                              sendEv(362, 0, function () {
+                                                                                                                                var staleConn = heldSockets[362];
+                                                                                                                                delete heldSockets[362];
+                                                                                                                                sendEv(362, 0, function () {
+                                                                                                                                  staleConn.once('close', function () {
+                                                                                                                                    afterDefer(function () {
+                                                                                                                                      sendEv(362, 1, function () {
                                                                                                                                 assert.strictEqual(tv.sentKeys.length, sentBeforeOrphan + 1, 'second press survives stale close');
                                                                                                                                 console.log('  ✓ lost releases cancel pending/overdue holds, Home hold, emit HA hold_stop, and ignore stale closes');
 
@@ -600,7 +665,8 @@ rk.ensure(function (offOk) {
                                                                                                                                             // Unchanged HA hold survives recheckNative
                                                                                                                                             var haHoldIdx = tv.haEvents.length;
                                                                                                                                             sendEv(398, 0, function () {
-                                                                                                                                              setTimeout(function () {
+                                                                                                                                              fireHoldTimer('HA hold timer armed before recheckNative', function () {
+                                                                                                                                              waitFor(function () { return tv.haEvents.length > haHoldIdx; }, 5000, 'HA hold_start before recheckNative', function () {
                                                                                                                                                 assert.strictEqual(tv.haEvents[haHoldIdx], 'red:hold_start');
                                                                                                                                                 rk.recheckNative(function () {
                                                                                                                                                   sendEv(398, 1, function () {
@@ -611,7 +677,7 @@ rk.ensure(function (offOk) {
                                                                                                                                                     tv.backlight = 50;
                                                                                                                                                     sendEv(402, 0, function () {
                                                                                                                                                       sendEv(402, 2, function () {
-                                                                                                                                                        setTimeout(function () {
+                                                                                                                                                        waitFor(function () { return tv.backlight === 70; }, 5000, 'queued async brightness steps', function () {
                                                                                                                                                           tv.asyncBacklight = false;
                                                                                                                                                           assert.strictEqual(tv.backlight, 70, 'queued async brightness steps sum cleanly');
                                                                                                                                                           console.log('  ✓ failed enable reverts, fallback screenshots work, recheckNative repairs chain, and brightness queues');
@@ -625,12 +691,13 @@ rk.ensure(function (offOk) {
                                                                                                                                                             assert.strictEqual(fs.existsSync(path.join(stateDir, 'remotekeys.json')), false);
                                                                                                                                                             cleanup();
                                                                                                                                                           });
-                                                                                                                                                        }, 90);
+                                                                                                                                                        });
                                                                                                                                                       });
                                                                                                                                                     });
                                                                                                                                                   });
                                                                                                                                                 });
-                                                                                                                                              }, 150);
+                                                                                                                                                });
+                                                                                                                                              });
                                                                                                                                             });
                                                                                                                                           });
                                                                                                                                         });
@@ -638,16 +705,22 @@ rk.ensure(function (offOk) {
                                                                                                                                     });
                                                                                                                                   });
                                                                                                                                 });
+                                                                                                                                });
                                                                                                                               });
-                                                                                                                            }, 25);
+                                                                                                                            });
+                                                                                                                            staleConn.destroy();
                                                                                                                           });
                                                                                                                         });
-                                                                                                                      }, 25);
-                                                                                                                    }, 150);
+                                                                                                                        });
+                                                                                                                      });
+                                                                                                                    });
                                                                                                                   });
-                                                                                                                }, 150);
+                                                                                                                  });
+                                                                                                                });
+                                                                                                                });
                                                                                                               });
-                                                                                                            }, 25);
+                                                                                                              });
+                                                                                                            });
                                                                                                           });
                                                                                                         });
                                                                                                       });
@@ -665,11 +738,13 @@ rk.ensure(function (offOk) {
                                                                               });
                                                                             });
                                                                           });
-                                                                        }, 150);
+                                                                        });
+                                                                        });
                                                                       });
-                                                                    }, 30);
+                                                                    });
                                                                   });
-                                                                }, 150);
+                                                                });
+                                                                });
                                                               });
                                                             });
                                                           });
@@ -679,9 +754,10 @@ rk.ensure(function (offOk) {
                                                   });
                                                 });
                                               });
-                                            }, 150);
+                                            });
+                                            });
                                           });
-                                        }, 60);
+                                        });
                                         });
                                       });
                                     }, true);

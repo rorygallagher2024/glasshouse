@@ -156,6 +156,7 @@ Deep Colour and 4:4:4 pass through can be changed only for the input on screen, 
 * **Stop LG's updater (experimental):** Off by default, and shown while updates are blocked. Some TVs still offer an update they already know about after starting from cold, before the block is in place ([#2506](https://github.com/rorygallagher2024/glasshouse/issues/2506)). This stops LG's updater itself, so nobody can accept one by accident. While it is on:
     * LG's own Software Update page stays on checking, and may show the version as 00.00.00.
     * The TV can't be updated from a USB stick.
+    * LG's **Settings → Sound → Bluetooth** device list may appear empty on some TVs while pairing and connecting from Glasshouse still work ([#2982](https://github.com/rorygallagher2024/glasshouse/issues/2982)).
     * The message may still appear once as the TV starts, as LG's updater can start before Glasshouse does.
 
     Switching it off, or allowing updates again, starts LG's updater again. Nothing in LG's software is changed.

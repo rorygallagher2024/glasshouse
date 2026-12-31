@@ -10,6 +10,7 @@ var msg = require('./say').msg;
 var names = require('./names');
 var path = require('path');
 var previewMute = require('./preview-mute');
+var tunerSubtitles = require('./tuner-subtitles');
 var say = require('./say');
 var url = require('url');
 
@@ -473,7 +474,7 @@ function handleHomeRoute(req, res, u, pathname) {
       }
       if (pathname === '/api/home/layout') return homeModule.setLayout(body, reply);
       if (pathname === '/api/home/hidden') return homeModule.setHidden(body, reply);
-      if (pathname === '/api/home/start-layout') return homeModule.setHideLgHomeAtStart(body, reply);
+      if (pathname === '/api/home/hide-lg-home') return homeModule.setHideLgHome(body, reply);
       if (pathname === '/api/home/keep-lg-auto-launch') return homeModule.setKeepLgAutoLaunch(body, reply);
       if (pathname === '/api/home/start-on-home') return homeModule.setStartOnHome(body, reply);
       if (pathname === '/api/home/close-to-last-input') return homeModule.setCloseToLastInput(body, reply);
@@ -682,6 +683,11 @@ function handleIptvRoute(req, res, u, pathname) {
       if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
       return iptvModule.tunerPicture(String(qs.media || ''), function (p) { reply({ ok: true, picture: p.picture, width: p.width || 0, height: p.height || 0 }); });
     }
+    if (pathname === '/api/iptv/tune/subs') {
+      // The subtitles of the TV channel in the page's player: { text: [{ id, lang, label, hoh, txt }] }, and with own=1 the one the TV's settings pick.
+      if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
+      return (qs.own === '1' ? tunerSubtitles.listWithOwn : tunerSubtitles.list)(String(qs.media || ''), reply);
+    }
     if (pathname === '/api/iptv/tracks') {
       // A tuner channel's sound tracks, as the relay read them: { audio: [{ pid, lang, codec, ad }], chosen }.
       if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
@@ -765,6 +771,11 @@ function handleIptvRoute(req, res, u, pathname) {
         if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
         return iptvModule.tuneHere(body, reply);
       }
+      if (pathname === '/api/iptv/tune/subs') {
+        // Which of them the TV draws, id null for none.
+        if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
+        return tunerSubtitles.show(String(body && body.media || ''), body ? body.id : null, reply);
+      }
       if (pathname === '/api/iptv/watched') {
         if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
         return homeModule.watched(body && body.id, reply);
@@ -778,7 +789,7 @@ function handleIptvRoute(req, res, u, pathname) {
         if (!homeModule || !homeModule.openInternetTv) {
           return reply({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
         }
-        return homeModule.openInternetTv(reply, { standalone: launcherOn });
+        return homeModule.openInternetTv(reply, { standalone: launcherOn, dashboard: !fromTV(req) });
       }
       if (pathname === '/api/iptv/play') {
         var playPl = String((body && body.pl) || '');

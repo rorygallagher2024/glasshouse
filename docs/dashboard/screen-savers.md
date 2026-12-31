@@ -213,7 +213,7 @@ You can also use it as the [No Signal screen](inputs.md#no-signal-screen), where
 
 ## Video
 
-Plays the videos you chose for [Glasshouse Home's background](home/background.md), without sound. It needs webOS 10 or later and at least one saved video. You can show the clock, date, weather and captions over it, and choose their size and place.
+Plays the videos you chose for [Glasshouse Home's background](home/background.md), without sound. It needs webOS 10 or later and at least one saved video. You can show the clock, date, weather and captions over it, and choose their size and place. **Fallback screen saver** (shown for **Video** and video-playing installed app screen savers such as WebOS Aerial Screensaver) picks a non-video screen saver to show while another app holds the video, such as a paused movie; it defaults to Clock.
 
 ## Community screen savers
 

@@ -701,16 +701,18 @@ async function tick() {
     muted = mLeased !== undefined ? mLeased : !!d.muted;
     if (!volDragging) {
       // A sound system's own level over ARC (Show the sound system's volume): shown in
-      // place of the TV's count, which setting a level would move instead, so it is stepped.
+      // place of the TV's count, which setting a level would move instead, so it is stepped
+      // unless the server can set the sound system's own.
       // It is null until the sound system reports one: no level is shown then.
       const followed = d.sound_system_volume !== undefined;
       const system = typeof d.sound_system_volume === 'number' ? d.sound_system_volume : null;
       volumeUnknown = followed && system === null;
-      const vLeased = followed ? undefined : getLease('volume', d.volume);
-      const v = followed ? system || 0 : vLeased !== undefined ? vLeased : (typeof d.volume === 'number' ? d.volume : 0);
+      const vLeased = followed && !d.sound_system_direct ? undefined : getLease('volume', followed ? system : d.volume);
+      const v = vLeased !== undefined ? vLeased : followed ? system || 0 : (typeof d.volume === 'number' ? d.volume : 0);
       // The server says how the volume can be changed: set, stepped (a
       // receiver on HDMI ARC/eARC takes only up and down), or not at all.
-      const ctl = followed && d.volume_control === 'level' ? 'steps' : d.volume_control || (d.volume === null ? 'none' : 'level');
+      volumeDirect = followed && d.sound_system_direct === true;
+      const ctl = volumeDirect ? 'level' : followed && d.volume_control === 'level' ? 'steps' : d.volume_control || (d.volume === null ? 'none' : 'level');
       const level = ctl === 'level';
       const settling = Date.now() < volSettleUntil;
       /* On HDMI ARC the slider sets the TV's own level, which a receiver that

@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.200.1';
+var TVWEB_VERSION = '0.202.0';
 
 var http = require('http');
 var fs = require('fs');
@@ -66,6 +66,7 @@ var fastScreen = require('./lib/fastscreen');
 var fullscreen = require('./lib/fullscreen');
 var evenRate = require('./lib/evenrate');
 var previewMute = require('./lib/preview-mute');
+var tunerSubtitles = require('./lib/tuner-subtitles');
 var inputType = require('./lib/inputtype');
 var signin = require('./lib/signin');
 var iconServer = require('./lib/iconserver');
@@ -77,6 +78,7 @@ var nowPlaying = require('./lib/nowplaying');
 var preload = require('./lib/preload');
 var appDns = require('./lib/appdns');
 var appVpn = require('./lib/appvpn');
+var networkManager = require('./lib/network');
 var appHosts = require('./lib/apphosts');
 var localConnectivity = require('./lib/local-connectivity');
 var doh = require('./lib/doh');
@@ -86,7 +88,7 @@ var remoteLearn = require('./lib/remotelearn');
 var cecVolume = require('./lib/cecvolume');
 var cecDevice = require('./lib/cecdevice');
 var speakerBar = require('./lib/speakerbar');
-var sonosVolume = require('./lib/sonosvolume');
+var networkVolume = require('./lib/networkvolume');
 var volumeOverlay = require('./lib/volumeoverlay');
 var inputBar = require('./lib/inputbar');
 var askQuestion = require('./lib/ask');
@@ -194,6 +196,7 @@ var backupParts = require('./lib/backup-parts');
 var resettime = require('./lib/resettime');
 var power = require('./lib/power');
 var names = require('./lib/names');
+var shotAccess = require('./lib/shotaccess');
 var screenshots = require('./lib/screenshots');
 var msg = say.msg;
 var luna = lunaTransport.call;
@@ -817,6 +820,7 @@ preload.init({ luna: luna, stateDir: __dirname });
 doh.init({});
 appDns.init({ luna: luna, stateDir: __dirname, doh: doh });
 appVpn.init({ luna: luna });
+networkManager.init({ luna: luna, stateDir: __dirname });
 quickAccess.init({
   luna: luna,
   inputNames: telemetry.inputNameMap,
@@ -831,12 +835,27 @@ function detectRemotes(cb) {
     cb({ auto: remoteDetect.autoSelected(found, Date.now()), detected: found.remotes });
   });
 }
-// The Sonos soundbar connected on the Audio tab, or null.
-function pairedSonos() {
-  return CONFIG.sonos && CONFIG.sonos.id ? CONFIG.sonos : null;
+/** @type {typeof import('./lib/bose')} */
+var boseDriver = require('./lib/bose');
+/** @type {typeof import('./lib/bosesetup')} */
+var boseSetup = require('./lib/bosesetup');
+/** @type {typeof import('./lib/soundsystem')} */
+var soundSystem = require('./lib/soundsystem');
+if (!CLI_MODE) {
+  // Before there was a selector, a saved Bose pairing took precedence.
+  boseSetup.init({ selected: !soundSystem.valid(CONFIG.soundSystem) || CONFIG.soundSystem === 'bose',
+    file: __dirname + '/bose.json', ready: speakerBar.retryNetwork, waiting: speakerBar.checkNetwork, control: speakerBar.control,
+    changed: function () { remoteKeys.soundSystemChanged(); } });
+}
+/** @type {typeof import('./lib/bosenotice')} */
+var boseNotice = require('./lib/bosenotice');
+// The soundbar chosen on the Audio tab whose volume is set over the network, or null.
+function pairedSoundbar() {
+  return soundSystem.volumeTarget(CONFIG);
 }
 // Set up screenshot settings before the remote keys start following them.
 screenshots.init({
+  dashboardToken: !!CONFIG.token,
   maxMiB: CONFIG.screenshots && CONFIG.screenshots.maxMiB,
   enabled: !!(CONFIG.screenshots && CONFIG.screenshots.enabled === true),
   luna: luna,
@@ -863,7 +882,7 @@ if (!CLI_MODE) remoteLearn.init({
       country: remoteKeys.country() };
   }
 });
-remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativeKeyFilter === true; }, cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, sonosPaired: function () { return !!pairedSonos(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
+remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativeKeyFilter === true; }, cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, soundbarPaired: function () { return !!pairedSoundbar(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   // Whether the picture is HDR, for Glasshouse's volume looks to be dimmed.
   readPicture: telemetry.getPictureEngineInfo,
   // The Appearance tab's colour, for the volume and Brightness displays.
@@ -964,28 +983,31 @@ volumeOverlay.init({ luna: luna, lunaUrgent: lunaTransport.callUrgent, stateDir:
   style: remoteKeys.speakerOverlayStyle,
   surfaceTone: function () { return glasshouseHome ? glasshouseHome.surfaceTone() : 'graphite'; },
   installApp: function (action, cb) { tvApp(action, cb, 'inputbar-app'); } });
-// The remote's volume keys go to a paired Sonos through lib/homerelay. Not on webOS 2 and 3, where it is Home's.
+// The remote's volume keys go to a paired soundbar through lib/homerelay. Not on webOS 2 and 3, where it is Home's.
 var relayTakesVolume = parseInt(String(telemetry.detectWebosVersion() || ''), 10) >= 5;
 /** @type {typeof import('./lib/sonosevents')} */
 var sonosEvents = require('./lib/sonosevents');
 sonosEvents.init({ config: CONFIG });
-sonosVolume.init({ sonos: require('./lib/sonos'), subscription: lunaTransport.Subscription, target: pairedSonos, events: sonosEvents });
-speakerBar.init({ device: cecDevice, cecVolume: cecVolume, sonosVolume: sonosVolume, subscription: lunaTransport.Subscription,
-  setLevel: function (level, muted, quiet, sonos) {
+var sonos = require('./lib/sonos');
+var sonosDriver = { volume: sonos.volume, setVolume: sonos.setVolume, setRelativeVolume: sonos.setRelativeVolume,
+  setMute: sonos.setMute, subscribe: sonosEvents.subscribe, cecStep: sonos.cecStep };
+networkVolume.init({ driverFor: function (target) { return target.make === 'bose' ? boseDriver : sonosDriver; }, subscription: lunaTransport.Subscription, target: pairedSoundbar });
+speakerBar.init({ address: require('./lib/util').localAddress4, device: cecDevice, cecVolume: cecVolume, networkVolume: networkVolume, subscription: lunaTransport.Subscription,
+  setLevel: function (level, muted, quiet, network) {
     remoteKeys.setSpeakerVolume(level, null, muted, quiet);
-    homerelay.wantVolume(relayTakesVolume && speakerBar.sonosActive());
-    // Home Assistant shows a Sonos's level, or the TV's again.
-    if (sonos || level < 0) tvChanged({ group: 'audio' });
+    homerelay.wantVolume(relayTakesVolume && speakerBar.networkActive());
+    // Home Assistant shows the soundbar's level, or the TV's again.
+    if (network || level < 0) tvChanged({ group: 'audio' });
   },
   enabled: remoteKeys.speakerBarWanted,
   following: function (on) {
     volumeOverlay.following(on && remoteKeys.speakerOverlayOn());
-    homerelay.wantVolume(relayTakesVolume && on && speakerBar.sonosActive());
+    homerelay.wantVolume(relayTakesVolume && on && speakerBar.networkActive());
   },
-  muted: function (level, sonos) {
-    if (sonos) tvChanged({ group: 'audio' });
+  muted: function (level, network) {
+    if (network) tvChanged({ group: 'audio' });
     if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true);
-    else if (sonos) remoteKeys.setSpeakerVolume(level, null, true);
+    else if (network) remoteKeys.setSpeakerVolume(level, null, true);
   },
   muteKey: function (level, muted) { if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, muted); },
   lost: volumeOverlay.lost,
@@ -1019,6 +1041,7 @@ askQuestion.init({
     console.log('ask: ' + ev.id + ' ' + ev.event_type + (ev.choice ? ' ' + ev.choice : ''));
     // Glasshouse's own question about a release is not Home Assistant's.
     if (updateAsk.onAskEvent(ev)) return;
+    if (shotAccess.onAskEvent(ev)) return;
     if (sideload.onAskEvent(ev)) return;
     if (haVoice.onAskEvent(ev)) return;
     if (onReminderAnswer(ev)) return;
@@ -1084,6 +1107,7 @@ settingsBar.init({
   frameCounter: { get: remoteKeys.getFrameCounter, set: remoteKeys.setFrameCounter },
   lgsettings: lgSettings,
   controls: controls,
+  btAudio: btAudio,
   home: glasshouseHome,
   webosVersion: telemetry.detectWebosVersion(),
   wanted: remoteKeys.opensSettingsBar,
@@ -1217,6 +1241,7 @@ if (!CLI_MODE) fullscreen.init({ execFile: execFile });
 fastScreen.init({ setting: CONFIG.screen120Hz, stateDir: __dirname, onChanged: function () { screensavers.restageScreensaver(); } });
 evenRate.init({ setting: CONFIG.radio60Hz });
 previewMute.init({ luna: luna });
+tunerSubtitles.init({ luna: luna });
 screensavers.init({
   luna: luna,
   nowPlaying: nowPlaying,
@@ -1366,6 +1391,9 @@ function anyKeyPressed(code) {
   screensavers.keyPressed(code);
   require('./lib/art').keyPressed(code);
   idlePowerOff.keyPressed(code);
+  if (code === 115) mqttBridge.onRemoteButton('volume_up', code, 'press');
+  else if (code === 114) mqttBridge.onRemoteButton('volume_down', code, 'press');
+  else if (code === 113) mqttBridge.onRemoteButton('mute', code, 'press');
 }
 
 // The Magic Remote's Home on webOS 2 and 3, taken before LG's ribbon (#1522), and the volume keys for a Sonos.
@@ -1385,7 +1413,11 @@ homerelay.init({
   onVolume: function (dir) {
     // The TV and remotebuttons never see these.
     anyKeyPressed(dir > 0 ? 115 : 114);
-    if (!screensavers.volumeKeyTaken()) sonosVolume.step(dir);
+    if (screensavers.volumeKeyTaken()) return;
+    if (speakerBar.networkActive()) return networkVolume.step(dir);
+    // Taken as the soundbar was given up on: back to the TV, which sends it over CEC.
+    speakerBar.checkNetwork();
+    doControl('volumeStep', dir);
   }
 });
 
@@ -1442,7 +1474,7 @@ controls.init({
   outputPreferenceChanged: audioCapabilities.refreshOutputPreference,
   telemetry: telemetry,
   speakerBar: speakerBar,
-  sonosVolume: sonosVolume,
+  networkVolume: networkVolume,
   oled: oled,
   privacy: privacy,
   services: servicesModule,
@@ -1617,26 +1649,29 @@ function checkHomebrewChannelApp() {
       // The live owner stops the guard and verifies recovery before any file disappears.
       remoteKeys.restore(function (keys) {
         if (!keys) return console.error('uninstall: remote key restore failed; server kept for retry');
-        fullscreen.uninstall(function (released) {
-        if (!released) return console.error('uninstall: fullscreen restore failed; server kept for retry');
-        mqttBridge.forget(function () {
-        // Add-ons work only through this server, so they go with it.
-        addons.removeAll(function (gone, kept) {
-          if (kept.length) console.error('uninstall: could not remove add-ons ' + kept.join(', '));
-          // LG's block list outlives the server, so its entries come off it first.
-          localConnectivity.stop();
-          servicesModule.releaseBlocked();
-          // A stub stays mounted over LG's program, even with its file deleted, until unmounted.
-          var unstub = servicesModule.stubTargets().map(function (t) { return 'umount ' + JSON.stringify(t) + ' 2>/dev/null; '; }).join('');
-          child_process.spawn('/bin/sh', ['-c',
-            '/var/lib/tvweb/tvwebctl stop >/dev/null 2>&1; ' + unstub +
-            'rm -rf /var/lib/tvweb /media/developer/temp/glasshouse-install; ' +
-            'PATH=/usr/sbin:/sbin:$PATH; iptables -D ' + rule + ' 2>/dev/null; ip6tables -D ' + rule + ' 2>/dev/null; ' +
-            'cd /var/lib/webosbrew/init.d && rm -f 50-tvweb 20-services.sh 20-tvweb-services; ' +
-            'rm -f /var/lib/webosbrew/tvweb-boot.log /var/lib/webosbrew/tvweb-boot.log.old'
-          ], { detached: true, stdio: 'ignore' }).unref();
-        });
-        });
+        appsModule.restoreTilesForUninstall(function (tiles) {
+          if (!tiles || !tiles.ok) return console.error('uninstall: system tile restore failed: ' + ((tiles && tiles.error) || 'unknown error') + '; server kept for retry');
+          fullscreen.uninstall(function (released) {
+            if (!released) return console.error('uninstall: fullscreen restore failed; server kept for retry');
+            mqttBridge.forget(function () {
+              // Add-ons work only through this server, so they go with it.
+              addons.removeAll(function (gone, kept) {
+                if (kept.length) console.error('uninstall: could not remove add-ons ' + kept.join(', '));
+                // LG's block list outlives the server, so its entries come off it first.
+                localConnectivity.stop();
+                servicesModule.releaseBlocked();
+                // A stub stays mounted over LG's program, even with its file deleted, until unmounted.
+                var unstub = servicesModule.stubTargets().map(function (t) { return 'umount ' + JSON.stringify(t) + ' 2>/dev/null; '; }).join('');
+                child_process.spawn('/bin/sh', ['-c',
+                  '/var/lib/tvweb/tvwebctl stop >/dev/null 2>&1; ' + unstub +
+                  'rm -rf /var/lib/tvweb /media/developer/temp/glasshouse-install; ' +
+                  'PATH=/usr/sbin:/sbin:$PATH; iptables -D ' + rule + ' 2>/dev/null; ip6tables -D ' + rule + ' 2>/dev/null; ' +
+                  'cd /var/lib/webosbrew/init.d && rm -f 50-tvweb 20-services.sh 20-tvweb-services; ' +
+                  'rm -f /var/lib/webosbrew/tvweb-boot.log /var/lib/webosbrew/tvweb-boot.log.old'
+                ], { detached: true, stdio: 'ignore' }).unref();
+              });
+            });
+          });
         });
       });
       });
@@ -1736,16 +1771,28 @@ updater.init({
 var pictureOn = false;
 // Off since the picture was last on: a screen saver ending is not a wake.
 var pictureOffSince = true;
+var firstPicture = true;
 function pictureOnChanged(raw) {
   var state = (raw && typeof raw === 'object') ? (raw.raw || raw.state || raw) : raw;
   var mapped = power.mapState(state);
   var saver = power.isScreenSaver(mapped);
   var on = !!mapped.screenOn && !saver;
-  if (!mapped.screenOn && !saver) pictureOffSince = true;
+  if (!mapped.screenOn && !saver) {
+    pictureOffSince = true;
+    // Started in Active Standby: the picture coming on is a wake, not the server's start.
+    firstPicture = false;
+  }
   if (on && !pictureOn && pictureOffSince) {
     pictureOffSince = false;
     updateAsk.onWake();
-    sonosVolume.woke();
+    boseNotice.onWake();
+    // Its sign-in first, which the read needs. The server's own start has renewed it already.
+    var bar = boseSetup.target();
+    if (!firstPicture && bar && bar.onWake) bar.onWake();
+    firstPicture = false;
+    networkVolume.woke();
+    // With no network yet, or no Internet to renew the sign-in over, the keys are the TV's from the first.
+    speakerBar.checkNetwork();
   }
   pictureOn = on;
 }
@@ -1762,6 +1809,24 @@ updateAsk.init({
       if (!r || !r.ok) console.error('update: toast failed: ' + ((r && r.error) || 'no answer'));
     });
   },
+  screenOn: function () { return pictureOn; }
+});
+shotAccess.init({
+  stateDir: __dirname,
+  ask: askQuestion.ask,
+  ready: function () {
+    var p = liveState && liveState.state.snapshot().power;
+    return screenshots.isEnabled() && !!p && p.systemOn === true && p.screenOn !== false;
+  },
+  busy: function () { return askQuestion.busy() || haCamera.busy(); }
+});
+// A Bose sign-in that ran out, said on the TV after a wake.
+boseNotice.init({
+  setup: {
+    untold: function () { return soundSystem.chosen(CONFIG) === 'bose' && boseSetup.untold(); },
+    told: boseSetup.told
+  },
+  toast: function (text, cb) { doControl('toast', say.forLocale(text, clockFormat.qtLocale()), cb); },
   screenOn: function () { return pictureOn; }
 });
 // Packages from anywhere, allowed on the TV's own screen (Apps tab).
@@ -1919,6 +1984,7 @@ routes.init({
   preload: preload,
   appDns: appDns,
   appVpn: appVpn,
+  networkManager: networkManager,
   quickAccess: quickAccess,
   remoteKeys: remoteKeys,
   remoteDetect: remoteDetect,
@@ -2545,6 +2611,7 @@ if (!CLI_MODE) {
     if (iptv) iptv.stop();
     pushedApps.stop();
     remoteKeys.stopNativeFilter();
+    if (screensavers && screensavers.closeFallback) screensavers.closeFallback();
     speakerBar.shutdown();
     if (process.listeners('SIGTERM').length === 1) process.exit(0);
   });
@@ -2554,6 +2621,7 @@ if (!CLI_MODE) {
     if (iptv) iptv.stop();
     pushedApps.stop();
     remoteKeys.stopNativeFilter();
+    if (screensavers && screensavers.closeFallback) screensavers.closeFallback();
     speakerBar.shutdown();
     if (process.listeners('SIGINT').length === 1) process.exit(0);
   });

@@ -872,62 +872,139 @@
     <div class="err-note audio-error" id="audio-bt-error" role="alert" hidden></div>
   </div>
 
-  <details class="pv-d audio-more" id="audio-bar" ontoggle="soundbarViewChanged()">
-    <summary><span data-t="audio.bar.title">LG Wi-Fi soundbar</span></summary>
-    <div class="soundbar-head">
-      <p class="sub" id="audio-bar-status" role="status"></p>
-      <button type="button" class="pill idle" id="audio-bar-refresh" onclick="soundbarRequest()" data-t="audio.refresh">Refresh</button>
+  <details class="pv-d audio-more" id="audio-system" ontoggle="soundSystemViewChanged()">
+    <summary><span class="audio-fold"><span data-t="audio.system.title">Network soundbar</span><span class="pv-sub" data-t="audio.system.desc">For a soundbar that Glasshouse can also reach over the network. Choose the one connected to the TV.</span></span><span class="cur" id="audio-system-current"></span></summary>
+    <div class="prot-table">
+      <div class="prot-row">
+        <div class="prot-main"><label class="prot-title" for="audio-system-make" data-t="audio.bose.bar">Soundbar</label></div>
+        <div class="prot-status"><select id="audio-system-make" class="pill-sel" disabled onchange="soundSystemRequest(this.value)">
+          <option value="none" data-t="audio.system.none">None</option>
+          <option value="bose" translate="no">Bose</option>
+          <option value="lg" translate="no">LG</option>
+          <option value="sonos" translate="no">Sonos</option>
+        </select></div>
+      </div>
     </div>
-    <div class="soundbar-grid">
-      <div id="audio-bar-rows"></div>
-      <section class="soundbar-group" aria-labelledby="audio-bar-connection">
-        <h3 id="audio-bar-connection" data-t="ctl.pointer.transport">Connection</h3>
-        <form class="soundbar-connect" onsubmit="event.preventDefault(); soundbarConnect()">
-          <label for="audio-bar-host" data-t="audio.bar.address">Soundbar IP address</label>
-          <input id="audio-bar-host" type="text" inputmode="decimal" autocomplete="off" required>
-          <div class="soundbar-actions">
-            <button type="submit" class="pill good" id="audio-bar-connect" data-t="audio.bt.connect">Connect</button>
-            <button type="button" class="pill bad" id="audio-bar-forget" onclick="soundbarForget()" data-t="audio.bt.remove" hidden>Remove</button>
-          </div>
-        </form>
-      </section>
-    </div>
-  </details>
+    <p class="err-note audio-error" id="audio-system-error" role="alert" hidden></p>
 
-  <details class="pv-d audio-more" id="audio-sonos" ontoggle="sonosViewChanged()">
-    <summary><span id="audio-sonos-model" translate="no">Sonos</span></summary>
-    <div class="soundbar-head">
-      <p class="sub" id="audio-sonos-status" role="status"></p>
-      <button type="button" class="pill idle" onclick="sonosRequest()" data-t="audio.refresh">Refresh</button>
+    <div id="audio-system-loading" role="status" hidden>
+      <p class="sub" data-t="tv.loading">Loading…</p>
+      <div class="soundbar-grid" aria-hidden="true">
+        <div class="soundbar-group"></div>
+        <div class="soundbar-group"></div>
+        <div class="soundbar-group"></div>
+      </div>
     </div>
-    <div class="soundbar-grid">
-      <section class="soundbar-group" id="audio-sonos-readings" aria-labelledby="audio-sonos-signal" hidden>
-        <h3 id="audio-sonos-signal" data-t="audio.sonos.signal">Audio format reported by Sonos</h3>
-        <p class="sub" id="audio-sonos-format"></p>
-        <div class="soundbar-row">
-          <label for="audio-sonos-night" data-t="audio.sonos.night">Night Sound</label>
-          <button id="audio-sonos-night" type="button" class="pill pill-toggle idle" onclick="sonosToggle('night')" aria-pressed="false"></button>
-        </div>
-        <div class="soundbar-row">
-          <label for="audio-sonos-speech" data-t="audio.sonos.speech">Speech Enhancement</label>
-          <button id="audio-sonos-speech" type="button" class="pill pill-toggle idle" onclick="sonosToggle('speech')" aria-pressed="false"></button>
-        </div>
-        <div class="soundbar-row">
-          <label for="audio-sonos-loudness" data-t="audio.sonos.loudness">Loudness</label>
-          <button id="audio-sonos-loudness" type="button" class="pill pill-toggle idle" onclick="sonosToggle('loudness')" aria-pressed="false"></button>
-        </div>
-      </section>
-      <section class="soundbar-group" aria-labelledby="audio-sonos-connection">
-        <h3 id="audio-sonos-connection" data-t="ctl.pointer.transport">Connection</h3>
-        <form class="soundbar-connect" onsubmit="event.preventDefault(); sonosConnect()">
-          <label for="audio-sonos-host" data-t="audio.bar.address">Soundbar IP address</label>
-          <input id="audio-sonos-host" type="text" inputmode="decimal" autocomplete="off" maxlength="15" required>
-          <div class="soundbar-actions">
-            <button type="submit" class="pill good" id="audio-sonos-connect" disabled data-t="audio.bt.connect">Connect</button>
-            <button type="button" class="pill bad" id="audio-sonos-forget" onclick="sonosRequest({ action: 'forget' })" data-t="audio.bt.remove" hidden>Remove</button>
+    <div id="audio-bar" hidden>
+      <div class="soundbar-head">
+        <div class="soundbar-name"><b id="audio-bar-name" translate="no">LG</b><p class="sub" id="audio-bar-status" role="status"></p></div>
+        <button type="button" class="pill idle" id="audio-bar-refresh" onclick="soundbarRequest()" data-t="audio.refresh">Refresh</button>
+      </div>
+      <div class="soundbar-grid">
+        <div id="audio-bar-rows"></div>
+        <section class="soundbar-group" aria-labelledby="audio-bar-connection">
+          <h3 id="audio-bar-connection" data-t="ctl.pointer.transport">Connection</h3>
+          <form class="soundbar-connect home-info-input" onsubmit="event.preventDefault(); soundbarConnect()">
+            <label for="audio-bar-host" data-t="audio.bar.address">Soundbar IP address</label>
+            <input id="audio-bar-host" type="text" inputmode="decimal" autocomplete="off" required aria-describedby="audio-bar-host-error" oninput="soundbarFieldError(this.id, '')">
+            <p class="err-note" id="audio-bar-host-error" role="alert" hidden></p>
+            <div class="soundbar-actions">
+              <button type="submit" class="pill idle" id="audio-bar-connect" data-t="audio.bt.connect">Connect</button>
+              <button type="button" class="pill bad" id="audio-bar-forget" onclick="soundbarForget()" data-t="audio.bt.remove" hidden>Remove</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+
+    <div id="audio-bose" hidden>
+      <div class="soundbar-head">
+        <div class="soundbar-name"><b id="audio-bose-name" translate="no">Bose</b><p class="sub" id="audio-bose-status" role="status"></p></div>
+        <button type="button" class="pill idle" onclick="boseRefresh()" data-t="audio.refresh">Refresh</button>
+      </div>
+      <p class="pv-note" id="audio-bose-internet" data-t="audio.bose.internet">Volume control is local. While Bose is selected, the TV contacts Bose over the internet to sign in and renew the session. Choose None to stop renewal or Remove to delete the saved sign-in.</p>
+      <p class="err-note audio-error" id="audio-bose-hint" role="status" hidden></p>
+      <div class="soundbar-grid">
+        <section class="soundbar-group" id="audio-bose-readings" aria-labelledby="audio-bose-state" hidden>
+          <h3 id="audio-bose-state" data-t="audio.bose.status">Status</h3>
+          <div class="soundbar-row"><span data-t="audio.bose.bar">Soundbar</span><b id="audio-bose-answer"></b></div>
+          <div class="soundbar-row"><span data-t="metrics.sys.model">Model</span><b id="audio-bose-model" translate="no"></b></div>
+          <div id="audio-bose-details"></div>
+          <div class="soundbar-row"><span data-t="audio.bose.control">Volume set over</span><b id="audio-bose-control"></b></div>
+          <div class="soundbar-row"><span data-t="audio.bose.signIn">Sign-in</span><b id="audio-bose-signin"></b></div>
+        </section>
+        <section class="soundbar-group" id="audio-bose-settings" aria-labelledby="audio-bose-title" hidden>
+          <h3 id="audio-bose-title" data-t="srv.ha.cat.soundSettings">Sound settings</h3>
+          <div id="audio-bose-rows"></div>
+        </section>
+        <section class="soundbar-group" aria-labelledby="audio-bose-connection">
+          <h3 id="audio-bose-connection" data-t="ctl.pointer.transport">Connection</h3>
+          <p class="sub" id="audio-bose-about" data-t="audio.bose.about">Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.</p>
+          <div class="soundbar-steps">
+            <form class="soundbar-connect home-info-input" onsubmit="event.preventDefault(); boseConnect()">
+              <label id="audio-bose-choices" for="audio-bose-picker" hidden>
+                <span data-t="audio.bose.several">Choose a Bose speaker</span>
+                <select id="audio-bose-picker" class="pill-sel" translate="no" onchange="boseChoose(this.value)">
+                  <option value="">—</option>
+                </select>
+              </label>
+              <label for="audio-bose-host" data-t="audio.bar.address">Soundbar IP address</label>
+              <input id="audio-bose-host" type="text" inputmode="decimal" autocomplete="off" maxlength="15" placeholder="Found automatically" data-t-placeholder="audio.bose.auto" aria-describedby="audio-bose-host-error" oninput="q('audio-bose-picker').value = ''; soundbarFieldError(this.id, '')">
+              <p class="err-note" id="audio-bose-host-error" role="alert" hidden></p>
+              <div class="soundbar-actions">
+                <button type="submit" class="pill idle" id="audio-bose-connect" aria-describedby="audio-bose-internet" disabled data-t="audio.bt.connect">Connect</button>
+                <button type="button" class="pill bad" id="audio-bose-forget" onclick="boseRequest({ action: 'forget' })" data-t="audio.bt.remove" hidden>Remove</button>
+              </div>
+            </form>
+            <form class="soundbar-connect home-info-input" id="audio-bose-login" onsubmit="event.preventDefault(); boseFinish()" hidden>
+              <a class="pill idle" id="audio-bose-link" aria-describedby="audio-bose-internet" target="_blank" rel="noopener noreferrer" data-t="audio.bose.open">Sign in at Bose</a>
+              <label for="audio-bose-address" data-t="audio.bose.paste">After signing in, copy the whole address of the page it ends on, even if it shows an error, and paste it here:</label>
+              <input id="audio-bose-address" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-describedby="audio-bose-address-error" oninput="soundbarFieldError(this.id, '')">
+              <p class="err-note" id="audio-bose-address-error" role="alert" hidden></p>
+              <div class="soundbar-actions">
+                <button type="submit" class="pill idle" id="audio-bose-finish" data-t="audio.bose.finish">Finish</button>
+              </div>
+            </form>
           </div>
-        </form>
-      </section>
+        </section>
+      </div>
+    </div>
+
+    <div id="audio-sonos" hidden>
+      <div class="soundbar-head">
+        <div class="soundbar-name"><b id="audio-sonos-model" translate="no">Sonos</b><p class="sub" id="audio-sonos-status" role="status"></p></div>
+        <button type="button" class="pill idle" onclick="sonosRequest()" data-t="audio.refresh">Refresh</button>
+      </div>
+      <div class="soundbar-grid">
+        <section class="soundbar-group" id="audio-sonos-readings" aria-labelledby="audio-sonos-signal" hidden>
+          <h3 id="audio-sonos-signal" data-t="audio.sonos.signal">Audio format reported by Sonos</h3>
+          <p class="sub" id="audio-sonos-format"></p>
+          <div class="soundbar-row">
+            <label for="audio-sonos-night" data-t="audio.sonos.night">Night Sound</label>
+            <button id="audio-sonos-night" type="button" class="pill pill-toggle idle" onclick="sonosToggle('night')" aria-pressed="false"></button>
+          </div>
+          <div class="soundbar-row">
+            <label for="audio-sonos-speech" data-t="audio.sonos.speech">Speech Enhancement</label>
+            <button id="audio-sonos-speech" type="button" class="pill pill-toggle idle" onclick="sonosToggle('speech')" aria-pressed="false"></button>
+          </div>
+          <div class="soundbar-row">
+            <label for="audio-sonos-loudness" data-t="audio.sonos.loudness">Loudness</label>
+            <button id="audio-sonos-loudness" type="button" class="pill pill-toggle idle" onclick="sonosToggle('loudness')" aria-pressed="false"></button>
+          </div>
+        </section>
+        <section class="soundbar-group" aria-labelledby="audio-sonos-connection">
+          <h3 id="audio-sonos-connection" data-t="ctl.pointer.transport">Connection</h3>
+          <form class="soundbar-connect home-info-input" onsubmit="event.preventDefault(); sonosConnect()">
+            <label for="audio-sonos-host" data-t="audio.bar.address">Soundbar IP address</label>
+            <input id="audio-sonos-host" type="text" inputmode="decimal" autocomplete="off" maxlength="15" required aria-describedby="audio-sonos-host-error" oninput="soundbarFieldError(this.id, '')">
+            <p class="err-note" id="audio-sonos-host-error" role="alert" hidden></p>
+            <div class="soundbar-actions">
+              <button type="submit" class="pill idle" id="audio-sonos-connect" disabled data-t="audio.bt.connect">Connect</button>
+              <button type="button" class="pill bad" id="audio-sonos-forget" onclick="sonosRequest({ action: 'forget' })" data-t="audio.bt.remove" hidden>Remove</button>
+            </div>
+          </form>
+        </section>
+      </div>
     </div>
   </details>
 
@@ -1043,7 +1120,7 @@
       <div class="prot-main">
         <div class="prot-title" id="appearance-colour-title" data-t="appearance.colour">Colour</div>
         <div class="prot-desc" data-t="appearance.colourDesc">The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View.</div>
-        <div class="prot-desc" data-t="appearance.colourTv">TV &amp; Radio’s guide, playback banner and menus use it as well.</div>
+        <div class="prot-desc" data-t="appearance.colourTv">Also used for Glasshouse notifications and TV &amp; Radio’s guide, playback banner and menus.</div>
       </div>
       <div class="prot-status"><select class="pill-sel" id="appearance-colour" disabled aria-labelledby="appearance-colour-title" onchange="saveAppearance({ surfaceTone: this.value })">
         <option value="graphite" data-t="home.surface.graphite">Graphite</option>
@@ -1058,6 +1135,13 @@
         <div class="prot-desc" id="appearance-black-note" data-t="appearance.blackSolid" hidden>Black is always solid.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="appearance-transparent" disabled aria-labelledby="appearance-transparent-title appearance-transparent" onclick="toggleAppearanceTransparent()">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="appearance-animate-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" id="appearance-animate-title" data-t="home.group.motion">Animations</div>
+        <div class="prot-desc" data-t="appearance.animateDesc">The bars, Glasshouse Settings, and TV &amp; Radio’s channel list, info banner and menus slide in. When off, they appear at once.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="appearance-animate" disabled aria-labelledby="appearance-animate-title appearance-animate" onclick="toggleAppearanceAnimate()">&mdash;</button></div>
     </div>
     <div class="prot-row">
       <div class="prot-main">
@@ -1506,7 +1590,7 @@
     <div class="prot-row" id="upd-lgupdater-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="server.tvUpdater">Stop LG's updater (experimental)</div>
-        <div class="prot-desc" data-t="server.tvUpdater.desc">For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts.</div>
+        <div class="prot-desc" data-t="server.tvUpdater.desc">For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work, the TV can't be updated from USB, and Settings → Sound → Bluetooth may show an empty device list on some TVs (pairing and connecting from Glasshouse still work). The message may still appear once as the TV starts.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="upd-lgupdater" onclick="toggleTvUpdater()">&mdash;</button></div>
     </div>
@@ -1605,6 +1689,12 @@
             <select class="pill-sel ss-sel" id="ss-poweroff" onchange="saveSsPowerOff()"
               aria-label="Minutes of screen saver before standby" data-t-aria-label="ss.powerOff.input"></select>
             <div class="pv-sub" id="ss-poweroff-desc"></div>
+          </div>
+
+          <div class="ss-level-row" id="ss-video-fallback-row" hidden>
+            <div class="ss-level-lbl" id="ss-video-fallback-lbl" data-t="ss.video.fallback">Fallback screen saver</div>
+            <select class="pill-sel ss-sel" id="ss-video-fallback" aria-labelledby="ss-video-fallback-lbl ss-video-fallback" onchange="ssVideoFallbackSave(this.value)"></select>
+            <div class="pv-sub" id="ss-video-fallback-desc" data-t="ss.video.fallbackDesc">Used when another app holds the video (like a paused movie).</div>
           </div>
 
           <!-- The Now playing card over any screen saver (lib/nowplaying) -->
@@ -2423,6 +2513,13 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-autolaunch" onclick="toggleHomeAutoLaunch('home-autolaunch')">&mdash;</button></div>
     </div>
+    <div class="prot-row" id="home-hide-lg-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.hideLg">Hide LG’s Home</div>
+        <div class="prot-desc" data-t="home.hideLgDesc">LG’s Home then opens only when you choose LG Home. Holding Home does nothing, and if Glasshouse Home stops answering, it is opened again.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-hide-lg" onclick="homeHideLg()">&mdash;</button></div>
+    </div>
     <div class="prot-row" id="home-keep-lg-auto-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.letLgHome">Let LG’s Home open at power-on</div>
@@ -2447,30 +2544,6 @@
         <option value="reopen" data-t="home.reopenWake.reopen">Reopen Home</option>
         <option value="focus" data-t="home.reopenWake.refocus">Refocus Home</option>
       </select></div>
-    </div>
-    <div class="prot-row" id="home-hide-lg-row" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="home.hideLg">Hide LG’s Home while the TV starts</div>
-        <div class="prot-desc" data-t="home.hideLgDesc">After a cold start, LG’s Home is kept off the screen until Glasshouse Home opens: as a black screen for about 25 seconds on webOS 9, and with Glasshouse Home in its place from the start on webOS 11. On webOS 11, switching this or Glasshouse Home off takes effect after the next restart.</div>
-        <div class="pv-note warn" data-t="home.hideLgWarn">Warning: If Glasshouse stops running (for example after a firmware update removes root), the TV’s Home will stay black until it is put back over SSH.</div>
-        <div class="pv-note warn" id="home-hide-lg-upd-confirm" hidden>
-          <div data-t="home.hideLgUpdatesPrompt">TV software updates are currently allowed. A firmware update could remove root while LG’s Home is hidden.</div>
-          <div class="pv-note-acts">
-            <button type="button" class="pill good" id="home-hide-lg-block-enable" onclick="homeHideLgApply(true)" data-t="home.hideLgBlockAndEnable">Block TV updates and enable</button>
-            <button type="button" class="pill idle" id="home-hide-lg-enable-only" onclick="homeHideLgApply(false)" data-t="home.hideLgEnableAnyway">Enable without blocking</button>
-            <button type="button" class="pill idle" id="home-hide-lg-cancel" onclick="homeHideLgCancel()" data-t="common.cancel">Cancel</button>
-          </div>
-        </div>
-        <div class="pv-note" id="home-hide-lg-refused" hidden data-t="home.hideLgRefused">This TV would not open Glasshouse Home that early in its start, so LG&rsquo;s Home shows while the TV starts, until Glasshouse Home takes its place.</div>
-        <div class="pv-note" id="home-hide-lg-restart" hidden data-t="home.hideLgRefusedRestart">Restart the TV once for the Home button to open Glasshouse Home again.</div>
-        <div class="pv-note warn" id="home-hide-lg-upd-warn" hidden>
-          <div data-t="home.hideLgUpdatesOff">TV software updates are not blocked. Block them so a firmware update cannot remove root while LG’s Home is hidden.</div>
-          <div class="pv-note-acts">
-            <button type="button" class="pill good" id="home-hide-lg-block-btn" onclick="homeBlockTvUpdates()" data-t="home.hideLgBlockUpdates">Block TV updates</button>
-          </div>
-        </div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="home-hide-lg" onclick="homeHideLg()">&mdash;</button></div>
     </div>
   </div>
   </div>
@@ -2521,9 +2594,16 @@
     <div class="prot-row home-gh-row home-bar-row" id="home-bar-inputs-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.bar.inputs">Inputs</div>
-        <div class="prot-desc" data-t="home.bar.inputsDesc">Shows your inputs after the apps on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.</div>
+        <div class="prot-desc" data-t="home.bar.inputsDesc">Shows your inputs on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-bar-inputs" onclick="homeToggleBarInputs()">&mdash;</button></div>
+    </div>
+    <div class="prot-row home-gh-row home-bar-row" id="home-bar-inputs-first-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.bar.inputsFirst">Inputs first</div>
+        <div class="prot-desc" data-t="home.bar.inputsFirstDesc">Puts your inputs before the apps on Glasshouse Bar, with the first one highlighted when it opens.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-bar-inputs-first" onclick="homeToggleBarInputsFirst()">&mdash;</button></div>
     </div>
     <div class="prot-row home-gh-row home-bar-row" id="home-bar-habar-row" hidden>
       <div class="prot-main">
@@ -2776,6 +2856,13 @@
         <div class="prot-desc" data-t="home.appCardsDesc">Wide black cards with a logo on each, rather than square icons. To add or change an app’s logo, click its card under Rows and tiles; an app without one shows its own icon on the card.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-app-cards" onclick="homeOptIn('appCards')">&mdash;</button></div>
+    </div>
+    <div class="prot-row home-gh-row home-show-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.squareChannels">IPTV channels as square icons</div>
+        <div class="prot-desc" data-t="home.squareChannelsDesc">Shows IPTV and radio channels as square icons with their names below, like apps, rather than cards with what is on now and next.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-square-channels" onclick="homeOptIn('squareChannels')">&mdash;</button></div>
     </div>
     <div class="prot-row home-gh-row home-show-row" hidden>
       <div class="prot-main">
@@ -4201,6 +4288,36 @@
       </div>
     </details>
 
+    <details class="pv-d" id="tv-dns-box" ontoggle="if(this.open) loadTvDns()">
+      <summary><span id="tv-dns-title" data-t="server.dns.title">DNS servers</span> <span class="cur" id="tv-dns-summary"></span></summary>
+      <div class="pv-sub" data-t="server.dns.intro">Choose the DNS servers the whole TV uses, or leave it on Automatic to use the ones from your router. Per-app DNS on the Apps tab still overrides this for individual apps.</div>
+      <div class="pv-note" id="tv-dns-note" hidden></div>
+      <div class="hm-grid hm-grid-2 pv-cards" id="tv-dns-modes" role="group" aria-label="DNS mode" data-t-aria-label="server.dns.modeLabel">
+        <button type="button" class="ss-card" id="tv-dns-auto" disabled onclick="dnsChooseAutomatic()"></button>
+        <button type="button" class="ss-card" id="tv-dns-custom" disabled onclick="dnsEditCustom()" aria-controls="tv-dns-custom-box"></button>
+      </div>
+      <div id="tv-dns-custom-box" hidden>
+        <label class="prot-title" for="tv-dns-input" data-t="server.dns.addresses">DNS server addresses</label>
+        <div class="pv-sub" id="tv-dns-help" data-t="server.dns.help">Enter up to three IPv4 or IPv6 addresses, separated by commas. Each server is tested before switching, and your previous setting is restored automatically if DNS stops answering.</div>
+        <form class="toast-form" id="tv-dns-form" onsubmit="event.preventDefault();dnsSaveCustom();">
+          <input type="text" id="tv-dns-input" maxlength="200" autocomplete="off" spellcheck="false" translate="no" placeholder="1.1.1.1, 1.0.0.1" aria-label="DNS server addresses" data-t-aria-label="server.dns.addresses" aria-describedby="tv-dns-help" oninput="dnsMarkDirty()">
+          <button type="submit" id="tv-dns-save" data-t="server.dns.save">Save</button>
+          <button type="button" id="tv-dns-cancel" onclick="dnsCancelCustom()" data-t="common.cancel">Cancel</button>
+        </form>
+        <div class="pv-sub tv-dns-presets" id="tv-dns-presets">
+          <span data-t="server.dns.presets">Presets:</span>
+          <button type="button" class="link-btn" id="tv-dns-preset-cf" onclick="dnsApplyPreset('cloudflare')" translate="no">Cloudflare</button>
+          <span aria-hidden="true">&middot;</span>
+          <button type="button" class="link-btn" id="tv-dns-preset-quad9" onclick="dnsApplyPreset('quad9')" translate="no">Quad9</button>
+          <span aria-hidden="true">&middot;</span>
+          <button type="button" class="link-btn" id="tv-dns-preset-google" onclick="dnsApplyPreset('google')" translate="no">Google</button>
+        </div>
+      </div>
+      <div class="pv-sub" id="tv-dns-result" role="status" hidden></div>
+      <div class="pv-sub" id="tv-dns-dismiss-wrap" hidden><button type="button" class="link-btn" id="tv-dns-dismiss" onclick="dnsDismissError()" data-t="server.dns.dismiss">Dismiss</button></div>
+      <div class="pv-adid-rows" id="tv-dns-details"></div>
+    </details>
+
     <div id="srv-touchpad" hidden>
     <div class="pv-g" data-t="rp.touchpad">Touchpad</div>
     <div class="prot-table">
@@ -4257,13 +4374,20 @@
           <button type="button" class="pill bad" id="rt-remove" hidden onclick="removeReadToken()" data-t="server.ssh.remove">Remove</button>
         </div>
       </div>
-      <div class="prot-row">
+      <div class="prot-row" id="debug-row">
         <div class="prot-main">
-          <div class="prot-title" data-t="server.devtools.short.title">Web app debugger</div>
-          <div class="prot-desc" data-t="server.devtools.short">In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed.</div>
-          <div class="prot-desc" id="srv-devtools-nofw" hidden data-t="server.devtools.noFirewall">This TV has no firewall, so the debugger stays open to the network while Developer Mode is on.</div>
+          <div class="prot-title" id="debug-title" data-t="server.devtools.short.title">Web app debugger</div>
+          <div class="prot-desc" id="debug-desc" data-t="server.devtools.short">Allow devices on the network to inspect the TV’s web apps without a password. Keep this off unless needed.</div>
+          <div class="prot-desc" id="debug-note" role="status"></div>
+          <details id="debug-rules" hidden ontoggle="if (this.open) checkDebugger()">
+            <summary><span id="debug-result"></span></summary>
+            <div><bdi translate="no">IPv4</bdi><span id="debug-v4"></span></div>
+            <div><bdi translate="no">IPv6</bdi><span id="debug-v6"></span></div>
+            <p class="prot-desc" id="debug-explain" aria-live="polite"></p>
+            <button type="button" class="link-btn" id="debug-retry" data-t="tv.apps.install.retry" onclick="toggleNetworkDebugger(true)">Retry</button>
+          </details>
         </div>
-        <div class="prot-status"><button type="button" class="pill idle" id="srv-devtools" onclick="toggleNetworkDebugger()">&mdash;</button></div>
+        <div class="prot-status"><button type="button" class="pill idle" disabled aria-labelledby="debug-title" aria-describedby="debug-desc" id="srv-devtools" onclick="toggleNetworkDebugger()">&mdash;</button></div>
       </div>
       <div class="prot-row" id="ssh-row">
         <div class="prot-main">
@@ -4290,7 +4414,7 @@
 
     <div class="pv-g" data-t="server.experimental">Experimental features</div>
     <div class="prot-table">
-      <div class="prot-row" id="exp-tilehiding-row">
+      <div class="prot-row" id="exp-tilehiding-row" hidden>
         <div class="prot-main">
           <div class="prot-title" data-t="server.experimental.tileHiding">Home screen tile hiding</div>
           <div class="prot-desc" data-t="server.experimental.tileHiding.short">Allows hiding built-in apps from the Home screen, on the Home tab.</div>
@@ -4367,7 +4491,30 @@
       </div>
     </div>
     <div class="sub" id="screenshots-switch-message" role="status" aria-live="polite" hidden></div>
-    <div class="pv-note" id="screenshots-nothere" hidden data-t="tools.screenshots.notHere">Screenshots can be seen on the TV itself, or from here once the dashboard has a token.</div>
+    <div id="screenshots-nothere" hidden>
+      <svg viewBox="0 0 212 134" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="8" y="8" width="176" height="99" rx="5"/>
+        <path d="M75 107l-4 12h50l-4-12M57 119h78"/>
+        <g stroke="var(--w40)">
+          <path d="M19 75l35-33 35 34 21-21 32 31M19 85l35-33 36 34m-6-5 26-16 21 21M19 86h123"/>
+          <circle cx="83" cy="35" r="10"/>
+          <path d="M20 33V20h13m126 0h13v13M20 82v13h13"/>
+        </g>
+        <g fill="var(--bg)">
+          <path d="M163 88V74a14 14 0 0 1 28 0v14h-6V74a8 8 0 0 0-16 0v14z"/>
+          <rect x="152" y="86" width="50" height="39" rx="7"/>
+        </g>
+        <circle cx="177" cy="103" r="3"/><path d="M177 106v6"/>
+      </svg>
+      <div>
+        <h3 data-t="tools.screenshots.locked">Gallery locked on this device</h3>
+        <p data-t="tools.screenshots.onTV">On the TV, open Glasshouse → System → Screenshots.</p>
+        <p data-t="tools.screenshots.notHere">Approve this browser with the TV remote or use a dashboard token.</p>
+        <p id="screenshots-approval" role="status" hidden></p>
+        <button type="button" class="pill" id="screenshots-request" hidden onclick="requestScreenshots()" data-t="tools.screenshots.request">Request access on TV</button>
+        <a href="https://rorygallagher2024.github.io/glasshouse/SECURITY/#a-token" target="_blank" rel="noopener noreferrer" data-t="tools.screenshots.tokenHelp">How to set up a token</a>
+      </div>
+    </div>
     <div id="screenshots-body" hidden>
     <div class="pv-sub" data-t="tools.screenshots.desc">Oldest images are removed automatically to free memory. Images also disappear when the TV restarts.</div>
     <div class="tools-toolbar">
@@ -4837,9 +4984,12 @@
 <script src="/assets/ui/tvchannels.js"></script>
 <script src="/assets/ui/tvguide.js"></script>
 <script src="/assets/ui/audio.js"></script>
+<script src="/assets/ui/soundsystem.js"></script>
 <script src="/assets/ui/soundbar.js"></script>
 <script src="/assets/ui/sonos.js"></script>
+<script src="/assets/ui/bose.js"></script>
 <script src="/assets/ui/bluetooth.js"></script>
+<script src="/assets/ui/network.js"></script>
 <script src="/assets/ui/picture.js"></script>
 <script src="/assets/ui/servicemenu.js"></script>
 <script src="/assets/ui/perf.js"></script>

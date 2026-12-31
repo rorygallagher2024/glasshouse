@@ -2043,10 +2043,6 @@
     "text": "Nivo bočnih zvučnika",
     "from": "Side level"
   },
-  "audio.bar.title": {
-    "text": "LG Wi-Fi soundbar",
-    "from": "LG Wi-Fi soundbar"
-  },
   "audio.bar.tone": {
     "text": "Kontrole tona",
     "from": "Tone controls"
@@ -2078,6 +2074,10 @@
   "audio.bt.actionFor": {
     "text": "{action}: {name}",
     "from": "{action}: {name}"
+  },
+  "audio.bar.reconnect": {
+    "text": "Ponovo poveži",
+    "from": "Reconnect"
   },
   "audio.bt.connect": {
     "text": "Poveži",
@@ -2515,6 +2515,41 @@
     "text": "Ova adresa nije identifikovala podržani Sonos soundbar.",
     "from": "This address did not identify a supported Sonos soundbar."
   },
+  "audio.bose.internet": {"from": "Volume control is local. While Bose is selected, the TV contacts Bose over the internet to sign in and renew the session. Choose None to stop renewal or Remove to delete the saved sign-in.", "text": "Jačina zvuka se kontroliše lokalno. Dok je izabran Bose, TV se povezuje sa uslugom Bose preko interneta radi prijave i obnavljanja sesije. Izaberite Nijedan da zaustavite obnavljanje ili Ukloni da izbrišete sačuvanu prijavu."},
+  "audio.bose.about": {"from": "Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.", "text": "Приказује стварну јачину звука саундбара. Пријава се обавља на Bose веб-сајту, па Glasshouse никада не види лозинку."},
+  "audio.bose.auto": {"from": "Found automatically", "text": "Проналази се аутоматски"},
+  "audio.bose.open": {"from": "Sign in at Bose", "text": "Пријави се на Bose"},
+  "audio.bose.paste": {"from": "After signing in, copy the whole address of the page it ends on, even if it shows an error, and paste it here:", "text": "Након пријаве копирајте целу адресу последње странице, чак и ако приказује грешку, и налепите је овде:"},
+  "audio.bose.finish": {"from": "Finish", "text": "Заврши"},
+  "audio.bose.signedOut": {"from": "Bose has ended the sign-in. Connect again to sign in.", "text": "Bose је прекинуо пријаву. Повежите поново да бисте се пријавили."},
+  "audio.bose.several": {"from": "Choose a Bose speaker", "text": "Изаберите Bose звучник"},
+  "audio.bose.badPaste": {"from": "This is not the address the sign-in ended on. It starts with {start}", "text": "Ово није адреса на којој се пријава завршила. Почиње са {start}"},
+  "audio.bose.expired": {"from": "This sign-in can no longer be used. Connect again.", "text": "Ова пријава више не може да се користи. Повежите поново."},
+  "audio.bose.cloud": {"from": "The TV could not reach Bose. Check its Internet connection and try again.", "text": "ТВ није успео да приступи Bose-у. Проверите интернет везу и покушајте поново."},
+  "audio.bose.speaker": {"from": "The soundbar did not answer. Connect again with the Bose account it is set up with.", "text": "Саундбар није одговорио. Повежите поново са Bose налогом са којим је подешен."},
+  "audio.bose.notFound": {"from": "No Bose soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "Bose саундбар није пронађен. Проверите да ли је укључен и на истој мрежи или унесите његову адресу."},
+  "audio.bose.lineIn": {"from": "Line in", "text": "Linijski ulaz"},
+  "audio.bose.optical": {"from": "Optical", "text": "Optički ulaz"},
+  "audio.bose.dialog": {"from": "Dialogue mode", "text": "Režim dijaloga"},
+  "audio.bose.rears": {"from": "Rear speakers", "text": "Zadnji zvučnici"},
+  "audio.bose.status": {"from": "Status", "text": "Stanje"},
+  "audio.bose.bar": {"from": "Soundbar", "text": "Soundbar"},
+  "audio.bose.control": {"from": "Volume set over", "text": "Jačina se podešava preko"},
+  "audio.bose.signIn": {"from": "Sign-in", "text": "Prijava"},
+  "audio.bose.noAnswer": {"from": "Not answering", "text": "Ne odgovara"},
+  "audio.bose.denied": {"from": "Refused", "text": "Odbijena"},
+  "audio.bose.ended": {"from": "Ended", "text": "Istekla"},
+  "audio.bose.renewing": {"from": "Waiting for Bose", "text": "Čeka se Bose"},
+  "audio.bose.valid": {"from": "Valid", "text": "Važeća"},
+  "audio.bose.deniedHint": {"from": "The soundbar does not take this sign-in. Connect again with the Bose account it is set up with.", "text": "Soundbar ne prihvata ovu prijavu. Povežite ga ponovo pomoću Bose naloga sa kojim je podešen."},
+  "audio.bose.noAnswerHint": {"from": "Check that the soundbar is on and on the same network as the TV. Glasshouse tries again by itself, also at a new address.", "text": "Proverite da li je soundbar uključen i na istoj mreži kao televizor. Glasshouse sam pokušava ponovo, i na novoj adresi."},
+  "audio.bose.renewingHint": {"from": "The TV has not reached Bose to renew the sign-in, and tries again by itself. Check its Internet connection.", "text": "Televizor nije uspeo da kontaktira Bose radi obnove prijave i sam pokušava ponovo. Proverite njegovu internet vezu."},
+  "audio.bose.off": {"from": "Switch on “{setting}” to set the soundbar’s volume over the network.", "text": "Uključite „{setting}“ da biste jačinu soundbara podešavali preko mreže."},
+  "audio.bose.other": {"from": "The TV’s sound is not going out over HDMI ARC, so the volume buttons are not the soundbar’s.", "text": "Zvuk televizora ne ide preko HDMI ARC-a, pa dugmad za jačinu ne upravljaju soundbarom."},
+  "srv.bose.signIn": {"from": "The Bose soundbar’s sign-in has ended. To sign in again, open Audio, then Network soundbar, on the Glasshouse web dashboard.", "text": "Prijava za Bose soundbar je istekla. Da biste se ponovo prijavili, otvorite Zvuk, pa Mrežni soundbar na Glasshouse veb-tabli."},
+  "audio.system.title": {"from": "Network soundbar", "text": "Mrežni soundbar"},
+  "audio.system.desc": {"from": "For a soundbar that Glasshouse can also reach over the network. Choose the one connected to the TV.", "text": "Za soundbar kojem Glasshouse može da pristupi i preko mreže. Izaberite onaj koji je povezan sa televizorom."},
+  "audio.system.none": {"from": "None", "text": "Nijedan"},
   "audio.soundGoesTo": {
     "text": "Zvuk ide na: {output}",
     "from": "Sound goes to {output}"
@@ -3995,6 +4030,8 @@
     "from": "Detailed",
     "text": "Detaljan"
   },
+  "home.tv.guideTextSize": {"from": "Guide text size", "text": "Veličina teksta vodiča"},
+ "home.tv.guideStandard": {"from": "Standard", "text": "Standardna"},
   "home.tv.guideView": {
     "from": "Guide layout",
     "text": "Raspored vodiča"
@@ -4150,6 +4187,14 @@
   "home.appCards": {
     "text": "Aplikacije kao kartice",
     "from": "Apps as cards"
+  },
+  "home.squareChannels": {
+    "text": "IPTV kanali kao kvadratne ikonice",
+    "from": "IPTV channels as square icons"
+  },
+  "home.squareChannelsDesc": {
+    "text": "Prikazuje IPTV i radio kanale kao kvadratne ikonice sa nazivima ispod, kao aplikacije, umesto kartica sa onim što je sada i sledeće na programu.",
+    "from": "Shows IPTV and radio channels as square icons with their names below, like apps, rather than cards with what is on now and next."
   },
   "home.appIconFillDesc": {
     "text": "Prikazuje ikone aplikacija od ivice do ivice, bez razmaka. Ne važi kada su aplikacije prikazane kao kartice.",
@@ -4308,8 +4353,16 @@
     "text": "Ulazi"
   },
   "home.bar.inputsDesc": {
-    "from": "Shows your inputs after the apps on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.",
-    "text": "Prikazuje ulaze posle aplikacija na Glasshouse Bar-u. Glasshouse Home i traka ulaza zadržavaju svoje."
+    "from": "Shows your inputs on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.",
+    "text": "Prikazuje ulaze na Glasshouse Bar-u. Glasshouse Home i traka ulaza zadržavaju svoje."
+  },
+  "home.bar.inputsFirst": {
+    "from": "Inputs first",
+    "text": "Prvo ulazi"
+  },
+  "home.bar.inputsFirstDesc": {
+    "from": "Puts your inputs before the apps on Glasshouse Bar, with the first one highlighted when it opens.",
+    "text": "Stavlja ulaze ispred aplikacija na Glasshouse Bar-u. Pri otvaranju je istaknut prvi."
   },
   "home.bar.haTile": {
     "text": "Pločica Home Assistant trake",
@@ -4978,52 +5031,16 @@
     "from": "Hidden"
   },
   "home.hideLg": {
-    "text": "Sakrij LG-jev početni ekran dok se TV pokreće",
-    "from": "Hide LG’s Home while the TV starts"
-  },
-  "home.hideLgBlockAndEnable": {
-    "text": "Blokiraj ažuriranja TV-a i omogući",
-    "from": "Block TV updates and enable"
+    "text": "Sakrij LG-jev početni ekran",
+    "from": "Hide LG’s Home"
   },
   "home.hideLgBlockUpdates": {
     "text": "Blokiraj ažuriranja TV-a",
     "from": "Block TV updates"
   },
-  "home.hideLgConfirm": {
-    "text": "Pritisnite ponovo da biste ga sakrili",
-    "from": "Press again to hide it"
-  },
   "home.hideLgDesc": {
-    "text": "Nakon hladnog pokretanja, LG-jev početni ekran se ne prikazuje na ekranu dok se ne otvori Glasshouse Home: kao crni ekran oko 25 sekundi na sistemu webOS 9, a sa Glasshouse Home-om na njegovom mestu od samog početka na sistemu webOS 11. Na sistemu webOS 11 isključivanje ove opcije ili Glasshouse Home-a stupa na snagu nakon sledećeg ponovnog pokretanja.",
-    "from": "After a cold start, LG’s Home is kept off the screen until Glasshouse Home opens: as a black screen for about 25 seconds on webOS 9, and with Glasshouse Home in its place from the start on webOS 11. On webOS 11, switching this or Glasshouse Home off takes effect after the next restart."
-  },
-  "home.hideLgEnableAnyway": {
-    "text": "Omogući bez blokiranja",
-    "from": "Enable without blocking"
-  },
-  "home.hideLgRefused": {
-    "from": "This TV would not open Glasshouse Home that early in its start, so LG’s Home shows while the TV starts, until Glasshouse Home takes its place.",
-    "text": "Ovaj TV nije otvorio Glasshouse Home tako rano pri pokretanju, pa se LG-jev početni ekran prikazuje dok se TV pokreće, dok Glasshouse Home ne zauzme njegovo mesto."
-  },
-  "home.hideLgRefusedRestart": {
-    "from": "Restart the TV once for the Home button to open Glasshouse Home again.",
-    "text": "Restartujte TV jednom da bi dugme Početna ponovo otvaralo Glasshouse Home."
-  },
-  "home.hideLgUpdatesOff": {
-    "text": "Ažuriranja softvera TV-a nisu blokirana. Blokirajte ih kako ažuriranje firmvera ne bi uklonilo root pristup dok je LG-jev početni ekran sakriven.",
-    "from": "TV software updates are not blocked. Block them so a firmware update cannot remove root while LG’s Home is hidden."
-  },
-  "home.hideLgUpdatesPrompt": {
-    "text": "Ažuriranja softvera TV-a su trenutno dozvoljena. Ažuriranje firmvera bi moglo da ukloni root pristup dok je LG-jev početni ekran sakriven.",
-    "from": "TV software updates are currently allowed. A firmware update could remove root while LG’s Home is hidden."
-  },
-  "home.hideLgWarn": {
-    "text": "Upozorenje: Ako Glasshouse prestane da radi (na primer, nakon što ažuriranje firmvera ukloni root pristup), početni ekran TV-a će ostati crn dok se ne vrati putem SSH-a.",
-    "from": "Warning: If Glasshouse stops running (for example after a firmware update removes root), the TV’s Home will stay black until it is put back over SSH."
-  },
-  "home.hideLgWarnUpdatesOff": {
-    "text": "Upozorenje: Ažuriranja softvera TV-a nisu blokirana (uključite „Blokiraj ažuriranja TV-a“ pod Server). Ako ažuriranje firmvera ukloni root pristup, početni ekran TV-a će ostati crn dok se ne vrati putem SSH-a.",
-    "from": "Warning: TV software updates are not blocked (switch on Block TV updates under Server). If a firmware update removes root, the TV’s Home will stay black until it is put back over SSH."
+    "text": "LG-jev početni ekran se tada otvara samo kada izaberete LG početni ekran. Držanje tastera Home ne radi ništa, a ako Glasshouse Home prestane da odgovara, ponovo se otvara.",
+    "from": "LG’s Home then opens only when you choose LG Home. Holding Home does nothing, and if Glasshouse Home stops answering, it is opened again."
   },
   "home.hideUnused": {
     "text": "Sakrij ulaze na koje ništa nije povezano",
@@ -8951,6 +8968,22 @@
     "text": "Nazad na",
     "from": "Back to"
   },
+  "inputs.bar.eject": {
+    "text": "Izbaci",
+    "from": "Eject"
+  },
+  "inputs.bar.ejecting": {
+    "text": "Izbacivanje…",
+    "from": "Ejecting…"
+  },
+  "inputs.bar.ejected": {
+    "text": "Može se bezbedno ukloniti",
+    "from": "Safe to remove"
+  },
+  "inputs.bar.ejectFailed": {
+    "text": "Izbacivanje nije uspelo",
+    "from": "Could not eject"
+  },
   "inputs.bar.previous": {
     "text": "Nazad na prethodnu aplikaciju ili ulaz",
     "from": "Back to previous app or input"
@@ -9000,8 +9033,8 @@
     "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."
   },
   "appearance.colourTv": {
-    "text": "Koriste je i vodič, traka reprodukcije i meniji za TV i radio.",
-    "from": "TV & Radio’s guide, playback banner and menus use it as well."
+    "text": "Koriste je i Glasshouse obaveštenja, vodič, traka reprodukcije i meniji za TV i radio.",
+    "from": "Also used for Glasshouse notifications and TV & Radio’s guide, playback banner and menus."
   },
   "appearance.transparency": {
     "text": "Providnost",
@@ -9030,6 +9063,10 @@
   "appearance.transparencyDesc": {
     "text": "Slika se vidi kroz njih. Izabrana stavka ostaje neprovidna.",
     "from": "Lets the picture show through. What is highlighted stays solid."
+  },
+  "appearance.animateDesc": {
+    "from": "The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once.",
+    "text": "Trake, Glasshouse podešavanja i lista kanala, informativna traka i meniji u delu TV i radio klize u prikaz. Kada je isključeno, pojavljuju se odmah."
   },
   "inputs.compat.untried": {
     "text": "Još uvek nije potvrđeno da traka ulaza radi na sistemu webOS {version}. Ako se ponaša neispravno, vratite taster Input na LG-jevu listu.",
@@ -12467,12 +12504,12 @@
     "from": "Stop LG's updater (experimental)"
   },
   "server.tvUpdater.desc": {
-    "text": "Za televizor koji i posle pokretanja nudi ažuriranje. Dok je ovo uključeno, LG-ova stranica za ažuriranje softvera ne radi i televizor ne može da se ažurira sa USB-a. Poruka se i dalje može pojaviti jednom pri pokretanju.",
-    "from": "For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts."
+    "text": "Za televizor koji i posle pokretanja nudi ažuriranje. Dok je ovo uključeno, LG-ova stranica za ažuriranje softvera ne radi, televizor ne može da se ažurira sa USB-a, a Podešavanja → Zvuk → Bluetooth na nekim televizorima može prikazati praznu listu uređaja (uparivanje i povezivanje iz Glasshouse-a i dalje rade). Poruka se i dalje može pojaviti jednom pri pokretanju.",
+    "from": "For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work, the TV can't be updated from USB, and Settings → Sound → Bluetooth may show an empty device list on some TVs (pairing and connecting from Glasshouse still work). The message may still appear once as the TV starts."
   },
   "server.tvUpdater.confirm": {
-    "text": "Zaustaviti LG-ov program za ažuriranje? LG-ova stranica za ažuriranje softvera i ažuriranja sa USB-a neće raditi dok se ovo ponovo ne isključi.",
-    "from": "Stop LG's updater? LG's Software Update page and updates from USB won't work until this is switched off again."
+    "text": "Zaustaviti LG-ov program za ažuriranje? LG-ova stranica za ažuriranje softvera i ažuriranja sa USB-a neće raditi, a Podešavanja → Zvuk → Bluetooth na nekim televizorima može prikazati praznu listu uređaja, dok se ovo ponovo ne isključi.",
+    "from": "Stop LG's updater? LG's Software Update page and updates from USB won't work, and Settings → Sound → Bluetooth may show an empty device list on some TVs, until this is switched off again."
   },
   "server.arrived.rolledBack": {
     "text": "Vraćeno na v{version}.",
@@ -12666,25 +12703,65 @@
     "text": "Proveri sada",
     "from": "Check now"
   },
-  "server.devtools.closed": {
-    "text": "Zatvoreno",
-    "from": "Closed"
+  "server.devtools.clear": {
+    "from": "No network exposure detected",
+    "text": "Nije utvrđena izloženost na mreži"
   },
-  "server.devtools.noFirewall": {
-    "text": "Ovaj TV nema zaštitni zid (firewall), pa alat za otklanjanje grešaka ostaje otvoren za mrežu dok je uključen Režim za programere.",
-    "from": "This TV has no firewall, so the debugger stays open to the network while Developer Mode is on."
+  "server.devtools.incomplete": {
+    "from": "Protection incomplete",
+    "text": "Nepotpuna zaštita"
+  },
+  "server.devtools.none": {
+    "from": "Not listening",
+    "text": "Ne osluškuje"
+  },
+  "server.devtools.local": {
+    "from": "Local only",
+    "text": "Samo lokalno"
+  },
+  "server.devtools.exposed": {
+    "from": "Potentially exposed",
+    "text": "Moguć pristup sa mreže"
+  },
+  "server.devtools.missing": {
+    "from": "This TV lacks {family} firewall support.",
+    "text": "Ovaj TV ne podržava zaštitni zid za {family}."
+  },
+  "server.devtools.risk": {
+    "from": "The debugger is listening and blocking is unconfirmed. Devices on the network may be able to connect without a password.",
+    "text": "Alat za otklanjanje grešaka osluškuje veze, a blokiranje nije potvrđeno. Uređaji na mreži možda mogu da se povežu bez lozinke."
+  },
+  "server.devtools.quiet": {
+    "from": "The debugger is not currently listening for network connections over {family}.",
+    "text": "Alat za otklanjanje grešaka trenutno ne osluškuje mrežne veze preko protokola {family}."
   },
   "server.devtools.off": {
     "text": "Nije pokrenuto",
     "from": "Not running"
   },
-  "server.devtools.open": {
-    "text": "Otvoreno",
-    "from": "Open"
-  },
   "server.devtools.short": {
-    "text": "U Režimu za programere, omogućava alatima za programere na mreži da ispituju veb-aplikacije TV-a bez SSH tunela. webOS ga ostavlja otvorenim bez lozinke, pa ga držite zatvorenim osim kada vam je potreban.",
-    "from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed."
+    "text": "Dozvoli uređajima na mreži da pregledaju veb-aplikacije TV-a bez lozinke. Uključite samo po potrebi.",
+    "from": "Allow devices on the network to inspect the TV’s web apps without a password. Keep this off unless needed."
+  },
+  "server.devtools.allowed": {
+    "text": "Mrežni pristup je dozvoljen",
+    "from": "Network access allowed"
+  },
+  "server.devtools.protected": {
+    "text": "Zaštita zaštitnim zidom je potvrđena",
+    "from": "Firewall protection confirmed"
+  },
+  "server.devtools.partial": {
+    "text": "Zaštita zaštitnim zidom je delimično potvrđena",
+    "from": "Firewall protection partially confirmed"
+  },
+  "server.devtools.unknown": {
+    "text": "Zaštita zaštitnim zidom nije potvrđena",
+    "from": "Firewall protection unconfirmed"
+  },
+  "server.devtools.unconfirmed": {
+    "text": "Nije potvrđeno",
+    "from": "Unconfirmed"
   },
   "server.devtools.short.title": {
     "text": "Alat za otklanjanje grešaka u veb-aplikacijama",
@@ -13638,8 +13715,8 @@
     "from": "Glasshouse Home hides apps itself: arrange them there"
   },
   "srv.apps.tilesHeld": {
-    "text": "Sakrivanje sistemskih aplikacija je za sada isključeno na ovom TV-u. Na sistemu webOS 10 i novijim verzijama može ostaviti sliku, zvuk i HDMI kontrolu isključenim dok se TV ne isključi iz struje. Već sakrivene aplikacije se vraćaju nakon sledećeg potpunog ponovnog pokretanja TV-a.",
-    "from": "Hiding system apps is turned off on this TV for now. On webOS 10 and later it can leave the picture, the sound and HDMI control off until the TV is unplugged. Apps already hidden come back after the TV is next fully restarted."
+    "text": "Sakrivanje sistemskih aplikacija je za sada isključeno na ovom TV-u. Na sistemu webOS 10 može ostaviti sliku, zvuk i HDMI kontrolu isključenim dok se TV ne isključi iz struje. Već sakrivene aplikacije se vraćaju nakon sledećeg potpunog ponovnog pokretanja TV-a.",
+    "from": "Hiding system apps is turned off on this TV for now. On webOS 10 it can leave the picture, the sound and HDMI control off until the TV is unplugged. Apps already hidden come back after the TV is next fully restarted."
   },
   "srv.apps.tilesNotTaken": {
     "text": "TV nije prihvatio promenu svojih aplikacija, pa je ona opozvana.",
@@ -14949,10 +15026,6 @@
     "text": "{devices} — {port}",
     "from": "{devices} — {port}"
   },
-  "srv.home.hideAtStartVersions": {
-    "text": "LG-jev početni ekran može biti sakriven pri pokretanju samo na sistemima webOS 9 i 11.",
-    "from": "LG's Home can be hidden at start on webOS 9 and 11 only."
-  },
   "srv.home.installFailed": {
     "text": "nije moguće instalirati aplikaciju Glasshouse Home",
     "from": "could not install Glasshouse Home app"
@@ -15090,8 +15163,8 @@
     "from": "LG's Home layout could not be put back: {error}"
   },
   "srv.home.lgHomeHidden": {
-    "text": "LG-jev početni ekran ne može da se otvori dok je sakriven pri pokretanju. Isključite opciju „Sakrij LG-jev početni ekran dok se TV pokreće“, a zatim ponovo pokrenite TV.",
-    "from": "LG’s Home cannot open while it is hidden at start. Switch off Hide LG’s Home while the TV starts, then restart the TV."
+    "text": "LG-jev početni ekran ne može da se otvori dok se TV ponovo ne pokrene.",
+    "from": "LG’s Home cannot open until the TV has restarted."
   },
   "srv.home.mountHeld": {
     "text": "LG-jev početni ekran nije mogao biti vraćen: tačka montiranja je zauzeta",
@@ -15124,10 +15197,6 @@
   "srv.home.notAnswering": {
     "text": "Glasshouse još uvek ne odgovara. LG-jev početni ekran se vraća ako nastavi da ćuti.",
     "from": "Glasshouse is not answering yet. LG’s Home comes back if it stays silent."
-  },
-  "srv.home.notAnsweringRestart": {
-    "text": "Glasshouse još uvek ne odgovara. Ako nastavi da ćuti, ponovo pokrenite TV.",
-    "from": "Glasshouse is not answering yet. If it stays silent, restart the TV."
   },
   "srv.home.notInUse": {
     "text": "Glasshouse Home nije u upotrebi",
@@ -15220,10 +15289,6 @@
   "srv.home.sideIcons.desc": {
     "text": "Dugmad za profil, obaveštenja, podešavanja i pretragu pored banera. Podešavanja i pretraga ostaju na sopstvenim tasterima daljinskog upravljača.",
     "from": "The profile, notifications, settings and search buttons beside the banner. Settings and search stay on the remote's own buttons."
-  },
-  "srv.home.startLayoutFailed": {
-    "text": "TV nije hteo da promeni raspored LG-jevog početnog ekrana",
-    "from": "the TV would not change LG's Home's layout"
   },
   "srv.home.startingToast": {
     "text": "Glasshouse Home se pokreće. Otvoriće se za nekoliko sekundi.",
@@ -19509,9 +19574,65 @@
     "text": "Snimanje",
     "from": "Capture"
   },
+  "tools.screenshots.locked": {
+    "text": "Galerija je zaključana na ovom uređaju",
+    "from": "Gallery locked on this device"
+  },
+  "tools.screenshots.onTV": {
+    "text": "Na televizoru otvorite Glasshouse → Sistem → Snimci ekrana.",
+    "from": "On the TV, open Glasshouse → System → Screenshots."
+  },
   "tools.screenshots.notHere": {
-    "text": "Snimci ekrana se mogu videti na samom TV-u ili ovde kada kontrolna tabla dobije token.",
-    "from": "Screenshots can be seen on the TV itself, or from here once the dashboard has a token."
+    "text": "Odobrite ovaj pregledač daljinskim upravljačem ili koristite token kontrolne table.",
+    "from": "Approve this browser with the TV remote or use a dashboard token."
+  },
+  "tools.screenshots.request": {
+    "text": "Zatraži pristup na TV-u",
+    "from": "Request access on TV"
+  },
+  "tools.screenshots.match": {
+    "text": "Proverite da li TV prikazuje {code}, pa potvrdite daljinskim upravljačem.",
+    "from": "Check that the TV shows {code}, then approve with the remote."
+  },
+  "tools.screenshots.denied": {
+    "text": "Pristup nije odobren.",
+    "from": "Access was not granted."
+  },
+  "srv.shots.busy": {
+    "text": "Sačekajte pre ponovnog zahteva.",
+    "from": "Please wait before requesting access again."
+  },
+  "srv.shots.failed": {
+    "text": "Nije moguće opozvati pristup.",
+    "from": "Could not revoke access."
+  },
+  "srv.shots.title": {
+    "text": "Dozvoliti pristup snimcima ekrana?",
+    "from": "Allow access to screenshots?"
+  },
+  "srv.shots.match": {
+    "text": "{device}. Dozvolite samo ako pregledač prikazuje {code}.",
+    "from": "{device}. Allow only if your browser shows {code}."
+  },
+  "srv.shots.hour": {
+    "text": "Dozvoli na 1 sat",
+    "from": "Allow for 1 hour"
+  },
+  "srv.shots.remember": {
+    "text": "Dozvoli na 90 dana",
+    "from": "Allow for 90 days"
+  },
+  "tv.shots.revoke": {
+    "text": "Opozovi pristup snimcima svim pregledačima",
+    "from": "Revoke all browser access to screenshots"
+  },
+  "tools.screenshots.tokenHelp": {
+    "text": "Kako podesiti token",
+    "from": "How to set up a token"
+  },
+  "srv.remoteKeys.screenshotSavedTV": {
+    "text": "Snimak ekrana je sačuvan. Otvorite Glasshouse → Sistem → Snimci ekrana.",
+    "from": "Screenshot saved. Open Glasshouse → System → Screenshots."
   },
   "tools.screenshots.pressAgain": {
     "text": "Pritisnite ponovo",
@@ -20288,10 +20409,6 @@
   "tv.home.head.reset": {
     "text": "Resetuj",
     "from": "Reset"
-  },
-  "tv.home.hideLg.on": {
-    "text": "Pritisnite OK, pa ponovo, da sakrijete",
-    "from": "Press OK, then again, to hide it"
   },
   "tv.home.inputsHint": {
     "text": "Koje ulaze red prikazuje i kojim redosledom, kao i HDMI-CEC adresu na svakoj pločici.",
@@ -22583,8 +22700,8 @@
     "from": "Open in LG’s Live TV"
   },
   "home.tv.menuLgDesc": {
-    "text": "Za titlove, crveno dugme i LG menije",
-    "from": "For subtitles, the red button and LG’s own menus"
+    "text": "Za crveno dugme i LG menije",
+    "from": "For the red button and LG’s own menus"
   },
   "home.tv.sourceNet": {
     "text": "Internet",
@@ -22896,5 +23013,77 @@
   "ss.idleTimer": {"from": "Start after", "text": "Pokreni posle"},
   "ss.idleTimer.input": {"from": "Minutes before the screen saver starts", "text": "Minuti pre pokretanja čuvara ekrana"},
   "ss.idleTimer.desc": {"from": "How long the TV waits with no activity before starting the screen saver.", "text": "Koliko dugo TV čeka bez aktivnosti pre pokretanja čuvara ekrana."},
-  "srv.saver.idleTimer.bad": {"from": "Start after takes 3, 10, 20 or 30 minutes", "text": "Pokreni posle prihvata 3, 10, 20 ili 30 minuta"}
+  "srv.saver.idleTimer.bad": {"from": "Start after takes 3, 10, 20 or 30 minutes", "text": "Pokreni posle prihvata 3, 10, 20 ili 30 minuta"},
+ "server.dns.active": {"text": "Aktivni DNS", "from": "Active DNS"},
+ "server.dns.addresses": {"text": "Adrese DNS servera", "from": "DNS server addresses"},
+ "server.dns.applied": {"text": "Prilagođeni DNS sačuvan i proveren.", "from": "Custom DNS saved and verified."},
+ "server.dns.applying": {"text": "Testiranje i čuvanje DNS servera…", "from": "Testing and saving DNS servers…"},
+ "server.dns.autoDesc": {"text": "Podrazumevano. Koristi DNS servere vašeg rutera.", "from": "Default. Uses the DNS servers provided by your router."},
+ "server.dns.automatic": {"text": "Automatski", "from": "Automatic"},
+ "server.dns.connected": {"text": "Povezano", "from": "Connected"},
+ "server.dns.connection": {"text": "Veza", "from": "Connection"},
+ "server.dns.criticalError": {"text": "Prethodno vraćanje DNS-a nije uspelo: {error}. Po potrebi vratite DNS u LG podešavanjima.", "from": "Previous DNS restore failed: {error}. Restore DNS in LG Settings if needed."},
+ "server.dns.custom": {"text": "Prilagođeno", "from": "Custom"},
+ "server.dns.customDesc": {"text": "Koristite do tri adrese DNS servera po izboru (IPv4 ili IPv6).", "from": "Use up to three DNS server addresses of your choice (IPv4 or IPv6)."},
+ "server.dns.disconnected": {"text": "Nije povezano", "from": "Disconnected"},
+ "server.dns.disconnectedNote": {"text": "Nije pronađena aktivna mrežna veza.", "from": "No active network connection found."},
+ "server.dns.dismiss": {"text": "Zatvori", "from": "Dismiss"},
+ "server.dns.enterOne": {"text": "Unesite bar jednu adresu DNS servera.", "from": "Enter at least one DNS server address."},
+ "server.dns.errBadResponse": {"text": "neočekivan odgovor", "from": "unexpected reply"},
+ "server.dns.errFailed": {"text": "nije odgovorio", "from": "did not respond"},
+ "server.dns.errInvalid": {"text": "neispravna adresa", "from": "invalid address"},
+ "server.dns.errNoAnswer": {"text": "odgovorio bez zapisa", "from": "answered with no records"},
+ "server.dns.errTimeout": {"text": "isteklo vreme", "from": "timed out"},
+ "server.dns.errUnreachable": {"text": "nedostupan", "from": "unreachable"},
+ "server.dns.ethernet": {"text": "Ethernet", "from": "Ethernet"},
+ "server.dns.failed": {"text": "Ažuriranje DNS servera nije uspelo.", "from": "Could not update DNS servers."},
+ "server.dns.help": {"text": "Unesite do tri IPv4 ili IPv6 adrese odvojene zarezima. Svaki server se testira pre promene, a prethodno podešavanje se automatski vraća ako DNS prestane da odgovara.", "from": "Enter up to three IPv4 or IPv6 addresses, separated by commas. Each server is tested before switching, and your previous setting is restored automatically if DNS stops answering."},
+ "server.dns.intro": {"text": "Izaberite DNS servere za ceo televizor ili ostavite Automatski za servere rutera. DNS po aplikaciji na kartici Aplikacije i dalje ima prednost za pojedinačne aplikacije.", "from": "Choose the DNS servers the whole TV uses, or leave it on Automatic to use the ones from your router. Per-app DNS on the Apps tab still overrides this for individual apps."},
+ "server.dns.modeLabel": {"text": "DNS režim", "from": "DNS mode"},
+ "server.dns.none": {"text": "Nije prijavljeno", "from": "None reported"},
+ "server.dns.presets": {"text": "Unapred podešeno:", "from": "Presets:"},
+ "server.dns.readOnly": {"text": "Kontrole su onemogućene u konfiguraciji servera; DNS podešavanja su samo za čitanje.", "from": "Controls are disabled in server configuration; DNS settings are read-only."},
+ "server.dns.restored": {"text": "Automatski DNS vraćen.", "from": "Automatic DNS restored."},
+ "server.dns.restoring": {"text": "Vraćanje automatskog DNS-a…", "from": "Restoring automatic DNS…"},
+ "server.dns.rollbackFailed": {"text": "Automatsko vraćanje nije uspelo: {error}", "from": "Automatic restore failed: {error}"},
+ "server.dns.rollbackOk": {"text": "Prethodna DNS podešavanja su vraćena.", "from": "Previous DNS settings were restored."},
+ "server.dns.save": {"text": "Sačuvaj", "from": "Save"},
+ "server.dns.title": {"text": "DNS serveri", "from": "DNS servers"},
+ "server.dns.unavailableShort": {"text": "Nedostupno", "from": "Unavailable"},
+ "server.dns.unsupportedNote": {"text": "Promena DNS-a za ceo televizor nije podržana na ovom televizoru. Ispod možete videti aktivne DNS servere ili podesiti DNS po aplikaciji na kartici Aplikacije.", "from": "Changing whole-TV DNS is not supported on this TV. You can still view the active DNS servers below, or set per-app DNS on the Apps tab."},
+ "server.dns.wifi": {"text": "Wi-Fi", "from": "Wi-Fi"},
+ "srv.dns.applyFailed": {"text": "Televizor je odbio DNS podešavanja", "from": "The TV rejected the DNS settings"},
+ "srv.dns.autoFailed": {"text": "Televizor je odbio vraćanje automatskog DNS-a", "from": "The TV rejected restoring automatic DNS"},
+ "srv.dns.badAddress": {"text": "neispravna adresa DNS servera: {address}", "from": "invalid DNS server address: {address}"},
+ "srv.dns.badInput": {"text": "unesite jednu do tri adrese DNS servera", "from": "enter one to three DNS server addresses"},
+ "srv.dns.badMode": {"text": "navedite režim automatic ili custom sa serverima", "from": "specify mode automatic or custom with servers"},
+ "srv.dns.busy": {"text": "druga promena DNS-a je već u toku", "from": "another DNS change is already in progress"},
+ "srv.dns.cannotRollback": {"text": "prethodna DNS podešavanja su bila nepoznata i nisu mogla automatski da se vrate", "from": "previous DNS settings were unknown and could not be restored automatically"},
+ "srv.dns.empty": {"text": "unesite bar jednu adresu DNS servera", "from": "enter at least one DNS server address"},
+ "srv.dns.healthFailed": {"text": "provera DNS razrešavanja nije uspela nakon primene podešavanja", "from": "DNS resolution check failed after applying settings"},
+ "srv.dns.noConnection": {"text": "nema aktivne mrežne veze za DNS podešavanja", "from": "no active network connection available for DNS settings"},
+ "srv.dns.noServersToProbe": {"text": "nema dostupnih DNS servera za proveru", "from": "no DNS servers available to verify"},
+ "srv.dns.preflightFailed": {"text": "predloženi DNS server nije odgovorio na DNS upit", "from": "proposed DNS server did not answer a DNS query"},
+ "srv.dns.readUnavailable": {"text": "Status mreže nije dostupan", "from": "Network status is unavailable"},
+ "srv.dns.rollbackDnsFailed": {"text": "prethodna DNS podešavanja su vraćena, ali DNS provera i dalje ne uspeva", "from": "previous DNS settings were restored, but DNS check still failed"},
+ "srv.dns.rollbackVerifyFailed": {"text": "vraćena DNS podešavanja se ne poklapaju sa prethodnom konfiguracijom", "from": "restored DNS settings did not match the previous configuration"},
+ "srv.dns.rollbackWriteFailed": {"text": "nije moguće vratiti prethodna DNS podešavanja", "from": "could not restore the previous DNS settings"},
+ "srv.dns.timeout": {"text": "promena DNS-a je istekla pre završetka", "from": "DNS change timed out before completion"},
+ "srv.dns.tooMany": {"text": "može se podesiti najviše {n} DNS servera", "from": "at most {n} DNS servers can be set"},
+ "srv.dns.unavailable": {"text": "DNS podešavanja nisu dostupna", "from": "DNS settings are unavailable"},
+ "srv.dns.unknownState": {"text": "trenutni DNS režim nije mogao bezbedno da se očita; promena odbijena", "from": "current DNS mode could not be read safely; refusing to change DNS"},
+ "srv.dns.unsupportedTv": {"text": "Promena DNS-a za ceo televizor nije podržana na ovom televizoru.", "from": "Whole-TV DNS changes are not supported on this TV."},
+ "srv.dns.verifyMismatch": {"text": "primenjena DNS podešavanja se ne poklapaju sa traženim", "from": "applied DNS settings did not match what was requested"},
+  "ss.video.fallback": {
+    "text": "Rezervni čuvar ekrana",
+    "from": "Fallback screen saver"
+  },
+  "ss.video.fallbackClock": {
+    "text": "Sat (podrazumevano)",
+    "from": "Clock (default)"
+  },
+  "ss.video.fallbackDesc": {
+    "text": "Koristi se kada druga aplikacija zauzima video (npr. pauziran film).",
+    "from": "Used when another app holds the video (like a paused movie)."
+  }
 }

@@ -601,7 +601,7 @@ var PARTS = [
  * each TV; 'carried' is in a backup another way.
  */
 var NOT_CARRIED = {
-  volume: 'action', volumeStep: 'action', mute: 'action', screenOff: 'action', screenOn: 'action', signalInfo: 'action',
+  volume: 'action', soundSystemVolume: 'action', volumeStep: 'action', mute: 'action', screenOff: 'action', screenOn: 'action', signalInfo: 'action',
   input: 'action', sendText: 'action', launch_app: 'action', launchApp: 'action', launch_url: 'action',
   launchUrl: 'action', close_app: 'action', closeApp: 'action', playback: 'action', media: 'action',
   inputType: 'choose',
@@ -631,8 +631,8 @@ var NOT_CARRIED = {
   tileHiding: 'choose',
   // Rewrites LG's No Signal screen, as tile hiding rewrites its app list.
   plainNoSignal: 'choose',
-  // Screen saver entity slots, colors and own settings can be chosen per TV.
-  screensaverEntities: 'choose', screensaverColor: 'choose', screensaverSettings: 'choose',
+  // Screen saver entity slots, colors, own settings and Video fallback can be chosen per TV.
+  screensaverEntities: 'choose', screensaverColor: 'choose', screensaverSettings: 'choose', screensaverVideoFallback: 'choose',
   setTileHidingAllowed: 'experimental', setWebos10ScreensaversAllowed: 'experimental', setNativeKeyFilterAllowed: 'experimental', setInputBarAllowed: 'experimental', setPointerEnabled: 'experimental', setLunaViaPalmbus: 'experimental', setScreen120Hz: 'experimental', setFastFullscreen: 'experimental', btStandby: 'experimental', usbPower: 'experimental', usbSockets: 'experimental', setPointerSettings: 'experimental',
   setNetworkDebuggerAllowed: 'access', setDashboardPort: 'access',
   setDeviceName: 'tvName',

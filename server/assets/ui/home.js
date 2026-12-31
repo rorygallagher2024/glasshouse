@@ -5,8 +5,6 @@ let homeLauncherActive = false;
 let homeCat = null;      // what the TV's Home lists: apps, devices, picked channels, order
 let homeLayout = null;
 let homeChannels = null; // the TV's whole channel list, for picking
-let homeArmed = null;    // the control waiting for its second press: 'hide'
-let homeArmTimer = null;
 let homeSaving = false;
 let homeLoadRevision = 0;
 let homeWallTimer = null;
@@ -653,7 +651,7 @@ function renderHome() {
   }
   const hideRow = q('home-hide-lg-row');
   const takeoverOn = !!(st.enabled && st.supported.ok);
-  if (hideRow) hideRow.hidden = !takeoverOn || st.hideLgHomeAtStartAvailable === false;
+  if (hideRow) hideRow.hidden = !takeoverOn || st.hideLgHomeAvailable !== true;
   const picRow = q('home-picture-row');
   if (picRow) picRow.hidden = !st.supported.ok;
   const pic = q('home-picture');
@@ -862,6 +860,14 @@ function renderHome() {
     updateToggle(barInputsBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
     barInputsBtn.disabled = !homeWritable();
   }
+  const barFirstRow = q('home-bar-inputs-first-row');
+  if (barFirstRow) barFirstRow.hidden = !barUsed || st.layout?.homeBarInputs === false;
+  const barFirstBtn = q('home-bar-inputs-first');
+  if (barFirstBtn) {
+    const on = st.layout?.homeBarInputsFirst === true;
+    updateToggle(barFirstBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+    barFirstBtn.disabled = !homeWritable();
+  }
   const barHaRow = q('home-bar-habar-row');
   if (barHaRow) barHaRow.hidden = !homeBarOn() || !st.haBarAvailable;
   const barHaBtn = q('home-bar-habar');
@@ -896,28 +902,9 @@ function renderHome() {
   }
   const hide = q('home-hide-lg');
   if (hide) {
-    const armed = homeArmed === 'hide';
-    const armedUpd = homeArmed === 'hide-updates';
-    updateToggle(hide, {
-      cls: (armed || armedUpd) ? 'warn' : st.hideLgHomeAtStart ? 'good' : 'idle',
-      label: armed ? t('home.hideLgConfirm', 'Press again to hide it')
-        : armedUpd ? t('common.cancel', 'Cancel')
-        : st.hideLgHomeAtStart ? t('common.on', 'On') : t('common.off', 'Off')
-    });
+    const on = st.hideLgHome === true;
+    updateToggle(hide, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
     hide.disabled = !homeWritable();
-    const updConfirm = q('home-hide-lg-upd-confirm');
-    if (updConfirm) updConfirm.hidden = !armedUpd || !!st.hideLgHomeAtStart;
-    const refused = q('home-hide-lg-refused');
-    if (refused) refused.hidden = !st.hideLgHomeAtStart || st.startCopyRefused !== true;
-    const restart = q('home-hide-lg-restart');
-    if (restart) restart.hidden = !st.hideLgHomeAtStart || st.startCopyRestartNeeded !== true;
-    const updWarn = q('home-hide-lg-upd-warn');
-    if (updWarn) updWarn.hidden = !st.hideLgHomeAtStart || st.tvUpdatesBlocked !== false;
-    const disableActs = !homeWritable();
-    for (const id of ['home-hide-lg-block-enable', 'home-hide-lg-enable-only', 'home-hide-lg-cancel', 'home-hide-lg-block-btn']) {
-      const btn = q(id);
-      if (btn) btn.disabled = disableActs;
-    }
   }
   /*
    * The choice of launcher: visual cards matching the Screensaver and Inputs
@@ -1376,6 +1363,10 @@ function homeToggleOpensBar() {
 
 function homeToggleBarInputs() {
   homeSaveLayout({ homeBarInputs: homeLayout.homeBarInputs === false });
+}
+
+function homeToggleBarInputsFirst() {
+  homeSaveLayout({ homeBarInputsFirst: homeLayout.homeBarInputsFirst !== true });
 }
 
 async function homeToggleHaBarTile() {
@@ -1874,69 +1865,12 @@ async function homeKeepLgAuto() {
   loadHome();
 }
 
-// Hiding LG's Home is what can leave a TV without one, so switching it on takes
-// confirmation; when TV software updates are not blocked, offer to block them too.
 async function homeHideLg() {
   if (!homeWritable()) return;
-  const want = !homeStatus.hideLgHomeAtStart;
-  if (want && homeArmed === 'hide-updates') {
-    homeArmed = null;
-    clearTimeout(homeArmTimer);
-    return renderHome();
-  }
-  if (want && homeStatus.tvUpdatesBlocked === false) {
-    homeArmed = 'hide-updates';
-    clearTimeout(homeArmTimer);
-    return renderHome();
-  }
-  if (want && homeArmed !== 'hide') {
-    homeArmed = 'hide';
-    clearTimeout(homeArmTimer);
-    homeArmTimer = setTimeout(() => { homeArmed = null; renderHome(); }, 5000);
-    return renderHome();
-  }
-  homeArmed = null;
-  clearTimeout(homeArmTimer);
   homeSaving = true;
   try {
     renderHome();
-    await homePost('/api/home/start-layout', { hideLgHomeAtStart: want });
-  } catch (e) { showErr(e.message); } finally {
-    homeSaving = false;
-  }
-  loadHome();
-}
-
-function homeHideLgCancel() {
-  homeArmed = null;
-  clearTimeout(homeArmTimer);
-  renderHome();
-}
-
-async function homeHideLgApply(blockUpdates) {
-  if (!homeWritable()) return;
-  homeArmed = null;
-  clearTimeout(homeArmTimer);
-  homeSaving = true;
-  try {
-    renderHome();
-    if (blockUpdates) {
-      const r = await sendCommand('blockTvUpdates', true);
-      if (!r || !r.ok) return;
-    }
-    await homePost('/api/home/start-layout', { hideLgHomeAtStart: true });
-  } catch (e) { showErr(e.message); } finally {
-    homeSaving = false;
-  }
-  loadHome();
-}
-
-async function homeBlockTvUpdates() {
-  if (!homeWritable()) return;
-  homeSaving = true;
-  try {
-    renderHome();
-    await sendCommand('blockTvUpdates', true);
+    await homePost('/api/home/hide-lg-home', { hideLgHome: homeStatus.hideLgHome !== true });
   } catch (e) { showErr(e.message); } finally {
     homeSaving = false;
   }
@@ -2552,7 +2486,7 @@ function homeShow(key) {
   homeSaveLayout({ [key]: homeLayout[key] === false });
 }
 
-const HOME_OPT_IN = [['appCards', 'home-app-cards'], ['appIconFill', 'home-app-icon-fill'], ['focusPulse', 'home-focus-pulse']];
+const HOME_OPT_IN = [['appCards', 'home-app-cards'], ['appIconFill', 'home-app-icon-fill'], ['squareChannels', 'home-square-channels'], ['focusPulse', 'home-focus-pulse']];
 function homeOptIn(key) {
   homeSaveLayout({ [key]: homeLayout[key] !== true });
 }

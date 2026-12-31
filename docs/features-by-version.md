@@ -20,14 +20,15 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 | [Glasshouse Bar](dashboard/launchers.md#glasshouse-bar) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ |
 | [Input bar](dashboard/inputs.md#glasshouse-input-bar) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ⚠️ |
 | [Glasshouse Settings](dashboard/settings-panel.md) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ⚠️ |
-| [Hide apps from LG's Home](dashboard/home/lg-home.md#hide-home-screen-system-apps) | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
+| [Animations](dashboard/appearance.md) for the bars and Glasshouse Settings | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ |
+| [Hide apps from LG's Home](dashboard/home/lg-home.md#hide-home-screen-system-apps) | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ➖ | ✅ |
 | [Switch off parts of LG's Home](dashboard/home/lg-home.md#home-screen-layout) | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ⚠️ | ⚠️ |
 
 * **Glasshouse Home on webOS 2** can be slow. Glasshouse Bar and Glasshouse Minimal are quicker.
 * **On webOS 8**, Glasshouse Home and other full-screen launchers open as a separate app from version 8.4. This behaviour is still unconfirmed on a TV running 8.4.
 * **The bars on webOS 2** open from the Magic Remote only: Glasshouse Bar from Home, and the others from a [button you choose](dashboard/remote.md#webos-2). A standard remote's buttons stay as LG has them.
 * **On webOS 11**, replacing the Home, Input or Settings button depends on the [TV and firmware](#why-some-versions-are-not-offered).
-* **Hiding apps from LG's Home** is [experimental](experimental.md#hiding-home-screen-system-apps) on webOS 3 to 9, and isn't offered on webOS 10 and later. On webOS 2 it needs no switch, but only store apps such as Netflix can be hidden.
+* **Hiding apps from LG's Home** is [experimental](experimental.md#hiding-home-screen-system-apps) on webOS 3 to 9 and isn't offered on webOS 10. On webOS 2 it needs no switch, but only store apps such as Netflix can be hidden. On webOS 11 it updates each launch point's hidden flag directly without the experimental switch or restarting the app manager.
 * **Switching off parts of LG's Home** is [experimental](experimental.md#home-screen-layout-on-webos-10) on webOS 10 and 11.
 
 ## Remote

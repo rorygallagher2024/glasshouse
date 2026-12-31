@@ -39,6 +39,10 @@ var soundbar = require('./soundbar');
 var soundbarChanging = false;
 /** @type {typeof import('./sonos')} */
 var sonos = require('./sonos');
+/** @type {typeof import('./bosesetup')} */
+var boseSetup = require('./bosesetup');
+/** @type {typeof import('./soundsystem')} */
+var soundSystem = require('./soundsystem');
 var sonosChanging = false;
 // The Sonos part of the TV's Audio page, from the last read. A poll answers
 // with it at once and starts the next read, so a bar that is off the network
@@ -116,6 +120,8 @@ var preloadModule = null;
 var appDnsModule = null;
 /** @type {typeof import('./appvpn')} */
 var appVpnModule = null;
+/** @type {typeof import('./network') | null} */
+var networkModule = null;
 /** @type {typeof import('./quickaccess')} */
 var quickAccessModule = null;
 /** @type {typeof import('./remotekeys')} */
@@ -540,6 +546,32 @@ function readSonos(target, done) {
     keepSonos(target, err, device);
     if (done) done();
   });
+}
+
+// Which network soundbar is the TV's, for the Audio tab.
+function handleSoundSystem(req, res) {
+  function reply(status, reason) {
+    send(res, status, JSON.stringify({ ok: !reason, reason: reason || null,
+      make: soundSystem.chosen(config), writable: !!config.allowControl }));
+  }
+  if (req.method === 'GET') return reply(200);
+  if (req.method !== 'POST') return reply(405, 'method');
+  if (!config.allowControl || !hostAllowed(req)) return reply(403, 'disabled');
+  return readJsonBody(req, res, function (body) {
+    if (!body || !soundSystem.valid(body.make)) return reply(400, 'invalid');
+    writeSettings({ soundSystem: body.make }, function (err) {
+      if (err) return reply(500, 'save');
+      config.soundSystem = body.make;
+      boseSetup.setSelected(body.make === 'bose');
+      if (remoteKeysModule) remoteKeysModule.soundSystemChanged();
+      reply(200);
+    });
+  }, 512);
+}
+
+function handleBose(req, res) {
+  boseSetup.handle(req, res, {send: send, readJsonBody: readJsonBody, hostAllowed: hostAllowed,
+    writable: !!config.allowControl});
 }
 
 function handleSonos(req, res) {
@@ -1297,8 +1329,12 @@ function updateSummary() {
   s.appAutoUpdate = controlsModule && controlsModule.appAutoUpdate ? controlsModule.appAutoUpdate() : null;
   s.devtools = devtools.status();
   s.allowNetworkDebugger = !!(config && config.allowNetworkDebugger);
-  // null where the TV has no way to hide them (webOS 10 and later), and the switch is left out.
-  s.allowTileHiding = appsModule && appsModule.tileHidingPossible && !appsModule.tileHidingPossible() ? null
+  // null where the TV has no way to hide them (webOS 10) or needs no experimental switch (webOS 11), and the switch is left out.
+  var tileHidingNoSwitch = appsModule && (
+    (appsModule.tileHidingExperimental && !appsModule.tileHidingExperimental()) ||
+    (!appsModule.tileHidingExperimental && appsModule.tileHidingPossible && !appsModule.tileHidingPossible())
+  );
+  s.allowTileHiding = tileHidingNoSwitch ? null
     : !!(appsModule && appsModule.tileHidingAllowed && appsModule.tileHidingAllowed());
   s.allowExperimentalScreensavers = !!(screensaversModule && screensaversModule.allowedAnyway && screensaversModule.allowedAnyway());
   // null where the native key filter cannot run on this TV, and the switch is left out.
@@ -2387,6 +2423,7 @@ function init(opts) {
   if (opts.preload) preloadModule = opts.preload;
   if (opts.appDns) appDnsModule = opts.appDns;
   if (opts.appVpn) appVpnModule = opts.appVpn;
+  if (opts.networkManager) networkModule = opts.networkManager;
   if (opts.quickAccess) quickAccessModule = opts.quickAccess;
   if (opts.remoteKeys) remoteKeysModule = opts.remoteKeys;
   if (opts.remoteDetect) remoteDetectModule = opts.remoteDetect;
@@ -2467,6 +2504,7 @@ function init(opts) {
     addonsModule: addonsModule,
     appDnsModule: appDnsModule,
     appVpnModule: appVpnModule,
+    networkModule: networkModule,
     applyHaConfig: applyHaConfig,
     appsChangedFn: appsChangedFn,
     appsModule: appsModule,
@@ -2500,6 +2538,7 @@ function init(opts) {
     haEntityModule: haEntityModule,
     haVoiceModule: haVoiceModule,
     handleSonos: handleSonos,
+    handleBose: handleBose, handleSoundSystem: handleSoundSystem,
     handleSoundbar: handleSoundbar,
     handleUpload: handleUpload,
     historyModule: historyModule,

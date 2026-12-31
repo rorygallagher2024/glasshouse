@@ -22,7 +22,7 @@ If promotional apps keep reappearing, see [Remove LG-pushed apps](dashboard/apps
 
 Open [TV & Radio](dashboard/iptv/index.md). If the TV already has tuned channels, try **Open guide on TV** first. Add a playlist or network tuner later. If a channel appears twice, [combine its sources](dashboard/iptv/sources.md#the-same-channel-on-two-sources) so it has one number.
 
-For channel up and down across sources, set **Open TV channels in** to **Glasshouse**. If you need subtitles, another audio track or the red button, hold **OK** on a channel and choose **Open in LG’s Live TV**.
+For channel up and down across sources, set **Open TV channels in** to **Glasshouse**. If you need another audio track or the red button, hold **OK** on a channel and choose **Open in LG’s Live TV**.
 
 ## A simpler Home screen
 

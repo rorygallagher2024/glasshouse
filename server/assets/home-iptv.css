@@ -295,6 +295,14 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
    see-through: the guide's own text is behind it. */
 #lmenu{right:56px;z-index:9;display:none}
 #lmenu.on{display:block}
+/* Animations, on the Appearance tab. On, the banner and this menu slide in as the channel list always has. Off, none of them does. */
+.slides #band{-webkit-transform:translateY(36px);transform:translateY(36px);
+  -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out,visibility 0s .18s;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s .18s}
+.slides #lmenu{display:block;opacity:0;visibility:hidden;-webkit-transform:translateX(36px);transform:translateX(36px);
+  -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out,visibility 0s .18s;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s .18s}
+.slides #player.band #band,.slides #lmenu.on{opacity:1;visibility:visible;-webkit-transform:none;transform:none;-webkit-transition-delay:0s;transition-delay:0s}
+.tv-still #band,.tv-still #chlist{-webkit-transition:none;transition:none}
+@media (prefers-reduced-motion:reduce){.slides #band,.slides #lmenu{-webkit-transition:none;transition:none}}
 #lmAsk{display:none;margin:20px 0 12px;padding:0 20px;border-radius:22px;background:#fafbfd}
 #lmenu.typing #lmAsk{display:block}
 #lmenu.typing #lmWrap{display:none}
@@ -398,3 +406,27 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
 #tvsubs span{display:inline-block;margin-top:6px;padding:2px 18px;border-radius:6px;background:rgba(0,0,0,.72);color:#fff;
   font-size:42px;line-height:56px;font-weight:500;text-shadow:0 1px 2px #000}
 
+/* The guide alone changes size. Keep the time axis aligned with the channel column. */
+.guide-text-large .gr{height:91px}
+.guide-text-large .gr .gch{width:416px}
+.guide-text-large #gTimes{margin-left:424px}
+.guide-text-large #gWhen{width:406px}
+.guide-text-large .gr .gnm,.guide-text-large #gTabs span{font-size:27px}
+.guide-text-large .gc b,.guide-text-large #gTimes span{font-size:25px}
+.guide-text-large .gc i,.guide-text-large .gr .gsub,.guide-text-large #gDate{font-size:22px}
+.guide-text-extraLarge .gr{height:102px}
+/* Plain rows also have a gap between them. Keep the last channel fully visible. */
+.guide-text-large #guide.plain .gr{margin:2px 0}
+.guide-text-extraLarge #guide.plain .gr .rgrp,.guide-text-extraLarge #giMeta{font-size:25px}
+.guide-text-large #srcDesc:not(:empty){font-size:27px;line-height:34px;max-height:102px}
+.guide-text-extraLarge #srcDesc:not(:empty){font-size:30px;line-height:38px;max-height:114px}
+.guide-text-extraLarge #srcKind,.guide-text-extraLarge #srcVia,.guide-text-extraLarge #gHint{font-size:27px}
+.guide-text-extraLarge .gr .gch{width:476px}
+.guide-text-extraLarge #gTimes{margin-left:484px}
+.guide-text-extraLarge #gWhen{width:466px}
+.guide-text-extraLarge .gr .gnm,.guide-text-extraLarge #gTabs span{font-size:31px}
+.guide-text-extraLarge .gc b,.guide-text-extraLarge #gTimes span{font-size:29px}
+.guide-text-extraLarge .gc i,.guide-text-extraLarge .gr .gsub,.guide-text-extraLarge #gDate{font-size:25px}
+.guide-text-extraLarge #gTimes span{top:8px}
+.guide-text-large #giDesc{font-size:29px}
+.guide-text-extraLarge #giDesc{font-size:32px}

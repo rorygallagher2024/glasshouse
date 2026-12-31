@@ -14,12 +14,13 @@
 # Neither needs anything on this computer beyond bash and its standard tools,
 # which Git Bash on Windows has, and neither needs the TV to reach the internet.
 #
-# Usage: ./deploy.sh <tv-ip> [--no-persist] [--telnet] [--app|--no-app]
+# Usage: ./deploy.sh <tv-ip> [--no-persist] [--telnet] [--app|--no-app] [--compact]
 #   --no-persist  skip the boot hook, so the server does not come back after
 #                 the TV restarts
 #   --telnet      use telnet even when SSH works
 #   --app         add the dashboard app to the TV's home screen
 #   --no-app      leave the home screen alone
+#   --compact     compact tvweb.js, lib/*.js and i18n JSONs with Terser (needs npm ci)
 # By default a first install adds the app and an update leaves the home screen
 # as it is, so re-deploying never puts back an app removed from the Server tab.
 
@@ -45,6 +46,7 @@ for a in "$@"; do
     --telnet)     FORCE_TELNET=1 ;;
     --app)        APP_MODE=yes ;;
     --no-app)     APP_MODE=no ;;
+    --compact)    GLASSHOUSE_COMPACT=1 ;;
     -*)           echo "unknown option: $a" >&2; exit 2 ;;
     *)            TV="$a" ;;
   esac
@@ -62,8 +64,8 @@ STAGE=/var/lib/tvweb/.deploy     # on the TV; beside the install so moves are re
 FILES="tvweb.js tvwebctl assets/ui.html assets/dashboard.html assets/favicon.svg \
 assets/ui/ui.css assets/ui/core.js assets/ui/theme.js assets/ui/timebox.js assets/ui/format.js assets/ui/readouts.js \
 assets/ui/about.js assets/ui/update.js assets/ui/motion.js assets/ui/controls.js assets/ui/privacy.js assets/ui/lgsettings.js assets/ui/game.js \
-assets/ui/system.js assets/ui/history.js assets/ui/ssh.js assets/ui/screentime.js assets/ui/apps.js assets/ui/appvpn.js assets/ui/remotelearn.js assets/ui/inputs.js assets/ui/appearance.js assets/ui/install.js assets/ui/ha-picker.js assets/ui/home.js assets/ui/iptv.js assets/ui/tvchannels.js assets/ui/tvguide.js assets/ui/tabs.js assets/ui/servicemenu.js assets/ui/perf.js assets/ui/storage.js assets/ui/hdmi.js assets/ui/sysinfo.js assets/ui/glow.js assets/ui/dragorder.js \
-assets/ui/oled.js assets/ui/screensavers.js assets/ui/settingfields.js assets/ui/saversettings.js assets/ui/community.js assets/ui/addons.js assets/ui/mqtt.js assets/ui/habar.js assets/ui/havoice.js assets/ui/tools.js assets/ui/search-aliases.js assets/ui/search.js assets/ui/main.js assets/ui/audio.js assets/ui/soundbar.js assets/ui/sonos.js assets/ui/bluetooth.js assets/ui/picture.js \
+assets/ui/system.js assets/ui/history.js assets/ui/ssh.js assets/ui/screentime.js assets/ui/apps.js assets/ui/appvpn.js assets/ui/inputs.js assets/ui/appearance.js assets/ui/install.js assets/ui/ha-picker.js assets/ui/home.js assets/ui/iptv.js assets/ui/tvchannels.js assets/ui/tvguide.js assets/ui/tabs.js assets/ui/servicemenu.js assets/ui/perf.js assets/ui/storage.js assets/ui/hdmi.js assets/ui/sysinfo.js assets/ui/glow.js assets/ui/dragorder.js \
+assets/ui/oled.js assets/ui/screensavers.js assets/ui/settingfields.js assets/ui/saversettings.js assets/ui/community.js assets/ui/addons.js assets/ui/mqtt.js assets/ui/habar.js assets/ui/havoice.js assets/ui/tools.js assets/ui/search-aliases.js assets/ui/search.js assets/ui/main.js assets/ui/audio.js assets/ui/soundbar.js assets/ui/sonos.js assets/ui/bose.js assets/ui/bluetooth.js assets/ui/network.js assets/ui/picture.js assets/ui/remotelearn.js \
 assets/qr.js assets/i18n.js assets/video-order.js assets/media-events.js assets/screensaver-fallback-webos2.qml assets/i18n/es.json assets/i18n/de.json assets/i18n/ru.json assets/i18n/hu.json assets/i18n/it.json assets/i18n/ar.json assets/i18n/pt.json assets/i18n/pt-br.json assets/i18n/pl.json assets/i18n/fr.json assets/i18n/sv.json assets/i18n/vi.json assets/i18n/fi.json assets/i18n/tr.json assets/i18n/cs.json assets/i18n/lt.json assets/i18n/sr.json assets/i18n/nl.json assets/setup.html assets/setup-phone.html \
 assets/dashboard-app/appinfo.json assets/dashboard-app/index.html \
 assets/dashboard-app/packageinfo.json assets/dashboard-app/install-app.sh \
@@ -137,12 +139,12 @@ assets/screensavers/vitals/saver.json assets/screensavers/vitals-tiles/main.qml 
 assets/screensavers/vitals-tiles/saver.json assets/screensavers/vortex/main.qml \
 lib/preview-mute.js \
 assets/screensavers/vortex/saver.json \
-assets/ui/screenshots.js lib/screenshots.js \
+assets/ui/screenshots.js lib/screenshots.js lib/shotaccess.js \
 lib/iptv-logos.js \
 lib/iptv-timeshift-sound.js \
 lib/iptv-timeshift-text.js \
 lib/mqtt.js lib/trusted-ca.js lib/tvchannels.js lib/ha.js lib/updater.js lib/updateask.js lib/sideload.js lib/keyguard.js lib/inputbanner.js lib/switchoff.js lib/fetch.js lib/repo.js lib/catalog.js lib/installer.js lib/privacy.js lib/devtools.js lib/oled.js lib/screensavers.js lib/saversettings.js lib/qmlcheck.js lib/haentity.js lib/havoice.js lib/tvspeaker.js lib/voicecard.js lib/framecounter.js lib/saverpoweroff.js lib/idlepoweroff.js lib/mutedim.js lib/idlesaver.js lib/nosignal.js lib/typing.js lib/pointer.js lib/telemetry.js \
-lib/apps.js lib/appvpn.js lib/pushedapps.js lib/btstandby.js lib/usbpower.js early-home.sh lib/fastscreen.js lib/fullscreen.js lib/fullscreen.sh lib/fastscreen.py lib/evenrate.js assets/sixty.mp4 lib/inputtype.js lib/home-early.js lib/ca-roots.pem lib/samrescan.js lib/children.js lib/audiolevels.js lib/beattrack.js lib/luna.js lib/palmbus.js lib/piccap.js lib/huesync.js lib/sonos.js lib/sonosvolume.js lib/sonosevents.js lib/state.js lib/mqtt-state.js lib/mqtt-bridge.js lib/reconnect-status.js lib/notifications.js lib/screentime.js lib/services.js lib/preload.js lib/appdns.js lib/local-connectivity.js lib/apphosts.js lib/doh.js lib/quickaccess.js lib/remotekeys.js lib/remotehid.js lib/remotelearn.js lib/remotedetect.js lib/remotes.js lib/remotes.json assets/remotes/generic.png lib/guidepatch.js lib/nativekeyfilter.js lib/homescreen.js lib/homescreen-flutter.js lib/homescreen-webos9.js lib/homescreen-webos10.js lib/homescreen-webos11.js lib/say.js lib/controls.js lib/routes.js lib/routes-home.js lib/routes-media.js lib/routes-ha.js lib/routes-apps.js lib/routes-system.js lib/lgsettings.js lib/saved-pictures.js lib/picture-times.js lib/game.js lib/topics.js lib/timers.js lib/util.js lib/names.js lib/browsers.js lib/prometheus.js lib/remotebuttons.js lib/remotebuttons.py lib/soundcapture.py lib/homerelay.js lib/playercheck.js lib/logs.js lib/syslog.js lib/ntp.js lib/power.js lib/resettime.js lib/history.js lib/perfhistory.js lib/storagescan.js lib/hdmilink.js lib/sysinfo.js lib/screencolour.js lib/signal.js lib/scopes.js lib/art.js lib/immich.js lib/keyedrequest.js lib/dlna.js lib/sshkeys.js lib/remotebattery.js lib/backup.js lib/backup-parts.js lib/iconserver.js lib/lutslots.js lib/home.js lib/weather.js lib/home-picture.js lib/home-launcher.js lib/settingfields.js lib/addons.js lib/home-takeover.js lib/homeinput.js lib/iptvstart.js lib/bootwake.js lib/home-wallpapers.js lib/home-recent.js lib/clock.js lib/inputbar.js lib/inputapps.js lib/ask.js lib/hacamera.js lib/news.js lib/levelbar.js lib/cecvolume.js lib/cecdevice.js lib/ceclevel.js lib/speakerbar.js lib/volumeoverlay.js lib/homebar.js lib/habar.js lib/settingsbar.js lib/barspinner.js lib/overlay-retire.js lib/recommended.js lib/running.js lib/barpress.js lib/compat.js lib/app-switcher.js lib/home-recent-apps.js lib/home-recommended.js lib/home-search.js lib/home-search-jellyfin.js lib/audio.js lib/soundkey.js lib/soundbar.js lib/btaudio.js lib/iptv.js lib/iptv-lineup.js lib/iptv-guides.js lib/iptv-tuner.js lib/iptv-memory.js lib/iptv-pack.js lib/iptv-worker.js lib/iptv-dmm.js lib/iptv-parse.js lib/iptv-catchup.js lib/iptv-drm.js lib/iptv-timeshift.js lib/iptv-timeshift-worker.js lib/iptv-splice.js lib/iptv-tsaudio.js lib/iptv-teletext.js lib/iptv-dvbsub.js lib/iptv-reminders.js lib/iptv-radiosound.js lib/iptv-icy.js lib/iptv-recordings.js lib/iptv-record-worker.js"
+lib/apps.js lib/pushedapps.js lib/btstandby.js lib/usbpower.js early-home.sh lib/fastscreen.js lib/fullscreen.js lib/fullscreen.sh lib/fastscreen.py lib/evenrate.js assets/sixty.mp4 lib/inputtype.js lib/home-early.js lib/ca-roots.pem lib/samrescan.js lib/children.js lib/audiolevels.js lib/beattrack.js lib/luna.js lib/palmbus.js lib/piccap.js lib/huesync.js lib/sonos.js lib/networkvolume.js lib/bose.js lib/boseauth.js lib/boselogin.js lib/bosefind.js lib/bosesetup.js lib/bosenotice.js lib/soundsystem.js assets/ui/soundsystem.js lib/sonosevents.js lib/state.js lib/mqtt-state.js lib/mqtt-bridge.js lib/reconnect-status.js lib/notifications.js lib/screentime.js lib/services.js lib/preload.js lib/appdns.js lib/appvpn.js lib/network.js lib/local-connectivity.js lib/apphosts.js lib/doh.js lib/quickaccess.js lib/remotekeys.js lib/remotehid.js lib/remotelearn.js lib/remotedetect.js lib/remotes.js lib/remotes.json assets/remotes/generic.png lib/guidepatch.js lib/nativekeyfilter.js lib/homescreen.js lib/homescreen-flutter.js lib/homescreen-webos9.js lib/homescreen-webos10.js lib/homescreen-webos11.js lib/say.js lib/controls.js lib/routes.js lib/routes-home.js lib/routes-media.js lib/routes-ha.js lib/routes-apps.js lib/routes-system.js lib/lgsettings.js lib/saved-pictures.js lib/picture-times.js lib/game.js lib/topics.js lib/timers.js lib/util.js lib/names.js lib/browsers.js lib/prometheus.js lib/remotebuttons.js lib/remotebuttons.py lib/soundcapture.py lib/homerelay.js lib/playercheck.js lib/logs.js lib/syslog.js lib/ntp.js lib/power.js lib/resettime.js lib/history.js lib/perfhistory.js lib/storagescan.js lib/hdmilink.js lib/sysinfo.js lib/screencolour.js lib/signal.js lib/scopes.js lib/art.js lib/immich.js lib/keyedrequest.js lib/dlna.js lib/sshkeys.js lib/remotebattery.js lib/backup.js lib/backup-parts.js lib/iconserver.js lib/lutslots.js lib/home.js lib/weather.js lib/home-picture.js lib/home-launcher.js lib/settingfields.js lib/addons.js lib/home-takeover.js lib/homeinput.js lib/iptvstart.js lib/bootwake.js lib/home-wallpapers.js lib/home-recent.js lib/clock.js lib/inputbar.js lib/inputapps.js lib/ask.js lib/hacamera.js lib/news.js lib/levelbar.js lib/cecvolume.js lib/cecdevice.js lib/ceclevel.js lib/speakerbar.js lib/volumeoverlay.js lib/homebar.js lib/habar.js lib/settingsbar.js lib/barspinner.js lib/overlayring.js lib/overlay-retire.js lib/recommended.js lib/running.js lib/barpress.js lib/compat.js lib/app-switcher.js lib/home-recent-apps.js lib/home-recommended.js lib/home-search.js lib/home-search-jellyfin.js lib/audio.js lib/soundkey.js lib/soundbar.js lib/btaudio.js lib/iptv.js lib/iptv-lineup.js lib/iptv-guides.js lib/iptv-tuner.js lib/tuner-subtitles.js lib/iptv-memory.js lib/iptv-pack.js lib/iptv-worker.js lib/iptv-dmm.js lib/iptv-parse.js lib/iptv-catchup.js lib/iptv-drm.js lib/iptv-timeshift.js lib/iptv-timeshift-worker.js lib/iptv-splice.js lib/iptv-tsaudio.js lib/iptv-teletext.js lib/iptv-dvbsub.js lib/iptv-reminders.js lib/iptv-radiosound.js lib/iptv-icy.js lib/iptv-recordings.js lib/iptv-record-worker.js"
 
 for t in tar base64 fold; do
   command -v "$t" >/dev/null 2>&1 && continue
@@ -163,7 +165,7 @@ done
 cp "$DIR/50-tvweb.sh" "$WORK/b/50-tvweb.sh"
 chmod +x "$WORK/b/bin/homerelay" "$WORK/b/bin/libglasshouse-keys.so"
 if [ "${GLASSHOUSE_COMPACT:-0}" = 1 ]; then
-  node "$DIR/../scripts/compact-server.js" "$WORK/b/lib"
+  node "$DIR/../scripts/compact-server.js" "$WORK/b"
 fi
 # From a git clone, the commit the server is built from, which it shows after
 # its version as 0.80.1+55e51e5. Dirty means uncommitted changes under server/

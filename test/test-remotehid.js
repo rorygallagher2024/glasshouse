@@ -295,6 +295,34 @@ try {
   assert.ok(layout.edit({ op: 'reset', place: 'netflix' }).ok);
   assert.deepEqual(configs[configs.length - 1], { keys: { netflix: 'youtube' } }, 'reset immediately restores native filtering');
 
+  // The firmware read at a start sets the keys up again only where a button set here is read from the remote.
+  var firmwareRead = '';
+  remoteLearn.init({
+    stateDir: dir, keys: rk.KEYS, changed: rk.refreshRadio, clearExtras: rk.clearExtras,
+    name: function () { return 'LGE MR99'; }, firmware: function () { return firmwareRead; },
+    about: function () { return { country: 'pl' }; }
+  });
+  layout = remoteLearn.feature();
+  firmwareRead = '05.50.70';
+  assert.ok(layout.save({ id: 'MR99', title: 'MR99', names: ['LGE MR99'], firmware: '05.50.70',
+    radio: { amazon: 0x74 }, labels: {}, positions: {} }).ok);
+  firmwareRead = '';
+  rk.init(rkOptions);
+  writes = configs.length;
+  firmwareRead = '05.50.70';
+  rk.refreshRadio();
+  assert.strictEqual(configs.length, writes, 'nothing is set up again for a button the TV reads itself');
+  firmwareRead = '';
+  rk.setRemoteKey('amazon', 'open', 'youtube', function (r) { assert.ok(r.ok, r.error); }, false, 'backup');
+  assert.deepEqual(configs[configs.length - 1].keys, { netflix: 'youtube', amazon: 'youtube' });
+  firmwareRead = '05.50.70';
+  rk.refreshRadio();
+  assert.deepEqual(configs[configs.length - 1].keys, { netflix: 'youtube' }, 'a set button read from the remote leaves the filter once the firmware is known');
+  writes = configs.length;
+  rk.refreshRadio();
+  assert.strictEqual(configs.length, writes, 'and once is enough');
+  assert.ok(layout.edit({ op: 'reset', place: 'amazon' }).ok);
+
   assert.strictEqual(rows().custom1, undefined);
   nodes.hidraw7 = { name: 'LGE MR99', id: '03' };
   assert.ok(layout.save({ id: 'MR99', title: 'MR99', names: ['LGE MR99'], firmware: '05.50.70',

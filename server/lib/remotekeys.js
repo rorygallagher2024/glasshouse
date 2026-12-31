@@ -288,7 +288,7 @@ var NATIVE_FALLBACK_CODES = {
   screenremote: 994, teletext: 779, textoption: 780, livezoom: 1027, ad: 829, programlist: 787,
   channelup: 402, channeldown: 403, previouschannel: 772, guide: 362, input: 241, settings: 139,
   livetv: 377, search: 217, info: 358, help: 934, red: 398, green: 399, yellow: 400, blue: 401,
-  vkvideo: 1125, premier: 1126
+  vkvideo: 1125, premier: 1126, youtube: 1137
 };
 var settingsBarReadAheadFn = function () {};
 var nativeRawTable = null;
@@ -306,13 +306,28 @@ var nativeHomeDown = false;
 var nativeHomePressSeq = 0;
 var nativeHoldMs = KEY_HOLD_MS;
 var nativeHomeHoldMs = HOME_BAR_HOLD_MS;
+/** @type {function(function(): void, number): any} */
+var nativeHoldSetTimeout = function (fn, ms) { return setTimeout(fn, ms); };
+/** @type {function(any): void} */
+var nativeHoldClearTimeout = function (t) { clearTimeout(t); };
 var nativeInfoPress = 0;
 var nativeHomeBarRepairing = false;
 var nativeBrightnessBusy = false;
 var nativeBrightnessPending = 0;
 
+// Defer a hold-timer firing past the loop's poll and close phases so a queued
+// release or socket EOF/close cancels the hold first. Two setImmediate turns
+// guarantee poll + close have run on every Node/libuv version without relying
+// on setTimeout(fn, 0) + unref(), which in Node 0.10-8.12 can compute a 0 ms
+// delay across a millisecond tick and fire in the same uv__run_timers pass.
+function deferNativeHold(fn) {
+  setImmediate(function () {
+    setImmediate(fn);
+  });
+}
+
 function clearNativeTimers() {
-  Object.keys(nativeHoldTimers).forEach(function (c) { clearTimeout(nativeHoldTimers[c]); });
+  Object.keys(nativeHoldTimers).forEach(function (c) { nativeHoldClearTimeout(nativeHoldTimers[c]); });
   Object.keys(nativeHaHoldActive).forEach(function (c) {
     var tHa = Object.prototype.hasOwnProperty.call(nativeTargets, c) ? nativeTargets[c] : null;
     if (tHa) onHomeAssistantButton(tHa.key, 'hold_stop');
@@ -327,7 +342,7 @@ function clearNativeTimers() {
   nativePowerOffArm = {};
   nativeBrightnessBusy = false;
   nativeBrightnessPending = 0;
-  if (nativeHomeHoldTimer) { clearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
+  if (nativeHomeHoldTimer) { nativeHoldClearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
   nativeHomeDown = false;
   nativeHomePressSeq++;
 }
@@ -365,6 +380,20 @@ function nativeCodeFor(def) {
   if (def.lg && raw[def.lg] > 8) return raw[def.lg] - 8;
   if (def.blockCode) return def.blockCode;
   return NATIVE_FALLBACK_CODES[def.key] || 0;
+}
+
+// Programme info is local to IPTV and Home. Elsewhere LG must be able
+// to replay the original button, including when it was assigned as a hold.
+function canReplayNativeKey(def) {
+  var code = nativeCodeFor(def);
+  return code > 0 && code <= SEND_KEY_MAX;
+}
+
+// Keep older assignments on disk, but leave unsupported buttons with LG.
+function omitUnreplayableInfo(map) {
+  Object.keys(map).forEach(function (key) {
+    if (map[key] === PROGRAMME_INFO && !canReplayNativeKey(keyByName(key))) delete map[key];
+  });
 }
 
 function nativeFilterKeys() {
@@ -652,8 +681,8 @@ var signalInfoFn = function () { return false; };
 // Whether the TV keeps LG's CEC log, where a sound system's level is read
 // (lib/cecvolume): not on webOS 4 (a B8) or 5 (a CX).
 var cecLogFn = function () { return true; };
-// Whether a Sonos is paired, which gives its own level where there is no log (lib/sonosvolume).
-var sonosPairedFn = function () { return false; };
+// Whether a network soundbar is paired, which gives its own level where there is no log (lib/networkvolume).
+var soundbarPairedFn = function () { return false; };
 // Whether the Linux CEC monitor works, which reads the level where there is neither (lib/cecdevice).
 var cecMonitorFn = function () { return false; };
 var haVoiceChangedFn = function (on) { return on; }; // told whether a key is set to Home Assistant voice, after each save
@@ -700,6 +729,7 @@ var tvKeys = null;      // the symbols this TV's filters name, read once
 var LG_KEY_TABLE = '/usr/share/X11/xkb/keycodes/lg';
 var keyTablePath = LG_KEY_TABLE;
 var nativeFilters = null; // whether configd names native filters, once answered
+var nativeFilterInChain = false; // whether configd's keyFiltersCpp includes our handler
 // LG's own volume view in the compositor. Glasshouse's volume looks stand in for
 // it and read the level from the same audio service, so they are offered only
 // where this file is and reads LS.audioService.volume (webOS 4 builds its views
@@ -779,6 +809,7 @@ function init(opts) {
   relay = opts.relay || null;
   relayTargets = {};
   if (remoteHid) remoteHid.watch({}, hidrawAction);
+  radioApplied = '';
   remoteHid = opts.remoteHid || (opts.hidraw ? remoteHidModule.create({
     webosVersion: opts.webosVersion, keyTable: opts.keyTablePath, holdMs: KEY_HOLD_MS,
     learned: learnedRadio
@@ -790,7 +821,7 @@ function init(opts) {
   haVoiceAvailableFn = typeof opts.haVoiceAvailable === 'function' ? opts.haVoiceAvailable : function () { return false; };
   signalInfoFn = typeof opts.signalInfo === 'function' ? opts.signalInfo : function () { return signalInfoSupported(); };
   cecLogFn = typeof opts.cecLog === 'function' ? opts.cecLog : function () { return true; };
-  sonosPairedFn = typeof opts.sonosPaired === 'function' ? opts.sonosPaired : function () { return false; };
+  soundbarPairedFn = typeof opts.soundbarPaired === 'function' ? opts.soundbarPaired : function () { return false; };
   cecMonitorFn = typeof opts.cecMonitor === 'function' ? opts.cecMonitor : function () { return false; };
   haVoiceChangedFn = typeof opts.haVoiceChanged === 'function' ? opts.haVoiceChanged : function (on) { return on; };
   starfishVolume = opts.starfishVolume || STARFISH_VOLUME;
@@ -823,6 +854,12 @@ function init(opts) {
   clearNativeTimers();
   nativeHoldMs = opts.nativeHoldMs || KEY_HOLD_MS;
   nativeHomeHoldMs = opts.nativeHomeHoldMs || HOME_BAR_HOLD_MS;
+  nativeHoldSetTimeout = typeof opts.nativeHoldSetTimeout === 'function'
+    ? opts.nativeHoldSetTimeout
+    : function (fn, ms) { return setTimeout(fn, ms); };
+  nativeHoldClearTimeout = typeof opts.nativeHoldClearTimeout === 'function'
+    ? opts.nativeHoldClearTimeout
+    : function (t) { clearTimeout(t); };
   nativeInfoPress = 0;
   nativeHomeBarRepairing = false;
   handBackFn = opts.injectKey || null;
@@ -841,6 +878,9 @@ function init(opts) {
   webosPlugin = opts.webosPlugin || WEBOS_PLUGIN;
   tvKeys = null;
   nativeFilters = null;
+  nativeFilterInChain = false;
+  screenOffReapplyMs = Array.isArray(opts.screenOffReapplyMs) ? opts.screenOffReapplyMs : SCREEN_OFF_REAPPLY_MS;
+  clearScreenOffReapply();
   switcherFound = null;
   watchLg(false);
   reapplied = [];
@@ -1280,8 +1320,7 @@ function canHold(def, press, isNativeFilter) {
   if (press === undefined) {
     if (hidrawKeys().indexOf(def.key) !== -1) return true;
     if (def.replacesVoice || (def.number && def.key !== 'num0')) return false;
-    var code = isNativeFilter ? nativeCodeFor(def) : handBackCode(def.key);
-    return isNativeFilter ? (code > 0 && code <= SEND_KEY_MAX) : code > 0;
+    return isNativeFilter ? canReplayNativeKey(def) : handBackCode(def.key) > 0;
   }
   return !usesHold(press);
 }
@@ -1353,7 +1392,7 @@ function readStoredSpeakerBar() {
  * so that is checked for.
  */
 function speakerBarOffered() {
-  return barAvailable() && (cecLogFn() || ((sonosPairedFn() || cecMonitorFn()) && volumeViewFound()));
+  return barAvailable() && (cecLogFn() || ((soundbarPairedFn() || cecMonitorFn()) && volumeViewFound()));
 }
 
 // On, and where the filter's bar can draw it (the filter in the compositor, not webOS 11's native filters).
@@ -1364,7 +1403,7 @@ function speakerBarOn() {
 // Where webOS 11's native filters leave that bar nowhere to be drawn, the
 // bar's app draws the level in an overlay instead (lib/volumeoverlay.js).
 function speakerOverlayOffered() {
-  return nativeFilters === true && !!barAppFn && (cecLogFn() || sonosPairedFn() || cecMonitorFn());
+  return nativeFilters === true && !!barAppFn && (cecLogFn() || soundbarPairedFn() || cecMonitorFn());
 }
 
 function speakerOverlayOn() {
@@ -2745,7 +2784,10 @@ function hasNativeFilters(cb) {
     var list = r && r.configs && r.configs[NATIVE_FILTERS_KEY];
     var found = Array.isArray(list) && list.length > 0;
     // A failed call is asked again; an answer without the value is kept.
-    if (r && r.returnValue) nativeFilters = found;
+    if (r && r.returnValue) {
+      nativeFilters = found;
+      nativeFilterInChain = found && nativeKeyFilter.inChain(list);
+    }
     cb(found);
   });
 }
@@ -3299,6 +3341,7 @@ function applyFilterTableNext() {
 
 function applyFilterTableNow(cb, mapOverride, refresh) {
   var map = filterAssignments(mapOverride || readMap());
+  if (!mapOverride && nativeFilterAvailable()) omitUnreplayableInfo(map);
   var lg = readLg();
   if (!Object.keys(map).length && !Object.keys(lg.mapping).length) {
     watchLg(false);
@@ -3772,8 +3815,32 @@ function hidrawAction(key, id, action) {
   answerRelayed(key, id);
 }
 
+// The buttons set here that are read from the remote's radio link, and their
+// codes, as last put to use; '' for none, as on most TVs.
+var radioApplied = '';
+function radioInUse() {
+  var raw = hidrawKeys();
+  var used = Object.keys(readMap()).concat(Object.keys(readHolds())).filter(function (key) {
+    var def = keyByName(key);
+    return raw.indexOf(key) !== -1 || !!(def && def.radioOnly);
+  });
+  return used.length ? JSON.stringify([used.sort(), learnedRadio()]) : '';
+}
+
+/*
+ * The remote's layout has changed, or the TV's firmware, which a layout is only
+ * good for, has just been read. The keys are set up again only where that
+ * changes a button set here: they are otherwise set up a minute into a start,
+ * once LG's own services have settled.
+ */
+function refreshRadio(cb) {
+  if (radioInUse() === radioApplied) return cb && cb(true);
+  applyAny(cb);
+}
+
 function followHidrawKeys() {
   if (!remoteHid) return;
+  radioApplied = radioInUse();
   var raw = hidrawKeys(), assignments = {};
   if (raw.length) {
     var map = readMap(), holds = fittingHolds(readHolds(), map);
@@ -4040,7 +4107,28 @@ var SCREEN_OFF_RETRY_MS = 400;
 var FAST_REAPPLY_MS = 100;
 var FAST_REAPPLY_WINDOW_MS = 15000;
 var SCREEN_OFF_REAPPLY_MS = [300, 1500];
+var screenOffReapplyMs = SCREEN_OFF_REAPPLY_MS;
+var screenOffReapplyTimers = [];
 var screenOffAt = 0;
+
+function clearScreenOffReapply() {
+  screenOffReapplyTimers.forEach(function (t) { clearTimeout(t); });
+  screenOffReapplyTimers = [];
+}
+
+function scheduleScreenOffReapply() {
+  clearScreenOffReapply();
+  if (nativeFilters !== true) return;
+  screenOffReapplyMs.forEach(function (ms) {
+    var t = setTimeout(function () {
+      var idx = screenOffReapplyTimers.indexOf(t);
+      if (idx !== -1) screenOffReapplyTimers.splice(idx, 1);
+      (nativeFilterAvailable() ? applyFilterTable : applyNative)(function () {});
+    }, ms);
+    if (t.unref) t.unref();
+    screenOffReapplyTimers.push(t);
+  });
+}
 
 // again: the second try after a release woke the screen, which is not checked for once more.
 function screenOffFromPress(button, tries, again) {
@@ -4060,9 +4148,7 @@ function screenOff(button, again) {
   lunaFn('com.webos.service.tvpower/power/turnOffScreen', {}, function (r) {
     if (!(r && r.returnValue)) return console.log('remotekeys: ' + button + ' could not turn the screen off');
     screenOffAt = Date.now();
-    if (nativeFilters === true) SCREEN_OFF_REAPPLY_MS.forEach(function (ms) {
-      setTimeout(function () { (nativeFilterAvailable() ? applyFilterTable : applyNative)(function () {}); }, ms);
-    });
+    scheduleScreenOffReapply();
     if (again) return;
     var pressedAt = lastPress[button];
     setTimeout(function () {
@@ -4237,7 +4323,9 @@ function applyNativeFilter(cb, mapOverride, refresh) {
   if (!mapOverride) migrateLegacyAi();
   // The radio reader handles buttons the compositor never sees.
   var map = inEffect(filterAssignments(mapOverride || activeMap()), true);
+  omitUnreplayableInfo(map);
   var holds = fittingHolds(filterAssignments(mapOverride ? {} : activeHolds()), map, true);
+  omitUnreplayableInfo(holds);
   var nextTargets = {};
   var codes = [];
   KEYS.forEach(function (def) {
@@ -4271,7 +4359,7 @@ function applyNativeFilter(cb, mapOverride, refresh) {
     followScreenshotKeys({});
     cleanupLegacyLg(function () {
       clearGuidePatchForNativeFilter(!!mapOverride, function () {
-        applyFilterTable(function (tOk, wrote) { cb(true, wrote); }, mapOverride ? {} : map, refresh);
+        applyFilterTable(function (tOk, wrote) { cb(!!tOk, wrote); }, mapOverride ? {} : map, refresh);
       });
     });
   });
@@ -4294,7 +4382,9 @@ function sendMediaCode(mediaCode) {
 function triggerNativeScreenOff(key) {
   if (!lunaFn) return;
   lunaFn('com.webos.service.tvpower/power/turnOffScreen', {}, function (r) {
-    if (!(r && r.returnValue)) console.log('remotekeys: ' + key + ' could not turn the screen off');
+    if (!(r && r.returnValue)) return console.log('remotekeys: ' + key + ' could not turn the screen off');
+    screenOffAt = Date.now();
+    scheduleScreenOffReapply();
   });
 }
 
@@ -4343,7 +4433,10 @@ function executeNativeAction(key, id, code) {
   if (!id || !lunaFn) return;
   var send = colorLaunch || lunaFn;
   var press = Date.now();
-  if (id === SCREEN_OFF) return screenOffFromPress(key);
+  if (id === SCREEN_OFF) {
+    lastPress[key] = press;
+    return screenOffFromPress(key);
+  }
   if (id === POWER_OFF) {
     return lunaFn('com.webos.service.tvpower/power/getPowerState', {}, function (pw) {
       var st = pw && pw.state;
@@ -4364,7 +4457,12 @@ function executeNativeAction(key, id, code) {
     var mediaName = id.slice(MEDIA_PREFIX.length);
     if (mediaName === 'playpause') {
       return withForeground(function (fg) {
-        sendMediaCode(/^com\.webos\.app\.hdmi[1-4]$/.test(fg) ? MEDIA_CODES.ok : MEDIA_CODES.play);
+        if (/^com\.webos\.app\.hdmi[1-4]$/.test(fg)) return sendMediaCode(MEDIA_CODES.ok);
+        lunaFn('com.webos.media/getForegroundAppInfo', {}, function (m) {
+          var playing = m && m.returnValue !== false && Array.isArray(m.foregroundAppInfo) &&
+            m.foregroundAppInfo.some(function (player) { return player && player.playState === 'playing'; });
+          sendMediaCode(playing ? MEDIA_CODES.pause : MEDIA_CODES.play);
+        });
       });
     }
     return sendMediaCode(MEDIA_CODES[mediaName]);
@@ -4381,8 +4479,28 @@ function executeNativeAction(key, id, code) {
   } else if (id === HOME_GUIDE) {
     launch = { id: homeGuideAppFn() || HOME_APP, params: { activateType: 'home', launchType: 'homeKey', glasshouse: 'guide' } };
   } else if (id === PROGRAMME_INFO) {
-    nativeInfoPress = Math.max(press, nativeInfoPress + 1);
-    launch = { id: homeGuideAppFn() || HOME_APP, params: { activateType: 'home', launchType: 'homeKey', glasshouse: 'info', press: nativeInfoPress } };
+    return withForeground(function (fg) {
+      var guideApp = homeGuideAppFn();
+      var target = '';
+      if (fg === 'com.tvweb.iptv' || (guideApp && fg === guideApp)) target = fg;
+      else if (fg === LEGACY_HOME_APP) target = LEGACY_HOME_APP;
+      else if (homeIsGlasshouseFn() && (fg === HOME_APP || (!fg && homeInFrontFn()))) target = HOME_APP;
+      if (!target) {
+        if (code && code <= SEND_KEY_MAX) {
+          nativeKeyFilter.passThrough(code, function (done) {
+            send('com.webos.service.networkinput/test/sendKeyCode', { keyCode: code }, function (r) {
+              done(!!(r && r.returnValue));
+            });
+          });
+        }
+        return;
+      }
+      nativeInfoPress = Math.max(press, nativeInfoPress + 1);
+      var infoLaunch = { id: target, params: { activateType: 'home', launchType: 'homeKey', glasshouse: 'info', press: nativeInfoPress } };
+      send('com.webos.applicationManager/launch', infoLaunch, function (r) {
+        if (!(r && r.returnValue)) console.log('remotekeys: ' + key + ' (' + code + ') could not open ' + infoLaunch.id);
+      });
+    });
   } else if (id === HOME_APP) {
     launch = { id: HOME_APP, params: { activateType: 'home', launchType: 'homeKey' } };
   } else if (id === SIGNAL_INFO_ACTION) {
@@ -4413,11 +4531,11 @@ function cancelNativeFilterPress(code, pressState) {
   if (code === HOME_KEY_CODE) {
     nativeHomeDown = false;
     nativeHomePressSeq++;
-    if (nativeHomeHoldTimer) { clearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
+    if (nativeHomeHoldTimer) { nativeHoldClearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
     return;
   }
   if (nativeHoldTimers[code]) {
-    clearTimeout(nativeHoldTimers[code]);
+    nativeHoldClearTimeout(nativeHoldTimers[code]);
     delete nativeHoldTimers[code];
   }
   if (nativeHaHoldActive[code]) {
@@ -4445,32 +4563,25 @@ function launchNativeHomeBar(homeArg) {
     });
   });
   barPress.pressed(HOME_BAR, press, homeArg);
-  if (nativeHomeHoldTimer) clearTimeout(nativeHomeHoldTimer);
+  if (nativeHomeHoldTimer) nativeHoldClearTimeout(nativeHomeHoldTimer);
   if (!nativeHomeDown) return;
   var holdSeq = nativeHomePressSeq;
   var holdState = nativePressState[HOME_KEY_CODE] || null;
-  nativeHomeHoldTimer = setTimeout(function () {
+  nativeHomeHoldTimer = nativeHoldSetTimeout(function () {
     nativeHomeHoldTimer = null;
     function fire() {
       if (!nativeHomeDown || holdSeq !== nativeHomePressSeq) return;
-      // Wait one loop turn after I/O poll when pressState exists so a queued
-      // release or socket EOF from a lost release cancels the hold first.
+      // Wait past poll and close via deferNativeHold when pressState exists so
+      // a queued release or socket EOF from a lost release cancels the hold first.
       if (holdState && (holdState.cancelled || holdState.releasing || holdState.released)) return;
       barPress.dismiss(HOME_BAR, function () {
         (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: HOME_APP, params: { activateType: 'home', launchType: 'homeKey' } }, function () {});
       });
     }
-    // Wait until after the loop's poll and close phases when pressState exists
-    // so a queued release or socket EOF/close from a lost release cancels the
-    // hold first (setImmediate runs before close on older Node/libuv).
-    if (holdState) {
-      var homeDefer = setTimeout(fire, 0);
-      if (homeDefer.unref) homeDefer.unref();
-    } else {
-      fire();
-    }
+    if (holdState) deferNativeHold(fire);
+    else fire();
   }, nativeHomeHoldMs);
-  if (nativeHomeHoldTimer.unref) nativeHomeHoldTimer.unref();
+  if (nativeHomeHoldTimer && nativeHomeHoldTimer.unref) nativeHomeHoldTimer.unref();
 }
 
 function nativeHomeOnlyInFront(fg) {
@@ -4499,7 +4610,7 @@ function handleNativeHomeEvent(ev, pressState) {
       var list = fg && Array.isArray(fg.foregroundAppInfo) ? fg.foregroundAppInfo : [];
       var barOpen = barPress.anyShown() || list.some(function (w) { return w && w.appId === HOME_BAR; });
       if (!barOpen && !homeTvFn() && nativeHomeOnlyInFront(fg)) {
-        if (nativeHomeHoldTimer) { clearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
+        if (nativeHomeHoldTimer) { nativeHoldClearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
         (colorLaunch || lunaFn)('com.webos.applicationManager/launch', { id: HOME_APP, params: { activateType: 'home', launchType: 'homeKey' } }, function () {});
         return;
       }
@@ -4509,7 +4620,7 @@ function handleNativeHomeEvent(ev, pressState) {
     if (!nativeHomeDown) return;
     nativeHomeDown = false;
     delete nativePressState[HOME_KEY_CODE];
-    if (nativeHomeHoldTimer) { clearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
+    if (nativeHomeHoldTimer) { nativeHoldClearTimeout(nativeHomeHoldTimer); nativeHomeHoldTimer = null; }
   }
 }
 
@@ -4520,9 +4631,10 @@ function handleNativeFilterEvent(code, ev, pressState) {
   }
   var t = Object.prototype.hasOwnProperty.call(nativeTargets, code) ? nativeTargets[code] : null;
   if (!t) return;
+  if (ev === 0) lastPress[t.key] = Date.now();
   if (t.holdId) {
     if (ev === 0) {
-      if (nativeHoldTimers[code]) clearTimeout(nativeHoldTimers[code]);
+      if (nativeHoldTimers[code]) nativeHoldClearTimeout(nativeHoldTimers[code]);
       if (nativeHaHoldActive[code]) {
         delete nativeHaHoldActive[code];
         onHomeAssistantButton(t.key, 'hold_stop');
@@ -4531,7 +4643,7 @@ function handleNativeFilterEvent(code, ev, pressState) {
       nativePressState[code] = pressState || null;
       nativeHoldFired[code] = false;
       var holdState = pressState || null;
-      nativeHoldTimers[code] = setTimeout(function () {
+      nativeHoldTimers[code] = nativeHoldSetTimeout(function () {
         delete nativeHoldTimers[code];
         function fire() {
           if (!nativeKeyDown[code]) return;
@@ -4545,20 +4657,16 @@ function handleNativeFilterEvent(code, ev, pressState) {
             executeNativeAction(t.key, t.holdId, code);
           }
         }
-        if (holdState) {
-          var holdDefer = setTimeout(fire, 0);
-          if (holdDefer.unref) holdDefer.unref();
-        } else {
-          fire();
-        }
+        if (holdState) deferNativeHold(fire);
+        else fire();
       }, nativeHoldMs);
-      if (nativeHoldTimers[code].unref) nativeHoldTimers[code].unref();
+      if (nativeHoldTimers[code] && nativeHoldTimers[code].unref) nativeHoldTimers[code].unref();
     } else if (ev === 1) {
       if (!nativeKeyDown[code]) return;
       delete nativeKeyDown[code];
       delete nativePressState[code];
       if (nativeHoldTimers[code]) {
-        clearTimeout(nativeHoldTimers[code]);
+        nativeHoldClearTimeout(nativeHoldTimers[code]);
         delete nativeHoldTimers[code];
       }
       if (nativeHoldFired[code]) {
@@ -4638,7 +4746,7 @@ function handleNativeFilterEvent(code, ev, pressState) {
   }
   if (id === HOME_ASSISTANT) {
     if (ev === 0) {
-      if (nativeHoldTimers[code]) clearTimeout(nativeHoldTimers[code]);
+      if (nativeHoldTimers[code]) nativeHoldClearTimeout(nativeHoldTimers[code]);
       if (nativeHaHoldActive[code]) {
         delete nativeHaHoldActive[code];
         onHomeAssistantButton(t.key, 'hold_stop');
@@ -4647,7 +4755,7 @@ function handleNativeFilterEvent(code, ev, pressState) {
       nativePressState[code] = pressState || null;
       nativeHoldFired[code] = false;
       var haHoldState = pressState || null;
-      nativeHoldTimers[code] = setTimeout(function () {
+      nativeHoldTimers[code] = nativeHoldSetTimeout(function () {
         delete nativeHoldTimers[code];
         function fireHa() {
           if (!nativeKeyDown[code]) return;
@@ -4657,20 +4765,16 @@ function handleNativeFilterEvent(code, ev, pressState) {
           nativeHaHoldActive[code] = true;
           onHomeAssistantButton(t.key, 'hold_start');
         }
-        if (haHoldState) {
-          var haDefer = setTimeout(fireHa, 0);
-          if (haDefer.unref) haDefer.unref();
-        } else {
-          fireHa();
-        }
+        if (haHoldState) deferNativeHold(fireHa);
+        else fireHa();
       }, nativeHoldMs);
-      if (nativeHoldTimers[code].unref) nativeHoldTimers[code].unref();
+      if (nativeHoldTimers[code] && nativeHoldTimers[code].unref) nativeHoldTimers[code].unref();
     } else if (ev === 1) {
       if (!nativeKeyDown[code]) return;
       delete nativeKeyDown[code];
       delete nativePressState[code];
       if (nativeHoldTimers[code]) {
-        clearTimeout(nativeHoldTimers[code]);
+        nativeHoldClearTimeout(nativeHoldTimers[code]);
         delete nativeHoldTimers[code];
       }
       if (nativeHaHoldActive[code]) {
@@ -5221,7 +5325,9 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup, isNativeFi
       var pad = !native && !forBackup && numberPadOffered();
       var on = pad && numberPadOn();
       var map = on ? activeMap() : readMap();
+      if (nf && !forBackup) omitUnreplayableInfo(map);
       var holds = fittingHolds(on ? activeHolds() : readHolds(), map, nf);
+      if (nf && !forBackup) omitUnreplayableInfo(holds);
       var guide = nativeChoices({ key: 'guide' }, native).concat(nativeChoices({ key: 'input' }, native), nativeChoices({ key: 'settings' }, native));
       var loggedBar = loggedBarChoices({ key: 'ai' }, native);
       if (loggedBar.length && !guide.some(function (c) { return c.id === INPUT_BAR; })) guide = guide.concat(loggedBar);
@@ -5272,6 +5378,7 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup, isNativeFi
           if (isAddon(held) && !titles[held]) held = '';
           key.hold = { id: held, opens: held ? (titles[held] || held) : '' };
         }
+        if (nf && !canReplayNativeKey(k)) key.noProgrammeInfo = true;
         if (k.noNothing && native) key.noNothing = true;
         if (native && !relayed && opensPlain(k.key)) key.noAddonActions = true;
         if (k.turnsOffVoice) key.turnsOffVoice = true;
@@ -5469,6 +5576,7 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
       }
       var allowed = switchers.concat(media, nativeChoices(def, !isFull), loggedBarChoices(def, !isFull), inputChoices(), homeChoices(!isFull), barChoices(!isFull, isNativeFilter), addonChoices(), appChoices(apps))
         .some(function (c) { return c.id === id; });
+      if (id === PROGRAMME_INFO && isNativeFilter && !canReplayNativeKey(def)) allowed = false;
       if (id === IPTV_ONLY && (kind !== 'filter' || def.key !== 'guide')) allowed = false;
       if (raw && !hidrawChoice(id)) allowed = false;
       if (!allowed && isAddon(id)) {
@@ -5724,6 +5832,7 @@ function setBrightnessBarStyle(value, cb) {
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
   var wasShown = levelBarShown();
   var willShow = value !== 'none';
+  var canInstallBar = barAvailable() || (nativeFilterAvailable() && !!barAppFn);
   function save() {
     try {
       writeMap(readMap(), readHome(), readStarting(), undefined, value === 'lg' ? '' : value);
@@ -5732,11 +5841,11 @@ function setBrightnessBarStyle(value, cb) {
     }
     applyAny(function (ok) {
       if (ok && wasShown && !willShow) dropBarIfUnused(true);
-      if (ok && !wasShown && willShow && keySetFn && barAvailable() && brightnessKeySet()) keySetFn();
+      if (ok && !wasShown && willShow && keySetFn && canInstallBar && brightnessKeySet()) keySetFn();
       cb(ok ? { ok: true } : { ok: false, error: msg('srv.remoteKeys.chainFailed', 'The TV did not take the change') });
     });
   }
-  if (!wasShown && willShow && barAppFn && barAvailable() && brightnessKeySet()) {
+  if (!wasShown && willShow && barAppFn && canInstallBar && brightnessKeySet()) {
     return barAppFn('install', function (r) {
       if (!r || !r.ok) return cb({ ok: false, error: msg('srv.remoteKeys.inputBarInstall', 'The input bar could not be put on the TV. Try again in a moment.') });
       save();
@@ -5906,12 +6015,12 @@ function restoreKeys(done, native) {
   var haBarGoes = opensHaBar() && !haBarKeptFn();
   var settingsBarGoes = opensSettingsBar();
   function cb(ok) {
-    if (ok) {
-      if (remoteHid) remoteHid.watch({}, hidrawAction);
-      followColorButtons({});
-      followChannelButtons({});
-      followScreenshotKeys({});
-    }
+    // The saved shortcuts still need their bars if LG refused the restore.
+    if (!ok) return done(false);
+    if (remoteHid) remoteHid.watch({}, hidrawAction);
+    followColorButtons({});
+    followChannelButtons({});
+    followScreenshotKeys({});
     if (!lunaFn || (!barThere && !homeBarGoes && !haBarGoes && !settingsBarGoes)) return done(ok);
     var left = (barThere ? 1 : 0) + (homeBarGoes ? 1 : 0) + (haBarGoes ? 1 : 0) + (settingsBarGoes ? 1 : 0);
     var one = function () { if (--left === 0) done(ok); };
@@ -5925,14 +6034,17 @@ function restoreKeys(done, native) {
     appSwitcher.configure([]);
     return applyRelay(cb, {});
   }
-  if (nativeFilterAvailable() || nativeKeyFilter.hasRuntimeFiles()) {
+  if (nativeFilterAvailable() || nativeKeyFilter.hasRuntimeFiles() || nativeFilterInChain) {
     clearNativeTimers();
+    clearScreenOffReapply();
     return nativeKeyFilter.restore(function (kfOk) {
+      if (kfOk) nativeFilterInChain = false;
       function finishNativeRestore(ok) {
+        if (!(kfOk && ok)) return cb(false);
         try { fs.unlinkSync(mapFile()); } catch (e) { if (e.code !== 'ENOENT') return cb(false); }
         appSwitcher.configure([]);
-        if (fs.existsSync(filterFile())) return restoreFilter(function (fOk) { cb(kfOk && ok && fOk); });
-        cb(kfOk && ok);
+        if (fs.existsSync(filterFile())) return restoreFilter(function (fOk) { cb(fOk); });
+        cb(true);
       }
       function finishGuide(tOk) {
         var plainGuide = plainGuideWant();
@@ -6043,6 +6155,7 @@ function setNativeKeyFilterAllowed(on, cb) {
 
 function stopNativeFilter() {
   clearNativeTimers();
+  clearScreenOffReapply();
   nativeKeyFilter.stop();
 }
 
@@ -6069,7 +6182,7 @@ module.exports = {
   pressSwapped: pressSwapped,
   getRemoteKeys: getRemoteKeys,
   keyTitles: keyTitles,
-  refreshRadio: applyAny,
+  refreshRadio: refreshRadio,
   nativeFilterActive: nativeFilterAvailable,
   clearExtras: clearExtras,
   observeHid: function (fn) { if (remoteHid) remoteHid.observe(fn); },

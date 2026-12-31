@@ -863,7 +863,7 @@ function renderRemoteMap() {
   const model = paired && paired.length === 1 && !remotes.unknown && paired[0];
   const family = model && ({
     MR18: 'classic', MR19: 'classic', MR20: 'classic', MR21N: 'pad', MR22N: 'pad', MR23: 'pad', MR24: 'pad', MR24N: 'pad',
-    MR25GA: 'compact', MR26GA: 'compact', MR26GABR: 'compact', MR26GC: 'compact'
+    MR25GA: 'compact', MR26GA: 'compact', MR26GABR: 'compact', MR26GADE: 'compact', MR26GC: 'compact'
   })[model.id];
   const compact = family === 'compact', classic = family === 'classic';
   const row = (...items) => '<div class="rk-hand-row">' + items.join('') + '</div>';
@@ -877,7 +877,7 @@ function renderRemoteMap() {
   const settings = () => cap('settings',glyph('M10 2h4l1 3 3 1 3 4-2 2 2 2-3 4-3 1-1 3h-4l-1-3-3-1-3-4 2-2-2-2 3-4 3-1ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0'));
   const mic = () => cap(rkMapBox('voice') ? 'voice' : 'ai',compact ? 'AI' : glyph('M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10a7 7 0 0 0 14 0M12 17v4M9 21h6'));
   const mute = cap('mute',glyph('M3 9h4l5-5v16l-5-5H3ZM16 10l5 5m0-5-5 5'),t('ctl.mute', 'Mute'));
-  const multi = () => cap('multikey',model && model.id === 'MR26GA' ? '♡' : '?');
+  const multi = () => cap('multikey',model && (model.id === 'MR26GA' || model.id === 'MR26GADE') ? '♡' : '?');
   const wheel = '<div class="rk-wheel">' + cap('ok', '<i></i>', 'OK') +
     cap('up', '↑', t('ctl.up', 'Up')) + cap('down', '↓', t('ctl.down', 'Down')) +
     cap('left', '←', t('ctl.left', 'Left')) + cap('right', '→', t('ctl.right', 'Right')) + '</div>';
@@ -1305,7 +1305,8 @@ function rkKeyChoices(k, held) {
   const media = nativeSettings ? [] : all.filter(c => c.kind === 'media');
   const inputs = nativeSettings ? [] : all.filter(c => c.kind === 'input' && fits(c));
   const offered = c => c.id === 'action:iptvGuideOnly' ? k.key === 'guide' : c.kind === 'app' || (c.kind === 'action' && !k.noScreenOff) || (c.kind === 'guide' && k.homeGuide);
-  const ghs = nativeSettings ? [] : rkGlasshouseFirst(all.filter(c => offered(c) && rkIsGlasshouse(c) && fits(c)));
+  const ghs = nativeSettings ? [] : rkGlasshouseFirst(all.filter(c =>
+    offered(c) && rkIsGlasshouse(c) && fits(c) && !(k.noProgrammeInfo && c.id === 'action:programmeInfo')));
   const apps = nativeSettings ? [] : all.filter(c => c.kind === 'app' && !rkIsGlasshouse(c) && fits(c));
   // Installed add-ons, and each way one can be opened: an action (with a label) not on webOS 11's keys that open an app alone.
   const addons = nativeSettings ? [] : all.filter(c => c.kind === 'addon' && !(k.noAddonActions && c.label) && (!nativeInput || c.app.length <= k.maxIdLength));

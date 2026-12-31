@@ -105,6 +105,12 @@ Every request then needs it, as `?k=something-long` or an `Authorization: Bearer
 
 **To only watch the TV**, such as from Prometheus, use a **Read-only token**. It can't change anything, and leaves out the TV's network details. Open the dashboard with your token, and create one on the **Server** tab under **Advanced**. With a password instead of a token, add `"readToken"` to `config.json`, with at least 16 characters.
 
+## Screenshot access
+
+A dashboard password alone does not unlock [screenshots](dashboard/tools.md#screenshots). Approve only requests you started, and check the code on both screens. Approval covers existing and future images for the chosen period. Use the shorter option on a shared computer.
+
+Revoking access on the TV stops future reads by approved browsers. It cannot recall images already loaded or downloaded. A dashboard token still works separately.
+
 ## Close it further
 
 | Setting in `config.json` | On your network | On the TV | Home Assistant |
@@ -142,7 +148,7 @@ IPTV playlists and passwords stay on the TV, in a folder only its administrator 
 
 ??? note "The web app inspector"
 
-    LG's developer mode opens an inspector on port 9998, with no login. Glasshouse closes it to the network each time it starts. A few TVs, such as a 50QNED80A6A, can't do this, and the Server tab says so.
+    LG's Developer Mode opens an inspector on port 9998 without a password. At startup, Glasshouse normally tries to block network access over both IPv4 and IPv6. Check **Server → Advanced → Web app debugger** for the result. Expand the result for each protocol. **No network exposure detected** means each protocol had a confirmed block or no network listener at the last check. A listener without a confirmed block may allow passwordless access. Closing and reopening the details refreshes the check.
 
 ## If the settings file has a mistake
 

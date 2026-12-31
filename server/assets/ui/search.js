@@ -227,7 +227,9 @@
   }
 
   function isExcluded(el) {
-    return !el || el.hidden || el.closest('#global-search') || el.closest('#catalog-box') || el.closest('#apps-installed-list');
+    return !el || el.hidden || el.closest('#global-search') || el.closest('#catalog-box') || el.closest('#apps-installed-list') ||
+      // The makes of network soundbar that are not chosen.
+      el.closest('#audio-system > [hidden]');
   }
 
   function tabAvailable(tab) {

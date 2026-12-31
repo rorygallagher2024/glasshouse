@@ -291,4 +291,48 @@ step(function (next) {
   });
 });
 
+// The input's app with a server that answers or not: what it launches, over ms of its own clock.
+function runPage(answers, ms) {
+  var html = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'home-input-app', 'index.html'), 'utf8');
+  var now = 0, timers = [], ids = 0, launched = [];
+  function later(fn, wait) { timers.push({ id: ++ids, at: now + wait, fn: fn }); return ids; }
+  function cancel(id) { timers = timers.filter(function (t) { return t.id !== id; }); }
+  function Xhr() {}
+  Xhr.prototype = {
+    open: function () {}, setRequestHeader: function () {},
+    send: function () {
+      var x = this;
+      later(function () {
+        if (!answers) return x.onerror();
+        x.responseText = '{"ok":true,"wait":true}';
+        x.onload();
+      }, 50);
+    }
+  };
+  function Bridge() {}
+  Bridge.prototype.call = function (uri, params) {
+    launched.push(JSON.parse(params).id);
+    this.onservicecallback('{"returnValue":true}');
+  };
+  var document = { hidden: false, addEventListener: function () {} };
+  new Function('window', 'document', 'XMLHttpRequest', 'setTimeout', 'clearTimeout', /<script>([\s\S]*)<\/script>/.exec(html)[1])(
+    { PalmServiceBridge: Bridge }, document, Xhr, later, cancel);
+  while (timers.length) {
+    timers.sort(function (a, b) { return a.at - b.at; });
+    if (timers[0].at > ms) break;
+    var next = timers.shift();
+    now = next.at;
+    next.fn();
+  }
+  return launched;
+}
+
+step(function (next) {
+  assert.deepEqual(runPage(false, 110000), [], 'a slow start is waited out');
+  assert.deepEqual(runPage(false, 130000), ['com.webos.app.home'], 'no answer for two minutes opens the TV\'s Home');
+  assert.deepEqual(runPage(true, 300000), [], 'never while the server answers, though Home has not its place yet');
+  console.log('  \u2713 the input\'s app opens the TV\'s Home where the server stays silent for two minutes');
+  next();
+});
+
 run();

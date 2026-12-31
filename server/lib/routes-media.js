@@ -30,6 +30,10 @@ var fromTV = null;
 var gameModule = null;
 var getSonosLast = null;
 var handleSonos = null;
+var handleBose = null;
+var handleSoundSystem = null;
+/** @type {typeof import('./soundsystem')} */
+var soundSystem = require('./soundsystem');
 var handleSoundbar = null;
 /** @type {typeof import('./home') | null} */
 var homeModule = null;
@@ -97,6 +101,8 @@ function init(ctx) {
   if (ctx.gameModule !== undefined) gameModule = ctx.gameModule;
   if (ctx.getSonosLast !== undefined) getSonosLast = ctx.getSonosLast;
   if (ctx.handleSonos !== undefined) handleSonos = ctx.handleSonos;
+  if (ctx.handleBose !== undefined) handleBose = ctx.handleBose;
+  if (ctx.handleSoundSystem !== undefined) handleSoundSystem = ctx.handleSoundSystem;
   if (ctx.handleSoundbar !== undefined) handleSoundbar = ctx.handleSoundbar;
   if (ctx.homeModule !== undefined) homeModule = ctx.homeModule;
   if (ctx.hostAllowed !== undefined) hostAllowed = ctx.hostAllowed;
@@ -149,6 +155,8 @@ function preferredOutputChoices(ids, rows, current) {
 
 function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
   if (pathname === '/api/audio/sonos') return handleSonos(req, res);
+  if (pathname === '/api/audio/system') return handleSoundSystem(req, res);
+  if (pathname === '/api/audio/bose') return handleBose(req, res);
   if (pathname === '/api/audio/soundbar') return handleSoundbar(req, res);
   if (pathname === '/api/audio/soundbar/events') return soundbarEvents(req, res);
 
@@ -189,7 +197,7 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
           result.pauseHeadphones = config.audioPauseHeadphones === true;
           var offered = telemetryModule && telemetryModule.getSoundOutputs ? telemetryModule.getSoundOutputs() : [];
           result.outputPreferenceChoices = preferredOutputChoices(offered, settings.rows, result.outputPreference);
-          var target = config.sonos;
+          var target = soundSystem.sonosTarget(config);
           if (u.query.sonos === '1' && target && target.id) {
             // Only the first read after pairing is waited for.
             if (!getSonosLast() || getSonosLast().id !== target.id) {
@@ -295,7 +303,13 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
      started, its cover, and the Screensaver tab's settings for it. */
   if (pathname === '/api/nowplaying' && req.method === 'GET') {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
-    return nowPlayingModule.poll(function (r) { send(res, 200, JSON.stringify(r)); });
+    return nowPlayingModule.poll(function (r) {
+      if (r.item && homeModule && homeModule.surfaceTone) {
+        r.surfaceTone = homeModule.surfaceTone();
+        r.transparent = homeModule.transparentBars && homeModule.transparentBars();
+      }
+      send(res, 200, JSON.stringify(r));
+    });
   }
   if (pathname === '/api/nowplaying/cover' && req.method === 'GET') {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
@@ -323,7 +337,13 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
   // For a screen saver that plays video: whether an app holds the decoder (#1599).
   if (pathname === '/api/screensaver/video-busy' && req.method === 'GET') {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
-    return screensaversModule.videoBusy(function (r) { send(res, 200, JSON.stringify(r)); });
+    return screensaversModule.videoBusyForSaver(function (r) { send(res, 200, JSON.stringify(r)); });
+  }
+
+  // Liveness check polled by the fallback qml-runner wrapper so it closes if Glasshouse stops.
+  if (pathname === '/api/screensaver/fallback-alive' && req.method === 'GET') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
+    return send(res, 200, JSON.stringify(screensaversModule.fallbackAlive(u.query && u.query.id)));
   }
 
   // A screen saver's settings as they are now, polled by one on screen so that

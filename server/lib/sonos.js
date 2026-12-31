@@ -1,7 +1,7 @@
 'use strict';
 
 var http = require('http');
-var net = require('net');
+var validHost = require('./util').isPrivateIPv4;
 var keepAliveAgent = http.Agent ? new http.Agent({ keepAlive: true, maxSockets: 2 }) : undefined;
 
 // Values obtained from the Arc's DeviceProperties.GetZoneInfo HTAudioIn field.
@@ -74,15 +74,6 @@ function soap(host, service, action, args, done) {
     'Content-Type': 'text/xml; charset=utf-8', 'Content-Length': Buffer.byteLength(data)}, data, done);
 }
 
-// Take exactly an RFC 1918 literal. No DNS, redirect, user info or custom ports.
-function validHost(host) {
-  if (typeof host !== 'string' || !net.isIPv4(host)) return false;
-  var parts = host.split('.').map(Number);
-  if (parts.join('.') !== host) return false;
-  return parts[0] === 10 || (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
-    (parts[0] === 192 && parts[1] === 168);
-}
-
 function identify(host, done) {
   if (!validHost(host)) return done('address');
   read(host, '/xml/device_description.xml', {}, null, function (error, doc) {
@@ -126,7 +117,7 @@ function getMode(host, mode, done) {
   });
 }
 
-// The soundbar's own volume, { level: 0 to 100, muted }, for lib/sonosvolume.js.
+// The soundbar's own volume, { level: 0 to 100, muted }, for lib/networkvolume.js.
 function getVolume(config, done) {
   resolve(config, false, function (error, device) {
     if (error) return done(error);
@@ -272,6 +263,8 @@ exports.volume = getVolume;
 exports.setRelativeVolume = setRelativeVolume;
 exports.setVolume = setVolume;
 exports.setMute = setMute;
+// What it moves by for one of the TV's keys over CEC (a Beam Gen 2).
+exports.cecStep = 2;
 // The soundbar at a paired address, checked to be the one paired, for lib/sonosevents.js.
 exports.resolve = function (target, done) { resolve(target, false, done); };
 // Drops the identities checked so far, for the tests' simulated bars.

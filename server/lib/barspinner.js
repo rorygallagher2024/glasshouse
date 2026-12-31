@@ -8,7 +8,9 @@
  * Strict ES5 for node 0.12 on webOS 4.
  */
 var SPINNER = 'glasshouseBarSpinner';
-var DELAY_MS = 220;
+// Warm opens take 60-240 ms on webOS 9 and ~350 ms on webOS 4; 400 ms keeps
+// normal opens spinner-free while still showing feedback on cold/slow launches.
+var DELAY_MS = 400;
 var POLL_MS = 60;
 var MAX_MS = 12000;
 
@@ -77,29 +79,15 @@ var SPINNER_QML = [
   '        border.color: "#38FFFFFF"',
   '        x: spinner.place === "right" ? spinner.width - width - 72 * spinner.s : (spinner.width - width) / 2',
   '        y: spinner.place === "right" ? (spinner.height - height) / 2 : spinner.height - height - 120 * spinner.s',
-  '        Canvas {',
+  '        Item {',
   '            id: ring',
   '            anchors.centerIn: parent',
-  '            width: Math.round(32 * spinner.s)',
-  '            height: width',
-  '            onWidthChanged: requestPaint()',
-  '            onHeightChanged: requestPaint()',
-  '            onVisibleChanged: if (visible) requestPaint()',
-  '            onPaint: {',
-  '                var ctx = getContext("2d");',
-  '                ctx.clearRect(0, 0, width, height);',
-  '                var cx = width / 2, cy = height / 2, r = (width / 2) - 3 * spinner.s;',
-  '                ctx.lineWidth = Math.max(2, 3 * spinner.s);',
-  '                ctx.lineCap = "round";',
-  '                ctx.strokeStyle = "rgba(255,255,255,0.22)";',
-  '                ctx.beginPath();',
-  '                ctx.arc(cx, cy, r, 0, Math.PI * 2);',
-  '                ctx.stroke();',
-  '                ctx.strokeStyle = "#FFFFFF";',
-  '                ctx.beginPath();',
-  '                ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI * 0.25);',
-  '                ctx.stroke();',
-  '            }',
+  '            width: 2 * Math.round(14.5 * spinner.s); height: width',
+  '            property real progress: 0.375',
+  '            property int line: Math.max(2, Math.round(3 * spinner.s))',
+  '            property color track: "#38FFFFFF"',
+  '            property color ink: "#FFFFFF"',
+  require('./overlayring'),
   '            RotationAnimation on rotation {',
   '                from: 0; to: 360; duration: 850',
   '                loops: Animation.Infinite',

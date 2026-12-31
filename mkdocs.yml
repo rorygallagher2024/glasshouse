@@ -123,6 +123,7 @@ nav:
       - Roadmap: ROADMAP.md
       - Contributing: CONTRIBUTING.md
       - Glasshouse design language: development/design-language.md
+      - Dashboard design: development/dashboard-design.md
       - Home and the bars: development/home-design.md
       - Internals: IMPLEMENTATION.md
       - Feature details:

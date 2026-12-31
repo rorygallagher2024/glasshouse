@@ -27,6 +27,10 @@ Lists the web pages on the Home screen, each of which opens in the TV's browser.
 
 With the [Chromium browser](https://github.com/sarahahzub/WebOS-Chromium) installed, **Open pages in** chooses the browser that Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in. LG's own Home screen opens each tile in the app it belongs to, which is LG's Web Browser for pages added here or saved from it. If the chosen browser won't open, as after Chromium is uninstalled, the page opens in the tile's own browser. A browser that is slow to start is waited for, not replaced by the other. While the chosen browser is updating, the page doesn't open, and Glasshouse says to try again in a moment.
 
+### Hide LG system tiles
+
+On webOS 11, hiding a built-in tile updates its launch point directly; LG keeps that `hidden` flag across TV restarts. Glasshouse records the tiles it hid and restores them automatically before removing its server on Homebrew Channel uninstall. For a manual uninstall, run `tvwebctl restore-tiles` first; if LG refuses a restore, the tile stays recorded and automatic uninstall keeps Glasshouse installed so restoration can be retried.
+
 ## Catalog
 
 ### Install homebrew apps
@@ -91,7 +95,7 @@ The TV looking up every address on the home network, which a network-wide ad blo
 
 ### VPN for apps
 
-`lib/appvpn.js` asks [GlassTunnel](https://github.com/Nougat00/GlassTunnel), a separate app, over its Luna service: `status` for its profiles and which app uses which, `assign` to change that, `prepare` before Glasshouse Home opens an app that has a VPN, and `upload` for the address of its page that takes `.conf` files. That address must be `http://` or `https://`, with no spaces or control characters: `lib/appvpn.js` checks it, and the dashboard again before it opens it. GlassTunnel holds the profiles, their keys, the choices and the tunnels, and follows the app on screen itself. Glasshouse stores nothing and runs none of its programs. Errors come from GlassTunnel in the dashboard's language.
+`lib/appvpn.js` asks [GlassTunnel VPN](https://github.com/Nougat00/GlassTunnel-VPN), a separate app, over its Luna service: `status` for its profiles and which app uses which, `assign` to change that, `prepare` before Glasshouse Home opens an app that has a VPN, and `upload` for the address of its page that takes `.conf` files. That address must be `http://` or `https://`, with no spaces or control characters: `lib/appvpn.js` checks it, and the dashboard again before it opens it. GlassTunnel holds the profiles, their keys, the choices and the tunnels, and follows the app on screen itself. Glasshouse stores nothing and runs none of its programs. Errors come from GlassTunnel in the dashboard's language.
 
 The TV app has its own lists for it (`vpnRows` in `dashboard.html`), read again every three seconds while one is open. It shows the address for adding files as a code to scan, without Glasshouse's token.
 

@@ -126,7 +126,7 @@ function showTab(name) {
   if (name === 'server') loadTvApp();
   if (name === 'server') loadSsh();
   if (name === 'server') loadReadToken();
-  if (name === 'server') loadLocalCheck();
+  if (name === 'server') { loadLocalCheck(); if (typeof loadTvDns === 'function') loadTvDns(); }
   if (name === 'oledcare') loadOledCare();
   if (name === 'appearance') loadAppearance();
   if (name === 'home') loadHome();
@@ -134,8 +134,8 @@ function showTab(name) {
   if (name === 'control') { loadControlBluetooth(); loadControlChannels(); }
   if (name === 'audio') { loadAudio(); loadAudioVolume(); }
   audioPolling(name === 'audio');
-  soundbarViewChanged();
-  sonosViewChanged();
+  if (name === 'audio') soundSystemRequest();
+  soundSystemViewChanged();
   if (name === 'picture') loadPicture();
   picturePolling(name === 'picture');
   gamePolling(name === 'game');

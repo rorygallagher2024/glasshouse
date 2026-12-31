@@ -23,8 +23,8 @@ var typing = require('./typing');
 var barPress = require('./barpress');
 /** @type {typeof import('./speakerbar') | null} */
 var speakerBar = null;
-/** @type {typeof import('./sonosvolume') | null} */
-var sonosVolume = null;
+/** @type {typeof import('./networkvolume') | null} */
+var networkVolume = null;
 var paceVolumeStep;
 
 /*
@@ -567,17 +567,17 @@ function switchingOff(raw) {
   return false;
 }
 
-// Whether the volume is a paired Sonos's, set over the network rather than by the TV's keys.
-function sonosDirect() {
-  return !!speakerBar && !!sonosVolume && speakerBar.sonosActive();
+// Whether the volume is a paired soundbar's, set over the network rather than by the TV's keys.
+function networkDirect() {
+  return !!speakerBar && !!networkVolume && speakerBar.networkActive();
 }
 
 // A step larger than one write takes is set as a level, once the level is known.
-function stepSonos(step, cb) {
+function stepNetwork(step, cb) {
   var level = speakerBar.level();
   var answer = function (r) { cb({ ok: r.ok }); };
-  if (Math.abs(step) <= sonosVolume.MAX_STEP || level === null || level < 0) return sonosVolume.step(step, answer);
-  sonosVolume.setVolume(level + step, answer, true);
+  if (Math.abs(step) <= networkVolume.MAX_STEP || level === null || level < 0) return networkVolume.step(step, answer);
+  networkVolume.setVolume(level + step, answer, true);
 }
 
 function saveAudioPreference(action, value, cb) {
@@ -609,14 +609,19 @@ function doControl(action, value, cb, verifyRouting) {
   switch (action) {
     case 'volume':
       var targetVol = Math.max(0, Math.min(100, toInt(value, 10)));
-      if (sonosDirect()) return sonosVolume.setVolume(targetVol, function (r) { cb({ ok: r.ok }); });
+      if (networkDirect()) return networkVolume.setVolume(targetVol, function (r) { cb({ ok: r.ok }); });
       return luna('com.webos.audio/setVolume',
                   { volume: targetVol },
                   function (r) { cb(volumeAnswer(r)); });
 
+    // The dashboards' slider for the sound system's own level. Never the TV's, whose level it was not drawn from.
+    case 'soundSystemVolume':
+      if (!networkDirect()) return cb({ ok: false });
+      return networkVolume.setVolume(Math.max(0, Math.min(100, toInt(value, 10))), function (r) { cb({ ok: r.ok }); });
+
     case 'volumeStep':
       var step = Math.max(-100, Math.min(100, toInt(value, 1)));
-      if (sonosDirect()) return stepSonos(step, cb);
+      if (networkDirect()) return stepNetwork(step, cb);
       /*
        * A single step is the remote's own volume key, which the TV passes to
        * a receiver on HDMI ARC over CEC. The audio service's volumeUp only
@@ -655,7 +660,7 @@ function doControl(action, value, cb, verifyRouting) {
 
     case 'mute':
       var shouldMute = (value === 'true' || value === true || value === 'ON' || value === '1' || value === 1);
-      if (sonosDirect()) return sonosVolume.setMute(shouldMute, function (r) { cb({ ok: r.ok }); });
+      if (networkDirect()) return networkVolume.setMute(shouldMute, function (r) { cb({ ok: r.ok }); });
       return luna('com.webos.audio/setMuted',
                   { muted: shouldMute },
                   function (r) { cb(volumeAnswer(r)); });
@@ -1515,6 +1520,13 @@ function doControl(action, value, cb, verifyRouting) {
       }
       return screensavers.setSaverColor(value.saver, value.color, cb);
 
+    case 'screensaverVideoFallback':
+      if (!screensavers) return cb({ ok: false, error: 'screensavers module not available' });
+      return screensavers.setVideoFallback(value, function (r) {
+        telemetry.clearCache();
+        cb(r);
+      });
+
     case 'screensaverSettings':
       if (!screensavers) return cb({ ok: false, error: 'screensavers module not available' });
       if (!value || typeof value !== 'object' || !value.saver || !value.values) {
@@ -1997,6 +2009,13 @@ function doControl(action, value, cb, verifyRouting) {
       return cb(getUpdateSummary());
 
     case 'setNetworkDebuggerAllowed':
+      // Retry only the block. Another dashboard may have changed the preference.
+      if (value === 'retry') {
+        if (!devtoolsModule || !config || config.allowNetworkDebugger || devtoolsModule.status() === null) {
+          return cb(getUpdateSummary());
+        }
+        return devtoolsModule.blockFromNetwork(function () { cb(getUpdateSummary()); });
+      }
       var allowDbg = (value === true || value === 'on' || value === 'true');
       if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
       return writeSettingsFn({ allowNetworkDebugger: allowDbg }, function (err) {
@@ -2081,7 +2100,7 @@ function init(opts) {
   if (opts.outputPreferenceChanged) outputPreferenceChangedFn = opts.outputPreferenceChanged;
   if (opts.telemetry) telemetry = opts.telemetry;
   if (opts.speakerBar) speakerBar = opts.speakerBar;
-  if (opts.sonosVolume) sonosVolume = opts.sonosVolume;
+  if (opts.networkVolume) networkVolume = opts.networkVolume;
   if (opts.oled) oled = opts.oled;
   if (opts.privacy) privacy = opts.privacy;
   if (opts.piccap) piccap = opts.piccap;

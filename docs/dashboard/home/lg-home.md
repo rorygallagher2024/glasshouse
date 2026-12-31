@@ -40,7 +40,8 @@ This is experimental. Switch it on first under **Server → Advanced → [Experi
     | 2 | Hides only store apps that came with the TV, such as Netflix. A shown app comes back after a restart. The experimental switch isn't needed. |
     | 3 to 6 | The screen can go blank for a moment when an app is hidden and at each cold start |
     | 7 and 9 | Nothing to note |
-    | 10 and 11 | Not offered: the TV doesn't let these apps be hidden. [Glasshouse Home](index.md) can hide them. |
+    | 10 | Not offered: the TV doesn't let these apps be hidden. [Glasshouse Home](index.md) can hide them. |
+    | 11 | Hides and restores tiles directly on the TV without the experimental switch or restarting the app manager |
 
     * The web browser can't be hidden, as other apps open links in it.
     * It isn't offered on an install from Homebrew Channel.

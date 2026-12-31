@@ -20,6 +20,9 @@ var asked = null;
 var extraRows = [];
 var reads = [];
 var mode = 'cinema';
+var dimInput = 'hdmi2';
+var dimRange = 'hdr';
+var soundOut = 'external_arc';
 var dir = path.join(os.tmpdir(), 'settingsbar-' + process.pid);
 fs.mkdirSync(dir);
 
@@ -47,7 +50,7 @@ var fakeLgs = {
     reads.push(sections.join());
     cb({
       ok: true,
-      dimensions: { picture: { input: 'hdmi2', dynamicRange: 'hdr', pictureMode: mode } },
+      dimensions: { picture: { input: dimInput, dynamicRange: dimRange, pictureMode: mode } },
       rows: extraRows.concat([
         { id: 'pictureMode', title: 'Picture mode', type: 'choice', value: 'cinema',
           choices: [{ value: 'cinema', label: 'Cinema' }, { value: 'filmMaker', label: 'Filmmaker Mode' }] },
@@ -56,7 +59,7 @@ var fakeLgs = {
         { id: 'energySaving', title: 'Energy saving', type: 'choice', value: 'off',
           choices: [{ value: 'off', label: 'Off' }, { value: 'auto', label: 'Auto' }] },
         { id: 'eyeComfortMode', title: 'Reduce blue light', type: 'switch', on: false },
-        { id: 'soundOutput', title: 'Sound out', type: 'choice', value: 'external_arc',
+        { id: 'soundOutput', title: 'Sound out', type: 'choice', value: soundOut,
           choices: [{ value: 'tv_speaker', label: 'TV Speaker' }, { value: 'external_arc', label: 'HDMI ARC' }] }
       ]).filter(function (r) { return only.indexOf(r.id) !== -1; })
     });
@@ -84,7 +87,7 @@ settingsBar.init({
   wanted: function () { return wanted; },
   on: function () { return tvOn; },
   clockHour12: function () { return true; },
-  inputNames: function () { return { hdmi2: 'Apple TV' }; },
+  inputNames: function () { return { hdmi1: 'PC', hdmi2: 'Apple TV' }; },
   delaysMs: 5
 });
 assert.strictEqual(settingsBar.allowed(), true, 'allowed on webOS 9');
@@ -109,12 +112,12 @@ settingsBar.init({
   luna: fakeLuna,
   lgsettings: fakeLgs,
   controls: fakeControls,
-  home: { surfaceTone: function () { return 'blue-grey'; }, transparentBars: function () { return true; } },
+  home: { surfaceTone: function () { return 'blue-grey'; }, transparentBars: function () { return true; }, animateOverlays: function () { return true; } },
   webosVersion: '9.2.2',
   wanted: function () { return wanted; },
   on: function () { return tvOn; },
   clockHour12: function () { return true; },
-  inputNames: function () { return { hdmi2: 'Apple TV' }; },
+  inputNames: function () { return { hdmi1: 'PC', hdmi2: 'Apple TV' }; },
   stateDir: dir,
   delaysMs: 5
 });
@@ -137,6 +140,7 @@ assert.strictEqual(st.rows[6].value, '30');
 assert.strictEqual(st.rows[6].values.indexOf('15'), -1, 'LG rejects 15 min sleep timer');
 assert.strictEqual(st.clockHour12, true);
 assert.strictEqual(st.surfaceTone, 'blue-grey');
+assert.strictEqual(st.animate, true, 'the Appearance tab\'s Animations');
 assert.strictEqual(st.transparentBars, true);
 assert.ok(typeof st.page === 'string' && st.page.length > 0);
 console.log('  ✓ state() returns simple rows (without contrast), sleep timer, context, and tone');
@@ -278,6 +282,45 @@ settingsBar.live(-120, function (r) { res = r; });
 assert.deepEqual(res, { ok: true, app: '', since: -120 });
 console.log('  ✓ the Picture and Game pages');
 
+// 3b. The Bluetooth page, reached from under Sound output while that is Bluetooth.
+var btAsked = [], btList = { ok: true, available: true, devices: [{ address: 'aa:bb:cc:dd:ee:01', name: 'Headphones', state: 'connected' }, { address: 'aa:bb:cc:dd:ee:02', name: '', state: 'disconnected' }],
+  scan: { running: true, found: [{ address: 'aa:bb:cc:dd:ee:03', name: 'Speaker' }], error: '' } };
+settingsBar.init({ btAudio: {
+  list: function (cb) { btAsked.push('list'); cb(btList); },
+  act: function (action, address, cb) { btAsked.push(action + ' ' + address); cb(action === 'connect' ? 409 : 202, action === 'connect' ? { ok: false, error: 'busy' } : { ok: true, devices: [] }); }
+} });
+function hasBluetooth() { settingsBar.state(function (r) { st = r; }, 'main'); return ids(st).indexOf('bluetooth') === ids(st).indexOf('soundOutput') + 1; }
+assert.strictEqual(hasBluetooth(), false, 'not with the sound out over ARC');
+soundOut = 'bt_soundbar';
+assert.strictEqual(hasBluetooth(), true, 'under Sound output');
+soundOut = 'tv_speaker_bluetooth';
+assert.strictEqual(hasBluetooth(), true, 'with the TV speaker too');
+soundOut = 'external_arc';
+assert.deepEqual(btAsked, [], 'the panel opening asks the Bluetooth service nothing');
+settingsBar.state(function (r) { st = r; }, 'bluetooth');
+assert.strictEqual(st.view, 'bluetooth');
+assert.deepEqual(st.rows.map(function (r) { return [r.id, r.type, r.title, r.state]; }), [
+  ['bt:aa:bb:cc:dd:ee:01', 'device', 'Headphones', 'connected'], ['bt:aa:bb:cc:dd:ee:02', 'device', 'Unnamed device', 'disconnected'],
+  ['bt:aa:bb:cc:dd:ee:03', 'device', 'Speaker', 'found'], ['btScan', 'scan', 'Find devices', undefined]]);
+assert.strictEqual(st.rows[3].running, true);
+btList = { ok: false, error: 'not read' };
+settingsBar.state(function (r) { st = r; }, 'bluetooth');
+assert.deepEqual([st.ok, st.error, st.rows.length], [true, 'not read', 1], 'a list that cannot be read says so');
+btList = { ok: true, available: false, devices: [] };
+settingsBar.state(function (r) { st = r; }, 'bluetooth');
+assert.deepEqual([st.rows.length, st.error], [0, undefined], 'no scan where the TV has no such service');
+btAsked = [];
+settingsBar.act({ id: 'btDevice', value: 'aa:bb:cc:dd:ee:03', action: 'pair' }, function (r) { res = r; });
+assert.strictEqual(res.ok, true);
+settingsBar.act({ id: 'btDevice', value: 'aa:bb:cc:dd:ee:02', action: 'connect' }, function (r) { res = r; });
+assert.deepEqual([res.ok, res.error], [false, 'busy']);
+settingsBar.act({ id: 'btScan' }, function (r) { res = r; });
+settingsBar.act({ id: 'btDevice', value: 'aa:bb:cc:dd:ee:01', action: 'remove' }, function (r) { res = r; });
+assert.strictEqual(res.ok, false, 'removing a device stays on the dashboard');
+assert.deepEqual(btAsked, ['pair aa:bb:cc:dd:ee:03', 'connect aa:bb:cc:dd:ee:02', 'scan undefined']);
+settingsBar.init({ btAudio: null });
+console.log('  ✓ the Bluetooth page');
+
 // 4. The owner's own choice of controls.
 assert.strictEqual(settingsBar.hasChoice(), false);
 [undefined, 'contrast', ['contrast', 'contrast'], ['wbPoints'], ['toString'], [1]].forEach(function (bad) {
@@ -296,6 +339,26 @@ assert.deepEqual(st.rows.map(function (r) { return r.id; }), ['screenOff', 'shar
 assert.strictEqual(st.rows[1].step, 1, 'a short range by ones');
 assert.strictEqual(st.rows[2].greyed, true);
 assert.strictEqual(st.context, 'Apple TV · HDR', 'the heading stays');
+dimInput = 'hdmi1_pc';
+dimRange = 'hdrALLM';
+settingsBar.state(function (r) { st = r; });
+assert.strictEqual(st.context, 'PC · HDR · Low latency', 'hdmi1_pc resolves input name and hdrALLM formats cleanly');
+dimInput = 'hdmi3_pc';
+dimRange = 'dolbyHdrALLM';
+settingsBar.state(function (r) { st = r; });
+assert.strictEqual(st.context, 'HDMI 3 · Dolby Vision · Low latency', 'unnamed hdmi3_pc falls back to HDMI 3');
+var liveInputs = { hdmi1: 'PC', hdmi2: 'Apple TV' };
+settingsBar.init({ inputNames: liveInputs });
+dimInput = 'hdmi1_pc';
+dimRange = 'hdrALLM';
+settingsBar.state(function (r) { st = r; });
+assert.strictEqual(st.context, 'PC · HDR · Low latency', 'plain inputNameMap object (as tvweb.js passes) is read');
+liveInputs.hdmi1 = 'Gaming PC';
+settingsBar.state(function (r) { st = r; });
+assert.strictEqual(st.context, 'Gaming PC · HDR · Low latency', 'later updates to inputNameMap are seen');
+liveInputs.hdmi1 = 'PC';
+dimInput = 'hdmi2';
+dimRange = 'hdr';
 assert.strictEqual(lunaCalls.length, 0, 'the sleep timer is not read where it is not shown');
 lgsCalls.length = 0;
 settingsBar.act({ id: 'colorTemperature', value: 'cool50' }, function (r) { res = r; });

@@ -86,6 +86,10 @@ Neither is worth building on what LG offers. Tried on an OLED42C24LA.
 What Glasshouse sends itself, such as messages from Home Assistant, it could
 draw in a window of its own instead of as a toast.
 
+## Debugger firewall coverage on the B8 and C2
+
+On an OLED65B8SLC (webOS 4.4.3) and an OLED42C24LA (webOS 9.2.2), the IPv4 block on port 9998 was present. Both had IPv6 addresses and an `ip6tables` executable, but the kernel lacked `ip6_tables`. The debugger listened on IPv4 only at the time of the check. A missing IPv6 rule alone does not show that the debugger accepts IPv6 connections.
+
 ## No firewall in the kernel (50QNED80A6A, webOS 10)
 
 A 50QNED80A6A on firmware 33.31.61 (LG's webOS 25, kernel 5.4.268, rooted
@@ -107,7 +111,9 @@ switch: without a firewall, only leaving out the port switch, which needs
 WebAppMgr restarted, or turning Developer Mode off closes it.
 
 A 50NANO753PR on firmware 03.53.45 (webOS 6.5.3, kernel 4.4.84) has no
-`ip_tables` either, and no `tcpdump` or `strace`.
+`ip_tables` either, and no `tcpdump` or `strace`. A 50QNED87A6D on firmware
+43.22.74 (webOS 11.2.0, #3048) also lacks `ip_tables` in its kernel, leaving
+port 9998 open to the network.
 
 ## LG's device scans (webOS 9.2.2, C2; #244)
 

@@ -7,6 +7,99 @@ Repeat an unexpected result before drawing conclusions. See [Home and the bars](
 
 ## Results
 
+### Glasshouse 0.201.0
+
+Measured on 30 December 2026 with the [published server bundle](https://github.com/rorygallagher2024/glasshouse/releases/tag/v0.201.0)
+(`73ef0edf`). The [B8](tv-specs/b8.md) ran webOS 4.4.3, firmware 05.50.70,
+and the [C2](tv-specs/c2.md) ran webOS 9.2.2, firmware 23.25.55.
+Both had MQTT, Home Assistant and the Home Assistant row enabled. Snow,
+wallpaper animation, drift, app cards and frame tracing were off. The B8
+used Standard View without live preview. The C2 used Alternative View with
+live preview in the input tile.
+
+#### Server startup
+
+| TV | Median | Three restarts in order |
+| --- | ---: | --- |
+| B8 | 4.34 s | 4.34, 4.38, 4.21 s |
+| C2 | 1.49 s | 1.45, 1.56, 1.49 s |
+
+With the TV already on HDMI and Glasshouse Bar selected, restart the server
+three times. From the TV, request `http://127.0.0.1:8080/api/update` until it
+succeeds, waiting 150 ms between attempts. Subtract the Node process start
+time (field 22 of `/proc/<pid>/stat` divided by `getconf CLK_TCK`) from
+`/proc/uptime` at the first successful response. Allow 16 seconds before
+the next restart. This includes the sampling delay and excludes TV boot time.
+
+#### Launcher returns and idle use
+
+The [computer benchmark](#measure-from-a-computer) opened the dashboard and
+returned to each launcher seven times. Times end when webOS reports a visible
+window, which can precede the first response to a key. The first return is
+separate from the next six. Each launcher was already running when its test began.
+
+| TV | Launcher | First return | Next six, median (range) |
+| --- | --- | ---: | ---: |
+| B8 | Home | 64 ms | 45 ms (26–55) |
+| B8 | Minimal | 56 ms | 34 ms (28–56) |
+| C2 | Home | 84 ms | 90 ms (60–149) |
+| C2 | Minimal | 59 ms | 82 ms (62–103) |
+
+Idle figures are medians (ranges) of three 10-second intervals after ten
+seconds to settle. Both CPU columns use the capacity of all four cores.
+Server RSS covers Node alone. Home ran first, then Minimal with the same
+server process, so later readings include memory retained from earlier work.
+
+| TV | Launcher | TV CPU | Server CPU | Server RSS (MiB) |
+| --- | --- | ---: | ---: | ---: |
+| B8 | Home | 11.0% (7.1–13.1) | 1.25% (1.00–1.65) | 87.8 (87.6–87.9) |
+| B8 | Minimal | 3.3% (3.1–4.1) | 0.22% (0.20–0.32) | 74.3 (74.3–74.3) |
+| B8 | Home again | 5.6% (4.3–7.7) | 0.77% (0.43–0.86) | 74.5 (74.2–74.5) |
+| C2 | Home | 3.8% (3.6–3.8) | 0.30% (0.27–0.57) | 41.1 (41.1–42.4) |
+| C2 | Minimal | 3.4% (3.2–3.6) | 0.30% (0.30–0.63) | 41.1 (40.8–42.6) |
+| C2 | Home again | 6.4% (5.1–7.6) | 1.05% (0.45–1.35) | 41.6 (41.6–41.7) |
+
+The second Home sample followed Minimal without another set of launches.
+The B8 server went from 87.8 MiB on Home to 74.3 MiB on Minimal and
+74.5 MiB back on Home. A single reading can overstate the difference
+between launchers. Repeat both the launch sequence and the idle check
+when investigating a change.
+
+#### Overlay bars
+
+Five warm openings per bar over HDMI, after one warm-up. Each trial
+starts with a preloaded renderer. Send the bar’s usual launch parameters
+through the app manager and pair its launch with the next visible event in
+the TV log. Check that the renderer retains its process ID during each opening, read its `VmRSS`
+about one second after opening, then toggle the bar closed. The figures
+exclude remote input latency. The memory column is per renderer, separate
+from the Node process above.
+
+| Bar | B8 median (range), ms | C2 median (range), ms | B8 RSS, MiB | C2 RSS, MiB |
+| --- | ---: | ---: | ---: | ---: |
+| Glasshouse Bar | 51 (44–61) | 29 (21–39) | 34.1 | 33.4 |
+| Input Bar | 49 (43–51) | 85 (81–92) | 32.1 | 29.5 |
+| Glasshouse Settings | 58 (47–65) | 24 (18–27) | 33.1 | 31.8 |
+| Home Assistant Bar | 55 (42–58) | 27 (26–33) | 32.6 | 31.6 |
+
+On the C2 the Input Bar took 85 ms (81–89) in a second set of five
+after the HDMI measurement. The [earlier C2 trials](#lg-c2-webos-922)
+recorded 24 ms. To isolate the cause, compare both builds on the same
+input with identical settings.
+
+#### Watching HDMI
+
+After the bar tests, both TVs stayed on HDMI with Glasshouse Bar enabled
+and no overlay open. The same [idle sampler](#idle-sampler) ran for six
+10-second intervals. CPU is again a share of all four cores.
+
+| TV | TV CPU | Server CPU | Server RSS (MiB) |
+| --- | ---: | ---: | ---: |
+| B8 | 4.2% (3.9–5.2) | 0.26% (0.17–0.35) | 85.4 (85.4–85.7) |
+| C2 | 7.1% (6.9–8.3) | 0.20% (0.15–0.57) | 42.2 (42.2–42.7) |
+
+### Glasshouse 0.177.0
+
 Measured on 15 December 2026 with Glasshouse 0.177.0.
 
 | TV | webOS | Firmware | Build |
@@ -20,7 +113,7 @@ were enabled. Glasshouse Home had the Home Assistant row enabled, with
 snow, wallpaper animation and drift off. Live preview was enabled in the
 tile on the C2 and off on the B8.
 
-### Opening Home
+#### Opening Home
 
 Times run from the TV's launch request to its report that the Home window
 is visible. They exclude remote input latency and can end before the page
@@ -34,7 +127,7 @@ may already have loaded Home. It is not a cold boot measurement.
 | B8 | Glasshouse Home | 1,166 ms | 35 ms | 23–64 ms |
 | B8 | Minimal | 48 ms | 45 ms | 35–56 ms |
 
-### Idle CPU and memory
+#### Idle CPU and memory
 
 Medians of three consecutive 10-second intervals, with the observed range
 in brackets. TV CPU includes all processes. Server CPU and resident memory

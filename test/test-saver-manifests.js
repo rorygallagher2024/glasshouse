@@ -425,5 +425,106 @@ function byId(list, id) { return list.filter(function (m) { return m.id === id; 
   console.log('  \u2713 local-only XHR skips the network note, while other XHR, reassignments and imports keep it');
 })();
 
+// 15. reachesFiles scans files individually without concatenating large data assets,
+// while still tracking cross-file local XHR properties and reassignments
+(function testReachesFilesAndCaching() {
+  var qmlcheck = require('../server/lib/qmlcheck');
+  var fs = require('fs');
+  var dataFile = 'var ART = "' + new Array(4096).join('A') + '";';
+  assert.deepEqual(qmlcheck.reachesFiles([
+    'import QtQuick 2.4\nItem { property string levelsUrl: "__TVWEB_AUDIO__" }\n',
+    'function poll() { var x = new XMLHttpRequest(); x.open("GET", levelsUrl); }\n',
+    dataFile
+  ]), [], 'cross-file local XHR property with a large data file stays silent');
+
+  assert.deepEqual(qmlcheck.reachesFiles([
+    'import QtQuick 2.4\nItem { property string levelsUrl: "__TVWEB_AUDIO__" }\n',
+    'function poll() { var x = new XMLHttpRequest(); x.open("GET", levelsUrl); }\n',
+    'function tamper() { levelsUrl = other; }\n'
+  ]), ['It reaches the network.'], 'cross-file reassignment of local XHR property still flags network');
+
+  assert.deepEqual(qmlcheck.reachesFiles([
+    'import QtQuick 2.4\nItem { Text { text: "20\\u00b0" } }\n',
+    'import QtMultimedia 5.0\nAudio {}\n',
+    'function run() { fetch("/api/x"); }\n'
+  ]), ['It reaches the network.', 'It can play sound.'], 'cautions across separate files combine cleanly');
+
+  // Repeated catalog() calls reuse cached folder cautions without re-reading
+  // non-builtin JS assets or re-running reachesFiles().
+  env.restore();
+  var tmpRoot = path.join(__dirname, '.tmp-saver-cache-' + process.pid);
+  var dir = path.join(tmpRoot, 'bigart');
+  var artPath = path.join(dir, 'preview-art.js');
+  var reads = 0, reachesCalls = 0;
+  var origRead = null;
+  var origReachesFiles = qmlcheck.reachesFiles;
+  fs.mkdirSync(tmpRoot);
+  fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(dir, 'saver.json'), JSON.stringify({
+    manifest: 1, version: '1.0.0', name: 'Big Art', description: 'Art.', author: 'Test', license: 'MIT', uses: []
+  }));
+  fs.writeFileSync(path.join(dir, 'main.qml'), 'import QtQuick 2.0\nItem { Text { text: "20\\u00b0" } }\n');
+  fs.writeFileSync(artPath, dataFile);
+  env.install();
+  screensavers.init({
+    luna: env.mockLuna,
+    config: { port: 8080, allowControl: true },
+    saverRoots: [{ dir: BUILTIN, builtin: true }, { dir: tmpRoot, builtin: false }]
+  });
+  screensavers.invalidateCatalog();
+  origRead = fs.readFileSync;
+  fs.readFileSync = function (p) {
+    if (p === artPath) reads++;
+    return origRead.apply(fs, arguments);
+  };
+  qmlcheck.reachesFiles = function () {
+    reachesCalls++;
+    return origReachesFiles.apply(qmlcheck, arguments);
+  };
+  try {
+    var first = byId(screensavers.catalog(), 'user-bigart');
+    assert.ok(first && !first.problem, 'saver loaded cleanly: ' + (first && first.problem));
+    assert.deepEqual(first.cautions, [], 'pure data preview-art.js triggers no cautions');
+    assert.strictEqual(reads, 1, 'first scan reads preview-art.js once');
+    assert.strictEqual(reachesCalls, 1, 'first scan evaluates folder cautions once');
+
+    screensavers.catalog();
+    screensavers.catalog();
+    assert.strictEqual(reads, 1, 'repeat catalog() scans do not re-read unchanged preview-art.js');
+    assert.strictEqual(reachesCalls, 1, 'repeat catalog() scans reuse cached folder cautions');
+
+    // Modifying the file invalidates the folder caution cache and picks up the new caution.
+    env.restore();
+    fs.writeFileSync(artPath, 'fetch("https://example.com/data");');
+    env.install();
+    origRead = fs.readFileSync;
+    fs.readFileSync = function (p) {
+      if (p === artPath) reads++;
+      return origRead.apply(fs, arguments);
+    };
+    var updated = byId(screensavers.catalog(), 'user-bigart');
+    assert.strictEqual(reads, 2, 'modified file is read again');
+    assert.strictEqual(reachesCalls, 2, 'modified folder recomputes cautions');
+    assert.deepEqual(updated.cautions, ['It reaches the network.'], 'updated caution is reflected');
+  } finally {
+    if (origRead) fs.readFileSync = origRead;
+    qmlcheck.reachesFiles = origReachesFiles;
+    env.restore();
+    try { fs.unlinkSync(artPath); } catch (e) {}
+    try { fs.unlinkSync(path.join(dir, 'main.qml')); } catch (e) {}
+    try { fs.unlinkSync(path.join(dir, 'saver.json')); } catch (e) {}
+    try { fs.rmdirSync(dir); } catch (e) {}
+    try { fs.rmdirSync(tmpRoot); } catch (e) {}
+    env.install();
+    screensavers.init({
+      luna: env.mockLuna,
+      config: { port: 8080, allowControl: true },
+      saverRoots: [{ dir: BUILTIN, builtin: true }, { dir: USER, builtin: false }]
+    });
+    screensavers.invalidateCatalog();
+  }
+  console.log('  \u2713 folder cautions are cached without retaining source text and invalidate when files change');
+})();
+
 env.restore();
 console.log('ALL test-saver-manifests.js assertions passed!');

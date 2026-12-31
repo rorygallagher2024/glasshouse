@@ -31,25 +31,25 @@ You can also open LG's Home without switching:
 * Hold **Home** for a second.
 * Choose the **LG Home** tile at the end of the Apps row.
 
+With [Hide LG's Home](home/startup.md#when-the-tv-is-switched-on) on, only the tile does.
+
 If Glasshouse stops working, LG's Home comes back by itself.
 
 ### Starting up
 
 After a full power off, Glasshouse Home is ready in about 25 to 40 seconds. With **Quick Start+** on in LG's settings, it is there straight away. [Starting up](home/startup.md) has the choices.
 
-Two settings are for particular TVs:
+One setting is for particular TVs:
 
 | Setting | webOS | What it does |
 | :-- | :-: | :-- |
-| **Hide LG's Home while the TV starts** | 9 and 11, except 11.0.0 | Keeps LG's Home from showing first after a cold start |
 | **Unresponsive remote control after a wake** | 11 | Try **Reopen Home** if the remote stops working after standby |
-
-> [!WARNING]
-> With **Hide LG's Home while the TV starts** on, always choose **LG Home** before removing Glasshouse by hand. Otherwise the TV can be left with a blank Home.
 
 ??? failure "Home is blank after removing Glasshouse"
 
-    Connect over SSH and run the command for your version.
+    This can happen with 0.202.0 and earlier, if **Hide LG's Home while the TV starts** was on. Later versions put LG's Home back when they first start.
+
+    If Glasshouse no longer runs, connect over SSH and run the command for your version.
 
     webOS 9:
 
@@ -71,7 +71,6 @@ Two settings are for particular TVs:
     | 2 and 3 | Pressing **Home** three times quickly gives the button back to LG for a while |
     | 4 | **Back** closes Glasshouse Home and returns to the input |
     | 5 and 6 | Switching launcher closes the apps that are open |
-    | 11 | **Hide LG's Home while the TV starts** doesn't work on some firmware. Glasshouse notices and switches to the usual way. LG's Home can't be opened while it is in use. |
 
 ## Glasshouse Minimal
 
@@ -96,6 +95,7 @@ It has the same apps and order as Glasshouse Home's Apps row, without saved web 
 | **Clock** | Shows the time above the bar |
 | **App labels** | Shows the highlighted app's name |
 | **Inputs** | Shows your inputs after the apps |
+| **Inputs first** | Puts your inputs before the apps |
 | **Home Assistant bar tile** | Adds a tile that opens the [Home Assistant bar](../HOME-ASSISTANT.md#home-assistant-control-bar) |
 
 Its colour and transparency are on the [Appearance tab](appearance.md).

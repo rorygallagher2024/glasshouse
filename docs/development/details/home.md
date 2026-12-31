@@ -138,11 +138,11 @@ The **Inputs** row displays the TV's tuner, HDMI ports, and connected media/cast
 
 The **Recommended** row surfaces content cards provided by installed streaming apps:
 
-* **Content cards:** Displays titles that apps put on LG's Home, such as Netflix's *Continue watching*, Prime Video picks, Disney+, HBO Max, and YouTube, with each app's artwork, title, and category. Pressing **OK** opens the app directly at that title.
+* **Content cards:** Displays titles that apps put on LG's Home, such as Netflix's *Continue watching*, Prime Video picks, Disney+, HBO Max, and YouTube, with each app's artwork (`image` when valid, otherwise `image_4k`), title, and category. Pressing **OK** opens the app directly at that title.
 * **App-specific filtering:** When an app is focused in the Apps row (via remote keys or pointer), the Recommended row filters to show only cards from that service (*From Netflix*), accessible by pressing **Down**. When focusing a tile with no recommendations (such as an input or LG Home), cards from all apps are shown in the Apps row's order. Hidden apps show no recommendations.
 * **Row positioning:** The row appears under Apps by default and can be reordered like other rows, though individual cards within it are ordered by the respective streaming apps.
 * **Privacy:** Artwork is loaded directly from each app's own servers, as on LG's Home; no extra telemetry is sent.
-* **Availability:** Switched off by default in the Recommended row settings on the dashboard or TV app. Supported on webOS 10 and webOS 4.10; on TVs where the system reports no app recommendations (such as a C2 on webOS 9.2), the row remains hidden and the switch indicates none are available.
+* **Availability:** Switched off by default in the Recommended row settings on the dashboard or TV app. Supported on webOS 10, webOS 11 (verified on an OLED65C45LA, 11.2.0) and webOS 4.10; on TVs where the system reports no app recommendations (such as a C2 on webOS 9.2), the row remains hidden and the switch indicates none are available.
 
 ## Home Assistant row
 
@@ -300,7 +300,7 @@ Four presets apply layout and appearance bundles in one click without changing y
 
 Every setting remains editable afterwards, and **Undo** puts the previous visual settings back.
 
-* **Starting up** (above **Home customisation**, applying to whichever launcher is active): Open Home at power-on (all launchers), plus Let LG's Home open at power-on, Unresponsive remote control after a wake, and Hide LG's Home while the TV starts while any takeover launcher (Glasshouse Home, Minimal, Community, or Custom) is active.
+* **Starting up** (above **Home customisation**, applying to whichever launcher is active): Open Home at power-on (all launchers), plus Let LG's Home open at power-on, Unresponsive remote control after a wake, and Hide LG's Home while any takeover launcher (Glasshouse Home, Minimal, Community, or Custom) is active.
 * While Glasshouse Home is on:
     * **Layout:** Alternative View, Rows along the bottom, Centre the rows, Space under the clock, Clock position, Icon shape.
     * **Navigation:** Return to the last input when an app closes, wheel direction and sounds for pointer and button navigation.
@@ -397,7 +397,22 @@ Glasshouse makes it the TV's last input again each time the TV is switched off, 
 
 LG's own input list (Home Hub on webOS 9) shows it as an input, named after the launcher it opens: Glasshouse Home, or the launcher chosen in its place. Choosing it there opens that launcher. Glasshouse's own lists of inputs and apps leave it out.
 
-Switching it off, or switching Glasshouse Home off, takes the input away and makes the last input the TV used before it the one it starts on again. So does a Glasshouse server that stops or fails to start: the watchdog takes the input away, so the TV starts on its last input as before. Tried on an OLED65B8SLC (webOS 4.4.3), an OLED42C24LA (webOS 9.2.2) and an OLED65C45LA (webOS 11.2.0).
+Switching it off, or switching Glasshouse Home off, takes the input away and makes the last input the TV used before it the one it starts on again. So does a Glasshouse server that stops or fails to start: the watchdog takes the input away, so the TV starts on its last input as before. If Glasshouse does not run at all, as after a firmware update that removes root, the logo shows for two minutes and LG's Home then opens; choose another input and the TV starts on that one from then on. Tried on an OLED65B8SLC (webOS 4.4.3), an OLED42C24LA (webOS 9.2.2) and an OLED65C45LA (webOS 11.2.0).
+
+#### Hide LG's Home
+
+Off by default, and offered on webOS 7 to 11 while Glasshouse Home, or a launcher in its place, is on, except where Glasshouse Home runs beside LG's Home (webOS 8 from 8.4, and webOS TV Lite). LG's Home then opens only when you choose it, from the **LG Home** tile or **Choose your launcher**.
+
+* **As the TV starts:** LG's Home is kept from opening by itself, whether Quick Start+ is on or off. What the TV starts on is not changed by it: its last input, Glasshouse Home over that with **Open Home at power-on** on, or what [Start on Glasshouse Home](#start-on-glasshouse-home-experimental) or [Start on Glasshouse IPTV](tv-radio.md#start-on-glasshouse-iptv-experimental) says. With **Open Home at power-on** and Quick Start+ both on, the last input shows for some seconds after a wake (about eight on an OLED65G26LA) before Glasshouse Home opens over it, as the TV opens it by itself only with the setting that also opens LG's Home at a cold start; **Start on Glasshouse Home** leaves the last input out. **Let LG's Home open at power-on** is not shown with this on.
+* **What can still show LG's Home:** **Home** pressed before Glasshouse has started, on some TVs, until Glasshouse Home takes its place, and a cold start over the network (Wake-on-LAN) with **Open Home at power-on** on.
+* **Holding Home** does nothing.
+* **If Glasshouse Home does not open or stops answering**, it is closed and opened again rather than LG's Home, up to three times. After that the screen is left as it is, which can be black, until you open an app or restart the TV. Ten minutes without a failure allow three more tries.
+
+None of LG's files are changed for it. LG's own setting that opens its Home at power-on is held off, and put back when this is switched off. If the Glasshouse server stops, LG's Home takes its place back.
+
+Up to 0.202.0 this was **Hide LG's Home while the TV starts**, on webOS 9 and 11, which changed what LG's Home starts with and could leave the TV without a Home until it was put back over SSH. A TV that had it on has **Hide LG's Home** on after the update, and LG's own files are put back. On webOS 11, the TV has to restart once before LG's Home can open again.
+
+Tried on an OLED65G26LA (webOS 11.2.0).
 
 #### After a cold start
 
@@ -525,7 +540,7 @@ For LG's own Home screen, whichever launcher is chosen.
 
 Hides built-in LG apps that can't be uninstalled, such as Gallery, Music, Sports, Alexa and the User Guide, from the Home screen ribbon. Each app is a tile, dimmed and marked **Hidden** while hidden; choosing one hides or shows it. The apps themselves stay on the TV, and switching the feature off brings every one back. The Web Browser is not offered: hidden, it no longer opens, and saved web pages and links from other apps open in it. A TV that had it hidden shows it again.
 
-It is not offered on webOS 10 and later, where the app manager refuses it for any app with a tile. On webOS 7 and 9, hidden apps come back hidden at each cold boot without restarting the app manager. On webOS 3 to 6 the app manager is restarted to read them, when a tile is hidden and at each cold boot, which can blank the screen for a moment before the active input returns, and the section says so.
+It is not offered on webOS 10, where the app manager refuses it for any app with a tile. On webOS 11, Glasshouse toggles each launch point's `hidden` flag directly through `com.webos.applicationManager/updateLaunchPoint` (verified on an OLED65C45LA, 11.2.0), with no bind mounts, no app manager restart and no experimental switch; system launch points LG itself marks `hidden: true` are left out. On webOS 7 and 9, hidden apps come back hidden at each cold boot without restarting the app manager. On webOS 3 to 6 the app manager is restarted to read them, when a tile is hidden and at each cold boot, which can blank the screen for a moment before the active input returns, and the section says so.
 
 On webOS 2, the TV's own delete hides the app, as LG's Home does for apps that can be deleted there, so only those can be hidden: the preinstalled store apps such as Netflix, Amazon and BBC iPlayer, and not LG's built-in apps. It needs no restart, stays at every boot, and is offered without turning on the experimental feature. An app shown again comes back after the TV next restarts, or straight away with the experimental feature on, which restarts the app manager. Showing all brings back only the apps Glasshouse hid: apps deleted with LG's own menu stay deleted.
 

@@ -40,7 +40,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     var els = {};
     var document = {
       hidden: true,
-      documentElement: { classList: { toggle: function (name, enabled) { this[name] = enabled; } } },
+      documentElement: { classList: { toggle: function (name, enabled) { this[name] = enabled; }, contains: function (name) { return this[name] === true; } } },
       body: element(),
       getElementById: function (id) { return els[id] || (els[id] = element()); },
       addEventListener: function (type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
