@@ -2487,6 +2487,7 @@ if (!CLI_MODE) {
     }
   });
   liveState.groups.power.onReply = function (response) {
+    try { screensavers.powerReply(response); } catch (e) { console.error('screensaver: ' + e.message); }
     try { idlesaver.powerReply(response); } catch (e) { console.error('idlesaver: ' + e.message); }
     if (glasshouseHome) {
       try { glasshouseHome.powerReply(response); } catch (e) { console.error('home: ' + e.message); }
