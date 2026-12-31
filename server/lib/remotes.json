@@ -89,6 +89,49 @@
       "notes": "Every button in the owner's photo of the remote was pressed on 19 December 2026. The TV reports it under the same name as the Russian MR26GA, so the TV's country tells the two apart."
     },
     {
+      "id": "MR26GADE",
+      "title": "Magic Remote MR26GA (Germany/EU)",
+      "names": [
+        "LGE MR26GA"
+      ],
+      "countries": [
+        "de"
+      ],
+      "nameEvidence": "measured",
+      "year": null,
+      "numberKeys": false,
+      "complete": true,
+      "keys": {
+        "netflix": "assumed",
+        "amazon": "assumed",
+        "disneyplus": "assumed",
+        "youtube": "measured",
+        "lgchannels": "assumed",
+        "rakutentv": "assumed",
+        "channelup": "assumed",
+        "channeldown": "assumed",
+        "guide": "measured",
+        "voice": "measured",
+        "homehub": "measured",
+        "multikey": "assumed",
+        "screenremote": "measured",
+        "ai": "documented",
+        "multikeyhold": "assumed"
+      },
+      "labels": {
+        "voice": "AI",
+        "multikey": "♥ button",
+        "multikeyhold": "♥ button, held"
+      },
+      "sources": [
+        "OLED65G61LW.DEUQLJP (Germany), webOS 11.2.0, firmware 43.22.38 (#3100): the TV reports the remote as LGE MR26GA, the same name as the Russian and Brazilian MR26GA remotes, so the TV's country tells them apart; pressed and read from lginput2's NL_BUTTON_CLICK lines in /var/log/messages: 123 (KEY_SCREEN_REMOTE), Guide (KEY_GUIDE), the microphone / AI key (KEY_VOICE), the house in a circle (KEY_HOMEDASHBOARD) and YouTube (KEY_YOUTUBE)",
+        "The same TV's other.mapping_info lists youtube (youtube.leanback.v4) as active; YouTube sends Linux evdev code 1137 (uinput_code=1137) with no entry in /usr/share/X11/xkb/keycodes/lg",
+        "No number keys, no red, green, yellow or blue keys; Netflix, Prime Video, Disney+, LG Channels, Rakuten TV, CH+, CH-, the ♥ button and its hold are assumed from the EU cluster and sibling MR26GA layouts until pressed individually",
+        "As for the MR25GA: the AI key arrives as the AI key (ai) on webOS 11's native mapping, which does not depend on the remote's model, rather than the microphone key (voice) that lginput2 logs"
+      ],
+      "notes": "Reported by the TV under the same name as the Russian and Brazilian MR26GA remotes; country de selects this profile."
+    },
+    {
       "id": "MR26GC",
       "title": "Magic Remote MR26GC",
       "names": [

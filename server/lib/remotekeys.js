@@ -288,7 +288,7 @@ var NATIVE_FALLBACK_CODES = {
   screenremote: 994, teletext: 779, textoption: 780, livezoom: 1027, ad: 829, programlist: 787,
   channelup: 402, channeldown: 403, previouschannel: 772, guide: 362, input: 241, settings: 139,
   livetv: 377, search: 217, info: 358, help: 934, red: 398, green: 399, yellow: 400, blue: 401,
-  vkvideo: 1125, premier: 1126
+  vkvideo: 1125, premier: 1126, youtube: 1137
 };
 var settingsBarReadAheadFn = function () {};
 var nativeRawTable = null;
