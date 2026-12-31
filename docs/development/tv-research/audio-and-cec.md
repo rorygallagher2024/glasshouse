@@ -606,6 +606,22 @@ Checked with Spotify playing, read-only, on 21 November 2026:
 - With Spotify in front, the TV still went into the screen saver when idle,
   though a request to start one was refused as something playing.
 
+## The sound output on webOS 5 (43NANO793NE, webOS 5.6.2)
+
+Checked with a TV tuner channel playing in Glasshouse's IPTV app, read-only,
+on 31 December 2026:
+
+- `/proc/asound/pcm` lists card 0 (`Mars`) with `MARS PCM` and `MARS ES`
+  playback devices and three capture devices: `00-10: MARS PCM : MARS PCM :
+  capture 1`, `00-11: MARS ES : MARS ES : capture 1` and `00-12: MARS
+  DSNOOP : MARS DSNOOP : capture 1`. It offers no `capture App` or `lg115x`
+  entry.
+- `arecord -D hw:0,10 -f S16_LE -c 2 -r 48000` and the same on `hw:0,12`
+  recorded stereo samples of the playing channel; `hw:0,11` failed with
+  `Operation not permitted`. Recording did not interrupt playback. The MARS
+  PCM device, `hw:0,10`, is read by Glasshouse.
+- `/dev/lg/acap0` is present too.
+
 ## The sound output on webOS 4 (OLED65B8SLC, webOS 4.4.3)
 
 Checked on 24 December 2026. `/proc/asound/pcm` lists only playback devices, so
