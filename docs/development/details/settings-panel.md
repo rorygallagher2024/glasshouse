@@ -25,6 +25,8 @@ Left and Right cycle through available choices for **Sound output**.
 
 **More picture settings** opens a **Picture** page in the same panel: the rest of LG's picture settings for what is on screen, by group, changed while you watch. Its sliders move one step at a time, and faster while Left or Right is held. A setting LG does not allow in the current picture mode is dimmed. Back returns to the page before, and **LG Settings** at the end opens LG's own. White balance and colour management are on the dashboard's [Picture tab](../../dashboard/picture.md).
 
+**Bluetooth audio** is under **Sound output** while that is **Bluetooth** or **TV Speaker + Bluetooth**, and only then, so it is not among the controls to choose. The TV is asked for its devices when the page opens, not when the panel does. **OK** connects a paired device or disconnects a connected one. **Find devices** searches for 20 seconds, and **OK** on a device it finds pairs and connects it. LG takes a request before it is done, and reports "connecting" for over 12 seconds of a device that is switched off, so the page reads the list every 2 seconds, for up to 40, until it settles or gives up. Removing a device is on the [Audio tab](../../dashboard/audio.md).
+
 In a game picture mode the panel opens on a [Game page](../../dashboard/game.md#on-the-tv) with the frame rate, on TVs with LG's Game Optimizer.
 
 The panel's colour and transparency are on the [Appearance tab](../../dashboard/appearance.md).

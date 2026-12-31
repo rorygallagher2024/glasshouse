@@ -885,6 +885,7 @@ function defaults() {
     showTvLogos: true,
     playbackBanner: 'standard',
     guideView: 'compact',
+    guideTextSize: 'standard',
     guidePreview: 'home',
     // IPTV logos in their own colours rather than warm white, as chosen.
     tvLogoColours: false,
@@ -974,6 +975,7 @@ function defaults() {
     // Clock above the right end of Glasshouse Bar: on by default.
     homeBarClock: true,
     homeBarInputs: true,
+    homeBarInputsFirst: false,
     // The Home key opens Glasshouse Bar over an app or an input, and Glasshouse Home at a further press.
     homeOpensBar: false,
     surfaceTone: 'graphite',
@@ -1141,6 +1143,7 @@ function normalise(raw) {
   d.clockPosition = CLOCK_POSITIONS.indexOf(raw.clockPosition) !== -1 ? raw.clockPosition : 'auto';
   d.iconShape = ICON_SHAPES.indexOf(raw.iconShape) !== -1 ? raw.iconShape : 'auto';
   if (raw.playbackBanner === 'black') d.playbackBanner = 'black';
+  if (raw.guideTextSize === 'large' || raw.guideTextSize === 'extraLarge') d.guideTextSize = raw.guideTextSize;
   if (raw.guideView === 'detailed') d.guideView = raw.guideView;
   if (raw.guidePreview === 'on' || raw.guidePreview === 'off') d.guidePreview = raw.guidePreview;
   // A file from before the third choice keeps what it had, off where it had none.
@@ -1184,6 +1187,7 @@ function normalise(raw) {
   d.haBarInHomeBar = raw.haBarInHomeBar === true;
   d.homeBarClock = raw.homeBarClock !== false;
   d.homeBarInputs = raw.homeBarInputs !== false;
+  d.homeBarInputsFirst = raw.homeBarInputsFirst === true;
   d.homeOpensBar = raw.homeOpensBar === true;
   if (raw.surfaceTone === 'blue-grey' || raw.surfaceTone === 'black') d.surfaceTone = raw.surfaceTone;
   // Its cards come and go with the apps' lists, so it keeps no order of its own.
@@ -1461,6 +1465,7 @@ function setLayout(body, cb) {
     showTvLogos: typeof body.showTvLogos === 'boolean' ? body.showTvLogos : c.showTvLogos,
     // Its own choice until 0.192.0, now the Appearance tab's Black: a banner kept black from then goes with the next colour chosen.
     playbackBanner: body.playbackBanner !== undefined ? body.playbackBanner : body.surfaceTone === undefined ? c.playbackBanner : 'standard',
+    guideTextSize: body.guideTextSize === undefined ? c.guideTextSize : body.guideTextSize,
     guideView: body.guideView === undefined ? c.guideView : body.guideView,
     guidePreview: body.guidePreview === undefined ? c.guidePreview : body.guidePreview,
     tvLogoColours: typeof body.tvLogoColours === 'boolean' ? body.tvLogoColours : c.tvLogoColours,
@@ -1509,6 +1514,7 @@ function setLayout(body, cb) {
     surfaceTone: body.surfaceTone === undefined ? c.surfaceTone : body.surfaceTone,
     homeBarClock: typeof body.homeBarClock === 'boolean' ? body.homeBarClock : c.homeBarClock,
     homeBarInputs: typeof body.homeBarInputs === 'boolean' ? body.homeBarInputs : c.homeBarInputs,
+    homeBarInputsFirst: typeof body.homeBarInputsFirst === 'boolean' ? body.homeBarInputsFirst : c.homeBarInputsFirst,
     homeOpensBar: typeof body.homeOpensBar === 'boolean' ? body.homeOpensBar : c.homeOpensBar,
     fade: typeof body.fade === 'boolean' ? body.fade : c.fade,
     snow: SNOW_MODES.indexOf(body.snow) !== -1 ? body.snow : c.snow,
@@ -1666,7 +1672,7 @@ function layoutOf(c) {
   return { rows: c.rows, order: withDevIdsNow(c.order), sort: c.sort, hidden: withDevIdsNow(c.hidden), hiddenRows: c.hiddenRows, folder: c.folder, channels: c.channels, hintSeen: c.hintSeen,
     excludedRecents: c.excludedRecents,
     searchHintSeen: c.searchHintSeen, backAction: c.backAction, backAsk: c.backAsk, switcherInputs: c.switcherInputs, switcherChannel: c.switcherChannel, picture: c.picture, livePreview: c.livePreview, search: c.search, searchTop: c.searchTop, recommended: c.recommended,
-    haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false, homeBarInputs: c.homeBarInputs !== false, homeOpensBar: c.homeOpensBar === true,
+    haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false, homeBarInputs: c.homeBarInputs !== false, homeBarInputsFirst: c.homeBarInputsFirst === true, homeOpensBar: c.homeOpensBar === true,
     fade: c.fade, snow: c.snow, snowSettle: c.snowSettle, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
     darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, appIconFill: c.appIconFill, focusPulse: c.focusPulse, squareChannels: c.squareChannels, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, animateOverlays: compat.animates(webosVersion) ? c.animateOverlays : null, inputBarPressCloses: c.inputBarPressCloses, inputBarSwitchOnOk: c.inputBarSwitchOnOk, inputBarPrevious: c.inputBarPrevious, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
     showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, tvLogoColours: c.tvLogoColours, guideOverlay: c.guideOverlay, menuOverlay: c.menuOverlay, iptvOpenLast: c.iptvOpenLast, iptvBackPrevious: c.iptvBackPrevious, guideTabOrder: c.guideTabOrder, guideTabHidden: c.guideTabHidden, guideOpenTab: c.guideOpenTab, radioScreen: c.radioScreen, radioSaver: c.radioSaver, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, weatherUnit: c.weatherUnit, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
@@ -1676,6 +1682,7 @@ function layoutOf(c) {
     guideHome: guideHome,
     playbackBanner: c.playbackBanner,
     guideView: c.guideView,
+    guideTextSize: c.guideTextSize,
     guidePreview: !guideHome && c.guidePreview === 'home' ? 'off' : c.guidePreview,
     surfaceTone: c.surfaceTone,
     wallShuffleMinutes: c.wallShuffleMinutes, shuffleMinutes: SHUFFLE_MINUTES, colours: c.colours,
@@ -3741,17 +3748,30 @@ function openInternetTv(cb, opts) {
   if (!tvAwake()) return cb({ ok: false, error: msg('srv.iptv.tvStandby', 'The TV is in standby') });
   var on = homeViewInUse() && !(opts && opts.standalone);
   var params = { activateType: 'home', launchType: 'homeKey', glasshouse: 'guide' };
-  if (on) return launch(isStandalone() ? HOME_APP : LG_HOME, params, cb);
+  function showGuide(id, args) {
+    function open() { launch(id, args, cb); }
+    // A dashboard click does not count as a key press. On the C2 use the
+    // exact reset tvpower sends. Other versions may ignore the option and
+    // remove the timer, so leave their screen saver alone.
+    if (!opts || !opts.dashboard || webosVersion !== '9.2.2' || !lunaHeldFn || powerState !== 'Active') return open();
+    lunaHeldFn('com.webos.service.nop/getTimerInfo', { subscribe: true }, 250, function (r) {
+      if (!r || !r.returnValue || !isArray(r.timers) || !r.timers.some(function (timer) {
+        return timer && timer.type === '[TIMER]ScreenSaver:180' && timer.repeat === true && timer.interval === 180;
+      })) return open();
+      lunaHeldFn('com.webos.service.nop/removeNopTimer', { timerId: '[TIMER]ScreenSaver:180', option: 'reset' }, 250, open);
+    });
+  }
+  if (on) return showGuide(isStandalone() ? HOME_APP : LG_HOME, params);
   function inHomeApp(failed) {
     if (!guideWithoutHome()) return cb({ ok: false, error: failed || msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
     ensureGuideApp(function (ok) {
       if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.homeGuideInstall', 'Glasshouse IPTV guide could not be put on the TV. Try again in a moment.') });
-      launch(HOME_APP, params, cb);
+      showGuide(HOME_APP, params);
     });
   }
   if (!iptvAppFn) return inHomeApp();
   ensureIptvApp(function (ok) {
-    if (ok) return launch(IPTV_APP, { glasshouse: 'guide' }, cb);
+    if (ok) return showGuide(IPTV_APP, { glasshouse: 'guide' });
     inHomeApp(msg('srv.iptv.appInstallFailed', 'Glasshouse IPTV could not be put on the TV. Try again in a moment.'));
   });
 }

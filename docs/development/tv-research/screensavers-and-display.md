@@ -47,6 +47,12 @@ does not send it. Whether the mode outlasts a reboot was not seen: Glasshouse
 sent it again 43 s after each of two boots, and the screen saver stayed up
 after both.
 
+webOS 9.2.2 does the same, with LG's screen saver still QML. A C3 went back to
+`Active` 0.5 to 0.9 s after Aerial started (#3068), and an OLED42C24LA 0.3 to
+0.4 s after a test screen saver looping a 1080p HEVC clip, twice in two starts.
+With `manual` sent at staging both starts on the C2 were still up after 12 s,
+and no pipeline of the screen saver's was left once the screen was woken.
+
 ## Broadcast HDR and preview metadata (G3, webOS 9.2.2)
 
 Read on 29 October 2026 from the office OLED55G36LA, during an existing
@@ -349,6 +355,23 @@ Checked on an OLED42C24LA, webOS 9.2.2, with the screen saver started by tvpower
 - LG's own screen saver (`com.webos.app.screensaver`, QML) ends when the pointer moves. Its `UIController` handles every key, including the `webOS.Key_webOS_CursorShow` the pointer appearing sends, by calling `com.webos.service.tvpower/power/turnOnScreen` through `WebOSServices`' `Service`; it has no `MouseArea`.
 - A screen saver mounted in its place with no key handler is not ended by the pointer moving. tvpower ends it on a remote key and, on this TV, on a click; on a C3 with webOS 11.2.0 a click did not end it either.
 - The pointer device (`ClickableMouse`, `/dev/input/event8` here) sends `EV_REL` movement and `BTN_LEFT` (272), which an evdev reader such as `remotebuttons.py` sees whatever is in front.
+
+## Idle time when opening the IPTV guide (C2, webOS 9.2.2)
+
+From HDMI 2, a dashboard guide request was followed 1.31 s later by
+tvpower launching LG’s screen saver, 185 ms before the guide became visible.
+tvpower resets the timer as the app changes, but on a measured launch
+that came 1.15 s after the request. With the timer due during launch,
+surface-manager sent `notifyExpireTimer` after 431 ms and tvpower started
+the saver 23 ms later.
+
+`com.webos.service.nop/getTimerInfo` with `{"subscribe":true}` lists
+`[TIMER]ScreenSaver:180` as a repeating 180 s timer. On this firmware
+tvpower calls `com.webos.service.nop/removeNopTimer` with
+`{"timerId":"[TIMER]ScreenSaver:180","option":"reset"}`. The option matters.
+Without support for it the call could remove the timer. A reset immediately
+before launch left the timer registered. With no further input, LG started
+the saver 177.5 s after the guide launch.
 
 ## Holding the screen saver off (tvpower)
 
@@ -863,6 +886,19 @@ with QMS on. `QMSMode[1]` and the QMS target followed each step; the video code
 - It keeps its last value with no signal: 5999 on a C4's sleeping and empty
   ports, whose `PHY Lock` is 0.
 - How it behaves with VRR on, and whether webOS 5 writes it, is not known.
+
+## Volume and loading rings on smaller panels
+
+On a 32LQ630BPSA (webOS 7, 1366×768, [#2895](https://github.com/rorygallagher2024/glasshouse/issues/2895)),
+the volume pill's outline, dial and spinner drawn with Qt Quick Canvas were
+offset from the native items behind them. Restoring the web app size fixed
+Quick Settings and Glasshouse Bar. It left these compositor items offset.
+
+In a standalone Qt Quick preview on an OLED65B8SLC (webOS 4.4.3), rotating
+the speaker's clipped wave items 45 degrees around their bottom left corner
+terminated `qml-runner` with signal 11. Keep those clips axis-aligned.
+The OLED42C24LA (webOS 9.2.2) drew both versions. A preview sized to
+1366×768 on these TVs checks geometry but still uses their own pixel ratio.
 
 ## The size a TV draws web apps at (49LH630V, webOS 3.0; 55EG910V, webOS 2.2.3)
 

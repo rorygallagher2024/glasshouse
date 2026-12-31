@@ -27,6 +27,7 @@ The list, and the panel, leave out anything that doesn't apply to what is on scr
 ## More pages
 
 * **More picture settings** opens the rest of LG's picture settings, to change while you watch. White balance and colour management are on the [Picture tab](picture.md).
+* With **Sound output** on Bluetooth, **Bluetooth audio** appears under it. It lists your paired headphones and speakers to connect or disconnect, and finds new ones to pair.
 * In a game picture mode, the panel opens on its [Game page](game.md#on-the-tv).
 
 ![The Game and Picture pages of Glasshouse Settings on an LG C2 (webOS 9.2.2)](../screenshots/settings-bar-pages.jpg)

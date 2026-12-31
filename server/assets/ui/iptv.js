@@ -971,6 +971,9 @@ function iptvPlaybackChoices() {
   }
   return row('guideView', t('home.tv.guideView', 'Guide layout'), [
     ['compact', t('home.tv.compact', 'Compact')], ['detailed', t('home.tv.detailed', 'Detailed')]
+  ]) + row('guideTextSize', t('home.tv.guideTextSize', 'Guide text size'), [
+    ['standard', t('home.tv.guideStandard', 'Standard')],
+    ['large', t('home.video.large', 'Large')], ['extraLarge', t('home.video.extraLarge', 'Extra large')]
   ]) + row('guidePreview', t('home.tv.guidePreview', 'Guide live preview'), [
     ['off', t('common.off', 'Off')], ['on', t('common.on', 'On')]
   ]);

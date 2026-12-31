@@ -3255,6 +3255,44 @@ step('the native Guide launch can read the foreground on either side of the chan
   done();
 });
 
+step('only a dashboard guide launch on a known C2 timer asks for one reset', function (done) {
+  var timer = { type: '[TIMER]ScreenSaver:180', interval: 180, repeat: true };
+  function check(version, dashboard, reply, expected) {
+    var events = [];
+    start(null, {
+      webosVersion: version,
+      lunaHeld: function (uri, payload, timeout, cb) {
+        if (uri === 'com.webos.service.nop/getTimerInfo') {
+          assert.deepEqual(payload, { subscribe: true });
+          events.push('read');
+          return cb(reply);
+        }
+        assert.strictEqual(uri, 'com.webos.service.nop/removeNopTimer');
+        assert.deepEqual(payload, { timerId: timer.type, option: 'reset' });
+        events.push('reset');
+        cb(null);
+      },
+      luna: function (uri, payload, cb) {
+        if (uri === 'com.webos.applicationManager/launch') events.push('open');
+        if (uri === 'com.webos.applicationManager/getAppInfo') return cb({ returnValue: true, appInfo: { id: 'com.tvweb.iptv' } });
+        cb({ returnValue: true });
+      },
+      iptvApp: function (action, cb) { cb({ ok: true, supported: true, installed: true }); }
+    });
+    powerState('Active');
+    home.openInternetTv(function (r) { assert.strictEqual(r.ok, true); }, { dashboard: dashboard });
+    assert.deepEqual(events, expected);
+  }
+  var known = { returnValue: true, timers: [timer] };
+  check('9.2.2', true, known, ['read', 'reset', 'open']);
+  check('9.2.2', false, known, ['open']);
+  check('4.4.3', true, known, ['open']);
+  check('9.2.2', true, null, ['read', 'open']);
+  timer.repeat = false;
+  check('9.2.2', true, known, ['read', 'open']);
+  done();
+});
+
 step('openInternetTv and playChannel launch com.tvweb.iptv when Glasshouse Home is off', function (done) {
   var launched = [];
   var installed = false;
@@ -6654,11 +6692,17 @@ step('IPTV guide choices are independent of Home and survive a launcher change',
   assert.strictEqual(home.layout().guideView, 'compact');
   assert.strictEqual(home.layout().guidePreview, 'off');
   assert.strictEqual(home.normalise({ guideView: 'home' }).guideView, 'compact');
+  assert.strictEqual(home.layout().guideTextSize, 'standard');
+  assert.strictEqual(home.normalise({ guideTextSize: 'other' }).guideTextSize, 'standard');
+  assert.strictEqual(home.normalise({ guideTextSize: 'small' }).guideTextSize, 'standard');
+  ['standard', 'large', 'extraLarge'].forEach(function (size) {
+    assert.strictEqual(home.normalise({ guideTextSize: size }).guideTextSize, size);
+  });
   // The choice of 0.197.0, which the guide no longer has.
   assert.strictEqual(home.normalise({ guideProgress: 'line' }).guideProgress, undefined);
   assert.strictEqual(home.layout().playbackBanner, 'standard');
   assert.strictEqual(home.normalise({ playbackBanner: 'other' }).playbackBanner, 'standard');
-  home.setLayout({ guideView: 'detailed', guidePreview: 'on', playbackBanner: 'black' }, function (r) {
+  home.setLayout({ guideTextSize: 'extraLarge', guideView: 'detailed', guidePreview: 'on', playbackBanner: 'black' }, function (r) {
     assert.strictEqual(r.layout.playbackBanner, 'black');
     assert.strictEqual(r.layout.guidePreview, 'on');
     home.setLayout({ view: 'standard', livePreview: false }, function (updated) {
@@ -6667,6 +6711,8 @@ step('IPTV guide choices are independent of Home and survive a launcher change',
       var saved = home.normalise(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')));
       assert.strictEqual(saved.playbackBanner, 'black');
       assert.strictEqual(saved.guideView, 'detailed');
+      assert.strictEqual(updated.layout.guideTextSize, 'extraLarge');
+      assert.strictEqual(saved.guideTextSize, 'extraLarge');
       assert.strictEqual(saved.guidePreview, 'on');
       // The black banner of 0.191.0 and 0.192.0 stays until a colour is chosen on the Appearance tab.
       home.setLayout({ surfaceTone: 'graphite' }, function (chosen) {
@@ -6833,7 +6879,7 @@ step('the Home Assistant bar is told of Smooth scrolling, on unless switched off
   });
 });
 
-step('Animations are offered from webOS 11, and off as they come', function (done) {
+step('Animations are offered where they run well, and off as they come', function (done) {
   start({ animateOverlays: true });
   assert.strictEqual(home.layout().animateOverlays, null, 'not offered on webOS 9');
   assert.strictEqual(home.animateOverlays(), false, 'nor run there, whatever the file says');
@@ -8375,6 +8421,7 @@ step('Home Assistant bar shortcut and Home row stay opt-in and follow HA bar ava
   assert.strictEqual(home.layout().homeBarClock, true);
   assert.strictEqual(home.barClock(), true);
   assert.strictEqual(home.layout().homeBarInputs, true);
+  assert.strictEqual(home.layout().homeBarInputsFirst, false);
   assert.strictEqual(home.haBarInHomeBar(), false);
   home.status(function (stOff) {
     assert.strictEqual(stOff.haBarAvailable, false);
@@ -8390,12 +8437,13 @@ step('Home Assistant bar shortcut and Home row stay opt-in and follow HA bar ava
       home.status(function (stOn) {
         assert.strictEqual(stOn.haBarAvailable, true);
         assert.strictEqual(stOn.haBarCount, 1);
-        home.setLayout({ hiddenRows: ['ha'], haRow: true, haBarInHomeBar: true, homeBarClock: false, homeBarInputs: false }, function (r) {
+        home.setLayout({ hiddenRows: ['ha'], haRow: true, haBarInHomeBar: true, homeBarClock: false, homeBarInputs: false, homeBarInputsFirst: true }, function (r) {
           assert.strictEqual(r.ok, true);
           assert.strictEqual(r.layout.haRow, true);
           assert.strictEqual(r.layout.haBarInHomeBar, true);
           assert.strictEqual(r.layout.homeBarClock, false);
           assert.strictEqual(r.layout.homeBarInputs, false);
+          assert.strictEqual(r.layout.homeBarInputsFirst, true);
           assert.deepEqual(r.layout.hiddenRows, []);
           assert.strictEqual(home.haBarInHomeBar(), true);
           assert.strictEqual(haAppInstalls, 1, 'enabling shortcut installs habar-app');
@@ -8404,6 +8452,7 @@ step('Home Assistant bar shortcut and Home row stay opt-in and follow HA bar ava
             assert.strictEqual(home.layout().homeBarClock, false);
             assert.strictEqual(home.barClock(), false);
             assert.strictEqual(home.layout().homeBarInputs, false);
+            assert.strictEqual(home.layout().homeBarInputsFirst, true);
             assert.strictEqual(cOn.haBarAvailable, true);
             assert.strictEqual(cOn.haBarCount, 1);
             assert.strictEqual(cOn.haBar, true);

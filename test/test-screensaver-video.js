@@ -97,10 +97,11 @@ var samrescan = require('../server/lib/samrescan');
 
 console.log('Running test-screensaver-video.js ...');
 
-function start(maxAppEntriesSearched) {
+function start(maxAppEntriesSearched, webosVersion) {
   samrescan.init({ luna: env.mockLuna, nudgeMs: 1, pollMs: 1 });
   screensavers.init({
     luna: env.mockLuna,
+    webosVersion: webosVersion,
     config: { port: 8080, allowControl: true, allowExperimentalScreensavers: true },
     videoModeRetryMs: 1,
     maxAppEntriesSearched: maxAppEntriesSearched,
@@ -209,7 +210,7 @@ function atStart() {
   }, 'manual once screenmanager is up');
 }
 
-// 8. Where LG's screen saver is QML, screenmanager is left alone.
+// 8. Where LG's screen saver is QML, screenmanager is left alone, except on webOS 9.
 function onQmlStock() {
   modes = [];
   env.files[STOCK_TYPE_FILE] = 'qml';
@@ -218,8 +219,14 @@ function onQmlStock() {
   setTimeout(function () {
     assert.deepEqual(modes, [], 'nothing sent');
     console.log('  ✓ a TV whose stock screen saver is QML is not asked');
-    console.log('ALL test-screensaver-video.js assertions passed!\n');
-    env.restore();
-    removeModulesApp();
+    start(undefined, '9.2.2');
+    screensavers.restageScreensaver();
+    waitFor(function () { return modes.length === 1; }, function () {
+      assert.deepEqual(modes, ['com.webos.app.screensaver manual']);
+      console.log('  ✓ webOS 9 is asked, with its stock screen saver QML');
+      console.log('ALL test-screensaver-video.js assertions passed!\n');
+      env.restore();
+      removeModulesApp();
+    }, 'manual on webOS 9');
   }, 20);
 }

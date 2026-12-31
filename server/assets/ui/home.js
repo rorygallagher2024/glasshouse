@@ -862,6 +862,14 @@ function renderHome() {
     updateToggle(barInputsBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
     barInputsBtn.disabled = !homeWritable();
   }
+  const barFirstRow = q('home-bar-inputs-first-row');
+  if (barFirstRow) barFirstRow.hidden = !barUsed || st.layout?.homeBarInputs === false;
+  const barFirstBtn = q('home-bar-inputs-first');
+  if (barFirstBtn) {
+    const on = st.layout?.homeBarInputsFirst === true;
+    updateToggle(barFirstBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+    barFirstBtn.disabled = !homeWritable();
+  }
   const barHaRow = q('home-bar-habar-row');
   if (barHaRow) barHaRow.hidden = !homeBarOn() || !st.haBarAvailable;
   const barHaBtn = q('home-bar-habar');
@@ -1376,6 +1384,10 @@ function homeToggleOpensBar() {
 
 function homeToggleBarInputs() {
   homeSaveLayout({ homeBarInputs: homeLayout.homeBarInputs === false });
+}
+
+function homeToggleBarInputsFirst() {
+  homeSaveLayout({ homeBarInputsFirst: homeLayout.homeBarInputsFirst !== true });
 }
 
 async function homeToggleHaBarTile() {

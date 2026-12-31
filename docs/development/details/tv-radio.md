@@ -79,6 +79,8 @@ Off by default, so each logo is drawn in one warm white and they match. A logo t
 
 Once the lineup has channels, opens Glasshouse's IPTV guide directly on the TV from the **TV & Radio** tab, inside Glasshouse Home when it is active, or in the standalone **Glasshouse IPTV** app (`com.tvweb.iptv`) when Glasshouse Bar, Glasshouse Minimal, a custom launcher or LG's Home is active.
 
+On webOS 9.2.2 with LG’s three-minute screen saver timer, opening the guide from another device resets that timer once. The guide can still go idle.
+
 ### Watch and Radio from the browser
 
 Once channels are in the lineup, the **TV & Radio** tab shows **Watch** (when the lineup has TV channels), **Radio** (when the lineup has radio stations), and **Settings**. **Watch** lists playable TV channels with their number, logo, current programme and progress bar, and what is on next; **Radio** lists playable radio stations with their logo and genre. Where the lineup has the TV's own channels and others, the TV's own are marked **Satellite**, **Aerial**, **Cable** or **Live TV** beside their names. A channel with no guide shows its group under its name, or only its name when a group is chosen, so the cards stay short. Long lineups show 120 channels at a time, with **Show more** below. Filter by **Starred**, custom lists or lineup sections, search by channel or programme name, and click any channel or station to start playing it on the TV immediately (switching smoothly in place if IPTV is already open). Switch to **Settings** to manage sources, opening options, playback settings, recordings and **Channel health** (**Check channels** probes the HTTP(S) channels in your lineup for dead hosts, 401/403 blocks, 404/5xx errors, webpage links, HLS DRM and DASH DRM this TV cannot play, hiding unavailable ones from Watch, Radio and the TV guide while flagging their reason in **Manage channels**; transient failures clear automatically after 24 hours or when the playlist refreshes, and the check aborts without hiding anything if the TV's network is offline).
@@ -344,7 +346,7 @@ The row can be moved above or below IPTV's, or hidden, with the others under [Ro
 
 ## Electronic Programme Guide (EPG)
 
-Under **TV & Radio → Settings → Guide and playback**, choose **Guide layout**. **Compact** shows nine channels with the description beside the programme title. **Detailed** shows eight channels with more room for the title, description and live preview. Both show the current time and date beside the timeline, whichever launcher is active.
+Under **TV & Radio → Settings → Guide and playback**, choose **Guide layout**. At the default text size, **Compact** shows nine channels with the description beside the programme title. **Detailed** shows eight channels with more room for the title, description and live preview. Both show the current time and date beside the timeline, whichever launcher is active.
 
 The elapsed part of each live programme is shaded up to the current time, even if the start is off screen. A dot over the hours marks the same time.
 
@@ -368,7 +370,9 @@ Whenever the lineup contains channels, an **IPTV Guide** tile remains accessible
 
 ### EPG grid view
 
-Select **IPTV Guide** or press **Info** on the IPTV row to see two and a half hours of programmes. The preview fits above the timeline while the guide is open. Closing the guide restores the preview size chosen for Home. Programmes on now have a brighter background, shaded as far as they have played, and a dot in the chosen accent colour marks the current time over the hours. A light selection highlights the programme in focus, with a matching mark beside its channel. Where a channel has no listings for a quarter of an hour or more, a **No listings** cell takes their place, and **OK** on it plays the channel. A tab where no channel has listings, such as radio stations without a guide, is a plain list of its channels. The guide follows **Home tiles and bars** and any custom **Tile highlight** set on the Home tab.
+**Guide text size** changes the channel names, programmes and times independently of the layout and live preview. Standard shows 2½ hours, Large shows 2 hours and Extra large shows 90 minutes. Channel up and down move by the number of visible rows.
+
+Select **IPTV Guide** or press **Info** on the IPTV row to see the listings. The preview fits above the timeline while the guide is open. Closing the guide restores the preview size chosen for Home. Programmes on now have a brighter background, shaded as far as they have played, and a dot in the chosen accent colour marks the current time over the hours. A light selection highlights the programme in focus, with a matching mark beside its channel. Where a channel has no listings for a quarter of an hour or more, a **No listings** cell takes their place, and **OK** on it plays the channel. A tab where no channel has listings, such as radio stations without a guide, is a plain list of its channels. The guide follows **Home tiles and bars** and any custom **Tile highlight** set on the Home tab.
 
 ### Navigation
 

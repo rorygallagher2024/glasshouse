@@ -951,8 +951,13 @@ var radioFn = function () { return false; };
  * mode. An Aerial screen saver's QML plays video and does not ask for it, as
  * its own web page for these TVs does, at every start: its source has
  * screenmanager keep the mode in memory until it restarts. So it is sent at
- * every staging, which includes the server's start.
+ * every staging, which includes the server's start. webOS 9 does the same with
+ * LG's screen saver still QML: a C3 (webOS 9.2.2) ended Aerial 0.5 to 0.9 s
+ * after it started, and kept it up in manual mode (#3068).
  */
+function endsVideoSavers() {
+  return slowSwitch() || /^9\./.test(String(webosVersion || ''));
+}
 var videoModeHeld = null;
 var videoModeGeneration = 0;
 // Whether the staged screen saver plays video, whatever screenmanager made of it.
@@ -960,7 +965,7 @@ var stagedPlaysVideo = false;
 function setVideoMode(playsVideo) {
   var mine = ++videoModeGeneration;
   stagedPlaysVideo = !!playsVideo;
-  if (!lunaFn || !slowSwitch()) return;
+  if (!lunaFn || !endsVideoSavers()) return;
   var mode = playsVideo ? 'manual' : 'auto';
   var tries = 0;
   (function send() {

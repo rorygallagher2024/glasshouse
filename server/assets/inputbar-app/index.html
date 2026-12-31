@@ -342,6 +342,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
   // Writes the level to the style on screen only; a change of style paints the other again.
   function osdPaint() {
+    var wide = osdLevel >= 10 && osdLevel % 1 === 0.5;
+    $('onum').style.fontSize = wide ? '28px' : '';
+    $('onum').style.width = wide ? '3.85ch' : '';
+    $('rnum').style.fontSize = wide ? '34px' : '';
     if (osdStyle.indexOf('osddial') === 0) {
       var arcLen = 273.32;
       $('rfill').style.strokeDashoffset = (arcLen * (1 - osdLevel / 100)).toFixed(2);
@@ -468,7 +472,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (p.ready) return osdReady(p);
     // A level over the voice card takes its place.
     if (vOpen) { clearInterval(vPoll); vPoll = null; clearTimeout(vTimer); vOpen = false; }
-    var level = Math.max(0, Math.min(100, Math.round(Number(p.level))));
+    var rawLevel = Number(p.level);
+    var level = Math.max(0, Math.min(100, p.what === 'volume' && rawLevel % 1 === 0.5 ? rawLevel : Math.round(rawLevel)));
     if (isNaN(level)) return osdClose();
     if (p.what === 'volume') {
       // Drawn already, or a later one is: it came both ways.
