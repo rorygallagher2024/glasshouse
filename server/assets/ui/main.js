@@ -174,7 +174,7 @@ relayout(true);
 let pollTimer = null;
 
 function startPolling() {
-  if (pollTimer) return;
+  if (pollTimer || document.hidden) return;
   pollTimer = setInterval(tick, 2000);
 }
 
@@ -189,10 +189,16 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     stopPolling();
     stopCpuPolling();
+    if (activeTab === 'picture') picturePolling(false);
+    if (activeTab === 'audio') audioPolling(false);
+    if (activeTab === 'game') gamePolling(false);
   } else {
     tick();
     startPolling();
     if (cpuPanelOpen()) startCpuPolling();
+    if (activeTab === 'picture') loadPicture(true);
+    if (activeTab === 'audio') loadAudio(true);
+    if (activeTab === 'game') gamePolling(true);
   }
 });
 

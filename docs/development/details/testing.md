@@ -1485,6 +1485,10 @@ Input key's choice of LG's list or the input bar, the No Signal switch, remote
 keys on the Remote tab and not the Apps tab, and no Remote tab on a TV with no
 keys to set.
 
+`test-dashboard-background.js` checks that hiding the dashboard stops Picture,
+Audio and Game polling, that late replies cannot restart it and that returning
+refreshes the selected tab once.
+
 `test-dashboard-iptv-pause.js` checks that the TV app's pause row shows **Off**,
 **On demand** and **Always**, and that **OK** sends the next one.
 
