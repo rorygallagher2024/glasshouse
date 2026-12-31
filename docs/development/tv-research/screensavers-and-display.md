@@ -47,6 +47,12 @@ does not send it. Whether the mode outlasts a reboot was not seen: Glasshouse
 sent it again 43 s after each of two boots, and the screen saver stayed up
 after both.
 
+webOS 9.2.2 does the same, with LG's screen saver still QML. A C3 went back to
+`Active` 0.5 to 0.9 s after Aerial started (#3068), and an OLED42C24LA 0.3 to
+0.4 s after a test screen saver looping a 1080p HEVC clip, twice in two starts.
+With `manual` sent at staging both starts on the C2 were still up after 12 s,
+and no pipeline of the screen saver's was left once the screen was woken.
+
 ## Broadcast HDR and preview metadata (G3, webOS 9.2.2)
 
 Read on 29 October 2026 from the office OLED55G36LA, during an existing
