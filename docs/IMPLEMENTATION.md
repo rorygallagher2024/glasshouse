@@ -1513,7 +1513,8 @@ native libraries (`libappLaunch.so`, `libsystemUI.so`, `libpreProcess.so`)
 named by `com.webos.surfacemanager.keyFiltersCpp`. `/usr/lib/qt5/qml/KeyFilters/`
 is gone, so there is no JavaScript to put first. When `libglasshouse-keys.so`
 is installed and `keyFiltersCpp` is present, `remotekeys.js` enables the native
-key filter (`lib/nativekeyfilter.js`) by default.
+key filter (`lib/nativekeyfilter.js`) by default. **Full remote keys (webOS 11)**
+on the Server tab [switches it off](development/details/experimental.md#full-remote-keys-on-webos-11).
 
 Glasshouse stages a content-hashed copy of `libglasshouse-keys.so` at index 0
 of `com.webos.surfacemanager.keyFiltersCpp` and stores its binary key list and

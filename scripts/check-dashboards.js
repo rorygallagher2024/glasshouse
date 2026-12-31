@@ -998,6 +998,22 @@ async function visitServerTab(browser, base, problems) {
       await page.waitForFunction(v => !!document.getElementById('exp-fullscreen').dataset.on === v, on);
     }
     await page.unroute('**/api/control', respondFullscreen);
+    // The webOS 11 remote's switch: only where the TV has the filter, and off and on again without a question.
+    const keysRow = page.locator('#exp-nativekeyfilter-row'), keysBtn = page.locator('#exp-nativekeyfilter');
+    if (!await keysRow.isHidden()) fail('full remote keys offered without the native key filter');
+    const respondKeys = route => {
+      const req = route.request().postDataJSON();
+      if (req.action !== 'setNativeKeyFilterAllowed') return route.fallback();
+      return route.fulfill({ json: { ...summary, allowNativeKeyFilter: req.value } });
+    };
+    await page.route('**/api/control', respondKeys);
+    await page.evaluate(d => renderUpdate(d), { ...summary, allowNativeKeyFilter: true });
+    for (const on of [false, true]) {
+      if (await keysRow.isHidden() || !!(await keysBtn.getAttribute('data-on')) === on) fail('incorrect full remote keys state before press');
+      await keysBtn.click();
+      await page.waitForFunction(v => !!document.getElementById('exp-nativekeyfilter').dataset.on === v, on);
+    }
+    await page.unroute('**/api/control', respondKeys);
     const tileRow = page.locator('#exp-tilehiding-row');
     const tileBtn = page.locator('#exp-tilehiding');
     await page.evaluate(d => renderUpdate(d), { ...summary, allowTileHiding: null });

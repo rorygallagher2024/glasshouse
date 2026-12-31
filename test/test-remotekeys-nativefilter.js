@@ -316,6 +316,7 @@ function initRk(opts) {
     },
     compositorRestarting: function () { tv.compRestarting++; },
     compositorRestarted: function () { tv.compRestarted++; },
+    nativeKeyFilterAllowed: function () { return savedCfg.allowNativeKeyFilter !== false; },
     nativeKeyFilterBin: opts.binPath || fakeSo,
     nativeKeyFilterConfig: cfgPath,
     nativeKeyFilterSock: sockPath,
@@ -373,6 +374,7 @@ function cleanup(err) {
 }
 
 var savedCfg = { allowControl: true };
+var savedWrites = [];
 routes.init({
   config: savedCfg,
   updater: { updateSummary: function () { return { ok: true, writable: true }; } },
@@ -383,7 +385,7 @@ controls.init({
   config: savedCfg,
   remoteKeys: rk,
   updateSummary: routes.updateSummary,
-  writeSettings: function () { throw new Error('setNativeKeyFilterAllowed must not write config'); }
+  writeSettings: function (patch, cb) { savedWrites.push(patch); cb(null); }
 });
 
 var steps = [];
@@ -397,22 +399,19 @@ function run(i) {
   }
 }
 
-// 1. No keys set: zero writes to keyFiltersCpp on ensure() and recheckNative(); no experimental flag.
+// 1. No keys set: zero writes to keyFiltersCpp on ensure() and recheckNative(), with the switch on by default.
 step(function (next) {
   initRk();
-  assert.strictEqual(routes.updateSummary().allowNativeKeyFilter, undefined, 'no allowNativeKeyFilter in updateSummary');
-  controls.doControl('setNativeKeyFilterAllowed', false, function (noopRes) {
-    assert.strictEqual(noopRes.ok, true, 'legacy control is a no-op returning ok');
-    rk.ensure(function (ok) {
-      assert.strictEqual(ok, true);
-      assert.strictEqual(tv.chainWrites, 0, 'ensure writes nothing when no keys are set');
-      assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
-      rk.recheckNative(function (ok2) {
-        assert.strictEqual(ok2, true);
-        assert.strictEqual(tv.chainWrites, 0, 'recheckNative writes nothing when no keys are set');
-        console.log('  ✓ active by default with no allowNativeKeyFilter and zero writes when unused');
-        next();
-      });
+  assert.strictEqual(routes.updateSummary().allowNativeKeyFilter, true, 'the switch is there, and on');
+  rk.ensure(function (ok) {
+    assert.strictEqual(ok, true);
+    assert.strictEqual(tv.chainWrites, 0, 'ensure writes nothing when no keys are set');
+    assert.strictEqual(nkf.inChain(tv.configs['com.webos.surfacemanager.keyFiltersCpp']), false);
+    rk.recheckNative(function (ok2) {
+      assert.strictEqual(ok2, true);
+      assert.strictEqual(tv.chainWrites, 0, 'recheckNative writes nothing when no keys are set');
+      console.log('  \u2713 on by default, with zero writes when unused');
+      next();
     });
   });
 });
@@ -955,6 +954,94 @@ step(function (next) {
           console.log('  ✓ setStarting and setHome leave native key filter config/socket untouched on webOS 11');
           next();
         });
+      });
+    });
+  });
+});
+
+// The switch on the Server tab: off, LG has the remote back but for the streaming buttons that open an app,
+// and every choice is kept for when it is on again. The same buttons work where the filter does not start.
+step(function (next) {
+  var mapFile = path.join(stateDir, 'remotekeys.json');
+  var CHAIN = 'com.webos.surfacemanager.keyFiltersCpp';
+  var saved = { keys: { netflix: 'com.webos.app.hdmi1', amazon: 'action:screenoff', guide: 'com.webos.app.hdmi1' }, holds: { red: 'action:screenoff' } };
+  function entry(name) { return tv.mapping.filter(function (e) { return e && e[name]; })[0][name]; }
+  function choices() { var m = JSON.parse(fs.readFileSync(mapFile, 'utf8')); return { keys: m.keys, holds: m.holds }; }
+  resetTv();
+  var lgAmazon = JSON.parse(JSON.stringify(entry('amazon')));
+  fs.writeFileSync(mapFile, JSON.stringify(saved));
+  initRk();
+  rk.ensure(function (ok) {
+    assert.strictEqual(ok, true);
+    assert.strictEqual(nkf.inChain(tv.configs[CHAIN]), true);
+    assert.strictEqual(entry('amazon').isActive, false, 'the filter has Screen off, so LG does not open an app as well');
+    controls.doControl('setNativeKeyFilterAllowed', false, function (off) {
+      assert.strictEqual(off.ok, true);
+      assert.strictEqual(off.allowNativeKeyFilter, false);
+      assert.deepEqual(savedWrites.pop(), { allowNativeKeyFilter: false });
+      assert.strictEqual(nkf.inChain(tv.configs[CHAIN]), false, 'out of the TV\'s list of filters');
+      assert.strictEqual(fs.existsSync(cfgPath), false);
+      assert.strictEqual(fs.existsSync(sockPath), false);
+      assert.strictEqual(nkf.hasRuntimeFiles(), false);
+      assert.strictEqual(entry('netflix').app_id, 'com.webos.app.hdmi1', 'a streaming button that opens an app still does');
+      assert.deepEqual(entry('amazon'), lgAmazon, 'one that did something else is LG\'s again');
+      assert.deepEqual(choices(), { keys: saved.keys, holds: saved.holds }, 'every choice is kept');
+      assert.strictEqual(rk.nativeHomeBar(), false);
+      rk.getRemoteKeys(function (shown) {
+        assert.strictEqual(shown.supported, false, 'no buttons are offered while it is off');
+        rk.getRemoteKeys(function (backup) {
+          var guide = backup.keys.filter(function (k) { return k.key === 'guide'; })[0];
+          assert.strictEqual(guide.id, 'com.webos.app.hdmi1', 'a backup still has the choices');
+          rk.setRemoteKey('guide', 'nothing', '', function (put) {
+            assert.strictEqual(put.ok, true, 'and one can be restored: ' + put.error);
+            assert.strictEqual(choices().keys.guide, '');
+            var writes = tv.chainWrites;
+            initRk(); // The server starts again.
+            rk.ensure(function (okOff) {
+              assert.strictEqual(okOff, true);
+              rk.recheckNative(function () {
+                assert.strictEqual(tv.chainWrites, writes, 'nothing goes back while it is off');
+                assert.strictEqual(fs.existsSync(cfgPath), false);
+                assert.strictEqual(entry('netflix').app_id, 'com.webos.app.hdmi1');
+                controls.doControl('setNativeKeyFilterAllowed', true, function (on) {
+                  assert.strictEqual(on.allowNativeKeyFilter, true);
+                  assert.deepEqual(savedWrites.pop(), { allowNativeKeyFilter: true });
+                  assert.strictEqual(nkf.inChain(tv.configs[CHAIN]), true);
+                  assert.strictEqual(entry('amazon').isActive, false);
+                  assert.deepEqual(choices().holds, saved.holds);
+                  console.log('  \u2713 switched off, LG has the remote back but for streaming buttons that open an app; on again, every choice returns');
+                  rk.restore(function () {
+                    // 14. configd refuses the filter: the same streaming buttons work without it.
+                    resetTv();
+                    tv.failChainSet = true;
+                    fs.writeFileSync(mapFile, JSON.stringify(saved));
+                    initRk();
+                    rk.ensure(function (okFail) {
+                      assert.strictEqual(okFail, false, 'and it is not said to have worked');
+                      assert.strictEqual(entry('netflix').app_id, 'com.webos.app.hdmi1');
+                      assert.deepEqual(entry('amazon'), lgAmazon);
+                      tv.failChainSet = false;
+                      rk.ensure(function (okLater) {
+                        assert.strictEqual(okLater, true, 'taken later, every choice applies');
+                        assert.strictEqual(entry('amazon').isActive, false);
+                        console.log('  \u2713 where the TV refuses the filter, streaming buttons that open an app still work');
+                        // A TV without native filters has no switch.
+                        initRk({ binPath: path.join(dir, 'missing.so') });
+                        assert.strictEqual(routes.updateSummary().allowNativeKeyFilter, undefined);
+                        controls.doControl('setNativeKeyFilterAllowed', false, function (no) {
+                          assert.strictEqual(no.ok, false);
+                          assert.strictEqual(savedCfg.allowNativeKeyFilter, true);
+                          initRk();
+                          rk.restore(function () { next(); });
+                        });
+                      });
+                    });
+                  });
+                });
+              });
+            });
+          }, false, 'backup');
+        }, null, true);
       });
     });
   });

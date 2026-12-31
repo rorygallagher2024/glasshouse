@@ -1,6 +1,6 @@
 # Experimental features
 
-These are off to begin with. If one goes wrong, the TV may need a restart. Switch them on under **Server → Advanced → Experimental features**.
+Most of these are off to begin with. If one goes wrong, the TV may need a restart. Switch them on under **Server → Advanced → Experimental features**.
 
 | Feature | Which TVs |
 | :-- | :-- |
@@ -8,6 +8,7 @@ These are off to begin with. If one goes wrong, the TV may need a restart. Switc
 | [Hide LG's apps from Home](#hiding-home-screen-system-apps) | webOS 2 to 9 |
 | [Screen savers on webOS 12](#custom-screen-savers-on-webos-12-and-later) | webOS 12 and later |
 | [Change LG's Home layout](#home-screen-layout-on-webos-10) | webOS 10 and 11 |
+| [Full remote keys (webOS 11)](#full-remote-keys-webos-11) | webOS 11, on already |
 | [120 frames a second](#120-frames-a-second) | Some 120 Hz TVs |
 | [60 frames a second behind the radio](#60-frames-a-second-behind-the-radio) | Any, in the settings file |
 | [Faster communication with the TV](#faster-communication-with-the-tv-palmbus) | On already for most |
@@ -51,6 +52,18 @@ Glasshouse's [screen savers](dashboard/screen-savers.md) haven't been tried on w
 Switches off parts of LG's Home screen on webOS 10 and 11. Choose them on the **Home** tab, under **Home screen layout**. LG's own layout can show for a moment when the TV starts.
 
 **Put back LG's Home screen** undoes it. On webOS 9 this works without the switch.
+
+## Full remote keys (webOS 11)
+
+![Full remote keys switched on in the web dashboard](screenshots/full-remote-keys.png)
+
+On webOS 11, this is what lets the **Remote** tab change every button. It is on to begin with.
+
+If the remote misbehaves, switch it off. LG handles the buttons again straight away, with no restart:
+
+* Streaming buttons set to open an app, or to do nothing, keep working.
+* Your other choices are kept, and come back when you switch it on again. The **Remote** tab's button choices are hidden until then.
+* If the Home button opens Glasshouse Bar, it opens LG's Home instead.
 
 ## 120 frames a second
 

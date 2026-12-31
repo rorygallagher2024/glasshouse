@@ -302,6 +302,10 @@ var nativeHoldSetTimeout = function (fn, ms) { return setTimeout(fn, ms); };
 var nativeHoldClearTimeout = function (t) { clearTimeout(t); };
 var nativeInfoPress = 0;
 var nativeHomeBarRepairing = false;
+/** @type {function(): boolean} */
+var nativeKeyFilterAllowedFn = function () { return true; };
+var nativeApplySeq = 0;
+var nativeFilterFailed = false; // the filter was wanted and did not start
 var nativeBrightnessBusy = false;
 var nativeBrightnessPending = 0;
 
@@ -337,9 +341,14 @@ function clearNativeTimers() {
   nativeHomePressSeq++;
 }
 
-function nativeFilterAvailable() {
+function nativeFilterPossible() {
   return nativeKeyFilter.installed() && !relayOn() && !keysOnTv() &&
     (nativeFilters === true || (nativeFilters === null && webosMajor >= 11));
+}
+
+// **Full remote keys (webOS 11)** on the Server tab is on unless switched off.
+function nativeFilterAvailable() {
+  return nativeKeyFilterAllowedFn() && nativeFilterPossible();
 }
 
 function readRawKeyTable() {
@@ -756,6 +765,8 @@ function init(opts) {
     : function (t) { clearTimeout(t); };
   nativeInfoPress = 0;
   nativeHomeBarRepairing = false;
+  nativeKeyFilterAllowedFn = opts.nativeKeyFilterAllowed || function () { return true; };
+  nativeFilterFailed = false;
   handBackFn = opts.injectKey || null;
   appSwitcher.configure(idsInUse());
   guideExecFn = opts.guideExec || execFile;
@@ -1562,7 +1573,7 @@ function readRemoteSelection() {
 // step, style, selection, speakerBar, volume ({ style, hdrDim }) and counter are kept as they were in the file unless one is given ('' for the default step or style).
 function writeMap(map, home, starting, step, style, selection, speakerBar, volume, counter, holds, numberPad) {
   if (numberPad === undefined) numberPad = numberPadOn();
-  holds = fittingHolds(holds || readHolds(), map, nativeFilterAvailable());
+  holds = fittingHolds(holds || readHolds(), map, nativeFilterPossible());
   levelBar.forgetStyle();
   if (step === undefined) step = readStoredBrightnessStep();
   if (style === undefined) style = readStoredBarStyle();
@@ -2972,7 +2983,10 @@ function applyFilterTableNext() {
 
 function applyFilterTableNow(cb, mapOverride, refresh) {
   var map = mapOverride || readMap();
-  if (!mapOverride && nativeFilterAvailable()) omitUnreplayableInfo(map);
+  if (!mapOverride && nativeFilterPossible()) {
+    if (nativeFilterFailed || !nativeFilterAvailable()) map = streamingOnly(inEffect(map, true));
+    else omitUnreplayableInfo(map);
+  }
   var lg = readLg();
   if (!Object.keys(map).length && !Object.keys(lg.mapping).length) {
     watchLg(false);
@@ -3458,12 +3472,13 @@ function lgChanged() {
  * Weston key filter .so on webOS 11, 'relay' on webOS 2, or cb(null) where it
  * can change none.
  */
-function offeredKeys(cb) {
+function offeredKeys(cb, forBackup) {
   if (relayOn()) return cb(KEYS.filter(function (k) { return !!RELAY_CODES[k.key]; }), 'relay');
   var onTv = keysOnTv();
   if (onTv && onTv.length) return cb(stbAvailable() ? onTv.concat(keyByName('stb')) : onTv, 'filter');
   hasNativeFilters(function (yes) {
-    if (!yes || !nativeFilterAvailable()) return cb(null);
+    // Switched off, the choices are still there to be saved and restored.
+    if (!yes || !(forBackup ? nativeFilterPossible() : nativeFilterAvailable())) return cb(null);
     cb(nativeFilterKeys(), 'nativeFilter');
   });
 }
@@ -3577,8 +3592,47 @@ function sameNativeTarget(a, b) {
   return a.key === b.key && a.id === b.id && a.holdId === b.holdId;
 }
 
+/*
+ * The streaming buttons without the native key filter: LG's own list opens the
+ * app each is set to, as it does while the screen is off. Any other choice
+ * needs the filter, so its button is LG's again, and the choice stays saved.
+ */
+function streamingOnly(map) {
+  var out = {};
+  Object.keys(map).forEach(function (key) {
+    if (map[key] === '' || opensApp(map[key])) out[key] = map[key];
+  });
+  return out;
+}
+
+// With the filter switched off, or not on this TV. Fails where nobody asked for it to be off.
+function applyWithoutNativeFilter(cb, refresh) {
+  function streaming() {
+    applyFilterTable(function (ok, wrote) { cb(!!ok && !nativeKeyFilterAllowedFn(), wrote); }, undefined, refresh);
+  }
+  nativeApplySeq++;
+  if (!nativeKeyFilter.hasRuntimeFiles() && !nativeFilterInChain) return streaming();
+  nativeKeyFilter.restore(function (ok) {
+    if (ok) nativeFilterInChain = false;
+    streaming();
+  });
+}
+
+// Switched on or off on the Server tab. The filter lets every press through as
+// soon as its list is gone, whether or not configd answers. cb({ ok, applied }).
+function nativeKeyFilterAllowedChanged(cb) {
+  clearNativeTimers();
+  if (!nativeFilterAvailable()) {
+    clearScreenOffReapply();
+    nativeTargets = {};
+  }
+  ensure(function (ok) { cb({ ok: true, applied: !!ok }); });
+}
+
+
 function applyNativeFilter(cb, mapOverride, refresh) {
   cb = cb || function () {};
+  var seq = ++nativeApplySeq;
   if (!mapOverride) migrateLegacyKeys();
   var map = inEffect(mapOverride || activeMap(), true);
   omitUnreplayableInfo(map);
@@ -3610,7 +3664,14 @@ function applyNativeFilter(cb, mapOverride, refresh) {
   if (!wantHome) cancelNativeFilterPress(HOME_KEY_CODE);
   nativeTargets = nextTargets;
   nativeKeyFilter.setCodes(codes, function (ok) {
-    if (!ok) return cb(false, false);
+    if (seq !== nativeApplySeq && !nativeFilterAvailable()) return cb(false, false);
+    if (!ok) {
+      if (seq !== nativeApplySeq || mapOverride) return cb(false, false);
+      console.log('remotekeys: the native key filter did not start, so only the streaming buttons that open an app are changed');
+      nativeFilterFailed = true;
+      return applyFilterTable(function (sOk, wrote) { cb(false, wrote); }, undefined, refresh);
+    }
+    nativeFilterFailed = false;
     followScreenshotKeys({});
     cleanupLegacyLg(function () {
       cleanupLegacyGuidePatch(!!mapOverride, function () {
@@ -4409,7 +4470,7 @@ function getRemoteKeys(cb, snapshot, forBackup) {
       if (!list) return cb({ ok: true, supported: false });
       describeKeys(keys, list.some(ours), cb, snapshot, false, forBackup);
     });
-  });
+  }, forBackup);
 }
 
 /*
@@ -4593,7 +4654,7 @@ function setRemoteKey(key, action, id, cb, hold, source) {
       return cb({ ok: false, error: msg('apps.remoteKeys.numberPadLocked', 'Turn off navigation to change these keys.') });
     }
     setOfferedKey(def, action, String(id || '').trim(), kind, cb, hold === true);
-  });
+  }, source === 'backup');
 }
 
 function setOfferedKey(def, action, id, kind, cb, hold) {
@@ -4778,7 +4839,7 @@ function applyAny(cb) {
   if (relayOn()) return applyRelay(cb);
   if (keysOnTv()) return apply(cb);
   hasNativeFilters(function (yes) {
-    if (yes) return nativeFilterAvailable() ? applyNativeFilter(cb) : cb(false);
+    if (yes) return nativeFilterAvailable() ? applyNativeFilter(cb) : applyWithoutNativeFilter(cb);
     apply(cb);
   });
 }
@@ -4949,10 +5010,7 @@ function ensure(cb) {
   hasNativeFilters(function (yes) {
     if (!yes) return cb(false);
     if (nativeFilterAvailable()) return applyNativeFilter(cb);
-    if (nativeKeyFilter.hasRuntimeFiles()) {
-      return nativeKeyFilter.restore(function () { cb(false); });
-    }
-    cb(false);
+    applyWithoutNativeFilter(cb);
   });
 }
 
@@ -5025,7 +5083,7 @@ function recheckNative(cb, refresh) {
   hasNativeFilters(function (yes) {
     if (!yes) return cb(false);
     if (nativeFilterAvailable()) return applyNativeFilter(cb, undefined, refresh);
-    cb(false);
+    applyWithoutNativeFilter(cb, refresh);
   });
 }
 
@@ -5196,6 +5254,8 @@ function stopNativeFilter() {
 
 module.exports = {
   init: init,
+  nativeFilterPossible: nativeFilterPossible,
+  nativeKeyFilterAllowedChanged: nativeKeyFilterAllowedChanged,
   screenshotsChanged: screenshotsChanged,
   opensInputBar: opensInputBar,
   stopNativeFilter: stopNativeFilter,

@@ -117,6 +117,8 @@ On webOS 2, the Magic Remote's buttons can be changed where Glasshouse was insta
 
 On supported webOS 11 TVs (LG's webOS 26), button changes work without restarting the screen. If Glasshouse stops responding, LG handles the buttons again.
 
+If the remote misbehaves, switch off [Full remote keys (webOS 11)](../experimental.md#full-remote-keys-webos-11) under **Server → Advanced → Experimental features**. Your choices are kept.
+
 **Programme info** appears only for buttons the TV can pass back to LG outside Glasshouse Home and IPTV. Try **Info** or a colour button.
 
 See [webOS 11 native key filter](../IMPLEMENTATION.md#webos-11-native-key-filter) for details.

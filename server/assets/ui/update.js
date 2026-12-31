@@ -215,6 +215,19 @@ function renderUpdate(d) {
     }
   }
 
+  const nkfRow = q('exp-nativekeyfilter-row');
+  if (nkfRow) {
+    nkfRow.hidden = typeof d.allowNativeKeyFilter !== 'boolean';
+    if (!nkfRow.hidden) {
+      updateToggle('exp-nativekeyfilter', {
+        cls: d.allowNativeKeyFilter ? 'good' : 'idle',
+        label: d.allowNativeKeyFilter ? t('common.on', 'On') : t('common.off', 'Off'),
+        on: d.allowNativeKeyFilter,
+        disabled: !d.writable
+      });
+    }
+  }
+
   renderExpFast(d.screen120, d.writable);
 
   const fullRow = q('exp-fullscreen-row');
@@ -1060,6 +1073,15 @@ async function toggleExpScreensaver() {
   b.disabled = true;
   const r = await sendCommand('setWebos10ScreensaversAllowed', !b.dataset.on);
   if (r && r.ok) renderUpdate(r); else loadUpdate();
+}
+
+async function toggleExpNativeKeyFilter() {
+  const b = q('exp-nativekeyfilter');
+  b.disabled = true;
+  const r = await sendCommand('setNativeKeyFilterAllowed', !b.dataset.on);
+  if (r && r.ok) renderUpdate(r); else loadUpdate();
+  // The Remote tab's buttons come and go with it.
+  if (appsData) refreshRemoteKeys();
 }
 
 // 120 frames a second (lib/fastscreen.js): only on a TV it was found possible on.

@@ -1852,10 +1852,17 @@ function doControl(action, value, cb, verifyRouting) {
         cb(getUpdateSummary());
       });
 
-    // Once the webOS 11 native key filter's experimental switch. It is on by
-    // default now, so an older backup that sets it changes nothing.
+    // Stays as set even if configd does not answer: off, the filter already
+    // lets every press through, and on, the buttons are applied again later.
     case 'setNativeKeyFilterAllowed':
-      return cb(getUpdateSummary());
+      var allowNativeKf = (value === true || value === 'on' || value === 'true');
+      if (!remoteKeysModule || !remoteKeysModule.nativeFilterPossible()) return cb({ ok: false, error: 'not offered on this TV' });
+      if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
+      return writeSettingsFn({ allowNativeKeyFilter: allowNativeKf }, function (err) {
+        if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
+        if (config) config.allowNativeKeyFilter = allowNativeKf;
+        remoteKeysModule.nativeKeyFilterAllowedChanged(function () { cb(getUpdateSummary()); });
+      });
 
     // routes.js reads this same config object on every request, so the
     // endpoint starts or stops answering without a restart.

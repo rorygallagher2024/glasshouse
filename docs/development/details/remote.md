@@ -156,4 +156,4 @@ webOS 2 has no remote key filters. `bin/homerelay`, which takes Home for Glassho
 
 ## webOS 11
 
-On webOS 11, Glasshouse uses its native Weston key filter (`libglasshouse-keys.so`) by default, so the full set of Remote tab keys and choices works with no compositor restart, including **Home Assistant** press and hold when MQTT is connected. See [webOS 11 native key filter](../../IMPLEMENTATION.md#webos-11-native-key-filter) for how the plugin, wake `mapping_info` sync and upgrade cleanup work.
+On webOS 11, Glasshouse uses its native Weston key filter (`libglasshouse-keys.so`) by default, so the full set of Remote tab keys and choices works with no compositor restart, including **Home Assistant** press and hold when MQTT is connected. Switching off **Full remote keys (webOS 11)** hands the remote back to LG and keeps the choices. See [webOS 11 native key filter](../../IMPLEMENTATION.md#webos-11-native-key-filter) for how the plugin, wake `mapping_info` sync and upgrade cleanup work.

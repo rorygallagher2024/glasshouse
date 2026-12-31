@@ -27,6 +27,14 @@ Switches off parts of LG's Home screen, chosen on the **Home** tab under **Home 
 
 The Flutter home app keeps its layout on the TV's read-only system and looks nowhere else for it, so Glasshouse lays its own over LG's with an overlay mount and restarts the home app to read it. The mount does not survive a restart of the TV, so it is put back when Glasshouse starts, and LG's Home screen can show for a moment before that. It has been tried through Glasshouse on a C2 with webOS 10.3.1, on an OLED65C45LA with webOS 11.2.0, and on a few other webOS 10 TVs outside it. **Put back LG's Home screen**, or switching it off, takes the overlay away and brings LG's Home screen back. It does not restart the app manager, so the problem below does not apply to it.
 
+## Full remote keys on webOS 11
+
+On by default (`allowNativeKeyFilter: true` in `config.json`), and shown only on a TV with native key filters where `libglasshouse-keys.so` is installed. It is not carried in backups. A `false` saved by an earlier version still counts as off.
+
+Switching it off calls `nativeKeyFilter.restore()`: `config.bin` is deleted first, so the plugin lets every press through at once, then the entry leaves `com.webos.surfacemanager.keyFiltersCpp` and the copied library is deleted. `remotekeys.json` is not changed. Of its choices, only streaming buttons set to open an app or to do nothing still apply, through `other.mapping_info`, which LG reads itself. A streaming button set to anything else opens LG's app again. The Remote tab offers no buttons while it is off; a backup still reads and restores them.
+
+The same streaming buttons are applied when the switch is on but the filter could not be started, for example when configd refuses the change. Glasshouse tries the filter again every half hour, and when a button is changed.
+
 ## 120 frames a second
 
 Draws pages, menus and screen savers at up to 120 frames a second on a TV that allows it, by changing the memory of the TV's running system. See [120 frames a second](../../120hz.md) for how it works, what was measured, and how to undo it.
