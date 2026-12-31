@@ -10447,6 +10447,7 @@ async function visitRemoteArt(browser, base, problems) {
     await page.goto(base + '/?tab=metrics');
     for (const [next, family] of [['MR22N', 'pad'], ['MR25GA', 'compact'], ['MR19', 'classic'], ['other', 'generic']]) {
       id = next;
+      await page.evaluate(() => tick());
       await page.locator('#remote-art .rk-' + family).waitFor({ timeout: 15000 }).catch(() => fail('no ' + family + ' drawing for ' + next));
     }
     if (asked !== 4) fail('asked for the remote ' + asked + ' times for 4 remotes');
