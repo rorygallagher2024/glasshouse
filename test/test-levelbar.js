@@ -236,6 +236,9 @@ step('the QML draws the four looks and waits for every one of LG\'s pictures', f
   assert.ok(/property bool nativeLook: ready && volumeBar !== null/.test(qml), 'LG\'s pictures need LG\'s volume bar too');
   assert.ok(/style === "horizontal" \? "h" : style === "vertical" \? "v" : style === "dial" \? "dial" : style === "slim" \? "slim" : style === "glass" \? "glass" : \(nativeLook \? "lg" : "lgdrawn"\)/.test(qml), 'the look is chosen by the style and by what loaded');
   assert.ok(/function show\(value, style, which, max, isMuted, isPrecise\)/.test(qml));
+  assert.ok(qml.indexOf('anchors.rightMargin: bar.iconMargins[bar.digits.length] * bar.s') !== -1 &&
+    qml.indexOf('bar.speakerOwns && bar.speakerPrecise ? 0.75 : 1') !== -1,
+    'the LG look keeps its original position and scales decimal text down only when precision is enabled');
   assert.ok(/function giveWay\(done\)[\s\S]*?hold\.restart\(\)/.test(qml), 'giveWay keeps hold as a backstop if opened never arrives');
   assert.ok(!/\n\s*Image \{[^}]*visible: bar\.mode === "lgdrawn"/.test(qml), 'the drawn look uses no picture');
   done();
