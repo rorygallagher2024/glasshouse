@@ -1,6 +1,6 @@
 # TV research: Platform internals and webOS versions
 
-Palmbus, luna-send over SSH, Node TLS/HTTPS limits, system log, missing services/methods, Homebrew Channel packaging, webOS 2.2.3 full survey and webOS 10 to 11 upgrades.
+Palmbus, luna-send over SSH, Node TLS/HTTPS limits, system log, missing services/methods, Homebrew Channel packaging, webOS 2.2.3 full survey, webOS 10 to 11 upgrades, flash writes and temperature limits.
 
 Back to the [TV research index](../TV-RESEARCH.md).
 
@@ -381,6 +381,52 @@ Measured on 25 December 2026. The hardware is on its
   Tesseract kept running with nothing drawn, and Live TV stayed visible.
   Pelagia and Fireworks were the same after 18 seconds. The other 15 drew.
   Frame rates were not measured.
+
+## How much has been written to the flash (C2, webOS 9.2.2; B8, webOS 4.4.3)
+
+`/sys/fs/ext4/<partition>/lifetime_write_kbytes` is how much has been written to
+that filesystem since it was made, and `session_write_kbytes` how much since it
+was mounted. Both are plain reads. Read on 31 December 2026:
+
+| | OLED42C24LA | OLED65B8SLC |
+|---|---|---|
+| Storage chip made | January 2022 | October 2018 |
+| `/var` and the user's data | 418 GB | 76 GB |
+| `/media`, the apps | 44 GB | 64 GB |
+| The settings database (db8) | 26 GB | 9 GB |
+| Other partitions | 2.5 GB | under 0.1 GB |
+| **In all** | **491 GB** | **150 GB** |
+| A day, since the chip was made | about 270 MB | about 50 MB |
+| Wear the chip reports (`life_time`) | 0 to 10% | 0 to 10% |
+
+- The total leaves out LG's firmware updates, which are written to partitions
+  with no such counter, and the chip's own extra writes. It would start again if
+  a filesystem were made again. A factory reset has not been tried.
+- The date a filesystem was made is no use for an average: both TVs give 1 January
+  of a year, or 1970, from before the clock was set. The chip's own
+  `/sys/block/mmcblk0/device/date` is the month it was made.
+- `/sys/block/mmcblk0/stat` counts the sectors written to the whole chip, but only
+  since the TV started.
+- No figure from LG for how much the chip can take has been found.
+- Not read on webOS 2 or 3.
+
+## Temperature limits (C2, webOS 9.2.2; B8, webOS 4.4.3)
+
+No limit was found on either TV, and neither slowed down when warm.
+
+- `/sys/class/thermal` has no zones on either, so no trip points. `/proc/lg/pm`
+  has the temperature and nothing that looks like a limit for it.
+- With every core busy for 70 seconds, the C2 went from 49 to 55 °C and the B8
+  from 46 to 48 °C. The clock stayed at 1,400 MHz and 1,008 MHz, with all four
+  cores running. Longer or hotter than that has not been tried.
+- The C2 offers only one clock speed, 1,400 MHz, so it can't slow its processor
+  that way. The B8 has 600 and 1,008 MHz.
+- The C2's `fancontroller` service logs the temperature every hour. It can take
+  a threshold and a limit from a settings file, which this TV does not have. It
+  also has a message that the TV will turn off because it is too hot. What
+  temperature that takes on this model is not known. The B8 has no such service.
+- Do not read `/proc/lg/pm/ts_enable` on the B8. The read ends in a kernel error
+  ("Unable to handle kernel NULL pointer dereference"). The TV carried on.
 
 ## HTTPS from Node 8.12 on the LG CX (OLED65CX9LA, webOS 5.6.2)
 

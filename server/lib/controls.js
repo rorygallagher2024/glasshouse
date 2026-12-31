@@ -150,6 +150,8 @@ var inputBar = null;
 var appsModule = null;
 /** @type {typeof import('./lgsettings')} */
 var lgSettings = null;
+/** @type {typeof import('./btaudio') | null} */
+var btAudio = null;
 /** @type {typeof import('./saved-pictures')} */
 var savedPictures = null;
 /** @type {typeof import('./updater')} */
@@ -593,7 +595,22 @@ function saveAudioPreference(action, value, cb) {
 }
 
 /** @param {boolean} [verifyRouting] Require confirmation from the audio service when restoring an output. */
+/*
+ * Bluetooth with no device paired: a C2 (webOS 9.2.2) switched to it and back,
+ * with LG's notification, and changed the picture mode. With one paired it is
+ * the TV's to connect.
+ */
 function doControl(action, value, cb, verifyRouting) {
+  var output = action === 'soundOutput' || action === 'sound_output' ? value
+    : action === 'lgSetting' && value && value.id === 'soundOutput' ? value.value : null;
+  if (output !== 'bt_soundbar' || !btAudio || !config.allowControl) return doControlNow(action, value, cb, verifyRouting);
+  btAudio.device(function (has) {
+    if (has !== 'none') return doControlNow(action, value, cb, verifyRouting);
+    if (cb) cb({ ok: false, error: msg('srv.btaudio.nonePaired', 'No Bluetooth device is paired. Find one on the Audio tab first.') });
+  });
+}
+
+function doControlNow(action, value, cb, verifyRouting) {
   cb = cb || function () {};
   if (!config.allowControl) return cb({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') });
 
@@ -2101,6 +2118,7 @@ function init(opts) {
   if (opts.inputBar) inputBar = opts.inputBar;
   if (opts.apps) appsModule = opts.apps;
   if (opts.lgSettings) lgSettings = opts.lgSettings;
+  if (opts.btAudio) btAudio = opts.btAudio;
   if (opts.savedPictures) savedPictures = opts.savedPictures;
   if (opts.updater) updater = opts.updater;
   if (opts.updateAsk) updateAsk = opts.updateAsk;

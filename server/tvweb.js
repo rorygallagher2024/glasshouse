@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.202.0';
+var TVWEB_VERSION = '0.203.0';
 
 var http = require('http');
 var fs = require('fs');
@@ -773,7 +773,7 @@ var LIVE_STALE = {
 };
 
 lgSettings.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: clearLunaCache,
-  masterVolume: telemetry.masterVolume, stateDir: __dirname,
+  masterVolume: telemetry.masterVolume, stateDir: __dirname, webosVersion: telemetry.detectWebosVersion(),
   expectEnergySaving: function () { if (notificationState) notificationState.expectEnergySaving(); } });
 savedPictures.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: clearLunaCache, stateDir: __dirname });
 audioCapabilities.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: clearLunaCache, hdmiReceiverMap: telemetry.hdmiReceiverMap });
@@ -1436,6 +1436,7 @@ if (!CLI_MODE) remoteKeys.startRelayKeys();
 
 controls.init({
   paceVolumeStep: cecDevice.paceVolumeStep,
+  btAudio: btAudio,
   luna: luna,
   expectEnergySaving: function () { if (notificationState) notificationState.expectEnergySaving(); },
   btStandby: btStandby,

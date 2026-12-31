@@ -47,7 +47,7 @@ function audioPolling(on) {
     clearTimeout(audioArmTimer);
     return;
   }
-  audioTimer = setTimeout(() => loadAudio(true), 8000);
+  if (!document.hidden) audioTimer = setTimeout(() => loadAudio(true), 8000);
 }
 
 function showAudioError(id, title, message) {

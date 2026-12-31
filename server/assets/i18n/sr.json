@@ -2420,6 +2420,8 @@
     "text": "Poboljšanje govora",
     "from": "Speech Enhancement"
   },
+  "audio.sonos.several": {"from": "Choose a Sonos speaker", "text": "Изаберите Sonos звучник"},
+  "audio.sonos.notFound": {"from": "No Sonos soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "Sonos саундбар није пронађен. Проверите да ли је укључен и на истој мрежи или унесите његову адресу."},
   "audio.sonos.unsupported": {
     "text": "Ova adresa nije identifikovala podržani Sonos soundbar.",
     "from": "This address did not identify a supported Sonos soundbar."
@@ -13942,6 +13944,7 @@
     "text": "Nije moguće sačuvati podešavanja samog Glasshouse-a: {error}",
     "from": "Could not save Glasshouse’s own settings: {error}"
   },
+  "srv.btaudio.nonePaired": {"from": "No Bluetooth device is paired. Find one on the Audio tab first.", "text": "Nijedan Bluetooth uređaj nije uparen. Prvo ga pronađite na kartici Zvuk."},
   "srv.btaudio.alreadyPaired": {
     "text": "taj uređaj je već uparen",
     "from": "that device is paired already"
@@ -22231,6 +22234,7 @@
     "from": "Glasshouse Settings has not yet been reported working on webOS {version}. If it misbehaves, set the Settings key back to LG’s Settings.",
     "text": "Još nije potvrđeno da Glasshouse podešavanja rade na webOS {version}. Ako bude problema, vratite taster na LG podešavanja."
   },
+  "settingsbar.btAdd": {"from": "To add speakers or headphones, put them in pairing mode, then press Find devices.", "text": "Da dodate zvučnik ili slušalice, stavite ih u režim uparivanja, pa pritisnite Pronađi uređaje."},
   "settingsbar.all": {
     "text": "Sva podešavanja",
     "from": "All settings"
