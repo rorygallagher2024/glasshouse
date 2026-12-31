@@ -350,6 +350,23 @@ Checked on an OLED42C24LA, webOS 9.2.2, with the screen saver started by tvpower
 - A screen saver mounted in its place with no key handler is not ended by the pointer moving. tvpower ends it on a remote key and, on this TV, on a click; on a C3 with webOS 11.2.0 a click did not end it either.
 - The pointer device (`ClickableMouse`, `/dev/input/event8` here) sends `EV_REL` movement and `BTN_LEFT` (272), which an evdev reader such as `remotebuttons.py` sees whatever is in front.
 
+## Idle time when opening the IPTV guide (C2, webOS 9.2.2)
+
+From HDMI 2, a dashboard guide request was followed 1.31 s later by
+tvpower launching LG’s screen saver, 185 ms before the guide became visible.
+tvpower resets the timer as the app changes, but on a measured launch
+that came 1.15 s after the request. With the timer due during launch,
+surface-manager sent `notifyExpireTimer` after 431 ms and tvpower started
+the saver 23 ms later.
+
+`com.webos.service.nop/getTimerInfo` with `{"subscribe":true}` lists
+`[TIMER]ScreenSaver:180` as a repeating 180 s timer. On this firmware
+tvpower calls `com.webos.service.nop/removeNopTimer` with
+`{"timerId":"[TIMER]ScreenSaver:180","option":"reset"}`. The option matters.
+Without support for it the call could remove the timer. A reset immediately
+before launch left the timer registered. With no further input, LG started
+the saver 177.5 s after the guide launch.
+
 ## Holding the screen saver off (tvpower)
 
 tvpower starts the screen saver after a time without a button press. Live video
