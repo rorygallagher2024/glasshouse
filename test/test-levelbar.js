@@ -307,8 +307,8 @@ step('a speaker level is written to configd one at a time, only the latest waiti
   assert.strictEqual(writes[2].level, -1, 'below 0 clears it');
   assert.ok(!('muted' in writes[2]), 'mute and all');
   answers[2]({ returnValue: true });
-  levelBar.setSpeakerVolume(20, null, true);
-  assert.deepEqual([writes[3].level, writes[3].muted], [20, true], 'a muted one says so');
+  levelBar.setSpeakerVolume(20.5, null, true);
+  assert.deepEqual([writes[3].level, writes[3].muted], [20.5, true], 'a muted speaker keeps its half step');
   answers[3]({ returnValue: true });
   levelBar.setSpeakerVolume(21, null, false, true);
   assert.deepEqual([writes[4].level, writes[4].at], [21, 0], 'one for the next key is written as long ago, so it is not drawn');
@@ -345,9 +345,9 @@ step('switched on, the filter draws a speaker level written just now, keeps an o
   assert.deepEqual(shown, [], 'an old level is kept, not drawn');
   assert.strictEqual(vm.runInContext('glasshouseOsdBar.speakerLevel', sandbox), 30);
   assert.strictEqual(vm.runInContext('glasshouseOsdBar.volumeBar', sandbox), volumeBar, 'told LG\'s volume bar, whose exterior says the sound goes out over ARC');
-  sandbox.p = payload(28, Date.now());
+  sandbox.p = payload(28.5, Date.now());
   vm.runInContext('glasshouseSpeakerChanged(p);', sandbox);
-  assert.deepEqual(shown, [[28, 'lg', 'volume']], 'a level written just now is drawn as a volume');
+  assert.deepEqual(shown, [[28.5, 'lg', 'volume']], 'a level written just now is drawn as a volume');
   vm.runInContext('var value = { speakerBar: true };\n' + levelBar.filterConfig(), sandbox);
   assert.strictEqual(vm.runInContext('glasshouseOsdBar', sandbox) !== null, true, 'clearing the keys keeps the bar while a speaker level is known');
   var before = shown.length;

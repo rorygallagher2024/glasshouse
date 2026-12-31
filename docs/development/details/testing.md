@@ -557,6 +557,8 @@ The Remote browser check covers three handset shapes and the generic diagram for
 
 `test-settingsbar.js` also covers the Bluetooth page: offered under Sound output only while that is Bluetooth, nothing asked of the Bluetooth service until it opens, and an unreadable list. The browser check follows a device that connects, one that is switched off, and one found by a scan and paired.
 
+The volume dial browser check covers half steps and rounding. `test-levelbar.js` checks that the TV receives the half step even when muted.
+
 `test-levelbar.js` also checks that the Dial, Slim bar and Glass pill follow LG's WOW Orchestra flag, hide the badge when LG hides the level and use the selected look's background for the badge. It checks dial sizing at 1280, 1366 and 1920 pixels wide and the arc from empty to full. It and `test-barspinner.js` check that the level bar and loading ring use native Qt Quick items without a separate Canvas scale.
 
 `test-i18n-pick.js` checks how Home follows the TV menu language while respecting explicit choices. It also checks which language the pages pick: the browser's, except one translated only in part on a page it does not cover in full, and one chosen or asked for in the address on every page. A language with its region, such as `pt-br`, is picked whole, and only for that region.

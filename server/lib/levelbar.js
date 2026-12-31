@@ -184,7 +184,8 @@ function watch() {
 // quiet: kept for the next key, and not drawn now.
 function setSpeakerVolume(value, cb, muted, quiet) {
   cb = cb || function () {};
-  var n = Math.round(parseFloat(value));
+  var n = parseFloat(value);
+  if (n % 1 !== 0.5) n = Math.round(n);
   if (!lunaFn || !isFinite(n)) return cb({ ok: false });
   /** @type {{level: number, at: number, muted?: boolean}} */
   var next = { level: n < 0 ? -1 : Math.min(100, n), at: 0 };
@@ -357,7 +358,7 @@ function glassLook() {
     '            width: glassWidest.implicitWidth',
     '            horizontalAlignment: Text.AlignRight',
     '            font.family: bar.family',
-    '            font.pixelSize: 28 * bar.s',
+    '            font.pixelSize: (bar.digits.length > 3 ? 23 : 28) * bar.s',
     '            font.weight: Font.DemiBold',
     '            color: bar.ink',
     '            x: glass.width - glass.pad - width',
@@ -382,13 +383,13 @@ var COMPOSITOR_BAR_QML = [
   '    property real s: width > 0 ? width / 1920 : 1',
   '    // LG\'s imagePath: its 4k and qhd pictures at exactly 2 and 4/3, the 1080p ones otherwise.',
   '    property string img: "file:///usr/lib/qml/WebOSCompositor/images/" + (Math.abs(s - 2) < 0.000001 ? "4k/" : Math.abs(s - 4 / 3) < 0.000001 ? "qhd/" : "")',
-  '    property int level: 0',
+  '    property real level: 0',
   '    // lg: LG\'s own pictures; lgdrawn: the same layout drawn; h and v: the pill, low on the screen and upright at the right edge;',
   '    // dial: a ring at the right edge; slim: a thin bar low on the screen; glass: a glass pill at the top.',
   '    property string mode: "lg"',
   '    property string digits: String(level)',
   '    property var digitWidths: [51, 39, 48, 49, 50, 48, 51, 45, 51, 51]',
-  '    property var iconMargins: [18, 81, 131, 171]',
+  '    property var iconMargins: [18, 81, 131, 171, 192]',
   '    property string family: "\\"LG Smart UI\\",\\"LG Smart UI Dingbat\\""',
   '    // LG\'s volume bar and mute icon (StarfishVolume, StarfishVolumeMute), set by the filter.',
   '    property Item volumeBar: null',
@@ -397,7 +398,7 @@ var COMPOSITOR_BAR_QML = [
   '    property string kind: "brightness"',
   '    // The external speaker\'s last level pushed (-1: none) and its style. LG\'s volume bar (not its',
   '    // view, which has no such property) is exterior while the sound goes out over ARC or optical.',
-  '    property int speakerLevel: -1',
+  '    property real speakerLevel: -1',
   '    property string speakerStyle: "lg"',
   '    property bool speakerMuted: false',
   '    // The volume shown is muted: the speaker is crossed, and the fill and number are fainter.',
@@ -440,7 +441,7 @@ var COMPOSITOR_BAR_QML = [
   '        kind = which === "volume" || which === "tv" ? "volume" : "brightness";',
   '        muted = isMuted === true;',
   '        full = typeof max === "number" && max > 0 ? max : 100;',
-  '        level = Math.max(0, Math.min(full, Math.round(value)));',
+  '        level = Math.max(0, Math.min(full, which === "volume" && value % 1 === 0.5 ? value : Math.round(value)));',
   '        if (which !== "tv") tvOwns = false;',
   '        fade.stop();',
   '        opacity = 1;',
@@ -653,7 +654,7 @@ var COMPOSITOR_BAR_QML = [
   '                model: bar.digits.length',
   '                Text {',
   '                    text: bar.digits.charAt(index)',
-  '                    width: bar.digitWidths[Number(text)] * bar.s',
+  '                    width: (text === "." ? 18 : bar.digitWidths[Number(text)]) * bar.s',
   '                    horizontalAlignment: Text.AlignHCenter',
   '                    font.family: bar.family',
   '                    font.pixelSize: 85 * bar.s',
@@ -727,7 +728,7 @@ var COMPOSITOR_BAR_QML = [
   '            width: widest.implicitWidth',
   '            horizontalAlignment: pill.horizontal ? Text.AlignRight : Text.AlignHCenter',
   '            font.family: bar.family',
-  '            font.pixelSize: 36 * bar.s',
+  '            font.pixelSize: (bar.digits.length > 3 ? 29 : 36) * bar.s',
   '            font.weight: Font.Medium',
   '            color: bar.ink',
   '            x: pill.horizontal ? pill.after : (pill.width - width) / 2',
@@ -763,7 +764,7 @@ var COMPOSITOR_BAR_QML = [
   '            anchors.centerIn: parent',
   '            text: bar.digits',
   '            font.family: bar.family',
-  '            font.pixelSize: 40 * bar.s',
+  '            font.pixelSize: (bar.digits.length > 3 ? 34 : 40) * bar.s',
   '            font.weight: Font.Medium',
   '            color: bar.ink',
   '        }',
@@ -818,7 +819,7 @@ var COMPOSITOR_BAR_QML = [
   '            width: slimWidest.implicitWidth',
   '            horizontalAlignment: Text.AlignRight',
   '            font.family: bar.family',
-  '            font.pixelSize: 26 * bar.s',
+  '            font.pixelSize: (bar.digits.length > 3 ? 21 : 26) * bar.s',
   '            font.weight: Font.Medium',
   '            color: bar.ink',
   '            x: slim.pad + slim.ico + slim.gap + slim.len + slim.gap',
@@ -1012,7 +1013,7 @@ function filterShow(inputBarId) {
     'function glasshouseSpeakerApply(v) {',
     '    try {',
     '        if (!glasshouseSpeaker || v.level < 0) return glasshouseSpeakerClear();',
-    '        glasshouseSpeakerLevel = Math.min(100, Math.round(v.level));',
+    '        glasshouseSpeakerLevel = Math.min(100, v.level % 1 === 0.5 ? v.level : Math.round(v.level));',
     '        var bar = glasshouseCompositorBar();',
     '        if (!bar) return;',
     '        bar.speakerLevel = glasshouseSpeakerLevel;',
