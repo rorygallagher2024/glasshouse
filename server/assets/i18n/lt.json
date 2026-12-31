@@ -3555,6 +3555,7 @@
  "srv.backup.newer": {"from": "That backup is from a newer Glasshouse: update this TV first", "text": "Ta atsarginė kopija sukurta naujesne Glasshouse versija: pirmiausia atnaujinkite šį televizorių"},
  "srv.backup.notBackup": {"from": "That file is not a Glasshouse backup", "text": "Tas failas nėra Glasshouse atsarginė kopija"},
  "srv.backup.saveFailed": {"from": "Could not save Glasshouse’s own settings: {error}", "text": "Nepavyko išsaugoti pačios Glasshouse nustatymų: {error}"},
+ "srv.btaudio.nonePaired": {"from": "No Bluetooth device is paired. Find one on the Audio tab first.", "text": "Nėra susieto „Bluetooth“ įrenginio. Pirmiausia raskite jį skirtuke Garsas."},
  "srv.btaudio.alreadyPaired": {"from": "that device is paired already", "text": "tas įrenginys jau susietas"},
  "srv.btaudio.busy": {"from": "another Bluetooth request is still running", "text": "dar vykdoma kita Bluetooth užklausa"},
  "srv.btaudio.noAnswer": {"from": "the TV did not confirm the request; refresh to see the current state", "text": "televizorius nepatvirtino užklausos; atnaujinkite, kad pamatytumėte dabartinę būseną"},

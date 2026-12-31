@@ -2964,6 +2964,7 @@
  "audio.bt.waiting": {"text": "In attesa della TV…", "from": "Waiting for the TV…"},
  "ctl.btDevice": {"text": "Dispositivo Bluetooth", "from": "Bluetooth device"},
  "ctl.btDevice.label": {"text": "Dispositivo Bluetooth associato", "from": "Paired Bluetooth device"},
+ "srv.btaudio.nonePaired": {"from": "No Bluetooth device is paired. Find one on the Audio tab first.", "text": "Nessun dispositivo Bluetooth associato. Cercane prima uno nella scheda Audio."},
  "srv.btaudio.alreadyPaired": {"text": "quel dispositivo è già associato", "from": "that device is paired already"},
  "srv.btaudio.busy": {"text": "un’altra richiesta Bluetooth è ancora in corso", "from": "another Bluetooth request is still running"},
  "srv.btaudio.noAnswer": {"text": "la TV non ha confermato la richiesta; aggiorna per vedere lo stato attuale", "from": "the TV did not confirm the request; refresh to see the current state"},

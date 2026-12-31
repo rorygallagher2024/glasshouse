@@ -2974,6 +2974,7 @@
  "srv.audio.override.receiver": {"text": "O auxiliar instalado trata DTS e DTS-HD. O recetor tem de anunciar ambos os formatos.", "from": "The installed helper handles DTS and DTS-HD. The receiver must advertise both formats."},
  "srv.audio.override.setup": {"text": "Escolha a saída HDMI ARC, ative o eARC e selecione Pass Through antes de ativar a substituição.", "from": "Choose HDMI ARC output, enable eARC and select Pass Through before enabling the override."},
  "srv.audio.override.unverified": {"text": "O auxiliar DTS instalado não corresponde ao pacote fixado e verificado.", "from": "The installed DTS helper does not match the pinned, checked package."},
+ "srv.btaudio.nonePaired": {"from": "No Bluetooth device is paired. Find one on the Audio tab first.", "text": "Não há nenhum dispositivo Bluetooth emparelhado. Procure um primeiro no separador Áudio."},
  "srv.btaudio.alreadyPaired": {"text": "esse dispositivo já está emparelhado", "from": "that device is paired already"},
  "srv.btaudio.busy": {"text": "outro pedido Bluetooth ainda está em curso", "from": "another Bluetooth request is still running"},
  "srv.btaudio.noAnswer": {"text": "a TV não confirmou o pedido; atualize para ver o estado atual", "from": "the TV did not confirm the request; refresh to see the current state"},

@@ -194,10 +194,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var under = [];
   var kept = {};
   var touched = false;
-  // Bluetooth, chosen as the sound output. With no device connected the TV takes the request and stays on
-  // the output it had, so the row keeps the choice and offers the page to connect or add one (a C2).
+  // Bluetooth, chosen as the sound output with no device connected. The TV is left on the output it has, so
+  // the row keeps the choice and offers the page to connect or add one.
   var btWanted = '';
-  var BLUETOOTH_OUT = /^(bt_soundbar|tv_speaker_bluetooth)$/;
   // A read is out; a change made meanwhile drops its answer and asks again after.
   var reading = false;
   var readAgain = false;
@@ -297,7 +296,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         greyed: !!r.greyed
       });
       if (r.id === 'soundOutput' && btWanted) {
-        if (BLUETOOTH_OUT.test(r.value)) btWanted = '';
+        if (r.value === btWanted) btWanted = '';
         else {
           out[out.length - 1].value = btWanted;
           out.push({ id: 'bluetooth', section: 'sound', type: 'page', view: 'bluetooth', title: tr('audio.bt.title', 'Bluetooth audio'), note: tr('audio.bt.disconnected', 'Not connected'), greyed: false });
@@ -689,11 +688,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (readAgain) { refreshAfter = true; readAgain = false; }
     request('POST', '/api/settingsbar/act?bar=1', { id: id, value: value }, function (r) {
       if (!r || !r.ok) {
-        if (id === 'soundOutput') btWanted = '';
         setStatus((r && r.error) || tr('settingsbar.failed', 'Could not change setting'));
         loadState(true);
         return;
       }
+      // Another output can have been chosen since.
+      if (r.noDevice && items.some(function (it) { return it.id === id && it.value === value; })) btWanted = value;
       if (refreshAfter) loadState(true);
     });
   }
@@ -737,7 +737,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         flushPendingStep();
         dropRead();
         it.value = choice.value;
-        if (it.id === 'soundOutput') btWanted = BLUETOOTH_OUT.test(it.value) ? it.value : '';
+        if (it.id === 'soundOutput') btWanted = '';
         updateRowValue(focus);
         sendAct(it.id, it.value, CHANGES_OTHERS.indexOf(it.id) !== -1);
         return;

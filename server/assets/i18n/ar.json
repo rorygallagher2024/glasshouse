@@ -2906,6 +2906,7 @@
  "audio.bt.waiting": {"text": "بانتظار التلفاز…", "from": "Waiting for the TV…"},
  "ctl.btDevice": {"text": "جهاز البلوتوث", "from": "Bluetooth device"},
  "ctl.btDevice.label": {"text": "جهاز بلوتوث مقترن", "from": "Paired Bluetooth device"},
+ "srv.btaudio.nonePaired": {"from": "No Bluetooth device is paired. Find one on the Audio tab first.", "text": "لا يوجد جهاز بلوتوث مقترن. ابحث عن جهاز أولاً في علامة التبويب الصوت."},
  "srv.btaudio.alreadyPaired": {"text": "هذا الجهاز مقترن بالفعل", "from": "that device is paired already"},
  "srv.btaudio.busy": {"text": "لا يزال طلب بلوتوث آخر قيد التنفيذ", "from": "another Bluetooth request is still running"},
  "srv.btaudio.noAnswer": {"text": "لم يؤكد التلفاز الطلب؛ حدّث لرؤية الحالة الحالية", "from": "the TV did not confirm the request; refresh to see the current state"},

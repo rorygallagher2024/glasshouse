@@ -725,8 +725,13 @@ Read only, from `luna-send`:
   disconnected.
 - With no Bluetooth device paired, setting `soundOutput` to `bt_soundbar` is
   answered `returnValue: true`, and the setting still reads `tv_speaker` at once
-  and seconds later (C2, webOS 9.2.2). A B8 (webOS 4.4.3) takes it and stays on
-  `bt_soundbar`.
+  and seconds later (C2, webOS 9.2.2). In between, the TV showed a
+  notification and the picture mode changed. A B8 (webOS 4.4.3) takes it and
+  stays on `bt_soundbar`. Glasshouse asks `getPairedDevices` first and leaves
+  the output alone.
+- `tv_speaker_bluetooth` is left to the TV: with `bluetoothMode` on
+  `surroundMode` it is for Bluetooth surround speakers, and a C4 (webOS 9.2) took it
+  with nothing in the paired list.
 - `removePairedDevice` takes `{address}` and answers error 1011, "There is no
   device in paired list", for one that is not paired (C2).
 - `notifyDeviceSelectionMenuEntered` and `onDeviceSelectionMenu` refuse `{}`

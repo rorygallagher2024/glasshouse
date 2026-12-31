@@ -3307,6 +3307,7 @@
  "srv.backup.newer": {"from": "That backup is from a newer Glasshouse: update this TV first", "text": "Bu yedek daha yeni bir Glasshouse'a ait: önce bu TV'yi güncelleyin"},
  "srv.backup.notBackup": {"from": "That file is not a Glasshouse backup", "text": "Bu dosya bir Glasshouse yedeği değil"},
  "srv.backup.saveFailed": {"from": "Could not save Glasshouse’s own settings: {error}", "text": "Glasshouse'un kendi ayarları kaydedilemedi: {error}"},
+ "srv.btaudio.nonePaired": {"from": "No Bluetooth device is paired. Find one on the Audio tab first.", "text": "Eşlenmiş Bluetooth cihazı yok. Önce Ses sekmesinden bir cihaz bulun."},
  "srv.btaudio.alreadyPaired": {"from": "that device is paired already", "text": "bu cihaz zaten eşleştirilmiş"},
  "srv.btaudio.busy": {"from": "another Bluetooth request is still running", "text": "başka bir Bluetooth isteği hâlâ sürüyor"},
  "srv.btaudio.noAnswer": {"from": "the TV did not confirm the request; refresh to see the current state", "text": "TV isteği onaylamadı; güncel durumu görmek için yenileyin"},

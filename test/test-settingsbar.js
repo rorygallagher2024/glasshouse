@@ -318,6 +318,16 @@ settingsBar.act({ id: 'btScan' }, function (r) { res = r; });
 settingsBar.act({ id: 'btDevice', value: 'aa:bb:cc:dd:ee:01', action: 'remove' }, function (r) { res = r; });
 assert.strictEqual(res.ok, false, 'removing a device stays on the dashboard');
 assert.deepEqual(btAsked, ['pair aa:bb:cc:dd:ee:03', 'connect aa:bb:cc:dd:ee:02', 'scan undefined']);
+// Chosen with no device connected, the TV is not asked to change; with one, or where it does not say, it is.
+[['none', 0], ['paired', 0], ['connected', 1], [null, 1]].forEach(function (c) {
+  settingsBar.init({ btAudio: { list: function () {}, act: function () {}, device: function (cb) { cb(c[0]); } } });
+  lgsCalls.length = 0;
+  settingsBar.act({ id: 'soundOutput', value: 'bt_soundbar' }, function (r) { res = r; });
+  assert.deepEqual([res.ok, !!res.noDevice, lgsCalls.length], [true, !c[1], c[1]], 'Bluetooth with ' + c[0]);
+  lgsCalls.length = 0;
+  settingsBar.act({ id: 'soundOutput', value: 'tv_speaker_bluetooth' }, function (r) { res = r; });
+  assert.strictEqual(lgsCalls.length, 1, 'surround speakers are not in the paired list');
+});
 settingsBar.init({ btAudio: null });
 console.log('  ✓ the Bluetooth page');
 

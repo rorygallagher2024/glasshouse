@@ -2905,6 +2905,7 @@
  "audio.bt.waiting": {"text": "Ожидание телевизора…", "from": "Waiting for the TV…"},
  "ctl.btDevice": {"text": "Устройство Bluetooth", "from": "Bluetooth device"},
  "ctl.btDevice.label": {"text": "Сопряжённое устройство Bluetooth", "from": "Paired Bluetooth device"},
+ "srv.btaudio.nonePaired": {"from": "No Bluetooth device is paired. Find one on the Audio tab first.", "text": "Нет сопряжённых устройств Bluetooth. Сначала найдите устройство на вкладке «Аудио»."},
  "srv.btaudio.alreadyPaired": {"text": "это устройство уже сопряжено", "from": "that device is paired already"},
  "srv.btaudio.busy": {"text": "другой запрос Bluetooth ещё выполняется", "from": "another Bluetooth request is still running"},
  "srv.btaudio.noAnswer": {"text": "телевизор не подтвердил запрос; обновите, чтобы увидеть текущее состояние", "from": "the TV did not confirm the request; refresh to see the current state"},

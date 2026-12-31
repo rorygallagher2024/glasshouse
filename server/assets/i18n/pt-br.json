@@ -1702,6 +1702,7 @@
  "srv.backup.newer": {"text": "Esse backup é de um Glasshouse mais novo: atualize esta TV primeiro", "from": "That backup is from a newer Glasshouse: update this TV first"},
  "srv.backup.notBackup": {"text": "Esse arquivo não é um backup do Glasshouse", "from": "That file is not a Glasshouse backup"},
  "srv.backup.saveFailed": {"text": "Não foi possível salvar as configurações do Glasshouse: {error}", "from": "Could not save Glasshouse’s own settings: {error}"},
+ "srv.btaudio.nonePaired": {"from": "No Bluetooth device is paired. Find one on the Audio tab first.", "text": "Nenhum dispositivo Bluetooth pareado. Procure um primeiro na aba Áudio."},
  "srv.btaudio.alreadyPaired": {"text": "esse dispositivo já está pareado", "from": "that device is paired already"},
  "srv.btaudio.busy": {"text": "outra solicitação de Bluetooth ainda está em andamento", "from": "another Bluetooth request is still running"},
  "srv.btaudio.noAnswer": {"text": "a TV não confirmou a solicitação; atualize para ver o estado atual", "from": "the TV did not confirm the request; refresh to see the current state"},

@@ -13982,6 +13982,7 @@
     "text": "Nije moguće sačuvati podešavanja samog Glasshouse-a: {error}",
     "from": "Could not save Glasshouse’s own settings: {error}"
   },
+  "srv.btaudio.nonePaired": {"from": "No Bluetooth device is paired. Find one on the Audio tab first.", "text": "Nijedan Bluetooth uređaj nije uparen. Prvo ga pronađite na kartici Zvuk."},
   "srv.btaudio.alreadyPaired": {
     "text": "taj uređaj je već uparen",
     "from": "that device is paired already"

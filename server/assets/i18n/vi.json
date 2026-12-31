@@ -2726,6 +2726,7 @@
  "srv.backup.newer": {"text": "Bản sao lưu đó từ phiên bản Glasshouse mới hơn: hãy cập nhật TV này trước", "from": "That backup is from a newer Glasshouse: update this TV first"},
  "srv.backup.notBackup": {"text": "Tệp đó không phải là bản sao lưu của Glasshouse", "from": "That file is not a Glasshouse backup"},
  "srv.backup.saveFailed": {"text": "Không thể lưu cài đặt riêng của Glasshouse: {error}", "from": "Could not save Glasshouse’s own settings: {error}"},
+ "srv.btaudio.nonePaired": {"from": "No Bluetooth device is paired. Find one on the Audio tab first.", "text": "Chưa ghép đôi thiết bị Bluetooth nào. Trước tiên hãy tìm một thiết bị trong thẻ Âm thanh."},
  "srv.btaudio.alreadyPaired": {"text": "thiết bị đó đã được ghép đôi rồi", "from": "that device is paired already"},
  "srv.btaudio.busy": {"text": "một yêu cầu Bluetooth khác vẫn đang chạy", "from": "another Bluetooth request is still running"},
  "srv.btaudio.noAnswer": {"text": "TV chưa xác nhận yêu cầu; hãy làm mới để xem trạng thái hiện tại", "from": "the TV did not confirm the request; refresh to see the current state"},

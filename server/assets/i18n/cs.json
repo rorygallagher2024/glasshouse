@@ -3311,6 +3311,7 @@
  "srv.backup.newer": {"from": "That backup is from a newer Glasshouse: update this TV first", "text": "Tato záloha pochází z novější verze Glasshouse: nejprve aktualizujte tuto televizi"},
  "srv.backup.notBackup": {"from": "That file is not a Glasshouse backup", "text": "Tento soubor není záloha Glasshouse"},
  "srv.backup.saveFailed": {"from": "Could not save Glasshouse’s own settings: {error}", "text": "Vlastní nastavení Glasshouse se nepodařilo uložit: {error}"},
+ "srv.btaudio.nonePaired": {"from": "No Bluetooth device is paired. Find one on the Audio tab first.", "text": "Není spárováno žádné zařízení Bluetooth. Nejprve ho vyhledejte na kartě Zvuk."},
  "srv.btaudio.alreadyPaired": {"from": "that device is paired already", "text": "toto zařízení je už spárováno"},
  "srv.btaudio.busy": {"from": "another Bluetooth request is still running", "text": "stále běží jiný požadavek Bluetooth"},
  "srv.btaudio.noAnswer": {"from": "the TV did not confirm the request; refresh to see the current state", "text": "televize požadavek nepotvrdila; aktuální stav zobrazíte obnovením"},

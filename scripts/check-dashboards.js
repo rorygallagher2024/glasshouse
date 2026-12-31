@@ -459,7 +459,7 @@ async function visitSettingsBarBluetooth(browser, base, problems) {
   } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
 }
 
-// Bluetooth chosen as the sound output with no device connected: the TV stays on its speakers, and the panel
+// Bluetooth chosen as the sound output with no device connected: the server leaves the TV as it is, and the panel
 // keeps the choice, with the page to add one under it. A step on, or Back from the page, is as the TV has it.
 async function visitSettingsBarBluetoothNone(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
@@ -476,8 +476,9 @@ async function visitSettingsBarBluetoothNone(browser, base, problems) {
   });
   await page.route('**/api/settingsbar/act**', route => {
     const w = route.request().postDataJSON();
-    if (w.id === 'soundOutput' && (w.value !== 'bt_soundbar' || connected)) output = w.value;
-    return route.fulfill({ json: { ok: true } });
+    const noDevice = w.value === 'bt_soundbar' && !connected;
+    if (w.id === 'soundOutput' && !noDevice) output = w.value;
+    return route.fulfill({ json: noDevice ? { ok: true, noDevice } : { ok: true } });
   });
   const shows = async (what, output, row) => {
     try {
