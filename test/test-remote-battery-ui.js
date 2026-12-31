@@ -12,7 +12,7 @@ if (Number(process.versions.node.split('.')[0]) < 16) {
 var html = fs.readFileSync(path.join(__dirname, '../server/assets/ui.html'), 'utf8');
 var elements = {};
 html.replace(/\bid="([^"]+)"/g, function (_, id) {
-  elements[id] = { hidden: false, textContent: '', style: {} };
+  elements[id] = { hidden: false, textContent: '', style: {}, setAttribute: function (name, value) { this[name] = value; } };
 });
 var context = {
   q: function (id) { assert.ok(elements[id], 'markup contains ' + id); return elements[id]; },
@@ -45,6 +45,20 @@ assert.strictEqual(elements['remote-gauge-fill'].style.width, '0%');
 assert.strictEqual(elements['remote-read-row'].hidden, true);
 assert.strictEqual(elements.remoteblock.hidden, false);
 assert.strictEqual(elements['remote-pill'].textContent, 'Connected');
+
+// Each remote in the catalogue has the body the Remote tab draws it with.
+var css = fs.readFileSync(path.join(__dirname, '../server/assets/ui/ui.css'), 'utf8');
+var bodies = /const family = model && \(\{([\s\S]*?)\}\)/.exec(fs.readFileSync(path.join(__dirname, '../server/assets/ui/apps.js'), 'utf8'))[1];
+function bodyOf(model) {
+  context.renderRemoteBattery({ model: model, battery: 50 });
+  var body = elements['remote-art']['class'].replace('meter-device ', '');
+  assert.ok(html.indexOf('<g class="art-' + body + '">') !== -1 && css.indexOf('#remote-art:not(.' + body + ') .art-' + body) !== -1, 'a drawing for ' + body);
+  return body;
+}
+require('../server/lib/remotes.json').remotes.forEach(function (remote) {
+  assert.strictEqual(bodyOf('LGE ' + remote.id), new RegExp('\\b' + remote.id + ": '(\\w+)'").exec(bodies)[1], remote.id);
+});
+['Other remote', undefined, 'MR15', 'LGE MR27GA'].forEach(function (model) { assert.strictEqual(bodyOf(model), 'generic', String(model)); });
 
 context.renderRemoteBattery(null);
 assert.strictEqual(elements.remoteblock.hidden, true);

@@ -361,6 +361,8 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 .meter-unit{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0}
 #appstore-cell[hidden]+.meter-device{margin:auto}
 .meter-device{width:36%;max-width:154px;flex:none;color:var(--w80);stroke-width:1.3}
+#remoteblock .meter-unit>:first-child{flex:1;min-width:0}
+#remote-art:not(.classic) .art-classic,#remote-art:not(.pad) .art-pad,#remote-art:not(.compact) .art-compact,#remote-art:not(.generic) .art-generic{display:none}
 #metrics-overview :is(.n,.big){font-size:clamp(50px,5vw,70px)}
 #metrics-overview .big{margin-top:12px}
 #metrics-overview .meta{gap:8px;flex-wrap:wrap}
@@ -3058,23 +3060,6 @@ button.log-row:focus-visible{outline-offset:-2px}
   border:1px solid var(--w25);border-radius:var(--r-md);background:var(--bg);text-transform:none;text-align:start;letter-spacing:0}
 .rk-map-actions button:hover,.rk-map-actions .rk-open{border-color:var(--w90)}
 #rk-inspector .rk-pick{margin-top:14px;background:var(--bg)}
-/* The same drawing on the Metrics tab, at the angle of the chip and the drive. */
-#remoteblock .meter-unit>:first-child{flex:1;min-width:0}
-#remote-art{position:relative;width:180px;height:110px;flex:none;pointer-events:none}
-#remote-art .rk-handset{position:absolute;left:50%;top:50%;margin-top:-3px;transform-origin:0 0;
-  transform:matrix(.2,.107,-.2,.107,0,0) translate(-50%,-50%);
-  border:4.5px solid var(--w80);background:var(--bg);box-shadow:22px 22px 0 var(--bg),22px 22px 0 4.5px var(--w80)}
-#remote-art .rk-handset.rk-classic{border:0;background:none;box-shadow:none}
-#remote-art .rk-shell{overflow:visible;stroke-width:4}
-#remote-art .rk-shell path{stroke:var(--w80);fill:var(--bg)}
-#remote-art .rk-shell path:last-child{stroke:var(--w40);fill:none}
-#remote-art .rk-cap{border-width:3.5px;border-color:var(--w60);color:var(--w60);background:none}
-#remote-art .rk-cap svg{stroke-width:2.6}
-#remote-art :is(.rk-wheel,.rk-wheel::before,.rk-wheel i){border:3.5px solid var(--w60);box-shadow:none;background:none}
-@container(max-width:340px){
-  #remote-art{width:150px;height:92px}
-  #remote-art .rk-handset{transform:matrix(.167,.089,-.167,.089,0,0) translate(-50%,-50%)}
-}
 .rk-stack .rk-grid:not(.rk-pad){grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr))}
 .rk-stack #apps-rk-changed:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
 @container (max-width:460px){.rk-stack #apps-rk-changed:has(>:nth-child(4):last-child){grid-template-columns:minmax(0,1fr)}}
