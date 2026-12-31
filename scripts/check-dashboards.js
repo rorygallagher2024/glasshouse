@@ -10425,6 +10425,40 @@ async function visitBrightnessKeySettings(browser, base, problems) {
   }
 }
 
+async function visitRemoteArt(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 320, height: 800 } });
+  const fail = message => problems.push('Metrics remote drawing: ' + message);
+  page.on('pageerror', error => fail(error.message));
+  let id = 'MR22N', asked = 0;
+  try {
+    await page.route('**/api/stats*', async route => {
+      try {
+        const stats = await (await route.fetch()).json();
+        stats.remote = { model: 'LGE ' + id, battery: 63, connected: true };
+        await route.fulfill({ json: stats });
+      } catch (e) { /* closed */ }
+    });
+    await page.route('**/api/remotekeys', route => {
+      asked++;
+      // Another remote seen lately does not change which one is drawn.
+      return route.fulfill({ json: { ok: true, supported: true, keys: [{ key: 'netflix', title: 'Netflix', action: 'lg' }],
+        remotes: { selected: [], unknown: 0, detected: [{ id: 'MR18', current: false }, { id: id === 'other' ? null : id, current: true }] } } });
+    });
+    await page.goto(base + '/?tab=metrics');
+    for (const [next, family] of [['MR22N', 'pad'], ['MR25GA', 'compact'], ['MR19', 'classic'], ['other', 'generic']]) {
+      id = next;
+      await page.locator('#remote-art .rk-' + family).waitFor({ timeout: 15000 }).catch(() => fail('no ' + family + ' drawing for ' + next));
+    }
+    if (asked !== 4) fail('asked for the remote ' + asked + ' times for 4 remotes');
+    if (await page.locator('#remote-art :is(button, [id], [tabindex])').count()) fail('the drawing can be pressed');
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) fail('the page scrolls sideways on a phone');
+  } catch (e) {
+    fail(String(e.message).split('\n')[0]);
+  } finally {
+    await page.close();
+  }
+}
+
 async function visitRemoteFolding(browser, base, problems) {
   const page = await browser.newPage();
   const fail = message => problems.push('Remote folding: ' + message);
@@ -11850,7 +11884,7 @@ function groups(web, tv) {
     return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
   }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitUsbEject, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitUsbEject, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteArt, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
     { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitInputBarEject, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarBluetoothNone, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeBarOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },

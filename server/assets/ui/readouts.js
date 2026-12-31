@@ -371,6 +371,31 @@ function renderRemoteBattery(rem) {
   }
 }
 
+// The Remote tab's drawing, for the remote paired now, laid flat like the chip and the drive beside it.
+let remoteArtFor = null;
+async function renderRemoteArt(rem) {
+  if (q('remoteblock').hidden || activeTab !== 'metrics' || remoteArtFor === rem.model) return;
+  remoteArtFor = rem.model;
+  const art = q('remote-art');
+  let rk = null;
+  try { rk = await (await fetch(api('/api/remotekeys'), { cache: 'no-store' })).json(); } catch (e) { /* drawn without it */ }
+  if (remoteArtFor !== rem.model) return;
+  const keys = rk && rk.keys || [];
+  const {family, layout} = remoteShape({
+    model: rk && rk.remotes && (rk.remotes.detected || []).find(r => r.current && r.id),
+    cap: (key, face) => `<span class="rk-cap">${/^<svg/.test(face) ? face : ''}</span>`,
+    keys, has: key => keys.some(k => k.key === key), numbers: true
+  });
+  art.innerHTML = `<div class="rk-handset rk-${family || 'generic'}" dir="ltr">${layout}</div>`;
+  const shell = art.querySelector('.rk-shell');
+  if (shell) {
+    const edge = shell.firstElementChild.cloneNode();
+    edge.setAttribute('transform', 'translate(19 19)');
+    shell.prepend(edge);
+  }
+  art.hidden = false;
+}
+
 async function tick() {
   try {
     const r = await fetch(api('/api/stats'), { cache: 'no-store' });
@@ -546,6 +571,7 @@ async function tick() {
     }
 
     renderRemoteBattery(d.remote);
+    renderRemoteArt(d.remote);
 
     /* The badge names the format the source is sending, and the picture
        settings' family only where the TV reports no format: in standby, or

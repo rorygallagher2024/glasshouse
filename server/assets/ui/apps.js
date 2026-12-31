@@ -787,7 +787,6 @@ function rkMapClick(key) {
 function renderRemoteMap() {
   const stack = q('apps-rk-list').querySelector('.rk-stack');
   if (!stack || !stack.querySelector('.rk-box')) return;
-  const glyph = path => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
   const drawn = [];
   const cap = (key, face, cls = '') => {
     const box = key && rkMapBox(key);
@@ -803,6 +802,21 @@ function renderRemoteMap() {
   const remotes = rkData && rkData.remotes;
   const paired = remotes && (remotes.selected && remotes.selected.length ? remotes.selected : remotes.detected);
   const model = paired && paired.length === 1 && !remotes.unknown && paired[0];
+  const {family, layout} = remoteShape({
+    model, cap, keys: rkData ? rkData.keys : [], has: rkMapBox, numbers: stack.querySelector('.rk-box[data-num] button')
+  });
+  const body = (family ? '<div class="rk-model">' + esc(model.title) + '</div>' : '') +
+    `<div class="rk-handset rk-${family || 'generic'}" id="rk-handset" dir="ltr">${layout}</div>`;
+  if (!drawn.length) return;
+  stack.insertAdjacentHTML('beforebegin', `<div class="rk-diagram">${body}</div>`);
+  stack.insertAdjacentHTML('afterbegin','<div id="rk-inspector" aria-live="polite"></div>');
+  const selected = drawn.find(d => d.key === rkSelected) || drawn.find(d => d.changed) || drawn[0];
+  rkMapSelect(selected.key);
+}
+
+// A remote's body and buttons. cap(key, face) draws a button and has(key) says whether the TV has it.
+function remoteShape({model, cap, keys: known, has, numbers}) {
+  const glyph = path => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
   const family = model && ({
     MR18: 'classic', MR19: 'classic', MR20: 'classic', MR21N: 'pad', MR22N: 'pad', MR23: 'pad', MR24N: 'pad',
     MR25GA: 'compact', MR26GA: 'compact', MR26GABR: 'compact', MR26GADE: 'compact', MR26GC: 'compact'
@@ -817,7 +831,7 @@ function renderRemoteMap() {
   const back = cap('',glyph('M9 4 3 10l6 6M3 10h11q7 0 7 9'));
   const guide = () => cap('guide',glyph('M3 4h18v16H3ZM3 9h18M3 14h18M9 9v5m6 0v6'));
   const settings = () => cap('settings',glyph('M10 2h4l1 3 3 1 3 4-2 2 2 2-3 4-3 1-1 3h-4l-1-3-3-1-3-4 2-2-2-2 3-4 3-1ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0'));
-  const mic = () => cap(rkMapBox('voice') ? 'voice' : 'ai',compact ? 'AI' : glyph('M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10a7 7 0 0 0 14 0M12 17v4M9 21h6'));
+  const mic = () => cap(has('voice') ? 'voice' : 'ai',compact ? 'AI' : glyph('M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10a7 7 0 0 0 14 0M12 17v4M9 21h6'));
   const mute = cap('',glyph('M3 9h4l5-5v16l-5-5H3ZM16 10l5 5m0-5-5 5'));
   const multi = () => cap('multikey',model && (model.id === 'MR26GA' || model.id === 'MR26GADE') ? '♡' : '?');
   const wheel = '<div class="rk-wheel" aria-hidden="true"><i></i></div>';
@@ -826,7 +840,7 @@ function renderRemoteMap() {
     '<div class="rk-pair">' + middle + '</div>',
     '<div class="rk-rocker">' + cap('channelup',glyph('M6 15l6-6 6 6')) + cap('channeldown',glyph('M6 9l6 6 6-6')) + '</div>');
   const digits = () => {
-    if (compact || (!family && !stack.querySelector('.rk-box[data-num] button'))) return '';
+    if (compact || (!family && !numbers)) return '';
     const pad = [1,2,3,4,5,6,7,8,9].map(n => cap('num' + n, String(n)));
     if (family) pad.push(classic ? cap('programlist',glyph('M5 6h14M5 12h14M5 18h14')) : guide());
     pad.push(cap('num0','0'));
@@ -840,7 +854,7 @@ function renderRemoteMap() {
     const order = !compact ? [] : model.id === 'MR26GA' ? ['ivi','okko','shop','lgchannels','premier','vkvideo'] :
       ['netflix','amazon','disneyplus','stan','globoplay','lgchannels','slingtv','rakutentv','youtube'];
     const keys = [...new Set(order.concat(streaming))].concat(['googleassistant','alexa']).filter(k =>
-      rkMapBox(k) && (!family || rkData.keys.some(b => b.key === k && !b.offRemote && !b.elsewhere)));
+      has(k) && (!family || known.some(b => b.key === k && !b.offRemote && !b.elsewhere)));
     // The MR25 catalogue includes both regional alternatives for the same slot.
     if (compact && keys.includes('slingtv') && keys.includes('rakutentv')) keys.splice(keys.indexOf('rakutentv'),1);
     const short = {lgchannels:'LG<br>Channels',amazon:'Prime',googleassistant:'Google',rakutentv:'Rakuten',slingtv:'Sling'};
@@ -866,21 +880,15 @@ function renderRemoteMap() {
   } else if (family) {
     const grid = glyph('M4 4h3v3H4ZM11 4h3v3h-3ZM18 4h3v3h-3ZM4 11h3v3H4ZM11 11h3v3h-3ZM18 11h3v3h-3ZM4 18h3v3H4ZM11 18h3v3h-3ZM18 18h3v3h-3Z');
     layout = band('top',power) + digits() + rockers(mute) +
-      band('centre',rkMapBox('apps') && !rkMapBox('voice') ? cap('apps',grid) : mic()) +
+      band('centre',has('apps') && !has('voice') ? cap('apps',grid) : mic()) +
       band('lower',home,input()) + wheel + band('back',back,settings()) + colours() + services();
   } else {
     layout = pair(power,input()) + digits() + rockers(mic() + mute) + row(home,guide(),settings()) + wheel +
       row(back,cap('apps',glyph('M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z')),
-        rkMapBox('multikey') ? multi() : cap('info',glyph('M12 11v6M12 7v.5M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0'))) +
+        has('multikey') ? multi() : cap('info',glyph('M12 11v6M12 7v.5M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0'))) +
       colours() + services();
   }
-  const body = (family ? '<div class="rk-model">' + esc(model.title) + '</div>' : '') +
-    `<div class="rk-handset rk-${family || 'generic'}" id="rk-handset" dir="ltr">${layout}</div>`;
-  if (!drawn.length) return;
-  stack.insertAdjacentHTML('beforebegin', `<div class="rk-diagram">${body}</div>`);
-  stack.insertAdjacentHTML('afterbegin','<div id="rk-inspector" aria-live="polite"></div>');
-  const selected = drawn.find(d => d.key === rkSelected) || drawn.find(d => d.changed) || drawn[0];
-  rkMapSelect(selected.key);
+  return {family, layout};
 }
 
 function rkPickerTile(list, key) {

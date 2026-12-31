@@ -270,10 +270,13 @@
 
       <div class="grp-sec" id="remoteblock" hidden>
         <div class="grp"><span data-t="metrics.remote">Magic remote</span><span class="pill idle" id="remote-pill" data-t="metrics.remote.standby">Standby</span></div>
-        <div>
-          <div class="lbl" data-t="metrics.battery">Battery</div>
-          <div class="n num" style="margin-top:10px"><span id="remote-pct">&mdash;</span><em>%</em></div>
-          <div class="track" style="margin-top:16px;margin-bottom:14px;max-width:220px"><b id="remote-gauge-fill" style="width:0%"></b></div>
+        <div class="meter-unit">
+          <div>
+            <div class="lbl" data-t="metrics.battery">Battery</div>
+            <div class="n num" style="margin-top:10px"><span id="remote-pct">&mdash;</span><em>%</em></div>
+            <div class="track" style="margin-top:16px;margin-bottom:14px;max-width:220px"><b id="remote-gauge-fill" style="width:0%"></b></div>
+          </div>
+          <div id="remote-art" aria-hidden="true" hidden></div>
         </div>
         <div class="remote-meta" id="remote-meta">
           <div class="remote-meta-row" id="remote-model-row"><span class="remote-meta-lbl" data-t="metrics.remote.modelLabel">Model:</span> <span class="remote-meta-val" id="remote-model-val"></span></div>
