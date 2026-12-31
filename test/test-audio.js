@@ -1116,25 +1116,25 @@ add('DTS Enabler is reported separately without changing HDMI DTS advertisement'
   mock.files['/run/dts25/home'] = '/var/lib/webosbrew';
 }, function (code, st) {
   assert.strictEqual(code, 200);
-  assert.deepEqual(st.tv.dtsEnabler, { active: true });
+  assert.strictEqual(st.tv.dtsEnabler, true);
   assert.strictEqual(format(st, 'dts').advertised, false, 'HDMI DTS advertisement stays unchanged');
 });
 
-add('DTS Enabler disabled flag leaves dtsEnabler null', function () {
+add('DTS Enabler disabled flag is not reported', function () {
   mock.files['/var/lib/webosbrew/dts_restore'] = '';
   mock.files['/var/lib/webosbrew/dts_restore/disabled'] = '';
   mock.files['/run/dts25/home'] = '/var/lib/webosbrew';
 }, function (code, st) {
   assert.strictEqual(code, 200);
-  assert.strictEqual(st.tv.dtsEnabler, null);
+  assert.strictEqual(st.tv.dtsEnabler, false);
 });
 
-add('DTS Enabler init stub with runtime log reports active', function () {
+add('DTS Enabler init stub with its log from this start is reported', function () {
   mock.files['/var/lib/webosbrew/init.d/restore_dts'] = '#!/bin/sh\n';
   mock.files['/tmp/dts_restore.log'] = '[dts_restore] active\n';
 }, function (code, st) {
   assert.strictEqual(code, 200);
-  assert.deepEqual(st.tv.dtsEnabler, { active: true });
+  assert.strictEqual(st.tv.dtsEnabler, true);
 });
 
 // Keep task setup isolated from earlier test runs.

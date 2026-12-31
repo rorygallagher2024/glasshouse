@@ -418,6 +418,7 @@
  "audio.channels": {"text": "{count} قنوات", "from": "{count} channels"},
  "audio.decoderAbsent": {"text": "مفكك ترميز LG DTS الأساسي غير مسجل", "from": "LG DTS-core decoder not registered"},
  "audio.decoderPresent": {"text": "مفكك ترميز LG DTS موجود", "from": "LG DTS decoder present"},
+ "audio.dtsEnablerInstalled": {"from": "DTS Enabler installed", "text": "أداة DTS Enabler مثبّتة"},
  "audio.dtsAdvertised": {"text": "هذا التلفاز يعلن عن دعم DTS", "from": "This TV advertises DTS"},
  "audio.dtsNotAdvertised": {"text": "هذا التلفاز لا يعلن عن دعم DTS", "from": "This TV does not advertise DTS"},
  "audio.dtsUnknown": {"text": "حالة الإعلان عن دعم DTS غير معروفة", "from": "DTS advertisement is unknown"},

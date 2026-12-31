@@ -92,6 +92,7 @@ Find out why Dolby Atmos or DTS isn't coming through. This is on the web dashboa
     | **No audio** | Nothing is playing that the TV can see |
     | **Playing (format not reported)** | Sound is playing, but the TV doesn't name the format |
     | **Live audio status unavailable** | This TV can't say what is coming in. The sound still works. |
+    | **DTS Enabler installed** | [DTS Enabler](https://github.com/josippapez/dts_restore_plus) is on this TV. It can play DTS in the TV's own apps, even where the table says DTS isn't advertised. |
     | **HDMI audio device detected** | A soundbar is plugged in. It doesn't confirm that ARC or eARC works. |
 
 ??? note "C9: only stereo from a Blu-ray player"

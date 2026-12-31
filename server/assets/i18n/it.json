@@ -418,6 +418,7 @@
  "audio.channels": {"text": "{count} canali", "from": "{count} channels"},
  "audio.decoderAbsent": {"text": "Decoder LG DTS-core non registrato", "from": "LG DTS-core decoder not registered"},
  "audio.decoderPresent": {"text": "Decoder LG DTS presente", "from": "LG DTS decoder present"},
+ "audio.dtsEnablerInstalled": {"from": "DTS Enabler installed", "text": "DTS Enabler installato"},
  "audio.dtsAdvertised": {"text": "Questa TV dichiara il DTS", "from": "This TV advertises DTS"},
  "audio.dtsNotAdvertised": {"text": "Questa TV non dichiara il DTS", "from": "This TV does not advertise DTS"},
  "audio.dtsUnknown": {"text": "Dichiarazione DTS sconosciuta", "from": "DTS advertisement is unknown"},

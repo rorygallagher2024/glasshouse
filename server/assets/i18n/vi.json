@@ -500,6 +500,7 @@
  "audio.confirm": {"text": "Nhấn lại để bật", "from": "Press again to enable"},
  "audio.decoderAbsent": {"text": "Chưa đăng ký bộ giải mã DTS-core của LG", "from": "LG DTS-core decoder not registered"},
  "audio.decoderPresent": {"text": "Có bộ giải mã DTS của LG", "from": "LG DTS decoder present"},
+ "audio.dtsEnablerInstalled": {"from": "DTS Enabler installed", "text": "Đã cài đặt DTS Enabler"},
  "audio.deviceDetected": {"text": "Có thiết bị âm thanh HDMI", "from": "HDMI audio device detected"},
  "audio.disable": {"text": "Tắt ghi đè", "from": "Disable override"},
  "audio.dtsAdvertised": {"text": "TV này có khai báo DTS", "from": "This TV advertises DTS"},
