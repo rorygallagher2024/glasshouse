@@ -14,10 +14,11 @@
  * app, always last. Only what is shown is read from the TV, so the drawer
  * opens sooner. Holding the Settings key opens LG's Settings directly.
  *
- * Two more pages open in the same drawer, so neither costs anything until it
- * is looked at: Picture, the rest of the picture settings by group, and Game,
- * the frame rate and LG's Game Optimizer settings, which comes first while the
- * picture mode is a game one. White balance and colour management stay on the
+ * Three more pages open in the same drawer, so none costs anything until it
+ * is looked at: Picture, the rest of the picture settings by group, Bluetooth,
+ * the devices to connect while the sound goes out over it, and Game, the frame
+ * rate and LG's Game Optimizer settings, which comes first while the picture
+ * mode is a game one. White balance and colour management stay on the
  * dashboard's Picture tab.
  *
  * Strict ES5: runs on node 0.12.
@@ -49,6 +50,8 @@ var CONTROLS = {
   tv: ['morePicture', 'sleepTimer', 'screenOff', 'signalInfo']
 };
 var SECTIONS = ['picture', 'sound', 'tv'];
+// The sound outputs that play through a Bluetooth device.
+var BLUETOOTH_OUT = /^(bt_soundbar|tv_speaker_bluetooth)$/;
 // The Picture page's groups, as lib/lgsettings.js names them, in order.
 var PICTURE_GROUPS = ['mode', 'brightness', 'colour', 'clarity', 'motion', 'aspect'];
 // Colour temperature is a list under another name on TVs older than the slider.
@@ -69,6 +72,8 @@ var lunaFn = null;
 var lgSettingsModule = null;
 /** @type {typeof import('./controls') | null} */
 var controlsModule = null;
+/** @type {typeof import('./btaudio') | null} */
+var btAudioModule = null;
 /** @type {typeof import('./home') | null} */
 var homeModule = null;
 /** @type {typeof import('./game') | null} */
@@ -145,6 +150,7 @@ function init(opts) {
   relayFn = typeof opts.relay === 'function' ? opts.relay : function () { return false; };
   if (opts.lgsettings) lgSettingsModule = opts.lgsettings;
   if (opts.controls) controlsModule = opts.controls;
+  if ('btAudio' in opts) btAudioModule = opts.btAudio;
   if (opts.home) homeModule = opts.home;
   if (opts.game) gameModule = opts.game;
   if (opts.frameCounter) frameCounter = opts.frameCounter;
@@ -408,6 +414,31 @@ function gameState(cb) {
   });
 }
 
+/*
+ * The Bluetooth page: the paired devices, those a scan found, and the scan
+ * itself (lib/btaudio). The page asks again while a request or scan runs.
+ */
+function bluetoothState(cb) {
+  function done(r) {
+    var scan = r.scan || { running: false, found: [], error: '' };
+    var device = function (d, state) {
+      return { id: 'bt:' + d.address, section: 'sound', type: 'device', address: d.address, title: d.name || msg('audio.bt.unnamed', 'Unnamed device'), state: state };
+    };
+    var rows = (r.devices || []).map(function (d) { return device(d, d.state); })
+      .concat(scan.found.map(function (d) { return device(d, 'found'); }));
+    if (r.available) rows.push({ id: 'btScan', section: 'sound', type: 'scan', title: msg('audio.bt.find', 'Find devices'), running: scan.running });
+    var result = answer('bluetooth', null, rows);
+    result.context = '';
+    if (r.error || scan.error) result.error = r.error || msg('audio.bt.scanFailed', 'The TV could not search for devices: {error}', { error: scan.error });
+    cb(result);
+  }
+  if (!btAudioModule) return done({ available: false });
+  btAudioModule.list(function (r) {
+    if (!r.ok) r.available = true;
+    done(r);
+  });
+}
+
 // The frame rate drawn over the game (lib/framecounter), first among the game page's settings.
 function counterRow(counter) {
   return {
@@ -437,7 +468,7 @@ function readAhead() {
 }
 
 /*
- * What a page shows: cb(answer). view is main, picture or game, or empty for the
+ * What a page shows: cb(answer). view is main, picture, bluetooth or game, or empty for the
  * one to open on: Game in a game picture mode, where the TV has it. was is the
  * page it opened on last, which is then read first, so neither case reads both.
  */
@@ -446,6 +477,7 @@ function state(cb, view, was) {
   ahead = null;
   if (!view && early && monotonicMs() - early.at < AHEAD_MS) return early.take(cb);
   if (view === 'picture') return pageState('picture', 'picture', pictureIds(), cb);
+  if (view === 'bluetooth') return bluetoothState(cb);
   if (view === 'game') return gameState(cb);
   // A page still loaded from before an update asks with neither, and knows only this one.
   if (view === 'main' || !was) return mainState(cb);
@@ -482,7 +514,12 @@ function mainState(cb) {
     if (--waiting) return;
     var rows = [];
     ids.forEach(function (id) {
-      if (byId[id]) rows.push(entryOf(id, byId[id]));
+      if (byId[id]) {
+        rows.push(entryOf(id, byId[id]));
+        if (id === 'soundOutput' && btAudioModule && BLUETOOTH_OUT.test(String(byId[id].value))) {
+          rows.push({ id: 'bluetooth', section: 'sound', type: 'page', view: 'bluetooth', title: msg('audio.bt.title', 'Bluetooth audio') });
+        }
+      }
       else if (id === 'morePicture' && hasPicture) rows.push({ id: id, section: 'picture', type: 'page', view: 'picture', title: morePictureTitle() });
       else if (id === 'sleepTimer') rows.push({ id: id, section: 'tv', type: 'sleep', value: sleepVal, values: SLEEP_VALUES });
       else if (id === 'screenOff') rows.push({ id: id, section: 'tv', type: 'action' });
@@ -566,6 +603,14 @@ function act(body, cb) {
   }
   // The other pages' settings.
   if (pictureIds().indexOf(id) !== -1 || gameIds().indexOf(id) !== -1) return set(id);
+  if (id === 'btDevice' || id === 'btScan') {
+    if (!btAudioModule) return cb({ ok: false, error: 'unavailable' });
+    var action = id === 'btScan' ? 'scan' : body.action;
+    if (action !== 'scan' && action !== 'connect' && action !== 'disconnect' && action !== 'pair') {
+      return cb({ ok: false, error: msg('srv.settingsBar.badAction', 'action expected') });
+    }
+    return btAudioModule.act(action, body.value, function (status, r) { cb({ ok: !!r.ok, error: r.error }); });
+  }
   if (id === 'frameCounter') {
     if (!frameCounter) return cb({ ok: false, error: 'unavailable' });
     return frameCounter.set(body.value, cb);
@@ -630,6 +675,20 @@ function barText(locale) {
     'game.lowest': say.textForLocale('game.lowest', 'Lowest', locale),
     'game.noVrr': say.textForLocale('game.noVrr', 'The frame rate shows here while a game uses VRR.', locale),
     'game.nothing': say.textForLocale('game.nothing', 'Nothing is playing on an HDMI input.', locale),
+    'audio.bt.title': say.textForLocale('audio.bt.title', 'Bluetooth audio', locale),
+    'audio.bt.connected': say.textForLocale('audio.bt.connected', 'Connected', locale),
+    'audio.bt.disconnected': say.textForLocale('audio.bt.disconnected', 'Not connected', locale),
+    'audio.bt.connecting': say.textForLocale('audio.bt.connecting', 'Connecting\u2026', locale),
+    'audio.bt.disconnecting': say.textForLocale('audio.bt.disconnecting', 'Disconnecting\u2026', locale),
+    'audio.bt.pair': say.textForLocale('audio.bt.pair', 'Pair', locale),
+    'audio.bt.pairing': say.textForLocale('audio.bt.pairing', 'Pairing\u2026', locale),
+    'audio.bt.finding': say.textForLocale('audio.bt.finding', 'Searching\u2026', locale),
+    'audio.bt.searching': say.textForLocale('audio.bt.searching', 'Looking for speakers and headphones in pairing mode\u2026', locale),
+    'audio.bt.none': say.textForLocale('audio.bt.none', 'No paired Bluetooth audio devices.', locale),
+    'audio.bt.noneFound': say.textForLocale('audio.bt.noneFound', 'No new devices found. Put the speaker or headphones in pairing mode, then find devices again.', locale),
+    'audio.bt.failed': say.textForLocale('audio.bt.failed', 'The Bluetooth request did not work.', locale),
+    'audio.bt.connectFailed': say.textForLocale('audio.bt.connectFailed', 'Couldn\u2019t connect to {name}. Check it is switched on and nearby.', locale),
+    'audio.bt.pairFailed': say.textForLocale('audio.bt.pairFailed', 'Couldn\u2019t pair with {name}. Check it is still in pairing mode and nearby, then find devices again.', locale),
     'common.off': say.textForLocale('common.off', 'Off', locale)
   };
 }

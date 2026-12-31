@@ -22,6 +22,7 @@ var reads = [];
 var mode = 'cinema';
 var dimInput = 'hdmi2';
 var dimRange = 'hdr';
+var soundOut = 'external_arc';
 var dir = path.join(os.tmpdir(), 'settingsbar-' + process.pid);
 fs.mkdirSync(dir);
 
@@ -58,7 +59,7 @@ var fakeLgs = {
         { id: 'energySaving', title: 'Energy saving', type: 'choice', value: 'off',
           choices: [{ value: 'off', label: 'Off' }, { value: 'auto', label: 'Auto' }] },
         { id: 'eyeComfortMode', title: 'Reduce blue light', type: 'switch', on: false },
-        { id: 'soundOutput', title: 'Sound out', type: 'choice', value: 'external_arc',
+        { id: 'soundOutput', title: 'Sound out', type: 'choice', value: soundOut,
           choices: [{ value: 'tv_speaker', label: 'TV Speaker' }, { value: 'external_arc', label: 'HDMI ARC' }] }
       ]).filter(function (r) { return only.indexOf(r.id) !== -1; })
     });
@@ -280,6 +281,45 @@ settingsBar.init({ game: { frameRate: function () {}, live: function (app, since
 settingsBar.live(-120, function (r) { res = r; });
 assert.deepEqual(res, { ok: true, app: '', since: -120 });
 console.log('  ✓ the Picture and Game pages');
+
+// 3b. The Bluetooth page, reached from under Sound output while that is Bluetooth.
+var btAsked = [], btList = { ok: true, available: true, devices: [{ address: 'aa:bb:cc:dd:ee:01', name: 'Headphones', state: 'connected' }, { address: 'aa:bb:cc:dd:ee:02', name: '', state: 'disconnected' }],
+  scan: { running: true, found: [{ address: 'aa:bb:cc:dd:ee:03', name: 'Speaker' }], error: '' } };
+settingsBar.init({ btAudio: {
+  list: function (cb) { btAsked.push('list'); cb(btList); },
+  act: function (action, address, cb) { btAsked.push(action + ' ' + address); cb(action === 'connect' ? 409 : 202, action === 'connect' ? { ok: false, error: 'busy' } : { ok: true, devices: [] }); }
+} });
+function hasBluetooth() { settingsBar.state(function (r) { st = r; }, 'main'); return ids(st).indexOf('bluetooth') === ids(st).indexOf('soundOutput') + 1; }
+assert.strictEqual(hasBluetooth(), false, 'not with the sound out over ARC');
+soundOut = 'bt_soundbar';
+assert.strictEqual(hasBluetooth(), true, 'under Sound output');
+soundOut = 'tv_speaker_bluetooth';
+assert.strictEqual(hasBluetooth(), true, 'with the TV speaker too');
+soundOut = 'external_arc';
+assert.deepEqual(btAsked, [], 'the panel opening asks the Bluetooth service nothing');
+settingsBar.state(function (r) { st = r; }, 'bluetooth');
+assert.strictEqual(st.view, 'bluetooth');
+assert.deepEqual(st.rows.map(function (r) { return [r.id, r.type, r.title, r.state]; }), [
+  ['bt:aa:bb:cc:dd:ee:01', 'device', 'Headphones', 'connected'], ['bt:aa:bb:cc:dd:ee:02', 'device', 'Unnamed device', 'disconnected'],
+  ['bt:aa:bb:cc:dd:ee:03', 'device', 'Speaker', 'found'], ['btScan', 'scan', 'Find devices', undefined]]);
+assert.strictEqual(st.rows[3].running, true);
+btList = { ok: false, error: 'not read' };
+settingsBar.state(function (r) { st = r; }, 'bluetooth');
+assert.deepEqual([st.ok, st.error, st.rows.length], [true, 'not read', 1], 'a list that cannot be read says so');
+btList = { ok: true, available: false, devices: [] };
+settingsBar.state(function (r) { st = r; }, 'bluetooth');
+assert.deepEqual([st.rows.length, st.error], [0, undefined], 'no scan where the TV has no such service');
+btAsked = [];
+settingsBar.act({ id: 'btDevice', value: 'aa:bb:cc:dd:ee:03', action: 'pair' }, function (r) { res = r; });
+assert.strictEqual(res.ok, true);
+settingsBar.act({ id: 'btDevice', value: 'aa:bb:cc:dd:ee:02', action: 'connect' }, function (r) { res = r; });
+assert.deepEqual([res.ok, res.error], [false, 'busy']);
+settingsBar.act({ id: 'btScan' }, function (r) { res = r; });
+settingsBar.act({ id: 'btDevice', value: 'aa:bb:cc:dd:ee:01', action: 'remove' }, function (r) { res = r; });
+assert.strictEqual(res.ok, false, 'removing a device stays on the dashboard');
+assert.deepEqual(btAsked, ['pair aa:bb:cc:dd:ee:03', 'connect aa:bb:cc:dd:ee:02', 'scan undefined']);
+settingsBar.init({ btAudio: null });
+console.log('  ✓ the Bluetooth page');
 
 // 4. The owner's own choice of controls.
 assert.strictEqual(settingsBar.hasChoice(), false);
