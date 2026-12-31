@@ -274,7 +274,7 @@ looping packets, and checks that only the address asked for is taken. A name goe
 back in the next question byte for byte, asked once a round, and the number of
 speakers and the length of their names are bounded.
 It checks names and models from TXT records, including a separate answer
-without a model. `test-soundbar-ui.js` checks the Bose and Sonos speaker lists, the address
+without a model. `test-soundbar-ui.js` checks the Bose and Sonos speaker lists, connecting during a search, the address
 filled in by a choice and that polling leaves the list available.
 `test-bosesetup.js` goes through connecting on the Audio tab: no or several
 speakers, a wrong address, no Internet, a soundbar that does not answer, and
@@ -316,7 +316,7 @@ speech changes on Arc Ultra and writes to devices with a different identity.
 Reads check the soundbar's identity once a minute and a change every time.
 `test-sonosfind.js` answers the SSDP search with a household's speakers and checks
 that only soundbars on the local network whose description confirms their ID are offered, that one is paired
-at once and several are listed, and that a paired soundbar that moved is followed to its new address, also with **Reconnect**.
+at once and several are listed, and that a paired soundbar that moved is followed to its new address, also with **Reconnect**, and that one switched off is looked for less and less often until it answers.
 `test-sonosvolume.js` runs `lib/networkvolume.js`, which every make of soundbar shares, with the Sonos driver against a simulated soundbar. Rapid presses are sent one write at a time.
 When opposite steps cancel in the queue, both requests finish without another
 write. It is read once at the start, then only after a volume key the TV sent and

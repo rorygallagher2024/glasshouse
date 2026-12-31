@@ -226,6 +226,41 @@ steps.push(function (next) {
   });
 });
 
+// Switched off, it is looked for less and less often, until it answers again.
+steps.push(function (next) {
+  var bar = home['192.168.1.9'], at = [], first;
+  delete home['192.168.1.9'];
+  server({host: '192.168.1.9', id: uuid(1)});
+  function ask(times, done) {
+    if (!times) return done();
+    var before = searches, asked = Math.round((util.monotonicMs() - first) / 1000);
+    sonos.volume(config.sonos, function () {
+      setTimeout(function () {
+        if (searches > before) at.push(asked);
+        ask(times - 1, done);
+      }, 5000);
+    });
+  }
+  setTimeout(function () {
+    first = util.monotonicMs();
+    ask(220, function () {
+      assert.deepEqual(at, [0, 15, 45, 105, 225, 465, 765, 1065]);
+      home['192.168.1.9'] = bar;
+      sonos.volume(config.sonos, function () {
+        delete home['192.168.1.9'];
+        sonos.forget();
+        at = [];
+        first = util.monotonicMs();
+        ask(4, function () {
+          assert.deepEqual(at, [0, 15]);
+          home['192.168.1.9'] = bar;
+          next();
+        });
+      });
+    });
+  }, 15000);
+});
+
 var complete = false;
 function run() {
   if (steps.length) return steps.shift()(function () { setImmediate(run); });

@@ -3,12 +3,13 @@ let sonosBusy = false;
 let sonosTimer = null;
 let sonosError = '';
 let sonosSearched = false;
+let sonosFinding = null;
 
 function sonosRender() {
   const device = sonosData && sonosData.device;
   const ready = sonosData && sonosData.writable && !sonosBusy;
   q('audio-sonos-model').textContent = device ? [device.room, device.model].filter(Boolean).join(' · ') : 'Sonos';
-  q('audio-sonos-status').textContent = sonosError;
+  q('audio-sonos-status').textContent = sonosFinding ? t('audio.bt.finding', 'Searching…') : sonosError;
   q('audio-sonos-connect').disabled = !ready;
   q('audio-sonos-picker').disabled = !ready;
   soundbarConnectLabel('audio-sonos-connect', sonosData?.id);
@@ -45,8 +46,9 @@ function sonosErrorText(reason) {
 async function sonosRequest(action) {
   if (sonosBusy) return;
   sonosBusy = true;
+  if (action) sonosFinding = null;
   const before = sonosData?.host;
-  if (action?.action === 'find' || (action?.action === 'connect' && !action.host)) sonosError = t('audio.bt.finding', 'Searching…');
+  if (action?.action === 'connect' && !action.host) sonosError = t('audio.bt.finding', 'Searching…');
   sonosRender();
   try {
     const options = { cache: 'no-store' };
@@ -63,10 +65,9 @@ async function sonosRequest(action) {
     else if (result.ok && ['connect', 'forget'].includes(action?.action)) soundbarChoices('sonos', []);
     const error = result.ok ? '' : sonosErrorText(result.reason);
     if (result.ok && action?.action === 'forget') sonosSearched = false;
-    const atHost = ['connect', 'find'].includes(action?.action) && !['save', 'busy', 'disabled'].includes(result.reason);
+    const atHost = action?.action === 'connect' && !['save', 'busy', 'disabled'].includes(result.reason);
     sonosError = atHost ? '' : error;
     if (action) soundbarFieldError('audio-sonos-host', atHost ? error : '');
-    if (action?.action === 'find') sonosFound(result.list || []);
     const input = q('audio-sonos-host');
     // Its address can be a new one. One being typed stays.
     const untouched = document.activeElement !== input && (!input.value || input.value.trim() === before);
@@ -87,7 +88,33 @@ async function sonosRequest(action) {
 function sonosSearch() {
   if (sonosSearched || sonosBusy || !soundSystemShows('sonos') || !sonosData?.writable || sonosData.id) return;
   sonosSearched = true;
-  sonosRequest({ action: 'find' });
+  sonosFind();
+}
+
+// Connect works meanwhile, for an address already known, and what this finds is then left out.
+async function sonosFind() {
+  const finding = sonosFinding = {};
+  sonosError = '';
+  sonosRender();
+  let result = {};
+  let failed = '';
+  try {
+    const response = await fetch(api('/api/audio/sonos'), {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'find', id: '' })
+    });
+    result = await response.json();
+  } catch (error) {
+    failed = error.message;
+  }
+  if (sonosFinding !== finding) return;
+  sonosFinding = null;
+  sonosError = failed;
+  if (!failed && !result.ok && !q('audio-sonos-host').value.trim()) soundbarFieldError('audio-sonos-host', sonosErrorText(result.reason));
+  sonosFound(result.list || []);
+  sonosRender();
 }
 
 // The only one found is named and filled in, so Connect is all that is left. An address typed stays.
@@ -110,6 +137,7 @@ function sonosToggle(mode) {
 function sonosViewChanged() {
   clearInterval(sonosTimer);
   if (!soundSystemShows('sonos')) {
+    sonosFinding = null;
     if (q('audio-sonos-choices').hidden) sonosSearched = false;
     return;
   }

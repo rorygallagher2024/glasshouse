@@ -101,6 +101,7 @@ var IDENTITY_MS = 60000;
 var known = {};
 /** @type {function({host: string, id: string}): void} */
 var notReached = function () {};
+var reached = function () {};
 
 function resolve(target, fresh, done) {
   var hit = known[target.host];
@@ -114,6 +115,7 @@ function resolve(target, fresh, done) {
       return notReached(target);
     }
     known[target.host] = {device: device, at: Date.now()};
+    reached();
     done(null, device);
   });
 }
@@ -269,8 +271,11 @@ function setMute(config, muted, done) {
   });
 }
 
-// opts.notReached(target): a paired soundbar is not at its address.
-exports.init = function (opts) { notReached = opts.notReached; };
+// opts.notReached(target): a paired soundbar is not at its address, opts.reached(): it is.
+exports.init = function (opts) {
+  notReached = opts.notReached;
+  reached = opts.reached;
+};
 exports.validHost = validHost;
 exports.identify = identify;
 exports.status = getStatus;

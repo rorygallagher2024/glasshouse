@@ -2458,7 +2458,7 @@ function init(opts) {
   if (opts.remoteKeys) remoteKeysModule = opts.remoteKeys;
   if (opts.remoteDetect) remoteDetectModule = opts.remoteDetect;
   if (opts.soundbar) soundbar = opts.soundbar;
-  sonos.init({ notReached: followSonos });
+  sonos.init({ notReached: followSonos, reached: sonosFind.answered });
   if (opts.homeScreen) homeScreenModule = opts.homeScreen;
   if (opts.home) homeModule = opts.home;
   if (opts.news) newsModule = opts.news;

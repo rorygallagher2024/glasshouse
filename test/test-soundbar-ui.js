@@ -323,6 +323,27 @@ request({action: 'connect', host: ''}).then(function () {
       return context.sonosRequest({action: 'forget'});
     }).then(function () {
       assert.deepEqual(asked, ['find', 'connect', 'forget', 'find'], 'and again after Remove');
+      return new Promise(function (resolve) { setImmediate(resolve); });
+    }).then(function () {
+      // Connect works during the search, whose answer then changes nothing.
+      var answerSearch;
+      context.fetch = function (url, opts) {
+        if (JSON.parse(opts.body).action === 'connect') return {json: function () { return result; }};
+        return new Promise(function (resolve) { answerSearch = resolve; });
+      };
+      vm.runInContext('sonosSearched = false; sonosViewChanged()', context);
+      assert.strictEqual(element('audio-sonos-status').textContent, 'Searching…');
+      assert.strictEqual(element('audio-sonos-connect').disabled, false);
+      field.value = '192.168.1.7';
+      result = {ok: true, writable: true, host: '192.168.1.7', id: 'two', device: {room: 'Den', model: 'Sonos Arc', modes: {}}};
+      return context.sonosRequest({action: 'connect', host: field.value}).then(function () {
+        answerSearch({json: function () { return {ok: false, reason: 'notFound', writable: true, host: '', id: '', list: []}; }});
+        return new Promise(function (resolve) { setImmediate(resolve); });
+      }).then(function () {
+        assert.strictEqual(element('audio-sonos-model').textContent, 'Den · Sonos Arc');
+        assert.strictEqual(element('audio-sonos-status').textContent, '');
+        assert.strictEqual(field['aria-invalid'], 'false');
+      });
     });
   });
 }).then(function () {

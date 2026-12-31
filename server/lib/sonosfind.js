@@ -21,9 +21,10 @@ var WAIT_MS = 3000;
 // Wi-Fi drops multicast now and then, so the question is asked again.
 var ASK_AT_MS = [0, 500, 1500];
 var AGAIN_MS = 15000;
+var AGAIN_MAX_MS = 300000;
 var MAX_SPEAKERS = 32;       // the most one Sonos system holds
 
-var searchedAt = null;
+var searchedAt = null, againMs = AGAIN_MS, lookedFor = null;
 
 // The ID in an answer, or null for one that is not a Sonos speaker's.
 function parse(packet) {
@@ -120,14 +121,24 @@ function choose(host, paired, done) {
 }
 
 // A paired soundbar that does not answer: moved(device) where it is found at another
-// address. Looked for at most every AGAIN_MS, as each volume press can ask.
+// address. Every volume press and retry asks, so the next search waits AGAIN_MS, then
+// twice as long each time up to AGAIN_MAX_MS: every Sonos speaker answers each one.
 function lookAgain(paired, moved) {
   var now = util.monotonicMs();
-  if (searchedAt !== null && now - searchedAt < AGAIN_MS) return;
+  if (paired !== lookedFor) answered();
+  if (searchedAt !== null && now - searchedAt < againMs) return;
+  if (paired === lookedFor) againMs = Math.min(againMs * 2, AGAIN_MAX_MS);
+  lookedFor = paired;
   searchedAt = now;
   find(paired.id, function (device) {
     if (device && device.host !== paired.host) moved(device);
   });
 }
 
-module.exports = {parse: parse, soundbars: soundbars, find: find, choose: choose, lookAgain: lookAgain};
+// The paired soundbar answers: should it stop again, it is looked for soon.
+function answered() {
+  againMs = AGAIN_MS;
+  lookedFor = null;
+}
+
+module.exports = {parse: parse, soundbars: soundbars, find: find, choose: choose, lookAgain: lookAgain, answered: answered};
