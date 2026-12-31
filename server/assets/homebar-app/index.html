@@ -284,10 +284,10 @@ img.ico{object-fit:contain}
    * the folder is non-empty), LG's Home where that row has its tile, then
    * the inputs as its Inputs row has them, Live TV among them, unless Inputs
    * is off for the bar, and optionally the Home Assistant bar shortcut at the
-   * end.
+   * end. With Inputs first on, the inputs come before the apps.
    */
   function tilesFrom(cat) {
-    var out = [], folderApps = [], byId = {}, layout = cat.layout || {};
+    var out = [], devs = [], folderApps = [], byId = {}, layout = cat.layout || {};
     // The catalogue's text, in the TV's language (lib/home.js catalogueText).
     var words = cat.text || {};
     var hidden = layout.hidden || {}, folder = layout.folder || [];
@@ -315,10 +315,11 @@ img.ico{object-fit:contain}
       if (!d || hiddenDevs.indexOf(id) !== -1 || byId[id]) return;
       if (layout.homeBarInputs === false || d.unused && layout.hideUnused === true) return;
       var name = !d.defaultName && (d.kind === 'allinputs' && words.allInputs || d.kind === 'screenshare' && words.screenShare) || d.name;
-      out.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: name, port: d.port, input: d.input,
+      devs.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: name, port: d.port, input: d.input,
                  uniqueId: d.uniqueId, appId: d.appId || null, opens: d.opens || null, params: d.params || null, deviceId: d.deviceId || null,
                  dicon: window.glasshouseDevIcon ? window.glasshouseDevIcon(d, BASE) : '' });
     });
+    out = layout.homeBarInputsFirst === true ? devs.concat(out) : out.concat(devs);
     if (cat.haBar) {
       out.push({ kind: 'habar', id: 'com.tvweb.habar', name: 'Home Assistant', habar: true });
     }
