@@ -518,6 +518,7 @@ function stop() {
 }
 
 module.exports = {
+  isKey: isKey,
   init: init,
   start: start,
   stop: stop,

@@ -107,7 +107,11 @@ function fakeTv(opts) {
           return key;
         }), remotes: { mode: tv.selection.mode } });
       },
-      getVolumeSettings: function (cb) { cb({ ok: true, speakerBarOffered: false, speakerVolumeBar: false }); },
+      getVolumeSettings: function (cb) {
+        cb({ ok: true, speakerBarOffered: false, speakerVolumeBar: false,
+          tvVolumeBarOffered: tv.tvVolumeBar !== undefined, tvVolumeBar: !!tv.tvVolumeBar });
+      },
+      setTvVolumeBar: function (on, cb) { tv.controls.push(['tvVolumeBar', on]); tv.tvVolumeBar = on; cb({ ok: true }); },
       setRemoteSelection: function (mode, cb) {
         tv.controls.push(['remoteSelection', mode]);
         tv.selection = { mode: mode };
@@ -206,6 +210,41 @@ step('a backup holds LG\'s own switches, privacy, apps, keys and the screen save
       haBar: []
     });
     done();
+  });
+});
+
+step('the TV speakers\' volume bar is backed up and restored both on and off without a sound system', function (done) {
+  var tv = fakeTv(C2);
+  tv.use();
+  function roundTrip(on, nextValue) {
+    tv.tvVolumeBar = on;
+    backup.create(function (b) {
+      assert.strictEqual(b.settings.tvVolumeBar, on);
+      assert.ok(!('speakerVolumeBar' in b.settings));
+      tv.tvVolumeBar = !on;
+      backup.restore({ format: b.format, version: b.version, settings: { tvVolumeBar: b.settings.tvVolumeBar } }, function (r) {
+        assert.deepEqual(r.lg.applied, ['tvVolumeBar']);
+        assert.strictEqual(tv.tvVolumeBar, on);
+        nextValue();
+      });
+    });
+  }
+  roundTrip(true, function () { roundTrip(false, done); });
+});
+
+step('a TV without the speakers\' volume bar skips it, and a string cannot switch it on', function (done) {
+  var tv = fakeTv(C2);
+  tv.use();
+  var b = { format: 'glasshouse-backup', version: 1, settings: { tvVolumeBar: true } };
+  backup.restore(b, function (r) {
+    assert.deepEqual(r.lg.skipped, [{ id: 'tvVolumeBar', reason: 'absent' }]);
+    tv.tvVolumeBar = false;
+    b.settings.tvVolumeBar = 'true';
+    backup.restore(b, function (bad) {
+      assert.deepEqual(bad.lg.skipped, [{ id: 'tvVolumeBar', reason: 'value' }]);
+      assert.deepEqual(tv.controls, []);
+      done();
+    });
   });
 });
 

@@ -46,10 +46,13 @@ Five bands from bass to treble. It works only in the **Standard** sound mode, on
 
 | Setting | What it does |
 | :-- | :-- |
-| **Look** | LG's own volume bar, a **Dial**, a **Slim bar** or a **Glass pill**. Not on webOS 4. On webOS 11 it is for a sound system's volume only, with [looks of its own](#show-the-sound-systems-volume). |
+| **Look** | LG's own volume bar, a **Dial**, a **Slim bar** or a **Glass pill**. Not on webOS 4. On webOS 11 it has [looks of its own](#show-the-sound-systems-volume), shown once one of the two settings below is on. |
 | **Dimmer in HDR** | Makes Glasshouse's looks darker while HDR plays |
+| **Show the TV speakers' volume in Glasshouse's look** | Shows Glasshouse's own volume bar in place of LG's while the TV's speakers play. Only on webOS 11. |
 | **Show the sound system's volume** | Shows your soundbar's or receiver's real level |
 | **Dim the picture while muted** | Darkens the screen while the sound is muted, such as during adverts |
+
+On webOS 11, the TV speakers and the sound system share the same **Look**. See the [TV speaker setting](../screenshots/audio-tv-light.png) in the light theme, [in the dark theme](../screenshots/audio-tv-dark.png) or [on a phone](../screenshots/audio-tv-phone.png), and the [pill on screen](../screenshots/audio-tv-pill.png). Choose **Graphite**, **Blue-grey** or **Black** under **Colour** on the [Appearance tab](appearance.md).
 
 ### Show the sound system's volume
 

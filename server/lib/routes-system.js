@@ -790,6 +790,11 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
         });
       }
+      if (body && body.tvVolumeBar !== undefined) {
+        return remoteKeysModule.setTvVolumeBar(body.tvVolumeBar, function (r) {
+          send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
+        });
+      }
       if (body && body.volumeHdrDim !== undefined) {
         return remoteKeysModule.setVolumeHdrDim(body.volumeHdrDim, function (r) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));

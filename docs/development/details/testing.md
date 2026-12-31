@@ -623,6 +623,10 @@ The Remote browser check covers three handset shapes and the generic diagram for
 
 `test-settingsbar.js` also covers the Bluetooth page: offered under Sound output only while that is Bluetooth, nothing asked of the Bluetooth service until it opens, and an unreadable list. The browser check follows a device that connects, one that is switched off, and one found by a scan and paired.
 
+`test-tvvolume.js` checks which volume reports are button presses and that only the TV speakers alone are followed. `test-volumeoverlay.js` checks that LG's bar is hidden only once the window opens and returns if opening it fails or the output changes. Late replies from ARC must leave the TV speakers' display alone. `test-overlay-style.js` checks the setting and its change callback.
+
+On webOS 11, `test-routes.js` checks that `POST /api/remotekeys` passes `tvVolumeBar` to its setter only with controls enabled and reports a rejected value. `test-backup-parts.js` checks that the setting is saved and restored both on and off without a sound system, and skipped where unavailable or invalid. `test-volumeoverlay.js` checks that the TV speakers' levels carry the current Appearance colour to an open window. `visitVolumeDial` checks all three colours on the pill and both dial positions, including a return to Graphite at the same level.
+
 The volume dial browser check covers half steps and rounding. `test-levelbar.js` checks that the TV receives the half step even when muted.
 
 `test-levelbar.js` also checks that the Dial, Slim bar and Glass pill follow LG's WOW Orchestra flag, hide the badge when LG hides the level and use the selected look's background for the badge. It checks dial sizing at 1280, 1366 and 1920 pixels wide and the arc from empty to full. It and `test-barspinner.js` check that the level bar and loading ring use native Qt Quick items without a separate Canvas scale.

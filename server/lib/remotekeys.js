@@ -658,6 +658,7 @@ var lunaFn = null;
 var keySetFn = null;
 /** @type {function(boolean): void} */
 var speakerBarChangedFn = function () {}; // told when the speaker bar is switched on or off
+var tvVolumeBarChangedFn = function () {}; // told when the TV's own volume in the overlay is switched on or off
 /** @type {function(number, function(Object): void): void} */
 var speakerOverlayFn = function (level, cb) { cb({ ok: false }); }; // draws a level in the overlay (webOS 11)
 var haVoiceAvailableFn = function () { return false; };
@@ -796,6 +797,7 @@ function init(opts) {
   relayTargets = {};
   refusedBlocks = {};
   keySetFn = typeof opts.onInputBarKey === 'function' ? opts.onInputBarKey : null;
+  tvVolumeBarChangedFn = typeof opts.tvVolumeBarChanged === 'function' ? opts.tvVolumeBarChanged : function () {};
   speakerBarChangedFn = typeof opts.speakerBarChanged === 'function' ? opts.speakerBarChanged : function () {};
   speakerOverlayFn = typeof opts.speakerOverlay === 'function' ? opts.speakerOverlay : function (level, cb) { cb({ ok: false }); };
   haVoiceAvailableFn = typeof opts.haVoiceAvailable === 'function' ? opts.haVoiceAvailable : function () { return false; };
@@ -1382,12 +1384,22 @@ function speakerBarOn() {
 
 // Where webOS 11's native filters leave that bar nowhere to be drawn, the
 // bar's app draws the level in an overlay instead (lib/volumeoverlay.js).
+// The overlay itself: all the TV's own volume needs.
+function overlayOffered() {
+  return nativeFilters === true && !!barAppFn;
+}
+
 function speakerOverlayOffered() {
-  return nativeFilters === true && !!barAppFn && (cecLogFn() || soundbarPairedFn() || cecMonitorFn());
+  return overlayOffered() && (cecLogFn() || soundbarPairedFn() || cecMonitorFn());
 }
 
 function speakerOverlayOn() {
   return readStoredSpeakerBar() && speakerOverlayOffered();
+}
+
+// Whether the TV's own volume is drawn in the overlay (lib/tvvolume.js).
+function tvVolumeBarOn() {
+  return readStoredVolume().tvBar && overlayOffered();
 }
 
 // On, one way or the other: what lib/speakerbar follows the receiver for.
@@ -1402,10 +1414,10 @@ function brightnessBarStyle() {
 /*
  * The TV's own volume: 'lg' (LG's bar, the default), 'dial', 'slim' or 'glass'
  * (lib/levelbar's looks in its place), kept in the file as volumeStyle unless
- * it is 'lg'; and whether they are dimmed in HDR, on unless volumeHdrDim is
+ * it is 'lg'; on webOS 11, whether the overlay draws it, tvVolumeBar in the file; and whether they are dimmed in HDR, on unless volumeHdrDim is
  * false in the file.
  */
-// The looks of the sound system's volume in the overlay (lib/volumeoverlay.js): the upright pill, or the dial in one of two places.
+// The looks of the volume in the overlay (lib/volumeoverlay.js): the upright pill, or the dial in one of two places.
 var OVERLAY_STYLES = ['vertical', 'dial', 'dial-corner'];
 
 function readStoredVolume() {
@@ -1414,10 +1426,11 @@ function readStoredVolume() {
     return {
       style: j && (j.volumeStyle === 'dial' || j.volumeStyle === 'slim' || j.volumeStyle === 'glass') ? j.volumeStyle : '',
       overlayStyle: j && OVERLAY_STYLES.indexOf(j.overlayStyle) !== -1 ? j.overlayStyle : '',
-      hdrDim: !(j && j.volumeHdrDim === false)
+      hdrDim: !(j && j.volumeHdrDim === false),
+      tvBar: !!(j && j.tvVolumeBar === true)
     };
   } catch (e) {
-    return { style: '', overlayStyle: '', hdrDim: true };
+    return { style: '', overlayStyle: '', hdrDim: true, tvBar: false };
   }
 }
 
@@ -1608,15 +1621,20 @@ function setOverlayStyle(value, cb) {
     return cb({ ok: false, error: msg('srv.remoteKeys.badOverlayStyle', 'The volume display must be vertical, dial or dial-corner') });
   }
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
-  if (!speakerOverlayOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noVolumeStyle', 'This TV cannot show it') });
+  if (!overlayOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noVolumeStyle', 'This TV cannot show it') });
   var cur = readStoredVolume();
+  cur.overlayStyle = value === 'vertical' ? '' : value;
+  saveOverlay(cur, cb);
+}
+
+// The overlay shares the file with the remote keys but needs no change to LG's key filters.
+function saveOverlay(volume, cb) {
   try {
-    writeMap(readMap(), readHome(), readStarting(), undefined, undefined, undefined, undefined,
-      { style: cur.style, overlayStyle: value === 'vertical' ? '' : value, hdrDim: cur.hdrDim });
-    cb({ ok: true });
+    writeMap(readMap(), readHome(), readStarting(), undefined, undefined, undefined, undefined, volume);
   } catch (e) {
-    cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
+    return cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
   }
+  cb({ ok: true });
 }
 
 /*
@@ -1629,7 +1647,20 @@ function setVolumeStyle(value, cb) {
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
   if (value !== 'lg' && !volumeStyleOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noVolumeStyle', 'This TV cannot show it') });
   var cur = readStoredVolume();
-  saveVolume({ style: value === 'lg' ? '' : value, overlayStyle: cur.overlayStyle, hdrDim: cur.hdrDim }, cb);
+  saveVolume({ style: value === 'lg' ? '' : value, overlayStyle: cur.overlayStyle, hdrDim: cur.hdrDim, tvBar: cur.tvBar }, cb);
+}
+
+// Whether the overlay draws the TV's own volume in place of LG's bar, on webOS 11. cb({ ok, error }).
+function setTvVolumeBar(on, cb) {
+  if (typeof on !== 'boolean') return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBar', 'On or off expected') });
+  if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
+  if (on && !overlayOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noVolumeStyle', 'This TV cannot show it') });
+  var cur = readStoredVolume();
+  cur.tvBar = on;
+  saveOverlay(cur, function (r) {
+    if (r.ok) tvVolumeBarChangedFn();
+    cb(r);
+  });
 }
 
 // Whether Glasshouse's volume looks are dimmed in HDR. cb({ ok, error }).
@@ -1637,7 +1668,7 @@ function setVolumeHdrDim(on, cb) {
   if (typeof on !== 'boolean') return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBar', 'On or off expected') });
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
   var cur = readStoredVolume();
-  saveVolume({ style: cur.style, overlayStyle: cur.overlayStyle, hdrDim: on }, cb);
+  saveVolume({ style: cur.style, overlayStyle: cur.overlayStyle, hdrDim: on, tvBar: cur.tvBar }, cb);
 }
 
 function saveVolume(volume, cb) {
@@ -1667,7 +1698,7 @@ function readRemoteSelection() {
   return { mode: 'auto' };
 }
 
-// step, style, selection, speakerBar, volume ({ style, hdrDim }) and counter are kept as they were in the file unless one is given ('' for the default step or style).
+// step, style, selection, speakerBar, volume ({ style, overlayStyle, hdrDim, tvBar }) and counter are kept as they were in the file unless one is given ('' for the default step or style).
 function writeMap(map, home, starting, step, style, selection, speakerBar, volume, counter, holds, numberPad) {
   if (numberPad === undefined) numberPad = numberPadOn();
   holds = fittingHolds(holds || readHolds(), map, nativeFilterAvailable());
@@ -1679,7 +1710,7 @@ function writeMap(map, home, starting, step, style, selection, speakerBar, volum
   if (volume === undefined) volume = readStoredVolume();
   if (counter === undefined) counter = readStoredCounter();
   if (!numberPad && !Object.keys(map).length && !Object.keys(holds).length && !home && !starting && !step && !style && selection.mode === 'auto' && !speakerBar &&
-      !volume.style && !volume.overlayStyle && volume.hdrDim && !counter) {
+      !volume.style && !volume.overlayStyle && volume.hdrDim && !volume.tvBar && !counter) {
     try { fs.unlinkSync(mapFile()); } catch (e) { if (e.code !== 'ENOENT') throw e; }
     appSwitcher.configure([]);
     return;
@@ -1696,6 +1727,7 @@ function writeMap(map, home, starting, step, style, selection, speakerBar, volum
   if (volume.style) j.volumeStyle = volume.style;
   if (volume.overlayStyle) j.overlayStyle = volume.overlayStyle;
   if (!volume.hdrDim) j.volumeHdrDim = false;
+  if (volume.tvBar) j.tvVolumeBar = true;
   if (counter) j.frameCounter = counter;
   writeJsonAtomic(mapFile(), j);
   appSwitcher.configure(idsInUse());
@@ -5081,7 +5113,10 @@ function getVolumeSettings(cb) {
       // Drawn in an overlay of its own (webOS 11) rather than in the TV's volume bar.
       speakerBarOverlay: native && speakerOverlayOffered(),
       overlayStyle: speakerOverlayStyle(),
-      overlayStyleOffered: !!keys && native && speakerOverlayOffered(),
+      overlayStyleOffered: !!keys && native && overlayOffered(),
+      // The TV's own volume in the same overlay.
+      tvVolumeBar: readStoredVolume().tvBar,
+      tvVolumeBarOffered: !!keys && native && overlayOffered(),
       // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for.
       volumeStyle: volumeStyle(),
       volumeHdrDim: readStoredVolume().hdrDim,
@@ -6053,6 +6088,8 @@ module.exports = {
   inputBarPressChanged: inputBarPressChanged,
   speakerBarOn: speakerBarOn,
   speakerOverlayOn: speakerOverlayOn,
+  tvVolumeBarOn: tvVolumeBarOn,
+  setTvVolumeBar: setTvVolumeBar,
   speakerBarWanted: speakerBarWanted,
   hasNativeFilters: hasNativeFilters,
   // Whether configd has answered which kind of key filters this TV has.

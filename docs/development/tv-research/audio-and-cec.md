@@ -906,6 +906,13 @@ Measured on 12 December 2026 on an OLED77C64LA with a Sonos Beam on eARC.
   as its parameters, was answered in 40 to 100 ms, thirty in a row while a
   volume key was held, and the bar followed the level.
 
+On an OLED55B65LA (webOS 11.2.0, firmware 43.21.88), with the TV speakers
+alone, `com.webos.service.audio/master/getVolume` reported `tv_speaker` in
+`volumeStatus.soundOutput`. The first report gave the current level. A press
+of volume down at zero still gave a report. A change of mute could come
+without a cause. With `volumeOSD` false only the Glasshouse display appeared.
+Restoring the setting brought back LG's bar.
+
 A Sonos Arc on an OLED65G33LA (webOS 11.2.0, firmware 43.21.71), 25 and 26
 December 2026, reports less:
 

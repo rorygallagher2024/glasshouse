@@ -5861,5 +5861,8 @@
  "srv.dns.verifyMismatch": {"text": "применённые настройки DNS не совпадают с запрошенными", "from": "applied DNS settings did not match what was requested"},
  "ss.video.fallback": {"text": "Запасная заставка", "from": "Fallback screen saver"},
  "ss.video.fallbackClock": {"text": "Часы (по умолчанию)", "from": "Clock (default)"},
- "ss.video.fallbackDesc": {"text": "Используется, когда другое приложение удерживает видео (например, фильм на паузе).", "from": "Used when another app holds the video (like a paused movie)."}
+ "ss.video.fallbackDesc": {"text": "Используется, когда другое приложение удерживает видео (например, фильм на паузе).", "from": "Used when another app holds the video (like a paused movie)."},
+ "apps.remoteKeys.tvVolumeBar": {"from": "Show the TV speakers' volume in Glasshouse's look", "text": "Показывать громкость динамиков телевизора в стиле Glasshouse"},
+ "apps.remoteKeys.tvVolumeBarDesc": {"from": "Replaces LG's volume bar while sound plays through the TV speakers alone.", "text": "Заменяет шкалу громкости LG, когда звук идёт только через динамики телевизора."},
+ "apps.remoteKeys.overlayStyleTvDesc": {"from": "How the volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right.", "text": "Как громкость отображается на экране: вертикальная капсула или кольцо у правого края либо кольцо в правом нижнем углу."}
 }

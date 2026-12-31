@@ -5729,5 +5729,8 @@
  "srv.dns.verifyMismatch": {"text": "les réglages DNS appliqués ne correspondent pas à la demande", "from": "applied DNS settings did not match what was requested"},
  "ss.video.fallback": {"text": "Économiseur d'écran de secours", "from": "Fallback screen saver"},
  "ss.video.fallbackClock": {"text": "Horloge (par défaut)", "from": "Clock (default)"},
- "ss.video.fallbackDesc": {"text": "Utilisé lorsqu'une autre application retient la vidéo (comme un film en pause).", "from": "Used when another app holds the video (like a paused movie)."}
+ "ss.video.fallbackDesc": {"text": "Utilisé lorsqu'une autre application retient la vidéo (comme un film en pause).", "from": "Used when another app holds the video (like a paused movie)."},
+ "apps.remoteKeys.tvVolumeBar": {"from": "Show the TV speakers' volume in Glasshouse's look", "text": "Afficher le volume des haut-parleurs du téléviseur dans le style de Glasshouse"},
+ "apps.remoteKeys.tvVolumeBarDesc": {"from": "Replaces LG's volume bar while sound plays through the TV speakers alone.", "text": "Remplace la barre de volume de LG quand le son passe uniquement par les haut-parleurs du téléviseur."},
+ "apps.remoteKeys.overlayStyleTvDesc": {"from": "How the volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right.", "text": "Comment le volume s’affiche à l’écran : une pilule verticale ou un cadran au bord droit, ou un cadran en bas à droite."}
 }

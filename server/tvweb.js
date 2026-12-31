@@ -89,6 +89,8 @@ var cecDevice = require('./lib/cecdevice');
 var speakerBar = require('./lib/speakerbar');
 var networkVolume = require('./lib/networkvolume');
 var volumeOverlay = require('./lib/volumeoverlay');
+/** @type {typeof import('./lib/tvvolume')} */
+var tvVolume = require('./lib/tvvolume');
 var inputBar = require('./lib/inputbar');
 var askQuestion = require('./lib/ask');
 var haCamera = require('./lib/hacamera');
@@ -951,6 +953,8 @@ remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativ
   settingsBarReadAhead: function () { settingsBar.readAhead(); },
   // The receiver's volume bar switched on or off on the Audio tab.
   speakerBarChanged: function () { speakerBar.refresh(); },
+  // The TV's own volume in the overlay, on webOS 11.
+  tvVolumeBarChanged: function () { tvVolume.refresh(); },
   speakerOverlay: function (level, cb) { volumeOverlay.show(level, false, cb); },
   // Home Assistant voice: offered where it can work, and the microphone kept on while a key is set to it.
   haVoiceAvailable: function () { return haVoice.available(); },
@@ -998,6 +1002,8 @@ speakerBar.init({ address: require('./lib/util').localAddress4, device: cecDevic
   // The overlay shows a key at once when the step is known: a Sonos Beam reports 0.3 to 0.5 s after it.
   learnedWaitMs: function () { return remoteKeys.speakerOverlayOn() ? 0 : undefined; } });
 speakerBar.refresh();
+tvVolume.init({ subscription: lunaTransport.Subscription, enabled: remoteKeys.tvVolumeBarOn,
+  following: volumeOverlay.followingTv, show: volumeOverlay.showTv });
 if (!CLI_MODE) {
   cecDevice.watch(cecVolume.hasLog);
   // Whether this is webOS 11 is configd's to answer, so the overlay's setting is read again once it has;
@@ -1009,6 +1015,7 @@ if (!CLI_MODE) {
     remoteKeys.hasNativeFilters(function () {
       if (!remoteKeys.nativeFiltersKnown() && ++nativeTries < 30) return setTimeout(askNative, 10000);
       speakerBar.refresh();
+      tvVolume.refresh();
     });
   })();
   setTimeout(function () { if (!volumeOverlay.isActive()) volumeOverlay.showLgBar(); }, 20000);
@@ -2598,6 +2605,7 @@ if (!CLI_MODE) {
     remoteKeys.stopNativeFilter();
     if (screensavers && screensavers.closeFallback) screensavers.closeFallback();
     speakerBar.shutdown();
+    tvVolume.stop();
     if (process.listeners('SIGTERM').length === 1) process.exit(0);
   });
   process.on('SIGINT', function () {
@@ -2608,6 +2616,7 @@ if (!CLI_MODE) {
     remoteKeys.stopNativeFilter();
     if (screensavers && screensavers.closeFallback) screensavers.closeFallback();
     speakerBar.shutdown();
+    tvVolume.stop();
     if (process.listeners('SIGINT').length === 1) process.exit(0);
   });
 

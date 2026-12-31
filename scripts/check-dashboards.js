@@ -1513,15 +1513,25 @@ async function visitVolumeDial(browser, base, problems) {
   await page.route('http://localhost:8080/**', route => route.fulfill({ json: {} }));
   try {
     await page.goto(base + '/assets/inputbar-app/index.html');
-    const show = (level, muted, style = 'dial') => page.evaluate(([level, muted, style]) => {
-      document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: { glasshouse: 'osd', what: 'volume', style, level, muted } }));
+    const show = (level, muted, style = 'dial', tone = {}) => page.evaluate(([level, muted, style, tone]) => {
+      document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: { glasshouse: 'osd', what: 'volume', style, level, muted, ...tone } }));
       const css = s => getComputedStyle(document.querySelector(s));
+      const face = css(style === 'vertical' ? '#osd' : '#osddial');
+      const surface = face.backgroundColor + ' ' + face.backgroundImage;
+      if (style === 'vertical') {
+        const rect = s => document.querySelector(s).getBoundingClientRect();
+        const bar = rect('#osd');
+        return { surface, number: document.querySelector('#onum').textContent,
+          filled: Math.round(100 * rect('#ofill').height / rect('#osd .otrack').height),
+          crossed: css('#osd .omute').display !== 'none', waves: css('#osd .owave').display !== 'none',
+          right: 1920 - bar.right, middle: bar.top + bar.height / 2 };
+      }
       const box = document.querySelector('#osddial').getBoundingClientRect();
       const fill = css('#rfill');
-      return { number: document.querySelector('#rnum').textContent, filled: fill.display === 'none' ? 0 : Math.round(100 - parseFloat(fill.strokeDashoffset) / 2.7332),
+      return { surface, number: document.querySelector('#rnum').textContent, filled: fill.display === 'none' ? 0 : Math.round(100 - parseFloat(fill.strokeDashoffset) / 2.7332),
         dim: css('#rnum').opacity + ' ' + fill.opacity, crossed: css('#osddial .rmute').display !== 'none', waves: css('#osddial .rw1').display !== 'none',
         right: 1920 - box.right, bottom: 1080 - box.bottom, middle: box.top + box.height / 2 };
-    }, [level, muted, style]);
+    }, [level, muted, style, tone]);
     const expect = (what, seen, wanted) => {
       for (const k in wanted) if (seen[k] !== wanted[k]) fail(what + ', ' + k + ' is ' + seen[k] + ', not ' + wanted[k]);
     };
@@ -1539,6 +1549,17 @@ async function visitVolumeDial(browser, base, problems) {
     expect('at 100', await show(100, false), { number: '100', filled: 100 });
     expect('at the bottom right', await show(24, false, 'dial-corner'), { ...on, right: 60, bottom: 60 });
     await shot('corner');
+    expect('pill at 0', await show(0, false, 'vertical'), { number: '0', filled: 0, crossed: false, right: 60, middle: 540 });
+    expect('pill muted', await show(24, true, 'vertical'), { number: '24', filled: 24, crossed: true, waves: false });
+    expect('pill at 100', await show(100, false, 'vertical'), { number: '100', filled: 100, crossed: false, waves: true });
+    // Appearance can change between presses without the level changing.
+    for (const style of ['vertical', 'dial', 'dial-corner']) {
+      const graphite = await show(24, false, style);
+      const blue = await show(24, false, style, { blueGrey: true });
+      if (new Set([graphite.surface, blue.surface, 'rgb(0, 0, 0) none']).size !== 3) fail(style + ' did not distinguish all three colours');
+      expect(style + ' black', await show(24, false, style, { black: true }), { surface: 'rgb(0, 0, 0) none' });
+      expect(style + ' back to graphite', await show(24, false, style), { surface: graphite.surface });
+    }
   } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
 }
 

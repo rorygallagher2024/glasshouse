@@ -70,6 +70,10 @@ LG's five-band equaliser, from deep bass at 100 Hz to treble at 10 kHz, each fro
 
 On supported TVs, Glasshouse's looks show the **WOW Orchestra** badge when LG's own bar would show it. WOW Orchestra uses the volume level LG reports. **Show the sound system's volume** follows the receiver or soundbar when it is selected as the sole output over HDMI ARC.
 
+### Show the TV speakers' volume in Glasshouse's look
+
+On webOS 11, where Glasshouse cannot draw in the TV's volume bar, this setting shows the volume in a display of Glasshouse's own while the sound goes to the TV's own speakers alone. It is off by default, and in the settings backup. **Look** is the one [below](#show-the-sound-systems-volume), shared with a sound system's volume. LG's bar and mute icon are hidden once the display is ready, and come back if the display cannot be opened, the output changes or the setting is switched off, unless the sound system's own setting takes over. A press at 0 or 100 shows the display too where the TV reports it.
+
 ### Show the sound system's volume
 
 With a receiver or soundbar on HDMI ARC or eARC, the TV's own volume bar can keep showing the level the sound system first reported. **Show the sound system's volume** shows its real level in the TV's volume bar instead, as it changes, whichever remote changes it. It takes effect only while the TV's sound goes out over ARC, and only where the sound system reports its volume to the TV. Some TVs that keep no record of those reports, such as the C1, can be [read directly](#on-a-tv-read-directly), with nothing to buy or connect. On the others, connect a [Sonos](#with-a-sonos-soundbar) or [Bose](#with-a-bose-soundbar) soundbar. Either way, the TV's volume bar must be one Glasshouse can draw in. Between its reports, the TV's own volume buttons move the level by the sound system's step, which Glasshouse learns, such as half a level on a Denon receiver.

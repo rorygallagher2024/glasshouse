@@ -400,5 +400,104 @@ step('a level is launched ahead of the calls waiting', function () {
   assert.deepEqual(urgent, [20]);
 });
 
+// The TV's own speakers (lib/tvvolume.js).
+step('the TV\'s own level is drawn with no volume key logged, and LG\'s bar hidden before the first key, once the window is up', function () {
+  start();
+  installed = true;
+  keySeen = false;
+  overlay.followingTv(true);
+  timers.shift().fn();
+  assert.strictEqual(launches()[0].params.ready, true);
+  assert.deepEqual(configWrites(), [], 'LG\'s bar kept until there is a window');
+  var page = fakePage();
+  overlay.attach(page);
+  assert.deepEqual(configWrites(), [false]);
+  assert.strictEqual(overlay.hidden(), true);
+  overlay.showTv(6, false);
+  assert.strictEqual(page.levels().pop().level, 6);
+  tone = 'blue-grey';
+  overlay.showTv(6, false);
+  assert.strictEqual(page.levels().pop().blueGrey, true);
+  tone = 'black';
+  overlay.showTv(6, false);
+  assert.strictEqual(page.levels().pop().black, true);
+  tone = 'graphite';
+  overlay.showTv(6, false);
+  var graphite = page.levels().pop();
+  assert.strictEqual(graphite.black, undefined);
+  assert.strictEqual(graphite.blueGrey, undefined);
+  overlay.show(40, false, function (r) { assert.strictEqual(r.ok, false, 'a sound system\'s level is not the speakers\''); });
+  overlay.followingTv(false);
+  assert.deepEqual(configWrites(), [false, true]);
+  assert.strictEqual(overlay.hidden(), false);
+  assert.ok(page.ended);
+});
+
+step('where the app cannot be launched the TV keeps LG\'s bar for its own level', function () {
+  start();
+  installed = true;
+  var refuse = true;
+  overlay.init({ luna: luna, lunaUrgent: function (uri, payload, cb) { cb({ returnValue: !refuse }); }, stateDir: dir,
+    installApp: function (action, cb) { cb({ ok: true, supported: true, installed: true }); },
+    setTimeout: function (fn, ms) { return { fn: fn, ms: ms }; } });
+  overlay.followingTv(true);
+  overlay.showTv(6, false, function (r) { assert.strictEqual(r.ok, false); });
+  assert.deepEqual(configWrites(), []);
+  refuse = false;
+  overlay.showTv(7, false);
+  assert.deepEqual(configWrites(), [false], 'hidden once a launch works');
+  refuse = true;
+  overlay.showTv(8, false);
+  assert.deepEqual(configWrites(), [false, true], 'and back once one does not');
+});
+
+step('a late launch failure from ARC cannot bring back LG over the TV speakers', function () {
+  start();
+  var reply;
+  overlay.init({ luna: luna, lunaUrgent: function (uri, payload, cb) { reply = cb; }, stateDir: dir,
+    setTimeout: function (fn, ms) { return { fn: fn, ms: ms }; } });
+  overlay.following(true);
+  overlay.show(20, false);
+  var arcReply = reply;
+  overlay.followingTv(true);
+  overlay.following(false);
+  overlay.showTv(5, false);
+  var tvReply = reply;
+  tvReply({ returnValue: true });
+  assert.strictEqual(overlay.hidden(), true);
+  arcReply({ returnValue: false });
+  assert.strictEqual(overlay.hidden(), true);
+});
+
+step('the sound moving to ARC has LG\'s bar back until the sound system reports, and moving to the speakers keeps the window', function () {
+  start();
+  installed = true;
+  overlay.followingTv(true);
+  var page = fakePage();
+  overlay.attach(page);
+  overlay.following(true);
+  overlay.followingTv(false);
+  assert.deepEqual(configWrites(), [false, true]);
+  assert.ok(!page.ended);
+  overlay.show(20, false);
+  assert.deepEqual(configWrites(), [false, true, false]);
+  overlay.followingTv(true);
+  overlay.following(false);
+  overlay.lost(); // A late report from the sound system.
+  assert.strictEqual(overlay.hidden(), true, 'losing ARC leaves the TV speakers in charge');
+  assert.ok(!page.ended);
+  overlay.showTv(5, false);
+  assert.strictEqual(page.levels().pop().level, 5);
+});
+
+step('the TV\'s own level changed while it is off opens nothing', function () {
+  start();
+  installed = true;
+  overlay.followingTv(true);
+  overlay.powerChanged('Active Standby');
+  overlay.showTv(9, false, function (r) { assert.strictEqual(r.ok, false); });
+  assert.deepEqual(launches(), []);
+});
+
 steps.forEach(function (s) { s.fn(); console.log('  ✓ ' + s.name); });
 console.log('test-volumeoverlay.js passed');

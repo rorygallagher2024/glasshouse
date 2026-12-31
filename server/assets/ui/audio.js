@@ -178,6 +178,12 @@ function renderAudioVolume(d) {
         toggle(title, d.volumeHdrDim !== false, 'saveAudioVolume({ volumeHdrDim: this.dataset.on !== \'1\' }, this)'));
     }
   }
+  // The TV's own speakers' volume in Glasshouse's overlay, on webOS 11.
+  if (d.tvVolumeBarOffered) {
+    const title = t('apps.remoteKeys.tvVolumeBar', 'Show the TV speakers\' volume in Glasshouse\'s look');
+    rows += row(title, t('apps.remoteKeys.tvVolumeBarDesc', 'Replaces LG\'s volume bar while sound plays through the TV speakers alone.'),
+      toggle(title, !!d.tvVolumeBar, 'saveAudioVolume({ tvVolumeBar: this.dataset.on !== \'1\' }, this)'));
+  }
   // A receiver's or soundbar's volume over HDMI ARC as the TV's volume bar, where the filter's bar can draw it.
   if (d.speakerBarOffered) {
     const title = t('apps.remoteKeys.speakerBar', 'Show the sound system\'s volume');
@@ -185,16 +191,19 @@ function renderAudioVolume(d) {
       ? t('apps.remoteKeys.speakerBarOverlayDesc', 'With a receiver or soundbar on HDMI ARC, shows its volume as it changes, in a bar of Glasshouse\'s own at the right edge. The TV\'s own volume bar is hidden for as long as the sound goes out over ARC.')
       : t('apps.remoteKeys.speakerBarDesc', 'With a receiver or soundbar on HDMI ARC, shows its volume in the TV\'s volume bar as it changes. The TV\'s own bar may keep showing an old level.'),
     toggle(title, !!d.speakerVolumeBar, 'saveAudioVolume({ speakerVolumeBar: this.dataset.on !== \'1\' }, this)'));
-    if (d.overlayStyleOffered && d.speakerVolumeBar) {
-      const style = d.overlayStyle || 'vertical';
-      rows += row(t('apps.remoteKeys.volumeStyle', 'Look'),
-        t('apps.remoteKeys.overlayStyleDesc', 'How the sound system\'s volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right.'),
-        `<select id="audio-overlay-style" class="pill-sel" ${d.writable ? '' : 'disabled'} onchange="saveAudioVolume({ overlayStyle: this.value }, this)">
-          ${[['vertical', t('apps.remoteKeys.overlayStylePill', 'Pill')], ['dial', t('apps.remoteKeys.volumeStyleDial', 'Dial')],
-            ['dial-corner', t('apps.remoteKeys.overlayStyleDialCorner', 'Dial, bottom right')]]
-            .map(o => `<option value="${o[0]}"${o[0] === style ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}
-        </select>`, 'audio-overlay-style');
-    }
+  }
+  // One look for both, in the overlay of webOS 11.
+  if (d.overlayStyleOffered && (d.tvVolumeBar || (d.speakerBarOffered && d.speakerVolumeBar))) {
+    const style = d.overlayStyle || 'vertical';
+    rows += row(t('apps.remoteKeys.volumeStyle', 'Look'),
+      d.tvVolumeBar
+        ? t('apps.remoteKeys.overlayStyleTvDesc', 'How the volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right.')
+        : t('apps.remoteKeys.overlayStyleDesc', 'How the sound system\'s volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right.'),
+      `<select id="audio-overlay-style" class="pill-sel" ${d.writable ? '' : 'disabled'} onchange="saveAudioVolume({ overlayStyle: this.value }, this)">
+        ${[['vertical', t('apps.remoteKeys.overlayStylePill', 'Pill')], ['dial', t('apps.remoteKeys.volumeStyleDial', 'Dial')],
+          ['dial-corner', t('apps.remoteKeys.overlayStyleDialCorner', 'Dial, bottom right')]]
+          .map(o => `<option value="${o[0]}"${o[0] === style ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}
+      </select>`, 'audio-overlay-style');
   }
   const display = !!rows;
   // On every webOS version, also where Volume display is not.

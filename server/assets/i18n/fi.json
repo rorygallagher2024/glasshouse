@@ -5905,5 +5905,8 @@
  "srv.dns.verifyMismatch": {"text": "käyttöön otetut DNS-asetukset eivät vastanneet pyydettyjä", "from": "applied DNS settings did not match what was requested"},
  "ss.video.fallback": {"from": "Fallback screen saver", "text": "Varanäytönsäästäjä"},
  "ss.video.fallbackClock": {"from": "Clock (default)", "text": "Kello (oletus)"},
- "ss.video.fallbackDesc": {"from": "Used when another app holds the video (like a paused movie).", "text": "Käytetään, kun toinen sovellus pitää videota varattuna (esimerkiksi keskeytetty elokuva)."}
+ "ss.video.fallbackDesc": {"from": "Used when another app holds the video (like a paused movie).", "text": "Käytetään, kun toinen sovellus pitää videota varattuna (esimerkiksi keskeytetty elokuva)."},
+ "apps.remoteKeys.tvVolumeBar": {"from": "Show the TV speakers' volume in Glasshouse's look", "text": "Näytä television kaiuttimien äänenvoimakkuus Glasshousen tyylillä"},
+ "apps.remoteKeys.tvVolumeBarDesc": {"from": "Replaces LG's volume bar while sound plays through the TV speakers alone.", "text": "Korvaa LG:n äänenvoimakkuuspalkin, kun ääni kuuluu vain television kaiuttimista."},
+ "apps.remoteKeys.overlayStyleTvDesc": {"from": "How the volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right.", "text": "Miten äänenvoimakkuus näytetään ruudulla: pystypilleri tai kehä oikeassa reunassa tai kehä oikeassa alakulmassa."}
 }

@@ -5892,5 +5892,8 @@
  "srv.dns.verifyMismatch": {"text": "toegepaste DNS-instellingen komen niet overeen met het verzoek", "from": "applied DNS settings did not match what was requested"},
   "ss.video.fallback": {"text": "Reserveschermbeveiliging", "from": "Fallback screen saver"},
   "ss.video.fallbackClock": {"text": "Klok (standaard)", "from": "Clock (default)"},
-  "ss.video.fallbackDesc": {"text": "Wordt gebruikt wanneer een andere app de video vasthoudt (zoals een gepauzeerde film).", "from": "Used when another app holds the video (like a paused movie)."}
+  "ss.video.fallbackDesc": {"text": "Wordt gebruikt wanneer een andere app de video vasthoudt (zoals een gepauzeerde film).", "from": "Used when another app holds the video (like a paused movie)."},
+ "apps.remoteKeys.tvVolumeBar": {"from": "Show the TV speakers' volume in Glasshouse's look", "text": "Volume van de tv-luidsprekers weergeven in de stijl van Glasshouse"},
+ "apps.remoteKeys.tvVolumeBarDesc": {"from": "Replaces LG's volume bar while sound plays through the TV speakers alone.", "text": "Vervangt de volumebalk van LG als het geluid alleen via de tv-luidsprekers wordt afgespeeld."},
+ "apps.remoteKeys.overlayStyleTvDesc": {"from": "How the volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right.", "text": "Hoe het volume op het scherm wordt getoond: een verticale pil of een draaiknop aan de rechterrand, of een draaiknop rechtsonder."}
 }
