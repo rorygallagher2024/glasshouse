@@ -132,6 +132,50 @@
       "notes": "Reported by the TV under the same name as the Russian and Brazilian MR26GA remotes; country de selects this profile."
     },
     {
+      "id": "MR26GACZ",
+      "title": "Magic Remote MR26GA (Czechia)",
+      "names": [
+        "LGE MR26GA"
+      ],
+      "countries": [
+        "cz"
+      ],
+      "nameEvidence": "measured",
+      "year": null,
+      "numberKeys": false,
+      "complete": true,
+      "keys": {
+        "netflix": "measured",
+        "amazon": "measured",
+        "disneyplus": "measured",
+        "rakutentv": "measured",
+        "lgchannels": "measured",
+        "youtube": "measured",
+        "channelup": "measured",
+        "channeldown": "measured",
+        "guide": "measured",
+        "voice": "measured",
+        "homehub": "measured",
+        "multikey": "measured",
+        "screenremote": "measured",
+        "ai": "documented",
+        "multikeyhold": "measured"
+      },
+      "labels": {
+        "voice": "AI",
+        "multikey": "♥ button",
+        "multikeyhold": "♥ button, held"
+      },
+      "sources": [
+        "On an OLED55B65LA in Czechia, webOS 11.2.0, firmware 43.21.88, the paired name was LGE MR26GA and the LG services country was CZ. The owner's photo shows a heart and three rows of shortcuts, with no number pad or colour buttons.",
+        "On 31 December 2026 the owner pressed the buttons in turn. The TV's Magic Remote input device reported the following Linux evdev codes. Names in parentheses came from lginput2 for LGE MR26GA.",
+        "Netflix 1037 (KEY_NETFLIX), Prime Video 1038 (KEY_AMAZON), Disney+ 1042 (KEY_DISNEY), Rakuten TV 1044 (KEY_RAKUTEN), LG Channels 1043 (KEY_LGCHANNELS) and YouTube 1137 (KEY_YOUTUBE).",
+        "Heart 1124 (KEY_MULTIKEY) for both a tap and a 3.98 s hold. The owner saw the heart setup menu. Guide 362 (KEY_GUIDE) for a tap and a 2.05 s hold. No separate List code appeared.",
+        "Home Hub 1023 (KEY_HOMEDASHBOARD), 123 994 (KEY_SCREEN_REMOTE), channel up 402 and down 403. AI sent 428 (KEY_VOICE). The separate ai entry describes the webOS 11 native mapping documented for the MR26GA. That mapping was not exercised here."
+      ],
+      "notes": "The bottom two rows are Disney+ and Rakuten TV, then LG Channels and YouTube. Both a tap and a hold of the heart opened LG's setup prompt."
+    },
+    {
       "id": "MR26GC",
       "title": "Magic Remote MR26GC",
       "names": [

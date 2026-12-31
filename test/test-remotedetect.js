@@ -211,6 +211,8 @@ steps([
   function (next) {
     var found = { remotes: [{ name: 'LGE MR26GA', current: true, lastSeen: clock }] };
     assert.deepEqual(detect.autoSelected(found, clock), [null], 'no country yet: not known');
+    fs.writeFileSync(COUNTRY, 'CZ\n');
+    assert.strictEqual(detect.autoSelected(found, clock)[0].id, 'MR26GACZ');
     fs.writeFileSync(COUNTRY, 'BR\n');
     assert.strictEqual(detect.autoSelected(found, clock)[0].id, 'MR26GABR');
     fs.writeFileSync(COUNTRY, 'ru\n');
