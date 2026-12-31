@@ -6838,6 +6838,20 @@ step('black is always solid, and keeps the transparency chosen for the other col
   });
 });
 
+step('changing transparency updates LG notices when styled', function (done) {
+  var changes = 0;
+  start({ styleNotices: true }, { onSurfaceTone: function () { changes++; } });
+  home.setLayout({ inputBarTransparent: true }, function () {
+    assert.strictEqual(changes, 1);
+    assert.strictEqual(home.transparentBars(), true);
+    home.setLayout({ inputBarTransparent: false }, function () {
+      assert.strictEqual(changes, 2);
+      assert.strictEqual(home.transparentBars(), false);
+      done();
+    });
+  });
+});
+
 step('tile highlight accepts #rrggbb only, stays independent of colours presets, and resets to null', function (done) {
   start(null);
   home.status(function (st) {

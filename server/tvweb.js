@@ -871,6 +871,7 @@ remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativ
   readPicture: telemetry.getPictureEngineInfo,
   // The Appearance tab's colour, for the volume and Brightness displays.
   surfaceTone: function () { return glasshouseHome ? glasshouseHome.surfaceTone() : 'graphite'; },
+  transparentBars: function () { return !!glasshouseHome && glasshouseHome.transparentBars(); },
   notices: function () { return !!glasshouseHome && glasshouseHome.styleNotices(); },
   port: CONFIG.port,
   // webOS 2: the Magic Remote's buttons, held back by the program its Home button goes through.

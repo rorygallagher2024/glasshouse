@@ -2223,18 +2223,20 @@ step(function (next) {
 // LG's notices in the bars' look: the filter goes in with no key set, and is told the colour.
 step(function (next) {
   freshTv();
-  var on = true, tone = 'black';
+  var on = true, tone = 'black', transparent = false;
   var ours = function () { return tv.chain.some(function (e) { return e && e.handler === rk.HANDLER; }); };
-  rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, notices: function () { return on; }, surfaceTone: function () { return tone; } });
+  rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, notices: function () { return on; }, surfaceTone: function () { return tone; }, transparentBars: function () { return transparent; } });
   rk.noticesChanged();
   setTimeout(guard(function () {
     assert.ok(ours(), 'the filter goes in with no key set');
     assert.strictEqual(tv.keys.notices, true);
     assert.strictEqual(tv.keys.black, true, 'in the colour chosen');
     tone = 'blue-grey';
+    transparent = true;
     rk.surfaceToneChanged();
     setTimeout(guard(function () {
       assert.strictEqual(tv.keys.blueGrey, true, 'and another as it is chosen');
+      assert.strictEqual(tv.keys.noticesTransparent, true, 'transparency reaches the filter');
       on = false;
       rk.noticesChanged();
       setTimeout(guard(function () {

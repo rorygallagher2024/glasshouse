@@ -724,6 +724,7 @@ var starfishVolume = STARFISH_VOLUME;
 var starfishVolumeFound = null;
 var readPictureFn = null;   // lib/telemetry's getPictureEngineInfo, for HDR
 var surfaceToneFn = function () { return 'graphite'; }; // the Appearance tab's colour
+var transparentBarsFn = function () { return false; };
 var noticesFn = function () { return false; }; // whether LG's notices take the bars' look
 var switcherFound = null; // whether the TV has INPUT_SWITCHER, once answered
 var SubscriptionCtor = null; // luna.Subscription, to follow LG's settings
@@ -808,6 +809,7 @@ function init(opts) {
   starfishVolumeFound = null;
   readPictureFn = typeof opts.readPicture === 'function' ? opts.readPicture : null;
   surfaceToneFn = typeof opts.surfaceTone === 'function' ? opts.surfaceTone : function () { return 'graphite'; };
+  transparentBarsFn = typeof opts.transparentBars === 'function' ? opts.transparentBars : function () { return false; };
   noticesFn = typeof opts.notices === 'function' ? opts.notices : function () { return false; };
   barAppFn = typeof opts.inputBarApp === 'function' ? opts.inputBarApp : null;
   barAllowedFn = typeof opts.inputBarAllowed === 'function' ? opts.inputBarAllowed : function () { return false; };
@@ -2589,7 +2591,10 @@ function writeKeys(map, cb, home, starting) {
   if (barStyle === 'horizontal' || barStyle === 'vertical') value.osdStyle = barStyle;
   if (speakerBarOn()) value.speakerBar = true;
   if (volumeDisplayOn()) value.volumeStyle = volumeStyle();
-  if (noticesFn()) value.notices = true;
+  if (noticesFn()) {
+    value.notices = true;
+    if (transparentBarsFn()) value.noticesTransparent = true;
+  }
   if (!readStoredVolume().hdrDim) value.volumeHdrDim = false;
   addTone(value);
   if (inputBarPressClosesFn()) value.inputBarPressCloses = true;
