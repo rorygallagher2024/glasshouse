@@ -1591,7 +1591,7 @@ function setSpeakerVolumeBar(on, cb) {
 
 function setSpeakerVolumeEntity(entity, cb) {
   if (typeof entity !== 'string') {
-    return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerVolumeEntity', 'A Home Assistant media player entity ID is required') });
+    return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerVolumeEntity', 'Use a media_player entity ID, such as media_player.denon') });
   }
   entity = entity.trim();
   if (entity && !/^media_player\.[a-z0-9_]+$/.test(entity)) {
