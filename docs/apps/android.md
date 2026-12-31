@@ -1,6 +1,6 @@
 # Glasshouse for Android
 
-Control your TVs from an Android phone or tablet. It needs Android 10 or later.
+Control your TVs from an Android phone or tablet. It needs Android 7 or later.
 
 [Get it on Google Play](https://play.google.com/store/apps/details?id=org.glasshouse.android){ .md-button .md-button--primary }
 
