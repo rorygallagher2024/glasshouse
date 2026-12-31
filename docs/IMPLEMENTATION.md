@@ -2194,7 +2194,11 @@ and a count from before Glasshouse started without a time. The driver's
 `GET /api/usb` (`server/lib/usbpower.js`) is the USB part of the same view: each
 socket with its power, whether USB power is for it (`chosen`), whether the TV
 is using it and its devices, and any device that is in none of them. It is
-read from `/sys/bus/usb/devices` at each request, without serial numbers.
+read from `/sys/bus/usb/devices` at each request, without serial numbers. With a
+drive in, `drives` adds those the TV's storage service lists, each with the TV's
+name for it and a hash of its id, which can hold a serial number. They are not
+matched to the sockets, as nothing seen in both lists is sure to be the same.
+`POST /api/usb/eject` with that `id` ejects one, as the Input bar's **Eject** does.
 
 ---
 

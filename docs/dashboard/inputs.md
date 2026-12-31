@@ -66,6 +66,10 @@ For each HDMI device you can see:
 
 USB shows the devices the TV recognises, their speed and how much current they can draw. On supported TVs, **USB power** opens [System → Power](advanced.md#usb-power) to choose which sockets switch off. A light or charger on USB doesn't appear, as it only takes power.
 
+Each USB drive is listed under the sockets with an **Eject** button. Unplug the drive once it says **Safe to remove**.
+
+![A USB drive called Holiday photos under the sockets, with its Eject button](../screenshots/inputs-usb-eject.png)
+
 ## No Signal screen
 
 Open **Inputs → No Signal screen** and choose a card. **In use** marks the screen shown when the input loses its signal.

@@ -3975,14 +3975,26 @@ function fromList(read, find, cb) {
   }, true);
 }
 
+// A USB drive's id for the dashboard: LG's own can hold the drive's serial number.
+function driveKey(d) { return crypto.createHash('sha1').update(String(d.deviceId)).digest('hex').slice(0, 12); }
+
+// The USB drives the TV can eject, for Inputs > Connections: cb([{ id, name }]).
+function usbDrives(cb) {
+  devices(function (devs) {
+    cb((devs || []).filter(function (d) { return d && d.kind === 'usb' && d.deviceId; })
+      .map(function (d) { return { id: driveKey(d), name: d.name }; }));
+  });
+}
+
 /*
  * Ejects a USB drive in the device list, as LG's Home Hub does
  * (attachedstoragemanager/ejectDevice, read in its script on a C2, webOS
- * 9.2.2). Asked by the Input bar, whose page may not call that service.
+ * 9.2.2). Asked by the Input bar, whose page may not call that service, with
+ * the list's id, and by the dashboard with usbDrives's.
  */
 function ejectDrive(id, cb) {
   fromList(devices, function (devs) {
-    return (devs || []).filter(function (d) { return d && d.kind === 'usb' && d.id === id && d.deviceId; })[0] || null;
+    return (devs || []).filter(function (d) { return d && d.kind === 'usb' && d.deviceId && (d.id === id || driveKey(d) === id); })[0] || null;
   }, function (drive) {
     if (!drive) return cb({ ok: false, error: 'no such drive' });
     luna('com.webos.service.attachedstoragemanager/ejectDevice', { deviceId: drive.deviceId }, function (r) {
@@ -3990,7 +4002,7 @@ function ejectDrive(id, cb) {
       if (!ok) console.error('home: could not eject a drive: ' + (r && r.errorText || 'no answer'));
       // Off the kept list at once, so the next opening does not offer it again.
       else if (listCache.dev && isArray(listCache.dev.value)) {
-        listCache.dev.value = listCache.dev.value.filter(function (d) { return d.id !== id; });
+        listCache.dev.value = listCache.dev.value.filter(function (d) { return d.id !== drive.id; });
         saveList('dev', listCache.dev.value);
       }
       cb({ ok: ok });
@@ -7421,6 +7433,7 @@ module.exports = {
   weather: weather,
   open: open,
   ejectDrive: ejectDrive,
+  usbDrives: usbDrives,
   setLayout: function (body, cb) { change(function (done) { setLayout(body, done); }, cb); },
   // Kept while Glasshouse Bar is the launcher, though it does nothing then.
   opensBarFirst: function () { return readConfig().homeOpensBar === true; },
