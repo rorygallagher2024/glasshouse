@@ -37,7 +37,7 @@ Each tile shows its name, subtitle (such as HDMI port or source type), and an au
 
 * **Live TV** tuner (when broadcast or cable channels are tuned).
 * **HDMI ports & SIMPLINK (CEC) devices**, including devices connected through an AV receiver or soundbar, waking and routing them on selection.
-* **USB storage** attached to the TV, and **Media Servers** discovered over DLNA/UPnP when **Show media servers** is switched on under [Your inputs](#your-inputs).
+* **USB storage** attached to the TV, and **Media Servers** discovered over DLNA/UPnP when **Show media servers** is switched on under [Your inputs](#your-inputs). Each USB drive has an **Eject** tile after it. Moving onto the tile does nothing; **OK** or a click asks the TV's storage service to eject the drive, as LG's own list does, and the tile then says **Safe to remove** or **Could not eject**.
 * **AV** and **Component**, on TVs that have those inputs, with their connection shown as for HDMI.
 * **AirPlay**, **Screen Share**, and **All Inputs** (LG's Input Hub / Home Hub), wherever the TV includes them.
 

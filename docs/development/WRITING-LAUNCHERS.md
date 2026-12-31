@@ -243,6 +243,8 @@ behind them may change.
     Home tab, which applies to a custom launcher as it does to Glasshouse Home.
     `result.wheelDirection` gives the owner's Magic Remote wheel preference,
     `horizontal` (default) or `vertical`. Use `onWheel` below to receive changes automatically.
+    `result.clockHour12` is true where the owner chose a 12-hour clock. It is
+    missing on Glasshouse 0.202.0 and earlier.
     `result.apps` is a list of `{ id, title, icon, hidden, folder }`: `icon` is
     a URL for an `<img>`, or null; `hidden` is true for apps the owner hid,
     such as LG's promotions, which a launcher should leave out; and `folder`

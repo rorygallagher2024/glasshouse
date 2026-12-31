@@ -148,7 +148,7 @@ var PARTIAL_PREFIXES = {
   audio: /^audio\.bt\./,
   ctl: /^ctl\.(?:down|left|liveTv|right|up)$/,
   home: /^home\.(?:early\.|folder\.title$|ha\.|lgHome$|news\.(?:noFeeds|none)$|now\.last(?:Opened|Watched)$|recents\.|row\.(?:apps|haHintAdjust|inputs)$|search\.(?:hours|hoursMinutes|minutes)$|tv\.previous$|video\.top(?:Left|Right)$)/,
-  inputs: /^inputs\.(?:bar\.backTo$|kind\.)/,
+  inputs: /^inputs\.(?:bar\.(?:backTo|eject|ejecting|ejected|ejectFailed)$|kind\.)/,
   pic: /^pic\.(?:mode\.|(?:aspect|brightness|clarity|colour|motion|readFailed)$)/,
   setup: /^setup\.rec\./,
   tools: /^tools\.screenshots\./

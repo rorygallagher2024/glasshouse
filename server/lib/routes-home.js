@@ -474,7 +474,7 @@ function handleHomeRoute(req, res, u, pathname) {
       }
       if (pathname === '/api/home/layout') return homeModule.setLayout(body, reply);
       if (pathname === '/api/home/hidden') return homeModule.setHidden(body, reply);
-      if (pathname === '/api/home/start-layout') return homeModule.setHideLgHomeAtStart(body, reply);
+      if (pathname === '/api/home/hide-lg-home') return homeModule.setHideLgHome(body, reply);
       if (pathname === '/api/home/keep-lg-auto-launch') return homeModule.setKeepLgAutoLaunch(body, reply);
       if (pathname === '/api/home/start-on-home') return homeModule.setStartOnHome(body, reply);
       if (pathname === '/api/home/close-to-last-input') return homeModule.setCloseToLastInput(body, reply);

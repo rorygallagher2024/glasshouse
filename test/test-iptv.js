@@ -2360,6 +2360,16 @@ step('full-screen radio lease vetoes tvpower screen saver requests until release
   iptv.lease(false, false, false, false);
   assert.strictEqual(subs[0].stopped, true);
 
+  // The TV's own channel holds the screen saver back too, while it is full screen and playing.
+  iptv.lease(true, true, true, false, 'p0000000000:c1');
+  assert.strictEqual(subs.length, 2, 'one of the TV\'s channels full screen');
+  subs[1].handlers.message({ state: 'Request Screen Saver', timestamp: '7' });
+  assert.deepEqual(calls[1].params, { clientName: 'glasshouse-tv', ack: false, timestamp: '7' });
+  iptv.lease(true, false, true, false, 'p0000000000:c1');
+  assert.strictEqual(subs[1].stopped, true, 'not while paused');
+  iptv.lease(false, false, false, false);
+  assert.strictEqual(subs.length, 2);
+
   // When busSubscribe is provided (same-handle palmbus path), prefer it over
   // SubscriptionCtor and re-subscribe if the handle retires while leased.
   var busSubs = [];

@@ -17,9 +17,21 @@ element('soundbar-i_vol').type = 'range';
 var context = { q: element, t: function (key, fallback, args) { return args ? fallback.replace('{value}', args.value) : fallback; },
   document: { addEventListener: function () {}, getElementById: element }, window: { addEventListener: function () {} } };
 vm.createContext(context);
+var visibility, poll;
+context.document.addEventListener = function (event, fn) { if (event === 'visibilitychange') visibility = fn; };
+element('audio-bar-host').value = '';
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../server/assets/ui/soundsystem.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../server/assets/ui/soundbar.js'), 'utf8'), context);
 // The same controls stay mounted throughout the test.
 vm.runInContext('soundbarRows = () => {}; soundbarOnline = true; soundbarWritable = true;', context);
+context.soundbarRender();
+assert.strictEqual(element('audio-bar-name').textContent, 'LG');
+context.soundbarReceiveDevice({ name: 'Living room', model: 'DS90TR', rows: [] });
+vm.runInContext("soundbarMessage = 'Offline';", context);
+context.soundbarRender();
+assert.strictEqual(element('audio-bar-name').textContent, 'Living room · DS90TR');
+assert.strictEqual(element('audio-bar-status').textContent, 'Offline');
+vm.runInContext("soundbarMessage = '';", context);
 function speaker(volume, mute, input) {
   context.soundbarReceiveDevice({ rows: [
     { key: 'i_curr_func', value: input, options: [1, 20] }, { key: 'i_vol', value: volume, min: 0, max: 100, step: 1 },
@@ -66,4 +78,182 @@ assert.strictEqual(context.soundbarChoice('i_curr_eq', 12), 'Adaptive Sound Cont
 assert.strictEqual(context.soundbarChoice('i_curr_eq', 13), 'Movie');
 assert.strictEqual(context.soundbarChoice('i_curr_func', 2), 'Portable');
 assert.strictEqual(context.soundbarChoice('i_curr_func', 21), 'LG WOWCAST');
-console.log('test-soundbar-ui.js passed');
+
+// The action stays in the same place, including when a paired soundbar stops answering.
+context.soundbarConnectLabel('field', false);
+assert.strictEqual(element('field').textContent, 'Connect');
+context.soundbarConnectLabel('field', true);
+assert.strictEqual(element('field').textContent, 'Reconnect');
+context.soundbarFieldError('field', 'Not found');
+assert.strictEqual(element('field')['aria-invalid'], 'true');
+assert.strictEqual(element('field-error').textContent, 'Not found');
+assert.strictEqual(element('field-error').hidden, false);
+context.soundbarFieldError('field', '');
+assert.strictEqual(element('field')['aria-invalid'], 'false');
+assert.strictEqual(element('field-error').hidden, true);
+// The timer may have fired while the page was hidden. Returning starts just one poll.
+context.setTimeout = function (fn) { assert(!poll); poll = fn; return 1; };
+context.clearTimeout = function () { poll = null; };
+context.activeTab = 'audio';
+element('audio-system').open = true;
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../server/assets/ui/bose.js'), 'utf8'), context);
+var request = context.boseRequest;
+assert.strictEqual(context.boseInputLabel('HDMI_ARC'), 'HDMI ARC');
+assert.strictEqual(context.boseInputLabel('LINE_IN'), 'Line in');
+assert.strictEqual(context.boseInputLabel('optical'), 'Optical');
+assert.strictEqual(context.boseInputLabel('Spotify'), 'Spotify');
+vm.runInContext("soundSystemData = {make:'bose'}; soundSystemPreview = {make:'bose', updated:Date.now()}; sonosViewChanged = () => {}; boseRequest = () => {}; boseViewChanged()", context);
+assert.strictEqual(poll, context.boseReadAgain);
+context.document.hidden = true;
+visibility();
+assert(!poll);
+context.document.hidden = false;
+visibility();
+assert.strictEqual(poll, context.boseReadAgain);
+element('audio-system').open = false;
+visibility();
+assert(!poll);
+// Choose one of several speakers before signing in.
+context.document.createElement = function (tag) {
+  return {tag: tag, children: [], append: function () { this.children.push.apply(this.children, arguments); },
+    add: function (option) { this.children.push(option); }, setAttribute: function () {},
+    querySelector: function () { return this.children[1].tag === 'span' ? this.children[1].children[0] : this.children[1]; }};
+};
+var rendered, readings, sent;
+element('audio-bose-details').replaceChildren = function () { readings = Array.prototype.slice.call(arguments); };
+element('audio-bose-rows').replaceChildren = function () { rendered = Array.prototype.slice.call(arguments); };
+var host = element('audio-bose-host');
+var picker = element('audio-bose-picker');
+picker.options = [{}];
+picker.add = function (option) { this.options.push(option); };
+context.Option = function (text, value) { this.text = text; this.value = value; };
+var speakers = [{name: 'Sala', pname: 'Bose Soundbar 700', host: '192.168.1.77'},
+  {name: 'Sala', pname: '', host: '192.168.1.8'}, {host: '192.168.1.9'}];
+element('audio-bose-link').removeAttribute = function () {};
+element('audio-system').open = true;
+context.api = function (url) { return url; };
+context.fetch = function (url, opts) {
+  return {json: function () {
+    if (opts.method && !JSON.parse(opts.body).host) {
+      return {ok: false, reason: 'several', list: speakers, writable: true, host: ''};
+    }
+    return {ok: !opts.method, reason: opts.method ? 'noAnswer' : null,
+      writable: true, paired: true, host: '192.168.1.6', name: 'Sala', model: 'Bose Soundbar 700',
+      current: {state: opts.method ? 'noAnswer' : 'connected'}};
+  }};
+};
+request({action: 'connect', host: ''}).then(function () {
+  assert.strictEqual(element('audio-bose-choices').hidden, false);
+  assert.strictEqual(host['aria-invalid'], 'false');
+  assert.strictEqual(picker.options[1].text, 'Sala — Bose Soundbar 700 (192.168.1.77)');
+  assert.strictEqual(picker.options[2].text, 'Sala (192.168.1.8)');
+  assert.strictEqual(picker.options[3].text, '192.168.1.9');
+  context.boseChoose(picker.options[1].value);
+  assert.strictEqual(host.value, '192.168.1.77');
+  return request({action: 'connect', host: host.value});
+}).then(function () {
+  // The poll reports the saved soundbar, not the address that just failed.
+  assert.strictEqual(host['aria-invalid'], 'true');
+  return context.boseReadAgain();
+}).then(function () {
+  assert.strictEqual(element('audio-bose-answer').textContent, 'Connected');
+  assert.strictEqual(element('audio-bose-name').textContent, 'Sala');
+  assert.strictEqual(element('audio-bose-model').textContent, 'Bose Soundbar 700');
+  assert.strictEqual(picker.options.length, 4, 'polling preserves the choices');
+  assert.strictEqual(host.value, '192.168.1.77');
+  assert.strictEqual(host['aria-invalid'], 'true');
+  assert.strictEqual(element('audio-bose-host-error').textContent, 'Not answering');
+  context.boseRequest = function (action) { sent = action; };
+  context.rows = [{key: 'format', value: 'LPCM 2.0'}, {key: 'mode', value: 'NORMAL',
+    options: ['NORMAL', 'DIALOG'], writable: true}, {key: 'surround', value: 20, min: -100, max: 100, step: 10, writable: true}];
+  vm.runInContext('boseData.current.rows = rows; boseSettingsRender()', context);
+  assert.strictEqual(rendered.length, 2);
+  assert.strictEqual(readings[0].children[1].textContent, 'LPCM 2.0');
+  var mode = rendered[0].children[1];
+  assert.strictEqual(mode.textContent, 'Off');
+  mode.onclick();
+  assert.strictEqual(sent.value, 'DIALOG');
+  assert.strictEqual(rendered[1].children[1].children[1].textContent, '+20');
+  var rear = rendered[1].querySelector();
+  assert.strictEqual(rear.step, 10);
+  rear.value = '30';
+  rear.onchange();
+  assert.strictEqual(sent.key, 'surround');
+  assert.strictEqual(sent.value, 30);
+  assert.strictEqual(sent.host, '192.168.1.6');
+  context.fetch = function (url) {
+    assert.strictEqual(url, '/api/audio/bose?settings=live');
+    return {json: function () {
+      return {ok: true, paired: true, writable: true, host: '192.168.1.6', name: 'Sala',
+        current: {state: 'connected', rows: [{key: 'format', value: 'LPCM 5.1'}]}};
+    }};
+  };
+  return context.boseReadAgain().then(function () {
+    assert.strictEqual(readings[0].children[1].textContent, 'LPCM 5.1');
+    assert.strictEqual(rendered[1].querySelector(), rear, 'a status update leaves the slider mounted');
+  });
+}).then(function () {
+  var doc = context.document;
+  doc.body = {};
+  doc.activeElement = rendered[1].querySelector();
+  element('audio-bose-surround').focus = function () { doc.activeElement = this; };
+  context.fetch = function () {
+    doc.activeElement = doc.body;
+    return {json: function () { return {ok: true, writable: true, paired: true,
+      host: '192.168.1.6', current: {state: 'connected'}}; }};
+  };
+  return request(sent).then(function () {
+    assert.strictEqual(doc.activeElement, element('audio-bose-surround'));
+    doc.activeElement = rendered[1].querySelector();
+    var pending = request(sent);
+    doc.activeElement = host;
+    return pending.then(function () { assert.strictEqual(doc.activeElement, host); });
+  });
+}).then(function () {
+  // Pressed while a change ends: the disabled controls are drawn again. One in use is left until a later poll.
+  var panel = element('audio-bose-settings'), drawn = rendered, disabled = true;
+  panel.matches = function () { return true; };
+  panel.querySelector = function () { return disabled ? {} : null; };
+  vm.runInContext('boseData.current.rows = rows; boseSettingsRender()', context);
+  assert.notStrictEqual(rendered, drawn);
+  disabled = false;
+  drawn = rendered;
+  context.boseSettingsRender();
+  assert.strictEqual(rendered, drawn);
+  panel.matches = function () { return false; };
+  context.boseSettingsRender(true);
+  assert.notStrictEqual(rendered, drawn);
+}).then(function () {
+  // An incomplete read is repeated, three times at most, and keeps what was read before.
+  var urls = [];
+  context.partialData = {ok: true, writable: true, paired: true, host: '192.168.1.6', name: 'Sala',
+    current: {state: 'connected', partial: true, rows: [context.rows[1]]}};
+  vm.runInContext('boseData = partialData; boseSettingRetries = 0', context);
+  context.fetch = function (url) {
+    urls.push(url.replace(/.*=/, ''));
+    var live = /live$/.test(url), current = {state: 'connected', rows: live ? [context.rows[0]] : [context.rows[2]]};
+    if (!live) current.partial = true;
+    return {json: function () { return {ok: true, writable: true, paired: true, host: '192.168.1.6', name: 'Sala', current: current}; }};
+  };
+  function times(n) { return n ? context.boseReadAgain().then(function () { return times(n - 1); }) : null; }
+  return times(5).then(function () {
+    assert.deepEqual(urls, ['1', '1', '1', 'live', 'live']);
+    assert.strictEqual(rendered.length, 2, 'the mode from before and the rear level');
+    vm.runInContext('boseSettingRetries = 0', context);
+    context.fetch = function () {
+      return {json: function () { return {ok: true, writable: true, paired: true, host: '192.168.1.6', name: 'Sala',
+        current: {state: 'connected', rows: context.rows}}; }};
+    };
+    return times(1);
+  }).then(function () {
+    assert.strictEqual(vm.runInContext('boseData.current.partial', context), undefined);
+    assert.strictEqual(rendered.length, 2);
+  });
+}).then(function () {
+  vm.runInContext('boseData.writable = false; boseSettingsRender()', context);
+  assert.strictEqual(readings[2].children[1].tag, 'b');
+  assert(element('audio-bose-settings').hidden);
+  vm.runInContext('boseData.current = {}; boseSettingsRender()', context);
+  assert(element('audio-bose-settings').hidden);
+  console.log('test-soundbar-ui.js passed');
+}).catch(function (err) { console.error(err); process.exitCode = 1; });

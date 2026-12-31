@@ -31,7 +31,7 @@ var quiet = false; // the Sonos has stopped answering
 function source() {
   return {
     active: false, target: function () { return paired; }, hasLog: function () { return log; },
-    isQuiet: function () { return quiet; }, check: function (cb) { cb(true); }, targetChanged: function () { return false; },
+    isReady: function () { return !!paired && !quiet; }, giveUp: function () { return true; }, watchKeys: function () {}, check: function (cb) { cb(true); }, targetChanged: function () { return false; },
     start: function (opts) { this.active = true; this.report = opts.onLevel; },
     stop: function () { this.active = false; }, powerChanged: function () {}
   };
@@ -42,7 +42,7 @@ device.init({
   probe: function (done) { probes++; done(mode); },
   changed: bar.refresh, launch: launch
 });
-bar.init({cecVolume: lg, sonosVolume: sonos, device: device, subscription: Subscription,
+bar.init({cecVolume: lg, networkVolume: sonos, device: device, subscription: Subscription,
   setLevel: function (level, mute, quiet) { if (level >= 0) readings.push([level, !!mute, !!quiet]); },
   muted: function (level) { muted.push(level); },
   enabled: function () { return enabled && (log || paired || device.available()); }});

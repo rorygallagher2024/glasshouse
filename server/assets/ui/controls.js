@@ -460,7 +460,7 @@ async function sendCommand(action, value, btn, again) {
   try {
     const r = await fetch(api('/api/control'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, value })
+      body: JSON.stringify({ action: action === 'volume' && volumeDirect ? 'soundSystemVolume' : action, value })
     });
     setBusy(true, 'rx');
     const j = await r.json();
@@ -639,6 +639,8 @@ function initBacklightSlider() {
   });
 }
 
+// The slider is a soundbar's own level, set over the network.
+let volumeDirect = false;
 let volDragging = false;
 let volActive = false;
 // While a sound output change settles: the server answers once the TV has

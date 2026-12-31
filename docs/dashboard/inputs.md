@@ -22,6 +22,10 @@ All three are off to begin with. The bar's colours are on the [Appearance tab](a
 
 ![The Input bar with Back to YouTube selected and Apple TV on HDMI 2 marked as the current input](../screenshots/inputs-bar-previous.png)
 
+A USB drive has an **Eject** tile beside it. Press **OK** on it, and unplug the drive once it says **Safe to remove**.
+
+![The Input bar with a USB drive called Holiday photos and its Eject tile highlighted](../screenshots/inputs-bar-eject.png)
+
 With six inputs or more, the bar uses two rows.
 
 ??? note "Which TVs have it"

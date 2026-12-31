@@ -456,7 +456,7 @@ Automatic playlist and guide refreshes pause while a channel is playing.
 
 ### Screen saver protection
 
-Screen savers stay suppressed while watching full screen.
+Screen savers stay suppressed while watching full screen. The TV itself may take radio, or one of its own channels in Glasshouse's player, for an idle screen, so Glasshouse refuses LG's screen saver while one plays. A paused channel is not held.
 
 ### Start Xtream channels as MPEG-TS
 
