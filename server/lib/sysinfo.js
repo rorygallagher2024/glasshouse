@@ -5,8 +5,8 @@
  * addresses, the kernel and Node.js it runs, and the Homebrew Channel.
  * Strict ES5 for Node 0.12.2 on webOS 4.
  *
- * None of it changes while Glasshouse runs, so it is read once, at the first
- * request. Each field is null where the TV does not give it: nyx's device
+ * None of that changes while Glasshouse runs, so it is read once, at the first
+ * request; what has been written to the flash is read each time. Each field is null where the TV does not give it: nyx's device
  * info is not on every webOS release, and its keys vary between them.
  */
 
@@ -16,8 +16,13 @@ var os = require('os');
 var DEVICE_INFO = '/var/run/nyx/device_info.json';
 var HBCHANNEL_APPINFO = '/media/developer/apps/usr/palm/applications/org.webosbrew.hbchannel/appinfo.json';
 var CPU_MAX_FREQ = '/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq';
+var EXT4 = '/sys/fs/ext4';
+var FLASH_DATE = '/sys/block/mmcblk0/device/date';
 
-var paths = { deviceInfo: DEVICE_INFO, hbchannel: HBCHANNEL_APPINFO, cpuMaxFreq: CPU_MAX_FREQ };
+var paths = {
+  deviceInfo: DEVICE_INFO, hbchannel: HBCHANNEL_APPINFO, cpuMaxFreq: CPU_MAX_FREQ,
+  ext4: EXT4, flashDate: FLASH_DATE
+};
 var cached = null;
 
 function readJson(p) {
@@ -79,6 +84,31 @@ function read() {
   return cached;
 }
 
+/**
+ * How much has been written to the TV's own flash: ext4 keeps a count for each
+ * partition, for as long as its file system lasts. Read each time, as it grows.
+ * A USB drive's partitions (sda1) are not counted.
+ * @param {number} now  the time, in milliseconds
+ * @returns {{kb: number, since: ?string, days: ?number}|null}  since is the
+ *   month the storage chip was made, "2022-01"; null with no counts
+ */
+function flashWritten(now) {
+  var kb = 0, parts = [];
+  try { parts = fs.readdirSync(paths.ext4); } catch (e) { return null; }
+  parts.forEach(function (name) {
+    if (!/^mmcblk0p\d+$/.test(name)) return;
+    var n = parseInt(readText(paths.ext4 + '/' + name + '/lifetime_write_kbytes'), 10);
+    if (n > 0) kb += n;
+  });
+  if (!kb) return null;
+  // "01/2022". The chip has four bits for the year, so one it can't hold
+  // reads as years earlier: before any webOS TV, it is not to be trusted.
+  var made = /^(0[1-9]|1[0-2])\/(20\d\d)$/.exec(readText(paths.flashDate) || '');
+  var days = made && Number(made[2]) >= 2013
+    ? Math.floor((now - Date.UTC(Number(made[2]), Number(made[1]) - 1, 1)) / 86400000) : 0;
+  return days >= 30 ? { kb: kb, since: made[2] + '-' + made[1], days: days } : { kb: kb, since: null, days: null };
+}
+
 // For tests: read from elsewhere, and afresh.
 function setPaths(p) {
   for (var k in p) paths[k] = p[k];
@@ -88,5 +118,6 @@ function setPaths(p) {
 module.exports = {
   read: read,
   parse: parse,
+  flashWritten: flashWritten,
   setPaths: setPaths
 };
