@@ -16,6 +16,7 @@ var entityFn = function () { return ''; };
 var readMs = DEFAULT_READ_MS;
 var active = false;
 var targetId = '';
+/** @type {function({level: number, muted: boolean}): void} */
 var onLevelFn = function () {};
 var unsubscribeFn = null;
 var readTimer = null;
