@@ -39,6 +39,10 @@ var soundbar = require('./soundbar');
 var soundbarChanging = false;
 /** @type {typeof import('./sonos')} */
 var sonos = require('./sonos');
+/** @type {typeof import('./bosesetup')} */
+var boseSetup = require('./bosesetup');
+/** @type {typeof import('./soundsystem')} */
+var soundSystem = require('./soundsystem');
 var sonosChanging = false;
 // The Sonos part of the TV's Audio page, from the last read. A poll answers
 // with it at once and starts the next read, so a bar that is off the network
@@ -542,6 +546,32 @@ function readSonos(target, done) {
     keepSonos(target, err, device);
     if (done) done();
   });
+}
+
+// Which network soundbar is the TV's, for the Audio tab.
+function handleSoundSystem(req, res) {
+  function reply(status, reason) {
+    send(res, status, JSON.stringify({ ok: !reason, reason: reason || null,
+      make: soundSystem.chosen(config), writable: !!config.allowControl }));
+  }
+  if (req.method === 'GET') return reply(200);
+  if (req.method !== 'POST') return reply(405, 'method');
+  if (!config.allowControl || !hostAllowed(req)) return reply(403, 'disabled');
+  return readJsonBody(req, res, function (body) {
+    if (!body || !soundSystem.valid(body.make)) return reply(400, 'invalid');
+    writeSettings({ soundSystem: body.make }, function (err) {
+      if (err) return reply(500, 'save');
+      config.soundSystem = body.make;
+      boseSetup.setSelected(body.make === 'bose');
+      if (remoteKeysModule) remoteKeysModule.soundSystemChanged();
+      reply(200);
+    });
+  }, 512);
+}
+
+function handleBose(req, res) {
+  boseSetup.handle(req, res, {send: send, readJsonBody: readJsonBody, hostAllowed: hostAllowed,
+    writable: !!config.allowControl});
 }
 
 function handleSonos(req, res) {
@@ -2508,6 +2538,7 @@ function init(opts) {
     haEntityModule: haEntityModule,
     haVoiceModule: haVoiceModule,
     handleSonos: handleSonos,
+    handleBose: handleBose, handleSoundSystem: handleSoundSystem,
     handleSoundbar: handleSoundbar,
     handleUpload: handleUpload,
     historyModule: historyModule,

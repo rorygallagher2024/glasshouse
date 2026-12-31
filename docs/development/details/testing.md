@@ -77,7 +77,9 @@ The browser checks row fit, channel paging and timeline alignment at every guide
 
 `test-screensaver-preview.js` checks that gallery previews leave the selection in place, refuse to start in standby, dismiss an idle saver before launching, and remove the temporary copy when dismissed.
 
-`test-soundbar.js` uses a simulated LG speaker to check fragmented replies, pairing by model name and device identifier, a bar that rejects some views, Connect reading through the selected bar's open connection, stream cleanup after a dashboard disconnect, supported controls (filtering out non-selectable decoding modes `15` and `18`), level offsets, delayed write confirmations, live volume changes with and without a notification, and that a viewer joining is not sent the same state twice. `test-soundbar-ui.js` checks that volume and mute stay tied to the bar and a differing ARC volume from the TV appears separately.
+`test-soundbar.js` uses a simulated LG speaker to check fragmented replies, pairing by model name and device identifier, a bar that rejects some views, Connect reading through the selected bar's open connection, stream cleanup after a dashboard disconnect, supported controls (filtering out non-selectable decoding modes `15` and `18`), level offsets, delayed write confirmations, live volume changes with and without a notification, and that a viewer joining is not sent the same state twice. `test-soundbar-ui.js` checks that volume and mute stay tied to the bar and a differing ARC volume from the TV appears separately. It checks that the LG heading shows the make before pairing and the speaker name and model separately from status messages afterwards. It also checks the Connect and Reconnect labels, address errors and Bose polling when the page becomes visible again. A successful poll of the saved soundbar leaves a failed new address marked.
+
+`test-soundbar-preload.js` checks that entering Audio reads only the selected soundbar, opening the section shares a pending read, and closing it stops polling or the LG event stream. It also checks reopening with recent and older Bose readings and leaving Audio.
 
 `test-apphosts.js` checks old jail copies, launch resets, new jails and
 recreated `etc` directories, missed watches, atomic writes, symlink refusal,
@@ -247,19 +249,81 @@ receiver naming, escaping and the distinction between device detection,
 unknown live status and negotiated transport. It loads the web Audio
 script directly on Node 8.12 and later.
 
+`test-boseauth.js` checks that deselecting Bose pauses renewal, including
+during a request, and that reselecting it uses the latest saved credentials.
+It simulates Azure and Bose to check delayed networking,
+renewal on startup, wake, before expiry and after days offline, rotation
+across restarts, concurrent reads, retry
+delays, rejected grants, redirects and replacement of a pairing. Short writes finish even
+with multibyte names. Interrupted writes and files over 32 KiB leave the
+previous pairing intact. A new address saved after a renewed sign-in could not be
+stored does not stop the renewals. A wake during a renewal that then fails tries
+again at once, and setting the clock back does not put a retry off. A certificate
+Node's own roots refuse is checked once more against the TV's. `test-bose-wake.js`
+checks which screen changes renew the sign-in, including a server started in
+Active Standby.
+
+`test-boselogin.js` checks the sign-in on Bose's own page: that only the address
+it ends on is taken, for the sign-in started last, and that its code is sent
+once with the matching verifier. To try it against Bose, run
+`node scripts/bose-login.js` on a computer. It prints how long each token lasts,
+never a token, and saves nothing.
+
+`test-bosefind.js` answers the mDNS query with whole, shortened, cut off and
+looping packets, and checks that only the address asked for is taken. A name goes
+back in the next question byte for byte, asked once a round, and the number of
+speakers and the length of their names are bounded.
+It checks names and models from TXT records, including a separate answer
+without a model. `test-soundbar-ui.js` checks the speaker list, the address
+filled in by a choice and that polling leaves the list available.
+`test-bosesetup.js` goes through connecting on the Audio tab: no or several
+speakers, a wrong address, no Internet, a soundbar that does not answer, and
+removing it, its status, and a new address. It checks that the model is saved
+separately from the speaker name and added to an older pairing on reconnect.
+If another Bose takes the saved address, Reconnect finds the paired speaker by ID
+or reports it missing without starting a new sign-in. Nothing is saved until the
+soundbar answers. An oversized refresh token leaves the old pairing active and its file
+unchanged. A timeout keeps the previous address. With renewal pending, a
+verified new address is saved. Reconnect and Refresh request renewal immediately,
+while polling leaves the retry schedule alone. A rejected
+renewal allows signing in again while the old token still works.
+No dashboard response contains a token. The settings tests check the advertised
+choices and steps, missing or disabled speakers, read-back after a write, that an unanswered read is reported and a refused one is not, and that periodic updates skip capability and accessory discovery.
+The dashboard test checks the format, sound mode, rear slider and read-only view,
+that an incomplete read is repeated three times at most, and that controls are
+enabled again after a change while the card is pressed.
+A simulated setting timeout in `test-bose.js` leaves the volume connection open.
+
+`test-bosenotice.js` checks that a sign-in that ended is said on the TV once, only
+after a wake. `test-soundsystem.js` checks the choice of one network soundbar: what
+is taken where none was made, that another make paired earlier never gets the volume,
+and that pairings are kept.
+
+`test-bose.js` runs the Bose driver against a simulated soundbar: nothing is sent
+before the certificate is checked, one connection carries every request and the
+soundbar's own changes and is made again when it is lost, and a soundbar that
+refuses a step is read and set instead. It checks both explicit `NOTIFY` events
+and the Soundbar 700’s volume and mute changes without `msgtype`, `reqID` or
+`status`. It also goes through
+`lib/networkvolume.js`, with the sign-in coming late, and with the real
+`lib/cecdevice.js` as on a C1: with no token, with one that runs out and with a
+soundbar out of reach as the TV wakes, the CEC reader runs and the volume keys
+are the TV's before any is pressed.
+
 `test-sonos.js` simulates soundbar responses to check local addresses, device
 identity, TV input formats, optional controls and setting readback. It rejects
 speech changes on Arc Ultra and writes to devices with a different identity.
 Reads check the soundbar's identity once a minute and a change every time.
-`test-sonosvolume.js` runs the volume against a simulated soundbar. Presses
-faster than it answers all reach it, one write at a time, and the bar never goes
-back. It is read once at the start, then only after a volume key the TV sent and
+`test-sonosvolume.js` runs `lib/networkvolume.js`, which every make of soundbar shares, with the Sonos driver against a simulated soundbar. Rapid presses are sent one write at a time.
+When opposite steps cancel in the queue, both requests finish without another
+write. It is read once at the start, then only after a volume key the TV sent and
 only over ARC, until the level settles. A soundbar that does not answer has its
-level cleared and is left alone for a while, with the CEC log used meanwhile
-where there is one, from the level the soundbar last confirmed, until it answers
-again. `test-cecvolume.js` checks that each key then shows, and that a report
+level cleared and is left alone for a while, with the CEC log or the Linux
+monitor used meanwhile where there is one, from the level the soundbar last
+confirmed, until it answers again, also where it reports nothing over CEC. `test-cecvolume.js` checks that each key then shows, and that a report
 behind the keys does not take the bar back. The first press after the TV wakes is
-sent once more where it is not answered, and Home Assistant is given the
+retried once if unanswered. Leaving ARC before the failure cancels the retry.
+Home Assistant is given the
 soundbar's level only while it is what is set. `test-sonosevents.js` checks that
 only the soundbar's own events are taken, that its state at the start is told
 apart from a change, that a subscription that lapsed or failed, or was made

@@ -2190,9 +2190,12 @@ function withSoundSystemLevel(stats) {
   var copy = {};
   for (var k in stats) copy[k] = stats[k];
   copy.sound_system_volume = level;
-  // A Sonos set over the network has a mute of its own, which the dashboards' button sets.
+  // A soundbar set over the network has a mute of its own, which the dashboards' button sets, and takes a level.
   var direct = directVolumeFn();
-  if (direct && direct.level !== null) copy.muted = direct.muted;
+  if (direct && direct.level !== null) {
+    copy.muted = direct.muted;
+    copy.sound_system_direct = true;
+  }
   return copy;
 }
 

@@ -406,8 +406,8 @@ console.log('  \u2713 Screen off among the energy saving steps keeps the step ch
     config: { allowControl: true },
     telemetry: { clearCache: function () {} },
     luna: function (uri, payload, cb) { luna.push(uri); cb({ returnValue: true }); },
-    speakerBar: { sonosActive: function () { return active; }, level: function () { return level; } },
-    sonosVolume: { MAX_STEP: 5, step: record('step'), setVolume: function (value, cb, unmute) { sent.push([unmute ? 'level, heard' : 'level', value]); cb({ ok: works }); }, setMute: record('mute') }
+    speakerBar: { networkActive: function () { return active; }, level: function () { return level; } },
+    networkVolume: { MAX_STEP: 5, step: record('step'), setVolume: function (value, cb, unmute) { sent.push([unmute ? 'level, heard' : 'level', value]); cb({ ok: works }); }, setMute: record('mute') }
   });
   var results = [];
   function ask(action, value) { controls.doControl(action, value, function (r) { results.push(r.ok); }); }
@@ -424,6 +424,13 @@ console.log('  \u2713 Screen off among the energy saving steps keeps the step ch
   ask('volumeStep', '1');
   assert.strictEqual(luna.length, 1);
   assert.strictEqual(sent.length, 5);
+  // A slider drawn from the soundbar's level a moment ago.
+  ask('soundSystemVolume', 40);
+  assert.strictEqual(results.pop(), false);
+  assert.strictEqual(luna.length, 1, 'never sets the TV\'s own volume');
+  active = true; works = true;
+  ask('soundSystemVolume', 40);
+  assert.deepEqual(sent.pop(), ['level', 40]);
   // Over ARC with no level known yet (null): stepped, never set from a guess.
   active = true; works = true; level = null; sent = [];
   ask('volumeStep', 10);

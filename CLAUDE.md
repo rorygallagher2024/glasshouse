@@ -46,7 +46,7 @@ JavaScript.
   (power, volume, inputs), `ha` (Home Assistant entities), `topics`, `mqtt`,
   `mqtt-state` and `state` (live state), `luna` (luna-send calls and
   subscriptions), `children` (the turn each child process waits for),
-  `notifications`, `privacy` (consent, ad blocking), `devtools` (the web app
+  `notifications`, `privacy` (consent, ad blocking), `soundsystem` (which network soundbar is the TV's), `devtools` (the web app
   debugger), `oled` (panel care, service menu), `homescreen` and `homescreen-webos9` (LG's Home layout),
   `home` (Glasshouse Home), `homeinput` and `iptvstart` (the TV starting on it or on Glasshouse IPTV), `iptvreturn` (an app that closes going back to an IPTV channel), `home-launcher` (an owner's own launcher),
   `lgsettings` (LG's settings as rows), `mutedim` (panel brightness lowered while muted), `game`, `apps` (tiles, uninstall, saved pages), `browsers`,

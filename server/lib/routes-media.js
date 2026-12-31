@@ -30,6 +30,10 @@ var fromTV = null;
 var gameModule = null;
 var getSonosLast = null;
 var handleSonos = null;
+var handleBose = null;
+var handleSoundSystem = null;
+/** @type {typeof import('./soundsystem')} */
+var soundSystem = require('./soundsystem');
 var handleSoundbar = null;
 /** @type {typeof import('./home') | null} */
 var homeModule = null;
@@ -97,6 +101,8 @@ function init(ctx) {
   if (ctx.gameModule !== undefined) gameModule = ctx.gameModule;
   if (ctx.getSonosLast !== undefined) getSonosLast = ctx.getSonosLast;
   if (ctx.handleSonos !== undefined) handleSonos = ctx.handleSonos;
+  if (ctx.handleBose !== undefined) handleBose = ctx.handleBose;
+  if (ctx.handleSoundSystem !== undefined) handleSoundSystem = ctx.handleSoundSystem;
   if (ctx.handleSoundbar !== undefined) handleSoundbar = ctx.handleSoundbar;
   if (ctx.homeModule !== undefined) homeModule = ctx.homeModule;
   if (ctx.hostAllowed !== undefined) hostAllowed = ctx.hostAllowed;
@@ -149,6 +155,8 @@ function preferredOutputChoices(ids, rows, current) {
 
 function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
   if (pathname === '/api/audio/sonos') return handleSonos(req, res);
+  if (pathname === '/api/audio/system') return handleSoundSystem(req, res);
+  if (pathname === '/api/audio/bose') return handleBose(req, res);
   if (pathname === '/api/audio/soundbar') return handleSoundbar(req, res);
   if (pathname === '/api/audio/soundbar/events') return soundbarEvents(req, res);
 
@@ -189,7 +197,7 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
           result.pauseHeadphones = config.audioPauseHeadphones === true;
           var offered = telemetryModule && telemetryModule.getSoundOutputs ? telemetryModule.getSoundOutputs() : [];
           result.outputPreferenceChoices = preferredOutputChoices(offered, settings.rows, result.outputPreference);
-          var target = config.sonos;
+          var target = soundSystem.sonosTarget(config);
           if (u.query.sonos === '1' && target && target.id) {
             // Only the first read after pairing is waited for.
             if (!getSonosLast() || getSonosLast().id !== target.id) {

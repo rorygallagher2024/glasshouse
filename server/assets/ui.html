@@ -872,62 +872,139 @@
     <div class="err-note audio-error" id="audio-bt-error" role="alert" hidden></div>
   </div>
 
-  <details class="pv-d audio-more" id="audio-bar" ontoggle="soundbarViewChanged()">
-    <summary><span data-t="audio.bar.title">LG Wi-Fi soundbar</span></summary>
-    <div class="soundbar-head">
-      <p class="sub" id="audio-bar-status" role="status"></p>
-      <button type="button" class="pill idle" id="audio-bar-refresh" onclick="soundbarRequest()" data-t="audio.refresh">Refresh</button>
+  <details class="pv-d audio-more" id="audio-system" ontoggle="soundSystemViewChanged()">
+    <summary><span class="audio-fold"><span data-t="audio.system.title">Network soundbar</span><span class="pv-sub" data-t="audio.system.desc">For a soundbar that Glasshouse can also reach over the network. Choose the one connected to the TV.</span></span><span class="cur" id="audio-system-current"></span></summary>
+    <div class="prot-table">
+      <div class="prot-row">
+        <div class="prot-main"><label class="prot-title" for="audio-system-make" data-t="audio.bose.bar">Soundbar</label></div>
+        <div class="prot-status"><select id="audio-system-make" class="pill-sel" disabled onchange="soundSystemRequest(this.value)">
+          <option value="none" data-t="audio.system.none">None</option>
+          <option value="bose" translate="no">Bose</option>
+          <option value="lg" translate="no">LG</option>
+          <option value="sonos" translate="no">Sonos</option>
+        </select></div>
+      </div>
     </div>
-    <div class="soundbar-grid">
-      <div id="audio-bar-rows"></div>
-      <section class="soundbar-group" aria-labelledby="audio-bar-connection">
-        <h3 id="audio-bar-connection" data-t="ctl.pointer.transport">Connection</h3>
-        <form class="soundbar-connect" onsubmit="event.preventDefault(); soundbarConnect()">
-          <label for="audio-bar-host" data-t="audio.bar.address">Soundbar IP address</label>
-          <input id="audio-bar-host" type="text" inputmode="decimal" autocomplete="off" required>
-          <div class="soundbar-actions">
-            <button type="submit" class="pill good" id="audio-bar-connect" data-t="audio.bt.connect">Connect</button>
-            <button type="button" class="pill bad" id="audio-bar-forget" onclick="soundbarForget()" data-t="audio.bt.remove" hidden>Remove</button>
-          </div>
-        </form>
-      </section>
-    </div>
-  </details>
+    <p class="err-note audio-error" id="audio-system-error" role="alert" hidden></p>
 
-  <details class="pv-d audio-more" id="audio-sonos" ontoggle="sonosViewChanged()">
-    <summary><span id="audio-sonos-model" translate="no">Sonos</span></summary>
-    <div class="soundbar-head">
-      <p class="sub" id="audio-sonos-status" role="status"></p>
-      <button type="button" class="pill idle" onclick="sonosRequest()" data-t="audio.refresh">Refresh</button>
+    <div id="audio-system-loading" role="status" hidden>
+      <p class="sub" data-t="tv.loading">Loading…</p>
+      <div class="soundbar-grid" aria-hidden="true">
+        <div class="soundbar-group"></div>
+        <div class="soundbar-group"></div>
+        <div class="soundbar-group"></div>
+      </div>
     </div>
-    <div class="soundbar-grid">
-      <section class="soundbar-group" id="audio-sonos-readings" aria-labelledby="audio-sonos-signal" hidden>
-        <h3 id="audio-sonos-signal" data-t="audio.sonos.signal">Audio format reported by Sonos</h3>
-        <p class="sub" id="audio-sonos-format"></p>
-        <div class="soundbar-row">
-          <label for="audio-sonos-night" data-t="audio.sonos.night">Night Sound</label>
-          <button id="audio-sonos-night" type="button" class="pill pill-toggle idle" onclick="sonosToggle('night')" aria-pressed="false"></button>
-        </div>
-        <div class="soundbar-row">
-          <label for="audio-sonos-speech" data-t="audio.sonos.speech">Speech Enhancement</label>
-          <button id="audio-sonos-speech" type="button" class="pill pill-toggle idle" onclick="sonosToggle('speech')" aria-pressed="false"></button>
-        </div>
-        <div class="soundbar-row">
-          <label for="audio-sonos-loudness" data-t="audio.sonos.loudness">Loudness</label>
-          <button id="audio-sonos-loudness" type="button" class="pill pill-toggle idle" onclick="sonosToggle('loudness')" aria-pressed="false"></button>
-        </div>
-      </section>
-      <section class="soundbar-group" aria-labelledby="audio-sonos-connection">
-        <h3 id="audio-sonos-connection" data-t="ctl.pointer.transport">Connection</h3>
-        <form class="soundbar-connect" onsubmit="event.preventDefault(); sonosConnect()">
-          <label for="audio-sonos-host" data-t="audio.bar.address">Soundbar IP address</label>
-          <input id="audio-sonos-host" type="text" inputmode="decimal" autocomplete="off" maxlength="15" required>
-          <div class="soundbar-actions">
-            <button type="submit" class="pill good" id="audio-sonos-connect" disabled data-t="audio.bt.connect">Connect</button>
-            <button type="button" class="pill bad" id="audio-sonos-forget" onclick="sonosRequest({ action: 'forget' })" data-t="audio.bt.remove" hidden>Remove</button>
+    <div id="audio-bar" hidden>
+      <div class="soundbar-head">
+        <div class="soundbar-name"><b id="audio-bar-name" translate="no">LG</b><p class="sub" id="audio-bar-status" role="status"></p></div>
+        <button type="button" class="pill idle" id="audio-bar-refresh" onclick="soundbarRequest()" data-t="audio.refresh">Refresh</button>
+      </div>
+      <div class="soundbar-grid">
+        <div id="audio-bar-rows"></div>
+        <section class="soundbar-group" aria-labelledby="audio-bar-connection">
+          <h3 id="audio-bar-connection" data-t="ctl.pointer.transport">Connection</h3>
+          <form class="soundbar-connect home-info-input" onsubmit="event.preventDefault(); soundbarConnect()">
+            <label for="audio-bar-host" data-t="audio.bar.address">Soundbar IP address</label>
+            <input id="audio-bar-host" type="text" inputmode="decimal" autocomplete="off" required aria-describedby="audio-bar-host-error" oninput="soundbarFieldError(this.id, '')">
+            <p class="err-note" id="audio-bar-host-error" role="alert" hidden></p>
+            <div class="soundbar-actions">
+              <button type="submit" class="pill idle" id="audio-bar-connect" data-t="audio.bt.connect">Connect</button>
+              <button type="button" class="pill bad" id="audio-bar-forget" onclick="soundbarForget()" data-t="audio.bt.remove" hidden>Remove</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+
+    <div id="audio-bose" hidden>
+      <div class="soundbar-head">
+        <div class="soundbar-name"><b id="audio-bose-name" translate="no">Bose</b><p class="sub" id="audio-bose-status" role="status"></p></div>
+        <button type="button" class="pill idle" onclick="boseRefresh()" data-t="audio.refresh">Refresh</button>
+      </div>
+      <p class="pv-note" id="audio-bose-internet" data-t="audio.bose.internet">Volume control is local. While Bose is selected, the TV contacts Bose over the internet to sign in and renew the session. Choose None to stop renewal or Remove to delete the saved sign-in.</p>
+      <p class="err-note audio-error" id="audio-bose-hint" role="status" hidden></p>
+      <div class="soundbar-grid">
+        <section class="soundbar-group" id="audio-bose-readings" aria-labelledby="audio-bose-state" hidden>
+          <h3 id="audio-bose-state" data-t="audio.bose.status">Status</h3>
+          <div class="soundbar-row"><span data-t="audio.bose.bar">Soundbar</span><b id="audio-bose-answer"></b></div>
+          <div class="soundbar-row"><span data-t="metrics.sys.model">Model</span><b id="audio-bose-model" translate="no"></b></div>
+          <div id="audio-bose-details"></div>
+          <div class="soundbar-row"><span data-t="audio.bose.control">Volume set over</span><b id="audio-bose-control"></b></div>
+          <div class="soundbar-row"><span data-t="audio.bose.signIn">Sign-in</span><b id="audio-bose-signin"></b></div>
+        </section>
+        <section class="soundbar-group" id="audio-bose-settings" aria-labelledby="audio-bose-title" hidden>
+          <h3 id="audio-bose-title" data-t="srv.ha.cat.soundSettings">Sound settings</h3>
+          <div id="audio-bose-rows"></div>
+        </section>
+        <section class="soundbar-group" aria-labelledby="audio-bose-connection">
+          <h3 id="audio-bose-connection" data-t="ctl.pointer.transport">Connection</h3>
+          <p class="sub" id="audio-bose-about" data-t="audio.bose.about">Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.</p>
+          <div class="soundbar-steps">
+            <form class="soundbar-connect home-info-input" onsubmit="event.preventDefault(); boseConnect()">
+              <label id="audio-bose-choices" for="audio-bose-picker" hidden>
+                <span data-t="audio.bose.several">Choose a Bose speaker</span>
+                <select id="audio-bose-picker" class="pill-sel" translate="no" onchange="boseChoose(this.value)">
+                  <option value="">—</option>
+                </select>
+              </label>
+              <label for="audio-bose-host" data-t="audio.bar.address">Soundbar IP address</label>
+              <input id="audio-bose-host" type="text" inputmode="decimal" autocomplete="off" maxlength="15" placeholder="Found automatically" data-t-placeholder="audio.bose.auto" aria-describedby="audio-bose-host-error" oninput="q('audio-bose-picker').value = ''; soundbarFieldError(this.id, '')">
+              <p class="err-note" id="audio-bose-host-error" role="alert" hidden></p>
+              <div class="soundbar-actions">
+                <button type="submit" class="pill idle" id="audio-bose-connect" aria-describedby="audio-bose-internet" disabled data-t="audio.bt.connect">Connect</button>
+                <button type="button" class="pill bad" id="audio-bose-forget" onclick="boseRequest({ action: 'forget' })" data-t="audio.bt.remove" hidden>Remove</button>
+              </div>
+            </form>
+            <form class="soundbar-connect home-info-input" id="audio-bose-login" onsubmit="event.preventDefault(); boseFinish()" hidden>
+              <a class="pill idle" id="audio-bose-link" aria-describedby="audio-bose-internet" target="_blank" rel="noopener noreferrer" data-t="audio.bose.open">Sign in at Bose</a>
+              <label for="audio-bose-address" data-t="audio.bose.paste">After signing in, copy the whole address of the page it ends on, even if it shows an error, and paste it here:</label>
+              <input id="audio-bose-address" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-describedby="audio-bose-address-error" oninput="soundbarFieldError(this.id, '')">
+              <p class="err-note" id="audio-bose-address-error" role="alert" hidden></p>
+              <div class="soundbar-actions">
+                <button type="submit" class="pill idle" id="audio-bose-finish" data-t="audio.bose.finish">Finish</button>
+              </div>
+            </form>
           </div>
-        </form>
-      </section>
+        </section>
+      </div>
+    </div>
+
+    <div id="audio-sonos" hidden>
+      <div class="soundbar-head">
+        <div class="soundbar-name"><b id="audio-sonos-model" translate="no">Sonos</b><p class="sub" id="audio-sonos-status" role="status"></p></div>
+        <button type="button" class="pill idle" onclick="sonosRequest()" data-t="audio.refresh">Refresh</button>
+      </div>
+      <div class="soundbar-grid">
+        <section class="soundbar-group" id="audio-sonos-readings" aria-labelledby="audio-sonos-signal" hidden>
+          <h3 id="audio-sonos-signal" data-t="audio.sonos.signal">Audio format reported by Sonos</h3>
+          <p class="sub" id="audio-sonos-format"></p>
+          <div class="soundbar-row">
+            <label for="audio-sonos-night" data-t="audio.sonos.night">Night Sound</label>
+            <button id="audio-sonos-night" type="button" class="pill pill-toggle idle" onclick="sonosToggle('night')" aria-pressed="false"></button>
+          </div>
+          <div class="soundbar-row">
+            <label for="audio-sonos-speech" data-t="audio.sonos.speech">Speech Enhancement</label>
+            <button id="audio-sonos-speech" type="button" class="pill pill-toggle idle" onclick="sonosToggle('speech')" aria-pressed="false"></button>
+          </div>
+          <div class="soundbar-row">
+            <label for="audio-sonos-loudness" data-t="audio.sonos.loudness">Loudness</label>
+            <button id="audio-sonos-loudness" type="button" class="pill pill-toggle idle" onclick="sonosToggle('loudness')" aria-pressed="false"></button>
+          </div>
+        </section>
+        <section class="soundbar-group" aria-labelledby="audio-sonos-connection">
+          <h3 id="audio-sonos-connection" data-t="ctl.pointer.transport">Connection</h3>
+          <form class="soundbar-connect home-info-input" onsubmit="event.preventDefault(); sonosConnect()">
+            <label for="audio-sonos-host" data-t="audio.bar.address">Soundbar IP address</label>
+            <input id="audio-sonos-host" type="text" inputmode="decimal" autocomplete="off" maxlength="15" required aria-describedby="audio-sonos-host-error" oninput="soundbarFieldError(this.id, '')">
+            <p class="err-note" id="audio-sonos-host-error" role="alert" hidden></p>
+            <div class="soundbar-actions">
+              <button type="submit" class="pill idle" id="audio-sonos-connect" disabled data-t="audio.bt.connect">Connect</button>
+              <button type="button" class="pill bad" id="audio-sonos-forget" onclick="sonosRequest({ action: 'forget' })" data-t="audio.bt.remove" hidden>Remove</button>
+            </div>
+          </form>
+        </section>
+      </div>
     </div>
   </details>
 
@@ -4858,8 +4935,10 @@
 <script src="/assets/ui/tvchannels.js"></script>
 <script src="/assets/ui/tvguide.js"></script>
 <script src="/assets/ui/audio.js"></script>
+<script src="/assets/ui/soundsystem.js"></script>
 <script src="/assets/ui/soundbar.js"></script>
 <script src="/assets/ui/sonos.js"></script>
+<script src="/assets/ui/bose.js"></script>
 <script src="/assets/ui/bluetooth.js"></script>
 <script src="/assets/ui/network.js"></script>
 <script src="/assets/ui/picture.js"></script>
