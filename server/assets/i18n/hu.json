@@ -3868,6 +3868,8 @@
  "appearance.glowOff": {"text": "Minden böngészőben kikapcsolva a Szerver lapon.", "from": "Switched off for every browser on the Server tab."},
  "appearance.pointerWhere": {"text": "A Glasshouse Home, valamint a TV és rádió felületére vonatkozik. A sávokon mindig látszik.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "A kép átlátszik rajtuk. A kijelölt elem nem lesz átlátszó.", "from": "Lets the picture show through. What is highlighted stays solid."},
+ "appearance.notices": {"from": "LG’s notifications in this look", "text": "Az LG értesítései ezzel a megjelenéssel"},
+ "appearance.noticesDesc": {"from": "LG’s own messages, such as HDR and Dolby Vision, use the colour above.", "text": "Az LG saját üzenetei, például a HDR és a Dolby Vision, a fenti színt használják."},
  "appearance.animateDesc": {"from": "The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once.", "text": "A sávok, a Glasshouse Beállítások, valamint a TV és rádió csatornalistája, információs sávja és menüi becsúsznak. Kikapcsolva azonnal megjelennek."},
  "pv.adblock.row.ads": {"text": "Főképernyő-reklámok és ACR", "from": "Home ads & ACR"},
  "pv.adblock.row.diag": {"text": "Diagnosztika és naplók", "from": "Diagnostics & logs"},

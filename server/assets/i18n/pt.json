@@ -3854,6 +3854,8 @@
  "appearance.glowOff": {"text": "Desativado para todos os navegadores no separador Servidor.", "from": "Switched off for every browser on the Server tab."},
  "appearance.pointerWhere": {"text": "Para o Glasshouse Home e TV e rádio. Nas barras está sempre visível.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "Deixa ver a imagem. O item selecionado mantém-se opaco.", "from": "Lets the picture show through. What is highlighted stays solid."},
+ "appearance.notices": {"from": "LG’s notifications in this look", "text": "Notificações da LG com este aspeto"},
+ "appearance.noticesDesc": {"from": "LG’s own messages, such as HDR and Dolby Vision, use the colour above.", "text": "As mensagens da própria LG, como HDR e Dolby Vision, usam a cor acima."},
  "appearance.animateDesc": {"from": "The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once.", "text": "As barras, as Definições Glasshouse e a lista de canais, a barra de informações e os menus de TV e rádio entram a deslizar. Quando desativado, aparecem de imediato."},
  "pv.adblock.row.ads": {"text": "Anúncios de Início e ACR", "from": "Home ads & ACR"},
  "pv.adblock.row.diag": {"text": "Diagnóstico e registos", "from": "Diagnostics & logs"},

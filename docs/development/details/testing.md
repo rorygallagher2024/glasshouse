@@ -558,7 +558,7 @@ The Server tab check simulates pending, partial and complete debugger protection
 
 The dashboard checks open the Server tab: **Ask on the TV** follows the daily check, Advanced keeps its groups, an SSH key with no comment is numbered, and About's links are there once. The compatibility report check compares the preview and copy text with the GitHub form fields, skips unknown versions and checks that a stats refresh cannot change what gets shared.
 
-The dashboard checks exercise **Colour** and **Transparency** on the Appearance tab and in the TV app: each saved with its key alone, drawn in the preview, drawn back when the TV refuses it, and the tab left out where Glasshouse Home cannot run. They also cover cached Glasshouse Bar tiles and active Home Assistant devices. `test-home.js` checks that the previous Input bar preference survives colour changes. `test-settingsbar.js` checks that the drawer receives it.
+The dashboard checks exercise **Colour** and **Transparency** on the Appearance tab and in the TV app: each saved with its key alone, drawn in the preview, drawn back when the TV refuses it, and the tab left out where Glasshouse Home cannot run. They also cover cached Glasshouse Bar tiles and active Home Assistant devices. LG's notifications are checked the same way, and left out where the TV cannot change them. `test-levelbar.js` runs the filter's part on made-up values of LG's: changed, recoloured, put back by another copy of the filter, and found late as a TV starts. `test-home.js` checks that the previous Input bar preference survives colour changes. `test-settingsbar.js` checks that the drawer receives it.
 
 `test-home.js` checks that Glasshouse Home pauses periodic LG Home preload requests in standby and reapplies the policy on wake.
 

@@ -2071,6 +2071,8 @@
  "appearance.glowOff": {"text": "Vypnuto pro všechny prohlížeče na kartě Server.", "from": "Switched off for every browser on the Server tab."},
  "appearance.pointerWhere": {"text": "Platí pro Glasshouse Home a TV a rádio. Na lištách je vidět vždy.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "Obraz prosvítá. Vybraná položka zůstává neprůhledná.", "from": "Lets the picture show through. What is highlighted stays solid."},
+ "appearance.notices": {"from": "LG’s notifications in this look", "text": "Oznámení LG v tomto vzhledu"},
+ "appearance.noticesDesc": {"from": "LG’s own messages, such as HDR and Dolby Vision, use the colour above.", "text": "Vlastní zprávy LG, například HDR a Dolby Vision, používají barvu nastavenou výše."},
  "appearance.animateDesc": {"from": "The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once.", "text": "Lišty, Nastavení Glasshouse a také seznam kanálů, informační lišta a nabídky v části TV a rádio se plynule vysunou. Když je vypnuto, objeví se hned."},
  "inputs.compat.untried": {"from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list.", "text": "Funkčnost lišty vstupů na webOS {version} zatím nikdo nepotvrdil. Pokud lišta nefunguje správně, přiřaďte tlačítku vstupů znovu seznam vstupů LG."},
  "inputs.kind.guide": {"text": "Jen na Glasshouse Home", "from": "On Glasshouse Home only"},

@@ -1137,6 +1137,13 @@ async function visitAppearance(browser, base, problems) {
     if (await moves.textContent() !== 'Off') fail('the animations read ' + await moves.textContent() + ' by default');
     await moves.click(); await page.locator('#appearance-animate.good').waitFor(); await ready();
     if (JSON.stringify(saved[saved.length - 1]) !== '{"animateOverlays":true}') fail('animations saved ' + JSON.stringify(saved[saved.length - 1]));
+    const notices = page.locator('#appearance-notices');
+    if (await notices.isVisible()) fail('LG\'s notices are offered where they cannot be changed');
+    layout.styleNotices = false;
+    await page.evaluate(() => loadAppearance()); await ready();
+    if (await notices.textContent() !== 'Off') fail('LG\'s notices read ' + await notices.textContent() + ' by default');
+    await notices.click(); await page.locator('#appearance-notices.good').waitFor(); await ready();
+    if (JSON.stringify(saved[saved.length - 1]) !== '{"styleNotices":true}') fail('LG\'s notices saved ' + JSON.stringify(saved[saved.length - 1]));
     const pointer = page.locator('#appearance-pointer');
     if (await pointer.textContent() !== 'On') fail('the pointer reads ' + await pointer.textContent() + ' by default');
     await pointer.click(); await page.locator('#appearance-pointer.idle').waitFor(); await ready();
@@ -1152,6 +1159,7 @@ async function visitAppearance(browser, base, problems) {
   const tv = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   tv.on('pageerror', e => fail('TV app: ' + e.message));
   runs = true;
+  layout.styleNotices = null;
   saved.length = 0;
   await tv.route(u => u.pathname === '/api/home', answer);
   await tv.route('**/api/home/layout', save);
@@ -1171,6 +1179,10 @@ async function visitAppearance(browser, base, problems) {
     if (JSON.stringify(saved) !== JSON.stringify([{ surfaceTone: 'black' }, { surfaceTone: 'graphite' }, { inputBarTransparent: false }, { animateOverlays: false }, { showPointer: true }])) fail('TV app: saved ' + JSON.stringify(saved));
     // Settings keeps the dashboard's own light and dark theme.
     if (!await tv.evaluate(() => settingsRows({ ok: false }).some(r => r.act === 'toggleTheme'))) fail('TV app: no Theme in Settings');
+    layout.styleNotices = true;
+    await tv.evaluate(() => { sel = 0; activate(); });
+    await tv.waitForFunction(() => rows.length === 5 && rows[3].on === true, null, { timeout: 5000 }).catch(() => fail('TV app: no row for LG\'s notices'));
+    layout.styleNotices = null;
     layout.animateOverlays = null;
     await tv.goto(base + '/assets/dashboard.html?tab=appearance');
     await tv.waitForFunction(() => T().key === 'appearance' && rows.length === 3, null, { timeout: 5000 }).catch(() => fail('TV app: Animations is offered where the TV has none'));

@@ -1716,6 +1716,8 @@
  "appearance.glowOff": {"text": "Đã tắt cho mọi trình duyệt trong thẻ Máy chủ.", "from": "Switched off for every browser on the Server tab."},
  "appearance.pointerWhere": {"text": "Dành cho Glasshouse Home và TV và Radio. Các thanh luôn hiển thị con trỏ.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "Cho phép nhìn thấy hình ảnh phía sau. Mục đang chọn vẫn hiển thị đặc.", "from": "Lets the picture show through. What is highlighted stays solid."},
+ "appearance.notices": {"from": "LG’s notifications in this look", "text": "Thông báo của LG theo giao diện này"},
+ "appearance.noticesDesc": {"from": "LG’s own messages, such as HDR and Dolby Vision, use the colour above.", "text": "Thông báo riêng của LG, như HDR và Dolby Vision, dùng màu ở trên."},
  "appearance.animateDesc": {"from": "The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once.", "text": "Các thanh, Cài đặt Glasshouse cùng danh sách kênh, thanh thông tin và các menu của TV và Radio trượt vào. Khi tắt, chúng hiện ra ngay."},
  "inputs.compat.untried": {"text": "Thanh đầu vào hiện chưa được xác nhận hoạt động trên webOS {version}. Nếu hoạt động bất thường, hãy đặt lại phím Input về Danh sách của LG.", "from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list."},
  "inputs.kind.guide": {"text": "Chỉ trên Glasshouse Home", "from": "On Glasshouse Home only"},

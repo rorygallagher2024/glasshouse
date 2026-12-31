@@ -1716,6 +1716,8 @@
  "appearance.glowOff": {"text": "Avstängt för alla webbläsare på fliken Server.", "from": "Switched off for every browser on the Server tab."},
  "appearance.pointerWhere": {"text": "Gäller Glasshouse Home samt TV och radio. På fälten syns den alltid.", "from": "For Glasshouse Home and TV & Radio. The bars always show it."},
  "appearance.transparencyDesc": {"text": "Låter bilden synas igenom. Det som är markerat förblir täckande.", "from": "Lets the picture show through. What is highlighted stays solid."},
+ "appearance.notices": {"from": "LG’s notifications in this look", "text": "LG:s aviseringar i det här utseendet"},
+ "appearance.noticesDesc": {"from": "LG’s own messages, such as HDR and Dolby Vision, use the colour above.", "text": "LG:s egna meddelanden, till exempel HDR och Dolby Vision, använder färgen ovan."},
  "appearance.animateDesc": {"from": "The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once.", "text": "Fälten, Glasshouse-inställningar och kanallistan, informationsfältet och menyerna i TV och radio glider in. När det är av visas de direkt."},
  "inputs.compat.untried": {"from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list.", "text": "Ingångsfältet har ännu inte rapporterats fungera på webOS {version}. Om det krånglar, ställ tillbaka Ingångsknappen på LG:s lista."},
  "inputs.kind.guide": {"text": "Bara på Glasshouse Home", "from": "On Glasshouse Home only"},
