@@ -328,26 +328,23 @@ function hdmiKey(d) {
           diag.chroma || '', diag.hdcp || '', d.colorimetry || pe.colorimetry || '', pe.hdr_mode || ''].join('|');
 }
 
+const remoteModel = rem => String(rem.model || '').replace(/^LGE\s*/i, '');
+
 function renderRemoteBattery(rem) {
   const hasBattery = !!(rem && Number.isFinite(rem.battery) && rem.battery >= 0 && rem.battery <= 100);
-  const readRow = q('remote-read-row'), readVal = q('remote-read-val');
   if (hasBattery) {
     q('remoteblock').hidden = false;
     q('remote-pct').textContent = rem.battery;
     const gFill = q('remote-gauge-fill');
     gFill.style.width = Math.max(0, Math.min(100, rem.battery)) + '%';
     gFill.style.background = rem.battery <= 15 ? 'var(--red)' : rem.battery <= 30 ? 'var(--cand)' : 'var(--green)';
-    if (readRow && readVal) {
-      readRow.hidden = !rem.batteryUpdatedAt;
-      readVal.textContent = rem.batteryUpdatedAt ? new Date(rem.batteryUpdatedAt).toLocaleString() : '';
-    }
-    q('remote-model-val').textContent = rem.model ? rem.model.replace(/^LGE\s*/i, '') : t('metrics.remote.name', 'Magic Remote');
+    // Seen on hovering over the drawing. System info has the rest.
+    const name = [t('metrics.remote.name', 'Magic Remote'), remoteModel(rem)].filter(Boolean).join(' ');
+    if (q('remote-name').textContent !== name) q('remote-name').textContent = name;
     // The body it has, as the Remote tab draws it: plain where the model is not known.
     const year = Number((/MR(\d\d)/i.exec(rem.model) || [])[1]);
     q('remote-art').setAttribute('class', 'meter-device ' + (year >= 18 && year <= 20 ? 'classic'
       : year >= 21 && year <= 24 ? 'pad' : year >= 25 && year <= 26 ? 'compact' : 'generic'));
-    q('remote-fw-val').textContent = rem.firmware || '—';
-    if (q('remote-fw-row')) q('remote-fw-row').hidden = !rem.firmware;
     if (q('remote-signal-row')) {
       q('remote-signal-row').hidden = !rem.signal;
       if (rem.signal) {
@@ -363,15 +360,8 @@ function renderRemoteBattery(rem) {
       rPill.textContent = isConn ? t('metrics.remote.connected', 'Connected') : t('metrics.remote.standby', 'Standby');
       rPill.title = rem.mac ? t('metrics.remote.bluetooth', 'Bluetooth: {address}', { address: rem.mac }) + ' · ' + (isConn ? t('metrics.remote.connected', 'Connected') : t('metrics.remote.standby', 'Standby')) : '';
     }
-    q('remoteblock').title = [rem.model || t('metrics.remote.name', 'Magic Remote'),
-      rem.firmware ? t('metrics.remote.firmware', 'Firmware: {version}', { version: rem.firmware }) : '',
-      rem.mac ? t('metrics.remote.bluetooth', 'Bluetooth: {address}', { address: rem.mac }) : ''].filter(Boolean).join(' · ');
   } else {
     q('remoteblock').hidden = true;
-    if (readRow && readVal) {
-      readRow.hidden = true;
-      readVal.textContent = '';
-    }
   }
 }
 

@@ -35,7 +35,7 @@ The **Metrics** tab (`/?tab=metrics`) exposes live hardware and software telemet
 
     ---
 
-    Battery level and when it was last read (from LG's remote service where it reports a percentage or step, and over Bluetooth on webOS 9, 10 and 11), live Bluetooth status (`Connected` / `Standby`), signal strength, remote model, and firmware version, retained across server restarts. The drawing is the paired remote's body, or a plain one where the model is not known.
+    Battery level (from LG's remote service where it reports a percentage or step, and over Bluetooth on webOS 9, 10 and 11), live Bluetooth status (`Connected` / `Standby`) and signal strength, retained across server restarts. The drawing is the paired remote's body, or a plain one where the model is not known; hover over it for the model. [System info](#system-info) has its firmware and when the battery was last read.
 
 -   **Hardware & firmware**
 
@@ -96,7 +96,7 @@ Glasshouse looks through the storage when you open the view, at most every ten m
 
 ## System info
 
-The **System info** view (`/?tab=metrics&open=info`) shows the TV's details in six groups. A row appears only when the TV reports its value, so an older TV shows fewer rows, and a group with none is left out.
+The **System info** view (`/?tab=metrics&open=info`) shows the TV's details in seven groups. A row appears only when the TV reports its value, so an older TV shows fewer rows, and a group with none is left out.
 
 * **This TV:** model, main board, serial number, built-in storage, and memory (with the compressed swap). The serial number stays hidden until you select **Show**.
 * **Software:** webOS, firmware, Glasshouse, the Homebrew Channel, the Linux kernel, and the Node.js version Glasshouse runs on.
@@ -104,6 +104,7 @@ The **System info** view (`/?tab=metrics&open=info`) shows the TV's details in s
 * **Power:** when the TV last started (standby counts as running), what last switched it on and when, and whether Quick Boot, Stay connected when off, Always Ready and Wake-on-LAN are on.
 * **Switched on by:** how many times the TV has been switched on each way, such as the remote, HDMI-CEC from another device, the button on the TV, or Wake-on-LAN. Glasshouse counts each power-on once, and keeps the counts on the TV in `/var/lib/tvweb/power-ons.json`. The first counts come from Glasshouse's own log, so they start a few days back.
 * **Network:** hostname, IPv4 and IPv6 addresses, the Wi-Fi network and signal, and both MAC addresses, with the one in use marked. A [Wake-on-LAN](../../dashboard/advanced.md#wake-on-lan) packet has to go to the MAC address in use.
+* **Magic Remote:** the paired remote's model, firmware, signal strength and battery level, with when the battery was last read.
 
 ## TV activity
 

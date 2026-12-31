@@ -277,7 +277,8 @@
             <div class="track" style="margin-top:16px;margin-bottom:14px;max-width:220px"><b id="remote-gauge-fill" style="width:0%"></b></div>
           </div>
           <!-- One drawing for each remote body, picked by renderRemoteBattery. -->
-          <svg class="meter-device" id="remote-art" viewBox="0 0 160 110" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
+          <svg class="meter-device" id="remote-art" viewBox="0 0 160 110" fill="none" stroke="currentColor" stroke-linejoin="round" role="img" aria-labelledby="remote-name">
+            <title id="remote-name"></title>
             <g class="art-classic">
               <path fill="var(--bg)" transform="translate(0 8)" d="M131.8 23.6C140.4 28.2 141.7 32.2 135.5 36.6C107 56.8 80.1 71.1 42.5 84.7Q40.7 85.4 39.1 84.6L17.5 73Q15.9 72.2 17.3 71.3C42.7 51.2 69.6 36.8 107.4 21.6C115.7 18.3 123.2 19 131.8 23.6Z"/>
               <path fill="var(--bg)" stroke="none" d="M16.3 72v8L139.3 39.2v-8Z"/>
@@ -313,10 +314,7 @@
           </svg>
         </div>
         <div class="remote-meta" id="remote-meta">
-          <div class="remote-meta-row" id="remote-model-row"><span class="remote-meta-lbl" data-t="metrics.remote.modelLabel">Model:</span> <span class="remote-meta-val" id="remote-model-val"></span></div>
-          <div class="remote-meta-row" id="remote-fw-row"><span class="remote-meta-lbl" data-t="metrics.remote.firmwareLabel">Firmware:</span> <span class="remote-meta-val" id="remote-fw-val"></span></div>
           <div class="remote-meta-row" id="remote-signal-row"><span class="remote-meta-lbl" data-t="metrics.remote.signalLabel">Signal Strength:</span> <span class="remote-meta-val" id="remote-signal-val"></span></div>
-          <div class="remote-meta-row" id="remote-read-row" hidden><span class="remote-meta-lbl" data-t="metrics.remote.batteryReadLabel">Last read:</span> <span class="remote-meta-val" id="remote-read-val"></span></div>
         </div>
       </div>
     </div>

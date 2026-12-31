@@ -239,7 +239,18 @@ function sysinfoHtml(d, f) {
     val(t('metrics.sys.wiredMac', 'Wired MAC'), wiredMac, iface ? macDesc(onWired) : '')
   ]);
 
-  return [tv, sw, hwSec, power, onBy, net].filter(Boolean).join('');
+  // Magic Remote
+  const rem = d.remote || {};
+  const remote = sysSection(t('metrics.remote.name', 'Magic Remote'), [
+    val(t('metrics.sys.model', 'Model'), remoteModel(rem)),
+    val(t('metrics.firmware', 'Firmware'), rem.firmware),
+    val(t('metrics.remote.signal', 'Signal strength'), rem.signal && (rem.signal === 'weak'
+      ? t('metrics.remote.signalWeak', 'Weak') : t('metrics.remote.signalGood', 'Good'))),
+    Number.isFinite(rem.battery) ? sysRow(t('metrics.battery', 'Battery'), sysText(rem.battery + '%'), rem.batteryUpdatedAt
+      ? t('metrics.remote.batteryReadLabel', 'Last read:') + ' ' + new Date(rem.batteryUpdatedAt).toLocaleString() : '') : ''
+  ]);
+
+  return [tv, sw, hwSec, power, onBy, net, remote].filter(Boolean).join('');
 }
 
 function renderSysinfo() {

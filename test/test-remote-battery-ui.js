@@ -25,16 +25,12 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, '../server/assets/ui/readou
 
 context.renderRemoteBattery({ model: 'LGE MR25GA', battery: 46, batteryUpdatedAt: 1793718000000, connected: false });
 assert.strictEqual(elements['remote-pct'].textContent, 46);
-assert.strictEqual(elements['remote-model-val'].textContent, 'MR25GA');
-assert.strictEqual(elements['remote-read-row'].hidden, false);
-assert.ok(elements['remote-read-val'].textContent.length > 0);
+assert.strictEqual(elements['remote-name'].textContent, 'Magic Remote MR25GA', 'the model, on hovering over the drawing');
 assert.strictEqual(elements['remote-pill'].textContent, 'Standby');
 assert.strictEqual(elements.remoteblock.hidden, false);
 
 context.renderRemoteBattery({ model: 'LGE MR24', battery: null, batteryStatus: 'waiting', connected: false });
 assert.strictEqual(elements.remoteblock.hidden, true, 'hidden when no battery reading is available');
-assert.strictEqual(elements['remote-read-row'].hidden, true);
-assert.strictEqual(elements['remote-read-val'].textContent, '', 'old timestamp is not carried to another remote');
 
 context.renderRemoteBattery({ model: 'Other remote', battery: null, batteryStatus: 'unsupported' });
 assert.strictEqual(elements.remoteblock.hidden, true, 'hidden on unsupported TVs and remotes');
@@ -42,7 +38,6 @@ assert.strictEqual(elements.remoteblock.hidden, true, 'hidden on unsupported TVs
 context.renderRemoteBattery({ model: 'LGE MR24', battery: 0, connected: true });
 assert.strictEqual(elements['remote-pct'].textContent, 0);
 assert.strictEqual(elements['remote-gauge-fill'].style.width, '0%');
-assert.strictEqual(elements['remote-read-row'].hidden, true);
 assert.strictEqual(elements.remoteblock.hidden, false);
 assert.strictEqual(elements['remote-pill'].textContent, 'Connected');
 
@@ -59,6 +54,18 @@ require('../server/lib/remotes.json').remotes.forEach(function (remote) {
   assert.strictEqual(bodyOf('LGE ' + remote.id), new RegExp('\\b' + remote.id + ": '(\\w+)'").exec(bodies)[1], remote.id);
 });
 ['Other remote', undefined, 'MR15', 'LGE MR27GA'].forEach(function (model) { assert.strictEqual(bodyOf(model), 'generic', String(model)); });
+
+// System info has the rest, and leaves out what the TV does not give.
+context.document = { addEventListener: function () {} };
+context.esc = String;
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../server/assets/ui/sysinfo.js'), 'utf8'), context);
+var info = context.sysinfoHtml({ remote: { model: 'LGE MR22N', firmware: '21.50', signal: 'weak', battery: 0, batteryUpdatedAt: 1793718000000 } }, {});
+['Magic Remote', '>MR22N<', '>21.50<', 'Signal strength', '>Weak<', '>0%<', 'Last read: '].forEach(function (text) {
+  assert.ok(info.indexOf(text) !== -1, 'System info has ' + text);
+});
+info = context.sysinfoHtml({ remote: { model: 'LGE MR18', battery: null } }, {});
+assert.ok(info.indexOf('>MR18<') !== -1 && !/Signal strength|Battery|Firmware/.test(info), 'only what is known');
+assert.strictEqual(context.sysinfoHtml({ remote: null }, {}), '', 'nothing without a remote');
 
 context.renderRemoteBattery(null);
 assert.strictEqual(elements.remoteblock.hidden, true);
