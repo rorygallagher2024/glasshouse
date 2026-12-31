@@ -249,6 +249,24 @@ audio layer II at 192 kbit/s, 48 kHz, its PCR on the sound's PID):
 - The TV's web browser plays no MPEG-TS in a `<video>` at all, with video or
   without, so it cannot stand in for Home's page in such tests.
 
+## Sound tracks of an HLS channel (G2, webOS 11.2.0)
+
+Found on 31 December 2026 on an OLED65G2PSA (webOS 11.2.0, Chrome 132), with a
+live 1080p channel whose master playlist lists four `EXT-X-MEDIA` sound tracks:
+
+- `audioTracks` had five: the sound inside the video's own pieces first, then
+  the playlist's. Labels were empty, and the playlist's first track, `eng`, was
+  listed as `en`.
+- The tracks differed in kind: English was AC-3 5.1, Hindi and Tamil MP2 stereo,
+  so a change of track is a change of decoder. The pieces themselves started
+  within 30 ms of the picture's.
+- After a change through `audioTracks`, `currentTime` ran on at normal speed
+  with 24 s or more buffered: the page is told nothing of how the new sound
+  lines up with the picture.
+- Given a master playlist with one track alone, the player had that track on
+  from its first moment, with the one inside the video second and off, and
+  played 1.4 to 2.6 s after the choice.
+
 ## Video in an overlay window, and WebCodecs frames (C3, webOS 11.2.0)
 
 Found while putting a Home Assistant camera's HLS stream in the camera card, an overlay web app (`defaultWindowType: overlay`, `transparent: true`), on an OLED65C31LA. The browser is Chrome 132.

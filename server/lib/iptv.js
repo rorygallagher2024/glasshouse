@@ -3900,6 +3900,24 @@ function forPlayer(cb) {
 }
 
 /*
+ * An HLS channel in the sound track chosen for it (lib/iptv-hls pickSound):
+ * its address becomes ours, with sounds, the tracks its playlist lists, and
+ * sound, the place of that one. Where the playlist does not list the tracks
+ * the channel stays as it is, and Home switches in the player.
+ */
+function inSound(q, cb) {
+  if (!q || !q.sounds || !(q.lang || q.name)) return cb;
+  var want = { lang: str(q.lang, 60), name: str(q.name, 60), at: parseInt(q.at, 10), of: parseInt(q.of, 10) };
+  return function (s) {
+    if (!s || s.error || s.format !== 'hls') return cb(s);
+    getSecureHls().pickSound(s.url, want, throughTv, function (r) {
+      if (r) { s.url = r.url; s.sounds = r.sounds; s.sound = r.chosen; }
+      cb(s);
+    });
+  };
+}
+
+/*
  * The URL Home plays a channel from: the provider's, or, for a channel played
  * full screen while live TV may pause, the recording's on the TV
  * (lib/iptv-timeshift). MPEG-TS only: an HLS channel's player fetches its
@@ -3909,7 +3927,7 @@ function forPlayer(cb) {
 /** @param {{page: number, n: number}} [turn] */
 function playUrl(id, key, full, cb, as, pick, retry, turn) {
   if (full && !acceptPlayerTurn(turn)) return cb({ error: 'no-stream' });
-  cb = forPlayer(cb);
+  cb = inSound(pick, forPlayer(cb));
   var s = streamUrl(id, key, as);
   if (!s) return cb(null);
   if (s.format === 'dash') return dashProtection(s, function () { deliverStream(id, key, full, s, cb); });
