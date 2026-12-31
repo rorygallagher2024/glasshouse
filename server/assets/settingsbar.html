@@ -46,6 +46,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #clock{font-size:28px;font-weight:400;color:#dce4ef;white-space:nowrap;margin-left:16px}
 #status{font-size:20px;color:#ffb4a9;min-height:22px;padding:8px 6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #status:empty{display:none}
+/* The Bluetooth page says there what it is doing, over more than a line. */
+.bluetooth #status{line-height:26px;white-space:normal}
+.bluetooth #status.info{color:#b7c3d3}
 /* Rows moved up go under the line above them, with a shadow from it. */
 #list{position:relative;-webkit-flex:0 1 auto;flex:0 1 auto;min-height:0;overflow:hidden;margin:0 -24px;padding:14px 24px 6px}
 #list.moved:after{content:'';position:absolute;left:0;right:0;top:0;height:30px;z-index:1;pointer-events:none;
@@ -165,6 +168,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     backlight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>',
     energySaving: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12z"/></svg>',
     eyeComfortMode: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    bluetooth: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 7.5l11 9L12 21V3l5.5 4.5-11 9"/></svg>',
+    btScan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>',
     soundOutput: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
     sleepTimer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>',
     screenOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8 20.5h8M4 4l16 16"/></svg>',
@@ -239,7 +244,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (closing || document.body.className !== 'on') return;
     idleTimer = setTimeout(close, view === 'game' ? GAME_IDLE_MS : IDLE_MS);
   }
-  function setStatus(msg) {
+  function setStatus(msg, info) {
+    $('status').className = info ? 'info' : '';
     $('status').textContent = msg || '';
   }
 
@@ -281,6 +287,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         max: typeof r.max === 'number' ? r.max : 100,
         step: typeof r.step === 'number' ? r.step : 5,
         choices: r.choices || [],
+        address: r.address,
+        state: r.state,
+        running: r.running,
         greyed: !!r.greyed
       });
     }
@@ -300,8 +309,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
 
   function render() {
-    $('title').textContent = view === 'picture' ? tr('tab.picture', 'Picture') : view === 'game' ? tr('tab.game', 'Game') : tr('settingsbar.title', 'Settings');
-    $('panel').className = view === 'game' ? 'game' : '';
+    $('title').textContent = view === 'picture' ? tr('tab.picture', 'Picture') : view === 'game' ? tr('tab.game', 'Game') :
+      view === 'bluetooth' ? tr('audio.bt.title', 'Bluetooth audio') : tr('settingsbar.title', 'Settings');
+    $('panel').className = view === 'game' || view === 'bluetooth' ? view : '';
     if (!items.length) {
       $('rows').innerHTML = '<div id="empty">' + esc(tr('settingsbar.loading', 'Reading TV settings\u2026')) + '</div>';
       moveRows(0);
@@ -318,7 +328,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (i === focus) cls += ' focus';
       if (it.greyed) cls += ' greyed';
       if (it.lgRow) cls += ' lg-row';
-      var ico = ICONS[it.id] || ICONS[it.section === 'sound' ? 'soundOutput' : it.section === 'picture' || it.section === 'game' ? it.section : 'lgSettings'];
+      var ico = ICONS[it.type === 'device' ? 'bluetooth' : it.id] || ICONS[it.section === 'sound' ? 'soundOutput' : it.section === 'picture' || it.section === 'game' ? it.section : 'lgSettings'];
       var right = '';
       var meter = '';
       if (it.type === 'choice') {
@@ -337,6 +347,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
           '<span class="chev" data-step="1">+</span>' +
           '</div>';
         meter = '<div class="meter"><div class="meter-fill" style="width:' + pct + '%"></div></div>';
+      } else if (it.type === 'device' || it.type === 'scan') {
+        right = '<div class="val-wrap"><span class="val">' + esc(it.type === 'device' ? deviceLabel(it) : it.running ? tr('audio.bt.finding', 'Searching\u2026') : '') + '</span></div>';
       } else if (it.id !== 'screenOff') {
         // It opens a page or a window of LG's. Screen off acts at once.
         right = '<div class="val-wrap"><span class="chev">\u203a</span></div>';
@@ -443,6 +455,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         }
       }
       setStatus('');
+      if (view === 'bluetooth') bluetoothRead(r.error);
       updateClock();
       render();
       watchRate();
@@ -453,6 +466,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // Another page of the drawer: what it last held at once, then as the TV has it now.
   function show(next, back) {
     flushPendingStep();
+    clearTimeout(btTimer);
+    btAsked = null;
+    btSearched = false;
     kept[view] = { items: items, focus: focus };
     if (!back) under.push(view);
     view = next;
@@ -469,6 +485,76 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function goBack() {
     if (under.length) show(under.pop(), true);
     else close();
+  }
+
+  /*
+   * The Bluetooth page: OK connects or disconnects a paired device, or pairs
+   * one just found. The TV takes the request before it is done, and says
+   * "connecting" for over 12 s of a device that is switched off, so the page
+   * reads the list again until it settles, as it does while a scan runs.
+   */
+  var BT_AGAIN_MS = 2000, BT_GIVE_UP_MS = 6000, BT_FOLLOW_MS = 40000;
+  var btAsked = null, btTimer = null, btSearched = false, btRefused = '';
+  var BT_DOING = { connect: 'connecting', disconnect: 'disconnecting', pair: 'pairing' };
+  function deviceLabel(it) {
+    if (it.state === 'connected') return tr('audio.bt.connected', 'Connected');
+    if (it.state === 'connecting') return tr('audio.bt.connecting', 'Connecting\u2026');
+    if (it.state === 'disconnecting') return tr('audio.bt.disconnecting', 'Disconnecting\u2026');
+    if (it.state === 'pairing') return tr('audio.bt.pairing', 'Pairing\u2026');
+    if (it.state === 'found') return tr('audio.bt.pair', 'Pair');
+    return tr('audio.bt.disconnected', 'Not connected');
+  }
+  function bluetoothRead(error) {
+    var scanning = false, devices = 0, found = 0, asked = btAsked;
+    error = btRefused || error;
+    btRefused = '';
+    items.forEach(function (it) {
+      if (it.type === 'scan') scanning = it.running;
+      if (it.type !== 'device') return;
+      devices++;
+      if (it.state === 'found') found++;
+      if (!asked || it.address !== asked.address) return;
+      var waited = Date.now() - asked.since;
+      if (it.state === (asked.action === 'disconnect' ? 'disconnected' : 'connected')) btAsked = null;
+      else if (asked.action !== 'disconnect' && it.state === 'disconnected' && waited > BT_GIVE_UP_MS || waited > BT_FOLLOW_MS) {
+        btAsked = null;
+        if (asked.action === 'connect') error = tr('audio.bt.connectFailed', 'Couldn\u2019t connect to {name}. Check it is switched on and nearby.', { name: it.title });
+        if (asked.action === 'pair') error = tr('audio.bt.pairFailed', 'Couldn\u2019t pair with {name}. Check it is still in pairing mode and nearby, then find devices again.', { name: it.title });
+      } else it.state = BT_DOING[asked.action];
+    });
+    // Neither paired nor found any more.
+    if (asked && Date.now() - asked.since > BT_FOLLOW_MS) btAsked = null;
+    if (scanning) btSearched = true;
+    if (error) setStatus(error);
+    else if (scanning) setStatus(tr('audio.bt.searching', 'Looking for speakers and headphones in pairing mode\u2026'), true);
+    else if (btSearched && !found && !btAsked && !asked) setStatus(tr('audio.bt.noneFound', 'No new devices found. Put the speaker or headphones in pairing mode, then find devices again.'), true);
+    else if (!devices) setStatus(tr('audio.bt.none', 'No paired Bluetooth audio devices.'), true);
+    clearTimeout(btTimer);
+    if (!btAsked && !scanning) return;
+    armIdle();
+    btTimer = setTimeout(function () { if (view === 'bluetooth' && !closing) loadState(true); }, BT_AGAIN_MS);
+  }
+  function bluetoothAct(it) {
+    if (btAsked || it.running) return;
+    var body = { id: 'btScan' };
+    if (it.type === 'device') {
+      var action = it.state === 'found' ? 'pair' : it.state === 'connected' ? 'disconnect' : it.state === 'disconnected' ? 'connect' : '';
+      if (!action) return;
+      body = { id: 'btDevice', value: it.address, action: action };
+      btAsked = { address: it.address, action: action, since: Date.now() };
+      it.state = BT_DOING[action];
+      btSearched = false;
+    } else it.running = true;
+    setStatus('');
+    render();
+    request('POST', '/api/settingsbar/act?bar=1', body, function (r) {
+      if (view !== 'bluetooth' || closing) return;
+      // No answer in time is no refusal: the list says how it went.
+      if (!r || r.ok) return loadState(true);
+      btAsked = null;
+      btRefused = r.error || tr('audio.bt.failed', 'The Bluetooth request did not work.');
+      loadState(true);
+    });
   }
 
   /*
@@ -661,6 +747,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     armIdle();
     if (it.type === 'choice') return stepItem(1);
     if (it.type === 'number') return;
+    if (it.type === 'device' || it.type === 'scan') return bluetoothAct(it);
     if (it.type === 'page') {
       if (under.length && under[under.length - 1] === it.view) return goBack();
       return show(it.view);

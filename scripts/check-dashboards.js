@@ -377,6 +377,88 @@ async function visitSettingsBarSoundOutput(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+// The Bluetooth page: opened from under Sound output, a device connected, one that is off, and one found and paired.
+async function visitSettingsBarBluetooth(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const fail = m => problems.push('Glasshouse Settings, Bluetooth: ' + m);
+  page.on('pageerror', e => fail(e.message));
+  // A clock of its own, for the seconds between readings.
+  await page.clock.install();
+  const name = { a: 'Headphones', b: 'Kitchen speaker', c: 'Soundbar' }, state = { a: 'disconnected', b: 'disconnected' };
+  let scan = false;
+  const writes = [];
+  await page.route('**/api/settingsbar/state**', route => {
+    const main = !/view=bluetooth/.test(route.request().url());
+    const rows = main ? [{ id: 'soundOutput', section: 'sound', title: 'Sound output', type: 'choice', value: 'bt', choices: [{ value: 'bt', label: 'Bluetooth' }] },
+      { id: 'bluetooth', section: 'sound', type: 'page', view: 'bluetooth', title: 'Bluetooth audio' }]
+      : Object.keys(state).map(k => ({ id: 'bt:' + k, section: 'sound', type: 'device', address: k, title: name[k], state: state[k] }))
+        .concat({ id: 'btScan', section: 'sound', type: 'scan', title: 'Find devices', running: scan });
+    return route.fulfill({ json: { ok: true, view: main ? 'main' : 'bluetooth', context: '', rows } });
+  });
+  await page.route('**/api/settingsbar/act**', route => {
+    const w = route.request().postDataJSON();
+    writes.push([w.id, w.action, w.value].filter(Boolean).join(' '));
+    if (w.id === 'btScan') scan = true;
+    else if (w.value === 'b') state.b = 'connecting';
+    return route.fulfill({ json: { ok: true } });
+  });
+  const press = key => page.keyboard.press(key);
+  const values = () => page.locator('.row .val').allTextContents();
+  // Reads again every two seconds until what it shows is as asked.
+  const until = async (what, test) => {
+    for (let i = 0; i < 12; i++) {
+      if (test(await values(), await page.locator('#status').textContent())) return;
+      const read = page.waitForResponse(r => r.url().includes('/settingsbar/state'), { timeout: 1500 }).catch(() => null);
+      await page.clock.runFor(2000);
+      await read;
+    }
+    fail(what + ': ' + JSON.stringify([await values(), await page.locator('#status').textContent()]));
+  };
+  try {
+    await page.goto(base + '/assets/settingsbar.html');
+    await page.locator('.row', { hasText: 'Bluetooth audio' }).waitFor();
+    await press('ArrowDown');
+    await press('Enter');
+    await page.locator('.row', { hasText: 'Headphones' }).waitFor();
+    if (process.env.SHOTDIR) {
+      await page.addStyleTag({ content: 'html{background:linear-gradient(120deg,#89b4d8,#e8d9b0 45%,#7a9a5b 60%,#3e5b2f)!important}' });
+      state.a = 'connected'; await press('Escape'); await press('Enter');
+      await until('for the picture', v => v[0] === 'Connected');
+      await page.screenshot({ path: process.env.SHOTDIR + '/settings-bluetooth.png' });
+      state.a = 'disconnected'; await press('Escape'); await press('Enter');
+      await until('after the picture', v => v[0] === 'Not connected');
+    }
+    await press('Enter');
+    if ((await values())[0] !== 'Connecting\u2026') fail('OK does not show it connecting: ' + (await values())[0]);
+    await until('not followed while connecting', v => v[0] === 'Connecting\u2026');
+    await press('Enter');
+    state.a = 'connected';
+    await until('a device that connected', v => v[0] === 'Connected');
+    // One switched off: LG says connecting for a while, then not.
+    await press('ArrowDown');
+    await press('Enter');
+    await until('a device connecting', v => v[1] === 'Connecting\u2026');
+    await page.clock.runFor(8000);
+    state.b = 'disconnected';
+    await until('a device that is off', (v, s) => v[1] === 'Not connected' && /connect to Kitchen speaker/.test(s));
+    await press('ArrowDown');
+    await press('Enter');
+    await until('a scan', (v, s) => v[2] === 'Searching\u2026' && /pairing mode/.test(s));
+    state.c = 'found';
+    await until('a device found', v => v[2] === 'Pair');
+    scan = false;
+    await until('the scan over', v => v[3] === '');
+    await press('ArrowUp');
+    await press('Enter');
+    state.c = 'connected';
+    await until('a device paired', v => v[2] === 'Connected');
+    const want = 'btDevice connect a,btDevice connect b,btScan,btDevice pair c';
+    if (writes.join() !== want) fail('sent ' + writes.join());
+    await press('Escape');
+    if (!await page.locator('.row', { hasText: 'Sound output' }).count()) fail('Back does not return to the panel');
+  } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
+}
+
 // The drawer is as tall as its controls, with nothing to scroll, up to the height of the screen less its margins.
 async function visitSettingsBarHeight(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
@@ -11470,7 +11552,7 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
-    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
