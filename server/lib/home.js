@@ -3741,17 +3741,30 @@ function openInternetTv(cb, opts) {
   if (!tvAwake()) return cb({ ok: false, error: msg('srv.iptv.tvStandby', 'The TV is in standby') });
   var on = homeViewInUse() && !(opts && opts.standalone);
   var params = { activateType: 'home', launchType: 'homeKey', glasshouse: 'guide' };
-  if (on) return launch(isStandalone() ? HOME_APP : LG_HOME, params, cb);
+  function showGuide(id, args) {
+    function open() { launch(id, args, cb); }
+    // A dashboard click does not count as a key press. On the C2 use the
+    // exact reset tvpower sends. Other versions may ignore the option and
+    // remove the timer, so leave their screen saver alone.
+    if (!opts || !opts.dashboard || webosVersion !== '9.2.2' || !lunaHeldFn || powerState !== 'Active') return open();
+    lunaHeldFn('com.webos.service.nop/getTimerInfo', { subscribe: true }, 250, function (r) {
+      if (!r || !r.returnValue || !isArray(r.timers) || !r.timers.some(function (timer) {
+        return timer && timer.type === '[TIMER]ScreenSaver:180' && timer.repeat === true && timer.interval === 180;
+      })) return open();
+      lunaHeldFn('com.webos.service.nop/removeNopTimer', { timerId: '[TIMER]ScreenSaver:180', option: 'reset' }, 250, open);
+    });
+  }
+  if (on) return showGuide(isStandalone() ? HOME_APP : LG_HOME, params);
   function inHomeApp(failed) {
     if (!guideWithoutHome()) return cb({ ok: false, error: failed || msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
     ensureGuideApp(function (ok) {
       if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.homeGuideInstall', 'Glasshouse IPTV guide could not be put on the TV. Try again in a moment.') });
-      launch(HOME_APP, params, cb);
+      showGuide(HOME_APP, params);
     });
   }
   if (!iptvAppFn) return inHomeApp();
   ensureIptvApp(function (ok) {
-    if (ok) return launch(IPTV_APP, { glasshouse: 'guide' }, cb);
+    if (ok) return showGuide(IPTV_APP, { glasshouse: 'guide' });
     inHomeApp(msg('srv.iptv.appInstallFailed', 'Glasshouse IPTV could not be put on the TV. Try again in a moment.'));
   });
 }

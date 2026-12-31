@@ -81,10 +81,11 @@ function loadsAhead(version) { return major(version) !== 2; }
 
 /*
  * Whether the Appearance tab offers Animations. An overlay moves in while its
- * window is still coming up. Smooth on an OLED48C31LA (webOS 11.2.0), choppy
- * and slower to use on a C2 (9.2.2). Only versions seen to be smooth.
+ * window is still coming up. Smooth on an OLED48C31LA (webOS 11.2.0) and an
+ * OLED48CX8LC (5.6.2), with a few dropped frames on webOS 4, and choppy and
+ * slower to use on a C2 (9.2.2). Only versions where it was seen to run well.
  */
-function animates(version) { return major(version) >= 11; }
+function animates(version) { var m = major(version); return m === 4 || m === 5 || m >= 11; }
 
 function major(version) {
   var m = parseInt(String(version || ''), 10);

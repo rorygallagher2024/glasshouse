@@ -18,6 +18,7 @@ dependencies, memory use or costs to owners who won't use the feature. Include m
 
 <!-- TV model and webOS version tried, what was tested and seen, and what wasn't tested. -->
 
+<!-- Dashboard controls and examples: https://github.com/rorygallagher2024/glasshouse/blob/main/docs/development/dashboard-design.md -->
 <!-- If this PR changes anything visible on screen, attach screenshots here before marking it ready for review:
      - Web dashboard: dark theme, light theme, and phone width
      - TV app, Glasshouse Home, overlays, or TV screen: TV capture (scripts/tv.sh <tv-ip> capture out.jpg) or emulator screenshot -->

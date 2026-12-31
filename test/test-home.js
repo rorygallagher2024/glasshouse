@@ -3255,6 +3255,44 @@ step('the native Guide launch can read the foreground on either side of the chan
   done();
 });
 
+step('only a dashboard guide launch on a known C2 timer asks for one reset', function (done) {
+  var timer = { type: '[TIMER]ScreenSaver:180', interval: 180, repeat: true };
+  function check(version, dashboard, reply, expected) {
+    var events = [];
+    start(null, {
+      webosVersion: version,
+      lunaHeld: function (uri, payload, timeout, cb) {
+        if (uri === 'com.webos.service.nop/getTimerInfo') {
+          assert.deepEqual(payload, { subscribe: true });
+          events.push('read');
+          return cb(reply);
+        }
+        assert.strictEqual(uri, 'com.webos.service.nop/removeNopTimer');
+        assert.deepEqual(payload, { timerId: timer.type, option: 'reset' });
+        events.push('reset');
+        cb(null);
+      },
+      luna: function (uri, payload, cb) {
+        if (uri === 'com.webos.applicationManager/launch') events.push('open');
+        if (uri === 'com.webos.applicationManager/getAppInfo') return cb({ returnValue: true, appInfo: { id: 'com.tvweb.iptv' } });
+        cb({ returnValue: true });
+      },
+      iptvApp: function (action, cb) { cb({ ok: true, supported: true, installed: true }); }
+    });
+    powerState('Active');
+    home.openInternetTv(function (r) { assert.strictEqual(r.ok, true); }, { dashboard: dashboard });
+    assert.deepEqual(events, expected);
+  }
+  var known = { returnValue: true, timers: [timer] };
+  check('9.2.2', true, known, ['read', 'reset', 'open']);
+  check('9.2.2', false, known, ['open']);
+  check('4.4.3', true, known, ['open']);
+  check('9.2.2', true, null, ['read', 'open']);
+  timer.repeat = false;
+  check('9.2.2', true, known, ['read', 'open']);
+  done();
+});
+
 step('openInternetTv and playChannel launch com.tvweb.iptv when Glasshouse Home is off', function (done) {
   var launched = [];
   var installed = false;
@@ -6833,7 +6871,7 @@ step('the Home Assistant bar is told of Smooth scrolling, on unless switched off
   });
 });
 
-step('Animations are offered from webOS 11, and off as they come', function (done) {
+step('Animations are offered where they run well, and off as they come', function (done) {
   start({ animateOverlays: true });
   assert.strictEqual(home.layout().animateOverlays, null, 'not offered on webOS 9');
   assert.strictEqual(home.animateOverlays(), false, 'nor run there, whatever the file says');
