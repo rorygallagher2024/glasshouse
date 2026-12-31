@@ -3292,8 +3292,8 @@ button.log-row:focus-visible{outline-offset:-2px}
 .soundbar-connect .pill{max-width:100%;white-space:normal;height:auto;min-height:32px;padding-block:6px}
 #audio-system input[aria-invalid="true"]{border-color:var(--red)}
 #audio-bose-model{min-width:0;overflow-wrap:anywhere;text-align:end}
-#audio-bose-choices{min-width:0}
-#audio-bose-picker{display:block;width:100%;margin-top:8px;text-overflow:ellipsis}
+#audio-bose-choices,#audio-sonos-choices{min-width:0}
+#audio-bose-picker,#audio-sonos-picker{display:block;width:100%;margin-top:8px;text-overflow:ellipsis}
 .soundbar-connect .err-note{margin:0}
 .soundbar-actions{margin-top:4px}
 .audio-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:0 0 18px}

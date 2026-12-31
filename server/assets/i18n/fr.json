@@ -5222,6 +5222,8 @@
  "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Amélioration vocale"},
  "audio.sonos.loudness": {"from": "Loudness", "text": "Loudness"},
  "audio.sonos.other": {"from": "Another source", "text": "Autre source"},
+ "audio.sonos.several": {"from": "Choose a Sonos speaker", "text": "Choisir une enceinte Sonos"},
+ "audio.sonos.notFound": {"from": "No Sonos soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "Aucune barre de son Sonos trouvée. Vérifiez qu’elle est allumée et sur le même réseau, ou saisissez son adresse."},
  "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Aucune barre de son Sonos compatible n’a été détectée à cette adresse."},
  "audio.bose.internet": {"from": "Volume control is local. While Bose is selected, the TV contacts Bose over the internet to sign in and renew the session. Choose None to stop renewal or Remove to delete the saved sign-in.", "text": "Le volume se règle en local. Lorsque Bose est sélectionné, le téléviseur contacte Bose par Internet pour ouvrir et renouveler la session. Choisissez Aucune pour arrêter le renouvellement ou Retirer pour effacer la session enregistrée."},
  "audio.bose.about": {"from": "Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.", "text": "Affiche le volume réel de la barre de son. La connexion se fait sur le site de Bose, Glasshouse ne voit donc jamais le mot de passe."},

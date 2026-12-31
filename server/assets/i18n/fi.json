@@ -5351,6 +5351,8 @@
  "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Puheen korostus"},
  "audio.sonos.loudness": {"from": "Loudness", "text": "Äänenvoimakkuuden kompensointi"},
  "audio.sonos.other": {"from": "Another source", "text": "Muu lähde"},
+ "audio.sonos.several": {"from": "Choose a Sonos speaker", "text": "Valitse Sonos-kaiutin"},
+ "audio.sonos.notFound": {"from": "No Sonos soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "Sonos-soundbaria ei löytynyt. Tarkista, että se on päällä ja samassa verkossa, tai anna sen osoite."},
  "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Tästä osoitteesta ei tunnistettu tuettua Sonos-äänipalkkia."},
  "audio.bose.internet": {"from": "Volume control is local. While Bose is selected, the TV contacts Bose over the internet to sign in and renew the session. Choose None to stop renewal or Remove to delete the saved sign-in.", "text": "Äänenvoimakkuutta säädetään paikallisesti. Kun Bose on valittuna, televisio ottaa internetin kautta yhteyttä Boseen kirjautumista ja sen uusimista varten. Ei mitään lopettaa uusimisen. Poista poistaa tallennetun kirjautumisen."},
  "audio.bose.about": {"from": "Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.", "text": "Näyttää soundbarin oman äänenvoimakkuuden. Kirjautuminen tapahtuu Bosen sivustolla, joten Glasshouse ei koskaan näe salasanaa."},

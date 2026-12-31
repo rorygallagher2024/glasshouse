@@ -5375,6 +5375,8 @@
  "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Beszédkiemelés"},
  "audio.sonos.loudness": {"from": "Loudness", "text": "Hangerő-kompenzáció"},
  "audio.sonos.other": {"from": "Another source", "text": "Másik forrás"},
+ "audio.sonos.several": {"from": "Choose a Sonos speaker", "text": "Válassz Sonos hangszórót"},
+ "audio.sonos.notFound": {"from": "No Sonos soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "Nem található Sonos hangprojektor. Ellenőrizze, hogy be van-e kapcsolva és ugyanazon a hálózaton van-e, vagy adja meg a címét."},
  "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Ezen a címen nem található támogatott Sonos hangprojektor."},
  "audio.bose.internet": {"from": "Volume control is local. While Bose is selected, the TV contacts Bose over the internet to sign in and renew the session. Choose None to stop renewal or Remove to delete the saved sign-in.", "text": "A hangerő vezérlése helyben történik. Ha a Bose van kiválasztva, a tévé az interneten keresztül jelentkezik be a Bose szolgáltatásba, és megújítja a bejelentkezést. A Nincs leállítja a megújítást, az Eltávolítás törli a mentett bejelentkezést."},
  "audio.bose.about": {"from": "Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.", "text": "A hangprojektor valódi hangerejét mutatja. A bejelentkezés a Bose webhelyén történik, így a Glasshouse sosem látja a jelszót."},

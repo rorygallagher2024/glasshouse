@@ -5222,6 +5222,8 @@
  "audio.sonos.speech": {"from": "Speech Enhancement", "text": "تحسين وضوح الحوار"},
  "audio.sonos.loudness": {"from": "Loudness", "text": "جهارة الصوت"},
  "audio.sonos.other": {"from": "Another source", "text": "مصدر آخر"},
+ "audio.sonos.several": {"from": "Choose a Sonos speaker", "text": "اختر مكبر صوت Sonos"},
+ "audio.sonos.notFound": {"from": "No Sonos soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "لم يُعثر على مكبر صوت شريطي من Sonos. تحقق من أنه يعمل وعلى الشبكة نفسها، أو أدخل عنوانه."},
  "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "لم يتم التعرّف على مكبّر صوت شريطي من Sonos مدعوم على هذا العنوان."},
  "audio.bose.internet": {"from": "Volume control is local. While Bose is selected, the TV contacts Bose over the internet to sign in and renew the session. Choose None to stop renewal or Remove to delete the saved sign-in.", "text": "يتم التحكم في الصوت عبر الشبكة المحلية. ما دام Bose محددًا، يتصل التلفزيون بخدمات Bose عبر الإنترنت لتسجيل الدخول وتجديده. اختر «لا شيء» لإيقاف التجديد أو «إزالة» لحذف بيانات تسجيل الدخول المحفوظة."},
  "audio.bose.about": {"from": "Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.", "text": "يعرض مستوى صوت مكبر الصوت نفسه. يتم تسجيل الدخول على موقع Bose، لذلك لا يرى Glasshouse كلمة المرور أبدًا."},

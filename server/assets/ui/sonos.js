@@ -9,6 +9,7 @@ function sonosRender() {
   q('audio-sonos-model').textContent = device?.model || 'Sonos';
   q('audio-sonos-status').textContent = sonosError;
   q('audio-sonos-connect').disabled = !ready;
+  q('audio-sonos-picker').disabled = !ready;
   soundbarConnectLabel('audio-sonos-connect', sonosData?.id);
   q('audio-sonos-forget').hidden = !(sonosData && sonosData.id);
   q('audio-sonos-forget').disabled = !ready;
@@ -31,6 +32,8 @@ function sonosRender() {
 }
 
 function sonosErrorText(reason) {
+  if (reason === 'several') return '';
+  if (reason === 'notFound') return t('audio.sonos.notFound', 'No Sonos soundbar was found. Check that it is on and on the same network, or enter its address.');
   if (reason === 'address') return t('audio.bar.badAddress', 'Enter the local IPv4 address of the soundbar.');
   if (reason === 'save') return t('audio.bar.saveError', 'Could not save the soundbar connection.');
   if (reason === 'readback') return t('audio.bar.check', 'The soundbar could not confirm this setting.');
@@ -41,6 +44,8 @@ function sonosErrorText(reason) {
 async function sonosRequest(action) {
   if (sonosBusy) return;
   sonosBusy = true;
+  const before = sonosData?.host;
+  if (action?.action === 'connect' && !action.host) sonosError = t('audio.bt.finding', 'Searching…');
   sonosRender();
   try {
     const options = { cache: 'no-store' };
@@ -53,12 +58,16 @@ async function sonosRequest(action) {
     const result = await response.json();
     if (soundSystemPreview?.make === 'sonos') soundSystemPreview.updated = Date.now();
     if (typeof result.writable === 'boolean') sonosData = result;
+    if (result.reason === 'several') soundbarChoices('sonos', result.list);
+    else if (result.ok && ['connect', 'forget'].includes(action?.action)) soundbarChoices('sonos', []);
     const error = result.ok ? '' : sonosErrorText(result.reason);
     const atHost = action?.action === 'connect' && !['save', 'busy', 'disabled'].includes(result.reason);
     sonosError = atHost ? '' : error;
     if (action) soundbarFieldError('audio-sonos-host', atHost ? error : '');
     const input = q('audio-sonos-host');
-    if (result.ok && (action?.action === 'forget' || action?.action === 'connect' || (!input.value && document.activeElement !== input))) {
+    // Its address can be a new one. One being typed stays.
+    const untouched = document.activeElement !== input && (!input.value || input.value.trim() === before);
+    if (result.ok && (action?.action === 'forget' || action?.action === 'connect' || untouched)) {
       input.value = result.host || '';
     }
   } catch (error) {

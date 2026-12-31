@@ -124,7 +124,7 @@ Tested with the DS90TR, SK10Y and SN8Y. Other LG Wi-Fi soundbars may work.
 
 ### Sonos soundbars
 
-Works with the Arc, Arc SL, Arc Ultra, Beam and Ray. Choose **Sonos**, enter the soundbar's IP address and press **Connect**.
+Works with the Arc, Arc SL, Arc Ultra, Beam and Ray. Choose **Sonos** and press **Connect**. Glasshouse finds the soundbar on your network. If there are several, choose the one connected to the TV and press **Connect** again. You can also enter its IP address. If the address changes later, Glasshouse finds the soundbar again.
 
 You can then change **Night Sound**, **Speech Enhancement** and **Loudness**, and see the format it is playing. Local UPnP access must be switched on for the soundbar.
 

@@ -43,6 +43,8 @@ var sonos = require('./sonos');
 var boseSetup = require('./bosesetup');
 /** @type {typeof import('./soundsystem')} */
 var soundSystem = require('./soundsystem');
+/** @type {typeof import('./sonosfind')} */
+var sonosFind = require('./sonosfind');
 var sonosChanging = false;
 // The Sonos part of the TV's Audio page, from the last read. A poll answers
 // with it at once and starts the next read, so a bar that is off the network
@@ -548,6 +550,28 @@ function readSonos(target, done) {
   });
 }
 
+function saveSonos(next, done) {
+  sonosChanging = true;
+  writeSettings({ sonos: next }, function (err) {
+    sonosChanging = false;
+    if (err) return done(err);
+    config.sonos = next;
+    if (remoteKeysModule) remoteKeysModule.soundSystemChanged();
+    done(null);
+  });
+}
+
+// The router can give the paired soundbar another address, which is then the one saved.
+function followSonos(target) {
+  if (target !== config.sonos) return;
+  sonosFind.lookAgain(target, function (device) {
+    if (target !== config.sonos || sonosChanging) return;
+    saveSonos({ host: device.host, id: device.id }, function (err) {
+      console.log('sonos: the soundbar is now at ' + device.host + (err ? ', which could not be saved' : ''));
+    });
+  });
+}
+
 // Which network soundbar is the TV's, for the Audio tab.
 function handleSoundSystem(req, res) {
   function reply(status, reason) {
@@ -574,10 +598,14 @@ function handleBose(req, res) {
     writable: !!config.allowControl});
 }
 
+function sonosChoice(device) {
+  return { host: device.host, name: device.room, pname: device.model };
+}
+
 function handleSonos(req, res) {
-  function reply(status, reason, device) {
+  function reply(status, reason, device, list) {
     var paired = config.sonos || {};
-    send(res, status, JSON.stringify({ ok: !reason, reason: reason || null,
+    send(res, status, JSON.stringify({ ok: !reason, reason: reason || null, list: list || [],
       host: paired.host || '', id: paired.id || '', writable: !!config.allowControl, device: device || null }));
   }
   function status(target) {
@@ -595,22 +623,19 @@ function handleSonos(req, res) {
     var target = config.sonos || {};
     if (body.id !== (target.id || '') || sonosChanging) return reply(409, 'busy');
     function save(next) {
-      sonosChanging = true;
-      writeSettings({ sonos: next }, function (err) {
-        sonosChanging = false;
+      saveSonos(next, function (err) {
         if (err) return reply(500, 'save');
-        config.sonos = next;
-        if (remoteKeysModule) remoteKeysModule.soundSystemChanged();
         status(next || {});
       });
     }
     if (body.action === 'forget') return save(null);
     if (body.action === 'connect') {
       sonosChanging = true;
-      return sonos.identify(body.host, function (err, info) {
-        if (!err) return save({ host: info.host, id: info.id });
+      return sonosFind.choose(String(body.host || '').trim(), target, function (err, found) {
+        if (!err) return save({ host: found.host, id: found.id });
         sonosChanging = false;
-        reply(err === 'address' ? 400 : 502, err);
+        if (err === 'several') return reply(200, err, null, found.map(sonosChoice));
+        reply(err === 'address' ? 400 : err === 'notFound' ? 200 : 502, err);
       });
     }
     if (body.action !== 'set' || !target.id) return reply(400, 'invalid');
@@ -2428,6 +2453,7 @@ function init(opts) {
   if (opts.remoteKeys) remoteKeysModule = opts.remoteKeys;
   if (opts.remoteDetect) remoteDetectModule = opts.remoteDetect;
   if (opts.soundbar) soundbar = opts.soundbar;
+  sonos.init({ notReached: followSonos });
   if (opts.homeScreen) homeScreenModule = opts.homeScreen;
   if (opts.home) homeModule = opts.home;
   if (opts.news) newsModule = opts.news;

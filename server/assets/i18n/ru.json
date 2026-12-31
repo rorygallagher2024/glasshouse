@@ -5354,6 +5354,8 @@
  "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Улучшение разборчивости речи"},
  "audio.sonos.loudness": {"from": "Loudness", "text": "Тонкомпенсация"},
  "audio.sonos.other": {"from": "Another source", "text": "Другой источник"},
+ "audio.sonos.several": {"from": "Choose a Sonos speaker", "text": "Выберите колонку Sonos"},
+ "audio.sonos.notFound": {"from": "No Sonos soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "Саундбар Sonos не найден. Проверьте, что он включён и находится в той же сети, или введите его адрес."},
  "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "По этому адресу не обнаружена поддерживаемая звуковая панель Sonos."},
  "audio.bose.internet": {"from": "Volume control is local. While Bose is selected, the TV contacts Bose over the internet to sign in and renew the session. Choose None to stop renewal or Remove to delete the saved sign-in.", "text": "Громкость регулируется по локальной сети. Пока выбран Bose, телевизор связывается с Bose через интернет для входа и продления сеанса. Выберите «Нет», чтобы остановить продление, или «Удалить», чтобы стереть сохранённые данные входа."},
  "audio.bose.about": {"from": "Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.", "text": "Показывает собственную громкость саундбара. Вход выполняется на сайте Bose, поэтому Glasshouse никогда не видит пароль."},

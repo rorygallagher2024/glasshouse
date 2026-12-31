@@ -5216,6 +5216,8 @@
  "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Tăng cường lời thoại"},
  "audio.sonos.loudness": {"from": "Loudness", "text": "Bù âm lượng"},
  "audio.sonos.other": {"from": "Another source", "text": "Nguồn khác"},
+ "audio.sonos.several": {"from": "Choose a Sonos speaker", "text": "Chọn loa Sonos"},
+ "audio.sonos.notFound": {"from": "No Sonos soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "Không tìm thấy loa thanh Sonos. Hãy kiểm tra loa đã bật và ở cùng mạng, hoặc nhập địa chỉ của loa."},
  "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Không nhận diện được loa thanh Sonos được hỗ trợ tại địa chỉ này."},
  "audio.bose.internet": {"from": "Volume control is local. While Bose is selected, the TV contacts Bose over the internet to sign in and renew the session. Choose None to stop renewal or Remove to delete the saved sign-in.", "text": "Âm lượng được điều khiển qua mạng nội bộ. Khi chọn Bose, TV kết nối với Bose qua Internet để đăng nhập và gia hạn phiên. Chọn Không có để ngừng gia hạn hoặc Xóa để xóa thông tin đăng nhập đã lưu."},
  "audio.bose.about": {"from": "Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.", "text": "Hiển thị âm lượng thực của loa thanh. Việc đăng nhập diễn ra trên trang web của Bose nên Glasshouse không bao giờ thấy mật khẩu."},

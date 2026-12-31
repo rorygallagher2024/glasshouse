@@ -5331,6 +5331,8 @@
  "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Zvýraznění řeči"},
  "audio.sonos.loudness": {"from": "Loudness", "text": "Fyziologická korekce hlasitosti"},
  "audio.sonos.other": {"from": "Another source", "text": "Jiný zdroj"},
+ "audio.sonos.several": {"from": "Choose a Sonos speaker", "text": "Vyberte reproduktor Sonos"},
+ "audio.sonos.notFound": {"from": "No Sonos soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "Nebyl nalezen žádný soundbar Sonos. Zkontrolujte, zda je zapnutý a ve stejné síti, nebo zadejte jeho adresu."},
  "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Na této adrese nebyl rozpoznán podporovaný soundbar Sonos."},
  "audio.bose.internet": {"from": "Volume control is local. While Bose is selected, the TV contacts Bose over the internet to sign in and renew the session. Choose None to stop renewal or Remove to delete the saved sign-in.", "text": "Hlasitost se ovládá místně. Při výběru Bose se televizor přes internet přihlašuje k Bose a obnovuje přihlášení. Volbou Žádný obnovování zastavíte, volbou Odebrat smažete uložené přihlášení."},
  "audio.bose.about": {"from": "Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.", "text": "Zobrazuje skutečnou hlasitost soundbaru. Přihlášení probíhá na webu Bose, takže Glasshouse heslo nikdy nevidí."},
