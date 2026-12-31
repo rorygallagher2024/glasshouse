@@ -212,6 +212,13 @@ var PICCAP_TOGGLE = 'action:piccap';
  * (lib/soundkey.js). The filter only tells the server of the press.
  */
 var SOUND_OUTPUT = 'action:soundOutput';
+/*
+ * AirPlay's page, opened by the server as LG's Home Hub does (openAirPlay in
+ * lib/home.js); launching its app can leave a blank screen (#3099). The filter
+ * only tells the server of the press, as on webOS 4 it hears no answer.
+ */
+var AIRPLAY_ACTION = 'action:airplay';
+var AIRPLAY_APP = 'airplay';
 // Wait for release to avoid sending more key events as standby starts.
 var POWER_OFF = 'action:powerOff';
 /*
@@ -2227,6 +2234,11 @@ function filterSource() {
     '            return KeyPolicy.NextPolicy;',
     '        }',
     '        glasshouseBrightnessKey(id === ' + JSON.stringify(BRIGHTNESS_UP) + ' ? 1 : -1, pressed, autoRepeat);',
+    '    } else if (id === ' + JSON.stringify(AIRPLAY_ACTION) + ') {',
+    '        if (pressed && !autoRepeat) {',
+    '            console.info("glasshouse keyfilter: key", key, "opens AirPlay");',
+    '            glasshouseTell("/api/remotekeys/airplay", {});',
+    '        }',
     '    } else if (id === ' + JSON.stringify(SOUND_OUTPUT) + ') {',
     '        if (pressed && !autoRepeat) {',
     '            console.info("glasshouse keyfilter: key", key, "changes the sound output");',
@@ -3074,6 +3086,7 @@ function answer(button, id) {
   if (id === SCREEN_OFF) return screenOffFromPress(button);
   if (id === PICCAP_TOGGLE) return togglePiccapFromPress();
   if (id === SOUND_OUTPUT) return soundOutputFromPress();
+  if (id === AIRPLAY_ACTION) return openAirPlayFromPress();
   if (isScreenshot(id)) return takeScreenshot(id);
   if (Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id)) {
     if (homeAdjustPress(button, BRIGHTNESS_DELTAS[id])) return;
@@ -3745,6 +3758,17 @@ function stepNativeBrightness(key, delta) {
   runNativeBrightnessStep(step);
 }
 
+// An AirPlay key's press, from the filter (routes-ha.js) or the native one.
+function openAirPlayFromPress() {
+  if (!lunaFn) return;
+  lunaFn('airplay.service/showAirplayPage', {}, function (r) {
+    if (r && r.returnValue) return;
+    lunaFn('com.webos.applicationManager/launch', { id: AIRPLAY_APP }, function (lr) {
+      if (!(lr && lr.returnValue)) console.log('remotekeys: could not open AirPlay');
+    });
+  });
+}
+
 function executeNativeAction(key, id, code) {
   if (!id || !lunaFn) return;
   var send = urgentLuna || lunaFn;
@@ -3764,6 +3788,7 @@ function executeNativeAction(key, id, code) {
   }
   if (id === PICCAP_TOGGLE) return togglePiccapFromPress();
   if (id === SOUND_OUTPUT) return soundOutputFromPress();
+  if (id === AIRPLAY_ACTION) return openAirPlayFromPress();
   if (isScreenshot(id)) return takeScreenshot(id);
   if (Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id)) {
     return stepNativeBrightness(key, BRIGHTNESS_DELTAS[id]);
@@ -4193,6 +4218,12 @@ function mediaChoices() {
   return MEDIA_ACTIONS.map(function (a) { return { id: MEDIA_PREFIX + a, title: titles[a], kind: 'media' }; });
 }
 
+// AirPlay, only where the TV has it. LG's app lists leave it out, but the TV's own names it.
+function airPlayChoices(apps) {
+  return (apps || []).some(function (a) { return a && a.id === AIRPLAY_APP; }) ?
+    [{ id: AIRPLAY_ACTION, title: 'AirPlay', kind: 'action' }] : [];
+}
+
 // Power, screen off and brightness where the JavaScript filter runs, and Home Assistant with MQTT on too.
 function actionChoices(isNativeFilter) {
   var out = [
@@ -4531,7 +4562,7 @@ function describeKeys(keys, inChain, cb, snapshot, isRelay, forBackup, isNativeF
       (apps || []).forEach(function (a) { if (a && a.id) titles[a.id] = a.title || a.id; });
       appChoices(apps).forEach(function (c) { titles[c.id] = c.title; });
       var inputs = inputChoices();
-      var media = relayed ? relayActionChoices() : actionChoices(nf).concat(mediaChoices(), captureChoices());
+      var media = relayed ? relayActionChoices() : actionChoices(nf).concat(airPlayChoices(apps), mediaChoices(), captureChoices());
       var cc = country();
       titles[HOME_ASSISTANT] = msg('srv.remoteKeys.homeAssistant', 'Home Assistant');
       titles[IPTV_ONLY] = msg('srv.remoteKeys.iptvOnly', 'Guide only in Glasshouse IPTV');
@@ -4541,6 +4572,7 @@ function describeKeys(keys, inChain, cb, snapshot, isRelay, forBackup, isNativeF
       titles[INPUT_BAR] = msg('srv.remoteKeys.inputBar', 'Input bar');
       titles[SETTINGS_BAR] = msg('srv.remoteKeys.settingsBar', 'Glasshouse Settings');
       titles[PICCAP_TOGGLE] = msg('srv.remoteKeys.piccap', 'Ambient light');
+      titles[AIRPLAY_ACTION] = 'AirPlay';
       var addons = addonChoices();
       switchers.concat(inputs, actionChoices(false), mediaChoices(), captureChoices(), homeChoices(false), barChoices(false, nf), addons).forEach(function (c) { titles[c.id] = c.title; });
       var swaps = relayed ? [] : pairedSwaps();
@@ -4689,7 +4721,7 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
     listApps(lunaFn, null, function (apps) {
       if (!apps) return cb({ ok: false, error: msg('srv.remoteKeys.noApps', 'Could not read the TV\'s apps. Try again in a moment.') });
       var media = isFull
-        ? actionChoices(isNativeFilter || def.key === 'stb').concat(mediaChoices(), screenshotsOn() && (isNativeFilter ? nativeCodeFor(def) > 0 : canCaptureKey(def.key)) ? captureChoices() : [])
+        ? actionChoices(isNativeFilter || def.key === 'stb').concat(airPlayChoices(apps), mediaChoices(), screenshotsOn() && (isNativeFilter ? nativeCodeFor(def) > 0 : canCaptureKey(def.key)) ? captureChoices() : [])
         : relayActionChoices();
       var allowed = switchers.concat(media, inputChoices(), homeChoices(!isFull), barChoices(!isFull, isNativeFilter), addonChoices(), appChoices(apps))
         .some(function (c) { return c.id === id; });
@@ -5291,6 +5323,7 @@ module.exports = {
   setHomeAdjust: setHomeAdjust,
   piccapFromFilter: piccapFromFilter,
   soundOutputFromPress: soundOutputFromPress,
+  openAirPlayFromPress: openAirPlayFromPress,
   homeAssistantFromFilter: homeAssistantFromFilter,
   homeAssistantMapped: homeAssistantMapped,
   homeAssistantSupported: homeAssistantSupported,

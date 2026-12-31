@@ -39,6 +39,7 @@ Set Press or Hold to **Home Assistant** to send the button to an automation. A h
 | **Power off** | Puts the TV in standby |
 | **Brightness up / down** | Changes the [panel brightness](#brightness-keys) |
 | **Sound output** | Moves to the [next output](#sound-output-key) |
+| **AirPlay** | Opens the TV's AirPlay page, on TVs with AirPlay |
 | **Ambient light** | Turns [PicCap](../piccap.md) on or off |
 | **Buttons** | Acts as another button: arrows, OK, play and pause, volume or colours |
 | **Home Assistant** | Sends press, hold start and hold stop events to your [automations](../HOME-ASSISTANT-REMOTE-BUTTONS.md) |

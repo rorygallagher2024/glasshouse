@@ -50,6 +50,8 @@ function resetTv() {
       'com.webos.keyaction.tvGuide': { action: 'launch', id: 'com.webos.app.livemenu' }
     },
     chainWrites: 0,
+    airplay: false,
+    airplayPages: [],
     mapping: JSON.parse(JSON.stringify(MAPPING)),
     mappingHistory: [],
     launches: [],
@@ -121,7 +123,9 @@ function luna(uri, params, cb) {
       tv.mappingHistory.push(JSON.parse(JSON.stringify(params.settings.mapping_info)));
     }
   } else if (uri === 'com.webos.applicationManager/listApps') {
-    r.apps = APPS;
+    r.apps = tv.airplay ? APPS.concat([{ id: 'airplay', title: 'AirPlay', visible: false }]) : APPS;
+  } else if (uri === 'airplay.service/showAirplayPage') {
+    tv.airplayPages.push(params);
   } else if (uri === 'com.webos.applicationManager/getAppInfo') {
     r.returnValue = params.id === 'com.webos.app.quickinputpicker';
   } else if (uri === 'com.webos.applicationManager/getForegroundAppInfo') {
@@ -953,6 +957,27 @@ step(function (next) {
           try { fs.unlinkSync(mapFile); } catch (e) {}
           console.log('  ✓ setStarting and setHome leave native key filter config/socket untouched on webOS 11');
           next();
+        });
+      });
+    });
+  });
+});
+
+// AirPlay is offered where the TV has it, and a press opens its page once.
+step(function (next) {
+  resetTv();
+  initRk();
+  rk.setRemoteKey('red', 'open', 'action:airplay', function (no) {
+    assert.strictEqual(no.ok, false, 'not offered on a TV without AirPlay');
+    tv.airplay = true;
+    rk.setRemoteKey('red', 'open', 'action:airplay', function (yes) {
+      assert.strictEqual(yes.ok, true, yes.error);
+      sendEv(398, 0, function () {
+        sendEv(398, 1, function () {
+          assert.deepEqual(tv.airplayPages, [{}]);
+          assert.strictEqual(tv.launches.length, 0, 'its app is not launched as well');
+          console.log('  \u2713 AirPlay opens its page from a button');
+          rk.restore(function () { next(); });
         });
       });
     });

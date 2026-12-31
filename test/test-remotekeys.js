@@ -2691,6 +2691,55 @@ step(function (next) {
   }));
 });
 
+// AirPlay (#3099): offered only where the TV has it, and opened by the server, by its app if its page is refused.
+step(function (next) {
+  var posted = [], sent = [], there = false, refuse = false;
+  rk.init({ stateDir: stateDir, filtersDir: filtersDir, luna: function (uri, params, cb) {
+    if (uri === 'airplay.service/showAirplayPage') { sent.push(uri); return cb(refuse ? { returnValue: false } : { returnValue: true }); }
+    if (uri === 'com.webos.applicationManager/launch' && params.id === 'airplay') { sent.push('launch airplay'); return cb({ returnValue: true }); }
+    luna(uri, params, uri !== 'com.webos.applicationManager/listApps' ? cb : function (r) {
+      cb(there ? { returnValue: true, apps: r.apps.concat([{ id: 'airplay', title: 'AirPlay', visible: false }]) } : r);
+    });
+  } });
+  var offered = function (r) { return r.choices.filter(function (c) { return c.id === 'action:airplay'; }).length; };
+  rk.getRemoteKeys(guard(function (without) {
+    assert.strictEqual(offered(without), 0, 'not offered on a TV without AirPlay');
+    rk.setRemoteKey('red', 'open', 'action:airplay', guard(function (no) {
+      assert.strictEqual(no.ok, false, 'nor accepted there');
+      there = true;
+      rk.getRemoteKeys(guard(function (withIt) {
+        assert.strictEqual(offered(withIt), 1);
+        rk.setRemoteKey('red', 'open', 'action:airplay', guard(function (r) {
+          assert.ok(r.ok, r.error);
+          function FakeXhr() {}
+          FakeXhr.prototype.open = function (method, url) { this.url = method + ' ' + url; };
+          FakeXhr.prototype.setRequestHeader = function () {};
+          FakeXhr.prototype.send = function (body) { posted.push(this.url + ' ' + body); };
+          var f = loadFilter(null, { XMLHttpRequest: FakeXhr });
+          assert.strictEqual(f.handle(1004, true, false), 'accepted');
+          assert.strictEqual(f.handle(1004, true, true), 'accepted');
+          assert.strictEqual(f.handle(1004, false, false), 'accepted');
+          assert.deepEqual(posted, ['POST http://127.0.0.1:8080/api/remotekeys/airplay {}']);
+          rk.openAirPlayFromPress();
+          assert.deepEqual(sent, ['airplay.service/showAirplayPage']);
+          refuse = true;
+          rk.openAirPlayFromPress();
+          assert.deepEqual(sent.slice(1), ['airplay.service/showAirplayPage', 'launch airplay']);
+          there = false;
+          rk.getRemoteKeys(guard(function (after) {
+            assert.strictEqual(after.keys.filter(function (k) { return k.key === 'red'; })[0].opens, 'AirPlay', 'a saved key keeps its name');
+            rk.setRemoteKey('red', 'lg', '', guard(function () {
+              rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir });
+              console.log('  \u2713 AirPlay is offered where the TV has it, and opened by the server once for each press');
+              next();
+            }));
+          }));
+        }));
+      }));
+    }));
+  }));
+});
+
 // Sound output (#1136): the filter only tells the server, once for each press, and the outputs to tick come with the keys.
 step(function (next) {
   var presses = 0, posted = [];
