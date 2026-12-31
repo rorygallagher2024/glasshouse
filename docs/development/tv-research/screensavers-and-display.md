@@ -203,6 +203,25 @@ describes them as visible and active and keeps written values, yet green at
 Expert the same adjustment did. A B8 (webOS 4.4.3) offers `dynamicColor` only
 `off` to `high`.
 
+### The two colour temperatures (B8, webOS 4.4.3; C2, webOS 9.2.2; CX, webOS 5)
+
+The `picture` category has `colorTemperature`, the slider (-50 to 50), and
+`whiteBalanceColorTemperature`, a list (`cool`, `medium`, `warm1`, `warm2`,
+`warm3`). Both TVs here report both keys, described as visible and active in
+every mode, so the flags do not say which one LG's menu shows.
+
+- **B8:** LG's Settings app hides the slider by picture mode, from a list in
+  its own code: `expert1`, `expert2`, `cinema`, `photo`, `hdrExternal`,
+  `hdrCinema`, `dolbyHdrCinema`, `dolbyHdrDarkAmazon`, `dolbyHdrCinemaBright`,
+  `technicolorHdrCinema`, `technicolor`, `hdrTechnicolor` and
+  `technicolorHdrTechnicolor`. The list is under White Balance in Expert
+  Controls, which these modes have instead of Advanced Controls. In Expert
+  (Dark Room) the slider read 0 while the list read `warm2`.
+- **C2:** its Settings app draws only the slider; nothing in it draws the list.
+- **CX:** LG's menu has the list in Game too (issue #3133, and a published CX
+  settings guide for SDR and HDR Game). Its other modes, Filmmaker included,
+  have not been checked, and neither has webOS 6 to 8.
+
 ### Picture mode Reset and LG's defaults (C2, webOS 9.2.2; B8, webOS 4.4.3)
 
 LG's Settings app (`com.palm.app.settings/main.js`, read on an OLED42C24LA

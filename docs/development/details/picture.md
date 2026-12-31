@@ -19,6 +19,12 @@ describe, or hides, is left out, and one it greys out for the picture mode or
 what is on screen is greyed out here too. A TV that describes none of its
 picture settings, as some older webOS versions may, has no Picture tab.
 
+TVs on webOS 4 and 5 have two colour temperatures: a slider from Warm 50 to
+Cool 50, and a list from Cool to Warm 3 that LG keeps under White Balance. As
+in LG's menu, **Colour temperature** is the list in Cinema, Expert and similar
+modes, and in Game on webOS 5, and the slider in the others. Newer TVs have the
+slider in every mode.
+
 ## The picture on screen
 
 LG keeps a picture mode, and every adjustment to it, for each input. The tab
