@@ -65,7 +65,7 @@ The lineup test also drives live descriptions by click, Yellow and the Programme
 
 The lineup test also checks the guide's initial tab and channel with several playlists, one playlist, one playlist beside the TV tuner, a hidden or absent section tab, and the TV tuner. It covers the default and reordered tabs, explicit opening choices and their fallbacks, returning to a saved position from the player, and lineup or recordings replies that arrive after the guide opens. `test-home.js` covers saving and clearing the opening choice in the Home layout.
 
-The browser checks that the guide shades programmes on now, and only those, up to the dot that marks the current time.
+The browser checks row fit, channel paging and timeline alignment at every guide text size in Compact and Detailed. It also checks that the guide shades programmes on now, and only those, up to the dot that marks the current time.
 
 `test-home.js` checks that only a dashboard guide request resets the recognised screen saver timer, and the guide still opens if LG does not answer.
 

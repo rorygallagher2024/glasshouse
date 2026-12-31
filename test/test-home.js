@@ -6692,11 +6692,17 @@ step('IPTV guide choices are independent of Home and survive a launcher change',
   assert.strictEqual(home.layout().guideView, 'compact');
   assert.strictEqual(home.layout().guidePreview, 'off');
   assert.strictEqual(home.normalise({ guideView: 'home' }).guideView, 'compact');
+  assert.strictEqual(home.layout().guideTextSize, 'standard');
+  assert.strictEqual(home.normalise({ guideTextSize: 'other' }).guideTextSize, 'standard');
+  assert.strictEqual(home.normalise({ guideTextSize: 'small' }).guideTextSize, 'standard');
+  ['standard', 'large', 'extraLarge'].forEach(function (size) {
+    assert.strictEqual(home.normalise({ guideTextSize: size }).guideTextSize, size);
+  });
   // The choice of 0.197.0, which the guide no longer has.
   assert.strictEqual(home.normalise({ guideProgress: 'line' }).guideProgress, undefined);
   assert.strictEqual(home.layout().playbackBanner, 'standard');
   assert.strictEqual(home.normalise({ playbackBanner: 'other' }).playbackBanner, 'standard');
-  home.setLayout({ guideView: 'detailed', guidePreview: 'on', playbackBanner: 'black' }, function (r) {
+  home.setLayout({ guideTextSize: 'extraLarge', guideView: 'detailed', guidePreview: 'on', playbackBanner: 'black' }, function (r) {
     assert.strictEqual(r.layout.playbackBanner, 'black');
     assert.strictEqual(r.layout.guidePreview, 'on');
     home.setLayout({ view: 'standard', livePreview: false }, function (updated) {
@@ -6705,6 +6711,8 @@ step('IPTV guide choices are independent of Home and survive a launcher change',
       var saved = home.normalise(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')));
       assert.strictEqual(saved.playbackBanner, 'black');
       assert.strictEqual(saved.guideView, 'detailed');
+      assert.strictEqual(updated.layout.guideTextSize, 'extraLarge');
+      assert.strictEqual(saved.guideTextSize, 'extraLarge');
       assert.strictEqual(saved.guidePreview, 'on');
       // The black banner of 0.191.0 and 0.192.0 stays until a colour is chosen on the Appearance tab.
       home.setLayout({ surfaceTone: 'graphite' }, function (chosen) {

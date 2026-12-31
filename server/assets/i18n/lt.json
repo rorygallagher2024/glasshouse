@@ -36,6 +36,8 @@
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "Kaip „Glasshouse Home“"},
  "home.tv.compact": {"from": "Compact", "text": "Kompaktiškas"},
  "home.tv.detailed": {"from": "Detailed", "text": "Išsamus"},
+ "home.tv.guideTextSize": {"from": "Guide text size", "text": "Programų gido teksto dydis"},
+ "home.tv.guideStandard": {"from": "Standard", "text": "Standartinis"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Gido išdėstymas"},
  "home.tv.guidePreview": {"from": "Guide live preview", "text": "Tiesioginė peržiūra gide"},
  "home.tv.backPrevious": {"from": "Back goes to the previous channel", "text": "„Atgal“ įjungia ankstesnį kanalą"},

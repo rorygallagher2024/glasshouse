@@ -3944,6 +3944,8 @@
     "from": "Detailed",
     "text": "Detaljan"
   },
+  "home.tv.guideTextSize": {"from": "Guide text size", "text": "Veličina teksta vodiča"},
+ "home.tv.guideStandard": {"from": "Standard", "text": "Standardna"},
   "home.tv.guideView": {
     "from": "Guide layout",
     "text": "Raspored vodiča"
