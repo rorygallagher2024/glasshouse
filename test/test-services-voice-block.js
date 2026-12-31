@@ -28,15 +28,22 @@ var SERVICES_D = root + '/usr/share/luna-service2/services.d/';
 ['voiceinput.service', 'voiceconductor.service', 'com.webos.service.microphone.service'].forEach(function (unit) {
   fs.writeFileSync(root + '/etc/systemd/system/' + unit, '[Unit]\n');
 });
-['com.webos.service.trigger.alexa', 'com.webos.service.trigger.thinq'].forEach(function (name) {
-  fs.writeFileSync(SERVICES_D + name + '.service', '[D-BUS Service]\nType=dynamic\n');
+var ALEXA = 'com.webos.service.trigger.alexa', THINQ = 'com.webos.service.trigger.thinq';
+var SOUND = 'com.webos.service.voiceinput.sound';
+var PREPROC = 'com.webos.service.voiceinput.preprocessor';
+var HIDRAW = 'com.webos.service.voiceinput.hidraw';
+var NETWORK = 'com.webos.service.voiceinput.network';
+var VOICECLICK = 'com.webos.service.voiceclick';
+var ALL_VOICE_HELPERS = [ALEXA, THINQ, SOUND, PREPROC, HIDRAW, NETWORK, VOICECLICK];
+ALL_VOICE_HELPERS.forEach(function (name) {
+  var svcNames = name === PREPROC ? PREPROC + ';' + PREPROC + '.sync;' : name;
+  fs.writeFileSync(SERVICES_D + name + '.service', '[D-BUS Service]\nName=' + svcNames + '\nType=dynamic\n');
 });
 var BLOCK = root + '/var/preferences/servicemanager/blocked-services.json';
 var LG_OWN = 'com.webos.service.signlanguageavatar';
-var ALEXA = 'com.webos.service.trigger.alexa', THINQ = 'com.webos.service.trigger.thinq';
 function blocked() { return JSON.parse(fs.readFileSync(BLOCK, 'utf8')).blockedServices; }
 
-var procs = {}, killed = [], keptList = [], woken = [];
+var procs = {}, killed = [], keptList = [], woken = [], checkBlockOnWake = false;
 function start() {
   services.init({
     stateDir: dir, initDir: initDir, stubRoot: root, transientDir: tDir,
@@ -48,7 +55,16 @@ function start() {
       Object.keys(procs).forEach(function (k) { procs[k] = procs[k].filter(function (p) { return p !== pid; }); });
     },
     kept: function () { return keptList; },
-    luna: function (uri, payload, cb) { woken.push(uri); setImmediate(cb); }
+    luna: function (uri, payload, cb) {
+      if (checkBlockOnWake) {
+        var cur = blocked();
+        ALL_VOICE_HELPERS.forEach(function (name) {
+          assert.strictEqual(cur.indexOf(name), -1, name + ' released before ' + uri);
+        });
+      }
+      woken.push(uri);
+      setImmediate(cb);
+    }
   });
 }
 start();
@@ -73,41 +89,49 @@ services.toggleService('voice', true, function (webos9) {
     killed = [];
     services.toggleService('voice', true, function (off) {
       assert.strictEqual(off.ok, true, off.error);
-      assert.deepEqual(blocked(), [LG_OWN, ALEXA, THINQ], 'listeners held down beside LG\'s entry');
+      assert.deepEqual(blocked(), [LG_OWN].concat(ALL_VOICE_HELPERS), 'helpers and listeners held down beside LG\'s entry');
       assert.deepEqual(killed.sort(), [201, 202, 203], 'listeners stopped with the helpers');
       // Taken off the list by something else: put back at the next start.
       fs.writeFileSync(BLOCK, JSON.stringify({ blockedServices: [LG_OWN] }));
       start();
-      assert.deepEqual(blocked(), [LG_OWN, ALEXA, THINQ], 'kept on the list at start');
-      // A key set to Home Assistant voice keeps voiceinput, and its listeners with it.
+      assert.deepEqual(blocked(), [LG_OWN].concat(ALL_VOICE_HELPERS), 'kept on the list at start');
+      // A key set to Home Assistant voice keeps voiceinput, and its helpers and listeners with it.
       keptList = ['voiceinput.service'];
       services.applyKept(function () {
         assert.deepEqual(blocked(), [LG_OWN], 'released while voiceinput is kept');
         keptList = [];
         services.applyKept(function () {
-          assert.deepEqual(blocked(), [LG_OWN, ALEXA, THINQ], 'held again once nothing keeps it');
+          assert.deepEqual(blocked(), [LG_OWN].concat(ALL_VOICE_HELPERS), 'held again once nothing keeps it');
+          woken = [];
+          checkBlockOnWake = true;
           services.toggleService('voice', false, function (on) {
+            checkBlockOnWake = false;
             assert.strictEqual(on.ok, true, on.error);
             assert.deepEqual(blocked(), [LG_OWN], 'released when switched on, LG\'s entry kept');
+            assert.deepEqual(woken.sort(), [
+              'com.webos.service.voiceinput.hidraw/getDevices',
+              'com.webos.service.voiceinput.preprocessor/getDevices',
+              'com.webos.service.voiceinput.sound/getDevices'
+            ], 'audio helpers woken after being taken off the block list');
             services.toggleService('voice', true, function () {
               services.releaseBlocked();
               assert.deepEqual(blocked(), [LG_OWN], 'released for the uninstall');
-              // A listener LG lists itself stays listed: only what Glasshouse added comes off.
+              // A helper or listener LG lists itself stays listed: only what Glasshouse added comes off.
               services.toggleService('voice', false, function () {
                 fs.writeFileSync(BLOCK, JSON.stringify({ blockedServices: [LG_OWN, ALEXA] }));
                 start();
                 assert.deepEqual(blocked(), [LG_OWN, ALEXA], 'LG\'s own listing kept at start with voice on');
                 services.toggleService('voice', true, function () {
-                  assert.deepEqual(blocked(), [LG_OWN, ALEXA, THINQ], 'only the missing listener added');
+                  assert.deepEqual(blocked(), [LG_OWN, ALEXA].concat(ALL_VOICE_HELPERS.slice(1)), 'only missing helpers added');
                   services.toggleService('voice', false, function () {
-                    assert.deepEqual(blocked(), [LG_OWN, ALEXA], 'only the added listener released');
+                    assert.deepEqual(blocked(), [LG_OWN, ALEXA], 'only added helpers released');
                     services.toggleService('voice', true, function () {
                       services.releaseBlocked();
                       assert.deepEqual(blocked(), [LG_OWN, ALEXA], 'the uninstall leaves LG\'s listing');
                       rmrf(dir);
-                      console.log('  ✓ Voice off holds the Alexa and ThinQ listeners on webOS 10\'s block list, except while Home Assistant voice keeps voiceinput');
-                      console.log('  ✓ Only the listeners Glasshouse added come off the list');
-                      console.log('  ✓ Switching voice on starts voiceinput\'s audio helpers');
+                      console.log('  ✓ Voice off holds the Alexa/ThinQ listeners and dynamic voice helpers on webOS 10/11\'s block list, except while Home Assistant voice keeps voiceinput');
+                      console.log('  ✓ Only the helpers Glasshouse added come off the list');
+                      console.log('  ✓ Switching voice on releases helpers before starting voiceinput\'s audio helpers');
                       console.log('ALL test-services-voice-block.js assertions passed!');
                       clearInterval(alive);
                     });

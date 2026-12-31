@@ -576,6 +576,56 @@ function testUploaddBlockedHelper(finish) {
         services.releaseBlocked();
         assert.deepEqual(blocked(), ['com.webos.service.signlanguageavatar'], 'releaseBlocked clears uploadd helper');
         console.log('  ✓ uploadd holds com.palm.uploadd on LG\'s service block list on webOS 10/11');
+        testCameraBlockedHelper(finish);
+      });
+    });
+  });
+}
+
+// webOS 11: com.webos.service.camera2.service is Type=dynamic, so camera is also
+// held on LG's blocked-services.json when run-service is present.
+function testCameraBlockedHelper(finish) {
+  var dir = path.join(os.tmpdir(), 'tvweb-services-camera-' + process.pid);
+  var root = path.join(dir, 'root'), tDir = path.join(dir, 'transient'), initDir = path.join(dir, 'init.d');
+  var dirs = [dir, tDir, initDir, root, root + '/usr', root + '/usr/bin', root + '/usr/share',
+    root + '/usr/share/luna-service2', root + '/usr/share/luna-service2/services.d',
+    root + '/etc', root + '/etc/systemd', root + '/etc/systemd/system',
+    root + '/var', root + '/var/preferences', root + '/var/preferences/servicemanager'];
+  dirs.forEach(function (d) { fs.mkdirSync(d); });
+  fs.writeFileSync(root + '/etc/systemd/system/com.webos.service.camera.service', '[Unit]\n');
+  fs.writeFileSync(root + '/usr/bin/run-service', '#!/bin/sh\n');
+  fs.writeFileSync(root + '/usr/share/luna-service2/services.d/com.webos.service.camera2.service', '[D-BUS Service]\nName=com.webos.service.camera2\nType=dynamic\n');
+  var blockFile = root + '/var/preferences/servicemanager/blocked-services.json';
+  fs.writeFileSync(blockFile, JSON.stringify({ blockedServices: ['com.webos.service.signlanguageavatar'] }));
+  function blocked() { return JSON.parse(fs.readFileSync(blockFile, 'utf8')).blockedServices; }
+  function rmrf(p) {
+    if (!fs.existsSync(p)) return;
+    if (fs.statSync(p).isDirectory()) {
+      fs.readdirSync(p).forEach(function (f) { rmrf(path.join(p, f)); });
+      fs.rmdirSync(p);
+    } else {
+      fs.unlinkSync(p);
+    }
+  }
+
+  services.init({
+    stateDir: dir, initDir: initDir, stubRoot: root, transientDir: tDir,
+    lsmUnitPaths: [], systemctl: '/fake/systemctl', stopWaitMs: 5,
+    run: function (cmd, args, cb) { setImmediate(function () { cb(null, '', ''); }); },
+    running: function () { return {}; },
+    kill: function () {}
+  });
+  services.toggleService('camera', true, function (off) {
+    assert.strictEqual(off.ok, true);
+    assert.deepEqual(blocked(), ['com.webos.service.signlanguageavatar', 'com.webos.service.camera2'], 'com.webos.service.camera2 added to LG block list');
+    services.toggleService('camera', false, function (on) {
+      assert.strictEqual(on.ok, true);
+      assert.deepEqual(blocked(), ['com.webos.service.signlanguageavatar'], 'com.webos.service.camera2 removed while keeping LG entry');
+      services.toggleService('camera', true, function () {
+        services.releaseBlocked();
+        assert.deepEqual(blocked(), ['com.webos.service.signlanguageavatar'], 'releaseBlocked clears camera helper');
+        rmrf(dir);
+        console.log('  ✓ camera holds com.webos.service.camera2 on LG\'s service block list on webOS 11');
         testLivepickPlusStub(finish);
       });
     });

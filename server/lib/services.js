@@ -22,6 +22,12 @@ var CATALOG = [
     bin: 'com.webos.service.camera2',
     title: msg('srv.service.camera', 'USB Camera Listener'),
     unit: 'com.webos.service.camera.service',
+    /*
+     * On webOS 11, com.webos.service.camera2.service is Type=dynamic, so ls-hubd
+     * spawns com.webos.service.camera2 on demand even with
+     * com.webos.service.camera.service masked.
+     */
+    blockedHelpers: ['com.webos.service.camera2'],
     upstart: null,
     badge: msg('srv.service.badge.ram', '{mb} MB RAM', { mb: '2.5' }),
     desc: msg('srv.service.camera.desc', 'Background USB webcam detection daemon. Unnecessary unless a USB webcam is physically attached.')
@@ -155,12 +161,25 @@ var CATALOG = [
     title: msg('srv.service.voice', 'Voice Control & Microphone'),
     units: ['voiceinput.service', 'voiceconductor.service', 'com.webos.service.microphone.service'],
     /*
-     * LG's Alexa and ThinQ wake-word listeners, which the hub starts on demand
-     * and which call voiceinput.sound, so with the units masked voiceinput_sound
-     * came back within seconds of each stop (an OLED77C46LA, webOS 10.3.1).
-     * Where run-service reads LG's block list they are held down on it.
+     * LG's Alexa and ThinQ wake-word listeners and the dynamic voice helpers.
+     * On webOS 10 and 11, trigger_alexa and trigger_thinq call voiceinput.sound,
+     * ActivityManager starts voiceinput_hidraw on MRCU pairing and voiceclick
+     * from configd's supportVoiceLongDistance, and any bus call starts the
+     * dynamic voiceinput_* helpers. Where run-service reads LG's block list
+     * they are held down on it while Voice Control & Microphone is off
+     * (helpersToBlock leaves them off while Home Assistant voice keeps
+     * voiceinput.service running, and switchService removes them before
+     * wakeAfterStart).
      */
-    blockedHelpers: ['com.webos.service.trigger.alexa', 'com.webos.service.trigger.thinq'],
+    blockedHelpers: [
+      'com.webos.service.trigger.alexa',
+      'com.webos.service.trigger.thinq',
+      'com.webos.service.voiceinput.sound',
+      'com.webos.service.voiceinput.preprocessor',
+      'com.webos.service.voiceinput.hidraw',
+      'com.webos.service.voiceinput.network',
+      'com.webos.service.voiceclick'
+    ],
     // Home Assistant voice (lib/havoice) needs the remote's microphone alone:
     // voiceinput and the helpers it starts stay while a key is set to it.
     keepBins: { 'voiceinput.service': ['voiceinput', 'voiceinput_sound', 'voiceinput_preprocessor', 'voiceinput_hidraw', 'voiceinput_network', 'trigger_alexa', 'trigger_thinq'] },

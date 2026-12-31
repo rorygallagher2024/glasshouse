@@ -144,7 +144,9 @@ from a file Glasshouse did not write and from under the table's own `# Kept
 from /etc/hosts` header, including with only TV updates blocked, and stay when
 a tier is switched off while the tier's own names go. It also checks that
 `collectPrivacy` starts independent reads in parallel, coalesces concurrent
-calls and drops in-flight batch attachment after `clearCache`.
+calls and drops in-flight batch attachment after `clearCache`, and that
+`onDemandPrograms` scans Luna's `services.d` layout (webOS 11) so `collectPrivacy`
+and `readMicSwitch` do not wake stopped `acr`, `admanager` or `voiceinput.sound`.
 
 Content Store interface and recommendation hosts are blocked on both address
 families only in Everything, before and after clock sync. Tests cover bare
@@ -465,7 +467,7 @@ Panel vitals (tiles) never shows one reading on two tiles, whichever sensors the
 
 `test-screensaver-dropped.js` covers a refused request's fallback, remote dismissal and restart recovery, failed closes, delayed replies, and playback or source changes that must prevent a launch, that a video screen saver the TV ends within 6 s of starting it, with no key since, is launched again directly where LG's screen saver is Flutter, and not after a key, after longer, for one without video or on the QML runner, and that the pointer moving or clicking ends a Glasshouse screen saver the TV started, once for a stream of movement, while LG's own is left to end itself. `test-remote-buttons.js` checks that Home, coloured buttons and ordinary keys reach the dismissal handler through both parsed events and the worker stream, including split lines, and that pointer reports reach their handler.
 
-`test-services.js` checks the background services catalog, boot hook generation and deduplication, stub-mounted (including `/usr/sbin/livepick-plus` on webOS 11) and SIGTERM-ignoring services, `uploadd` holding `com.palm.uploadd` on LG's service block list on webOS 10 and 11, and multi-unit services (such as Voice Control & Microphone sharing `voiceconductor.service` safely with Remote keys' AI button). `test-services-account.js` checks that LG Account is offered only where webOS 10's service block list is, that switching it off adds it to that list beside LG's own entries and switching it on or uninstalling takes it off, and that it is added again at start if gone.
+`test-services.js` checks the background services catalog, boot hook generation and deduplication, stub-mounted (including `/usr/sbin/livepick-plus` on webOS 11) and SIGTERM-ignoring services, `uploadd` holding `com.palm.uploadd` and `camera` holding `com.webos.service.camera2` on LG's service block list on webOS 10 and 11, and multi-unit services (such as Voice Control & Microphone sharing `voiceconductor.service` safely with Remote keys' AI button). `test-services-voice-block.js` checks that Voice Control & Microphone holds the Alexa and ThinQ wake-word listeners and all five dynamic voice helpers (`voiceinput.sound`, `voiceinput.preprocessor`, `voiceinput.hidraw`, `voiceinput.network`, `voiceclick`) on LG's block list while off, releases them while Home Assistant voice keeps `voiceinput.service` or before waking the audio helpers on switch-on, and leaves entries LG lists itself. `test-services-account.js` checks that LG Account is offered only where webOS 10's service block list is, that switching it off adds it to that list beside LG's own entries and switching it on or uninstalling takes it off, and that it is added again at start if gone.
 
 `test-nowplaying.js` checks the Now playing card's server side with a fake Home Assistant: a song already playing learnt rather than shown, the next one shown with its cover and position, the same song from a group's second player shown once, paused or TV sound ignored, Spotify's device named, a long gap starting over, and settings checked and kept. `test-saver-manifests.js` checks that the card goes into the staged screen saver only while it is on.
 

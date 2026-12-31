@@ -1228,6 +1228,75 @@ test('the privacy panel does not ask a stopped ACR or ad service, and reads Limi
   assert.ok(ads.items.some(function (i) { return i.action === 'limitAdTracking'; }), 'Limit ad tracking off is still counted');
 });
 
+test('on webOS 11, Luna services.d files keep acr, admanager and voiceinput.sound from being woken', function () {
+  var fsMod = require('fs');
+  var osMod = require('os');
+  var tmp = pathMod.join(osMod.tmpdir(), 'tvweb-privacy-bus-webos11-' + process.pid);
+  var lunaDir = pathMod.join(tmp, 'luna-services.d');
+  var dbusDir = pathMod.join(tmp, 'dbus-system-services');
+  function rmrf(p) {
+    if (!fsMod.existsSync(p)) return;
+    if (fsMod.statSync(p).isDirectory()) {
+      fsMod.readdirSync(p).forEach(function (f) { rmrf(pathMod.join(p, f)); });
+      fsMod.rmdirSync(p);
+    } else {
+      fsMod.unlinkSync(p);
+    }
+  }
+  // On macOS/Linux os.tmpdir() starts with /var/ or /tmp/, which mockEnv intercepts
+  // in writeFileSync/mkdirSync without mocking readdirSync.
+  mockEnv.restore();
+  try {
+    fsMod.mkdirSync(tmp);
+    fsMod.mkdirSync(lunaDir);
+    fsMod.mkdirSync(dbusDir);
+    fsMod.writeFileSync(pathMod.join(dbusDir, 'pacrunner.service'),
+      '[D-BUS Service]\nName=org.pacrunner\nExec=/usr/sbin/pacrunner\nUser=root\n');
+    fsMod.writeFileSync(pathMod.join(lunaDir, 'com.webos.service.acr.service'),
+      '[D-BUS Service]\nName=com.webos.service.acr;\nExec=/usr/sbin/acr2\nType=dynamic\n');
+    fsMod.writeFileSync(pathMod.join(lunaDir, 'com.webos.service.admanager.service'),
+      '[D-BUS Service]\nName=com.webos.service.admanager\nExec=/usr/sbin/admanager\nType=dynamic\n');
+    fsMod.writeFileSync(pathMod.join(lunaDir, 'com.webos.service.voiceinput.sound.service'),
+      '[D-BUS Service]\nName=com.webos.service.voiceinput.sound\nExec=/usr/sbin/voiceinput_sound\nType=dynamic\n');
+  } finally {
+    mockEnv.install();
+  }
+
+  try {
+    privacy._setBusDir([lunaDir, dbusDir]);
+    assert.strictEqual(privacy.wouldStart('com.webos.service.acr', PS_NONE), true);
+    assert.strictEqual(privacy.wouldStart('com.webos.service.admanager', PS_NONE), true);
+    assert.strictEqual(privacy.wouldStart('com.webos.service.voiceinput.sound', PS_NONE), true);
+    assert.strictEqual(privacy.wouldStart('com.webos.service.acr', PS_BOTH), false);
+    assert.strictEqual(privacy.wouldStart('com.webos.service.admanager', PS_BOTH), false);
+    assert.strictEqual(privacy.wouldStart('com.webos.service.voiceinput.sound', PS_NONE + '/usr/sbin/voiceinput_sound\n'), false);
+
+    var micAnswers = {
+      'com.webos.service.config/getConfigs': { returnValue: true, configs: { 'tv.model.supportFarFieldVoice': 'on with switch' } },
+      'com.webos.service.voiceinput.sound/getMicSwitchStatus': { returnValue: true, micSwitchStatus: 'high' }
+    };
+    var micAskedStopped = busTv(PS_NONE, micAnswers);
+    var micStopped = 'unset';
+    privacy.readMicSwitch(function (m) { micStopped = m; }, PS_NONE);
+    assert.strictEqual(micStopped, null);
+    assert.strictEqual(micAskedStopped.indexOf('com.webos.service.voiceinput.sound/getMicSwitchStatus'), -1);
+
+    var micAskedRunning = busTv(PS_NONE + '/usr/sbin/voiceinput_sound\n', micAnswers);
+    var micRunning = null;
+    privacy.readMicSwitch(function (m) { micRunning = m; }, PS_NONE + '/usr/sbin/voiceinput_sound\n');
+    assert.strictEqual(micRunning && micRunning.on, true);
+    assert.notStrictEqual(micAskedRunning.indexOf('com.webos.service.voiceinput.sound/getMicSwitchStatus'), -1);
+
+    var asked = busTv(PS_NONE, micAnswers);
+    privacy.collectPrivacy(function () {});
+    assert.deepEqual(askedOf(asked, /service\.(acr|admanager|voiceinput\.sound)\//), []);
+  } finally {
+    privacy._setBusDir(busDir);
+    mockEnv.restore();
+    try { rmrf(tmp); } finally { mockEnv.install(); }
+  }
+});
+
 test('a process that only names a daemon in its arguments is not the daemon running', function () {
   // An SSH session grepping for acr2 is in ps while the panel reads it.
   busTv(PS_NONE + 'sh -c ps -eo args | grep -c "^/usr/sbin/acr2"\ngrep /usr/sbin/admanager\n', {});
