@@ -1419,7 +1419,8 @@ function readStoredVolume() {
     return {
       style: j && (j.volumeStyle === 'dial' || j.volumeStyle === 'slim' || j.volumeStyle === 'glass') ? j.volumeStyle : '',
       overlayStyle: j && OVERLAY_STYLES.indexOf(j.overlayStyle) !== -1 ? j.overlayStyle : '',
-      hdrDim: !(j && j.volumeHdrDim === false)
+      hdrDim: !(j && j.volumeHdrDim === false),
+      speakerDecimals: !!(j && j.speakerVolumeDecimals === true)
     };
   } catch (e) {
     return { style: '', overlayStyle: '', hdrDim: true };
@@ -1540,8 +1541,10 @@ function setSpeakerVolume(level, cb, muted, quiet) {
   if (speakerOverlayOn() && quiet) return (cb || function () {})({ ok: false });
   if (speakerOverlayOn()) return speakerOverlayFn(level, cb || function () {});
   if (!speakerBarOn()) return (cb || function () {})({ ok: false });
-  levelBar.setSpeakerVolume(level, cb, muted, quiet);
+  levelBar.setSpeakerVolume(level, cb, muted, quiet, readStoredVolume().speakerDecimals);
 }
+
+function speakerVolumeDecimals() { return readStoredVolume().speakerDecimals; }
 
 // What the bar's app is launched with to show a Brightness key's level.
 function brightnessParams(level) {
@@ -1626,7 +1629,7 @@ function setOverlayStyle(value, cb) {
   var cur = readStoredVolume();
   try {
     writeMap(readMap(), readHome(), readStarting(), undefined, undefined, undefined, undefined,
-      { style: cur.style, overlayStyle: value === 'vertical' ? '' : value, hdrDim: cur.hdrDim });
+      { style: cur.style, overlayStyle: value === 'vertical' ? '' : value, hdrDim: cur.hdrDim, speakerDecimals: cur.speakerDecimals });
     cb({ ok: true });
   } catch (e) {
     cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
@@ -1643,7 +1646,7 @@ function setVolumeStyle(value, cb) {
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
   if (value !== 'lg' && !volumeStyleOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noVolumeStyle', 'This TV cannot show it') });
   var cur = readStoredVolume();
-  saveVolume({ style: value === 'lg' ? '' : value, overlayStyle: cur.overlayStyle, hdrDim: cur.hdrDim }, cb);
+  saveVolume({ style: value === 'lg' ? '' : value, overlayStyle: cur.overlayStyle, hdrDim: cur.hdrDim, speakerDecimals: cur.speakerDecimals }, cb);
 }
 
 // Whether Glasshouse's volume looks are dimmed in HDR. cb({ ok, error }).
@@ -1651,7 +1654,13 @@ function setVolumeHdrDim(on, cb) {
   if (typeof on !== 'boolean') return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBar', 'On or off expected') });
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
   var cur = readStoredVolume();
-  saveVolume({ style: cur.style, overlayStyle: cur.overlayStyle, hdrDim: on }, cb);
+  saveVolume({ style: cur.style, overlayStyle: cur.overlayStyle, hdrDim: on, speakerDecimals: cur.speakerDecimals }, cb);
+}
+
+function setSpeakerVolumeDecimals(on, cb) {
+  if (typeof on !== 'boolean') return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBar', 'On or off expected') });
+  var cur = readStoredVolume();
+  saveVolume({ style: cur.style, overlayStyle: cur.overlayStyle, hdrDim: cur.hdrDim, speakerDecimals: on }, cb);
 }
 
 function saveVolume(volume, cb) {
@@ -1712,6 +1721,7 @@ function writeMap(map, home, starting, step, style, selection, speakerBar, volum
   if (volume.style) j.volumeStyle = volume.style;
   if (volume.overlayStyle) j.overlayStyle = volume.overlayStyle;
   if (!volume.hdrDim) j.volumeHdrDim = false;
+  if (volume.speakerDecimals) j.speakerVolumeDecimals = true;
   if (counter) j.frameCounter = counter;
   writeJsonAtomic(mapFile(), j);
   appSwitcher.configure(idsInUse());
@@ -5078,6 +5088,7 @@ function getVolumeSettings(cb) {
       // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for.
       volumeStyle: volumeStyle(),
       volumeHdrDim: readStoredVolume().hdrDim,
+      speakerVolumeDecimals: readStoredVolume().speakerDecimals,
       volumeStyleOffered: !!keys && !native && volumeStyleOffered(),
       // Set through /api/control.
       muteDim: muteDimOn()
@@ -6038,6 +6049,7 @@ module.exports = {
   keyAction: keyAction,
   HA_VOICE: HA_VOICE,
   setVolumeHdrDim: setVolumeHdrDim,
+  setSpeakerVolumeDecimals: setSpeakerVolumeDecimals,
   getFrameCounter: getFrameCounter,
   setFrameCounter: setFrameCounter,
   volumeDisplayOn: volumeDisplayOn,
@@ -6051,6 +6063,7 @@ module.exports = {
   nativeFiltersKnown: function () { return nativeFilters !== null; },
   getBrightness: levelBar.getBrightness,
   setSpeakerVolume: setSpeakerVolume,
+  speakerVolumeDecimals: speakerVolumeDecimals,
   brightnessFromFilter: brightnessFromFilter,
   brightnessHoldFromFilter: brightnessHoldFromFilter,
   setRemoteSelection: setRemoteSelection,

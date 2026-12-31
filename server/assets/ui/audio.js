@@ -185,6 +185,10 @@ function renderAudioVolume(d) {
       ? t('apps.remoteKeys.speakerBarOverlayDesc', 'With a receiver or soundbar on HDMI ARC, shows its volume as it changes, in a bar of Glasshouse\'s own at the right edge. The TV\'s own volume bar is hidden for as long as the sound goes out over ARC.')
       : t('apps.remoteKeys.speakerBarDesc', 'With a receiver or soundbar on HDMI ARC, shows its volume in the TV\'s volume bar as it changes. The TV\'s own bar may keep showing an old level.'),
     toggle(title, !!d.speakerVolumeBar, 'saveAudioVolume({ speakerVolumeBar: this.dataset.on !== \'1\' }, this)'));
+    const decimalTitle = t('apps.remoteKeys.speakerVolumeDecimals', 'Show one decimal place');
+    rows += row(decimalTitle, t('apps.remoteKeys.speakerVolumeDecimalsDesc', 'Show the sound system volume to one decimal place.'),
+      toggle(decimalTitle, !!d.speakerVolumeDecimals,
+        'saveAudioVolume({ speakerVolumeDecimals: this.dataset.on !== \'1\' }, this)'));
     if (d.haVolumeAvailable) {
       const entityTitle = t('apps.remoteKeys.haVolumeEntity', 'Home Assistant media player');
       rows += row(entityTitle,
