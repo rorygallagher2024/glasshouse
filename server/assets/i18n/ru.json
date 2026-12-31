@@ -5612,6 +5612,7 @@
  "adv.settingsBar.lg": {"from": "LG’s Settings", "text": "Настройки LG"},
  "adv.settingsBar.title": {"from": "Glasshouse Settings", "text": "Настройки Glasshouse"},
  "adv.settingsBar.untried": {"from": "Glasshouse Settings has not yet been reported working on webOS {version}. If it misbehaves, set the Settings key back to LG’s Settings.", "text": "Работа Настроек Glasshouse на webOS {version} ещё не подтверждена. При сбоях верните кнопку на Настройки LG."},
+ "settingsbar.btAdd": {"from": "To add speakers or headphones, put them in pairing mode, then press Find devices.", "text": "Чтобы добавить колонку или наушники, переведите их в режим сопряжения и нажмите «Найти устройства»."},
  "settingsbar.all": {"text": "Все настройки", "from": "All settings"},
  "settingsbar.failed": {"from": "Could not read settings", "text": "Не удалось прочитать настройки"},
  "settingsbar.lgSettings": {"from": "LG Settings", "text": "Настройки LG"},

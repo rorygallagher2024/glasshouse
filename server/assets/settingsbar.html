@@ -194,6 +194,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var under = [];
   var kept = {};
   var touched = false;
+  // Bluetooth, chosen as the sound output. With no device connected the TV takes the request and stays on
+  // the output it had, so the row keeps the choice and offers the page to connect or add one (a C2).
+  var btWanted = '';
+  var BLUETOOTH_OUT = /^(bt_soundbar|tv_speaker_bluetooth)$/;
   // A read is out; a change made meanwhile drops its answer and asks again after.
   var reading = false;
   var readAgain = false;
@@ -292,6 +296,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         running: r.running,
         greyed: !!r.greyed
       });
+      if (r.id === 'soundOutput' && btWanted) {
+        if (BLUETOOTH_OUT.test(r.value)) btWanted = '';
+        else {
+          out[out.length - 1].value = btWanted;
+          out.push({ id: 'bluetooth', section: 'sound', type: 'page', view: 'bluetooth', title: tr('audio.bt.title', 'Bluetooth audio'), note: tr('audio.bt.disconnected', 'Not connected'), greyed: false });
+        }
+      }
     }
     if (view === 'game') {
       out.push({ id: 'all', title: tr('settingsbar.all', 'All settings'), type: 'page', view: 'main', sepBefore: true, lgRow: true, greyed: false });
@@ -351,7 +362,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         right = '<div class="val-wrap"><span class="val">' + esc(it.type === 'device' ? deviceLabel(it) : it.running ? tr('audio.bt.finding', 'Searching\u2026') : '') + '</span></div>';
       } else if (it.id !== 'screenOff') {
         // It opens a page or a window of LG's. Screen off acts at once.
-        right = '<div class="val-wrap"><span class="chev">\u203a</span></div>';
+        right = '<div class="val-wrap">' + (it.note ? '<span class="val">' + esc(it.note) + '</span>' : '') + '<span class="chev">\u203a</span></div>';
       }
       html += '<div class="' + cls + '" data-i="' + i + '">' +
         '<div class="row-top">' +
@@ -471,6 +482,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     btSearched = false;
     kept[view] = { items: items, focus: focus };
     if (!back) under.push(view);
+    btWanted = '';
     view = next;
     var was = back ? kept[next] : null;
     items = was ? was.items : [];
@@ -528,7 +540,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (error) setStatus(error);
     else if (scanning) setStatus(tr('audio.bt.searching', 'Looking for speakers and headphones in pairing mode\u2026'), true);
     else if (btSearched && !found && !btAsked && !asked) setStatus(tr('audio.bt.noneFound', 'No new devices found. Put the speaker or headphones in pairing mode, then find devices again.'), true);
-    else if (!devices) setStatus(tr('audio.bt.none', 'No paired Bluetooth audio devices.'), true);
+    else if (!devices) setStatus(tr('settingsbar.btAdd', 'To add speakers or headphones, put them in pairing mode, then press Find devices.'), true);
     clearTimeout(btTimer);
     if (!btAsked && !scanning) return;
     armIdle();
@@ -677,6 +689,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (readAgain) { refreshAfter = true; readAgain = false; }
     request('POST', '/api/settingsbar/act?bar=1', { id: id, value: value }, function (r) {
       if (!r || !r.ok) {
+        if (id === 'soundOutput') btWanted = '';
         setStatus((r && r.error) || tr('settingsbar.failed', 'Could not change setting'));
         loadState(true);
         return;
@@ -724,6 +737,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         flushPendingStep();
         dropRead();
         it.value = choice.value;
+        if (it.id === 'soundOutput') btWanted = BLUETOOTH_OUT.test(it.value) ? it.value : '';
         updateRowValue(focus);
         sendAct(it.id, it.value, CHANGES_OTHERS.indexOf(it.id) !== -1);
         return;
@@ -882,6 +896,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (under.length) { view = under[0]; items = []; focus = 0; }
     under = [];
     touched = false;
+    btWanted = '';
     if (!items.length) render();
     openWindow();
     loadState(false);

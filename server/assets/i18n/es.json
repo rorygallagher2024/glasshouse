@@ -5480,6 +5480,7 @@
  "adv.settingsBar.lg": {"from": "LG’s Settings", "text": "Ajustes de LG"},
  "adv.settingsBar.title": {"from": "Glasshouse Settings", "text": "Ajustes de Glasshouse"},
  "adv.settingsBar.untried": {"from": "Glasshouse Settings has not yet been reported working on webOS {version}. If it misbehaves, set the Settings key back to LG’s Settings.", "text": "Aún no se ha confirmado que Ajustes de Glasshouse funcione en webOS {version}. Si da problemas, vuelve a asignar la tecla Ajustes a Ajustes de LG."},
+ "settingsbar.btAdd": {"from": "To add speakers or headphones, put them in pairing mode, then press Find devices.", "text": "Para añadir altavoces o auriculares, ponlos en modo de emparejamiento y pulsa Buscar dispositivos."},
  "settingsbar.all": {"text": "Todos los ajustes", "from": "All settings"},
  "settingsbar.failed": {"from": "Could not read settings", "text": "No se pudieron leer los ajustes"},
  "settingsbar.lgSettings": {"from": "LG Settings", "text": "Ajustes de LG"},

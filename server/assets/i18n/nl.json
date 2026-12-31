@@ -3452,6 +3452,7 @@
   "server.whatsNew": {"text": "Wat is er nieuw", "from": "What’s new"},
   "server.whatsNew.more": {"text": "En nog {n} versies", "from": "And {n} more releases"},
   "server.whatsNew.moreOne": {"text": "En nog 1 versie", "from": "And 1 more release"},
+  "settingsbar.btAdd": {"from": "To add speakers or headphones, put them in pairing mode, then press Find devices.", "text": "Zet een luidspreker of koptelefoon in koppelmodus en druk op Apparaten zoeken om die toe te voegen."},
   "settingsbar.all": {"text": "Alle instellingen", "from": "All settings"},
   "settingsbar.failed": {"text": "Kon instellingen niet lezen", "from": "Could not read settings"},
   "settingsbar.lgSettings": {"text": "LG-instellingen", "from": "LG Settings"},

@@ -5474,6 +5474,7 @@
  "adv.settingsBar.lg": {"from": "LG’s Settings", "text": "Cài đặt LG"},
  "adv.settingsBar.title": {"from": "Glasshouse Settings", "text": "Cài đặt Glasshouse"},
  "adv.settingsBar.untried": {"from": "Glasshouse Settings has not yet been reported working on webOS {version}. If it misbehaves, set the Settings key back to LG’s Settings.", "text": "Cài đặt Glasshouse chưa được xác nhận hoạt động trên webOS {version}. Nếu gặp lỗi, hãy đặt lại nút Cài đặt về Cài đặt LG."},
+ "settingsbar.btAdd": {"from": "To add speakers or headphones, put them in pairing mode, then press Find devices.", "text": "Để thêm loa hoặc tai nghe, hãy đặt thiết bị ở chế độ ghép đôi rồi nhấn Tìm thiết bị."},
  "settingsbar.all": {"text": "Tất cả cài đặt", "from": "All settings"},
  "settingsbar.failed": {"from": "Could not read settings", "text": "Không thể đọc cài đặt"},
  "settingsbar.lgSettings": {"from": "LG Settings", "text": "Cài đặt LG"},

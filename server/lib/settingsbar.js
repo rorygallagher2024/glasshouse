@@ -684,7 +684,7 @@ function barText(locale) {
     'audio.bt.pairing': say.textForLocale('audio.bt.pairing', 'Pairing\u2026', locale),
     'audio.bt.finding': say.textForLocale('audio.bt.finding', 'Searching\u2026', locale),
     'audio.bt.searching': say.textForLocale('audio.bt.searching', 'Looking for speakers and headphones in pairing mode\u2026', locale),
-    'audio.bt.none': say.textForLocale('audio.bt.none', 'No paired Bluetooth audio devices.', locale),
+    'settingsbar.btAdd': say.textForLocale('settingsbar.btAdd', 'To add speakers or headphones, put them in pairing mode, then press Find devices.', locale),
     'audio.bt.noneFound': say.textForLocale('audio.bt.noneFound', 'No new devices found. Put the speaker or headphones in pairing mode, then find devices again.', locale),
     'audio.bt.failed': say.textForLocale('audio.bt.failed', 'The Bluetooth request did not work.', locale),
     'audio.bt.connectFailed': say.textForLocale('audio.bt.connectFailed', 'Couldn\u2019t connect to {name}. Check it is switched on and nearby.', locale),

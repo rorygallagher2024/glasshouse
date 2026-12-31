@@ -723,6 +723,10 @@ Read only, from `luna-send`:
   `game` as `visible: false`; the picture mode changed, to `normal`, with a
   second toast. Game Optimizer was offered again once the device
   disconnected.
+- With no Bluetooth device paired, setting `soundOutput` to `bt_soundbar` is
+  answered `returnValue: true`, and the setting still reads `tv_speaker` at once
+  and seconds later (C2, webOS 9.2.2). A B8 (webOS 4.4.3) takes it and stays on
+  `bt_soundbar`.
 - `removePairedDevice` takes `{address}` and answers error 1011, "There is no
   device in paired list", for one that is not paired (C2).
 - `notifyDeviceSelectionMenuEntered` and `onDeviceSelectionMenu` refuse `{}`
