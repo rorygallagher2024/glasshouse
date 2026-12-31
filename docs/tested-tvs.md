@@ -63,7 +63,7 @@ Glasshouse has been tried on more than 140 TV models, from 2015 to 2026. Any roo
     | 50UT81006LA | 10.2.1 | 33.22.56 | Some settings did not apply. |
     | 65UT81006LA | 10.3.1 | 33.31.61 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1999) |
 
-??? tvs "**2023** B3, C3, G3, QNED80, QNED81, UR80"
+??? tvs "**2023** B3, C3, G3, QNED80, QNED81, QNED86, UR80"
 
     | Model | webOS | Firmware | Notes |
     | :---- | :---- | :------- | :---- |
@@ -76,7 +76,7 @@ Glasshouse has been tried on more than 140 TV models, from 2015 to 2026. Any roo
     | OLED55C31LA | 10.2.2 | 33.22.80 |  |
     | OLED55C34LA | 9.2.2 | 23.25.55 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3056) |
     | OLED65C34LA | 11.2.0 | 43.22.04 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3053) |
-    | OLED65C3PUA | 10.3.1 | 33.31.68 |  |
+    | OLED65C3PUA | 9.2.2, 10.3.1 | 23.25.40, 33.31.68 | Rooted with ManifestBro on webOS 9.2.2. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3136) |
     | OLED77C3AUA | 9.2.2 |  | Rooted with DualBro. Glasshouse Home occasionally dims until switching to LG Home and back. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3041) |
     | OLED77C3PUA | 11.2.0 | 43.22.04 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3073) |
     | OLED65G33LA | 11.2.0 | 43.21.71 | Glasshouse Bar works. [Report](https://github.com/rorygallagher2024/glasshouse/pull/2732) |
@@ -84,6 +84,7 @@ Glasshouse has been tried on more than 140 TV models, from 2015 to 2026. Any roo
     | OLED77G36LA | 11.2.0 | 43.22.04 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3036) |
     | OLED77G3PUA | 8.4.0 | 13.40.76 | Glasshouse Bar works. Glasshouse Home does not open from the Home button. [Report](https://github.com/rorygallagher2024/glasshouse/issues/1493) |
     | 55QNED80SRA | 10.3.2 | 33.31.75 | Rooted with SlopBro. |
+    | 55QNED866RE | 10.3.2 | 33.31.75 | Rooted with ManifestBro. No firewall. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3130) |
     | 75QNED81SRA | 10.3.2 | 33.31.75 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/2114) |
     | 55UR8000AUA | 10.3.2 | 33.31.75 | Rooted with ManifestBro. No firewall. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3089) |
     | 86UR8000AUA | 10.3.2 | 33.31.75 | No firewall. |
