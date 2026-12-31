@@ -166,6 +166,26 @@ test('uninstallApp invokes appInstallService and waits for removal from listApps
   });
 });
 
+test('uninstallApp says when a copy built into the TV is left', function (done) {
+  init({
+    luna: function (uri, params, cb) {
+      if (uri === 'com.webos.appInstallService/remove') return cb({ returnValue: true });
+      if (uri === 'com.webos.applicationManager/listApps') {
+        return cb({ apps: [{ id: 'netflix', folderPath: '/mnt/otncabi/usr/palm/applications/netflix' }] });
+      }
+      cb({ returnValue: false });
+    },
+    config: { allowControl: true }
+  });
+  var asked = Date.now();
+  apps.uninstallApp('netflix', function (res) {
+    assert.strictEqual(res.ok, true);
+    assert.strictEqual(res.builtIn, true);
+    assert.ok(Date.now() - asked < 10000, 'not held for an app that never goes');
+    if (done) done();
+  });
+});
+
 test('readHiddenAppsList filters out protected IDs', function () {
   var hiddenFile = '/var/lib/tvweb/hidden_apps';
   mockEnv.files[hiddenFile] = 'com.webos.app.igallery\ncom.webos.app.livetv\ncom.webos.app.music\n';
@@ -235,7 +255,8 @@ test('getApps segregates removable apps and built-in system tiles', function (do
     config: { allowControl: true }
   });
 
-  apps.getApps(function (res) {
+  apps.getApps(function (res, snapshot) {
+    assert.strictEqual(snapshot, mockAppsList);
     assert.strictEqual(res.ok, true);
     assert.strictEqual(res.writable, true);
 
@@ -281,6 +302,30 @@ test('findAllAppinfoPaths discovers apps across multiple bases', function () {
     delete mockEnv.files[p1];
     delete mockEnv.files[p2];
   }
+});
+
+test('an unavailable app list lets another section retry, and the next request reads afresh', function (done) {
+  var reads = 0;
+  function luna(uri, params, cb) {
+    if (uri !== 'com.webos.applicationManager/listApps') return cb(null);
+    reads++;
+    if (reads === 1) return cb({ launchPoints: [{ id: 'tile' }] });
+    cb({ apps: [{ id: 'app' + reads }] });
+  }
+  init({ luna: luna, config: {} });
+  apps.getApps(function (res, snapshot) {
+    assert.strictEqual(snapshot, null);
+    require('../server/lib/util').listApps(luna, snapshot, function (installed) {
+      assert.strictEqual(installed[0].id, 'app2');
+      require('../server/lib/util').listApps(luna, installed, function (shared) {
+        assert.strictEqual(shared, installed);
+        apps.getApps(function (next, fresh) {
+          assert.strictEqual(fresh[0].id, 'app3');
+          done();
+        });
+      });
+    });
+  });
 });
 
 test('getApps categorizes /media/system apps as built-in system tiles', function (done) {
@@ -428,7 +473,85 @@ test('setTileHidingEnabled toggles flag file, requires allowControl, and restart
   });
 });
 
-test('tile hiding on webOS 10-11 uses blockSystemApp, settles launchPoints, and rolls back refused hides', function (done) {
+/*
+ * webOS 4 and 6 have the schemas webOS 2 deletes a tile with, and refuse it for
+ * LG's built-in apps (#2434). An app 0.175.0 to 0.188.2 hid that way there is
+ * still shown again.
+ */
+test('only webOS 2 hides with removeLaunchPoint, though later versions have its schemas', function (done) {
+  var dir = '/etc/palm/schemas/sam/';
+  var schemas = [dir + 'deletedSystemAppList.schema', dir + 'applicationManager.removeLaunchPoint.schema'];
+  var deleted = '/var/preferences/com.webos.applicationManager/deletedSystemAppList.json';
+  var removed = '/var/lib/tvweb/launch_points_removed';
+  var gallery = 'com.webos.app.gallery';
+  var appJson = '/usr/palm/applications/' + gallery + '/appinfo.json';
+  schemas.forEach(function (f) { mockEnv.files[f] = '{}'; });
+  mockEnv.files[dir + 'applicationManager.blockSystemApp.schema'] = null;
+  mockEnv.files[appJson] = '{"id":"' + gallery + '","title":"Gallery","visible":true}';
+  mockEnv.files[deleted] = '{"deletedList":["by.lg.menu"]}';
+  apps.writeHiddenAppsList({});
+  var calls = [];
+  function luna(uri, params, cb) {
+    if (/removeLaunchPoint$/.test(uri)) calls.push(params.launchPointId);
+    if (/getConfigs$/.test(uri)) return cb({ returnValue: true, configs: {}, missingConfigs: [samrescan.KEY] });
+    cb({ returnValue: true, launchPoints: [{ id: 'netflix' }] });
+  }
+  function tv(version, allow) {
+    init({ luna: luna, webosVersion: version, config: { allowControl: true, allowTileHiding: allow } });
+    samrescan.init({ luna: luna, nudgeMs: 5, pollMs: 5, blockSchema: dir + 'applicationManager.blockSystemApp.schema' });
+    ran = [];
+  }
+  function list() { return JSON.parse(mockEnv.files[deleted]).deletedList; }
+  function restarts() { return ran.filter(function (c) { return /initctl restart sam/.test(c); }).length; }
+  function mounts() { return ran.filter(function (c) { return /^\/bin\/mount --bind/.test(c); }).length; }
+
+  tv('2.2.3', false);
+  assert.strictEqual(apps.tileHidingAllowed(), true, 'webOS 2 needs no experimental switch');
+  apps.hideTile('netflix', function (two) {
+    assert.strictEqual(two.ok, true, two.error);
+    assert.deepEqual(calls, ['netflix_default']);
+    assert.strictEqual(mounts(), 0);
+
+    ['4.4.3', '6.5.3', ''].forEach(function (v) {
+      tv(v, false);
+      assert.strictEqual(apps.tileHidingAllowed(), false, 'held behind the experimental switch on webOS ' + v);
+    });
+
+    tv('6.5.3', true);
+    apps.hideTile(gallery, function (six) {
+      assert.strictEqual(six.ok, true, six.error);
+      assert.strictEqual(calls.length, 1, 'webOS 6 is not asked to remove the tile');
+      assert.strictEqual(mounts(), 1);
+      assert.strictEqual(restarts(), 1);
+
+      // Netflix stands for an app hidden through sam's list before the update.
+      mockEnv.files[deleted] = '{"deletedList":["by.lg.menu","netflix"]}';
+      apps.unhideTile('netflix', function (shown) {
+        assert.strictEqual(shown.ok, true, shown.error);
+        assert.strictEqual(shown.afterRestart, false);
+        assert.deepEqual(list(), ['by.lg.menu']);
+        assert.strictEqual(restarts(), 2, 'sam reads its list when it starts');
+        assert.deepEqual(Object.keys(apps.readHiddenAppsList()), [gallery]);
+
+        // One hidden each way, all shown at once.
+        mockEnv.files[deleted] = '{"deletedList":["by.lg.menu","netflix"]}';
+        mockEnv.files[removed] = 'netflix\n';
+        apps.writeHiddenAppsList({ netflix: true, 'com.webos.app.gallery': true });
+        apps.setTileHidingEnabled(false, function (off) {
+          assert.strictEqual(off.ok, true, off.error);
+          assert.deepEqual(list(), ['by.lg.menu']);
+          assert.deepEqual(Object.keys(apps.readHiddenAppsList()), []);
+          assert.strictEqual(restarts(), 3, 'one restart for both');
+          schemas.concat([appJson, deleted, removed]).forEach(function (f) { delete mockEnv.files[f]; });
+          delete mockEnv.files[dir + 'applicationManager.blockSystemApp.schema'];
+          done();
+        });
+      });
+    });
+  });
+});
+
+test('tile hiding where sam has the blockSystemApp schema and no release (webOS 9) nudges it, settles launchPoints, and rolls back refused hides', function (done) {
   var blockSchema = '/etc/palm/schemas/sam/applicationManager.blockSystemApp.schema';
   var galleryJson = '/usr/palm/applications/com.webos.app.gallery/appinfo.json';
   var musicJson = '/usr/palm/applications/com.webos.app.music/appinfo.json';
@@ -451,6 +574,7 @@ test('tile hiding on webOS 10-11 uses blockSystemApp, settles launchPoints, and 
   var visibleState = { 'com.webos.app.gallery': true, 'com.webos.app.music': true };
   var applyVisibility = { 'com.webos.app.gallery': true };
   var samCalls = [];
+  var list = [];
   var mountedTargets = {};
   ran = [];
 
@@ -471,17 +595,19 @@ test('tile hiding on webOS 10-11 uses blockSystemApp, settles launchPoints, and 
 
   var mockLuna = function (uri, params, cb) {
     if (uri === 'com.webos.service.config/getConfigs') {
-      return cb({ returnValue: true, configs: {}, missingConfigs: [samrescan.KEY] });
+      var configs = {};
+      configs[samrescan.KEY] = list;
+      return cb({ returnValue: true, configs: configs });
     }
-    if (uri === 'com.webos.applicationManager/blockSystemApp') {
-      samCalls.push(['block', params.id, params.forceBlockSystemApp]);
-      return cb({ returnValue: true });
-    }
-    if (uri === 'com.webos.applicationManager/releaseBlockSystemApp') {
-      samCalls.push(['release', params.id]);
-      if (params.id in applyVisibility) visibleState[params.id] = applyVisibility[params.id];
+    if (uri === 'com.webos.service.config/setConfigs') {
+      list = params.configs[samrescan.KEY];
       // com.webos.app.music is absent from applyVisibility so it stays visible (simulating refusal)
+      Object.keys(applyVisibility).forEach(function (id) { visibleState[id] = applyVisibility[id]; });
       return cb({ returnValue: true });
+    }
+    if (/lockSystemApp$/.test(uri)) {
+      samCalls.push(params.id);
+      return cb({ returnValue: false, errorText: 'Unknown method', errorCode: -1 });
     }
     if (uri === 'com.webos.applicationManager/getAppInfo') {
       return cb({ returnValue: true, appInfo: { id: params.id, visible: visibleState[params.id] !== false } });
@@ -514,10 +640,8 @@ test('tile hiding on webOS 10-11 uses blockSystemApp, settles launchPoints, and 
     apps.hideTile('com.webos.app.gallery', function (h) {
       assert.strictEqual(h.ok, true, h.error);
       assert.strictEqual(h.hidden, true);
-      assert.deepEqual(samCalls, [
-        ['block', 'com.webos.app.gallery', false],
-        ['release', 'com.webos.app.gallery']
-      ]);
+      assert.deepEqual(samCalls, [], 'no app is blocked');
+      assert.deepEqual(list, [], 'the list is back as it was');
       assert.ok(mockEnv.files[hiddenFile].indexOf('com.webos.app.gallery') !== -1);
       assert.ok(!ran.some(function (c) { return /kill|systemctl|initctl/.test(c); }), 'never restarted sam for hideTile');
 
@@ -730,6 +854,397 @@ test('setPageBrowser saves a browser that opens saved pages, and nothing else', 
       assert.strictEqual(written.length, 1);
       done();
     });
+  });
+});
+
+test('webOS 11 hides and restores system tiles through updateLaunchPoint without mounts, sam restarts, or the experimental switch', function (done) {
+  var hiddenFile = '/var/lib/tvweb/hidden_apps';
+  var flagFile = '/var/lib/tvweb/tile_hiding_enabled';
+  delete mockEnv.files[hiddenFile];
+  delete mockEnv.files[flagFile];
+
+  var lps = [
+    { id: 'com.webos.app.multiviewsettings', launchPointId: 'com.webos.app.multiviewsettings_default', lptype: 'default', title: 'Multi View', systemApp: true, hidden: false },
+    { id: 'com.webos.app.homeconnect', launchPointId: 'com.webos.app.homeconnect_default', lptype: 'default', title: 'Home Hub', systemApp: true, hidden: false },
+    { id: 'com.webos.app.camera', launchPointId: 'com.webos.app.camera_default', lptype: 'default', title: 'Camera', systemApp: true, hidden: true }
+  ];
+  var updates = [];
+  function luna(uri, params, cb) {
+    if (uri === 'com.webos.applicationManager/listApps') {
+      return cb({ returnValue: true, apps: lps.map(function (p) { return { id: p.id, title: p.title, systemApp: true, folderPath: '/usr/palm/applications/' + p.id }; }) });
+    }
+    if (uri === 'com.webos.applicationManager/listLaunchPoints') {
+      return cb({ returnValue: true, launchPoints: lps });
+    }
+    if (uri === 'com.webos.applicationManager/updateLaunchPoint') {
+      updates.push({ id: params.launchPointId, hidden: params.hidden });
+      lps.forEach(function (p) { if (p.launchPointId === params.launchPointId) p.hidden = params.hidden; });
+      return cb({ returnValue: true });
+    }
+    cb({ returnValue: true });
+  }
+
+  // webOS 10 stays unavailable
+  init({ luna: luna, webosVersion: '10.3.1', config: { allowControl: true, allowTileHiding: false } });
+  assert.strictEqual(apps.tileHidingPossible(), false);
+  assert.strictEqual(apps.tileHidingAllowed(), false);
+  assert.strictEqual(apps.tileHidingExperimental(), false);
+
+  // webOS 11 works without allowTileHiding and hides the experimental switch
+  init({ luna: luna, webosVersion: '11.2.0', config: { allowControl: true, allowTileHiding: false } });
+  ran = [];
+  assert.strictEqual(apps.tileHidingPossible(), true);
+  assert.strictEqual(apps.tileHidingAllowed(), true);
+  assert.strictEqual(apps.tileHidingExperimental(), false);
+
+  apps.getApps(function (before) {
+    var ids = before.systemTiles.map(function (t) { return t.id; });
+    assert.deepEqual(ids, ['com.webos.app.homeconnect', 'com.webos.app.multiviewsettings'], 'LG pre-hidden system launch points are omitted');
+    assert.strictEqual(before.tileHidingNudge, true, 'no sam-restart warning on webOS 11');
+
+    apps.hideTile('com.webos.app.multiviewsettings', function (h) {
+      assert.strictEqual(h.ok, true, h.error);
+      assert.strictEqual(h.hidden, true);
+      assert.strictEqual(h.samRestarted, false);
+      assert.strictEqual(ran.length, 0, 'no mounts or sam restarts');
+      assert.deepEqual(updates, [{ id: 'com.webos.app.multiviewsettings_default', hidden: true }]);
+
+      apps.getApps(function (afterHide) {
+        var mv = afterHide.systemTiles.filter(function (t) { return t.id === 'com.webos.app.multiviewsettings'; })[0];
+        assert.ok(mv && mv.hidden === true, 'Glasshouse-hidden tile stays listed so it can be restored');
+        assert.strictEqual(afterHide.systemTiles.some(function (t) { return t.id === 'com.webos.app.camera'; }), false, 'LG pre-hidden tile still omitted');
+
+        // Switching tile hiding off restores launch points while keeping the saved list
+        apps.setTileHidingEnabled(false, function (off) {
+          assert.strictEqual(off.ok, true, off.error);
+          assert.strictEqual(off.tileHidingEnabled, false);
+          assert.strictEqual(off.samRestarted, false);
+          assert.strictEqual(lps[0].hidden, false);
+
+          // Switching back on re-hides saved tiles
+          apps.setTileHidingEnabled(true, function (on) {
+            assert.strictEqual(on.ok, true, on.error);
+            assert.strictEqual(on.tileHidingEnabled, true);
+            assert.strictEqual(lps[0].hidden, true);
+
+            // Handing over to Glasshouse Home restores LG Home launch points
+            var handed = null;
+            apps.handOverToHome(function (hids) { handed = hids; }, function (did) {
+              assert.strictEqual(did, true);
+              assert.deepEqual(handed, ['com.webos.app.multiviewsettings']);
+              assert.strictEqual(lps[0].hidden, false);
+
+              // Direct unhideTile and unhideAllTiles
+              apps.hideTile('com.webos.app.homeconnect', function () {
+                apps.unhideTile('com.webos.app.homeconnect', function (u) {
+                  assert.strictEqual(u.ok, true, u.error);
+                  assert.strictEqual(u.hidden, false);
+                  assert.strictEqual(u.afterRestart, false);
+                  assert.strictEqual(lps[1].hidden, false);
+
+                  apps.unhideAllTiles(function (ua) {
+                    assert.strictEqual(ua.ok, true, ua.error);
+                    assert.deepEqual(Object.keys(apps.readHiddenAppsList()), []);
+                    assert.strictEqual(ran.length, 0, 'still no mounts or sam restarts');
+                    delete mockEnv.files[hiddenFile];
+                    delete mockEnv.files[flagFile];
+                    done();
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
+test('webOS 11 restoring all tiles keeps a tile the TV refuses on the list', function (done) {
+  var hiddenFile = '/var/lib/tvweb/hidden_apps';
+  var flagFile = '/var/lib/tvweb/tile_hiding_enabled';
+  delete mockEnv.files[hiddenFile];
+  delete mockEnv.files[flagFile];
+
+  var lps = [
+    { id: 'com.webos.app.multiviewsettings', launchPointId: 'com.webos.app.multiviewsettings_default', lptype: 'default', systemApp: true, hidden: false },
+    { id: 'com.webos.app.homeconnect', launchPointId: 'com.webos.app.homeconnect_default', lptype: 'default', systemApp: true, hidden: false }
+  ];
+  function luna(uri, params, cb) {
+    if (uri === 'com.webos.applicationManager/listLaunchPoints') {
+      return cb({ returnValue: true, launchPoints: lps });
+    }
+    if (uri === 'com.webos.applicationManager/updateLaunchPoint') {
+      if (params.launchPointId === 'com.webos.app.homeconnect_default' && params.hidden === false) {
+        return cb({ returnValue: false, errorText: 'refused' });
+      }
+      lps.forEach(function (p) { if (p.launchPointId === params.launchPointId) p.hidden = params.hidden; });
+      return cb({ returnValue: true });
+    }
+    cb({ returnValue: true });
+  }
+
+  init({ luna: luna, webosVersion: '11.2.0', config: { allowControl: true } });
+  apps.hideTile('com.webos.app.multiviewsettings', function (h1) {
+    assert.strictEqual(h1.ok, true, h1.error);
+    apps.hideTile('com.webos.app.homeconnect', function (h2) {
+      assert.strictEqual(h2.ok, true, h2.error);
+      apps.unhideAllTiles(function (ua) {
+        assert.strictEqual(ua.ok, false, 'a refused tile is reported');
+        assert.strictEqual(ua.error, 'refused');
+        assert.strictEqual(ua.restoredCount, 1);
+        assert.strictEqual(ua.keptCount, 1);
+        assert.strictEqual(lps[0].hidden, false);
+        assert.strictEqual(lps[1].hidden, true);
+        assert.deepEqual(Object.keys(apps.readHiddenAppsList()), ['com.webos.app.homeconnect'], 'refused tile stays listed');
+        delete mockEnv.files[hiddenFile];
+        delete mockEnv.files[flagFile];
+        done();
+      });
+    });
+  });
+});
+
+test('uninstall tile restoration works with controls disabled', function (done) {
+  var hiddenFile = '/var/lib/tvweb/hidden_apps';
+  var flagFile = '/var/lib/tvweb/tile_hiding_enabled';
+  mockEnv.files[hiddenFile] = 'com.webos.app.multiviewsettings\n';
+  mockEnv.files[flagFile] = '1\n';
+
+  var launchPoint = {
+    id: 'com.webos.app.multiviewsettings',
+    launchPointId: 'com.webos.app.multiviewsettings_default',
+    lptype: 'default',
+    systemApp: true,
+    hidden: true
+  };
+  var updates = [];
+  function luna(uri, params, cb) {
+    if (uri === 'com.webos.applicationManager/listLaunchPoints') {
+      return cb({ returnValue: true, launchPoints: [launchPoint] });
+    }
+    if (uri === 'com.webos.applicationManager/updateLaunchPoint') {
+      updates.push(params);
+      launchPoint.hidden = params.hidden;
+      return cb({ returnValue: true });
+    }
+    cb({ returnValue: true });
+  }
+
+  init({ luna: luna, webosVersion: '11.2.0', config: { allowControl: false } });
+  apps.restoreTilesForUninstall(function (result) {
+    assert.strictEqual(result.ok, true, result.error);
+    assert.strictEqual(launchPoint.hidden, false);
+    assert.deepEqual(updates, [{ launchPointId: 'com.webos.app.multiviewsettings_default', hidden: false }]);
+    assert.deepEqual(Object.keys(apps.readHiddenAppsList()), []);
+    assert.strictEqual(mockEnv.files[flagFile], '0\n');
+    delete mockEnv.files[hiddenFile];
+    delete mockEnv.files[flagFile];
+    done();
+  });
+});
+
+test('webOS 11 setTileHidingEnabled(false) reports partial failure and keeps flag enabled', function (done) {
+  var hiddenFile = '/var/lib/tvweb/hidden_apps';
+  var flagFile = '/var/lib/tvweb/tile_hiding_enabled';
+  delete mockEnv.files[hiddenFile];
+  delete mockEnv.files[flagFile];
+
+  var lps = [
+    { id: 'com.webos.app.multiviewsettings', launchPointId: 'com.webos.app.multiviewsettings_default', lptype: 'default', systemApp: true, hidden: false },
+    { id: 'com.webos.app.homeconnect', launchPointId: 'com.webos.app.homeconnect_default', lptype: 'default', systemApp: true, hidden: false }
+  ];
+  function luna(uri, params, cb) {
+    if (uri === 'com.webos.applicationManager/listLaunchPoints') {
+      return cb({ returnValue: true, launchPoints: lps });
+    }
+    if (uri === 'com.webos.applicationManager/updateLaunchPoint') {
+      if (params.launchPointId === 'com.webos.app.homeconnect_default' && params.hidden === false) {
+        return cb({ returnValue: false, errorText: 'refused' });
+      }
+      lps.forEach(function (p) { if (p.launchPointId === params.launchPointId) p.hidden = params.hidden; });
+      return cb({ returnValue: true });
+    }
+    cb({ returnValue: true });
+  }
+
+  init({ luna: luna, webosVersion: '11.2.0', config: { allowControl: true } });
+  apps.hideTile('com.webos.app.multiviewsettings', function (h1) {
+    assert.strictEqual(h1.ok, true, h1.error);
+    apps.hideTile('com.webos.app.homeconnect', function (h2) {
+      assert.strictEqual(h2.ok, true, h2.error);
+      apps.setTileHidingEnabled(false, function (off) {
+        assert.strictEqual(off.ok, false, 'partial failure must return ok: false');
+        assert.strictEqual(off.tileHidingEnabled, true, 'flag state stays enabled');
+        assert.strictEqual(off.error, 'refused');
+        assert.strictEqual(off.count, 1);
+        assert.deepEqual(off.failed, ['com.webos.app.homeconnect']);
+        assert.strictEqual(mockEnv.files[flagFile], '1\n');
+        delete mockEnv.files[hiddenFile];
+        delete mockEnv.files[flagFile];
+        done();
+      });
+    });
+  });
+});
+
+test('webOS 11 setTileHidingEnabled(true) reports partial failure, rolls back hidden tiles, and keeps flag disabled', function (done) {
+  var hiddenFile = '/var/lib/tvweb/hidden_apps';
+  var flagFile = '/var/lib/tvweb/tile_hiding_enabled';
+  mockEnv.files[hiddenFile] = 'com.webos.app.homeconnect\ncom.webos.app.multiviewsettings\n';
+  mockEnv.files[flagFile] = '0\n';
+
+  var lps = [
+    { id: 'com.webos.app.homeconnect', launchPointId: 'com.webos.app.homeconnect_default', lptype: 'default', systemApp: true, hidden: false },
+    { id: 'com.webos.app.multiviewsettings', launchPointId: 'com.webos.app.multiviewsettings_default', lptype: 'default', systemApp: true, hidden: false }
+  ];
+  function luna(uri, params, cb) {
+    if (uri === 'com.webos.applicationManager/listLaunchPoints') {
+      return cb({ returnValue: true, launchPoints: lps });
+    }
+    if (uri === 'com.webos.applicationManager/updateLaunchPoint') {
+      if (params.launchPointId === 'com.webos.app.multiviewsettings_default' && params.hidden === true) {
+        return cb({ returnValue: false, errorText: 'refused' });
+      }
+      lps.forEach(function (p) { if (p.launchPointId === params.launchPointId) p.hidden = params.hidden; });
+      return cb({ returnValue: true });
+    }
+    cb({ returnValue: true });
+  }
+
+  init({ luna: luna, webosVersion: '11.2.0', config: { allowControl: true } });
+  apps.setTileHidingEnabled(true, function (on) {
+    assert.strictEqual(on.ok, false, 'partial failure must return ok: false');
+    assert.strictEqual(on.tileHidingEnabled, false, 'flag state stays disabled');
+    assert.strictEqual(on.error, 'refused');
+    assert.deepEqual(on.failed, ['com.webos.app.multiviewsettings']);
+    assert.strictEqual(lps[0].hidden, false, 'tile hidden before the failure is rolled back');
+    assert.strictEqual(lps[1].hidden, false);
+    assert.strictEqual(mockEnv.files[flagFile], '0\n');
+    delete mockEnv.files[hiddenFile];
+    delete mockEnv.files[flagFile];
+    done();
+  });
+});
+
+test('webOS 11 restoreTilesForUninstall keeps failed IDs and flag on partial failure for retry', function (done) {
+  var hiddenFile = '/var/lib/tvweb/hidden_apps';
+  var flagFile = '/var/lib/tvweb/tile_hiding_enabled';
+  mockEnv.files[hiddenFile] = 'com.webos.app.homeconnect\ncom.webos.app.multiviewsettings\n';
+  mockEnv.files[flagFile] = '1\n';
+
+  var refuseSecond = true;
+  var lps = [
+    { id: 'com.webos.app.homeconnect', launchPointId: 'com.webos.app.homeconnect_default', lptype: 'default', systemApp: true, hidden: true },
+    { id: 'com.webos.app.multiviewsettings', launchPointId: 'com.webos.app.multiviewsettings_default', lptype: 'default', systemApp: true, hidden: true }
+  ];
+  function luna(uri, params, cb) {
+    if (uri === 'com.webos.applicationManager/listLaunchPoints') {
+      return cb({ returnValue: true, launchPoints: lps });
+    }
+    if (uri === 'com.webos.applicationManager/updateLaunchPoint') {
+      if (refuseSecond && params.launchPointId === 'com.webos.app.multiviewsettings_default' && params.hidden === false) {
+        return cb({ returnValue: false, errorText: 'refused' });
+      }
+      lps.forEach(function (p) { if (p.launchPointId === params.launchPointId) p.hidden = params.hidden; });
+      return cb({ returnValue: true });
+    }
+    cb({ returnValue: true });
+  }
+
+  init({ luna: luna, webosVersion: '11.2.0', config: { allowControl: false } });
+  apps.restoreTilesForUninstall(function (first) {
+    assert.strictEqual(first.ok, false);
+    assert.strictEqual(first.error, 'refused');
+    assert.strictEqual(first.restoredCount, 1);
+    assert.strictEqual(first.keptCount, 1);
+    assert.strictEqual(lps[0].hidden, false);
+    assert.strictEqual(lps[1].hidden, true);
+    assert.deepEqual(Object.keys(apps.readHiddenAppsList()), ['com.webos.app.multiviewsettings']);
+    assert.strictEqual(mockEnv.files[flagFile], '1\n', 'flag stays set until retry succeeds');
+
+    refuseSecond = false;
+    apps.restoreTilesForUninstall(function (second) {
+      assert.strictEqual(second.ok, true, second.error);
+      assert.strictEqual(lps[1].hidden, false);
+      assert.deepEqual(Object.keys(apps.readHiddenAppsList()), []);
+      assert.strictEqual(mockEnv.files[flagFile], '0\n');
+      delete mockEnv.files[hiddenFile];
+      delete mockEnv.files[flagFile];
+      done();
+    });
+  });
+});
+
+test('runRestoreTilesCli initializes apps and samrescan on webOS 9 without startup housekeeping', function (done) {
+  var hiddenFile = '/var/lib/tvweb/hidden_apps';
+  var flagFile = '/var/lib/tvweb/tile_hiding_enabled';
+  var overrideFile = '/var/lib/tvweb/appinfo-overrides/com.webos.app.gallery.json';
+  var stockFile = '/usr/palm/applications/com.webos.app.gallery/appinfo.json';
+  var blockSchema = '/etc/palm/schemas/sam/applicationManager.blockSystemApp.schema';
+  var hadBlockSchema = Object.prototype.hasOwnProperty.call(mockEnv.files, blockSchema);
+  var prevBlockSchema = mockEnv.files[blockSchema];
+  delete mockEnv.files[blockSchema];
+
+  mockEnv.files[hiddenFile] = 'com.webos.app.gallery\n';
+  mockEnv.files[flagFile] = '1\n';
+  mockEnv.files[overrideFile] = '{"id":"com.webos.app.gallery","visible":false}';
+  mockEnv.files[stockFile] = '{"id":"com.webos.app.gallery","visible":true}';
+
+  samrescan.init({ luna: null });
+  ran = [];
+  var getConfigsCalls = 0;
+  var setConfigsCalls = 0;
+  var removeLaunchPointCalls = 0;
+
+  function luna(uri, params, cb) {
+    if (uri === 'com.webos.service.config/getConfigs') {
+      getConfigsCalls++;
+      return cb({ returnValue: true, configs: { 'profile.blockedAppList': [] } });
+    }
+    if (uri === 'com.webos.service.config/setConfigs') {
+      setConfigsCalls++;
+      return cb({ returnValue: true });
+    }
+    if (uri === 'com.webos.applicationManager/getAppInfo') {
+      return cb({ returnValue: true, appInfo: { id: params.id, visible: true } });
+    }
+    if (uri === 'com.webos.applicationManager/listLaunchPoints') {
+      return cb({ returnValue: true, launchPoints: [] });
+    }
+    if (uri === 'com.webos.applicationManager/removeLaunchPoint') {
+      removeLaunchPointCalls++;
+      return cb({ returnValue: true });
+    }
+    cb({ returnValue: true });
+  }
+
+  apps.runRestoreTilesCli({
+    lunaLib: { call: luna },
+    webosVersion: '9.2.2',
+    config: { allowControl: false, allowTileHiding: true },
+    exec: fakeExec
+  }, function (r) {
+    assert.strictEqual(r.ok, true, r.error);
+    assert.strictEqual(r.restoredCount, 1);
+    assert.strictEqual(r.samRestarted, true);
+    assert.ok(getConfigsCalls > 0, 'samrescan read blockedAppList');
+    assert.ok(setConfigsCalls >= 2, 'samrescan nudged and restored blockedAppList');
+    assert.strictEqual(removeLaunchPointCalls, 0, 'startup housekeeping must not run');
+    assert.ok(ran.some(function (c) { return c.indexOf('umount') !== -1; }), 'override was unmounted');
+    assert.strictEqual(ran.some(function (c) { return /systemctl|initctl|pkill/.test(c); }), false, 'sam was not restarted');
+    assert.deepEqual(Object.keys(apps.readHiddenAppsList()), []);
+    assert.ok(!mockEnv.files[overrideFile], 'override file was removed');
+    assert.strictEqual(mockEnv.files[flagFile], '0\n');
+
+    delete mockEnv.files[hiddenFile];
+    delete mockEnv.files[flagFile];
+    delete mockEnv.files[overrideFile];
+    delete mockEnv.files[stockFile];
+    if (hadBlockSchema) mockEnv.files[blockSchema] = prevBlockSchema;
+    else delete mockEnv.files[blockSchema];
+    ran = [];
+    done();
   });
 });
 

@@ -1,7 +1,7 @@
 /*
  * Screen glow: the top of the dashboard takes a soft light from the colours
  * on the TV's screen, left and right, as a room does from the TV. Off until
- * switched on, under Preferences or with the footer's button, kept per
+ * switched on, under Preferences or Appearance or with the footer's button, kept per
  * browser, and offered only where the Server tab allows it and the TV has a
  * capture service. Read from /api/screen-colour every few seconds, only while
  * the page shows and the screen is on, and not while the source says a game
@@ -16,6 +16,7 @@ const GLOW_MS = 3000;
 const GLOW_RETRY_MS = 30000;
 let glowWanted = false;   // this browser's choice
 let glowAllowedHere = false;   // the Server tab's
+let glowOffered = false;   // whether the TV can capture its screen at all
 let glowTimer = null;
 let glowFails = 0;
 let glowGame = false;
@@ -70,6 +71,21 @@ function glowRender() {
     note.hidden = !(glowWanted && glowBusy);
     note.textContent = glowWanted && glowBusy ? glowPausedText() : '';
   }
+  // The Appearance tab's row, there wherever the TV can, and saying so while the Server tab has it off.
+  const row = q('appearance-glow-sec');
+  if (row) {
+    row.hidden = !glowOffered || !(window.CSS && CSS.registerProperty);
+    updateToggle('appearance-glow', {
+      cls: glowActive() ? 'good' : 'idle',
+      label: glowActive() ? t('common.on', 'On') : t('common.off', 'Off'),
+      on: glowActive(),
+      disabled: !glowAllowedHere
+    });
+    const why = !glowAllowedHere ? t('appearance.glowOff', 'Switched off for every browser on the Server tab.')
+      : glowWanted && glowBusy ? glowPausedText() : '';
+    q('appearance-glow-note').hidden = !why;
+    q('appearance-glow-note').textContent = why;
+  }
   document.querySelectorAll('[data-glow-set]').forEach(b => {
     const on = (b.dataset.glowSet === 'on') === glowWanted;
     b.classList.toggle('on', on);
@@ -94,8 +110,9 @@ function glowNoteBusy(busy) {
 }
 
 // From the Server tab's summary (update.js renderUpdate).
-function glowAllowed(on) {
+function glowAllowed(on, offered) {
   glowAllowedHere = !!on;
+  glowOffered = !!(on || offered);
   glowRender();
   glowSchedule();
 }

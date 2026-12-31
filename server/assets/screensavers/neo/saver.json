@@ -16,7 +16,8 @@
     "sr": "Neo",
     "sv": "Neo",
     "tr": "Neo",
-    "vi": "Neo"
+    "vi": "Neo",
+    "nl": "Neo"
   },
   "description": {
     "en": "Columns of falling glyphs, their colors turning round the wheel every minute.",
@@ -33,7 +34,8 @@
     "sr": "Kolone padajućih znakova čije se boje svakog minuta okreću u krug.",
     "sv": "Kolumner av fallande tecken, vars färger går runt färghjulet varje minut.",
     "tr": "Düşen sembol sütunları; renkleri her dakika renk çemberinde döner.",
-    "vi": "Những cột ký tự rơi xuống, đổi sắc dần theo vòng màu mỗi phút."
+    "vi": "Những cột ký tự rơi xuống, đổi sắc dần theo vòng màu mỗi phút.",
+    "nl": "Kolommen vallende tekens waarvan de kleuren elke minuut het hele spectrum doorlopen."
   },
   "license": "MIT",
   "uses": [

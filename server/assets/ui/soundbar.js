@@ -57,7 +57,8 @@ function soundbarChoice(key, value) {
   if (key === 'i_curr_func') {
     const names = { 0: 'Wi-Fi', 1: 'Bluetooth', 2: 'Portable', 3: 'Aux', 4: 'OPT', 6: 'HDMI', 7: 'ARC',
       8: 'Spotify', 9: 'OPT 2', 10: 'HDMI 2', 11: 'HDMI 3', 12: 'LG TV', 13: 'Mic',
-      14: 'Chromecast', 15: 'OPT / HDMI ARC', 16: 'LG Optical', 17: 'FM', 18: 'USB', 19: 'USB 2', 20: 'HDMI eARC' };
+      14: 'Chromecast', 15: 'OPT / HDMI ARC', 16: 'LG Optical', 17: 'FM', 18: 'USB', 19: 'USB 2', 20: 'HDMI eARC',
+      21: t('srv.lgs.soundOutput.wowCast', 'LG WOWCAST') };
     return names[value] || t('audio.bar.inputId', 'Input {id}', { id: value });
   }
   if (key === 'i_back_light') {
@@ -94,6 +95,10 @@ function soundbarControl(row, label) {
     button.onclick = () => change(button.getAttribute('aria-pressed') !== 'true');
     return button;
   }
+  return soundbarRange(row, id, change);
+}
+
+function soundbarRange(row, id, change, format = String) {
   const range = document.createElement('span');
   range.className = 'lgs-range soundbar-range';
   const slider = document.createElement('input');
@@ -101,8 +106,8 @@ function soundbarControl(row, label) {
   const value = document.createElement('span');
   value.className = 'num';
   value.setAttribute('aria-hidden', 'true');
-  value.textContent = slider.value;
-  slider.oninput = () => { value.textContent = slider.value; };
+  value.textContent = format(slider.value);
+  slider.oninput = () => { value.textContent = format(slider.value); };
   slider.onchange = () => change(Number(slider.value));
   range.append(slider, value);
   return range;
@@ -212,10 +217,12 @@ function soundbarRender() {
   }
   q('audio-bar-host').disabled = !soundbarWritable;
   q('audio-bar-connect').disabled = q('audio-bar-forget').disabled = !soundbarWritable || soundbarBusy;
+  soundbarConnectLabel('audio-bar-connect', soundbarSelection);
   q('audio-bar-refresh').disabled = soundbarBusy;
   q('audio-bar-forget').hidden = !soundbarSelection;
-  const status = [soundbarDevice?.name, soundbarDevice?.model, soundbarMessage ||
-    (soundbarHost !== null && !soundbarWritable && soundbarReason('disabled'))].filter(Boolean).join(' · ');
+  const name = [soundbarDevice?.name, soundbarDevice?.model].filter(Boolean).join(' · ') || 'LG';
+  if (q('audio-bar-name').textContent !== name) q('audio-bar-name').textContent = name;
+  const status = soundbarMessage || (soundbarHost !== null && !soundbarWritable ? soundbarReason('disabled') : '');
   if (q('audio-bar-status').textContent !== status) q('audio-bar-status').textContent = status;
 }
 
@@ -242,11 +249,15 @@ function soundbarClose() {
 }
 
 function soundbarViewChanged() {
-  if (activeTab !== 'audio' || !q('audio-bar').open || document.hidden) return soundbarClose();
+  if (!soundSystemShows('lg')) {
+    clearTimeout(soundbarRetry);
+    soundbarRetry = null;
+    return soundbarClose();
+  }
   if (soundbarStream || soundbarRetry || soundbarHalted) return;
   const stream = new EventSource(api('/api/audio/soundbar/events'));
   soundbarStream = stream;
-  soundbarMessage = t('tv.loading', 'Loading…');
+  soundbarMessage = soundbarDevice ? '' : t('tv.loading', 'Loading…');
   soundbarRender();
   stream.addEventListener('selection', event => {
     if (stream !== soundbarStream) return;
@@ -293,7 +304,6 @@ function soundbarViewChanged() {
   stream.onerror = () => { if (soundbarOnline || !soundbarMessage || soundbarMessage === t('tv.loading', 'Loading…')) lost('offline'); };
 }
 
-document.addEventListener('visibilitychange', soundbarViewChanged);
 window.addEventListener('pagehide', soundbarClose);
 window.addEventListener('pageshow', soundbarViewChanged);
 
@@ -322,6 +332,8 @@ async function soundbarRequest(body) {
       soundbarReceiveDevice(result.device);
       if (result.ok || !soundbarStream) soundbarOnline = true;
     }
+    const atHost = body?.action === 'connect' && !response.ok && !['save', 'busy', 'disabled'].includes(result.reason);
+    if (body) soundbarFieldError('audio-bar-host', atHost ? soundbarReason(result.reason) : '');
     if (!response.ok || !result.ok) throw new Error(result.error || soundbarReason(result.reason));
     soundbarMessage = '';
     // The bar answered, so a stream held back after a fault can open now.
@@ -331,7 +343,8 @@ async function soundbarRequest(body) {
     if (body?.action === 'connect' || body?.action === 'forget') soundbarClose();
     if (soundbarSelection) soundbarViewChanged();
   } catch (err) {
-    soundbarMessage = err.message;
+    // Under the address, where that is what is wrong.
+    soundbarMessage = q('audio-bar-host-error').hidden ? err.message : '';
   } finally {
     soundbarBusy = false;
     soundbarPendingKey = '';

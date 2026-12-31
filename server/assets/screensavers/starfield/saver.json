@@ -16,7 +16,8 @@
     "sr": "Zvezdano polje",
     "sv": "Stjärnfält",
     "tr": "Yıldız alanı",
-    "vi": "Bầu trời sao"
+    "vi": "Bầu trời sao",
+    "nl": "Sterrenhemel"
   },
   "description": {
     "en": "A drifting cosmic starscape with occasional shooting stars.",
@@ -33,7 +34,8 @@
     "sr": "Kosmički zvezdani pejzaž u pokretu sa povremenim zvezdama padalicama.",
     "sv": "Ett glidande stjärnlandskap med enstaka stjärnfall.",
     "tr": "Ara sıra kayan yıldızlarla süzülen bir uzay manzarası.",
-    "vi": "Bầu trời sao vũ trụ trôi nhẹ cùng những vệt sao băng thoáng qua."
+    "vi": "Bầu trời sao vũ trụ trôi nhẹ cùng những vệt sao băng thoáng qua.",
+    "nl": "Een voorbijtrekkende kosmische sterrenhemel met af en toe een vallende ster."
   },
   "license": "MIT",
   "uses": [

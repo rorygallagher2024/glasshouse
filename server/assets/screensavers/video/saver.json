@@ -24,7 +24,8 @@
     "sr": "Video",
     "sv": "Video",
     "tr": "Video",
-    "vi": "Video"
+    "vi": "Video",
+    "nl": "Video"
   },
   "description": {
     "ar": "مقاطع فيديو بلا صوت من قائمة Home، مع عرض التعليقات الزمنية عند توفرها.",
@@ -35,7 +36,7 @@
     "hu": "Némított videók a Home lejátszási listájából, időzített feliratokkal, ha vannak.",
     "it": "Video senza audio dalla playlist di Home, con sottotitoli temporizzati quando disponibili.",
     "lt": "Nutildyti vaizdo įrašai iš Home grojaraščio, su laiku sinchronizuotais subtitrais, kur jų yra.",
-    "pl": "Filmy bez dźwięku z playlisty Home, z napisami czasowymi, jeśli są dostępne.",
+    "pl": "Filmy bez dźwięku z listy odtwarzania Home, z napisami czasowymi, jeśli są dostępne.",
     "pt": "Vídeos sem som da lista do Home, com legendas sincronizadas quando disponíveis.",
     "pt-br": "Vídeos sem som da playlist do Home, com legendas sincronizadas quando disponíveis.",
     "ru": "Видео без звука из списка Home с временными подписями, если они доступны.",
@@ -44,7 +45,8 @@
     "sr": "Utišani video-snimci sa početne plejliste, sa titlovima gde su dostupni.",
     "sv": "Ljudlösa videor från Home-spellistan, med tidsstyrda bildtexter där de finns.",
     "tr": "Home oynatma listesindeki sessiz videolar, varsa zamanlı altyazılarla.",
-    "vi": "Video tắt tiếng từ danh sách phát của Màn hình chính, kèm chú thích theo thời gian khi có sẵn."
+    "vi": "Video tắt tiếng từ danh sách phát của Màn hình chính, kèm chú thích theo thời gian khi có sẵn.",
+    "nl": "Gedempte video's uit de Home-afspeellijst, met getimede ondertitels waar beschikbaar."
   },
   "license": "MIT",
   "uses": [

@@ -66,6 +66,24 @@ assert.strictEqual(out.modes[1].label, 'Clock radio');
 assert.strictEqual(out.items[0].label, 'Cargador de diagnósticos en marcha', 'a message inside a message is translated too');
 console.log('  ✓ display fields are translated, raw values and other text are not');
 
+// An app or an input keeps its name where it reads the same as a message
+var named = JSON.parse(say.translateBody(JSON.stringify({
+  apps: [
+    { id: 'be.example.clock', title: 'Clock', note: on },
+    { id: 'com.webos.app.hdmi1', name: 'Clock' },
+    { id: 'com.tvweb.addon.clock', name: 'Clock' },
+    { id: 'com.tvweb.clock', title: 'Clock' },
+    { id: 'com.webos.app.livetv', title: 'Clock' },
+    { id: 'media:clock', title: 'Clock' },
+    { key: 'recent', id: 'be.example.clock', title: 'Clock' },
+    { id: 'clock', title: 'Clock' }
+  ]
+}), 'es')).apps;
+assert.deepEqual(named.map(function (a) { return a.title || a.name; }),
+  ['Clock', 'Clock', 'Clock', 'Reloj', 'Reloj', 'Reloj', 'Reloj', 'Reloj']);
+assert.strictEqual(named[0].note, 'Encendida', 'the rest of an app\'s row is translated');
+console.log('  ✓ an app\'s or an input\'s own name is never translated');
+
 // 4. A translation made from different English is not used
 assert.strictEqual(out.note, 'New words');
 var blank = say.msg('srv.blank', 'Not connected');
@@ -141,5 +159,57 @@ assert.strictEqual(JSON.parse(say.translateBody(JSON.stringify({ message: csEngl
 var csChanged = say.msg(csKey, cs[csKey].from + ' and more');
 assert.strictEqual(say.forLocale(csChanged, 'cs_CZ'), csChanged, 'changed English stays English');
 console.log('  ✓ Czech server messages follow the header and the TV\'s locale');
+
+// 10. Uncompacted files hash "from", drop browser-only prefixes, and keep server and test prefixes
+var dir3 = dir + '-compact';
+if (!fs.existsSync(dir3)) fs.mkdirSync(dir3);
+fs.writeFileSync(path.join(dir3, 'de.json'), JSON.stringify({
+  'srv.compact.msg': { text: 'Meldung', from: 'Notice' },
+  'srv.compact.count': { text: '{n} Elemente', one: '{n} Element', from: '{n} items' },
+  'x.count': { text: '{n} Testwerte', one: '{n} Testwert', from: '{n} values' },
+  'metrics.title': { text: 'Metriken', from: 'Metrics' },
+  'tv.heading': { text: 'Fernseher', from: 'TV' },
+  'home.tv.guide': { text: 'TV-Programm', from: 'TV guide' },
+  'apps.install.title': { text: 'Installieren', from: 'Install' },
+  'audio.output.title': { text: 'Audioausgabe', from: 'Audio output' },
+  'home.now.lastWatched': { text: 'Zuletzt gesehen', from: 'Last watched' },
+  'apps.remoteKeys.numberPadLocked': { text: 'Ziffernblock gesperrt', from: 'Number pad locked' },
+  'audio.bt.connectWait': { text: 'Verbinde mit {name}', from: 'Connecting to {name}' }
+}));
+say.init(dir3);
+var deNotice = say.msg('srv.compact.msg', 'Notice');
+var deChanged = say.msg('srv.compact.msg', 'Other notice');
+var deMetrics = say.msg('metrics.title', 'Metrics');
+var deTv = say.msg('tv.heading', 'TV');
+var deTest = say.msg('x.count', '{n} values', { n: 2 });
+assert.strictEqual(say.forLocale(deNotice, 'de_DE'), 'Meldung');
+assert.strictEqual(say.forLocale(deChanged, 'de_DE'), deChanged, 'changed English stays English after hashing from');
+assert.strictEqual(say.forLocale(deTest, 'de_DE'), '2 Testwerte', 'non-browser test prefix stays available');
+assert.strictEqual(say.forLocale(deMetrics, 'de_DE'), 'Metrics', 'browser-only prefix metrics is skipped');
+assert.strictEqual(say.forLocale(deTv, 'de_DE'), 'TV', 'browser-only prefix tv is skipped');
+assert.strictEqual(say.textForLocale('home.tv.guide', 'TV guide', 'de_DE'), 'TV guide', 'browser-only home subkey is skipped');
+assert.strictEqual(say.textForLocale('apps.install.title', 'Install', 'de_DE'), 'Install', 'browser-only apps subkey is skipped');
+assert.strictEqual(say.textForLocale('audio.output.title', 'Audio output', 'de_DE'), 'Audio output', 'browser-only audio subkey is skipped');
+assert.strictEqual(say.textForLocale('home.now.lastWatched', 'Last watched', 'de_DE'), 'Zuletzt gesehen', 'server home subkey is kept');
+assert.strictEqual(say.textForLocale('apps.remoteKeys.numberPadLocked', 'Number pad locked', 'de_DE'), 'Ziffernblock gesperrt', 'server apps subkey is kept');
+assert.strictEqual(say.textForLocale('audio.bt.connectWait', 'Connecting to {name}', 'de_DE'), 'Verbinde mit {name}', 'server audio subkey is kept');
+console.log('  ✓ dict loading hashes "from" and skips browser-only prefixes and subkeys');
+
+// 11. Guard: every literal key used on the server is kept by say._keepsKey()
+var serverRoot = path.join(__dirname, '..', 'server');
+var serverFiles = [path.join(serverRoot, 'tvweb.js')];
+fs.readdirSync(path.join(serverRoot, 'lib')).forEach(function (f) {
+  if (/\.js$/.test(f)) serverFiles.push(path.join(serverRoot, 'lib', f));
+});
+var keyRe = /\b(?:msg|textForLocale|define)\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g;
+serverFiles.forEach(function (file) {
+  var src = fs.readFileSync(file, 'utf8');
+  var m;
+  while ((m = keyRe.exec(src))) {
+    assert.ok(say._keepsKey(m[1]),
+      path.basename(file) + ' uses key "' + m[1] + '" excluded from say.js');
+  }
+});
+console.log('  ✓ no server module uses a key excluded from say.js');
 
 console.log('ALL test-say.js assertions passed!\n');

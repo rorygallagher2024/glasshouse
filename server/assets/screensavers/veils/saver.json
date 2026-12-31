@@ -16,7 +16,8 @@
     "sr": "Velovi",
     "sv": "Slöjor",
     "tr": "Tüller",
-    "vi": "Dải lụa"
+    "vi": "Dải lụa",
+    "nl": "Sluiers"
   },
   "description": {
     "en": "Translucent ribbons of light rippling slowly across black.",
@@ -33,7 +34,8 @@
     "sr": "Prozirne trake svetlosti koje se lagano talasaju preko crne pozadine.",
     "sv": "Genomskinliga ljusband som böljar långsamt över svart.",
     "tr": "Siyah üzerinde yavaşça dalgalanan yarı saydam ışık şeritleri.",
-    "vi": "Những dải sáng trong mờ gợn sóng nhẹ nhàng trên nền đen."
+    "vi": "Những dải sáng trong mờ gợn sóng nhẹ nhàng trên nền đen.",
+    "nl": "Doorschijnende lichtlinten die langzaam over zwart rimpelen."
   },
   "license": "MIT",
   "uses": [

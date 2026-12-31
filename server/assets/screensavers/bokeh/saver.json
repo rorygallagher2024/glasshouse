@@ -16,7 +16,8 @@
     "sr": "Boke",
     "sv": "Bokeh",
     "tr": "Bokeh",
-    "vi": "Bokeh"
+    "vi": "Bokeh",
+    "nl": "Bokeh"
   },
   "description": {
     "en": "Soft circles of light drifting in and out on black.",
@@ -33,7 +34,8 @@
     "sr": "Meki krugovi svetlosti koji se lagano pojavljuju i nestaju na crnoj pozadini.",
     "sv": "Mjuka ljuscirklar som glider in och ut på svart.",
     "tr": "Siyah üzerinde süzülerek belirip kaybolan yumuşak ışık halkaları.",
-    "vi": "Những vòng sáng mềm mại trôi nổi rồi mờ dần trên nền đen."
+    "vi": "Những vòng sáng mềm mại trôi nổi rồi mờ dần trên nền đen.",
+    "nl": "Zachte lichtcirkels die langzaam in en uit beeld zweven op zwart."
   },
   "license": "MIT",
   "uses": [

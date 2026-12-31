@@ -17,7 +17,8 @@ var fs = require('fs');
 var path = require('path');
 var crypto = require('crypto');
 var spawn = require('child_process').spawn;
-var execFile = require('child_process').execFile;
+var PassThrough = require('stream').PassThrough;
+var execFile = require('./children').execFile;
 
 var MB = 1024 * 1024;
 var FOLDER = 'glasshouse-timeshift';
@@ -59,6 +60,7 @@ var session = null;
 var refused = {};
 var leaseTimer = null;
 var stickSeen = { at: 0, value: null, known: false };
+var subsSink = null;
 
 function noop() {}
 
@@ -122,11 +124,13 @@ function findStick(cb) {
   next(0);
 }
 
-// The recording's chunks, and a probe a crash left.
-function emptyFolder(dir) {
+// A previous worker may exit after its replacement has started writing.
+function emptyFolder(dir, token) {
   fs.readdir(dir, function (err, names) {
-    (names || []).forEach(function (n) {
-      if (/^\d+\.ts$|^\.probe$/.test(n)) fs.unlink(path.join(dir, n), noop);
+    (names || []).forEach(function (name) {
+      if (token && name.indexOf(token + '-') !== 0) return;
+      if (!token && session && name.indexOf(session.token + '-') === 0) return;
+      if (/^(?:[0-9a-f]{32}-)?\d+\.ts$|^\.probe$/.test(name)) fs.unlink(path.join(dir, name), noop);
     });
   });
 }
@@ -140,7 +144,7 @@ function usableClient() {
 }
 
 function killSession(s) {
-  if (!s.proc) return;
+  if (!s.proc || !s.proc.pid) return;
   try { process.kill(-s.proc.pid, 'SIGKILL'); } catch (e) {
     try { s.proc.kill('SIGKILL'); } catch (e2) {}
   }
@@ -151,19 +155,26 @@ function end(s, why) {
   if (s.ended) return;
   s.ended = true;
   clearTimeout(s.timer);
-  if (session === s) session = null;
+  if (session === s) {
+    session = null;
+    clearTimeout(leaseTimer);
+    leaseTimer = null;
+  }
+  if (s.detach) s.detach();
   killSession(s);
+  if (subsSink) subsSink(s.id, null);
   var waiters = s.waiters;
   s.waiters = [];
   waiters.forEach(function (cb) { cb(null); });
-  if (!s.proc && s.dir) emptyFolder(s.dir);
   console.log('iptv: timeshift for ' + s.id + ' ended (' + why + ')');
 }
 
 function onLine(s, line) {
   var msg;
   try { msg = JSON.parse(line); } catch (e) { return; }
-  if (!msg || typeof msg !== 'object') return;
+  if (s.ended || !msg || typeof msg !== 'object') return;
+  if (msg.sound) s.sound = msg.sound;
+  if (msg.sub && subsSink) return subsSink(s.id, msg.sub);
   if (typeof msg.port === 'number' && !s.url) {
     clearTimeout(s.timer);
     s.url = 'http://127.0.0.1:' + msg.port + '/' + s.token + '/live.ts';
@@ -185,31 +196,40 @@ function launch(s, url, client) {
   launchFn(function () {
     if (s.ended) return;
     var child;
+    var stdio = /** @type {any} */ (s.input ? ['pipe', 'pipe', 'pipe', 'pipe'] : ['pipe', 'pipe', 'pipe']);
     try {
-      child = spawn(nodePath, ['--max_old_space_size=' + HEAP_MB, workerPath], { detached: true, stdio: ['pipe', 'pipe', 'pipe'] });
+      child = spawn(nodePath, ['--max_old_space_size=' + HEAP_MB, workerPath], { detached: true, stdio: stdio });
     } catch (e) { return end(s, 'spawn'); }
     s.proc = child;
     var rest = '';
+    child.stdout.setEncoding('utf8');
     child.stdout.on('data', function (d) {
       rest += d;
-      if (rest.length > 16384) rest = '';
       var i;
       while ((i = rest.indexOf('\n')) !== -1) {
         var line = rest.slice(0, i);
         rest = rest.slice(i + 1);
         onLine(s, line);
       }
+      // A damaged line must not make the unfinished tail grow without bound.
+      if (rest.length > 64 * 1024) rest = '';
     });
     child.stderr.on('data', function (d) { console.error('iptv: timeshift: ' + String(d).slice(0, 300).replace(/\s+$/, '')); });
     child.on('error', function () { end(s, 'spawn'); });
     child.on('exit', function () {
-      if (s.dir) emptyFolder(s.dir);
+      if (s.dir) emptyFolder(s.dir, s.token);
       end(s, 'exited');
     });
-    child.stdin.on('error', noop);
+    child.stdin.on('error', function () { end(s, 'control pipe'); });
+    if (s.input) {
+      var pipe = /** @type {import('stream').Writable} */ (child.stdio[3]);
+      pipe.on('error', function () { end(s, 'relay pipe'); });
+      s.input.pipe(pipe);
+    }
     // Kept open: the worker exits when it closes, as when the server dies.
-    child.stdin.write(JSON.stringify({ url: url, ua: UA, client: client, dir: s.dir, maxBytes: s.maxBytes,
-      chunkBytes: chunkBytes, token: s.token, statusMs: statusMs, prerollBytes: prerollBytes }) + '\n');
+    child.stdin.write(JSON.stringify({ url: url, relay: !!s.input, ua: UA, client: client, dir: s.dir, maxBytes: s.maxBytes,
+      chunkBytes: chunkBytes, token: s.token, statusMs: statusMs, prerollBytes: prerollBytes,
+      program: s.service.program, radio: s.service.radio }) + '\n');
     s.timer = setTimeout(function () { end(s, 'no port'); }, PORT_WAIT_MS);
   });
 }
@@ -218,19 +238,28 @@ function launch(s, url, client) {
  * The local URL for a channel Home plays full screen, recording it if it is
  * not already; cb({ url }) or cb(null) to play the provider's URL directly.
  * id names the channel ("pl:key"), url is the provider's.
+ * @param {function(import('stream').PassThrough): function(): void} [relay] attaches to the established live feed
+ * @param {string} [attempt] identifies this **On demand** recording
+ * @param {{program: number, radio: boolean}} [service] describes the recorded channel
  */
-function open(id, url, cb) {
-  if (session && session.id === id) {
+function open(id, url, cb, relay, attempt, service) {
+  if (session && session.id === id && session.attempt === attempt) {
     if (session.url) return cb({ url: session.url });
     return session.waiters.push(cb);
   }
+  if (session && session.id === id && attempt) return cb(null);
   if (session) end(session, 'another channel');
-  if (refused[id] && nowMs() - refused[id] < REFUSED_MS) return cb(null);
-  var client = usableClient();
-  if (!client) return cb(null);
+  if (!relay && refused[id] && nowMs() - refused[id] < REFUSED_MS) return cb(null);
+  var client = relay ? null : usableClient();
+  if (!relay && !client) return cb(null);
   var s = { id: id, token: crypto.randomBytes(16).toString('hex'), dir: null, maxBytes: 0, proc: null, url: null,
-    stats: null, waiters: [cb], ended: false, timer: null };
+    sound: null, service: service || { program: 0, radio: false }, stats: null, waiters: [cb], ended: false, timer: null, attempt: attempt, input: relay ? new PassThrough() : null, detach: null };
   session = s;
+  if (s.input) {
+    // Attach before probing USB. The pipe backs up the feed while the worker starts.
+    s.detach = relay(s.input);
+    s.input.once('finish', function () { if (!s.proc) end(s, 'relay ended'); });
+  }
   findStick(function (stick) {
     if (s.ended) return;
     if (!stick) return end(s, 'no stick');
@@ -238,7 +267,7 @@ function open(id, url, cb) {
     s.maxBytes = Math.min(maxBytes, stick.free - spareBytes);
     if (s.maxBytes < minBytes) return end(s, 'no room');
     s.maxBytes -= s.maxBytes % chunkBytes;
-    emptyFolder(s.dir);
+    emptyFolder(s.dir, null);
     console.log('iptv: timeshift for ' + id + ' records up to ' + Math.round(s.maxBytes / MB) + ' MB');
     launch(s, url, client);
   });
@@ -252,8 +281,25 @@ function release(id) {
   if (session && session.id !== id) end(session, 'another channel');
 }
 
+// The channel being recorded ('playlist:key'), or null: its connection counts against the account's limit.
+function recording() { return session && !session.ended ? session.id : null; }
+
+/*
+ * The subtitle tap of the recording of id: on asks the worker to read the
+ * tables of what it pumps, with fwd also to send DVB packets and teletext
+ * cues. The worker answers through subsSink (set by init).
+ */
+function subs(id, on, fwd) {
+  var s = session;
+  if (!s || s.ended || s.id !== id || !s.proc) return false;
+  try { s.proc.stdin.write(JSON.stringify({ k: 'subs', on: !!on, fwd: !!fwd }) + '\n'); } catch (e) { return false; }
+  return true;
+}
+
 // The URL of the recording of id, if there is one now.
 function current(id) { return session && session.id === id && session.url ? session.url : null; }
+
+function sound(id) { return session && session.id === id ? session.sound : null; }
 
 /*
  * How far the read place is behind live, how many seconds the buffer holds
@@ -293,7 +339,7 @@ function stickRoot(cb) { findStick(function (v) { cb(v ? { root: path.dirname(v.
 function stickNow() { return stickSeen.known ? (stickSeen.value ? { free: stickSeen.value.free } : null) : undefined; }
 
 // A recording a crash left behind.
-function clean() { findStick(function (v) { if (v && !session) emptyFolder(v.dir); }); }
+function clean() { findStick(function (v) { if (v && !session) emptyFolder(v.dir, null); }); }
 
 function stop() {
   clearTimeout(leaseTimer);
@@ -305,7 +351,8 @@ function stop() {
  * @param {{ launch?: function(function(): void): void, clients?: function(): string[], nodePath?: string,
  *   nowMs?: function(): number, usbRoot?: string, mountsFile?: string, chunkBytes?: number, maxBytes?: number,
  *   spareBytes?: number, minBytes?: number, statusMs?: number, prerollBytes?: number,
- *   free?: function(string, function((number|null)): void): void }} opts
+ *   free?: function(string, function((number|null)): void): void,
+ *   onSubs?: function(string, ?Object): void }} opts
  */
 function init(opts) {
   opts = opts || {};
@@ -322,6 +369,7 @@ function init(opts) {
   if (opts.free) freeFn = opts.free;
   if (opts.statusMs) statusMs = opts.statusMs;
   if (opts.prerollBytes) prerollBytes = opts.prerollBytes;
+  if (opts.onSubs) subsSink = opts.onSubs;
   stickSeen = { at: 0, value: null, known: false };
   refused = {};
 }
@@ -331,6 +379,10 @@ module.exports = {
   open: open,
   release: release,
   current: current,
+  cancel: function (attempt) { if (session && session.attempt === attempt) end(session, 'cancelled'); },
+  recording: recording,
+  subs: subs,
+  sound: sound,
   stats: stats,
   leased: leased,
   stick: stick,
@@ -341,5 +393,7 @@ module.exports = {
   stop: stop,
   _session: function () { return session; },
   FOLDER: FOLDER,
-  UA: UA
+  UA: UA,
+  // The mirror test supplies worker messages without starting a worker.
+  _sinkForTest: function (id, m) { if (session && session.id === id) onLine(session, JSON.stringify(m)); }
 };

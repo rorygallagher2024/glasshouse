@@ -26,7 +26,11 @@ var fs = require('fs');
 var path = require('path');
 var msg = require('./say').msg;
 
-var LAYOUTS = [require('./homescreen-webos9'), require('./homescreen-webos10')];
+var LAYOUT_LOADERS = [
+  { versionRe: /^9\./, mod: null, load: function () { return require('./homescreen-webos9'); } },
+  { versionRe: /^10\./, mod: null, load: function () { return require('./homescreen-webos10'); } },
+  { versionRe: /^11\./, mod: null, load: function () { return require('./homescreen-webos11'); } }
+];
 var INPUTS = ['hdmi1', 'hdmi2', 'hdmi3', 'hdmi4'];
 var APP_PREFIX = 'com.webos.app.';
 
@@ -43,9 +47,12 @@ function init(opts) {
   stateFile = opts.stateDir ? path.join(opts.stateDir, 'home-inputs.json') : null;
   layout = null;
   refreshingTitles = false;
-  LAYOUTS.some(function (l) {
-    l.init(opts);
-    if (l.supported()) { layout = l; return true; }
+  var ver = String(opts.webosVersion || '');
+  LAYOUT_LOADERS.some(function (entry) {
+    if (ver && !entry.versionRe.test(ver)) return false;
+    if (!entry.mod) entry.mod = entry.load();
+    entry.mod.init(opts);
+    if (entry.mod.supported()) { layout = entry.mod; return true; }
     return false;
   });
 }
@@ -81,7 +88,7 @@ function cecInputTitle(id, device) {
   // one beyond the port's ("Mac" while a Mac is connected).
   var label = typeof device.label === 'string' ? device.label.trim() : '';
   if (!names.length && label && label !== port && label !== device.id) names.push(label);
-  if (names.length) return msg('srv.home.hdmiDevices', '{devices} — {port}', { port: port, devices: names.join(' / ') });
+  if (names.length) return msg('srv.home.hdmiDevices', '{devices} \u2014 {port}', { port: port, devices: names.join(' / ') });
   return port;
 }
 
@@ -322,11 +329,15 @@ if (require.main === module && process.argv[2] === '--restore') {
   // the version reads as.
   init({ luna: call, stateDir: dir, webosVersion: ver });
   restore(function () {
-    LAYOUTS.forEach(function (l) { if (l !== layout) l.init({ luna: call }); });
+    var all = LAYOUT_LOADERS.map(function (entry) {
+      if (!entry.mod) entry.mod = entry.load();
+      return entry.mod;
+    });
+    all.forEach(function (l) { if (l !== layout) l.init({ luna: call }); });
     var i = 0;
     (function next() {
-      if (i >= LAYOUTS.length) { console.log('homescreen: default layout restored'); return process.exit(0); }
-      var l = LAYOUTS[i++];
+      if (i >= all.length) { console.log('homescreen: default layout restored'); return process.exit(0); }
+      var l = all[i++];
       if (l === layout) return next();
       l.restore(function () { next(); });
     })();

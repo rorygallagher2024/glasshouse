@@ -137,7 +137,7 @@ function writeHookFiles(s) {
  */
 function parseSetting(input) {
   // Arabic's comma too, as a list typed in Arabic would have.
-  var parts = Array.isArray(input) ? input : String(input == null ? '' : input).split(/[\s,;،]+/);
+  var parts = Array.isArray(input) ? input : String(input == null ? '' : input).split(/[\s,;\u060c]+/);
   parts = parts.map(function (p) { return String(p == null ? '' : p).trim(); }).filter(Boolean);
   var doh = parts.filter(function (p) { return /^[a-z]+:\/\//i.test(p); });
   if (doh.length) {
@@ -314,15 +314,15 @@ function jailedIds() {
  * launch. cb({ ok, supported, apps: [{ id, title, servers, doh, dohError }] }),
  * dohError being the last failure to get an answer over HTTPS, if any.
  */
-function getAppDns(cb) {
+function getAppDns(cb, snapshot) {
   if (!fs.existsSync(jailRoot) || !lunaFn) return cb({ ok: true, supported: false, apps: [] });
   var jailed = jailedIds();
   var state = readState();
   var byUrl = dohAddresses(state.apps);
   var forwarding = dohModule ? dohModule.status() : {};
-  lunaFn('com.webos.applicationManager/listApps', {}, function (la) {
+  util.listApps(lunaFn, snapshot, function (installed) {
     var apps = [];
-    ((la && la.apps) || []).forEach(function (a) {
+    (installed || []).forEach(function (a) {
       if (!a || jailed.indexOf(a.id) === -1) return;
       var setting = state.apps[a.id];
       var doh = dohOf(setting);

@@ -233,6 +233,19 @@ function requestClearPanelNoise(mode, cb) {
   });
 }
 
+/*
+ * Whether a panel cycle runs: pnwash/state starts with 2 while one does (a
+ * C2 on webOS 9.2.2 has no jobScope file). jobScope is read only where there
+ * is no state file: an OLED65E6V (webOS 3) keeps it at 1 with the TV on and
+ * no cycle running, so the dashboard said "Completing Panel Maintenance"
+ * throughout (#2313).
+ */
+function pnwashRunning() {
+  var state = readTrimmed('/mnt/lg/cmn_data/pnwash/state');
+  if (state !== null) return state.indexOf('2') === 0;
+  return readTrimmed('/mnt/lg/cmn_data/pnwash/jobScope') === '1';
+}
+
 function refreshOledStats(picSettings, pState, cb) {
   var now = Date.now();
   if (cachedOled && (now - lastOledCheck < 30000)) {
@@ -240,10 +253,7 @@ function refreshOledStats(picSettings, pState, cb) {
       if (picSettings.screenShift) cachedOled.screen_shift = picSettings.screenShift;
       if (picSettings.logoLuminanceAdjust) cachedOled.logo_dimming = picSettings.logoLuminanceAdjust;
     }
-    var pnStateCached = readTrimmed('/mnt/lg/cmn_data/pnwash/state');
-    var jobScopeCached = readTrimmed('/mnt/lg/cmn_data/pnwash/jobScope');
-    var isPnwashRunningCached = (pnStateCached && pnStateCached.indexOf('2') === 0) || (jobScopeCached === '1');
-    var compCached = names.compensationStatus(isPnwashRunningCached);
+    var compCached = names.compensationStatus(pnwashRunning());
     cachedOled.comp_status = compCached.display;
     cachedOled.comp_status_label = compCached.detail;
     return cb(cachedOled);
@@ -323,10 +333,7 @@ function refreshOledStats(picSettings, pState, cb) {
     var asblStatus = hasTpcMonitoring ? (tpcOffExists ? 'Disabled' : 'Active') : null;
     var gsrStatus = hasTpcMonitoring ? (gsrOffExists ? 'Disabled' : 'Active') : null;
 
-    var pnStateRaw = readTrimmed('/mnt/lg/cmn_data/pnwash/state');
-    var jobScopeRaw = readTrimmed('/mnt/lg/cmn_data/pnwash/jobScope');
-    var isPnwashRunning = (pnStateRaw && pnStateRaw.indexOf('2') === 0) || (jobScopeRaw === '1');
-    var comp = names.compensationStatus(isPnwashRunning);
+    var comp = names.compensationStatus(pnwashRunning());
 
     cachedOled = {
       // The TV's own counts, in 10-minute units, which the hours round.
@@ -454,6 +461,7 @@ module.exports = {
   readOledProtections: readOledProtections,
   setOledProtection: setOledProtection,
   refreshOledStats: refreshOledStats,
+  pnwashRunning: pnwashRunning,
   requestClearPanelNoise: requestClearPanelNoise,
   readPanelControllerInfo: readPanelControllerInfo,
   clearCache: clearCache

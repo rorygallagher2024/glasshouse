@@ -44,6 +44,30 @@ function createMockRes(cb) {
   return res;
 }
 
+(function testIptvGuide() {
+  var now = { start: 10, end: 20, title: 'News', desc: 'The headlines' };
+  var guide = { 'p000001:k1': [{ start: 10, end: 20, title: 'News' }] };
+  var calls = [];
+  routes.init({
+    config: { web: { enabled: true } },
+    iptv: {
+      currentProgramme: function (pl, key, cb) { calls.push([pl, key]); cb(now); },
+      nowNext: function () { return { guide: guide, nextChange: 20 }; },
+      tunerGuide: function (keys, cb) { calls.push(keys); cb({ ok: true, guide: {} }); }
+    }
+  });
+  function get(query) {
+    var res = createMockRes();
+    routes.handleRequest(createMockReq({ url: '/api/iptv/guide' + query }), res);
+    assert.strictEqual(res.statusCode, 200);
+    return JSON.parse(res.body);
+  }
+  assert.deepEqual(get('?pl=p000001&key=k1'), { ok: true, now: now });
+  assert.deepEqual(get(''), { ok: true, guide: guide, nextChange: 20 });
+  assert.deepEqual(get('?tv=t1,t2'), { ok: true, guide: {} });
+  assert.deepEqual(calls, [['p000001', 'k1'], ['t1', 't2']]);
+})();
+
 (function testDebugAccess() {
   var logs = require('../server/lib/logs');
   function check(enabled, fixed, minutes, expected) {
@@ -140,9 +164,13 @@ function createMockRes(cb) {
 (function testRemoteKeysWritable() {
   var cfg = { allowControl: false, web: { enabled: false }, port: 8080 };
   var asked = 0;
+  var writes = [];
   routes.init({ config: cfg, remoteKeys: { getRemoteKeys: function (cb) {
     asked++;
     cb({ ok: true, supported: true, keys: [{ key: 'kbdF1', title: 'F1', action: 'lg', id: '' }], choices: [] });
+  }, setNumberPad: function (on, confirmed, cb) {
+    writes.push(on);
+    cb({ ok: typeof on === 'boolean' });
   } } });
   [false, true].forEach(function (writable) {
     cfg.allowControl = writable;
@@ -150,8 +178,17 @@ function createMockRes(cb) {
       assert.strictEqual(res.statusCode, 200);
       assert.strictEqual(JSON.parse(res.body).writable, writable);
     }));
+    [true, false, 'false'].forEach(function (value) {
+      var req = createMockReq({ url: '/api/remotekeys', method: 'POST', headers: { 'content-type': 'application/json' } });
+      var res = createMockRes();
+      routes.handleRequest(req, res);
+      req.emit('data', JSON.stringify({ numberPad: value }));
+      req.emit('end');
+      assert.strictEqual(res.statusCode, !writable ? 403 : typeof value === 'boolean' ? 200 : 400);
+    });
   });
   assert.strictEqual(asked, 2);
+  assert.deepEqual(writes, [true, false, 'false']);
   routes.init({ config: cfg });
   console.log('  \u2713 the keys endpoint reports whether keys can be set');
 })();
@@ -197,6 +234,13 @@ function createMockRes(cb) {
   assert.strictEqual(routes.fromTV(createMockReq({ remoteAddress: '10.0.0.2' })), false);
   assert.strictEqual(routes.fromTV(createMockReq({ remoteAddress: '' })), false);
   assert.strictEqual(routes.fromTV(null), false);
+  // A website in the TV's browser whose name was made to lead here.
+  routes.init({ config: { token: '', web: { enabled: false } } });
+  function named(host) { return routes.fromTV(createMockReq({ remoteAddress: '127.0.0.1', headers: { host: host } })); }
+  assert.strictEqual(named('evil.example:8080'), false);
+  assert.strictEqual(named('127.0.0.1:8080'), true);
+  assert.strictEqual(named('localhost:8080'), true);
+  assert.strictEqual(named('lgtv.local:8080'), true);
 
   console.log('  ✓ fromTV correctly recognizes local loopback addresses');
 })();
@@ -281,8 +325,73 @@ function createMockRes(cb) {
   routes.init({ config: { token: '', web: { enabled: false } } });
   assert.strictEqual(routes.authed({}, remoteReq), true);
   assert.strictEqual(routes.authed({}, withAuth('Bearer anything')), true);
+  // But for a website's own name, which may be made to lead here: what the pointer's socket goes by too.
+  assert.strictEqual(routes.authed({}, createMockReq({ remoteAddress: '192.168.1.100', headers: { host: 'evil.example' } })), false);
 
   console.log('  ✓ authed enforces token checks for remote callers and bypasses for local');
+})();
+
+// 3c. A website whose own name was made to lead to the TV (DNS rebinding) is
+// refused everything while there is no password or token, and gets no further
+// than sign-in with one, where another name may be a reverse proxy's.
+(function testNames() {
+  var signin = require('../server/lib/signin');
+  function ask(host, url, method, from) {
+    var got = null, headers = { 'content-type': 'application/json' };
+    if (host !== null) headers.host = host;
+    if (host && method === 'POST') headers.origin = 'http://' + host;
+    var req = createMockReq({ url: url, method: method || 'GET', remoteAddress: from || '192.168.1.100', headers: headers });
+    routes.handleRequest(req, createMockRes(function (r) { got = r; }));
+    if (method === 'POST') { req.emit('data', '{}'); req.emit('end'); }
+    return got;
+  }
+  routes.init({ config: { token: '', allowControl: true, web: { enabled: true }, apps: { hosts: ['tv.mine.example'] } },
+    fromHomebrewChannel: function () { return false; } });
+  [['/', 'GET'], ['/api/caps', 'GET'], ['/api/settings', 'GET'], ['/api/control', 'POST'], ['/api/settings', 'POST'], ['/api/signin', 'POST']].forEach(function (u) {
+    ['evil.example:8080', 'evil.example', 'local.evil.example', '192.168.1.5.evil.example', 'notlocal'.concat('.example')].forEach(function (h) {
+      ['192.168.1.100', '127.0.0.1'].forEach(function (from) {
+        var r = ask(h, u[0], u[1], from);
+        assert.strictEqual(r.statusCode, 403, h + ' ' + u[0] + ' from ' + from);
+        assert.ok(/apps\.hosts/.test(r.body), 'and is told what to do');
+      });
+    });
+  });
+  ['192.168.1.131:8080', '[fd12:3456:789a::5]:8080', 'localhost', 'lgwebostv', 'lgwebostv:8080', 'LGTV.local:8080', 'tv.lan', 'tv.home.arpa',
+    'tv.fritz.box:8080', 'tv.tail1234.ts.net', 'tv.mine.example', null].forEach(function (h) {
+    assert.strictEqual(ask(h, '/api/caps').statusCode, 200, 'served as ' + h);
+  });
+  routes.init({ config: { token: 'secret-token-123', allowControl: true, web: { enabled: true } } });
+  assert.strictEqual(ask('evil.example', '/api/caps').statusCode, 401, 'with a token, not signed in');
+  var tv = ask('evil.example', '/api/caps', 'GET', '127.0.0.1');
+  assert.strictEqual(tv.statusCode, 401, 'nor in the TV\'s own browser');
+  assert.strictEqual(tv.body.indexOf('secret-token-123'), -1);
+  assert.strictEqual(ask('proxy.example', '/api/caps?k=secret-token-123').statusCode, 200, 'a reverse proxy\'s name with the token');
+  assert.strictEqual(signin.on(), false);
+  console.log('  ✓ a website\'s own name is refused without a password, and not taken for the TV');
+})();
+
+// 4a. The broker's saved password goes only to the broker it was saved for.
+(function testBrokerPassword() {
+  routes.init({ config: { mqtt: { host: 'broker.home', port: 8883, tls: true, username: 'tv', password: 'pw' } } });
+  function errors(m) {
+    m.telemetryIntervalMs = 10000;
+    if (m.enabled === undefined) m.enabled = true;
+    return routes.validateSettings({ mqtt: m, device: { id: 'lg' } }).errors.join();
+  }
+  assert.strictEqual(errors({ host: 'broker.home', port: 8883, tls: true }), '', 'left as it is');
+  assert.strictEqual(errors({ host: ' broker.home ', port: 8883, tls: true, username: 'other' }), '');
+  assert.ok(/password too/.test(errors({ host: 'broker.home', port: 8884, tls: true })), 'another port');
+  assert.ok(/password too/.test(errors({ host: 'other.home', port: 8883, tls: true })), 'another address');
+  assert.ok(/password too/.test(errors({ host: 'broker.home', port: 1883 })), 'or in the clear');
+  assert.ok(/password too/.test(errors({ host: 'broker.home', port: 8883, tls: true, tlsRejectUnauthorized: false })), 'or with the certificate unchecked');
+  assert.strictEqual(errors({ host: 'other.home', password: 'new' }), '');
+  assert.strictEqual(errors({ host: 'other.home', password: '' }), '', 'or none');
+  assert.strictEqual(errors({ host: '', enabled: false }), '', 'the address can be cleared');
+  routes.init({ config: { mqtt: { host: 'broker.home' } } });
+  assert.strictEqual(errors({ host: 'other.home' }), '', 'nothing asked with no password saved');
+  routes.init({ config: { mqtt: { host: 'broker.home', password: 'pw' } } });
+  assert.strictEqual(errors({ host: 'broker.home', tls: true }), '', 'nor for switching TLS on');
+  console.log('  ✓ a new broker address needs its password, and so does switching TLS off');
 })();
 
 // 4. Settings Validation (validateSettings)
@@ -934,16 +1043,6 @@ function createMockRes(cb) {
     var start = calls.pop();
     assert.strictEqual(start[1].auto, true);
   });
-  call('POST', '/api/apps/install/sideload', HOST, { enabled: true }, function (r, b) {
-    assert.strictEqual(r.statusCode, 200);
-    assert.strictEqual(b.ok, true);
-    assert.strictEqual(b.sideload, true);
-  });
-  call('POST', '/api/apps/install/sideload', HOST, { enabled: false }, function (r, b) {
-    assert.strictEqual(r.statusCode, 200);
-    assert.strictEqual(b.ok, true);
-    assert.strictEqual(b.sideload, false);
-  });
   // Catalogs: added and removed only where a URL install is allowed, read
   // before they are kept, and an install names the one it is from
   var FORK = 'https://raw.githubusercontent.com/someone/fork/HEAD/repo.json';
@@ -1021,7 +1120,7 @@ function createMockRes(cb) {
   }, '127.0.0.1');
   waiting = false;
 
-  assert.strictEqual(checks, 51, 'every callback ran');
+  assert.strictEqual(checks, 49, 'every callback ran');
   try { fs.unlinkSync(cfgFile); } catch (e) {}
   console.log('  ✓ install routes: Host check, controls switch, catalog, install flow, restart refusal');
 })();
@@ -1032,6 +1131,7 @@ function createMockRes(cb) {
   var childProcess = require('child_process');
   var installer = require('../server/lib/installer');
   var fetchLib = require('../server/lib/fetch');
+  var sideload = require('../server/lib/sideload');
   var root = path.join(os.tmpdir(), 'tvweb-sideload-test-' + process.pid);
   var staging = path.join(root, 'staging');
   // execSync arrived in node 0.12; webOS 2 runs 0.10.
@@ -1079,8 +1179,9 @@ function createMockRes(cb) {
     initInstaller(caps);
     routes.init({
       config: conf, configFile: cfgFile, installer: wrapper, repo: {},
-      restartSelf: function () { return true; }
+      sideload: sideload, restartSelf: function () { return true; }
     });
+    sideload.init({ config: conf, writeSettings: routes.writeSettings });
   }
   function staged() { return fs.readdirSync(staging); }
   var HOST = '192.168.1.131:8080';
@@ -1171,20 +1272,15 @@ function createMockRes(cb) {
   init(base);
   postJson('/api/apps/install/url', ok, REMOTE, function (r, b) {
     assert.strictEqual(r.statusCode, 403, 'no token, no opt-in, not the TV: refused');
-    assert.ok(/sideload/.test(b.error) && /token/.test(b.error), 'the refusal says how to turn it on');
+    assert.ok(/Apps tab/.test(b.error), 'the refusal says how to turn it on');
   });
   assert.strictEqual(started.length, 0);
-  postJson('/api/apps/install/url', ok, '127.0.0.1', function (r) { assert.strictEqual(r.statusCode, 200, 'the TV itself is allowed'); }, '127.0.0.1:8080');
-  postJson('/api/apps/install/url', ok, '::ffff:127.0.0.1', function (r) { assert.strictEqual(r.statusCode, 200); });
-  postJson('/api/apps/install/url', ok, '::1', function (r) { assert.strictEqual(r.statusCode, 200); }, '[::1]:8080');
-  assert.deepEqual(started.map(function (s) { return s.req.source; }), ['url', 'url', 'url']);
+  // Nor the TV itself: the dashboard's pointer can work the TV's own browser.
+  postJson('/api/apps/install/url', ok, '127.0.0.1', function (r) { assert.strictEqual(r.statusCode, 403); }, '127.0.0.1:8080');
+  assert.strictEqual(started.length, 0);
   getJson('/api/apps/install/status', REMOTE, function (r, b) {
     assert.strictEqual(b.sideload, false);
     assert.strictEqual(b.sideloadVia, null);
-  });
-  getJson('/api/apps/install/status', '127.0.0.1', function (r, b) {
-    assert.strictEqual(b.sideload, true);
-    assert.strictEqual(b.sideloadVia, 'tv');
   });
 
   init(open);
@@ -1212,10 +1308,30 @@ function createMockRes(cb) {
   });
   // The Apps tab's switch opens and closes it, and is saved to config.json
   try { fs.unlinkSync(cfgFile); } catch (e) {}
-  init({ allowControl: true, token: '', web: { enabled: false } });
-  postJson('/api/apps/install/sideload', { enabled: true }, REMOTE, function (r, b) {
-    assert.strictEqual(r.statusCode, 200);
+  // with a question on the TV first, wherever it was pressed (test-sideload.js).
+  var asks = [];
+  function allowOn(conf) {
+    init(conf);
+    sideload.init({ config: conf, writeSettings: routes.writeSettings, ask: { busy: function () { return false; },
+      ask: function (question, cb, opts) { asks.push({ q: question, opts: opts }); cb({ ok: true }); } } });
+  }
+  allowOn({ allowControl: true, token: '', web: { enabled: false } });
+  [REMOTE, '127.0.0.1'].forEach(function (from) {
+    postJson('/api/apps/install/sideload', { enabled: true }, from, function (r, b) {
+      assert.strictEqual(r.statusCode, 200);
+      assert.strictEqual(b.asking, true);
+      assert.strictEqual(b.sideload, false);
+    });
+  });
+  assert.strictEqual(asks.length, 1);
+  assert.deepEqual(asks[0].opts, { remoteOnly: true });
+  assert.strictEqual(fs.existsSync(cfgFile), false, 'asking saves nothing');
+  postJson('/api/apps/install/url', ok, REMOTE, function (r) { assert.strictEqual(r.statusCode, 403, 'nor opens it'); });
+  getJson('/api/apps/install/status', REMOTE, function (r, b) { assert.strictEqual(b.sideloadAsk, 'waiting'); });
+  sideload.onAskEvent({ id: asks[0].q.id, event_type: 'answer', choice: 'allow' });
+  getJson('/api/apps/install/status', REMOTE, function (r, b) {
     assert.strictEqual(b.sideloadVia, 'config');
+    assert.strictEqual(b.sideloadAsk, 'allowed');
   });
   assert.strictEqual(JSON.parse(fs.readFileSync(cfgFile, 'utf8')).apps.sideload, true);
   postJson('/api/apps/install/url', ok, REMOTE, function (r) { assert.strictEqual(r.statusCode, 200, 'the switch opens it'); });
@@ -1228,6 +1344,9 @@ function createMockRes(cb) {
   }, 'evil.example');
   init({ allowControl: true, token: 'tok', web: { enabled: false } });
   postJson('/api/apps/install/sideload', { enabled: true }, REMOTE, function (r) { assert.strictEqual(r.statusCode, 401, 'a token guards it'); });
+  assert.strictEqual(asks.length, 1);
+  postJson('/api/apps/install/sideload?k=tok', { enabled: true }, REMOTE, function (r, b) { assert.strictEqual(b.sideload, true, 'and whoever holds it is not asked'); });
+  postJson('/api/apps/install/sideload?k=tok', { enabled: false }, REMOTE, function () {});
   init({ allowControl: false, token: '', web: { enabled: false } });
   postJson('/api/apps/install/sideload', { enabled: true }, REMOTE, function (r) { assert.strictEqual(r.statusCode, 403, 'so does allowControl'); });
   assert.strictEqual(JSON.parse(fs.readFileSync(cfgFile, 'utf8')).apps.sideload, false, 'refused requests change nothing');
@@ -1242,7 +1361,7 @@ function createMockRes(cb) {
   init(base);
   upload({ length: 10, chunks: [FILE] }, function (r, b) {
     assert.strictEqual(r.statusCode, 403);
-    assert.ok(/sideload/.test(b.error));
+    assert.ok(/Apps tab/.test(b.error));
     assert.deepEqual(staged(), [], 'nothing is written for a refused upload');
     assert.strictEqual(started.length, 0);
   });
@@ -1753,7 +1872,7 @@ function createMockRes(cb) {
 // Switching from Glasshouse Bar to Glasshouse Home: on takeover TVs, Glasshouse
 // Home takes com.webos.app.home's place before the Home key returns to it.
 (function testHomeEnableFromBarOrder() {
-  var seq = [], barEnabled = true, standalone = false, barDisableOk = true;
+  var seq = [], barEnabled = true, standalone = false, barDisableOk = true, barFirst = false;
   routes.init({
     config: { allowControl: true, token: '', web: { enabled: true } },
     homebar: {
@@ -1766,6 +1885,8 @@ function createMockRes(cb) {
     },
     home: {
       isStandalone: function () { return standalone; },
+      opensBarFirst: function () { return barFirst; },
+      setLayout: function (body, cb) { assert.deepEqual(body, { homeOpensBar: false }); seq.push('bar first off'); barFirst = false; cb({ ok: true }); },
       enable: function (cb) { seq.push('home.enable'); cb({ ok: true }); },
       disable: function (cb) { seq.push('home.disable'); cb({ ok: true }); }
     }
@@ -1792,9 +1913,158 @@ function createMockRes(cb) {
         assert.strictEqual(body3.ok, true);
         assert.deepEqual(seq, ['bar.disable', 'home.enable'], 'standalone disables Bar before setting standalone Home key');
         console.log('  ✓ /api/home/enable swaps launcher order cleanly for takeover vs standalone');
+        seq = []; barEnabled = true; barFirst = true;
+        postEnable(function () {
+          assert.deepEqual(seq, ['bar first off', 'bar.disable', 'home.enable'], 'the Home button opens the launcher chosen in the Bar\'s place');
+          seq = []; barEnabled = false; barFirst = true;
+          postEnable(function () {
+            assert.deepEqual(seq, ['home.enable'], 'and the choice stays where the Bar was not the launcher');
+            console.log('  ✓ choosing another launcher in place of Glasshouse Bar has the Home button open it');
+          });
+        });
       });
     });
   });
+})();
+
+(function testHomeWheelReachesItsStream() {
+  // The stream is opened in lib/routes-home and the wheel's steps come through lib/routes.
+  var active = true;
+  routes.init({ config: { allowControl: false, token: '', web: { enabled: true } },
+    home: { wheelActive: function () { return active; } } });
+  var res = createMockRes();
+  res.written = [];
+  res.write = function (chunk) { res.written.push(String(chunk)); return true; };
+  res.on = function () {};
+  routes.handleRequest(createMockReq({ url: '/api/home/wheel' }), res);
+  assert.strictEqual(res.statusCode, 200);
+  routes.homeWheel(1);
+  routes.homeWheel(-1);
+  assert.deepEqual(res.written.slice(1), ['data: 1\n\n', 'data: -1\n\n'], 'each notch reaches the page');
+  active = false;
+  routes.homeWheel(1);
+  assert.strictEqual(res.written.length, 3, 'nothing while Home is not taking the wheel');
+  console.log('  ✓ the wheel\'s steps reach the stream Home opened');
+})();
+
+(function testAssetCacheBoundedWithoutRaw() {
+  var zlib = require('zlib');
+  if (typeof zlib.gzipSync !== 'function') {
+    console.log('ALL test-routes.js assertions passed!');
+    process.exit(0);
+  }
+  var tmpDir = path.join(os.tmpdir(), 'routes-asset-cache-' + process.pid);
+  if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir);
+  var bodyA = '';
+  var bodyB = '';
+  for (var i = 0; i < 400; i++) {
+    bodyA += 'var alpha_' + i + ' = "aaaaaaaaaaaaaaaaaaaa";\n';
+    bodyB += 'var beta_' + i + ' = "bbbbbbbbbbbbbbbbbbbb";\n';
+  }
+  var fileA = path.join(tmpDir, 'a.js');
+  var fileB = path.join(tmpDir, 'b.js');
+  fs.writeFileSync(fileA, bodyA, 'utf8');
+  fs.writeFileSync(fileB, bodyB, 'utf8');
+  var gzSizeA = zlib.gzipSync(toBuffer(bodyA)).length;
+  var gzSizeB = zlib.gzipSync(toBuffer(bodyB)).length;
+  var maxGz = Math.max(gzSizeA, gzSizeB);
+
+  var reads = [];
+  var origReadFile = fs.readFile;
+  fs.readFile = function (p) {
+    var cb = arguments[arguments.length - 1];
+    if (String(p) === fileA || String(p) === fileB) {
+      reads.push(String(p));
+      return cb(null, fs.readFileSync(p));
+    }
+    return origReadFile.apply(fs, arguments);
+  };
+  function cleanup() {
+    fs.readFile = origReadFile;
+    try { fs.unlinkSync(fileA); } catch (e) {}
+    try { fs.unlinkSync(fileB); } catch (e) {}
+    try { fs.rmdirSync(tmpDir); } catch (e) {}
+  }
+
+  try {
+    routes.init({
+      config: { allowControl: false, token: '', web: { enabled: true } },
+      assetGzMaxBytes: maxGz,
+      assetPath: function (sub) {
+        var p = path.join(tmpDir, sub);
+        return fs.existsSync(p) ? p : null;
+      }
+    });
+
+    // 1. TV (non-gzip) request caches only ETag, zero gzBytes, and 304 skips disk read.
+    var etagA = null;
+    routes.handleRequest(createMockReq({ url: '/assets/a.js', remoteAddress: '127.0.0.1' }), createMockRes(function (r) {
+      assert.strictEqual(r.statusCode, 200);
+      assert.strictEqual(r.body, bodyA);
+      etagA = r.headers.ETag;
+    }));
+    function cacheCounts() {
+      var s = routes._assetCacheStats();
+      return { entries: s.entries, gzEntries: s.gzEntries, gzBytes: s.gzBytes };
+    }
+    assert.ok(etagA !== null, 'TV asset read returned ETag');
+    assert.deepEqual(cacheCounts(), { entries: 1, gzEntries: 0, gzBytes: 0 });
+    var readsBefore304 = reads.length;
+    var code304 = 0;
+    routes.handleRequest(createMockReq({
+      url: '/assets/a.js',
+      remoteAddress: '127.0.0.1',
+      headers: { 'if-none-match': etagA }
+    }), createMockRes(function (r) { code304 = r.statusCode; }));
+    assert.strictEqual(code304, 304);
+    assert.strictEqual(reads.length, readsBefore304, '304 must not re-read disk');
+
+    // 2. Network gzip request caches gz and serves repeat gzip without re-reading disk.
+    var gzReply1 = null;
+    routes.handleRequest(createMockReq({
+      url: '/assets/a.js',
+      remoteAddress: '192.168.1.50',
+      headers: { 'accept-encoding': 'gzip' }
+    }), createMockRes(function (r) { gzReply1 = r; }));
+    assert.ok(gzReply1 !== null && gzReply1.statusCode === 200);
+    assert.strictEqual(gzReply1.headers['Content-Encoding'], 'gzip');
+    assert.deepEqual(cacheCounts(), { entries: 1, gzEntries: 1, gzBytes: gzSizeA });
+
+    var readsBeforeHit = reads.length;
+    var gzHit = null;
+    routes.handleRequest(createMockReq({
+      url: '/assets/a.js',
+      remoteAddress: '192.168.1.50',
+      headers: { 'accept-encoding': 'gzip' }
+    }), createMockRes(function (r) { gzHit = r; }));
+    assert.strictEqual(gzHit.statusCode, 200);
+    assert.strictEqual(gzHit.headers['Content-Encoding'], 'gzip');
+    assert.strictEqual(reads.length, readsBeforeHit, 'repeat network gzip request uses cached gz');
+
+    // 3. Second asset exceeding maxGz evicts oldest gz while keeping its ETag for 304.
+    var gzReplyB = null;
+    routes.handleRequest(createMockReq({
+      url: '/assets/b.js',
+      remoteAddress: '192.168.1.50',
+      headers: { 'accept-encoding': 'gzip' }
+    }), createMockRes(function (r) { gzReplyB = r; }));
+    assert.ok(gzReplyB !== null && gzReplyB.statusCode === 200);
+    assert.strictEqual(gzReplyB.headers['Content-Encoding'], 'gzip');
+    assert.deepEqual(cacheCounts(), { entries: 2, gzEntries: 1, gzBytes: gzSizeB });
+
+    var readsBeforeEvicted304 = reads.length;
+    var evicted304 = 0;
+    routes.handleRequest(createMockReq({
+      url: '/assets/a.js',
+      remoteAddress: '192.168.1.50',
+      headers: { 'if-none-match': etagA, 'accept-encoding': 'gzip' }
+    }), createMockRes(function (r) { evicted304 = r.statusCode; }));
+    assert.strictEqual(evicted304, 304);
+    assert.strictEqual(reads.length, readsBeforeEvicted304, 'evicted gz keeps ETag for 304');
+    console.log('  ✓ asset cache stores ETags and a bounded gzip LRU without pinning raw buffers');
+  } finally {
+    cleanup();
+  }
 })();
 
 console.log('ALL test-routes.js assertions passed!');

@@ -135,8 +135,35 @@ function readNow(appId) {
   game.read(HDMI4, function (r) { got = r; });
   fire(1500);
   assert.strictEqual(got, null);
-  game.stop();
   console.log('  ✓ the bind is held only while an input is on screen');
+})();
+
+// 3a. A TV that lets the wait run out (a B8, webOS 4.4) is not waited for at
+// every read after it, until it answers
+(function testSilentBind() {
+  assert.strictEqual(readNow(HDMI4), null, 'the next read does not wait');
+  assert.strictEqual(timers.filter(function (t) { return t.ms === 1500; }).length, 0);
+  assert.strictEqual(running(BIND).length, 1, 'the bind stays open for a late answer');
+
+  // Nor does the first read of a new bind, after leaving the input.
+  game.appChanged('com.webos.app.netflix');
+  assert.strictEqual(readNow(HDMI4), null);
+  assert.strictEqual(running(BIND).length, 1);
+
+  cache.forget();
+  replies.late = { returnValue: true, port: 'HDMI4', vrrInfo: { frameRate: 50, vrrType: 'off' } };
+  running(BIND)[0].handlers.message({ returnValue: true, broadcastId: 'late' });
+  assert.deepEqual(readNow(HDMI4), { frameRate: 50, vrrType: 'off', port: 'HDMI4' }, 'a late answer is used');
+
+  // It answered, so the next bind is waited for again.
+  game.appChanged('com.webos.app.netflix');
+  var got = 'pending';
+  game.read(HDMI4, function (r) { got = r; });
+  assert.strictEqual(got, 'pending');
+  running(BIND)[0].handlers.message({ returnValue: true, broadcastId: 'late' });
+  assert.strictEqual(got.frameRate, 50);
+  game.stop();
+  console.log('  ✓ a TV that never answers the bind is waited for once');
 })();
 
 // 3b. An input change disconnects the old pipeline and announces no new one:
@@ -247,6 +274,69 @@ function readNow(appId) {
   assert.deepEqual(game.frameRate(), { frameRate: 60, vrrType: 'off', port: 'HDMI4' });
   game.stop();
   console.log('  ✓ webOS 5\'s sublist strings give the rate, and FIXED reads as off');
+})();
+
+// 7. The last hour's frame rates, kept only while a page asks for them
+(function testHistory() {
+  delete require.cache[require.resolve('../server/lib/game')];
+  game = require('../server/lib/game');
+  game.init({ lunaCached: function (uri, payload, ttl, cb) { cache.get(uri, payload, ttl, cb); } });
+  var realNow = Date.now, now = 1000000;
+  Date.now = function () { return now * 1000; };
+  function seen(rate, type) {
+    running(VRR)[0].handlers.message({ returnValue: true, port: 'HDMI4', vrrInfo: { frameRate: rate, vrrType: type || 'gsync' } });
+  }
+  assert.deepEqual(game.live(HDMI4, -60).history, [], 'nothing yet');
+  running(BIND)[0].handlers.message({ returnValue: true, broadcastId: 'h1' });
+  game.live(HDMI4);
+  seen(118.4);
+  assert.ok(!('history' in game.live(HDMI4)), 'the readings only where asked for');
+  game.live(HDMI4);
+  assert.deepEqual(game.live(HDMI4, -60).history, [now, 118.4], 'two pages asking keep one reading a second');
+  now++;
+  seen(90);
+  assert.deepEqual(game.live(HDMI4, now - 1), { ok: true, fps: { frameRate: 90, vrrType: 'gsync', port: 'HDMI4' }, at: now, history: [now, 90] },
+    'only the ones since');
+  now++;
+  assert.deepEqual(game.live('youtube.leanback.v4', now - 1).history, [], 'not behind an app');
+  now++;
+  seen(60, 'off');
+  assert.deepEqual(game.live(HDMI4, now - 1).history, [], 'nor the signal\'s rate without VRR');
+  seen(100);
+  for (var i = 0; i < 3700; i++) { now++; game.live(HDMI4); }
+  var all = game.live(HDMI4, -999999).history;
+  assert.strictEqual(all.length, 7200, 'an hour at most');
+  assert.strictEqual(all[0], now - 3599);
+  now += 7200;
+  assert.deepEqual(game.live('youtube.leanback.v4', -999999).history, [], 'and none older than an hour');
+  Date.now = realNow;
+  game.stop();
+  console.log('  ✓ the last hour of frame rates');
+})();
+
+(function testCounter() {
+  var mode = 'cinema', got = null, asked = [];
+  game.init({ lunaCached: function (uri, payload, ttl, cb) {
+    asked.push(uri.split('/').pop());
+    if (/getSystemSettings$/.test(uri)) return cb({ returnValue: true, settings: { pictureMode: mode } });
+    if (/getForegroundAppInfo$/.test(uri)) return cb({ returnValue: true, appId: HDMI4 });
+    cb(null);
+  } });
+  game.counter(function (r) { got = r; });
+  assert.deepEqual(got, { ok: true, rate: 0, vrr: false }, 'nothing outside a Game picture mode');
+  assert.deepEqual(asked, ['getSystemSettings'], 'and nothing more is asked');
+  assert.strictEqual(running(BIND).length, 0);
+  mode = 'game';
+  game.counter(function () {});
+  running(BIND)[0].handlers.message({ returnValue: true, broadcastId: 'c1' });
+  running(VRR)[0].handlers.message({ returnValue: true, port: 'HDMI4', vrrInfo: { frameRate: 87.4, vrrType: 'freesync' } });
+  game.counter(function (r) { got = r; });
+  assert.deepEqual(got, { ok: true, rate: 87.4, vrr: true });
+  running(VRR)[0].handlers.message({ returnValue: true, port: 'HDMI4', vrrInfo: { frameRate: 60, vrrType: 'off' } });
+  game.counter(function (r) { got = r; });
+  assert.deepEqual(got, { ok: true, rate: 60, vrr: false }, 'without VRR, the signal\'s rate');
+  game.stop();
+  console.log('  \u2713 the rate drawn on the TV');
 })();
 
 global.setTimeout = realSetTimeout;

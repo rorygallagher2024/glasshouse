@@ -8,16 +8,18 @@ on:
   release:
     types: [published]
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
-  package:
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
 
       # The server's updater compares the tag against TVWEB_VERSION, and the
       # package is named from TVWEB_VERSION; a mismatch would ship one version
@@ -47,14 +49,53 @@ jobs:
       - name: install ares-package
         run: npm install -g @webos-tools/cli@3.2.6
 
-      # Zig builds the Magic Remote's Home relay (native/homerelay) into the package.
+      # Zig builds the CEC reader (native/cecvolume) into the package.
       - name: install Zig
         run: pip install ziglang==0.14.1
 
       - name: build
-        run: python3 scripts/build-ipk.py
+        run: npm ci && python3 scripts/build-ipk.py
+
+      # The package's lib files are compacted, so a stack trace from a TV gives
+      # places in those. The maps turn them back into lines of the source.
+      - name: pack the source maps
+        run: tar -czf "dist/server-maps-$GITHUB_REF_NAME.tar.gz" -C dist server-maps
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assets
+          path: |
+            dist/*.ipk
+            dist/*.manifest.json
+            dist/glasshouse-server-*.tar.gz
+            dist/glasshouse-server-*.json
+            dist/server-maps-*.tar.gz
+          if-no-files-found: error
+
+  # Kept separate from build so third-party packages never run with write access.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: dist
+
+      - name: attest release package
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.ipk
+            dist/*.manifest.json
+            dist/glasshouse-server-*.tar.gz
+            dist/glasshouse-server-*.json
 
       - name: attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" dist/*.ipk dist/*.manifest.json --clobber
+        run: gh release upload --repo "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" dist/*.ipk dist/*.manifest.json dist/glasshouse-server-*.tar.gz dist/glasshouse-server-*.json dist/server-maps-*.tar.gz --clobber

@@ -16,7 +16,8 @@
     "sr": "Harmonograf",
     "sv": "Harmonograf",
     "tr": "Harmonograf",
-    "vi": "Đồ thị dao động"
+    "vi": "Đồ thị dao động",
+    "nl": "Harmonograaf"
   },
   "description": {
     "en": "Pendulum ribbons of light weaving and fading on black.",
@@ -33,7 +34,8 @@
     "sr": "Svetlosne trake klatna koje se prepliću i blede na crnoj pozadini.",
     "sv": "Pendelband av ljus som vävs och bleknar på svart.",
     "tr": "Siyah üzerinde örülüp solan sarkaç ışık şeritleri.",
-    "vi": "Những dải sáng con lắc đan xen rồi tan biến trên nền đen."
+    "vi": "Những dải sáng con lắc đan xen rồi tan biến trên nền đen.",
+    "nl": "Slingerlinten van licht die over zwart weven en vervagen."
   },
   "license": "MIT",
   "uses": [

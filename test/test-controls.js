@@ -159,6 +159,31 @@ console.log('Running test-controls.js ...');
   console.log('  ✓ Action parameters and power safety validations enforce strict rules');
 })();
 
+// Screen off among the energy saving steps leaves the chosen step alone, and
+// another step brings the screen back.
+(function () {
+  var calls = [], power = 'Active', canTurnOff = true;
+  function names() { return calls.map(function (c) { return c.uri.split('/').pop() + (c.payload.settings ? ':' + c.payload.settings.energySaving : ''); }); }
+  controls.init({ config: { allowControl: true }, inputs: INPUTS, luna: function (uri, payload, cb) {
+    calls.push({ uri: uri, payload: payload });
+    if (/turnOffScreen$/.test(uri)) { if (canTurnOff) power = 'Screen Off'; return cb({ returnValue: canTurnOff }); }
+    if (/turnOnScreen$/.test(uri)) power = 'Active';
+    cb(/getPowerState$/.test(uri) ? { returnValue: true, state: power } : { returnValue: true });
+  } });
+  var ok = 0;
+  function send(v) { calls = []; controls.doControl('energySaving', v, function (res) { if (res.ok) ok++; }); return names(); }
+  assert.deepEqual(send('screen_off'), ['turnOffScreen'], 'the step is not written over');
+  assert.deepEqual(send('min'), ['setSystemSettings:min', 'getPowerState', 'turnOnScreen']);
+  assert.deepEqual(send('max'), ['setSystemSettings:max'], 'only once');
+  send('screen_off');
+  power = 'Active';
+  assert.deepEqual(send('max'), ['setSystemSettings:max', 'getPowerState'], 'nothing to bring back once woken');
+  canTurnOff = false;
+  assert.deepEqual(send('screen_off'), ['turnOffScreen', 'setSystemSettings:screen_off'], 'LG\'s step where the TV cannot turn the screen off by itself');
+  assert.strictEqual(ok, 6);
+})();
+console.log('  \u2713 Screen off among the energy saving steps keeps the step chosen');
+
 // 4. Execution and Luna service dispatch
 (function testLunaDispatch() {
   var lastCall = null;
@@ -371,6 +396,47 @@ console.log('Running test-controls.js ...');
   controls.doControl('volumeStep', '1', function (res) { assert.strictEqual(res.ok, true); });
   assert.deepEqual(calls, ['sendKeyCode 115', 'volumeUp'], 'the audio service where the key is refused');
   console.log('  ✓ a volume step presses the remote\'s key, with the audio service as fallback');
+})();
+
+// A paired Sonos over ARC takes the volume itself; the TV has it again once that ends.
+(function testVolumeOfASonos() {
+  var luna = [], sent = [], active = true, level = 20, works = true;
+  function record(name) { return function (value, cb) { sent.push([name, value]); cb({ ok: works }); }; }
+  controls.init({
+    config: { allowControl: true },
+    telemetry: { clearCache: function () {} },
+    luna: function (uri, payload, cb) { luna.push(uri); cb({ returnValue: true }); },
+    speakerBar: { networkActive: function () { return active; }, level: function () { return level; } },
+    networkVolume: { MAX_STEP: 5, step: record('step'), setVolume: function (value, cb, unmute) { sent.push([unmute ? 'level, heard' : 'level', value]); cb({ ok: works }); }, setMute: record('mute') }
+  });
+  var results = [];
+  function ask(action, value) { controls.doControl(action, value, function (r) { results.push(r.ok); }); }
+  ask('volume', 150);
+  ask('volumeStep', '-1');
+  ask('volumeStep', '10');
+  ask('mute', 'true');
+  assert.deepEqual(sent, [['level', 100], ['step', -1], ['level, heard', 30], ['mute', true]]);
+  assert.deepEqual(luna, [], 'nothing of it to the TV');
+  works = false;
+  ask('volumeStep', '1');
+  assert.deepEqual(results, [true, true, true, true, false], 'one not answered is said to have failed');
+  active = false;
+  ask('volumeStep', '1');
+  assert.strictEqual(luna.length, 1);
+  assert.strictEqual(sent.length, 5);
+  // A slider drawn from the soundbar's level a moment ago.
+  ask('soundSystemVolume', 40);
+  assert.strictEqual(results.pop(), false);
+  assert.strictEqual(luna.length, 1, 'never sets the TV\'s own volume');
+  active = true; works = true;
+  ask('soundSystemVolume', 40);
+  assert.deepEqual(sent.pop(), ['level', 40]);
+  // Over ARC with no level known yet (null): stepped, never set from a guess.
+  active = true; works = true; level = null; sent = [];
+  ask('volumeStep', 10);
+  assert.deepEqual(sent, [['step', 10]]);
+  active = false;
+  console.log('  ✓ the volume and mute go to a paired Sonos while it is active');
 })();
 
 // A volume or mute change the TV refuses where the sound goes now is passed to
@@ -675,18 +741,26 @@ console.log('Running test-controls.js ...');
   // Its timing is logged as Home's is; node 0.10 has no console.debug.
   var debugBefore = console.debug;
   console.debug = function () {};
-  var barOn = true;
+  var barOn = true, beside = '';
   urgent.length = 0;
-  controls.init({ homeBar: { APP: 'com.tvweb.homebar', enabled: function () { return barOn; } } });
+  controls.init({ homeBar: { APP: 'com.tvweb.homebar', enabled: function () { return barOn; }, besideHome: function () { return beside; } } });
   controls.doControl('rcu', 'home', function (res) { assert.strictEqual(res.ok, true); });
   var opened = JSON.parse(urgent[0].split(' ').slice(1).join(' '));
   assert.strictEqual(opened.id, 'com.tvweb.homebar');
   assert.strictEqual(opened.params.glasshouse, 'bar');
   assert.ok(opened.params.press > 0, 'a press id of its own');
+  assert.strictEqual(opened.params.home, undefined);
   barOn = false;
   urgent.length = 0;
   controls.doControl('rcu', 'home', function () {});
   assert.deepEqual(urgent, ['com.webos.applicationManager/launch {"id":"com.webos.app.home"}'], 'LG\'s Home with the Bar not chosen');
+  // Beside Glasshouse Home, where its Home button opens the Bar (#1699).
+  beside = 'com.webos.app.home';
+  urgent.length = 0;
+  controls.doControl('rcu', 'home', function () {});
+  opened = JSON.parse(urgent[0].split(' ').slice(1).join(' '));
+  assert.strictEqual(opened.id, 'com.tvweb.homebar');
+  assert.strictEqual(opened.params.home, 'com.webos.app.home', 'the Home a further press opens');
   console.debug = debugBefore;
   console.log('  ✓ with Glasshouse Bar chosen, Home opens the Bar rather than LG\'s Home');
 })();
@@ -706,7 +780,8 @@ console.log('Running test-controls.js ...');
       telemetry: { clearCache: function () {} },
       luna: function (uri, payload, cb) { cb({ returnValue: true }); },
       lunaUrgent: function (uri, payload, cb) { urgent.push(uri + ' ' + JSON.stringify(payload)); cb({ returnValue: true }); },
-      keyboardVisible: function () { return keyboardUp; }
+      keyboardVisible: function () { return keyboardUp; },
+      guideSwapped: function () { return true; }
     });
   }
   fs.openSync = function () { return 99; };
@@ -719,15 +794,21 @@ console.log('Running test-controls.js ...');
   ['up', 'down', 'left', 'right', 'ok', 'back'].forEach(function (k) {
     controls.doControl('rcu', k, function (r) { answers.push(r); });
   });
+  assert.strictEqual(controls.justInjected(103), true, 'its own press is known, so it takes no screenshot');
+  assert.strictEqual(controls.justInjected(402), false);
+  // Guide, for a remote whose Guide button sends List pressed.
+  keyboardUp = false;
+  controls.doControl('rcu', 'guide', function (r) { answers.push(r); });
+  keyboardUp = true;
   // After the releases, which follow each press by 50 ms.
   setTimeout(function () {
     fs.openSync = realOpen;
     fs.writeSync = realWrite;
     fs.closeSync = realClose;
     console.debug = realDebug;
-    assert.deepEqual(pressed, [103, 108, 105, 106, 28, 412], 'evdev presses on the remote device');
+    assert.deepEqual(pressed, [103, 108, 105, 106, 28, 412, 787], 'evdev presses on the remote device');
     assert.deepEqual(urgent, [], 'no network input key while the keyboard is up');
-    assert.strictEqual(answers.length, 6);
+    assert.strictEqual(answers.length, 7);
     assert.ok(answers.every(function (r) { return r.ok === true; }));
 
     // The power-off test below runs meanwhile with its own luna; only the
@@ -777,6 +858,32 @@ console.log('Running test-controls.js ...');
     'com.webos.service.ime/insertText {"text":"d"}'
   ], 'deleting through the input method, in one call, then typing, on the urgent path; nothing over the cap');
   console.log('  ✓ the keyboard box deletes and types through the input method, and refuses more than ' + controls.SEND_TEXT_MAX + ' characters at a time');
+})();
+
+(function testLaunchAppParams() {
+  var sent = [];
+  controls.init({
+    config: { allowControl: true },
+    telemetry: {
+      clearCache: function () {},
+      getInstalledApps: function () { return [{ id: 'youtube.leanback.v4', title: 'YouTube' }]; }
+    },
+    luna: function (uri, payload, cb) { sent.push({ uri: uri, payload: payload }); cb({ returnValue: true }); }
+  });
+  controls.doControl('launch_app', 'youtube.leanback.v4', function (r) { assert.strictEqual(r.ok, true); });
+  controls.doControl('launch_app', { id: 'youtube.leanback.v4', params: { contentTarget: 'v=dQw4w9WgXcQ' } }, function (r) { assert.strictEqual(r.ok, true); });
+  controls.doControl('launch_app', { id: 'YouTube', params: { contentTarget: 'v=abc' } }, function (r) { assert.strictEqual(r.ok, true); });
+  controls.doControl('launchApp', { id: 'youtube.leanback.v4', params: { page: 'home' } }, function (r) { assert.strictEqual(r.ok, true); });
+  controls.doControl('launch_app', { id: 'youtube.leanback.v4', params: ['bad'] }, function (r) { assert.strictEqual(r.ok, true); });
+  controls.doControl('launch_app', { id: '' }, function (r) { assert.strictEqual(r.ok, false); });
+  assert.deepEqual(sent, [
+    { uri: 'com.webos.applicationManager/launch', payload: { id: 'youtube.leanback.v4' } },
+    { uri: 'com.webos.applicationManager/launch', payload: { id: 'youtube.leanback.v4', params: { contentTarget: 'v=dQw4w9WgXcQ' } } },
+    { uri: 'com.webos.applicationManager/launch', payload: { id: 'youtube.leanback.v4', params: { contentTarget: 'v=abc' } } },
+    { uri: 'com.webos.applicationManager/launch', payload: { id: 'youtube.leanback.v4', params: { page: 'home' } } },
+    { uri: 'com.webos.applicationManager/launch', payload: { id: 'youtube.leanback.v4' } }
+  ]);
+  console.log('  ✓ launch_app accepts string ids or { id, params } objects');
 })();
 
 // Play / Pause picks the key from what the foreground app's media reports

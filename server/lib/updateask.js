@@ -84,7 +84,7 @@ function summaryOf(s) {
   if (text.length <= 190) return text;
   var cut = text.slice(0, 190);
   var end = cut.lastIndexOf('. ');
-  return end > 80 ? cut.slice(0, end + 1) : cut.replace(/\s+\S*$/, '') + '…';
+  return end > 80 ? cut.slice(0, end + 1) : cut.replace(/\s+\S*$/, '') + '\u2026';
 }
 
 // 'asked', 'busy' (another question is up) or 'no'.
@@ -103,7 +103,8 @@ function maybeAsk() {
     ],
     // Later has the focus, so an OK pressed for something else installs nothing.
     focus: 1,
-    timeout: TIMEOUT_S
+    timeout: TIMEOUT_S,
+    look: 'corner'
   }, function (r) {
     if (!r || !r.ok) asking = null;
   });

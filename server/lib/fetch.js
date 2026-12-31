@@ -5,7 +5,7 @@ var msg = require('./say').msg;
 var fs = require('fs');
 var path = require('path');
 var unlinkQuiet = require('./util').unlinkQuiet;
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 
 var clientDirs = [
   '/media/developer/bin', '/usr/local/bin', '/opt/bin', '/opt/usr/bin',
@@ -35,7 +35,7 @@ function init(opts) {
   opts = opts || {};
   if (opts.config) config = opts.config;
   if (opts.version) currentVersion = opts.version;
-  if (opts.clientDirs) { clientDirs = opts.clientDirs; fetchClient = null; }
+  if (opts.clientDirs) { clientDirs = opts.clientDirs; fetchClient = null; gnu = {}; }
   if (opts.client !== undefined) fetchClient = opts.client;
   if (opts.caFile !== undefined) caFile = opts.caFile;
 }
@@ -99,6 +99,21 @@ function httpErrorStatus(err, stderr) {
 }
 
 function isWget(bin) { return /wget$/.test(bin); }
+
+/*
+ * Whether a wget may be used for https. BusyBox's takes any certificate on
+ * some TVs (1.24.1 on webOS 4.4.3 does), and what comes back can be a package,
+ * so only GNU's is asked. Without that, whoever sits between the TV and the
+ * internet could break curl's handshake to be asked by wget instead.
+ */
+var gnu = {};
+function isGnuWget(bin, cb) {
+  if (gnu[bin] !== undefined) return cb(gnu[bin]);
+  execFile(bin, ['--version'], { timeout: 5000 }, function (err, stdout) {
+    gnu[bin] = !err && /^GNU Wget/.test(String(stdout || ''));
+    cb(gnu[bin]);
+  });
+}
 
 function hostOf(url) {
   var m = /^https?:\/\/(?:[^\/@]*@)?([^\/:?#]+)/i.exec(String(url));
@@ -276,7 +291,13 @@ function run(url, outFile, mode, opts, cb) {
     var bin = list[i++];
     if (seen[bin] || !fs.existsSync(bin)) return next();
     seen[bin] = 1;
-    attempt(bin, ipTries(bin), 0);
+    if (!isWget(bin) || !/^https:/i.test(url)) return attempt(bin, ipTries(bin), 0);
+    isGnuWget(bin, function (yes) {
+      if (cancelled) return;
+      if (yes) return attempt(bin, ipTries(bin), 0);
+      if (!last) last = path.basename(bin) + ': does not check certificates';
+      next();
+    });
   }
 
   function attempt(bin, tries, t) {

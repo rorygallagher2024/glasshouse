@@ -14,7 +14,9 @@ rest. Over hours, every pixel should be lit for about the same time.
 * Nothing stays still. A clock or a card moves; Clock moves every minute.
 * No fixed center. Tunnels and radial bursts wear the middle of the panel, so
   their center wanders over the whole screen.
-* Colors turn. Blue subpixels age fastest, and LG's WRGB panels wear the white
+* For clocks and readings, move the whole display and respect the selected
+  color. See the [Glasshouse design language](design-language.md#screen-savers).
+* In generative artwork, colors turn. Blue subpixels age fastest, and LG's WRGB panels wear the white
   subpixel on bright or near-white areas held in place. Filament, Currents and
   Veils turn the whole color wheel every five minutes, slowly enough not to be
   seen moving.
@@ -92,10 +94,24 @@ hours.
   that the JavaScript moving blocks and sparks. Half-rings cut by `clip`
   inside an item rotating with the road ended the screen saver 18 s in there,
   and a 512×512 layer per ring made it lag; shapes are drawn by shaders.
-* Shader screen savers have run on a CX and nothing older. On a B8 (4×
-  Cortex-A53 at up to 1 GHz, 32-bit; Mali-T820 MP2) they are expected to load,
-  as nothing they use is newer than Qt 5.6, but how fast they run there has not
-  been measured.
+* Fireworks reconstructs a star's trail from its 3D flight path. Each
+  vertex samples a different instant along the path. The stars in one
+  burst share a grid, and the drifting embers share a second grid.
+  Smoke is shaded on a 32 × 32 grid around the burst. There is no
+  full-screen blur or history buffer.
+* Pelagia draws the bell, six oral arms and 24 tentacles of each jellyfish
+  with vertex shaders. Each set of tentacles shares one grid. Pinching both
+  edges together between strands keeps the triangles joining them invisible.
+  Distant jellyfish use fewer vertices. On an OLED65B8SLC (webOS 4.4.3),
+  Pelagia averaged 59.4 fps over 90 seconds and used 15.3% of one CPU core
+  over 96 seconds in a standalone QML window. The dim setting averaged
+  59.3 fps over a separate 14 seconds.
+
+* Tesseract is one `GridMesh`, 1 × 191: each group of four rows is one edge or
+  corner of the figure, and the vertex shader turns it, projects it and widens
+  it into a strip. Only a clock is sent to it for each frame. Worked out in
+  JavaScript at 30 fps, the same figure took 95% of one core on the B8; in the
+  shader it takes 7% at 60 fps.
 
 ### Resolution
 
@@ -114,11 +130,14 @@ hours.
 * 30 fps, from a `Timer` that calls `scheduleUpdate()` on a `live: false`
   source. An animation redraws the window at 60 regardless, and on a CX
   redrawing at 60 cost more CPU than the motion itself.
+* One endless animation, even a colon's opacity, makes the TV redraw the whole
+  picture 60 times a second. On a mostly still screen saver a fade is stepped
+  from a `Timer`, ten times a second for the clocks' colon.
 * The aim, a preference rather than a limit, is about 20% of one core on a CX,
   with Starfield's 13.7% as the reference. Particles moved in JavaScript cost
-  the most; work moved into a shader costs the CPU almost nothing. A slower TV
-  will use more: on a B8, perhaps one and a half to two times as much (not
-  measured).
+  the most; work moved into a shader costs the CPU almost nothing. [Screen
+  saver performance](screensaver-performance.md) has what each one takes on a
+  B8.
 * Lines are drawn opaque, set dim or bright by their lightness, rather than
   translucent, which doubles up where each piece overlaps the last.
 
@@ -196,6 +215,8 @@ files and 5 MB.
 | `main` | no | The file to start: a QML file in the folder, or `web/index.html` for a web saver. Defaults to `main.qml` or `web/index.html` for its runtime. |
 | `runtime` | no | `qml` (the default) or `web`. A web saver runs `web/index.html` in the system screen saver app's Web runtime and can use browser media playback. Switching runtimes closes the running saver first; after installing a runtime change, re-select that saver in settings. |
 | `choices` | no | `{"default": "a", "options": [{"id": "a", "name": "A", "value": "x=1"}]}`: options the dashboard offers as a dropdown, the picked one's `value` (letters, digits and `. = & - _`) put in for `__TVWEB_CHOICE__`. An option's `group` puts it under a heading. `label` names the dropdown, `Animation` otherwise. Clock's is an example: `"true"` or `"false"` for a `bool`. Needs `choice` in `uses`. |
+| `settings` | no | A list of settings the owner can change one by one, shown under the screen saver on the **Screensaver** tab. Needs `choices`. See [Settings of its own](#settings-of-its-own). |
+| `previewPage` | no | An `.html` file in the folder that shows the screen saver beside its `settings`. See [A preview that follows them](#a-preview-that-follows-them). |
 | `entities` | no | `{"daylight": "sensor.outdoor_daylight"}`: fixed Home Assistant entity slots (`sensor_1`, etc.) whose defaults can be overridden (with optional custom `label`) on the **Screensaver** tab. A blank id (`""`) leaves the slot for the owner to fill in; until then its placeholder is put in as an empty string. Each filled one is put in for `__TVWEB_HA_<name>__` as this server's local entity URL, carrying the dashboard's token. Up to 24. Needs `ha` or `ha-all` in `uses`. |
 | `entityList` | no | `{"min": 2, "max": 100}`: an ordered, user-managed list of Home Assistant entities (1 to 100 items, with optional per-item `label`) configured on the **Screensaver** tab and injected into `__TVWEB_HA_LIST__` as a JSON array of `{ entity, label, url }`. Needs `ha-list` in `uses`. Starting the saver is refused when fewer than `min` entities are configured. |
 | `author`, `license`, `homepage` | no | Shown under an added one. Glasshouse's own are MIT. |
@@ -203,6 +224,119 @@ files and 5 MB.
 | `requires` | no | `{"webos": 5}`: the oldest webOS it runs on. |
 | `panels` | no | `["oled"]` or `["lcd"]`, for one made for one kind of panel. |
 | `order` | no | Its place among Glasshouse's own. Added ones follow, by name. |
+
+### Settings of its own
+
+`choices` offers ready-made looks. `settings` lets the owner change parts of
+the one picked:
+
+```json
+{
+  "uses": ["choice"],
+  "choices": {
+    "default": "gold",
+    "options": [
+      { "id": "gold", "name": "Gold", "value": "dial=gold" },
+      { "id": "steel", "name": "Steel", "value": "dial=steel", "settings": { "metal": "steel", "size": 70 } }
+    ]
+  },
+  "settings": [
+    { "key": "metal", "type": "select", "label": "Metal", "group": "Colors", "default": "gold",
+      "options": [{ "value": "gold", "label": "Gold" }, { "value": "steel", "label": "Steel" }] },
+    { "key": "accent", "type": "color", "label": "Accent", "group": "Colors", "default": "#c9a227" },
+    { "key": "size", "type": "number", "slider": true, "label": "Size", "min": 60, "max": 100, "step": 5, "unit": "%", "default": 85 },
+    { "key": "seconds", "type": "toggle", "label": "Seconds", "default": true },
+    { "key": "marks", "type": "multiselect", "label": "Marks", "default": ["12", "6"],
+      "options": [{ "value": "12" }, { "value": "3" }, { "value": "6" }, { "value": "9" }] }
+  ]
+}
+```
+
+They are written as a [launcher's settings](WRITING-LAUNCHERS.md#settings)
+are, with two differences: there is no `text`, and the values of a `select` and
+a `multiselect` are letters, digits and `. _ -` only.
+
+What the owner changed follows the option's `value` in `__TVWEB_CHOICE__`, as
+`&key=value`: with Steel picked and the seconds switched off, `dial=steel&seconds=0`.
+A toggle is put in as `1` or `0`, a color without its `#`, and a multiselect
+with commas between its values: `marks=12,3`, or `marks=` with none ticked.
+With nothing changed, it is the option's `value` alone. An option's own
+`settings` are where the tab shows its settings start, for those that differ
+from their `default`; the QML has to know them from the option's `value`.
+
+A Glasshouse from before `settings` ignores the list and offers the options
+alone, so the same folder works on both. `multiselect` came after 0.198, and
+an older one leaves out that setting alone. Read the string so that the last of
+two values for a name counts, and hold each to its limits in the QML too:
+
+```qml
+property var set: ({ metal: "gold", accent: "c9a227", size: 85, seconds: "1" })
+Component.onCompleted: {
+    var s = set;
+    "__TVWEB_CHOICE__".split("&").forEach(function (pair) {
+        var at = pair.indexOf("=");
+        if (at > 0) s[pair.slice(0, at)] = pair.slice(at + 1);
+    });
+    s.size = Math.max(60, Math.min(100, Number(s.size) || 85));
+    set = s;
+}
+```
+
+Limits are the place to protect the panel: a clock's drift speed has a `min`
+above 0, and no Off.
+
+#### Changes on screen
+
+A change shows the next time the screen saver starts, unless it asks for it.
+`__TVWEB_CHOICE_URL__` is the address that answers `{ "ok": true, "choice":
+"dial=steel&seconds=0" }`, what `__TVWEB_CHOICE__` would be now. An older
+Glasshouse leaves the placeholder as it is, so ask only where it starts with
+`http`:
+
+```qml
+property string choice: "__TVWEB_CHOICE__"      // everything drawn is bound to it
+property string choiceUrl: "__TVWEB_CHOICE_URL__"
+property bool asking: false
+
+Timer {
+    interval: 1000; repeat: true; running: choiceUrl.indexOf("http") === 0
+    onTriggered: {
+        if (asking) return;
+        asking = true;
+        var x = new XMLHttpRequest();
+        x.onreadystatechange = function () {
+            if (x.readyState !== XMLHttpRequest.DONE) return;
+            asking = false;
+            try { var r = JSON.parse(x.responseText); if (r.ok) choice = r.choice; } catch (e) {}
+        };
+        x.open("GET", choiceUrl);
+        x.send();
+    }
+}
+```
+
+#### A preview that follows them
+
+`"previewPage": "preview.html"` names a page in the folder that draws the
+screen saver beside its settings, as they are changed. The page listens for
+messages and then says it is ready:
+
+```js
+window.addEventListener("message", function (e) {
+    draw(e.data);   // { choice: "dial=steel&seconds=0", locale: "fi_FI", clock12: false }
+});
+parent.postMessage("ready", "*");
+```
+
+`choice` is what `__TVWEB_CHOICE__` would be, sent many times a second while a
+slider moves. The frame is 16:9 and as small as 300 pixels wide. The page runs
+in a sandbox: it loads scripts, styles, pictures and fonts from its own folder,
+and connects to nothing else, so it draws made-up readings. A `preview.jpg`,
+`.png` or `.webp` in the folder is the still picture in the gallery.
+
+Changes are kept for each option in
+`/var/lib/tvweb/screensaver-settings.json` until undone on the tab. One the
+screen saver no longer allows, after an update, is left out.
 
 ### A screen saver's own values
 

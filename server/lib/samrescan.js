@@ -52,7 +52,7 @@
  */
 var fs = require('fs');
 var path = require('path');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var BLOCK_SCHEMA = '/etc/palm/schemas/sam/applicationManager.blockSystemApp.schema';
 var SAM_BIN = '/usr/sbin/sam';
 var COUNTRY_LISTS = '/var/preferences/com.webos.applicationManager/blockedAppList';
@@ -362,18 +362,21 @@ function canRereadApp() {
   return fs.existsSync(blockSchema);
 }
 
-function rereadApps(ids, makeCheck, cb) {
-  if (!Array.isArray(ids) || !ids.length) return cb(false);
-  var i = 0;
-  (function next() {
-    if (i >= ids.length) return cb(true);
-    var id = ids[i++];
-    var check = makeCheck ? makeCheck(id) : null;
-    rereadApp(id, check, function (ok) {
-      if (!ok) return cb(false);
-      next();
-    });
-  })();
+/*
+ * Whether sam's binary names profile.blockedAppList, so that it watches the
+ * list and a nudge can make it scan: true on a 65UQ801C0SB (webOS 7.6.0), not
+ * on an A2 (OLED55A26LA, webOS 7.3.0, #1698). null where the binary cannot be
+ * read.
+ */
+function readsList() {
+  if (samReadsKey === null) {
+    try {
+      samReadsKey = fs.readFileSync(samBin).toString('binary').indexOf(KEY) !== -1;
+    } catch (e) {
+      return null;
+    }
+  }
+  return samReadsKey;
 }
 
 /*
@@ -458,8 +461,8 @@ module.exports = {
   refresh: refresh,
   canNudge: canNudge,
   canRereadApp: canRereadApp,
+  readsList: readsList,
   rereadApp: rereadApp,
-  rereadApps: rereadApps,
   restart: restart,
   hasHdmiSignal: hasHdmiSignal,
   RESUBSCRIBE_HDMI_INPUTS: RESUBSCRIBE_HDMI_INPUTS,

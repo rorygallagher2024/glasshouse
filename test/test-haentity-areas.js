@@ -9,6 +9,9 @@
  */
 var assert = require('assert');
 var http = require('http');
+var fs = require('fs');
+var os = require('os');
+var path = require('path');
 
 var haEntity = require('../server/lib/haentity');
 
@@ -51,7 +54,11 @@ function listTwice(cb) {
 
 server.listen(0, '127.0.0.1', function () {
   var base = 'http://127.0.0.1:' + server.address().port;
-  haEntity.init({ config: { homeAssistant: { url: base, token: 'user', updateMode: 'polling' } } });
+  var dir = path.join(os.tmpdir(), 'gh-areas-' + process.pid + '-' + Date.now());
+  fs.mkdirSync(dir);
+  var file = path.join(dir, 'ha-areas-refused.json');
+  function start(token) { haEntity.init({ config: { homeAssistant: { url: base, token: token, updateMode: 'polling' } }, stateDir: dir }); }
+  start('user');
 
   listTwice(function (first) {
     assert.deepEqual(first[0], [{ id: 'lock.front_door', name: 'Front Door', unit: '' }], 'listed without areas');
@@ -72,8 +79,28 @@ server.listen(0, '127.0.0.1', function () {
             assert.strictEqual(third[0][0].area, undefined, 'the areas read with another token are not reused');
             assert.strictEqual(templateHits.user, 1, 'and the refused token is still not asked again');
             console.log('  \u2713 a new token is asked again, and areas are kept per address and token');
-            server.close();
-            console.log('ALL test-haentity-areas.js assertions passed!');
+            // #2327: a restart remembers the refusal, kept without the token.
+            assert.ok(fs.existsSync(file), 'the refusal is kept on disk');
+            assert.strictEqual(fs.readFileSync(file, 'utf8').indexOf('user'), -1, 'the token is not written');
+            start('user');
+            listTwice(function () {
+              assert.strictEqual(templateHits.user, 1, 'a restart does not ask again');
+              console.log('  \u2713 a restart keeps the refusal, without writing the token');
+              var kept = JSON.parse(fs.readFileSync(file, 'utf8'));
+              fs.writeFileSync(file, JSON.stringify({ key: kept.key, at: Date.now() - 8 * 24 * 3600 * 1000 }));
+              start('user');
+              listTwice(function () {
+                assert.strictEqual(templateHits.user, 2, 'a week on, it is asked again');
+                start('admin');
+                listTwice(function (fourth) {
+                  assert.strictEqual(fourth[0][0].area, 'Hall', 'another token is asked after a restart');
+                  console.log('  \u2713 a week on, or with another token, it is asked again');
+                  try { fs.unlinkSync(file); fs.rmdirSync(dir); } catch (e) {}
+                  server.close();
+                  console.log('ALL test-haentity-areas.js assertions passed!');
+                });
+              });
+            });
           });
         });
       });

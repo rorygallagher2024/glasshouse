@@ -19,7 +19,8 @@
     "sr": "Home Assistant: Prikaz podataka",
     "sv": "Home Assistant: Datavisning",
     "tr": "Home Assistant: Veri ekranı",
-    "vi": "Home Assistant: Hiển thị dữ liệu"
+    "vi": "Home Assistant: Hiển thị dữ liệu",
+    "nl": "Home Assistant: Gegevensweergave"
   },
   "description": {
     "en": "Cycles through 2 to 100 Home Assistant entities one at a time on black.",
@@ -39,7 +40,8 @@
     "sr": "Naizmenično prikazuje od 2 do 100 Home Assistant entiteta jedan po jedan na crnoj pozadini.",
     "sv": "Växlar mellan 2 till 100 Home Assistant-entiteter, en i taget, på svart.",
     "tr": "Siyah üzerinde 2 ile 100 arası Home Assistant varlığını tek tek sırayla gösterir.",
-    "vi": "Lần lượt xoay vòng từ 2 đến 100 thực thể Home Assistant trên nền đen."
+    "vi": "Lần lượt xoay vòng từ 2 đến 100 thực thể Home Assistant trên nền đen.",
+    "nl": "Wisselt één voor één tussen 2 en 100 Home Assistant-entiteiten op zwart."
   },
   "license": "MIT",
   "uses": [
@@ -68,7 +70,8 @@
       "sr": "Brzina smenjivanja",
       "sv": "Växlingstakt",
       "tr": "Geçiş hızı",
-      "vi": "Tốc độ chuyển"
+      "vi": "Tốc độ chuyển",
+      "nl": "Wisselsnelheid"
     },
     "default": "10s",
     "options": [
@@ -92,7 +95,8 @@
           "sr": "Svakih 5 sekundi",
           "sv": "Var 5:e sekund",
           "tr": "5 saniyede bir",
-          "vi": "Mỗi 5 giây"
+          "vi": "Mỗi 5 giây",
+          "nl": "Elke 5 seconden"
         },
         "value": "5000"
       },
@@ -116,7 +120,8 @@
           "sr": "Svakih 10 sekundi",
           "sv": "Var 10:e sekund",
           "tr": "10 saniyede bir",
-          "vi": "Mỗi 10 giây"
+          "vi": "Mỗi 10 giây",
+          "nl": "Elke 10 seconden"
         },
         "value": "10000"
       },
@@ -140,7 +145,8 @@
           "sr": "Svakih 15 sekundi",
           "sv": "Var 15:e sekund",
           "tr": "15 saniyede bir",
-          "vi": "Mỗi 15 giây"
+          "vi": "Mỗi 15 giây",
+          "nl": "Elke 15 seconden"
         },
         "value": "15000"
       },
@@ -164,7 +170,8 @@
           "sr": "Svakih 30 sekundi",
           "sv": "Var 30:e sekund",
           "tr": "30 saniyede bir",
-          "vi": "Mỗi 30 giây"
+          "vi": "Mỗi 30 giây",
+          "nl": "Elke 30 seconden"
         },
         "value": "30000"
       },
@@ -188,7 +195,8 @@
           "sr": "Svakog minuta",
           "sv": "Varje minut",
           "tr": "Dakikada bir",
-          "vi": "Mỗi phút"
+          "vi": "Mỗi phút",
+          "nl": "Elke minuut"
         },
         "value": "60000"
       }

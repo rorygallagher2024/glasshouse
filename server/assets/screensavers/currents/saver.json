@@ -16,7 +16,8 @@
     "sr": "Struje",
     "sv": "Strömmar",
     "tr": "Akıntılar",
-    "vi": "Dòng chảy"
+    "vi": "Dòng chảy",
+    "nl": "Stromingen"
   },
   "description": {
     "en": "Streams of light flowing along a slowly changing wind on black.",
@@ -33,7 +34,8 @@
     "sr": "Mlazovi svetlosti koji teku niz vetar koji se lagano menja na crnoj pozadini.",
     "sv": "Ljusströmmar som flyter med en långsamt skiftande vind på svart.",
     "tr": "Siyah üzerinde yavaşça değişen bir rüzgârla akan ışık dereleri.",
-    "vi": "Những dải sáng trôi theo luồng gió đổi chiều chậm rãi trên nền đen."
+    "vi": "Những dải sáng trôi theo luồng gió đổi chiều chậm rãi trên nền đen.",
+    "nl": "Lichtstromen die langs een langzaam draaiende wind over zwart bewegen."
   },
   "license": "MIT",
   "uses": [

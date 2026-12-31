@@ -17,6 +17,7 @@ fs.mkdirSync(dir);
 var LOG = path.join(dir, 'messages');
 var DEVICES = path.join(dir, 'devices');
 var SEEN = path.join(dir, 'remotes-seen.json');
+var COUNTRY = path.join(dir, 'country');
 
 function press(time, remote, button) {
   return time + ' [60] user.info lginput2 [] lginput2 NL_BUTTON_CLICK {"remote_type":"' + remote + '","button_type":"' + button + '"} \n';
@@ -205,9 +206,27 @@ steps([
     assert.deepEqual(detect.autoSelected(null, clock), []);
     console.log('  ✓ Automatic means the remote paired now and those seen in the last 30 days');
     next();
+  },
+  // One name, a remote per country (#2279): the TV's country, as privacy.js keeps it, picks.
+  function (next) {
+    var found = { remotes: [{ name: 'LGE MR26GA', current: true, lastSeen: clock }] };
+    assert.deepEqual(detect.autoSelected(found, clock), [null], 'no country yet: not known');
+    fs.writeFileSync(COUNTRY, 'BR\n');
+    assert.strictEqual(detect.autoSelected(found, clock)[0].id, 'MR26GABR');
+    fs.writeFileSync(COUNTRY, 'ru\n');
+    assert.strictEqual(detect.autoSelected(found, clock)[0].id, 'MR26GA');
+    paired = { model: 'LGE MR26GA' };
+    detect.detect(function (r) {
+      assert.strictEqual(r.remotes[0].id, 'MR26GA');
+      assert.strictEqual(r.remotes[0].title, 'Magic Remote MR26GA (Russia)');
+      paired = null;
+      fs.unlinkSync(COUNTRY);
+      console.log('  ✓ a name LG gives remotes in several countries is found for the TV\'s country');
+      next();
+    }, true);
   }
 ], function () {
-  [LOG, DEVICES, SEEN].forEach(function (f) { try { fs.unlinkSync(f); } catch (e) {} });
+  [LOG, DEVICES, SEEN, COUNTRY].forEach(function (f) { try { fs.unlinkSync(f); } catch (e) {} });
   try { fs.unlinkSync(SEEN + '.tmp'); } catch (e) {}
   fs.rmdirSync(dir);
   console.log('test-remotedetect.js passed');

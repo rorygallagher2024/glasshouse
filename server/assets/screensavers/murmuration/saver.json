@@ -16,7 +16,8 @@
     "sr": "Jato",
     "sv": "Stareflock",
     "tr": "Sürü dansı",
-    "vi": "Đàn sáng"
+    "vi": "Đàn sáng",
+    "nl": "Zwerm"
   },
   "description": {
     "en": "Flocks of light swooping after their leaders across black.",
@@ -33,7 +34,8 @@
     "sr": "Jata svetlosti koja prate svoje predvodnike preko crne pozadine.",
     "sv": "Flockar av ljus som svischar efter sina ledare över svart.",
     "tr": "Siyah üzerinde liderlerinin ardından süzülen ışık sürüleri.",
-    "vi": "Những đàn đốm sáng chao lượn nối đuôi nhau trên nền đen."
+    "vi": "Những đàn đốm sáng chao lượn nối đuôi nhau trên nền đen.",
+    "nl": "Zwermen licht die achter hun leiders aan over zwart scheren."
   },
   "license": "MIT",
   "uses": [

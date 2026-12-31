@@ -37,9 +37,17 @@ var IDLE_MS = 15000;
 // Well above any scrape interval, so a TV being scraped never rebinds.
 var READ_IDLE_MS = 300000;
 var READ_TTL_MS = 2000;
+var COUNTER_MODE_TTL_MS = 4000;
 // The bind's first reply, after a luna-send has started; a read waits this
 // long for it rather than coming back empty after every switch to an input.
 var BIND_WAIT_MS = 1500;
+/*
+ * A wait ran out with no reply, and none has come since. A B8 (webOS 4.4) has
+ * the service but never answers the bind, nor refuses it: every read of the
+ * stats with an input on screen took the whole wait, 1.6 s in all. Reads no
+ * longer wait then; any reply to a bind has them wait again.
+ */
+var silent = false;
 
 var lunaCachedFn = null;
 var bindSub = null;
@@ -116,6 +124,7 @@ function watchPipeline() {
 }
 
 function bindMessage(r) {
+  silent = false;
   if (r && (r.binded === false || r.status === 'disconnected')) {
     // Not rebound here: the new input's pipeline exists only once its app is
     // up, and the next read or frameRate binds again anyway.
@@ -179,6 +188,74 @@ function frameRate() {
 }
 
 /*
+ * The frame rates seen while someone was looking, a reading a second for the
+ * last hour, so a session can be looked back on. In memory only, and nothing is
+ * read from the TV for it: only the Game tab and the game page of Glasshouse
+ * Settings call live(). A rate without VRR is the signal's, not the game's, and
+ * is not kept.
+ */
+var KEEP = 3600;
+var times = null;
+var rates = null;
+var kept = 0;
+
+function keep(at, rate) {
+  if (!times) {
+    times = new Uint32Array(KEEP);
+    rates = new Uint16Array(KEEP);
+  }
+  if (kept && times[(kept - 1) % KEEP] >= at) return;
+  times[kept % KEEP] = at;
+  rates[kept % KEEP] = Math.min(65535, Math.round(rate * 10));
+  kept++;
+}
+
+// [seconds, rate, seconds, rate, ...] of the readings after since and within the hour.
+function readings(since, at) {
+  var out = [];
+  since = Math.max(since, at - KEEP);
+  for (var i = Math.max(0, kept - KEEP); i < kept; i++) {
+    var t = times[i % KEEP];
+    if (t > since) out.push(t, rates[i % KEEP] / 10);
+  }
+  return out;
+}
+
+/*
+ * For a page showing the rate, asking once a second: the reading where its
+ * input is the app on screen, and the kept ones since a time in seconds, or
+ * for that many seconds back where it is negative. Without since, none.
+ */
+function live(appId, since) {
+  var fps = onScreen(frameRate(), appId) || noReading();
+  var at = Math.floor(Date.now() / 1000);
+  if (fps.vrrType !== 'off' && fps.frameRate > 0) keep(at, fps.frameRate);
+  var out = { ok: true, fps: fps };
+  if (typeof since === 'number' && !isNaN(since)) {
+    out.at = at;
+    out.history = readings(since < 0 ? at + since : since, at);
+  }
+  return out;
+}
+
+/*
+ * For the rate drawn on the TV (lib/framecounter), asked while an HDMI input is
+ * in front: cb({ ok, rate, vrr }), rate 0 outside a Game picture mode. Without
+ * VRR the rate is the signal's.
+ */
+function counter(cb) {
+  var none = { ok: true, rate: 0, vrr: false };
+  if (!lunaCachedFn || !supported) return cb(none);
+  lunaCachedFn('com.webos.service.settings/getSystemSettings', { category: 'picture', keys: ['pictureMode'] }, COUNTER_MODE_TTL_MS, function (p) {
+    if (!/game/i.test(String((p && p.settings && p.settings.pictureMode) || ''))) return cb(none);
+    lunaCachedFn('com.webos.applicationManager/getForegroundAppInfo', {}, READ_TTL_MS, function (fg) {
+      var now = live((fg && fg.appId) || '').fps;
+      cb({ ok: true, rate: now.frameRate, vrr: now.vrrType !== 'off' });
+    });
+  });
+}
+
+/*
  * The stats' reading for the app on screen, cb({ frameRate, vrrType, port }),
  * or cb(null) when it is not an HDMI input or the TV gives none. An appId
  * other than an input's drops the bind, unless the stream holds it.
@@ -186,9 +263,14 @@ function frameRate() {
 function read(appId, cb) {
   setInputShown(isInputApp(appId));
   if (!inputShown || !supported || !lunaCachedFn) return cb(null);
-  if (!pipeline && !vrrSub) {
+  if (!pipeline && !vrrSub && !silent) {
     waiting.push(function () { readPipeline(appId, cb); });
-    if (!waitTimer) waitTimer = setTimeout(flushWaiting, BIND_WAIT_MS);
+    if (!waitTimer) {
+      waitTimer = setTimeout(function () {
+        silent = true;
+        flushWaiting();
+      }, BIND_WAIT_MS);
+    }
     return;
   }
   readPipeline(appId, cb);
@@ -224,6 +306,8 @@ function stop() {
 module.exports = {
   init: init,
   frameRate: frameRate,
+  live: live,
+  counter: counter,
   read: read,
   appChanged: appChanged,
   stop: stop

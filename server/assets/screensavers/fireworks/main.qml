@@ -1,546 +1,328 @@
-/*
- * Fireworks screen saver.
- *
- * Pure GPU OpenGL point-sprite pyrotechnics built on QtQuick.Particles 2.0
- * using ImageParticle ("star.png") and TrailEmitter — zero ItemParticle scene
- * nodes, zero Canvas FBOs, and zero per-frame JavaScript evaluations.
- *
- * Efficiency architecture:
- *   - Instead of instantiating 8 always-active colour ImageParticles and 24
- *     always-active Emitters/TrailEmitters (which QtQuickParticleSystem would
- *     iterate and submit to OpenGL every frame even when empty), we use ONLY
- *     4 active colour channels ("head0".."head3", 2 per concurrent burst slot)
- *     plus 2 shared channels (gold & silver) — 6 ImageParticle painters in total.
- *   - Each slot dynamically tints its 2 channels from the 8-colour shellColors
- *     table at burst time and disables its TrailEmitters as soon as its stars
- *     finish burning (~2.4s), avoiding idle TrailEmitter scans between bursts.
- */
+// Fireworks. One clock drives four overlapping shells. The GPU reconstructs
+// each trail from the star's flight, so there is no particle history to store.
 import QtQuick 2.4
-import QtQuick.Particles 2.0
 import Eos.Window 0.1
 
 WebOSWindow {
     id: win
-
-    // Sized for the compositor's 1920x1080 layout rather than from Screen,
-    // which can report smaller: a 43LM5760PTC drew the window in a corner.
     width: 1920
     height: 1080
-
     windowType: "_WEBOS_WINDOW_TYPE_SCREENSAVER"
     appId: "com.webos.app.screensaver"
     title: "Screen Saver"
     visible: true
     color: "black"
 
-    property real unit: win.height / 1080
-
-    // Dim or bright, written in when the screen saver is staged.
     property int level: __TVWEB_LEVEL__
-    property real grow: level > 0 ? 1.25 : 1.0
-    property real headAlpha: level > 0 ? 1.00 : 0.72
+    property real seed: Math.random() * 256
+    property real elapsed: 0
+    NumberAnimation on elapsed { from: 0; to: 409.6; duration: 409600; loops: Animation.Infinite }
 
-    // 8-colour pyrotechnic colours (with explicit dim-mode RGB values):
-    property var shellColors: [
-        level > 0 ? "#ff3b5c" : "#8c2234", // 0: Crimson Ruby
-        level > 0 ? "#ffd24c" : "#8f752a", // 1: Imperial Gold
-        level > 0 ? "#33e8ff" : "#1c808c", // 2: Electric Cyan
-        level > 0 ? "#c670ff" : "#6d3e8c", // 3: Royal Amethyst
-        level > 0 ? "#42ff9e" : "#248c57", // 4: Emerald Jade
-        level > 0 ? "#ff7e38" : "#8c451f", // 5: Tangerine Coral
-        level > 0 ? "#ff58ce" : "#8c3071", // 6: Sakura Magenta
-        level > 0 ? "#5492ff" : "#2e508c"  // 7: Sapphire Blue
+    // Parameters stay fixed from lift to burnout, including across the clock wrap.
+    function noise(n) {
+        var v = Math.sin(n * 137.493 + seed) * 43758.545
+        return v - Math.floor(v)
+    }
+
+    property var offsets: [1.95, 0.34, 4.87, 3.95]
+    // Shell colours paired with a contrasting centre.
+    property var colours: [
+        "#ff4259", "#ffc061", "#57bfff", "#ff79af", "#71ffca", "#c58aff", "#ffd780", "#68ecff"
     ]
 
-    property color goldCol:   level > 0 ? "#ffd26e" : "#8c6e37"
-    property color silverCol: level > 0 ? "#ffffff" : "#94908a"
+    property string physics: "
+        uniform highp mat4 qt_Matrix;
+        attribute highp vec4 qt_Vertex;
+        attribute highp vec2 qt_MultiTexCoord0;
+        uniform highp float age;
+        uniform highp float radius;
+        uniform highp float seed;
+        uniform highp float kind;
+        uniform highp vec2 origin;
+        uniform lowp vec4 outer;
+        uniform lowp vec4 inner;
+        varying mediump vec4 spark;
+        varying mediump vec3 tint;
+        const float tau = 6.2831853;
 
-    property var pistilPair: [ 1, 2, 6, 1, 2, 1, 2, 1 ]
-    property var chPainters: []
-    property var chTrails: []
-    property var ringEmitters: []
-    property var peonyEmitters: []
-    property var pistilEmitters: []
-    property var launchSlots: []
-    property int launchStep: 0
-
-    ParticleSystem {
-        id: sys
-        anchors.fill: parent
-    }
-
-    // -------------------------------------------------------------------------
-    // Reusable Active-Channel Particle Components (4 Channels Instead of 8)
-    // -------------------------------------------------------------------------
-    Component {
-        id: channelParticleComp
-        ImageParticle {
-            property int chIdx: 0
-            system: sys
-            groups: [ "head" + chIdx, "tail" + chIdx ]
-            source: "star.png"
-            color: win.shellColors[chIdx]
-            colorVariation: 0.08
-            alpha: win.headAlpha
-            alphaVariation: 0.08
-            entryEffect: ImageParticle.Fade
+        vec3 sphere(float i, float n) {
+            float z = 1.0 - 2.0 * (i + 0.5) / n;
+            float a = 2.399963 * i + seed;
+            float r = sqrt(max(0.0, 1.0 - z*z));
+            return vec3(r*cos(a),r*sin(a),z);
         }
-    }
 
-    Component {
-        id: channelTrailComp
-        TrailEmitter {
-            property int chIdx: 0
-            system: sys
-            group: "tail" + chIdx
-            follow: "head" + chIdx
-            enabled: false
-            emitRatePerParticle: 36
-            maximumEmitted: 720
-            lifeSpan: 390
-            lifeSpanVariation: 60
-            size: Math.round(12.5 * win.unit * win.grow)
-            endSize: Math.round(3.0 * win.unit)
+        vec3 velocity(float id, vec3 hash) {
+            // A peony with a second sphere inside it.
+            bool core = id >= 108.0;
+            vec3 v = core ? sphere(id-108.0,36.0)*0.46 : sphere(id,108.0);
+            tint = core ? inner.rgb : outer.rgb;
+            if (kind == 1.0) {
+                // Two inclined rings surround a small central burst.
+                if (!core) {
+                    float ring = floor(id/54.0);
+                    float a = (id - ring*54.0)*tau/54.0;
+                    float tilt = 0.44 + 0.42*ring;
+                    v = vec3(cos(a),sin(a)*sin(tilt),sin(a)*cos(tilt))*(1.1-0.26*ring);
+                    tint = mix(outer.rgb,inner.rgb,ring);
+                }
+            } else if (kind == 2.0) {
+                // Long hanging willow branches.
+                v = sphere(id,144.0) * (0.62+0.48*hash.z);
+                v.y -= 0.17;
+                tint = mix(vec3(1.0,0.39,0.065),vec3(1.0,0.88,0.46),hash.x);
+            } else if (kind == 3.0) {
+                // Twelve brocade spokes, each with its own spray of stars.
+                v = sphere(floor(id/12.0),12.0) + (hash-0.5)*0.16;
+                tint = mix(outer.rgb,vec3(1.0,0.72,0.27),hash.y);
+            }
+            float roll = kind == 2.0 ? 0.0 : seed * 0.71;
+            v.xy = mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*v.xy;
+            return v * (0.96 + 0.08*hash.y);
         }
-    }
 
-    // -------------------------------------------------------------------------
-    // Shared Pyrotechnic Point-Sprite Painters (Gold Trails, Willow & Crackle)
-    // -------------------------------------------------------------------------
-    ImageParticle {
-        system: sys
-        groups: [ "rocketHead", "willowHead", "willowTrail", "rocketTrail" ]
-        source: "star.png"
-        color: win.goldCol
-        colorVariation: 0.08
-        alpha: win.headAlpha
-        entryEffect: ImageParticle.Fade
-    }
-
-    ImageParticle {
-        system: sys
-        groups: [ "crackleSilver", "flashCore" ]
-        source: "star.png"
-        color: win.silverCol
-        colorVariation: 0.04
-        alpha: win.headAlpha
-        alphaVariation: 0.12
-        entryEffect: ImageParticle.Fade
-    }
-
-    // Brief incandescent ignition flash at burst apex
-    Emitter {
-        id: flashEmitter
-        system: sys
-        group: "flashCore"
-        enabled: false
-        emitRate: 0
-        maximumEmitted: 8
-        x: -500; y: -500
-        lifeSpan: 240
-        size: Math.round(58 * win.unit * win.grow)
-        endSize: Math.round(4 * win.unit)
-    }
-
-    // Rocket head emitters (burst(1, x, y) launches a single climbing rocket)
-    Emitter {
-        id: rocketEmitterL
-        system: sys
-        group: "rocketHead"
-        enabled: false
-        emitRate: 0
-        maximumEmitted: 4
-        x: -500; y: -500
-        lifeSpan: 760
-        size: Math.round(18 * win.unit * win.grow)
-        endSize: Math.round(12 * win.unit * win.grow)
-        velocity: AngleDirection {
-            angle: 266
-            angleVariation: 4
-            magnitude: Math.round(820 * win.unit)
-            magnitudeVariation: Math.round(40 * win.unit)
+        vec2 position(vec3 v, float t, vec3 hash) {
+            float d = 1.0 - exp(-1.72*t);
+            vec3 p = v*d;
+            if (kind == 3.0) {
+                float split = max(0.0,t-0.77-hash.x*0.15);
+                p += sphere(floor(hash.z*36.0),36.0) * (1.0-exp(-3.4*split))*0.29;
+            }
+            p.x += 0.055*t*t*sin(seed) + 0.012*t*sin(5.0*t+hash.y*tau);
+            p.y += (kind == 2.0 ? 0.14 : 0.085)*t*t - 0.09*t;
+            return origin + radius * p.xy / (1.0 - 0.28*p.z);
         }
-        acceleration: PointDirection { y: Math.round(360 * win.unit) }
-    }
 
-    Emitter {
-        id: rocketEmitterR
-        system: sys
-        group: "rocketHead"
-        enabled: false
-        emitRate: 0
-        maximumEmitted: 4
-        x: -500; y: -500
-        lifeSpan: 760
-        size: Math.round(18 * win.unit * win.grow)
-        endSize: Math.round(12 * win.unit * win.grow)
-        velocity: AngleDirection {
-            angle: 274
-            angleVariation: 4
-            magnitude: Math.round(820 * win.unit)
-            magnitudeVariation: Math.round(40 * win.unit)
+    "
+
+    property string flight: physics + "
+        void main() {
+            // Each strand is a triangle strip with coincident vertices at
+            // both ends. The two triangles linking it to the next have no area.
+            float row = floor(qt_MultiTexCoord0.y * 2303.0 + 0.5);
+            float id = floor(row / 16.0);
+            float part = mod(row,16.0);
+            float side = 2.0*qt_MultiTexCoord0.x - 1.0;
+            if (part == 0.0 || part == 11.0 || part == 12.0 || part == 15.0) side = 0.0;
+            vec3 hash = fract(sin(vec3(8.721,5.873,12.58)*(id+seed))*1943.3);
+            vec3 v = velocity(id, hash);
+            bool head = part >= 12.0;
+            float life = (kind == 2.0 ? 3.45 : 2.34)*(0.66+hash.y*0.43);
+            if (age > life+0.39) {
+                gl_Position = vec4(-2.0,-2.0,0.0,1.0);
+                return;
+            }
+            float span = kind == 2.0 ? 1.54 : (kind == 1.0 ? 0.55 : 1.18);
+            float u = head ? 1.0 : clamp((part-1.0)/9.0,0.0,1.0);
+            float t = age - (1.0-u)*min(age,span);
+            vec2 p = position(v,t,hash);
+            float energy = 1.0-smoothstep(life*0.52,life+0.39,age);
+            if (kind == 3.0) {
+                float breakLight = 1.0-smoothstep(0.0,0.21,abs(age-0.77-hash.x*0.15));
+                tint = mix(tint,vec3(1.0,0.95,0.72),breakLight);
+                energy *= 0.72 + 0.65*breakLight;
+            }
+            float depth = 1.0 + 0.34*v.z;
+            float bright = 0.65+0.35*hash.x;
+            tint = mix(tint,vec3(1.0,0.78,0.42),smoothstep(life*0.52,life,t));
+            if (head) {
+                float y = clamp(part-13.0,0.0,1.0)*2.0-1.0;
+                float pulse = sin(t*(15.0+hash.x*18.0)+hash.z*tau);
+                float size = (7.6+5.9*hash.x)*depth*(0.58+0.42*energy);
+                p += vec2(side,y)*size;
+                spark = vec4(side,y,energy*bright*(0.84+0.33*pulse),-1.0);
+            } else {
+                vec2 tangent = position(v,t+0.018,hash)-p;
+                vec2 normal = vec2(-tangent.y,tangent.x)*inversesqrt(dot(tangent,tangent)+0.0001);
+                p += normal*side*(1.6+1.95*u)*depth;
+                spark = vec4(side,u,energy*bright*(0.24+0.76*u)*u, t*31.0+hash.x*13.0);
+            }
+            gl_Position = qt_Matrix * vec4(p,0.0,1.0);
         }
-        acceleration: PointDirection { y: Math.round(360 * win.unit) }
-    }
+    "
 
-    // Continuous fine spark tail behind climbing rockets
-    TrailEmitter {
-        system: sys
-        group: "rocketTrail"
-        follow: "rocketHead"
-        emitRatePerParticle: 65
-        maximumEmitted: 100
-        lifeSpan: 320
-        lifeSpanVariation: 70
-        size: Math.round(11.5 * win.unit * win.grow)
-        endSize: Math.round(3 * win.unit)
-    }
-
-    // Weeping willow / brocade gold crown stars + trailing gold filaments
-    Emitter {
-        id: willowEmitter
-        system: sys
-        group: "willowHead"
-        enabled: false
-        emitRate: 0
-        maximumEmitted: 64
-        x: -500; y: -500
-        lifeSpan: 2450
-        lifeSpanVariation: 450
-        size: Math.round(15 * win.unit * win.grow)
-        sizeVariation: Math.round(3 * win.unit)
-        endSize: Math.round(4 * win.unit)
-        velocity: AngleDirection {
-            angle: 0
-            angleVariation: 360
-            magnitude: Math.round(215 * win.unit)
-            magnitudeVariation: Math.round(85 * win.unit)
+    // Hot fragments shed from the main stars decelerate and drift away.
+    // Draw only their small quads. No full-screen blur or feedback buffer.
+    property string embers: physics + "
+        void main() {
+            float row = floor(qt_MultiTexCoord0.y*1727.0+0.5);
+            float n = floor(row/4.0);
+            float part = mod(row,4.0);
+            vec2 uv = vec2(qt_MultiTexCoord0.x,part-1.0)*2.0-1.0;
+            if (part < 0.5 || part > 2.5) uv = vec2(0.0);
+            float id = mod(n,144.0);
+            vec3 hash = fract(sin(vec3(8.721,5.873,12.58)*(id+seed))*1943.3);
+            vec3 v = velocity(id,hash);
+            vec3 drift = fract(sin(vec3(17.523,3.943,7.172)*(n+seed))*2941.3);
+            float birth = (0.08+1.6*drift.x)*(kind == 2.0 ? 1.42 : 1.0);
+            float t = age-birth;
+            if (t < 0.0 || t >= 1.2) {
+                gl_Position = vec4(-2.0,-2.0,0.0,1.0);
+                return;
+            }
+            vec2 p = position(v,birth,hash);
+            p += (drift.yz-0.5)*(90.0*t) + vec2(0.0,61.0*t*t);
+            float glint = 0.5+0.5*cos(26.0*t+drift.y*31.0);
+            float glow = (1.0-smoothstep(0.0,1.2,t))*(0.33+0.94*glint*glint);
+            tint = mix(tint,vec3(1.0,0.72,0.29),0.5);
+            spark = vec4(uv,glow,-1.0);
+            gl_Position = qt_Matrix * vec4(p+uv*(4.6+4.5*drift.x),0.0,1.0);
         }
-        acceleration: PointDirection { y: Math.round(135 * win.unit) }
-    }
+    "
 
-    TrailEmitter {
-        system: sys
-        group: "willowTrail"
-        follow: "willowHead"
-        emitRatePerParticle: 34
-        maximumEmitted: 640
-        lifeSpan: 430
-        lifeSpanVariation: 80
-        size: Math.round(11.5 * win.unit * win.grow)
-        endSize: Math.round(3.0 * win.unit)
-    }
-
-    // Fine white-silver crackle micro-sparks (also used for incandescent burst core)
-    Emitter {
-        id: crackleEmitter
-        system: sys
-        group: "crackleSilver"
-        enabled: false
-        emitRate: 0
-        maximumEmitted: 80
-        x: -500; y: -500
-        lifeSpan: 1200
-        lifeSpanVariation: 380
-        size: Math.round(12 * win.unit * win.grow)
-        sizeVariation: Math.round(3 * win.unit)
-        endSize: Math.round(3 * win.unit)
-        velocity: AngleDirection {
-            angle: 0
-            angleVariation: 360
-            magnitude: Math.round(235 * win.unit)
-            magnitudeVariation: Math.round(115 * win.unit)
+    property string lift: "
+        uniform highp mat4 qt_Matrix;
+        attribute highp vec4 qt_Vertex;
+        attribute highp vec2 qt_MultiTexCoord0;
+        uniform highp float age;
+        uniform highp float slant;
+        uniform highp vec2 origin;
+        varying mediump vec4 spark;
+        varying mediump vec3 tint;
+        void main() {
+            float row = floor(qt_MultiTexCoord0.y*383.0+0.5);
+            float id = floor(row/4.0);
+            float part = mod(row,4.0);
+            vec2 uv = vec2(qt_MultiTexCoord0.x,part-1.0)*2.0-1.0;
+            if (part < 0.5 || part > 2.5) uv = vec2(0.0);
+            float lag = id/96.0;
+            float trail = 0.96*lag*lag;
+            float t = max(0.0,trail-age)/1.28;
+            vec2 p = origin + vec2(slant*t, (1120.0-origin.y)*t*(0.42+0.58*t));
+            p += vec2(sin(id*32.9+age*6.0),cos(id*17.3))*lag*lag*28.0;
+            float strength = (1.0-lag)*(1.0-smoothstep(trail,trail+0.04,age))*(1.0-smoothstep(0.0,0.34,age));
+            float size = id < 0.5 ? 24.0 : 4.5+2.9*sin(id*43.1);
+            tint = vec3(1.0,0.51+0.34*strength,0.22);
+            spark = vec4(uv,strength*(0.65+0.35*cos(id*27.2)),-1.0);
+            gl_Position = qt_Matrix*vec4(p+uv*size,0.0,1.0);
         }
-        acceleration: PointDirection { y: Math.round(105 * win.unit) }
-    }
+    "
 
-    // -------------------------------------------------------------------------
-    // 4 Active Colour Channels (2 Channels per Concurrent Shell Slot)
-    // -------------------------------------------------------------------------
+    property string starlight: "
+        varying mediump vec4 spark;
+        varying mediump vec3 tint;
+        uniform lowp float qt_Opacity;
+        void main() {
+            mediump float x = spark.x;
+            mediump float d = x*x;
+            mediump float light;
+            mediump vec3 rgb = tint;
+            if (spark.w < 0.0) {
+                d += spark.y*spark.y;
+                light = max(0.0,1.0-d)*(0.45/(1.0+6.0*d)+1.85/(1.0+76.0*d));
+                rgb = mix(tint,vec3(1.0),max(0.0,1.0-28.0*d));
+            } else {
+                mediump float dust = abs(fract(spark.w)-0.5);
+                light = (0.54+0.71/(1.0+130.0*dust*dust))*(1.0-d)/(1.0+6.0*d);
+            }
+            mediump float intensity = light * spark.z * qt_Opacity;
+            gl_FragColor = vec4(rgb*intensity,intensity*0.28);
+        }
+    "
+
+    // Low-frequency smoke lit by the burst. Evaluate the ripples at the
+    // vertices of a small grid rather than sampling noise for every pixel.
+    property string smoke: "
+        uniform highp mat4 qt_Matrix;
+        attribute highp vec4 qt_Vertex;
+        attribute highp vec2 qt_MultiTexCoord0;
+        uniform highp float age;
+        uniform highp float seed;
+        varying mediump vec3 cloud;
+        void main() {
+            vec2 q = qt_MultiTexCoord0*2.0-1.0;
+            float d = dot(q,q);
+            vec2 p = q*(1.35-0.39*age) + vec2(seed,age*0.13);
+            float w = sin(8.0*p.x+cos(11.0*p.y+seed)+age);
+            float h = sin(13.0*p.y+2.1*w+cos(p.x*9.0));
+            float fog = (0.62+0.22*w+0.15*h)*max(0.0,1.0-d);
+            cloud = vec3(q,fog);
+            gl_Position = qt_Matrix*qt_Vertex;
+        }
+    "
+
     Item {
+        id: sky
         anchors.fill: parent
-
+        Rectangle { anchors.fill: parent; color: "black" }
         Repeater {
             model: 4
-
-            Item {
+            delegate: Item {
+                id: shell
                 anchors.fill: parent
+                // A solo, a reply and a quicker pair. Keep the slot stagger fixed
+                // while jittering individual launches within their quiet interval.
+                property real clock: win.elapsed + win.offsets[index]
+                property real age: clock % 6.4 - 1.28 - 0.45*win.noise(shot+19)
+                property int shot: (Math.floor(clock/6.4) * 4 + index + (index < 2 ? 0 : 252)) % 256
+                property int kind: Math.floor(win.noise(shot+7)*4)
+                property int colourIndex: Math.floor(win.noise(shot+31)*8)
+                property real scalePx: 288 + win.noise(shot+1)*202
+                property real centreX: 366 + 1188*((shot*0.618034+win.seed)%1)
+                property real centreY: 306 + win.noise(shot+12)*224
+                property real slant: 410*(win.noise(shot+2)-0.5)
+                property color hue: kind === 2 ? "#ffb34e" : win.colours[colourIndex]
+                property real gain: win.level ? 1 : 0.54
 
-                // 1A: Crisp spherical ring shell emitter (tight velocity band)
-                Emitter {
-                    id: ringShell
-                    system: sys
-                    group: "head" + index
-                    enabled: false
-                    emitRate: 0
-                    maximumEmitted: 64
-                    x: -500; y: -500
-                    lifeSpan: 2150
-                    lifeSpanVariation: 380
-                    size: Math.round(17 * win.unit * win.grow)
-                    sizeVariation: Math.round(3 * win.unit)
-                    endSize: Math.round(4 * win.unit)
-                    velocity: AngleDirection {
-                        angle: 0
-                        angleVariation: 360
-                        magnitude: Math.round(310 * win.unit)
-                        magnitudeVariation: Math.round(36 * win.unit)
-                    }
-                    acceleration: PointDirection { y: Math.round(112 * win.unit) }
+                ShaderEffect {
+                    visible: shell.age > -1.28 && shell.age < 0.34
+                    anchors.fill: parent
+                    property real age: shell.age
+                    property real slant: shell.slant
+                    property point origin: Qt.point(shell.centreX,shell.centreY)
+                    mesh: GridMesh { resolution: Qt.size(1,383) }
+                    vertexShader: win.lift
+                    fragmentShader: win.starlight
+                    opacity: shell.gain
                 }
 
-                // 1B: Volumetric 3D peony/chrysanthemum emitter (fills sphere interior to rim)
-                Emitter {
-                    id: peonyShell
-                    system: sys
-                    group: "head" + index
-                    enabled: false
-                    emitRate: 0
-                    maximumEmitted: 64
-                    x: -500; y: -500
-                    lifeSpan: 2300
-                    lifeSpanVariation: 520
-                    size: Math.round(16 * win.unit * win.grow)
-                    sizeVariation: Math.round(3.5 * win.unit)
-                    endSize: Math.round(3.5 * win.unit)
-                    velocity: AngleDirection {
-                        angle: 0
-                        angleVariation: 360
-                        magnitude: Math.round(255 * win.unit)
-                        magnitudeVariation: Math.round(135 * win.unit)
-                    }
-                    acceleration: PointDirection { y: Math.round(118 * win.unit) }
+                ShaderEffect {
+                    visible: shell.age >= 0 && shell.age < 2
+                    mesh: GridMesh { resolution: Qt.size(32,32) }
+                    vertexShader: win.smoke
+                    property real seed: shell.shot
+                    property real age: shell.age
+                    property color hue: shell.hue
+                    width: shell.scalePx*1.64
+                    height: width
+                    x: shell.centreX - width/2
+                    y: shell.centreY - height/2
+                    opacity: shell.gain
+                    fragmentShader: "
+                        varying mediump vec3 cloud;
+                        uniform highp float age;
+                        uniform lowp vec4 hue;
+                        uniform lowp float qt_Opacity;
+                        void main() {
+                            mediump vec2 q = cloud.xy;
+                            mediump float d = dot(q,q);
+                            mediump float fire = max(0.0,1.0-age*3.8);
+                            mediump float haze = (1.0-0.5*age)*cloud.z/(1.0+4.0*d);
+                            mediump float glow = fire*fire/(1.0+110.0*d) + 0.32*haze;
+                            gl_FragColor = qt_Opacity * glow * vec4(mix(hue.rgb,vec3(1.0),fire),0.4);
+                        }
+                    "
                 }
 
-                // 2: Contrasting inner pistil flower core emitter
-                Emitter {
-                    id: pistilShell
-                    system: sys
-                    group: "head" + index
-                    enabled: false
-                    emitRate: 0
-                    maximumEmitted: 64
-                    x: -500; y: -500
-                    lifeSpan: 1750
-                    lifeSpanVariation: 360
-                    size: Math.round(14 * win.unit * win.grow)
-                    sizeVariation: Math.round(2.5 * win.unit)
-                    endSize: Math.round(3.0 * win.unit)
-                    velocity: AngleDirection {
-                        angle: 0
-                        angleVariation: 360
-                        magnitude: Math.round(160 * win.unit)
-                        magnitudeVariation: Math.round(45 * win.unit)
+                Repeater {
+                    model: 2
+                    delegate: ShaderEffect {
+                        anchors.fill: parent
+                        visible: age >= 0 && age < (kind === 2 ? 4.2 : 3)
+                        opacity: shell.gain
+                        property real age: shell.age
+                        property real kind: shell.kind
+                        property real radius: shell.scalePx
+                        property real seed: win.noise(shell.shot+6)*31
+                        property point origin: Qt.point(shell.centreX,shell.centreY)
+                        property color outer: shell.hue
+                        property color inner: win.colours[(shell.colourIndex+3)%8]
+                        mesh: GridMesh { resolution: Qt.size(1,index === 0 ? 2303 : 1727) }
+                        vertexShader: index === 0 ? win.flight : win.embers
+                        fragmentShader: win.starlight
                     }
-                    acceleration: PointDirection { y: Math.round(92 * win.unit) }
-                }
-
-                Component.onCompleted: {
-                    win.ringEmitters.push(ringShell);
-                    win.peonyEmitters.push(peonyShell);
-                    win.pistilEmitters.push(pistilShell);
                 }
             }
         }
-
-        // 2 concurrent launch slots (Slot 0 uses channels 0..1, Slot 1 uses channels 2..3)
-        Repeater {
-            model: 2
-
-            Item {
-                id: slotItem
-                property int pCh: index * 2
-                property int sCh: index * 2 + 1
-                property real targetX: 960
-                property real targetY: 360
-                property int primaryColorIdx: 0
-                property int secondaryColorIdx: 1
-                property int burstStyle: 0
-
-                function schedule(tx, ty, pColorIdx, sColorIdx, style) {
-                    targetX = tx;
-                    targetY = ty;
-                    primaryColorIdx = pColorIdx;
-                    secondaryColorIdx = sColorIdx;
-                    burstStyle = style;
-                    burstTimer.restart();
-                }
-
-                Timer {
-                    id: burstTimer
-                    interval: 750
-                    running: false
-                    repeat: false
-                    onTriggered: {
-                        win.chPainters[slotItem.pCh].color = win.shellColors[slotItem.primaryColorIdx];
-                        win.chPainters[slotItem.sCh].color = win.shellColors[slotItem.secondaryColorIdx];
-                        win.chTrails[slotItem.pCh].enabled = true;
-                        win.chTrails[slotItem.sCh].enabled = true;
-                        win.triggerBurst(slotItem.targetX, slotItem.targetY, slotItem.pCh, slotItem.sCh, slotItem.burstStyle);
-                        crackleTimer.restart();
-                        trailOffTimer.restart();
-                    }
-                }
-
-                Timer {
-                    id: crackleTimer
-                    interval: 240
-                    running: false
-                    repeat: false
-                    onTriggered: win.triggerCrackle(slotItem.targetX, slotItem.targetY, slotItem.pCh, slotItem.burstStyle)
-                }
-
-                Timer {
-                    id: trailOffTimer
-                    interval: 2350
-                    running: false
-                    repeat: false
-                    onTriggered: {
-                        win.chTrails[slotItem.pCh].enabled = false;
-                        win.chTrails[slotItem.sCh].enabled = false;
-                    }
-                }
-
-                Component.onCompleted: win.launchSlots.push(slotItem)
-            }
-        }
-    }
-
-    // -------------------------------------------------------------------------
-    // Modular Burst Style Helpers (Low Cyclomatic Complexity)
-    // -------------------------------------------------------------------------
-    function burstPeonyPistil(x, y, pCh, sCh) {
-        // Style 0: Classic Peony + Contrasting Inner Pistil + Gold Core
-        ringEmitters[pCh].burst(30, x, y);
-        peonyEmitters[pCh].burst(32, x, y);
-        pistilEmitters[sCh].burst(26, x, y);
-        willowEmitter.burst(14, x, y);
-    }
-
-    function burstChrysanthemumWillow(x, y, pCh, sCh) {
-        // Style 1: Chrysanthemum / Weeping Willow Gold Crown
-        peonyEmitters[pCh].burst(40, x, y);
-        willowEmitter.burst(32, x, y);
-        pistilEmitters[sCh].burst(24, x, y);
-    }
-
-    function burstDoubleRingDiadem(x, y, pCh, sCh) {
-        // Style 2: Double-Ring Diadem (concentric outer & mid colour rings)
-        ringEmitters[pCh].burst(36, x, y);
-        ringEmitters[sCh].burst(26, x, y);
-        pistilEmitters[sCh].burst(24, x, y);
-        crackleEmitter.burst(14, x, y);
-    }
-
-    function burstCrossetteBlossom(x, y, pCh, sCh) {
-        // Style 3: Crossette Multi-Blossom (central flower + 4 sub-clusters)
-        ringEmitters[pCh].burst(32, x, y);
-        pistilEmitters[sCh].burst(20, x, y);
-        var off = Math.round(52 * win.unit);
-        var pPistil = pistilEmitters[pCh];
-        var sPistil = pistilEmitters[sCh];
-        pPistil.burst(10, x - off, y - off);
-        pPistil.burst(10, x + off, y - off);
-        sPistil.burst(10, x - off, y + off);
-        sPistil.burst(10, x + off, y + off);
-    }
-
-    function burstTwinBrocade(x, y, pCh, sCh) {
-        // Style 4: Twin-Hue Brocade Canopy
-        peonyEmitters[pCh].burst(34, x, y);
-        peonyEmitters[sCh].burst(30, x, y);
-        willowEmitter.burst(22, x, y);
-    }
-
-    function triggerBurst(x, y, pCh, sCh, style) {
-        if (ringEmitters.length < 4) return;
-        flashEmitter.burst(2, x, y);
-        crackleEmitter.burst(12, x, y);
-
-        var recipes = [
-            burstPeonyPistil,
-            burstChrysanthemumWillow,
-            burstDoubleRingDiadem,
-            burstCrossetteBlossom,
-            burstTwinBrocade
-        ];
-        recipes[style % recipes.length](x, y, pCh, sCh);
-    }
-
-    function triggerCrackle(x, y, pCh, style) {
-        if (pistilEmitters.length < 4) return;
-        crackleEmitter.burst(style === 1 ? 22 : 14, x, y);
-        pistilEmitters[pCh].burst(10, x, y);
-    }
-
-    // -------------------------------------------------------------------------
-    // Salvo Selection & Rocket Launch Helpers
-    // -------------------------------------------------------------------------
-    function pickSecondaryColor(pIdx) {
-        var n = shellColors.length;
-        if (Math.random() < 0.70) return pistilPair[pIdx];
-        return (pIdx + 1 + Math.floor(Math.random() * (n - 1))) % n;
-    }
-
-    function launchRocketTo(tx, ty) {
-        var leanRight = (Math.random() < 0.5);
-        var startY = ty + Math.round(495 * win.unit);
-        var offset = Math.round(32 * win.unit);
-        var startX = tx + (leanRight ? -offset : offset);
-        var emitter = leanRight ? rocketEmitterR : rocketEmitterL;
-        emitter.burst(1, startX, startY);
-    }
-
-    function launchSlot(slotIdx, regionMinX, regionMaxX) {
-        if (launchSlots.length <= slotIdx) return;
-
-        var pIdx = Math.floor(Math.random() * shellColors.length);
-        var sIdx = pickSecondaryColor(pIdx);
-        var style = Math.floor(Math.random() * 5);
-        var tx = regionMinX + Math.random() * (regionMaxX - regionMinX);
-        var ty = win.height * 0.20 + Math.random() * (win.height * 0.36);
-
-        launchRocketTo(tx, ty);
-        launchSlots[slotIdx].schedule(tx, ty, pIdx, sIdx, style);
-    }
-
-    function fireSalvo() {
-        launchStep = (launchStep + 1) % 4;
-        var mx = win.width * 0.18;
-
-        if (launchStep % 2 === 1) {
-            launchSlot(0, mx, win.width * 0.46);
-            duetDelayTimer.restart();
-            return;
-        }
-        var soloSlot = (launchStep === 0) ? 0 : 1;
-        launchSlot(soloSlot, mx, win.width - mx);
-    }
-
-    Timer {
-        id: duetDelayTimer
-        interval: 340
-        running: false
-        repeat: false
-        onTriggered: win.launchSlot(1, win.width * 0.54, win.width * 0.82)
-    }
-
-    Timer {
-        interval: 2350
-        running: true
-        repeat: true
-        onTriggered: win.fireSalvo()
-    }
-
-    function initColorChannels() {
-        for (var i = 0; i < 4; i++) {
-            chPainters.push(channelParticleComp.createObject(win, { chIdx: i }));
-            chTrails.push(channelTrailComp.createObject(win, { chIdx: i }));
-        }
-    }
-
-    Component.onCompleted: {
-        initColorChannels();
-        fireSalvo();
     }
 }

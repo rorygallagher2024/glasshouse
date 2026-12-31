@@ -11,10 +11,11 @@ webOS-Packager-Version). This script lays out the app directory and writes
 the manifest from what the packager produced.
 
 The server files are exactly deploy.sh's FILES, read from deploy.sh so there is
-one list, plus bin/homerelay, compiled here from native/homerelay (it needs
-`pip install ziglang==0.14.1`). Nothing else from server/ goes in - in particular no config.json,
+one list, plus the static helpers not among them, compiled from native/ by tvbuild (with
+`pip install ziglang==0.14.1`). The webOS 11 key filter is committed in `server/bin/` and checked against its source. Nothing else from server/ goes in - in particular no config.json,
 which can hold a broker password.
 
+    npm ci                          # Terser for the staged server modules
     scripts/build-ipk.py            -> dist/<id>_<version>_all.ipk
                                        dist/<id>.manifest.json
 
@@ -22,12 +23,14 @@ ares-package is found on PATH, or named by $ARES_PACKAGE.
 """
 
 import hashlib
+import io
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SERVER = os.path.join(ROOT, 'server')
@@ -41,7 +44,7 @@ REPO = 'https://github.com/rorygallagher2024/glasshouse'
 ICON_URI = ('https://raw.githubusercontent.com/rorygallagher2024/glasshouse/'
             'main/server/assets/dashboard-app/assets/icon130.png')
 
-EXECUTABLE = re.compile(r'(\.sh$|/tvwebctl$|^tvwebctl$)')
+EXECUTABLE = re.compile(r'(\.sh$|/tvwebctl$|^tvwebctl$|^bin/)')
 NATIVE = os.path.join(ROOT, 'native')
 
 
@@ -160,11 +163,60 @@ def stage(app, ver):
             data = compact_i18n(data)
         put(os.path.join(app, 'payload', 'server', rel), data,
             0o755 if EXECUTABLE.search(rel) else 0o644)
-    # The Magic Remote's Home relay for webOS 2 and 3 (server/lib/homerelay.js).
-    sys.path.insert(0, os.path.join(NATIVE, 'homerelay'))
-    import build as homerelay
-    homerelay.build(os.path.join(app, 'payload', 'server', 'bin', 'homerelay'))
-    return len(payload) + 1
+    # Compact tvweb.js (keeping TVWEB_VERSION on line 1) and lib/*.js; i18n was compacted above.
+    server_dir = os.path.join(app, 'payload', 'server')
+    lib = os.path.join(server_dir, 'lib')
+    subprocess.run(['node', os.path.join(ROOT, 'scripts', 'compact-server.js'), '--no-i18n', server_dir], check=True)
+    subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'check-es5.py'),
+                    os.path.join(server_dir, 'tvweb.js')] +
+                   [os.path.join(lib, f) for f in sorted(os.listdir(lib)) if f.endswith('.js')], check=True)
+    sys.path.insert(0, NATIVE)
+    import tvbuild
+    # homerelay and the key filter are committed in server/bin and in FILES.
+    built = [name for name in tvbuild.SOURCES if 'bin/' + name not in payload]
+    for name in built:
+        tvbuild.build(name, os.path.join(app, 'payload', 'server', 'bin', name))
+    return len(payload) + len(built)
+
+
+def build_server_bundle(server_dir, ver):
+    """Write dist/glasshouse-server-<ver>.tar.gz and its sha256 manifest."""
+    bundle_name = 'glasshouse-server-%s.tar.gz' % ver
+    bundle_path = os.path.join(DIST, bundle_name)
+    prefix = 'glasshouse-%s/server' % ver
+    if os.path.exists(bundle_path):
+        os.remove(bundle_path)
+    with tarfile.open(bundle_path, 'w:gz', format=tarfile.USTAR_FORMAT) as tf:
+        for dname in ('glasshouse-%s' % ver, prefix):
+            dinfo = tarfile.TarInfo(name=dname)
+            dinfo.type = tarfile.DIRTYPE
+            dinfo.mode = 0o755
+            dinfo.uid = 0
+            dinfo.gid = 0
+            dinfo.uname = ''
+            dinfo.gname = ''
+            tf.addfile(dinfo)
+        for root, dirs, files in os.walk(server_dir):
+            dirs.sort()
+            files.sort()
+            for name in files:
+                full = os.path.join(root, name)
+                rel = os.path.relpath(full, server_dir).replace(os.sep, '/')
+                data = read(full)
+                info = tarfile.TarInfo(name='%s/%s' % (prefix, rel))
+                info.size = len(data)
+                info.uid = 0
+                info.gid = 0
+                info.uname = ''
+                info.gname = ''
+                info.mode = 0o755 if EXECUTABLE.search(rel) else 0o644
+                tf.addfile(info, io.BytesIO(data))
+    sha = hashlib.sha256(read(bundle_path)).hexdigest()
+    man = {'version': ver, 'file': bundle_name, 'sha256': sha}
+    with open(os.path.join(DIST, 'glasshouse-server-%s.json' % ver), 'w') as f:
+        json.dump(man, f, indent=2)
+        f.write('\n')
+    return bundle_name, os.path.getsize(bundle_path) // 1024
 
 
 def main():
@@ -179,6 +231,7 @@ def main():
     count = stage(app, ver)
 
     os.makedirs(DIST, exist_ok=True)
+    bundle_name, bundle_kb = build_server_bundle(os.path.join(app, 'payload', 'server'), ver)
     ipk_name = '%s_%s_all.ipk' % (APP_ID, ver)
     ipk_path = os.path.join(DIST, ipk_name)
     if os.path.exists(ipk_path):
@@ -204,7 +257,7 @@ def main():
         json.dump(manifest, f, indent=2)
         f.write('\n')
 
-    print('%s  %d files, %d KB' % (ipk_name, count, len(ipk) // 1024))
+    print('%s  %d files, %d KB (%s: %d KB)' % (ipk_name, count, len(ipk) // 1024, bundle_name, bundle_kb))
 
 
 if __name__ == '__main__':

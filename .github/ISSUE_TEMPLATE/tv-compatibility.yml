@@ -1,0 +1,52 @@
+name: TV compatibility report
+description: Share what worked on a TV model or software version, even if everything worked.
+title: "TV compatibility report: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [Tested TVs](https://rorygallagher2024.github.io/glasshouse/tested-tvs/) first. A new model, software version or feature result helps other owners.
+        This report is public. Leave out serial numbers, IP and MAC addresses, passwords, tokens and raw logs.
+  - type: input
+    id: model
+    attributes:
+      label: Exact TV model
+      description: Look under Metrics → System info for the full model, including the suffix.
+      placeholder: OLED65B8SLC
+    validations:
+      required: true
+  - type: input
+    id: webos
+    attributes:
+      label: webOS version
+      description: Use the version the TV reports, including the minor version if available.
+      placeholder: "4.4.3"
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: TV firmware version
+      placeholder: "05.50.70"
+  - type: input
+    id: glasshouse
+    attributes:
+      label: Glasshouse version
+      description: Check the Server tab. For a development build, include the commit if known.
+  - type: input
+    id: root-method
+    attributes:
+      label: Rooting method, if known
+  - type: textarea
+    id: results
+    attributes:
+      label: What did you try and what worked?
+      description: Only include features you actually tried. A successful installation counts too.
+      placeholder: The TV app opened, the dashboard loaded on my phone and I could change the volume.
+    validations:
+      required: true
+  - type: textarea
+    id: problems
+    attributes:
+      label: Anything that didn't work?
+      description: Mention any workarounds or link to an existing issue.

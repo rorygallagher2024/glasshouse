@@ -111,6 +111,30 @@ function byId(list, id) { return list.filter(function (m) { return m.id === id; 
   console.log('  ✓ a built-in that asks for stats gets the address with the token');
 })();
 
+// 3b. With the Now playing card on, it is the last child of the staged saver, with its component beside it
+(function testNowPlayingCard() {
+  screensavers.init({
+    luna: env.mockLuna,
+    config: { port: 8123, allowControl: true, token: 'abc' },
+    saverRoots: [{ dir: BUILTIN, builtin: true }],
+    nowPlaying: { active: function () { return true; } }
+  });
+  env.files[path.join(APP, '.tvweb-screensaver')] = 'vitals';
+  screensavers.restageScreensaver();
+  var main = env.files[path.join(STAGE, 'qml', 'main.qml')];
+  assert.ok(/GlasshouseNowPlaying \{ anchors\.fill: parent; z: 1000001; feed: "http:\/\/127\.0\.0\.1:8123\/api\/nowplaying" \}\n\}\s*$/.test(main), 'the card last, with its address');
+  assert.ok(/Item \{/.test(env.files[path.join(STAGE, 'qml', 'GlasshouseNowPlaying.qml')] || ''), 'its component staged beside it');
+  screensavers.init({
+    luna: env.mockLuna,
+    config: { port: 8123, allowControl: true, token: 'abc' },
+    saverRoots: [{ dir: BUILTIN, builtin: true }],
+    nowPlaying: { active: function () { return false; } }
+  });
+  screensavers.restageScreensaver();
+  assert.strictEqual(env.files[path.join(STAGE, 'qml', 'main.qml')].indexOf('GlasshouseNowPlaying'), -1, 'off: not in it');
+  console.log('  ✓ the Now playing card goes into the staged screen saver only while it is on');
+})();
+
 // 6b. A community saver asking for audio gets the levels address without the dashboard token
 (function testAudio() {
   screensavers.init({
@@ -369,6 +393,9 @@ function byId(list, id) { return list.filter(function (m) { return m.id === id; 
 (function testLocalXhrCautions() {
   var qmlcheck = require('../server/lib/qmlcheck');
   assert.deepEqual(qmlcheck.reaches(
+    'import QtQuick 2.0\nItem { property string u: "__TVWEB_CHOICE_URL__"; function f() { var x = new XMLHttpRequest(); x.open("GET", u); } }'
+  ), [], 'a saver asking for its own settings stays on the TV');
+  assert.deepEqual(qmlcheck.reaches(
     'import QtQuick 2.4\nItem {\n  id: win\n  property string levelsUrl: "__TVWEB_AUDIO__"\n  function poll() {\n    var x = new XMLHttpRequest();\n    if (x.readyState !== XMLHttpRequest.DONE) return;\n    x.open("GET", win.levelsUrl);\n    x.send();\n  }\n}\n'
   ), [], 'XMLHttpRequest to a declared __TVWEB_AUDIO__ property is local');
 
@@ -396,6 +423,107 @@ function byId(list, id) { return list.filter(function (m) { return m.id === id; 
     'import QtQuick 2.4\nimport QtWebSockets 1.0\nItem {\n  property string levelsUrl: "__TVWEB_AUDIO__"\n  function poll() { var x = new XMLHttpRequest(); x.open("GET", levelsUrl); }\n}\n'
   ), ['It reaches the network.'], 'network import still flags network alongside local XHR');
   console.log('  \u2713 local-only XHR skips the network note, while other XHR, reassignments and imports keep it');
+})();
+
+// 15. reachesFiles scans files individually without concatenating large data assets,
+// while still tracking cross-file local XHR properties and reassignments
+(function testReachesFilesAndCaching() {
+  var qmlcheck = require('../server/lib/qmlcheck');
+  var fs = require('fs');
+  var dataFile = 'var ART = "' + new Array(4096).join('A') + '";';
+  assert.deepEqual(qmlcheck.reachesFiles([
+    'import QtQuick 2.4\nItem { property string levelsUrl: "__TVWEB_AUDIO__" }\n',
+    'function poll() { var x = new XMLHttpRequest(); x.open("GET", levelsUrl); }\n',
+    dataFile
+  ]), [], 'cross-file local XHR property with a large data file stays silent');
+
+  assert.deepEqual(qmlcheck.reachesFiles([
+    'import QtQuick 2.4\nItem { property string levelsUrl: "__TVWEB_AUDIO__" }\n',
+    'function poll() { var x = new XMLHttpRequest(); x.open("GET", levelsUrl); }\n',
+    'function tamper() { levelsUrl = other; }\n'
+  ]), ['It reaches the network.'], 'cross-file reassignment of local XHR property still flags network');
+
+  assert.deepEqual(qmlcheck.reachesFiles([
+    'import QtQuick 2.4\nItem { Text { text: "20\\u00b0" } }\n',
+    'import QtMultimedia 5.0\nAudio {}\n',
+    'function run() { fetch("/api/x"); }\n'
+  ]), ['It reaches the network.', 'It can play sound.'], 'cautions across separate files combine cleanly');
+
+  // Repeated catalog() calls reuse cached folder cautions without re-reading
+  // non-builtin JS assets or re-running reachesFiles().
+  env.restore();
+  var tmpRoot = path.join(__dirname, '.tmp-saver-cache-' + process.pid);
+  var dir = path.join(tmpRoot, 'bigart');
+  var artPath = path.join(dir, 'preview-art.js');
+  var reads = 0, reachesCalls = 0;
+  var origRead = null;
+  var origReachesFiles = qmlcheck.reachesFiles;
+  fs.mkdirSync(tmpRoot);
+  fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(dir, 'saver.json'), JSON.stringify({
+    manifest: 1, version: '1.0.0', name: 'Big Art', description: 'Art.', author: 'Test', license: 'MIT', uses: []
+  }));
+  fs.writeFileSync(path.join(dir, 'main.qml'), 'import QtQuick 2.0\nItem { Text { text: "20\\u00b0" } }\n');
+  fs.writeFileSync(artPath, dataFile);
+  env.install();
+  screensavers.init({
+    luna: env.mockLuna,
+    config: { port: 8080, allowControl: true },
+    saverRoots: [{ dir: BUILTIN, builtin: true }, { dir: tmpRoot, builtin: false }]
+  });
+  screensavers.invalidateCatalog();
+  origRead = fs.readFileSync;
+  fs.readFileSync = function (p) {
+    if (p === artPath) reads++;
+    return origRead.apply(fs, arguments);
+  };
+  qmlcheck.reachesFiles = function () {
+    reachesCalls++;
+    return origReachesFiles.apply(qmlcheck, arguments);
+  };
+  try {
+    var first = byId(screensavers.catalog(), 'user-bigart');
+    assert.ok(first && !first.problem, 'saver loaded cleanly: ' + (first && first.problem));
+    assert.deepEqual(first.cautions, [], 'pure data preview-art.js triggers no cautions');
+    assert.strictEqual(reads, 1, 'first scan reads preview-art.js once');
+    assert.strictEqual(reachesCalls, 1, 'first scan evaluates folder cautions once');
+
+    screensavers.catalog();
+    screensavers.catalog();
+    assert.strictEqual(reads, 1, 'repeat catalog() scans do not re-read unchanged preview-art.js');
+    assert.strictEqual(reachesCalls, 1, 'repeat catalog() scans reuse cached folder cautions');
+
+    // Modifying the file invalidates the folder caution cache and picks up the new caution.
+    env.restore();
+    fs.writeFileSync(artPath, 'fetch("https://example.com/data");');
+    env.install();
+    origRead = fs.readFileSync;
+    fs.readFileSync = function (p) {
+      if (p === artPath) reads++;
+      return origRead.apply(fs, arguments);
+    };
+    var updated = byId(screensavers.catalog(), 'user-bigart');
+    assert.strictEqual(reads, 2, 'modified file is read again');
+    assert.strictEqual(reachesCalls, 2, 'modified folder recomputes cautions');
+    assert.deepEqual(updated.cautions, ['It reaches the network.'], 'updated caution is reflected');
+  } finally {
+    if (origRead) fs.readFileSync = origRead;
+    qmlcheck.reachesFiles = origReachesFiles;
+    env.restore();
+    try { fs.unlinkSync(artPath); } catch (e) {}
+    try { fs.unlinkSync(path.join(dir, 'main.qml')); } catch (e) {}
+    try { fs.unlinkSync(path.join(dir, 'saver.json')); } catch (e) {}
+    try { fs.rmdirSync(dir); } catch (e) {}
+    try { fs.rmdirSync(tmpRoot); } catch (e) {}
+    env.install();
+    screensavers.init({
+      luna: env.mockLuna,
+      config: { port: 8080, allowControl: true },
+      saverRoots: [{ dir: BUILTIN, builtin: true }, { dir: USER, builtin: false }]
+    });
+    screensavers.invalidateCatalog();
+  }
+  console.log('  \u2713 folder cautions are cached without retaining source text and invalidate when files change');
 })();
 
 env.restore();

@@ -26,7 +26,7 @@ problems = []
 
 DECL = r"type:\s*'(\w+)',\s*\n?\s*id:\s*'(\w+)'(?!\s*\+)"
 # | `sensor` | `sensor.lg_tv_soc_temperature` | SoC Temperature | ... |
-ROW = re.compile(r'^\|\s*`(\w+)`\s*\|\s*`(\w+)\.lg_tv_(\w+)`', re.M)
+ROW = re.compile(r'^ *\|\s*`(\w+)`\s*\|\s*`(\w+)\.lg_tv_(\w+)`', re.M)
 
 
 def published():
@@ -96,7 +96,7 @@ def check_deploy():
         return set()
     listed = set(m.group(1).replace('\\\n', ' ').split())
     on_disk = set()
-    scan_dirs = [root / 'server' / 'assets', root / 'server' / 'lib', root / 'server' / 'screensavers']
+    scan_dirs = [root / 'server' / 'assets', root / 'server' / 'lib', root / 'server' / 'screensavers', root / 'server' / 'bin']
     for d in scan_dirs:
         if d.exists():
             for f in d.rglob('*'):
@@ -104,7 +104,7 @@ def check_deploy():
                     on_disk.add(str(f.relative_to(root / 'server')))
     for missing in sorted(on_disk - listed):
         problems.append('server/deploy.sh: %s is not in FILES, so it is never installed' % missing)
-    for gone in sorted(f for f in listed - on_disk if f.startswith(('assets/', 'lib/', 'screensavers/'))):
+    for gone in sorted(f for f in listed - on_disk if f.startswith(('assets/', 'lib/', 'screensavers/', 'bin/'))):
         problems.append('server/deploy.sh: FILES lists %s, which does not exist' % gone)
     return on_disk
 

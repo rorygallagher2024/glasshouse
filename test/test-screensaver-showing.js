@@ -25,7 +25,14 @@ child.execFile = function (file, args, opts, cb) {
   }
   process.nextTick(function () { cb(null, '', ''); });
 };
-global.setTimeout = function (fn) { process.nextTick(fn); return 0; };
+// Timers run at once, apart from the switch's own start while held is a list.
+var held = null;
+global.setTimeout = function (fn, ms) {
+  if (held && ms === 3000) { held.push(fn); return fn; }
+  process.nextTick(fn);
+  return 0;
+};
+global.clearTimeout = function (fn) { if (held && held.indexOf(fn) !== -1) held.splice(held.indexOf(fn), 1); };
 
 // tvpower: a state, and what Back does to it. sam: the type it read last.
 var tvState = 'Screen Saver';
@@ -91,6 +98,55 @@ screensavers.init({
 
 function later(fn) { var n = 0; (function wait() { if (++n < 200) return process.nextTick(wait); fn(); })(); }
 
+// A start pressed around the one a switch makes by itself.
+function pressedMeanwhile() {
+  processing = undefined;
+  events = [];
+  held = [];
+  tvState = 'Screen Saver';
+  screensavers.setScreensaver('user-mine', 'dim', function (r) {
+    assert.strictEqual(r.ok, true, r.error);
+    later(function () {
+      assert.strictEqual(held.length, 1, 'the switch has its own start to come');
+      events = [];
+      // 5. Pressed first: that start stands, and the switch makes none.
+      screensavers.trigger(function (t) {
+        assert.strictEqual(t.ok, true, t.error);
+        assert.deepEqual(events, ['request (Active)']);
+        assert.strictEqual(held.length, 0, 'the switch no longer starts one');
+        console.log('  ✓ a start pressed before the switch shows its own takes its place');
+
+        // 6. Pressed once it shows: a start leaves it, a plain press closes it.
+        events = [];
+        screensavers.trigger(function (u) {
+          assert.strictEqual(u.ok, true, u.error);
+          assert.deepEqual(events, []);
+          screensavers.trigger(function (v) {
+            assert.strictEqual(v.ok, true, v.error);
+            assert.deepEqual(events, ['back']);
+            console.log('  ✓ a start leaves one that is showing alone, and a plain press closes it');
+
+            // 7. Two presses while the TV is starting one: one request, both answered.
+            events = [];
+            var answers = [];
+            function answered(a) {
+              answers.push(a.ok);
+              if (answers.length < 2) return;
+              assert.deepEqual(answers, [true, true]);
+              assert.deepEqual(events, ['request (Active)']);
+              console.log('  ✓ two presses while one is starting ask for it once');
+              console.log('ALL test-screensaver-showing.js assertions passed!\n');
+              env.restore();
+            }
+            screensavers.trigger(answered);
+            screensavers.trigger(answered, true);
+          });
+        }, true);
+      }, true);
+    });
+  });
+}
+
 process.nextTick(function () {
   // 1. LG's showing, one of ours picked: Back, then the reread with nothing
   // showing, then the new one asked for once the switch is done.
@@ -135,8 +191,7 @@ process.nextTick(function () {
               assert.ok(/stuck/.test(t.error), t.error);
               assert.strictEqual(events.length, 0, events.join(', '));
               console.log('  ✓ tvpower stuck at Screen Saver Ready is reported as stuck');
-              console.log('ALL test-screensaver-showing.js assertions passed!\n');
-              env.restore();
+              pressedMeanwhile();
             });
           });
         });

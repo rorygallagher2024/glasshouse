@@ -7,6 +7,20 @@ const REPO = 'https://github.com/rorygallagher2024/glasshouse';
 // 0.80.1+55e51e5.dirty; releases and the updater know only the part before it.
 const bareVersion = v => String(v || '').split('+')[0];
 
+aboutHouse(q('srv-about').querySelector('.srv-about-art'));
+
+// The Server tab's About, from any tab's footer.
+function openAbout() {
+  q('about-modal-body').innerHTML = q('srv-about').innerHTML;
+  aboutHouse(q('about-modal-body').querySelector('.srv-about-art'));
+  setModalOpen(q('about-modal'), q('about-modal-close'));
+}
+
+function closeAbout() {
+  setModalClose(q('about-modal'));
+  q('about-modal-body').innerHTML = '';
+}
+
 function setVersion(v) {
   const el = q('version');
   if (!v || el.dataset.v === v) return;   // static between restarts, so set it once
@@ -76,9 +90,9 @@ function renderUpdate(d) {
       cls: d.askOnTv ? 'good' : 'idle',
       label: d.askOnTv ? t('common.on', 'On') : t('common.off', 'Off'),
       on: d.askOnTv,
-      // It asks about what the daily check finds.
-      disabled: !d.writable || !d.autoCheck
+      disabled: !d.writable
     });
+    q('upd-asktv-row').hidden = !d.autoCheck;
   }
 
   // Answers from actions that predate the setting leave it as it was.
@@ -87,6 +101,18 @@ function renderUpdate(d) {
       cls: d.tvUpdatesBlocked ? 'good' : 'idle',
       label: d.tvUpdatesBlocked ? t('server.tvUpdates.blocked', 'Blocked') : t('server.tvUpdates.allowed', 'Allowed'),
       on: d.tvUpdatesBlocked,
+      disabled: !d.writable
+    });
+  }
+
+  // LG's updater itself: only beside blocked updates, and where the TV has it. An action's answer may leave it out.
+  const lgu = q('upd-lgupdater-row');
+  if (lgu && d.tvUpdaterStopped !== undefined) {
+    lgu.hidden = typeof d.tvUpdaterStopped !== 'boolean' || !(d.tvUpdatesBlocked || d.tvUpdaterStopped);
+    updateToggle('upd-lgupdater', {
+      cls: d.tvUpdaterStopped ? 'good' : 'idle',
+      label: d.tvUpdaterStopped ? t('common.on', 'On') : t('common.off', 'Off'),
+      on: !!d.tvUpdaterStopped,
       disabled: !d.writable
     });
   }
@@ -105,33 +131,19 @@ function renderUpdate(d) {
     }
   }
 
-  // null until the server's first attempt ends; absent from older servers.
-  const dt = q('srv-devtools');
-  if (dt && d.devtools !== undefined) {
-    const isOff = (d.devtools === 'off');
-    // A TV with no firewall cannot close the port: no switch, and a line saying why.
-    const noFirewall = (d.devtools === 'unsupported');
-    dt.hidden = noFirewall;
-    const note = q('srv-devtools-nofw');
-    if (note) note.hidden = !noFirewall;
-    const isOpen = (d.devtools === 'open' || d.devtools === 'allowed');
-    updateToggle('srv-devtools', {
-      cls: isOff ? 'idle' : isOpen ? (d.devtools === 'open' ? 'bad' : 'warn') : 'good',
-      label: isOff ? t('server.devtools.off', 'Not running')
-        : isOpen ? t('server.devtools.open', 'Open to the network')
-        : t('server.devtools.closed', 'Closed to the network'),
-      on: isOpen,
-      disabled: !d.writable || isOff
-    });
-  }
+  renderDebugger(d);
 
-  if (typeof d.allowTileHiding === 'boolean') {
-    updateToggle('exp-tilehiding', {
-      cls: d.allowTileHiding ? 'good' : 'idle',
-      label: d.allowTileHiding ? t('common.on', 'On') : t('common.off', 'Off'),
-      on: d.allowTileHiding,
-      disabled: !d.writable
-    });
+  const tileRow = q('exp-tilehiding-row');
+  if (tileRow && d.allowTileHiding !== undefined) {
+    tileRow.hidden = typeof d.allowTileHiding !== 'boolean';
+    if (!tileRow.hidden) {
+      updateToggle('exp-tilehiding', {
+        cls: d.allowTileHiding ? 'good' : 'idle',
+        label: d.allowTileHiding ? t('common.on', 'On') : t('common.off', 'Off'),
+        on: d.allowTileHiding,
+        disabled: !d.writable
+      });
+    }
   }
 
   if (typeof d.prometheusEnabled === 'boolean') {
@@ -153,7 +165,7 @@ function renderUpdate(d) {
       on: d.screenGlowAllowed,
       disabled: !d.writable
     });
-    glowAllowed(d.screenGlowAllowed && !none);
+    glowAllowed(d.screenGlowAllowed && !none, !none);
   }
   if (d.watchHistory) {
     updateToggle('srv-watch', {
@@ -203,6 +215,32 @@ function renderUpdate(d) {
     }
   }
 
+  const nkfRow = q('exp-nativekeyfilter-row');
+  if (nkfRow) {
+    nkfRow.hidden = typeof d.allowNativeKeyFilter !== 'boolean';
+    if (!nkfRow.hidden) {
+      updateToggle('exp-nativekeyfilter', {
+        cls: d.allowNativeKeyFilter ? 'good' : 'idle',
+        label: d.allowNativeKeyFilter ? t('common.on', 'On') : t('common.off', 'Off'),
+        on: d.allowNativeKeyFilter,
+        disabled: !d.writable
+      });
+    }
+  }
+
+  renderExpFast(d.screen120, d.writable);
+
+  const fullRow = q('exp-fullscreen-row');
+  if (fullRow) {
+    fullRow.hidden = typeof d.fastFullscreen !== 'boolean';
+    if (!fullRow.hidden) updateToggle('exp-fullscreen', {
+      cls: d.fastFullscreen ? 'good' : 'idle',
+      label: d.fastFullscreen ? t('common.on', 'On') : t('common.off', 'Off'),
+      on: d.fastFullscreen,
+      disabled: !d.writable || changingFullscreen
+    });
+  }
+
   const pbRow = q('exp-palmbus-row');
   if (pbRow) {
     const pb = d.palmbus;
@@ -241,7 +279,7 @@ function renderUpdate(d) {
     }
   }
 
-  const pointerRow = q('exp-pointer-row');
+  const pointerRow = q('srv-touchpad');
   if (pointerRow && d.pointer) {
     pointerRow.hidden = !d.pointer.supported;
     updateToggle('exp-pointer', {
@@ -260,7 +298,7 @@ function renderUpdate(d) {
     applyPointerSettings(Object.assign({ allowControl: !!d.writable }, d.pointer));
   }
 
-  msg.textContent = (d.state === 'error' || d.state === 'offline') ? (d.error || t('server.checkFailed', 'the check failed'))
+  msg.textContent = (d.state === 'error' || d.state === 'offline') ? sentence(d.error || t('server.checkFailed', 'the check failed'))
     : d.state === 'installed' ? t('server.installed', 'Installed. The server is restarting - this page reconnects on its own.')
     : updArrival;
 
@@ -303,11 +341,11 @@ function renderWhatsNew(d) {
   const tag = r => r.tag === 'new' ? `<span class="app-badge warn">${esc(t('server.notes.new', 'New'))}</span>`
     : r.tag === 'installed' ? `<span class="app-badge good">${esc(t('community.installed', 'Installed'))}</span>` : '';
   setNotesHtml(box, `<div class="upd-new-h">${esc(t('server.releaseNotes', 'Release notes'))}</div>` +
-    list.map(r => `<div class="upd-new-r${r.tag ? ' ' + r.tag : ''}">
-      <div class="upd-new-top"><span class="upd-new-v">v${esc(r.version)}</span>${tag(r)}</div>
+    list.map((r, i) => `<details class="upd-new-r${r.tag ? ' ' + r.tag : ''}"${i === 0 ? ' open' : ''}>
+      <summary class="upd-new-top"><span class="upd-new-v">v${esc(r.version)}</span>${tag(r)}</summary>
       <p>${esc(r.summary)}</p>
       ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(t('server.fullNotes', 'Full release notes'))}</a>` : ''}
-    </div>`).join('') +
+    </details>`).join('') +
     `<div class="upd-new-more">` + (more ? `<a href="${esc(REPO + '/releases')}" target="_blank" rel="noopener">${esc(more === 1
       ? t('server.whatsNew.moreOne', 'And 1 more release')
       : t('server.whatsNew.more', 'And {n} more releases', { n: more }))}</a>`
@@ -329,14 +367,15 @@ function renderServerHealth(dm) {
     row.hidden = true;
     return;
   }
-  row.hidden = false;
+  row.hidden = !dm.rss && dm.uptime == null;
   const bMem = q('server-badge-mem');
   const bUp = q('server-badge-uptime');
 
   if (bMem) {
     if (dm.rss) {
       const rssMb = Math.round(dm.rss / 1048576);
-      bMem.textContent = t('server.health.memory', '{n} MB of memory', { n: rssMb });
+      q('server-rss').textContent = rssMb + ' MB';
+      q('server-rss').setAttribute('aria-label', t('server.health.memory', '{n} MB of memory', { n: rssMb }));
       bMem.title = t('server.health.memTooltip', 'Memory (RSS)');
       bMem.hidden = false;
     } else {
@@ -351,7 +390,8 @@ function renderServerHealth(dm) {
       const upStr = dd ? t('metrics.uptime.days', '{d}d {h}h {m}m', { d: dd, h: hh, m: mm })
         : (hh ? t('metrics.uptime.hours', '{h}h {m}m', { h: hh, m: mm })
         : t('server.health.uptimeMins', '{m}m', { m: mm || 1 }));
-      bUp.textContent = t('server.health.running', 'Running for {time}', { time: upStr });
+      q('server-uptime').textContent = upStr;
+      q('server-uptime').setAttribute('aria-label', t('server.health.running', 'Running for {time}', { time: upStr }));
       bUp.title = t('server.health.uptimeTooltip', 'Process uptime');
       bUp.hidden = false;
     } else {
@@ -491,7 +531,7 @@ async function awaitRestart(version, doneLabel, param, confirmed, oldVersion, pr
  * Check now is the way to look again sooner.
  */
 async function checkOnOpen() {
-  const d = await fetchJson(api('/api/update'), {}, 5000);
+  const d = await fetchJson(api(serverSubView === 'advanced' ? '/api/update?debugger=1' : '/api/update'), {}, 5000);
   if (!d || !d.ok) return;
   renderUpdate(d);
   noteArrival(d);
@@ -560,6 +600,15 @@ async function toggleTvUpdates() {
   const b = q('upd-tvblock');
   b.disabled = true;
   const r = await sendCommand('blockTvUpdates', !b.dataset.on);
+  if (r && r.ok) renderUpdate(r); else loadUpdate();
+}
+
+async function toggleTvUpdater() {
+  const b = q('upd-lgupdater');
+  const stop = !b.dataset.on;
+  if (stop && !confirm(t('server.tvUpdater.confirm', "Stop LG's updater? LG's Software Update page and updates from USB won't work, and Settings → Sound → Bluetooth may show an empty device list on some TVs, until this is switched off again."))) return;
+  b.disabled = true;
+  const r = await sendCommand('stopTvUpdater', stop);
   if (r && r.ok) renderUpdate(r); else loadUpdate();
 }
 
@@ -847,6 +896,11 @@ function setServerSubView(view, keep) {
     b.classList.toggle('on', b.getAttribute('data-server-view') === serverSubView);
   });
   if (typeof syncSubtabs === 'function') syncSubtabs(q('server-subnav'));
+  if (serverSubView === 'advanced') {
+    if (keep !== false || pane?.getClientRects().length) checkDebugger();
+    if (typeof loadLocalCheck === 'function') loadLocalCheck();
+    if (typeof loadTvDns === 'function') loadTvDns();
+  }
   if (keep === false) return;
   try { localStorage.setItem('serverView', serverSubView); } catch (e) {}
 }
@@ -954,6 +1008,7 @@ async function restoreBackupData(b) {
     const apps = d.apps || {};
     if ((apps.toInstall || []).length) text += ' ' + t('server.backup.appsToInstall', '{count} apps from the backup can be installed from the Apps tab.', { count: apps.toInstall.length });
     if ((apps.manual || []).length) text += ' ' + t('server.backup.appsManual', 'Not in the Homebrew Channel catalog, to install by hand: {names}.', { names: apps.manual.map(a => a.title).join(', ') });
+    if (d.logsLeft) text += ' ' + t('server.backup.logsLeft', 'Log forwarding was left as it is here. It is set on the Tools tab.');
     if (d.restart) text += ' ' + t('server.backup.restarting', 'Glasshouse restarts to apply its own settings.');
     backupMessage(text);
   } catch (e) {
@@ -1020,6 +1075,53 @@ async function toggleExpScreensaver() {
   if (r && r.ok) renderUpdate(r); else loadUpdate();
 }
 
+async function toggleExpNativeKeyFilter() {
+  const b = q('exp-nativekeyfilter'), on = !b.dataset.on;
+  if (on && !confirm(t('server.experimental.nativeKeyFilter.confirm', 'Switch on the native remote key filter for webOS 11? It has been tried on one TV so far, and a problem here can affect most of the remote.'))) return;
+  b.disabled = true;
+  const r = await sendCommand('setNativeKeyFilterAllowed', on);
+  if (r && r.ok) renderUpdate(r); else loadUpdate();
+}
+
+// 120 frames a second (lib/fastscreen.js): only on a TV it was found possible on.
+function renderExpFast(fast, writable) {
+  const row = q('exp-fast-row'), note = q('exp-fast-note');
+  if (!row) return;
+  row.hidden = !(fast && fast.offered);
+  if (row.hidden) return;
+  updateToggle('exp-fast', {
+    cls: fast.on ? 'good' : 'idle',
+    label: fast.on ? t('common.on', 'On') : t('common.off', 'Off'),
+    on: fast.on,
+    disabled: !writable
+  });
+  note.textContent = fast.stopped ? t('server.experimental.fast.stopped', 'Left off, as the TV restarted soon after it was last switched on. Switch it on to try again.')
+    : fast.pending === 'failed' ? t('server.experimental.fast.failed', "The TV's software did not allow the change.")
+    : fast.pending === 'standby' ? t('server.experimental.fast.standby', 'To finish, put the TV in standby for two minutes. This is needed after each restart of the TV.')
+    : fast.pending === 'restart' ? t('server.experimental.fast.restart', 'Restart the TV to finish switching it off.')
+    : '';
+  note.hidden = !note.textContent;
+}
+
+async function toggleExpFast() {
+  const b = q('exp-fast'), on = !b.dataset.on;
+  if (on && !confirm(t('server.experimental.fast.confirm', 'Switch on 120 frames a second? It has been tried on few TVs so far. If anything goes wrong, restart the TV.'))) return;
+  b.disabled = true;
+  const r = await sendCommand('setScreen120Hz', on);
+  if (r && r.ok) renderUpdate(r); else loadUpdate();
+}
+
+let changingFullscreen = false;
+async function toggleFastFullscreen() {
+  const b = q('exp-fullscreen');
+  if (changingFullscreen) return;
+  changingFullscreen = true;
+  b.disabled = true;
+  const r = await sendCommand('setFastFullscreen', !b.dataset.on, b);
+  changingFullscreen = false;
+  if (r && r.ok) renderUpdate(r); else loadUpdate();
+}
+
 async function setExpPalmbus(value) {
   const b = q('exp-palmbus');
   b.disabled = true;
@@ -1047,11 +1149,100 @@ async function savePointerSettings() {
 q('exp-pointer-transport').addEventListener('change', savePointerSettings);
 q('exp-pointer-rate').addEventListener('change', savePointerSettings);
 
-async function toggleNetworkDebugger() {
+// The switch is the saved preference. A failed firewall change must never
+// reverse the next click or turn a retry into permission to open the port.
+let debuggerBusy = false, debuggerTimer, debuggerChecks = 0, debuggerRequest = 0;
+let debuggerSnapshot, debuggerStatus;
+async function checkDebugger() {
+  if (debuggerBusy) return;
+  const request = ++debuggerRequest;
+  const d = await fetchJson(api('/api/update?debugger=1'), {}, 5000);
+  if (request !== debuggerRequest || debuggerBusy) return;
+  if (d && d.ok) renderDebugger({ ...d, debuggerListeners: d.debuggerListeners || {} });
+  else if (debuggerStatus) renderDebugger({ ...debuggerStatus, debuggerListeners: {} });
+}
+function renderDebugger(d) {
+  const status = d.devtools, button = q('srv-devtools');
+  if (!button || status === undefined || debuggerBusy) return;
+  clearTimeout(debuggerTimer);
+  const allowed = d.allowNetworkDebugger === true;
+  const pending = status === null, off = status === 'off', unsupported = status === 'unsupported';
+  const rules = q('debug-rules'), note = q('debug-note'), retry = q('debug-retry');
+  if (!debuggerStatus || debuggerStatus.devtools !== status || debuggerStatus.allowNetworkDebugger !== allowed) {
+    debuggerSnapshot = null;
+  }
+  debuggerStatus = { devtools: status, writable: d.writable, allowNetworkDebugger: allowed };
+  if (d.debuggerListeners) debuggerSnapshot = d.debuggerListeners;
+  button.hidden = unsupported;
+  updateToggle(button, {
+    cls: allowed ? 'warn' : 'idle',
+    label: allowed ? t('common.on', 'On') : t('common.off', 'Off'),
+    on: allowed, disabled: !d.writable || off || pending || unsupported
+  });
+  button.setAttribute('aria-pressed', String(allowed));
+  const message = pending ? t('pv.connectivity.checking', 'Checking…')
+    : off ? t('server.devtools.off', 'Not running')
+    : status === 'allowed' ? t('server.devtools.allowed', 'Network access allowed') : '';
+  note.hidden = !message;
+  note.textContent = message;
+  rules.hidden = !!message;
+  if (!pending) debuggerChecks = 0;
+  // Only refresh a pending result while the owner is looking at Advanced.
+  if (pending && debuggerChecks < 4 && button.getClientRects().length) {
+    debuggerTimer = setTimeout(() => {
+      if (!document.hidden && button.getClientRects().length) checkDebugger();
+    }, 1000 * Math.pow(2, debuggerChecks++));
+  }
+  if (rules.hidden) {
+    retry.hidden = true;
+    return;
+  }
+  const both = status === 'closed', v4 = both || status === 'closed4', v6 = both || status === 'closed6';
+  const info = debuggerSnapshot || {};
+  const family4 = v4 ? 'blocked' : info.v4, family6 = v6 ? 'blocked' : info.v6;
+  const exposed = family4 === 'network' || family6 === 'network';
+  const safe = family => ['blocked', 'none', 'local'].includes(family);
+  const clear = safe(family4) && safe(family6);
+  const result = q('debug-result');
+  result.className = 'pill ' + (clear ? 'good' : 'warn');
+  result.textContent = both ? t('server.devtools.protected', 'Firewall protection confirmed')
+    : clear ? t('server.devtools.clear', 'No network exposure detected')
+    : exposed ? t('server.devtools.incomplete', 'Protection incomplete')
+    : v4 || v6 ? t('server.devtools.partial', 'Firewall protection partially confirmed')
+    : t('server.devtools.unknown', 'Firewall protection unconfirmed');
+  function showFamily(id, family) {
+    const el = q(id);
+    el.className = family === 'network' ? 'pill bad' : family === 'blocked' ? 'pill good' : '';
+    el.textContent = family === 'blocked' ? t('pv.adblock.state.blocked', 'Blocked')
+      : family === 'none' ? t('server.devtools.none', 'Not listening')
+      : family === 'local' ? t('server.devtools.local', 'Local only')
+      : family === 'network' ? t('server.devtools.exposed', 'Potentially exposed')
+      : t('server.devtools.unconfirmed', 'Unconfirmed');
+  }
+  showFamily('debug-v4', family4);
+  showFamily('debug-v6', family6);
+  const reasons = [];
+  if (info.missing && !both) reasons.push(t('server.devtools.missing', 'This TV lacks {family} firewall support.', { family: info.missing }));
+  if (exposed) reasons.push(t('server.devtools.risk', 'The debugger is listening and blocking is unconfirmed. Devices on the network may be able to connect without a password.'));
+  else if (clear && !both) reasons.push(t('server.devtools.quiet', 'The debugger is not currently listening for network connections over {family}.', { family: v4 ? 'IPv6' : v6 ? 'IPv4' : 'IPv4 / IPv6' }));
+  const explanation = q('debug-explain');
+  explanation.textContent = reasons.join(' ');
+  explanation.hidden = !reasons.length;
+  retry.hidden = !d.writable || clear || allowed || unsupported;
+  retry.disabled = retry.hidden;
+}
+
+async function toggleNetworkDebugger(retry) {
   const b = q('srv-devtools');
-  b.disabled = true;
-  const r = await sendCommand('setNetworkDebuggerAllowed', !b.dataset.on);
-  if (r && r.ok) renderUpdate(r); else loadUpdate();
+  if (debuggerBusy || b.disabled || (retry && q('debug-retry').hidden)) return;
+  ++debuggerRequest;
+  debuggerSnapshot = null;
+  debuggerBusy = b.disabled = q('debug-retry').disabled = true;
+  clearTimeout(debuggerTimer);
+  const r = await sendCommand('setNetworkDebuggerAllowed', retry ? 'retry' : !b.dataset.on);
+  debuggerBusy = false;
+  if (r && r.ok) renderUpdate(r);
+  await checkDebugger();
 }
 
 // ---- the app on the TV's home screen ----
@@ -1094,7 +1285,7 @@ async function toggleTvApp() {
   btn.textContent = adding ? t('server.tvApp.adding', 'Adding\u2026') : t('server.tvApp.removing', 'Removing\u2026');
   const r = await sendCommand(adding ? 'tvAppInstall' : 'tvAppRemove');
   tvAppBusy = false;
-  if (!r || !r.ok) q('upd-msg').textContent = (r && r.error) || t('server.tvApp.failed', 'Could not change it.');
+  if (!r || !r.ok) q('upd-msg').textContent = sentence((r && r.error) || t('server.tvApp.failed', 'Could not change it.'));
   loadTvApp();
 }
 
@@ -1111,5 +1302,5 @@ async function rollbackUpdate() {
   updBusy = false;
   updProg.show(false);
   await loadUpdate();
-  q('upd-msg').textContent = r.error || t('server.rollbackFailed', 'The rollback failed.');
+  q('upd-msg').textContent = sentence(r.error || t('server.rollbackFailed', 'The rollback failed.'));
 }

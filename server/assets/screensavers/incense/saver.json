@@ -16,7 +16,8 @@
     "sr": "Tamjan",
     "sv": "Rökelse",
     "tr": "Tütsü",
-    "vi": "Làn khói"
+    "vi": "Làn khói",
+    "nl": "Wierook"
   },
   "description": {
     "en": "Thin streams of colored smoke rising and curling on black.",
@@ -33,7 +34,8 @@
     "sr": "Tanki pramenovi obojenog dima koji se dižu i uvijaju na crnoj pozadini.",
     "sv": "Tunna strimmor av färgad rök som stiger och ringlar på svart.",
     "tr": "Siyah üzerinde yükselip kıvrılan ince renkli duman çizgileri.",
-    "vi": "Những làn khói màu mảnh mai bay lên và uốn lượn trên nền đen."
+    "vi": "Những làn khói màu mảnh mai bay lên và uốn lượn trên nền đen.",
+    "nl": "Dunne slierten gekleurde rook die omhoog kringelen op zwart."
   },
   "license": "MIT",
   "uses": [

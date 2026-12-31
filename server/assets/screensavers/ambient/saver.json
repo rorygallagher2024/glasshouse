@@ -19,7 +19,8 @@
     "sr": "Home Assistant: Ambijent",
     "sv": "Home Assistant: Omgivning",
     "tr": "Home Assistant: Ortam",
-    "vi": "Home Assistant: Không gian"
+    "vi": "Home Assistant: Không gian",
+    "nl": "Home Assistant: Sfeer"
   },
   "description": {
     "en": "Time, date and up to three live Home Assistant readings on black.",
@@ -39,7 +40,8 @@
     "sr": "Vreme, datum i do tri očitavanja uživo iz Home Assistant-a na crnoj pozadini.",
     "sv": "Tid, datum och upp till tre direktvärden från Home Assistant på svart.",
     "tr": "Siyah üzerinde saat, tarih ve en fazla üç canlı Home Assistant değeri.",
-    "vi": "Thời gian, ngày và tối đa ba chỉ số Home Assistant trực tiếp trên nền đen."
+    "vi": "Thời gian, ngày và tối đa ba chỉ số Home Assistant trực tiếp trên nền đen.",
+    "nl": "Tijd, datum en maximaal drie live-metingen van Home Assistant op zwart."
   },
   "license": "MIT",
   "uses": [
@@ -68,7 +70,8 @@
       "sr": "Očitavanja",
       "sv": "Mätvärden",
       "tr": "Değerler",
-      "vi": "Chỉ số"
+      "vi": "Chỉ số",
+      "nl": "Metingen"
     },
     "default": "labels",
     "options": [
@@ -92,7 +95,8 @@
           "sr": "Nazivi i vrednosti",
           "sv": "Namn och värden",
           "tr": "Adlar ve değerler",
-          "vi": "Tên và giá trị"
+          "vi": "Tên và giá trị",
+          "nl": "Namen en waarden"
         },
         "value": "true"
       },
@@ -116,7 +120,8 @@
           "sr": "Samo vrednosti",
           "sv": "Bara värden",
           "tr": "Yalnızca değerler",
-          "vi": "Chỉ giá trị"
+          "vi": "Chỉ giá trị",
+          "nl": "Alleen waarden"
         },
         "value": "false"
       }

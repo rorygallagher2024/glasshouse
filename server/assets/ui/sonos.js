@@ -9,6 +9,7 @@ function sonosRender() {
   q('audio-sonos-model').textContent = device?.model || 'Sonos';
   q('audio-sonos-status').textContent = sonosError;
   q('audio-sonos-connect').disabled = !ready;
+  soundbarConnectLabel('audio-sonos-connect', sonosData?.id);
   q('audio-sonos-forget').hidden = !(sonosData && sonosData.id);
   q('audio-sonos-forget').disabled = !ready;
   q('audio-sonos-readings').hidden = !device;
@@ -50,8 +51,12 @@ async function sonosRequest(action) {
     }
     const response = await fetch(api('/api/audio/sonos'), options);
     const result = await response.json();
+    if (soundSystemPreview?.make === 'sonos') soundSystemPreview.updated = Date.now();
     if (typeof result.writable === 'boolean') sonosData = result;
-    sonosError = result.ok ? '' : sonosErrorText(result.reason);
+    const error = result.ok ? '' : sonosErrorText(result.reason);
+    const atHost = action?.action === 'connect' && !['save', 'busy', 'disabled'].includes(result.reason);
+    sonosError = atHost ? '' : error;
+    if (action) soundbarFieldError('audio-sonos-host', atHost ? error : '');
     const input = q('audio-sonos-host');
     if (result.ok && (action?.action === 'forget' || action?.action === 'connect' || (!input.value && document.activeElement !== input))) {
       input.value = result.host || '';
@@ -76,9 +81,7 @@ function sonosToggle(mode) {
 
 function sonosViewChanged() {
   clearInterval(sonosTimer);
-  if (activeTab !== 'audio' || document.hidden || !q('audio-sonos')?.open) return;
-  sonosRequest();
+  if (!soundSystemShows('sonos')) return;
+  if (Date.now() - (soundSystemPreview?.updated || 0) >= 10000) sonosRequest();
   sonosTimer = setInterval(() => { if (sonosData?.id) sonosRequest(); }, 10000);
 }
-
-document.addEventListener('visibilitychange', sonosViewChanged);

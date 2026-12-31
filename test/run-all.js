@@ -152,7 +152,8 @@ function startRun(run) {
     finish(code !== null ? code : (sig ? 128 : 0));
   });
 
-  var suiteTimeoutMs = (run.suite.indexOf('boot') !== -1 ? Math.max(90, defaultTimeoutSecs) : defaultTimeoutSecs) * 1000;
+  // In CI on Node 0.12, test-iptv.js, which starts a worker for most of its steps, took over 60 s, and the server start-up 85 s.
+  var suiteTimeoutMs = (/boot|^test-iptv\.js$/.test(run.suite) ? Math.max(120, defaultTimeoutSecs) : defaultTimeoutSecs) * 1000;
   timer = setTimeout(function () {
     if (run.finished) return;
     run.out.stderr += '\nFAIL: ' + run.suite + (run.shard ? ' (shard ' + run.shard + ')' : '') +

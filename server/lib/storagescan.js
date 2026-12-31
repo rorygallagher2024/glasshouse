@@ -15,7 +15,7 @@
  * Strict ES5: runs on node 0.12.
  */
 
-var childProcess = require('child_process');
+var children = require('./children');
 var fs = require('fs');
 
 var MAX_AGE_MS = 10 * 60 * 1000;
@@ -25,7 +25,7 @@ var FOLD_SHARE = 1 / 4000;
 var FOLD_MIN_KB = 64;
 
 var deps = {
-  execFile: childProcess.execFile,
+  execFile: children.execFile,
   read: function (f) { try { return fs.readFileSync(f, 'utf8'); } catch (e) { return ''; } },
   listApps: null,
   now: function () { return Date.now(); }

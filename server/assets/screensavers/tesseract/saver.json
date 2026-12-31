@@ -16,7 +16,8 @@
     "sr": "Teserakt",
     "sv": "Tesserakt",
     "tr": "Tesseract",
-    "vi": "Siêu lập phương"
+    "vi": "Siêu lập phương",
+    "nl": "Tesseract"
   },
   "description": {
     "en": "A four-dimensional cube turning through the fourth dimension, in fine lines of light.",
@@ -33,7 +34,11 @@
     "sr": "Četvorodimenzionalna kocka koja se okreće kroz četvrtu dimenziju, iscrtana finim linijama svetlosti.",
     "sv": "En fyrdimensionell kub som roterar genom den fjärde dimensionen, i fina ljuslinjer.",
     "tr": "Dördüncü boyutta dönen dört boyutlu bir küp, ince ışık çizgileriyle.",
-    "vi": "Khối lập phương bốn chiều xoay trong không gian bốn chiều bằng những đường sáng mảnh."
+    "vi": "Khối lập phương bốn chiều xoay trong không gian bốn chiều bằng những đường sáng mảnh.",
+    "nl": "Een vierdimensionale kubus die door de vierde dimensie draait, getekend in fijne lichtlijnen."
+  },
+  "requires": {
+    "webos": 3
   },
   "license": "MIT",
   "uses": [

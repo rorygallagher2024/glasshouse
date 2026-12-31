@@ -35,7 +35,7 @@
         : p.error ? t('tv.iptv.pl.failed', 'Could not be read') : t('tv.iptv.pl.ok', 'Up to date');
       return { label: p.label, value: value, cls: p.loginRefused || p.error ? 'warn' : 'act', act: 'iptvRefresh', key: p.id,
         press: t('tv.iptv.pl.press', 'Press OK to read it again'), hint: about.join(' '),
-        warn: p.loginRefused ? t('tv.iptv.pl.loginWarn', 'The provider refused the login. Change it on the web dashboard’s IPTV tab.') : '' };
+        warn: p.loginRefused ? t('tv.iptv.pl.loginWarn', 'The provider refused the login. Change it on the web dashboard’s TV & Radio tab.') : '' };
     }
 
     // The programme listings, which fail apart from the channels: a provider can serve one without the other.
@@ -48,11 +48,22 @@
         warn: stale && p.guideError ? t('tv.iptv.listings.warn', 'The provider did not answer the last time they were asked for. Glasshouse keeps trying.') : '' };
     }
 
+    // **Off**, **On demand** and **Always**, in the order OK steps through them.
+    function pauseRow(timeshift) {
+      var mode = timeshift.mode;
+      var value = mode === 'demand' ? t('home.tv.pauseOnDemand', 'On demand')
+        : mode === 'always' ? t('home.tv.pauseAlways', 'Always') : t('common.off', 'Off');
+      return { label: t('tv.iptv.pause', 'Timeshift'), value: value, cls: mode === 'off' ? 'off' : 'on',
+        act: 'iptvPause', next: mode === 'off' ? 'demand' : mode === 'demand' ? 'always' : 'off',
+        press: t('tv.press.change', 'Press OK to change'),
+        hint: t('home.tv.pauseModeDesc', 'Only for pausing from a USB stick: channels whose M3U declares catch-up, or whose stream keeps its own past, pause without this setting. On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only.') };
+    }
+
     function rows(d) {
       if (!d || !d.playlists) return [];
       if (!d.playlists.length) {
         return [{ label: t('tv.home.tv.noPlaylist', 'No playlist'), value: '', plain: true, web: '/?tab=iptv',
-          hint: t('tv.home.tv.addOnWeb', 'A playlist is added on the browser dashboard’s IPTV tab, where its link or login can be typed.'),
+          hint: t('tv.home.tv.addOnWeb', 'A playlist is added on the browser dashboard’s TV & Radio tab, where its link or login can be typed.'),
           scan: t('tv.settings.address.scan', 'Scan to open it on your phone.') }];
       }
       var r = [], total = 0, lineup = finder.lineup(), mine = lineup ? lineup.channels : [];
@@ -60,7 +71,7 @@
       r.push(h.head(t('tv.iptv.head.watch', 'Watch')));
       r.push(d.lineup ? { label: t('tv.iptv.guide', 'TV guide'), value: t('tv.apps.launch', 'Open'), cls: 'act opens', act: 'iptvGuide',
         press: t('tv.iptv.guide.press', 'Press OK to open the guide'),
-        hint: t('tv.iptv.guide.hint', 'Your channels and what is on them. The remote’s Guide button can open it too: set that on the web dashboard’s IPTV tab.') }
+        hint: t('tv.iptv.guide.hint', 'Your channels and what is on them. The remote’s Guide button can open it too: set that on the web dashboard’s TV & Radio tab.') }
         : { label: t('tv.iptv.guide', 'TV guide'), value: t('tv.iptv.guide.empty', 'No channels yet'), cls: 'off', plain: true,
           hint: t('tv.iptv.guide.emptyHint', 'Add a channel with Find channels below, and the guide opens here.') });
       r.push(h.head(t('tv.iptv.head.channels', 'Channels')));
@@ -82,9 +93,12 @@
       });
       if (d.timeshift) {
         r.push(h.head(t('tv.iptv.head.settings', 'Settings')));
-        r.push({ label: t('tv.iptv.pause', 'Pause live channels'), value: d.timeshift.on ? t('common.on', 'On') : t('common.off', 'Off'), cls: d.timeshift.on ? 'on' : 'off',
-          act: 'iptvPause', on: !!d.timeshift.on, press: d.timeshift.on ? t('tv.press.switchOff', 'Press OK to switch off') : t('tv.press.switchOn', 'Press OK to switch on'),
-          hint: t('tv.iptv.pause.hint', 'Records the channel being watched to a USB stick, so Pause and Left and Right work on it. Needs a stick in the TV.') });
+        r.push(pauseRow(d.timeshift));
+        if (d.playlists.some(function (p) { return p.kind === 'xtream'; })) {
+          r.push({ label: t('home.tv.tsFirstTitle', 'Start Xtream channels as MPEG-TS'), value: d.tsFirst ? t('common.on', 'On') : t('common.off', 'Off'), cls: d.tsFirst ? 'on' : 'off',
+            act: 'iptvTsFirst', on: !!d.tsFirst, press: d.tsFirst ? t('tv.press.switchOff', 'Press OK to switch off') : t('tv.press.switchOn', 'Press OK to switch on'),
+            hint: t('home.tv.tsFirstDesc', 'Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it.') });
+        }
       }
       return r;
     }
@@ -106,7 +120,9 @@
           h.refetch();
         });
       } else if (r.act === 'iptvPause') {
-        h.postJson('/api/iptv/timeshift', { on: !r.on }, function (x) { if (!failed(x)) h.refetch(); });
+        h.postJson('/api/iptv/timeshift', { mode: r.next }, function (x) { if (!failed(x)) h.refetch(); });
+      } else if (r.act === 'iptvTsFirst') {
+        h.postJson('/api/iptv/tsfirst', { on: !r.on }, function (x) { if (!failed(x)) h.refetch(); });
       } else return false;
       return true;
     }

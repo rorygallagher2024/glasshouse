@@ -32,6 +32,7 @@ var entities = ha.buildEntities({
   universalMediaPlayer: true,
   huesyncSettings: hueFixture.settings,
   installedApps: [{ id: 'youtube.leanback.v4', title: 'YouTube' }],
+  pictureProfiles: [{ id: 'p1', called: 'Day' }, { id: 'p2', called: 'Night' }],
   pictureModes: [{ value: 'hdrGame', label: 'HDR Game' }, { value: 'hdrVivid', label: 'HDR Vivid' }],
   lgRows: lgRows
 });

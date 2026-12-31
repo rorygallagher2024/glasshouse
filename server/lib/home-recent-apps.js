@@ -126,7 +126,7 @@ function running(cb) {
   });
 }
 
-function closeListed(ids, cb) {
+function closeListed(ids, cb, stopOnly) {
   if (!ids.length) return list(cb);
   running(function (apps) {
     if (!apps) return closeRefused(cb);
@@ -153,6 +153,7 @@ function closeListed(ids, cb) {
   }
 
   function removeCards() {
+    if (stopOnly) return cb({ ok: true });
     list(function (r) {
       if (!r.ok) return cb(r);
       var left = r.apps.filter(function (a) { return ids.indexOf(a.id) !== -1; });
@@ -175,5 +176,7 @@ module.exports = {
   imagePath: imagePath,
   open: open,
   close: close,
+  running: running,
+  closeListed: closeListed,
   closeAll: closeAll
 };

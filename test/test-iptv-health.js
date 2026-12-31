@@ -1,6 +1,7 @@
 'use strict';
 var assert = require('assert');
 var fs = require('fs');
+var http = require('http');
 var os = require('os');
 var path = require('path');
 var parse = require('../server/lib/iptv-parse');
@@ -120,13 +121,37 @@ var responses = {
   'http://gone.test/old.m3u8': { status: 404, contentType: 'text/plain', url: 'http://gone.test/old.m3u8', body: 'Not Found' },
   'http://html.test/page': { status: 200, contentType: 'text/html', url: 'http://html.test/page', body: '<!DOCTYPE html><html></html>' },
   'http://drm.test/master.m3u8': { status: 200, contentType: 'application/vnd.apple.mpegurl', url: 'http://drm.test/master.m3u8', body: '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=500000\nvar.m3u8\n' },
-  'http://drm.test/var.m3u8': { status: 200, contentType: 'application/vnd.apple.mpegurl', url: 'http://drm.test/var.m3u8', body: '#EXTM3U\n#EXT-X-KEY:METHOD=SAMPLE-AES,URI="skd://abc",KEYFORMAT="com.apple.streamingkeydelivery"\n' }
+  'http://drm.test/var.m3u8': { status: 200, contentType: 'application/vnd.apple.mpegurl', url: 'http://drm.test/var.m3u8', body: '#EXTM3U\n#EXT-X-KEY:METHOD=SAMPLE-AES,URI="skd://abc",KEYFORMAT="com.apple.streamingkeydelivery"\n' },
+  'http://limit.test/ch.m3u8': { status: 429, contentType: 'text/plain', url: 'http://limit.test/ch.m3u8', body: 'Too Many Requests' },
+  'http://aes.test/master.m3u?mode=hls&token=abc': { status: 200, contentType: 'text/plain', url: 'http://aes.test/master.m3u?mode=hls&token=abc', body: '\uFEFF#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2500000\nchunklist.m3u8\n' },
+  'http://aes.test/chunklist.m3u8': { status: 403, contentType: 'text/plain', url: 'http://aes.test/chunklist.m3u8', body: 'Forbidden' },
+  'http://aes.test/chunklist.m3u8?mode=hls&token=abc': { status: 200, contentType: 'text/plain', url: 'http://aes.test/chunklist.m3u8?mode=hls&token=abc', body: '#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI="key.php?token=abc"\n#EXTINF:6,\nseg0.ts\n' },
+  // Cross-origin variant (different host, port, scheme) and cross-origin master redirect must not inherit query params.
+  'https://provider.test/master.m3u?token=SECRET': { status: 200, contentType: 'text/plain', url: 'https://provider.test/master.m3u?token=SECRET', body: '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2500000\nhttps://other.test/chunk.m3u8\n' },
+  'https://other.test/chunk.m3u8': { status: 403, contentType: 'text/plain', url: 'https://other.test/chunk.m3u8', body: 'Forbidden' },
+  'https://provider.test/port.m3u?token=SECRET': { status: 200, contentType: 'text/plain', url: 'https://provider.test/port.m3u?token=SECRET', body: '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2500000\nhttps://provider.test:8443/chunk.m3u8\n' },
+  'https://provider.test:8443/chunk.m3u8': { status: 403, contentType: 'text/plain', url: 'https://provider.test:8443/chunk.m3u8', body: 'Forbidden' },
+  'https://provider.test/scheme.m3u?token=SECRET': { status: 200, contentType: 'text/plain', url: 'https://provider.test/scheme.m3u?token=SECRET', body: '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2500000\nhttp://provider.test/chunk.m3u8\n' },
+  'http://provider.test/chunk.m3u8': { status: 403, contentType: 'text/plain', url: 'http://provider.test/chunk.m3u8', body: 'Forbidden' },
+  'https://provider.test/redir-master.m3u?token=SECRET': { status: 200, contentType: 'text/plain', url: 'https://cdn.other.test/master.m3u?token=SECRET', body: '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2500000\nchunk.m3u8\n' },
+  'https://cdn.other.test/chunk.m3u8': { status: 403, contentType: 'text/plain', url: 'https://cdn.other.test/chunk.m3u8', body: 'Forbidden' }
 };
 
+[500, 502, 503, 504, 410].forEach(function (code) {
+  var url = 'https://outage.test/' + code;
+  responses[url] = { status: code, url: url, contentType: 'text/html', body: '<html>Provider message</html>' };
+});
+responses['https://outage.test/master'] = {
+  status: 200, url: 'https://outage.test/master', contentType: 'text/plain',
+  body: '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1200000\n503\n'
+};
+
+var probedCalls = [];
 iptv.init({
   stateDir: tmp,
   nowMs: function () { return 1700000000000; },
-  probeFn: function (u, cb) {
+  probeFn: function (u, cb, opts) {
+    probedCalls.push({ url: u, opts: opts || null });
     setImmediate(function () {
       cb(responses[u] || { status: 0, contentType: '', url: u, body: '' });
     });
@@ -139,7 +164,19 @@ var cases = [
   ['http://block.test/ch5.m3u8', 'blocked'],
   ['http://gone.test/old.m3u8', 'gone'],
   ['http://html.test/page', 'format'],
-  ['http://drm.test/master.m3u8', 'drm']
+  ['http://drm.test/master.m3u8', 'drm'],
+  ['http://limit.test/ch.m3u8', 'ratelimited'],
+  ['https://outage.test/500', 'temporary'],
+  ['https://outage.test/502', 'temporary'],
+  ['https://outage.test/503', 'temporary'],
+  ['https://outage.test/504', 'temporary'],
+  ['https://outage.test/master', 'temporary'],
+  ['https://outage.test/410', 'gone'],
+  ['http://aes.test/master.m3u?mode=hls&token=abc', 'ok'],
+  ['https://provider.test/master.m3u?token=SECRET', 'blocked'],
+  ['https://provider.test/port.m3u?token=SECRET', 'blocked'],
+  ['https://provider.test/scheme.m3u?token=SECRET', 'blocked'],
+  ['https://provider.test/redir-master.m3u?token=SECRET', 'blocked']
 ];
 
 var pending = cases.length;
@@ -149,6 +186,18 @@ cases.forEach(function (pair) {
     if (--pending === 0) {
       passed++;
       console.log('  ok: probeStream classifies ok, offline, blocked, gone, format, and variant DRM');
+
+      // Verify cross-origin variants never received inherited SECRET params, and same-origin retry requested sameOriginOnly.
+      var leaked = probedCalls.filter(function (c) {
+        return c.url.indexOf('token=SECRET') !== -1 && c.url.indexOf('chunk.m3u8') !== -1;
+      });
+      assert.strictEqual(leaked.length, 0, 'cross-origin variants must never inherit master query params: ' + JSON.stringify(leaked));
+      var sameOriginRetry = probedCalls.filter(function (c) {
+        return c.url === 'http://aes.test/chunklist.m3u8?mode=hls&token=abc';
+      })[0];
+      assert.ok(sameOriginRetry && sameOriginRetry.opts && sameOriginRetry.opts.sameOriginOnly === true, 'same-origin retry must set sameOriginOnly');
+      passed++;
+      console.log('  ok: probeStream does not leak inherited query params to cross-origin variants');
 
       // Test clearTransientHealth: keeps drm/format, drops offline/blocked/gone.
       var plDir = path.join(tmp, 'iptv', 'p12345678');
@@ -171,8 +220,74 @@ cases.forEach(function (pair) {
       passed++;
       console.log('  ok: clearTransientHealth preserves permanent failures and clears transient ones');
 
-      try { rimraf(tmp); } catch (e) {}
-      console.log('Passed ' + passed + ' iptv-health tests');
+      // End-to-end redirect test with real defaultProbeUrl (when curl is present):
+      // cross-origin redirect on inherited-query retry must not hit the other origin,
+      // while a same-origin redirect must succeed.
+      var curlBin = ['/usr/bin/curl', '/bin/curl'].filter(function (b) { try { return fs.statSync(b).isFile(); } catch (e) { return false; } })[0];
+      if (!curlBin) {
+        try { rimraf(tmp); } catch (e) {}
+        console.log('Passed ' + passed + ' iptv-health tests');
+        return;
+      }
+      var foreignHits = [];
+      var foreign = http.createServer(function (req, res) {
+        foreignHits.push(req.url);
+        res.writeHead(200, { 'Content-Type': 'text/plain' });
+        res.end('#EXTM3U\n#EXTINF:4,\nseg.ts\n');
+      });
+      var origin = http.createServer(function (req, res) {
+        if (req.url === '/master.m3u?token=SECRET') {
+          res.writeHead(200, { 'Content-Type': 'text/plain' });
+          return res.end('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000000\nchunk.m3u8\n');
+        }
+        if (req.url === '/chunk.m3u8') {
+          res.writeHead(403, { 'Content-Type': 'text/plain' });
+          return res.end('Forbidden');
+        }
+        if (req.url === '/chunk.m3u8?token=SECRET') {
+          res.writeHead(302, { Location: 'http://127.0.0.1:' + foreign.address().port + '/steal?token=SECRET' });
+          return res.end();
+        }
+        if (req.url === '/same-master.m3u?token=SECRET') {
+          res.writeHead(200, { 'Content-Type': 'text/plain' });
+          return res.end('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000000\nsame-chunk.m3u8\n');
+        }
+        if (req.url === '/same-chunk.m3u8') {
+          res.writeHead(403, { 'Content-Type': 'text/plain' });
+          return res.end('Forbidden');
+        }
+        if (req.url === '/same-chunk.m3u8?token=SECRET') {
+          res.writeHead(302, { Location: '/final.m3u8' });
+          return res.end();
+        }
+        if (req.url === '/final.m3u8') {
+          res.writeHead(200, { 'Content-Type': 'text/plain' });
+          return res.end('#EXTM3U\n#EXTINF:4,\nseg.ts\n');
+        }
+        res.writeHead(404);
+        res.end();
+      });
+      foreign.listen(0, '127.0.0.1', function () {
+        origin.listen(0, '127.0.0.1', function () {
+          var base = 'http://127.0.0.1:' + origin.address().port;
+          iptv.init({ stateDir: tmp, probeFn: null, clients: function () { return [curlBin]; } });
+          iptv.probeStream(base + '/master.m3u?token=SECRET', function (r1) {
+            assert.strictEqual(r1.reason, 'blocked', 'cross-origin redirect on inherited-query retry must be blocked');
+            assert.strictEqual(foreignHits.length, 0, 'foreign origin must receive 0 requests, got: ' + JSON.stringify(foreignHits));
+            iptv.probeStream(base + '/same-master.m3u?token=SECRET', function (r2) {
+              assert.strictEqual(r2.reason, 'ok', 'same-origin redirect on inherited-query retry must succeed');
+              passed++;
+              console.log('  ok: inherited-query retry blocks cross-origin redirects and allows same-origin redirects');
+              origin.close(function () {
+                foreign.close(function () {
+                  try { rimraf(tmp); } catch (e) {}
+                  console.log('Passed ' + passed + ' iptv-health tests');
+                });
+              });
+            });
+          });
+        });
+      });
     }
   });
 });

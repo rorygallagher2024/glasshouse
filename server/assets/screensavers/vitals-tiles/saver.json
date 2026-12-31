@@ -1,0 +1,47 @@
+{
+  "manifest": 1,
+  "version": "1.1.0",
+  "name": {
+    "en": "Panel vitals (tiles)",
+    "cs": "Stav panelu (dlaždice)",
+    "es": "Vitalidad del panel (mosaicos)",
+    "fi": "Paneelin tiedot (ruudut)",
+    "hu": "Panelállapot (csempék)",
+    "it": "Parametri del pannello (riquadri)",
+    "lt": "Ekrano rodmenys (plytelės)",
+    "pl": "Parametry panelu (kafelki)",
+    "pt": "Estado do painel (mosaicos)",
+    "pt-br": "Sinais do painel (blocos)",
+    "ru": "Состояние панели (плитки)",
+    "sr": "Stanje panela (pločice)",
+    "sv": "Panelens hälsa (rutor)",
+    "tr": "Panel durumu (kutucuklar)",
+    "vi": "Tình trạng tấm nền (dạng ô)",
+    "nl": "Paneelstatus (tegels)"
+  },
+  "description": {
+    "en": "The earlier Panel vitals: the TV's own readings on six tiles.",
+    "cs": "Dřívější Stav panelu: vlastní údaje televizoru na šesti dlaždicích.",
+    "es": "La versión anterior de Vitalidad del panel: las lecturas de la TV en seis mosaicos.",
+    "fi": "Aiempi Paneelin tiedot: TV:n omat lukemat kuudessa ruudussa.",
+    "hu": "A Panelállapot korábbi változata: a TV saját mért adatai hat csempén.",
+    "it": "La versione precedente di Parametri del pannello: le letture della TV in sei riquadri.",
+    "lt": "Ankstesnė „Ekrano rodmenys“ versija: paties televizoriaus rodmenys šešiose plytelėse.",
+    "pl": "Wcześniejsza wersja Parametrów panelu: odczyty telewizora na sześciu kafelkach.",
+    "pt": "A versão anterior de Estado do painel: as leituras da própria TV em seis mosaicos.",
+    "pt-br": "A versão anterior de Sinais do painel: as leituras da própria TV em seis blocos.",
+    "ru": "Прежняя версия «Состояния панели»: показания телевизора на шести плитках.",
+    "sr": "Ranija verzija Stanja panela: očitavanja samog televizora na šest pločica.",
+    "sv": "Den tidigare Panelens hälsa: TV:ns egna mätvärden på sex rutor.",
+    "tr": "Panel durumunun önceki sürümü: TV'nin kendi değerleri altı kutucukta.",
+    "vi": "Phiên bản trước của Tình trạng tấm nền: chỉ số của chính TV trên sáu ô.",
+    "nl": "De eerdere Paneelstatus: de eigen metingen van de tv op zes tegels."
+  },
+  "license": "MIT",
+  "uses": [
+    "level",
+    "color",
+    "stats"
+  ],
+  "order": 141
+}

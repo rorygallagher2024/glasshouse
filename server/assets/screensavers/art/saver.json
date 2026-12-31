@@ -19,7 +19,8 @@
     "sr": "Ram za slike",
     "sv": "Bildram",
     "tr": "Resim çerçevesi",
-    "vi": "Khung ảnh"
+    "vi": "Khung ảnh",
+    "nl": "Fotolijst"
   },
   "description": {
     "ar": "صورك الخاصة وصور من شبكتك ولوحات من الملك العام، تتلاشى الواحدة في الأخرى.",
@@ -39,7 +40,8 @@
     "sr": "Vaše slike, fotografije sa mreže i umetničke slike u javnom domenu, koje se lagano pretapaju jedna u drugu.",
     "sv": "Dina egna bilder, foton från ditt nätverk och fria målningar, som tonar över i varandra.",
     "tr": "Kendi resimleriniz, ağınızdaki fotoğraflar ve kamu malı tablolar; her biri bir sonrakine geçiş yaparak.",
-    "vi": "Ảnh của riêng bạn, ảnh từ mạng của bạn và tranh thuộc phạm vi công cộng, lần lượt chuyển mờ sang nhau."
+    "vi": "Ảnh của riêng bạn, ảnh từ mạng của bạn và tranh thuộc phạm vi công cộng, lần lượt chuyển mờ sang nhau.",
+    "nl": "Je eigen afbeeldingen, foto's van je netwerk en schilderijen uit het publieke domein die in elkaar overvloeien."
   },
   "license": "MIT",
   "uses": [

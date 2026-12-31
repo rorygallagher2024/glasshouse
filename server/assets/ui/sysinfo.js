@@ -95,6 +95,40 @@ function sysSection(title, rows, extra) {
     `<div class="prot-table">${rows.join('')}</div></div>`;
 }
 
+// Keep the public fields separate from the serial number and network details.
+function tvReportValues(d) {
+  const device = d.device || {}, system = d.system || {};
+  return {
+    model: device.model !== 'webOS TV' ? device.model : null,
+    webos: system.webos || (d.hardware && d.hardware.webos),
+    firmware: system.firmware || device.firmware,
+    glasshouse: d.tvwebVersion !== '0.0.0' ? d.tvwebVersion : null
+  };
+}
+
+function openTvReport() {
+  // Freeze the preview, clipboard and form together, even if stats refresh.
+  const values = tvReportValues(sysLastStats || {});
+  const labels = { model: t('metrics.sys.model', 'Model'), webos: 'webOS',
+    firmware: t('metrics.firmware', 'Firmware'), glasshouse: 'Glasshouse' };
+  const fields = new URLSearchParams({ template: 'tv-compatibility.yml' });
+  const lines = [];
+  q('tv-report-fields').innerHTML = Object.keys(labels).map(key => {
+    const value = values[key];
+    if (value) {
+      fields.set(key, value);
+      lines.push(labels[key] + ': ' + value);
+    }
+    return sysRow(labels[key], sysText(value || '—'));
+  }).join('');
+  if (values.model) fields.set('title', 'TV compatibility report: ' + values.model);
+  const copy = q('tv-report-copy');
+  copy.dataset.details = lines.join('\n');
+  copy.disabled = !lines.length;
+  q('tv-report-open').onclick = () => window.open(REPO + '/issues/new?' + fields, '_blank', 'noopener,noreferrer');
+  setModalOpen(q('tv-report'), q('tv-report-close'));
+}
+
 function sysinfoHtml(d, f) {
   d = d || {};
   f = f || {};
@@ -102,7 +136,7 @@ function sysinfoHtml(d, f) {
   const val = (title, v, desc) => v ? sysRow(title, sysText(v), desc) : '';
 
   // This TV
-  const model = d.device && d.device.model && d.device.model !== 'webOS TV' ? d.device.model : null;
+  const { model, webos, firmware, glasshouse } = tvReportValues(d);
   // "2.5GB" from LG's environment, "2.5 GB" from nyx: one way, beside Storage.
   const ram = (hw.ram || f.ram || '').replace(/(\d)\s*([KMGT]B)$/i, '$1 $2');
   const swapMb = d.swap && d.swap.total ? Math.round(d.swap.total / 1024) : 0;
@@ -118,15 +152,13 @@ function sysinfoHtml(d, f) {
     val(t('metrics.sys.storage', 'Storage'), f.storage, t('metrics.sys.storage.desc', 'Built-in flash')),
     val(t('metrics.sys.memory', 'Memory'), ram, swapMb
       ? t('metrics.sys.memory.swap', 'Plus {mb} MB of compressed swap', { mb: swapMb }) : '')
-  ]);
+  ], `<button type="button" class="link-btn" onclick="openTvReport()">${esc(t('compat.share', 'Share compatibility report'))}</button>`);
 
   // Software
-  const osVer = (d.system && d.system.webos) || hw.webos;
-  const fwVer = (d.system && d.system.firmware) || (d.device && d.device.firmware);
   const sw = sysSection(t('metrics.sys.software', 'Software'), [
-    val('webOS', osVer, t('metrics.webos.desc', 'Operating system release version')),
-    val(t('metrics.firmware', 'Firmware'), fwVer, t('metrics.firmware.desc', 'TV software build version')),
-    val('Glasshouse', d.tvwebVersion && d.tvwebVersion !== '0.0.0' ? d.tvwebVersion : null),
+    val('webOS', webos, t('metrics.webos.desc', 'Operating system release version')),
+    val(t('metrics.firmware', 'Firmware'), firmware, t('metrics.firmware.desc', 'TV software build version')),
+    val('Glasshouse', glasshouse),
     val(t('metrics.sys.hbchannel', 'Homebrew Channel'), f.hbchannel),
     val(t('metrics.sys.kernel', 'Linux kernel'), f.kernel),
     val('Node.js', f.node ? f.node.replace(/^v/, '') : null, t('metrics.sys.node.desc', 'The JavaScript runtime Glasshouse runs on'))
@@ -196,7 +228,8 @@ function sysinfoHtml(d, f) {
   const wiredMac = f.wiredMac || (onWired ? d.mac : null);
   const macDesc = used => used ? t('metrics.sys.mac.inUse', 'In use. Wake-on-LAN packets go to this one')
     : t('metrics.sys.mac.unused', 'Not in use');
-  const signal = d.wifi && d.wifi.level ? t('metrics.sys.signal', 'Signal {dbm} dBm', { dbm: d.wifi.level }) : '';
+  const signal = d.wifi && d.wifi.level ? t('metrics.sys.signal', 'Signal {dbm} dBm', { dbm: d.wifi.level })
+    : d.wifiPercent ? t('metrics.sys.signalPercent', 'Signal {percent}%', { percent: d.wifiPercent }) : '';
   const net = sysSection(t('metrics.sys.network', 'Network'), [
     val(t('metrics.sys.hostname', 'Hostname'), d.hostname),
     val('IPv4', d.address),

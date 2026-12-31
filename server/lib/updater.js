@@ -6,7 +6,7 @@ var mkdirp = require('./util').mkdirp;
 var readJson = require('./util').readJson;
 var path = require('path');
 var zlib = require('zlib');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var spawn = require('child_process').spawn;
 var parseDf = require('./installer').parseDf;
 var fetch = require('./fetch');
@@ -386,7 +386,7 @@ function installFile(src, dst, exec) {
 }
 
 function isExecutable(rel) {
-  return rel === 'tvwebctl' || /\.sh$/.test(rel);
+  return rel === 'tvwebctl' || /\.sh$|^bin\//.test(rel);
 }
 
 function isBusy() { return !!UPDATE.busy; }
@@ -444,6 +444,39 @@ function installReleasePackage(ver, done) {
   });
 }
 
+/*
+ * Prefer the compacted server bundle attached to a release when present and
+ * matching its sha256 manifest; otherwise fall back to GitHub's source tarball.
+ */
+function installCompactedBundle(ver, gz, cb) {
+  function fallback() {
+    try { fs.unlinkSync(gz); } catch (e) {}
+    console.log('update: no compacted server bundle for v' + ver + ', using source tarball');
+    fetch.download(UPDATE_TARBALL + ver, gz, {}, cb);
+  }
+  var manUrl = RELEASE_DOWNLOAD + ver + '/glasshouse-server-' + ver + '.json';
+  probeFetch(manUrl, null, function (err, body) {
+    if (err) return fallback();
+    var man = null;
+    try { man = JSON.parse(body); } catch (e) {}
+    var file = man && String(man.file || '');
+    var sha = man && String(man.sha256 || '').toLowerCase();
+    if (!man || man.version !== ver ||
+        !/^glasshouse-server-[A-Za-z0-9._+-]+\.tar\.gz$/.test(file) ||
+        !/^[0-9a-f]{64}$/.test(sha)) {
+      return fallback();
+    }
+    fetch.download(RELEASE_DOWNLOAD + ver + '/' + file, gz, {}, function (e2) {
+      if (e2) return fallback();
+      hashFile(gz, function (e3, got) {
+        if (e3 || got !== sha) return fallback();
+        console.log('update: using compacted server bundle for v' + ver);
+        cb(null);
+      });
+    });
+  });
+}
+
 function installUpdate(opts, cb) {
   if (typeof opts === 'function') { cb = opts; opts = {}; }
   opts = opts || {};
@@ -490,7 +523,7 @@ function installUpdate(opts, cb) {
       try { mkdirp(stageDir); } catch (e) { return fail('could not create ' + stageDir + ': ' + e.message); }
       var gz = path.join(stageDir, 'release.tar.gz');
       console.log('update: downloading v' + ver);
-      fetch.download(UPDATE_TARBALL + ver, gz, {}, function (e2) {
+      installCompactedBundle(ver, gz, function (e2) {
         if (e2) return fail(e2.message);
 
         var gzBuf;

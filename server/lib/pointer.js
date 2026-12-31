@@ -4,6 +4,7 @@
  * its transport: WebSocket messages or a 32-bit big-endian length on Unix.
  */
 var msg = require('./say').msg;
+var keyguard = require('./keyguard');
 var net = require('net');
 var http = require('http');
 var crypto = require('crypto');
@@ -195,7 +196,10 @@ function send(body, cb) {
   var checked = commandsFor(body);
   if (checked.error) return cb({ ok: false, error: checked.error });
   if (!isEnabled()) return cb({ ok: false, error: msg('srv.pointer.unavailable', 'pointer input is unavailable') });
+  var gone = keyguard.start();
+  if (!gone) return cb({ ok: false, error: msg('srv.keys.remoteOnly', 'The TV is asking something that only its own remote can answer.') });
   if (socket) return writeCommands(checked.commands, function (err) {
+    gone();
     if (err) {
       console.error('pointer: socket write failed: ' + err.message);
       closeSocket();
@@ -207,8 +211,11 @@ function send(body, cb) {
     cb(err ? { ok: false, error: err.message } : { ok: true, count: checked.commands.length });
   });
   if (!connecting && nowFn() < retryAfter) {
+    gone();
     return cb({ ok: false, error: lastError || 'pointer input is temporarily unavailable' });
   }
+  // Sent again once connected, and asked about again then.
+  gone();
   waiters.push(function (err) {
     if (err) return cb({ ok: false, error: err.message });
     send(body, cb);

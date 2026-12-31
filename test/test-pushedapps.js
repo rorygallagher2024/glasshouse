@@ -92,6 +92,36 @@ function setup() {
   });
 }
 
+step('on by default where no choice is saved; switched off, it stays off at the next start', function (done) {
+  var file = path.join(stateDir, pushedApps.STATE_FILE);
+  try { fs.unlinkSync(file); } catch (e) {}
+  currentApps = [makeStub('com.already.there', 'Already There')];
+  setup();
+  pushedApps.start();
+  assert.strictEqual(pushedApps.status().enabled, true, 'a TV with no saved choice switches it on');
+  assert.strictEqual(pushedApps.status().baselineCount, 1, 'with the stubs already there left alone');
+  assert.ok(fs.existsSync(file), 'and saves it');
+  currentApps.push(makeStub('com.new.push', 'New Push'));
+  pushedApps.checkNow(function () {
+    assert.deepEqual(uninstallCalls, ['com.new.push'], 'only the new push is removed');
+    pushedApps.setEnabled(false, function (r) {
+      assert.ok(r.ok);
+      setup();
+      pushedApps.start();
+      assert.strictEqual(pushedApps.status().enabled, false, 'switched off stays off');
+      // Control off: nothing is saved, so the next start tries again.
+      fs.unlinkSync(file);
+      setup();
+      cfg.allowControl = false;
+      pushedApps.start();
+      assert.strictEqual(pushedApps.status().enabled, false);
+      assert.ok(!fs.existsSync(file), 'nothing saved where it could not switch on');
+      pushedApps.stop();
+      done();
+    });
+  });
+});
+
 step('switching on snapshots existing stubs into baseline and leaves them alone', function (done) {
   currentApps = [
     makeStub('com.fvp.uktv', 'U'),

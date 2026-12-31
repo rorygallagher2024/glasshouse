@@ -13,6 +13,10 @@ var toInt = require('./util').toInt;
 
 var LIVE_TV = 'com.webos.app.livetv';
 var HOME = 'com.webos.app.home';
+var SLEEP_VALUES = ['off', '10', '30', '60', '90', '120'];
+var SLEEP_NUMS = [10, 30, 60, 90, 120];
+var SLEEP_ADD = 'com.webos.service.tvReservationAgent/timer/sleep/add';
+var SLEEP_REMAIN = 'com.webos.service.tvReservationAgent/timer/sleep/getRemainTime';
 
 function pad2(v) { return (v < 10 ? '0' : '') + v; }
 
@@ -46,7 +50,6 @@ function fromSettings(s) {
   if (on) {
     // Switched on by the timer, LG switches the TV off again after two hours
     // without a button press, while this is on.
-    if (s.autoOff2HourOnTimer !== undefined) on.autoOff = s.autoOff2HourOnTimer === 'on';
     out.on = on;
   }
   if (off) out.off = off;
@@ -134,7 +137,66 @@ function set(luna, value, cb) {
   });
 }
 
+/*
+ * Sleep timer: LG's Settings app (confirmed on a C2, webOS 9.2) arms and reads
+ * the sleep timer through com.webos.service.tvReservationAgent/timer/sleep/
+ * (add / getRemainTime), not time.sleepTimer in settingsservice (which accepts
+ * writes without starting any countdown). Falls back to settingsservice where
+ * tvReservationAgent is unavailable.
+ */
+function sleepFromRemain(r) {
+  if (!r || r.returnValue !== true) return null;
+  var hasMin = typeof r.sleepTimeMinute === 'number';
+  var hasSec = typeof r.sleepTimeSecond === 'number';
+  if (!hasMin && !hasSec) return null;
+  var mins = hasMin ? r.sleepTimeMinute : 0;
+  var secs = hasSec ? r.sleepTimeSecond : 0;
+  if (mins <= 0 && secs <= 0) return 'off';
+  for (var i = 0; i < SLEEP_NUMS.length; i++) {
+    if (mins <= SLEEP_NUMS[i]) return String(SLEEP_NUMS[i]);
+  }
+  return String(SLEEP_NUMS[SLEEP_NUMS.length - 1]);
+}
+
+function sleepFromSetting(s) {
+  var v = s && s.sleepTimer;
+  if (v === undefined || v === null) return 'off';
+  var str = String(v).trim();
+  return SLEEP_VALUES.indexOf(str) !== -1 ? str : 'off';
+}
+
+function getSleepTimer(luna, fallbackSettings, cb) {
+  if (!luna) return cb(sleepFromSetting(fallbackSettings));
+  luna(SLEEP_REMAIN, {}, function (r) {
+    var live = sleepFromRemain(r);
+    if (live !== null) return cb(live);
+    if (fallbackSettings !== null && fallbackSettings !== undefined) return cb(sleepFromSetting(fallbackSettings));
+    luna('com.webos.service.settings/getSystemSettings', { category: 'time', keys: ['sleepTimer'] }, function (sr) {
+      cb(sleepFromSetting(sr && sr.settings));
+    });
+  });
+}
+
+function setSleepTimer(luna, value, cb) {
+  var st = String(value == null ? 'off' : value).trim();
+  if (SLEEP_VALUES.indexOf(st) === -1) {
+    return cb({ ok: false, error: 'sleep timer must be one of ' + SLEEP_VALUES.join(', ') });
+  }
+  luna(SLEEP_ADD, { sleepTimeMinute: st === 'off' ? '0' : st }, function (r) {
+    if (r && r.returnValue === true) return cb({ ok: true });
+    luna('com.webos.service.settings/setSystemSettings',
+      { category: 'time', settings: { sleepTimer: st } },
+      function (sr) { cb({ ok: !!(sr && sr.returnValue) }); });
+  });
+}
+
 module.exports = {
   fromSettings: fromSettings,
-  set: set
+  set: set,
+  SLEEP_VALUES: SLEEP_VALUES,
+  SLEEP_ADD: SLEEP_ADD,
+  SLEEP_REMAIN: SLEEP_REMAIN,
+  sleepFromRemain: sleepFromRemain,
+  getSleepTimer: getSleepTimer,
+  setSleepTimer: setSleepTimer
 };

@@ -7,43 +7,80 @@
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <link rel="apple-touch-icon" href="/assets/dashboard-app/assets/icon130.png">
 <style>
-/* First-run setup on the TV, and the Home Assistant screen the dashboard's
-   Settings tab reuses. Same type and palette as the dashboard. */
+/* First-run setup on the TV, and the Home Assistant screen the TV dashboard's
+   Settings tab reuses (#ha). Glasshouse bar visual language; strict ES5 / Chromium 38 CSS. */
 @font-face{font-family:'Outfit';src:url('/assets/fonts/Outfit.ttf') format('truetype');font-weight:100 900;font-display:swap}
-@font-face{font-family:'Manrope';src:url('/assets/fonts/Manrope.ttf') format('truetype');font-weight:200 800;font-display:swap}
+@font-face{font-family:'Manrope';src:url('/assets/fonts/Manrope-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:'Manrope';src:url('/assets/fonts/Manrope-SemiBold.ttf') format('truetype');font-weight:600;font-display:swap}
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{height:100%;background:#000;color:#fff;overflow:hidden;cursor:none}
-body{font-family:'Manrope',sans-serif}
-#stage{position:relative;height:100vh;padding:12vh 8vw 8vh}
-.step{font-family:'Manrope';font-weight:600;font-size:1.6vh;letter-spacing:.24em;text-transform:uppercase;color:rgba(255,255,255,.4)}
-.title{font-family:'Outfit';font-weight:300;font-size:6.4vh;line-height:1.1;margin:2.4vh 0 2vh}
-.mark{display:block;height:11vh;width:auto;color:#fff;margin:6vh 0 3vh}
-.sub{font-size:2.5vh;line-height:1.6;color:rgba(255,255,255,.6);max-width:62vw}
-.rows{margin-top:5vh;width:52vw}
-.row{display:flex;align-items:center;justify-content:space-between;height:8vh;
-  font-size:3.3vh;color:rgba(255,255,255,.4);transition:color .2s}
-.row .lbl::before{content:'';display:inline-block;width:1vh;height:1vh;border-radius:50%;
-  margin-right:2vh;vertical-align:middle;background:rgba(255,255,255,.3)}
-.row.sel{color:#fff}.row.sel .lbl::before{background:#1ec15f}
-.row.ro .lbl::before{display:none}
-.row .val{font-family:'Outfit';font-weight:300}.val.on{color:#1ec15f}
-.btn{display:inline-block;margin-top:5vh;font-size:2.6vh;font-weight:600;color:#000;background:#1ec15f;
-  padding:1.6vh 3.2vw;border-radius:1vh}
-#hint{position:absolute;right:8vw;top:42vh;width:30vw;border-left:1px solid rgba(255,255,255,.14);padding-left:2.4vw}
-#hint .ht{font-family:'Outfit';font-weight:300;font-size:3.2vh;margin-bottom:1.4vh}
-#hint .hb{font-size:2.1vh;line-height:1.65;color:rgba(255,255,255,.55)}
-#hint .ok{font-weight:600;font-size:1.7vh;letter-spacing:.14em;text-transform:uppercase;margin-top:2.4vh;color:#1ec15f}
-#qr{position:absolute;right:10vw;top:22vh;width:34vh;text-align:center}
-#qr svg{width:34vh;height:34vh;display:block;background:#fff;border-radius:1vh}
-#qr .url{font-size:1.9vh;color:rgba(255,255,255,.45);margin-top:1.6vh}
-.wait{margin-top:5vh;font-size:2.8vh}.wait::before{content:'';display:inline-block;width:1vh;height:1vh;border-radius:50%;
-  margin-right:2vh;vertical-align:middle;background:#1ec15f}
-.skip{margin-top:1.6vh;font-size:2.1vh;color:rgba(255,255,255,.45)}
-.dots{position:absolute;left:8vw;bottom:7vh;display:flex}
-.dots i{display:block;width:3.4vh;height:.5vh;border-radius:.3vh;background:rgba(255,255,255,.2)}.dots i.on{background:#fff}
+html,body{height:100%;background:#090b0f;color:#fff;overflow:hidden;cursor:default;-webkit-user-select:none;user-select:none}
+body{font-family:'Manrope',sans-serif;
+  background:-webkit-radial-gradient(85% 15%,circle,rgba(56,118,196,.18),rgba(9,11,15,0) 55%),
+    -webkit-radial-gradient(12% 85%,circle,rgba(30,193,95,.10),rgba(9,11,15,0) 50%),#090b0f;
+  background:radial-gradient(circle at 85% 15%,rgba(56,118,196,.18),rgba(9,11,15,0) 55%),
+    radial-gradient(circle at 12% 85%,rgba(30,193,95,.10),rgba(9,11,15,0) 50%),#090b0f}
+#stage{position:relative;height:100vh;padding:9vh 7vw 11vh}
+.split{display:-webkit-flex;display:flex;-webkit-align-items:flex-start;align-items:flex-start;-webkit-justify-content:space-between;justify-content:space-between}
+.left{width:54vw;min-width:0}
+.right{width:31vw;margin-top:2vh}
+.topbar{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;margin-bottom:2.6vh}
+.step{font-weight:600;font-size:1.6vh;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.48)}
+.mark{display:block;height:8.5vh;width:auto;color:#fff;margin:0 0 2.6vh}
+.title{font-family:'Outfit',sans-serif;font-weight:300;font-size:6.2vh;line-height:1.1;margin:0 0 2vh;letter-spacing:-.01em}
+.sub{font-size:2.4vh;line-height:1.58;color:rgba(255,255,255,.65);max-width:50vw}
+.rows{margin-top:4vh;width:52vw}
+.row{position:relative;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;
+  padding:2.2vh 2vw;margin-bottom:1.6vh;border-radius:2vh;cursor:pointer;
+  background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.1);color:rgba(255,255,255,.86);
+  -webkit-transition:-webkit-transform .12s ease-out,background .12s ease-out,border-color .12s ease-out;
+  transition:transform .12s ease-out,background .12s ease-out,border-color .12s ease-out}
+.row:last-child{margin-bottom:0}
+.row.sel{background:#fafbfd;color:#101820;border-color:#fff;-webkit-transform:scale(1.015);transform:scale(1.015);
+  box-shadow:0 16px 40px rgba(0,0,0,.45)}
+.row.ro{cursor:default;background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08);padding:1.8vh 1.8vw;margin-bottom:1.2vh}
+.row-main{min-width:0;flex:1;-webkit-flex:1}
+.row .lbl{font-size:2.8vh;font-weight:600;line-height:1.2}
+.row .rsub{font-size:1.85vh;color:rgba(255,255,255,.55);margin-top:.5vh;line-height:1.4}
+.row.sel .rsub{color:#4a5a6c}
+.row .val{font-family:'Outfit',sans-serif;font-weight:400;font-size:2.7vh;color:rgba(255,255,255,.62);margin-left:1.5vw;white-space:nowrap}
+.row .val.on{color:#30d158;font-weight:600}
+.row .chev{font-size:2.8vh;color:rgba(255,255,255,.32);margin-left:1.4vw}
+.row.sel .chev{color:#2c3e52}
+.btn{display:inline-block;margin-top:4vh;font-size:2.4vh;font-weight:600;color:#101820;background:#fafbfd;
+  padding:1.8vh 3vw;border-radius:1.8vh;cursor:pointer;box-shadow:0 14px 36px rgba(0,0,0,.45)}
+.btn.accent{background:#30d158;color:#08160d}
+.card{border-radius:2.6vh;padding:2.2vh 2vw;
+  background:linear-gradient(160deg,rgba(42,48,58,.78),rgba(18,21,27,.86));
+  border:2px solid rgba(255,255,255,.14);box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.card-h{font-family:'Outfit',sans-serif;font-weight:400;font-size:2.9vh;margin-bottom:1.1vh;color:#fff}
+.card-b{font-size:2vh;line-height:1.6;color:rgba(255,255,255,.68)}
+.card-note{font-size:1.7vh;line-height:1.45;color:#9cc8ff;margin-top:1.4vh;padding-top:1.2vh;border-top:1px solid rgba(255,255,255,.1)}
+.chk-list{margin-top:1.1vh}
+.chk{display:-webkit-flex;display:flex;-webkit-align-items:flex-start;align-items:flex-start;margin-bottom:1vh}
+.chk:last-child{margin-bottom:0}
+.chk-i{width:2.3vh;height:2.3vh;border-radius:50%;background:rgba(48,209,88,.18);color:#30d158;
+  font-size:1.45vh;font-weight:600;line-height:2.3vh;text-align:center;margin-right:1vw;margin-top:.2vh;flex-shrink:0;-webkit-flex-shrink:0}
+.chk-t{font-size:1.95vh;font-weight:600;color:#eef3fa;line-height:1.25}
+.chk-d{font-size:1.58vh;color:rgba(255,255,255,.55);line-height:1.38;margin-top:.15vh}
+.qr-card{text-align:center}
+.qr-box{display:inline-block;padding:1.4vh;background:#fff;border-radius:1.8vh;margin:1.6vh 0}
+.qr-box svg{width:27vh;height:27vh;display:block}
+.qr-url{font-size:2vh;font-weight:600;color:#eef3fa;word-break:break-all}
+.qr-alt{font-size:1.65vh;color:rgba(255,255,255,.5);margin-top:.4vh}
+.qr-sub{font-size:1.8vh;color:rgba(255,255,255,.62);line-height:1.5;margin-top:1vh}
+.wait{margin-top:4vh;font-size:2.6vh;color:#eef3fa}
+.wait::before{content:'';display:inline-block;width:1.2vh;height:1.2vh;border-radius:50%;margin-right:1.4vw;vertical-align:middle;background:#30d158}
+.skip{margin-top:1.4vh;font-size:2vh;color:rgba(255,255,255,.5)}
+.foot{position:absolute;left:7vw;right:7vw;bottom:5vh;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between}
+.dots{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
+.dots i{display:block;width:3.6vh;height:.55vh;border-radius:.3vh;background:rgba(255,255,255,.18)}
+.dots i.on{background:#fff}
 .dots i+i{margin-left:1vh}
+.hints{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;font-size:1.8vh;color:rgba(255,255,255,.58)}
+.hint-g{margin-left:2vw;white-space:nowrap}
+.hint-k{display:inline-block;padding:.35vh .7vw;border-radius:.7vh;background:rgba(255,255,255,.12);color:#eef3fa;font-size:1.6vh;font-weight:600;margin-right:.5vw}
 /* Outfit lacks Vietnamese horn and stacked-tone glyphs; use Manrope in Vietnamese. */
-html[lang="vi"] .title,html[lang="vi"] .row .val,html[lang="vi"] #hint .ht{font-family:'Manrope',sans-serif}
+html[lang="vi"] .title,html[lang="vi"] .row .val,html[lang="vi"] .card-h{font-family:'Manrope',sans-serif}
 </style>
 </head>
 <body>
@@ -52,29 +89,38 @@ html[lang="vi"] .title,html[lang="vi"] .row .val,html[lang="vi"] #hint .ht{font-
 <script src="/assets/i18n.js"></script>
 <script>
 /*
- * Four screens - welcome, network, Home Assistant, summary - plus the phone
- * handoff, and a fifth for staying connected when off on TVs that have LG's
- * Always-on. Opened with #ha from the dashboard's Settings tab, only the handoff
- * runs, and it returns there when done.
+ * First-run setup on the TV (and the Home Assistant handoff when opened with #ha
+ * from the TV dashboard's Settings tab).
+ *
+ * Flow: Welcome (with web dashboard QR code) -> Recommended setup (if not
+ * already customised) -> Stay connected when off (webOS 7+ with Always-on) ->
+ * Home Assistant -> Ready to go (with web dashboard QR code).
+ *
+ * Strict ES5: the TV's own browser runs it on webOS 3 to 11.
  */
 (function () {
   var FROM_SETTINGS = location.hash === '#ha';
   var IS_DEMO = location.search.indexOf('demo=1') !== -1;
   var DONE_URL = '/assets/dashboard.html?tab=' + (FROM_SETTINGS ? 'settings' : 'system');
   var stage = document.getElementById('stage');
-  var state = null;          // the server's view: network, homeAssistant, handoff
+  var state = null;
   var screen = null, rows = [], sel = 0, busy = false, poll = null;
-  var netChosen = false;
+  var recApplied = false, recSkipped = false, recAppliedAR = false;
 
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) {
-    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var MARK = '<svg class="mark" viewBox="124 104 264 302" role="img" aria-label="Glasshouse" translate="no"><path d="M358 214 L256 134 L154 214 V342 A34 34 0 0 0 188 376 H324 A34 34 0 0 0 358 342 V286 H272" fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
 
   function api(method, body, cb) {
     var x = new XMLHttpRequest();
     var url = '/api/setup?t=' + Date.now() + (IS_DEMO || (state && state.demo) ? '&demo=1' : '');
     x.open(method, url, true);
     if (body) x.setRequestHeader('Content-Type', 'application/json');
-    x.timeout = 5000;
+    x.timeout = 20000;
     x.onload = function () {
       var r = null;
       try { r = JSON.parse(x.responseText); } catch (e) {}
@@ -84,13 +130,13 @@ html[lang="vi"] .title,html[lang="vi"] .row .val,html[lang="vi"] #hint .ht{font-
     x.send(body ? JSON.stringify(body) : null);
   }
 
-  // Waits out a restart: the server goes away, then answers again.
   function whenBack(cb, tries) {
     tries = tries === undefined ? 60 : tries;
     api('GET', null, function (s) {
       if (s) { state = s; return cb(); }
       if (IS_DEMO) {
-        state = { network: false, alwaysReady: false, demo: true, homeAssistant: {} };
+        state = { network: true, address: '192.168.1.131:8080', dashboardUrl: 'http://192.168.1.131:8080/',
+          alwaysReady: false, demo: true, homeAssistant: {}, recommended: { eligible: true, items: [] } };
         return cb();
       }
       if (tries <= 0) return show('trouble');
@@ -98,15 +144,52 @@ html[lang="vi"] .title,html[lang="vi"] .row .val,html[lang="vi"] #hint .ht{font-
     });
   }
 
-  // Whether this TV has LG's Always-on; the server leaves the field out if not.
+  function hasRec() {
+    return !!(state && state.recommended && state.recommended.eligible && state.recommended.items && state.recommended.items.length);
+  }
   function hasAR() { return !!state && state.alwaysReady !== undefined; }
-  function steps() { return hasAR() ? 3 : 2; }
+  function needsStandby() { return hasAR() && !recAppliedAR; }
 
-  function dots(n) {
-    if (FROM_SETTINGS) return '';
-    var h = '<div class="dots">';
-    for (var i = 1; i <= steps() + 2; i++) h += '<i' + (i <= n ? ' class="on"' : '') + '></i>';
-    return h + '</div>';
+  function flowOrder() {
+    var list = ['welcome'];
+    if (hasRec()) list.push('recommended');
+    if (needsStandby()) list.push('standby');
+    list.push('ha');
+    list.push('summary');
+    return list;
+  }
+  function stepIndex(name) {
+    var list = flowOrder();
+    var idx = list.indexOf(name);
+    return idx === -1 ? 1 : idx + 1;
+  }
+
+  function qrCardHtml(id, heading, url, altHost, sub) {
+    return '<div class="card qr-card">' +
+      '<div class="card-h">' + esc(heading) + '</div>' +
+      '<div class="qr-box"><svg id="' + id + '" shape-rendering="crispEdges"></svg></div>' +
+      '<div class="qr-url" translate="no">' + esc(url.replace(/^https?:\/\//, '').replace(/\/$/, '')) + '</div>' +
+      (altHost ? '<div class="qr-alt" translate="no">' + esc(altHost) + '</div>' : '') +
+      '<div class="qr-sub">' + esc(sub) + '</div>' +
+    '</div>';
+  }
+
+  function footerHtml(activeDot, hasMove) {
+    var list = flowOrder();
+    var dots = '';
+    if (!FROM_SETTINGS) {
+      dots = '<div class="dots">';
+      for (var i = 1; i <= list.length; i++) dots += '<i' + (i <= activeDot ? ' class="on"' : '') + '></i>';
+      dots += '</div>';
+    } else {
+      dots = '<div></div>';
+    }
+    var hints = '<div class="hints">';
+    if (hasMove) hints += '<span class="hint-g"><span class="hint-k">\u2191\u2193</span>' + esc(t('setup.hint.move', 'Move')) + '</span>';
+    hints += '<span class="hint-g"><span class="hint-k">OK</span>' + esc(t('setup.hint.select', 'Select')) + '</span>';
+    hints += '<span class="hint-g"><span class="hint-k">Back</span>' + esc(t('setup.hint.back', 'Back')) + '</span>';
+    hints += '</div>';
+    return '<div class="foot">' + dots + hints + '</div>';
   }
 
   function render(html) {
@@ -116,134 +199,267 @@ html[lang="vi"] .title,html[lang="vi"] .row .val,html[lang="vi"] #hint .ht{font-
 
   function drawRows() {
     var box = document.getElementById('rows');
-    if (!box) return;
-    box.innerHTML = rows.map(function (r, i) {
-      return '<div class="row' + (i === sel ? ' sel' : '') + (r.ro ? ' ro' : '') + '"><span class="lbl">' +
-             esc(r.label) + '</span>' + (r.value ? '<span class="val' + (r.cls ? ' ' + r.cls : '') + '">' +
-             esc(r.value) + '</span>' : '') + '</div>';
-    }).join('');
-    var h = document.getElementById('hint'), r = rows[sel];
-    if (h && r && !r.ro) {
-      h.innerHTML = '<div class="ht">' + esc(r.label) + '</div><div class="hb">' + esc(r.hint || '') +
-                    '</div><div class="ok">' + esc(t('setup.pressToChoose', 'Press OK to choose')) + '</div>';
+    if (box) {
+      box.innerHTML = rows.map(function (r, i) {
+        return '<div class="row' + (i === sel && !r.ro ? ' sel' : '') + (r.ro ? ' ro' : '') + '" data-i="' + i + '">' +
+          '<div class="row-main">' +
+            '<div class="lbl">' + esc(r.label) + '</div>' +
+            (r.sub ? '<div class="rsub">' + esc(r.sub) + '</div>' : '') +
+          '</div>' +
+          (r.value ? '<span class="val' + (r.cls ? ' ' + r.cls : '') + '">' + esc(r.value) + '</span>' : (!r.ro ? '<span class="chev">\u203a</span>' : '')) +
+        '</div>';
+      }).join('');
+    }
+    var detail = document.getElementById('detail');
+    var cur = rows[sel];
+    if (detail && cur && !cur.ro) {
+      if (cur.detailHtml) {
+        detail.innerHTML = cur.detailHtml;
+      } else {
+        detail.innerHTML = '<div class="card"><div class="card-h">' + esc(cur.label) + '</div>' +
+          '<div class="card-b">' + esc(cur.hint || '') + '</div></div>';
+      }
     }
   }
 
-  // docs/logo/glasshouse.svg without its tile.
-  var MARK = '<svg class="mark" viewBox="124 104 264 302" role="img" aria-label="Glasshouse" translate="no"><path d="M358 214 L256 134 L154 214 V342 A34 34 0 0 0 188 376 H324 A34 34 0 0 0 358 342 V286 H272" fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function drawDashQr(svgId) {
+    var el = document.getElementById(svgId);
+    if (el && state && state.dashboardUrl) qrDraw(el, state.dashboardUrl);
+  }
+
+  function recommendedChecklistHtml() {
+    var items = (state && state.recommended && state.recommended.items) || [];
+    var html = '<div class="card"><div class="card-h">' + esc(t('setup.rec.included', 'Included for this TV')) + '</div><div class="chk-list">';
+    for (var i = 0; i < items.length; i++) {
+      html += '<div class="chk"><div class="chk-i">\u2713</div><div>' +
+        '<div class="chk-t">' + esc(items[i].title) + '</div>' +
+        '<div class="chk-d">' + esc(items[i].desc) + '</div>' +
+      '</div></div>';
+    }
+    html += '</div><div class="card-note">' +
+      esc(t('setup.rec.escapeNote', 'Hold Home, Input or Settings at any time for LG\u2019s original menu. Everything can be changed later.')) +
+    '</div></div>';
+    return html;
+  }
 
   function show(name) {
     screen = name;
-    rows = []; sel = 0;
+    rows = [];
+    sel = 0;
     if (poll) { clearInterval(poll); poll = null; }
 
     if (name === 'welcome') {
-      render(MARK + '<div class="title">' + esc(t('setup.slogan', 'Own the glass.')) + '</div>' +
-        '<div class="sub">' + esc(t('setup.welcome', 'Readings, controls and privacy settings for this TV, right here with the remote.')) + ' ' +
-        (hasAR() ? esc(t('setup.welcome.three', 'Three quick choices first, and you can change any of them later.')) : esc(t('setup.welcome.two', 'Two quick choices first, and you can change both later.'))) +
-        '</div><div class="btn">' + esc(t('setup.start', 'Get started')) + '</div>' + dots(1));
-    } else if (name === 'network') {
+      var hasDash = !!(state && state.dashboardUrl);
       rows = [
-        { id: 'open', label: t('setup.net.open', 'Yes, on phones and computers at home'),
-          hint: t('setup.net.open.hint', 'A fuller version of this dashboard, with more controls, that opens in a browser on any phone or computer on your home network.') + ' ' +
-            (state.token ? t('setup.net.token', 'Using it needs the dashboard’s access token.') : t('setup.net.noPassword', 'There is no password, so anyone on that network can use it.')) },
-        { id: 'closed', label: t('setup.net.closed', 'No, only on this TV'),
-          hint: t('setup.net.closed.hint', 'Nothing else on your network can reach the dashboard. The safest choice, and it can be switched on later in Settings.') }
+        { id: 'continue', label: t('setup.start', 'Get started'),
+          sub: t('setup.start.sub', 'Set up recommended options right here with the remote.') }
       ];
-      // A fresh install starts closed, so the TV's current state would always
-      // preselect "Only on this TV"; only follow it once a choice has been made.
-      sel = (netChosen && !state.network) ? 1 : 0;
-      render('<div class="step">' + esc(t('setup.step', 'Step {n} of {total}', { n: 1, total: steps() })) + '</div><div class="title">' + esc(t('setup.net.title', 'Turn on the web dashboard?')) + '</div>' +
-        '<div class="rows" id="rows"></div><div id="hint"></div>' + dots(2));
-    } else if (name === 'ha') {
+      if (hasDash) {
+        rows.push({
+          id: 'phoneDone',
+          label: t('setup.finishOnPhone', 'I\u2019ll set it up on my phone'),
+          sub: t('setup.finishOnPhone.sub', 'Scan the QR code to open the full web dashboard and close this screen.')
+        });
+      }
+      render(
+        '<div class="split">' +
+          '<div class="left">' +
+            MARK +
+            '<div class="title">' + esc(t('setup.slogan', 'Own the glass.')) + '</div>' +
+            '<div class="sub">' + esc(t('setup.welcome.modern', 'Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.')) + '</div>' +
+            '<div class="rows" id="rows"></div>' +
+          '</div>' +
+          '<div class="right">' +
+            (hasDash
+              ? qrCardHtml('dashqr', t('setup.qr.title', 'Web dashboard'), state.dashboardUrl, state.hostname,
+                  t('setup.qr.sub', 'Scan with your phone to configure everything from a browser.'))
+              : '') +
+          '</div>' +
+        '</div>' + footerHtml(1, rows.length > 1)
+      );
+      if (hasDash) drawDashQr('dashqr');
+    } else if (name === 'recommended') {
       rows = [
-        { id: 'phone', label: t('setup.ha.phone', 'Set it up on my phone'),
-          hint: t('setup.ha.phone.hint', 'The TV connects through an MQTT broker, such as Home Assistant’s Mosquitto add-on. Scan a code with your phone and enter the broker’s details there.') },
-        { id: 'later', label: t('setup.ha.later', 'Not now'),
-          hint: t('setup.ha.later.hint', 'The dashboard works without it. Set it up any time from Settings.') }
+        {
+          id: 'apply',
+          label: t('setup.rec.use', 'Use recommended setup'),
+          sub: t('setup.rec.use.sub', 'Turns on the best Glasshouse defaults for this TV in one step.'),
+          detailHtml: recommendedChecklistHtml()
+        },
+        {
+          id: 'manual',
+          label: t('setup.rec.manual', 'Decide myself'),
+          sub: t('setup.rec.manual.sub', 'Keep LG\u2019s stock screens and settings for now.'),
+          hint: t('setup.rec.manual.hint', 'Nothing is changed on your TV yet. Turn on overlays, privacy, screen savers and launchers whenever you like from the web dashboard.')
+        }
       ];
-      render('<div class="step">' + esc(t('setup.step', 'Step {n} of {total}', { n: 2, total: steps() })) + '</div><div class="title">' + esc(t('setup.ha.title', 'Connect to Home Assistant?')) + '</div>' +
-        '<div class="rows" id="rows"></div><div id="hint"></div>' + dots(3));
-    } else if (name === 'handoff') {
-      render('<div class="step">Home Assistant</div><div class="title">' + esc(t('setup.handoff.title', 'Finish on your phone')) + '</div>' +
-        '<div class="sub" id="hsub" style="max-width:44vw">' + esc(t('setup.handoff.preparing', 'Setting up the link…')) + '</div>' +
-        '<div class="wait" id="hwait" style="visibility:hidden">' + esc(t('setup.handoff.waiting', 'Waiting for your phone…')) + '</div>' +
-        '<div class="skip" id="hskip" style="visibility:hidden">' + esc(FROM_SETTINGS
-          ? t('setup.handoff.skipSettings', 'Press Back to return to Settings.')
-          : t('setup.handoff.skipHint', 'Press Back to skip. Home Assistant can be set up any time from Settings.')) + '</div>' + dots(3));
-      startHandoff();
+      render(
+        '<div class="split">' +
+          '<div class="left">' +
+            '<div class="title">' + esc(t('setup.rec.title', 'Start with recommended settings?')) + '</div>' +
+            '<div class="sub">' + esc(t('setup.rec.sub', 'Recommended settings are tailored to your webOS version and can all be changed later.')) + '</div>' +
+            '<div class="rows" id="rows"></div>' +
+          '</div>' +
+          '<div class="right" id="detail"></div>' +
+        '</div>' + footerHtml(stepIndex('recommended'), true)
+      );
+    } else if (name === 'applying') {
+      render(
+        '<div class="topbar"><span class="step">' + esc(t('setup.restarting.step', 'One moment')) + '</span></div>' +
+        '<div class="title">' + esc(t('setup.rec.applying', 'Applying recommended setup\u2026')) + '</div>' +
+        '<div class="sub">' + esc(t('setup.rec.applying.sub', 'Installing overlays, turning off tracking and ads, and setting the Clock screen saver.')) + '</div>' +
+        '<div class="wait">' + esc(t('setup.rec.working', 'Configuring this TV\u2026')) + '</div>' +
+        footerHtml(stepIndex('recommended'), false)
+      );
     } else if (name === 'standby') {
       rows = [
         { id: 'on', label: t('setup.standby.on', 'Yes, keep it connected'),
+          sub: t('setup.standby.on.sub', 'Dashboard and Home Assistant stay reachable while off (~12 W).'),
           hint: t('setup.standby.on.hint', 'When the TV is switched off, it stays on your network with the screen dark, so this dashboard and Home Assistant keep working and can switch it back on. It uses about 12 W while off. For five hours each night it sleeps fully and is offline; the dashboard can move those hours.') },
         { id: 'off', label: t('setup.standby.off', 'No, let it sleep'),
+          sub: t('setup.standby.off.sub', 'Uses almost no power when switched off.'),
           hint: t('setup.standby.off.hint', 'Switched off, the TV sleeps as normal and uses almost no power. The dashboard and Home Assistant wait until it is switched back on.') }
       ];
-      sel = state.alwaysReady ? 0 : 1;
-      render('<div class="step">' + esc(t('setup.step', 'Step {n} of {total}', { n: 3, total: 3 })) + '</div><div class="title">' + esc(t('setup.standby.title', 'Stay connected when off?')) + '</div>' +
-        '<div class="rows" id="rows"></div><div id="hint"></div>' + dots(4));
+      sel = 0;
+      render(
+        '<div class="split">' +
+          '<div class="left">' +
+            '<div class="title">' + esc(t('setup.standby.title', 'Stay connected when off?')) + '</div>' +
+            '<div class="rows" id="rows"></div>' +
+          '</div>' +
+          '<div class="right" id="detail"></div>' +
+        '</div>' + footerHtml(stepIndex('standby'), true)
+      );
+    } else if (name === 'ha') {
+      rows = [
+        { id: 'later', label: t('setup.ha.later', 'Not now'),
+          sub: t('setup.ha.later.sub', 'Skip for now; set up any time in the web dashboard or TV Settings.'),
+          hint: t('setup.ha.later.hint', 'The dashboard works without it. Set it up any time from Settings.') },
+        { id: 'phone', label: t('setup.ha.phone', 'Set it up on my phone'),
+          sub: t('setup.ha.phone.sub', 'Scan a code to enter your MQTT broker details.'),
+          hint: t('setup.ha.phone.hint', 'The TV connects through an MQTT broker, such as Home Assistant\u2019s Mosquitto add-on. Scan a code with your phone and enter the broker\u2019s details there.') }
+      ];
+      render(
+        '<div class="split">' +
+          '<div class="left">' +
+            '<div class="title">' + esc(t('setup.ha.title', 'Connect to Home Assistant?')) + '</div>' +
+            '<div class="sub">' + esc(t('setup.ha.sub', 'Optional smart-home integration to automate your TV and view Home Assistant sensors, controls, or cameras on screen. Skip this if you don\u2019t use Home Assistant.')) + '</div>' +
+            '<div class="rows" id="rows"></div>' +
+          '</div>' +
+          '<div class="right" id="detail"></div>' +
+        '</div>' + footerHtml(stepIndex('ha'), true)
+      );
+    } else if (name === 'handoff') {
+      render(
+        '<div class="split">' +
+          '<div class="left">' +
+            '<div class="topbar"><span class="step">Home Assistant</span></div>' +
+            '<div class="title">' + esc(t('setup.handoff.title', 'Finish on your phone')) + '</div>' +
+            '<div class="sub" id="hsub">' + esc(t('setup.handoff.preparing', 'Setting up the link\u2026')) + '</div>' +
+            '<div class="wait" id="hwait" style="visibility:hidden">' + esc(t('setup.handoff.waiting', 'Waiting for your phone\u2026')) + '</div>' +
+            '<div class="skip" id="hskip" style="visibility:hidden">' + esc(FROM_SETTINGS
+              ? t('setup.handoff.skipSettings', 'Press Back to return to Settings.')
+              : t('setup.handoff.skipHint', 'Press Back to skip. Home Assistant can be set up any time from Settings.')) + '</div>' +
+          '</div>' +
+          '<div class="right" id="hqr"></div>' +
+        '</div>' + footerHtml(stepIndex('ha'), false)
+      );
+      startHandoff();
     } else if (name === 'summary') {
       var ha = state.homeAssistant || {};
-      rows = [
-        { ro: true, label: t('setup.summary.onTv', 'On this TV'), value: t('setup.yes', 'Yes'), cls: 'on' },
-        { ro: true, label: t('tv.settings.webDashboard', 'Web dashboard'), value: state.network ? t('common.on', 'On') : t('common.off', 'Off'), cls: state.network ? 'on' : '' },
-        { ro: true, label: t('tv.settings.homeAssistant', 'Home Assistant'), value: ha.state === 'connected' ? t('mqtt.state.connected', 'Connected') : (ha.configured ? t('mqtt.state.connecting', 'Connecting') : t('tv.settings.ha.notSetUp', 'Not set up')),
-          cls: ha.state === 'connected' ? 'on' : '' }
-      ];
-      if (hasAR()) rows.push({ ro: true, label: t('setup.summary.standby', 'Stays connected when off'), value: state.alwaysReady ? t('common.on', 'On') : t('common.off', 'Off'),
-                               cls: state.alwaysReady ? 'on' : '' });
-      render('<div class="step">' + esc(t('setup.summary.step', 'All set')) + '</div><div class="title">' + esc(t('setup.summary.title', 'Ready to go')) + '</div>' +
-        '<div class="rows" id="rows"></div><div class="sub" style="margin-top:2vh">' + esc(t('setup.summary.change', 'Change any of these in Settings.')) + '</div>' +
-        '<div class="btn">' + esc(t('setup.summary.open', 'Open dashboard')) + '</div>' + dots(steps() + 2));
-    } else if (name === 'restarting') {
-      render('<div class="step">' + esc(t('setup.restarting.step', 'One moment')) + '</div><div class="title">' + esc(t('setup.restarting.title', 'Applying your choice…')) + '</div>' + dots(2));
+      var hasDash2 = !!(state && state.dashboardUrl);
+      rows = [];
+      if (hasRec() || recApplied || recSkipped) {
+        rows.push({
+          ro: true,
+          label: t('setup.summary.preset', 'Setup style'),
+          value: recApplied ? t('setup.summary.recommended', 'Recommended') : t('setup.summary.stock', 'LG defaults'),
+          cls: recApplied ? 'on' : ''
+        });
+      }
+      rows.push({
+        ro: true,
+        label: t('tv.settings.webDashboard', 'Web dashboard'),
+        value: state.network ? t('common.on', 'On') : t('common.off', 'Off'),
+        cls: state.network ? 'on' : ''
+      });
+      if (hasAR()) {
+        rows.push({
+          ro: true,
+          label: t('setup.summary.standby', 'Stays connected when off'),
+          value: state.alwaysReady ? t('common.on', 'On') : t('common.off', 'Off'),
+          cls: state.alwaysReady ? 'on' : ''
+        });
+      }
+      rows.push({
+        ro: true,
+        label: t('tv.settings.homeAssistant', 'Home Assistant'),
+        value: ha.state === 'connected' ? t('mqtt.state.connected', 'Connected') : (ha.configured ? t('mqtt.state.connecting', 'Connecting') : t('tv.settings.ha.notSetUp', 'Not set up')),
+        cls: ha.state === 'connected' ? 'on' : ''
+      });
+      render(
+        '<div class="split">' +
+          '<div class="left">' +
+            '<div class="topbar"><span class="step">' + esc(t('setup.summary.step', 'All set')) + '</span></div>' +
+            '<div class="title">' + esc(t('setup.summary.title', 'Ready to go')) + '</div>' +
+            '<div class="rows" id="rows"></div>' +
+            '<div class="btn accent">' + esc(t('setup.summary.open', 'Open dashboard')) + '</div>' +
+          '</div>' +
+          '<div class="right">' +
+            (hasDash2
+              ? qrCardHtml('summaryqr', t('setup.qr.title', 'Web dashboard'), state.dashboardUrl, state.hostname,
+                  t('setup.summary.qrSub', 'Scan to fine-tune launchers, IPTV, picture, audio and privacy from a phone or computer.'))
+              : '') +
+          '</div>' +
+        '</div>' + footerHtml(flowOrder().length, false)
+      );
+      if (hasDash2) drawDashQr('summaryqr');
     } else if (name === 'trouble') {
-      render('<div class="step">' + esc(t('setup.trouble.step', 'Setup')) + '</div><div class="title">' + esc(t('tv.msg.wentWrong', 'Something went wrong')) + '</div>' +
-        '<div class="sub">' + esc(t('setup.trouble', 'The dashboard stopped answering. Press OK to try again.')) + '</div>');
+      render(
+        '<div class="topbar"><span class="step">' + esc(t('setup.trouble.step', 'Setup')) + '</span></div>' +
+        '<div class="title">' + esc(t('tv.msg.wentWrong', 'Something went wrong')) + '</div>' +
+        '<div class="sub">' + esc(t('setup.trouble', 'The dashboard stopped answering. Press OK to try again.')) + '</div>' +
+        '<div class="btn">' + esc(t('setup.handoff.retry', 'Try again')) + '</div>'
+      );
     }
   }
 
-  /*
-   * When the link fails, the code runs out or the details do not connect,
-   * the code is dead: the QR code goes, and two rows offer a new code or a
-   * way on, so nobody is left on a screen that can only be escaped with Back.
-   */
   function handoffChoices(message) {
     if (poll) { clearInterval(poll); poll = null; }
-    var qr = document.getElementById('qr');
-    if (qr) qr.parentNode.removeChild(qr);
-    document.getElementById('hsub').textContent = message;
-    document.getElementById('hwait').style.display = 'none';
-    document.getElementById('hskip').style.display = 'none';
+    var hqr = document.getElementById('hqr');
+    if (hqr) hqr.innerHTML = '';
+    var sub = document.getElementById('hsub');
+    if (sub) sub.textContent = message;
+    var w = document.getElementById('hwait');
+    if (w) w.style.display = 'none';
+    var sk = document.getElementById('hskip');
+    if (sk) sk.style.display = 'none';
     rows = [
       { id: 'retry', label: t('setup.handoff.retry', 'Try again'),
-        hint: t('setup.handoff.retry.hint', 'A new code to scan with your phone.') },
+        sub: t('setup.handoff.retry.hint', 'A new code to scan with your phone.') },
       { id: 'skip', label: FROM_SETTINGS ? t('setup.handoff.backToSettings', 'Back to Settings') : t('setup.handoff.skip', 'Skip for now'),
-        hint: t('setup.ha.later.hint', 'The dashboard works without it. Set it up any time from Settings.') }
+        sub: t('setup.ha.later.hint', 'The dashboard works without it. Set it up any time from Settings.') }
     ];
     sel = 0;
-    stage.insertAdjacentHTML('beforeend', '<div class="rows" id="rows"></div><div id="hint"></div>');
+    var left = stage.querySelector('.left');
+    if (left) left.insertAdjacentHTML('beforeend', '<div class="rows" id="rows"></div>');
     drawRows();
   }
 
-  // The phone link: a one-time code in a QR code, then wait for the TV to connect.
   function startHandoff() {
     api('POST', { action: 'handoff' }, function (r) {
       if (screen !== 'handoff') return;
       var sub = document.getElementById('hsub');
       if (!r || !r.ok || !r.url) return handoffChoices(t('setup.handoff.failed', 'The link could not be opened.'));
-      sub.textContent = t('setup.handoff.scan', 'Scan this with your phone’s camera. This screen moves on by itself once the TV connects.');
-      var qr = document.createElement('div');
-      qr.id = 'qr';
-      qr.innerHTML = '<svg shape-rendering="crispEdges"></svg><div class="url"></div>';
-      stage.appendChild(qr);
-      qrDraw(qr.querySelector('svg'), r.url);
-      qr.querySelector('.url').textContent = r.url.replace(/^https?:\/\//, '').replace(/\/\?c=.*/, '');
+      sub.textContent = t('setup.handoff.scan', 'Scan this with your phone\u2019s camera. This screen moves on by itself once the TV connects.');
+      var hqr = document.getElementById('hqr');
+      if (hqr) {
+        hqr.innerHTML = qrCardHtml('haqr', 'Home Assistant', r.url.replace(/\/\?c=.*/, ''), null,
+          t('setup.handoff.scanShort', 'Enter your MQTT broker details on your phone.'));
+        qrDraw(document.getElementById('haqr'), r.url);
+      }
       document.getElementById('hwait').style.visibility = 'visible';
       document.getElementById('hskip').style.visibility = 'visible';
-      // The server closes the link and restarts once the phone sends its
-      // details, so a failed poll means they arrived. No link and no restart,
-      // twice running, means the code ran out instead.
       var restarted = false, failedFor = 0, goneFor = 0;
       poll = setInterval(function () {
         api('GET', null, function (s) {
@@ -255,9 +471,9 @@ html[lang="vi"] .title,html[lang="vi"] .row .val,html[lang="vi"] #hint .ht{font-
           if (restarted && ha.state === 'connected') {
             clearInterval(poll); poll = null;
             wait.textContent = t('mqtt.state.connected', 'Connected');
-            setTimeout(next, 1500);
+            setTimeout(function () { show(FROM_SETTINGS ? 'handoff' : 'summary'); if (FROM_SETTINGS) location.replace(DONE_URL); }, 1500);
           } else if (restarted && ha.state === 'error' && ++failedFor > 5) {
-            handoffChoices(t('setup.handoff.notConnected', 'It did not connect. The broker’s details may be wrong, or it may not be running.'));
+            handoffChoices(t('setup.handoff.notConnected', 'It did not connect. The broker\u2019s details may be wrong, or it may not be running.'));
           } else if (!restarted && !s.handoff && ++goneFor >= 2) {
             handoffChoices(t('setup.handoff.expired', 'The code has expired.'));
           }
@@ -266,55 +482,68 @@ html[lang="vi"] .title,html[lang="vi"] .row .val,html[lang="vi"] #hint .ht{font-
     });
   }
 
+  function afterWelcome() {
+    if (hasRec()) return show('recommended');
+    if (hasAR()) return show('standby');
+    return show('ha');
+  }
+  function afterRec() {
+    return show(needsStandby() ? 'standby' : 'ha');
+  }
+
   function next() {
-    if (screen === 'welcome') return show('network');
-    if (screen === 'network') {
-      var open = rows[sel].id === 'open';
-      netChosen = true;
-      if (state && (state.demo || IS_DEMO)) {
-        state.network = open;
+    if (screen === 'welcome') {
+      if (rows[sel] && rows[sel].id === 'phoneDone') {
         busy = true;
-        return api('POST', { action: 'network', open: open, demo: true }, function () {
+        return api('POST', { action: 'done', demo: !!(state && (state.demo || IS_DEMO)) }, function () { location.replace(DONE_URL); });
+      }
+      return afterWelcome();
+    }
+    if (screen === 'recommended') {
+      var pick = rows[sel] && rows[sel].id;
+      if (pick === 'apply') {
+        busy = true;
+        show('applying');
+        return api('POST', { action: 'recommended', demo: !!(state && (state.demo || IS_DEMO)) }, function (r) {
           busy = false;
-          show('ha');
+          recApplied = !!(r && r.applied && r.applied.length) || !!(r && r.ok);
+          recAppliedAR = !!(r && r.applied && r.applied.indexOf('alwaysReady') !== -1);
+          if (recAppliedAR && state) state.alwaysReady = true;
+          afterRec();
         });
       }
-      if (open === !!state.network) return show('ha');
+      recSkipped = true;
       busy = true;
-      show('restarting');
-      return api('POST', { action: 'network', open: open }, function () {
-        setTimeout(function () { whenBack(function () { busy = false; show('ha'); }); }, 1500);
+      return api('POST', { action: 'recommendedDismiss', demo: !!(state && (state.demo || IS_DEMO)) }, function () {
+        busy = false;
+        afterRec();
       });
     }
-    if (screen === 'ha') return rows[sel].id === 'phone' ? show('handoff') : afterHa();
-    if (screen === 'handoff') {
-      var ha = state.homeAssistant || {};
-      if (rows.length && rows[sel].id === 'skip') {
-        api('POST', { action: 'handoffStop', demo: !!(state && (state.demo || IS_DEMO)) }, function () {});
-        return FROM_SETTINGS ? location.replace(DONE_URL) : afterHa();
-      }
-      if (rows.length) return show('handoff');          // a new code
-      if (FROM_SETTINGS) return location.replace(DONE_URL);
-      if (ha.state === 'connected') return afterHa();
-      return show('handoff');                           // try again with a new code
-    }
     if (screen === 'standby') {
-      var on = rows[sel].id === 'on';
+      var on = rows[sel] && rows[sel].id === 'on';
       if (state && (state.demo || IS_DEMO)) {
         state.alwaysReady = on;
-        busy = true;
-        return api('POST', { action: 'alwaysReady', on: on, demo: true }, function () {
-          busy = false;
-          show('summary');
-        });
+        return show('ha');
       }
-      if (on === !!state.alwaysReady) return show('summary');
+      if (on === !!state.alwaysReady) return show('ha');
       busy = true;
       return api('POST', { action: 'alwaysReady', on: on }, function (r) {
         busy = false;
         if (r && r.ok) state.alwaysReady = on;
-        show('summary');
+        show('ha');
       });
+    }
+    if (screen === 'ha') return rows[sel] && rows[sel].id === 'phone' ? show('handoff') : show('summary');
+    if (screen === 'handoff') {
+      var ha = state.homeAssistant || {};
+      if (rows.length && rows[sel].id === 'skip') {
+        api('POST', { action: 'handoffStop', demo: !!(state && (state.demo || IS_DEMO)) }, function () {});
+        return FROM_SETTINGS ? location.replace(DONE_URL) : show('summary');
+      }
+      if (rows.length) return show('handoff');
+      if (FROM_SETTINGS) return location.replace(DONE_URL);
+      if (ha.state === 'connected') return show('summary');
+      return show('handoff');
     }
     if (screen === 'summary') {
       busy = true;
@@ -323,17 +552,14 @@ html[lang="vi"] .title,html[lang="vi"] .row .val,html[lang="vi"] #hint .ht{font-
     if (screen === 'trouble') return whenBack(function () { show(FROM_SETTINGS ? 'handoff' : 'welcome'); });
   }
 
-  function afterHa() { return show(hasAR() ? 'standby' : 'summary'); }
-
   function back() {
     if (screen === 'handoff') api('POST', { action: 'handoffStop', demo: !!(state && (state.demo || IS_DEMO)) }, function () {});
     if (FROM_SETTINGS) return location.replace(DONE_URL);
-    if (screen === 'network') return show('welcome');
-    if (screen === 'ha') return show('network');
+    if (screen === 'recommended') return show('welcome');
+    if (screen === 'standby') return show(hasRec() ? 'recommended' : 'welcome');
+    if (screen === 'ha') return show(needsStandby() ? 'standby' : (hasRec() ? 'recommended' : 'welcome'));
     if (screen === 'handoff') return show('ha');
-    if (screen === 'standby') return show('ha');
-    if (screen === 'summary') return show(hasAR() ? 'standby' : 'ha');
-    // Welcome: leave the app, as Back does everywhere else on the TV.
+    if (screen === 'summary') return show('ha');
     if (window.PalmSystem && typeof window.PalmSystem.platformBack === 'function') {
       window.PalmSystem.platformBack();
     } else if (window.history && window.history.length > 1) {
@@ -343,25 +569,28 @@ html[lang="vi"] .title,html[lang="vi"] .row .val,html[lang="vi"] #hint .ht{font-
     }
   }
 
+  stage.addEventListener('mousemove', function (e) {
+    if (busy || !rows.length || rows[0].ro) return;
+    var el = e.target;
+    while (el && el !== stage && el.getAttribute('data-i') === null) el = el.parentNode;
+    if (el && el !== stage) {
+      var idx = +el.getAttribute('data-i');
+      if (idx !== sel) { sel = idx; drawRows(); }
+    }
+  });
+
   stage.addEventListener('click', function (e) {
     if (busy) return;
-    var target = e.target;
-    while (target && target !== stage) {
-      if (target.className && target.className.indexOf('btn') !== -1) { next(); return; }
-      if (target.className && target.className.indexOf('row') !== -1 && rows.length && !rows[0].ro) {
-        var box = document.getElementById('rows');
-        if (box) {
-          var children = box.children;
-          for (var i = 0; i < children.length; i++) {
-            if (children[i] === target) {
-              if (sel === i) next();
-              else { sel = i; drawRows(); }
-              return;
-            }
-          }
-        }
+    var el = e.target;
+    while (el && el !== stage) {
+      if (el.className && el.className.indexOf('btn') !== -1) { next(); return; }
+      if (el.getAttribute && el.getAttribute('data-i') !== null && rows.length && !rows[0].ro) {
+        sel = +el.getAttribute('data-i');
+        drawRows();
+        next();
+        return;
       }
-      target = target.parentNode;
+      el = el.parentNode;
     }
   });
 
@@ -374,7 +603,6 @@ html[lang="vi"] .title,html[lang="vi"] .row .val,html[lang="vi"] #hint .ht{font-
     else if (c === 461 || k === 'GoBack' || k === 'BrowserBack' || c === 37 || k === 'ArrowLeft') { back(); e.preventDefault(); }
   });
 
-  // Leaving the screen closes the phone link rather than leaving it open.
   window.addEventListener('beforeunload', function () {
     if (screen === 'handoff') api('POST', { action: 'handoffStop' }, function () {});
   });

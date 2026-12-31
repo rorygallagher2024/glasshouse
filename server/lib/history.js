@@ -38,6 +38,7 @@ var luna = null;
 var liveState = null;
 /** @type {?function(string): ?string} */
 var appTitle = null;
+var inputTitle = null;
 var dir = DIR;
 var nowMs = function () { return Date.now(); };
 var monoMs = util.monotonicMs;
@@ -60,11 +61,12 @@ var listening = false;
 var running = false;
 
 /*
- * The live state names inputs only. An app's title comes from telemetry, which
- * reads the installed apps some time after start, so it is asked each time.
+ * An app's title comes from telemetry, which reads the installed apps some time
+ * after start, so it is asked each time. So is an input's name, which is what
+ * is plugged into it: to the TV, an input is also an app, titled HDMI2.
  */
 function titleOf(key) {
-  var title = appTitle ? appTitle(appIds[key] || key) : null;
+  var title = (inputTitle && inputTitle(key)) || (appTitle ? appTitle(appIds[key] || key) : null);
   if (title) titles[key] = title;
   return titles[key] || null;
 }
@@ -422,6 +424,7 @@ function status() {
  * @param {function(string, Object, function(any): void): void} [opts.luna]
  * @param {any} [opts.liveState] state.init()'s result
  * @param {function(string): ?string} [opts.appTitle] an app's title by its full id
+ * @param {function(string): ?string} [opts.inputTitle] an input's name by its key, such as hdmi2
  * @param {string} [opts.dir]
  * @param {function(): number} [opts.now] wall clock, for tests
  * @param {function(): number} [opts.mono] monotonic clock, for tests
@@ -435,6 +438,7 @@ function init(opts) {
   luna = opts.luna || null;
   liveState = opts.liveState || null;
   appTitle = opts.appTitle || null;
+  inputTitle = opts.inputTitle || null;
   if (opts.dir) dir = opts.dir;
   if (opts.now) nowMs = opts.now;
   if (opts.mono) monoMs = opts.mono;

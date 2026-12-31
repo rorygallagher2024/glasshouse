@@ -631,7 +631,10 @@ test('additional advertising, ACR and APM hosts are blocked on both tiers, inclu
       'eic.cdpbeacon2.lgtvcommon.com', 'ruc.cdpbeacon.lgtvcommon.com',
       'lgad.cjpowercast.com', 'lgads.tv', 'ad-inserter.alphonso.tv',
       'config-overlay-ads.alphonso.tv', 'eic-rum.elsa.lgecloudapm.com',
-      'lgecloudapm.com', 'tracking.lgtvsdp.com'];
+      'lgecloudapm.com', 'tracking.lgtvsdp.com',
+      'eu-acr21.alphonso.tv', 'eu-acr111.alphonso.tv', 'eu-bl-server.alphonso.tv',
+      'eu-clockskew.alphonso.tv', 'cdn-aas-campaigns.alphonso.tv',
+      'eu-ssp-pix.adstk.io', 'media.bidr.io'];
     ['ads', 'full'].forEach(function (mode) {
       var table = privacy.adBlockHostsTable(mode);
       names.forEach(function (name) { assert.ok(sinkholed(table, name), mode + ': ' + name); });
@@ -1413,8 +1416,96 @@ test("blocking TV updates switches LG's update check off, unblocking switches it
     calls = []; current = false;
     privacy.checkUpdateSetting();
     assert.deepEqual(calls, [], 'already off: nothing written');
+    // Details cached before the block are discarded at a start, with the check already off.
+    mockEnv.files[CACHE] = '<xml/>';
+    privacy.checkUpdateSetting();
+    assert.strictEqual(mockEnv.files[CACHE], undefined, "a start discards LG's cached update details");
+    // Not blocked: left alone.
+    delete mockEnv.files[HBC_FLAG];
+    privacy.clearCache();
+    mockEnv.files[CACHE] = '<xml/>';
+    privacy.checkUpdateSetting();
+    assert.strictEqual(mockEnv.files[CACHE], '<xml/>', 'not blocked: the details are kept');
+    delete mockEnv.files[CACHE];
   } finally {
     if (savedFlag === undefined) delete mockEnv.files[HBC_FLAG]; else mockEnv.files[HBC_FLAG] = savedFlag;
+    privacy.clearCache();
+  }
+});
+
+test('collectPrivacy starts independent reads in parallel and deduplicates in-flight calls', function () {
+  var pendingPs = [];
+  var pendingLuna = [];
+  var pendingLg = [];
+  var lgCalls = 0;
+  var results1 = [];
+  var results2 = [];
+  privacy.clearCache();
+  privacy._setPs(function (cb) { pendingPs.push(cb); });
+  privacy.init({
+    luna: function (uri, params, cb) {
+      if (params && params.keys && params.keys[0] === 'smartServiceCountryCode2') return cb({ returnValue: true, settings: {} });
+      pendingLuna.push({ uri: uri, params: params, cb: cb });
+    },
+    lunaCached: function (uri, params, ttl, cb) {
+      pendingLuna.push({ uri: uri, params: params, cb: cb });
+    },
+    lgSettings: {
+      collect: function (sections, cb) {
+        lgCalls++;
+        pendingLg.push(cb);
+      }
+    }
+  });
+  try {
+    privacy.collectPrivacy(function (r) { results1.push(r); });
+    privacy.collectPrivacy(function (r) { results1.push(r); });
+    // Before ps returns, eulaInfoNetwork, livePlus and lgSettings are all already in flight,
+    // and lgSettings.collect was only called once for both callers.
+    assert.strictEqual(pendingPs.length, 1, 'ps started');
+    assert.strictEqual(lgCalls, 1, 'concurrent collectPrivacy shares one run');
+    var uris = pendingLuna.map(function (c) { return c.uri; });
+    assert.ok(uris.indexOf('com.webos.settingsservice/getSystemSettings') !== -1, 'settings started in parallel with ps');
+
+    // Complete ps with acr2 and admanager running; their status calls and mic switch start together.
+    pendingPs.shift()('/usr/sbin/acr2\n/usr/sbin/admanager\n');
+    uris = pendingLuna.map(function (c) { return c.uri; });
+    assert.ok(uris.indexOf('com.webos.service.acr/getACRSolutionStatus') !== -1);
+    assert.ok(uris.indexOf('com.webos.service.acr/getVideoCaptureStatus') !== -1);
+    assert.ok(uris.indexOf('com.webos.service.admanager/getAdid') !== -1);
+    assert.ok(uris.indexOf('com.webos.service.config/getConfigs') !== -1);
+
+    var batch1Luna = pendingLuna.splice(0);
+    var batch1Lg = pendingLg.shift();
+
+    // Clear cache mid-flight and start a third caller while batch 1 is still pending:
+    // it must start a fresh batch instead of attaching to the stale one.
+    privacy.clearCache();
+    privacy.collectPrivacy(function (r) { results2.push(r); });
+    assert.strictEqual(lgCalls, 2, 'caller after clearCache starts a fresh batch');
+    assert.strictEqual(pendingPs.length, 1, 'fresh batch started its own ps');
+    pendingPs.shift()('');
+    var batch2Luna = pendingLuna.splice(0);
+    var batch2Lg = pendingLg.shift();
+
+    // Finish batch 1: only callers 1 and 2 receive its result, and it does not populate cache.
+    while (batch1Luna.length) batch1Luna.shift().cb({ returnValue: true, settings: {}, configs: {} });
+    batch1Lg({ ok: true, rows: [] });
+    assert.strictEqual(results1.length, 2);
+    assert.strictEqual(results1[0], results1[1]);
+    assert.strictEqual(results2.length, 0);
+
+    // Finish batch 2: caller 3 receives batch 2's result, and a fourth call hits batch 2's cache.
+    while (batch2Luna.length) batch2Luna.shift().cb({ returnValue: true, settings: {}, configs: {} });
+    batch2Lg({ ok: true, rows: [] });
+    assert.strictEqual(results2.length, 1);
+    var cached = null;
+    privacy.collectPrivacy(function (r) { cached = r; });
+    assert.strictEqual(lgCalls, 2, 'batch 2 populated cache');
+    assert.strictEqual(cached, results2[0]);
+  } finally {
+    privacy._setPs(null);
+    privacy.init({ luna: null, lunaCached: null, lgSettings: null });
     privacy.clearCache();
   }
 });

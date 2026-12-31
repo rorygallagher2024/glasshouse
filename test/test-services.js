@@ -19,8 +19,8 @@ console.log('Running test-services.js ...');
   for (var i = 0; i < services.CATALOG.length; i++) {
     var item = services.CATALOG[i];
     assert.strictEqual(typeof item.id, 'string', 'item id must be string');
-    // A retired entry is only put back, never shown, so it has no words.
-    if (!item.retired) {
+    // A retired entry is only put back, never shown, and a hidden one is named where its switch is.
+    if (!item.hidden || item.title) {
       assert.strictEqual(typeof item.title, 'string', 'item title must be string');
       assert.strictEqual(typeof item.desc, 'string', 'item desc must be string');
       assert.strictEqual(typeof item.badge, 'string', 'item badge must be string');
@@ -29,8 +29,8 @@ console.log('Running test-services.js ...');
     ids[item.id] = true;
 
     // A systemd unit (or list of units), an upstart job, the program a stub is mounted over, or a name for LG's block list
-    var hasTarget = !!(item.unit || (Array.isArray(item.units) && item.units.length) || item.upstart || item.stub || item.blocked);
-    assert.strictEqual(hasTarget, true, 'service ' + item.id + ' must declare unit, units, upstart, stub or blocked');
+    var hasTarget = !!(item.unit || (Array.isArray(item.units) && item.units.length) || item.upstart || item.stub || (Array.isArray(item.stubs) && item.stubs.length) || item.blocked);
+    assert.strictEqual(hasTarget, true, 'service ' + item.id + ' must declare unit, units, upstart, stub, stubs or blocked');
   }
 
   assert.strictEqual('mycar' in ids, true);
@@ -57,6 +57,7 @@ console.log('Running test-services.js ...');
   assert.strictEqual(lines[2], '(', 'the work is in a subshell');
   assert.ok(/^\) <\/dev\/null >\/dev\/null 2>&1 &$/.test(lines[lines.length - 2]), 'run in the background');
   assert.ok(text.indexOf('systemctl stop --no-block "uploadd.service"') !== -1);
+  assert.ok(text.indexOf('killall -q "uploadd" 2>/dev/null') !== -1, 'boot hook kills uploadd outside its unit');
   console.log('  ✓ an older boot hook is rewritten at start, its work in the background');
 
   var old = new Date(2020, 0, 1);
@@ -187,7 +188,89 @@ function testRetiredStub() {
     services.switchHidden('iotframework', true, function (r) {
       assert.strictEqual(r.ok, false, 'and it cannot be switched off again');
       console.log('  ✓ Smart Home Device Polling, no longer offered, is put back at start');
-      testStopLeftoverUnitProcess();
+      testUpdaterHeldDown();
+    });
+  });
+}
+
+// Live Pick and sports alerts (#2604): held down by the stub, and once back, started by the call the TV starts them with.
+function testStartCall() {
+  var dir = path.join(os.tmpdir(), 'tvweb-services-startcall-' + process.pid);
+  var root = path.join(dir, 'root'), initDir = path.join(dir, 'init.d'), mounts = path.join(dir, 'mounts'), did = [], pids = [88];
+  [dir, initDir, root, root + '/usr', root + '/usr/sbin'].forEach(function (d) { fs.mkdirSync(d); });
+  var target = root + '/usr/sbin/sportsalarm';
+  fs.writeFileSync(target, 'lg');
+  fs.writeFileSync(mounts, '');
+  services.init({
+    stateDir: dir, initDir: initDir, stubRoot: root, mounts: mounts, stopWaitMs: 5,
+    luna: function (uri, params, cb) { did.push(uri); setImmediate(function () { cb({ returnValue: true }); }); },
+    run: function (cmd, args, cb) {
+      did.push(cmd);
+      fs.writeFileSync(mounts, cmd === 'mount' ? 'tmpfs ' + args[2] + ' tmpfs rw 0 0\n' : '');
+      setImmediate(function () { cb(null, '', ''); });
+    },
+    running: function () { return pids.length ? { sportsalarm: pids.slice() } : {}; },
+    kill: function () { pids = []; }
+  });
+  services.getServices(function (r) {
+    assert.deepEqual(r.services.map(function (x) { return x.id; }), ['sportsalarm'], 'listed where its program is, and Live Pick not');
+    services.toggleService('sportsalarm', true, function (off) {
+      assert.strictEqual(off.ok, true);
+      assert.deepEqual(pids, [], 'the one running is stopped');
+      assert.deepEqual(did, ['mount'], 'held down, and not called');
+      services.toggleService('sportsalarm', false, function (on) {
+        assert.strictEqual(on.ok, true);
+        assert.deepEqual(did, ['mount', 'umount', 'com.webos.service.sportsalarm/start'], 'called once it is back');
+        services.init({ stubRoot: '', mounts: '/proc/mounts', systemctl: null, running: null, kill: null, stopWaitMs: 500 });
+        console.log('  ✓ sports alerts are held down, and started again when switched back on');
+        testStopLeftoverUnitProcess();
+      });
+    });
+  });
+}
+
+// LG's updater (#2506): held down by the stub, its unit or job stopped as well, and both put back.
+function testUpdaterHeldDown() {
+  var dir = path.join(os.tmpdir(), 'tvweb-services-updater-' + process.pid);
+  var root = path.join(dir, 'root'), initDir = path.join(dir, 'init.d'), mounts = path.join(dir, 'mounts'), tDir = path.join(dir, 'transient');
+  [dir, initDir, root, root + '/usr', root + '/usr/sbin', root + '/etc', root + '/etc/systemd', root + '/etc/systemd/system'].forEach(function (d) { fs.mkdirSync(d); });
+  var target = root + '/usr/sbin/update', mask = path.join(tDir, 'update.service'), cmds = [], pids = [77];
+  fs.writeFileSync(target, 'lg');
+  fs.writeFileSync(root + '/etc/systemd/system/update.service', '[Unit]\n');
+  fs.writeFileSync(mounts, '');
+  services.init({
+    stateDir: dir, initDir: initDir, stubRoot: root, mounts: mounts, transientDir: tDir,
+    lsmUnitPaths: [], reloadFlag: path.join(dir, 'reload'), systemctl: '/fake/systemctl', stopWaitMs: 5,
+    run: function (cmd, args, cb) {
+      cmds.push([cmd].concat(args).join(' '));
+      if (cmd === 'mount') fs.writeFileSync(mounts, 'tmpfs ' + args[2] + ' tmpfs rw 0 0\n');
+      if (cmd === 'umount') fs.writeFileSync(mounts, '');
+      setImmediate(function () { cb(null, '', ''); });
+    },
+    running: function () { return pids.length ? { update: pids.slice() } : {}; },
+    kill: function () { pids = []; }
+  });
+  services.toggleService('lgupdater', true, function (listed) {
+    assert.strictEqual(listed.ok, false, 'not one of the listed services');
+    services.switchHidden('lgupdater', true, function (off) {
+      assert.strictEqual(off.ok, true);
+      assert.deepEqual(pids, [], 'the one running is stopped');
+      assert.deepEqual(cmds, ['mount --bind ' + path.join(dir, 'service-stub') + ' ' + target, '/fake/systemctl daemon-reload', '/fake/systemctl stop --no-block update.service']);
+      assert.strictEqual(fs.readlinkSync(mask), '/dev/null', 'its unit masked');
+      var hook = fs.readFileSync(path.join(initDir, '20-tvweb-services'), 'utf8');
+      var held = hook.indexOf('mount --bind "'), ended = hook.indexOf('killall -q "update"');
+      assert.ok(held !== -1 && ended > held && ended < hook.indexOf('daemon-reload'), 'at boot held first, then ended, before the slow reload: ' + hook);
+      assert.ok(hook.indexOf('systemctl stop --no-block "update.service"') !== -1 && hook.indexOf('initctl stop "update"') !== -1, 'on systemd and on upstart');
+      cmds = [];
+      services.switchHidden('lgupdater', false, function (on) {
+        assert.strictEqual(on.ok, true);
+        assert.deepEqual(cmds, ['umount ' + target, '/fake/systemctl daemon-reload', '/fake/systemctl start --no-block update.service']);
+        assert.strictEqual(fs.existsSync(mask), false, 'unmasked');
+        assert.strictEqual(fs.existsSync(path.join(initDir, '20-tvweb-services')), false, 'nothing left at boot');
+        services.init({ stubRoot: '', mounts: '/proc/mounts', systemctl: null, running: null, kill: null, stopWaitMs: 500 });
+        console.log('  ✓ LG\'s updater is held down with its unit, at the switch and at boot, and put back');
+        testStartCall();
+      });
     });
   });
 }
@@ -336,13 +419,14 @@ function testKeptForHaVoice() {
   [dir, root, root + '/etc', root + '/etc/systemd', root + '/etc/systemd/system', tDir, initDir].forEach(function (d) { fs.mkdirSync(d); });
   fs.writeFileSync(root + '/etc/systemd/system/voiceinput.service', '[Unit]\n');
   fs.writeFileSync(root + '/etc/systemd/system/voiceconductor.service', '[Unit]\n');
-  var cmds = [], kept = [], procs = { voiceinput: [], voiceconductor: [] };
+  var cmds = [], woken = [], kept = [], procs = { voiceinput: [], voiceconductor: [] };
   // applyKept's settle timer is unref'd, so that alone would let node exit mid-test.
   var hold = setTimeout(function () { assert.fail('applyKept never answered'); }, 5000);
   services.init({
     stateDir: dir, initDir: initDir, stubRoot: root, transientDir: tDir,
     systemctl: '/fake/systemctl', stopWaitMs: 5, keepSettleMs: 5,
     run: function (cmd, args, cb) { cmds.push([cmd].concat(args).join(' ')); setImmediate(function () { cb(null, '', ''); }); },
+    luna: function (uri, payload, cb) { woken.push(uri); setImmediate(function () { cb({ returnValue: true }); }); },
     running: function () { return procs; },
     kill: function () {},
     kept: function () { return kept; }
@@ -361,6 +445,11 @@ function testKeptForHaVoice() {
       assert.ok(order.indexOf('start voiceconductor.service') !== -1, order);
       assert.ok(order.indexOf('start voiceconductor.service') < order.indexOf('restart voiceinput.service'), 'voiceconductor first: ' + order);
       assert.ok(order.indexOf('restart voiceinput.service') < order.indexOf('stop --no-block voiceconductor.service'), 'then stopped: ' + order);
+      assert.deepEqual(woken, [
+        'com.webos.service.voiceinput.sound/getDevices',
+        'com.webos.service.voiceinput.preprocessor/getDevices',
+        'com.webos.service.voiceinput.hidraw/getDevices'
+      ], 'kept voiceinput wakes its audio helpers');
       var hook = fs.readFileSync(path.join(initDir, '20-tvweb-services'), 'utf8');
       assert.strictEqual(hook.indexOf('"/run/systemd/transient/voiceinput.service"'), -1, 'the boot hook leaves a kept unit alone');
       assert.strictEqual(/killall -q [^\n]*"voiceinput_sound"/.test(hook), false, 'nor ends its helpers');
@@ -447,8 +536,91 @@ function testLsmReadyHeldOverReload() {
       setTimeout(function () {
         assert.strictEqual(fs.existsSync(flag), false, 'down once the hold is over');
         console.log('  ✓ LG\'s lsm-ready is held off while a reload of ours settles (#2080)');
-        done();
+        testUploaddBlockedHelper(done);
       }, 80);
+    });
+  });
+}
+
+// webOS 10 and 11: com.palm.uploadd.service is Type=dynamic, so uploadd is also
+// held on LG's blocked-services.json when run-service is present.
+function testUploaddBlockedHelper(finish) {
+  var dir = path.join(os.tmpdir(), 'tvweb-services-uploadd-' + process.pid);
+  var root = path.join(dir, 'root'), tDir = path.join(dir, 'transient'), initDir = path.join(dir, 'init.d');
+  var dirs = [dir, tDir, initDir, root, root + '/usr', root + '/usr/bin', root + '/usr/share',
+    root + '/usr/share/luna-service2', root + '/usr/share/luna-service2/services.d',
+    root + '/etc', root + '/etc/systemd', root + '/etc/systemd/system',
+    root + '/var', root + '/var/preferences', root + '/var/preferences/servicemanager'];
+  dirs.forEach(function (d) { fs.mkdirSync(d); });
+  fs.writeFileSync(root + '/etc/systemd/system/uploadd.service', '[Unit]\n');
+  fs.writeFileSync(root + '/usr/bin/run-service', '#!/bin/sh\n');
+  fs.writeFileSync(root + '/usr/share/luna-service2/services.d/com.palm.uploadd.service', '[D-BUS Service]\n');
+  var blockFile = root + '/var/preferences/servicemanager/blocked-services.json';
+  fs.writeFileSync(blockFile, JSON.stringify({ blockedServices: ['com.webos.service.signlanguageavatar'] }));
+  function blocked() { return JSON.parse(fs.readFileSync(blockFile, 'utf8')).blockedServices; }
+
+  services.init({
+    stateDir: dir, initDir: initDir, stubRoot: root, transientDir: tDir,
+    lsmUnitPaths: [], systemctl: '/fake/systemctl', stopWaitMs: 5,
+    run: function (cmd, args, cb) { setImmediate(function () { cb(null, '', ''); }); },
+    running: function () { return {}; },
+    kill: function () {}
+  });
+  services.toggleService('uploadd', true, function (off) {
+    assert.strictEqual(off.ok, true);
+    assert.deepEqual(blocked(), ['com.webos.service.signlanguageavatar', 'com.palm.uploadd'], 'com.palm.uploadd added to LG block list');
+    services.toggleService('uploadd', false, function (on) {
+      assert.strictEqual(on.ok, true);
+      assert.deepEqual(blocked(), ['com.webos.service.signlanguageavatar'], 'com.palm.uploadd removed while keeping LG entry');
+      services.toggleService('uploadd', true, function () {
+        services.releaseBlocked();
+        assert.deepEqual(blocked(), ['com.webos.service.signlanguageavatar'], 'releaseBlocked clears uploadd helper');
+        console.log('  ✓ uploadd holds com.palm.uploadd on LG\'s service block list on webOS 10/11');
+        testLivepickPlusStub(finish);
+      });
+    });
+  });
+}
+
+// webOS 11 ships /usr/sbin/livepick-plus in place of /usr/sbin/livepick.
+function testLivepickPlusStub(finish) {
+  var dir = path.join(os.tmpdir(), 'tvweb-services-livepickplus-' + process.pid);
+  var root = path.join(dir, 'root'), initDir = path.join(dir, 'init.d'), mounts = path.join(dir, 'mounts');
+  [dir, initDir, root, root + '/usr', root + '/usr/sbin'].forEach(function (d) { fs.mkdirSync(d); });
+  var target = root + '/usr/sbin/livepick-plus';
+  fs.writeFileSync(target, 'lg');
+  fs.writeFileSync(mounts, '');
+  var did = [], pids = [91];
+  services.init({
+    stateDir: dir, initDir: initDir, stubRoot: root, mounts: mounts, stopWaitMs: 5, systemctl: null,
+    luna: function (uri, params, cb) { did.push(uri); setImmediate(function () { cb({ returnValue: true }); }); },
+    run: function (cmd, args, cb) {
+      did.push([cmd].concat(args).join(' '));
+      fs.writeFileSync(mounts, cmd === 'mount' ? 'tmpfs ' + args[2] + ' tmpfs rw 0 0\n' : '');
+      setImmediate(function () { cb(null, '', ''); });
+    },
+    running: function () { return pids.length ? { 'livepick-plus': pids.slice() } : {}; },
+    kill: function () { pids = []; }
+  });
+  var targets = services.stubTargets();
+  assert.ok(targets.indexOf(root + '/usr/sbin/livepick') !== -1 && targets.indexOf(target) !== -1, 'stubTargets lists both livepick paths');
+  services.getServices(function (r) {
+    var lp = r.services.filter(function (x) { return x.id === 'livepick'; })[0];
+    assert.ok(lp, 'livepick offered when livepick-plus exists');
+    assert.strictEqual(lp.unit, 'livepick-plus');
+    services.toggleService('livepick', true, function (off) {
+      assert.strictEqual(off.ok, true);
+      assert.deepEqual(pids, [], 'livepick-plus process stopped');
+      assert.strictEqual(did.length, 1);
+      assert.ok(did[0].indexOf('mount --bind ') === 0 && did[0].indexOf(target) !== -1, did[0]);
+      var hook = fs.readFileSync(path.join(initDir, '20-tvweb-services'), 'utf8');
+      assert.ok(hook.indexOf(target) !== -1, 'boot hook stubs livepick-plus');
+      services.toggleService('livepick', false, function (on) {
+        assert.strictEqual(on.ok, true);
+        assert.deepEqual(did.slice(1), ['umount ' + target], 'unmounted without calling old livepick/wakeup');
+        console.log('  ✓ Live Pick detects and stubs /usr/sbin/livepick-plus on webOS 11');
+        finish();
+      });
     });
   });
 }
