@@ -314,6 +314,9 @@ function luna(uri, p, cb) {
     if (show) { r.programName = show.title; r.startTime = show.start; r.endTime = show.end; }
   } else if (uri === 'com.webos.service.attachedstoragemanager/listDevices') {
     if (tv.attachedDevices) r.devices = copy(tv.attachedDevices);
+  } else if (uri === 'com.webos.service.attachedstoragemanager/ejectDevice') {
+    (tv.ejected = tv.ejected || []).push(p.deviceId);
+    if (tv.ejectRefused) r = { returnValue: false, errorText: 'device is in use' };
   }
   process.nextTick(function () { cb(r); });
 }
@@ -8075,7 +8078,23 @@ step('USB drives with long deviceIds stay under 200 chars so reorder, hide, rena
         home.open({ kind: 'dev', id: usbA.id }, function (or) {
           assert.ok(or.ok);
           assert.deepEqual(tv.launches.pop(), { id: 'com.webos.app.mediadiscovery', params: { requestDevice: longA } });
-          done();
+          home.ejectDrive(usbA.id, function (er) {
+            assert.deepEqual(er, { ok: true });
+            assert.deepEqual(tv.ejected, [longA], 'by the storage service\'s own id');
+            tv.ejectRefused = true;
+            home.catalogue(function (after) {
+              var left = after.devices.filter(function (d) { return d.kind === 'usb'; }).map(function (d) { return d.id; });
+              assert.deepEqual(left, [usbB.id], 'an ejected drive is off the list at once');
+            });
+            home.ejectDrive(usbB.id, function (refused) {
+              assert.deepEqual(refused, { ok: false }, 'a drive in use is reported');
+              home.ejectDrive('hdmi1', function (other) {
+                assert.strictEqual(other.ok, false, 'only a USB drive in the list');
+                assert.strictEqual(tv.ejected.length, 2);
+                done();
+              });
+            });
+          });
         });
       });
     });

@@ -2552,6 +2552,10 @@ function catalogueText() {
     screenShare: say.textForLocale('inputs.kind.screenshare', 'Screen Share', locale),
     component: say.textForLocale('inputs.kind.component', 'Component', locale),
     mediaServer: say.textForLocale('inputs.kind.dms', 'Media server', locale),
+    eject: say.textForLocale('inputs.bar.eject', 'Eject', locale),
+    ejecting: say.textForLocale('inputs.bar.ejecting', 'Ejecting\u2026', locale),
+    ejected: say.textForLocale('inputs.bar.ejected', 'Safe to remove', locale),
+    ejectFailed: say.textForLocale('inputs.bar.ejectFailed', 'Could not eject', locale),
     lgHome: say.textForLocale('home.lgHome', 'LG Home', locale),
     moreApps: say.textForLocale('home.folder.title', 'More apps', locale)
   };
@@ -3924,6 +3928,29 @@ function fromList(read, find, cb) {
     if (hit) return cb(hit);
     read(function (now) { cb(find(now, true)); });
   }, true);
+}
+
+/*
+ * Ejects a USB drive in the device list, as LG's Home Hub does
+ * (attachedstoragemanager/ejectDevice, read in its script on a C2, webOS
+ * 9.2.2). Asked by the Input bar, whose page may not call that service.
+ */
+function ejectDrive(id, cb) {
+  fromList(devices, function (devs) {
+    return (devs || []).filter(function (d) { return d && d.kind === 'usb' && d.id === id && d.deviceId; })[0] || null;
+  }, function (drive) {
+    if (!drive) return cb({ ok: false, error: 'no such drive' });
+    luna('com.webos.service.attachedstoragemanager/ejectDevice', { deviceId: drive.deviceId }, function (r) {
+      var ok = !!(r && r.returnValue);
+      if (!ok) console.error('home: could not eject a drive: ' + (r && r.errorText || 'no answer'));
+      // Off the kept list at once, so the next opening does not offer it again.
+      else if (listCache.dev && isArray(listCache.dev.value)) {
+        listCache.dev.value = listCache.dev.value.filter(function (d) { return d.id !== id; });
+        saveList('dev', listCache.dev.value);
+      }
+      cb({ ok: ok });
+    });
+  });
 }
 
 // A tile's callback that first records it as opened, if it opened.
@@ -7370,6 +7397,7 @@ module.exports = {
   weatherPlaces: weatherPlaces,
   weather: weather,
   open: open,
+  ejectDrive: ejectDrive,
   setLayout: function (body, cb) { change(function (done) { setLayout(body, done); }, cb); },
   // Kept while Glasshouse Bar is the launcher, though it does nothing then.
   opensBarFirst: function () { return readConfig().homeOpensBar === true; },

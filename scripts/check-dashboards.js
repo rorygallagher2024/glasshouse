@@ -1348,6 +1348,60 @@ async function visitDragOrder(browser, base, problems) {
 // on screen, so OK on it switches to it rather than closing the bar.
 // Stepping with the arrows switches a second after the last step, or, with
 // Switch only on OK, not until OK (#1532).
+// A USB drive has an Eject tile beside it: stepping onto it ejects nothing, OK does, and it says how that went.
+async function visitInputBarEject(browser, base, problems) {
+  for (const works of [true, false]) {
+    const name = 'Input bar, eject' + (works ? '' : ' refused') + ': ';
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    page.on('pageerror', e => problems.push(name + e.message));
+    await page.clock.install();
+    await page.addInitScript(() => {
+      window.launches = [];
+      window.PalmServiceBridge = function () {};
+      window.PalmServiceBridge.prototype.call = function (uri, body) { window.launches.push(JSON.parse(body).id); };
+      window.close = function () { window.wasClosed = true; };
+    });
+    const asked = [];
+    let answer = null;
+    await page.route('http://localhost:8080/**', route => {
+      const url = new URL(route.request().url());
+      const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type' };
+      if (url.pathname === '/assets/devicons.js') return route.continue({ url: base + '/assets/devicons.js' });
+      if (url.pathname === '/api/home/now') return route.fulfill({ headers, json: { kind: 'input', port: 1, devices: ['hdmi1'], behindHome: false } });
+      if (url.pathname === '/api/home/catalogue') return route.fulfill({ headers, json: { ok: true, layout: {}, order: { dev: ['usb:stick', 'hdmi1'] },
+        devices: [{ id: 'hdmi1', name: 'Apple TV', input: 'hdmi1', port: 1 }, { id: 'usb:stick', name: 'Holiday photos', kind: 'usb', input: 'usb', deviceId: 'x', appId: 'com.webos.app.mediadiscovery' }] } });
+      if (url.pathname === '/api/bar/eject') {
+        if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+        asked.push(route.request().postDataJSON());
+        return new Promise(resolve => { answer = () => resolve(route.fulfill({ headers, json: { ok: works } })); });
+      }
+      return route.fulfill({ headers, json: {} });
+    });
+    const tile = () => page.evaluate(() => document.querySelector('.tile.focus .nm').textContent);
+    try {
+      await page.goto(base + '/assets/inputbar-app/index.html');
+      await page.waitForFunction(() => document.querySelectorAll('.tile').length === 3);
+      await page.keyboard.press('ArrowLeft');
+      await page.clock.runFor(1500);
+      if (await tile() !== 'Eject') problems.push(name + 'no Eject tile beside the drive: ' + await tile());
+      if (asked.length || await page.evaluate(() => window.launches.length)) problems.push(name + 'stepping onto the tile did something');
+      await page.keyboard.press('Enter');
+      if (await tile() !== 'Ejecting…') problems.push(name + 'does not say it is ejecting: ' + await tile());
+      for (let i = 0; i < 100 && !answer; i++) await new Promise(r => setTimeout(r, 20));
+      if (JSON.stringify(asked) !== '[{"id":"usb:stick"}]') problems.push(name + 'asked for ' + JSON.stringify(asked));
+      await page.clock.runFor(8000);
+      if (await page.evaluate(() => window.wasClosed)) problems.push(name + 'closed before the TV answered');
+      answer();
+      const said = works ? 'Safe to remove' : 'Could not eject';
+      await page.waitForFunction(t => document.querySelector('.tile.focus .nm').textContent === t, said, { timeout: 3000, polling: 50 })
+        .catch(async () => problems.push(name + 'says ' + await tile() + ', not ' + said));
+      await page.clock.runFor(3500);
+      if (!await page.evaluate(() => window.wasClosed)) problems.push(name + 'did not close afterwards');
+    } finally {
+      await page.close();
+    }
+  }
+}
 async function visitInputBarSwitchOnOk(browser, base, problems) {
   for (const onOk of [false, true]) {
     const name = 'Input bar, ' + (onOk ? 'switch only on OK' : 'switch after a step') + ': ';
@@ -11602,7 +11656,7 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
-    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitInputBarEject, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
