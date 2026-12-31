@@ -685,6 +685,22 @@ function soundTestAvailable() {
   return util.existsQuiet('/usr/palm/applications/com.webos.app.customersupport');
 }
 
+function detectDtsEnabler() {
+  var dir = '/var/lib/webosbrew/dts_restore';
+  var stub = '/var/lib/webosbrew/init.d/restore_dts';
+  var installed = util.existsQuiet(dir) || util.existsQuiet(stub) ||
+    util.existsQuiet('/media/developer/apps/usr/palm/applications/io.github.josippapez.dtsenabler');
+  var disabled = util.existsQuiet(dir + '/disabled');
+  var runtimeActive = util.existsQuiet('/run/dts25/home') ||
+    util.existsQuiet('/run/dts25/registry.bin') ||
+    util.existsQuiet('/sys/module/earc_route');
+  var logActive = !disabled && (util.existsQuiet(dir) || util.existsQuiet(stub)) &&
+    util.existsQuiet('/tmp/dts_restore.log');
+  if (!installed && !runtimeActive) return null;
+  if (disabled || (!runtimeActive && !logActive)) return null;
+  return { active: true };
+}
+
 /** @returns {Object.<string, any>} */
 function build(replies, decoder) {
   var cfg = replies.config && replies.config.returnValue !== false && replies.config.configs || {};
@@ -766,7 +782,7 @@ function build(replies, decoder) {
     ok: true, capturedAt: Date.now(),
     identity: { model: info.modelName || cfg['tv.model.modelname'] || null,
       firmware: info.firmwareVersion || null, webos: info.sdkVersion || null, kernel: os.release() },
-    tv: { edidType: edidType, input: port, dtsDecoder: decoder, formats: rows,
+    tv: { edidType: edidType, input: port, dtsDecoder: decoder, dtsEnabler: detectDtsEnabler(), formats: rows,
       playbackDeclarations: declarations ? declarations.map(function (x) { return { name: String(x.name), channels: x.channels || null }; }) : null },
     receiver: { name: receiverName, detected: detectedMatches ? true : null,
       connected: arcActive, link: active.receiver.link, port: arcPort,

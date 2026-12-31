@@ -399,7 +399,8 @@ function renderAudio() {
   if (q('audio-summary').textContent !== summary) q('audio-summary').textContent = summary;
   q('audio-identity').textContent = [st.identity.model, st.identity.firmware,
     tv.dtsDecoder === true ? t('audio.decoderPresent', 'LG DTS decoder present') :
-      tv.dtsDecoder === false ? t('audio.decoderAbsent', 'LG DTS-core decoder not registered') : null].filter(Boolean).join(' · ');
+      tv.dtsDecoder === false ? t('audio.decoderAbsent', 'LG DTS-core decoder not registered') : null,
+    tv.dtsEnabler && tv.dtsEnabler.active ? t('audio.dtsEnablerActive', 'DTS playback enabled via DTS Enabler') : null].filter(Boolean).join(' · ');
   const noInput = st.live.inputReadable === false ? t('audio.inputUnavailable', 'Live audio status unavailable')
     : st.live.inputActive ? t('audio.formatNotReported', 'Playing (format not reported)')
     : t('audio.noInput', 'No audio');
