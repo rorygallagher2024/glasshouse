@@ -61,7 +61,12 @@ setTimeout(function () {
 // #2340: a long-lived child is started through sh, which closes what it inherited.
 function inheritedChecks() {
   var same = children.withoutInherited('/bin/echo', ['x']);
-  assert.deepEqual(same, { cmd: '/bin/echo', args: ['x'] }, 'unchanged where no palmbus handle can be retired');
+  assert.deepEqual(same, { cmd: '/bin/echo', args: ['x'] }, 'unchanged where no palmbus handle was opened');
+  var palmbus = require('../server/lib/palmbus');
+  var opened = palmbus.opened;
+  palmbus.opened = function () { return true; };
+  assert.equal(children.withoutInherited('/bin/echo', ['x']).cmd, '/bin/sh', 'through sh once one was, on any Node');
+  palmbus.opened = opened;
   assert.deepEqual(children.withoutInherited('/no/such/program', ['x'], true), { cmd: '/no/such/program', args: ['x'] },
     'a missing program is left for spawn to report');
   var run = children.withoutInherited('echo', ['a  b', '$HOME', '"q"'], true);
