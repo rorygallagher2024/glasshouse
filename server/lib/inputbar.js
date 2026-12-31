@@ -46,6 +46,8 @@ var onFn = function () { return true; };
 var voiceFn = function () { return false; };
 // Whether the Input key can open the bar via the native key filter (webOS 11) or relay (webOS 2).
 var nativeFn = function () { return false; };
+// Whether Glasshouse is allowed to use the TV's remote key filter (on webOS 11, Full remote keys).
+var keysAllowedFn = function () { return true; };
 // The TV, for lib/compat's report links.
 var tvInfoFn = null;
 var webosVersion = null;
@@ -101,6 +103,7 @@ function init(opts) {
   if (typeof opts.on === 'function') onFn = opts.on;
   if (typeof opts.voice === 'function') voiceFn = opts.voice;
   if (typeof opts.native === 'function') nativeFn = opts.native;
+  keysAllowedFn = typeof opts.keysAllowed === 'function' ? opts.keysAllowed : function () { return true; };
   if (typeof opts.tvInfo === 'function') tvInfoFn = opts.tvInfo;
 }
 
@@ -111,7 +114,7 @@ function standing() {
 
 // Whether this TV is offered the input bar: wherever it can work.
 function allowed() {
-  return standing() !== 'unsupported';
+  return standing() !== 'unsupported' && keysAllowedFn();
 }
 
 // Whether the input bar itself is offered: where it can work, or via webOS 11's native key filter / webOS 2's relay.

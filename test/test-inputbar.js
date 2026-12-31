@@ -61,6 +61,9 @@ step(function (next) {
     assert.strictEqual(bar.allowed(), false);
     assert.ok(bar.summary().reason, 'with the reason');
   });
+  bar.init({ luna: luna, webosVersion: '11.2.0', keysAllowed: function () { return false; } });
+  assert.strictEqual(bar.allowed(), false, 'not allowed on webOS 11 when Full remote keys is off');
+  assert.strictEqual(bar.summary().allowed, false);
   console.log('  ✓ offered on webOS 4 to 11, untried where no report says it works, never before webOS 4');
   next();
 });

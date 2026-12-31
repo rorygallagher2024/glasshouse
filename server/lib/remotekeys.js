@@ -1104,14 +1104,14 @@ function readHolds() {
 
 // The switch covers five presses and their holds. Keep the owner's choices
 // in place for backups and for the apps they need, even while covered.
-function numberPadOffered() {
-  if (nativeFilterAvailable()) return true;
+function numberPadOffered(forBackup) {
+  if (forBackup ? nativeFilterPossible() : nativeFilterAvailable()) return true;
   var keys = keysOnTv();
   return !!keys && Object.keys(NUMBER_PAD).every(function (key) { return keys.indexOf(keyByName(key)) !== -1; });
 }
 
-function numberPadOn() {
-  return (readJson(mapFile(), null) || {}).numberPad === true && numberPadOffered();
+function numberPadOn(forBackup) {
+  return (readJson(mapFile(), null) || {}).numberPad === true && numberPadOffered(forBackup);
 }
 
 function activeMap() {
@@ -1579,7 +1579,7 @@ function readRemoteSelection() {
 
 // step, style, selection, speakerBar, volume ({ style, hdrDim }) and counter are kept as they were in the file unless one is given ('' for the default step or style).
 function writeMap(map, home, starting, step, style, selection, speakerBar, volume, counter, holds, numberPad) {
-  if (numberPad === undefined) numberPad = numberPadOn();
+  if (numberPad === undefined) numberPad = numberPadOn(true);
   holds = fittingHolds(holds || readHolds(), map, nativeFilterPossible());
   levelBar.forgetStyle();
   if (step === undefined) step = readStoredBrightnessStep();
@@ -3685,6 +3685,7 @@ function applyNativeFilter(cb, mapOverride, refresh) {
       return applyFilterTable(function (sOk, wrote) { cb(false, wrote); }, undefined, refresh);
     }
     nativeFilterFailed = false;
+    if (codes.length > 0) nativeFilterInChain = true;
     followScreenshotKeys({});
     cleanupLegacyLg(function () {
       cleanupLegacyGuidePatch(!!mapOverride, function () {
@@ -4528,7 +4529,7 @@ function getVolumeSettings(cb) {
       // Set through /api/control.
       muteDim: muteDimOn()
     });
-  });
+  }, true);
 }
 
 // cb({ auto, detected }); empty where nothing says which remotes are in use, or the lookup fails.

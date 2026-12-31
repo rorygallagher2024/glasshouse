@@ -340,6 +340,7 @@ function initRk(opts) {
     homeInFront: function () { return tv.homeInFront; },
     homeTv: function () { return tv.homeTv; },
     homeAssistant: function () { return true; },
+    soundbarPaired: opts.soundbarPaired || function () { return false; },
     onHomeAssistantButton: function (button, action) { tv.haEvents.push(button + ':' + action); },
     homeGuide: function () { return true; },
     homeGuideApp: function () { return 'com.tvweb.iptv'; },
@@ -989,13 +990,13 @@ step(function (next) {
 step(function (next) {
   var mapFile = path.join(stateDir, 'remotekeys.json');
   var CHAIN = 'com.webos.surfacemanager.keyFiltersCpp';
-  var saved = { keys: { netflix: 'com.webos.app.hdmi1', amazon: 'action:screenoff', guide: 'com.webos.app.hdmi1' }, holds: { red: 'action:screenoff' } };
+  var saved = { keys: { netflix: 'com.webos.app.hdmi1', amazon: 'action:screenoff', guide: 'com.webos.app.hdmi1' }, holds: { red: 'action:screenoff' }, numberPad: true };
   function entry(name) { return tv.mapping.filter(function (e) { return e && e[name]; })[0][name]; }
   function choices() { var m = JSON.parse(fs.readFileSync(mapFile, 'utf8')); return { keys: m.keys, holds: m.holds }; }
   resetTv();
   var lgAmazon = JSON.parse(JSON.stringify(entry('amazon')));
   fs.writeFileSync(mapFile, JSON.stringify(saved));
-  initRk();
+  initRk({ soundbarPaired: function () { return true; } });
   rk.ensure(function (ok) {
     assert.strictEqual(ok, true);
     assert.strictEqual(nkf.inChain(tv.configs[CHAIN]), true);
@@ -1020,44 +1021,50 @@ step(function (next) {
           rk.setRemoteKey('guide', 'nothing', '', function (put) {
             assert.strictEqual(put.ok, true, 'and one can be restored: ' + put.error);
             assert.strictEqual(choices().keys.guide, '');
-            var writes = tv.chainWrites;
-            initRk(); // The server starts again.
-            rk.ensure(function (okOff) {
-              assert.strictEqual(okOff, true);
-              rk.recheckNative(function () {
-                assert.strictEqual(tv.chainWrites, writes, 'nothing goes back while it is off');
-                assert.strictEqual(fs.existsSync(cfgPath), false);
-                assert.strictEqual(entry('netflix').app_id, 'com.webos.app.hdmi1');
-                controls.doControl('setNativeKeyFilterAllowed', true, function (on) {
-                  assert.strictEqual(on.allowNativeKeyFilter, true);
-                  assert.deepEqual(savedWrites.pop(), { allowNativeKeyFilter: true });
-                  assert.strictEqual(nkf.inChain(tv.configs[CHAIN]), true);
-                  assert.strictEqual(entry('amazon').isActive, false);
-                  assert.deepEqual(choices().holds, saved.holds);
-                  console.log('  \u2713 switched off, LG has the remote back but for streaming buttons that open an app; on again, every choice returns');
-                  rk.restore(function () {
-                    // 14. configd refuses the filter: the same streaming buttons work without it.
-                    resetTv();
-                    tv.failChainSet = true;
-                    fs.writeFileSync(mapFile, JSON.stringify(saved));
-                    initRk();
-                    rk.ensure(function (okFail) {
-                      assert.strictEqual(okFail, false, 'and it is not said to have worked');
-                      assert.strictEqual(entry('netflix').app_id, 'com.webos.app.hdmi1');
-                      assert.deepEqual(entry('amazon'), lgAmazon);
-                      tv.failChainSet = false;
-                      rk.ensure(function (okLater) {
-                        assert.strictEqual(okLater, true, 'taken later, every choice applies');
-                        assert.strictEqual(entry('amazon').isActive, false);
-                        console.log('  \u2713 where the TV refuses the filter, streaming buttons that open an app still work');
-                        // A TV without native filters has no switch.
-                        initRk({ binPath: path.join(dir, 'missing.so') });
-                        assert.strictEqual(routes.updateSummary().allowNativeKeyFilter, undefined);
-                        controls.doControl('setNativeKeyFilterAllowed', false, function (no) {
-                          assert.strictEqual(no.ok, false);
-                          assert.strictEqual(savedCfg.allowNativeKeyFilter, true);
-                          initRk();
-                          rk.restore(function () { next(); });
+            assert.strictEqual(JSON.parse(fs.readFileSync(mapFile, 'utf8')).numberPad, true, 'numberPad is kept when writeMap runs while switched off');
+            rk.getVolumeSettings(function (vol) {
+              assert.strictEqual(vol.speakerBarOffered, true, 'soundbar volume overlay stays offered while switched off');
+              assert.strictEqual(vol.overlayStyleOffered, true, 'soundbar overlay style stays offered while switched off');
+              var writes = tv.chainWrites;
+              initRk({ soundbarPaired: function () { return true; } }); // The server starts again.
+              rk.ensure(function (okOff) {
+                assert.strictEqual(okOff, true);
+                rk.recheckNative(function () {
+                  assert.strictEqual(tv.chainWrites, writes, 'nothing goes back while it is off');
+                  assert.strictEqual(fs.existsSync(cfgPath), false);
+                  assert.strictEqual(entry('netflix').app_id, 'com.webos.app.hdmi1');
+                  controls.doControl('setNativeKeyFilterAllowed', true, function (on) {
+                    assert.strictEqual(on.allowNativeKeyFilter, true);
+                    assert.deepEqual(savedWrites.pop(), { allowNativeKeyFilter: true });
+                    assert.strictEqual(nkf.inChain(tv.configs[CHAIN]), true);
+                    assert.strictEqual(entry('amazon').isActive, false);
+                    assert.deepEqual(choices().holds, saved.holds);
+                    assert.strictEqual(JSON.parse(fs.readFileSync(mapFile, 'utf8')).numberPad, true, 'numberPad is still on after switching back on');
+                    console.log('  \u2713 switched off, LG has the remote back but for streaming buttons that open an app; on again, every choice returns');
+                    rk.restore(function () {
+                      // 14. configd refuses the filter: the same streaming buttons work without it.
+                      resetTv();
+                      tv.failChainSet = true;
+                      fs.writeFileSync(mapFile, JSON.stringify(saved));
+                      initRk();
+                      rk.ensure(function (okFail) {
+                        assert.strictEqual(okFail, false, 'and it is not said to have worked');
+                        assert.strictEqual(entry('netflix').app_id, 'com.webos.app.hdmi1');
+                        assert.deepEqual(entry('amazon'), lgAmazon);
+                        tv.failChainSet = false;
+                        rk.ensure(function (okLater) {
+                          assert.strictEqual(okLater, true, 'taken later, every choice applies');
+                          assert.strictEqual(entry('amazon').isActive, false);
+                          console.log('  \u2713 where the TV refuses the filter, streaming buttons that open an app still work');
+                          // A TV without native filters has no switch.
+                          initRk({ binPath: path.join(dir, 'missing.so') });
+                          assert.strictEqual(routes.updateSummary().allowNativeKeyFilter, undefined);
+                          controls.doControl('setNativeKeyFilterAllowed', false, function (no) {
+                            assert.strictEqual(no.ok, false);
+                            assert.strictEqual(savedCfg.allowNativeKeyFilter, true);
+                            initRk();
+                            rk.restore(function () { next(); });
+                          });
                         });
                       });
                     });

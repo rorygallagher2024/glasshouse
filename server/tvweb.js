@@ -1069,11 +1069,16 @@ function pokeBars(ms) {
   settingsBar.poke(ms);
 }
 
+function nativeKeysAllowed() {
+  return !remoteKeys.nativeFilterPossible() || remoteKeys.nativeInputBar();
+}
+
 inputBar.init({
   luna: luna,
   webosVersion: telemetry.detectWebosVersion(),
   wanted: remoteKeys.opensInputBar,
   native: function () { return remoteKeys.nativeInputBar() || remoteKeys.relayOn(); },
+  keysAllowed: nativeKeysAllowed,
   voice: function () { return haVoice.micOn(); },
   tvInfo: compatTv,
   // liveState is set up further on; the bar only asks once started.
@@ -1092,6 +1097,7 @@ settingsBar.init({
   wanted: remoteKeys.opensSettingsBar,
   relay: remoteKeys.relayOn,
   native: remoteKeys.nativeSettingsBar,
+  keysAllowed: nativeKeysAllowed,
   stateDir: __dirname,
   signalInfo: require('./lib/util').signalInfoSupported,
   tvInfo: compatTv,

@@ -158,6 +158,7 @@ function init(opts) {
   if (typeof opts.wanted === 'function') wantedFn = opts.wanted;
   if (typeof opts.on === 'function') onFn = opts.on;
   if (typeof opts.native === 'function') nativeFn = opts.native;
+  keysAllowedFn = typeof opts.keysAllowed === 'function' ? opts.keysAllowed : function () { return true; };
   if (typeof opts.tvInfo === 'function') tvInfoFn = opts.tvInfo;
   if (typeof opts.clockHour12 === 'function') clockHour12Fn = opts.clockHour12;
   if (typeof opts.inputNames === 'function') inputNamesFn = opts.inputNames;
@@ -181,9 +182,11 @@ function standing() {
 
 // Whether the Magic Remote's buttons can open it on webOS 2 (lib/remotekeys).
 var relayFn = function () { return false; };
+// Whether Glasshouse is allowed to use the TV's remote key filter (on webOS 11, Full remote keys).
+var keysAllowedFn = function () { return true; };
 
 function allowed() {
-  return standing() !== 'unsupported' || relayFn();
+  return (standing() !== 'unsupported' && keysAllowedFn()) || relayFn();
 }
 
 // Offered on webOS 4 to 11 (and webOS 2 via the Magic Remote relay).

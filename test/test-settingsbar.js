@@ -101,7 +101,10 @@ assert.strictEqual(settingsBar.allowed(), true, 'allowed on webOS 11 by default'
 assert.strictEqual(settingsBar.standing(), 'tried');
 assert.strictEqual(settingsBar.offered(), true);
 assert.strictEqual(settingsBar.summary().allowed, true);
-settingsBar.init({ webosVersion: '11.2.0', native: function () { return false; } });
+settingsBar.init({ webosVersion: '11.2.0', keysAllowed: function () { return false; }, native: function () { return false; } });
+assert.strictEqual(settingsBar.allowed(), false, 'not allowed on webOS 11 when Full remote keys is off');
+assert.strictEqual(settingsBar.offered(), false);
+assert.strictEqual(settingsBar.summary().allowed, false);
 console.log('  ✓ webOS compatibility gating');
 
 // Restore valid webOS 9 init for state and act tests.
