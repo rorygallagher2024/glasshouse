@@ -59,6 +59,8 @@ Home Assistant gets the same figure as [Ambient Light](../../HOME-ASSISTANT-ENTI
 
 How often the screen is being refreshed now, whatever is on it: a channel, an app, an HDMI input, or Glasshouse's own pages. It follows what plays. An OLED42C24LA and an OLED65B8SLC, both 120 Hz TVs, show 100 on a 50 Hz channel and 120 on most other things, and the TV stays at the last rate until something else plays.
 
+The drawing has one screen for every 10 Hz, always over the same depth. Hovering over the box says what the rate means.
+
 It is not the frame rate of a game or the rate an HDMI device sends, which are on [Game](../../dashboard/game.md) and [Inputs → Connections](inputs.md#connections). It is hidden while the screen is off, and on a TV that does not count its refreshes.
 
 ## Performance
