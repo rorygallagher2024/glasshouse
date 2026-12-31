@@ -117,6 +117,7 @@ function renderInputList() {
   const writable = !!(inputsData && inputsData.writable);
   const layout = cat.layout || {};
   const hidden = (layout.hidden && layout.hidden.dev) || [];
+  q('inputs-bar-order').hidden = !(layout.barOrder || []).length;
   const unusedOff = layout.hideUnused === true;
   const showMedia = layout.showMediaServers === true;
   const sort = layout.sort && layout.sort.dev === 'recent' ? 'recent' : 'custom';

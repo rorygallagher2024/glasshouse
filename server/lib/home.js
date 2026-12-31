@@ -135,6 +135,7 @@ var PROMO_APPS = ['com.webos.app.lgchannels', 'com.webos.app.sportsteamsettings'
 // The view's own way back to LG's Home: last in the Apps row. It can be
 // hidden like any app; the remote's Home button still leads back.
 var LG_HOME_TILE = 'lg-home';
+var MORE_APPS_TILE = 'more-apps';
 /*
  * A web page saved to the Home screen is a bookmark of a browser (lib/browsers),
  * with its address in the bookmark's target. Its tile id is this and its launch
@@ -975,7 +976,9 @@ function defaults() {
     // Clock above the right end of Glasshouse Bar: on by default.
     homeBarClock: true,
     homeBarInputs: true,
-    homeBarInputsFirst: false,
+    // Glasshouse Bar's own order of apps and inputs, and those it leaves out. Empty: as Home's rows have them.
+    barOrder: [],
+    barHidden: [],
     // The Home key opens Glasshouse Bar over an app or an input, and Glasshouse Home at a further press.
     homeOpensBar: false,
     surfaceTone: 'graphite',
@@ -1187,7 +1190,8 @@ function normalise(raw) {
   d.haBarInHomeBar = raw.haBarInHomeBar === true;
   d.homeBarClock = raw.homeBarClock !== false;
   d.homeBarInputs = raw.homeBarInputs !== false;
-  d.homeBarInputsFirst = raw.homeBarInputsFirst === true;
+  d.barOrder = stringList(raw.barOrder);
+  d.barHidden = stringList(raw.barHidden);
   d.homeOpensBar = raw.homeOpensBar === true;
   if (raw.surfaceTone === 'blue-grey' || raw.surfaceTone === 'black') d.surfaceTone = raw.surfaceTone;
   // Its cards come and go with the apps' lists, so it keeps no order of its own.
@@ -1514,7 +1518,8 @@ function setLayout(body, cb) {
     surfaceTone: body.surfaceTone === undefined ? c.surfaceTone : body.surfaceTone,
     homeBarClock: typeof body.homeBarClock === 'boolean' ? body.homeBarClock : c.homeBarClock,
     homeBarInputs: typeof body.homeBarInputs === 'boolean' ? body.homeBarInputs : c.homeBarInputs,
-    homeBarInputsFirst: typeof body.homeBarInputsFirst === 'boolean' ? body.homeBarInputsFirst : c.homeBarInputsFirst,
+    barOrder: body.barOrder !== undefined ? body.barOrder : c.barOrder,
+    barHidden: body.barHidden !== undefined ? body.barHidden : c.barHidden,
     homeOpensBar: typeof body.homeOpensBar === 'boolean' ? body.homeOpensBar : c.homeOpensBar,
     fade: typeof body.fade === 'boolean' ? body.fade : c.fade,
     snow: SNOW_MODES.indexOf(body.snow) !== -1 ? body.snow : c.snow,
@@ -1558,6 +1563,8 @@ function setLayout(body, cb) {
     next.hidden = d.hidden;
     next.hiddenRows = d.hiddenRows;
     next.folder = d.folder;
+    next.barOrder = d.barOrder;
+    next.barHidden = d.barHidden;
   }
   config = next;
   if (!saveConfig()) {
@@ -1672,7 +1679,7 @@ function layoutOf(c) {
   return { rows: c.rows, order: withDevIdsNow(c.order), sort: c.sort, hidden: withDevIdsNow(c.hidden), hiddenRows: c.hiddenRows, folder: c.folder, channels: c.channels, hintSeen: c.hintSeen,
     excludedRecents: c.excludedRecents,
     searchHintSeen: c.searchHintSeen, backAction: c.backAction, backAsk: c.backAsk, switcherInputs: c.switcherInputs, switcherChannel: c.switcherChannel, picture: c.picture, livePreview: c.livePreview, search: c.search, searchTop: c.searchTop, recommended: c.recommended,
-    haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false, homeBarInputs: c.homeBarInputs !== false, homeBarInputsFirst: c.homeBarInputsFirst === true, homeOpensBar: c.homeOpensBar === true,
+    haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false, homeBarInputs: c.homeBarInputs !== false, barOrder: devIdsNow(c.barOrder), barHidden: devIdsNow(c.barHidden), homeOpensBar: c.homeOpensBar === true,
     fade: c.fade, snow: c.snow, snowSettle: c.snowSettle, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
     darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, appIconFill: c.appIconFill, focusPulse: c.focusPulse, squareChannels: c.squareChannels, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, animateOverlays: compat.animates(webosVersion) ? c.animateOverlays : null, inputBarPressCloses: c.inputBarPressCloses, inputBarSwitchOnOk: c.inputBarSwitchOnOk, inputBarPrevious: c.inputBarPrevious, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
     showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, tvLogoColours: c.tvLogoColours, guideOverlay: c.guideOverlay, menuOverlay: c.menuOverlay, iptvOpenLast: c.iptvOpenLast, iptvBackPrevious: c.iptvBackPrevious, guideTabOrder: c.guideTabOrder, guideTabHidden: c.guideTabHidden, guideOpenTab: c.guideOpenTab, radioScreen: c.radioScreen, radioSaver: c.radioSaver, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, weatherUnit: c.weatherUnit, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
@@ -2608,6 +2615,34 @@ function playsIn(ch) {
   return out;
 }
 
+/*
+ * The tiles Glasshouse Bar can show, in its order (barOrder), those left out
+ * of it (barHidden) included. A tile that order does not have goes after the
+ * one it follows by default: the apps, More apps, the inputs, Home Assistant.
+ */
+function barTiles(c, order, devs) {
+  var tiles = [], folded = false, inputs = {};
+  order.app.forEach(function (id) {
+    if (c.hidden.app.indexOf(id) !== -1 || id.indexOf('page:') === 0 || (id === LG_HOME_TILE && c.enabled)) return;
+    if (c.folder.indexOf(id) !== -1) folded = true;
+    else tiles.push(id);
+  });
+  if (folded) tiles.push(MORE_APPS_TILE);
+  devs.forEach(function (d) { if (!d.unused || !c.hideUnused) inputs[d.id] = true; });
+  var hidden = devIdsNow(c.hidden.dev, devs);
+  if (c.homeBarInputs) {
+    order.dev.forEach(function (id) {
+      if (inputs[id] === true && hidden.indexOf(id) === -1 && order.app.indexOf(id) === -1) tiles.push(id);
+    });
+  }
+  if (haBarAvailable() && c.haBarInHomeBar) tiles.push(HA_BAR_APP);
+  var out = devIdsNow(c.barOrder, devs).filter(function (id) { return tiles.indexOf(id) !== -1; });
+  tiles.forEach(function (id, i) {
+    if (out.indexOf(id) === -1) out.splice(i ? out.indexOf(tiles[i - 1]) + 1 : 0, 0, id);
+  });
+  return out;
+}
+
 function build(c, apps, devs, chans, recs, tv) {
   var appList = byUse(apps || []);
   var appIds = appList.map(function (a) { return a.id; }).concat([LG_HOME_TILE]);
@@ -2674,6 +2709,7 @@ function build(c, apps, devs, chans, recs, tv) {
     haBar: !!(haBarAvailable() && c.haBarInHomeBar === true),
     barHome: barHomeTarget(),
     order: order,
+    bar: barTiles(c, order, devs || []),
     // recommended: false while the row is off, null when the TV gave no list.
     sources: { apps: !!apps, devices: !!devs, channels: chans ? chans.length : null,
       recommended: c.recommended ? (recs ? recs.length : null) : false,

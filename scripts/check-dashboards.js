@@ -2091,12 +2091,12 @@ async function visitHomeBarScroll(browser, base, problems) {
   });
   const apps = Array.from({ length: 16 }, (_, i) => ({ id: 'app' + i, title: 'App ' + i }));
   let devices = [];
-  let layout = {};
+  let layout = {}, bar1;
   await page.route('http://localhost:8080/**', route => {
     const url = new URL(route.request().url());
     if (url.pathname === '/assets/devicons.js') return route.continue({ url: base + '/assets/devicons.js' });
     if (url.pathname === '/api/home/now') return route.fulfill({ json: {} });
-    if (url.pathname === '/api/home/catalogue') return route.fulfill({ json: { ok: true, layout, order: { app: apps.map(a => a.id), dev: devices.map(d => d.id) }, apps, devices } });
+    if (url.pathname === '/api/home/catalogue') return route.fulfill({ json: { ok: true, layout, bar: bar1, order: { app: apps.map(a => a.id), dev: devices.map(d => d.id) }, apps, devices } });
     return route.fulfill({ json: {} });
   });
   const shift = () => page.evaluate(() => {
@@ -2153,13 +2153,23 @@ async function visitHomeBarScroll(browser, base, problems) {
     await page.goto(base + '/assets/homebar-app/index.html');
     await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 16, null, { timeout: 3000 })
       .catch(() => fail('Inputs switched off left the inputs on the bar'));
-    // Inputs first: the input leads, highlighted, with a gap before the apps.
-    layout = { smoothScroll: false, homeBarInputsFirst: true };
+    // An order of the bar's own: the input leads, highlighted, with a gap before the apps, and a hidden app is left out.
+    layout = { smoothScroll: false, barOrder: ['hdmi1'], barHidden: ['app3'] };
+    bar1 = ['hdmi1'].concat(apps.map(a => a.id));
     await page.goto(base + '/assets/homebar-app/index.html');
     await page.waitForFunction(() => {
       const row = Array.from(document.querySelectorAll('#row > *')).map(el => el.className);
-      return row.length === 18 && /tile input.* focus/.test(row[0]) && row[1] === 'gap' && document.getElementById('caption').textContent === 'HDMI 1';
-    }, null, { timeout: 3000 }).catch(() => fail('Inputs first did not put the input before the apps'));
+      return row.length === 17 && /tile input.* focus/.test(row[0]) && row[1] === 'gap' && document.getElementById('caption').textContent === 'HDMI 1';
+    }, null, { timeout: 3000 }).catch(() => fail('its own order did not put the input before the apps, less the one hidden'));
+    // Between two apps, with no gaps, as there are no groups to set apart.
+    layout = { smoothScroll: false, barOrder: ['app0', 'hdmi1'] };
+    bar1 = ['app0', 'hdmi1'].concat(apps.slice(1).map(a => a.id));
+    await page.goto(base + '/assets/homebar-app/index.html');
+    await page.waitForFunction(() => {
+      const row = Array.from(document.querySelectorAll('#row > *')).map(el => el.className);
+      return row.length === 17 && /^tile input/.test(row[1]) && !row.includes('gap');
+    }, null, { timeout: 3000 }).catch(() => fail('its own order did not put the input between two apps'));
+    bar1 = undefined;
     // Input names stay visible with app labels off.
     layout = { smoothScroll: false, showAppLabels: false };
     await page.goto(base + '/assets/homebar-app/index.html');
@@ -5292,6 +5302,67 @@ async function visitHomeFolderKeys(browser, base, problems) {
     const end = await focused(), first = await page.evaluate(() => document.querySelector('#folderGrid .tile').getBoundingClientRect().top);
     if (!end || end.top !== first) problems.push('Home More apps keys: Right went past the end of the first line');
   } finally {
+    await page.close();
+  }
+}
+
+// Glasshouse Bar's apps and inputs in one list on the Home tab, with Glasshouse Home off.
+async function visitHomeBarOrder(browser, base, problems) {
+  const fail = what => problems.push('Order on Glasshouse Bar: ' + what);
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  page.setDefaultTimeout(5000);
+  page.on('pageerror', e => fail(e.message));
+  const layout = { rows: ['app', 'dev'], order: { app: [], dev: [] }, sort: { app: 'custom', dev: 'custom' }, hidden: { app: [], dev: [] },
+    channels: [], hintSeen: true, searchHintSeen: true, barOrder: [], barHidden: [] };
+  const usual = ['one', 'two', 'HDMI_1', 'HDMI_2'];
+  const saves = [];
+  await page.route('**/api/home**', route => {
+    const pathname = new URL(route.request().url()).pathname;
+    const catalogue = { ok: true, apps: [{ id: 'one', title: 'One' }, { id: 'two', title: 'Two' }],
+      devices: [{ id: 'HDMI_1', name: 'Console', port: 1, kind: 'input' }, { id: 'HDMI_2', name: 'Player', port: 2, kind: 'input' }], channels: [],
+      sources: { channels: 0 }, order: { app: ['one', 'two'], dev: ['HDMI_1', 'HDMI_2'], ch: [] }, layout, bar: layout.barOrder.length ? layout.barOrder : usual };
+    const wallpapers = { choice: 'black', choices: ['black'], pictures: [], videoUrls: [] };
+    if (pathname === '/api/home') return route.fulfill({ json: Object.assign({ ok: true, supported: { ok: true }, enabled: false, active: false,
+      writable: true, layout, wallpapers, history: true, bar: { enabled: true, offered: true } },
+      new URL(route.request().url()).searchParams.get('with') ? { catalogue, channels: [] } : {}) });
+    if (pathname === '/api/home/catalogue') return route.fulfill({ json: catalogue });
+    if (pathname === '/api/home/layout') {
+      const patch = route.request().postDataJSON();
+      saves.push(patch);
+      Object.assign(layout, patch);
+      return route.fulfill({ json: { ok: true, layout: JSON.parse(JSON.stringify(layout)) } });
+    }
+    return route.fulfill({ json: { ok: true } });
+  });
+  const row = '#home-rows .home-row[data-kind="bar"]';
+  const names = () => page.locator(row + ' .home-tile .prot-title').allInnerTexts().then(x => x.map(s => s.trim()).join());
+  const shows = async (want, what) => {
+    for (let i = 0; i < 40 && await names() !== want; i++) await page.waitForTimeout(50);
+    if (await names() !== want) fail(what + ': ' + await names());
+  };
+  try {
+    await page.goto(base + '/?tab=home');
+    await page.locator(row + ' summary').click();
+    await shows('One,Two,Console,Player', 'the apps and inputs are not all listed');
+    if (await page.locator('#home-bar-order-reset').count()) fail('the usual order is offered with nothing changed');
+    await page.locator(row + ' .home-tile').nth(2).getByRole('button', { name: 'Earlier' }).click();
+    await shows('One,Console,Two,Player', 'an input did not move between the apps');
+    await page.locator('#home-rows .home-row[data-kind="app"] summary').click();
+    if (!await page.locator('#home-rows .home-row[data-kind="app"] .home-move[aria-label="Later"]').first().isDisabled()) {
+      fail('the Apps row can still be put in order, which the Bar no longer follows');
+    }
+    const tiles = page.locator(row + ' .home-tile');
+    const box = await tiles.nth(1).boundingBox();
+    await tiles.nth(0).locator('.drag-grip').dragTo(tiles.nth(1), { targetPosition: { x: box.width - 12, y: 20 } });
+    await shows('Console,One,Two,Player', 'dragging did not put the input first');
+    await tiles.nth(1).getByRole('button', { name: 'Shown' }).click();
+    await page.waitForSelector(row + ' .home-tile.home-hidden');
+    if (JSON.stringify(layout.barHidden) !== '["one"]' || layout.hidden.app.length) fail('hiding an app here did not hide it from the Bar alone');
+    if (process.env.SHOT_DIR) await page.locator(row).screenshot({ path: process.env.SHOT_DIR + '/home-bar-order.png' });
+    await page.locator('#home-bar-order-reset').click();
+    await shows('One,Two,Console,Player', 'the usual order did not come back');
+    if (layout.barOrder.length || layout.barHidden.length) fail('the usual order left something behind');
+  } catch (e) { fail(e.message.split('\n')[0]); } finally {
     await page.close();
   }
 }
@@ -11602,7 +11673,7 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
-    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeBarOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },

@@ -838,7 +838,7 @@ function renderHome() {
     updateToggle(opensBarBtn, { cls: opensBar ? 'good' : 'idle', label: opensBar ? t('common.on', 'On') : t('common.off', 'Off'), on: opensBar });
     opensBarBtn.disabled = !homeWritable();
   }
-  const barUsed = homeBarOn() || opensBar || !!(st.enabled && st.bar && st.bar.byKey);
+  const barUsed = homeBarUsed();
   const barLabels = q('home-bar-app-labels');
   if (barLabels) {
     q('home-bar-app-labels-row').hidden = !st.layout || !homeBarOn();
@@ -861,14 +861,6 @@ function renderHome() {
     const on = st.layout?.homeBarInputs !== false;
     updateToggle(barInputsBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
     barInputsBtn.disabled = !homeWritable();
-  }
-  const barFirstRow = q('home-bar-inputs-first-row');
-  if (barFirstRow) barFirstRow.hidden = !barUsed || st.layout?.homeBarInputs === false;
-  const barFirstBtn = q('home-bar-inputs-first');
-  if (barFirstBtn) {
-    const on = st.layout?.homeBarInputsFirst === true;
-    updateToggle(barFirstBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
-    barFirstBtn.disabled = !homeWritable();
   }
   const barHaRow = q('home-bar-habar-row');
   if (barHaRow) barHaRow.hidden = !homeBarOn() || !st.haBarAvailable;
@@ -1193,7 +1185,7 @@ function renderHomeRows() {
   const filter = q('home-ch-filter') ? q('home-ch-filter').value : '';
   const haAvail = !!(homeStatus && homeStatus.haBarAvailable);
   const visibleRows = homeLayout.rows.map((kind, ri) => ({ kind, ri })).filter(x => x.kind !== 'ha' || haAvail);
-  box.innerHTML = visibleRows.map(({ kind, ri }, vi) => {
+  box.innerHTML = homeBarOrderRow(usable, open.includes('bar')) + visibleRows.map(({ kind, ri }, vi) => {
     // A hidden row leaves the view whatever its tiles; arranging on the TV still shows it.
     const rowOff = kind === 'ha' ? homeLayout.haRow !== true : (homeLayout.hiddenRows || []).includes(kind);
     const toggleRowFn = kind === 'ha' ? 'homeToggleHaRow()' : `homeToggleRow('${kind}')`;
@@ -1226,7 +1218,8 @@ function renderHomeRows() {
     const order = homeCat.order[kind] || [];
     // A Last opened row is in the order the server sends; moving a tile means choosing Your order first.
     const recent = homeSort(kind) !== 'custom';
-    const movable = usable && !recent;
+    // With Glasshouse Home off, the Apps row's order is the Bar's, unless that has its own.
+    const movable = usable && !recent && !(kind === 'app' && homeBarOrdered() && !homeStatus.enabled && !homeLauncherOn());
     let tiles = '';
     if (kind === 'app') {
       const shownIds = [];
@@ -1313,6 +1306,59 @@ function renderHomeRows() {
   if (q('home-ch-filter')) q('home-ch-filter').value = filter;
 }
 
+// Whether Glasshouse Bar is opened by a key, or by Home over an app or input.
+function homeBarUsed() {
+  return homeBarOn() || !!(homeStatus && homeStatus.enabled && ((homeLayout && homeLayout.homeOpensBar === true) || (homeStatus.bar && homeStatus.bar.byKey)));
+}
+
+function homeBarOrdered() { return homeBarUsed() && (homeLayout.barOrder || []).length > 0; }
+
+// Glasshouse Bar's apps and inputs in one list, in an order of its own once one is moved.
+function homeBarOrderRow(usable, open) {
+  const ids = homeCat.bar || [];
+  if (!homeBarUsed() || !ids.length) return '';
+  const left = homeLayout.barHidden || [];
+  const own = homeBarOrdered() || left.length > 0;
+  const tiles = ids.map((id, i) => {
+    const dev = (homeCat.devices || []).find(d => d.id === id);
+    const app = homeItem('app', id);
+    const title = app ? app.title : dev ? dev.name : id === 'more-apps' ? t('home.folder.title', 'More apps') : 'Home Assistant';
+    const icon = app && app.icon ? `<img class="rk-ico" src="${esc(api(app.icon))}" alt="">` : dev && !app ? `<span class="rk-ico rk-ico-svg">${inputIconHtml(dev)}</span>` : '';
+    const hidden = left.includes(id);
+    return `<div class="prot-row home-tile${hidden ? ' home-hidden' : ''}" data-drag-id="${esc(id)}">
+      <div class="prot-main"><div class="prot-title">${icon}<span translate="no">${esc(title)}</span></div></div>
+      <div class="prot-status">
+        ${dragGrip(usable)}
+        <button type="button" class="pill idle home-move" ${usable && i > 0 ? '' : 'disabled'} onclick="homeBarMove('${jsq(id)}', -1)" aria-label="${esc(t('home.earlier', 'Earlier'))}">\u2191</button>
+        <button type="button" class="pill idle home-move" ${usable && i < ids.length - 1 ? '' : 'disabled'} onclick="homeBarMove('${jsq(id)}', 1)" aria-label="${esc(t('home.later', 'Later'))}">\u2193</button>
+        ${renderToggle({ cls: hidden ? 'idle' : 'good', label: hidden ? t('home.hidden', 'Hidden') : t('home.shown', 'Shown'),
+          on: !hidden, disabled: !usable, onclick: `homeBarHide('${jsq(id)}')` })}
+      </div></div>`;
+  }).join('');
+  return `<details class="home-row" data-kind="bar"${open ? ' open' : ''}>
+      <summary><span class="prot-title">${esc(t('home.bar.order', 'Order on Glasshouse Bar'))}</span></summary>
+      <div class="sub" style="padding:2px 0 8px">${esc(own
+    ? t('home.bar.orderOwn', 'Glasshouse Bar has its own order. Glasshouse Home and the Input bar keep theirs.')
+    : t('home.bar.orderDesc', 'Drag apps and inputs into any order, or hide them from the Bar. Until you do, it follows the Apps row and the Inputs tab.'))}</div>
+      ${own ? `<button type="button" class="pill idle" id="home-bar-order-reset" ${usable ? '' : 'disabled'} onclick="homeSaveLayout({ barOrder: [], barHidden: [] })">${esc(t('home.bar.orderReset', 'Use the usual order'))}</button>` : ''}
+      <div class="prot-table" data-drag-list="home-bar">${tiles}</div>
+    </details>`;
+}
+
+function homeBarSave(order) { if (order && homeWritable()) homeSaveLayout({ barOrder: order }); }
+
+function homeBarMove(id, d) {
+  const order = homeCat.bar.slice(), i = order.indexOf(id);
+  if (i < 0 || !order[i + d]) return;
+  [order[i], order[i + d]] = [order[i + d], order[i]];
+  homeBarSave(order);
+}
+
+function homeBarHide(id) {
+  const left = homeLayout.barHidden || [];
+  homeSaveLayout({ barHidden: left.includes(id) ? left.filter(x => x !== id) : left.concat(id) });
+}
+
 // The Recommended row's switch, with how many cards the apps have listed.
 function homeRecRow(usable) {
   const on = homeLayout.recommended === true;
@@ -1384,10 +1430,6 @@ function homeToggleOpensBar() {
 
 function homeToggleBarInputs() {
   homeSaveLayout({ homeBarInputs: homeLayout.homeBarInputs === false });
-}
-
-function homeToggleBarInputsFirst() {
-  homeSaveLayout({ homeBarInputsFirst: homeLayout.homeBarInputsFirst !== true });
 }
 
 async function homeToggleHaBarTile() {
@@ -1478,6 +1520,7 @@ function homeDropTile(kind, id, targetId, after) {
   homeSaveLayout({ order: { [kind]: order } });
 }
 
+dragList('home-bar', (id, targetId, after) => homeBarSave(orderAfterDrop(homeCat.bar, id, targetId, after)));
 HOME_DRAG_KINDS.forEach(kind => dragList('home-' + kind, (id, targetId, after) => homeDropTile(kind, id, targetId, after)));
 
 function homeMoveRow(i, d) {
