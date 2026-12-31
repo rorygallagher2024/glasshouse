@@ -272,6 +272,8 @@ var CATALOG = [
     unit: 'update.service',
     upstart: 'update',
     stub: '/usr/sbin/update',
+    // LG's Settings and Home Assistant wait for what it says of itself, so its stub answers that much (#2982).
+    standin: true,
     hidden: true
   }
 ];
@@ -422,6 +424,81 @@ function stubPath(item) {
   return paths[0] || '';
 }
 function stubTarget(item) { return stubRoot + stubPath(item); }
+
+/*
+ * The program held in an entry's place where a stub that only exits would
+ * leave its callers waiting: bin/standin (native/standin), which the hub
+ * starts for a call and which answers from standinAnswers()'s file. Mounted
+ * from a copy, as an update cannot write over a program that is running.
+ */
+var procRoot = '/proc';
+var standinBin = path.join(__dirname, '..', 'bin', 'standin');
+function standinFile() { return path.join(stateDir, 'service-standin'); }
+function answersFile() { return path.join(stateDir, 'standin-update.conf'); }
+
+function sameFile(a, b) {
+  try {
+    var x = fs.statSync(a), y = fs.statSync(b);
+    return x.dev === y.dev && x.ino === y.ino;
+  } catch (e) { return false; }
+}
+
+function writeIfChanged(file, data, mode) {
+  try { if (fs.readFileSync(file).toString('base64') === data.toString('base64')) return; } catch (e) {}
+  fs.writeFileSync(file + '.new', data);
+  fs.chmodSync(file + '.new', mode);
+  fs.renameSync(file + '.new', file);
+}
+
+/*
+ * What LG's updater says of itself, one method a line. A firmware of 05.50.70
+ * is major_ver 05, minor_ver 50.70 and version 0x05507001 to it. Without the
+ * firmware, only what needs none: the hub refuses the others at once.
+ */
+function standinAnswers(firmware) {
+  var lines = ['getExpertMode ' + JSON.stringify({ returnValue: true, expertMode: false })];
+  var v = /^(\d\d)\.(\d\d)\.(\d\d)$/.exec(String(firmware || ''));
+  if (v) {
+    lines.push('getVersion ' + JSON.stringify({ returnValue: true, version: parseInt(v[1] + v[2] + v[3] + '01', 16) }));
+    lines.push('getCurrentSWInformation ' + JSON.stringify({ returnValue: true, sw_type: 'FIRMWARE', major_ver: v[1], minor_ver: v[2] + '.' + v[3] }));
+  }
+  return lines.join('\n') + '\n';
+}
+
+// The copy to mount, or '' where this install has no stand-in or it could not be written.
+function readyStandin() {
+  try {
+    if (!fs.existsSync(stateDir)) fs.mkdirSync(stateDir, 493);
+    writeIfChanged(standinFile(), fs.readFileSync(standinBin), 493);
+    if (!fs.existsSync(answersFile())) fs.writeFileSync(answersFile(), standinAnswers());
+    return standinFile();
+  } catch (e) {
+    console.error('services: no stand-in for LG\'s updater, so calls to it get no answer: ' + e.message);
+    return '';
+  }
+}
+
+// The TV's firmware, into the answers: it changes with an update, and is read when the stand-in next starts.
+function fillAnswers() {
+  if (!lunaFn) return;
+  lunaFn('com.webos.service.tv.systemproperty/getSystemInfo', { keys: ['firmwareVersion'] }, function (r) {
+    if (!r || typeof r.firmwareVersion !== 'string') return;
+    try { writeIfChanged(answersFile(), util.toBuffer(standinAnswers(r.firmwareVersion)), 420); } catch (e) {}
+  });
+}
+
+// Whether a process is the stand-in, which is left to run, and not LG's program.
+function isStandin(pid) { return sameFile(procRoot + '/' + pid + '/exe', standinFile()); }
+
+// By file: with its mount gone the TV no longer calls it by the name of LG's program, and it would go on answering.
+function stopStandins() {
+  var pids = [];
+  try { pids = fs.readdirSync(procRoot); } catch (e) { return; }
+  pids.forEach(function (pid) {
+    if (!/^\d+$/.test(pid) || !isStandin(pid)) return;
+    try { sendSignal(parseInt(pid, 10), 'SIGTERM'); } catch (e2) {}
+  });
+}
 function startCallFor(item) {
   if (!item) return null;
   if (item.startCalls) return item.startCalls[stubPath(item)] || null;
@@ -540,6 +617,7 @@ function stopPrograms(item, cb) {
       var list = procs[bins[i]];
       if (list && list.length) pids = pids.concat(list);
     }
+    if (item.standin) pids = pids.filter(function (pid) { return !isStandin(pid); });
     if (!pids.length || tries > 6) return cb();
     pids.forEach(function (pid) {
       try { sendSignal(pid, tries === 6 ? 'SIGKILL' : 'SIGTERM'); } catch (e) {}
@@ -551,9 +629,15 @@ function stopPrograms(item, cb) {
 
 // The program found running is stopped after the mount, so the hub's next start is the stub.
 function stub(item, cb) {
+  var from = item.standin ? readyStandin() : '';
+  if (from) fillAnswers();
+  // Held by an earlier version's stub, or an earlier stand-in: this one takes its place.
+  if (isStubbed(item) && from && !sameFile(from, stubTarget(item))) {
+    return unstub(item, function (ok) { if (!ok) return cb(true); stub(item, cb); });
+  }
   if (isStubbed(item)) return stopPrograms(item, function () { cb(true); });
-  if (!writeStubFile()) return cb(false);
-  run('mount', ['--bind', stubFile(), stubTarget(item)], function (err) {
+  if (!from && !writeStubFile()) return cb(false);
+  run('mount', ['--bind', from || stubFile(), stubTarget(item)], function (err) {
     if (err) console.error('services: could not hold ' + item.id + ' down: ' + err.message);
     stopPrograms(item, function () { cb(!err); });
   });
@@ -562,8 +646,10 @@ function stub(item, cb) {
 // Each mount is undone; the hub starts the real program at the next call.
 function unstub(item, cb) {
   if (!isStubbed(item)) return cb(true);
-  run('umount', [stubTarget(item)], function (err) {
+  // A stand-in may be running, which keeps its mount busy: it is let go and then ended.
+  run('umount', (item.standin ? ['-l'] : []).concat(stubTarget(item)), function (err) {
     if (err) console.error('services: could not put ' + item.id + ' back: ' + err.message);
+    if (!err && item.standin) stopStandins();
     cb(!err);
   });
 }
@@ -636,6 +722,7 @@ function enforce() {
     for (var b = 0; b < bins.length; b++) {
       if (procs[bins[b]] && procs[bins[b]].length) pids = pids.concat(procs[bins[b]]);
     }
+    if (item.standin) pids = pids.filter(function (pid) { return !isStandin(pid); });
     if (!pids.length || disabled.indexOf(item.id) === -1) return;
     console.log('services: ' + item.id + ' was running while switched off, stopping it');
     var units = targetUnits(item);
@@ -774,7 +861,10 @@ function syncBootScript(disabledList) {
     if (!hasStub(item) || disabledList.indexOf(item.id) === -1) return;
     stubPaths(item).forEach(function (p) {
       var target = stubRoot + p;
-      lines.push('[ -e "' + target + '" ] && [ -x "' + stubFile() + '" ] && ! grep -q " ' + target + ' " /proc/mounts && mount --bind "' + stubFile() + '" "' + target + '"');
+      // The stand-in first, where there is one; the plain stub then finds the mount made.
+      (item.standin ? [standinFile(), stubFile()] : [stubFile()]).forEach(function (file) {
+        lines.push('[ -e "' + target + '" ] && [ -x "' + file + '" ] && ! grep -q " ' + target + ' " /proc/mounts && mount --bind "' + file + '" "' + target + '"');
+      });
     });
     // One already running is ended at once, before the slow reload below.
     if (Array.isArray(item.bins)) lines.push('killall -q ' + item.bins.map(function (b) { return '"' + b + '"'; }).join(' ') + ' 2>/dev/null');
@@ -881,6 +971,8 @@ function init(options) {
   keptFn = options && typeof options.kept === 'function' ? options.kept : null;
   lunaFn = options && options.luna ? options.luna : null;
   keepSettleMs = options && typeof options.keepSettleMs === 'number' ? options.keepSettleMs : 3000;
+  if (options && options.standinBin) standinBin = options.standinBin;
+  procRoot = options && options.procRoot || '/proc';
   if (options && options.lsmUnitPaths) lsmUnitPaths = options.lsmUnitPaths;
   if (options && options.lsmDropInDir) lsmDropInDir = options.lsmDropInDir;
   if (options && options.reloadFlag) reloadFlag = options.reloadFlag;
@@ -1253,6 +1345,7 @@ module.exports = {
   isDisabled: isDisabled,
   available: available,
   stubTargets: stubTargets,
+  standinAnswers: standinAnswers,
   releaseBlocked: releaseBlocked,
   startEnforcing: startEnforcing
 };

@@ -75,7 +75,7 @@ again after a change here:
 ```
 pip install ziglang==0.14.1
 native/homerelay/build.py [output]    # default server/bin/homerelay
-native/homerelay/build.py --check     # the committed one is what this builds; run by CI
+native/homerelay/build.py --check     # this and native/standin are what their sources build; run by CI
 native/homerelay/build.py --test      # the filter test, with the host's cc
 ```
 

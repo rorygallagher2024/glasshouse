@@ -12450,12 +12450,12 @@
     "from": "Stop LG's updater (experimental)"
   },
   "server.tvUpdater.desc": {
-    "text": "Za televizor koji i posle pokretanja nudi ažuriranje. Dok je ovo uključeno, LG-ova stranica za ažuriranje softvera ne radi, televizor ne može da se ažurira sa USB-a, a Podešavanja → Zvuk → Bluetooth na nekim televizorima može prikazati praznu listu uređaja (uparivanje i povezivanje iz Glasshouse-a i dalje rade). Poruka se i dalje može pojaviti jednom pri pokretanju.",
-    "from": "For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work, the TV can't be updated from USB, and Settings → Sound → Bluetooth may show an empty device list on some TVs (pairing and connecting from Glasshouse still work). The message may still appear once as the TV starts."
+    "text": "Za televizor koji i posle pokretanja nudi ažuriranje. Dok je ovo uključeno, LG-ova stranica za ažuriranje softvera ne radi i televizor ne može da se ažurira sa USB-a. Poruka se i dalje može pojaviti jednom pri pokretanju.",
+    "from": "For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts."
   },
   "server.tvUpdater.confirm": {
-    "text": "Zaustaviti LG-ov program za ažuriranje? LG-ova stranica za ažuriranje softvera i ažuriranja sa USB-a neće raditi, a Podešavanja → Zvuk → Bluetooth na nekim televizorima može prikazati praznu listu uređaja, dok se ovo ponovo ne isključi.",
-    "from": "Stop LG's updater? LG's Software Update page and updates from USB won't work, and Settings → Sound → Bluetooth may show an empty device list on some TVs, until this is switched off again."
+    "text": "Zaustaviti LG-ov program za ažuriranje? LG-ova stranica za ažuriranje softvera i ažuriranja sa USB-a neće raditi dok se ovo ponovo ne isključi.",
+    "from": "Stop LG's updater? LG's Software Update page and updates from USB won't work until this is switched off again."
   },
   "server.arrived.rolledBack": {
     "text": "Vraćeno na v{version}.",
