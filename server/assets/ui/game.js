@@ -168,7 +168,7 @@ q('gm-graph').addEventListener('pointerleave', () => { gameHover = null; drawHis
 function gamePolling(on) {
   clearInterval(gameTimer);
   gameTimer = null;
-  if (!on) return;
+  if (!on || document.hidden) return;
   loadGame();
   pollFps();
   gameTimer = setInterval(pollFps, 1000);
