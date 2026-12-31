@@ -6067,6 +6067,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (!wallAvailable || anim.style !== 'off') return;
       if (shuffled ? wallChoice !== 'shuffle' || shuffle.id !== picture
         : wallChoice === 'shuffle' || wallRevision !== revision || wallSlot().key !== slot.key) return;
+      // Asked for again by a heartbeat while it loaded: a second change of layers would bring back the one before.
+      if (wallShown === id) return;
       wallShown = id;
       next.style.backgroundImage = 'url(' + src + ')';
       next.style.opacity = wallStrength();

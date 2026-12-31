@@ -5727,7 +5727,11 @@ async function visitHomeShuffle(browser, base, problems) {
     const url = new URL(route.request().url());
     const pathname = url.pathname;
     let body;
-    if (pathname === '/api/home/wallpaper') return route.fulfill({ contentType: 'image/jpeg', body: image || Buffer.alloc(0) });
+    // Slow enough that the view's heartbeats come while a picture loads.
+    if (pathname === '/api/home/wallpaper') {
+      await new Promise(resolve => setTimeout(resolve, 600));
+      return route.fulfill({ contentType: 'image/jpeg', body: image || Buffer.alloc(0) });
+    }
     if (pathname.endsWith('/upload')) {
       if (url.searchParams.get('slot') !== 'shuffle') problems.push('Home shuffle: a picture went to a time of day');
       image = route.request().postDataBuffer();
@@ -5798,7 +5802,7 @@ async function visitHomeShuffle(browser, base, problems) {
     });
     const seen = [];
     for (let i = 0; i < 4; i++) {
-      if (i) await view.clock.runFor(76000);
+      if (i) await view.clock.runFor(70000);
       // The next picture shows once it has loaded, which takes real time on a slow machine.
       const before = seen[seen.length - 1] || null;
       let id = null;
@@ -5807,6 +5811,12 @@ async function visitHomeShuffle(browser, base, problems) {
         await view.waitForTimeout(50);
       }
       seen.push(id);
+      // Asked for more than once while it loaded, it is still the one picture showing after the next heartbeat.
+      await view.clock.runFor(6000);
+      await view.waitForTimeout(50);
+      const up = await view.evaluate(() => Array.prototype.filter.call(document.querySelectorAll('#wall .layer'), l => +l.style.opacity > 0)
+        .map(l => (/id=([0-9a-z]+)/.exec(l.style.backgroundImage) || [])[1] || 'nothing'));
+      if (up.join() !== id) problems.push('Home shuffle: ' + id + ' loaded, and what shows is ' + up.join(' under '));
     }
     if (new Set(seen).size !== 4 || seen.some(id => pictures.indexOf(id) === -1)) {
       problems.push('Home shuffle: four minutes did not show each of four pictures once: ' + seen.join(', '));
