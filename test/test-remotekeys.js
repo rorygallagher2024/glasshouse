@@ -191,12 +191,15 @@ function guard(fn) {
 step(function (next) {
   rk.getRemoteKeys(guard(function (r) {
     assert.strictEqual(r.supported, true);
+    var airplaySrc = rk.filterSource({ netflix: 'action:airplay' }, [], [], {}, null);
+    assert.ok(airplaySrc.indexOf('lunaCall.send("airplay.service", "/showAirplayPage", "{}"') !== -1, 'filter opens AirPlay via showAirplayPage');
+    assert.ok(airplaySrc.indexOf('applicationManager.launch("airplay", "{}")') !== -1, 'filter falls back to launching airplay');
     assert.deepEqual(r.keys.map(function (k) { return k.key; }), ['netflix', 'amazon', 'movies', 'recent', 'guide', 'red', 'green', 'yellow', 'blue',
       'kbdF1', 'kbdF2', 'kbdF3', 'kbdF4', 'kbdF5', 'kbdF6', 'kbdF7', 'kbdF8', 'kbdF9', 'kbdF10', 'kbdF11', 'kbdF12']);
     assert.ok(r.keys.every(function (k) { return k.action === 'lg' && k.id === ''; }));
     assert.strictEqual(r.inChain, false);
     assert.deepEqual(r.choices.map(function (c) { return c.id; }),
-      ['action:screenOff', 'action:powerOff', 'action:brightnessUp', 'action:brightnessDown', 'media:up', 'media:down', 'media:left', 'media:right', 'media:ok', 'media:play', 'media:pause', 'media:playpause', 'media:stop', 'media:rewind', 'media:fastForward',
+      ['action:screenOff', 'action:powerOff', 'action:brightnessUp', 'action:brightnessDown', 'action:airplay', 'media:up', 'media:down', 'media:left', 'media:right', 'media:ok', 'media:play', 'media:pause', 'media:playpause', 'media:stop', 'media:rewind', 'media:fastForward',
        'media:volumeUp', 'media:volumeDown', 'media:mute', 'media:red', 'media:green', 'media:yellow', 'media:blue',
        'com.webos.app.hdmi1', 'com.webos.app.hdmi2', 'com.webos.app.livetv',
        'com.webos.app.home', 'netflix', 'youtube.leanback.v4']);

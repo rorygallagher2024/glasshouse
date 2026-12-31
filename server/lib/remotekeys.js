@@ -218,9 +218,11 @@ var PICCAP_TOGGLE = 'action:piccap';
  * (lib/soundkey.js). The filter only tells the server of the press.
  */
 var SOUND_OUTPUT = 'action:soundOutput';
+var AIRPLAY_ACTION = 'action:airplay';
+var AIRPLAY_APP = 'airplay';
 // The actions webOS 11 answers from the log: LG's own action for the key is off.
 function isLoggedAction(id) {
-  return id === SCREEN_OFF || id === PICCAP_TOGGLE || id === SOUND_OUTPUT || Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id) || isColorMedia(id) || isScreenshot(id);
+  return id === SCREEN_OFF || id === PICCAP_TOGGLE || id === SOUND_OUTPUT || id === AIRPLAY_ACTION || Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id) || isColorMedia(id) || isScreenshot(id);
 }
 // Wait for release to avoid sending more key events as standby starts.
 var POWER_OFF = 'action:powerOff';
@@ -2306,6 +2308,13 @@ function filterSource() {
     '            return KeyPolicy.NextPolicy;',
     '        }',
     '        glasshouseBrightnessKey(id === ' + JSON.stringify(BRIGHTNESS_UP) + ' ? 1 : -1, pressed, autoRepeat);',
+    '    } else if (id === ' + JSON.stringify(AIRPLAY_ACTION) + ') {',
+    '        if (pressed && !autoRepeat) {',
+    '            console.info("glasshouse keyfilter: key", key, "opens AirPlay");',
+    '            lunaCall.send("airplay.service", "/showAirplayPage", "{}", function (r) {',
+    '                if (!r || r.returnValue === false) applicationManager.launch(' + JSON.stringify(AIRPLAY_APP) + ', "{}");',
+    '            });',
+    '        }',
     '    } else if (id === ' + JSON.stringify(SOUND_OUTPUT) + ') {',
     '        if (pressed && !autoRepeat) {',
     '            console.info("glasshouse keyfilter: key", key, "changes the sound output");',
@@ -3682,12 +3691,23 @@ function buttonPressed(button) {
   answer(button, id);
 }
 
+function openAirPlayFromPress() {
+  if (!lunaFn) return;
+  lunaFn('airplay.service/showAirplayPage', {}, function (r) {
+    if (r && r.returnValue) return;
+    lunaFn('com.webos.applicationManager/launch', { id: AIRPLAY_APP }, function (lr) {
+      if (!(lr && lr.returnValue)) console.log('remotekeys: could not open AirPlay');
+    });
+  });
+}
+
 // Does what a pressed button is set to.
 function answer(button, id) {
   if (!id || !lunaFn) return;
   if (id === SCREEN_OFF) return screenOffFromPress(button);
   if (id === PICCAP_TOGGLE) return togglePiccapFromPress();
   if (id === SOUND_OUTPUT) return soundOutputFromPress();
+  if (id === AIRPLAY_ACTION) return openAirPlayFromPress();
   if (isScreenshot(id)) return takeScreenshot(id);
   if (Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id)) {
     if (homeAdjustPress(button, BRIGHTNESS_DELTAS[id])) return;
@@ -4298,6 +4318,7 @@ function executeNativeAction(key, id, code) {
   }
   if (id === PICCAP_TOGGLE) return togglePiccapFromPress();
   if (id === SOUND_OUTPUT) return soundOutputFromPress();
+  if (id === AIRPLAY_ACTION) return openAirPlayFromPress();
   if (isScreenshot(id)) return takeScreenshot(id);
   if (Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id)) {
     return stepNativeBrightness(key, BRIGHTNESS_DELTAS[id]);
@@ -4733,7 +4754,8 @@ function actionChoices(isNativeFilter) {
     { id: SCREEN_OFF, title: msg('srv.remoteKeys.screenOff', 'Screen off'), kind: 'action' },
     { id: POWER_OFF, title: msg('srv.remoteKeys.powerOff', 'Power off'), kind: 'action' },
     { id: BRIGHTNESS_UP, title: msg('srv.remoteKeys.brightnessUp', 'Brightness up'), kind: 'action' },
-    { id: BRIGHTNESS_DOWN, title: msg('srv.remoteKeys.brightnessDown', 'Brightness down'), kind: 'action' }
+    { id: BRIGHTNESS_DOWN, title: msg('srv.remoteKeys.brightnessDown', 'Brightness down'), kind: 'action' },
+    { id: AIRPLAY_ACTION, title: msg('srv.remoteKeys.airplay', 'AirPlay'), kind: 'action' }
   ];
   if (soundKey) out.push({ id: SOUND_OUTPUT, title: msg('srv.lgs.soundOutput', 'Sound output'), kind: 'action' });
   if (piccapOn()) out.push({ id: PICCAP_TOGGLE, title: msg('srv.remoteKeys.piccap', 'Ambient light'), kind: 'action' });
@@ -4751,7 +4773,8 @@ function relayActionChoices() {
   var out = [
     { id: SCREEN_OFF, title: msg('srv.remoteKeys.screenOff', 'Screen off'), kind: 'action' },
     { id: BRIGHTNESS_UP, title: msg('srv.remoteKeys.brightnessUp', 'Brightness up'), kind: 'action' },
-    { id: BRIGHTNESS_DOWN, title: msg('srv.remoteKeys.brightnessDown', 'Brightness down'), kind: 'action' }
+    { id: BRIGHTNESS_DOWN, title: msg('srv.remoteKeys.brightnessDown', 'Brightness down'), kind: 'action' },
+    { id: AIRPLAY_ACTION, title: msg('srv.remoteKeys.airplay', 'AirPlay'), kind: 'action' }
   ];
   if (homeGuideOn() && homeGuideAppFn()) out.push({ id: HOME_GUIDE, title: msg('srv.remoteKeys.homeGuide', 'Glasshouse IPTV guide'), kind: 'action' });
   return out;
@@ -4762,7 +4785,8 @@ function loggedActionChoices() {
   var out = [
     { id: SCREEN_OFF, title: msg('srv.remoteKeys.screenOff', 'Screen off'), kind: 'action' },
     { id: BRIGHTNESS_UP, title: msg('srv.remoteKeys.brightnessUp', 'Brightness up'), kind: 'action' },
-    { id: BRIGHTNESS_DOWN, title: msg('srv.remoteKeys.brightnessDown', 'Brightness down'), kind: 'action' }
+    { id: BRIGHTNESS_DOWN, title: msg('srv.remoteKeys.brightnessDown', 'Brightness down'), kind: 'action' },
+    { id: AIRPLAY_ACTION, title: msg('srv.remoteKeys.airplay', 'AirPlay'), kind: 'action' }
   ];
   if (soundKey) out.push({ id: SOUND_OUTPUT, title: msg('srv.lgs.soundOutput', 'Sound output'), kind: 'action' });
   if (piccapOn()) out.push({ id: PICCAP_TOGGLE, title: msg('srv.remoteKeys.piccap', 'Ambient light'), kind: 'action' });
