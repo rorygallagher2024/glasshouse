@@ -789,7 +789,7 @@ function handleIptvRoute(req, res, u, pathname) {
         if (!homeModule || !homeModule.openInternetTv) {
           return reply({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
         }
-        return homeModule.openInternetTv(reply, { standalone: launcherOn });
+        return homeModule.openInternetTv(reply, { standalone: launcherOn, dashboard: !fromTV(req) });
       }
       if (pathname === '/api/iptv/play') {
         var playPl = String((body && body.pl) || '');

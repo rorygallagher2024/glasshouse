@@ -92,10 +92,15 @@ These are under **Settings → Guide and playback**.
 
 | Setting | Choices |
 | :-- | :-- |
-| **Guide layout** | **Compact** shows nine channels. **Detailed** shows eight, with more room for the description. |
+| **Guide layout** | At the default text size, **Compact** shows nine channels and **Detailed** shows eight, with more room for the description. |
+| **Guide text size** | Choose **Standard** (default), **Large** or **Extra large**. Larger text shows fewer channels and less time at once. |
 | **Guide live preview** | Plays the highlighted channel silently, or waits until you choose it |
 | **Keep the channel playing behind the guide** | Browse over the picture. **Follow Appearance** does this while **Transparency** is on. |
 
 ![Detailed guide with the programme description below the title and eight sample channels](../../screenshots/iptv-guide-detailed.jpg)
+
+With **Extra large** text, Compact shows seven channels and 90 minutes of listings.
+
+![Compact guide with Extra large text and seven sample channels](../../screenshots/iptv-guide-extra-large.jpg)
 
 Colours come from the [Appearance](../appearance.md) tab.

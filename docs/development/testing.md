@@ -29,6 +29,8 @@ The remote view check tests taps between the arrows, the centre OK button and ho
 
 The `home` group includes preloading Home and waking it after the screen saver. These checks advance the browser clock to cover several minutes of inactivity.
 
+The volume dial browser check covers half steps and rounding.
+
 The dashboard checks verify that refreshing the launcher gallery preserves focus and the preview image, and that the No Signal gallery marks one screen as selected.
 
 The dashboard checks cover the Settings panel preview, including the order of visible controls and the highlight when a control has keyboard focus.
@@ -72,6 +74,8 @@ The browser checks include the [Privacy overview](details/testing.md#privacy-ove
 The Server tab browser check covers the debugger firewall and listener status and both states of the optional fullscreen transition on a simulated TV. It checks the compatibility report locally without opening GitHub.
 
 Run `node scripts/gen-remote-keys-doc.js --check` to verify the [remote key table](remote-keys.md), including the MR18 restriction on STB Power.
+
+The Home IPTV browser check covers the programme guide at all three text sizes in both layouts.
 
 The [Remote diagram check](details/testing.md#remote-diagram) checks the handset shapes and generic fallback, changes a mapping and checks the same button in the list.
 

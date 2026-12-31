@@ -202,6 +202,23 @@ service, `du`, `df`, `ps`, `dmesg`, curl, the bind mounts). They now go through
 `children.execFile`, which starts each from a timer and starts it once more if
 it still aborted.
 
+## A closed palmbus socket that kept the server busy (B8, webOS 4.4.3)
+
+On an OLED65B8SLC (node 0.12.2) the server was found running at 100% of a
+core and closing about one request in ten without an answer. Three IPTV jobs
+had failed with `write EPIPE` a few minutes before; whether the two are
+connected is not known. `/proc/<pid>/fdinfo` of its epoll descriptor
+listed one number, on every one of 40 looks, that `/proc/<pid>/fd` no longer
+had: a socket the server had closed and a child still held. Sampling the
+program counter found the time in libc's `syscall` (how this node calls
+`epoll_wait`) and `clock_gettime`, almost none in JavaScript.
+
+Node 0.12 keeps its palmbus handle after a call times out, but single
+connections still close. Eight of its ten long-running children held 12 or more
+of the server's sockets, the other two one each. Started through `sh`, which closes them
+(`withoutInherited` in `lib/children.js`), they held none, at about 5 ms more
+for each start, and the server went back to 1% of a core.
+
 ## Which cgroup the Homebrew Channel's start-up runs in (webOS 6 and 9)
 
 Processes started by the Homebrew Channel's start-up (`/var/lib/webosbrew/startup.sh`

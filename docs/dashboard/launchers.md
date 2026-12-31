@@ -95,6 +95,7 @@ It has the same apps and order as Glasshouse Home's Apps row, without saved web 
 | **Clock** | Shows the time above the bar |
 | **App labels** | Shows the highlighted app's name |
 | **Inputs** | Shows your inputs after the apps |
+| **Inputs first** | Puts your inputs before the apps |
 | **Home Assistant bar tile** | Adds a tile that opens the [Home Assistant bar](../HOME-ASSISTANT.md#home-assistant-control-bar) |
 
 Its colour and transparency are on the [Appearance tab](appearance.md).

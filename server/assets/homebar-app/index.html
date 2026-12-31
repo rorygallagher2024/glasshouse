@@ -43,7 +43,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
  * scrolling on looked no different from off (#1558). A key pressed again
  * mid-glide starts the next from where the row is.
  */
-#row{position:absolute;left:26px;top:26px;white-space:nowrap;font-size:0;will-change:transform;
+#row{position:absolute;left:24px;top:24px;white-space:nowrap;font-size:0;will-change:transform;
   -webkit-transition:-webkit-transform .36s cubic-bezier(.25,.25,.15,1);transition:transform .36s cubic-bezier(.25,.25,.15,1)}
 .tile{display:inline-block;vertical-align:top;position:relative;width:142px;height:142px;margin-right:24px;border-radius:32px;
   text-align:center;background:#303236;color:#fff;will-change:transform;
@@ -70,9 +70,14 @@ img.ico{object-fit:contain}
 /* The input on screen now. */
 .tile.now:after{content:"";position:absolute;left:50%;bottom:12px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#5af4ac}
 
-/* The dock stays still while the same composited row moves inside it. */
-#bar{overflow:hidden;border-radius:52px;background:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
-  box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
+/*
+ * The dock stays still while the same composited row moves inside it. Its line
+ * is a border, so that the tiles are cut off inside it: as a shadow it was
+ * under them. On a layer of its own because webOS 4's browser otherwise cuts
+ * the moving tiles off square, past the rounded ends.
+ */
+#bar{overflow:hidden;will-change:transform;border-radius:52px;background:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
+  background-origin:border-box!important;border:2px solid rgba(255,255,255,.22)}
 .blue-grey #bar{background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97))}
 .transparent #bar{background:rgba(17,18,20,.38)}
 .blue-grey.transparent #bar{background:rgba(12,18,27,.38)}
@@ -279,10 +284,10 @@ img.ico{object-fit:contain}
    * the folder is non-empty), LG's Home where that row has its tile, then
    * the inputs as its Inputs row has them, Live TV among them, unless Inputs
    * is off for the bar, and optionally the Home Assistant bar shortcut at the
-   * end.
+   * end. With Inputs first on, the inputs come before the apps.
    */
   function tilesFrom(cat) {
-    var out = [], folderApps = [], byId = {}, layout = cat.layout || {};
+    var out = [], devs = [], folderApps = [], byId = {}, layout = cat.layout || {};
     // The catalogue's text, in the TV's language (lib/home.js catalogueText).
     var words = cat.text || {};
     var hidden = layout.hidden || {}, folder = layout.folder || [];
@@ -310,10 +315,11 @@ img.ico{object-fit:contain}
       if (!d || hiddenDevs.indexOf(id) !== -1 || byId[id]) return;
       if (layout.homeBarInputs === false || d.unused && layout.hideUnused === true) return;
       var name = !d.defaultName && (d.kind === 'allinputs' && words.allInputs || d.kind === 'screenshare' && words.screenShare) || d.name;
-      out.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: name, port: d.port, input: d.input,
+      devs.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: name, port: d.port, input: d.input,
                  uniqueId: d.uniqueId, appId: d.appId || null, opens: d.opens || null, params: d.params || null, deviceId: d.deviceId || null,
                  dicon: window.glasshouseDevIcon ? window.glasshouseDevIcon(d, BASE) : '' });
     });
+    out = layout.homeBarInputsFirst === true ? devs.concat(out) : out.concat(devs);
     if (cat.haBar) {
       out.push({ kind: 'habar', id: 'com.tvweb.habar', name: 'Home Assistant', habar: true });
     }
@@ -365,7 +371,7 @@ img.ico{object-fit:contain}
   }
   // The row slides so the tile in focus stays on screen.
   var ROOM = 1920 - 96 * 2;
-  // Between the bar's edge and its tiles, on every side: #row's left and top.
+  // Between the bar's edge and its tiles, on every side: its border, then #row's left and top.
   var PAD = 26;
   var shift = 0;
   /*

@@ -336,6 +336,13 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     return send(res, 200, JSON.stringify({ ok: homebarModule.openLgHome() }));
   }
+  // The Input bar's Eject tile beside a USB drive.
+  if (pathname === '/api/bar/eject' && req.method === 'POST' && homeModule) {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    return readJsonBody(req, res, function (body) {
+      homeModule.ejectDrive(String(body && body.id || ''), function (r) { send(res, 200, JSON.stringify(r)); });
+    });
+  }
   if (pathname === '/api/bar/closed' && req.method === 'GET' && barPressModule) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     barPressModule.closed(String(u.query.app || ''), Number(u.query.press));
