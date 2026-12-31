@@ -1421,6 +1421,49 @@ async function visitDragOrder(browser, base, problems) {
 // on screen, so OK on it switches to it rather than closing the bar.
 // Stepping with the arrows switches a second after the last step, or, with
 // Switch only on OK, not until OK (#1532).
+// Inputs > Connections: a USB drive's Eject button, then Safe to remove until the drive is out, or that the TV refused.
+async function visitUsbEject(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
+  const fail = m => problems.push('USB eject: ' + m);
+  page.on('pageerror', e => fail(e.message));
+  let listed = true, inside = true, works = false;
+  const asked = [];
+  const stick = { name: 'Ultra Fit', kind: 'drive', mbps: 5000, milliamps: 224 };
+  await page.route('**/api/usb', route => route.fulfill({ json: { ok: true, devices: [],
+    sockets: [{ n: 1, on: true, devices: inside ? [stick] : [] }, { n: 2, on: true, devices: [{ name: 'USB Receiver', kind: 'input', mbps: 12, milliamps: 98 }] }],
+    drives: inside && listed ? [{ id: 'abc', name: 'Holiday photos' }] : [] } }));
+  await page.route('**/api/usb/eject', route => {
+    asked.push(route.request().postDataJSON());
+    if (works) listed = false;
+    return route.fulfill({ json: { ok: works } });
+  });
+  const says = (what, test) => page.waitForFunction(([w]) => document.querySelector('#usb-drives').textContent === w, [test], { timeout: 9000 })
+    .catch(async () => fail(what + ': ' + await page.locator('#usb-drives').textContent()));
+  try {
+    await page.goto(base + '/?tab=inputs');
+    await page.evaluate(() => setInputsTopView('connections'));
+    await says('a drive in', 'Holiday photosEject');
+    if (process.env.SHOTDIR) await page.locator('#usbblock').screenshot({ path: process.env.SHOTDIR + '/usb-eject.png' });
+    const button = page.locator('#usb-drives button');
+    await button.click();
+    await says('a refusal', 'Holiday photosCould not ejectEject');
+    if (!await button.evaluate(b => b === document.activeElement)) fail('the button loses the keyboard');
+    works = true;
+    await button.click();
+    await says('ejected', 'Holiday photosSafe to remove');
+    if (process.env.SHOTDIR) await page.locator('#usbblock').screenshot({ path: process.env.SHOTDIR + '/usb-ejected.png' });
+    await page.evaluate(() => loadUsb());
+    await says('off the TV\'s list, still in', 'Holiday photosSafe to remove');
+    inside = false;
+    await page.evaluate(() => loadUsb());
+    await says('unplugged', '');
+    inside = listed = true;
+    await page.evaluate(() => loadUsb());
+    await says('plugged in again', 'Holiday photosEject');
+    if (JSON.stringify(asked) !== '[{"id":"abc"},{"id":"abc"}]') fail('asked ' + JSON.stringify(asked));
+  } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
+}
+
 // A USB drive has an Eject tile beside it: stepping onto it ejects nothing, OK does, and it says how that went.
 async function visitInputBarEject(browser, base, problems) {
   for (const works of [true, false]) {
@@ -11807,7 +11850,7 @@ function groups(web, tv) {
     return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
   }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitUsbEject, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
     { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitInputBarEject, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarBluetoothNone, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeBarOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },

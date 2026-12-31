@@ -2359,7 +2359,7 @@ body:has(#tab-btn-appearance[hidden]) .sb-preview-top a{display:none}
 /* HDMI view: the ports, then each input's link in detail. */
 .hdmi-ports-sec{margin:0 0 18px}
 .usb-ports-sec{margin:26px 0 0}
-.usb-ports-sec .ports,.usb-note{margin-top:14px}
+.usb-ports-sec .ports,.usb-note,#usb-drives:not(:empty){margin-top:14px}
 
 /* USB power: a tile for each socket. Its jack is lit while the socket has power. */
 .usb-row{flex-wrap:wrap}

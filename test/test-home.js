@@ -7998,7 +7998,12 @@ step('USB drives with long deviceIds stay under 200 chars so reorder, hide, rena
         home.open({ kind: 'dev', id: usbA.id }, function (or) {
           assert.ok(or.ok);
           assert.deepEqual(tv.launches.pop(), { id: 'com.webos.app.mediadiscovery', params: { requestDevice: longA } });
-          home.ejectDrive(usbA.id, function (er) {
+          home.usbDrives(function (drives) {
+          assert.strictEqual(drives.length, 2, 'only the USB drives, for the dashboard');
+          var mine = drives.filter(function (d) { return d.name === 'My Flash Drive'; })[0];
+          assert.ok(mine, 'by the name chosen for it');
+          assert.ok(drives.every(function (d) { return /^[0-9a-f]{12}$/.test(d.id); }), 'none with LG\'s id, which can hold a serial number');
+          home.ejectDrive(mine.id, function (er) {
             assert.deepEqual(er, { ok: true });
             assert.deepEqual(tv.ejected, [longA], 'by the storage service\'s own id');
             tv.ejectRefused = true;
@@ -8014,6 +8019,7 @@ step('USB drives with long deviceIds stay under 200 chars so reorder, hide, rena
                 done();
               });
             });
+          });
           });
         });
       });

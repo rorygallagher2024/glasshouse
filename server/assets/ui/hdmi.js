@@ -218,10 +218,62 @@ function renderUsb(d) {
   });
 }
 
+/*
+ * The drives the TV can eject, under the names it has for them, which are not
+ * always the ones their cards show. Once ejected a drive is off the TV's list
+ * but still in its socket, so it stays here as safe to remove until unplugged.
+ */
+let usbDrives = [], usbDrivesHtml = '', usbEjects = {}, usbDrivesIn = 0, usbEjected = 0;
+function readDrives(d) {
+  const drivesIn = d.sockets.reduce((all, s) => all.concat(s.devices), d.devices).filter(x => x.kind === 'drive').length;
+  const listed = d.drives || [];
+  const gone = usbDrives.filter(x => (usbEjects[x.id] === 'done' ? drivesIn >= usbDrivesIn : usbEjects[x.id] === 'busy') && !listed.some(l => l.id === x.id));
+  // One the TV lists again was plugged back in.
+  for (const x of listed) if (usbEjects[x.id] === 'done') delete usbEjects[x.id];
+  usbDrivesIn = drivesIn;
+  usbDrives = listed.concat(gone);
+  renderDrives();
+}
+
+function renderDrives() {
+  const box = q('usb-drives');
+  const focused = document.activeElement && document.activeElement.dataset.drive;
+  const html = usbDrives.map(d => {
+    const state = usbEjects[d.id];
+    const said = state === 'done' ? t('inputs.bar.ejected', 'Safe to remove') : state === 'failed' ? t('inputs.bar.ejectFailed', 'Could not eject') : '';
+    return '<div class="prot-row"><div class="prot-main"><div class="prot-title" id="usb-drive-' + esc(d.id) + '">' + esc(d.name) + '</div>' +
+      (said ? '<div class="prot-desc' + (state === 'failed' ? ' row-err' : '') + '" role="status">' + esc(said) + '</div>' : '') + '</div>' +
+      (state === 'done' ? '' : '<div class="prot-status"><button type="button" class="pill" data-drive="' + esc(d.id) + '" aria-describedby="usb-drive-' + esc(d.id) + '" onclick="ejectUsb(this.dataset.drive)">' +
+        esc(state === 'busy' ? t('inputs.bar.ejecting', 'Ejecting\u2026') : t('inputs.bar.eject', 'Eject')) + '</button></div>') + '</div>';
+  }).join('');
+  if (html === usbDrivesHtml) return;
+  usbDrivesHtml = html;
+  box.innerHTML = html;
+  const again = focused && box.querySelector('[data-drive="' + focused + '"]');
+  if (again) again.focus({ preventScroll: true });
+}
+
+async function ejectUsb(id) {
+  if (usbEjects[id] === 'busy') return;
+  usbEjects[id] = 'busy';
+  renderDrives();
+  let ok = false;
+  try {
+    const r = await fetch(api('/api/usb/eject'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+    ok = (await r.json()).ok === true;
+  } catch (e) { /* said below */ }
+  // A list asked for before this answer still has the drive.
+  usbEjected++;
+  usbEjects[id] = ok ? 'done' : 'failed';
+  renderDrives();
+}
+
 async function loadUsb() {
+  const ejected = usbEjected;
   try {
     const r = await fetch(api('/api/usb'), { cache: 'no-store' });
     const d = await r.json();
     if (d.ok) renderUsb(d);
+    if (d.ok && ejected === usbEjected) readDrives(d);
   } catch (e) { /* the HDMI ports above say when the TV can't be reached */ }
 }
