@@ -217,6 +217,7 @@ function renderCommunity(kind) {
 function addonPermissionText(p) {
   if (p === 'screen') return t('addons.perm.screen', 'Read what is on the screen');
   if (p === 'screenImage') return t('addons.perm.screenImage', 'See a low-resolution picture of the screen');
+  if (p === 'receiverVolume') return t('addons.perm.receiverVolume', 'Read the volume from a receiver at an address you enter');
   if (p === 'sourceChanges') return t('addons.perm.sourceChanges', 'Run in the background and see which app or input is selected');
   if (p === 'messages') return t('addons.perm.messages', 'Receive messages from Home Assistant');
   return p;

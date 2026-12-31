@@ -27,6 +27,8 @@ var cecVolumeLib = null;  // lib/cecvolume.js
 var networkVolumeLib = null; // lib/networkvolume.js
 /** @type {typeof import('./cecdevice')} */
 var device = null;
+/** @type {typeof import('./receiverlevel')} */
+var receiver = null;
 var source = null;        // the one of them the levels come from while running
 var SubscriptionCtor = null; // luna.Subscription
 /** @type {function(number, boolean=, boolean=, boolean=): void} */
@@ -34,7 +36,7 @@ var setLevelFn = function () {};
 var enabledFn = function () { return false; };
 /** @type {function(boolean): void} */
 var followingFn = function () {};
-/** @type {function(number, boolean=): void} */
+/** @type {function(number, boolean=, boolean=): void} */
 var mutedFn = function () {};
 /** @type {function(number, boolean): void} */
 var muteKeyFn = function () {};
@@ -84,7 +86,8 @@ function pickSource() {
   var cec = cecSource();
   if (cec) return cec;
   // With no source available, the log reader waits for the file.
-  return networkVolumeLib && networkVolumeLib.target() ? networkVolumeLib : cecVolumeLib;
+  if (networkVolumeLib && networkVolumeLib.target()) return networkVolumeLib;
+  return receiver && receiver.available() ? receiver : cecVolumeLib;
 }
 
 /*
@@ -191,7 +194,7 @@ function returnLater(ms) {
 /** @param {number} [fromLevel] */
 function followSource(fromLevel) {
   // soundOutput can still be ARC in Active Standby, even at server startup.
-  if (source === device && !powered) return;
+  if ((source === device || source === receiver) && !powered) return;
   var wait = learnedWaitFn();
   /** @type {{onLevel: function, onGone?: function, learnedWaitMs?: number, from?: {level: number, step: number, muted: boolean}}} */
   var opts = { onLevel: onReport, onGone: networkGone };
@@ -230,6 +233,7 @@ function onReport(r) {
   var isNetwork = source === networkVolumeLib;
   if (r.quiet) return setLevelFn(r.level, r.muted, true, isNetwork);
   if (r.muteKey) return muteKeyFn(r.level, r.muted);
+  if (r.muted && source === receiver) return mutedFn(r.level, false, true);
   if (r.muted) return mutedFn(r.level, isNetwork);
   setLevelFn(r.level, false, false, isNetwork);
   tryReturnToNetwork();
@@ -241,7 +245,7 @@ function setArc(now) {
   if (!now) lastLevel = -1;
   if (was === now) return;
   // A monitor session only follows the current ARC output.
-  if (running && source && (source === networkVolumeLib || source === device)) {
+  if (running && source && (source === networkVolumeLib || source === device || source === receiver)) {
     if (now) followSource();
     else source.stop();
   }
@@ -256,9 +260,9 @@ function powerChanged(raw) {
   if (powered === on) return;
   powered = on;
   watchNetworkKeys();
-  if (!running || !arc || !device || source !== device) return;
+  if (!running || !arc || !source || (source !== device && source !== receiver)) return;
   if (on) return followSource();
-  device.stop();
+  source.stop();
   clearLevel();
 }
 
@@ -291,6 +295,7 @@ function init(opts) {
   cecVolumeLib = opts.cecVolume || null;
   networkVolumeLib = opts.networkVolume || null;
   device = opts.device || null;
+  receiver = opts.receiver || null;
   addressFn = opts.address || null;
   SubscriptionCtor = opts.subscription || null;
   setLevelFn = typeof opts.setLevel === 'function' ? opts.setLevel : function () {};
@@ -305,7 +310,8 @@ function init(opts) {
 // Starts or stops following, as the setting is. Called at start and at each switch.
 function refresh() {
   if (enabledFn()) {
-    if (running && (pickSource() !== source || (source === networkVolumeLib && networkVolumeLib.targetChanged()))) {
+    if (running && (pickSource() !== source || (source && source === receiver && receiver.targetChanged()) ||
+        (source === networkVolumeLib && networkVolumeLib.targetChanged()))) {
       stopSource();
       clearLevel();
       startSource();

@@ -5702,6 +5702,7 @@
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Mit jelenít meg a tévé rádióhallgatás közben. Valódi fekete háttéren lassan mozog az OLED-panel védelméért, élő dalinformációval, ha az adó küldi; a Fekete képernyő sötéten tartja a kijelzőt."},
  "home.tv.radioWaveform": {"text": "Gördülő hullámforma", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Drótvázas üvegház", "from": "Wireframe glasshouse"},
+ "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "A megadott címen lévő erősítő hangerejének lekérése"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Futás a háttérben és a kiválasztott alkalmazás vagy bemenet megtekintése"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Üzenetek fogadása a Home Assistanttól"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "A Home Assistant címének módosításakor add meg a tokent is."},

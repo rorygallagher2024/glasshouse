@@ -5654,6 +5654,7 @@
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Radyo istasyonu dinlerken TV’nin ne göstereceği. OLED panelleri korumak için tam siyah üzerinde yavaşça kayar ve istasyon gönderiyorsa çalan parçayı gösterir; Siyah ekran görüntüyü karanlık tutar."},
  "home.tv.radioWaveform": {"text": "Kayan ses dalgası", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Tel kafes cam ev", "from": "Wireframe glasshouse"},
+ "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Girdiğiniz adresteki alıcının ses düzeyini oku"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Arka planda çalışıp hangi uygulamanın veya girişin seçildiğini görme"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Home Assistant'tan mesaj alma"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Home Assistant adresini değiştirirken belirteci de girin."},

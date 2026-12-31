@@ -524,6 +524,13 @@ The Homebrew Channel package installs `/var/lib/tvweb/bin/cecvolume`. On TVs wit
 
 While that reader reports key releases, the server spaces successive volume steps so the TV can release each key before the next. Leaving ARC discards waiting steps.
 
+### Experimental receiver add-on
+
+With the add-on enabled and the sound system volume display on, Glasshouse reads
+the receiver's local XML status on ARC entry and after TV volume events. It
+retries an unchanged level once. The TV still handles the buttons. Turning the
+receiver's dial alone may leave the displayed level out of date.
+
 ### Network soundbar
 
 The make chosen on the Audio tab is saved as `soundSystem` in `config.json`. Only that

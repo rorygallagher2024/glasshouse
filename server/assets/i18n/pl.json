@@ -5696,6 +5696,7 @@
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Co telewizor wyświetla podczas słuchania radia. Obraz powoli przesuwa się na czysto czarnym tle, aby chronić matrycę OLED, z informacją o utworze, gdy stacja ją wysyła; opcja „Czarny ekran” pozostawia ekran całkowicie wygaszony."},
  "home.tv.radioWaveform": {"text": "Przewijana fala dźwiękowa", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Siatkowa szklarnia", "from": "Wireframe glasshouse"},
+ "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Odczyt głośności amplitunera pod podanym adresem"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Działanie w tle i sprawdzanie wybranej aplikacji lub wejścia"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Odbieranie wiadomości z Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Zmieniając adres Home Assistant, podaj też token."},

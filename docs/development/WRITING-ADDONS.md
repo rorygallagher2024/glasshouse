@@ -306,6 +306,27 @@ Treat a message as text from outside: put it on the page with `textContent`,
 never as HTML. List in the add-on's description what to send it, and say so
 if it passes any of a message on to another service.
 
+### Experimental receiver volume
+
+This prototype extends API level 4 locally. Released versions reject the new
+`receiverVolume` permission. An add-on declares a `volumeSource` in `addon.json`.
+
+```json
+{"port":8080,"path":"/status.xml","volume":"Level","mute":"Muted","value":"value","offset":0}
+```
+
+This reads `<Level><value>20.5</value></Level>` and
+`<Muted><value>off</value></Muted>`. The offset converts the reported level
+to 0 through 100 in half steps. Mute accepts on, off, 1 or 0.
+
+Declare a text field named `receiverAddress` and a toggle named `receiverEnabled`.
+The owner must save both. Defaults never opt anyone in. Only one enabled profile
+can supply a level. A paired soundbar or an available HDMI monitor takes priority.
+
+Glasshouse reads a fixed XML path over HTTP on port 80 or 8080 at the saved
+private IPv4 address. It sends no credentials and follows no redirects.
+The read times out after 900 ms. The add-on needs no background process.
+
 ## Asking for something new
 
 Add-ons keep Glasshouse small: the feature lives in the add-on, and only TVs
