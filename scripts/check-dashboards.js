@@ -3521,7 +3521,7 @@ async function visitRadioScreenSetting(browser, base, problems) {
       await page.evaluate(value => document.querySelector('#radio-row-copy [data-look="' + value + '"]').click(), v);
       for (let i = 0; i < 40 && saves.length === before; i++) await page.waitForTimeout(50);
       if (saves[before] !== v) fail(v + ' was saved as ' + saves[before]);
-      const picked = () => page.evaluate(() => [...document.querySelectorAll('#radio-row-copy .picked, #radio-row-copy [aria-pressed="true"]')].map(o => o.dataset.look).join());
+      const picked = () => page.evaluate(() => [...document.querySelectorAll('#radio-row-copy .ss-card.on, #radio-row-copy [aria-pressed="true"]')].map(o => o.dataset.look).join());
       if (!await waitUntil(page, async () => await picked() === v)) fail(await picked() + ' is marked with ' + v + ' chosen');
     }
     // A wide control beside a long explanation goes below it, at every width, rather than squeeze it to a few letters.

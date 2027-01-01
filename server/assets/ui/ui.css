@@ -1055,6 +1055,7 @@ button.ss-card:hover:not([disabled]):not(.on) .ss-preview{transform:scale(1.03)}
 .ss-grid .ss-tag{font-size:12.5px;margin:0;color:var(--w90)}
 .ss-grid .ss-meta strong{color:var(--w100);font-weight:600}
 .ss-name,.comm-title{font-family:'Manrope',sans-serif;font-weight:600;font-size:15px;line-height:1.3;color:var(--w100)}
+.ss-desc:empty{display:none}
 .ss-desc,.comm-desc{font-size:14px;color:var(--w70);line-height:1.45}
 .ss-meta{font-size:12px;color:var(--w60);margin-top:auto;padding-top:6px;line-height:1.4;letter-spacing:.01em}
 .ss-meta.bad{color:var(--red)}
@@ -1963,18 +1964,18 @@ button.ps-area:is(:hover,:focus-visible) .ps-st::after{border-color:var(--w100)}
 .ha-paths .warn{--link:var(--cand)}
 .ha-paths .good i{background:var(--link)}
 .ha-paths .good span{border-color:var(--link)}
-#ha-path i:first-child::before,#mqtt-path i:last-child::before{content:"";position:absolute;top:-3px;width:6px;height:6px;
+.ha-paths i::before{content:"";position:absolute;top:-3px;width:6px;height:6px;
   border:solid var(--link);border-width:0 1.5px 1.5px 0;transform:rotate(135deg);left:0}
-#mqtt-path i:last-child::before{left:auto;right:0;transform:rotate(-45deg)}
+.ha-paths i:last-child::before{left:auto;right:0;transform:rotate(-45deg)}
 @media(prefers-reduced-motion:no-preference){
   .ha-paths .good i::after{content:"";position:absolute;inset:-2px 0;background:radial-gradient(circle,var(--link) 2px,transparent 3px);
-    animation:ha-transit 5s linear infinite;opacity:0}
-  #ha-path i::after{--from:50%;--to:-50%}
-  #ha-path i:first-child::after{animation-delay:1.5s}
+    animation:ha-near 10s linear infinite;opacity:0}
+  .ha-paths .good i:last-child::after{animation-name:ha-far}
   #mqtt-path i::after{animation-delay:.75s}
-  #mqtt-path i:last-child::after{animation-delay:2.25s}
 }
-@keyframes ha-transit{0%{transform:translateX(var(--from,-50%));opacity:0}4%,24%{opacity:1}28%,100%{transform:translateX(var(--to,50%));opacity:0}}
+/* One dot across to Home Assistant, then one back: the half by the TV, and the half by Home Assistant. */
+@keyframes ha-near{0%{transform:translateX(-50%);opacity:0}2%,12%{opacity:1}14%,65%{transform:translateX(50%);opacity:0}67%,77%{opacity:1}79%,100%{transform:translateX(-50%);opacity:0}}
+@keyframes ha-far{0%,15%{transform:translateX(-50%);opacity:0}17%,27%{opacity:1}29%,50%{transform:translateX(50%);opacity:0}52%,62%{opacity:1}64%,100%{transform:translateX(-50%);opacity:0}}
 @media(max-width:640px){
   .ha-bridge{padding:16px 8px;grid-template-columns:27% 1fr 27%;align-items:start}
   .ha-paths{margin:0 4px}
@@ -4182,13 +4183,10 @@ button.home-look:where(:enabled):active{background:none}
 .home-look:disabled{cursor:default;opacity:.6}
 /* The radio screens: larger, two across on a phone and three from there. */
 #iptvpane .radio-looks-row{grid-column:1/-1;flex-direction:column;align-items:stretch;gap:18px}
-.radio-looks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;max-width:960px;padding:3px 0;--look-text:var(--w90)}
-@media(min-width:620px){.radio-looks{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 20px}}
-.radio-looks .home-look{gap:10px}
-.radio-looks .home-look-screen{width:100%}
-.radio-looks .home-look:hover:enabled .home-look-screen{box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
-.radio-looks .home-look-name{font-size:14px;line-height:1.35;color:var(--w80);opacity:1;overflow-wrap:anywhere}
-.radio-looks .picked .home-look-name{color:var(--w100)}
+.radio-looks{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:960px}
+@media(min-width:620px){.radio-looks{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+/* Two across on a phone leaves the drawing small: the label keeps to its corner. */
+@media(max-width:619px){.radio-looks .in-use.over{top:3px;left:3px;padding:2px 8px 2px 7px}}
 .radio-looks svg{display:block;width:100%;height:100%}
 .radio-look-line{fill:none;stroke:#ece7df;stroke-width:.7;stroke-linejoin:round}
 .radio-look-clock,.radio-look-name{font-family:'Outfit','Onest',sans-serif;font-weight:300;fill:#ece7df}
