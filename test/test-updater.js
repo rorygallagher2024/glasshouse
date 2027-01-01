@@ -336,7 +336,7 @@ console.log('Running test-updater.js ...');
             process.env.UPD_SOURCE_GZ = sourceGz;
             var cfg = { allowControl: true, update: { check: true, client: fakeCurl } };
             fetch.init({ config: cfg, clientDirs: [bin] });
-            updater.init({ config: cfg, version: '1.0.0', installDir: inst, df: function (d, cb) { cb(null); } });
+            updater.init({ config: cfg, version: '1.0.0', installDir: inst, df: function (d, cb) { cb(null); }, viaHomebrewChannel: function () { return false; } });
             updater.UPDATE.latest = null;
             updater.UPDATE.checked = 0;
             updater.UPDATE.attempted = 0;
