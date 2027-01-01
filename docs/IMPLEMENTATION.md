@@ -299,9 +299,27 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   `lib/iptv-hls.js` asks a channel's server once, with the TV's curl, whether
   it takes 1.0. If not, the playlist and its pieces come through
   `/api/iptv/hls/<number>`, for the TV's own pages only. No other webOS version
-  asks or passes anything through. The same pages load
+  asks for that or passes pieces through. The same pages load
   `assets/media-events.js` where a `<video>` has no `onplaying`, which is
   webOS 2 alone.
+- **An HLS channel's sound track.** Changed through `audioTracks` while it
+  plays, the new sound has to be lined up with the picture LG's player has
+  buffered. So Home opens the channel again, and `pickSound` in
+  `lib/iptv-hls.js` gives the player the master playlist with the chosen
+  `EXT-X-MEDIA` track alone, at `/api/iptv/hls/<number>`; everything else in it
+  still comes from the provider. Without a playlist that lists the tracks, in
+  an archive or while paused, Home switches through `audioTracks`. Reading the
+  playlist adds 0.8 s to a channel's start on a B8, and up to 4 s from a slow
+  server, so Home remembers a channel whose playlist has no choice of track
+  (`soleSound` in `assets/home-iptv.js`) and does not ask again until the TV's
+  player lists more tracks than it did, or for 30 days. Paused in a channel
+  opened in one track, the player has no other to switch to: where Play goes on
+  from the archive, the pause is kept and the archive opens in the new track;
+  in the stream's own window, the channel opens again at live. webOS 11 lists
+  the sound inside the video as well as the playlist's entry for it, one as
+  `hin` and the other as `hi`: Home shows one of them (`eachSoundOnce`). The log's
+  `sound` line says which (`reopen`, `in-place`, `archive`, or `refused` where
+  the player would not play that playlist), and `sound-ready` how long it took.
 - **MPEG-TS instead of HLS**, a channel at a time: an Xtream panel serves a
   live channel either way by the URL's extension. Yellow in Home's player
   posts `/api/iptv/output`, which keeps the channel's key in the playlist's

@@ -268,6 +268,25 @@ Found while putting a Home Assistant camera's HLS stream in the camera card, an 
 - **Software-decoded frames are fine.** `I420`, coded 1920x1088, visible 1920x1080, `bt470bg` full range. Copied out with `copyTo` and drawn through WebGL they show the camera as it is, over Live TV or IPTV with nothing turning black, at about 1.2 cores of `WebAppMgr` for 1080p at 25 frames a second.
 - **Home Assistant's HLS** gzips its playlists whether `Accept-Encoding` asked for it or not, and holds `master_playlist.m3u8` until the stream's first segment exists: 8.2 s for a camera with a 2 s keyframe interval. Its parts are about a second (`#EXT-X-PART`, `segment/<msn>.<part>.m4s`).
 
+## Sound tracks of an HLS channel (G2, webOS 11.2.0)
+
+Found on 31 December 2026 on an OLED65G2PSA (webOS 11.2.0, Chrome 132), with a
+live 1080p channel whose master playlist lists four `EXT-X-MEDIA` sound tracks:
+
+- `audioTracks` had five: the sound inside the video's own pieces first, then
+  the playlist's. Labels were empty, and the playlist's first track, `eng`, was
+  listed as `en`. On a channel with Hindi inside the video and first in the
+  playlist, it was therefore listed twice, as `hin` and `hi`.
+- The tracks differed in kind: English was AC-3 5.1, Hindi and Tamil MP2 stereo,
+  so a change of track is a change of decoder. The pieces themselves started
+  within 30 ms of the picture's.
+- After a change through `audioTracks`, `currentTime` ran on at normal speed
+  with 24 s or more buffered: the page is told nothing of how the new sound
+  lines up with the picture.
+- Given a master playlist with one track alone, the player had that track on
+  from its first moment, with the one inside the video second and off, and
+  played 1.4 to 2.6 s after the choice.
+
 ## WebRTC in the camera card (C2, webOS 9.2.2; B8, webOS 4.4.3)
 
 Found while playing a Ring doorbell's live view in the camera card, on 10 December 2026, with Home Assistant's Ring integration and a Ring Doorbell Pro 2.
