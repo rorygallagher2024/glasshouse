@@ -22,7 +22,13 @@ var reply = { ok: true, method: 'ime' };
 var ctx = {
   kbSend: function (action, value) {
     sent.push({ action: action, value: value });
-    return Promise.resolve(reply);
+    var current = reply;
+    return {
+      then: function (fn) {
+        if (fn) { fn(current); }
+        return { catch: function () {} };
+      }
+    };
   },
   renderKeyboardRoute: function (method) {
     routes.push(method);
