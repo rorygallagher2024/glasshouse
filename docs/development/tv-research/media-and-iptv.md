@@ -412,6 +412,13 @@ Glasshouse IPTV app.
   tracks.
 - **Channel state.** `utp.broadcast/getChannelState { broadcastId }` answers
   `videoSignalState: "good"` on a channel with a picture.
+- **Sound alone.** On a 43NANO793NE (webOS 5.6.2, cable), radio services whose
+  channel list says `Radio: false` and whose `getVideoInfo` has width and
+  height 0 answer `getChannelState` with `channelScreensaverType: "AUDIO_ONLY"`.
+  The first answers are `UNKNOWN`; on a tuned channel it changed about 5 s
+  after the switch, and about 11 s after the page opened on a cold launch, so
+  the page waits up to 13 s for it before handing the channel to LG's Live TV.
+  Once reported, the page enters radio mode instead.
 
 On an OLED42C24LA (webOS 9.2.2) with no aerial, five channels (`12_0_301` to `303`,
 `501` and `502`, each `_61696_..._9018`) come over the internet and carry no broadcast picture. The channel list calls

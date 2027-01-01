@@ -105,6 +105,8 @@
   // A tuner channel's picture: how often it is asked for, how long it may take, and the wait for the decoder.
   var TUNER_LOOK_MS = 250;
   var TUNER_PICTURE_MS = 6000;
+  // A cable radio channel's AUDIO_ONLY state arrives some seconds after its sound starts.
+  var TUNER_AUDIO_ONLY_MS = 13000;
   var TUNER_HANDOFF_MS = 300;
 
   var SWAP_DROPS = 2;
@@ -906,6 +908,8 @@
       v.muted = tvStream.muted;
       v.defaultMuted = tvStream.muted;
       lease(true);
+      // The server read a station's AUDIO_ONLY state from the TV: no picture is right for it.
+      var audioOnly = false;
       var none = function () {
         if (!mine()) return;
         streamEvent('gave-up', { why: 'nopicture', after: Date.now() - startedAt });
@@ -923,7 +927,15 @@
         // Sound alone is all a radio station has.
         if (tvStream.radio) return shown(null);
         var again = function () {
-          if (Date.now() - startedAt > TUNER_PICTURE_MS) return none();
+          var waited = Date.now() - startedAt;
+          if (waited > TUNER_PICTURE_MS) {
+            if (audioOnly) {
+              tvStream.radio = true;
+              lease(true);
+              return shown(null);
+            }
+            if (waited > TUNER_AUDIO_ONLY_MS) return none();
+          }
           tvStream.retryTimer = setTimeout(look, TUNER_LOOK_MS);
         };
         var id = tunerMedia();
@@ -932,12 +944,14 @@
           if (!mine()) return;
           // null: this TV does not say, so the <video> is believed.
           if (r && r.ok && r.picture !== false) return shown(r);
+          if (r && r.ok) audioOnly = r.audioOnly === true;
           again();
         });
       };
       var open = function (url) {
         if (!mine()) return;
         startedAt = Date.now();
+        audioOnly = false;
         var asked = tries, failed = function () {
           if (!mine() || asked !== tries) return;
           if (tries++) return none();
