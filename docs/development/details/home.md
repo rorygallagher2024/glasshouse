@@ -362,7 +362,7 @@ Colours and the [background](#background) are set here too.
 
 Each kind of motion has its own switch:
 
-* **Fade in and out (off by default):** Fades Glasshouse Home out before an app, input, channel, or recent app opens, and back in when returning. **Notifications** and **Search** open over Home without fading. Switching the TV off and on does not fade: Home is back as it was left.
+* **Fade in and out (off by default):** Fades Glasshouse Home out before an app, input, channel, or recent app opens, also when the TV guide closes back to one, and back in when returning. **Notifications** and **Search** open over Home without fading. Switching the TV off and on does not fade: Home is back as it was left.
 * **Wallpaper drift (on by default):** The picture shifts sideways by one display pixel every 3.75 seconds without zooming, to reduce image retention on OLED panels.
 * **Wallpaper cross-fade (on by default):** Cross-fades smoothly from one part of the day's background to the next.
 * **Smooth scrolling (on by default):** Rows glide to the focused tile. Turning the wheel up or down changes direction mid-glide. The fade at the top returns when the wheel stops. Turn this off to move straight to the focused tile. It also applies to Glasshouse Bar and the [Home Assistant bar](../../HOME-ASSISTANT.md#home-assistant-control-bar).

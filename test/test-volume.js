@@ -49,7 +49,7 @@ mockEnv.luna['com.webos.service.audio/master/getVolume'] = function () {
   asked++;
   return refuse
     ? { returnValue: false, errorCode: -1, errorText: 'Unknown method "getVolume" for category "/master"' }
-    : { returnValue: true, volumeStatus: { volume: 23, muteStatus: false, soundOutput: 'external_arc' } };
+    : { returnValue: true, volumeStatus: { volume: 23, volumeSyncable: true, muteStatus: false, soundOutput: 'external_arc' } };
 };
 // collectStats swallows what its callbacks throw, so a failure exits here.
 function checked(fn) {
@@ -65,6 +65,8 @@ telemetry.clearCache();
 telemetry.collectStats(checked(function (s) {
   assert.strictEqual(s.volume, 23, 'the soundbar\'s volume, not the 0 the older service reads');
 
+  assert.strictEqual(s.volume_syncable, true);
+  assert.strictEqual(s.volume_control, 'level');
   assert.strictEqual(s.sound_system_volume, 24);
   var calls = asked;
   [23, 22, null, 0, -1, 24].forEach(function (level) {

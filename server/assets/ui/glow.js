@@ -1,9 +1,8 @@
 /*
  * Screen glow: the top of the dashboard takes a soft light from the colours
  * on the TV's screen, left and right, as a room does from the TV. Off until
- * switched on, under Preferences or Appearance or with the footer's button, kept per
- * browser, and offered only where the Server tab allows it and the TV has a
- * capture service. Read from /api/screen-colour every few seconds, only while
+ * switched on under Preferences, kept per browser, and offered only where the
+ * TV has a capture service. Read from /api/screen-colour every few seconds, only while
  * the page shows and the screen is on, and not while the source says a game
  * is playing (ALLM), so a game's frames are left alone, nor while PicCap or
  * Hue Sync is capturing the screen itself. LG's Game picture mode alone does
@@ -15,7 +14,6 @@ const GLOW_KEY = 'glasshouse.glow';
 const GLOW_MS = 3000;
 const GLOW_RETRY_MS = 30000;
 let glowWanted = false;   // this browser's choice
-let glowAllowedHere = false;   // the Server tab's
 let glowOffered = false;   // whether the TV can capture its screen at all
 let glowTimer = null;
 let glowFails = 0;
@@ -48,43 +46,15 @@ function glowSetup() {
   return true;
 }
 
-function glowActive() { return glowWanted && glowAllowedHere; }
+function glowActive() { return glowWanted && glowOffered; }
 
 function glowRender() {
-  const btn = q('glow-toggle');
-  if (btn) {
-    btn.hidden = !glowAllowedHere || !(window.CSS && CSS.registerProperty);
-    btn.setAttribute('aria-pressed', glowWanted ? 'true' : 'false');
-    const label = glowWanted && glowBusy ? (glowBusy === 'huesync'
-      ? t('glow.toggleOffHueSync', 'Screen glow: paused while Hue Sync is capturing the screen (click to switch off)')
-      : t('glow.toggleOffPiccap', 'Screen glow: paused while PicCap is capturing the screen (click to switch off)'))
-      : glowWanted ? t('glow.toggleOff', 'Screen glow: on (click to switch off)') : t('glow.toggleOn', 'Screen glow: off (click to light the page from the TV’s screen)');
-    btn.classList.toggle('glow-paused', !!(glowWanted && glowBusy));
-    btn.title = label;
-    btn.setAttribute('aria-label', label);
-  }
-  // Preferences' Off and On, the same choice as the footer's button.
   const pref = q('nav-pref-glow');
-  if (pref) pref.hidden = !glowAllowedHere || !(window.CSS && CSS.registerProperty);
+  if (pref) pref.hidden = !glowOffered || !(window.CSS && CSS.registerProperty);
   const note = q('nav-pref-glow-note');
   if (note) {
     note.hidden = !(glowWanted && glowBusy);
     note.textContent = glowWanted && glowBusy ? glowPausedText() : '';
-  }
-  // The Appearance tab's row, there wherever the TV can, and saying so while the Server tab has it off.
-  const row = q('appearance-glow-sec');
-  if (row) {
-    row.hidden = !glowOffered || !(window.CSS && CSS.registerProperty);
-    updateToggle('appearance-glow', {
-      cls: glowActive() ? 'good' : 'idle',
-      label: glowActive() ? t('common.on', 'On') : t('common.off', 'Off'),
-      on: glowActive(),
-      disabled: !glowAllowedHere
-    });
-    const why = !glowAllowedHere ? t('appearance.glowOff', 'Switched off for every browser on the Server tab.')
-      : glowWanted && glowBusy ? glowPausedText() : '';
-    q('appearance-glow-note').hidden = !why;
-    q('appearance-glow-note').textContent = why;
   }
   document.querySelectorAll('[data-glow-set]').forEach(b => {
     const on = (b.dataset.glowSet === 'on') === glowWanted;
@@ -110,9 +80,8 @@ function glowNoteBusy(busy) {
 }
 
 // From the Server tab's summary (update.js renderUpdate).
-function glowAllowed(on, offered) {
-  glowAllowedHere = !!on;
-  glowOffered = !!(on || offered);
+function glowOffer(on) {
+  glowOffered = !!on;
   glowRender();
   glowSchedule();
 }
@@ -174,8 +143,8 @@ async function glowTick() {
   }
   try {
     const d = await (await fetch(api('/api/screen-colour'), { cache: 'no-store' })).json();
-    // Switched off on the Server tab, or the TV has no capture service: the switches go.
-    if (d && (d.off || d.unsupported)) { glowAllowed(false); return; }
+    // The TV has no capture service: the switch goes.
+    if (d && d.unsupported) { glowOffer(false); return; }
     // PicCap or Hue Sync is capturing: no glow until it stops, and no failure.
     glowNoteBusy(d && d.busy);
     if (d && d.busy) glowFade();

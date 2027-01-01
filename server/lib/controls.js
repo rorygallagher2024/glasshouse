@@ -1998,19 +1998,6 @@ function doControlNow(action, value, cb, verifyRouting) {
         cb(getUpdateSummary());
       });
 
-    // Whether dashboards may light their page from the colours on screen.
-    case 'setScreenGlowAllowed':
-      if (!writeSettingsFn) return cb({ ok: false, error: 'settings cannot be saved' });
-      var glowOn = (value === true || value === 'on' || value === 'true');
-      return writeSettingsFn({ screenGlow: { allowed: glowOn } }, function (err) {
-        if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
-        if (config) {
-          config.screenGlow = config.screenGlow || {};
-          config.screenGlow.allowed = glowOn;
-        }
-        cb(getUpdateSummary());
-      });
-
     // The browser Glasshouse Home and custom launchers open saved web pages in.
     case 'setPageBrowser':
       if (!writeSettingsFn) return cb({ ok: false, error: 'settings cannot be saved' });

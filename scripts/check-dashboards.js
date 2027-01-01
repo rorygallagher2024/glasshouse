@@ -1243,6 +1243,24 @@ async function visitAppearance(browser, base, problems) {
     if (JSON.stringify(sent) !== '[{"action":"notificationSound","value":"on"},{"action":"notificationSound","value":"off"}]') fail('the notification sound sent ' + JSON.stringify(sent));
     // None of them is on the tab it came from.
     if (await page.locator('#notice-sound-row, #home-surface, #home-transparent-bars, #inputs-bar-transparent, #home-show-pointer').count()) fail('a setting is offered twice');
+    // The volume's look and the switch-off picture, each only where the TV has it.
+    const volume = { ok: true, writable: true, muteDim: false }, styles = [];
+    await page.route('**/api/remotekeys/volume', route => route.fulfill({ json: volume }));
+    await page.route(u => u.pathname === '/api/remotekeys', route => {
+      styles.push(route.request().postDataJSON());
+      Object.assign(volume, styles[styles.length - 1]);
+      return route.fulfill({ json: { ok: true } });
+    });
+    await page.evaluate(() => loadAudioVolume());
+    if (await page.locator('#appearance-volume .prot-row').count()) fail('a look for the volume is offered where it cannot be changed');
+    volume.volumeStyleOffered = true;
+    await page.evaluate(() => loadAudioVolume());
+    await page.locator('#appearance-volume-style').selectOption('dial');
+    await page.waitForFunction(() => document.querySelectorAll('#appearance-volume .prot-row').length === 2);
+    if (JSON.stringify(styles) !== '[{"volumeStyle":"dial"}]') fail('the volume\'s look sent ' + JSON.stringify(styles));
+    if (await page.locator('#audio-volume select').count()) fail('the volume\'s look is on the Audio tab too');
+    if (await page.locator('#appearancepane #row-switchoff, #appearancepane #row-lglogo').count() !== 2) fail('the switch-off picture is not on the tab');
+    if (await page.locator('footer #theme-toggle, footer #glow-toggle, #appearance-glow, #srv-glow').count()) fail('theme or glow is offered outside Preferences');
     if (process.env.SHOT) await page.locator('#appearancepane').screenshot({ path: process.env.SHOT });
     runs = false;
     await page.goto(base + '/?tab=appearance');
@@ -3503,7 +3521,7 @@ async function visitRadioScreenSetting(browser, base, problems) {
       await page.evaluate(value => document.querySelector('#radio-row-copy [data-look="' + value + '"]').click(), v);
       for (let i = 0; i < 40 && saves.length === before; i++) await page.waitForTimeout(50);
       if (saves[before] !== v) fail(v + ' was saved as ' + saves[before]);
-      const picked = () => page.evaluate(() => [...document.querySelectorAll('#radio-row-copy .picked, #radio-row-copy [aria-pressed="true"]')].map(o => o.dataset.look).join());
+      const picked = () => page.evaluate(() => [...document.querySelectorAll('#radio-row-copy .ss-card.on, #radio-row-copy [aria-pressed="true"]')].map(o => o.dataset.look).join());
       if (!await waitUntil(page, async () => await picked() === v)) fail(await picked() + ' is marked with ' + v + ' chosen');
     }
     // A wide control beside a long explanation goes below it, at every width, rather than squeeze it to a few letters.
@@ -9118,20 +9136,34 @@ async function visitGuideLeft(browser, base, problems) {
       opens.length = 0;
     }
     // Live preview leaves the input alone while its app is still opening, and has it again should that fail.
-    layout.livePreview = true;
+    // With fading on, Home is dark by then: its rows would be what the TV shows first the next time.
+    layout.livePreview = layout.fade = true;
     await page.route('**/api/home/open', r => { answer = () => r.fulfill({ json: { ok: false } }); });
     await page.reload();
     await page.waitForSelector('.row[data-key="iptv"] .tile');
     const previewed = () => page.evaluate(() => { const s = document.querySelector('#pvVideo source'); return s ? s.getAttribute('src') : ''; });
     await press(40);
     if (!await waitUntil(page, async () => await previewed() === 'ext://hdmi:1')) fail('Live preview showed "' + await previewed() + '", not the input');
+    const dark = () => page.evaluate(() => document.documentElement.classList.contains('faded'));
+    await waitUntil(page, async () => !await dark());
     await browsed('com.webos.app.hdmi1');
     await press(461);
     await left();
     await page.waitForTimeout(700);
+    if (!await dark()) fail('the rows were drawn while the input was opening');
     if (await previewed()) fail('Live preview opened "' + await previewed() + '" while the input itself was opening');
     await answer();
     if (!await waitUntil(page, async () => await previewed() === 'ext://hdmi:1')) fail('Live preview did not come back after the input could not be opened');
+    if (!await waitUntil(page, async () => !await dark())) fail('Home stayed dark after the input could not be opened');
+    opens.length = 0;
+    await browsed('com.webos.app.hdmi1');
+    await press(461);
+    await page.evaluate(() => {
+      window.PalmSystem.launchParams = '{}';
+      document.dispatchEvent(new Event('webOSRelaunch'));
+    });
+    await page.waitForTimeout(500);
+    if (opens.length || await dark()) fail('Home pressed during the fade still went to the input');
   } catch (e) { fail(e.message.split('\n')[0]); }
   await page.close();
 }

@@ -606,7 +606,8 @@ function startAnswering(held, cb) {
 
 function spawnQuiet(program, args) {
   children.launch(function () {
-    var child = spawn(program, args, { detached: true, stdio: 'ignore' });
+    var guarded = children.withoutInherited(program, args);
+    var child = spawn(guarded.cmd, guarded.args, { detached: true, stdio: 'ignore' });
     child.on('error', function (e) { console.error('services: ' + program + ' did not start: ' + e.message); });
     child.unref();
   });
