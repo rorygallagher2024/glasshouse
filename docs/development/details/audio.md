@@ -118,9 +118,11 @@ switches the sound to it. If a device doesn't connect, the dashboard says so:
 check it is switched on and nearby.
 
 A card under the list shows where this has got to, for a new device and for
-**Connect**: a drawing of the TV sends out waves while it searches, a signal
-runs to the headphones while they pair or connect, and the line between them
-ends green with a tick, or broken with the reason below it. It is closed with
+**Connect**. It uses the tab's own drawings of the TV and headphones, joined by
+the Bluetooth sign: rings spread from the sign while it searches, a green light
+runs to the headphones while they pair or connect, and the line ends solid
+green, or red with the reason below it. Bluetooth does not say whether a device
+is headphones or a speaker, so the card draws both. It is closed with
 **Close**, and goes by itself when the device is disconnected. With reduced
 motion set, the drawing keeps still.
 

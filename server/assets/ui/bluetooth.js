@@ -218,6 +218,11 @@ function renderAudioBluetoothCard(idle) {
   const opened = el.hidden && !!card;
   el.hidden = !card;
   if (!card) return;
+  // The tab's own TV and headphones, joined by the Bluetooth sign.
+  if (!q('audio-bt-art').firstChild) {
+    q('audio-bt-art').innerHTML = audioWireframe('tv') + '<i></i><span><svg viewBox="157 22 23 31"><path d="M161 31l15 14-9 8V22l9 8-15 14"/></svg></span><i></i>' +
+      audioWireframe('wireless');
+  }
   el.dataset.state = card.state;
   audioBtSay('audio-bt-title', card.title);
   audioBtSay('audio-bt-hint', card.hint);
