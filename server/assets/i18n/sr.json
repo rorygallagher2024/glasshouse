@@ -11299,15 +11299,47 @@
     "text": "Profili slike",
     "from": "Picture profiles"
   },
-  "pic.prof.desc": {
-    "text": "Sačuvajte podešavanja slike kao profil, na primer Dan ili Noć, i prelazite sa jednog na drugi.",
-    "from": "Save your picture settings as a profile, such as Day or Night, and switch between them."
-  },
   "pic.prof.rise": {
     "from": "Sunrise",
     "text": "Izlazak sunca"
   },
-  "pic.prof.removeTime": {"from": "Remove schedule", "text": "Ukloni raspored"},
+  "pic.intro": {"from": "The right picture, day and night", "text": "Prava slika, danju i noću"},
+  "pic.intro.desc": {"from": "A bright room and a dark one need different settings. Save each as a profile, then switch with one press or let the TV do it at a time you choose.", "text": "Svetla i mračna soba traže različita podešavanja. Sačuvajte svako kao profil, pa menjajte jednim pritiskom ili prepustite televizoru u vreme koje izaberete."},
+  "pic.intro.day": {"from": "Day", "text": "Dan"},
+  "pic.step.set": {"from": "Set the picture", "text": "Podesite sliku"},
+  "pic.step.set.desc": {"from": "Choose a mode and adjust it until it looks right.", "text": "Izaberite režim i podešavajte ga dok ne izgleda dobro."},
+  "pic.step.open": {"from": "Open Settings", "text": "Otvori podešavanja"},
+  "pic.step.save": {"from": "Save it here", "text": "Sačuvajte je ovde"},
+  "pic.step.save.desc": {"from": "A profile keeps the mode with its brightness, contrast, colour, white balance and more.", "text": "Profil čuva režim sa osvetljenjem, kontrastom, bojom, balansom bele i još mnogo toga."},
+  "pic.step.use": {"from": "Switch when you like", "text": "Menjajte kad želite"},
+  "pic.step.use.desc": {"from": "Here, in the TV app or from Home Assistant. Or every day at a set time, sunrise or sunset.", "text": "Ovde, u TV aplikaciji ili iz Home Assistant-a. Ili svakog dana u zadato vreme, pri izlasku ili zalasku sunca."},
+  "pic.new": {"from": "New profile", "text": "Novi profil"},
+  "pic.new.saves": {"from": "Saves the picture on screen now: {picture}.", "text": "Čuva sliku koja je sada na ekranu: {picture}."},
+  "pic.new.same": {"from": "The picture on screen is already saved as {name}. Change it on Settings, then come back to save it.", "text": "Slika na ekranu je već sačuvana kao {name}. Promenite je u podešavanjima, pa se vratite da je sačuvate."},
+  "pic.prof.nameHint": {"from": "Name, such as Night", "text": "Naziv, na primer Noć"},
+  "pic.prof.nameLabel": {"from": "Name for the profile", "text": "Naziv profila"},
+  "pic.prof.nameFirst": {"from": "Give the profile a name first.", "text": "Prvo dajte naziv profilu."},
+  "pic.prof.daily": {"from": "Use every day", "text": "Koristi svakog dana"},
+  "pic.prof.update": {"from": "Replace with current picture", "text": "Zameni trenutnom slikom"},
+  "pic.prof.switched": {"from": "Switched to {name}.", "text": "Prebačeno na {name}."},
+  "pic.now.profile": {"from": "Profile: {name}", "text": "Profil: {name}"},
+  "pic.kind.now": {"from": "On screen now", "text": "Sada na ekranu"},
+  "pic.prof.changed": {"from": "Changed from LG\u2019s defaults", "text": "Promenjeno u odnosu na LG podrazumevano"},
+  "pic.prof.all": {"from": "All saved settings", "text": "Sva sačuvana podešavanja"},
+  "pic.prof.adjusted": {"from": "Adjusted", "text": "Podešeno"},
+  "pic.prof.untouched": {"from": "Not adjusted", "text": "Nije podešeno"},
+  "pic.times.wait": {"from": "{now} is on screen, so your {range} times are waiting. When {range} comes back, the profile due by then comes on.", "text": "Na ekranu je {now}, pa vremena za {range} čekaju. Kada se {range} vrati, uključuje se profil koji je tada na redu."},
+  "pic.times.own": {"from": "The picture on screen isn\u2019t one of your profiles, so it won\u2019t change by itself. Press Use on a profile to start.", "text": "Slika na ekranu nije nijedan od vaših profila, pa se neće sama promeniti. Pritisnite Koristi na nekom profilu da počnete."},
+  "pic.times.one": {"from": "{name} stays on once its time comes. Give another {range} profile a time to switch back.", "text": "{name} ostaje uključen kada dođe njegovo vreme. Zadajte vreme još jednom {range} profilu da bi se vratilo."},
+  "pic.times": {"from": "How daily times work", "text": "Kako rade dnevna vremena"},
+  "pic.times.range": {"from": "SDR, HDR and Dolby Vision keep separate pictures. A profile for one never changes another: it waits until its own kind is on screen.", "text": "SDR, HDR i Dolby Vision imaju odvojene slike. Profil za jedan nikada ne menja drugi: čeka dok njegova vrsta ne bude na ekranu."},
+  "pic.times.input": {"from": "Each input keeps its own picture too. One that is already on a profile changes when you next watch it, even if the TV was off.", "text": "I svaki ulaz ima svoju sliku. Onaj koji već koristi profil menja se kada ga sledeći put gledate, čak i ako je televizor bio isključen."},
+  "pic.times.hand": {"from": "A picture you have changed by hand is left alone until you press Use on a profile.", "text": "Slika koju ste ručno promenili ostaje kakva jeste dok ne pritisnete Koristi na nekom profilu."},
+  "pic.new.greyed": {"from": "The TV has these greyed out right now, so they won\u2019t be saved: {settings}.", "text": "Ova podešavanja su sada nedostupna na televizoru, pa neće biti sačuvana: {settings}."},
+  "pic.sub.profiles": {"from": "Profiles", "text": "Profili"},
+  "pic.day": {"from": "Schedule", "text": "Raspored"},
+  "pic.day.until": {"from": "{name} until {time}", "text": "{name} do {time}"},
+  "pic.day.then": {"from": "Then {name} until {time}.", "text": "Zatim {name} do {time}."},
   "pic.prof.set": {
     "from": "Sunset",
     "text": "Zalazak sunca"
@@ -11326,14 +11358,6 @@
   "pic.place.lat": {"from": "Latitude", "text": "Geografska širina"},
   "pic.place.lon": {"from": "Longitude", "text": "Geografska dužina"},
   "srv.savedPic.place": {"from": "Enter a latitude from -90 to 90 and a longitude from -180 to 180.", "text": "Unesite geografsku širinu od -90 do 90 i dužinu od -180 do 180."},
-  "pic.prof.at": {
-    "from": "Use every day at",
-    "text": "Koristi svakog dana u"
-  },
-  "pic.prof.atNote": {
-    "from": "At its time, a profile is used on every input that is already on one of your profiles. Inputs with other settings are left as they are. If the TV is off, it happens when you next watch.",
-    "text": "U svoje vreme profil se koristi na svakom ulazu koji već ima neki od vaših profila. Ulazi sa drugim podešavanjima ostaju kakvi jesu. Ako je televizor isključen, to se dešava kada sledeći put budete gledali."
-  },
   "pic.prof.on": {
     "text": "U upotrebi",
     "from": "In use"
@@ -11350,17 +11374,9 @@
     "text": "Obriši",
     "from": "Delete"
   },
-  "pic.prof.save": {
-    "text": "Sačuvaj trenutna podešavanja",
-    "from": "Save current settings"
-  },
   "pic.prof.undo": {
     "text": "Poništi poslednju promenu",
     "from": "Undo last change"
-  },
-  "pic.prof.name": {
-    "text": "Ime ovog profila, na primer Noć",
-    "from": "Name for this profile, such as Night"
   },
   "pic.prof.replace": {
     "text": "Zameniti profil {name} trenutnim podešavanjima?",

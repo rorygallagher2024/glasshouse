@@ -26,6 +26,9 @@ var msg = require('./say').msg;
 var GET = 'com.webos.service.settings/getSystemSettings';
 var SET = 'com.webos.service.settings/setSystemSettings';
 var DESC = 'com.webos.service.settings/getSystemSettingDesc';
+var FACTORY = 'com.webos.service.settings/getSystemSettingFactoryValue';
+// The four every card shows; the rest are in more.
+var LEVELS = ['backlight', 'contrast', 'color', 'sharpness'];
 var MAX = 20;
 var NAME_MAX = 40;
 // A mode change is written back by the TV: 136 ms on a C2, 41 ms on a B8.
@@ -111,6 +114,51 @@ function shown(p) {
   return { id: p.id, called: p.called, detail: names.pictureMode(p.mode).display, range: p.range || null, at: isTime(p.at) ? p.at : '' };
 }
 
+/*
+ * The other settings a profile carries, for its card: each with its name and its
+ * value as a switch (on), a number (value) or a choice (label), and changed where
+ * it was not LG's default when saved. White balance and colour management are
+ * one line each ({ group }), whatever the number of sliders.
+ */
+function more(p) {
+  var out = [], groups = {};
+  var listed = lgSettings.temperatureList({ pictureMode: p.mode }, { whiteBalanceColorTemperature: { visible: true } });
+  CARRIED.forEach(function (r) {
+    var v = p.settings[r.key];
+    if (v === undefined || v === null || LEVELS.indexOf(r.key) !== -1) return;
+    var changed = Array.isArray(p.changed) && p.changed.indexOf(r.key) !== -1;
+    if (r.group === 'whiteBalance' || r.group === 'cms') {
+      groups[r.group] = groups[r.group] || changed;
+      return;
+    }
+    if (typeof v === 'object') return;
+    // webOS 4 and 5 keep two colour temperatures, and the menu has one of them.
+    if (r.id === (listed ? 'colorTemperature' : 'whiteBalanceColorTemperature') &&
+      p.settings[listed ? 'whiteBalanceColorTemperature' : 'colorTemperature'] !== undefined) return;
+    var row = lgSettings.rowValue(r, v), x = { title: row.title, changed: changed };
+    if (row.type === 'switch') x.on = row.on;
+    else if (row.type === 'number') { x.value = row.value; x.min = row.min; x.track = row.track; }
+    else row.choices.forEach(function (c) { if (c.value === v) x.label = c.label; });
+    out.push(x);
+  });
+  ['whiteBalance', 'cms'].forEach(function (g) { if (groups[g] !== undefined) out.push({ group: g, changed: groups[g] }); });
+  return out;
+}
+
+// cb(the keys of settings that are not LG's default in the mode on screen, or
+// null where the TV gives no defaults).
+function changedFrom(settings, cb) {
+  var keys = CARRIED.filter(function (r) { return r.modified && settings[r.key] !== undefined; }).map(function (r) { return r.key; });
+  luna(FACTORY, { category: 'picture', keys: keys }, function (f) {
+    var was = f && f.settings;
+    if (!was || typeof was !== 'object' || !Object.keys(was).length) return cb(null);
+    var out = keys.filter(function (k) { return was[k] !== undefined && !same(was[k], settings[k]); });
+    // Not one of a mode's own settings, so without a default there; LG has it off.
+    if (settings.eyeComfortMode === 'on') out.push('eyeComfortMode');
+    cb(out);
+  });
+}
+
 // A place to one decimal, which is a town: sunset moves by a minute at most.
 function placeOf(v) {
   function within(n, limit) { return typeof n === 'number' && isFinite(n) && Math.abs(n) <= limit; }
@@ -147,12 +195,12 @@ function list(cb) {
       place: place,
       pictures: kept.pictures.map(function (p) {
         var out = shown(p);
-        // Only the four scalar levels compared by the dashboard, never calibration arrays.
         out.levels = {};
-        ['backlight', 'contrast', 'color', 'sharpness'].forEach(function (key) {
+        LEVELS.forEach(function (key) {
           var v = p.settings[key];
           if (typeof v === 'number' || (typeof v === 'string' && /^\d+$/.test(v))) out.levels[key] = Number(v);
         });
+        out.more = more(p);
         out.on = matches(p, now);
         out.fits = !!now && now.range === (p.range || null);
         // When the sun next brings it, so a wrong place shows.
@@ -232,10 +280,14 @@ function save(called, cb) {
         if (at === -1 && kept.pictures.length >= MAX) {
           return done({ ok: false, error: msg('srv.savedPic.full', 'There is room for {n} profiles. Delete one first.', { n: MAX }) });
         }
+        /** @type {any} */
         var out = { id: at === -1 ? newId(kept.pictures) : kept.pictures[at].id, called: called, mode: p.mode, range: p.range, settings: p.settings };
         if (at !== -1 && kept.pictures[at].at) { out.at = kept.pictures[at].at; out.atSet = kept.pictures[at].atSet; }
-        if (at === -1) kept.pictures.push(out); else kept.pictures[at] = out;
-        done(writeFile(kept) ? { ok: true, id: out.id } : unkept());
+        changedFrom(p.settings, function (changed) {
+          if (changed) out.changed = changed;
+          if (at === -1) kept.pictures.push(out); else kept.pictures[at] = out;
+          done(writeFile(kept) ? { ok: true, id: out.id } : unkept());
+        });
       });
     });
   }, cb);

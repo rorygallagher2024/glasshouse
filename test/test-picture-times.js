@@ -34,6 +34,7 @@ function luna(uri, p, cb) {
       dimension: { input: tv.input, pictureMode: 'cinema', dynamicRange: tv.range } });
   }
   if (/getSystemSettingDesc$/.test(uri)) return cb({ returnValue: true, results: p.keys.map(function (k) { return { key: k }; }) });
+  if (/getSystemSettingFactoryValue$/.test(uri)) return cb({ returnValue: false });
   tv.writes++;
   if (tv.refuse) return cb({ returnValue: true });
   ['backlight', 'contrast'].forEach(function (k) { if (p.settings[k] !== undefined) sets()[k] = p.settings[k]; });
@@ -114,22 +115,41 @@ sets().backlight = 80;
 assert.strictEqual(tick(27, '21:05'), 30, 'used once the picture is a saved one again');
 console.log('  ✓ a picture that is not a saved one is left as it is');
 
+// HDR on screen at the time: nothing changes, until SDR is back
+tv.input = 'hdmi1';
+tv.range = 'hdr';
+before = tv.writes;
+call(saved.apply, 'p1');
+assert.strictEqual(tv.writes, before, 'an SDR profile is not used by hand either');
+assert.strictEqual(tick(28, '07:00'), 80);
+assert.strictEqual(tick(28, '07:30'), 80);
+assert.strictEqual(tv.writes, before, 'HDR is left alone');
+tv.range = 'sdr';
+assert.strictEqual(light(), 30, 'SDR is still as it was');
+assert.strictEqual(tick(28, '08:15'), 80, 'and follows once it is on screen');
+tv.range = 'hdr';
+tick(28, '21:00');
+tv.range = 'sdr';
+assert.strictEqual(tick(29, '07:05'), 80, 'two times missed: only the last one counts');
+assert.strictEqual(tick(29, '21:00'), 30);
+console.log('  \u2713 a time that comes during HDR waits for SDR');
+
 // Without the time, and where the TV does not take it
 tv.clock = false;
-assert.strictEqual(tick(28, '07:00'), 30);
+assert.strictEqual(tick(30, '07:00'), 30);
 tv.clock = true;
 tv.refuse = true;
 before = tv.writes;
-for (var i = 0; i < 6; i++) tick(28, '07:0' + i);
+for (var i = 0; i < 6; i++) tick(30, '07:0' + i);
 assert.strictEqual(tv.writes - before, 3, 'given up after three tries');
 tv.refuse = false;
-assert.strictEqual(tick(28, '21:00'), 30);
+assert.strictEqual(tick(30, '21:00'), 30);
 wall = 1000;
 times.check();
 console.log('  ✓ an unknown time changes nothing, and a refusal is not repeated for ever');
 
 // Kept with a profile saved again, and taken off
-goTo(28, '22:00');
+goTo(30, '22:00');
 call(saved.save, 'Night');
 assert.strictEqual(saved.timed().length, 2);
 call(saved.setTime, 'p1', '');
@@ -160,28 +180,28 @@ assert.strictEqual(saved.timed().length, 0, 'the sun waits for a place');
 assert.ok(call(saved.setPlace, { latitude: 51.5074, longitude: -0.0278 }).ok);
 var file = fs.readFileSync(path.join(dir, 'saved-pictures.json'), 'utf8');
 assert.ok(!/51\.50|0278/.test(file), 'only a town is kept');
-goTo(28, '23:00');
+goTo(30, '23:00');
 listed = call(saved.list);
 assert.strictEqual(listed.place.latitude, 51.5);
 assert.strictEqual(listed.place.longitude, 0);
-assert.ok(Math.abs(listed.pictures[0].next - Date.UTC(2026, 11, 29, 8, 6)) < 5 * 60000, 'tomorrow\'s sunrise');
+assert.ok(Math.abs(listed.pictures[0].next - Date.UTC(2026, 11, 31, 8, 6)) < 5 * 60000, 'tomorrow\'s sunrise');
 // The weather's place comes first while the weather is shown for it, and fills in otherwise.
 home = { latitude: 55.8642, longitude: -4.2518, name: 'Glasgow', live: true };
 assert.deepEqual(call(saved.list).place, { latitude: 55.9, longitude: -4.3, live: true, name: 'Glasgow' });
 home.live = false;
 assert.strictEqual(call(saved.list).place.latitude, 51.5, 'the one typed in');
 home = null;
-assert.strictEqual(tick(29, '09:00'), 30, 'before sunrise');
-assert.strictEqual(tick(29, '09:15'), 80, 'after sunrise');
-assert.strictEqual(tick(29, '16:20'), 80, 'before the offset');
+assert.strictEqual(tick(31, '09:00'), 30, 'before sunrise');
+assert.strictEqual(tick(31, '09:15'), 80, 'after sunrise');
+assert.strictEqual(tick(31, '16:20'), 80, 'before the offset');
 tv.on = false;
-assert.strictEqual(tick(29, '16:45'), 80, 'asleep at sunset minus 30');
+assert.strictEqual(tick(31, '16:45'), 80, 'asleep at sunset minus 30');
 tv.on = true;
-assert.strictEqual(tick(29, '16:50'), 30, 'catch up on wake');
+assert.strictEqual(tick(31, '16:50'), 30, 'catch up on wake');
 call(saved.apply, 'p1');
-assert.strictEqual(tick(29, '17:00'), 80, 'keep a manual choice');
+assert.strictEqual(tick(31, '17:00'), 80, 'keep a manual choice');
 call(saved.setTime, 'p2', '18:00');
-assert.strictEqual(tick(29, '18:00'), 30, 'local clock and sunrise coexist');
+assert.strictEqual(tick(31, '18:00'), 30, 'local clock and sunrise coexist');
 call(saved.setTime, 'p1', '');
 assert.strictEqual(saved.timed().length, 1);
 assert.strictEqual(call(saved.list).place, null, 'the place is given only while it is used');
