@@ -3620,14 +3620,15 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
 
   // Fades out, then sends; open(cb) gets the reply's ok. An overlay of LG's
-  // opens over the view, which stays as it is.
+  // opens over the view, which stays as it is, and the Glasshouse IPTV app
+  // doesn't fade back in.
   function fadeThenOpen(overlay, open) {
     if (opening) return;
     var after = function (ok) {
       if (!ok) return fadeIn();
       if (faded) fadeBack = setTimeout(function () { if (!document.hidden) fadeIn(); }, FADE_BACK_MS);
     };
-    if (!fadeOn || overlay) return open(function () {});
+    if (!fadeOn || overlay || iptvAppMode) return open(function () {});
     opening = true;
     faded = true;
     paintFade('out');
@@ -7769,12 +7770,18 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function guideToOrigin() {
     var from = guideOrigin && guideOrigin.id;
     if (!from) return false;
-    guideReturning = true;
-    iptv.closeGuide();
-    postJson('/api/home/open', { kind: 'back', id: from }, function (r) {
-      guideReturning = false;
-      if (guideOnlyLeft()) window.close();
-      else if (!r || !r.ok) followPreview();
+    // Home next comes up with the last picture it drew: where it fades, dark, not the rows under the guide.
+    fadeThenOpen(false, function (opened) {
+      // Left for Home or search during the fade.
+      if (!guideOrigin || guideOrigin.id !== from) return opened(false);
+      guideReturning = true;
+      iptv.closeGuide();
+      postJson('/api/home/open', { kind: 'back', id: from }, function (r) {
+        guideReturning = false;
+        if (guideOnlyLeft()) return window.close();
+        opened(!!(r && r.ok));
+        if (!r || !r.ok) followPreview();
+      });
     });
     return true;
   }
