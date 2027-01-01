@@ -1582,7 +1582,7 @@ function setLayout(body, cb) {
   if (!config.inputBarPrevious) previousCard = '';
   if (c.picture !== config.picture) pictureDetailsFn(config.picture);
   if (JSON.stringify(c.deviceNames) !== JSON.stringify(config.deviceNames)) onDeviceNamesFn();
-  if (c.surfaceTone !== config.surfaceTone) onSurfaceToneFn();
+  if (c.surfaceTone !== config.surfaceTone || (config.styleNotices && c.inputBarTransparent !== config.inputBarTransparent)) onSurfaceToneFn();
   if (c.styleNotices !== config.styleNotices) onNoticesFn();
   if (c.inputBarPressCloses !== config.inputBarPressCloses) onInputBarPressFn();
   if (c.enabled && c.homeOpensBar !== config.homeOpensBar) onHomeOpensBarFn();
