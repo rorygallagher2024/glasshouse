@@ -94,6 +94,15 @@ function renderUpdate(d) {
     });
     q('upd-asktv-row').hidden = !d.autoCheck;
   }
+  if (typeof d.autoInstall === 'boolean') {
+    updateToggle('upd-autoinst', {
+      cls: d.autoInstall ? 'good' : 'idle',
+      label: d.autoInstall ? t('common.on', 'On') : t('common.off', 'Off'),
+      on: d.autoInstall,
+      disabled: !d.writable
+    });
+    q('upd-autoinst-row').hidden = !d.autoCheck;
+  }
 
   // Answers from actions that predate the setting leave it as it was.
   if (typeof d.tvUpdatesBlocked === 'boolean') {
@@ -606,7 +615,7 @@ async function toggleTvUpdates() {
 async function toggleTvUpdater() {
   const b = q('upd-lgupdater');
   const stop = !b.dataset.on;
-  if (stop && !confirm(t('server.tvUpdater.confirm', "Stop LG's updater? LG's Software Update page and updates from USB won't work, and Settings → Sound → Bluetooth may show an empty device list on some TVs, until this is switched off again."))) return;
+  if (stop && !confirm(t('server.tvUpdater.confirm', "Stop LG's updater? LG's Software Update page and updates from USB won't work until this is switched off again."))) return;
   b.disabled = true;
   const r = await sendCommand('stopTvUpdater', stop);
   if (r && r.ok) renderUpdate(r); else loadUpdate();
@@ -630,6 +639,13 @@ async function toggleAskOnTv() {
   const b = q('upd-asktv');
   b.disabled = true;
   const r = await sendCommand('updateAskOnTv', !b.dataset.on);
+  if (r && r.ok) renderUpdate(r); else loadUpdate();
+}
+
+async function toggleAutoInstall() {
+  const b = q('upd-autoinst');
+  b.disabled = true;
+  const r = await sendCommand('updateAutoInstall', !b.dataset.on);
   if (r && r.ok) renderUpdate(r); else loadUpdate();
 }
 
@@ -1076,11 +1092,16 @@ async function toggleExpScreensaver() {
 }
 
 async function toggleExpNativeKeyFilter() {
-  const b = q('exp-nativekeyfilter'), on = !b.dataset.on;
-  if (on && !confirm(t('server.experimental.nativeKeyFilter.confirm', 'Switch on the native remote key filter for webOS 11? It has been tried on one TV so far, and a problem here can affect most of the remote.'))) return;
+  const b = q('exp-nativekeyfilter');
   b.disabled = true;
-  const r = await sendCommand('setNativeKeyFilterAllowed', on);
+  const r = await sendCommand('setNativeKeyFilterAllowed', !b.dataset.on);
   if (r && r.ok) renderUpdate(r); else loadUpdate();
+  // The Remote tab's buttons, Settings panel tab and bars come and go with it.
+  if (appsData) refreshRemoteKeys();
+  if (typeof settingsBarInfo !== 'undefined' && settingsBarInfo && typeof loadSettingsBar === 'function') loadSettingsBar();
+  else if (typeof loadSettingsPanelAvailable === 'function') loadSettingsPanelAvailable();
+  if (typeof homeStatus !== 'undefined' && homeStatus && typeof loadHome === 'function') loadHome();
+  if (typeof inputsData !== 'undefined' && inputsData && typeof loadInputs === 'function') loadInputs();
 }
 
 // 120 frames a second (lib/fastscreen.js): only on a TV it was found possible on.

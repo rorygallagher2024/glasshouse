@@ -300,7 +300,7 @@ Four presets apply layout and appearance bundles in one click without changing y
 
 Every setting remains editable afterwards, and **Undo** puts the previous visual settings back.
 
-* **Starting up** (above **Home customisation**, applying to whichever launcher is active): Open Home at power-on (all launchers), plus Let LG's Home open at power-on, Unresponsive remote control after a wake, and Hide LG's Home while the TV starts while any takeover launcher (Glasshouse Home, Minimal, Community, or Custom) is active.
+* **Starting up** (above **Home customisation**, applying to whichever launcher is active): Open Home at power-on (all launchers), plus Let LG's Home open at power-on, Unresponsive remote control after a wake, and Hide LG's Home while any takeover launcher (Glasshouse Home, Minimal, Community, or Custom) is active.
 * While Glasshouse Home is on:
     * **Layout:** Alternative View, Rows along the bottom, Centre the rows, Space under the clock, Clock position, Icon shape.
     * **Navigation:** Return to the last input when an app closes, wheel direction and sounds for pointer and button navigation.
@@ -397,7 +397,22 @@ Glasshouse makes it the TV's last input again each time the TV is switched off, 
 
 LG's own input list (Home Hub on webOS 9) shows it as an input, named after the launcher it opens: Glasshouse Home, or the launcher chosen in its place. Choosing it there opens that launcher. Glasshouse's own lists of inputs and apps leave it out.
 
-Switching it off, or switching Glasshouse Home off, takes the input away and makes the last input the TV used before it the one it starts on again. So does a Glasshouse server that stops or fails to start: the watchdog takes the input away, so the TV starts on its last input as before. Tried on an OLED65B8SLC (webOS 4.4.3), an OLED42C24LA (webOS 9.2.2) and an OLED65C45LA (webOS 11.2.0).
+Switching it off, or switching Glasshouse Home off, takes the input away and makes the last input the TV used before it the one it starts on again. So does a Glasshouse server that stops or fails to start: the watchdog takes the input away, so the TV starts on its last input as before. If Glasshouse does not run at all, as after a firmware update that removes root, the logo shows for two minutes and LG's Home then opens; choose another input and the TV starts on that one from then on. Tried on an OLED65B8SLC (webOS 4.4.3), an OLED42C24LA (webOS 9.2.2) and an OLED65C45LA (webOS 11.2.0).
+
+#### Hide LG's Home
+
+Off by default, and offered on webOS 7 to 11 while Glasshouse Home, or a launcher in its place, is on, except where Glasshouse Home runs beside LG's Home (webOS 8 from 8.4, and webOS TV Lite). LG's Home then opens only when you choose it, from the **LG Home** tile or **Choose your launcher**.
+
+* **As the TV starts:** LG's Home is kept from opening by itself, whether Quick Start+ is on or off. What the TV starts on is not changed by it: its last input, Glasshouse Home over that with **Open Home at power-on** on, or what [Start on Glasshouse Home](#start-on-glasshouse-home-experimental) or [Start on Glasshouse IPTV](tv-radio.md#start-on-glasshouse-iptv-experimental) says. With **Open Home at power-on** and Quick Start+ both on, the last input shows for some seconds after a wake (about eight on an OLED65G26LA) before Glasshouse Home opens over it, as the TV opens it by itself only with the setting that also opens LG's Home at a cold start; **Start on Glasshouse Home** leaves the last input out. **Let LG's Home open at power-on** is not shown with this on.
+* **What can still show LG's Home:** **Home** pressed before Glasshouse has started, on some TVs, until Glasshouse Home takes its place, and a cold start over the network (Wake-on-LAN) with **Open Home at power-on** on.
+* **Holding Home** does nothing.
+* **If Glasshouse Home does not open or stops answering**, it is closed and opened again rather than LG's Home, up to three times. After that the screen is left as it is, which can be black, until you open an app or restart the TV. Ten minutes without a failure allow three more tries.
+
+None of LG's files are changed for it. LG's own setting that opens its Home at power-on is held off, and put back when this is switched off. If the Glasshouse server stops, LG's Home takes its place back.
+
+Up to 0.202.0 this was **Hide LG's Home while the TV starts**, on webOS 9 and 11, which changed what LG's Home starts with and could leave the TV without a Home until it was put back over SSH. A TV that had it on has **Hide LG's Home** on after the update, and LG's own files are put back. On webOS 11, the TV has to restart once before LG's Home can open again.
+
+Tried on an OLED65G26LA (webOS 11.2.0).
 
 #### After a cold start
 
@@ -408,7 +423,7 @@ The list is there on webOS 2 to 6, where the Home key opens it, and on any TV wi
 #### Navigation
 
 * **Return to the last input when an app closes:** Off by default, and offered on webOS 5 and 6. There Glasshouse Home opens when an app closes; on, the TV goes back to its last input, such as Live TV or HDMI, as it does on webOS 4. **Home** still opens Glasshouse Home, and it applies to a launcher chosen in its place too. With **Start on Glasshouse Home** on, Glasshouse Home is the last input until another input is opened. [Glasshouse Bar](../../dashboard/launchers.md#glasshouse-bar) as the launcher does this by itself. An app opened over a channel in Glasshouse IPTV, straight from it or from a launcher or bar over it within a minute, goes back to that channel, on webOS 5 and 6 only. So does one opened from Glasshouse Home within a minute of a channel played there. One that stays running as it is left (YouTube on **Back**, Netflix) goes back too: while it is in front, Glasshouse IPTV is the TV's last input. Netflix left with **Exit** shows the last input for about a second first. Glasshouse IPTV left with **Exit** or **Back** stays closed.
-* **Home button opens Glasshouse Bar:** Over an app, an input or TV & Radio, **Home** opens [Glasshouse Bar](../../dashboard/launchers.md#glasshouse-bar) over the picture, and pressing it again opens Glasshouse Home. Off by default, and switched off when another launcher is chosen in place of Glasshouse Bar, so **Home** opens the one chosen; offered on webOS 4 to 10, and on the webOS 11 TVs where Glasshouse Bar can be the launcher ([which ones](launchers.md)).
+* **Home button opens Glasshouse Bar:** Over an app, an input or TV & Radio, **Home** opens [Glasshouse Bar](../../dashboard/launchers.md#glasshouse-bar) over the picture, and pressing it again opens Glasshouse Home. Off by default, and switched off when another launcher is chosen in place of Glasshouse Bar, so **Home** opens the one chosen; offered on webOS 4 to 11.
 * **Magic Remote pointer:** On the [Appearance tab](../../dashboard/appearance.md), as it applies to TV & Radio with any launcher. On by default. Switched off, the remote's pointer is hidden on Glasshouse Home and in TV & Radio, and moving the remote no longer moves the focus, so use the arrow keys or wheel to move and OK to open the highlighted tile. Apps, inputs, LG's menus and Glasshouse's bars keep the pointer.
 * **Magic Remote wheel:** Glasshouse Home moves along a row or between rows. Glasshouse Minimal switches between Apps and Inputs with **Left and right**, or moves through the list with **Up and down**. Glasshouse Bar always moves along its single row. Prism 3D 1.1.2 moves between tiles or between its Apps, Inputs and Home Assistant rows. Other installed launchers can use the same preference through the launcher API. External pages handle the wheel themselves.
 * **Sound when moving with the pointer:** The same choices for focus moved by the Magic Remote's pointer or wheel, and for a click. It is unavailable while Magic Remote pointer is off, and not shown with no Magic Remote paired. Until Home's settings are first saved after updating, it takes the buttons' sound; **Your own** is the file uploaded above.

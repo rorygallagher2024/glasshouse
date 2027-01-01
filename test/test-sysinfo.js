@@ -74,6 +74,34 @@ fs.writeFileSync(infoFile, '{}');
 assert.strictEqual(sysinfo.read().board, 'O22_DVB', 'read once');
 console.log('  ✓ device info, versions and the clock read field by field, a missing one as null');
 
+// What has been written to the flash: every partition of the TV's own chip
+// added up, a USB drive left out, and read again each time.
+var ext4 = path.join(dir, 'ext4');
+var flashDate = path.join(dir, 'date');
+function partition(name, kb) {
+  if (!fs.existsSync(path.join(ext4, name))) fs.mkdirSync(path.join(ext4, name));
+  if (kb !== null) fs.writeFileSync(path.join(ext4, name, 'lifetime_write_kbytes'), kb + '\n');
+}
+var NOW = Date.UTC(2026, 11, 31);
+sysinfo.setPaths({ ext4: ext4, flashDate: flashDate });
+assert.strictEqual(sysinfo.flashWritten(NOW), null, 'no counts, no rows');
+fs.mkdirSync(ext4);
+partition('features', null);
+partition('sda1', 5000000);
+assert.strictEqual(sysinfo.flashWritten(NOW), null, 'a USB drive is not the TV\'s flash');
+partition('mmcblk0p55', 408122029);
+partition('mmcblk0p56', 42908628);
+assert.deepEqual(sysinfo.flashWritten(NOW), { kb: 451030657, since: null, days: null }, 'no date, no average');
+fs.writeFileSync(flashDate, '01/2022\n');
+assert.deepEqual(sysinfo.flashWritten(NOW), { kb: 451030657, since: '2022-01', days: 1825 });
+partition('mmcblk0p56', 42908629);
+assert.strictEqual(sysinfo.flashWritten(NOW).kb, 451030658, 'read each time');
+['09/2010', '13/2022', '', '01/2027', '05/2027'].forEach(function (date) {
+  fs.writeFileSync(flashDate, date);
+  assert.strictEqual(sysinfo.flashWritten(NOW).days, null, 'no average from "' + date + '"');
+});
+console.log('  \u2713 what has been written to the flash, and since when');
+
 // The power-on counts.
 var REASON_URI = 'com.webos.service.tvpower/power/getPowerOnReason';
 var TIME_URI = 'com.webos.service.tvpower/power/getPowerOnTime';

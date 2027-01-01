@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.202.0';
+var TVWEB_VERSION = '0.203.0';
 
 var http = require('http');
 var fs = require('fs');
@@ -87,12 +87,13 @@ var remoteKeys = require('./lib/remotekeys');
 var cecVolume = require('./lib/cecvolume');
 var cecDevice = require('./lib/cecdevice');
 var speakerBar = require('./lib/speakerbar');
-var sonosVolume = require('./lib/sonosvolume');
+var networkVolume = require('./lib/networkvolume');
 var volumeOverlay = require('./lib/volumeoverlay');
 var inputBar = require('./lib/inputbar');
 var askQuestion = require('./lib/ask');
 var haCamera = require('./lib/hacamera');
 var updateAsk = require('./lib/updateask');
+var autoUpdate = require('./lib/autoupdate');
 var sideload = require('./lib/sideload');
 var inputBanner = require('./lib/inputbanner');
 var switchOff = require('./lib/switchoff');
@@ -301,9 +302,8 @@ var CONFIG = {
   // untried (#366, #768). Set here or from the Server tab. It was named
   // allowOnWebos10 until 0.105, and migrateConfigFile() renames that.
   allowExperimentalScreensavers: false,
-  // Experimental: webOS 11 native Weston key filter (lib/nativekeyfilter.js).
-  // Off by default until tried on more TVs; set here or from the Server tab.
-  allowNativeKeyFilter: false,
+  // Every button on webOS 11, through the native key filter (lib/nativekeyfilter.js): false to leave the remote to LG.
+  allowNativeKeyFilter: true,
   // Experimental: 120 frames a second, "all", or true without the pages (lib/fastscreen.js).
   screen120Hz: false,
   // The TV moved from 50 to 60 frames a second before a radio station's drawing (lib/evenrate.js).
@@ -774,7 +774,7 @@ var LIVE_STALE = {
 };
 
 lgSettings.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: clearLunaCache,
-  masterVolume: telemetry.masterVolume, stateDir: __dirname,
+  masterVolume: telemetry.masterVolume, stateDir: __dirname, webosVersion: telemetry.detectWebosVersion(),
   expectEnergySaving: function () { if (notificationState) notificationState.expectEnergySaving(); } });
 savedPictures.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: clearLunaCache, stateDir: __dirname });
 audioCapabilities.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: clearLunaCache, hdmiReceiverMap: telemetry.hdmiReceiverMap });
@@ -834,9 +834,23 @@ function detectRemotes(cb) {
     cb({ auto: remoteDetect.autoSelected(found, Date.now()), detected: found.remotes });
   });
 }
-// The Sonos soundbar connected on the Audio tab, or null.
-function pairedSonos() {
-  return CONFIG.sonos && CONFIG.sonos.id ? CONFIG.sonos : null;
+/** @type {typeof import('./lib/bose')} */
+var boseDriver = require('./lib/bose');
+/** @type {typeof import('./lib/bosesetup')} */
+var boseSetup = require('./lib/bosesetup');
+/** @type {typeof import('./lib/soundsystem')} */
+var soundSystem = require('./lib/soundsystem');
+if (!CLI_MODE) {
+  // Before there was a selector, a saved Bose pairing took precedence.
+  boseSetup.init({ selected: !soundSystem.valid(CONFIG.soundSystem) || CONFIG.soundSystem === 'bose',
+    file: __dirname + '/bose.json', ready: speakerBar.retryNetwork, waiting: speakerBar.checkNetwork, control: speakerBar.control,
+    changed: function () { remoteKeys.soundSystemChanged(); } });
+}
+/** @type {typeof import('./lib/bosenotice')} */
+var boseNotice = require('./lib/bosenotice');
+// The soundbar chosen on the Audio tab whose volume is set over the network, or null.
+function pairedSoundbar() {
+  return soundSystem.volumeTarget(CONFIG);
 }
 // Set up screenshot settings before the remote keys start following them.
 screenshots.init({
@@ -852,11 +866,13 @@ screenshots.init({
 });
 cecDevice.init({ changed: function () { remoteKeys.soundSystemChanged(); } });
 function onWebos2() { return /^2\./.test(String(telemetry.detectWebosVersion() || '')); }
-remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativeKeyFilter === true; }, cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, sonosPaired: function () { return !!pairedSonos(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
+remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativeKeyFilter !== false; }, cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, soundbarPaired: function () { return !!pairedSoundbar(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   // Whether the picture is HDR, for Glasshouse's volume looks to be dimmed.
   readPicture: telemetry.getPictureEngineInfo,
   // The Appearance tab's colour, for the volume and Brightness displays.
   surfaceTone: function () { return glasshouseHome ? glasshouseHome.surfaceTone() : 'graphite'; },
+  transparentBars: function () { return !!glasshouseHome && glasshouseHome.transparentBars(); },
+  notices: function () { return !!glasshouseHome && glasshouseHome.styleNotices(); },
   port: CONFIG.port,
   // webOS 2: the Magic Remote's buttons, held back by the program its Home button goes through.
   relay: { offered: function () { return onWebos2() && homerelay.canHoldKeys(); }, hold: homerelay.holdKeys,
@@ -871,10 +887,6 @@ remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativ
   },
   watchScreenshotKeys: function (on) { remotebuttons.want('screenshots', on); },
   lunaUrgent: lunaTransport.callUrgent,
-  colorButtonsSupported: function () { return remotebuttons.findRcuDevices().length > 0; },
-  watchColorButtons: function (on) { remotebuttons.want('remoteKeys', on); },
-  channelButtonsSupported: function () { return remotebuttons.findRcuDevices().length > 0; },
-  watchChannelButtons: function (on) { remotebuttons.want('remoteKeysChannel', on); },
   // The Guide key can open Glasshouse's IPTV guide: on Glasshouse Home when it
   // is active, or in the standalone Glasshouse IPTV app (com.tvweb.iptv) when
   // Glasshouse Bar, Minimal, a custom launcher or LG's Home is active.
@@ -952,28 +964,31 @@ volumeOverlay.init({ luna: luna, lunaUrgent: lunaTransport.callUrgent, stateDir:
   style: remoteKeys.speakerOverlayStyle,
   surfaceTone: function () { return glasshouseHome ? glasshouseHome.surfaceTone() : 'graphite'; },
   installApp: function (action, cb) { tvApp(action, cb, 'inputbar-app'); } });
-// The remote's volume keys go to a paired Sonos through lib/homerelay. Not on webOS 2 and 3, where it is Home's.
+// The remote's volume keys go to a paired soundbar through lib/homerelay. Not on webOS 2 and 3, where it is Home's.
 var relayTakesVolume = parseInt(String(telemetry.detectWebosVersion() || ''), 10) >= 5;
 /** @type {typeof import('./lib/sonosevents')} */
 var sonosEvents = require('./lib/sonosevents');
 sonosEvents.init({ config: CONFIG });
-sonosVolume.init({ sonos: require('./lib/sonos'), subscription: lunaTransport.Subscription, target: pairedSonos, events: sonosEvents });
-speakerBar.init({ device: cecDevice, cecVolume: cecVolume, sonosVolume: sonosVolume, subscription: lunaTransport.Subscription,
-  setLevel: function (level, muted, quiet, sonos) {
+var sonos = require('./lib/sonos');
+var sonosDriver = { volume: sonos.volume, setVolume: sonos.setVolume, setRelativeVolume: sonos.setRelativeVolume,
+  setMute: sonos.setMute, subscribe: sonosEvents.subscribe, cecStep: sonos.cecStep };
+networkVolume.init({ driverFor: function (target) { return target.make === 'bose' ? boseDriver : sonosDriver; }, subscription: lunaTransport.Subscription, target: pairedSoundbar });
+speakerBar.init({ address: require('./lib/util').localAddress4, device: cecDevice, cecVolume: cecVolume, networkVolume: networkVolume, subscription: lunaTransport.Subscription,
+  setLevel: function (level, muted, quiet, network) {
     remoteKeys.setSpeakerVolume(level, null, muted, quiet);
-    homerelay.wantVolume(relayTakesVolume && speakerBar.sonosActive());
-    // Home Assistant shows a Sonos's level, or the TV's again.
-    if (sonos || level < 0) tvChanged({ group: 'audio' });
+    homerelay.wantVolume(relayTakesVolume && speakerBar.networkActive());
+    // Home Assistant shows the soundbar's level, or the TV's again.
+    if (network || level < 0) tvChanged({ group: 'audio' });
   },
   enabled: remoteKeys.speakerBarWanted,
   following: function (on) {
     volumeOverlay.following(on && remoteKeys.speakerOverlayOn());
-    homerelay.wantVolume(relayTakesVolume && on && speakerBar.sonosActive());
+    homerelay.wantVolume(relayTakesVolume && on && speakerBar.networkActive());
   },
-  muted: function (level, sonos) {
-    if (sonos) tvChanged({ group: 'audio' });
+  muted: function (level, network) {
+    if (network) tvChanged({ group: 'audio' });
     if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true);
-    else if (sonos) remoteKeys.setSpeakerVolume(level, null, true);
+    else if (network) remoteKeys.setSpeakerVolume(level, null, true);
   },
   muteKey: function (level, muted) { if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, muted); },
   lost: volumeOverlay.lost,
@@ -1056,11 +1071,16 @@ function pokeBars(ms) {
   settingsBar.poke(ms);
 }
 
+function nativeKeysAllowed() {
+  return !remoteKeys.nativeFilterPossible() || remoteKeys.nativeInputBar();
+}
+
 inputBar.init({
   luna: luna,
   webosVersion: telemetry.detectWebosVersion(),
   wanted: remoteKeys.opensInputBar,
   native: function () { return remoteKeys.nativeInputBar() || remoteKeys.relayOn(); },
+  keysAllowed: nativeKeysAllowed,
   voice: function () { return haVoice.micOn(); },
   tvInfo: compatTv,
   // liveState is set up further on; the bar only asks once started.
@@ -1079,6 +1099,7 @@ settingsBar.init({
   wanted: remoteKeys.opensSettingsBar,
   relay: remoteKeys.relayOn,
   native: remoteKeys.nativeSettingsBar,
+  keysAllowed: nativeKeysAllowed,
   stateDir: __dirname,
   signalInfo: require('./lib/util').signalInfoSupported,
   tvInfo: compatTv,
@@ -1209,7 +1230,7 @@ evenRate.init({ setting: CONFIG.radio60Hz });
 previewMute.init({ luna: luna });
 tunerSubtitles.init({ luna: luna });
 screensavers.init({
-  luna: luna,
+  luna: luna, busSubscribe: lunaTransport.busSubscribe,
   nowPlaying: nowPlaying,
   hour12: clockFormat.hour12,
   qtLocale: clockFormat.qtLocale,
@@ -1228,7 +1249,7 @@ screensavers.init({
   // The News saver's feeds are those on the Home tab.
   newsFeeds: glasshouseHome ? function () { return glasshouseHome.newsFeeds(); } : undefined
 });
-idlesaver.init({ luna: luna, mediaState: telemetry.readMediaState,
+idlesaver.init({ luna: luna, directActive: screensavers.directActive, mediaState: telemetry.readMediaState,
   homeVideoBackground: function () { return !!(glasshouseHome && glasshouseHome.videoBackgroundActive()); },
   watching: function () { return !!(iptv && iptv.watching()); },
   radio: function () { return !!(iptv && iptv.radioUnderSaver()); } });
@@ -1379,7 +1400,11 @@ homerelay.init({
   onVolume: function (dir) {
     // The TV and remotebuttons never see these.
     anyKeyPressed(dir > 0 ? 115 : 114);
-    if (!screensavers.volumeKeyTaken()) sonosVolume.step(dir);
+    if (screensavers.volumeKeyTaken()) return;
+    if (speakerBar.networkActive()) return networkVolume.step(dir);
+    // Taken as the soundbar was given up on: back to the TV, which sends it over CEC.
+    speakerBar.checkNetwork();
+    doControl('volumeStep', dir);
   }
 });
 
@@ -1392,8 +1417,6 @@ remotebuttons.init({
   relayHolds: homerelay.holds,
   onButton: function (button, code) {
     if (remoteKeys.wasHandedBack(code)) return;
-    remoteKeys.handleColorButton(button, code);
-    remoteKeys.handleChannelButton(button, code);
     if (!remoteKeys.homeAssistantMapped(button)) onRemoteButton(button, code);
   },
   onHomeKey: function (down) {
@@ -1410,13 +1433,12 @@ remotebuttons.init({
   }
 });
 
-if (!CLI_MODE) remoteKeys.startColorButtons();
 if (!CLI_MODE) haVoice.start();
-if (!CLI_MODE) remoteKeys.startChannelButtons();
 if (!CLI_MODE) remoteKeys.startRelayKeys();
 
 controls.init({
   paceVolumeStep: cecDevice.paceVolumeStep,
+  btAudio: btAudio,
   luna: luna,
   expectEnergySaving: function () { if (notificationState) notificationState.expectEnergySaving(); },
   btStandby: btStandby,
@@ -1436,7 +1458,7 @@ controls.init({
   outputPreferenceChanged: audioCapabilities.refreshOutputPreference,
   telemetry: telemetry,
   speakerBar: speakerBar,
-  sonosVolume: sonosVolume,
+  networkVolume: networkVolume,
   oled: oled,
   privacy: privacy,
   services: servicesModule,
@@ -1446,6 +1468,7 @@ controls.init({
   savedPictures: savedPictures,
   updater: updater,
   updateAsk: updateAsk,
+  autoUpdate: autoUpdate,
   inputBanner: inputBanner,
   inputApps: inputApps,
   devtools: devtools,
@@ -1622,8 +1645,9 @@ function checkHomebrewChannelApp() {
                 // LG's block list outlives the server, so its entries come off it first.
                 localConnectivity.stop();
                 servicesModule.releaseBlocked();
+                servicesModule.endAnswering();
                 // A stub stays mounted over LG's program, even with its file deleted, until unmounted.
-                var unstub = servicesModule.stubTargets().map(function (t) { return 'umount ' + JSON.stringify(t) + ' 2>/dev/null; '; }).join('');
+                var unstub = servicesModule.stubTargets().map(function (t) { return 'umount -l ' + JSON.stringify(t) + ' 2>/dev/null; '; }).join('');
                 child_process.spawn('/bin/sh', ['-c',
                   '/var/lib/tvweb/tvwebctl stop >/dev/null 2>&1; ' + unstub +
                   'rm -rf /var/lib/tvweb /media/developer/temp/glasshouse-install; ' +
@@ -1733,16 +1757,31 @@ updater.init({
 var pictureOn = false;
 // Off since the picture was last on: a screen saver ending is not a wake.
 var pictureOffSince = true;
+var firstPicture = true;
 function pictureOnChanged(raw) {
   var state = (raw && typeof raw === 'object') ? (raw.raw || raw.state || raw) : raw;
   var mapped = power.mapState(state);
   var saver = power.isScreenSaver(mapped);
   var on = !!mapped.screenOn && !saver;
-  if (!mapped.screenOn && !saver) pictureOffSince = true;
+  if (!mapped.screenOn && !saver) {
+    pictureOffSince = true;
+    // Started in Active Standby: the picture coming on is a wake, not the server's start.
+    firstPicture = false;
+  }
+  // The TV itself off, not only its picture.
+  if (!mapped.systemOn) autoUpdate.onOff();
   if (on && !pictureOn && pictureOffSince) {
     pictureOffSince = false;
     updateAsk.onWake();
-    sonosVolume.woke();
+    autoUpdate.onWake(firstPicture && os.uptime() < 600);
+    boseNotice.onWake();
+    // Its sign-in first, which the read needs. The server's own start has renewed it already.
+    var bar = boseSetup.target();
+    if (!firstPicture && bar && bar.onWake) bar.onWake();
+    firstPicture = false;
+    networkVolume.woke();
+    // With no network yet, or no Internet to renew the sign-in over, the keys are the TV's from the first.
+    speakerBar.checkNetwork();
   }
   pictureOn = on;
 }
@@ -1761,6 +1800,21 @@ updateAsk.init({
   },
   screenOn: function () { return pictureOn; }
 });
+// Or installed without asking, where that is switched on, while nobody is using the TV.
+autoUpdate.init({
+  config: CONFIG,
+  updater: updater,
+  writeSettings: routes.writeSettings,
+  install: function (version, cb) {
+    updater.installUpdate({ version: version }, function (r) {
+      // A package's own installer restarts the server.
+      if (r && r.ok && r.updated && !r.restarting) restartSelf();
+      cb(r);
+    });
+  },
+  toast: function (text) { doControl('toast', say.forLocale(text, clockFormat.qtLocale()), function () {}); },
+  busy: function () { return installer.isWorking() || !!(iptv && (iptv.watching() || iptv.recordingWithin(30 * 60000))); }
+});
 shotAccess.init({
   stateDir: __dirname,
   ask: askQuestion.ask,
@@ -1769,6 +1823,15 @@ shotAccess.init({
     return screenshots.isEnabled() && !!p && p.systemOn === true && p.screenOn !== false;
   },
   busy: function () { return askQuestion.busy() || haCamera.busy(); }
+});
+// A Bose sign-in that ran out, said on the TV after a wake.
+boseNotice.init({
+  setup: {
+    untold: function () { return soundSystem.chosen(CONFIG) === 'bose' && boseSetup.untold(); },
+    told: boseSetup.told
+  },
+  toast: function (text, cb) { doControl('toast', say.forLocale(text, clockFormat.qtLocale()), cb); },
+  screenOn: function () { return pictureOn; }
 });
 // Packages from anywhere, allowed on the TV's own screen (Apps tab).
 sideload.init({
@@ -2428,6 +2491,7 @@ function startGlasshouseHome() {
     pictureDetails: function (on) { homePicture.want('details', on); },
     onDeviceNames: function () { telemetry.expireInputNames(); },
     onSurfaceTone: remoteKeys.surfaceToneChanged,
+    onNotices: remoteKeys.noticesChanged,
     onInputBarPress: remoteKeys.inputBarPressChanged,
     onHomeOpensBar: remoteKeys.homeOpensBarChanged,
     onTvUp: remoteKeys.homeTvChanged,
@@ -2488,6 +2552,7 @@ if (!CLI_MODE) {
     }
   });
   liveState.groups.power.onReply = function (response) {
+    try { screensavers.powerReply(response); } catch (e) { console.error('screensaver: ' + e.message); }
     try { idlesaver.powerReply(response); } catch (e) { console.error('idlesaver: ' + e.message); }
     if (glasshouseHome) {
       try { glasshouseHome.powerReply(response); } catch (e) { console.error('home: ' + e.message); }

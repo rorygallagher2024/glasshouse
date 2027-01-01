@@ -1,7 +1,7 @@
 'use strict';
 
 var http = require('http');
-var net = require('net');
+var validHost = require('./util').isPrivateIPv4;
 var keepAliveAgent = http.Agent ? new http.Agent({ keepAlive: true, maxSockets: 2 }) : undefined;
 
 // Values obtained from the Arc's DeviceProperties.GetZoneInfo HTAudioIn field.
@@ -65,22 +65,24 @@ function read(host, path, headers, data, done) {
   req.end(data || '');
 }
 
+// One that fails has its identity checked again before the next: another device can have its address.
 function soap(host, service, action, args, done) {
   var urn = 'urn:schemas-upnp-org:service:' + service + ':1';
   var data = '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" ' +
     's:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:' + action + ' xmlns:u="' + urn +
     '">' + args + '</u:' + action + '></s:Body></s:Envelope>';
   read(host, services[service], {'SOAPACTION': '"' + urn + '#' + action + '"',
-    'Content-Type': 'text/xml; charset=utf-8', 'Content-Length': Buffer.byteLength(data)}, data, done);
+    'Content-Type': 'text/xml; charset=utf-8', 'Content-Length': Buffer.byteLength(data)}, data, function (error, body) {
+    if (error) delete known[host];
+    done(error, body);
+  });
 }
 
-// Take exactly an RFC 1918 literal. No DNS, redirect, user info or custom ports.
-function validHost(host) {
-  if (typeof host !== 'string' || !net.isIPv4(host)) return false;
-  var parts = host.split('.').map(Number);
-  if (parts.join('.') !== host) return false;
-  return parts[0] === 10 || (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
-    (parts[0] === 192 && parts[1] === 168);
+var entities = {amp: '&', lt: '<', gt: '>', quot: '"', apos: '\''};
+function roomName(doc) {
+  return (element(doc, 'roomName') || '').replace(/&(amp|lt|gt|quot|apos);/g, function (all, name) {
+    return entities[name];
+  }).trim().slice(0, 64);
 }
 
 function identify(host, done) {
@@ -89,7 +91,7 @@ function identify(host, done) {
     if (error) return done('unreachable');
     var id = element(doc, 'UDN'), model = element(doc, 'modelName');
     if (models.indexOf(model) === -1 || !/^uuid:RINCON_[A-F0-9]{12}01400$/i.test(id)) return done('unsupported');
-    done(null, { host: host, id: id, model: model });
+    done(null, { host: host, id: id, model: model, room: roomName(doc) });
   });
 }
 
@@ -97,6 +99,9 @@ function identify(host, done) {
 // poll is five requests, not six. A change always checks again first.
 var IDENTITY_MS = 60000;
 var known = {};
+/** @type {function({host: string, id: string}): void} */
+var notReached = function () {};
+var reached = function () {};
 
 function resolve(target, fresh, done) {
   var hit = known[target.host];
@@ -106,9 +111,11 @@ function resolve(target, fresh, done) {
   identify(target.host, function (error, device) {
     if (error || device.id !== target.id) {
       delete known[target.host];
-      return done(error || 'identity');
+      done(error || 'identity');
+      return notReached(target);
     }
     known[target.host] = {device: device, at: Date.now()};
+    reached();
     done(null, device);
   });
 }
@@ -126,7 +133,7 @@ function getMode(host, mode, done) {
   });
 }
 
-// The soundbar's own volume, { level: 0 to 100, muted }, for lib/sonosvolume.js.
+// The soundbar's own volume, { level: 0 to 100, muted }, for lib/networkvolume.js.
 function getVolume(config, done) {
   resolve(config, false, function (error, device) {
     if (error) return done(error);
@@ -177,7 +184,7 @@ function getStatus(config, done) {
   resolve(config, false, function (error, device) {
     if (error) return done(error);
     var host = device.host;
-    var result = {model: device.model, modes: {night: null, speech: null, loudness: null},
+    var result = {model: device.model, room: device.room, modes: {night: null, speech: null, loudness: null},
       format: null, formatCode: null, source: null};
     var available = modes.filter(function (mode) { return supportsMode(device.model, mode); });
     var left = 1 + available.length;
@@ -264,6 +271,11 @@ function setMute(config, muted, done) {
   });
 }
 
+// opts.notReached(target): a paired soundbar is not at its address, opts.reached(): it is.
+exports.init = function (opts) {
+  notReached = opts.notReached;
+  reached = opts.reached;
+};
 exports.validHost = validHost;
 exports.identify = identify;
 exports.status = getStatus;
@@ -272,6 +284,8 @@ exports.volume = getVolume;
 exports.setRelativeVolume = setRelativeVolume;
 exports.setVolume = setVolume;
 exports.setMute = setMute;
+// What it moves by for one of the TV's keys over CEC (a Beam Gen 2).
+exports.cecStep = 2;
 // The soundbar at a paired address, checked to be the one paired, for lib/sonosevents.js.
 exports.resolve = function (target, done) { resolve(target, false, done); };
 // Drops the identities checked so far, for the tests' simulated bars.

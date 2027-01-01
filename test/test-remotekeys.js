@@ -2151,7 +2151,7 @@ step(function (next) {
   fs.writeFileSync(view, 'text: LS.audioService.volume');
   function init(file) {
     rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
-      cecLog: function () { return false; }, sonosPaired: function () { return paired; }, starfishVolume: file,
+      cecLog: function () { return false; }, soundbarPaired: function () { return paired; }, starfishVolume: file,
       speakerBarChanged: function (on) {
         told.push(on);
         if (told.length === 2) removed();
@@ -2218,6 +2218,34 @@ step(function (next) {
       next();
     }));
   }));
+});
+
+// LG's notices in the bars' look: the filter goes in with no key set, and is told the colour.
+step(function (next) {
+  freshTv();
+  var on = true, tone = 'black', transparent = false;
+  var ours = function () { return tv.chain.some(function (e) { return e && e.handler === rk.HANDLER; }); };
+  rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, notices: function () { return on; }, surfaceTone: function () { return tone; }, transparentBars: function () { return transparent; } });
+  rk.noticesChanged();
+  setTimeout(guard(function () {
+    assert.ok(ours(), 'the filter goes in with no key set');
+    assert.strictEqual(tv.keys.notices, true);
+    assert.strictEqual(tv.keys.black, true, 'in the colour chosen');
+    tone = 'blue-grey';
+    transparent = true;
+    rk.surfaceToneChanged();
+    setTimeout(guard(function () {
+      assert.strictEqual(tv.keys.blueGrey, true, 'and another as it is chosen');
+      assert.strictEqual(tv.keys.noticesTransparent, true, 'transparency reaches the filter');
+      on = false;
+      rk.noticesChanged();
+      setTimeout(guard(function () {
+        assert.strictEqual(tv.keys.notices, undefined, 'switched off, the filter puts LG\'s look back');
+        console.log('  \u2713 LG\'s notices take the bars\' look with no key set, follow the colour, and go back');
+        next();
+      }), 50);
+    }), 50);
+  }), 50);
 });
 
 // The TV's own volume in a look of Glasshouse's: offered only where LG's volume view is a file
@@ -2661,6 +2689,55 @@ step(function (next) {
           }));
         }));
       }), 20);
+    }));
+  }));
+});
+
+// AirPlay (#3099): offered only where the TV has it, and opened by the server, by its app if its page is refused.
+step(function (next) {
+  var posted = [], sent = [], there = false, refuse = false;
+  rk.init({ stateDir: stateDir, filtersDir: filtersDir, luna: function (uri, params, cb) {
+    if (uri === 'airplay.service/showAirplayPage') { sent.push(uri); return cb(refuse ? { returnValue: false } : { returnValue: true }); }
+    if (uri === 'com.webos.applicationManager/launch' && params.id === 'airplay') { sent.push('launch airplay'); return cb({ returnValue: true }); }
+    luna(uri, params, uri !== 'com.webos.applicationManager/listApps' ? cb : function (r) {
+      cb(there ? { returnValue: true, apps: r.apps.concat([{ id: 'airplay', title: 'AirPlay', visible: false }]) } : r);
+    });
+  } });
+  var offered = function (r) { return r.choices.filter(function (c) { return c.id === 'action:airplay'; }).length; };
+  rk.getRemoteKeys(guard(function (without) {
+    assert.strictEqual(offered(without), 0, 'not offered on a TV without AirPlay');
+    rk.setRemoteKey('red', 'open', 'action:airplay', guard(function (no) {
+      assert.strictEqual(no.ok, false, 'nor accepted there');
+      there = true;
+      rk.getRemoteKeys(guard(function (withIt) {
+        assert.strictEqual(offered(withIt), 1);
+        rk.setRemoteKey('red', 'open', 'action:airplay', guard(function (r) {
+          assert.ok(r.ok, r.error);
+          function FakeXhr() {}
+          FakeXhr.prototype.open = function (method, url) { this.url = method + ' ' + url; };
+          FakeXhr.prototype.setRequestHeader = function () {};
+          FakeXhr.prototype.send = function (body) { posted.push(this.url + ' ' + body); };
+          var f = loadFilter(null, { XMLHttpRequest: FakeXhr });
+          assert.strictEqual(f.handle(1004, true, false), 'accepted');
+          assert.strictEqual(f.handle(1004, true, true), 'accepted');
+          assert.strictEqual(f.handle(1004, false, false), 'accepted');
+          assert.deepEqual(posted, ['POST http://127.0.0.1:8080/api/remotekeys/airplay {}']);
+          rk.openAirPlayFromPress();
+          assert.deepEqual(sent, ['airplay.service/showAirplayPage']);
+          refuse = true;
+          rk.openAirPlayFromPress();
+          assert.deepEqual(sent.slice(1), ['airplay.service/showAirplayPage', 'launch airplay']);
+          there = false;
+          rk.getRemoteKeys(guard(function (after) {
+            assert.strictEqual(after.keys.filter(function (k) { return k.key === 'red'; })[0].opens, 'AirPlay', 'a saved key keeps its name');
+            rk.setRemoteKey('red', 'lg', '', guard(function () {
+              rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir });
+              console.log('  \u2713 AirPlay is offered where the TV has it, and opened by the server once for each press');
+              next();
+            }));
+          }));
+        }));
+      }));
     }));
   }));
 });

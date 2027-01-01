@@ -47,7 +47,7 @@ function audioPolling(on) {
     clearTimeout(audioArmTimer);
     return;
   }
-  audioTimer = setTimeout(() => loadAudio(true), 8000);
+  if (!document.hidden) audioTimer = setTimeout(() => loadAudio(true), 8000);
 }
 
 function showAudioError(id, title, message) {
@@ -399,7 +399,8 @@ function renderAudio() {
   if (q('audio-summary').textContent !== summary) q('audio-summary').textContent = summary;
   q('audio-identity').textContent = [st.identity.model, st.identity.firmware,
     tv.dtsDecoder === true ? t('audio.decoderPresent', 'LG DTS decoder present') :
-      tv.dtsDecoder === false ? t('audio.decoderAbsent', 'LG DTS-core decoder not registered') : null].filter(Boolean).join(' · ');
+      tv.dtsDecoder === false ? t('audio.decoderAbsent', 'LG DTS-core decoder not registered') : null,
+    tv.dtsEnabler === true ? t('audio.dtsEnablerInstalled', 'DTS Enabler installed') : null].filter(Boolean).join(' · ');
   const noInput = st.live.inputReadable === false ? t('audio.inputUnavailable', 'Live audio status unavailable')
     : st.live.inputActive ? t('audio.formatNotReported', 'Playing (format not reported)')
     : t('audio.noInput', 'No audio');

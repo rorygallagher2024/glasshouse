@@ -4,7 +4,7 @@
  * there are no remote key filters, so Home opens Glasshouse Home without LG's
  * ribbon showing first (#1522). On webOS 5 and later it is
  * run to take Volume Up and Down instead, and leave Home alone, while a paired
- * Sonos is stepped directly (lib/sonosvolume.js): webOS 11 has no key filters,
+ * soundbar is stepped directly (lib/networkvolume.js): webOS 11 has no key filters,
  * and a C2 (webOS 9.2.2) takes the volume keys ahead of them. No TV needs both.
  *
  * The relay holds "LGE M-RCU - Builtin [0]" and writes every other key into

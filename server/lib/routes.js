@@ -39,6 +39,12 @@ var soundbar = require('./soundbar');
 var soundbarChanging = false;
 /** @type {typeof import('./sonos')} */
 var sonos = require('./sonos');
+/** @type {typeof import('./bosesetup')} */
+var boseSetup = require('./bosesetup');
+/** @type {typeof import('./soundsystem')} */
+var soundSystem = require('./soundsystem');
+/** @type {typeof import('./sonosfind')} */
+var sonosFind = require('./sonosfind');
 var sonosChanging = false;
 // The Sonos part of the TV's Audio page, from the last read. A poll answers
 // with it at once and starts the next read, so a bar that is off the network
@@ -544,10 +550,62 @@ function readSonos(target, done) {
   });
 }
 
-function handleSonos(req, res) {
-  function reply(status, reason, device) {
-    var paired = config.sonos || {};
+function saveSonos(next, done) {
+  sonosChanging = true;
+  writeSettings({ sonos: next }, function (err) {
+    sonosChanging = false;
+    if (err) return done(err);
+    config.sonos = next;
+    if (remoteKeysModule) remoteKeysModule.soundSystemChanged();
+    done(null);
+  });
+}
+
+// The router can give the paired soundbar another address, which is then the one saved.
+function followSonos(target) {
+  if (target !== config.sonos) return;
+  sonosFind.lookAgain(target, function (device) {
+    if (target !== config.sonos || sonosChanging) return;
+    saveSonos({ host: device.host, id: device.id }, function (err) {
+      console.log('sonos: the soundbar is now at ' + device.host + (err ? ', which could not be saved' : ''));
+    });
+  });
+}
+
+// Which network soundbar is the TV's, for the Audio tab.
+function handleSoundSystem(req, res) {
+  function reply(status, reason) {
     send(res, status, JSON.stringify({ ok: !reason, reason: reason || null,
+      make: soundSystem.chosen(config), writable: !!config.allowControl }));
+  }
+  if (req.method === 'GET') return reply(200);
+  if (req.method !== 'POST') return reply(405, 'method');
+  if (!config.allowControl || !hostAllowed(req)) return reply(403, 'disabled');
+  return readJsonBody(req, res, function (body) {
+    if (!body || !soundSystem.valid(body.make)) return reply(400, 'invalid');
+    writeSettings({ soundSystem: body.make }, function (err) {
+      if (err) return reply(500, 'save');
+      config.soundSystem = body.make;
+      boseSetup.setSelected(body.make === 'bose');
+      if (remoteKeysModule) remoteKeysModule.soundSystemChanged();
+      reply(200);
+    });
+  }, 512);
+}
+
+function handleBose(req, res) {
+  boseSetup.handle(req, res, {send: send, readJsonBody: readJsonBody, hostAllowed: hostAllowed,
+    writable: !!config.allowControl});
+}
+
+function sonosChoice(device) {
+  return { host: device.host, name: device.room, pname: device.model };
+}
+
+function handleSonos(req, res) {
+  function reply(status, reason, device, list) {
+    var paired = config.sonos || {};
+    send(res, status, JSON.stringify({ ok: !reason, reason: reason || null, list: list || [],
       host: paired.host || '', id: paired.id || '', writable: !!config.allowControl, device: device || null }));
   }
   function status(target) {
@@ -565,22 +623,24 @@ function handleSonos(req, res) {
     var target = config.sonos || {};
     if (body.id !== (target.id || '') || sonosChanging) return reply(409, 'busy');
     function save(next) {
-      sonosChanging = true;
-      writeSettings({ sonos: next }, function (err) {
-        sonosChanging = false;
+      saveSonos(next, function (err) {
         if (err) return reply(500, 'save');
-        config.sonos = next;
-        if (remoteKeysModule) remoteKeysModule.soundSystemChanged();
         status(next || {});
       });
     }
     if (body.action === 'forget') return save(null);
+    if (body.action === 'find') {
+      return sonosFind.soundbars(function (found) {
+        reply(200, found.length ? null : 'notFound', null, found.map(sonosChoice));
+      });
+    }
     if (body.action === 'connect') {
       sonosChanging = true;
-      return sonos.identify(body.host, function (err, info) {
-        if (!err) return save({ host: info.host, id: info.id });
+      return sonosFind.choose(String(body.host || '').trim(), target, function (err, found) {
+        if (!err) return save({ host: found.host, id: found.id });
         sonosChanging = false;
-        reply(err === 'address' ? 400 : 502, err);
+        if (err === 'several') return reply(200, err, null, found.map(sonosChoice));
+        reply(err === 'address' ? 400 : err === 'notFound' ? 200 : 502, err);
       });
     }
     if (body.action !== 'set' || !target.id) return reply(400, 'invalid');
@@ -1307,10 +1367,8 @@ function updateSummary() {
   s.allowTileHiding = tileHidingNoSwitch ? null
     : !!(appsModule && appsModule.tileHidingAllowed && appsModule.tileHidingAllowed());
   s.allowExperimentalScreensavers = !!(screensaversModule && screensaversModule.allowedAnyway && screensaversModule.allowedAnyway());
-  // null where the native key filter cannot run on this TV, and the switch is left out.
-  s.allowNativeKeyFilter = remoteKeysModule && remoteKeysModule.nativeFilterPossible && remoteKeysModule.nativeFilterPossible()
-    ? !!(config && config.allowNativeKeyFilter === true)
-    : null;
+  // undefined where the TV has no native key filter, and the switch is left out.
+  if (remoteKeysModule && remoteKeysModule.nativeFilterPossible && remoteKeysModule.nativeFilterPossible()) s.allowNativeKeyFilter = config.allowNativeKeyFilter !== false;
   s.palmbus = palmbusInfoFn ? palmbusInfoFn() : null;
   s.screen120 = fastscreen.status();
   s.fastFullscreen = fullscreen.status();
@@ -2398,6 +2456,7 @@ function init(opts) {
   if (opts.remoteKeys) remoteKeysModule = opts.remoteKeys;
   if (opts.remoteDetect) remoteDetectModule = opts.remoteDetect;
   if (opts.soundbar) soundbar = opts.soundbar;
+  sonos.init({ notReached: followSonos, reached: sonosFind.answered });
   if (opts.homeScreen) homeScreenModule = opts.homeScreen;
   if (opts.home) homeModule = opts.home;
   if (opts.news) newsModule = opts.news;
@@ -2508,6 +2567,7 @@ function init(opts) {
     haEntityModule: haEntityModule,
     haVoiceModule: haVoiceModule,
     handleSonos: handleSonos,
+    handleBose: handleBose, handleSoundSystem: handleSoundSystem,
     handleSoundbar: handleSoundbar,
     handleUpload: handleUpload,
     historyModule: historyModule,

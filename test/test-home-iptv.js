@@ -884,6 +884,77 @@ setTimeout(function () {
     console.log('  \u2713 the TV\'s own channels open by their address and change on the open stream');
   })();
 
+  // A cable radio service that reports Radio: false and AUDIO_ONLY in the tuner: radio mode instead of LG's Live TV.
+  (function () {
+    var timers = [], now = 1000, gets = 0;
+    var docWas = global.document, nowWas = Date.now, timeoutWas = global.setTimeout, clearWas = global.clearTimeout;
+    var intervalWas = global.setInterval, clearIntervalWas = global.clearInterval;
+    function schedule(fn, ms) {
+      var t = { at: now + (ms || 0), fn: fn, dead: false };
+      timers.push(t);
+      return t;
+    }
+    function cancel(t) { if (t) t.dead = true; }
+    function advance(ms) {
+      var target = now + ms;
+      for (;;) {
+        var next = null;
+        timers.forEach(function (t) { if (!t.dead && t.at <= target && (!next || t.at < next.at)) next = t; });
+        if (!next) break;
+        next.dead = true;
+        now = next.at;
+        next.fn();
+      }
+      now = target;
+    }
+    function run(audioOnly, audioAfter, total) {
+      var seen = [];
+      timers = []; now = 1000; gets = 0;
+      var v = { mediaId: 'abcdef0123456789', appendChild: function () {}, load: function () {}, play: function () {} };
+      var p = homeIptv.create({ storage: mockStorage, videoEl: function () { return v; }, holdEl: function () { return null; },
+        getJson: function (url, cb) {
+          gets++;
+          var answer = { ok: true, picture: false };
+          if (audioOnly !== undefined && now - 1000 >= (audioAfter || 0)) answer.audioOnly = audioOnly;
+          cb(answer);
+        },
+        postJson: function (url, body, cb) { if (/tune$/.test(url)) cb({ ok: true, url: 'tv://7_1' }); },
+        isFullOpen: function () { return true; }, releaseVideo: function () {}, wallVideoYield: function () {} });
+      p.play({ pl: 'p0', key: 't1', tuner: 'cable' }, false, function (s) { seen.push(s); });
+      v.onplaying();
+      advance(total || 13500);
+      return { p: p, seen: seen, gets: gets };
+    }
+    global.document = { createElement: function () { return { setAttribute: function (k, x) { this[k] = x; } }; } };
+    global.setTimeout = schedule; global.clearTimeout = cancel;
+    global.setInterval = function () { return 0; }; global.clearInterval = function () {};
+    Date.now = function () { return now; };
+    try {
+      var radio = run(true, 0, 6500);
+      assert.deepEqual(radio.seen, ['playing'], 'AUDIO_ONLY becomes radio instead of handing off');
+      assert.strictEqual(radio.p.state.radio, true);
+      assert.ok(radio.gets > 1, 'the tuner\'s picture is still checked during the grace period');
+      var late = run(true, 11000, 12000);
+      assert.deepEqual(late.seen, ['playing'], 'AUDIO_ONLY that arrives after 6 s becomes radio before the handoff waits out');
+      assert.strictEqual(late.p.state.radio, true);
+      var silent = run(false, 0);
+      assert.deepEqual(silent.seen, ['nopicture'], 'a tuner channel with no picture and no AUDIO_ONLY still hands off');
+      assert.strictEqual(silent.p.state.radio, false);
+      var unknown = run(undefined, 0);
+      assert.deepEqual(unknown.seen, ['nopicture'], 'a server that does not say AUDIO_ONLY still hands off');
+      assert.strictEqual(unknown.p.state.radio, false);
+      radio.p.stop();
+      late.p.stop();
+      silent.p.stop();
+      unknown.p.stop();
+    } finally {
+      global.document = docWas;
+      Date.now = nowWas; global.setTimeout = timeoutWas; global.clearTimeout = clearWas;
+      global.setInterval = intervalWas; global.clearInterval = clearIntervalWas;
+    }
+    console.log('  \u2713 cable radio without a Radio flag enters radio mode, while other pictureless channels still hand off');
+  })();
+
   fakeHold.getContext = function () { return { fillRect: function () {} }; };
   states = [];
   // A provider's channel through the relay plays from its first picture, as over the provider's own link.

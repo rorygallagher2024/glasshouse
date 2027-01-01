@@ -28,8 +28,8 @@ then. `filter_hold` refuses OK, the arrows, Back, Exit, volume, mute, power and
 the pointer's codes. `h` lets Home go on to LG, for when only other buttons are
 wanted, and `H` takes it again.
 
-On webOS 5 and later it is started as `homerelay volume` while a paired Sonos soundbar over ARC is stepped by
-`server/lib/sonosvolume.js`, as one press moves it by two over CEC. webOS 11 has no
+On webOS 5 and later it is started as `homerelay volume` while a paired Sonos or Bose soundbar
+over ARC is stepped by `server/lib/networkvolume.js`. webOS 11 has no
 JavaScript key filters, and before it the TV takes the volume keys ahead of them. It then takes
 Volume Up and Down instead, and Home goes on like any other key. Each press and
 repeat is printed as `VOL 1` or `VOL -1`.
@@ -75,7 +75,7 @@ again after a change here:
 ```
 pip install ziglang==0.14.1
 native/homerelay/build.py [output]    # default server/bin/homerelay
-native/homerelay/build.py --check     # the committed one is what this builds; run by CI
+native/homerelay/build.py --check     # this and native/standin are what their sources build; run by CI
 native/homerelay/build.py --test      # the filter test, with the host's cc
 ```
 

@@ -97,14 +97,14 @@ assert.strictEqual(settingsBar.summary().allowed, true);
 settingsBar.init({ webosVersion: '3.9.0' });
 assert.strictEqual(settingsBar.allowed(), false, 'not offered on webOS 3');
 settingsBar.init({ webosVersion: '11.2.0' });
-assert.strictEqual(settingsBar.allowed(), false, 'not offered on webOS 11 without native support');
+assert.strictEqual(settingsBar.allowed(), true, 'allowed on webOS 11 by default');
+assert.strictEqual(settingsBar.standing(), 'tried');
+assert.strictEqual(settingsBar.offered(), true);
+assert.strictEqual(settingsBar.summary().allowed, true);
+settingsBar.init({ webosVersion: '11.2.0', keysAllowed: function () { return false; }, native: function () { return false; } });
+assert.strictEqual(settingsBar.allowed(), false, 'not allowed on webOS 11 when Full remote keys is off');
 assert.strictEqual(settingsBar.offered(), false);
 assert.strictEqual(settingsBar.summary().allowed, false);
-settingsBar.init({ webosVersion: '11.2.0', native: function () { return true; } });
-assert.strictEqual(settingsBar.allowed(), false, 'still not filter-allowed on webOS 11');
-assert.strictEqual(settingsBar.offered(), true, 'offered on webOS 11 when guidepatch supports Settings');
-assert.strictEqual(settingsBar.summary().allowed, true);
-settingsBar.init({ webosVersion: '11.2.0', native: function () { return false; } });
 console.log('  ✓ webOS compatibility gating');
 
 // Restore valid webOS 9 init for state and act tests.
@@ -318,6 +318,16 @@ settingsBar.act({ id: 'btScan' }, function (r) { res = r; });
 settingsBar.act({ id: 'btDevice', value: 'aa:bb:cc:dd:ee:01', action: 'remove' }, function (r) { res = r; });
 assert.strictEqual(res.ok, false, 'removing a device stays on the dashboard');
 assert.deepEqual(btAsked, ['pair aa:bb:cc:dd:ee:03', 'connect aa:bb:cc:dd:ee:02', 'scan undefined']);
+// Chosen with no device connected, the TV is not asked to change; with one, or where it does not say, it is.
+[['none', 0], ['paired', 0], ['connected', 1], [null, 1]].forEach(function (c) {
+  settingsBar.init({ btAudio: { list: function () {}, act: function () {}, device: function (cb) { cb(c[0]); } } });
+  lgsCalls.length = 0;
+  settingsBar.act({ id: 'soundOutput', value: 'bt_soundbar' }, function (r) { res = r; });
+  assert.deepEqual([res.ok, !!res.noDevice, lgsCalls.length], [true, !c[1], c[1]], 'Bluetooth with ' + c[0]);
+  lgsCalls.length = 0;
+  settingsBar.act({ id: 'soundOutput', value: 'tv_speaker_bluetooth' }, function (r) { res = r; });
+  assert.strictEqual(lgsCalls.length, 1, 'surround speakers are not in the paired list');
+});
 settingsBar.init({ btAudio: null });
 console.log('  ✓ the Bluetooth page');
 

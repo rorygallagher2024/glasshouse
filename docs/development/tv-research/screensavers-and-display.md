@@ -203,6 +203,25 @@ describes them as visible and active and keeps written values, yet green at
 Expert the same adjustment did. A B8 (webOS 4.4.3) offers `dynamicColor` only
 `off` to `high`.
 
+### The two colour temperatures (B8, webOS 4.4.3; C2, webOS 9.2.2; CX, webOS 5)
+
+The `picture` category has `colorTemperature`, the slider (-50 to 50), and
+`whiteBalanceColorTemperature`, a list (`cool`, `medium`, `warm1`, `warm2`,
+`warm3`). Both TVs here report both keys, described as visible and active in
+every mode, so the flags do not say which one LG's menu shows.
+
+- **B8:** LG's Settings app hides the slider by picture mode, from a list in
+  its own code: `expert1`, `expert2`, `cinema`, `photo`, `hdrExternal`,
+  `hdrCinema`, `dolbyHdrCinema`, `dolbyHdrDarkAmazon`, `dolbyHdrCinemaBright`,
+  `technicolorHdrCinema`, `technicolor`, `hdrTechnicolor` and
+  `technicolorHdrTechnicolor`. The list is under White Balance in Expert
+  Controls, which these modes have instead of Advanced Controls. In Expert
+  (Dark Room) the slider read 0 while the list read `warm2`.
+- **C2:** its Settings app draws only the slider; nothing in it draws the list.
+- **CX:** LG's menu has the list in Game too (issue #3133, and a published CX
+  settings guide for SDR and HDR Game). Its other modes, Filmmaker included,
+  have not been checked, and neither has webOS 6 to 8.
+
 ### Picture mode Reset and LG's defaults (C2, webOS 9.2.2; B8, webOS 4.4.3)
 
 LG's Settings app (`com.palm.app.settings/main.js`, read on an OLED42C24LA
@@ -470,6 +489,16 @@ deploys, sam rereads after hiding and showing tiles, a remote keys filter
 reload and a screen saver switch; none of these, repeated, lost it again, so
 the cause is not known. Start screensaver now checks `getAppInfo` first and
 rereads the apps where sam has lost it.
+
+## A second request during a direct launch (C1)
+
+In the [C1 log from #3017](https://github.com/rorygallagher2024/glasshouse/issues/3017)
+on 0.202.92, tvpower returned to Screen On and Glasshouse launched the saver
+app directly at 09:28:06 UTC. At 09:30:08 tvpower reported Request Screen Saver.
+There was no observed transition to Screen Saver before a key closed the app
+at 09:31:42. Both subsequent starts found Screen Saver Ready, still there after
+three seconds. This is consistent with a second idle start while the app is
+already showing. The log cannot establish when Ready began or what blocked it.
 
 ## tvpower dropping a screen saver request (webOS 9.2.2, G3)
 
@@ -899,6 +928,14 @@ the speaker's clipped wave items 45 degrees around their bottom left corner
 terminated `qml-runner` with signal 11. Keep those clips axis-aligned.
 The OLED42C24LA (webOS 9.2.2) drew both versions. A preview sized to
 1366×768 on these TVs checks geometry but still uses their own pixel ratio.
+
+On an OLED55C14LB (webOS 6.5.3, firmware `03.53.45`, [#3160](https://github.com/rorygallagher2024/glasshouse/issues/3160)),
+rotating the clipped `overlayring.js` items inside `barspinner.js`'s
+`RotationAnimation` terminated `surface-manager-daemon.service` with signal 11
+3.4 to 3.9 s after pressing Settings while `com.apple.appletv` was playing
+(where `com.tvweb.settingsbar` takes ~2.1 s to appear, past the 400 ms spinner
+delay). Drawing the loading ring without `clip: true` showed the rotating
+spinner and opened `com.tvweb.settingsbar` over Apple TV with no crash.
 
 ## The size a TV draws web apps at (49LH630V, webOS 3.0; 55EG910V, webOS 2.2.3)
 

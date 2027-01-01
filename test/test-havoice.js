@@ -318,9 +318,9 @@ step(function (done) {
     lunaCalls.push({ uri: uri, params: params });
     setTimeout(function () { cb(uri === 'com.webos.service.voiceinput/getDevices' ? devices : { returnValue: true }); }, 0);
   }
-  var ai;
+  var ai, voice;
   haVoice.init({ luna: nativeLuna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, micRetryMs: 30, stateDir: dir,
-    remoteKeys: { haVoiceKeyable: function () { return false; }, keyAction: function (k) { return k === 'ai' ? ai : undefined; } },
+    remoteKeys: { haVoiceKeyable: function () { return false; }, keyAction: function (k) { return k === 'voice' ? voice : k === 'ai' ? ai : undefined; } },
     native: function () { return true; },
     watchMic: function (on) { watched.push(on); },
     openCard: function () { opened++; },
@@ -337,10 +337,15 @@ step(function (done) {
       assert.deepEqual(st.keys, ['voice']);
       assert.strictEqual(st.micOnly, true);
       assert.strictEqual(st.micElsewhere, false);
+      voice = 'com.netflix.ninja';
+      haVoice.micKey(true);
+      haVoice.micKey(false);
+      assert.strictEqual(opened, 0, 'the voice button set to open an app does that alone');
+      voice = '';
       ai = 'youtube.leanback.v4';
       haVoice.micKey(true);
       haVoice.micKey(false);
-      assert.strictEqual(opened, 0, 'the AI button set to open an app does that alone');
+      assert.strictEqual(opened, 0, 'the legacy AI button set to open an app does that alone');
       ai = '';
       haVoice.micKey(true);
       haVoice.micKey(true);

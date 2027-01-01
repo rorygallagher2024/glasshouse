@@ -262,24 +262,71 @@
         <div class="sub" id="lux-sub"></div>
       </div>
 
-      <div class="grp-sec" id="refreshblock" hidden>
+      <div class="grp-sec" id="refreshblock" hidden
+        title="How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100."
+        data-t-title="metrics.refresh.sub">
         <div class="grp" data-t="game.refreshRate">Refresh rate</div>
-        <div class="n num"><span id="refresh-hz">&mdash;</span><em translate="no">Hz</em></div>
-        <div class="sub" style="margin-top:14px" data-t="metrics.refresh.sub">How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100.</div>
+        <div class="meter-unit">
+          <div class="n num"><span id="refresh-hz">&mdash;</span><em translate="no">Hz</em></div>
+          <svg class="meter-device" viewBox="0 0 160 110" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
+            <linearGradient id="refresh-fade" gradientUnits="userSpaceOnUse" x1="85" y1="0" x2="139" y2="0">
+              <stop stop-color="currentColor" stop-opacity=".75"/>
+              <stop offset="1" stop-color="currentColor" stop-opacity=".22"/>
+            </linearGradient>
+            <path id="refresh-frames" stroke="url(#refresh-fade)"/>
+            <path d="M22 32l63 33.6v44L22 76z" fill="var(--bg)"/>
+            <path d="M26 38.1l55 29.3v36L26 74.1z" opacity=".4"/>
+          </svg>
+        </div>
       </div>
 
       <div class="grp-sec" id="remoteblock" hidden>
         <div class="grp"><span data-t="metrics.remote">Magic remote</span><span class="pill idle" id="remote-pill" data-t="metrics.remote.standby">Standby</span></div>
-        <div>
-          <div class="lbl" data-t="metrics.battery">Battery</div>
-          <div class="n num" style="margin-top:10px"><span id="remote-pct">&mdash;</span><em>%</em></div>
-          <div class="track" style="margin-top:16px;margin-bottom:14px;max-width:220px"><b id="remote-gauge-fill" style="width:0%"></b></div>
+        <div class="meter-unit">
+          <div>
+            <div class="lbl" data-t="metrics.battery">Battery</div>
+            <div class="n num" style="margin-top:10px"><span id="remote-pct">&mdash;</span><em>%</em></div>
+            <div class="track" style="margin-top:16px;margin-bottom:14px;max-width:220px"><b id="remote-gauge-fill" style="width:0%"></b></div>
+          </div>
+          <!-- One drawing for each remote body, picked by renderRemoteBattery. -->
+          <svg class="meter-device" id="remote-art" viewBox="0 0 160 110" fill="none" stroke="currentColor" stroke-linejoin="round" role="img" aria-labelledby="remote-name">
+            <title id="remote-name"></title>
+            <g class="art-classic">
+              <path fill="var(--bg)" transform="translate(0 8)" d="M131.8 23.6C140.4 28.2 141.7 32.2 135.5 36.6C107 56.8 80.1 71.1 42.5 84.7Q40.7 85.4 39.1 84.6L17.5 73Q15.9 72.2 17.3 71.3C42.7 51.2 69.6 36.8 107.4 21.6C115.7 18.3 123.2 19 131.8 23.6Z"/>
+              <path fill="var(--bg)" stroke="none" d="M16.3 72v8L139.3 39.2v-8Z"/>
+              <path d="M16.3 72v8M139.3 31.2v8"/>
+              <path fill="var(--bg)" d="M131.8 23.6C140.4 28.2 141.7 32.2 135.5 36.6C107 56.8 80.1 71.1 42.5 84.7Q40.7 85.4 39.1 84.6L17.5 73Q15.9 72.2 17.3 71.3C42.7 51.2 69.6 36.8 107.4 21.6C115.7 18.3 123.2 19 131.8 23.6Z"/>
+              <path d="M64.1 48.2A15.3 8.1 0 0 1 85.7 48.2A15.3 8.1 0 0 1 85.7 59.7A15.3 8.1 0 0 1 64.1 59.7A15.3 8.1 0 0 1 64.1 48.2Z"/>
+              <path opacity=".5" d="M71.3 52A5.1 2.7 0 0 1 78.5 52A5.1 2.7 0 0 1 78.5 55.9A5.1 2.7 0 0 1 71.3 55.9A5.1 2.7 0 0 1 71.3 52ZM109.3 27.1L125.3 35.6A2.9 1.6 0 0 1 125.3 37.8L125.3 37.8A2.9 1.6 0 0 1 121.2 37.8L105.2 29.3A2.9 1.6 0 0 1 105.2 27.1L105.2 27.1A2.9 1.6 0 0 1 109.3 27.1ZM102.6 30.6L118.6 39.2A2.9 1.6 0 0 1 118.6 41.4L118.6 41.4A2.9 1.6 0 0 1 114.5 41.4L98.4 32.9A2.9 1.6 0 0 1 98.4 30.6L98.4 30.6A2.9 1.6 0 0 1 102.6 30.6ZM95.8 34.2L111.9 42.8A2.9 1.6 0 0 1 111.9 45L111.9 45A2.9 1.6 0 0 1 107.7 45L91.7 36.4A2.9 1.6 0 0 1 91.7 34.2L91.7 34.2A2.9 1.6 0 0 1 95.8 34.2ZM81 39.6A3.1 1.6 0 0 1 85.3 39.6A3.1 1.6 0 0 1 85.3 41.9A3.1 1.6 0 0 1 81 41.9A3.1 1.6 0 0 1 81 39.6ZM97.6 48.4A3.1 1.6 0 0 1 101.9 48.4A3.1 1.6 0 0 1 101.9 50.7A3.1 1.6 0 0 1 97.6 50.7A3.1 1.6 0 0 1 97.6 48.4ZM54.2 48.5C31.2 62.7 28.3 71.1 35.5 74.9C42.7 78.8 58.5 77.3 85.2 65"/>
+            </g>
+            <g class="art-pad">
+              <path fill="var(--bg)" transform="translate(0 8)" d="M128.9 22.1L134.7 25.1A21.4 11.4 0 0 1 134.7 41.3L61.4 80.3A21.4 11.4 0 0 1 31.2 80.3L25.4 77.3A21.4 11.4 0 0 1 25.4 61.1L98.7 22.1A21.4 11.4 0 0 1 128.9 22.1Z"/>
+              <path fill="var(--bg)" stroke="none" d="M19.2 69.2v8L140.9 41.2v-8Z"/>
+              <path d="M19.2 69.2v8M140.9 33.2v8"/>
+              <path fill="var(--bg)" d="M128.9 22.1L134.7 25.1A21.4 11.4 0 0 1 134.7 41.3L61.4 80.3A21.4 11.4 0 0 1 31.2 80.3L25.4 77.3A21.4 11.4 0 0 1 25.4 61.1L98.7 22.1A21.4 11.4 0 0 1 128.9 22.1Z"/>
+              <path d="M65.4 46.7A16.3 8.7 0 0 1 88.5 46.7A16.3 8.7 0 0 1 88.5 59A16.3 8.7 0 0 1 65.4 59A16.3 8.7 0 0 1 65.4 46.7Z"/>
+              <path opacity=".5" d="M72.6 50.6A6.1 3.3 0 0 1 81.3 50.6A6.1 3.3 0 0 1 81.3 55.2A6.1 3.3 0 0 1 72.6 55.2A6.1 3.3 0 0 1 72.6 50.6ZM107 24.7A3.3 1.8 0 0 1 111.7 24.7A3.3 1.8 0 0 1 111.7 27.2A3.3 1.8 0 0 1 107 27.2A3.3 1.8 0 0 1 107 24.7ZM116 29.5A3.3 1.8 0 0 1 120.7 29.5A3.3 1.8 0 0 1 120.7 32A3.3 1.8 0 0 1 116 32A3.3 1.8 0 0 1 116 29.5ZM125 34.3A3.3 1.8 0 0 1 129.7 34.3A3.3 1.8 0 0 1 129.7 36.8A3.3 1.8 0 0 1 125 36.8A3.3 1.8 0 0 1 125 34.3ZM99.2 28.9A3.3 1.8 0 0 1 103.9 28.9A3.3 1.8 0 0 1 103.9 31.4A3.3 1.8 0 0 1 99.2 31.4A3.3 1.8 0 0 1 99.2 28.9ZM108.2 33.7A3.3 1.8 0 0 1 112.9 33.7A3.3 1.8 0 0 1 112.9 36.2A3.3 1.8 0 0 1 108.2 36.2A3.3 1.8 0 0 1 108.2 33.7ZM117.2 38.5A3.3 1.8 0 0 1 121.9 38.5A3.3 1.8 0 0 1 121.9 41A3.3 1.8 0 0 1 117.2 41A3.3 1.8 0 0 1 117.2 38.5ZM91.5 33A3.3 1.8 0 0 1 96.2 33A3.3 1.8 0 0 1 96.2 35.5A3.3 1.8 0 0 1 91.5 35.5A3.3 1.8 0 0 1 91.5 33ZM100.5 37.8A3.3 1.8 0 0 1 105.2 37.8A3.3 1.8 0 0 1 105.2 40.3A3.3 1.8 0 0 1 100.5 40.3A3.3 1.8 0 0 1 100.5 37.8ZM109.5 42.6A3.3 1.8 0 0 1 114.2 42.6A3.3 1.8 0 0 1 114.2 45.1A3.3 1.8 0 0 1 109.5 45.1A3.3 1.8 0 0 1 109.5 42.6ZM88.1 37.3L88.1 37.3A3.6 1.9 0 0 1 88.1 40L84.4 42A3.6 1.9 0 0 1 79.3 42L79.3 42A3.6 1.9 0 0 1 79.3 39.3L83.1 37.3A3.6 1.9 0 0 1 88.1 37.3ZM106.1 46.9L106.1 46.9A3.6 1.9 0 0 1 106.1 49.6L102.4 51.6A3.6 1.9 0 0 1 97.3 51.6L97.3 51.6A3.6 1.9 0 0 1 97.3 48.9L101.1 46.9A3.6 1.9 0 0 1 106.1 46.9ZM51.7 56L71.1 66.3A3.6 1.9 0 0 1 71.1 69L60.7 74.6A3.6 1.9 0 0 1 55.6 74.6L36.2 64.2A3.6 1.9 0 0 1 36.2 61.5L46.7 56A3.6 1.9 0 0 1 51.7 56ZM61.4 61.1L45.9 69.4M41.4 58.7L65.9 71.8"/>
+            </g>
+            <g class="art-compact">
+              <path fill="var(--bg)" transform="translate(0 8)" d="M121 17.8L142.6 29.4A10.2 5.4 0 0 1 142.6 37L53.5 84.6A10.2 5.4 0 0 1 39.1 84.6L17.5 73A10.2 5.4 0 0 1 17.5 65.4L106.6 17.8A10.2 5.4 0 0 1 121 17.8Z"/>
+              <path fill="var(--bg)" stroke="none" d="M14.5 69.2v8L145.6 41.2v-8Z"/>
+              <path d="M14.5 69.2v8M145.6 33.2v8"/>
+              <path fill="var(--bg)" d="M121 17.8L142.6 29.4A10.2 5.4 0 0 1 142.6 37L53.5 84.6A10.2 5.4 0 0 1 39.1 84.6L17.5 73A10.2 5.4 0 0 1 17.5 65.4L106.6 17.8A10.2 5.4 0 0 1 121 17.8Z"/>
+              <path d="M85.4 35.3A17.3 9.2 0 0 1 109.9 35.3A17.3 9.2 0 0 1 109.9 48.3A17.3 9.2 0 0 1 85.4 48.3A17.3 9.2 0 0 1 85.4 35.3Z"/>
+              <path opacity=".5" d="M93.3 39.5A6.1 3.3 0 0 1 102 39.5A6.1 3.3 0 0 1 102 44.1A6.1 3.3 0 0 1 93.3 44.1A6.1 3.3 0 0 1 93.3 39.5ZM111.2 20.4A3.6 1.9 0 0 1 116.3 20.4A3.6 1.9 0 0 1 116.3 23A3.6 1.9 0 0 1 111.2 23A3.6 1.9 0 0 1 111.2 20.4ZM132.8 31.9A3.6 1.9 0 0 1 137.9 31.9A3.6 1.9 0 0 1 137.9 34.6A3.6 1.9 0 0 1 132.8 34.6A3.6 1.9 0 0 1 132.8 31.9ZM113.2 30.8A3.6 1.9 0 0 1 118.3 30.8A3.6 1.9 0 0 1 118.3 33.5A3.6 1.9 0 0 1 113.2 33.5A3.6 1.9 0 0 1 113.2 30.8ZM68.3 46.1L89.7 57.5A2.2 1.2 0 0 1 89.7 59.1L89.7 59.1A2.2 1.2 0 0 1 86.6 59.1L65.2 47.7A2.2 1.2 0 0 1 65.2 46.1L65.2 46.1A2.2 1.2 0 0 1 68.3 46.1ZM60.3 51.7L65.8 54.6A4 2.1 0 0 1 65.8 57.7L65.8 57.7A4 2.1 0 0 1 60.1 57.7L54.6 54.7A4 2.1 0 0 1 54.6 51.7L54.6 51.7A4 2.1 0 0 1 60.3 51.7ZM73.6 58.8L79.1 61.7A4 2.1 0 0 1 79.1 64.8L79.1 64.8A4 2.1 0 0 1 73.4 64.8L67.9 61.9A4 2.1 0 0 1 67.9 58.8L67.9 58.8A4 2.1 0 0 1 73.6 58.8ZM51 56.7L56.5 59.6A4 2.1 0 0 1 56.5 62.6L56.5 62.6A4 2.1 0 0 1 50.8 62.6L45.3 59.7A4 2.1 0 0 1 45.3 56.7L45.3 56.7A4 2.1 0 0 1 51 56.7ZM64.3 63.8L69.8 66.7A4 2.1 0 0 1 69.8 69.7L69.8 69.7A4 2.1 0 0 1 64.1 69.7L58.6 66.8A4 2.1 0 0 1 58.6 63.8L58.6 63.8A4 2.1 0 0 1 64.3 63.8Z"/>
+            </g>
+            <g class="art-generic">
+              <path fill="var(--bg)" transform="translate(0 8)" d="M124.6 19.8L139 27.4A15.3 8.1 0 0 1 139 39L57.1 82.6A15.3 8.1 0 0 1 35.5 82.6L21.1 75A15.3 8.1 0 0 1 21.1 63.4L103 19.8A15.3 8.1 0 0 1 124.6 19.8Z"/>
+              <path fill="var(--bg)" stroke="none" d="M16.6 69.2v8L143.5 41.2v-8Z"/>
+              <path d="M16.6 69.2v8M143.5 33.2v8"/>
+              <path fill="var(--bg)" d="M124.6 19.8L139 27.4A15.3 8.1 0 0 1 139 39L57.1 82.6A15.3 8.1 0 0 1 35.5 82.6L21.1 75A15.3 8.1 0 0 1 21.1 63.4L103 19.8A15.3 8.1 0 0 1 124.6 19.8Z"/>
+              <path d="M65.4 46.7A16.3 8.7 0 0 1 88.5 46.7A16.3 8.7 0 0 1 88.5 59A16.3 8.7 0 0 1 65.4 59A16.3 8.7 0 0 1 65.4 46.7Z"/>
+              <path opacity=".5" d="M72.6 50.6A6.1 3.3 0 0 1 81.3 50.6A6.1 3.3 0 0 1 81.3 55.2A6.1 3.3 0 0 1 72.6 55.2A6.1 3.3 0 0 1 72.6 50.6ZM107 24.7A3.3 1.8 0 0 1 111.7 24.7A3.3 1.8 0 0 1 111.7 27.2A3.3 1.8 0 0 1 107 27.2A3.3 1.8 0 0 1 107 24.7ZM116 29.5A3.3 1.8 0 0 1 120.7 29.5A3.3 1.8 0 0 1 120.7 32A3.3 1.8 0 0 1 116 32A3.3 1.8 0 0 1 116 29.5ZM125 34.3A3.3 1.8 0 0 1 129.7 34.3A3.3 1.8 0 0 1 129.7 36.8A3.3 1.8 0 0 1 125 36.8A3.3 1.8 0 0 1 125 34.3ZM99.2 28.9A3.3 1.8 0 0 1 103.9 28.9A3.3 1.8 0 0 1 103.9 31.4A3.3 1.8 0 0 1 99.2 31.4A3.3 1.8 0 0 1 99.2 28.9ZM108.2 33.7A3.3 1.8 0 0 1 112.9 33.7A3.3 1.8 0 0 1 112.9 36.2A3.3 1.8 0 0 1 108.2 36.2A3.3 1.8 0 0 1 108.2 33.7ZM117.2 38.5A3.3 1.8 0 0 1 121.9 38.5A3.3 1.8 0 0 1 121.9 41A3.3 1.8 0 0 1 117.2 41A3.3 1.8 0 0 1 117.2 38.5ZM91.5 33A3.3 1.8 0 0 1 96.2 33A3.3 1.8 0 0 1 96.2 35.5A3.3 1.8 0 0 1 91.5 35.5A3.3 1.8 0 0 1 91.5 33ZM100.5 37.8A3.3 1.8 0 0 1 105.2 37.8A3.3 1.8 0 0 1 105.2 40.3A3.3 1.8 0 0 1 100.5 40.3A3.3 1.8 0 0 1 100.5 37.8ZM109.5 42.6A3.3 1.8 0 0 1 114.2 42.6A3.3 1.8 0 0 1 114.2 45.1A3.3 1.8 0 0 1 109.5 45.1A3.3 1.8 0 0 1 109.5 42.6ZM88.1 37.3L88.1 37.3A3.6 1.9 0 0 1 88.1 40L84.4 42A3.6 1.9 0 0 1 79.3 42L79.3 42A3.6 1.9 0 0 1 79.3 39.3L83.1 37.3A3.6 1.9 0 0 1 88.1 37.3ZM106.1 46.9L106.1 46.9A3.6 1.9 0 0 1 106.1 49.6L102.4 51.6A3.6 1.9 0 0 1 97.3 51.6L97.3 51.6A3.6 1.9 0 0 1 97.3 48.9L101.1 46.9A3.6 1.9 0 0 1 106.1 46.9ZM48 56.2A3.3 1.8 0 0 1 52.7 56.2A3.3 1.8 0 0 1 52.7 58.7A3.3 1.8 0 0 1 48 58.7A3.3 1.8 0 0 1 48 56.2ZM57 61A3.3 1.8 0 0 1 61.7 61A3.3 1.8 0 0 1 61.7 63.5A3.3 1.8 0 0 1 57 63.5A3.3 1.8 0 0 1 57 61ZM66 65.8A3.3 1.8 0 0 1 70.7 65.8A3.3 1.8 0 0 1 70.7 68.3A3.3 1.8 0 0 1 66 68.3A3.3 1.8 0 0 1 66 65.8ZM39.7 60.6A3.3 1.8 0 0 1 44.4 60.6A3.3 1.8 0 0 1 44.4 63.1A3.3 1.8 0 0 1 39.7 63.1A3.3 1.8 0 0 1 39.7 60.6ZM48.7 65.4A3.3 1.8 0 0 1 53.4 65.4A3.3 1.8 0 0 1 53.4 67.9A3.3 1.8 0 0 1 48.7 67.9A3.3 1.8 0 0 1 48.7 65.4ZM57.7 70.2A3.3 1.8 0 0 1 62.4 70.2A3.3 1.8 0 0 1 62.4 72.7A3.3 1.8 0 0 1 57.7 72.7A3.3 1.8 0 0 1 57.7 70.2Z"/>
+            </g>
+          </svg>
         </div>
         <div class="remote-meta" id="remote-meta">
-          <div class="remote-meta-row" id="remote-model-row"><span class="remote-meta-lbl" data-t="metrics.remote.modelLabel">Model:</span> <span class="remote-meta-val" id="remote-model-val"></span></div>
-          <div class="remote-meta-row" id="remote-fw-row"><span class="remote-meta-lbl" data-t="metrics.remote.firmwareLabel">Firmware:</span> <span class="remote-meta-val" id="remote-fw-val"></span></div>
           <div class="remote-meta-row" id="remote-signal-row"><span class="remote-meta-lbl" data-t="metrics.remote.signalLabel">Signal Strength:</span> <span class="remote-meta-val" id="remote-signal-val"></span></div>
-          <div class="remote-meta-row" id="remote-read-row" hidden><span class="remote-meta-lbl" data-t="metrics.remote.batteryReadLabel">Last read:</span> <span class="remote-meta-val" id="remote-read-val"></span></div>
         </div>
       </div>
     </div>
@@ -872,62 +919,145 @@
     <div class="err-note audio-error" id="audio-bt-error" role="alert" hidden></div>
   </div>
 
-  <details class="pv-d audio-more" id="audio-bar" ontoggle="soundbarViewChanged()">
-    <summary><span data-t="audio.bar.title">LG Wi-Fi soundbar</span></summary>
-    <div class="soundbar-head">
-      <p class="sub" id="audio-bar-status" role="status"></p>
-      <button type="button" class="pill idle" id="audio-bar-refresh" onclick="soundbarRequest()" data-t="audio.refresh">Refresh</button>
+  <details class="pv-d audio-more" id="audio-system" ontoggle="soundSystemViewChanged()">
+    <summary><span class="audio-fold"><span data-t="audio.system.title">Network soundbar</span><span class="pv-sub" data-t="audio.system.desc">For a soundbar that Glasshouse can also reach over the network. Choose the one connected to the TV.</span></span><span class="cur" id="audio-system-current"></span></summary>
+    <div class="prot-table">
+      <div class="prot-row">
+        <div class="prot-main"><label class="prot-title" for="audio-system-make" data-t="audio.bose.bar">Soundbar</label></div>
+        <div class="prot-status"><select id="audio-system-make" class="pill-sel" disabled onchange="soundSystemRequest(this.value)">
+          <option value="none" data-t="audio.system.none">None</option>
+          <option value="bose" translate="no">Bose</option>
+          <option value="lg" translate="no">LG</option>
+          <option value="sonos" translate="no">Sonos</option>
+        </select></div>
+      </div>
     </div>
-    <div class="soundbar-grid">
-      <div id="audio-bar-rows"></div>
-      <section class="soundbar-group" aria-labelledby="audio-bar-connection">
-        <h3 id="audio-bar-connection" data-t="ctl.pointer.transport">Connection</h3>
-        <form class="soundbar-connect" onsubmit="event.preventDefault(); soundbarConnect()">
-          <label for="audio-bar-host" data-t="audio.bar.address">Soundbar IP address</label>
-          <input id="audio-bar-host" type="text" inputmode="decimal" autocomplete="off" required>
-          <div class="soundbar-actions">
-            <button type="submit" class="pill good" id="audio-bar-connect" data-t="audio.bt.connect">Connect</button>
-            <button type="button" class="pill bad" id="audio-bar-forget" onclick="soundbarForget()" data-t="audio.bt.remove" hidden>Remove</button>
-          </div>
-        </form>
-      </section>
-    </div>
-  </details>
+    <p class="err-note audio-error" id="audio-system-error" role="alert" hidden></p>
 
-  <details class="pv-d audio-more" id="audio-sonos" ontoggle="sonosViewChanged()">
-    <summary><span id="audio-sonos-model" translate="no">Sonos</span></summary>
-    <div class="soundbar-head">
-      <p class="sub" id="audio-sonos-status" role="status"></p>
-      <button type="button" class="pill idle" onclick="sonosRequest()" data-t="audio.refresh">Refresh</button>
+    <div id="audio-system-loading" role="status" hidden>
+      <p class="sub" data-t="tv.loading">Loading…</p>
+      <div class="soundbar-grid" aria-hidden="true">
+        <div class="soundbar-group"></div>
+        <div class="soundbar-group"></div>
+        <div class="soundbar-group"></div>
+      </div>
     </div>
-    <div class="soundbar-grid">
-      <section class="soundbar-group" id="audio-sonos-readings" aria-labelledby="audio-sonos-signal" hidden>
-        <h3 id="audio-sonos-signal" data-t="audio.sonos.signal">Audio format reported by Sonos</h3>
-        <p class="sub" id="audio-sonos-format"></p>
-        <div class="soundbar-row">
-          <label for="audio-sonos-night" data-t="audio.sonos.night">Night Sound</label>
-          <button id="audio-sonos-night" type="button" class="pill pill-toggle idle" onclick="sonosToggle('night')" aria-pressed="false"></button>
-        </div>
-        <div class="soundbar-row">
-          <label for="audio-sonos-speech" data-t="audio.sonos.speech">Speech Enhancement</label>
-          <button id="audio-sonos-speech" type="button" class="pill pill-toggle idle" onclick="sonosToggle('speech')" aria-pressed="false"></button>
-        </div>
-        <div class="soundbar-row">
-          <label for="audio-sonos-loudness" data-t="audio.sonos.loudness">Loudness</label>
-          <button id="audio-sonos-loudness" type="button" class="pill pill-toggle idle" onclick="sonosToggle('loudness')" aria-pressed="false"></button>
-        </div>
-      </section>
-      <section class="soundbar-group" aria-labelledby="audio-sonos-connection">
-        <h3 id="audio-sonos-connection" data-t="ctl.pointer.transport">Connection</h3>
-        <form class="soundbar-connect" onsubmit="event.preventDefault(); sonosConnect()">
-          <label for="audio-sonos-host" data-t="audio.bar.address">Soundbar IP address</label>
-          <input id="audio-sonos-host" type="text" inputmode="decimal" autocomplete="off" maxlength="15" required>
-          <div class="soundbar-actions">
-            <button type="submit" class="pill good" id="audio-sonos-connect" disabled data-t="audio.bt.connect">Connect</button>
-            <button type="button" class="pill bad" id="audio-sonos-forget" onclick="sonosRequest({ action: 'forget' })" data-t="audio.bt.remove" hidden>Remove</button>
+    <div id="audio-bar" hidden>
+      <div class="soundbar-head">
+        <div class="soundbar-name"><b id="audio-bar-name" translate="no">LG</b><p class="sub" id="audio-bar-status" role="status"></p></div>
+        <button type="button" class="pill idle" id="audio-bar-refresh" onclick="soundbarRequest()" data-t="audio.refresh">Refresh</button>
+      </div>
+      <div class="soundbar-grid">
+        <div id="audio-bar-rows"></div>
+        <section class="soundbar-group" aria-labelledby="audio-bar-connection">
+          <h3 id="audio-bar-connection" data-t="ctl.pointer.transport">Connection</h3>
+          <form class="soundbar-connect home-info-input" onsubmit="event.preventDefault(); soundbarConnect()">
+            <label for="audio-bar-host" data-t="audio.bar.address">Soundbar IP address</label>
+            <input id="audio-bar-host" type="text" inputmode="decimal" autocomplete="off" required aria-describedby="audio-bar-host-error" oninput="soundbarFieldError(this.id, '')">
+            <p class="err-note" id="audio-bar-host-error" role="alert" hidden></p>
+            <div class="soundbar-actions">
+              <button type="submit" class="pill idle" id="audio-bar-connect" data-t="audio.bt.connect">Connect</button>
+              <button type="button" class="pill bad" id="audio-bar-forget" onclick="soundbarForget()" data-t="audio.bt.remove" hidden>Remove</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+
+    <div id="audio-bose" hidden>
+      <div class="soundbar-head">
+        <div class="soundbar-name"><b id="audio-bose-name" translate="no">Bose</b><p class="sub" id="audio-bose-status" role="status"></p></div>
+        <button type="button" class="pill idle" onclick="boseRefresh()" data-t="audio.refresh">Refresh</button>
+      </div>
+      <p class="pv-note" id="audio-bose-internet" data-t="audio.bose.internet">Volume control is local. While Bose is selected, the TV contacts Bose over the internet to sign in and renew the session. Choose None to stop renewal or Remove to delete the saved sign-in.</p>
+      <p class="err-note audio-error" id="audio-bose-hint" role="status" hidden></p>
+      <div class="soundbar-grid">
+        <section class="soundbar-group" id="audio-bose-readings" aria-labelledby="audio-bose-state" hidden>
+          <h3 id="audio-bose-state" data-t="audio.bose.status">Status</h3>
+          <div class="soundbar-row"><span data-t="audio.bose.bar">Soundbar</span><b id="audio-bose-answer"></b></div>
+          <div class="soundbar-row"><span data-t="metrics.sys.model">Model</span><b id="audio-bose-model" translate="no"></b></div>
+          <div id="audio-bose-details"></div>
+          <div class="soundbar-row"><span data-t="audio.bose.control">Volume set over</span><b id="audio-bose-control"></b></div>
+          <div class="soundbar-row"><span data-t="audio.bose.signIn">Sign-in</span><b id="audio-bose-signin"></b></div>
+        </section>
+        <section class="soundbar-group" id="audio-bose-settings" aria-labelledby="audio-bose-title" hidden>
+          <h3 id="audio-bose-title" data-t="srv.ha.cat.soundSettings">Sound settings</h3>
+          <div id="audio-bose-rows"></div>
+        </section>
+        <section class="soundbar-group" aria-labelledby="audio-bose-connection">
+          <h3 id="audio-bose-connection" data-t="ctl.pointer.transport">Connection</h3>
+          <p class="sub" id="audio-bose-about" data-t="audio.bose.about">Shows the soundbar’s own volume. The sign-in is on Bose’s own website, so Glasshouse never sees the password.</p>
+          <div class="soundbar-steps">
+            <form class="soundbar-connect home-info-input" onsubmit="event.preventDefault(); boseConnect()">
+              <label id="audio-bose-choices" for="audio-bose-picker" hidden>
+                <span data-t="audio.bose.several">Choose a Bose speaker</span>
+                <select id="audio-bose-picker" class="pill-sel" translate="no" onchange="soundbarChoose('bose', this.value)">
+                  <option value="">—</option>
+                </select>
+              </label>
+              <label for="audio-bose-host" data-t="audio.bar.address">Soundbar IP address</label>
+              <input id="audio-bose-host" type="text" inputmode="decimal" autocomplete="off" maxlength="15" placeholder="Found automatically" data-t-placeholder="audio.bose.auto" aria-describedby="audio-bose-host-error" oninput="q('audio-bose-picker').value = ''; soundbarFieldError(this.id, '')">
+              <p class="err-note" id="audio-bose-host-error" role="alert" hidden></p>
+              <div class="soundbar-actions">
+                <button type="submit" class="pill idle" id="audio-bose-connect" aria-describedby="audio-bose-internet" disabled data-t="audio.bt.connect">Connect</button>
+                <button type="button" class="pill bad" id="audio-bose-forget" onclick="boseRequest({ action: 'forget' })" data-t="audio.bt.remove" hidden>Remove</button>
+              </div>
+            </form>
+            <form class="soundbar-connect home-info-input" id="audio-bose-login" onsubmit="event.preventDefault(); boseFinish()" hidden>
+              <a class="pill idle" id="audio-bose-link" aria-describedby="audio-bose-internet" target="_blank" rel="noopener noreferrer" data-t="audio.bose.open">Sign in at Bose</a>
+              <label for="audio-bose-address" data-t="audio.bose.paste">After signing in, copy the whole address of the page it ends on, even if it shows an error, and paste it here:</label>
+              <input id="audio-bose-address" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-describedby="audio-bose-address-error" oninput="soundbarFieldError(this.id, '')">
+              <p class="err-note" id="audio-bose-address-error" role="alert" hidden></p>
+              <div class="soundbar-actions">
+                <button type="submit" class="pill idle" id="audio-bose-finish" data-t="audio.bose.finish">Finish</button>
+              </div>
+            </form>
           </div>
-        </form>
-      </section>
+        </section>
+      </div>
+    </div>
+
+    <div id="audio-sonos" hidden>
+      <div class="soundbar-head">
+        <div class="soundbar-name"><b id="audio-sonos-model" translate="no">Sonos</b><p class="sub" id="audio-sonos-status" role="status"></p></div>
+        <button type="button" class="pill idle" onclick="sonosRequest()" data-t="audio.refresh">Refresh</button>
+      </div>
+      <div class="soundbar-grid">
+        <section class="soundbar-group" id="audio-sonos-readings" aria-labelledby="audio-sonos-signal" hidden>
+          <h3 id="audio-sonos-signal" data-t="audio.sonos.signal">Audio format reported by Sonos</h3>
+          <p class="sub" id="audio-sonos-format"></p>
+          <div class="soundbar-row">
+            <label for="audio-sonos-night" data-t="audio.sonos.night">Night Sound</label>
+            <button id="audio-sonos-night" type="button" class="pill pill-toggle idle" onclick="sonosToggle('night')" aria-pressed="false"></button>
+          </div>
+          <div class="soundbar-row">
+            <label for="audio-sonos-speech" data-t="audio.sonos.speech">Speech Enhancement</label>
+            <button id="audio-sonos-speech" type="button" class="pill pill-toggle idle" onclick="sonosToggle('speech')" aria-pressed="false"></button>
+          </div>
+          <div class="soundbar-row">
+            <label for="audio-sonos-loudness" data-t="audio.sonos.loudness">Loudness</label>
+            <button id="audio-sonos-loudness" type="button" class="pill pill-toggle idle" onclick="sonosToggle('loudness')" aria-pressed="false"></button>
+          </div>
+        </section>
+        <section class="soundbar-group" aria-labelledby="audio-sonos-connection">
+          <h3 id="audio-sonos-connection" data-t="ctl.pointer.transport">Connection</h3>
+          <form class="soundbar-connect home-info-input" onsubmit="event.preventDefault(); sonosConnect()">
+            <label id="audio-sonos-choices" for="audio-sonos-picker" hidden>
+              <span data-t="audio.sonos.several">Choose a Sonos speaker</span>
+              <select id="audio-sonos-picker" class="pill-sel" translate="no" onchange="soundbarChoose('sonos', this.value)">
+                <option value="" hidden disabled selected>—</option>
+              </select>
+            </label>
+            <label for="audio-sonos-host" data-t="audio.bar.address">Soundbar IP address</label>
+            <input id="audio-sonos-host" type="text" inputmode="decimal" autocomplete="off" maxlength="15" placeholder="Found automatically" data-t-placeholder="audio.bose.auto" aria-describedby="audio-sonos-host-error" oninput="q('audio-sonos-picker').value = ''; soundbarFieldError(this.id, '')">
+            <p class="err-note" id="audio-sonos-host-error" role="alert" hidden></p>
+            <div class="soundbar-actions">
+              <button type="submit" class="pill idle" id="audio-sonos-connect" disabled data-t="audio.bt.connect">Connect</button>
+              <button type="button" class="pill bad" id="audio-sonos-forget" onclick="sonosRequest({ action: 'forget' })" data-t="audio.bt.remove" hidden>Remove</button>
+            </div>
+          </form>
+        </section>
+      </div>
     </div>
   </details>
 
@@ -1065,6 +1195,13 @@
         <div class="prot-desc" data-t="appearance.animateDesc">The bars, Glasshouse Settings, and TV &amp; Radio’s channel list, info banner and menus slide in. When off, they appear at once.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="appearance-animate" disabled aria-labelledby="appearance-animate-title appearance-animate" onclick="toggleAppearanceAnimate()">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="appearance-notices-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" id="appearance-notices-title" data-t="appearance.notices">LG’s notifications in this look</div>
+        <div class="prot-desc" data-t="appearance.noticesDesc">LG’s own messages, such as HDR and Dolby Vision, use the colour above.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="appearance-notices" disabled aria-labelledby="appearance-notices-title appearance-notices" onclick="toggleAppearanceNotices()">&mdash;</button></div>
     </div>
     <div class="prot-row">
       <div class="prot-main">
@@ -1513,7 +1650,7 @@
     <div class="prot-row" id="upd-lgupdater-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="server.tvUpdater">Stop LG's updater (experimental)</div>
-        <div class="prot-desc" data-t="server.tvUpdater.desc">For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work, the TV can't be updated from USB, and Settings → Sound → Bluetooth may show an empty device list on some TVs (pairing and connecting from Glasshouse still work). The message may still appear once as the TV starts.</div>
+        <div class="prot-desc" data-t="server.tvUpdater.desc">For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="upd-lgupdater" onclick="toggleTvUpdater()">&mdash;</button></div>
     </div>
@@ -2181,6 +2318,7 @@
   <div class="tab-grp" id="inputs-grp-list" hidden>
     <div class="pv-sec" data-t="inputs.yours">Your inputs</div>
     <div class="pv-sub apps-grp-d" data-t="inputs.yours.desc">The inputs Glasshouse Input bar and Glasshouse launchers offer, and their order. Hiding one here hides it on both.</div>
+    <div class="pv-sub apps-grp-d" id="inputs-bar-order" hidden data-t="inputs.barOrder">Glasshouse Bar has its own order, set on the Home tab.</div>
     <div id="inputs-list"></div>
   </div>
 
@@ -2219,6 +2357,7 @@
         <button id="usb-power-link" type="button" hidden onclick="showTab('advanced');setAdvSubView('power');q('sel_usbpower').focus();q('row-usbpower').scrollIntoView({block:'center'})"><span data-t="adv.usbPower.label">USB power</span> <span aria-hidden="true">→</span></button>
       </div>
       <div class="ports" id="usb-grid"></div>
+      <div id="usb-drives"></div>
       <div class="hdmi-sub usb-note" data-t="metrics.usb.note">The TV sees drives, keyboards, phones and the like. A light or a charger takes power without showing here.</div>
     </div>
   </div>
@@ -2402,6 +2541,13 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-autolaunch" onclick="toggleHomeAutoLaunch('home-autolaunch')">&mdash;</button></div>
     </div>
+    <div class="prot-row" id="home-hide-lg-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.hideLg">Hide LG’s Home</div>
+        <div class="prot-desc" data-t="home.hideLgDesc">LG’s Home then opens only when you choose LG Home. Holding Home does nothing, and if Glasshouse Home stops answering, it is opened again.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-hide-lg" onclick="homeHideLg()">&mdash;</button></div>
+    </div>
     <div class="prot-row" id="home-keep-lg-auto-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.letLgHome">Let LG’s Home open at power-on</div>
@@ -2426,30 +2572,6 @@
         <option value="reopen" data-t="home.reopenWake.reopen">Reopen Home</option>
         <option value="focus" data-t="home.reopenWake.refocus">Refocus Home</option>
       </select></div>
-    </div>
-    <div class="prot-row" id="home-hide-lg-row" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="home.hideLg">Hide LG’s Home while the TV starts</div>
-        <div class="prot-desc" data-t="home.hideLgDesc">After a cold start, LG’s Home is kept off the screen until Glasshouse Home opens: as a black screen for about 25 seconds on webOS 9, and with Glasshouse Home in its place from the start on webOS 11. On webOS 11, switching this or Glasshouse Home off takes effect after the next restart.</div>
-        <div class="pv-note warn" data-t="home.hideLgWarn">Warning: If Glasshouse stops running (for example after a firmware update removes root), the TV’s Home will stay black until it is put back over SSH.</div>
-        <div class="pv-note warn" id="home-hide-lg-upd-confirm" hidden>
-          <div data-t="home.hideLgUpdatesPrompt">TV software updates are currently allowed. A firmware update could remove root while LG’s Home is hidden.</div>
-          <div class="pv-note-acts">
-            <button type="button" class="pill good" id="home-hide-lg-block-enable" onclick="homeHideLgApply(true)" data-t="home.hideLgBlockAndEnable">Block TV updates and enable</button>
-            <button type="button" class="pill idle" id="home-hide-lg-enable-only" onclick="homeHideLgApply(false)" data-t="home.hideLgEnableAnyway">Enable without blocking</button>
-            <button type="button" class="pill idle" id="home-hide-lg-cancel" onclick="homeHideLgCancel()" data-t="common.cancel">Cancel</button>
-          </div>
-        </div>
-        <div class="pv-note" id="home-hide-lg-refused" hidden data-t="home.hideLgRefused">This TV would not open Glasshouse Home that early in its start, so LG&rsquo;s Home shows while the TV starts, until Glasshouse Home takes its place.</div>
-        <div class="pv-note" id="home-hide-lg-restart" hidden data-t="home.hideLgRefusedRestart">Restart the TV once for the Home button to open Glasshouse Home again.</div>
-        <div class="pv-note warn" id="home-hide-lg-upd-warn" hidden>
-          <div data-t="home.hideLgUpdatesOff">TV software updates are not blocked. Block them so a firmware update cannot remove root while LG’s Home is hidden.</div>
-          <div class="pv-note-acts">
-            <button type="button" class="pill good" id="home-hide-lg-block-btn" onclick="homeBlockTvUpdates()" data-t="home.hideLgBlockUpdates">Block TV updates</button>
-          </div>
-        </div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="home-hide-lg" onclick="homeHideLg()">&mdash;</button></div>
     </div>
   </div>
   </div>
@@ -2503,13 +2625,6 @@
         <div class="prot-desc" data-t="home.bar.inputsDesc">Shows your inputs on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-bar-inputs" onclick="homeToggleBarInputs()">&mdash;</button></div>
-    </div>
-    <div class="prot-row home-gh-row home-bar-row" id="home-bar-inputs-first-row" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="home.bar.inputsFirst">Inputs first</div>
-        <div class="prot-desc" data-t="home.bar.inputsFirstDesc">Puts your inputs before the apps on Glasshouse Bar, with the first one highlighted when it opens.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="home-bar-inputs-first" onclick="homeToggleBarInputsFirst()">&mdash;</button></div>
     </div>
     <div class="prot-row home-gh-row home-bar-row" id="home-bar-habar-row" hidden>
       <div class="prot-main">
@@ -3996,6 +4111,13 @@
             </div>
             <div class="prot-status"><button type="button" class="pill idle" id="upd-asktv" onclick="toggleAskOnTv()">&mdash;</button></div>
           </div>
+          <div class="prot-row" id="upd-autoinst-row" hidden>
+            <div class="prot-main">
+              <div class="prot-title" data-t="server.autoInstall">Install updates automatically</div>
+              <div class="prot-desc" data-t="server.autoInstall.desc">Installs a release once it has been out for three days, while the TV is off or just after it is switched on.</div>
+            </div>
+            <div class="prot-status"><button type="button" class="pill idle" id="upd-autoinst" onclick="toggleAutoInstall()">&mdash;</button></div>
+          </div>
           <div class="prot-row">
             <div class="prot-main">
               <div class="prot-title" data-t="server.updatePopup">Update pop-up</div>
@@ -4363,7 +4485,7 @@
         <div class="prot-main">
           <div class="prot-title" data-t="server.experimental.nativeKeyFilter">Full remote keys (webOS 11)</div>
           <div class="prot-desc" data-t="server.experimental.nativeKeyFilter.short">Uses Glasshouse's native key filter on webOS 11 so every button, hold, bar and action works without restarting the screen.</div>
-          <div class="prot-desc" data-t="server.experimental.nativeKeyFilter.warn">Tried on one TV so far. A problem here affects most of the remote; switch it off or restart the TV if a button stops working.</div>
+          <div class="prot-desc" data-t="server.experimental.nativeKeyFilter.off">Switch this off if the remote misbehaves. Streaming buttons set to open an app keep working, and your other choices are kept for when it is back on.</div>
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="exp-nativekeyfilter" onclick="toggleExpNativeKeyFilter()">&mdash;</button></div>
       </div>
@@ -4858,8 +4980,10 @@
 <script src="/assets/ui/tvchannels.js"></script>
 <script src="/assets/ui/tvguide.js"></script>
 <script src="/assets/ui/audio.js"></script>
+<script src="/assets/ui/soundsystem.js"></script>
 <script src="/assets/ui/soundbar.js"></script>
 <script src="/assets/ui/sonos.js"></script>
+<script src="/assets/ui/bose.js"></script>
 <script src="/assets/ui/bluetooth.js"></script>
 <script src="/assets/ui/network.js"></script>
 <script src="/assets/ui/picture.js"></script>

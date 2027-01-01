@@ -125,7 +125,7 @@ They show in the guide, on the dashboard and in Glasshouse Home's **Channels** r
 
 ### Channels only LG's Live TV can show
 
-One that comes over the internet, one locked in the TV's own settings, and one with no picture after 6 seconds open in LG's Live TV whichever you chose. The choice is not offered on a TV where that is all of them.
+One that comes over the internet, one locked in the TV's own settings, and one with no picture after 6 seconds open in LG's Live TV whichever you chose. A cable radio service that reports no `Radio` flag but whose channel state is `AUDIO_ONLY` is the exception: after the same 6 seconds, or as soon as the TV reports that state before a 13-second wait runs out, it enters Glasshouse's radio mode, with its sound and the chosen **Radio screen**, instead of handing off. Other channels with no picture hand off when that wait is up. The choice is not offered on a TV where that is all of them.
 
 ### Numbers and tabs
 
@@ -426,7 +426,7 @@ The **TV & Radio** tab lists what was made on the TV: the lists, which can be re
 
 ### Remote Guide button mapping
 
-LG remotes route the physical **Guide** button to LG's broadcast tuner guide by default. On the **TV & Radio** tab, the **The remote's Guide button** setting can be switched to **Glasshouse IPTV guide**, opening the Glasshouse IPTV guide from anywhere on the TV (apps, HDMI inputs, or Home). If there is no playlist, the button automatically reverts to LG's tuner guide. While Glasshouse Home is switched off (with Glasshouse Bar, Minimal, a custom launcher or LG's Home active), it launches the standalone **Glasshouse IPTV** app (`com.tvweb.iptv`) for the guide alone and closes again once you leave, so it takes no memory the rest of the time. *(Note: on webOS 11 the setting is offered only on a TV whose key handler Glasshouse knows how to change, see the [Remote tab](../../dashboard/remote.md). It then restarts the TV's screen once, and again each time the TV starts).*
+LG remotes route the physical **Guide** button to LG's broadcast tuner guide by default. On the **TV & Radio** tab, the **The remote's Guide button** setting can be switched to **Glasshouse IPTV guide**, opening the Glasshouse IPTV guide from anywhere on the TV (apps, HDMI inputs, or Home). If there is no playlist, the button automatically reverts to LG's tuner guide. While Glasshouse Home is switched off (with Glasshouse Bar, Minimal, a custom launcher or LG's Home active), it launches the standalone **Glasshouse IPTV** app (`com.tvweb.iptv`) for the guide alone and closes again once you leave, so it takes no memory the rest of the time.
 
 ## Stream handling and reliability
 

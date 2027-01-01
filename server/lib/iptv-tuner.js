@@ -601,7 +601,14 @@ function picture(media, cb) {
   lunaFn('com.webos.service.utp.broadcast/getVideoInfo', { broadcastId: media }, function (r) {
     var v = r && r.returnValue && r.videoInfo && r.videoInfo.video;
     if (!v || typeof v.width !== 'number') return cb({ picture: null });
-    if (!(v.width > 0 && v.height > 0)) return cb({ picture: false });
+    if (!(v.width > 0 && v.height > 0)) {
+      // Cable radio can report Radio: false and show no picture. The TV still calls the service AUDIO_ONLY:
+      // the page plays its sound as radio instead of handing it to LG's Live TV when the 6 s are up.
+      return lunaFn('com.webos.service.utp.broadcast/getChannelState', { broadcastId: media }, function (s) {
+        var audioOnly = !!(s && s.returnValue && s.channelState && s.channelState.channelScreensaverType === 'AUDIO_ONLY');
+        cb({ picture: false, audioOnly: audioOnly });
+      });
+    }
     lunaFn('com.webos.service.apiadapter/tv/getCurrentChannel', {}, function (now) {
       if (now && now.isLocked === true) return cb({ picture: false });
       cb({ picture: true, width: v.width, height: v.height });

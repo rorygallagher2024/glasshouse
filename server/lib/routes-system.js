@@ -39,6 +39,8 @@ var fromTV = null;
 var getSettingsPayload = null;
 /** @type {typeof import('./history') | null} */
 var historyModule = null;
+/** @type {typeof import('./home') | null} */
+var homeModule = null;
 var hostPort = null;
 var huesyncStatusFn = null;
 /** @type {typeof import('./idlepoweroff') | null} */
@@ -141,6 +143,7 @@ function init(ctx) {
   if (ctx.holdsToken !== undefined) holdsToken = ctx.holdsToken;
   if (ctx.getSettingsPayload !== undefined) getSettingsPayload = ctx.getSettingsPayload;
   if (ctx.historyModule !== undefined) historyModule = ctx.historyModule;
+  if (ctx.homeModule !== undefined) homeModule = ctx.homeModule;
   if (ctx.hostPort !== undefined) hostPort = ctx.hostPort;
   if (ctx.huesyncStatusFn !== undefined) huesyncStatusFn = ctx.huesyncStatusFn;
   if (ctx.idlePowerOffModule !== undefined) idlePowerOffModule = ctx.idlePowerOffModule;
@@ -201,7 +204,22 @@ function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
   }
 
   if (pathname === '/api/usb' && usbPowerModule) {
-    return usbPowerModule.connected(function (r) { send(res, 200, JSON.stringify(r)); });
+    return usbPowerModule.connected(function (r) {
+      var all = r.sockets.reduce(function (list, s) { return list.concat(s.devices); }, r.devices);
+      // Only with a drive in is the TV asked for its own list of them, to eject from.
+      if (!homeModule || !config.allowControl || !all.some(function (d) { return d.kind === 'drive'; })) return send(res, 200, JSON.stringify(r));
+      homeModule.usbDrives(function (drives) {
+        r.drives = drives;
+        send(res, 200, JSON.stringify(r));
+      });
+    });
+  }
+
+  if (pathname === '/api/usb/eject' && req.method === 'POST' && homeModule) {
+    if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    return readJsonBody(req, res, function (body) {
+      homeModule.ejectDrive(String(body && body.id || ''), function (r) { send(res, 200, JSON.stringify(r)); });
+    });
   }
 
   if (pathname === '/api/servicemenu') {
@@ -642,6 +660,7 @@ function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
     var facts = sysinfoModule.read();
     for (var sk in facts) si[sk] = facts[sk];
     si.ok = true;
+    si.flashWritten = sysinfoModule.flashWritten(Date.now());
     si.powerOns = powerModule && typeof powerModule.powerOns === 'function' ? powerModule.powerOns() : null;
     return send(res, 200, JSON.stringify(si));
   }

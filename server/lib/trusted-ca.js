@@ -1,5 +1,6 @@
 /*
- * lib/trusted-ca.js - the CA file shared by MQTT and Home Assistant TLS
+ * lib/trusted-ca.js - the CA file shared by MQTT and Home Assistant TLS, and
+ * the TV's own list of root certificates
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -32,6 +33,24 @@ function read() {
   }
 }
 
+// Newer than the roots built into the Node of webOS 4 and earlier.
+var SYSTEM_FILES = ['/etc/ssl/certs/ca-certificates.crt', '/etc/ssl/certs/ca-bundle.crt'];
+
+/*
+ * The TV's root certificates, or undefined where it has no list. One string
+ * each: Node 0.10 and 0.12 take only the first certificate of a file.
+ */
+function readSystem() {
+  for (var i = 0; i < SYSTEM_FILES.length; i++) {
+    try {
+      var list = fs.readFileSync(SYSTEM_FILES[i], 'utf8')
+        .match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g);
+      if (list) return list;
+    } catch (e) { /* next */ }
+  }
+  return undefined;
+}
+
 /*
  * Whether err means the built-in roots refused the chain, so the shared CA
  * file is worth trying. Hostname, expiry and not-yet-valid failures are not
@@ -50,8 +69,9 @@ function isCertificateRefused(err) {
       /expired|not yet valid/i.test(message)) {
     return false;
   }
-  if (REFUSED_CODES[code]) return true;
+  // Node 0.10 gives the code as the message.
+  if (REFUSED_CODES[code] || REFUSED_CODES[message]) return true;
   return REFUSED_MESSAGE.test(message);
 }
 
-module.exports = { read: read, isCertificateRefused: isCertificateRefused };
+module.exports = { read: read, readSystem: readSystem, isCertificateRefused: isCertificateRefused };

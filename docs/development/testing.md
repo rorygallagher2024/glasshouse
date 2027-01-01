@@ -165,7 +165,7 @@ and forwarding subtitles.
 
 Install `ziglang==0.14.1` with pip and run `npm ci` before `python3 scripts/build-ipk.py`. The package build uses `native/tvbuild.py` to cross-compile the static ARM helper `bin/cecvolume`. The webOS 11 key filter is built by `native/keyfilter/build.py` into `server/bin/libglasshouse-keys.so`, included by source deploys and the package. To build either separately, run `python3 native/cecvolume/build.py` or `python3 native/keyfilter/build.py`; `python3 native/keyfilter/build.py --check` verifies the committed library.
 
-`bin/homerelay` and `bin/libglasshouse-keys.so` are committed in `server/bin/`, so `deploy.sh`, updates from the dashboard and the package include them. After a change in `native/homerelay/` or `native/tvbuild.py`, run `python3 native/homerelay/build.py`; after a change in `native/keyfilter/`, run `python3 native/keyfilter/build.py`. Commit the results. CI fails when either committed binary differs from its source.
+`bin/homerelay`, `bin/standin` and `bin/libglasshouse-keys.so` are committed in `server/bin/`, so `deploy.sh`, updates from the dashboard and the package include them. After a change in `native/homerelay/`, `native/standin/` or `native/tvbuild.py`, run that folder's `build.py`; after a change in `native/keyfilter/`, run `python3 native/keyfilter/build.py`. Commit the results. CI fails when a committed binary differs from its source.
 
 Terser removes comments
 and extra spaces from the package's `tvweb.js` (keeping `TVWEB_VERSION` on

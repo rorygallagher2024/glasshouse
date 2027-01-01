@@ -116,5 +116,14 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert(html.indexOf('audio-chmap-label">3.0<') !== -1);
   assert(html.indexOf('data-spk="LFE" class="audio-spk on"') === -1);
 
+  // DTS Enabler is named separately while keeping HDMI advertisement unchanged.
+  Object.assign(state, JSON.parse(full));
+  state.tv.formats = [{ id: 'dts', name: 'DTS', advertised: false, receiver: null }];
+  state.tv.dtsEnabler = true;
+  render();
+  assert.strictEqual(q('audio-summary').textContent, 'This TV does not advertise DTS');
+  assert(q('audio-identity').textContent.indexOf('DTS Enabler installed') !== -1);
+  assert(q('audio-formats').innerHTML.indexOf('Not advertised') !== -1);
+
   console.log('test-audio-detection-ui.js passed');
 }

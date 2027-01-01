@@ -987,6 +987,13 @@ confirmed live via `config/setConfigs`:
 - Return values match `libpreProcess.so.1`'s `handleKeyBlockByApp`: `0` =
   `NotAccepted` (skip remaining filters, deliver to foreground app), `1` =
   `Accepted` (consume), `2` = `NextPolicy` (pass to next filter).
+- `KEY_YOUTUBE` has no entry in `/usr/share/X11/xkb/keycodes/lg`, but all three
+  56-byte key tables in `/usr/sbin/lginput2` (`0xbef0c`, `0xc2204`, `0xc54fc`)
+  map it to Linux evdev `1137` (alongside `KEY_VKVIDEO` `1125`, `KEY_PREMIER`
+  `1126`, `KEY_IPLAYER` `1130`, `KEY_ABEMA` `1132`, and `KEY_HAYSTACK` `1133`).
+- `com.webos.app.tvhotkey` carries `freesync-info` inside native `lib/libapp.so`
+  rather than QML/JS, so `util.signalInfoSupported()` returns `false` on
+  webOS 11.
 
 ## MR18 STB Power and List (OLED65B8SLC, webOS 4.4.3)
 

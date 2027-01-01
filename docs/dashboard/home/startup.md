@@ -11,6 +11,7 @@ Choose what you see when the TV is switched on, and how the remote moves around 
 | :-- | :-- |
 | **Open Home at power-on** | Opens Home instead of staying on the last input |
 | **Start on Glasshouse Home** (experimental) | The TV starts on Glasshouse Home, never on the last input, and you can open an app sooner. For webOS 4 to 11. |
+| **Hide LG's Home** | LG's Home opens only when you choose **LG Home**. For webOS 7 to 11, except TVs where [LG's Home stays beside Glasshouse Home](../../development/details/launchers.md). |
 | **Let LG's Home open at power-on** | Lets LG's Home show first. Only offered while Quick Start+ is off. |
 
 ### After a cold start
@@ -38,8 +39,19 @@ That short list lets you open something before Home is ready. It is also there o
     * A device on an HDMI input is no longer switched on together with the TV.
     * If you use another launcher, the TV starts on that one.
     * It turns off [Start on Glasshouse IPTV](../iptv/index.md), as that turns this off.
-    * If Glasshouse can't start, the TV goes back to starting on its last input.
+    * If Glasshouse can't start, the TV goes back to starting on its last input. If nothing of Glasshouse runs at all, LG's Home opens after two minutes.
     * Tried on an OLED65B8SLC (webOS 4.4.3), an OLED42C24LA (webOS 9.2.2) and an OLED65C45LA (webOS 11.2.0).
+
+??? note "More about Hide LG's Home"
+
+    * It doesn't change what the TV starts on: that is still up to **Open Home at power-on**, **Start on Glasshouse Home** and [Start on Glasshouse IPTV](../iptv/index.md).
+    * With **Open Home at power-on** and Quick Start+ on, your last input shows for about eight seconds after a wake before Glasshouse Home opens. Turn on **Start on Glasshouse Home** to skip it.
+    * Holding **Home** does nothing. The **LG Home** tile still opens LG's Home.
+    * If Glasshouse Home stops answering, it is opened again, up to three times. After that the screen can stay black until you open an app or restart the TV.
+    * If you press **Home** before Glasshouse has started, or switch the TV on over the network, LG's Home can still show on some TVs.
+    * **Let LG's Home open at power-on** isn't shown with it on.
+    * It replaces **Hide LG's Home while the TV starts** from 0.202.0 and earlier, and stays on if you had that on. On webOS 11, restart the TV once before opening LG's Home.
+    * Tried on an OLED65G26LA (webOS 11.2.0).
 
 ??? note "More about Let LG's Home open at power-on"
 
@@ -63,7 +75,7 @@ It works with a launcher chosen in Home's place too. An app opened over a channe
 
 | Setting | What it does |
 | :-- | :-- |
-| **Home button opens Glasshouse Bar** | The first press of **Home** opens the [Bar](../launchers.md#glasshouse-bar) over what you are watching, and the second opens Home. For webOS 4 to 10, and [some webOS 11 TVs](../launchers.md#use-the-bar-with-glasshouse-home). |
+| **Home button opens Glasshouse Bar** | The first press of **Home** opens the [Bar](../launchers.md#glasshouse-bar) over what you are watching, and the second opens Home. For webOS 4 to 11. |
 | **Magic Remote wheel** | **Left and right** moves along a row. **Up and down** moves between rows. |
 
 To use only the arrows and wheel, switch off **Magic Remote pointer** on the [Appearance tab](../appearance.md).

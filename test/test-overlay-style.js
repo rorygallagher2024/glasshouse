@@ -18,7 +18,7 @@ function luna(uri, payload, cb) {
   cb(reply);
 }
 rk.init({ luna: luna, stateDir: dir, filtersDir: path.join(dir, 'absent'), preProcessLibrary: path.join(dir, 'absent.so'),
-  sonosPaired: function () { return true; }, inputBarApp: function (action, cb) { if (cb) cb({ ok: true }); } });
+  soundbarPaired: function () { return true; }, inputBarApp: function (action, cb) { if (cb) cb({ ok: true }); } });
 
 rk.getVolumeSettings(function (r) {
   assert.strictEqual(r.speakerBarOverlay, true, 'drawn in the overlay here');

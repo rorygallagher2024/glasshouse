@@ -46,6 +46,11 @@ function renderAppearance() {
   const animate = st.layout.animateOverlays === true, animateBtn = q('appearance-animate');
   updateToggle(animateBtn, { cls: animate ? 'good' : 'idle', label: animate ? t('common.on', 'On') : t('common.off', 'Off'), on: animate });
   animateBtn.disabled = locked;
+  // Nor this where LG's notices cannot be changed (compat.stylesNotices).
+  q('appearance-notices-row').hidden = typeof st.layout.styleNotices !== 'boolean';
+  const notices = st.layout.styleNotices === true, noticesBtn = q('appearance-notices');
+  updateToggle(noticesBtn, { cls: notices ? 'good' : 'idle', label: notices ? t('common.on', 'On') : t('common.off', 'Off'), on: notices });
+  noticesBtn.disabled = locked;
   const pointer = st.layout.showPointer !== false, pointerBtn = q('appearance-pointer');
   updateToggle(pointerBtn, { cls: pointer ? 'good' : 'idle', label: pointer ? t('common.on', 'On') : t('common.off', 'Off'), on: pointer });
   pointerBtn.disabled = locked;
@@ -74,6 +79,10 @@ function toggleAppearanceTransparent() {
 
 function toggleAppearanceAnimate() {
   if (appearanceStatus) saveAppearance({ animateOverlays: appearanceStatus.layout.animateOverlays !== true });
+}
+
+function toggleAppearanceNotices() {
+  if (appearanceStatus) saveAppearance({ styleNotices: appearanceStatus.layout.styleNotices !== true });
 }
 
 function toggleAppearancePointer() {

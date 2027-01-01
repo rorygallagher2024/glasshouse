@@ -249,6 +249,15 @@ audio layer II at 192 kbit/s, 48 kHz, its PCR on the sound's PID):
 - The TV's web browser plays no MPEG-TS in a `<video>` at all, with video or
   without, so it cannot stand in for Home's page in such tests.
 
+## Brief black when an HD channel changes scan type (C5, webOS 10)
+
+Reported from an OLED55C54LA with UK Freeview HD channels from an HDHomeRun, played by Home's own player (#3124):
+
+- The picture goes black for 0.14 to 0.38 s while the sound carries on. Glasshouse's log shows no dropped data, refill or reconnect at the time.
+- The TV's kernel log has `vp_kwrap_setpicformatinfo` changing `scan:0->1` or `scan:1->0`, with the rate changing between 500 and 250, and `v4l2_vp_thread` logging `mute-on win[0]` and `mute-off win[0]` around it: LG's video hardware mutes the picture while it changes between interlaced and progressive.
+- One pair of mutes was not next to a change of scan type.
+- Not known: whether the same channels do it in LG's own Live TV, and whether the TV's own player does it for the same change.
+
 ## Video in an overlay window, and WebCodecs frames (C3, webOS 11.2.0)
 
 Found while putting a Home Assistant camera's HLS stream in the camera card, an overlay web app (`defaultWindowType: overlay`, `transparent: true`), on an OLED65C31LA. The browser is Chrome 132.
@@ -422,6 +431,13 @@ Glasshouse IPTV app.
   tracks.
 - **Channel state.** `utp.broadcast/getChannelState { broadcastId }` answers
   `videoSignalState: "good"` on a channel with a picture.
+- **Sound alone.** On a 43NANO793NE (webOS 5.6.2, cable), radio services whose
+  channel list says `Radio: false` and whose `getVideoInfo` has width and
+  height 0 answer `getChannelState` with `channelScreensaverType: "AUDIO_ONLY"`.
+  The first answers are `UNKNOWN`; on a tuned channel it changed about 5 s
+  after the switch, and about 11 s after the page opened on a cold launch, so
+  the page waits up to 13 s for it before handing the channel to LG's Live TV.
+  Once reported, the page enters radio mode instead.
 
 On an OLED42C24LA (webOS 9.2.2) with no aerial, five channels (`12_0_301` to `303`,
 `501` and `502`, each `_61696_..._9018`) come over the internet and carry no broadcast picture. The channel list calls

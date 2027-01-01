@@ -4608,6 +4608,14 @@ function recordMargins() {
     tail: typeof config.recordTail === 'number' ? config.recordTail : iptvRecordings.TAIL_MS / 60000 };
 }
 
+// Whether a programme is being recorded, or is to be within ms.
+function recordingWithin(ms) {
+  var lead = recordMargins().lead * 60000;
+  return iptvRecordings.all().some(function (r) {
+    return r.state === 'recording' || (r.state === 'scheduled' && r.end > nowMs() && r.start - lead <= nowMs() + ms);
+  });
+}
+
 function applyRecordMargins() {
   var m = recordMargins();
   iptvRecordings.setMargins(m.lead, m.tail);
@@ -4818,6 +4826,7 @@ module.exports = {
   planSeries: planSeries,
   setRecordMargins: setRecordMargins,
   addRecording: addRecording,
+  recordingWithin: recordingWithin,
   removeRecording: iptvRecordings.remove,
   stopRecording: iptvRecordings.stopNow,
   recordingFile: iptvRecordings.filePath,

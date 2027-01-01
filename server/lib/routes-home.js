@@ -474,7 +474,7 @@ function handleHomeRoute(req, res, u, pathname) {
       }
       if (pathname === '/api/home/layout') return homeModule.setLayout(body, reply);
       if (pathname === '/api/home/hidden') return homeModule.setHidden(body, reply);
-      if (pathname === '/api/home/start-layout') return homeModule.setHideLgHomeAtStart(body, reply);
+      if (pathname === '/api/home/hide-lg-home') return homeModule.setHideLgHome(body, reply);
       if (pathname === '/api/home/keep-lg-auto-launch') return homeModule.setKeepLgAutoLaunch(body, reply);
       if (pathname === '/api/home/start-on-home') return homeModule.setStartOnHome(body, reply);
       if (pathname === '/api/home/close-to-last-input') return homeModule.setCloseToLastInput(body, reply);
@@ -681,9 +681,9 @@ function handleIptvRoute(req, res, u, pathname) {
       }, qs.as === 'hls' || qs.as === 'ts' || qs.as === 'transcode' ? qs.as : '', { audio: qs.audio, lang: qs.lang, sounds: qs.sounds === '1', name: qs.name, at: qs.at, of: qs.of }, qs.retry === '1', { page: Number(qs.page), n: Number(qs.n) });
     }
     if (pathname === '/api/iptv/tune') {
-      // Whether the tuner channel in the page's player shows a picture: { picture: true, false or null, width, height }.
+      // Whether the tuner channel in the page's player shows a picture: { picture: true, false or null, audioOnly, width, height }.
       if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
-      return iptvModule.tunerPicture(String(qs.media || ''), function (p) { reply({ ok: true, picture: p.picture, width: p.width || 0, height: p.height || 0 }); });
+      return iptvModule.tunerPicture(String(qs.media || ''), function (p) { reply({ ok: true, picture: p.picture, audioOnly: p.audioOnly === true, width: p.width || 0, height: p.height || 0 }); });
     }
     if (pathname === '/api/iptv/tune/subs') {
       // The subtitles of the TV channel in the page's player: { text: [{ id, lang, label, hoh, txt }] }, and with own=1 the one the TV's settings pick.

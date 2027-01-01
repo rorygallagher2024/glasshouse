@@ -27,7 +27,7 @@ function makeOpts(overrides) {
     stateDir: dir,
     home: { enabled: function () { return !!overrides.homeOn; } },
     homebar: {
-      status: function () { return { offered: overrides.hbOffered !== false, native: !!overrides.hbNative }; },
+      status: function () { return { offered: overrides.hbOffered !== false }; },
       enabled: function () { return !!overrides.hbOn; },
       enable: function (cb) { calls.push('homeBar'); cb({ ok: true }); }
     },
@@ -60,12 +60,12 @@ assert.deepEqual(stAR.items.map(function (i) { return i.id; }), ['homeBar', 'inp
 assert.strictEqual(stAR.items[5].checked, true);
 console.log('  ✓ webOS 4-10 fresh install offers base 5 items, plus alwaysReady when supported');
 
-// 2. webOS 11 (native homebar / no JS key filter bars) offers privacy + clock screensaver (+ alwaysReady if supported).
-recommended.init(makeOpts({ hbNative: true, inputAllowed: false, settingsAllowed: false }));
-var st11 = recommended.status(false, true);
-assert.strictEqual(st11.eligible, true);
-assert.deepEqual(st11.items.map(function (i) { return i.id; }), ['privacy', 'screensaver', 'alwaysReady']);
-console.log('  ✓ webOS 11 omits key-filter overlay bars from one-click setup');
+// 2. Unsupported TV (e.g. webOS 3 without overlay bars) offers privacy + clock screensaver (+ alwaysReady if supported).
+recommended.init(makeOpts({ hbOffered: false, inputAllowed: false, settingsAllowed: false }));
+var st3 = recommended.status(false, true);
+assert.strictEqual(st3.eligible, true);
+assert.deepEqual(st3.items.map(function (i) { return i.id; }), ['privacy', 'screensaver', 'alwaysReady']);
+console.log('  ✓ TV without overlay bars omits them from one-click setup');
 
 // 3. Already customised via web dashboard skips recommended setup automatically.
 [

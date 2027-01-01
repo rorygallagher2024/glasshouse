@@ -328,22 +328,23 @@ function hdmiKey(d) {
           diag.chroma || '', diag.hdcp || '', d.colorimetry || pe.colorimetry || '', pe.hdr_mode || ''].join('|');
 }
 
+const remoteModel = rem => String(rem.model || '').replace(/^LGE\s*/i, '');
+
 function renderRemoteBattery(rem) {
   const hasBattery = !!(rem && Number.isFinite(rem.battery) && rem.battery >= 0 && rem.battery <= 100);
-  const readRow = q('remote-read-row'), readVal = q('remote-read-val');
   if (hasBattery) {
     q('remoteblock').hidden = false;
     q('remote-pct').textContent = rem.battery;
     const gFill = q('remote-gauge-fill');
     gFill.style.width = Math.max(0, Math.min(100, rem.battery)) + '%';
     gFill.style.background = rem.battery <= 15 ? 'var(--red)' : rem.battery <= 30 ? 'var(--cand)' : 'var(--green)';
-    if (readRow && readVal) {
-      readRow.hidden = !rem.batteryUpdatedAt;
-      readVal.textContent = rem.batteryUpdatedAt ? new Date(rem.batteryUpdatedAt).toLocaleString() : '';
-    }
-    q('remote-model-val').textContent = rem.model ? rem.model.replace(/^LGE\s*/i, '') : t('metrics.remote.name', 'Magic Remote');
-    q('remote-fw-val').textContent = rem.firmware || '—';
-    if (q('remote-fw-row')) q('remote-fw-row').hidden = !rem.firmware;
+    // Seen on hovering over the drawing. System info has the rest.
+    const name = [t('metrics.remote.name', 'Magic Remote'), remoteModel(rem)].filter(Boolean).join(' ');
+    if (q('remote-name').textContent !== name) q('remote-name').textContent = name;
+    // The body it has, as the Remote tab draws it: plain where the model is not known.
+    const year = Number((/MR(\d\d)/i.exec(rem.model) || [])[1]);
+    q('remote-art').setAttribute('class', 'meter-device ' + (year >= 18 && year <= 20 ? 'classic'
+      : year >= 21 && year <= 24 ? 'pad' : year >= 25 && year <= 26 ? 'compact' : 'generic'));
     if (q('remote-signal-row')) {
       q('remote-signal-row').hidden = !rem.signal;
       if (rem.signal) {
@@ -359,16 +360,22 @@ function renderRemoteBattery(rem) {
       rPill.textContent = isConn ? t('metrics.remote.connected', 'Connected') : t('metrics.remote.standby', 'Standby');
       rPill.title = rem.mac ? t('metrics.remote.bluetooth', 'Bluetooth: {address}', { address: rem.mac }) + ' · ' + (isConn ? t('metrics.remote.connected', 'Connected') : t('metrics.remote.standby', 'Standby')) : '';
     }
-    q('remoteblock').title = [rem.model || t('metrics.remote.name', 'Magic Remote'),
-      rem.firmware ? t('metrics.remote.firmware', 'Firmware: {version}', { version: rem.firmware }) : '',
-      rem.mac ? t('metrics.remote.bluetooth', 'Bluetooth: {address}', { address: rem.mac }) : ''].filter(Boolean).join(' · ');
   } else {
     q('remoteblock').hidden = true;
-    if (readRow && readVal) {
-      readRow.hidden = true;
-      readVal.textContent = '';
-    }
   }
+}
+
+// The screens behind the drawn one: one for every 10 Hz, always over the same
+// depth, so a faster rate stands closer together.
+function refreshFrames(hz) {
+  const n = Math.max(1, Math.round(hz / 10));
+  const dx = 54 / n, dy = 28.8 / n;
+  let path = '';
+  for (let i = 1; i <= n; i++) {
+    path += 'M' + (22 + dx * i).toFixed(1) + ' ' + (32 - dy * (i - 2)).toFixed(1) +
+      'v' + (-2 * dy).toFixed(1) + 'l63 33.6v44l' + (-dx).toFixed(1) + ' ' + (-dy).toFixed(1);
+  }
+  return path;
 }
 
 async function tick() {
@@ -648,7 +655,10 @@ async function tick() {
     /* The ambient sensor is a reading rather than panel wear, so it stays on
        the System tab while the panel figures live with the protections. */
     if (q('refreshblock')) q('refreshblock').hidden = !d.screen_refresh_hz;
-    if (d.screen_refresh_hz && q('refresh-hz')) q('refresh-hz').textContent = d.screen_refresh_hz;
+    if (d.screen_refresh_hz && q('refresh-hz')) {
+      q('refresh-hz').textContent = d.screen_refresh_hz;
+      q('refresh-frames').setAttribute('d', refreshFrames(d.screen_refresh_hz));
+    }
     const lux = d.lightSensor;
     if (q('luxblock')) q('luxblock').hidden = !lux;
     if (lux && q('lux')) {
@@ -701,16 +711,18 @@ async function tick() {
     muted = mLeased !== undefined ? mLeased : !!d.muted;
     if (!volDragging) {
       // A sound system's own level over ARC (Show the sound system's volume): shown in
-      // place of the TV's count, which setting a level would move instead, so it is stepped.
+      // place of the TV's count, which setting a level would move instead, so it is stepped
+      // unless the server can set the sound system's own.
       // It is null until the sound system reports one: no level is shown then.
       const followed = d.sound_system_volume !== undefined;
       const system = typeof d.sound_system_volume === 'number' ? d.sound_system_volume : null;
       volumeUnknown = followed && system === null;
-      const vLeased = followed ? undefined : getLease('volume', d.volume);
-      const v = followed ? system || 0 : vLeased !== undefined ? vLeased : (typeof d.volume === 'number' ? d.volume : 0);
+      const vLeased = followed && !d.sound_system_direct ? undefined : getLease('volume', followed ? system : d.volume);
+      const v = vLeased !== undefined ? vLeased : followed ? system || 0 : (typeof d.volume === 'number' ? d.volume : 0);
       // The server says how the volume can be changed: set, stepped (a
       // receiver on HDMI ARC/eARC takes only up and down), or not at all.
-      const ctl = followed && d.volume_control === 'level' ? 'steps' : d.volume_control || (d.volume === null ? 'none' : 'level');
+      volumeDirect = followed && d.sound_system_direct === true;
+      const ctl = volumeDirect ? 'level' : followed && d.volume_control === 'level' ? 'steps' : d.volume_control || (d.volume === null ? 'none' : 'level');
       const level = ctl === 'level';
       const settling = Date.now() < volSettleUntil;
       /* On HDMI ARC the slider sets the TV's own level, which a receiver that
