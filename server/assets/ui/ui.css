@@ -3316,6 +3316,7 @@ button.log-row:focus-visible{outline-offset:-2px}
 .bt-card[data-state=failed] .bt-art{--link:var(--red)}
 .bt-card:is([data-state=link],[data-state=done]) .bt-art{--link:var(--green)}
 .bt-card:is([data-state=done],[data-state=failed]) .bt-art span{border-color:var(--link)}
+.bt-card:is([data-state=done],[data-state=failed]) .bt-art i{height:2px}
 .bt-card[data-state=done] .bt-art i{background:var(--link)}
 .bt-card[data-state=done] .bt-led{stroke:var(--green);stroke-width:2;opacity:1}
 .bt-say{text-align:center}
