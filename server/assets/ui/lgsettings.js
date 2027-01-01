@@ -51,7 +51,7 @@ function lgsControl(r) {
   if (r.type === 'choice') {
     return '<select class="pill-sel"' + id + '>' +
       r.choices.map(c => '<option value="' + esc(c.value) + '"' + (c.value === r.value ? ' selected' : '') +
-        (c.active === false ? ' disabled' : '') + '>' + esc(c.label) + '</option>').join('') +
+        (c.active === false ? ' disabled' : '') + '>' + esc(r.id === 'soundOutput' ? soundOutputLabel(c.value, c.label) : c.label) + '</option>').join('') +
       '</select>';
   }
   if (r.type === 'number') {

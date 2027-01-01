@@ -13550,8 +13550,8 @@
     "from": "Optical"
   },
   "sound.tvSpeaker": {
-    "text": "Zvučnik TV-a",
-    "from": "TV Speaker"
+    "text": "Zvučnici TV-a",
+    "from": "TV speakers"
   },
   "srv.adblock.custom.badMode": {
     "text": "režim mora biti add ili replace",

@@ -840,6 +840,8 @@ npm install --no-save playwright && npx playwright install chromium
 node scripts/check-dashboards.js
 ```
 
+The Inputs check verifies that the bar settings follow remote assignments and that switching back restores the previous choice.
+
 The Home Assistant row check verifies a rounded focus ring without a square outline, compares name and reading positions across devices and checks that a second line clears the level indicator in standard and Alternative View.
 
 The App Cards checks cover dark transparent icons, app colours behind logos, custom artwork on black, hidden labels and visible focus inside More apps.

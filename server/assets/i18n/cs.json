@@ -3205,7 +3205,7 @@
  "sound.more": {"from": "More…", "text": "Další…"},
  "sound.more.label": {"from": "More outputs", "text": "Další zvukové výstupy"},
  "sound.optical": {"from": "Optical", "text": "Optický výstup"},
- "sound.tvSpeaker": {"from": "TV Speaker", "text": "Reproduktory TV"},
+ "sound.tvSpeaker": {"from": "TV speakers", "text": "Reproduktory TV"},
  "srv.adblock.custom.badMode": {"from": "mode must be add or replace", "text": "režim musí být add nebo replace"},
  "srv.adblock.custom.empty": {"from": "No host names found in the file. A hosts file has lines such as 0.0.0.0 ads.example.com, and a plain list has one name on each line.", "text": "V souboru nebyly nalezeny názvy hostitelů. Soubor hosts obsahuje řádky jako 0.0.0.0 ads.example.com. V prostém seznamu je na každém řádku jeden název hostitele."},
  "srv.adblock.custom.none": {"from": "no hosts list has been uploaded", "text": "nebyl nahrán žádný seznam hostitelů"},

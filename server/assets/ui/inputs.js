@@ -96,6 +96,10 @@ function renderInputs() {
   q('inputs-none').hidden = shown.some(Boolean);
 }
 
+function inputBarInUse(rk) {
+  return rk?.keys?.some(k => (k.action === 'open' && k.id === INPUT_BAR) || k.hold?.id === INPUT_BAR);
+}
+
 /*
  * Glasshouse Home's Inputs row, which the input bar follows, here so it can be
  * arranged with Glasshouse Home switched off. Each change is saved to that
@@ -107,7 +111,7 @@ function renderInputList() {
   const byId = inputTiles(cat);
   const order = cat ? ((cat.order && cat.order.dev) || (cat.devices || []).map(d => d.id)).filter(id => byId[id]) : [];
   const rk = appsData && appsData.remoteKeys;
-  const barUsed = !!(rk && rk.keys && rk.keys.some(k => k.action === 'open' && k.id === INPUT_BAR));
+  const barUsed = inputBarInUse(rk);
   const homeUsed = !!(cat && cat.enabled) || !!(typeof homeLauncherActive !== 'undefined' && homeLauncherActive);
   const show = order.length > 0 && (barUsed || homeUsed);
   grp.hidden = !show;
@@ -323,6 +327,7 @@ function renderInputBar() {
   note.hidden = lg || ours;
   note.textContent = lg || ours ? ''
     : t('inputs.bar.isOther', 'Set to something else on the Remote tab: {opens}.', { opens: input.opens || t('apps.remoteKeys.doesNothing', 'Does nothing') });
+  q('inputs-bar-opts').hidden = !inputBarInUse(rk);
   const onOk = layout.inputBarSwitchOnOk === true;
   const previous = layout.inputBarPrevious === true;
   q('inputs-bar-opts').innerHTML = `<div class="prot-row">

@@ -1,5 +1,10 @@
 // Formatting and escaping helpers, and the toggle pill.
 
+// Keep webOS output IDs and the names of combined outputs intact.
+function soundOutputLabel(id, name) {
+  return /^(internal|tv_speaker)$/i.test(id || name) ? t('sound.tvSpeaker', 'TV speakers') : name;
+}
+
 const api = p => p + (token ? (p.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(token) : '');
 const mb = k => (k / 1024).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const esc = s => String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));

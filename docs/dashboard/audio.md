@@ -6,7 +6,7 @@ Change how the TV sounds, and see what your soundbar or receiver is getting.
 
 ![Simulated Dolby Digital Plus input with Dolby Atmos, six channels and an eARC connection](../screenshots/audio-path.png)
 
-The diagram shows what the TV can report. On some older TVs, including the 55EG910V on webOS 2, you’ll see just the selected sound output.
+The diagram shows what the TV can report. **TV speakers** means the built-in speakers, as on the Control tab. On some older TVs, including the 55EG910V on webOS 2, you’ll see just the selected sound output.
 
 A pulse follows incoming audio to the TV. It continues towards a soundbar or receiver when the TV reports an active ARC or eARC link and an outgoing format. Check the receiver’s display to confirm what arrived. The waveform is an illustration.
 

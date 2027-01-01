@@ -562,7 +562,7 @@ async function tick() {
       }
 
       q('ds-cur').textContent = picModeName(pic);
-      if (q('snd-cur')) q('snd-cur').textContent = d.audio_output || '';
+      if (q('snd-cur')) q('snd-cur').textContent = soundOutputLabel(d.sound?.output_raw, d.audio_output || '');
     }
 
     renderRemoteBattery(d.remote);
@@ -938,7 +938,7 @@ async function tick() {
       const soRaw = { external_optical: 'optical', internal: 'tv_speaker' }[d.sound.output_raw] || d.sound.output_raw || '';
       const soLeased = getLease('soundOutput', soRaw);
       const curSo = soLeased !== undefined ? soLeased : soRaw;
-      if (q('soundout-lbl') && !soLeased) q('soundout-lbl').textContent = (d.sound.output || d.sound.output_raw || '').toUpperCase();
+      if (q('soundout-lbl') && !soLeased) q('soundout-lbl').textContent = soundOutputLabel(soRaw, d.sound.output || d.sound.output_raw || '').toUpperCase();
       // Bluetooth only with an audio device connected: without one the TV
       // opens its own pairing prompt and falls back to the speakers.
       const noBt = d.sound.bt_audio === false;

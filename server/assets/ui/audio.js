@@ -107,7 +107,7 @@ function renderAudioOutputPreference(st) {
       <div class="prot-status"><select class="pill-sel" aria-label="${esc(title)}"
         ${st.writable ? '' : 'disabled'} onchange="saveAudioOutputPreference(this)">
         ${options.map(o => `<option value="${esc(o.id)}"${o.id === current ? ' selected' : ''}${o.active === false ? ' disabled' : ''}
-          ${o.reason ? ' title="' + esc(o.reason) + '"' : ''}>${esc(o.title)}</option>`).join('')}
+          ${o.reason ? ' title="' + esc(o.reason) + '"' : ''}>${esc(soundOutputLabel(o.id, o.title))}</option>`).join('')}
       </select></div></div>
     <div class="prot-row">
       <div class="prot-main"><div class="prot-title">${esc(label)}</div>
@@ -432,13 +432,14 @@ function renderAudio() {
    * not a fault, and is said so.
    */
   const soundKey = st.settings && st.settings.soundOutput;
+  const outputName = soundOutputLabel(soundKey, st.outputName);
   const notArc = !!soundKey && !/arc/.test(soundKey);
   const linkText = notArc && receiver.link !== 'eARC' && receiver.link !== 'ARC' ? t('audio.linkNotInUse', 'Not in use') :
     receiver.link === 'inactive' ? t('audio.linkInactive', 'No active ARC link') :
     receiver.link === 'unknown' ? receiver.detected ? t('audio.deviceDetected', 'HDMI audio device detected')
       : t('audio.linkNotReported', 'Not reported by this TV') : receiver.link;
   const linkDetail = notArc && receiver.link !== 'eARC' && receiver.link !== 'ARC'
-    ? t('audio.soundGoesTo', 'Sound goes to {output}', { output: st.outputName || soundKey }) : '';
+    ? t('audio.soundGoesTo', 'Sound goes to {output}', { output: outputName || soundKey }) : '';
   const item = (kind, label, value, detail, extra, connector) =>
     `<li class="audio-step ${connector || ''}">${audioWireframe(kind)}
       <div class="audio-copy"><div class="audio-label">${esc(label)}</div>
@@ -457,7 +458,7 @@ function renderAudio() {
   const linked = receiver.link === 'ARC' || receiver.link === 'eARC';
   const outputIcon = soundKey === 'headphone' ? 'headphones' : soundKey === 'tv_speaker' ? 'speaker'
     : /bluetooth|(^|_)bt(_|$)/.test(soundKey || '') ? 'bluetooth' : 'tv';
-  const output = item(outputIcon, t('audio.outputNow', 'Sound output'), st.outputName || t('audio.unknown', 'Unknown'),
+  const output = item(outputIcon, t('audio.outputNow', 'Sound output'), outputName || t('audio.unknown', 'Unknown'),
     outDetailText, '', pathUnknown ? 'audio-compact' : playing ? 'audio-flow' : 'audio-idle');
   // HDMI metadata can survive a pause. Keep it outside the live route, as
   // well as any receiver that is not the selected sound output.
