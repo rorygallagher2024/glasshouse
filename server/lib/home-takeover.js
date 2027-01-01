@@ -110,12 +110,13 @@ function luna(uri, payload, cb) {
 
 // The TV draws a tuner channel's subtitles in a window of its own, which joins
 // these layers of the app the channel plays in. In an app without them it opens
-// as an app itself and closes the player (#3145). Behind the page, as in LG's
-// Live TV: seen through the picture, with the player's own controls on top.
+// as an app itself and closes the player (#3145). In front of the page, as
+// a picture hides what is behind it, so lib/layerfocus keeps the remote with the
+// page. Two layers at one depth stop the TV's web engine.
 // The same in home-app and iptv-app's appinfo.json.
 function subtitleLayers(id) {
   return { name: id, owner: true, ownerInfo: { allowAnonymous: false,
-    layers: [{ name: 'ttxSubtitleLayer', z: -19 }, { name: 'subtitleLayer', z: -20 }] } };
+    layers: [{ name: 'ttxSubtitleLayer', z: 2 }, { name: 'subtitleLayer', z: 1 }] } };
 }
 
 /*

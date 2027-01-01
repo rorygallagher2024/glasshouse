@@ -21,8 +21,8 @@
     "ownerInfo": {
       "allowAnonymous": false,
       "layers": [
-        { "name": "ttxSubtitleLayer", "z": -19 },
-        { "name": "subtitleLayer", "z": -20 }
+        { "name": "ttxSubtitleLayer", "z": 2 },
+        { "name": "subtitleLayer", "z": 1 }
       ]
     }
   }

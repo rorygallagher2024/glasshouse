@@ -776,7 +776,7 @@ function handleIptvRoute(req, res, u, pathname) {
       if (pathname === '/api/iptv/tune/subs') {
         // Which of them the TV draws, id null for none.
         if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
-        return tunerSubtitles.show(String(body && body.media || ''), body ? body.id : null, reply);
+        return tunerSubtitles.show(String(body && body.media || ''), body ? body.id : null, String(body && body.app || ''), reply);
       }
       if (pathname === '/api/iptv/watched') {
         if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));

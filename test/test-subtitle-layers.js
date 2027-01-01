@@ -28,8 +28,8 @@ fs.rmdirSync(stageDir);
   // The TV looks for a group named after the app the channel plays in.
   assert.strictEqual(group.name, app.id);
   assert.strictEqual(group.owner, true);
-  // Behind the page, for the player's controls to stay on top.
-  assert.deepEqual(group.ownerInfo.layers, [{ name: 'ttxSubtitleLayer', z: -19 }, { name: 'subtitleLayer', z: -20 }]);
+  // In front of the page, and never at one depth, which stops the TV's web engine.
+  assert.deepEqual(group.ownerInfo.layers, [{ name: 'ttxSubtitleLayer', z: 2 }, { name: 'subtitleLayer', z: 1 }]);
 });
 assert.strictEqual(staged.id, 'com.webos.app.home');
 console.log('  \u2713 in Glasshouse Home, under both its ids, and the IPTV app');
