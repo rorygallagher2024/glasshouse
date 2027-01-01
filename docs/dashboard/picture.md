@@ -19,7 +19,7 @@ The TV keeps separate settings for each input, picture mode and kind of picture 
 
 Save profiles such as Day and Night. Compare the saved panel brightness, contrast, colour depth and sharpness before switching. Each profile shows the values available for that TV.
 
-![The day's schedule, with Day until 15:33, then Evening and Night, above the three profiles](../screenshots/picture-profiles.png)
+![The day's schedule, with Day until 15:33, then Evening and Night, above the saved profiles](../screenshots/picture-profiles.png)
 
 1. Set the picture as you like it.
 2. Press **Save current settings** and name it.
