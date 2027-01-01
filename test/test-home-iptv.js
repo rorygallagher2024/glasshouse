@@ -725,9 +725,9 @@ setTimeout(function () {
       // The sound inside the video listed beside the playlist's own entry for it, as webOS 11 does.
       function shown() { return p.tracks().audio.map(function (x) { return x.lang + (x.on ? ' on' : ''); }); }
       reply = { sounds: [] };
-      // webOS 11's browser can say that hin and hi are one language; the older Node versions these tests run on cannot.
+      // webOS 11's browser says that hin and hi are one language. Node 0.10 to 8 do not, so the answer is set here.
       if (typeof Intl === 'undefined') global.Intl = {};
-      if (!Intl.getCanonicalLocales) Intl.getCanonicalLocales = function (c) { return [c === 'hin' ? 'hi' : c]; };
+      Intl.getCanonicalLocales = function (c) { return [c === 'hin' ? 'hi' : c]; };
       visit('twice', ['hin', 'hi', 'ben', 'eng']);
       assert.deepEqual(shown(), ['hin on', 'ben', 'eng']);
       assert.strictEqual(p.selectAudio(2), true);
