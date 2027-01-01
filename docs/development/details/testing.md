@@ -334,8 +334,9 @@ from an address the TV no longer has, is made again, that where no first
 event comes that is logged once and the subscription ended, as in standby, until
 the TV wakes, and that its port follows the dashboard's, or is the system's choice
 where that is taken.
-`test-homerelay.js` checks that the relay takes the volume keys without Home, and
-that one from before it could is not run for them.
+`test-homerelay.js` checks that volume starts and restarts wait for a timer,
+a pending start can be cancelled, and repeated requests start only one relay.
+The relay takes volume without Home and older binaries give the keys back.
 `test-cecvolume.js` also checks that the level, mute and step the CEC log held before
 the start are known with nothing handed on for them, and that the TV's Mute key
 turns the mute over once a press, corrected by the next report.
