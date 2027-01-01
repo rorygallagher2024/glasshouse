@@ -1222,6 +1222,9 @@ async function visitAppearance(browser, base, problems) {
     if (await moves.textContent() !== 'Off') fail('the animations read ' + await moves.textContent() + ' by default');
     await moves.click(); await page.locator('#appearance-animate.good').waitFor(); await ready();
     if (JSON.stringify(saved[saved.length - 1]) !== '{"animateOverlays":true}') fail('animations saved ' + JSON.stringify(saved[saved.length - 1]));
+    // A heading shows only over rows this TV has.
+    const heads = () => page.locator('#appearancepane .ap-group>.pv-g:visible').evaluateAll(els => els.map(e => e.dataset.t.split('.').pop()).join());
+    if (await heads() !== 'screen') fail('with no row for them, the headings read ' + await heads());
     const notices = page.locator('#appearance-notices');
     if (await notices.isVisible()) fail('LG\'s notices are offered where they cannot be changed');
     layout.styleNotices = false;
@@ -1258,6 +1261,9 @@ async function visitAppearance(browser, base, problems) {
     await page.locator('#appearance-volume-style').selectOption('dial');
     await page.waitForFunction(() => document.querySelectorAll('#appearance-volume .prot-row').length === 2);
     if (JSON.stringify(styles) !== '[{"volumeStyle":"dial"}]') fail('the volume\'s look sent ' + JSON.stringify(styles));
+    if (!/volume display/i.test(await page.locator('#appearance-volume .prot-row').nth(1).innerText())) fail('Dimmer in HDR does not say what it dims');
+    await page.evaluate(() => { q('row-switchoff').hidden = false; });
+    if (await heads() !== 'screen,volume,notices,power') fail('with every row, the headings read ' + await heads());
     if (await page.locator('#audio-volume select').count()) fail('the volume\'s look is on the Audio tab too');
     if (await page.locator('#appearancepane #row-switchoff, #appearancepane #row-lglogo').count() !== 2) fail('the switch-off picture is not on the tab');
     if (await page.locator('footer #theme-toggle, footer #glow-toggle, #appearance-glow, #srv-glow').count()) fail('theme or glow is offered outside Preferences');

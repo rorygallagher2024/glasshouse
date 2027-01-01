@@ -1162,6 +1162,8 @@
 
 <section class="priv panel" id="appearancepane" role="tabpanel" hidden>
   <div class="lbl" data-t="tab.appearance">Appearance</div>
+  <div class="ap-group">
+  <div class="pv-g" data-t="appearance.group.screen">Glasshouse on screen</div>
   <div class="pv-sub" data-t="appearance.desc">How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture.</div>
   <div class="ap-preview" id="appearance-preview" aria-hidden="true">
     <figure>
@@ -1201,11 +1203,27 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="appearance-animate" disabled aria-labelledby="appearance-animate-title appearance-animate" onclick="toggleAppearanceAnimate()">&mdash;</button></div>
     </div>
-    <div id="appearance-volume" style="display:contents" data-reload="loadAudioVolume"></div>
+    <div class="prot-row">
+      <div class="prot-main">
+        <div class="prot-title" id="appearance-pointer-title" data-t="home.showPointer">Magic Remote pointer</div>
+        <div class="prot-desc" data-t="home.showPointerDesc">With the pointer off, use the arrows or wheel to move and OK to open the highlighted tile.</div>
+        <div class="prot-desc" data-t="appearance.pointerWhere">For Glasshouse Home and TV &amp; Radio. The bars always show it.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="appearance-pointer" disabled aria-labelledby="appearance-pointer-title appearance-pointer" onclick="toggleAppearancePointer()">&mdash;</button></div>
+    </div>
+  </div>
+  </div>
+  <div class="ap-group">
+  <div class="pv-g" data-t="ctl.volume">Volume</div>
+  <div class="prot-table" id="appearance-volume" data-reload="loadAudioVolume"></div>
+  </div>
+  <div class="ap-group">
+  <div class="pv-g" data-t="appearance.group.notices">Notifications</div>
+  <div class="prot-table">
     <div class="prot-row" id="appearance-notices-row" hidden>
       <div class="prot-main">
-        <div class="prot-title" id="appearance-notices-title" data-t="appearance.notices">LG’s notifications in this look</div>
-        <div class="prot-desc" data-t="appearance.noticesDesc">LG’s own messages, such as HDR and Dolby Vision, use the colour above.</div>
+        <div class="prot-title" id="appearance-notices-title" data-t="appearance.notices">LG’s notifications in Glasshouse’s look</div>
+        <div class="prot-desc" data-t="appearance.noticesDesc">LG’s own messages, such as HDR and Dolby Vision, take the colour and transparency chosen for Glasshouse.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="appearance-notices" disabled aria-labelledby="appearance-notices-title appearance-notices" onclick="toggleAppearanceNotices()">&mdash;</button></div>
     </div>
@@ -1216,14 +1234,11 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="appearance-sound" disabled aria-labelledby="appearance-sound-title appearance-sound" onclick="toggleNoticeSound()">&mdash;</button></div>
     </div>
-    <div class="prot-row">
-      <div class="prot-main">
-        <div class="prot-title" id="appearance-pointer-title" data-t="home.showPointer">Magic Remote pointer</div>
-        <div class="prot-desc" data-t="home.showPointerDesc">With the pointer off, use the arrows or wheel to move and OK to open the highlighted tile.</div>
-        <div class="prot-desc" data-t="appearance.pointerWhere">For Glasshouse Home and TV &amp; Radio. The bars always show it.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="appearance-pointer" disabled aria-labelledby="appearance-pointer-title appearance-pointer" onclick="toggleAppearancePointer()">&mdash;</button></div>
-    </div>
+  </div>
+  </div>
+  <div class="ap-group">
+  <div class="pv-g" data-t="appearance.group.power">Switching on and off</div>
+  <div class="prot-table">
     <div class="prot-row" id="row-lglogo" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="adv.lgLogo">LG logo</div>
@@ -1242,6 +1257,7 @@
         <option value="crt" data-t="adv.switchOff.crt">Old tube TV</option>
       </select></div>
     </div>
+  </div>
   </div>
 </section>
 

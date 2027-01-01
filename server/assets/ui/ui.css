@@ -3868,6 +3868,9 @@ span.pic-tick{cursor:default}
 .hm-bar-tile.now::after{content:'';position:absolute;left:50%;bottom:-4.5px;width:3.5px;height:3.5px;margin-left:-1.75px;border-radius:50%;background:#30de61}
 
 /* The Appearance tab's two pictures, in the bars' own colours (homebar-app, settingsbar.html). */
+/* A heading goes with its rows, where the TV has none of them. */
+.ap-group:not(:has(.prot-row:not([hidden]))){display:none}
+.ap-group+.ap-group{margin-top:clamp(30px,4vw,42px)}
 .ap-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:760px;margin:18px 0 24px;--ap-tile:#303236;
   --ap-bar:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));--ap-panel:var(--ap-bar)}
 .ap-preview.blue-grey{--ap-tile:#303944;--ap-bar:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97))}

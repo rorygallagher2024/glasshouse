@@ -1297,8 +1297,8 @@ function barLookRows(d) {
       t('home.showPointerDesc', 'With the pointer off, use the arrows or wheel to move and OK to open the highlighted tile.') +
         ' ' + t('appearance.pointerWhere', 'For Glasshouse Home and TV & Radio. The bars always show it.'), 'homeShow', d.layout.showPointer !== false)
   ];
-  if (typeof d.layout.styleNotices === 'boolean') list.splice(2, 0, homeSwitchRow(d, 'styleNotices', t('appearance.notices', 'LG’s notifications in this look'),
-      t('appearance.noticesDesc', 'LG’s own messages, such as HDR and Dolby Vision, use the colour above.'), 'homeShow', d.layout.styleNotices === true));
+  if (typeof d.layout.styleNotices === 'boolean') list.splice(2, 0, homeSwitchRow(d, 'styleNotices', t('appearance.notices', 'LG’s notifications in Glasshouse’s look'),
+      t('appearance.noticesDesc', 'LG’s own messages, such as HDR and Dolby Vision, take the colour and transparency chosen for Glasshouse.'), 'homeShow', d.layout.styleNotices === true));
   // Not offered on a TV where they are not smooth (compat.animates).
   if (typeof d.layout.animateOverlays === 'boolean') list.splice(2, 0, homeSwitchRow(d, 'animateOverlays', t('home.group.motion', 'Animations'),
       t('appearance.animateDesc', 'The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once.'), 'homeShow', d.layout.animateOverlays === true));

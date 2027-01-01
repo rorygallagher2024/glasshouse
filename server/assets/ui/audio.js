@@ -174,7 +174,7 @@ function renderAudioVolume(d) {
       </select>`, 'appearance-volume-style');
     if (style !== 'lg') {
       const title = t('apps.remoteKeys.volumeHdrDim', 'Dimmer in HDR');
-      looks += row(title, t('apps.remoteKeys.volumeHdrDimDesc', 'Draws it darker while HDR video plays, when white is much brighter.'),
+      looks += row(title, t('apps.remoteKeys.volumeHdrDimDesc', 'Makes the volume display darker while HDR video plays, when white is much brighter.'),
         toggle(title, d.volumeHdrDim !== false, 'saveAudioVolume({ volumeHdrDim: this.dataset.on !== \'1\' }, this)'));
     }
   }
