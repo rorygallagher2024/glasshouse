@@ -989,6 +989,8 @@ confirmed live via `config/setConfigs`:
   `1038`, Disney+ `1042`, Alexa `1086`, microphone/AI `428`, Guide `362`, Input
   `241`, CH+ `402`, colors `398`–`401`, and Home `773`. Magic Remote cursor
   show/hide arrive as `1198`/`1199` with press only.
+- `libappLaunch.so` opens LG's guide on the release of Guide alone, where an
+  earlier filter took its press (C2, webOS 11.2.0).
 - Return values match `libpreProcess.so.1`'s `handleKeyBlockByApp`: `0` =
   `NotAccepted` (skip remaining filters, deliver to foreground app), `1` =
   `Accepted` (consume), `2` = `NextPolicy` (pass to next filter).
