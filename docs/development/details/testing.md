@@ -703,8 +703,8 @@ channel's or input's preview on webOS 4: muted by the TV once it plays, and
 heard again full screen or with Preview sound on.
 
 `test-tuner-subtitles.js` covers the TV's own subtitles for a channel in
-Glasshouse's player: its list, the one the TV's settings pick, one switched on and off, and ids
-it refuses.
+Glasshouse's player: its list, the one the TV's settings pick, one switched on and off, ids
+it refuses, and none from webOS 10.
 
 `test-hostname.js` checks that stats include the cached local name without
 waiting for a reverse lookup. It uses real timers because stats collection

@@ -33,7 +33,7 @@ Hold **OK** for everything in one place, which is handy on remotes without colou
 
 ### Sound and subtitles
 
-The sound track you pick is kept for that channel. Subtitles stay on, in the language you chose, for every channel that has them. Pause recordings also play teletext and DVB subtitles.
+The sound track you pick is kept for that channel. Subtitles stay on, in the language you chose, for every channel that has them. On webOS 10 and later, the TV's own channels have subtitles only in LG's Live TV: hold **OK** and choose **Open in LG's Live TV**. Pause recordings also play teletext and DVB subtitles.
 
 ## Radio
 
