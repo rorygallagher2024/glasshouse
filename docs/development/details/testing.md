@@ -81,7 +81,7 @@ The browser checks row fit, channel paging and timeline alignment at every guide
 
 `test-soundbar.js` uses a simulated LG speaker to check fragmented replies, pairing by model name and device identifier, a bar that rejects some views, Connect reading through the selected bar's open connection, stream cleanup after a dashboard disconnect, supported controls (filtering out non-selectable decoding modes `15` and `18`), level offsets, delayed write confirmations, live volume changes with and without a notification, and that a viewer joining is not sent the same state twice. `test-soundbar-ui.js` checks that volume and mute stay tied to the bar and a differing ARC volume from the TV appears separately. It checks that the LG heading shows the make before pairing and the speaker name and model separately from status messages afterwards. It also checks the Connect and Reconnect labels, address errors and Bose polling when the page becomes visible again. A successful poll of the saved soundbar leaves a failed new address marked.
 
-`test-soundbar-preload.js` checks that entering Audio reads only the selected soundbar, opening the section shares a pending read, and closing it stops polling or the LG event stream. It also checks reopening with recent and older Bose readings and leaving Audio.
+`test-soundbar-preload.js` checks that entering Audio leaves a collapsed section idle, opening it reads the selected soundbar, and closing it stops polling or the LG event stream. It also checks reopening with recent and older Bose readings and leaving Audio.
 
 `test-apphosts.js` checks old jail copies, launch resets, new jails and
 recreated `etc` directories, missed watches, atomic writes, symlink refusal,
