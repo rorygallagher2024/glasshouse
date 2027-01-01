@@ -53,6 +53,8 @@ Five bands from bass to treble. It works only in the **Standard** sound mode, on
 
 ### Show the sound system's volume
 
+On dedicated HDMI ARC output the dashboard keeps the number and slider when the TV synchronizes volume with the sound system. Otherwise it shows a dash until the receiver level is available. You can still use the volume buttons.
+
 With a soundbar or receiver on HDMI ARC or eARC, the TV's volume bar often shows the wrong number. This setting shows the real one.
 
 It works where your sound system tells the TV its level, or with a [Sonos](#sonos-soundbars) or [Bose](#bose-soundbars) soundbar you have connected here. On supported TVs, Glasshouse asks for the volume when the ARC reader starts. If the sound system doesn’t reply, press a volume button to get the first reading.
