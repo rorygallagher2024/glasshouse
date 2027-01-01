@@ -10,6 +10,7 @@ function watch(opts) {
   var delay = typeof opts.delay === 'number' ? opts.delay : 500;
   var timer = null;
   var active = false;
+  var awake = null;
   var current = '';
   var settled = '';
 
@@ -48,6 +49,21 @@ function watch(opts) {
     if (event.key !== 'state') return;
     active = /^(active|on)$/i.test(event.value);
     if (!active || event.snapshot) cancel();
+
+    // A fresh subscription establishes a baseline. Intermediate states such
+    // as Prepared and Processing are not evidence of a power transition.
+    if (event.snapshot) awake = null;
+    var state = String(event.value).toLowerCase().replace(/[\s_-]/g, '');
+    var before = awake;
+    if (active) awake = true;
+    else if (/^(activestandby|standby|preparesuspend|suspend|requestpoweroff|poweroff|off|alwaysready)$/.test(state)) awake = false;
+    else {
+      if (event.snapshot && /^(screenoff|screensaver)$/.test(state)) awake = true;
+      return;
+    }
+    if (before !== null && before !== awake && opts.config.allowControl) {
+      opts.addons.powerChanged(awake ? 'wake' : 'standby');
+    }
   });
   groups.application.onState(changed);
 }

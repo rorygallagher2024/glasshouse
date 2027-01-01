@@ -5697,6 +5697,8 @@
   "tv.update.slow": {"text": "Opnieuw opstarten duurt langer dan verwacht", "from": "Restart is taking longer than expected"},
   "tv.update.whatsNew.more.hint": {"text": "De releaseopmerkingen staan op GitHub bij de releases van Glasshouse.", "from": "Their notes are on GitHub, under Glasshouse’s releases."},
   "tv.viewOnly": {"text": "Alleen bekijken", "from": "View only"},
+ "addons.perm.powerChanges": {"from": "Run in the background when the TV wakes or enters standby", "text": "Op de achtergrond draaien wanneer de tv in stand-by gaat of daaruit komt"},
+ "addons.permConfirmBg": {"from": "{name} requests these permissions:\n\n{list}\n\nInstall this add-on?", "text": "{name} vraagt om de volgende machtigingen:\n\n{list}\n\nDe add-on installeren?"},
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Het volume van een receiver op het opgegeven adres uitlezen"},
  "addons.perm.receiverControl": {"from": "Send volume and mute commands to your receiver over the local network", "text": "Volume- en dempcommando’s via het lokale netwerk naar de receiver sturen"},
  "addons.permConfirmReceiver": {"from": "{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?", "text": "{name} vraagt toestemming voor:\n\n{list}\n\nOok als de add-on gesloten is, blijft de receiver toegankelijk. Add-on installeren?"},

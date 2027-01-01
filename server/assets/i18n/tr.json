@@ -5645,6 +5645,8 @@
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Radyo istasyonu dinlerken TV’nin ne göstereceği. OLED panelleri korumak için tam siyah üzerinde yavaşça kayar ve istasyon gönderiyorsa çalan parçayı gösterir; Siyah ekran görüntüyü karanlık tutar."},
  "home.tv.radioWaveform": {"text": "Kayan ses dalgası", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Tel kafes cam ev", "from": "Wireframe glasshouse"},
+ "addons.perm.powerChanges": {"from": "Run in the background when the TV wakes or enters standby", "text": "TV uyandığında veya bekleme moduna geçtiğinde arka planda çalıştırma"},
+ "addons.permConfirmBg": {"from": "{name} requests these permissions:\n\n{list}\n\nInstall this add-on?", "text": "{name} şu izinleri istiyor:\n\n{list}\n\nEklenti yüklensin mi?"},
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Girdiğiniz adresteki alıcının ses düzeyini oku"},
  "addons.perm.receiverControl": {"from": "Send volume and mute commands to your receiver over the local network", "text": "Yerel ağ üzerinden alıcıya ses düzeyi ve sessize alma komutları gönderme"},
  "addons.permConfirmReceiver": {"from": "{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?", "text": "{name} şu izinleri istiyor:\n\n{list}\n\nEklenti kapalıyken bile alıcıya erişim devam eder. Eklenti yüklensin mi?"},
