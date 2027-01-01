@@ -94,6 +94,15 @@ function renderUpdate(d) {
     });
     q('upd-asktv-row').hidden = !d.autoCheck;
   }
+  if (typeof d.autoInstall === 'boolean') {
+    updateToggle('upd-autoinst', {
+      cls: d.autoInstall ? 'good' : 'idle',
+      label: d.autoInstall ? t('common.on', 'On') : t('common.off', 'Off'),
+      on: d.autoInstall,
+      disabled: !d.writable
+    });
+    q('upd-autoinst-row').hidden = !d.autoCheck;
+  }
 
   // Answers from actions that predate the setting leave it as it was.
   if (typeof d.tvUpdatesBlocked === 'boolean') {
@@ -630,6 +639,13 @@ async function toggleAskOnTv() {
   const b = q('upd-asktv');
   b.disabled = true;
   const r = await sendCommand('updateAskOnTv', !b.dataset.on);
+  if (r && r.ok) renderUpdate(r); else loadUpdate();
+}
+
+async function toggleAutoInstall() {
+  const b = q('upd-autoinst');
+  b.disabled = true;
+  const r = await sendCommand('updateAutoInstall', !b.dataset.on);
   if (r && r.ok) renderUpdate(r); else loadUpdate();
 }
 

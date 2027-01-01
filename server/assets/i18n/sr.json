@@ -12501,6 +12501,14 @@
     "text": "Kada dnevna provera pronađe izdanje, na TV-u pita da li da ga instalira.",
     "from": "When the daily check finds a release, asks on the TV whether to install it."
   },
+  "server.autoInstall": {
+    "text": "Automatski instaliraj ažuriranja",
+    "from": "Install updates automatically"
+  },
+  "server.autoInstall.desc": {
+    "text": "Instalira izdanje tri dana nakon što izađe, dok je TV isključen ili odmah po uključivanju.",
+    "from": "Installs a release once it has been out for three days, while the TV is off or just after it is switched on."
+  },
   "server.available": {
     "text": "Objavljena je v{version}. Instaliranjem se zamenjuje server i ponovo se pokreće.",
     "from": "v{version} is out. Installing it replaces the server and restarts it."

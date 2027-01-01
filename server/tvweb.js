@@ -93,6 +93,7 @@ var inputBar = require('./lib/inputbar');
 var askQuestion = require('./lib/ask');
 var haCamera = require('./lib/hacamera');
 var updateAsk = require('./lib/updateask');
+var autoUpdate = require('./lib/autoupdate');
 var sideload = require('./lib/sideload');
 var inputBanner = require('./lib/inputbanner');
 var switchOff = require('./lib/switchoff');
@@ -1467,6 +1468,7 @@ controls.init({
   savedPictures: savedPictures,
   updater: updater,
   updateAsk: updateAsk,
+  autoUpdate: autoUpdate,
   inputBanner: inputBanner,
   inputApps: inputApps,
   devtools: devtools,
@@ -1766,9 +1768,12 @@ function pictureOnChanged(raw) {
     // Started in Active Standby: the picture coming on is a wake, not the server's start.
     firstPicture = false;
   }
+  // The TV itself off, not only its picture.
+  if (!mapped.systemOn) autoUpdate.onOff();
   if (on && !pictureOn && pictureOffSince) {
     pictureOffSince = false;
     updateAsk.onWake();
+    autoUpdate.onWake(firstPicture && os.uptime() < 600);
     boseNotice.onWake();
     // Its sign-in first, which the read needs. The server's own start has renewed it already.
     var bar = boseSetup.target();
@@ -1794,6 +1799,21 @@ updateAsk.init({
     });
   },
   screenOn: function () { return pictureOn; }
+});
+// Or installed without asking, where that is switched on, while nobody is using the TV.
+autoUpdate.init({
+  config: CONFIG,
+  updater: updater,
+  writeSettings: routes.writeSettings,
+  install: function (version, cb) {
+    updater.installUpdate({ version: version }, function (r) {
+      // A package's own installer restarts the server.
+      if (r && r.ok && r.updated && !r.restarting) restartSelf();
+      cb(r);
+    });
+  },
+  toast: function (text) { doControl('toast', say.forLocale(text, clockFormat.qtLocale()), function () {}); },
+  busy: function () { return installer.isWorking() || !!(iptv && (iptv.watching() || iptv.recordingWithin(30 * 60000))); }
 });
 shotAccess.init({
   stateDir: __dirname,

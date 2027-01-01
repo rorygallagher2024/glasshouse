@@ -2945,6 +2945,8 @@
  "server.about.legal": {"text": "Nezávislý projekt pod licencí MIT, který není spojen se společností LG Electronics ani jí schválen.", "from": "An independent project under the MIT License, not affiliated with or endorsed by LG Electronics."},
  "server.about.coffee": {"text": "Kupte mi kávu", "from": "Buy me a coffee"},
  "server.askOnTv.desc": {"text": "Když denní kontrola najde vydání, zeptá se v televizi, zda ho nainstalovat.", "from": "When the daily check finds a release, asks on the TV whether to install it."},
+ "server.autoInstall": {"from": "Install updates automatically", "text": "Instalovat aktualizace automaticky"},
+ "server.autoInstall.desc": {"from": "Installs a release once it has been out for three days, while the TV is off or just after it is switched on.", "text": "Nainstaluje vydání, když je venku tři dny, a to při vypnuté TV nebo hned po jejím zapnutí."},
  "server.available": {"from": "v{version} is out. Installing it replaces the server and restarts it.", "text": "Vyšla verze v{version}. Instalace nahradí server a restartuje ho."},
  "server.backup.acrLeftOff": {"from": "Live content recognition is left off: switching it on agrees to LG’s terms, so a backup never does.", "text": "Rozpoznávání obsahu naživo zůstává vypnuté: jeho zapnutí znamená souhlas s podmínkami LG, a proto ho záloha nikdy nezapíná."},
  "server.backup.appsManual": {"from": "Not in the Homebrew Channel catalog, to install by hand: {names}.", "text": "Nejsou v katalogu Homebrew Channel, nainstalujte je ručně: {names}."},

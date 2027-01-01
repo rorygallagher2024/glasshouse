@@ -4543,6 +4543,8 @@
  "server.about.legal": {"text": "Független projekt MIT-licenc alatt, amely nem áll kapcsolatban az LG Electronicsszal, és az nem támogatja.", "from": "An independent project under the MIT License, not affiliated with or endorsed by LG Electronics."},
  "server.about.coffee": {"text": "Hívj meg egy kávéra", "from": "Buy me a coffee"},
  "server.askOnTv.desc": {"text": "Ha a napi ellenőrzés új kiadást talál, a TV-n megkérdezi, telepítse-e.", "from": "When the daily check finds a release, asks on the TV whether to install it."},
+ "server.autoInstall": {"from": "Install updates automatically", "text": "Frissítések automatikus telepítése"},
+ "server.autoInstall.desc": {"from": "Installs a release once it has been out for three days, while the TV is off or just after it is switched on.", "text": "A kiadást a megjelenése után három nappal telepíti, amikor a TV ki van kapcsolva, vagy nem sokkal a bekapcsolása után."},
  "srv.updateAsk.title": {"from": "Glasshouse {version} is out", "text": "Megjelent a Glasshouse {version}"},
  "srv.updateAsk.install": {"from": "Update now", "text": "Frissítés most"},
  "srv.updateAsk.later": {"from": "Later", "text": "Később"},

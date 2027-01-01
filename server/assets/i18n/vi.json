@@ -4523,6 +4523,8 @@
  "server.about.legal": {"text": "Một dự án độc lập theo Giấy phép MIT, không liên kết với LG Electronics và không được hãng này bảo trợ.", "from": "An independent project under the MIT License, not affiliated with or endorsed by LG Electronics."},
  "server.about.coffee": {"text": "Mời tôi một ly cà phê", "from": "Buy me a coffee"},
  "server.askOnTv.desc": {"text": "Khi lần kiểm tra hằng ngày tìm thấy bản phát hành, hỏi trên TV xem có cài đặt không.", "from": "When the daily check finds a release, asks on the TV whether to install it."},
+ "server.autoInstall": {"from": "Install updates automatically", "text": "Tự động cài đặt bản cập nhật"},
+ "server.autoInstall.desc": {"from": "Installs a release once it has been out for three days, while the TV is off or just after it is switched on.", "text": "Cài một bản phát hành sau khi ra mắt ba ngày, khi TV đang tắt hoặc ngay sau khi bật."},
  "srv.updateAsk.title": {"from": "Glasshouse {version} is out", "text": "Đã có Glasshouse {version}"},
  "srv.updateAsk.install": {"from": "Update now", "text": "Cập nhật ngay"},
  "srv.updateAsk.later": {"from": "Later", "text": "Để sau"},

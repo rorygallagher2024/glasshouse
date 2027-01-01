@@ -4523,6 +4523,8 @@
  "server.about.legal": {"text": "Ett oberoende projekt under MIT-licensen, utan koppling till eller godkännande från LG Electronics.", "from": "An independent project under the MIT License, not affiliated with or endorsed by LG Electronics."},
  "server.about.coffee": {"text": "Bjud mig på en kaffe", "from": "Buy me a coffee"},
  "server.askOnTv.desc": {"text": "När den dagliga kontrollen hittar en version frågar tv:n om den ska installeras.", "from": "When the daily check finds a release, asks on the TV whether to install it."},
+ "server.autoInstall": {"from": "Install updates automatically", "text": "Installera uppdateringar automatiskt"},
+ "server.autoInstall.desc": {"from": "Installs a release once it has been out for three days, while the TV is off or just after it is switched on.", "text": "Installerar en version när den har varit ute i tre dagar, medan TV:n är av eller strax efter att den slagits på."},
  "srv.updateAsk.title": {"from": "Glasshouse {version} is out", "text": "Glasshouse {version} finns"},
  "srv.updateAsk.install": {"from": "Update now", "text": "Uppdatera nu"},
  "srv.updateAsk.later": {"from": "Later", "text": "Senare"},
