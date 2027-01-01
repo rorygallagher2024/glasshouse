@@ -761,6 +761,18 @@ console.log('  \u2713 Screen off among the energy saving steps keeps the step ch
   opened = JSON.parse(urgent[0].split(' ').slice(1).join(' '));
   assert.strictEqual(opened.id, 'com.tvweb.homebar');
   assert.strictEqual(opened.params.home, 'com.webos.app.home', 'the Home a further press opens');
+  // Where Glasshouse Home runs standalone, Home launches the key filter's target directly (#3172).
+  beside = '';
+  var homeTarget = 'com.tvweb.home';
+  controls.init({ remoteKeys: { homeApp: function () { return homeTarget; } } });
+  urgent.length = 0;
+  controls.doControl('rcu', 'home', function () {});
+  assert.deepEqual(urgent, ['com.webos.applicationManager/launch {"id":"com.tvweb.home"}'], 'standalone Glasshouse Home launches directly');
+  homeTarget = null;
+  urgent.length = 0;
+  controls.doControl('rcu', 'home', function () {});
+  assert.deepEqual(urgent, ['com.webos.applicationManager/launch {"id":"com.webos.app.home"}'], 'falls back to LG\'s Home');
+  controls.init({ remoteKeys: null });
   console.debug = debugBefore;
   console.log('  ✓ with Glasshouse Bar chosen, Home opens the Bar rather than LG\'s Home');
 })();
