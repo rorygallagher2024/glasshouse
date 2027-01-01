@@ -109,4 +109,25 @@ step(function (done) {
   pending[1].cb(null, '', '');
 });
 
+step(function (done) {
+  // lib/chime's sounds are kept, and a reply stops one.
+  var own = path.join(dir, 'chime.mp3');
+  fs.writeFileSync(own, 'chime');
+  tvSpeaker.playFile(own, function (err) {
+    assert.strictEqual(err, '');
+    assert.ok(fs.existsSync(own), 'a file played is not deleted');
+    tvSpeaker.playFile(own, function (err2) {
+      assert.strictEqual(err2, '', 'stopped for a reply is not an error');
+      console.log('  \u2713 a file plays without being deleted, and gives way to a reply');
+    });
+    tvSpeaker.play(new Buffer('reply'));
+    assert.strictEqual(pending[1].killed, 'SIGTERM');
+    assert.ok(tvSpeaker.isPlaying(), 'the reply plays on');
+    fs.unlinkSync(own);
+    done();
+  });
+  assert.strictEqual(calls[0].args[5], own);
+  pending[0].cb(null, '', '');
+});
+
 next();

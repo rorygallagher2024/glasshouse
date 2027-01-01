@@ -897,8 +897,13 @@ Measured on 24 December 2026 on a 75QNED85TUA (webOS 11.2.0), sound out over HDM
 
 - PulseAudio (`--system`) has `ptts` as a `module-alsa-sink` of its own, beside `pcm_output`; the other `p*` sinks are null sinks. `/usr/bin/mpg123` (with a `pulse` output), `paplay`, `pactl` and GStreamer are installed.
 - An MP3 from Home Assistant's Piper (MPEG 2 layer III, 22.05 kHz mono) played with `mpg123 -q -o pulse -a ptts` was heard over Home and over YouTube at the TV's volume, through the ARC soundbar. YouTube's sound, which does not go through PulseAudio, kept playing and was lowered a little under it, enough for the speech to be clear over a loud part.
+- An OLED65B8SLC (webOS 4.4.3) has the `ptts` sink and `paplay` but no `mpg123`, so Glasshouse plays no replies there (1 January 2027).
 - `com.webos.service.tts`, LG's own engine (Cerence Vocalizer, en-US among its languages), has `speak`, `stop`, `pause` and `getAvailableLanguages`; with Audio Guidance off, `getStatus` answered 8001 "Service is not ready".
 - The TV is a Cast receiver (8008, 8009) and an AirPlay target (7000).
+
+A webOS 6.5.3 TV has the same `ptts` sink and `mpg123` (1.25.10). A 1.4 s MP3
+played there with the command above was heard over iPlayer, sound out over
+`external_arc`, and iPlayer stayed in front.
 
 ## Voice control services and dynamic helpers (C2, webOS 9.2.2)
 
@@ -987,6 +992,13 @@ confirmed live via `config/setConfigs`:
 - Return values match `libpreProcess.so.1`'s `handleKeyBlockByApp`: `0` =
   `NotAccepted` (skip remaining filters, deliver to foreground app), `1` =
   `Accepted` (consume), `2` = `NextPolicy` (pass to next filter).
+- `KEY_YOUTUBE` has no entry in `/usr/share/X11/xkb/keycodes/lg`, but all three
+  56-byte key tables in `/usr/sbin/lginput2` (`0xbef0c`, `0xc2204`, `0xc54fc`)
+  map it to Linux evdev `1137` (alongside `KEY_VKVIDEO` `1125`, `KEY_PREMIER`
+  `1126`, `KEY_IPLAYER` `1130`, `KEY_ABEMA` `1132`, and `KEY_HAYSTACK` `1133`).
+- `com.webos.app.tvhotkey` carries `freesync-info` inside native `lib/libapp.so`
+  rather than QML/JS, so `util.signalInfoSupported()` returns `false` on
+  webOS 11.
 
 ## MR18 STB Power and List (OLED65B8SLC, webOS 4.4.3)
 

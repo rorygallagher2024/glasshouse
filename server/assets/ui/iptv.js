@@ -889,7 +889,7 @@ async function homeTvLoad() {
   try {
     const rk = await homeGet('/api/remotekeys');
     const key = rk.supported && (rk.keys || []).find(k => k.key === 'guide');
-    homeGuideKey = key ? { key, offered: (rk.choices || []).some(c => c.id === 'action:homeGuide'), patch: !!key.homeGuide } : null;
+    homeGuideKey = key ? { key, offered: (rk.choices || []).some(c => c.id === 'action:homeGuide') } : null;
   } catch (e) { homeGuideKey = null; }
   // While a playlist is being read, the section follows it.
   clearTimeout(homeTvPoll);
@@ -1733,6 +1733,7 @@ function homeTvFormHtml() {
           </select></label>
         <div class="sub">${esc(t('home.tv.radioBrowserNote', 'Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre.'))}</div>`
       : field('home-tv-url', t('home.tv.url', 'Playlist link'), 'url', keep || 'http://example.host/get.php?…') +
+        `<div class="sub">${esc(t('home.tv.urlNote', 'A link to a single stream (.m3u8) works too. It becomes one channel, with the name above.'))}</div>` +
         `<label class="home-tv-field"><span>${esc(t('home.tv.readEvery', 'Read the playlist again'))}</span>
           <select id="home-tv-readhours" class="pill-sel">${[0, 12, 6, 3, 1].map(n =>
             `<option value="${n}"${(p && p.readHours || 0) === n ? ' selected' : ''}>${esc(!n ? t('home.tv.everyNight', 'Every night')
@@ -1915,8 +1916,7 @@ function homeGuideKeyHtml() {
     <div class="prot-main"><div class="prot-title"><label for="home-guide-key">${esc(t('home.tv.guideKey', 'The remote’s Guide button'))}</label></div>
       <div class="prot-desc">${esc(now === 'other'
         ? t('home.tv.guideKeyOther', 'Set on the Remote tab to open {name}.', { name: g.key.opens || t('apps.remoteKeys.doesNothing', 'Does nothing') })
-        : t('home.tv.guideKeyDesc', 'LG’s guide lists the TV’s own channels. Glasshouse’s lists those and the channels you add here. Info on Home’s IPTV row opens it either way.'))}</div>
-      ${g.patch ? `<div class="prot-desc">${esc(t('apps.remoteKeys.guideNative', 'On this TV the Guide key needs a change to LG’s key handler. Setting it restarts the TV’s screen once, and again each time the TV starts.'))}</div>` : ''}</div>
+        : t('home.tv.guideKeyDesc', 'LG’s guide lists the TV’s own channels. Glasshouse’s lists those and the channels you add here. Info on Home’s IPTV row opens it either way.'))}</div></div>
     <div class="prot-status"><select id="home-guide-key" class="pill-sel" ${iptvWritable() ? '' : 'disabled'} onchange="homeSetGuideKey(this.value)">
       ${opt('lg', t('home.tv.guideKeyLg', 'LG’s TV guide'))}${opt('home', t('home.tv.guideKeyHome', 'Glasshouse IPTV guide'))}${now === 'other' ? opt('other', g.key.opens || t('home.tv.guideKeyOtherShort', 'Something else')) : ''}
     </select></div></div>`;

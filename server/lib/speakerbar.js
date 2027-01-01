@@ -51,6 +51,9 @@ var running = false;
 // each time up to RETURN_MAX_MS, while the TV is on. Past lib/networkvolume's own wait.
 var RETURN_MS = 11000;
 var RETURN_MAX_MS = 60000;
+// A receiver an add-on reads may only be starting with the TV, so it is asked again sooner.
+var RECEIVER_RETURN_MS = 3000;
+var receiverChecking = false;
 var returnTimer = null;
 var ADDRESS_MS = 2000;
 /** @type {(function(): (string | null)) | null} */
@@ -80,9 +83,38 @@ function cecSource() {
   return device && device.available() ? device : null;
 }
 
+// A receiver an add-on reads goes ahead of CEC, but not of a paired soundbar.
+function receiverFirst() {
+  return !!receiver && receiver.available() && !(networkVolumeLib && networkVolumeLib.target());
+}
+
+// Whether CEC stands in for a receiver that stopped answering.
+function receiverAway() {
+  return running && arc && !!source && source !== receiver && receiverFirst();
+}
+
+function tryReturnToReceiver() {
+  if (receiverChecking || !powered || !receiverAway()) return;
+  receiverChecking = true;
+  receiver.check(function (ok) {
+    receiverChecking = false;
+    if (!ok || !powered || !receiverAway()) return;
+    backToReceiver();
+  });
+}
+
+function backToReceiver() {
+  receiver.resume();
+  stopSource();
+  clearLevel();
+  startSource();
+}
+
 // A network soundbar while it answers, as only it can be set directly. One that does not is waited for where nothing else gives a level.
 function pickSource() {
   if (networkReady()) return networkVolumeLib;
+  // The owner switched it on, and a TV can offer a CEC monitor that never gives a level (a CX, webOS 5.6.2).
+  if (receiverFirst() && receiver.ready()) return receiver;
   var cec = cecSource();
   if (cec) return cec;
   // With no source available, the log reader waits for the file.
@@ -175,11 +207,12 @@ function startSource(fromLevel) {
 }
 
 function watchNetworkKeys() {
-  if (!networkVolumeLib) return;
-  var away = running && arc && source && source !== networkVolumeLib && networkVolumeLib.target();
-  networkVolumeLib.watchKeys(away ? tryReturnToNetwork : null);
+  var away = running && arc && source && source !== networkVolumeLib && networkVolumeLib && networkVolumeLib.target();
+  if (networkVolumeLib) networkVolumeLib.watchKeys(away ? tryReturnToNetwork : null);
   clearTimeout(returnTimer);
-  if (away && powered) returnLater(RETURN_MS);
+  if (!powered) return;
+  if (away) returnLater(RETURN_MS);
+  else if (receiverAway()) returnLater(RECEIVER_RETURN_MS);
 }
 
 function returnLater(ms) {
@@ -187,6 +220,7 @@ function returnLater(ms) {
   returnTimer = setTimeout(function () {
     returnLater(Math.min(ms * 2, RETURN_MAX_MS));
     tryReturnToNetwork();
+    tryReturnToReceiver();
   }, ms);
   if (returnTimer.unref) returnTimer.unref();
 }
@@ -221,6 +255,11 @@ function onReport(r) {
       return;
     }
     clearLevel();
+    if (source === receiver && r.gone && cecSource()) {
+      receiver.giveUp();
+      stopSource();
+      startSource();
+    }
     return lostFn();
   }
   if (source === networkVolumeLib && pickSource() !== source) {
@@ -260,6 +299,8 @@ function powerChanged(raw) {
   if (powered === on) return;
   powered = on;
   watchNetworkKeys();
+  // Asked first again at each wake.
+  if (on && receiverAway()) return backToReceiver();
   if (!running || !arc || !source || (source !== device && source !== receiver)) return;
   if (on) return followSource();
   source.stop();

@@ -68,7 +68,7 @@ In **Settings**, choose a topic to see just those controls. **Channels** groups 
 
 * **On Glasshouse Home**, your chosen channels have a row of their own, with the guide at its end.
 * **With any other launcher**, add the **Glasshouse IPTV app** in **Settings**. It gets a tile like any other app, and closes itself when you leave it.
-* **From the remote**, set **The remote's Guide button** to **Glasshouse IPTV guide**. It then opens from any app or input. On webOS 11 this works only on [some firmware](../../features-by-version.md#why-some-versions-are-not-offered).
+* **From the remote**, set **The remote's Guide button** to **Glasshouse IPTV guide**. It then opens from any app or input.
 
 ### Opening options
 

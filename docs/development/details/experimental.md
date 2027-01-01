@@ -9,7 +9,7 @@ How this part of Glasshouse behaves, in full: limits, defaults, fallbacks and sp
 
 ## Overview
 
-Five features are experimental and off by default, turned on under **Server** → **Advanced** → **Experimental features**: each can leave a TV needing a restart when it goes wrong. Another, [60 frames a second behind the radio](#60-frames-a-second-behind-the-radio), is set in a file. [Faster communication with the TV](#faster-communication-with-the-tv-palmbus) is on by default on the webOS versions it has been tried on. Glasshouse Home, its launchers and the overlay bars are not among them: they are offered on every webOS version they can work on, with a warning where no one has reported them working yet; see [Features by webOS version](../../features-by-version.md).
+Four features are experimental and off by default, turned on under **Server** → **Advanced** → **Experimental features**: each can leave a TV needing a restart when it goes wrong. Another, [60 frames a second behind the radio](#60-frames-a-second-behind-the-radio), is set in a file. [Faster communication with the TV](#faster-communication-with-the-tv-palmbus) is on by default on the webOS versions it has been tried on. Glasshouse Home, its launchers and the overlay bars are not among them: they are offered on every webOS version they can work on, with a warning where no one has reported them working yet; see [Features by webOS version](../../features-by-version.md).
 
 ## Hiding home screen system apps
 
@@ -29,13 +29,11 @@ The Flutter home app keeps its layout on the TV's read-only system and looks now
 
 ## Full remote keys on webOS 11
 
-Off by default (`allowNativeKeyFilter: false` in `config.json`), offered when `libglasshouse-keys.so` is installed on a webOS 11 TV that uses native key filters (and neither the webOS 2 relay nor JavaScript filters are in use). It is not carried in backups.
+On by default (`allowNativeKeyFilter: true` in `config.json`), and shown only on a TV with native key filters where `libglasshouse-keys.so` is installed. It is not carried in backups. A `false` saved by an earlier version still counts as off.
 
-When enabled, Glasshouse stages a content-hashed copy of `libglasshouse-keys.so` at index 0 of `com.webos.surfacemanager.keyFiltersCpp` and stores its binary key list and `AF_UNIX` socket inside `/run/tvweb/keyfilter` (directory mode `0700`, `config.bin` and `keys-<pid>.sock` mode `0600`). The plugin opens `config.bin` with `O_NOFOLLOW | O_CLOEXEC`, validates that `sock_path` stays directly inside `/run/tvweb/keyfilter/`, sends each matched 16-byte event, and waits up to 100 ms (`SYS_poll`) for a 1-byte acknowledgement (`'A'` for normal events, `'H'` for release-tracked presses so the socket stays open for the matching release). Orphan releases for release-tracked keys receive `'N'` and are ignored. If a held socket closes before a valid release arrives, pending hold timers are cancelled (and `hold_stop` is emitted if a Home Assistant hold already started); hold callbacks defer one loop turn (`setImmediate`) so queued EOF/`EPIPE` cancels the hold before it fires. After a `SYS_poll` timeout, the plugin skips the server for 3 s (`CLOCK_MONOTONIC`) and closes held sockets so a stuck server does not stall the compositor on every event. A timeout, `'N'`, EOF, error, or closed listener fails open (`NextPolicy`) so LG handles the press, and a stale write that fails with `EPIPE` is not dispatched.
+Switching it off calls `nativeKeyFilter.restore()`: `config.bin` is deleted first, so the plugin lets every press through at once, then the entry leaves `com.webos.surfacemanager.keyFiltersCpp` and the copied library is deleted. `remotekeys.json` is not changed. Of its choices, only streaming buttons set to open an app or to do nothing still apply, through `other.mapping_info`, which LG reads itself. A streaming button set to anything else opens LG's app again. The Remote tab offers no buttons while it is off; a backup still reads and restores them.
 
-If `lib/guidepatch.js` bind-mounts or its channel override file are still active when the native key filter is enabled, Glasshouse removes them after installing the plugin so fail-open presses (including Home) go straight to LG's handlers. Unmounting waits while Live TV is in front or an app holds the `VDEC` video decoder (`#2422`), and runs once playback stops or the app is left. On a TV without `guidepatch` mounted, no compositor restart happens.
-
-Switching it off calls `nativeKeyFilter.restore()`, removes the chain entry and runtime files (including any legacy `/tmp/glasshouse-keyfilter.bin`), and falls back to the standard webOS 11 path (re-applying `guidepatch` if any key needs it). `SIGTERM`/`SIGINT` and `tvwebctl stop` also remove `/run/tvweb/keyfilter` and `/tmp/glasshouse-keyfilter.bin`.
+The same streaming buttons are applied when the switch is on but the filter could not be started, for example when configd refuses the change. Glasshouse tries the filter again every half hour, and when a button is changed.
 
 ## 120 frames a second
 

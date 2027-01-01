@@ -321,7 +321,8 @@ to 0 through 100 in half steps. Mute accepts on, off, 1 or 0.
 
 Declare a text field named `receiverAddress` and a toggle named `receiverEnabled`.
 The owner must save both. Defaults never opt anyone in. Only one enabled profile
-can supply a level. A paired soundbar or an available HDMI monitor takes priority.
+can supply a level. It goes ahead of the level HDMI-CEC gives, which takes over
+while the receiver does not answer. A paired soundbar takes priority.
 
 Glasshouse reads a fixed XML path over HTTP on port 80 or 8080 at the saved
 private IPv4 address. It sends no credentials and follows no redirects.
@@ -362,6 +363,10 @@ ssh root@<tv-ip> /var/lib/tvweb/tvwebctl install-addon /tmp/com.tvweb.addon.glan
 It is checked as one from the catalog is, and appears under **Your add-ons**
 on the dashboard. Add-ons cannot be installed from a link or a file on the
 dashboard.
+
+Every file in the `.ipk` needs a real date: webOS 5 refuses a package dated
+1 January 1970, which Python's `tarfile` writes unless told otherwise, or one
+dated in the future. The error is "ipk verified failed".
 
 ## Sharing it
 

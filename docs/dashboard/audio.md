@@ -61,8 +61,8 @@ It works where your sound system tells the TV its level, or with a [Sonos](#sono
 
     * On webOS 11, Glasshouse shows a display of its own, and hides LG's. **Look** makes it an upright **Pill** or a **Dial** at the right edge, or a **Dial, bottom right**.
     * On webOS 4, the TV's bar can't be changed, but the dashboard shows the right level.
-    * With a [Sonos](#sonos-soundbars), the volume buttons move the soundbar by 1 instead of 2, and changes made in the Sonos app show too. If a firewall is between them, let the soundbar reach port 8083 on the TV. Set the firewall to reject the soundbar's other connections to the TV, not just drop (silently block) them. A rejected connection fails at once, but with a dropped one the soundbar waits about 15 seconds for an answer, and changes show late. The remote's buttons need the Homebrew Channel package.
-    * With a [Bose](#bose-soundbars), the volume buttons set the soundbar over your network, and changes made in the Bose app show too. The remote's buttons need the Homebrew Channel package.
+    * With a [Sonos](#sonos-soundbars), the volume buttons move the soundbar by 1 instead of 2, and changes made in the Sonos app show too. If a firewall is between them, let the soundbar reach port 8083 on the TV. Set the firewall to reject the soundbar's other connections to the TV, not just drop (silently block) them. A rejected connection fails at once, but with a dropped one the soundbar waits about 15 seconds for an answer, and changes show late.
+    * With a [Bose](#bose-soundbars), the volume buttons set the soundbar over your network, and changes made in the Bose app show too.
     * If a Sonos or Bose stops answering, presses do nothing for about two seconds, and then work as they did before.
     * The dashboard shows a dash until the first reading, and **−** and **+** in place of the slider. With a Sonos or Bose it has both.
     * Home Assistant's volume shows the TV's own count, except with a Sonos or Bose, where it shows the soundbar's level.
@@ -70,9 +70,9 @@ It works where your sound system tells the TV its level, or with a [Sonos](#sono
 
 ## Bluetooth audio
 
-Connect or remove headphones and speakers. To add one, put it in pairing mode and press **Find devices**, then **Pair**.
+Connect or remove headphones and speakers. To add one, put it in pairing mode and press **Find devices**, then **Pair**. On most devices, hold the Bluetooth or power button until a light flashes. A card shows each step, and says what to try if it does not connect.
 
-![Bluetooth audio on a B8: a paired pair of headphones, with Find devices, Connect and Remove](../screenshots/audio-bluetooth.png)
+![Bluetooth audio with a speaker paired, and a card pairing new headphones: a signal runs between drawings of the TV and the headphones](../screenshots/audio-bluetooth.png)
 
 While Bluetooth is connected, LG makes Game Optimizer unavailable. It comes back afterwards.
 
@@ -114,7 +114,7 @@ Control an LG soundbar from the web dashboard: volume, listening mode, speaker l
 
 ![LG Wi-Fi soundbar settings on a DS90TR](../screenshots/audio-ds90tr.png)
 
-Tested with the DS90TR, SK10Y and SN8Y. Other LG Wi-Fi soundbars may work.
+Tested with the DS90TR, SK10Y, SN8Y and SP8A. Other LG Wi-Fi soundbars may work.
 
 ??? note "Wireless sound with WOWCAST"
 
@@ -124,7 +124,7 @@ Tested with the DS90TR, SK10Y and SN8Y. Other LG Wi-Fi soundbars may work.
 
 ### Sonos soundbars
 
-Works with the Arc, Arc SL, Arc Ultra, Beam and Ray. Choose **Sonos**, enter the soundbar's IP address and press **Connect**.
+Works with the Arc, Arc SL, Arc Ultra, Beam and Ray. Choose **Sonos**. Glasshouse looks for the soundbar on your network and fills in its address: press **Connect**. If there are several, choose the one connected to the TV first. You can also enter its IP address. If the address changes later, Glasshouse finds the soundbar again.
 
 You can then change **Night Sound**, **Speech Enhancement** and **Loudness**, and see the format it is playing. Local UPnP access must be switched on for the soundbar.
 

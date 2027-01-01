@@ -5,6 +5,7 @@ var net = require('net');
 var os = require('os');
 var http = require('http');
 var profile = null, session = null, Subscription = null, allowed = null;
+var given = false;         // given up on, until it answers again or is set up anew
 
 function valid(p) {
   return p && typeof p.path === 'string' && /^\/[a-zA-Z0-9_\/-]{1,100}\.xml$/.test(p.path) &&
@@ -80,7 +81,7 @@ function start(opts) {
   if (!available()) return;
   var target = profile;
   var s = session = { target: target, seen: false, sub: null, timer: null, cancel: null };
-  var previous = null, pending = false, again = false, last = null;
+  var previous = null, pending = false, again = false, last = null, known = false, missed = 0;
   function schedule(ms, settling) {
     s.timer = setTimeout(function () { s.timer = null; query(settling); }, ms);
   }
@@ -95,8 +96,11 @@ function start(opts) {
       if (again) { again = false; schedule(150, false); }
       if (!result || !available()) {
         last = null;
-        return opts.onLevel({ level: -1 });
+        // One that has answered is allowed one missed answer before CEC takes over.
+        return opts.onLevel({ level: -1, gone: !known || ++missed > 1 });
       }
+      known = true;
+      missed = 0;
       // A receiver can answer before HDMI has applied the key. Retry an
       // unchanged level just once, never poll while the remote is idle.
       if (!quiet && !settling && !s.timer && last &&
@@ -128,12 +132,24 @@ function start(opts) {
 
 function available() { return !!profile && allowed(profile.id); }
 
+// Whether it is the one to ask: not after it stopped answering where CEC could take over.
+function ready() { return available() && !given; }
+
+// One read, as to whether it answers again.
+function check(cb) {
+  var target = profile;
+  if (!available()) return cb(false);
+  read(target, function (result) { cb(!!result && profile === target); });
+}
+
 function configure(next, ctor, permitted) {
   Subscription = ctor;
   allowed = permitted;
+  given = false;
   profile = next && privateIp(next.ip) && valid(next.xml) ? next : null;
 }
 
-module.exports = { configure: configure, available: available, start: start, stop: stop, valid: valid,
+module.exports = { configure: configure, available: available, ready: ready, check: check,
+  giveUp: function () { given = true; }, resume: function () { given = false; }, start: start, stop: stop, valid: valid,
   targetChanged: function () { return !!session && session.target !== profile; },
   keySeen: function () { return !!session && session.seen; } };

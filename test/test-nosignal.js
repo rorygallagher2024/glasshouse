@@ -97,7 +97,7 @@ var proc = path.join(root, 'proc');
 // sam's CRIU checkpoints, as on a C2: none until a test makes them.
 var ckptTmp = path.join(root, 'checkpoint'), ckptFlash = path.join(root, 'cmn_data', 'checkpoint');
 function opts(procDir) {
-  return { luna: luna, exec: exec, stateDir: state, appQml: qml, mountinfo: mountinfo, pendingFile: path.join(root, 'pending'), retryMs: 20, reopenPollMs: 5, reopenWaitMs: 60,
+  return { luna: luna, exec: exec, stateDir: state, appQml: qml, mountinfo: mountinfo, pendingFile: path.join(root, 'pending'), retryMs: 20, emptyAgainMs: 20, reopenPollMs: 5, reopenWaitMs: 60,
     config: { port: 8080, token: 'a b' }, inputNames: { hdmi2: 'Apple TV' }, procDir: procDir || path.join(root, 'noproc'),
     checkpointDirs: [ckptTmp, ckptFlash],
     kill: function (pid) { kills.push(pid); noProcess(pid); } };
@@ -472,6 +472,14 @@ var steps = [
           assert.deepEqual(kills, [], 'not while the input in front has a picture');
           assert.deepEqual(waits(),
             ['nosignal: the input app restart waits: com.webos.app.hdmi1, in front, has a picture'], 'why it waits, logged once');
+          // Nothing comes in at one look, as a player changes its video mode, and
+          // later at six running, as one starts from off (#3162).
+          var looks = 0;
+          onInputsAsked = function () { looks++; signal = looks !== 2 && (looks < 4 || looks > 9); };
+        waitFor(function () { return looks >= 12; }, function () {
+          onInputsAsked = null;
+          assert.deepEqual(kills, [], 'not for a player changing mode or starting');
+          assert.ok(nosignal.status().restartPending, 'still owed');
           // The source goes to sleep: the link stays up (activate) but no signal
           // comes in, as a MacBook asleep on a C2's HDMI 2.
           signal = false;
@@ -486,6 +494,7 @@ var steps = [
             next();
           });
         }, 'the restart of the restored process', 2000);
+        }, 'the looks around the blank', 2000);
         }, 100); }, 'why it waits', 2000);
       }, 100);
     });

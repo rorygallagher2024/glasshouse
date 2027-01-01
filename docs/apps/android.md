@@ -1,6 +1,6 @@
 # Glasshouse for Android
 
-Control your TVs from an Android phone or tablet. It needs Android 10 or later.
+Control your TVs from an Android phone or tablet. It needs Android 7 or later.
 
 [Get it on Google Play](https://play.google.com/store/apps/details?id=org.glasshouse.android){ .md-button .md-button--primary }
 
@@ -20,6 +20,7 @@ Control your TVs from an Android phone or tablet. It needs Android 10 or later.
 
 * **See every TV at once**: whether it is on, what is showing and its volume.
 * **Turn a TV on or off** from the list, or from a **Quick Settings tile**.
+* **Open a TV's remote from your home screen** with the **Remote** widget. You choose the TV when you add it.
 * **Open the dashboard** full screen.
 * **Install an app** from an `.ipk` file on your phone.
 

@@ -40,6 +40,12 @@ function sysWhen(ms) {
   return d.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ', ' + time;
 }
 
+// "2022-01" as "January 2022".
+function sysMonth(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString([], { month: 'long', year: 'numeric' });
+}
+
 /*
  * tvpower's power-on reasons, by the name it gives. The ones not here are
  * mostly named after an app whose remote button turned the TV on (netflix,
@@ -140,6 +146,7 @@ function sysinfoHtml(d, f) {
   // "2.5GB" from LG's environment, "2.5 GB" from nyx: one way, beside Storage.
   const ram = (hw.ram || f.ram || '').replace(/(\d)\s*([KMGT]B)$/i, '$1 $2');
   const swapMb = d.swap && d.swap.total ? Math.round(d.swap.total / 1024) : 0;
+  const fw = f.flashWritten;
   const serial = f.serial
     ? sysRow(t('metrics.sys.serial', 'Serial number'),
       sysSerialShown ? sysText(f.serial)
@@ -150,6 +157,10 @@ function sysinfoHtml(d, f) {
     val(t('metrics.sys.board', 'Board'), f.board, t('metrics.sys.board.desc', 'Main board and broadcast system')),
     serial,
     val(t('metrics.sys.storage', 'Storage'), f.storage, t('metrics.sys.storage.desc', 'Built-in flash')),
+    fw ? sysRow(t('metrics.sys.flashWritten', 'Written to flash'), sysText(storSize(fw.kb)),
+      t('metrics.sys.flashWritten.desc', 'The TV\u2019s own count, without firmware updates')) : '',
+    fw && fw.days ? sysRow(t('metrics.sys.flashDaily', 'Written a day, on average'), sysText(storSize(fw.kb / fw.days)),
+      t('metrics.sys.flashDaily.desc', 'Since the storage was made, {date}', { date: sysMonth(fw.since) })) : '',
     val(t('metrics.sys.memory', 'Memory'), ram, swapMb
       ? t('metrics.sys.memory.swap', 'Plus {mb} MB of compressed swap', { mb: swapMb }) : '')
   ], `<button type="button" class="link-btn" onclick="openTvReport()">${esc(t('compat.share', 'Share compatibility report'))}</button>`);
@@ -239,7 +250,18 @@ function sysinfoHtml(d, f) {
     val(t('metrics.sys.wiredMac', 'Wired MAC'), wiredMac, iface ? macDesc(onWired) : '')
   ]);
 
-  return [tv, sw, hwSec, power, onBy, net].filter(Boolean).join('');
+  // Magic Remote
+  const rem = d.remote || {};
+  const remote = sysSection(t('metrics.remote.name', 'Magic Remote'), [
+    val(t('metrics.sys.model', 'Model'), remoteModel(rem)),
+    val(t('metrics.firmware', 'Firmware'), rem.firmware),
+    val(t('metrics.remote.signal', 'Signal strength'), rem.signal && (rem.signal === 'weak'
+      ? t('metrics.remote.signalWeak', 'Weak') : t('metrics.remote.signalGood', 'Good'))),
+    Number.isFinite(rem.battery) ? sysRow(t('metrics.battery', 'Battery'), sysText(rem.battery + '%'), rem.batteryUpdatedAt
+      ? t('metrics.remote.batteryReadLabel', 'Last read:') + ' ' + new Date(rem.batteryUpdatedAt).toLocaleString() : '') : ''
+  ]);
+
+  return [tv, sw, hwSec, power, onBy, net, remote].filter(Boolean).join('');
 }
 
 function renderSysinfo() {

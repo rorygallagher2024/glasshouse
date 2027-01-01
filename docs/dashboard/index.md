@@ -4,6 +4,8 @@ The dashboard is a web page served by the TV itself. Open `http://<tv-address>:8
 
 ## Getting around
 
+Picture, Audio and Game pause their regular updates while the browser tab is hidden and refresh when you return.
+
 The tabs are down the left, or behind the menu button on a phone. The row at the top of every tab shows what the TV is doing. Click what is on screen to switch input, and press **Remote** to bring up [the remote](control.md#the-remote-on-its-own).
 
 === "On a computer"

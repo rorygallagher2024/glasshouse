@@ -77,7 +77,33 @@ function matchNotes(done) {
   });
 }
 
+// A link to one stream, its pieces or its qualities: one channel that plays the link, named as its source.
+var streams = {
+  '/live.m3u8?token=a': '#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6.0,\nhttp://example.test/1.ts\n#EXTINF:6.0,\n2.ts\n',
+  '/master.m3u8': '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=900000\nhttp://example.test/low.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=3000000\nhigh.m3u8\n'
+};
+function singleStreams(done) {
+  var left = Object.keys(streams);
+  (function next() {
+    var at = left.shift();
+    if (!at) { console.log('  \u2713 a link to one stream is one channel, named as its source'); return done(); }
+    var out = path.join(dir, 'stream' + left.length), url = 'http://127.0.0.1:' + provider.address().port + at;
+    var worker = spawn(process.execPath, [path.join(__dirname, '../server/lib/iptv-worker.js')]);
+    worker.on('close', function (code) {
+      assert.equal(code, 0);
+      var index = fs.readFileSync(path.join(out, 'index.tsv'), 'utf8').trim().split('\n');
+      assert.equal(index.length, 1);
+      assert.equal(index[0].split('\t')[2], 'Harbour, "Cam" 1');
+      assert.equal(fs.readFileSync(path.join(out, 'urls.tsv'), 'utf8').trim().split('\t')[1], url);
+      assert.equal(JSON.parse(fs.readFileSync(path.join(out, 'meta.json'), 'utf8')).channels, 1);
+      next();
+    });
+    worker.stdin.write(JSON.stringify({ type: 'playlist', tmp: out, source: { kind: 'm3u', url: url, name: 'Harbour, "Cam" 1' }, clients: [curl], allowLoopback: true }) + '\n');
+  })();
+}
+
 var provider = http.createServer(function (req, res) {
+  if (streams[req.url]) return res.end(streams[req.url]);
   if (guides[req.url]) return res.end('<tv>' + guides[req.url] + '</tv>');
   providerHits++;
   res.end('#EXTM3U\n#EXTINF:-1 group-title="News",Test News\nhttp://example.test/live.m3u8\n');
@@ -104,9 +130,11 @@ function run(i) {
     assert.equal(providerHits, 1, 'only the recovered attempt reaches the provider');
     return shareList(function () {
       matchNotes(function () {
-        provider.close(function () {
-          remove(dir);
-          console.log('ALL test-iptv-worker.js assertions passed!\n');
+        singleStreams(function () {
+          provider.close(function () {
+            remove(dir);
+            console.log('ALL test-iptv-worker.js assertions passed!\n');
+          });
         });
       });
     });
