@@ -1183,6 +1183,13 @@ async function visitAppearance(browser, base, problems) {
   };
   await page.route(u => u.pathname === '/api/home', answer);
   await page.route('**/api/home/layout', save);
+  const sound = { ok: true, on: false, available: false, writable: true }, sent = [];
+  await page.route('**/api/notification-sound', route => route.fulfill({ json: sound }));
+  await page.route('**/api/control', route => {
+    sent.push(route.request().postDataJSON());
+    sound.on = sent[sent.length - 1].value === 'on';
+    return route.fulfill({ json: { ok: true } });
+  });
   try {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(base + '/?tab=appearance');
@@ -1226,8 +1233,16 @@ async function visitAppearance(browser, base, problems) {
     if (await pointer.textContent() !== 'On') fail('the pointer reads ' + await pointer.textContent() + ' by default');
     await pointer.click(); await page.locator('#appearance-pointer.idle').waitFor(); await ready();
     if (JSON.stringify(saved[saved.length - 1]) !== '{"showPointer":false}') fail('pointer saved ' + JSON.stringify(saved[saved.length - 1]));
+    const chime = page.locator('#appearance-sound');
+    if (await chime.isVisible()) fail('the notification sound is offered on a TV that cannot play it');
+    sound.available = true;
+    await page.evaluate(() => loadNoticeSound());
+    if (await chime.textContent() !== 'Off') fail('the notification sound reads ' + await chime.textContent() + ' by default');
+    await chime.click(); await page.locator('#appearance-sound.good:enabled').waitFor();
+    await chime.click(); await page.locator('#appearance-sound.idle:enabled').waitFor();
+    if (JSON.stringify(sent) !== '[{"action":"notificationSound","value":"on"},{"action":"notificationSound","value":"off"}]') fail('the notification sound sent ' + JSON.stringify(sent));
     // None of them is on the tab it came from.
-    if (await page.locator('#home-surface, #home-transparent-bars, #inputs-bar-transparent, #home-show-pointer').count()) fail('a setting is offered twice');
+    if (await page.locator('#notice-sound-row, #home-surface, #home-transparent-bars, #inputs-bar-transparent, #home-show-pointer').count()) fail('a setting is offered twice');
     if (process.env.SHOT) await page.locator('#appearancepane').screenshot({ path: process.env.SHOT });
     runs = false;
     await page.goto(base + '/?tab=appearance');

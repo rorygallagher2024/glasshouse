@@ -28,6 +28,8 @@ var authed = null;
 /** @type {typeof import('./backup') | null} */
 var backupModule = null;
 var checkAlwaysOnSupport = null;
+/** @type {typeof import('./chime') | null} */
+var chimeModule = null;
 var clockHour12 = null;
 /** @type {typeof import('./clock') | null} */
 var clockModule = null;
@@ -146,6 +148,7 @@ function init(ctx) {
   if (ctx.homeModule !== undefined) homeModule = ctx.homeModule;
   if (ctx.hostPort !== undefined) hostPort = ctx.hostPort;
   if (ctx.huesyncStatusFn !== undefined) huesyncStatusFn = ctx.huesyncStatusFn;
+  if (ctx.chimeModule !== undefined) chimeModule = ctx.chimeModule;
   if (ctx.idlePowerOffModule !== undefined) idlePowerOffModule = ctx.idlePowerOffModule;
   if (ctx.installBusyRefusal !== undefined) installBusyRefusal = ctx.installBusyRefusal;
   if (ctx.isSetupEmulated !== undefined) isSetupEmulated = ctx.isSetupEmulated;
@@ -1083,6 +1086,14 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
     return;
   }
 
+  // The chime with notifications, for the Appearance tab; switched by the notificationSound command.
+  if (pathname === '/api/notification-sound' && req.method === 'GET' && chimeModule) {
+    var chime = chimeModule;
+    return chime.available(function (yes) {
+      send(res, 200, JSON.stringify({ ok: true, on: chime.enabled(), available: yes, writable: !!config.allowControl }));
+    });
+  }
+
   if (pathname === '/api/control' && req.method === 'POST') {
     if (!postGuard(req, res, 'application/json', false)) return;
     var body = '';
@@ -1100,7 +1111,11 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
       }
       // A command from the dashboard is someone using the TV.
       if (idlePowerOffModule) idlePowerOffModule.used();
-      doControl(j.action, j.value, function (r) { send(res, 200, JSON.stringify(r)); });
+      doControl(j.action, j.value, function (r) {
+        // Here and not in doControl: Glasshouse's own notices stay silent.
+        if (j.action === 'toast' && r && r.ok && chimeModule) chimeModule.play(j.value && j.value.sound);
+        send(res, 200, JSON.stringify(r));
+      });
     });
     return;
   }

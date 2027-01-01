@@ -1776,6 +1776,16 @@ function doControlNow(action, value, cb, verifyRouting) {
     case 'plainNoSignal':
       return nosignal.set(value, cb);
 
+    // A chime with notifications and camera cards (lib/chime.js).
+    case 'notificationSound':
+      var soundOn = value === true || value === 'on' || value === 'true';
+      if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
+      return writeSettingsFn({ notificationSound: soundOn || undefined }, function (err) {
+        if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
+        if (config) config.notificationSound = soundOn;
+        cb({ ok: true, on: soundOn });
+      });
+
     // The picture darkened while the sound is muted.
     case 'muteDim':
       var dimOn = value === true || value === 'on' || value === 'true';

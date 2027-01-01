@@ -3849,6 +3849,8 @@
  "appearance.transparencyDesc": {"text": "Deixa ver a imagem. O item selecionado mantém-se opaco.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "appearance.notices": {"from": "LG’s notifications in this look", "text": "Notificações da LG com este aspeto"},
  "appearance.noticesDesc": {"from": "LG’s own messages, such as HDR and Dolby Vision, use the colour above.", "text": "As mensagens da própria LG, como HDR e Dolby Vision, usam a cor acima."},
+ "appearance.noticeSound": {"text": "Som de notificação", "from": "Notification sound"},
+ "appearance.noticeSoundDesc": {"text": "Reproduz um aviso sonoro com os cartões de câmara e com as notificações do Home Assistant. Uma automatização pode decidir por si.", "from": "Plays a chime with camera cards and Home Assistant’s notifications. An automation can choose for itself."},
  "appearance.animateDesc": {"from": "The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once.", "text": "As barras, as Definições Glasshouse e a lista de canais, a barra de informações e os menus de TV e rádio entram a deslizar. Quando desativado, aparecem de imediato."},
  "pv.adblock.row.ads": {"text": "Anúncios de Início e ACR", "from": "Home ads & ACR"},
  "pv.adblock.row.diag": {"text": "Diagnóstico e registos", "from": "Diagnostics & logs"},

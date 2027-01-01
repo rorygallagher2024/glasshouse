@@ -13,6 +13,7 @@ function showAppearanceTab(st) {
 
 async function loadAppearance() {
   if (appearanceSaving) return;
+  loadNoticeSound();
   try {
     const st = await homeGet('/api/home');
     if (appearanceSaving) return;
@@ -87,4 +88,23 @@ function toggleAppearanceNotices() {
 
 function toggleAppearancePointer() {
   if (appearanceStatus) saveAppearance({ showPointer: appearanceStatus.layout.showPointer === false });
+}
+
+// The chime with notifications and camera cards (lib/chime.js). Not offered on a TV that cannot play it.
+let noticeSound = null;
+
+async function loadNoticeSound() {
+  try { noticeSound = await homeGet('/api/notification-sound'); } catch (e) { return; }
+  const btn = q('appearance-sound'), on = noticeSound.on;
+  q('appearance-sound-row').hidden = !noticeSound.available;
+  updateToggle(btn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+  btn.disabled = !noticeSound.writable;
+}
+
+async function toggleNoticeSound() {
+  const btn = q('appearance-sound');
+  btn.disabled = true;
+  await sendCommand('notificationSound', noticeSound.on ? 'off' : 'on', btn);
+  btn.disabled = false;
+  await loadNoticeSound();
 }

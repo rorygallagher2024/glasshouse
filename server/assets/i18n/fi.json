@@ -2050,6 +2050,8 @@
  "appearance.transparencyDesc": {"text": "Kuva näkyy läpi. Valittu kohta pysyy peittävänä.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "appearance.notices": {"from": "LG’s notifications in this look", "text": "LG:n ilmoitukset tässä ulkoasussa"},
  "appearance.noticesDesc": {"from": "LG’s own messages, such as HDR and Dolby Vision, use the colour above.", "text": "LG:n omat viestit, kuten HDR ja Dolby Vision, käyttävät yllä olevaa väriä."},
+ "appearance.noticeSound": {"text": "Ilmoitusääni", "from": "Notification sound"},
+ "appearance.noticeSoundDesc": {"text": "Soittaa merkkiäänen kamerakorttien ja Home Assistantin ilmoitusten yhteydessä. Automaatio voi valita itse.", "from": "Plays a chime with camera cards and Home Assistant’s notifications. An automation can choose for itself."},
  "appearance.animateDesc": {"from": "The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once.", "text": "Palkit, Glasshouse-asetukset sekä TV ja radio -osion kanavaluettelo, tietopalkki ja valikot liukuvat esiin. Kun asetus on pois päältä, ne ilmestyvät heti."},
  "inputs.compat.untried": {"from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list.", "text": "Tulopalkin toimivuudesta webOS {version}:ssä ei ole vielä raportteja. Jos se toimii väärin, palauta Input-näppäin LG:n luetteloon."},
  "inputs.kind.guide": {"text": "Vain Glasshouse Homessa", "from": "On Glasshouse Home only"},

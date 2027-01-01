@@ -55,7 +55,7 @@ Forgotten the password? Switch it off on the TV, in the Glasshouse app under **S
     | Power settings and the 12-hour clock | On and Off Timers, OLED care |
     | Ad blocking, your hosts list and privacy choices that are off | Privacy choices that are on. Agree to those on the TV. |
     | Remote keys and Quick Access | Hidden system apps, and blocking TV updates |
-    | Screen saver and its power off time | Hue Sync's settings |
+    | Screen saver and its power off time, and Notification sound | Hue Sync's settings |
     | Glasshouse Home's layout and the [Timeshift](iptv/watching.md#pause-live-tv) setting | The selected launcher, wallpapers, and IPTV playlists |
     | Saved web pages and add-on settings | The add-ons themselves |
     | | Faster fullscreen switching, which depends on the exact TV software |

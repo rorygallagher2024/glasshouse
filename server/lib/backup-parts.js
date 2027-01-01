@@ -499,6 +499,13 @@ var PARTS = [
     write: function (v, cb) { control('audioOutputPreference', v, cb); }
   },
   {
+    id: 'notificationSound',
+    action: 'notificationSound',
+    valid: isBool,
+    read: function (cb) { cb(!!config && config.notificationSound === true); },
+    write: function (v, cb) { control('notificationSound', v, cb); }
+  },
+  {
     id: 'muteDim',
     action: 'muteDim',
     valid: isBool,

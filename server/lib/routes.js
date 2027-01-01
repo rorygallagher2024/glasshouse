@@ -213,6 +213,8 @@ var sshKeysModule = null;
 /** @type {typeof import('./screentime')} */
 var screentimeModule = null;
 var idlePowerOffModule = null;
+/** @type {typeof import('./chime') | null} */
+var chimeModule = null;
 /** @type {typeof import('./backup')} */
 var backupModule = null;
 /** @type {typeof import('./screenshots')} */
@@ -2504,6 +2506,7 @@ function init(opts) {
   if (opts.sshKeys) sshKeysModule = opts.sshKeys;
   if (opts.screentime) screentimeModule = opts.screentime;
   if (opts.idlePowerOff) idlePowerOffModule = opts.idlePowerOff;
+  if (opts.chime) chimeModule = opts.chime;
   if (opts.backup) backupModule = opts.backup;
   if (opts.fromHomebrewChannel) fromHbcFn = opts.fromHomebrewChannel;
   if (opts.tileHidingOff) tileHidingOffMsg = opts.tileHidingOff;
@@ -2580,6 +2583,7 @@ function init(opts) {
     hostPort: hostPort,
     huesyncStatusFn: huesyncStatusFn,
     idlePowerOffModule: idlePowerOffModule,
+    chimeModule: chimeModule,
     inputBannerModule: inputBannerModule,
     inputAppsModule: inputAppsModule,
     inputBarModule: inputBarModule,
