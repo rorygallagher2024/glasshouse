@@ -343,6 +343,14 @@ function logoAllowed(f) {
 // A channel's logo as the pages ask for it: its key, or its key after FOUND for one that is not the TV's own.
 var FOUND = 'f';
 function logoId(c) { return c.logo ? c.key : !c.radio && logoFor(c.name) ? FOUND + c.key : ''; }
+// The TV's own logos are colour pictures, as a receiver's picons are. One found for it is drawn as the owner's choice of logo colours says.
+function logoUrl(id) { return '/api/iptv/logo?pl=' + ID + '&id=' + encodeURIComponent(id) + (isFound(id) ? '&look=found' : '&look=plate'); }
+
+function channelLogo(channelId) {
+  var key = keyFor(channelId), c = key && channel(key), id = c ? logoId(c) : '';
+  return id ? logoUrl(id) : null;
+}
+
 function isFound(id) { return id.charAt(0) === FOUND; }
 
 // The names of the channels the TV has no logo for.
@@ -629,6 +637,6 @@ function status() {
 module.exports = {
   ID: ID, GROUP: GROUP,
   init: init, load: load, setOn: setOn, active: active, refresh: refresh, freshen: freshen, added: added, place: place, keyFor: keyFor, channel: channel,
-  logoPath: logoPath, logoId: logoId, isFound: isFound, withoutLogo: withoutLogo, schedule: schedule, nowNext: nowNext, nowNextOf: nowNextOf, open: open, tune: tune, picture: picture, status: status,
+  logoUrl: logoUrl, channelLogo: channelLogo, logoPath: logoPath, logoId: logoId, isFound: isFound, withoutLogo: withoutLogo, schedule: schedule, nowNext: nowNext, nowNextOf: nowNextOf, open: open, tune: tune, picture: picture, status: status,
   isBlock: function (v) { return BLOCK_RE.test(v); }
 };
