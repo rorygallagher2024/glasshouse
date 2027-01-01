@@ -13,6 +13,7 @@ var context = {
   document: { addEventListener: function () {}, querySelectorAll: function () { return []; } },
   q: function () { return { addEventListener: function () {} }; },
   esc: function (s) { return String(s); },
+  remoteModel: function () { return ''; },
   t: function (key, english, values) {
     return english.replace(/\{(\w+)\}/g, function (_, name) { return values[name]; });
   }
