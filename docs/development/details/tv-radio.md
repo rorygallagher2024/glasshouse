@@ -9,6 +9,8 @@ How each part of the **TV & Radio** tab, the guide and the player behaves, in fu
 
 ## Overview
 
+With no saved TV & Radio data, the server defers loading the player and guide until first use. Home, remote and Home Assistant status checks still work. After 45 seconds the TV checks for tuned channels as usual. Finding channels loads the guide. Any saved TV & Radio state, including a reminder or a recording without a playlist, keeps the normal startup path.
+
 The **TV & Radio** tab brings your channels together: those tuned on the TV itself ([The TV's own channels](#the-tvs-own-channels)), those from your IPTV provider or a satellite receiver on your network, and internet radio. They are in one guide on the TV, and the ones you choose are on a row on Glasshouse Home, below Channels. IPTV channels come from a source added on the tab (`/?tab=iptv`): an **M3U playlist link**, an **Xtream Codes login** or a **satellite tuner**, or the free **Free-TV** list for someone with no provider. An M3U link can have an XMLTV guide link beside it (Xtream logins include their own guide automatically). The tab is available regardless of whether Glasshouse Home, Glasshouse Bar or LG's Home is active. A guide link that needs a login takes it the way a playlist link does, as `http://user:password@host/...`.
 
 For Tvheadend, include the login in the M3U playlist link, for example `http://user:password@tvheadend.local:9981/playlist/channels?profile=pass`. Glasshouse automatically uses that login for Tvheadend channels with the `pass` profile on the same protocol, host and port. It skips channels with their own credentials or tickets and drops the login on redirects.

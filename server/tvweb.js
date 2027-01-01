@@ -134,7 +134,7 @@ var homePicture = null;
 /** @type {typeof import('./lib/home-launcher')} */
 var homeLauncher = null;
 // IPTV on Glasshouse Home (lib/iptv): where Home runs, and nowhere else.
-/** @type {typeof import('./lib/iptv')} */
+/** @type {ReturnType<typeof import('./lib/iptv-idle').open>} */
 var iptv = null;
 var iptvLineupChanged = function () { mqttBridge.onIptvLineupChanged(); };
 var iptvFrontChanged = function () { mqttBridge.onIptvFrontChanged(); };
@@ -142,7 +142,7 @@ try {
   glasshouseHome = require('./lib/home');
   homePicture = require('./lib/home-picture');
   homeLauncher = require('./lib/home-launcher');
-  iptv = require('./lib/iptv');
+  iptv = require('./lib/iptv-idle').open(__dirname);
 } catch (e) {
   glasshouseHome = null;
   homePicture = null;

@@ -38,8 +38,7 @@ var installError = null;
 var installReply = null;
 /** @type {typeof import('./installer') | null} */
 var installerModule = null;
-/** @type {typeof import('./iptv') | null} */
-var iptvModule = null;
+var iptvSource = null;
 var lgHomeLayoutAvailable = null;
 var lgHomeOptions = null;
 var postGuard = null;
@@ -84,7 +83,7 @@ function init(ctx) {
   if (ctx.installError !== undefined) installError = ctx.installError;
   if (ctx.installReply !== undefined) installReply = ctx.installReply;
   if (ctx.installerModule !== undefined) installerModule = ctx.installerModule;
-  if (ctx.iptvModule !== undefined) iptvModule = ctx.iptvModule;
+  if (ctx.iptvModule !== undefined) iptvSource = ctx.iptvModule;
   if (ctx.lgHomeLayoutAvailable !== undefined) lgHomeLayoutAvailable = ctx.lgHomeLayoutAvailable;
   if (ctx.lgHomeOptions !== undefined) lgHomeOptions = ctx.lgHomeOptions;
   if (ctx.postGuard !== undefined) postGuard = ctx.postGuard;
@@ -585,6 +584,8 @@ function pipeRange(req, res, file, type) {
 }
 
 function handleIptvRoute(req, res, u, pathname) {
+  /** @type {typeof import('./iptv')} */
+  var iptvModule = iptvSource.activate && pathname !== '/api/iptv/nowplaying' ? iptvSource.activate() : iptvSource;
   function reply(r) { send(res, r && r.ok === false ? 400 : 200, JSON.stringify(r)); }
   var qs = u.query || {};
   if (req.method === 'GET' || req.method === 'HEAD') {

@@ -290,7 +290,7 @@ function rmTree(p, cb) {
   });
 }
 
-function loadState() {
+function loadState(tunerReady) {
   mkdirs(dir);
   try { fs.chmodSync(dir, 448); } catch (e) {}
   // The path as the worker, another process, must see it: the emulator maps
@@ -333,7 +333,7 @@ function loadState() {
   cache = { meta: {}, added: {}, nownext: {}, groups: {} };
   lineupCache = null;
   iptvLogos.load(config.tunerLogos === true);
-  tuner.load(config.tuner !== false);
+  if (!tunerReady) tuner.load(config.tuner !== false);
   placeTuner();
   config.playlists.forEach(function (p) { loadCurrent(p.id); });
   /*
@@ -4707,12 +4707,13 @@ function resumeOwnerWork() {
   });
 }
 
-function start() {
+function start(tunerReady) {
   if (started) return;
   started = true;
-  try { loadState(); } catch (e) { console.error('iptv: could not read its state: ' + e.message); }
+  try { loadState(tunerReady); } catch (e) { console.error('iptv: could not read its state: ' + e.message); }
   if (timeshiftMode() !== 'off') timeshift.clean();
   catchUp();
+  if (tunerReady) changed();
   resumeOwnerWork();
   resumeGuide();
   iptvLogos.want(tuner.withoutLogo());

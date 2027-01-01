@@ -39,6 +39,8 @@ a redacted diagnostics download when the memory sample fails.
 
 `test-ha.js` also checks that Home Assistant receives the TV display state, wake reason, and live IPTV programme metadata. It checks every known power state against the display enum, unknown readings, empty IPTV values and removal of retained sensor discovery when the media player is published.
 
+`test-iptv-idle.js` checks that passive reads leave the player unloaded, opening TV & Radio or finding a tuned channel loads it, and saved reminders and recordings start without opening the guide.
+
 The Home IPTV browser check delays the player script with channels in the lineup and none pinned. The rows must accept navigation while the script is pending. Pressing OK on the guide tile must open the guide once the channel list arrives. Moving away cancels that request, and an early search must include matching channels once they arrive.
 
 The IPTV browser check opens the playback banner twice and checks that the same logo image stays loaded. Switching to a channel without artwork or listings must clear the logo and progress bar.
