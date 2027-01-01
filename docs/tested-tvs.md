@@ -10,6 +10,7 @@ Glasshouse has been tried on more than 140 TV models, from 2015 to 2026. Any roo
 
     | Model | webOS | Firmware | Notes |
     | :---- | :---- | :------- | :---- |
+    | OLED55B65LA | 11.2.0 | 43.22.53 | No firewall. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3221) |
     | OLED65B6EUA | 11.2.0 | 43.21.88 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3076) |
     | OLED55C61LA | 11.2.0 | 43.21.79 | Rooted with DualBro. |
     | OLED55C6PSA | 11.2.0 | 43.22.54 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3025) |
@@ -103,7 +104,7 @@ Glasshouse has been tried on more than 140 TV models, from 2015 to 2026. Any roo
     | OLED55C24LA | 10.3.1 | 33.31.68 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1874) |
     | OLED55C25LB | 10.3.1 | 33.31.68 |  |
     | OLED65C2PSC | 7.3.1 | 03.33.65 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1874) |
-    | OLED65C2PUA | 9.2.2 | 23.25.55 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/3035) |
+    | OLED65C2PUA | 9.2.2, 11.2.0 | 23.25.55, 43.22.27 | Rooted with ManifestBro on webOS 11.2.0. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3035), [another](https://github.com/rorygallagher2024/glasshouse/issues/3217) |
     | OLED55CS6LA | 10.2.2 | 33.22.80 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1871) |
     | OLED65CSPSA | 10.3.0 | 33.31.20 |  |
     | OLED55G26LA | 10.2.2 | 33.22.80 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3018) |
