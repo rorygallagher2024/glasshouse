@@ -553,3 +553,28 @@ listen callback, as in "Children that abort before exec".
 
 A pause longer than a minute, which requests the player makes on resuming,
 and webOS 4 and 9 were not tried.
+
+## Network drives for recordings (C2, webOS 9.2.2; B8, webOS 4.4.3)
+
+Tried on 1 January 2027 for #2782 and #3155, with a small test NFS server on a
+Mac. No channel was recorded to it.
+
+* Both kernels (5.4.268 on the C2, 4.4.84 on the B8) have NFS versions 2 and 3,
+  CIFS and FUSE built in. NFS 4 is switched off on the B8 and not listed on the C2.
+* NFS 3 over TCP mounts on both. There is no `mount.nfs`, so the options it
+  would fill in are given by hand:
+  `mount -i -t nfs -o addr=<ip>,vers=3,proto=tcp,mountproto=tcp,nolock,soft,timeo=20,retrans=2 <ip>:/<export> <folder>`.
+* Windows sharing (CIFS): the C2 offers SMB 3.0 and 2.1. The B8 refuses both
+  (`Unknown vers= option`), which leaves SMB 1. No share was mounted on either.
+* 48 MB written and read once: 17.4 and 11.7 MB/s on the C2, 4.7 and 17.5 MB/s
+  on the B8 over Wi-Fi. A channel needs about 1 MB/s.
+* The B8 was suspended with the drive mounted and idle. It woke normally and
+  wrote to the drive at once.
+* Glasshouse's search for a USB stick took the drive as one when it was mounted
+  under `/tmp/usb`, with no change to its code.
+* With the server frozen, that search stopped the whole Glasshouse server for
+  12.0 s on the B8 and 24.7 s on the C2, as `findStick` uses synchronous file
+  calls and looks again every 30 s. A network drive needs those calls, and the
+  ones in `lib/iptv-recordings.js`, made asynchronous first.
+* Starting a recording empties the folder of other timeshift files, so two TVs
+  sharing one folder would delete each other's. Each TV needs its own.
