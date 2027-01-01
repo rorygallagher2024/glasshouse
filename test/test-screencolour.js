@@ -13,7 +13,6 @@ var fs = require('fs');
 var os = require('os');
 var path = require('path');
 var sc = require('../server/lib/screencolour');
-var controls = require('../server/lib/controls');
 var routes = require('../server/lib/routes');
 
 console.log('Running test-screencolour.js ...');
@@ -135,7 +134,6 @@ console.log('  ✓ nothing asked at start-up, and a TV with no capture service s
     updater: { updateSummary: function () { return { ok: true, writable: true }; } },
     privacy: { tvUpdatesBlocked: function () { return false; } }
   });
-  controls.init({ config: config, writeSettings: routes.writeSettings, updateSummary: routes.updateSummary });
   function get(url, cb) {
     var req = new events.EventEmitter();
     req.url = url; req.method = 'GET'; req.headers = {}; req.connection = { remoteAddress: '192.168.1.50' };
@@ -143,18 +141,9 @@ console.log('  ✓ nothing asked at start-up, and a TV with no capture service s
     routes.handleRequest(req, res);
   }
   var checks = 0;
-  assert.strictEqual(routes.updateSummary().screenGlowAllowed, true, 'on unless switched off');
-  controls.doControl('setScreenGlowAllowed', false, function (r) {
-    checks++;
-    assert.strictEqual(r.screenGlowAllowed, false);
-    assert.deepEqual(JSON.parse(fs.readFileSync(cfgPath, 'utf8')).screenGlow, { allowed: false });
-  });
-  get('/api/screen-colour', function (r) {
-    checks++;
-    assert.deepEqual(r, { ok: false, off: true });
-    assert.strictEqual(captures, 0, 'no capture while it is off');
-  });
-  controls.doControl('setScreenGlowAllowed', true, function (r) { checks++; assert.strictEqual(r.screenGlowAllowed, true); });
+  // The switch the Server tab had is not read any more: each browser has its own.
+  config.screenGlow = { allowed: false };
+  assert.strictEqual(routes.updateSummary().screenGlowAllowed, undefined);
   get('/api/screen-colour', function (r) { checks++; assert.strictEqual(r.off, undefined); assert.ok(captures > 0); });
   // PicCap or Hue Sync capturing: the glow waits, without a capture of its own.
   var before = captures;
@@ -165,7 +154,7 @@ console.log('  ✓ nothing asked at start-up, and a TV with no capture service s
   get('/api/screen-colour', function (r) { checks++; assert.deepEqual(r, { ok: false, busy: 'huesync' }); });
   assert.strictEqual(captures, before, 'no capture beside theirs');
   try { fs.unlinkSync(cfgPath); } catch (e) {}
-  assert.strictEqual(checks, 6, 'every callback ran');
+  assert.strictEqual(checks, 3, 'every callback ran');
   console.log('  ✓ the Server tab switch saves the setting, and while it is off nothing is captured');
   console.log('  ✓ while PicCap or Hue Sync captures the screen, the glow waits');
 })();

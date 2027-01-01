@@ -429,6 +429,39 @@ Glasshouse IPTV app.
   `setSubtitle { broadcastId, subtitleId }` first. The id
   `com.webos.media/getActivePipelines` gives is refused. The element gives one unnamed audio track and no text
   tracks.
+- **The subtitles' window.** On a C2 (webOS 9.2.2, aerial) and a G2 (webOS
+  10.3.1, aerial) switching them on closed the player 3 to 8 s later (#3145),
+  the log showing a card window with no app id at that moment and nothing of a
+  crash. LG's broadcast service draws them in a `_WEBOS_WINDOW_TYPE_CARD`
+  window of its own and attaches it to `subtitleLayer` (teletext:
+  `ttxSubtitleLayer`) in the window group named after the app the channel plays
+  in. LG's Live TV and HDMI apps declare such a group in `appinfo.json`
+  (`windowGroup`, `owner: true`, the layers at `z` -20 and -19).
+- **Their depth.** On an OLED42C24LA (webOS 9.2.2) a native window attached to
+  the player app's `subtitleLayer` stands in for the TV's. Over an internet
+  stream it is hidden at `z` -20 and -1, and shows at 0 and above. Over a
+  `tv://` channel with no signal it shows at -20 too, as there is no picture to
+  hide it, which is not a test.
+- **The remote.** In front of the page, the window takes every button. The
+  window manager gives the remote to the topmost window of a group unless the
+  group has been asked for its owner (`focus_owner` of
+  `wl_webos_surface_group`). Asked once, it stays with the owner for later
+  windows too. `PalmSystem.focusOwner()` asks the same, but does nothing from
+  the owner's page, only from one attached to a layer, so the server asks over
+  the window manager's socket, `/tmp/xdg/wayland-0` (`lib/layerfocus.js`), in
+  about 50 ms. The call numbers are the same on webOS 4.4.3. Tried in the
+  Glasshouse IPTV app and in Glasshouse Home in LG's place.
+- **Two layers at one depth** in `ownerInfo.layers` stop the web engine: two of
+  its threads run at a full core each, and the app never comes to the front,
+  until the engine restarts.
+- A web app asking for a group that does not exist is closed by the TV.
+- **Glasshouse Home in LG's place.** sam reads the group only when it rereads
+  the app, so a release that adds it to a mounted Home takes effect once the TV
+  restarts or Home is switched off and on (`getAppInfo` shows `windowGroup` or
+  not). `samHasManifest` leaves it out on purpose: a TV that does not report it
+  would refuse Home.
+- **On webOS 4.4.3** (OLED65B8SLC, satellite) BBC News HD's are drawn over the
+  page, switched on by the TV's own subtitle settings alone.
 - **Channel state.** `utp.broadcast/getChannelState { broadcastId }` answers
   `videoSignalState: "good"` on a channel with a picture.
 - **Sound alone.** On a 43NANO793NE (webOS 5.6.2, cable), radio services whose

@@ -142,7 +142,7 @@ async function saveAudioOutputPreference(control) {
   await loadAudio(true);
 }
 
-// How the volume shows on the TV, and the picture while muted (lib/remotekeys.js, lib/mutedim).
+// The sound system's volume on the TV and the picture while muted, and, on the Appearance tab, how the volume looks (lib/remotekeys.js, lib/mutedim).
 async function loadAudioVolume() {
   let d = null;
   try {
@@ -161,20 +161,20 @@ function renderAudioVolume(d) {
       <div class="prot-status">${control}</div></div>`;
   const toggle = (title, on, body) => renderToggle({ cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'),
     on, disabled: !d.writable, onclick: body, attrs: `aria-label="${esc(title)}"` });
-  let rows = '';
+  let looks = '', rows = '';
   // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for (not webOS 4 or 11).
   if (d.volumeStyleOffered) {
     const style = d.volumeStyle || 'lg';
-    rows += row(t('apps.remoteKeys.volumeStyle', 'Look'),
+    looks += row(t('apps.remoteKeys.volumeSection', 'Volume display'),
       t('apps.remoteKeys.volumeStyleDesc', 'How the volume shows when you turn it up or down: LG\'s own bar, a dial at the right edge, a slim bar low on the screen, or a glass pill at the top. LG\'s mute icon stays as it is.'),
-      `<select id="audio-volume-style" class="pill-sel" ${d.writable ? '' : 'disabled'} onchange="saveAudioVolume({ volumeStyle: this.value }, this)">
+      `<select id="appearance-volume-style" class="pill-sel" ${d.writable ? '' : 'disabled'} onchange="saveAudioVolume({ volumeStyle: this.value }, this)">
         ${[['lg', t('apps.remoteKeys.volumeStyleLg', 'LG\'s own')], ['dial', t('apps.remoteKeys.volumeStyleDial', 'Dial')], ['slim', t('apps.remoteKeys.volumeStyleSlim', 'Slim bar')],
           ['glass', t('apps.remoteKeys.volumeStyleGlass', 'Glass pill')]]
           .map(o => `<option value="${o[0]}"${o[0] === style ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}
-      </select>`, 'audio-volume-style');
+      </select>`, 'appearance-volume-style');
     if (style !== 'lg') {
       const title = t('apps.remoteKeys.volumeHdrDim', 'Dimmer in HDR');
-      rows += row(title, t('apps.remoteKeys.volumeHdrDimDesc', 'Draws it darker while HDR video plays, when white is much brighter.'),
+      looks += row(title, t('apps.remoteKeys.volumeHdrDimDesc', 'Makes the volume display darker while HDR video plays, when white is much brighter.'),
         toggle(title, d.volumeHdrDim !== false, 'saveAudioVolume({ volumeHdrDim: this.dataset.on !== \'1\' }, this)'));
     }
   }
@@ -187,15 +187,16 @@ function renderAudioVolume(d) {
     toggle(title, !!d.speakerVolumeBar, 'saveAudioVolume({ speakerVolumeBar: this.dataset.on !== \'1\' }, this)'));
     if (d.overlayStyleOffered && d.speakerVolumeBar) {
       const style = d.overlayStyle || 'vertical';
-      rows += row(t('apps.remoteKeys.volumeStyle', 'Look'),
+      looks += row(t('apps.remoteKeys.volumeSection', 'Volume display'),
         t('apps.remoteKeys.overlayStyleDesc', 'How the sound system\'s volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right.'),
-        `<select id="audio-overlay-style" class="pill-sel" ${d.writable ? '' : 'disabled'} onchange="saveAudioVolume({ overlayStyle: this.value }, this)">
+        `<select id="appearance-overlay-style" class="pill-sel" ${d.writable ? '' : 'disabled'} onchange="saveAudioVolume({ overlayStyle: this.value }, this)">
           ${[['vertical', t('apps.remoteKeys.overlayStylePill', 'Pill')], ['dial', t('apps.remoteKeys.volumeStyleDial', 'Dial')],
             ['dial-corner', t('apps.remoteKeys.overlayStyleDialCorner', 'Dial, bottom right')]]
             .map(o => `<option value="${o[0]}"${o[0] === style ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}
-        </select>`, 'audio-overlay-style');
+        </select>`, 'appearance-overlay-style');
     }
   }
+  q('appearance-volume').innerHTML = looks;
   const display = !!rows;
   // On every webOS version, also where Volume display is not.
   if (typeof d.muteDim === 'boolean') {

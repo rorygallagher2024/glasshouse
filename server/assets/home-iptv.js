@@ -503,6 +503,7 @@
     // The waits before each read of the list after a channel is tuned.
     var TV_TEXT_MS = [1500, 1500, 2000, 3000, 5000, 8000, 13000];
     function tvTextUrl() { return '/api/iptv/tune/subs?media=' + encodeURIComponent(tunerMedia()) + (tracks.textChosen() ? '' : '&own=1'); }
+    function tvApp() { return String((root.PalmSystem && root.PalmSystem.identifier) || '').split(' ')[0]; }
     function tvTextFits() { return !!tunerMedia() && !tvStream.radio && deps.isFullOpen() && (!deps.tvTextFits || deps.tvTextFits()); }
     // Read into tvStream.tvText, then done().
     function readTvText(done) {
@@ -532,7 +533,7 @@
       tvStream.tvTextOn = id;
       var media = tunerMedia(), gen = tvStream.gen;
       if (!media) return;
-      deps.postJson('/api/iptv/tune/subs', { media: media, id: id }, function (r) {
+      deps.postJson('/api/iptv/tune/subs', { media: media, id: id, app: tvApp() }, function (r) {
         if (gen !== tvStream.gen || tvStream.tvTextOn !== id) return;
         if (id === null || (r && r.ok)) {
           if (id !== null) tvStream.tvTextFails = 0;

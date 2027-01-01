@@ -219,6 +219,12 @@ of the server's sockets, the other two one each. Started through `sh`, which clo
 (`withoutInherited` in `lib/children.js`), they held none, at about 5 ms more
 for each start, and the server went back to 1% of a core.
 
+On an OLED42C24LA (webOS 9.2.2, node 16) the server ran at 95% of a core from
+the moment the TV woke. The stand-in for LG's voice service, which runs while
+**Voice Control & Microphone** is off, had been started without that and held 21
+of its sockets. Restarting the server cleared it. Recordings and timeshift were
+started the same way and are now guarded too.
+
 ## Which cgroup the Homebrew Channel's start-up runs in (webOS 6 and 9)
 
 Processes started by the Homebrew Channel's start-up (`/var/lib/webosbrew/startup.sh`

@@ -640,7 +640,7 @@ var NOT_CARRIED = {
   // The adBlock part's control under its other names.
   adblock: 'carried', toggleAdBlock: 'carried',
   updateAutoCheck: 'carried', updateAskOnTv: 'carried', updateAutoInstall: 'carried', closeInputBanner: 'carried', hideInputBanner: 'carried', closeInputApps: 'carried', setPrometheusEnabled: 'carried', setNtpServer: 'carried', setNtpEnabled: 'carried',
-  setHistoryEnabled: 'carried', setBackupDaily: 'carried', setScreenGlowAllowed: 'carried', setPageBrowser: 'carried',
+  setHistoryEnabled: 'carried', setBackupDaily: 'carried', setPageBrowser: 'carried',
   // One of lgsettings.js's rows: carried by its section.
   lgSetting: 'carried'
 };

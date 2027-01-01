@@ -1405,10 +1405,13 @@ function doControlNow(action, value, cb, verifyRouting) {
       }
       if (rcuName === 'home') {
         // webOS 6+ (2021+) uses com.webos.app.home as a standalone app.
+        // Where Glasshouse Home runs standalone, launch the key filter's target
+        // directly instead of LG's Home.
         // webOS 3-5 (2016-2020) does not have com.webos.app.home (the launcher
         // is a system UI component); KEY_LEFTMETA (125) with a 100ms press/release
         // delay triggers the native home ribbon across webOS versions.
-        return lunaUrgent('com.webos.applicationManager/launch', { id: 'com.webos.app.home' },
+        var homeId = (remoteKeysModule && remoteKeysModule.homeApp && remoteKeysModule.homeApp()) || 'com.webos.app.home';
+        return lunaUrgent('com.webos.applicationManager/launch', { id: homeId },
                     function (r, raw, timing) {
                       logRcu(rcuName, rcuAt, timing, r && r.returnValue);
                       if (r && r.returnValue) {
@@ -1992,19 +1995,6 @@ function doControlNow(action, value, cb, verifyRouting) {
         if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
         historyModule.setEnabled(historyOn);
         if (republishDiscoveryFn) republishDiscoveryFn();
-        cb(getUpdateSummary());
-      });
-
-    // Whether dashboards may light their page from the colours on screen.
-    case 'setScreenGlowAllowed':
-      if (!writeSettingsFn) return cb({ ok: false, error: 'settings cannot be saved' });
-      var glowOn = (value === true || value === 'on' || value === 'true');
-      return writeSettingsFn({ screenGlow: { allowed: glowOn } }, function (err) {
-        if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
-        if (config) {
-          config.screenGlow = config.screenGlow || {};
-          config.screenGlow.allowed = glowOn;
-        }
         cb(getUpdateSummary());
       });
 

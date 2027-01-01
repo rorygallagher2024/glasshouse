@@ -179,11 +179,9 @@ The [Glasshouse apps](../apps/tv-app.md) put the same dashboard on the TV itself
 
 ## Screen glow
 
-The top of the page can glow with the colours on the TV's screen. Switch it on under **Preferences**, or with the glow button at the foot of the page. Each browser has its own switch.
+The top of the page can glow with the colours on the TV's screen. Switch it on under **Preferences**. Each browser has its own switch.
 
 Only the colours leave the TV, never a picture. The glow pauses during games and while PicCap or Hue Sync is running, and protected video such as Netflix gives none.
-
-To switch it off for everyone, use **Screen glow** on the [Server tab](server.md#viewing-and-privacy).
 
 ## In both themes
 

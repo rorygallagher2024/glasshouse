@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.204.0';
+var TVWEB_VERSION = '0.205.1';
 
 var http = require('http');
 var fs = require('fs');
@@ -135,7 +135,7 @@ var homePicture = null;
 /** @type {typeof import('./lib/home-launcher')} */
 var homeLauncher = null;
 // IPTV on Glasshouse Home (lib/iptv): where Home runs, and nowhere else.
-/** @type {typeof import('./lib/iptv')} */
+/** @type {ReturnType<typeof import('./lib/iptv-idle').open>} */
 var iptv = null;
 var iptvLineupChanged = function () { mqttBridge.onIptvLineupChanged(); };
 var iptvFrontChanged = function () { mqttBridge.onIptvFrontChanged(); };
@@ -143,7 +143,7 @@ try {
   glasshouseHome = require('./lib/home');
   homePicture = require('./lib/home-picture');
   homeLauncher = require('./lib/home-launcher');
-  iptv = require('./lib/iptv');
+  iptv = require('./lib/iptv-idle').open(__dirname);
 } catch (e) {
   glasshouseHome = null;
   homePicture = null;
@@ -414,15 +414,6 @@ var CONFIG = {
    */
   history: {
     enabled: false
-  },
-
-  /*
-   * The dashboard's screen glow: whether a dashboard may read the colours on
-   * screen (lib/screencolour.js) to light its page. Each browser switches the
-   * glow on for itself; off here, none can.
-   */
-  screenGlow: {
-    allowed: true
   },
 
   /*
@@ -1234,7 +1225,7 @@ if (!CLI_MODE) fullscreen.init({ execFile: execFile });
 fastScreen.init({ setting: CONFIG.screen120Hz, stateDir: __dirname, onChanged: function () { screensavers.restageScreensaver(); } });
 evenRate.init({ setting: CONFIG.radio60Hz });
 previewMute.init({ luna: luna });
-tunerSubtitles.init({ luna: luna });
+tunerSubtitles.init({ luna: luna, webosVersion: telemetry.detectWebosVersion() });
 screensavers.init({
   luna: luna, busSubscribe: lunaTransport.busSubscribe,
   nowPlaying: nowPlaying,

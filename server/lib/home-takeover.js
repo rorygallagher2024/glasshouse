@@ -108,6 +108,17 @@ function luna(uri, payload, cb) {
   lunaFn(uri, payload, function (r) { cb(r || null); });
 }
 
+// The TV draws a tuner channel's subtitles in a window of its own, which joins
+// these layers of the app the channel plays in. In an app without them it opens
+// as an app itself and closes the player (#3145). In front of the page, as
+// a picture hides what is behind it, so lib/layerfocus keeps the remote with the
+// page. Two layers at one depth stop the TV's web engine.
+// The same in home-app and iptv-app's appinfo.json.
+function subtitleLayers(id) {
+  return { name: id, owner: true, ownerInfo: { allowAnonymous: false,
+    layers: [{ name: 'ttxSubtitleLayer', z: 2 }, { name: 'subtitleLayer', z: 1 }] } };
+}
+
 /*
  * The manifest sam reads for LG's Home while it is mounted. LG's own keeps
  * visible false, so neither LG's app list nor Glasshouse Home's lists it.
@@ -130,7 +141,8 @@ function manifest() {
     resolution: appsize.size(),
     visible: false,
     disableBackHistoryAPI: true,
-    appCategory: ['home']
+    appCategory: ['home'],
+    windowGroup: subtitleLayers(LG_HOME)
   };
 }
 

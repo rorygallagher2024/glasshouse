@@ -42,16 +42,18 @@ Five bands from bass to treble. It works only in the **Standard** sound mode, on
 
 ## Volume display
 
-![Volume display on the Audio tab: the look of the volume bar, the sound system's volume and dimming the picture while muted](../screenshots/audio-volume-display.png)
+![Volume display on the Audio tab: the sound system's volume and dimming the picture while muted](../screenshots/audio-volume-display.png)
 
 | Setting | What it does |
 | :-- | :-- |
-| **Look** | LG's own volume bar, a **Dial**, a **Slim bar** or a **Glass pill**. Not on webOS 4. On webOS 11 it is for a sound system's volume only, with [looks of its own](#show-the-sound-systems-volume). |
-| **Dimmer in HDR** | Makes Glasshouse's looks darker while HDR plays |
 | **Show the sound system's volume** | Shows your soundbar's or receiver's real level |
 | **Dim the picture while muted** | Darkens the screen while the sound is muted, such as during adverts |
 
+Choose how the volume looks on the [Appearance tab](appearance.md).
+
 ### Show the sound system's volume
+
+On dedicated HDMI ARC output the dashboard keeps the number and slider when the TV synchronizes volume with the sound system. Otherwise it shows a dash until the receiver level is available. You can still use the volume buttons.
 
 With a soundbar or receiver on HDMI ARC or eARC, the TV's volume bar often shows the wrong number. This setting shows the real one.
 
@@ -59,7 +61,7 @@ It works where your sound system tells the TV its level, or with a [Sonos](#sono
 
 ??? note "Good to know"
 
-    * On webOS 11, Glasshouse shows a display of its own, and hides LG's. **Look** makes it an upright **Pill** or a **Dial** at the right edge, or a **Dial, bottom right**.
+    * On webOS 11, Glasshouse shows a display of its own, and hides LG's. Choose its look on the [Appearance tab](appearance.md).
     * On webOS 4, the TV's bar can't be changed, but the dashboard shows the right level.
     * With a [Sonos](#sonos-soundbars), the volume buttons move the soundbar by 1 instead of 2, and changes made in the Sonos app show too. If a firewall is between them, let the soundbar reach port 8083 on the TV. Set the firewall to reject the soundbar's other connections to the TV, not just drop (silently block) them. A rejected connection fails at once, but with a dropped one the soundbar waits about 15 seconds for an answer, and changes show late.
     * With a [Bose](#bose-soundbars), the volume buttons set the soundbar over your network, and changes made in the Bose app show too.
@@ -102,7 +104,7 @@ Find out why Dolby Atmos or DTS isn't coming through. This is on the web dashboa
 
 ## Network soundbar
 
-Under **Network soundbar**, choose the make of the soundbar connected to the TV: [Bose](#bose-soundbars), [LG](#lg-wi-fi-soundbar), [Sonos](#sonos-soundbars) or **None**. The Audio tab loads the selected soundbar’s settings before you expand the section. Live updates run while the section is open.
+Under **Network soundbar**, choose the make of the soundbar connected to the TV: [Bose](#bose-soundbars), [LG](#lg-wi-fi-soundbar), [Sonos](#sonos-soundbars) or **None**. Expand the section to load the selected soundbar. Dashboard updates stop when the section is closed or the page is hidden. Independent volume and sign-in services keep their existing settings.
 
 After pairing, **Connect** becomes **Reconnect**. Use it to try again or to connect at a new IP address.
 
