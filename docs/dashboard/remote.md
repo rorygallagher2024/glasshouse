@@ -16,8 +16,6 @@ Click a button's **Press** or **Hold** row and pick what it should do. The chang
 
 When Glasshouse recognises a single [remote model](../development/remotes.md), the diagram follows its shape. Shortcut labels and positions can vary by country. If the model is unknown or several remotes are in use, a generic diagram appears.
 
-With the LG services country set to Czechia, the MR26GA shows the heart and the shortcuts for Rakuten TV and YouTube. See the diagram in the [light theme](../screenshots/remote-mr26ga-cz-light.png), [dark theme](../screenshots/remote-mr26ga-cz-dark.png) or [on a phone](../screenshots/remote-mr26ga-cz-phone.png).
-
 ![Magic Remote layouts for MR18, MR19, MR20, MR22N, MR24N, MR25GA and the Russian MR26GA](../screenshots/remote-models.png)
 
 ### Press and hold {#hold}

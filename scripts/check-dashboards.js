@@ -10215,10 +10215,10 @@ async function visitBrightnessKeySettings(browser, base, problems) {
       }, ids);
       if (!await page.locator('#rk-handset.rk-' + family).count()) fail('wrong diagram for ' + ids.join(','));
     }
-    // The Czech MR26GA keeps its printed positions even when a shortcut is unavailable.
-    const cz = await page.evaluate(() => {
+    // The MR26GA in Germany and Czechia keeps its printed positions even when a shortcut is unavailable.
+    const eu = await page.evaluate(() => {
       const data = appsData.remoteKeys;
-      data.remotes = { selected: [{ id: 'MR26GACZ', title: 'Magic Remote MR26GA (Czechia)' }] };
+      data.remotes = { selected: [{ id: 'MR26GAEU', title: 'Magic Remote MR26GA (Germany and Czechia)' }] };
       const added = ['multikey', 'netflix', 'amazon', 'disneyplus', 'rakutentv', 'lgchannels', 'youtube', 'slingtv']
         .map(key => ({ key, title: key, action: 'lg' }));
       const original = data.keys;
@@ -10234,8 +10234,8 @@ async function visitBrightnessKeySettings(browser, base, problems) {
       data.keys = original;
       return { all, heart, missing };
     });
-    if (cz.heart !== '♡' || cz.all !== 'netflix,amazon,disneyplus,rakutentv,lgchannels,youtube' ||
-        cz.missing !== 'netflix,amazon,disneyplus,-,lgchannels,youtube') fail('Czech MR26GA layout: ' + JSON.stringify(cz));
+    if (eu.heart !== '♡' || eu.all !== 'netflix,amazon,disneyplus,rakutentv,lgchannels,youtube' ||
+        eu.missing !== 'netflix,amazon,disneyplus,-,lgchannels,youtube') fail('MR26GAEU layout: ' + JSON.stringify(eu));
     // The three buttons at the bottom differ between remotes of the same body (#2889).
     for (const [id, row] of [['MR18', 'teletext,textoption,livezoom'], ['MR19', 'movies,-,-'], ['MR20', '-,-,movies']]) {
       const drawn = await page.evaluate(id => {

@@ -85,16 +85,15 @@ assert.strictEqual(remotes.find('LGE MR26GA', 'ru').id, 'MR26GA');
 assert.strictEqual(remotes.find('LGE MR26GA', 'KZ').id, 'MR26GA', 'the country in any case');
 assert.strictEqual(remotes.find('LGE MR26GA', 'br').id, 'MR26GABR');
 assert.ok(remotes.hasKey(remotes.find('LGE MR26GA', 'br'), 'globoplay') && !remotes.hasKey(remotes.find('LGE MR26GA', 'br'), 'ivi'));
-assert.strictEqual(remotes.find('LGE MR26GA', 'de').id, 'MR26GADE');
-assert.strictEqual(remotes.find('LGE MR26GA', 'DE').id, 'MR26GADE', 'Germany in any case');
-assert.ok(remotes.hasKey(remotes.find('LGE MR26GA', 'de'), 'youtube') && !remotes.hasKey(remotes.find('LGE MR26GA', 'de'), 'ivi'));
-var cz = remotes.find('LGE MR26GA', 'CZ');
-assert.ok(cz && cz.id === 'MR26GACZ', 'the Czech MR26GA with the heart and Rakuten TV');
-assert.strictEqual(remotes.find('mr26ga', 'cz'), cz);
+var eu = remotes.find('LGE MR26GA', 'de');
+assert.strictEqual(remotes.find('LGE MR26GA', 'CZ'), eu, 'Germany and Czechia share the same MR26GA');
+assert.strictEqual(eu.id, 'MR26GAEU');
+assert.strictEqual(remotes.find('LGE MR26GA', 'DE'), eu);
+assert.strictEqual(remotes.find('mr26ga', 'cz'), eu);
 assert.strictEqual(remotes.find('LGE MR25GA', 'cz').id, 'MR25GA', 'the country alone does not pick the model');
 assert.strictEqual(remotes.find('LGE MR26GC', 'cz').id, 'MR26GC');
 assert.strictEqual(remotes.find('LGE MR26GB', 'cz'), null, 'do not guess a layout for the numbered model');
-assert.deepEqual(remotes.keysOffRemotes([cz], ['netflix', 'amazon', 'disneyplus', 'rakutentv', 'lgchannels', 'youtube',
+assert.deepEqual(remotes.keysOffRemotes([eu], ['netflix', 'amazon', 'disneyplus', 'rakutentv', 'lgchannels', 'youtube',
   'multikey', 'multikeyhold', 'guide', 'screenremote', 'num1', 'slingtv', 'globoplay', 'ivi']), ['num1', 'slingtv', 'globoplay', 'ivi']);
 assert.strictEqual(remotes.find('LGE MR26GA', 'gb'), null, 'another country: not known, so no button is folded away');
 assert.strictEqual(remotes.find('LGE MR26GA'), null, 'nor before the country is known');

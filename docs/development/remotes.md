@@ -8,8 +8,7 @@ The LG remotes Glasshouse knows, with the Remote tab keys each is known to have.
 | :----- | :--- | :-------------------- | ---------: | :------------ |
 | [Magic Remote MR26GA (Russia)](#mr26ga) | not known | `LGE MR26GA` | 15 | yes |
 | [Magic Remote MR26GA (Brazil)](#mr26gabr) | not known | `LGE MR26GA` | 15 | yes |
-| [Magic Remote MR26GA (Germany/EU)](#mr26gade) | not known | `LGE MR26GA` | 15 | yes |
-| [Magic Remote MR26GA (Czechia)](#mr26gacz) | not known | `LGE MR26GA` | 15 | yes |
+| [Magic Remote MR26GA (Germany and Czechia)](#mr26gaeu) | not known | `LGE MR26GA` | 15 | yes |
 | [Magic Remote MR26GC](#mr26gc) | not known | `LGE MR26GC` | 15 | yes |
 | [Magic Remote MR25GA](#mr25ga) | not known | `LGE MR25GA` | 16 | yes |
 | [Magic Remote MR24N](#mr24n) | not known | `LGE MR24N` | 17 | yes |
@@ -94,44 +93,11 @@ Where this comes from:
 * No number keys, no red, green, yellow or blue keys; holding the multi key (multikeyhold) was not tried, and is assumed as on the MR25GA, whose multi key sends the same code held
 * As for the MR25GA: the microphone arrives as the AI key (ai) on webOS 11's native mapping, which does not depend on the remote's model, rather than the microphone key (voice) that lginput2 logs
 
-## Magic Remote MR26GA (Germany/EU)
+## Magic Remote MR26GA (Germany and Czechia)
 
-<a id="mr26gade"></a>
+<a id="mr26gaeu"></a>
 
-Reported by the TV as `LGE MR26GA` (measured). This entry is for TVs set to `de`; the TV's country picks between remotes reported under the same name. Has no number keys. The list of keys below is every button the remote has.
-
-| Remote tab key | Evidence |
-| :------------- | :------- |
-| Netflix (`netflix`) | assumed |
-| Prime Video (`amazon`) | assumed |
-| Disney+ (`disneyplus`) | assumed |
-| YouTube (`youtube`) | measured |
-| LG Channels (`lgchannels`) | assumed |
-| Rakuten TV (`rakutentv`) | assumed |
-| Channel up (`channelup`) | assumed |
-| Channel down (`channeldown`) | assumed |
-| Guide (`guide`) | measured |
-| Microphone (`voice`), printed as AI | measured |
-| Home Hub (`homehub`) | measured |
-| ? button (`multikey`), printed as ♥ button | assumed |
-| 123 button (`screenremote`) | measured |
-| AI (`ai`) | documented |
-| ? button, held (`multikeyhold`), printed as ♥ button, held | assumed |
-
-Reported by the TV under the same name as the Russian and Brazilian MR26GA remotes; country de selects this profile.
-
-Where this comes from:
-
-* OLED65G61LW.DEUQLJP (Germany), webOS 11.2.0, firmware 43.22.38 (#3100): the TV reports the remote as LGE MR26GA, the same name as the Russian and Brazilian MR26GA remotes, so the TV's country tells them apart; pressed and read from lginput2's NL_BUTTON_CLICK lines in /var/log/messages: 123 (KEY_SCREEN_REMOTE), Guide (KEY_GUIDE), the microphone / AI key (KEY_VOICE), the house in a circle (KEY_HOMEDASHBOARD) and YouTube (KEY_YOUTUBE)
-* The same TV's other.mapping_info lists youtube (youtube.leanback.v4) as active; YouTube sends Linux evdev code 1137 (uinput_code=1137) with no entry in /usr/share/X11/xkb/keycodes/lg
-* No number keys, no red, green, yellow or blue keys; Netflix, Prime Video, Disney+, LG Channels, Rakuten TV, CH+, CH-, the ♥ button and its hold are assumed from the EU cluster and sibling MR26GA layouts until pressed individually
-* As for the MR25GA: the AI key arrives as the AI key (ai) on webOS 11's native mapping, which does not depend on the remote's model, rather than the microphone key (voice) that lginput2 logs
-
-## Magic Remote MR26GA (Czechia)
-
-<a id="mr26gacz"></a>
-
-Reported by the TV as `LGE MR26GA` (measured). This entry is for TVs set to `cz`; the TV's country picks between remotes reported under the same name. Has no number keys. The list of keys below is every button the remote has.
+Reported by the TV as `LGE MR26GA` (measured). This entry is for TVs set to `de`, `cz`; the TV's country picks between remotes reported under the same name. Has no number keys. The list of keys below is every button the remote has.
 
 | Remote tab key | Evidence |
 | :------------- | :------- |
@@ -151,15 +117,18 @@ Reported by the TV as `LGE MR26GA` (measured). This entry is for TVs set to `cz`
 | AI (`ai`) | documented |
 | ? button, held (`multikeyhold`), printed as ♥ button, held | measured |
 
-The bottom two rows are Disney+ and Rakuten TV, then LG Channels and YouTube. Both a tap and a hold of the heart opened LG's setup prompt.
+The Czech photo shows Disney+ and Rakuten TV above LG Channels and YouTube. Both a tap and a hold of the heart opened LG's setup prompt on the Czech TV.
 
 Where this comes from:
 
+* OLED65G61LW.DEUQLJP (Germany), webOS 11.2.0, firmware 43.22.38 (#3100): the TV reports the remote as LGE MR26GA, the same name as the Russian and Brazilian MR26GA remotes, so the TV's country tells them apart; pressed and read from lginput2's NL_BUTTON_CLICK lines in /var/log/messages: 123 (KEY_SCREEN_REMOTE), Guide (KEY_GUIDE), the microphone / AI key (KEY_VOICE), the house in a circle (KEY_HOMEDASHBOARD) and YouTube (KEY_YOUTUBE)
+* The same TV's other.mapping_info lists youtube (youtube.leanback.v4) as active; YouTube sends Linux evdev code 1137 (uinput_code=1137) with no entry in /usr/share/X11/xkb/keycodes/lg
 * On an OLED55B65LA in Czechia, webOS 11.2.0, firmware 43.21.88, the paired name was LGE MR26GA and the LG services country was CZ. The owner's photo shows a heart and three rows of shortcuts, with no number pad or colour buttons.
 * On 31 December 2026 the owner pressed the buttons in turn. The TV's Magic Remote input device reported the following Linux evdev codes. Names in parentheses came from lginput2 for LGE MR26GA.
 * Netflix 1037 (KEY_NETFLIX), Prime Video 1038 (KEY_AMAZON), Disney+ 1042 (KEY_DISNEY), Rakuten TV 1044 (KEY_RAKUTEN), LG Channels 1043 (KEY_LGCHANNELS) and YouTube 1137 (KEY_YOUTUBE).
 * Heart 1124 (KEY_MULTIKEY) for both a tap and a 3.98 s hold. The owner saw the heart setup menu. Guide 362 (KEY_GUIDE) for a tap and a 2.05 s hold. No separate List code appeared.
-* Home Hub 1023 (KEY_HOMEDASHBOARD), 123 994 (KEY_SCREEN_REMOTE), channel up 402 and down 403. AI sent 428 (KEY_VOICE). The separate ai entry describes the webOS 11 native mapping documented for the MR26GA. That mapping was not exercised here.
+* Home Hub 1023 (KEY_HOMEDASHBOARD), 123 994 (KEY_SCREEN_REMOTE), channel up 402 and down 403. AI sent 428 (KEY_VOICE).
+* As for the MR25GA: the AI key arrives as the AI key (ai) on webOS 11's native mapping, which does not depend on the remote's model, rather than the microphone key (voice) that lginput2 logs
 
 ## Magic Remote MR26GC
 
