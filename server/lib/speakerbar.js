@@ -447,6 +447,7 @@ module.exports = {
   level: level,
   networkActive: networkActive,
   receiverKeys: receiverKeys,
+  receiverMuted: function () { return !!receiverKeys() && lastMuted; },
   retryNetwork: retryNetwork,
   checkNetwork: checkNetwork,
   directVolume: directVolume,

@@ -2,7 +2,7 @@
 /*
  * lib/mutedim.js - the picture darkened while the sound is muted, as for commercials
  *
- * When the TV reports the sound muted, the panel brightness (OLED light, or the
+ * When the TV or a controlled receiver reports mute, the panel brightness (OLED light, or the
  * backlight on an LCD) goes to DIMMED, and it goes back on unmuting. Off until
  * switched on (config.muteDim).
  *
@@ -65,6 +65,8 @@ var running = false;
 var runAgain = false;
 var listening = false;
 var watching = false;
+var receiver = null;
+var receiverMuted = false;
 /** @type {Object<string, ?function(): void>} */
 var timers = { settle: null, retry: null };
 
@@ -77,7 +79,7 @@ function live(group) {
 }
 
 function shouldDim() {
-  return enabled() && live('audio').muted === true && live('power').systemOn !== false;
+  return enabled() && (receiverMuted || live('audio').muted === true) && live('power').systemOn !== false;
 }
 
 function clearTimer(name) {
@@ -261,17 +263,35 @@ function run() {
   });
 }
 
+// Only poll while receiver mute keeps the picture dark. A lost reader clears it too.
+function watchMute() {
+  if (!receiverMuted || !shouldDim()) return clearTimer('mute');
+  if (!timers.mute) setTimer('mute', function () {
+    receiver.checkMute();
+    watchMute();
+  }, 2000);
+}
+
 // Follows mute and the picture while there is a use for them, as the MQTT
 // bridge starts those subscriptions only with a broker.
 function watch() {
+  watchMute();
   var wanted = enabled() || saved.length > 0;
   if (!liveState || wanted === watching) return;
   watching = wanted;
   GROUPS.forEach(function (g) { liveState[wanted ? 'startGroup' : 'stopGroup'](g); });
 }
 
+function receiverChanged() {
+  var muted = !!receiver && receiver.muted();
+  if (muted === receiverMuted) return;
+  receiverMuted = muted;
+  if (live('audio').muted === true) return watchMute();
+  apply();
+}
+
 function changed(ev) {
-  if (ev.group === 'audio' && ev.key === 'muted') {
+  if (ev.group === 'audio' && ev.key === 'muted' && !receiverMuted) {
     leftAlone = {};
     return run();
   }
@@ -300,6 +320,7 @@ function apply() {
 /**
  * @param {Object} opts
  * @param {any} opts.config the server's config
+ * @param {{muted: function(): boolean, checkMute: function(): void}} [opts.receiver]
  * @param {any} opts.liveState state.init()'s result
  * @param {function(string, Object, function(any): void): void} opts.luna
  * @param {string} opts.stateDir
@@ -307,6 +328,8 @@ function apply() {
  */
 function init(opts) {
   Object.keys(timers).forEach(clearTimer);
+  receiver = opts.receiver || null;
+  receiverMuted = !!receiver && receiver.muted();
   config = opts.config;
   liveState = opts.liveState;
   luna = opts.luna;
@@ -323,5 +346,6 @@ module.exports = {
   enabled: enabled,
   init: init,
   start: start,
+  receiverChanged: receiverChanged,
   apply: apply
 };

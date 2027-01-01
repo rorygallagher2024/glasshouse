@@ -94,7 +94,7 @@ function start(opts) {
   stop();
   if (!available()) return;
   var target = profile;
-  var s = session = { target: target, seen: false, sub: null, timer: null, cancel: null, progress: null, keys: null, writing: false, press: press };
+  var s = session = { target: target, seen: false, sub: null, timer: null, cancel: null, progress: null, keys: null, writing: false, press: press, checkMute: checkMute };
   var previous = null, pending = false, again = false, last = null, known = false, missed = 0;
   var lastPress = 0, sampled = 0, confirm = false;
   function cancelProgress() {
@@ -169,12 +169,20 @@ function start(opts) {
   function schedule(ms, settling) {
     s.timer = setTimeout(function () { s.timer = null; query(settling); }, ms);
   }
-  function query(settling) {
+  // Unmuting on the receiver itself sends no TV key. A key can interrupt this read too.
+  function checkMute() {
+    if (s.keys && !s.timer && last && last.muted) query(false, true);
+  }
+  /**
+   * @param {boolean} settling
+   * @param {boolean} [background]
+   */
+  function query(settling, background) {
     if (session !== s || pending || s.writing) return;
     if (!available()) { stop(); return opts.onLevel({ level: -1 }); }
     cancelProgress();
     pending = true;
-    var quiet = !s.seen;
+    var quiet = !!background || !s.seen;
     s.cancel = request(target, null, function (result) {
       if (session !== s) return;
       pending = false;
@@ -256,6 +264,7 @@ function configure(next, ctor, permitted) {
 
 module.exports = { configure: configure, available: available, start: start, stop: stop, valid: valid,
   ready: ready, check: check, giveUp: function () { given = true; }, resume: function () { given = false; },
+  checkMute: function () { if (session) session.checkMute(); },
   configured: function () { return !!profile; },
   validControl: validControl, controllable: controllable, controller: controller,
   targetChanged: function () { return !session || session.target !== profile; },

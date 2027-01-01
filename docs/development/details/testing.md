@@ -416,7 +416,7 @@ also checks that `collect` reads stores in parallel and skips
 
 `test-picture-times.js` checks picture profiles used at a time of day: from one's time to the next, on each input as it comes on screen, after the TV was off, and never over a picture that is not a saved one or one chosen by hand.
 
-`test-mutedim.js` checks Dim the picture while muted against a TV that keeps a brightness for each input and picture mode: it is lowered on muting and put back on unmuting, for each input shown meanwhile, also where the TV only takes a write for the picture on screen; one set while dimmed is kept; and what a stopped server or a TV switched off left dimmed is put back.
+`test-mutedim.js` covers receiver mute, loss of control and independent TV mute. It checks Dim the picture while muted against a TV that keeps a brightness for each input and picture mode: it is lowered on muting and put back on unmuting, for each input shown meanwhile, also where the TV only takes a write for the picture on screen; one set while dimmed is kept; and what a stopped server or a TV switched off left dimmed is put back.
 
 `test-volume.js` checks that the C9's `mastervolume_ext_speaker_bt` reads as
 Bluetooth. It also checks that cached stats follow the current ARC level without another volume request or a change to an earlier response. `test-names.js` checks its label and `test-ha.js` checks that the
@@ -530,7 +530,7 @@ Panel vitals (tiles) never shows one reading on two tiles, whichever sensors the
 
 `test-saver-manifests.js` reads screen saver folders, checks that brightness keeps the Bright and Dim levels at 100% and 65% with a layer between and below, the order and ids, a folder with something wrong listed with the reason, staging, the stats and audio addresses (with tokens kept to built-ins), translated names, migrating retired built-ins like Music highway, what one added on the TV does past the screen, and that folder cautions are cached without retaining source text and invalidate when a file changes. An installed homebrew app's screen saver is listed from its app, by either file name, with the same checks, an app without one is left out, only its QML is staged, and one whose app has gone counts as LG's.
 
-`test-receivercontrol.js` simulates a receiver and the TV's audio subscriptions to check permission, ARC routing, one or two commands per volume step, held keys, mute, failed requests and cancellation when settings, power or output change.
+`test-receivercontrol.js` simulates a receiver and the TV's audio subscriptions to check permission, ARC routing, one or two commands per volume step, held keys, confirmed mute, quiet checks for unmute, failed requests and cancellation when settings, power or output change.
 
 `test-addon-events.js` feeds app and power changes to the state subscriptions and checks that only a settled selection reaches add-ons. It covers reconnects, standby, disabled controls and avoiding loops. `test-addons.js` checks package rules (`type: "web"`, local `.html` `main`, icon, no services or native code), the permission prompt, background launch parameters, revocation and removal with a simulated application manager. `test-notifications.js` checks that LG's energy-saving confirmation popup is approved only inside the window opened when Glasshouse changes the setting, and that `qmlcheck.reaches` flags JS `fetch()`.
 

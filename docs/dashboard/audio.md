@@ -59,6 +59,8 @@ It works where your sound system tells the TV its level, or with a [Sonos](#sono
 
 On webOS 5 and later with a supported remote, a receiver add-on can also send Volume Up, Volume Down and Mute over the local network. Grant control when installing it, enter the receiver’s address and switch on both reading and control in the add-on. If the add-on offers a volume step, choose how far each press moves the volume in its settings. Keep **Show the sound system's volume** on. LG handles the buttons until the receiver answers and takes them back if it stops responding.
 
+With receiver control and **Dim the picture while muted** on, the picture darkens when the receiver confirms mute. Glasshouse checks every two seconds while muted so the picture also brightens if you unmute on the receiver. Switching away from ARC or losing the receiver clears its mute state.
+
 ??? note "Good to know"
 
     * On webOS 11, Glasshouse shows a display of its own, and hides LG's. **Look** makes it an upright **Pill** or a **Dial** at the right edge, or a **Dial, bottom right**.

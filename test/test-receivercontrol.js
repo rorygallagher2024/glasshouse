@@ -121,7 +121,8 @@ try {
       receiver.configure(target, Sub, allowed);
       bar.refresh();
     } });
-  bar.init({ subscription: Sub, enabled: function () { return true; }, receiver: receiver,
+  var quietLevel;
+  bar.init({ setLevel: function (value, muted, quiet) { quietLevel = quiet; }, subscription: Sub, enabled: function () { return true; }, receiver: receiver,
     cecVolume: { hasLog: function () { return true; }, start: function () { cec = true; }, stop: function () { cec = false; } } });
   save(params);
   assert.ok(!cec && !receiver.controllable(), 'the receiver is first even in read-only mode');
@@ -199,7 +200,28 @@ try {
   level(-42, false);
   answer(commands.muteOn);
   settle();
+  assert.strictEqual(bar.receiverMuted(), false, 'a sent command is not confirmation');
   level(-42, true);
+  assert.strictEqual(bar.receiverMuted(), true);
+  receiver.checkMute();
+  level(-42, false);
+  assert.strictEqual(quietLevel, true, 'a check does not show the volume bar');
+  assert.strictEqual(bar.receiverMuted(), false, 'unmuted on the receiver');
+  receiver.checkMute();
+  assert.strictEqual(requests.length, 0);
+  key(0);
+  level(-42, false);
+  answer(commands.muteOn);
+  settle();
+  level(-42, true);
+  receiver.checkMute();
+  var checking = requests.shift();
+  key(0);
+  assert.ok(checking.aborted, 'a background check does not delay a press');
+  level(-42, true);
+  answer(commands.muteOff);
+  settle();
+  level(-42, false);
 
   assert.strictEqual(addons.values('amp').receiverVolumeSteps, '1');
   ['3', 2, '0'].forEach(function (value) {
@@ -307,11 +329,13 @@ try {
   output('tv_speaker');
   output('external_arc');
   initial();
-  level(-44, false);
+  level(-44, true);
+  assert.strictEqual(bar.receiverMuted(), true, 'quiet initial reading');
   key(1);
   assert.strictEqual(requests.length, 0, 'no late press from the previous session');
   bar.receiverKeys()(0);
   output('bt_soundbar');
+  assert.strictEqual(bar.receiverMuted(), false, 'leaving ARC releases dimming');
   assert.ok(level(-44, false).aborted, 'switching output cancels the mute read');
   assert.strictEqual(requests.length, 0, 'no mute after leaving ARC');
   output('external_arc');
@@ -360,6 +384,16 @@ try {
   revoked = false;
   save({ receiverControlEnabled: false });
   assert.ok(!cec && !receiver.controllable(), 'the receiver stays first with control disabled');
+  initial();
+  level(-44, true);
+  assert.strictEqual(bar.receiverMuted(), false, 'a read-only receiver does not take over dimming');
+  save({ receiverControlEnabled: true });
+  initial();
+  level(-44, true);
+  assert.strictEqual(bar.receiverMuted(), true);
+  receiver.checkMute();
+  answer('/status.xml', '', 503);
+  assert.strictEqual(bar.receiverMuted(), false, 'a failed check releases dimming');
   save({ receiverAddress: '127.0.0.1', receiverControlEnabled: true });
   assert.ok(!receiver.available());
 } finally {

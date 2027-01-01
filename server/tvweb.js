@@ -977,6 +977,7 @@ var sonosDriver = { volume: sonos.volume, setVolume: sonos.setVolume, setRelativ
 networkVolume.init({ driverFor: function (target) { return target.make === 'bose' ? boseDriver : sonosDriver; }, subscription: lunaTransport.Subscription, target: pairedSoundbar });
 function followVolumeKeys() {
   var handler = speakerBar.receiverKeys();
+  muteDim.receiverChanged();
   homerelay.wantVolume(relayTakesVolume && (!!handler || speakerBar.networkActive()), handler);
 }
 speakerBar.init({ receiver: receiverLevel, address: require('./lib/util').localAddress4, device: cecDevice, cecVolume: cecVolume, networkVolume: networkVolume, subscription: lunaTransport.Subscription,
@@ -2623,7 +2624,8 @@ if (!CLI_MODE) {
     supported: remotebuttons.isSupported,
     watchKeys: function (on) { remotebuttons.want('idlePowerOff', on); } });
   idlePowerOff.start();
-  muteDim.init({ config: CONFIG, liveState: liveState, luna: luna, stateDir: __dirname });
+  muteDim.init({ config: CONFIG, liveState: liveState, luna: luna, stateDir: __dirname,
+    receiver: { muted: speakerBar.receiverMuted, checkMute: receiverLevel.checkMute } });
   muteDim.start();
   inputType.start();
   pictureTimes.init({ luna: luna, saved: savedPictures, liveState: liveState });
