@@ -137,10 +137,7 @@ function renderSavedPages(d) {
     : pages.length === 1 ? t('apps.pages.one', '1 page') : t('apps.pages.count', '{n} pages', { n: pages.length });
   q('page-add').hidden = !d.writable;
   const pageList = q('apps-pages-list');
-  if (!pages.length) {
-    pageList.innerHTML = `<div class="sub" style="padding:14px 0">${esc(t('apps.pages.none', 'None yet'))}</div>`;
-    return;
-  }
+  pageList.hidden = !pages.length;
   pageList.innerHTML = pages.map(p => {
     const id = esc(p.launchPointId);
     const where = pageHost(p.address);
