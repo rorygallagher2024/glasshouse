@@ -164,6 +164,8 @@ function renderPicture(d, fromPoll) {
     const hdmi = port ? 'HDMI ' + port[1] : '';
     q('pic-source').innerHTML = [input, hdmi !== input && hdmi, range].filter(Boolean)
       .map(part => '<span>' + esc(part) + '</span>').join('');
+    const profile = (pictureSaved.pictures || []).find(p => p.on);
+    q('pic-profile-now').innerHTML = profile ? '<button type="button" class="link-btn" data-pic-profiles>' + esc(t('pic.now.profile', 'Profile: {name}', { name: profile.called })) + '</button>' : '';
     q('pic-scope').textContent = range
       ? t('pic.scope', 'For {input}, in {range}. The TV keeps these settings for each input and picture mode, so they change with what is on screen.', { input: pictureInput(dim, d.inputs), range })
       : t('pic.scopeNoRange', 'For {input}. The TV keeps these settings for each input and picture mode, so they change with what is on screen.', { input: pictureInput(dim, d.inputs) });
@@ -230,6 +232,7 @@ function pictureDifferences(rows) {
   box.querySelector('.pic-diff-list').innerHTML = changes.join('');
 }
 
+const pictureRanges = ['sdr', 'hdr', 'hlg', 'dolbyHdr', 'technicolorHdr'];
 const pictureLevels = ['backlight', 'contrast', 'color', 'sharpness'];
 function profileLevels(d, profile) {
   if (!profile.levels) return '';
@@ -241,6 +244,70 @@ function profileLevels(d, profile) {
     values.push(`<div><dt>${esc(row.title)}</dt><dd>${esc(String(value))}</dd></div>`);
   }
   return values.length ? '<dl class="pic-levels">' + values.join('') + '</dl>' : '';
+}
+
+// One of a profile's other settings (more in lib/saved-pictures.js): its name and value.
+function settingText(x) {
+  if (x.group) {
+    return [x.group === 'cms' ? t('pic.cms', 'Colour management') : t('pic.whiteBalance', 'White balance'),
+      x.changed ? t('pic.prof.adjusted', 'Adjusted') : t('pic.prof.untouched', 'Not adjusted')];
+  }
+  return [x.title, x.on !== undefined ? (x.on ? t('common.on', 'On') : t('common.off', 'Off'))
+    : x.value !== undefined ? lgsNumber(x.min, x.value, x.track || 'signed') : x.label || ''];
+}
+
+// What else a profile changes, beyond the four numbers, and everything it holds.
+const picturesOpen = new Set();
+function otherSettings(list, id) {
+  const pair = x => { const [name, value] = settingText(x); return `<div><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`; };
+  const changed = (list || []).filter(x => x.changed);
+  return (changed.length ? `<div class="pic-changed"><div class="prot-desc">${esc(t('pic.prof.changed', 'Changed from LG\u2019s defaults'))}</div><dl>${changed.map(pair).join('')}</dl></div>` : '') +
+    (id && list && list.length ? `<details class="pic-all" data-pic-all="${esc(id)}"${picturesOpen.has(id) ? ' open' : ''}><summary>${esc(t('pic.prof.all', 'All saved settings'))}</summary><dl>${list.map(pair).join('')}</dl></details>` : '');
+}
+document.addEventListener('toggle', e => {
+  const id = e.target.dataset && e.target.dataset.picAll;
+  if (id) picturesOpen[e.target.open ? 'add' : 'delete'](id);
+}, true);
+
+// The same for the picture on screen, from the rows on the page.
+function changedNow(rows) {
+  const out = [], groups = {};
+  for (const r of rows || []) {
+    if (r.section !== 'picture' || pictureLevels.includes(r.id)) continue;
+    const calibration = r.group === 'whiteBalance' || r.group === 'cms';
+    const differs = r.type === 'points' ? r.channels.some(c => c.def && String(c.values) !== String(c.def))
+      : r.def !== undefined && String(r.type === 'switch' ? r.on : r.value) !== String(r.def);
+    if (!differs || r.id === 'blackLevel') continue;
+    if (calibration) { groups[r.group] = true; continue; }
+    out.push({ title: r.title, changed: true, on: r.type === 'switch' ? r.on : undefined, value: r.type === 'number' ? r.value : undefined,
+      min: r.min, track: r.track, label: r.type === 'choice' ? (r.choices.find(c => c.value === r.value) || {}).label : undefined });
+  }
+  return out.concat(['whiteBalance', 'cms'].filter(g => groups[g]).map(group => ({ group, changed: true })));
+}
+
+// Why the times are not changing the picture on screen, where they are not.
+function timesNote(d, pictures) {
+  const timed = pictures.filter(p => profileMinute(p) !== null);
+  if (!timed.length) return '';
+  const range = (d.dimension || {}).dynamicRange || 'sdr', here = timed.filter(p => (p.range || 'sdr') === range);
+  let note = '';
+  if (!here.length) {
+    const names = [...new Set(timed.map(p => pictureRange(p.range || 'sdr')))].join(', ');
+    note = t('pic.times.wait', '{now} is on screen, so your {range} times are waiting. When {range} comes back, the profile due by then comes on.', { now: pictureRange(range), range: names });
+  } else if (!pictures.some(p => p.on)) {
+    note = t('pic.times.own', 'The picture on screen isn\u2019t one of your profiles, so it won\u2019t change by itself. Press Use on a profile to start.');
+  } else if (here.length === 1) {
+    note = t('pic.times.one', '{name} stays on once its time comes. Give another {range} profile a time to switch back.', { name: here[0].called, range: pictureRange(range) });
+  }
+  return note ? '<div class="pic-note" role="status">' + esc(note) + '</div>' : '';
+}
+
+function timesHelp() {
+  return '<div class="pic-how"><div class="prot-title">' + esc(t('pic.times', 'How daily times work')) + '</div><ul>' + [
+    t('pic.times.range', 'SDR, HDR and Dolby Vision keep separate pictures. A profile for one never changes another: it waits until its own kind is on screen.'),
+    t('pic.times.input', 'Each input keeps its own picture too. One that is already on a profile changes when you next watch it, even if the TV was off.'),
+    t('pic.times.hand', 'A picture you have changed by hand is left alone until you press Use on a profile.')
+  ].map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
 }
 
 // The test pattern from the top of Settings, drawn again with ids of its own.
@@ -310,7 +377,7 @@ function newProfile(d, pictures) {
       <div class="prot-desc">${esc(t('pic.new.same', 'The picture on screen is already saved as {name}. Change it on Settings, then come back to save it.', { name: on.called }))}</div>
       <div>${settings('pill idle')}</div></div>`;
   }
-  return `<form class="pic-profile pic-new" id="pic-new" novalidate>${head}${profileLevels(d, now)}${profileName()}
+  return `<form class="pic-profile pic-new" id="pic-new" novalidate>${head}${profileLevels(d, now)}${otherSettings(changedNow(d.rows))}${profileName()}
     <div class="pic-profile-foot">${settings('link-btn')}</div></form>`;
 }
 
@@ -318,7 +385,7 @@ function savedPictures(d) {
   const saved = d.saved || { pictures: [], undo: null };
   if (!saved.pictures.length) return d.writable ? profileIntro(d) : '';
   const unsaved = !saved.pictures.some(p => p.on);
-  const rows = saved.pictures.map(p => {
+  const card = p => {
     const range = pictureRange(p.range) || 'SDR', id = esc(p.id), called = esc(p.called);
     const use = p.on ? '<span class="pic-prof-on">' + inUseBadge() + '</span>'
       : !p.fits ? '<span class="pic-prof-off">' + esc(t('pic.prof.fits', 'Only for {range}', { range })) + '</span>'
@@ -328,15 +395,24 @@ function savedPictures(d) {
       <div class="pic-profile-head">${picturePattern('pic-thumb', (p.levels || {}).backlight)}<div class="pic-profile-name"><div class="prot-title" translate="no">${called}</div>
       <div class="prot-desc">${esc(p.detail)} · ${esc(range)}</div></div>${use}</div>
       ${profileLevels(d, p)}
+      ${otherSettings(p.more, p.id)}
       ${pictureTime(d, p)}
       ${d.writable ? `<div class="pic-profile-foot">${p.fits && unsaved ? link('update', t('pic.prof.update', 'Replace with current picture')) : ''}${link('forget', t('pic.prof.delete', 'Delete'))}</div>` : ''}
     </div>`;
-  });
-  return (saved.undo && d.writable ? '<div class="pic-undo"><span>' + esc(t('pic.prof.switched', 'Switched to {name}.', { name: saved.undo.called })) + '</span>' +
+  };
+  // A heading for each kind of picture once there are two, and the picture on
+  // screen is saved among its own kind.
+  const now = (d.dimension || {}).dynamicRange || 'sdr';
+  const kinds = [...new Set(saved.pictures.map(p => p.range || 'sdr').concat(d.writable ? now : []))]
+    .sort((a, b) => pictureRanges.indexOf(a.replace('ALLM', '')) - pictureRanges.indexOf(b.replace('ALLM', '')));
+  const groups = kinds.map(kind => (kinds.length > 1 ? '<div class="lbl pic-kind">' + esc(pictureRange(kind)) +
+      (kind === now ? ' <span>' + esc(t('pic.kind.now', 'On screen now')) + '</span>' : '') + '</div>' : '') +
+    '<div class="pic-saved">' + saved.pictures.filter(p => (p.range || 'sdr') === kind).map(card).join('') +
+    (d.writable && kind === now ? newProfile(d, saved.pictures) : '') + '</div>').join('');
+  return timesNote(d, saved.pictures) +
+    (saved.undo && d.writable ? '<div class="pic-undo"><span>' + esc(t('pic.prof.switched', 'Switched to {name}.', { name: saved.undo.called })) + '</span>' +
       '<button type="button" class="link-btn" id="pic-undo">' + esc(t('pic.prof.undo', 'Undo last change')) + '</button></div>' : '') +
-    '<div class="pic-saved">' + rows.join('') + (d.writable ? newProfile(d, saved.pictures) : '') + '</div>' +
-    sunPlace(d) +
-    (saved.pictures.some(p => p.at) ? '<div class="sub pic-at-note">' + esc(t('pic.prof.atNote', 'At its time, a profile is used on every input that is already on one of your profiles. Inputs with other settings are left as they are. If the TV is off, it happens when you next watch.')) + '</div>' : '');
+    groups + sunPlace(d) + (saved.pictures.some(p => p.at) ? timesHelp() : '');
 }
 
 /*
@@ -406,7 +482,7 @@ function profileDay(d) {
   const date = new Date(), minute = date.getHours() * 60 + date.getMinutes();
   const now = partAt(shown.parts, minute), next = partAt(shown.parts, now.to);
   const edge = minute < 60 ? ' at-start' : minute > 1380 ? ' at-end' : '';
-  const html = `<div class="lbl pic-kicker">${esc(t('pic.day', 'Schedule'))}${rows.length > 1 ? ' \u00b7 ' + esc(pictureRange(shown.range)) : ''}</div>
+  const html = `<div class="lbl pic-kicker">${esc(t('pic.day', 'Schedule'))}${rows.length > 1 || shown.range !== ((d.dimension || {}).dynamicRange || 'sdr') ? ' \u00b7 ' + esc(pictureRange(shown.range)) : ''}</div>
     <div class="standby-title">${esc(t('pic.day.until', '{name} until {time}', { name: now.p.called, time: minuteTime(now.to) }))}</div>
     <div class="pic-day-then">${esc(t('pic.day.then', 'Then {name} until {time}.', { name: next.p.called, time: minuteTime(next.to) }))}</div>
     <div class="pic-day-chart${rows.length > 1 ? ' ranged' : ''}${clock12 ? ' h12' : ''}" dir="ltr" aria-hidden="true">
@@ -568,7 +644,10 @@ document.addEventListener('click', async e => {
   pictureShown = '';
   loadPicture();
 });
-document.addEventListener('click', e => { if (e.target.closest('[data-pic-settings]')) setPicSubView('settings'); });
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-pic-settings]')) setPicSubView('settings');
+  else if (e.target.closest('[data-pic-profiles]')) setPicSubView('profiles');
+});
 let pictureSaved = {};
 
 // Greyed out for the mode or what is on screen, with no reason of its own.

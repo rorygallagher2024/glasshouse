@@ -11322,6 +11322,19 @@
   "pic.prof.daily": {"from": "Use every day", "text": "Koristi svakog dana"},
   "pic.prof.update": {"from": "Replace with current picture", "text": "Zameni trenutnom slikom"},
   "pic.prof.switched": {"from": "Switched to {name}.", "text": "Prebačeno na {name}."},
+  "pic.now.profile": {"from": "Profile: {name}", "text": "Profil: {name}"},
+  "pic.kind.now": {"from": "On screen now", "text": "Sada na ekranu"},
+  "pic.prof.changed": {"from": "Changed from LG\u2019s defaults", "text": "Promenjeno u odnosu na LG podrazumevano"},
+  "pic.prof.all": {"from": "All saved settings", "text": "Sva sačuvana podešavanja"},
+  "pic.prof.adjusted": {"from": "Adjusted", "text": "Podešeno"},
+  "pic.prof.untouched": {"from": "Not adjusted", "text": "Nije podešeno"},
+  "pic.times.wait": {"from": "{now} is on screen, so your {range} times are waiting. When {range} comes back, the profile due by then comes on.", "text": "Na ekranu je {now}, pa vremena za {range} čekaju. Kada se {range} vrati, uključuje se profil koji je tada na redu."},
+  "pic.times.own": {"from": "The picture on screen isn\u2019t one of your profiles, so it won\u2019t change by itself. Press Use on a profile to start.", "text": "Slika na ekranu nije nijedan od vaših profila, pa se neće sama promeniti. Pritisnite Koristi na nekom profilu da počnete."},
+  "pic.times.one": {"from": "{name} stays on once its time comes. Give another {range} profile a time to switch back.", "text": "{name} ostaje uključen kada dođe njegovo vreme. Zadajte vreme još jednom {range} profilu da bi se vratilo."},
+  "pic.times": {"from": "How daily times work", "text": "Kako rade dnevna vremena"},
+  "pic.times.range": {"from": "SDR, HDR and Dolby Vision keep separate pictures. A profile for one never changes another: it waits until its own kind is on screen.", "text": "SDR, HDR i Dolby Vision imaju odvojene slike. Profil za jedan nikada ne menja drugi: čeka dok njegova vrsta ne bude na ekranu."},
+  "pic.times.input": {"from": "Each input keeps its own picture too. One that is already on a profile changes when you next watch it, even if the TV was off.", "text": "I svaki ulaz ima svoju sliku. Onaj koji već koristi profil menja se kada ga sledeći put gledate, čak i ako je televizor bio isključen."},
+  "pic.times.hand": {"from": "A picture you have changed by hand is left alone until you press Use on a profile.", "text": "Slika koju ste ručno promenili ostaje kakva jeste dok ne pritisnete Koristi na nekom profilu."},
   "pic.sub.profiles": {"from": "Profiles", "text": "Profili"},
   "pic.day": {"from": "Schedule", "text": "Raspored"},
   "pic.day.until": {"from": "{name} until {time}", "text": "{name} do {time}"},
@@ -11344,10 +11357,6 @@
   "pic.place.lat": {"from": "Latitude", "text": "Geografska širina"},
   "pic.place.lon": {"from": "Longitude", "text": "Geografska dužina"},
   "srv.savedPic.place": {"from": "Enter a latitude from -90 to 90 and a longitude from -180 to 180.", "text": "Unesite geografsku širinu od -90 do 90 i dužinu od -180 do 180."},
-  "pic.prof.atNote": {
-    "from": "At its time, a profile is used on every input that is already on one of your profiles. Inputs with other settings are left as they are. If the TV is off, it happens when you next watch.",
-    "text": "U svoje vreme profil se koristi na svakom ulazu koji već ima neki od vaših profila. Ulazi sa drugim podešavanjima ostaju kakvi jesu. Ako je televizor isključen, to se dešava kada sledeći put budete gledali."
-  },
   "pic.prof.on": {
     "text": "U upotrebi",
     "from": "In use"

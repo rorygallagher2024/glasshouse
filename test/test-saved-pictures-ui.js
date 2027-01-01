@@ -64,10 +64,10 @@ assert.strictEqual(context.savedPictures({ writable: false, saved: { pictures: [
 console.log('  ✓ nothing can be pressed with controls off');
 
 out = context.savedPictures({ writable: true, saved: saved });
-assert.ok(/value="off" selected/.test(out) && !/<time-box/.test(out) && !/pic-at-note/.test(out), 'no time yet');
+assert.ok(/value="off" selected/.test(out) && !/<time-box/.test(out) && !/How daily times work/.test(out), 'no time yet');
 var night = { id: 'p2', called: 'Night', detail: 'Cinema', range: 'sdr', on: false, fits: true, at: '21:30' };
 out = context.savedPictures({ writable: true, saved: { pictures: [night], undo: null } });
-assert.ok(/value="21:30"/.test(out) && /value="time" selected/.test(out) && /pic-at-note/.test(out));
+assert.ok(/value="21:30"/.test(out) && /value="time" selected/.test(out) && /How daily times work/.test(out));
 out = context.savedPictures({ writable: false, saved: { pictures: [night], undo: null } });
 assert.ok(/Use every day: 21:30/.test(out) && !/<input|<button/.test(out));
 changes[0]({ target: { value: '22:15', dataset: { picAt: 'p2' } } });
@@ -98,6 +98,25 @@ changes[0]({ target: { value: '45', dataset: { picOffset: 'p3', event: 'sunset' 
 assert.deepEqual(sent.splice(0), [['pictureTime', { id: 'p2', at: { event: 'sunrise', offset: 0 } }], ['pictureTime', { id: 'p3', at: '' }],
   ['pictureTime', { id: 'p3', at: { event: 'sunset', offset: 45 } }]]);
 console.log('  ✓ or sunrise and sunset, with one location for all of them');
+
+// Why the times are not changing what is on screen
+function note(range, pictures) {
+  var x = /<div class="pic-note" role="status">([^<]*)/.exec(context.savedPictures({ writable: true, dimension: { dynamicRange: range }, saved: { pictures: pictures, undo: null } }));
+  return x ? x[1] : '';
+}
+var early = { id: 'a', called: 'Day', detail: 'Cinema', range: 'sdr', at: '07:00', on: true }, later = { id: 'b', called: 'Night', detail: 'Cinema', range: 'sdr', at: '17:00' };
+assert.strictEqual(note('sdr', [early, later]), '', 'nothing to say while they work');
+assert.ok(/^HDR is on screen, so your SDR times are waiting/.test(note('hdr', [Object.assign({}, early, { on: false }), later])));
+assert.ok(/one of your profiles/.test(note('sdr', [Object.assign({}, early, { on: false }), later])), 'one changed by hand');
+assert.ok(/^Night stays on .* another SDR profile/.test(note('sdr', [Object.assign({}, early, { at: '' }), later])), 'nothing to switch back to');
+assert.strictEqual(note('hdr', [Object.assign({}, early, { at: '' })]), '', 'no times at all');
+out = context.savedPictures({ writable: true, dimension: { dynamicRange: 'hdr' }, saved: { pictures: [early, later], undo: null } });
+assert.ok(out.indexOf('>SDR</div>') !== -1 && out.indexOf('>HDR <span>On screen now') > out.indexOf('data-pic-kind="b"'), 'a group for each kind');
+assert.ok(out.indexOf('pic-new') > out.indexOf('On screen now'), 'a new one goes with its own kind');
+out = context.otherSettings([{ title: 'Super resolution', label: 'Off', changed: true }, { title: 'Real Cinema', on: true, changed: false }, { group: 'cms', changed: true }], 'a');
+assert.strictEqual(out.split('<details')[0].match(/<dt>/g).length, 2, 'only what was changed is in view');
+assert.ok(/Super resolution<\/dt><dd>Off/.test(out) && /Colour management<\/dt><dd>Adjusted/.test(out) && /Real Cinema<\/dt><dd>On/.test(out.split('<details')[1]));
+console.log('  \u2713 a card says what else was changed, and the page why a time is waiting');
 
 // The day's schedule above the profiles
 function plain(rows) {

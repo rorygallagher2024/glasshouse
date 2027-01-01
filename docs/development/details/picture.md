@@ -50,10 +50,18 @@ test pattern drawn at its panel brightness, and the last card, **New profile**,
 saves the picture on screen. While that picture is one of the profiles there is
 nothing new to save, so the card names it and opens Settings instead.
 
+Every card shows panel brightness, contrast, colour depth and sharpness. Under
+them, **Changed from LG's defaults** names the other settings that differed from
+the default of their picture mode when the profile was saved
+(`getSystemSettingFactoryValue`, kept as `changed` with the profile), and **All
+saved settings** lists all it holds. White balance and colour management are one
+line each. A profile saved before this was kept, or on a TV that reports no
+defaults, has the full list only.
+
 **Use** switches to a profile, and **In use** marks the one that matches the
 picture now. Once the picture matches none of them, **Replace with current
 picture** saves it over one of the same dynamic range. That, and saving under a
-name already in the list, asks first. There is room for 20. The TV app lists
+name already in the list, asks first. **Settings** names the profile in use too. There is room for 20. The TV app lists
 them too, and OK switches to one; profiles are saved in a browser.
 
 A profile changes the input on screen, whichever input it was saved from. It
@@ -76,6 +84,13 @@ and a TV that was off changes when it is next on. Two things are left alone:
 - **A picture you change by hand.** It stays until the next set time.
 
 Setting a time changes nothing until that time comes.
+
+A time that comes while another kind of picture is on screen waits. With Night
+saved from SDR for 17:00, an HDR film is left alone at 17:00, and SDR changes to
+Night a few seconds after it is back on screen, where that input's SDR picture
+is on a profile. If several times have passed, only the last counts. The page
+says when times are waiting, when the picture on screen is on no profile, and
+when only one profile has a time, so there is nothing to switch back to.
 
 **Sunrise** and **Sunset** store the event and a whole-minute offset from −120 to
 +120 on the profile (`pictureTime` takes `{ "event": "sunset", "offset": -30 }`

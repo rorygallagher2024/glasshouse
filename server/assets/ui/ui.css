@@ -3536,7 +3536,25 @@ span.pic-tick{cursor:default}
 .pic-levels dt{line-height:1.3;overflow-wrap:anywhere}
 .pic-levels dd{margin:0;font:300 24px/1.1 Outfit,Onest,sans-serif;font-variant-numeric:tabular-nums;color:var(--w100)}
 .pic-at{flex-wrap:wrap;min-height:32px;font-size:14px;color:var(--w80)}
-.pic-at-note{margin:18px 0 0;max-width:85ch}
+.pic-new{align-self:start}
+.pic-saved:has(.pic-all[open]){align-items:start}
+.pic-changed dl,.pic-all dl{margin:0;display:grid;gap:6px 24px;font-size:14px}
+.pic-changed dl{margin-top:8px}
+.pic-changed .prot-desc{font-size:14px;color:var(--w70);margin:0}
+.pic-all{font-size:14px}
+.pic-all>summary{display:inline-flex;align-items:center;min-height:24px;cursor:pointer;list-style:none;color:var(--w80);text-decoration:underline;text-underline-offset:3px}
+.pic-all>summary::-webkit-details-marker{display:none}
+.pic-all>summary:hover{color:var(--w100)}
+.pic-all[open]>dl{margin-top:10px}
+:is(.pic-changed,.pic-all) dl div{display:flex;justify-content:space-between;gap:16px;min-width:0}
+:is(.pic-changed,.pic-all) dt{color:var(--w80);min-width:0;overflow-wrap:anywhere}
+:is(.pic-changed,.pic-all) dd{margin:0;text-align:end;font-weight:600;color:var(--w100);font-variant-numeric:tabular-nums}
+.pic-kind{display:flex;align-items:baseline;gap:12px;margin:26px 0 12px}
+#pic-saved>.pic-kind:first-child{margin-top:0}
+.pic-kind span{font-size:14px;letter-spacing:0;text-transform:none;color:var(--w80)}
+.pic-note{margin:0 0 18px;padding:11px 15px;max-width:85ch;border-inline-start:2px solid var(--w60);background:var(--w06);font-size:14px;line-height:1.5;color:var(--w90)}
+.pic-how{margin-top:28px;max-width:85ch;font-size:14px;color:var(--w80)}
+.pic-how ul{margin:8px 0 0;padding-inline-start:18px;display:grid;gap:6px;line-height:1.5}
 .pic-prof-on,.pic-prof-off{font-size:14px;color:var(--w80)}
 .pic-undo{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-bottom:16px;font-size:14px;color:var(--w80)}
 .pic-undo .link-btn{margin-top:0;min-height:24px}

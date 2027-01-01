@@ -47,6 +47,8 @@ function luna(uri, p, cb) {
       return { key: k, ui: { visible: true, active: tv.inactive.indexOf(k) === -1 } };
     }) });
   }
+  // LG's defaults: an error for the keys it has none for, with the rest.
+  if (/getSystemSettingFactoryValue$/.test(uri)) return cb(tv.factory ? { returnValue: false, errorKey: ['energySaving'], settings: copy(tv.factory) } : { returnValue: false });
   assert.ok(/setSystemSettings$/.test(uri), uri);
   tv.writes.push(copy(p.settings));
   var bad = Object.keys(p.settings).filter(function (k) { return tv.refuse[k]; });
@@ -77,6 +79,26 @@ assert.strictEqual(tv.writes.length, 0, 'saving changes nothing on the TV');
 assert.strictEqual(list().pictures[0].on, true);
 assert.deepEqual(list().pictures[0].levels, { backlight: 80, contrast: 85, sharpness: 10 });
 console.log('  ✓ a saved picture is the mode and the settings its menu offers');
+
+// What a card says beyond the four levels
+assert.deepEqual(p.changed, undefined, 'not guessed at without LG\'s defaults');
+assert.deepEqual(list().pictures[0].more.map(function (x) { return [x.title || x.group, x.label, x.changed]; }),
+  [['Energy saving step', 'Off', false], ['whiteBalance', undefined, false]]);
+tv.factory = { backlight: 80, contrast: '85', sharpness: 10, superResolution: 'low', whiteBalanceRed: [0, 0, 0] };
+sets().superResolution = 'off';
+sets().whiteBalanceRed = [0, 4, 0];
+sets().eyeComfortMode = 'on';
+assert.ok(now(saved.save, 'Night film').ok);
+assert.deepEqual(onDisk().pictures[0].changed.sort(), ['eyeComfortMode', 'superResolution', 'whiteBalanceRed']);
+var said = list().pictures[0].more;
+assert.deepEqual(said.filter(function (x) { return x.changed; }).map(function (x) { return [x.title || x.group, x.on === undefined ? x.label : x.on]; }),
+  [['Reduce blue light', true], ['Super resolution', 'Off'], ['whiteBalance', undefined]], 'a small setting that was changed is named');
+assert.ok(JSON.stringify(said).indexOf('[0,4,0]') === -1, 'without the calibration itself');
+delete sets().superResolution; delete sets().eyeComfortMode;
+sets().whiteBalanceRed = [0, 0, 0];
+tv.factory = null;
+now(saved.save, 'Night film');
+console.log('  ✓ and its card names what is not LG\'s default');
 
 // 2. Applied: one write of what differs, marking the mode as adjusted as LG does
 sets().backlight = 30;
