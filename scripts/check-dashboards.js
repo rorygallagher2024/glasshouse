@@ -9136,20 +9136,34 @@ async function visitGuideLeft(browser, base, problems) {
       opens.length = 0;
     }
     // Live preview leaves the input alone while its app is still opening, and has it again should that fail.
-    layout.livePreview = true;
+    // With fading on, Home is dark by then: its rows would be what the TV shows first the next time.
+    layout.livePreview = layout.fade = true;
     await page.route('**/api/home/open', r => { answer = () => r.fulfill({ json: { ok: false } }); });
     await page.reload();
     await page.waitForSelector('.row[data-key="iptv"] .tile');
     const previewed = () => page.evaluate(() => { const s = document.querySelector('#pvVideo source'); return s ? s.getAttribute('src') : ''; });
     await press(40);
     if (!await waitUntil(page, async () => await previewed() === 'ext://hdmi:1')) fail('Live preview showed "' + await previewed() + '", not the input');
+    const dark = () => page.evaluate(() => document.documentElement.classList.contains('faded'));
+    await waitUntil(page, async () => !await dark());
     await browsed('com.webos.app.hdmi1');
     await press(461);
     await left();
     await page.waitForTimeout(700);
+    if (!await dark()) fail('the rows were drawn while the input was opening');
     if (await previewed()) fail('Live preview opened "' + await previewed() + '" while the input itself was opening');
     await answer();
     if (!await waitUntil(page, async () => await previewed() === 'ext://hdmi:1')) fail('Live preview did not come back after the input could not be opened');
+    if (!await waitUntil(page, async () => !await dark())) fail('Home stayed dark after the input could not be opened');
+    opens.length = 0;
+    await browsed('com.webos.app.hdmi1');
+    await press(461);
+    await page.evaluate(() => {
+      window.PalmSystem.launchParams = '{}';
+      document.dispatchEvent(new Event('webOSRelaunch'));
+    });
+    await page.waitForTimeout(500);
+    if (opens.length || await dark()) fail('Home pressed during the fade still went to the input');
   } catch (e) { fail(e.message.split('\n')[0]); }
   await page.close();
 }
