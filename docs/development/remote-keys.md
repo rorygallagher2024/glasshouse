@@ -10,12 +10,12 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 
 | Remote tab key | webOS 4–10 | webOS 11 | Home Assistant | Remotes |
 | :------------- | :--------- | :------- | :------------- | :------ |
-| Netflix | yes | yes | yes | MR26GABR, MR26GADE, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
-| Prime Video | yes | yes | yes | MR26GABR, MR26GADE, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
-| Disney+ | yes | yes | yes | MR26GABR, MR26GADE, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N |
-| LG Channels | yes | yes | yes | MR26GA, MR26GABR, MR26GADE, MR26GC, MR25GA, MR24N, MR23 |
+| Netflix | yes | yes | yes | MR26GABR, MR26GAEU, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| Prime Video | yes | yes | yes | MR26GABR, MR26GAEU, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| Disney+ | yes | yes | yes | MR26GABR, MR26GAEU, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N |
+| LG Channels | yes | yes | yes | MR26GA, MR26GABR, MR26GAEU, MR26GC, MR25GA, MR24N, MR23 |
 | TV (LG Channels) | yes | yes | – | – |
-| Rakuten TV | yes | yes | yes | MR26GADE, MR25GA, MR24N, MR23, MR22N, MR21N |
+| Rakuten TV | yes | yes | yes | MR26GAEU, MR25GA, MR24N, MR23, MR22N, MR21N |
 | Movies | yes | yes | yes | MR20, MR19 |
 | Hulu | yes | yes | – | – |
 | BBC iPlayer | yes | yes | – | – |
@@ -28,17 +28,17 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | Kinopoisk | yes | yes | – | – |
 | LG Shop | yes | yes | – | MR26GA |
 | Stan | – | yes | – | MR26GC |
-| YouTube | – | yes | – | MR26GABR, MR26GADE, MR26GC |
+| YouTube | – | yes | – | MR26GABR, MR26GAEU, MR26GC |
 | VK Video | – | yes | – | MR26GA |
 | Premier | – | yes | – | MR26GA |
 | Alexa | yes | yes | yes | MR25GA, MR24N, MR23, MR22N, MR21N |
 | Google Assistant | yes | yes | yes | MR22N, MR21N |
 | Yandex Alice | yes | yes | – | – |
-| Microphone | yes | yes | yes | MR26GA, MR26GABR, MR26GADE, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| Microphone | yes | yes | yes | MR26GA, MR26GABR, MR26GAEU, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | Apps | yes | yes | – | – |
-| Home Hub | yes (key table checked) | yes | yes | MR26GA, MR26GABR, MR26GADE, MR26GC, MR25GA |
-| ? button | yes | yes | yes | MR26GA, MR26GABR, MR26GADE, MR26GC, MR25GA |
-| 123 button | yes (incl. webOS 4) | yes | yes | MR26GA, MR26GABR, MR26GADE, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| Home Hub | yes (key table checked) | yes | yes | MR26GA, MR26GABR, MR26GAEU, MR26GC, MR25GA |
+| ? button | yes | yes | yes | MR26GA, MR26GABR, MR26GAEU, MR26GC, MR25GA |
+| 123 button | yes (incl. webOS 4) | yes | yes | MR26GA, MR26GABR, MR26GAEU, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | Text | yes (incl. webOS 4) | yes | – | MR18 |
 | T.Opt | yes (incl. webOS 4) | yes | – | MR18 |
 | Live Zoom | yes (incl. webOS 4) | yes | – | MR18 |
@@ -56,13 +56,13 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | 8 | yes | yes | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | 9 | yes | yes | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | 0 | yes | yes | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
-| Channel up | yes (incl. webOS 4) | yes | yes | MR26GA, MR26GABR, MR26GADE, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
-| Channel down | yes (incl. webOS 4) | yes | yes | MR26GA, MR26GABR, MR26GADE, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| Channel up | yes (incl. webOS 4) | yes | yes | MR26GA, MR26GABR, MR26GAEU, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| Channel down | yes (incl. webOS 4) | yes | yes | MR26GA, MR26GABR, MR26GAEU, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | Previous channel | yes (incl. webOS 4) | yes | – | – |
 | Recent | yes | – | – | – |
-| Guide | yes | yes | yes | MR26GA, MR26GABR, MR26GADE, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| Guide | yes | yes | yes | MR26GA, MR26GABR, MR26GAEU, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | Input | yes | yes | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
-| Settings | yes | yes | – | MR26GA, MR26GABR, MR26GADE, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
+| Settings | yes | yes | – | MR26GA, MR26GABR, MR26GAEU, MR26GC, MR25GA, MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | TV | yes | yes | – | – |
 | Search | yes | yes | – | – |
 | Info | yes | yes | – | – |

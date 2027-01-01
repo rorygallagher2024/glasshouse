@@ -805,7 +805,7 @@ function renderRemoteMap() {
   const model = paired && paired.length === 1 && !remotes.unknown && paired[0];
   const family = model && ({
     MR18: 'classic', MR19: 'classic', MR20: 'classic', MR21N: 'pad', MR22N: 'pad', MR23: 'pad', MR24N: 'pad',
-    MR25GA: 'compact', MR26GA: 'compact', MR26GABR: 'compact', MR26GADE: 'compact', MR26GC: 'compact'
+    MR25GA: 'compact', MR26GA: 'compact', MR26GABR: 'compact', MR26GAEU: 'compact', MR26GC: 'compact'
   })[model.id];
   const compact = family === 'compact', classic = family === 'classic';
   const row = (...items) => '<div class="rk-hand-row">' + items.join('') + '</div>';
@@ -819,7 +819,7 @@ function renderRemoteMap() {
   const settings = () => cap('settings',glyph('M10 2h4l1 3 3 1 3 4-2 2 2 2-3 4-3 1-1 3h-4l-1-3-3-1-3-4 2-2-2-2 3-4 3-1ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0'));
   const mic = () => cap('voice',compact ? 'AI' : glyph('M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10a7 7 0 0 0 14 0M12 17v4M9 21h6'));
   const mute = cap('',glyph('M3 9h4l5-5v16l-5-5H3ZM16 10l5 5m0-5-5 5'));
-  const multi = () => cap('multikey',model && (model.id === 'MR26GA' || model.id === 'MR26GADE') ? '♡' : '?');
+  const multi = () => cap('multikey',model && (model.id === 'MR26GA' || model.id === 'MR26GAEU') ? '♡' : '?');
   const wheel = '<div class="rk-wheel" aria-hidden="true"><i></i></div>';
   const rockers = middle => band('levels',
     '<div class="rk-rocker">' + cap('',glyph('M5 12h14M12 5v14')) + cap('',glyph('M5 12h14')) + '</div>',
@@ -837,6 +837,10 @@ function renderRemoteMap() {
     cap(k,`<i style="background:${RK_COLOURS[k]}"></i>`)).join('') + '</div>';
   const streaming = RK_GROUPS.find(g => g.id === 'streaming').keys;
   const services = () => {
+    // Keep the positions from the Czech photo even when a shortcut is unavailable.
+    if (model && model.id === 'MR26GAEU') return band('services',
+      cap('netflix','Netflix'), cap('amazon','Prime'), cap('disneyplus','Disney+'),
+      cap('rakutentv','Rakuten TV'), cap('lgchannels','LG<br>Channels'), cap('youtube','YouTube'));
     const order = !compact ? [] : model.id === 'MR26GA' ? ['ivi','okko','shop','lgchannels','premier','vkvideo'] :
       ['netflix','amazon','disneyplus','stan','globoplay','lgchannels','slingtv','rakutentv','youtube'];
     const keys = [...new Set(order.concat(streaming))].concat(['googleassistant','alexa']).filter(k =>
