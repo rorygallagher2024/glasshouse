@@ -1642,6 +1642,7 @@ function checkHomebrewChannelApp() {
                 // LG's block list outlives the server, so its entries come off it first.
                 localConnectivity.stop();
                 servicesModule.releaseBlocked();
+                servicesModule.endAnswering();
                 // A stub stays mounted over LG's program, even with its file deleted, until unmounted.
                 var unstub = servicesModule.stubTargets().map(function (t) { return 'umount -l ' + JSON.stringify(t) + ' 2>/dev/null; '; }).join('');
                 child_process.spawn('/bin/sh', ['-c',
