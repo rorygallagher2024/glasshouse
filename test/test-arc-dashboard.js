@@ -1,0 +1,15 @@
+'use strict';
+var assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm');
+if (Number(process.versions.node.split('.')[0]) < 16) process.exit(0);
+var ctx = {q:function () { return {}; }, t:function (key, value) { return value; }};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../server/assets/ui/readouts.js'), 'utf8'), ctx);
+var source = ctx.dashboardVolumeSource;
+var arc = {audio_output:'HDMI ARC', volume:86};
+assert.strictEqual(source(arc).system, null);
+assert.strictEqual(source(arc).followed, true);
+assert.strictEqual(source({audio_output:'TV Speaker + HDMI ARC'}).followed, false);
+assert.strictEqual(source({sound:{output_raw:'external_arc'}}).followed, true);
+assert.strictEqual(source({audio_output:'Internal'}).followed, false);
+arc.sound_system_volume = 12;
+assert.strictEqual(source(arc).system, 12);
+console.log('test-arc-dashboard.js passed');
