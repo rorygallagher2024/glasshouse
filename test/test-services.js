@@ -7,6 +7,7 @@ var fs = require('fs');
 var os = require('os');
 var path = require('path');
 var services = require('../server/lib/services');
+var waitFor = require('./wait-for').waitFor;
 
 console.log('Running test-services.js ...');
 
@@ -308,7 +309,9 @@ function testStandinReplacesStub(dir, target, mounts, cmds) {
   fs.writeFileSync(path.join(dir, 'disabled_services.json'), '["lgupdater"]');
   cmds.length = 0;
   services.init({ stateDir: dir, standinBin: path.join(dir, 'standin-bin') });
-  setTimeout(function () {
+  waitFor(function () {
+    return cmds.filter(function (c) { return /^u?mount/.test(c); }).length >= 2;
+  }, function () {
     var mountsMade = cmds.filter(function (c) { return /^u?mount/.test(c); });
     assert.deepEqual(mountsMade, ['umount -l ' + target, 'mount --bind ' + path.join(dir, 'service-standin') + ' ' + target]);
     cmds.length = 0;
@@ -319,7 +322,7 @@ function testStandinReplacesStub(dir, target, mounts, cmds) {
       console.log('  ✓ the plain stub of an earlier version gives way to the stand-in');
       testStartCall();
     }, 100);
-  }, 100);
+  }, 'stand-in replacing stub');
 }
 
 // LG's voice services switched off are still answered for: without that LG's Settings fails behind its Network page.
@@ -398,7 +401,11 @@ function testVoiceAnsweredFor() {
       assert.deepEqual(own(), [], 'left alone at the next start');
       fs.writeFileSync(opts.standinBin, 'newer');
       services.init(opts);
-      setTimeout(function () {
+      waitFor(function () {
+        return standins() === 'voiceconductor voiceinput' &&
+          fs.readFileSync(sbin + 'voiceconductor', 'utf8') === 'newer' &&
+          fs.readFileSync(sbin + 'voiceinput', 'utf8') === 'newer';
+      }, function () {
         assert.deepEqual(own().slice(0, 4), ['ended voiceconductor', 'umount -l /root/usr/sbin/voiceconductor',
           'mount --bind /voiceconductor-standin /root/usr/sbin/voiceconductor', 'started voiceconductor']);
         assert.strictEqual(standins(), 'voiceconductor voiceinput');
@@ -430,7 +437,7 @@ function testVoiceAnsweredFor() {
             });
           });
         });
-      }, 200);
+      }, 'voice stand-ins replaced with newer binary');
     }, 100);
   });
 }
@@ -693,11 +700,11 @@ function testLsmReadyHeldOverReload() {
       assert.strictEqual(atReload[0].flag, true, 'the flag is up during the reload');
       assert.ok(/^ConditionPathExists=!.*tvweb-daemon-reload$/m.test(atReload[0].conf), atReload[0].conf);
       assert.strictEqual(fs.existsSync(flag), true, 'and still up just after it');
-      setTimeout(function () {
+      waitFor(function () { return !fs.existsSync(flag); }, function () {
         assert.strictEqual(fs.existsSync(flag), false, 'down once the hold is over');
         console.log('  ✓ LG\'s lsm-ready is held off while a reload of ours settles (#2080)');
         testUploaddBlockedHelper(done);
-      }, 80);
+      }, 'daemon-reload hold flag cleared');
     });
   });
 }
