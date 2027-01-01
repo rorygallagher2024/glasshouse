@@ -15,7 +15,7 @@ For Tvheadend, include the login in the M3U playlist link, for example `http://u
 
 ## Getting started
 
-With no source yet, the **TV & Radio** tab says what IPTV adds to the TV and offers the two most common source types as cards, **M3U link** and **Xtream login**. Below them, **Have a tuner on your network?** offers **Satellite tuner** and **HDHomeRun**. Each opens its form, with the source types along the top: **M3U link**, **Xtream login** and **Tuner on your network**, which then asks **Which tuner?**. Once a source is added, **Add an M3U link**, **Add an Xtream login** and **Add a tuner** add more. **Name on the row** is optional: left blank, the source is named after its server.
+With no source yet, the **TV & Radio** tab says what IPTV adds to the TV and offers the two most common source types as cards, **M3U link** and **Xtream login**. Below them, **Have a tuner on your network?** offers **Satellite tuner** and **HDHomeRun**. Each opens its form, with the source types along the top: **M3U link**, **Xtream login** and **Tuner on your network**, which then asks **Which tuner?**. Once a source is added, **Add an M3U link**, **Add an Xtream login** and **Add a tuner** add more. **Name on the row** is optional: left blank, the source is named after its server. An **M3U link** to a single HLS stream, rather than a list of channels, becomes one channel with the source's name: the reader recognises the stream's own playlist by its `#EXT-X-TARGETDURATION`, `#EXT-X-MEDIA-SEQUENCE` or `#EXT-X-STREAM-INF` line before any entry.
 
 ### No IPTV provider
 

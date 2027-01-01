@@ -1733,6 +1733,7 @@ function homeTvFormHtml() {
           </select></label>
         <div class="sub">${esc(t('home.tv.radioBrowserNote', 'Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre.'))}</div>`
       : field('home-tv-url', t('home.tv.url', 'Playlist link'), 'url', keep || 'http://example.host/get.php?…') +
+        `<div class="sub">${esc(t('home.tv.urlNote', 'A link to a single stream (.m3u8) works too. It becomes one channel, with the name above.'))}</div>` +
         `<label class="home-tv-field"><span>${esc(t('home.tv.readEvery', 'Read the playlist again'))}</span>
           <select id="home-tv-readhours" class="pill-sel">${[0, 12, 6, 3, 1].map(n =>
             `<option value="${n}"${(p && p.readHours || 0) === n ? ' selected' : ''}>${esc(!n ? t('home.tv.everyNight', 'Every night')

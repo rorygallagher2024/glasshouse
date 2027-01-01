@@ -1414,6 +1414,7 @@
  "home.tv.everyHour": {"text": "Mỗi giờ", "from": "Every hour"},
  "home.tv.everyHours": {"text": "Mỗi {n} giờ", "from": "Every {n} hours"},
  "home.tv.readEveryNote": {"text": "Đọc thường xuyên hơn sẽ hữu ích nếu liên kết kênh ngừng hoạt động sau vài giờ. Sẽ chờ khi đang phát một kênh.", "from": "More often helps where the channels’ links stop working after a few hours. It waits while a channel is playing."},
+ "home.tv.urlNote": {"from": "A link to a single stream (.m3u8) works too. It becomes one channel, with the name above.", "text": "Liên kết đến một luồng duy nhất (.m3u8) cũng dùng được. Nó sẽ thành một kênh với tên ở trên."},
  "home.tv.url": {"text": "Liên kết danh sách phát", "from": "Playlist link"},
  "home.tv.user": {"text": "Tên người dùng", "from": "User name"},
  "home.tv.via": {"text": "IPTV, {group}: {title}", "from": "IPTV, {group}: {title}"},

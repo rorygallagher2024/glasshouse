@@ -1758,6 +1758,7 @@
  "home.tv.everyHour": {"text": "Her saat", "from": "Every hour"},
  "home.tv.everyHours": {"text": "{n} saatte bir", "from": "Every {n} hours"},
  "home.tv.readEveryNote": {"text": "Kanal bağlantıları birkaç saat sonra çalışmıyorsa daha sık okumak yardımcı olur. Bir kanal oynatılırken bekler.", "from": "More often helps where the channels’ links stop working after a few hours. It waits while a channel is playing."},
+ "home.tv.urlNote": {"from": "A link to a single stream (.m3u8) works too. It becomes one channel, with the name above.", "text": "Tek bir yayının bağlantısı (.m3u8) da olur. Yukarıdaki adla tek bir kanal olur."},
  "home.tv.url": {"from": "Playlist link", "text": "Oynatma listesi bağlantısı"},
  "home.tv.user": {"from": "User name", "text": "Kullanıcı adı"},
  "home.tv.via": {"from": "IPTV, {group}: {title}", "text": "IPTV, {group}: {title}"},

@@ -3331,6 +3331,7 @@
  "home.tv.server": {"text": "Server", "from": "Server"},
  "home.tv.streams": {"text": "{n} Streams gleichzeitig", "from": "{n} streams at a time"},
  "home.tv.unplayableNote": {"text": "{n} Sender brauchen einen Player, der eigene Header schickt, oder sie sind geschützt (DRM) und können nicht hinzugefügt werden.", "from": "{n} channels need a player that sends its own headers, or are protected (DRM), and can’t be added."},
+ "home.tv.urlNote": {"from": "A link to a single stream (.m3u8) works too. It becomes one channel, with the name above.", "text": "Ein Link zu einem einzelnen Stream (.m3u8) geht auch. Er wird zu einem Sender mit dem Namen oben."},
  "home.tv.url": {"text": "Link zur Wiedergabeliste", "from": "Playlist link"},
  "home.tv.user": {"text": "Benutzername", "from": "User name"},
  "home.tv.waitDisk": {"text": "Warten auf Speicherplatz auf dem TV: Zum Aktualisieren müssen {mb} MB frei sein.", "from": "Waiting for space on the TV: refreshes need {mb} MB free."},

@@ -1762,6 +1762,7 @@
  "home.tv.everyHour": {"text": "Každou hodinu", "from": "Every hour"},
  "home.tv.everyHours": {"text": "Každých {n} hodin", "few": "Každé {n} hodiny", "one": "Každou hodinu", "from": "Every {n} hours"},
  "home.tv.readEveryNote": {"text": "Častější načítání pomůže, když odkazy na kanály po pár hodinách přestanou fungovat. Během přehrávání kanálu se čeká.", "from": "More often helps where the channels’ links stop working after a few hours. It waits while a channel is playing."},
+ "home.tv.urlNote": {"from": "A link to a single stream (.m3u8) works too. It becomes one channel, with the name above.", "text": "Funguje i odkaz na jeden stream (.m3u8). Přidá se jako jeden kanál s názvem uvedeným výše."},
  "home.tv.url": {"from": "Playlist link", "text": "Odkaz na playlist"},
  "home.tv.user": {"from": "User name", "text": "Uživatelské jméno"},
  "home.tv.via": {"from": "IPTV, {group}: {title}", "text": "IPTV, {group}: {title}"},

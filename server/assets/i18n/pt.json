@@ -3298,6 +3298,7 @@
  "home.tv.everyHour": {"text": "A cada hora", "from": "Every hour"},
  "home.tv.everyHours": {"text": "A cada {n} horas", "from": "Every {n} hours"},
  "home.tv.readEveryNote": {"text": "Mais vezes ajuda se as ligações dos canais deixarem de funcionar ao fim de algumas horas. Espera enquanto um canal está a dar.", "from": "More often helps where the channels’ links stop working after a few hours. It waits while a channel is playing."},
+ "home.tv.urlNote": {"from": "A link to a single stream (.m3u8) works too. It becomes one channel, with the name above.", "text": "Também funciona um link para uma única transmissão (.m3u8). Torna-se um canal com o nome acima."},
  "home.tv.url": {"text": "Ligação da lista de reprodução", "from": "Playlist link"},
  "home.tv.user": {"text": "Nome de utilizador", "from": "User name"},
  "home.tv.via": {"text": "IPTV, {group}: {title}", "from": "IPTV, {group}: {title}"},
