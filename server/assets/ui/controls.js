@@ -378,7 +378,7 @@ function kbIgnoreBackspaceInEmptyBox(event) {
   if (event.key !== 'Backspace' || event.isComposing || event.target.value !== '') return;
   event.preventDefault();
   event.stopPropagation();
-  kbSend('sendText', { text: '', replace: 1, full: '' }).then(function (r) {
+  kbSend('sendText', { text: '', replace: 1 }).then(function (r) {
     if (r && r.ok) renderKeyboardRoute(r.method);
     else if (r && r.method === 'none') renderKeyboardRoute('none');
   });

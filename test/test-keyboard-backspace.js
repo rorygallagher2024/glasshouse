@@ -75,7 +75,7 @@ var evEmpty = makeEvent();
 ctx.kbIgnoreBackspaceInEmptyBox(evEmpty);
 assert.strictEqual(evEmpty.prevented, true, 'prevents default Back navigation');
 assert.strictEqual(evEmpty.stopped, true, 'stops propagation to page shortcut');
-assert.deepEqual(sent, [{ action: 'sendText', value: { text: '', replace: 1, full: '' } }]);
+assert.deepEqual(sent, [{ action: 'sendText', value: { text: '', replace: 1 } }]);
 
 setTimeout(function () {
   assert.deepEqual(routes, ['ime'], 'updates keyboard route hint');
