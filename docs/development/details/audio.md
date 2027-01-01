@@ -72,7 +72,7 @@ On supported TVs, Glasshouse's looks show the **WOW Orchestra** badge when LG's 
 
 ### Show the TV speakers' volume in Glasshouse's look
 
-On webOS 11, where Glasshouse cannot draw in the TV's volume bar, this setting shows the volume in a display of Glasshouse's own while the sound goes to the TV's own speakers alone. It is off by default, and in the settings backup. **Look** is the one [below](#show-the-sound-systems-volume), shared with a sound system's volume. LG's bar and mute icon are hidden once the display is ready, and come back if the display cannot be opened, the output changes or the setting is switched off, unless the sound system's own setting takes over. A press at 0 or 100 shows the display too where the TV reports it.
+On webOS 11, where Glasshouse cannot draw in the TV's volume bar, this setting shows the volume in a display of Glasshouse's own while the sound goes to the TV's own speakers alone. It is off by default, and in the settings backup. **Look** is the one [below](#show-the-sound-systems-volume), shared with a sound system's volume. LG's bar and mute icon are hidden once the display is ready, and come back if the display cannot be opened, the output changes or the setting is switched off, unless the sound system's own setting takes over. The display follows changes in volume and mute. At 0 or 100, another press in the same direction shows it only if the TV identifies the button in its report.
 
 ### Show the sound system's volume
 

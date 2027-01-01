@@ -52,7 +52,7 @@ Five bands from bass to treble. It works only in the **Standard** sound mode, on
 | **Show the sound system's volume** | Shows your soundbar's or receiver's real level |
 | **Dim the picture while muted** | Darkens the screen while the sound is muted, such as during adverts |
 
-On webOS 11, the TV speakers and the sound system share the same **Look**. See the [TV speaker setting](../screenshots/audio-tv-light.png) in the light theme, [in the dark theme](../screenshots/audio-tv-dark.png) or [on a phone](../screenshots/audio-tv-phone.png), and the [pill on screen](../screenshots/audio-tv-pill.png). Choose **Graphite**, **Blue-grey** or **Black** under **Colour** on the [Appearance tab](appearance.md).
+On webOS 11, the TV speakers and the sound system share the same **Look**. Choose **Graphite**, **Blue-grey** or **Black** under **Colour** on the [Appearance tab](appearance.md).
 
 ### Show the sound system's volume
 

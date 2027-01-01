@@ -499,5 +499,20 @@ step('the TV\'s own level changed while it is off opens nothing', function () {
   assert.deepEqual(launches(), []);
 });
 
+step('waking the TV does not replay the level from before standby', function () {
+  start();
+  installed = true;
+  overlay.followingTv(true);
+  overlay.attach(fakePage());
+  overlay.showTv(12, false);
+  overlay.powerChanged('Active Standby');
+  overlay.powerChanged('Active');
+  var page = fakePage();
+  overlay.attach(page);
+  assert.deepEqual(page.levels(), []);
+  overlay.showTv(13, false);
+  assert.strictEqual(page.levels().pop().level, 13);
+});
+
 steps.forEach(function (s) { s.fn(); console.log('  ✓ ' + s.name); });
 console.log('test-volumeoverlay.js passed');

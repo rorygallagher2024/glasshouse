@@ -290,7 +290,10 @@ function powerChanged(raw) {
   var state = names.powerState(raw);
   var now = state === names.POWER_STATES.active || state === names.POWER_STATES.on;
   tvOn = state.systemOn;
-  if (!tvOn) endPage();
+  if (!tvOn) {
+    if (active === 'tv') lastParams = null;
+    endPage();
+  }
   if (now === picture) return;
   picture = now;
   if (now && active) openIn(OPEN_AFTER_ON_MS);

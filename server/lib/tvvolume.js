@@ -10,8 +10,6 @@
  *
  * Strict ES5: runs on node 0.12.
  */
-var isKey = require('./networkvolume').isKey;
-
 var OUTPUT = 'tv_speaker';
 
 var SubscriptionCtor = null; // luna.Subscription
@@ -24,7 +22,7 @@ var sub = null;
 var last = null;            // the last volumeStatus, null before the first
 
 function isOurs(status) {
-  return status.soundOutput === OUTPUT && typeof status.volume === 'number' && status.volume >= 0 &&
+  return status.soundOutput === OUTPUT && typeof status.volume === 'number' && status.volume >= 0 && status.volume <= 100 &&
     status.volumeSyncable !== false && status.adjustVolume !== false;
 }
 
@@ -35,16 +33,21 @@ function message(r) {
   last = now;
   var ours = isOurs(now);
   followingFn(ours);
-  // The first message, or the first with a level, is the state as it was. A press at 0 or 100 repeats the last one, and is drawn.
-  if (!ours || !before || !isOurs(before) || now.activeStatus === false) return;
-  if (isKey(before, now, String(now.cause || r.cause || ''))) showFn(now.volume, now.muteStatus === true);
+  // The first report after a new output or inactive audio gives the starting level.
+  if (!ours || !before || !isOurs(before) || before.activeStatus === false || now.activeStatus === false) return;
+  // LG can repeat the current state without a press. At the limits only a named key tells them apart.
+  var cause = now.cause || r.cause;
+  var atLimit = (now.volume === 0 && cause === 'volumeDown') || (now.volume === 100 && cause === 'volumeUp');
+  var muted = now.muteStatus === true;
+  if (now.volume !== before.volume || muted !== (before.muteStatus === true) || atLimit) showFn(now.volume, muted);
 }
 
 function stop() {
   last = null;
   if (!sub) return;
-  sub.stop();
+  var old = sub;
   sub = null;
+  old.stop();
   followingFn(false);
 }
 
@@ -52,8 +55,14 @@ function stop() {
 function refresh() {
   if (!enabledFn()) return stop();
   if (sub || !SubscriptionCtor) return;
-  sub = new SubscriptionCtor('com.webos.service.audio/master/getVolume', { subscribe: true }, null,
-    { message: message, close: function () { last = null; followingFn(false); } });
+  var current = new SubscriptionCtor('com.webos.service.audio/master/getVolume', { subscribe: true }, null,
+    { message: function (r) { if (sub === current) message(r); },
+      close: function () {
+        if (sub !== current) return;
+        last = null;
+        followingFn(false);
+      } });
+  sub = current;
   sub.start();
 }
 

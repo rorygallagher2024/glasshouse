@@ -1,7 +1,6 @@
 /**
  * test/test-tvvolume.js - the TV's own volume for webOS 11's overlay: followed
- * only while the sound goes to the TV's speakers alone, and drawn for a key,
- * also one at the end of the scale, but not for the state as it was
+ * only on the TV speakers, with no display for a repeated status
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -40,12 +39,23 @@ assert.deepEqual([subs[0].uri, subs[0].payload, subs[0].running], ['com.webos.se
 says();
 assert.strictEqual(following(), true);
 assert.deepEqual(shown, [], 'the state as it was is not a key');
+says();
+says({ cause: 'inputChange' });
+says({ activeStatus: false });
+says({ volume: 4 });
+assert.deepEqual(shown, [], 'repeated reports and reactivating audio are not presses');
 says({ volume: 6 });
 says({ volume: 6, muteStatus: true });
+says({ volume: 6, muteStatus: true });
+says({ volume: 6 });
+says({ volume: 0 });
+says({ volume: 0 });
+says({ volume: 0, cause: 'volumeDown' });
 says({ volume: 100 });
 says({ volume: 100 });
-assert.deepEqual(shown, [[6, false], [6, true], [100, false], [100, false]]);
-console.log('  ✓ a changed level, a mute and a press at the end of the scale are drawn, the first message is not');
+says({ volume: 100, cause: 'volumeUp' });
+assert.deepEqual(shown, [[6, false], [6, true], [6, false], [0, false], [0, false], [100, false], [100, false]]);
+console.log('  ✓ level and mute changes, and explicit key presses at the limits, without repeated status reports');
 
 shown = [];
 says({ volume: 100, activeStatus: false });
@@ -79,4 +89,12 @@ tvVolume.refresh();
 assert.strictEqual(subs[0].running, false);
 assert.strictEqual(following(), false);
 console.log('  ✓ a closed subscription and the setting switched off give LG\'s bar back');
+on = true;
+tvVolume.refresh();
+says({ volume: 9 });
+subs[0].handlers.close();
+subs[0].handlers.message({ returnValue: true, volumeStatus: { soundOutput: 'external_arc', volume: 10 } });
+assert.strictEqual(following(), true, 'a stopped subscription cannot change the active output');
+says({ volume: 10 });
+assert.deepEqual(shown, [[10, false]]);
 console.log('test-tvvolume.js passed');

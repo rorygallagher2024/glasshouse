@@ -4577,10 +4577,10 @@ function getVolumeSettings(cb) {
       // Drawn in an overlay of its own (webOS 11) rather than in the TV's volume bar.
       speakerBarOverlay: native && speakerOverlayOffered(),
       overlayStyle: speakerOverlayStyle(),
-      overlayStyleOffered: !!keys && native && overlayOffered(),
-      // The TV's own volume in the same overlay.
+      overlayStyleOffered: native && overlayOffered(),
+      // The audio subscription needs no remappable keys or native filter plugin.
       tvVolumeBar: readStoredVolume().tvBar,
-      tvVolumeBarOffered: !!keys && native && overlayOffered(),
+      tvVolumeBarOffered: native && overlayOffered(),
       // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for.
       volumeStyle: volumeStyle(),
       volumeHdrDim: readStoredVolume().hdrDim,
