@@ -3547,6 +3547,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var opening = false;
   var fadeBack = null;
   var appLeaving = null;
+  // A page just started draws before LG's window for it is on screen: by about
+  // 0.45 s on an OLED42C24LA (webOS 9.2.2), long enough for the whole fade to
+  // pass unseen. So its first fade waits for the window's focus or, where the
+  // page has that from the start (webOS 4), for the page to have loaded, which
+  // both come as it is shown; at most this long once there is something to show.
+  var SCREEN_WAIT_MS = 600;
+  var onScreen = false;
+  var fadeWaits = null;
   try { fadeOn = window.localStorage.getItem(FADE_KEY) === '1'; } catch (e) {}
 
   function cancelDarken() {
@@ -3579,6 +3587,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     cancelDarken();
     opening = false;
     if (!faded) return false;
+    if (!onScreen) {
+      if (!fadeWaits) fadeWaits = setTimeout(cameOnScreen, SCREEN_WAIT_MS);
+      return true;
+    }
     // Dark without the transition first, so the fade starts from there.
     paintFade(false);
     void document.documentElement.offsetWidth;
@@ -3586,6 +3598,16 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     paintFade('in');
     return true;
   }
+
+  function cameOnScreen() {
+    if (onScreen) return;
+    onScreen = true;
+    clearTimeout(fadeWaits);
+    if (fadeWaits && !opening) fadeIn();
+    fadeWaits = null;
+  }
+  window.addEventListener('focus', cameOnScreen);
+  window.addEventListener('load', cameOnScreen);
 
   // Off screen: the stream lets go of the provider at once (an account may
   // allow one), and Home goes dark so that it comes back dark and fades in.

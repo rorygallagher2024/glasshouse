@@ -9711,6 +9711,27 @@ async function visitAppFade(browser, base, problems) {
       await page.waitForTimeout(400);
     }
 
+    // Drawn before LG's window is on screen, it waits for that: for the window's focus, or not for ever. The page's load is held back here.
+    await page.route('**/never-loads.png', () => {});
+    await page.addInitScript(() => {
+      if (!/held=/.test(location.search)) return;
+      document.addEventListener('DOMContentLoaded', () => { document.body.appendChild(new Image()).src = '/never-loads.png'; });
+      const seen = window.seen = {};
+      new MutationObserver(() => {
+        const root = document.documentElement;
+        if (root.classList.contains('guidewait')) seen.waited = true;
+        else if (seen.waited && !seen.drawn) { seen.drawn = Date.now(); if (/held=focus/.test(location.search)) setTimeout(() => window.dispatchEvent(new Event('focus')), 100); }
+        if (seen.drawn && !root.classList.contains('faded') && !seen.shown) seen.shown = Date.now();
+      }).observe(document, { attributes: true, attributeFilter: ['class'], subtree: true });
+    });
+    for (const by of ['focus', 'time']) {
+      await page.goto(APP + '&held=' + by, { waitUntil: 'commit' });
+      const seen = await page.waitForFunction(() => window.seen && window.seen.shown && window.seen, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
+      const took = seen && seen.shown - seen.drawn;
+      if (!seen) fail('held back from loading, it stayed dark');
+      else if (by === 'focus' ? took < 95 || took > 450 : took < 550) fail('drawn before it was on screen, it came in after ' + took + ' ms, by ' + by);
+    }
+
     // Back: out with the guide still up, then closed. Keys on the way are not taken.
     await page.goto(APP);
     await guideUp();
