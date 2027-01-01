@@ -14,7 +14,12 @@
 var path = require('path');
 
 var DEFAULT = 'chime';
-var SOUNDS = { chime: 'chime.mp3' };
+var SOUNDS = {
+  chime: 'chime.mp3',
+  doorbell: 'doorbell.mp3',
+  alert: 'alert.mp3',
+  ping: 'ping.mp3'
+};
 var DIR = path.join(__dirname, '..', 'assets', 'sounds');
 
 var config = null;

@@ -53,7 +53,7 @@ actions:
 | `position` | `top-right`, `top-left`, `bottom-right` or `bottom-left` |
 | `size` | `large`, `compact` or `full` |
 | `timeout` | Seconds before it closes: 30, or up to 600 |
-| `sound` | `true` plays a chime and `false` doesn't. Left out, it follows [Notification sound](messages.md#play-a-sound). |
+| `sound` | `true` plays a chime, `"doorbell"` a ding-dong, and `false` nothing ([all the sounds](messages.md#play-a-sound)). Left out, it follows [Notification sound](messages.md#play-a-sound). |
 | `id` | Names the card, so you can tell its answer from another's |
 
 ??? note "More options"

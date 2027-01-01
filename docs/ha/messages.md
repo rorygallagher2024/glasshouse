@@ -75,7 +75,10 @@ data:
 | left out | Follows the switch |
 | `true` | Plays the chime |
 | `false` | Stays silent |
-| `"chime"` | Plays the sound with that name. `chime` is the only one for now. |
+| `"chime"` | Two rising notes, the same as `true` |
+| `"doorbell"` | A ding-dong |
+| `"alert"` | Two quick bursts of beeps, for something urgent |
+| `"ping"` | One short, soft note |
 
 ## Ask a question
 

@@ -26,9 +26,15 @@ function plays(sound) { played = []; chime.play(sound); return played.length; }
 
 assert.strictEqual(plays(), 0, 'off unless switched on');
 assert.strictEqual(plays(true), 1, 'true plays it with the switch off');
-assert.strictEqual(plays('chime'), 1, 'so does a name');
+['chime', 'doorbell', 'alert', 'ping'].forEach(function (n) {
+  assert.strictEqual(plays(n), 1, n + ' plays with the switch off');
+  assert.strictEqual(played[0], n + '.mp3', n + ' plays its own sound');
+});
+plays(true); assert.strictEqual(played[0], 'chime.mp3', 'true is the default');
+assert.strictEqual(chime.soundFor(' Doorbell '), 'doorbell', 'capitals and spaces are let through');
 config.notificationSound = true;
 assert.strictEqual(plays(), 1, 'the switch plays it');
+assert.strictEqual(played[0], 'chime.mp3', 'the switch plays the default');
 [false, 'false', 'False', 'off', 0].forEach(function (v) { assert.strictEqual(plays(v), 0, v + ' is silent with the switch on'); });
 config.notificationSound = false;
 ['true', 'True', 'on', 1].forEach(function (v) { assert.strictEqual(plays(v), 1, v + ' plays'); });
