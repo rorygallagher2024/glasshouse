@@ -300,6 +300,7 @@ var transientDir = '/run/systemd/transient';
 // Prefixed to a stub's path, and the mount table read, for the tests.
 var stubRoot = '';
 var mountsPath = '/proc/mounts';
+var mountInfoPath = '/proc/self/mountinfo';
 var run = execFile;
 /*
  * LG's lsm-ready.service (a C2 on webOS 9.2.2, a 55QNED82B on webOS 11)
@@ -542,6 +543,28 @@ function isMounted(target) {
   } catch (e) { return false; }
 }
 
+/*
+ * Whether the mount seen at target shows one of these files of Glasshouse's.
+ * Other tools hold the same programs down with mounts of their own, and only
+ * Glasshouse's are its to take off. By name, as the file may have been
+ * replaced or deleted since. Without a table to read, yes.
+ */
+function isOwnMount(target, files) {
+  var text, top = null;
+  try { text = fs.readFileSync(mountInfoPath, 'utf8'); } catch (e) { return true; }
+  // The fourth field is the file mounted, the fifth where; of a stack, the last is on top.
+  text.split('\n').forEach(function (line) {
+    var fields = line.split(' ');
+    if (fields[4] === target) top = fields[3].replace(/\/\/deleted$/, '');
+  });
+  return top !== null && files.some(function (file) {
+    var end = '/' + path.basename(stateDir) + '/' + path.basename(file);
+    return top === file || top.slice(-end.length) === end;
+  });
+}
+function isOwnStub(item) { return isOwnMount(stubTarget(item), [stubFile(), standinFile()]); }
+function isAnswered(held) { return isMounted(programFor(held)) && isOwnMount(programFor(held), [copyFor(held)]); }
+
 // Calls back once done() holds, or after a few seconds without it.
 function waitFor(done, cb) {
   var tries = 0;
@@ -561,7 +584,7 @@ function endAnswering() { ANSWERED.forEach(endStandins); }
 function stopAnswering(held, cb) {
   endStandins(held);
   waitFor(function () { return !standinsFor(held).length; }, function () {
-    if (!isMounted(programFor(held))) return cb();
+    if (!isAnswered(held)) return cb();
     run('umount', ['-l', programFor(held)], function (err) {
       if (err) console.error('services: could not put LG\'s ' + held.bin + ' back: ' + err.message);
       cb();
@@ -627,6 +650,11 @@ function syncAnswered(cb) {
       if (!held) { done(); return next(); }
       var wanted = !!getSystemctl() && unitExists(held.unit) && fs.existsSync(programFor(held)) &&
         lentUnits.concat(keptUnits()).indexOf(held.unit) === -1 && unitHeldByOther(held.unit, null, readDisabledList());
+      // Held down by another tool, which looks after it: left as it is.
+      if (isMounted(programFor(held)) && !isAnswered(held)) {
+        if (!wanted) endStandins(held);
+        return one();
+      }
       if (wanted) return startAnswering(held, one);
       if (isMounted(programFor(held))) return stopAnswering(held, one);
       one();
@@ -767,7 +795,7 @@ function stub(item, cb) {
   var from = item.standin ? readyStandin() : '';
   if (from) fillAnswers();
   // Held by an earlier version's stub, or an earlier stand-in: this one takes its place.
-  if (isStubbed(item) && from && !sameFile(from, stubTarget(item))) {
+  if (isStubbed(item) && from && isOwnStub(item) && !sameFile(from, stubTarget(item))) {
     return unstub(item, function (ok) { if (!ok) return cb(true); stub(item, cb); });
   }
   if (isStubbed(item)) return stopPrograms(item, function () { cb(true); });
@@ -778,9 +806,9 @@ function stub(item, cb) {
   });
 }
 
-// Each mount is undone; the hub starts the real program at the next call.
+// Each mount is undone; the hub starts the real program at the next call. Another tool's is left.
 function unstub(item, cb) {
-  if (!isStubbed(item)) return cb(true);
+  if (!isStubbed(item) || !isOwnStub(item)) return cb(true);
   // A stand-in may be running, which keeps its mount busy: it is let go and then ended.
   run('umount', (item.standin ? ['-l'] : []).concat(stubTarget(item)), function (err) {
     if (err) console.error('services: could not put ' + item.id + ' back: ' + err.message);
@@ -812,14 +840,14 @@ function switchStubUnits(item, disabled, cb) {
   cb();
 }
 
-// For the uninstall: the paths a stub may be mounted on.
+// For the uninstall: the paths a stub may be mounted on, less those another tool holds.
 function stubTargets() {
-  var out = [];
+  var out = [], files = [stubFile(), standinFile()];
   CATALOG.forEach(function (item) {
     stubPaths(item).forEach(function (p) { out.push(stubRoot + p); });
   });
-  ANSWERED.forEach(function (held) { out.push(programFor(held)); });
-  return out;
+  ANSWERED.forEach(function (held) { out.push(programFor(held)); files.push(copyFor(held)); });
+  return out.filter(function (target) { return !isMounted(target) || isOwnMount(target, files); });
 }
 
 // The processes running, by program name, from each one's executable.
@@ -1103,6 +1131,7 @@ function init(options) {
   }
   if (options && options.stubRoot !== undefined) stubRoot = options.stubRoot;
   if (options && options.mounts) mountsPath = options.mounts;
+  mountInfoPath = options && options.mountInfo || '/proc/self/mountinfo';
   if (options && options.run) run = options.run;
   systemctlOverride = options && options.systemctl !== undefined ? options.systemctl : undefined;
   if (options && options.transientDir) transientDir = options.transientDir;
