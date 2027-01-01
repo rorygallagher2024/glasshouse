@@ -3302,10 +3302,58 @@ button.log-row:focus-visible{outline-offset:-2px}
 .audio-head .pill{flex-shrink:0;min-height:36px}
 .audio-bt-btns{display:flex;gap:8px;flex-shrink:0}
 .audio-bt-btns .pill{min-height:36px}
-#audio-bt-scan{border-top:1px solid var(--w06);margin-top:0;padding-top:14px}
-#audio-bt-scan-note{margin:0 0 4px}
-#audio-bt-scan.none{padding-bottom:12px}
+/* Finding, pairing and connecting: the TV, the headphones and speaker, and what passes between them. */
+.bt-card{margin:16px 0 4px;padding:26px 24px 20px;border:1px solid var(--w12);border-radius:var(--r-lg);
+  background:radial-gradient(ellipse at 50% 100%,var(--w06),transparent 80%)}
+.bt-art{display:flex;align-items:center;gap:10px;max-width:640px;margin:0 auto 20px;--link:var(--w40)}
+.bt-art .audio-wire{width:31%;margin:0;flex:none;transition:opacity .35s}
+.bt-art .audio-wire:first-child{margin:0 -4.5% 0 -3%}   /* the drawing has room at its sides */
+.bt-art i{position:relative;flex:1;height:1px;background:repeating-linear-gradient(90deg,var(--link) 0 4px,transparent 4px 8px)}
+.bt-art span{position:relative;flex:none;display:grid;place-items:center;width:46px;height:46px;border:1px solid var(--w25);border-radius:50%;color:var(--w90)}
+.bt-art span svg{width:20px;height:27px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.bt-led{opacity:.48}
+.bt-card:is([data-state=search],[data-state=none]) .audio-wire:last-child{opacity:.4}
+.bt-card[data-state=failed] .bt-art{--link:var(--red)}
+.bt-card:is([data-state=link],[data-state=done]) .bt-art{--link:var(--green)}
+.bt-card:is([data-state=done],[data-state=failed]) .bt-art span{border-color:var(--link)}
+.bt-card:is([data-state=done],[data-state=failed]) .bt-art i{height:2px}
+.bt-card[data-state=done] .bt-art i{background:var(--link)}
+.bt-card[data-state=done] .bt-led{stroke:var(--green);stroke-width:2;opacity:1}
+.bt-say{text-align:center}
+#audio-bt-title{font-size:16px;font-weight:500;color:var(--w100);overflow-wrap:anywhere}
+#audio-bt-hint{margin:6px auto 0;max-width:58ch;color:var(--w80)}
+#audio-bt-hint:empty,#audio-bt-found:empty{display:none}
+#audio-bt-found{display:block;max-width:520px;margin:16px auto 0}
+#audio-bt-found .prot-row:last-child{border-bottom:0}
+#audio-bt-error{margin-top:14px}
+.bt-on::before{content:"";display:inline-block;width:7px;height:7px;margin-inline-end:7px;border-radius:50%;background:var(--green);vertical-align:1px}
+.bt-card-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px}
+.bt-card-btns:not(:has(button:not([hidden]))){display:none}
+.bt-card-btns .pill{min-height:36px}
+@media(prefers-reduced-motion:no-preference){
+  .bt-card[data-state=search] .bt-art span::before,.bt-card[data-state=search] .bt-art span::after{content:"";position:absolute;inset:-1px;
+    border:1px solid var(--w60);border-radius:50%;animation:bt-ring 2.8s ease-out infinite both}
+  .bt-card[data-state=search] .bt-art span::after{animation-delay:1.4s}
+  .bt-card[data-state=link] .bt-art i::after{content:"";position:absolute;inset:-1px 0;
+    background:linear-gradient(90deg,transparent,var(--green)) no-repeat 0 0/60% 100%;animation:bt-send 1.8s linear infinite both}
+  .bt-card[data-state=link] .bt-art span+i::after{animation-delay:.6s}
+  .bt-card:is([data-state=link],[data-state=done]) .audio-ribbon{transform-origin:90px 42px;animation:audio-pulse 1.3s ease-in-out infinite}
+  .bt-card[data-state=done] .audio-ribbon{animation-iteration-count:3}
+  .bt-new{animation:bt-in .35s ease-out}
+}
+@keyframes bt-ring{0%{transform:none;opacity:.9}70%,100%{transform:scale(2.1);opacity:0}}
+@keyframes bt-send{0%{background-position:-150% 0}45%,100%{background-position:250% 0}}
+@keyframes bt-in{from{opacity:0;transform:translateY(8px)}}
 #audio-bt-list .prot-status{display:flex;gap:8px}
+@media(max-width:560px){
+  #audio-bt .audio-head,#audio-bt-list .prot-row{flex-wrap:wrap}
+  #audio-bt .audio-head .pv-sub,#audio-bt-list .prot-main{flex:1 1 100%}
+  .bt-card{padding:20px 16px 16px}
+  .bt-art{gap:6px}
+  .bt-art .audio-wire{width:34%}
+  .bt-art span{width:36px;height:36px}
+  .bt-art span svg{width:16px;height:21px}
+}
 #audio-bt-note{margin:0;padding:12px 0;border-top:1px solid var(--w06)}
 #audio-bt-note:empty{display:none}
 .audio-path{list-style:none;display:flex;flex-wrap:wrap;padding:0;margin:18px 0 0;--wire:clamp(112px,14vw,180px)}

@@ -361,6 +361,10 @@ the controller runs, and that a failed or incomplete disable is not confirmed.
 Hardware qualification of a DTS override still requires a source-to-receiver
 trial.
 
+The dashboard check takes the Bluetooth card on the Audio tab through a search,
+a device found, pairing, connected, refused and nothing found, at phone width,
+with the TV's answers made up. It pairs nothing.
+
 The dashboard check opens both Audio tabs: the sound settings come first and
 are gone from the TV app's System tab, experimental forwarding asks for a
 second OK to enable and stops in one, and unsupported, read-only and

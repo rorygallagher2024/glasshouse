@@ -347,6 +347,9 @@ function audioPathUnknown(st) {
 // requires live input, and reaching the receiver also requires a reported output.
 function audioWireframe(kind) {
   let drawing;
+  const phones = `<path d="M52 60a38 38 0 0 1 76 0M47 67v-9a43 43 0 0 1 86 0v9M53 55h-5q-11 14 2 25h7m70-25h5q11 14-2 25h-7"/>
+      <rect x="51" y="47" width="16" height="40" rx="7" transform="rotate(-10 59 67)"/>
+      <rect x="113" y="47" width="16" height="40" rx="7" transform="rotate(10 121 67)"/>`;
   if (kind === 'signal') {
     drawing = '<path opacity=".3" d="M6 50H174"/>';
     const bands = ['', '', ''];
@@ -366,9 +369,14 @@ function audioWireframe(kind) {
         <circle cx="155" cy="57" r="9"/><circle cx="155" cy="57" r="5"/>
       </g><path class="audio-accent" d="M86 56h12"/>`;
   } else if (kind === 'headphones') {
-    drawing = `<path d="M52 60a38 38 0 0 1 76 0M47 67v-9a43 43 0 0 1 86 0v9M53 55h-5q-11 14 2 25h7m70-25h5q11 14-2 25h-7"/>
-      <rect x="51" y="47" width="16" height="40" rx="7" transform="rotate(-10 59 67)"/>
-      <rect x="113" y="47" width="16" height="40" rx="7" transform="rotate(10 121 67)"/>`;
+    drawing = phones;
+  } else if (kind === 'wireless') {   // either one: Bluetooth does not say which
+    drawing = `<g transform="translate(-42 -3)">${phones}</g>
+      <path d="M109 14l12-7h43l-10 7M164 7v71l-10 9"/>
+      <rect x="107" y="14" width="47" height="73" rx="3"/><rect x="110" y="17" width="41" height="67" rx="1" opacity=".48"/>
+      <circle cx="130.5" cy="31" r="7"/><circle cx="130.5" cy="31" r="3"/>
+      <circle cx="130.5" cy="59" r="16"/><circle cx="130.5" cy="59" r="12.5" opacity=".48"/><circle cx="130.5" cy="59" r="5"/>
+      <path class="bt-led" d="M126 80h9"/>`;
   } else {
     drawing = `<path d="M71 76v9l-21 5v3h80v-3l-21-5v-9M50 90h80M71 85h38"/>
       <rect x="26" y="6" width="128" height="71" rx="3"/>

@@ -70,9 +70,9 @@ It works where your sound system tells the TV its level, or with a [Sonos](#sono
 
 ## Bluetooth audio
 
-Connect or remove headphones and speakers. To add one, put it in pairing mode and press **Find devices**, then **Pair**.
+Connect or remove headphones and speakers. To add one, put it in pairing mode and press **Find devices**, then **Pair**. On most devices, hold the Bluetooth or power button until a light flashes. A card shows each step, and says what to try if it does not connect.
 
-![Bluetooth audio on a B8: a paired pair of headphones, with Find devices, Connect and Remove](../screenshots/audio-bluetooth.png)
+![Bluetooth audio with a speaker paired, and a card pairing new headphones: a signal runs between drawings of the TV and the headphones](../screenshots/audio-bluetooth.png)
 
 While Bluetooth is connected, LG makes Game Optimizer unavailable. It comes back afterwards.
 

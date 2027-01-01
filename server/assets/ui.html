@@ -912,9 +912,14 @@
     </div>
     <div class="prot-table" id="audio-bt-list" aria-busy="true"></div>
     <div class="sub" id="audio-bt-note" role="status"></div>
-    <div id="audio-bt-scan" hidden>
-      <div class="sub" id="audio-bt-scan-note" role="status"></div>
+    <div class="bt-card" id="audio-bt-card" hidden>
+      <div class="bt-art" id="audio-bt-art" dir="ltr" aria-hidden="true"></div>
+      <div class="bt-say" role="status"><div id="audio-bt-title"></div><div class="sub" id="audio-bt-hint"></div></div>
       <div class="prot-table" id="audio-bt-found"></div>
+      <div class="bt-card-btns">
+        <button type="button" class="pill idle" id="audio-bt-again" onclick="audioBtScan()" data-t="audio.bt.find">Find devices</button>
+        <button type="button" class="pill idle" id="audio-bt-close" onclick="audioBtCloseCard()" data-t="apps.running.close">Close</button>
+      </div>
     </div>
     <div class="err-note audio-error" id="audio-bt-error" role="alert" hidden></div>
   </div>

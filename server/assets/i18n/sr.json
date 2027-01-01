@@ -2040,17 +2040,41 @@
     "text": "Pretraga…",
     "from": "Searching…"
   },
-  "audio.bt.foundNote": {
-    "text": "Pronađeno u blizini. Uparite uređaj da biste ga dodali i prebacili zvuk na njega.",
-    "from": "Found nearby. Pair one to add it and switch the sound to it."
+  "audio.bt.searchHint": {
+    "from": "On most devices, hold the Bluetooth or power button until a light flashes.",
+    "text": "Na većini uređaja držite dugme za Bluetooth ili napajanje dok lampica ne počne da treperi."
+  },
+  "audio.bt.linkHint": {
+    "from": "Keep it switched on and close to the TV.",
+    "text": "Neka uređaj bude uključen i blizu televizora."
+  },
+  "audio.bt.done": {
+    "from": "{name} is connected",
+    "text": "Uređaj {name} je povezan"
+  },
+  "audio.bt.doneHint": {
+    "from": "The TV’s sound now plays through it.",
+    "text": "Zvuk televizora sada ide preko njega."
+  },
+  "audio.bt.foundTitle": {
+    "from": "Found nearby",
+    "text": "Pronađeno u blizini"
+  },
+  "audio.bt.foundHint": {
+    "from": "Pair one to add it and switch the sound to it.",
+    "text": "Uparite uređaj da biste ga dodali i prebacili zvuk na njega."
+  },
+  "audio.bt.noneTitle": {
+    "from": "No new devices found",
+    "text": "Nisu pronađeni novi uređaji"
+  },
+  "audio.bt.noneHint": {
+    "from": "Put the speaker or headphones in pairing mode, then find devices again.",
+    "text": "Stavite zvučnik ili slušalice u režim uparivanja, pa ponovo pokrenite pretragu uređaja."
   },
   "audio.bt.none": {
     "text": "Nema uparenih Bluetooth audio uređaja.",
     "from": "No paired Bluetooth audio devices."
-  },
-  "audio.bt.noneFound": {
-    "text": "Nisu pronađeni novi uređaji. Stavite zvučnik ili slušalice u režim uparivanja, pa ponovo pokrenite pretragu uređaja.",
-    "from": "No new devices found. Put the speaker or headphones in pairing mode, then find devices again."
   },
   "audio.bt.notPaired": {
     "text": "Nije upareno",
