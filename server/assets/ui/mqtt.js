@@ -518,8 +518,7 @@ async function mqttTry(kind) {
     });
     const j = await r.json();
     if (!j.ok) {
-      m.className = 'cfg-msg ha-try-msg bad';
-      m.textContent = j.error || t('mqtt.try.failed', 'Could not send it.');
+      noteError(m, j.error || t('mqtt.try.failed', 'Could not send it.'));
       return;
     }
     m.className = 'cfg-msg ha-try-msg good';
@@ -527,8 +526,7 @@ async function mqttTry(kind) {
       ? t('mqtt.try.sentAsk', 'Sent. Look at the TV and answer it with the remote; Home Assistant gets the answer.')
       : t('mqtt.try.sentNotify', 'Sent. Look at the TV.');
   } catch (e) {
-    m.className = 'cfg-msg ha-try-msg bad';
-    m.textContent = e.message;
+    noteError(m, e.message);
   } finally {
     if (btn) btn.disabled = false;
   }

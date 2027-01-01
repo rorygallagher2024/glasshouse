@@ -198,7 +198,7 @@ async function addPage() {
       msg.textContent = e.charAt(0).toUpperCase() + e.slice(1) + '.';
       url.focus();
     } else { url.value = ''; name.value = ''; }
-  } catch (e) { msg.textContent = e.message; }
+  } catch (e) { noteError(msg, e.message); }
   finally {
     if (btn) { btn.disabled = false; btn.classList.remove('busy'); }
   }
@@ -235,7 +235,7 @@ async function savePage(lpId) {
       msg.textContent = e.charAt(0).toUpperCase() + e.slice(1) + '.';
       return;
     }
-  } catch (e) { msg.textContent = e.message; return; }
+  } catch (e) { noteError(msg, e.message); return; }
   loadApps();
 }
 
@@ -1716,7 +1716,7 @@ async function uploadHomeBanner(file) {
       if (!res.ok || !r.ok) throw new Error(r.error || t('home.wall.uploadFailed', 'The image could not be uploaded.'));
     }
     note.textContent = '';
-  } catch (e) { note.textContent = e.message; }
+  } catch (e) { noteError(note, e.message); }
   finally {
     if (url) URL.revokeObjectURL(url);
     homeBannerUploading = false;
@@ -2036,7 +2036,7 @@ async function saveAppDns(appId, servers) {
       return;
     }
   } catch (e) {
-    if (msg) msg.textContent = e.message; else showErr(e.message);
+    if (msg) noteError(msg, e.message); else showErr(e.message);
     return;
   }
   loadApps();

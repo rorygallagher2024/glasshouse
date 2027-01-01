@@ -12,7 +12,7 @@ async function loadAddons() {
     addonsData = d;
   } catch (e) {
     const note = q('addons-note');
-    if (note) note.textContent = e.message;
+    noteError(note, e.message);
     return;
   }
   renderAddons();
@@ -100,7 +100,7 @@ async function addonSaveSettings(id, values) {
   try {
     await addonPost('/api/addons/settings', { id, settings: values });
   } catch (e) {
-    if (note) note.textContent = e.message;
+    noteError(note, e.message);
   } finally {
     addonsSaving = '';
     // Drawn again from what was saved, a refused value included.
@@ -125,7 +125,7 @@ async function addonOpen(id, action) {
   try {
     await addonPost('/api/addons/open', { id, action });
   } catch (e) {
-    if (note) note.textContent = e.message;
+    noteError(note, e.message);
   }
 }
 

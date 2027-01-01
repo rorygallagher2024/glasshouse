@@ -254,9 +254,9 @@ async function applyRecommendedSetup() {
       if (typeof loadSettingsBar === 'function') loadSettingsBar();
       return;
     }
-    msgEl.textContent = sentence((r && r.error) || t('common.failed', 'That did not work.'));
+    noteError(msgEl, (r && r.error) || t('common.failed', 'That did not work.'));
   } catch (e) {
-    msgEl.textContent = e.message || t('common.failed', 'That did not work.');
+    noteError(msgEl, e.message || t('common.failed', 'That did not work.'));
   }
   applyBtn.disabled = skipBtn.disabled = false;
 }

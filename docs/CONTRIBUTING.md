@@ -139,6 +139,9 @@ putting it in the compositor. Check alignment at 1280×720, 1366×768 and
 * **Every press gets an answer.** A button responds when pressed, and every
   state says what is happening: loading, empty, in progress, failed. A button
   is never greyed out without a visible reason.
+* **Errors use the error box.** A failure is shown with `noteError` or
+  `errorBox`, where the owner pressed, and never as plain text
+  ([how to show an error](development/dashboard-design.md#show-an-error)).
 * **Say what the owner needs, not how it works.** Text on screen leaves out
   services, timings and other mechanics.
 

@@ -307,8 +307,8 @@ function renderUpdate(d) {
     applyPointerSettings(Object.assign({ allowControl: !!d.writable }, d.pointer));
   }
 
-  msg.textContent = (d.state === 'error' || d.state === 'offline') ? sentence(d.error || t('server.checkFailed', 'the check failed'))
-    : d.state === 'installed' ? t('server.installed', 'Installed. The server is restarting - this page reconnects on its own.')
+  if (d.state === 'error' || d.state === 'offline') noteError(msg, d.error || t('server.checkFailed', 'the check failed'));
+  else msg.textContent = d.state === 'installed' ? t('server.installed', 'Installed. The server is restarting - this page reconnects on its own.')
     : updArrival;
 
   chk.hidden = !d.writable;
@@ -960,9 +960,9 @@ async function clearWatchTime() {
 }
 
 // ---- settings backup ----
-function backupMessage(text) {
+function backupMessage(text, bad) {
   const m = q('backup-msg');
-  m.textContent = text;
+  if (bad) noteError(m, text); else m.textContent = text;
   m.hidden = !text;
 }
 
@@ -986,7 +986,7 @@ async function saveBackup() {
     downloadBackupFile(b);
     backupMessage(t('server.backup.saved', 'Saved {count} LG settings and Glasshouse’s own.', { count: Object.keys(b.lg || {}).length }));
   } catch (e) {
-    backupMessage(t('server.backup.saveFailed', 'Could not make a backup — {error}', { error: e.message }));
+    backupMessage(t('server.backup.saveFailed', 'Could not make a backup — {error}', { error: e.message }), true);
   }
 }
 
@@ -1001,7 +1001,7 @@ async function restoreBackup(input) {
 
 async function restoreBackupData(b) {
   if (!b || b.format !== 'glasshouse-backup') {
-    return backupMessage(t('server.backup.notBackup', 'That file is not a Glasshouse backup'));
+    return backupMessage(t('server.backup.notBackup', 'That file is not a Glasshouse backup'), true);
   }
   const from = (b.from && b.from.model) || t('server.backup.unknownTv', 'an unknown TV');
   const when = b.created ? new Date(b.created).toLocaleString() : '?';
@@ -1028,7 +1028,7 @@ async function restoreBackupData(b) {
     if (d.restart) text += ' ' + t('server.backup.restarting', 'Glasshouse restarts to apply its own settings.');
     backupMessage(text);
   } catch (e) {
-    backupMessage(t('server.backup.restoreFailed', 'Could not restore — {error}', { error: e.message }));
+    backupMessage(t('server.backup.restoreFailed', 'Could not restore — {error}', { error: e.message }), true);
   }
 }
 
@@ -1072,14 +1072,14 @@ async function downloadSavedBackup(name) {
   try {
     downloadBackupFile(await fetchSavedBackup(name));
   } catch (e) {
-    backupMessage(t('server.backup.readFailed', 'Could not read that backup — {error}', { error: e.message }));
+    backupMessage(t('server.backup.readFailed', 'Could not read that backup — {error}', { error: e.message }), true);
   }
 }
 
 async function restoreSavedBackup(name) {
   let b;
   try { b = await fetchSavedBackup(name); } catch (e) {
-    return backupMessage(t('server.backup.readFailed', 'Could not read that backup — {error}', { error: e.message }));
+    return backupMessage(t('server.backup.readFailed', 'Could not read that backup — {error}', { error: e.message }), true);
   }
   restoreBackupData(b);
 }
@@ -1306,7 +1306,7 @@ async function toggleTvApp() {
   btn.textContent = adding ? t('server.tvApp.adding', 'Adding\u2026') : t('server.tvApp.removing', 'Removing\u2026');
   const r = await sendCommand(adding ? 'tvAppInstall' : 'tvAppRemove');
   tvAppBusy = false;
-  if (!r || !r.ok) q('upd-msg').textContent = sentence((r && r.error) || t('server.tvApp.failed', 'Could not change it.'));
+  if (!r || !r.ok) noteError(q('upd-msg'), (r && r.error) || t('server.tvApp.failed', 'Could not change it.'));
   loadTvApp();
 }
 
@@ -1323,5 +1323,5 @@ async function rollbackUpdate() {
   updBusy = false;
   updProg.show(false);
   await loadUpdate();
-  q('upd-msg').textContent = sentence(r.error || t('server.rollbackFailed', 'The rollback failed.'));
+  noteError(q('upd-msg'), r.error || t('server.rollbackFailed', 'The rollback failed.'));
 }
