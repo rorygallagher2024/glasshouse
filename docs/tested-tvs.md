@@ -108,6 +108,7 @@ Glasshouse has been tried on more than 140 TV models, from 2015 to 2026. Any roo
     | OLED55G26LA | 10.2.2 | 33.22.80 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3018) |
     | OLED55G2PSA | 10.3.1 | 33.31.68 |  |
     | OLED65G29LA | 7.4.0 | 04.40.90 |  |
+    | OLED65G2PUA | 11.2.0 | 43.22.27 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3195) |
     | OLED83G2PUA | 11.2.0 | 43.22.27 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3029) |
     | 42LX3Q6LA |  | 33.31.68 | LG OLED Flex. |
     | 55NANO763QA | 7.6.0 | 04.60.85 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/2088) |
