@@ -14,6 +14,7 @@ Glasshouse has been tried on more than 140 TV models, from 2015 to 2026. Any roo
     | OLED55C61LA | 11.2.0 | 43.21.79 | Rooted with DualBro. |
     | OLED55C6PSA | 11.2.0 | 43.22.54 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3025) |
     | OLED65C6AUA | 11.2.0 | 43.22.38 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3016) |
+    | OLED77C64LA | 11.2.0 | 43.21.81 | Rooted with ManifestBro. |
     | OLED77C6HUP | 11.1.0, 11.2.0 | 43.11.66, 43.21.81 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/1826), [another](https://github.com/rorygallagher2024/glasshouse/issues/3156) |
     | OLED65G69LS | 11.2.0 | 43.22.38 | [Report](https://github.com/rorygallagher2024/glasshouse/pull/1909) |
     | OLED65G6WUA | 11.1.0 | 43.10.69 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/1752) |
