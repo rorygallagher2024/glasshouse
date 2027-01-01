@@ -437,12 +437,19 @@ Glasshouse IPTV app.
   `ttxSubtitleLayer`) in the window group named after the app the channel plays
   in. LG's Live TV and HDMI apps declare such a group in `appinfo.json`
   (`windowGroup`, `owner: true`, the layers at `z` -20 and -19).
-- **Trying it without an aerial.** On an OLED42C24LA (webOS 9.2.2) a web app
-  with such a group took a second app's window in its `subtitleLayer` and
-  stayed in front. At `z` -20 it showed through the playing video and under the
-  page's own elements, with no `transparent` needed; at `z` 1 it covered them.
-  Before a video has a picture the page is opaque and hides it. A web app asking
-  for a group that does not exist is closed by the TV.
+- **Trying it without an aerial.** On an OLED42C24LA (webOS 9.2.2) a second web
+  app's window, attached to the player app's `subtitleLayer`, stands in for the
+  TV's. At `z` -20 it showed over a `tv://` channel opened in the player page,
+  black backgrounds and all, under the page's own elements, and the remote's
+  buttons still reached the player. At `z` 0 and 1 it covered the page and took
+  the buttons. An internet stream (HLS) in the same page hides a window at -20,
+  and so does a page with no video. A web app asking for a group that does not
+  exist is closed by the TV.
+- **Glasshouse Home in LG's place.** sam reads the group only when it rereads
+  the app, so a release that adds it to a mounted Home takes effect once the TV
+  restarts or Home is switched off and on (`getAppInfo` shows `windowGroup` or
+  not). `samHasManifest` leaves it out on purpose: a TV that does not report it
+  would refuse Home.
 - **On webOS 4.4.3** (OLED65B8SLC, satellite) BBC News HD's are drawn over the
   page, switched on by the TV's own subtitle settings alone.
 - **Channel state.** `utp.broadcast/getChannelState { broadcastId }` answers
