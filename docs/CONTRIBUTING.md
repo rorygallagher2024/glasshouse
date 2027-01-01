@@ -115,6 +115,15 @@ Some supported TVs are more than a decade old. Improvements that simplify code o
 * Load optional functionality when needed. Consider the impact on startup, package size, memory and dashboard loading time, including when the feature is off.
 * If a change could noticeably affect performance, include before-and-after measurements where practical. See the [performance baseline](development/performance.md).
 
+### Qt Quick overlays
+
+Keep items with `clip: true` axis-aligned. Rotating the item or any of its
+parents can crash LG's compositor and close the app in front. This includes
+rotations driven by a setting or animation. Use unclipped shapes for moving
+parts. Test unfamiliar geometry in a separate `qml-runner` process before
+putting it in the compositor. Check alignment at 1280×720, 1366×768 and
+1920×1080. See [volume and loading rings on smaller panels](development/tv-research/screensavers-and-display.md#volume-and-loading-rings-on-smaller-panels).
+
 ### The dashboards' design
 
 * **Reuse what is there.** Buttons, dropdowns, rows, headings and notes use
