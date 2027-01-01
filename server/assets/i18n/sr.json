@@ -10749,6 +10749,9 @@
     "text": "Poveži se sa brokerom",
     "from": "Connect to the broker"
   },
+  "mqtt.use.waiting": {"from": "Home Assistant sees the TV once the broker is connected.", "text": "Home Assistant vidi TV kada se poveže broker."},
+  "mqtt.use.onUnsaved": {"from": "Not saved yet. To switch it on, save at the bottom of this tab.", "text": "Još nije sačuvano. Da biste uključili, sačuvajte na dnu ove kartice."},
+  "mqtt.use.offUnsaved": {"from": "Not saved yet. To switch it off, save at the bottom of this tab.", "text": "Još nije sačuvano. Da biste isključili, sačuvajte na dnu ove kartice."},
   "mqtt.use.off": {
     "text": "Home Assistant ne vidi TV. Ništa drugo nije pogođeno.",
     "from": "Home Assistant does not see the TV. Nothing else is affected."

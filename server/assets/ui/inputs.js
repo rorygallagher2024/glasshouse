@@ -96,8 +96,13 @@ function renderInputs() {
   q('inputs-none').hidden = shown.some(Boolean);
 }
 
+// Whether any remote button opens an app, pressed or held.
+function remoteOpens(rk, id) {
+  return !!rk?.keys?.some(k => (k.action === 'open' && k.id === id) || k.hold?.id === id);
+}
+
 function inputBarInUse(rk) {
-  return rk?.keys?.some(k => (k.action === 'open' && k.id === INPUT_BAR) || k.hold?.id === INPUT_BAR);
+  return remoteOpens(rk, INPUT_BAR);
 }
 
 /*
