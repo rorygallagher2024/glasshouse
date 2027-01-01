@@ -86,6 +86,10 @@ function dashboardVolumeSource(d) {
   const arcOnly = d.audio_output ? d.audio_output === 'HDMI ARC' :
     ['external_arc', 'ext_speaker_arc', 'hdmi_arc', 'earc'].includes(d.sound?.output_raw?.replace(/^mastervolume_/, ''));
   const reported = typeof d.sound_system_volume === 'number' ? d.sound_system_volume : null;
+  // Some eARC soundbars share their level and slider with the TV (#406).
+  if (arcOnly && d.volume_syncable === true && !d.sound_system_direct) {
+    return { followed: false, system: null };
+  }
   return { followed: arcOnly || d.sound_system_volume !== undefined, system: reported };
 }
 let hist = [], lastOk = 0, muted = false, installedApps = [], lastAppId = '', lastMemTotalMb = 0;

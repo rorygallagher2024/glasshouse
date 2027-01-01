@@ -79,7 +79,7 @@ The browser checks row fit, channel paging and timeline alignment at every guide
 
 `test-screensaver-preview.js` checks that gallery previews leave the selection in place, refuse to start in standby, dismiss an idle saver before launching, and remove the temporary copy when dismissed.
 
-`test-arc-dashboard.js` covers the receiver volume fallback, HDMI ARC and combined TV speaker output.
+`test-arc-dashboard.js` covers the receiver volume fallback, synchronized HDMI ARC sliders, direct receiver control and combined TV speaker output.
 
 `test-soundbar.js` uses a simulated LG speaker to check fragmented replies, pairing by model name and device identifier, a bar that rejects some views, Connect reading through the selected bar's open connection, stream cleanup after a dashboard disconnect, supported controls (filtering out non-selectable decoding modes `15` and `18`), level offsets, delayed write confirmations, live volume changes with and without a notification, and that a viewer joining is not sent the same state twice. `test-soundbar-ui.js` checks that volume and mute stay tied to the bar and a differing ARC volume from the TV appears separately. It checks that the LG heading shows the make before pairing and the speaker name and model separately from status messages afterwards. It also checks the Connect and Reconnect labels, address errors and Bose polling when the page becomes visible again. A successful poll of the saved soundbar leaves a failed new address marked.
 
