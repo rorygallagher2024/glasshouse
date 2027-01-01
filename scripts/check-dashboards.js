@@ -10614,6 +10614,20 @@ async function visitBrightnessKeySettings(browser, base, problems) {
       }, id);
       if (drawn !== row) fail('the bottom row of an ' + id + ' is ' + drawn + ', not ' + row);
     }
+    // The MR26GC has Stan in Australia and Rakuten TV in Poland, and orders its shortcuts differently.
+    for (const [id, order] of [['MR26GC', 'netflix,amazon,disneyplus,stan,lgchannels,youtube'],
+      ['MR26GCPL', 'netflix,amazon,disneyplus,rakutentv,lgchannels,youtube']]) {
+      const drawn = await page.evaluate(({ id, keys }) => {
+        appsData.remoteKeys.remotes = { selected: [{ id, title: id }] };
+        const added = keys.map(key => ({ key, title: key, action: 'lg' }));
+        appsData.remoteKeys.keys.push(...added);
+        renderRemoteKeys(appsData);
+        appsData.remoteKeys.keys.splice(-added.length);
+        return [...document.querySelectorAll('#rk-handset .rk-services .rk-cap')].map(c => c.dataset.remoteKey || '-').join();
+      }, { id, keys: order.split(',').sort() });
+      if (drawn !== order) fail('the shortcuts of an ' + id + ' are ' + drawn + ', not ' + order);
+      if (process.env.SHOTDIR) await page.locator('.rk-diagram').screenshot({ path: process.env.SHOTDIR + '/remote-' + id + '.png' });
+    }
     await open();
 
     // Both entry points use the same picker and reflect the saved mapping.

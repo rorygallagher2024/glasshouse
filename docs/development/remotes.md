@@ -9,7 +9,8 @@ The LG remotes Glasshouse knows, with the Remote tab keys each is known to have.
 | [Magic Remote MR26GA (Russia)](#mr26ga) | not known | `LGE MR26GA` | 13 | yes |
 | [Magic Remote MR26GA (Brazil)](#mr26gabr) | not known | `LGE MR26GA` | 13 | yes |
 | [Magic Remote MR26GA (Germany/EU)](#mr26gade) | not known | `LGE MR26GA` | 13 | yes |
-| [Magic Remote MR26GC](#mr26gc) | not known | `LGE MR26GC` | 13 | yes |
+| [Magic Remote MR26GC (Australia)](#mr26gc) | not known | `LGE MR26GC` | 13 | yes |
+| [Magic Remote MR26GC (Poland)](#mr26gcpl) | not known | `LGE MR26GC` | 13 | yes |
 | [Magic Remote MR25GA](#mr25ga) | not known | `LGE MR25GA` | 14 | yes |
 | [Magic Remote MR24N](#mr24n) | not known | `LGE MR24N` | 16 | yes |
 | [Magic Remote MR23](#mr23) | not known | `LGE MR23` | 16 | yes |
@@ -120,11 +121,11 @@ Where this comes from:
 * No number keys, no red, green, yellow or blue keys; Netflix, Prime Video, Disney+, LG Channels, Rakuten TV, CH+, CH-, the ♥ button and its hold are assumed from the EU cluster and sibling MR26GA layouts until pressed individually
 * As for the MR25GA: the AI key arrives as the AI key (ai) on webOS 11's native mapping, which does not depend on the remote's model, rather than the microphone key (voice) that lginput2 logs
 
-## Magic Remote MR26GC
+## Magic Remote MR26GC (Australia)
 
 <a id="mr26gc"></a>
 
-Reported by the TV as `LGE MR26GC` (measured). Has no number keys. The list of keys below is every button the remote has.
+Reported by the TV as `LGE MR26GC` (measured). This entry is for TVs set to `au`; the TV's country picks between remotes reported under the same name. Has no number keys. The list of keys below is every button the remote has.
 
 | Remote tab key | Evidence |
 | :------------- | :------- |
@@ -151,6 +152,36 @@ Where this comes from:
 * Stan is IR_KEY_STAN (1119) in /usr/share/X11/xkb/keycodes/lg; the key table there has no YouTube key, though the button logs KEY_YOUTUBE
 * No number keys, no red, green, yellow or blue keys, and no side buttons; holding ? (multikeyhold) was not tried, and is assumed as on the MR25GA, whose ? sends the same code held
 * As for the MR25GA: the microphone arrives as the AI key (ai) on webOS 11's native mapping, which does not depend on the remote's model, rather than the microphone key (voice) that lginput2 logs
+
+## Magic Remote MR26GC (Poland)
+
+<a id="mr26gcpl"></a>
+
+Reported by the TV as `LGE MR26GC` (measured). This entry is for TVs set to `pl`; the TV's country picks between remotes reported under the same name. Has no number keys. The list of keys below is every button the remote has.
+
+| Remote tab key | Evidence |
+| :------------- | :------- |
+| Netflix (`netflix`) | measured |
+| Prime Video (`amazon`) | measured |
+| Disney+ (`disneyplus`) | measured |
+| Rakuten TV (`rakutentv`) | measured |
+| LG Channels (`lgchannels`) | measured |
+| YouTube (`youtube`) | measured |
+| Channel up (`channelup`) | measured |
+| Channel down (`channeldown`) | measured |
+| Guide (`guide`) | measured |
+| Microphone (`voice`), printed as AI | measured |
+| Home Hub (`homehub`) | measured |
+| ? button (`multikey`) | measured |
+| 123 button (`screenremote`) | measured |
+
+Reported by the TV under the same name as the Australian MR26GC; country pl selects this profile.
+
+Where this comes from:
+
+* OLED77C64LA.DEUQLJP (Poland), webOS 11.2.0, firmware 43.21.81, 1 January 2027: the TV reports the remote as LGE MR26GC, the same name as the Australian remote, so the TV's country tells them apart; every button but Power pressed and read from lginput2's NL_BUTTON_CLICK lines in /var/log/messages: ? (KEY_MULTIKEY), the house in a circle (KEY_HOMEDASHBOARD), Guide (KEY_GUIDE), the microphone / AI key (KEY_VOICE), 123 (KEY_SCREEN_REMOTE), Netflix (KEY_NETFLIX), Prime Video (KEY_AMAZON), Disney+ (KEY_DISNEY), Rakuten TV (KEY_RAKUTEN), LG Channels (KEY_LGCHANNELS) and YouTube (KEY_YOUTUBE); CH+ and CH- (KEY_CHANNELUP, KEY_CHANNELDOWN) from NL_NON_LIST_BUTTON_CLICK; also Home, Settings, OK, Back, the arrows and volume, which are on every remote
+* The streaming buttons, from top to bottom: Netflix and Prime Video, Disney+ and Rakuten TV, LG Channels and YouTube; no Stan button
+* No number keys, and no red, green, yellow or blue keys; holding ? was not tried
 
 ## Magic Remote MR25GA
 
