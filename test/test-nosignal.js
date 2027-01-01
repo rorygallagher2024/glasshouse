@@ -472,13 +472,13 @@ var steps = [
           assert.deepEqual(kills, [], 'not while the input in front has a picture');
           assert.deepEqual(waits(),
             ['nosignal: the input app restart waits: com.webos.app.hdmi1, in front, has a picture'], 'why it waits, logged once');
-          // A player changing its video mode: nothing comes in at one look, and
-          // the picture is back at the next (#3162).
+          // Nothing comes in at one look, as a player changes its video mode, and
+          // later at six running, as one starts from off (#3162).
           var looks = 0;
-          onInputsAsked = function () { signal = ++looks !== 2; };
-        waitFor(function () { return looks >= 5; }, function () {
+          onInputsAsked = function () { looks++; signal = looks !== 2 && (looks < 4 || looks > 9); };
+        waitFor(function () { return looks >= 12; }, function () {
           onInputsAsked = null;
-          assert.deepEqual(kills, [], 'not for a moment without a picture');
+          assert.deepEqual(kills, [], 'not for a player changing mode or starting');
           assert.ok(nosignal.status().restartPending, 'still owed');
           // The source goes to sleep: the link stays up (activate) but no signal
           // comes in, as a MacBook asleep on a C2's HDMI 2.

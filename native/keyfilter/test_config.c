@@ -162,6 +162,18 @@ int main(void) {
   assert(kf_held_find(&st, 773u) == -1);
   assert(kf_held_clear(&st, 0) == -1);
 
+  /* 7. LG gets no release or repeat of a press it never saw, and all of a press it did. */
+  memset(&st, 0, sizeof(st));
+  assert(kf_settle(&st, 362u, KF_EV_PRESS, KF_RESULT_ACCEPTED) == KF_RESULT_ACCEPTED);
+  assert(kf_settle(&st, 363u, KF_EV_RELEASE, KF_RESULT_NEXT_POLICY) == KF_RESULT_NEXT_POLICY);
+  assert(kf_settle(&st, 362u, KF_EV_REPEAT, KF_RESULT_NEXT_POLICY) == KF_RESULT_ACCEPTED);
+  assert(kf_settle(&st, 362u, KF_EV_RELEASE, KF_RESULT_NEXT_POLICY) == KF_RESULT_ACCEPTED);
+  assert(kf_settle(&st, 362u, KF_EV_RELEASE, KF_RESULT_NEXT_POLICY) == KF_RESULT_NEXT_POLICY);
+  /* A press handed back to LG while the button is down (Programme info over an input) goes to LG whole. */
+  assert(kf_settle(&st, 358u, KF_EV_PRESS, KF_RESULT_ACCEPTED) == KF_RESULT_ACCEPTED);
+  assert(kf_settle(&st, 358u, KF_EV_PRESS, KF_RESULT_NEXT_POLICY) == KF_RESULT_NEXT_POLICY);
+  assert(kf_settle(&st, 358u, KF_EV_RELEASE, KF_RESULT_NEXT_POLICY) == KF_RESULT_NEXT_POLICY);
+
   printf("keyfilter config tests passed\n");
   return 0;
 }

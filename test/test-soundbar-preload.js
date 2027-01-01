@@ -54,6 +54,7 @@ var bose = {ok: true, writable: true, paired: true, name: 'Sala', host: '192.168
   current: {state: 'connected', rows: []}};
 context.soundSystemRequest().then(function () {
   assert.strictEqual(timers.length, 0);
+  assert.strictEqual(requests.length, 0, 'collapsed panel stays idle');
   toggle(true);
   assert.strictEqual(requests.length, 1);
   assert.strictEqual(element('audio-system-loading').hidden, false);
@@ -81,10 +82,10 @@ context.soundSystemRequest().then(function () {
   return context.soundSystemRequest(make);
 }).then(function () {
   assert.strictEqual(run('boseData'), null);
+  assert.strictEqual(requests.length, 0);
+  toggle(true);
   return answer('sonos', {ok: true, id: 'one', writable: true});
 }).then(function () {
-  assert.strictEqual(timers.length, 0);
-  toggle(true);
   assert.strictEqual(timers.length, 1);
   assert.strictEqual(requests.length, 0);
   toggle(false);
@@ -93,10 +94,12 @@ context.soundSystemRequest().then(function () {
 }).then(function () {
   assert.strictEqual(timers.length, 0);
   assert.strictEqual(streams.length, 0);
+  assert.strictEqual(requests.length, 0);
+  toggle(true);
   return answer('soundbar', {ok: true, writable: true, id: 'lg', host: '192.168.1.7',
     device: {id: 'lg', host: '192.168.1.7', name: 'Kitchen', rows: []}});
 }).then(function () {
-  assert.strictEqual(streams.length, 0);
+  assert.strictEqual(streams.length, 1);
   assert.strictEqual(element('audio-bar-name').textContent, 'Kitchen');
   toggle(true);
   assert.strictEqual(streams.length, 1);
