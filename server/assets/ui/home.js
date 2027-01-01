@@ -785,8 +785,8 @@ function renderHome() {
     wakeSel.value = choice === 'reopen' || choice === 'focus' ? choice : 'off';
     wakeSel.disabled = !homeWritable();
   }
-  // Fading, as Picture details.
-  [['home-fade', 'fade'], ['home-rows-bottom', 'rowsBottom'], ['home-center-rows', 'centerRows'], ['home-clock-gap', 'clockGap'], ['home-search-top', 'searchTop']].forEach(([id, field]) => {
+  // As Picture details.
+  [['home-rows-bottom', 'rowsBottom'], ['home-center-rows', 'centerRows'], ['home-clock-gap', 'clockGap'], ['home-search-top', 'searchTop']].forEach(([id, field]) => {
     const row = q(id + '-row');
     if (row) row.hidden = !st.supported.ok || (field === 'searchTop' && !(st.layout && st.layout.search === true));
     const btn = q(id);
@@ -3080,11 +3080,7 @@ function homeIconShape(value) {
   homeSaveLayout({ iconShape: value });
 }
 
-function homeFade() {
-  homeSaveLayout({ fade: homeLayout.fade !== true });
-}
-
-// Glasshouse Home's kinds of motion other than the fade, each on unless switched off.
+// Glasshouse Home's kinds of motion, each on unless switched off. The fade is on the Appearance tab.
 const HOME_MOTION = ['wallDrift', 'wallCrossfade', 'smoothScroll', 'slidePanels'];
 function homeMotion(key) {
   homeSaveLayout({ [key]: homeLayout[key] === false });

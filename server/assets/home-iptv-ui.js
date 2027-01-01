@@ -816,7 +816,7 @@
     }
     function guideBack() {
       if (!player.open && backPrevious() && lastWatched()) return guideToLast();
-      if (player.open || !h.guideToOrigin()) closeGuide();
+      if (player.open || !(h.guideToOrigin() || h.fadeAppOut())) closeGuide();
     }
     function guideToLast() {
       leaveGuide();

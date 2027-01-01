@@ -42,6 +42,9 @@ function renderAppearance() {
   updateToggle(btn, { cls: transparent ? 'good' : 'idle', label: transparent ? t('common.on', 'On') : t('common.off', 'Off'), on: transparent });
   btn.disabled = locked || black;
   q('appearance-black-note').hidden = !black;
+  const fade = st.layout.fade === true, fadeBtn = q('appearance-fade');
+  updateToggle(fadeBtn, { cls: fade ? 'good' : 'idle', label: fade ? t('common.on', 'On') : t('common.off', 'Off'), on: fade });
+  fadeBtn.disabled = locked;
   // Not offered on a TV where they are not smooth (compat.animates).
   q('appearance-animate-row').hidden = typeof st.layout.animateOverlays !== 'boolean';
   const animate = st.layout.animateOverlays === true, animateBtn = q('appearance-animate');
@@ -76,6 +79,10 @@ async function saveAppearance(patch) {
 
 function toggleAppearanceTransparent() {
   if (appearanceStatus) saveAppearance({ inputBarTransparent: appearanceStatus.layout.inputBarTransparent !== true });
+}
+
+function toggleAppearanceFade() {
+  if (appearanceStatus) saveAppearance({ fade: appearanceStatus.layout.fade !== true });
 }
 
 function toggleAppearanceAnimate() {

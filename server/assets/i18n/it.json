@@ -626,7 +626,7 @@
  "home.dev.unused": {"text": "Niente collegato", "from": "Nothing connected"},
  "home.earlier": {"text": "Prima", "from": "Earlier"},
  "home.fade": {"text": "Dissolvenza in entrata e in uscita", "from": "Fade in and out"},
- "home.fadeDesc": {"text": "Glasshouse Home compare in dissolvenza, e scompare in dissolvenza quando si apre un'app, un ingresso o un canale.", "from": "Glasshouse Home fades in as it comes on screen, and out as an app, input or channel opens."},
+ "appearance.fadeDesc": {"text": "Glasshouse Home, la guida TV e TV e radio compaiono in dissolvenza all’apertura e scompaiono in dissolvenza quando le lasci.", "from": "Glasshouse Home, the TV guide and TV & Radio fade in as they open, and out as you leave them."},
  "home.fault.desc": {"text": "Glasshouse Home torna appena risponde. Se resta muta, la Home di LG torna entro qualche minuto.", "from": "Glasshouse Home comes back when it answers. Should it stay silent, LG's Home comes back in a few minutes."},
  "home.fault.title": {"text": "Glasshouse non risponde", "from": "Glasshouse is not answering"},
  "home.folder.label": {"text": "In Altre app", "from": "In More apps"},

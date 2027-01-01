@@ -607,7 +607,7 @@
  "home.dev.unused": {"text": "غير متصل بأي جهاز", "from": "Nothing connected"},
  "home.earlier": {"text": "سابقاً", "from": "Earlier"},
  "home.fade": {"text": "تأثير التلاشي عند الفتح والإغلاق", "from": "Fade in and out"},
- "home.fadeDesc": {"text": "تظهر واجهة Glasshouse بتدرج ناعم عند فتحها، وتتلاشى بنعومة عند فتح تطبيق أو مدخل أو قناة.", "from": "Glasshouse Home fades in as it comes on screen, and out as an app, input or channel opens."},
+ "appearance.fadeDesc": {"text": "تظهر واجهة Glasshouse Home ودليل التلفزيون وقسم التلفزيون والراديو بتدرج عند فتحها، وتتلاشى عند مغادرتها.", "from": "Glasshouse Home, the TV guide and TV & Radio fade in as they open, and out as you leave them."},
  "home.fault.desc": {"text": "ستعود واجهة Glasshouse الرئيسية بمجرد استجابتها. وإن استمر التوقف، ستعود شاشة LG الرئيسية تلقائياً خلال دقائق.", "from": "Glasshouse Home comes back when it answers. Should it stay silent, LG's Home comes back in a few minutes."},
  "home.fault.title": {"text": "Glasshouse لا يستجيب حالياً", "from": "Glasshouse is not answering"},
  "home.folder.label": {"text": "في «المزيد من التطبيقات»", "from": "In More apps"},
