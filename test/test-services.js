@@ -301,21 +301,22 @@ function testUpdaterHeldDown() {
 
 // A TV that starts this version with the plain stub of an earlier one still mounted gets the stand-in (#2982).
 function testStandinReplacesStub(dir, target, mounts, cmds) {
-  var old = path.join(dir, 'service-stub');
+  var old = path.join(dir, 'service-stub'), info = path.join(dir, 'mountinfo');
   fs.writeFileSync(old, '#!/bin/sh\nexit 0\n');
   fs.unlinkSync(target);
   fs.linkSync(old, target);
   fs.writeFileSync(mounts, 'tmpfs ' + target + ' tmpfs rw 0 0\n');
+  fs.writeFileSync(info, '100 56 179:55 ' + old + ' ' + target + ' rw,relatime shared:1 - ext4 /dev/root rw\n');
   fs.writeFileSync(path.join(dir, 'disabled_services.json'), '["lgupdater"]');
   cmds.length = 0;
-  services.init({ stateDir: dir, standinBin: path.join(dir, 'standin-bin') });
+  services.init({ stateDir: dir, mountInfo: info, standinBin: path.join(dir, 'standin-bin') });
   waitFor(function () {
     return cmds.filter(function (c) { return /^u?mount/.test(c); }).length >= 2;
   }, function () {
     var mountsMade = cmds.filter(function (c) { return /^u?mount/.test(c); });
     assert.deepEqual(mountsMade, ['umount -l ' + target, 'mount --bind ' + path.join(dir, 'service-standin') + ' ' + target]);
     cmds.length = 0;
-    services.init({ stateDir: dir, standinBin: path.join(dir, 'standin-bin') });
+    services.init({ stateDir: dir, mountInfo: info, standinBin: path.join(dir, 'standin-bin') });
     setTimeout(function () {
       assert.deepEqual(cmds.filter(function (c) { return /^u?mount/.test(c); }), [], 'and is left alone at the next start');
       services.init({ stubRoot: '', mounts: '/proc/mounts', systemctl: null, running: null, kill: null, luna: null, stopWaitMs: 500 });
