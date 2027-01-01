@@ -585,7 +585,8 @@ function pipeRange(req, res, file, type) {
 
 function handleIptvRoute(req, res, u, pathname) {
   /** @type {typeof import('./iptv')} */
-  var iptvModule = iptvSource.activate && pathname !== '/api/iptv/nowplaying' ? iptvSource.activate() : iptvSource;
+  var iptvModule = iptvSource;
+  if (iptvSource.activate && pathname !== '/api/iptv/nowplaying' && pathname !== '/api/iptv/logo') iptvModule = iptvSource.activate();
   function reply(r) { send(res, r && r.ok === false ? 400 : 200, JSON.stringify(r)); }
   var qs = u.query || {};
   if (req.method === 'GET' || req.method === 'HEAD') {
