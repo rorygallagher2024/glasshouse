@@ -60,8 +60,12 @@ function refreshReceiver() {
     var settings = readSettings(id);
     if (settings.receiverEnabled === true && settings.receiverAddress) {
       var control = m.permissions.indexOf('receiverControl') >= 0 && settings.receiverControlEnabled === true;
+      // A saved choice can outlive the version of the add-on that offered it.
+      var doubleStep = control && settings.receiverVolumeSteps === '2' && (m.settings || []).some(function (f) {
+        return f.key === 'receiverVolumeSteps' && f.type === 'select' && settingfields.value(f, '2');
+      });
       targets.push({ id: id, ip: settings.receiverAddress, xml: m.volumeSource,
-        control: control ? m.volumeControl : null });
+        control: control ? m.volumeControl : null, steps: doubleStep ? 2 : 1 });
     }
   });
   receiverChanged(targets.length === 1 ? targets[0] : null, function (id) { return !revokedFn(id); });
@@ -173,7 +177,11 @@ function parseManifest(text) {
     var optIn = manifest.settings.some(function (f) {
       return f.key === 'receiverControlEnabled' && f.type === 'toggle' && !f.default;
     });
-    if (api < 4 || !manifest.volumeSource || !optIn || !require('./receiverlevel').validControl(raw.volumeControl)) {
+    var validSteps = manifest.settings.every(function (f) {
+      return f.key !== 'receiverVolumeSteps' || (f.type === 'select' && f.default === '1' &&
+        f.options.length === 2 && settingfields.value(f, '2'));
+    });
+    if (api < 4 || !manifest.volumeSource || !optIn || !validSteps || !require('./receiverlevel').validControl(raw.volumeControl)) {
       return { error: msg('srv.addons.badManifest', "The add-on's addon.json could not be read.") };
     }
     manifest.volumeControl = raw.volumeControl;

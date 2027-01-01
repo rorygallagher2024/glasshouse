@@ -37,6 +37,15 @@ assert.ok(manifest().error);
 delete commands.power;
 assert.deepEqual(manifest().volumeControl, commands);
 
+var steps = { key: 'receiverVolumeSteps', type: 'select', label: 'Volume step',
+  options: [{ value: '1' }, { value: '2' }], default: '2' };
+raw.settings.push(steps);
+assert.ok(manifest().error, 'two commands require an explicit choice');
+steps.default = '1';
+steps.options.push({ value: '3' });
+assert.ok(manifest().error, 'only one or two native steps');
+steps.options.pop();
+
 var handlers = {};
 function Sub(uri, params, id, hooks) {
   var key = /getVolume$/.test(uri) ? 'audio' : 'output';
@@ -192,6 +201,99 @@ try {
   settle();
   level(-42, true);
 
+  assert.strictEqual(addons.values('amp').receiverVolumeSteps, '1');
+  ['3', 2, '0'].forEach(function (value) {
+    addons.setSettings('amp', { receiverVolumeSteps: value }, function (result) { assert.ok(!result.ok); });
+  });
+  save({ receiverVolumeSteps: '2' });
+  assert.strictEqual(addons.values('amp').receiverVolumeSteps, '2');
+  assert.strictEqual(bar.receiverKeys(), key, 'changing only the step keeps the remote ready');
+  key(0);
+  level(-42.5, true);
+  answer(commands.muteOff);
+  settle();
+  level(-42.5, false);
+  interruptReadback(2, 260);
+  key(1);
+  assert.strictEqual(requests.length, 1);
+  answer(commands.volumeUp);
+  answer(commands.volumeUp);
+  settle(260);
+  level(-41.5, false);
+  assert.strictEqual(bar.level(), 38.5, 'a double step preserves the half step');
+  settle(400);
+  level(-41.5, false);
+  assert.strictEqual(scheduled.length, 0);
+  now += 500;
+  key(-1);
+  answer(commands.volumeDown);
+  answer(commands.volumeDown);
+  now += 160;
+  key(-1);
+  answer(commands.volumeDown);
+  level(-42, false);
+  assert.strictEqual(bar.level(), 38.5, 'a paired hold skips the intermediate half step');
+  answer(commands.volumeDown);
+  now += 160;
+  key(-1);
+  answer(commands.volumeDown);
+  level(-43.5, false);
+  assert.strictEqual(bar.level(), 36.5, 'progress preserves the fractional start');
+  answer(commands.volumeDown);
+  settle(260);
+  level(-44, false);
+  assert.strictEqual(bar.level(), 36.5, 'a partial result waits for confirmation');
+  settle(400);
+  level(-44.5, false);
+  assert.strictEqual(bar.level(), 35.5);
+  now += 500;
+  key(-1);
+  key(-1);
+  key(-1);
+  for (var i = 0; i < 4; i++) {
+    assert.strictEqual(requests.length, 1, 'one write at a time during a hold');
+    answer(commands.volumeDown);
+  }
+  settle(260);
+  level(-43.5, false);
+  key(0);
+  level(-43.5, false);
+  answer(commands.muteOn);
+  settle();
+  level(-43.5, true);
+  key(0);
+  level(-43.5, true);
+  answer(commands.muteOff);
+  settle();
+  level(-43.5, false);
+
+  key(1);
+  key(1);
+  answer(commands.volumeUp);
+  answer(commands.volumeUp, '', 500);
+  assert.strictEqual(requests.length, 0, 'no replay of a partially completed step');
+  assert.strictEqual(bar.receiverKeys(), null);
+  assert.ok(cec && !handlers.audio, 'CEC takes over when the receiver is lost');
+  settle(3000);
+  level(-44, false);
+  assert.ok(!cec && handlers.audio, 'a valid probe restores the reader');
+  output('tv_speaker');
+  output('external_arc');
+  initial();
+  level(-43, false);
+  bar.receiverKeys()(1);
+  save({ receiverVolumeSteps: null });
+  assert.ok(answer(commands.volumeUp).aborted, 'changing step size cancels an in-flight pair');
+  initial();
+  level(-42.5, false);
+  key = bar.receiverKeys();
+  key(1);
+  answer(commands.volumeUp);
+  settle();
+  level(-42, false);
+
+  save({ receiverVolumeSteps: '2' });
+  assert.strictEqual(bar.receiverKeys(), key);
   key(1);
   key(1);
   answer(commands.volumeUp, '', 302);
@@ -240,6 +342,9 @@ try {
   assert.strictEqual(bar.receiverKeys(), null);
   assert.strictEqual(requests.length, 0);
   revoked = false;
+  // An older package may have no step selector while the saved value survives.
+  raw.settings.pop();
+  fs.writeFileSync(meta, JSON.stringify({ id: 'amp', manifest: manifest() }));
   save(params);
   initial();
   level(-44, false);

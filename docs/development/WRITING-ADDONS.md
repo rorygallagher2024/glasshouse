@@ -350,9 +350,27 @@ single steps and explicit mute states. A failed command is never retried.
 The receiver must answer with HTTP 200 and expose the result in its status
 document. Test each command and the status it returns before submitting a profile.
 
+For receivers with fine volume steps, an optional `select` setting named
+`receiverVolumeSteps` lets the owner choose one or two native steps per
+press or held repeat. Label the choices in the receiver’s units.
+
+```json
+{
+  "type": "select", "key": "receiverVolumeSteps", "label": "Volume step",
+  "default": "1",
+  "options": [
+    { "value": "1", "label": "0.5 dB" },
+    { "value": "2", "label": "1 dB" }
+  ]
+}
+```
+
+Without a saved choice Glasshouse sends one command. With two steps selected,
+it waits for the first command to succeed before sending the second. A failed
+command can leave a partial step. Mute always sends one command.
 During a hold, Glasshouse limits receiver repeats to one per 160 ms and
 samples the level as it changes. A new press cancels the readback wait.
-Glasshouse checks the volume again after release.
+The final reading can correct a delayed or partial step after release.
 
 ## Asking for something new
 

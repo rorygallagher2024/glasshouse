@@ -108,26 +108,40 @@ function start(opts) {
     s.keys = null;
     opts.onLevel({ level: -1, gone: !readMiss || !known || ++missed > 1 });
   }
+  var pairedStep = false;
   function send(dir, done) {
-    function write(name) {
+    pairedStep = !!dir && target.steps === 2;
+    function write(name, complete) {
       if (session !== s || !controllable()) return done(false);
-      s.cancel = request(target, target.control[name], done);
+      s.cancel = request(target, target.control[name], complete);
     }
-    if (dir) return write(dir > 0 ? 'volumeUp' : 'volumeDown');
+    if (dir) {
+      var name = dir > 0 ? 'volumeUp' : 'volumeDown';
+      if (!pairedStep) return write(name, done);
+      // Keep both native steps in one key press. A failed write may have taken effect.
+      return write(name, function (ok) {
+        if (!ok) return done(false);
+        write(name, done);
+      });
+    }
     // Mute may have changed on the receiver itself since the last key.
     s.cancel = request(target, null, function (state) {
       if (!state) return done(false);
-      write(state.muted ? 'muteOff' : 'muteOn');
+      write(state.muted ? 'muteOff' : 'muteOn', done);
     });
   }
   // Magic Remote repeats arrive faster than the readback delay. Sample during
   // the hold without interrupting a write or queuing reads behind a slow one.
+  function partial(result) {
+    // A pair preserves the starting half step, even when it was fractional.
+    return pairedStep && last && (result.level - last.level) % 1 !== 0;
+  }
   function showProgress(now) {
     if (s.progress || now - sampled < 100) return;
     sampled = now;
     s.progress = request(target, null, function (result) {
       s.progress = null;
-      if (session !== s || !result || !controllable()) return;
+      if (session !== s || !result || !controllable() || partial(result)) return;
       last = result;
       opts.onLevel(result);
     });
@@ -147,7 +161,7 @@ function start(opts) {
     var repeating = dir && lastPress && now - lastPress < 350;
     lastPress = dir ? now : 0;
     if (!repeating) { cancelProgress(); sampled = now; }
-    confirm = !!repeating;
+    confirm = !!(dir && (repeating || target.steps === 2));
     s.writing = true;
     s.keys.key(dir);
     if (repeating && s.keys) showProgress(now);
@@ -171,7 +185,9 @@ function start(opts) {
       if (!s.keys && controllable()) {
         s.keys = networkVolume.relativeKeys(send, function () {
           s.writing = false;
-          schedule(90, false);
+          // Two acknowledged writes still showed the first step at 190 ms
+          // on the CX. A changed but partial level escapes the unchanged-level retry.
+          schedule(pairedStep ? 260 : 90, false);
         }, function () { s.writing = false; lost(); });
       }
       // A fast hold can still be half a step behind at 260 ms. Check once
@@ -180,7 +196,7 @@ function start(opts) {
       if (settling && same && confirm) { confirm = false; return; }
       if (!quiet && !settling && !s.timer && (same || confirm)) {
         schedule(confirm ? 400 : 260, true);
-        if (same) return;
+        if (same || partial(result)) return;
       } else {
         confirm = false;
       }
@@ -221,6 +237,16 @@ function controllable() { return available() && !!profile.control; }
 function controller() { return session && session.keys && controllable() ? session.press : null; }
 
 function configure(next, ctor, permitted) {
+  // Reopening the key relay lost a press just after saving a new step size.
+  // Keep it only for the same receiver between writes, never during a pair.
+  if (next && session && session.keys && !session.writing && next.steps !== profile.steps &&
+      next.id === profile.id && next.ip === profile.ip && permitted(next.id) &&
+      JSON.stringify(next.xml) === JSON.stringify(profile.xml) &&
+      JSON.stringify(next.control) === JSON.stringify(profile.control)) {
+    allowed = permitted;
+    profile.steps = next.steps;
+    return;
+  }
   stop();
   given = false;
   Subscription = ctor;
