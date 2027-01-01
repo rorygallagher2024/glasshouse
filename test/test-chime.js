@@ -69,4 +69,17 @@ controls.doControl('notificationSound', false, function (r) { answer = r; });
 assert.deepEqual([saved.notificationSound, answer.on, chime.enabled()], [undefined, false, false]);
 console.log('  \u2713 the switch is saved, and used at once');
 
+controls.doControl('notificationSoundName', 'doorbell', function (r) { answer = r; });
+assert.deepEqual([saved, answer, chime.defaultSound()], [{ notificationSoundName: 'doorbell' }, { ok: true, sound: 'doorbell' }, 'doorbell']);
+config.notificationSound = true;
+assert.strictEqual(plays(), 1, 'plays chosen default sound');
+assert.strictEqual(played[0], 'doorbell.mp3', 'uses notificationSoundName as default');
+assert.strictEqual(chime.soundFor(true), 'doorbell', 'true uses chosen default sound');
+assert.strictEqual(chime.soundFor('alert'), 'alert', 'explicit sound still overrides default');
+controls.doControl('notificationSoundName', 'invalid', function (r) { answer = r; });
+assert.strictEqual(answer.ok, false, 'unknown sound name is refused');
+controls.doControl('notificationSoundName', 'chime', function (r) { answer = r; });
+assert.deepEqual([saved.notificationSoundName, answer.sound, chime.defaultSound()], [undefined, 'chime', 'chime']);
+console.log('  \u2713 the default chime sound can be chosen, validated and saved');
+
 console.log('ALL test-chime.js assertions passed!');

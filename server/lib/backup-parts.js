@@ -506,6 +506,13 @@ var PARTS = [
     write: function (v, cb) { control('notificationSound', v, cb); }
   },
   {
+    id: 'notificationSoundName',
+    action: 'notificationSoundName',
+    valid: function (v) { return typeof v === 'string' && /^(chime|doorbell|alert|ping)$/.test(v); },
+    read: function (cb) { cb(config && typeof config.notificationSoundName === 'string' ? config.notificationSoundName : 'chime'); },
+    write: function (v, cb) { control('notificationSoundName', v, cb); }
+  },
+  {
     id: 'muteDim',
     action: 'muteDim',
     valid: isBool,

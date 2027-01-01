@@ -1215,6 +1215,20 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="appearance-sound" disabled aria-labelledby="appearance-sound-title appearance-sound" onclick="toggleNoticeSound()">&mdash;</button></div>
     </div>
+    <div class="prot-row" id="appearance-sound-choice-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" id="appearance-sound-choice-title" data-t="appearance.noticeSoundChoice">Default chime</div>
+        <div class="prot-desc" data-t="appearance.noticeSoundChoiceDesc">Sound played when a notification does not name one.</div>
+      </div>
+      <div class="prot-status">
+        <select class="select-sm" id="appearance-sound-choice" disabled aria-labelledby="appearance-sound-choice-title" onchange="changeNoticeSoundName(this.value)">
+          <option value="chime">Chime</option>
+          <option value="doorbell">Doorbell</option>
+          <option value="alert">Alert</option>
+          <option value="ping">Ping</option>
+        </select>
+      </div>
+    </div>
     <div class="prot-row">
       <div class="prot-main">
         <div class="prot-title" id="appearance-pointer-title" data-t="home.showPointer">Magic Remote pointer</div>

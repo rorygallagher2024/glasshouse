@@ -23,6 +23,8 @@ routes.init({
   chime: {
     play: function (s) { plays.push(s); },
     enabled: function () { return true; },
+    defaultSound: function () { return 'doorbell'; },
+    SOUNDS: { chime: 'chime.mp3', doorbell: 'doorbell.mp3', alert: 'alert.mp3', ping: 'ping.mp3' },
     available: function (cb) { cb(false); }
   },
   fromHomebrewChannel: function () { return false; }
@@ -61,7 +63,14 @@ control('toast', 'Dinner', function (status, body) {
         request('GET', '/api/notification-sound', null, function (s) {
           assert.strictEqual(s, 401, 'the token is needed');
           request('GET', '/api/notification-sound?k=tok', null, function (s2, b2) {
-            assert.deepEqual(JSON.parse(b2), { ok: true, on: true, available: false, writable: true });
+            assert.deepEqual(JSON.parse(b2), {
+              ok: true,
+              on: true,
+              sound: 'doorbell',
+              sounds: ['chime', 'doorbell', 'alert', 'ping'],
+              available: false,
+              writable: true
+            });
             console.log('  \u2713 the switch is told whether the TV can play it');
             console.log('ALL test-chime-route.js assertions passed!');
           });

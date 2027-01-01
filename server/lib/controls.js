@@ -21,6 +21,7 @@ var names = require('./names');
 var browsers = require('./browsers');
 var typing = require('./typing');
 var barPress = require('./barpress');
+var chime = require('./chime');
 /** @type {typeof import('./speakerbar') | null} */
 var speakerBar = null;
 /** @type {typeof import('./networkvolume') | null} */
@@ -1784,6 +1785,19 @@ function doControlNow(action, value, cb, verifyRouting) {
         if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
         if (config) config.notificationSound = soundOn;
         cb({ ok: true, on: soundOn });
+      });
+
+    // The default chime sound played for notifications and camera cards (lib/chime.js).
+    case 'notificationSoundName':
+      var soundName = String(value === undefined || value === null ? '' : value).trim().toLowerCase();
+      if (!Object.prototype.hasOwnProperty.call(chime.SOUNDS, soundName)) {
+        return cb({ ok: false, error: 'unknown notification sound' });
+      }
+      if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
+      return writeSettingsFn({ notificationSoundName: soundName === 'chime' ? undefined : soundName }, function (err) {
+        if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
+        if (config) config.notificationSoundName = soundName;
+        cb({ ok: true, sound: soundName });
       });
 
     // The picture darkened while the sound is muted.

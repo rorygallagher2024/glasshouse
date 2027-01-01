@@ -1090,7 +1090,14 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
   if (pathname === '/api/notification-sound' && req.method === 'GET' && chimeModule) {
     var chime = chimeModule;
     return chime.available(function (yes) {
-      send(res, 200, JSON.stringify({ ok: true, on: chime.enabled(), available: yes, writable: !!config.allowControl }));
+      send(res, 200, JSON.stringify({
+        ok: true,
+        on: chime.enabled(),
+        sound: chime.defaultSound ? chime.defaultSound() : 'chime',
+        sounds: chime.SOUNDS ? Object.keys(chime.SOUNDS) : ['chime'],
+        available: yes,
+        writable: !!config.allowControl
+      }));
     });
   }
 

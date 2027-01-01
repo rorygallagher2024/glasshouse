@@ -38,17 +38,25 @@ function enabled() {
   return !!config && config.notificationSound === true;
 }
 
+// The chosen default sound name, validated against SOUNDS.
+function defaultSound() {
+  var name = config && typeof config.notificationSoundName === 'string'
+    ? config.notificationSoundName.trim().toLowerCase() : '';
+  return Object.prototype.hasOwnProperty.call(SOUNDS, name) ? name : DEFAULT;
+}
+
 // The name of the sound a message's "sound" asks for, or '' for none.
 function soundFor(sound) {
+  var fallback = defaultSound();
   // Home Assistant templates can hand over a boolean as text.
   var said = String(sound === undefined || sound === null ? '' : sound).trim().toLowerCase();
-  if (!said) return enabled() ? DEFAULT : '';
+  if (!said) return enabled() ? fallback : '';
   if (/^(false|off|no|0)$/.test(said)) return '';
-  if (/^(true|on|yes|1)$/.test(said)) return DEFAULT;
+  if (/^(true|on|yes|1)$/.test(said)) return fallback;
   if (Object.prototype.hasOwnProperty.call(SOUNDS, said)) return said;
   // A misspelt name must not silence a doorbell.
-  console.log('chime: no sound named ' + JSON.stringify(said.substring(0, 40)) + ', playing ' + DEFAULT);
-  return DEFAULT;
+  console.log('chime: no sound named ' + JSON.stringify(said.substring(0, 40)) + ', playing ' + fallback);
+  return fallback;
 }
 
 // cb(true) where the TV can play one.
@@ -90,6 +98,7 @@ function parseNotice(payload) {
 module.exports = {
   init: init,
   enabled: enabled,
+  defaultSound: defaultSound,
   soundFor: soundFor,
   available: available,
   play: play,

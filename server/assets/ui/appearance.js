@@ -99,6 +99,12 @@ async function loadNoticeSound() {
   q('appearance-sound-row').hidden = !noticeSound.available;
   updateToggle(btn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
   btn.disabled = !noticeSound.writable;
+  const choiceRow = q('appearance-sound-choice-row'), sel = q('appearance-sound-choice');
+  if (choiceRow && sel) {
+    choiceRow.hidden = !noticeSound.available || !on;
+    if (noticeSound.sound) sel.value = noticeSound.sound;
+    sel.disabled = !noticeSound.writable;
+  }
 }
 
 async function toggleNoticeSound() {
@@ -106,5 +112,13 @@ async function toggleNoticeSound() {
   btn.disabled = true;
   await sendCommand('notificationSound', noticeSound.on ? 'off' : 'on', btn);
   btn.disabled = false;
+  await loadNoticeSound();
+}
+
+async function changeNoticeSoundName(name) {
+  const sel = q('appearance-sound-choice');
+  if (sel) sel.disabled = true;
+  await sendCommand('notificationSoundName', name, sel);
+  if (sel) sel.disabled = false;
   await loadNoticeSound();
 }
