@@ -431,7 +431,9 @@ Glasshouse IPTV app.
   tracks. On a G2 (webOS 10.3.1, aerial) the same calls close the page's app
   as the first subtitle is drawn (#3145). A second TV's log, its version not
   known, has the app's window gone 3 to 8 s after they were switched on, three
-  times on one channel, and not with them off. It names no cause.
+  times on one channel, and not with them off. It names no cause. On an OLED65B8SLC
+  (webOS 4.4.3, satellite) BBC News HD's are drawn over the page, switched on
+  by the TV's own subtitle settings alone.
 - **Channel state.** `utp.broadcast/getChannelState { broadcastId }` answers
   `videoSignalState: "good"` on a channel with a picture.
 - **Sound alone.** On a 43NANO793NE (webOS 5.6.2, cable), radio services whose
