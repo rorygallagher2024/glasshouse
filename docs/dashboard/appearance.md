@@ -10,6 +10,7 @@ Choose the colour, transparency and motion of everything Glasshouse shows over t
 | :-- | :-- |
 | **Colour** | **Graphite**, **Blue-grey** or **Black** |
 | **Transparency** | Lets the picture show through. Works with Graphite and Blue-grey. |
+| **Fade in and out** | Glasshouse Home, the TV guide and TV & Radio fade in as they open, and out as you leave them. Off by default. A channel that is playing closes at once. |
 | **Animations** | The bars, Glasshouse Settings, the card of a Home Assistant tile, and the channel list, info banner and menus in TV & Radio slide in. Off by default, so they appear at once. Only on webOS 4 and 5, and on webOS 11 and newer. On webOS 4 they can drop a few frames. |
 | **Magic Remote pointer** | Switch it off to use only the arrows and wheel on Glasshouse Home and in TV & Radio. The bars always show the pointer. |
 

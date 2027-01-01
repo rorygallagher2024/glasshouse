@@ -3076,7 +3076,7 @@
  "home.darkeningDesc": {"text": "Wie stark das Hintergrundbild hinter Uhr und Reihen abgedunkelt wird, damit sie gut lesbar bleiben. Bei „Aus“ bleibt das Bild unverändert.", "from": "How much the wallpaper is darkened behind the clock and the rows, to keep them easy to read. Off shows the picture as it is."},
  "home.dev.noSignal": {"text": "Kein Signal", "from": "No signal"},
  "home.fade": {"text": "Ein- und ausblenden", "from": "Fade in and out"},
- "home.fadeDesc": {"text": "Glasshouse Home wird eingeblendet, wenn es auf dem Bildschirm erscheint, und ausgeblendet, wenn eine App, ein Eingang oder ein Sender geöffnet wird.", "from": "Glasshouse Home fades in as it comes on screen, and out as an app, input or channel opens."},
+ "appearance.fadeDesc": {"text": "Glasshouse Home, der TV-Guide sowie TV und Radio werden beim Öffnen eingeblendet und beim Verlassen ausgeblendet.", "from": "Glasshouse Home, the TV guide and TV & Radio fade in as they open, and out as you leave them."},
  "home.focusPulse": {"text": "Pulsieren bei der App im Fokus", "from": "Pulse on the app in focus"},
  "home.focusPulseDesc": {"text": "Der Ring um die ausgewählte App pulsiert mit einem weichen Leuchten in der Akzentfarbe von Home.", "from": "The ring around the app you are on breathes, with a soft glow, in Home’s accent colour."},
  "home.group.layout": {"text": "Aufbau", "from": "Layout"},

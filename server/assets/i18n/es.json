@@ -2217,7 +2217,7 @@
  "home.dev.unused": {"text": "Nada conectado", "from": "Nothing connected"},
  "home.earlier": {"text": "Antes", "from": "Earlier"},
  "home.fade": {"text": "Aparecer y desaparecer gradualmente", "from": "Fade in and out"},
- "home.fadeDesc": {"text": "Glasshouse Home aparece gradualmente al mostrarse en pantalla, y desaparece gradualmente al abrir una app, una entrada o un canal.", "from": "Glasshouse Home fades in as it comes on screen, and out as an app, input or channel opens."},
+ "appearance.fadeDesc": {"text": "Glasshouse Home, la guía de TV y TV y radio aparecen gradualmente al abrirse y desaparecen gradualmente al salir.", "from": "Glasshouse Home, the TV guide and TV & Radio fade in as they open, and out as you leave them."},
  "home.fault.desc": {"text": "Glasshouse Home vuelve cuando responde. Si sigue sin responder, el Inicio de LG vuelve en unos minutos.", "from": "Glasshouse Home comes back when it answers. Should it stay silent, LG's Home comes back in a few minutes."},
  "home.fault.title": {"text": "Glasshouse no responde", "from": "Glasshouse is not answering"},
  "home.hidden": {"text": "Oculta", "from": "Hidden"},

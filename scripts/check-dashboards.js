@@ -1225,6 +1225,10 @@ async function visitAppearance(browser, base, problems) {
     // A heading shows only over rows this TV has.
     const heads = () => page.locator('#appearancepane .ap-group>.pv-g:visible').evaluateAll(els => els.map(e => e.dataset.t.split('.').pop()).join());
     if (await heads() !== 'screen') fail('with no row for them, the headings read ' + await heads());
+    const fades = page.locator('#appearance-fade');
+    if (await fades.textContent() !== 'Off') fail('Fade in and out reads ' + await fades.textContent() + ' by default');
+    await fades.click(); await page.locator('#appearance-fade.good').waitFor(); await ready();
+    if (JSON.stringify(saved[saved.length - 1]) !== '{"fade":true}') fail('the fade saved ' + JSON.stringify(saved[saved.length - 1]));
     const notices = page.locator('#appearance-notices');
     if (await notices.isVisible()) fail('LG\'s notices are offered where they cannot be changed');
     layout.styleNotices = false;
@@ -1282,27 +1286,29 @@ async function visitAppearance(browser, base, problems) {
   await tv.route('**/api/home/layout', save);
   try {
     await tv.goto(base + '/assets/dashboard.html?tab=appearance');
-    await tv.waitForFunction(() => T().key === 'appearance' && rows.length === 4);
+    await tv.waitForFunction(() => T().key === 'appearance' && rows.length === 5);
     await tv.evaluate(() => { sel = 0; activate(); });
-    await tv.waitForFunction(() => rows.length === 4 && rows[0].key === 'graphite' && !rows[1].act);
+    await tv.waitForFunction(() => rows.length === 5 && rows[0].key === 'graphite' && !rows[1].act);
     await tv.evaluate(() => { sel = 0; activate(); });
-    await tv.waitForFunction(() => rows.length === 4 && rows[0].key === 'blue-grey' && rows[1].act);
+    await tv.waitForFunction(() => rows.length === 5 && rows[0].key === 'blue-grey' && rows[1].act);
     await tv.evaluate(() => { sel = 1; activate(); });
-    await tv.waitForFunction(() => rows.length === 4 && rows[1].on === false);
+    await tv.waitForFunction(() => rows.length === 5 && rows[1].on === false);
     await tv.evaluate(() => { sel = 2; activate(); });
-    await tv.waitForFunction(() => rows.length === 4 && rows[2].on === false);
+    await tv.waitForFunction(() => rows.length === 5 && rows[2].on === false);
     await tv.evaluate(() => { sel = 3; activate(); });
-    await tv.waitForFunction(() => rows.length === 4 && rows[3].on === true);
-    if (JSON.stringify(saved) !== JSON.stringify([{ surfaceTone: 'black' }, { surfaceTone: 'graphite' }, { inputBarTransparent: false }, { animateOverlays: false }, { showPointer: true }])) fail('TV app: saved ' + JSON.stringify(saved));
+    await tv.waitForFunction(() => rows.length === 5 && rows[3].on === false);
+    await tv.evaluate(() => { sel = 4; activate(); });
+    await tv.waitForFunction(() => rows.length === 5 && rows[4].on === true);
+    if (JSON.stringify(saved) !== JSON.stringify([{ surfaceTone: 'black' }, { surfaceTone: 'graphite' }, { inputBarTransparent: false }, { fade: false }, { animateOverlays: false }, { showPointer: true }])) fail('TV app: saved ' + JSON.stringify(saved));
     // Settings keeps the dashboard's own light and dark theme.
     if (!await tv.evaluate(() => settingsRows({ ok: false }).some(r => r.act === 'toggleTheme'))) fail('TV app: no Theme in Settings');
     layout.styleNotices = true;
     await tv.evaluate(() => { sel = 0; activate(); });
-    await tv.waitForFunction(() => rows.length === 5 && rows[3].on === true, null, { timeout: 5000 }).catch(() => fail('TV app: no row for LG\'s notices'));
+    await tv.waitForFunction(() => rows.length === 6 && rows[4].on === true, null, { timeout: 5000 }).catch(() => fail('TV app: no row for LG\'s notices'));
     layout.styleNotices = null;
     layout.animateOverlays = null;
     await tv.goto(base + '/assets/dashboard.html?tab=appearance');
-    await tv.waitForFunction(() => T().key === 'appearance' && rows.length === 3, null, { timeout: 5000 }).catch(() => fail('TV app: Animations is offered where the TV has none'));
+    await tv.waitForFunction(() => T().key === 'appearance' && rows.length === 4, null, { timeout: 5000 }).catch(() => fail('TV app: Animations is offered where the TV has none'));
     runs = false;
     await tv.goto(base + '/assets/dashboard.html?tab=apps');
     await tv.waitForFunction(() => tabIndex('appearance') === -1);
@@ -4839,6 +4845,7 @@ async function visitHomeFadeAndInputs(browser, base, problems) {
     if (await faded()) problems.push('Home fade: the view was dark without fading chosen');
 
     layout.fade = true;
+    layout.surfaceTone = 'black';
     version++;
     await returned();
     // Netflix, the first tile: dark at once, opened only once the fade is over.
@@ -4856,6 +4863,7 @@ async function visitHomeFadeAndInputs(browser, base, problems) {
     await visible(false);
     await waitUntil(page, async () => !await faded());
     if (await faded()) problems.push('Home fade: back on screen, the view did not fade in');
+    if (!await page.evaluate(() => document.documentElement.classList.contains('tone-black'))) problems.push('Home fade: fading took the colour chosen with it');
 
     // Search opens over Home: no fade, and opened at once.
     await page.keyboard.press('ArrowRight');
@@ -9637,6 +9645,128 @@ async function visitChannelGuide(browser, base, problems) {
   await page.close();
 }
 
+// The Glasshouse IPTV app fading, where the layout asks for it: dark until what it was opened
+// for is drawn, and out before it closes or goes back. Glasshouse Home opened for the guide too.
+async function visitAppFade(browser, base, problems) {
+  const fail = m => problems.push('TV & Radio fade: ' + m);
+  const tv = [{ id: 'p1:x1', pl: 'p1', key: 'x1', name: 'News 1', number: '1' }, { id: 'p1:x2', pl: 'p1', key: 'x2', name: 'News 2', number: '2' }];
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => fail(e.message));
+  let fade = true, hold = null;
+  const backs = [];
+  await page.addInitScript(() => {
+    window.closes = [];
+    window.close = () => window.closes.push(Date.now());
+    window.launched = launch => {
+      window.PalmSystem = { launchParams: JSON.stringify(launch) };
+      document.dispatchEvent(new Event('webOSRelaunch'));
+    };
+    if (/from=/.test(location.search)) window.PalmSystem = { launchParams: JSON.stringify({ glasshouse: 'guide', press: '1', from: 'netflix' }) };
+  });
+  await page.route('**/api/home/**', async route => {
+    const at = new URL(route.request().url()).pathname, reply = json => route.fulfill({ json });
+    if (at.endsWith('/catalogue')) {
+      if (hold) await hold;
+      return reply({ ok: true, layoutVersion: 1, layout: { rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
+        channels: [], hintSeen: true, searchHintSeen: true, livePreview: false, guidePreview: 'off', surfaceTone: 'black', fade },
+      apps: [], devices: [], channels: [], iptv: tv, iptvStatus: { count: 2, lineup: 2, lineupRevision: 1, label: 'TV' },
+      sources: { channels: 0, iptv: true }, order: { app: ['lg-home'], dev: [], ch: [], iptv: tv.map(c => c.id) } });
+    }
+    if (at.endsWith('/open')) backs.push(Object.assign({ at: Date.now() }, route.request().postDataJSON()));
+    if (at.endsWith('/now')) return reply({ kind: null });
+    return reply({ ok: true, build: 'tv', layoutVersion: 1, front: true });
+  });
+  await page.route('**/api/iptv/**', route => {
+    const at = new URL(route.request().url()).pathname, reply = json => route.fulfill({ json });
+    if (at.endsWith('/lineup')) return reply({ ok: true, revision: 1, channels: tv, sections: [], favourites: tv.map(c => c.id) });
+    if (at.endsWith('/schedule')) return route.fulfill({ status: 404, json: { ok: false } });
+    if (at.endsWith('/guide')) return reply({ ok: true, guide: {} });
+    return reply({ ok: true });
+  });
+  const cls = () => page.evaluate(() => document.documentElement.className);
+  const has = async c => (await cls()).split(' ').includes(c);
+  const closes = () => page.evaluate(() => window.closes.length);
+  const press = code => page.evaluate(k => { for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { keyCode: k, bubbles: true })); return Date.now(); }, code);
+  const guideUp = () => page.waitForSelector('#stage.guiding .gr.focus', { timeout: 5000 });
+  const visible = h => page.evaluate(hidden => { Object.defineProperty(document, 'hidden', { value: hidden, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, h);
+  const APP = base + '/assets/home.html?mode=iptv';
+  try {
+    await page.goto(base + '/assets/home.html?mode=iptv&warm=1');
+    await guideUp();
+    if (await page.evaluate(() => localStorage.getItem('glasshouse.home.fade')) !== '1') fail('the choice was not kept for the next start');
+    // From here it starts dark.
+    for (const at of [APP, base + '/assets/home.html?from=1']) {
+      const app = at === APP, name = app ? 'the app' : 'Home opened for the guide';
+      let release;
+      hold = new Promise(r => { release = r; });
+      await page.goto(at, { waitUntil: 'commit' });
+      await page.waitForFunction(() => document.documentElement.classList.contains('guidewait'));
+      if (!await has('faded')) fail(name + ' did not start dark: ' + await cls());
+      await page.waitForTimeout(1800);
+      if (!await has('faded')) fail(name + ' came in before its guide');
+      release(); hold = null;
+      await guideUp();
+      await page.waitForFunction(() => !document.documentElement.classList.contains('faded'), null, { timeout: 3000 }).catch(() => fail(name + ' stayed dark with its guide up'));
+      for (const c of ['in', 'tone-black'].concat(app ? ['iptvapp'] : [])) if (!await has(c)) fail(name + ' lost or never had ' + c + ': ' + await cls());
+      await page.waitForTimeout(400);
+    }
+
+    // Back: out with the guide still up, then closed. Keys on the way are not taken.
+    await page.goto(APP);
+    await guideUp();
+    await page.waitForFunction(() => !document.documentElement.classList.contains('faded'));
+    let at = await press(461);
+    if (!await has('faded') || !await has('fades')) fail('Back did not fade the app out: ' + await cls());
+    if (await closes()) fail('the app closed before its fade');
+    if (!await page.locator('#stage.guiding').count()) fail('the guide went before the fade');
+    await press(13);
+    await press(461);
+    await page.waitForFunction(() => window.closes.length, null, { timeout: 3000 }).catch(() => fail('the app did not close after its fade'));
+    const shut = await page.evaluate(() => window.closes);
+    if (shut[0] - at < 300) fail('closed ' + (shut[0] - at) + ' ms after Back');
+    if (await page.locator('#stage.playing').count()) fail('OK on the way out opened a channel');
+
+    // Opened again on the way out, it stays.
+    await page.goto(APP);
+    await guideUp();
+    await press(461);
+    await page.evaluate(() => window.launched({ glasshouse: 'guide' }));
+    await page.waitForTimeout(700);
+    if (await closes() || await has('faded') || !await page.locator('#stage.guiding .gr.focus').count()) fail('opened again on its way out, the app did not stay: ' + await cls());
+
+    // Back to the app it was opened over, after the fade.
+    backs.length = 0;
+    await page.goto(APP + '&from=1');
+    await guideUp();
+    at = await press(461);
+    if (!await has('faded')) fail('going back to an app did not fade');
+    await waitUntil(page, () => backs.length > 0);
+    if (backs.length !== 1 || backs[0].id !== 'netflix' || backs[0].at - at < 300) fail('going back sent ' + JSON.stringify(backs));
+    await page.waitForFunction(() => window.closes.length, null, { timeout: 3000 }).catch(() => fail('the app did not close after going back'));
+
+    // Off screen it goes dark, and comes back in.
+    await page.goto(APP);
+    await guideUp();
+    await visible(true);
+    await page.waitForFunction(() => document.documentElement.classList.contains('faded'), null, { timeout: 3000 }).catch(() => fail('off screen, the app was not left dark'));
+    await visible(false);
+    await page.evaluate(() => window.launched({ glasshouse: 'guide' }));
+    await guideUp();
+    await page.waitForFunction(() => !document.documentElement.classList.contains('faded'), null, { timeout: 3000 }).catch(() => fail('back on screen, the app stayed dark'));
+
+    // Without the choice, as it was.
+    fade = false;
+    await page.goto(APP);
+    await guideUp();
+    await page.goto(APP);
+    await guideUp();
+    if (await has('faded') || await has('fades')) fail('it faded without being asked to: ' + await cls());
+    at = await press(461);
+    await page.waitForFunction(() => window.closes.length, null, { timeout: 2000 }).catch(() => fail('without fading, Back did not close the app'));
+    if (await page.evaluate(() => window.closes[0]) - at > 150) fail('without fading, closing was held up');
+  } catch (e) { fail(e.message); } finally { await page.close(); }
+}
+
 async function visitIptvFirstRun(browser, base, problems) {
   const fail = m => problems.push('IPTV first run: ' + m);
   const posts = [];
@@ -11985,7 +12115,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitInputBarEject, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarBluetoothNone, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeBarOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitBluetoothPairing, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
-      visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
+      visitHomeFadeAndInputs, visitAppFade, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
     { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeSquareChannels, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitRadioCountry, visitIptvAppSearch, visitIptvOpenLast, visitGuideOpeningTab, visitGuideLeft, visitTvChannels, visitHomeChannelLogos, visitChannelLogoColours, visitTvGuideTile, visitRadioScreenSetting] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed

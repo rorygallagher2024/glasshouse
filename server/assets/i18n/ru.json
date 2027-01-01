@@ -2404,7 +2404,7 @@
  "common.pm": {"text": "PM", "from": "PM"},
  "home.ch.addDesc": {"text": "Из настроенных на телевизоре.", "from": "From those the TV has tuned."},
  "home.fade": {"text": "Плавное появление и исчезание", "from": "Fade in and out"},
- "home.fadeDesc": {"text": "Glasshouse Home плавно появляется на экране и плавно исчезает, когда открывается приложение, вход или канал.", "from": "Glasshouse Home fades in as it comes on screen, and out as an app, input or channel opens."},
+ "appearance.fadeDesc": {"text": "Glasshouse Home, телегид и раздел «ТВ и радио» плавно появляются при открытии и плавно исчезают при выходе.", "from": "Glasshouse Home, the TV guide and TV & Radio fade in as they open, and out as you leave them."},
  "home.hideUnused": {"text": "Скрывать входы, к которым ничего не подключено", "from": "Hide inputs with nothing connected"},
  "home.hideUnusedDesc": {"text": "Входы, к которым ничего не подключено, не показываются в ряду «Входы», а не отображаются серыми. При упорядочивании они видны.", "from": "Leaves inputs with nothing plugged in out of the Inputs row, instead of showing them greyed out. They still show while arranging."},
  "home.leftOut": {"text": "Не показан", "from": "Left out"},
