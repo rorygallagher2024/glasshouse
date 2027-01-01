@@ -47,10 +47,13 @@ waits up to 100 ms (`SYS_poll`) for a 1-byte acknowledgement:
   full) and return `1` (`Accepted`). Repeats (`ev = 2`) for an active slot with
   the same session nonce return `1` (`Accepted`) directly without opening a new
   socket, and the matching release (`ev = 1`) is sent on that same socket. If a
-  held key leaves `config.bin` before its release arrives, the slot is closed
-  and the event returns `2` (`NextPolicy`).
+  held key leaves `config.bin` before its release arrives, the slot is closed.
 - `'N'` (`0x4E`), timeout, EOF, error, or any other byte: fail open — close
   the socket and return `2` (`NextPolicy`) so LG's filters handle the press.
+
+The repeats and release of the last accepted press return `1` (`Accepted`)
+whatever the answer to them, as LG never saw the press: given the release of
+Guide alone, LG opens its own guide.
 
 If a release (`ev = 1`) for a release-tracked key arrives on a fresh socket
 (because its press never reached Glasshouse), the server replies `'N'` and
@@ -62,12 +65,13 @@ already started). On hold timers backed by a held socket, execution is
 deferred one event-loop turn (`setImmediate`) so a queued release or EOF
 processed on wake cancels the hold before it fires.
 
-After a `SYS_poll` timeout, the plugin enters a 3 s cooldown
-(`KF_COOLDOWN_MS = 3000`, `CLOCK_MONOTONIC`), closes all held sockets, and
-returns `2` (`NextPolicy`) immediately on subsequent mapped events so a stuck
-server does not stall the compositor for 100 ms on every press, repeat, and
-release. Immediate connect failures (`ECONNREFUSED` / `ENOENT`) and `'N'`
-replies do not start a cooldown.
+After a `SYS_poll` timeout on a press or repeat, the plugin enters a 3 s
+cooldown (`KF_COOLDOWN_MS = 3000`, `CLOCK_MONOTONIC`), closes all held sockets,
+and returns `2` (`NextPolicy`) immediately on subsequent mapped events so a
+stuck server does not stall the compositor for 100 ms on every press and
+repeat. A release answered late starts none: the server is often busy just
+then with what the press opened. Immediate connect failures (`ECONNREFUSED` /
+`ENOENT`) and `'N'` replies do not start a cooldown.
 
 If the listener finishes writing `'A'` or `'H'` after the client has already
 timed out and closed the socket, `write` fails with `EPIPE` and the server

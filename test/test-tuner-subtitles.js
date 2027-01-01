@@ -47,20 +47,38 @@ assert.deepEqual(said.pop(), { ok: false, text: [] }, 'a TV without the service'
 console.log('  \u2713 the list, by the codes internet channels use');
 
 calls = [];
-subtitles.show(media, 1, say);
-subtitles.show(media, null, say);
+subtitles.show(media, 1, '', say);
+subtitles.show(media, null, '', say);
 assert.deepEqual(calls, [['setSubtitle', { broadcastId: media, subtitleId: 1 }], ['enableSubtitle', { pipelineId: media }], ['disableSubtitle', { pipelineId: media }]]);
 assert.deepEqual(said, [{ ok: true }, { ok: true }]);
 calls = [];
 said = [];
 answers.setSubtitle = { returnValue: false };
-subtitles.show(media, 7, say);
+subtitles.show(media, 7, '', say);
 assert.strictEqual(calls.length, 1, 'one the channel does not have is not switched on');
-subtitles.show('not an id', 1, say);
-subtitles.show(media, '1', say);
-subtitles.show(media, undefined, say);
+subtitles.show('not an id', 1, '', say);
+subtitles.show(media, '1', '', say);
+subtitles.show(media, undefined, '', say);
 assert.strictEqual(calls.length, 1);
 assert.deepEqual(said, [{ ok: false }, { ok: false }, { ok: false }, { ok: false }]);
 console.log('  \u2713 one shown, and none');
+
+// From webOS 5 the remote is kept with the app first, or they stay off.
+var kept = [], agrees = true;
+subtitles.init({ webosVersion: '9.2.2', luna: function (uri, params, cb) { calls.push([uri.split('/')[1], params]); cb({ returnValue: true }); },
+  keepWithOwner: function (app, cb) { kept.push([app, calls.length]); cb(agrees); } });
+calls = [];
+said = [];
+subtitles.show(media, 1, 'com.tvweb.iptv', say);
+assert.deepEqual(kept, [['com.tvweb.iptv', 1]], 'before they are switched on');
+assert.strictEqual(calls[1][0], 'enableSubtitle');
+agrees = false;
+subtitles.show(media, 1, 'com.webos.app.home', say);
+subtitles.show(media, 1, 'com.example', say);
+subtitles.show(media, null, 'com.tvweb.iptv', say);
+assert.deepEqual(calls.slice(2).map(function (c) { return c[0]; }), ['setSubtitle', 'setSubtitle', 'disableSubtitle']);
+assert.strictEqual(kept.length, 2, 'asked for an app with the layers only');
+assert.deepEqual(said, [{ ok: true }, { ok: false }, { ok: false }, { ok: true }]);
+console.log('  \u2713 the remote stays with the player');
 
 console.log('test-tuner-subtitles.js passed');

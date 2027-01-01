@@ -5,14 +5,14 @@
  * com.webos.surfacemanager.keyFiltersCpp. Zero libc or external library
  * dependencies: uses direct Linux ARM EABI syscalls.
  *
- * Fail-open: any missing/invalid config, protected key code, socket connect
- * failure, short write, timeout, or non-accept ACK returns
- * KF_RESULT_NEXT_POLICY (2) so LG's own key filters handle the press.
+ * Fail-open: for a press, any missing/invalid config, protected key code,
+ * socket connect failure, short write, timeout, or non-accept ACK returns
+ * KF_RESULT_NEXT_POLICY (2) so LG's own key filters handle it.
  *
- * After a poll timeout, the plugin skips contacting the server for
- * KF_COOLDOWN_MS so a stuck server does not stall the compositor on every
- * mapped key event. Hold-tracked presses receive KF_ACK_HOLD ('H') and keep
- * their socket open until the matching release; closing that socket on
+ * After a poll timeout on a press or repeat, the plugin skips contacting the
+ * server for KF_COOLDOWN_MS so a stuck server does not stall the compositor on
+ * every mapped key event. Hold-tracked presses receive KF_ACK_HOLD ('H') and
+ * keep their socket open until the matching release; closing that socket on
  * timeout, cooldown, or restart notifies the server to cancel its hold timer.
  */
 #include "config.h"
@@ -162,16 +162,7 @@ void init(void *iface) {
   (void)iface;
 }
 
-__attribute__((visibility("default")))
-int handleGlasshouseKeys(void *keyEvent) {
-  if (!keyEvent) return KF_RESULT_NEXT_POLICY;
-
-  const uint8_t *raw = (const uint8_t *)keyEvent;
-  uint32_t code = *(const uint32_t *)(raw + 0x24);
-  uint32_t ev = *(const uint32_t *)(raw + 0x28);
-
-  if (kf_code_protected(code) || ev > KF_EV_REPEAT) return KF_RESULT_NEXT_POLICY;
-
+static int kf_ask_server(uint32_t code, uint32_t ev) {
   if (g_state.cooldown_active) {
     struct kf_time now;
     if (kf_now(&now) && kf_cooldown_check(&g_state, now)) {
@@ -207,16 +198,9 @@ int handleGlasshouseKeys(void *keyEvent) {
       kf_close_slot(held_idx);
       return KF_RESULT_NEXT_POLICY;
     }
-    long hfd = g_state.held[held_idx].fd;
-    uint8_t ack = 0;
-    int timed_out = 0;
-    int ok = kf_send_and_poll(hfd, cfg.nonce, code, ev, &ack, &timed_out);
+    kf_send_and_poll(g_state.held[held_idx].fd, cfg.nonce, code, ev, NULL, NULL);
     kf_close_slot(held_idx);
-    if (timed_out) {
-      kf_enter_cooldown();
-      return KF_RESULT_NEXT_POLICY;
-    }
-    return (ok && ack == KF_ACK_ACCEPT) ? KF_RESULT_ACCEPTED : KF_RESULT_NEXT_POLICY;
+    return KF_RESULT_ACCEPTED;
   }
 
   if (!kf_config_matches(&cfg, code)) {
@@ -265,7 +249,20 @@ int handleGlasshouseKeys(void *keyEvent) {
     }
   }
   if (!keep_open) sc3(SYS_close, sfd, 0, 0);
-  if (timed_out) kf_enter_cooldown();
+  /* A release answered late is a busy server, not a stuck one: the next press finds out. */
+  if (timed_out && ev != KF_EV_RELEASE) kf_enter_cooldown();
 
   return result;
+}
+
+__attribute__((visibility("default")))
+int handleGlasshouseKeys(void *keyEvent) {
+  if (!keyEvent) return KF_RESULT_NEXT_POLICY;
+
+  const uint8_t *raw = (const uint8_t *)keyEvent;
+  uint32_t code = *(const uint32_t *)(raw + 0x24);
+  uint32_t ev = *(const uint32_t *)(raw + 0x28);
+
+  if (kf_code_protected(code) || ev > KF_EV_REPEAT) return KF_RESULT_NEXT_POLICY;
+  return kf_settle(&g_state, code, ev, kf_ask_server(code, ev));
 }
