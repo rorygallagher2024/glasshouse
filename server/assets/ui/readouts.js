@@ -371,6 +371,19 @@ function renderRemoteBattery(rem) {
   }
 }
 
+// The screens behind the drawn one: one for every 10 Hz, always over the same
+// depth, so a faster rate stands closer together.
+function refreshFrames(hz) {
+  const n = Math.max(1, Math.round(hz / 10));
+  const dx = 54 / n, dy = 28.8 / n;
+  let path = '';
+  for (let i = 1; i <= n; i++) {
+    path += 'M' + (22 + dx * i).toFixed(1) + ' ' + (32 - dy * (i - 2)).toFixed(1) +
+      'v' + (-2 * dy).toFixed(1) + 'l63 33.6v44l' + (-dx).toFixed(1) + ' ' + (-dy).toFixed(1);
+  }
+  return path;
+}
+
 async function tick() {
   try {
     const r = await fetch(api('/api/stats'), { cache: 'no-store' });
@@ -648,7 +661,10 @@ async function tick() {
     /* The ambient sensor is a reading rather than panel wear, so it stays on
        the System tab while the panel figures live with the protections. */
     if (q('refreshblock')) q('refreshblock').hidden = !d.screen_refresh_hz;
-    if (d.screen_refresh_hz && q('refresh-hz')) q('refresh-hz').textContent = d.screen_refresh_hz;
+    if (d.screen_refresh_hz && q('refresh-hz')) {
+      q('refresh-hz').textContent = d.screen_refresh_hz;
+      q('refresh-frames').setAttribute('d', refreshFrames(d.screen_refresh_hz));
+    }
     const lux = d.lightSensor;
     if (q('luxblock')) q('luxblock').hidden = !lux;
     if (lux && q('lux')) {

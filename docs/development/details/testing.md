@@ -207,6 +207,9 @@ disconnect cleanup, read throttling, and readings cached by Bluetooth address.
 against its markup on Node 16 and later, checking that the card is hidden when
 no reading is available, shows the percentage and last-read time when present,
 and renders 0% and standby/connected states.
+`test-refresh-rate-ui.js` checks the refresh rate's drawing on Node 16 and
+later: a screen for every 10 Hz over the same depth at any rate, and the
+explanation on hover rather than written out.
 
 `test-audio-output-preference.js` advances a fake clock to check that a brief output change is ignored and that a stable mismatch restores the preference after two seconds. Unknown output and standby are ignored. The suite checks default Bluetooth behaviour, wired and mixed routes, a route change just before the write, restoring after a pause, manual switching and backup of the opt-in setting. The restore event carries the previous output and fires only when the audio service confirms the preferred route.
 
