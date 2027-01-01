@@ -1285,6 +1285,8 @@ function doControlNow(action, value, cb, verifyRouting) {
     case 'pictureTime':
       if (!value || !value.id || value.at === undefined) return cb({ ok: false, error: 'pictureTime needs an id and a time' });
       return savedPictures.setTime(String(value.id), value.at, cb);
+    case 'picturePlace':
+      return savedPictures.setPlace(value, cb);
 
     // The white balance of the picture on screen back to LG's, as LG's own Reset.
     case 'whiteBalanceReset':

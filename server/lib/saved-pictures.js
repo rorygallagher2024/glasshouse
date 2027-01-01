@@ -9,7 +9,9 @@
  *
  * What a saved picture replaces is kept once, for undo.
  *
- * One can have a time of day (at), which picture-times.js uses it at.
+ * One can have a time of day (at), which picture-times.js uses it at: a clock
+ * time, or sunrise or sunset with an offset. Those need a place, kept once for
+ * all of them, or the weather's on Glasshouse Home.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -18,6 +20,7 @@ var path = require('path');
 var util = require('./util');
 var names = require('./names');
 var lgSettings = require('./lgsettings');
+var pictureTimes = require('./picture-times');
 var msg = require('./say').msg;
 
 var GET = 'com.webos.service.settings/getSystemSettings';
@@ -34,6 +37,9 @@ var luna = null;
 /** @type {any} */
 var lunaCached = null;
 var clearLunaCache = function () {};
+// The weather's place on Glasshouse Home, or null.
+/** @type {function(): any} */
+var homePlace = function () { return null; };
 var file = '';
 var timer = setTimeout;
 
@@ -41,6 +47,7 @@ function init(opts) {
   luna = opts.luna;
   lunaCached = opts.lunaCached;
   clearLunaCache = opts.clearLunaCache || clearLunaCache;
+  if (opts.homePlace) homePlace = opts.homePlace;
   file = path.join(opts.stateDir || '/var/lib/tvweb', 'saved-pictures.json');
   if (opts.setTimeout) timer = opts.setTimeout;
 }
@@ -62,7 +69,7 @@ function readFile() {
   d = d && typeof d === 'object' && !Array.isArray(d) ? d : {};
   return { pictures: Array.isArray(d.pictures) ? d.pictures.filter(usable) : [], undo: d.undo && usable(d.undo.picture) ? d.undo : null,
     // When a picture was last chosen on each input, by hand or by its time.
-    handled: d.handled && typeof d.handled === 'object' ? d.handled : {} };
+    handled: d.handled && typeof d.handled === 'object' ? d.handled : {}, place: placeOf(d.place) };
 }
 
 function usable(p) {
@@ -104,6 +111,28 @@ function shown(p) {
   return { id: p.id, called: p.called, detail: names.pictureMode(p.mode).display, range: p.range || null, at: isTime(p.at) ? p.at : '' };
 }
 
+// A place to one decimal, which is a town: sunset moves by a minute at most.
+function placeOf(v) {
+  function within(n, limit) { return typeof n === 'number' && isFinite(n) && Math.abs(n) <= limit; }
+  if (!v || !within(v.latitude, 90) || !within(v.longitude, 180)) return null;
+  return { latitude: Math.round(v.latitude * 10) / 10, longitude: Math.round(v.longitude * 10) / 10 };
+}
+
+// Where the sun is followed from. The weather's place while Glasshouse Home
+// shows the weather for it (live, with its name), then the one typed here.
+function placeFor(kept) {
+  var home = homePlace(), there = placeOf(home);
+  if (there && (home.live || !kept.place)) return { latitude: there.latitude, longitude: there.longitude, live: !!home.live, name: home.live ? home.name : '' };
+  return kept.place && { latitude: kept.place.latitude, longitude: kept.place.longitude, live: false, name: '' };
+}
+
+// A profile's time as picture-times.js reads it, or null for one it cannot use.
+function ruleOf(p, place) {
+  if (!isTime(p.at)) return null;
+  if (typeof p.at === 'string') return p.at;
+  return place && { event: p.at.event, offset: p.at.offset, latitude: place.latitude, longitude: place.longitude };
+}
+
 // For the dashboards: each saved picture, whether it is what is on screen now
 // (on) and whether it can be applied there (fits), and the one that can be put back.
 function list(cb) {
@@ -112,7 +141,10 @@ function list(cb) {
   lunaCached(GET, { category: 'picture' }, 4000, function (r) {
     var now = onScreen(r);
     var undo = kept.undo;
+    var sun = kept.pictures.some(function (p) { return isTime(p.at) && typeof p.at !== 'string'; });
+    var place = sun ? placeFor(kept) : null;
     cb({
+      place: place,
       pictures: kept.pictures.map(function (p) {
         var out = shown(p);
         // Only the four scalar levels compared by the dashboard, never calibration arrays.
@@ -123,6 +155,8 @@ function list(cb) {
         });
         out.on = matches(p, now);
         out.fits = !!now && now.range === (p.range || null);
+        // When the sun next brings it, so a wrong place shows.
+        if (place && typeof out.at === 'object') out.next = pictureTimes.next(ruleOf(p, place), Date.now());
         return out;
       }),
       undo: undo && now && undo.input === now.input && undo.picture.range === now.range
@@ -232,16 +266,14 @@ function isClock(v) { return typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$
 function isTime(at) {
   if (typeof at === 'string') return isClock(at);
   if (!at || typeof at !== 'object' || Array.isArray(at)) return false;
-  function within(n, limit) { return typeof n === 'number' && isFinite(n) && Math.abs(n) <= limit; }
   return (at.event === 'sunrise' || at.event === 'sunset') &&
-    within(at.latitude, 90) && within(at.longitude, 180) &&
-    within(at.offset, 120) && at.offset % 1 === 0;
+    typeof at.offset === 'number' && Math.abs(at.offset) <= 120 && at.offset % 1 === 0;
 }
 
 // A local clock time, a solar event with a signed minute offset, or '' for none.
 function setTime(id, at, cb) {
   if (at !== '' && !isTime(at)) return cb({ ok: false, error: 'invalid picture time' });
-  if (typeof at === 'object') at = { event: at.event, latitude: at.latitude, longitude: at.longitude, offset: at.offset };
+  if (typeof at === 'object') at = { event: at.event, offset: at.offset };
   inTurn(function (done) {
     var kept = readFile(), p = byId(kept.pictures, id);
     if (!p) return done(gone());
@@ -250,8 +282,24 @@ function setTime(id, at, cb) {
   }, cb);
 }
 
-// Those with a time.
-function timed() { return readFile().pictures.filter(function (p) { return isTime(p.at); }); }
+// The place for sunrise and sunset: { latitude, longitude }.
+function setPlace(v, cb) {
+  var place = placeOf(v);
+  if (!place) return cb({ ok: false, error: msg('srv.savedPic.place', 'Enter a latitude from -90 to 90 and a longitude from -180 to 180.') });
+  inTurn(function (done) {
+    var kept = readFile();
+    kept.place = place;
+    done(writeFile(kept) ? { ok: true } : unkept());
+  }, cb);
+}
+
+// Those with a time, for picture-times.js. One for sunrise waits for a place.
+function timed() {
+  var kept = readFile(), place = placeFor(kept);
+  return kept.pictures.map(function (p) {
+    return { id: p.id, called: p.called, range: p.range, at: ruleOf(p, place), atSet: p.atSet };
+  }).filter(function (p) { return !!p.at; });
+}
 
 // cb({ input, range, id, handled }) of the picture on screen: id of the saved
 // one it is, or null, and when one was last chosen there. null where not known.
@@ -422,6 +470,7 @@ module.exports = {
   undo: undo,
   remove: remove,
   setTime: setTime,
+  setPlace: setPlace,
   timed: timed,
   screen: screen,
   handled: handled

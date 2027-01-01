@@ -80,6 +80,16 @@ function lastStart(rule, minute, at) {
   return null;
 }
 
+// When a sunrise or sunset next comes after at, or null while there is none.
+function next(rule, at) {
+  var midnight = Math.floor(at / DAY) * DAY;
+  for (var i = -1; i <= 2; i++) {
+    var start = solarTime(rule, midnight + i * DAY);
+    if (start !== null && start > at) return start;
+  }
+  return null;
+}
+
 // A new schedule never catches up an event from before it was set.
 function due(pictures, range, minute, at) {
   /** @type {any} */
@@ -166,5 +176,6 @@ module.exports = {
   start: start,
   stop: stop,
   check: check,
-  due: due
+  due: due,
+  next: next
 };
