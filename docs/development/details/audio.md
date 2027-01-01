@@ -218,6 +218,10 @@ audio** can show the source count and rate, such as **PCM · 6 channels ·
 If the TV doesn't identify a unique app input, its original format label
 may remain visible.
 
+On a 55NANO916NA running webOS 5.6.2, the active HDMI decoder reports PCM
+layouts in `SrcChannel`. Incoming audio counts 5.1 as six channels and 7.1
+as eight. This describes the source only. The receiver may play fewer channels.
+
 An app can hand the TV TrueHD in a MAT stream after declaring another format,
 as Plyn does on webOS 11. Where the TV's audio driver shows that stream,
 **Incoming audio** says **Dolby TrueHD / MAT** in place of the declared

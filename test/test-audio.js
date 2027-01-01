@@ -732,6 +732,17 @@ add('the HDMI driver path names no port and leaves ARC output codec to the guard
   assert.strictEqual(st.live.tvDelayMs, null, 'sndout delays were not measured');
 });
 
+[['5.1', 6], ['7.1', 8], ['2.0', 2], ['8', 8], ['5.1.2', null], ['17', null]].forEach(function (pair) {
+  add('HDMI PCM decoder SrcChannel ' + pair[0] + ' reports ' + pair[1] + ' channels', function () {
+    setupLgEarcCapabilities(true);
+    mock.files['/proc/lgtv-driver/audio/hdmi'] = 'HDMIConnected=1\nAudioData=1\nCodec=PCM\nSamplingRate=48\n';
+    mock.files['/proc/lgtv-driver/audio/adec.p1'] = 'Start=1\nConnect=HDMI3\nSrcChannel=' + pair[0] + '\nOutputChannel=2\n';
+  }, function (code, st) {
+    assert.strictEqual(code, 200);
+    assert.strictEqual(st.live.signal && st.live.signal.channels, pair[1]);
+  });
+});
+
 add('speakers come from the InfoFrame allocation only where it agrees with the live count', function () {
   c9Setup();
   mock.files['/proc/lgtv-driver/audio/hdmi'] = 'HDMIConnected=1\nAudioData=1\nCodec=AC3\nSamplingRate=48000\n';
