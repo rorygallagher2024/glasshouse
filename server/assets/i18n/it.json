@@ -452,6 +452,8 @@
  "common.controlsOff": {"text": "I controlli sono disattivati in config.json.", "from": "Controls are disabled in config.json."},
  "common.heldOverridden": {"text": "Riattivato con allowOnWebos10 in config.json. Su webOS 10 e successivi, screensaver personalizzati e occultamento dei riquadri hanno lasciato immagine, audio e controllo HDMI spenti finché la TV non è stata scollegata dalla corrente.", "from": "Turned back on with allowOnWebos10 in config.json. On webOS 10 and later custom screen savers and tile hiding have left the picture, the sound and HDMI control off until the TV was unplugged."},
  "common.off": {"text": "Spento", "from": "Off"},
+ "common.unsaved": {"from": "Unsaved changes", "text": "Modifiche non salvate"},
+ "common.discard": {"from": "Discard", "text": "Annulla modifiche"},
  "common.on": {"text": "Acceso", "from": "On"},
  "common.pm": {"text": "PM", "from": "PM"},
  "common.unauthorised": {"text": "Non autorizzato: token mancante o errato", "from": "Unauthorised — token missing or wrong"},

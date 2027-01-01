@@ -738,6 +738,8 @@ async function loadSettings(keepMsg) {
     if (m.entityCatalogue) cfgCatalogue = m.entityCatalogue;
     renderEntitiesUI();
     renderMqttTopology(j.status);
+    mqttFormSaved = JSON.stringify(mqttFormBody());
+    renderUnsaved();
 
     ['cfg-host', 'cfg-port', 'cfg-user', 'cfg-pass'].forEach(id => {
       const input = q(id);
@@ -774,7 +776,8 @@ function cfgIntervalMs(v) {
   return sec > 0 ? Math.round(sec * 1000) : 10000;
 }
 
-async function saveSettings() {
+// What Save & restart sends for the broker and what Home Assistant gets.
+function mqttFormBody() {
   const enabled = q('cfg-enabled').classList.contains('on');
   const hostEl = q('cfg-host');
   const body = {
@@ -794,7 +797,7 @@ async function saveSettings() {
         // Every category the server knows: the new settings ones start off, the rest on.
         const ents = {};
         for (const c of cfgCategories) ents[c.id] = cfgCatOn(c);
-        ents.disabled = cfgEntities.disabled || [];
+        ents.disabled = (cfgEntities.disabled || []).slice().sort();
         return ents;
       })()
     },
@@ -804,6 +807,72 @@ async function saveSettings() {
   // An untouched password field means "keep the stored one", not "clear it".
   const pass = q('cfg-pass').value;
   if (pass !== '' || !cfgPasswordSet) body.mqtt.password = pass;
+  return body;
+}
+
+/*
+ * Changes not saved yet. The broker's half is compared with the form as it was
+ * read, so a change put back is no longer one. They are kept while another tab
+ * is open, and only closing or reloading the page loses them, which asks first.
+ */
+let mqttFormSaved = null;   // null until the settings are read
+
+function mqttUnsaved() {
+  return mqttFormSaved !== null && JSON.stringify(mqttFormBody()) !== mqttFormSaved;
+}
+
+function haUnsaved() {
+  const url = q('cfg-ha-url'), token = q('cfg-ha-token');
+  return mqttFormSaved !== null && ((!!url && url.value.trim() !== cfgHaUrl) || (!!token && token.value.trim() !== '') || cfgHaVerify !== cfgHaSavedVerify);
+}
+
+function renderUnsaved() {
+  const mqtt = mqttUnsaved(), ha = haUnsaved();
+  q('cfg-unsaved').hidden = !mqtt;
+  q('cfg-ha-unsaved').hidden = !ha;
+  // In view from anywhere in the section, except while the steps' own Connect is the way to save.
+  q('cfg-save').classList.toggle('stick', mqtt && (cfgMqttSaved.enabled || q('cfg-enabled').classList.contains('on')));
+  q('mqtt-tab-unsaved').hidden = !(mqtt || ha);
+}
+
+// Puts the broker's half back as saved, and leaves what is typed for the other connection.
+async function discardMqttChanges() {
+  const typed = { url: q('cfg-ha-url').value, token: q('cfg-ha-token').value, verify: cfgHaVerify, unsaved: haUnsaved() };
+  await loadSettings();
+  if (!typed.unsaved) return;
+  q('cfg-ha-url').value = typed.url;
+  q('cfg-ha-token').value = typed.token;
+  cfgHaVerify = typed.verify;
+  renderHaVerifyToggle();
+  renderHaSteps();
+  renderUnsaved();
+}
+
+function discardHaChanges() {
+  q('cfg-ha-url').value = cfgHaUrl;
+  q('cfg-ha-token').value = '';
+  cfgHaVerify = cfgHaSavedVerify;
+  setHaFeedback('');
+  renderHaVerifyToggle();
+  renderHaSteps();
+  prefillBrokerHost();
+  renderUnsaved();
+}
+
+// Every control in the tab, after its own handler has run.
+['input', 'change', 'click'].forEach(type => {
+  q('mqttpane').addEventListener(type, () => setTimeout(renderUnsaved, 0));
+});
+
+window.addEventListener('beforeunload', e => {
+  if (!mqttUnsaved() && !haUnsaved()) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
+
+async function saveSettings() {
+  const body = mqttFormBody();
+  const sent = JSON.stringify(body);
 
   const haUrlEl = q('cfg-ha-url');
   const haTokenEl = q('cfg-ha-token');
@@ -828,6 +897,14 @@ async function saveSettings() {
       if (saveBtn) saveBtn.disabled = false;
       return;
     }
+    mqttFormSaved = sent;
+    if (body.homeAssistant) {
+      // Saved with it, and read back once the server is up.
+      cfgHaUrl = haUrl;
+      cfgHaSavedVerify = cfgHaVerify;
+      if (haToken !== '') { cfgHaTokenSet = true; haTokenEl.value = ''; }
+    }
+    renderUnsaved();
     cfgMsg(t('mqtt.restarting', 'Saved. Restarting...'));
     await waitForServer();
   } catch (e) {
@@ -1118,8 +1195,11 @@ async function saveHaSettings() {
     cfgHaSavedVerify = cfgHaVerify;
     renderHaEnabledToggle();
     renderHaVerifyToggle();
+    const urlInput = q('cfg-ha-url');
+    if (urlInput) urlInput.value = cfgHaUrl;
     const tokenInput = q('cfg-ha-token');
     if (tokenInput) tokenInput.value = '';
+    renderUnsaved();
     const tokenHint = q('cfg-ha-token-hint');
     if (tokenHint) {
       tokenHint.textContent = cfgHaTokenSet ? t('ha.token.set', 'A token is set. Leave blank to keep it.') : '';
@@ -1178,7 +1258,7 @@ async function testHaConnection() {
       body: JSON.stringify({ url: url, token: token || undefined, tlsRejectUnauthorized: cfgHaVerify })
     });
     const j = await r.json();
-    const unsaved = (url !== cfgHaUrl) || (token !== '') || (cfgHaVerify !== cfgHaSavedVerify);
+    const unsaved = haUnsaved();
     if (j.ok) {
       if (!unsaved && cfgHaEnabled) renderHaStatus({ state: 'connected', message: j.message });
       setHaFeedback(unsaved

@@ -650,6 +650,8 @@
  "common.moveDown": {"from": "Move down", "text": "Aşağı taşı"},
  "common.moveUp": {"from": "Move up", "text": "Yukarı taşı"},
  "common.off": {"from": "Off", "text": "Kapalı"},
+ "common.unsaved": {"from": "Unsaved changes", "text": "Kaydedilmemiş değişiklikler"},
+ "common.discard": {"from": "Discard", "text": "Vazgeç"},
  "common.on": {"from": "On", "text": "Açık"},
  "common.pm": {"from": "PM", "text": "ÖS"},
  "common.remove": {"from": "Remove", "text": "Kaldır"},

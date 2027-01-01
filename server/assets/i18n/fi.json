@@ -630,6 +630,8 @@
  "common.moveDown": {"from": "Move down", "text": "Siirrä alas"},
  "common.moveUp": {"from": "Move up", "text": "Siirrä ylös"},
  "common.off": {"from": "Off", "text": "Pois"},
+ "common.unsaved": {"from": "Unsaved changes", "text": "Tallentamattomia muutoksia"},
+ "common.discard": {"from": "Discard", "text": "Hylkää"},
  "common.on": {"from": "On", "text": "Päällä"},
  "common.pm": {"from": "PM", "text": "ip."},
  "common.remove": {"from": "Remove", "text": "Poista"},

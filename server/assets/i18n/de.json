@@ -2909,6 +2909,8 @@
  "common.moveDown": {"text": "Nach unten verschieben", "from": "Move down"},
  "common.moveUp": {"text": "Nach oben verschieben", "from": "Move up"},
  "common.off": {"text": "Aus", "from": "Off"},
+ "common.unsaved": {"from": "Unsaved changes", "text": "Nicht gespeicherte Änderungen"},
+ "common.discard": {"from": "Discard", "text": "Verwerfen"},
  "common.on": {"text": "An", "from": "On"},
  "common.remove": {"text": "Entfernen", "from": "Remove"},
  "common.unauthorised": {"text": "Nicht autorisiert: Token fehlt oder ist falsch", "from": "Unauthorised — token missing or wrong"},

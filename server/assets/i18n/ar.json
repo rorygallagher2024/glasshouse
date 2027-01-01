@@ -452,6 +452,8 @@
  "common.controlsOff": {"text": "أزرار التحكم معطلة في ملف config.json.", "from": "Controls are disabled in config.json."},
  "common.heldOverridden": {"text": "أُعيد تفعيله عبر خيار allowOnWebos10 في config.json. على webOS 10 والأحدث، تسببت شاشات التوقف المخصصة وإخفاء الأيقونات سابقاً في إيقاف الصورة والصوت وHDMI حتى يتم فصل التلفاز عن الكهرباء.", "from": "Turned back on with allowOnWebos10 in config.json. On webOS 10 and later custom screen savers and tile hiding have left the picture, the sound and HDMI control off until the TV was unplugged."},
  "common.off": {"text": "إيقاف", "from": "Off"},
+ "common.unsaved": {"from": "Unsaved changes", "text": "تغييرات غير محفوظة"},
+ "common.discard": {"from": "Discard", "text": "تجاهل"},
  "common.on": {"text": "تشغيل", "from": "On"},
  "common.pm": {"text": "م", "from": "PM"},
  "common.unauthorised": {"text": "غير مصرح — رمز الوصول (Token) مفقود أو غير صحيح", "from": "Unauthorised — token missing or wrong"},

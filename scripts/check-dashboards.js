@@ -10413,6 +10413,92 @@ async function visitMqttSavedState(browser, base, problems) {
   }
 }
 
+// Changes not saved on the Home Assistant tab: marked, kept while another tab is open, put back by Discard, and asked about on leaving.
+async function visitUnsavedChanges(browser, base, problems) {
+  const page = await browser.newPage();
+  const fail = message => problems.push('Unsaved changes: ' + message);
+  page.on('pageerror', error => fail(error.message));
+  let asked = 0;
+  page.on('dialog', d => { if (d.type() === 'beforeunload') asked++; d.accept().catch(() => {}); });
+  const mqtt = { enabled: true, host: '192.0.2.5', port: 1883, passwordSet: true };
+  const ha = { enabled: false, url: 'http://192.0.2.5:8123', tokenSet: true, tlsRejectUnauthorized: true, configured: true, status: null };
+  const saves = [];
+  const shown = async (when, want) => {
+    await page.waitForTimeout(30);
+    const got = await page.evaluate(() => ({ mqtt: !q('cfg-unsaved').hidden, ha: !q('cfg-ha-unsaved').hidden, tab: !q('mqtt-tab-unsaved').hidden, stick: q('cfg-save').classList.contains('stick') }));
+    const all = Object.assign({ mqtt: false, ha: false, tab: !!(want.mqtt || want.ha), stick: !!want.mqtt }, want);
+    if (JSON.stringify(got) !== JSON.stringify({ mqtt: all.mqtt, ha: all.ha, tab: all.tab, stick: all.stick })) fail(when + ': ' + JSON.stringify(got));
+  };
+  const leave = async (when, want) => {
+    asked = 0;
+    await page.goto('about:blank');
+    if ((asked > 0) !== want) fail(when + (want ? ': leaving did not ask' : ': leaving asked'));
+  };
+  const open = async () => {
+    await page.goto(base + '/?tab=mqtt');
+    await page.waitForFunction(() => mqttFormSaved !== null);
+  };
+  try {
+    await page.route('**/api/settings', async route => {
+      try {
+        if (route.request().method() === 'POST') {
+          saves.push(route.request().postDataJSON());
+          Object.assign(mqtt, { enabled: saves[saves.length - 1].mqtt.enabled });
+          return await route.fulfill({ json: { ok: true } });
+        }
+        const s = await (await route.fetch()).json();
+        s.writable = true;
+        Object.assign(s.mqtt, mqtt);
+        s.homeAssistant = ha;
+        s.status = { state: 'connected', broker: '192.0.2.5:1883', tls: false };
+        await route.fulfill({ json: s });
+      } catch (e) { /* closed */ }
+    });
+    await open();
+    await shown('as read', {});
+    await page.locator('#cfg-enabled').click();
+    await shown('switch moved', { mqtt: true });
+    const bar = await page.evaluate(() => { scrollTo(0, q('mqtt-section').getBoundingClientRect().top + scrollY); const r = q('cfg-save').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, high: innerHeight }; });
+    if (bar.top < 0 || bar.bottom > bar.high + 1) fail('Save is out of sight: ' + JSON.stringify(bar));
+    await page.locator('#cfg-enabled').click();
+    await shown('switch moved back', {});
+    await page.evaluate(() => { const c = cfgCategories[0].id; cfgToggleCat(c); renderUnsaved(); });
+    await shown('what Home Assistant gets', { mqtt: true });
+
+    // Another tab and back leaves the change there.
+    await page.evaluate(() => { showTab('control'); showTab('mqtt'); });
+    await page.waitForTimeout(150);
+    await shown('after another tab', { mqtt: true });
+    // Discarding one half leaves what is typed in the other.
+    await page.locator('#ha-edit-btn').click();
+    await page.locator('#cfg-ha-url').fill('http://192.0.2.9:8123');
+    await shown('both', { mqtt: true, ha: true });
+    await page.locator('#cfg-discard').click();
+    await page.waitForFunction(() => q('cfg-unsaved').hidden);
+    await shown('broker discarded', { ha: true });
+    if (await page.locator('#cfg-ha-url').inputValue() !== 'http://192.0.2.9:8123') fail('Discard lost the other address');
+    await page.locator('#cfg-ha-discard').click();
+    await shown('both discarded', {});
+    await leave('nothing changed', false);
+
+    await open();
+    await page.locator('#cfg-enabled').click();
+    await shown('switch moved again', { mqtt: true });
+    await leave('a change not saved', true);
+    await open();
+    await page.locator('#cfg-enabled').click();
+    await page.locator('#cfg-save-btn').click();
+    await page.waitForFunction(() => q('cfg-unsaved').hidden);
+    await shown('saved', {});
+    if (saves.length !== 1 || saves[0].mqtt.enabled !== false) fail('saved ' + saves.length + ' times');
+    await leave('saved', false);
+  } catch (e) {
+    fail(e.message);
+  } finally {
+    await page.close();
+  }
+}
+
 async function visitInputsAndRemote(browser, base, problems) {
   const page = await browser.newPage();
   const fail = message => problems.push('Inputs and Remote: ' + message);
@@ -12281,7 +12367,7 @@ function groups(web, tv) {
     return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
   }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitMqttSavedState, visitSettingsBarUnused, visitInputsAndRemote, visitUsbEject, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitMqttSavedState, visitUnsavedChanges, visitSettingsBarUnused, visitInputsAndRemote, visitUsbEject, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
     { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitInputBarEject, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarBluetoothNone, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeBarOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },

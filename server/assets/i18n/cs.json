@@ -650,6 +650,8 @@
  "common.moveDown": {"from": "Move down", "text": "Posunout dolů"},
  "common.moveUp": {"from": "Move up", "text": "Posunout nahoru"},
  "common.off": {"from": "Off", "text": "Vypnuto"},
+ "common.unsaved": {"from": "Unsaved changes", "text": "Neuložené změny"},
+ "common.discard": {"from": "Discard", "text": "Zahodit"},
  "common.on": {"from": "On", "text": "Zapnuto"},
  "common.pm": {"from": "PM", "text": "PM"},
  "common.remove": {"from": "Remove", "text": "Odebrat"},

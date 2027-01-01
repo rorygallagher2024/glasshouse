@@ -461,6 +461,8 @@
  "common.moveDown": {"text": "Przesuń w dół", "from": "Move down"},
  "common.moveUp": {"text": "Przesuń w górę", "from": "Move up"},
  "common.off": {"text": "Wył.", "from": "Off"},
+ "common.unsaved": {"from": "Unsaved changes", "text": "Niezapisane zmiany"},
+ "common.discard": {"from": "Discard", "text": "Odrzuć"},
  "common.on": {"text": "Wł.", "from": "On"},
  "common.pm": {"text": "PM", "from": "PM"},
  "common.remove": {"text": "Usuń", "from": "Remove"},
