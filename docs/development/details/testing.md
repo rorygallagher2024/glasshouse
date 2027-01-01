@@ -232,6 +232,8 @@ DTS:X Profile 1 declarations are checked in advanced and basic receiver lists,
 SAD strings and full EDIDs, including DTS-HD without the DTS:X bit.
 Decoder tests distinguish the source count from Dolby processing and DTS
 transport widths while retaining sample rate and estimated bitrate.
+HDMI decoder fixtures cover integer channel counts, 5.1 and 7.1 layouts,
+and malformed or out-of-range values.
 An app's MAT stream is named in place of the DD+ or PCM it declared; a port with
 no traffic, the bypass block's kept format and HDMI PCM do not count as one.
 The driver is read for it once a stream, again for the next, and at most three
@@ -789,6 +791,8 @@ Scrolling checks, on a row of 30 apps under the pointer, cover hovering a tile l
 The app switcher checks cover the remote shortcut, recent destination order, excluded apps, hidden inputs, snapshot fallback and closing a background app. They also cover where the channel watched last is sorted in, and that **OK** on it plays it in Home rather than opening an app. The browser checks cover Home and the remote overlay, including held OK, cancelling Close, Close all with an input in the strip, wheel and pointer selection, and dismissing a pending request. The remote filter tests cover a dedicated Recent key and a colour key.
 
 Home's TV tile is checked with **Open TV channels in** set each way: it opens LG's Live TV, or names, previews and plays in the page the last of the TV's own channels watched there, also where LG's Live TV was last on another, and opens the guide with none. A channel's tile in the Channels row plays in the page, and Back returns to it; one only LG's Live TV can show opens there. The bars' TV tile is checked over LG's Live TV with **Open TV channels in** set to Glasshouse: it opens Glasshouse, Live TV where the Glasshouse IPTV app is missing, and nothing else where that app is already starting. With Glasshouse IPTV in front, OK on it in the Input bar only closes the bar.
+
+On the Home Assistant tab, a change not saved is checked to be marked, to survive opening another tab, to go with **Discard** without touching the other connection's form, and to be asked about before the page is left. A change put back by hand is no longer marked.
 
 The Home Assistant tab's MQTT half is checked to follow what is saved: moving **Connect to the broker** leaves the diagram as it was and says it is not saved, an unreachable broker is not described as seeing the TV, and the camera's note shows while the Home Assistant connection is off. On the Settings panel tab, the controls and the preview are checked to show only while a remote button opens Glasshouse Settings, pressed or held.
 

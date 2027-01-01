@@ -193,6 +193,13 @@ function validChannels(raw) {
   return n >= 1 && n <= 16 ? n : 0;
 }
 
+// Realtek on webOS 5 reports a layout (5.1), other HDMI decoders a count (6).
+function hdmiSourceChannels(raw) {
+  var match = /^(\d+)(?:\.([01]))?$/.exec(String(raw));
+  if (!match || !Number(match[1])) return 0;
+  return validChannels(Number(match[1]) + Number(match[2] || 0));
+}
+
 function wholeMs(raw) {
   var s = String(raw == null ? '' : raw).trim();
   return /^\d+$/.test(s) ? parseInt(s, 10) : 0;
@@ -856,7 +863,7 @@ function liveAudio(replies, hdmiMeta, full) {
   if (liveInput) {
     var sig = {};
     var sigCh = (activeInput && !appMat && validChannels(activeInput.channels)) || (pcm && pcm.channels) ||
-      (hdmiAdec && validChannels(hdmiAdec.SrcChannel)) ||
+      (hdmiAdec && hdmiSourceChannels(hdmiAdec.SrcChannel)) ||
       (aaudio ? aaudio.channels : 0) ||
       (liveInput === amst.input ? amst.channels : 0);
     var sigRate = liveInput.sampleRate || (activeInput && !appMat && normaliseRate(activeInput.samplingRate)) ||

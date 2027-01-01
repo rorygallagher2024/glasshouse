@@ -698,6 +698,8 @@
  "common.moveDown": {"from": "Move down", "text": "Perkelti žemyn"},
  "common.moveUp": {"from": "Move up", "text": "Perkelti aukštyn"},
  "common.off": {"from": "Off", "text": "Išjungta"},
+ "common.unsaved": {"from": "Unsaved changes", "text": "Neišsaugoti pakeitimai"},
+ "common.discard": {"from": "Discard", "text": "Atmesti"},
  "common.on": {"from": "On", "text": "Įjungta"},
  "common.pm": {"from": "PM", "text": "PM"},
  "common.remove": {"from": "Remove", "text": "Pašalinti"},

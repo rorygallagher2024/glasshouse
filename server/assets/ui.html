@@ -94,7 +94,7 @@
     <button type="button" role="tab" data-tab="ambient" id="tab-btn-ambient" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="7" width="12" height="10" rx="1.5"/><path d="M3 8v8M21 8v8M8 4h8M8 20h8"/></svg><span data-t="adv.ambient">Ambient Light</span></button>
     <button type="button" role="tab" data-tab="advanced"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span data-t="tab.system">System</span></button>
     <div class="nav-grp" role="presentation" translate="no">Glasshouse</div>
-    <button type="button" role="tab" data-tab="mqtt"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8 11l8-4M8 13l8 4"/></svg><span translate="no">Home Assistant</span></button>
+    <button type="button" role="tab" data-tab="mqtt"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8 11l8-4M8 13l8 4"/></svg><span translate="no">Home Assistant</span><span class="mqtt-dot warn nav-unsaved" id="mqtt-tab-unsaved" role="img" aria-label="Unsaved changes" data-t-aria-label="common.unsaved" hidden></span></button>
     <button type="button" role="tab" data-tab="server"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h.01M8 16.5h.01"/></svg><span data-t="tab.server">Server</span></button>
     <button type="button" role="tab" data-tab="tools"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 10l3 2.5L7 15M12.5 15h4"/></svg><span data-t="tab.tools">Tools</span></button>
   </nav>
@@ -3724,6 +3724,10 @@
       <div class="cfg-save" style="margin-top:14px">
         <button type="button" id="cfg-ha-save-btn" onclick="saveHaSettings()" data-t="ha.save">Save</button>
         <button type="button" id="cfg-ha-test-btn" onclick="testHaConnection()" data-t="ha.test">Test connection</button>
+        <span class="cfg-unsaved" id="cfg-ha-unsaved" hidden>
+          <span class="mqtt-dot warn" aria-hidden="true"></span><span role="status" data-t="common.unsaved">Unsaved changes</span>
+          <button type="button" class="pill idle" id="cfg-ha-discard" onclick="discardHaChanges()" data-t="common.discard">Discard</button>
+        </span>
         <span class="cfg-msg" id="cfg-ha-msg" role="status" aria-live="polite"></span>
       </div>
         </div>
@@ -4046,8 +4050,12 @@
     </div>
   </details>
 
-  <div class="cfg-save">
+  <div class="cfg-save" id="cfg-save">
     <button id="cfg-save-btn" onclick="saveSettings()" data-t="mqtt.save">Save &amp; restart</button>
+    <span class="cfg-unsaved" id="cfg-unsaved" hidden>
+      <span class="mqtt-dot warn" aria-hidden="true"></span><span role="status" data-t="common.unsaved">Unsaved changes</span>
+      <button type="button" class="pill idle" id="cfg-discard" onclick="discardMqttChanges()" data-t="common.discard">Discard</button>
+    </span>
     <span class="cfg-msg" id="cfg-msg"></span>
   </div>
   </div>

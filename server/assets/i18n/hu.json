@@ -410,6 +410,8 @@
  "common.controlsOff": {"text": "A vezérlés ki van kapcsolva a config.json fájlban.", "from": "Controls are disabled in config.json."},
  "common.heldOverridden": {"text": "Visszakapcsolva az allowOnWebos10 beállítással a config.json fájlban. webOS 10 és újabb rendszeren az egyéni képernyővédők és a csempék elrejtése miatt a kép, a hang és a HDMI-vezérlés kikapcsolva maradt, amíg a TV-t ki nem húzták a konnektorból.", "from": "Turned back on with allowOnWebos10 in config.json. On webOS 10 and later custom screen savers and tile hiding have left the picture, the sound and HDMI control off until the TV was unplugged."},
  "common.off": {"text": "Ki", "from": "Off"},
+ "common.unsaved": {"from": "Unsaved changes", "text": "Nem mentett módosítások"},
+ "common.discard": {"from": "Discard", "text": "Elvetés"},
  "common.on": {"text": "Be", "from": "On"},
  "common.unauthorised": {"text": "Nincs jogosultság - a token hiányzik vagy hibás", "from": "Unauthorised — token missing or wrong"},
  "common.unknownError": {"text": "ismeretlen hiba", "from": "unknown error"},

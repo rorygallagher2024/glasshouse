@@ -1933,6 +1933,19 @@ button.ps-area:is(:hover,:focus-visible) .ps-st::after{border-color:var(--w100)}
 /* Refusals look like the page's own error banner (#offline). */
 .cfg-save{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:22px;max-width:840px}
 .cfg-save button{min-height:48px;padding:0 30px}
+.cfg-save.stick{position:sticky;bottom:0;z-index:2;max-width:none;margin-top:10px;padding:12px 0;background:var(--bg);border-top:1px solid var(--w12)}
+.cfg-unsaved{display:inline-flex;align-items:center;gap:9px;font-size:14px;color:var(--w90)}
+.cfg-unsaved[hidden],.nav-unsaved[hidden]{display:none}
+.cfg-save .cfg-unsaved .pill{min-height:36px;padding:0 14px;margin-left:5px}
+.nav-unsaved{margin-left:auto;flex:none}
+html:has(.cfg-save.stick){scroll-padding-bottom:130px}
+@media(max-width:600px){
+  .cfg-save.stick{gap:8px;padding:10px 0}
+  .cfg-save.stick .cfg-unsaved{order:-1;flex:1 1 100%}
+  .cfg-save.stick .cfg-unsaved .pill{margin-left:auto}
+  .cfg-save.stick #cfg-save-btn{flex:1 1 100%;min-height:44px}
+  .cfg-save.stick .cfg-msg:not(.bad){display:none}
+}
 .cfg-msg{font-size:14px;color:var(--w60)}
 .cfg-msg.good{color:var(--w100)}
 .cfg-ent-chk{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:var(--r-sm);
