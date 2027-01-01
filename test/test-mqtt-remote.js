@@ -16,7 +16,7 @@ var start = source.indexOf("  mqttClient.on('message', function(topic, payload, 
 var end = source.indexOf('\n  /*\n   * A connection attempt', start);
 assert.ok(start > 0 && end > start, 'the MQTT command handler is found in mqtt-bridge.js');
 
-var handler, keys = [], timers = [], uses = 0, lines = [], sent = [], refuse = '';
+var handler, keys = [], timers = [], uses = 0, lines = [], sent = [], refuse = '', chimes = [], toasts = [];
 vm.runInNewContext(source.slice(start, end), {
   mqttClient: { on: function (name, callback) { handler = callback; } },
   mqttTopics: { commands: 'test/command/' },
@@ -25,8 +25,9 @@ vm.runInNewContext(source.slice(start, end), {
   console: { log: function (l) { lines.push(l); }, error: function (l) { lines.push(l); } },
   CONFIG: { allowControl: true },
   msg: function (key, text) { return text; },
+  chime: { parseNotice: require('../server/lib/chime').parseNotice, play: function (s) { chimes.push(s); } },
   addons: { receive: function (raw, cb) { sent.push(raw); cb({ ok: false, error: 'no' }); } },
-  doControl: function (action, value, callback) { keys.push(action + ':' + value); callback(refuse ? { ok: false, error: refuse } : { ok: true }); },
+  doControl: function (action, value, callback) { if (action === 'toast') toasts.push(value); keys.push(action + ':' + value); callback(refuse ? { ok: false, error: refuse } : { ok: true }); },
   setTimeout: function (fn, delay) { timers.push(delay); },
   publishTelemetry: function () {},
   savedPictures: { all: function () { return [{ id: 'p1', called: 'Day' }, { id: 'p2', called: 'P1' }]; } },
@@ -66,6 +67,23 @@ handler('test/command/keyboardKey', 'enter');
 assert.deepEqual(keys, ['keyboardText: two words ', 'keyboardKey:enter'], 'typed text keeps its spaces');
 assert.strictEqual(timers.length, 0, 'typing schedules no telemetry read');
 console.log('  ✓ typed text keeps its spaces and schedules no telemetry read');
+
+// A chime with what Home Assistant sends, as its "sound" says.
+chimes = []; toasts = [];
+handler('test/command/toast', 'Door');
+handler('test/command/notify/light', ':washer: Done');
+handler('test/command/notify/light', '{"message": ":washer: Done", "sound": false}');
+handler('test/command/notify', '{"message": "Door", "sound": true}');
+handler('test/command/notify', '{"note": 1}');
+assert.strictEqual(JSON.stringify(toasts), JSON.stringify(['Door', { type: 'light', text: ':washer: Done' },
+  { type: 'light', text: ':washer: Done' }, { type: 'standard', text: 'Door' }, { type: 'standard', text: '{"note": 1}' }]));
+assert.strictEqual(JSON.stringify(chimes), JSON.stringify([undefined, undefined, false, true, undefined]));
+refuse = 'no'; chimes = [];
+handler('test/command/notify', '{"message": "Door", "sound": true}');
+handler('test/command/toast', 'Door');
+assert.strictEqual(chimes.length, 0, 'none with one the TV refused');
+refuse = ''; timers = [];
+console.log('  ✓ a notification chimes as its "sound" says, and not when refused');
 
 handler('test/command/launch', 'example.app');
 assert.strictEqual(timers.length, 1, 'other commands keep their telemetry refresh');

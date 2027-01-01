@@ -74,6 +74,7 @@ var samrescan = require('./lib/samrescan');
 var servicesModule = require('./lib/services');
 var haVoice = require('./lib/havoice');
 var tvSpeaker = require('./lib/tvspeaker');
+var chime = require('./lib/chime');
 var nowPlaying = require('./lib/nowplaying');
 var preload = require('./lib/preload');
 var appDns = require('./lib/appdns');
@@ -1033,6 +1034,9 @@ askQuestion.init({
   }
 });
 
+// The sound with notifications and camera cards.
+chime.init({ config: CONFIG, tvSpeaker: tvSpeaker, tvOn: function () { return tvIsOn(); } });
+
 // A Home Assistant camera on the screen, as for a doorbell; what became of
 // the card goes back to MQTT once the bridge is up (set in setupHomeAssistant).
 var onCameraEvent = function (ev) { mqttBridge.onCameraEvent(ev); };
@@ -1047,6 +1051,7 @@ haCamera.init({
   software: function () { return CONFIG.device && CONFIG.device.sw_version; },
   // A camera card opening closes the question's window: tell Home Assistant now.
   onShow: function () { askQuestion.replace(); },
+  chime: chime.play,
   publish: function (ev) {
     console.log('hacamera: ' + ev.id + ' ' + ev.event_type + (ev.choice ? ' ' + ev.choice : ''));
     if (onCameraEvent) onCameraEvent(ev);
@@ -1923,6 +1928,7 @@ routes.init({
   ask: askQuestion,
   sideload: sideload,
   haCamera: haCamera,
+  chime: chime,
   audio: audioCapabilities,
   btAudio: btAudio,
   clock: clockFormat,
@@ -2228,6 +2234,7 @@ function setupHomeAssistant() {
     updater: updater,
     askQuestion: askQuestion,
     haCamera: haCamera,
+    chime: chime,
     addons: addons,
     glasshouseHome: glasshouseHome,
     iptv: iptv,

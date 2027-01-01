@@ -900,6 +900,10 @@ Measured on 24 December 2026 on a 75QNED85TUA (webOS 11.2.0), sound out over HDM
 - `com.webos.service.tts`, LG's own engine (Cerence Vocalizer, en-US among its languages), has `speak`, `stop`, `pause` and `getAvailableLanguages`; with Audio Guidance off, `getStatus` answered 8001 "Service is not ready".
 - The TV is a Cast receiver (8008, 8009) and an AirPlay target (7000).
 
+A webOS 6.5.3 TV has the same `ptts` sink and `mpg123` (1.25.10). A 1.4 s MP3
+played there with the command above was heard over iPlayer, sound out over
+`external_arc`, and iPlayer stayed in front.
+
 ## Voice control services and dynamic helpers (C2, webOS 9.2.2)
 
 Observed on an OLED42C24LA (webOS 9.2.2) when adding the Voice Control & Microphone

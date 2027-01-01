@@ -78,5 +78,5 @@ Unavailable integrations are hidden. All settings are on the
 
 * **App launcher:** Launch installed webOS applications directly from the dashboard grid.
 * **Remote tools & utilities:** Collapsible section grouping quick on-screen actions:
-  * **Screen notifications:** Send instant on-screen toast notifications (up to 120 characters) to display messages on the TV.
+  * **Screen notifications:** Send instant on-screen toast notifications (up to 120 characters) to display messages on the TV. **Notification sound**, off by default, plays a chime with them, and with the notifications and camera cards Home Assistant sends ([which ones, and when not](home-assistant.md#4-a-notification-with-an-icon)). On a TV that cannot play it, the switch says so.
   * **Open a web page:** Enter any HTTP or HTTPS URL to launch it immediately in the TV's native web browser.

@@ -3117,6 +3117,18 @@
     "text": "Pošalji",
     "from": "Send"
   },
+  "ctl.noticeSound": {
+    "text": "Zvuk obaveštenja",
+    "from": "Notification sound"
+  },
+  "ctl.noticeSound.desc": {
+    "text": "Pušta zvučni signal uz kartice kamera i uz obaveštenja iz Home Assistanta ili sa ove stranice. Automatizacija može sama da odluči.",
+    "from": "Plays a chime with camera cards, and with notifications from Home Assistant or this page. An automation can choose for itself."
+  },
+  "ctl.noticeSound.none": {
+    "text": "Ovaj televizor ne može da pusti zvuk uz obaveštenja.",
+    "from": "This TV can't play a sound with notifications."
+  },
   "ctl.toast.sent": {
     "text": "Poslato",
     "from": "Sent"

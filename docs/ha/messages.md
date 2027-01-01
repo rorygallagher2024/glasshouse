@@ -57,6 +57,26 @@ action:
 
     ![A standard toast at the bottom, text only](../screenshots/notify-standard.png)
 
+### Play a sound
+
+Turn on **Notification sound** under **Remote tools & utilities** on the [Control tab](../dashboard/control.md), and notifications and [camera cards](cameras.md) come with a chime.
+
+An automation can choose for itself. Send JSON with a `message` and a `sound`:
+
+```yaml
+action: mqtt.publish
+data:
+  topic: lgtv/command/notify/light
+  payload: '{"message": ":washer: The washing machine is done", "sound": true}'
+```
+
+| `sound` | What happens |
+| :-- | :-- |
+| left out | Follows the switch |
+| `true` | Plays the chime |
+| `false` | Stays silent |
+| `"chime"` | Plays the sound with that name. `chime` is the only one for now. |
+
 ## Ask a question
 
 A question over the picture, answered with the remote.
