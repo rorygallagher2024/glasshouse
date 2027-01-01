@@ -102,11 +102,12 @@
   // The network down: looked at again this often, without using a reconnect.
   var OFFLINE_WAIT_MS = 3000;
   var WATCH_MS = 500;
-  // A tuner channel's picture: how often it is asked for, how long it may take, and the wait for the decoder.
+  // A tuner channel's picture: how often it is asked for, how long it may take (a CI+ module can need over 6 s,
+  // most of all after standby), and the wait for the decoder.
   var TUNER_LOOK_MS = 250;
-  var TUNER_PICTURE_MS = 6000;
-  // A cable radio channel's AUDIO_ONLY state arrives some seconds after its sound starts.
-  var TUNER_AUDIO_ONLY_MS = 13000;
+  var TUNER_PICTURE_MS = 20000;
+  // No longer where the TV has its answer: a station it calls AUDIO_ONLY, or a channel that wants the TV's PIN.
+  var TUNER_ANSWERED_MS = 6000;
   var TUNER_HANDOFF_MS = 300;
 
   var SWAP_DROPS = 2;
@@ -1042,7 +1043,7 @@
       v.defaultMuted = tvStream.muted;
       lease(true);
       // The server read a station's AUDIO_ONLY state from the TV: no picture is right for it.
-      var audioOnly = false;
+      var audioOnly = false, locked = false;
       var none = function () {
         if (!mine()) return;
         streamEvent('gave-up', { why: 'nopicture', after: Date.now() - startedAt });
@@ -1061,14 +1062,12 @@
         if (tvStream.radio) return shown(null);
         var again = function () {
           var waited = Date.now() - startedAt;
-          if (waited > TUNER_PICTURE_MS) {
-            if (audioOnly) {
-              tvStream.radio = true;
-              lease(true);
-              return shown(null);
-            }
-            if (waited > TUNER_AUDIO_ONLY_MS) return none();
+          if (waited > TUNER_ANSWERED_MS && audioOnly) {
+            tvStream.radio = true;
+            lease(true);
+            return shown(null);
           }
+          if (waited > (locked ? TUNER_ANSWERED_MS : TUNER_PICTURE_MS)) return none();
           tvStream.retryTimer = setTimeout(look, TUNER_LOOK_MS);
         };
         var id = tunerMedia();
@@ -1077,14 +1076,14 @@
           if (!mine()) return;
           // null: this TV does not say, so the <video> is believed.
           if (r && r.ok && r.picture !== false) return shown(r);
-          if (r && r.ok) audioOnly = r.audioOnly === true;
+          if (r && r.ok) { audioOnly = r.audioOnly === true; locked = r.locked === true; }
           again();
         });
       };
       var open = function (url) {
         if (!mine()) return;
         startedAt = Date.now();
-        audioOnly = false;
+        audioOnly = locked = false;
         var asked = tries, failed = function () {
           if (!mine() || asked !== tries) return;
           if (tries++) return none();
