@@ -1032,33 +1032,6 @@ function toggleMute() {
   q('vol').textContent = muted ? t('ctl.muted', 'MUTED') : (!s || s.disabled ? '—' : s.value);
   sendCommand('mute', muted);
 }
-// The chime with notifications and camera cards (lib/chime.js).
-let noticeSoundOn = false;
-async function loadNoticeSound() {
-  if (!q('disc-remote-tools').open) return;
-  let d;
-  try { d = await (await fetch(api('/api/notification-sound'))).json(); } catch (e) { return; }
-  if (!d || !d.ok) return;
-  noticeSoundOn = d.on;
-  const btn = q('btn-notice-sound');
-  btn.textContent = d.on ? t('common.on', 'On') : t('common.off', 'Off');
-  btn.className = 'pill pill-toggle ' + (d.on && d.available ? 'good' : 'idle');
-  btn.setAttribute('aria-pressed', String(d.on));
-  btn.disabled = !d.writable || !d.available;
-  q('notice-sound-desc').textContent = d.available
-    ? t('ctl.noticeSound.desc', 'Plays a chime with camera cards, and with notifications from Home Assistant or this page. An automation can choose for itself.')
-    : t('ctl.noticeSound.none', "This TV can't play a sound with notifications.");
-  q('notice-sound-row').hidden = false;
-}
-async function toggleNoticeSound() {
-  const btn = q('btn-notice-sound');
-  btn.disabled = true;
-  await sendCommand('notificationSound', noticeSoundOn ? 'off' : 'on', btn);
-  btn.disabled = false;
-  await loadNoticeSound();
-}
-q('disc-remote-tools').addEventListener('toggle', loadNoticeSound);
-
 async function sendToast() {
   const inp = q('toast-input');
   const msg = inp ? inp.value.trim() : '';

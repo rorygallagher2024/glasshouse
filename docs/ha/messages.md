@@ -59,7 +59,7 @@ action:
 
 ### Play a sound
 
-Turn on **Notification sound** under **Remote tools & utilities** on the [Control tab](../dashboard/control.md), and notifications and [camera cards](cameras.md) come with a chime.
+Turn on **Notification sound** on the [Appearance tab](../dashboard/appearance.md), and notifications and [camera cards](cameras.md) come with a chime.
 
 An automation can choose for itself. Send JSON with a `message` and a `sound`:
 

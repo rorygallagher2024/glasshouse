@@ -708,13 +708,6 @@
           <input type="text" id="toast-input" placeholder="Message to display on TV screen..." data-t-placeholder="ctl.toast.placeholder" maxlength="120" autocomplete="off">
           <button type="submit" id="btn-toast" data-t="ctl.toast.send">Send</button>
         </form>
-        <div class="prot-row" id="notice-sound-row" hidden>
-          <div class="prot-main">
-            <div class="prot-title" data-t="ctl.noticeSound">Notification sound</div>
-            <div class="prot-desc" id="notice-sound-desc"></div>
-          </div>
-          <div class="prot-status"><button type="button" class="pill pill-toggle idle" id="btn-notice-sound" onclick="toggleNoticeSound()" aria-label="Notification sound" data-t-aria-label="ctl.noticeSound" aria-describedby="notice-sound-desc">&mdash;</button></div>
-        </div>
       </div>
 
       <div class="set"><div class="lbl" data-t="ctl.openUrl">Open a web page</div>
@@ -1209,6 +1202,13 @@
         <div class="prot-desc" data-t="appearance.noticesDesc">LG’s own messages, such as HDR and Dolby Vision, use the colour above.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="appearance-notices" disabled aria-labelledby="appearance-notices-title appearance-notices" onclick="toggleAppearanceNotices()">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="appearance-sound-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" id="appearance-sound-title" data-t="appearance.noticeSound">Notification sound</div>
+        <div class="prot-desc" data-t="appearance.noticeSoundDesc">Plays a chime with camera cards and Home Assistant’s notifications. An automation can choose for itself.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="appearance-sound" disabled aria-labelledby="appearance-sound-title appearance-sound" onclick="toggleNoticeSound()">&mdash;</button></div>
     </div>
     <div class="prot-row">
       <div class="prot-main">

@@ -1086,7 +1086,7 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
     return;
   }
 
-  // The chime with notifications, for the Control tab; switched by the notificationSound command.
+  // The chime with notifications, for the Appearance tab; switched by the notificationSound command.
   if (pathname === '/api/notification-sound' && req.method === 'GET' && chimeModule) {
     var chime = chimeModule;
     return chime.available(function (yes) {

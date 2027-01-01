@@ -402,7 +402,7 @@ action:
       payload: ":washer: The washing machine is done"
 ```
 
-The payload can also be JSON, `{"message": ":washer: Done", "sound": true}`. `sound` is `true` for a chime, `false` for none, or a sound's name: `chime` (the default), `doorbell`, `alert` or `ping`; left out, **Notification sound** on the Control tab decides, as it does for plain text and the Screen Notification entity. A camera card's `sound` works the same. A name Glasshouse does not know plays the chime, and is logged. JSON without a `message` is shown as it was sent.
+The payload can also be JSON, `{"message": ":washer: Done", "sound": true}`. `sound` is `true` for a chime, `false` for none, or a sound's name: `chime` (the default), `doorbell`, `alert` or `ping`; left out, **Notification sound** on the Appearance tab decides, as it does for plain text and the Screen Notification entity. A camera card's `sound` works the same. A name Glasshouse does not know plays the chime, and is logged. JSON without a `message` is shown as it was sent.
 
 The chime plays once the TV has accepted the notification or card, at the TV's volume and over what is playing. None plays while the TV is off, over a spoken voice reply or another chime, or on a TV without `mpg123` and PulseAudio's `ptts` output. Questions, a camera opened from the Home Assistant bar, and Glasshouse's and LG's own messages have none.
 

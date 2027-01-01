@@ -68,7 +68,7 @@ Press **Remote** at the top right of any tab to bring it up over the page. **Inp
 | **Picture** | Change picture mode, OLED light and energy saving |
 | **Sound** | Change sound output, or connect Bluetooth headphones |
 | **Apps** | Open an app |
-| **Remote tools & utilities** | Show a message on the TV, or open a web page. **Notification sound** plays a chime with messages and [camera cards](../ha/cameras.md). |
+| **Remote tools & utilities** | Show a message on the TV, or open a web page. |
 
 You can also start the screen saver and restart the TV.
 
