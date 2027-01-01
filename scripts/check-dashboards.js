@@ -6386,6 +6386,71 @@ async function visitHomeAvailability(browser, base, problems) {
   }
 }
 
+// Finding, pairing and connecting a Bluetooth device on the Audio tab: what the card shows at each step.
+async function visitBluetoothPairing(browser, base, problems) {
+  const fail = m => problems.push('Bluetooth pairing: ' + m);
+  const page = await browser.newPage();
+  page.on('pageerror', e => fail(e.message));
+  const A = 'aa:bb:cc:dd:ee:01', B = 'aa:bb:cc:dd:ee:02';
+  const tv = { devices: [{ address: A, name: 'Living room speaker', state: 'disconnected' }], scan: { running: false, found: [], error: '' } };
+  const sent = [];
+  let answer = { ok: true, settled: false };
+  await page.route('**/api/audio/bluetooth', route => {
+    const state = { ok: true, available: true, writable: true, devices: tv.devices, scan: tv.scan };
+    if (route.request().method() !== 'POST') return route.fulfill({ json: state });
+    const body = route.request().postDataJSON();
+    sent.push(body.action);
+    if (body.action === 'scan') { tv.scan = { running: true, found: [], error: '' }; return route.fulfill({ json: Object.assign(state, { scan: tv.scan }) }); }
+    return route.fulfill({ json: Object.assign({ devices: tv.devices }, answer) });
+  });
+  const card = page.locator('#audio-bt-card');
+  const shows = async (state, text, what, asIs) => {
+    if (!asIs) await page.evaluate(() => loadAudioBluetooth(true));
+    await page.waitForFunction(s => q('audio-bt-card').dataset.state === s && !q('audio-bt-card').hidden, state, { timeout: 5000 })
+      .catch(async () => fail(what + ': the card shows ' + await card.getAttribute('data-state')));
+    if (!(await card.innerText()).includes(text)) fail(what + ': it reads ' + JSON.stringify(await card.innerText()));
+    if (process.env.SHOTDIR) { await page.waitForTimeout(700); await card.screenshot({ path: process.env.SHOTDIR + '/bt-' + state + '.png' }); }
+  };
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(base + '/?tab=audio');
+    await page.locator('#audio-bt-scan-btn:enabled').waitFor();
+    if (await card.isVisible()) fail('the card is open before it is asked for');
+    const head = await page.locator('#audio-bt .audio-head .pv-sub').boundingBox();
+    if (head.width < 300) fail('the introduction is squeezed to ' + Math.round(head.width) + 'px on a phone');
+    await page.locator('#audio-bt-scan-btn').click();
+    await shows('search', 'hold the Bluetooth or power button', 'searching');
+    tv.scan.found = [{ address: B, name: 'Headphones' }];
+    await shows('search', 'Headphones', 'one found');
+    tv.scan.running = false;
+    await shows('found', 'Headphones', 'search over');
+    await page.locator('#audio-bt-found [data-bt-action="pair"]').click();
+    await shows('link', 'Pairing with Headphones', 'pairing');
+    if (await page.locator('#audio-bt-found button, #audio-bt-close').filter({ visible: true }).count()) fail('there is something to press while it pairs');
+    tv.devices = tv.devices.concat({ address: B, name: 'Headphones', state: 'connected' });
+    tv.scan.found = [];
+    await shows('done', 'Headphones is connected', 'paired');
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (over > 0) fail(over + 'px too wide on a phone');
+    await page.locator('#audio-bt-close').click();
+    if (await card.isVisible()) fail('Close leaves the card open');
+    // Refused by the TV: the drawing breaks and the reason is in the error box.
+    tv.devices = tv.devices.slice(0, 1);
+    await page.evaluate(() => loadAudioBluetooth());
+    answer = { ok: false, error: 'the TV refused the request' };
+    await page.locator('#audio-bt-list [data-bt-action="connect"]').click();
+    await shows('failed', 'Not connected', 'refused', true);
+    if (!(await page.locator('#audio-bt-error').innerText()).includes('The TV refused the request')) fail('the reason is not given');
+    // A search under way as the page is opened, ending with nothing.
+    tv.scan = { running: true, found: [], error: '' };
+    await page.evaluate(() => { audioBtScanned = false; audioBtEnd = null; });
+    await shows('search', 'hold the Bluetooth', 'a search already running');
+    tv.scan.running = false;
+    await shows('none', 'then find devices again', 'nothing found');
+    if (sent.join() !== 'scan,pair,connect') fail('it sent ' + sent.join());
+  } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
+}
+
 async function visitAudioOverride(browser, base, problems) {
   const page = await browser.newPage();
   page.on('pageerror', e => problems.push('Web audio: ' + e.message));
@@ -11881,7 +11946,7 @@ function groups(web, tv) {
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
     { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitInputBarEject, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarBluetoothNone, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeBarOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
-      visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
+      visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitBluetoothPairing, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
     { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeSquareChannels, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitRadioCountry, visitIptvAppSearch, visitIptvOpenLast, visitGuideOpeningTab, visitGuideLeft, visitTvChannels, visitHomeChannelLogos, visitChannelLogoColours, visitTvGuideTile, visitRadioScreenSetting] },
     /*

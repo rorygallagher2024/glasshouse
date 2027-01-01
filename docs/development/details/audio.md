@@ -117,6 +117,13 @@ found nearby are listed within a few seconds, and **Pair** adds one and
 switches the sound to it. If a device doesn't connect, the dashboard says so:
 check it is switched on and nearby.
 
+A card under the list shows where this has got to, for a new device and for
+**Connect**: a drawing of the TV sends out waves while it searches, a signal
+runs to the headphones while they pair or connect, and the line between them
+ends green with a tick, or broken with the reason below it. It is closed with
+**Close**, and goes by itself when the device is disconnected. With reduced
+motion set, the drawing keeps still.
+
 On a C9 the active output reads **Bluetooth** when the TV sends sound to
 the headphones.
 
