@@ -31,14 +31,33 @@ var FILES = [FLAG, '/usr/sbin/iptables', '/usr/sbin/ip6tables', '/sbin/iptables'
 // answers.
 var realSetTimeout = setTimeout;
 
-function tv(present, fn) {
+var table = '  sl  local_address rem_address st tx_queue rx_queue\n';
+var table6 = table.replace('rem_address', 'remote_address');
+var wildcard = '   0: 00000000:270E 00000000:0000 0A 0:0\n';
+var dual = '   0: 00000000000000000000000000000000:270E 00000000000000000000000000000000:0000 0A 0:0\n';
+
+function tv(present, fn, sockets) {
   FILES.forEach(function (f) { mockEnv.files[f] = present.indexOf(f) !== -1 ? '' : null; });
   calls = [];
+  var logs = { log: [], warn: [], error: [] };
+  var socks = sockets || { v4: table + wildcard, v6: table6 };
   var log = console.log, warn = console.warn, error = console.error;
-  console.log = console.warn = console.error = function () {};
+  var read = fs.readFile;
+  console.log = function (m) { logs.log.push(m); };
+  console.warn = function (m) { logs.warn.push(m); };
+  console.error = function (m) { logs.error.push(m); };
+  fs.readFile = function (file, encoding, cb) {
+    if (file === '/proc/net/tcp' || file === '/proc/net/tcp6') {
+      var text = file === '/proc/net/tcp6' ? socks.v6 : socks.v4;
+      if (text === null) return cb(new Error('unavailable'));
+      return cb(null, text);
+    }
+    return read.apply(fs, arguments);
+  };
   global.setTimeout = function (f) { f(); };
-  try { return fn(); } finally {
+  try { return fn(logs); } finally {
     console.log = log; console.warn = warn; console.error = error;
+    fs.readFile = read;
     global.setTimeout = realSetTimeout;
     answer = function () { return null; };
   }
@@ -69,11 +88,6 @@ function snapshot(v4, v6) {
   finally { fs.readFile = read; }
   return result;
 }
-
-var table = '  sl  local_address rem_address st tx_queue rx_queue\n';
-var table6 = table.replace('rem_address', 'remote_address');
-var wildcard = '   0: 00000000:270E 00000000:0000 0A 0:0\n';
-var dual = '   0: 00000000000000000000000000000000:270E 00000000000000000000000000000000:0000 0A 0:0\n';
 
 test('only listeners on the debugger port count, including dual-stack sockets', function () {
   var info = snapshot(table + wildcard, table6);
@@ -171,6 +185,86 @@ test('a TV with only the IPv6 tool confirms only IPv6', function () {
     assert.deepEqual(run(), ['/sbin/ip6tables']);
     assert.equal(devtools.status(), 'closed6');
   });
+});
+
+test('missing ip6_tables logs info when IPv6 is not listening', function () {
+  tv([FLAG, '/usr/sbin/iptables', '/usr/sbin/ip6tables'], function (logs) {
+    answer = function (file, args) {
+      if (/ip6tables$/.test(file)) return new Error('Table does not exist');
+      return args[0] === '-C' ? new Error('no rule') : null;
+    };
+    assert.deepEqual(run(), ['/usr/sbin/iptables']);
+    assert.equal(devtools.status(), 'closed4');
+    assert.deepEqual(logs.log, ['devtools: port 9998 blocked on IPv4 (no IPv6 firewall; not listening on IPv6)']);
+    assert.deepEqual(logs.warn, []);
+  }, { v4: table + wildcard, v6: table6 });
+});
+
+test('missing ip6_tables logs info when IPv6 listens locally only', function () {
+  var local6 = dual.replace('00000000:', '01000000:');
+  tv([FLAG, '/usr/sbin/iptables', '/usr/sbin/ip6tables'], function (logs) {
+    answer = function (file) {
+      return /ip6tables$/.test(file) ? new Error('Table does not exist') : null;
+    };
+    assert.deepEqual(run(), ['/usr/sbin/iptables']);
+    assert.deepEqual(logs.log, ['devtools: port 9998 blocked on IPv4 (no IPv6 firewall; local only on IPv6)']);
+    assert.deepEqual(logs.warn, []);
+  }, { v4: table + wildcard, v6: table6 + local6 });
+});
+
+test('missing ip6tables binary logs info when IPv6 is not listening', function () {
+  tv([FLAG, '/usr/sbin/iptables'], function (logs) {
+    assert.deepEqual(run(), ['/usr/sbin/iptables']);
+    assert.deepEqual(logs.log, ['devtools: port 9998 blocked on IPv4 (no IPv6 firewall; not listening on IPv6)']);
+    assert.deepEqual(logs.warn, []);
+  }, { v4: table + wildcard, v6: table6 });
+});
+
+test('missing ip6_tables warns when IPv6 listens on the network', function () {
+  tv([FLAG, '/usr/sbin/iptables', '/usr/sbin/ip6tables'], function (logs) {
+    answer = function (file) {
+      return /ip6tables$/.test(file) ? new Error('Table does not exist') : null;
+    };
+    assert.deepEqual(run(), ['/usr/sbin/iptables']);
+    assert.deepEqual(logs.log, []);
+    assert.deepEqual(logs.warn, ['devtools: port 9998 block confirmed only on IPv4']);
+  }, { v4: table + wildcard, v6: table6 + dual });
+});
+
+test('missing ip6_tables warns when the IPv6 socket table is unreadable', function () {
+  tv([FLAG, '/usr/sbin/iptables', '/usr/sbin/ip6tables'], function (logs) {
+    answer = function (file) {
+      return /ip6tables$/.test(file) ? new Error('Table does not exist') : null;
+    };
+    assert.deepEqual(run(), ['/usr/sbin/iptables']);
+    assert.deepEqual(logs.log, []);
+    assert.deepEqual(logs.warn, ['devtools: port 9998 block confirmed only on IPv4']);
+  }, { v4: table + wildcard, v6: null });
+});
+
+test('unexpected ip6tables failure warns even when IPv6 is not listening', function () {
+  tv([FLAG, '/usr/sbin/iptables', '/usr/sbin/ip6tables'], function (logs) {
+    answer = function (file) {
+      return /ip6tables$/.test(file) ? new Error('permission denied') : null;
+    };
+    assert.deepEqual(run(), ['/usr/sbin/iptables']);
+    assert.deepEqual(logs.log, []);
+    assert.deepEqual(logs.warn, ['devtools: port 9998 block confirmed only on IPv4']);
+  }, { v4: table + wildcard, v6: table6 });
+});
+
+test('closed6 logs info when IPv4 is quiet and warns on a dual-stack listener', function () {
+  tv([FLAG, '/sbin/ip6tables'], function (logs) {
+    assert.deepEqual(run(), ['/sbin/ip6tables']);
+    assert.deepEqual(logs.log, ['devtools: port 9998 blocked on IPv6 (no IPv4 firewall; not listening on IPv4)']);
+    assert.deepEqual(logs.warn, []);
+  }, { v4: table, v6: table6 });
+
+  tv([FLAG, '/sbin/ip6tables'], function (logs) {
+    assert.deepEqual(run(), ['/sbin/ip6tables']);
+    assert.deepEqual(logs.log, []);
+    assert.deepEqual(logs.warn, ['devtools: port 9998 block confirmed only on IPv6']);
+  }, { v4: table, v6: table6 + dual });
 });
 
 test('the dashboard is told when the port could not be closed', function () {

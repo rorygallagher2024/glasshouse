@@ -448,7 +448,7 @@ Linux computer for a password and could end a Mac's own processes (#918).
 
 ## On each supported TV's node
 
-`test-devtools.js` checks both debugger firewall rules, either rule alone, missing firewall support, local and dual-stack listeners, unreadable socket tables, Developer Mode off and retries that preserve the saved access preference.
+`test-devtools.js` checks both debugger firewall rules, either rule alone, missing firewall support, local and dual-stack listeners, unreadable socket tables, startup log severity on partial firewall coverage (`INFO` vs `WARN`), Developer Mode off and retries that preserve the saved access preference.
 
 The unit tests run on node 0.10 (webOS 2, a 49LF632V), 0.12 (webOS 4, the B8), 8.12 (webOS 6), 16
 (webOS 9, the C2), 20 and 24, each in parallel in the [`tv-node` job](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L108-L157). A computer's node
