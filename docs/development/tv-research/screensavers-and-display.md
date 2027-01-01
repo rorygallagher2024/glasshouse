@@ -218,7 +218,7 @@ every mode, so the flags do not say which one LG's menu shows.
   Controls, which these modes have instead of Advanced Controls. In Expert
   (Dark Room) the slider read 0 while the list read `warm2`.
 - **C2:** its Settings app draws only the slider; nothing in it draws the list.
-- **CX:** LG's menu has the list in Game too (issue #3133, and a published CX
+- **CX:** LG's menu has the list in Game and Filmmaker too (issue #3133, whose reporter has the slider in every mode but those, Cinema and Expert; and a published CX
   settings guide for SDR and HDR Game). Its other modes, Filmmaker included,
   have not been checked, and neither has webOS 6 to 8.
 

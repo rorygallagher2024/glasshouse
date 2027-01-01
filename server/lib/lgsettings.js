@@ -1133,12 +1133,12 @@ function ofColourSystem(r, v, cs) {
  * White balance, and report both as visible in every picture mode. LG's menu
  * has the list in these modes and the slider in the others. The modes are the
  * ones LG's Settings app names on a B8 (webOS 4.4.3); a CX (webOS 5) has the
- * list in Game as well (#3133). A C2 (webOS 9.2.2) still reports the list, but
+ * list in Game and Filmmaker as well (#3133). A C2 (webOS 9.2.2) still reports the list, but
  * its menu has only the slider.
  */
 var LIST_MODES = ['expert1', 'expert2', 'cinema', 'photo', 'hdrExternal', 'hdrCinema', 'dolbyHdrCinema', 'dolbyHdrDarkAmazon',
   'dolbyHdrCinemaBright', 'technicolorHdrCinema', 'technicolor', 'hdrTechnicolor', 'technicolorHdrTechnicolor'];
-var LIST_MODES_BY_WEBOS = { 4: LIST_MODES, 5: LIST_MODES.concat(['game', 'hdrGame']) };
+var LIST_MODES_BY_WEBOS = { 4: LIST_MODES, 5: LIST_MODES.concat(['game', 'hdrGame', 'filmMaker', 'hdrFilmMaker']) };
 
 // Whether the list takes the slider's place for the picture on screen.
 function temperatureList(store, descs) {
