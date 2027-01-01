@@ -223,6 +223,7 @@ function communityFailed(st, id, title, reason) {
 function addonPermissionText(p) {
   if (p === 'screen') return t('addons.perm.screen', 'Read what is on the screen');
   if (p === 'screenImage') return t('addons.perm.screenImage', 'See a low-resolution picture of the screen');
+  if (p === 'powerChanges') return t('addons.perm.powerChanges', 'Run in the background when the TV wakes or enters standby');
   if (p === 'sourceChanges') return t('addons.perm.sourceChanges', 'Run in the background and see which app or input is selected');
   if (p === 'messages') return t('addons.perm.messages', 'Receive messages from Home Assistant');
   return p;
@@ -249,8 +250,8 @@ async function communityPostInstall(kind, id, title) {
     const d = await r.json();
     if (d && d.needsPermission && Array.isArray(d.permissions) && !permissions) {
       const list = d.permissions.map(p => '• ' + addonPermissionText(p)).join('\n');
-      const prompt = d.permissions.includes('sourceChanges')
-        ? t('addons.permConfirmBg', '{name} asks to:\n\n{list}\n\nMost of this applies only while it is open on the TV; source-change hooks can also run it in the background. Install it?', { name: title || id, list })
+      const prompt = d.permissions.includes('sourceChanges') || d.permissions.includes('powerChanges')
+        ? t('addons.permConfirmBg', '{name} requests these permissions:\n\n{list}\n\nInstall this add-on?', { name: title || id, list })
         : t('addons.permConfirm', '{name} asks to:\n\n{list}\n\nIt can only do this while it is open on the TV. Install it?', { name: title || id, list });
       if (!confirm(prompt)) return false;
       permissions = d.permissions;

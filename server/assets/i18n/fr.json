@@ -5543,6 +5543,8 @@
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Ce que le téléviseur affiche pendant l’écoute d’une station de radio. Se déplace sur noir pur pour protéger les écrans OLED, avec le titre en cours lorsque la station l’envoie ; Écran noir garde l’écran éteint."},
  "home.tv.radioWaveform": {"text": "Forme d’onde défilante", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Serre en fil de fer", "from": "Wireframe glasshouse"},
+ "addons.perm.powerChanges": {"from": "Run in the background when the TV wakes or enters standby", "text": "S’exécuter en arrière-plan lorsque le téléviseur entre en veille ou en sort"},
+ "addons.permConfirmBg": {"from": "{name} requests these permissions:\n\n{list}\n\nInstall this add-on?", "text": "{name} demande les autorisations suivantes:\n\n{list}\n\nInstaller le module ?"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Fonctionner en arrière-plan et voir quelle application ou entrée est sélectionnée"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Recevoir des messages de Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Saisissez aussi le jeton lorsque vous modifiez l'adresse de Home Assistant."},

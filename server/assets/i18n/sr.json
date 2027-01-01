@@ -22508,6 +22508,14 @@
     "text": "Žičani model staklenika",
     "from": "Wireframe glasshouse"
   },
+  "addons.perm.powerChanges": {
+    "from": "Run in the background when the TV wakes or enters standby",
+    "text": "Rad u pozadini kada televizor pređe u stanje pripravnosti ili izađe iz njega"
+  },
+  "addons.permConfirmBg": {
+    "from": "{name} requests these permissions:\n\n{list}\n\nInstall this add-on?",
+    "text": "Dodatak {name} traži sledeće dozvole:\n\n{list}\n\nInstalirati dodatak?"
+  },
   "addons.perm.sourceChanges": {
     "from": "Run in the background and see which app or input is selected",
     "text": "Radi u pozadini i vidi koja aplikacija ili ulaz je izabran"

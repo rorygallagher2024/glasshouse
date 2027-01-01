@@ -41,10 +41,11 @@ var MAX_ACTIONS = 10;
  *   screen        counts of what is on the screen (scopes)
  *   screenImage   a value for each pixel of a small capture (false colour,
  *                 zebra), which outlines what is on the screen
+ *   powerChanges   run in the background on standby or wake
  *   sourceChanges  run in the background on a change of app or input
  *   messages      what Home Assistant sends this add-on, and no other's
  */
-var PERMISSIONS = ['screen', 'screenImage', 'messages', 'sourceChanges'];
+var PERMISSIONS = ['screen', 'screenImage', 'messages', 'sourceChanges', 'powerChanges'];
 
 // Messages from Home Assistant (receive), by add-on and name. In memory only.
 var MAX_MESSAGE = 16384;
@@ -132,7 +133,7 @@ function parseManifest(text) {
     }
     for (var i = 0; i < raw.permissions.length; i++) {
       var p = raw.permissions[i];
-      if (p === 'sourceChanges' && api < 4) {
+      if ((p === 'sourceChanges' || p === 'powerChanges') && api < 4) {
         return { error: msg('srv.addons.badManifest', 'The add-on\'s addon.json could not be read.') };
       }
       if (PERMISSIONS.indexOf(p) === -1) {
@@ -300,16 +301,23 @@ function remove(id, cb) {
 
 // Check the installed grant at delivery, including updates made with tvwebctl.
 // Only webOS runs the add-on. Its code never runs in the server.
-function sourceChanged(app, hdmi) {
+function background(permission, params) {
   if (busy || !lunaFn) return;
   var installed = installedMap();
   Object.keys(installed).forEach(function (id) {
     var manifest = installed[id].manifest;
     if (!manifest || !(manifest.api >= 4 && manifest.api <= API_LEVEL) || !Array.isArray(manifest.permissions) ||
-        manifest.permissions.indexOf('sourceChanges') === -1 || revokedFn(id)) return;
-    var params = { sourceChange: { appId: app, hdmi: hdmi } };
+        manifest.permissions.indexOf(permission) === -1 || revokedFn(id)) return;
     lunaFn('com.webos.applicationManager/launch', { id: appId(id), preload: 'full', params: params }, function () {});
   });
+}
+
+function sourceChanged(app, hdmi) {
+  background('sourceChanges', { sourceChange: { appId: app, hdmi: hdmi } });
+}
+
+function powerChanged(change) {
+  background('powerChanges', { powerChange: change });
 }
 
 // What the dashboard and the add-on API show of one installed add-on.
@@ -534,6 +542,7 @@ module.exports = {
   open: open,
   allowed: allowed,
   sourceChanged: sourceChanged,
+  powerChanged: powerChanged,
   receive: receive,
   readMessages: readMessages,
   appId: appId,

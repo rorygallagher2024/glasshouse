@@ -5672,6 +5672,8 @@
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Что показывает телевизор при прослушивании радио. Плавно перемещается по чисто чёрному фону для защиты OLED-экрана, с названием трека, если станция его передаёт; Чёрный экран оставляет дисплей тёмным."},
  "home.tv.radioWaveform": {"text": "Бегущая звуковая волна", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Каркасная теплица", "from": "Wireframe glasshouse"},
+ "addons.perm.powerChanges": {"from": "Run in the background when the TV wakes or enters standby", "text": "Работать в фоновом режиме при переходе телевизора в режим ожидания или выходе из него"},
+ "addons.permConfirmBg": {"from": "{name} requests these permissions:\n\n{list}\n\nInstall this add-on?", "text": "{name} запрашивает следующие разрешения:\n\n{list}\n\nУстановить дополнение?"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Работать в фоновом режиме и видеть выбранное приложение или вход"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Получать сообщения от Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "При смене адреса Home Assistant введите и токен."},
