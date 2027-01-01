@@ -805,7 +805,7 @@ function renderRemoteMap() {
   const model = paired && paired.length === 1 && !remotes.unknown && paired[0];
   const family = model && ({
     MR18: 'classic', MR19: 'classic', MR20: 'classic', MR21N: 'pad', MR22N: 'pad', MR23: 'pad', MR24N: 'pad',
-    MR25GA: 'compact', MR26GA: 'compact', MR26GABR: 'compact', MR26GADE: 'compact', MR26GC: 'compact'
+    MR25GA: 'compact', MR26GA: 'compact', MR26GABR: 'compact', MR26GADE: 'compact', MR26GC: 'compact', MR26GCPL: 'compact'
   })[model.id];
   const compact = family === 'compact', classic = family === 'classic';
   const row = (...items) => '<div class="rk-hand-row">' + items.join('') + '</div>';
@@ -838,6 +838,7 @@ function renderRemoteMap() {
   const streaming = RK_GROUPS.find(g => g.id === 'streaming').keys;
   const services = () => {
     const order = !compact ? [] : model.id === 'MR26GA' ? ['ivi','okko','shop','lgchannels','premier','vkvideo'] :
+      model.id === 'MR26GCPL' ? ['netflix','amazon','disneyplus','rakutentv','lgchannels','youtube'] :
       ['netflix','amazon','disneyplus','stan','globoplay','lgchannels','slingtv','rakutentv','youtube'];
     const keys = [...new Set(order.concat(streaming))].concat(['googleassistant','alexa']).filter(k =>
       rkMapBox(k) && (!family || rkData.keys.some(b => b.key === k && !b.offRemote && !b.elsewhere)));
