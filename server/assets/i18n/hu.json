@@ -5033,6 +5033,7 @@
  "pic.times.range": {"from": "SDR, HDR and Dolby Vision keep separate pictures. A profile for one never changes another: it waits until its own kind is on screen.", "text": "Az SDR, a HDR és a Dolby Vision külön képet tárol. Az egyikhez tartozó profil sosem változtatja meg a másikat: megvárja, amíg a saját fajtája látható."},
  "pic.times.input": {"from": "Each input keeps its own picture too. One that is already on a profile changes when you next watch it, even if the TV was off.", "text": "Minden bemenetnek is saját képe van. Amelyik már profilt használ, a következő megtekintéskor vált, akkor is, ha a tévé ki volt kapcsolva."},
  "pic.times.hand": {"from": "A picture you have changed by hand is left alone until you press Use on a profile.", "text": "A kézzel módosított kép változatlan marad, amíg meg nem nyomod egy profilnál a Használat gombot."},
+ "pic.new.greyed": {"from": "The TV has these greyed out right now, so they won\u2019t be saved: {settings}.", "text": "Ezek a beállítások most nem érhetők el a tévén, ezért nem lesznek mentve: {settings}."},
  "pic.sub.profiles": {"from": "Profiles", "text": "Profilok"},
  "pic.day": {"from": "Schedule", "text": "Ütemezés"},
  "pic.day.until": {"from": "{name} until {time}", "text": "{name} eddig: {time}"},

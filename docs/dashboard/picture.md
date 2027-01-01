@@ -60,6 +60,7 @@ For sunrise and sunset, Glasshouse uses the town of your [weather](home/clock.md
     * A profile works on any input.
     * Using a profile replaces that mode's settings. Save a careful calibration as a profile first.
     * With only one time set, that profile stays on. Give another one a time to switch back.
+    * A setting the TV has greyed out when you save isn't part of the profile. The page names the main ones.
     * Aspect ratio, Just Scan, TruMotion and Video Range aren't part of a profile.
     * You can have 20. They stay on this TV and aren't in a [backup](server.md#backup).
 

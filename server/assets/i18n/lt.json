@@ -2921,6 +2921,7 @@
  "pic.times.range": {"from": "SDR, HDR and Dolby Vision keep separate pictures. A profile for one never changes another: it waits until its own kind is on screen.", "text": "SDR, HDR ir „Dolby Vision“ vaizdai yra atskiri. Vieno profilis niekada nekeičia kito: jis laukia, kol ekrane bus jo rūšies vaizdas."},
  "pic.times.input": {"from": "Each input keeps its own picture too. One that is already on a profile changes when you next watch it, even if the TV was off.", "text": "Kiekviena įvestis taip pat turi savo vaizdą. Ta, kuri jau naudoja profilį, pasikeis, kai ją žiūrėsite kitą kartą, net jei televizorius buvo išjungtas."},
  "pic.times.hand": {"from": "A picture you have changed by hand is left alone until you press Use on a profile.", "text": "Ranka pakeistas vaizdas paliekamas toks, koks yra, kol prie profilio paspausite „Naudoti“."},
+ "pic.new.greyed": {"from": "The TV has these greyed out right now, so they won\u2019t be saved: {settings}.", "text": "Šie nustatymai televizoriuje dabar neaktyvūs, todėl nebus išsaugoti: {settings}."},
  "pic.sub.profiles": {"from": "Profiles", "text": "Profiliai"},
  "pic.day": {"from": "Schedule", "text": "Tvarkaraštis"},
  "pic.day.until": {"from": "{name} until {time}", "text": "{name} iki {time}"},

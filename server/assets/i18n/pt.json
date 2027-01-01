@@ -5077,6 +5077,7 @@
  "pic.times.range": {"from": "SDR, HDR and Dolby Vision keep separate pictures. A profile for one never changes another: it waits until its own kind is on screen.", "text": "SDR, HDR e Dolby Vision têm imagens separadas. Um perfil para um nunca altera outro: espera até o seu tipo estar no ecrã."},
  "pic.times.input": {"from": "Each input keeps its own picture too. One that is already on a profile changes when you next watch it, even if the TV was off.", "text": "Cada entrada também tem a sua própria imagem. A que já usa um perfil muda da próxima vez que a vir, mesmo que a TV tenha estado desligada."},
  "pic.times.hand": {"from": "A picture you have changed by hand is left alone until you press Use on a profile.", "text": "Uma imagem alterada à mão fica como está até premir Usar num perfil."},
+ "pic.new.greyed": {"from": "The TV has these greyed out right now, so they won\u2019t be saved: {settings}.", "text": "Estas definições estão agora desativadas na TV, por isso não serão guardadas: {settings}."},
  "pic.sub.profiles": {"from": "Profiles", "text": "Perfis"},
  "pic.day": {"from": "Schedule", "text": "Agendamento"},
  "pic.day.until": {"from": "{name} until {time}", "text": "{name} até às {time}"},

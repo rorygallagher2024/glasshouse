@@ -3537,6 +3537,8 @@ span.pic-tick{cursor:default}
 .pic-levels dd{margin:0;font:300 24px/1.1 Outfit,Onest,sans-serif;font-variant-numeric:tabular-nums;color:var(--w100)}
 .pic-at{flex-wrap:wrap;min-height:32px;font-size:14px;color:var(--w80)}
 .pic-new{align-self:start}
+.pic-greyed{font-size:14px;color:var(--w80);margin:0}
+.pic-intro-main .pic-greyed{margin-top:6px}
 .pic-saved:has(.pic-all[open]){align-items:start}
 .pic-changed dl,.pic-all dl{margin:0;display:grid;gap:6px 24px;font-size:14px}
 .pic-changed dl{margin-top:8px}

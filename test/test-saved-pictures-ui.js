@@ -116,6 +116,11 @@ assert.ok(out.indexOf('pic-new') > out.indexOf('On screen now'), 'a new one goes
 out = context.otherSettings([{ title: 'Super resolution', label: 'Off', changed: true }, { title: 'Real Cinema', on: true, changed: false }, { group: 'cms', changed: true }], 'a');
 assert.strictEqual(out.split('<details')[0].match(/<dt>/g).length, 2, 'only what was changed is in view');
 assert.ok(/Super resolution<\/dt><dd>Off/.test(out) && /Colour management<\/dt><dd>Adjusted/.test(out) && /Real Cinema<\/dt><dd>On/.test(out.split('<details')[1]));
+out = context.savedPictures({ writable: true, dimension: { dynamicRange: 'sdr' }, saved: { pictures: [later], undo: null }, rows: [
+  { id: 'backlight', title: 'Panel brightness', section: 'picture', type: 'number', value: 81 },
+  { id: 'contrast', title: 'Contrast', section: 'picture', type: 'number', value: 85, active: false }] });
+var fresh = out.slice(out.indexOf('pic-new'));
+assert.ok(/won.t be saved: Contrast\./.test(fresh) && fresh.indexOf('<dd>81') !== -1 && fresh.indexOf('<dd>85') === -1, 'only what would be saved');
 console.log('  \u2713 a card says what else was changed, and the page why a time is waiting');
 
 // The day's schedule above the profiles

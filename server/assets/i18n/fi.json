@@ -5099,6 +5099,7 @@
  "pic.times.range": {"from": "SDR, HDR and Dolby Vision keep separate pictures. A profile for one never changes another: it waits until its own kind is on screen.", "text": "SDR:llä, HDR:llä ja Dolby Visionilla on omat kuvansa. Yhden profiili ei koskaan muuta toista, vaan odottaa, kunnes sen oma kuvatyyppi on näytöllä."},
  "pic.times.input": {"from": "Each input keeps its own picture too. One that is already on a profile changes when you next watch it, even if the TV was off.", "text": "Myös jokaisella tulolla on oma kuvansa. Jo profiilia käyttävä tulo vaihtuu, kun katsot sitä seuraavan kerran, vaikka televisio olisi ollut pois päältä."},
  "pic.times.hand": {"from": "A picture you have changed by hand is left alone until you press Use on a profile.", "text": "Käsin muuttamasi kuva jätetään ennalleen, kunnes painat profiilin Käytä-painiketta."},
+ "pic.new.greyed": {"from": "The TV has these greyed out right now, so they won\u2019t be saved: {settings}.", "text": "Nämä asetukset ovat televisiossa juuri nyt harmaina, joten niitä ei tallenneta: {settings}."},
  "pic.sub.profiles": {"from": "Profiles", "text": "Profiilit"},
  "pic.day": {"from": "Schedule", "text": "Aikataulu"},
  "pic.day.until": {"from": "{name} until {time}", "text": "{name} klo {time} asti"},

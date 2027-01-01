@@ -5077,6 +5077,7 @@
  "pic.times.range": {"from": "SDR, HDR and Dolby Vision keep separate pictures. A profile for one never changes another: it waits until its own kind is on screen.", "text": "لكل من SDR وHDR وDolby Vision صورة منفصلة. ملف أحدها لا يغيّر الآخر أبدًا، بل ينتظر حتى يظهر نوعه على الشاشة."},
  "pic.times.input": {"from": "Each input keeps its own picture too. One that is already on a profile changes when you next watch it, even if the TV was off.", "text": "لكل مدخل صورته الخاصة أيضًا. المدخل الذي يستخدم ملفًا يتغير عند مشاهدته في المرة التالية، حتى لو كان التلفاز مطفأ."},
  "pic.times.hand": {"from": "A picture you have changed by hand is left alone until you press Use on a profile.", "text": "الصورة التي غيّرتها يدويًا تبقى كما هي حتى تضغط على استخدام في أحد الملفات."},
+ "pic.new.greyed": {"from": "The TV has these greyed out right now, so they won\u2019t be saved: {settings}.", "text": "هذه الإعدادات معطّلة على التلفاز الآن، لذا لن تُحفظ: {settings}."},
  "pic.sub.profiles": {"from": "Profiles", "text": "الملفات"},
  "pic.day": {"from": "Schedule", "text": "الجدول"},
  "pic.day.until": {"from": "{name} until {time}", "text": "{name} حتى {time}"},

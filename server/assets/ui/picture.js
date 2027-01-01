@@ -273,7 +273,7 @@ document.addEventListener('toggle', e => {
 function changedNow(rows) {
   const out = [], groups = {};
   for (const r of rows || []) {
-    if (r.section !== 'picture' || pictureLevels.includes(r.id)) continue;
+    if (r.section !== 'picture' || r.active === false || pictureLevels.includes(r.id)) continue;
     const calibration = r.group === 'whiteBalance' || r.group === 'cms';
     const differs = r.type === 'points' ? r.channels.some(c => c.def && String(c.values) !== String(c.def))
       : r.def !== undefined && String(r.type === 'switch' ? r.on : r.value) !== String(r.def);
@@ -354,7 +354,7 @@ function profileIntro(d) {
       <div class="standby-title">${esc(t('pic.intro', 'The right picture, day and night'))}</div>
       <p>${esc(t('pic.intro.desc', 'A bright room and a dark one need different settings. Save each as a profile, then switch with one press or let the TV do it at a time you choose.'))}</p>
       ${profileName()}
-      <div class="pic-intro-now">${esc(t('pic.new.saves', 'Saves the picture on screen now: {picture}.', { picture: pictureNow(d).detail }))}</div>
+      <div class="pic-intro-now">${esc(t('pic.new.saves', 'Saves the picture on screen now: {picture}.', { picture: pictureNow(d).detail }))}</div>${greyedLevels(d.rows)}
     </form>
   </div>
   <ol class="pic-steps">
@@ -363,6 +363,12 @@ function profileIntro(d) {
     ${step(2, t('pic.step.save', 'Save it here'), t('pic.step.save.desc', 'A profile keeps the mode with its brightness, contrast, colour, white balance and more.'))}
     ${step(3, t('pic.step.use', 'Switch when you like'), t('pic.step.use.desc', 'Here, in the TV app or from Home Assistant. Or every day at a set time, sunrise or sunset.'))}
   </ol>`;
+}
+
+// The main settings a new profile would not hold, as LG's menu has them greyed out.
+function greyedLevels(rows) {
+  const names = (rows || []).filter(r => r.active === false && pictureLevels.includes(r.id)).map(r => r.title);
+  return names.length ? '<div class="prot-desc pic-greyed">' + esc(t('pic.new.greyed', 'The TV has these greyed out right now, so they won\u2019t be saved: {settings}.', { settings: names.join(', ') })) + '</div>' : '';
 }
 
 // The last card: saves the picture on screen as another profile, or says which
@@ -377,7 +383,7 @@ function newProfile(d, pictures) {
       <div class="prot-desc">${esc(t('pic.new.same', 'The picture on screen is already saved as {name}. Change it on Settings, then come back to save it.', { name: on.called }))}</div>
       <div>${settings('pill idle')}</div></div>`;
   }
-  return `<form class="pic-profile pic-new" id="pic-new" novalidate>${head}${profileLevels(d, now)}${otherSettings(changedNow(d.rows))}${profileName()}
+  return `<form class="pic-profile pic-new" id="pic-new" novalidate>${head}${profileLevels({ rows: (d.rows || []).filter(r => r.active !== false) }, now)}${otherSettings(changedNow(d.rows))}${greyedLevels(d.rows)}${profileName()}
     <div class="pic-profile-foot">${settings('link-btn')}</div></form>`;
 }
 

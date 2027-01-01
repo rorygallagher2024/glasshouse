@@ -5071,6 +5071,7 @@
  "pic.times.range": {"from": "SDR, HDR and Dolby Vision keep separate pictures. A profile for one never changes another: it waits until its own kind is on screen.", "text": "SDR, HDR và Dolby Vision có hình ảnh riêng. Cấu hình của loại này không bao giờ thay đổi loại kia: nó chờ đến khi loại của mình hiển thị."},
  "pic.times.input": {"from": "Each input keeps its own picture too. One that is already on a profile changes when you next watch it, even if the TV was off.", "text": "Mỗi đầu vào cũng có hình ảnh riêng. Đầu vào đang dùng cấu hình sẽ đổi vào lần xem tiếp theo, kể cả khi TV đã tắt."},
  "pic.times.hand": {"from": "A picture you have changed by hand is left alone until you press Use on a profile.", "text": "Hình ảnh bạn đã chỉnh bằng tay được giữ nguyên cho đến khi bạn nhấn Dùng ở một cấu hình."},
+ "pic.new.greyed": {"from": "The TV has these greyed out right now, so they won\u2019t be saved: {settings}.", "text": "TV đang làm mờ các cài đặt này nên chúng sẽ không được lưu: {settings}."},
  "pic.sub.profiles": {"from": "Profiles", "text": "Cấu hình"},
  "pic.day": {"from": "Schedule", "text": "Lịch"},
  "pic.day.until": {"from": "{name} until {time}", "text": "{name} đến {time}"},
