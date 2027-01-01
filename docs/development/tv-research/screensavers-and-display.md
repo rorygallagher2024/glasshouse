@@ -927,6 +927,13 @@ rotating the clipped `overlayring.js` items inside `barspinner.js`'s
 delay). Drawing the loading ring without `clip: true` showed the rotating
 spinner and opened `com.tvweb.settingsbar` over Apple TV with no crash.
 
+The volume dial also rotates a clipped item, but only when the level changes.
+In isolated `qml-runner` windows on the B8 and C2 above, a sweep from 0 to
+100 and back in half steps, including mute, completed without a crash. The
+dial drew correctly at 0, 37.5 and 100 in 1280×720, 1366×768 and 1920×1080
+previews. Neither TV runs the C1's Qt build. A successful standalone test
+cannot establish that the same geometry is safe in the compositor.
+
 ## The size a TV draws web apps at (49LH630V, webOS 3.0; 55EG910V, webOS 2.2.3)
 
 - LG gives web apps a 1280x720 surface on Full HD models and 1920x1080 on 4K ones
