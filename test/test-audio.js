@@ -56,6 +56,19 @@ add('TV, receiver, local playback and negotiated transport stay separate', null,
   assert.strictEqual(st.live.inputReadable, true, 'the driver can say what comes in, so no audio is reported, not unavailable');
   assert.strictEqual(st.live.output, null);
 });
+add('an explicit eARC activation identifies the link without sndout', function () {
+  mock.files['/proc/lgtv-driver/audio/sndout'] = null;
+  responses['com.webos.service.arccontroller/getARCState'].arcActivation = 'eARC';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.receiver.connected, true);
+  assert.strictEqual(st.receiver.link, 'eARC');
+});
+add('a live eARC activation wins over a stale driver flag', function () {
+  responses['com.webos.service.arccontroller/getARCState'].arcActivation = 'EARC';
+}, function (code, st) {
+  assert.strictEqual(st.receiver.link, 'eARC');
+});
 add('current output settings override whole-category defaults', function () {
   var category = responses['com.webos.service.settings/getSystemSettings'];
   responses['com.webos.service.settings/getSystemSettings'] = function (params) {

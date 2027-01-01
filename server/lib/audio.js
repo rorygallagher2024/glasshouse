@@ -805,7 +805,8 @@ function liveAudio(replies, hdmiMeta, full) {
     if (current && typeof current[key] === 'string') settings[key] = current[key];
   });
   var arc = replies.arc && replies.arc.returnValue !== false ? replies.arc : null;
-  var arcActive = arc ? /^(e?arc)$/i.test(String(arc.arcActivation || '')) : false;
+  var activation = arc ? String(arc.arcActivation || '').toLowerCase() : '';
+  var arcActive = activation === 'arc' || activation === 'earc';
   var sound = sectionValues(util.readTrimmed('/proc/lgtv-driver/audio/sndout'));
   var hdmi = sectionValues(util.readTrimmed('/proc/lgtv-driver/audio/hdmi'))[''];
   var adecs = readAdecs();
@@ -845,7 +846,7 @@ function liveAudio(replies, hdmiMeta, full) {
   var inputActive = !liveInput && !!activeRaw && !!rawCodecLower && rawCodecLower !== 'none';
   // getARCEDIDInfo.eARC describes EDID policy, not the negotiated link. The
   // G3 returned true there while getARCState and its driver reported ARC.
-  var earc = sound.EARC && sound.EARC.EArcOnOff === 'On';
+  var earc = activation === 'earc' || (sound.EARC && sound.EARC.EArcOnOff === 'On');
   var link = earc ? 'eARC' : arcActive ? 'ARC' : arc ? 'inactive' : 'unknown';
   // The decoder slot that reported the HDMI audio above, read only when the
   // reading came from it: which port it names is not used, as LG counts

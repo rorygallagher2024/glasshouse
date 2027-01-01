@@ -222,7 +222,8 @@ explanation on hover rather than written out.
 
 `test-audio.js` exercises the public audio endpoint with captured G3/Marantz
 declarations: receiver formats remain separate from TV capabilities, an eARC
-EDID flag does not promote ARC, stale driver values do not become live audio,
+EDID flag does not promote ARC, explicit eARC activation works with a missing
+or off driver flag, stale driver values do not become live audio,
 and corrupt or missing evidence remains unknown. LG capability aliases and
 DTS:X Profile 1 declarations are checked in advanced and basic receiver lists,
 SAD strings and full EDIDs, including DTS-HD without the DTS:X bit.
