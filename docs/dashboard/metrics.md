@@ -57,9 +57,9 @@ Some of it is LG's own and can't be removed, such as the shop demo videos. You c
 
 ## System info
 
-Look here for the model, firmware, panel hours, network addresses, and what last switched the TV on.
+Look here for the model, firmware, panel hours, network addresses, the Magic Remote's details, and what last switched the TV on.
 
-![System info: this TV, its software and hardware, power, what has switched it on, and the network](../screenshots/metrics-system-info.png)
+![System info: this TV, its software and hardware, power, what has switched it on, the network and the Magic Remote](../screenshots/metrics-system-info.png)
 
 [Wake-on-LAN](advanced.md#wake-on-lan) needs the MAC address marked as in use.
 

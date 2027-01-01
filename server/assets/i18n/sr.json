@@ -9814,18 +9814,6 @@
     "text": "Povezano",
     "from": "Connected"
   },
-  "metrics.remote.firmware": {
-    "text": "Firmver: {version}",
-    "from": "Firmware: {version}"
-  },
-  "metrics.remote.firmwareLabel": {
-    "text": "Firmver:",
-    "from": "Firmware:"
-  },
-  "metrics.remote.modelLabel": {
-    "text": "Model:",
-    "from": "Model:"
-  },
   "metrics.remote.name": {
     "text": "Magic Remote",
     "from": "Magic Remote"
@@ -9833,6 +9821,10 @@
   "metrics.remote.signalGood": {
     "text": "Dobra",
     "from": "Good"
+  },
+  "metrics.remote.signal": {
+    "text": "Jačina signala",
+    "from": "Signal strength"
   },
   "metrics.remote.signalLabel": {
     "text": "Jačina signala:",

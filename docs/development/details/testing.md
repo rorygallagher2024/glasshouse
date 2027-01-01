@@ -205,6 +205,10 @@ unavailable service enumeration, mismatched or ambiguous paired remotes,
 disconnect cleanup, read throttling, and readings cached by Bluetooth address.
 `test-remote-battery-ui.js` runs the dashboard's Magic Remote card renderer
 against its markup on Node 16 and later, checking that the card is hidden when
+no reading is available, shows the percentage and the model's name when present,
+and renders 0% and standby/connected states. Every remote in the catalogue gets
+the same body as on the Remote tab, and an unknown one the plain drawing. System info lists the remote's details, and
+only those the TV gives.
 no reading is available, shows the percentage and last-read time when present,
 and renders 0% and standby/connected states.
 `test-refresh-rate-ui.js` checks the refresh rate's drawing on Node 16 and
