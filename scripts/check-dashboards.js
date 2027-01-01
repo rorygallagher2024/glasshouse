@@ -1382,6 +1382,7 @@ async function visitSettingsBarControls(browser, base, problems) {
       showSettingsPanelTab = () => {};
       renderSettingsBar = () => {};
       settingsBarInfo = { writable: true };
+      settingsBarUsed = true;
       showTab('settingspanel');
       return loadSettingsBarControls();
     });
@@ -1425,6 +1426,54 @@ async function visitSettingsBarControls(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+// The panel's controls and preview show only while a remote button opens the panel.
+async function visitSettingsBarUnused(browser, base, problems) {
+  const page = await browser.newPage();
+  const fail = m => problems.push('Glasshouse Settings in use: ' + m);
+  page.on('pageerror', e => fail(e.message));
+  const BAR = 'com.tvweb.settingsbar';
+  const lg = { key: 'settings', title: 'Settings', action: 'lg' };
+  let keys = [lg];
+  await page.route('**/api/settingsbar', r => r.fulfill({ json: { ok: true, settingsBar: { allowed: true }, offered: true, writable: true } }));
+  await page.route('**/api/settingsbar/controls', r => r.fulfill({ json: { ok: true, controls: [{ id: 'contrast', section: 'picture', title: 'Contrast', now: true }], shown: ['contrast'], own: true } }));
+  await page.route('**/api/apps', async route => {
+    try {
+      const apps = await (await route.fetch()).json();
+      apps.writable = true;
+      apps.remoteKeys = { ok: true, supported: true, keys, choices: [] };
+      await route.fulfill({ json: apps });
+    } catch (e) { /* closed */ }
+  });
+  await page.route('**/api/remotekeys', route => {
+    if (route.request().method() !== 'POST') return route.continue();
+    const set = route.request().postDataJSON();
+    keys = [set.action === 'lg' ? lg : { key: 'settings', title: 'Settings', action: 'open', id: set.id, opens: 'Glasshouse Settings' }];
+    return route.fulfill({ json: { ok: true } });
+  });
+  const expect = async (when, want) => {
+    await page.waitForFunction(w => q('settings-bar-controls').hidden !== w && q('sb-preview').hidden !== w, want, { timeout: 5000 })
+      .catch(() => fail(when + ': the controls are ' + (want ? 'missing' : 'still there')));
+  };
+  try {
+    const opened = async () => {
+      await page.goto('about:blank');
+      const asked = page.waitForResponse('**/api/settingsbar/controls');
+      await page.goto(base + '/?tab=settingspanel');
+      await asked;
+      await page.locator('#settings-bar-lg.on, #settings-bar-lg[aria-pressed=true]').waitFor();
+    };
+    await opened();
+    await expect('LG\u2019s Settings chosen', false);
+    await page.locator('#settings-bar-ours').click();
+    await expect('Glasshouse Settings chosen', true);
+    await page.locator('#settings-bar-lg:enabled').click();
+    await expect('back to LG\u2019s', false);
+    keys = [lg, { key: 'red', title: 'Red', action: 'lg', hold: { id: BAR } }];
+    await opened();
+    await expect('held on another button', true);
+  } catch (e) { fail(e.message); } finally { await page.close(); }
+}
+
 // A list put in order by its grips: by mouse, by finger, and Escape or letting go well outside putting it back.
 async function visitDragOrder(browser, base, problems) {
   const fail = m => problems.push('Dragging a list into order: ' + m);
@@ -1446,6 +1495,7 @@ async function visitDragOrder(browser, base, problems) {
         showSettingsPanelTab = () => {};
         renderSettingsBar = () => {};
         settingsBarInfo = { writable: true };
+      settingsBarUsed = true;
         showTab('settingspanel');
         return loadSettingsBarControls();
       });
@@ -10289,6 +10339,80 @@ async function visitHaUseSwitch(browser, base, problems) {
   }
 }
 
+// The MQTT half says what is saved and running. Moving its switch changes nothing until the save.
+async function visitMqttSavedState(browser, base, problems) {
+  const page = await browser.newPage();
+  const fail = message => problems.push('MQTT connection: ' + message);
+  page.on('pageerror', error => fail(error.message));
+  const mqtt = { enabled: false, host: '192.0.2.5' };
+  const ha = { enabled: false, url: 'http://192.0.2.5:8123', tokenSet: true, tlsRejectUnauthorized: true, configured: true, status: null };
+  let status = { state: 'disabled' };
+  const read = () => page.evaluate(() => {
+    const net = q('mqtt-net').classList;
+    return { net: ['off', 'error', 'on'].filter(c => net.contains(c)).join(), tv: q('mqtt-dot-tv').classList.contains('good'),
+      note: q('cfg-enabled-note').textContent, done: !q('mqtt-done').hidden, camera: !q('mqtt-try-cam-note').hidden, tls: !q('mqtt-node-broker-tls').hidden };
+  });
+  const expect = async (when, want) => {
+    const got = await read();
+    for (const k of Object.keys(want)) {
+      if (want[k] instanceof RegExp ? !want[k].test(got[k]) : got[k] !== want[k]) fail(when + ': ' + k + ' is ' + JSON.stringify(got[k]));
+    }
+  };
+  try {
+    await page.route('**/api/settings', async route => {
+      if (route.request().method() !== 'GET') return fail('moving the switch saved by itself');
+      try {
+        const s = await (await route.fetch()).json();
+        s.writable = true;
+        Object.assign(s.mqtt, mqtt);
+        s.homeAssistant = ha;
+        s.status = status;
+        await route.fulfill({ json: s });
+      } catch (e) { /* closed */ }
+    });
+    await page.route('**/api/ha/test', route => route.fulfill({ json: { ok: true, message: 'OK' } }));
+    await page.route('**/api/ha/save', route => {
+      ha.enabled = route.request().postDataJSON().enabled;
+      return route.fulfill({ json: Object.assign({ ok: true }, ha) });
+    });
+    const open = async () => {
+      await page.goto('about:blank');
+      await page.goto(base + '/?tab=mqtt');
+      await page.locator('#cfg-save-btn:enabled').waitFor();
+    };
+    await open();
+    await expect('saved off', { net: 'off', tv: false, note: /does not see/, done: false });
+    await page.locator('#cfg-enabled').click();
+    await expect('switched on, not saved', { net: 'off', tv: false, note: /switch it on, save/, done: false });
+    await page.locator('#cfg-enabled').click();
+    await expect('switched back', { net: 'off', note: /does not see/ });
+
+    mqtt.enabled = true;
+    status = { state: 'error', broker: '192.0.2.5:1883', tls: false, detail: 'refused' };
+    await open();
+    await expect('broker unreachable', { net: 'error', note: /once the broker/, done: false });
+
+    status = { state: 'connected', broker: '192.0.2.5:1883', tls: false };
+    await open();
+    await expect('connected', { net: 'on', tv: true, note: /sees the TV and can/, done: true, camera: true });
+    await page.evaluate(() => cfgToggle('cfg-tls'));
+    await expect('TLS changed, not saved', { net: 'on', tls: false });
+    await page.locator('#cfg-enabled').click();
+    await expect('switched off, not saved', { net: 'on', tv: true, note: /switch it off, save/, done: true });
+    // The camera's picture needs the other connection on, not only set up.
+    await page.locator('#cfg-ha-enabled').click();
+    await page.locator('#cfg-ha-enabled.good:enabled').waitFor();
+    await expect('Home Assistant on', { camera: false });
+    await page.locator('#cfg-ha-enabled').click();
+    await page.locator('#cfg-ha-enabled:not(.good):enabled').waitFor();
+    await expect('Home Assistant off', { camera: true });
+  } catch (e) {
+    fail(e.message);
+  } finally {
+    await page.close();
+  }
+}
+
 async function visitInputsAndRemote(browser, base, problems) {
   const page = await browser.newPage();
   const fail = message => problems.push('Inputs and Remote: ' + message);
@@ -12157,7 +12281,7 @@ function groups(web, tv) {
     return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
   }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitUsbEject, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitMqttSavedState, visitSettingsBarUnused, visitInputsAndRemote, visitUsbEject, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
     { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitInputBarEject, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarBluetoothNone, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeBarOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },

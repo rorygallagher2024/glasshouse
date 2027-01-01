@@ -8,6 +8,8 @@ On the **Settings panel** tab, choose what the remote's **Settings** button open
 
 ## Choose the controls
 
+These appear while a remote button opens Glasshouse Settings, including on a long press.
+
 ![The Settings panel tab: what the Settings key opens, and the controls in the panel each with a grip to drag it by and buttons to move and remove it](../screenshots/settings-panel.png)
 
 **Preview** shows the panel over a sample picture. Hover over a control or focus one of its buttons to highlight the matching row. Drag a control to move it. Changes to the order appear in the preview as you edit.

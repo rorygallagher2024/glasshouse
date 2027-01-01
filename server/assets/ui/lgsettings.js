@@ -203,6 +203,7 @@ var advLgsDevices = false;   // read by tick(), which can run before this line o
 var advLgsTimers = false;    // as advLgsDevices, for the Timers section
 const SETTINGS_BAR = 'com.tvweb.settingsbar';
 let settingsBarInfo = null;
+let settingsBarUsed = false;   // whether a remote button opens it: its controls show only then
 
 function renderSettingsBarPreview(kind) {
   if (kind === 'setlg') {
@@ -250,6 +251,10 @@ function renderSettingsBar() {
   note.hidden = lg || ours;
   note.textContent = lg || ours ? ''
     : t('inputs.bar.isOther', 'Set to something else on the Remote tab: {opens}.', { opens: key.opens || t('apps.remoteKeys.doesNothing', 'Does nothing') });
+  const used = remoteOpens(rk, SETTINGS_BAR);
+  if (used === settingsBarUsed) return;
+  settingsBarUsed = used;
+  renderSettingsBarControls();
 }
 
 // Whether the TV can have it, asked once as the page loads, without the rest.
@@ -358,7 +363,7 @@ function settingsPreviewTarget(event) {
 function renderSettingsBarControls() {
   const box = q('settings-bar-controls');
   if (!box) return;
-  const c = settingsBarChoice;
+  const c = settingsBarUsed ? settingsBarChoice : null;
   box.hidden = !c;
   renderSettingsPreview(c);
   if (!c) return;

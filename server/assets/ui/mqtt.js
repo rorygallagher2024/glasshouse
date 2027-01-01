@@ -42,9 +42,20 @@ function cfgSyncEnabled() {
   // The 'on' class is the switch's state, kept through the pill's restyling.
   btn.className = 'pill pill-toggle ' + (on ? 'good on' : 'idle');
   btn.textContent = on ? t('common.on', 'On') : t('common.off', 'Off');
-  q('cfg-enabled-note').textContent = on
-    ? t('mqtt.use.on', 'Home Assistant sees the TV and can send it commands.')
-    : t('mqtt.use.off', 'Home Assistant does not see the TV. Nothing else is affected.');
+  renderMqttUseNote();
+}
+
+// What the TV is doing now, and that a switch moved since is not saved.
+function renderMqttUseNote() {
+  const on = q('cfg-enabled').classList.contains('on');
+  let text;
+  if (on !== cfgMqttSaved.enabled && !mqttConnecting) {
+    text = on ? t('mqtt.use.onUnsaved', 'Not saved yet. To switch it on, save at the bottom of this tab.')
+      : t('mqtt.use.offUnsaved', 'Not saved yet. To switch it off, save at the bottom of this tab.');
+  } else if (!on) text = t('mqtt.use.off', 'Home Assistant does not see the TV. Nothing else is affected.');
+  else if (cfgLastStatus && cfgLastStatus.state === 'connected') text = t('mqtt.use.on', 'Home Assistant sees the TV and can send it commands.');
+  else text = t('mqtt.use.waiting', 'Home Assistant sees the TV once the broker is connected.');
+  q('cfg-enabled-note').textContent = text;
 }
 
 // Certificate verification is meaningless without TLS, so it follows it.
@@ -153,7 +164,7 @@ function renderMqttBrokerNode(st, isEnabled) {
   }
   const tlsTag = q('mqtt-node-broker-tls');
   if (tlsTag) {
-    const isTls = !!(st.tls || cfgTls);
+    const isTls = !!(st.broker ? st.tls : cfgTls);
     tlsTag.hidden = !isTls;
   }
   const dotEl = q('mqtt-dot-broker');
@@ -168,7 +179,8 @@ function renderMqttTopology(st) {
   if (st) cfgLastStatus = st;
   st = cfgLastStatus || { state: 'disabled' };
 
-  const isEnabled = q('cfg-enabled') ? q('cfg-enabled').classList.contains('on') : (st.state !== 'disabled');
+  // What is saved, not the switch: moving that changes nothing until the save.
+  const isEnabled = cfgMqttSaved.enabled && !!cfgMqttSaved.host;
   const isErr = isEnabled && st.state === 'error';
   const netEl = q('mqtt-net');
   if (netEl) {
@@ -189,6 +201,7 @@ function renderMqttTopology(st) {
 
   renderMqttBrokerNode(st, isEnabled);
   renderMqttGoal(st, isEnabled);
+  renderMqttUseNote();
 }
 
 /*
@@ -225,26 +238,29 @@ function setGoal(prefix, dot, text, configured) {
 // Saved settings, as loadSettings last read them: the switch on the page means nothing until saved.
 let cfgMqttSaved = { enabled: false, host: '' };
 
-function renderMqttGoal(st, isEnabled) {
-  const saved = cfgMqttSaved.enabled && !!cfgMqttSaved.host;
+// The doorbell camera's picture comes through the other connection, so that has to be on too.
+function renderMqttCameraNote() {
+  const note = q('mqtt-try-cam-note');
+  if (!note) return;
+  const ready = cfgHaEnabled && !!cfgHaUrl && cfgHaTokenSet;
+  note.hidden = ready;
+  note.textContent = ready ? '' : t('mqtt.try.camera.needsHa', 'Needs Connect to Home Assistant above, which the picture comes through.');
+}
+
+function renderMqttGoal(st, saved) {
   const state = st && st.state;
   if (!saved) setGoal('mqtt', 'idle', cfgMqttSaved.host ? t('ha.goal.off', 'Turned off') : t('ha.goal.notSet', 'Not set up'), !!cfgMqttSaved.host);
   else if (state === 'connected') setGoal('mqtt', 'good', t('mqtt.state.connected', 'Connected'), true);
   else if (state === 'error') setGoal('mqtt', 'bad', t('ha.goal.brokerError', 'Cannot reach the broker'), true);
   else setGoal('mqtt', 'warn', t('mqtt.state.connecting', 'Connecting'), true);
 
-  const works = saved && isEnabled && state === 'connected' && !haEditing.mqtt;
+  const works = saved && state === 'connected' && !haEditing.mqtt;
   const done = q('mqtt-done'), form = q('mqtt-form');
   if (done) done.hidden = !works;
   if (form) form.hidden = works;
   const tryEl = q('mqtt-try');
   if (tryEl) tryEl.hidden = !works;
-  const camNote = q('mqtt-try-cam-note');
-  if (camNote) {
-    const haSet = !!(cfgHaUrl && cfgHaTokenSet);
-    camNote.hidden = haSet;
-    camNote.textContent = haSet ? '' : t('mqtt.try.camera.needsHa', 'Needs Connect to Home Assistant above, which the picture comes through.');
-  }
+  renderMqttCameraNote();
   const msgEl = q('mqtt-done-msg');
   if (msgEl && works) {
     msgEl.textContent = t('mqtt.done.connected', 'Connected to the broker at {broker}. Home Assistant finds the TV as {name}.', {
@@ -299,8 +315,8 @@ function mqttConnect() {
     return;
   }
   q('cfg-enabled').classList.add('on');
-  cfgSyncEnabled();
   mqttConnecting = true;
+  cfgSyncEnabled();
   saveSettings().finally(function () { mqttConnecting = false; });
 }
 
@@ -973,6 +989,7 @@ function updateHaReadPulse(st, statusObj) {
 }
 
 function renderHaStatus(statusObj) {
+  renderMqttCameraNote();
   if (statusObj) haLastStatus = statusObj;
   else statusObj = haLastStatus;
   const st = !cfgHaEnabled ? 'disabled'

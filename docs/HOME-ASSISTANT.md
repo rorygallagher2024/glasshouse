@@ -86,6 +86,8 @@ This uses MQTT, a small messaging service that Home Assistant can run for you.
 
 The TV appears in Home Assistant a few seconds later, under **Settings → Devices & services → MQTT**. **Try it** sends a test message to the TV.
 
+To stop or start sharing the TV later, use **Connect to the broker**, then **Save & restart** at the bottom of the tab.
+
 ??? failure "It doesn't connect"
 
     | What you see | What to do |
