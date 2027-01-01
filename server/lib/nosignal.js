@@ -374,8 +374,10 @@ function iconBlock(indent, dynamic) {
 var INPUT_IN_FRONT = /^com\.webos\.app\.(hdmi|externalinput|livetv|inputcommon|livemenuplayer|livezoom|acrhdmi|adhdmi)/;
 var RETRY_MS = 60000;
 // A player changing its video mode leaves the input empty for a second or two,
-// so one found empty is looked at again before it is restarted (#3162).
+// and one starting from off for about 25 s, so the input has to be empty at each
+// look for a minute before it is restarted (#3162).
 var EMPTY_AGAIN_MS = 10000;
+var EMPTY_LOOKS = 7;
 // After the restart on webOS 9, SAM learns the input closed about 1 s later and
 // opens Home; an input launched before then is closed with it (a C2). So the
 // input is opened again once Home is in front, or after REOPEN_WAIT_MS where
@@ -1128,8 +1130,8 @@ function restartWhenFree() {
     retryTimer = setTimeout(check, retryMs);
     if (retryTimer.unref) retryTimer.unref();
   };
-  // The input in front at the last look, where that found nothing coming in.
-  var emptyInput = '';
+  // The input in front at the last look, where that found nothing coming in, and how many looks running.
+  var emptyInput = '', emptyLooks = 0;
   // reopen: the input in front. On webOS 9 (a C2) the input closes with the
   // input app and Home opens about 1 s later; an input launched before that is
   // closed too, so it is launched once Home is in front. On webOS 4 (a B8) it
@@ -1181,8 +1183,9 @@ function restartWhenFree() {
   };
   var check = function () {
     retryTimer = null;
-    var wasEmpty = emptyInput;
+    var wasEmpty = emptyInput, looks = emptyLooks + 1;
     emptyInput = '';
+    emptyLooks = 0;
     if (!restartPending) return;
     ask('com.webos.applicationManager/getForegroundAppInfo', {}, function (r) {
       var appId = r && typeof r.appId === 'string' ? r.appId : '';
@@ -1210,9 +1213,11 @@ function restartWhenFree() {
           if (!restartPending) return;
           if (!inputs || !Array.isArray(inputs.devices)) return wait('the input manager has not said which inputs have a picture');
           if (!nothingComingIn(inputs, appId)) return wait(appId + ', in front, has a picture');
-          if (wasEmpty !== appId) {
+          if (wasEmpty !== appId) looks = 1;
+          if (looks < EMPTY_LOOKS) {
             if (retryTimer) return;
             emptyInput = appId;
+            emptyLooks = looks;
             retryTimer = setTimeout(check, emptyAgainMs);
             if (retryTimer.unref) retryTimer.unref();
             return;
