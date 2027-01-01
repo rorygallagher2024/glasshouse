@@ -370,14 +370,18 @@ function renderKeyboardRoute(method) {
 }
 
 // Backspace in a box that is already empty has nothing of the box's to delete.
-// Left alone, nothing is sent, and the page's own Backspace shortcut (the TV's
-// Back key) stays out of it: YouTube leaves its search on a Back. Deleting the
-// last character is unaffected: the box is not empty yet when the key goes down.
-// The TV's own field cannot be read, so this is judged by the box alone.
+// Stop the event so the page's own Backspace shortcut (the TV's Back key)
+// stays out of it (YouTube leaves its search on a Back), and forward a single
+// character deletion through sendText instead so text already on the TV can
+// still be erased after Enter cleared the box.
 function kbIgnoreBackspaceInEmptyBox(event) {
   if (event.key !== 'Backspace' || event.isComposing || event.target.value !== '') return;
   event.preventDefault();
   event.stopPropagation();
+  kbSend('sendText', { text: '', replace: 1, full: '' }).then(function (r) {
+    if (r && r.ok) renderKeyboardRoute(r.method);
+    else if (r && r.method === 'none') renderKeyboardRoute('none');
+  });
 }
 
 // Sends what changed in the box. full, the whole box, asks the server to pick
