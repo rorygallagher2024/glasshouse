@@ -1383,7 +1383,7 @@ step(function (next) {
           fs.unlinkSync(path.join(filtersDir, 'channel.js'));
           // A B8 (webOS 4.4): no filter names them, but the WebOS module defines them.
           var plugin = path.join(stateDir, 'libwebosglobalplugin.so');
-          fs.writeFileSync(plugin, 'x\u0000Key_webOS_ChannelUp\u0000Key_webOS_ChannelDown\u0000Key_webOS_ChannelDash\u0000');
+          fs.writeFileSync(plugin, 'x\u0000Key_webOS_ChannelUp\u0000Key_webOS_ChannelDown\u0000Key_webOS_LiveTVMenu\u0000');
           rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });
           rk.getRemoteKeys(guard(function (fromPlugin) {
             assert.deepEqual(channelKeys(fromPlugin), ['channelup', 'channeldown'], 'offered from the WebOS module where no filter names them');
@@ -2813,13 +2813,13 @@ step(function (next) {
 // them; one that is set is taken and opens what it is set to.
 step(function (next) {
   var plugin = path.join(stateDir, 'libwebosglobalplugin.so');
-  var KEYS_SRC = ['Teletext', 'TextOption', 'LiveZoom', 'AudioDescription', 'ScreenRemote', 'ProgramList', 'ChannelBack'];
+  var KEYS_SRC = ['Teletext', 'TextOption', 'LiveZoom', 'AudioDescription', 'ScreenRemote', 'ProgramList', 'ChannelDash', 'ChannelBack'];
   fs.writeFileSync(plugin, 'x\u0000' + KEYS_SRC.map(function (n) { return 'Key_webOS_' + n; }).join('\u0000') + '\u0000');
   var numbers = path.join(filtersDir, 'numbers.js');
   rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });
   rk.getRemoteKeys(guard(function (r) {
     var keys = r.keys.map(function (k) { return k.key; });
-    ['teletext', 'textoption', 'livezoom', 'ad', 'screenremote', 'programlist', 'previouschannel'].forEach(function (k) { assert.ok(keys.indexOf(k) !== -1, k + ' offered from the module'); });
+    ['teletext', 'textoption', 'livezoom', 'ad', 'screenremote', 'programlist', 'dash', 'previouschannel'].forEach(function (k) { assert.ok(keys.indexOf(k) !== -1, k + ' offered from the module'); });
     assert.ok(keys.indexOf('num1') === -1, 'no number keys where LG\'s filters do not handle them');
     fs.writeFileSync(numbers, 'if (key >= Qt.Key_1 && key <= Qt.Key_9 || key === Qt.Key_0) {}');
     rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });

@@ -45,6 +45,7 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | STB Power | MR18 on webOS 4 without a set-top box | – | – | MR18 |
 | AD | yes (incl. webOS 4) | yes | – | – |
 | List / Guide | yes (incl. webOS 4) | yes | – | MR18 |
+| Minus / List | yes (incl. webOS 4) | yes | – | – |
 | 1 | yes | yes | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | 2 | yes | yes | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
 | 3 | yes | yes | – | MR24N, MR23, MR22N, MR21N, MR20, MR19, MR18 |
@@ -137,6 +138,7 @@ LG's codes and Qt keys below are as read on an OLED48C56LB (webOS 10.3.0). "–"
 | `stb` | – | – | – | `KEY_STB_POWER` | – |
 | `ad` | `IR_KEY_AD` | 837 (829) | `Key_webOS_AudioDescription` | – | native key filter (`lib/nativekeyfilter`, code 829) |
 | `programlist` | `IR_KEY_PRLIST` | 795 (787) | `Key_webOS_ProgramList` | – | native key filter (`lib/nativekeyfilter`, code 787) |
+| `dash` | `IR_KEY_DASH` | 779 (771) | `Key_webOS_ChannelDash` | – | native key filter (`lib/nativekeyfilter`, code 771) |
 | `num1` | – | – | `Key_1` | – | native key filter (`lib/nativekeyfilter`, code 2) |
 | `num2` | – | – | `Key_2` | – | native key filter (`lib/nativekeyfilter`, code 3) |
 | `num3` | – | – | `Key_3` | – | native key filter (`lib/nativekeyfilter`, code 4) |
