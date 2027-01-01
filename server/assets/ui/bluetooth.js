@@ -4,7 +4,7 @@
 // Read on opening either view and on Refresh; re-read only while a scan or request is followed.
 let audioBt = null;
 let audioBtRevision = 0;
-let audioBtBusy = null;   // { address, action } while a connect or disconnect runs
+let audioBtBusy = null;   // { address, action, name } while a connect or disconnect runs
 let audioBtLoading = false;
 let audioBtSelected = null;   // the address chosen in Control > Sound
 // After a request the TV has taken but not finished: { address, action, name, since }.
@@ -12,6 +12,7 @@ let audioBtSelected = null;   // the address chosen in Control > Sound
 let audioBtFollow = null;
 let audioBtFollowTimer = null;
 let audioBtScanned = false;
+let audioBtEnd = null;   // { address, name, action, ok } how the last pairing or connection ended, until the card is closed
 const AUDIO_BT_RECHECK_MS = 2000;
 const AUDIO_BT_FOLLOW_MS = 40000;
 
@@ -23,8 +24,9 @@ function audioBtError(message) {
   }
 }
 
-function audioBtNote(text) {
-  q('audio-bt-note').textContent = text;
+// The card says it on the Audio tab when a device is being paired or connected.
+function audioBtNote(text, card) {
+  q('audio-bt-note').textContent = card ? '' : text;
   q('sound-bt-note').textContent = text;
   q('sound-bt-note').hidden = !text;
 }
@@ -58,6 +60,7 @@ async function loadAudioBluetooth(quiet) {
     audioBtLoading = true;
     audioBtWorking(true);
     if (!audioBtFollow) audioBtNote('');
+    audioBtEnd = null;   // opened again or Refresh pressed
     if (audioBt) renderAudioBluetooth();
   }
   try {
@@ -106,8 +109,7 @@ function audioBtCheckFollow() {
   if (f.action === 'remove' ? !d : d && d.state === wanted) {
     audioBtFollow = null;
     audioBtNote('');
-    // A device just paired leaves the scan's list, which would then read as finding nothing.
-    if (f.action === 'pair') audioBtScanned = false;
+    audioBtEnded(f, true);
     loadAudio(true);
     return;
   }
@@ -115,6 +117,7 @@ function audioBtCheckFollow() {
   if (!gaveUp && waited < AUDIO_BT_FOLLOW_MS) return;
   audioBtFollow = null;
   audioBtNote('');
+  audioBtEnded(f, false);
   audioBtError(f.action === 'pair'
     ? t('audio.bt.pairFailed', 'Couldn’t pair with {name}. Check it is still in pairing mode and nearby, then find devices again.', { name: f.name })
     : f.action === 'connect'
@@ -124,10 +127,19 @@ function audioBtCheckFollow() {
         : t('audio.bt.disconnectSlow', '{name} has not disconnected yet. Refresh to check again.', { name: f.name }));
 }
 
+// A device just paired leaves the scan's list, which would then read as finding nothing.
+function audioBtEnded(f, ok) {
+  if (f.action !== 'pair' && f.action !== 'connect') return;
+  audioBtEnd = { address: f.address, name: f.name, action: f.action, ok };
+  if (ok) audioBtScanned = false;
+}
+
 async function audioBtScan() {
   if (audioBtBusy || audioBtFollow || (audioBt && audioBt.scan && audioBt.scan.running)) return;
   audioBtError('');
   audioBtScanned = true;
+  audioBtEnd = null;
+  audioBtSeen.clear();
   if (audioBt) audioBt.scan = { running: true, found: [], error: '' };
   renderAudioBluetooth();
   try {
@@ -147,29 +159,89 @@ async function audioBtScan() {
   audioBtRecheck();
 }
 
-function renderAudioBluetoothScan(idle) {
+// What the card shows: a request on its way, how the last one ended, or the search.
+function audioBtCard() {
   const scan = audioBt.scan || { running: false, found: [], error: '' };
+  const f = audioBtBusy || audioBtFollow;
+  if (f && (f.action === 'pair' || f.action === 'connect')) {
+    return { state: 'link', title: f.action === 'pair' ? t('audio.bt.pairWait', 'Pairing with {name}…', { name: f.name })
+      : t('audio.bt.connectWait', 'Connecting to {name}…', { name: f.name }),
+      hint: t('audio.bt.linkHint', 'Keep it switched on and close to the TV.') };
+  }
+  const how = t('audio.bt.searchHint', 'On most devices, hold the Bluetooth or power button until a light flashes.');
+  const found = t('audio.bt.foundHint', 'Pair one to add it and switch the sound to it.');
+  if (scan.running) {
+    return { state: 'search', list: true, title: t('audio.bt.searching', 'Looking for speakers and headphones in pairing mode…'),
+      hint: scan.found.length ? found : how };
+  }
+  const end = audioBtEnd && audioBt.devices.find(d => d.address === audioBtEnd.address);
+  if (audioBtEnd && audioBtEnd.ok && !(end && end.state === 'connected')) audioBtEnd = null;   // it has gone since
+  if (audioBtEnd && audioBtEnd.ok) {
+    return { state: 'done', title: t('audio.bt.done', '{name} is connected', { name: audioBtEnd.name }),
+      hint: t('audio.bt.doneHint', 'The TV’s sound now plays through it.') };
+  }
+  if (audioBtEnd) {
+    const pair = audioBtEnd.action === 'pair';
+    return { state: 'failed', list: pair, again: pair, title: t('audio.bt.disconnected', 'Not connected'), hint: '' };
+  }
+  if (!audioBtScanned) return null;
+  if (scan.error) return { state: 'failed', again: true, title: t('audio.bt.scanFailed', 'The TV could not search for devices: {error}', { error: scan.error }), hint: '' };
+  if (scan.found.length) return { state: 'found', list: true, again: true, title: t('audio.bt.foundTitle', 'Found nearby'), hint: found };
+  return { state: 'none', again: true, title: t('audio.bt.noneTitle', 'No new devices found'),
+    hint: t('audio.bt.noneHint', 'Put the speaker or headphones in pairing mode, then find devices again.') + ' ' + how };
+}
+
+function audioBtCloseCard() {
+  audioBtScanned = false;
+  audioBtEnd = null;
+  audioBtError('');
+  renderAudioBluetooth();
+  q('audio-bt-scan-btn').focus({ preventScroll: true });
+}
+
+// Written only when it changes, so a re-read while something is followed is not announced again.
+function audioBtSay(id, text) {
+  if (q(id).textContent !== text) q(id).textContent = text;
+}
+
+const audioBtSeen = new Set();
+function renderAudioBluetoothCard(idle) {
+  const found = (audioBt.scan && audioBt.scan.found) || [];
+  const scanning = !!(audioBt.scan && audioBt.scan.running);
+  if (scanning) audioBtScanned = true;   // one started before this page was opened shows its result too
   const btn = q('audio-bt-scan-btn');
-  btn.textContent = scan.running ? t('audio.bt.finding', 'Searching…') : t('audio.bt.find', 'Find devices');
-  btn.disabled = !idle || scan.running;
-  btn.hidden = audioBt.writable !== true;
-  q('audio-bt-scan').hidden = !audioBtScanned && !scan.running && !scan.found.length;
-  q('audio-bt-scan').classList.toggle('none', !scan.found.length);
-  q('audio-bt-scan-note').textContent = scan.running
-    ? t('audio.bt.searching', 'Looking for speakers and headphones in pairing mode…')
-    : scan.error ? t('audio.bt.scanFailed', 'The TV could not search for devices: {error}', { error: scan.error })
-    : scan.found.length ? t('audio.bt.foundNote', 'Found nearby. Pair one to add it and switch the sound to it.')
-    : t('audio.bt.noneFound', 'No new devices found. Put the speaker or headphones in pairing mode, then find devices again.');
-  q('audio-bt-found').innerHTML = scan.found.map(d => {
+  btn.textContent = scanning ? t('audio.bt.finding', 'Searching…') : t('audio.bt.find', 'Find devices');
+  btn.disabled = !idle || scanning;
+  const card = audioBtCard(), el = q('audio-bt-card');
+  // The card has its own where searching again is the next step.
+  btn.hidden = audioBt.writable !== true || !!(card && card.again);
+  const opened = el.hidden && !!card;
+  el.hidden = !card;
+  if (!card) return;
+  // The tab's own TV and headphones, joined by the Bluetooth sign.
+  if (!q('audio-bt-art').firstChild) {
+    q('audio-bt-art').innerHTML = audioWireframe('tv') + '<i></i><span><svg viewBox="157 22 23 31"><path d="M161 31l15 14-9 8V22l9 8-15 14"/></svg></span><i></i>' +
+      audioWireframe('wireless');
+  }
+  el.dataset.state = card.state;
+  audioBtSay('audio-bt-title', card.title);
+  audioBtSay('audio-bt-hint', card.hint);
+  const working = card.state === 'search' || card.state === 'link';
+  q('audio-bt-again').hidden = !card.again || audioBt.writable !== true;
+  q('audio-bt-again').disabled = !idle;
+  q('audio-bt-close').hidden = working;
+  q('audio-bt-found').innerHTML = (card.list ? found : []).map(d => {
     const name = d.name || t('audio.bt.unnamed', 'Unnamed device');
-    const doing = audioBtBusy && audioBtBusy.address === d.address;
-    const label = doing ? t('audio.bt.pairing', 'Pairing…') : t('audio.bt.pair', 'Pair');
-    return '<div class="prot-row"><div class="prot-main"><div class="prot-title">' + esc(name) + '</div>' +
+    const label = t('audio.bt.pair', 'Pair');
+    const fresh = !audioBtSeen.has(d.address);
+    audioBtSeen.add(d.address);
+    return `<div class="prot-row${fresh ? ' bt-new' : ''}"><div class="prot-main"><div class="prot-title">` + esc(name) + '</div>' +
       '<div class="prot-desc">' + esc(t('audio.bt.notPaired', 'Not paired')) + '</div></div>' +
-      `<div class="prot-status"><button type="button" class="pill ${doing ? 'busy' : 'good'}" data-bt-address="${esc(d.address)}" data-bt-action="pair"` +
+      `<div class="prot-status"><button type="button" class="pill idle" data-bt-address="${esc(d.address)}" data-bt-action="pair"` +
       ` data-bt-name="${esc(name)}" aria-label="${esc(t('audio.bt.actionFor', '{action}: {name}', { action: label, name }))}"` +
       `${idle ? '' : ' disabled'}>${esc(label)}</button></div></div>`;
   }).join('');
+  if (opened) el.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
 function audioBtStateLabel(state) {
@@ -196,7 +268,7 @@ function renderAudioBluetooth() {
       : doing === 'disconnect' ? t('audio.bt.disconnecting', 'Disconnecting…')
       : action === 'connect' ? t('audio.bt.connect', 'Connect') : t('audio.bt.disconnect', 'Disconnect');
     const button = action
-      ? `<button type="button" class="pill ${doing === action ? 'busy' : action === 'connect' ? 'good' : 'idle'}" data-bt-address="${esc(d.address)}" data-bt-action="${action}"` +
+      ? `<button type="button" class="pill ${doing === action ? 'busy' : 'idle'}" data-bt-address="${esc(d.address)}" data-bt-action="${action}"` +
         ` aria-label="${esc(t('audio.bt.actionFor', '{action}: {name}', { action: label, name }))}"` +
         `${idle ? '' : ' disabled'}>${esc(label)}</button>`
       : '';
@@ -205,7 +277,7 @@ function renderAudioBluetooth() {
       ` data-bt-name="${esc(name)}" aria-label="${esc(t('audio.bt.actionFor', '{action}: {name}', { action: removeLabel, name }))}"` +
       `${idle ? '' : ' disabled'}>${esc(removeLabel)}</button>`;
     return '<div class="prot-row"><div class="prot-main"><div class="prot-title">' + esc(name) + '</div>' +
-      '<div class="prot-desc">' + esc(audioBtStateLabel(d.state)) + '</div></div>' +
+      `<div class="prot-desc${d.state === 'connected' ? ' bt-on' : ''}">` + esc(audioBtStateLabel(d.state)) + '</div></div>' +
       '<div class="prot-status">' + button + remove + '</div></div>';
   }).join('') || (audioBt.available === false || q('audio-bt-error').hidden === false ? '' :
     '<div class="prot-row"><div class="prot-main"><div class="prot-desc">' +
@@ -214,7 +286,7 @@ function renderAudioBluetooth() {
     const next = q('audio-bt-list').querySelector('[data-bt-address="' + focusedAddress + '"]');
     if (next && !next.disabled) next.focus({ preventScroll: true });
   }
-  renderAudioBluetoothScan(idle);
+  renderAudioBluetoothCard(idle);
   renderSoundBluetooth(idle);
 }
 
@@ -262,17 +334,19 @@ async function audioBluetoothAct(address, action, foundName) {
     'Connecting another device may disconnect {name} and change the sound output. Continue?',
     { name: other.name || t('audio.bt.unnamed', 'Unnamed device') }))) return;
   const fromControl = !!(document.activeElement && document.activeElement.closest('#sound-bt-set'));
-  audioBtBusy = { address, action };
+  const known = audioBt.devices.find(x => x.address === address);
+  const name = (known && known.name) || foundName || t('audio.bt.unnamed', 'Unnamed device');
+  audioBtBusy = { address, action, name };
+  audioBtEnd = null;
   audioBtLoading = false;
   ++audioBtRevision;  // Ignore any list read that started before this action.
   audioBtWorking(true);
   audioBtError('');
-  audioBtNote(t('audio.bt.waiting', 'Waiting for the TV…'));
+  const onCard = action === 'pair' || action === 'connect';
+  audioBtNote(t('audio.bt.waiting', 'Waiting for the TV…'), onCard);
   renderAudioBluetooth();
   let error = null;
   let note = '';
-  const known = audioBt.devices.find(x => x.address === address);
-  const name = (known && known.name) || foundName || t('audio.bt.unnamed', 'Unnamed device');
   try {
     const res = await fetch(api('/api/audio/bluetooth'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -289,14 +363,15 @@ async function audioBluetoothAct(address, action, foundName) {
         : t('audio.bt.disconnectWait', 'Disconnecting {name}…', { name });
     }
     if (action === 'pair' && audioBt.scan) audioBt.scan.running = false;
-    if (action === 'pair' && r && r.ok && r.settled) audioBtScanned = false;
+    if (r && r.ok && r.settled) audioBtEnded(audioBtBusy, true);
   } catch (e) {
     error = e.message;
   }
+  if (error) audioBtEnded(audioBtBusy, false);
   audioBtBusy = null;
   audioBtWorking(false);
   if (error) audioBtError(error);
-  audioBtNote(note);
+  audioBtNote(note, onCard);
   renderAudioBluetooth();
   const next = fromControl ? q('sound-bt-action') : q('audio-bt-list').querySelector('[data-bt-address="' + address + '"]');
   if (next && !next.disabled && !next.hidden) next.focus({ preventScroll: true });

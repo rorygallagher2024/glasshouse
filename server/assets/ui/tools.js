@@ -236,7 +236,7 @@ async function loadLogs(silent = false) {
     if (!silent) {
       const list = q('tools-log-entries');
       if (list) {
-        list.innerHTML = `<div class="tools-term-empty text-err">${esc(e.message)}</div>`;
+        list.innerHTML = errorBox(e.message);
       }
     }
   } finally {

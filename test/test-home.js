@@ -6838,6 +6838,20 @@ step('black is always solid, and keeps the transparency chosen for the other col
   });
 });
 
+step('changing transparency updates LG notices when styled', function (done) {
+  var changes = 0;
+  start({ styleNotices: true }, { onSurfaceTone: function () { changes++; } });
+  home.setLayout({ inputBarTransparent: true }, function () {
+    assert.strictEqual(changes, 1);
+    assert.strictEqual(home.transparentBars(), true);
+    home.setLayout({ inputBarTransparent: false }, function () {
+      assert.strictEqual(changes, 2);
+      assert.strictEqual(home.transparentBars(), false);
+      done();
+    });
+  });
+});
+
 step('tile highlight accepts #rrggbb only, stays independent of colours presets, and resets to null', function (done) {
   start(null);
   home.status(function (st) {
@@ -7998,7 +8012,12 @@ step('USB drives with long deviceIds stay under 200 chars so reorder, hide, rena
         home.open({ kind: 'dev', id: usbA.id }, function (or) {
           assert.ok(or.ok);
           assert.deepEqual(tv.launches.pop(), { id: 'com.webos.app.mediadiscovery', params: { requestDevice: longA } });
-          home.ejectDrive(usbA.id, function (er) {
+          home.usbDrives(function (drives) {
+          assert.strictEqual(drives.length, 2, 'only the USB drives, for the dashboard');
+          var mine = drives.filter(function (d) { return d.name === 'My Flash Drive'; })[0];
+          assert.ok(mine, 'by the name chosen for it');
+          assert.ok(drives.every(function (d) { return /^[0-9a-f]{12}$/.test(d.id); }), 'none with LG\'s id, which can hold a serial number');
+          home.ejectDrive(mine.id, function (er) {
             assert.deepEqual(er, { ok: true });
             assert.deepEqual(tv.ejected, [longA], 'by the storage service\'s own id');
             tv.ejectRefused = true;
@@ -8014,6 +8033,7 @@ step('USB drives with long deviceIds stay under 200 chars so reorder, hide, rena
                 done();
               });
             });
+          });
           });
         });
       });
@@ -8440,7 +8460,7 @@ step('compositor restart reopens Home only when Home or nothing is in front, lea
           assert.notStrictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'closes Home before relaunching');
           assert.deepEqual(tv.launched, [LG_HOME], 'reopens Glasshouse Home when restart left no app');
 
-          // 3b. Cold boot on com.tvweb.homeinput (Start on Glasshouse Home) when guidepatch restarts the compositor: reopens Home instead of leaving the input app blank.
+          // 3b. Cold boot on com.tvweb.homeinput (Start on Glasshouse Home) when legacy key handler cleanup restarts the compositor: reopens Home instead of leaving the input app blank.
           tv.front = 'com.tvweb.homeinput';
           foreground('com.tvweb.homeinput');
           tv.launched = [];

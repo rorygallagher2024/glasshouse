@@ -148,7 +148,7 @@ request({action: 'connect', host: ''}).then(function () {
   assert.strictEqual(picker.options[1].text, 'Sala — Bose Soundbar 700 (192.168.1.77)');
   assert.strictEqual(picker.options[2].text, 'Sala (192.168.1.8)');
   assert.strictEqual(picker.options[3].text, '192.168.1.9');
-  context.boseChoose(picker.options[1].value);
+  context.soundbarChoose('bose', picker.options[1].value);
   assert.strictEqual(host.value, '192.168.1.77');
   return request({action: 'connect', host: host.value});
 }).then(function () {
@@ -255,5 +255,97 @@ request({action: 'connect', host: ''}).then(function () {
   assert(element('audio-bose-settings').hidden);
   vm.runInContext('boseData.current = {}; boseSettingsRender()', context);
   assert(element('audio-bose-settings').hidden);
+  // A Sonos: several found, then one that moved while its address is on the page.
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../server/assets/ui/sonos.js'), 'utf8'), context);
+  var list = element('audio-sonos-picker'), field = element('audio-sonos-host'), result;
+  list.options = [{}];
+  list.add = picker.add;
+  field.value = '';
+  context.document.activeElement = null;
+  context.fetch = function () { return {json: function () { return result; }}; };
+  result = {ok: false, reason: 'several', writable: true, host: '', id: '',
+    list: [{host: '192.168.1.5', name: 'Den', pname: 'Sonos Beam'}, {host: '192.168.1.7', name: '', pname: 'Sonos Arc'}]};
+  var searching = context.sonosRequest({action: 'connect', host: ''});
+  assert.strictEqual(element('audio-sonos-status').textContent, 'Searching…');
+  return searching.then(function () {
+    assert.strictEqual(element('audio-sonos-status').textContent, '');
+    assert.strictEqual(element('audio-sonos-choices').hidden, false);
+    assert.strictEqual(field['aria-invalid'], 'false');
+    assert.strictEqual(list.options[1].text, 'Den — Sonos Beam (192.168.1.5)');
+    context.soundbarChoose('sonos', list.options[1].value);
+    assert.strictEqual(field.value, '192.168.1.5');
+    result = {ok: true, writable: true, host: '192.168.1.5', id: 'one'};
+    return context.sonosRequest({action: 'connect', host: field.value});
+  }).then(function () {
+    assert.strictEqual(element('audio-sonos-choices').hidden, true);
+    result = {ok: true, writable: true, host: '192.168.1.9', id: 'one'};
+    return context.sonosRequest();
+  }).then(function () {
+    assert.strictEqual(field.value, '192.168.1.9');
+    field.value = '192.168.1.2';
+    return context.sonosRequest();
+  }).then(function () {
+    assert.strictEqual(field.value, '192.168.1.2', 'one being typed stays');
+    result = {ok: false, reason: 'notFound', writable: true, host: '', id: ''};
+    return context.sonosRequest({action: 'connect', host: ''});
+  }).then(function () {
+    assert.strictEqual(element('audio-sonos-host-error').hidden, false);
+    // With none connected it looks by itself, once, and fills in the only one there is.
+    var asked = [], one = {ok: true, writable: true, host: '', id: '', list: [{host: '192.168.1.5', name: 'Den', pname: 'Sonos Beam'}]};
+    context.fetch = function (url, opts) {
+      asked.push(opts.body ? JSON.parse(opts.body).action : 'read');
+      return {json: function () { return result; }};
+    };
+    context.setInterval = function () { return 1; };
+    context.clearInterval = function () {};
+    field.value = '';
+    result = one;
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '../server/assets/ui/sonos.js'), 'utf8')
+      .split('function sonosViewChanged')[1].replace(/^/, 'sonosViewChanged = function '), context);
+    vm.runInContext("soundSystemData = {make: 'sonos'}; soundSystemPreview = {make: 'sonos', updated: Date.now()}; sonosSearched = false; sonosViewChanged()", context);
+    return new Promise(function (resolve) { setImmediate(resolve); }).then(function () {
+      assert.deepEqual(asked, ['find']);
+      assert.strictEqual(field.value, '192.168.1.5');
+      assert.strictEqual(element('audio-sonos-choices').hidden, true, 'no list of one');
+      assert.strictEqual(element('audio-sonos-status').textContent, 'Den — Sonos Beam (192.168.1.5)');
+      context.sonosViewChanged();
+      assert.deepEqual(asked, ['find'], 'not again while it is open');
+      result = {ok: true, writable: true, host: '192.168.1.5', id: 'one', device: {room: 'Den', model: 'Sonos Beam', modes: {}}};
+      ['night', 'speech', 'loudness'].forEach(function (mode) {
+        element('audio-sonos-' + mode).parentElement = {};
+        element('audio-sonos-' + mode).previousElementSibling = {};
+      });
+      return context.sonosRequest({action: 'connect', host: field.value});
+    }).then(function () {
+      assert.strictEqual(element('audio-sonos-model').textContent, 'Den · Sonos Beam');
+      assert.deepEqual(asked, ['find', 'connect']);
+      result = one;
+      return context.sonosRequest({action: 'forget'});
+    }).then(function () {
+      assert.deepEqual(asked, ['find', 'connect', 'forget', 'find'], 'and again after Remove');
+      return new Promise(function (resolve) { setImmediate(resolve); });
+    }).then(function () {
+      // Connect works during the search, whose answer then changes nothing.
+      var answerSearch;
+      context.fetch = function (url, opts) {
+        if (JSON.parse(opts.body).action === 'connect') return {json: function () { return result; }};
+        return new Promise(function (resolve) { answerSearch = resolve; });
+      };
+      vm.runInContext('sonosSearched = false; sonosViewChanged()', context);
+      assert.strictEqual(element('audio-sonos-status').textContent, 'Searching…');
+      assert.strictEqual(element('audio-sonos-connect').disabled, false);
+      field.value = '192.168.1.7';
+      result = {ok: true, writable: true, host: '192.168.1.7', id: 'two', device: {room: 'Den', model: 'Sonos Arc', modes: {}}};
+      return context.sonosRequest({action: 'connect', host: field.value}).then(function () {
+        answerSearch({json: function () { return {ok: false, reason: 'notFound', writable: true, host: '', id: '', list: []}; }});
+        return new Promise(function (resolve) { setImmediate(resolve); });
+      }).then(function () {
+        assert.strictEqual(element('audio-sonos-model').textContent, 'Den · Sonos Arc');
+        assert.strictEqual(element('audio-sonos-status').textContent, '');
+        assert.strictEqual(field['aria-invalid'], 'false');
+      });
+    });
+  });
+}).then(function () {
   console.log('test-soundbar-ui.js passed');
 }).catch(function (err) { console.error(err); process.exitCode = 1; });

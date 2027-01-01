@@ -83,6 +83,20 @@ function readPaired(cb) {
   });
 }
 
+/**
+ * What there is to play through over Bluetooth: cb('connected', 'paired' or
+ * 'none'), or cb(null) where the TV does not say. Of any type, as a soundbar's
+ * may not be the headphones'.
+ * @param {function(string | null): void} cb
+ */
+function device(cb) {
+  luna(SERVICE + 'getPairedDevices', {}, function (r) {
+    if (!r || r.returnValue !== true || !Array.isArray(r.devices)) return cb(null);
+    if (!r.devices.length) return cb('none');
+    cb(r.devices.some(function (d) { return d && d.state === 'connected'; }) ? 'connected' : 'paired');
+  });
+}
+
 function cleanName(name) {
   return typeof name === 'string' ? name.slice(0, 64) : '';
 }
@@ -234,4 +248,4 @@ function init(opts) {
   clearLunaCache = opts.clearLunaCache || null;
 }
 
-module.exports = { init: init, list: list, act: act };
+module.exports = { init: init, list: list, act: act, device: device };

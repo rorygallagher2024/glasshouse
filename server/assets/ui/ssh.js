@@ -2,9 +2,9 @@
 
 let sshStatus = null;
 
-function sshMessage(text) {
+function sshMessage(text, bad) {
   const m = q('ssh-msg');
-  m.textContent = text;
+  if (bad) noteError(m, text); else m.textContent = text;
   m.hidden = !text;
 }
 
@@ -57,7 +57,7 @@ async function sshRequest(body) {
 
 async function loadSsh() {
   try { renderSsh(await sshRequest()); } catch (e) {
-    sshMessage(t('server.ssh.failed', 'Could not read the SSH keys — {error}', { error: e.message }));
+    sshMessage(t('server.ssh.failed', 'Could not read the SSH keys — {error}', { error: e.message }), true);
   }
 }
 
@@ -69,7 +69,7 @@ async function addSshKey() {
     renderSsh(await sshRequest({ action: 'add', key }));
     input.value = '';
     sshMessage('');
-  } catch (e) { sshMessage(e.message); }
+  } catch (e) { sshMessage(e.message, true); }
 }
 
 async function removeSshKey(print) {
@@ -80,7 +80,7 @@ async function removeSshKey(print) {
   try {
     renderSsh(await sshRequest({ action: 'remove', fingerprint: print }));
     sshMessage('');
-  } catch (e) { sshMessage(e.message); }
+  } catch (e) { sshMessage(e.message, true); }
 }
 
 async function deleteSshKeys() {
@@ -88,5 +88,5 @@ async function deleteSshKeys() {
   try {
     renderSsh(await sshRequest({ action: 'deleteFile' }));
     sshMessage('');
-  } catch (e) { sshMessage(e.message); }
+  } catch (e) { sshMessage(e.message, true); }
 }

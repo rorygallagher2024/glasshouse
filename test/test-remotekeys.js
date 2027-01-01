@@ -1383,7 +1383,7 @@ step(function (next) {
           fs.unlinkSync(path.join(filtersDir, 'channel.js'));
           // A B8 (webOS 4.4): no filter names them, but the WebOS module defines them.
           var plugin = path.join(stateDir, 'libwebosglobalplugin.so');
-          fs.writeFileSync(plugin, 'x\u0000Key_webOS_ChannelUp\u0000Key_webOS_ChannelDown\u0000Key_webOS_ChannelDash\u0000');
+          fs.writeFileSync(plugin, 'x\u0000Key_webOS_ChannelUp\u0000Key_webOS_ChannelDown\u0000Key_webOS_LiveTVMenu\u0000');
           rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });
           rk.getRemoteKeys(guard(function (fromPlugin) {
             assert.deepEqual(channelKeys(fromPlugin), ['channelup', 'channeldown'], 'offered from the WebOS module where no filter names them');
@@ -2223,18 +2223,20 @@ step(function (next) {
 // LG's notices in the bars' look: the filter goes in with no key set, and is told the colour.
 step(function (next) {
   freshTv();
-  var on = true, tone = 'black';
+  var on = true, tone = 'black', transparent = false;
   var ours = function () { return tv.chain.some(function (e) { return e && e.handler === rk.HANDLER; }); };
-  rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, notices: function () { return on; }, surfaceTone: function () { return tone; } });
+  rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, notices: function () { return on; }, surfaceTone: function () { return tone; }, transparentBars: function () { return transparent; } });
   rk.noticesChanged();
   setTimeout(guard(function () {
     assert.ok(ours(), 'the filter goes in with no key set');
     assert.strictEqual(tv.keys.notices, true);
     assert.strictEqual(tv.keys.black, true, 'in the colour chosen');
     tone = 'blue-grey';
+    transparent = true;
     rk.surfaceToneChanged();
     setTimeout(guard(function () {
       assert.strictEqual(tv.keys.blueGrey, true, 'and another as it is chosen');
+      assert.strictEqual(tv.keys.noticesTransparent, true, 'transparency reaches the filter');
       on = false;
       rk.noticesChanged();
       setTimeout(guard(function () {
@@ -2811,13 +2813,13 @@ step(function (next) {
 // them; one that is set is taken and opens what it is set to.
 step(function (next) {
   var plugin = path.join(stateDir, 'libwebosglobalplugin.so');
-  var KEYS_SRC = ['Teletext', 'TextOption', 'LiveZoom', 'AudioDescription', 'ScreenRemote', 'ProgramList', 'ChannelBack'];
+  var KEYS_SRC = ['Teletext', 'TextOption', 'LiveZoom', 'AudioDescription', 'ScreenRemote', 'ProgramList', 'ChannelDash', 'ChannelBack'];
   fs.writeFileSync(plugin, 'x\u0000' + KEYS_SRC.map(function (n) { return 'Key_webOS_' + n; }).join('\u0000') + '\u0000');
   var numbers = path.join(filtersDir, 'numbers.js');
   rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });
   rk.getRemoteKeys(guard(function (r) {
     var keys = r.keys.map(function (k) { return k.key; });
-    ['teletext', 'textoption', 'livezoom', 'ad', 'screenremote', 'programlist', 'previouschannel'].forEach(function (k) { assert.ok(keys.indexOf(k) !== -1, k + ' offered from the module'); });
+    ['teletext', 'textoption', 'livezoom', 'ad', 'screenremote', 'programlist', 'dash', 'previouschannel'].forEach(function (k) { assert.ok(keys.indexOf(k) !== -1, k + ' offered from the module'); });
     assert.ok(keys.indexOf('num1') === -1, 'no number keys where LG\'s filters do not handle them');
     fs.writeFileSync(numbers, 'if (key >= Qt.Key_1 && key <= Qt.Key_9 || key === Qt.Key_0) {}');
     rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });

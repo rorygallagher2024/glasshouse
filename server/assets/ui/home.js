@@ -1654,8 +1654,6 @@ function renderHomeCompat(st) {
   // webOS 2: Glasshouse Home is slow there, and which remote opens the bar.
   const notes = [st.supported && st.supported.slow, st.bar && st.bar.relay].filter(Boolean);
   if (notes.length) box.innerHTML += `<div class="pv-note">${esc(notes.join(' '))}</div>`;
-  // webOS 11: the Home key is LG's own, and Glasshouse changes its handler for the bar.
-  if (st.bar && st.bar.native) box.innerHTML += `<div class="pv-note">${esc(t('home.bar.native', 'On this TV the Home key needs a change to LG’s key handler for Glasshouse Bar. Choosing the bar, or any other launcher after it, restarts the TV’s screen once, and the change is made again each time the TV starts.'))}</div>`;
 }
 
 function homeBarOn() { return !!(homeStatus && homeStatus.bar && homeStatus.bar.enabled); }
@@ -1838,7 +1836,7 @@ async function homeLauncherPicked(input) {
     const r = await res.json();
     if (!res.ok || !r.ok) throw new Error(r.error || t('home.launcher.uploadFailed', 'The launcher could not be uploaded.'));
     await homeLauncherDone();
-  } catch (e) { note.textContent = e.message; }
+  } catch (e) { noteError(note, e.message); }
   homeLauncherBusy = false;
   await loadHome();
 }
@@ -1852,7 +1850,7 @@ async function homeLauncherSaveAddress() {
   try {
     await homePost('/api/home/launcher', { address: q('home-launcher-url').value.trim() });
     await homeLauncherDone();
-  } catch (e) { note.textContent = e.message; }
+  } catch (e) { noteError(note, e.message); }
   homeLauncherBusy = false;
   await loadHome();
 }
@@ -1866,7 +1864,7 @@ async function homeLauncherRemove(id) {
   try {
     await homePost('/api/home/launcher', { remove: id });
     if (id === 'own') q('home-launcher-url').value = '';
-  } catch (e) { q('home-launcher-note').textContent = e.message; }
+  } catch (e) { noteError(q('home-launcher-note'), e.message); }
   homeLauncherBusy = false;
   await loadHome();
   await homeRefreshCommunityLaunchers();
@@ -1989,7 +1987,7 @@ async function homeWeatherSearch() {
     box.innerHTML = homeWeatherFound.map((p, i) =>
       `<button type="button" class="pill idle" onclick="homeWeatherPick(${i})">${esc(placeLabel(p))}</button>`).join('');
   } catch (e) {
-    box.textContent = t('home.weather.searchFailed', 'Could not search: {error}', { error: e.message });
+    noteError(box, t('home.weather.searchFailed', 'Could not search: {error}', { error: e.message }));
   }
 }
 
@@ -2654,7 +2652,8 @@ function renderHomeCardIconModal() {
   q('home-card-modal-auto').hidden = !chosen;
   q('home-card-modal-pickrow').hidden = !cards || !names.length;
   const note = q('home-card-modal-note');
-  note.textContent = homeCardIconNote ? homeCardIconNote.text : '';
+  if (homeCardIconNote && homeCardIconNote.bad) noteError(note, homeCardIconNote.text);
+  else note.textContent = homeCardIconNote ? homeCardIconNote.text : '';
   const busy = !!(homeCardIconNote && homeCardIconNote.busy);
   ['home-card-modal-upload', 'home-card-modal-remove', 'home-card-modal-pick', 'home-card-modal-auto'].forEach(k => { q(k).disabled = busy || !homeCardIconCanSave(); });
 }
@@ -2665,7 +2664,7 @@ function homeSetCardIcon(el) {
   if (!id) return;
   const name = el ? el.value.trim().toLowerCase() : '';
   if (name && !(homeCardIcons || []).includes(name)) {
-    homeCardIconNote = { id, text: t('home.cardIconUnknown', 'There is no icon named {name} on the TV.', { name }) };
+    homeCardIconNote = { id, text: t('home.cardIconUnknown', 'There is no icon named {name} on the TV.', { name }), bad: true };
     return renderHomeCardIconModal();
   }
   homeCardIconNote = null;
@@ -2741,7 +2740,7 @@ async function homeCardIconSend(file) {
     homeCardIcons = r.names || homeCardIcons;
     if (!square && !chosen && !byTitle) await homeSaveLayout({ appIcons: { [id]: name } });
     homeCardIconNote = app.input ? null : { id, text: t('home.cardIconDone', 'Uploaded. Home shows it within a few seconds.') };
-  } catch (e) { homeCardIconNote = { id, text: e.message }; }
+  } catch (e) { homeCardIconNote = { id, text: e.message, bad: true }; }
   await (app.input ? loadInputs() : loadHome());
   renderHomeCardIconModal();
 }
@@ -2755,7 +2754,7 @@ async function homeCardIconRemove() {
   try {
     const r = await homePost('/api/home/card-icons/remove', { name });
     homeCardIcons = r.names || [];
-  } catch (e) { homeCardIconNote = { id, text: e.message }; }
+  } catch (e) { homeCardIconNote = { id, text: e.message, bad: true }; }
   await (app.input ? loadInputs() : loadHome());
   renderHomeCardIconModal();
 }
@@ -2804,14 +2803,14 @@ async function homeNavSoundPicked(input) {
     const r = await res.json();
     if (!res.ok || !r.ok) throw new Error(r.error || t('home.navSound.uploadFailed', 'The sound could not be uploaded.'));
     delete note.dataset.busy;
-  } catch (e) { note.textContent = e.message; setTimeout(() => { delete note.dataset.busy; }, 8000); }
+  } catch (e) { noteError(note, e.message); setTimeout(() => { delete note.dataset.busy; }, 8000); }
   await loadHome();
 }
 
 async function homeNavSoundRemove() {
   if (!homeWritable()) return;
   try { await homePost('/api/home/nav-sound/remove', {}); }
-  catch (e) { q('home-nav-sound-note').textContent = e.message; }
+  catch (e) { noteError(q('home-nav-sound-note'), e.message); }
   await loadHome();
 }
 
@@ -2858,7 +2857,7 @@ async function homeJellyfinPost(body, busyText, doneText) {
   try {
     const r = await homePost('/api/home/search/jellyfin', body);
     note.textContent = doneText(r);
-  } catch (e) { note.textContent = e.message; }
+  } catch (e) { noteError(note, e.message); }
   homeJellyfinBusy = false;
   await loadHome();
 }
@@ -3041,7 +3040,7 @@ async function homeVideoSave() {
     const r = await homePost('/api/home/wallpapers', { videoUrls: urls, videoShuffle: !!(homeStatus.wallpapers || {}).videoShuffle });
     const n = ((r.wallpapers || {}).videoUrls || []).length;
     note.textContent = n ? t('home.video.saved', '{count} videos ready.', { count: n }) : '';
-  } catch (e) { note.textContent = e.message; }
+  } catch (e) { noteError(note, e.message); }
   finally {
     homeWallUploading = false;
     await loadHome();
@@ -3374,8 +3373,8 @@ async function homeUploadShuffle(files) {
   homeWallUploading = false;
   const parts = [t('home.wall.uploadedN', '{n} of {total} uploaded.', { n: done, total: files.length })];
   if (files.length > take.length) parts.push(t('home.wall.shuffleRoom', 'The collection holds {max} pictures.', { max: walls.maxPictures || 50 }));
-  if (failed) parts.push(failed);
-  note.textContent = parts.join(' ');
+  if (failed) noteError(note, failed, parts.join(' '));
+  else note.textContent = parts.join(' ');
   await loadHome();
   renderHomeWalls();
 }
@@ -3384,7 +3383,7 @@ async function homeShuffleRemove(id) {
   if (!homeWritable() || homeWallUploading) return;
   q('home-wall-upload-note').textContent = '';
   try { await homePost('/api/home/wallpapers', { removePicture: id }); }
-  catch (e) { q('home-wall-upload-note').textContent = e.message; }
+  catch (e) { noteError(q('home-wall-upload-note'), e.message); }
   await loadHome();
 }
 
@@ -3488,7 +3487,7 @@ async function homeSaveLauncherSettings(values) {
   renderLauncherSettings(launcher);
   try {
     await homePost('/api/home/launcher', { settings: values, revision: box.dataset.revision });
-  } catch (e) { note.textContent = e.message; }
+  } catch (e) { noteError(note, e.message); }
   finally {
     launcherSettingsSaving = false;
     // Drawn again from what was saved, a refused value included, once no field is being typed in.
@@ -3566,7 +3565,7 @@ async function homeSaveLauncherWall(file, revision) {
       await homePost('/api/home/launcher', { restoreWallpaper: launcher.wallpaper.revision });
     }
     await loadHome();
-  } catch (e) { note.textContent = e.message; }
+  } catch (e) { noteError(note, e.message); }
   finally {
     homeWallUploading = false;
     renderLauncherWall(homeLauncherOn() && homeLauncherChosen());
@@ -3620,7 +3619,7 @@ async function homeUploadWall(slot, file) {
     const r = await res.json();
     if (!res.ok || !r.ok) throw new Error(r.error || t('home.wall.uploadFailed', 'The image could not be uploaded.'));
     note.textContent = t('home.wall.uploadDone', 'Image uploaded. Home updates within a few seconds.');
-  } catch (e) { note.textContent = e.message; }
+  } catch (e) { noteError(note, e.message); }
   finally {
     homeWallUploading = false;
     await loadHome();
@@ -3632,7 +3631,7 @@ async function homeWallRemove(key) {
   if (!homeWritable() || homeWallUploading) return;
   q('home-wall-upload-note').textContent = '';
   try { await homePost('/api/home/wallpapers', { remove: key }); }
-  catch (e) { q('home-wall-upload-note').textContent = e.message; }
+  catch (e) { noteError(q('home-wall-upload-note'), e.message); }
   await loadHome();
 }
 
@@ -3645,7 +3644,7 @@ async function homeWallSet(name) {
   homeWallUploading = 'set:' + name;
   renderHomeWalls();
   try { await homePost('/api/home/wallpapers', { choose: name }); }
-  catch (e) { note.textContent = e.message; }
+  catch (e) { noteError(note, e.message); }
   finally {
     homeWallUploading = false;
     await loadHome();
@@ -3658,7 +3657,7 @@ async function homeClearUploads() {
   q('home-wall-upload-note').textContent = '';
   const shuffled = homeStatus && homeStatus.wallpapers && homeStatus.wallpapers.choice === 'shuffle';
   try { await homePost('/api/home/wallpapers', shuffled ? { removePictures: true } : { removeUploads: true }); }
-  catch (e) { q('home-wall-upload-note').textContent = e.message; }
+  catch (e) { noteError(q('home-wall-upload-note'), e.message); }
   await loadHome();
 }
 

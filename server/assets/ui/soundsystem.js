@@ -21,6 +21,24 @@ function soundbarConnectLabel(id, paired) {
   q(id).textContent = paired ? t('audio.bar.reconnect', 'Reconnect') : t('audio.bt.connect', 'Connect');
 }
 
+function soundbarLabel({ name, pname, host }) {
+  const label = [name, pname].filter(Boolean).join(' — ');
+  return label ? label + ' (' + host + ')' : host;
+}
+
+// The speakers a search found. Kept across status polls: only an explicit Connect starts pairing.
+function soundbarChoices(make, speakers) {
+  const picker = q('audio-' + make + '-picker');
+  picker.options.length = 1;
+  for (const speaker of speakers) picker.add(new Option(soundbarLabel(speaker), speaker.host));
+  q('audio-' + make + '-choices').hidden = !speakers.length;
+}
+
+function soundbarChoose(make, host) {
+  q('audio-' + make + '-host').value = host;
+  soundbarFieldError('audio-' + make + '-host', '');
+}
+
 function soundSystemRender() {
   const make = soundSystemData?.make || 'none';
   const select = q('audio-system-make');
@@ -78,7 +96,7 @@ function soundSystemViewChanged() {
     soundSystemPreview = null;
   }
   if (activeTab !== 'audio') soundSystemData = null;
-  if (!soundSystemBusy && !document.hidden && make && make !== 'none' && !soundSystemPreview) {
+  if (!soundSystemBusy && !document.hidden && q('audio-system').open && make && make !== 'none' && !soundSystemPreview) {
     soundSystemPreload(make);
   }
   soundbarViewChanged();

@@ -342,6 +342,10 @@ It is checked as one from the catalog is, and appears under **Your add-ons**
 on the dashboard. Add-ons cannot be installed from a link or a file on the
 dashboard.
 
+Every file in the `.ipk` needs a real date: webOS 5 refuses a package dated
+1 January 1970, which Python's `tarfile` writes unless told otherwise, or one
+dated in the future. The error is "ipk verified failed".
+
 ## Sharing it
 
 Add-ons are listed in the main catalog only, after a review of their source:
