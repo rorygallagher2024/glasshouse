@@ -205,11 +205,16 @@ unavailable service enumeration, mismatched or ambiguous paired remotes,
 disconnect cleanup, read throttling, and readings cached by Bluetooth address.
 `test-remote-battery-ui.js` runs the dashboard's Magic Remote card renderer
 against its markup on Node 16 and later, checking that the card is hidden when
-no reading is available, shows the percentage and last-read time when present,
-and renders 0% and standby/connected states.
+no reading is available, shows the percentage and the model's name when present,
+and renders 0% and standby/connected states. Every remote in the catalogue gets
+the same body as on the Remote tab, and an unknown one the plain drawing. System info lists the remote's details, and
+only those the TV gives.
 `test-sysinfo-ui.js` checks, on Node 16 and later, that System info shows how
 much has been written to the flash beside **Storage**, the daily average only
 with a date, and neither on a TV with no count.
+`test-refresh-rate-ui.js` checks the refresh rate's drawing on Node 16 and
+later: a screen for every 10 Hz over the same depth at any rate, and the
+explanation on hover rather than written out.
 
 `test-audio-output-preference.js` advances a fake clock to check that a brief output change is ignored and that a stable mismatch restores the preference after two seconds. Unknown output and standby are ignored. The suite checks default Bluetooth behaviour, wired and mixed routes, a route change just before the write, restoring after a pause, manual switching and backup of the opt-in setting. The restore event carries the previous output and fires only when the audio service confirms the preferred route.
 

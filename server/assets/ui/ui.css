@@ -361,6 +361,8 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 .meter-unit{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0}
 #appstore-cell[hidden]+.meter-device{margin:auto}
 .meter-device{width:36%;max-width:154px;flex:none;color:var(--w80);stroke-width:1.3}
+#remoteblock .meter-unit>:first-child{flex:1;min-width:0}
+#remote-art:not(.classic) .art-classic,#remote-art:not(.pad) .art-pad,#remote-art:not(.compact) .art-compact,#remote-art:not(.generic) .art-generic{display:none}
 #metrics-overview :is(.n,.big){font-size:clamp(50px,5vw,70px)}
 #metrics-overview .big{margin-top:12px}
 #metrics-overview .meta{gap:8px;flex-wrap:wrap}
