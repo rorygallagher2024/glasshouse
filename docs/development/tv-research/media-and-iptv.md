@@ -428,12 +428,23 @@ Glasshouse IPTV app.
   { pipelineId }` took them away. LG's own code picks a language with
   `setSubtitle { broadcastId, subtitleId }` first. The id
   `com.webos.media/getActivePipelines` gives is refused. The element gives one unnamed audio track and no text
-  tracks. On a G2 (webOS 10.3.1, aerial) the same calls close the page's app
-  as the first subtitle is drawn (#3145). A second TV's log, its version not
-  known, has the app's window gone 3 to 8 s after they were switched on, three
-  times on one channel, and not with them off. It names no cause. On an OLED65B8SLC
-  (webOS 4.4.3, satellite) BBC News HD's are drawn over the page, switched on
-  by the TV's own subtitle settings alone.
+  tracks.
+- **The subtitles' window.** On a C2 (webOS 9.2.2, aerial) and a G2 (webOS
+  10.3.1, aerial) switching them on closed the player 3 to 8 s later (#3145),
+  the log showing a card window with no app id at that moment and nothing of a
+  crash. LG's broadcast service draws them in a `_WEBOS_WINDOW_TYPE_CARD`
+  window of its own and attaches it to `subtitleLayer` (teletext:
+  `ttxSubtitleLayer`) in the window group named after the app the channel plays
+  in. LG's Live TV and HDMI apps declare such a group in `appinfo.json`
+  (`windowGroup`, `owner: true`, the layers at `z` -20 and -19).
+- **Trying it without an aerial.** On an OLED42C24LA (webOS 9.2.2) a web app
+  with such a group took a second app's window in its `subtitleLayer` and
+  stayed in front. At `z` -20 it showed through the playing video and under the
+  page's own elements, with no `transparent` needed; at `z` 1 it covered them.
+  Before a video has a picture the page is opaque and hides it. A web app asking
+  for a group that does not exist is closed by the TV.
+- **On webOS 4.4.3** (OLED65B8SLC, satellite) BBC News HD's are drawn over the
+  page, switched on by the TV's own subtitle settings alone.
 - **Channel state.** `utp.broadcast/getChannelState { broadcastId }` answers
   `videoSignalState: "good"` on a channel with a picture.
 - **Sound alone.** On a 43NANO793NE (webOS 5.6.2, cable), radio services whose

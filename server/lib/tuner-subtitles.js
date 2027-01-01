@@ -7,10 +7,6 @@
  * open, its <video>'s mediaId. The TV's calls name the same stream two ways:
  * broadcastId for the list and the choice, pipelineId for on and off.
  *
- * On a G2 (webOS 10.3.1) the page closes a few seconds after they are switched
- * on, and again on each channel, as the choice is kept (#3145). So from webOS 10
- * a channel lists none, and none can be switched on.
- *
  * Strict ES5: runs on node 0.12.
  */
 var MEDIA_RE = /^[0-9A-Za-z-]{8,64}$/;
@@ -29,15 +25,10 @@ var CODES = { albanian: 'alb', arabic: 'ara', basque: 'baq', bosnian: 'bos', bul
 var SAME = { sqi: 'alb', eus: 'baq', ces: 'cze', nld: 'dut', fra: 'fre', deu: 'ger', ell: 'gre', isl: 'ice', mkd: 'mac', ron: 'rum', scc: 'srp',
   scr: 'hrv', slk: 'slo', cym: 'wel' };
 var SETTINGS = 'com.webos.service.settings/getSystemSettings';
-var CLOSES_FROM = 10;
 var lunaFn = null;
-var closesPage = false;
 
-/** @param {{ luna: any, webosVersion?: string | null }} opts */
-function init(opts) {
-  lunaFn = opts.luna;
-  closesPage = parseInt(String(opts.webosVersion || ''), 10) >= CLOSES_FROM;
-}
+/** @param {{ luna: any }} opts */
+function init(opts) { lunaFn = opts.luna; }
 
 function track(s) {
   var name = String(s.subtitleLanguage || ''), own = String(s.translatedSubtitleLanguage || name), key = name.toLowerCase();
@@ -48,7 +39,6 @@ function track(s) {
 // cb({ ok, text: [{ id, lang, label, hoh, txt }] }): label is the language as the TV's own menus have it.
 function list(media, cb) {
   if (!lunaFn || !MEDIA_RE.test(media)) return cb({ ok: false, text: [] });
-  if (closesPage) return cb({ ok: true, text: [] });
   lunaFn(SERVICE + 'getSubtitleList', { broadcastId: media }, function (r) {
     var ok = !!(r && r.returnValue), all = ok && Array.isArray(r.subtitle) ? r.subtitle : [];
     cb({ ok: ok, text: all.filter(function (s) { return s && typeof s.subtitleId === 'number'; }).map(track) });
@@ -87,7 +77,6 @@ function show(media, id, cb) {
   if (!lunaFn || !MEDIA_RE.test(media) || (id !== null && (typeof id !== 'number' || !isFinite(id) || id % 1 !== 0 || id < 0))) return cb({ ok: false });
   function done(r) { cb({ ok: !!(r && r.returnValue) }); }
   if (id === null) return lunaFn(SERVICE + 'disableSubtitle', { pipelineId: media }, done);
-  if (closesPage) return cb({ ok: false });
   lunaFn(SERVICE + 'setSubtitle', { broadcastId: media, subtitleId: id }, function (r) {
     if (!r || !r.returnValue) return done(r);
     lunaFn(SERVICE + 'enableSubtitle', { pipelineId: media }, done);

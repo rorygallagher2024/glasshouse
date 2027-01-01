@@ -1233,7 +1233,7 @@ if (!CLI_MODE) fullscreen.init({ execFile: execFile });
 fastScreen.init({ setting: CONFIG.screen120Hz, stateDir: __dirname, onChanged: function () { screensavers.restageScreensaver(); } });
 evenRate.init({ setting: CONFIG.radio60Hz });
 previewMute.init({ luna: luna });
-tunerSubtitles.init({ luna: luna, webosVersion: telemetry.detectWebosVersion() });
+tunerSubtitles.init({ luna: luna });
 screensavers.init({
   luna: luna, busSubscribe: lunaTransport.busSubscribe,
   nowPlaying: nowPlaying,

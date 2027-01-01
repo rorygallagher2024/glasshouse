@@ -8,14 +8,13 @@ var subtitles = require('../server/lib/tuner-subtitles');
 console.log('Running test-tuner-subtitles.js ...');
 
 var media = '9cc795aF1e8def66ad8899574Eb2BAd', calls = [], answers = {}, said = [], settings = {};
-function luna(uri, params, cb) {
+subtitles.init({ luna: function (uri, params, cb) {
   var name = uri.split('/')[1];
   assert.strictEqual(uri.split('/')[0], name === 'getSystemSettings' ? 'com.webos.service.settings' : 'com.webos.service.utp.subtitle');
   calls.push([name, params]);
   if (name === 'getSystemSettings') return cb({ returnValue: true, settings: settings[params.category] });
   cb(answers.hasOwnProperty(name) ? answers[name] : { returnValue: true });
-}
-subtitles.init({ luna: luna, webosVersion: '4.4.3' });
+} });
 function say(r) { said.push(r); }
 
 answers.getSubtitleList = { returnValue: true, subtitleCount: 1, currentSubtitleId: 1, broadcastId: media, subtitle: [
@@ -63,29 +62,5 @@ subtitles.show(media, undefined, say);
 assert.strictEqual(calls.length, 1);
 assert.deepEqual(said, [{ ok: false }, { ok: false }, { ok: false }, { ok: false }]);
 console.log('  \u2713 one shown, and none');
-
-// From webOS 10 switching them on closes the page (#3145).
-answers = { getSubtitleList: { returnValue: true, subtitle: [sub(1, 'English', false)] } };
-settings = { caption: { captionEnable: 'on', hardOfHearing: 'off' }, option: { subtitleLanguageFirst: 'eng' } };
-['10.3.1', '11.0.0'].forEach(function (version) {
-  subtitles.init({ luna: luna, webosVersion: version });
-  calls = [];
-  said = [];
-  subtitles.list(media, say);
-  subtitles.listWithOwn(media, say);
-  subtitles.show(media, 1, say);
-  assert.deepEqual(said, [{ ok: true, text: [] }, { ok: true, text: [], own: null }, { ok: false }], version);
-  assert.strictEqual(calls.length, 0, 'nothing asked of the TV');
-  subtitles.show(media, null, say);
-  assert.deepEqual(calls, [['disableSubtitle', { pipelineId: media }]], 'still switched off');
-});
-['9.2.2', '4.4.3', null].forEach(function (version) {
-  subtitles.init({ luna: luna, webosVersion: version });
-  said = [];
-  subtitles.listWithOwn(media, say);
-  assert.strictEqual(said[0].text.length, 1, String(version));
-  assert.strictEqual(said[0].own, 1, String(version));
-});
-console.log('  \u2713 none from webOS 10');
 
 console.log('test-tuner-subtitles.js passed');
