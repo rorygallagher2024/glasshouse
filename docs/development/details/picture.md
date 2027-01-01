@@ -44,11 +44,17 @@ puts it back.
 ## Picture profiles
 
 A profile keeps your picture mode and settings under a name, such as Day or
-Night. Set the picture as you like it, press **Save current settings** and give
-it a name. **Use** switches to a profile, and **In use** marks the one that
-matches the picture now. Saving under a name already in the list replaces that
-profile, after asking. There is room for 20. The TV app lists them too, and OK
-switches to one; profiles are saved in a browser.
+Night. With none saved, the tab explains what they are for, with an example day,
+and has the name field for the first one. After that each has a card, with the
+test pattern drawn at its panel brightness, and the last card, **New profile**,
+saves the picture on screen. While that picture is one of the profiles there is
+nothing new to save, so the card names it and opens Settings instead.
+
+**Use** switches to a profile, and **In use** marks the one that matches the
+picture now. Once the picture matches none of them, **Replace with current
+picture** saves it over one of the same dynamic range. That, and saving under a
+name already in the list, asks first. There is room for 20. The TV app lists
+them too, and OK switches to one; profiles are saved in a browser.
 
 A profile changes the input on screen, whichever input it was saved from. It
 belongs to the kind of picture it was saved from: one saved from SDR never
@@ -60,7 +66,7 @@ had not saved those in a profile, **Undo last change** brings them back, along
 with the picture mode you were in. Only one change can be undone, so save a
 careful calibration as a profile first.
 
-**Use every day at** gives a profile a time, such as 07:00 for Day and 21:00 for
+**Use every day** gives a profile a time, such as 07:00 for Day and 21:00 for
 Night. Each is then used from its time until the next one's. The TV keeps the
 picture apart for each input, so each input changes when it is next on screen,
 and a TV that was off changes when it is next on. Two things are left alone:

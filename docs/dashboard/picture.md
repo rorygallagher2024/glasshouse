@@ -17,15 +17,17 @@ The TV keeps separate settings for each input, picture mode and kind of picture 
 
 ## Picture profiles
 
-Save profiles such as Day and Night. Compare the saved panel brightness, contrast, colour depth and sharpness before switching. Each profile shows the values available for that TV.
+A bright room and a dark one need different settings. Save each as a profile, then switch with one press, or at a time of day.
 
 ![The day's schedule, with Day until 15:33, then Evening and Night, above the saved profiles](../screenshots/picture-profiles.png)
 
-1. Set the picture as you like it.
-2. Press **Save current settings** and name it.
+1. On **Settings**, choose a mode and adjust it until it looks right.
+2. On **Profiles**, type a name and press **Save**.
 3. Press **Use** to switch to it later.
 
-**Use every day at** switches by itself, at a set time or at **Sunrise** or **Sunset**, up to two hours before or after. **Undo last change** goes back one step.
+To change a profile, switch to it, adjust the picture, then press **Replace with current picture** on its card.
+
+**Use every day** switches by itself, at a set time or at **Sunrise** or **Sunset**, up to two hours before or after. **Off** takes the time away. **Undo last change** goes back one step.
 
 With two or more times set for the same kind of picture, a **Schedule** shows the day from midnight to midnight. Brighter blocks are brighter profiles, and SDR, HDR and Dolby Vision each have a row once you schedule them.
 

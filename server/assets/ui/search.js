@@ -104,7 +104,7 @@
       kind: 'section',
       aliases: ['picture profile', 'picture preset', 'day and night', 'sunrise', 'sunset', 'schedule'],
       searchText: 'Picture profiles Save your picture settings as a profile, switch between them, or give each a time of day',
-      selector: '#pic-saved>.sub',
+      selector: '#pic-saved .pic-profile,#pic-saved .pic-intro',
       fallbackId: 'pic-saved',
       when: () => !document.querySelector('#pic-subnav [data-pic-view="profiles"]').hidden
     },

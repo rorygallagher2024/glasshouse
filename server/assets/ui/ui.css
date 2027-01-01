@@ -3512,33 +3512,71 @@ span.pic-tick{cursor:default}
 .pic-day .wall-day-needle b{font-size:14px;letter-spacing:0;text-transform:none}
 .pic-day .wall-day-needle.at-start b{left:0;transform:translate(0,-4px)}
 .pic-day .wall-day-needle.at-end b{left:auto;right:0;transform:translate(0,-4px)}
-.pic-saved{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,410px),1fr));gap:14px;margin-top:18px}
-.pic-profile{border:1px solid var(--w12);border-radius:var(--r-md);padding:18px 20px;min-width:0;background:rgba(var(--fg),.025);display:flex;flex-direction:column;gap:16px}
-.pic-profile-head,.pic-profile-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+/* Cards keep their width, so one alone is not stretched across the page. */
+.pic-saved{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,410px),1fr));gap:16px}
+.pic-profile{border:1px solid var(--w12);border-radius:var(--r-lg);padding:20px 22px 14px;min-width:0;background:linear-gradient(180deg,var(--w06),transparent 70%);display:flex;flex-direction:column;gap:18px}
+.pic-profile.on{border-color:color-mix(in srgb,var(--green) 45%,transparent)}
+.pic-profile.pic-new{border-style:dashed;border-color:var(--w25);background:none}
+.pic-profile-head{display:flex;align-items:center;gap:14px}
+.pic-profile-name{flex:1;min-width:0}
 .pic-profile-head .prot-title{font:400 23px/1.2 Outfit,Onest,sans-serif;overflow-wrap:anywhere;color:var(--w100)}
 .pic-profile-head .prot-desc{font-size:14px;color:var(--w80);margin-top:4px}
-.pic-profile-foot{margin-top:auto;justify-content:flex-end}
-.pic-profile-foot:empty{display:none}
-.pic-profile .pill{min-width:84px}
-.pic-levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;margin:0;padding:14px 0;border-block:1px solid var(--w12);font-size:14px;color:var(--w80)}
-.pic-levels div{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.pic-levels dt{overflow-wrap:anywhere}
-.pic-levels dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600;color:var(--w100)}
-.pic-at-foot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;flex:1;min-width:0;font-size:14px;color:var(--w80)}
-.pic-place{display:grid;gap:6px;margin-top:20px;max-width:85ch}
+.pic-profile>.prot-desc{font-size:14px;color:var(--w80);margin:0}
+.pic-profile-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 18px;margin-top:auto;padding-top:10px;border-top:1px solid var(--w06)}
+.pic-profile-foot .link-btn{margin-top:0;min-height:28px}
+.pic-profile-foot [data-pic-forget]{margin-inline-start:auto}
+.pic-profile .pill{min-width:84px;flex:none}
+/* The test pattern at the profile's own brightness. */
+.pic-thumb{flex:none;width:92px;line-height:0;filter:brightness(calc(.3 + .7*var(--lit,1)))}
+.pic-thumb .pic-pattern,.pic-demo-tv .pic-pattern{width:100%;max-width:none;background:var(--bg);border-radius:2%/3.5%}
+.pic-thumb .pic-pattern{stroke-width:2}
+.pic-thumb .pic-scan{display:none}
+.pic-levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0;font-size:14px;color:var(--w80)}
+.pic-levels div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;min-width:0}
+.pic-levels dt{line-height:1.3;overflow-wrap:anywhere}
+.pic-levels dd{margin:0;font:300 24px/1.1 Outfit,Onest,sans-serif;font-variant-numeric:tabular-nums;color:var(--w100)}
+.pic-at{flex-wrap:wrap;min-height:32px;font-size:14px;color:var(--w80)}
+.pic-at-note{margin:18px 0 0;max-width:85ch}
+.pic-prof-on,.pic-prof-off{font-size:14px;color:var(--w80)}
+.pic-undo{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-bottom:16px;font-size:14px;color:var(--w80)}
+.pic-undo .link-btn{margin-top:0;min-height:24px}
+.pic-name{display:flex;align-items:center;gap:10px}
+.pic-name .home-info-input{flex:1;min-width:0;margin:0}
+.pic-name .home-info-input input{width:100%}
+.pic-new .err-note:empty,.pic-intro .err-note:empty{display:none}
+.pic-place{display:grid;gap:6px;margin-top:24px;max-width:85ch}
 .pic-place-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:8px}
 .pic-place-row label{display:grid;gap:6px;flex:0 1 160px;min-width:0;font-size:14px;color:var(--w80)}
 .pic-place-row .pill{margin-bottom:6px}
-.pic-at{flex-wrap:wrap;font-size:14px;color:var(--w80)}
-.pic-at-foot .link-btn{margin-top:0;min-height:24px}
-.pic-at-note{margin:14px 0 0;max-width:85ch}
-.pic-prof-on,.pic-prof-off{font-size:14px;color:var(--w80)}
-.pic-save{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+/* Before there is a profile: an example day, and the first one to save. */
+.pic-intro{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:center;gap:clamp(24px,4vw,52px);padding:clamp(20px,3vw,34px);
+  border:1px solid var(--w12);border-radius:var(--r-lg);background:radial-gradient(ellipse at 20% 100%,var(--w06),transparent 75%)}
+.pic-intro .standby-title{text-align:start}
+.pic-intro p{margin:12px 0 22px;font-size:15px;line-height:1.55;color:var(--w80);max-width:52ch}
+.pic-intro .pic-name{max-width:400px}
+.pic-intro-now{margin-top:12px;font-size:14px;color:var(--w70)}
+.pic-demo-tv{display:block;line-height:0}
+.pic-demo .pic-day-track{margin-top:22px}
+.pic-demo .pic-day-band{height:38px;font-size:14px}
+.pic-demo .pic-day-band b{padding:0 8px}
+.pic-demo .wall-day-needle{left:52%}
+@media(prefers-reduced-motion:no-preference){
+  .pic-demo-tv{animation:pic-demo-lit 18s linear -6s infinite}
+  .pic-demo .wall-day-needle{animation:pic-demo-now 18s linear -6s infinite}
+}
+@keyframes pic-demo-now{0%{left:0}100%{left:100%}}
+@keyframes pic-demo-lit{0%,28%{filter:brightness(.4)}31%,69%{filter:brightness(1)}72%,90%{filter:brightness(.68)}93%,100%{filter:brightness(.4)}}
+.pic-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:20px clamp(20px,3vw,40px);list-style:none;margin:28px 0 0;padding:0}
+.pic-steps li{display:flex;gap:14px}
+.pic-steps li>b{flex:none;min-width:18px;font:300 28px/1 Outfit,Onest,sans-serif;color:var(--w60)}
+.pic-steps .prot-desc{font-size:14px;color:var(--w80);margin-top:4px}
+@media(max-width:700px){
+  .pic-intro{grid-template-columns:1fr}
+}
 @media(max-width:600px){
-  .pic-profile{padding:14px}
-  .pic-levels{gap:10px 16px}
-  .pic-at>span{flex-basis:100%}
-  .pic-profile .pill{min-width:0;padding:0 14px}
+  .pic-profile{padding:16px 16px 12px}
+  .pic-levels{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pic-thumb{width:72px}
 }
 /* A slider whose track is what it changes: red to green for tint, warm to
    cool for colour temperature, grey to full colour for colour depth, and a
