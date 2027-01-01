@@ -164,7 +164,7 @@ On the web dashboard, choose **LG** under **Network soundbar**, enter the local 
 When the soundbar is playing TV audio over WOWCAST, **Input** shows
 **LG WOWCAST**. Choose the wireless route under the TV's **Sound output**.
 
-The DS90TR, SK10Y and SN8Y have been tested. Other LG Wi-Fi soundbars that answer the same local protocol are untested.
+The DS90TR, SK10Y, SN8Y and SP8A have been tested. Other LG Wi-Fi soundbars that answer the same local protocol are untested.
 
 ## Soundbar and receiver
 
