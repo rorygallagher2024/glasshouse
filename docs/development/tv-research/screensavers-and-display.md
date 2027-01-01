@@ -490,6 +490,16 @@ reload and a screen saver switch; none of these, repeated, lost it again, so
 the cause is not known. Start screensaver now checks `getAppInfo` first and
 rereads the apps where sam has lost it.
 
+## A second request during a direct launch (C1)
+
+In the [C1 log from #3017](https://github.com/rorygallagher2024/glasshouse/issues/3017)
+on 0.202.92, tvpower returned to Screen On and Glasshouse launched the saver
+app directly at 09:28:06 UTC. At 09:30:08 tvpower reported Request Screen Saver.
+There was no observed transition to Screen Saver before a key closed the app
+at 09:31:42. Both subsequent starts found Screen Saver Ready, still there after
+three seconds. This is consistent with a second idle start while the app is
+already showing. The log cannot establish when Ready began or what blocked it.
+
 ## tvpower dropping a screen saver request (webOS 9.2.2, G3)
 
 On 18 October 2026 a G3 answered `turnOnScreenSaver` with `returnValue` true and

@@ -34,6 +34,7 @@ var watchingFn = function () { return false; };
 // Radio playing where the owner lets the screen saver come over it.
 var radioFn = function () { return false; };
 var homeVideoBackgroundFn = function () { return false; };
+var directActive = function () { return false; };
 var requestSeenAt = 0;
 var ownRequestAt = 0;
 var lastState = '';
@@ -59,6 +60,7 @@ var unsupported = false;
 function init(opts) {
   opts = opts || {};
   lunaFn = opts.luna;
+  directActive = opts.directActive || function () { return false; };
   mediaStateFn = opts.mediaState || function (cb) { cb(null); };
   watchingFn = opts.watching || function () { return false; };
   radioFn = opts.radio || function () { return false; };
@@ -248,7 +250,8 @@ function powerReply(response) {
     return;
   }
   if (response.processing === 'Request Screen Saver') {
-    requestSeenAt = Date.now();
+    // A duplicate refused by the direct saver is not a panel care refusal.
+    requestSeenAt = directActive() ? 0 : Date.now();
     return;
   }
   var refused = requestSeenAt && response.processing === 'Screen On' &&
