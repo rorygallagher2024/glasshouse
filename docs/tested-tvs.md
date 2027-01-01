@@ -143,7 +143,7 @@ Glasshouse has been tried on more than 140 TV models, from 2015 to 2026. Any roo
     | 43UP80006LA | 6.5.3 | 03.53.45 |  |
     | 50UP81006LR | 6.5.0 | 03.51.16 |  |
 
-??? tvs "**2020** BX, CX, GX, NANO79, UN70, UN73, Furrion FDUP"
+??? tvs "**2020** BX, CX, GX, NANO79, NANO91, UN70, UN73, Furrion FDUP"
 
     | Model | webOS | Firmware | Notes |
     | :---- | :---- | :------- | :---- |
@@ -156,6 +156,7 @@ Glasshouse has been tried on more than 140 TV models, from 2015 to 2026. Any roo
     | OLED77CX6LA | 5.5.0 | 04.50.90 |  |
     | OLED77CXAUA | 5.6.0 | 04.60.65 | Rooted with faultmanager. |
     | 43NANO793NE | 5.6.2 | 04.64.00 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3083) |
+    | 55NANO916NA | 5.6.2 | 04.64.00 | Glasshouse Bar and the AirPlay remote action worked with Glasshouse 0.203.0. |
     | OLED55GX6LA | 5.6.2 | 04.64.00 |  |
     | 75UN7070PUC | 5.6.1 | 04.63.25 | Rooted with SlopBro. |
     | 43UN73003LC | 5.6.2 | 04.64.00 | [Report](https://github.com/rorygallagher2024/glasshouse/pull/931) |

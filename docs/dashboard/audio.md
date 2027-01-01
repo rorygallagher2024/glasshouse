@@ -114,7 +114,7 @@ Control an LG soundbar from the web dashboard: volume, listening mode, speaker l
 
 ![LG Wi-Fi soundbar settings on a DS90TR](../screenshots/audio-ds90tr.png)
 
-Tested with the DS90TR, SK10Y and SN8Y. Other LG Wi-Fi soundbars may work.
+Tested with the DS90TR, SK10Y, SN8Y and SP8A. Other LG Wi-Fi soundbars may work.
 
 ??? note "Wireless sound with WOWCAST"
 
