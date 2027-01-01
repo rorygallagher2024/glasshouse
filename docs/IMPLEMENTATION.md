@@ -1549,11 +1549,13 @@ release). Orphan releases for release-tracked keys receive `'N'` and are
 ignored. If a held socket closes before a valid release arrives, pending hold
 timers are cancelled (and `hold_stop` is emitted if a Home Assistant hold
 already started); hold callbacks defer two `setImmediate` turns so
-queued EOF/`EPIPE` cancels the hold before it fires. After a `SYS_poll` timeout,
-the plugin skips the server for 3 s (`CLOCK_MONOTONIC`) and closes held sockets
-so a stuck server does not stall the compositor on every event. A timeout,
-`'N'`, EOF, error, or closed listener fails open (`NextPolicy`) so LG handles
-the press, and a stale write that fails with `EPIPE` is not dispatched.
+queued EOF/`EPIPE` cancels the hold before it fires. After a `SYS_poll` timeout
+on a press or repeat, the plugin skips the server for 3 s (`CLOCK_MONOTONIC`)
+and closes held sockets so a stuck server does not stall the compositor on
+every event. A press with a timeout, `'N'`, EOF, error, or closed listener
+fails open (`NextPolicy`) so LG handles it, and a stale write that fails with
+`EPIPE` is not dispatched. The repeats and release of the last accepted press
+are kept from LG.
 
 `other.mapping_info` is still kept in sync for wake presses from standby (as
 on webOS 4–10): the server subscribes to `mapping_info`, re-applies its entries
