@@ -907,7 +907,7 @@ setTimeout(function () {
       }
       now = target;
     }
-    function run(audioOnly, audioAfter, total) {
+    function run(audioOnly, audioAfter, total, more) {
       var seen = [];
       timers = []; now = 1000; gets = 0;
       var v = { mediaId: 'abcdef0123456789', appendChild: function () {}, load: function () {}, play: function () {} };
@@ -916,13 +916,15 @@ setTimeout(function () {
           gets++;
           var answer = { ok: true, picture: false };
           if (audioOnly !== undefined && now - 1000 >= (audioAfter || 0)) answer.audioOnly = audioOnly;
+          if (more && more.locked) answer.locked = true;
+          if (more && now - 1000 >= more.pictureAfter) answer = { ok: true, picture: true, width: 1920, height: 1080 };
           cb(answer);
         },
         postJson: function (url, body, cb) { if (/tune$/.test(url)) cb({ ok: true, url: 'tv://7_1' }); },
         isFullOpen: function () { return true; }, releaseVideo: function () {}, wallVideoYield: function () {} });
       p.play({ pl: 'p0', key: 't1', tuner: 'cable' }, false, function (s) { seen.push(s); });
-      v.onplaying();
-      advance(total || 13500);
+      if (!more || !more.silent) v.onplaying();
+      advance(total || 20500);
       return { p: p, seen: seen, gets: gets };
     }
     global.document = { createElement: function () { return { setAttribute: function (k, x) { this[k] = x; } }; } };
@@ -943,6 +945,17 @@ setTimeout(function () {
       var unknown = run(undefined, 0);
       assert.deepEqual(unknown.seen, ['nopicture'], 'a server that does not say AUDIO_ONLY still hands off');
       assert.strictEqual(unknown.p.state.radio, false);
+      var patient = run(false, 0, 19500);
+      assert.deepEqual(patient.seen, [], 'nothing is given up before 20 s');
+      var card = run(false, 0, 16000, { pictureAfter: 15000 });
+      assert.deepEqual(card.seen, ['playing'], 'a CI+ module that needs 15 s gets its picture');
+      var pin = run(false, 0, 6500, { locked: true });
+      assert.deepEqual(pin.seen, ['nopicture'], 'a channel that wants the TV\'s PIN still goes to LG\'s Live TV after 6 s');
+      var quiet = run(false, 0, 19500, { silent: true });
+      assert.deepEqual(quiet.seen, [], 'nor one whose stream has not said it plays');
+      advance(1000);
+      assert.deepEqual(quiet.seen, ['nopicture']);
+      [patient, card, pin, quiet].forEach(function (x) { x.p.stop(); });
       radio.p.stop();
       late.p.stop();
       silent.p.stop();

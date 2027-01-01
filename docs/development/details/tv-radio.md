@@ -125,7 +125,7 @@ They show in the guide, on the dashboard and in Glasshouse Home's **Channels** r
 
 ### Channels only LG's Live TV can show
 
-One that comes over the internet, one locked in the TV's own settings, and one with no picture after 6 seconds open in LG's Live TV whichever you chose. A cable radio service that reports no `Radio` flag but whose channel state is `AUDIO_ONLY` is the exception: after the same 6 seconds, or as soon as the TV reports that state before a 13-second wait runs out, it enters Glasshouse's radio mode, with its sound and the chosen **Radio screen**, instead of handing off. Other channels with no picture hand off when that wait is up. The choice is not offered on a TV where that is all of them.
+One that comes over the internet, one locked in the TV's own settings, and one with no picture after 20 seconds open in LG's Live TV whichever you chose. The wait is that long for a CI+ module and card, which can need well over 6 seconds after standby. A channel that has come to need the TV's PIN since the list was read is handed over after 6. A cable radio service that reports no `Radio` flag but whose channel state is `AUDIO_ONLY` is the exception: after 6 seconds, or as soon as the TV reports that state within the 20, it enters Glasshouse's radio mode, with its sound and the chosen **Radio screen**, instead of handing off. Other channels with no picture hand off when that wait is up. The choice is not offered on a TV where that is all of them.
 
 ### Numbers and tabs
 
