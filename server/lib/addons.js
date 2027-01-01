@@ -48,6 +48,7 @@ var MAX_ACTIONS = 10;
  */
 var PERMISSIONS = ['screen', 'screenImage', 'messages', 'sourceChanges', 'receiverVolume', 'receiverControl'];
 var receiverChanged = null;
+var receiverSaved = null;
 
 function refreshReceiver() {
   if (!receiverChanged) return;
@@ -95,6 +96,7 @@ var removePollMs = 500;
 function init(opts) {
   opts = opts || {};
   receiverChanged = opts.receiverChanged || null;
+  receiverSaved = opts.receiverSaved || null;
   lunaFn = opts.luna || null;
   installer = opts.installer || require('./installer');
   if (opts.stateDir) stateDir = opts.stateDir;
@@ -458,8 +460,12 @@ function setSettings(id, changes, cb) {
   } catch (e) {
     return cb({ ok: false, error: e.message });
   }
-  if (m.manifest && m.manifest.volumeSource) refreshReceiver();
-  cb({ ok: true, addon: get(id) });
+  function savedReply() { cb({ ok: true, addon: get(id) }); }
+  if (m.manifest && m.manifest.volumeSource) {
+    refreshReceiver();
+    if (saved.receiverEnabled && saved.receiverControlEnabled && receiverSaved) return receiverSaved(savedReply);
+  }
+  savedReply();
 }
 
 /*

@@ -1875,6 +1875,10 @@ inputApps.start();
 fetchLib.init({ config: CONFIG, version: TVWEB_VERSION });
 repo.init({ config: CONFIG, luna: luna, fetch: fetchLib });
 addons.init({ luna: luna, installer: installer, stateDir: __dirname,
+  receiverSaved: function (done) {
+    if (!receiverLevel.controllable() || speakerBar.level() === -1 || speakerBar.networkActive()) return done();
+    homerelay.afterReceiverStart(done);
+  },
   receiverChanged: function (target, allowed) {
     var had = receiverLevel.configured();
     if (target && target.control && (!relayTakesVolume || !homerelay.canMute())) target.control = null;

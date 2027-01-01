@@ -28,6 +28,13 @@ then. `filter_hold` refuses OK, the arrows, Back, Exit, volume, mute, power and
 the pointer's codes. `h` lets Home go on to LG, for when only other buttons are
 wanted, and `H` takes it again.
 
+In receiver mode the relay checks device names in sysfs before opening the
+input devices. On a CX this avoided opening unrelated devices and brought
+startup from over 600 ms to under 10 ms. The opened devices still have to
+match by name and capabilities. The dashboard waits up to 1.5 seconds for
+`READY` when enabling control on ARC. Until the relay takes the keys, LG
+handles them. Replaying an earlier Mute press could toggle mute twice.
+
 On webOS 5 and later it is started as `homerelay volume` while a paired Sonos or Bose soundbar
 over ARC is stepped by `server/lib/networkvolume.js`. webOS 11 has no
 JavaScript key filters, and before it the TV takes the volume keys ahead of them. It then takes

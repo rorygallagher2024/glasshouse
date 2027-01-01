@@ -73,6 +73,7 @@ var holdsKeys = null;
 /** @type {function(number, function(number): void=): void} */
 var onVolumeFn = function () {};
 var receiverKey = null;
+var receiverStarted = null;
 var takesMute = null;
 var spawnFn = child_process.spawn;
 var binPath = BIN;
@@ -180,9 +181,12 @@ function start() {
       }
       if (/^EXIT \d+$/.test(line)) ended = +line.slice(5);
       if (line === 'READY') {
+        if (child !== proc || stopping) return;
         if (wanted === 'volume' && !saidVolume) return withoutVolume();
         failures = [];
-        return setState('running');
+        setState('running');
+        if (keyHandler && receiverStarted) receiverStarted();
+        return;
       }
       if (line === 'RELEASED') { gotRelease = true; return; }
       if (/^(DEVICE|FAIL|EXIT) /.test(line)) console.log('homerelay: ' + line);
@@ -278,6 +282,20 @@ function holdKeys(codes) {
   want(held.length > 0, 'keys');
 }
 
+// Saving can finish before the first receiver reading has even started the relay.
+// Let the dashboard wait for the grab, but still save with the receiver offline.
+function afterReceiverStart(done) {
+  if (receiverStarted) receiverStarted();
+  if (receiverKey && proc && !stopping && holds()) return done();
+  var timer = setTimeout(finish, 1500);
+  function finish() {
+    clearTimeout(timer);
+    receiverStarted = null;
+    done();
+  }
+  receiverStarted = finish;
+}
+
 // Updates can leave an older relay installed. Only take all three keys together.
 function canMute() {
   if (takesMute === null) {
@@ -353,6 +371,7 @@ module.exports = {
   init: init,
   want: want,
   wantVolume: wantVolume,
+  afterReceiverStart: afterReceiverStart,
   running: running,
   canHoldKeys: canHoldKeys,
   canMute: canMute,

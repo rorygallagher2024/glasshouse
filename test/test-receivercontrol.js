@@ -414,6 +414,7 @@ var relay = require('../server/lib/homerelay');
 var bin = root + '-relay';
 var sent = [];
 var finished = false;
+var savedCount = 0;
 process.on('exit', function () {
   fs.unlinkSync(bin);
   assert.ok(finished, 'the relay started and released the remote');
@@ -426,7 +427,13 @@ function spawn(file, args) {
   child.stdout = new EventEmitter();
   child.stderr = new EventEmitter();
   process.nextTick(function () {
-    child.stdout.emit('data', 'MODE volume\nREADY\nVOL 1\nVOL -1\nVOL mute\n');
+    child.stdout.emit('data', 'MODE volume\n');
+    assert.strictEqual(savedCount, 0, 'wait until the remote is held');
+    child.stdout.emit('data', 'READY\n');
+    assert.strictEqual(savedCount, 1, 'finish saving once the relay is ready');
+    relay.afterReceiverStart(function () { savedCount++; });
+    assert.strictEqual(savedCount, 2, 'no wait with a running receiver relay');
+    child.stdout.emit('data', 'VOL 1\nVOL -1\nVOL mute\n');
     relay.wantVolume(false);
     child.stdout.emit('data', 'VOL 1\nVOL mute\n');
     child.emit('exit', 0, null);
@@ -444,4 +451,5 @@ assert.strictEqual(relay.canMute(), false);
 fs.writeFileSync(bin, 'VOL mute');
 relay.init({ bin: bin });
 assert.strictEqual(relay.canMute(), true);
+relay.afterReceiverStart(function () { savedCount++; });
 relay.wantVolume(true, function (dir) { sent.push(dir); });
