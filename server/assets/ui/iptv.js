@@ -121,7 +121,6 @@ const iptvQueries = { watch: '', radio: '', settings: '' };
 const IPTV_WATCH_STEP = 120;
 let iptvWatchLimit = IPTV_WATCH_STEP;
 let iptvPlayingId = null;  // channel id currently being launched
-let iptvTvOff = null;      // true while TV is in standby / off (from readouts.js)
 let iptvGuideTimer = null;
 function iptvWritable() {
   return !!(homeTv && homeTv.writable !== false);
@@ -1897,12 +1896,6 @@ function homeTvRemove(id) {
   }
   homeTvArmed = null;
   homeTvAction('remove', id).then(() => { if (activeTab === 'home') loadHome(); });
-}
-
-// The row as it stands, less one channel (lib/iptv setOrder removes it).
-function homeTvRemoveFromRow(id) {
-  const row = (homeCat.order.radio || []).includes(id) ? 'radio' : 'iptv';
-  homeSaveLayout({ order: { [row]: (homeCat.order[row] || []).filter(x => x !== id) } });
 }
 
 /*

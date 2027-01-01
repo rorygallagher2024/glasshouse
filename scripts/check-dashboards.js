@@ -9653,9 +9653,23 @@ async function visitIptvFirstRun(browser, base, problems) {
     return reply({ ok: true });
   });
   try {
-    await page.goto(base + '/?tab=iptv');
+    const requests = {};
+    await page.route('**/assets/ui/*.js', route => {
+      const file = new URL(route.request().url()).pathname.split('/').pop();
+      requests[file] = (requests[file] || 0) + 1;
+      if (file === 'tvguide.js' && requests[file] === 1) return route.abort();
+      return route.continue();
+    });
+    await page.goto(base + '/?tab=control');
+    await page.locator('#tab-btn-iptv').waitFor();
+    if (Object.keys(requests).length || await page.evaluate(() => typeof loadIptvTab !== 'undefined' || !!window.TVWebIptvNames)) fail('Control loaded TV & Radio');
+    await page.evaluate(() => { showTab('iptv'); showTab('control'); showTab('iptv'); });
+    await page.locator('#home-tv button:text-is("Retry")').click({ timeout: 5000 });
     const free = page.locator('#iptvpane .iptv-free button.iptv-primary');
     await free.waitFor();
+    if (!await page.evaluate(() => !!window.TVWebIptvNames) || requests['iptv.js'] !== 1 || requests['tvchannels.js'] !== 1 || requests['tvguide.js'] !== 2) {
+      fail('only the failed script should load twice ' + JSON.stringify(requests));
+    }
     await free.click();
     await page.waitForSelector('#iptvpane .iptv-hero button.iptv-primary:has-text("Pick channels")');
     const added = posts[0] || {};

@@ -651,7 +651,7 @@ function createMockRes(cb) {
   var html = fs.readFileSync(path.join(assets, 'ui.html'), 'utf8');
   var page = routes.inlineUI(html);
   assert.ok(page, 'every part is found');
-  assert.strictEqual(page.indexOf('/assets/ui/'), -1, 'no part is left to fetch');
+  assert.strictEqual(page.indexOf('src="/assets/ui/core.js"'), -1, 'core is inline');
   assert.strictEqual(page.split('<style>').length - 1, 1, 'one stylesheet');
   // i18n.js stays a fetch; the parts become one script after it, in order.
   var scripts = page.split('<script>');
@@ -662,8 +662,12 @@ function createMockRes(cb) {
   // As Git for Windows checks it out.
   var crlf = routes.inlineUI(html.replace(/\r?\n/g, '\r\n'));
   assert.ok(crlf, 'a page with CR LF line ends');
-  assert.strictEqual(crlf.indexOf('/assets/ui/'), -1, 'is put inline too, leaving no part to fetch');
+  assert.strictEqual(crlf.indexOf('src="/assets/ui/core.js"'), -1, 'is put inline too, leaving no part to fetch');
 
+  assert.strictEqual((page.match(/data-iptv-src=/g) || []).length, 4);
+  assert.strictEqual(page.indexOf('function loadIptvTab('), -1);
+  gone = 'ui/iptv.js';
+  assert.ok(routes.inlineUI(html), 'the dashboard can open before TV & Radio is fetched');
   gone = 'ui/game.js';
   assert.strictEqual(routes.inlineUI(html), null, 'a missing part means no page');
   assert.ok(routes.missingAssetsPage().indexOf('<code>ui/game.js</code> was not found') !== -1,

@@ -836,6 +836,8 @@ npm install --no-save playwright && npx playwright install chromium
 node scripts/check-dashboards.js
 ```
 
+The TV & Radio first-run check opens Control, checks that no TV & Radio scripts loaded, interrupts one download during a rapid tab switch and checks that Retry fetches only the missing file.
+
 The Home Assistant row check verifies a rounded focus ring without a square outline, compares name and reading positions across devices and checks that a second line clears the level indicator in standard and Alternative View.
 
 The App Cards checks cover dark transparent icons, app colours behind logos, custom artwork on black, hidden labels and visible focus inside More apps.

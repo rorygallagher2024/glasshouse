@@ -63,8 +63,12 @@ Older Linux kernels and Node 0.12 can encounter process deadlocks or child leaks
 
 ### Serving the dashboard
 
-`ui.html` is served with its stylesheet and scripts put back inline, gzipped
-once at start (about 170 KB). It goes out with `Cache-Control: no-cache` and an
+The dashboard fetches the TV & Radio scripts on the first visit to that tab.
+The installer combines them into one text file so older TVs skip it when
+checking TV app scripts. The server serves it as JavaScript with its own ETag.
+
+The server puts the stylesheet and remaining scripts inline in `ui.html`
+and reuses the compressed page across starts where supported. It goes out with `Cache-Control: no-cache` and an
 ETag hashed from the page, so a browser keeps it and asks each time, and an
 unchanged page comes back as a 304 with no body. The ETag comes from the content
 rather than the version: a deploy of uncommitted changes keeps the version.

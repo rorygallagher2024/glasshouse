@@ -47,6 +47,7 @@ async function waitForServer() {
   if (!want && p.get('open')) want = /^(dpad|pointer|keyboard)$/.test(p.get('open')) ? 'control' : 'metrics';
   // Bookmarks from when Connections lived under Metrics.
   if (/^(hdmi|usb|connections)$/.test(p.get('open'))) want = 'inputs';
+  if (p.get('tv') === 'channels') want = 'iptv';
   if (remoteView) want = 'control';
   if (!want) { try { want = localStorage.getItem('tab'); } catch (e) { /* private window */ } }
   showTab(want || 'control');

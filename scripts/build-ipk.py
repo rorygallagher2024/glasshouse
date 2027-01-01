@@ -152,6 +152,7 @@ def stage(app, ver):
     put(os.path.join(app, 'payload', 'install.sh'), read(os.path.join(HBC, 'install.sh')), 0o755)
 
     payload = [rel for rel in deploy_files() + ['50-tvweb.sh'] if not UI_SCRIPT.match(rel)]
+    bundled = 0
     for rel in payload:
         src = os.path.join(SERVER, rel)
         if not os.path.isfile(src):
@@ -159,6 +160,15 @@ def stage(app, ver):
         data = read(src)
         if rel == 'assets/ui.html':
             data = inline_ui_scripts(data)
+            # Keep modern dashboard JS out of the Homebrew Channel's TV
+            # compatibility scan, including the scripts fetched on demand.
+            deferred = rb'<script data-iptv-src="/assets/((?:ui/)?[\w-]+\.js)"></script>\n'
+            parts = re.findall(deferred, data)
+            if parts:
+                bundled = 1
+                bundle = b'\n'.join(read(os.path.join(SERVER, 'assets', n.decode())) for n in parts)
+                put(os.path.join(app, 'payload', 'server', 'assets', 'ui', 'tv-radio.js.txt'), bundle, 0o644)
+                data = re.sub(b'(?:' + deferred + b')+', b'<script data-iptv-src="/assets/ui/tv-radio.js.txt"></script>\n', data)
         elif I18N_FILE.match(rel):
             data = compact_i18n(data)
         put(os.path.join(app, 'payload', 'server', rel), data,
@@ -176,7 +186,7 @@ def stage(app, ver):
     built = [name for name in tvbuild.SOURCES if 'bin/' + name not in payload]
     for name in built:
         tvbuild.build(name, os.path.join(app, 'payload', 'server', 'bin', name))
-    return len(payload) + len(built)
+    return len(payload) + len(built) + bundled
 
 
 def build_server_bundle(server_dir, ver):

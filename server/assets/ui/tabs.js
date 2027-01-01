@@ -69,6 +69,45 @@ function reportNav() {
 let isOledSet = null;
 let ambientAvailable = null;
 
+// A failed download can be retried without declaring the other scripts'
+// globals twice. The installed package combines them into one request.
+function loadIptvScript(tag) {
+  if (!tag.pending) tag.pending = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.async = false;
+    script.src = tag.dataset.iptvSrc;
+    script.onload = resolve;
+    script.onerror = () => { tag.pending = null; script.remove(); reject(); };
+    document.head.appendChild(script);
+  });
+  return tag.pending;
+}
+
+let iptvLoading = false;
+let iptvLoaded = false;
+async function openIptvTab() {
+  if (iptvLoading) return;
+  if (!iptvLoaded) {
+    clearErr();
+    iptvLoading = true;
+    const box = q('home-tv');
+    box.textContent = t('tv.loading', 'Loading…');
+    try {
+      await Promise.all(Array.from(document.querySelectorAll('script[data-iptv-src]'), loadIptvScript));
+      iptvLoaded = true;
+    } catch (e) {
+      box.innerHTML = '<button type="button" class="pill idle" onclick="openIptvTab()">' + esc(t('tv.apps.install.retry', 'Retry')) + '</button>';
+      if (activeTab === 'iptv') showErr(t('phone.failed', 'That did not work. Try again.'));
+      return;
+    } finally {
+      iptvLoading = false;
+    }
+  }
+  if (activeTab !== 'iptv') return;
+  loadIptvTab();
+  if (new URLSearchParams(location.search).get('tv') === 'channels' && !tvm.open) tvmOpen();
+}
+
 function showTab(name) {
   clearErr();
   // The tab was System for a while, and links and remembered tabs still say so.
@@ -129,7 +168,7 @@ function showTab(name) {
   if (name === 'oledcare') loadOledCare();
   if (name === 'appearance') { loadAppearance(); loadAudioVolume(); }
   if (name === 'home') loadHome();
-  if (name === 'iptv') loadIptvTab();
+  if (name === 'iptv') openIptvTab();
   if (name === 'control') { loadControlBluetooth(); loadControlChannels(); }
   if (name === 'audio') { loadAudio(); loadAudioVolume(); }
   audioPolling(name === 'audio');

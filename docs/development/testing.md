@@ -31,6 +31,8 @@ The `home` group includes preloading Home and waking it after the screen saver. 
 
 The volume dial browser check covers half steps and rounding.
 
+Run `CHECK_JOB=home node scripts/check-dashboards.js` to check on-demand loading of TV & Radio. For an installed package, check that the browser requests `tv-radio.js.txt` only on opening that tab.
+
 The dashboard checks verify that refreshing the launcher gallery preserves focus and the preview image, and that the No Signal gallery marks one screen as selected.
 
 The dashboard checks cover the Settings panel preview, including the order of visible controls and the highlight when a control has keyboard focus.

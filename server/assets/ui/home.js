@@ -1,5 +1,10 @@
 // The Home tab: Glasshouse Home, a home screen of Glasshouse's own in place of LG's.
 
+function homeTvRemoveFromRow(id) {
+  const row = (homeCat.order.radio || []).includes(id) ? 'radio' : 'iptv';
+  homeSaveLayout({ order: { [row]: (homeCat.order[row] || []).filter(x => x !== id) } });
+}
+
 let homeStatus = null;
 let homeLauncherActive = false;
 let homeCat = null;      // what the TV's Home lists: apps, devices, picked channels, order

@@ -1,5 +1,8 @@
 // The readouts, the app launcher and tick(), the 2s telemetry poll that fills them.
 
+// Keep the last power reading even before the TV & Radio scripts load.
+let iptvTvOff = null;
+
 const ROWS = [
   { k: 'cpu', label: t('metrics.processor', 'Processor') },
   { k: 'mem', label: t('metrics.memory', 'Memory') },
@@ -863,6 +866,7 @@ async function tick() {
     // refuses ("Invalid State change Request"), so the buttons say why first.
     const ssTvOff = isStandby || isScreenOff || isComp;
     if (typeof iptvPowerChanged === 'function') iptvPowerChanged(isStandby || isComp);
+    else iptvTvOff = isStandby || isComp;
     refuseScreensaver(q('btn_ss'), ssTvOff && !d.screenSaver ? SS_TV_OFF : ssOnInput ? SS_ONLY_IN_APPS : '');
     /* Same control on the Screensaver tab, where it says which way it will go:
        there is one command and the TV decides, so the label follows the TV. */

@@ -344,8 +344,8 @@ for page in PAGES:
     code = ''
     for body, start_line in inline.scripts:
         code += scan_script(page, body, start_line)
-    # The scripts a page loads from assets/ui/, which the server puts back inline.
-    for rel in re.findall(r'<script src="/assets/(ui/[\w-]+\.js)"></script>', src):
+    # Check both inline and on-demand dashboard scripts.
+    for rel in re.findall(r'<script (?:data-iptv-)?src="/assets/(ui/[\w-]+\.js)"></script>', src):
         code += scan_script(rel, (ASSETS / rel).read_text(encoding='utf-8'), 1)
     for rel in LOADED.get(page, []):
         code += scan_script(rel, (ASSETS / rel).read_text(encoding='utf-8'), 1)

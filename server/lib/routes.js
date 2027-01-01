@@ -1167,9 +1167,9 @@ function preloadWithIcons(cb, snapshot) {
 }
 
 /*
- * ui.html names its stylesheet and scripts under assets/ui/, and they are put
- * back inline here, so the browser still gets one page in one gzipped response
- * that is never cached apart from it. The scripts become a single <script> in
+ * The stylesheet and ordinary scripts in assets/ui/ go inline. TV & Radio
+ * uses data-iptv-src so it loads separately when that tab opens.
+ * The inline scripts become a single <script> in
  * the order listed, so they behave as one script: a function declared in any
  * of them can be called from the others. Returns the page, or null with
  * UI_MISSING set to the part that could not be read.
@@ -2222,7 +2222,8 @@ function handleStaticRoute(req, res, u, pathname) {
   if (pathname.indexOf('/assets/') === 0) {
     var file = assetPath(pathname.slice('/assets/'.length));
     if (!file) return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
-    var ext = path.extname(file).toLowerCase();
+    // The installer stores the browser-only bundle as text for older TVs.
+    var ext = pathname === '/assets/ui/tv-radio.js.txt' ? '.js' : path.extname(file).toLowerCase();
     var mime = MIME[ext] || 'application/octet-stream';
     var playlistAsset = ext === '.m3u' || ext === '.m3u8';
     // Node 0.10 has no gzipSync, and there nothing is compressed or varies.
