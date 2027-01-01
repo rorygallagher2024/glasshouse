@@ -15,6 +15,14 @@
  *
  * and exits once nothing has asked for a while and nobody is subscribed.
  *
+ * LG's voice services are started by systemd and not by the hub, so there
+ * lib/services.js starts this itself, names the service, and it stays:
+ *
+ *     /usr/sbin/voiceconductor <answers file> com.webos.service.voiceconductor
+ *
+ * Every call it has no answer for is refused at once, so one with an empty file
+ * is of use too: its callers no longer wait.
+ *
  * The TV's own Luna and GLib libraries are opened as it runs, so one build
  * suits every webOS version. Without them it exits, as the plain stub does.
  */
@@ -129,7 +137,8 @@ int main(int argc, char **argv) {
     void *ls, *glib, *loop;
     LSError err;
     int h, up = 0;
-    if (!load(argc > 1 ? argv[1] : ANSWERS)) return 0;
+    const char *service = argc > 2 ? argv[2] : SERVICE;
+    if (!load(argc > 1 ? argv[1] : ANSWERS) && argc <= 2) return 0;
     glib = lib("libglib-2.0.so.0", "libglib-2.0.so");
     ls = lib("libluna-service2.so.3", "libluna-service2.so");
     if (!find(ls, "LSErrorInit", &api.error_init) || !find(ls, "LSErrorFree", &api.error_free) ||
@@ -146,14 +155,14 @@ int main(int argc, char **argv) {
     for (h = 0; h < 2; h++) {
         bool ok;
         api.error_init(&err);
-        if (api.reg_pub_priv) ok = api.reg_pub_priv(SERVICE, &handles[h], h == 1, &err);
-        else ok = h == 0 && api.reg && api.reg(SERVICE, &handles[h], &err);
+        if (api.reg_pub_priv) ok = api.reg_pub_priv(service, &handles[h], h == 1, &err);
+        else ok = h == 0 && api.reg && api.reg(service, &handles[h], &err);
         ok = ok && api.category(handles[h], "/", methods, NULL, NULL, &err) && api.attach(handles[h], loop, &err);
         if (ok) up++;
         else { fprintf(stderr, "standin: bus %d not taken\n", h); handles[h] = NULL; api.error_free(&err); }
     }
     if (!up) return 0;
-    api.timeout_s(IDLE_S / 2, idle, NULL);
+    if (argc <= 2) api.timeout_s(IDLE_S / 2, idle, NULL);
     api.loop_run(loop);
     return 0;
 }
