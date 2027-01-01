@@ -93,6 +93,8 @@ another app reads nothing. The route is told which add-on is asking with
 | `screenImage` | False colour and gamut zebra, a value for each pixel of a 160x90 capture | See a low-resolution picture of the screen |
 | `messages` | [Messages](#messages-from-home-assistant) the owner's Home Assistant sends the add-on. Level 3 | Receive messages from Home Assistant |
 | `powerChanges` | [TV standby and wake](#tv-standby-and-wake) as launch parameters. Level 4 | Run in the background when the TV wakes or enters standby |
+| `receiverVolume` | [Experimental receiver volume](#experimental-receiver-volume) | Read the volume from a receiver at an address you enter |
+| `receiverControl` | Remote buttons for the same receiver | Send volume and mute commands to your receiver over the local network |
 | `sourceChanges` | [Changes of app or input](#changes-of-app-or-input) as launch parameters. Level 4 | Run in the background and see which app or input is selected |
 
 The owner sees an add-on's permissions on its card in the catalog and on the
@@ -335,6 +337,70 @@ showing.
 Treat a message as text from outside: put it on the page with `textContent`,
 never as HTML. List in the add-on's description what to send it, and say so
 if it passes any of a message on to another service.
+
+### Experimental receiver volume
+
+This prototype extends API level 4 locally. Released versions reject the new
+`receiverVolume` permission. An add-on declares a `volumeSource` in `addon.json`.
+
+```json
+{"port":8080,"path":"/status.xml","volume":"Level","mute":"Muted","value":"value","offset":0}
+```
+
+This reads `<Level><value>20.5</value></Level>` and
+`<Muted><value>off</value></Muted>`. The offset converts the reported level
+to 0 through 100 in half steps. Mute accepts on, off, 1 or 0.
+
+Declare a text field named `receiverAddress` and a toggle named `receiverEnabled`.
+The owner must save both. Defaults never opt anyone in. Only one enabled profile
+can supply a level. It goes ahead of the level HDMI-CEC gives, which takes over
+while the receiver does not answer. A paired soundbar takes priority.
+
+Glasshouse reads a fixed XML path over HTTP on port 80 or 8080 at the saved
+private IPv4 address. It sends no credentials and follows no redirects.
+The read times out after 900 ms. The add-on needs no background process.
+
+To let the remote control the receiver without CEC, request both
+`receiverVolume` and `receiverControl`. Declare a `receiverControlEnabled`
+toggle, off by default, and a `volumeControl` object with four fixed GET paths.
+The host and port come from the reader. Each path ends in `.xml` followed by
+a single command made of letters, digits, hyphens or underscores.
+
+```json
+{
+  "volumeUp": "/key.xml?UP",
+  "volumeDown": "/key.xml?DOWN",
+  "muteOn": "/key.xml?MUTE",
+  "muteOff": "/key.xml?UNMUTE"
+}
+```
+
+Glasshouse sends the commands even when the add-on is closed. Use only
+single steps and explicit mute states. A failed command is never retried.
+The receiver must answer with HTTP 200 and expose the result in its status
+document. Test each command and the status it returns before submitting a profile.
+
+For receivers with fine volume steps, an optional `select` setting named
+`receiverVolumeSteps` lets the owner choose one or two native steps per
+press or held repeat. Label the choices in the receiver’s units.
+
+```json
+{
+  "type": "select", "key": "receiverVolumeSteps", "label": "Volume step",
+  "default": "1",
+  "options": [
+    { "value": "1", "label": "0.5 dB" },
+    { "value": "2", "label": "1 dB" }
+  ]
+}
+```
+
+Without a saved choice Glasshouse sends one command. With two steps selected,
+it waits for the first command to succeed before sending the second. A failed
+command can leave a partial step. Mute always sends one command.
+During a hold, Glasshouse limits receiver repeats to one per 160 ms and
+samples the level as it changes. A new press cancels the readback wait.
+The final reading can correct a delayed or partial step after release.
 
 ## Asking for something new
 

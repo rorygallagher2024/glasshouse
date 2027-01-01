@@ -130,6 +130,8 @@ relay.want(false);
 assert.ok(!/Q$/.test(last().written), 'Glasshouse Home switched off leaves it running');
 relay.wantVolume(false);
 assert.ok(/Q$/.test(last().written), 'not wanted: stopped');
+last().stdout.emit('data', 'VOL 1\nVOL -1\nVOL mute\n');
+assert.deepEqual(steps, [1, -1, 1, -1], 'hand soundbar steps back to the TV while stopping, never take Mute');
 last().emit('exit', 0, null);
 
 // A relay from before the volume keys takes Home whatever it is asked: stopped, and not started for them again.

@@ -41,11 +41,37 @@ var MAX_ACTIONS = 10;
  *   screen        counts of what is on the screen (scopes)
  *   screenImage   a value for each pixel of a small capture (false colour,
  *                 zebra), which outlines what is on the screen
+ *   receiverVolume   read a receiver's level at an owner-supplied address
+ *   receiverControl  send the remote's volume and mute keys to that receiver
  *   powerChanges   run in the background on standby or wake
  *   sourceChanges  run in the background on a change of app or input
  *   messages      what Home Assistant sends this add-on, and no other's
  */
-var PERMISSIONS = ['screen', 'screenImage', 'messages', 'sourceChanges', 'powerChanges'];
+var PERMISSIONS = ['screen', 'screenImage', 'messages', 'sourceChanges', 'powerChanges', 'receiverVolume', 'receiverControl'];
+var receiverChanged = null;
+var receiverSaved = null;
+
+function refreshReceiver() {
+  if (!receiverChanged) return;
+  var map = installedMap(), targets = [];
+  Object.keys(map).forEach(function (id) {
+    var m = map[id].manifest;
+    if (!m || !m.volumeSource || !Array.isArray(m.permissions) ||
+        m.permissions.indexOf('receiverVolume') < 0 || revokedFn(id)) return;
+    // Never use a package default for either the address or the opt-in.
+    var settings = readSettings(id);
+    if (settings.receiverEnabled === true && settings.receiverAddress) {
+      var control = m.permissions.indexOf('receiverControl') >= 0 && settings.receiverControlEnabled === true;
+      // A saved choice can outlive the version of the add-on that offered it.
+      var doubleStep = control && settings.receiverVolumeSteps === '2' && (m.settings || []).some(function (f) {
+        return f.key === 'receiverVolumeSteps' && f.type === 'select' && settingfields.value(f, '2');
+      });
+      targets.push({ id: id, ip: settings.receiverAddress, xml: m.volumeSource,
+        control: control ? m.volumeControl : null, steps: doubleStep ? 2 : 1 });
+    }
+  });
+  receiverChanged(targets.length === 1 ? targets[0] : null, function (id) { return !revokedFn(id); });
+}
 
 // Messages from Home Assistant (receive), by add-on and name. In memory only.
 var MAX_MESSAGE = 16384;
@@ -70,6 +96,8 @@ var removePollMs = 500;
 
 function init(opts) {
   opts = opts || {};
+  receiverChanged = opts.receiverChanged || null;
+  receiverSaved = opts.receiverSaved || null;
   lunaFn = opts.luna || null;
   installer = opts.installer || require('./installer');
   if (opts.stateDir) stateDir = opts.stateDir;
@@ -143,7 +171,25 @@ function parseManifest(text) {
     }
     permissions.sort();
   }
-  return { api: api, settings: settingfields.fields(raw.settings), actions: actions, permissions: permissions };
+  var manifest = { api: api, settings: settingfields.fields(raw.settings), actions: actions, permissions: permissions };
+  if (permissions.indexOf('receiverVolume') !== -1) {
+    if (!require('./receiverlevel').valid(raw.volumeSource)) return { error: msg('srv.addons.badManifest', "The add-on's addon.json could not be read.") };
+    manifest.volumeSource = raw.volumeSource;
+  }
+  if (permissions.indexOf('receiverControl') !== -1) {
+    var optIn = manifest.settings.some(function (f) {
+      return f.key === 'receiverControlEnabled' && f.type === 'toggle' && !f.default;
+    });
+    var validSteps = manifest.settings.every(function (f) {
+      return f.key !== 'receiverVolumeSteps' || (f.type === 'select' && f.default === '1' &&
+        f.options.length === 2 && settingfields.value(f, '2'));
+    });
+    if (api < 4 || !manifest.volumeSource || !optIn || !validSteps || !require('./receiverlevel').validControl(raw.volumeControl)) {
+      return { error: msg('srv.addons.badManifest', "The add-on's addon.json could not be read.") };
+    }
+    manifest.volumeControl = raw.volumeControl;
+  }
+  return manifest;
 }
 
 // The permissions in needed that the owner has not agreed to.
@@ -256,6 +302,7 @@ function installArchive(id, file, meta, cb) {
       } catch (e) {
         return finish({ ok: false, error: e.message });
       }
+      refreshReceiver();
       finish({ ok: true, kind: 'addon', id: id, localId: appId(id) });
     });
   });
@@ -293,6 +340,7 @@ function remove(id, cb) {
         }
         delete messages[id];
         try { rmTree(dirOf(id)); } catch (e) { return finish({ ok: false, error: e.message }); }
+        refreshReceiver();
         finish({ ok: true, kind: 'addon', id: id });
       });
     })();
@@ -420,7 +468,12 @@ function setSettings(id, changes, cb) {
   } catch (e) {
     return cb({ ok: false, error: e.message });
   }
-  cb({ ok: true, addon: get(id) });
+  function savedReply() { cb({ ok: true, addon: get(id) }); }
+  if (m.manifest && m.manifest.volumeSource) {
+    refreshReceiver();
+    if (saved.receiverEnabled && saved.receiverControlEnabled && receiverSaved) return receiverSaved(savedReply);
+  }
+  savedReply();
 }
 
 /*
@@ -526,6 +579,7 @@ function removeAll(cb) {
 }
 
 module.exports = {
+  refreshReceiver: refreshReceiver,
   init: init,
   setRevoked: setRevoked,
   parseManifest: parseManifest,

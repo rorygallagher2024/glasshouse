@@ -57,7 +57,11 @@ On dedicated HDMI ARC output the dashboard keeps the number and slider when the 
 
 With a soundbar or receiver on HDMI ARC or eARC, the TV's volume bar often shows the wrong number. This setting shows the real one.
 
-It works where your sound system tells the TV its level, or with a [Sonos](#sonos-soundbars) or [Bose](#bose-soundbars) soundbar you have connected here. On supported TVs, Glasshouse asks for the volume when the ARC reader starts. If the sound system doesn’t reply, press a volume button to get the first reading.
+It works where your sound system tells the TV its level, or with a [Sonos](#sonos-soundbars) or [Bose](#bose-soundbars) soundbar you have connected here. The experimental receiver add-on can also read the level over the local network when neither option is available. On supported TVs, Glasshouse asks for the volume when the ARC reader starts. If the sound system doesn’t reply, press a volume button to get the first reading.
+
+On webOS 5 and later with a supported remote, a receiver add-on can also send Volume Up, Volume Down and Mute over the local network. Grant control when installing it, enter the receiver’s address and switch on both reading and control in the add-on. If the add-on offers a volume step, choose how far each press moves the volume in its settings. Keep **Show the sound system's volume** on. LG handles the buttons until the receiver answers and takes them back if it stops responding.
+
+With receiver control and **Dim the picture while muted** on, the picture darkens when the receiver confirms mute. Glasshouse checks every two seconds while muted so the picture also brightens if you unmute on the receiver. Switching away from ARC or losing the receiver clears its mute state.
 
 ??? note "Good to know"
 

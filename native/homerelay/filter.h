@@ -15,6 +15,7 @@ struct ev { uint32_t sec, usec; uint16_t type, code; int32_t value; };
 #define SYN_DROPPED_CODE 3
 /* IR_KEY_HOME (781 in /usr/share/X11/xkb/keycodes/lg) less the 8 xkb adds. */
 #define HOME_KEY 773
+#define MUTE_KEY 113
 #define VOL_UP_KEY 115
 #define VOL_DOWN_KEY 114
 #define POWER_KEY 116
@@ -31,6 +32,8 @@ struct filter {
   int passing;        /* the Home now down went on to LG */
   unsigned char hold[KEY_CODES / 8];  /* the other buttons to hold back */
   unsigned char held[KEY_CODES / 8];  /* those now down that were held back */
+  uint64_t next_repeat; /* earliest receiver volume repeat, in ms */
+  int mute;           /* take Mute only for a receiver that can set it */
   int volume;         /* 1 to take the volume keys and leave Home alone (webOS 11) */
 };
 
@@ -42,6 +45,7 @@ enum action {
   KEY_DOWN,   /* report a held-back button going down; LG never sees it */
   KEY_UP,     /* report it coming up */
   RELEASE,    /* three quick taps, or events lost: give the remote back */
+  VOL_MUTE,   /* one per press, never on repeat */
   VOL_UP,     /* report a press or repeat of Volume Up; LG never sees it */
   VOL_DOWN    /* the same for Volume Down */
 };
