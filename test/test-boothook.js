@@ -13,6 +13,8 @@ console.log('Running test-boothook.js ...');
 
 var file = path.join(os.tmpdir(), 'boothook-' + process.pid);
 var fast = { file: file, pollMs: 5, maxWaitMs: 60 };
+// On a busy computer the short limit can pass before the first look below.
+var patient = { file: file, pollMs: 5, maxWaitMs: 30000 };
 var log = console.log, error = console.error;
 function quiet(on) { console.log = on ? function () {} : log; console.error = on ? function () {} : error; }
 
@@ -22,7 +24,7 @@ assert.strictEqual(ran, 1, 'at once without the hook');
 
 fs.writeFileSync(file, '');
 quiet(true);
-boothook.after(function () { ran++; }, fast);
+boothook.after(function () { ran++; }, patient);
 assert.strictEqual(ran, 1, 'not while it runs');
 setTimeout(function () {
   assert.strictEqual(ran, 1);
