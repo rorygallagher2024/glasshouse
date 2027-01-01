@@ -301,9 +301,8 @@ var CONFIG = {
   // untried (#366, #768). Set here or from the Server tab. It was named
   // allowOnWebos10 until 0.105, and migrateConfigFile() renames that.
   allowExperimentalScreensavers: false,
-  // Experimental: webOS 11 native Weston key filter (lib/nativekeyfilter.js).
-  // Off by default until tried on more TVs; set here or from the Server tab.
-  allowNativeKeyFilter: false,
+  // Every button on webOS 11, through the native key filter (lib/nativekeyfilter.js): false to leave the remote to LG.
+  allowNativeKeyFilter: true,
   // Experimental: 120 frames a second, "all", or true without the pages (lib/fastscreen.js).
   screen120Hz: false,
   // The TV moved from 50 to 60 frames a second before a radio station's drawing (lib/evenrate.js).
@@ -866,7 +865,7 @@ screenshots.init({
 });
 cecDevice.init({ changed: function () { remoteKeys.soundSystemChanged(); } });
 function onWebos2() { return /^2\./.test(String(telemetry.detectWebosVersion() || '')); }
-remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativeKeyFilter === true; }, cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, soundbarPaired: function () { return !!pairedSoundbar(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
+remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativeKeyFilter !== false; }, cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, soundbarPaired: function () { return !!pairedSoundbar(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   // Whether the picture is HDR, for Glasshouse's volume looks to be dimmed.
   readPicture: telemetry.getPictureEngineInfo,
   // The Appearance tab's colour, for the volume and Brightness displays.
@@ -886,10 +885,6 @@ remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativ
   },
   watchScreenshotKeys: function (on) { remotebuttons.want('screenshots', on); },
   lunaUrgent: lunaTransport.callUrgent,
-  colorButtonsSupported: function () { return remotebuttons.findRcuDevices().length > 0; },
-  watchColorButtons: function (on) { remotebuttons.want('remoteKeys', on); },
-  channelButtonsSupported: function () { return remotebuttons.findRcuDevices().length > 0; },
-  watchChannelButtons: function (on) { remotebuttons.want('remoteKeysChannel', on); },
   // The Guide key can open Glasshouse's IPTV guide: on Glasshouse Home when it
   // is active, or in the standalone Glasshouse IPTV app (com.tvweb.iptv) when
   // Glasshouse Bar, Minimal, a custom launcher or LG's Home is active.
@@ -1074,11 +1069,16 @@ function pokeBars(ms) {
   settingsBar.poke(ms);
 }
 
+function nativeKeysAllowed() {
+  return !remoteKeys.nativeFilterPossible() || remoteKeys.nativeInputBar();
+}
+
 inputBar.init({
   luna: luna,
   webosVersion: telemetry.detectWebosVersion(),
   wanted: remoteKeys.opensInputBar,
   native: function () { return remoteKeys.nativeInputBar() || remoteKeys.relayOn(); },
+  keysAllowed: nativeKeysAllowed,
   voice: function () { return haVoice.micOn(); },
   tvInfo: compatTv,
   // liveState is set up further on; the bar only asks once started.
@@ -1097,6 +1097,7 @@ settingsBar.init({
   wanted: remoteKeys.opensSettingsBar,
   relay: remoteKeys.relayOn,
   native: remoteKeys.nativeSettingsBar,
+  keysAllowed: nativeKeysAllowed,
   stateDir: __dirname,
   signalInfo: require('./lib/util').signalInfoSupported,
   tvInfo: compatTv,
@@ -1414,8 +1415,6 @@ remotebuttons.init({
   relayHolds: homerelay.holds,
   onButton: function (button, code) {
     if (remoteKeys.wasHandedBack(code)) return;
-    remoteKeys.handleColorButton(button, code);
-    remoteKeys.handleChannelButton(button, code);
     if (!remoteKeys.homeAssistantMapped(button)) onRemoteButton(button, code);
   },
   onHomeKey: function (down) {
@@ -1432,9 +1431,7 @@ remotebuttons.init({
   }
 });
 
-if (!CLI_MODE) remoteKeys.startColorButtons();
 if (!CLI_MODE) haVoice.start();
-if (!CLI_MODE) remoteKeys.startChannelButtons();
 if (!CLI_MODE) remoteKeys.startRelayKeys();
 
 controls.init({

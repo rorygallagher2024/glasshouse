@@ -1076,11 +1076,16 @@ async function toggleExpScreensaver() {
 }
 
 async function toggleExpNativeKeyFilter() {
-  const b = q('exp-nativekeyfilter'), on = !b.dataset.on;
-  if (on && !confirm(t('server.experimental.nativeKeyFilter.confirm', 'Switch on the native remote key filter for webOS 11? It has been tried on one TV so far, and a problem here can affect most of the remote.'))) return;
+  const b = q('exp-nativekeyfilter');
   b.disabled = true;
-  const r = await sendCommand('setNativeKeyFilterAllowed', on);
+  const r = await sendCommand('setNativeKeyFilterAllowed', !b.dataset.on);
   if (r && r.ok) renderUpdate(r); else loadUpdate();
+  // The Remote tab's buttons, Settings panel tab and bars come and go with it.
+  if (appsData) refreshRemoteKeys();
+  if (typeof settingsBarInfo !== 'undefined' && settingsBarInfo && typeof loadSettingsBar === 'function') loadSettingsBar();
+  else if (typeof loadSettingsPanelAvailable === 'function') loadSettingsPanelAvailable();
+  if (typeof homeStatus !== 'undefined' && homeStatus && typeof loadHome === 'function') loadHome();
+  if (typeof inputsData !== 'undefined' && inputsData && typeof loadInputs === 'function') loadInputs();
 }
 
 // 120 frames a second (lib/fastscreen.js): only on a TV it was found possible on.

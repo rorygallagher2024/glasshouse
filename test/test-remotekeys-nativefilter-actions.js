@@ -159,15 +159,13 @@ function initRk() {
     stateDir: stateDir,
     filtersDir: path.join(dir, 'no-js-filters'),
     keyTablePath: path.join(dir, 'no-keytable'),
-    guideLibrary: path.join(dir, 'no-libappLaunch'),
-    systemUiLibrary: path.join(dir, 'no-libsystemUI'),
-    preProcessLibrary: path.join(dir, 'no-libpreProcess'),
+    guideMountInfo: path.join(dir, 'no-mountinfo'),
+    profileOverrideDir: path.join(dir, 'no-override'),
     guideExec: function () { throw new Error('guidepatch must not run'); },
     nativeKeyFilterBin: fakeSo,
     nativeKeyFilterConfig: cfgPath,
     nativeKeyFilterSock: sockPath,
     nativeKeyFilterPassMs: 25,
-    nativeKeyFilterAllowed: function () { return true; },
     nativeHoldMs: 30,
     nativeHomeHoldMs: 5000,
     screenOffReapplyMs: [10],
@@ -318,7 +316,7 @@ function afterEnsure(ok) {
                                       assert.strictEqual(tv.sentKeys[2], 207, 'playpause sends play when player is paused');
                                       console.log('  ✓ media:playpause sends OK on HDMI, pause while playing, play while paused');
 
-                                      // 4. action:screenOff release reapplies mapping_info and updates lastPress on follow-up press
+                                      // 4. action:screenOff release reapplies mapping_info and cancels re-blank on follow-up press
                                       rk.setRemoteKey('netflix', 'nothing', '', function (rNf) {
                                         assert.strictEqual(rNf.ok, true);
                                         assert.strictEqual(netflixEntry().isActive, false);
@@ -331,7 +329,7 @@ function afterEnsure(ok) {
                                           sendEv(401, 0, function () {
                                             sendEv(401, 1, function () {
                                               waitFor(function () { return tv.screenOffCalls === 1 && netflixEntry().isActive === false; }, function () {
-                                                // Hold action:screenOff on Red (398): triggers screenOff(), sets lastPress, and reapplies mapping_info
+                                                // Hold action:screenOff on Red (398): triggers screenOff(), starts a re-blank check, and reapplies mapping_info
                                                 rk.setRemoteKey('red', 'open', 'action:screenOff', function (rRed) {
                                                   assert.strictEqual(rRed.ok, true);
                                                   tv.powerState = 'Active';
@@ -341,13 +339,13 @@ function afterEnsure(ok) {
                                                   };
                                                   sendEv(398, 0, function () {
                                                     waitFor(function () { return tv.screenOffCalls === 2 && netflixEntry().isActive === false; }, function () {
-                                                      // Follow-up press updates lastPress[red], cancelling screenOff()'s 500 ms re-blank check.
+                                                      // Follow-up press changes the press sequence, cancelling screenOff()'s 500 ms re-blank check.
                                                       sendEv(398, 1, function () {
                                                         sendEv(398, 0, function () {
                                                           sendEv(398, 1, function () {
                                                             setTimeout(function () {
                                                               assert.strictEqual(tv.screenOffCalls, 2, 'follow-up press cancels screenOff re-blank check');
-                                                              console.log('  ✓ action:screenOff reapplies mapping_info and updates lastPress on follow-up press');
+                                                              console.log('  ✓ action:screenOff reapplies mapping_info and cancels re-blank on follow-up press');
 
                                                               // 5. applyNativeFilter propagates applyFilterTable failure
                                                               tv.failSetMapping = true;

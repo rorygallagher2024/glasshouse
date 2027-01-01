@@ -28,14 +28,11 @@
         "voice": "measured",
         "homehub": "measured",
         "multikey": "measured",
-        "screenremote": "measured",
-        "ai": "documented",
-        "multikeyhold": "measured"
+        "screenremote": "measured"
       },
       "labels": {
         "voice": "AI",
         "multikey": "♥ button",
-        "multikeyhold": "♥ button, held",
         "vkvideo": "Видео",
         "premier": "Премьеры"
       },
@@ -75,9 +72,7 @@
         "voice": "measured",
         "homehub": "measured",
         "multikey": "measured",
-        "screenremote": "measured",
-        "ai": "documented",
-        "multikeyhold": "assumed"
+        "screenremote": "measured"
       },
       "labels": {},
       "sources": [
@@ -114,14 +109,11 @@
         "voice": "measured",
         "homehub": "measured",
         "multikey": "assumed",
-        "screenremote": "measured",
-        "ai": "documented",
-        "multikeyhold": "assumed"
+        "screenremote": "measured"
       },
       "labels": {
         "voice": "AI",
-        "multikey": "♥ button",
-        "multikeyhold": "♥ button, held"
+        "multikey": "♥ button"
       },
       "sources": [
         "OLED65G61LW.DEUQLJP (Germany), webOS 11.2.0, firmware 43.22.38 (#3100): the TV reports the remote as LGE MR26GA, the same name as the Russian and Brazilian MR26GA remotes, so the TV's country tells them apart; pressed and read from lginput2's NL_BUTTON_CLICK lines in /var/log/messages: 123 (KEY_SCREEN_REMOTE), Guide (KEY_GUIDE), the microphone / AI key (KEY_VOICE), the house in a circle (KEY_HOMEDASHBOARD) and YouTube (KEY_YOUTUBE)",
@@ -154,9 +146,7 @@
         "voice": "measured",
         "homehub": "measured",
         "multikey": "measured",
-        "screenremote": "measured",
-        "ai": "documented",
-        "multikeyhold": "assumed"
+        "screenremote": "measured"
       },
       "labels": {},
       "sources": [
@@ -190,10 +180,8 @@
         "channeldown": "measured",
         "guide": "measured",
         "voice": "measured",
-        "ai": "documented",
         "homehub": "measured",
         "multikey": "measured",
-        "multikeyhold": "measured",
         "screenremote": "measured"
       },
       "labels": {
@@ -231,7 +219,6 @@
         "channeldown": "measured",
         "guide": "measured",
         "voice": "measured",
-        "ai": "documented",
         "input": "measured",
         "screenremote": "measured",
         "red": "measured",
@@ -271,7 +258,6 @@
         "channeldown": "measured",
         "guide": "measured",
         "voice": "measured",
-        "ai": "documented",
         "input": "measured",
         "screenremote": "measured",
         "red": "measured",

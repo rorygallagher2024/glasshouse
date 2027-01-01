@@ -516,8 +516,8 @@ const QA_LG = 'lg:';
 const RK_GROUPS = [
   { id: 'number', title: () => t('apps.remoteKeys.numbers', 'Number keys'), keys: ['num1', 'num2', 'num3', 'num4', 'num5', 'num6', 'num7', 'num8', 'num9', 'num0'] },
   { id: 'channel', title: () => t('apps.remoteKeys.channel', 'Channel keys'), keys: ['channelup', 'channeldown', 'previouschannel'] },
-  { id: 'assistant', title: () => t('apps.remoteKeys.assistant', 'Voice assistant buttons'), keys: ['voice', 'ai', 'alexa', 'googleassistant', 'yandex'] },
-  { id: 'menu', title: () => t('apps.remoteKeys.menu', 'Menu keys'), keys: ['homehub', 'apps', 'input', 'guide', 'settings', 'screenremote', 'multikey', 'multikeyhold', 'recent', 'livetv'] },
+  { id: 'assistant', title: () => t('apps.remoteKeys.assistant', 'Voice assistant buttons'), keys: ['voice', 'alexa', 'googleassistant', 'yandex'] },
+  { id: 'menu', title: () => t('apps.remoteKeys.menu', 'Menu keys'), keys: ['homehub', 'apps', 'input', 'guide', 'settings', 'screenremote', 'multikey', 'recent', 'livetv'] },
   { id: 'streaming', title: () => t('apps.remoteKeys.streaming', 'Streaming buttons'),
     keys: ['netflix', 'amazon', 'disneyplus', 'rakutentv', 'lgchannels', 'new', 'movies', 'youtube', 'stan', 'ivi', 'okko', 'kinopoisk', 'shop', 'vkvideo', 'premier', 'hulu', 'iplayer', 'freeviewplay', 'slingtv', 'globoplay', 'shahid'] },
   { id: 'colour', title: () => t('apps.remoteKeys.colour', 'Color keys'), keys: ['red', 'green', 'yellow', 'blue'] },
@@ -817,7 +817,7 @@ function renderRemoteMap() {
   const back = cap('',glyph('M9 4 3 10l6 6M3 10h11q7 0 7 9'));
   const guide = () => cap('guide',glyph('M3 4h18v16H3ZM3 9h18M3 14h18M9 9v5m6 0v6'));
   const settings = () => cap('settings',glyph('M10 2h4l1 3 3 1 3 4-2 2 2 2-3 4-3 1-1 3h-4l-1-3-3-1-3-4 2-2-2-2 3-4 3-1ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0'));
-  const mic = () => cap(rkMapBox('voice') ? 'voice' : 'ai',compact ? 'AI' : glyph('M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10a7 7 0 0 0 14 0M12 17v4M9 21h6'));
+  const mic = () => cap('voice',compact ? 'AI' : glyph('M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10a7 7 0 0 0 14 0M12 17v4M9 21h6'));
   const mute = cap('',glyph('M3 9h4l5-5v16l-5-5H3ZM16 10l5 5m0-5-5 5'));
   const multi = () => cap('multikey',model && (model.id === 'MR26GA' || model.id === 'MR26GADE') ? '♡' : '?');
   const wheel = '<div class="rk-wheel" aria-hidden="true"><i></i></div>';
@@ -954,21 +954,15 @@ function renderRemoteKeys(d) {
     return row('held:' + k.key, t('apps.remoteKeys.hold', 'Hold'), rkHoldLabel(rkTitle(k)) + ': ' + (k.hold.id ? says(h) : none), h,
       k.hold.id ? rkDoes(h, kindOf) : `<span class="rk-lg">${esc(none)}</span>`);
   };
-  // webOS 11 has the ? button's hold as a key of its own: one box for both.
-  const question = allKeys.find(k => k.key === 'multikey'), questionHeld = allKeys.find(k => k.key === 'multikeyhold');
   const box = k => {
-    if (k === questionHeld && question) return '';
     const dot = RK_COLOURS[k.key] ? `<i class="rk-dot" style="background:${RK_COLOURS[k.key]}"></i>` : '';
-    let rows = k === questionHeld ? '' : pressRow(k);
-    if (k === questionHeld || (k === question && questionHeld)) {
-      const h = named(questionHeld);
-      rows += row(h.key, t('apps.remoteKeys.hold', 'Hold'), rkHoldLabel(rkTitle(question || h)) + ': ' + says(h), h, rkDoes(h, kindOf));
-    } else if (k.hold) rows += holdRow(k);
+    let rows = pressRow(k);
+    if (k.hold) rows += holdRow(k);
     return rkBox(dot + esc(rkTitle(k)), rows);
   };
   if (!rkFirst) {
     rkFirst = {};
-    allKeys.forEach(k => { if (rkSet(k) && !isFKey(k) && !locked(k.key)) rkFirst[k === questionHeld && question ? question.key : k.key] = true; });
+    allKeys.forEach(k => { if (rkSet(k) && !isFKey(k) && !locked(k.key)) rkFirst[k.key] = true; });
     if (qa) qa.keys.forEach(k => { if (k.changed && !locked('num' + k.key)) rkFirst['num' + k.key] = true; });
   }
   const anyFirst = Object.keys(rkFirst).length > 0;
@@ -1048,7 +1042,7 @@ function renderRemoteKeys(d) {
   const other = otherRemotes.length && !folded ? `<details class="rk-more"${rkOtherOpen ? ' open' : ''} ontoggle="rkOtherOpen = this.open">
       <summary class="rk-grp">${esc(t('apps.remoteKeys.otherRemotes', 'Buttons on other remotes ({n})', { n: otherRemotes.length }))}</summary>
       <div class="rk-grid">${otherRemotes.map(box).join('')}</div></details>` : '';
-  // A USB keyboard's F-keys, offered where the TV's key filters can take them (webOS 4 to 10).
+  // A USB keyboard's F-keys, offered where the TV's key filters can take them (webOS 4 to 11).
   // Folded unless one is set; opened or closed by hand, it stays so.
   const fChanged = fkeys.filter(rkSet).length;
   const fOpen = rkFKeysOpen === null ? fChanged > 0 : rkFKeysOpen;
@@ -1056,14 +1050,11 @@ function renderRemoteKeys(d) {
       <summary class="rk-grp">${esc(t('apps.remoteKeys.fkeys', 'Keyboard keys (F1 to F12)'))}</summary>
       <p class="sub">${esc(t('apps.remoteKeys.fkeysDesc', 'Remap F1 to F12 on a USB keyboard plugged into the TV. Hold Fn if your top row defaults to media keys.'))}</p>
       <div class="rk-grid">${fkeys.map(box).join('')}</div></details>` : '';
-  // webOS 11 tells a hold apart on these alone.
-  const holdNote = rk && rk.native && qa && questionHeld
-    ? `<p class="sub rk-pad-desc">${esc(t('apps.remoteKeys.holdSome', 'On this TV, only the number keys and the ? button can be set to do something when held.'))}</p>` : '';
   // webOS 2 passes the Magic Remote's buttons through Glasshouse, and no other remote's.
   const magicNote = rk && rk.magicOnly
     ? `<p class="sub rk-pad-desc">${esc(t('apps.remoteKeys.magicOnly', 'Only the Magic Remote\u2019s buttons can be changed on this TV. Glasshouse must be running for them to work. Three quick Home presses give every button back to LG for 30 seconds.'))}</p>` : '';
   list.innerHTML = '<div class="rk-layout"><div class="rk-stack">' +
-    magicNote + holdNote + changedKeys + groups + more + other + keyboard + '</div></div>' + brightness + sound;
+    magicNote + changedKeys + groups + more + other + keyboard + '</div></div>' + brightness + sound;
   renderRemoteMap();
   rkDirty = false;
   if (rkOpen) {
@@ -1101,8 +1092,7 @@ function toggleRemoteKey(tile) {
   rkCols = cols;
   const i = tiles.indexOf(cell);
   const after = tiles[Math.min(tiles.length - 1, (Math.floor(i / cols) + 1) * cols - 1)];
-  const label = held ? rkHoldLabel(k.key) : own ? rkHoldLabel(rkTitle(k))
-    : k.key === 'multikeyhold' ? rkTitle(k) : rkPressLabel(rkTitle(k));
+  const label = held ? rkHoldLabel(k.key) : own ? rkHoldLabel(rkTitle(k)) : rkPressLabel(rkTitle(k));
   const pick = document.createElement('div');
   pick.className = 'rk-pick';
   pick.setAttribute('role', 'group');
@@ -1121,7 +1111,7 @@ function toggleRemoteKey(tile) {
     const cap = q('rk-handset').querySelector('[aria-pressed=true]');
     if (cap && cap.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       cap.animate([{transform:'scale(1)'},{transform:'scale(.91)'},{transform:'scale(1)'}], {
-        duration:held || own || tileKey === 'multikeyhold' ? 620 : 200
+        duration:held || own ? 620 : 200
       });
     }
     if (pick.getBoundingClientRect().top > window.innerHeight - 200) {
@@ -1186,31 +1176,19 @@ function rkKeyChoices(k, held) {
       data-value="${esc(value)}" aria-pressed="${value === cur}" onclick="chooseRemoteKey(this)">${html}</button>`;
   const grid = (list, kind) => list.length
     ? `<div class="rk-opts rk-opts-grid">${list.map(c => opt(c.id, `${rkChoiceIcon(c.id, kind || c.kind, c.title)}${rkOptLabel(c.title)}`)).join('')}</div>` : '';
-  // webOS 11's Input key opens an app, an input or Glasshouse's input bar, by an id of limited length.
-  const nativeInput = k.nativeInput === true;
-  // webOS 11's Settings key opens either LG's Settings or Glasshouse Settings.
-  const nativeSettings = k.nativeSettings === true;
-  const fits = c => !nativeInput || c.id.length <= k.maxIdLength;
-  const media = nativeSettings ? [] : all.filter(c => c.kind === 'media');
-  const inputs = nativeSettings ? [] : all.filter(c => c.kind === 'input' && fits(c));
-  const offered = c => c.id === 'action:iptvGuideOnly' ? k.key === 'guide' : c.kind === 'app' || (c.kind === 'action' && !k.noScreenOff) || (c.kind === 'guide' && k.homeGuide);
-  const ghs = nativeSettings ? [] : rkGlasshouseFirst(all.filter(c =>
-    offered(c) && rkIsGlasshouse(c) && fits(c) && !(k.noProgrammeInfo && c.id === 'action:programmeInfo')));
-  const apps = nativeSettings ? [] : all.filter(c => c.kind === 'app' && !rkIsGlasshouse(c) && fits(c));
-  // Installed add-ons, and each way one can be opened: an action (with a label) not on webOS 11's keys that open an app alone.
-  const addons = nativeSettings ? [] : all.filter(c => c.kind === 'addon' && !(k.noAddonActions && c.label) && (!nativeInput || c.app.length <= k.maxIdLength));
-  // webOS 11's Input key, Settings key, and the AI, Alexa and Home Hub buttons: Glasshouse's bar among their choices.
-  const barChoice = (nativeInput || k.inputBar ? all.filter(c => c.kind === 'inputbar').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'inputbar', c.title)}<span>${esc(c.title)}</span>`)).join('') : '') +
-    (nativeSettings ? all.filter(c => c.kind === 'settingsbar').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'settingsbar', c.title)}<span>${esc(c.title)}</span>`)).join('') : '');
-  const captures = nativeSettings || k.noCapture ? [] : all.filter(c => c.kind === 'capture');
+  const media = all.filter(c => c.kind === 'media');
+  const inputs = all.filter(c => c.kind === 'input');
+  const offered = c => c.id === 'action:iptvGuideOnly' ? k.key === 'guide' : c.kind === 'app' || c.kind === 'action';
+  const ghs = rkGlasshouseFirst(all.filter(c => offered(c) && rkIsGlasshouse(c) && !(k.noProgrammeInfo && c.id === 'action:programmeInfo')));
+  const apps = all.filter(c => c.kind === 'app' && !rkIsGlasshouse(c));
+  const addons = all.filter(c => c.kind === 'addon');
+  const captures = k.noCapture ? [] : all.filter(c => c.kind === 'capture');
   const capture = captures.find(c => c.id === cur);
   const captureParts = capture ? capture.id.split(':') : ['capture', 'DISPLAY', '1920x1080'];
   // LG's input switcher and Screen off, beside As LG has it and Nothing.
-  const switchers = nativeInput || nativeSettings ? '' : all.filter(c => c.kind === 'switcher')
+  const switchers = all.filter(c => c.kind === 'switcher')
     .map(c => opt(c.id, `${rkChoiceIcon(c.id, 'switcher', '')}<span>${esc(t('apps.remoteKeys.inputSwitcher', 'Input switcher'))}</span>`)).join('') +
-    // On webOS 11, Screen off only on the keys whose presses the TV logs.
-    (k.noScreenOff ? '' : all.filter(c => c.kind === 'action' && !rkIsGlasshouse(c)).map(c => opt(c.id, `${rkChoiceIcon(c.id, 'action', c.title)}<span>${esc(c.title)}</span>`)).join('')) +
-    // webOS 11: the Guide key, where Glasshouse can change LG's key handler for it.
+    all.filter(c => c.kind === 'action' && !rkIsGlasshouse(c)).map(c => opt(c.id, `${rkChoiceIcon(c.id, 'action', c.title)}<span>${esc(c.title)}</span>`)).join('') +
     // Only on a key whose presses Home Assistant receives.
     (k.homeAssistant ? all.filter(c => c.kind === 'ha').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'ha', c.title)}<span>${esc(c.title)}</span>`)).join('') : '');
   // A key set to something no longer offered (an app since removed) still shows it.
@@ -1219,21 +1197,10 @@ function rkKeyChoices(k, held) {
     ? opt(now.id, `${rkChoiceIcon(now.id, qaChoiceKind(now.id, all), now.opens)}${rkOptLabel(now.opens)}`) : '';
   const notes = held
     ? `<div class="pv-note">${esc(t('apps.remoteKeys.holdDelay', 'With a hold set, a short press acts when you let go, so it can feel slightly slower. Other buttons aren\u2019t affected.'))}</div>`
-    : `${k.blocksApp ? `<div class="pv-note">${esc(t('apps.remoteKeys.blocksAlexa', 'Setting this key stops Alexa from opening until it is set back to Default. Amazon still shows that Alexa is loading for a few seconds.'))}</div>` : ''}
-    ${k.observedColor ? `<div class="pv-note">${esc(t('apps.remoteKeys.observedColor', 'Glasshouse must be running for this shortcut. The key may still perform its original action in the current app.'))}</div>` : ''}
-    ${k.replacesVoice ? `<div class="pv-note">${esc(t('apps.remoteKeys.replacesVoice', 'Set to anything else, this button no longer starts voice control. Default brings it back.'))}</div>` : ''}
-    ${k.homeGuide ? `<div class="pv-note">${esc(t('apps.remoteKeys.guideNative', 'On this TV the Guide key needs a change to LG’s key handler. Setting it restarts the TV’s screen once, and again each time the TV starts.'))}</div>` : ''}
-    ${k.guideInputs ? `<div class="pv-note">${esc(k.guideInputs === 'iptv'
-      ? t('apps.remoteKeys.guideInputsIptv', 'While Live TV or an HDMI input is on screen, the TV opens its own guide instead, unless this key opens the Glasshouse IPTV guide.')
-      : t('apps.remoteKeys.guideInputs', 'While Live TV or an HDMI input is on screen, the TV opens its own guide instead.'))}</div>` : ''}
-    ${k.nativeInput ? `<div class="pv-note">${esc(t('apps.remoteKeys.inputNative', 'On this TV the Input key needs a change to LG’s key handler. Setting it, or setting it back to LG’s list, restarts the TV’s screen once, and the change is made again each time the TV starts.'))}</div>` : ''}
-    ${k.nativeSettings ? `<div class="pv-note">${esc(t('apps.remoteKeys.settingsNative', 'On this TV the Settings key needs a change to LG’s key handler. Setting it, or setting it back to LG’s Settings, restarts the TV’s screen once, and the change is made again each time the TV starts.'))}</div>` : ''}
-    ${k.channelNative ? `<div class="pv-note">${esc(t('apps.remoteKeys.channelNative', 'On this TV the channel keys need a change to LG’s key handler. Setting one, or setting one back to Default, restarts the TV’s screen once, and the change is made again each time the TV starts. While set, the key no longer changes the channel.'))}</div>` : ''}
-    ${k.observedChannel ? `<div class="pv-note">${esc(t('apps.remoteKeys.observedChannel', 'Glasshouse must be running for this shortcut. The key may still change the channel.'))}</div>` : ''}
-    ${k.numberKey ? `<div class="pv-note">${esc(t('apps.remoteKeys.numberKey', 'Set to anything else, this key no longer types its number, in Live TV or a PIN, and holding it no longer opens what Quick Access sets for it. Default brings both back.'))}</div>` : ''}
-    ${k.turnsOffVoice ? `<div class="pv-note">${esc(t('apps.remoteKeys.turnsOffVoice', 'Setting this key switches off LG\'s voice assistant, so voice search, the AI assistant and the microphone stop working until it is set back to Default.'))}</div>` : ''}`;
+    : `${k.replacesVoice ? `<div class="pv-note">${esc(t('apps.remoteKeys.replacesVoice', 'Set to anything else, this button no longer starts voice control. Default brings it back.'))}</div>` : ''}
+    ${k.numberKey ? `<div class="pv-note">${esc(t('apps.remoteKeys.numberKey', 'Set to anything else, this key no longer types its number, in Live TV or a PIN, and holding it no longer opens what Quick Access sets for it. Default brings both back.'))}</div>` : ''}`;
   return `${notes}
-    <div class="rk-opts">${opt('lg', esc(held ? rkNoHold(k) : t('apps.remoteKeys.lg', 'Default')))}${held || k.noNothing ? '' : opt('nothing', `<span aria-hidden="true">⦸</span> ${esc(t('apps.remoteKeys.nothing', 'Nothing'))}`)}${switchers}${barChoice}${gone}</div>
+    <div class="rk-opts">${opt('lg', esc(held ? rkNoHold(k) : t('apps.remoteKeys.lg', 'Default')))}${held ? '' : opt('nothing', `<span aria-hidden="true">⦸</span> ${esc(t('apps.remoteKeys.nothing', 'Nothing'))}`)}${switchers}${gone}</div>
     ${rkSection(t('apps.remoteKeys.inputs', 'Inputs'), grid(inputs, 'input'))}
     ${rkSection('Glasshouse', grid(ghs))}
     ${rkSection(t('apps.remoteKeys.apps', 'Apps'), grid(apps, 'app'))}

@@ -219,7 +219,7 @@ var WAKE_FOCUS_MS = 250;
 // Loaded, its window showed 46 to 115 ms after the launch.
 var WAKE_FOCUS_HOLD_MS = 250;
 var WAKE_FOCUS_RELAUNCH_MS = 1000;
-// After the compositor restarted (lib/guidepatch), how long before the view is closed and opened again: the compositor is up by then.
+// After the compositor restarted (legacy key handler cleanup), how long before the view is closed and opened again: the compositor is up by then.
 var COMPOSITOR_UP_MS = 8000;
 var compositorUpMs = COMPOSITOR_UP_MS;
 var compositorTimer = null;
@@ -6419,8 +6419,7 @@ function remoteWakeFixNow(fix) {
 }
 
 /*
- * The compositor was restarted under the open view (lib/guidepatch changing
- * LG's key handler): the view's window went with it, sam still counts it as
+ * The compositor was restarted under the open view (legacy key handler cleanup): the view's window went with it, sam still counts it as
  * running, and a launch only brings it to the front, so the view never
  * answers and LG's Home is given the place. Wait for the compositor to settle,
  * and reopen Home only if Home is still in front or no app/input is; leave an
@@ -6503,7 +6502,7 @@ function watchNothingInFront() {
   }, nothingFrontMs);
 }
 
-// Just before lib/guidepatch restarts the compositor: the input in front, to go back to.
+// Just before legacy key handler cleanup restarts the compositor: the input in front, to go back to.
 function compositorRestarting() {
   cancelPreloadRetry();
   inputBeforeRestart = isInputApp(foreground) && foreground !== LIVE_TV ? foreground : '';

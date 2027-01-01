@@ -43,7 +43,7 @@ Each tile shows its name, subtitle (such as HDMI port or source type), and an au
 
 ### Supported TVs & background preloading
 
-* **Supported versions:** Offered without any experimental switch on **webOS 4 to 10**, where the compositor filter can hand further **Input** presses to the bar. On **webOS 2** it opens from a [Magic Remote button](../../dashboard/remote.md#webos-2). Not offered on webOS 3. On webOS 11, whose remote keys are compiled inside LG's compositor, it is offered only on a TV whose key handler Glasshouse knows how to change (an OLED48C31LA on firmware 44.00.92, an OLED65C35LA and an OLED65G33LA on 43.21.71, an OLED65C45LA on 43.21.96, and a C2 on 11.2.0-3704 so far): choosing the bar changes a few bytes of LG's `libappLaunch.so.1` in a copy mounted over it and restarts the TV's screen once, which takes about 35 s, and again each time the TV starts, and choosing **LG's list** puts it back with another restart. The **AI**, **Alexa** and **Home Hub** buttons can open the bar on any webOS 11 TV, without that change (see [Remote keys](../../dashboard/remote.md#webos-11)).
+* **Supported versions:** Offered without any experimental switch on **webOS 4 to 11** (through the compositor JavaScript filter on webOS 4 to 10, and the native Weston key filter on webOS 11). On **webOS 2** it opens from a [Magic Remote button](../../dashboard/remote.md#webos-2). Not offered on webOS 3.
 * **Fast opening:** Choosing the bar installs a hidden companion app (`com.tvweb.inputbar`) with no Home tile and keeps it preloaded in the background while the TV is on so it appears in roughly 0.4 s. Setting the last key that used it back to LG's (or uninstalling Glasshouse) removes the app.
 
 ## Your inputs
@@ -108,13 +108,13 @@ The section shows only on TVs whose input app supports hiding or closing the ban
 
 ## webOS versions
 
-**Glasshouse Input bar** is offered on webOS 2 and 4 to 10, and on webOS 11 for the TVs described above; [why not elsewhere](../../features-by-version.md#why-some-versions-are-not-offered). Where no one has yet reported it working on the TV's version, a note above the choice says so, with links to report a problem or that it works; see [Features by webOS version](../../features-by-version.md).
+**Glasshouse Input bar** is offered on webOS 2 and 4 to 11; [why not elsewhere](../../features-by-version.md#why-some-versions-are-not-offered). Where no one has yet reported it working on the TV's version, a note above the choice says so, with links to report a problem or that it works; see [Features by webOS version](../../features-by-version.md).
 
 ## TVs without the Input bar
 
-On TVs where **Glasshouse Input bar** cannot be offered (for example, **webOS 3**, or a **webOS 11** TV whose key handler Glasshouse does not know):
+On TVs where **Glasshouse Input bar** cannot be offered (for example, **webOS 3**):
 
 * **When you press Input on the remote** is hidden automatically.
 * **Your inputs** still appears if you have enabled [Glasshouse Home](../../dashboard/home/index.md), [Glasshouse Minimal](../../dashboard/launchers.md#glasshouse-minimal), or a [Custom](../../dashboard/launchers.md#custom-launcher) launcher on the **Home** tab, so you can rename, reorder, and hide inputs there.
 * **No Signal screen** appears if supported on your webOS version.
-* If none of those sections apply (for instance, **LG Home** is active on webOS 11), the tab simply states: *"Nothing about this TV’s inputs can be changed from here."*
+* If none of those sections apply (for instance, **LG Home** is active on webOS 3), the tab simply states: *"Nothing about this TV’s inputs can be changed from here."*
