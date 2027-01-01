@@ -2498,7 +2498,7 @@ mount goes with a restart of the TV, so `reapply()` mounts it again when the
 server starts, and does nothing while it is still mounted. The choices and a
 copy of LG's `home.xml`, which cannot be read while the overlay covers it, are
 kept in `/var/lib/tvweb`, with the owner's banner picture
-(`home-webos10-banner-<width>x<height>.jpg`, one for each shape). Offered only on 10.x, where `/proc/filesystems` lists
+(`home-webos10-banner-<width>x<height>.jpg`, one for each shape). While Glasshouse Home is bind-mounted over `com.webos.app.home`, `home.xml` is read through a temporary bind of `/usr/palm/applications` on `/tmp/glasshouse-lg-apps`, and layout changes and `reapply()` wait until that mount is off. Offered only on 10.x, where `/proc/filesystems` lists
 overlay and the layout is one recognised from #612's dumps, and only once
 `allowHomeLayout` is set.
 

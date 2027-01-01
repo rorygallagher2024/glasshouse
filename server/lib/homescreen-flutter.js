@@ -14,11 +14,17 @@
  * two strings blank. The banner's picture lives in images/{hd,2k,4k}/ and is
  * linked across size folders so /tmp holds only one copy.
  *
+ * While Glasshouse Home has LG's Home's place its app is bind-mounted over
+ * com.webos.app.home (lib/home-takeover.js), hiding home.xml. A temporary bind
+ * of the folder above, leaving that mount out, lets supported() read LG's
+ * home.xml; edits and reapply() wait until that mount is off.
+ *
  * Strict ES5: runs on node 0.12.
  */
 var fs = require('fs');
 var path = require('path');
 var execFile = require('./children').execFile;
+var execFileSync = require('child_process').execFileSync;
 var msg = require('./say').msg;
 
 var HOME_ID = 'com.webos.app.home';
@@ -84,16 +90,20 @@ function create(spec) {
   var lunaFn = null;
   var config = null;
   var webosVersion = null;
+  var appDir = '/usr/palm/applications/' + HOME_ID;
   var assetsDir = '/usr/palm/applications/com.webos.app.home/data/flutter_assets/assets';
   var stateDir = '/var/lib/tvweb';
   var overlayDir = '/tmp/glasshouse-home';
+  var lgAppsView = '/tmp/glasshouse-lg-apps';
   // Where the i18n symlink points on webOS 10 and 11, for when it cannot be read.
   var l10nDir = '/mnt/lg/wee/ui_l10n/usr/palm/applications/com.webos.app.home/data/flutter_assets/assets/i18n';
   var mountsFile = '/proc/mounts';
   var filesystemsFile = '/proc/filesystems';
   var checkpointDirs = ['/tmp/checkpoint', '/mnt/lg/cmn_data/checkpoint'];
   var procDir = '/proc';
+  var runSync = null;
   var supportedCache = null;
+  var lgXmlCache = null;
 
   // Paths are options so tests can use a stand-in folder.
   function init(opts) {
@@ -101,16 +111,20 @@ function create(spec) {
     lunaFn = opts.luna || null;
     config = opts.config || null;
     webosVersion = opts.webosVersion || null;
-    ['assetsDir', 'stateDir', 'overlayDir', 'l10nDir', 'mountsFile', 'filesystemsFile', 'checkpointDirs', 'procDir'].forEach(function (k) {
+    ['appDir', 'assetsDir', 'stateDir', 'overlayDir', 'lgAppsView', 'l10nDir', 'mountsFile', 'filesystemsFile', 'checkpointDirs', 'procDir'].forEach(function (k) {
       if (opts[k]) setPath(k, opts[k]);
     });
+    runSync = opts.runSync || function (file, args) { execFileSync(file, args, { timeout: 4000 }); };
     supportedCache = null;
+    lgXmlCache = null;
   }
 
   function setPath(k, v) {
-    if (k === 'assetsDir') assetsDir = v;
+    if (k === 'appDir') appDir = v;
+    else if (k === 'assetsDir') assetsDir = v;
     else if (k === 'stateDir') stateDir = v;
     else if (k === 'overlayDir') overlayDir = v;
+    else if (k === 'lgAppsView') lgAppsView = v;
     else if (k === 'l10nDir') l10nDir = v;
     else if (k === 'mountsFile') mountsFile = v;
     else if (k === 'filesystemsFile') filesystemsFile = v;
@@ -173,9 +187,49 @@ function create(spec) {
     });
   }
 
-  // LG's layout: from the folder while nothing is mounted over it, else the copy.
+  function homeAppHidden() {
+    var m = readText(mountsFile) || '';
+    return m.split('\n').some(function (l) {
+      var f = l.split(' ');
+      return f[1] === appDir;
+    });
+  }
+
+  // LG's file from under Glasshouse Home's bind mount over com.webos.app.home.
+  function readUnderMount(file) {
+    var rel = path.relative(appDir, file);
+    if (!rel || rel.charAt(0) === '/' || rel === '..' || rel.indexOf('..' + path.sep) === 0) return null;
+    var bound = false;
+    var text = null;
+    try {
+      try { fs.mkdirSync(lgAppsView); } catch (e) {}
+      runSync('/bin/mount', ['--bind', path.dirname(appDir), lgAppsView]);
+      bound = true;
+      text = readText(path.join(lgAppsView, path.basename(appDir), rel));
+    } catch (e) {
+      console.error('homescreen: could not read LG\'s home app under Glasshouse Home: ' + e.message);
+    }
+    if (bound) {
+      try { runSync('/bin/umount', [lgAppsView]); } catch (e) {
+        try { runSync('/bin/umount', ['-l', lgAppsView]); } catch (e2) {}
+      }
+    }
+    try { fs.rmdirSync(lgAppsView); } catch (e) {}
+    return text;
+  }
+
+  // LG's layout: from our saved copy while our overlay covers it, from the
+  // folder while nothing is mounted over it, or from under Glasshouse Home's
+  // bind mount over com.webos.app.home.
   function lgLayout() {
-    return mounted() ? readText(lgCopy()) : readText(homeXml());
+    if (mounted()) return readText(lgCopy());
+    var direct = readText(homeXml());
+    if (direct !== null) return direct;
+    if (lgXmlCache !== null) return lgXmlCache;
+    if (!homeAppHidden()) return null;
+    var under = readUnderMount(homeXml());
+    if (under !== null) lgXmlCache = under;
+    return under;
   }
 
   function supported() {
@@ -323,6 +377,7 @@ function create(spec) {
   // cb's refusal where the layout cannot be changed now, or null.
   function refusal() {
     if (!supported()) return { ok: false, error: msg('srv.home.unsupported', 'This TV\'s Home screen cannot be changed from here') };
+    if (homeAppHidden()) return { ok: false, error: msg('srv.home.glasshouseHomeOn', 'Glasshouse Home is in LG\'s Home\'s place. Switch it off on the Home tab to change LG\'s Home screen.') };
     if (!allowed()) return { ok: false, error: msg('srv.home.notAllowed', 'Switch on Home screen layout first. It is experimental on this TV.') };
     return null;
   }
@@ -419,6 +474,7 @@ function create(spec) {
     ownBannerFiles().forEach(function (f) { try { fs.unlinkSync(f); } catch (e) {} });
     if (!had) return cb({ ok: true, changed: false });
     console.log('homescreen: LG\'s layout put back (' + spec.label + ')');
+    if (homeAppHidden()) return cb({ ok: true, changed: true });
     unmountLayout(function () {
       restartHome(function (err) { cb(err ? { ok: false, error: err } : { ok: true, changed: true }); });
     });
@@ -431,7 +487,7 @@ function create(spec) {
    */
   function reapply(cb) {
     cb = cb || function () {};
-    if (!supported() || !allowed() || mounted()) return cb();
+    if (!supported() || !allowed() || mounted() || homeAppHidden()) return cb();
     var st = readState();
     if (!changed(st)) return cb();
     console.log('homescreen: putting the Home screen layout back (' + spec.label + ')');
