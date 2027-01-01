@@ -919,6 +919,14 @@ terminated `qml-runner` with signal 11. Keep those clips axis-aligned.
 The OLED42C24LA (webOS 9.2.2) drew both versions. A preview sized to
 1366×768 on these TVs checks geometry but still uses their own pixel ratio.
 
+On an OLED55C14LB (webOS 6.5.3, firmware `03.53.45`, [#3160](https://github.com/rorygallagher2024/glasshouse/issues/3160)),
+rotating the clipped `overlayring.js` items inside `barspinner.js`'s
+`RotationAnimation` terminated `surface-manager-daemon.service` with signal 11
+3.4 to 3.9 s after pressing Settings while `com.apple.appletv` was playing
+(where `com.tvweb.settingsbar` takes ~2.1 s to appear, past the 400 ms spinner
+delay). Drawing the loading ring without `clip: true` showed the rotating
+spinner and opened `com.tvweb.settingsbar` over Apple TV with no crash.
+
 ## The size a TV draws web apps at (49LH630V, webOS 3.0; 55EG910V, webOS 2.2.3)
 
 - LG gives web apps a 1280x720 surface on Full HD models and 1920x1080 on 4K ones
