@@ -168,7 +168,8 @@ function start() {
       var key = /^KEY (\d+) ([01])$/.exec(line);
       if (key) return onKeyFn(+key[1], key[2] === '1');
       if (line === 'VOL 1' || line === 'VOL -1' || line === 'VOL mute') {
-        if (stopping || child !== proc || (line === 'VOL mute' && !keyHandler)) return;
+        // A soundbar hands the last steps back to LG. Receiver keys belong only to this session.
+        if (keyHandler ? stopping || child !== proc : line === 'VOL mute') return;
         return onVolumeFn(line === 'VOL mute' ? 0 : line === 'VOL 1' ? 1 : -1, keyHandler);
       }
       if (line === 'MODE volume') { saidVolume = true; return; }
