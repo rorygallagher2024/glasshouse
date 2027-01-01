@@ -92,6 +92,8 @@ another app reads nothing. The route is told which add-on is asking with
 | `screen` | [Scopes](#scopes) of what is on the screen, as counts | Read what is on the screen |
 | `screenImage` | False colour and gamut zebra, a value for each pixel of a 160x90 capture | See a low-resolution picture of the screen |
 | `messages` | [Messages](#messages-from-home-assistant) the owner's Home Assistant sends the add-on. Level 3 | Receive messages from Home Assistant |
+| `receiverVolume` | [Experimental receiver volume](#experimental-receiver-volume) | Read the volume from a receiver at an address you enter |
+| `receiverControl` | Remote buttons for the same receiver | Send volume and mute commands to your receiver over the local network |
 | `sourceChanges` | [Changes of app or input](#changes-of-app-or-input) as launch parameters. Level 4 | Run in the background and see which app or input is selected |
 
 The owner sees an add-on's permissions on its card in the catalog and on the
@@ -327,6 +329,30 @@ while the receiver does not answer. A paired soundbar takes priority.
 Glasshouse reads a fixed XML path over HTTP on port 80 or 8080 at the saved
 private IPv4 address. It sends no credentials and follows no redirects.
 The read times out after 900 ms. The add-on needs no background process.
+
+To let the remote control the receiver without CEC, request both
+`receiverVolume` and `receiverControl`. Declare a `receiverControlEnabled`
+toggle, off by default, and a `volumeControl` object with four fixed GET paths.
+The host and port come from the reader. Each path ends in `.xml` followed by
+a single command made of letters, digits, hyphens or underscores.
+
+```json
+{
+  "volumeUp": "/key.xml?UP",
+  "volumeDown": "/key.xml?DOWN",
+  "muteOn": "/key.xml?MUTE",
+  "muteOff": "/key.xml?UNMUTE"
+}
+```
+
+Glasshouse sends the commands even when the add-on is closed. Use only
+single steps and explicit mute states. A failed command is never retried.
+The receiver must answer with HTTP 200 and expose the result in its status
+document. Test each command and the status it returns before submitting a profile.
+
+During a hold, Glasshouse limits receiver repeats to one per 160 ms and
+samples the level as it changes. A new press cancels the readback wait.
+Glasshouse checks the volume again after release.
 
 ## Asking for something new
 

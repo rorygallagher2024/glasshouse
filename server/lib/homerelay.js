@@ -70,8 +70,10 @@ var onKeyFn = function () {};
 var held = [];
 // Whether the program here can hold them back: one built before it could says nothing of KEY.
 var holdsKeys = null;
-/** @type {function(number): void} */
+/** @type {function(number, function(number): void=): void} */
 var onVolumeFn = function () {};
+var receiverKey = null;
+var takesMute = null;
 var spawnFn = child_process.spawn;
 var binPath = BIN;
 var noticePath = NOTICE;
@@ -140,10 +142,11 @@ function start() {
   if (proc || !wanted || released) return;
   if (!fs.existsSync(binPath)) return setState('unavailable', 'no binary');
   try { fs.chmodSync(binPath, parseInt('755', 8)); } catch (e) {}
-  var child;
+  var child, keyHandler = receiverKey;
+  var args = wanted === 'volume' ? (keyHandler ? ['volume', 'mute'] : ['volume']) : [];
   try {
     child = earlyFn() ? spawnFn('sh', [EARLY, 'join'], { stdio: ['pipe', 'pipe', 'pipe'] })
-      : spawnFn(binPath, wanted === 'volume' ? ['volume'] : [], { stdio: ['pipe', 'pipe', 'pipe'] });
+      : spawnFn(binPath, args, { stdio: ['pipe', 'pipe', 'pipe'] });
   } catch (e) {
     setState('failed', e.message);
     return retry(30000);
@@ -164,7 +167,10 @@ function start() {
       if (line === 'HOME 1' || line === 'HOME 0') return onHomeFn(line === 'HOME 1');
       var key = /^KEY (\d+) ([01])$/.exec(line);
       if (key) return onKeyFn(+key[1], key[2] === '1');
-      if (line === 'VOL 1' || line === 'VOL -1') return onVolumeFn(line === 'VOL 1' ? 1 : -1);
+      if (line === 'VOL 1' || line === 'VOL -1' || line === 'VOL mute') {
+        if (stopping || child !== proc || (line === 'VOL mute' && !keyHandler)) return;
+        return onVolumeFn(line === 'VOL mute' ? 0 : line === 'VOL 1' ? 1 : -1, keyHandler);
+      }
       if (line === 'MODE volume') { saidVolume = true; return; }
       if (line === 'PRESSED') {
         console.log('homerelay: Home was pressed while Glasshouse was starting');
@@ -271,7 +277,21 @@ function holdKeys(codes) {
   want(held.length > 0, 'keys');
 }
 
-function wantVolume(on) {
+// Updates can leave an older relay installed. Only take all three keys together.
+function canMute() {
+  if (takesMute === null) {
+    try { takesMute = fs.readFileSync(binPath).toString('binary').indexOf('VOL mute') !== -1; } catch (e) { takesMute = false; }
+  }
+  return takesMute;
+}
+
+/** @param {function(number): void} [handler] */
+function wantVolume(on, handler) {
+  var next = on && handler || null;
+  if (next !== receiverKey) {
+    setWanted('volume', false);
+    receiverKey = next;
+  }
   // The dashboard still steps a Sonos by 1 then, and the remote by 2: said, as nothing else shows why.
   if (on && takesVolume && !wanted && !installed()) return setState('unavailable', 'no binary');
   // Asked again at each level, so devices that come later are found then.
@@ -323,7 +343,7 @@ function init(opts) {
   if (typeof opts.onKey === 'function') onKeyFn = opts.onKey;
   if (typeof opts.onVolume === 'function') onVolumeFn = opts.onVolume;
   if (opts.spawn) spawnFn = opts.spawn;
-  if (opts.bin) { binPath = opts.bin; holdsKeys = null; }
+  if (opts.bin) { binPath = opts.bin; holdsKeys = takesMute = null; }
   if (typeof opts.releasedMs === 'number') releasedMs = opts.releasedMs;
   if (opts.deviceNames) namesFn = opts.deviceNames;
 }
@@ -334,6 +354,7 @@ module.exports = {
   wantVolume: wantVolume,
   running: running,
   canHoldKeys: canHoldKeys,
+  canMute: canMute,
   holdKeys: holdKeys,
   holds: holds,
   available: available,

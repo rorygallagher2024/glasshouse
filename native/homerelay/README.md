@@ -34,6 +34,13 @@ JavaScript key filters, and before it the TV takes the volume keys ahead of them
 Volume Up and Down instead, and Home goes on like any other key. Each press and
 repeat is printed as `VOL 1` or `VOL -1`.
 
+For an enabled receiver profile, `homerelay volume mute` also prints `VOL mute`
+once per press. It drops mute repeats and the release. After the first volume
+repeat it passes at most one repeat every 160 ms, so a receiver can apply the
+commands without a backlog after release. A new press goes through immediately.
+In ordinary volume mode
+Mute still goes to LG.
+
 Started this way it prints `MODE volume` before `READY`. A relay from before the
 volume keys does not, and takes Home whatever it is asked, so the server stops
 it.

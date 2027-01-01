@@ -5658,6 +5658,8 @@
  "home.tv.radioWaveform": {"text": "Běžící zvuková vlna", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Drátěný model skleníku", "from": "Wireframe glasshouse"},
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Číst hlasitost přijímače na zadané adrese"},
+ "addons.perm.receiverControl": {"from": "Send volume and mute commands to your receiver over the local network", "text": "Odesílat příkazy hlasitosti a ztlumení do přijímače přes místní síť"},
+ "addons.permConfirmReceiver": {"from": "{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?", "text": "{name} žádá o oprávnění:\n\n{list}\n\nPřístup k přijímači pokračuje i po zavření doplňku. Nainstalovat doplněk?"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Spouštět se na pozadí a zjistit, která aplikace nebo který vstup je vybraný"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Přijímat zprávy z Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Při změně adresy Home Assistant zadejte také token."},

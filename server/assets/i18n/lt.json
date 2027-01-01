@@ -5699,6 +5699,8 @@
  "home.tv.radioWaveform": {"text": "Slenkanti garso banga", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Vielinis stiklinis namas", "from": "Wireframe glasshouse"},
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Nuskaityti imtuvo garsumą nurodytu adresu"},
+ "addons.perm.receiverControl": {"from": "Send volume and mute commands to your receiver over the local network", "text": "Siųsti garsumo ir nutildymo komandas imtuvui vietiniu tinklu"},
+ "addons.permConfirmReceiver": {"from": "{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?", "text": "„{name}“ prašo leidimo:\n\n{list}\n\nPrieiga prie imtuvo išlieka net uždarius priedą. Įdiegti priedą?"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Veikti fone ir matyti, kuri programa ar įvestis pasirinkta"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Gauti pranešimus iš „Home Assistant“"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Keisdami „Home Assistant“ adresą įveskite ir prieigos raktą."},

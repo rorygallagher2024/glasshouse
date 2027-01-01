@@ -5550,6 +5550,8 @@
  "home.tv.radioWaveform": {"text": "Onda de sonido en movimiento", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Invernadero de líneas", "from": "Wireframe glasshouse"},
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Leer el volumen de un receptor en la dirección indicada"},
+ "addons.perm.receiverControl": {"from": "Send volume and mute commands to your receiver over the local network", "text": "Enviar órdenes de volumen y silencio al receptor por la red local"},
+ "addons.permConfirmReceiver": {"from": "{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?", "text": "{name} solicita permiso para:\n\n{list}\n\nEl acceso al receptor continúa aunque el complemento esté cerrado. ¿Instalarlo?"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Ejecutarse en segundo plano y ver qué aplicación o entrada está seleccionada"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Recibir mensajes de Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Introduce también el token al cambiar la dirección de Home Assistant."},

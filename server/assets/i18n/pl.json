@@ -5695,6 +5695,8 @@
  "home.tv.radioWaveform": {"text": "Przewijana fala dźwiękowa", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Siatkowa szklarnia", "from": "Wireframe glasshouse"},
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Odczyt głośności amplitunera pod podanym adresem"},
+ "addons.perm.receiverControl": {"from": "Send volume and mute commands to your receiver over the local network", "text": "Wysyłać polecenia regulacji głośności i wyciszenia do amplitunera przez sieć lokalną"},
+ "addons.permConfirmReceiver": {"from": "{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?", "text": "{name} prosi o uprawnienia:\n\n{list}\n\nDostęp do amplitunera pozostaje aktywny nawet po zamknięciu dodatku. Zainstalować dodatek?"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Działanie w tle i sprawdzanie wybranej aplikacji lub wejścia"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Odbieranie wiadomości z Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Zmieniając adres Home Assistant, podaj też token."},

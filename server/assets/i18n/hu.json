@@ -5702,6 +5702,8 @@
  "home.tv.radioWaveform": {"text": "Gördülő hullámforma", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Drótvázas üvegház", "from": "Wireframe glasshouse"},
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "A megadott címen lévő erősítő hangerejének lekérése"},
+ "addons.perm.receiverControl": {"from": "Send volume and mute commands to your receiver over the local network", "text": "Hangerő- és némítási parancsok küldése az erősítőnek a helyi hálózaton"},
+ "addons.permConfirmReceiver": {"from": "{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?", "text": "A(z) {name} a következő engedélyeket kéri:\n\n{list}\n\nAz erősítő a kiegészítő bezárása után is elérhető marad. Telepíti a kiegészítőt?"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Futás a háttérben és a kiválasztott alkalmazás vagy bemenet megtekintése"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Üzenetek fogadása a Home Assistanttól"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "A Home Assistant címének módosításakor add meg a tokent is."},

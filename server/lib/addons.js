@@ -41,10 +41,12 @@ var MAX_ACTIONS = 10;
  *   screen        counts of what is on the screen (scopes)
  *   screenImage   a value for each pixel of a small capture (false colour,
  *                 zebra), which outlines what is on the screen
+ *   receiverVolume   read a receiver's level at an owner-supplied address
+ *   receiverControl  send the remote's volume and mute keys to that receiver
  *   sourceChanges  run in the background on a change of app or input
  *   messages      what Home Assistant sends this add-on, and no other's
  */
-var PERMISSIONS = ['screen', 'screenImage', 'messages', 'sourceChanges', 'receiverVolume'];
+var PERMISSIONS = ['screen', 'screenImage', 'messages', 'sourceChanges', 'receiverVolume', 'receiverControl'];
 var receiverChanged = null;
 
 function refreshReceiver() {
@@ -57,7 +59,9 @@ function refreshReceiver() {
     // Never use a package default for either the address or the opt-in.
     var settings = readSettings(id);
     if (settings.receiverEnabled === true && settings.receiverAddress) {
-      targets.push({ id: id, ip: settings.receiverAddress, xml: m.volumeSource });
+      var control = m.permissions.indexOf('receiverControl') >= 0 && settings.receiverControlEnabled === true;
+      targets.push({ id: id, ip: settings.receiverAddress, xml: m.volumeSource,
+        control: control ? m.volumeControl : null });
     }
   });
   receiverChanged(targets.length === 1 ? targets[0] : null, function (id) { return !revokedFn(id); });
@@ -164,6 +168,15 @@ function parseManifest(text) {
   if (permissions.indexOf('receiverVolume') !== -1) {
     if (!require('./receiverlevel').valid(raw.volumeSource)) return { error: msg('srv.addons.badManifest', "The add-on's addon.json could not be read.") };
     manifest.volumeSource = raw.volumeSource;
+  }
+  if (permissions.indexOf('receiverControl') !== -1) {
+    var optIn = manifest.settings.some(function (f) {
+      return f.key === 'receiverControlEnabled' && f.type === 'toggle' && !f.default;
+    });
+    if (api < 4 || !manifest.volumeSource || !optIn || !require('./receiverlevel').validControl(raw.volumeControl)) {
+      return { error: msg('srv.addons.badManifest', "The add-on's addon.json could not be read.") };
+    }
+    manifest.volumeControl = raw.volumeControl;
   }
   return manifest;
 }

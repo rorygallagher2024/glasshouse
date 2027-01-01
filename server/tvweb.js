@@ -975,19 +975,24 @@ var sonos = require('./lib/sonos');
 var sonosDriver = { volume: sonos.volume, setVolume: sonos.setVolume, setRelativeVolume: sonos.setRelativeVolume,
   setMute: sonos.setMute, subscribe: sonosEvents.subscribe, cecStep: sonos.cecStep };
 networkVolume.init({ driverFor: function (target) { return target.make === 'bose' ? boseDriver : sonosDriver; }, subscription: lunaTransport.Subscription, target: pairedSoundbar });
+function followVolumeKeys() {
+  var handler = speakerBar.receiverKeys();
+  homerelay.wantVolume(relayTakesVolume && (!!handler || speakerBar.networkActive()), handler);
+}
 speakerBar.init({ receiver: receiverLevel, address: require('./lib/util').localAddress4, device: cecDevice, cecVolume: cecVolume, networkVolume: networkVolume, subscription: lunaTransport.Subscription,
   setLevel: function (level, muted, quiet, network) {
     remoteKeys.setSpeakerVolume(level, null, muted, quiet);
-    homerelay.wantVolume(relayTakesVolume && speakerBar.networkActive());
+    followVolumeKeys();
     // Home Assistant shows the soundbar's level, or the TV's again.
     if (network || level < 0) tvChanged({ group: 'audio' });
   },
   enabled: remoteKeys.speakerBarWanted,
   following: function (on) {
     volumeOverlay.following(on && remoteKeys.speakerOverlayOn());
-    homerelay.wantVolume(relayTakesVolume && on && speakerBar.networkActive());
+    followVolumeKeys();
   },
   muted: function (level, network, external) {
+    if (external) followVolumeKeys();
     if (network) tvChanged({ group: 'audio' });
     if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true);
     else if (network || external) remoteKeys.setSpeakerVolume(level, null, true);
@@ -1403,10 +1408,11 @@ homerelay.init({
     }
     remoteKeys.relayKey(code, down);
   },
-  onVolume: function (dir) {
+  onVolume: function (dir, handler) {
     // The TV and remotebuttons never see these.
-    anyKeyPressed(dir > 0 ? 115 : 114);
+    anyKeyPressed(dir === 0 ? 113 : dir > 0 ? 115 : 114);
     if (screensavers.volumeKeyTaken()) return;
+    if (handler) return handler(dir);
     if (speakerBar.networkActive()) return networkVolume.step(dir);
     // Taken as the soundbar was given up on: back to the TV, which sends it over CEC.
     speakerBar.checkNetwork();
@@ -1869,9 +1875,13 @@ fetchLib.init({ config: CONFIG, version: TVWEB_VERSION });
 repo.init({ config: CONFIG, luna: luna, fetch: fetchLib });
 addons.init({ luna: luna, installer: installer, stateDir: __dirname,
   receiverChanged: function (target, allowed) {
-    var had = receiverLevel.available();
+    var had = receiverLevel.configured();
+    if (target && target.control && (!relayTakesVolume || !homerelay.canMute())) target.control = null;
     receiverLevel.configure(target, lunaTransport.Subscription, allowed);
-    if (had || receiverLevel.available()) remoteKeys.soundSystemChanged();
+    if (had || receiverLevel.available()) {
+      if (had) followVolumeKeys();
+      remoteKeys.soundSystemChanged();
+    }
   } });
 // Add-on API level 2: the signal, and scopes for add-ons with the screen permission.
 signal.init({

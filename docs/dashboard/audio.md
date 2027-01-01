@@ -57,6 +57,8 @@ With a soundbar or receiver on HDMI ARC or eARC, the TV's volume bar often shows
 
 It works where your sound system tells the TV its level, or with a [Sonos](#sonos-soundbars) or [Bose](#bose-soundbars) soundbar you have connected here. The experimental receiver add-on can also read the level over the local network when neither option is available. On supported TVs, Glasshouse asks for the volume when the ARC reader starts. If the sound system doesn’t reply, press a volume button to get the first reading.
 
+On webOS 5 and later with a supported remote, a receiver add-on can also send Volume Up, Volume Down and Mute over the local network. Grant control when installing it, enter the receiver’s address and switch on both reading and control in the add-on. Keep **Show the sound system's volume** on. LG handles the buttons until the receiver answers and takes them back if it stops responding.
+
 ??? note "Good to know"
 
     * On webOS 11, Glasshouse shows a display of its own, and hides LG's. **Look** makes it an upright **Pill** or a **Dial** at the right edge, or a **Dial, bottom right**.

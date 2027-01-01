@@ -332,6 +332,7 @@ int main(int argc, char **argv) {
   report("READY\n");
 
   magic.volume = ir.volume = volume;
+  magic.mute = ir.mute = volume && argc > 2 && !strcmp(argv[2], "mute");
   int ir_pass = -1;
   uint64_t ir_pass_since = 0;
   uint64_t last_turn = boot_ms(), grace_until = 0;
@@ -396,6 +397,7 @@ int main(int argc, char **argv) {
             case HOME_UP: report("HOME 0\n"); break;
             case KEY_DOWN: report("KEY %d 1\n", e[i].code); break;
             case KEY_UP: report("KEY %d 0\n", e[i].code); break;
+            case VOL_MUTE: report("VOL mute\n"); break;
             case VOL_UP: report("VOL 1\n"); break;
             case VOL_DOWN: report("VOL -1\n"); break;
             case DROP: break;
@@ -428,6 +430,7 @@ int main(int argc, char **argv) {
         case HOME_UP: report("HOME 0\n"); break;
         case KEY_DOWN: report("KEY %d 1\n", e[i].code); break;
         case KEY_UP: report("KEY %d 0\n", e[i].code); break;
+        case VOL_MUTE: report("VOL mute\n"); break;
         case VOL_UP: report("VOL 1\n"); break;
         case VOL_DOWN: report("VOL -1\n"); break;
         case DROP: break;
