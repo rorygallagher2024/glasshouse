@@ -232,6 +232,8 @@ DTS:X Profile 1 declarations are checked in advanced and basic receiver lists,
 SAD strings and full EDIDs, including DTS-HD without the DTS:X bit.
 Decoder tests distinguish the source count from Dolby processing and DTS
 transport widths while retaining sample rate and estimated bitrate.
+HDMI decoder fixtures cover integer channel counts, 5.1 and 7.1 layouts,
+and malformed or out-of-range values.
 An app's MAT stream is named in place of the DD+ or PCM it declared; a port with
 no traffic, the bypass block's kept format and HDMI PCM do not count as one.
 The driver is read for it once a stream, again for the next, and at most three
