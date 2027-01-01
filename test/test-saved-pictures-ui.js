@@ -29,7 +29,7 @@ var context = {
   prompt: function () { return typed; },
   sendCommand: function (action, value) { sent.push([action, value]); return Promise.resolve({ ok: true }); },
   setTimeout: function () {}, clearTimeout: function () {},
-  document: { addEventListener: function (type, fn) { if (type === 'click') clicks.push(fn); if (type === 'change') changes.push(fn); } }
+  document: { querySelector: function () { return null; }, addEventListener: function (type, fn) { if (type === 'click') clicks.push(fn); if (type === 'change') changes.push(fn); } }
 };
 vm.runInNewContext(source, context, { filename: 'picture.js' });
 context.loadPicture = function () {};
@@ -62,6 +62,30 @@ changes[0]({ target: { value: '22:15', dataset: { picAt: 'p2' } } });
 changes[0]({ target: { value: 'x', dataset: {} } });
 assert.deepEqual(sent.splice(0), [['pictureTime', { id: 'p2', at: '22:15' }]]);
 console.log('  ✓ a profile can be given a time of day');
+
+// Sunrise and sunset in the same list as a set time
+var dusk = { id: 'p3', called: 'Dusk', detail: 'Cinema', range: 'sdr', fits: true, at: { event: 'sunset', offset: -20 } };
+function page(pictures, place, writable) { return context.savedPictures({ writable: writable !== false, saved: { pictures: pictures, place: place, undo: null } }); }
+out = page([night], null);
+assert.ok(/value="time" selected/.test(out) && /data-pic-at="p2"/.test(out), 'a set time as before');
+assert.ok(!/pic-place/.test(out), 'no location asked for a set time');
+out = page([dusk], null);
+assert.ok(/value="sunset" selected/.test(out) && !/<time-box/.test(out) && /value="-20" selected>20 min before/.test(out));
+assert.ok(/Add your location below/.test(out) && /<form class="pic-place"/.test(out) && /sent anywhere/.test(out));
+dusk.next = new Date(2026, 11, 29, 15, 40).getTime();
+out = page([dusk, night], { latitude: 51.5, longitude: -0.1, live: false, name: '' });
+assert.ok(/Next at 15:40/.test(out) && /value="51.5"/.test(out) && /value="-0.1"/.test(out));
+assert.strictEqual(out.match(/<form/g).length, 1, 'one location for all of them');
+out = page([dusk], { latitude: 55.9, longitude: -4.3, live: true, name: 'Glasgow <1>' });
+assert.ok(/Glasgow &lt;1/.test(out) && !/<form/.test(out) && !/55\.9/.test(out), 'the weather\'s place is named, not asked for');
+out = page([dusk], { latitude: 51.5, longitude: -0.1, live: false, name: '' }, false);
+assert.ok(/Sunset . 20 min before/.test(out) && !/<input|<button|<select|51\.5/.test(out));
+changes[0]({ target: { value: 'sunrise', dataset: { picKind: 'p2' } } });
+changes[0]({ target: { value: 'time', dataset: { picKind: 'p3' } } });
+changes[0]({ target: { value: '45', dataset: { picOffset: 'p3', event: 'sunset' } } });
+assert.deepEqual(sent.splice(0), [['pictureTime', { id: 'p2', at: { event: 'sunrise', offset: 0 } }], ['pictureTime', { id: 'p3', at: '' }],
+  ['pictureTime', { id: 'p3', at: { event: 'sunset', offset: 45 } }]]);
+console.log('  ✓ or sunrise and sunset, with one location for all of them');
 
 function press(id, data) {
   var b = { id: id, dataset: data || {}, disabled: false };

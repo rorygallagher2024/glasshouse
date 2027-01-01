@@ -230,30 +230,130 @@ function savedPictures(d) {
       <div class="pic-profile-head"><div><div class="prot-title" translate="no">${esc(p.called)}</div>
       <div class="prot-desc">${esc(p.detail)} · ${esc(range)}</div></div>${p.on || !p.fits || d.writable ? use : ''}</div>
       ${profileLevels(d, p)}
-      <div class="pic-profile-foot">${pictureTime(d, p)}${d.writable ? forget : ''}</div>
+      ${pictureTime(d, p)}
+      <div class="pic-profile-foot">${pictureTimeFoot(d, p)}${d.writable ? forget : ''}</div>
     </div>`;
   });
   return '<div class="pv-sec pic-sec">' + esc(t('pic.prof', 'Picture profiles')) + '</div>' +
     '<div class="sub pic-saved-note">' + esc(t('pic.prof.desc', 'Save your picture settings as a profile, such as Day or Night, and switch between them.')) + '</div>' +
     (rows.length ? '<div class="pic-saved">' + rows.join('') + '</div>' : '') +
+    sunPlace(d) +
     (saved.pictures.some(p => p.at) ? '<div class="sub pic-at-note">' + esc(t('pic.prof.atNote', 'At its time, a profile is used on every input that is already on one of your profiles. Inputs with other settings are left as they are. If the TV is off, it happens when you next watch.')) + '</div>' : '') +
     (d.writable ? '<div class="pic-save"><button type="button" class="pill" id="pic-save">' + esc(t('pic.prof.save', 'Save current settings')) + '</button>' +
       (saved.undo ? '<button type="button" class="pill idle" id="pic-undo">' + esc(t('pic.prof.undo', 'Undo last change')) + '</button>' : '') + '</div>' : '');
 }
 
-// The time of day a profile is used at, under its name.
-function pictureTime(d, p) {
-  const label = t('pic.prof.at', 'Use every day at');
-  if (!d.writable) return p.at ? '<div class="prot-desc">' + esc(label + ' ' + clockTime(p.at)) + '</div>' : '';
-  return '<div class="pic-at timer-ctl"><span id="pic-at-' + esc(p.id) + '">' + esc(label) + '</span>' +
-    '<time-box optional aria-labelledby="pic-at-' + esc(p.id) + '" data-pic-at="' + esc(p.id) + '" value="' + esc(p.at || '') + '"></time-box>' +
-    (p.at ? '<button type="button" class="link-btn" data-pic-untime="' + esc(p.id) + '">' + esc(t('adv.screenTime.remove', 'Remove')) + '</button>' : '') + '</div>';
+const SUN_OFFSETS = [5, 10, 15, 20, 30, 45, 60, 90, 120];
+
+function sunEvent(event) {
+  return event === 'sunrise' ? t('pic.prof.rise', 'Sunrise') : t('pic.prof.set', 'Sunset');
 }
 
-// Sent as it is typed, and the page redrawn once the field is left.
-document.addEventListener('change', e => {
-  const el = e.target;
-  if (el.dataset && el.dataset.picAt) sendCommand('pictureTime', { id: el.dataset.picAt, at: el.value });
+function sunOffset(n) {
+  return n < 0 ? t('pic.prof.before', '{n} min before', { n: -n })
+    : n > 0 ? t('pic.prof.after', '{n} min after', { n }) : t('pic.prof.noOffset', 'No offset');
+}
+
+// When a profile is used: at a set time, or from sunrise or sunset. One list
+// says which, and what goes with it is beside it.
+function pictureTime(d, p) {
+  const label = t('pic.prof.at', 'Use every day at');
+  const sun = p.at && typeof p.at === 'object' ? p.at : null;
+  if (!d.writable) {
+    if (!p.at) return '';
+    const when = sun ? sunEvent(sun.event) + (sun.offset ? ' \u00b7 ' + sunOffset(sun.offset) : '') : clockTime(p.at);
+    return '<div class="prot-desc">' + esc(label + ' ' + when) + '</div>';
+  }
+  const id = esc(p.id);
+  const option = (value, text, on) => `<option value="${value}"${on ? ' selected' : ''}>${esc(text)}</option>`;
+  const kind = `<select class="pill-sel" data-pic-kind="${id}" aria-labelledby="pic-at-${id}">` +
+    option('time', t('pic.prof.setTime', 'Set time'), !sun) +
+    ['sunrise', 'sunset'].map(x => option(x, sunEvent(x), sun && sun.event === x)).join('') + '</select>';
+  let beside = `<time-box optional aria-labelledby="pic-at-${id}" data-pic-at="${id}" value="${esc(p.at || '')}"></time-box>`;
+  if (sun) {
+    const offsets = SUN_OFFSETS.map(n => -n).reverse().concat(0, SUN_OFFSETS);
+    // One set through the API can be any whole minute.
+    if (!offsets.includes(sun.offset)) offsets.push(sun.offset);
+    beside = `<select class="pill-sel" data-pic-offset="${id}" data-event="${esc(sun.event)}" aria-label="${esc(t('pic.prof.beforeAfter', 'Before or after'))}">` +
+      offsets.sort((a, b) => a - b).map(n => option(n, sunOffset(n), n === sun.offset)).join('') + '</select>';
+  }
+  return `<div class="pic-at timer-ctl"><span id="pic-at-${id}">${esc(label)}</span>${kind}${beside}</div>`;
+}
+
+// When the sun next brings it, or why it will not, and the way to take a time off.
+function pictureTimeFoot(d, p) {
+  if (!d.writable || !p.at) return '';
+  let note = '';
+  if (typeof p.at === 'object') {
+    note = p.next ? t('pic.prof.next', 'Next at {time}', { time: clockTime(new Date(p.next).toTimeString().slice(0, 5)) })
+      : !d.saved.place ? t('pic.prof.needPlace', 'Add your location below to use this.')
+      : t('pic.prof.noSun', 'The sun doesn\u2019t rise or set there at the moment.');
+  }
+  return '<div class="pic-at-foot">' + (note ? '<span>' + esc(note) + '</span>' : '') +
+    `<button type="button" class="link-btn" data-pic-untime="${esc(p.id)}">${esc(t('pic.prof.removeTime', 'Remove schedule'))}</button></div>`;
+}
+
+// Where the sun is followed from, for every profile: the weather's place on
+// Glasshouse Home while it shows one, or one typed here.
+function sunPlace(d) {
+  const saved = d.saved || { pictures: [] };
+  if (!saved.pictures.some(p => p.at && typeof p.at === 'object')) return '';
+  const place = saved.place;
+  const title = '<div class="prot-title" id="pic-place-t">' + esc(t('pic.place', 'Location for sunrise and sunset')) + '</div>';
+  if (place && place.live) {
+    return '<div class="pic-place">' + title + '<div class="prot-desc">' +
+      esc(t('pic.place.home', '{place}, from the weather on Glasshouse Home. The times are worked out on the TV.', { place: place.name })) + '</div></div>';
+  }
+  if (!d.writable) return '';
+  const field = (name, text, limit) => `<label>${esc(text)}<span class="home-info-input"><input type="number" name="${name}" min="-${limit}" max="${limit}" step="any" autocomplete="off" value="${place ? esc(String(place[name])) : ''}" aria-describedby="pic-place-err"></span></label>`;
+  return `<form class="pic-place" id="pic-place" novalidate aria-labelledby="pic-place-t">${title}
+    <div class="prot-desc">${esc(t('pic.place.desc', 'The times are worked out on the TV, and your location isn\u2019t sent anywhere. It is kept to one decimal place, which is close enough. Use a minus sign for south or west.'))}</div>
+    <div class="pic-place-row">${field('latitude', t('pic.place.lat', 'Latitude'), 90)}${field('longitude', t('pic.place.lon', 'Longitude'), 180)}
+      <button class="pill idle" type="submit">${esc(t('apps.pages.save', 'Save'))}</button></div>
+    <div class="err-note" id="pic-place-err" role="alert"></div></form>`;
+}
+
+// Draws the profiles again, and goes back to the control that was used.
+async function reloadProfiles(selector) {
+  pictureShown = '';
+  await loadPicture();
+  const el = selector && document.querySelector(selector);
+  if (el) el.focus({ preventScroll: true });
+}
+
+async function savePlace(form) {
+  const value = name => { const v = form.elements[name].value; return v === '' ? null : Number(v); };
+  const button = form.querySelector('button'), note = q('pic-place-err');
+  note.textContent = '';
+  button.disabled = true;
+  try {
+    const r = await (await fetch(api('/api/control'), { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'picturePlace', value: { latitude: value('latitude'), longitude: value('longitude') } }) })).json();
+    if (!r.ok) throw new Error(r.error || t('common.actionFailed', 'Action failed'));
+    await reloadProfiles('#pic-place button');
+  } catch (e) {
+    noteError(note, e.message);
+  } finally { button.disabled = false; }
+}
+
+document.addEventListener('submit', e => {
+  if (!e.target || e.target.id !== 'pic-place') return;
+  e.preventDefault();
+  savePlace(e.target);
+});
+
+// A time is sent as it is typed, and the page redrawn once the field is left.
+document.addEventListener('change', async e => {
+  const el = e.target, data = el.dataset || {};
+  if (data.picAt) return sendCommand('pictureTime', { id: data.picAt, at: el.value });
+  if (data.picKind) {
+    await sendCommand('pictureTime', { id: data.picKind, at: el.value === 'time' ? '' : { event: el.value, offset: 0 } });
+    return reloadProfiles('[data-pic-kind="' + data.picKind + '"]');
+  }
+  if (data.picOffset) {
+    await sendCommand('pictureTime', { id: data.picOffset, at: { event: data.event, offset: Number(el.value) } });
+    return reloadProfiles('[data-pic-offset="' + data.picOffset + '"]');
+  }
 });
 
 document.addEventListener('click', async e => {

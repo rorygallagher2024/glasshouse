@@ -18,6 +18,8 @@ fs.mkdirSync(dir);
 // A TV in one picture mode, with settings for each input and dynamic range.
 var tv = { input: 'hdmi1', range: 'sdr', sets: {}, on: true, clock: true, writes: 0, refuse: false };
 var wall = Date.UTC(2026, 11, 22, 12, 0);
+// The weather's place on Glasshouse Home.
+var home = null;
 var realNow = Date.now;
 Date.now = function () { return wall; };
 function sets() { var k = tv.input + '/' + tv.range; return tv.sets[k] || (tv.sets[k] = { backlight: 80, contrast: 85 }); }
@@ -37,7 +39,8 @@ function luna(uri, p, cb) {
   ['backlight', 'contrast'].forEach(function (k) { if (p.settings[k] !== undefined) sets()[k] = p.settings[k]; });
   cb({ returnValue: true });
 }
-saved.init({ luna: luna, lunaCached: function (u, p, ttl, cb) { luna(u, p, cb); }, stateDir: dir, setTimeout: function (fn) { fn(); } });
+saved.init({ luna: luna, lunaCached: function (u, p, ttl, cb) { luna(u, p, cb); }, stateDir: dir, setTimeout: function (fn) { fn(); },
+  homePlace: function () { return home; } });
 times.init({ luna: luna, saved: saved, liveState: { state: { snapshot: function () { return { power: { systemOn: tv.on } }; }, onChange: function () {} } } });
 
 function call(fn) { var out, args = [].slice.call(arguments, 1); fn.apply(null, args.concat([function (r) { out = r; }])); assert.ok(out, 'answered'); return out; }
@@ -134,6 +137,77 @@ call(saved.setTime, 'p2', '');
 assert.strictEqual(saved.timed().length, 0);
 assert.strictEqual(call(saved.list).pictures[0].at, '');
 console.log('  ✓ a time stays with its profile when it is saved again, and can be removed');
+
+// The same stored profiles can follow the sun, with no weather service.
+var rise = { event: 'sunrise', offset: 0 };
+var set = { event: 'sunset', offset: -30 };
+[{}, null, 12, ['07:00'], { event: 'noon', offset: 0 }, { event: 'sunset' }, { event: 'sunset', offset: '0' },
+  { event: 'sunrise', offset: 121 }, { event: 'sunrise', offset: 0.5 }
+].forEach(function (bad) {
+  assert.strictEqual(call(saved.setTime, 'p1', bad).ok, false);
+});
+assert.ok(call(saved.setTime, 'p1', rise).ok);
+assert.ok(call(saved.setTime, 'p2', set).ok);
+call(saved.save, 'Night');
+var listed = call(saved.list);
+assert.deepEqual(listed.pictures.map(function (p) { return p.at; }), [rise, set]);
+assert.strictEqual(listed.place, null, 'no place yet');
+assert.strictEqual(listed.pictures[0].next, undefined);
+assert.strictEqual(saved.timed().length, 0, 'the sun waits for a place');
+[null, {}, { latitude: null, longitude: 0 }, { latitude: '51', longitude: 0 }, { latitude: 91, longitude: 0 }, { latitude: 0, longitude: -181 }].forEach(function (bad) {
+  assert.strictEqual(call(saved.setPlace, bad).ok, false);
+});
+assert.ok(call(saved.setPlace, { latitude: 51.5074, longitude: -0.0278 }).ok);
+var file = fs.readFileSync(path.join(dir, 'saved-pictures.json'), 'utf8');
+assert.ok(!/51\.50|0278/.test(file), 'only a town is kept');
+goTo(28, '23:00');
+listed = call(saved.list);
+assert.strictEqual(listed.place.latitude, 51.5);
+assert.strictEqual(listed.place.longitude, 0);
+assert.ok(Math.abs(listed.pictures[0].next - Date.UTC(2026, 11, 29, 8, 6)) < 5 * 60000, 'tomorrow\'s sunrise');
+// The weather's place comes first while the weather is shown for it, and fills in otherwise.
+home = { latitude: 55.8642, longitude: -4.2518, name: 'Glasgow', live: true };
+assert.deepEqual(call(saved.list).place, { latitude: 55.9, longitude: -4.3, live: true, name: 'Glasgow' });
+home.live = false;
+assert.strictEqual(call(saved.list).place.latitude, 51.5, 'the one typed in');
+home = null;
+assert.strictEqual(tick(29, '09:00'), 30, 'before sunrise');
+assert.strictEqual(tick(29, '09:15'), 80, 'after sunrise');
+assert.strictEqual(tick(29, '16:20'), 80, 'before the offset');
+tv.on = false;
+assert.strictEqual(tick(29, '16:45'), 80, 'asleep at sunset minus 30');
+tv.on = true;
+assert.strictEqual(tick(29, '16:50'), 30, 'catch up on wake');
+call(saved.apply, 'p1');
+assert.strictEqual(tick(29, '17:00'), 80, 'keep a manual choice');
+call(saved.setTime, 'p2', '18:00');
+assert.strictEqual(tick(29, '18:00'), 30, 'local clock and sunrise coexist');
+call(saved.setTime, 'p1', '');
+assert.strictEqual(saved.timed().length, 1);
+assert.strictEqual(call(saved.list).place, null, 'the place is given only while it is used');
+
+function solarDue(event, lat, lon, offset, utc) {
+  return times.due([{ range: 'sdr', at: { event: event, latitude: lat, longitude: lon, offset: offset } }], 'sdr', 0, utc);
+}
+var june = Date.UTC(2028, 5, 21, 12);
+assert.strictEqual(times.next({ event: 'sunset', latitude: 80, longitude: 0, offset: 0 }, june), null, 'none to come');
+assert.strictEqual(solarDue('sunset', 80, 0, 0, june), null, 'midnight sun');
+assert.strictEqual(solarDue('sunrise', 80, 0, 0, Date.UTC(2027, 11, 21)), null, 'polar night');
+// Right ascension wraps in September. A date must not slip by a whole day.
+for (var day = 20; day <= 25; day++) {
+  var equinox = Date.UTC(2027, 8, day, 12);
+  var morning = solarDue('sunrise', 0, 0, 0, equinox);
+  assert.ok(Math.abs(morning.start - Date.UTC(2027, 8, day, 5, 49)) < 3 * 60000);
+}
+var dawn = solarDue('sunrise', 0, 179, 0, june).start;
+assert.ok(Math.abs(dawn - Date.UTC(2028, 5, 20, 18)) < 10 * 60000, 'east of UTC');
+assert.strictEqual(solarDue('sunrise', 0, 179, 90, june).start, dawn + 90 * 60000);
+var dusk = solarDue('sunset', 0, -179, 0, june).start;
+assert.ok(Math.abs(dusk - Date.UTC(2028, 5, 21, 6)) < 10 * 60000, 'west of UTC');
+assert.strictEqual(solarDue('sunset', 0, -179, 0, dusk).start, dusk, 'inclusive boundary');
+assert.ok(solarDue('sunset', 0, -179, 0, dusk - 1).start < dusk);
+assert.strictEqual(times.next({ event: 'sunset', latitude: 0, longitude: -179, offset: 0 }, dusk - 1), dusk);
+console.log('  ✓ sunrise and sunset follow UTC across the date line and catch up on wake');
 
 times.stop();
 Date.now = realNow;

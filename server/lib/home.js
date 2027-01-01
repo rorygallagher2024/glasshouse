@@ -3462,6 +3462,13 @@ function weatherPlaceOf(v) {
   };
 }
 
+// The weather's place for following the sun elsewhere, or null. live while the
+// weather is shown for it.
+function sunPlace() {
+  var c = readConfig(), p = c.weatherPlace;
+  return p && { latitude: p.lat, longitude: p.lon, name: p.name, live: c.weather === 'internet' };
+}
+
 function placeKey(place) { return place ? place.lat + ',' + place.lon : ''; }
 
 /*
@@ -7429,6 +7436,7 @@ module.exports = {
   setHomeBoard: setHomeBoard,
   info: info,
   weatherPlaces: weatherPlaces,
+  sunPlace: sunPlace,
   weather: weather,
   open: open,
   ejectDrive: ejectDrive,

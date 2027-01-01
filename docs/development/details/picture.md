@@ -66,6 +66,26 @@ and a TV that was off changes when it is next on. Two things are left alone:
 
 Setting a time changes nothing until that time comes.
 
+**Sunrise** and **Sunset** store the event and a whole-minute offset from −120 to
++120 on the profile (`pictureTime` takes `{ "event": "sunset", "offset": -30 }`
+in place of a clock time). The place is kept once, for every profile. It is the
+weather's on Glasshouse Home while the weather comes from the internet, or else
+the one set with `picturePlace`, and it is rounded to one decimal place: sunset
+moves by about a minute. The place is used on the TV only, is not in a settings
+backup or a log, and is in `/api/picture` only while a profile follows the sun.
+Without one those profiles wait. The dashboard shows when each comes next, so a
+missing minus sign is noticed.
+
+The TV's time zone is not used for a place. It names one city for a whole zone:
+by London, sunset in Glasgow would be up to 45 minutes out.
+
+The existing minute check estimates crossings of the standard 90.833° zenith
+using [US Naval Observatory solar coordinates](https://aa.usno.navy.mil/faq/sun_approx).
+It compares UTC instants for the nearby dates, including offsets across
+midnight, with the TV’s local clock schedules. The most recent event wins.
+There is no new event when the sun does not cross the horizon. Times are
+approximate, particularly near the poles.
+
 With [Home Assistant](../../HOME-ASSISTANT.md) over MQTT, the TV has a **Picture
 Profile** list to switch with, so an automation can choose one. This switches to
 Night at sunset:

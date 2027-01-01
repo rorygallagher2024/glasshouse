@@ -19,13 +19,15 @@ The TV keeps separate settings for each input, picture mode and kind of picture 
 
 Save profiles such as Day and Night. Compare the saved panel brightness, contrast, colour depth and sharpness before switching. Each profile shows the values available for that TV.
 
-![Two picture profiles, Day in use from 07:00 and Night from 21:00, with buttons to use and delete them and one to save the current settings](../screenshots/picture-profiles.png)
+![Two picture profiles, Day in use from 07:00 and Night from 30 minutes before sunset, with the location used for sunset below them](../screenshots/picture-profiles.png)
 
 1. Set the picture as you like it.
 2. Press **Save current settings** and name it.
 3. Press **Use** to switch to it later.
 
-**Use every day at** switches by itself at a set time. **Undo last change** goes back one step.
+**Use every day at** switches by itself, at a set time or at **Sunrise** or **Sunset**, up to two hours before or after. **Undo last change** goes back one step.
+
+For sunrise and sunset, Glasshouse uses the town of your [weather](home/clock.md#weather) on Glasshouse Home. Without one, enter your latitude and longitude once for all profiles. The times are worked out on the TV, and a location you enter isn't sent anywhere.
 
 ??? note "Good to know"
 
@@ -35,15 +37,16 @@ Save profiles such as Day and Night. Compare the saved panel brightness, contras
     * Aspect ratio, Just Scan, TruMotion and Video Range aren't part of a profile.
     * You can have 20. They stay on this TV and aren't in a [backup](server.md#backup).
 
-??? example "Switch to Night at sunset with Home Assistant"
+??? example "Switch to Night when the lights go off with Home Assistant"
 
     This needs [Home Assistant over MQTT](../HOME-ASSISTANT.md).
 
     ```yaml
-    alias: "TV to Night at sunset"
+    alias: "TV to Night with the lights off"
     trigger:
-      - platform: sun
-        event: sunset
+      - platform: state
+        entity_id: light.living_room
+        to: "off"
     action:
       - action: select.select_option
         target:

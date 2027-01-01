@@ -11303,6 +11303,29 @@
     "text": "Sačuvajte podešavanja slike kao profil, na primer Dan ili Noć, i prelazite sa jednog na drugi.",
     "from": "Save your picture settings as a profile, such as Day or Night, and switch between them."
   },
+  "pic.prof.rise": {
+    "from": "Sunrise",
+    "text": "Izlazak sunca"
+  },
+  "pic.prof.removeTime": {"from": "Remove schedule", "text": "Ukloni raspored"},
+  "pic.prof.set": {
+    "from": "Sunset",
+    "text": "Zalazak sunca"
+  },
+  "pic.prof.setTime": {"from": "Set time", "text": "Zadato vreme"},
+  "pic.prof.before": {"from": "{n} min before", "text": "{n} min pre"},
+  "pic.prof.after": {"from": "{n} min after", "text": "{n} min posle"},
+  "pic.prof.noOffset": {"from": "No offset", "text": "Bez pomaka"},
+  "pic.prof.beforeAfter": {"from": "Before or after", "text": "Pre ili posle"},
+  "pic.prof.next": {"from": "Next at {time}", "text": "Sledeći put u {time}"},
+  "pic.prof.needPlace": {"from": "Add your location below to use this.", "text": "Dodajte svoju lokaciju ispod da biste ovo koristili."},
+  "pic.prof.noSun": {"from": "The sun doesn’t rise or set there at the moment.", "text": "Sunce tamo trenutno ne izlazi niti zalazi."},
+  "pic.place": {"from": "Location for sunrise and sunset", "text": "Lokacija za izlazak i zalazak sunca"},
+  "pic.place.home": {"from": "{place}, from the weather on Glasshouse Home. The times are worked out on the TV.", "text": "{place}, iz vremenske prognoze na Glasshouse Home. Vremena se računaju na televizoru."},
+  "pic.place.desc": {"from": "The times are worked out on the TV, and your location isn’t sent anywhere. It is kept to one decimal place, which is close enough. Use a minus sign for south or west.", "text": "Vremena se računaju na televizoru, a vaša lokacija se nigde ne šalje. Čuva se sa jednom decimalom, što je dovoljno. Za jug ili zapad koristite znak minus."},
+  "pic.place.lat": {"from": "Latitude", "text": "Geografska širina"},
+  "pic.place.lon": {"from": "Longitude", "text": "Geografska dužina"},
+  "srv.savedPic.place": {"from": "Enter a latitude from -90 to 90 and a longitude from -180 to 180.", "text": "Unesite geografsku širinu od -90 do 90 i dužinu od -180 do 180."},
   "pic.prof.at": {
     "from": "Use every day at",
     "text": "Koristi svakog dana u"
