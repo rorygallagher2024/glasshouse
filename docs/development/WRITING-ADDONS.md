@@ -342,13 +342,13 @@ It is checked as one from the catalog is, and appears under **Your add-ons**
 on the dashboard. Add-ons cannot be installed from a link or a file on the
 dashboard.
 
-## Sharing it
-
-Add-ons are listed in the main catalog only, after a review of their source:
-
 Every file in the `.ipk` needs a real date: webOS 5 refuses a package dated
 1 January 1970, which Python's `tarfile` writes unless told otherwise, or one
 dated in the future. The error is "ipk verified failed".
+
+## Sharing it
+
+Add-ons are listed in the main catalog only, after a review of their source:
 
 1. Keep the add-on in a public repository, and tag a release with the `.ipk`
    attached. Work out its SHA-256 (`shasum -a 256 <file>.ipk` or `sha256sum
