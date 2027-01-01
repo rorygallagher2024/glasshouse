@@ -79,6 +79,19 @@ q('readouts').innerHTML = ROWS.map(r =>
 
 // The sound system followed over ARC has not reported its level, so none is shown.
 let volumeUnknown = false;
+
+// A TV counter can keep its last value on a dedicated ARC output. Preserve
+// combined speaker routes and the server's own direct soundbar controls.
+function dashboardVolumeSource(d) {
+  const arcOnly = d.audio_output ? d.audio_output === 'HDMI ARC' :
+    ['external_arc', 'ext_speaker_arc', 'hdmi_arc', 'earc'].includes(d.sound?.output_raw?.replace(/^mastervolume_/, ''));
+  const reported = typeof d.sound_system_volume === 'number' ? d.sound_system_volume : null;
+  // Some eARC soundbars share their level and slider with the TV (#406).
+  if (arcOnly && d.volume_syncable === true && !d.sound_system_direct) {
+    return { followed: false, system: null };
+  }
+  return { followed: arcOnly || d.sound_system_volume !== undefined, system: reported };
+}
 let hist = [], lastOk = 0, muted = false, installedApps = [], lastAppId = '', lastMemTotalMb = 0;
 
 const POPULAR_APPS = [
@@ -523,7 +536,7 @@ async function tick() {
       advPill('standby', 'lt_standby', sbVal !== undefined ? sbVal : lights.standby);
       const ltLogoVal = getLease('logoLight', lights.logo);
       advPill('logolight', 'lt_logo', lights.hasLogo ? (ltLogoVal !== undefined ? ltLogoVal : lights.logo) : undefined);
-      if (q('adv-display')) q('adv-display').hidden = d.lgLogo === undefined && d.clockHour12 === undefined;
+      if (q('adv-display')) q('adv-display').hidden = d.clockHour12 === undefined;
       if (q('adv-lights')) q('adv-lights').hidden = lights.standby === undefined && !lights.hasLogo;
       const pc = d.piccapCapture;
       const pcVal = getLease('piccap', pc ? pc.running : undefined);
@@ -549,7 +562,7 @@ async function tick() {
       }
 
       q('ds-cur').textContent = picModeName(pic);
-      if (q('snd-cur')) q('snd-cur').textContent = d.audio_output || '';
+      if (q('snd-cur')) q('snd-cur').textContent = soundOutputLabel(d.sound?.output_raw, d.audio_output || '');
     }
 
     renderRemoteBattery(d.remote);
@@ -714,8 +727,7 @@ async function tick() {
       // place of the TV's count, which setting a level would move instead, so it is stepped
       // unless the server can set the sound system's own.
       // It is null until the sound system reports one: no level is shown then.
-      const followed = d.sound_system_volume !== undefined;
-      const system = typeof d.sound_system_volume === 'number' ? d.sound_system_volume : null;
+      const {followed, system} = dashboardVolumeSource(d);
       volumeUnknown = followed && system === null;
       const vLeased = followed && !d.sound_system_direct ? undefined : getLease('volume', followed ? system : d.volume);
       const v = vLeased !== undefined ? vLeased : followed ? system || 0 : (typeof d.volume === 'number' ? d.volume : 0);
@@ -748,6 +760,7 @@ async function tick() {
       // support mute"), and passed on where up and down are.
       if (q('mute')) q('mute').disabled = ctl === 'none' || settling;
       if (q('vol-fill')) q('vol-fill').style.width = (level ? v : 0) + '%';
+      q('vol').title = volumeUnknown ? t('ctl.volumeExternal', 'The volume is set on the sound device') : '';
       q('vol').textContent = muted ? t('ctl.muted', 'MUTED') : level || system !== null ? v : '—';
       if (q('vol-wrap')) q('vol-wrap').classList.toggle('muted', muted);
       const hdrVol = q('hdr-vol'), hdrVolVal = q('hdr-vol-val'), hdrVolFill = q('hdr-vol-fill');
@@ -925,7 +938,7 @@ async function tick() {
       const soRaw = { external_optical: 'optical', internal: 'tv_speaker' }[d.sound.output_raw] || d.sound.output_raw || '';
       const soLeased = getLease('soundOutput', soRaw);
       const curSo = soLeased !== undefined ? soLeased : soRaw;
-      if (q('soundout-lbl') && !soLeased) q('soundout-lbl').textContent = (d.sound.output || d.sound.output_raw || '').toUpperCase();
+      if (q('soundout-lbl') && !soLeased) q('soundout-lbl').textContent = soundOutputLabel(soRaw, d.sound.output || d.sound.output_raw || '').toUpperCase();
       // Bluetooth only with an audio device connected: without one the TV
       // opens its own pairing prompt and falls back to the speakers.
       const noBt = d.sound.bt_audio === false;

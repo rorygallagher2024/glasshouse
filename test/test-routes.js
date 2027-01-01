@@ -174,6 +174,9 @@ function createMockRes(cb) {
   }, setTvVolumeBar: function (on, cb) {
     writes.push(['tvVolumeBar', on]);
     cb({ ok: typeof on === 'boolean' });
+  }, setOverlayStyle: function (style, cb, tvBar) {
+    writes.push(['overlayStyle', style, tvBar]);
+    cb({ ok: true });
   } } });
   [false, true].forEach(function (writable) {
     cfg.allowControl = writable;
@@ -198,6 +201,12 @@ function createMockRes(cb) {
     });
   });
   assert.strictEqual(asked, 2);
+  var both = createMockReq({ url: '/api/remotekeys', method: 'POST', headers: { 'content-type': 'application/json' } });
+  var bothRes = createMockRes();
+  routes.handleRequest(both, bothRes);
+  both.emit('data', JSON.stringify({ overlayStyle: 'dial', tvVolumeBar: true }));
+  both.emit('end');
+  assert.deepEqual(writes, [['overlayStyle', 'dial', true]], 'a look and the TV speakers are one save');
   routes.init({ config: cfg });
   console.log('  \u2713 the keys endpoint reports whether keys can be set');
 })();

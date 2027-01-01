@@ -94,7 +94,7 @@
     <button type="button" role="tab" data-tab="ambient" id="tab-btn-ambient" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="7" width="12" height="10" rx="1.5"/><path d="M3 8v8M21 8v8M8 4h8M8 20h8"/></svg><span data-t="adv.ambient">Ambient Light</span></button>
     <button type="button" role="tab" data-tab="advanced"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span data-t="tab.system">System</span></button>
     <div class="nav-grp" role="presentation" translate="no">Glasshouse</div>
-    <button type="button" role="tab" data-tab="mqtt"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8 11l8-4M8 13l8 4"/></svg><span translate="no">Home Assistant</span></button>
+    <button type="button" role="tab" data-tab="mqtt"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8 11l8-4M8 13l8 4"/></svg><span translate="no">Home Assistant</span><span class="mqtt-dot warn nav-unsaved" id="mqtt-tab-unsaved" role="img" aria-label="Unsaved changes" data-t-aria-label="common.unsaved" hidden></span></button>
     <button type="button" role="tab" data-tab="server"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h.01M8 16.5h.01"/></svg><span data-t="tab.server">Server</span></button>
     <button type="button" role="tab" data-tab="tools"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 10l3 2.5L7 15M12.5 15h4"/></svg><span data-t="tab.tools">Tools</span></button>
   </nav>
@@ -122,7 +122,7 @@
               data-sidebar-set="hide" data-t="server.sidebar.hide">Hide</button>
           </div>
         </div>
-        <!-- Shown where the Server tab allows the glow; glow.js. -->
+        <!-- Shown where the TV can capture its screen; glow.js. -->
         <div class="nav-pref-grp" id="nav-pref-glow" hidden>
           <div class="nav-pref-lbl" data-t="server.glow.title">Screen glow</div>
           <div class="theme-seg" role="group" aria-label="Screen glow" data-t-aria-label="server.glow.title">
@@ -666,7 +666,7 @@
 
       <div class="set"><div class="lbl"><span data-t="ctl.soundOutput">Output</span> &middot; <span id="soundout-lbl" class="num">&mdash;</span></div>
         <div class="btns" id="soundouts">
-          <button id="so_tv_speaker" onclick="sendCommand('soundOutput','tv_speaker')" data-t="sound.tvSpeaker">TV Speaker</button>
+          <button id="so_tv_speaker" onclick="sendCommand('soundOutput','tv_speaker')" data-t="sound.tvSpeaker">TV speakers</button>
           <button id="so_external_arc" onclick="sendCommand('soundOutput','external_arc')" translate="no">HDMI ARC</button>
           <button id="so_optical" onclick="sendCommand('soundOutput','optical')" data-t="sound.optical">Optical</button>
           <button id="so_headphone" onclick="sendCommand('soundOutput','headphone')" data-t="sound.headphone">Headphone / AUX</button>
@@ -818,10 +818,15 @@
   </div>
 </section>
 
-<section class="priv panel" id="picpane" role="tabpanel" hidden>
+<section class="priv panel" id="picpane" role="tabpanel" hidden data-pic-view="settings">
   <div class="lbl" data-t="tab.picture">Picture</div>
+  <div class="subtabs" id="pic-subnav" role="tablist" aria-label="Picture" data-t-aria-label="tab.picture">
+    <button type="button" class="subtab on" role="tab" data-pic-view="settings" aria-selected="true" onclick="setPicSubView('settings')" data-t="ctl.settings">Settings</button>
+    <button type="button" class="subtab" role="tab" data-pic-view="profiles" aria-selected="false" tabindex="-1" onclick="setPicSubView('profiles')" data-t="pic.sub.profiles">Profiles</button>
+    <button type="button" class="subtab" role="tab" data-pic-view="advanced" aria-selected="false" tabindex="-1" onclick="setPicSubView('advanced')" data-t="tab.advanced">Advanced</button>
+  </div>
   <div class="err-note" id="pic-error" role="alert" hidden></div>
-  <div class="pic-now" id="pic-now" hidden>
+  <div class="pic-now" id="pic-now" data-pic-sub="settings" hidden>
     <svg class="pic-pattern" viewBox="0 0 320 184" fill="none" stroke="currentColor" aria-hidden="true">
       <defs>
         <linearGradient id="pic-grey"><stop stop-color="#121212"/><stop offset="1" stop-color="#fff"/></linearGradient>
@@ -850,17 +855,22 @@
       <div class="lbl pic-kicker" data-t="srv.lgs.pictureMode">Picture mode</div>
       <div class="pic-mode" id="pic-mode" role="status">&mdash;</div>
       <div id="pic-source"></div>
+      <div id="pic-profile-now"></div>
       <div class="sr-only" id="pic-scope"></div>
     </div>
     <div class="pic-mode-ctl" id="pic-mode-ctl" data-reload="loadPicture"></div>
   </div>
-  <details id="pic-diffs" hidden>
+  <details id="pic-diffs" data-pic-sub="settings" hidden>
     <summary><b data-t="pic.differences">Differences from LG’s defaults</b> <span></span></summary>
     <div class="pic-diff-list"></div>
   </details>
-  <div id="pic-saved"></div>
-  <div id="pic-groups" data-reload="loadPicture"></div>
-  <div id="pic-export-table" hidden>
+  <div id="pic-groups" data-pic-sub="settings" data-reload="loadPicture"></div>
+  <div data-pic-sub="profiles">
+    <div class="pic-day" id="pic-day" hidden></div>
+    <div id="pic-saved"></div>
+  </div>
+  <div id="pic-advanced" data-pic-sub="advanced" data-reload="loadPicture"></div>
+  <div id="pic-export-table" data-pic-sub="settings" hidden>
     <div id="pic-reset-row" hidden>
       <div class="pv-sec pic-sec" data-t="pic.group.reset">Reset</div>
       <div class="prot-table">
@@ -1162,6 +1172,8 @@
 
 <section class="priv panel" id="appearancepane" role="tabpanel" hidden>
   <div class="lbl" data-t="tab.appearance">Appearance</div>
+  <div class="ap-group">
+  <div class="pv-g" data-t="appearance.group.screen">Glasshouse on screen</div>
   <div class="pv-sub" data-t="appearance.desc">How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture.</div>
   <div class="ap-preview" id="appearance-preview" aria-hidden="true">
     <figure>
@@ -1194,26 +1206,19 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="appearance-transparent" disabled aria-labelledby="appearance-transparent-title appearance-transparent" onclick="toggleAppearanceTransparent()">&mdash;</button></div>
     </div>
+    <div class="prot-row">
+      <div class="prot-main">
+        <div class="prot-title" id="appearance-fade-title" data-t="home.fade">Fade in and out</div>
+        <div class="prot-desc" data-t="appearance.fadeDesc">Glasshouse Home, the TV guide and TV &amp; Radio fade in as they open, and out as you leave them.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="appearance-fade" disabled aria-labelledby="appearance-fade-title appearance-fade" onclick="toggleAppearanceFade()">&mdash;</button></div>
+    </div>
     <div class="prot-row" id="appearance-animate-row" hidden>
       <div class="prot-main">
         <div class="prot-title" id="appearance-animate-title" data-t="home.group.motion">Animations</div>
         <div class="prot-desc" data-t="appearance.animateDesc">The bars, Glasshouse Settings, and TV &amp; Radio’s channel list, info banner and menus slide in. When off, they appear at once.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="appearance-animate" disabled aria-labelledby="appearance-animate-title appearance-animate" onclick="toggleAppearanceAnimate()">&mdash;</button></div>
-    </div>
-    <div class="prot-row" id="appearance-notices-row" hidden>
-      <div class="prot-main">
-        <div class="prot-title" id="appearance-notices-title" data-t="appearance.notices">LG’s notifications in this look</div>
-        <div class="prot-desc" data-t="appearance.noticesDesc">LG’s own messages, such as HDR and Dolby Vision, use the colour above.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="appearance-notices" disabled aria-labelledby="appearance-notices-title appearance-notices" onclick="toggleAppearanceNotices()">&mdash;</button></div>
-    </div>
-    <div class="prot-row" id="appearance-sound-row" hidden>
-      <div class="prot-main">
-        <div class="prot-title" id="appearance-sound-title" data-t="appearance.noticeSound">Notification sound</div>
-        <div class="prot-desc" data-t="appearance.noticeSoundDesc">Plays a chime with camera cards and Home Assistant’s notifications. An automation can choose for itself.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="appearance-sound" disabled aria-labelledby="appearance-sound-title appearance-sound" onclick="toggleNoticeSound()">&mdash;</button></div>
     </div>
     <div class="prot-row">
       <div class="prot-main">
@@ -1224,19 +1229,52 @@
       <div class="prot-status"><button type="button" class="pill idle" id="appearance-pointer" disabled aria-labelledby="appearance-pointer-title appearance-pointer" onclick="toggleAppearancePointer()">&mdash;</button></div>
     </div>
   </div>
-  <!-- glow.js: the same choice as Preferences and the footer's button. -->
-  <div id="appearance-glow-sec" hidden>
-    <div class="pv-sec adv-sec" data-t="appearance.dashboard">This dashboard</div>
-    <div class="prot-table">
-      <div class="prot-row">
-        <div class="prot-main">
-          <div class="prot-title" id="appearance-glow-title" data-t="server.glow.title">Screen glow</div>
-          <div class="prot-desc" data-t="appearance.glowDesc">Lights the top of the page with the colours on the TV’s screen. Set for this browser only.</div>
-          <div class="prot-desc" id="appearance-glow-note" role="status" hidden></div>
-        </div>
-        <div class="prot-status"><button type="button" class="pill idle" id="appearance-glow" aria-labelledby="appearance-glow-title appearance-glow" onclick="toggleGlow()">&mdash;</button></div>
+  </div>
+  <div class="ap-group">
+  <div class="pv-g" data-t="ctl.volume">Volume</div>
+  <div class="prot-table" id="appearance-volume" data-reload="loadAudioVolume"></div>
+  </div>
+  <div class="ap-group">
+  <div class="pv-g" data-t="appearance.group.notices">Notifications</div>
+  <div class="prot-table">
+    <div class="prot-row" id="appearance-notices-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" id="appearance-notices-title" data-t="appearance.notices">LG’s notifications in Glasshouse’s look</div>
+        <div class="prot-desc" data-t="appearance.noticesDesc">LG’s own messages, such as HDR and Dolby Vision, take the colour and transparency chosen for Glasshouse.</div>
       </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="appearance-notices" disabled aria-labelledby="appearance-notices-title appearance-notices" onclick="toggleAppearanceNotices()">&mdash;</button></div>
     </div>
+    <div class="prot-row" id="appearance-sound-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" id="appearance-sound-title" data-t="appearance.noticeSound">Notification sound</div>
+        <div class="prot-desc" data-t="appearance.noticeSoundDesc">Plays a chime with camera cards and Home Assistant’s notifications. An automation can choose for itself.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="appearance-sound" disabled aria-labelledby="appearance-sound-title appearance-sound" onclick="toggleNoticeSound()">&mdash;</button></div>
+    </div>
+  </div>
+  </div>
+  <div class="ap-group">
+  <div class="pv-g" data-t="appearance.group.power">Switching on and off</div>
+  <div class="prot-table">
+    <div class="prot-row" id="row-lglogo" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.lgLogo">LG logo</div>
+        <div class="prot-desc" data-t="adv.lgLogo.desc">Shows the LG logo as the TV switches on and off. LG calls this LG Logo Display.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="btn_lglogo" onclick="toggleLgLogo()">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="row-switchoff" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.switchOff">Switch-off picture</div>
+        <div class="prot-desc" data-t="adv.switchOff.desc">What the TV shows as it switches off: LG's logo, or the picture closing to a line and a dot, as on an old tube TV. After a change, the one before can still show until the TV restarts.</div>
+      </div>
+      <div class="prot-status"><select class="pill-sel" id="switchoff-sel" onchange="sendCommand('switchOffPicture', this.value)" aria-label="Switch-off picture" data-t-aria-label="adv.switchOff">
+        <option value="off" data-t="common.off">Off</option>
+        <option value="logo" data-t="adv.lgLogo">LG logo</option>
+        <option value="crt" data-t="adv.switchOff.crt">Old tube TV</option>
+      </select></div>
+    </div>
+  </div>
   </div>
 </section>
 
@@ -1598,24 +1636,6 @@
         <div class="prot-desc" data-t="adv.clock12.desc">Shows the time as 9:40 PM rather than 21:40 on the TV dashboard, Glasshouse Home and the clock screen savers.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="btn_clock12" onclick="toggleClockHour12()">&mdash;</button></div>
-    </div>
-    <div class="prot-row" id="row-lglogo" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="adv.lgLogo">LG logo</div>
-        <div class="prot-desc" data-t="adv.lgLogo.desc">Shows the LG logo as the TV switches on and off. LG calls this LG Logo Display.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="btn_lglogo" onclick="toggleLgLogo()">&mdash;</button></div>
-    </div>
-    <div class="prot-row" id="row-switchoff" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="adv.switchOff">Switch-off picture</div>
-        <div class="prot-desc" data-t="adv.switchOff.desc">What the TV shows as it switches off: LG's logo, or the picture closing to a line and a dot, as on an old tube TV. After a change, the one before can still show until the TV restarts.</div>
-      </div>
-      <div class="prot-status"><select class="pill-sel" id="switchoff-sel" onchange="sendCommand('switchOffPicture', this.value)" aria-label="Switch-off picture" data-t-aria-label="adv.switchOff">
-        <option value="off" data-t="common.off">Off</option>
-        <option value="logo" data-t="adv.lgLogo">LG logo</option>
-        <option value="crt" data-t="adv.switchOff.crt">Old tube TV</option>
-      </select></div>
     </div>
   </div>
 
@@ -2323,7 +2343,7 @@
         </div>
         <div class="pv-sub" id="inputs-bar-choice-note" hidden></div>
       </div>
-      <div class="prot-table" id="inputs-bar-opts"></div>
+      <div class="prot-table" id="inputs-bar-opts" hidden></div>
     </div>
   </div>
 
@@ -3164,13 +3184,6 @@
   <div class="home-group" id="home-g-motion" data-home-sub="appearance">
   <div class="pv-g" data-t="home.group.motion">Animations</div>
   <div class="prot-table home-custom-table">
-    <div class="prot-row home-gh-row" id="home-fade-row" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="home.fade">Fade in and out</div>
-        <div class="prot-desc" data-t="home.fadeDesc">Glasshouse Home fades in as it comes on screen, and out as an app, input or channel opens.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="home-fade" onclick="homeFade()">&mdash;</button></div>
-    </div>
     <div class="prot-row home-gh-row home-motion-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.motion.drift">Wallpaper drift</div>
@@ -3721,6 +3734,10 @@
       <div class="cfg-save" style="margin-top:14px">
         <button type="button" id="cfg-ha-save-btn" onclick="saveHaSettings()" data-t="ha.save">Save</button>
         <button type="button" id="cfg-ha-test-btn" onclick="testHaConnection()" data-t="ha.test">Test connection</button>
+        <span class="cfg-unsaved" id="cfg-ha-unsaved" hidden>
+          <span class="mqtt-dot warn" aria-hidden="true"></span><span role="status" data-t="common.unsaved">Unsaved changes</span>
+          <button type="button" class="pill idle" id="cfg-ha-discard" onclick="discardHaChanges()" data-t="common.discard">Discard</button>
+        </span>
         <span class="cfg-msg" id="cfg-ha-msg" role="status" aria-live="polite"></span>
       </div>
         </div>
@@ -4043,8 +4060,12 @@
     </div>
   </details>
 
-  <div class="cfg-save">
+  <div class="cfg-save" id="cfg-save">
     <button id="cfg-save-btn" onclick="saveSettings()" data-t="mqtt.save">Save &amp; restart</button>
+    <span class="cfg-unsaved" id="cfg-unsaved" hidden>
+      <span class="mqtt-dot warn" aria-hidden="true"></span><span role="status" data-t="common.unsaved">Unsaved changes</span>
+      <button type="button" class="pill idle" id="cfg-discard" onclick="discardMqttChanges()" data-t="common.discard">Discard</button>
+    </span>
     <span class="cfg-msg" id="cfg-msg"></span>
   </div>
   </div>
@@ -4205,14 +4226,6 @@
           <button type="button" class="link-btn" id="srv-watch-clear" hidden onclick="clearWatchTime()" data-t="server.watch.clear">Clear history</button>
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="srv-watch" onclick="toggleWatchTime()">&mdash;</button></div>
-      </div>
-      <div class="prot-row">
-        <div class="prot-main">
-          <div class="prot-title" data-t="server.glow.title">Screen glow</div>
-          <div class="prot-desc" data-t="server.glow.desc">Lets a dashboard light the top of its page with the colours on the TV's screen, read every few seconds while it shows. Only the colours leave the TV, never a picture. Each browser switches the glow on under Preferences in the sidebar, or with the glow button at the foot of the page.</div>
-          <div class="prot-desc" id="srv-glow-none" hidden data-t="server.glow.none">This TV has no screen capture service, so the glow is not offered here.</div>
-        </div>
-        <div class="prot-status"><button type="button" class="pill idle" id="srv-glow" onclick="toggleScreenGlowAllowed()">&mdash;</button></div>
       </div>
     </div>
 
@@ -4717,7 +4730,7 @@
 
 <footer>
   <span class="foot-tv"><span id="foot-tv" translate="no"></span><button type="button" class="foot-about" id="foot-about" onclick="openAbout()" data-t="footer.about">About</button></span>
-  <span class="foot-end"><span id="activity-txrx" class="activity-txrx" aria-hidden="true"><span id="act-tx" class="txrx-pip"></span><span id="act-rx" class="txrx-pip"></span></span><span id="tv-name" hidden></span><a id="version" hidden target="_blank" rel="noopener noreferrer"></a><a id="version-new" hidden target="_blank" rel="noopener noreferrer"></a><button type="button" class="theme-toggle glow-toggle" id="glow-toggle" hidden aria-pressed="false" onclick="toggleGlow()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="glow-halo" cx="12" cy="10" r="8"/><rect x="4.5" y="9" width="15" height="9.5" rx="1.5"/></svg></button><button type="button" class="theme-toggle" id="theme-toggle">☾</button></span>
+  <span class="foot-end"><span id="activity-txrx" class="activity-txrx" aria-hidden="true"><span id="act-tx" class="txrx-pip"></span><span id="act-rx" class="txrx-pip"></span></span><span id="tv-name" hidden></span><a id="version" hidden target="_blank" rel="noopener noreferrer"></a><a id="version-new" hidden target="_blank" rel="noopener noreferrer"></a></span>
 </footer>
 
 <!-- The icon window, outside the tabs: opened for an app from the Home tab and for an input from the Inputs tab. -->

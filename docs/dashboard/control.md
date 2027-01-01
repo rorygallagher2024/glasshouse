@@ -66,7 +66,7 @@ Press **Remote** at the top right of any tab to bring it up over the page. **Inp
 | **Ambient Light** | Switch [Hue Sync and PicCap](ambient-light.md) on or off |
 | **Sleep timer** | Switch off after 10 to 120 minutes |
 | **Picture** | Change picture mode, OLED light and energy saving |
-| **Sound** | Change sound output, or connect Bluetooth headphones |
+| **Sound** | Choose TV speakers or another sound output, or connect Bluetooth headphones |
 | **Apps** | Open an app |
 | **Remote tools & utilities** | Show a message on the TV, or open a web page. |
 

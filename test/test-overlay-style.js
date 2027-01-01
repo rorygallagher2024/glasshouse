@@ -45,6 +45,16 @@ rk.getVolumeSettings(function (r) {
   assert.strictEqual(rk.tvVolumeBarOn(), true, 'not lost as another setting is saved');
   rk.setTvVolumeBar(false, function (set) { assert.ok(set.ok, set.error); });
   assert.strictEqual(rk.tvVolumeBarOn(), false);
+  // The list on the Appearance tab saves both at once.
+  changes = 0;
+  rk.setOverlayStyle('dial-corner', function (bad) { assert.strictEqual(bad.ok, false); }, 'yes');
+  assert.strictEqual(rk.speakerOverlayStyle(), 'dial', 'nothing saved by a bad request');
+  rk.setOverlayStyle('dial-corner', function (set) { assert.ok(set.ok, set.error); }, true);
+  assert.deepEqual([rk.speakerOverlayStyle(), rk.tvVolumeBarOn(), changes], ['dial-corner', true, 1]);
+  rk.setOverlayStyle('dial', function (set) { assert.ok(set.ok, set.error); });
+  assert.deepEqual([rk.tvVolumeBarOn(), changes], [true, 1], 'a look alone, as from a backup, leaves the speakers as they were');
+  rk.setTvVolumeBar(false, function (set) { assert.ok(set.ok, set.error); });
+  assert.strictEqual(rk.speakerOverlayStyle(), 'dial');
   // An empty directory for the older filters does not mean the TV accepts a filter chain.
   rk.init({ luna: luna, stateDir: dir, filtersDir: dir, preProcessLibrary: path.join(dir, 'absent.so'),
     cecLog: function () { return false; },

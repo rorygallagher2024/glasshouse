@@ -39,24 +39,67 @@ function minuteOf(clock) {
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 }
 
-/*
- * The picture due in a dynamic range, as { picture, start }: the one whose time
- * came last, and when that was. minute is the TV's local time. None where its
- * time was set after it came, as one set in the evening for 07:00 is for tomorrow.
- */
+// US Naval Observatory solar coordinates, refined at the estimated crossing.
+// Longitude is positive east. Use UTC, independent of the process timezone.
+var DAY = 86400000;
+var J2000 = Date.UTC(2000, 0, 1, 12);
+function solarTime(rule, midnight) {
+  var rad = Math.PI / 180, lat = rule.latitude * rad;
+  var noon = 720 - 4 * rule.longitude;
+  var minutes = noon;
+  for (var pass = 0; pass < 2; pass++) {
+    var days = (midnight - J2000) / DAY + minutes / 1440;
+    var anomaly = (357.529 + 0.98560028 * days) * rad;
+    var mean = (280.459 + 0.98564736 * days) % 360;
+    var lon = (mean + 1.915 * Math.sin(anomaly) + 0.020 * Math.sin(2 * anomaly)) * rad;
+    var tilt = (23.439 - 0.00000036 * days) * rad;
+    var ra = Math.atan2(Math.cos(tilt) * Math.sin(lon), Math.cos(lon)) / rad;
+    var dec = Math.asin(Math.sin(tilt) * Math.sin(lon));
+    // Wrap the difference at the equinox, where atan2 can change by 360 degrees.
+    var eq = 4 * ((mean - ra + 540) % 360 - 180);
+    var angle = Math.acos((Math.cos(90.833 * rad) - Math.sin(lat) * Math.sin(dec)) /
+      (Math.cos(lat) * Math.cos(dec))) / rad;
+    if (!isFinite(angle)) return null; // No crossing during polar day or night.
+    minutes = noon - eq + (rule.event === 'sunrise' ? -4 : 4) * angle;
+  }
+  return midnight + Math.round(minutes + rule.offset) * 60000;
+}
+
+function lastStart(rule, minute, at) {
+  if (!rule || typeof rule === 'string') {
+    var m = minuteOf(rule);
+    return m === null ? null : Math.floor(at / 60000) * 60000 - ((minute - m + 1440) % 1440) * 60000;
+  }
+  // An event can cross UTC midnight at either end of the date line.
+  // Search backwards, allowing for the offset and yesterday's late event.
+  var midnight = Math.floor(at / DAY) * DAY;
+  for (var i = 1; i >= -2; i--) {
+    var start = solarTime(rule, midnight + i * DAY);
+    if (start !== null && start <= at) return start;
+  }
+  return null;
+}
+
+// When a sunrise or sunset next comes after at, or null while there is none.
+function next(rule, at) {
+  var midnight = Math.floor(at / DAY) * DAY;
+  for (var i = -1; i <= 2; i++) {
+    var start = solarTime(rule, midnight + i * DAY);
+    if (start !== null && start > at) return start;
+  }
+  return null;
+}
+
+// A new schedule never catches up an event from before it was set.
 function due(pictures, range, minute, at) {
   /** @type {any} */
   var best = null;
-  var least = 1440;
   pictures.forEach(function (p) {
-    var m = minuteOf(p.at);
-    if (m === null || (p.range || null) !== range) return;
-    var ago = (minute - m + 1440) % 1440;
-    if (ago < least) { least = ago; best = p; }
+    if ((p.range || null) !== range) return;
+    var start = lastStart(p.at, minute, at);
+    if (start !== null && (!best || start > best.start)) best = { picture: p, start: start };
   });
-  if (!best) return null;
-  var start = Math.floor(at / 60000) * 60000 - least * 60000;
-  return start < (best.atSet || 0) ? null : { picture: best, start: start };
+  return best && best.start >= (best.picture.atSet || 0) ? best : null;
 }
 
 function systemOn() {
@@ -83,7 +126,7 @@ function check() {
         var slot = on.input + '/' + on.range;
         if (res && res.ok) {
           failed[slot] = 0;
-          console.log('picture-times: ' + d.picture.called + ' is in use, as its time is ' + d.picture.at);
+          console.log('picture-times: ' + d.picture.called + ' is in use, as its time is ' + (d.picture.at.event || d.picture.at));
           return done();
         }
         console.error('picture-times: ' + d.picture.called + ' could not be used: ' + ((res && res.error) || 'no answer'));
@@ -133,5 +176,6 @@ module.exports = {
   start: start,
   stop: stop,
   check: check,
-  due: due
+  due: due,
+  next: next
 };

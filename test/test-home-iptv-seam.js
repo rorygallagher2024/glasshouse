@@ -370,7 +370,7 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
     block(page, '  function guideOnlyLeft()', '  function reloadPage()') +
     block(page, '  function launchParams()', '  function clearForPlayer()') +
     block(page, '  var GUIDE_TOGGLE_GAP_MS', "  document.addEventListener('visibilitychange'") +
-    'function guideShown() {} function wakeFromPreload() {}\n' +
+    'function guideShown() {} function wakeFromPreload() {} function fadeThenOpen(overlay, open) { open(function () {}); }\n' +
     'function relaunched() { if (guideAsked) { iptv.guide.open = true; guideAsked = false; } }\n' +
     'return { cold: function () { guideLaunch(launchParams(), true); relaunched(); },\n' +
     '  gone: function () { guideOrigin = null; }, toOrigin: guideToOrigin };');

@@ -427,12 +427,12 @@ var KEYS = [
   { key: 'netflix', lg: 'IR_KEY_NETFLIX', log: 'KEY_NETFLIX', symbol: 'WebOS.Key_webOS_Netflix', title: 'Netflix' },
   { key: 'amazon', lg: 'IR_KEY_AMAZON', log: 'KEY_AMAZON', symbol: 'WebOS.Key_webOS_Amazon', title: 'Prime Video' },
   { key: 'disneyplus', lg: 'IR_KEY_DISNEYPLUS', log: 'KEY_DISNEY', symbol: 'WebOS.Key_webOS_Disneyplus', title: 'Disney+' },
-  { key: 'lgchannels', lg: 'IR_KEY_LGCHANNELS', symbol: 'WebOS.Key_webOS_LGChannels', title: 'LG Channels' },
+  { key: 'lgchannels', lg: 'IR_KEY_LGCHANNELS', log: 'KEY_LGCHANNELS', symbol: 'WebOS.Key_webOS_LGChannels', title: 'LG Channels' },
   // The TV button among the streaming buttons of a standard remote (Linux 1116
   // on a 32LM637BPLA). LG's list calls it new and opens LG Channels from it, or
   // the store where that is not installed. Not livetv, which is IR_KEY_TV.
   { key: 'new', lg: 'IR_KEY_NEW', symbol: 'WebOS.Key_webOS_New', title: 'TV (LG Channels)' },
-  { key: 'rakutentv', lg: 'IR_KEY_RAKUTENTV', symbol: 'WebOS.Key_webOS_RakutenTV', title: 'Rakuten TV' },
+  { key: 'rakutentv', lg: 'IR_KEY_RAKUTENTV', log: 'KEY_RAKUTEN', symbol: 'WebOS.Key_webOS_RakutenTV', title: 'Rakuten TV' },
   // The Movies button on 2020 remotes (the MR20's white MOVIES key). LG's
   // filters open whichever film store the region has from it, a hotkey id
   // from the settings service, under the key it called USP on 2019 sets.
@@ -1533,15 +1533,21 @@ function speakerOverlayStyle() {
   return readStoredVolume().overlayStyle || 'vertical';
 }
 
-function setOverlayStyle(value, cb) {
+// tvBar: whether the TV's own speakers use it too; left as it is unless given.
+function setOverlayStyle(value, cb, tvBar) {
   if (OVERLAY_STYLES.indexOf(value) === -1) {
     return cb({ ok: false, error: msg('srv.remoteKeys.badOverlayStyle', 'The volume display must be vertical, dial or dial-corner') });
   }
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
+  if (tvBar !== undefined && typeof tvBar !== 'boolean') return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBar', 'On or off expected') });
   if (!overlayOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noVolumeStyle', 'This TV cannot show it') });
   var cur = readStoredVolume();
   cur.overlayStyle = value === 'vertical' ? '' : value;
-  saveOverlay(cur, cb);
+  if (tvBar !== undefined) cur.tvBar = tvBar;
+  saveOverlay(cur, function (r) {
+    if (r.ok && tvBar !== undefined) tvVolumeBarChangedFn();
+    cb(r);
+  });
 }
 
 // The overlay shares the file with the remote keys but needs no change to LG's key filters.

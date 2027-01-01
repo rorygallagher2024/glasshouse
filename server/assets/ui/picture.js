@@ -4,6 +4,7 @@
 let pictureTimer = null;
 let pictureRevision = 0;
 let pictureShown = '';
+let pictureDayShown = '';
 
 function picturePolling(on) {
   clearTimeout(pictureTimer);
@@ -11,8 +12,7 @@ function picturePolling(on) {
   if (on && !document.hidden) pictureTimer = setTimeout(() => loadPicture(true), 5000);
 }
 
-// The sections in LG's order. White balance and colour management are folded,
-// as the calibration they are.
+// The sections in LG's order. White balance and colour management are on Advanced.
 const PICTURE_GROUPS = [
   ['brightness', () => t('pic.brightness', 'Brightness')],
   ['colour', () => t('pic.colour', 'Colour')],
@@ -99,6 +99,26 @@ async function downloadPicture() {
   }
 }
 
+// The tab's views: search and ?open= name one.
+function setPicSubView(view) {
+  const pane = q('picpane'), nav = q('pic-subnav');
+  if (!nav.querySelector('[data-pic-view="' + view + '"]')) return;
+  pane.setAttribute('data-pic-view', view);
+  nav.querySelectorAll('[role="tab"]').forEach(btn => btn.classList.toggle('on', btn.getAttribute('data-pic-view') === view));
+  syncSubtabs(nav);
+}
+
+// Leaves out a view this TV has nothing for.
+function syncPicSubTabs(has) {
+  const nav = q('pic-subnav');
+  nav.querySelectorAll('[data-pic-view]').forEach(btn => {
+    const view = btn.getAttribute('data-pic-view');
+    btn.hidden = has[view] === false;
+    if (btn.hidden && btn.classList.contains('on')) setPicSubView('settings');
+  });
+  nav.hidden = has.profiles === false && has.advanced === false;
+}
+
 // The tab is shown only where the TV offers picture settings, as the Game tab
 // is only where it has a Game Optimizer.
 async function checkPictureTab() {
@@ -115,6 +135,7 @@ function setPictureAvailable(on) {
 function renderPicture(d, fromPoll) {
   setPictureAvailable(d.available !== false);
   if (d.available === false) return;
+  profileDay(d);
   // A poll that finds nothing new leaves the page alone, and one that does
   // waits while a control is in use, so a slider is not redrawn under a drag.
   const shown = JSON.stringify([d.rows, d.dimension, d.inputs, d.writable, d.saved]);
@@ -143,6 +164,8 @@ function renderPicture(d, fromPoll) {
     const hdmi = port ? 'HDMI ' + port[1] : '';
     q('pic-source').innerHTML = [input, hdmi !== input && hdmi, range].filter(Boolean)
       .map(part => '<span>' + esc(part) + '</span>').join('');
+    const profile = (pictureSaved.pictures || []).find(p => p.on);
+    q('pic-profile-now').innerHTML = profile ? '<button type="button" class="link-btn" data-pic-profiles>' + esc(t('pic.now.profile', 'Profile: {name}', { name: profile.called })) + '</button>' : '';
     q('pic-scope').textContent = range
       ? t('pic.scope', 'For {input}, in {range}. The TV keeps these settings for each input and picture mode, so they change with what is on screen.', { input: pictureInput(dim, d.inputs), range })
       : t('pic.scopeNoRange', 'For {input}. The TV keeps these settings for each input and picture mode, so they change with what is on screen.', { input: pictureInput(dim, d.inputs) });
@@ -162,26 +185,31 @@ function renderPicture(d, fromPoll) {
     // under the heading rather than on each of them.
     const off = list.some(pictureOff);
     html += '<div class="pv-sec pic-sec">' + esc(title()) + '</div>' +
-      (off ? '<div class="sub pic-off-note">' + esc(t('pic.offNote', 'Greyed out: not available in the current picture mode, or for what is on screen.')) + '</div>' : '') +
+      (off ? pictureOffNote() : '') +
       '<div class="prot-table">' + list.map(pictureRow).join('') + '</div>';
   });
   const ai = rows.filter(r => r.section === 'aiPicture');
   if (ai.length) html += '<div class="pv-sec pic-sec">' + esc(t('pic.ai', 'AI')) + '</div><div class="prot-table">' + ai.map(pictureRow).join('') + '</div>';
   const wb = rows.filter(r => r.group === 'whiteBalance' && r.type !== 'points');
   const points = rows.find(r => r.type === 'points');
-  if (wb.length) {
-    html += '<details class="pv-d pic-fold" data-fold="wb"><summary><span class="pic-fold-t"><span>' + esc(t('pic.whiteBalance', 'White balance')) + '</span>' +
-      '<span class="pv-sub">' + esc(t('pic.whiteBalance.desc', 'Two-point calibration of the white point: gain sets each colour in the bright tones, offset in the dark. Leave at 0 without a meter.')) + '</span></span></summary>' +
-      '<div class="prot-table pic-wb">' + wb.map(pictureRow).join('') + '</div>' + (points ? pointsTable(points) : '') +
-      (pictureWritable ? wbResetRow() : '') + '</details>';
-  }
   const cms = rows.filter(r => r.group === 'cms');
-  if (cms.length) html += cmsFold(cms);
-  // Keep open folds open across a redraw.
-  const open = [...q('pic-groups').querySelectorAll('details[open]')].map(x => x.dataset.fold);
   q('pic-groups').innerHTML = html;
-  open.forEach(f => { const x = q('pic-groups').querySelector('details[data-fold="' + f + '"]'); if (x) x.open = true; });
+  // Calibration, on a view of its own.
+  q('pic-advanced').innerHTML = (wb.length
+    ? pictureHead(t('pic.whiteBalance', 'White balance'), t('pic.whiteBalance.desc', 'Two-point calibration of the white point: gain sets each colour in the bright tones, offset in the dark. Leave at 0 without a meter.')) +
+      (wb.some(pictureOff) ? pictureOffNote() : '') +
+      '<div class="prot-table pic-wb">' + wb.map(pictureRow).join('') + '</div>' + (points ? pointsTable(points) : '') +
+      (pictureWritable ? wbResetRow() : '') : '') + (cms.length ? cmsSection(cms) : '');
+  syncPicSubTabs({ profiles: !!q('pic-saved').innerHTML, advanced: !!(wb.length || cms.length) });
   if (!d.writable) q('picpane').querySelectorAll('button[data-lgs],select[data-lgs],input[data-lgs]').forEach(el => { el.disabled = true; });
+}
+
+function pictureHead(title, desc) {
+  return '<div class="pv-sec pic-sec">' + esc(title) + '</div><div class="sub pic-sec-note">' + esc(desc) + '</div>';
+}
+
+function pictureOffNote() {
+  return '<div class="sub pic-off-note">' + esc(t('pic.offNote', 'Greyed out: not available in the current picture mode, or for what is on screen.')) + '</div>';
 }
 
 /*
@@ -204,6 +232,7 @@ function pictureDifferences(rows) {
   box.querySelector('.pic-diff-list').innerHTML = changes.join('');
 }
 
+const pictureRanges = ['sdr', 'hdr', 'hlg', 'dolbyHdr', 'technicolorHdr'];
 const pictureLevels = ['backlight', 'contrast', 'color', 'sharpness'];
 function profileLevels(d, profile) {
   if (!profile.levels) return '';
@@ -217,65 +246,413 @@ function profileLevels(d, profile) {
   return values.length ? '<dl class="pic-levels">' + values.join('') + '</dl>' : '';
 }
 
+// One of a profile's other settings (more in lib/saved-pictures.js): its name and value.
+function settingText(x) {
+  if (x.group) {
+    return [x.group === 'cms' ? t('pic.cms', 'Colour management') : t('pic.whiteBalance', 'White balance'),
+      x.changed ? t('pic.prof.adjusted', 'Adjusted') : t('pic.prof.untouched', 'Not adjusted')];
+  }
+  return [x.title, x.on !== undefined ? (x.on ? t('common.on', 'On') : t('common.off', 'Off'))
+    : x.value !== undefined ? lgsNumber(x.min, x.value, x.track || 'signed') : x.label || ''];
+}
+
+// What else a profile changes, beyond the four numbers, and everything it holds.
+const picturesOpen = new Set();
+function otherSettings(list, id) {
+  const pair = x => { const [name, value] = settingText(x); return `<div><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`; };
+  const changed = (list || []).filter(x => x.changed);
+  return (changed.length ? `<div class="pic-changed"><div class="prot-desc">${esc(t('pic.prof.changed', 'Changed from LG\u2019s defaults'))}</div><dl>${changed.map(pair).join('')}</dl></div>` : '') +
+    (id && list && list.length ? `<details class="pic-all" data-pic-all="${esc(id)}"${picturesOpen.has(id) ? ' open' : ''}><summary>${esc(t('pic.prof.all', 'All saved settings'))}</summary><dl>${list.map(pair).join('')}</dl></details>` : '');
+}
+document.addEventListener('toggle', e => {
+  const id = e.target.dataset && e.target.dataset.picAll;
+  if (id) picturesOpen[e.target.open ? 'add' : 'delete'](id);
+}, true);
+
+// The same for the picture on screen, from the rows on the page.
+function changedNow(rows) {
+  const out = [], groups = {};
+  for (const r of rows || []) {
+    if (r.section !== 'picture' || r.active === false || pictureLevels.includes(r.id)) continue;
+    const calibration = r.group === 'whiteBalance' || r.group === 'cms';
+    const differs = r.type === 'points' ? r.channels.some(c => c.def && String(c.values) !== String(c.def))
+      : r.def !== undefined && String(r.type === 'switch' ? r.on : r.value) !== String(r.def);
+    if (!differs || r.id === 'blackLevel') continue;
+    if (calibration) { groups[r.group] = true; continue; }
+    out.push({ title: r.title, changed: true, on: r.type === 'switch' ? r.on : undefined, value: r.type === 'number' ? r.value : undefined,
+      min: r.min, track: r.track, label: r.type === 'choice' ? (r.choices.find(c => c.value === r.value) || {}).label : undefined });
+  }
+  return out.concat(['whiteBalance', 'cms'].filter(g => groups[g]).map(group => ({ group, changed: true })));
+}
+
+// Why the times are not changing the picture on screen, where they are not.
+function timesNote(d, pictures) {
+  const timed = pictures.filter(p => profileMinute(p) !== null);
+  if (!timed.length) return '';
+  const range = (d.dimension || {}).dynamicRange || 'sdr', here = timed.filter(p => (p.range || 'sdr') === range);
+  let note = '';
+  if (!here.length) {
+    const names = [...new Set(timed.map(p => pictureRange(p.range || 'sdr')))].join(', ');
+    note = t('pic.times.wait', '{now} is on screen, so your {range} times are waiting. When {range} comes back, the profile due by then comes on.', { now: pictureRange(range), range: names });
+  } else if (!pictures.some(p => p.on)) {
+    note = t('pic.times.own', 'The picture on screen isn\u2019t one of your profiles, so it won\u2019t change by itself. Press Use on a profile to start.');
+  } else if (here.length === 1) {
+    note = t('pic.times.one', '{name} stays on once its time comes. Give another {range} profile a time to switch back.', { name: here[0].called, range: pictureRange(range) });
+  }
+  return note ? '<div class="pic-note" role="status">' + esc(note) + '</div>' : '';
+}
+
+function timesHelp() {
+  return '<div class="pic-how"><div class="prot-title">' + esc(t('pic.times', 'How daily times work')) + '</div><ul>' + [
+    t('pic.times.range', 'SDR, HDR and Dolby Vision keep separate pictures. A profile for one never changes another: it waits until its own kind is on screen.'),
+    t('pic.times.input', 'Each input keeps its own picture too. One that is already on a profile changes when you next watch it, even if the TV was off.'),
+    t('pic.times.hand', 'A picture you have changed by hand is left alone until you press Use on a profile.')
+  ].map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
+}
+
+// The test pattern from the top of Settings, drawn again with ids of its own.
+let patternCount = 0;
+function picturePattern(name, backlight) {
+  const svg = document.querySelector('#pic-now .pic-pattern');
+  if (!svg) return '';
+  const n = ++patternCount;
+  return `<span class="${name}"${backlight == null ? '' : ` style="--lit:${Math.min(100, backlight) / 100}"`}>` +
+    svg.outerHTML.replace(/\bpic-(grey|grid|dial)\b/g, 'pic-$1-' + n) + '</span>';
+}
+
+// The picture on screen, as a profile would keep it.
+function pictureNow(d) {
+  const mode = (d.rows || []).find(r => r.id === 'pictureMode'), levels = {};
+  for (const id of pictureLevels) {
+    const row = (d.rows || []).find(r => r.id === id);
+    if (row) levels[id] = row.value;
+  }
+  const name = mode ? (mode.choices.find(c => c.value === mode.value) || {}).label || mode.value : '';
+  return { detail: [name, pictureRange((d.dimension || {}).dynamicRange)].filter(Boolean).join(' \u00b7 '), levels };
+}
+
+// The name for a new profile, kept while the page is redrawn.
+let pictureName = '';
+function profileName() {
+  return `<div class="pic-name"><span class="home-info-input"><input type="text" name="called" maxlength="40" autocomplete="off" value="${esc(pictureName)}"
+      placeholder="${esc(t('pic.prof.nameHint', 'Name, such as Night'))}" aria-label="${esc(t('pic.prof.nameLabel', 'Name for the profile'))}" aria-describedby="pic-new-err"></span>
+      <button type="submit" class="pill">${esc(t('apps.pages.save', 'Save'))}</button></div>
+    <div class="err-note" id="pic-new-err" role="alert"></div>`;
+}
+
+// What the tab says before there is a profile: what one is for, and the first step.
+function profileIntro(d) {
+  const night = t('home.wall.slotNight', 'Night');
+  const day = [[night, 0, 7, 25], [t('pic.intro.day', 'Day'), 7, 17, 90], [t('home.wall.slotEvening', 'Evening'), 17, 22, 55], ['', 22, 24, 25]];
+  const step = (n, title, text, more) => `<li><b>${n}</b><div><div class="prot-title">${esc(title)}</div><div class="prot-desc">${esc(text)}</div>${more || ''}</div></li>`;
+  return `<div class="pic-intro">
+    <div class="pic-demo" aria-hidden="true">${picturePattern('pic-demo-tv')}
+      <div class="pic-day-track"><div class="pic-day-band" dir="ltr">${day.map(([name, from, to, lit]) =>
+        `<i style="left:${from / .24}%;width:${(to - from) / .24}%;--lit:${lit / 100}">${name ? '<b>' + esc(name) + '</b>' : ''}</i>`).join('')}</div>
+      <span class="wall-day-needle"></span></div></div>
+    <form class="pic-intro-main" id="pic-new" novalidate>
+      <div class="standby-title">${esc(t('pic.intro', 'The right picture, day and night'))}</div>
+      <p>${esc(t('pic.intro.desc', 'A bright room and a dark one need different settings. Save each as a profile, then switch with one press or let the TV do it at a time you choose.'))}</p>
+      ${profileName()}
+      <div class="pic-intro-now">${esc(t('pic.new.saves', 'Saves the picture on screen now: {picture}.', { picture: pictureNow(d).detail }))}</div>${greyedLevels(d.rows)}
+    </form>
+  </div>
+  <ol class="pic-steps">
+    ${step(1, t('pic.step.set', 'Set the picture'), t('pic.step.set.desc', 'Choose a mode and adjust it until it looks right.'),
+      `<button type="button" class="link-btn" data-pic-settings>${esc(t('pic.step.open', 'Open Settings'))}</button>`)}
+    ${step(2, t('pic.step.save', 'Save it here'), t('pic.step.save.desc', 'A profile keeps the mode with its brightness, contrast, colour, white balance and more.'))}
+    ${step(3, t('pic.step.use', 'Switch when you like'), t('pic.step.use.desc', 'Here, in the TV app or from Home Assistant. Or every day at a set time, sunrise or sunset.'))}
+  </ol>`;
+}
+
+// The main settings a new profile would not hold, as LG's menu has them greyed out.
+function greyedLevels(rows) {
+  const names = (rows || []).filter(r => r.active === false && pictureLevels.includes(r.id)).map(r => r.title);
+  return names.length ? '<div class="prot-desc pic-greyed">' + esc(t('pic.new.greyed', 'The TV has these greyed out right now, so they won\u2019t be saved: {settings}.', { settings: names.join(', ') })) + '</div>' : '';
+}
+
+// The last card: saves the picture on screen as another profile, or says which
+// one it already is.
+function newProfile(d, pictures) {
+  const now = pictureNow(d), on = pictures.find(p => p.on);
+  const head = `<div class="pic-profile-head">${picturePattern('pic-thumb', now.levels.backlight)}<div class="pic-profile-name">
+    <div class="prot-title">${esc(t('pic.new', 'New profile'))}</div>${on ? '' : '<div class="prot-desc">' + esc(now.detail) + '</div>'}</div></div>`;
+  const settings = kind => `<button type="button" class="${kind}" data-pic-settings>${esc(t('pic.step.open', 'Open Settings'))}</button>`;
+  if (on) {
+    return `<div class="pic-profile pic-new">${head}
+      <div class="prot-desc">${esc(t('pic.new.same', 'The picture on screen is already saved as {name}. Change it on Settings, then come back to save it.', { name: on.called }))}</div>
+      <div>${settings('pill idle')}</div></div>`;
+  }
+  return `<form class="pic-profile pic-new" id="pic-new" novalidate>${head}${profileLevels({ rows: (d.rows || []).filter(r => r.active !== false) }, now)}${otherSettings(changedNow(d.rows))}${greyedLevels(d.rows)}${profileName()}
+    <div class="pic-profile-foot">${settings('link-btn')}</div></form>`;
+}
+
 function savedPictures(d) {
   const saved = d.saved || { pictures: [], undo: null };
-  if (!d.writable && !saved.pictures.length) return '';
-  const rows = saved.pictures.map(p => {
-    const range = pictureRange(p.range) || 'SDR';
+  if (!saved.pictures.length) return d.writable ? profileIntro(d) : '';
+  const unsaved = !saved.pictures.some(p => p.on);
+  const card = p => {
+    const range = pictureRange(p.range) || 'SDR', id = esc(p.id), called = esc(p.called);
     const use = p.on ? '<span class="pic-prof-on">' + inUseBadge() + '</span>'
-      : p.fits ? '<button type="button" class="pill" data-pic-apply="' + esc(p.id) + '" aria-label="' + esc(t('pic.prof.use', 'Use') + ': ' + p.called) + '">' + esc(t('pic.prof.use', 'Use')) + '</button>'
-      : '<span class="pic-prof-off">' + esc(t('pic.prof.fits', 'Only for {range}', { range })) + '</span>';
-    const forget = '<button type="button" class="pill idle" data-pic-forget="' + esc(p.id) + '" data-called="' + esc(p.called) + '" aria-label="' + esc(t('pic.prof.delete', 'Delete') + ': ' + p.called) + '">' + esc(t('pic.prof.delete', 'Delete')) + '</button>';
-    return `<div class="pic-profile">
-      <div class="pic-profile-head"><div><div class="prot-title" translate="no">${esc(p.called)}</div>
-      <div class="prot-desc">${esc(p.detail)} · ${esc(range)}</div></div>${p.on || !p.fits || d.writable ? use : ''}</div>
+      : !p.fits ? '<span class="pic-prof-off">' + esc(t('pic.prof.fits', 'Only for {range}', { range })) + '</span>'
+      : d.writable ? `<button type="button" class="pill" data-pic-apply="${id}" aria-label="${esc(t('pic.prof.use', 'Use') + ': ' + p.called)}">${esc(t('pic.prof.use', 'Use'))}</button>` : '';
+    const link = (what, text) => `<button type="button" class="link-btn" data-pic-${what}="${id}" data-called="${called}" aria-label="${esc(text + ': ' + p.called)}">${esc(text)}</button>`;
+    return `<div class="pic-profile${p.on ? ' on' : ''}">
+      <div class="pic-profile-head">${picturePattern('pic-thumb', (p.levels || {}).backlight)}<div class="pic-profile-name"><div class="prot-title" translate="no">${called}</div>
+      <div class="prot-desc">${esc(p.detail)} · ${esc(range)}</div></div>${use}</div>
       ${profileLevels(d, p)}
-      <div class="pic-profile-foot">${pictureTime(d, p)}${d.writable ? forget : ''}</div>
+      ${otherSettings(p.more, p.id)}
+      ${pictureTime(d, p)}
+      ${d.writable ? `<div class="pic-profile-foot">${p.fits && unsaved ? link('update', t('pic.prof.update', 'Replace with current picture')) : ''}${link('forget', t('pic.prof.delete', 'Delete'))}</div>` : ''}
     </div>`;
+  };
+  // A heading for each kind of picture once there are two, and the picture on
+  // screen is saved among its own kind.
+  const now = (d.dimension || {}).dynamicRange || 'sdr';
+  const kinds = [...new Set(saved.pictures.map(p => p.range || 'sdr').concat(d.writable ? now : []))]
+    .sort((a, b) => pictureRanges.indexOf(a.replace('ALLM', '')) - pictureRanges.indexOf(b.replace('ALLM', '')));
+  const groups = kinds.map(kind => (kinds.length > 1 ? '<div class="lbl pic-kind">' + esc(pictureRange(kind)) +
+      (kind === now ? ' <span>' + esc(t('pic.kind.now', 'On screen now')) + '</span>' : '') + '</div>' : '') +
+    '<div class="pic-saved">' + saved.pictures.filter(p => (p.range || 'sdr') === kind).map(card).join('') +
+    (d.writable && kind === now ? newProfile(d, saved.pictures) : '') + '</div>').join('');
+  return timesNote(d, saved.pictures) +
+    (saved.undo && d.writable ? '<div class="pic-undo"><span>' + esc(t('pic.prof.switched', 'Switched to {name}.', { name: saved.undo.called })) + '</span>' +
+      '<button type="button" class="link-btn" id="pic-undo">' + esc(t('pic.prof.undo', 'Undo last change')) + '</button></div>' : '') +
+    groups + sunPlace(d) + (saved.pictures.some(p => p.at) ? timesHelp() : '');
+}
+
+/*
+ * The day's schedule above the profiles: midnight to midnight, a band for each
+ * dynamic range, and a block from each profile's time to the next one's, lighter
+ * for a brighter panel. With one time there is nothing to show.
+ */
+function profileMinute(p) {
+  if (!p.at) return null;
+  if (typeof p.at === 'string') return Number(p.at.slice(0, 2)) * 60 + Number(p.at.slice(3));
+  const next = p.next && new Date(p.next);
+  return next ? next.getHours() * 60 + next.getMinutes() : null;
+}
+
+// [{ range, parts: [{ p, from, to }] }], each part in minutes, to before from across midnight.
+function profileSchedule(pictures) {
+  const ranges = new Map();
+  pictures.forEach(p => {
+    const from = profileMinute(p), range = p.range || 'sdr';
+    if (from === null) return;
+    if (!ranges.has(range)) ranges.set(range, []);
+    // Of two at the same minute the first is used.
+    if (!ranges.get(range).some(x => x.from === from)) ranges.get(range).push({ p, from });
   });
-  return '<div class="pv-sec pic-sec">' + esc(t('pic.prof', 'Picture profiles')) + '</div>' +
-    '<div class="sub pic-saved-note">' + esc(t('pic.prof.desc', 'Save your picture settings as a profile, such as Day or Night, and switch between them.')) + '</div>' +
-    (rows.length ? '<div class="pic-saved">' + rows.join('') + '</div>' : '') +
-    (saved.pictures.some(p => p.at) ? '<div class="sub pic-at-note">' + esc(t('pic.prof.atNote', 'At its time, a profile is used on every input that is already on one of your profiles. Inputs with other settings are left as they are. If the TV is off, it happens when you next watch.')) + '</div>' : '') +
-    (d.writable ? '<div class="pic-save"><button type="button" class="pill" id="pic-save">' + esc(t('pic.prof.save', 'Save current settings')) + '</button>' +
-      (saved.undo ? '<button type="button" class="pill idle" id="pic-undo">' + esc(t('pic.prof.undo', 'Undo last change')) + '</button>' : '') + '</div>' : '');
+  return [...ranges].map(([range, parts]) => {
+    parts.sort((a, b) => a.from - b.from);
+    parts.forEach((x, i) => { x.to = parts[(i + 1) % parts.length].from; });
+    return { range, parts };
+  });
 }
 
-// The time of day a profile is used at, under its name.
+function partAt(parts, minute) {
+  return parts.find(x => x.from < x.to ? minute >= x.from && minute < x.to : minute >= x.from || minute < x.to);
+}
+
+function minuteTime(m) {
+  return clockTime(String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'));
+}
+
+function profileBand(parts, minute) {
+  const block = (x, from, to, named) => {
+    const times = minuteTime(x.from) + ' \u2013 ' + minuteTime(x.to);
+    const level = x.p.levels && x.p.levels.backlight;
+    // The label keeps to the wider side of the Now line.
+    const side = minute < from || minute >= to ? '' : minute - from < to - minute
+      ? `;padding-left:${((minute - from) / 14.4).toFixed(3)}%` : `;padding-right:${((to - minute) / 14.4).toFixed(3)}%`;
+    return `<i style="left:${(from / 14.4).toFixed(3)}%;width:${((to - from) / 14.4).toFixed(3)}%;--lit:${(level == null ? 50 : Math.min(100, level)) / 100}${side}" title="${esc(parts.length > 1 ? x.p.called + ' ' + times : x.p.called)}">` +
+      (named ? `<b translate="no">${esc(x.p.called)}</b>${parts.length > 1 ? `<span>${esc(times)}</span>` : ''}` : '') + '</i>';
+  };
+  return '<div class="pic-day-band">' + parts.map(x => {
+    if (parts.length === 1) return block(x, 0, 1440, true);
+    if (x.from < x.to) return block(x, x.from, x.to, true);
+    // Across midnight it is two blocks, named on the longer.
+    const late = 1440 - x.from;
+    return (x.to ? block(x, 0, x.to, x.to >= late) : '') + block(x, x.from, 1440, x.to < late);
+  }).join('') + '</div>';
+}
+
+function profileDay(d) {
+  const box = q('pic-day');
+  const rows = profileSchedule((d.saved && d.saved.pictures) || []);
+  const changing = rows.filter(r => r.parts.length > 1);
+  box.hidden = !changing.length;
+  if (box.hidden) return;
+  // The heading is for the kind of picture on screen, where it has a schedule.
+  const shown = changing.find(r => r.range === (d.dimension || {}).dynamicRange) || changing[0];
+  const date = new Date(), minute = date.getHours() * 60 + date.getMinutes();
+  const now = partAt(shown.parts, minute), next = partAt(shown.parts, now.to);
+  const edge = minute < 60 ? ' at-start' : minute > 1380 ? ' at-end' : '';
+  const html = `<div class="lbl pic-kicker">${esc(t('pic.day', 'Schedule'))}${rows.length > 1 || shown.range !== ((d.dimension || {}).dynamicRange || 'sdr') ? ' \u00b7 ' + esc(pictureRange(shown.range)) : ''}</div>
+    <div class="standby-title">${esc(t('pic.day.until', '{name} until {time}', { name: now.p.called, time: minuteTime(now.to) }))}</div>
+    <div class="pic-day-then">${esc(t('pic.day.then', 'Then {name} until {time}.', { name: next.p.called, time: minuteTime(next.to) }))}</div>
+    <div class="pic-day-chart${rows.length > 1 ? ' ranged' : ''}${clock12 ? ' h12' : ''}" dir="ltr" aria-hidden="true">
+      ${rows.length > 1 ? '<div class="pic-day-ranges">' + rows.map(r => '<span>' + esc(pictureRange(r.range)) + '</span>').join('') + '</div>' : ''}
+      <div class="pic-day-track">${rows.map(r => profileBand(r.parts, minute)).join('')}
+        <span class="wall-day-needle${edge}" style="left:${(minute / 14.4).toFixed(2)}%"><b>${esc(t('home.wall.now', 'Now'))}</b></span>
+      </div>
+      <div class="standby-scale">${['00', '06', '12', '18', '00'].map(h => '<span>' + esc(clockTime(h + ':00')) + '</span>').join('')}</div>
+    </div>`;
+  if (pictureDayShown !== html) { box.innerHTML = html; pictureDayShown = html; }
+}
+
+const SUN_OFFSETS = [5, 10, 15, 20, 30, 45, 60, 90, 120];
+
+function sunEvent(event) {
+  return event === 'sunrise' ? t('pic.prof.rise', 'Sunrise') : t('pic.prof.set', 'Sunset');
+}
+
+function sunOffset(n) {
+  return n < 0 ? t('pic.prof.before', '{n} min before', { n: -n })
+    : n > 0 ? t('pic.prof.after', '{n} min after', { n }) : t('pic.prof.noOffset', 'No offset');
+}
+
+// When a profile is used: at a set time, or from sunrise or sunset. One list
+// says which, and what goes with it is beside it.
+let pictureTiming = '';
 function pictureTime(d, p) {
-  const label = t('pic.prof.at', 'Use every day at');
-  if (!d.writable) return p.at ? '<div class="prot-desc">' + esc(label + ' ' + clockTime(p.at)) + '</div>' : '';
-  return '<div class="pic-at timer-ctl"><span id="pic-at-' + esc(p.id) + '">' + esc(label) + '</span>' +
-    '<time-box optional aria-labelledby="pic-at-' + esc(p.id) + '" data-pic-at="' + esc(p.id) + '" value="' + esc(p.at || '') + '"></time-box>' +
-    (p.at ? '<button type="button" class="link-btn" data-pic-untime="' + esc(p.id) + '">' + esc(t('adv.screenTime.remove', 'Remove')) + '</button>' : '') + '</div>';
+  const label = t('pic.prof.daily', 'Use every day');
+  const sun = p.at && typeof p.at === 'object' ? p.at : null;
+  if (!d.writable) {
+    if (!p.at) return '';
+    const when = sun ? sunEvent(sun.event) + (sun.offset ? ' \u00b7 ' + sunOffset(sun.offset) : '') : clockTime(p.at);
+    return '<div class="prot-desc">' + esc(label + ': ' + when) + '</div>';
+  }
+  const id = esc(p.id), timed = typeof p.at === 'string' && p.at || pictureTiming === p.id;
+  const option = (value, text, on) => `<option value="${value}"${on ? ' selected' : ''}>${esc(text)}</option>`;
+  const kind = `<select class="pill-sel" data-pic-kind="${id}" aria-labelledby="pic-at-${id}">` +
+    option('off', t('common.off', 'Off'), !sun && !timed) + option('time', t('pic.prof.setTime', 'Set time'), !sun && timed) +
+    ['sunrise', 'sunset'].map(x => option(x, sunEvent(x), sun && sun.event === x)).join('') + '</select>';
+  let beside = !timed ? '' : `<time-box optional aria-labelledby="pic-at-${id}" data-pic-at="${id}" value="${esc(p.at || '')}"></time-box>`;
+  if (sun) {
+    const offsets = SUN_OFFSETS.map(n => -n).reverse().concat(0, SUN_OFFSETS);
+    // One set through the API can be any whole minute.
+    if (!offsets.includes(sun.offset)) offsets.push(sun.offset);
+    beside = `<select class="pill-sel" data-pic-offset="${id}" data-event="${esc(sun.event)}" aria-label="${esc(t('pic.prof.beforeAfter', 'Before or after'))}">` +
+      offsets.sort((a, b) => a - b).map(n => option(n, sunOffset(n), n === sun.offset)).join('') + '</select>';
+  }
+  return `<div class="pic-at timer-ctl"><span id="pic-at-${id}">${esc(label)}</span>${kind}${beside}${sunNote(d, p)}</div>`;
 }
 
-// Sent as it is typed, and the page redrawn once the field is left.
-document.addEventListener('change', e => {
-  const el = e.target;
-  if (el.dataset && el.dataset.picAt) sendCommand('pictureTime', { id: el.dataset.picAt, at: el.value });
+// When the sun next brings it, or why it will not.
+function sunNote(d, p) {
+  if (!p.at || typeof p.at !== 'object') return '';
+  return '<span class="pic-at-next">' + esc(p.next ? t('pic.prof.next', 'Next at {time}', { time: clockTime(new Date(p.next).toTimeString().slice(0, 5)) })
+    : !d.saved.place ? t('pic.prof.needPlace', 'Add your location below to use this.')
+    : t('pic.prof.noSun', 'The sun doesn\u2019t rise or set there at the moment.')) + '</span>';
+}
+
+// Where the sun is followed from, for every profile: the weather's place on
+// Glasshouse Home while it shows one, or one typed here.
+function sunPlace(d) {
+  const saved = d.saved || { pictures: [] };
+  if (!saved.pictures.some(p => p.at && typeof p.at === 'object')) return '';
+  const place = saved.place;
+  const title = '<div class="prot-title" id="pic-place-t">' + esc(t('pic.place', 'Location for sunrise and sunset')) + '</div>';
+  if (place && place.live) {
+    return '<div class="pic-place">' + title + '<div class="prot-desc">' +
+      esc(t('pic.place.home', '{place}, from the weather on Glasshouse Home. The times are worked out on the TV.', { place: place.name })) + '</div></div>';
+  }
+  if (!d.writable) return '';
+  const field = (name, text, limit) => `<label>${esc(text)}<span class="home-info-input"><input type="number" name="${name}" min="-${limit}" max="${limit}" step="any" autocomplete="off" value="${place ? esc(String(place[name])) : ''}" aria-describedby="pic-place-err"></span></label>`;
+  return `<form class="pic-place" id="pic-place" novalidate aria-labelledby="pic-place-t">${title}
+    <div class="prot-desc">${esc(t('pic.place.desc', 'The times are worked out on the TV, and your location isn\u2019t sent anywhere. It is kept to one decimal place, which is close enough. Use a minus sign for south or west.'))}</div>
+    <div class="pic-place-row">${field('latitude', t('pic.place.lat', 'Latitude'), 90)}${field('longitude', t('pic.place.lon', 'Longitude'), 180)}
+      <button class="pill idle" type="submit">${esc(t('apps.pages.save', 'Save'))}</button></div>
+    <div class="err-note" id="pic-place-err" role="alert"></div></form>`;
+}
+
+// Draws the profiles again, and goes back to the control that was used.
+async function reloadProfiles(selector) {
+  pictureShown = '';
+  await loadPicture();
+  const el = selector && document.querySelector(selector);
+  if (el) el.focus({ preventScroll: true });
+}
+
+// Sends what a form holds, with an error shown in the form.
+async function saveForm(form, action, value, then) {
+  const button = form.querySelector('[type="submit"]'), note = form.querySelector('.err-note');
+  note.textContent = '';
+  button.disabled = true;
+  try {
+    const r = await (await fetch(api('/api/control'), { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, value }) })).json();
+    if (!r.ok) throw new Error(r.error || t('common.actionFailed', 'Action failed'));
+    await then();
+  } catch (e) {
+    noteError(note, e.message);
+  } finally { button.disabled = false; }
+}
+
+function savePlace(form) {
+  const value = name => { const v = form.elements[name].value; return v === '' ? null : Number(v); };
+  return saveForm(form, 'picturePlace', { latitude: value('latitude'), longitude: value('longitude') }, () => reloadProfiles('#pic-place button'));
+}
+
+function saveProfile(form) {
+  const field = form.elements.called, name = field.value.trim();
+  if (!name) {
+    noteError(form.querySelector('.err-note'), t('pic.prof.nameFirst', 'Give the profile a name first.'));
+    return field.focus();
+  }
+  if (!replaceProfile(name)) return;
+  return saveForm(form, 'pictureSave', name, () => { pictureName = ''; return reloadProfiles('.pic-profile.on select'); });
+}
+
+// Asks before one of the same name is replaced.
+function replaceProfile(name) {
+  const old = (pictureSaved.pictures || []).find(p => p.called.toLowerCase() === name.toLowerCase());
+  return !old || confirm(t('pic.prof.replace', 'Replace the profile {name} with the current settings?', { name: old.called }));
+}
+
+document.addEventListener('submit', e => {
+  const id = e.target && e.target.id;
+  if (id !== 'pic-place' && id !== 'pic-new') return;
+  e.preventDefault();
+  if (id === 'pic-place') savePlace(e.target); else saveProfile(e.target);
+});
+document.addEventListener('input', e => {
+  if (e.target.name === 'called' && e.target.closest('#pic-new')) pictureName = e.target.value;
+});
+
+// A time is sent as it is typed, and the page redrawn once the field is left.
+document.addEventListener('change', async e => {
+  const el = e.target, data = el.dataset || {};
+  if (data.picAt) return sendCommand('pictureTime', { id: data.picAt, at: el.value });
+  if (data.picKind) {
+    const sun = el.value === 'sunrise' || el.value === 'sunset';
+    pictureTiming = el.value === 'time' ? data.picKind : '';
+    await sendCommand('pictureTime', { id: data.picKind, at: sun ? { event: el.value, offset: 0 } : '' });
+    return reloadProfiles(el.value === 'time' ? '[data-pic-at="' + data.picKind + '"] select' : '[data-pic-kind="' + data.picKind + '"]');
+  }
+  if (data.picOffset) {
+    await sendCommand('pictureTime', { id: data.picOffset, at: { event: data.event, offset: Number(el.value) } });
+    return reloadProfiles('[data-pic-offset="' + data.picOffset + '"]');
+  }
 });
 
 document.addEventListener('click', async e => {
-  const b = e.target.closest('#pic-saved button[data-pic-apply],#pic-saved button[data-pic-forget],#pic-saved button[data-pic-untime],#pic-undo');
+  const b = e.target.closest('#pic-saved button[data-pic-apply],#pic-saved button[data-pic-forget],#pic-saved button[data-pic-update],#pic-undo');
   if (!b || b.disabled) return;
   if (b.dataset.picForget && !confirm(t('pic.prof.deleteConfirm', 'Delete the profile {name}? Your picture stays as it is.', { name: b.dataset.called }))) return;
+  if (b.dataset.picUpdate && !replaceProfile(b.dataset.called)) return;
   b.disabled = true;
   if (b.dataset.picApply) await sendCommand('pictureApply', b.dataset.picApply);
   else if (b.dataset.picForget) await sendCommand('pictureForget', b.dataset.picForget);
-  else if (b.dataset.picUntime) await sendCommand('pictureTime', { id: b.dataset.picUntime, at: '' });
+  else if (b.dataset.picUpdate) await sendCommand('pictureSave', b.dataset.called);
   else await sendCommand('pictureUndo');
   pictureShown = '';
   loadPicture();
 });
-document.addEventListener('click', async e => {
-  if (!e.target.closest('#pic-save')) return;
-  const name = (prompt(t('pic.prof.name', 'Name for this profile, such as Night')) || '').trim();
-  if (!name) return;
-  const old = (pictureSaved.pictures || []).find(p => p.called.toLowerCase() === name.toLowerCase());
-  if (old && !confirm(t('pic.prof.replace', 'Replace the profile {name} with the current settings?', { name: old.called }))) return;
-  await sendCommand('pictureSave', name);
-  loadPicture();
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-pic-settings]')) setPicSubView('settings');
+  else if (e.target.closest('[data-pic-profiles]')) setPicSubView('profiles');
 });
 let pictureSaved = {};
 
@@ -328,7 +705,7 @@ document.addEventListener('click', e => {
   e.preventDefault();
   b.disabled = true;
   const value = JSON.parse(b.dataset.def);
-  const el = { dataset: { lgs: b.dataset.lgsDef }, closest: () => q('pic-groups') };
+  const el = { dataset: { lgs: b.dataset.lgsDef }, closest: () => b.closest('[data-reload]') };
   setLgs(el, value);
 });
 
@@ -346,7 +723,7 @@ async function resetPicture() {
   button.disabled = false;
   loadPicture();
 }
-// The Reset in LG's White Balance menu, at the end of the fold.
+// The Reset in LG's White Balance menu, at the end of the section.
 function wbResetRow() {
   return '<div class="prot-table pic-wb-reset"><div class="prot-row"><div class="prot-main"><div class="prot-title">' +
     esc(t('pic.wbResetTitle', 'Reset white balance')) + '</div><div class="prot-desc">' +
@@ -409,7 +786,7 @@ function pointsTable(r) {
 
 // Six colours down, saturation, hue and luminance across, each colour named
 // beside its own swatch.
-function cmsFold(rows) {
+function cmsSection(rows) {
   const parts = [['saturation', t('pic.cms.saturation', 'Saturation')], ['hue', t('pic.cms.hue', 'Hue')], ['luminance', t('pic.cms.luminance', 'Luminance')]];
   const names = { red: t('pic.cms.red', 'Red'), green: t('pic.cms.green', 'Green'), blue: t('pic.cms.blue', 'Blue'),
     cyan: t('pic.cms.cyan', 'Cyan'), magenta: t('pic.cms.magenta', 'Magenta'), yellow: t('pic.cms.yellow', 'Yellow') };
@@ -424,9 +801,8 @@ function cmsFold(rows) {
     const r = rows.find(x => x.cms === c && x.part === part[0]);
     return '<div><span class="pic-part">' + esc(part[1]) + '</span>' + (r ? pictureDefaultMark(r, lgsControl(r)) : '<span class="na">&mdash;</span>') + '</div>';
   };
-  return '<details class="pv-d pic-fold" data-fold="cms"><summary><span class="pic-fold-t"><span>' + esc(t('pic.cms', 'Colour management')) + '</span>' +
-    '<span class="pv-sub">' + esc(t('pic.cms.desc', 'Adjusts one colour at a time: how strong it is, which way its hue leans, and how bright it is.')) + '</span></span></summary>' +
+  return pictureHead(t('pic.cms', 'Colour management'), t('pic.cms.desc', 'Adjusts one colour at a time: how strong it is, which way its hue leans, and how bright it is.')) +
     head + '<div class="pic-cms' + (off ? ' off' : '') + '"><div class="hh"></div>' + parts.map(p => '<div class="hh">' + esc(p[1]) + '</div>').join('') +
     colours.map(c => '<div class="in"><i class="pic-sw" data-colour="' + c + '"></i>' + esc(names[c]) + '</div>' + parts.map(p => cell(c, p)).join('')).join('') +
-    '</div></details>';
+    '</div>';
 }

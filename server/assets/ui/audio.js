@@ -107,7 +107,7 @@ function renderAudioOutputPreference(st) {
       <div class="prot-status"><select class="pill-sel" aria-label="${esc(title)}"
         ${st.writable ? '' : 'disabled'} onchange="saveAudioOutputPreference(this)">
         ${options.map(o => `<option value="${esc(o.id)}"${o.id === current ? ' selected' : ''}${o.active === false ? ' disabled' : ''}
-          ${o.reason ? ' title="' + esc(o.reason) + '"' : ''}>${esc(o.title)}</option>`).join('')}
+          ${o.reason ? ' title="' + esc(o.reason) + '"' : ''}>${esc(soundOutputLabel(o.id, o.title))}</option>`).join('')}
       </select></div></div>
     <div class="prot-row">
       <div class="prot-main"><div class="prot-title">${esc(label)}</div>
@@ -142,7 +142,7 @@ async function saveAudioOutputPreference(control) {
   await loadAudio(true);
 }
 
-// How the volume shows on the TV, and the picture while muted (lib/remotekeys.js, lib/mutedim).
+// The sound system's volume on the TV and the picture while muted, and, on the Appearance tab, how the volume looks (lib/remotekeys.js, lib/mutedim).
 async function loadAudioVolume() {
   let d = null;
   try {
@@ -150,6 +150,11 @@ async function loadAudioVolume() {
     if (r.ok) d = await r.json();
   } catch (e) { console.error('loadAudioVolume failed:', e); }
   if (d && d.ok) renderAudioVolume(d);
+}
+
+// LG's own bar keeps the last look chosen, which a sound system's volume still has.
+function saveOverlayLook(sel) {
+  return saveAudioVolume(sel.value === 'lg' ? { tvVolumeBar: false } : { overlayStyle: sel.value, tvVolumeBar: true }, sel);
 }
 
 function renderAudioVolume(d) {
@@ -161,28 +166,22 @@ function renderAudioVolume(d) {
       <div class="prot-status">${control}</div></div>`;
   const toggle = (title, on, body) => renderToggle({ cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'),
     on, disabled: !d.writable, onclick: body, attrs: `aria-label="${esc(title)}"` });
-  let rows = '';
+  let looks = '', rows = '';
   // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for (not webOS 4 or 11).
   if (d.volumeStyleOffered) {
     const style = d.volumeStyle || 'lg';
-    rows += row(t('apps.remoteKeys.volumeStyle', 'Look'),
+    looks += row(t('apps.remoteKeys.volumeSection', 'Volume display'),
       t('apps.remoteKeys.volumeStyleDesc', 'How the volume shows when you turn it up or down: LG\'s own bar, a dial at the right edge, a slim bar low on the screen, or a glass pill at the top. LG\'s mute icon stays as it is.'),
-      `<select id="audio-volume-style" class="pill-sel" ${d.writable ? '' : 'disabled'} onchange="saveAudioVolume({ volumeStyle: this.value }, this)">
+      `<select id="appearance-volume-style" class="pill-sel" ${d.writable ? '' : 'disabled'} onchange="saveAudioVolume({ volumeStyle: this.value }, this)">
         ${[['lg', t('apps.remoteKeys.volumeStyleLg', 'LG\'s own')], ['dial', t('apps.remoteKeys.volumeStyleDial', 'Dial')], ['slim', t('apps.remoteKeys.volumeStyleSlim', 'Slim bar')],
           ['glass', t('apps.remoteKeys.volumeStyleGlass', 'Glass pill')]]
           .map(o => `<option value="${o[0]}"${o[0] === style ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}
-      </select>`, 'audio-volume-style');
+      </select>`, 'appearance-volume-style');
     if (style !== 'lg') {
       const title = t('apps.remoteKeys.volumeHdrDim', 'Dimmer in HDR');
-      rows += row(title, t('apps.remoteKeys.volumeHdrDimDesc', 'Draws it darker while HDR video plays, when white is much brighter.'),
+      looks += row(title, t('apps.remoteKeys.volumeHdrDimDesc', 'Makes the volume display darker while HDR video plays, when white is much brighter.'),
         toggle(title, d.volumeHdrDim !== false, 'saveAudioVolume({ volumeHdrDim: this.dataset.on !== \'1\' }, this)'));
     }
-  }
-  // The TV's own speakers' volume in Glasshouse's overlay, on webOS 11.
-  if (d.tvVolumeBarOffered) {
-    const title = t('apps.remoteKeys.tvVolumeBar', 'Show the TV speakers\' volume in Glasshouse\'s look');
-    rows += row(title, t('apps.remoteKeys.tvVolumeBarDesc', 'Replaces LG\'s volume bar while sound plays through the TV speakers alone.'),
-      toggle(title, !!d.tvVolumeBar, 'saveAudioVolume({ tvVolumeBar: this.dataset.on !== \'1\' }, this)'));
   }
   // A receiver's or soundbar's volume over HDMI ARC as the TV's volume bar, where the filter's bar can draw it.
   if (d.speakerBarOffered) {
@@ -192,19 +191,20 @@ function renderAudioVolume(d) {
       : t('apps.remoteKeys.speakerBarDesc', 'With a receiver or soundbar on HDMI ARC, shows its volume in the TV\'s volume bar as it changes. The TV\'s own bar may keep showing an old level.'),
     toggle(title, !!d.speakerVolumeBar, 'saveAudioVolume({ speakerVolumeBar: this.dataset.on !== \'1\' }, this)'));
   }
-  // One look for both, in the overlay of webOS 11.
-  if (d.overlayStyleOffered && (d.tvVolumeBar || (d.speakerBarOffered && d.speakerVolumeBar))) {
-    const style = d.overlayStyle || 'vertical';
-    rows += row(t('apps.remoteKeys.volumeStyle', 'Look'),
-      d.tvVolumeBar
-        ? t('apps.remoteKeys.overlayStyleTvDesc', 'How the volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right.')
-        : t('apps.remoteKeys.overlayStyleDesc', 'How the sound system\'s volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right.'),
-      `<select id="audio-overlay-style" class="pill-sel" ${d.writable ? '' : 'disabled'} onchange="saveAudioVolume({ overlayStyle: this.value }, this)">
-        ${[['vertical', t('apps.remoteKeys.overlayStylePill', 'Pill')], ['dial', t('apps.remoteKeys.volumeStyleDial', 'Dial')],
-          ['dial-corner', t('apps.remoteKeys.overlayStyleDialCorner', 'Dial, bottom right')]]
-          .map(o => `<option value="${o[0]}"${o[0] === style ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}
-      </select>`, 'audio-overlay-style');
+  // webOS 11: LG's own bar or Glasshouse's overlay for the TV's speakers, with one look for them and a sound system.
+  if (d.overlayStyleOffered) {
+    const styles = [['vertical', t('apps.remoteKeys.overlayStylePill', 'Pill')], ['dial', t('apps.remoteKeys.volumeStyleDial', 'Dial')],
+      ['dial-corner', t('apps.remoteKeys.overlayStyleDialCorner', 'Dial, bottom right')]];
+    const look = d.overlayStyle || 'vertical', chosen = d.tvVolumeBar ? look : 'lg';
+    looks += row(t('apps.remoteKeys.volumeSection', 'Volume display'),
+      t('apps.remoteKeys.overlayLookDesc', 'How the TV speakers\' volume shows: LG\'s own bar, an upright pill or a dial at the right edge, or a dial at the bottom right.') +
+        (d.speakerBarOffered && d.speakerVolumeBar ? ' ' + t('apps.remoteKeys.overlayLookArc', 'Sound system over HDMI ARC: {look}.', { look: styles.find(o => o[0] === look)[1] }) : ''),
+      `<select id="appearance-overlay-style" class="pill-sel" ${d.writable ? '' : 'disabled'} onchange="saveOverlayLook(this)">
+        ${[['lg', t('apps.remoteKeys.volumeStyleLg', 'LG\'s own')]].concat(styles)
+          .map(o => `<option value="${o[0]}"${o[0] === chosen ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}
+      </select>`, 'appearance-overlay-style');
   }
+  q('appearance-volume').innerHTML = looks;
   const display = !!rows;
   // On every webOS version, also where Volume display is not.
   if (typeof d.muteDim === 'boolean') {
@@ -440,13 +440,14 @@ function renderAudio() {
    * not a fault, and is said so.
    */
   const soundKey = st.settings && st.settings.soundOutput;
+  const outputName = soundOutputLabel(soundKey, st.outputName);
   const notArc = !!soundKey && !/arc/.test(soundKey);
   const linkText = notArc && receiver.link !== 'eARC' && receiver.link !== 'ARC' ? t('audio.linkNotInUse', 'Not in use') :
     receiver.link === 'inactive' ? t('audio.linkInactive', 'No active ARC link') :
     receiver.link === 'unknown' ? receiver.detected ? t('audio.deviceDetected', 'HDMI audio device detected')
       : t('audio.linkNotReported', 'Not reported by this TV') : receiver.link;
   const linkDetail = notArc && receiver.link !== 'eARC' && receiver.link !== 'ARC'
-    ? t('audio.soundGoesTo', 'Sound goes to {output}', { output: st.outputName || soundKey }) : '';
+    ? t('audio.soundGoesTo', 'Sound goes to {output}', { output: outputName || soundKey }) : '';
   const item = (kind, label, value, detail, extra, connector) =>
     `<li class="audio-step ${connector || ''}">${audioWireframe(kind)}
       <div class="audio-copy"><div class="audio-label">${esc(label)}</div>
@@ -465,7 +466,7 @@ function renderAudio() {
   const linked = receiver.link === 'ARC' || receiver.link === 'eARC';
   const outputIcon = soundKey === 'headphone' ? 'headphones' : soundKey === 'tv_speaker' ? 'speaker'
     : /bluetooth|(^|_)bt(_|$)/.test(soundKey || '') ? 'bluetooth' : 'tv';
-  const output = item(outputIcon, t('audio.outputNow', 'Sound output'), st.outputName || t('audio.unknown', 'Unknown'),
+  const output = item(outputIcon, t('audio.outputNow', 'Sound output'), outputName || t('audio.unknown', 'Unknown'),
     outDetailText, '', pathUnknown ? 'audio-compact' : playing ? 'audio-flow' : 'audio-idle');
   // HDMI metadata can survive a pause. Keep it outside the live route, as
   // well as any receiver that is not the selected sound output.

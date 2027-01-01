@@ -88,7 +88,6 @@ var remoteKeysModule = null;
 var restartSoon = null;
 /** @type {typeof import('./screencolour') | null} */
 var screenColourModule = null;
-var screenGlowAllowed = null;
 /** @type {typeof import('./screenshots') | null} */
 var screenshotsModule = null;
 /** @type {typeof import('./screentime') | null} */
@@ -176,7 +175,6 @@ function init(ctx) {
   if (ctx.remoteKeysModule !== undefined) remoteKeysModule = ctx.remoteKeysModule;
   if (ctx.restartSoon !== undefined) restartSoon = ctx.restartSoon;
   if (ctx.screenColourModule !== undefined) screenColourModule = ctx.screenColourModule;
-  if (ctx.screenGlowAllowed !== undefined) screenGlowAllowed = ctx.screenGlowAllowed;
   if (ctx.screenshotsModule !== undefined) screenshotsModule = ctx.screenshotsModule;
   if (ctx.screentimeModule !== undefined) screentimeModule = ctx.screentimeModule;
   if (ctx.send !== undefined) send = ctx.send;
@@ -669,7 +667,6 @@ function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
   }
   // The colours on screen, for the dashboard's glow: colours only, no picture.
   if (pathname === '/api/screen-colour' && screenColourModule) {
-    if (!screenGlowAllowed()) return send(res, 200, JSON.stringify({ ok: false, off: true }));
     /*
      * PicCap and Hue Sync stream from the TV's capture hardware themselves, and
      * a capture of ours beside theirs could stall their stream. While either is
@@ -810,7 +807,7 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
       if (body && body.overlayStyle !== undefined) {
         return remoteKeysModule.setOverlayStyle(body.overlayStyle, function (r) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
-        });
+        }, body.tvVolumeBar);
       }
       if (body && body.tvVolumeBar !== undefined) {
         return remoteKeysModule.setTvVolumeBar(body.tvVolumeBar, function (r) {

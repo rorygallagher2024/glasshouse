@@ -31,6 +31,8 @@ The `home` group includes preloading Home and waking it after the screen saver. 
 
 The volume display browser check covers the pill and both dial positions, including half steps, rounding, mute, the ends of the scale and the three colours on the Appearance tab.
 
+The dashboard checks cover switching between LG’s input list and Glasshouse Input bar.
+
 The dashboard checks verify that refreshing the launcher gallery preserves focus and the preview image, and that the No Signal gallery marks one screen as selected.
 
 The dashboard checks cover the Settings panel preview, including the order of visible controls and the highlight when a control has keyboard focus.

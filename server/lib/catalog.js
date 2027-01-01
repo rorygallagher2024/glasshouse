@@ -278,6 +278,7 @@ function keepRevokedAddons(revoked) {
   if (JSON.stringify(m.revokedAddons || {}) === JSON.stringify(kept)) return;
   m.revokedAddons = kept;
   try { writeMeta(m); } catch (e) {}
+  if (addonsModule && addonsModule.refreshReceiver) addonsModule.refreshReceiver();
 }
 
 function installedLauncherMap() {

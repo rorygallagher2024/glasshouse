@@ -346,7 +346,8 @@ function begin(r) {
       if (active !== slot) return;
       var child;
       try {
-        child = spawn(nodePath, ['--max_old_space_size=' + HEAP_MB, workerPath], { detached: true, stdio: ['pipe', 'pipe', 'pipe'] });
+        var run = require('./children').withoutInherited(nodePath, ['--max_old_space_size=' + HEAP_MB, workerPath]);
+        child = spawn(run.cmd, run.args, { detached: true, stdio: ['pipe', 'pipe', 'pipe'] });
       } catch (e) { return fail('spawn'); }
       slot.proc = child;
       var rest = '';

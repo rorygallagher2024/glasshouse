@@ -6,7 +6,7 @@ Change how the TV sounds, and see what your soundbar or receiver is getting.
 
 ![Simulated Dolby Digital Plus input with Dolby Atmos, six channels and an eARC connection](../screenshots/audio-path.png)
 
-The diagram shows what the TV can report. On some older TVs, including the 55EG910V on webOS 2, you’ll see just the selected sound output.
+The diagram shows what the TV can report. **TV speakers** means the built-in speakers, as on the Control tab. On some older TVs, including the 55EG910V on webOS 2, you’ll see just the selected sound output.
 
 A pulse follows incoming audio to the TV. It continues towards a soundbar or receiver when the TV reports an active ARC or eARC link and an outgoing format. Check the receiver’s display to confirm what arrived. The waveform is an illustration.
 
@@ -42,27 +42,30 @@ Five bands from bass to treble. It works only in the **Standard** sound mode, on
 
 ## Volume display
 
-![Volume display on the Audio tab: the look of the volume bar, the sound system's volume and dimming the picture while muted](../screenshots/audio-volume-display.png)
+![Volume display on the Audio tab: the sound system's volume and dimming the picture while muted](../screenshots/audio-volume-display.png)
 
 | Setting | What it does |
 | :-- | :-- |
-| **Look** | LG's own volume bar, a **Dial**, a **Slim bar** or a **Glass pill**. Not on webOS 4. On webOS 11 it has [looks of its own](#show-the-sound-systems-volume), shown once one of the two settings below is on. |
-| **Dimmer in HDR** | Makes Glasshouse's looks darker while HDR plays |
-| **Show the TV speakers' volume in Glasshouse's look** | Shows Glasshouse's own volume bar in place of LG's while the TV's speakers play. Only on webOS 11. |
 | **Show the sound system's volume** | Shows your soundbar's or receiver's real level |
 | **Dim the picture while muted** | Darkens the screen while the sound is muted, such as during adverts |
 
-On webOS 11, the TV speakers and the sound system share the same **Look**. Choose **Graphite**, **Blue-grey** or **Black** under **Colour** on the [Appearance tab](appearance.md).
+Choose how the volume looks on the [Appearance tab](appearance.md).
 
 ### Show the sound system's volume
 
+On dedicated HDMI ARC output the dashboard keeps the number and slider when the TV synchronizes volume with the sound system. Otherwise it shows a dash until the receiver level is available. You can still use the volume buttons.
+
 With a soundbar or receiver on HDMI ARC or eARC, the TV's volume bar often shows the wrong number. This setting shows the real one.
 
-It works where your sound system tells the TV its level, or with a [Sonos](#sonos-soundbars) or [Bose](#bose-soundbars) soundbar you have connected here. On supported TVs, Glasshouse asks for the volume when the ARC reader starts. If the sound system doesn’t reply, press a volume button to get the first reading.
+It works where your sound system tells the TV its level, or with a [Sonos](#sonos-soundbars) or [Bose](#bose-soundbars) soundbar you have connected here. The experimental receiver add-on can also read the level over the local network when neither option is available. On supported TVs, Glasshouse asks for the volume when the ARC reader starts. If the sound system doesn’t reply, press a volume button to get the first reading.
+
+On webOS 5 and later with a supported remote, a receiver add-on can also send Volume Up, Volume Down and Mute over the local network. Grant control when installing it, enter the receiver’s address and switch on both reading and control in the add-on. If the add-on offers a volume step, choose how far each press moves the volume in its settings. Keep **Show the sound system's volume** on. LG handles the buttons until the receiver answers and takes them back if it stops responding.
+
+With receiver control and **Dim the picture while muted** on, the picture darkens when the receiver confirms mute. Glasshouse checks every two seconds while muted so the picture also brightens if you unmute on the receiver. Switching away from ARC or losing the receiver clears its mute state.
 
 ??? note "Good to know"
 
-    * On webOS 11, Glasshouse shows a display of its own, and hides LG's. **Look** makes it an upright **Pill** or a **Dial** at the right edge, or a **Dial, bottom right**.
+    * On webOS 11, Glasshouse shows a display of its own, and hides LG's. Choose its look on the [Appearance tab](appearance.md).
     * On webOS 4, the TV's bar can't be changed, but the dashboard shows the right level.
     * With a [Sonos](#sonos-soundbars), the volume buttons move the soundbar by 1 instead of 2, and changes made in the Sonos app show too. If a firewall is between them, let the soundbar reach port 8083 on the TV. Set the firewall to reject the soundbar's other connections to the TV, not just drop (silently block) them. A rejected connection fails at once, but with a dropped one the soundbar waits about 15 seconds for an answer, and changes show late.
     * With a [Bose](#bose-soundbars), the volume buttons set the soundbar over your network, and changes made in the Bose app show too.

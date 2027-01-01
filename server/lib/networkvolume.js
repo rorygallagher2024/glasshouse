@@ -118,6 +118,31 @@ function isKey(before, now, cause) {
   return JSON.stringify(now) === JSON.stringify(before);
 }
 
+// A receiver with only single-step commands cannot batch a held key or
+// predict its level. Keep at most one more step, never replay a failed write.
+// A mute press takes priority over repeats and needs the actual mute state.
+function relativeKeys(send, settled, lost) {
+  var busy = false, next = null, stopped = false;
+  function key(dir) {
+    if (stopped) return;
+    if (busy) {
+      if (next !== 0) next = dir;
+      return;
+    }
+    busy = true;
+    send(dir, function (ok) {
+      if (stopped) return;
+      busy = false;
+      if (!ok) { stopped = true; return lost(); }
+      if (next === null) return settled();
+      var queued = next;
+      next = null;
+      key(queued);
+    });
+  }
+  return { key: key, stop: function () { stopped = true; } };
+}
+
 function audioMessage(r) {
   var now = r && r.returnValue !== false && r.volumeStatus;
   if (!now) return;
@@ -518,6 +543,8 @@ function stop() {
 }
 
 module.exports = {
+  isKey: isKey,
+  relativeKeys: relativeKeys,
   init: init,
   start: start,
   stop: stop,

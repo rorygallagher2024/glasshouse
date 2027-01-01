@@ -539,7 +539,10 @@ test('source changes only preload an approved, installed add-on', function (done
   assert.ok(addons.parseManifest('{"api":3,"permissions":["sourceChanges"]}').error);
   var manifest = { api: 4, permissions: ['sourceChanges'] };
   var pkg = makeAddon({ manifest: manifest });
-  function send() { addons.sourceChanged('com.webos.app.hdmi2', 2); }
+  function send() {
+    addons.sourceChanged('com.webos.app.hdmi2', 2);
+    addons.powerChanged('standby');
+  }
   ctx.install(pkg, 'weather', function (refused) {
     assert.deepEqual(refused.permissions, ['sourceChanges']);
     send();
@@ -566,6 +569,33 @@ test('source changes only preload an approved, installed add-on', function (done
       });
     }, metaWith(['sourceChanges']));
   }, metaWith([]));
+});
+
+test('power events need their own grant and carry no source details', function (done) {
+  var ctx = setup();
+  assert.ok(addons.parseManifest('{"api":3,"permissions":["powerChanges"]}').error);
+  var pkg = makeAddon({ manifest: { api: 4, permissions: ['powerChanges'] } });
+  ctx.install(pkg, 'weather', function (refused) {
+    assert.deepEqual(refused.permissions, ['powerChanges']);
+    addons.powerChanged('wake');
+    assert.strictEqual(ctx.calls.length, 0);
+    ctx.install(pkg, 'weather', function (installed) {
+      assert.ok(installed.ok);
+      ctx.launchFails = true;
+      addons.sourceChanged('player', null);
+      ['standby', 'wake'].forEach(function (change) {
+        addons.powerChanged(change);
+        assert.deepEqual(ctx.calls.shift(), {
+          uri: 'com.webos.applicationManager/launch',
+          payload: { id: 'com.tvweb.addon.weather', preload: 'full', params: { powerChange: change } }
+        });
+      });
+      ctx.revoked.weather = { reason: 'withdrawn' };
+      addons.powerChanged('wake');
+      assert.strictEqual(ctx.calls.length, 0, 'no retry or launch after revocation');
+      done();
+    }, metaWith(['powerChanges']));
+  }, metaWith(['sourceChanges']));
 });
 
 test('an add-on with a permission is installed only once the owner agrees', function (done) {

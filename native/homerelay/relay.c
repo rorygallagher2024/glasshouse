@@ -136,9 +136,24 @@ static int report(const char *format, ...) {
   return 0;
 }
 
+/* Opening unrelated event devices can take hundreds of milliseconds on a CX.
+ * Skip known mismatches, but still check the open fd and support TVs without sysfs. */
+static int different_device(int number, const char *wanted) {
+  char path[64], name[256];
+  snprintf(path, sizeof path, "/sys/class/input/event%d/device/name", number);
+  int fd = open(path, O_RDONLY | O_CLOEXEC);
+  if (fd < 0) return 0;
+  ssize_t n = read(fd, name, sizeof name);
+  close(fd);
+  if (n < 2 || name[n - 1] != '\n') return 0;
+  name[n - 1] = 0;
+  return strcmp(name, wanted) != 0;
+}
+
 /* Event numbers change between boots, so the devices are found by name. */
-static int find_device(const char *wanted, int flags) {
+static int find_device(const char *wanted, int flags, int fast) {
   for (int i = 0; i < 32; i++) {
+    if (fast && different_device(i, wanted)) continue;
     char path[32], name[256] = {0};
     snprintf(path, sizeof path, "/dev/input/event%d", i);
     int fd = open(path, flags | O_NONBLOCK | O_CLOEXEC);
@@ -291,16 +306,17 @@ int main(int argc, char **argv) {
     return RUNNING;
   }
 
+  int receiver = volume && argc > 2 && !strcmp(argv[2], "mute");
   if (volume) report("MODE volume\n");
-  int out = find_device(SIBLING, O_RDWR);
+  int out = find_device(SIBLING, O_RDWR, receiver);
   if (out < 0) { report("FAIL no-sibling\n"); return NO_SIBLING; }
-  int in = find_device(SOURCE, O_RDONLY);
+  int in = find_device(SOURCE, O_RDONLY, receiver);
   if (in < 0) { report("FAIL no-source\n"); return NO_SOURCE; }
   if (!same_capabilities(in, out)) { report("FAIL mismatch\n"); return MISMATCH; }
 
   /* The standard IR remote is optional: without both devices, only the Magic Remote is relayed. */
-  int ir_in = -1, ir_out = find_device(IR_SIBLING, O_RDWR);
-  if (ir_out >= 0) ir_in = find_device(IR_SOURCE, O_RDWR);
+  int ir_in = -1, ir_out = find_device(IR_SIBLING, O_RDWR, receiver);
+  if (ir_out >= 0) ir_in = find_device(IR_SOURCE, O_RDWR, receiver);
   if (ir_out >= 0 && ir_in < 0) { close(ir_out); ir_out = -1; }
   unsigned char ir_bits[256] = {0};
   if (ir_out >= 0 && ioctl(ir_out, BITS(EV_KEY_TYPE, sizeof ir_bits), ir_bits) < 0) {
@@ -332,6 +348,7 @@ int main(int argc, char **argv) {
   report("READY\n");
 
   magic.volume = ir.volume = volume;
+  magic.mute = ir.mute = receiver;
   int ir_pass = -1;
   uint64_t ir_pass_since = 0;
   uint64_t last_turn = boot_ms(), grace_until = 0;
@@ -396,6 +413,7 @@ int main(int argc, char **argv) {
             case HOME_UP: report("HOME 0\n"); break;
             case KEY_DOWN: report("KEY %d 1\n", e[i].code); break;
             case KEY_UP: report("KEY %d 0\n", e[i].code); break;
+            case VOL_MUTE: report("VOL mute\n"); break;
             case VOL_UP: report("VOL 1\n"); break;
             case VOL_DOWN: report("VOL -1\n"); break;
             case DROP: break;
@@ -428,6 +446,7 @@ int main(int argc, char **argv) {
         case HOME_UP: report("HOME 0\n"); break;
         case KEY_DOWN: report("KEY %d 1\n", e[i].code); break;
         case KEY_UP: report("KEY %d 0\n", e[i].code); break;
+        case VOL_MUTE: report("VOL mute\n"); break;
         case VOL_UP: report("VOL 1\n"); break;
         case VOL_DOWN: report("VOL -1\n"); break;
         case DROP: break;
