@@ -4543,6 +4543,8 @@
  "server.about.legal": {"text": "Независимый проект под лицензией MIT, не связанный с LG Electronics и не одобренный ею.", "from": "An independent project under the MIT License, not affiliated with or endorsed by LG Electronics."},
  "server.about.coffee": {"text": "Угостить меня кофе", "from": "Buy me a coffee"},
  "server.askOnTv.desc": {"text": "Когда ежедневная проверка находит выпуск, на телевизоре появляется вопрос, установить ли его.", "from": "When the daily check finds a release, asks on the TV whether to install it."},
+ "server.autoInstall": {"from": "Install updates automatically", "text": "Устанавливать обновления автоматически"},
+ "server.autoInstall.desc": {"from": "Installs a release once it has been out for three days, while the TV is off or just after it is switched on.", "text": "Устанавливает версию через три дня после выхода, пока телевизор выключен или сразу после его включения."},
  "srv.updateAsk.title": {"from": "Glasshouse {version} is out", "text": "Вышел Glasshouse {version}"},
  "srv.updateAsk.install": {"from": "Update now", "text": "Обновить"},
  "srv.updateAsk.later": {"from": "Later", "text": "Позже"},

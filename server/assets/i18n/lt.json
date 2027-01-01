@@ -3181,6 +3181,8 @@
  "server.about.legal": {"text": "Nepriklausomas projektas pagal MIT licenciją, nesusijęs su „LG Electronics“ ir jos nepatvirtintas.", "from": "An independent project under the MIT License, not affiliated with or endorsed by LG Electronics."},
  "server.about.coffee": {"text": "Nupirkite man kavos", "from": "Buy me a coffee"},
  "server.askOnTv.desc": {"text": "Kai kasdienis tikrinimas randa leidimą, televizoriuje paklausia, ar jį įdiegti.", "from": "When the daily check finds a release, asks on the TV whether to install it."},
+ "server.autoInstall": {"from": "Install updates automatically", "text": "Diegti naujinimus automatiškai"},
+ "server.autoInstall.desc": {"from": "Installs a release once it has been out for three days, while the TV is off or just after it is switched on.", "text": "Įdiegia versiją praėjus trims dienoms po jos išleidimo, kai televizorius išjungtas arba vos jį įjungus."},
  "server.available": {"from": "v{version} is out. Installing it replaces the server and restarts it.", "text": "Išleista v{version}. Ją įdiegus serveris pakeičiamas ir paleidžiamas iš naujo."},
  "server.backup.acrLeftOff": {"from": "Live content recognition is left off: switching it on agrees to LG’s terms, so a backup never does.", "text": "Turinio atpažinimas realiu laiku paliekamas išjungtas: jį įjungus sutinkama su LG sąlygomis, todėl atsarginė kopija to niekada nedaro."},
  "server.backup.appsManual": {"from": "Not in the Homebrew Channel catalog, to install by hand: {names}.", "text": "Nėra Homebrew Channel kataloge, įdiekite rankiniu būdu: {names}."},

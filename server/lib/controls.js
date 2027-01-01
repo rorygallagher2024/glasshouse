@@ -158,6 +158,8 @@ var savedPictures = null;
 var updater = null;
 /** @type {typeof import('./updateask')} */
 var updateAsk = null;
+/** @type {any} */
+var autoUpdate = null;
 /** @type {typeof import('./inputbanner')} */
 var inputBanner = null;
 var inputApps = null;
@@ -1717,6 +1719,13 @@ function doControlNow(action, value, cb, verifyRouting) {
         cb(typeof updateSummaryFn === 'function' ? getUpdateSummary() : r);
       });
 
+    case 'updateAutoInstall':
+      if (!autoUpdate) return cb({ ok: false, error: 'not available' });
+      return autoUpdate.setEnabled(value === true || value === 'on' || value === 'true', function (r) {
+        if (r && !r.ok) return cb(r);
+        cb(typeof updateSummaryFn === 'function' ? getUpdateSummary() : updater.updateSummary());
+      });
+
     case 'updateAskOnTv':
       if (!updateAsk) return cb({ ok: false, error: 'not available' });
       return updateAsk.setEnabled(value === true || value === 'on' || value === 'true', function (r) {
@@ -2122,6 +2131,7 @@ function init(opts) {
   if (opts.savedPictures) savedPictures = opts.savedPictures;
   if (opts.updater) updater = opts.updater;
   if (opts.updateAsk) updateAsk = opts.updateAsk;
+  if (opts.autoUpdate) autoUpdate = opts.autoUpdate;
   if (opts.inputBanner) inputBanner = opts.inputBanner;
   if (opts.inputApps) inputApps = opts.inputApps;
   if (opts.devtools) devtoolsModule = opts.devtools;
