@@ -197,6 +197,11 @@ function networkActive() {
   return running && arc && source === networkVolumeLib && networkReady();
 }
 
+// A key already taken from LG belongs only to the receiver session that took it.
+function receiverKeys() {
+  return running && powered && arc && receiver && source === receiver && lastLevel >= 0 ? receiver.controller() : null;
+}
+
 // fromLevel: where a network soundbar that stopped answering was. It may not report over CEC until
 // seconds after a key, and with LG's bar hidden no key would show meanwhile.
 /** @param {number} [fromLevel] */
@@ -441,6 +446,8 @@ module.exports = {
   keySeen: keySeen,
   level: level,
   networkActive: networkActive,
+  receiverKeys: receiverKeys,
+  receiverMuted: function () { return !!receiverKeys() && lastMuted; },
   retryNetwork: retryNetwork,
   checkNetwork: checkNetwork,
   directVolume: directVolume,

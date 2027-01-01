@@ -65,7 +65,7 @@ function fakeTv() {
   // The server started, with whatever the last one left in its file.
   tv.serve = function () {
     muteDim.init({
-      config: tv.config, luna: tv.luna, stateDir: dir,
+      receiver: tv.receiver, config: tv.config, luna: tv.luna, stateDir: dir,
       liveState: {
         state: state,
         startGroup: function (g) { tv.groups[g] = (tv.groups[g] || 0) + 1; },
@@ -228,6 +228,41 @@ test('nothing is lowered where what it was cannot be saved', function (tv) {
   return [
     function () { tv.serve(); fs.mkdirSync(file + '.tmp'); tv.mute(true); },
     function () { fs.rmdirSync(file + '.tmp'); assert.strictEqual(tv.writes, 0); }
+  ];
+});
+
+test('a receiver can mute and unmute without changing TV mute', function (tv) {
+  var on = false, checks = 0;
+  tv.receiver = {
+    muted: function () { return on; },
+    checkMute: function () {
+      checks++;
+      setTimeout(function () { on = false; muteDim.receiverChanged(); }, 50);
+    }
+  };
+  return [
+    function () { tv.serve(); on = true; muteDim.receiverChanged(); },
+    function () { assert.strictEqual(tv.levels['hdmi1|cinema'], 1); },
+    function () { assert.strictEqual(tv.levels['hdmi1|cinema'], 80); },
+    function () { assert.strictEqual(checks, 1, 'stop checking once the receiver unmutes'); }
+  ];
+});
+
+test('losing the receiver respects TV mute, and disabling dimming stops checks', function (tv) {
+  var on = true, checks = 0;
+  tv.receiver = { muted: function () { return on; }, checkMute: function () { checks++; } };
+  return [
+    function () { tv.serve(); },
+    function () { assert.strictEqual(tv.levels['hdmi1|cinema'], 1); tv.mute(true); on = false; muteDim.receiverChanged(); },
+    function () { assert.strictEqual(tv.levels['hdmi1|cinema'], 1); tv.mute(false); },
+    function () { assert.strictEqual(tv.levels['hdmi1|cinema'], 80); on = true; muteDim.receiverChanged(); },
+    function () { assert.strictEqual(tv.levels['hdmi1|cinema'], 1); on = false; muteDim.receiverChanged(); },
+    function () {
+      assert.strictEqual(tv.levels['hdmi1|cinema'], 80);
+      tv.config.muteDim = false; muteDim.apply(); on = true; muteDim.receiverChanged(); checks = 0;
+    },
+    function () { assert.strictEqual(tv.levels['hdmi1|cinema'], 80); },
+    function () { assert.strictEqual(checks, 0); }
   ];
 });
 
