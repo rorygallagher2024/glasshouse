@@ -918,7 +918,9 @@ body:not(.no-slide) .recents #switcher.visible{-webkit-animation:switchIn .25s e
 html.fades #stage{-webkit-transition:opacity .35s ease;transition:opacity .35s ease}
 /* Coming on screen it eases out, once what it shows has been refreshed. */
 html.fades.in #stage{-webkit-transition:opacity .3s ease-out;transition:opacity .3s ease-out}
-html.faded #stage{opacity:0}
+/* Not 0: LG shows an app's window once something is painted, which 0 is not, and gave up
+   waiting only after 8 s on an OLED42C24LA (webOS 9.2.2). White at this is still black. */
+html.faded #stage{opacity:.0015}
 /* Opened for the guide: the rows are not drawn before it, only black (guideLaunch). */
 html.guidewait #stage>*:not(#guide){visibility:hidden}
 /* The Glasshouse IPTV app: the guide's header (the clock, the programme in focus and its preview) without Home's weather, notes and board. */

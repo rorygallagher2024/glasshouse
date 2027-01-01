@@ -9702,6 +9702,9 @@ async function visitAppFade(browser, base, problems) {
       await page.goto(at, { waitUntil: 'commit' });
       await page.waitForFunction(() => document.documentElement.classList.contains('guidewait'));
       if (!await has('faded')) fail(name + ' did not start dark: ' + await cls());
+      // LG waits for something painted before it shows the window, and at 0 nothing is.
+      const dark = await page.evaluate(() => +getComputedStyle(document.getElementById('stage')).opacity);
+      if (!(dark > 0.0005 && dark < 0.0019)) fail(name + ' starts at an opacity of ' + dark + ': LG has to see it painted, and nobody else');
       await page.waitForTimeout(1800);
       if (!await has('faded')) fail(name + ' came in before its guide');
       release(); hold = null;
