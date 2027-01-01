@@ -66,7 +66,7 @@ async function loadPerf() {
     // The process lists, less often: each read walks every process.
     if (perfPolls++ % 3 === 0 && typeof loadProcesses === 'function') loadProcesses();
   } catch (e) {
-    q('perf-note').textContent = t('metrics.perf.failed', 'Could not read the history: {error}', { error: e.message });
+    noteError(q('perf-note'), t('metrics.perf.failed', 'Could not read the history: {error}', { error: e.message }));
   } finally {
     perfInFlight = false;
   }

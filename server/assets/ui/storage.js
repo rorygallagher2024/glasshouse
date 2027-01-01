@@ -36,7 +36,7 @@ async function loadStorage(rescan) {
     // An older scan came back while a new one runs: show the new one when done.
     if (d.scanning && storOpen()) storRetry = setTimeout(() => loadStorage(false), 3000);
   } catch (e) {
-    q('stor-note').textContent = t('metrics.stor.failed', 'Could not look through the storage: {error}', { error: e.message });
+    noteError(q('stor-note'), t('metrics.stor.failed', 'Could not look through the storage: {error}', { error: e.message }));
   } finally {
     storInFlight = false;
     if (btn) btn.disabled = false;

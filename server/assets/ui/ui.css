@@ -1948,11 +1948,9 @@ button.ps-area:is(:hover,:focus-visible) .ps-st::after{border-color:var(--w100)}
 #abc-detail{margin:12px 0 18px}
 #abc-detail:empty{display:none}
 /* Refusals look like the page's own error banner (#offline). */
-#abc-detail.bad{font-size:14px;border-left:2px solid var(--red);padding:9px 13px;background:var(--w06);color:var(--w90)}
 .cfg-save{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:22px;max-width:840px}
 .cfg-save button{min-height:48px;padding:0 30px}
 .cfg-msg{font-size:14px;color:var(--w60)}
-.cfg-msg.bad{color:var(--warn,#e5534b)}
 .cfg-msg.good{color:var(--w100)}
 .cfg-ent-chk{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:var(--r-sm);
   font-size:14px;color:var(--w90);min-width:0;user-select:none;cursor:pointer;transition:background .15s}
@@ -3228,7 +3226,7 @@ button.log-row:focus-visible{outline-offset:-2px}
 .catalog-source:where(:not(:disabled)):active{background:var(--w10)}
 .catalog-source:focus-visible{outline:2px solid var(--w80);outline-offset:2px}
 /* An error under a row, styled as the page's own error banner (#offline). */
-.err-note, .page-add-msg{font-size:14px;border-left:2px solid var(--red);padding:9px 13px;background:var(--w06);color:var(--w90);margin-top:8px;max-width:64ch;overflow-wrap:anywhere}
+.err-note, .page-add-msg, .cfg-msg.bad, #abc-detail.bad{font-size:14px;border-left:2px solid var(--red);padding:9px 13px;background:var(--w06);color:var(--w90);margin-top:8px;max-width:64ch;overflow-wrap:anywhere}
 .err-note:empty, .page-add-msg:empty{display:none}
 .err-note b, .page-add-msg b{font-weight:600;margin-right:6px}
 /* Under a long catalog list: how many show, and the button for more. */
