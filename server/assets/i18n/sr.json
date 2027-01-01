@@ -1521,8 +1521,8 @@
     "from": "Dimmer in HDR"
   },
   "apps.remoteKeys.volumeHdrDimDesc": {
-    "text": "Iscrtava prikaz tamnije tokom reprodukcije HDR videa, kada je bela boja znatno svetlija.",
-    "from": "Draws it darker while HDR video plays, when white is much brighter."
+    "text": "Prikaz jačine zvuka je tamniji tokom reprodukcije HDR videa, kada je bela boja znatno svetlija.",
+    "from": "Makes the volume display darker while HDR video plays, when white is much brighter."
   },
   "apps.remoteKeys.volumeSection": {
     "text": "Prikaz jačine zvuka",
@@ -8963,8 +8963,11 @@
     "text": "Slika se vidi kroz njih. Izabrana stavka ostaje neprovidna.",
     "from": "Lets the picture show through. What is highlighted stays solid."
   },
-  "appearance.notices": {"from": "LG’s notifications in this look", "text": "LG obaveštenja u ovom izgledu"},
-  "appearance.noticesDesc": {"from": "LG’s own messages, such as HDR and Dolby Vision, use the colour above.", "text": "LG-jeve poruke, kao što su HDR i Dolby Vision, koriste gore izabranu boju."},
+  "appearance.notices": {"from": "LG’s notifications in Glasshouse’s look", "text": "LG obaveštenja u izgledu Glasshouse-a"},
+  "appearance.group.power": {"from": "Switching on and off", "text": "Uključivanje i isključivanje"},
+  "appearance.group.notices": {"from": "Notifications", "text": "Obaveštenja"},
+  "appearance.group.screen": {"from": "Glasshouse on screen", "text": "Glasshouse na ekranu"},
+  "appearance.noticesDesc": {"from": "LG’s own messages, such as HDR and Dolby Vision, take the colour and transparency chosen for Glasshouse.", "text": "LG-jeve poruke, kao što su HDR i Dolby Vision, koriste boju i providnost izabrane za Glasshouse."},
   "appearance.noticeSound": {"text": "Zvuk obaveštenja", "from": "Notification sound"},
   "appearance.noticeSoundDesc": {"text": "Pušta zvučni signal uz kartice kamera i uz obaveštenja iz Home Assistanta. Automatizacija može sama da odluči.", "from": "Plays a chime with camera cards and Home Assistant’s notifications. An automation can choose for itself."},
   "appearance.animateDesc": {
