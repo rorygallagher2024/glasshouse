@@ -3484,6 +3484,13 @@ span.pic-tick{cursor:default}
 .pic-levels div{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .pic-levels dt{overflow-wrap:anywhere}
 .pic-levels dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600;color:var(--w100)}
+.pic-solar{color:var(--w80);font-size:14px}
+.pic-solar summary{cursor:pointer;width:fit-content;color:var(--w100)}
+.pic-solar form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));align-items:end;gap:12px;margin-top:12px}
+.pic-solar label{display:grid;gap:6px;min-width:0}
+.pic-solar input,.pic-solar select{box-sizing:border-box;width:100%;min-width:0;font:inherit;color:var(--w100);border:1px solid var(--w20);border-radius:8px;padding:8px;background:rgba(var(--fg),.05)}
+.pic-solar option{color:CanvasText;background:Canvas}
+.pic-solar button{justify-self:start}
 .pic-at{flex-wrap:wrap;font-size:14px;color:var(--w80)}
 .pic-at .link-btn{margin-top:0}
 .pic-at-note{margin:14px 0 0;max-width:85ch}

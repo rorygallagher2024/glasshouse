@@ -25,7 +25,12 @@ Save profiles such as Day and Night. Compare the saved panel brightness, contras
 2. Press **Save current settings** and name it.
 3. Press **Use** to switch to it later.
 
-**Use every day at** switches by itself at a set time. **Undo last change** goes back one step.
+**Use every day at** switches by itself at a set time. For daylight hours,
+open **Sunrise / Sunset** on a profile, choose the event and enter your
+city’s latitude and longitude in decimal degrees. Use negative numbers for
+south or west. Set the offset to zero for the event itself, or try −30 for
+half an hour before sunset. Press **Save** to replace the previous time.
+**Remove schedule** keeps the profile. **Undo last change** goes back one step.
 
 ??? note "Good to know"
 

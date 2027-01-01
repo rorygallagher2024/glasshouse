@@ -101,7 +101,7 @@ function matches(p, now) {
 // called, as the name is the owner's: say.js translates a label or a name that
 // reads as one of Glasshouse's own words, such as Night. detail is the mode's.
 function shown(p) {
-  return { id: p.id, called: p.called, detail: names.pictureMode(p.mode).display, range: p.range || null, at: isClock(p.at) ? p.at : '' };
+  return { id: p.id, called: p.called, detail: names.pictureMode(p.mode).display, range: p.range || null, at: isTime(p.at) ? p.at : '' };
 }
 
 // For the dashboards: each saved picture, whether it is what is on screen now
@@ -229,9 +229,19 @@ function remove(id, cb) {
 
 function isClock(v) { return typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v); }
 
-// The time of day a saved picture is used at, or '' for none.
+function isTime(at) {
+  if (typeof at === 'string') return isClock(at);
+  if (!at || typeof at !== 'object' || Array.isArray(at)) return false;
+  function within(n, limit) { return typeof n === 'number' && isFinite(n) && Math.abs(n) <= limit; }
+  return (at.event === 'sunrise' || at.event === 'sunset') &&
+    within(at.latitude, 90) && within(at.longitude, 180) &&
+    within(at.offset, 120) && at.offset % 1 === 0;
+}
+
+// A local clock time, a solar event with a signed minute offset, or '' for none.
 function setTime(id, at, cb) {
-  if (at !== '' && !isClock(at)) return cb({ ok: false, error: 'the time expected as HH:MM' });
+  if (at !== '' && !isTime(at)) return cb({ ok: false, error: 'invalid picture time' });
+  if (typeof at === 'object') at = { event: at.event, latitude: at.latitude, longitude: at.longitude, offset: at.offset };
   inTurn(function (done) {
     var kept = readFile(), p = byId(kept.pictures, id);
     if (!p) return done(gone());
@@ -241,7 +251,7 @@ function setTime(id, at, cb) {
 }
 
 // Those with a time.
-function timed() { return readFile().pictures.filter(function (p) { return isClock(p.at); }); }
+function timed() { return readFile().pictures.filter(function (p) { return isTime(p.at); }); }
 
 // cb({ input, range, id, handled }) of the picture on screen: id of the saved
 // one it is, or null, and when one was last chosen there. null where not known.

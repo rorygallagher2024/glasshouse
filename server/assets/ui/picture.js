@@ -119,6 +119,7 @@ function renderPicture(d, fromPoll) {
   // waits while a control is in use, so a slider is not redrawn under a drag.
   const shown = JSON.stringify([d.rows, d.dimension, d.inputs, d.writable, d.saved]);
   if (fromPoll && shown === pictureShown) return;
+  if (fromPoll && document.querySelector('#pic-saved .pic-solar[open]')) return;
   if (fromPoll && document.activeElement && document.activeElement.closest('#picpane select, #picpane input')) return;
   pictureShown = shown;
   pictureWritable = !!d.writable;
@@ -220,6 +221,7 @@ function profileLevels(d, profile) {
 function savedPictures(d) {
   const saved = d.saved || { pictures: [], undo: null };
   if (!d.writable && !saved.pictures.length) return '';
+  const solar = saved.pictures.find(x => x.at && typeof x.at === 'object');
   const rows = saved.pictures.map(p => {
     const range = pictureRange(p.range) || 'SDR';
     const use = p.on ? '<span class="pic-prof-on">' + inUseBadge() + '</span>'
@@ -230,6 +232,7 @@ function savedPictures(d) {
       <div class="pic-profile-head"><div><div class="prot-title" translate="no">${esc(p.called)}</div>
       <div class="prot-desc">${esc(p.detail)} · ${esc(range)}</div></div>${p.on || !p.fits || d.writable ? use : ''}</div>
       ${profileLevels(d, p)}
+      ${d.writable ? solarEditor(p, solar && solar.at) : ''}
       <div class="pic-profile-foot">${pictureTime(d, p)}${d.writable ? forget : ''}</div>
     </div>`;
   });
@@ -241,9 +244,53 @@ function savedPictures(d) {
       (saved.undo ? '<button type="button" class="pill idle" id="pic-undo">' + esc(t('pic.prof.undo', 'Undo last change')) + '</button>' : '') + '</div>' : '');
 }
 
+function solarLabel(at) {
+  const name = at.event === 'sunrise' ? t('pic.prof.rise', 'Sunrise') : t('pic.prof.set', 'Sunset');
+  return name + (at.offset ? ' ' + (at.offset > 0 ? '+' : '') + t('ctl.sleep.minutes', '{n} min', { n: at.offset }) : '');
+}
+
+function solarEditor(p, other) {
+  const at = p.at && typeof p.at === 'object' && p.at;
+  const place = at || other || {};
+  const rise = t('pic.prof.rise', 'Sunrise'), set = t('pic.prof.set', 'Sunset');
+  const label = at ? solarLabel(at) : rise + ' / ' + set;
+  const number = (name, title, limit, value, step) =>
+    `<label>${esc(title)}<input type="number" required name="${name}" min="-${limit}" max="${limit}" step="${step}" value="${value == null ? '' : esc(String(value))}"></label>`;
+  return `<details class="pic-solar"><summary>${esc(label)}</summary>
+    <form data-pic-solar="${esc(p.id)}">
+      <select name="event" aria-label="${esc(t('pic.prof.at', 'Use every day at'))}">
+        <option value="sunrise">${esc(rise)}</option>
+        <option value="sunset"${at && at.event === 'sunset' ? ' selected' : ''}>${esc(set)}</option>
+      </select>
+      ${number('offset', t('pic.prof.shift', 'Offset (minutes)'), 120, at ? at.offset : 0, 1)}
+      ${number('latitude', t('pic.prof.lat', 'Latitude (+ north)'), 90, place.latitude, 'any')}
+      ${number('longitude', t('pic.prof.lon', 'Longitude (+ east)'), 180, place.longitude, 'any')}
+      <button class="pill" type="submit">${esc(t('apps.pages.save', 'Save'))}</button>
+    </form></details>`;
+}
+
+document.addEventListener('submit', async e => {
+  const form = e.target;
+  if (!form.dataset || !form.dataset.picSolar) return;
+  e.preventDefault();
+  const data = new FormData(form);
+  const at = { event: data.get('event'), latitude: Number(data.get('latitude')),
+    longitude: Number(data.get('longitude')), offset: Number(data.get('offset')) };
+  const result = await sendCommand('pictureTime', { id: form.dataset.picSolar, at });
+  if (result && result.ok) {
+    form.closest('details').open = false;
+    pictureShown = '';
+    loadPicture();
+  }
+});
+
 // The time of day a profile is used at, under its name.
 function pictureTime(d, p) {
   const label = t('pic.prof.at', 'Use every day at');
+  if (p.at && typeof p.at === 'object') {
+    return d.writable ? '<button type="button" class="link-btn" data-pic-untime="' + esc(p.id) + '">' +
+      esc(t('pic.prof.removeTime', 'Remove schedule')) + '</button>' : '<div class="prot-desc">' + esc(solarLabel(p.at)) + '</div>';
+  }
   if (!d.writable) return p.at ? '<div class="prot-desc">' + esc(label + ' ' + clockTime(p.at)) + '</div>' : '';
   return '<div class="pic-at timer-ctl"><span id="pic-at-' + esc(p.id) + '">' + esc(label) + '</span>' +
     '<time-box optional aria-labelledby="pic-at-' + esc(p.id) + '" data-pic-at="' + esc(p.id) + '" value="' + esc(p.at || '') + '"></time-box>' +

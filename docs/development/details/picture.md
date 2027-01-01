@@ -66,6 +66,19 @@ and a TV that was off changes when it is next on. Two things are left alone:
 
 Setting a time changes nothing until that time comes.
 
+**Sunrise / Sunset** stores the event, latitude, longitude and a whole-minute
+offset from −120 to +120 on the profile. A second profile offers the same
+coordinates, which you can edit independently. Use a city centre. Anyone who
+can read the picture profiles can read these coordinates. No location lookup,
+weather service or extra timer is involved.
+
+The existing minute check estimates crossings of the standard 90.833° zenith
+using [US Naval Observatory solar coordinates](https://aa.usno.navy.mil/faq/sun_approx).
+It compares UTC instants for the nearby dates, including offsets across
+midnight, with the TV’s local clock schedules. The most recent event wins.
+There is no new event when the sun does not cross the horizon. Times are
+approximate, particularly near the poles.
+
 With [Home Assistant](../../HOME-ASSISTANT.md) over MQTT, the TV has a **Picture
 Profile** list to switch with, so an automation can choose one. This switches to
 Night at sunset:

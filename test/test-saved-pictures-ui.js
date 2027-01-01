@@ -63,6 +63,15 @@ changes[0]({ target: { value: 'x', dataset: {} } });
 assert.deepEqual(sent.splice(0), [['pictureTime', { id: 'p2', at: '22:15' }]]);
 console.log('  ✓ a profile can be given a time of day');
 
+var dusk = { id: 'p3', at: { event: 'sunset', offset: -20, latitude: 51.5, longitude: 0 } };
+var editor = context.pictureTime({ writable: false }, dusk);
+assert.ok(/Sunset -20 min/.test(editor) && !/input|button|51.5/.test(editor));
+editor = context.solarEditor(dusk);
+assert.ok(/data-pic-solar="p3"/.test(editor) && /value="sunset" selected/.test(editor));
+assert.ok(/value="51.5"/.test(editor) && /value="-20"/.test(editor));
+assert.ok(/value="51.5"/.test(context.solarEditor(night, dusk.at)), 'offer the same city');
+assert.ok(/data-pic-untime="p3"/.test(context.pictureTime({ writable: true }, dusk)));
+
 function press(id, data) {
   var b = { id: id, dataset: data || {}, disabled: false };
   var target = { closest: function (sel) { return (id === 'pic-save' ? sel === '#pic-save' : sel.indexOf('#pic-saved button') === 0) ? b : null; } };

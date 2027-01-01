@@ -1281,9 +1281,9 @@ function doControlNow(action, value, cb, verifyRouting) {
       return savedPictures.undo(cb);
     case 'pictureForget':
       return savedPictures.remove(String(value), cb);
-    // The time of day it is used at: { id, at: 'HH:MM' or '' }.
+    // The saved picture validates a clock, solar event or empty time.
     case 'pictureTime':
-      if (!value || typeof value.at !== 'string') return cb({ ok: false, error: 'pictureTime needs an id and a time' });
+      if (!value || !value.id || value.at === undefined) return cb({ ok: false, error: 'pictureTime needs an id and a time' });
       return savedPictures.setTime(String(value.id), value.at, cb);
 
     // The white balance of the picture on screen back to LG's, as LG's own Reset.

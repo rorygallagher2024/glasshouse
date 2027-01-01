@@ -11301,6 +11301,30 @@
     "text": "Sačuvajte podešavanja slike kao profil, na primer Dan ili Noć, i prelazite sa jednog na drugi.",
     "from": "Save your picture settings as a profile, such as Day or Night, and switch between them."
   },
+  "pic.prof.removeTime": {
+    "from": "Remove schedule",
+    "text": "Ukloni raspored"
+  },
+  "pic.prof.rise": {
+    "from": "Sunrise",
+    "text": "Izlazak sunca"
+  },
+  "pic.prof.set": {
+    "from": "Sunset",
+    "text": "Zalazak sunca"
+  },
+  "pic.prof.shift": {
+    "from": "Offset (minutes)",
+    "text": "Pomeraj (minuti)"
+  },
+  "pic.prof.lat": {
+    "from": "Latitude (+ north)",
+    "text": "Širina (+ sever)"
+  },
+  "pic.prof.lon": {
+    "from": "Longitude (+ east)",
+    "text": "Dužina (+ istok)"
+  },
   "pic.prof.at": {
     "from": "Use every day at",
     "text": "Koristi svakog dana u"
