@@ -175,6 +175,7 @@ Create `server/config.json` before you install, or `server/config.<tv-ip>.json` 
     | `syslog.server` | None | A [log server](syslog.md) |
     | `update.check` | `false` | Looks for a new release once a day |
     | `iconServer` | `false` | Shares app icons with other devices |
+    | `notificationSound` | `false` | Plays a chime with notifications and camera cards |
     | `muteDim` | `false` | Dims the picture while muted |
     | `screensaverPowerOffMinutes` | Off | Switches the TV off after a screen saver has been on this long, 1 to 1440 |
     | `idlePowerOff.minutes` | Off | Switches the TV off when the remote hasn't been used for this long, 1 to 1440 |
@@ -183,6 +184,7 @@ Create `server/config.json` before you install, or `server/config.<tv-ip>.json` 
     | `allowNetworkDebugger` | `false` | Opens the web app inspector to the network |
     | `allowTileHiding` | `false` | [Experimental](experimental.md#hiding-home-screen-system-apps): hides LG's apps from Home |
     | `allowExperimentalScreensavers` | `false` | [Experimental](experimental.md#custom-screen-savers-on-webos-12-and-later): screen savers on webOS 12 |
+    | `allowNativeKeyFilter` | `true` | [Every remote button on webOS 11](experimental.md#full-remote-keys-webos-11). `false` leaves the remote to LG |
     | `screen120Hz` | `false` | Experimental: [120 frames a second](120hz.md) |
     | `radio60Hz` | `false` | Experimental: [60 frames a second behind the radio](experimental.md#60-frames-a-second-behind-the-radio) |
 

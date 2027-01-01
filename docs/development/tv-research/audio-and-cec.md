@@ -606,6 +606,22 @@ Checked with Spotify playing, read-only, on 21 November 2026:
 - With Spotify in front, the TV still went into the screen saver when idle,
   though a request to start one was refused as something playing.
 
+## The sound output on webOS 5 (43NANO793NE, webOS 5.6.2)
+
+Checked with a TV tuner channel playing in Glasshouse's IPTV app, read-only,
+on 31 December 2026:
+
+- `/proc/asound/pcm` lists card 0 (`Mars`) with `MARS PCM` and `MARS ES`
+  playback devices and three capture devices: `00-10: MARS PCM : MARS PCM :
+  capture 1`, `00-11: MARS ES : MARS ES : capture 1` and `00-12: MARS
+  DSNOOP : MARS DSNOOP : capture 1`. It offers no `capture App` or `lg115x`
+  entry.
+- `arecord -D hw:0,10 -f S16_LE -c 2 -r 48000` and the same on `hw:0,12`
+  recorded stereo samples of the playing channel; `hw:0,11` failed with
+  `Operation not permitted`. Recording did not interrupt playback. The MARS
+  PCM device, `hw:0,10`, is read by Glasshouse.
+- `/dev/lg/acap0` is present too.
+
 ## The sound output on webOS 4 (OLED65B8SLC, webOS 4.4.3)
 
 Checked on 24 December 2026. `/proc/asound/pcm` lists only playback devices, so
@@ -723,6 +739,15 @@ Read only, from `luna-send`:
   `game` as `visible: false`; the picture mode changed, to `normal`, with a
   second toast. Game Optimizer was offered again once the device
   disconnected.
+- With no Bluetooth device paired, setting `soundOutput` to `bt_soundbar` is
+  answered `returnValue: true`, and the setting still reads `tv_speaker` at once
+  and seconds later (C2, webOS 9.2.2). In between, the TV showed a
+  notification and the picture mode changed. A B8 (webOS 4.4.3) takes it and
+  stays on `bt_soundbar`. Glasshouse asks `getPairedDevices` first and leaves
+  the output alone.
+- `tv_speaker_bluetooth` is left to the TV: with `bluetoothMode` on
+  `surroundMode` it is for Bluetooth surround speakers, and a C4 (webOS 9.2) took it
+  with nothing in the paired list.
 - `removePairedDevice` takes `{address}` and answers error 1011, "There is no
   device in paired list", for one that is not paired (C2).
 - `notifyDeviceSelectionMenuEntered` and `onDeviceSelectionMenu` refuse `{}`

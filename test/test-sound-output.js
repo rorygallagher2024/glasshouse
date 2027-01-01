@@ -76,8 +76,24 @@ controls.doControl('soundOutput', 'external_arc', checked(function (r) {
       assert.strictEqual(r3.ok, true);
       assert.ok(took3 >= 900 && took3 < 2500, 'answered once the sound moved: ' + took3 + 'ms');
       console.log('  ✓ a move to an output the volume service names its own way is seen');
-      console.log('ALL test-sound-output.js assertions passed!\n');
-      process.exit(0);
+
+      // 4. Bluetooth with nothing paired is not sent. TV Speaker + Bluetooth is, as above.
+      var has = 'none', refused = null;
+      controls.init({ btAudio: { device: function (cb) { cb(has); } } });
+      setAt = 0;
+      controls.doControl('soundOutput', 'bt_soundbar', function (r4) { refused = r4; });
+      assert.ok(refused && refused.ok === false && /paired/.test(refused.error), 'refused, with the reason');
+      controls.doControl('lgSetting', { id: 'soundOutput', value: 'bt_soundbar' }, function (r5) { refused = r5; });
+      assert.strictEqual(refused.ok, false);
+      assert.strictEqual(setAt, 0, 'the TV is not asked to change');
+      has = 'paired';
+      controls.doControl('soundOutput', 'bt_soundbar', function () {});
+      setTimeout(function () {
+        assert.ok(setAt > 0, 'with one paired it is the TV\'s to connect');
+        console.log('  ✓ Bluetooth is not chosen with no device paired');
+        console.log('ALL test-sound-output.js assertions passed!\n');
+        process.exit(0);
+      }, 50);
     }));
   }));
 }));

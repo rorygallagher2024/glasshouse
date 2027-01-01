@@ -69,6 +69,15 @@ function start() {
   return saver;
 }
 
+// LG asks again while the manually launched saver is still visible.
+var direct = load();
+reset();
+direct.init({ luna: luna, directActive: function () { return true; },
+  mediaState: function () { assert.fail('a duplicate is not a panel care refusal'); } });
+refusal(direct);
+assert.strictEqual(requests(), 0);
+assert.deepEqual(policies(), []);
+
 // Refused idle request: lifted for the app in front and asked again; put back when it closes.
 var saver = start();
 refusal(saver);

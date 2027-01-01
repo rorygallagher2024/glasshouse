@@ -12,6 +12,8 @@ Switch on **Check for updates daily** on the Server tab. It is off to begin with
 
 A new version then shows at the foot of the dashboard, and Home Assistant can install it.
 
+To have new versions installed for you, also switch on **Install updates automatically**. See [the Server tab](dashboard/server.md).
+
 ??? note "From a computer"
 
     ```bash

@@ -53,6 +53,7 @@ function resetTv() {
     onTurnOffScreen: null,
     homeIsGlasshouse: false,
     homeInFront: false,
+    guideApp: 'com.tvweb.iptv',
     heldSockets: {}
   };
 }
@@ -159,15 +160,13 @@ function initRk() {
     stateDir: stateDir,
     filtersDir: path.join(dir, 'no-js-filters'),
     keyTablePath: path.join(dir, 'no-keytable'),
-    guideLibrary: path.join(dir, 'no-libappLaunch'),
-    systemUiLibrary: path.join(dir, 'no-libsystemUI'),
-    preProcessLibrary: path.join(dir, 'no-libpreProcess'),
+    guideMountInfo: path.join(dir, 'no-mountinfo'),
+    profileOverrideDir: path.join(dir, 'no-override'),
     guideExec: function () { throw new Error('guidepatch must not run'); },
     nativeKeyFilterBin: fakeSo,
     nativeKeyFilterConfig: cfgPath,
     nativeKeyFilterSock: sockPath,
     nativeKeyFilterPassMs: 25,
-    nativeKeyFilterAllowed: function () { return true; },
     nativeHoldMs: 30,
     nativeHomeHoldMs: 5000,
     screenOffReapplyMs: [10],
@@ -178,7 +177,7 @@ function initRk() {
     onInputBarKey: function () { tv.inputBarKeyCalls++; },
     homeBarApp: function (action, cb) { tv.bars.push(action + ':home'); cb({ ok: true }); },
     homeGuide: function () { return true; },
-    homeGuideApp: function () { return 'com.tvweb.iptv'; },
+    homeGuideApp: function () { return tv.guideApp; },
     homeIsGlasshouse: function () { return tv.homeIsGlasshouse; },
     homeInFront: function () { return tv.homeInFront; }
   });
@@ -243,6 +242,45 @@ function checkProgrammeInfo(next) {
   });
 }
 
+// Home needs the press's ID to close the guide at the next one, and the source to return to.
+function checkGuide(next) {
+  var presses = [];
+  function pressOver(foreground, app, from, cb) {
+    tv.foreground = foreground;
+    tv.launches = [];
+    sendEv(362, 0, function () {
+      waitFor(function () { return tv.launches.length === 1; }, function () {
+        var launch = tv.launches[0];
+        assert.strictEqual(launch.id, app);
+        assert.strictEqual(launch.params.glasshouse, 'guide');
+        assert.strictEqual(typeof launch.params.press, 'string');
+        assert.strictEqual(presses.indexOf(launch.params.press), -1, 'each press has its own ID');
+        presses.push(launch.params.press);
+        assert.strictEqual(launch.params.from, from, 'pressed over ' + (foreground || 'Home'));
+        cb();
+      }, 'guide launch');
+    });
+  }
+  tv.guideApp = 'com.webos.app.home';
+  rk.setRemoteKey('guide', 'open', 'action:homeGuide', function (set) {
+    assert.strictEqual(set.ok, true);
+    pressOver('com.webos.app.hdmi2', 'com.webos.app.home', 'com.webos.app.hdmi2', function () {
+      pressOver('', 'com.webos.app.home', undefined, function () {
+        pressOver('com.example.app', 'com.webos.app.home', undefined, function () {
+          pressOver('com.tvweb.iptv', 'com.tvweb.iptv', undefined, function () {
+            rk.setRemoteKey('guide', 'lg', '', function (unset) {
+              assert.strictEqual(unset.ok, true);
+              resetTv();
+              console.log('  ✓ the guide launch carries a press ID and the input or app to return to');
+              next();
+            });
+          });
+        });
+      });
+    });
+  });
+}
+
 function restoreWithBar(cb) {
   rk.setRemoteKey('input', 'open', 'com.tvweb.inputbar', function (result) {
     assert.strictEqual(result.ok, true);
@@ -253,7 +291,7 @@ function restoreWithBar(cb) {
 }
 
 initRk();
-checkProgrammeInfo(function () { rk.ensure(afterEnsure); });
+checkProgrammeInfo(function () { checkGuide(function () { rk.ensure(afterEnsure); }); });
 function afterEnsure(ok) {
   assert.strictEqual(ok, true);
   assert.strictEqual(nkf.inChain(tv.configs[nkf.CHAIN_KEY]), false, 'no key set yet, so plugin stays out of chain');
@@ -318,7 +356,7 @@ function afterEnsure(ok) {
                                       assert.strictEqual(tv.sentKeys[2], 207, 'playpause sends play when player is paused');
                                       console.log('  ✓ media:playpause sends OK on HDMI, pause while playing, play while paused');
 
-                                      // 4. action:screenOff release reapplies mapping_info and updates lastPress on follow-up press
+                                      // 4. action:screenOff release reapplies mapping_info and cancels re-blank on follow-up press
                                       rk.setRemoteKey('netflix', 'nothing', '', function (rNf) {
                                         assert.strictEqual(rNf.ok, true);
                                         assert.strictEqual(netflixEntry().isActive, false);
@@ -331,7 +369,7 @@ function afterEnsure(ok) {
                                           sendEv(401, 0, function () {
                                             sendEv(401, 1, function () {
                                               waitFor(function () { return tv.screenOffCalls === 1 && netflixEntry().isActive === false; }, function () {
-                                                // Hold action:screenOff on Red (398): triggers screenOff(), sets lastPress, and reapplies mapping_info
+                                                // Hold action:screenOff on Red (398): triggers screenOff(), starts a re-blank check, and reapplies mapping_info
                                                 rk.setRemoteKey('red', 'open', 'action:screenOff', function (rRed) {
                                                   assert.strictEqual(rRed.ok, true);
                                                   tv.powerState = 'Active';
@@ -341,13 +379,13 @@ function afterEnsure(ok) {
                                                   };
                                                   sendEv(398, 0, function () {
                                                     waitFor(function () { return tv.screenOffCalls === 2 && netflixEntry().isActive === false; }, function () {
-                                                      // Follow-up press updates lastPress[red], cancelling screenOff()'s 500 ms re-blank check.
+                                                      // Follow-up press changes the press sequence, cancelling screenOff()'s 500 ms re-blank check.
                                                       sendEv(398, 1, function () {
                                                         sendEv(398, 0, function () {
                                                           sendEv(398, 1, function () {
                                                             setTimeout(function () {
                                                               assert.strictEqual(tv.screenOffCalls, 2, 'follow-up press cancels screenOff re-blank check');
-                                                              console.log('  ✓ action:screenOff reapplies mapping_info and updates lastPress on follow-up press');
+                                                              console.log('  ✓ action:screenOff reapplies mapping_info and cancels re-blank on follow-up press');
 
                                                               // 5. applyNativeFilter propagates applyFilterTable failure
                                                               tv.failSetMapping = true;

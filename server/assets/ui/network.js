@@ -45,8 +45,9 @@ function dnsSetResult(text, tone, dismissible) {
   const el = q('tv-dns-result');
   const wrap = q('tv-dns-dismiss-wrap');
   if (!el) return;
-  el.textContent = text || '';
-  el.style.color = tone === 'ok' ? 'var(--green)' : (tone === 'err' ? 'var(--cand)' : '');
+  if (tone === 'err') noteError(el, text);
+  else el.textContent = text || '';
+  el.style.color = tone === 'ok' ? 'var(--green)' : '';
   el.hidden = !text;
   if (wrap) wrap.hidden = !(text && dismissible);
 }

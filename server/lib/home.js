@@ -219,7 +219,7 @@ var WAKE_FOCUS_MS = 250;
 // Loaded, its window showed 46 to 115 ms after the launch.
 var WAKE_FOCUS_HOLD_MS = 250;
 var WAKE_FOCUS_RELAUNCH_MS = 1000;
-// After the compositor restarted (lib/guidepatch), how long before the view is closed and opened again: the compositor is up by then.
+// After the compositor restarted (legacy key handler cleanup), how long before the view is closed and opened again: the compositor is up by then.
 var COMPOSITOR_UP_MS = 8000;
 var compositorUpMs = COMPOSITOR_UP_MS;
 var compositorTimer = null;
@@ -1582,7 +1582,7 @@ function setLayout(body, cb) {
   if (!config.inputBarPrevious) previousCard = '';
   if (c.picture !== config.picture) pictureDetailsFn(config.picture);
   if (JSON.stringify(c.deviceNames) !== JSON.stringify(config.deviceNames)) onDeviceNamesFn();
-  if (c.surfaceTone !== config.surfaceTone) onSurfaceToneFn();
+  if (c.surfaceTone !== config.surfaceTone || (config.styleNotices && c.inputBarTransparent !== config.inputBarTransparent)) onSurfaceToneFn();
   if (c.styleNotices !== config.styleNotices) onNoticesFn();
   if (c.inputBarPressCloses !== config.inputBarPressCloses) onInputBarPressFn();
   if (c.enabled && c.homeOpensBar !== config.homeOpensBar) onHomeOpensBarFn();
@@ -3975,14 +3975,26 @@ function fromList(read, find, cb) {
   }, true);
 }
 
+// A USB drive's id for the dashboard: LG's own can hold the drive's serial number.
+function driveKey(d) { return crypto.createHash('sha1').update(String(d.deviceId)).digest('hex').slice(0, 12); }
+
+// The USB drives the TV can eject, for Inputs > Connections: cb([{ id, name }]).
+function usbDrives(cb) {
+  devices(function (devs) {
+    cb((devs || []).filter(function (d) { return d && d.kind === 'usb' && d.deviceId; })
+      .map(function (d) { return { id: driveKey(d), name: d.name }; }));
+  });
+}
+
 /*
  * Ejects a USB drive in the device list, as LG's Home Hub does
  * (attachedstoragemanager/ejectDevice, read in its script on a C2, webOS
- * 9.2.2). Asked by the Input bar, whose page may not call that service.
+ * 9.2.2). Asked by the Input bar, whose page may not call that service, with
+ * the list's id, and by the dashboard with usbDrives's.
  */
 function ejectDrive(id, cb) {
   fromList(devices, function (devs) {
-    return (devs || []).filter(function (d) { return d && d.kind === 'usb' && d.id === id && d.deviceId; })[0] || null;
+    return (devs || []).filter(function (d) { return d && d.kind === 'usb' && d.deviceId && (d.id === id || driveKey(d) === id); })[0] || null;
   }, function (drive) {
     if (!drive) return cb({ ok: false, error: 'no such drive' });
     luna('com.webos.service.attachedstoragemanager/ejectDevice', { deviceId: drive.deviceId }, function (r) {
@@ -3990,7 +4002,7 @@ function ejectDrive(id, cb) {
       if (!ok) console.error('home: could not eject a drive: ' + (r && r.errorText || 'no answer'));
       // Off the kept list at once, so the next opening does not offer it again.
       else if (listCache.dev && isArray(listCache.dev.value)) {
-        listCache.dev.value = listCache.dev.value.filter(function (d) { return d.id !== id; });
+        listCache.dev.value = listCache.dev.value.filter(function (d) { return d.id !== drive.id; });
         saveList('dev', listCache.dev.value);
       }
       cb({ ok: ok });
@@ -6407,8 +6419,7 @@ function remoteWakeFixNow(fix) {
 }
 
 /*
- * The compositor was restarted under the open view (lib/guidepatch changing
- * LG's key handler): the view's window went with it, sam still counts it as
+ * The compositor was restarted under the open view (legacy key handler cleanup): the view's window went with it, sam still counts it as
  * running, and a launch only brings it to the front, so the view never
  * answers and LG's Home is given the place. Wait for the compositor to settle,
  * and reopen Home only if Home is still in front or no app/input is; leave an
@@ -6491,7 +6502,7 @@ function watchNothingInFront() {
   }, nothingFrontMs);
 }
 
-// Just before lib/guidepatch restarts the compositor: the input in front, to go back to.
+// Just before legacy key handler cleanup restarts the compositor: the input in front, to go back to.
 function compositorRestarting() {
   cancelPreloadRetry();
   inputBeforeRestart = isInputApp(foreground) && foreground !== LIVE_TV ? foreground : '';
@@ -7421,6 +7432,7 @@ module.exports = {
   weather: weather,
   open: open,
   ejectDrive: ejectDrive,
+  usbDrives: usbDrives,
   setLayout: function (body, cb) { change(function (done) { setLayout(body, done); }, cb); },
   // Kept while Glasshouse Bar is the launcher, though it does nothing then.
   opensBarFirst: function () { return readConfig().homeOpensBar === true; },

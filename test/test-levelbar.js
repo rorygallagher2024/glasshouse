@@ -579,7 +579,10 @@ step('LG\'s notices take the bars\' look, and get LG\'s own values back, even fr
       textColor: '#ffffff', backgroundRadius: 24, lightIconSize: 72, lightIconLeftMargins: 36 };
   }
   var toast = lgLook(), kept = [], searched = 0;
-  var view = { objectName: 'toastView', width: 3840, style: { toast: toast } };
+  var items = [], model = { count: 0, get: function (i) { return items[i]; }, setProperty: function (i, n, value) { items[i][n] = value; } };
+  var view = { objectName: 'toastView', width: 3840, style: { toast: toast, image: {
+    lightToastShadowLeft: 'left.png', lightToastShadowMiddle: 'middle.png', lightToastShadowRight: 'right.png', other: 'other.png'
+  } }, model: model };
   var top = { get children() { searched++; return [{ children: [view] }, host]; } };
   var host = { children: [], parent: top };
   function filter() {
@@ -589,8 +592,9 @@ step('LG\'s notices take the bars\' look, and get LG\'s own values back, even fr
       Qt: { createQmlObject: function (qml, parent, name) {
         assert.strictEqual(name, 'glasshouseNotices', 'nothing else is made for them');
         assert.ok(qml.indexOf('import QtQuick 2.0; Item {') === 0);
-        var item = { objectName: name, lg: '', retries: 0, retry: function () { this.retries++; },
+        var item = { objectName: name, lg: '', originalOpacity: '', retries: 0, retry: function () { this.retries++; },
           again: { connect: function (f) { item.run = f; } },
+          adjust: { connect: function (f) { item.inserted = f; } },
           destroy: function () { host.children.splice(host.children.indexOf(item), 1); } };
         kept.push(item);
         host.children.push(item);
@@ -606,19 +610,42 @@ step('LG\'s notices take the bars\' look, and get LG\'s own values back, even fr
   cfg({});
   assert.ok(!searched && !kept.length, 'switched off, nothing is looked for or made');
   cfg({ notices: true });
-  assert.strictEqual(toast.lightBackgroundColor, '#F0222224', 'graphite');
+  assert.strictEqual(toast.lightBackgroundColor, '#222224', 'solid graphite');
   assert.strictEqual(toast.lightOpacity, 1);
   assert.strictEqual(toast.backgroundRadius, 52, 'sized for the screen');
-  cfg({ notices: true, black: true });
-  assert.strictEqual(toast.backgroundColor, '#000000', 'the colour chosen on the Appearance tab');
+  assert.strictEqual(view.style.image.lightToastShadowLeft, '', 'LG\'s fixed-shape shadow is hidden');
+  assert.strictEqual(view.style.image.other, 'other.png', 'other images remain');
+  items.push({ message: 'Dolby Vision', sourceId: 'audio', opacity: 0.7 }); model.count = 1;
+  kept[kept.length - 1].inserted();
+  assert.strictEqual(items[0].opacity, 1, 'per-notice opacity cannot make black transparent');
+  cfg({ notices: true, noticesTransparent: true });
+  assert.strictEqual(toast.backgroundColor, '#B8222224', 'transparent graphite');
+  cfg({ notices: true, black: true, noticesTransparent: true });
+  assert.strictEqual(toast.backgroundColor, '#000000', 'black stays solid even with transparency requested');
   // configd hands the compositor a new copy of the filter.
   cfg = filter();
   cfg({ notices: true, blueGrey: true });
-  assert.strictEqual(toast.lightBackgroundColor, '#F01B242E');
+  assert.strictEqual(toast.lightBackgroundColor, '#1B242E', 'solid blue-grey');
+  cfg({ notices: true, blueGrey: true, noticesTransparent: true });
+  assert.strictEqual(toast.lightBackgroundColor, '#B81B242E', 'transparent blue-grey');
   assert.strictEqual(host.children.length, 1, 'one item holds LG\'s values');
   cfg = filter();
   cfg({});
+  assert.strictEqual(items[0].opacity, 0.7, 'the notice gets its original opacity back');
   assert.deepEqual(toast, lgLook(), 'LG\'s own values are back');
+  assert.strictEqual(view.style.image.lightToastShadowLeft, 'left.png', 'LG\'s shadow is restored');
+  assert.strictEqual(view.style.image.lightToastShadowMiddle, 'middle.png');
+  assert.strictEqual(view.style.image.lightToastShadowRight, 'right.png');
+  assert.strictEqual(host.children.length, 0, 'the observer is removed when the look is off');
+  items[0] = { message: 'HDR', sourceId: 'picture', opacity: 0.4 };
+  cfg({ black: true, noticesTransparent: true });
+  assert.strictEqual(items[0].opacity, 0.4, 'later notices keep their own opacity while off');
+  assert.deepEqual(toast, lgLook(), 'appearance choices do not affect LG\'s look while off');
+  toast.backgroundRadius = 18;
+  cfg({ notices: true });
+  cfg({});
+  assert.strictEqual(toast.backgroundRadius, 18, 'each activation saves LG\'s current values');
+  toast.backgroundRadius = 24;
   // The TV starting: LG's view comes after the filter.
   host.children = [];
   view.objectName = '';
@@ -628,7 +655,7 @@ step('LG\'s notices take the bars\' look, and get LG\'s own values back, even fr
   assert.deepEqual(toast, lgLook());
   view.objectName = 'toastView';
   kept[kept.length - 1].run();
-  assert.strictEqual(toast.lightBackgroundColor, '#F0222224', 'and found then');
+  assert.strictEqual(toast.lightBackgroundColor, '#222224', 'and found then');
   done();
 });
 

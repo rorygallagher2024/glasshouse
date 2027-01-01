@@ -46,7 +46,7 @@ To change a slider, press **OK**, use **Left** and **Right**, then press **OK** 
 
     | webOS | What is switched on |
     | :-- | :-- |
-    | **4 to 10** | Glasshouse Bar, the input bar, Glasshouse Settings, the Clock screen saver, and LG's tracking and ads off |
+    | **4 to 11** | Glasshouse Bar, the input bar, Glasshouse Settings, the Clock screen saver, and LG's tracking and ads off |
     | **Others** | The Clock screen saver, and LG's tracking and ads off |
 
     [Stay connected when off](../dashboard/advanced.md#staying-connected-while-the-tv-is-off) is included on TVs that have it. The same choice is on the web dashboard after a new install.

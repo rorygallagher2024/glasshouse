@@ -715,6 +715,48 @@ lgs.reapply(function () {
   console.log('  ✓ AV sync bypass reads on/off, writes to sound, and is omitted when absent');
 })();
 
+// webOS 4 and 5 report the colour temperature slider and list both as visible in
+// every mode; LG's menu has one or the other by picture mode (#3133).
+(function () {
+  var shown = { visible: true, active: true };
+  var listDesc = { values: { arrayExt: ['cool', 'medium', 'warm1', 'warm2', 'warm3'].map(function (v) { return { value: v }; }) }, ui: shown };
+  function temperature(webos, mode, without) {
+    delete require.cache[require.resolve('../server/lib/lgsettings')];
+    var fresh = require('../server/lib/lgsettings');
+    var stored = { pictureMode: mode, colorTemperature: 0, whiteBalanceColorTemperature: 'warm2' };
+    var described = { colorTemperature: { values: { range: { min: -50, max: 50 } }, ui: shown }, whiteBalanceColorTemperature: listDesc };
+    if (without === 'hidden') described.whiteBalanceColorTemperature = { values: listDesc.values, ui: { visible: false } };
+    else if (without) { delete stored[without]; delete described[without]; }
+    var answer = function (uri, payload, cb) {
+      if (/getForegroundAppInfo$/.test(uri)) return cb({ appId: 'com.webos.app.hdmi1' });
+      if (/Desc$/.test(uri)) return cb({ returnValue: true, results: payload.keys.filter(function (k) { return described[k]; })
+        .map(function (k) { return { key: k, values: described[k].values, ui: described[k].ui }; }) });
+      cb({ returnValue: true, settings: payload.category === 'picture' && !payload.app_id ? stored : {}, dimension: { pictureMode: mode } });
+    };
+    fresh.init({ luna: answer, lunaCached: function (uri, payload, ttl, cb) { answer(uri, payload, cb); }, clearLunaCache: function () {}, webosVersion: webos });
+    var ids = [undefined, ['colorTemperature', 'whiteBalanceColorTemperature']].map(function (only) {
+      var got;
+      fresh.collect('picture', function (r) { got = r.rows; }, undefined, undefined, only);
+      return got.map(function (x) { return x.id; }).filter(function (id) { return /olorTemperature$/.test(id); }).join();
+    });
+    assert.strictEqual(ids[0], ids[1], 'the settings panel, which asks for these two alone, has the same one');
+    return ids[0];
+  }
+  var LIST = 'whiteBalanceColorTemperature', SLIDER = 'colorTemperature';
+  [['4.4.3', 'expert2', LIST], ['4.4.3', 'cinema', LIST], ['4.4.3', 'hdrCinema', LIST], ['4.9.7', 'dolbyHdrCinema', LIST],
+    ['4.4.3', 'game', SLIDER], ['4.4.3', 'normal', SLIDER], ['4.4.3', 'vivid', SLIDER],
+    ['5.6.2', 'game', LIST], ['5.6.2', 'hdrGame', LIST], ['5.6.2', 'expert1', LIST], ['5.6.2', 'normal', SLIDER], ['5.6.2', 'filmMaker', SLIDER],
+    ['3.9.2', 'expert2', SLIDER], ['6.5.3', 'expert2', SLIDER], ['9.2.2', 'expert2', SLIDER], ['9.2.2', 'game', SLIDER], ['10.3.1', 'cinema', SLIDER], ['11.2.0', 'cinema', SLIDER],
+    [null, 'expert2', SLIDER]].forEach(function (c) {
+    assert.strictEqual(temperature(c[0], c[1]), c[2], 'webOS ' + c[0] + ' in ' + c[1]);
+  });
+  assert.strictEqual(temperature('4.4.3', 'expert2', 'hidden'), SLIDER, 'a list the TV hides does not take the slider away');
+  assert.strictEqual(temperature('4.4.3', 'expert2', LIST), SLIDER, 'a TV without the list keeps the slider');
+  assert.strictEqual(temperature('4.4.3', 'normal', SLIDER), LIST, 'a TV without the slider has the list in every mode');
+  delete require.cache[require.resolve('../server/lib/lgsettings')];
+  console.log('  \u2713 colour temperature is the list or the slider LG\u2019s menu shows');
+})();
+
 // Additional B8/C2 sound controls narrow ranges and choices, suppress soundOptimizer via unless, and hide invisible keys.
 (function () {
   delete require.cache[require.resolve('../server/lib/lgsettings')];

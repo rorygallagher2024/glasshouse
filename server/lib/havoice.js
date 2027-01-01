@@ -591,13 +591,13 @@ function micKey(down) {
 }
 
 /*
- * webOS 11: whether the Remote tab has the AI button opening something. That
- * press is answered from the log (lib/remotekeys), so voice leaves it alone
- * rather than both happening. Set to nothing, LG's assistant is off and voice
- * still listens.
+ * webOS 11: whether the Remote tab has the microphone (AI) button opening
+ * something. That press is handled by the native key filter (lib/remotekeys),
+ * so voice leaves it alone rather than both happening. Set to nothing, LG's
+ * assistant is off and voice still listens. Checks legacy 'ai' as fallback.
  */
 function micElsewhere() {
-  return !!(nativeFn() && keys && keys.keyAction && keys.keyAction('ai'));
+  return !!(nativeFn() && keys && keys.keyAction && (keys.keyAction('voice') || keys.keyAction('ai')));
 }
 
 // webOS 11: whether the switch has the microphone button listening, which keeps LG's voice input running.

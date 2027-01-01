@@ -91,10 +91,10 @@ async function loadCommunity(kind, refresh) {
     if (!r.ok || !d || !d.ok) throw new Error((d && d.error) || t('community.loadFailed', 'Could not load the community catalog.'));
     st.loaded = true;
     st.data = d;
-    if (note) note.textContent = sentence(d.error);
+    if (d.error) noteError(note, d.error); else if (note) note.textContent = '';
     renderCommunity(kind);
   } catch (e) {
-    if (note) note.textContent = e.message;
+    noteError(note, e.message);
   }
 }
 
@@ -208,9 +208,15 @@ function renderCommunity(kind) {
         <div class="comm-meta">${esc(meta.join(' · '))}${meta.length && srcLink ? ' · ' : ''}${srcLink}</div>
         ${kind === 'addon' ? addonPermissionsLine(item.permissions) : ''}
         <div class="comm-actions">${actions.join('')}</div>
+        ${st.failed && st.failed[item.id] || ''}
       </div>
     </div>`;
   }).join('');
+}
+
+// Shown on the item's own card, where the button was pressed, until it is tried again.
+function communityFailed(st, id, title, reason) {
+  (st.failed = st.failed || {})[id] = errorBox(reason, t('apps.install.notInstalled', '{name} was not installed.', { name: title || id }));
 }
 
 // What an add-on's permissions let it do, in the owner's words.
@@ -280,13 +286,15 @@ async function communityUpdateAll(kind) {
           ? t('community.updating', 'Updating…')
           : t('community.updatingProgress', 'Updating {done} of {total}…', { done: i + 1, total: updatable.length });
       }
+      if (st.failed) delete st.failed[item.id];
       try {
         await communityPostInstall(kind, item.id, item.title);
       } catch (e) {
         errors.push((item.title || item.id) + ': ' + e.message);
+        communityFailed(st, item.id, item.title, e.message);
       }
     }
-    if (note) note.textContent = errors.join(' · ');
+    if (note) note.textContent = '';
     if (errors.length && typeof showErr === 'function') showErr(errors.join(' · '));
     await communityRefreshTab(kind);
     await loadCommunity(kind, false);
@@ -308,15 +316,17 @@ async function communityInstall(kind, id, fromPicker) {
     renderHome();
   }
   if (note) note.textContent = t('community.installing', 'Installing…');
+  if (st.failed) delete st.failed[id];
   renderCommunity(kind);
+  const item = (st.data && Array.isArray(st.data.items) ? st.data.items : []).find(x => x.id === id);
   try {
-    const item = (st.data && Array.isArray(st.data.items) ? st.data.items : []).find(x => x.id === id);
     await communityPostInstall(kind, id, item && item.title);
     if (note) note.textContent = '';
     await communityRefreshTab(kind);
     await loadCommunity(kind, false);
   } catch (e) {
-    if (note) note.textContent = e.message;
+    if (note) note.textContent = '';
+    communityFailed(st, id, item && item.title, e.message);
     if (fromPicker) showErr(e.message);
   } finally {
     st.busy = false;
@@ -352,7 +362,7 @@ async function communityInstallUrl(kind) {
     await communityRefreshTab(kind);
     await loadCommunity(kind, false);
   } catch (e) {
-    if (note) note.textContent = e.message;
+    noteError(note, e.message);
   } finally {
     st.busy = false;
     renderCommunity(kind);
@@ -378,7 +388,7 @@ async function communityRemove(kind, id) {
     await communityRefreshTab(kind);
     await loadCommunity(kind, false);
   } catch (e) {
-    if (note) note.textContent = e.message;
+    noteError(note, e.message);
   } finally {
     st.busy = false;
     renderCommunity(kind);

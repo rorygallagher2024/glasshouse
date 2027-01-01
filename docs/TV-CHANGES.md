@@ -62,7 +62,7 @@ Glasshouse makes these again each time the TV starts, and only for the features 
     | **Switch-off picture** | Shows Glasshouse's picture in place of LG's logo |
     | **Hidden input banner** | Stops LG's banner showing when you change input |
     | **120 frames a second** | [Experimental](120hz.md). Changes the running system's memory. |
-    | **Remote buttons on webOS 11** | When **Full remote keys (webOS 11)** is switched on, uses Glasshouse's native key filter plugin with its config and socket in `/run/tvweb/keyfilter` (otherwise, a changed copy of an LG library on a few TVs) |
+    | **Remote buttons on webOS 11** | Uses Glasshouse's native key filter plugin with its config and socket in `/run/tvweb/keyfilter` |
 
 ## Settings you change
 

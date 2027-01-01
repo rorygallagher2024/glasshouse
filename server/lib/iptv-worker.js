@@ -572,7 +572,7 @@ function radioBrowserPlaylist(src, cb) {
 }
 
 function m3uPlaylist(src, cb) {
-  readM3uFeeds([{ url: src.url }], 'm3u', cb);
+  readM3uFeeds([{ url: src.url, name: src.name || 'Channel 1' }], 'm3u', cb);
 }
 
 function hdhomerunPlaylist(src, cb) {
@@ -650,6 +650,8 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       dropped += reader.dropped || 0;
       sawHeader = sawHeader || !!reader.seenHeader;
       if (err) { try { w.close(); } catch (e) {} return cb(err); }
+      // A link to one stream: a channel of its own, named as its source is.
+      if (reader.stream && feed.name) feeds.splice(nextFeed, 0, { text: '#EXTM3U\n#EXTINF:-1,' + parse.cell(feed.name) + '\n' + feed.url + '\n' });
       // Several downloads from one host: a request at a time, a pause between.
       if (nextFeed < feeds.length) return afterGap(readFeed);
       readFeed();

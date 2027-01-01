@@ -958,7 +958,7 @@ async function ssArtBrowse() {
   box.innerHTML = `<p class="set-note" role="status">${esc(t('ss.art.looking', 'Looking for media servers on your network…'))}</p>`;
   if (ssArtState) renderSsArt(ssArtState, false);
   let r;
-  try { r = await ssArtGet('/api/art/servers'); } catch (e) { box.innerHTML = `<p class="set-note">${esc(e.message)}</p>`; return; }
+  try { r = await ssArtGet('/api/art/servers'); } catch (e) { noteError(box, e.message); return; }
   const list = r.servers || [];
   box.innerHTML = (list.length
     ? `<div class="set-crumbs">${esc(t('ss.art.servers', 'Media servers'))}</div><div class="set-list">${list.map(sv => `<button type="button" class="set-item" onclick="ssArtOpen(${esc(JSON.stringify(JSON.stringify({ udn: sv.udn, name: sv.name })))}, '0', '')"><span>${esc(sv.name)}</span><span class="set-chev" aria-hidden="true">›</span></button>`).join('')}</div>`
@@ -982,7 +982,7 @@ async function ssArtOpen(serverJson, id, title, up) {
   box.innerHTML = `<p class="set-note" role="status">${esc(t('ss.art.opening', 'Opening the folder…'))}</p>`;
   let r;
   try { r = await ssArtGet('/api/art/browse?udn=' + encodeURIComponent(sv.udn) + '&id=' + encodeURIComponent(id)); }
-  catch (e) { box.innerHTML = `<p class="set-note">${esc(e.message)}</p><div class="set-actions"><button type="button" class="pill idle" onclick="ssArtBrowse()">${esc(t('ss.art.servers', 'Media servers'))}</button></div>`; return; }
+  catch (e) { box.innerHTML = `${errorBox(e.message)}<div class="set-actions"><button type="button" class="pill idle" onclick="ssArtBrowse()">${esc(t('ss.art.servers', 'Media servers'))}</button></div>`; return; }
   const svArg = esc(JSON.stringify(serverJson));
   const crumbs = [sv.name].concat(ssArtPath.map(p => p.title)).join(' / ');
   const parent = ssArtPath.length > 1 ? ssArtPath[ssArtPath.length - 2] : null;
@@ -1085,7 +1085,7 @@ function ssImmichForm(error) {
       <div class="home-info-field"><label for="ss-im-key">${esc(t('home.jellyfinKey', 'API key'))}</label>
         <div class="home-info-input"><input type="password" id="ss-im-key" maxlength="200" autocomplete="new-password" spellcheck="false">
           <div class="home-info-hint">${esc(t('ss.art.immich.hint', 'Make one in Immich’s account settings with only these permissions: album.read, asset.read and asset.view. The TV keeps it and never shows it again.'))}</div></div></div>
-      <p class="set-note" id="ss-im-note" role="status">${esc(error || '')}</p>
+      <div class="set-note" id="ss-im-note" role="status">${error ? errorBox(error) : ''}</div>
       <div class="set-actions">
         <button type="submit" class="pill good" id="ss-im-save">${esc(t('apps.pages.save', 'Save'))}</button>
         <button type="button" class="pill idle" onclick="ssImmichClose()">${cancel}</button>
@@ -1103,7 +1103,7 @@ async function ssImmichConnect() {
     key.value = '';
     ssArtState = Object.assign({}, ssArtState, { immich: r.immich });
     ssImmichList(r.albums || []);
-  } catch (e) { note.textContent = e.message; save.disabled = false; }
+  } catch (e) { noteError(note, e.message); save.disabled = false; }
 }
 
 async function ssImmichChoose() {
@@ -1387,8 +1387,8 @@ async function ssArtUpload(files, art) {
   ssArtUploading = false;
   const parts = [t('home.wall.uploadedN', '{n} of {total} uploaded.', { n: done, total: files.length })];
   if (files.length > take.length) parts.push(t('ss.art.room', 'The picture frame holds {max} of your pictures.', { max: art.maxPictures }));
-  if (failed) parts.push(failed);
-  note.textContent = parts.join(' ');
+  if (failed) noteError(note, failed, parts.join(' '));
+  else note.textContent = parts.join(' ');
   frameChanged();
 }
 

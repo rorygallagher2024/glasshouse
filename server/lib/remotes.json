@@ -28,14 +28,11 @@
         "voice": "measured",
         "homehub": "measured",
         "multikey": "measured",
-        "screenremote": "measured",
-        "ai": "documented",
-        "multikeyhold": "measured"
+        "screenremote": "measured"
       },
       "labels": {
         "voice": "AI",
         "multikey": "♥ button",
-        "multikeyhold": "♥ button, held",
         "vkvideo": "Видео",
         "premier": "Премьеры"
       },
@@ -75,9 +72,7 @@
         "voice": "measured",
         "homehub": "measured",
         "multikey": "measured",
-        "screenremote": "measured",
-        "ai": "documented",
-        "multikeyhold": "assumed"
+        "screenremote": "measured"
       },
       "labels": {},
       "sources": [
@@ -115,14 +110,11 @@
         "voice": "measured",
         "homehub": "measured",
         "multikey": "measured",
-        "screenremote": "measured",
-        "ai": "documented",
-        "multikeyhold": "measured"
+        "screenremote": "measured"
       },
       "labels": {
         "voice": "AI",
-        "multikey": "♥ button",
-        "multikeyhold": "♥ button, held"
+        "multikey": "♥ button"
       },
       "sources": [
         "OLED65G61LW.DEUQLJP (Germany), webOS 11.2.0, firmware 43.22.38 (#3100): the TV reports the remote as LGE MR26GA, the same name as the Russian and Brazilian MR26GA remotes, so the TV's country tells them apart; pressed and read from lginput2's NL_BUTTON_CLICK lines in /var/log/messages: 123 (KEY_SCREEN_REMOTE), Guide (KEY_GUIDE), the microphone / AI key (KEY_VOICE), the house in a circle (KEY_HOMEDASHBOARD) and YouTube (KEY_YOUTUBE)",
@@ -131,8 +123,7 @@
         "On 31 December 2026 the owner pressed the buttons in turn. The TV's Magic Remote input device reported the following Linux evdev codes. Names in parentheses came from lginput2 for LGE MR26GA.",
         "Netflix 1037 (KEY_NETFLIX), Prime Video 1038 (KEY_AMAZON), Disney+ 1042 (KEY_DISNEY), Rakuten TV 1044 (KEY_RAKUTEN), LG Channels 1043 (KEY_LGCHANNELS) and YouTube 1137 (KEY_YOUTUBE).",
         "Heart 1124 (KEY_MULTIKEY) for both a tap and a 3.98 s hold. The owner saw the heart setup menu. Guide 362 (KEY_GUIDE) for a tap and a 2.05 s hold. No separate List code appeared.",
-        "Home Hub 1023 (KEY_HOMEDASHBOARD), 123 994 (KEY_SCREEN_REMOTE), channel up 402 and down 403. AI sent 428 (KEY_VOICE).",
-        "As for the MR25GA: the AI key arrives as the AI key (ai) on webOS 11's native mapping, which does not depend on the remote's model, rather than the microphone key (voice) that lginput2 logs"
+        "Home Hub 1023 (KEY_HOMEDASHBOARD), 123 994 (KEY_SCREEN_REMOTE), channel up 402 and down 403. AI sent 428 (KEY_VOICE)."
       ],
       "notes": "The Czech photo shows Disney+ and Rakuten TV above LG Channels and YouTube. Both a tap and a hold of the heart opened LG's setup prompt on the Czech TV."
     },
@@ -159,9 +150,7 @@
         "voice": "measured",
         "homehub": "measured",
         "multikey": "measured",
-        "screenremote": "measured",
-        "ai": "documented",
-        "multikeyhold": "assumed"
+        "screenremote": "measured"
       },
       "labels": {},
       "sources": [
@@ -195,10 +184,8 @@
         "channeldown": "measured",
         "guide": "measured",
         "voice": "measured",
-        "ai": "documented",
         "homehub": "measured",
         "multikey": "measured",
-        "multikeyhold": "measured",
         "screenremote": "measured"
       },
       "labels": {
@@ -236,7 +223,6 @@
         "channeldown": "measured",
         "guide": "measured",
         "voice": "measured",
-        "ai": "documented",
         "input": "measured",
         "screenremote": "measured",
         "red": "measured",
@@ -276,7 +262,6 @@
         "channeldown": "measured",
         "guide": "measured",
         "voice": "measured",
-        "ai": "documented",
         "input": "measured",
         "screenremote": "measured",
         "red": "measured",

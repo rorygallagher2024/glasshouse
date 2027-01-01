@@ -6,6 +6,7 @@
  * its own output, so the reply plays over whatever is showing, and LG lowers
  * the programme's sound under it a little (a QNED85, webOS 11.2, sound out
  * over HDMI ARC). It follows the TV's volume.
+ * lib/chime plays its sounds here too.
  * Strict ES5 for Node 0.12.2 on webOS 4.
  */
 var fs = require('fs');
@@ -61,28 +62,36 @@ function available(cb) {
   });
 }
 
-/*
- * Plays an MP3 (a Buffer), stopping one already playing. cb(error) once it
- * has ended, with '' when it played to the end or was stopped.
- */
+// Plays an MP3 file, stopping one already playing. cb(error) once it has
+// ended, with '' when it played to the end or was stopped.
+function playFile(file, cb) {
+  cb = cb || function () {};
+  stop();
+  var me = {};
+  playing = me;
+  me.child = execFileFn(mpg123Bin, ['-q', '-o', 'pulse', '-a', SINK, file], { timeout: MAX_PLAY_MS }, function (err, stdout, stderr) {
+    var stopped = me.stopped, last = playing === me;
+    if (last) playing = null;
+    if (err && !stopped) return cb(String(stderr || err.message || err).split('\n')[0], last);
+    cb('', last);
+  });
+}
+
+// Plays an MP3 (a Buffer) as playFile does, from a file removed once it has ended.
 function play(mp3, cb) {
   cb = cb || function () {};
   stop();
   try { fs.writeFileSync(clipFile, mp3); } catch (e) { return cb(e.message); }
-  var me = {};
-  playing = me;
-  me.child = execFileFn(mpg123Bin, ['-q', '-o', 'pulse', '-a', SINK, clipFile], { timeout: MAX_PLAY_MS }, function (err, stdout, stderr) {
-    var stopped = me.stopped;
-    if (playing === me) {
-      playing = null;
+  playFile(clipFile, function (err, last) {
+    // A newer reply has written its own over it.
+    if (last) {
       try { fs.unlinkSync(clipFile); } catch (e) { /* gone already */ }
     }
-    if (err && !stopped) return cb(String(stderr || err.message || err).split('\n')[0]);
-    cb('');
+    cb(err);
   });
 }
 
-// Stops a reply that is playing; nothing otherwise.
+// Stops what is playing; nothing otherwise.
 function stop() {
   if (!playing) return;
   var p = playing;
@@ -97,6 +106,7 @@ module.exports = {
   init: init,
   available: available,
   play: play,
+  playFile: playFile,
   stop: stop,
   isPlaying: isPlaying,
   SINK: SINK

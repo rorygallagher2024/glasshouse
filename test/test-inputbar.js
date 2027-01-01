@@ -1,7 +1,7 @@
 /**
- * test/test-inputbar.js - The input bar is offered on webOS 4 to 10, as
+ * test/test-inputbar.js - The input bar is offered on webOS 4 to 11, as
  * tried where it has been and with the links to report how it went
- * elsewhere, and never before webOS 4 or on webOS 11 and later (lib/compat);
+ * elsewhere, and never before webOS 4 (lib/compat);
  * and its app is preloaded, hidden, while a key opens it and the TV is on,
  * again after each close.
  *
@@ -39,13 +39,13 @@ function run(i) {
 }
 
 step(function (next) {
-  ['4.4.3', '5.6.2', '6.5.3', '7.6.0', '9.2.2', '10.3.2'].forEach(function (v) {
+  ['4.4.3', '5.6.2', '6.5.3', '7.6.0', '9.2.2', '10.3.2', '11.1.0'].forEach(function (v) {
     setUp(v);
     assert.strictEqual(bar.standing(), 'tried', 'webOS ' + v);
     assert.strictEqual(bar.allowed(), true);
     assert.strictEqual(bar.summary().report, undefined, 'no report links where it has been tried');
   });
-  ['8.3.0', null].forEach(function (v) {
+  ['8.3.0', '12.0.1', null].forEach(function (v) {
     setUp(v);
     assert.strictEqual(bar.standing(), 'untried', 'webOS ' + v);
     assert.strictEqual(bar.allowed(), true, 'offered on webOS ' + v + ', untried');
@@ -55,13 +55,16 @@ step(function (next) {
   assert.ok(decodeURIComponent(bar.summary().report.works).indexOf('webOS ?') !== -1, 'a version not read is reported as unknown');
   setUp('8.3.0');
   assert.ok(decodeURIComponent(bar.summary().report.problem).indexOf('The input bar does not work on webOS 8.3.0 (OLED55C34LA)') !== -1, 'the report names the input bar, the webOS and model');
-  ['11.1.0', '3.9.3'].forEach(function (v) {
+  ['3.9.3'].forEach(function (v) {
     setUp(v);
     assert.strictEqual(bar.standing(), 'unsupported', 'webOS ' + v);
     assert.strictEqual(bar.allowed(), false);
     assert.ok(bar.summary().reason, 'with the reason');
   });
-  console.log('  ✓ offered on webOS 4 to 10, untried where no report says it works, never on webOS 11 or before 4');
+  bar.init({ luna: luna, webosVersion: '11.2.0', keysAllowed: function () { return false; } });
+  assert.strictEqual(bar.allowed(), false, 'not allowed on webOS 11 when Full remote keys is off');
+  assert.strictEqual(bar.summary().allowed, false);
+  console.log('  ✓ offered on webOS 4 to 11, untried where no report says it works, never before webOS 4');
   next();
 });
 
@@ -89,7 +92,7 @@ step(function (next) {
   wanted = true;
   on = false;
   bar.poke();
-  setUp('11.1.0');
+  setUp('3.9.3');
   on = true;
   bar.poke();
   realSetTimeout(function () {
@@ -132,7 +135,7 @@ step(function (next) {
   }, 20);
 });
 
-// webOS 11 has no input bar, but its app draws Home Assistant voice's card there.
+// webOS 11 also keeps the app loaded when Home Assistant voice's card needs it.
 step(function (next) {
   var voice = false;
   wanted = false; on = true; refuse = false;
@@ -142,7 +145,7 @@ step(function (next) {
   launches = [];
   bar.runningChanged({ running: [] });
   realSetTimeout(function () {
-    assert.strictEqual(launches.length, 0, 'not loaded on webOS 11 with voice off');
+    assert.strictEqual(launches.length, 0, 'not loaded on webOS 11 with wanted and voice off');
     voice = true;
     // Refused five times above, while it was missing: tried afresh once it is there.
     bar.appInstalled();

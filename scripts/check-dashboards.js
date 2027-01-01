@@ -459,6 +459,67 @@ async function visitSettingsBarBluetooth(browser, base, problems) {
   } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
 }
 
+// Bluetooth chosen as the sound output with no device connected: the server leaves the TV as it is, and the panel
+// keeps the choice, with the page to add one under it. A step on, or Back from the page, is as the TV has it.
+async function visitSettingsBarBluetoothNone(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const fail = m => problems.push('Glasshouse Settings, no Bluetooth device: ' + m);
+  page.on('pageerror', e => fail(e.message));
+  let output = 'tv_speaker', connected = false;
+  const choices = [['tv_speaker', 'TV Speaker'], ['bt_soundbar', 'Bluetooth'], ['headphone', 'Headphone / AUX']].map(c => ({ value: c[0], label: c[1] }));
+  await page.route('**/api/settingsbar/state**', route => {
+    const main = !/view=bluetooth/.test(route.request().url());
+    const rows = main ? [{ id: 'soundOutput', section: 'sound', title: 'Sound output', type: 'choice', value: output, choices }]
+      .concat(output === 'bt_soundbar' ? { id: 'bluetooth', section: 'sound', type: 'page', view: 'bluetooth', title: 'Bluetooth audio' } : [])
+      : [{ id: 'btScan', section: 'sound', type: 'scan', title: 'Find devices', running: false }];
+    return route.fulfill({ json: { ok: true, view: main ? 'main' : 'bluetooth', context: '', rows } });
+  });
+  await page.route('**/api/settingsbar/act**', route => {
+    const w = route.request().postDataJSON();
+    const noDevice = w.value === 'bt_soundbar' && !connected;
+    if (w.id === 'soundOutput' && !noDevice) output = w.value;
+    return route.fulfill({ json: noDevice ? { ok: true, noDevice } : { ok: true } });
+  });
+  const shows = async (what, output, row) => {
+    try {
+      await page.waitForFunction(([o, r]) => {
+        const rows = [...document.querySelectorAll('.row')], bt = rows.filter(e => /Bluetooth audio/.test(e.textContent));
+        return rows[0].querySelector('.val').textContent === o && bt.length === (r === null ? 0 : 1) && (r === null || (bt[0].querySelector('.val') || {}).textContent === r);
+      }, [output, row], { timeout: 4000 });
+    } catch (e) { fail(what + ': ' + JSON.stringify(await page.locator('.row').allTextContents())); }
+  };
+  const step = async key => {
+    const read = page.waitForResponse(r => r.url().includes('/settingsbar/state'));
+    await page.keyboard.press(key);
+    await read;
+  };
+  try {
+    await page.goto(base + '/assets/settingsbar.html');
+    await shows('at first', 'TV Speaker', null);
+    await step('ArrowRight');
+    await shows('Bluetooth chosen', 'Bluetooth', 'Not connected');
+    if (process.env.SHOTDIR) {
+      await page.addStyleTag({ content: 'html{background:linear-gradient(120deg,#89b4d8,#e8d9b0 45%,#7a9a5b 60%,#3e5b2f)!important}' });
+      await page.screenshot({ path: process.env.SHOTDIR + '/settings-bt-none.png' });
+    }
+    await step('ArrowRight');
+    await shows('the next output', 'Headphone / AUX', null);
+    await step('ArrowLeft');
+    await shows('Bluetooth again', 'Bluetooth', 'Not connected');
+    await page.keyboard.press('ArrowDown');
+    await step('Enter');
+    await page.waitForFunction(() => /put them in pairing mode, then press Find devices/.test(document.getElementById('status').textContent));
+    if (process.env.SHOTDIR) await page.screenshot({ path: process.env.SHOTDIR + '/settings-bt-add.png' });
+    await step('Escape');
+    await shows('Back with none added', 'Headphone / AUX', null);
+    connected = true;
+    await page.keyboard.press('ArrowUp');
+    await step('ArrowLeft');
+    await page.waitForFunction(() => { const r = [...document.querySelectorAll('.row')]; return /Bluetooth audio/.test(r[1].textContent) && !/Not connected/.test(r[1].textContent); }, null, { timeout: 4000 })
+      .catch(() => fail('one connected still reads Not connected'));
+  } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
+}
+
 // The drawer is as tall as its controls, with nothing to scroll, up to the height of the screen less its margins.
 async function visitSettingsBarHeight(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
@@ -929,8 +990,9 @@ async function visitServerTab(browser, base, problems) {
         /Private/.test(report.preview + report.copy) || ['model', 'webos', 'firmware', 'glasshouse'].some(k =>
           !report.preview.includes(expected[k]) || !report.copy.includes(expected[k]))) fail('TV compatibility report');
     for (const daily of [true, false]) {
-      await page.evaluate(d => renderUpdate({ ok: true, version: '1.0.0', state: 'current', writable: true, autoCheck: d, askOnTv: true }), daily);
+      await page.evaluate(d => renderUpdate({ ok: true, version: '1.0.0', state: 'current', writable: true, autoCheck: d, askOnTv: true, autoInstall: false }), daily);
       if (await page.locator('#upd-asktv').isVisible() !== daily) fail('Ask on the TV does not follow the daily check (' + daily + ')');
+      if (await page.locator('#upd-autoinst').isVisible() !== daily) fail('Install updates automatically does not follow the daily check (' + daily + ')');
     }
     await page.evaluate(() => { setServerSubView('advanced', false); q('srv-touchpad').hidden = false; });
     await page.locator('#ssh-keys .ssh-key').nth(1).waitFor();
@@ -998,6 +1060,22 @@ async function visitServerTab(browser, base, problems) {
       await page.waitForFunction(v => !!document.getElementById('exp-fullscreen').dataset.on === v, on);
     }
     await page.unroute('**/api/control', respondFullscreen);
+    // The webOS 11 remote's switch: only where the TV has the filter, and off and on again without a question.
+    const keysRow = page.locator('#exp-nativekeyfilter-row'), keysBtn = page.locator('#exp-nativekeyfilter');
+    if (!await keysRow.isHidden()) fail('full remote keys offered without the native key filter');
+    const respondKeys = route => {
+      const req = route.request().postDataJSON();
+      if (req.action !== 'setNativeKeyFilterAllowed') return route.fallback();
+      return route.fulfill({ json: { ...summary, allowNativeKeyFilter: req.value } });
+    };
+    await page.route('**/api/control', respondKeys);
+    await page.evaluate(d => renderUpdate(d), { ...summary, allowNativeKeyFilter: true });
+    for (const on of [false, true]) {
+      if (await keysRow.isHidden() || !!(await keysBtn.getAttribute('data-on')) === on) fail('incorrect full remote keys state before press');
+      await keysBtn.click();
+      await page.waitForFunction(v => !!document.getElementById('exp-nativekeyfilter').dataset.on === v, on);
+    }
+    await page.unroute('**/api/control', respondKeys);
     const tileRow = page.locator('#exp-tilehiding-row');
     const tileBtn = page.locator('#exp-tilehiding');
     await page.evaluate(d => renderUpdate(d), { ...summary, allowTileHiding: null });
@@ -1105,6 +1183,13 @@ async function visitAppearance(browser, base, problems) {
   };
   await page.route(u => u.pathname === '/api/home', answer);
   await page.route('**/api/home/layout', save);
+  const sound = { ok: true, on: false, available: false, writable: true }, sent = [];
+  await page.route('**/api/notification-sound', route => route.fulfill({ json: sound }));
+  await page.route('**/api/control', route => {
+    sent.push(route.request().postDataJSON());
+    sound.on = sent[sent.length - 1].value === 'on';
+    return route.fulfill({ json: { ok: true } });
+  });
   try {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(base + '/?tab=appearance');
@@ -1148,8 +1233,16 @@ async function visitAppearance(browser, base, problems) {
     if (await pointer.textContent() !== 'On') fail('the pointer reads ' + await pointer.textContent() + ' by default');
     await pointer.click(); await page.locator('#appearance-pointer.idle').waitFor(); await ready();
     if (JSON.stringify(saved[saved.length - 1]) !== '{"showPointer":false}') fail('pointer saved ' + JSON.stringify(saved[saved.length - 1]));
+    const chime = page.locator('#appearance-sound');
+    if (await chime.isVisible()) fail('the notification sound is offered on a TV that cannot play it');
+    sound.available = true;
+    await page.evaluate(() => loadNoticeSound());
+    if (await chime.textContent() !== 'Off') fail('the notification sound reads ' + await chime.textContent() + ' by default');
+    await chime.click(); await page.locator('#appearance-sound.good:enabled').waitFor();
+    await chime.click(); await page.locator('#appearance-sound.idle:enabled').waitFor();
+    if (JSON.stringify(sent) !== '[{"action":"notificationSound","value":"on"},{"action":"notificationSound","value":"off"}]') fail('the notification sound sent ' + JSON.stringify(sent));
     // None of them is on the tab it came from.
-    if (await page.locator('#home-surface, #home-transparent-bars, #inputs-bar-transparent, #home-show-pointer').count()) fail('a setting is offered twice');
+    if (await page.locator('#notice-sound-row, #home-surface, #home-transparent-bars, #inputs-bar-transparent, #home-show-pointer').count()) fail('a setting is offered twice');
     if (process.env.SHOT) await page.locator('#appearancepane').screenshot({ path: process.env.SHOT });
     runs = false;
     await page.goto(base + '/?tab=appearance');
@@ -1360,6 +1453,49 @@ async function visitDragOrder(browser, base, problems) {
 // on screen, so OK on it switches to it rather than closing the bar.
 // Stepping with the arrows switches a second after the last step, or, with
 // Switch only on OK, not until OK (#1532).
+// Inputs > Connections: a USB drive's Eject button, then Safe to remove until the drive is out, or that the TV refused.
+async function visitUsbEject(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
+  const fail = m => problems.push('USB eject: ' + m);
+  page.on('pageerror', e => fail(e.message));
+  let listed = true, inside = true, works = false;
+  const asked = [];
+  const stick = { name: 'Ultra Fit', kind: 'drive', mbps: 5000, milliamps: 224 };
+  await page.route('**/api/usb', route => route.fulfill({ json: { ok: true, devices: [],
+    sockets: [{ n: 1, on: true, devices: inside ? [stick] : [] }, { n: 2, on: true, devices: [{ name: 'USB Receiver', kind: 'input', mbps: 12, milliamps: 98 }] }],
+    drives: inside && listed ? [{ id: 'abc', name: 'Holiday photos' }] : [] } }));
+  await page.route('**/api/usb/eject', route => {
+    asked.push(route.request().postDataJSON());
+    if (works) listed = false;
+    return route.fulfill({ json: { ok: works } });
+  });
+  const says = (what, test) => page.waitForFunction(([w]) => document.querySelector('#usb-drives').textContent === w, [test], { timeout: 9000 })
+    .catch(async () => fail(what + ': ' + await page.locator('#usb-drives').textContent()));
+  try {
+    await page.goto(base + '/?tab=inputs');
+    await page.evaluate(() => setInputsTopView('connections'));
+    await says('a drive in', 'Holiday photosEject');
+    if (process.env.SHOTDIR) await page.locator('#usbblock').screenshot({ path: process.env.SHOTDIR + '/usb-eject.png' });
+    const button = page.locator('#usb-drives button');
+    await button.click();
+    await says('a refusal', 'Holiday photosCould not ejectEject');
+    if (!await button.evaluate(b => b === document.activeElement)) fail('the button loses the keyboard');
+    works = true;
+    await button.click();
+    await says('ejected', 'Holiday photosSafe to remove');
+    if (process.env.SHOTDIR) await page.locator('#usbblock').screenshot({ path: process.env.SHOTDIR + '/usb-ejected.png' });
+    await page.evaluate(() => loadUsb());
+    await says('off the TV\'s list, still in', 'Holiday photosSafe to remove');
+    inside = false;
+    await page.evaluate(() => loadUsb());
+    await says('unplugged', '');
+    inside = listed = true;
+    await page.evaluate(() => loadUsb());
+    await says('plugged in again', 'Holiday photosEject');
+    if (JSON.stringify(asked) !== '[{"id":"abc"},{"id":"abc"}]') fail('asked ' + JSON.stringify(asked));
+  } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
+}
+
 // A USB drive has an Eject tile beside it: stepping onto it ejects nothing, OK does, and it says how that went.
 async function visitInputBarEject(browser, base, problems) {
   for (const works of [true, false]) {
@@ -3323,12 +3459,6 @@ async function visitHomeOpensBarSetting(browser, base, problems) {
     if (JSON.stringify(saves) !== '[{"homeOpensBar":true}]') fail('saved ' + JSON.stringify(saves));
     await page.locator('#home-subnav button[data-home-view="appearance"]').click();
     if (!await page.locator('#home-bar-clock-row').isVisible()) fail('the Bar\'s own rows not shown');
-    bar.native = true;
-    await page.goto(base + '/?tab=home');
-    await page.locator('#home-subnav button[data-home-view="behavior"]').click();
-    await page.locator('#home-nav-sound-sel').waitFor();
-    if (!await pill.isVisible()) fail('not offered on webOS 11');
-    delete bar.native;
     bar.relay = 'Magic Remote only';
     await page.goto(base + '/?tab=home');
     await page.locator('#home-subnav button[data-home-view="behavior"]').click();
@@ -6254,6 +6384,71 @@ async function visitHomeAvailability(browser, base, problems) {
       }
     } finally { await page.close(); }
   }
+}
+
+// Finding, pairing and connecting a Bluetooth device on the Audio tab: what the card shows at each step.
+async function visitBluetoothPairing(browser, base, problems) {
+  const fail = m => problems.push('Bluetooth pairing: ' + m);
+  const page = await browser.newPage();
+  page.on('pageerror', e => fail(e.message));
+  const A = 'aa:bb:cc:dd:ee:01', B = 'aa:bb:cc:dd:ee:02';
+  const tv = { devices: [{ address: A, name: 'Living room speaker', state: 'disconnected' }], scan: { running: false, found: [], error: '' } };
+  const sent = [];
+  let answer = { ok: true, settled: false };
+  await page.route('**/api/audio/bluetooth', route => {
+    const state = { ok: true, available: true, writable: true, devices: tv.devices, scan: tv.scan };
+    if (route.request().method() !== 'POST') return route.fulfill({ json: state });
+    const body = route.request().postDataJSON();
+    sent.push(body.action);
+    if (body.action === 'scan') { tv.scan = { running: true, found: [], error: '' }; return route.fulfill({ json: Object.assign(state, { scan: tv.scan }) }); }
+    return route.fulfill({ json: Object.assign({ devices: tv.devices }, answer) });
+  });
+  const card = page.locator('#audio-bt-card');
+  const shows = async (state, text, what, asIs) => {
+    if (!asIs) await page.evaluate(() => loadAudioBluetooth(true));
+    await page.waitForFunction(s => q('audio-bt-card').dataset.state === s && !q('audio-bt-card').hidden, state, { timeout: 5000 })
+      .catch(async () => fail(what + ': the card shows ' + await card.getAttribute('data-state')));
+    if (!(await card.innerText()).includes(text)) fail(what + ': it reads ' + JSON.stringify(await card.innerText()));
+    if (process.env.SHOTDIR) { await page.waitForTimeout(700); await card.screenshot({ path: process.env.SHOTDIR + '/bt-' + state + '.png' }); }
+  };
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(base + '/?tab=audio');
+    await page.locator('#audio-bt-scan-btn:enabled').waitFor();
+    if (await card.isVisible()) fail('the card is open before it is asked for');
+    const head = await page.locator('#audio-bt .audio-head .pv-sub').boundingBox();
+    if (head.width < 300) fail('the introduction is squeezed to ' + Math.round(head.width) + 'px on a phone');
+    await page.locator('#audio-bt-scan-btn').click();
+    await shows('search', 'hold the Bluetooth or power button', 'searching');
+    tv.scan.found = [{ address: B, name: 'Headphones' }];
+    await shows('search', 'Headphones', 'one found');
+    tv.scan.running = false;
+    await shows('found', 'Headphones', 'search over');
+    await page.locator('#audio-bt-found [data-bt-action="pair"]').click();
+    await shows('link', 'Pairing with Headphones', 'pairing');
+    if (await page.locator('#audio-bt-found button, #audio-bt-close').filter({ visible: true }).count()) fail('there is something to press while it pairs');
+    tv.devices = tv.devices.concat({ address: B, name: 'Headphones', state: 'connected' });
+    tv.scan.found = [];
+    await shows('done', 'Headphones is connected', 'paired');
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (over > 0) fail(over + 'px too wide on a phone');
+    await page.locator('#audio-bt-close').click();
+    if (await card.isVisible()) fail('Close leaves the card open');
+    // Refused by the TV: the drawing breaks and the reason is in the error box.
+    tv.devices = tv.devices.slice(0, 1);
+    await page.evaluate(() => loadAudioBluetooth());
+    answer = { ok: false, error: 'the TV refused the request' };
+    await page.locator('#audio-bt-list [data-bt-action="connect"]').click();
+    await shows('failed', 'Not connected', 'refused', true);
+    if (!(await page.locator('#audio-bt-error').innerText()).includes('The TV refused the request')) fail('the reason is not given');
+    // A search under way as the page is opened, ending with nothing.
+    tv.scan = { running: true, found: [], error: '' };
+    await page.evaluate(() => { audioBtScanned = false; audioBtEnd = null; });
+    await shows('search', 'hold the Bluetooth', 'a search already running');
+    tv.scan.running = false;
+    await shows('none', 'then find devices again', 'nothing found');
+    if (sent.join() !== 'scan,pair,connect') fail('it sent ' + sent.join());
+  } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
 }
 
 async function visitAudioOverride(browser, base, problems) {
@@ -11767,12 +11962,12 @@ function groups(web, tv) {
     return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
   }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitUsbEject, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
-    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitInputBarEject, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeBarOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitInputBarEject, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarBluetoothNone, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeBarOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
-      visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
+      visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitBluetoothPairing, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
     { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeSquareChannels, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitRadioCountry, visitIptvAppSearch, visitIptvOpenLast, visitGuideOpeningTab, visitGuideLeft, visitTvChannels, visitHomeChannelLogos, visitChannelLogoColours, visitTvGuideTile, visitRadioScreenSetting] },
     /*

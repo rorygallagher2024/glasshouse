@@ -174,7 +174,7 @@ relayout(true);
 let pollTimer = null;
 
 function startPolling() {
-  if (pollTimer) return;
+  if (pollTimer || document.hidden) return;
   pollTimer = setInterval(tick, 2000);
 }
 
@@ -189,10 +189,16 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     stopPolling();
     stopCpuPolling();
+    if (activeTab === 'picture') picturePolling(false);
+    if (activeTab === 'audio') audioPolling(false);
+    if (activeTab === 'game') gamePolling(false);
   } else {
     tick();
     startPolling();
     if (cpuPanelOpen()) startCpuPolling();
+    if (activeTab === 'picture') loadPicture(true);
+    if (activeTab === 'audio') loadAudio(true);
+    if (activeTab === 'game') gamePolling(true);
   }
 });
 
@@ -248,9 +254,9 @@ async function applyRecommendedSetup() {
       if (typeof loadSettingsBar === 'function') loadSettingsBar();
       return;
     }
-    msgEl.textContent = sentence((r && r.error) || t('common.failed', 'That did not work.'));
+    noteError(msgEl, (r && r.error) || t('common.failed', 'That did not work.'));
   } catch (e) {
-    msgEl.textContent = e.message || t('common.failed', 'That did not work.');
+    noteError(msgEl, e.message || t('common.failed', 'That did not work.'));
   }
   applyBtn.disabled = skipBtn.disabled = false;
 }

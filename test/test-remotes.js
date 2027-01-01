@@ -94,7 +94,7 @@ assert.strictEqual(remotes.find('LGE MR25GA', 'cz').id, 'MR25GA', 'the country a
 assert.strictEqual(remotes.find('LGE MR26GC', 'cz').id, 'MR26GC');
 assert.strictEqual(remotes.find('LGE MR26GB', 'cz'), null, 'do not guess a layout for the numbered model');
 assert.deepEqual(remotes.keysOffRemotes([eu], ['netflix', 'amazon', 'disneyplus', 'rakutentv', 'lgchannels', 'youtube',
-  'multikey', 'multikeyhold', 'guide', 'screenremote', 'num1', 'slingtv', 'globoplay', 'ivi']), ['num1', 'slingtv', 'globoplay', 'ivi']);
+  'multikey', 'voice', 'guide', 'screenremote', 'num1', 'slingtv', 'globoplay', 'ivi']), ['num1', 'slingtv', 'globoplay', 'ivi']);
 assert.strictEqual(remotes.find('LGE MR26GA', 'gb'), null, 'another country: not known, so no button is folded away');
 assert.strictEqual(remotes.find('LGE MR26GA'), null, 'nor before the country is known');
 assert.strictEqual(remotes.find('LGE MR25GA', 'br').id, 'MR25GA', 'a remote with one set of buttons is found in any country');

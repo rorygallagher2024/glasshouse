@@ -223,7 +223,7 @@ function testStartCall() {
         assert.deepEqual(did, ['mount', 'umount', 'com.webos.service.sportsalarm/start'], 'called once it is back');
         services.init({ stubRoot: '', mounts: '/proc/mounts', systemctl: null, running: null, kill: null, stopWaitMs: 500 });
         console.log('  ✓ sports alerts are held down, and started again when switched back on');
-        testStopLeftoverUnitProcess();
+        testVoiceAnsweredFor();
       });
     });
   });
@@ -320,6 +320,119 @@ function testStandinReplacesStub(dir, target, mounts, cmds) {
       testStartCall();
     }, 100);
   }, 100);
+}
+
+// LG's voice services switched off are still answered for: without that LG's Settings fails behind its Network page.
+function testVoiceAnsweredFor() {
+  var dir = path.join(os.tmpdir(), 'tvweb-services-voice-answers-' + process.pid);
+  var root = path.join(dir, 'root'), sbin = root + '/usr/sbin/', mounts = path.join(dir, 'mounts'), proc = path.join(dir, 'proc');
+  [dir, proc, root, root + '/usr', root + '/usr/sbin', root + '/etc', root + '/etc/systemd', root + '/etc/systemd/system'].forEach(function (d) { fs.mkdirSync(d); });
+  var names = ['voiceconductor', 'voiceinput'];
+  // What runs, and what is mounted, by name; the stand-ins are in proc.
+  var lg = { voiceconductor: [50], voiceinput: [60] }, mounted = {}, pid = 200, log = [], kept = [];
+  names.forEach(function (n) {
+    fs.writeFileSync(sbin + n, 'lg');
+    fs.writeFileSync(root + '/etc/systemd/system/' + n + '.service', '[Unit]\n');
+  });
+  fs.writeFileSync(mounts, '');
+  fs.writeFileSync(path.join(dir, 'standin-bin'), 'answers');
+  function standins() {
+    return fs.readdirSync(proc).map(function (p) { return fs.readFileSync(path.join(proc, p, 'name'), 'utf8'); }).sort().join(' ');
+  }
+  function writeMounts() { fs.writeFileSync(mounts, Object.keys(mounted).map(function (t) { return 'tmpfs ' + t + ' tmpfs rw 0 0\n'; }).join('')); }
+  function own() { return log.filter(function (l) { return !/systemctl/.test(l); }); }
+  // applyKept's settling wait alone does not keep Node running.
+  var awake = setInterval(function () {}, 1000);
+  var opts = {
+    stateDir: dir, initDir: path.join(dir, 'init.d'), stubRoot: root, mounts: mounts, transientDir: path.join(dir, 'transient'), procRoot: proc,
+    lsmUnitPaths: [], reloadFlag: path.join(dir, 'reload'), systemctl: '/fake/systemctl', stopWaitMs: 2, keepSettleMs: 2,
+    standinBin: path.join(dir, 'standin-bin'), kept: function () { return kept; },
+    luna: function (uri, params, cb) { cb({ returnValue: true }); },
+    run: function (cmd, args, cb) {
+      var what = [path.basename(cmd)].concat(args).join(' '), at = args[args.length - 1];
+      log.push(what.split(dir).join(''));
+      if (cmd === 'mount') { mounted[at] = true; fs.unlinkSync(at); fs.linkSync(args[1], at); writeMounts(); }
+      if (cmd === 'umount') { delete mounted[at]; fs.unlinkSync(at); fs.writeFileSync(at, 'lg'); writeMounts(); }
+      names.forEach(function (n) {
+        if (what.indexOf(n + '.service') === -1) return;
+        if (/ (re)?start /.test(what)) {
+          assert.strictEqual(fs.readFileSync(sbin + n, 'utf8'), 'lg', 'the unit starts LG\'s own ' + n);
+          lg[n] = [++pid];
+        }
+        // The first stop is left to the signals.
+        if (/ stop /.test(what) && lg[n][0] > 100) lg[n] = [];
+      });
+      setImmediate(function () { cb(null, '', ''); });
+    },
+    running: function () { return lg; },
+    kill: function (p) {
+      var at = path.join(proc, String(p));
+      if (!fs.existsSync(at)) { names.forEach(function (n) { if (lg[n].indexOf(p) !== -1) { lg[n] = []; log.push('lg ended ' + n); } }); return; }
+      log.push('ended ' + fs.readFileSync(path.join(at, 'name'), 'utf8'));
+      fs.unlinkSync(path.join(at, 'exe'));
+      fs.unlinkSync(path.join(at, 'name'));
+      fs.rmdirSync(at);
+    },
+    spawn: function (program, args) {
+      var n = path.basename(program), at = path.join(proc, String(++pid));
+      assert.strictEqual(lg[n].length, 0, 'only once LG\'s own has let the name go');
+      assert.deepEqual([program].concat(args), [sbin + n, path.join(dir, 'standin-' + n + '.conf'), 'com.webos.service.' + n]);
+      log.push('started ' + n);
+      fs.mkdirSync(at);
+      fs.linkSync(program, path.join(at, 'exe'));
+      fs.writeFileSync(path.join(at, 'name'), n);
+    }
+  };
+  services.init(opts);
+  services.toggleService('voice', true, function () {
+    assert.strictEqual(standins(), 'voiceconductor voiceinput');
+    var line = fs.readFileSync(path.join(dir, 'standin-voiceconductor.conf'), 'utf8').trim();
+    assert.strictEqual(line.split(' ')[0], 'getSupportedLanguages');
+    assert.deepEqual(JSON.parse(line.slice(line.indexOf(' ') + 1)), { returnValue: true, voiceLanguages: {}, voiceEngines: {} });
+    assert.strictEqual(fs.readFileSync(path.join(dir, 'standin-voiceinput.conf'), 'utf8'), '', 'voiceinput refuses every call');
+    names.forEach(function (n) { assert.ok(services.stubTargets().indexOf(sbin + n) !== -1, n + ' unmounted by the uninstall'); });
+    log = [];
+    // The server starting again finds them there, and an update's program takes their place.
+    services.init(opts);
+    setTimeout(function () {
+      assert.deepEqual(own(), [], 'left alone at the next start');
+      fs.writeFileSync(opts.standinBin, 'newer');
+      services.init(opts);
+      setTimeout(function () {
+        assert.deepEqual(own().slice(0, 4), ['ended voiceconductor', 'umount -l /root/usr/sbin/voiceconductor',
+          'mount --bind /voiceconductor-standin /root/usr/sbin/voiceconductor', 'started voiceconductor']);
+        assert.strictEqual(standins(), 'voiceconductor voiceinput');
+        assert.strictEqual(fs.readFileSync(sbin + 'voiceinput', 'utf8'), 'newer');
+        log = [];
+        // Home Assistant voice needs LG's voiceinput, and the assistant beside it as that starts.
+        kept = ['voiceinput.service'];
+        services.applyKept(function () {
+          var order = log.join('; ');
+          var ended = order.indexOf('ended voiceconductor'), lent = order.indexOf('start voiceconductor.service'), back = order.indexOf('started voiceconductor');
+          assert.ok(ended !== -1 && ended < lent && lent < back, order);
+          assert.strictEqual(standins(), 'voiceconductor', 'voiceinput is LG\'s own');
+          kept = [];
+          services.applyKept(function () {
+            assert.strictEqual(standins(), 'voiceconductor voiceinput', 'answered for again: ' + log.join('; '));
+            // Remote keys holds the assistant as well: it is answered for until both let go.
+            services.switchHidden('voiceconductor', true, function () {
+              services.toggleService('voice', false, function () {
+                assert.strictEqual(standins(), 'voiceconductor', 'still held by Remote keys');
+                services.switchHidden('voiceconductor', false, function () {
+                  assert.strictEqual(standins(), '');
+                  names.forEach(function (n) { assert.strictEqual(fs.readFileSync(sbin + n, 'utf8'), 'lg', 'LG\'s own ' + n + ' is back'); });
+                  services.init({ stubRoot: '', mounts: '/proc/mounts', systemctl: null, running: null, kill: null, luna: null, stopWaitMs: 500 });
+                  clearInterval(awake);
+                  console.log('  ✓ LG\'s voice services are answered for while they are held, and put back');
+                  testStopLeftoverUnitProcess();
+                });
+              });
+            });
+          });
+        });
+      }, 200);
+    }, 100);
+  });
 }
 
 // Disabling a systemd-backed service also stops any matching bin process left running outside the unit (#1869).

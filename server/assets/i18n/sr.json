@@ -1308,10 +1308,6 @@
     "text": "Vertikalna",
     "from": "Vertical"
   },
-  "apps.remoteKeys.blocksAlexa": {
-    "text": "Podešavanje ovog tastera sprečava otvaranje aplikacije Alexa dok se ponovo ne vrati na Podrazumevano. Amazon i dalje na nekoliko sekundi prikazuje da se Alexa učitava.",
-    "from": "Setting this key stops Alexa from opening until it is set back to Default. Amazon still shows that Alexa is loading for a few seconds."
-  },
   "apps.remoteKeys.soundDesc": {
     "text": "Svaki pritisak prebacuje zvuk na sledeći označeni izlaz. Izostavite one na koje ništa nije povezano.",
     "from": "Each press moves the sound to the next one ticked. Leave out any with nothing connected."
@@ -1335,10 +1331,6 @@
   "apps.remoteKeys.channel": {
     "text": "Tasteri za kanale",
     "from": "Channel keys"
-  },
-  "apps.remoteKeys.channelNative": {
-    "text": "Na ovom TV-u tasteri za kanale zahtevaju izmenu LG-jevog sistema za obradu tastera. Podešavanje tastera ili vraćanje na Podrazumevano jednom ponovo pokreće ekran TV-a, a izmena se ponovo primenjuje pri svakom uključivanju TV-a. Dok je podešen, taster više ne menja kanal.",
-    "from": "On this TV the channel keys need a change to LG’s key handler. Setting one, or setting one back to Default, restarts the TV’s screen once, and the change is made again each time the TV starts. While set, the key no longer changes the channel."
   },
   "apps.remoteKeys.close": {
     "text": "Zatvori",
@@ -1384,29 +1376,9 @@
     "text": "Promenite funkciju tastera F1 do F12 na USB tastaturi povezanoj sa TV-om. Držite Fn ako gornji red podrazumevano radi kao medijski tasteri.",
     "from": "Remap F1 to F12 on a USB keyboard plugged into the TV. Hold Fn if your top row defaults to media keys."
   },
-  "apps.remoteKeys.guideNative": {
-    "text": "Na ovom TV-u taster Guide zahteva izmenu LG-jevog sistema za obradu tastera. Njegovo podešavanje jednom ponovo pokreće ekran TV-a, kao i svaki put kada se TV uključi.",
-    "from": "On this TV the Guide key needs a change to LG’s key handler. Setting it restarts the TV’s screen once, and again each time the TV starts."
-  },
-  "apps.remoteKeys.guideInputs": {
-    "text": "Dok je na ekranu TV uživo ili HDMI ulaz, TV umesto toga otvara sopstveni vodič.",
-    "from": "While Live TV or an HDMI input is on screen, the TV opens its own guide instead."
-  },
-  "apps.remoteKeys.guideInputsIptv": {
-    "text": "Dok je na ekranu TV uživo ili HDMI ulaz, TV umesto toga otvara sopstveni vodič, osim ako ovaj taster otvara Glasshouse IPTV vodič.",
-    "from": "While Live TV or an HDMI input is on screen, the TV opens its own guide instead, unless this key opens the Glasshouse IPTV guide."
-  },
   "apps.remoteKeys.hold": {
     "text": "Držanje",
     "from": "Hold"
-  },
-  "apps.remoteKeys.inputNative": {
-    "text": "Na ovom TV-u taster Input zahteva izmenu LG-jevog sistema za obradu tastera. Podešavanje tastera ili vraćanje na LG-jevu listu jednom ponovo pokreće ekran TV-a, a izmena se ponovo primenjuje pri svakom uključivanju TV-a.",
-    "from": "On this TV the Input key needs a change to LG’s key handler. Setting it, or setting it back to LG’s list, restarts the TV’s screen once, and the change is made again each time the TV starts."
-  },
-  "apps.remoteKeys.settingsNative": {
-    "text": "Na ovom TV-u taster Podešavanja zahteva izmenu LG-jevog sistema za obradu tastera. Podešavanje tastera ili vraćanje na LG podešavanja jednom ponovo pokreće ekran TV-a, a izmena se ponovo primenjuje pri svakom uključivanju TV-a.",
-    "from": "On this TV the Settings key needs a change to LG’s key handler. Setting it, or setting it back to LG’s Settings, restarts the TV’s screen once, and the change is made again each time the TV starts."
   },
   "apps.remoteKeys.inputSwitcher": {
     "text": "Birač ulaza",
@@ -1443,14 +1415,6 @@
   "apps.remoteKeys.numbers": {
     "text": "Numerički tasteri",
     "from": "Number keys"
-  },
-  "apps.remoteKeys.observedChannel": {
-    "text": "Glasshouse mora biti pokrenut da bi ova prečica radila. Taster može i dalje da menja kanal.",
-    "from": "Glasshouse must be running for this shortcut. The key may still change the channel."
-  },
-  "apps.remoteKeys.observedColor": {
-    "text": "Glasshouse mora biti pokrenut da bi ova prečica radila. Taster može i dalje da izvršava svoju izvornu radnju u trenutnoj aplikaciji.",
-    "from": "Glasshouse must be running for this shortcut. The key may still perform its original action in the current app."
   },
   "apps.remoteKeys.opens": {
     "text": "Otvara {app}",
@@ -1491,10 +1455,6 @@
   "apps.remoteKeys.magicOnly": {
     "text": "Na ovom televizoru mogu se menjati samo dugmad daljinskog Magic Remote. Glasshouse mora da radi da bi funkcionisala. Tri brza pritiska na Home vraćaju LG-u svu dugmad na 30 sekundi.",
     "from": "Only the Magic Remote’s buttons can be changed on this TV. Glasshouse must be running for them to work. Three quick Home presses give every button back to LG for 30 seconds."
-  },
-  "apps.remoteKeys.holdSome": {
-    "text": "Na ovom televizoru držanje može da se podesi samo za brojeve i dugme ?.",
-    "from": "On this TV, only the number keys and the ? button can be set to do something when held."
   },
   "srv.remoteKeys.noHold": {
     "text": "Držanje ovog dugmeta ne može da se podesi",
@@ -1555,10 +1515,6 @@
   "apps.remoteKeys.toHomeAssistant": {
     "text": "Ka Home Assistant-u",
     "from": "To Home Assistant"
-  },
-  "apps.remoteKeys.turnsOffVoice": {
-    "text": "Podešavanje ovog tastera isključuje LG-jevog glasovnog asistenta, tako da glasovna pretraga, AI asistent i mikrofon prestaju da rade dok se ponovo ne vrati na Podrazumevano.",
-    "from": "Setting this key switches off LG's voice assistant, so voice search, the AI assistant and the microphone stop working until it is set back to Default."
   },
   "apps.remoteKeys.volumeHdrDim": {
     "text": "Tamnije u HDR-u",
@@ -2084,17 +2040,41 @@
     "text": "Pretraga…",
     "from": "Searching…"
   },
-  "audio.bt.foundNote": {
-    "text": "Pronađeno u blizini. Uparite uređaj da biste ga dodali i prebacili zvuk na njega.",
-    "from": "Found nearby. Pair one to add it and switch the sound to it."
+  "audio.bt.searchHint": {
+    "from": "On most devices, hold the Bluetooth or power button until a light flashes.",
+    "text": "Na većini uređaja držite dugme za Bluetooth ili napajanje dok lampica ne počne da treperi."
+  },
+  "audio.bt.linkHint": {
+    "from": "Keep it switched on and close to the TV.",
+    "text": "Neka uređaj bude uključen i blizu televizora."
+  },
+  "audio.bt.done": {
+    "from": "{name} is connected",
+    "text": "Uređaj {name} je povezan"
+  },
+  "audio.bt.doneHint": {
+    "from": "The TV’s sound now plays through it.",
+    "text": "Zvuk televizora sada ide preko njega."
+  },
+  "audio.bt.foundTitle": {
+    "from": "Found nearby",
+    "text": "Pronađeno u blizini"
+  },
+  "audio.bt.foundHint": {
+    "from": "Pair one to add it and switch the sound to it.",
+    "text": "Uparite uređaj da biste ga dodali i prebacili zvuk na njega."
+  },
+  "audio.bt.noneTitle": {
+    "from": "No new devices found",
+    "text": "Nisu pronađeni novi uređaji"
+  },
+  "audio.bt.noneHint": {
+    "from": "Put the speaker or headphones in pairing mode, then find devices again.",
+    "text": "Stavite zvučnik ili slušalice u režim uparivanja, pa ponovo pokrenite pretragu uređaja."
   },
   "audio.bt.none": {
     "text": "Nema uparenih Bluetooth audio uređaja.",
     "from": "No paired Bluetooth audio devices."
-  },
-  "audio.bt.noneFound": {
-    "text": "Nisu pronađeni novi uređaji. Stavite zvučnik ili slušalice u režim uparivanja, pa ponovo pokrenite pretragu uređaja.",
-    "from": "No new devices found. Put the speaker or headphones in pairing mode, then find devices again."
   },
   "audio.bt.notPaired": {
     "text": "Nije upareno",
@@ -2464,6 +2444,8 @@
     "text": "Poboljšanje govora",
     "from": "Speech Enhancement"
   },
+  "audio.sonos.several": {"from": "Choose a Sonos speaker", "text": "Изаберите Sonos звучник"},
+  "audio.sonos.notFound": {"from": "No Sonos soundbar was found. Check that it is on and on the same network, or enter its address.", "text": "Sonos саундбар није пронађен. Проверите да ли је укључен и на истој мрежи или унесите његову адресу."},
   "audio.sonos.unsupported": {
     "text": "Ova adresa nije identifikovala podržani Sonos soundbar.",
     "from": "This address did not identify a supported Sonos soundbar."
@@ -4332,10 +4314,6 @@
   "home.bar.name": {
     "text": "Glasshouse traka",
     "from": "Glasshouse Bar"
-  },
-  "home.bar.native": {
-    "text": "Na ovom TV-u taster Home zahteva izmenu LG-jevog sistema za obradu tastera za Glasshouse traku. Izbor trake, ili bilo kog drugog pokretača nakon nje, jednom ponovo pokreće ekran TV-a, a izmena se ponovo primenjuje pri svakom uključivanju TV-a.",
-    "from": "On this TV the Home key needs a change to LG’s key handler for Glasshouse Bar. Choosing the bar, or any other launcher after it, restarts the TV’s screen once, and the change is made again each time the TV starts."
   },
   "home.bg.animated": {
     "text": "Animirana",
@@ -7753,6 +7731,10 @@
     "text": "Češće pomaže ako linkovi kanala prestanu da rade posle nekoliko sati. Čeka dok se kanal prikazuje.",
     "from": "More often helps where the channels’ links stop working after a few hours. It waits while a channel is playing."
   },
+  "home.tv.urlNote": {
+    "from": "A link to a single stream (.m3u8) works too. It becomes one channel, with the name above.",
+    "text": "Radi i link ka jednom strimu (.m3u8). Postaje jedan kanal sa nazivom navedenim iznad."
+  },
   "home.tv.url": {
     "text": "Veza do plejliste",
     "from": "Playlist link"
@@ -9015,6 +8997,8 @@
   },
   "appearance.notices": {"from": "LG’s notifications in this look", "text": "LG obaveštenja u ovom izgledu"},
   "appearance.noticesDesc": {"from": "LG’s own messages, such as HDR and Dolby Vision, use the colour above.", "text": "LG-jeve poruke, kao što su HDR i Dolby Vision, koriste gore izabranu boju."},
+  "appearance.noticeSound": {"text": "Zvuk obaveštenja", "from": "Notification sound"},
+  "appearance.noticeSoundDesc": {"text": "Pušta zvučni signal uz kartice kamera i uz obaveštenja iz Home Assistanta. Automatizacija može sama da odluči.", "from": "Plays a chime with camera cards and Home Assistant’s notifications. An automation can choose for itself."},
   "appearance.animateDesc": {
     "from": "The bars, Glasshouse Settings, and TV & Radio’s channel list, info banner and menus slide in. When off, they appear at once.",
     "text": "Trake, Glasshouse podešavanja i lista kanala, informativna traka i meniji u delu TV i radio klize u prikaz. Kada je isključeno, pojavljuju se odmah."
@@ -9812,18 +9796,6 @@
     "text": "Povezano",
     "from": "Connected"
   },
-  "metrics.remote.firmware": {
-    "text": "Firmver: {version}",
-    "from": "Firmware: {version}"
-  },
-  "metrics.remote.firmwareLabel": {
-    "text": "Firmver:",
-    "from": "Firmware:"
-  },
-  "metrics.remote.modelLabel": {
-    "text": "Model:",
-    "from": "Model:"
-  },
   "metrics.remote.name": {
     "text": "Magic Remote",
     "from": "Magic Remote"
@@ -9831,6 +9803,10 @@
   "metrics.remote.signalGood": {
     "text": "Dobra",
     "from": "Good"
+  },
+  "metrics.remote.signal": {
+    "text": "Jačina signala",
+    "from": "Signal strength"
   },
   "metrics.remote.signalLabel": {
     "text": "Jačina signala:",
@@ -10327,6 +10303,22 @@
   "metrics.sys.storage.desc": {
     "text": "Ugrađena fleš memorija",
     "from": "Built-in flash"
+  },
+  "metrics.sys.flashWritten": {
+    "text": "Upisano u fleš memoriju",
+    "from": "Written to flash"
+  },
+  "metrics.sys.flashWritten.desc": {
+    "text": "Brojač samog televizora, bez ažuriranja firmvera",
+    "from": "The TV’s own count, without firmware updates"
+  },
+  "metrics.sys.flashDaily": {
+    "text": "Upisano dnevno, u proseku",
+    "from": "Written a day, on average"
+  },
+  "metrics.sys.flashDaily.desc": {
+    "text": "Od proizvodnje skladišta, {date}",
+    "from": "Since the storage was made, {date}"
   },
   "metrics.sys.tv": {
     "text": "Ovaj TV",
@@ -12539,6 +12531,14 @@
     "text": "Kada dnevna provera pronađe izdanje, na TV-u pita da li da ga instalira.",
     "from": "When the daily check finds a release, asks on the TV whether to install it."
   },
+  "server.autoInstall": {
+    "text": "Automatski instaliraj ažuriranja",
+    "from": "Install updates automatically"
+  },
+  "server.autoInstall.desc": {
+    "text": "Instalira izdanje tri dana nakon što izađe, dok je TV isključen ili odmah po uključivanju.",
+    "from": "Installs a release once it has been out for three days, while the TV is off or just after it is switched on."
+  },
   "server.available": {
     "text": "Objavljena je v{version}. Instaliranjem se zamenjuje server i ponovo se pokreće.",
     "from": "v{version} is out. Installing it replaces the server and restarts it."
@@ -12834,10 +12834,18 @@
     "text": "Omogućava sopstvene čuvare ekrana kontrolne table na sistemu webOS 12 i novijim verzijama, na kartici Čuvar ekrana.",
     "from": "Allows the dashboard's own screen savers on webOS 12 and later, on the Screensaver tab."
   },
-  "server.experimental.nativeKeyFilter": {"text": "Сви тастери даљинског (webOS 11)", "from": "Full remote keys (webOS 11)"},
-  "server.experimental.nativeKeyFilter.short": {"text": "Користи Glasshouse-ов изворни филтер тастера на webOS 11 тако да сваки тастер, задржавање, трака и радња раде без поновног покретања екрана.", "from": "Uses Glasshouse's native key filter on webOS 11 so every button, hold, bar and action works without restarting the screen."},
-  "server.experimental.nativeKeyFilter.warn": {"text": "До сада испробано само на једном ТВ-у. Проблем овде утиче на већину даљинског; искључите опцију или поново покрените ТВ ако неки тастер престане да ради.", "from": "Tried on one TV so far. A problem here affects most of the remote; switch it off or restart the TV if a button stops working."},
-  "server.experimental.nativeKeyFilter.confirm": {"text": "Укључити изворни филтер тастера даљинског за webOS 11? До сада је испробан само на једном ТВ-у и проблем овде може утицати на већину даљинског.", "from": "Switch on the native remote key filter for webOS 11? It has been tried on one TV so far, and a problem here can affect most of the remote."},
+  "server.experimental.nativeKeyFilter": {
+    "from": "Full remote keys (webOS 11)",
+    "text": "Svi tasteri daljinskog (webOS 11)"
+  },
+  "server.experimental.nativeKeyFilter.short": {
+    "from": "Uses Glasshouse's native key filter on webOS 11 so every button, hold, bar and action works without restarting the screen.",
+    "text": "Koristi Glasshouse-ov izvorni filter tastera na webOS 11 tako da svaki taster, zadržavanje, traka i radnja rade bez ponovnog pokretanja ekrana."
+  },
+  "server.experimental.nativeKeyFilter.off": {
+    "from": "Switch this off if the remote misbehaves. Streaming buttons set to open an app keep working, and your other choices are kept for when it is back on.",
+    "text": "Isključite ovo ako daljinski ne radi kako treba. Tasteri striming servisa koji otvaraju aplikaciju i dalje rade, a ostali izbori ostaju sačuvani dok ovo ponovo ne uključite."
+  },
   "server.experimental.tileHiding": {
     "text": "Sakrivanje pločica na početnom ekranu",
     "from": "Home screen tile hiding"
@@ -13982,6 +13990,7 @@
     "text": "Nije moguće sačuvati podešavanja samog Glasshouse-a: {error}",
     "from": "Could not save Glasshouse’s own settings: {error}"
   },
+  "srv.btaudio.nonePaired": {"from": "No Bluetooth device is paired. Find one on the Audio tab first.", "text": "Nijedan Bluetooth uređaj nije uparen. Prvo ga pronađite na kartici Zvuk."},
   "srv.btaudio.alreadyPaired": {
     "text": "taj uređaj je već uparen",
     "from": "that device is paired already"
@@ -14081,10 +14090,6 @@
   "srv.community.unknown": {
     "text": "Nepoznata stavka zajednice.",
     "from": "Unknown community item."
-  },
-  "srv.compat.bar.new": {
-    "text": "Od verzije webOS 11 tasteri daljinskog upravljača pripadaju isključivo LG-ju i ne mogu otvoriti Glasshouse aplikaciju.",
-    "from": "From webOS 11 the remote's keys are LG's own, and cannot open an app of Glasshouse's."
   },
   "srv.compat.bar.old": {
     "text": "webOS 2 i 3 nemaju filtere tastera daljinskog, koji otvaraju traku ulaza.",
@@ -17646,10 +17651,6 @@
     "text": "Traka ulaza nije mogla biti postavljena na TV. Pokušajte ponovo za trenutak.",
     "from": "The input bar could not be put on the TV. Try again in a moment."
   },
-  "srv.remoteKeys.inputOnlyApps": {
-    "text": "Na ovom TV-u taster Input može otvoriti aplikaciju, ulaz ili traku ulaza",
-    "from": "On this TV the Input key can open an app, an input or the input bar"
-  },
   "srv.remoteKeys.inputSwitcher": {
     "text": "Prebacivač ulaza",
     "from": "Input switcher"
@@ -17673,10 +17674,6 @@
   "srv.remoteKeys.noCaptureResult": {
     "text": "Nema rezultata snimanja",
     "from": "No capture result"
-  },
-  "srv.remoteKeys.noNothing": {
-    "text": "Ovaj taster se ne može podesiti da ne radi ništa",
-    "from": "This key cannot be set to do nothing"
   },
   "srv.remoteKeys.noSpeakerBar": {
     "text": "Ovaj TV ne može to da prikaže",
@@ -22283,6 +22280,7 @@
     "from": "Glasshouse Settings has not yet been reported working on webOS {version}. If it misbehaves, set the Settings key back to LG’s Settings.",
     "text": "Još nije potvrđeno da Glasshouse podešavanja rade na webOS {version}. Ako bude problema, vratite taster na LG podešavanja."
   },
+  "settingsbar.btAdd": {"from": "To add speakers or headphones, put them in pairing mode, then press Find devices.", "text": "Da dodate zvučnik ili slušalice, stavite ih u režim uparivanja, pa pritisnite Pronađi uređaje."},
   "settingsbar.all": {
     "text": "Sva podešavanja",
     "from": "All settings"

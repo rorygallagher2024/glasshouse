@@ -1,6 +1,6 @@
 # Settings panel
 
-Replace LG's quick settings with **Glasshouse Settings**, a panel beside the picture with the controls you choose. For webOS 4 to 10, webOS 2 with a [Magic Remote button](remote.md#webos-2), and webOS 11 on [known firmware builds](../features-by-version.md#why-some-versions-are-not-offered) (where changing the Settings key restarts the screen once, and holding Settings still opens LG’s Settings).
+Replace LG's quick settings with **Glasshouse Settings**, a panel beside the picture with the controls you choose. For webOS 4 to 11, and webOS 2 with a [Magic Remote button](remote.md#webos-2).
 
 ![Glasshouse Settings panel over HDMI 4 on an LG C2 (webOS 9.2.2) with Panel brightness selected](../screenshots/settings-bar.jpg)
 
@@ -27,7 +27,9 @@ The list, and the panel, leave out anything that doesn't apply to what is on scr
 ## More pages
 
 * **More picture settings** opens the rest of LG's picture settings, to change while you watch. White balance and colour management are on the [Picture tab](picture.md).
-* With **Sound output** on Bluetooth, **Bluetooth audio** appears under it. It lists your paired headphones and speakers to connect or disconnect, and finds new ones to pair.
+* With **Sound output** on Bluetooth, **Bluetooth audio** appears under it. It lists your paired headphones and speakers to connect or disconnect. To add one, put it in pairing mode and press **Find devices**. The sound moves to the device once it connects.
+
+  ![Glasshouse Settings with Bluetooth chosen and no device connected, and the page to add one](../screenshots/settings-bluetooth.png)
 * In a game picture mode, the panel opens on its [Game page](game.md#on-the-tv).
 
 ![The Game and Picture pages of Glasshouse Settings on an LG C2 (webOS 9.2.2)](../screenshots/settings-bar-pages.jpg)
