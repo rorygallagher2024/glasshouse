@@ -2165,8 +2165,7 @@ it from PicCap, which stays stopped until the screen is turned off and on
 (#1754). The bus answers `Service does not exist` for a service that is not
 there. With neither, the Server tab's summary has `screenGlowSupported: false`,
 the route answers `{ ok: false, unsupported: true }`, and the dashboard hides
-the glow's switches and says why on the Server tab. Until then the summary has
-`null` and the switches show.
+the glow's switch. Until then the summary has `null` and the switch shows.
 
 A capture takes about 0.2 s on a C2 and 0.7 s on a B8, mostly the capture
 hardware: one every 3 s added under 1% to a B8's CPU. With no signal on an
@@ -2174,8 +2173,7 @@ HDMI input the picture is black, and `method: VIDEO` answers
 `REFUSED_PERMISSION_DENIED` until a signal arrives. Protected video captures
 black.
 
-`assets/ui/glow.js` reads it while its browser has the glow on, the Server
-tab allows it (`screenGlow.allowed`, on unless switched off), the page shows
+`assets/ui/glow.js` reads it while its browser has the glow on, the page shows
 and the header says the screen is on, and not while the stats'
 `signal_format.game_mode` is set. While PicCap is capturing or Hue Sync is
 streaming, which the route asks as `/api/stats` does for the Ambient Light tab,

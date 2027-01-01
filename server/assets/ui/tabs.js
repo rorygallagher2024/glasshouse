@@ -127,7 +127,7 @@ function showTab(name) {
   if (name === 'server') loadReadToken();
   if (name === 'server') { loadLocalCheck(); if (typeof loadTvDns === 'function') loadTvDns(); }
   if (name === 'oledcare') loadOledCare();
-  if (name === 'appearance') loadAppearance();
+  if (name === 'appearance') { loadAppearance(); loadAudioVolume(); }
   if (name === 'home') loadHome();
   if (name === 'iptv') loadIptvTab();
   if (name === 'control') { loadControlBluetooth(); loadControlChannels(); }

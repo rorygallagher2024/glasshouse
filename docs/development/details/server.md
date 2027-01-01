@@ -13,7 +13,7 @@ The **Server** tab, `/?tab=server`, holds Glasshouse's own settings in two sub-t
 
 ## General
 
-*The version and updates beside the release notes, then the TV's name and app, the password, watch time and screen glow, backups, and About Glasshouse.*
+*The version and updates beside the release notes, then the TV's name and app, the password, watch time, backups, and About Glasshouse.*
 
 ### Glasshouse
 
@@ -45,8 +45,6 @@ Under **Updates**, **Check for updates daily** looks once a day on its own, and 
 
 **Watch time** counts how long the screen is on, per app and input, for [the Metrics tab](../../dashboard/metrics.md#watch-time) and Home Assistant. It is off by default, as it records what the household watches. **Clear history** deletes what has been kept, whether counting is on or off.
 
-**Screen glow** lets a dashboard light the top of its page with the colours on the TV's screen, the left and right halves each lighting their side, as a room takes its light from the TV. Each browser switches it on under **Preferences** in the sidebar, on the [Appearance](../../dashboard/appearance.md) tab, or with the glow button beside the light and dark switch at the foot of the page, and it is off until then. Searching for "glow" finds them. While it is on and the page shows, the dashboard reads the colours every 3 seconds: the TV captures its screen at 64 by 36 pixels, works out the colours and deletes the capture, so only the colours leave the TV. It pauses while the source says a game is playing, or while PicCap or Hue Sync is capturing the screen, and gives nothing over protected video, such as Netflix's, which the TV captures as black. Switched off here, no dashboard can turn the glow on. On a TV with no screen capture service, the row says so in place of the switch, and the glow is not offered. See [Screen glow](../../dashboard/index.md#screen-glow).
-
 ### Backup
 
 **Settings backup** saves the TV's settings to a file, and restores one, on the same TV or another. A restore sets only the settings the TV has and offers, each the way its switch on the dashboard would, skips those LG greys out at the moment, such as an HDMI input's settings while another input is on screen, and says how many it changed and skipped. Glasshouse restarts if its own settings changed. A backup also lists the apps installed from the Homebrew Channel or by hand. A restore installs none of them itself: those the TV lacks and the Homebrew Channel catalog has are offered on the [Apps tab](../../dashboard/apps.md) with **Install all**, each through its usual preview, which stops for a choice such as root, and those not in the catalog are named to install by hand.
@@ -61,7 +59,7 @@ Under **Updates**, **Check for updates daily** looks once a day on its own, and 
 | [Add-on](../../dashboard/addons.md) settings, for the add-ons the TV has | Add-ons themselves, which are installed from the catalog |
 |, | Hue Sync app settings, which belong to Hue Sync, and Hue Sync/PicCap streaming actions |
 | Glasshouse Home's layout | Whether Glasshouse Home is on, whether the TV starts on it or on Glasshouse IPTV, whether an app that closes returns to the last input, a custom launcher, wallpaper pictures and IPTV playlists, which can hold logins |
-| Logging, the log server, the time server, watch time and daily backups being on, screen glow being allowed, the browser saved web pages open in, Prometheus, the daily update check, Ask on the TV, Install updates automatically and the screenshot storage target, and the controls chosen for Glasshouse Settings | Who can reach the dashboard (password, port, host, token, controls), MQTT, Home Assistant API, per-screen-saver entity, colour and random pool choices, the TV's name, the experimental switches, the screenshot opt-in, and watch time itself |
+| Logging, the log server, the time server, watch time and daily backups being on, the browser saved web pages open in, Prometheus, the daily update check, Ask on the TV, Install updates automatically and the screenshot storage target, and the controls chosen for Glasshouse Settings | Who can reach the dashboard (password, port, host, token, controls), MQTT, Home Assistant API, per-screen-saver entity, colour and random pool choices, the TV's name, the experimental switches, the screenshot opt-in, and watch time itself |
 
 Backups save the presses and holds underneath **Use number keys for navigation**. Restoring a backup updates those choices and leaves the switch as it is. If navigation is on, the restored choices take effect when you turn it off.
 

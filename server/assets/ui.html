@@ -122,7 +122,7 @@
               data-sidebar-set="hide" data-t="server.sidebar.hide">Hide</button>
           </div>
         </div>
-        <!-- Shown where the Server tab allows the glow; glow.js. -->
+        <!-- Shown where the TV can capture its screen; glow.js. -->
         <div class="nav-pref-grp" id="nav-pref-glow" hidden>
           <div class="nav-pref-lbl" data-t="server.glow.title">Screen glow</div>
           <div class="theme-seg" role="group" aria-label="Screen glow" data-t-aria-label="server.glow.title">
@@ -1201,6 +1201,7 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="appearance-animate" disabled aria-labelledby="appearance-animate-title appearance-animate" onclick="toggleAppearanceAnimate()">&mdash;</button></div>
     </div>
+    <div id="appearance-volume" style="display:contents" data-reload="loadAudioVolume"></div>
     <div class="prot-row" id="appearance-notices-row" hidden>
       <div class="prot-main">
         <div class="prot-title" id="appearance-notices-title" data-t="appearance.notices">LG’s notifications in this look</div>
@@ -1223,19 +1224,23 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="appearance-pointer" disabled aria-labelledby="appearance-pointer-title appearance-pointer" onclick="toggleAppearancePointer()">&mdash;</button></div>
     </div>
-  </div>
-  <!-- glow.js: the same choice as Preferences and the footer's button. -->
-  <div id="appearance-glow-sec" hidden>
-    <div class="pv-sec adv-sec" data-t="appearance.dashboard">This dashboard</div>
-    <div class="prot-table">
-      <div class="prot-row">
-        <div class="prot-main">
-          <div class="prot-title" id="appearance-glow-title" data-t="server.glow.title">Screen glow</div>
-          <div class="prot-desc" data-t="appearance.glowDesc">Lights the top of the page with the colours on the TV’s screen. Set for this browser only.</div>
-          <div class="prot-desc" id="appearance-glow-note" role="status" hidden></div>
-        </div>
-        <div class="prot-status"><button type="button" class="pill idle" id="appearance-glow" aria-labelledby="appearance-glow-title appearance-glow" onclick="toggleGlow()">&mdash;</button></div>
+    <div class="prot-row" id="row-lglogo" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.lgLogo">LG logo</div>
+        <div class="prot-desc" data-t="adv.lgLogo.desc">Shows the LG logo as the TV switches on and off. LG calls this LG Logo Display.</div>
       </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="btn_lglogo" onclick="toggleLgLogo()">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="row-switchoff" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.switchOff">Switch-off picture</div>
+        <div class="prot-desc" data-t="adv.switchOff.desc">What the TV shows as it switches off: LG's logo, or the picture closing to a line and a dot, as on an old tube TV. After a change, the one before can still show until the TV restarts.</div>
+      </div>
+      <div class="prot-status"><select class="pill-sel" id="switchoff-sel" onchange="sendCommand('switchOffPicture', this.value)" aria-label="Switch-off picture" data-t-aria-label="adv.switchOff">
+        <option value="off" data-t="common.off">Off</option>
+        <option value="logo" data-t="adv.lgLogo">LG logo</option>
+        <option value="crt" data-t="adv.switchOff.crt">Old tube TV</option>
+      </select></div>
     </div>
   </div>
 </section>
@@ -1598,24 +1603,6 @@
         <div class="prot-desc" data-t="adv.clock12.desc">Shows the time as 9:40 PM rather than 21:40 on the TV dashboard, Glasshouse Home and the clock screen savers.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="btn_clock12" onclick="toggleClockHour12()">&mdash;</button></div>
-    </div>
-    <div class="prot-row" id="row-lglogo" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="adv.lgLogo">LG logo</div>
-        <div class="prot-desc" data-t="adv.lgLogo.desc">Shows the LG logo as the TV switches on and off. LG calls this LG Logo Display.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="btn_lglogo" onclick="toggleLgLogo()">&mdash;</button></div>
-    </div>
-    <div class="prot-row" id="row-switchoff" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="adv.switchOff">Switch-off picture</div>
-        <div class="prot-desc" data-t="adv.switchOff.desc">What the TV shows as it switches off: LG's logo, or the picture closing to a line and a dot, as on an old tube TV. After a change, the one before can still show until the TV restarts.</div>
-      </div>
-      <div class="prot-status"><select class="pill-sel" id="switchoff-sel" onchange="sendCommand('switchOffPicture', this.value)" aria-label="Switch-off picture" data-t-aria-label="adv.switchOff">
-        <option value="off" data-t="common.off">Off</option>
-        <option value="logo" data-t="adv.lgLogo">LG logo</option>
-        <option value="crt" data-t="adv.switchOff.crt">Old tube TV</option>
-      </select></div>
     </div>
   </div>
 
@@ -4206,14 +4193,6 @@
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="srv-watch" onclick="toggleWatchTime()">&mdash;</button></div>
       </div>
-      <div class="prot-row">
-        <div class="prot-main">
-          <div class="prot-title" data-t="server.glow.title">Screen glow</div>
-          <div class="prot-desc" data-t="server.glow.desc">Lets a dashboard light the top of its page with the colours on the TV's screen, read every few seconds while it shows. Only the colours leave the TV, never a picture. Each browser switches the glow on under Preferences in the sidebar, or with the glow button at the foot of the page.</div>
-          <div class="prot-desc" id="srv-glow-none" hidden data-t="server.glow.none">This TV has no screen capture service, so the glow is not offered here.</div>
-        </div>
-        <div class="prot-status"><button type="button" class="pill idle" id="srv-glow" onclick="toggleScreenGlowAllowed()">&mdash;</button></div>
-      </div>
     </div>
 
     <div class="pv-g" data-t="server.backup.heading">Backup</div>
@@ -4717,7 +4696,7 @@
 
 <footer>
   <span class="foot-tv"><span id="foot-tv" translate="no"></span><button type="button" class="foot-about" id="foot-about" onclick="openAbout()" data-t="footer.about">About</button></span>
-  <span class="foot-end"><span id="activity-txrx" class="activity-txrx" aria-hidden="true"><span id="act-tx" class="txrx-pip"></span><span id="act-rx" class="txrx-pip"></span></span><span id="tv-name" hidden></span><a id="version" hidden target="_blank" rel="noopener noreferrer"></a><a id="version-new" hidden target="_blank" rel="noopener noreferrer"></a><button type="button" class="theme-toggle glow-toggle" id="glow-toggle" hidden aria-pressed="false" onclick="toggleGlow()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="glow-halo" cx="12" cy="10" r="8"/><rect x="4.5" y="9" width="15" height="9.5" rx="1.5"/></svg></button><button type="button" class="theme-toggle" id="theme-toggle">☾</button></span>
+  <span class="foot-end"><span id="activity-txrx" class="activity-txrx" aria-hidden="true"><span id="act-tx" class="txrx-pip"></span><span id="act-rx" class="txrx-pip"></span></span><span id="tv-name" hidden></span><a id="version" hidden target="_blank" rel="noopener noreferrer"></a><a id="version-new" hidden target="_blank" rel="noopener noreferrer"></a></span>
 </footer>
 
 <!-- The icon window, outside the tabs: opened for an app from the Home tab and for an input from the Inputs tab. -->

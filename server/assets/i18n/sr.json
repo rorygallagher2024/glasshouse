@@ -1528,10 +1528,6 @@
     "text": "Prikaz jačine zvuka",
     "from": "Volume display"
   },
-  "apps.remoteKeys.volumeStyle": {
-    "text": "Izgled",
-    "from": "Look"
-  },
   "apps.remoteKeys.volumeStyleDesc": {
     "text": "Kako se prikazuje jačina zvuka kada je pojačavate ili smanjujete: LG-jeva sopstvena traka, kružni indikator uz desnu ivicu, tanka traka pri dnu ekrana ili staklena kapsula pri vrhu. LG-jeva ikonica za utišavanje (mute) ostaje ista.",
     "from": "How the volume shows when you turn it up or down: LG's own bar, a dial at the right edge, a slim bar low on the screen, or a glass pill at the top. LG's mute icon stays as it is."
@@ -3212,22 +3208,6 @@
   "glow.pausedPiccap": {
     "text": "Pauzirano dok PicCap snima ekran.",
     "from": "Paused while PicCap is capturing the screen."
-  },
-  "glow.toggleOff": {
-    "text": "Sjaj ekrana: uključeno (kliknite da isključite)",
-    "from": "Screen glow: on (click to switch off)"
-  },
-  "glow.toggleOffHueSync": {
-    "text": "Sjaj ekrana: pauzirano dok Hue Sync snima ekran (kliknite da isključite)",
-    "from": "Screen glow: paused while Hue Sync is capturing the screen (click to switch off)"
-  },
-  "glow.toggleOffPiccap": {
-    "text": "Sjaj ekrana: pauzirano dok PicCap snima ekran (kliknite da isključite)",
-    "from": "Screen glow: paused while PicCap is capturing the screen (click to switch off)"
-  },
-  "glow.toggleOn": {
-    "text": "Sjaj ekrana: isključeno (kliknite da osvetlite stranicu sa ekrana TV-a)",
-    "from": "Screen glow: off (click to light the page from the TV’s screen)"
   },
   "ha.bar.addOne": {
     "text": "Dodaj entitet",
@@ -8975,18 +8955,6 @@
     "text": "Crna je uvek neprovidna.",
     "from": "Black is always solid."
   },
-  "appearance.dashboard": {
-    "text": "Ova kontrolna tabla",
-    "from": "This dashboard"
-  },
-  "appearance.glowDesc": {
-    "text": "Osvetljava vrh stranice bojama sa ekrana TV-a. Čuva se za ovaj pregledač.",
-    "from": "Lights the top of the page with the colours on the TV’s screen. Set for this browser only."
-  },
-  "appearance.glowOff": {
-    "text": "Isključeno za sve pregledače na kartici Server.",
-    "from": "Switched off for every browser on the Server tab."
-  },
   "appearance.pointerWhere": {
     "text": "Važi za Glasshouse Home i TV i radio. Na trakama se uvek vidi.",
     "from": "For Glasshouse Home and TV & Radio. The bars always show it."
@@ -12861,14 +12829,6 @@
   "server.fullNotes": {
     "text": "Kompletne beleške o izdanju",
     "from": "Full release notes"
-  },
-  "server.glow.desc": {
-    "text": "Omogućava kontrolnoj tabli da osvetli vrh svoje stranice bojama sa ekrana TV-a, koje se očitavaju svakih nekoliko sekundi dok je prikazana. Samo boje napuštaju TV, nikada slika. Svaki pregledač uključuje sjaj pod Postavke u bočnoj traci ili pomoću dugmeta za sjaj na dnu stranice.",
-    "from": "Lets a dashboard light the top of its page with the colours on the TV's screen, read every few seconds while it shows. Only the colours leave the TV, never a picture. Each browser switches the glow on under Preferences in the sidebar, or with the glow button at the foot of the page."
-  },
-  "server.glow.none": {
-    "text": "Ovaj TV nema servis za snimanje ekrana, pa sjaj ovde nije ponuđen.",
-    "from": "This TV has no screen capture service, so the glow is not offered here."
   },
   "server.glow.title": {
     "text": "Sjaj ekrana",
@@ -19274,10 +19234,6 @@
   "theme.light": {
     "text": "Svetla",
     "from": "Light"
-  },
-  "theme.toggle": {
-    "text": "Tema: {setting} (kliknite za {next})",
-    "from": "Theme: {setting} (click for {next})"
   },
   "tools.autoScroll": {
     "text": "Automatsko skrolovanje",

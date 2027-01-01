@@ -1243,6 +1243,24 @@ async function visitAppearance(browser, base, problems) {
     if (JSON.stringify(sent) !== '[{"action":"notificationSound","value":"on"},{"action":"notificationSound","value":"off"}]') fail('the notification sound sent ' + JSON.stringify(sent));
     // None of them is on the tab it came from.
     if (await page.locator('#notice-sound-row, #home-surface, #home-transparent-bars, #inputs-bar-transparent, #home-show-pointer').count()) fail('a setting is offered twice');
+    // The volume's look and the switch-off picture, each only where the TV has it.
+    const volume = { ok: true, writable: true, muteDim: false }, styles = [];
+    await page.route('**/api/remotekeys/volume', route => route.fulfill({ json: volume }));
+    await page.route(u => u.pathname === '/api/remotekeys', route => {
+      styles.push(route.request().postDataJSON());
+      Object.assign(volume, styles[styles.length - 1]);
+      return route.fulfill({ json: { ok: true } });
+    });
+    await page.evaluate(() => loadAudioVolume());
+    if (await page.locator('#appearance-volume .prot-row').count()) fail('a look for the volume is offered where it cannot be changed');
+    volume.volumeStyleOffered = true;
+    await page.evaluate(() => loadAudioVolume());
+    await page.locator('#appearance-volume-style').selectOption('dial');
+    await page.waitForFunction(() => document.querySelectorAll('#appearance-volume .prot-row').length === 2);
+    if (JSON.stringify(styles) !== '[{"volumeStyle":"dial"}]') fail('the volume\'s look sent ' + JSON.stringify(styles));
+    if (await page.locator('#audio-volume select').count()) fail('the volume\'s look is on the Audio tab too');
+    if (await page.locator('#appearancepane #row-switchoff, #appearancepane #row-lglogo').count() !== 2) fail('the switch-off picture is not on the tab');
+    if (await page.locator('footer #theme-toggle, footer #glow-toggle, #appearance-glow, #srv-glow').count()) fail('theme or glow is offered outside Preferences');
     if (process.env.SHOT) await page.locator('#appearancepane').screenshot({ path: process.env.SHOT });
     runs = false;
     await page.goto(base + '/?tab=appearance');
