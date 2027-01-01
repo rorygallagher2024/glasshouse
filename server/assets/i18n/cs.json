@@ -5649,6 +5649,8 @@
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Co televize zobrazuje při poslechu rádia. Pomalu se posouvá po čistě černé obrazovce pro ochranu OLED panelu, včetně názvu skladby, pokud jej stanice posílá; Černá obrazovka nechá displej zhasnutý."},
  "home.tv.radioWaveform": {"text": "Běžící zvuková vlna", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Drátěný model skleníku", "from": "Wireframe glasshouse"},
+ "addons.perm.powerChanges": {"from": "Run in the background when the TV wakes or enters standby", "text": "Spouštět se na pozadí při probuzení televizoru nebo přechodu do pohotovostního režimu"},
+ "addons.permConfirmBg": {"from": "{name} requests these permissions:\n\n{list}\n\nInstall this add-on?", "text": "Doplněk {name} žádá o tato oprávnění:\n\n{list}\n\nNainstalovat doplněk?"},
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Číst hlasitost přijímače na zadané adrese"},
  "addons.perm.receiverControl": {"from": "Send volume and mute commands to your receiver over the local network", "text": "Odesílat příkazy hlasitosti a ztlumení do přijímače přes místní síť"},
  "addons.permConfirmReceiver": {"from": "{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?", "text": "{name} žádá o oprávnění:\n\n{list}\n\nPřístup k přijímači pokračuje i po zavření doplňku. Nainstalovat doplněk?"},

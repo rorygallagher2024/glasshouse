@@ -5669,6 +5669,8 @@
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Mitä televisio näyttää radiota kuunneltaessa. Liikkuu aidolla mustalla OLED-paneelin suojaamiseksi ja näyttää kappaletiedot aseman lähettäessä ne; Musta ruutu pitää näytön pimeänä."},
  "home.tv.radioWaveform": {"text": "Vierivä ääniaalto", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Rautalankamallinen lasitalo", "from": "Wireframe glasshouse"},
+ "addons.perm.powerChanges": {"from": "Run in the background when the TV wakes or enters standby", "text": "Toimia taustalla, kun televisio herää tai siirtyy valmiustilaan"},
+ "addons.permConfirmBg": {"from": "{name} requests these permissions:\n\n{list}\n\nInstall this add-on?", "text": "{name} pyytää seuraavia oikeuksia:\n\n{list}\n\nAsennetaanko lisäosa?"},
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Lue vastaanottimen äänenvoimakkuus antamastasi osoitteesta"},
  "addons.perm.receiverControl": {"from": "Send volume and mute commands to your receiver over the local network", "text": "Lähetä äänenvoimakkuus- ja mykistyskomentoja vastaanottimeen lähiverkon kautta"},
  "addons.permConfirmReceiver": {"from": "{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?", "text": "{name} pyytää seuraavia oikeuksia:\n\n{list}\n\nYhteys vastaanottimeen säilyy, vaikka lisäosa suljetaan. Asennetaanko lisäosa?"},

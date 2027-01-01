@@ -2342,6 +2342,8 @@
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Was der Fernseher zeigt, während ein Radiosender läuft. Die Anzeige wandert zum Schutz von OLED-Panels über tiefes Schwarz, mit Live-Titelinfos, sofern der Sender sie liefert; bei „Schwarzer Bildschirm“ bleibt das Display dunkel."},
  "home.tv.radioWaveform": {"text": "Laufende Wellenform", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Drahtgitter-Glashaus", "from": "Wireframe glasshouse"},
+ "addons.perm.powerChanges": {"from": "Run in the background when the TV wakes or enters standby", "text": "Beim Aufwachen des Fernsehers oder beim Wechsel in den Standby im Hintergrund laufen"},
+ "addons.permConfirmBg": {"from": "{name} requests these permissions:\n\n{list}\n\nInstall this add-on?", "text": "{name} benötigt folgende Berechtigungen:\n\n{list}\n\nAdd-on installieren?"},
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Lautstärke eines Receivers an der eingegebenen Adresse auslesen"},
  "addons.perm.receiverControl": {"from": "Send volume and mute commands to your receiver over the local network", "text": "Lautstärke und Stummschaltung des Receivers über das lokale Netzwerk steuern"},
  "addons.permConfirmReceiver": {"from": "{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?", "text": "{name} bittet um folgende Berechtigungen:\n\n{list}\n\nDer Zugriff auf den Receiver bleibt auch bei geschlossenem Add-on bestehen. Add-on installieren?"},

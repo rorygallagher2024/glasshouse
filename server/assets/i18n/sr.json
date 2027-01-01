@@ -22508,6 +22508,14 @@
     "text": "Žičani model staklenika",
     "from": "Wireframe glasshouse"
   },
+  "addons.perm.powerChanges": {
+    "from": "Run in the background when the TV wakes or enters standby",
+    "text": "Rad u pozadini kada televizor pređe u stanje pripravnosti ili izađe iz njega"
+  },
+  "addons.permConfirmBg": {
+    "from": "{name} requests these permissions:\n\n{list}\n\nInstall this add-on?",
+    "text": "Dodatak {name} traži sledeće dozvole:\n\n{list}\n\nInstalirati dodatak?"
+  },
   "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Čitanje jačine zvuka risivera na unetoj adresi"},
   "addons.perm.receiverControl": {"from": "Send volume and mute commands to your receiver over the local network", "text": "Slanje komandi za jačinu zvuka i utišavanje risiveru preko lokalne mreže"},
   "addons.permConfirmReceiver": {"from": "{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?", "text": "{name} traži dozvolu za sledeće:\n\n{list}\n\nPristup risiveru ostaje aktivan i kada je dodatak zatvoren. Instalirati dodatak?"},

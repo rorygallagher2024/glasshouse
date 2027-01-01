@@ -5690,6 +5690,8 @@
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Ką televizorius rodo klausantis radijo stoties. Lėtai juda grynai juodame fone OLED ekranui apsaugoti, rodant kūrinio pavadinimą, jei stotis jį siunčia; Juodas ekranas palieka ekraną tamsų."},
  "home.tv.radioWaveform": {"text": "Slenkanti garso banga", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Vielinis stiklinis namas", "from": "Wireframe glasshouse"},
+ "addons.perm.powerChanges": {"from": "Run in the background when the TV wakes or enters standby", "text": "Veikti fone, kai televizorius įjungia budėjimo režimą arba iš jo grįžta"},
+ "addons.permConfirmBg": {"from": "{name} requests these permissions:\n\n{list}\n\nInstall this add-on?", "text": "{name} prašo šių leidimų:\n\n{list}\n\nĮdiegti papildinį?"},
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Nuskaityti imtuvo garsumą nurodytu adresu"},
  "addons.perm.receiverControl": {"from": "Send volume and mute commands to your receiver over the local network", "text": "Siųsti garsumo ir nutildymo komandas imtuvui vietiniu tinklu"},
  "addons.permConfirmReceiver": {"from": "{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?", "text": "„{name}“ prašo leidimo:\n\n{list}\n\nPrieiga prie imtuvo išlieka net uždarius priedą. Įdiegti priedą?"},

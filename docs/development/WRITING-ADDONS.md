@@ -92,6 +92,7 @@ another app reads nothing. The route is told which add-on is asking with
 | `screen` | [Scopes](#scopes) of what is on the screen, as counts | Read what is on the screen |
 | `screenImage` | False colour and gamut zebra, a value for each pixel of a 160x90 capture | See a low-resolution picture of the screen |
 | `messages` | [Messages](#messages-from-home-assistant) the owner's Home Assistant sends the add-on. Level 3 | Receive messages from Home Assistant |
+| `powerChanges` | [TV standby and wake](#tv-standby-and-wake) as launch parameters. Level 4 | Run in the background when the TV wakes or enters standby |
 | `receiverVolume` | [Experimental receiver volume](#experimental-receiver-volume) | Read the volume from a receiver at an address you enter |
 | `receiverControl` | Remote buttons for the same receiver | Send volume and mute commands to your receiver over the local network |
 | `sourceChanges` | [Changes of app or input](#changes-of-app-or-input) as launch parameters. Level 4 | Run in the background and see which app or input is selected |
@@ -226,6 +227,35 @@ A scope is refused with `reason`:
 The capture is of the picture after the TV's own processing, in 8 bits, so
 readings are approximate, above all for HDR: read the shape. A capture takes
 about 200 ms, so a few scopes a second is the most to ask for.
+
+### TV standby and wake
+
+If HDMI-CEC already switches a receiver with the TV, leave power control
+to CEC. Check both devices first. On a Denon AVR-X2700H, **HDMI Control**
+must be on for **Power Off Control** to work. **All** puts the receiver
+in standby with the TV regardless of input. A LAN add-on can help when
+CEC is off, or when the owner wants different behaviour.
+
+Ask for the permission in `addon.json`:
+
+```json
+{ "api": 4, "permissions": ["powerChanges"] }
+```
+
+With controls enabled, Glasshouse asks webOS to preload the add-on once
+per transition. Read `window.PalmSystem.launchParams` on load. The object
+contains `{ "powerChange": "standby" }` or `{ "powerChange": "wake" }`.
+This permission gives no app or input details. An add-on that also needs
+the selected source must ask for `sourceChanges` separately.
+
+A subscription's initial report and reconnects set the starting state.
+On a CX running webOS 5.6.2, a full restart began in the active state
+and sent no wake event. The next standby and wake both arrived. Screen savers and
+turning the picture off or back on do not count. Delivery is best effort.
+The TV can suspend before a request finishes. Keep the work short and
+close the background page with `window.close()` on success, error or
+timeout. A page left running can miss the next event. Do not close a
+page the owner opened in front.
 
 ### Changes of app or input
 

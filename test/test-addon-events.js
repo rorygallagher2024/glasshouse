@@ -4,6 +4,7 @@ var live = require('../server/lib/state').init({});
 var watch = require('../server/lib/addon-events').watch;
 var config = { allowControl: true };
 var received = [];
+var changes = [];
 var power = live.groups.power;
 var application = live.groups.application;
 var hdmi = 'com.webos.app.hdmi';
@@ -16,6 +17,7 @@ var hdmi = 'com.webos.app.hdmi';
 require('./fake-clock').install();
 watch({ liveState: live, config: config, delay: 10, addons: {
   APP_PREFIX: 'com.tvweb.addon.',
+  powerChanged: function (change) { changes.push(change); },
   sourceChanged: function (id, port) { received.push([id, port]); }
 } });
 
@@ -63,5 +65,39 @@ setTimeout(function () {
 }, 140);
 setTimeout(function () {
   assert.strictEqual(received.length, 1, 'no stale, disabled, invalid or add-on events');
+  assert.deepEqual(changes, ['standby', 'wake']);
+  changes.length = 0;
+  state('Screen Saver');
+  state('ScreenOff');
+  state('Active');
+  state('Processing');
+  state('unknown');
+  state('On');
+  assert.deepEqual(changes, [], 'picture and transient states are silent');
+  state('Request Power Off');
+  state('Prepare Suspend');
+  state('Active Standby');
+  state('Suspend');
+  state('Prepared');
+  state('Active');
+  state('Active');
+  assert.deepEqual(changes, ['standby', 'wake'], 'one event per transition');
+  changes.length = 0;
+  power.subscription.handlers.close(1, null);
+  state('Active Standby');
+  state('Standby');
+  assert.deepEqual(changes, [], 'no standby on reconnect');
+  state('Active');
+  assert.deepEqual(changes, ['wake']);
+  changes.length = 0;
+  config.allowControl = false;
+  state('Active Standby');
+  state('Active');
+  config.allowControl = true;
+  state('Active');
+  power.subscription.handlers.close(1, null);
+  state('Prepared');
+  state('Active');
+  assert.deepEqual(changes, [], 'no catch-up or invented wake on a cold start');
   console.log('test-addon-events.js passed');
 }, 160);

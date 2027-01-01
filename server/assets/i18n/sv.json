@@ -5703,6 +5703,8 @@
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Vad TV:n visar medan du lyssnar på radio. Rör sig över äkta svart för att skydda OLED-paneler, med låtinformation när stationen skickar den; Svart skärm håller skärmen mörk."},
  "home.tv.radioWaveform": {"text": "Rullande vågform", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Växthus i trådmodell", "from": "Wireframe glasshouse"},
+ "addons.perm.powerChanges": {"from": "Run in the background when the TV wakes or enters standby", "text": "Köras i bakgrunden när tv:n vaknar eller går till viloläge"},
+ "addons.permConfirmBg": {"from": "{name} requests these permissions:\n\n{list}\n\nInstall this add-on?", "text": "{name} begär följande behörigheter:\n\n{list}\n\nInstallera tillägget?"},
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Läs av volymen på en receiver på adressen du anger"},
  "addons.perm.receiverControl": {"from": "Send volume and mute commands to your receiver over the local network", "text": "Skicka kommandon för volym och ljudavstängning till receivern via det lokala nätverket"},
  "addons.permConfirmReceiver": {"from": "{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?", "text": "{name} begär följande behörigheter:\n\n{list}\n\nÅtkomsten till receivern fortsätter även när tillägget är stängt. Installera tillägget?"},
