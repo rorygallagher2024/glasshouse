@@ -966,6 +966,7 @@ function makeJob(type, p) {
   job.tmp = path.join(plDir(p.id), job.name);
   if (type === 'playlist') {
     job.source = sourceOf(p);
+    if (p.kind === 'm3u') job.source.name = p.label;
     job.prev = cur.snap ? path.join(plDir(p.id), cur.snap) : null;
   } else if (type === 'select') {
     if (!cur.snap) return null;

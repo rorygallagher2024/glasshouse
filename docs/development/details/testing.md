@@ -1303,7 +1303,9 @@ failed job leaves no partial snapshot. A large guide leaves the next one its
 share of the list an entry is chosen from, and iptv-org's notes are left out
 of a name only where none of the guides has the channel as it is. The native
 webOS libuv fault still needs a Node 8 TV; the test injects its downloader
-exit signal.
+exit signal. It also gives
+the worker a link to one stream, by its pieces and by its qualities, and checks that
+each becomes one channel named as its source.
 
 `test-iptv-guide-login.js` runs a real guide worker against a local provider
 that answers 401 without a login. A guide link with a user name and password

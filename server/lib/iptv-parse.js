@@ -161,6 +161,8 @@ function M3uReader(onEntry, onGuide) {
   this.count = 0;
   this.seenHeader = false;
   this.dropped = 0;
+  // The link is one stream's own HLS playlist, whose lines are its pieces or qualities and not channels.
+  this.stream = false;
   this.pending = null;
   // Kodi properties seen before an entry's #EXTINF, which some playlists put first.
   this.props = null;
@@ -175,7 +177,11 @@ M3uReader.prototype.push = function (text) { this.lines.push(text); };
 M3uReader.prototype.end = function () { this.lines.end(); };
 M3uReader.prototype.line = function (line) {
   var t = line.replace(/^\s+|\s+$/g, '');
-  if (!t) return;
+  if (!t || this.stream) return;
+  if (!this.count && !this.pending && /^#EXT-X-(TARGETDURATION|MEDIA-SEQUENCE|STREAM-INF):/i.test(t)) {
+    this.stream = true;
+    return;
+  }
   if (/^#EXTM3U/i.test(t)) {
     this.seenHeader = true;
     var a = parseAttrs(t.slice(7));

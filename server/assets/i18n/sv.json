@@ -1414,6 +1414,7 @@
  "home.tv.everyHour": {"text": "Varje timme", "from": "Every hour"},
  "home.tv.everyHours": {"text": "Var {n}:e timme", "from": "Every {n} hours"},
  "home.tv.readEveryNote": {"text": "Oftare hjälper om kanalernas länkar slutar fungera efter några timmar. Väntar medan en kanal spelas.", "from": "More often helps where the channels’ links stop working after a few hours. It waits while a channel is playing."},
+ "home.tv.urlNote": {"from": "A link to a single stream (.m3u8) works too. It becomes one channel, with the name above.", "text": "En länk till en enda ström (.m3u8) fungerar också. Den blir en kanal med namnet ovan."},
  "home.tv.url": {"from": "Playlist link", "text": "Spellistelänk"},
  "home.tv.user": {"from": "User name", "text": "Användarnamn"},
  "home.tv.via": {"from": "IPTV, {group}: {title}", "text": "IPTV, {group}: {title}"},
