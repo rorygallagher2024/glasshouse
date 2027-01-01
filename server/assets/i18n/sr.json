@@ -22508,7 +22508,8 @@
     "text": "Žičani model staklenika",
     "from": "Wireframe glasshouse"
   },
-  "addons.perm.sourceChanges": {
+  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Čitanje jačine zvuka risivera na unetoj adresi"},
+ "addons.perm.sourceChanges": {
     "from": "Run in the background and see which app or input is selected",
     "text": "Radi u pozadini i vidi koja aplikacija ili ulaz je izabran"
   },

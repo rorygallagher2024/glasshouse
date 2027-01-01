@@ -5557,6 +5557,7 @@
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Cosa mostra la TV durante l’ascolto di una stazione radio. Si sposta su nero puro per proteggere i pannelli OLED, con il brano in onda quando la stazione lo invia; Schermo nero mantiene il display spento."},
  "home.tv.radioWaveform": {"text": "Forma d’onda scorrevole", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Serra a fil di ferro", "from": "Wireframe glasshouse"},
+ "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Leggere il volume di un ricevitore all’indirizzo inserito"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Eseguire in background e vedere quale app o ingresso è selezionato"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Ricevere messaggi da Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Inserisci anche il token quando cambi l'indirizzo di Home Assistant."},

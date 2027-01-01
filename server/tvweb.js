@@ -87,6 +87,7 @@ var quickAccess = require('./lib/quickaccess');
 var remoteKeys = require('./lib/remotekeys');
 var cecVolume = require('./lib/cecvolume');
 var cecDevice = require('./lib/cecdevice');
+var receiverLevel = require('./lib/receiverlevel');
 var speakerBar = require('./lib/speakerbar');
 var networkVolume = require('./lib/networkvolume');
 var volumeOverlay = require('./lib/volumeoverlay');
@@ -858,7 +859,7 @@ screenshots.init({
 });
 cecDevice.init({ changed: function () { remoteKeys.soundSystemChanged(); } });
 function onWebos2() { return /^2\./.test(String(telemetry.detectWebosVersion() || '')); }
-remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativeKeyFilter !== false; }, cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, soundbarPaired: function () { return !!pairedSoundbar(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
+remoteKeys.init({ nativeKeyFilterAllowed: function () { return CONFIG.allowNativeKeyFilter !== false; }, cecLog: cecVolume.hasLog, cecMonitor: function () { return cecDevice.available() || receiverLevel.available(); }, soundbarPaired: function () { return !!pairedSoundbar(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   // Whether the picture is HDR, for Glasshouse's volume looks to be dimmed.
   readPicture: telemetry.getPictureEngineInfo,
   // The Appearance tab's colour, for the volume and Brightness displays.
@@ -965,7 +966,7 @@ var sonos = require('./lib/sonos');
 var sonosDriver = { volume: sonos.volume, setVolume: sonos.setVolume, setRelativeVolume: sonos.setRelativeVolume,
   setMute: sonos.setMute, subscribe: sonosEvents.subscribe, cecStep: sonos.cecStep };
 networkVolume.init({ driverFor: function (target) { return target.make === 'bose' ? boseDriver : sonosDriver; }, subscription: lunaTransport.Subscription, target: pairedSoundbar });
-speakerBar.init({ address: require('./lib/util').localAddress4, device: cecDevice, cecVolume: cecVolume, networkVolume: networkVolume, subscription: lunaTransport.Subscription,
+speakerBar.init({ receiver: receiverLevel, address: require('./lib/util').localAddress4, device: cecDevice, cecVolume: cecVolume, networkVolume: networkVolume, subscription: lunaTransport.Subscription,
   setLevel: function (level, muted, quiet, network) {
     remoteKeys.setSpeakerVolume(level, null, muted, quiet);
     homerelay.wantVolume(relayTakesVolume && speakerBar.networkActive());
@@ -977,10 +978,10 @@ speakerBar.init({ address: require('./lib/util').localAddress4, device: cecDevic
     volumeOverlay.following(on && remoteKeys.speakerOverlayOn());
     homerelay.wantVolume(relayTakesVolume && on && speakerBar.networkActive());
   },
-  muted: function (level, network) {
+  muted: function (level, network, external) {
     if (network) tvChanged({ group: 'audio' });
     if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true);
-    else if (network) remoteKeys.setSpeakerVolume(level, null, true);
+    else if (network || external) remoteKeys.setSpeakerVolume(level, null, true);
   },
   muteKey: function (level, muted) { if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, muted); },
   lost: volumeOverlay.lost,
@@ -1857,7 +1858,12 @@ inputApps.start();
 // Bare in the user agent: a catalog has no use for the commit.
 fetchLib.init({ config: CONFIG, version: TVWEB_VERSION });
 repo.init({ config: CONFIG, luna: luna, fetch: fetchLib });
-addons.init({ luna: luna, installer: installer, stateDir: __dirname });
+addons.init({ luna: luna, installer: installer, stateDir: __dirname,
+  receiverChanged: function (target, allowed) {
+    var had = receiverLevel.available();
+    receiverLevel.configure(target, lunaTransport.Subscription, allowed);
+    if (had || receiverLevel.available()) remoteKeys.soundSystemChanged();
+  } });
 // Add-on API level 2: the signal, and scopes for add-ons with the screen permission.
 signal.init({
   stats: function (cb) { telemetry.collectStats(cb); },
@@ -1877,6 +1883,7 @@ scopes.init({
   }
 });
 catalogModule.init({ config: CONFIG, fetch: fetchLib, screensavers: screensavers, homeLauncher: homeLauncher, nosignal: nosignal, audioLevels: audioLevels, addons: addons, version: TVWEB_VERSION, webosVersion: telemetry.detectWebosVersion(), stateDir: __dirname });
+addons.refreshReceiver();
 installer.init({
   config: CONFIG,
   luna: luna,

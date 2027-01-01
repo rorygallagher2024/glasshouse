@@ -5669,6 +5669,7 @@
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Mitä televisio näyttää radiota kuunneltaessa. Liikkuu aidolla mustalla OLED-paneelin suojaamiseksi ja näyttää kappaletiedot aseman lähettäessä ne; Musta ruutu pitää näytön pimeänä."},
  "home.tv.radioWaveform": {"text": "Vierivä ääniaalto", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Rautalankamallinen lasitalo", "from": "Wireframe glasshouse"},
+ "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Lue vastaanottimen äänenvoimakkuus antamastasi osoitteesta"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Toimia taustalla ja nähdä, mikä sovellus tai tulo on valittu"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Vastaanottaa viestejä Home Assistantilta"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Anna myös tunnus, kun vaihdat Home Assistantin osoitteen."},

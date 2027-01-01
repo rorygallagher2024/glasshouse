@@ -5703,6 +5703,7 @@
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Vad TV:n visar medan du lyssnar på radio. Rör sig över äkta svart för att skydda OLED-paneler, med låtinformation när stationen skickar den; Svart skärm håller skärmen mörk."},
  "home.tv.radioWaveform": {"text": "Rullande vågform", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Växthus i trådmodell", "from": "Wireframe glasshouse"},
+ "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Läs av volymen på en receiver på adressen du anger"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Köras i bakgrunden och se vilken app eller ingång som är vald"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Ta emot meddelanden från Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Ange även token när du ändrar adressen till Home Assistant."},

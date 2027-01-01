@@ -44,7 +44,24 @@ var MAX_ACTIONS = 10;
  *   sourceChanges  run in the background on a change of app or input
  *   messages      what Home Assistant sends this add-on, and no other's
  */
-var PERMISSIONS = ['screen', 'screenImage', 'messages', 'sourceChanges'];
+var PERMISSIONS = ['screen', 'screenImage', 'messages', 'sourceChanges', 'receiverVolume'];
+var receiverChanged = null;
+
+function refreshReceiver() {
+  if (!receiverChanged) return;
+  var map = installedMap(), targets = [];
+  Object.keys(map).forEach(function (id) {
+    var m = map[id].manifest;
+    if (!m || !m.volumeSource || !Array.isArray(m.permissions) ||
+        m.permissions.indexOf('receiverVolume') < 0 || revokedFn(id)) return;
+    // Never use a package default for either the address or the opt-in.
+    var settings = readSettings(id);
+    if (settings.receiverEnabled === true && settings.receiverAddress) {
+      targets.push({ id: id, ip: settings.receiverAddress, xml: m.volumeSource });
+    }
+  });
+  receiverChanged(targets.length === 1 ? targets[0] : null, function (id) { return !revokedFn(id); });
+}
 
 // Messages from Home Assistant (receive), by add-on and name. In memory only.
 var MAX_MESSAGE = 16384;
@@ -69,6 +86,7 @@ var removePollMs = 500;
 
 function init(opts) {
   opts = opts || {};
+  receiverChanged = opts.receiverChanged || null;
   lunaFn = opts.luna || null;
   installer = opts.installer || require('./installer');
   if (opts.stateDir) stateDir = opts.stateDir;
@@ -142,7 +160,12 @@ function parseManifest(text) {
     }
     permissions.sort();
   }
-  return { api: api, settings: settingfields.fields(raw.settings), actions: actions, permissions: permissions };
+  var manifest = { api: api, settings: settingfields.fields(raw.settings), actions: actions, permissions: permissions };
+  if (permissions.indexOf('receiverVolume') !== -1) {
+    if (!require('./receiverlevel').valid(raw.volumeSource)) return { error: msg('srv.addons.badManifest', "The add-on's addon.json could not be read.") };
+    manifest.volumeSource = raw.volumeSource;
+  }
+  return manifest;
 }
 
 // The permissions in needed that the owner has not agreed to.
@@ -255,6 +278,7 @@ function installArchive(id, file, meta, cb) {
       } catch (e) {
         return finish({ ok: false, error: e.message });
       }
+      refreshReceiver();
       finish({ ok: true, kind: 'addon', id: id, localId: appId(id) });
     });
   });
@@ -292,6 +316,7 @@ function remove(id, cb) {
         }
         delete messages[id];
         try { rmTree(dirOf(id)); } catch (e) { return finish({ ok: false, error: e.message }); }
+        refreshReceiver();
         finish({ ok: true, kind: 'addon', id: id });
       });
     })();
@@ -412,6 +437,7 @@ function setSettings(id, changes, cb) {
   } catch (e) {
     return cb({ ok: false, error: e.message });
   }
+  if (m.manifest && m.manifest.volumeSource) refreshReceiver();
   cb({ ok: true, addon: get(id) });
 }
 
@@ -518,6 +544,7 @@ function removeAll(cb) {
 }
 
 module.exports = {
+  refreshReceiver: refreshReceiver,
   init: init,
   setRevoked: setRevoked,
   parseManifest: parseManifest,

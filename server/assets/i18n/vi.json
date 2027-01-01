@@ -5537,6 +5537,7 @@
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Nội dung TV hiển thị khi nghe đài phát thanh. Di chuyển chậm trên nền đen thuần để bảo vệ màn hình OLED, kèm tên bài hát khi đài có phát; Màn hình đen giữ màn hình tối."},
  "home.tv.radioWaveform": {"text": "Dạng sóng âm chạy ngang", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Nhà kính khung dây", "from": "Wireframe glasshouse"},
+ "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Đọc âm lượng của bộ thu tại địa chỉ bạn nhập"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Chạy trong nền và xem ứng dụng hoặc đầu vào nào đang được chọn"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Nhận tin nhắn từ Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Hãy nhập cả token khi bạn đổi địa chỉ Home Assistant."},
