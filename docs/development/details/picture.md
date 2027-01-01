@@ -10,9 +10,14 @@ How this part of Glasshouse behaves, in full: limits, defaults, fallbacks and sp
 ## Overview
 
 The Picture tab gathers LG's picture settings in one place, grouped as LG's own
-Picture menu groups them: brightness, colour, clarity, motion and aspect ratio,
-with white balance and colour management folded below. The TV app has the same
-tab.
+Picture menu groups them. On the web dashboard it has three views: **Settings**
+(brightness, colour, clarity, motion and aspect ratio, with Reset and Export),
+**Profiles**, and **Advanced** (white balance and colour management, always
+open). The mode and input on screen head Settings and Advanced, since both
+change that mode. Advanced is left out when the TV offers neither section, and
+Profiles when there is nothing to list and changes are not allowed.
+`?tab=picture&open=profiles` or `open=advanced` opens one. The TV app has the
+same settings in one list.
 
 Each TV shows only what its own menu offers: a setting the TV does not
 describe, or hides, is left out, and one it greys out for the picture mode or
@@ -112,6 +117,20 @@ source, and so are the aspect ratio, Just Scan and TruMotion, which the TV
 keeps for each app and input. If the TV refuses a setting, the others are
 changed and the refused one is named. Profiles stay on the TV and are not part
 of a backup, as the settings suit the panel.
+
+### The schedule
+
+With two or more times for the same dynamic range, Profiles starts with the day
+from midnight to midnight. Each profile lasts from its time to the next one for
+that range, across midnight too, and a row is drawn for each range with a time.
+The heading is for the range on screen where it has a schedule, otherwise the
+first that does. A block is lighter for a higher panel brightness, and its label
+keeps to the wider side of the **Now** line. Sunrise and sunset use each
+profile's `next`, so one waiting for a location is left out, and today's line can
+be a minute from today's own sunset once that has passed.
+
+It is the plan, not the picture on screen: an input that is not on one of the
+profiles is left alone.
 
 ## LG's defaults, and Reset
 

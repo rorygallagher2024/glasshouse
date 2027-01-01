@@ -14,7 +14,8 @@ if (parseInt(process.versions.node.split('.')[0], 10) < 8) {
 console.log('Running test-saved-pictures-ui.js ...');
 
 var source = fs.readFileSync(path.join(__dirname, '../server/assets/ui/picture.js'), 'utf8');
-assert.ok(/id="pic-saved"/.test(fs.readFileSync(path.join(__dirname, '../server/assets/ui.html'), 'utf8')), 'the page has a place for them');
+var html = fs.readFileSync(path.join(__dirname, '../server/assets/ui.html'), 'utf8');
+assert.ok(/id="pic-saved"/.test(html) && /id="pic-day"/.test(html), 'the page has a place for them');
 
 var clicks = [], sent = [], confirms = [], agree = true, typed = null;
 var changes = [];
@@ -86,6 +87,30 @@ changes[0]({ target: { value: '45', dataset: { picOffset: 'p3', event: 'sunset' 
 assert.deepEqual(sent.splice(0), [['pictureTime', { id: 'p2', at: { event: 'sunrise', offset: 0 } }], ['pictureTime', { id: 'p3', at: '' }],
   ['pictureTime', { id: 'p3', at: { event: 'sunset', offset: 45 } }]]);
 console.log('  ✓ or sunrise and sunset, with one location for all of them');
+
+// The day's schedule above the profiles
+function plain(rows) {
+  return rows.map(function (r) { return r.range + ' ' + r.parts.map(function (x) { return x.p.called + ' ' + x.from + '-' + x.to; }).join(', '); });
+}
+var day = { called: 'Day', range: 'sdr', at: { event: 'sunrise', offset: 0 }, next: new Date(2027, 0, 1, 8, 6).getTime(), levels: { backlight: 85 } };
+var late = { called: 'Night <1>', range: 'sdr', at: '22:30', levels: { backlight: 25 } };
+var film = { called: 'Film', range: 'hdr', at: '20:00' };
+assert.deepEqual(plain(context.profileSchedule([late, day, film, { called: 'None', range: 'sdr', at: '' }])),
+  ['sdr Day 486-1350, Night <1> 1350-486', 'hdr Film 1200-1200'], 'each lasts until the next one for the same kind of picture');
+assert.deepEqual(plain(context.profileSchedule([late, { called: 'Dawn', range: 'sdr', at: { event: 'sunrise', offset: 0 } }])),
+  ['sdr Night <1> 1350-1350'], 'without a location a sunrise has no time');
+assert.deepEqual(plain(context.profileSchedule([late, { called: 'Twin', range: 'sdr', at: '22:30' }])), ['sdr Night <1> 1350-1350']);
+var parts = context.profileSchedule([day, late])[0].parts;
+[[0, 'Night <1>'], [485, 'Night <1>'], [486, 'Day'], [1349, 'Day'], [1350, 'Night <1>'], [1439, 'Night <1>']].forEach(function (x) {
+  assert.strictEqual(context.partAt(parts, x[0]).p.called, x[1], 'at minute ' + x[0]);
+});
+var band = context.profileBand(parts, 600);
+assert.strictEqual(band.match(/<i /g).length, 3, 'across midnight it is two blocks');
+assert.strictEqual(band.match(/<b /g).length, 2, 'named once each');
+assert.ok(/Night &lt;1/.test(band) && !/Night <1/.test(band), 'a name is escaped');
+assert.ok(/--lit:0.85;padding-left:7\.917%/.test(band), 'the label keeps clear of the Now line');
+assert.strictEqual(context.profileBand(context.profileSchedule([film])[0].parts, 600).match(/<i /g).length, 1, 'one profile is the whole day');
+console.log('  \u2713 the schedule runs from each time to the next, across midnight');
 
 function press(id, data) {
   var b = { id: id, dataset: data || {}, disabled: false };

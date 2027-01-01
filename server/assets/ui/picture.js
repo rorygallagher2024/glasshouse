@@ -4,6 +4,7 @@
 let pictureTimer = null;
 let pictureRevision = 0;
 let pictureShown = '';
+let pictureDayShown = '';
 
 function picturePolling(on) {
   clearTimeout(pictureTimer);
@@ -11,8 +12,7 @@ function picturePolling(on) {
   if (on && !document.hidden) pictureTimer = setTimeout(() => loadPicture(true), 5000);
 }
 
-// The sections in LG's order. White balance and colour management are folded,
-// as the calibration they are.
+// The sections in LG's order. White balance and colour management are on Advanced.
 const PICTURE_GROUPS = [
   ['brightness', () => t('pic.brightness', 'Brightness')],
   ['colour', () => t('pic.colour', 'Colour')],
@@ -99,6 +99,26 @@ async function downloadPicture() {
   }
 }
 
+// The tab's views: search and ?open= name one.
+function setPicSubView(view) {
+  const pane = q('picpane'), nav = q('pic-subnav');
+  if (!nav.querySelector('[data-pic-view="' + view + '"]')) return;
+  pane.setAttribute('data-pic-view', view);
+  nav.querySelectorAll('[role="tab"]').forEach(btn => btn.classList.toggle('on', btn.getAttribute('data-pic-view') === view));
+  syncSubtabs(nav);
+}
+
+// Leaves out a view this TV has nothing for.
+function syncPicSubTabs(has) {
+  const nav = q('pic-subnav');
+  nav.querySelectorAll('[data-pic-view]').forEach(btn => {
+    const view = btn.getAttribute('data-pic-view');
+    btn.hidden = has[view] === false;
+    if (btn.hidden && btn.classList.contains('on')) setPicSubView('settings');
+  });
+  nav.hidden = has.profiles === false && has.advanced === false;
+}
+
 // The tab is shown only where the TV offers picture settings, as the Game tab
 // is only where it has a Game Optimizer.
 async function checkPictureTab() {
@@ -115,6 +135,7 @@ function setPictureAvailable(on) {
 function renderPicture(d, fromPoll) {
   setPictureAvailable(d.available !== false);
   if (d.available === false) return;
+  profileDay(d);
   // A poll that finds nothing new leaves the page alone, and one that does
   // waits while a control is in use, so a slider is not redrawn under a drag.
   const shown = JSON.stringify([d.rows, d.dimension, d.inputs, d.writable, d.saved]);
@@ -162,26 +183,31 @@ function renderPicture(d, fromPoll) {
     // under the heading rather than on each of them.
     const off = list.some(pictureOff);
     html += '<div class="pv-sec pic-sec">' + esc(title()) + '</div>' +
-      (off ? '<div class="sub pic-off-note">' + esc(t('pic.offNote', 'Greyed out: not available in the current picture mode, or for what is on screen.')) + '</div>' : '') +
+      (off ? pictureOffNote() : '') +
       '<div class="prot-table">' + list.map(pictureRow).join('') + '</div>';
   });
   const ai = rows.filter(r => r.section === 'aiPicture');
   if (ai.length) html += '<div class="pv-sec pic-sec">' + esc(t('pic.ai', 'AI')) + '</div><div class="prot-table">' + ai.map(pictureRow).join('') + '</div>';
   const wb = rows.filter(r => r.group === 'whiteBalance' && r.type !== 'points');
   const points = rows.find(r => r.type === 'points');
-  if (wb.length) {
-    html += '<details class="pv-d pic-fold" data-fold="wb"><summary><span class="pic-fold-t"><span>' + esc(t('pic.whiteBalance', 'White balance')) + '</span>' +
-      '<span class="pv-sub">' + esc(t('pic.whiteBalance.desc', 'Two-point calibration of the white point: gain sets each colour in the bright tones, offset in the dark. Leave at 0 without a meter.')) + '</span></span></summary>' +
-      '<div class="prot-table pic-wb">' + wb.map(pictureRow).join('') + '</div>' + (points ? pointsTable(points) : '') +
-      (pictureWritable ? wbResetRow() : '') + '</details>';
-  }
   const cms = rows.filter(r => r.group === 'cms');
-  if (cms.length) html += cmsFold(cms);
-  // Keep open folds open across a redraw.
-  const open = [...q('pic-groups').querySelectorAll('details[open]')].map(x => x.dataset.fold);
   q('pic-groups').innerHTML = html;
-  open.forEach(f => { const x = q('pic-groups').querySelector('details[data-fold="' + f + '"]'); if (x) x.open = true; });
+  // Calibration, on a view of its own.
+  q('pic-advanced').innerHTML = (wb.length
+    ? pictureHead(t('pic.whiteBalance', 'White balance'), t('pic.whiteBalance.desc', 'Two-point calibration of the white point: gain sets each colour in the bright tones, offset in the dark. Leave at 0 without a meter.')) +
+      (wb.some(pictureOff) ? pictureOffNote() : '') +
+      '<div class="prot-table pic-wb">' + wb.map(pictureRow).join('') + '</div>' + (points ? pointsTable(points) : '') +
+      (pictureWritable ? wbResetRow() : '') : '') + (cms.length ? cmsSection(cms) : '');
+  syncPicSubTabs({ profiles: !!q('pic-saved').innerHTML, advanced: !!(wb.length || cms.length) });
   if (!d.writable) q('picpane').querySelectorAll('button[data-lgs],select[data-lgs],input[data-lgs]').forEach(el => { el.disabled = true; });
+}
+
+function pictureHead(title, desc) {
+  return '<div class="pv-sec pic-sec">' + esc(title) + '</div><div class="sub pic-sec-note">' + esc(desc) + '</div>';
+}
+
+function pictureOffNote() {
+  return '<div class="sub pic-off-note">' + esc(t('pic.offNote', 'Greyed out: not available in the current picture mode, or for what is on screen.')) + '</div>';
 }
 
 /*
@@ -234,13 +260,92 @@ function savedPictures(d) {
       <div class="pic-profile-foot">${pictureTimeFoot(d, p)}${d.writable ? forget : ''}</div>
     </div>`;
   });
-  return '<div class="pv-sec pic-sec">' + esc(t('pic.prof', 'Picture profiles')) + '</div>' +
-    '<div class="sub pic-saved-note">' + esc(t('pic.prof.desc', 'Save your picture settings as a profile, such as Day or Night, and switch between them.')) + '</div>' +
+  return '<div class="sub">' + esc(t('pic.prof.desc', 'Save your picture settings as a profile, such as Day or Night, and switch between them.')) + '</div>' +
     (rows.length ? '<div class="pic-saved">' + rows.join('') + '</div>' : '') +
     sunPlace(d) +
     (saved.pictures.some(p => p.at) ? '<div class="sub pic-at-note">' + esc(t('pic.prof.atNote', 'At its time, a profile is used on every input that is already on one of your profiles. Inputs with other settings are left as they are. If the TV is off, it happens when you next watch.')) + '</div>' : '') +
     (d.writable ? '<div class="pic-save"><button type="button" class="pill" id="pic-save">' + esc(t('pic.prof.save', 'Save current settings')) + '</button>' +
       (saved.undo ? '<button type="button" class="pill idle" id="pic-undo">' + esc(t('pic.prof.undo', 'Undo last change')) + '</button>' : '') + '</div>' : '');
+}
+
+/*
+ * The day's schedule above the profiles: midnight to midnight, a band for each
+ * dynamic range, and a block from each profile's time to the next one's, lighter
+ * for a brighter panel. With one time there is nothing to show.
+ */
+function profileMinute(p) {
+  if (!p.at) return null;
+  if (typeof p.at === 'string') return Number(p.at.slice(0, 2)) * 60 + Number(p.at.slice(3));
+  const next = p.next && new Date(p.next);
+  return next ? next.getHours() * 60 + next.getMinutes() : null;
+}
+
+// [{ range, parts: [{ p, from, to }] }], each part in minutes, to before from across midnight.
+function profileSchedule(pictures) {
+  const ranges = new Map();
+  pictures.forEach(p => {
+    const from = profileMinute(p), range = p.range || 'sdr';
+    if (from === null) return;
+    if (!ranges.has(range)) ranges.set(range, []);
+    // Of two at the same minute the first is used.
+    if (!ranges.get(range).some(x => x.from === from)) ranges.get(range).push({ p, from });
+  });
+  return [...ranges].map(([range, parts]) => {
+    parts.sort((a, b) => a.from - b.from);
+    parts.forEach((x, i) => { x.to = parts[(i + 1) % parts.length].from; });
+    return { range, parts };
+  });
+}
+
+function partAt(parts, minute) {
+  return parts.find(x => x.from < x.to ? minute >= x.from && minute < x.to : minute >= x.from || minute < x.to);
+}
+
+function minuteTime(m) {
+  return clockTime(String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'));
+}
+
+function profileBand(parts, minute) {
+  const block = (x, from, to, named) => {
+    const times = minuteTime(x.from) + ' \u2013 ' + minuteTime(x.to);
+    const level = x.p.levels && x.p.levels.backlight;
+    // The label keeps to the wider side of the Now line.
+    const side = minute < from || minute >= to ? '' : minute - from < to - minute
+      ? `;padding-left:${((minute - from) / 14.4).toFixed(3)}%` : `;padding-right:${((to - minute) / 14.4).toFixed(3)}%`;
+    return `<i style="left:${(from / 14.4).toFixed(3)}%;width:${((to - from) / 14.4).toFixed(3)}%;--lit:${(level == null ? 50 : Math.min(100, level)) / 100}${side}" title="${esc(parts.length > 1 ? x.p.called + ' ' + times : x.p.called)}">` +
+      (named ? `<b translate="no">${esc(x.p.called)}</b>${parts.length > 1 ? `<span>${esc(times)}</span>` : ''}` : '') + '</i>';
+  };
+  return '<div class="pic-day-band">' + parts.map(x => {
+    if (parts.length === 1) return block(x, 0, 1440, true);
+    if (x.from < x.to) return block(x, x.from, x.to, true);
+    // Across midnight it is two blocks, named on the longer.
+    const late = 1440 - x.from;
+    return (x.to ? block(x, 0, x.to, x.to >= late) : '') + block(x, x.from, 1440, x.to < late);
+  }).join('') + '</div>';
+}
+
+function profileDay(d) {
+  const box = q('pic-day');
+  const rows = profileSchedule((d.saved && d.saved.pictures) || []);
+  const changing = rows.filter(r => r.parts.length > 1);
+  box.hidden = !changing.length;
+  if (box.hidden) return;
+  // The heading is for the kind of picture on screen, where it has a schedule.
+  const shown = changing.find(r => r.range === (d.dimension || {}).dynamicRange) || changing[0];
+  const date = new Date(), minute = date.getHours() * 60 + date.getMinutes();
+  const now = partAt(shown.parts, minute), next = partAt(shown.parts, now.to);
+  const edge = minute < 60 ? ' at-start' : minute > 1380 ? ' at-end' : '';
+  const html = `<div class="lbl pic-kicker">${esc(t('pic.day', 'Schedule'))}${rows.length > 1 ? ' \u00b7 ' + esc(pictureRange(shown.range)) : ''}</div>
+    <div class="standby-title">${esc(t('pic.day.until', '{name} until {time}', { name: now.p.called, time: minuteTime(now.to) }))}</div>
+    <div class="pic-day-then">${esc(t('pic.day.then', 'Then {name} until {time}.', { name: next.p.called, time: minuteTime(next.to) }))}</div>
+    <div class="pic-day-chart${rows.length > 1 ? ' ranged' : ''}${clock12 ? ' h12' : ''}" dir="ltr" aria-hidden="true">
+      ${rows.length > 1 ? '<div class="pic-day-ranges">' + rows.map(r => '<span>' + esc(pictureRange(r.range)) + '</span>').join('') + '</div>' : ''}
+      <div class="pic-day-track">${rows.map(r => profileBand(r.parts, minute)).join('')}
+        <span class="wall-day-needle${edge}" style="left:${(minute / 14.4).toFixed(2)}%"><b>${esc(t('home.wall.now', 'Now'))}</b></span>
+      </div>
+      <div class="standby-scale">${['00', '06', '12', '18', '00'].map(h => '<span>' + esc(clockTime(h + ':00')) + '</span>').join('')}</div>
+    </div>`;
+  if (pictureDayShown !== html) { box.innerHTML = html; pictureDayShown = html; }
 }
 
 const SUN_OFFSETS = [5, 10, 15, 20, 30, 45, 60, 90, 120];
@@ -428,7 +533,7 @@ document.addEventListener('click', e => {
   e.preventDefault();
   b.disabled = true;
   const value = JSON.parse(b.dataset.def);
-  const el = { dataset: { lgs: b.dataset.lgsDef }, closest: () => q('pic-groups') };
+  const el = { dataset: { lgs: b.dataset.lgsDef }, closest: () => b.closest('[data-reload]') };
   setLgs(el, value);
 });
 
@@ -446,7 +551,7 @@ async function resetPicture() {
   button.disabled = false;
   loadPicture();
 }
-// The Reset in LG's White Balance menu, at the end of the fold.
+// The Reset in LG's White Balance menu, at the end of the section.
 function wbResetRow() {
   return '<div class="prot-table pic-wb-reset"><div class="prot-row"><div class="prot-main"><div class="prot-title">' +
     esc(t('pic.wbResetTitle', 'Reset white balance')) + '</div><div class="prot-desc">' +
@@ -509,7 +614,7 @@ function pointsTable(r) {
 
 // Six colours down, saturation, hue and luminance across, each colour named
 // beside its own swatch.
-function cmsFold(rows) {
+function cmsSection(rows) {
   const parts = [['saturation', t('pic.cms.saturation', 'Saturation')], ['hue', t('pic.cms.hue', 'Hue')], ['luminance', t('pic.cms.luminance', 'Luminance')]];
   const names = { red: t('pic.cms.red', 'Red'), green: t('pic.cms.green', 'Green'), blue: t('pic.cms.blue', 'Blue'),
     cyan: t('pic.cms.cyan', 'Cyan'), magenta: t('pic.cms.magenta', 'Magenta'), yellow: t('pic.cms.yellow', 'Yellow') };
@@ -524,9 +629,8 @@ function cmsFold(rows) {
     const r = rows.find(x => x.cms === c && x.part === part[0]);
     return '<div><span class="pic-part">' + esc(part[1]) + '</span>' + (r ? pictureDefaultMark(r, lgsControl(r)) : '<span class="na">&mdash;</span>') + '</div>';
   };
-  return '<details class="pv-d pic-fold" data-fold="cms"><summary><span class="pic-fold-t"><span>' + esc(t('pic.cms', 'Colour management')) + '</span>' +
-    '<span class="pv-sub">' + esc(t('pic.cms.desc', 'Adjusts one colour at a time: how strong it is, which way its hue leans, and how bright it is.')) + '</span></span></summary>' +
+  return pictureHead(t('pic.cms', 'Colour management'), t('pic.cms.desc', 'Adjusts one colour at a time: how strong it is, which way its hue leans, and how bright it is.')) +
     head + '<div class="pic-cms' + (off ? ' off' : '') + '"><div class="hh"></div>' + parts.map(p => '<div class="hh">' + esc(p[1]) + '</div>').join('') +
     colours.map(c => '<div class="in"><i class="pic-sw" data-colour="' + c + '"></i>' + esc(names[c]) + '</div>' + parts.map(p => cell(c, p)).join('')).join('') +
-    '</div></details>';
+    '</div>';
 }

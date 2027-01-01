@@ -818,10 +818,15 @@
   </div>
 </section>
 
-<section class="priv panel" id="picpane" role="tabpanel" hidden>
+<section class="priv panel" id="picpane" role="tabpanel" hidden data-pic-view="settings">
   <div class="lbl" data-t="tab.picture">Picture</div>
+  <div class="subtabs" id="pic-subnav" role="tablist" aria-label="Picture" data-t-aria-label="tab.picture">
+    <button type="button" class="subtab on" role="tab" data-pic-view="settings" aria-selected="true" onclick="setPicSubView('settings')" data-t="ctl.settings">Settings</button>
+    <button type="button" class="subtab" role="tab" data-pic-view="profiles" aria-selected="false" tabindex="-1" onclick="setPicSubView('profiles')" data-t="pic.sub.profiles">Profiles</button>
+    <button type="button" class="subtab" role="tab" data-pic-view="advanced" aria-selected="false" tabindex="-1" onclick="setPicSubView('advanced')" data-t="tab.advanced">Advanced</button>
+  </div>
   <div class="err-note" id="pic-error" role="alert" hidden></div>
-  <div class="pic-now" id="pic-now" hidden>
+  <div class="pic-now" id="pic-now" data-pic-sub="settings" hidden>
     <svg class="pic-pattern" viewBox="0 0 320 184" fill="none" stroke="currentColor" aria-hidden="true">
       <defs>
         <linearGradient id="pic-grey"><stop stop-color="#121212"/><stop offset="1" stop-color="#fff"/></linearGradient>
@@ -854,13 +859,17 @@
     </div>
     <div class="pic-mode-ctl" id="pic-mode-ctl" data-reload="loadPicture"></div>
   </div>
-  <details id="pic-diffs" hidden>
+  <details id="pic-diffs" data-pic-sub="settings" hidden>
     <summary><b data-t="pic.differences">Differences from LG’s defaults</b> <span></span></summary>
     <div class="pic-diff-list"></div>
   </details>
-  <div id="pic-saved"></div>
-  <div id="pic-groups" data-reload="loadPicture"></div>
-  <div id="pic-export-table" hidden>
+  <div id="pic-groups" data-pic-sub="settings" data-reload="loadPicture"></div>
+  <div data-pic-sub="profiles">
+    <div class="pic-day" id="pic-day" hidden></div>
+    <div id="pic-saved"></div>
+  </div>
+  <div id="pic-advanced" data-pic-sub="advanced" data-reload="loadPicture"></div>
+  <div id="pic-export-table" data-pic-sub="settings" hidden>
     <div id="pic-reset-row" hidden>
       <div class="pv-sec pic-sec" data-t="pic.group.reset">Reset</div>
       <div class="prot-table">

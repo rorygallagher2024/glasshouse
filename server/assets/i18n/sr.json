@@ -11308,6 +11308,10 @@
     "text": "Izlazak sunca"
   },
   "pic.prof.removeTime": {"from": "Remove schedule", "text": "Ukloni raspored"},
+  "pic.sub.profiles": {"from": "Profiles", "text": "Profili"},
+  "pic.day": {"from": "Schedule", "text": "Raspored"},
+  "pic.day.until": {"from": "{name} until {time}", "text": "{name} do {time}"},
+  "pic.day.then": {"from": "Then {name} until {time}.", "text": "Zatim {name} do {time}."},
   "pic.prof.set": {
     "from": "Sunset",
     "text": "Zalazak sunca"

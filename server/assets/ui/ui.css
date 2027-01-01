@@ -3447,7 +3447,11 @@ button.log-row:focus-visible{outline-offset:-2px}
 .pic-diff-list>div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--w10);font-size:14px;padding:10px 0}
 .pic-diff-list span+span{text-align:end}
 .pic-diff-list b{color:var(--w100)}
-#pic-now:not([hidden])~#pic-saved:not(:empty),#pic-diffs:not([hidden])+#pic-saved:empty+#pic-groups{margin-top:32px}
+#pic-diffs:not([hidden])+#pic-groups{margin-top:32px}
+#picpane[data-pic-view="settings"] [data-pic-sub]:not([data-pic-sub="settings"]),
+#picpane[data-pic-view="profiles"] [data-pic-sub]:not([data-pic-sub="profiles"]),
+#picpane[data-pic-view="advanced"] [data-pic-sub]:not([data-pic-sub="advanced"],#pic-now){display:none !important}
+#pic-advanced>.pic-sec:first-child{margin-top:0}
 @media(max-width:1040px){
   .pic-now{flex-wrap:wrap;gap:16px 24px}
   .pic-mode-ctl{max-width:100%;width:100%}
@@ -3483,8 +3487,31 @@ span.pic-tick{cursor:default}
 #picpane .prot-desc{font-size:14px;line-height:1.5;margin-top:4px;max-width:none}
 #picpane .prot-status{padding-top:2px}
 #picpane .lgs-range input{width:150px}
-#pic-saved:not(:empty){margin-bottom:clamp(34px,4.5vw,48px)}
-.pic-saved-note{margin:-14px 0 6px;max-width:72ch}
+.pic-sec-note{margin:-14px 0 6px;max-width:72ch}
+/* The day's schedule of picture profiles. */
+.pic-day{margin:0 0 28px;padding:0 0 26px;border-bottom:1px solid var(--w12);color:var(--w80);font-size:14px}
+.pic-day .standby-title{text-align:start;overflow-wrap:anywhere}
+.pic-day-then{margin-top:8px}
+.pic-day-chart{margin-top:42px}
+.pic-day-chart.ranged{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px}
+.pic-day-ranges{display:grid;gap:4px;align-items:center}
+.pic-day-track{position:relative;display:grid;gap:4px;grid-column:2}
+.pic-day-chart .standby-scale{grid-column:2;margin-top:14px}
+.pic-day-band{position:relative;height:58px;border-radius:var(--r-md);overflow:hidden}
+.pic-day-band i{position:absolute;inset-block:0;container-type:inline-size;display:flex;flex-direction:column;justify-content:center;gap:2px;
+  box-sizing:border-box;border-right:2px solid var(--bg);font-style:normal;white-space:nowrap;overflow:hidden;
+  background:rgba(var(--fg),calc(.08 + .32*var(--lit)));color:var(--w100)}
+[data-theme="light"] .pic-day-band i{background:rgba(var(--fg),calc(.36 - .3*var(--lit)))}
+.pic-day-band i:last-child{border-right:0}
+.pic-day-band b,.pic-day-band span{padding:0 12px;overflow:hidden;text-overflow:ellipsis}
+.pic-day-band b{font-weight:600}
+.pic-day-band span{font-variant-numeric:tabular-nums}
+@container (max-width:119px){.pic-day-band span{display:none}}
+@container (max-width:169px){.h12 .pic-day-band span{display:none}}
+@container (max-width:55px){.pic-day-band b{display:none}}
+.pic-day .wall-day-needle b{font-size:14px;letter-spacing:0;text-transform:none}
+.pic-day .wall-day-needle.at-start b{left:0;transform:translate(0,-4px)}
+.pic-day .wall-day-needle.at-end b{left:auto;right:0;transform:translate(0,-4px)}
 .pic-saved{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,410px),1fr));gap:14px;margin-top:18px}
 .pic-profile{border:1px solid var(--w12);border-radius:var(--r-md);padding:18px 20px;min-width:0;background:rgba(var(--fg),.025);display:flex;flex-direction:column;gap:16px}
 .pic-profile-head,.pic-profile-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -3513,10 +3540,6 @@ span.pic-tick{cursor:default}
   .pic-at>span{flex-basis:100%}
   .pic-profile .pill{min-width:0;padding:0 14px}
 }
-.pic-fold{margin-top:clamp(34px,4.5vw,48px)}
-.pic-fold-t{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
-.pic-fold-t .pv-sub{font-family:'Manrope';font-weight:400;margin:0}
-.pic-fold[open]>summary{margin-bottom:10px}
 /* A slider whose track is what it changes: red to green for tint, warm to
    cool for colour temperature, grey to full colour for colour depth, and a
    colour's own for white balance. The colour is the setting's meaning. */
@@ -3538,7 +3561,7 @@ span.pic-tick{cursor:default}
 .pic-cms-note{margin:4px 0 12px}
 .pic-cms{display:grid;grid-template-columns:minmax(110px,.7fr) repeat(3,minmax(0,1fr));column-gap:24px;max-width:860px;margin-top:8px}
 .pic-cms>div{padding:13px 0;border-top:1px solid var(--w12);display:flex;align-items:center;min-width:0}
-.pic-cms .hh{font-size:12px;color:var(--w60);border-top:0;padding-top:0}
+.pic-cms .hh{font-size:14px;color:var(--w70);border-top:0;padding-top:0}
 .pic-cms .in{gap:10px;font-size:15px;color:var(--w100)}
 .pic-cms .lgs-range{gap:10px;width:100%}
 /* #picpane's fixed slider width would otherwise win, leaving them a third of a phone's width. */
@@ -3558,7 +3581,7 @@ span.pic-tick{cursor:default}
 .pic-sw[data-colour="magenta"]{background:#E83BD8}
 .pic-sw[data-colour="yellow"]{background:#F5E52A}
 /* Each colour management slider's own label, for when the columns stack. */
-.pic-part{display:none;font-size:12px;color:var(--w60)}
+.pic-part{display:none;font-size:14px;color:var(--w70)}
 /* On a phone a slider takes its own line under its text, full width. */
 @media(max-width:600px){
   .prot-row>.prot-status:has(.lgs-range){flex-basis:100%}
