@@ -209,6 +209,11 @@ no reading is available, shows the percentage and the model's name when present,
 and renders 0% and standby/connected states. Every remote in the catalogue gets
 the same body as on the Remote tab, and an unknown one the plain drawing. System info lists the remote's details, and
 only those the TV gives.
+no reading is available, shows the percentage and last-read time when present,
+and renders 0% and standby/connected states.
+`test-refresh-rate-ui.js` checks the refresh rate's drawing on Node 16 and
+later: a screen for every 10 Hz over the same depth at any rate, and the
+explanation on hover rather than written out.
 
 `test-audio-output-preference.js` advances a fake clock to check that a brief output change is ignored and that a stable mismatch restores the preference after two seconds. Unknown output and standby are ignored. The suite checks default Bluetooth behaviour, wired and mixed routes, a route change just before the write, restoring after a pause, manual switching and backup of the opt-in setting. The restore event carries the previous output and fires only when the audio service confirms the preferred route.
 
@@ -1489,6 +1494,10 @@ The Inputs and Remote dashboard check covers Remote appearing from Control witho
 Input key's choice of LG's list or the input bar, the No Signal switch, remote
 keys on the Remote tab and not the Apps tab, and no Remote tab on a TV with no
 keys to set.
+
+`test-dashboard-background.js` checks that hiding the dashboard stops Picture,
+Audio and Game polling, that late replies cannot restart it and that returning
+refreshes the selected tab once.
 
 `test-dashboard-iptv-pause.js` checks that the TV app's pause row shows **Off**,
 **On demand** and **Always**, and that **OK** sends the next one.

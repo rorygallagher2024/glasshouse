@@ -29,7 +29,7 @@ It shows only while **Energy saving** is on **Auto**, and some TVs never report 
 
 ## Refresh rate
 
-How often the screen is refreshing now. A 120 Hz TV often shows 100 on a 50 Hz channel, and 120 on most other things.
+How often the screen is refreshing now. A 120 Hz TV often shows 100 on a 50 Hz channel, and 120 on most other things. The screens in the drawing stand closer together as the rate goes up.
 
 ![Refresh rate: 100 Hz while a 50 Hz channel plays](../screenshots/metrics-refresh-rate.png){ width="380" }
 

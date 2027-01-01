@@ -262,10 +262,22 @@
         <div class="sub" id="lux-sub"></div>
       </div>
 
-      <div class="grp-sec" id="refreshblock" hidden>
+      <div class="grp-sec" id="refreshblock" hidden
+        title="How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100."
+        data-t-title="metrics.refresh.sub">
         <div class="grp" data-t="game.refreshRate">Refresh rate</div>
-        <div class="n num"><span id="refresh-hz">&mdash;</span><em translate="no">Hz</em></div>
-        <div class="sub" style="margin-top:14px" data-t="metrics.refresh.sub">How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100.</div>
+        <div class="meter-unit">
+          <div class="n num"><span id="refresh-hz">&mdash;</span><em translate="no">Hz</em></div>
+          <svg class="meter-device" viewBox="0 0 160 110" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
+            <linearGradient id="refresh-fade" gradientUnits="userSpaceOnUse" x1="85" y1="0" x2="139" y2="0">
+              <stop stop-color="currentColor" stop-opacity=".75"/>
+              <stop offset="1" stop-color="currentColor" stop-opacity=".22"/>
+            </linearGradient>
+            <path id="refresh-frames" stroke="url(#refresh-fade)"/>
+            <path d="M22 32l63 33.6v44L22 76z" fill="var(--bg)"/>
+            <path d="M26 38.1l55 29.3v36L26 74.1z" opacity=".4"/>
+          </svg>
+        </div>
       </div>
 
       <div class="grp-sec" id="remoteblock" hidden>

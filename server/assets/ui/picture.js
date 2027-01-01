@@ -8,7 +8,7 @@ let pictureShown = '';
 function picturePolling(on) {
   clearTimeout(pictureTimer);
   pictureTimer = null;
-  if (on) pictureTimer = setTimeout(() => loadPicture(true), 5000);
+  if (on && !document.hidden) pictureTimer = setTimeout(() => loadPicture(true), 5000);
 }
 
 // The sections in LG's order. White balance and colour management are folded,
