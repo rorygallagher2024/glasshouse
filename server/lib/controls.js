@@ -158,6 +158,8 @@ var savedPictures = null;
 var updater = null;
 /** @type {typeof import('./updateask')} */
 var updateAsk = null;
+/** @type {any} */
+var autoUpdate = null;
 /** @type {typeof import('./inputbanner')} */
 var inputBanner = null;
 var inputApps = null;
@@ -1717,6 +1719,13 @@ function doControlNow(action, value, cb, verifyRouting) {
         cb(typeof updateSummaryFn === 'function' ? getUpdateSummary() : r);
       });
 
+    case 'updateAutoInstall':
+      if (!autoUpdate) return cb({ ok: false, error: 'not available' });
+      return autoUpdate.setEnabled(value === true || value === 'on' || value === 'true', function (r) {
+        if (r && !r.ok) return cb(r);
+        cb(typeof updateSummaryFn === 'function' ? getUpdateSummary() : updater.updateSummary());
+      });
+
     case 'updateAskOnTv':
       if (!updateAsk) return cb({ ok: false, error: 'not available' });
       return updateAsk.setEnabled(value === true || value === 'on' || value === 'true', function (r) {
@@ -1879,25 +1888,16 @@ function doControlNow(action, value, cb, verifyRouting) {
         cb(getUpdateSummary());
       });
 
+    // Stays as set even if configd does not answer: off, the filter already
+    // lets every press through, and on, the buttons are applied again later.
     case 'setNativeKeyFilterAllowed':
       var allowNativeKf = (value === true || value === 'on' || value === 'true');
-      if (allowNativeKf && !(remoteKeysModule && remoteKeysModule.nativeFilterPossible && remoteKeysModule.nativeFilterPossible())) {
-        return cb({ ok: false, error: 'not offered on this TV' });
-      }
+      if (!remoteKeysModule || !remoteKeysModule.nativeFilterPossible()) return cb({ ok: false, error: 'not offered on this TV' });
       if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
       return writeSettingsFn({ allowNativeKeyFilter: allowNativeKf }, function (err) {
         if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
         if (config) config.allowNativeKeyFilter = allowNativeKf;
-        if (!remoteKeysModule || !remoteKeysModule.setNativeKeyFilterAllowed) return cb(getUpdateSummary());
-        remoteKeysModule.setNativeKeyFilterAllowed(allowNativeKf, function (res) {
-          if (allowNativeKf && !(res && res.applied)) {
-            if (config) config.allowNativeKeyFilter = false;
-            return writeSettingsFn({ allowNativeKeyFilter: false }, function () {
-              cb({ ok: false, error: 'could not enable native key filter' });
-            });
-          }
-          cb(getUpdateSummary());
-        });
+        remoteKeysModule.nativeKeyFilterAllowedChanged(function () { cb(getUpdateSummary()); });
       });
 
     // routes.js reads this same config object on every request, so the
@@ -2141,6 +2141,7 @@ function init(opts) {
   if (opts.savedPictures) savedPictures = opts.savedPictures;
   if (opts.updater) updater = opts.updater;
   if (opts.updateAsk) updateAsk = opts.updateAsk;
+  if (opts.autoUpdate) autoUpdate = opts.autoUpdate;
   if (opts.inputBanner) inputBanner = opts.inputBanner;
   if (opts.inputApps) inputApps = opts.inputApps;
   if (opts.devtools) devtoolsModule = opts.devtools;

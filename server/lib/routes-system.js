@@ -663,6 +663,7 @@ function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
     var facts = sysinfoModule.read();
     for (var sk in facts) si[sk] = facts[sk];
     si.ok = true;
+    si.flashWritten = sysinfoModule.flashWritten(Date.now());
     si.powerOns = powerModule && typeof powerModule.powerOns === 'function' ? powerModule.powerOns() : null;
     return send(res, 200, JSON.stringify(si));
   }

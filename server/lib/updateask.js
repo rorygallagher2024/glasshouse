@@ -4,7 +4,8 @@
  * With **Ask on the TV** switched on on the Server tab, a release the daily
  * update check has found is put to whoever switched the TV on, with the
  * question dialog (lib/ask): Update now installs it as the tab's Install
- * does, Later leaves it. It asks only after a wake, so never in the middle of
+ * does, Later leaves it. Where the daily check has not run for a day, as on a
+ * TV that sleeps or stops while off, it is made first. It asks only after a wake, so never in the middle of
  * something being watched, and not while another question is up. A release
  * is asked about once: once answered, it is not asked again, and the next
  * release is. One left unanswered is asked again after the next wake.
@@ -68,9 +69,14 @@ function enabled() {
   return !!(config.update && config.update.askOnTv);
 }
 
+// Whether a release would be asked about at all.
+function asks() {
+  return enabled() && !!config.update.check && !!config.allowControl && !!updater && !!askModule;
+}
+
 // The release to ask about, or null.
 function due() {
-  if (!enabled() || !config.update.check || !config.allowControl || !updater || !askModule) return null;
+  if (!asks()) return null;
   if (updater.isBusy()) return null;
   var s = updater.updateSummary();
   if (!s.available || !s.latest) return null;
@@ -201,12 +207,17 @@ function onAskEvent(ev) {
 function onWake() {
   clearTimeout(wakeTimer);
   wakeTimer = null;
-  if (!due()) return;
+  if (!asks()) return;
   var tries = 0;
   function later(ms) {
-    wakeTimer = setTimeout(function () {
-      wakeTimer = null;
-      if (maybeAsk() === 'busy' && ++tries <= BUSY_RETRIES) later(busyRetryMs);
+    var mine = wakeTimer = setTimeout(function () {
+      updater.freshen(function (err) {
+        // Woken again meanwhile, and waited for anew.
+        if (wakeTimer !== mine) return;
+        wakeTimer = null;
+        // Busy, or no answer yet: the network may still be coming up.
+        if ((err || maybeAsk() === 'busy') && ++tries <= BUSY_RETRIES) later(busyRetryMs);
+      });
     }, ms);
     if (wakeTimer.unref) wakeTimer.unref();
   }
@@ -215,10 +226,12 @@ function onWake() {
 
 function setEnabled(on, cb) {
   if (!writeSettings) return cb({ ok: false, error: 'no writeSettings handler configured' });
-  writeSettings({ update: { askOnTv: on } }, function (err) {
+  // One or the other: being asked about a release, or lib/autoupdate installing it.
+  var patch = on ? { askOnTv: true, auto: false } : { askOnTv: false };
+  writeSettings({ update: patch }, function (err) {
     if (err) return cb({ ok: false, error: msg('srv.saveSettingFailed', 'could not save the setting: {error}', { error: err.message }) });
     config.update = config.update || {};
-    config.update.askOnTv = on;
+    for (var k in patch) config.update[k] = patch[k];
     console.log('update: asking on the TV switched ' + (on ? 'on' : 'off'));
     cb({ ok: true });
   });

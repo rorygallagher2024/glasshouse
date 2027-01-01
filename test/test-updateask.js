@@ -7,6 +7,7 @@
 var assert = require('assert');
 var updateAsk = require('../server/lib/updateask');
 
+var checks = 0, offline = 0;
 var summary, asked, installed, installResult, saved, toasts, screenOn, config, otherQuestion;
 
 function setup(over) {
@@ -21,7 +22,7 @@ function setup(over) {
   config = { allowControl: true, update: { check: true, askOnTv: true } };
   var opts = {
     config: config,
-    updater: { isBusy: function () { return false; }, updateSummary: function () { return summary; } },
+    updater: { isBusy: function () { return false; }, updateSummary: function () { return summary; }, freshen: function (cb) { checks++; cb(offline > 0 ? (offline--, new Error('offline')) : null); } },
     ask: {
       ask: function (q, cb) { asked.push(q); cb({ ok: true }); },
       busy: function () { return otherQuestion; }
@@ -142,10 +143,27 @@ step(function (done) {
   config.update.askOnTv = false;
   updateAsk.setEnabled(true, function (r) {
     assert.strictEqual(r.ok, true);
-    assert.deepEqual(saved[0], { update: { askOnTv: true } });
+    assert.deepEqual(saved[0], { update: { askOnTv: true, auto: false } }, 'and the release is no longer installed without asking');
     assert.strictEqual(config.update.askOnTv, true);
     assert.strictEqual(asked.length, 0);
     done();
+  });
+});
+
+// The daily check has not run, as on a TV just started: it is made first, and again until the network is up.
+step(function (done) {
+  setup();
+  offline = 2;
+  checks = 0;
+  updateAsk.onWake();
+  waitFor(function () { return asked.length; }, function () {
+    assert.strictEqual(checks, 3);
+    config.update.askOnTv = false;
+    updateAsk.onWake();
+    setTimeout(function () {
+      assert.strictEqual(checks, 3, 'switched off, GitHub is not asked');
+      done();
+    }, 20);
   });
 });
 

@@ -114,14 +114,6 @@ assert.ok(html.indexOf('data-key="netflix"') >= 0 && html.indexOf('Hold') < 0, '
 var away = button('lg', 'youtube');
 away.offRemote = true;
 assert.ok(pad([away], null, { mode: 'auto', folding: true, selected: [] }).indexOf('data-key="held:netflix"') >= 0);
-// webOS 11: the ? button's two keys in one box, and a line saying which buttons can be held.
-context.renderRemoteKeys({ writable: true, quickAccess: holds, remoteKeys: { native: true, choices: [], keys: [
-  { key: 'multikey', title: '? button', action: 'lg' }, { key: 'multikeyhold', title: '? button, held', action: 'nothing' }, { key: 'netflix', title: 'Netflix', action: 'lg' }
-] } });
-html = node('apps-rk-list').innerHTML;
-assert.ok(html.indexOf('only the number keys and the ? button') >= 0, html);
-assert.ok(html.indexOf('aria-label="? button key, Hold: Does nothing"') >= 0, html);
-assert.ok(html.indexOf('? button, held') < 0, html);
 // Quick Access on a TV whose keys cannot be set.
 context.renderRemoteKeys({ writable: true, quickAccess: holds, remoteKeys: null });
 assert.strictEqual(node('disc-remotekeys').hidden, false);

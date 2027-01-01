@@ -1654,8 +1654,6 @@ function renderHomeCompat(st) {
   // webOS 2: Glasshouse Home is slow there, and which remote opens the bar.
   const notes = [st.supported && st.supported.slow, st.bar && st.bar.relay].filter(Boolean);
   if (notes.length) box.innerHTML += `<div class="pv-note">${esc(notes.join(' '))}</div>`;
-  // webOS 11: the Home key is LG's own, and Glasshouse changes its handler for the bar.
-  if (st.bar && st.bar.native) box.innerHTML += `<div class="pv-note">${esc(t('home.bar.native', 'On this TV the Home key needs a change to LG’s key handler for Glasshouse Bar. Choosing the bar, or any other launcher after it, restarts the TV’s screen once, and the change is made again each time the TV starts.'))}</div>`;
 }
 
 function homeBarOn() { return !!(homeStatus && homeStatus.bar && homeStatus.bar.enabled); }

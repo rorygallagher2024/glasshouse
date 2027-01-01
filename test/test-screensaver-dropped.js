@@ -30,7 +30,12 @@ function tv(options) {
       state.requested = true;
       return cb(options.invalidState ? { returnValue: false, errorText: 'Invalid State change Request' } : { returnValue: true });
     }
-    if (/\/launch$/.test(uri)) { state.launched++; state.running = true; return cb({ returnValue: true }); }
+    if (/\/launch$/.test(uri)) {
+      state.launched++;
+      state.running = true;
+      if (state.beforeLaunchReply) state.beforeLaunchReply();
+      return cb({ returnValue: true });
+    }
     if (/closeByAppId$/.test(uri)) {
       state.closed++;
       if (state.closeReply) return state.closeReply(cb);
@@ -44,7 +49,7 @@ function tv(options) {
     throw new Error('Unexpected luna call: ' + uri);
   };
   state.initialise = function () {
-    screensavers.init({ luna: state.luna, config: {}, frontPollMs: 5, launchSettleMs: options.launchSettleMs || 0, injectKey: function (k, cb) { cb(true); }, KEY_BACK: 412,
+    screensavers.init({ luna: state.luna, busSubscribe: options.busSubscribe, config: {}, frontPollMs: 5, launchSettleMs: options.launchSettleMs || 0, injectKey: function (k, cb) { cb(true); }, KEY_BACK: 412,
       inputKey: require('../server/lib/names').shortAppId,
       watchKeys: function (on) { state.watches.push(on); },
       watchPointer: function (on) { state.pointerWatches.push(on); },
@@ -101,6 +106,85 @@ test('a dropped request launches, survives a server restart and closes on a key'
     assert.strictEqual(state.running, false);
     assert.strictEqual(screensavers.launchedShowing(), false);
     assert.strictEqual(state.watches[state.watches.length - 1], false);
+    done();
+  });
+});
+
+test('a direct saver refuses a second idle start until it closes or LG takes over', function (done) {
+  var request, stops = 0;
+  var state = tv({ invalidState: true, busSubscribe: function (uri, params, message) {
+    assert.ok(/registerScreenSaverRequest$/.test(uri));
+    request = message;
+    return { stop: function () { stops++; } };
+  } });
+  assert.strictEqual(request, undefined);
+  screensavers.trigger(function (r) {
+    assert.ok(r.ok);
+    var reply;
+    request({ timestamp: 123 }, function (uri, payload) {
+      assert.ok(/responseScreenSaverRequest$/.test(uri));
+      reply = payload;
+    });
+    assert.strictEqual(reply.ack, false);
+    assert.strictEqual(reply.timestamp, 123);
+    assert.strictEqual(stops, 0);
+    screensavers.keyPressed(412);
+    assert.strictEqual(stops, 1);
+    assert.strictEqual(state.closed, 1);
+    screensavers.trigger(function (again) {
+      assert.ok(again.ok);
+      screensavers.onPowerChange('Screen Saver');
+      assert.strictEqual(stops, 2);
+      screensavers.onPowerChange('Active');
+      done();
+    });
+  });
+});
+
+test('LG taking over a direct launch leaves dismissal to tvpower', function (done) {
+  var state = tv({ invalidState: true });
+  screensavers.trigger(function (r) {
+    assert.strictEqual(r.ok, true);
+    assert.strictEqual(state.launched, 1);
+    state.power = 'Screen Saver';
+    screensavers.onPowerChange(state.power);
+    screensavers.keyPressed(412);
+    assert.strictEqual(state.closed, 0, 'never close the app under tvpower');
+    assert.strictEqual(screensavers.launchedShowing(), false);
+    assert.strictEqual(state.watches[state.watches.length - 1], false);
+    screensavers.onPowerChange('Active');
+    done();
+  });
+});
+
+test('a late launch reply cannot reclaim an LG screen saver', function (done) {
+  var state = tv({ invalidState: true });
+  state.beforeLaunchReply = function () { screensavers.onPowerChange('Screen Saver'); };
+  screensavers.trigger(function (r) {
+    assert.strictEqual(r.ok, true);
+    assert.strictEqual(screensavers.launchedShowing(), false);
+    screensavers.keyPressed(412);
+    assert.strictEqual(state.closed, 0);
+    screensavers.onPowerChange('Active');
+    done();
+  });
+});
+
+test('manual start logs only changed, known power steps during a direct launch', function (done) {
+  var state = tv({ invalidState: true });
+  screensavers.trigger(function (r) {
+    assert.strictEqual(r.ok, true);
+    var log = console.log, lines = [];
+    try {
+      console.log = function (line) { lines.push(line); };
+      screensavers.powerReply({ processing: 'Screen Saver Ready' });
+      screensavers.powerReply({ processing: 'Screen Saver Ready' });
+      screensavers.powerReply({ processing: 'private value' });
+    } finally { console.log = log; }
+    assert.strictEqual(lines.length, 2);
+    assert.ok(/Screen Saver Ready/.test(lines[0]));
+    assert.strictEqual(lines[1].indexOf('private value'), -1);
+    screensavers.keyPressed(412);
     done();
   });
 });

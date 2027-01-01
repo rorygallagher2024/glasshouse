@@ -490,6 +490,16 @@ reload and a screen saver switch; none of these, repeated, lost it again, so
 the cause is not known. Start screensaver now checks `getAppInfo` first and
 rereads the apps where sam has lost it.
 
+## A second request during a direct launch (C1)
+
+In the [C1 log from #3017](https://github.com/rorygallagher2024/glasshouse/issues/3017)
+on 0.202.92, tvpower returned to Screen On and Glasshouse launched the saver
+app directly at 09:28:06 UTC. At 09:30:08 tvpower reported Request Screen Saver.
+There was no observed transition to Screen Saver before a key closed the app
+at 09:31:42. Both subsequent starts found Screen Saver Ready, still there after
+three seconds. This is consistent with a second idle start while the app is
+already showing. The log cannot establish when Ready began or what blocked it.
+
 ## tvpower dropping a screen saver request (webOS 9.2.2, G3)
 
 On 18 October 2026 a G3 answered `turnOnScreenSaver` with `returnValue` true and
@@ -918,6 +928,21 @@ the speaker's clipped wave items 45 degrees around their bottom left corner
 terminated `qml-runner` with signal 11. Keep those clips axis-aligned.
 The OLED42C24LA (webOS 9.2.2) drew both versions. A preview sized to
 1366×768 on these TVs checks geometry but still uses their own pixel ratio.
+
+On an OLED55C14LB (webOS 6.5.3, firmware `03.53.45`, [#3160](https://github.com/rorygallagher2024/glasshouse/issues/3160)),
+rotating the clipped `overlayring.js` items inside `barspinner.js`'s
+`RotationAnimation` terminated `surface-manager-daemon.service` with signal 11
+3.4 to 3.9 s after pressing Settings while `com.apple.appletv` was playing
+(where `com.tvweb.settingsbar` takes ~2.1 s to appear, past the 400 ms spinner
+delay). Drawing the loading ring without `clip: true` showed the rotating
+spinner and opened `com.tvweb.settingsbar` over Apple TV with no crash.
+
+The volume dial also rotates a clipped item, but only when the level changes.
+In isolated `qml-runner` windows on the B8 and C2 above, a sweep from 0 to
+100 and back in half steps, including mute, completed without a crash. The
+dial drew correctly at 0, 37.5 and 100 in 1280×720, 1366×768 and 1920×1080
+previews. Neither TV runs the C1's Qt build. A successful standalone test
+cannot establish that the same geometry is safe in the compositor.
 
 ## The size a TV draws web apps at (49LH630V, webOS 3.0; 55EG910V, webOS 2.2.3)
 

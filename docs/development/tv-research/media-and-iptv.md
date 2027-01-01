@@ -268,6 +268,25 @@ Found while putting a Home Assistant camera's HLS stream in the camera card, an 
 - **Software-decoded frames are fine.** `I420`, coded 1920x1088, visible 1920x1080, `bt470bg` full range. Copied out with `copyTo` and drawn through WebGL they show the camera as it is, over Live TV or IPTV with nothing turning black, at about 1.2 cores of `WebAppMgr` for 1080p at 25 frames a second.
 - **Home Assistant's HLS** gzips its playlists whether `Accept-Encoding` asked for it or not, and holds `master_playlist.m3u8` until the stream's first segment exists: 8.2 s for a camera with a 2 s keyframe interval. Its parts are about a second (`#EXT-X-PART`, `segment/<msn>.<part>.m4s`).
 
+## Sound tracks of an HLS channel (G2, webOS 11.2.0)
+
+Found on 31 December 2026 on an OLED65G2PSA (webOS 11.2.0, Chrome 132), with a
+live 1080p channel whose master playlist lists four `EXT-X-MEDIA` sound tracks:
+
+- `audioTracks` had five: the sound inside the video's own pieces first, then
+  the playlist's. Labels were empty, and the playlist's first track, `eng`, was
+  listed as `en`. On a channel with Hindi inside the video and first in the
+  playlist, it was therefore listed twice, as `hin` and `hi`.
+- The tracks differed in kind: English was AC-3 5.1, Hindi and Tamil MP2 stereo,
+  so a change of track is a change of decoder. The pieces themselves started
+  within 30 ms of the picture's.
+- After a change through `audioTracks`, `currentTime` ran on at normal speed
+  with 24 s or more buffered: the page is told nothing of how the new sound
+  lines up with the picture.
+- Given a master playlist with one track alone, the player had that track on
+  from its first moment, with the one inside the video second and off, and
+  played 1.4 to 2.6 s after the choice.
+
 ## WebRTC in the camera card (C2, webOS 9.2.2; B8, webOS 4.4.3)
 
 Found while playing a Ring doorbell's live view in the camera card, on 10 December 2026, with Home Assistant's Ring integration and a Ring Doorbell Pro 2.
@@ -412,6 +431,13 @@ Glasshouse IPTV app.
   tracks.
 - **Channel state.** `utp.broadcast/getChannelState { broadcastId }` answers
   `videoSignalState: "good"` on a channel with a picture.
+- **Sound alone.** On a 43NANO793NE (webOS 5.6.2, cable), radio services whose
+  channel list says `Radio: false` and whose `getVideoInfo` has width and
+  height 0 answer `getChannelState` with `channelScreensaverType: "AUDIO_ONLY"`.
+  The first answers are `UNKNOWN`; on a tuned channel it changed about 5 s
+  after the switch, and about 11 s after the page opened on a cold launch, so
+  the page waits up to 13 s for it before handing the channel to LG's Live TV.
+  Once reported, the page enters radio mode instead.
 
 On an OLED42C24LA (webOS 9.2.2) with no aerial, five channels (`12_0_301` to `303`,
 `501` and `502`, each `_61696_..._9018`) come over the internet and carry no broadcast picture. The channel list calls
@@ -546,3 +572,28 @@ listen callback, as in "Children that abort before exec".
 
 A pause longer than a minute, which requests the player makes on resuming,
 and webOS 4 and 9 were not tried.
+
+## Network drives for recordings (C2, webOS 9.2.2; B8, webOS 4.4.3)
+
+Tried on 1 January 2027 for #2782 and #3155, with a small test NFS server on a
+Mac. No channel was recorded to it.
+
+* Both kernels (5.4.268 on the C2, 4.4.84 on the B8) have NFS versions 2 and 3,
+  CIFS and FUSE built in. NFS 4 is switched off on the B8 and not listed on the C2.
+* NFS 3 over TCP mounts on both. There is no `mount.nfs`, so the options it
+  would fill in are given by hand:
+  `mount -i -t nfs -o addr=<ip>,vers=3,proto=tcp,mountproto=tcp,nolock,soft,timeo=20,retrans=2 <ip>:/<export> <folder>`.
+* Windows sharing (CIFS): the C2 offers SMB 3.0 and 2.1. The B8 refuses both
+  (`Unknown vers= option`), which leaves SMB 1. No share was mounted on either.
+* 48 MB written and read once: 17.4 and 11.7 MB/s on the C2, 4.7 and 17.5 MB/s
+  on the B8 over Wi-Fi. A channel needs about 1 MB/s.
+* The B8 was suspended with the drive mounted and idle. It woke normally and
+  wrote to the drive at once.
+* Glasshouse's search for a USB stick took the drive as one when it was mounted
+  under `/tmp/usb`, with no change to its code.
+* With the server frozen, that search stopped the whole Glasshouse server for
+  12.0 s on the B8 and 24.7 s on the C2, as `findStick` uses synchronous file
+  calls and looks again every 30 s. A network drive needs those calls, and the
+  ones in `lib/iptv-recordings.js`, made asynchronous first.
+* Starting a recording empties the folder of other timeshift files, so two TVs
+  sharing one folder would delete each other's. Each TV needs its own.

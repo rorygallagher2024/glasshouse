@@ -6838,6 +6838,20 @@ step('black is always solid, and keeps the transparency chosen for the other col
   });
 });
 
+step('changing transparency updates LG notices when styled', function (done) {
+  var changes = 0;
+  start({ styleNotices: true }, { onSurfaceTone: function () { changes++; } });
+  home.setLayout({ inputBarTransparent: true }, function () {
+    assert.strictEqual(changes, 1);
+    assert.strictEqual(home.transparentBars(), true);
+    home.setLayout({ inputBarTransparent: false }, function () {
+      assert.strictEqual(changes, 2);
+      assert.strictEqual(home.transparentBars(), false);
+      done();
+    });
+  });
+});
+
 step('tile highlight accepts #rrggbb only, stays independent of colours presets, and resets to null', function (done) {
   start(null);
   home.status(function (st) {
@@ -8446,7 +8460,7 @@ step('compositor restart reopens Home only when Home or nothing is in front, lea
           assert.notStrictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'closes Home before relaunching');
           assert.deepEqual(tv.launched, [LG_HOME], 'reopens Glasshouse Home when restart left no app');
 
-          // 3b. Cold boot on com.tvweb.homeinput (Start on Glasshouse Home) when guidepatch restarts the compositor: reopens Home instead of leaving the input app blank.
+          // 3b. Cold boot on com.tvweb.homeinput (Start on Glasshouse Home) when legacy key handler cleanup restarts the compositor: reopens Home instead of leaving the input app blank.
           tv.front = 'com.tvweb.homeinput';
           foreground('com.tvweb.homeinput');
           tv.launched = [];
