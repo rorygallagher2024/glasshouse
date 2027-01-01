@@ -5775,9 +5775,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function launchParams() {
     try { return JSON.parse(window.PalmSystem.launchParams || '{}') || {}; } catch (e) { return {}; }
   }
-  // A Guide button's launch: the key filter's carries a press ID, and webOS
-  // 11's native one only the request. A dashboard or Home Assistant opening
-  // the guide is neither, and is not a press.
+  // A Guide button's launch carries a press ID; LG's library as patched on
+  // webOS 11 before 0.204.0 sent only the request. A dashboard or Home
+  // Assistant opening the guide is neither, and is not a press.
   function fromGuideKey(p) { return !!p.press || (!p.launchType && !iptvAppMode); }
   // Whether this launch is what brings the view to the front, also when the
   // page was shown just before the relaunch arrived.
