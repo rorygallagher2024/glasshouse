@@ -2,9 +2,9 @@
  * lib/autoupdate.js - installs new releases by itself
  *
  * With **Install updates automatically** switched on on the Server tab, a
- * release the daily check has found is installed once it has been out for
- * three days, so one withdrawn in that time never reaches the TV. Nobody is
- * asked, which suits a TV no one looks after.
+ * release the daily check has found is installed once it has been out for the
+ * configured wait (three days by default), so one withdrawn in that time never
+ * reaches the TV. Nobody is asked, which suits a TV no one looks after.
  *
  * Installing restarts Glasshouse, so it waits for the TV to be off: ten
  * minutes into standby, then looked at again every hour. Most TVs without
@@ -21,7 +21,10 @@
 var msg = require('./say').msg;
 
 var DAY_MS = 24 * 3600 * 1000;
-var MIN_AGE_MS = 3 * DAY_MS;
+var DEFAULT_DELAY_DAYS = 3;
+var MAX_DELAY_DAYS = 30;
+var DELAY_CHOICES = [0, 1, 2, 3, 5, 7];
+var MIN_AGE_MS = DEFAULT_DELAY_DAYS * DAY_MS;
 // Off this long before anything is installed, so a TV switched straight back on is left alone.
 var OFF_MS = 10 * 60 * 1000;
 var HOURLY_MS = 3600 * 1000;
@@ -80,6 +83,28 @@ function later(fn, ms) {
   if (timer.unref) timer.unref();
 }
 
+function isDelayDays(v) {
+  return typeof v === 'number' && v % 1 === 0 && v >= 0 && v <= MAX_DELAY_DAYS;
+}
+
+function delayDaysFor(u) {
+  var d = u && u.autoDelayDays;
+  return isDelayDays(d) ? (d || 0) : DEFAULT_DELAY_DAYS;
+}
+
+function delayDays() {
+  return delayDaysFor(config.update);
+}
+
+function parseDelayDays(v) {
+  if (typeof v === 'string') {
+    var s = v.trim();
+    if (!/^\d+$/.test(s)) return null;
+    v = parseInt(s, 10);
+  }
+  return isDelayDays(v) ? (v || 0) : null;
+}
+
 function enabled() {
   return !!(config.update && config.update.auto && config.update.check && config.allowControl && updater);
 }
@@ -104,7 +129,7 @@ function countTry(version, cb) {
 // The release to install now, or null.
 function due() {
   if (!enabled() || working || updater.isBusy()) return null;
-  var version = updater.settledRelease(MIN_AGE_MS, nowFn());
+  var version = updater.settledRelease(delayDays() * DAY_MS, nowFn());
   return version && triesOf(version) < MAX_TRIES ? version : null;
 }
 
@@ -184,11 +209,33 @@ function setEnabled(on, cb) {
   });
 }
 
+function setDelayDays(value, cb) {
+  if (!writeSettings) return cb({ ok: false, error: 'no writeSettings handler configured' });
+  var days = parseDelayDays(value);
+  if (days === null) {
+    return cb({ ok: false, error: msg('srv.autoUpdate.badDelay', 'Automatic update delay takes a whole number of days from 0 to {max}', { max: MAX_DELAY_DAYS }) });
+  }
+  writeSettings({ update: { autoDelayDays: days } }, function (err) {
+    if (err) return cb({ ok: false, error: msg('srv.saveSettingFailed', 'could not save the setting: {error}', { error: err.message }) });
+    config.update = config.update || {};
+    config.update.autoDelayDays = days;
+    console.log('update: automatic install delay set to ' + (days === 0 ? 'straight away' : days + (days === 1 ? ' day' : ' days')));
+    cb({ ok: true });
+  });
+}
+
 module.exports = {
   MIN_AGE_MS: MIN_AGE_MS,
+  DEFAULT_DELAY_DAYS: DEFAULT_DELAY_DAYS,
+  MAX_DELAY_DAYS: MAX_DELAY_DAYS,
+  DELAY_CHOICES: DELAY_CHOICES,
+  isDelayDays: isDelayDays,
+  delayDaysFor: delayDaysFor,
+  delayDays: delayDays,
   init: init,
   due: due,
   onOff: onOff,
   onWake: onWake,
-  setEnabled: setEnabled
+  setEnabled: setEnabled,
+  setDelayDays: setDelayDays
 };

@@ -46,6 +46,14 @@ let updViaHomebrewChannel = false;
 // What the last install or rollback came to, kept across re-renders until the next action.
 let updArrival = '';
 
+const AUTO_INSTALL_DAYS = [0, 1, 2, 3, 5, 7];
+
+function autoInstallDelayLabel(days) {
+  if (days === 0) return t('server.autoInstall.delay.immediate', 'Straight away');
+  if (days === 1) return t('server.autoInstall.delay.oneDay', '1 day');
+  return t('server.autoInstall.delay.days', '{n} days', { n: days });
+}
+
 function renderUpdate(d) {
   const pill = q('upd-pill'), desc = q('upd-desc'), msg = q('upd-msg');
   const inst = q('upd-install'), roll = q('upd-rollback'), chk = q('upd-check');
@@ -102,6 +110,15 @@ function renderUpdate(d) {
       disabled: !d.writable
     });
     q('upd-autoinst-row').hidden = !d.autoCheck;
+    const delayRow = q('upd-autodelay-row');
+    const delaySel = q('upd-autodelay');
+    delayRow.hidden = !(d.autoCheck && d.autoInstall);
+    const days = typeof d.autoInstallDays === 'number' ? d.autoInstallDays : 3;
+    const list = AUTO_INSTALL_DAYS.includes(days) ? AUTO_INSTALL_DAYS : AUTO_INSTALL_DAYS.concat(days).sort((a, b) => a - b);
+    const html = list.map(n => `<option value="${n}">${esc(autoInstallDelayLabel(n))}</option>`).join('');
+    if (delaySel.innerHTML !== html) delaySel.innerHTML = html;
+    delaySel.value = String(days);
+    delaySel.disabled = !d.writable;
   }
 
   // Answers from actions that predate the setting leave it as it was.
@@ -646,6 +663,13 @@ async function toggleAutoInstall() {
   const b = q('upd-autoinst');
   b.disabled = true;
   const r = await sendCommand('updateAutoInstall', !b.dataset.on);
+  if (r && r.ok) renderUpdate(r); else loadUpdate();
+}
+
+async function setAutoInstallDelay(value) {
+  const sel = q('upd-autodelay');
+  sel.disabled = true;
+  const r = await sendCommand('updateAutoInstallDelay', Number(value));
   if (r && r.ok) renderUpdate(r); else loadUpdate();
 }
 

@@ -990,10 +990,19 @@ async function visitServerTab(browser, base, problems) {
         /Private/.test(report.preview + report.copy) || ['model', 'webos', 'firmware', 'glasshouse'].some(k =>
           !report.preview.includes(expected[k]) || !report.copy.includes(expected[k]))) fail('TV compatibility report');
     for (const daily of [true, false]) {
-      await page.evaluate(d => renderUpdate({ ok: true, version: '1.0.0', state: 'current', writable: true, autoCheck: d, askOnTv: true, autoInstall: false }), daily);
+      await page.evaluate(d => renderUpdate({ ok: true, version: '1.0.0', state: 'current', writable: true, autoCheck: d, askOnTv: true, autoInstall: false, autoInstallDays: 3 }), daily);
       if (await page.locator('#upd-asktv').isVisible() !== daily) fail('Ask on the TV does not follow the daily check (' + daily + ')');
       if (await page.locator('#upd-autoinst').isVisible() !== daily) fail('Install updates automatically does not follow the daily check (' + daily + ')');
+      if (await page.locator('#upd-autodelay').isVisible()) fail('Wait before installing should stay hidden while automatic install is off');
     }
+    await page.evaluate(() => renderUpdate({ ok: true, version: '1.0.0', state: 'current', writable: true, autoCheck: true, askOnTv: false, autoInstall: true, autoInstallDays: 3 }));
+    if (!(await page.locator('#upd-autodelay').isVisible()) || await page.locator('#upd-autodelay').inputValue() !== '3') fail('Wait before installing should show default 3 days');
+    await page.evaluate(() => renderUpdate({ ok: true, version: '1.0.0', state: 'current', writable: true, autoCheck: true, askOnTv: false, autoInstall: true, autoInstallDays: 0 }));
+    if (await page.locator('#upd-autodelay').inputValue() !== '0') fail('Wait before installing should reflect 0 days');
+    await page.evaluate(() => renderUpdate({ ok: true, version: '1.0.0', state: 'current', writable: true, autoCheck: true, askOnTv: false, autoInstall: true, autoInstallDays: 14 }));
+    if (await page.locator('#upd-autodelay').inputValue() !== '14') fail('Wait before installing should keep a custom delay value');
+    await page.evaluate(() => renderUpdate({ ok: true, version: '1.0.0', state: 'current', writable: true, autoCheck: false, askOnTv: false, autoInstall: true, autoInstallDays: 14 }));
+    if (await page.locator('#upd-autodelay').isVisible()) fail('Wait before installing should stay hidden while daily check is off');
     await page.evaluate(() => { setServerSubView('advanced', false); q('srv-touchpad').hidden = false; });
     await page.locator('#ssh-keys .ssh-key').nth(1).waitFor();
     const names = await page.locator('#ssh-keys .ssh-k > div:first-child').allTextContents();

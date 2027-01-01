@@ -16,7 +16,7 @@ The overview shows the installed version, how much memory the Glasshouse server 
 | :-- | :-- |
 | **Check for updates daily** | Looks once a day |
 | **Ask on the TV** | Offers a new version on the TV shortly after you switch it on. It doesn't interrupt what you are watching. |
-| **Install updates automatically** | Installs a new version by itself, three days after it comes out. Useful for a TV nobody looks after. |
+| **Install updates automatically** | Installs a new version by itself once it has been out for the wait you choose (3 days by default, recommended). Useful for a TV nobody looks after. |
 | **Update pop-up** | Offers it in this browser |
 
 Automatic updates are installed while the TV is off. Many TVs stop completely when switched off, so those update about a minute after you next switch them on. Glasshouse restarts to finish, which takes a few seconds. An update waits while a channel is playing or a recording is running or about to start.

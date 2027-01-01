@@ -12536,8 +12536,34 @@
     "from": "Install updates automatically"
   },
   "server.autoInstall.desc": {
-    "text": "Instalira izdanje tri dana nakon što izađe, dok je TV isključen ili odmah po uključivanju.",
-    "from": "Installs a release once it has been out for three days, while the TV is off or just after it is switched on."
+    "text": "Instalira nova izdanja bez pitanja, dok je TV isključen ili odmah po uključivanju.",
+    "from": "Installs new releases without asking, while the TV is off or just after it is switched on."
+  },
+  "server.autoInstall.delay": {
+    "text": "Sačekaj pre instalacije",
+    "from": "Wait before installing"
+  },
+  "server.autoInstall.delay.desc": {
+    "text": "Koliko dugo izdanje ostaje objavljeno pre nego što ga Glasshouse instalira, kako povučeno izdanje ne bi stiglo na TV. Podrazumevano i preporučeno čekanje je 3 dana.",
+    "from": "How long a release stays out before Glasshouse installs it, so one that is withdrawn never reaches the TV. The default and recommended wait is 3 days."
+  },
+  "server.autoInstall.delay.immediate": {
+    "text": "Odmah",
+    "from": "Straight away"
+  },
+  "server.autoInstall.delay.oneDay": {
+    "text": "1 dan",
+    "from": "1 day"
+  },
+  "server.autoInstall.delay.days": {
+    "text": "{n} dana",
+    "one": "{n} dan",
+    "few": "{n} dana",
+    "from": "{n} days"
+  },
+  "srv.autoUpdate.badDelay": {
+    "text": "Kašnjenje automatskog ažuriranja prihvata ceo broj dana od 0 do {max}",
+    "from": "Automatic update delay takes a whole number of days from 0 to {max}"
   },
   "server.available": {
     "text": "Objavljena je v{version}. Instaliranjem se zamenjuje server i ponovo se pokreće.",
