@@ -83,6 +83,7 @@ function inheritedChecks() {
 }
 
 // The pipes a child is given stay open, and what else it holds is closed: a fifth stands in for a socket.
+// Needs Linux's /proc, and bash, as the TVs have: dash cannot close 10 and up, so there nothing is closed.
 function keptPipes() {
   var fs = require('fs'), path = require('path');
   var lib = path.join(__dirname, '..', 'server', 'lib');
@@ -93,10 +94,13 @@ function keptPipes() {
     });
   });
   console.log('  ✓ every background program in server/lib is started that way');
-  if (!fs.existsSync('/proc/self/fd')) return finished();
+  if (!fs.existsSync('/proc/self/fd') || !fs.existsSync('/bin/bash')) {
+    console.log('  - what a child keeps open is not checked here: no /proc or no bash');
+    return finished();
+  }
   var run = children.withoutInherited('sh', ['-c', 'for n in 3 4; do [ -e /proc/$$/fd/$n ] && echo "open $n"; done; exit 0'], 4, true);
   var out = '';
-  var child = require('child_process').spawn(run.cmd, run.args, { stdio: ['pipe', 'pipe', 'pipe', 'pipe', 'pipe'] });
+  var child = require('child_process').spawn('/bin/bash', run.args, { stdio: ['pipe', 'pipe', 'pipe', 'pipe', 'pipe'] });
   child.stdout.on('data', function (d) { out += d; });
   child.on('close', function (code) {
     assert.equal(code, 0);
