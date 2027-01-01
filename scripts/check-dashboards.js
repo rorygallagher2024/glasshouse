@@ -9732,7 +9732,7 @@ async function visitAppFade(browser, base, problems) {
       const seen = await page.waitForFunction(() => window.seen && window.seen.shown && window.seen, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
       const took = seen && seen.shown - seen.drawn;
       if (!seen) fail('held back from loading, it stayed dark');
-      else if (by === 'focus' ? took < 95 || took > 450 : took < 550) fail('drawn before it was on screen, it came in after ' + took + ' ms, by ' + by);
+      else if (by === 'focus' ? took < 95 || took > 280 : took < 290) fail('drawn before it was on screen, it came in after ' + took + ' ms, by ' + by);
     }
 
     // Back: out with the guide still up, then closed. Keys on the way are not taken.

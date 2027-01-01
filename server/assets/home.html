@@ -3554,7 +3554,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // pass unseen. So its first fade waits for the window's focus or, where the
   // page has that from the start (webOS 4), for the page to have loaded, which
   // both come as it is shown; at most this long once there is something to show.
-  var SCREEN_WAIT_MS = 600;
+  var SCREEN_WAIT_MS = 300;
   var onScreen = false;
   var fadeWaits = null;
   try { fadeOn = window.localStorage.getItem(FADE_KEY) === '1'; } catch (e) {}
