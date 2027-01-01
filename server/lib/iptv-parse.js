@@ -716,7 +716,7 @@ function zoneOf(name, year, month, day) {
   if (ZONES_US.hasOwnProperty(name)) return ZONES_US[name] + (usSummer(year, month, day) ? 60 : 0);
   return undefined;
 }
-var EVENT_CLOCK_RE = /^(\d{1,2}):(\d{2}) (.+?) (\d{1,2})\/(\d{1,2})(?: ?\[[^\]]*\])?$/;
+var EVENT_CLOCK_RE = /^(?:EPL \d{1,2}: )?(\d{1,2}):(\d{2}) (.+?) (\d{1,2})\/(\d{1,2})(?: ?\[[^\]]*\])?$/;
 var EVENT_AT_RE = /^(.*?) ?@ ?([A-Za-z]{3})[a-z]* (\d{1,2}),? (\d{1,2}):(\d{2}) ?([AP]M)?(?: ([A-Z]{2,4}))?(?: ?:.*)?$/;
 var EVENT_DATE_RE = /^(?:[A-Za-z]+,? )?(\d{1,2}) ([A-Za-z]{3})[a-z]*\.?(?: (\d{4}))? (\d{1,2}):(\d{2})(?: ([A-Z]{2,4})\b)?/;
 

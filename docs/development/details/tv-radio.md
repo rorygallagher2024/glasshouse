@@ -335,6 +335,7 @@ With **Preview in the tile** enabled under Live preview settings, channels play 
 
 Many providers of sport give each event a channel of its own and name the channel after it, with its start: "18:00 Nashville - Ottawa | NHL 11/30", "Mosconi Cup @ Nov 30 7:00 PM", "LIVE | CAGLIARI - MILAN | Mon 30 Nov 20:35 CET". Glasshouse Home reads those names from the channels of your lineup, so add the provider's event groups to it under [Choosing channels](#choosing-channels), and lists the day's events in a **Sport now** row above IPTV's: those on now first, then those starting before 06:00 the next morning. Nothing is fetched for it, and the row is there only while there are events.
 
+* For a channel named "EPL 01: 20:00 Leeds United vs Everton 01/01", the row shows "Leeds United vs Everton" at 20:00.
 * **OK** on an event that is on opens its channel. On one still to come it sets a [reminder](#electronic-programme-guide-epg), marked with a dot, and takes it off again; from ten minutes before the start it opens the channel.
 * While a channel plays, or in the guide, **OK held** has **Sport now** in its menu: the same list, to go to another event without leaving the player.
 * An event ends with the guide's programme on its channel, where the guide has one that is on at the event's start. A name tells no end, so otherwise it counts as on for three hours.

@@ -372,6 +372,8 @@ console.log('  ✓ initials, logo types by their bytes, and derived links withou
   e = parse.eventOf('01:30 Houston Rockets - Los Angeles Lakers basket FHD 12/1 [HBO Max SE]', now);
   assert.equal(e.start, at(2026, 11, 1, 1, 30));
   assert.equal(e.title, 'Houston Rockets - Los Angeles Lakers basket');
+  e = parse.eventOf('EPL 01: 20:00 Leeds United vs Everton 01/01', now);
+  assert.deepEqual(e, { title: 'Leeds United vs Everton', start: at(2027, 0, 1, 20, 0) });
   e = parse.eventOf('Mosconi Cup @ Nov 30 7:00 PM :Viaplay SE 07', now);
   assert.deepEqual(e, { title: 'Mosconi Cup', start: at(2026, 10, 30, 19, 0) });
   e = parse.eventOf('Viaplay SE Event 10 Nordic:Sverige vs Brasilien @ Dec 1 8:00 PM', now);
@@ -392,6 +394,7 @@ console.log('  ✓ initials, logo types by their bytes, and derived links withou
   assert.deepEqual(e, { title: 'Bayern Munich vs. SC Paderborn 07', start: at(2026, 11, 4, 19, 30) });
   ['- NO EVENT STREAMING - | 8K EXCLUSIVE | SE: MAX PPV 3', 'DK: NORLYSPLAY PPV 1 - NO EVENT STREAMING - 8K EXCLUSIVE', ':MAX NO 07',
     '-= Reload your playlist =-', 'MAX Extra 1 FHD SE', 'Allsvenskan AIK HD SE', 'TV4 | Sverige', 'Sky Sport Bundesliga 1 HD DE',
+    'EPL 02:', 'EPL 02: 20:00 Leeds United vs Everton', 'BBC One: 20:00 News 01/01',
     'Mon 30 Nov 20:35 CET | SE: PPV 1', '25:00 Nobody 11/30', ''].forEach(function (n) {
     assert.strictEqual(parse.eventOf(n, now), null, n);
   });
