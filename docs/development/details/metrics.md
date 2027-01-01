@@ -100,7 +100,10 @@ Glasshouse looks through the storage when you open the view, at most every ten m
 
 The **System info** view (`/?tab=metrics&open=info`) shows the TV's details in seven groups. A row appears only when the TV reports its value, so an older TV shows fewer rows, and a group with none is left out.
 
-* **This TV:** model, main board, serial number, built-in storage, and memory (with the compressed swap). The serial number stays hidden until you select **Show**.
+* **This TV:** model, main board, serial number, built-in storage, how much has been written to it, and memory (with the compressed swap). The serial number stays hidden until you select **Show**.
+    * **Written to flash** adds up the count that each of the TV's own partitions keeps. It leaves out LG's firmware updates and any USB drive. The count belongs to the partition's file system, so it would start again if that were made anew. Sizes are counted as in the **Storage** view, 1,024 MB to a GB.
+    * **Written a day, on average** divides that by the days since the month the storage chip was made. It is left out where the chip gives no believable date.
+    * How worn the flash is, by the chip's own estimate, is **Flash wear** on the **Overview**.
 * **Software:** webOS, firmware, Glasshouse, the Homebrew Channel, the Linux kernel, and the Node.js version Glasshouse runs on.
 * **Hardware:** processor (with its cores and top clock speed), panel refresh rate, OLED cell, TCON firmware, and panel hours. [OLED Care](../../dashboard/oled-care.md) has the panel's upkeep.
 * **Power:** when the TV last started (standby counts as running), what last switched it on and when, and whether Quick Boot, Stay connected when off, Always Ready and Wake-on-LAN are on.

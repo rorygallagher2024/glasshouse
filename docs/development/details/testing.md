@@ -209,8 +209,9 @@ no reading is available, shows the percentage and the model's name when present,
 and renders 0% and standby/connected states. Every remote in the catalogue gets
 the same body as on the Remote tab, and an unknown one the plain drawing. System info lists the remote's details, and
 only those the TV gives.
-no reading is available, shows the percentage and last-read time when present,
-and renders 0% and standby/connected states.
+`test-sysinfo-ui.js` checks, on Node 16 and later, that System info shows how
+much has been written to the flash beside **Storage**, the daily average only
+with a date, and neither on a TV with no count.
 `test-refresh-rate-ui.js` checks the refresh rate's drawing on Node 16 and
 later: a screen for every 10 Hz over the same depth at any rate, and the
 explanation on hover rather than written out.

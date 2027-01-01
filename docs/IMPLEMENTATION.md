@@ -2209,6 +2209,8 @@ matched to the sockets, as nothing seen in both lists is sure to be the same.
 `/var/run/nyx/device_info.json` (board, storage and memory size, serial
 number, Wi-Fi and wired MAC addresses), the Homebrew Channel's
 `appinfo.json`, `cpuinfo_max_freq`, the kernel release and Node.js version.
+What has been written to the flash is read at each request, from
+`/sys/fs/ext4/mmcblk0p*/lifetime_write_kbytes`.
 Each is null where the TV does not give it, or gives a placeholder. nyx's
 `nduid`, the id LG's servers know the TV by, is not read. The route adds the
 power-on counts (see [Why the TV powered on](#why-the-tv-powered-on)). The

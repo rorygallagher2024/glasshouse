@@ -10322,6 +10322,22 @@
     "text": "Ugrađena fleš memorija",
     "from": "Built-in flash"
   },
+  "metrics.sys.flashWritten": {
+    "text": "Upisano u fleš memoriju",
+    "from": "Written to flash"
+  },
+  "metrics.sys.flashWritten.desc": {
+    "text": "Brojač samog televizora, bez ažuriranja firmvera",
+    "from": "The TV’s own count, without firmware updates"
+  },
+  "metrics.sys.flashDaily": {
+    "text": "Upisano dnevno, u proseku",
+    "from": "Written a day, on average"
+  },
+  "metrics.sys.flashDaily.desc": {
+    "text": "Od proizvodnje skladišta, {date}",
+    "from": "Since the storage was made, {date}"
+  },
   "metrics.sys.tv": {
     "text": "Ovaj TV",
     "from": "This TV"
