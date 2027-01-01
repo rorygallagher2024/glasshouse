@@ -2683,7 +2683,7 @@
  "sound.more": {"text": "Thêm…", "from": "More…"},
  "sound.more.label": {"text": "Thêm đầu ra", "from": "More outputs"},
  "sound.optical": {"text": "Optical", "from": "Optical"},
- "sound.tvSpeaker": {"text": "Loa TV", "from": "TV Speaker"},
+ "sound.tvSpeaker": {"text": "Loa TV", "from": "TV speakers"},
  "srv.adblock.custom.badMode": {"text": "chế độ phải là add hoặc replace", "from": "mode must be add or replace"},
  "srv.adblock.custom.empty": {"text": "Không tìm thấy tên máy chủ nào trong tệp. Tệp hosts có các dòng dạng 0.0.0.0 ads.example.com, còn danh sách thuần có một tên trên mỗi dòng.", "from": "No host names found in the file. A hosts file has lines such as 0.0.0.0 ads.example.com, and a plain list has one name on each line."},
  "srv.adblock.custom.none": {"text": "chưa có danh sách hosts nào được tải lên", "from": "no hosts list has been uploaded"},

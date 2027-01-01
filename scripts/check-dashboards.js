@@ -10394,18 +10394,28 @@ async function visitInputsAndRemote(browser, base, problems) {
     if (JSON.stringify(writes[writes.length - 1]) !== JSON.stringify({ deviceNames: { HDMI_1: 'Living Room' } })) fail('renaming an input did not save deviceNames');
     // The Input key: LG's list or the bar, chosen here.
     await page.locator('#inputs-bar-lg.on').waitFor();
+    const barOptions = page.locator('#inputs-bar-opts');
+    if (!await barOptions.isVisible()) fail('missing settings with the bar on Netflix');
+    if (!await page.evaluate(() => inputBarInUse({ keys: [{ action: 'lg', hold: { id: 'com.tvweb.inputbar' } }] }))) fail('a long press was ignored');
+    keys.pop();
     await page.locator('#inputs-bar-ours').click();
     await page.locator('#inputs-bar-ours.on').waitFor();
     if (JSON.stringify(writes[writes.length - 1]) !== JSON.stringify({ key: 'input', action: 'open', id: 'com.tvweb.inputbar' })) fail('choosing the input bar did not set the Input key');
     await page.locator('#inputs-bar-lg').click();
     await page.locator('#inputs-bar-lg.on').waitFor();
     if (writes[writes.length - 1].action !== 'lg') fail('choosing LG\'s list did not put the Input key back');
+    if (await barOptions.isVisible()) fail('the bar settings showed without a key');
+    await page.locator('#inputs-bar-ours').click();
     await page.locator('#inputs-bar-previous').click();
     await page.locator('#inputs-bar-previous.good').waitFor();
     if (JSON.stringify(writes[writes.length - 1]) !== JSON.stringify({ inputBarPrevious: true })) fail('the previous app or input switch did not save');
     await page.locator('#inputs-bar-press-closes').click();
     await page.locator('#inputs-bar-press-closes.good').waitFor();
     if (JSON.stringify(writes[writes.length - 1]) !== JSON.stringify({ inputBarPressCloses: true })) fail('the switch for closing the bar with a further press did not save');
+    await page.locator('#inputs-bar-lg').click();
+    await barOptions.waitFor({ state: 'hidden' });
+    await page.locator('#inputs-bar-ours').click();
+    await page.locator('#inputs-bar-previous.good').waitFor();
     await page.locator('#inputs-top-subnav [data-inputs-top="connections"]').click();
     if (!await page.locator('#hdmiview').isVisible() || await page.locator('#inputs-main-panel').isVisible()) fail('Connections did not open inside Inputs');
     await page.locator('#inputs-top-nosignal').click();

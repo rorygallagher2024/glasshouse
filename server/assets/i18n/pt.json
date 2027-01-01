@@ -1425,7 +1425,7 @@
  "sound.more": {"text": "Mais…", "from": "More…"},
  "sound.more.label": {"text": "Mais saídas", "from": "More outputs"},
  "sound.optical": {"text": "Ótica", "from": "Optical"},
- "sound.tvSpeaker": {"text": "Altifalante da TV", "from": "TV Speaker"},
+ "sound.tvSpeaker": {"text": "Altifalantes da TV", "from": "TV speakers"},
  "srv.adblock.custom.badMode": {"text": "o modo tem de ser add ou replace", "from": "mode must be add or replace"},
  "srv.adblock.custom.empty": {"text": "Não foram encontrados nomes de anfitrião no ficheiro. Um ficheiro hosts tem linhas como 0.0.0.0 ads.example.com, e uma lista simples tem um nome em cada linha.", "from": "No host names found in the file. A hosts file has lines such as 0.0.0.0 ads.example.com, and a plain list has one name on each line."},
  "srv.adblock.custom.none": {"text": "não foi carregada nenhuma lista de anfitriões", "from": "no hosts list has been uploaded"},

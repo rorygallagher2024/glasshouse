@@ -1311,7 +1311,7 @@
  "sound.more": {"text": "Továbbiak…", "from": "More…"},
  "sound.more.label": {"text": "További kimenetek", "from": "More outputs"},
  "sound.optical": {"text": "Optikai", "from": "Optical"},
- "sound.tvSpeaker": {"text": "TV-hangszóró", "from": "TV Speaker"},
+ "sound.tvSpeaker": {"text": "TV-hangszórók", "from": "TV speakers"},
  "srv.adblock.custom.badMode": {"text": "a mód csak add vagy replace lehet", "from": "mode must be add or replace"},
  "srv.adblock.custom.empty": {"text": "A fájlban nincsenek gépnevek. Egy hosts fájlban ilyen sorok vannak: 0.0.0.0 ads.example.com, egy egyszerű listában pedig soronként egy név.", "from": "No host names found in the file. A hosts file has lines such as 0.0.0.0 ads.example.com, and a plain list has one name on each line."},
  "srv.adblock.custom.none": {"text": "nincs feltöltött hosts lista", "from": "no hosts list has been uploaded"},

@@ -4384,7 +4384,7 @@
  "sound.more": {"text": "Mehr…", "from": "More…"},
  "sound.more.label": {"text": "Weitere Ausgänge", "from": "More outputs"},
  "sound.optical": {"text": "Optisch", "from": "Optical"},
- "sound.tvSpeaker": {"text": "TV-Lautsprecher", "from": "TV Speaker"},
+ "sound.tvSpeaker": {"text": "TV-Lautsprecher", "from": "TV speakers"},
  "srv.adblock.custom.badMode": {"text": "der Modus muss add oder replace sein", "from": "mode must be add or replace"},
  "srv.adblock.custom.empty": {"text": "In der Datei wurden keine Hostnamen gefunden. Eine Hosts-Datei hat Zeilen wie 0.0.0.0 ads.example.com, eine einfache Liste hat einen Namen pro Zeile.", "from": "No host names found in the file. A hosts file has lines such as 0.0.0.0 ads.example.com, and a plain list has one name on each line."},
  "srv.adblock.custom.none": {"text": "Es wurde keine Hosts-Liste hochgeladen.", "from": "no hosts list has been uploaded"},

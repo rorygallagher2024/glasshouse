@@ -2686,7 +2686,7 @@
  "sound.more": {"from": "More…", "text": "Mer…"},
  "sound.more.label": {"from": "More outputs", "text": "Fler utgångar"},
  "sound.optical": {"from": "Optical", "text": "Optisk"},
- "sound.tvSpeaker": {"from": "TV Speaker", "text": "TV-högtalare"},
+ "sound.tvSpeaker": {"from": "TV speakers", "text": "TV-högtalare"},
  "srv.adblock.custom.badMode": {"from": "mode must be add or replace", "text": "mode måste vara add eller replace"},
  "srv.adblock.custom.empty": {"from": "No host names found in the file. A hosts file has lines such as 0.0.0.0 ads.example.com, and a plain list has one name on each line.", "text": "Inga värdnamn hittades i filen. En hosts-fil har rader som 0.0.0.0 ads.example.com, och en enkel lista har ett namn per rad."},
  "srv.adblock.custom.none": {"from": "no hosts list has been uploaded", "text": "ingen hosts-lista har laddats upp"},

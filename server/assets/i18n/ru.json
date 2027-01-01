@@ -1311,7 +1311,7 @@
  "sound.more": {"text": "Еще…", "from": "More…"},
  "sound.more.label": {"text": "Другие выходы", "from": "More outputs"},
  "sound.optical": {"text": "Оптический выход", "from": "Optical"},
- "sound.tvSpeaker": {"text": "Динамики ТВ", "from": "TV Speaker"},
+ "sound.tvSpeaker": {"text": "Динамики ТВ", "from": "TV speakers"},
  "srv.adblock.custom.badMode": {"text": "режим должен быть add или replace", "from": "mode must be add or replace"},
  "srv.adblock.custom.empty": {"text": "В файле не найдено ни одного имени хоста. В файле hosts строки выглядят так: 0.0.0.0 ads.example.com, а в простом списке — по одному имени в строке.", "from": "No host names found in the file. A hosts file has lines such as 0.0.0.0 ads.example.com, and a plain list has one name on each line."},
  "srv.adblock.custom.none": {"text": "список hosts не загружен", "from": "no hosts list has been uploaded"},
