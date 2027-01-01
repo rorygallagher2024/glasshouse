@@ -522,11 +522,18 @@ While that reader reports key releases, the server spaces successive volume step
 
 With the add-on enabled and the sound system volume display on, Glasshouse reads
 the receiver's local XML status on ARC entry and after TV volume events. It
-retries an unchanged level once. The TV still handles the buttons. Turning the
+retries an unchanged level once. Turning the
 receiver's dial alone may leave the displayed level out of date. The receiver's
 level goes ahead of HDMI-CEC's. If it does not answer, CEC takes over and the
 receiver is asked again after 3 seconds, then less often, up to once a minute.
 A paired soundbar stays first.
+
+On webOS 5 and later, an add-on with separate permission can also control
+volume over the LAN. With control enabled and a valid reading, the remote
+relay takes Volume Up, Volume Down and Mute. Glasshouse sends a fixed command
+to the receiver and reads the result. Mute checks the current state first.
+A failed command releases the keys without replaying the press. Leaving ARC,
+standby or turning control off also releases them.
 
 ### Network soundbar
 

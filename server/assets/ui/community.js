@@ -223,6 +223,7 @@ function communityFailed(st, id, title, reason) {
 function addonPermissionText(p) {
   if (p === 'screen') return t('addons.perm.screen', 'Read what is on the screen');
   if (p === 'screenImage') return t('addons.perm.screenImage', 'See a low-resolution picture of the screen');
+  if (p === 'receiverControl') return t('addons.perm.receiverControl', 'Send volume and mute commands to your receiver over the local network');
   if (p === 'receiverVolume') return t('addons.perm.receiverVolume', 'Read the volume from a receiver at an address you enter');
   if (p === 'sourceChanges') return t('addons.perm.sourceChanges', 'Run in the background and see which app or input is selected');
   if (p === 'messages') return t('addons.perm.messages', 'Receive messages from Home Assistant');
@@ -250,7 +251,9 @@ async function communityPostInstall(kind, id, title) {
     const d = await r.json();
     if (d && d.needsPermission && Array.isArray(d.permissions) && !permissions) {
       const list = d.permissions.map(p => '• ' + addonPermissionText(p)).join('\n');
-      const prompt = d.permissions.includes('sourceChanges')
+      const prompt = d.permissions.includes('receiverVolume')
+        ? t('addons.permConfirmReceiver', '{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?', { name: title || id, list })
+        : d.permissions.includes('sourceChanges')
         ? t('addons.permConfirmBg', '{name} asks to:\n\n{list}\n\nMost of this applies only while it is open on the TV; source-change hooks can also run it in the background. Install it?', { name: title || id, list })
         : t('addons.permConfirm', '{name} asks to:\n\n{list}\n\nIt can only do this while it is open on the TV. Install it?', { name: title || id, list });
       if (!confirm(prompt)) return false;

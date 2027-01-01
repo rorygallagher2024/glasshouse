@@ -4705,9 +4705,9 @@
     "text": "Postepeno pojavljivanje i nestajanje",
     "from": "Fade in and out"
   },
-  "home.fadeDesc": {
-    "text": "Glasshouse Home se postepeno pojavljuje kada se prikaže na ekranu i bledi kada se otvori aplikacija, ulaz ili kanal.",
-    "from": "Glasshouse Home fades in as it comes on screen, and out as an app, input or channel opens."
+  "appearance.fadeDesc": {
+    "text": "Glasshouse Home, TV vodič i TV i radio se postepeno pojavljuju pri otvaranju i postepeno nestaju kada ih napustite.",
+    "from": "Glasshouse Home, the TV guide and TV & Radio fade in as they open, and out as you leave them."
   },
   "home.fault.desc": {
     "text": "Glasshouse Home se vraća čim odgovori. Ako ostane bez odgovora, LG-jev početni ekran se vraća za nekoliko minuta.",
@@ -22509,6 +22509,8 @@
     "from": "Wireframe glasshouse"
   },
   "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Čitanje jačine zvuka risivera na unetoj adresi"},
+  "addons.perm.receiverControl": {"from": "Send volume and mute commands to your receiver over the local network", "text": "Slanje komandi za jačinu zvuka i utišavanje risiveru preko lokalne mreže"},
+  "addons.permConfirmReceiver": {"from": "{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?", "text": "{name} traži dozvolu za sledeće:\n\n{list}\n\nPristup risiveru ostaje aktivan i kada je dodatak zatvoren. Instalirati dodatak?"},
  "addons.perm.sourceChanges": {
     "from": "Run in the background and see which app or input is selected",
     "text": "Radi u pozadini i vidi koja aplikacija ili ulaz je izabran"
