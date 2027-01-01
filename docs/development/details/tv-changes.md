@@ -364,9 +364,8 @@ guide and retries the individual requests after six hours. When a channel won't 
 and its first variant's, once an hour at most, to see whether it is protected.
 
 The guide shortcut carries a press ID and a recognised foreground app ID where
-the key filter can supply them. On webOS 11 the guide reads the source from the
-foreground transition to Home. A second press or Back closes the guide and
-launches a recognised source by app ID.
+the key filter can supply them. On webOS 11 the server adds both. A second press
+or Back closes the guide and launches a recognised source by app ID.
 
 The playback banner can read a channel’s current programme description through
 `GET /api/iptv/guide?pl=<playlist>&key=<channel>`. The remote key filter sends
