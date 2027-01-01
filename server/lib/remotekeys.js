@@ -282,7 +282,7 @@ var NATIVE_FALLBACK_CODES = {
   movies: 1083, hulu: 1095, iplayer: 1130, freeviewplay: 1099, slingtv: 1107, globoplay: 1045,
   shahid: 1092, ivi: 1039, okko: 1047, kinopoisk: 1088, shop: 1112, alexa: 1086,
   stan: 1111, googleassistant: 1117, yandex: 1114, voice: 428, apps: 1098, homehub: 1023, multikey: 1124,
-  screenremote: 994, teletext: 779, textoption: 780, livezoom: 1027, ad: 829, programlist: 787,
+  screenremote: 994, teletext: 779, textoption: 780, livezoom: 1027, ad: 829, programlist: 787, dash: 771,
   channelup: 402, channeldown: 403, previouschannel: 772, guide: 362, input: 241, settings: 139,
   livetv: 377, search: 217, info: 358, help: 934, red: 398, green: 399, yellow: 400, blue: 401,
   vkvideo: 1125, premier: 1126, youtube: 1137
@@ -500,6 +500,10 @@ var KEYS = [
   { key: 'ad', lg: 'IR_KEY_AD', symbol: 'WebOS.Key_webOS_AudioDescription', title: 'AD', filterOnly: true, fromPlugin: true },
   // List / Guide beside 0 on remotes such as the MR21GC (Linux 787, XKB 795).
   { key: 'programlist', lg: 'IR_KEY_PRLIST', symbol: 'WebOS.Key_webOS_ProgramList', title: 'List / Guide', filterOnly: true, fromPlugin: true },
+  // Minus / List on some MR21s, LG's key for the dash in a channel number
+  // (Linux 771, XKB 779, #3159). Held, that remote sends Guide in its place, so
+  // the filter never sees it stay down.
+  { key: 'dash', lg: 'IR_KEY_DASH', symbol: 'WebOS.Key_webOS_ChannelDash', title: 'Minus / List', filterOnly: true, fromPlugin: true },
   // The number keys. LG's own filter (systemUi.js handleMagicNumber) times
   // each: a press is passed on as the digit, and a 1 s hold opens what Quick
   // Access sets for it. Set here, the filter takes the key before LG's, so it

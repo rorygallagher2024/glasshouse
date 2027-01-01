@@ -88,6 +88,7 @@ You see the buttons on your own remotes, under the names printed on them. Switch
     * **Previous channel** is on universal remotes. Left on **Default**, it goes back a channel in Live TV and Glasshouse IPTV.
     * **… (More actions)** is the button with three dots.
     * **List / Guide** is one button on the MR21N remote: a press is List, and a hold is Guide.
+    * **Minus / List** is on some MR21 remotes. Held, it sends Guide, so choose what holding it does under **Guide**, **Press**.
     * **Guide only in Glasshouse IPTV** changes the Guide button in the Glasshouse IPTV app, and nowhere else.
 
 ### Keyboard keys (F1 to F12) {#keyboard-keys}
