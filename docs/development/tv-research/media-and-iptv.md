@@ -437,14 +437,24 @@ Glasshouse IPTV app.
   `ttxSubtitleLayer`) in the window group named after the app the channel plays
   in. LG's Live TV and HDMI apps declare such a group in `appinfo.json`
   (`windowGroup`, `owner: true`, the layers at `z` -20 and -19).
-- **Trying it without an aerial.** On an OLED42C24LA (webOS 9.2.2) a second web
-  app's window, attached to the player app's `subtitleLayer`, stands in for the
-  TV's. At `z` -20 it showed over a `tv://` channel opened in the player page,
-  black backgrounds and all, under the page's own elements, and the remote's
-  buttons still reached the player. At `z` 0 and 1 it covered the page and took
-  the buttons. An internet stream (HLS) in the same page hides a window at -20,
-  and so does a page with no video. A web app asking for a group that does not
-  exist is closed by the TV.
+- **Their depth.** On an OLED42C24LA (webOS 9.2.2) a native window attached to
+  the player app's `subtitleLayer` stands in for the TV's. Over an internet
+  stream it is hidden at `z` -20 and -1, and shows at 0 and above. Over a
+  `tv://` channel with no signal it shows at -20 too, as there is no picture to
+  hide it, which is not a test.
+- **The remote.** In front of the page, the window takes every button. The
+  window manager gives the remote to the topmost window of a group unless the
+  group has been asked for its owner (`focus_owner` of
+  `wl_webos_surface_group`). Asked once, it stays with the owner for later
+  windows too. `PalmSystem.focusOwner()` asks the same, but does nothing from
+  the owner's page, only from one attached to a layer, so the server asks over
+  the window manager's socket, `/tmp/xdg/wayland-0` (`lib/layerfocus.js`), in
+  about 50 ms. The call numbers are the same on webOS 4.4.3. Tried in the
+  Glasshouse IPTV app and in Glasshouse Home in LG's place.
+- **Two layers at one depth** in `ownerInfo.layers` stop the web engine: two of
+  its threads run at a full core each, and the app never comes to the front,
+  until the engine restarts.
+- A web app asking for a group that does not exist is closed by the TV.
 - **Glasshouse Home in LG's place.** sam reads the group only when it rereads
   the app, so a release that adds it to a mounted Home takes effect once the TV
   restarts or Home is switched off and on (`getAppInfo` shows `windowGroup` or

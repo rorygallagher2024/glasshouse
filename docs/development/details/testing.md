@@ -709,7 +709,8 @@ heard again full screen or with Preview sound on.
 `test-tuner-subtitles.js` covers the TV's own subtitles for a channel in
 Glasshouse's player: its list, the one the TV's settings pick, one switched on and off, and ids
 it refuses. `test-subtitle-layers.js` checks that each app that plays one has the window layers the TV
-puts them in.
+puts them in. `test-layerfocus.js` checks the request that keeps the remote with the player, against a stand-in
+for the TV's window manager, with each way it can be refused.
 
 `test-hostname.js` checks that stats include the cached local name without
 waiting for a reverse lookup. It uses real timers because stats collection
