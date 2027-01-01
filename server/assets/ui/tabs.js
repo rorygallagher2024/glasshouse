@@ -142,7 +142,8 @@ function showTab(name) {
   if (name === 'screensaver') loadScreensavers();
   if (name === 'privacy') loadPrivacy();
   if (name === 'server') loadSignIn();
-  if (name === 'mqtt') loadSettings();
+  // Changes not saved yet are still in the form.
+  if (name === 'mqtt') { if (mqttUnsaved() || haUnsaved()) refreshCfgStatus(); else loadSettings(); }
   // Opened at the newest line, wherever it was left scrolled.
   if (name === 'tools') { toolsAutoScroll = true; if (toolsSubView === 'logs') loadLogs(); scheduleToolsPoll(); loadLogForwarding(); }
   else if (typeof scheduleToolsPoll === 'function') { scheduleToolsPoll(); }

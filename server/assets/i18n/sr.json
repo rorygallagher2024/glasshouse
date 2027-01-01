@@ -2573,6 +2573,8 @@
     "text": "Isključeno",
     "from": "Off"
   },
+  "common.unsaved": {"from": "Unsaved changes", "text": "Nesačuvane izmene"},
+  "common.discard": {"from": "Discard", "text": "Odbaci"},
   "common.on": {
     "text": "Uključeno",
     "from": "On"

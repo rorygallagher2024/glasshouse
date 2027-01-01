@@ -689,6 +689,8 @@
   "common.moveDown": {"text": "Omlaag verplaatsen", "from": "Move down"},
   "common.moveUp": {"text": "Omhoog verplaatsen", "from": "Move up"},
   "common.off": {"text": "Uit", "from": "Off"},
+  "common.unsaved": {"from": "Unsaved changes", "text": "Niet-opgeslagen wijzigingen"},
+  "common.discard": {"from": "Discard", "text": "Negeren"},
   "common.on": {"text": "Aan", "from": "On"},
   "common.pm": {"text": "PM", "from": "PM"},
   "common.remove": {"text": "Verwijderen", "from": "Remove"},
