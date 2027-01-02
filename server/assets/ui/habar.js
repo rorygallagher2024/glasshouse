@@ -8,6 +8,8 @@ const HA_BAR_CONTROLLED = ['light', 'switch', 'input_boolean', 'fan', 'climate',
 let haBarEntities = [];
 let haBarConfigured = false;
 let haBarShowHints = true;
+const HA_BAR_CLOSE_AFTER = [0, 5, 10, 15, 30, 60];
+let haBarCloseAfter = 0;
 let haBarMsgTimer = null;
 
 if (typeof haPickerRegister === 'function') {
@@ -85,6 +87,13 @@ function renderHaBar() {
     updateToggle(hintsBtn, { cls: haBarShowHints ? 'good' : 'idle', label: haBarShowHints ? t('common.on', 'On') : t('common.off', 'Off'), on: haBarShowHints });
     hintsBtn.disabled = !cfgHaWritable || !haBarEntities.length;
   }
+  const closeSel = q('ha-bar-close-sel');
+  if (closeSel) {
+    closeSel.innerHTML = HA_BAR_CLOSE_AFTER.map(s => '<option value="' + s + '">' +
+      esc(s ? t('ha.bar.closeSeconds', '{n} sec', { n: s }) : t('common.off', 'Off')) + '</option>').join('');
+    closeSel.value = String(haBarCloseAfter);
+    closeSel.disabled = !cfgHaWritable || !haBarEntities.length;
+  }
   const openBtn = q('ha-bar-open-btn');
   if (openBtn) openBtn.disabled = !cfgHaWritable || !haBarEntities.length;
   const prevLink = q('ha-bar-preview-link');
@@ -140,6 +149,7 @@ async function loadHaBar() {
     if (!j || !j.ok) return;
     haBarConfigured = !!j.configured;
     haBarShowHints = j.showHints !== false;
+    haBarCloseAfter = j.closeAfter || 0;
     haBarEntities = Array.isArray(j.entities) ? j.entities : [];
     renderHaBar();
     if (haBarConfigured && typeof ensureHaEntities === 'function') {
@@ -274,6 +284,28 @@ async function haBarToggleHints() {
     }
     haBarShowHints = j.showHints !== false;
     renderHaBar();
+    setHaBarMsg(t('ha.bar.saved', 'Saved.'), 'good');
+  } catch (e) {
+    setHaBarMsg(e.message, 'bad');
+  } finally {
+    renderHaBar();
+  }
+}
+
+async function haBarCloseAfterSet(value) {
+  if (!cfgHaWritable || !haBarEntities.length) return;
+  try {
+    const r = await fetch(api('/api/ha/bar'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ closeAfter: Number(value) })
+    });
+    const j = await r.json();
+    if (!j || !j.ok) {
+      setHaBarMsg((j && j.error) || t('mqtt.saveFailed', 'Save failed'), 'bad');
+      return;
+    }
+    haBarCloseAfter = j.closeAfter || 0;
     setHaBarMsg(t('ha.bar.saved', 'Saved.'), 'good');
   } catch (e) {
     setHaBarMsg(e.message, 'bad');

@@ -3308,6 +3308,9 @@
     "text": "Sačuvano.",
     "from": "Saved."
   },
+  "ha.bar.closeAfter": {"from": "Close automatically", "text": "Аутоматско затварање"},
+  "ha.bar.closeAfterWhen": {"from": "Closes the control bar after this long without a button press or pointer movement. It stays while a card is open.", "text": "Затвара контролну траку после овог времена без притиска на дугме или померања показивача. Остаје док је картица отворена."},
+  "ha.bar.closeSeconds": {"from": "{n} sec", "text": "{n} с"},
   "ha.bar.showHints": {
     "text": "Saveti za tastere",
     "from": "Button hints"

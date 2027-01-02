@@ -169,6 +169,44 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   });
   console.log('  \u2713 a click above the shade closes the bar');
 
+  function timedBar() {
+    var bar = page('?t=20', { glasshouse: 'habar', t: 20 });
+    var reply = state('aaa');
+    reply.closeAfter = 10;
+    assert.ok(bar.answer('/api/ha/bar/state', reply));
+    bar.again = function () { bar.answer('/api/ha/bar/state', reply); };
+    return bar;
+  }
+  var key = function (code) { return { keyCode: code, preventDefault: function () {} }; };
+  var idle = timedBar();
+  idle.advance(9000);
+  idle.again();
+  assert.strictEqual(idle.document.body.className, 'on', 'open until the time is up');
+  idle.advance(1000);
+  assert.notStrictEqual(idle.document.body.className, 'on', 'closed after it, refreshes or not');
+  var used = timedBar();
+  used.advance(9000);
+  used.fire('keydown', key(39));
+  used.advance(9000);
+  used.fire('mousemove', { clientX: 5, clientY: 5, target: used.document.body });
+  used.advance(9000);
+  assert.strictEqual(used.document.body.className, 'on', 'a button or the pointer starts the count again');
+  used.fire('mousemove', { clientX: 5, clientY: 5, target: used.document.body });
+  used.advance(1000);
+  assert.notStrictEqual(used.document.body.className, 'on', 'a pointer that has not moved does not');
+  var reading = timedBar();
+  reading.fire('keydown', key(13));
+  reading.advance(500);
+  reading.fire('keyup', key(13));
+  reading.advance(60000);
+  assert.strictEqual(reading.document.body.className, 'on', 'an open card keeps the bar');
+  reading.fire('keydown', key(461));
+  reading.advance(9000);
+  assert.strictEqual(reading.document.body.className, 'on');
+  reading.advance(1000);
+  assert.notStrictEqual(reading.document.body.className, 'on', 'counting again once the card closes');
+  console.log('  \u2713 a bar set to close does so once left alone, and not under an open card');
+
   // LG's Quick Access launches with no parameters: the page can be hidden as it
   // loads and then shown with no relaunch, and being shown opens it.
   function shownWithNoRelaunch(search) {

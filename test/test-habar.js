@@ -662,6 +662,18 @@ server.listen(0, '127.0.0.1', function () {
   assert.strictEqual(hintsOn.showHints, true);
   console.log('  \u2713 saveConfig validates, deduplicates, persists entities, and preserves showHints');
 
+  assert.strictEqual(haBar.listConfig().closeAfter, 0, 'off unless set');
+  assert.strictEqual(haBar.setOptions({ closeAfter: 7 }).ok, false);
+  assert.strictEqual(haBar.setOptions({ closeAfter: '10' }).ok, false);
+  assert.strictEqual(haBar.setOptions({ closeAfter: 10 }).closeAfter, 10);
+  haBar.setOptions({ showHints: false });
+  haBar.saveConfig(saved.entities);
+  assert.strictEqual(haBar.listConfig().closeAfter, 10, 'kept by other saves');
+  assert.strictEqual(haBar.listConfig().showHints, false);
+  haBar.setOptions({ showHints: true, closeAfter: 0 });
+  assert.strictEqual(haBar.listConfig().closeAfter, 0);
+  console.log('  \u2713 close automatically is kept, and only the offered times are taken');
+
   // Control withheld for an entity (a child's TV): kept as control: false and
   // only then, shown as a reading, and refused before Home Assistant is asked.
   var withheld = haBar.saveConfig([{ id: 'climate.living', label: '', control: false }, { id: 'light.desk', label: 'Desk', control: true }]);

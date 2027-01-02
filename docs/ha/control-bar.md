@@ -29,6 +29,8 @@ It can show lights, switches, heating, fans, blinds, locks, media players, camer
 | Hold **OK** | Opens everything the device can do, and its last 24 hours |
 | **Back** | Closes it |
 
+To have it close by itself, choose a time under **Close automatically** on the Home Assistant tab.
+
 Only devices on the bar can be controlled from it.
 
 ??? note "Good to know"

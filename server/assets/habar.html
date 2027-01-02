@@ -163,6 +163,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var useHour12 = false;
   var showClock = true;
   var showHints = true;
+  // Close by itself after this long without input; 0 is never.
+  var closeAfterMs = 0;
+  var idleTimer = null;
+  var idlePtr = '';
   var flashUntil = {};
   var closeTimer = null;
   var clockTimer = null;
@@ -331,7 +335,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     act: function (tile, action, value) { sendAction(action, value, tile.id); },
     isBusy: function (id) { return busyId === id; },
     getJson: function (url, cb) { request('GET', url + (url.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now(), null, cb); },
-    onChange: function (open) { $('shade').className = open ? 'card-open' : ''; },
+    onChange: function (open) { $('shade').className = open ? 'card-open' : ''; armIdleClose(); },
     showHints: function () { return showHints; }
   });
   var hintTimer = null;
@@ -525,6 +529,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     armRefresh();
     if (document.body.className !== 'on') hold();
     document.body.className = 'on';
+    armIdleClose();
+  }
+  // Counts again from now. An open card is being read, so it stays.
+  function armIdleClose() {
+    clearTimeout(idleTimer);
+    idleTimer = null;
+    if (!closeAfterMs || closing || document.body.className !== 'on' || card.isOpen()) return;
+    idleTimer = setTimeout(close, closeAfterMs);
   }
   function cancelPtrHold() {
     clearTimeout(ptrTimer);
@@ -540,6 +552,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function close() {
     if (closing) return;
     closing = true;
+    clearTimeout(idleTimer);
     clearTimeout(hintTimer);
     clearTimeout(okTimer);
     okTimer = null;
@@ -620,6 +633,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if ($('row').style.transition !== glide) $('row').style.webkitTransition = $('row').style.transition = glide;
       showClock = j.showClock !== false;
       showHints = j.showHints !== false;
+      var after = j.closeAfter > 0 ? j.closeAfter * 1000 : 0;
+      // Only on a change: the refresh while open is not input.
+      if (after !== closeAfterMs) {
+        closeAfterMs = after;
+        armIdleClose();
+      }
       notePage(j.page);
       var nextRefresh = j.refreshMs >= 500 ? j.refreshMs : 5000;
       if (nextRefresh !== refreshMs) {
@@ -983,6 +1002,18 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
     card.close();
   });
+
+  ['keydown', 'keyup', 'mousedown', 'click', 'onwheel' in document ? 'wheel' : 'mousewheel'].forEach(function (type) {
+    // After the handlers above, so the bar and card are as the input left them.
+    document.addEventListener(type, armIdleClose);
+  });
+  // A pointer resting on the screen can report itself without having moved.
+  document.addEventListener('mousemove', function (e) {
+    var at = e.clientX + ',' + e.clientY;
+    if (at === idlePtr) return;
+    idlePtr = at;
+    armIdleClose();
+  }, true);
 
   if (idleUntilOpened) {
     loadState(true);

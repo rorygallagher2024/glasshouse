@@ -27,6 +27,8 @@ var msg = say.msg;
 var APP = 'com.tvweb.habar';
 var MAX_ENTITIES = 16;
 var MAX_LABEL = 40;
+// Seconds without input after which the bar can close by itself; 0 is never.
+var CLOSE_AFTER = [0, 5, 10, 15, 30, 60];
 var AFTER_CLOSE_MS = 1200;
 var AFTER_START_MS = 5000;
 var AFTER_SWITCH_ON_MS = 5000;
@@ -124,14 +126,18 @@ function listConfig() {
     out.push(entry);
     if (out.length >= MAX_ENTITIES) break;
   }
-  return { entities: out, showHints: !(j && j.showHints === false) };
+  return { entities: out, showHints: !(j && j.showHints === false), closeAfter: j && closeAfterValid(j.closeAfter) ? j.closeAfter : 0 };
 }
+
+function closeAfterValid(s) { return CLOSE_AFTER.indexOf(s) !== -1; }
 
 function saveConfig(list, opts) {
   if (!Array.isArray(list)) {
     return { ok: false, error: msg('srv.habar.badList', 'entities array expected') };
   }
-  var showHints = opts && typeof opts.showHints === 'boolean' ? opts.showHints : listConfig().showHints;
+  var before = listConfig();
+  var showHints = opts && typeof opts.showHints === 'boolean' ? opts.showHints : before.showHints;
+  var closeAfter = opts && closeAfterValid(opts.closeAfter) ? opts.closeAfter : before.closeAfter;
   var out = [], seen = {};
   for (var i = 0; i < list.length; i++) {
     var raw = list[i];
@@ -169,7 +175,7 @@ function saveConfig(list, opts) {
     if (!out.length) {
       if (fs.existsSync(stateFile())) fs.unlinkSync(stateFile());
     } else {
-      util.writeJsonAtomic(stateFile(), { entities: out, showHints: showHints });
+      util.writeJsonAtomic(stateFile(), { entities: out, showHints: showHints, closeAfter: closeAfter });
     }
   } catch (e) {
     return { ok: false, error: e.message };
@@ -179,16 +185,20 @@ function saveConfig(list, opts) {
     clearTimeout(timer);
     timer = null;
   }
-  return { ok: true, entities: out, showHints: showHints };
+  return { ok: true, entities: out, showHints: showHints, closeAfter: closeAfter };
 }
 
+// showHints, closeAfter or both; what is not given stays as it was.
 function setOptions(opts) {
-  if (!opts || typeof opts !== 'object' || typeof opts.showHints !== 'boolean') {
+  var hints = !!opts && typeof opts.showHints === 'boolean';
+  var after = !!opts && opts.closeAfter !== undefined;
+  if ((!hints && !after) || (after && !closeAfterValid(opts.closeAfter))) {
     return { ok: false, error: msg('srv.habar.badOptions', 'invalid options') };
   }
   var cur = listConfig();
-  if (!cur.entities.length) return { ok: true, entities: [], showHints: opts.showHints };
-  return saveConfig(cur.entities, { showHints: opts.showHints });
+  var set = { showHints: hints ? opts.showHints : cur.showHints, closeAfter: after ? opts.closeAfter : cur.closeAfter };
+  if (!cur.entities.length) return { ok: true, entities: [], showHints: set.showHints, closeAfter: set.closeAfter };
+  return saveConfig(cur.entities, set);
 }
 
 function available() {
@@ -616,7 +626,7 @@ function state(cb) {
   var list = cfg.entities;
   var configured = !!(haEntityFn && haEntityFn.configured());
   if (!configured || !list.length) {
-    return cb({ ok: true, configured: configured, hour12: !!hour12Fn(), showClock: showClockFn() !== false, showHints: cfg.showHints, refreshMs: REFRESH_MS, page: pageVersion(), tiles: [] });
+    return cb({ ok: true, configured: configured, hour12: !!hour12Fn(), showClock: showClockFn() !== false, showHints: cfg.showHints, closeAfter: cfg.closeAfter, refreshMs: REFRESH_MS, page: pageVersion(), tiles: [] });
   }
   var ids = list.map(function (it) { return it.id; });
   var read = humidity.wanted(ids);
@@ -624,7 +634,7 @@ function state(cb) {
     var ents = (r && r.entities) || {};
     var errs = (r && r.errors) || {};
     var tiles = list.map(function (it) { return listedTile(it, read, ents, errs); });
-    cb({ ok: true, configured: true, hour12: !!hour12Fn(), showClock: showClockFn() !== false, showHints: cfg.showHints, cached: cached(), refreshMs: refreshMs(), page: pageVersion(), tiles: tiles });
+    cb({ ok: true, configured: true, hour12: !!hour12Fn(), showClock: showClockFn() !== false, showHints: cfg.showHints, closeAfter: cfg.closeAfter, cached: cached(), refreshMs: refreshMs(), page: pageVersion(), tiles: tiles });
   });
 }
 
