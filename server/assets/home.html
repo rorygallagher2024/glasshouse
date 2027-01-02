@@ -1113,6 +1113,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     openAdder: noop,
     openGuide: noop,
     programmeInfo: noop,
+    stopRadio: noop,
     keepBehindGuide: function () { return false; },
     togglePlayerGuide: noop,
     openLast: function () { return false; },
@@ -7856,6 +7857,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!detail.glasshouse) {
       try { info = JSON.parse(window.PalmSystem.launchParams || '{}') || {}; } catch (e) {}
     }
+    // From the web dashboard. The page stays as it is otherwise: behind the screen saver or with the screen off.
+    if (info.glasshouse === 'stopRadio') return iptv.stopRadio(info.id);
     if (info.glasshouse === 'info') {
       // The same launch can reach the page twice.
       if (info.press != null && info.press === lastInfoPress) return;

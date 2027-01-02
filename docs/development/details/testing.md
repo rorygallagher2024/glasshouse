@@ -423,6 +423,10 @@ paired WOWCAST soundbar when restoring its preference. `test-lgsettings.js`
 also checks that `collect` reads stores in parallel and skips
 `getSystemSettingDesc` when none of a store's returned rows need descriptions.
 
+`visitRadioLine` in `check-dashboards.js` checks the line with the station playing under the web dashboard's header: on every tab but Radio's, fitting a phone, and staying when its Stop is refused. `visitRadioStop` checks the TV's side: Stop closes the station it was pressed for, no other channel, and leaves the Glasshouse IPTV app on its guide.
+
+`visitLabelGaps` in `check-dashboards.js` opens every tab and view of the web dashboard on a wide page and checks that each control is within 700px of the start of its row.
+
 `test-testcards.js` checks the picture test cards: the app installed once and opened once, changing card without opening it again, the HDR cards left out on a TV without HDR, what was on screen coming back on closing, a page that has gone being noticed, standby and a failed install being refused, and every card having its video and its entry in `deploy.sh`. In the browser checks, `visitTestCard` presses the remote's keys on the TV page and `visitPictureCards` goes through the cards on the web dashboard.
 
 `test-picture-times.js` checks picture profiles used at a time of day: from one's time to the next, on each input as it comes on screen, after the TV was off, and never over a picture that is not a saved one or one chosen by hand. Solar cases cover signed offsets, a missed sunset, the date line, polar day and night, mixed local and solar times, and where the place comes from.
@@ -666,6 +670,10 @@ that a paired soundbar stays ahead of both.
 `test-receivercontrol.js` checks immediate feedback, replaced repeats and
 settled corrections. `test-levelbar.js` checks that a pending reversal survives
 a slow write and clears on mute, output loss or a quiet update.
+
+`test-tvvolume.js` checks volume and mute changes, repeated reports at 0 and 100 with and without a button name, and switching away from the TV speakers. `test-volumeoverlay.js` checks that LG's bar is hidden only once the window opens and returns if opening it fails or the output changes. Waking the TV must not replay the old level. Late replies from ARC must leave the TV speakers' display alone. `test-overlay-style.js` checks the setting and its change callback, and that a look and the TV speakers are saved together. `test-remotekeys-ui.js` checks what the Volume display list shows and saves, with and without a sound system.
+
+On webOS 11, `test-routes.js` checks that `POST /api/remotekeys` passes `tvVolumeBar` to its setter only with controls enabled and reports a rejected value. `test-backup-parts.js` checks that the setting is saved and restored both on and off without a sound system, and skipped where unavailable or invalid. `test-volumeoverlay.js` checks that the TV speakers' levels carry the current Appearance colour to an open window. `visitVolumeDial` checks all three colours on the pill and both dial positions, including a return to Graphite at the same level.
 
 The volume dial browser check covers half steps and rounding. `test-levelbar.js` checks that the TV receives the half step even when muted.
 

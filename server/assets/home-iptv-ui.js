@@ -830,6 +830,18 @@
       else if (lastWatched()) return guideToLast();
       previousChannel();
     }
+    // Stop on the web dashboard, for the station it showed. The Glasshouse IPTV app has only its guide to go back to.
+    function stopRadio(id) {
+      var it = playerChannel();
+      if (!player.open || !it || !it.radio || (id && it.pl + ':' + it.key !== id)) return;
+      if (guide.open) {
+        closePlayer();
+        return renderGuide();
+      }
+      if (h.iptvApp() && !player.fromGuide) backToGuide();
+      closePlayer(true);
+    }
+
     // The guide from the player's menu, for a remote with no Guide key once Back no longer shows it.
     function playerToGuide() {
       if (keepBehindGuide()) return togglePlayerGuide();
@@ -4960,6 +4972,7 @@
       playingTv: function () { return player.open && fromTv(playerChannel()); },
       openPlayer: openPlayer,
       programmeInfo: programmeInfo,
+      stopRadio: stopRadio,
       openPlayerMenu: openPlayerMenu,
       playerWheel: playerWheel,
       pctOf: pctOf,

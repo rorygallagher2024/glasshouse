@@ -100,6 +100,7 @@ function showTab(name) {
     b.tabIndex = isSel ? 0 : -1;
   });
   showNavCurrent();
+  if (typeof renderRadioLine === 'function') renderRadioLine();
   const help = q('nav-help');
   if (help) help.href = DOCS + (TAB_DOCS[name] || 'dashboard/');
   closeNav();

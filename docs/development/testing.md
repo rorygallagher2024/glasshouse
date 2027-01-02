@@ -29,7 +29,7 @@ The remote view check tests taps between the arrows, the centre OK button and ho
 
 The `home` group includes preloading Home and waking it after the screen saver. These checks advance the browser clock to cover several minutes of inactivity.
 
-The volume dial browser check covers half steps and rounding.
+The volume display browser check covers the pill and both dial positions, including half steps, rounding, mute, the ends of the scale and the three colours on the Appearance tab.
 
 The dashboard checks cover switching between LG’s input list and Glasshouse Input bar.
 

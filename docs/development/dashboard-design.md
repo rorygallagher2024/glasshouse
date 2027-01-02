@@ -27,6 +27,7 @@ Use `updateToggle` from `ui/format.js` to keep the label, colour and switch posi
 ## Build a section
 
 * Use `pv-sec` for a section title and `prot-table` for its rows. Within each `prot-row`, put `prot-title` and optional `prot-desc` in `prot-main`, then the control in `prot-status`. Use `details.pv-d` for optional steps.
+* A `prot-table` in any tab becomes two columns on a wide page, and a row left on its own keeps its control in the first column, so every control stays beside its label. `check-dashboards.js` fails if one ends up further than 700px from the start of its row.
 * Keep the shared control dimensions. A standard pill is 32 px high and a text field is at least 44 px high. Let wide controls wrap below their label. Avoid local overrides that make one tab's buttons a different height.
 * Follow the [design language](design-language.md#dashboard). Use Manrope for reading and Outfit for headings. Keep text, links and tags at least 14 px, with the existing 12.5 px uppercase buttons and labels as exceptions. Use `--w80` or stronger for links. Measure 4.5:1 contrast against the rendered background in both themes.
 * Explain a cloud requirement **before** connection. Say what leaves the TV, what stays local and how to stop later contact. Use a visible `pv-note` for a consequence that affects the decision.

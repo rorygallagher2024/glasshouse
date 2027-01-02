@@ -172,11 +172,25 @@ assert.ok(looks().indexOf('volumeHdrDim') < 0, 'no dimming in HDR for LG\'s own 
 assert.strictEqual(node('audio-volume-head').textContent, 'Volume display');
 volumeHtml({ muteDim: false, volumeStyleOffered: true, volumeStyle: 'dial' });
 assert.ok(looks().indexOf('volumeHdrDim') >= 0, looks());
-// webOS 11: a look for the sound system's volume, only while that is shown.
-volumeHtml({ muteDim: false, speakerBarOffered: true, overlayStyleOffered: true, speakerVolumeBar: false });
-assert.strictEqual(looks(), '');
-volumeHtml({ muteDim: false, speakerBarOffered: true, overlayStyleOffered: true, speakerVolumeBar: true });
+// webOS 11: LG's own bar or a look for the TV speakers, whatever a sound system is set to.
+function chosen() { return (/value="([^"]+)" selected/.exec(looks()) || [])[1]; }
+volumeHtml({ muteDim: false, speakerBarOffered: false, overlayStyleOffered: true, overlayStyle: 'vertical', tvVolumeBar: false });
 assert.ok(looks().indexOf('id="appearance-overlay-style"') >= 0, looks());
+assert.strictEqual(chosen(), 'lg', 'LG\'s own unless another is chosen');
+assert.ok(looks().indexOf('HDMI ARC') < 0, 'nothing said of a sound system that is not followed');
+volumeHtml({ muteDim: false, speakerBarOffered: true, overlayStyleOffered: true, overlayStyle: 'dial', tvVolumeBar: true });
+assert.strictEqual(chosen(), 'dial');
+// Chosen before the TV speakers could have it: theirs stays LG's, and the sound system's look is named.
+html = volumeHtml({ muteDim: false, speakerBarOffered: true, overlayStyleOffered: true, overlayStyle: 'dial-corner', speakerVolumeBar: true, tvVolumeBar: false });
+assert.strictEqual(chosen(), 'lg');
+assert.ok(looks().indexOf('Sound system over HDMI ARC: Dial, bottom right.') >= 0, looks());
+assert.ok(html.indexOf('tvVolumeBar') < 0, 'one place for it');
+var sent = [], saveVolume = context.saveAudioVolume;
+context.saveAudioVolume = function (body) { sent.push(JSON.parse(JSON.stringify(body))); };
+context.saveOverlayLook({ value: 'dial' });
+context.saveOverlayLook({ value: 'lg' });
+context.saveAudioVolume = saveVolume;
+assert.deepEqual(sent, [{ overlayStyle: 'dial', tvVolumeBar: true }, { tvVolumeBar: false }], 'LG\'s own keeps the look for a sound system');
 html = volumeHtml({ muteDim: true, volumeStyleOffered: false });
 assert.strictEqual(looks(), '');
 assert.ok(/data-on="1" onclick="saveAudioMuteDim\(this\)"[^>]*>On</.test(html), html);

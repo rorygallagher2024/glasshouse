@@ -45,6 +45,7 @@ var historyModule = null;
 var homeModule = null;
 var hostPort = null;
 var huesyncStatusFn = null;
+var iptvModule = null;
 /** @type {typeof import('./idlepoweroff') | null} */
 var idlePowerOffModule = null;
 var installBusyRefusal = null;
@@ -147,6 +148,7 @@ function init(ctx) {
   if (ctx.homeModule !== undefined) homeModule = ctx.homeModule;
   if (ctx.hostPort !== undefined) hostPort = ctx.hostPort;
   if (ctx.huesyncStatusFn !== undefined) huesyncStatusFn = ctx.huesyncStatusFn;
+  if (ctx.iptvModule !== undefined) iptvModule = ctx.iptvModule;
   if (ctx.chimeModule !== undefined) chimeModule = ctx.chimeModule;
   if (ctx.idlePowerOffModule !== undefined) idlePowerOffModule = ctx.idlePowerOffModule;
   if (ctx.installBusyRefusal !== undefined) installBusyRefusal = ctx.installBusyRefusal;
@@ -807,6 +809,11 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
       if (body && body.overlayStyle !== undefined) {
         return remoteKeysModule.setOverlayStyle(body.overlayStyle, function (r) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
+        }, body.tvVolumeBar);
+      }
+      if (body && body.tvVolumeBar !== undefined) {
+        return remoteKeysModule.setTvVolumeBar(body.tvVolumeBar, function (r) {
+          send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
         });
       }
       if (body && body.volumeHdrDim !== undefined) {
@@ -935,13 +942,16 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
           var keyboardUp = keyboardUpFn();
           // Network device scans, Glasshouse's beside LG's Auto device detection: on unless held down.
           var scans = servicesModule && servicesModule.available('iconnectivity') ? !servicesModule.isDisabled('iconnectivity') : undefined;
-          if (!pc && !hs && !clockModule && keyboardUp === null && scans === undefined && !switchOff.supported() && u.query.with !== 'settings') {
+          // The station playing, for the line under the web dashboard's header.
+          var radio = iptvModule && iptvModule.radioPlaying ? iptvModule.radioPlaying() : null;
+          if (!pc && !hs && !radio && !clockModule && keyboardUp === null && scans === undefined && !switchOff.supported() && u.query.with !== 'settings') {
             return send(res, 200, JSON.stringify(readOnly ? withoutNetworkIdentity(s) : s));
           }
           // Copied, since s is telemetry's cache.
           var copy = {};
           for (var k in s) copy[k] = s[k];
           if (clockModule) copy.clockHour12 = clockHour12();
+          if (radio) copy.radio = radio;
           copy.switchOffPicture = switchOff.state(s.lgLogo);
           if (pc) { pc.writable = config.allowControl === true; copy.piccapCapture = pc; }
           if (hs) { hs.writable = config.allowControl === true; copy.huesyncStreaming = hs; }

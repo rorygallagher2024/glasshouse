@@ -820,6 +820,13 @@ function handleIptvRoute(req, res, u, pathname) {
         }
         return homeModule.playChannel(playPl, playKey, reply, { standalone: launcherOnPlay });
       }
+      if (pathname === '/api/iptv/stop') {
+        var station = iptvModule.radioPlaying();
+        // Stopped on the TV a moment ago: nothing left to do.
+        if (!station) return reply({ ok: true, playing: false });
+        if (!homeModule || !homeModule.stopRadio) return reply({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
+        return homeModule.stopRadio(station.id, reply);
+      }
       if (pathname === '/api/iptv/app') {
         if (!homeModule || !homeModule.iptvAppAction) return reply({ ok: false, error: msg('srv.iptv.appUnsupported', 'not supported on this TV') });
         return homeModule.iptvAppAction(String(body && body.action || ''), reply);
