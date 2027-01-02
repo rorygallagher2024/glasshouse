@@ -7294,6 +7294,19 @@
     "text": "Internet radio",
     "from": "Internet radio"
   },
+  "home.tv.radioWhich": {"from": "Which stations?", "text": "Koje stanice?"},
+  "home.tv.radioTop": {"from": "Most popular", "text": "Najpopularnije"},
+  "home.tv.radioOwn": {"from": "Choose your own", "text": "Izaberite sami"},
+  "home.tv.radioAnywhere": {"from": "Any country", "text": "Bilo koja država"},
+  "home.tv.radioFind": {"from": "Find a station by name", "text": "Pronađite stanicu po nazivu"},
+  "home.tv.radioOwnNote": {"from": "They go straight into your lineup. Stations come from Radio Browser, a free community directory.", "text": "Idu pravo u vašu listu kanala. Stanice dolaze sa servisa Radio Browser, besplatnog direktorijuma zajednice."},
+  "home.tv.radioNone": {"from": "No stations found by that name.", "text": "Nije pronađena nijedna stanica sa tim nazivom."},
+  "home.tv.radioMore": {"from": "There are more. Type more of the name to find the rest.", "text": "Ima ih još. Upišite duži deo naziva da biste našli ostale."},
+  "home.tv.radioYours": {"from": "Your stations: {n} of {max}", "text": "Vaše stanice: {n} od {max}"},
+  "home.tv.radioEmpty": {"from": "None yet. Search for one, then press Add.", "text": "Još nema nijedne. Potražite stanicu, pa pritisnite Dodaj."},
+  "home.tv.radioMine": {"from": "My stations", "text": "Moje stanice"},
+  "home.tv.radioNoRoom": {"from": "The stations are saved, but your lineup is full.", "text": "Stanice su sačuvane, ali je vaša lista kanala puna."},
+  "home.tv.bad.stations": {"from": "Add at least one station first.", "text": "Prvo dodajte bar jednu stanicu."},
   "home.tv.radioWorldwide": {
     "text": "Ceo svet (najboljih 200)",
     "from": "Worldwide (top 200)"

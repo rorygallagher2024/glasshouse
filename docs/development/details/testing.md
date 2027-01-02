@@ -47,6 +47,8 @@ The IPTV browser check opens the playback banner twice and checks that the same 
 
 `visitRadioCountry` edits internet radio sources on the dashboard: the form must start from the country each was added for, and saving it unchanged must keep that country and the source's name. `test-iptv.js` checks the server reports that country.
 
+`visitRadioStations` picks internet radio stations one by one: the search must ask for the name and country given, a station is added once and can be taken out, a failed search and a change of list must lose nothing typed or chosen, a source opened again must send the same stations, and a full list must take no more.
+
 `test-home-iptv-lineup.js` checks that losing focus or detecting a held number key cancels channel entry. Simulated digit timers cover both a blur event and a focus check at expiry, as well as short presses and repeated digits with or without keyup. It also checks that the Magic Remote's wheel changes channel and starts only the one it stops on, moves the focus in the channel list, and leaves the question about losing the recording open. The dashboard check `visitPlayerWheel` covers the wheel's stream opening and closing with the player while the pointer is on, and a notch from both sources counting once.
 
 The same lineup suite checks that ten-second taps accumulate into one
