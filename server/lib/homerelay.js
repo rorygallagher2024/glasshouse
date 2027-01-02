@@ -129,7 +129,7 @@ function retry(ms) {
   clearRetry();
   retryTimer = setTimeout(function () {
     retryTimer = null;
-    if (wanted && !proc) start();
+    spawnRelay();
   }, ms);
 }
 
@@ -140,6 +140,14 @@ function tell(child) {
 }
 
 function start() {
+  // LG's Node 8 can abort a child forked while another handle is closing
+  // (lib/children.js). Volume can start from an exit callback. Use the same
+  // cancellable timer as retries, leaving the early Home handover synchronous.
+  if (wanted === 'volume') return retry(0);
+  spawnRelay();
+}
+
+function spawnRelay() {
   if (proc || !wanted || released) return;
   if (!fs.existsSync(binPath)) return setState('unavailable', 'no binary');
   try { fs.chmodSync(binPath, parseInt('755', 8)); } catch (e) {}
