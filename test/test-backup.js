@@ -41,7 +41,7 @@ var CONFIG = {
   ntp: { server: '192.168.8.1', port: 123 },
   history: { enabled: true },
   prometheus: { enabled: true },
-  update: { check: false, intervalHours: 24 },
+  update: { check: false, intervalHours: 24, autoDelayDays: 0 },
   screenshots: { enabled: true, maxMiB: 32 }
 };
 
@@ -62,7 +62,7 @@ var PENDING = require('path').join(require('os').tmpdir(), 'gh-restore-apps-earl
       ntp: { server: '192.168.8.1', port: 123 },
       history: { enabled: true },
       prometheus: { enabled: true },
-      update: { check: false },
+      update: { check: false, autoDelayDays: 0 },
       screenshots: { maxMiB: 32 }
     }, 'no access, MQTT, device or experimental settings, and no syslog hostname');
     var text = JSON.stringify(b);
@@ -94,6 +94,7 @@ var PENDING = require('path').join(require('os').tmpdir(), 'gh-restore-apps-earl
       ntp: { server: '192.168.8.2', port: 123 },
       history: { enabled: true },
       prometheus: { enabled: 'yes' },
+      update: { autoDelayDays: 99 },
       token: 'other', port: 9999, allowControl: false, host: '0.0.0.0',
       mqtt: { topicPrefix: 'lgtv' }, allowNetworkDebugger: true,
       screenshots: { enabled: false, maxMiB: 64 }
@@ -127,6 +128,24 @@ var PENDING = require('path').join(require('os').tmpdir(), 'gh-restore-apps-earl
   assert.deepEqual(restore({ server: 'nas', redact: true }, { server: 'nas', redact: true }), { wrote: null, left: false }, 'its own is no change');
   assert.deepEqual(restore({ server: 'nas', redact: false }, { server: '', redact: true }), { wrote: { syslog: { server: '', redact: true } }, left: false }, 'it can switch it off');
   console.log('  ✓ a restore neither sends the logs anywhere new nor shows more in them');
+})();
+
+// 2c. Restoring update.autoDelayDays accepts 0..30 and ignores out-of-range values
+(function () {
+  var wrote = null;
+  backup.init({ lgSettings: fakeLg(C4_ROWS), config: { update: { check: true, auto: true, autoDelayDays: 3 } }, writeSettings: function (p, cb) { wrote = p; cb(null); } });
+  backup.restore({ format: 'glasshouse-backup', version: 1, glasshouse: { update: { autoDelayDays: 0 } } }, function (r) {
+    assert.strictEqual(r.ok, true);
+    assert.deepEqual(wrote, { update: { autoDelayDays: 0 } });
+    assert.deepEqual(r.glasshouse, ['update.autoDelayDays']);
+  });
+  wrote = null;
+  backup.restore({ format: 'glasshouse-backup', version: 1, glasshouse: { update: { autoDelayDays: 99 } } }, function (r) {
+    assert.strictEqual(r.ok, true);
+    assert.strictEqual(wrote, null);
+    assert.strictEqual(r.restart, false);
+  });
+  console.log('  ✓ a backup carries update.autoDelayDays (including 0) and skips invalid values');
 })();
 
 // 3. Files that are not a backup this TV can take
