@@ -29,4 +29,6 @@ Left and Right cycle through available choices for **Sound output**.
 
 In a game picture mode the panel opens on a [Game page](../../dashboard/game.md#on-the-tv) with the frame rate, on TVs with LG's Game Optimizer.
 
+A name or value too long for its place ends in dots. In the selected row it moves along to its end after a second, rests and comes back, for as long as the row is selected.
+
 The panel's colour and transparency are on the [Appearance tab](../../dashboard/appearance.md).

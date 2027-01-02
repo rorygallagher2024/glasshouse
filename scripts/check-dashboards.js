@@ -758,6 +758,46 @@ async function visitSettingsBarLong(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+// A name or value too long for its place moves along to its end in the row in focus, and only there.
+async function visitSettingsBarLongText(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const fail = m => problems.push('Glasshouse Settings, long text: ' + m);
+  page.on('pageerror', e => fail(e.message));
+  const long = 'Głośnik telewizora + słuchawki przewodowe', title = 'Automatyczna regulacja poziomu głośności';
+  const rows = [
+    { id: 'short', section: 'tv', title: 'Short', type: 'choice', value: 'a', choices: [{ value: 'a', label: 'On' }] },
+    { id: 'long', section: 'tv', title, type: 'choice', value: 'a', choices: [{ value: 'a', label: long }, { value: 'b', label: 'Off' }] }];
+  await page.route('**/api/settingsbar/state**', route => route.fulfill({ json: { ok: true, rows } }));
+  await page.route('**/api/settingsbar/act**', route => route.fulfill({ json: { ok: true } }));
+  const press = key => page.evaluate(k => { document.dispatchEvent(new KeyboardEvent('keydown', { keyCode: k })); }, key);
+  // How far the end of the words is past the end of their place.
+  const past = sel => page.evaluate(s => {
+    const el = document.querySelector('.row[data-i="1"] ' + s), span = el.querySelector('span');
+    return span ? Math.round(span.getBoundingClientRect().right - el.getBoundingClientRect().right) : null;
+  }, sel);
+  try {
+    await page.goto(base + '/assets/settingsbar.html');
+    await page.waitForSelector('.row.focus');
+    await page.waitForTimeout(1300);
+    if (await page.locator('.rolls').count()) fail('a row that is not in focus, or whose text fits, moves');
+    await press(40);
+    await page.waitForFunction(() => document.querySelectorAll('.row.focus .rolls').length === 2, null, { timeout: 3000 }).catch(() => fail('the name and the value do not both move'));
+    for (const sel of ['.nm', '.val']) {
+      await page.waitForFunction(s => {
+        const el = document.querySelector('.row.focus ' + s), span = el.querySelector('span');
+        return span && Math.abs(span.getBoundingClientRect().right - el.getBoundingClientRect().right) < 2;
+      }, sel, { timeout: 8000 }).catch(async () => fail(sel + ' does not reach its end: ' + await past(sel)));
+    }
+    if (await page.locator('.row.focus .val').textContent() !== long) fail('the words changed');
+    await press(39);
+    const after = await page.evaluate(() => [document.querySelectorAll('.rolls').length, document.querySelector('.row.focus .val').textContent]);
+    if (after.join() !== '0,Off') fail('after another value: ' + after.join());
+    await press(38);
+    await page.waitForTimeout(1300);
+    if (await page.locator('.rolls').count()) fail('it goes on once the row is left');
+  } finally { await page.close(); }
+}
+
 // The drawer's Game page first, with its graph, then All settings, More picture settings, and Back through each.
 async function visitSettingsBarPages(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
@@ -12866,7 +12906,7 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitHaFirstUse, visitMqttSavedState, visitUnsavedChanges, visitSettingsBarUnused, visitInputsAndRemote, visitUsbEject, visitKeyboardKeys, visitSleepTime, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitPictureCards, visitLabelGaps, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
-    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitInputBarEject, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarBluetoothNone, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitTestCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeBarOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitInputBarEject, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarBluetoothNone, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarLongText, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitTestCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeBarOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitBluetoothPairing, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitAppFade, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },

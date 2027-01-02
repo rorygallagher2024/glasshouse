@@ -78,6 +78,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .val-wrap{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;margin-left:14px;flex-shrink:0;-webkit-flex-shrink:0}
 .val{font-size:22px;font-weight:600;color:#dbe4f0;max-width:210px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
 .row.focus .val{color:#101820}
+/* Too long for its place, in the row in focus: it moves along to its end and back (roll). */
+.rolls{text-overflow:clip}
+.rolls span{display:inline-block;will-change:transform}
 .chev{font-size:24px;font-weight:600;color:rgba(255,255,255,.35);padding:0 6px;line-height:1;cursor:pointer}
 .row.focus .chev{color:#3c4f66}
 .meter{height:8px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden;margin-top:12px}
@@ -318,11 +321,64 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     return out;
   }
 
+  /*
+   * A name or value too long for its place ends in dots. In the row in focus it
+   * moves along to its end, rests there and comes back, for as long as the row
+   * is in focus. Measured only once the focus has rested, so moving through the
+   * rows lays nothing out.
+   */
+  var ROLL_AFTER_MS = 1000, ROLL_REST_MS = 1600, ROLL_PX_S = 70;
+  var rollTimer = null, rolling = [];
+  function unroll() {
+    clearTimeout(rollTimer);
+    rolling.forEach(function (x) {
+      x.el.textContent = x.el.textContent;
+      x.el.classList.remove('rolls');
+    });
+    rolling = [];
+  }
+  function roll() {
+    unroll();
+    if (closing || document.body.className !== 'on') return;
+    rollTimer = setTimeout(function () {
+      var row = rowNodes[focus], els = row ? row.querySelectorAll('.nm,.sub,.val') : [];
+      for (var i = 0; i < els.length; i++) {
+        var far = els[i].scrollWidth - els[i].clientWidth;
+        if (far > 1) rolling.push({ el: els[i], far: far });
+      }
+      if (!rolling.length) return;
+      rolling.forEach(function (x) {
+        x.span = document.createElement('span');
+        x.span.textContent = x.el.textContent;
+        x.el.textContent = '';
+        x.el.appendChild(x.span);
+        x.el.classList.add('rolls');
+      });
+      void row.offsetWidth;
+      rollTo(true);
+    }, ROLL_AFTER_MS);
+  }
+  function rollTo(end) {
+    var longest = 0;
+    rolling.forEach(function (x) {
+      var ms = Math.round(x.far / ROLL_PX_S * 1000), style = x.span.style;
+      longest = Math.max(longest, ms);
+      style.webkitTransition = '-webkit-transform ' + ms + 'ms linear';
+      style.transition = 'transform ' + ms + 'ms linear';
+      style.webkitTransform = style.transform = 'translateX(' + (end ? -x.far : 0) + 'px)';
+    });
+    rollTimer = setTimeout(function () { rollTo(!end); }, longest + ROLL_REST_MS);
+  }
+
+  // The rows as last drawn, '' once one has changed since: read again the same, as every 2 s on the Bluetooth page, they stay.
+  var drawn = '';
   function render() {
     $('title').textContent = view === 'picture' ? tr('tab.picture', 'Picture') : view === 'game' ? tr('tab.game', 'Game') :
       view === 'bluetooth' ? tr('audio.bt.title', 'Bluetooth audio') : tr('settingsbar.title', 'Settings');
     $('panel').className = view === 'game' || view === 'bluetooth' ? view : '';
     if (!items.length) {
+      unroll();
+      drawn = '';
       $('rows').innerHTML = '<div id="empty">' + esc(tr('settingsbar.loading', 'Reading TV settings\u2026')) + '</div>';
       moveRows(0);
       return;
@@ -377,8 +433,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         meter +
       '</div>';
     }
-    $('rows').innerHTML = html;
-    rowNodes = $('rows').querySelectorAll('.row');
+    if (html !== drawn) {
+      unroll();
+      $('rows').innerHTML = drawn = html;
+      rowNodes = $('rows').querySelectorAll('.row');
+      roll();
+    }
     showRow();
   }
 
@@ -670,6 +730,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var it = items[idx];
     var row = rowNodes[idx];
     if (!it || !row) return render();
+    unroll();
+    drawn = '';
     var valEl = row.querySelector('.val');
     if (it.type === 'choice' && valEl) {
       valEl.textContent = choiceLabel(it);
@@ -681,6 +743,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       var fill = row.querySelector('.meter-fill');
       if (fill) fill.style.width = pct + '%';
     }
+    roll();
   }
 
   function sendAct(id, value, refreshAfter) {
@@ -777,6 +840,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     rowNodes[focus].classList.remove('focus');
     focus = next;
     rowNodes[focus].classList.add('focus');
+    drawn = '';
+    roll();
     armIdle();
   }
 
@@ -874,6 +939,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     document.body.className = 'on';
     scheduleClock();
     watchRate();
+    roll();
     armIdle();
   }
 
@@ -884,6 +950,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     flushPendingStep();
     clearTimeout(idleTimer);
     clearTimeout(clockTimer);
+    unroll();
     document.body.className = '';
     stopSlide();
     watchRate();
