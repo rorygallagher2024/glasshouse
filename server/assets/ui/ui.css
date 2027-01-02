@@ -4205,6 +4205,7 @@ input.inp-name-in:disabled{border-bottom-color:transparent;cursor:default}
 #home-rows .prot-row.home-tile,#home-recents .prot-row.home-tile,#home-ch-list .prot-row{
   padding:10px 12px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.025)}
 #home-rows .prot-row.home-tile{position:relative;flex-direction:column;align-items:stretch;justify-content:space-between;gap:8px}
+#home-rows .prot-row.home-tile .prot-main{flex:none}
 #home-rows .prot-row.home-tile .prot-status{justify-content:flex-end;padding-top:8px;border-top:1px solid var(--w06)}
 #home-rows .prot-row.home-tile.home-tile-compact{flex-direction:row;align-items:center;gap:10px;padding:8px 12px}
 #home-rows .prot-row.home-tile.home-tile-compact .prot-main{flex:1;min-width:0}
