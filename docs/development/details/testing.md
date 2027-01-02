@@ -45,7 +45,7 @@ The Home IPTV browser check delays the player script with channels in the lineup
 
 The IPTV browser check opens the playback banner twice and checks that the same logo image stays loaded. Switching to a channel without artwork or listings must clear the logo and progress bar.
 
-`visitRadioCountry` edits internet radio sources on the dashboard: the form must start from the country each was added for, and saving it unchanged must keep that country and the source's name. `test-iptv.js` checks the server reports that country.
+`visitRadioCountry` edits internet radio sources on the dashboard: the form must start from the country each was added for, and saving it unchanged must keep that country, its link and the source's name. `test-iptv.js` checks the server reports that country, and that a lineup's station stays once it has left its country's most played: asked for by id, by name where no id is known, and kept when that request fails.
 
 `visitRadioStations` picks internet radio stations one by one: the search must ask for the name and country given, a station is added once and can be taken out, a failed search and a change of list must lose nothing typed or chosen, a source opened again must send the same stations, and a full list must take no more.
 

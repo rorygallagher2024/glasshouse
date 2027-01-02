@@ -970,6 +970,10 @@ function makeJob(type, p) {
   if (type === 'playlist') {
     job.source = sourceOf(p);
     if (p.kind === 'm3u') job.source.name = p.label;
+    // A country's most played stations change daily: those in the lineup are read with them in any case.
+    if (p.kind === 'radiobrowser' && !p.stations) {
+      job.keep = lineupLib.trackedKeys(selection, p.id).map(function (k) { return { key: k.key, name: k.name }; });
+    }
     job.prev = cur.snap ? path.join(plDir(p.id), cur.snap) : null;
   } else if (type === 'select') {
     if (!cur.snap) return null;

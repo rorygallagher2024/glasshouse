@@ -10029,13 +10029,14 @@ async function visitRadioCountry(browser, base, problems) {
   });
   try {
     await page.goto(base + '/?tab=iptv');
-    for (const [id, country, link] of [['p1', 'PL', '/bycountrycodeexact/PL?'], ['p2', '', '/topclick/200?']]) {
+    for (const [id, country] of [['p1', 'PL'], ['p2', '']]) {
       await page.locator(`#iptvpane button[onclick*="'radiobrowser', '${id}'"]`).click();
       const shown = await page.locator('#home-tv-radio-country').inputValue();
       if (shown !== country) fail('editing ' + id + ' showed "' + shown + '", not "' + country + '"');
       await page.evaluate(() => homeTvSave());
       const sent = posts.pop() || {};
-      if (sent.action !== 'edit' || sent.id !== id || !(sent.url || '').includes(link)) fail('saving ' + id + ' unchanged sent ' + JSON.stringify(sent));
+      // No link: one from before the limit went up keeps its 200 stations.
+      if (sent.action !== 'edit' || sent.id !== id || sent.url !== undefined) fail('saving ' + id + ' unchanged sent ' + JSON.stringify(sent));
       // Blank, the server keeps the name there is.
       if (sent.label !== (id === 'p1' ? 'Radio (PL)' : '')) fail('saving ' + id + ' unchanged named it "' + sent.label + '"');
     }
@@ -10043,7 +10044,12 @@ async function visitRadioCountry(browser, base, problems) {
     await page.selectOption('#home-tv-radio-country', 'DE');
     await page.evaluate(() => homeTvSave());
     const moved = posts.pop() || {};
-    if (moved.label !== 'Radio (DE)' || !(moved.url || '').includes('/bycountrycodeexact/DE?')) fail('a new country sent ' + JSON.stringify(moved));
+    if (moved.label !== 'Radio (DE)' || !(moved.url || '').includes('/bycountrycodeexact/DE?limit=1000&')) fail('a new country sent ' + JSON.stringify(moved));
+    await page.evaluate(() => homeTvOpenForm('radiobrowser'));
+    await page.selectOption('#home-tv-radio-country', '');
+    await page.evaluate(() => homeTvSave());
+    const world = posts.pop() || {};
+    if (world.action !== 'add' || !(world.url || '').includes('/topclick/1000?')) fail('a new worldwide source sent ' + JSON.stringify(world));
   } catch (e) {
     fail(e.message.split('\n')[0]);
   } finally { await page.close(); }

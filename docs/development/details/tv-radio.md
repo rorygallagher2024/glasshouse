@@ -61,7 +61,11 @@ Select **Tuner on your network**, then **HDHomeRun**, and enter the tuner's addr
 
 ### Internet radio (Radio Browser)
 
-Select **Add internet radio** (under **Settings → Sources** or on the setup card), pick a country (or **Worldwide (top 200)**), and add it alongside any IPTV sources. Glasshouse loads the top 200 working stations from [Radio Browser](https://www.radio-browser.info/) with their logos, groups them by genre under **Radio** in **Manage channels**, and marks every station as radio for the dedicated **Radio** sub-tab, **Radio screen** mode, and idle screen saver hold.
+Select **Add internet radio** (under **Settings → Sources** or on the setup card), pick a country (or **Worldwide**), and add it alongside any IPTV sources. Glasshouse loads the 1,000 most played working stations from [Radio Browser](https://www.radio-browser.info/) with their logos, groups them by genre under **Radio** in **Manage channels**, and marks every station as radio for the dedicated **Radio** sub-tab, **Radio screen** mode, and idle screen saver hold.
+
+That list changes every day, with about 13 of the United Kingdom's first 200 different from the day before. Each read also asks for the lineup's stations that are no longer in it: by Radio Browser id, kept in `urls.tsv` as `<key>.id`, or for up to 20 without one, by name. If the request by id fails, the last good list stays. Stations that came into the lineup with a whole genre follow the list.
+
+A source added before the list grew from 200 to 1,000 keeps its link until its country is changed, as a genre added whole would otherwise fill the lineup: the United Kingdom's **General Radio** goes from 46 stations to 325. On an OLED65B8SLC, 1,000 stations took 1.8 seconds to read and 200 took 1.4.
 
 **Choose your own** takes up to 200 stations picked one by one instead. The TV searches Radio Browser by name, in one country or any (`/api/iptv/radio`, `server/lib/iptv-stations.js`), and lists the 50 most played matches. The source keeps each station's Radio Browser id and name, and is read with one request for all the ids, so the nightly read follows a station whose link changes. Stations added go into the lineup when the source is saved and those removed leave it. One taken out of the lineup by hand stays out while it is still in the source.
 

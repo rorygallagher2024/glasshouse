@@ -22,8 +22,9 @@ const IPTV_ORG_COUNTRIES = [
   ['it', 'Italy'], ['nl', 'Netherlands'], ['pl', 'Poland'], ['pt', 'Portugal'],
   ['br', 'Brazil'], ['se', 'Sweden']
 ];
+const RADIO_BROWSER_MAX = 1000;
 const RADIO_BROWSER_COUNTRIES = [
-  ['', 'Worldwide (top 200)'],
+  ['', 'Worldwide'],
   ['AF', 'Afghanistan'], ['AL', 'Albania'], ['DZ', 'Algeria'], ['AS', 'American Samoa'],
   ['AD', 'Andorra'], ['AO', 'Angola'], ['AI', 'Anguilla'], ['AG', 'Antigua and Barbuda'],
   ['AR', 'Argentina'], ['AM', 'Armenia'], ['AW', 'Aruba'], ['AU', 'Australia'],
@@ -1736,9 +1737,9 @@ function homeTvFormHtml() {
             `<button type="button" class="chip${!!f.stations === own ? ' on' : ''}" aria-pressed="${!!f.stations === own}" onclick="homeTvRadioOwn(${own})">${esc(label)}</button>`).join('')}</div></div>`) +
         (f.stations ? homeTvStationsHtml() : `<label class="home-tv-field"><span>${esc(t('home.tv.radioCountry', 'Country'))}</span>
           <select id="home-tv-radio-country" class="pill-sel" onchange="radioBrowserCountry=this.value;radioBrowserCountryPicked=true">
-            ${RADIO_BROWSER_COUNTRIES.map(([cc, name]) => `<option value="${cc}"${radioBrowserCountry === cc ? ' selected' : ''}>${esc(cc ? name : t('home.tv.radioWorldwide', 'Worldwide (top 200)'))}</option>`).join('')}
+            ${RADIO_BROWSER_COUNTRIES.map(([cc, name]) => `<option value="${cc}"${radioBrowserCountry === cc ? ' selected' : ''}>${esc(cc ? name : t('home.tv.radioWorldwide', 'Worldwide'))}</option>`).join('')}
           </select></label>
-        <div class="sub">${esc(t('home.tv.radioBrowserNote', 'Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre.'))}</div>`)
+        <div class="sub">${esc(t('home.tv.radioBrowserNote', 'Free community directory from Radio Browser. Loads the most played working stations, grouped by genre.'))}</div>`)
       : field('home-tv-url', t('home.tv.url', 'Playlist link'), 'url', keep || 'http://example.host/get.php?…') +
         `<div class="sub">${esc(t('home.tv.urlNote', 'A link to a single stream (.m3u8) works too. It becomes one channel, with the name above.'))}</div>` +
         `<label class="home-tv-field"><span>${esc(t('home.tv.readEvery', 'Read the playlist again'))}</span>
@@ -1964,11 +1965,14 @@ async function homeTvSave() {
   else if (f.kind === 'radiobrowser') {
     const cc = q('home-tv-radio-country') ? q('home-tv-radio-country').value : radioBrowserCountry;
     radioBrowserCountry = cc;
-    body.url = cc
-      ? 'https://de1.api.radio-browser.info/json/stations/bycountrycodeexact/' + encodeURIComponent(cc) + '?limit=200&order=clickcount&reverse=true&hidebroken=true'
-      : 'https://de1.api.radio-browser.info/json/stations/topclick/200?hidebroken=true';
-    // Left blank, a name of the owner's own is kept, and one made here follows the country.
     const saved = f.id ? homeTv.playlists.find(x => x.id === f.id) : null;
+    // With its country unchanged a source keeps its link: an older one reads 200, and more would fill a lineup that has whole genres.
+    if (!saved || saved.country !== cc) {
+      body.url = 'https://de1.api.radio-browser.info/json/stations/' + (cc
+        ? 'bycountrycodeexact/' + encodeURIComponent(cc) + '?limit=' + RADIO_BROWSER_MAX + '&order=clickcount&reverse=true&hidebroken=true'
+        : 'topclick/' + RADIO_BROWSER_MAX + '?hidebroken=true');
+    }
+    // Left blank, a name of the owner's own is kept, and one made here follows the country.
     if (!body.label && (!saved || /^Radio \(([A-Z]{2}|Worldwide)\)$/.test(saved.label))) body.label = cc ? 'Radio (' + cc + ')' : 'Radio (Worldwide)';
   } else {
     body.url = val('home-tv-url');

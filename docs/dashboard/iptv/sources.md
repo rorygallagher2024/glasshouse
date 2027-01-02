@@ -63,7 +63,7 @@ If a playlist can't be reached, the channels you had stay. If a login is refused
 
 Press **Add internet radio**. Stations come from [Radio Browser](https://www.radio-browser.info/), a free community directory, with their logos.
 
-* **Most popular** adds up to 200 working stations from one country, or from around the world, grouped by genre. Pick the ones you want in **Manage channels**.
+* **Most popular** adds up to 1,000 working stations from one country, or from around the world, grouped by genre. Pick the ones you want in **Manage channels**. They stay in your lineup even when they are no longer among the most popular.
 * **Choose your own** lets you search by name and add up to 200 stations one by one. They go straight into your lineup. Press **Edit** on the source to change them later.
 
 ![Choosing your own radio stations](../../screenshots/iptv-radio-stations.jpg){ width="480" }
