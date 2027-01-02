@@ -10326,17 +10326,64 @@ async function visitHaUseSwitch(browser, base, problems) {
       await route.fulfill({ json: { ok: true, enabled, url: '', tokenSet: false, tlsRejectUnauthorized: true, configured: false, status: null } });
     });
     await page.goto(base + '/?tab=mqtt');
+    await page.locator('#ha-goal-btn').click();
     await page.locator('#cfg-ha-enabled.good').waitFor();
     await page.locator('#cfg-ha-enabled').click();
     await page.locator('#cfg-ha-enabled:not(.good):enabled').waitFor();
     if (saves.length !== 1 || saves[0].enabled !== false) fail('switching it off with nothing set up was not saved: ' + JSON.stringify(saves));
     await page.reload();
+    await page.locator('#ha-goal-btn').click();
     await page.locator('#cfg-ha-enabled:not(.good):enabled').waitFor();
   } catch (e) {
     fail(e.message);
   } finally {
     await page.close();
   }
+}
+
+// Before anything is set up the tab is the two cards: each form waits for its Set up, a search or a failure to read.
+async function visitHaFirstUse(browser, base, problems) {
+  const page = await browser.newPage();
+  const fail = message => problems.push('Home Assistant, not set up: ' + message);
+  page.on('pageerror', error => fail(error.message));
+  let host = '', broken = false;
+  const shown = () => page.evaluate(() => ['ha-api-section', 'mqtt-section', 'mqtt-gets'].filter(id => q(id).offsetParent).join());
+  const open = async () => {
+    await page.goto('about:blank');
+    await page.goto(base + '/?tab=mqtt');
+    await page.waitForFunction(() => q('mqtt-goal-btn').textContent.length > 1 || !q('mqtt-section').hidden);
+  };
+  const want = async (when, ids) => { const got = await shown(); if (got !== ids) fail(when + ' it shows: ' + (got || 'nothing')); };
+  try {
+    await page.route('**/api/settings', async route => {
+      if (broken) return route.fulfill({ json: { ok: false, error: 'No reading' } });
+      try {
+        const s = await (await route.fetch()).json();
+        Object.assign(s.mqtt, { enabled: false, host });
+        s.writable = true;
+        s.status = { state: 'disabled' };
+        s.homeAssistant = { enabled: false, url: '', tokenSet: false, tlsRejectUnauthorized: true, configured: false, status: null };
+        await route.fulfill({ json: s });
+      } catch (e) { /* closed */ }
+    });
+    await open();
+    await want('at first', '');
+    await page.locator('#ha-goal-btn').click();
+    await want('after Set up for the API', 'ha-api-section');
+    await page.locator('#mqtt-goal-btn').click();
+    await want('after Set up for MQTT', 'ha-api-section,mqtt-section');
+    await page.evaluate(() => loadSettings());
+    await want('after a fresh reading', 'ha-api-section,mqtt-section');
+    await open();
+    await page.evaluate(() => { showTab('control'); openHaSettings(); });
+    await want('from a link', 'ha-api-section');
+    host = '192.0.2.5';
+    await open();
+    await want('with a broker saved', 'mqtt-section,mqtt-gets');
+    broken = true;
+    await open();
+    if (!await page.locator('#cfg-msg').isVisible()) fail('a failure to read the settings is not shown');
+  } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
 }
 
 // The MQTT half says what is saved and running. Moving its switch changes nothing until the save.
@@ -12367,7 +12414,7 @@ function groups(web, tv) {
     return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
   }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitMqttSavedState, visitUnsavedChanges, visitSettingsBarUnused, visitInputsAndRemote, visitUsbEject, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitHaFirstUse, visitMqttSavedState, visitUnsavedChanges, visitSettingsBarUnused, visitInputsAndRemote, visitUsbEject, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
     { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitInputBarEject, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarBluetoothNone, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeBarOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },

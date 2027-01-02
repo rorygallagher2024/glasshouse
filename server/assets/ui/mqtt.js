@@ -211,7 +211,23 @@ function renderMqttTopology(st) {
  */
 const haEditing = { ha: false, mqtt: false };
 
+// A connection's form waits for Set up on its card, a search or a link, unless there is something saved.
+const haAsked = {};
+function haReveal(id) {
+  haAsked[id] = true;
+  q(id).hidden = false;
+}
+
+function haShowSections() {
+  const mqtt = cfgMqttSaved.enabled || !!cfgMqttSaved.host;
+  q('ha-api-section').hidden = !(cfgHaUrl || cfgHaTokenSet || haAsked['ha-api-section']);
+  q('mqtt-section').hidden = !(mqtt || haAsked['mqtt-section']);
+  // Nothing to choose until Home Assistant gets anything.
+  q('mqtt-gets').hidden = !(mqtt || haAsked['mqtt-gets']);
+}
+
 function haGoTo(id) {
+  haReveal(id);
   const el = q(id);
   if (el && el.scrollIntoView) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
 }
@@ -654,7 +670,7 @@ async function loadSettings(keepMsg) {
   try {
     const r = await fetch(api('/api/settings'));
     const j = await r.json();
-    if (!j.ok) { cfgMsg(j.error || t('mqtt.readFailed', 'Could not read settings'), 'bad'); return; }
+    if (!j.ok) throw new Error(j.error || t('mqtt.readFailed', 'Could not read settings'));
     if (j.status) renderCfgStatus(j.status);
     const m = j.mqtt, d = j.device;
     cfgDevice = d;
@@ -717,6 +733,7 @@ async function loadSettings(keepMsg) {
     if (haTokenHint) {
       haTokenHint.textContent = cfgHaTokenSet ? t('ha.token.set', 'A token is set. Leave blank to keep it.') : '';
     }
+    haShowSections();
     renderHaSteps();
     if (!m.host) prefillBrokerHost();
     const haSaveBtn = q('cfg-ha-save-btn');
@@ -767,7 +784,10 @@ async function loadSettings(keepMsg) {
         ? t('mqtt.save.note', 'Saving restarts the server. The dashboard reconnects on its own.')
         : t('mqtt.controlsOff', 'Controls are disabled in config.json, so settings cannot be changed from here.'));
     }
-  } catch (e) { cfgMsg(e.message, 'bad'); }
+  } catch (e) {
+    haReveal('mqtt-section');
+    cfgMsg(e.message, 'bad');
+  }
 }
 
 // The interval field is in seconds; a blank one keeps the default.
@@ -917,8 +937,7 @@ async function saveSettings() {
 
 function openHaSettings() {
   showTab('mqtt');
-  const sec = q('ha-api-section');
-  if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  haGoTo('ha-api-section');
 }
 
 function renderHaEnabledToggle() {
