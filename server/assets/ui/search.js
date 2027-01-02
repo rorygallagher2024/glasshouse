@@ -115,7 +115,7 @@
       kind: 'section',
       aliases: ['test card', 'test pattern', 'black level', 'white level', 'colour bars', 'color bars', 'greyscale', 'peak brightness', 'nits', 'HDR window'],
       searchText: 'Test cards Full-screen cards at exact video levels: black level, white level, colour bars, greyscale, sharpness and HDR peak brightness windows',
-      selector: '#pic-cards .pic-sec',
+      selector: '#pic-cards .tc-about',
       fallbackId: 'pic-cards',
       when: () => !!document.querySelector('#pic-cards .tc-card')
     },

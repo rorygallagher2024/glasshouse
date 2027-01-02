@@ -3051,7 +3051,7 @@ async function visitTestCard(browser, base, problems) {
   }
 }
 
-// Test cards on the Picture tab's Advanced view: what it sends, the card on the TV marked, and a refusal shown there.
+// Picture's Test cards tab: there without Advanced, what it sends, the card on the TV marked, and a refusal shown there.
 async function visitPictureCards(browser, base, problems) {
   const fail = what => problems.push('Picture test cards: ' + what);
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -3070,8 +3070,10 @@ async function visitPictureCards(browser, base, problems) {
   });
   try {
     await page.goto(base + '/?tab=picture');
-    // This TV has neither white balance nor colour management, and Advanced is there for the cards alone.
-    await page.click('#pic-subnav [data-pic-view="advanced"]');
+    await page.click('#pic-subnav [data-pic-view="cards"]');
+    // This TV has neither white balance nor colour management.
+    if (await page.locator('#pic-subnav [data-pic-view="advanced"]').isVisible()) fail('Advanced is offered with nothing on it');
+    if (await page.locator('#pic-now').isVisible()) fail('the mode on screen heads the cards, which do not use it');
     if (await page.locator('.tc-close').count()) fail('Close is offered with no card on the TV');
     await page.locator('.tc-card').nth(2).click();
     await page.waitForSelector('.tc-card[aria-current][data-pic-card="hdr-5"]');
@@ -3081,6 +3083,16 @@ async function visitPictureCards(browser, base, problems) {
     await page.waitForFunction(() => !document.querySelector('.tc-close'));
     if (JSON.stringify(sent) !== JSON.stringify(['hdr-5', 'white', null])) fail('sent ' + JSON.stringify(sent));
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) fail('the page scrolls sideways on a phone');
+    // Opened by its address in a language whose tabs are wider than the phone.
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(base + '/?tab=picture&open=cards&lang=ru');
+    await page.waitForSelector('.tc-card');
+    const inSight = await page.evaluate(() => {
+      const row = document.getElementById('pic-subnav');
+      const on = row.querySelector('.on');
+      return on.getAttribute('data-pic-view') === 'cards' && row.scrollWidth > row.clientWidth && on.getBoundingClientRect().right <= row.getBoundingClientRect().right + 1;
+    });
+    if (!inSight) fail('the tab opened by its address is off the side of a phone');
   } finally {
     await page.close();
   }
