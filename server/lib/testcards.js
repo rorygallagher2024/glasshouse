@@ -17,8 +17,6 @@ var fs = require('fs');
 var path = require('path');
 var power = require('./power');
 var msg = require('./say').msg;
-// A still card counts as idle to the TV, which put its screen saver over one after two minutes.
-var saver = require('./saverhold').create('glasshouse-testcard');
 
 var APP = 'com.tvweb.testcard';
 var HDR_KEY = 'tv.model.supportHDR';
@@ -26,9 +24,6 @@ var APP_ROOT = '/media/developer/apps/usr/palm/applications';
 // How long after the page last asked it counts as closed, and after a launch before it has asked at all.
 var GONE_MS = 4000;
 var OPENING_MS = 15000;
-// Renewed by each ask, so the saver is free again soon after the page has gone.
-var SAVER_MS = 30000;
-
 
 /** @type {any[]} */
 var CARDS = [
@@ -70,7 +65,6 @@ function init(opts) {
   installFn = opts.install || null;
   appRoot = opts.appRoot || APP_ROOT;
   nowMs = opts.now || require('./util').monotonicMs;
-  saver.init({ luna: opts.luna, Subscription: opts.Subscription, busSubscribe: opts.busSubscribe });
   session = null;
 }
 
@@ -123,11 +117,14 @@ function show(id, cb) {
   }
   var card = find(id);
   if (!card) return cb({ ok: false, error: 'unknown test card' });
-  // The page is already up and sees the change the next time it asks.
-  if (showing()) { session.card = card.id; return cb({ ok: true, card: card.id }); }
   if (!lunaFn) return cb({ ok: false, error: 'unavailable' });
+  // The page is already up and sees the change the next time it asks.
+  var up = !!showing();
+  if (up) session.card = card.id;
   lunaFn('com.webos.service.tvpower/power/getPowerState', {}, function (pw) {
     var state = power.mapState(pw && pw.state);
+    // The screen saver comes on over a card as over anything else; opening the page again ends it.
+    if (up && showing()) return power.isScreenSaver(state) ? launch(cb) : cb({ ok: true, card: card.id });
     if (!state.screenOn && !power.isScreenSaver(state)) {
       return fail(cb, msg('srv.testcard.off', 'Turn the TV on first, then show the test card.'));
     }
@@ -149,7 +146,6 @@ function show(id, cb) {
 function leave(cb) {
   var from = session ? session.from : '';
   session = null;
-  saver.release();
   if (!from || from === 'com.webos.app.home') return cb();
   lunaFn('com.webos.applicationManager/launch', { id: from }, function () { cb(); });
 }
@@ -158,7 +154,6 @@ function leave(cb) {
 function page(cb) {
   if (!showing()) return leave(function () { cb({ card: null }); });
   session.until = nowMs() + GONE_MS;
-  saver.hold(SAVER_MS);
   var card = find(session.card);
   usable(function (cards) {
     var at = cards.indexOf(card), n = cards.length;

@@ -182,9 +182,9 @@ TV may ask.
   settings for apps.
 * **HDR cards** are listed only where the TV's `tv.model.supportHDR` is true.
 * **Closing** opens what was on the screen before, then the page closes itself.
-* **The screen saver** is held back while a card is up (`lib/saverhold.js`). A
-  still card counts as idle: on a C2 and a B8 the screen saver came on after
-  two minutes.
+* **The screen saver** is never held back: a still card left up is a burn-in risk.
+  On a C2 and a B8 it comes on after two minutes without a button pressed.
+  Choosing a card on the dashboard ends it.
 * **A card left alone** closes after an hour, and an HDR card after 5 minutes.
 * **In standby** a card is refused, with the reason under the cards.
 

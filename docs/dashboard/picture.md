@@ -117,7 +117,8 @@ The TV keeps separate picture settings for apps, for each input, and for SDR and
     * SDR cards are 8-bit BT.709 in limited range. HDR cards are 10-bit HDR10, with BT.2020 and 10,000 nits in their metadata.
     * The HDR cards are there only on a TV that says it has HDR.
     * The first card takes a little longer, as the TV installs the small app that shows them.
-    * To look after the panel, a card closes by itself: an HDR card after 5 minutes, an SDR card after an hour. Changing card or pressing **OK** starts the time again.
+    * To look after the panel, the TV's screen saver comes on over a card as usual. Press a button on the remote to see the card again.
+    * A card also closes by itself: an HDR card after 5 minutes, an SDR card after an hour. Changing card or pressing **OK** starts the time again.
 
 ## On the TV
 

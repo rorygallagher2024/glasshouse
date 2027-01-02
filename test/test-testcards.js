@@ -9,7 +9,7 @@ var say = require('../server/lib/say');
 
 var root = path.join(os.tmpdir(), 'glasshouse-testcards-' + process.pid);
 var appDir = path.join(root, cards.APP);
-var calls, installs, now, state, front, held, hdr;
+var calls, installs, now, state, front, hdr;
 function luna(uri, payload, cb) {
   calls.push([uri.split('/').pop(), payload.id]);
   if (/getPowerState/.test(uri)) return cb({ returnValue: true, state: state });
@@ -18,10 +18,9 @@ function luna(uri, payload, cb) {
   cb({ returnValue: true });
 }
 function fresh(opts) {
-  calls = []; installs = 0; now = 1000; state = 'Active'; front = 'com.webos.app.hdmi1'; held = []; hdr = true;
+  calls = []; installs = 0; now = 1000; state = 'Active'; front = 'com.webos.app.hdmi1'; hdr = true;
   var o = { luna: luna, lunaCached: function (uri, payload, ttl, cb) { cb({ configs: { 'tv.model.supportHDR': hdr } }); }, appRoot: root, now: function () { return now; },
-    install: function (cb) { installs++; put(); cb({ ok: true }); },
-    busSubscribe: function (uri) { held.push(uri); return { stop: function () { held.push('stop'); } }; } };
+    install: function (cb) { installs++; put(); cb({ ok: true }); } };
   for (var k in opts || {}) o[k] = opts[k];
   cards.init(o);
 }
@@ -50,10 +49,14 @@ assert.strictEqual(p.next, 'white');
 assert.strictEqual(p.previous, 'hdr-100', 'round from the first to the last');
 assert.deepEqual(p.bars, [17, 18, 19, 20, 22, 24, 27, 31]);
 assert.strictEqual(p.hdr, false);
-assert.strictEqual(held.length, 1, 'the screen saver is held back');
 var before = calls.length;
 assert.deepEqual(show('grey'), { ok: true, card: 'grey' });
-assert.strictEqual(calls.length, before, 'no second launch');
+assert.ok(!calls.slice(before).some(function (c) { return c[0] === 'launch'; }), 'no second launch');
+// With the screen saver over the card, choosing one opens the page again to end it.
+state = 'Screen Saver';
+assert.deepEqual(show('grey'), { ok: true, card: 'grey' });
+assert.deepEqual(calls[calls.length - 1], ['launch', cards.APP]);
+state = 'Active';
 assert.strictEqual(page().bars, undefined);
 
 // A TV without HDR has the SDR cards only, and goes round those.
@@ -73,7 +76,6 @@ assert.deepEqual(show(null), { ok: true, card: null });
 assert.strictEqual(list().showing, null);
 assert.deepEqual(page(), { card: null });
 assert.deepEqual(calls[calls.length - 1], ['launch', 'com.webos.app.hdmi1']);
-assert.strictEqual(held[held.length - 1], 'stop');
 before = calls.length;
 assert.deepEqual(page(), { card: null }, 'a page left over is told to go');
 assert.strictEqual(calls.length, before, 'without opening anything again');
