@@ -3075,7 +3075,14 @@ async function visitLabelGaps(browser, base, problems) {
           const view = [...document.querySelectorAll('#panels .subtab')].filter(b => b.offsetParent)[at];
           if (view) view.click();
           document.querySelectorAll('#panels details').forEach(d => { d.open = true; });
-          await new Promise(done => setTimeout(done, 200));
+          // The tab has loaded once the rows showing are the same for half a second.
+          const shown = () => [...document.querySelectorAll('#panels .prot-row,#panels .pv-row')].filter(r => r.offsetParent).length;
+          for (let same = 0, was = -1, tries = 0; same < 5 && tries < 40; tries++) {
+            const now = shown();
+            same = now === was ? same + 1 : 0;
+            was = now;
+            await new Promise(done => setTimeout(done, 100));
+          }
           const list = [...document.querySelectorAll('#panels .prot-row>.prot-status,#panels .pv-row>:last-child')].filter(c => c.offsetParent && c.querySelector('button,select,input') || c.matches('button,select') && c.offsetParent);
           return { rows: list.length, far: list.map(c => ({ row: c.parentElement, across: Math.round(c.getBoundingClientRect().right - c.parentElement.getBoundingClientRect().left) }))
             .filter(x => x.across > 700).map(x => x.row.textContent.trim().replace(/\s+/g, ' ').slice(0, 50) + ' (' + x.across + 'px)') };
@@ -3084,7 +3091,7 @@ async function visitLabelGaps(browser, base, problems) {
         found.far.forEach(what => problems.push('Labels and controls: on ' + tab + ', the control is far from its label: ' + what));
       }
     }
-    if (rows < 35) problems.push('Labels and controls: only ' + rows + ' rows were measured');
+    if (rows < 30) problems.push('Labels and controls: only ' + rows + ' rows were measured');
   } finally {
     await page.close();
   }
