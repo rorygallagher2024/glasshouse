@@ -3052,6 +3052,44 @@ async function visitTestCard(browser, base, problems) {
 }
 
 // Picture's Test cards tab: there without Advanced, what it sends, the card on the TV marked, and a refusal shown there.
+/*
+ * On a wide page a control sits beside its label on every tab: two columns,
+ * and a row on its own keeps to one of them. A row may be as wide as it likes;
+ * what is measured is from its left edge to the far side of its control.
+ */
+async function visitLabelGaps(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1680, height: 1000 } });
+  page.on('pageerror', e => problems.push('Labels and controls: ' + e.message));
+  try {
+    await page.goto(base + '/?tab=appearance');
+    await page.waitForSelector('#appearancepane .prot-row');
+    const tabs = await page.evaluate(() => [...new Set([...document.querySelectorAll('[role="tab"][data-tab]')].map(b => b.dataset.tab))]);
+    if (tabs.length < 15) problems.push('Labels and controls: only ' + tabs.length + ' tabs were found');
+    let rows = 0;
+    for (const tab of tabs) {
+      await page.evaluate(name => document.querySelector(`[role="tab"][data-tab="${name}"]`).click(), tab);
+      await page.waitForTimeout(250);
+      const views = await page.evaluate(() => [...document.querySelectorAll('#panels .subtab')].filter(b => b.offsetParent).length);
+      for (let i = 0; i < Math.max(1, views); i++) {
+        const found = await page.evaluate(async at => {
+          const view = [...document.querySelectorAll('#panels .subtab')].filter(b => b.offsetParent)[at];
+          if (view) view.click();
+          document.querySelectorAll('#panels details').forEach(d => { d.open = true; });
+          await new Promise(done => setTimeout(done, 200));
+          const list = [...document.querySelectorAll('#panels .prot-row>.prot-status,#panels .pv-row>:last-child')].filter(c => c.offsetParent && c.querySelector('button,select,input') || c.matches('button,select') && c.offsetParent);
+          return { rows: list.length, far: list.map(c => ({ row: c.parentElement, across: Math.round(c.getBoundingClientRect().right - c.parentElement.getBoundingClientRect().left) }))
+            .filter(x => x.across > 700).map(x => x.row.textContent.trim().replace(/\s+/g, ' ').slice(0, 50) + ' (' + x.across + 'px)') };
+        }, i);
+        rows += found.rows;
+        found.far.forEach(what => problems.push('Labels and controls: on ' + tab + ', the control is far from its label: ' + what));
+      }
+    }
+    if (rows < 35) problems.push('Labels and controls: only ' + rows + ' rows were measured');
+  } finally {
+    await page.close();
+  }
+}
+
 async function visitPictureCards(browser, base, problems) {
   const fail = what => problems.push('Picture test cards: ' + what);
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -12671,7 +12709,7 @@ function groups(web, tv) {
   return [
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitHaFirstUse, visitMqttSavedState, visitUnsavedChanges, visitSettingsBarUnused, visitInputsAndRemote, visitUsbEject, visitKeyboardKeys, visitSleepTime, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
-      visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitPictureCards, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
+      visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitPictureCards, visitLabelGaps, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
     { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitInputBarEject, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarBluetoothNone, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitTestCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeBarOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitBluetoothPairing, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
