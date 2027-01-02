@@ -53,6 +53,16 @@
   </div>
 </header>
 
+<!-- The radio station playing on the TV, on every tab but its own. -->
+<div class="radio-line" id="radio-line" hidden>
+  <button type="button" class="radio-line-open" onclick="openRadioTab()">
+    <span class="iptv-radio-playing" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <span class="sr-only" data-t="home.tv.watchPlaying">Playing</span>
+    <span class="radio-line-text" translate="no"><b id="radio-line-name"></b><span id="radio-line-track"></span></span>
+  </button>
+  <button type="button" class="pill idle" id="radio-line-stop" onclick="stopRadioPlaying()" data-t="ctl.stop">Stop</button>
+</div>
+
 <div id="offline" role="status" hidden><span id="offline-msg"><b data-t="offline.title">Can’t reach the TV.</b> <span data-t="offline.body">It may be switched off or in standby. This page reconnects by itself when the TV is back.</span></span><span id="err" role="alert" style="display:none"></span></div>
 
 <!-- The tabs: a sidebar on a wide screen, a drawer behind the header's menu button on a narrow one. -->

@@ -104,7 +104,7 @@ function open(root) {
     },
     tunerLogo: function (id) { return tuner ? tuner.channelLogo(id) : null; },
     logoPath: function (pl, id) { return tuner && pl === tuner.ID ? tuner.logoPath(String(id)) : null; },
-    lastOnScreen: none, nowPlaying: none, channelCard: none,
+    lastOnScreen: none, nowPlaying: none, radioPlaying: none, channelCard: none,
     watchedTv: function (id) { return available() && activate().watchedTv(id); },
     haChannels: empty, rowItems: empty, revision: version, playedAt: zero,
     timeshiftMode: function () { return 'off'; },

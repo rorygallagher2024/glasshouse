@@ -68,6 +68,40 @@ function createMockRes(cb) {
   assert.deepEqual(calls, [['p000001', 'k1'], ['t1', 't2']]);
 })();
 
+// The station playing goes out with the stats, and Stop to the app it plays in.
+(function testRadioPlaying() {
+  var station = { id: 'p000001:k2', name: 'Hill Radio', artist: 'Duo', title: 'Night' }, sent = [];
+  var stats = { ok: true };
+  routes.init({
+    config: { web: { enabled: false }, allowControl: true },
+    telemetry: { collectStats: function (cb) { cb(stats); } },
+    piccapStatus: function (cb) { cb(null); }, huesyncStatus: function (cb) { cb(null); },
+    iptv: { radioPlaying: function () { return station; } },
+    home: { stopRadio: function (id, cb) { sent.push(id); cb({ ok: true }); } }
+  });
+  function read() {
+    var res = createMockRes();
+    routes.handleRequest(createMockReq({ url: '/api/stats' }), res);
+    return JSON.parse(res.body);
+  }
+  assert.deepEqual(read().radio, station);
+  assert.strictEqual(stats.radio, undefined, 'the cached stats are left as they were');
+  function stop() {
+    var req = createMockReq({ method: 'POST', url: '/api/iptv/stop', headers: { 'content-type': 'application/json' } });
+    var res = createMockRes();
+    routes.handleRequest(req, res);
+    req.emit('data', '{}');
+    req.emit('end');
+    return JSON.parse(res.body);
+  }
+  assert.deepEqual(stop(), { ok: true });
+  station = null;
+  assert.strictEqual(read().radio, undefined);
+  assert.deepEqual(stop(), { ok: true, playing: false }, 'stopped on the TV already');
+  assert.deepEqual(sent, ['p000001:k2']);
+  console.log('  \u2713 the radio station playing, and its Stop');
+})();
+
 (function testDebugAccess() {
   var logs = require('../server/lib/logs');
   function check(enabled, fixed, minutes, expected) {

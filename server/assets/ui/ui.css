@@ -256,6 +256,26 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
   .nav-current{font-size:20px}
   .hdr-vol{min-width:70px}
 }
+/* The radio station playing, under the header: as wide as its words, so Stop is beside them. */
+.radio-line{display:flex;width:fit-content;max-width:100%;align-items:center;gap:16px;margin-top:10px;padding:6px 8px 6px 14px;border-radius:var(--r-md);background:var(--w06)}
+[dir=rtl] .radio-line{padding:6px 14px 6px 8px}
+.radio-line-open{appearance:none;display:flex;align-items:center;gap:12px;flex:1 1 auto;min-width:0;min-height:32px;padding:0;
+  border:0;border-radius:var(--r-sm);background:none;color:var(--w80);font:500 14px/1.4 'Manrope';letter-spacing:.01em;text-transform:none;text-align:start;cursor:pointer}
+.radio-line-open:hover{color:var(--w100)}
+.radio-line-open:focus-visible{outline:2px solid var(--w80);outline-offset:2px}
+.radio-line .iptv-radio-playing{flex:none;color:var(--green)}
+.radio-line-text{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.radio-line-text b,.radio-line-text span{unicode-bidi:isolate}
+.radio-line-text b{font-weight:600;color:var(--w100)}
+.radio-line-text span:not(:empty){margin-inline-start:12px}
+.radio-line .pill{flex:none}
+html.remote-view .radio-line{display:none}
+@media (max-width:620px){
+  .radio-line{width:auto}
+  .radio-line-text{white-space:normal}
+  .radio-line-text b,.radio-line-text span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .radio-line-text span:not(:empty){margin-inline-start:0}
+}
 .foot-tv{margin-right:auto;display:inline-flex;align-items:center;flex-wrap:wrap;gap:0 14px}
 #foot-tv:empty{display:none}
 .foot-about{min-height:24px;padding:0;border:0;background:none;color:var(--w80);font:inherit;font-size:14px;letter-spacing:normal;text-transform:none;cursor:pointer}
