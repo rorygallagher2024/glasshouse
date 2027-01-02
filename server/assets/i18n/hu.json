@@ -1088,6 +1088,8 @@
  "server.allReleases": {"from": "All releases", "text": "Összes kiadás"},
  "server.arrived.rolledBack": {"text": "Visszaállítva erre: v{version}.", "from": "Rolled back to v{version}."},
  "server.arrived.updated": {"text": "Frissítve erre: v{version}.", "from": "Updated to v{version}."},
+ "server.auto.from": {"from": "v{version} installs by itself from {date}, while the TV is off or just after it is switched on.", "text": "A v{version} magától települ ettől a naptól: {date}, amíg a TV ki van kapcsolva, vagy röviddel a bekapcsolás után."},
+ "server.auto.next": {"from": "v{version} installs by itself the next time the TV is off, or just after it is next switched on.", "text": "A v{version} magától települ, amikor a TV legközelebb ki lesz kapcsolva, vagy röviddel a következő bekapcsolás után."},
  "server.available": {"text": "Megjelent a v{version}. Telepítése lecseréli és újraindítja a szervert.", "from": "v{version} is out. Installing it replaces the server and restarts it."},
  "server.backup.appsManual": {"text": "Nincsenek a Homebrew Channel katalógusában, kézzel telepítendők: {names}.", "from": "Not in the Homebrew Channel catalog, to install by hand: {names}."},
  "server.backup.appsToInstall": {"text": "A biztonsági mentésből {count} alkalmazás telepíthető az Alkalmazások lapon.", "from": "{count} apps from the backup can be installed from the Apps tab."},

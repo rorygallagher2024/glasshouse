@@ -3249,6 +3249,8 @@
  "server.autoInstall.delay.oneDay": {"from": "1 day", "text": "1 diena"},
  "server.autoInstall.delay.days": {"from": "{n} days", "one": "{n} diena", "few": "{n} dienos", "text": "{n} dienų"},
  "srv.autoUpdate.badDelay": {"from": "Automatic update delay takes a whole number of days from 0 to {max}", "text": "Automatinio naujinimo delsa turi būti sveikas dienų skaičius nuo 0 iki {max}"},
+ "server.auto.from": {"from": "v{version} installs by itself from {date}, while the TV is off or just after it is switched on.", "text": "v{version} įsidiegs pati nuo {date}, kai televizorius išjungtas arba iškart jį įjungus."},
+ "server.auto.next": {"from": "v{version} installs by itself the next time the TV is off, or just after it is next switched on.", "text": "v{version} įsidiegs pati, kai televizorius kitą kartą bus išjungtas, arba iškart jį kitą kartą įjungus."},
  "server.available": {"from": "v{version} is out. Installing it replaces the server and restarts it.", "text": "Išleista v{version}. Ją įdiegus serveris pakeičiamas ir paleidžiamas iš naujo."},
  "server.backup.acrLeftOff": {"from": "Live content recognition is left off: switching it on agrees to LG’s terms, so a backup never does.", "text": "Turinio atpažinimas realiu laiku paliekamas išjungtas: jį įjungus sutinkama su LG sąlygomis, todėl atsarginė kopija to niekada nedaro."},
  "server.backup.appsManual": {"from": "Not in the Homebrew Channel catalog, to install by hand: {names}.", "text": "Nėra Homebrew Channel kataloge, įdiekite rankiniu būdu: {names}."},

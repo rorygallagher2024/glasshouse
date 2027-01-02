@@ -1088,6 +1088,8 @@
  "server.allReleases": {"from": "All releases", "text": "Все выпуски"},
  "server.arrived.rolledBack": {"text": "Выполнен откат до v{version}.", "from": "Rolled back to v{version}."},
  "server.arrived.updated": {"text": "Обновлено до v{version}.", "from": "Updated to v{version}."},
+ "server.auto.from": {"from": "v{version} installs by itself from {date}, while the TV is off or just after it is switched on.", "text": "v{version} установится сама начиная с {date}, пока телевизор выключен или сразу после включения."},
+ "server.auto.next": {"from": "v{version} installs by itself the next time the TV is off, or just after it is next switched on.", "text": "v{version} установится сама, когда телевизор будет в следующий раз выключен, или сразу после следующего включения."},
  "server.available": {"text": "Вышла v{version}. При установке сервер заменяется и перезапускается.", "from": "v{version} is out. Installing it replaces the server and restarts it."},
  "server.backup.appsManual": {"text": "Нет в каталоге Homebrew Channel, устанавливаются вручную: {names}.", "from": "Not in the Homebrew Channel catalog, to install by hand: {names}."},
  "server.backup.appsToInstall": {"text": "Приложений из резервной копии, которые можно установить на вкладке «Приложения»: {count}.", "from": "{count} apps from the backup can be installed from the Apps tab."},

@@ -995,6 +995,11 @@ async function visitServerTab(browser, base, problems) {
       if (await page.locator('#upd-autoinst').isVisible() !== daily) fail('Install updates automatically does not follow the daily check (' + daily + ')');
       if (await page.locator('#upd-autodelay').isVisible()) fail('Wait before installing should stay hidden while automatic install is off');
     }
+    // What is out says when it installs by itself, and nothing without that or while it is being installed.
+    const when = async (next, over) => { await page.evaluate(d => renderUpdate(d), Object.assign({ ok: true, version: '1.0.0', state: 'available', available: true, latest: '1.2.0', writable: true, autoCheck: true, askOnTv: false, autoInstall: true, autoInstallDays: 3, autoInstallNext: next }, over)); return page.locator('#upd-when').innerText(); };
+    if (await when({ version: '1.2.0', at: new Date(2027, 0, 5, 12).getTime() }) !== 'v1.2.0 installs by itself from ' + await page.evaluate(() => new Date(2027, 0, 5, 12).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })) + ', while the TV is off or just after it is switched on.') fail('when it installs: ' + await page.locator('#upd-when').innerText());
+    if (!/^v1\.2\.0 installs by itself the next time/.test(await when({ version: '1.2.0', at: 0 }))) fail('a release whose wait is over does not say so');
+    if (await when(null) || await when({ version: '1.2.0', at: 0 }, { state: 'installing' })) fail('it says when it installs with nothing waiting, or while installing');
     // The wait is on Advanced, and only while updates install themselves.
     const auto = (days, daily = true) => page.evaluate(d => renderUpdate(Object.assign({ ok: true, version: '1.0.0', state: 'current', writable: true, askOnTv: false, autoInstall: true }, d)), { autoInstallDays: days, autoCheck: daily });
     await auto(3);

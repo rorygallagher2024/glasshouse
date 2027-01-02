@@ -3010,6 +3010,8 @@
  "server.autoInstall.delay.oneDay": {"from": "1 day", "text": "1 gün"},
  "server.autoInstall.delay.days": {"from": "{n} days", "text": "{n} gün"},
  "srv.autoUpdate.badDelay": {"from": "Automatic update delay takes a whole number of days from 0 to {max}", "text": "Otomatik güncelleme gecikmesi 0 ile {max} arasında tam bir gün sayısı olmalıdır"},
+ "server.auto.from": {"from": "v{version} installs by itself from {date}, while the TV is off or just after it is switched on.", "text": "v{version}, {date} tarihinden itibaren TV kapalıyken veya açıldıktan hemen sonra kendiliğinden yüklenir."},
+ "server.auto.next": {"from": "v{version} installs by itself the next time the TV is off, or just after it is next switched on.", "text": "v{version}, TV bir sonraki kapalı olduğunda veya bir sonraki açılışından hemen sonra kendiliğinden yüklenir."},
  "server.available": {"from": "v{version} is out. Installing it replaces the server and restarts it.", "text": "v{version} yayınlandı. Yüklemek sunucuyu değiştirir ve yeniden başlatır."},
  "server.backup.acrLeftOff": {"from": "Live content recognition is left off: switching it on agrees to LG’s terms, so a backup never does.", "text": "Canlı içerik tanıma kapalı bırakılır: açmak LG'nin koşullarını kabul etmek anlamına gelir, bu yüzden yedek bunu asla yapmaz."},
  "server.backup.appsManual": {"from": "Not in the Homebrew Channel catalog, to install by hand: {names}.", "text": "Homebrew Channel kataloğunda yok, elle yüklenmeli: {names}."},
