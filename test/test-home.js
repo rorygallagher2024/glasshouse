@@ -8688,4 +8688,57 @@ step('setHidden toggles one app or input without disturbing other rows, and stri
   });
 });
 
+step('add-on virtual input tiles appear in devices and open with or without HDMI', function (done) {
+  var selected = [], launched = [];
+  var dir = path.join(os.tmpdir(), 'glasshouse-home-addon-' + process.pid);
+  try { fs.mkdirSync(dir); } catch (e) {}
+  home.init({
+    stateDir: dir,
+    appsDir: dir,
+    luna: function (uri, payload, cb) {
+      if (uri === 'com.webos.applicationManager/listLaunchPoints') {
+        return cb({ returnValue: true, launchPoints: [] });
+      }
+      if (uri === 'com.webos.service.eim/getAllInputStatus') {
+        return cb({ returnValue: true, devices: [{ id: 'HDMI_2', label: 'HDMI 2', hdmiPlugIn: true }] });
+      }
+      if (uri === 'com.webos.applicationManager/launch') {
+        launched.push(payload);
+        return cb({ returnValue: true });
+      }
+      cb({ returnValue: false });
+    },
+    addons: {
+      inputTiles: function () {
+        return [
+          { id: 'addon:denon:game', addonId: 'denon', tileId: 'game', name: 'Nintendo Switch', hdmi: 2 },
+          { id: 'addon:denon:tv-audio', addonId: 'denon', tileId: 'tv-audio', name: 'TV Audio', hdmi: null }
+        ];
+      },
+      inputTileSelected: function (addonId, tileId, hdmi) {
+        selected.push([addonId, tileId, hdmi]);
+      }
+    }
+  });
+  home.catalogue(function (c) {
+    var devs = c.devices || [];
+    var game = devs.filter(function (d) { return d.id === 'addon:denon:game'; })[0];
+    var audio = devs.filter(function (d) { return d.id === 'addon:denon:tv-audio'; })[0];
+    assert.ok(game && game.kind === 'addon' && game.port === 2 && game.input === 'hdmi2');
+    assert.ok(audio && audio.kind === 'addon' && audio.port === 0 && audio.input === 'addon');
+    home.open({ kind: 'dev', id: 'addon:denon:game' }, function (r1) {
+      assert.strictEqual(r1.ok, true);
+      assert.strictEqual(launched.length, 1);
+      assert.strictEqual(launched[0].id, 'com.webos.app.hdmi2');
+      assert.deepEqual(selected[0], ['denon', 'game', 2]);
+      home.open({ kind: 'dev', id: 'addon:denon:tv-audio' }, function (r2) {
+        assert.strictEqual(r2.ok, true);
+        assert.strictEqual(launched.length, 1, 'tile without hdmi leaves TV source unchanged');
+        assert.deepEqual(selected[1], ['denon', 'tv-audio', null]);
+        done();
+      });
+    });
+  });
+});
+
 next();

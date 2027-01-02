@@ -96,6 +96,7 @@ another app reads nothing. The route is told which add-on is asking with
 | `receiverVolume` | [Experimental receiver volume](#experimental-receiver-volume) | Read the volume from a receiver at an address you enter |
 | `receiverControl` | Remote buttons for the same receiver | Send volume and mute commands to your receiver over the local network |
 | `sourceChanges` | [Changes of app or input](#changes-of-app-or-input) as launch parameters. Level 4 | Run in the background and see which app or input is selected |
+| `inputTiles` | Virtual input tiles in Home and the Input Bar. Level 5 | Add virtual input tiles to Home and the Input Bar |
 
 The owner sees an add-on's permissions on its card in the catalog and on the
 Add-ons tab, and is asked to agree when installing it. An update that adds
@@ -256,6 +257,29 @@ The TV can suspend before a request finishes. Keep the work short and
 close the background page with `window.close()` on success, error or
 timeout. A page left running can miss the next event. Do not close a
 page the owner opened in front.
+
+### Virtual input tiles
+
+An add-on at API level 5 can declare virtual input tiles in `addon.json`
+under `inputTiles` with the `inputTiles` permission:
+
+```json
+{
+  "api": 5,
+  "permissions": ["inputTiles", "sourceChanges"],
+  "inputTiles": [
+    { "id": "media-player", "name": "Kodi", "hdmi": 2 },
+    { "id": "game", "name": "Nintendo Switch", "hdmi": 2 },
+    { "id": "tv-audio", "name": "TV Audio" }
+  ]
+}
+```
+
+Each tile appears in Glasshouse Home and the Input Bar, where it can be
+renamed, reordered, or hidden like other input tiles. Confirming a tile
+switches to `hdmi` (`1`–`4`, when set) and preloads the add-on with
+`{ "inputTile": { "id": "game", "hdmi": 2 } }` (or `hdmi: null` when
+omitted) even if that HDMI port is already active.
 
 ### Changes of app or input
 

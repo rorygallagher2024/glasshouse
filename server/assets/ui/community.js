@@ -227,6 +227,7 @@ function addonPermissionText(p) {
   if (p === 'receiverControl') return t('addons.perm.receiverControl', 'Send volume and mute commands to your receiver over the local network');
   if (p === 'receiverVolume') return t('addons.perm.receiverVolume', 'Read the volume from a receiver at an address you enter');
   if (p === 'sourceChanges') return t('addons.perm.sourceChanges', 'Run in the background and see which app or input is selected');
+  if (p === 'inputTiles') return t('addons.perm.inputTiles', 'Add virtual input tiles to Home and the Input Bar');
   if (p === 'messages') return t('addons.perm.messages', 'Receive messages from Home Assistant');
   return p;
 }
@@ -254,7 +255,7 @@ async function communityPostInstall(kind, id, title) {
       const list = d.permissions.map(p => '• ' + addonPermissionText(p)).join('\n');
       const prompt = d.permissions.includes('receiverVolume')
         ? t('addons.permConfirmReceiver', '{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?', { name: title || id, list })
-        : d.permissions.includes('sourceChanges') || d.permissions.includes('powerChanges')
+        : d.permissions.includes('sourceChanges') || d.permissions.includes('powerChanges') || d.permissions.includes('inputTiles')
         ? t('addons.permConfirmBg', '{name} requests these permissions:\n\n{list}\n\nInstall this add-on?', { name: title || id, list })
         : t('addons.permConfirm', '{name} asks to:\n\n{list}\n\nIt can only do this while it is open on the TV. Install it?', { name: title || id, list });
       if (!confirm(prompt)) return false;

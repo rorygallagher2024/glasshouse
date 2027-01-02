@@ -5785,6 +5785,7 @@
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Lue vastaanottimen äänenvoimakkuus antamastasi osoitteesta"},
  "addons.perm.receiverControl": {"from": "Send volume and mute commands to your receiver over the local network", "text": "Lähetä äänenvoimakkuus- ja mykistyskomentoja vastaanottimeen lähiverkon kautta"},
  "addons.permConfirmReceiver": {"from": "{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?", "text": "{name} pyytää seuraavia oikeuksia:\n\n{list}\n\nYhteys vastaanottimeen säilyy, vaikka lisäosa suljetaan. Asennetaanko lisäosa?"},
+  "addons.perm.inputTiles": {"from": "Add virtual input tiles to Home and the Input Bar", "text": "Lisätä virtuaalisia tuloruutuja Kotiin ja tulopalkkiin"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Toimia taustalla ja nähdä, mikä sovellus tai tulo on valittu"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Vastaanottaa viestejä Home Assistantilta"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Anna myös tunnus, kun vaihdat Home Assistantin osoitteen."},

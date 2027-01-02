@@ -172,6 +172,19 @@ img.ico{object-fit:contain}
       });
     }
     if (e.kind === 'habar') return launch('com.tvweb.habar', { glasshouse: 'habar', t: Date.now() }, cb);
+    if (e.kind === 'addon') {
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', BASE + '/api/home/open', true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.onload = function () {
+        var r = null;
+        try { r = JSON.parse(xhr.responseText); } catch (err) {}
+        cb(r && r.ok ? { returnValue: true } : { returnValue: false });
+      };
+      xhr.onerror = function () { cb({ returnValue: false }); };
+      xhr.send(JSON.stringify({ kind: 'dev', id: e.id }));
+      return;
+    }
     if (e.kind === 'airplay') {
       return call('luna://airplay.service/showAirplayPage', {}, function (r) {
         if (r && r.returnValue) return cb();

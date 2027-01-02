@@ -22638,6 +22638,7 @@
   "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Čitanje jačine zvuka risivera na unetoj adresi"},
   "addons.perm.receiverControl": {"from": "Send volume and mute commands to your receiver over the local network", "text": "Slanje komandi za jačinu zvuka i utišavanje risiveru preko lokalne mreže"},
   "addons.permConfirmReceiver": {"from": "{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?", "text": "{name} traži dozvolu za sledeće:\n\n{list}\n\nPristup risiveru ostaje aktivan i kada je dodatak zatvoren. Instalirati dodatak?"},
+  "addons.perm.inputTiles": {"from": "Add virtual input tiles to Home and the Input Bar", "text": "Dodavanje virtuelnih pločica ulaza na Početni ekran i traku ulaza"},
  "addons.perm.sourceChanges": {
     "from": "Run in the background and see which app or input is selected",
     "text": "Radi u pozadini i vidi koja aplikacija ili ulaz je izabran"

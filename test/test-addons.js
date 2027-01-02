@@ -598,6 +598,50 @@ test('power events need their own grant and carry no source details', function (
   }, metaWith(['sourceChanges']));
 });
 
+test('inputTiles requires api 5, validates declarations, and launches on selection', function (done) {
+  var ctx = setup();
+  assert.ok(addons.parseManifest('{"api":4,"permissions":["inputTiles"],"inputTiles":[{"id":"game","name":"Switch","hdmi":2}]}').error);
+  assert.ok(addons.parseManifest('{"api":5,"permissions":["inputTiles"],"inputTiles":[]}').error);
+  assert.ok(addons.parseManifest('{"api":5,"permissions":["inputTiles"],"inputTiles":[{"id":"game","name":"Switch","hdmi":5}]}').error);
+  var pkg = makeAddon({
+    id: 'denon',
+    manifest: {
+      api: 5,
+      permissions: ['inputTiles'],
+      inputTiles: [
+        { id: 'game', name: 'Nintendo Switch', hdmi: 2 },
+        { id: 'tv-audio', name: 'TV Audio' }
+      ]
+    }
+  });
+  ctx.install(pkg, 'denon', function (refused) {
+    assert.deepEqual(refused.permissions, ['inputTiles']);
+    assert.deepEqual(addons.inputTiles(), []);
+    ctx.install(pkg, 'denon', function (installed) {
+      assert.ok(installed.ok);
+      assert.deepEqual(addons.inputTiles(), [
+        { id: 'addon:denon:game', addonId: 'denon', tileId: 'game', name: 'Nintendo Switch', hdmi: 2 },
+        { id: 'addon:denon:tv-audio', addonId: 'denon', tileId: 'tv-audio', name: 'TV Audio', hdmi: null }
+      ]);
+      addons.inputTileSelected('denon', 'game', 2);
+      assert.deepEqual(ctx.calls.shift(), {
+        uri: 'com.webos.applicationManager/launch',
+        payload: { id: 'com.tvweb.addon.denon', preload: 'full', params: { inputTile: { id: 'game', hdmi: 2 } } }
+      });
+      addons.inputTileSelected('denon', 'tv-audio', null);
+      assert.deepEqual(ctx.calls.shift(), {
+        uri: 'com.webos.applicationManager/launch',
+        payload: { id: 'com.tvweb.addon.denon', preload: 'full', params: { inputTile: { id: 'tv-audio', hdmi: null } } }
+      });
+      ctx.revoked.denon = { reason: 'withdrawn' };
+      assert.deepEqual(addons.inputTiles(), []);
+      addons.inputTileSelected('denon', 'game', 2);
+      assert.strictEqual(ctx.calls.length, 0, 'no launch after revocation');
+      done();
+    }, metaWith(['inputTiles']));
+  }, metaWith([]));
+});
+
 test('an add-on with a permission is installed only once the owner agrees', function (done) {
   var ctx = setup();
   ctx.install(makeAddon({ manifest: withPerms(['screen']) }), 'weather', function (r1) {

@@ -499,6 +499,8 @@ var lunaStatsAtBeat = null;
 var liveState = null;
 /** @type {typeof import('./iptv')} */
 var iptvModule = null;
+/** @type {typeof import('./addons')} */
+var addonsModule = null;
 var historyModule = null;
 var stateDir = '/var/lib/tvweb';
 var webosVersion = null;
@@ -2367,6 +2369,22 @@ function devices(cb, allowStale) {
     if (!list) return cb(null);
     var c = readConfig();
     if (!c.showMediaServers) list = list.filter(function (d) { return d.kind !== 'dms'; });
+    if (addonsModule && typeof addonsModule.inputTiles === 'function') {
+      var extraTiles = addonsModule.inputTiles().map(function (t) {
+        return {
+          id: t.id,
+          name: t.name,
+          input: t.hdmi ? 'hdmi' + t.hdmi : 'addon',
+          kind: 'addon',
+          addonId: t.addonId,
+          tileId: t.tileId,
+          port: t.hdmi || 0,
+          via: null,
+          address: null
+        };
+      });
+      if (extraTiles.length) list = list.concat(extraTiles);
+    }
     cb(withPictures(namedDevices(c, list)));
   }, allowStale);
 }
@@ -3903,6 +3921,20 @@ function open(body, cb) {
       return known || (fresh ? samePort(devs, id) : null);
     }, function (hit) {
       if (!hit) return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
+      if (hit.kind === 'addon') {
+        if (!addonsModule) return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
+        if (!hit.port) {
+          addonsModule.inputTileSelected(hit.addonId, hit.tileId, null);
+          return opened('dev', hit.id, cb)({ ok: true });
+        }
+        var addonInput = { app: names.inputAppId(hit.input), at: nowMs() };
+        tileInput = addonInput;
+        return launch(addonInput.app, null, function (r) {
+          if (!r.ok && tileInput === addonInput) tileInput = null;
+          if (r.ok) addonsModule.inputTileSelected(hit.addonId, hit.tileId, hit.port);
+          opened('dev', hit.id, cb)(r);
+        });
+      }
       if (hit.kind === 'airplay') return openAirPlay(opened('dev', hit.id, cb));
       if (hit.appId) return launch(hit.appId, hit.params || (hit.deviceId ? { requestDevice: hit.deviceId } : null), opened('dev', hit.id, cb));
       var input = { app: names.inputAppId(hit.input), at: nowMs() };
@@ -6725,6 +6757,7 @@ function init(opts) {
   liveState = opts.liveState || null;
   historyModule = opts.history || null;
   iptvModule = opts.iptv || null;
+  addonsModule = opts.addons || null;
   channelWantedFn = opts.channelWanted || function () { return false; };
   channelChangedFn = opts.channelChanged || function () {};
   pageBrowserFn = typeof opts.pageBrowser === 'function' ? opts.pageBrowser : function () { return browsers.LG_BROWSER; };
