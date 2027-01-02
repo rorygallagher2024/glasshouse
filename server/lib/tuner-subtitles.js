@@ -9,6 +9,8 @@
  *
  * Strict ES5: runs on node 0.12.
  */
+var layerFocus = require('./layerfocus');
+
 var MEDIA_RE = /^[0-9A-Za-z-]{8,64}$/;
 var SERVICE = 'com.webos.service.utp.subtitle/';
 /*
@@ -25,10 +27,17 @@ var CODES = { albanian: 'alb', arabic: 'ara', basque: 'baq', bosnian: 'bos', bul
 var SAME = { sqi: 'alb', eus: 'baq', ces: 'cze', nld: 'dut', fra: 'fre', deu: 'ger', ell: 'gre', isl: 'ice', mkd: 'mac', ron: 'rum', scc: 'srp',
   scr: 'hrv', slk: 'slo', cym: 'wel' };
 var SETTINGS = 'com.webos.service.settings/getSystemSettings';
-var lunaFn = null;
+// The apps with the subtitles' window layers, by their window group's name.
+var APPS = ['com.tvweb.iptv', 'com.tvweb.home', 'com.webos.app.home'];
+var lunaFn = null, keepFn = null, layered = false;
 
-/** @param {{ luna: any }} opts */
-function init(opts) { lunaFn = opts.luna; }
+/** @param {{ luna: any, webosVersion?: string, keepWithOwner?: function(string, function(boolean): void): void }} opts */
+function init(opts) {
+  lunaFn = opts.luna;
+  keepFn = opts.keepWithOwner || layerFocus.keepWithOwner;
+  // Where the TV draws them in a layer of the app. webOS 4 draws them without.
+  layered = parseInt(opts.webosVersion || '', 10) >= 5;
+}
 
 function track(s) {
   var name = String(s.subtitleLanguage || ''), own = String(s.translatedSubtitleLanguage || name), key = name.toLowerCase();
@@ -72,14 +81,18 @@ function listWithOwn(media, cb) {
   });
 }
 
-// id: one from the list, or null for none.
-function show(media, id, cb) {
+// id: one from the list, or null for none. app: the one the channel plays in.
+function show(media, id, app, cb) {
   if (!lunaFn || !MEDIA_RE.test(media) || (id !== null && (typeof id !== 'number' || !isFinite(id) || id % 1 !== 0 || id < 0))) return cb({ ok: false });
   function done(r) { cb({ ok: !!(r && r.returnValue) }); }
   if (id === null) return lunaFn(SERVICE + 'disableSubtitle', { pipelineId: media }, done);
   lunaFn(SERVICE + 'setSubtitle', { broadcastId: media, subtitleId: id }, function (r) {
     if (!r || !r.returnValue) return done(r);
-    lunaFn(SERVICE + 'enableSubtitle', { pipelineId: media }, done);
+    function on() { lunaFn(SERVICE + 'enableSubtitle', { pipelineId: media }, done); }
+    if (!layered) return on();
+    // Not without it: their window would have the remote, and the player no button.
+    if (APPS.indexOf(app) === -1) return done(null);
+    keepFn(app, function (ok) { if (ok) on(); else done(null); });
   });
 }
 

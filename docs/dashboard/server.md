@@ -34,7 +34,6 @@ If you installed with `deploy.sh`, **Roll back** returns to the version before. 
 | :-- | :-- |
 | **Password** | Asks for a password on other devices. Each stays signed in for 90 days. |
 | **Watch time** | Counts how long each app and input is used, for the [Metrics tab](metrics.md#watch-time) |
-| **Screen glow** | Lets dashboards take their [glow](index.md#screen-glow) from the TV's picture |
 
 Forgotten the password? Switch it off on the TV, in the Glasshouse app under **System → Settings**.
 
@@ -55,7 +54,7 @@ Forgotten the password? Switch it off on the TV, in the Glasshouse app under **S
     | Power settings and the 12-hour clock | On and Off Timers, OLED care |
     | Ad blocking, your hosts list and privacy choices that are off | Privacy choices that are on. Agree to those on the TV. |
     | Remote keys and Quick Access | Hidden system apps, and blocking TV updates |
-    | Screen saver and its power off time | Hue Sync's settings |
+    | Screen saver and its power off time, and Notification sound | Hue Sync's settings |
     | Glasshouse Home's layout and the [Timeshift](iptv/watching.md#pause-live-tv) setting | The selected launcher, wallpapers, and IPTV playlists |
     | Saved web pages and add-on settings | The add-ons themselves |
     | | Faster fullscreen switching, which depends on the exact TV software |
@@ -75,6 +74,12 @@ What Glasshouse stands for, with links to report a problem, the source code, the
 You don't need to change anything here for everyday use.
 
 ![Advanced: the dashboard port and time server under Network, Pointer input under Touchpad, Prometheus metrics, the web app debugger and SSH keys under Developer, then the experimental features](../screenshots/server-advanced.png)
+
+### Automatic updates
+
+Shown only while **Install updates automatically** is on.
+
+* **Wait before installing:** how long a version must be out before it is installed: **Straight away**, 1, 2, 3, 5 or 7 days. Three days is recommended.
 
 ### Network
 

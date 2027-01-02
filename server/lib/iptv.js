@@ -290,7 +290,7 @@ function rmTree(p, cb) {
   });
 }
 
-function loadState() {
+function loadState(tunerReady) {
   mkdirs(dir);
   try { fs.chmodSync(dir, 448); } catch (e) {}
   // The path as the worker, another process, must see it: the emulator maps
@@ -333,7 +333,7 @@ function loadState() {
   cache = { meta: {}, added: {}, nownext: {}, groups: {} };
   lineupCache = null;
   iptvLogos.load(config.tunerLogos === true);
-  tuner.load(config.tuner !== false);
+  if (!tunerReady) tuner.load(config.tuner !== false);
   placeTuner();
   config.playlists.forEach(function (p) { loadCurrent(p.id); });
   /*
@@ -966,6 +966,7 @@ function makeJob(type, p) {
   job.tmp = path.join(plDir(p.id), job.name);
   if (type === 'playlist') {
     job.source = sourceOf(p);
+    if (p.kind === 'm3u') job.source.name = p.label;
     job.prev = cur.snap ? path.join(plDir(p.id), cur.snap) : null;
   } else if (type === 'select') {
     if (!cur.snap) return null;
@@ -1532,15 +1533,6 @@ function onlineSource(c) {
   return !c.tuner ? c : (c.sources || []).filter(function (s) { return !s.tuner && !s.off; })[0] || null;
 }
 
-// The TV's own logos are colour pictures, as a receiver's picons are. One found for it is drawn as the owner's choice of logo colours says.
-function tunerLogoUrl(id) { return '/api/iptv/logo?pl=' + tuner.ID + '&id=' + encodeURIComponent(id) + (tuner.isFound(id) ? '&look=found' : '&look=plate'); }
-
-// The logo of a channel as LG calls it, for Home's Channels row, or null.
-function tunerLogo(channelId) {
-  var key = tuner.keyFor(channelId), c = key && tuner.channel(key), id = c ? tuner.logoId(c) : '';
-  return id ? tunerLogoUrl(id) : null;
-}
-
 // A lineup channel as Home and the dashboards show it.
 function itemOf(c) {
   var item = { id: c.id, pl: c.pl, key: c.key, name: c.name, group: c.group || '', number: c.number ? String(c.number) : '' };
@@ -1548,7 +1540,7 @@ function itemOf(c) {
     item.tuner = c.tuner;
     // Never in the page: LG's Live TV alone can show it.
     if (c.lg) item.lg = true;
-    if (c.logo) item.logo = tunerLogoUrl(c.logo);
+    if (c.logo) item.logo = tuner.logoUrl(c.logo);
   }
   var added = cache.added[c.pl];
   var a = added && added.channels && added.channels[c.key];
@@ -3900,6 +3892,24 @@ function forPlayer(cb) {
 }
 
 /*
+ * An HLS channel in the sound track chosen for it (lib/iptv-hls pickSound):
+ * its address becomes ours, with sounds, the tracks its playlist lists, and
+ * sound, the place of that one. Where the playlist does not list the tracks
+ * (sounds empty) the channel stays as it is, and Home switches in the player.
+ */
+function inSound(q, cb) {
+  if (!q || !q.sounds || !(q.lang || q.name)) return cb;
+  var want = { lang: str(q.lang, 60), name: str(q.name, 60), at: parseInt(q.at, 10), of: parseInt(q.of, 10) };
+  return function (s) {
+    if (!s || s.error || s.format !== 'hls') return cb(s);
+    getSecureHls().pickSound(s.url, want, throughTv, function (r) {
+      if (r) { s.url = r.url; s.sounds = r.sounds; s.sound = r.chosen; }
+      cb(s);
+    });
+  };
+}
+
+/*
  * The URL Home plays a channel from: the provider's, or, for a channel played
  * full screen while live TV may pause, the recording's on the TV
  * (lib/iptv-timeshift). MPEG-TS only: an HLS channel's player fetches its
@@ -3909,7 +3919,7 @@ function forPlayer(cb) {
 /** @param {{page: number, n: number}} [turn] */
 function playUrl(id, key, full, cb, as, pick, retry, turn) {
   if (full && !acceptPlayerTurn(turn)) return cb({ error: 'no-stream' });
-  cb = forPlayer(cb);
+  cb = inSound(pick, forPlayer(cb));
   var s = streamUrl(id, key, as);
   if (!s) return cb(null);
   if (s.format === 'dash') return dashProtection(s, function () { deliverStream(id, key, full, s, cb); });
@@ -4688,12 +4698,14 @@ function resumeOwnerWork() {
   });
 }
 
-function start() {
+function start(tunerRevision) {
   if (started) return;
   started = true;
-  try { loadState(); } catch (e) { console.error('iptv: could not read its state: ' + e.message); }
+  try { loadState(tunerRevision !== undefined); } catch (e) { console.error('iptv: could not read its state: ' + e.message); }
   if (timeshiftMode() !== 'off') timeshift.clean();
   catchUp();
+  // Keep the tuner cache and Home revision from before the guide opened.
+  if (tunerRevision !== undefined) revision = tunerRevision;
   resumeOwnerWork();
   resumeGuide();
   iptvLogos.want(tuner.withoutLogo());
@@ -4848,7 +4860,7 @@ module.exports = {
   tunerId: tuner.ID,
   tunerItem: tunerItem,
   tunerHereItem: tunerHereItem,
-  tunerLogo: tunerLogo,
+  tunerLogo: tuner.channelLogo,
   tunerChannelId: tunerChannelId,
   tunerLocked: tunerLocked,
   watchedTv: watchedTv,

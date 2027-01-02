@@ -154,11 +154,12 @@ var lgSettings = null;
 var btAudio = null;
 /** @type {typeof import('./saved-pictures')} */
 var savedPictures = null;
+var testCards = null;
 /** @type {typeof import('./updater')} */
 var updater = null;
 /** @type {typeof import('./updateask')} */
 var updateAsk = null;
-/** @type {any} */
+/** @type {typeof import('./autoupdate')} */
 var autoUpdate = null;
 /** @type {typeof import('./inputbanner')} */
 var inputBanner = null;
@@ -1281,10 +1282,17 @@ function doControlNow(action, value, cb, verifyRouting) {
       return savedPictures.undo(cb);
     case 'pictureForget':
       return savedPictures.remove(String(value), cb);
-    // The time of day it is used at: { id, at: 'HH:MM' or '' }.
+    // The saved picture validates a clock, solar event or empty time.
     case 'pictureTime':
-      if (!value || typeof value.at !== 'string') return cb({ ok: false, error: 'pictureTime needs an id and a time' });
+      if (!value || !value.id || value.at === undefined) return cb({ ok: false, error: 'pictureTime needs an id and a time' });
       return savedPictures.setTime(String(value.id), value.at, cb);
+    case 'picturePlace':
+      return savedPictures.setPlace(value, cb);
+
+    // A full-screen test card by its id (lib/testcards.js), or null to close it.
+    case 'testCard':
+      if (!testCards) return cb({ ok: false, error: 'test cards are unavailable' });
+      return testCards.show(value === null ? null : String(value), cb);
 
     // The white balance of the picture on screen back to LG's, as LG's own Reset.
     case 'whiteBalanceReset':
@@ -1405,10 +1413,13 @@ function doControlNow(action, value, cb, verifyRouting) {
       }
       if (rcuName === 'home') {
         // webOS 6+ (2021+) uses com.webos.app.home as a standalone app.
+        // Where Glasshouse Home runs standalone, launch the key filter's target
+        // directly instead of LG's Home.
         // webOS 3-5 (2016-2020) does not have com.webos.app.home (the launcher
         // is a system UI component); KEY_LEFTMETA (125) with a 100ms press/release
         // delay triggers the native home ribbon across webOS versions.
-        return lunaUrgent('com.webos.applicationManager/launch', { id: 'com.webos.app.home' },
+        var homeId = (remoteKeysModule && remoteKeysModule.homeApp && remoteKeysModule.homeApp()) || 'com.webos.app.home';
+        return lunaUrgent('com.webos.applicationManager/launch', { id: homeId },
                     function (r, raw, timing) {
                       logRcu(rcuName, rcuAt, timing, r && r.returnValue);
                       if (r && r.returnValue) {
@@ -1726,6 +1737,13 @@ function doControlNow(action, value, cb, verifyRouting) {
         cb(typeof updateSummaryFn === 'function' ? getUpdateSummary() : updater.updateSummary());
       });
 
+    case 'updateAutoInstallDelay':
+      if (!autoUpdate) return cb({ ok: false, error: 'not available' });
+      return autoUpdate.setDelayDays(value, function (r) {
+        if (r && !r.ok) return cb(r);
+        cb(typeof updateSummaryFn === 'function' ? getUpdateSummary() : updater.updateSummary());
+      });
+
     case 'updateAskOnTv':
       if (!updateAsk) return cb({ ok: false, error: 'not available' });
       return updateAsk.setEnabled(value === true || value === 'on' || value === 'true', function (r) {
@@ -1775,6 +1793,16 @@ function doControlNow(action, value, cb, verifyRouting) {
     // LG's No Signal screen: as LG made it, plain "No Signal", a disconnected cable icon, or Art's pictures.
     case 'plainNoSignal':
       return nosignal.set(value, cb);
+
+    // A chime with notifications and camera cards (lib/chime.js).
+    case 'notificationSound':
+      var soundOn = value === true || value === 'on' || value === 'true';
+      if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
+      return writeSettingsFn({ notificationSound: soundOn || undefined }, function (err) {
+        if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
+        if (config) config.notificationSound = soundOn;
+        cb({ ok: true, on: soundOn });
+      });
 
     // The picture darkened while the sound is muted.
     case 'muteDim':
@@ -1985,19 +2013,6 @@ function doControlNow(action, value, cb, verifyRouting) {
         cb(getUpdateSummary());
       });
 
-    // Whether dashboards may light their page from the colours on screen.
-    case 'setScreenGlowAllowed':
-      if (!writeSettingsFn) return cb({ ok: false, error: 'settings cannot be saved' });
-      var glowOn = (value === true || value === 'on' || value === 'true');
-      return writeSettingsFn({ screenGlow: { allowed: glowOn } }, function (err) {
-        if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
-        if (config) {
-          config.screenGlow = config.screenGlow || {};
-          config.screenGlow.allowed = glowOn;
-        }
-        cb(getUpdateSummary());
-      });
-
     // The browser Glasshouse Home and custom launchers open saved web pages in.
     case 'setPageBrowser':
       if (!writeSettingsFn) return cb({ ok: false, error: 'settings cannot be saved' });
@@ -2129,6 +2144,7 @@ function init(opts) {
   if (opts.lgSettings) lgSettings = opts.lgSettings;
   if (opts.btAudio) btAudio = opts.btAudio;
   if (opts.savedPictures) savedPictures = opts.savedPictures;
+  if (opts.testCards) testCards = opts.testCards;
   if (opts.updater) updater = opts.updater;
   if (opts.updateAsk) updateAsk = opts.updateAsk;
   if (opts.autoUpdate) autoUpdate = opts.autoUpdate;

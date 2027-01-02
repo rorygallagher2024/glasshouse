@@ -46,6 +46,14 @@ let updViaHomebrewChannel = false;
 // What the last install or rollback came to, kept across re-renders until the next action.
 let updArrival = '';
 
+const AUTO_INSTALL_DAYS = [0, 1, 2, 3, 5, 7];
+
+function autoInstallDelayLabel(days) {
+  if (days === 0) return t('server.autoInstall.delay.immediate', 'Straight away');
+  if (days === 1) return t('server.autoInstall.delay.oneDay', '1 day');
+  return t('server.autoInstall.delay.days', '{n} days', { n: days });
+}
+
 function renderUpdate(d) {
   const pill = q('upd-pill'), desc = q('upd-desc'), msg = q('upd-msg');
   const inst = q('upd-install'), roll = q('upd-rollback'), chk = q('upd-check');
@@ -102,6 +110,17 @@ function renderUpdate(d) {
       disabled: !d.writable
     });
     q('upd-autoinst-row').hidden = !d.autoCheck;
+    const delaySel = q('upd-autodelay');
+    q('upd-autodelay-box').hidden = !(d.autoCheck && d.autoInstall);
+    const days = typeof d.autoInstallDays === 'number' ? d.autoInstallDays : 3;
+    const list = AUTO_INSTALL_DAYS.includes(days) ? AUTO_INSTALL_DAYS : AUTO_INSTALL_DAYS.concat(days).sort((a, b) => a - b);
+    const html = list.map(n => `<option value="${n}">${esc(autoInstallDelayLabel(n))}</option>`).join('');
+    if (delaySel.innerHTML !== html) delaySel.innerHTML = html;
+    delaySel.value = String(days);
+    delaySel.disabled = !d.writable;
+    // The General view names the usual three days only while that is the wait.
+    q('upd-autoinst-3').hidden = days !== 3;
+    q('upd-autoinst-own').hidden = days === 3;
   }
 
   // Answers from actions that predate the setting leave it as it was.
@@ -163,19 +182,8 @@ function renderUpdate(d) {
       disabled: !d.writable
     });
   }
-  if (typeof d.screenGlowAllowed === 'boolean') {
-    // A TV with no capture service has nothing to switch: the row says so.
-    const none = d.screenGlowSupported === false;
-    q('srv-glow').hidden = none;
-    q('srv-glow-none').hidden = !none;
-    updateToggle('srv-glow', {
-      cls: d.screenGlowAllowed ? 'good' : 'idle',
-      label: d.screenGlowAllowed ? t('common.on', 'On') : t('common.off', 'Off'),
-      on: d.screenGlowAllowed,
-      disabled: !d.writable
-    });
-    glowAllowed(d.screenGlowAllowed && !none, !none);
-  }
+  // null until the TV has been asked for a capture.
+  if (d.screenGlowSupported !== undefined) glowOffer(d.screenGlowSupported !== false);
   if (d.watchHistory) {
     updateToggle('srv-watch', {
       cls: d.watchHistory.enabled ? 'good' : 'idle',
@@ -307,8 +315,8 @@ function renderUpdate(d) {
     applyPointerSettings(Object.assign({ allowControl: !!d.writable }, d.pointer));
   }
 
-  msg.textContent = (d.state === 'error' || d.state === 'offline') ? sentence(d.error || t('server.checkFailed', 'the check failed'))
-    : d.state === 'installed' ? t('server.installed', 'Installed. The server is restarting - this page reconnects on its own.')
+  if (d.state === 'error' || d.state === 'offline') noteError(msg, d.error || t('server.checkFailed', 'the check failed'));
+  else msg.textContent = d.state === 'installed' ? t('server.installed', 'Installed. The server is restarting - this page reconnects on its own.')
     : updArrival;
 
   chk.hidden = !d.writable;
@@ -649,6 +657,13 @@ async function toggleAutoInstall() {
   if (r && r.ok) renderUpdate(r); else loadUpdate();
 }
 
+async function setAutoInstallDelay(value) {
+  const sel = q('upd-autodelay');
+  sel.disabled = true;
+  const r = await sendCommand('updateAutoInstallDelay', Number(value));
+  if (r && r.ok) renderUpdate(r); else loadUpdate();
+}
+
 // ---- update pop-up ----
 /*
  * Off until switched on, and kept in this browser: the pop-up only ever shows
@@ -945,13 +960,6 @@ async function toggleWatchTime() {
   if (r && r.ok) renderUpdate(r); else loadUpdate();
 }
 
-async function toggleScreenGlowAllowed() {
-  const b = q('srv-glow');
-  b.disabled = true;
-  const r = await sendCommand('setScreenGlowAllowed', !b.dataset.on);
-  if (r && r.ok) renderUpdate(r); else loadUpdate();
-}
-
 // Stopping keeps what is there; this deletes it.
 async function clearWatchTime() {
   if (!confirm(t('server.watch.clearConfirm', 'Delete all watch time kept on the TV?'))) return;
@@ -960,9 +968,9 @@ async function clearWatchTime() {
 }
 
 // ---- settings backup ----
-function backupMessage(text) {
+function backupMessage(text, bad) {
   const m = q('backup-msg');
-  m.textContent = text;
+  if (bad) noteError(m, text); else m.textContent = text;
   m.hidden = !text;
 }
 
@@ -986,7 +994,7 @@ async function saveBackup() {
     downloadBackupFile(b);
     backupMessage(t('server.backup.saved', 'Saved {count} LG settings and Glasshouse’s own.', { count: Object.keys(b.lg || {}).length }));
   } catch (e) {
-    backupMessage(t('server.backup.saveFailed', 'Could not make a backup — {error}', { error: e.message }));
+    backupMessage(t('server.backup.saveFailed', 'Could not make a backup — {error}', { error: e.message }), true);
   }
 }
 
@@ -1001,7 +1009,7 @@ async function restoreBackup(input) {
 
 async function restoreBackupData(b) {
   if (!b || b.format !== 'glasshouse-backup') {
-    return backupMessage(t('server.backup.notBackup', 'That file is not a Glasshouse backup'));
+    return backupMessage(t('server.backup.notBackup', 'That file is not a Glasshouse backup'), true);
   }
   const from = (b.from && b.from.model) || t('server.backup.unknownTv', 'an unknown TV');
   const when = b.created ? new Date(b.created).toLocaleString() : '?';
@@ -1028,7 +1036,7 @@ async function restoreBackupData(b) {
     if (d.restart) text += ' ' + t('server.backup.restarting', 'Glasshouse restarts to apply its own settings.');
     backupMessage(text);
   } catch (e) {
-    backupMessage(t('server.backup.restoreFailed', 'Could not restore — {error}', { error: e.message }));
+    backupMessage(t('server.backup.restoreFailed', 'Could not restore — {error}', { error: e.message }), true);
   }
 }
 
@@ -1072,14 +1080,14 @@ async function downloadSavedBackup(name) {
   try {
     downloadBackupFile(await fetchSavedBackup(name));
   } catch (e) {
-    backupMessage(t('server.backup.readFailed', 'Could not read that backup — {error}', { error: e.message }));
+    backupMessage(t('server.backup.readFailed', 'Could not read that backup — {error}', { error: e.message }), true);
   }
 }
 
 async function restoreSavedBackup(name) {
   let b;
   try { b = await fetchSavedBackup(name); } catch (e) {
-    return backupMessage(t('server.backup.readFailed', 'Could not read that backup — {error}', { error: e.message }));
+    return backupMessage(t('server.backup.readFailed', 'Could not read that backup — {error}', { error: e.message }), true);
   }
   restoreBackupData(b);
 }
@@ -1306,7 +1314,7 @@ async function toggleTvApp() {
   btn.textContent = adding ? t('server.tvApp.adding', 'Adding\u2026') : t('server.tvApp.removing', 'Removing\u2026');
   const r = await sendCommand(adding ? 'tvAppInstall' : 'tvAppRemove');
   tvAppBusy = false;
-  if (!r || !r.ok) q('upd-msg').textContent = sentence((r && r.error) || t('server.tvApp.failed', 'Could not change it.'));
+  if (!r || !r.ok) noteError(q('upd-msg'), (r && r.error) || t('server.tvApp.failed', 'Could not change it.'));
   loadTvApp();
 }
 
@@ -1323,5 +1331,5 @@ async function rollbackUpdate() {
   updBusy = false;
   updProg.show(false);
   await loadUpdate();
-  q('upd-msg').textContent = sentence(r.error || t('server.rollbackFailed', 'The rollback failed.'));
+  noteError(q('upd-msg'), r.error || t('server.rollbackFailed', 'The rollback failed.'));
 }

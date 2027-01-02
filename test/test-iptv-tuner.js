@@ -329,7 +329,7 @@ test('whether it shows a picture', function (done) {
           current = { returnValue: true, isLocked: true };
           tuner.picture(media, function (locked) {
             current = { returnValue: true };
-            assert.equal(locked.picture, false, 'one locked on the TV is LG\'s to ask the PIN of');
+            assert.deepEqual(locked, { picture: false, locked: true }, 'one locked on the TV is LG\'s to ask the PIN of');
             video = { returnValue: false };
             tuner.picture(media, function (unknown) {
               assert.equal(unknown.picture, null, 'a TV that does not say');

@@ -64,11 +64,11 @@ Press **Remote** at the top right of any tab to bring it up over the page. **Inp
 | **Volume** | Set the level or mute |
 | **Channels** | Search and tune to a TV channel, on its own sub-tab |
 | **Ambient Light** | Switch [Hue Sync and PicCap](ambient-light.md) on or off |
-| **Sleep timer** | Switch off after 10 to 120 minutes |
+| **Sleep timer** | Switch off after 10 to 120 minutes, and see what time that is |
 | **Picture** | Change picture mode, OLED light and energy saving |
-| **Sound** | Change sound output, or connect Bluetooth headphones |
+| **Sound** | Choose TV speakers or another sound output, or connect Bluetooth headphones |
 | **Apps** | Open an app |
-| **Remote tools & utilities** | Show a message on the TV, or open a web page |
+| **Remote tools & utilities** | Show a message on the TV, or open a web page. |
 
 You can also start the screen saver and restart the TV.
 
@@ -82,7 +82,7 @@ You can also start the screen saver and restart the TV.
 
 === "Sleep timer"
 
-    ![Sleep timer opened: Off, 10, 30, 60, 90 and 120 minutes](../screenshots/control-sleep.png)
+    ![Sleep timer opened, with the time the TV switches off: Off, 10, 30, 60, 90 and 120 minutes](../screenshots/control-sleep.png)
 
 === "Apps"
 

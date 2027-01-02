@@ -619,7 +619,7 @@ var lastSource = null;
 var SKIP_CARD_APPS = {
   'com.webos.app.home': true, 'com.tvweb.home': true, 'com.tvweb.homebar': true,
   'com.tvweb.inputbar': true, 'com.tvweb.habar': true, 'com.tvweb.settingsbar': true, 'com.tvweb.ask': true, 'com.tvweb.hacamera': true,
-  'com.tvweb.wakefocus': true, 'com.webos.app.screensaver': true, 'com.tvweb.homeinput': true
+  'com.tvweb.wakefocus': true, 'com.webos.app.screensaver': true, 'com.tvweb.homeinput': true, 'com.tvweb.testcard': true
 };
 var lastCard = '';
 var BACK_ACTIONS = ['switcher', 'last', 'none'];
@@ -3460,6 +3460,13 @@ function weatherPlaceOf(v) {
     lat: Math.round(lat * 10000) / 10000,
     lon: Math.round(lon * 10000) / 10000
   };
+}
+
+// The weather's place for following the sun elsewhere, or null. live while the
+// weather is shown for it.
+function sunPlace() {
+  var c = readConfig(), p = c.weatherPlace;
+  return p && { latitude: p.lat, longitude: p.lon, name: p.name, live: c.weather === 'internet' };
 }
 
 function placeKey(place) { return place ? place.lat + ',' + place.lon : ''; }
@@ -7429,6 +7436,7 @@ module.exports = {
   setHomeBoard: setHomeBoard,
   info: info,
   weatherPlaces: weatherPlaces,
+  sunPlace: sunPlace,
   weather: weather,
   open: open,
   ejectDrive: ejectDrive,

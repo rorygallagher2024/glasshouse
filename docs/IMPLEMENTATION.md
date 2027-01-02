@@ -299,9 +299,27 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   `lib/iptv-hls.js` asks a channel's server once, with the TV's curl, whether
   it takes 1.0. If not, the playlist and its pieces come through
   `/api/iptv/hls/<number>`, for the TV's own pages only. No other webOS version
-  asks or passes anything through. The same pages load
+  asks for that or passes pieces through. The same pages load
   `assets/media-events.js` where a `<video>` has no `onplaying`, which is
   webOS 2 alone.
+- **An HLS channel's sound track.** Changed through `audioTracks` while it
+  plays, the new sound has to be lined up with the picture LG's player has
+  buffered. So Home opens the channel again, and `pickSound` in
+  `lib/iptv-hls.js` gives the player the master playlist with the chosen
+  `EXT-X-MEDIA` track alone, at `/api/iptv/hls/<number>`; everything else in it
+  still comes from the provider. Without a playlist that lists the tracks, in
+  an archive or while paused, Home switches through `audioTracks`. Reading the
+  playlist adds 0.8 s to a channel's start on a B8, and up to 4 s from a slow
+  server, so Home remembers a channel whose playlist has no choice of track
+  (`soleSound` in `assets/home-iptv.js`) and does not ask again until the TV's
+  player lists more tracks than it did, or for 30 days. Paused in a channel
+  opened in one track, the player has no other to switch to: where Play goes on
+  from the archive, the pause is kept and the archive opens in the new track;
+  in the stream's own window, the channel opens again at live. webOS 11 lists
+  the sound inside the video as well as the playlist's entry for it, one as
+  `hin` and the other as `hi`: Home shows one of them (`eachSoundOnce`). The log's
+  `sound` line says which (`reopen`, `in-place`, `archive`, or `refused` where
+  the player would not play that playlist), and `sound-ready` how long it took.
 - **MPEG-TS instead of HLS**, a channel at a time: an Xtream panel serves a
   live channel either way by the URL's extension. Yellow in Home's player
   posts `/api/iptv/output`, which keeps the channel's key in the playlist's
@@ -1531,11 +1549,13 @@ release). Orphan releases for release-tracked keys receive `'N'` and are
 ignored. If a held socket closes before a valid release arrives, pending hold
 timers are cancelled (and `hold_stop` is emitted if a Home Assistant hold
 already started); hold callbacks defer two `setImmediate` turns so
-queued EOF/`EPIPE` cancels the hold before it fires. After a `SYS_poll` timeout,
-the plugin skips the server for 3 s (`CLOCK_MONOTONIC`) and closes held sockets
-so a stuck server does not stall the compositor on every event. A timeout,
-`'N'`, EOF, error, or closed listener fails open (`NextPolicy`) so LG handles
-the press, and a stale write that fails with `EPIPE` is not dispatched.
+queued EOF/`EPIPE` cancels the hold before it fires. After a `SYS_poll` timeout
+on a press or repeat, the plugin skips the server for 3 s (`CLOCK_MONOTONIC`)
+and closes held sockets so a stuck server does not stall the compositor on
+every event. A press with a timeout, `'N'`, EOF, error, or closed listener
+fails open (`NextPolicy`) so LG handles it, and a stale write that fails with
+`EPIPE` is not dispatched. The repeats and release of the last accepted press
+are kept from LG.
 
 `other.mapping_info` is still kept in sync for wake presses from standby (as
 on webOS 4–10): the server subscribes to `mapping_info`, re-applies its entries
@@ -2145,8 +2165,7 @@ it from PicCap, which stays stopped until the screen is turned off and on
 (#1754). The bus answers `Service does not exist` for a service that is not
 there. With neither, the Server tab's summary has `screenGlowSupported: false`,
 the route answers `{ ok: false, unsupported: true }`, and the dashboard hides
-the glow's switches and says why on the Server tab. Until then the summary has
-`null` and the switches show.
+the glow's switch. Until then the summary has `null` and the switch shows.
 
 A capture takes about 0.2 s on a C2 and 0.7 s on a B8, mostly the capture
 hardware: one every 3 s added under 1% to a B8's CPU. With no signal on an
@@ -2154,8 +2173,7 @@ HDMI input the picture is black, and `method: VIDEO` answers
 `REFUSED_PERMISSION_DENIED` until a signal arrives. Protected video captures
 black.
 
-`assets/ui/glow.js` reads it while its browser has the glow on, the Server
-tab allows it (`screenGlow.allowed`, on unless switched off), the page shows
+`assets/ui/glow.js` reads it while its browser has the glow on, the page shows
 and the header says the screen is on, and not while the stats'
 `signal_format.game_mode` is set. While PicCap is capturing or Hue Sync is
 streaming, which the route asks as `/api/stats` does for the Ambient Light tab,
@@ -2478,7 +2496,7 @@ mount goes with a restart of the TV, so `reapply()` mounts it again when the
 server starts, and does nothing while it is still mounted. The choices and a
 copy of LG's `home.xml`, which cannot be read while the overlay covers it, are
 kept in `/var/lib/tvweb`, with the owner's banner picture
-(`home-webos10-banner-<width>x<height>.jpg`, one for each shape). Offered only on 10.x, where `/proc/filesystems` lists
+(`home-webos10-banner-<width>x<height>.jpg`, one for each shape). While Glasshouse Home is bind-mounted over `com.webos.app.home`, `home.xml` is read through a temporary bind of `/usr/palm/applications` on `/tmp/glasshouse-lg-apps`, and layout changes and `reapply()` wait until that mount is off. Offered only on 10.x, where `/proc/filesystems` lists
 overlay and the layout is one recognised from #612's dumps, and only once
 `allowHomeLayout` is set.
 

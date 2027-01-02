@@ -35,6 +35,7 @@ What owners reported when each TV was added to [Tested TVs](../../tested-tvs.md)
 | 43UM7100PLB | 4.10.2 | 05.40.97 | Homebrew Channel, telnet install; Glasshouse Home's Recommended row confirmed |
 | OLED77CX6LA | 5.5.0 | 04.50.90 | OLED Care, telemetry and MQTT bridge confirmed |
 | OLED77CXAUA | 5.6.0 | 04.60.65 | Rooted with faultmanager; SSH install; dashboard and telemetry |
+| FDUP43CSA | 5.6.0 | 04.60.95 | Furrion outdoor TV; rooted with ManifestBro; all features switched on and working on 0.203.0 ([#3154](https://github.com/rorygallagher2024/glasshouse/issues/3154)) |
 | 75UN7070PUC | 5.6.1 | 04.63.25 | Rooted with slopbro; SSH install; telemetry disabled and ad blocker confirmed |
 | OLED48CXPUB | 5.6.2 | 04.64.00 | Rooted with slopbro; dashboard, telemetry and API .ipk installs |
 | OLED65CXPUA | 5.6.2 | 04.64.00 | Rooted with slopbro; dashboard, telemetry and API .ipk installs; palmbus confirmed ([#1857](https://github.com/rorygallagher2024/glasshouse/issues/1857)) |
@@ -54,6 +55,7 @@ What owners reported when each TV was added to [Tested TVs](../../tested-tvs.md)
 | 50NANO753PR | 6.5.3 | 03.53.45 | Rooted with slopbro; kernel 4.4.84 has no firewall, so the web app debugger stays open to the network; telnet install confirmed |
 | 65NANO85APA | 6.5.3 | 03.53.45 | SSH install; web and TV dashboards, telemetry, remote navigation, volume/mute and LCD backlight verified |
 | OLED55G19LA | 6.5.3 | 03.53.45 | Advertising ID reset accepted without ID change on this firmware |
+| OLED48A1PUA | 6.6.0 | 03.60.96 | Rooted with ManifestBro; install, dashboard, controls and IPTV confirmed on 0.203.0; a bar sometimes showed the loading ring for about 5 s and then returned to the last app ([#3158](https://github.com/rorygallagher2024/glasshouse/issues/3158)) |
 | 43SQ700S-WB | 7.0.0 | 03.07.00 | Smart Monitor; Glasshouse Bar confirmed ([#1496](https://github.com/rorygallagher2024/glasshouse/issues/1496)) |
 | OLED55A26LA | 7.3.0 | 03.30.14 | Input bar confirmed ([#1508](https://github.com/rorygallagher2024/glasshouse/issues/1508)); palmbus confirmed ([#1873](https://github.com/rorygallagher2024/glasshouse/issues/1873)) |
 | OLED65C2PSC | 7.3.1 | 03.33.65 | palmbus works; audio output switched from HDMI ARC to TV Speakers when enabled, before `audio/master/*` went through luna-send ([#1874](https://github.com/rorygallagher2024/glasshouse/issues/1874)) |
@@ -111,6 +113,11 @@ What owners reported when each TV was added to [Tested TVs](../../tested-tvs.md)
 | 43NU800BPSC | 11.0.0 | 43.02.50 | Rooted with slopbro; privacy controls confirmed |
 | 85QNED84BUA | 11.0.1 | 43.11.76 | Dashboard, telemetry disabling and privacy controls confirmed |
 | OLED77C6HUP | 11.1.0 | 43.11.66 | Rooted with slopbro; Homebrew Channel ([#1826](https://github.com/rorygallagher2024/glasshouse/issues/1826)) |
+| OLED77C6HUP | 11.2.0 | 43.21.81 | SSH install of 0.203.0; TV app, dashboard, Metrics and System info confirmed; restart, standby, Glasshouse Home and media playback not tried ([#3156](https://github.com/rorygallagher2024/glasshouse/issues/3156)) |
+| OLED77C64LA | 11.2.0 | 43.21.81 | Rooted with ManifestBro; Glasshouse 0.203.0; dashboard, Home Assistant over MQTT and remote keys, including holding a button, confirmed; nothing found that does not work |
+| OLED65G2PUA | 11.2.0 | 43.22.27 | Rooted with ManifestBro; first install with `deploy.sh` from Git Bash on Windows 11, over telnet; dashboard, Metrics and System info confirmed; TV app, remote, Home Assistant and a TV restart not tried ([#3195](https://github.com/rorygallagher2024/glasshouse/issues/3195)) |
+| OLED55B65LA | 11.2.0 | 43.22.53 | Installed over SSH with `deploy.sh`; dashboard and TV app tile confirmed, and the start-up hook is still there after a TV restart; no firewall; setup wizard, TV app and the dashboard's features not tried ([#3221](https://github.com/rorygallagher2024/glasshouse/issues/3221)) |
+| OLED65C2PUA | 11.2.0 | 43.22.27 | Rooted with ManifestBro; first install with `deploy.sh` over telnet; dashboard and TV app tile confirmed; setup wizard, Glasshouse Home, privacy controls and a TV restart not tried ([#3217](https://github.com/rorygallagher2024/glasshouse/issues/3217)) |
 | OLED65G6WUA | 11.1.0 | 43.10.69 | Rooted with slopbro; dashboard, telemetry, privacy, ad blocker, background services, Glasshouse Home, Clock screen saver, No Signal screen, remote keys, Picture/Audio, NTP, in-app update and MQTT bridge confirmed ([#1752](https://github.com/rorygallagher2024/glasshouse/issues/1752)) |
 | OLED77C5PUA | 11.2.0 | 43.21.31 | Installed over SSH; dashboard, telemetry, privacy and log upload switches, ad blocker, preload (from the preload manager) and custom screen savers confirmed |
 | OLED65G36LA | 11.2.0 | 43.21.71 | Rooted with DualBro; privacy, app installs and custom screen savers confirmed |

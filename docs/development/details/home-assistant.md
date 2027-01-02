@@ -48,7 +48,7 @@ Connecting Glasshouse to Home Assistant takes only a few minutes.
 
 ### Setting it up from the dashboard
 
-Open the dashboard in a browser, go to the **Home Assistant** tab (`/?tab=mqtt`) and find **Let Home Assistant see this TV**. It takes three steps:
+Open the dashboard in a browser, go to the **Home Assistant** tab (`/?tab=mqtt`) and press **Set up** under **Let Home Assistant see and control this TV**. Each connection's form stays folded until its **Set up** is pressed, a search result in it is opened, or something is saved for it, and **What Home Assistant gets** until a broker is saved. It takes three steps:
 
 1. **A broker:** have one running, such as Home Assistant's Mosquitto add-on with the MQTT integration.
 2. **Where it is, and a login for it:** the broker address and credentials. If Home Assistant's address is already set above, the broker address is filled in from it, which is right for Mosquitto; change it if your broker runs elsewhere. The port is under **Advanced**: left blank, it is `1883`, or `8883` with TLS.
@@ -401,6 +401,10 @@ action:
       topic: lgtv/command/notify/light
       payload: ":washer: The washing machine is done"
 ```
+
+The payload can also be JSON, `{"message": ":washer: Done", "sound": true}`. `sound` is `true` for a chime, `false` for none, or a sound's name: `chime` (the default), `doorbell`, `alert` or `ping`; left out, **Notification sound** on the Appearance tab decides, as it does for plain text and the Screen Notification entity. A camera card's `sound` works the same. A name Glasshouse does not know plays the chime, and is logged. JSON without a `message` is shown as it was sent.
+
+The chime plays once the TV has accepted the notification or card, at the TV's volume and over what is playing. None plays while the TV is off, over a spoken voice reply or another chime, or on a TV without `mpg123` and PulseAudio's `ptts` output. Questions, a camera opened from the Home Assistant bar, and Glasshouse's and LG's own messages have none.
 
 ### 5. Switch to an input by its port, whatever it is called
 Input Source lists inputs by the names given to them in the TV's settings, such as `Apple TV (HDMI2)`, so an automation that selects a name stops working when the input is renamed. Its `input_ids` attribute maps each option to its port, which stays the same:

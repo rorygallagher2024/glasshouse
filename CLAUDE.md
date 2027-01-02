@@ -129,6 +129,11 @@ two.
 
 ## PR descriptions: summary first
 
+Use the headings in `.github/pull_request_template.md`, and fill in
+**Testing** on every PR, saying so if it wasn't tried on a TV.
+`gh pr create --body` leaves the template out, so copy the headings in. Where a
+change shows on a screen, attach the screenshots the template asks for.
+
 Open with a plain summary of what changes for people using Glasshouse, readable
 by someone who hasn't seen the code: short sentences or a few bullets, no file
 names, function names or PR numbers. Code changes, related PRs, config keys and

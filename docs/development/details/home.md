@@ -113,7 +113,7 @@ A compact layout featuring rounded translucent tiles, a smaller clock on the rig
 
 ### Animations
 
-Independent switches for motion and transitions: smooth row scrolling, wallpaper drift, cross-fades between times of day, sliding panels, and smooth fade transitions when opening apps or inputs. See [Animations](#animations).
+Independent switches for motion and transitions: smooth row scrolling, wallpaper drift, cross-fades between times of day, and sliding panels. See [Animations](#animations).
 
 ### Colours & themes
 
@@ -307,7 +307,7 @@ Every setting remains editable afterwards, and **Undo** puts the previous visual
     * **Shown on Home:** Clock and date, Last watched, App count, App labels, Apps as cards, App icons fill the tile, Card transparency, Pulse on the app in focus, Weather, Remote battery, Picture details, CEC addresses.
     * **Live preview:** Live preview, with Preview sound, Keep the preview on, Preview in the tile and Preview size once it is on.
     * **Search.**
-    * **Animations:** Fade in and out, Wallpaper drift, Wallpaper cross-fade, Smooth scrolling, Sliding panels.
+    * **Animations:** Wallpaper drift, Wallpaper cross-fade, Smooth scrolling, Sliding panels.
 * While LG's Home is: **Home screen layout** and **Hide home screen system apps** (with **Open Home at power-on** in **Starting up** above).
 
 Each appears where the TV has it. A TV Glasshouse Home is not offered on still has the Home tab for these; there it holds Open Home at power-on and whichever of LG's Home options the TV has. The TV app's Home section has the same rows.
@@ -362,7 +362,6 @@ Colours and the [background](#background) are set here too.
 
 Each kind of motion has its own switch:
 
-* **Fade in and out (off by default):** Fades Glasshouse Home out before an app, input, channel, or recent app opens, and back in when returning. **Notifications** and **Search** open over Home without fading. Switching the TV off and on does not fade: Home is back as it was left.
 * **Wallpaper drift (on by default):** The picture shifts sideways by one display pixel every 3.75 seconds without zooming, to reduce image retention on OLED panels.
 * **Wallpaper cross-fade (on by default):** Cross-fades smoothly from one part of the day's background to the next.
 * **Smooth scrolling (on by default):** Rows glide to the focused tile. Turning the wheel up or down changes direction mid-glide. The fade at the top returns when the wheel stops. Turn this off to move straight to the focused tile. It also applies to Glasshouse Bar and the [Home Assistant bar](../../HOME-ASSISTANT.md#home-assistant-control-bar).

@@ -25,7 +25,7 @@ function noop() {}
   };
   var name = tab + 'Polling';
   var fn = source(tab).match(new RegExp('function ' + name + '\\(on\\) \\{[^]*?\\n\\}'))[0];
-  vm.runInNewContext('var pictureTimer, audioTimer, gameTimer, audioArmTimer, audioArmed;\n' + fn + '\n' + polling, context);
+  vm.runInNewContext('var pictureTimer, cardShowing, audioTimer, gameTimer, audioArmTimer, audioArmed;\n' + fn + '\n' + polling, context);
   context.startPolling();
   context[name](true);
   assert.strictEqual(timers.length, 2, tab);

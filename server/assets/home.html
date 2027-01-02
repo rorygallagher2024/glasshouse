@@ -918,7 +918,9 @@ body:not(.no-slide) .recents #switcher.visible{-webkit-animation:switchIn .25s e
 html.fades #stage{-webkit-transition:opacity .35s ease;transition:opacity .35s ease}
 /* Coming on screen it eases out, once what it shows has been refreshed. */
 html.fades.in #stage{-webkit-transition:opacity .3s ease-out;transition:opacity .3s ease-out}
-html.faded #stage{opacity:0}
+/* Not 0: LG shows an app's window once something is painted, which 0 is not, and gave up
+   waiting only after 8 s on an OLED42C24LA (webOS 9.2.2). White at this is still black. */
+html.faded #stage{opacity:.0015}
 /* Opened for the guide: the rows are not drawn before it, only black (guideLaunch). */
 html.guidewait #stage>*:not(#guide){visibility:hidden}
 /* The Glasshouse IPTV app: the guide's header (the clock, the programme in focus and its preview) without Home's weather, notes and board. */
@@ -934,7 +936,7 @@ html.iptvapp #weather,html.iptvapp #info,html.iptvapp #board,html.iptvapp #plate
   #band,#chlist,#adder,#preview.full,#rows{-webkit-transition:none;transition:none}
 }
 /* Each kind of motion switched off on its own from the layout (applyMotion).
-   On body, as the fade's classes take html's. */
+   On body, as they are written all at once. */
 body.no-crossfade #wall .layer{-webkit-transition:none;transition:none}
 body.no-slide #finder,body.no-slide #folder,body.no-slide #folderGrid,body.no-slide #hits{-webkit-transition:none;transition:none}
 /* Outfit lacks Vietnamese horn and stacked-tone glyphs; use Manrope for text headings in Vietnamese. */
@@ -1237,6 +1239,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       getJson: getJson,
       guideGone: function () { leftOrigin = guideOrigin; guideOrigin = null; },
       guideToOrigin: function () { return guideToOrigin(); },
+      fadeAppOut: fadeAppOut,
       hm: hm,
       items: items,
       load: function () { return load.apply(null, arguments); },
@@ -3545,6 +3548,15 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var faded = false;
   var opening = false;
   var fadeBack = null;
+  var appLeaving = null;
+  // A page just started draws before LG's window for it is on screen: by about
+  // 0.45 s on an OLED42C24LA (webOS 9.2.2), long enough for the whole fade to
+  // pass unseen. So its first fade waits for the window's focus or, where the
+  // page has that from the start (webOS 4), for the page to have loaded, which
+  // both come as it is shown; at most this long once there is something to show.
+  var SCREEN_WAIT_MS = 300;
+  var onScreen = false;
+  var fadeWaits = null;
   try { fadeOn = window.localStorage.getItem(FADE_KEY) === '1'; } catch (e) {}
 
   function cancelDarken() {
@@ -3553,9 +3565,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     darkenTimer = null;
   }
 
-  // transition: 'out', 'in', or none, for at once.
+  // transition: 'out', 'in', or none, for at once. html carries other classes too (stageClass, rest, guideLaunch).
   function paintFade(transition) {
-    document.documentElement.className = (transition ? 'fades' + (transition === 'in' ? ' in' : '') : '') + (faded ? ' faded' : '');
+    var cl = document.documentElement.classList;
+    cl.toggle('fades', !!transition);
+    cl.toggle('in', transition === 'in');
+    cl.toggle('faded', faded);
   }
 
   function setFadeOn(on) {
@@ -3569,9 +3584,15 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // Whether it fades in: true while the fade runs, for what waits on it.
   function fadeIn() {
     clearTimeout(fadeBack);
+    clearTimeout(appLeaving);
+    appLeaving = null;
     cancelDarken();
     opening = false;
     if (!faded) return false;
+    if (!onScreen) {
+      if (!fadeWaits) fadeWaits = setTimeout(cameOnScreen, SCREEN_WAIT_MS);
+      return true;
+    }
     // Dark without the transition first, so the fade starts from there.
     paintFade(false);
     void document.documentElement.offsetWidth;
@@ -3579,6 +3600,16 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     paintFade('in');
     return true;
   }
+
+  function cameOnScreen() {
+    if (onScreen) return;
+    onScreen = true;
+    clearTimeout(fadeWaits);
+    if (fadeWaits && !opening) fadeIn();
+    fadeWaits = null;
+  }
+  window.addEventListener('focus', cameOnScreen);
+  window.addEventListener('load', cameOnScreen);
 
   // Off screen: the stream lets go of the provider at once (an account may
   // allow one), and Home goes dark so that it comes back dark and fades in.
@@ -3632,6 +3663,22 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     faded = true;
     paintFade('out');
     setTimeout(function () { open(after); }, FADE_MS);
+  }
+
+  // The Glasshouse IPTV app, left with the guide or its empty page up, fades out
+  // and then closes. False where it does not fade, for the caller to leave as it would.
+  function fadeAppOut() {
+    if (!iptvAppMode || !fadeOn || document.hidden) return false;
+    if (opening) return true;
+    opening = true;
+    faded = true;
+    paintFade('out');
+    appLeaving = setTimeout(function () {
+      appLeaving = null;
+      iptv.closeGuide();
+      window.close();
+    }, FADE_MS);
+    return true;
   }
 
   // The guide from its tile, in IPTV's row or the Inputs row, or a channel of the TV's
@@ -5366,6 +5413,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   var guideInfoDismissKey = null;
   function onKeyDown(e) {
+    // On its way out, the app takes no more keys.
+    if (appLeaving) return e.preventDefault();
     guideTilePending = '';
     if (iptv.guide.info || (e.repeat && guideInfoDismissKey === e.keyCode)) {
       e.preventDefault();
@@ -5509,7 +5558,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (recents.open) return strip.key(k);
       if (state.arranging && state.held) { state.held = false; return toggleHidden(); }
       if (state.arranging) return setArranging(false);
-      if (iptvAppMode) return window.close();
+      if (iptvAppMode) return fadeAppOut() || window.close();
       if (data && data.supported && data.supported.standalone && !data.supported.lgHomeOnClose) {
         return leaveOrRecents();
       }
@@ -5717,9 +5766,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var iptvEmptyOpen = false;
   var guideOnly = iptvAppMode;
   var GUIDE_WAIT_MS = 5000;
+  // What the view was opened for is drawn: in with it.
   function guideShown() {
     document.documentElement.classList.remove('guidewait');
+    fadeIn();
   }
+  function guideAwaited() { return document.documentElement.classList.contains('guidewait'); }
   function showIptvEmpty(msg) {
     iptvEmptyOpen = true;
     $('iptvEmptyMsg').textContent = msg;
@@ -5775,9 +5827,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function launchParams() {
     try { return JSON.parse(window.PalmSystem.launchParams || '{}') || {}; } catch (e) { return {}; }
   }
-  // A Guide button's launch: the key filter's carries a press ID, and webOS
-  // 11's native one only the request. A dashboard or Home Assistant opening
-  // the guide is neither, and is not a press.
+  // A Guide button's launch carries a press ID; LG's library as patched on
+  // webOS 11 before 0.204.0 sent only the request. A dashboard or Home
+  // Assistant opening the guide is neither, and is not a press.
   function fromGuideKey(p) { return !!p.press || (!p.launchType && !iptvAppMode); }
   // Whether this launch is what brings the view to the front, also when the
   // page was shown just before the relaunch arrived.
@@ -5815,7 +5867,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // moment before it, and the rows after all should it not come.
     if (atLoad && (guideAsked || playAsked)) {
       document.documentElement.classList.add('guidewait');
-      setTimeout(guideShown, GUIDE_WAIT_MS);
+      setTimeout(function () { if (guideAwaited()) guideShown(); }, GUIDE_WAIT_MS);
     }
   }
   function clearForPlayer() {
@@ -7199,7 +7251,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         }
       }
       syncHaPolling(true);
-      if (firstLoad) { beat(); fadeIn(); }
+      // Opened for the guide, it fades in with that (guideShown).
+      if (firstLoad) { beat(); if (!guideAwaited()) fadeIn(); }
       if (deferIptv) loadIptv(function () {
         if (data !== r) return;
         iptv.loadLineup();
@@ -7583,6 +7636,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         if (playAsked) openAskedPlay();
         else if (guideAsked) openAskedGuide();
       }
+      // Dark from being off screen: in with what was asked for, or before long without it.
+      if (faded) setTimeout(function () { if (!opening && !document.hidden) fadeIn(); }, guideAsked || playAsked ? GUIDE_WAIT_MS : 0);
       return;
     }
     cancelDarken();
@@ -7769,12 +7824,18 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function guideToOrigin() {
     var from = guideOrigin && guideOrigin.id;
     if (!from) return false;
-    guideReturning = true;
-    iptv.closeGuide();
-    postJson('/api/home/open', { kind: 'back', id: from }, function (r) {
-      guideReturning = false;
-      if (guideOnlyLeft()) window.close();
-      else if (!r || !r.ok) followPreview();
+    // Home next comes up with the last picture it drew: where it fades, dark, not the rows under the guide.
+    fadeThenOpen(false, function (opened) {
+      // Left for Home or search during the fade.
+      if (!guideOrigin || guideOrigin.id !== from) return opened(false);
+      guideReturning = true;
+      iptv.closeGuide();
+      postJson('/api/home/open', { kind: 'back', id: from }, function (r) {
+        guideReturning = false;
+        if (guideOnlyLeft()) return window.close();
+        opened(!!(r && r.ok));
+        if (!r || !r.ok) followPreview();
+      });
     });
     return true;
   }
@@ -7855,7 +7916,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // Started dark where fading is chosen; in at the first catalogue, or before
   // long without one.
   if (iptvAppMode) document.documentElement.classList.add('iptvapp');
-  else if (fadeOn) { faded = true; paintFade(false); setTimeout(fadeIn, 1500); }
+  if (fadeOn) {
+    faded = true;
+    paintFade(false);
+    setTimeout(function () { if (!opening && !guideAwaited()) fadeIn(); }, 1500);
+  }
   fit();
   if (!iptvAppMode) {
     renderNow();

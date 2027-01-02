@@ -97,6 +97,28 @@
       selector: '[data-oled="logoDimming"]',
       fallbackId: 'oled-rows'
     },
+    {
+      key: 'picture:profiles',
+      title: () => t('pic.prof', 'Picture profiles'),
+      tab: 'picture',
+      kind: 'section',
+      aliases: ['picture profile', 'picture preset', 'day and night', 'sunrise', 'sunset', 'schedule'],
+      searchText: 'Picture profiles Save your picture settings as a profile, switch between them, or give each a time of day',
+      selector: '#pic-saved .pic-profile,#pic-saved .pic-intro',
+      fallbackId: 'pic-saved',
+      when: () => !document.querySelector('#pic-subnav [data-pic-view="profiles"]').hidden
+    },
+    {
+      key: 'picture:cards',
+      title: () => t('pic.sub.cards', 'Test cards'),
+      tab: 'picture',
+      kind: 'section',
+      aliases: ['test card', 'test pattern', 'black level', 'white level', 'colour bars', 'color bars', 'greyscale', 'peak brightness', 'nits', 'HDR window'],
+      searchText: 'Test cards Full-screen cards at exact video levels: black level, white level, colour bars, greyscale, sharpness and HDR peak brightness windows',
+      selector: '#pic-cards .pic-sec',
+      fallbackId: 'pic-cards',
+      when: () => !!document.querySelector('#pic-cards .tc-card')
+    },
     // Its rows are drawn only once the Apps tab has loaded, so the section is
     // found from anywhere by what it holds. Its heading's own entry shares the key.
     {
@@ -569,8 +591,14 @@
     if (serverSub && typeof setServerSubView === 'function') setServerSubView(serverSub.getAttribute('data-server-sub'));
     const advSub = item.target && item.target.closest ? item.target.closest('[data-adv-sub]') : null;
     if (advSub && typeof setAdvSubView === 'function') setAdvSubView(advSub.getAttribute('data-adv-sub'));
+    const picSub = item.target && item.target.closest ? item.target.closest('[data-pic-sub]') : null;
+    if (picSub && typeof setPicSubView === 'function') setPicSubView(picSub.getAttribute('data-pic-sub'));
     const toolsSub = item.target && item.target.closest ? item.target.closest('[data-tools-sub]') : null;
     if (toolsSub && typeof setToolsSubView === 'function') setToolsSubView(toolsSub.getAttribute('data-tools-sub'));
+    // The Home Assistant tab's forms, folded until they are asked for.
+    ['ha-api-section', 'mqtt-section', 'mqtt-gets'].forEach(id => {
+      if (item.target && item.target.closest && item.target.closest('#' + id)) haReveal(id);
+    });
     if (item.target && item.target !== document.body) {
       if (!item.target.hasAttribute('tabindex') && !/^(BUTTON|INPUT|SELECT|SUMMARY|A)$/.test(item.target.tagName)) {
         item.target.setAttribute('tabindex', '-1');

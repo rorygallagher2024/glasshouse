@@ -658,7 +658,7 @@ async function loadPrivacy() {
     renderSimple(d);
   } catch (e) {
     q('ps').hidden = true;
-    q('ps-error').textContent = t('pv.failed', 'Could not load privacy information \u2014 {error}', { error: e.message });
+    noteError(q('ps-error'), t('pv.failed', 'Could not load privacy information \u2014 {error}', { error: e.message }));
     q('ps-error').hidden = false;
     q('pv-live').textContent = '';
   }

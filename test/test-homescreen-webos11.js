@@ -261,7 +261,9 @@ home11.setPart('quickCards', false, checked(function (refused) {
                             assert.strictEqual(home11.banner().choice, 'lg');
                             assert.strictEqual(home11.banner().own, false, 'the upload removed too');
                             console.log('  ✓ uploaded JPEGs work across banner shapes, and putting LG\'s Home screen back unmounts and forgets everything');
-                            console.log('ALL test-homescreen-webos11.js assertions passed!\n');
+                            checkUnderMount(function () {
+                              console.log('ALL test-homescreen-webos11.js assertions passed!\n');
+                            });
                           }));
                         }));
                       }));
@@ -278,5 +280,109 @@ home11.setPart('quickCards', false, checked(function (refused) {
     }));
   }));
 }));
+
+function mkdirp(dir) {
+  if (fs.existsSync(dir)) return;
+  mkdirp(path.dirname(dir));
+  fs.mkdirSync(dir);
+}
+
+/*
+ * Glasshouse Home's bind mount over com.webos.app.home hides home.xml: an empty
+ * app folder stands for it, and binding the parent folder stands for a symlink
+ * to LG's real app folder.
+ */
+function checkUnderMount(done) {
+  var apps = path.join(root, 'apps');
+  var hiddenApp = path.join(apps, 'com.webos.app.home');
+  var hiddenAssets = path.join(hiddenApp, 'data', 'flutter_assets', 'assets');
+  var lgApp = path.join(root, 'lg-apps', 'com.webos.app.home');
+  var lgAssets = path.join(lgApp, 'data', 'flutter_assets', 'assets');
+  var view = path.join(root, 'lg-apps-view');
+  var savedStateFile = path.join(state, 'home-webos11.json');
+  mkdirp(hiddenApp);
+  mkdirp(lgAssets);
+  fs.writeFileSync(path.join(lgAssets, 'home.xml'), LG);
+
+  var syncRuns = [];
+  var failMount = false;
+  function runSync(file, args) {
+    syncRuns.push(path.basename(file) + ' ' + args.join(' '));
+    if (failMount) throw new Error('mount failed');
+    if (/mount$/.test(file) && !/umount$/.test(file)) fs.symlinkSync(lgApp, path.join(view, 'com.webos.app.home'));
+    else fs.unlinkSync(path.join(view, 'com.webos.app.home'));
+  }
+  function setupHidden(hidden) {
+    fs.writeFileSync(mounts, hidden ?
+      '/dev/mmcblk0p58 ' + hiddenApp + ' ext4 rw,nosuid,relatime,data=ordered 0 0\n' : '');
+    home11.init({
+      luna: function (u, p, cb) { process.nextTick(function () { cb({ returnValue: true, appId: 'com.webos.app.hdmi1' }); }); },
+      config: config, webosVersion: '11.2.0', appDir: hiddenApp, assetsDir: hiddenAssets,
+      stateDir: state, overlayDir: overlay, lgAppsView: view, mountsFile: mounts,
+      procDir: proc, filesystemsFile: filesystems, checkpointDirs: [path.join(root, 'cp')],
+      runSync: runSync
+    });
+  }
+
+  config = {};
+  setupHidden(false);
+  assert.strictEqual(home11.supported(), false, 'no home.xml to read');
+  assert.deepEqual(syncRuns, [], 'nothing mounted when Glasshouse Home is not over com.webos.app.home');
+
+  failMount = true;
+  setupHidden(true);
+  assert.strictEqual(home11.supported(), false, 'mount failure leaves supported() false');
+  assert.ok(!fs.existsSync(view), 'temporary view removed after mount failure');
+  failMount = false;
+  syncRuns = [];
+
+  setupHidden(true);
+  assert.strictEqual(home11.supported(), true, 'LG\'s home.xml read from under Glasshouse Home\'s bind mount');
+  assert.deepEqual(syncRuns, ['mount --bind ' + apps + ' ' + view, 'umount ' + view], 'temporary bind taken off after the read');
+  assert.ok(!fs.existsSync(view), 'and its folder removed');
+  assert.strictEqual(home11.supported(), true);
+  assert.deepEqual(home11.banner().shapes, ['3840x936', '3840x1176', '3840x1467', '3840x1707']);
+  assert.strictEqual(syncRuns.length, 2, 'cached after the first read');
+
+  config = { allowHomeLayout: true };
+  var beforeRuns = runs.length;
+  home11.setPart('quickCards', false, checked(function (rPart) {
+    assert.strictEqual(rPart.ok, false, 'refused while Glasshouse Home covers com.webos.app.home');
+    assert.ok(/Glasshouse Home/.test(rPart.error), rPart.error);
+    assert.strictEqual(runs.length, beforeRuns, 'no overlay mounted while hidden');
+
+    home11.setBanner('black', checked(function (rBan) {
+      assert.strictEqual(rBan.ok, false, 'banner refused while Glasshouse Home covers com.webos.app.home');
+      assert.ok(/Glasshouse Home/.test(rBan.error), rBan.error);
+
+      fs.writeFileSync(savedStateFile, JSON.stringify({ hidden: ['quickCards'], banner: 'lg' }) + '\n');
+      home11.reapply(checked(function () {
+        assert.strictEqual(runs.length, beforeRuns, 'reapply skipped while Glasshouse Home covers com.webos.app.home');
+
+        killed = [];
+        home11.restore(checked(function (rRest) {
+          assert.strictEqual(rRest.ok, true);
+          assert.strictEqual(rRest.changed, true);
+          assert.ok(!fs.existsSync(savedStateFile), 'saved choices cleared on restore under mount');
+          assert.strictEqual(runs.length, beforeRuns, 'no unmount while Glasshouse Home covers com.webos.app.home');
+          assert.strictEqual(killed.length, 0, 'no Home process killed on restore under mount');
+
+          // Once Glasshouse Home is unmounted, edits work without re-running init().
+          setupHidden(true);
+          assert.strictEqual(home11.supported(), true);
+          fs.writeFileSync(mounts, '');
+          mkdirp(hiddenAssets);
+          fs.writeFileSync(path.join(hiddenAssets, 'home.xml'), LG);
+          home11.setPart('quickCards', false, checked(function (rAfter) {
+            assert.strictEqual(rAfter.ok, true, rAfter.error);
+            assert.ok(runs.slice(beforeRuns).some(function (x) { return /mount -t overlay/.test(x.cmd); }), 'overlay mounted once unmounted');
+            console.log('  ✓ under Glasshouse Home\'s mount, webOS 11 reads home.xml, waits to apply changes, and works once unmounted');
+            done();
+          }));
+        }));
+      }));
+    }));
+  }));
+}
 
 process.on('exit', function () { rmTree(root); });

@@ -36,13 +36,6 @@ async function loadCatalog(force) {
   if (catalogAgain) { catalogAgain = false; loadCatalog(); }
 }
 
-// Error text starts lower-case; a host name at the start keeps its case.
-function sentence(text) {
-  text = String(text || '');
-  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(?![\w-])/i.test(text)) return text;
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
 function installIdle() {
   return !installSnap || !(INSTALL_BUSY[installSnap.state] || installSnap.state === 'awaiting-confirm');
 }
@@ -305,7 +298,7 @@ function setCatalogState(id, version) {
 const INST_MARK = { downloading: [55, 20000], verifying: [70, 3000], installing: [92, 15000], elevating: [97, 5000] };
 let instStage = null;
 
-// A message without the bar: an error, or nothing.
+// An error without the bar, or nothing.
 function setInstallStatus(text) {
   clearInterval(instProg.timer);
   instStage = null;
@@ -314,12 +307,14 @@ function setInstallStatus(text) {
   q('inst-track').hidden = true;
   q('inst-step').textContent = text || '';
   q('install-status').hidden = !text;
+  q('install-status').classList.toggle('bad', !!text);
 }
 
 function showInstallBar(label) {
   // A new job starts from empty, even straight after one finished full.
   if (instStage === null) instProg.set(0);
   q('install-status').hidden = false;
+  q('install-status').classList.remove('bad');
   q('inst-track').hidden = false;
   q('inst-prog').classList.remove('done');
   q('inst-step').textContent = label;
@@ -639,7 +634,7 @@ async function changeCatalogs(body, btn) {
     await loadCatalog(true);
     return true;
   } catch (e) {
-    q('catalogs-msg').textContent = sentence(e.message);
+    noteError(q('catalogs-msg'), e.message);
     return false;
   } finally {
     if (btn) btn.classList.remove('busy');

@@ -499,6 +499,13 @@ var PARTS = [
     write: function (v, cb) { control('audioOutputPreference', v, cb); }
   },
   {
+    id: 'notificationSound',
+    action: 'notificationSound',
+    valid: isBool,
+    read: function (cb) { cb(!!config && config.notificationSound === true); },
+    write: function (v, cb) { control('notificationSound', v, cb); }
+  },
+  {
     id: 'muteDim',
     action: 'muteDim',
     valid: isBool,
@@ -607,7 +614,7 @@ var NOT_CARRIED = {
   updateCheck: 'action', update: 'action', updateRollback: 'action', clearHistory: 'action',
   // Picture settings are kept per input and picture mode, and suit the panel.
   picture_mode: 'panel', pictureMode: 'panel', energySaving: 'panel', backlight: 'panel',
-  pictureSave: 'panel', pictureApply: 'action', pictureUndo: 'action', pictureForget: 'action', pictureTime: 'panel',
+  testCard: 'action', pictureSave: 'panel', pictureApply: 'action', pictureUndo: 'action', pictureForget: 'action', pictureTime: 'panel', picturePlace: 'panel',
   screenShift: 'panel', logoDimming: 'panel', oledProtection: 'panel', serviceMenuLock: 'panel',
   // LG's sound section, carried as lgsettings.js's rows.
   sound_output: 'carried', soundOutput: 'carried',
@@ -632,8 +639,8 @@ var NOT_CARRIED = {
   // config.json's, in backup.js's GLASSHOUSE.
   // The adBlock part's control under its other names.
   adblock: 'carried', toggleAdBlock: 'carried',
-  updateAutoCheck: 'carried', updateAskOnTv: 'carried', updateAutoInstall: 'carried', closeInputBanner: 'carried', hideInputBanner: 'carried', closeInputApps: 'carried', setPrometheusEnabled: 'carried', setNtpServer: 'carried', setNtpEnabled: 'carried',
-  setHistoryEnabled: 'carried', setBackupDaily: 'carried', setScreenGlowAllowed: 'carried', setPageBrowser: 'carried',
+  updateAutoCheck: 'carried', updateAskOnTv: 'carried', updateAutoInstall: 'carried', updateAutoInstallDelay: 'carried', closeInputBanner: 'carried', hideInputBanner: 'carried', closeInputApps: 'carried', setPrometheusEnabled: 'carried', setNtpServer: 'carried', setNtpEnabled: 'carried',
+  setHistoryEnabled: 'carried', setBackupDaily: 'carried', setPageBrowser: 'carried',
   // One of lgsettings.js's rows: carried by its section.
   lgSetting: 'carried'
 };

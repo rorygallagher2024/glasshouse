@@ -834,10 +834,10 @@ function iptvRadioLookSvg(id) {
 
 function renderIptvRadioScreen() {
   const now = iptvRadioLookNow();
+  const names = Object.fromEntries(iptvRadioLooks());
   document.querySelectorAll('.radio-looks [data-look]').forEach(b => {
-    b.classList.toggle('picked', b.dataset.look === now);
-    b.setAttribute('aria-pressed', b.dataset.look === now);
-    b.disabled = !iptvWritable();
+    const id = b.dataset.look;
+    setPickCard(b, { picture: iptvRadioLookSvg(id), name: names[id], on: id === now, disabled: !iptvWritable() });
   });
 }
 
@@ -857,6 +857,11 @@ async function homeRadioSaver() {
     if (r && r.layout) homeLayout = r.layout;
   } catch (e) { showErr(e.message); }
   renderIptvRadioSaver();
+}
+
+function iptvRadioLookPick(e) {
+  const card = e.target.closest('[data-look]');
+  if (card && !card.disabled) homeSetRadioScreen(card.dataset.look);
 }
 
 async function homeSetRadioScreen(val) {
@@ -1137,9 +1142,8 @@ function homeTvRadioScreenHtml() {
   return `<div class="prot-row radio-looks-row">
     <div class="prot-main"><div class="prot-title" id="home-radio-screen-title">${esc(t('home.tv.radioScreen', 'Radio screen'))}</div>
       <div class="prot-desc">${esc(t('home.tv.radioScreenDesc', 'What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.'))}</div></div>
-    <div class="radio-looks" id="home-radio-screen" role="group" aria-labelledby="home-radio-screen-title">${iptvRadioLooks().map(([id, name]) =>
-      `<button type="button" class="home-look${id === cur ? ' picked' : ''}" data-look="${id}" aria-pressed="${id === cur}" ${iptvWritable() ? '' : 'disabled'} onclick="homeSetRadioScreen(this.dataset.look)">
-        <span class="home-look-screen">${iptvRadioLookSvg(id)}</span><span class="home-look-name">${esc(name)}</span></button>`).join('')}</div>
+    <div class="ss-grid radio-looks" id="home-radio-screen" role="group" aria-labelledby="home-radio-screen-title" onclick="iptvRadioLookPick(event)">${iptvRadioLooks().map(([id, name]) =>
+      galleryCardHtml({ attr: 'look', id, picture: iptvRadioLookSvg(id), name, on: id === cur, disabled: !iptvWritable() })).join('')}</div>
   </div>
   <div class="prot-row">
     <div class="prot-main"><div class="prot-title">${esc(t('home.tv.radioSaver', 'Screen saver during radio'))}</div>
@@ -1733,6 +1737,7 @@ function homeTvFormHtml() {
           </select></label>
         <div class="sub">${esc(t('home.tv.radioBrowserNote', 'Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre.'))}</div>`
       : field('home-tv-url', t('home.tv.url', 'Playlist link'), 'url', keep || 'http://example.host/get.php?…') +
+        `<div class="sub">${esc(t('home.tv.urlNote', 'A link to a single stream (.m3u8) works too. It becomes one channel, with the name above.'))}</div>` +
         `<label class="home-tv-field"><span>${esc(t('home.tv.readEvery', 'Read the playlist again'))}</span>
           <select id="home-tv-readhours" class="pill-sel">${[0, 12, 6, 3, 1].map(n =>
             `<option value="${n}"${(p && p.readHours || 0) === n ? ' selected' : ''}>${esc(!n ? t('home.tv.everyNight', 'Every night')
