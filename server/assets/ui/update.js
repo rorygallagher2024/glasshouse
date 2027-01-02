@@ -81,6 +81,15 @@ function renderUpdate(d) {
   desc.textContent = !d.available ? ''
     : t('server.available', 'v{version} is out. Installing it replaces the server and restarts it.', { version: d.latest });
   desc.hidden = !d.available;
+  // Kept as it was by an answer that leaves it out.
+  if (d.autoInstallNext !== undefined) {
+    const next = d.available && !working ? d.autoInstallNext : null;
+    q('upd-when').hidden = !next;
+    q('upd-when').textContent = !next ? ''
+      : next.at ? t('server.auto.from', 'v{version} installs by itself from {date}, while the TV is off or just after it is switched on.',
+        { version: next.version, date: new Date(next.at).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }) })
+        : t('server.auto.next', 'v{version} installs by itself the next time the TV is off, or just after it is next switched on.', { version: next.version });
+  }
   renderWhatsNew(d);
   if (d.daemon !== undefined) {
     renderServerHealth(d.daemon);

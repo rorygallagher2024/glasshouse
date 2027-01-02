@@ -1,4 +1,5 @@
 // Strict ES5 - node v0.12.2 on webOS 4 (LG OLED B8) has no ES6 support.
+var autoUpdate = require('./autoupdate');
 var fs = require('fs');
 var path = require('path');
 var os = require('os');
@@ -1350,6 +1351,7 @@ function loadUI(now) {
 // with whether the web app debugger is closed to the network.
 function updateSummary() {
   var s = updaterModule.updateSummary();
+  s.autoInstallNext = autoUpdate.next();
   s.tvUpdatesBlocked = privacyModule.tvUpdatesBlocked();
   // Whether LG's updater itself is held down; null where the TV has none to hold.
   s.tvUpdaterStopped = servicesModule && servicesModule.available && servicesModule.available('lgupdater') ? servicesModule.isDisabled('lgupdater') : null;

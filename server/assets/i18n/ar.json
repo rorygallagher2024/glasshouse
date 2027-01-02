@@ -1201,6 +1201,8 @@
  "server.allReleases": {"from": "All releases", "text": "كل الإصدارات"},
  "server.arrived.rolledBack": {"text": "تم الرجوع إلى الإصدار v{version}.", "from": "Rolled back to v{version}."},
  "server.arrived.updated": {"text": "تم التحديث إلى الإصدار v{version}.", "from": "Updated to v{version}."},
+ "server.auto.from": {"from": "v{version} installs by itself from {date}, while the TV is off or just after it is switched on.", "text": "يُثبَّت الإصدار v{version} تلقائيًا ابتداءً من {date}، أثناء إطفاء التلفزيون أو بعد تشغيله مباشرة."},
+ "server.auto.next": {"from": "v{version} installs by itself the next time the TV is off, or just after it is next switched on.", "text": "يُثبَّت الإصدار v{version} تلقائيًا في المرة القادمة التي يكون فيها التلفزيون مطفأً، أو بعد تشغيله التالي مباشرة."},
  "server.available": {"text": "الإصدار v{version} متوفر الآن. تثبيته يستبدل الخادم ويعيد تشغيله.", "from": "v{version} is out. Installing it replaces the server and restarts it."},
  "server.backup.appsManual": {"text": "تطبيقات خارج متجر Homebrew Channel (تُثبّت يدوياً): {names}.", "from": "Not in the Homebrew Channel catalog, to install by hand: {names}."},
  "server.backup.appsToInstall": {"text": "يمكن تثبيت {count} تطبيقات من النسخة الاحتياطية عبر تبويب «التطبيقات».", "from": "{count} apps from the backup can be installed from the Apps tab."},
