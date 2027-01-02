@@ -1,6 +1,7 @@
 /* Glasshouse Home's search with Jellyfin servers saved: their films and
- * series join LG's titles on Litefin, a title on both as one, and open in
- * Litefin at the server's own id. The keys are kept on the TV and never shown.
+ * series join LG's titles on Litefin or AIOStreams, a title on both as one, and
+ * open in the app at the server's own id. The keys are kept on the TV and never
+ * shown.
  * Strict ES5: also runs on node 0.10. */
 var assert = require('assert');
 var fs = require('fs');
@@ -237,6 +238,47 @@ var tests = [
           assert.equal(requests.length, 2);
           assert.deepEqual(r.results.map(function (t) { return t.title; }), ['Dune', 'Dune Home Videos', 'Dune Office Cut']);
           done();
+        });
+      });
+    });
+  },
+
+  function opensAiostreamsWithALinkToTheItemsOwnServer(done) {
+    setUp(['io.github.viren070.aiostreams']);
+    saved(function () {
+      jellyfin.save({ url: OTHER, key: KEY }, function () {
+        calls.lgFails = true;
+        search.find('Dune', function (r) {
+          var office = r.results.filter(function (t) { return t.title === 'Dune Office Cut'; })[0];
+          search.open({ id: office.id, app: 'io.github.viren070.aiostreams' }, function (o) {
+            assert.ok(o.ok);
+            var payload = calls[calls.length - 1].payload;
+            assert.deepEqual(payload, { id: 'io.github.viren070.aiostreams',
+              params: { link: 'aiostreams://item/11111111111111111111111111111111?server=' + encodeURIComponent(OTHER) } });
+            assert.equal(JSON.stringify(payload).indexOf(KEY), -1);
+            done();
+          });
+        });
+      });
+    });
+  },
+
+  function keepsTheAddressesPasswordOutOfTheAiostreamsLink(done) {
+    setUp(['io.github.viren070.aiostreams']);
+    saved(function () {
+      jellyfin.save({ remove: SERVER }, function () {
+        jellyfin.save({ url: SERVER.replace('//', '//user:pass@'), key: KEY }, function () {
+          calls.lgFails = true;
+          search.find('Dune', function (r) {
+            search.open({ id: r.results[0].id, app: 'io.github.viren070.aiostreams' }, function (o) {
+              assert.ok(o.ok);
+              var payload = decodeURIComponent(JSON.stringify(calls[calls.length - 1].payload));
+              assert.equal(payload.indexOf('user:'), -1);
+              assert.equal(payload.indexOf('pass'), -1);
+              assert.ok(payload.indexOf('?server=' + SERVER) !== -1);
+              done();
+            });
+          });
         });
       });
     });

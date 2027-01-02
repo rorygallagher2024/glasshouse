@@ -306,7 +306,9 @@ servers saved under **Search** on the web dashboard, up to five, are kept with
 their addresses and API keys in `/var/lib/tvweb/home-jellyfin.json` (readable
 by root only), the keys never sent back to the dashboards, and each query also
 goes to every saved server's `/Items`; a title found there opens Litefin
-(`org.litefin.app`) with the item's Jellyfin id as its launch parameter. LG's
+(`org.litefin.app`) with the item's Jellyfin id as its launch parameter, or
+AIOStreams (`io.github.viren070.aiostreams`, a version that opens links) with
+an `aiostreams://item/` link carrying the id and server address, never the key. LG's
 titles wait at most a second for the servers after they arrive. An `https://`
 server whose certificate fails the TV's own check is tried once more with
 `lib/ca-roots.pem`, as `lib/fetch.js` does.
