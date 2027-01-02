@@ -223,6 +223,14 @@ audio** can show the source count and rate, such as **PCM · 6 channels ·
 If the TV doesn't identify a unique app input, its original format label
 may remain visible.
 
+On the C9, an HDMI source can leave the InfoFrame count and rate unspecified.
+When the other input readings are missing, the Audio tab and add-ons can
+identify Dolby TrueHD or MAT, Atmos and the sample rate from a running
+MAT decoder. The HDMI receiver must match the selected port and stay locked
+while the same decoder advances across two reads 200 ms apart. Only the full
+snapshot gives the decoder output count in `live.signal.decoderOutputChannels`.
+The source channel count remains unknown.
+
 On a 55NANO916NA running webOS 5.6.2, the active HDMI decoder reports PCM
 layouts in `SrcChannel`. Incoming audio counts 5.1 as six channels and 7.1
 as eight. This describes the source only. The receiver may play fewer channels.
