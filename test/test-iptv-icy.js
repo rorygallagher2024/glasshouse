@@ -32,6 +32,15 @@ var p5 = icy.parseIcyMeta(util.toBuffer('', 'utf8'));
 assert.deepEqual(p5, { raw: '', artist: '', title: '' });
 console.log('  ✓ parseIcyMeta handles Artist - Track, apostrophes, entities, and blanks');
 
+// A station says nothing of its encoding: UTF-8, or Windows-1252 where the bytes are not that.
+function bytes(list) { return util.toBuffer(list, 'binary'); }
+assert.strictEqual(icy.parseIcyMeta(util.toBuffer("StreamTitle='Bj\u00f6rk - J\u00f3ga';", 'utf8')).raw, 'Bj\u00f6rk - J\u00f3ga');
+assert.deepEqual(icy.parseIcyMeta(bytes("StreamTitle='One Hour with Chris Gek\xe4 234 - DJ Jordan';\0\0")),
+  { raw: 'One Hour with Chris Gek\u00e4 234 - DJ Jordan', artist: 'One Hour with Chris Gek\u00e4 234', title: 'DJ Jordan' });
+assert.strictEqual(icy.parseIcyMeta(bytes("StreamTitle='Don\x92t Stop \x96 Live';")).title, 'Don\u2019t Stop \u2013 Live');
+assert.strictEqual(icy.parseIcyMeta(bytes("StreamTitle='Bj\xc3\xb6rk - J\xc3';")).raw, 'Bj\u00f6rk - J', 'UTF-8 cut short stays UTF-8');
+console.log('  ✓ parseIcyMeta reads UTF-8 and Windows-1252 titles');
+
 // 2. Live HTTP probe with icy-metaint, redirect, unsupported station caching, and HLS skip.
 var hits = { radio: 0, plain: 0 };
 var server = http.createServer(function (req, res) {
