@@ -68,6 +68,8 @@ var logoFor = function () { return null; };
 var byKey = {};
 var reading = null;
 var askedAt = 0;
+// What the TV last refused to give, and why, so that each is logged once.
+var refused = {};
 var kept = {}, keptOrder = [];
 var waiting = [], waitTimer = null, asking = false;
 // How far the TV's zone is from this process's, learnt from the listings' own two times.
@@ -217,6 +219,15 @@ function follow(next) {
   if (Object.keys(moves).length) movedFn(moves);
 }
 
+// A refused read, in the log once until that read works again. `bad` is the TV's answer, or null for a good one.
+function noteAnswer(what, bad) {
+  if (!bad) { refused[what] = ''; return; }
+  var why = String(bad.errorText || 'no answer').slice(0, 120) + (bad.errorCode !== undefined ? ' (' + bad.errorCode + ')' : '');
+  if (refused[what] === why) return;
+  refused[what] = why;
+  console.log('iptv: the TV did not give its ' + what + ': ' + why);
+}
+
 // The channels, read from the TV; cb(whether they changed). One read at a time.
 function refresh(cb) {
   if (reading) { if (cb) reading.push(cb); return; }
@@ -226,6 +237,7 @@ function refresh(cb) {
   lunaFn('com.webos.service.apiadapter/tv/getChannelList', {}, function (r) {
     var done = reading || [], changed = false;
     reading = null;
+    noteAnswer('channel list', on && (!r || r.returnValue === false || !isArray(r.channelList)) ? r || {} : null);
     // Switched off meanwhile, or no answer: what is known stays.
     if (on && r && r.returnValue !== false && isArray(r.channelList)) {
       var next = channelsFrom(r.channelList);
@@ -448,6 +460,7 @@ function aheadOf(first, cb) {
 function ask(channels, from, to, cb, again) {
   lunaFn('com.webos.service.iepg/getEventList', { dataType: 0, sort: 0, localStartTime: localTime(from), localEndTime: localTime(to),
     channelId: channels.map(function (c) { return c.id; }) }, function (r) {
+    noteAnswer('programme listings', !r || r.returnValue === false ? r || {} : null);
     if (!r || r.returnValue === false) return cb(null);
     var first = firstStart(r);
     if (!first) return give();

@@ -157,7 +157,7 @@ They have no preview while they open in LG's Live TV, and Glasshouse cannot reco
 
 ### Which TVs
 
-WebOS 3 to 10. It was tested on an OLED65B8SLC (webOS 4.4.3) with satellite and an OLED42C24LA (webOS 9.2.2) with no aerial, whose own channels come over the internet. Owners of an OLED55B7V-Z (webOS 3.9.3) with an aerial, a 55NANO763QA (webOS 7.6.0) with an aerial, and an OLED55A26LA (webOS 7.3.0) with an aerial and a dish, have confirmed it there. Cable channels are confirmed on a 2018 OLED (webOS 4.4.3). LG Channels are left out.
+WebOS 3 to 11. The log says so if the TV refuses its channel list or its programme listings. The owner of an LG G4 on webOS 11 with an aerial found its channels listed in the guide, and that they open from it (#3252). It was tested on an OLED65B8SLC (webOS 4.4.3) with satellite and an OLED42C24LA (webOS 9.2.2) with no aerial, whose own channels come over the internet. Owners of an OLED55B7V-Z (webOS 3.9.3) with an aerial, a 55NANO763QA (webOS 7.6.0) with an aerial, and an OLED55A26LA (webOS 7.3.0) with an aerial and a dish, have confirmed it there. Cable channels are confirmed on a 2018 OLED (webOS 4.4.3). LG Channels are left out.
 
 [Performance](../../performance.md#tv-guide) compares this guide with LG's.
 
